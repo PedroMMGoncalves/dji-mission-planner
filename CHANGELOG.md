@@ -6,6 +6,27 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (exportação)
+
+- **«Personalizado» deixa de declarar M300 RTK + Zenmuse P1 sem ninguém o
+  ter escolhido.** A aeronave e o payload «Personalizado» nasciam com os
+  enums 60 e 50 escritos num grupo fechado («Enums WPML (avançado)»), e uma
+  missão exportada assim abria no Pilot 2 como M300 RTK com a P1, com a
+  óptica de omissão a ser a do Mavic 3E. Já não há omissão: o grupo chama-se
+  **O que o KMZ declara**, abre à vista, e a aeronave e a câmara escolhem-se
+  pelo nome (a lista da página de suporte de produtos da DJI, com o par
+  `tipo/subtipo` ao lado; «Outra» para escrever os números, agora também o
+  subtipo, que ia sempre a 0). Por escolher, o preflight bloqueia a
+  exportação em todos os modos e a fronteira do exportador recusa o ficheiro
+  (`wpml-enums-missing`); escolhido, o preflight diz o que o KMZ declara. Um
+  projecto gravado por uma versão anterior com «Personalizado» abre com os
+  enums que tinha e **por confirmar**: não se distingue um M300 + P1
+  escolhido da omissão em que ninguém tocou, e é preciso confirmar ou
+  escolher antes de exportar. Num M300 RTK com payload «Personalizado» só a
+  câmara se escolhe (a aeronave é a do catálogo). Os payloads de catálogo
+  não mudam, nem os ficheiros de referência. O editor da câmara própria diz
+  que os valores iniciais são os do Mavic 3E.
+
 ### Acrescentado (exportação)
 
 - **Posição do payload no M300 RTK e na aeronave própria.** A

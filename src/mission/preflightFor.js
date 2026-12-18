@@ -53,6 +53,7 @@ export function preflightFor(missionMode, s) {
     rthHeightM,
     unverified,
     wpmlVersion = null,
+    customEnums = null,
     corridorPlan,
     corridorTriggerWarn,
     corridorPhotoMode,
@@ -125,6 +126,7 @@ export function preflightFor(missionMode, s) {
       rthHeightM,
       unverified,
       wpmlVersion,
+      customEnums,
     })
   }
   const other = {
@@ -142,6 +144,7 @@ export function preflightFor(missionMode, s) {
     rthHeightM,
     unverified,
     wpmlVersion,
+    customEnums,
   }
   if (missionMode === 'corridor')
     return preflightPlan({

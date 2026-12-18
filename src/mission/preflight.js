@@ -436,6 +436,9 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number|null} [c.rthHeightM] altura de regresso (RTH) escrita no KMZ (a maior, com vários voos)
  * @param {{aircraft: string, payload: string, mode: string, enums?: string|null}|null} [c.unverified] combinação sem voo confirmado (M3-U19); `enums` quando os do payload só vêm de ficheiros do Pilot 2
  * @param {string|null} [c.wpmlVersion] versão do namespace WPML do KMZ (nota quando não é a 1.0.2)
+ * @param {{needsAircraft: boolean, ok: boolean, aircraftSet: boolean, payloadSet: boolean,
+ *   aircraftName: string|null, payloadName: string|null}|null} [c.customEnums] o que o KMZ
+ *   declara com o payload «Personalizado» (customEnumsStatus, src/data/drones.js)
  * @returns {Array<{level: 'block'|'warn'|'info', code: string, params: object}>}
  */
 export function preflightArea(c) {
@@ -551,6 +554,7 @@ export function preflightArea(c) {
   out.push(...openCategoryItems(c))
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
+  out.push(...customEnumItems(c))
   out.push(item('info', 'heights-relative'))
   return out
 }
@@ -642,6 +646,7 @@ export function preflightPlan(c) {
   out.push(...openCategoryItems(c))
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
+  out.push(...customEnumItems(c))
   out.push(item('info', 'heights-relative'))
   return out
 }
@@ -683,6 +688,37 @@ function unverifiedItems(c) {
       mode: c.unverified.mode ?? '',
     }),
   ]
+}
+
+/**
+ * Payload (e aeronave) «Personalizado»: o KMZ declara ao Pilot 2 a aeronave
+ * e a câmara que o operador escolher, e não há omissão — eram o M300 RTK e
+ * a Zenmuse P1, e a missão abria no comando com eles sem ninguém os ter
+ * escolhido. Por escolher (ou, num projecto anterior, por confirmar) é um
+ * bloqueio; escolhido, uma nota com o que o ficheiro declara.
+ */
+function customEnumItems(c) {
+  const s = c.customEnums
+  if (!s) return []
+  const names = { aircraft: s.aircraftName ?? '', payload: s.payloadName ?? '' }
+  if (s.ok)
+    return [
+      item(
+        'info',
+        s.needsAircraft ? 'custom-enums-declared' : 'custom-enums-declared-payload',
+        names,
+      ),
+    ]
+  // escrito num projecto anterior à regra, por confirmar
+  if (s.aircraftSet && s.payloadSet)
+    return [
+      item(
+        'block',
+        s.needsAircraft ? 'custom-enums-confirm' : 'custom-enums-confirm-payload',
+        names,
+      ),
+    ]
+  return [item('block', s.needsAircraft ? 'custom-enums-missing' : 'custom-enums-missing-payload')]
 }
 
 /**

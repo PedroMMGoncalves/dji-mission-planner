@@ -8,6 +8,12 @@ import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
  * omissão (B2 da revisão da exportação). Com um payload próprio os enums
  * vêm do editor; com uma aeronave própria, também o da aeronave.
  *
+ * Os enums do editor só valem depois de escolhidos (`enumsConfirmed`,
+ * customEnumsStatus em src/data/drones.js): sem a escolha ficam em falta, e
+ * a fronteira da exportação recusa o ficheiro (`wpml-enums-missing`). Não
+ * há omissão — eram 60 e 50, e um KMZ exportado com «Personalizado» abria
+ * no Pilot 2 como M300 RTK + Zenmuse P1 sem ninguém o ter escolhido.
+ *
  * A posição do payload (`payloadPositionIndex`) é a do suporte onde está
  * montado, escolhida no projecto (payloadPositionFor, src/data/drones.js):
  * vai para o payloadInfo, o payloadParam e cada acção de câmara e de gimbal.
@@ -18,7 +24,9 @@ import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
  * @param {{id?: string, wpml?: object}} aircraft
  * @param {{type?: string, wpml?: object, gimbalPitch?: {min: number, max: number}|null,
  *   imageFormat?: string|null}} payload
- * @param {{payloadEnumValue?: number, droneEnumValue?: number}} [custom]
+ * @param {{payloadEnumValue?: number|null, payloadSubEnumValue?: number|null,
+ *   droneEnumValue?: number|null, droneSubEnumValue?: number|null,
+ *   enumsConfirmed?: boolean}} [custom]
  * @param {{payloadPositionIndex?: number, wpmlVersion?: string}} [opts]
  * @returns {Record<string, any>}
  */
@@ -39,8 +47,13 @@ export function missionWpml(
     imageFormat: payload?.imageFormat ?? null,
   }
   if (payload?.type === 'custom') {
-    merged.payloadEnumValue = custom?.payloadEnumValue
-    if (aircraft?.id === 'CUSTOM') merged.droneEnumValue = custom?.droneEnumValue
+    const chosen = custom?.enumsConfirmed === true
+    merged.payloadEnumValue = chosen ? (custom.payloadEnumValue ?? undefined) : undefined
+    merged.payloadSubEnumValue = chosen ? (custom.payloadSubEnumValue ?? 0) : 0
+    if (aircraft?.id === 'CUSTOM') {
+      merged.droneEnumValue = chosen ? (custom.droneEnumValue ?? undefined) : undefined
+      merged.droneSubEnumValue = chosen ? (custom.droneSubEnumValue ?? 0) : 0
+    }
   }
   return merged
 }

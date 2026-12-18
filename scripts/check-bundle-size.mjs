@@ -83,7 +83,13 @@ import { fileURLToPath } from 'node:url'
 // 2776 → 2777 com o lembrete da P1 e do Mapper+ no M300 (#53, Novembro de
 // 2026): o texto PT/EN que diz de onde vêm os enums e que a importação está
 // por confirmar — 1 KB. Nenhuma dependência nova.
-const BUDGET_KB = 2777
+// 2777 → 2787 com a escolha do que o KMZ declara em «Personalizado»
+// (Dezembro de 2026): as listas de aeronaves e de câmaras da DJI, o grupo
+// «O que o KMZ declara» com a escolha pelo nome, os seis textos do preflight
+// (por escolher, por confirmar, declarado) e os do painel, em PT/EN — 9 KB
+// medidos numa build local (2786), mais 1 KB de folga para a do CI. Nenhuma
+// dependência nova.
+const BUDGET_KB = 2787
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

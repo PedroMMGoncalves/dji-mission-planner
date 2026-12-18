@@ -4,6 +4,7 @@ import {
   PAYLOADS,
   aircraftLabel,
   aircraftShortLabel,
+  customEnumsStatus,
   payloadDesc,
   payloadLabel,
   payloadPositionFor,
@@ -30,6 +31,7 @@ import {
 } from './Icons.jsx'
 import BatterySetsNote from './BatterySetsNote.jsx'
 import NumberInput from './NumberInput.jsx'
+import DeclaredEnums from './DeclaredEnums.jsx'
 import { droneForAircraft, payloadPositionOptions } from './AircraftPicker.jsx'
 import BasesPanel, { FlightExports, ViewshedBox } from './BasesPanel.jsx'
 import {
@@ -397,6 +399,12 @@ export default function ControlPanel({
   const aircraft = AIRCRAFT[drone.aircraftId]
   const payload = PAYLOADS[drone.payloadId]
   const isCustom = payload.type === 'custom'
+  // payload «Personalizado»: o que o KMZ declara ao Pilot 2 (escolhido ou não)
+  const declared = customEnumsStatus(aircraft, payload, custom) ?? {
+    ok: true,
+    aircraftName: null,
+    payloadName: null,
+  }
   const areaFileRef = useRef(null)
   const projectFileRef = useRef(null)
   const demFileRef = useRef(null)
@@ -1875,6 +1883,9 @@ export default function ControlPanel({
                 { value: 'lidar', label: t('cp.drone.lidar') },
               ]}
             />
+            {custom.mode === 'camera' && (
+              <p className="text-xs text-slate-400">{t('cp.drone.opticsDefault')}</p>
+            )}
             {custom.mode === 'camera' ? (
               <div className="grid grid-cols-2 items-end gap-3">
                 <Field label={t('cp.drone.sensorWidth')} unit="mm">
@@ -1927,29 +1938,21 @@ export default function ControlPanel({
           </DrawerGroup>
         )}
         {isCustom && (
-          <DrawerGroup title={t('cp.drone.wpmlEnums')} defaultOpen={false}>
-            <div className="grid grid-cols-2 items-end gap-3">
-              {/* on a real aircraft the drone enum is the aircraft's own;
-                  only the CUSTOM aircraft exposes it for editing */}
-              {aircraft.id === 'CUSTOM' && (
-                <Field label="droneEnumValue">
-                  <NumberInput
-                    className={fieldInput}
-                    value={custom.droneEnumValue}
-                    min={0}
-                    onChange={(v) => setCustom({ ...custom, droneEnumValue: v })}
-                  />
-                </Field>
-              )}
-              <Field label="payloadEnumValue">
-                <NumberInput
-                  className={fieldInput}
-                  value={custom.payloadEnumValue}
-                  min={0}
-                  onChange={(v) => setCustom({ ...custom, payloadEnumValue: v })}
-                />
-              </Field>
-            </div>
+          <DrawerGroup
+            title={t('cp.drone.declares')}
+            summary={
+              declared.ok
+                ? [declared.aircraftName, declared.payloadName].filter(Boolean).join(' + ')
+                : t('cp.drone.declaresMissing')
+            }
+            testId="drawer-declares"
+          >
+            <DeclaredEnums
+              aircraft={aircraft}
+              payload={payload}
+              custom={custom}
+              setCustom={setCustom}
+            />
           </DrawerGroup>
         )}
       </Drawer>

@@ -542,7 +542,17 @@ export const MISSION_PRESETS = [
   },
 ]
 
-/** Valores iniciais do sensor custom (câmara manual ou LiDAR por FOV). */
+/**
+ * Valores iniciais do sensor custom (câmara manual ou LiDAR por FOV).
+ *
+ * A óptica de omissão é a da câmara do Mavic 3E (o painel di-lo). Os enums
+ * WPML — a aeronave e a câmara que o KMZ declara ao Pilot 2 — NÃO têm
+ * omissão: nasciam em 60 e 50, o M300 RTK e a Zenmuse P1, num grupo
+ * fechado do painel, e uma missão exportada com «Personalizado» abria no
+ * comando como M300 + P1 sem ninguém o ter escolhido. Ficam por declarar
+ * (null) até o operador os escolher, e `enumsConfirmed` regista essa
+ * escolha: sem ela a exportação recusa (customEnumsStatus, missionWpml).
+ */
 export const DEFAULT_CUSTOM_SENSOR = {
   mode: 'camera', // 'camera' | 'lidar'
   sensorWidth: 17.3,
@@ -550,6 +560,151 @@ export const DEFAULT_CUSTOM_SENSOR = {
   focalLength: 12.2,
   imageWidth: 5280,
   fov: 70, // abertura total do feixe LiDAR, em graus
-  droneEnumValue: 60,
-  payloadEnumValue: 50,
+  droneEnumValue: null,
+  droneSubEnumValue: null,
+  payloadEnumValue: null,
+  payloadSubEnumValue: null,
+  enumsConfirmed: false,
+}
+
+/**
+ * Aeronaves que o KMZ pode declarar com a aeronave «Personalizado», pelo
+ * nome: `type` e `sub_type` da tabela «Enumeration Values of Aircraft, RC
+ * and Dock» da página de suporte de produtos do Cloud API da DJI (lida em
+ * 2026-12-18). Só as que voam com o Pilot 2 num comando; as de doca e as
+ * que faltam escrevem-se à mão («Outra»).
+ */
+export const DECLARED_AIRCRAFT = [
+  { id: 'M3E', label: 'Mavic 3E', value: 77, sub: 0 },
+  { id: 'M3T', label: 'Mavic 3T', value: 77, sub: 1 },
+  { id: 'M4E', label: 'Matrice 4E', value: 99, sub: 0 },
+  { id: 'M4T', label: 'Matrice 4T', value: 99, sub: 1 },
+  { id: 'M30', label: 'Matrice 30', value: 67, sub: 0 },
+  { id: 'M30T', label: 'Matrice 30T', value: 67, sub: 1 },
+  { id: 'M300', label: 'Matrice 300 RTK', value: 60, sub: 0 },
+  { id: 'M350', label: 'Matrice 350 RTK', value: 89, sub: 0 },
+  { id: 'M400', label: 'Matrice 400', value: 103, sub: 0 },
+]
+
+/**
+ * Câmaras que o KMZ pode declarar com o payload «Personalizado», pelo nome:
+ * o `type` de «Enumeration Values of Camera» da mesma página. A Zenmuse P1
+ * não está nessa tabela: 50/1 é o que 15 KMZ escritos pelo Pilot 2 num M300
+ * trazem (ver PAYLOADS.P1).
+ */
+export const DECLARED_CAMERAS = [
+  { id: 'M3E', label: 'Mavic 3E Camera', value: 66, sub: 0 },
+  { id: 'M3T', label: 'Mavic 3T Camera', value: 67, sub: 0 },
+  { id: 'M4E', label: 'Matrice 4E Camera', value: 88, sub: 0 },
+  { id: 'M4T', label: 'Matrice 4T Camera', value: 89, sub: 0 },
+  { id: 'M30', label: 'Matrice 30 Camera', value: 52, sub: 0 },
+  { id: 'M30T', label: 'Matrice 30T Camera', value: 53, sub: 0 },
+  { id: 'H20', label: 'Zenmuse H20', value: 42, sub: 0 },
+  { id: 'H20T', label: 'Zenmuse H20T', value: 43, sub: 0 },
+  { id: 'H20N', label: 'Zenmuse H20N', value: 61, sub: 0 },
+  { id: 'H30', label: 'Zenmuse H30', value: 82, sub: 0 },
+  { id: 'H30T', label: 'Zenmuse H30T', value: 83, sub: 0 },
+  { id: 'P1', label: 'Zenmuse P1', value: 50, sub: 1 },
+]
+
+/** Enum WPML válido: inteiro não negativo. */
+const isEnum = (v) => Number.isInteger(v) && v >= 0
+
+/**
+ * A entrada da lista com este par (enum, sub-enum), ou null. Um sub-enum
+ * por declarar conta como 0, o que os projectos antigos escreviam.
+ * @param {Array<{id: string, label: string, value: number, sub: number}>} list
+ * @param {any} value
+ * @param {any} sub
+ */
+export function declaredEntry(list, value, sub) {
+  if (!isEnum(value)) return null
+  const s = isEnum(sub) ? sub : 0
+  return list.find((e) => e.value === value && e.sub === s) ?? null
+}
+
+/** «77/0»: o par como vai para o ficheiro, para o que não está nas listas. */
+const enumPairText = (value, sub) => `${value}/${isEnum(sub) ? sub : 0}`
+
+/**
+ * O que o KMZ declara ao Pilot 2 com um payload (e uma aeronave)
+ * «Personalizado», e se o operador já o escolheu. null quando o payload é
+ * de catálogo: aí os enums são os do catálogo e não há nada a declarar.
+ *
+ * `ok` só com tudo o que é preciso escrito e a escolha confirmada
+ * (`enumsConfirmed`). Um projecto gravado antes desta regra traz os enums
+ * (60 e 50, as omissões de então) sem a confirmação: fica por confirmar,
+ * porque não se distingue um M300 + P1 escolhido de uma omissão em que
+ * ninguém tocou.
+ * @param {{id?: string}|null|undefined} aircraft
+ * @param {{type?: string}|null|undefined} payload
+ * @param {Record<string, any>|null|undefined} custom
+ * @returns {{needsAircraft: boolean, aircraftSet: boolean, payloadSet: boolean,
+ *   confirmed: boolean, ok: boolean, aircraftName: string|null,
+ *   payloadName: string|null}|null}
+ */
+export function customEnumsStatus(aircraft, payload, custom) {
+  if (payload?.type !== 'custom') return null
+  const c = custom ?? {}
+  const needsAircraft = aircraft?.id === 'CUSTOM'
+  const aircraftSet = !needsAircraft || isEnum(c.droneEnumValue)
+  const payloadSet = isEnum(c.payloadEnumValue)
+  const confirmed = c.enumsConfirmed === true
+  const aircraftName =
+    needsAircraft && isEnum(c.droneEnumValue)
+      ? (declaredEntry(DECLARED_AIRCRAFT, c.droneEnumValue, c.droneSubEnumValue)?.label ??
+        enumPairText(c.droneEnumValue, c.droneSubEnumValue))
+      : null
+  const payloadName = payloadSet
+    ? (declaredEntry(DECLARED_CAMERAS, c.payloadEnumValue, c.payloadSubEnumValue)?.label ??
+      enumPairText(c.payloadEnumValue, c.payloadSubEnumValue))
+    : null
+  return {
+    needsAircraft,
+    aircraftSet,
+    payloadSet,
+    confirmed,
+    ok: aircraftSet && payloadSet && confirmed,
+    aircraftName,
+    payloadName,
+  }
+}
+
+/**
+ * O sensor custom com `patch` aplicado e a confirmação actualizada: mexer
+ * numa das escolhas do painel confirma o par à vista, desde que não falte
+ * nenhuma das que esta aeronave precisa (a câmara sempre; a aeronave, na
+ * «Personalizado»).
+ * @param {Record<string, any>} custom
+ * @param {Record<string, any>} patch
+ * @param {boolean} needsAircraft
+ * @returns {Record<string, any>}
+ */
+export function declareEnums(custom, patch, needsAircraft) {
+  const next = { ...custom, ...patch }
+  return {
+    ...next,
+    enumsConfirmed:
+      isEnum(next.payloadEnumValue) && (!needsAircraft || isEnum(next.droneEnumValue)),
+  }
+}
+
+/**
+ * Os enums do sensor custom lidos de um projecto: só inteiros não negativos
+ * (o resto fica por declarar) e a confirmação só quando é `true` e não
+ * falta nenhum enum. O resto do objecto passa tal qual.
+ * @param {Record<string, any>} custom
+ * @returns {Record<string, any>}
+ */
+export function normalizeCustomEnums(custom) {
+  const e = (v) => (isEnum(v) ? v : null)
+  const payloadEnumValue = e(custom.payloadEnumValue)
+  return {
+    ...custom,
+    droneEnumValue: e(custom.droneEnumValue),
+    droneSubEnumValue: e(custom.droneSubEnumValue),
+    payloadEnumValue,
+    payloadSubEnumValue: e(custom.payloadSubEnumValue),
+    enumsConfirmed: custom.enumsConfirmed === true && payloadEnumValue != null,
+  }
 }

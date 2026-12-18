@@ -86,12 +86,38 @@
           "maximum": 180
         },
         "droneEnumValue": {
-          "type": "integer",
+          "description": "Aeronave que o KMZ declara (aeronave CUSTOM); null = por declarar.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "droneSubEnumValue": {
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
         },
         "payloadEnumValue": {
-          "type": "integer",
+          "description": "Camara que o KMZ declara (payload CUSTOM); null = por declarar.",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
+        },
+        "payloadSubEnumValue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "enumsConfirmed": {
+          "description": "O operador escolheu o que o KMZ declara; sem isto a exportacao recusa.",
+          "type": "boolean"
         }
       }
     },

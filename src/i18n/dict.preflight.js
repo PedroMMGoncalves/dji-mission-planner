@@ -242,6 +242,30 @@ export default {
     pt: 'O KMZ declara o WPML {v} (escolhido em «Versão do WPML»), com os elementos da {base}: só a {base} tem voo confirmado. Se o comando aceitar ou recusar, registe-o na matriz de compatibilidade (VALIDACAO §5).',
     en: 'The KMZ declares WPML {v} (chosen in “WPML version”), with the elements of {base}: only {base} has a confirmed flight. Whether the controller accepts or refuses it, record it in the compatibility matrix (VALIDACAO §5).',
   },
+  'preflight.custom-enums-missing': {
+    pt: 'Falta escolher a aeronave e a câmara que o KMZ declara ao Pilot 2 (Área › cartão 1 › Mais opções › «O que o KMZ declara»). Com «Personalizado» não há omissão: o comando abre a missão com o que estiver escrito no ficheiro.',
+    en: 'Choose the aircraft and the camera the KMZ declares to Pilot 2 (Area › card 1 › More options › “What the KMZ declares”). With “Custom” there is no default: the controller opens the mission with whatever the file says.',
+  },
+  'preflight.custom-enums-missing-payload': {
+    pt: 'Falta escolher a câmara que o KMZ declara ao Pilot 2 (Área › cartão 1 › Mais opções › «O que o KMZ declara»). Com o payload «Personalizado» não há omissão: o comando abre a missão com a câmara que estiver escrita no ficheiro.',
+    en: 'Choose the camera the KMZ declares to Pilot 2 (Area › card 1 › More options › “What the KMZ declares”). With the “Custom” payload there is no default: the controller opens the mission with the camera written in the file.',
+  },
+  'preflight.custom-enums-confirm': {
+    pt: 'Este projecto declara {aircraft} + {payload} no KMZ, e é assim que o Pilot 2 abre a missão. Eram os valores de omissão de «Personalizado» nas versões anteriores: confirme-os ou escolha os certos (Área › cartão 1 › Mais opções › «O que o KMZ declara»).',
+    en: 'This project declares {aircraft} + {payload} in the KMZ, and that is how Pilot 2 opens the mission. They were the “Custom” defaults in earlier versions: confirm them or choose the right ones (Area › card 1 › More options › “What the KMZ declares”).',
+  },
+  'preflight.custom-enums-confirm-payload': {
+    pt: 'Este projecto declara a câmara {payload} no KMZ, e é com ela que o Pilot 2 abre a missão. Era o valor de omissão do payload «Personalizado» nas versões anteriores: confirme-a ou escolha a certa (Área › cartão 1 › Mais opções › «O que o KMZ declara»).',
+    en: 'This project declares the camera {payload} in the KMZ, and Pilot 2 opens the mission with it. It was the “Custom” payload default in earlier versions: confirm it or choose the right one (Area › card 1 › More options › “What the KMZ declares”).',
+  },
+  'preflight.custom-enums-declared': {
+    pt: 'O KMZ declara ao Pilot 2: {aircraft} + {payload} (escolhidos em «O que o KMZ declara»). O comando abre a missão com esta aeronave e esta câmara.',
+    en: 'The KMZ declares to Pilot 2: {aircraft} + {payload} (chosen in “What the KMZ declares”). The controller opens the mission with this aircraft and this camera.',
+  },
+  'preflight.custom-enums-declared-payload': {
+    pt: 'O KMZ declara ao Pilot 2 a câmara {payload} (escolhida em «O que o KMZ declara»). O comando abre a missão com esta câmara.',
+    en: 'The KMZ declares the camera {payload} to Pilot 2 (chosen in “What the KMZ declares”). The controller opens the mission with this camera.',
+  },
   'preflight.open-category-rth': {
     pt: 'O regresso (RTH) a {rth} m acima da descolagem passa os {cap} m da categoria aberta junto à base.',
     en: 'The return (RTH) at {rth} m above take-off exceeds the {cap} m of the Open category near the base.',
