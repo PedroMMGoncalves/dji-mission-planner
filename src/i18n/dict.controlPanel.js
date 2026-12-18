@@ -155,7 +155,28 @@ export default {
   'cp.drone.focalLength': { pt: 'Distância focal', en: 'Focal length' },
   'cp.drone.imageWidth': { pt: 'Largura imagem', en: 'Image width' },
   'cp.drone.fov': { pt: 'FOV do feixe', en: 'Beam FOV' },
-  'cp.drone.wpmlEnums': { pt: 'Enums WPML (avançado)', en: 'WPML enums (advanced)' },
+  'cp.drone.declares': { pt: 'O que o KMZ declara', en: 'What the KMZ declares' },
+  'cp.drone.declaresHint': {
+    pt: 'O Pilot 2 abre a missão com a aeronave e a câmara escritas no ficheiro. Com «Personalizado» não há omissão: escolha-as, ou a exportação fica bloqueada.',
+    en: 'Pilot 2 opens the mission with the aircraft and the camera written in the file. With “Custom” there is no default: choose them, or the export stays blocked.',
+  },
+  'cp.drone.declaredAircraft': { pt: 'Aeronave declarada', en: 'Declared aircraft' },
+  'cp.drone.declaredCamera': { pt: 'Câmara declarada', en: 'Declared camera' },
+  'cp.drone.declareChoose': { pt: '— escolher —', en: '— choose —' },
+  'cp.drone.declareOther': { pt: 'Outra (número)', en: 'Other (number)' },
+  'cp.drone.declaresPending': {
+    pt: 'Por confirmar: este projecto vem de uma versão anterior, em que «Personalizado» escrevia M300 RTK + Zenmuse P1 por omissão.',
+    en: 'To confirm: this project comes from an earlier version, where “Custom” wrote M300 RTK + Zenmuse P1 by default.',
+  },
+  'cp.drone.declaresConfirm': {
+    pt: 'Confirmar o que está escolhido',
+    en: 'Confirm what is chosen',
+  },
+  'cp.drone.declaresMissing': { pt: 'Por escolher', en: 'Not chosen' },
+  'cp.drone.opticsDefault': {
+    pt: 'Os valores iniciais são os da câmara do Mavic 3E: escreva os da sua.',
+    en: 'The initial values are those of the Mavic 3E camera: enter your own.',
+  },
 
   /* ---- Parâmetros de voo ---- */
   'cp.flight.altitudeRel': { pt: 'Altura acima da descolagem', en: 'Height above take-off' },

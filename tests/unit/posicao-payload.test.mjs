@@ -20,6 +20,7 @@ import {
 } from '../../src/data/drones.js'
 import DICT from '../../src/i18n.jsx'
 import { missionWpml } from '../../src/mission/missionWpml.js'
+import { CUSTOM_DECLARED } from '../lib/wpml-matriz.mjs'
 import { normalizeProject, serializeProject } from '../../src/mission/project.js'
 import {
   MissionExportError,
@@ -227,7 +228,7 @@ describe('a posicao chega ao WPML', () => {
 
   test('com a lente nomeada, o payloadParam do template leva a mesma posicao', () => {
     const wpml = {
-      ...missionWpml(AIRCRAFT.CUSTOM, PAYLOADS.CUSTOM, DEFAULT_CUSTOM_SENSOR, {
+      ...missionWpml(AIRCRAFT.CUSTOM, PAYLOADS.CUSTOM, CUSTOM_DECLARED, {
         payloadPositionIndex: 2,
       }),
       imageFormat: 'visable',

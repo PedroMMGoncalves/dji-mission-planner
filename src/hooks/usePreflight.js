@@ -7,7 +7,13 @@
  * a exportação (exportBlocked).
  */
 import { useMemo } from 'react'
-import { aglCapWarning, aircraftLabel, payloadLabel, positioningError } from '../data/drones.js'
+import {
+  aglCapWarning,
+  aircraftLabel,
+  customEnumsStatus,
+  payloadLabel,
+  positioningError,
+} from '../data/drones.js'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
@@ -316,6 +322,12 @@ export function usePreflight({
       ...(enums ? { enums } : {}),
     }
   }, [drone.aircraftId, drone.payloadId, missionMode, aircraft, payload, t])
+  // payload (e aeronave) «Personalizado»: o que o KMZ declara ao Pilot 2 tem
+  // de ser escolhido; por escolher, o preflight bloqueia
+  const customEnums = useMemo(
+    () => customEnumsStatus(aircraft, payload, hw.custom),
+    [aircraft, payload, hw.custom],
+  )
   const preflight = useMemo(
     () =>
       preflightFor(missionMode, {
@@ -359,6 +371,8 @@ export function usePreflight({
         unverified,
         // a nota da versão do WPML que não é a 1.0.2
         wpmlVersion: hw.wpmlVersion,
+        // payload «Personalizado»: o que o KMZ declara, escolhido ou por escolher
+        customEnums,
         corridorPlan,
         corridorTriggerWarn,
         corridorPhotoMode: corridorConfig.photoMode,
@@ -453,6 +467,7 @@ export function usePreflight({
       faceClearance,
       unverified,
       hw.wpmlVersion,
+      customEnums,
       corridorRouteOps,
       circularRouteOps,
     ],

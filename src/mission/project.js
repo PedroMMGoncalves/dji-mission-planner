@@ -32,6 +32,7 @@ import {
   DEFAULT_SELECTION,
   batteryMinFor,
   migrateDroneSelection,
+  normalizeCustomEnums,
 } from '../data/drones.js'
 import { EQUIPMENT_LIMITS, legacyUsefulMin } from './equipment.js'
 import { normalizeFaceConfig } from '../utils/faceMode.js'
@@ -267,7 +268,9 @@ export function normalizeProject(p) {
   const out = {}
   if (typeof p.missionName === 'string') out.missionName = p.missionName.trim().slice(0, 200)
   if (p.drone || p.droneId) out.drone = migrateDroneSelection(p.drone ?? p.droneId)
-  if (isObject(p.custom)) out.custom = p.custom
+  // os enums do sensor próprio: só inteiros, e a escolha só quando confirmada
+  // (um projecto anterior traz 60 e 50 sem confirmação: fica por confirmar)
+  if (isObject(p.custom)) out.custom = normalizeCustomEnums(p.custom)
   if (isObject(p.payloadTuning)) out.payloadTuning = p.payloadTuning
   if (isObject(p.params)) out.params = normalizeParams(p.params)
   const { batteryMin: _v1BatteryMin, ...restSplit } = isObject(p.split) ? p.split : {}

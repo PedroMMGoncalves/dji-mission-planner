@@ -41,6 +41,20 @@ const mL = 111320 * Math.cos((lat * Math.PI) / 180)
 const em = (x, y, z) =>
   z == null ? [-7.2 + x / mL, lat + y / 110574] : [-7.2 + x / mL, lat + y / 110574, z]
 
+/**
+ * O sensor próprio com o que o KMZ declara já escolhido (M300 RTK + Zenmuse
+ * P1 pelos números): sem a escolha a exportação recusa, e a matriz mede os
+ * ficheiros de quem já escolheu.
+ */
+export const CUSTOM_DECLARED = {
+  ...DEFAULT_CUSTOM_SENSOR,
+  droneEnumValue: 60,
+  droneSubEnumValue: 0,
+  payloadEnumValue: 50,
+  payloadSubEnumValue: 0,
+  enumsConfirmed: true,
+}
+
 /** O sensor próprio em LiDAR (payload «Personalizado / LiDAR» com o modo LiDAR). */
 const CUSTOM_LIDAR = { ...DEFAULT_CUSTOM_SENSOR, mode: 'lidar' }
 
@@ -49,7 +63,7 @@ const CUSTOM_LIDAR = { ...DEFAULT_CUSTOM_SENSOR, mode: 'lidar' }
  * (missionWpml). `opts`: { payloadPositionIndex, wpmlVersion }.
  */
 export function wpmlOf(aircraftId, payloadId, opts = {}) {
-  return missionWpml(AIRCRAFT[aircraftId], PAYLOADS[payloadId], DEFAULT_CUSTOM_SENSOR, opts)
+  return missionWpml(AIRCRAFT[aircraftId], PAYLOADS[payloadId], CUSTOM_DECLARED, opts)
 }
 
 /** Sensor do par (o payload próprio pode ser câmara ou LiDAR). */

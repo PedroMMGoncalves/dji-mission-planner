@@ -34,7 +34,12 @@ describe('missionWpml: os campos WPML da missao', () => {
     expect(p1.payloadEnumValue).toBe(PAYLOADS.P1.wpml.payloadEnumValue)
   })
   it('payload proprio: os enums vem do editor; aeronave propria, tambem o da aeronave', () => {
-    const custom = { ...DEFAULT_CUSTOM_SENSOR, payloadEnumValue: 1234, droneEnumValue: 4321 }
+    const custom = {
+      ...DEFAULT_CUSTOM_SENSOR,
+      payloadEnumValue: 1234,
+      droneEnumValue: 4321,
+      enumsConfirmed: true,
+    }
     const soPayload = missionWpml(AIRCRAFT.M300RTK, PAYLOADS.CUSTOM, custom)
     expect(soPayload.payloadEnumValue).toBe(1234)
     expect(soPayload.droneEnumValue).toBe(AIRCRAFT.M300RTK.wpml.droneEnumValue)
