@@ -113,7 +113,11 @@ import { fileURLToPath } from 'node:url'
 // os troços de controlo adicionais (#88, #91; Dezembro de 2026): 3 KB medidos
 // numa build local (2844); 4 KB de folga para a do CI. Nenhuma dependência
 // nova.
-const BUDGET_KB = 2848
+// 2848 → 2859 com a actualização das dependências de produção (#90; turf
+// 7.5.1, proj4 2.23.0, three 0.187.0 e a fonte Inter 5.3.1, Dezembro de
+// 2026): 11 KB medidos na build do CI (2855); 4 KB de folga. Nenhuma
+// dependência nova.
+const BUDGET_KB = 2859
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
