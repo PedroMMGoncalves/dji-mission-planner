@@ -426,3 +426,41 @@ export function lineTableCsv(rows) {
   )
   return [head, ...body].join('\n') + '\n'
 }
+
+/**
+ * Cruzamentos de cada linha do levantamento com as linhas de controlo, a
+ * partir da tabela das linhas (lineTable): quantas linhas de controlo
+ * distintas cruzam o troço útil de cada linha. O nivelamento precisa de
+ * duas por linha (uma fixa o nível, a segunda dá a deriva); as linhas
+ * curtas dos cantos de uma área que não é rectangular ficam com menos.
+ * Uma linha voada em mais de um voo conta uma vez, pelo melhor dos voos.
+ * @param {Array<{planLine: number, type: string, startLon: number, startLat: number,
+ *   endLon: number, endLat: number}>} rows
+ * @returns {{lines: number, under: number, byLine: Record<number, number>}}
+ */
+export function controlCrossings(rows) {
+  const control = rows.filter((r) => r.type === 'control')
+  /** @type {Record<number, number>} */
+  const byLine = {}
+  const cross = (ax, ay, bx, by) => ax * by - ay * bx
+  for (const r of rows) {
+    if (r.type !== 'line' && r.type !== 'repeat') continue
+    const kx = metersPerDegLon(r.startLat)
+    const xy = (lon, lat) => [(lon - r.startLon) * kx, (lat - r.startLat) * M_PER_DEG_LAT]
+    const d = xy(r.endLon, r.endLat)
+    const hit = new Set()
+    for (const c of control) {
+      const p = xy(c.startLon, c.startLat)
+      const q = xy(c.endLon, c.endLat)
+      const e = [q[0] - p[0], q[1] - p[1]]
+      const den = cross(d[0], d[1], e[0], e[1])
+      if (Math.abs(den) < 1e-9) continue
+      const s = cross(p[0], p[1], e[0], e[1]) / den
+      const t = cross(p[0], p[1], d[0], d[1]) / den
+      if (s >= 0 && s <= 1 && t >= 0 && t <= 1) hit.add(c.planLine)
+    }
+    byLine[r.planLine] = Math.max(byLine[r.planLine] ?? 0, hit.size)
+  }
+  const counts = Object.values(byLine)
+  return { lines: counts.length, under: counts.filter((n) => n < 2).length, byLine }
+}

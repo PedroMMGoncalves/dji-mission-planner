@@ -15,7 +15,13 @@ import {
   payloadPair,
   positioningError,
 } from '../data/drones.js'
-import { angleToStrike, isMagnetometer, timeModelFor } from '../mission/magnetometer.js'
+import {
+  angleToStrike,
+  controlCrossings,
+  isMagnetometer,
+  lineTable,
+  timeModelFor,
+} from '../mission/magnetometer.js'
 import * as turf from '@turf/turf'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
@@ -351,8 +357,14 @@ export function usePreflight({
       const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
       if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
     }
+    const crossings =
+      params.magControlEvery > 0 && planOk
+        ? controlCrossings(lineTable(planOk, { blocks, overshootM }))
+        : { lines: 0, under: 0 }
     return {
       overshootM,
+      underCrossed: crossings.under,
+      surveyLines: crossings.lines,
       cutS: params.magCutS,
       lineChangeS,
       overheadMin: overheadS / 60,
