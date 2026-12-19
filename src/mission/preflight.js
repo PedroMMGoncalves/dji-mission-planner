@@ -107,6 +107,17 @@ function routeTransitS(c) {
   return c.basePoint && c.baseDistance > 0 && c.speed > 0 ? (2 * c.baseDistance) / c.speed : 0
 }
 
+/**
+ * O que um voo gasta fora da rota (s): o trânsito calculado, ou o tempo fixo
+ * por voo do modelo medido (`flightOverheadS`: descolagem, aproximação,
+ * regresso e aterragem, medidos num levantamento com magnetómetro), o maior
+ * dos dois — o tempo fixo já inclui um trânsito, e não se somam.
+ */
+function offRouteS(c, transitS) {
+  const fixed = Number.isFinite(c.flightOverheadS) ? Math.max(0, c.flightOverheadS) : 0
+  return Math.max(Number.isFinite(transitS) ? transitS : 0, fixed)
+}
+
 function groundItems(c, usable) {
   const out = []
   if (c.basePoint) {
@@ -314,7 +325,7 @@ function blockBaseItems(c, usable) {
     const b = blocks.find((x) => x.id === id)
     if (usable != null && b) {
       const transitMin = (e.transitS ?? 0) / 60
-      const min = ((b.timeS ?? 0) + (e.transitS ?? 0)) / 60
+      const min = ((b.timeS ?? 0) + offRouteS(c, e.transitS ?? 0)) / 60
       if (transitMin >= usable)
         out.push(
           item('block', 'block-base-unreachable', {
@@ -439,6 +450,14 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {{needsAircraft: boolean, ok: boolean, aircraftSet: boolean, payloadSet: boolean,
  *   aircraftName: string|null, payloadName: string|null}|null} [c.customEnums] o que o KMZ
  *   declara com o payload «Personalizado» (customEnumsStatus, src/data/drones.js)
+ * @param {{aircraft: string, payload: string, blocked: string|null, standIn: string|null,
+ *   flown: boolean|null}|null} [c.pair] o par aeronave + payload (payloadPair)
+ * @param {{overshootM: number, cutS: number, lineChangeS: number, overheadMin: number,
+ *   shortLines: number, unsupportedMode?: boolean}|null} [c.magnetometer] levantamento
+ *   com magnetómetro (só com esse sensor)
+ * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
+ * @param {{minRangeM: number, altitudeM: number}|null} [c.lidarRange] distância mínima de
+ *   detecção do LiDAR e a altura de voo
  * @returns {Array<{level: 'block'|'warn'|'info', code: string, params: object}>}
  */
 export function preflightArea(c) {
@@ -529,7 +548,7 @@ export function preflightArea(c) {
   } else if (usable != null) {
     if (blocks) {
       for (const b of blocks) {
-        const min = ((b.timeS ?? 0) + (b.transitS ?? 0)) / 60
+        const min = ((b.timeS ?? 0) + offRouteS(c, b.transitS ?? 0)) / 60
         if (min > usable)
           out.push(
             item('warn', 'battery-block', {
@@ -542,7 +561,7 @@ export function preflightArea(c) {
           )
       }
     } else if (Number.isFinite(plan.stats?.flightTimeS)) {
-      const min = (plan.stats.flightTimeS + routeTransitS(c)) / 60
+      const min = (plan.stats.flightTimeS + offRouteS(c, routeTransitS(c))) / 60
       if (min > usable)
         out.push(item('warn', 'battery', { min: round1(min), usable: round1(usable) }))
     }
@@ -555,6 +574,9 @@ export function preflightArea(c) {
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
   out.push(...customEnumItems(c))
+  out.push(...pairItems(c))
+  out.push(...magnetometerItems(c, tf))
+  out.push(...lidarRangeItems(c))
   out.push(item('info', 'heights-relative'))
   return out
 }
@@ -647,6 +669,8 @@ export function preflightPlan(c) {
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
   out.push(...customEnumItems(c))
+  out.push(...pairItems(c))
+  out.push(...magnetometerItems(c, true))
   out.push(item('info', 'heights-relative'))
   return out
 }
@@ -688,6 +712,68 @@ function unverifiedItems(c) {
       mode: c.unverified.mode ?? '',
     }),
   ]
+}
+
+/**
+ * O par aeronave + payload (payloadPair, src/data/drones.js):
+ *  - bloqueio quando os enums do par não se conhecem (a Zenmuse P1 e a L3 no
+ *    Matrice 400: a DJI não os publica e ainda não há um ficheiro do Pilot 2
+ *    que os dê), com o que falta dito na mensagem;
+ *  - com uma câmara de substituição (o magnetómetro R3, que a DJI não
+ *    lista), uma nota com o que o KMZ declara quando já voou assim, e um
+ *    aviso quando ainda não.
+ */
+function pairItems(c) {
+  const p = c.pair
+  if (!p) return []
+  const who = { aircraft: p.aircraft ?? '', payload: p.payload ?? '' }
+  if (p.blocked === 'm400-p1') return [item('block', 'pair-blocked-m400-p1', who)]
+  if (p.blocked === 'l3-export') return [item('block', 'pair-blocked-l3-export', who)]
+  if (p.blocked) return [item('block', 'pair-blocked', who)]
+  if (!p.standIn) return []
+  const said = { ...who, standIn: p.standIn }
+  return [p.flown ? item('info', 'standin-flown', said) : item('warn', 'standin-unflown', said)]
+}
+
+/**
+ * Levantamento com magnetómetro (`c.magnetometer`, só com esse sensor):
+ *  - sem seguimento de terreno, bloqueio — a grandeza que interessa é a
+ *    distância às fontes, e uma rota plana sobre relevo não a mantém;
+ *  - linhas com o núcleo mais curto do que dois prolongamentos, aviso — o
+ *    que sobra do corte do processamento é menos do que o que se cortou;
+ *  - e uma nota com o modelo de tempo que deu os minutos da missão.
+ * Fora da área (`unsupportedMode`) é um bloqueio: os perfis ficam para
+ * depois, e os outros modos são da câmara.
+ */
+function magnetometerItems(c, tf) {
+  const m = c.magnetometer
+  if (!m) return []
+  if (m.unsupportedMode) return [item('block', 'mag-mode-unsupported')]
+  const out = []
+  if (!tf) out.push(item('block', 'mag-needs-terrain-follow'))
+  if (m.shortLines > 0)
+    out.push(
+      item('warn', 'mag-short-lines', {
+        n: m.shortLines,
+        over: round1(m.overshootM),
+      }),
+    )
+  out.push(
+    item('info', 'mag-time-model', {
+      over: round1(m.overshootM),
+      cut: round1(m.cutS),
+      turn: Math.round(m.lineChangeS),
+      fixed: round1(m.overheadMin),
+    }),
+  )
+  return out
+}
+
+/** LiDAR com distância mínima de detecção: aviso quando se voa abaixo dela. */
+function lidarRangeItems(c) {
+  const r = c.lidarRange
+  if (!r || !(r.altitudeM < r.minRangeM)) return []
+  return [item('warn', 'lidar-too-low', { min: r.minRangeM, alt: round1(r.altitudeM) })]
 }
 
 /**

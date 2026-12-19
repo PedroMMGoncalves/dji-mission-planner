@@ -11,6 +11,14 @@ import { planArea } from '../mission/areaPlan.js'
 import { areaRouteStats, planBlocks } from '../mission/blocks.js'
 import { planTerrainFollow } from '../mission/terrainFollow.js'
 import { buildAreaExport } from '../mission/areaExport.js'
+import {
+  MAG_TURN_DAMPING_M,
+  isMagnetometer,
+  magCornerDampingM,
+  lineTable,
+  lineTableCsv,
+  timeModelFor,
+} from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
   areaExportName,
@@ -99,6 +107,13 @@ export function useAreaMission({
       ? 'waypoint'
       : 'distance'
 
+  // modelo de tempo do sensor: com um magnetómetro, o medido (segundos por
+  // mudança de linha e tempo fixo por voo); com os outros, o das inversões
+  const { lineChangeS, overheadS } = useMemo(
+    () => timeModelFor(params, sensor.type),
+    [params, sensor.type],
+  )
+
   const plan = useMemo(() => {
     if (!ring || !validation.valid) return null
     const opts = {
@@ -117,6 +132,7 @@ export function useAreaMission({
       cellHoles: activeCellHoles,
       cellSideM: tileSide,
       waypointStops: params.waypointStops,
+      lineChangeS,
     }
     // plano simples, ou um plano por célula com alinhamento global (src/mission/areaPlan.js)
     return planArea(ring, activeCells, opts)
@@ -138,6 +154,7 @@ export function useAreaMission({
     params.tieLine,
     params.waypointStops,
     activeCells,
+    lineChangeS,
   ])
 
   const planOk = plan && !plan.error ? plan : null
@@ -157,6 +174,8 @@ export function useAreaMission({
         spacingM: spacing,
         waypointStops: params.waypointStops,
         overshootM: Math.max(0, params.overshoot || 0),
+        lineChangeS,
+        overheadS,
       }),
     [
       planOk,
@@ -169,6 +188,8 @@ export function useAreaMission({
       spacing,
       params.waypointStops,
       params.overshoot,
+      lineChangeS,
+      overheadS,
     ],
   )
 
@@ -351,9 +372,10 @@ export function useAreaMission({
             terrainResult,
             speed,
             waypointStops: params.waypointStops,
+            lineChangeS,
           })
         : plan,
-    [plan, planOk, blocks, terrainResult, speed, params.waypointStops],
+    [plan, planOk, blocks, terrainResult, speed, params.waypointStops, lineChangeS],
   )
   const planRouteOk = planRoute && !planRoute.error ? planRoute : null
 
@@ -384,6 +406,27 @@ export function useAreaMission({
       `${safeName}-gcps.kml`,
     )
   }, [gcps, safeName])
+
+  // magnetómetro: a tabela das linhas (núcleo sem o prolongamento, rumo,
+  // voo) em CSV, para o processamento cortar e numerar as linhas
+  const magLines = isMagnetometer(sensor.type) && planOk?.lines?.length > 0
+  const handleExportLineTable = useCallback(() => {
+    if (!planOk) return
+    const labels = {}
+    for (const b of blocks ?? []) {
+      const l = baseLayout?.byBlock?.[b.id]
+      labels[b.id] = l?.flightLabel ?? String(l?.flight ?? b.id)
+    }
+    const rows = lineTable(planOk, {
+      blocks,
+      flightLabels: labels,
+      overshootM: params.overshoot,
+    })
+    downloadBlob(
+      new Blob([lineTableCsv(rows)], { type: 'text/csv;charset=utf-8' }),
+      `${safeName}-linhas.csv`,
+    )
+  }, [planOk, blocks, baseLayout, params.overshoot, safeName])
 
   // Voos pela ordem de voo e o nome do KMZ de cada um (o mesmo que a
   // exportação escreve): para o painel das bases, a checklist e o KML
@@ -442,6 +485,13 @@ export function useAreaMission({
         safety,
         // rumo fixo na grelha (null = segue a rota)
         fixedHeadingDeg: params.headingMode === 'fixed' ? params.headingDeg : null,
+        // magnetómetro: curvas coordenadas, como no ficheiro que voou, e a
+        // duração do modelo medido
+        coordinatedTurnM: isMagnetometer(sensor.type) ? MAG_TURN_DAMPING_M : null,
+        coordinatedCornerM: isMagnetometer(sensor.type)
+          ? magCornerDampingM(params.overshoot)
+          : null,
+        lineChangeS,
       })
       if (!exportBlocks) {
         runExport(() => exportWPMLKmz(exportParams))
@@ -498,6 +548,8 @@ export function useAreaMission({
       runExport,
       baseLayout,
       safety,
+      lineChangeS,
+      params.overshoot,
     ],
   )
 
@@ -543,6 +595,7 @@ export function useAreaMission({
     canExportKMZ,
     handleExportKML,
     handleExportGcps,
+    exportLineTable: magLines ? handleExportLineTable : null,
     handleExportKMZ,
     exportKind,
     exportSelection,

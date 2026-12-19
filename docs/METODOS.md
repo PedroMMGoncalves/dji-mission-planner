@@ -1532,7 +1532,7 @@ sem prova faz o teste falhar, uma excepção que nenhum caso usa também, e
 as divergências sem prova de campo ficam marcadas como abertas, com a
 referência da documentação, e contadas no teste (VALIDACAO §7.1).
 
-A matriz (M3-T11, alargada em Novembro de 2026) tem 287 casos: a área por
+A matriz (M3-T11, alargada em Novembro e em Dezembro de 2026) tem 291 casos: a área por
 distância, por tempo, por waypoint e com terreno, a fachada (uma e várias
 inclinações), a órbita (foto, por nível, vídeo, várias inclinações), a
 circular, o corredor (por distância e por waypoint) e os pontos de
@@ -1546,7 +1546,9 @@ ficheiro por bloco; a posição do payload 1 e 2 (M300 + P1, M300 + Mapper+ e
 a aeronave própria, em todos os modos); e o namespace 1.0.3 e 1.0.6 em cada
 par. Em todos os casos com câmara há disparo (grupo por distância ou por
 tempo, foto no waypoint ou gravação) e a lente escrita (`payloadLensIndex`)
-é a do payload; com LiDAR não há acção de câmara. Os E2E validam cada KMZ
+é a do payload; com LiDAR não há acção de câmara, nem com o magnetómetro
+(M300 RTK e Matrice 400 com o MagDrone R3, área com e sem relevo, com
+curvas coordenadas em todos os waypoints do meio). Os E2E validam cada KMZ
 exportado ao lê-lo (`tests/e2e/kmz.mjs`), e os goldens do smoke levam um
 resumo estrutural (`tests/golden/<cenário>.resumo.json`) que diz o que
 mudou num diff.

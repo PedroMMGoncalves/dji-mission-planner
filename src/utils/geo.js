@@ -124,12 +124,44 @@ export function intermediateStops(perLine) {
  */
 export function stripRouteStats(
   waypoints,
-  { speed, lineCount, perLine = null, waypointStops = 'corners' },
+  { speed, lineCount, perLine = null, waypointStops = 'corners', lineChangeS = null, lines = null },
 ) {
+  // modelo medido (magnetómetro): o tempo nas linhas mais um tempo fixo por
+  // mudança de linha, que já inclui a ligação (measuredLinesTimeS)
+  if (Number.isFinite(lineChangeS) && Array.isArray(lines)) {
+    return {
+      pathLengthM: routeLengthM(waypoints),
+      flightTimeS: measuredLinesTimeS(lines, { speed, lineChangeS }),
+    }
+  }
   const base = routeStats(waypoints, { speed, turns: lineCount - 1 })
   if (waypointStops !== 'all' || base.flightTimeS == null) return base
   const n = intermediateStops(perLine ?? Array(lineCount).fill(2))
   return { ...base, flightTimeS: base.flightTimeS + stopCostS(n, speed) }
+}
+
+/**
+ * MODELO DE TEMPO MEDIDO. Para sensores voados com curvas coordenadas no
+ * fim das linhas (o magnetómetro), o tempo de uma rota de `n` linhas é
+ *   t = Σ comprimento das linhas / v + (n − 1) · lineChangeS
+ * em que `lineChangeS` é o tempo MEDIDO entre o fim de uma linha e o início
+ * da seguinte, ligação incluída — e por isso as ligações não entram pela
+ * distância, ao contrário do modelo das inversões com paragem (turnCostS).
+ * O comprimento de cada linha é o voado, com o prolongamento.
+ *
+ * Origem do valor de omissão (41 s): um levantamento com o SENSYS MagDrone
+ * R3 num M300 RTK a 10 m/s, linhas a 50 m, prolongamento de 20 m e curvas
+ * coordenadas (Dezembro de 2026): 18 mudanças de linha entre 40 e 43 s.
+ * Uma só área, uma só velocidade e um só espaçamento: ordem de grandeza.
+ * @param {number[][][]} lines faixas [[lon, lat], [lon, lat]]
+ * @param {{speed: number, lineChangeS: number}} opts
+ * @returns {number|null} segundos, ou null sem velocidade
+ */
+export function measuredLinesTimeS(lines, { speed, lineChangeS }) {
+  if (!(speed > 0)) return null
+  let lenM = 0
+  for (const seg of lines) lenM += turf.distance(seg[0], seg[1], { units: 'meters' })
+  return lenM / speed + Math.max(0, lines.length - 1) * Math.max(0, lineChangeS)
 }
 
 /**
@@ -169,6 +201,8 @@ export function resolveSensor(payload, customSensor) {
   if (payload.type === 'lidar') {
     return { type: 'lidar', fov: payload.effectiveFov ?? payload.fov }
   }
+  // sem óptica nem feixe: as linhas espaçam-se à mão
+  if (payload.type === 'magnetometer') return { type: 'magnetometer' }
   if (customSensor.mode === 'lidar') {
     return { type: 'lidar', fov: customSensor.fov }
   }
@@ -192,6 +226,8 @@ export function resolveSensor(payload, customSensor) {
  * LiDAR (por FOV): faixa = 2 × altitude × tan(FOV/2); não existe "along".
  */
 export function computeFootprint(sensor, altitude) {
+  // um magnetómetro não tem pegada: o espaçamento é o escrito pelo operador
+  if (sensor.type === 'magnetometer') return { across: null, along: null }
   if (sensor.type === 'lidar') {
     const fovRad = (sensor.fov * Math.PI) / 180
     return { across: 2 * altitude * Math.tan(fovRad / 2), along: null }
@@ -731,6 +767,9 @@ export function generateFlightLines(ring, options) {
     // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos os
     // waypoints (só muda o tempo; os pontos de passagem são da exportação)
     waypointStops = 'corners',
+    // tempo medido por mudança de linha (measuredLinesTimeS); null = o
+    // modelo das inversões com paragem
+    lineChangeS = null,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
   // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
@@ -1057,6 +1096,8 @@ export function generateFlightLines(ring, options) {
     lineCount: lines.length,
     perLine,
     waypointStops,
+    lineChangeS,
+    lines,
   })
 
   return {
@@ -1445,14 +1486,22 @@ export function splitIntoBlocks(plan, options) {
     waypointStops = 'corners',
     // prolongamento das faixas: a área de um bloco conta só o núcleo
     overshootM = 0,
+    // modelo de tempo medido (measuredLinesTimeS): segundos por mudança de
+    // linha, ligação incluída; null = o modelo das inversões com paragem
+    lineChangeS = null,
+    // tempo fixo por voo fora das linhas (descolagem, aproximação, regresso
+    // e aterragem), descontado ao tempo útil de cada bloco
+    overheadS = 0,
   } = options
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
 
   const v = speed > 0 ? speed : 10
+  const measured = Number.isFinite(lineChangeS)
+  const fixedS = Number.isFinite(overheadS) && overheadS > 0 ? overheadS : 0
   const budget =
     mode === 'area'
       ? Math.max(0.5, maxAreaHa) * 10000 // m²
-      : Math.max(60, batteryMin * 60 * (1 - reservePct / 100)) // s úteis
+      : Math.max(60, batteryMin * 60 * (1 - reservePct / 100) - fixedS) // s úteis
 
   const transitFor = (firstPoint) => {
     if (mode !== 'battery' || !basePoint) return 0
@@ -1492,7 +1541,12 @@ export function splitIntoBlocks(plan, options) {
     // extra hop (~spacing/v) is covered by the battery reserve. cur.cost does
     // accumulate flown connections, so the budget overshoot is bounded by one
     // connection per block.
-    const lineCost = mode === 'area' ? coreM * spacingM : lenM / v + turnCostS(v) + stopsS(li)
+    const lineCost =
+      mode === 'area'
+        ? coreM * spacingM
+        : measured
+          ? lenM / v + lineChangeS
+          : lenM / v + turnCostS(v) + stopsS(li)
 
     if (!cur) openBlock(seg[0], li)
     const fits =
@@ -1507,7 +1561,9 @@ export function splitIntoBlocks(plan, options) {
     cur.cost +=
       mode === 'area'
         ? coreM * spacingM
-        : lenM / v + turnCostS(v) + stopsS(li) + (cur.lines.length > 1 ? connM / v : 0)
+        : measured
+          ? lenM / v + lineChangeS
+          : lenM / v + turnCostS(v) + stopsS(li) + (cur.lines.length > 1 ? connM / v : 0)
     cur.areaM2 += coreM * spacingM
     cur.lengthM += lenM
     prevEnd = seg[1]
@@ -1541,6 +1597,8 @@ export function splitIntoBlocks(plan, options) {
       lineCount: b.lines.length,
       perLine: extra.perLine ?? null,
       waypointStops,
+      lineChangeS,
+      lines: b.lines,
     })
     return {
       id: i + 1,

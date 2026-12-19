@@ -102,6 +102,7 @@ import { inspectionToWaypoints, nearestNeighbourOrder, reorderList } from './src
 import {
   AIRCRAFT,
   PAYLOADS,
+  payloadPair,
   DEFAULT_CUSTOM_SENSOR,
   DEFAULT_SELECTION,
   aglCapWarning,
@@ -135,7 +136,18 @@ for (const a of Object.values(AIRCRAFT)) {
   )
 }
 for (const p of Object.values(PAYLOADS)) {
-  check(`payload ${p.id}: payloadEnumValue numerico`, Number.isFinite(p.wpml?.payloadEnumValue))
+  // os enums vem do par aeronave + payload: em cada aeronave que o leva,
+  // ou sao numericos, ou o par diz porque nao exporta (P1 e L3 no M400)
+  const pares = Object.values(AIRCRAFT)
+    .filter((a) => a.payloads.includes(p.id))
+    .map((a) => payloadPair(a, p))
+  check(
+    `payload ${p.id}: payloadEnumValue numerico`,
+    pares.length > 0 &&
+      pares.every(
+        (x) => Number.isFinite(x.wpml?.payloadEnumValue) || typeof x.blocked === 'string',
+      ),
+  )
   if (p.type === 'camera') {
     check(`payload ${p.id}: sensorWidth 4-60 mm`, inRange(p.sensorWidth, 4, 60), p.sensorWidth)
     check(`payload ${p.id}: sensorHeight 3-45 mm`, inRange(p.sensorHeight, 3, 45), p.sensorHeight)

@@ -6,6 +6,61 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (Matrice 400, Zenmuse L3 e magnetómetro MagDrone R3)
+
+- **Levantamento magnético com o SENSYS MagDrone R3** (#73, #75), no
+  Matrice 300 RTK e no Matrice 400. O R3 é um tipo de sensor novo, sem
+  óptica, gimbal nem disparo: no painel ficam o espaçamento entre linhas e
+  o tempo que o processamento corta em cada extremo (2 s por omissão), de
+  onde sai o prolongamento de cada linha (corte × velocidade: 20 m a
+  10 m/s). O seguimento de terreno é obrigatório e a exportação bloqueia
+  sem ele. O KMZ tem a forma do que voou num M300 RTK em Dezembro de 2026
+  (planeado no UgCS 5.11): declara uma câmara DJI no lugar do
+  magnetómetro, que a DJI não lista (a Zenmuse H20 no M300, como voou; a
+  H30 no M400, por confirmar), não escreve nenhuma acção de câmara nem de
+  gimbal, e todos os waypoints do meio levam `coordinateTurn` com
+  `useStraightLine` a 1, de modo que a aeronave só pára no primeiro e no
+  último. O amortecimento é o menor entre 20 m e um terço do troço
+  adjacente mais curto, e um terço do prolongamento nos extremos das
+  linhas (6,67 m com 20 m), como no ficheiro de referência.
+- **Modelo de tempo medido** para o magnetómetro: comprimento das linhas à
+  velocidade de cruzeiro, 41 s por mudança de linha e 6,5 min fixos por
+  voo (descolagem, aproximação, regresso e aterragem). Os dois valores
+  vêm de um único levantamento (M300 RTK, 10 m/s, linhas a 50 m, 18
+  mudanças de linha entre 40 e 43 s) e editam-se no painel. São ordem de
+  grandeza até haver mais voos.
+- **Divisão por linhas**: modo novo da divisão da área, que corta a rota no
+  fim de uma linha quando o voo enche o tempo útil da bateria, descontado
+  o tempo fixo por voo. As linhas ficam inteiras e pela ordem do plano.
+- **Tabela das linhas em CSV** (magnetómetro): uma entrada por linha, com o
+  voo, os extremos do núcleo (sem o prolongamento) em WGS84, o rumo e os
+  comprimentos voado e útil.
+- **Matrice 400** (#74) no catálogo: 103/0, uma posição de payload, 59 min
+  de voo máximo (35 min úteis por omissão com a TB100, estimativa a
+  corrigir na Configuração), subida a 10 m/s e descida a 8 m/s. Payloads:
+  Zenmuse P1, Zenmuse L3, MagDrone R3 e «Personalizado».
+- **Zenmuse L3** (#76): modelo de planeamento pelas especificações
+  publicadas (FOV de 80°, distância mínima de detecção de 10 m) e os modos
+  de aquisição: taxa de impulsos de 100, 350, 1000 ou 2000 kHz, com os
+  retornos que cada taxa permite e a altura máxima recomendada (500, 300,
+  100 e 50 m), padrão de varrimento, tamanho da fotografia e calibração do
+  IMU. A taxa entra na densidade de pontos e no tecto de altura; as
+  escolhas ficam no projecto.
+
+### Por confirmar (exportação no Matrice 400)
+
+- **A P1 e a L3 no Matrice 400 planeiam, mas não exportam** (#74, #77). A
+  DJI não publica os valores WPML da P1 neste par nem os da L3, nem os
+  campos do modo de aquisição da L3. O preflight bloqueia a exportação e
+  diz o que falta: ficheiros de referência exportados pelo Pilot 2 com
+  cada combinação. Com a P1, o payload «Personalizado» permite declarar os
+  valores à mão.
+- **Nenhum KMZ desta aplicação para o Matrice 400 foi importado num
+  comando.** As páginas da DJI não nomeiam o M400 em nenhuma coluna
+  «Product Support» dos elementos WPML; a aplicação escreve para ele os
+  mesmos elementos do M300 RTK. O validador de conformidade regista-o como
+  divergência aberta (docs/VALIDACAO.md, 7.1).
+
 ### Alterado (vista 3D)
 
 - **A vista 3D fica à escala da missão.** A cena era o relevo carregado

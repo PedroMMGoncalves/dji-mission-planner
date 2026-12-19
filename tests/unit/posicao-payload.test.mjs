@@ -89,8 +89,10 @@ describe('as posicoes de montagem de cada aeronave', () => {
   })
 
   test('o payload nao traz a posicao: e da montagem, nao do sensor', () => {
+    // os enums de um payload podem vir por aeronave (byAircraft), ou faltar
     for (const p of Object.values(PAYLOADS))
-      expect(p.wpml).not.toHaveProperty('payloadPositionIndex')
+      for (const w of [p.wpml, ...Object.values(p.byAircraft ?? {}).map((b) => b.wpml)])
+        expect(w ?? {}).not.toHaveProperty('payloadPositionIndex')
   })
 
   test('payloadPositionFor: a posicao valida para a aeronave, senao 0', () => {

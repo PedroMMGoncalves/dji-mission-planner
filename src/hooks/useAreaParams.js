@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { MISSION_PRESETS } from '../data/drones.js'
 import { DEFAULT_PARAMS, clampParam } from '../mission/defaults.js'
 import { triggerInterval } from '../mission/triggerInterval.js'
+import { sensorParams } from '../mission/magnetometer.js'
 import { computeFootprint, computeGSD, lidarPointDensity, lineSpacing } from '../utils/geo.js'
 
 export function useAreaParams({
@@ -20,7 +21,10 @@ export function useAreaParams({
   aircraftId,
   setMissionName,
 }) {
-  const [params, setParams] = useState(() => ({ ...DEFAULT_PARAMS }))
+  // os parâmetros escritos no painel; os que o plano lê são os do sensor
+  // (`params`, mais abaixo: um magnetómetro impõe o espaçamento manual e o
+  // prolongamento do corte do processamento)
+  const [rawParams, setParams] = useState(() => ({ ...DEFAULT_PARAMS }))
 
   const setParam = useCallback(
     (key, value) => {
@@ -44,7 +48,11 @@ export function useAreaParams({
   // limita-se aqui, no render: é este o valor que o painel mostra e que entra
   // no plano, nas estatísticas e na exportação. A escrita já vinha limitada
   // por setParam, pelo que isto só actua quando a aeronave muda por baixo.
-  const speed = Math.min(speedRange.max, Math.max(speedRange.min, params.speed))
+  const speed = Math.min(speedRange.max, Math.max(speedRange.min, rawParams.speed))
+  const params = useMemo(
+    () => sensorParams(rawParams, sensor.type, speed),
+    [rawParams, sensor.type, speed],
+  )
 
   // Mesma regra para o corredor, que tem o seu proprio campo de velocidade: o
   // painel aceita ate 25 m/s (normalizeCorridorConfig) e um M3E voa 15. Sem
@@ -159,7 +167,7 @@ export function useAreaParams({
   // Catálogo de presets de missão aplicáveis ao sensor ativo, com a
   // velocidade já resolvida para a aeronave selecionada
   const flightPresets = useMemo(() => {
-    const kind = sensor.type === 'lidar' ? 'lidar' : 'camera'
+    const kind = sensor.type === 'lidar' || sensor.type === 'magnetometer' ? sensor.type : 'camera'
     return MISSION_PRESETS.filter((p) => p.appliesTo === kind).map((p) => ({
       id: p.id,
       name: p.name,
