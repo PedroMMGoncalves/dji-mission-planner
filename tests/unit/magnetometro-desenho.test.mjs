@@ -213,6 +213,22 @@ describe('voos: sobreposicao e linha de referencia', () => {
     expect(voadas.size).toBe(nSurvey)
   })
 
+  test('cada voo enche o tempo util: fecha so quando a linha seguinte nao cabe (#94)', () => {
+    const usefulS = (25 - 6.5) * 60
+    for (const ring2 of [ring, [em(0, 0), em(1200, 0), em(900, 550), em(200, 650)]]) {
+      const p = generateFlightLines(ring2, { ...base, tieLine: true, tieEveryM: 250 })
+      const blocks = planBlocks(p, { ...opts, ...repeatsFor(mag, 'magnetometer', p) })
+      expect(blocks.length).toBeGreaterThan(1)
+      blocks.forEach((b, i) => {
+        // nunca acima do tempo util menos o tempo fixo
+        expect(b.timeS).toBeLessThanOrEqual(usefulS + 1)
+        // e, salvo o ultimo, cheio: falta menos do que uma linha comprida e
+        // os seus cruzamentos (cerca de 4 min nesta area)
+        if (i < blocks.length - 1) expect(b.timeS).toBeGreaterThan(usefulS - 240)
+      })
+    }
+  })
+
   test('sem tiePerBlock as linhas de controlo ficam inteiras, nos ultimos voos', () => {
     const blocks = planBlocks(plan, { ...opts })
     expect(blocks.every((b) => b.ownLines === undefined)).toBe(true)

@@ -100,6 +100,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   menos de 10 m do extremo útil não conta, linhas com menos de 100 m úteis
   ficam de fora (e no aviso do preflight), e cada troço tem pelo menos
   100 m e cruza pelo menos duas linhas.
+- **Divisão por linhas com linhas de controlo** (#94): cada voo fecha
+  quando a linha seguinte já não cabe no tempo que o voo realmente gasta
+  (linhas, troços de controlo que as cruzam e linha de referência). Antes
+  reservava tempo para todas as linhas de controlo do plano em cada voo, e
+  os voos saíam muito abaixo do tempo útil da bateria.
 - **Checklist de campo do magnetómetro**: fixação do sensor, estação base
   no mesmo ponto e a gravar do primeiro ao último voo, e cerca de um
   minuto pousado a gravar antes e depois de cada voo.

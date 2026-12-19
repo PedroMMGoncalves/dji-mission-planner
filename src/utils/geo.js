@@ -1743,6 +1743,46 @@ export function splitIntoBlocks(plan, options) {
         ((Math.max(0, n - 1) * spacingM + 2 * Math.max(0, overshootM)) / v +
           (measured ? lineChangeS : turnCostS(v)))
       : 0
+  // os troços de controlo de um voo com estas linhas, pela ordem de voo: a
+  // começar pelo extremo mais próximo do fim da última linha
+  const controlsFor = (lines) => {
+    const left = tieLines
+      .map((t, k) => ({
+        seg: clipControlLine(t, surveyOf(lines), overshootM),
+        planLine: tieFrom + k,
+      }))
+      .filter((c) => c.seg)
+    const out = []
+    let pos = lines[lines.length - 1][1]
+    const far = (p) => turf.distance(pos, p, { units: 'meters' })
+    while (left.length > 0) {
+      let best = 0
+      let bestD = Infinity
+      left.forEach((c, k) => {
+        const d = Math.min(far(c.seg[0]), far(c.seg[1]))
+        if (d < bestD) {
+          bestD = d
+          best = k
+        }
+      })
+      const [c] = left.splice(best, 1)
+      const seg = far(c.seg[1]) < far(c.seg[0]) ? [c.seg[1], c.seg[0]] : c.seg
+      out.push({ seg, planLine: c.planLine })
+      pos = seg[1]
+    }
+    return out
+  }
+  // #94: com o modelo de tempo medido, a decisão de fecho usa o tempo do
+  // voo tal como fica (linhas, troços de controlo que as cruzam e linha de
+  // referência), pelo modelo que depois o apresenta. A reserva de tiesS
+  // contava todas as linhas de controlo do plano em cada voo, e os voos
+  // saíam muito abaixo do tempo útil.
+  const exact = ownTies && measured
+  const flownS = (lines) => {
+    const all = [...lines, ...controlsFor(lines).map((c) => c.seg)]
+    if (refSeg && !all.includes(refSeg)) all.push(refSeg)
+    return measuredLinesTimeS(all, { speed: v, lineChangeS })
+  }
   plan.lines.forEach((seg, li) => {
     if (ownTies && li >= tieFrom) return
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })
@@ -1767,7 +1807,9 @@ export function splitIntoBlocks(plan, options) {
     const fits =
       mode === 'area'
         ? cur.cost + lineCost <= budget
-        : cur.cost + lineCost + tiesS(surveyOf(cur.lines).length + 1) + cur.transitS <= budget
+        : exact
+          ? flownS([...cur.lines, seg]) + cur.transitS <= budget + refS
+          : cur.cost + lineCost + tiesS(surveyOf(cur.lines).length + 1) + cur.transitS <= budget
 
     // (o voo de calibração nunca se parte: os seus lados ficam todos no
     // primeiro voo, mesmo que o encham)
@@ -1810,32 +1852,12 @@ export function splitIntoBlocks(plan, options) {
   // a começar pelo extremo mais próximo do fim da última linha
   if (ownTies) {
     for (const b of blocks) {
-      const left = tieLines
-        .map((t, k) => ({
-          seg: clipControlLine(t, surveyOf(b.lines), overshootM),
-          planLine: tieFrom + k,
-        }))
-        .filter((c) => c.seg)
+      const controls = controlsFor(b.lines)
       b.controlFrom = b.lines.length
-      b.controlPlanLines = []
-      let pos = b.lines[b.lines.length - 1][1]
-      const far = (p) => turf.distance(pos, p, { units: 'meters' })
-      while (left.length > 0) {
-        let best = 0
-        let bestD = Infinity
-        left.forEach((c, k) => {
-          const d = Math.min(far(c.seg[0]), far(c.seg[1]))
-          if (d < bestD) {
-            bestD = d
-            best = k
-          }
-        })
-        const [c] = left.splice(best, 1)
-        const seg = far(c.seg[1]) < far(c.seg[0]) ? [c.seg[1], c.seg[0]] : c.seg
-        b.lines.push(seg)
-        b.controlPlanLines.push(c.planLine)
-        b.lengthM += turf.distance(seg[0], seg[1], { units: 'meters' })
-        pos = seg[1]
+      b.controlPlanLines = controls.map((c) => c.planLine)
+      for (const c of controls) {
+        b.lines.push(c.seg)
+        b.lengthM += turf.distance(c.seg[0], c.seg[1], { units: 'meters' })
       }
     }
   }
