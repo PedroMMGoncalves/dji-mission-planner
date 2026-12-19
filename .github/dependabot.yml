@@ -7,6 +7,12 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # O ESLint 10 fica de fora enquanto o eslint-plugin-react (7.37.5, a
+      # última versão) só aceitar até ao ESLint 9: com o 10 o `npm ci` falha
+      # por dependência de pares. Retirar quando o plugin o suportar (#90).
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
     groups:
       # Uma alteração de patch/minor por lote mantém o ruído baixo; as
       # alterações maiores vêm isoladas para serem revistas uma a uma.
