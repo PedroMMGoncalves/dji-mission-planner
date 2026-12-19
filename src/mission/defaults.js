@@ -38,7 +38,11 @@ export const DEFAULT_PARAMS = {
   // (Dezembro de 2026): uma só área, ordem de grandeza.
   magCutS: 2, // segundos cortados no processamento em cada extremo da linha
   magLineChangeS: 41, // tempo medido entre o fim de uma linha e o início da seguinte
-  magOverheadMin: 6.5, // tempo por voo fora das linhas (descolagem a aterragem)
+  // Dos 6 a 7 min medidos por voo fora das linhas, com a base a meio do
+  // bloco: cerca de 2 no chão a gravar, 1,2 de trânsito (345 m para cada
+  // lado a 10 m/s) e o resto na descolagem, subida, descida e aterragem (#94)
+  magOverheadMin: 3.5, // descolagem e aterragem: gasta bateria
+  magGroundMin: 2, // no chão, a gravar: só conta para o dia de campo
   // desenho do levantamento (magDesign, critérios de Reid 1980)
   magObjective: 'map', // 'map' | 'derivatives' | 'modelling'
   magMinSourceM: 100, // a fonte mais pequena que interessa (m)
@@ -81,6 +85,7 @@ export const PARAM_LIMITS = {
   magCutS: [0, 30],
   magLineChangeS: [0, 300],
   magOverheadMin: [0, 30],
+  magGroundMin: [0, 30],
   magMinSourceM: [1, 2000],
   magStrikeDeg: [0, 179],
   magControlEvery: [0, 50],

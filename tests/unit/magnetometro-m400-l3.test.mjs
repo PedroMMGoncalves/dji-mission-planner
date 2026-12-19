@@ -276,10 +276,16 @@ describe('R3: parametros, tempo e divisao por linhas', () => {
     // os outros sensores recebem o objecto tal como veio
     const cam = { ...DEFAULT_PARAMS }
     expect(sensorParams(cam, 'camera', 10)).toBe(cam)
-    expect(timeModelFor(DEFAULT_PARAMS, 'camera')).toEqual({ lineChangeS: null, overheadS: 0 })
+    expect(timeModelFor(DEFAULT_PARAMS, 'camera')).toEqual({
+      lineChangeS: null,
+      overheadS: 0,
+      groundS: 0,
+    })
     expect(timeModelFor(DEFAULT_PARAMS, 'magnetometer')).toEqual({
       lineChangeS: 41,
-      overheadS: 390,
+      // descolagem e aterragem (3,5 min) e, a parte, o tempo no chao (2 min)
+      overheadS: 210,
+      groundS: 120,
     })
   })
 

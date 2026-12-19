@@ -1944,6 +1944,15 @@ export default function ControlPanel({
                   ) : null}
                 </span>
               </div>
+              {/* o que o voo gasta fora da rota (trânsito, descolagem e aterragem), #94 */}
+              {ops.longest.routeS > 0 && ops.longest.timeS - ops.longest.routeS >= 1 && (
+                <div
+                  className="mt-0.5 text-right text-[11.5px] tabular-nums text-slate-400"
+                  data-testid="ops-route-only"
+                >
+                  {t('stats.routeOnly', { r: fmtClock(ops.longest.routeS) })}
+                </div>
+              )}
               {ops.longestFrac != null && (
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
                   <div
@@ -2508,6 +2517,17 @@ export default function ControlPanel({
                   max={30}
                   step={0.5}
                   onChange={(v) => setParam('magOverheadMin', v)}
+                />
+              </Field>
+              <Field label={t('cp.mag.ground')} unit="min">
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-ground"
+                  value={params.magGroundMin}
+                  min={0}
+                  max={30}
+                  step={0.5}
+                  onChange={(v) => setParam('magGroundMin', v)}
                 />
               </Field>
             </div>

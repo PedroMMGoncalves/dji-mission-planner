@@ -598,7 +598,12 @@
           "minimum": 0
         },
         "magOverheadMin": {
-          "description": "Magnetometro: tempo por voo fora das linhas (min).",
+          "description": "Magnetometro: tempo de descolagem e aterragem por voo (min), descontado ao tempo util da bateria; o transito a base conta a parte.",
+          "type": "number",
+          "minimum": 0
+        },
+        "magGroundMin": {
+          "description": "Magnetometro: tempo no chao por voo (min), a gravar antes de descolar; conta para o dia de campo, nao para a bateria.",
           "type": "number",
           "minimum": 0
         },

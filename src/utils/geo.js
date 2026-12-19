@@ -168,6 +168,39 @@ export function stripRouteStats(
  * @param {{speed: number, lineChangeS: number}} opts
  * @returns {number|null} segundos, ou null sem velocidade
  */
+/**
+ * Trânsito de um voo fora da rota (m): da base ao início da primeira linha
+ * e do fim da última de volta à base. A base é a mais próxima do centro do
+ * voo, entre as marcadas; sem bases, o próprio centro (a base a meio do
+ * voo, que é onde costuma ficar; #94).
+ * @param {number[][][]} lines linhas do voo, pela ordem de voo
+ * @param {number[][]|null} [basePoints] bases marcadas [lon, lat]
+ * @returns {number}
+ */
+export function selfTransitM(lines, basePoints = null) {
+  if (!Array.isArray(lines) || lines.length === 0) return 0
+  let lon = 0
+  let lat = 0
+  for (const s of lines) {
+    lon += s[0][0] + s[s.length - 1][0]
+    lat += s[0][1] + s[s.length - 1][1]
+  }
+  const c = [lon / (2 * lines.length), lat / (2 * lines.length)]
+  const d = (p, q) => turf.distance(p, q, { units: 'meters' })
+  let base = c
+  let best = Infinity
+  for (const p of basePoints ?? []) {
+    if (!Array.isArray(p)) continue
+    const k = d(c, p)
+    if (k < best) {
+      best = k
+      base = p
+    }
+  }
+  const last = lines[lines.length - 1]
+  return d(base, lines[0][0]) + d(last[last.length - 1], base)
+}
+
 export function measuredLinesTimeS(lines, { speed, lineChangeS }) {
   if (!(speed > 0)) return null
   const changeS = Math.max(0, lineChangeS)
@@ -1744,6 +1777,10 @@ export function splitIntoBlocks(plan, options) {
     // controlo inteiras ficarem para os últimos voos (que obrigavam a
     // voltar a todos os blocos). Só no corte por tempo.
     tiePerBlock = false,
+    // bases marcadas: com o modelo de tempo medido, o trânsito de cada voo
+    // (da base mais próxima, ou do centro do voo sem bases) é descontado
+    // ao tempo útil (#94)
+    basePoints = null,
   } = options
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
   const repeats = !plan.perLine
@@ -1870,7 +1907,7 @@ export function splitIntoBlocks(plan, options) {
   // referência), ou null se o voo não cabe.
   const minControls = refTie != null ? 1 : 2
   const room = (lines, transitS, reduce) => {
-    const cap = budget + refS - transitS
+    const cap = budget + refS - transitS - selfTransitM(lines, basePoints) / v
     if (flownS(lines) <= cap) return Infinity
     if (!reduce || !ownTies) return null
     for (let k = controlsFor(lines).length - 1; k >= minControls; k--)
@@ -2053,6 +2090,9 @@ export function splitIntoBlocks(plan, options) {
       lengthM: b.lengthM,
       transitS: b.transitS,
       timeS: flightTimeS + b.transitS,
+      // #94: o trânsito estimado na divisão e o tempo fixo de descolagem e
+      // aterragem, para quem soma o que o voo gasta fora da rota
+      ...(exact ? { selfTransitS: selfTransitM(b.lines, basePoints) / v, overheadS: fixedS } : {}),
       ...extra,
       ...(ownTies
         ? { ownLines: true, controlFrom: b.controlFrom, controlPlanLines: b.controlPlanLines }

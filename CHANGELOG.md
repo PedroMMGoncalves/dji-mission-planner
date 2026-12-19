@@ -24,9 +24,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   adjacente mais curto, e um terço do prolongamento nos extremos das
   linhas (6,67 m com 20 m), como no ficheiro de referência.
 - **Modelo de tempo medido** para o magnetómetro: comprimento das linhas à
-  velocidade de cruzeiro, 41 s por mudança de linha e 6,5 min fixos por
-  voo (descolagem, aproximação, regresso e aterragem). Os dois valores
-  vêm de um único levantamento (M300 RTK, 10 m/s, linhas a 50 m, 18
+  velocidade de cruzeiro, 41 s por mudança de linha e, fora das linhas,
+  3,5 min de descolagem e aterragem, o trânsito à base e 2 min no chão
+  (ver #94 abaixo). Os valores vêm de um único levantamento (M300 RTK, 10 m/s, linhas a 50 m, 18
   mudanças de linha entre 40 e 43 s) e editam-se no painel. São ordem de
   grandeza até haver mais voos.
 - **Divisão por linhas**: modo novo da divisão da área, que corta a rota no
@@ -113,6 +113,22 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   de Portugal, como camadas semitransparentes no controlo de camadas, dos
   serviços públicos de `sig.lneg.pt`. A 1:50 000 só existe onde há folha
   publicada.
+
+### Alterado (tempo de cada voo com o magnetómetro, #94)
+
+- O tempo fixo de 6,5 min por voo foi separado em três parcelas. A
+  **descolagem e aterragem** (3,5 min por omissão) e o **trânsito**
+  (da base marcada mais próxima, ou do centro do voo quando não há bases)
+  descontam ao tempo útil da bateria, na divisão em voos, no preflight e
+  no painel. O **tempo no chão** (2 min por omissão) conta só para a
+  duração do dia de campo. Com a base a meio do voo, cada voo ganha
+  cerca de 2 min de rota; com a base longe, o desconto cresce com a
+  distância.
+- O painel mostra o tempo no ar do voo mais longo contra o tempo útil, e
+  por baixo a rota sozinha. Antes mostrava só a rota, e um voo cheio
+  aparecia a 73 % da bateria.
+- No preflight, o tempo fixo soma-se ao trânsito; antes contava o maior
+  dos dois.
 
 ### Corrigido (revisão do código do magnetómetro, #99)
 

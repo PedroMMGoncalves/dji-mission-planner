@@ -357,6 +357,7 @@ const BASE_DICT = {
   'stats.longestOf': { pt: 'Voo mais longo · {label}', en: 'Longest flight · {label}' },
   'stats.vsBattery': { pt: 'Duração do voo', en: 'Flight time' },
   'stats.ofUseful': { pt: 'de {u}', en: 'of {u}' },
+  'stats.routeOnly': { pt: 'rota {r}', en: 'route {r}' },
   'stats.usefulPct': {
     pt: '{p} % do tempo útil da bateria',
     en: "{p} % of the battery's usable time",

@@ -359,8 +359,8 @@ export default {
     en: '{n} line(s) with less than {min} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',
   },
   'preflight.mag-time-model': {
-    pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem, aproximação, regresso e aterragem). Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',
-    en: 'Times from the model measured in flight: line length at cruise speed, {turn} s per line change and {fixed} min fixed per flight (take-off, approach, return and landing). Each line is extended {over} m ({cut} s) at each end, for the processing cut.',
+    pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem e aterragem), mais o trânsito à base. Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',
+    en: 'Times from the model measured in flight: line length at cruise speed, {turn} s per line change and {fixed} min fixed per flight (take-off and landing), plus the transit to the base. Each line is extended {over} m ({cut} s) at each end, for the processing cut.',
   },
   'preflight.lidar-too-low': {
     pt: 'Voo a {alt} m, abaixo da distância mínima de detecção do LiDAR ({min} m): os retornos mais próximos perdem-se.',

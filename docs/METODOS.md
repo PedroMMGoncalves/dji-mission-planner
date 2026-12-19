@@ -1924,9 +1924,21 @@ dentro da linha de controlo do plano, não é voado.
 (`measuredLinesTimeS`): o comprimento das linhas à velocidade de cruzeiro
 $v$, mais $t_m$ (41 s por omissão) por mudança de linha com inversão do
 rumo e $t_m/2$ por viragem até 135°, mais o que a ligação entre duas
-passagens exceder $t_m v / 2$, à velocidade de cruzeiro. Ao tempo útil da
-bateria descontam-se os 6,5 min fixos de cada voo (descolagem, aproximação,
-regresso e aterragem) e o trânsito à base. Na divisão, um voo fecha quando
+passagens exceder $t_m v / 2$, à velocidade de cruzeiro. O que um voo
+gasta fora da rota tem três parcelas, que se tratam de forma diferente
+(#94). A descolagem, a subida, a descida e a aterragem são um tempo fixo
+(3,5 min por omissão) descontado ao tempo útil da bateria. O trânsito é a
+distância da base ao início da primeira linha mais a do fim da última de
+volta, à velocidade de cruzeiro (`selfTransitM`): a base é a mais próxima
+do centro do voo entre as marcadas, e sem bases é o próprio centro, que é
+onde a base costuma ficar; também é descontado ao tempo útil. O tempo no
+chão (2 min por omissão, a gravação do sensor antes de descolar) não gasta
+bateria e conta só para a duração do dia de campo. Os três valores saem de
+uma única medição de 6 a 7 min por voo fora das linhas, com a base a meio
+do bloco: cerca de 2 min no chão, 1,2 min de trânsito (345 m para cada
+lado a 10 m/s) e o resto na descolagem e aterragem; este último é uma
+diferença entre dois valores aproximados. O tempo é o único orçamento: o
+consumo não é modelado por fase do voo. Na divisão, um voo fecha quando
 o tempo assim calculado para as suas linhas, os seus troços de controlo e
 a linha de referência deixa de caber; as linhas repetidas do voo anterior
 só entram se couberem com a primeira linha nova. Um voo precisa de duas
