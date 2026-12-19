@@ -17,7 +17,7 @@
  *    pela ordem do mosaico (ids dos blocos, em serpentina): A-1, A-2, B-3.
  *    Os ids numéricos dos blocos não mudam (são os das exportações).
  */
-import { squareSideForBattery, stopCostS, turnCostS } from '../utils/geo.js'
+import { cellTimeCoeffs, squareSideForBattery } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { terrainRangeAlong } from './clearance.js'
 import { addBase, baseColor, sortedBases } from './bases.js'
@@ -486,15 +486,24 @@ export function cellFitsBattery({
   tieLine = false,
   bufferPct = 0,
   bufferM = null,
+  // magnetómetro: linhas de controlo, mudança de linha medida e tempo fixo
+  tieEveryM = null,
+  lineChangeS = null,
+  fixedS = 0,
 }) {
   const v = speed > 0 ? speed : 10
-  const s = Math.max(1, spacingM)
-  const turnS = turnCostS(v)
-  const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
+  const q = cellTimeCoeffs({
+    speed,
+    spacingM,
+    stopEveryM,
+    overshootM,
+    tieLine,
+    tieEveryM,
+    lineChangeS,
+  })
+  const fixed = Number.isFinite(fixedS) && fixedS > 0 ? fixedS : 0
   const bM = Number.isFinite(bufferM) && bufferM > 0 ? bufferM : null
   const f = 1 + (Number.isFinite(bufferPct) && bufferPct > 0 ? bufferPct : 0) / 100
-  const a = 1 / (s * v) + (stopEveryM > 0 ? stopCostS(1, v) / (s * stopEveryM) : 0)
-  const b = 2 / v + turnS / s + (2 * o) / (s * v)
   const th = (lineAngleDeg * Math.PI) / 180
   const r = Number.isFinite(zoneRadiusM) && zoneRadiusM > 0 ? zoneRadiusM : 0
   const k = Math.max(1, passes)
@@ -519,10 +528,9 @@ export function cellFitsBattery({
     const W0 = Math.max(maxU - minU, maxV - minV)
     const W = bM != null ? W0 + 2 * bM : W0 * f
     const A = bM != null ? (Math.sqrt(areaM2) + 2 * bM) ** 2 : areaM2 * f * f
-    const tie = tieLine ? (1.5 * W + 2 * o) / v + turnS : 0
-    const flight = k * (A * a + W * b + turnS) + tie
+    const flight = k * (A * q.a + W * q.b + q.c) + A * q.ta + W * q.tb + q.tc
     const transit = (2 * r + CORNER_TRANSIT_FACTOR * W) / v
-    return flight + transit <= usableS
+    return flight + transit + fixed <= usableS
   }
 }
 

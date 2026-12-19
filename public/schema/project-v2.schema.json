@@ -704,8 +704,13 @@
           "$ref": "#/$defs/pct"
         },
         "maxSide": {
+          "description": "Tecto do lado das celulas por bateria (m), quando escrito a mao (maxSideAuto false). Sem maxSideAuto, 500 le-se como automatico.",
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "maxSideAuto": {
+          "description": "true: o tecto do lado e a distancia VLOS da aeronave (equipamento).",
+          "type": "boolean"
         },
         "tileSize": {
           "type": "number",

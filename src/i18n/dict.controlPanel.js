@@ -679,6 +679,10 @@ export default {
     pt: ', dimensionados para {min} min úteis por voo',
     en: ', sized for {min} usable min per flight',
   },
+  'cp.split.sideCapped': {
+    pt: ', limitados pelo lado máximo de {m} m (os voos não enchem os {min} min úteis)',
+    en: ', capped by the {m} m maximum side (flights do not fill the {min} usable min)',
+  },
   'cp.split.batteryHintA': {
     pt: 'Áreas compactas mantêm o voo dentro da distância VLOS e a troca de baterias perto do bloco.',
     en: 'Compact areas keep the flight within visual line of sight (VLOS) and battery swaps close to the block.',

@@ -62,6 +62,9 @@ export function planBlocks(
       lengthM: p.stats.totalLineLengthM,
       transitS: 0,
       timeS: p.stats.flightTimeS ?? 0,
+      // o tempo fixo de cada voo (magnetómetro), para o resumo da operação
+      // contar o mesmo que o preflight (#117)
+      ...(overheadS > 0 ? { overheadS } : {}),
       // waypoints densificados e acções de foto da célula (modo por waypoint)
       perLine: p.perLine ?? null,
       perWaypoint: p.perWaypoint ?? null,

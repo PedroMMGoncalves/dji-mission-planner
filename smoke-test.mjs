@@ -1234,8 +1234,8 @@ check('mosaico minúsculo → erro controlado', mosaicTiny?.error === 'too-many-
 /* 8f3. Regua global exactamente na aresta partilhada (A1): com um numero
    impar de faixas (largura 10 espacamentos + 1 m) a faixa do meio da regua
    global — centrada no contorno, como o plano unico (M2-G2) — coincide com
-   a aresta entre as duas celulas do 2x1: voa-se UMA vez (recuada 0.1 m para
-   dentro da celula de cima), nunca duas */
+   a aresta entre as duas celulas do 2x1: voa-se UMA vez (desviada 0.6 m para
+   dentro de uma das celulas, #118), nunca duas */
 {
   const w2 = 10 * sp + 1
   const outline2 = rectangleFromAnchor(center, w2, 250, 90)
@@ -1257,12 +1257,12 @@ check('mosaico minúsculo → erro controlado', mosaicTiny?.error === 'too-many-
   const gaps = lons.slice(1).map((x, i) => x - lons[i])
   check(
     'A1: linha da aresta partilhada voada uma so vez (gap minimo ~espacamento)',
-    Math.min(...gaps) > sp - 0.5,
+    Math.min(...gaps) > sp - 0.7,
     Math.min(...gaps).toFixed(2) + ' m',
   )
   check(
-    'A1: a linha da aresta fica a 0.1 m da aresta, dentro de uma das celulas',
-    lons.some((x) => Math.abs(x) > 0.05 && Math.abs(x) < 0.2),
+    'A1: a linha da aresta fica a 0.6 m da aresta, dentro de uma das celulas',
+    lons.filter((x) => Math.abs(x) > 0.5 && Math.abs(x) < 0.7).length === 1,
     lons.map((x) => x.toFixed(2)).join(','),
   )
 }
