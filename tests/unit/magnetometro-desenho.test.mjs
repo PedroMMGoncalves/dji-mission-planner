@@ -13,6 +13,7 @@ import { planBlocks } from '../../src/mission/blocks.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
 import {
   angleToStrike,
+  controlCrossings,
   lineTable,
   lineTableCsv,
   magAssessment,
@@ -22,7 +23,12 @@ import {
   sensorParams,
 } from '../../src/mission/magnetometer.js'
 import { preflightArea } from '../../src/mission/preflight.js'
-import { generateFlightLines, measuredLinesTimeS } from '../../src/utils/geo.js'
+import {
+  clipControlLine,
+  extraControlColumns,
+  generateFlightLines,
+  measuredLinesTimeS,
+} from '../../src/utils/geo.js'
 
 const lat0 = 38.7
 const mLon = 111320 * Math.cos((lat0 * Math.PI) / 180)
@@ -103,9 +109,10 @@ describe('linhas de controlo', () => {
     const controlo = plan.lines.slice(plan.tieStartLine)
     expect(controlo).toHaveLength(4)
     for (const seg of controlo) {
-      // N-S (as linhas sao E-O), a toda a altura da area mais o prolongamento
+      // N-S (as linhas sao E-O), a toda a altura da area, mais 10 m uteis
+      // para la da primeira e da ultima linha (#102), mais o prolongamento
       expect(Math.min(bearing(seg), 180 - bearing(seg))).toBeLessThan(1)
-      expect(lenM(seg)).toBeCloseTo(600 + 40, -1)
+      expect(lenM(seg)).toBeCloseTo(600 + 20 + 40, -1)
     }
     // espacadas 250 m, centradas na largura
     const xs = controlo.map((s) => (s[0][0] + 9.14) * mLon).sort((a, b) => a - b)
@@ -183,8 +190,9 @@ describe('voos: sobreposicao e linha de referencia', () => {
       const control = b.lines.slice(b.controlFrom, b.controlFrom + b.controlPlanLines.length)
       // so linhas do levantamento antes dos trocos de controlo
       for (const sg of survey) expect(plan.lines.indexOf(sg)).toBeLessThan(nSurvey)
-      // um troco por linha de controlo do plano, cada uma uma vez
-      expect([...b.controlPlanLines].sort()).toEqual([0, 1, 2, 3].map((k) => nSurvey + k))
+      // um troco por linha de controlo do plano, cada uma uma vez; a de
+      // referencia nao: voa-se inteira, no fim (#101)
+      expect([...b.controlPlanLines].sort()).toEqual([0, 1, 3].map((k) => nSurvey + k))
       // cada troco cobre as linhas do voo (mais o prolongamento) e nao sai delas
       const ys = survey.map((sg) => yM(sg[0]))
       for (const c of control) {
@@ -192,8 +200,11 @@ describe('voos: sobreposicao e linha de referencia', () => {
         const hi = Math.max(yM(c[0]), yM(c[1]))
         expect(lo).toBeLessThan(Math.min(...ys) + 1)
         expect(hi).toBeGreaterThan(Math.max(...ys) - 1)
-        expect(lo).toBeGreaterThan(Math.min(...ys) - 25)
-        expect(hi).toBeLessThan(Math.max(...ys) + 25)
+        // 10 m uteis para la da linha exterior, mais o prolongamento (#102)
+        expect(lo).toBeLessThan(Math.min(...ys) - 29)
+        expect(hi).toBeGreaterThan(Math.max(...ys) + 29)
+        expect(lo).toBeGreaterThan(Math.min(...ys) - 35)
+        expect(hi).toBeLessThan(Math.max(...ys) + 35)
         // perpendicular as linhas
         expect(Math.min(bearing(c), 180 - bearing(c))).toBeLessThan(1)
       }
@@ -566,7 +577,7 @@ describe('voo de calibracao', () => {
     const survey0 = blocks[0].lines.slice(8, blocks[0].controlFrom)
     const c0 = blocks[0].lines[blocks[0].controlFrom]
     expect(Math.max(yM(c0[0]), yM(c0[1]))).toBeLessThan(
-      Math.max(...survey0.map((s) => yM(s[0]))) + 25,
+      Math.max(...survey0.map((s) => yM(s[0]))) + 35,
     )
     // a linha de referencia continua a ser a linha de controlo central
     expect(repeatsFor(mag, 'magnetometer', plan).referenceLine).toBe(plan.tieStartLine + 2)
@@ -794,5 +805,182 @@ describe('cruzamentos com as linhas de controlo (#91)', () => {
       for (const r of rows.filter((x) => x.type === 'control'))
         expect(r.usefulM).toBeGreaterThanOrEqual(99.5)
     }
+  })
+})
+
+describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo', () => {
+  const rect = (w, h) => [em(0, 0), em(w, 0), em(w, h), em(0, h)]
+  const opts = {
+    split: { mode: 'lines', reservePct: 0 },
+    batteryMin: 25,
+    speed: 10,
+    spacingM: 50,
+    overshootM: 20,
+    lineChangeS: 41,
+    overheadS: 390,
+  }
+  const budgetS = (25 - 6.5) * 60
+  const flights = (r, mag, extra = {}) => {
+    const plan = generateFlightLines(r, { ...base, tieLine: true, tieEveryM: 250, ...extra })
+    const o = { ...opts, ...extra }
+    const blocks = planBlocks(plan, { ...o, ...repeatsFor(mag, 'magnetometer', plan) })
+    return { plan, blocks }
+  }
+  const surveyOf = (plan, b) =>
+    b.lines.slice(0, b.controlFrom).filter((s) => plan.lines.indexOf(s) < plan.tieStartLine)
+
+  test('#100: linhas de 3 km nao dao um voo por linha; cada voo tem controlo e cabe', () => {
+    for (const magOverlapLines of [0, 1]) {
+      const { plan, blocks } = flights(rect(3000, 600), { magOverlapLines })
+      expect(blocks.length).toBeGreaterThan(1)
+      const seen = new Set()
+      for (const b of blocks) {
+        const survey = surveyOf(plan, b)
+        expect(survey.length).toBeGreaterThanOrEqual(2)
+        // menos trocos do que as linhas de controlo do plano, nunca menos de dois
+        expect(b.controlPlanLines.length).toBeGreaterThanOrEqual(2)
+        expect(b.controlPlanLines.length).toBeLessThan(plan.lines.length - plan.tieStartLine)
+        expect(b.timeS).toBeLessThanOrEqual(budgetS + 0.5)
+        for (const s of survey) seen.add(s)
+      }
+      expect(seen.size).toBe(plan.tieStartLine)
+    }
+  })
+
+  test('#100: sobreposicao e referencia nao levam o voo acima do tempo util', () => {
+    const r = rect(1000, 600).map(
+      (p) => turf.transformRotate(turf.point(p), 17, { pivot: em(0, 0) }).geometry.coordinates,
+    )
+    const { blocks } = flights(
+      r,
+      { magOverlapLines: 1, magReferenceLine: true },
+      { tieEveryM: 150, batteryMin: 15 },
+    )
+    expect(blocks.length).toBeGreaterThan(2)
+    for (const b of blocks) expect(b.timeS).toBeLessThanOrEqual((15 - 6.5) * 60 + 0.5)
+  })
+
+  test('#100: o ultimo voo nao fica com uma so linha', () => {
+    for (const w of [1500, 2000, 2500]) {
+      const { plan, blocks } = flights(rect(w, 600), { magOverlapLines: 0 })
+      const last = blocks[blocks.length - 1]
+      expect(surveyOf(plan, last).length).toBeGreaterThanOrEqual(2)
+      expect(last.controlPlanLines.length).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  test('#101: a referencia e a linha de controlo que cruza mais linhas, uma vez por voo', () => {
+    // triangulo: os trocos dos cantos entram na lista das linhas de controlo
+    const tri = [em(0, 0), em(1200, 0), em(600, 700)]
+    const plan = generateFlightLines(tri, { ...base, tieLine: true, tieEveryM: 250 })
+    const survey = plan.lines.slice(0, plan.tieStartLine)
+    const hits = (t) =>
+      survey.filter(
+        (s) => turf.lineIntersect(turf.lineString(t), turf.lineString(s)).features.length,
+      ).length
+    const { referenceLine } = repeatsFor({ magReferenceLine: true }, 'magnetometer', plan)
+    const best = Math.max(...plan.lines.slice(plan.tieStartLine).map(hits))
+    expect(hits(plan.lines[referenceLine])).toBe(best)
+    // rectangulo: voada inteira em cada voo, sem o seu troco cortado, e `control` na tabela
+    const mag = { magOverlapLines: 1, magReferenceLine: true }
+    const { plan: p, blocks } = flights(rect(1000, 600), mag)
+    const ref = repeatsFor(mag, 'magnetometer', p).referenceLine
+    for (const b of blocks) {
+      expect(b.controlPlanLines).not.toContain(ref)
+      expect(b.lines.filter((s) => s === p.lines[ref])).toHaveLength(1)
+    }
+    const rows = lineTable(p, { blocks, overshootM: 20 })
+    const refRows = rows.filter((x) => x.planLine === ref + 1)
+    expect(refRows).toHaveLength(blocks.length)
+    for (const x of refRows) expect(x.type).toBe('control')
+    // e o aviso dos cruzamentos nao a conta como linha do levantamento
+    expect(controlCrossings(rows)).toMatchObject({ lines: p.tieStartLine, under: 0 })
+  })
+
+  test('#102: cada troco passa 10 m uteis para la das linhas exteriores e tem 100 m uteis', () => {
+    // linhas de 2 km: voos de poucas linhas, em que o troco do primeiro ao
+    // ultimo cruzamento ficaria abaixo dos 100 m
+    for (const w of [1000, 2250, 3000]) {
+      const { plan, blocks } = flights(rect(w, 600), { magOverlapLines: 0 })
+      const rows = lineTable(plan, { blocks, overshootM: 20 })
+      for (const r of rows.filter((x) => x.type === 'control'))
+        expect(r.usefulM).toBeGreaterThanOrEqual(99.9)
+      // pelos criterios do processamento, todas as linhas tem dois cruzamentos
+      expect(controlCrossings(rows).under).toBe(0)
+      const yM = (p) => (p[1] - lat0) * 110574
+      for (const b of blocks) {
+        const ys = surveyOf(plan, b).map((s) => yM(s[0]))
+        for (const c of b.lines.slice(b.controlFrom, b.controlFrom + b.controlPlanLines.length)) {
+          expect(Math.min(yM(c[0]), yM(c[1]))).toBeLessThan(Math.min(...ys) - 29)
+          expect(Math.max(yM(c[0]), yM(c[1]))).toBeGreaterThan(Math.max(...ys) + 29)
+        }
+      }
+    }
+  })
+
+  test('#102: clipControlLine so conta cruzamentos no troco util das linhas', () => {
+    const tie = [em(500, -20), em(500, 620)]
+    const a = [em(0, 100), em(1000, 100)]
+    const b = [em(0, 150), em(1000, 150)]
+    // a linha c so toca a de controlo no seu prolongamento (os ultimos 20 m)
+    const c = [em(510, 200), em(1500, 200)]
+    const cExt = [em(490, 200), em(1520, 200)]
+    const yM = (p) => (p[1] - lat0) * 110574
+    const top = (seg) => Math.max(yM(seg[0]), yM(seg[1]))
+    expect(top(clipControlLine(tie, [a, b, c], 20))).toBeCloseTo(170, 0)
+    expect(top(clipControlLine(tie, [a, b, cExt], 20))).toBeCloseTo(170, 0)
+    // com margem e minimo: 50 m entre cruzamentos + 2 x 10 m = 70 m, alongado a 100 m uteis
+    const seg = clipControlLine(tie, [a, b], 20, 10, 100)
+    expect(lenM(seg)).toBeCloseTo(140, 0)
+    // uma so linha cruzada, ou uma linha de controlo curta demais: nada
+    expect(clipControlLine(tie, [a], 20, 10, 100)).toBeNull()
+    expect(clipControlLine([em(500, 90), em(500, 160)], [a, b], 20, 10, 100)).toBeNull()
+  })
+
+  test('#102/#106: o aviso conta pelos criterios do processamento', () => {
+    const row = (planLine, type, x0, y0, x1, y1) => {
+      const [startLon, startLat] = em(x0, y0)
+      const [endLon, endLat] = em(x1, y1)
+      return { planLine, type, startLon, startLat, endLon, endLat }
+    }
+    const lines = [row(1, 'line', 0, 0, 400, 0), row(2, 'line', 0, 50, 400, 50)]
+    const ctl = (k, x, y0 = -20, y1 = 120) => row(10 + k, 'control', x, y0, x, y1)
+    // dois controlos validos, afastados: nada em falta
+    expect(controlCrossings([...lines, ctl(0, 100), ctl(1, 300)]).under).toBe(0)
+    // a 12 m um do outro: nao dao a deriva
+    expect(controlCrossings([...lines, ctl(0, 100), ctl(1, 112)]).under).toBe(2)
+    // um controlo que acaba sobre a linha exterior nao conta esse cruzamento
+    const three = [...lines, row(3, 'line', 0, 100, 400, 100)]
+    const short = controlCrossings([...three, ctl(0, 100, -20, 140), ctl(1, 300, -60, 100)])
+    expect(short.byLine).toEqual({ 1: 2, 2: 2, 3: 1 })
+    // e, se assim so cruzar uma linha, deixa de ser linha de controlo
+    expect(controlCrossings([...lines, ctl(0, 100), ctl(1, 300, -60, 50)]).byLine).toEqual({
+      1: 1,
+      2: 1,
+    })
+    // um controlo com menos de 100 m uteis nao e aceite
+    expect(controlCrossings([...lines, ctl(0, 100), ctl(1, 300, -15, 65)]).under).toBe(2)
+  })
+
+  test('#106: coluna noutra posicao quando a um quarto so cruza a propria linha', () => {
+    // a linha curta so se sobrepoe a vizinha entre x = 150 e 200
+    const rows = [
+      [0, [[0, 200]]],
+      [1, [[150, 1000]]],
+    ]
+    const cols = extraControlColumns(rows, [400, 600], { minLen: 100 })
+    expect(cols.length).toBeGreaterThan(0)
+    for (const c of cols) expect(c.x).toBeGreaterThanOrEqual(150)
+    // dois cruzamentos a menos de minSep: acrescenta-se um afastado
+    const two = [
+      [0, [[0, 400]]],
+      [1, [[0, 400]]],
+    ]
+    expect(extraControlColumns(two, [190, 210], { minLen: 100, minSep: 30 })).toHaveLength(1)
+    expect(extraControlColumns(two, [100, 300], { minLen: 100, minSep: 30 })).toEqual([])
+    // uma fiada limitada a certas linhas nao conta nas outras
+    expect(
+      extraControlColumns(two, [100, { x: 300, ya: 0, yb: 0 }], { minLen: 100 }).length,
+    ).toBeGreaterThan(0)
   })
 })
