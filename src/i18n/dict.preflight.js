@@ -266,6 +266,46 @@ export default {
     pt: 'O KMZ declara ao Pilot 2 a câmara {payload} (escolhida em «O que o KMZ declara»). O comando abre a missão com esta câmara.',
     en: 'The KMZ declares the camera {payload} to Pilot 2 (chosen in “What the KMZ declares”). The controller opens the mission with this camera.',
   },
+  'preflight.pair-blocked-m400-p1': {
+    pt: 'Exportação por confirmar: a DJI não publica os valores WPML da Zenmuse P1 no Matrice 400, e um KMZ com os do M300 pode ser recusado pelo comando. Falta um ficheiro de referência exportado pelo Pilot 2 com esta combinação. O planeamento (linhas, tempos, fotos) é válido. Para exportar já, escolha o payload «Personalizado» e declare os valores.',
+    en: 'Export not yet confirmed: DJI does not publish the WPML values of the Zenmuse P1 on the Matrice 400, and a KMZ with the M300 values may be refused by the controller. A reference file exported by Pilot 2 with this combination is missing. The planning (lines, times, photos) is valid. To export now, choose the “Custom” payload and declare the values.',
+  },
+  'preflight.pair-blocked-l3-export': {
+    pt: 'Exportação por confirmar: a DJI não publica os valores WPML da Zenmuse L3, nem os campos do modo de aquisição (taxa de impulsos, retornos, varrimento). Faltam ficheiros de referência exportados pelo Pilot 2 com o Matrice 400 e a L3. O planeamento (faixa, densidade, tempos) é válido.',
+    en: 'Export not yet confirmed: DJI does not publish the WPML values of the Zenmuse L3, nor the acquisition mode fields (pulse rate, returns, scan pattern). Reference files exported by Pilot 2 with the Matrice 400 and the L3 are missing. The planning (swath, density, times) is valid.',
+  },
+  'preflight.pair-blocked': {
+    pt: 'Exportação por confirmar: não se conhecem os valores WPML de {payload} em {aircraft}.',
+    en: 'Export not yet confirmed: the WPML values of {payload} on {aircraft} are not known.',
+  },
+  'preflight.standin-flown': {
+    pt: 'O KMZ declara ao Pilot 2 a câmara {standIn} no lugar de {payload}, que a DJI não lista. Não escreve nenhuma acção de câmara nem de gimbal. Uma missão com estes valores já voou em {aircraft}.',
+    en: 'The KMZ declares the camera {standIn} to Pilot 2 in place of {payload}, which DJI does not list. It writes no camera or gimbal action. A mission with these values has already flown on {aircraft}.',
+  },
+  'preflight.standin-unflown': {
+    pt: 'Primeiro voo: o KMZ declara ao Pilot 2 a câmara {standIn} no lugar de {payload}, que a DJI não lista, e ainda nenhum {aircraft} voou assim. Antes do levantamento, carregue o KMZ no comando e confirme que a missão abre e se carrega para a aeronave.',
+    en: 'First flight: the KMZ declares the camera {standIn} to Pilot 2 in place of {payload}, which DJI does not list, and no {aircraft} has flown this way yet. Before the survey, load the KMZ on the controller and confirm that the mission opens and uploads to the aircraft.',
+  },
+  'preflight.mag-mode-unsupported': {
+    pt: 'O magnetómetro só se planeia no modo Área (linhas paralelas com seguimento de terreno). Os outros modos são da câmara.',
+    en: 'The magnetometer is planned only in Area mode (parallel lines with terrain follow). The other modes are for the camera.',
+  },
+  'preflight.mag-needs-terrain-follow': {
+    pt: 'Levantamento magnético sem seguimento de terreno: a altura acima do solo variaria com o relevo, e com ela a amplitude das anomalias. Carregue o relevo e ligue o seguimento de terreno.',
+    en: 'Magnetic survey without terrain follow: the height above ground would vary with the relief, and the anomaly amplitude with it. Load the terrain and turn terrain follow on.',
+  },
+  'preflight.mag-short-lines': {
+    pt: '{n} linha(s) com menos de {over} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',
+    en: '{n} line(s) with less than {over} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',
+  },
+  'preflight.mag-time-model': {
+    pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem, aproximação, regresso e aterragem). Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',
+    en: 'Times from the model measured in flight: line length at cruise speed, {turn} s per line change and {fixed} min fixed per flight (take-off, approach, return and landing). Each line is extended {over} m ({cut} s) at each end, for the processing cut.',
+  },
+  'preflight.lidar-too-low': {
+    pt: 'Voo a {alt} m, abaixo da distância mínima de detecção do LiDAR ({min} m): os retornos mais próximos perdem-se.',
+    en: 'Flying at {alt} m, below the minimum detection range of the LiDAR ({min} m): the nearest returns are lost.',
+  },
   'preflight.open-category-rth': {
     pt: 'O regresso (RTH) a {rth} m acima da descolagem passa os {cap} m da categoria aberta junto à base.',
     en: 'The return (RTH) at {rth} m above take-off exceeds the {cap} m of the Open category near the base.',

@@ -95,6 +95,13 @@ const PRESETS = {
     ],
     defaultBatteryId: 'TB60',
   },
+  // TB100: 59 min máximos na folha da DJI (53 em estacionário), medidos com
+  // uma H30T; o tempo útil é uma estimativa até haver voos com cada payload
+  M400: {
+    vlosM: 1000,
+    batteries: [{ id: 'TB100', label: 'TB100', usefulMin: 35, count: null, estimated: true }],
+    defaultBatteryId: 'TB100',
+  },
   M3E: {
     vlosM: 500,
     batteries: [

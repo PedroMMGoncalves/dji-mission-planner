@@ -29,7 +29,21 @@
  *                  CUSTOM's is translated by payloadLabel
  *  - desc:         descriptive text for the specs line (payloadDesc)
  *  - payloadLabel: short code for the specs line
- *  - type:         'camera' | 'lidar' | 'custom' (manual camera or LiDAR)
+ *  - type:         'camera' | 'lidar' | 'magnetometer' | 'custom' (manual
+ *                  camera or LiDAR). A magnetometer has no optics, no gimbal
+ *                  and no trigger: the lines are spaced by hand and the KMZ
+ *                  carries no camera action at all
+ *  - byAircraft:   optional per-aircraft facts of the pair, keyed by aircraft
+ *                  id: `wpml` (the enums the KMZ declares with this payload on
+ *                  that aircraft; null = not known yet), `standIn` (name of
+ *                  the DJI camera declared in place of a payload DJI does not
+ *                  list), `flown` (a KMZ with these values was flown) and
+ *                  `blocked` (reason key: the pair cannot be exported until
+ *                  reference files from Pilot 2 settle it). See payloadPair
+ *  - acquisition:  optional LiDAR acquisition modes (pulse rates with their
+ *                  returns and altitude ceilings, scan modes, photo sizes);
+ *                  the choice lives in the project (payloadTuning) and
+ *                  lidarAcquisition / withAcquisition resolve it
  *  - camera optics: sensorWidth/sensorHeight (mm), focalLength (mm, real),
  *                   imageWidth/imageHeight (px)
  *  - lidar geometry: fov (deg, nominal), effectiveFov (deg, working cut),
@@ -123,7 +137,38 @@ export const AIRCRAFT = {
     // KMZ must name the port the payload is really fitted to: every gimbal
     // and camera action is addressed to it.
     payloadPositions: [0, 1, 2],
-    payloads: ['P1', 'MAPPER_PLUS', 'CUSTOM'],
+    payloads: ['P1', 'MAPPER_PLUS', 'R3', 'CUSTOM'],
+  },
+
+  M400: {
+    // DJI Matrice 400 spec sheet (enterprise.dji.com/matrice-400/specs,
+    // checked 2026-12-19): max ascent 10 m/s, max descent 8 m/s, max
+    // horizontal speed 25 m/s, max flight time 59 min (53 min hovering),
+    // hovering accuracy +-0.1 m with RTK, +-0.5 m with satellite positioning;
+    // RTK 1 cm + 1 ppm (H), 1.5 cm + 1 ppm (V).
+    id: 'M400',
+    label: 'DJI Matrice 400',
+    // 15, as on the M300: the WPML transitional and flight speeds are bounded
+    // to 15 m/s by the spec, whatever the airframe can do.
+    speedRange: { min: 1, max: 15 },
+    batteryMin: 59,
+    // same conservative GNSS figures as the M300 (route following, not hover)
+    positioning: {
+      gnss: { verticalM: 0.5, horizontalM: 1.5 },
+      rtk: { verticalM: 0.03, horizontalM: 0.02 },
+    },
+    maxClimbMS: 10,
+    maxDescentMS: 8,
+    // type 103, sub-type 0: "Enumeration Values of Aircraft, RC and Dock" of
+    // the Cloud API product support page (read 2026-12-18). That page lists
+    // only the H30 (82) and the H30T (83) as M400 payloads and names the M400
+    // in no WPML element table: the payload enums of the P1 and of the L3 on
+    // this airframe are not published (payloadPair, byAircraft).
+    wpml: { droneEnumValue: 103, droneSubEnumValue: 0 },
+    // the 0/1/2 numbering is defined for the M300 only; the single downward
+    // connector is taken as 0 until a Pilot 2 file says otherwise
+    payloadPositions: [0],
+    payloads: ['P1', 'L3', 'R3', 'CUSTOM'],
   },
 
   CUSTOM: {
@@ -260,6 +305,11 @@ export const PAYLOADS = {
     gimbalPitch: { min: -120, max: 30 },
     wpml: { payloadEnumValue: 50, payloadSubEnumValue: 1 },
     wpmlEnumsObserved: true,
+    // The P1 flies on the M400 (DJI lists it among the compatible gimbal
+    // cameras), but neither the product support page nor any file we hold
+    // says which enum identifies it there: 50/1 is what Pilot 2 writes on an
+    // M300. Blocked until a route exported by Pilot 2 on an M400 gives it.
+    byAircraft: { M400: { wpml: null, blocked: 'm400-p1' } },
   },
 
   MAPPER_PLUS: {
@@ -288,6 +338,77 @@ export const PAYLOADS = {
     wpmlEnumsObserved: true,
   },
 
+  L3: {
+    // Zenmuse L3 spec sheet (enterprise.dji.com/zenmuse-l3/specs, checked
+    // 2026-12-19). LiDAR FOV 80 deg horizontal (3 deg vertical in linear
+    // scanning, 80 deg in star-shaped and non-repetitive); pulse rates 100,
+    // 350, 1000 and 2000 kHz with 4/8/16, 4/8/16, 4/8 and 4 returns;
+    // recommended flight altitude below 500, 300, 100 and 50 m; minimum
+    // effective detection distance 10 m. Two 100 MP RGB cameras (photo
+    // 12288x8192 or 6144x4096). Matrice 400 only, on the L3 single gimbal
+    // connector. The WPML side is not published: no payload enum, no LiDAR
+    // element for the M400 (byAircraft.blocked).
+    id: 'L3',
+    label: 'Zenmuse L3',
+    desc: 'Zenmuse L3 — LiDAR 1535 nm + 2 × RGB 100 MP',
+    payloadLabel: 'L3',
+    type: 'lidar',
+    fov: 80,
+    effectiveFov: null,
+    maxPrr: 350000, // the default pulse rate; withAcquisition sets the chosen one
+    maxAglM: 300, // ceiling of the default pulse rate; idem
+    minRangeM: 10,
+    acquisition: {
+      rates: [
+        { khz: 100, returns: [4, 8, 16], maxAglM: 500 },
+        { khz: 350, returns: [4, 8, 16], maxAglM: 300 },
+        { khz: 1000, returns: [4, 8], maxAglM: 100 },
+        { khz: 2000, returns: [4], maxAglM: 50 },
+      ],
+      scanModes: ['linear', 'star', 'nonRepetitive'],
+      photoSizes: ['25mp', '100mp'],
+      // the program's starting point, not Pilot 2's (unknown until we hold
+      // a route exported with the defaults)
+      defaults: {
+        rateKhz: 350,
+        returns: 4,
+        scanMode: 'linear',
+        photoSize: '25mp',
+        imuCalibration: true,
+      },
+    },
+    byAircraft: { M400: { wpml: null, blocked: 'l3-export' } },
+  },
+
+  R3: {
+    // SENSYS MagDrone R3: two triaxial fluxgates on a bar and a 200 Hz data
+    // logger, fitted to the landing gear by two brackets. It is not a DJI
+    // payload and the gimbal port stays empty, so the KMZ has to name a DJI
+    // camera in its place. On the M300 RTK that is the Zenmuse H20 (42): the
+    // value of the UgCS mission flown in December 2026 (WPML 1.0.0, no
+    // action, payloadPositionIndex 0). On the M400 nothing flew yet; the H20
+    // series does not fit that airframe, so the stand-in is the H30 (82),
+    // the first camera the product support page lists for the M400.
+    id: 'R3',
+    label: 'SENSYS MagDrone R3',
+    desc: 'SENSYS MagDrone R3 — 2 × fluxgate, 200 Hz',
+    payloadLabel: 'R3',
+    type: 'magnetometer',
+    sampleHz: 200,
+    byAircraft: {
+      M300RTK: {
+        wpml: { payloadEnumValue: 42, payloadSubEnumValue: 0 },
+        standIn: 'Zenmuse H20',
+        flown: true,
+      },
+      M400: {
+        wpml: { payloadEnumValue: 82, payloadSubEnumValue: 0 },
+        standIn: 'Zenmuse H30',
+        flown: false,
+      },
+    },
+  },
+
   CUSTOM: {
     id: 'CUSTOM',
     label: 'Custom / LiDAR',
@@ -300,6 +421,86 @@ export const PAYLOADS = {
     // Default enums, editable in the custom editor of the UI:
     wpml: { payloadEnumValue: 50, payloadSubEnumValue: 0 },
   },
+}
+
+/**
+ * The facts of an aircraft + payload pair: the enums the KMZ declares with
+ * this payload on this aircraft, and what is known about them.
+ *  - `wpml`: { payloadEnumValue, payloadSubEnumValue }, or null when nobody
+ *    knows them yet (the export refuses, missionWpml);
+ *  - `blocked`: reason key when the pair cannot be exported (the preflight
+ *    says what is missing), else null;
+ *  - `standIn`: the DJI camera declared in place of a payload DJI does not
+ *    list, else null; `flown`: a KMZ with these values was flown.
+ * A payload without `byAircraft` for this aircraft uses its own `wpml`.
+ * @param {{id?: string}|null|undefined} aircraft
+ * @param {{wpml?: any, byAircraft?: Record<string, any>}|null|undefined} payload
+ * @returns {{wpml: {payloadEnumValue: number, payloadSubEnumValue: number}|null,
+ *   blocked: string|null, standIn: string|null, flown: boolean|null}}
+ */
+export function payloadPair(aircraft, payload) {
+  const own = payload?.byAircraft?.[aircraft?.id ?? '']
+  if (!own) return { wpml: payload?.wpml ?? null, blocked: null, standIn: null, flown: null }
+  return {
+    wpml: own.wpml ?? null,
+    blocked: own.blocked ?? null,
+    standIn: own.standIn ?? null,
+    flown: typeof own.flown === 'boolean' ? own.flown : null,
+  }
+}
+
+/**
+ * The acquisition settings of a LiDAR with modes (the L3), from what the
+ * project keeps for it (payloadTuning[payloadId]): pulse rate, number of
+ * returns, scan mode, photo size and IMU calibration, each snapped to what
+ * the payload offers (a rate the sensor lacks falls back to the default, a
+ * number of returns the rate does not allow to the highest it does). null
+ * for payloads without modes.
+ * @param {{acquisition?: any}|null|undefined} payload
+ * @param {Record<string, any>|null|undefined} tuning
+ * @returns {{rateKhz: number, returns: number, scanMode: string, photoSize: string,
+ *   imuCalibration: boolean, maxAglM: number, returnsAllowed: number[]}|null}
+ */
+export function lidarAcquisition(payload, tuning) {
+  const a = payload?.acquisition
+  if (!a) return null
+  const t = tuning ?? {}
+  const rate =
+    a.rates.find((r) => r.khz === t.rateKhz) ?? a.rates.find((r) => r.khz === a.defaults.rateKhz)
+  const wanted = Number.isInteger(t.returns) ? t.returns : a.defaults.returns
+  const returns = rate.returns.includes(wanted)
+    ? wanted
+    : Math.max(...rate.returns.filter((n) => n <= wanted), rate.returns[0])
+  return {
+    rateKhz: rate.khz,
+    returns,
+    scanMode: a.scanModes.includes(t.scanMode) ? t.scanMode : a.defaults.scanMode,
+    photoSize: a.photoSizes.includes(t.photoSize) ? t.photoSize : a.defaults.photoSize,
+    imuCalibration:
+      typeof t.imuCalibration === 'boolean' ? t.imuCalibration : a.defaults.imuCalibration,
+    maxAglM: rate.maxAglM,
+    returnsAllowed: rate.returns,
+  }
+}
+
+/**
+ * The payload as it flies with the project's tuning: a LiDAR with its
+ * working FOV (effectiveFov) and, when it has acquisition modes, the pulse
+ * rate chosen (`maxPrr`, pts/s, for the density estimate) and that rate's
+ * altitude ceiling (`maxAglM`, for the warning). Other payloads unchanged.
+ * @param {any} payload
+ * @param {Record<string, any>|null|undefined} tuning
+ */
+export function withAcquisition(payload, tuning) {
+  if (payload?.type !== 'lidar') return payload
+  const acq = lidarAcquisition(payload, tuning)
+  const fov = tuning?.effectiveFov
+  if (!acq && !fov) return payload
+  return {
+    ...payload,
+    ...(fov ? { effectiveFov: fov } : {}),
+    ...(acq ? { maxPrr: acq.rateKhz * 1000, maxAglM: acq.maxAglM } : {}),
+  }
 }
 
 /** Default hardware selection for new projects and failed migrations. */

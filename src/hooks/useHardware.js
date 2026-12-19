@@ -15,6 +15,8 @@ import {
   aircraftLabel,
   payloadLabel,
   payloadPositionFor,
+  lidarAcquisition,
+  withAcquisition,
 } from '../data/drones.js'
 import {
   aircraftEquipmentFor,
@@ -41,9 +43,10 @@ export function useHardware({ t }) {
   // versão do namespace WPML dos dois ficheiros do KMZ (a 1.0.2 por omissão,
   // em todas as aeronaves: a documentada e a única com voo confirmado)
   const [wpmlVersion, setWpmlVersion] = useState(DEFAULT_WPML_VERSION)
-  // afinações por payload (T1.2): { [payloadId]: { effectiveFov } }
+  // afinações por payload (T1.2): { [payloadId]: { effectiveFov, e os modos
+  // de aquisição de um LiDAR que os tenha (lidarAcquisition) } }
   const [payloadTuning, setPayloadTuning] = useState(
-    /** @type {Record<string, {effectiveFov?: number}>} */ ({}),
+    /** @type {Record<string, Record<string, any>>} */ ({}),
   )
   // Equipamento (Configuração): baterias com tempo útil, VLOS e zona de
   // descolagem por aeronave. Vive no browser, à parte do projecto.
@@ -98,9 +101,22 @@ export function useHardware({ t }) {
   // payload ativo com a afinação aplicada: um LiDAR pode voar com um corte
   // de trabalho do feixe (effectiveFov) mais estreito do que o nominal
   const effectiveFov = payloadTuning[drone.payloadId]?.effectiveFov ?? null
-  const activePayload = useMemo(
-    () => (payload.type === 'lidar' && effectiveFov ? { ...payload, effectiveFov } : payload),
-    [payload, effectiveFov],
+  // e, num LiDAR com modos de aquisição (a L3), com a taxa de impulsos
+  // escolhida e o tecto de altura dessa taxa
+  const tuning = payloadTuning[drone.payloadId] ?? null
+  const activePayload = useMemo(() => withAcquisition(payload, tuning), [payload, tuning])
+  const acquisition = useMemo(() => lidarAcquisition(payload, tuning), [payload, tuning])
+  const setAcquisition = useCallback(
+    (patch) => {
+      const pid = drone.payloadId
+      setPayloadTuning((m) => {
+        const next = lidarAcquisition(PAYLOADS[pid], { ...m[pid], ...patch })
+        if (!next) return m
+        const { maxAglM: _cap, returnsAllowed: _allowed, ...kept } = next
+        return { ...m, [pid]: { ...m[pid], ...kept } }
+      })
+    },
+    [drone.payloadId],
   )
   const sensor = useMemo(() => resolveSensor(activePayload, custom), [activePayload, custom])
 
@@ -181,6 +197,8 @@ export function useHardware({ t }) {
     hardwareLabel,
     effectiveFov,
     activePayload,
+    acquisition,
+    setAcquisition,
     sensor,
     setEffectiveFov,
     missionBatteryType,

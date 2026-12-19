@@ -141,6 +141,8 @@ describe('matriz modos x aeronaves (T2, T3, T4)', () => {
       'area-waypoint-m300rtk-p1',
       'area-terreno-custom-custom',
       'area-lidar-m300-mapper',
+      'area-magnetometro-m300-r3',
+      'area-magnetometro-terreno-m400-r3',
       'corredor-distance-m3e',
       'corredor-waypoint-m300rtk',
       'fachada-m4t',
@@ -203,7 +205,8 @@ describe('matriz modos x aeronaves (T2, T3, T4)', () => {
     for (const c of casos) {
       const { waylines } = ficheiros(c.params)
       const dispara = /takePhoto|startRecord|multipleDistance|multipleTiming/.test(waylines)
-      expect(dispara, c.name).toBe(c.params.sensorType !== 'lidar')
+      // sem câmara: o LiDAR e o magnetómetro
+      expect(dispara, c.name).toBe(!['lidar', 'magnetometer'].includes(c.params.sensorType))
       const fmt = c.params.wpml?.imageFormat
       const lentes = [...waylines.matchAll(/<wpml:payloadLensIndex>([^<]*)</g)].map((m) => m[1])
       if (dispara && typeof fmt === 'string' && /^[a-z_,]+$/.test(fmt)) {
@@ -365,6 +368,8 @@ describe('excepcoes (ALLOW)', () => {
     // a aplicacao escreve o que a documentacao nao aceita, sem prova de
     // campo; a decisao e do projecto (docs/VALIDACAO.md, 7.1)
     const open = openDivergences().map(({ key, entry }) => `${key}: ${entry.open}`)
-    expect(open, open.join('\n')).toHaveLength(2)
+    // 2 do useStraightLine no M300 RTK e 1 do Matrice 400, que nenhuma
+    // coluna de suporte nomeia
+    expect(open, open.join('\n')).toHaveLength(3)
   })
 })

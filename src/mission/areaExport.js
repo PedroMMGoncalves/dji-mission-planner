@@ -103,6 +103,13 @@ function buildAreaExportBase({
   layout = null,
   // acções de segurança (fim da missão, sinal perdido): src/mission/safety.js
   safety = null,
+  // magnetómetro: curvas coordenadas em todos os waypoints do meio (m de
+  // amortecimento máximo; null = as viragens de sempre; `coordinatedCornerM`
+  // limita-o nos extremos das linhas) e o tempo medido
+  // por mudança de linha (null = o modelo das inversões com paragem)
+  coordinatedTurnM = null,
+  coordinatedCornerM = null,
+  lineChangeS = null,
 }) {
   const terrainOk = Boolean(terrainResult && !terrainResult.error)
   // waypoints por faixa: os do plano (densificado) ou 2 por faixa
@@ -117,6 +124,8 @@ function buildAreaExportBase({
       lineCount: lines.length,
       perLine: groups(lines, perLine),
       waypointStops,
+      lineChangeS,
+      lines,
     }).flightTimeS
   const routeWps = terrainOk ? terrainResult.waypoints : plan.waypoints
   const routePerLine = terrainOk ? terrainResult.perLine : (plan.perLine ?? null)
@@ -139,6 +148,11 @@ function buildAreaExportBase({
     triggerMode,
     gimbalPitch,
     sensorType,
+    // os blocos herdam-no (blockExportParams)
+    ...(Number.isFinite(coordinatedTurnM) && coordinatedTurnM > 0 ? { coordinatedTurnM } : {}),
+    ...(Number.isFinite(coordinatedCornerM) && coordinatedCornerM > 0
+      ? { coordinatedCornerM }
+      : {}),
     durationS:
       !terrainOk && Number.isFinite(plan.stats?.flightTimeS)
         ? plan.stats.flightTimeS

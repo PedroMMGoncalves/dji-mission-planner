@@ -12,8 +12,11 @@ import {
   aircraftLabel,
   customEnumsStatus,
   payloadLabel,
+  payloadPair,
   positioningError,
 } from '../data/drones.js'
+import { isMagnetometer, timeModelFor } from '../mission/magnetometer.js'
+import * as turf from '@turf/turf'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
@@ -50,7 +53,9 @@ export function usePreflight({
   dsmLoaded,
   faceClearance,
 }) {
-  const { drone, aircraft, payload, vlosM, sensor, batteryMin } = hw
+  // o payload com a afinação do projecto: a taxa de impulsos de um LiDAR
+  // com modos muda-lhe o tecto de altura
+  const { drone, aircraft, activePayload: payload, vlosM, sensor, batteryMin } = hw
   const { params, speed, spacing, interval, gsdPitch, gsd, triggerWarn, avisoIntervalo } =
     areaParams
   const { corridorConfig, corridorSpeed, corridorTriggerWarn } = corridor
@@ -314,7 +319,7 @@ export function usePreflight({
       return null
     // a P1 e o Mapper+ do M300: os enums só vêm de ficheiros do Pilot 2, e
     // o lembrete di-lo (VALIDACAO §5.4)
-    const enums = observedPayloadEnums(payload)
+    const enums = observedPayloadEnums(payload, aircraft)
     return {
       aircraft: aircraftLabel(aircraft, t),
       payload: payloadLabel(payload, t),
@@ -327,6 +332,39 @@ export function usePreflight({
   const customEnums = useMemo(
     () => customEnumsStatus(aircraft, payload, hw.custom),
     [aircraft, payload, hw.custom],
+  )
+  // o par aeronave + payload: bloqueado enquanto os enums não se conhecem
+  // (P1 e L3 no M400), ou com uma câmara de substituição (o magnetómetro)
+  const pair = useMemo(() => {
+    const p = payloadPair(aircraft, payload)
+    if (!p.blocked && !p.standIn) return null
+    return { ...p, aircraft: aircraftLabel(aircraft, t), payload: payloadLabel(payload, t) }
+  }, [aircraft, payload, t])
+  // levantamento com magnetómetro: o prolongamento que sai do corte, o
+  // modelo de tempo e as linhas mais curtas do que dois prolongamentos
+  const magnetometer = useMemo(() => {
+    if (!isMagnetometer(sensor.type)) return null
+    const overshootM = Math.max(0, params.overshoot || 0)
+    const { lineChangeS, overheadS } = timeModelFor(params, sensor.type)
+    let shortLines = 0
+    for (const seg of planOk?.lines ?? []) {
+      const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
+      if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
+    }
+    return {
+      overshootM,
+      cutS: params.magCutS,
+      lineChangeS,
+      overheadMin: overheadS / 60,
+      shortLines,
+    }
+  }, [sensor.type, params, planOk])
+  const lidarRange = useMemo(
+    () =>
+      sensor.type === 'lidar' && payload.minRangeM > 0
+        ? { minRangeM: payload.minRangeM, altitudeM: params.altitude }
+        : null,
+    [sensor.type, payload, params.altitude],
   )
   const preflight = useMemo(
     () =>
@@ -373,6 +411,10 @@ export function usePreflight({
         wpmlVersion: hw.wpmlVersion,
         // payload «Personalizado»: o que o KMZ declara, escolhido ou por escolher
         customEnums,
+        pair,
+        magnetometer,
+        flightOverheadS: magnetometer ? magnetometer.overheadMin * 60 : null,
+        lidarRange,
         corridorPlan,
         corridorTriggerWarn,
         corridorPhotoMode: corridorConfig.photoMode,
@@ -468,6 +510,9 @@ export function usePreflight({
       unverified,
       hw.wpmlVersion,
       customEnums,
+      pair,
+      magnetometer,
+      lidarRange,
       corridorRouteOps,
       circularRouteOps,
     ],

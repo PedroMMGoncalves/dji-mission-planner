@@ -8179,6 +8179,157 @@ await scenario('impressao-inspeccao', async () => {
 
 /* ---- fim ----------------------------------------------------------------- */
 gravarReferencia()
+/* ---- magnetómetro R3, Matrice 400 e Zenmuse L3 (#73 a #77) -------------- */
+// O R3 no M300: campos da câmara fora do painel, seguimento de terreno
+// obrigatório, e um KMZ com a forma do que voou (câmara de substituição,
+// nenhuma acção, curvas coordenadas). No M400: o R3 exporta com aviso, a P1
+// e a L3 planeiam mas não exportam enquanto não houver ficheiros do Pilot 2.
+await scenario('magnetometro-r3-m400-l3', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await abrirNoPainel(page, 'missao')
+  const cartao = page.getByTestId('card-missao')
+  const aeronave = cartao
+    .locator('select')
+    .filter({ has: page.locator('option[value="M300RTK"]') })
+    .first()
+  const payload = () =>
+    cartao
+      .locator('select')
+      .filter({ has: page.locator('option[value="R3"]') })
+      .first()
+  await aeronave.selectOption('M300RTK')
+  await payload().selectOption('R3')
+  await page.waitForTimeout(600)
+  check(
+    'R3: o cartão diz a câmara que o KMZ declara (H20, como voou)',
+    /Zenmuse H20/.test(await cartao.getByTestId('mag-specs').innerText()),
+  )
+  await abrirNoPainel(page, 'voo')
+  const voo = page.getByTestId('card-voo')
+  check(
+    'R3: espaçamento e corte à vista; sem sobreposições no cartão',
+    (await voo.getByTestId('mag-spacing').isVisible()) &&
+      (await voo.getByTestId('mag-cut').isVisible()) &&
+      !/Sobreposição frontal|Front overlap/.test(await voo.innerText()),
+  )
+  check(
+    'R3: sem seguimento de terreno a exportação fica bloqueada',
+    (await headerExport(page).isDisabled()) &&
+      /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
+    await pillText(page),
+  )
+  await configure(page, { tf: true })
+  await exportReady(page)
+  check('R3 com seguimento de terreno: sem bloqueios', semBloqueio(await pillText(page)))
+  const file = await exportKmz(page, join(OUT, 'magnetometro-r3-m300.kmz'))
+  await readRoutes(file) // o validador de conformidade
+  const { template, waylines } = await kmzTextos(file)
+  const tag = (xml, t) =>
+    [...xml.matchAll(new RegExp(`<wpml:${t}>([^<]*)</wpml:${t}>`, 'g'))].map((m) => m[1])
+  check(
+    'R3 no M300: declara 60/0 e a H20 (42/0), nos dois ficheiros',
+    [template, waylines].every(
+      (x) => tag(x, 'droneEnumValue')[0] === '60' && tag(x, 'payloadEnumValue')[0] === '42',
+    ),
+  )
+  check(
+    'R3: nenhuma acção de câmara nem de gimbal',
+    [template, waylines].every(
+      (x) => !/<wpml:actionGroup>|takePhoto|gimbalRotate|startRecord/.test(x),
+    ),
+  )
+  const modes = turnModes(waylines)
+  const damp = tag(waylines, 'waypointTurnDampingDist').map(Number)
+  check(
+    'R3: só o primeiro e o último waypoint param; os do meio levam coordinateTurn',
+    modes.length > 4 &&
+      modes[0] === STOP_MODE &&
+      modes[modes.length - 1] === STOP_MODE &&
+      modes.slice(1, -1).every((m) => m === 'coordinateTurn'),
+    `${modes.length} waypoints`,
+  )
+  const speed = Number(tag(waylines, 'autoFlightSpeed')[0])
+  const corner = (2 * speed) / 3
+  check(
+    'R3: amortecimento até 20 m, e um terço do prolongamento nos extremos das linhas',
+    damp.slice(1, -1).every((d) => d > 0 && d <= 20) &&
+      damp.some((d) => Math.abs(d - corner) < 0.02),
+    `v ${speed} m/s, canto ${corner.toFixed(2)} m, de ${Math.min(...damp.slice(1, -1))} a ${Math.max(...damp.slice(1, -1))} m`,
+  )
+  // a tabela das linhas, na gaveta do voo
+  await openDrawer(page, 'voo')
+  const [nome, csvFile] = await download(
+    page,
+    page.getByTestId('mag-line-table'),
+    join(OUT, 'magnetometro-linhas.csv'),
+  )
+  const csv = readFileSync(csvFile, 'utf8').trim().split('\n')
+  check(
+    'R3: tabela das linhas em CSV, uma linha por linha de voo',
+    /-linhas\.csv$/.test(nome) &&
+      csv[0] === 'line,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m' &&
+      csv.length > 2 &&
+      csv.slice(1).every((l) => l.split(',').length === 9),
+    `${nome}: ${csv.length - 1} linhas`,
+  )
+  await closeDrawer(page)
+  // Matrice 400
+  await abrirNoPainel(page, 'missao')
+  await aeronave.selectOption('M400')
+  await payload().selectOption('R3')
+  await page.waitForTimeout(800)
+  check(
+    'R3 no M400: declara a H30 e diz que está por confirmar em voo',
+    /Zenmuse H30/.test(await cartao.getByTestId('mag-specs').innerText()) &&
+      /Por confirmar|Not yet confirmed/.test(await cartao.getByTestId('mag-specs').innerText()),
+  )
+  await exportReady(page)
+  const f400 = await exportKmz(page, join(OUT, 'magnetometro-r3-m400.kmz'))
+  await readRoutes(f400)
+  const k400 = await kmzTextos(f400)
+  check(
+    'R3 no M400: declara 103/0 e a H30 (82/0)',
+    [k400.template, k400.waylines].every(
+      (x) => tag(x, 'droneEnumValue')[0] === '103' && tag(x, 'payloadEnumValue')[0] === '82',
+    ),
+  )
+  for (const [id, motivo] of [
+    ['P1', 'P1'],
+    ['L3', 'L3'],
+  ]) {
+    await payload().selectOption(id)
+    await page.waitForTimeout(800)
+    check(
+      `${id} no M400: planeia, mas a exportação fica bloqueada com o motivo à vista`,
+      (await cartao.getByTestId('pair-blocked').isVisible()) &&
+        (await headerExport(page).isDisabled()) &&
+        /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
+      `${motivo}: ${await pillText(page)}`,
+    )
+  }
+  // L3: os modos de aquisição; a taxa muda os retornos possíveis
+  const acq = cartao.getByTestId('lidar-acquisition')
+  await acq.getByTestId('acq-rate').selectOption('2000')
+  await page.waitForTimeout(400)
+  const retornos = await acq
+    .getByTestId('acq-returns')
+    .locator('option')
+    .evaluateAll((os) => os.map((o) => o.value))
+  check('L3: a 2000 kHz só há 4 retornos', JSON.stringify(retornos) === '["4"]', retornos.join(','))
+  await page.waitForTimeout(800)
+  const saved = JSON.parse(
+    (await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1'))) ?? 'null',
+  )
+  check(
+    'L3: a escolha fica no projecto',
+    saved?.drone?.payloadId === 'L3' && saved?.payloadTuning?.L3?.rateKhz === 2000,
+    JSON.stringify(saved?.payloadTuning),
+  )
+  check('magnetómetro, M400 e L3: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 if (cobertura) await cobertura.recolherAbertas()
 await browser.close()
 stopServer()

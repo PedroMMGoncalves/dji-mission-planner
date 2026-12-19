@@ -42,7 +42,7 @@ Esta ferramenta é **apenas o motor de planeamento**. A autorização de espaço
 ## Começo rápido
 
 1. **Abra a app** no endereço publicado (ou `npm install && npm run dev` localmente).
-2. **Escolha a aeronave e o payload** (M3E, M4T, M300 RTK com P1, YellowScan Mapper+ ou custom) e um **tipo de levantamento** — ou defina altitude/GSD, velocidade e sobreposições à mão.
+2. **Escolha a aeronave e o payload** (M3E, M4T, M300 RTK com P1, YellowScan Mapper+ ou magnetómetro MagDrone R3, Matrice 400, ou custom) e um **tipo de levantamento** — ou defina altitude/GSD, velocidade e sobreposições à mão.
 3. **Escolha o tipo de missão** na barra dos modos, à esquerda do painel: **Área** (grelha nadir/oblíqua), **Corredor** (passagens paralelas a um eixo), **Face** (serpentina vertical sobre uma face), **Órbita** (círculos multi-nível em torno de um alvo) ou **Circular** (grelha de círculos sobrepostos sobre a área, câmara apontada a cada centro — circlegrammetry). Os pontos de inspecção vivem como camada extra do modo Área.
 4. **Área**: desenhe um polígono ou um rectângulo/quadrado a partir do ponto central na barra de desenho sobre o mapa, ou importe KML / GeoJSON / Shapefile zipado / KMZ WPML. A direcção **Óptima** procura a orientação com menos faixas dentro do polígono real.
 5. **Divida em blocos** quando a área excede uma bateria: faixas por área, quadrados dimensionados pela bateria (com tecto VLOS) ou quadrícula manual com células clicáveis.

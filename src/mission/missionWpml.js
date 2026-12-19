@@ -1,4 +1,5 @@
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
+import { payloadPair } from '../data/drones.js'
 
 /**
  * Os campos WPML da missão (M3-T3 da revisão do código): os da aeronave, os
@@ -13,6 +14,12 @@ import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
  * a fronteira da exportação recusa o ficheiro (`wpml-enums-missing`). Não
  * há omissão — eram 60 e 50, e um KMZ exportado com «Personalizado» abria
  * no Pilot 2 como M300 RTK + Zenmuse P1 sem ninguém o ter escolhido.
+ *
+ * Os enums do payload são os do par (payloadPair, src/data/drones.js): os
+ * do payload, ou os que ele declara NESTA aeronave — o magnetómetro R3, que
+ * a DJI não lista, declara uma câmara de substituição diferente no M300 e
+ * no M400. Um par cujos enums ninguém conhece ainda (a P1 e a L3 no M400)
+ * fica sem eles, e a fronteira recusa o ficheiro como acima.
  *
  * A posição do payload (`payloadPositionIndex`) é a do suporte onde está
  * montado, escolhida no projecto (payloadPositionFor, src/data/drones.js):
@@ -36,9 +43,11 @@ export function missionWpml(
   custom = {},
   { payloadPositionIndex = 0, wpmlVersion = DEFAULT_WPML_VERSION } = {},
 ) {
+  /** @type {Record<string, any>} */
   const merged = {
     ...(aircraft?.wpml ?? {}),
-    ...(payload?.wpml ?? {}),
+    // um par sem enums conhecidos não declara nenhum: a exportação recusa
+    ...(payloadPair(aircraft, payload).wpml ?? {}),
     payloadPositionIndex,
     wpmlVersion,
     // limites do gimbal e lente do payload: a exportação recorta o pitch ao

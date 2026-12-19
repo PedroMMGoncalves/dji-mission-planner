@@ -93,7 +93,13 @@ import { fileURLToPath } from 'node:url'
 // de pormenor e o seu encaixe na grelha (utils/scene3d.js) e a malha do
 // relevo em volta, no pedaço do Map3D — 3 KB medidos numa build local
 // (2789), mais 1 KB de folga para a do CI. Nenhuma dependência nova.
-const BUDGET_KB = 2790
+// 2790 → 2814 com o Matrice 400, a Zenmuse L3 e o magnetómetro MagDrone R3
+// (#73 a #77, Dezembro de 2026): 23 KB medidos numa build local (2812), dos
+// quais cerca de metade são os textos em PT e EN dos avisos do preflight e
+// dos campos do painel, e o resto o catálogo, o modelo de tempo medido, a
+// divisão por linhas, as curvas coordenadas do exportador e os controlos do
+// painel; mais 2 KB de folga para a do CI. Nenhuma dependência nova.
+const BUDGET_KB = 2814
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

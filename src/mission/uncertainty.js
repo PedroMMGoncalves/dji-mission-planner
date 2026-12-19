@@ -106,7 +106,7 @@ export function uncertaintyIntervals(c) {
   return {
     agl: [aglLo, aglHi],
     gsd: gsdLo != null && gsdHi != null ? [gsdLo, gsdHi] : null,
-    footprintAcross: [fpLo.across, fpHi.across],
+    footprintAcross: fpLo.across != null ? [fpLo.across, fpHi.across] : null,
     footprintAlong: fpLo.along != null ? [fpLo.along, fpHi.along] : null,
     front,
     side,

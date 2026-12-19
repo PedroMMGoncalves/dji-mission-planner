@@ -140,7 +140,6 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     equipment,
     setMissionBattery,
     aircraftRef,
-    payload,
     vlosM,
     speedRange,
     hardwareLabel,
@@ -236,7 +235,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     aircraftRef,
     speedRange,
     sensor,
-    payload,
+    // com a afinação do projecto (a taxa de impulsos de um LiDAR com modos)
+    payload: activePayload,
     aircraftId: drone.aircraftId,
     setMissionName,
   })

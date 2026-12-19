@@ -101,6 +101,9 @@ function countOf(missionMode, stats) {
 
 export default function StatsPanel({
   missionMode = 'area',
+  // sensor sem óptica nem disparo (magnetómetro): GSD, pegada, intervalo e
+  // fotos não existem, e as linhas respectivas não aparecem
+  noOptics = false,
   gsd,
   gimbalPitch = -90,
   footprint,
@@ -156,7 +159,7 @@ export default function StatsPanel({
   // os valores são os do separador aberto (src/mission/qualityStats.js): uma
   // métrica que o modo não tem fica de fora, em vez de «—» ou do número da
   // área; na área mostra-se tudo, como sempre
-  const omit = (v) => missionMode !== 'area' && v == null
+  const omit = (v) => (missionMode !== 'area' || noOptics) && v == null
   const count = countOf(missionMode, stats)
   // o intervalo [pior, melhor] do GSD só quando, a 2 casas, ainda é um
   // intervalo: com RTK e terreno plano as pontas caíam no próprio valor e
@@ -317,11 +320,11 @@ export default function StatsPanel({
           )}
           {gridMode && (
             <>
-              {!omit(footprint) && (
+              {!omit(footprint?.across) && (
                 <Row
                   label={t('stats.footprint')}
                   value={
-                    footprint
+                    footprint && footprint.across != null
                       ? footprint.along != null
                         ? `${footprint.across.toFixed(0)} × ${footprint.along.toFixed(0)} m`
                         : t('stats.swath', { v: footprint.across.toFixed(0) })
@@ -364,12 +367,14 @@ export default function StatsPanel({
           <Row label={t(count.key)} value={count.value} />
           <Row label={t('stats.waypoints')} value={stats.waypointCount ?? '—'} />
           <Row label={t('stats.totalDist')} value={fmtDist(stats.pathLengthM)} />
-          <Row
-            label={t('stats.photos')}
-            value={stats.photoCount ?? '—'}
-            extra={stats.photoCountArea != null ? ` (${stats.photoCountArea})` : null}
-            hint={stats.photoCountArea != null ? t('stats.photosHint') : undefined}
-          />
+          {!noOptics && (
+            <Row
+              label={t('stats.photos')}
+              value={stats.photoCount ?? '—'}
+              extra={stats.photoCountArea != null ? ` (${stats.photoCountArea})` : null}
+              hint={stats.photoCountArea != null ? t('stats.photosHint') : undefined}
+            />
+          )}
           <Row
             label={t('stats.missionTime')}
             value={fmtTime(stats.flightTimeS)}

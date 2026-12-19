@@ -33,6 +33,12 @@ export const DEFAULT_PARAMS = {
   // `headingDeg`, seja qual for o sentido da faixa)
   headingMode: 'route',
   headingDeg: 0,
+  // Magnetómetro (src/mission/magnetometer.js); só lidos com esse sensor.
+  // Os valores são os de um levantamento com o MagDrone R3 num M300 RTK
+  // (Dezembro de 2026): uma só área, ordem de grandeza.
+  magCutS: 2, // segundos cortados no processamento em cada extremo da linha
+  magLineChangeS: 41, // tempo medido entre o fim de uma linha e o início da seguinte
+  magOverheadMin: 6.5, // tempo por voo fora das linhas (descolagem a aterragem)
 }
 
 /**
@@ -54,6 +60,9 @@ export const PARAM_LIMITS = {
   overshoot: [0, 300],
   gimbalPitch: [-90, 45],
   headingDeg: [0, 359],
+  magCutS: [0, 30],
+  magLineChangeS: [0, 300],
+  magOverheadMin: [0, 30],
 }
 
 /** Valor de um parâmetro dentro dos seus limites (sem limites, tal como veio). */
@@ -65,7 +74,9 @@ export function clampParam(key, value) {
 
 /** Divisão da missão em blocos. */
 export const DEFAULT_SPLIT = {
-  mode: 'none', // 'none' | 'area' | 'battery' | 'tiles'
+  // 'none' | 'area' | 'lines' (voos pelo tempo útil, cortados no fim de uma
+  // linha) | 'battery' | 'tiles'
+  mode: 'none',
   maxAreaHa: 20,
   // Reserva sobre a bateria: 0, porque o tempo útil por voo (equipamento,
   // Configuração) já desconta a reserva com que se aterra. Só os projectos

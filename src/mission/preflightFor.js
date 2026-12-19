@@ -54,6 +54,10 @@ export function preflightFor(missionMode, s) {
     unverified,
     wpmlVersion = null,
     customEnums = null,
+    pair = null,
+    magnetometer = null,
+    flightOverheadS = null,
+    lidarRange = null,
     corridorPlan,
     corridorTriggerWarn,
     corridorPhotoMode,
@@ -127,6 +131,10 @@ export function preflightFor(missionMode, s) {
       unverified,
       wpmlVersion,
       customEnums,
+      pair,
+      magnetometer,
+      flightOverheadS,
+      lidarRange,
     })
   }
   const other = {
@@ -145,6 +153,9 @@ export function preflightFor(missionMode, s) {
     unverified,
     wpmlVersion,
     customEnums,
+    pair,
+    // o magnetómetro só se planeia na área (os perfis ficam para depois)
+    magnetometer: magnetometer ? { ...magnetometer, unsupportedMode: true } : null,
   }
   if (missionMode === 'corridor')
     return preflightPlan({
