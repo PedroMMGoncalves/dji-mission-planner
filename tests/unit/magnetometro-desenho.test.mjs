@@ -389,6 +389,12 @@ describe('preflight: desenho do levantamento', () => {
     expect(run({ strikeOn: true, angleToStrike: 30 })).toContain('warn:mag-lines-oblique')
     expect(run({ strikeOn: true, angleToStrike: 85 })).not.toContain('warn:mag-lines-oblique')
     expect(run({ controlEvery: 0 })).toContain('warn:mag-no-control')
+    // linhas com menos de dois cruzamentos (#91)
+    expect(run({ controlEvery: 5, underCrossed: 4, surveyLines: 20 })).toContain(
+      'warn:mag-control-few',
+    )
+    expect(run({ controlEvery: 5, underCrossed: 0 })).not.toContain('warn:mag-control-few')
+    expect(run({ controlEvery: 0, underCrossed: 4 })).not.toContain('warn:mag-control-few')
     expect(run({ flights: 3 })).toContain('warn:mag-flights-unlinked')
     expect(run({ flights: 3, referenceLine: true })).not.toContain('warn:mag-flights-unlinked')
     expect(run({ flights: 3, overlapLines: 1 })).not.toContain('warn:mag-flights-unlinked')
@@ -712,5 +718,26 @@ describe('tabela das linhas: identificacao e condicoes planeadas (#88)', () => {
     expect(new Set(um.map((r) => r.kmz))).toEqual(new Set(['m.kmz']))
     const vazio = lineTableCsv(lineTable(plan)).trim().split('\n')[1].split(',')
     expect(vazio.slice(-4)).toEqual(['', '', '', ''])
+  })
+})
+
+describe('cruzamentos com as linhas de controlo (#91)', () => {
+  const opts = { ...base, tieLine: true, tieEveryM: 250 }
+  test('rectangulo: todas as linhas com dois cruzamentos ou mais', async () => {
+    const { controlCrossings } = await import('../../src/mission/magnetometer.js')
+    const plan = generateFlightLines(ring, opts)
+    const c = controlCrossings(lineTable(plan, { overshootM: 20 }))
+    expect(c.lines).toBe(plan.tieStartLine)
+    expect(c.under).toBe(0)
+    expect(Math.min(...Object.values(c.byLine))).toBeGreaterThanOrEqual(2)
+  })
+  test('triangulo: as linhas curtas do canto ficam com menos de dois', async () => {
+    const { controlCrossings } = await import('../../src/mission/magnetometer.js')
+    const tri = [em(0, 0), em(1000, 0), em(0, 1000), em(0, 0)]
+    const plan = generateFlightLines(tri, opts)
+    const c = controlCrossings(lineTable(plan, { overshootM: 20 }))
+    expect(c.under).toBeGreaterThan(0)
+    expect(c.under).toBeLessThan(c.lines)
+    expect(Object.values(c.byLine)).toContain(0)
   })
 })

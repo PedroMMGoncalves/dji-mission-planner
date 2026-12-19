@@ -87,6 +87,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   que pertence), `height_agl_m` e `speed_ms` (a altura sobre o terreno e a
   velocidade planeadas; os lados do voo de calibração têm a altura dele).
   Há um ficheiro por missão, com todos os voos.
+- **Cruzamentos com as linhas de controlo** (#91): o preflight avisa
+  quando há linhas do levantamento cruzadas por menos de duas linhas de
+  controlo (as linhas curtas dos cantos de uma área que não é
+  rectangular), com o número de linhas nessa condição.
 - **Checklist de campo do magnetómetro**: fixação do sensor, estação base
   no mesmo ponto e a gravar do primeiro ao último voo, e cerca de um
   minuto pousado a gravar antes e depois de cada voo.

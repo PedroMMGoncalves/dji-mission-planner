@@ -330,6 +330,10 @@ export default {
     pt: 'Sem linhas de controlo: uma fonte alongada paralela às linhas confunde-se com um erro de nível e é retirada em parte pelo nivelamento. Ligue-as no desenho do levantamento (a cada 5 a 10 espaçamentos, regra prática).',
     en: 'No control lines: an elongated source parallel to the lines is mistaken for a level error and partly removed by levelling. Turn them on in the survey design (every 5 to 10 spacings, rule of thumb).',
   },
+  'preflight.mag-control-few': {
+    pt: '{n} de {total} linhas são cruzadas por menos de duas linhas de controlo (as linhas curtas dos cantos): com um cruzamento não se estima a deriva ao longo da linha, sem nenhum a linha não é nivelada. Reduza o intervalo entre linhas de controlo ou alargue a área.',
+    en: '{n} of {total} lines are crossed by fewer than two control lines (the short lines at the corners): one crossing cannot estimate drift along the line, and with none the line is not levelled. Reduce the control-line interval or enlarge the area.',
+  },
   'preflight.mag-flights-unlinked': {
     pt: '{n} voos sem linhas em comum: não há como medir a diferença de nível entre voos e entre dias. Ligue a linha de referência ou a sobreposição entre voos (divisão por linhas).',
     en: '{n} flights with no lines in common: the level difference between flights and days cannot be measured. Turn on the reference line or the overlap between flights (split by lines).',
