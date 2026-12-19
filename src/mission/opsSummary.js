@@ -11,17 +11,21 @@ export const OPS_NEAR_FRAC = 0.9
 
 /**
  * @param {object} o
- * @param {Array<{id: number|string, timeS?: number, transitS?: number}>|null} [o.blocks]
+ * @param {Array<{id: number|string, timeS?: number, transitS?: number, selfTransitS?: number,
+ *   overheadS?: number}>|null} [o.blocks]
  *   voos da divisão (null ou vazio: a missão é um só voo)
  * @param {Record<string, {flightLabel?: string, transitS?: number}>|null} [o.byBlock]
  *   disposição por bases (baseLayout.byBlock): rótulo e trânsito de cada voo
  * @param {number|null} [o.singleTimeS] tempo de voo da missão sem divisão
  * @param {number|null} [o.singleTransitS] trânsito ida e volta da missão sem divisão
+ * @param {number|null} [o.singleOverheadS] tempo fixo de descolagem e aterragem da missão
+ *   sem divisão (modelo de tempo medido); nos voos da divisão vem em cada bloco
+ * @param {number|null} [o.groundS] tempo no chão por voo, só para o total
  * @param {number|null} [o.usefulMin] tempo útil de uma bateria (min)
  * @param {number} [o.bases] número de bases
  * @param {{sets: number|null, short: boolean}|null} [o.sets] flightsVsSets
  * @returns {null | {flights: number, bases: number, sets: number|null, short: boolean,
- *   longest: {label: string|null, timeS: number}, totalS: number,
+ *   longest: {label: string|null, timeS: number, routeS: number}, totalS: number,
  *   usefulS: number|null, longestFrac: number|null, level: 'ok'|'near'|'over'}}
  */
 export function opsSummary({
@@ -29,6 +33,8 @@ export function opsSummary({
   byBlock = null,
   singleTimeS = null,
   singleTransitS = null,
+  singleOverheadS = null,
+  groundS = null,
   usefulMin = null,
   bases = 0,
   sets = null,
@@ -37,23 +43,38 @@ export function opsSummary({
   if (Array.isArray(blocks) && blocks.length > 0) {
     for (const b of blocks) {
       const info = byBlock?.[String(b.id)] ?? byBlock?.[b.id] ?? null
+      // o trânsito da base do voo; sem bases, o estimado na divisão (#94)
       const transit = Number.isFinite(info?.transitS)
         ? info.transitS
-        : Number.isFinite(b.transitS)
-          ? b.transitS
-          : 0
+        : Number.isFinite(b.selfTransitS)
+          ? b.selfTransitS
+          : Number.isFinite(b.transitS)
+            ? b.transitS
+            : 0
       const own = Number.isFinite(b.timeS) ? b.timeS : 0
-      flights.push({ label: info?.flightLabel ?? null, timeS: own + transit })
+      const fixed = Number.isFinite(b.overheadS) ? b.overheadS : 0
+      flights.push({
+        label: info?.flightLabel ?? null,
+        timeS: own + transit + fixed,
+        routeS: own,
+      })
     }
   } else if (Number.isFinite(singleTimeS)) {
     flights.push({
       label: null,
-      timeS: singleTimeS + (Number.isFinite(singleTransitS) ? singleTransitS : 0),
+      timeS:
+        singleTimeS +
+        (Number.isFinite(singleTransitS) ? singleTransitS : 0) +
+        (Number.isFinite(singleOverheadS) ? singleOverheadS : 0),
+      routeS: singleTimeS,
     })
   }
   if (flights.length === 0) return null
   const longest = flights.reduce((m, f) => (f.timeS > m.timeS ? f : m))
-  const totalS = flights.reduce((s, f) => s + f.timeS, 0)
+  // o tempo no chão de cada voo (a gravação do sensor antes de descolar)
+  // conta para o dia de campo, não para a bateria (#94)
+  const onGroundS = Number.isFinite(groundS) && groundS > 0 ? groundS * flights.length : 0
+  const totalS = flights.reduce((s, f) => s + f.timeS, 0) + onGroundS
   const usefulS = Number.isFinite(usefulMin) && usefulMin > 0 ? usefulMin * 60 : null
   const longestFrac = usefulS ? longest.timeS / usefulS : null
   const level =

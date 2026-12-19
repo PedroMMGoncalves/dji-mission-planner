@@ -7,6 +7,7 @@
  * para desactivar o botão.
  */
 import { magAssessment } from './magnetometer.js'
+import { selfTransitM } from '../utils/geo.js'
 import {
   DEFAULT_WPML_VERSION,
   MAX_TRANSITIONAL_SPEED_MS,
@@ -109,14 +110,21 @@ function routeTransitS(c) {
 }
 
 /**
- * O que um voo gasta fora da rota (s): o trânsito calculado, ou o tempo fixo
- * por voo do modelo medido (`flightOverheadS`: descolagem, aproximação,
- * regresso e aterragem, medidos num levantamento com magnetómetro), o maior
- * dos dois — o tempo fixo já inclui um trânsito, e não se somam.
+ * O que um voo gasta fora da rota (s): o trânsito calculado mais o tempo
+ * fixo de descolagem e aterragem do modelo medido (`flightOverheadS`, com
+ * um magnetómetro). O tempo fixo deixou de incluir o trânsito (#94).
  */
 function offRouteS(c, transitS) {
   const fixed = Number.isFinite(c.flightOverheadS) ? Math.max(0, c.flightOverheadS) : 0
-  return Math.max(Number.isFinite(transitS) ? transitS : 0, fixed)
+  return (Number.isFinite(transitS) ? transitS : 0) + fixed
+}
+
+/** Trânsito da rota única: o da base; sem base, com o modelo medido, o do centro do voo. */
+function singleTransitS(c, plan) {
+  if (c.basePoint || Number.isFinite(c.baseTransitS)) return routeTransitS(c)
+  return Number.isFinite(c.flightOverheadS) && c.speed > 0
+    ? selfTransitM(plan.lines ?? []) / c.speed
+    : 0
 }
 
 function groundItems(c, usable) {
@@ -549,7 +557,7 @@ export function preflightArea(c) {
   } else if (usable != null) {
     if (blocks) {
       for (const b of blocks) {
-        const min = ((b.timeS ?? 0) + offRouteS(c, b.transitS ?? 0)) / 60
+        const min = ((b.timeS ?? 0) + offRouteS(c, b.selfTransitS ?? b.transitS ?? 0)) / 60
         if (min > usable)
           out.push(
             item('warn', 'battery-block', {
@@ -562,7 +570,7 @@ export function preflightArea(c) {
           )
       }
     } else if (Number.isFinite(plan.stats?.flightTimeS)) {
-      const min = (plan.stats.flightTimeS + offRouteS(c, routeTransitS(c))) / 60
+      const min = (plan.stats.flightTimeS + offRouteS(c, singleTransitS(c, plan))) / 60
       if (min > usable)
         out.push(item('warn', 'battery', { min: round1(min), usable: round1(usable) }))
     }

@@ -103,8 +103,8 @@ export default {
     en: 'Estimated {min} min exceeds the usable time per flight ({usable} min, landing reserve included): split into blocks.',
   },
   'preflight.battery-block': {
-    pt: 'Voo {flight}: {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado do quadrado, divida mais ou aumente a velocidade.',
-    en: 'Flight {flight}: {min} min exceeds the usable time per flight ({usable} min, landing reserve included). Reduce the square side, split further or raise the speed.',
+    pt: 'Voo {flight}: {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado das células (no mosaico, o lado; por bateria, o «Lado máx. (VLOS)»), divida mais ou aumente a velocidade.',
+    en: 'Flight {flight}: {min} min exceeds the usable time per flight ({usable} min, landing reserve included). Reduce the cell side (in the mosaic, the side; by battery, the “Max. side (VLOS)”), split further or raise the speed.',
   },
   'preflight.battery-block-base': {
     pt: 'Voo {flight} (bloco {id}, base {base}): {min} min com {transit} min de deslocação de ida e volta do pior ponto da zona excede o tempo útil por voo ({usable} min). Aproxime a base ou reduza o lado do bloco.',
@@ -359,8 +359,8 @@ export default {
     en: '{n} line(s) with less than {min} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',
   },
   'preflight.mag-time-model': {
-    pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem, aproximação, regresso e aterragem). Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',
-    en: 'Times from the model measured in flight: line length at cruise speed, {turn} s per line change and {fixed} min fixed per flight (take-off, approach, return and landing). Each line is extended {over} m ({cut} s) at each end, for the processing cut.',
+    pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem e aterragem), mais o trânsito à base. Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',
+    en: 'Times from the model measured in flight: line length at cruise speed, {turn} s per line change and {fixed} min fixed per flight (take-off and landing), plus the transit to the base. Each line is extended {over} m ({cut} s) at each end, for the processing cut.',
   },
   'preflight.lidar-too-low': {
     pt: 'Voo a {alt} m, abaixo da distância mínima de detecção do LiDAR ({min} m): os retornos mais próximos perdem-se.',
@@ -485,8 +485,8 @@ export default {
     en: '{count} flights over the usable time',
   },
   'preflight.groupNote.battery-block': {
-    pt: 'Excedem o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado do quadrado, divida mais ou aumente a velocidade.',
-    en: 'They exceed the usable time per flight ({usable} min, landing reserve included). Reduce the square side, split further or raise the speed.',
+    pt: 'Excedem o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado das células (no mosaico, o lado; por bateria, o «Lado máx. (VLOS)»), divida mais ou aumente a velocidade.',
+    en: 'They exceed the usable time per flight ({usable} min, landing reserve included). Reduce the cell side (in the mosaic, the side; by battery, the “Max. side (VLOS)”), split further or raise the speed.',
   },
   'preflight.group.block-viewshed': {
     pt: 'Parte do bloco atrás do relevo em {count} voos',

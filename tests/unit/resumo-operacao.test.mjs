@@ -24,7 +24,7 @@ describe('resumo operacional', () => {
     })
     expect(r.flights).toBe(3)
     expect(r.bases).toBe(2)
-    expect(r.longest).toEqual({ label: 'A-2', timeS: 1400 })
+    expect(r.longest).toEqual({ label: 'A-2', timeS: 1400, routeS: 1300 })
     expect(r.totalS).toBe(1260 + 1400 + 640)
     expect(r.usefulS).toBe(1500)
     expect(r.level).toBe('near') // 1400/1500 = 0,93

@@ -43,6 +43,7 @@ import { checkFaceClearance } from './utils/faceMode.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from './utils/units.js'
 import { DEFAULT_SAFETY } from './mission/safety.js'
 import { batteryLabel } from './mission/equipment.js'
+import { timeModelFor } from './mission/magnetometer.js'
 
 /** Camada «Bacias de visão» ligada neste aparelho ('1') ou não. */
 const VIEWSHED_LAYER_KEY = 'dji-mission-planner:viewshedLayer'
@@ -312,6 +313,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
   const { inspectPoints, setInspectPoints, inspectSeqRef, handleExportInspection } = inspect
 
   /* ------------------ Modo área, parte 1: geometria ------------------- */
+  // magnetómetro: o lado das células por bateria conta o tempo medido
+  const cellTime = useMemo(() => timeModelFor(params, sensor.type), [params, sensor.type])
   const geom = useAreaGeometry({
     areaParams,
     basesState,
@@ -329,6 +332,11 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     overshootM: Math.max(0, params.overshoot || 0),
     tieLine: Boolean(params.tieLine),
     bufferPct: Math.max(0, params.bufferPct || 0),
+    tieEveryM: params.tieEveryM ?? null,
+    bufferM: params.bufferM > 0 ? params.bufferM : null,
+    lineChangeS: cellTime.lineChangeS,
+    fixedS: cellTime.overheadS,
+    vlosM,
     // foto por waypoint com paragem em todos: uma paragem a cada intervalo
     stopEveryM:
       params.waypointStops === 'all' &&

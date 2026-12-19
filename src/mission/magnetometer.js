@@ -97,13 +97,17 @@ export function sensorParams(params, sensorType, speed) {
  * com paragem (`lineChangeS` null) e nenhum tempo fixo.
  * @param {Record<string, any>} params
  * @param {string} sensorType
- * @returns {{lineChangeS: number|null, overheadS: number}}
+ * @returns {{lineChangeS: number|null, overheadS: number, groundS: number}}
  */
 export function timeModelFor(params, sensorType) {
-  if (!isMagnetometer(sensorType)) return { lineChangeS: null, overheadS: 0 }
+  if (!isMagnetometer(sensorType)) return { lineChangeS: null, overheadS: 0, groundS: 0 }
   return {
     lineChangeS: Math.max(0, Number(params.magLineChangeS) || 0),
+    // descolagem, subida, descida e aterragem: gasta bateria. O trânsito à
+    // base conta à parte, pela distância (#94)
     overheadS: Math.max(0, Number(params.magOverheadMin) || 0) * 60,
+    // no chão, a gravar antes de descolar: conta só para o dia de campo
+    groundS: Math.max(0, Number(params.magGroundMin) || 0) * 60,
   }
 }
 

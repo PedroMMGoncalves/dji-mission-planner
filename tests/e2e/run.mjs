@@ -7410,7 +7410,9 @@ await scenario('checklist-registo-partilhado', async () => {
 
 /* ---- a folha A4 de uma base com muitos voos -------------------------------
  * Com a distância VLOS a 2500 m e o relevo global plano, uma base fica com os
- * voos todos: a folha não cabe numa página nem com a letra reduzida. Saía em
+ * voos todos: a folha não cabe numa página nem com a letra reduzida. (Desde
+ * o #121 o VLOS é também o tecto do lado das células, que aqui passam a ser
+ * limitadas pela bateria: são 10 voos em vez dos 15 de antes.) Saía em
  * duas, cortada a meio dos críticos e com «(1 de 1)» no rodapé; pagina-se de
  * propósito, com o número de cada página. */
 await scenario('ficha-base-muitos-voos', async () => {
@@ -7451,7 +7453,7 @@ await scenario('ficha-base-muitos-voos', async () => {
     .evaluateAll((els) => els.map((e) => e.dataset.flight))
   check(
     'folha com muitos voos: em várias páginas, cada uma com o seu número no rodapé',
-    nVoos[i] >= 15 &&
+    nVoos[i] >= 8 &&
       P >= 2 &&
       (await paginas.count()) === P &&
       rodapes.every((r, k) => r.includes(`página ${k + 1} de ${P}`)) &&

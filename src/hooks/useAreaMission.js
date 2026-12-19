@@ -203,6 +203,7 @@ export function useAreaMission({
     [params.magOverlapLines, params.magReferenceLine, sensor.type, planOk],
   )
 
+  const basePoints = useMemo(() => bases.map((b) => b.point), [bases])
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
   // (o trânsito de cada bloco vem da sua base, em layoutBlocks)
@@ -220,9 +221,12 @@ export function useAreaMission({
         overshootM: Math.max(0, params.overshoot || 0),
         lineChangeS,
         overheadS,
+        // o trânsito de cada voo, da base mais próxima (#94)
+        basePoints,
         ...repeats,
       }),
     [
+      basePoints,
       repeats,
       planOk,
       activeCells,

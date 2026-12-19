@@ -38,7 +38,11 @@ export const DEFAULT_PARAMS = {
   // (Dezembro de 2026): uma só área, ordem de grandeza.
   magCutS: 2, // segundos cortados no processamento em cada extremo da linha
   magLineChangeS: 41, // tempo medido entre o fim de uma linha e o início da seguinte
-  magOverheadMin: 6.5, // tempo por voo fora das linhas (descolagem a aterragem)
+  // Dos 6 a 7 min medidos por voo fora das linhas, com a base a meio do
+  // bloco: cerca de 2 no chão a gravar, 1,2 de trânsito (345 m para cada
+  // lado a 10 m/s) e o resto na descolagem, subida, descida e aterragem (#94)
+  magOverheadMin: 3.5, // descolagem e aterragem: gasta bateria
+  magGroundMin: 2, // no chão, a gravar: só conta para o dia de campo
   // desenho do levantamento (magDesign, critérios de Reid 1980)
   magObjective: 'map', // 'map' | 'derivatives' | 'modelling'
   magMinSourceM: 100, // a fonte mais pequena que interessa (m)
@@ -81,6 +85,7 @@ export const PARAM_LIMITS = {
   magCutS: [0, 30],
   magLineChangeS: [0, 300],
   magOverheadMin: [0, 30],
+  magGroundMin: [0, 30],
   magMinSourceM: [1, 2000],
   magStrikeDeg: [0, 179],
   magControlEvery: [0, 50],
@@ -97,6 +102,24 @@ export function clampParam(key, value) {
   return Math.min(lim[1], Math.max(lim[0], value))
 }
 
+/**
+ * Tecto do lado das células por bateria. Por omissão é a distância VLOS da
+ * aeronave, lida do equipamento (1000 m no M300 RTK e no M400, 500 m nas
+ * restantes): um valor fixo de 500 m deixava os voos das aeronaves grandes
+ * a meio do tempo útil (#121). Um valor escrito no painel prevalece
+ * (`maxSideAuto: false`); os 500 m dos projectos anteriores, que eram a
+ * omissão fixa, lêem-se como automático.
+ * @param {{maxSide?: number, maxSideAuto?: boolean}|null|undefined} split
+ * @param {number|null|undefined} vlosM
+ * @returns {number}
+ */
+export function maxSideFor(split, vlosM) {
+  const typed = Number.isFinite(split?.maxSide) && split.maxSide > 0 ? split.maxSide : null
+  const auto = split?.maxSideAuto ?? (typed == null || typed === 500)
+  if (!auto && typed != null) return typed
+  return vlosM > 0 ? vlosM : (typed ?? 500)
+}
+
 /** Divisão da missão em blocos. */
 export const DEFAULT_SPLIT = {
   // 'none' | 'area' | 'lines' (voos pelo tempo útil, cortados no fim de uma
@@ -107,7 +130,9 @@ export const DEFAULT_SPLIT = {
   // Configuração) já desconta a reserva com que se aterra. Só os projectos
   // antigos traziam 30 %, que a leitura incorpora no tempo útil (project.js).
   reservePct: 0,
-  maxSide: 500, // teto do lado do bloco por bateria (conforto VLOS)
+  // tecto do lado do bloco por bateria, quando escrito à mão; por omissão
+  // vale a distância VLOS da aeronave (maxSideFor)
+  maxSide: 500,
   tileSize: 250, // lado dos quadrados do mosaico (m)
   tileOrientation: 0, // azimute da malha do mosaico (quando não segue as faixas)
   // quadrados com as arestas paralelas às linhas de voo (mosaicOrientationForLines)

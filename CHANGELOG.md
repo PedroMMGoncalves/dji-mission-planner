@@ -24,9 +24,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   adjacente mais curto, e um terço do prolongamento nos extremos das
   linhas (6,67 m com 20 m), como no ficheiro de referência.
 - **Modelo de tempo medido** para o magnetómetro: comprimento das linhas à
-  velocidade de cruzeiro, 41 s por mudança de linha e 6,5 min fixos por
-  voo (descolagem, aproximação, regresso e aterragem). Os dois valores
-  vêm de um único levantamento (M300 RTK, 10 m/s, linhas a 50 m, 18
+  velocidade de cruzeiro, 41 s por mudança de linha e, fora das linhas,
+  3,5 min de descolagem e aterragem, o trânsito à base e 2 min no chão
+  (ver #94 abaixo). Os valores vêm de um único levantamento (M300 RTK, 10 m/s, linhas a 50 m, 18
   mudanças de linha entre 40 e 43 s) e editam-se no painel. São ordem de
   grandeza até haver mais voos.
 - **Divisão por linhas**: modo novo da divisão da área, que corta a rota no
@@ -113,6 +113,56 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   de Portugal, como camadas semitransparentes no controlo de camadas, dos
   serviços públicos de `sig.lneg.pt`. A 1:50 000 só existe onde há folha
   publicada.
+
+### Alterado (tempo de cada voo com o magnetómetro, #94)
+
+- O tempo fixo de 6,5 min por voo foi separado em três parcelas. A
+  **descolagem e aterragem** (3,5 min por omissão) e o **trânsito**
+  (da base marcada mais próxima, ou do centro do voo quando não há bases)
+  descontam ao tempo útil da bateria, na divisão em voos, no preflight e
+  no painel. O **tempo no chão** (2 min por omissão) conta só para a
+  duração do dia de campo. Com a base a meio do voo, cada voo ganha
+  cerca de 2 min de rota; com a base longe, o desconto cresce com a
+  distância.
+- O painel mostra o tempo no ar do voo mais longo contra o tempo útil, e
+  por baixo a rota sozinha. Antes mostrava só a rota, e um voo cheio
+  aparecia a 73 % da bateria.
+- No preflight, o tempo fixo soma-se ao trânsito; antes contava o maior
+  dos dois.
+
+### Corrigido (revisão da divisão por células, #115)
+
+- **Linhas sobre a fronteira das células** (#118): uma linha que caísse
+  sobre a aresta de uma célula podia não ser voada (a do bordo superior da
+  área; troços de 550 a 940 m em células em L ou com zonas de exclusão) ou
+  ser voada duas vezes (rumo diferente do das células). Em 480 retângulos
+  da âncora com espaçamentos redondos, 296 tinham linhas em falta e 78
+  duplicadas; agora nenhum. A linha é desviada 0,6 m para dentro, sempre
+  para o mesmo lado nas duas células.
+- **Magnetómetro por células** (#117): o lado da célula passa a ser
+  dimensionado com o tempo medido por mudança de linha, as linhas de
+  controlo e a descolagem e aterragem. Os voos saíam a 108–182 % do tempo
+  útil; nos mesmos casos ficam entre 61 e 86 %. O resumo da operação conta
+  o tempo fixo também nos voos por células.
+- **Margem do magnetómetro nas células** (#119): a margem em metros era
+  substituída pela margem por célula e o levantamento saía sem ela, sem
+  aviso. As células do bordo levam agora a margem que lhes fica encostada
+  (203,1 ha no caso de teste, como no plano único; eram 150,0 ha).
+- **Dupla grelha** (#120): a duração da lista de voos conta a inversão
+  entre grelhas, como o KMZ (diferiam cerca de 12 s).
+- O aviso de voo acima do tempo útil deixa de mandar reduzir um campo que
+  o modo «Bateria» não tem.
+
+### Alterado (tecto do lado das células, #121)
+
+- O «Lado máx. (VLOS)» da divisão por bateria deixa de ser 500 m fixos e
+  passa a ler a distância VLOS da aeronave no equipamento: 1000 m no
+  M300 RTK e no M400, 500 m nas restantes. Com câmara ou LiDAR no M300 e
+  no M400 os voos ficavam entre 24 e 54 % do tempo útil por causa do
+  tecto. Um valor escrito no painel prevalece; os 500 m gravados nos
+  projetos anteriores leem-se como automático, pelo que um projeto de
+  M300 ou M400 dividido por bateria abre com células maiores. O cartão
+  diz quando é o tecto, e não a bateria, que limita o lado.
 
 ### Corrigido (revisão do código do magnetómetro, #99)
 

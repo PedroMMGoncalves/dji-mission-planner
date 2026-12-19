@@ -117,7 +117,11 @@ import { fileURLToPath } from 'node:url'
 // 7.5.1, proj4 2.23.0, three 0.187.0 e a fonte Inter 5.3.1, Dezembro de
 // 2026): 11 KB medidos na build do CI (2855); 4 KB de folga. Nenhuma
 // dependência nova.
-const BUDGET_KB = 2859
+// 2859 → 2864 com o tempo de cada voo do magnetómetro em três parcelas (#94;
+// Dezembro de 2026): o trânsito na divisão em voos, o campo do tempo no chão,
+// a linha da rota no painel e os textos PT/EN. 2 KB medidos (2860 na build
+// do CI); 4 KB de folga. Nenhuma dependência nova.
+const BUDGET_KB = 2864
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

@@ -224,8 +224,16 @@ faixas de células adjacentes são colineares; a origem é a das faixas do
 plano único (centradas na caixa do contorno, `n = floor(h/s) + 1`), para a
 faixa exterior ficar a menos de s/2 do contorno como no plano único — com
 a origem no centróide ficava a `(bordo − origem) mod s`, até um
-espaçamento inteiro (M2-G2); um múltiplo exactamente sobre
-a aresta comum pertence só à célula superior (intervalo semi-aberto); uma
+espaçamento inteiro (M2-G2). Um múltiplo que caia sobre uma aresta de uma
+célula (a menos de 0,4 m, a folga da rotação esférica) é desviado 0,6 m
+para o lado do meio da área: o sentido depende só da régua global, por
+isso as duas células que partilham a aresta desviam-no para o mesmo lado e
+o troço fica numa só; onde a aresta é o limite da área (contorno côncavo,
+buraco) e o lado do meio fica fora dela, a célula voa o outro lado, só nos
+troços em que o lado do meio não é área (#118). O intervalo semi-aberto
+que antes fazia esta atribuição perdia a faixa do bordo superior da área
+e, em células em L ou com rumo diferente do das células, deixava troços
+sem dono ou voados duas vezes. Uma
 célula mais estreita do que o espaçamento recebe uma única faixa, o
 múltiplo mais próximo do centro, encostado para dentro em
 `min(0,1 m, 10 % da altura)`. Uma célula sem plano é o erro
@@ -241,10 +249,11 @@ Rectângulo e grelha da âncora: lados em metros convertidos a graus na
 latitude da âncora, rotação `orientação − 90°`; células numeradas em
 serpentina.
 
-Mosaico de quadrados (`tilePolygonWithSquares`): quadrados de lado
-`tileSize` (≥ 10 m) alinhados com `tileOrientation`, centrados na caixa
-envolvente rodada; mantém-se toda a célula que intersecta o polígono
-(o operador desactiva as que não interessam); trava `MAX_TILES = 400`.
+Mosaico de quadrados: o actual é `buildSquareMosaic` (secção 4, células
+recortadas pela área). `tilePolygonWithSquares` é o mosaico antigo, de
+células inteiras centradas na caixa envolvente rodada, e serve só para
+traduzir as células desactivadas dos projectos gravados com ele
+(`mosaicLegacy.js`).
 
 ## 4. Tempo de voo, baterias e blocos
 
@@ -326,8 +335,9 @@ de faixas contíguas pela ordem de voo. Orçamento por área
 `max(0,5 ha, maxAreaHa)`, com a área de cada faixa `≈ núcleo × spacing`,
 sem o prolongamento (com 30 m de prolongamento os blocos saíam 12 % abaixo
 do pedido, M2-G15); por bateria `max(60 s, útil)`, com o trânsito do bloco
-descontado em cada verificação — ramo que só os testes usam: a divisão por
-bateria da interface é o mosaico de quadrados, abaixo. A ligação vinda da faixa anterior é deliberadamente excluída
+descontado em cada verificação — é o ramo do modo «Linhas» da interface
+(`planBlocks`, `src/mission/blocks.js`); o modo «Bateria» é o mosaico de
+quadrados, abaixo. A ligação vinda da faixa anterior é deliberadamente excluída
 do teste de encaixe (se a faixa for despejada abre um bloco onde essa
 ligação nunca se voa); o excesso fica limitado a uma ligação por bloco.
 Como os blocos partilham faixas adjacentes da mesma grelha, a sobreposição
@@ -1924,9 +1934,30 @@ dentro da linha de controlo do plano, não é voado.
 (`measuredLinesTimeS`): o comprimento das linhas à velocidade de cruzeiro
 $v$, mais $t_m$ (41 s por omissão) por mudança de linha com inversão do
 rumo e $t_m/2$ por viragem até 135°, mais o que a ligação entre duas
-passagens exceder $t_m v / 2$, à velocidade de cruzeiro. Ao tempo útil da
-bateria descontam-se os 6,5 min fixos de cada voo (descolagem, aproximação,
-regresso e aterragem) e o trânsito à base. Na divisão, um voo fecha quando
+passagens exceder $t_m v / 2$, à velocidade de cruzeiro. O que um voo
+gasta fora da rota tem três parcelas, que se tratam de forma diferente
+(#94). A descolagem, a subida, a descida e a aterragem são um tempo fixo
+(3,5 min por omissão) descontado ao tempo útil da bateria. O trânsito é a
+distância da base ao início da primeira linha mais a do fim da última de
+volta, à velocidade de cruzeiro (`selfTransitM`): a base é a mais próxima
+do centro do voo entre as marcadas, e sem bases é o próprio centro, que é
+onde a base costuma ficar; também é descontado ao tempo útil. O tempo no
+chão (2 min por omissão, a gravação do sensor antes de descolar) não gasta
+bateria e conta só para a duração do dia de campo. Os três valores saem de
+uma única medição de 6 a 7 min por voo fora das linhas, com a base a meio
+do bloco: cerca de 2 min no chão, 1,2 min de trânsito (345 m para cada
+lado a 10 m/s) e o resto na descolagem e aterragem; este último é uma
+diferença entre dois valores aproximados. O tempo é o único orçamento: o
+consumo não é modelado por fase do voo. No modo «Bateria», o lado das
+células é dimensionado com o mesmo modelo (`cellTimeCoeffs`): o tempo
+medido por mudança de linha em vez do custo de uma inversão, as linhas de
+controlo (`W/T + 1` linhas de comprimento `W` mais o prolongamento e a
+margem para lá do último cruzamento) e o tempo fixo descontado ao tempo
+útil; antes usava o modelo das inversões, e os voos saíam a 108–182 % do
+tempo útil (#117). A margem em metros é repartida pelas células do bordo
+(`cellsWithMargin`): cada uma leva a parte da margem que lhe fica
+encostada, das células mais pequenas para as maiores, e a régua das
+faixas é a da área alargada, como no plano único (#119). Na divisão, um voo fecha quando
 o tempo assim calculado para as suas linhas, os seus troços de controlo e
 a linha de referência deixa de caber; as linhas repetidas do voo anterior
 só entram se couberem com a primeira linha nova. Um voo precisa de duas
@@ -2003,9 +2034,9 @@ tratada.
 | Troço mínimo de faixa | 1 m | geo.js |
 | Fila na aresta: banda / recuo para dentro | 1e-5° (~1 m) / 1e-8° | geo.js |
 | Aceleração de viragem | 1,7 m/s² → custo `v/1,7` por inversão | geo.js |
-| Células máximas do mosaico | 400 | geo.js |
+| Células máximas do mosaico | 400 | squareMosaic.js (`maxCells`) |
 | Lado mínimo do mosaico | 10 m | geo.js |
-| Lado por bateria: tecto / piso / arredondamento | 500 m (≥100) / 50 m / 10 m | geo.js |
+| Lado por bateria: tecto / piso / arredondamento | distância VLOS da aeronave, ou o valor escrito (≥100) / 50 m / 10 m | defaults.js (`maxSideFor`), geo.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
 | Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |
