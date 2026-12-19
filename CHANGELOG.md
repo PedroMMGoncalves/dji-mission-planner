@@ -114,6 +114,34 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   serviços públicos de `sig.lneg.pt`. A 1:50 000 só existe onde há folha
   publicada.
 
+### Corrigido (revisão do código do magnetómetro, #99)
+
+- **Divisão por linhas** (#100): com linhas compridas, a divisão dava um
+  voo por linha, sem troços de controlo (13 voos a 27 % do tempo útil
+  num rectângulo de 3000 × 600 m). Um voo leva agora pelo menos duas
+  linhas, com menos troços de controlo se for preciso (nunca menos do
+  que dois cruzamentos por linha), e o último voo não fica com uma só
+  linha. As linhas repetidas e a linha de referência deixaram de poder
+  levar um voo acima do tempo útil (chegava ao dobro), e sem linhas de
+  controlo o tempo de cada voo passa a contar as ligações compridas.
+- **Linha de referência** (#101): é a linha de controlo que cruza mais
+  linhas, e não a do meio da lista, que desde os troços dos cantos caía
+  muitas vezes num troço curto. Cada voo voa-a uma vez, inteira, e na
+  tabela das linhas sai como `control`; deixou de gerar um aviso de
+  cruzamentos que não se podia resolver.
+- **Troços de controlo** (#102), pelos critérios do programa de
+  processamento: o troço útil passa 10 m para lá da primeira e da última
+  linha que cruza (antes terminava sobre elas, e esses cruzamentos não
+  contavam), tem pelo menos 100 m úteis (alongado sobre as linhas
+  vizinhas nos voos de duas linhas) e só conta cruzamentos no troço útil
+  das linhas. As fiadas que cruzam uma só linha deixaram de ser voadas.
+  O aviso do preflight conta com as mesmas regras, incluindo os 30 m
+  entre os dois cruzamentos de uma linha.
+- **Troços dos cantos** (#106): quando a um quarto ou a três quartos da
+  linha o troço só cruzava essa linha, não era gerado; tentam-se agora
+  outras posições. Uma linha com dois cruzamentos a menos de 30 m recebe
+  outro troço.
+
 ### Alterado
 
 - **A margem da área já não entra nas zonas de exclusão.** A margem

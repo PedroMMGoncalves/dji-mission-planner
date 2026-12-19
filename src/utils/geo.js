@@ -715,14 +715,19 @@ function extremeVertices(feature, axis) {
  * ter 100 m, e o valor num cruzamento vem das leituras 10 m para cada lado. */
 export const CONTROL_MIN_M = 100
 export const CONTROL_END_MARGIN_M = 10
+/** Dois cruzamentos da mesma linha só dão a deriva se estiverem a esta
+ * distância um do outro, ou mais (#99, #106). */
+export const CONTROL_SEP_M = 30
 
 /**
  * Troços de controlo adicionais (#91). As fiadas de controlo, centradas na
  * área, não chegam às linhas curtas dos cantos de uma área que não é
  * rectangular; o nivelamento quer dois cruzamentos por linha. Para cada
- * troço de linha com menos de dois, do mais curto para o mais comprido,
- * acrescenta-se uma coluna a um quarto e outra a três quartos do troço (só
- * a mais afastada da fiada que já o cruza, se houver uma). Cada coluna
+ * troço de linha com menos de dois (ou com dois a menos de `minSep` um do
+ * outro, #106), do mais curto para o mais comprido, acrescenta-se uma coluna
+ * a um quarto e outra a três quartos do troço (só a mais afastada da fiada
+ * que já o cruza, se houver uma; noutra posição, se aí a coluna só cruzar
+ * esse troço). Cada coluna
  * cobre as linhas vizinhas contíguas na mesma condição e continua uma linha
  * para cada lado, para cruzar uma linha que já tem dois cruzamentos: é o
  * que liga o canto ao resto da rede. Os limites são os do processamento:
@@ -732,42 +737,69 @@ export const CONTROL_END_MARGIN_M = 10
  * linha não é acrescentada (não seria reconhecida como linha de controlo).
  * Tudo no referencial rodado (linhas horizontais), em graus.
  * @param {Array<[number, number[][]]>} rows [y, [[xa, xb], ...]] por linha
- * @param {number[]} xsTie x das fiadas de controlo que já existem
- * @param {{minLen: number, endMargin?: number}} o em graus de x
+ * @param {Array<number|{x: number, ya: number, yb: number}>} xsTie fiadas de
+ *   controlo que já existem: o x (a coluna inteira) ou o troço entre ya e yb
+ * @param {{minLen: number, endMargin?: number, minSep?: number}} o em graus de x
  * @returns {Array<{x: number, ya: number, yb: number}>}
  */
-export function extraControlColumns(rows, xsTie, { minLen, endMargin = 0 }) {
+export function extraControlColumns(rows, xsTie, { minLen, endMargin = 0, minSep = 0 }) {
   const segs = []
   rows.forEach(([y, list], row) => {
     for (const [xa, xb] of list) segs.push({ row, y, xa, xb, hits: [] })
   })
   const inside = (s, x) => x >= s.xa + endMargin && x <= s.xb - endMargin
-  for (const s of segs) for (const x of xsTie) if (inside(s, x)) s.hits.push(x)
+  // uma fiada que já existe: um x (a coluna inteira) ou { x, ya, yb } (só
+  // as linhas entre ya e yb, #102: um troço que não chega a ser linha de
+  // controlo não conta)
+  const cols = xsTie.map((c) => (typeof c === 'number' ? { x: c, ya: -Infinity, yb: Infinity } : c))
+  for (const s of segs)
+    for (const c of cols)
+      if (inside(s, c.x) && s.y >= c.ya - 1e-12 && s.y <= c.yb + 1e-12) s.hits.push(c.x)
+  // #106: dois cruzamentos, afastados minSep ou mais
+  const ok = (s) => s.hits.length >= 2 && Math.max(...s.hits) - Math.min(...s.hits) >= minSep
+  const spread = (s, x) =>
+    s.hits.length === 0 || Math.max(...s.hits.map((h) => Math.abs(x - h))) >= minSep
   const out = []
   const todo = segs.filter((s) => s.xb - s.xa >= minLen).sort((p, q) => p.xb - p.xa - (q.xb - q.xa))
-  for (const s of todo) {
-    if (s.hits.length >= 2) continue
-    const L = s.xb - s.xa
-    const quarters = [s.xa + L / 4, s.xa + (3 * L) / 4]
-    const far = (best, q) => (Math.abs(q - s.hits[0]) > Math.abs(best - s.hits[0]) ? q : best)
-    for (const x of s.hits.length === 0 ? quarters : [quarters.reduce(far)]) {
-      const at = (row) => segs.find((t) => t.row === row && inside(t, x))
-      const run = [s]
-      // as vizinhas contíguas que também precisam, e mais uma de cada lado
-      for (const step of [1, -1]) {
-        let r = s.row + step
-        let t = at(r)
-        while (t && t.hits.length < 2) {
-          run.push(t)
-          r += step
-          t = at(r)
-        }
-        if (t) run.push(t)
+  const at = (row, x) => segs.find((t) => t.row === row && inside(t, x))
+  // as linhas que uma coluna em x cobre: a própria, as vizinhas contíguas
+  // que também precisam, e mais uma de cada lado
+  const runFor = (s, x) => {
+    const run = [s]
+    for (const step of [1, -1]) {
+      let r = s.row + step
+      let t = at(r, x)
+      while (t && !ok(t)) {
+        run.push(t)
+        r += step
+        t = at(r, x)
       }
-      if (run.length < 2) continue
-      for (const t of run) t.hits.push(x)
-      const ys = run.map((t) => t.y)
-      out.push({ x, ya: Math.min(...ys), yb: Math.max(...ys) })
+      if (t) run.push(t)
+    }
+    return run
+  }
+  for (const s of todo) {
+    for (let pass = 0; pass < 2 && !ok(s); pass++) {
+      const L = s.xb - s.xa
+      const dist = (x) => (s.hits.length ? Math.min(...s.hits.map((h) => Math.abs(x - h))) : 0)
+      // a um quarto e a três quartos (a mais afastada da fiada que já cruza
+      // a linha primeiro); se a coluna aí só cruzar esta linha, as vizinhas
+      // estão desalinhadas e tentam-se outras posições (#106)
+      const quarters = [1 / 4, 3 / 4].map((k) => s.xa + L * k).sort((p, q) => dist(q) - dist(p))
+      const others = [1 / 2, 1 / 8, 7 / 8, 3 / 8, 5 / 8].map((k) => s.xa + L * k)
+      let done = false
+      for (const x of [...quarters, ...others]) {
+        if (!inside(s, x) || !spread(s, x)) continue
+        const run = runFor(s, x)
+        // uma coluna que cruze uma só linha não é linha de controlo
+        if (run.length < 2) continue
+        for (const t of run) t.hits.push(x)
+        const ys = run.map((t) => t.y)
+        out.push({ x, ya: Math.min(...ys), yb: Math.max(...ys) })
+        done = true
+        break
+      }
+      if (!done) break
     }
   }
   return out
@@ -1110,39 +1142,69 @@ export function generateFlightLines(ring, options) {
       }
       return tieSegs
     })
-    // troços adicionais sobre as linhas que ficam com menos de dois
-    // cruzamentos (#91). Cada troço é prolongado meio espaçamento para cada
-    // lado, e o que for preciso para ter CONTROL_MIN_M de comprimento, abaixo
-    // do qual o processamento não o reconhece como linha de controlo.
-    const cols = xsTie.map((x, i) => ({ x, segs: columns[i] }))
+    // Com linhas de controlo a intervalos (#91, #102), cada troço é o que o
+    // processamento aceita: cruza duas linhas ou mais, o seu troço útil
+    // passa CONTROL_END_MARGIN_M para lá da primeira e da última linha que
+    // cruza (a janela do ajuste no cruzamento), e tem CONTROL_MIN_M ou mais.
+    // Os que não cruzam duas linhas não se voam. Sobre as linhas que ficam
+    // com menos de dois cruzamentos acrescentam-se troços (extraControlColumns).
+    let cols = xsTie.map((x, i) => ({ x, segs: columns[i] }))
     if (Number.isFinite(tieEveryM) && tieEveryM > 0 && rows.length > 1) {
       const stepY = Math.abs(rows[1][0] - rows[0][0])
       const perM = 1 / metersPerDegLon(midLatRot)
-      const extra = extraControlColumns(rows, xsTie, {
+      const mX = CONTROL_END_MARGIN_M * perM
+      const dyM = CONTROL_END_MARGIN_M / M_PER_DEG_LAT
+      const minLenY = CONTROL_MIN_M / M_PER_DEG_LAT
+      const seg = (x, ya, yb) => {
+        const pad = Math.max(0, (minLenY - (yb - ya)) / 2)
+        const a = ya - pad
+        const b = yb + pad
+        return {
+          ext: [
+            [x, a - dyOver],
+            [x, b + dyOver],
+          ],
+          core: [
+            [x, a],
+            [x, b],
+          ],
+        }
+      }
+      const kept = []
+      const regular = []
+      for (const c of cols) {
+        const segs = []
+        for (const t of c.segs) {
+          const ya = t.core[0][1]
+          const yb = t.core[1][1]
+          const ys = rows
+            .filter(
+              ([y, list]) =>
+                y >= ya - 1e-12 &&
+                y <= yb + 1e-12 &&
+                list.some(([xa, xb]) => c.x >= xa + mX && c.x <= xb - mX),
+            )
+            .map(([y]) => y)
+          if (ys.length < 2) continue
+          const y0 = Math.min(...ys)
+          const y1 = Math.max(...ys)
+          segs.push(seg(c.x, Math.min(ya, y0 - dyM), Math.max(yb, y1 + dyM)))
+          regular.push({ x: c.x, ya: y0, yb: y1 })
+        }
+        kept.push({ x: c.x, segs })
+      }
+      cols = kept
+      const extra = extraControlColumns(rows, regular, {
         minLen: CONTROL_MIN_M * perM,
-        endMargin: CONTROL_END_MARGIN_M * perM,
+        endMargin: mX,
+        minSep: CONTROL_SEP_M * perM,
       })
       for (const c of extra) {
-        const pad = Math.max(stepY / 2, (CONTROL_MIN_M / M_PER_DEG_LAT - (c.yb - c.ya)) / 2)
-        const ya = c.ya - pad
-        const yb = c.yb + pad
-        cols.push({
-          x: c.x,
-          segs: [
-            {
-              ext: [
-                [c.x, ya - dyOver],
-                [c.x, yb + dyOver],
-              ],
-              core: [
-                [c.x, ya],
-                [c.x, yb],
-              ],
-            },
-          ],
-        })
+        const pad = Math.max(stepY / 2, dyM)
+        cols.push({ x: c.x, segs: [seg(c.x, c.ya - pad, c.yb + pad)] })
       }
       cols.sort((a, b) => a.x - b.x)
+      cols = cols.filter((c) => c.segs.length > 0)
     }
     columns.length = 0
     columns.push(...cols.map((c) => c.segs))
@@ -1692,6 +1754,12 @@ export function splitIntoBlocks(plan, options) {
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : Infinity
   const ownTies = Boolean(tiePerBlock) && repeats && mode === 'battery' && tieFrom < Infinity
   const tieLines = ownTies ? plan.lines.slice(tieFrom) : []
+  // #101: a linha de referência que é uma linha de controlo voa-se inteira
+  // em cada voo, e não também o seu troço cortado
+  const refTie =
+    ownTies && refSeg && referenceLine >= tieFrom && referenceLine < plan.lines.length
+      ? referenceLine
+      : null
   // voo de calibração: as primeiras `plan.calLines` linhas (primeiro voo);
   // não cobrem área, não se repetem e não contam para os troços de controlo
   const calSet = new Set(plan.lines.slice(0, plan.calLines > 0 ? plan.calLines : 0))
@@ -1744,14 +1812,29 @@ export function splitIntoBlocks(plan, options) {
           (measured ? lineChangeS : turnCostS(v)))
       : 0
   // os troços de controlo de um voo com estas linhas, pela ordem de voo: a
-  // começar pelo extremo mais próximo do fim da última linha
-  const controlsFor = (lines) => {
-    const left = tieLines
+  // começar pelo extremo mais próximo do fim da última linha. `max` limita
+  // quantos (#100): ficam os que cruzam mais linhas, repartidos pelo voo.
+  const controlsFor = (lines, { max = Infinity, skipRef = true } = {}) => {
+    const survey = surveyOf(lines)
+    let left = tieLines
       .map((t, k) => ({
-        seg: clipControlLine(t, surveyOf(lines), overshootM),
+        ...controlClip(t, survey, overshootM, CONTROL_END_MARGIN_M, CONTROL_MIN_M),
         planLine: tieFrom + k,
       }))
-      .filter((c) => c.seg)
+      .filter((c) => c.seg && !(skipRef && c.planLine === refTie))
+    if (left.length > max) {
+      const top = Math.max(...left.map((c) => c.n))
+      const best = left.filter((c) => c.n === top)
+      const pool = best.length >= max ? best : left
+      const pick = new Set(
+        Array.from({ length: max }, (_, i) =>
+          max === 1
+            ? Math.floor((pool.length - 1) / 2)
+            : Math.round((i * (pool.length - 1)) / (max - 1)),
+        ),
+      )
+      left = pool.filter((_, i) => pick.has(i))
+    }
     const out = []
     let pos = lines[lines.length - 1][1]
     const far = (p) => turf.distance(pos, p, { units: 'meters' })
@@ -1772,17 +1855,31 @@ export function splitIntoBlocks(plan, options) {
     }
     return out
   }
-  // #94: com o modelo de tempo medido, a decisão de fecho usa o tempo do
-  // voo tal como fica (linhas, troços de controlo que as cruzam e linha de
-  // referência), pelo modelo que depois o apresenta. A reserva de tiesS
-  // contava todas as linhas de controlo do plano em cada voo, e os voos
-  // saíam muito abaixo do tempo útil.
-  const exact = ownTies && measured
-  const flownS = (lines) => {
-    const all = [...lines, ...controlsFor(lines).map((c) => c.seg)]
+  // #94, #100: com o modelo de tempo medido, a decisão de fecho usa o tempo
+  // do voo tal como fica (linhas, troços de controlo que as cruzam e linha
+  // de referência, com as ligações), pelo modelo que depois o apresenta.
+  const exact = measured && mode === 'battery' && repeats
+  const flownS = (lines, max = Infinity) => {
+    const all = [...lines, ...controlsFor(lines, { max }).map((c) => c.seg)]
     if (refSeg && !all.includes(refSeg)) all.push(refSeg)
     return measuredLinesTimeS(all, { speed: v, lineChangeS })
   }
+  // Quantos troços de controlo o voo com estas linhas pode levar dentro do
+  // tempo útil: Infinity (todos), um número (com `reduce`: os que couberem,
+  // nunca menos do que os dois cruzamentos por linha, contando a linha de
+  // referência), ou null se o voo não cabe.
+  const minControls = refTie != null ? 1 : 2
+  const room = (lines, transitS, reduce) => {
+    const cap = budget + refS - transitS
+    if (flownS(lines) <= cap) return Infinity
+    if (!reduce || !ownTies) return null
+    for (let k = controlsFor(lines).length - 1; k >= minControls; k--)
+      if (flownS(lines, k) <= cap) return k
+    return null
+  }
+  // um voo precisa de duas linhas para ter troços de controlo: até lá,
+  // levam-se menos troços antes de fechar o voo com uma só linha (#100)
+  const MIN_FLIGHT_LINES = 2
   plan.lines.forEach((seg, li) => {
     if (ownTies && li >= tieFrom) return
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })
@@ -1804,12 +1901,16 @@ export function splitIntoBlocks(plan, options) {
           : lenM / v + turnCostS(v) + stopsS(li)
 
     if (!cur) openBlock(seg[0], li)
-    const fits =
-      mode === 'area'
-        ? cur.cost + lineCost <= budget
-        : exact
-          ? flownS([...cur.lines, seg]) + cur.transitS <= budget + refS
-          : cur.cost + lineCost + tiesS(surveyOf(cur.lines).length + 1) + cur.transitS <= budget
+    let controls = Infinity
+    let fits
+    if (mode === 'area') fits = cur.cost + lineCost <= budget
+    else if (exact) {
+      const cand = [...cur.lines, seg]
+      const k = room(cand, cur.transitS, surveyOf(cand).length <= MIN_FLIGHT_LINES)
+      fits = k != null
+      if (fits) controls = k
+    } else
+      fits = cur.cost + lineCost + tiesS(surveyOf(cur.lines).length + 1) + cur.transitS <= budget
 
     // (o voo de calibração nunca se parte: os seus lados ficam todos no
     // primeiro voo, mesmo que o encham)
@@ -1822,7 +1923,13 @@ export function splitIntoBlocks(plan, options) {
       if (nOverlap > 0 && li < tieFrom) {
         const prevSurvey = surveyOf(prev.lines)
         const k = Math.min(nOverlap, prevSurvey.length - 1)
-        const take = k > 0 ? prevSurvey.slice(-k) : []
+        let take = k > 0 ? prevSurvey.slice(-k) : []
+        // #100: as linhas repetidas só entram se couberem com a linha nova
+        // (se nem a linha nova cabe sozinha, o voo já passa do tempo útil
+        // e as repetidas ficam, como foram pedidas)
+        if (exact && room([seg], transitFor(seg[0]), true) != null)
+          while (take.length > 0 && room([...take, seg], transitFor(take[0][0]), true) == null)
+            take = take.slice(1)
         for (const s of take) {
           cur.lines.push(s)
           if (mode !== 'area') cur.cost += lineS(s)
@@ -1830,9 +1937,11 @@ export function splitIntoBlocks(plan, options) {
         }
         if (take.length > 0) cur.transitS = transitFor(take[0][0])
       }
+      if (exact) controls = room([...cur.lines, seg], cur.transitS, true) ?? Infinity
     }
     // (uma faixa isolada que exceda o orçamento entra sozinha no bloco)
     cur.lines.push(seg)
+    cur.maxControls = controls
     cur.cost +=
       mode === 'area'
         ? coreM * spacingM
@@ -1844,6 +1953,34 @@ export function splitIntoBlocks(plan, options) {
     prevEnd = seg[1]
   })
 
+  // #100: o último voo não fica com uma só linha, que não teria troços de
+  // controlo. Recebe a última linha do voo anterior, se este tiver três ou
+  // mais; senão repete-a.
+  if (exact && ownTies && blocks.length > 1) {
+    const last = blocks[blocks.length - 1]
+    const prev = blocks[blocks.length - 2]
+    const prevSurvey = surveyOf(prev.lines)
+    if (last.lines.length === 1 && surveyOf(last.lines).length === 1 && prevSurvey.length >= 2) {
+      const s = prevSurvey[prevSurvey.length - 1]
+      const k = room([s, ...last.lines], transitFor(s[0]), true)
+      if (k != null) {
+        const lenM = turf.distance(s[0], s[1], { units: 'meters' })
+        if (prevSurvey.length >= 3 && prev.lines[prev.lines.length - 1] === s) {
+          const coreM = Math.max(0, lenM - 2 * Math.max(0, overshootM))
+          prev.lines.pop()
+          prev.lengthM -= lenM
+          prev.areaM2 -= coreM * spacingM
+          prev.maxControls = room(prev.lines, prev.transitS, true) ?? Infinity
+          last.areaM2 += coreM * spacingM
+        }
+        last.lines.unshift(s)
+        last.lengthM += lenM
+        last.transitS = transitFor(s[0])
+        last.maxControls = k
+      }
+    }
+  }
+
   // B: offsets dos waypoints por linha (2 por linha sem densificação)
   const perLineAll = plan.perLine ?? plan.lines.map(() => 2)
   const offsets = [0]
@@ -1852,7 +1989,10 @@ export function splitIntoBlocks(plan, options) {
   // a começar pelo extremo mais próximo do fim da última linha
   if (ownTies) {
     for (const b of blocks) {
-      const controls = controlsFor(b.lines)
+      const controls = controlsFor(b.lines, {
+        max: b.maxControls ?? Infinity,
+        skipRef: blocks.length > 1,
+      })
       b.controlFrom = b.lines.length
       b.controlPlanLines = controls.map((c) => c.planLine)
       for (const c of controls) {
@@ -1917,13 +2057,35 @@ export function splitIntoBlocks(plan, options) {
  * O troço de uma linha de controlo que cruza as linhas de um voo: do
  * primeiro ao último cruzamento, mais o prolongamento em cada extremo, sem
  * sair da linha de controlo do plano. Contas em metros, num plano local.
- * Com menos de dois cruzamentos não há troço (null).
+ * Só contam os cruzamentos no troço útil das linhas (sem o prolongamento,
+ * #102). Com menos de dois não há troço (null).
+ * `marginM`: quanto o troço útil passa para lá do primeiro e do último
+ * cruzamento (a janela de leituras que o processamento ajusta em cada
+ * cruzamento); `minUsefulM`: comprimento útil mínimo, a que o troço é
+ * alongado, sobre as linhas vizinhas, e abaixo do qual não há troço.
  * @param {number[][]} tie linha de controlo [[lon, lat], [lon, lat]]
  * @param {number[][][]} lines linhas do voo
  * @param {number} overshootM
+ * @param {number} [marginM]
+ * @param {number} [minUsefulM]
  * @returns {number[][]|null}
  */
-export function clipControlLine(tie, lines, overshootM = 0) {
+export function clipControlLine(tie, lines, overshootM = 0, marginM = 0, minUsefulM = 0) {
+  return controlClip(tie, lines, overshootM, marginM, minUsefulM)?.seg ?? null
+}
+
+/**
+ * Quantas linhas uma linha de controlo cruza no troço útil delas.
+ * @param {number[][]} tie
+ * @param {number[][][]} lines
+ * @param {number} overshootM
+ */
+export function controlHits(tie, lines, overshootM = 0) {
+  return controlCuts(tie, lines, overshootM)?.ts.length ?? 0
+}
+
+/** Posições (m, ao longo da linha de controlo) dos cruzamentos úteis. */
+function controlCuts(tie, lines, overshootM) {
   const [P, Q] = tie
   const kx = metersPerDegLon(P[1])
   const xy = (p) => [(p[0] - P[0]) * kx, (p[1] - P[1]) * M_PER_DEG_LAT]
@@ -1932,6 +2094,7 @@ export function clipControlLine(tie, lines, overshootM = 0) {
   if (!(L > 0)) return null
   const u = [q[0] / L, q[1] / L]
   const cross = (a, b) => a[0] * b[1] - a[1] * b[0]
+  const o = Math.max(0, overshootM)
   const ts = []
   for (const seg of lines) {
     const a = xy(seg[0])
@@ -1941,13 +2104,39 @@ export function clipControlLine(tie, lines, overshootM = 0) {
     if (Math.abs(den) < 1e-9) continue
     const t = cross(a, d) / den
     const s = cross(a, u) / den
-    if (s >= -1e-3 && s <= 1 + 1e-3 && t >= -1 && t <= L + 1) ts.push(t)
+    // o troço útil da linha: sem o prolongamento (2 mm de folga)
+    const len = Math.hypot(d[0], d[1])
+    const m = len > 2 * o ? o / len : 0
+    const eps = len > 0 ? 0.002 / len : 0
+    if (s >= m - eps && s <= 1 - m + eps && t >= -1 && t <= L + 1) ts.push(t)
   }
-  if (ts.length < 2) return null
-  const o = Math.max(0, overshootM)
-  const t0 = Math.max(0, Math.min(...ts) - o)
-  const t1 = Math.min(L, Math.max(...ts) + o)
+  return { P, kx, u, L, o, ts }
+}
+
+function controlClip(tie, lines, overshootM, marginM, minUsefulM) {
+  const c = controlCuts(tie, lines, overshootM)
+  if (!c || c.ts.length < 2) return null
+  const { P, kx, u, L, o, ts } = c
+  const pad = o + Math.max(0, marginM)
+  let t0 = Math.max(0, Math.min(...ts) - pad)
+  let t1 = Math.min(L, Math.max(...ts) + pad)
+  // comprimento útil mínimo: alonga-se para os dois lados, dentro da linha
+  const want = Math.max(0, minUsefulM) + 2 * o
+  if (t1 - t0 < want) {
+    const more = (want - (t1 - t0)) / 2
+    t0 -= more
+    t1 += more
+    if (t0 < 0) {
+      t1 = Math.min(L, t1 - t0)
+      t0 = 0
+    }
+    if (t1 > L) {
+      t0 = Math.max(0, t0 - (t1 - L))
+      t1 = L
+    }
+    if (t1 - t0 < want - 1e-6) return null
+  }
   if (!(t1 - t0 > 1)) return null
   const at = (t) => [P[0] + (u[0] * t) / kx, P[1] + (u[1] * t) / M_PER_DEG_LAT]
-  return [at(t0), at(t1)]
+  return { seg: [at(t0), at(t1)], n: ts.length }
 }

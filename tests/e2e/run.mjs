@@ -8423,10 +8423,13 @@ await scenario('magnetometro-desenho', async () => {
         }),
     `${tipos('line')} linhas, ${tipos('control')} de controlo`,
   )
+  // uma linha do plano voada outra vez: a sobreposição (`repeat`) ou a
+  // linha de referência, que é uma linha de controlo em todos os voos (#101)
+  const repetidas = linhas.filter((l, i) => linhas.findIndex((m) => m[1] === l[1]) < i).length
   check(
     'desenho: vários voos, com linhas repetidas entre eles (sobreposição e referência)',
-    voos.size >= 2 && tipos('repeat') >= voos.size - 1,
-    `${voos.size} voos, ${tipos('repeat')} repetições`,
+    voos.size >= 2 && repetidas >= voos.size - 1,
+    `${voos.size} voos, ${repetidas} repetições`,
   )
   // a linha de referência: a mesma linha do plano em todos os voos
   const porVoo = [...voos].map((v) => new Set(linhas.filter((l) => l[3] === v).map((l) => l[1])))

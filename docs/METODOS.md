@@ -1900,14 +1900,42 @@ $N \cdot s$; o número é $\lfloor W / (N s) \rfloor$ (mínimo 1), com $W$ a
 largura da área ao longo das linhas, e ficam centradas nessa largura.
 São voadas no fim, em serpentina, com o mesmo prolongamento das linhas.
 Na divisão por «Linhas» não ficam para os últimos voos: cada voo leva o
-troço de cada linha de controlo entre o primeiro e o último cruzamento com
-as suas linhas, mais o prolongamento (`clipControlLine`), e o tempo desses
-troços, $n_c \,[((n-1)\,s + 2o)/v + t_m]$ para um voo de $n$ linhas, $n_c$
-linhas de controlo, prolongamento $o$ e tempo de mudança de linha $t_m$,
-entra no orçamento do voo. A logística fica a de um bloco por voo; o preço
-é que uma linha de controlo deixa de ser voada de uma só vez, e a ligação
-entre troços de voos vizinhos depende da linha de sobreposição, que os
-dois cruzam.
+troço de cada linha de controlo que cruza as suas linhas
+(`clipControlLine`). A logística fica a de um bloco por voo; o preço é que
+uma linha de controlo deixa de ser voada de uma só vez, e a ligação entre
+troços de voos vizinhos depende da linha de sobreposição, que os dois
+cruzam.
+
+**O que é um troço de controlo válido.** O programa de processamento corta
+2 s em cada extremo de cada passagem e chama troço útil ao que sobra; o
+prolongamento $o$ das linhas é esse corte vezes a velocidade. Aceita uma
+linha de controlo com pelo menos 100 m úteis e duas linhas cruzadas, e em
+cada cruzamento ajusta as leituras a menos de 10 m do ponto, nas duas
+passagens. Um troço de controlo que termine sobre a linha exterior não
+conta esse cruzamento. Por isso cada troço, no plano e em cada voo, vai do
+primeiro ao último cruzamento com o troço útil das linhas, mais 10 m, mais
+o prolongamento, de cada lado: o comprimento útil é $(n-1)\,s + 20$ m para
+$n$ linhas cruzadas. Se ficar abaixo de 100 m (duas linhas a 50 m), o troço
+é alongado para os dois lados até aos 100 m úteis, sobre as linhas
+vizinhas. Um troço que cruze uma só linha, ou que não chegue aos 100 m
+dentro da linha de controlo do plano, não é voado.
+
+**Tempo de cada voo.** Com o magnetómetro o tempo é o do modelo medido
+(`measuredLinesTimeS`): o comprimento das linhas à velocidade de cruzeiro
+$v$, mais $t_m$ (41 s por omissão) por mudança de linha com inversão do
+rumo e $t_m/2$ por viragem até 135°, mais o que a ligação entre duas
+passagens exceder $t_m v / 2$, à velocidade de cruzeiro. Ao tempo útil da
+bateria descontam-se os 6,5 min fixos de cada voo (descolagem, aproximação,
+regresso e aterragem) e o trânsito à base. Na divisão, um voo fecha quando
+o tempo assim calculado para as suas linhas, os seus troços de controlo e
+a linha de referência deixa de caber; as linhas repetidas do voo anterior
+só entram se couberem com a primeira linha nova. Um voo precisa de duas
+linhas para ter troços de controlo. Quando duas linhas com todos os troços
+não cabem (linhas compridas), o voo leva menos troços, os que cruzam mais
+linhas, repartidos ao longo delas, e nunca menos do que os necessários
+para dois cruzamentos por linha; só fica com uma linha se nem assim
+couber. O último voo não fica com uma só linha: recebe a última do voo
+anterior, ou repete-a.
 
 **Cruzamentos por linha.** O nivelamento quer dois cruzamentos por linha:
 um fixa o nível, o segundo verifica-o de forma independente. As fiadas
@@ -1925,17 +1953,26 @@ cruzamento vem das leituras 10 m para cada lado; linhas com menos de 100 m
 controlo tem pelo menos 100 m e cruza pelo menos duas linhas, ou não é
 reconhecido como linha de controlo. A um quarto e a três quartos de uma
 linha de 100 m, os dois cruzamentos ficam a 50 m um do outro e a 25 m dos
-extremos. O preflight conta as linhas que ficam com menos de dois
-cruzamentos. Na divisão em voos, o troço de cada voo é cortado entre o
-primeiro e o último cruzamento com as linhas desse voo e pode ficar com
-menos de 100 m; esse caso não está tratado.
+extremos. Os dois cruzamentos têm de estar a 30 m ou mais um do outro:
+uma linha com dois mais próximos recebe outro troço. Se a um quarto ou a
+três quartos o troço só cruzar a própria linha (vizinhas desalinhadas),
+tentam-se outras posições ao longo dela. As fiadas regulares que não
+cruzam duas linhas (pontas de uma área em bico) não são voadas. O
+preflight conta, pelos mesmos critérios, as linhas que ficam sem dois
+cruzamentos válidos: são as de menos de 100 m úteis e as que nenhuma
+vizinha acompanha em 30 m. Num varrimento de 1365 planos (rectângulos,
+triângulos, trapézios, formas em L, T e U, áreas estreitas e irregulares),
+38 linhas de 31 120 com 100 m úteis ou mais ficaram sem dois cruzamentos,
+nenhuma em rectângulos.
 
 **Voos.** Na divisão por «Linhas», a sobreposição repete no início de cada
 voo as últimas $k$ linhas do anterior (nunca entre linhas e linhas de
-controlo). A linha de referência é a linha de controlo central, ou a linha
-do meio quando não há linhas de controlo; entra no fim de cada voo que
-ainda não a traga, sempre no sentido do plano, e o seu tempo é descontado
-ao tempo útil de todos os voos. Com um só voo não se acrescenta.
+controlo). A linha de referência é a linha de controlo que cruza mais
+linhas (a mais central, em caso de empate), ou a linha do meio quando não
+há linhas de controlo; entra inteira no fim de cada voo, sempre no sentido
+do plano, e o voo não leva também o troço cortado dessa linha. Na tabela
+das linhas é uma linha de controlo em todos os voos. Com um só voo não se
+acrescenta.
 
 **Voo de calibração.** Um oito de lados rectos, alinhado com os pontos
 cardeais e centrado no ponto escolhido (`calibrationLegs`): sobe pelo lado

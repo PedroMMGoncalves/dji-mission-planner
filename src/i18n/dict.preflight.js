@@ -331,8 +331,8 @@ export default {
     en: 'No control lines: an elongated source parallel to the lines is mistaken for a level error and partly removed by levelling. Turn them on in the survey design (every 5 to 10 spacings, rule of thumb).',
   },
   'preflight.mag-control-few': {
-    pt: '{n} de {total} linhas são cruzadas por menos de duas linhas de controlo: com um cruzamento não se estima a deriva ao longo da linha, sem nenhum a linha não é nivelada. São linhas com menos de 100 m úteis, que o processamento recusa, ou linhas de um voo que os troços de controlo desse voo não alcançam.',
-    en: '{n} of {total} lines are crossed by fewer than two control lines: one crossing cannot estimate drift along the line, and with none the line is not levelled. They are lines with less than 100 m of useful length, which processing rejects, or lines of a flight that its control segments do not reach.',
+    pt: '{n} de {total} linhas sem dois cruzamentos válidos com linhas de controlo, a 30 m ou mais um do outro: com um cruzamento não se estima a deriva ao longo da linha, sem nenhum a linha não é nivelada. São linhas com menos de 100 m úteis, que o processamento recusa, linhas que nenhuma vizinha acompanha, ou linhas de um voo que só leva uma.',
+    en: '{n} of {total} lines without two valid crossings with control lines, 30 m or more apart: one crossing cannot estimate drift along the line, and with none the line is not levelled. They are lines with less than 100 m of useful length, which processing rejects, lines with no neighbour alongside, or lines of a flight that carries only one.',
   },
   'preflight.mag-flights-unlinked': {
     pt: '{n} voos sem linhas em comum: não há como medir a diferença de nível entre voos e entre dias. Ligue a linha de referência ou a sobreposição entre voos (divisão por linhas).',

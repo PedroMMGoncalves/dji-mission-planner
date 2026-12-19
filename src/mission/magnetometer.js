@@ -20,7 +20,13 @@
  */
 import * as turf from '@turf/turf'
 import { clampParam } from './defaults.js'
-import { CONTROL_END_MARGIN_M, stripRouteStats } from '../utils/geo.js'
+import {
+  CONTROL_END_MARGIN_M,
+  CONTROL_MIN_M,
+  CONTROL_SEP_M,
+  controlHits,
+  stripRouteStats,
+} from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 
 /** Amortecimento das curvas coordenadas (m), o do ficheiro de referência. */
@@ -104,8 +110,9 @@ export function timeModelFor(params, sensorType) {
 /**
  * O que se repete entre voos na divisão por linhas (splitIntoBlocks): as
  * linhas de sobreposição entre voos vizinhos e a linha de referência voada
- * em todos — a linha de controlo central, ou, sem linhas de controlo, a
- * linha do meio do levantamento.
+ * em todos — a linha de controlo que cruza mais linhas (a mais central, em
+ * caso de empate; #101), ou, sem linhas de controlo, a linha do meio do
+ * levantamento.
  * @param {Record<string, any>} params
  * @param {string} sensorType
  * @param {{lines?: any[], tieStartLine?: number, calLines?: number}|null} plan
@@ -119,8 +126,21 @@ export function repeatsFor(params, sensorType, plan) {
   let referenceLine = null
   if (params.magReferenceLine && n > cal) {
     const from = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : null
-    referenceLine =
-      from != null ? from + Math.floor((n - from) / 2) : cal + Math.floor((n - cal) / 2)
+    referenceLine = cal + Math.floor((n - cal) / 2)
+    if (from != null) {
+      // os troços dos cantos também são linhas de controlo, mas cruzam
+      // poucas linhas: o índice do meio não serve
+      const survey = plan.lines.slice(cal, from)
+      const mid = from + (n - 1 - from) / 2
+      let most = -1
+      for (let i = from; i < n; i++) {
+        const hits = controlHits(plan.lines[i], survey)
+        if (hits > most || (hits === most && Math.abs(i - mid) <= Math.abs(referenceLine - mid))) {
+          most = hits
+          referenceLine = i
+        }
+      }
+    }
   }
   return {
     overlapLines: Math.max(0, Math.floor(Number(params.magOverlapLines) || 0)),
@@ -355,13 +375,13 @@ export function lineTable(
       const type =
         own == null && at >= 0 && at < calLines
           ? 'calibration'
-          : own != null
-            ? 'control'
+          : own != null || at >= tieFrom
+            ? // uma linha de controlo é-o em todos os voos, também a de
+              // referência, voada inteira em cada um (#101)
+              'control'
             : seen.has(planLine)
               ? 'repeat'
-              : at >= tieFrom
-                ? 'control'
-                : 'line'
+              : 'line'
       seen.add(planLine)
       const a = seg[0]
       const b = seg[seg.length - 1]
@@ -429,41 +449,68 @@ export function lineTableCsv(rows) {
 
 /**
  * Cruzamentos de cada linha do levantamento com as linhas de controlo, a
- * partir da tabela das linhas (lineTable): quantas linhas de controlo
- * distintas cruzam o troço útil de cada linha. O nivelamento precisa de
- * duas por linha (uma fixa o nível, a segunda dá a deriva); as linhas
- * curtas dos cantos de uma área que não é rectangular ficam com menos.
- * Uma linha voada em mais de um voo conta uma vez, pelo melhor dos voos.
+ * partir da tabela das linhas (lineTable), pelos critérios do processamento
+ * (#99, #102): uma linha de controlo só conta com CONTROL_MIN_M úteis e duas
+ * linhas cruzadas; um cruzamento só conta a `endMarginM` ou mais do extremo
+ * útil das duas passagens (a janela de leituras do ajuste); e os dois
+ * cruzamentos de uma linha têm de estar a `sepM` ou mais um do outro (uma
+ * fixa o nível, a segunda dá a deriva). As linhas curtas dos cantos de uma
+ * área que não é rectangular ficam com menos. Uma linha voada em mais de um
+ * voo conta uma vez, pelo melhor dos voos.
  * @param {Array<{planLine: number, type: string, startLon: number, startLat: number,
  *   endLon: number, endLat: number}>} rows
+ * @param {number} [endMarginM]
+ * @param {number} [sepM]
  * @returns {{lines: number, under: number, byLine: Record<number, number>}}
  */
-export function controlCrossings(rows, endMarginM = CONTROL_END_MARGIN_M) {
-  const control = rows.filter((r) => r.type === 'control')
+export function controlCrossings(rows, endMarginM = CONTROL_END_MARGIN_M, sepM = CONTROL_SEP_M) {
+  const TOL = 0.05 // m
+  const cross = (ax, ay, bx, by) => ax * by - ay * bx
+  const survey = rows.filter((r) => r.type === 'line' || r.type === 'repeat')
+  const origin = rows[0]
+  const kx = origin ? metersPerDegLon(origin.startLat) : 1
+  const xy = (lon, lat) => [(lon - origin.startLon) * kx, (lat - origin.startLat) * M_PER_DEG_LAT]
+  const geom = (r) => {
+    const a = xy(r.startLon, r.startLat)
+    const b = xy(r.endLon, r.endLat)
+    const d = [b[0] - a[0], b[1] - a[1]]
+    return { r, a, d, len: Math.hypot(d[0], d[1]) }
+  }
+  const lines = survey.map(geom)
+  const controls = rows.filter((r) => r.type === 'control').map(geom)
+  // posição (m, ao longo da linha) do cruzamento, se contar nas duas passagens
+  const meet = (l, c) => {
+    const den = cross(l.d[0], l.d[1], c.d[0], c.d[1])
+    if (Math.abs(den) < 1e-9) return null
+    const w = [c.a[0] - l.a[0], c.a[1] - l.a[1]]
+    const s = (cross(w[0], w[1], c.d[0], c.d[1]) / den) * l.len
+    const t = (cross(w[0], w[1], l.d[0], l.d[1]) / den) * c.len
+    const m = endMarginM - TOL
+    return s >= m && s <= l.len - m && t >= m && t <= c.len - m ? s : null
+  }
+  // as linhas de controlo que o processamento aceita
+  const valid = controls.filter((c) => {
+    if (c.len < CONTROL_MIN_M - TOL) return false
+    const crossed = new Set()
+    for (const l of lines) if (meet(l, c) != null) crossed.add(l.r.planLine)
+    return crossed.size >= 2
+  })
   /** @type {Record<number, number>} */
   const byLine = {}
-  const cross = (ax, ay, bx, by) => ax * by - ay * bx
-  for (const r of rows) {
-    if (r.type !== 'line' && r.type !== 'repeat') continue
-    const kx = metersPerDegLon(r.startLat)
-    const xy = (lon, lat) => [(lon - r.startLon) * kx, (lat - r.startLat) * M_PER_DEG_LAT]
-    const d = xy(r.endLon, r.endLat)
-    // um cruzamento a menos de endMarginM do extremo útil não conta
-    const len = Math.hypot(d[0], d[1])
-    const m = len > 0 ? Math.min(0.5, endMarginM / len) : 0.5
-    const hit = new Set()
-    for (const c of control) {
-      const p = xy(c.startLon, c.startLat)
-      const q = xy(c.endLon, c.endLat)
-      const e = [q[0] - p[0], q[1] - p[1]]
-      const den = cross(d[0], d[1], e[0], e[1])
-      if (Math.abs(den) < 1e-9) continue
-      const s = cross(p[0], p[1], e[0], e[1]) / den
-      const t = cross(p[0], p[1], d[0], d[1]) / den
-      if (s >= m - 1e-9 && s <= 1 - m + 1e-9 && t >= 0 && t <= 1) hit.add(c.planLine)
+  /** @type {Record<number, boolean>} */
+  const good = {}
+  for (const l of lines) {
+    const hit = new Map()
+    for (const c of valid) {
+      const s = meet(l, c)
+      if (s != null) hit.set(c.r.planLine, s)
     }
-    byLine[r.planLine] = Math.max(byLine[r.planLine] ?? 0, hit.size)
+    const at = [...hit.values()]
+    const ok = at.length >= 2 && Math.max(...at) - Math.min(...at) >= sepM - TOL
+    const k = l.r.planLine
+    if ((byLine[k] ?? -1) < hit.size) byLine[k] = hit.size
+    good[k] = good[k] || ok
   }
-  const counts = Object.values(byLine)
-  return { lines: counts.length, under: counts.filter((n) => n < 2).length, byLine }
+  const keys = Object.keys(byLine)
+  return { lines: keys.length, under: keys.filter((k) => !good[k]).length, byLine }
 }
