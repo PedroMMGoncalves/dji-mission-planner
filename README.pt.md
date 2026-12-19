@@ -274,6 +274,10 @@ repository*).
 }
 ```
 
+## Guia de utilização
+
+[docs/guia/](docs/guia/README.md) é o guia para quem planeia e voa: o percurso de uma missão de área pela ordem dos cartões do painel e o levantamento magnético com o MagDrone R3, do desenho à tabela das linhas.
+
 ## Métodos
 
 [docs/METODOS.md](docs/METODOS.md) é a referência para cada número que a aplicação mostra: as fórmulas tal como estão implementadas (pegada, GSD, espaçamento e intervalo, modelo de tempo e bateria, divisão em blocos, seguimento de terreno com Douglas-Peucker vertical, intervalos de disparo, fachada, órbita, corredor, grelha circular, GCPs, alturas e validação WPML), as constantes e tolerâncias numa só tabela, os datums verticais tal como são tratados, o que não é modelado e a calibração prevista para os voos de Setembro de 2026.

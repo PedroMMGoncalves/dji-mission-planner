@@ -1,0 +1,74 @@
+# Missão de área
+
+O painel da esquerda tem sete cartões numerados, pela ordem de trabalho. Só um está aberto de cada vez; um cartão fechado mostra o essencial numa linha.
+
+## 1. «Missão»
+
+Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostram: uma câmara pede sobreposições e disparo, um LiDAR pede a taxa de impulsos, o magnetómetro pede só o espaçamento entre linhas.
+
+O tempo útil por voo e a distância a que vê a aeronave (VLOS) estão na «Configuração» (a roda dentada do cabeçalho), por aeronave e por tipo de bateria. Acerte-os uma vez com os valores da sua operação: a divisão em voos e os avisos de bateria dependem deles.
+
+## 2. «Área e relevo»
+
+Desenhe a área na barra sobre o mapa («Polígono», «Rectângulo» ou «Quadrado»), ou importe um ficheiro KML, GeoJSON, Shapefile em ZIP ou um KMZ WPML.
+
+O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo ou em terreno acidentado, importe um MDT local (GeoTIFF do levantamento LiDAR da DGT): o relevo global falha em taludes e encostas íngremes.
+
+Um polígono importado com um buraco fica com uma zona de exclusão: as linhas partem-se à volta dela. A aeronave pode passar por cima da zona ao ligar dois troços; não é uma zona de voo proibido.
+
+## 3. «Parâmetros de voo»
+
+Altura, velocidade, sobreposições e orientação das faixas. «Óptima» procura a orientação com menos faixas.
+
+Ligue «Seguir terreno (AGL constante)» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
+
+As opções menos usadas (prolongamento das linhas, modo de disparo, dupla grelha) abrem numa gaveta ao lado, pela ligação no fundo do cartão.
+
+## 4. «Divisão em voos»
+
+Quando a missão não cabe numa bateria, escolha como a partir.
+
+| Modo | O que faz | Quando usar |
+| --- | --- | --- |
+| «Nenhuma» | Um só voo | A missão cabe numa bateria |
+| «Faixas» | Corta a rota em grupos de linhas pela área máxima que indicar | Quer blocos de área conhecida |
+| «Linhas» | Corta a rota no fim de uma linha quando o voo enche o tempo útil | Linhas compridas que não se devem partir; é o modo do magnetómetro |
+| «Bateria» | Divide a área em quadrados que cabem numa bateria | Áreas grandes com várias bases; cada quadrado fica perto da sua base |
+| «Quadrícula» | Quadrados do lado que indicar | Quer decidir o tamanho à mão |
+
+Em «Bateria» e «Quadrícula» pode desligar uma célula clicando nela no mapa.
+
+Em «Bateria», o «Lado máx. (VLOS)» limita o lado dos quadrados. Por omissão é a distância VLOS da aeronave definida na «Configuração». Quando o cartão diz que os quadrados estão «limitados pelo lado máximo», os voos não enchem a bateria: é o preço de manter a aeronave à vista.
+
+## 5. «Bases e segurança»
+
+Marque no mapa de onde vai descolar («Marcar base»), ou peça uma proposta («Propor bases»). Com bases marcadas, cada voo fica atribuído a uma base, o trânsito entra no tempo do voo e a aplicação avisa quando um voo sai da distância VLOS.
+
+Neste cartão escolhe também o que a aeronave faz no fim da missão e quando perde o sinal do comando.
+
+## 6. «Extras»
+
+Pontos de controlo no terreno, pontos de inspecção e outras opções que não entram em todas as missões.
+
+## 7. «Resumo e exportar»
+
+O cartão mostra o voo mais longo contra o tempo útil, a duração total e a lista dos voos.
+
+Antes de exportar, leia o «Preflight» no cabeçalho.
+
+- **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno.
+- **Avisos** não impedem, mas dizem o que pode correr mal: voo acima do tempo útil, voo fora do VLOS, velocidade alta para a exposição.
+- **Notas** são informação.
+
+«Exportar» dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida. O «Relatório» e a «Checklist de campo» imprimem-se para a pasta de campo.
+
+## No Pilot 2, antes de voar
+
+1. Importe o KMZ e abra a rota no mapa. Confira que cobre a área e que o primeiro waypoint está onde espera.
+2. Confira a altura, a velocidade e a acção no fim da missão.
+3. Descole do ponto marcado como base. As alturas são relativas a esse ponto: descolar de outro sítio, mais alto ou mais baixo, desloca toda a rota em altura.
+4. Num voo com seguimento de terreno, veja a primeira linha com atenção antes de deixar a missão continuar.
+
+## O que ainda não foi validado
+
+Nem todas as combinações de aeronave, payload e modo foram voadas com missões exportadas pela aplicação. O estado de cada uma está em [VALIDACAO.md](../VALIDACAO.md). Numa combinação por validar, faça primeiro um voo curto de teste num local sem obstáculos.

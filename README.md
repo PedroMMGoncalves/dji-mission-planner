@@ -276,6 +276,10 @@ resolves to the latest release. The repository also ships a `CITATION.cff`
 }
 ```
 
+## User guide
+
+[docs/guia/](docs/guia/README.md) (Portuguese) is the guide for whoever plans and flies: an area mission in the order of the panel cards, and the magnetic survey with the MagDrone R3, from the survey design to the line table.
+
 ## Methods
 
 [docs/METODOS.md](docs/METODOS.md) (Portuguese) is the reference for every number the app shows: the formulas as implemented (footprint, GSD, spacing and interval, flight-time and battery model, block splitting, terrain following with vertical Douglas-Peucker, trigger ranges, facade, orbit, corridor, circular grid, GCPs, WPML heights and validation), the constants and tolerances in one table, the vertical datums as actually handled, what is not modelled, and the calibration planned for the September 2026 flights.
