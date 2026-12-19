@@ -153,6 +153,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   calibração passa a ser a primeira na numeração dos voos, para a manobra
   ficar à cabeça do primeiro voo que se voa; a tabela das linhas segue a
   ordem de voo, e uma linha só é `repeat` se já tiver sido voada.
+- **Parâmetros gravados com o magnetómetro** (#107): o projecto e a
+  sessão gravavam os parâmetros já com o que o sensor impõe (espaçamento
+  manual, prolongamento, linha de controlo), e a troca para outro sensor
+  depois de recarregar ficava com eles. Grava-se agora o que o utilizador
+  deixou.
+- **Erros menores** (#108): o aviso das linhas curtas deixou de contar os
+  lados da manobra de calibração e diz o limite certo (o dobro do
+  prolongamento); o amortecimento das curvas mede o troço na horizontal
+  (com desnível, dois amortecimentos somados podiam passar o troço); o
+  preflight mostra o corte em segundos que o prolongamento dá de facto
+  (limitado a 300 m, a 15 m/s são 20 s e não 30); a tabela das linhas só
+  se exporta com o seguimento de terreno, como o KMZ; e no relatório o
+  magnetómetro aparece como «Sensor», sem GSD nem número de fotografias.
 
 ### Alterado
 

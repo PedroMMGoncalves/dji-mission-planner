@@ -664,7 +664,9 @@ export function useAreaMission({
     canExportKMZ,
     handleExportKML,
     handleExportGcps,
-    exportLineTable: magLines ? handleExportLineTable : null,
+    // só com o seguimento de terreno, sem o qual a missão não se exporta e
+    // as alturas da tabela não seriam as do KMZ (#108)
+    exportLineTable: magLines && terrainOk ? handleExportLineTable : null,
     handleExportKMZ,
     exportKind,
     exportSelection,

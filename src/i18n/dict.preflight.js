@@ -355,8 +355,8 @@ export default {
     en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the four cardinal headings, {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it.',
   },
   'preflight.mag-short-lines': {
-    pt: '{n} linha(s) com menos de {over} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',
-    en: '{n} line(s) with less than {over} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',
+    pt: '{n} linha(s) com menos de {min} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',
+    en: '{n} line(s) with less than {min} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',
   },
   'preflight.mag-time-model': {
     pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem, aproximação, regresso e aterragem). Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',

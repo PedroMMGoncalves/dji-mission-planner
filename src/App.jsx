@@ -240,7 +240,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     aircraftId: drone.aircraftId,
     setMissionName,
   })
-  const { params, setParams, speed, trigger, interval } = areaParams
+  const { params, rawParams, setParams, speed, trigger, interval } = areaParams
 
   /* ------------------------- Modo corredor ---------------------------- */
   const corridor = useCorridorMission({
@@ -815,7 +815,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
       corridorConfig,
       orbitConfig,
       circularConfig,
-      params,
+      // sem o que o sensor impõe (o espaçamento manual e o prolongamento do
+      // magnetómetro), para a troca de sensor repor o que lá estava (#107)
+      params: rawParams,
       split,
       anchor,
       ring,

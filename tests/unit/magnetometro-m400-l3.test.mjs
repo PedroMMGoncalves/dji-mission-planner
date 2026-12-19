@@ -226,6 +226,20 @@ describe('R3: o KMZ com a forma do que voou', () => {
       triggerRanges: null,
     })
     expect(tags(longe, 'waypointTurnDampingDist').map(Number)[1]).toBe(20)
+    // #108: o troco mede-se na horizontal. Com 70 m de desnivel sobre 30 m,
+    // o comprimento a tres dimensoes (76 m) daria 20 m em cada ponto, 40 m
+    // somados num troco de 30 m
+    const up = (f, z) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, z]
+    const degrau = buildWaylinesWPML({
+      ...params,
+      waypoints: [up(0, 120), up(300 / L, 120), up(330 / L, 50), up(1, 50)],
+      perWaypoint: null,
+      passThrough: null,
+      triggerRanges: null,
+    })
+    const d = tags(degrau, 'waypointTurnDampingDist').map(Number)
+    expect(d[1]).toBeCloseTo(10, 1)
+    expect(d[2]).toBeCloseTo(10, 1)
   })
 
   test('sem coordinatedTurnM o exportador fica como estava (paragem nos cantos)', () => {
@@ -476,6 +490,11 @@ describe('preflight: pares, magnetometro e alcance do LiDAR', () => {
     expect(com).not.toContain('block:mag-needs-terrain-follow')
     expect(com).toContain('info:mag-time-model')
     expect(com).toContain('warn:mag-short-lines')
+    // #108: o limite e o dobro do prolongamento
+    const curto = preflightArea({ ...base, ...tfOn, magnetometer: { ...mag, shortLines: 2 } }).find(
+      (i) => i.code === 'mag-short-lines',
+    )
+    expect(curto.params.min).toBe(2 * curto.params.over)
   })
 
   test('magnetometro fora da area: bloqueio', () => {

@@ -204,6 +204,9 @@ export function useAreaParams({
 
   return {
     params,
+    // os parâmetros como o utilizador os deixou, sem o que o sensor impõe:
+    // são estes que o projecto e a sessão gravam (#107)
+    rawParams,
     setParams,
     setParam,
     speed,
