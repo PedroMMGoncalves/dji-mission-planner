@@ -105,7 +105,11 @@ import { fileURLToPath } from 'node:url'
 // do magnetómetro, mais as linhas de controlo, as repetições entre voos e
 // as camadas de geologia do LNEG; 3 KB de folga para a do CI. Nenhuma
 // dependência nova.
-const BUDGET_KB = 2837
+// 2837 → 2844 com o voo de calibração do magnetómetro (Dezembro de 2026):
+// 7 KB medidos numa build local (2841), dos textos em PT e EN, dos campos
+// do painel e da geometria do oito; 3 KB de folga para a do CI. Nenhuma
+// dependência nova.
+const BUDGET_KB = 2844
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

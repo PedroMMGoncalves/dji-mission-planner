@@ -150,6 +150,14 @@ export function mergePhotoWaypoints(res, plan) {
   return { ...res, waypoints, perLine, vertexIndex, perWaypoint }
 }
 
+/** Sobe `raiseM` os pontos das primeiras `n` linhas de um resultado (no lugar). */
+function raiseFirstLines(res, n, raiseM) {
+  if (!Array.isArray(res?.waypoints) || !Array.isArray(res.perLine)) return
+  let count = 0
+  for (let i = 0; i < n && i < res.perLine.length; i++) count += res.perLine[i]
+  res.waypoints = res.waypoints.map((w, i) => (i < count ? [w[0], w[1], w[2] + raiseM] : w))
+}
+
 /**
  * Resultado do seguimento de terreno: `{error}` (com `detail` opcional) ou as
  * alturas e as estatísticas de terrainFollowLines, mais a cota de referência
@@ -195,6 +203,11 @@ export function planTerrainFollow(
     terrainFollowLines(terrain, plan.lines, { agl, refElev, toleranceM: Math.max(1, toleranceM) }),
     plan,
   )
+  // voo de calibração: os pontos das primeiras `plan.calLines` linhas sobem
+  // `plan.calRaiseM` acima da altura do levantamento; a ligação para a
+  // primeira linha do levantamento fica à altura do levantamento
+  const cal = plan.calLines > 0 && plan.calRaiseM > 0 ? plan : null
+  if (cal) raiseFirstLines(res, cal.calLines, cal.calRaiseM)
   let blocks3 = blocks ? regroupTerrainBlocks(res, blocks) : null
   // Voos com linhas repetidas (a sobreposição entre voos e a linha de
   // referência de um levantamento magnético) não são fatias contíguas do
@@ -217,6 +230,8 @@ export function planTerrainFollow(
         }),
         blocks[i],
       )
+      if (cal && blocks[i].lines[0] === plan.lines[0])
+        raiseFirstLines(own, cal.calLines, cal.calRaiseM)
       for (const w of own.warnings ?? []) if (!warnings.includes(w)) warnings.push(w)
       return { ...regroupTerrainBlocks(own, [blocks[i]])[0], refElev: r }
     })

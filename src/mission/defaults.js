@@ -49,6 +49,14 @@ export const DEFAULT_PARAMS = {
   magReferenceLine: false, // uma linha de referência voada em todos os voos
   magMargin: false, // margem à volta da área de interesse
   magMarginM: 100,
+  // voo de calibração (calibrationLegs): um oito nos quatro rumos cardeais,
+  // no ponto escolhido no mapa, à cabeça do primeiro voo
+  magCalibration: false,
+  magCalPlaced: false, // o ponto já foi escolhido no mapa
+  magCalLon: 0,
+  magCalLat: 0,
+  magCalSideM: 150, // lado de cada quadrado do oito (m)
+  magCalHeightM: 120, // altura sobre o terreno (m), nunca abaixo da do levantamento
 }
 
 /**
@@ -78,6 +86,8 @@ export const PARAM_LIMITS = {
   magControlEvery: [0, 50],
   magOverlapLines: [0, 5],
   magMarginM: [0, 1000],
+  magCalSideM: [40, 1000],
+  magCalHeightM: [5, 1500],
 }
 
 /** Valor de um parâmetro dentro dos seus limites (sem limites, tal como veio). */

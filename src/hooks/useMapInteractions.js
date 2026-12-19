@@ -19,6 +19,7 @@ export function useMapInteractions({
   setMode,
   setDraftVertices,
   setMissionMode,
+  setParams,
 }) {
   const { bases, setBases, setSelectedBaseId } = basesState
   const { handleFinishCorridor } = corridor
@@ -45,6 +46,16 @@ export function useMapInteractions({
         setMode('idle')
       } else if (mode === 'inspect') {
         addInspectPoint(lonlat)
+      } else if (mode === 'magcal') {
+        // o centro do voo de calibração do magnetómetro
+        setParams((p) => ({
+          ...p,
+          magCalibration: true,
+          magCalPlaced: true,
+          magCalLon: lonlat[0],
+          magCalLat: lonlat[1],
+        }))
+        setMode('idle')
       }
     },
     [
@@ -58,6 +69,7 @@ export function useMapInteractions({
       setSelectedBaseId,
       setMode,
       setDraftVertices,
+      setParams,
     ],
   )
 

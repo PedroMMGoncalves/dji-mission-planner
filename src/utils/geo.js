@@ -155,6 +155,11 @@ export function stripRouteStats(
  * velocidade de cruzeiro, por cima. É uma estimativa por excesso, sem
  * medição própria.
  *
+ * O tempo medido é o de uma inversão de sentido (a linha seguinte voa-se
+ * ao contrário). Uma mudança de direcção sem inversão (até 135°: a entrada
+ * numa linha de controlo, os cantos do voo de calibração) conta metade,
+ * também sem medição própria.
+ *
  * Origem do valor de omissão (41 s): um levantamento com o SENSYS MagDrone
  * R3 num M300 RTK a 10 m/s, linhas a 50 m, prolongamento de 20 m e curvas
  * coordenadas (Dezembro de 2026): 18 mudanças de linha entre 40 e 43 s.
@@ -169,14 +174,23 @@ export function measuredLinesTimeS(lines, { speed, lineChangeS }) {
   const freeM = (changeS * speed) / 2
   let lenM = 0
   let longM = 0
+  let changes = 0
   lines.forEach((seg, i) => {
     lenM += turf.distance(seg[0], seg[seg.length - 1], { units: 'meters' })
     if (i === 0) return
     const prev = lines[i - 1]
     const linkM = turf.distance(prev[prev.length - 1], seg[0], { units: 'meters' })
     if (linkM > freeM) longM += linkM - freeM
+    const turn = Math.abs(
+      ((turf.bearing(seg[0], seg[seg.length - 1]) -
+        turf.bearing(prev[0], prev[prev.length - 1]) +
+        540) %
+        360) -
+        180,
+    )
+    changes += turn > 135 ? 1 : 0.5
   })
-  return (lenM + longM) / speed + Math.max(0, lines.length - 1) * changeS
+  return (lenM + longM) / speed + changes * changeS
 }
 
 /**
@@ -1579,6 +1593,10 @@ export function splitIntoBlocks(plan, options) {
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : Infinity
   const ownTies = Boolean(tiePerBlock) && repeats && mode === 'battery' && tieFrom < Infinity
   const tieLines = ownTies ? plan.lines.slice(tieFrom) : []
+  // voo de calibração: as primeiras `plan.calLines` linhas (primeiro voo);
+  // não cobrem área, não se repetem e não contam para os troços de controlo
+  const calSet = new Set(plan.lines.slice(0, plan.calLines > 0 ? plan.calLines : 0))
+  const surveyOf = (lines) => lines.filter((s) => !calSet.has(s))
 
   const v = speed > 0 ? speed : 10
   const measured = Number.isFinite(lineChangeS)
@@ -1631,7 +1649,7 @@ export function splitIntoBlocks(plan, options) {
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })
     // a área coberta pela faixa é a do núcleo, sem o prolongamento (M2-G15:
     // com 30 m de prolongamento os blocos saíam 12 % abaixo do pedido)
-    const coreM = Math.max(0, lenM - 2 * Math.max(0, overshootM))
+    const coreM = calSet.has(seg) ? 0 : Math.max(0, lenM - 2 * Math.max(0, overshootM))
     const connM = prevEnd ? turf.distance(prevEnd, seg[0], { units: 'meters' }) : 0
     // Cost used by the fits-check below. The connection from the previous
     // line is deliberately excluded: if the line is evicted it opens a new
@@ -1650,17 +1668,20 @@ export function splitIntoBlocks(plan, options) {
     const fits =
       mode === 'area'
         ? cur.cost + lineCost <= budget
-        : cur.cost + lineCost + tiesS(cur.lines.length + 1) + cur.transitS <= budget
+        : cur.cost + lineCost + tiesS(surveyOf(cur.lines).length + 1) + cur.transitS <= budget
 
-    if (!fits && cur.lines.length > 0) {
+    // (o voo de calibração nunca se parte: os seus lados ficam todos no
+    // primeiro voo, mesmo que o encham)
+    if (!fits && cur.lines.length > 0 && !calSet.has(seg)) {
       const prev = cur
       cur = null
       openBlock(seg[0], li)
       // sobreposição: o voo novo recomeça pelas últimas linhas do anterior
       // (nunca o voo inteiro, e nunca entre faixas e linhas de controlo)
       if (nOverlap > 0 && li < tieFrom) {
-        const k = Math.min(nOverlap, prev.lines.length - 1)
-        const take = k > 0 ? prev.lines.slice(-k) : []
+        const prevSurvey = surveyOf(prev.lines)
+        const k = Math.min(nOverlap, prevSurvey.length - 1)
+        const take = k > 0 ? prevSurvey.slice(-k) : []
         for (const s of take) {
           cur.lines.push(s)
           if (mode !== 'area') cur.cost += lineS(s)
@@ -1691,7 +1712,10 @@ export function splitIntoBlocks(plan, options) {
   if (ownTies) {
     for (const b of blocks) {
       const left = tieLines
-        .map((t, k) => ({ seg: clipControlLine(t, b.lines, overshootM), planLine: tieFrom + k }))
+        .map((t, k) => ({
+          seg: clipControlLine(t, surveyOf(b.lines), overshootM),
+          planLine: tieFrom + k,
+        }))
         .filter((c) => c.seg)
       b.controlFrom = b.lines.length
       b.controlPlanLines = []

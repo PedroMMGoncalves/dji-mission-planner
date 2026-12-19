@@ -808,6 +808,13 @@ function magDesignItems(m) {
   if (m.flights > 1 && !(m.overlapLines > 0) && !m.referenceLine)
     out.push(item('warn', 'mag-flights-unlinked', { n: m.flights }))
   if (!m.margin) out.push(item('info', 'mag-edge'))
+  // voo de calibração: pedido sem ponto, pedido num mosaico (onde não
+  // entra), ou no plano
+  const cal = m.calibration
+  if (cal?.on && !cal.placed) out.push(item('warn', 'mag-cal-unplaced'))
+  else if (cal?.on && !cal.applied) out.push(item('warn', 'mag-cal-cells'))
+  else if (cal?.on)
+    out.push(item('info', 'mag-cal', { side: round1(cal.sideM), h: round1(cal.heightM) }))
   return out
 }
 

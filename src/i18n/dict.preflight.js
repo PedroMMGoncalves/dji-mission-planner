@@ -338,6 +338,18 @@ export default {
     pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',
     en: 'Within about 100 m of the area limit, reduction to the pole and tilt angle are unreliable, because they depend on the field outside, which is not measured. The drawn area should include that margin (or turn "Margin" on).',
   },
+  'preflight.mag-cal-unplaced': {
+    pt: 'Voo de calibração ligado, mas sem ponto: escolha-o no mapa (Desenho do levantamento). Enquanto não o escolher, a missão sai sem ele.',
+    en: 'Calibration flight on, but with no point: pick it on the map (Survey design). Until you do, the mission is exported without it.',
+  },
+  'preflight.mag-cal-cells': {
+    pt: 'O voo de calibração não entra numa missão dividida em quadrícula ou por bateria: use a divisão por «Linhas» ou nenhuma.',
+    en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines" or none.',
+  },
+  'preflight.mag-cal': {
+    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos quatro rumos cardeais, a {h} m sobre o terreno, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite.',
+    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the four cardinal headings, {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it.',
+  },
   'preflight.mag-short-lines': {
     pt: '{n} linha(s) com menos de {over} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',
     en: '{n} line(s) with less than {over} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',

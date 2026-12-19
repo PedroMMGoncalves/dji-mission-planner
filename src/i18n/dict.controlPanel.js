@@ -590,6 +590,42 @@ export default {
     pt: 'Largura da margem',
     en: 'Margin width',
   },
+  'cp.mag.cal': {
+    pt: 'Voo de calibração',
+    en: 'Calibration flight',
+  },
+  'cp.mag.calHint': {
+    pt: 'Um oito nos quatro rumos cardeais, com curvas suaves e sem paragens, à cabeça do primeiro voo. Escolha no mapa um ponto onde o campo varie pouco.',
+    en: 'A figure of eight on the four cardinal headings, with smooth turns and no stops, at the start of the first flight. Pick on the map a point where the field varies little.',
+  },
+  'cp.mag.calPick': {
+    pt: 'Escolher no mapa',
+    en: 'Pick on the map',
+  },
+  'cp.mag.calPicking': {
+    pt: 'Clique no mapa…',
+    en: 'Click on the map…',
+  },
+  'cp.mag.calMove': {
+    pt: 'Mudar o ponto',
+    en: 'Move the point',
+  },
+  'cp.mag.calAt': {
+    pt: 'Centro: {lat}, {lon}',
+    en: 'Centre: {lat}, {lon}',
+  },
+  'cp.mag.calNone': {
+    pt: 'Ponto por escolher: a missão sai sem o voo de calibração.',
+    en: 'No point yet: the mission is exported without the calibration flight.',
+  },
+  'cp.mag.calSide': {
+    pt: 'Lado',
+    en: 'Side',
+  },
+  'cp.mag.calHeight': {
+    pt: 'Altura sobre o terreno',
+    en: 'Height above ground',
+  },
   'cp.mag.timeTitle': { pt: 'Modelo de tempo', en: 'Time model' },
   'cp.mag.timeSummary': {
     pt: '{turn} s por mudança de linha · {fixed} min por voo',

@@ -71,7 +71,16 @@ const StripedLine = L.Polyline.extend({
 const toLatLng = ([lon, lat]) => [lat, lon]
 
 /** Modos em que um clique no mapa marca ou desenha (vértice, base, ponto, POI). */
-const MAP_CLICK_MODES = new Set(['draw', 'anchor', 'base', 'inspect', 'face', 'orbit', 'corridor'])
+const MAP_CLICK_MODES = new Set([
+  'draw',
+  'anchor',
+  'base',
+  'inspect',
+  'face',
+  'orbit',
+  'corridor',
+  'magcal',
+])
 
 /**
  * Camadas da missão na legenda do mapa: o grupo Leaflet de cada uma, o
@@ -484,7 +493,8 @@ export default function MapView({
           mode === 'inspect' ||
           mode === 'face' ||
           mode === 'orbit' ||
-          mode === 'corridor',
+          mode === 'corridor' ||
+          mode === 'magcal',
       )
   }, [mode])
 

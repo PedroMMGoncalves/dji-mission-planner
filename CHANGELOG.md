@@ -69,6 +69,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   fim de todos os voos, sempre no mesmo sentido. O tempo de ambas entra no
   orçamento de cada voo, e o seguimento de terreno amostra cada voo pelas
   suas linhas.
+- **Voo de calibração** (magnetómetro): um interruptor no desenho do
+  levantamento e um clique no mapa para escolher o ponto. É um oito de
+  lados rectos nos quatro rumos cardeais (dois lados em cada rumo, quatro
+  curvas à direita e três à esquerda), com os cantos cortados e curvas
+  coordenadas, sem paragens, à altura escolhida (120 m por omissão, nunca
+  abaixo da do levantamento). Entra à cabeça do primeiro voo e nunca se
+  parte por dois voos. As inclinações são as das curvas: o WPML não
+  comanda roll nem pitch. Não entra em missões divididas em quadrícula ou
+  por bateria. Na tabela das linhas os lados têm `type` `calibration`.
 - **Margem à volta da área** como interruptor (100 m por omissão,
   editável), para quando a área desenhada ainda não a inclui.
 - **Tabela das linhas**: duas colunas novas, `plan_line` (a linha do
@@ -93,7 +102,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   travessia de uma zona de exclusão, a ida para uma linha de controlo) já
   não cabe nos segundos medidos entre linhas vizinhas; o que passa de
   metade desse tempo à velocidade de cruzeiro conta por cima. É uma
-  estimativa por excesso, sem medição própria.
+  estimativa por excesso, sem medição própria. Uma mudança de direcção
+  sem inversão de sentido (a entrada numa linha de controlo, os cantos do
+  voo de calibração) conta metade do tempo medido, que é o de uma
+  inversão; também sem medição própria.
 
 ### Por confirmar (exportação no Matrice 400)
 

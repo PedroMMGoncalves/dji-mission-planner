@@ -623,6 +623,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     setMode,
     setDraftVertices,
     setMissionMode,
+    setParams: areaParams.setParams,
   })
   const { changeMissionMode, removeLastDraftVertex } = mapActions
   if (areaReveal && missionMode !== 'area') setAreaReveal(null)
@@ -1092,6 +1093,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 // limites da aeronave, sem que o estado guardado seja reescrito
                 params={params.speed === speed ? params : { ...params, speed }}
                 mode={mode}
+                onPickMagCal={() => setMode((m) => (m === 'magcal' ? 'idle' : 'magcal'))}
                 draftCount={draftVertices.length}
                 hasRing={Boolean(ring)}
                 planError={plan?.error ?? null}

@@ -316,6 +316,12 @@ sobreposição são regras práticas por testar com dados. O tempo das
 ligações compridas (a ida para a linha de referência) é uma estimativa
 por excesso, sem medição.
 
+**Voo de calibração.** A geometria (oito lados, dois em cada rumo cardeal,
+sem pontos repetidos nem inversões), a altura e a posição no primeiro voo
+estão verificadas nos testes; o KMZ passa o validador. Não foi voado: está
+por confirmar que o comando aceita o salto de altura entre o oito e a
+primeira linha, e que os dados servem para a compensação.
+
 ## 6. Round-trip semântico
 
 Exportar da aplicação → importar no Pilot 2 → exportar do comando (ou

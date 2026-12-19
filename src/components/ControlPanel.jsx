@@ -240,6 +240,7 @@ export default function ControlPanel({
   setMissionName,
   params,
   mode,
+  onPickMagCal = null,
   draftCount,
   hasRing,
   planError,
@@ -2423,6 +2424,59 @@ export default function ControlPanel({
                   onChange={(v) => setParam('magMarginM', v)}
                 />
               </Field>
+            )}
+            <Switch
+              label={t('cp.mag.cal')}
+              description={t('cp.mag.calHint')}
+              checked={Boolean(params.magCalibration)}
+              onChange={(on) => setParam('magCalibration', on)}
+            />
+            {params.magCalibration && (
+              <>
+                <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+                  <Field label={t('cp.mag.calSide')} unit="m">
+                    <NumberInput
+                      className={fieldInput}
+                      testId="mag-cal-side"
+                      value={params.magCalSideM}
+                      min={40}
+                      max={1000}
+                      step={10}
+                      onChange={(v) => setParam('magCalSideM', v)}
+                    />
+                  </Field>
+                  <Field label={t('cp.mag.calHeight')} unit="m">
+                    <NumberInput
+                      className={fieldInput}
+                      testId="mag-cal-height"
+                      value={params.magCalHeightM}
+                      min={5}
+                      max={1500}
+                      step={5}
+                      onChange={(v) => setParam('magCalHeightM', v)}
+                    />
+                  </Field>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-cal-point">
+                  {params.magCalPlaced
+                    ? t('cp.mag.calAt', {
+                        lat: params.magCalLat.toFixed(5),
+                        lon: params.magCalLon.toFixed(5),
+                      })
+                    : t('cp.mag.calNone')}
+                </p>
+                {onPickMagCal && (
+                  <Button onClick={onPickMagCal} data-testid="mag-cal-pick">
+                    {t(
+                      mode === 'magcal'
+                        ? 'cp.mag.calPicking'
+                        : params.magCalPlaced
+                          ? 'cp.mag.calMove'
+                          : 'cp.mag.calPick',
+                    )}
+                  </Button>
+                )}
+              </>
             )}
           </DrawerGroup>
         )}

@@ -368,6 +368,13 @@ export function usePreflight({
       overlapLines: split.mode === 'lines' ? params.magOverlapLines : 0,
       referenceLine: split.mode === 'lines' && Boolean(params.magReferenceLine),
       margin: Boolean(params.magMargin),
+      calibration: {
+        on: Boolean(params.magCalibration),
+        placed: Boolean(params.magCalPlaced),
+        applied: (planOk?.calLines ?? 0) > 0,
+        sideM: params.magCalSideM,
+        heightM: Math.max(params.altitude, params.magCalHeightM),
+      },
       flights: blocks?.length ?? 1,
     }
   }, [sensor.type, params, planOk, spacing, split.mode, blocks])

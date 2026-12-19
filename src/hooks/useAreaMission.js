@@ -18,6 +18,8 @@ import {
   lineTable,
   lineTableCsv,
   repeatsFor,
+  calibrationFor,
+  withCalibration,
   timeModelFor,
 } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
@@ -115,6 +117,32 @@ export function useAreaMission({
     [params, sensor.type],
   )
 
+  // magnetómetro: o voo de calibração, à cabeça do plano
+  const calibration = useMemo(
+    () =>
+      calibrationFor(
+        {
+          magCalibration: params.magCalibration,
+          magCalPlaced: params.magCalPlaced,
+          magCalLon: params.magCalLon,
+          magCalLat: params.magCalLat,
+          magCalSideM: params.magCalSideM,
+          magCalHeightM: params.magCalHeightM,
+          altitude: params.altitude,
+        },
+        sensor.type,
+      ),
+    [
+      params.magCalibration,
+      params.magCalPlaced,
+      params.magCalLon,
+      params.magCalLat,
+      params.magCalSideM,
+      params.magCalHeightM,
+      params.altitude,
+      sensor.type,
+    ],
+  )
   const plan = useMemo(() => {
     if (!ring || !validation.valid) return null
     const opts = {
@@ -138,7 +166,7 @@ export function useAreaMission({
       lineChangeS,
     }
     // plano simples, ou um plano por célula com alinhamento global (src/mission/areaPlan.js)
-    return planArea(ring, activeCells, opts)
+    return withCalibration(planArea(ring, activeCells, opts), calibration, { speed, lineChangeS })
   }, [
     activeCellHoles,
     tileSide,
@@ -157,6 +185,7 @@ export function useAreaMission({
     params.tieLine,
     params.tieEveryM,
     params.bufferM,
+    calibration,
     params.waypointStops,
     activeCells,
     lineChangeS,
