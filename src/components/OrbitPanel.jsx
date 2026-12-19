@@ -605,7 +605,7 @@ export default function OrbitPanel({
           disabled={perLevelOff}
         />
         {stats && (
-          <Hint className="[overflow-wrap:anywhere]">
+          <Hint className="wrap-anywhere">
             {t('mp.fileName')} <Code>{`${fileStem}.kmz`}</Code>
             {perLevelOff ? (
               <>. {t('mp.sameAsHeader')}</>

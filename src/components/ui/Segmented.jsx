@@ -84,7 +84,7 @@ export function Segmented({
             data-testid={o.testId}
             disabled={o.disabled}
             onClick={() => (o.onClick ? o.onClick() : onChange?.(o.value))}
-            className={`min-h-8 rounded-md px-1 text-[12.5px] leading-tight transition-colors focus-visible:outline-offset-[-2px] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${
+            className={`min-h-8 rounded-md px-1 text-[12.5px] leading-tight transition-colors focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${
               pressed ? c.on : c.off
             } ${o.className ?? ''}`}
           >

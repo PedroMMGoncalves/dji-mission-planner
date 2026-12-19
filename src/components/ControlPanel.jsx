@@ -595,7 +595,7 @@ export default function ControlPanel({
   const reducedBases = basesPanel?.rows.filter((r) => r.reduced).length ?? 0
   const basesStatus =
     reducedBases > 0 ? (
-      <Badge tone="warn" className="!h-[22px] !px-[7px] text-xs font-semibold">
+      <Badge tone="warn" className="h-[22px]! px-[7px]! text-xs font-semibold">
         <IconWarning className="h-3 w-3 text-amber-500" />
         <span aria-hidden="true">{reducedBases}</span>
         <span className="sr-only">
@@ -675,7 +675,7 @@ export default function ControlPanel({
               type="button"
               onClick={onProjectExport}
               title={t('cp.mission.saveTitle')}
-              className={`${buttonClass('secondary', 'md')} !px-2`}
+              className={`${buttonClass('secondary', 'md')} px-2!`}
             >
               {t('cp.mission.save')}
             </button>
@@ -683,7 +683,7 @@ export default function ControlPanel({
               type="button"
               onClick={() => projectFileRef.current?.click()}
               title={t('cp.mission.openTitle')}
-              className={`${buttonClass('secondary', 'md')} !px-2`}
+              className={`${buttonClass('secondary', 'md')} px-2!`}
             >
               {t('cp.mission.open')}
             </button>
@@ -1175,7 +1175,7 @@ export default function ControlPanel({
               <div className="flex items-start gap-2.5">
                 <IconMountain className="mt-px h-[18px] w-[18px] flex-none text-emerald-400" />
                 <div className="min-w-0">
-                  <p className="break-words text-[13.5px] font-semibold text-[#D1FAE5]">
+                  <p className="wrap-break-word text-[13.5px] font-semibold text-[#D1FAE5]">
                     {t(demSurface === 'dsm' ? 'cp.terrain.localDsm' : 'cp.terrain.localDem')}{' '}
                     {terrain.data.label}
                   </p>
@@ -1413,7 +1413,7 @@ export default function ControlPanel({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <GroupLabel>{t('cp.orientation.title')}</GroupLabel>
-              <span className={`${fieldBox} !h-8 w-[4.75rem] !px-2`}>
+              <span className={`${fieldBox} h-8! w-19 px-2!`}>
                 <NumberInput
                   className={fieldInput}
                   value={params.angle}
@@ -1770,8 +1770,8 @@ export default function ControlPanel({
                   aria-pressed={mode === 'base'}
                   aria-label={t('cp.area.markBase')}
                   title={t('cp.area.markBase')}
-                  className={`${buttonClass('secondary', 'field')} !px-2 ${
-                    mode === 'base' ? '!border-sky-400/40 bg-sky-400/15 text-sky-300' : ''
+                  className={`${buttonClass('secondary', 'field')} px-2! ${
+                    mode === 'base' ? 'border-sky-400/40! bg-sky-400/15 text-sky-300' : ''
                   }`}
                 >
                   {t('cp.area.markBaseShort')}
@@ -1782,7 +1782,7 @@ export default function ControlPanel({
                   disabled={!hasBase}
                   aria-label={t('cp.area.removeBase')}
                   title={t('cp.area.removeBase')}
-                  className={`${buttonClass('secondary', 'field')} !px-2`}
+                  className={`${buttonClass('secondary', 'field')} px-2!`}
                 >
                   {t('cp.area.removeBaseShort')}
                 </button>
@@ -2852,7 +2852,7 @@ export default function ControlPanel({
                   onClick={() => setGcpConfig({ ...gcpConfig, count: null })}
                   title={t('cp.gcp.autoTitle', { n: gcpAutoCount })}
                   className={`${buttonClass('secondary', 'field')} ${
-                    gcpConfig.count == null ? '!border-sky-400/40 bg-sky-400/15 text-sky-300' : ''
+                    gcpConfig.count == null ? 'border-sky-400/40! bg-sky-400/15 text-sky-300' : ''
                   }`}
                 >
                   {t('cp.gcp.auto')}
@@ -2911,7 +2911,7 @@ export default function ControlPanel({
             title={t('cp.inspect.markTitle')}
             aria-pressed={mode === 'inspect'}
             className={`${buttonClass('secondary', 'field')} w-full ${
-              mode === 'inspect' ? '!border-orange-400/40 bg-orange-400/15 text-orange-200' : ''
+              mode === 'inspect' ? 'border-orange-400/40! bg-orange-400/15 text-orange-200' : ''
             }`}
           >
             <IconTarget className="h-4 w-4" /> {t('cp.inspect.mark')}
@@ -2960,7 +2960,7 @@ export default function ControlPanel({
                       </svg>
                       {i + 1}
                     </span>
-                    <span className={`${fieldBox} !h-8 min-w-0 flex-1 rounded-md !px-2`}>
+                    <span className={`${fieldBox} h-8! min-w-0 flex-1 rounded-md px-2!`}>
                       <input
                         type="text"
                         className={fieldInput}
@@ -2974,7 +2974,7 @@ export default function ControlPanel({
                       aria-label={t('cp.inspect.moveUp', { n: i + 1 })}
                       onClick={() => onInspectMove(p.id, -1)}
                       disabled={i === 0}
-                      className={`${buttonClass('ghost', 'sm')} !h-8 !w-8 !px-0`}
+                      className={`${buttonClass('ghost', 'sm')} h-8! w-8! px-0!`}
                     >
                       <IconChevronDown className="h-4 w-4 rotate-180" />
                     </button>
@@ -2983,7 +2983,7 @@ export default function ControlPanel({
                       aria-label={t('cp.inspect.moveDown', { n: i + 1 })}
                       onClick={() => onInspectMove(p.id, 1)}
                       disabled={i === inspectPoints.length - 1}
-                      className={`${buttonClass('ghost', 'sm')} !h-8 !w-8 !px-0`}
+                      className={`${buttonClass('ghost', 'sm')} h-8! w-8! px-0!`}
                     >
                       <IconChevronDown className="h-4 w-4" />
                     </button>
@@ -2991,7 +2991,7 @@ export default function ControlPanel({
                       type="button"
                       aria-label={t('cp.inspect.remove', { n: i + 1 })}
                       onClick={() => onInspectRemove(p.id)}
-                      className={`${buttonClass('danger', 'sm')} !h-8 !w-8 !px-0`}
+                      className={`${buttonClass('danger', 'sm')} h-8! w-8! px-0!`}
                     >
                       <IconClose className="h-4 w-4" />
                     </button>
@@ -3033,7 +3033,7 @@ export default function ControlPanel({
                         {f.label}
                         <input
                           type="number"
-                          className="w-full min-w-0 rounded-md border border-slate-700 bg-field px-1 py-0.5 text-right text-xs tabular-nums text-slate-100 focus:border-sky-400 focus:outline-none"
+                          className="w-full min-w-0 rounded-md border border-slate-700 bg-field px-1 py-0.5 text-right text-xs tabular-nums text-slate-100 focus:border-sky-400 focus:outline-hidden"
                           value={f.value}
                           placeholder={f.k === 'height' ? undefined : '—'}
                           min={f.min}
@@ -3057,7 +3057,7 @@ export default function ControlPanel({
                       {t('cp.inspect.hover')}
                       <input
                         type="number"
-                        className="w-14 rounded-md border border-slate-700 bg-field px-1 py-0.5 text-right text-xs tabular-nums text-slate-100 focus:border-sky-400 focus:outline-none"
+                        className="w-14 rounded-md border border-slate-700 bg-field px-1 py-0.5 text-right text-xs tabular-nums text-slate-100 focus:border-sky-400 focus:outline-hidden"
                         value={p.hoverS ?? ''}
                         placeholder="0"
                         min={0}

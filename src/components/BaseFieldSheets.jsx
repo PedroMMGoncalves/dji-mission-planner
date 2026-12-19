@@ -127,7 +127,7 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
           key={s.id}
           data-testid="base-sheet"
           data-base-label={s.label}
-          className={`rounded border border-slate-800 p-2 ${cardClass}`}
+          className={`rounded-sm border border-slate-800 p-2 ${cardClass}`}
         >
           <div className="mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-100">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 const INPUT_CLASS =
-  'rounded border border-slate-700 bg-slate-900 px-2 py-1 text-right text-sm text-slate-100 focus:border-sky-500 focus:outline-none'
+  'rounded-sm border border-slate-700 bg-slate-900 px-2 py-1 text-right text-sm text-slate-100 focus:border-sky-500 focus:outline-hidden'
 
 /**
  * Campo numérico com rascunho: o que se escreve só chega ao estado quando o

@@ -65,12 +65,12 @@ export default class ErrorBoundary extends Component {
     const t = (key, vars) => translate(lang, key, vars)
     const msg = String(error?.message ?? error).slice(0, 300)
     const btn =
-      'rounded bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-700'
+      'rounded-sm bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-700'
     return (
       <div
         role="alert"
         data-testid={`error-boundary-${scope}`}
-        className="fixed inset-0 z-[3000] flex items-center justify-center bg-slate-950/95 p-6"
+        className="fixed inset-0 z-3000 flex items-center justify-center bg-slate-950/95 p-6"
       >
         <div className="max-w-lg rounded-lg border border-red-900/60 bg-slate-900 p-5 text-slate-200 shadow-xl">
           <h2 className="text-base font-semibold text-red-300">{t('app.errTitle')}</h2>

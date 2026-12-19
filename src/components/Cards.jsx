@@ -293,12 +293,12 @@ export function Drawer({ id, n = null, title, open, onClose, part = null, reveal
       hidden={!open}
       className={`${
         open ? 'flex' : 'hidden'
-      } absolute inset-y-0 left-0 z-[1100] w-full max-w-sm flex-col border-r border-slate-700 bg-panel shadow-[16px_0_40px_rgba(0,0,0,0.5)] sm:left-full sm:w-80 sm:border-l sm:border-l-[#2C4A68] lg:w-[380px]`}
+      } absolute inset-y-0 left-0 z-1100 w-full max-w-sm flex-col border-r border-slate-700 bg-panel shadow-[16px_0_40px_rgba(0,0,0,0.5)] sm:left-full sm:w-80 sm:border-l sm:border-l-[#2C4A68] lg:w-[380px]`}
     >
       <span
         ref={arrowRef}
         aria-hidden="true"
-        className="invisible absolute -left-[7px] hidden h-3 w-3 rotate-45 border-b border-l border-[#2C4A68] bg-panel sm:block"
+        className="invisible absolute left-[-7px] hidden h-3 w-3 rotate-45 border-b border-l border-[#2C4A68] bg-panel sm:block"
       />
       <div className="flex items-center gap-2.5 border-b border-slate-800 py-[11px] pl-3.5 pr-2.5">
         {n != null && (
@@ -459,7 +459,7 @@ export function SubSection({
  * direita (SelectChevron como `unit`), e as opções em fundo escuro.
  */
 export const selectInput =
-  'h-full w-full min-w-0 flex-1 cursor-pointer appearance-none bg-field pr-6 text-[13px] font-medium text-slate-100 outline-none disabled:cursor-not-allowed disabled:opacity-40'
+  'h-full w-full min-w-0 flex-1 cursor-pointer appearance-none bg-field pr-6 text-[13px] font-medium text-slate-100 outline-hidden disabled:cursor-not-allowed disabled:opacity-40'
 
 /** A seta de um select (`unit` do Field): os cliques passam para o select. */
 export function SelectChevron() {

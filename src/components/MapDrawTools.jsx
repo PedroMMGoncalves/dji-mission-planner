@@ -159,7 +159,7 @@ export default function MapDrawTools({
       aria-label={t('map.drawTools')}
       data-testid="map-draw-tools"
       onKeyDown={onKeyDown}
-      className="absolute left-[72px] top-4 z-[1000] flex items-center gap-0.5 rounded-[10px] border border-slate-700 bg-slate-900/95 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+      className="absolute left-[72px] top-4 z-1000 flex items-center gap-0.5 rounded-[10px] border border-slate-700 bg-slate-900/95 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
     >
       {/* sem área, as formas realçadas: é por aqui que se começa */}
       <span

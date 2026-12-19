@@ -134,7 +134,7 @@ export function Note({ tone = 'neutral', lead = null, testId, className = '', ch
   return (
     <div
       data-testid={testId}
-      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px] leading-normal [overflow-wrap:anywhere] [&_strong]:font-semibold ${NOTE[tone] ?? NOTE.neutral} ${className}`}
+      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px] leading-normal wrap-anywhere [&_strong]:font-semibold ${NOTE[tone] ?? NOTE.neutral} ${className}`}
     >
       {icon}
       <div className="min-w-0 flex-1">
@@ -245,7 +245,7 @@ export function Select({
           disabled={disabled}
           aria-describedby={describedBy}
           onChange={(e) => onChange(e.target.value)}
-          className={`h-10 w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border border-slate-700 bg-field pr-9 text-[13.5px] font-medium text-slate-100 outline-none transition-colors focus:border-sky-400 disabled:cursor-not-allowed disabled:opacity-40 ${icon ? 'pl-8' : 'pl-3'}`}
+          className={`h-10 w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border border-slate-700 bg-field pr-9 text-[13.5px] font-medium text-slate-100 outline-hidden transition-colors focus:border-sky-400 disabled:cursor-not-allowed disabled:opacity-40 ${icon ? 'pl-8' : 'pl-3'}`}
         >
           {children}
         </select>
@@ -455,7 +455,7 @@ function Disclosure({ title, summary = null, icon = null, testId, children = nul
         aria-labelledby={`${id}-title`}
         aria-describedby={summary != null ? `${id}-summary` : undefined}
         onClick={() => setOpen((v) => !v)}
-        className={`flex w-full items-center gap-2.5 bg-sunken px-3 py-2 text-left text-slate-100 transition-colors hover:bg-raised focus-visible:outline-offset-[-2px] ${
+        className={`flex w-full items-center gap-2.5 bg-sunken px-3 py-2 text-left text-slate-100 transition-colors hover:bg-raised focus-visible:-outline-offset-2 ${
           summary != null ? 'min-h-[52px]' : 'min-h-[44px]'
         }`}
       >
@@ -507,7 +507,7 @@ export function KmzContents({ lines }) {
       testId="mode-kmz-contents"
       icon={<IconReport className="h-4 w-4 flex-none text-sky-300" />}
     >
-      <div className="-mt-0.5 flex flex-col gap-1.5 text-[12.5px] leading-normal text-slate-200 [overflow-wrap:anywhere]">
+      <div className="-mt-0.5 flex flex-col gap-1.5 text-[12.5px] leading-normal text-slate-200 wrap-anywhere">
         {lines.filter(Boolean).map((line, i) => (
           <p key={i}>{line}</p>
         ))}
@@ -665,7 +665,7 @@ export function PreflightRow({ state, onShow = null }) {
           onClick={onShow}
           aria-label={t('mp.preflightSee')}
           title={t('mp.preflightSee')}
-          className="rounded text-[12.5px] font-medium text-sky-300 underline underline-offset-2 hover:text-sky-200"
+          className="rounded-sm text-[12.5px] font-medium text-sky-300 underline underline-offset-2 hover:text-sky-200"
         >
           {t('mp.preflightSeeShort')}
         </button>
@@ -821,7 +821,7 @@ export function ExportRow({ label, description = null, onClick, disabled }) {
         disabled={disabled}
         aria-labelledby={`${id}-l`}
         aria-describedby={description != null ? `${id}-d` : undefined}
-        className="flex min-h-[52px] w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-slate-100 transition-colors hover:bg-raised focus-visible:outline-offset-[-2px] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+        className="flex min-h-[52px] w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-slate-100 transition-colors hover:bg-raised focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
       >
         <span className="min-w-0 flex-1">
           <span id={`${id}-l`} className="block">

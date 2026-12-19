@@ -437,7 +437,7 @@ function Legend3D({ items, hidden, onToggle, open, onOpenChange, colors, note })
         >
           <span aria-hidden="true" className="flex gap-[3px]">
             {colors.slice(0, 3).map((c) => (
-              <span key={c} className="h-2 w-2 rounded-sm" style={{ background: c }} />
+              <span key={c} className="h-2 w-2 rounded-xs" style={{ background: c }} />
             ))}
           </span>
           {t('legend.title')}
@@ -1529,7 +1529,7 @@ export default function Map3D({
       aria-labelledby="map3d-title"
       data-testid="map3d"
       tabIndex={-1}
-      className="fixed inset-0 z-[2000] flex flex-col bg-[#020617] text-slate-100 outline-none"
+      className="fixed inset-0 z-2000 flex flex-col bg-[#020617] text-slate-100 outline-hidden"
     >
       <div className="flex h-14 flex-none items-center gap-3 border-b border-slate-800 bg-slate-950 px-4">
         <div className="flex items-center gap-2.5 whitespace-nowrap">

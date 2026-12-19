@@ -134,7 +134,7 @@ export default function AppOverlays({
         <ErrorBoundary onClose={() => setShowReport(false)}>
           <Suspense
             fallback={
-              <div className="fixed inset-0 z-[2500] flex items-center justify-center bg-slate-950/90 text-sm text-slate-300">
+              <div className="fixed inset-0 z-2500 flex items-center justify-center bg-slate-950/90 text-sm text-slate-300">
                 {t('app.loadingReport')}
               </div>
             }
@@ -190,7 +190,7 @@ export default function AppOverlays({
         <ErrorBoundary onClose={() => setShow3d(false)}>
           <Suspense
             fallback={
-              <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-slate-950/90 text-sm text-slate-300">
+              <div className="fixed inset-0 z-2000 flex items-center justify-center bg-slate-950/90 text-sm text-slate-300">
                 {t('app.loading3d')}
               </div>
             }

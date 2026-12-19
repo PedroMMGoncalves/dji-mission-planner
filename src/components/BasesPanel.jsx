@@ -167,7 +167,7 @@ export default function BasesPanel({
               onClick={onDismissCarry}
               title={t('bases.carryDismiss')}
               aria-label={t('bases.carryDismiss')}
-              className="shrink-0 rounded px-1 text-amber-300 hover:bg-amber-900/60"
+              className="shrink-0 rounded-sm px-1 text-amber-300 hover:bg-amber-900/60"
             >
               ×
             </button>
@@ -236,7 +236,7 @@ export default function BasesPanel({
               <col className="w-[18%]" />
               <col className="w-7" />
             </colgroup>
-            <thead className="sticky top-0 z-[1] bg-sunken text-[11.5px] text-slate-400">
+            <thead className="sticky top-0 z-1 bg-sunken text-[11.5px] text-slate-400">
               <tr>
                 <th scope="col" className="px-2.5 py-1.5 text-left font-normal">
                   {t('bases.col.base')}
@@ -382,7 +382,7 @@ export function FlightExports({
             aria-label={t('bases.export.oneSelect')}
             value={flight.blockId}
             onChange={(e) => setPicked(Number(e.target.value))}
-            className="!h-[34px] w-[6.5rem] rounded-[7px] !px-2"
+            className="h-[34px]! w-26 rounded-[7px] px-2!"
           >
             {files.map((f) => (
               <option key={f.blockId} value={f.blockId}>
@@ -481,7 +481,7 @@ export function ViewshedBox({
           title={t('bases.view.obstacleTitle')}
         >
           <span className="min-w-0 flex-1">{t('bases.view.obstacle')}</span>
-          <span className={`${fieldBox} !h-[34px] w-[5.5rem] flex-none rounded-[7px] !px-2`}>
+          <span className={`${fieldBox} h-[34px]! w-22 flex-none rounded-[7px] px-2!`}>
             <input
               type="number"
               min={0}
@@ -644,7 +644,7 @@ function BaseRow({
           <div className="flex flex-col gap-2 text-[12.5px] leading-relaxed">
             <label className="flex items-center gap-2.5 text-slate-300">
               {t('bases.radius')}
-              <span className={`${fieldBox} !h-[34px] w-[5.5rem] rounded-[7px] !px-2`}>
+              <span className={`${fieldBox} h-[34px]! w-22 rounded-[7px] px-2!`}>
                 <input
                   type="number"
                   min={0}

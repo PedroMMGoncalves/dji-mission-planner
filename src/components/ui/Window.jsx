@@ -14,7 +14,7 @@ export const BACKDROP = 'fixed inset-0 flex items-center justify-center p-4'
 
 /** A caixa da janela: opaca, com contorno e sombra (largura e altura são de cada uma). */
 export const WINDOW =
-  'flex max-h-full w-full flex-col overflow-hidden rounded-xl border bg-slate-900 text-slate-100 shadow-[0_24px_60px_rgba(0,0,0,0.6)] outline-none'
+  'flex max-h-full w-full flex-col overflow-hidden rounded-xl border bg-slate-900 text-slate-100 shadow-[0_24px_60px_rgba(0,0,0,0.6)] outline-hidden'
 
 /** Caixa do ícone do cabeçalho (configuração, ajuda). */
 export const ICON_BOX =

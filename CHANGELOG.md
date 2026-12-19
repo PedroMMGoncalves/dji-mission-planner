@@ -130,6 +130,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - No preflight, o tempo fixo soma-se ao trânsito; antes contava o maior
   dos dois.
 
+### Alterado (dependências, #124)
+
+- **Tailwind CSS 4** (era o 3.4): o tema passa do `tailwind.config.js`
+  para `src/index.css` (`@theme`), o PostCSS usa `@tailwindcss/postcss`
+  e o `autoprefixer` sai. As classes renomeadas pela versão nova foram
+  convertidas pela ferramenta oficial; o aspeto mantém-se (cor dos
+  contornos, cursor dos botões e texto de exemplo dos campos ficam como no
+  Tailwind 3, por regras em `index.css`), salvo os tons da paleta de
+  origem, ligeiramente mais vivos. O Tailwind 4 pede Safari 16.4, Chrome
+  111 ou Firefox 128, ou mais recentes.
+
 ### Corrigido (revisão da divisão por células, #115)
 
 - **Linhas sobre a fronteira das células** (#118): uma linha que caísse

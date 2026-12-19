@@ -1,12 +1,66 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
+@theme {
+  --color-slate-50: #f4f7fb;
+  --color-slate-100: #e6edf7;
+  --color-slate-200: #c8d2e1;
+  --color-slate-300: #aeb9cc;
+  --color-slate-400: #8391a8;
+  --color-slate-500: #66748f;
+  --color-slate-600: #4a5a78;
+  --color-slate-700: #27354f;
+  --color-slate-800: #1c2740;
+  --color-slate-900: #0d1424;
+  --color-slate-950: #0a0f1c;
+
+  --color-panel: #0d1424;
+  --color-surface: #111a2d;
+  --color-sunken: #0e1729;
+  --color-field: #0a1222;
+  --color-raised: #18233a;
+  --color-accent: #38bdf8;
+
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+  /* Tailwind 4 (#124): os botões deixaram de ter o cursor de mão e o texto
+     de exemplo dos campos passou a ser a cor do texto a 50 %. Ficam como
+     no Tailwind 3, que é como a interface foi desenhada. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+  }
+}
+
+@layer utilities {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
 }
 
 @layer base {
@@ -16,7 +70,7 @@ body,
   /* O mesmo anel de foco em todos os controlos, só com o teclado: os campos
      com «focus:outline-none» continuam a mostrar o foco no contorno */
   :focus-visible {
-    outline: 2px solid theme('colors.sky.400');
+    outline: 2px solid var(--color-sky-400);
     outline-offset: 2px;
   }
 }

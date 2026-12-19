@@ -286,7 +286,7 @@ export default function LayerLegend({
         >
           <span aria-hidden="true" className="flex gap-[3px]">
             {BASE_COLORS.slice(0, 3).map((c) => (
-              <span key={c} className="h-2 w-2 rounded-sm" style={{ background: c }} />
+              <span key={c} className="h-2 w-2 rounded-xs" style={{ background: c }} />
             ))}
           </span>
           {t('legend.title')}
@@ -328,7 +328,7 @@ export default function LayerLegend({
               {d.kind === 'pct' ? (
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-4 shrink-0 items-center rounded bg-slate-800 px-1 text-[10.5px] font-semibold text-slate-100"
+                  className="inline-flex h-4 shrink-0 items-center rounded-sm bg-slate-800 px-1 text-[10.5px] font-semibold text-slate-100"
                 >
                   %
                 </span>

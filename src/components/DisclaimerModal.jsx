@@ -187,7 +187,7 @@ export default function DisclaimerModal({ lang, setLang, onAccept, dismissable =
   const en = lang === 'en'
   return (
     <div
-      className={`${BACKDROP} z-[4000] bg-[rgba(3,6,14,0.82)]`}
+      className={`${BACKDROP} z-4000 bg-[rgba(3,6,14,0.82)]`}
       onClick={dismissable ? onAccept : undefined}
     >
       <div
