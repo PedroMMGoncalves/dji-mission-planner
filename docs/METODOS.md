@@ -1916,10 +1916,25 @@ do meio quando não há linhas de controlo; entra no fim de cada voo que
 ainda não a traga, sempre no sentido do plano, e o seu tempo é descontado
 ao tempo útil de todos os voos. Com um só voo não se acrescenta.
 
+**Voo de calibração.** Um oito de lados rectos, alinhado com os pontos
+cardeais e centrado no ponto escolhido (`calibrationLegs`): sobe pelo lado
+comum (N), contorna o quadrado de leste no sentido dos ponteiros (E, S, O),
+sobe outra vez pelo lado comum (N) e contorna o de oeste ao contrário
+(O, S, E). Cada canto é cortado 20 m de cada lado (ou um quarto do lado, se
+for menor), e a aeronave faz duas curvas coordenadas de 45° em vez de uma
+de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
+(`withCalibration`), ficam inteiros no primeiro voo, e com seguimento de
+terreno os seus pontos sobem a diferença entre a altura de calibração e a
+do levantamento; a ligação até à primeira linha é amostrada à altura do
+levantamento. A manobra dá os quatro rumos e as inclinações das curvas nos
+dois sentidos; não dá inclinações comandadas, que o WPML não tem.
+
 **O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
 e a uma a duas linhas de sobreposição são regras práticas: a aplicação
-gera a geometria, não garante que chega para nivelar. A velocidade máxima
-segura com o sensor e a manobra de calibração não são tratadas.
+gera a geometria, não garante que chega para nivelar. O voo de calibração
+não foi voado, e não se sabe se as inclinações das curvas chegam para o
+ajuste de compensação. A velocidade máxima segura com o sensor não é
+tratada.
 
 ## 15. Tabela de constantes e tolerâncias
 

@@ -19,7 +19,13 @@ import {
   PAYLOADS,
   withAcquisition,
 } from '../data/drones.js'
-import { repeatsFor, sensorParams, timeModelFor } from './magnetometer.js'
+import {
+  calibrationFor,
+  repeatsFor,
+  sensorParams,
+  timeModelFor,
+  withCalibration,
+} from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
 import {
   bufferDistanceMeters,
@@ -171,24 +177,28 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
 
   /* ------------------------------- plano -------------------------------- */
   const planned = valid
-    ? planArea(ring, activeCells, {
-        spacingM,
-        angleDeg: params.angle,
-        bufferPct: params.bufferPct,
-        photoIntervalM: intervalM ?? 0,
-        speed,
-        crosshatch: params.crosshatch,
-        includeNadir: Boolean(params.crosshatch && params.includeNadir),
-        overshootM,
-        tieLine,
-        tieEveryM: params.tieEveryM ?? null,
-        ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
-        photoMode,
-        holes,
-        cellHoles: activeCellHoles,
-        waypointStops: params.waypointStops,
-        lineChangeS,
-      })
+    ? withCalibration(
+        planArea(ring, activeCells, {
+          spacingM,
+          angleDeg: params.angle,
+          bufferPct: params.bufferPct,
+          photoIntervalM: intervalM ?? 0,
+          speed,
+          crosshatch: params.crosshatch,
+          includeNadir: Boolean(params.crosshatch && params.includeNadir),
+          overshootM,
+          tieLine,
+          tieEveryM: params.tieEveryM ?? null,
+          ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
+          photoMode,
+          holes,
+          cellHoles: activeCellHoles,
+          waypointStops: params.waypointStops,
+          lineChangeS,
+        }),
+        calibrationFor(params, sensor.type),
+        { speed, lineChangeS },
+      )
     : ring
       ? { error: 'invalid-ring' }
       : null

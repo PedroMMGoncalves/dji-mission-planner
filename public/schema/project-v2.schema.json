@@ -647,6 +647,32 @@
           "description": "Magnetometro: largura da margem (m).",
           "type": "number",
           "minimum": 0
+        },
+        "magCalibration": {
+          "description": "Magnetometro: voo de calibracao a cabeca do primeiro voo.",
+          "type": "boolean"
+        },
+        "magCalPlaced": {
+          "description": "Magnetometro: o ponto do voo de calibracao ja foi escolhido.",
+          "type": "boolean"
+        },
+        "magCalLon": {
+          "description": "Magnetometro: longitude do centro do voo de calibracao (graus, WGS84).",
+          "type": "number"
+        },
+        "magCalLat": {
+          "description": "Magnetometro: latitude do centro do voo de calibracao (graus, WGS84).",
+          "type": "number"
+        },
+        "magCalSideM": {
+          "description": "Magnetometro: lado de cada quadrado do oito de calibracao (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magCalHeightM": {
+          "description": "Magnetometro: altura do voo de calibracao sobre o terreno (m).",
+          "type": "number",
+          "minimum": 0
         }
       }
     },

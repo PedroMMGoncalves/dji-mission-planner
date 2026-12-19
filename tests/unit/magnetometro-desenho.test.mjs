@@ -443,3 +443,229 @@ describe('seguimento de terreno com linhas repetidas', () => {
     })
   })
 })
+
+describe('voo de calibracao', () => {
+  const centro = em(-600, 300)
+  const calParams = {
+    ...DEFAULT_PARAMS,
+    altitude: 50,
+    magCalibration: true,
+    magCalPlaced: true,
+    magCalLon: centro[0],
+    magCalLat: centro[1],
+    magCalSideM: 150,
+    magCalHeightM: 120,
+  }
+  const rumo = (seg) => (turf.bearing(seg[0], seg[1]) + 360) % 360
+  const cardeal = (seg) => ['N', 'E', 'S', 'O'][Math.round(rumo(seg) / 90) % 4]
+
+  test('um oito de oito lados: dois em cada rumo cardeal, sem inversoes nem pontos repetidos', async () => {
+    const { calibrationLegs } = await import('../../src/mission/magnetometer.js')
+    const legs = calibrationLegs({ lon: centro[0], lat: centro[1], sideM: 150 })
+    expect(legs).toHaveLength(8)
+    expect(legs.map(cardeal).join('')).toBe('NESONOSE')
+    for (const l of legs) {
+      // cada lado: 150 m menos 20 m em cada canto
+      expect(lenM(l)).toBeCloseTo(110, 0)
+      expect(Math.abs(rumo(l) - Math.round(rumo(l) / 90) * 90)).toBeLessThan(0.5)
+    }
+    const viradas = []
+    for (let i = 1; i < legs.length; i++) {
+      // cantos cortados: 28 m entre o fim de um lado e o inicio do seguinte
+      expect(turf.distance(legs[i - 1][1], legs[i][0], { units: 'meters' })).toBeCloseTo(
+        20 * Math.SQRT2,
+        0,
+      )
+      viradas.push(((rumo(legs[i]) - rumo(legs[i - 1]) + 540) % 360) - 180)
+    }
+    // sempre 90 graus: quatro a direita, depois tres a esquerda
+    expect(viradas.map((v) => Math.round(v))).toEqual([90, 90, 90, 90, -90, -90, -90])
+    // lado pequeno: o corte dos cantos encolhe com ele
+    const curto = calibrationLegs({ lon: centro[0], lat: centro[1], sideM: 10 })
+    expect(lenM(curto[0])).toBeCloseTo(20, 0)
+  })
+
+  test('calibrationFor: so com o interruptor, o ponto e um magnetometro', async () => {
+    const { calibrationFor } = await import('../../src/mission/magnetometer.js')
+    expect(calibrationFor(calParams, 'camera')).toBeNull()
+    expect(calibrationFor({ ...calParams, magCalibration: false }, 'magnetometer')).toBeNull()
+    expect(calibrationFor({ ...calParams, magCalPlaced: false }, 'magnetometer')).toBeNull()
+    expect(calibrationFor({ ...calParams, magCalLon: NaN }, 'magnetometer')).toBeNull()
+    const c = calibrationFor(calParams, 'magnetometer')
+    expect(c.legs).toHaveLength(8)
+    expect(c.heightM).toBe(120)
+    expect(c.raiseM).toBe(70)
+    // nunca abaixo da altura do levantamento
+    const baixo = calibrationFor({ ...calParams, magCalHeightM: 30 }, 'magnetometer')
+    expect(baixo.heightM).toBe(50)
+    expect(baixo.raiseM).toBe(0)
+  })
+
+  test('entra a cabeca do plano e fica no primeiro voo', async () => {
+    const { calibrationFor, withCalibration } = await import('../../src/mission/magnetometer.js')
+    const cal = calibrationFor(calParams, 'magnetometer')
+    const semCal = generateFlightLines(ring, { ...base, tieLine: true, tieEveryM: 250 })
+    const plan = withCalibration(semCal, cal, { speed: 10, lineChangeS: 41 })
+    expect(plan.calLines).toBe(8)
+    expect(plan.lines.slice(0, 8)).toEqual(cal.legs)
+    expect(plan.tieStartLine).toBe(semCal.tieStartLine + 8)
+    expect(plan.waypoints).toHaveLength(semCal.waypoints.length + 16)
+    expect(plan.stats.lineCount).toBe(semCal.stats.lineCount + 8)
+    // o oito: 8 lados de 110 m a 10 m/s e 7 cantos a meio tempo de mudanca,
+    // mais a ida ate a primeira linha
+    const extra = plan.stats.flightTimeS - semCal.stats.flightTimeS
+    expect(extra).toBeGreaterThan(88 + 7 * 20.5)
+    expect(extra).toBeLessThan(88 + 7 * 20.5 + 41 + 120)
+    // sem pedido, com erro ou num mosaico: o plano como veio
+    expect(withCalibration(semCal, null, { speed: 10, lineChangeS: 41 })).toBe(semCal)
+    const erro = { error: 'x' }
+    expect(withCalibration(erro, cal, { speed: 10, lineChangeS: 41 })).toBe(erro)
+    const celulas = { ...semCal, cellPlans: [] }
+    expect(withCalibration(celulas, cal, { speed: 10, lineChangeS: 41 })).toBe(celulas)
+
+    const mag = { magOverlapLines: 1, magReferenceLine: true }
+    const blocks = planBlocks(plan, {
+      split: { mode: 'lines', reservePct: 0 },
+      batteryMin: 25,
+      speed: 10,
+      spacingM: 50,
+      overshootM: 20,
+      lineChangeS: 41,
+      overheadS: 390,
+      ...repeatsFor(mag, 'magnetometer', plan),
+    })
+    expect(blocks.length).toBeGreaterThan(1)
+    // so o primeiro voo traz o oito, e a cabeca
+    expect(blocks[0].lines.slice(0, 8)).toEqual(cal.legs)
+    for (const b of blocks.slice(1)) expect(b.lines.some((s) => cal.legs.includes(s))).toBe(false)
+    // a sobreposicao e os trocos de controlo ignoram os lados do oito
+    expect(cal.legs.includes(blocks[1].lines[0])).toBe(false)
+    const yM = (p) => (p[1] - lat0) * 110574
+    const survey0 = blocks[0].lines.slice(8, blocks[0].controlFrom)
+    const c0 = blocks[0].lines[blocks[0].controlFrom]
+    expect(Math.max(yM(c0[0]), yM(c0[1]))).toBeLessThan(
+      Math.max(...survey0.map((s) => yM(s[0]))) + 25,
+    )
+    // a linha de referencia continua a ser a linha de controlo central
+    expect(repeatsFor(mag, 'magnetometer', plan).referenceLine).toBe(plan.tieStartLine + 2)
+    const semControlo = withCalibration(generateFlightLines(ring, base), cal, {
+      speed: 10,
+      lineChangeS: 41,
+    })
+    expect(repeatsFor(mag, 'magnetometer', semControlo).referenceLine).toBe(
+      8 + Math.floor((semControlo.lines.length - 8) / 2),
+    )
+    // tabela: oito entradas de calibracao, sem corte de prolongamento
+    const rows = lineTable(plan, { blocks, overshootM: 20 })
+    const calRows = rows.filter((r) => r.type === 'calibration')
+    expect(calRows).toHaveLength(8)
+    expect(calRows.every((r) => r.flight === String(blocks[0].id))).toBe(true)
+    for (const r of calRows) expect(r.usefulM).toBeCloseTo(r.flownM, 6)
+  })
+
+  test('com relevo, o oito voa a sua altura e o levantamento a dele', async () => {
+    const { calibrationFor, withCalibration } = await import('../../src/mission/magnetometer.js')
+    const { planTerrainFollow } = await import('../../src/mission/terrainFollow.js')
+    const cal = calibrationFor(calParams, 'magnetometer')
+    const plan = withCalibration(generateFlightLines(ring, base), cal, {
+      speed: 10,
+      lineChangeS: 41,
+    })
+    const terrain = { elevationAt: () => 100, bbox: [-9.3, 38.5, -9.0, 38.9] }
+    const one = planTerrainFollow(terrain, plan, { refElev: 100, agl: 50, toleranceM: 5 })
+    expect(one.error).toBeUndefined()
+    const nCal = one.perLine.slice(0, 8).reduce((a, n) => a + n, 0)
+    for (const w of one.waypoints.slice(0, nCal)) expect(w[2]).toBeCloseTo(120, 6)
+    for (const w of one.waypoints.slice(nCal)) expect(w[2]).toBeCloseTo(50, 6)
+    // dividido em voos: so o primeiro sobe
+    const blocks = planBlocks(plan, {
+      split: { mode: 'lines', reservePct: 0 },
+      batteryMin: 25,
+      speed: 10,
+      spacingM: 50,
+      overshootM: 20,
+      lineChangeS: 41,
+      overheadS: 390,
+      ...repeatsFor({ magOverlapLines: 1 }, 'magnetometer', plan),
+    })
+    const res = planTerrainFollow(terrain, plan, { blocks, refElev: 100, agl: 50, toleranceM: 5 })
+    const b0 = res.blocks3[0]
+    const n0 = b0.perLine.slice(0, 8).reduce((a, n) => a + n, 0)
+    for (const w of b0.waypoints.slice(0, n0)) expect(w[2]).toBeCloseTo(120, 6)
+    for (const w of b0.waypoints.slice(n0)) expect(w[2]).toBeCloseTo(50, 6)
+    for (const b of res.blocks3.slice(1))
+      for (const w of b.waypoints) expect(w[2]).toBeCloseTo(50, 6)
+  })
+
+  test('tempo: uma mudanca sem inversao conta metade do tempo medido', () => {
+    const a = [em(0, 0), em(1000, 0)]
+    const volta = [em(1000, 50), em(0, 50)]
+    const perp = [em(1020, 20), em(1020, 520)]
+    const t180 = measuredLinesTimeS([a, volta], { speed: 10, lineChangeS: 41 })
+    const t90 = measuredLinesTimeS([a, perp], { speed: 10, lineChangeS: 41 })
+    expect(t180 - 200).toBeCloseTo(41, 0)
+    expect(t90 - 150).toBeCloseTo(20.5, 0)
+  })
+
+  test('preflight: sem ponto, num mosaico e no plano', () => {
+    const plan = generateFlightLines(ring, base)
+    const ctx = {
+      plan,
+      blocks: null,
+      speed: 10,
+      batteryMin: 200,
+      reservePct: 0,
+      terrainFollow: { enabled: true },
+      terrainCovers: true,
+      terrainResult: {},
+    }
+    const mag = {
+      overshootM: 20,
+      cutS: 2,
+      lineChangeS: 41,
+      overheadMin: 6.5,
+      shortLines: 0,
+      altitudeM: 50,
+      spacingM: 50,
+      objective: 'map',
+      minSourceM: 50,
+      controlEvery: 5,
+      margin: true,
+      flights: 1,
+    }
+    const run = (calibration) =>
+      codes(preflightArea({ ...ctx, magnetometer: { ...mag, calibration } })).filter((c) =>
+        /mag-cal/.test(c),
+      )
+    expect(run({ on: false })).toEqual([])
+    expect(run({ on: true, placed: false })).toEqual(['warn:mag-cal-unplaced'])
+    expect(run({ on: true, placed: true, applied: false })).toEqual(['warn:mag-cal-cells'])
+    expect(run({ on: true, placed: true, applied: true, sideM: 150, heightM: 120 })).toEqual([
+      'info:mag-cal',
+    ])
+  })
+})
+
+describe('voo de calibracao e tempo util curto', () => {
+  test('o oito nunca se parte: fica inteiro no primeiro voo', async () => {
+    const { calibrationLegs, withCalibration } = await import('../../src/mission/magnetometer.js')
+    const c = em(-600, 300)
+    const cal = { legs: calibrationLegs({ lon: c[0], lat: c[1], sideM: 150 }), raiseM: 70 }
+    const plan = withCalibration(generateFlightLines(ring, base), cal, {
+      speed: 10,
+      lineChangeS: 41,
+    })
+    // tempo util minimo (60 s): cada linha encheria um voo
+    const blocks = planBlocks(plan, {
+      split: { mode: 'lines', reservePct: 0 },
+      batteryMin: 1,
+      speed: 10,
+      spacingM: 50,
+      overshootM: 20,
+      lineChangeS: 41,
+      overheadS: 0,
+    })
+    expect(blocks[0].lines.slice(0, 8)).toEqual(cal.legs)
+    for (const b of blocks.slice(1)) expect(b.lines.some((s) => cal.legs.includes(s))).toBe(false)
+  })
+})

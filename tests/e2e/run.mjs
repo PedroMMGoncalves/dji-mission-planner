@@ -8458,6 +8458,60 @@ await scenario('magnetometro-desenho', async () => {
         Math.max(...linhas.map((l) => Number(l[9]))) + 150,
     `${comMargem.filter((l) => l[2] === 'line').length} linhas`,
   )
+  // voo de calibração: interruptor, ponto escolhido com um clique no mapa,
+  // e o oito à cabeça do primeiro voo, mais alto do que o levantamento
+  await openDrawer(page, 'voo')
+  await label(page, /Margem à volta da área|Margin around the area/).uncheck()
+  await label(page, /Voo de calibração|Calibration flight/).check()
+  check(
+    'calibração: ligada sem ponto, diz que falta escolhê-lo',
+    /por escolher|No point yet/.test(await page.getByTestId('mag-cal-point').innerText()),
+  )
+  // bem acima do levantamento, para a diferença se ler sobre o relevo
+  await escreve('mag-cal-height', 500)
+  await page.getByTestId('mag-cal-pick').click()
+  await closeDrawer(page)
+  await clickMap(page, (RECT_M.x0 + RECT_M.x1) / 2, (RECT_M.y0 + RECT_M.y1) / 2)
+  await page.waitForTimeout(1200)
+  await exportReady(page)
+  const comCal = await linhasCsv('desenho-linhas-3.csv')
+  const cal = comCal.filter((l) => l[2] === 'calibration')
+  const rumos = cal.map((l) => Math.round(Number(l[8]) / 90) % 4)
+  check(
+    'calibração: oito lados à cabeça do primeiro voo, dois em cada rumo cardeal',
+    cal.length === 8 &&
+      comCal.slice(0, 8).every((l) => l[2] === 'calibration' && l[3] === comCal[0][3]) &&
+      [0, 1, 2, 3].every((r) => rumos.filter((x) => x === r).length === 2),
+    `${cal.length} lados, rumos ${cal.map((l) => l[8]).join(' ')}`,
+  )
+  const calCodes = await codigos()
+  check(
+    'calibração: nota no preflight, sem bloqueios',
+    calCodes.includes('mag-cal') && semBloqueio(await pillText(page)),
+    calCodes.filter((c) => /^mag-cal/.test(c)).join(','),
+  )
+  const zipCal = /\(ZIP\)/.test(await headerExport(page).innerText())
+  const rotasCal = await readRoutes(
+    await exportKmz(page, join(OUT, zipCal ? 'desenho-cal-voos.zip' : 'desenho-cal.kmz')),
+  )
+  const alturas = (wpml) =>
+    [...wpml.matchAll(/<wpml:executeHeight>([-\d.]+)</g)].map((m) => Number(m[1]))
+  const h0 = alturas(rotasCal[0].wpml)
+  const modos0 = turnModes(rotasCal[0].wpml)
+  check(
+    'calibração: o primeiro KMZ começa mais alto (o oito) e desce para o levantamento, sem paragens a meio',
+    h0.length > 16 &&
+      Math.min(...h0.slice(0, 16)) > Math.max(...h0.slice(-4)) + 200 &&
+      modos0.slice(1, -1).every((m) => m === 'coordinateTurn') &&
+      !/<wpml:actionGroup>/.test(rotasCal[0].wpml),
+    `início ${h0
+      .slice(0, 3)
+      .map((h) => h.toFixed(0))
+      .join(',')} m, fim ${h0
+      .slice(-2)
+      .map((h) => h.toFixed(0))
+      .join(',')} m`,
+  )
   // camadas de geologia do LNEG, no controlo de camadas do mapa
   const camadas = await page
     .locator('.leaflet-control-layers-overlays label')
