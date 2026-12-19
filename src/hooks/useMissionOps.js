@@ -10,7 +10,8 @@ import { convexHull } from '../mission/baseLayout.js'
 import { flightsVsSets } from '../mission/equipment.js'
 import { opsSummary } from '../mission/opsSummary.js'
 import { blockWorstTransitM, blockWorstVlosM } from '../mission/takeoffZones.js'
-import { aggregatePlans, distanceToArea } from '../utils/geo.js'
+import { timeModelFor } from '../mission/magnetometer.js'
+import { aggregatePlans, distanceToArea, selfTransitM } from '../utils/geo.js'
 
 export function useMissionOps({
   hw,
@@ -29,7 +30,14 @@ export function useMissionOps({
 }) {
   const { drone, equipment, missionBatteryType, batteryMin } = hw
   const { bases } = basesState
-  const { speed } = areaParams
+  const { speed, params: areaP } = areaParams
+  // modelo de tempo medido (magnetómetro): tempo fixo de descolagem e
+  // aterragem, que gasta bateria, e tempo no chão, que não gasta (#94)
+  const { overheadS: fixedS, groundS } = useMemo(
+    () => timeModelFor(areaP ?? {}, hw.sensor?.type),
+    [areaP, hw.sensor?.type],
+  )
+  const measured = hw.sensor?.type === 'magnetometer'
   const { corridorSpeed } = corridor
   const { orbitPlan } = orbit
   const { facePlan } = face
@@ -146,12 +154,19 @@ export function useMissionOps({
         : 1
     if (missionMode === 'area') {
       const n = blocks?.length ?? 0
-      const transitS = areaRouteOps?.transitS ?? transit(areaBaseDistance, speed)
+      // sem base marcada, o magnetómetro conta o trânsito do centro do voo
+      const transitS =
+        areaRouteOps?.transitS ??
+        (measured && !areaBaseDistance && speed > 0
+          ? selfTransitM(planOk?.lines ?? []) / speed
+          : transit(areaBaseDistance, speed))
       return opsSummary({
         blocks: n ? blocks : null,
         byBlock: baseLayout?.byBlock ?? null,
         singleTimeS: planOk?.stats?.flightTimeS ?? null,
         singleTransitS: transitS,
+        singleOverheadS: fixedS,
+        groundS,
         usefulMin: batteryMin,
         bases: bases.length,
         sets: flightsOf(n || singleFlights(planOk?.stats?.flightTimeS, transitS)),
@@ -206,6 +221,9 @@ export function useMissionOps({
     corridorFlightOps,
     circularRouteOps,
     speed,
+    measured,
+    fixedS,
+    groundS,
     batteryMin,
     bases.length,
     circularBlocks,
@@ -232,7 +250,11 @@ export function useMissionOps({
                 blocks: blocks?.length
                   ? blocks.map((b) => ({
                       timeS: b.timeS,
-                      transitS: baseLayout?.byBlock?.[b.id]?.transitS ?? b.transitS ?? 0,
+                      transitS:
+                        (baseLayout?.byBlock?.[b.id]?.transitS ??
+                          b.selfTransitS ??
+                          b.transitS ??
+                          0) + (b.overheadS ?? 0),
                     }))
                   : null,
               }

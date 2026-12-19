@@ -300,11 +300,13 @@ montada; o R3 voa nos pés da aeronave com o suporte do gimbal vazio. Se a
 H30 não for aceite, a alternativa a tentar é a câmara que o Pilot 2
 escrever num ficheiro de referência sem payload.
 
-**Modelo de tempo.** Os 41 s por mudança de linha e os 6,5 min fixos por
-voo saíram de um só levantamento (10 m/s, linhas a 50 m, 18 mudanças de
-linha entre 40 e 43 s, 6 a 7 min por voo fora das linhas). O total que o
-modelo dá para esse voo (40,9 min) coincide com o medido (41 min) por
-construção: é coerência, não validação. A validar com um levantamento a
+**Modelo de tempo.** Os 41 s por mudança de linha e o tempo de cada voo
+fora das linhas saíram de um só levantamento (10 m/s, linhas a 50 m, 18
+mudanças de linha entre 40 e 43 s, 6 a 7 min por voo fora das linhas). A
+repartição desse tempo em descolagem e aterragem (3,5 min), trânsito e
+tempo no chão (2 min) não foi medida parcela a parcela: o trânsito vem da
+distância e o resto por diferença. O total que o modelo dá para esse voo
+coincide com o medido por construção: é coerência, não validação. A validar com um levantamento a
 outra velocidade e a outro espaçamento.
 
 **Desenho do levantamento.** As linhas de controlo, a sobreposição entre

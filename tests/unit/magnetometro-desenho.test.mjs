@@ -10,6 +10,7 @@
 import { describe, expect, test } from 'vitest'
 import * as turf from '@turf/turf'
 import { layoutBlocks } from '../../src/mission/baseLayout.js'
+import { opsSummary } from '../../src/mission/opsSummary.js'
 import { planBlocks } from '../../src/mission/blocks.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
 import {
@@ -29,6 +30,7 @@ import {
   extraControlColumns,
   generateFlightLines,
   measuredLinesTimeS,
+  selfTransitM,
 } from '../../src/utils/geo.js'
 
 const lat0 = 38.7
@@ -153,7 +155,7 @@ describe('voos: sobreposicao e linha de referencia', () => {
     spacingM: 50,
     overshootM: 20,
     lineChangeS: 41,
-    overheadS: 390,
+    overheadS: 210,
   }
   const mag = { magOverlapLines: 1, magReferenceLine: true }
 
@@ -217,8 +219,8 @@ describe('voos: sobreposicao e linha de referencia', () => {
         const prev = blocks[i - 1]
         expect(b.lines[0]).toBe(prev.lines[prev.controlFrom - 1])
       }
-      // cabe no tempo util (25 min menos os 6,5 fixos), com a folga de uma ligacao
-      expect(b.timeS).toBeLessThan((25 - 6.5) * 60 + 120)
+      // cabe no tempo util (25 min menos os 3,5 fixos), com a folga de uma ligacao
+      expect(b.timeS).toBeLessThan((25 - 3.5) * 60 + 120)
     })
     // todas as linhas do levantamento sao voadas
     const voadas = new Set(blocks.flatMap((b) => b.lines.slice(0, b.controlFrom)))
@@ -226,17 +228,21 @@ describe('voos: sobreposicao e linha de referencia', () => {
   })
 
   test('cada voo enche o tempo util: fecha so quando a linha seguinte nao cabe (#94)', () => {
-    const usefulS = (25 - 6.5) * 60
+    const usefulS = (25 - 3.5) * 60
     for (const ring2 of [ring, [em(0, 0), em(1200, 0), em(900, 550), em(200, 650)]]) {
       const p = generateFlightLines(ring2, { ...base, tieLine: true, tieEveryM: 250 })
       const blocks = planBlocks(p, { ...opts, ...repeatsFor(mag, 'magnetometer', p) })
       expect(blocks.length).toBeGreaterThan(1)
       blocks.forEach((b, i) => {
-        // nunca acima do tempo util menos o tempo fixo
-        expect(b.timeS).toBeLessThanOrEqual(usefulS + 1)
+        // a rota mais o transito (do centro do voo, sem bases) nunca passa
+        // do tempo util menos o tempo fixo
+        const air = b.timeS + b.selfTransitS
+        expect(b.selfTransitS).toBeGreaterThan(0)
+        expect(b.overheadS).toBe(210)
+        expect(air).toBeLessThanOrEqual(usefulS + 1)
         // e, salvo o ultimo, cheio: falta menos do que uma linha comprida e
         // os seus cruzamentos (cerca de 4 min nesta area)
-        if (i < blocks.length - 1) expect(b.timeS).toBeGreaterThan(usefulS - 240)
+        if (i < blocks.length - 1) expect(air).toBeGreaterThan(usefulS - 240)
       })
     }
   })
@@ -447,7 +453,7 @@ describe('seguimento de terreno com linhas repetidas', () => {
       spacingM: 50,
       overshootM: 20,
       lineChangeS: 41,
-      overheadS: 390,
+      overheadS: 210,
       ...repeatsFor({ magOverlapLines: 1, magReferenceLine: true }, 'magnetometer', plan),
     })
     // relevo sintetico: uma rampa de 10 % para leste
@@ -565,7 +571,7 @@ describe('voo de calibracao', () => {
       spacingM: 50,
       overshootM: 20,
       lineChangeS: 41,
-      overheadS: 390,
+      overheadS: 210,
       ...repeatsFor(mag, 'magnetometer', plan),
     })
     expect(blocks.length).toBeGreaterThan(1)
@@ -619,7 +625,7 @@ describe('voo de calibracao', () => {
       spacingM: 50,
       overshootM: 20,
       lineChangeS: 41,
-      overheadS: 390,
+      overheadS: 210,
       ...repeatsFor({ magOverlapLines: 1 }, 'magnetometer', plan),
     })
     const res = planTerrainFollow(terrain, plan, { blocks, refElev: 100, agl: 50, toleranceM: 5 })
@@ -720,7 +726,7 @@ describe('tabela das linhas: identificacao e condicoes planeadas (#88)', () => {
       spacingM: 50,
       overshootM: 20,
       lineChangeS: 41,
-      overheadS: 390,
+      overheadS: 210,
     })
     const kmzByBlock = Object.fromEntries(blocks.map((b) => [b.id, `m_A-${b.id}.kmz`]))
     const rows = lineTable(plan, {
@@ -818,9 +824,9 @@ describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo
     spacingM: 50,
     overshootM: 20,
     lineChangeS: 41,
-    overheadS: 390,
+    overheadS: 210,
   }
-  const budgetS = (25 - 6.5) * 60
+  const budgetS = (25 - 3.5) * 60
   const flights = (r, mag, extra = {}) => {
     const plan = generateFlightLines(r, { ...base, tieLine: true, tieEveryM: 250, ...extra })
     const o = { ...opts, ...extra }
@@ -858,7 +864,7 @@ describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo
       { tieEveryM: 150, batteryMin: 15 },
     )
     expect(blocks.length).toBeGreaterThan(2)
-    for (const b of blocks) expect(b.timeS).toBeLessThanOrEqual((15 - 6.5) * 60 + 0.5)
+    for (const b of blocks) expect(b.timeS).toBeLessThanOrEqual((15 - 3.5) * 60 + 0.5)
   })
 
   test('#100: o ultimo voo nao fica com uma so linha', () => {
@@ -994,7 +1000,7 @@ describe('revisao #99: tabela das linhas', () => {
     spacingM: 50,
     overshootM: 20,
     lineChangeS: 41,
-    overheadS: 390,
+    overheadS: 210,
     tiePerBlock: true,
   }
 
@@ -1076,5 +1082,77 @@ describe('revisao #99: tabela das linhas', () => {
     const cut = planBlocks(cal, { ...opts, batteryMin: 15 })
     expect(cut.length).toBeGreaterThan(1)
     expect(cut.map((b) => Boolean(b.calibration))).toEqual(cut.map((_, i) => i === 0))
+  })
+})
+
+describe('#94: descolagem e aterragem, transito e tempo no chao', () => {
+  const opts = {
+    split: { mode: 'lines', reservePct: 0 },
+    batteryMin: 25,
+    speed: 10,
+    spacingM: 50,
+    overshootM: 20,
+    lineChangeS: 41,
+    overheadS: 210,
+    tiePerBlock: true,
+  }
+  const plan = generateFlightLines(ring, { ...base, tieLine: true, tieEveryM: 250 })
+
+  test('selfTransitM: do centro do voo, ou da base mais proxima', () => {
+    const lines = [
+      [em(0, 0), em(1000, 0)],
+      [em(1000, 100), em(0, 100)],
+    ]
+    // centro em (500, 50): 502 m ate ao inicio e 502 m de volta
+    expect(selfTransitM(lines)).toBeCloseTo(2 * Math.hypot(500, 50), -1)
+    // base no inicio da primeira linha: so a volta, do fim da ultima (100 m)
+    expect(selfTransitM(lines, [em(0, 0), em(5000, 5000)])).toBeCloseTo(100, -1)
+    expect(selfTransitM([])).toBe(0)
+    expect(selfTransitM(lines, [null])).toBeCloseTo(2 * Math.hypot(500, 50), -1)
+  })
+
+  test('com a base longe, os voos levam menos linhas', () => {
+    const perto = planBlocks(plan, opts)
+    const longe = planBlocks(plan, { ...opts, basePoints: [em(500, -3000)] })
+    expect(longe.length).toBeGreaterThan(perto.length)
+    for (const b of longe) {
+      // 3 km para cada lado a 10 m/s: perto de 10 min de transito
+      expect(b.selfTransitS).toBeGreaterThan(500)
+      expect(b.timeS + b.selfTransitS).toBeLessThanOrEqual((25 - 3.5) * 60 + 1)
+    }
+  })
+
+  test('resumo: tempo no ar contra o tempo util; o tempo no chao so entra no total', () => {
+    const blocks = planBlocks(plan, opts)
+    const r = opsSummary({ blocks, usefulMin: 25, groundS: 120 })
+    const worst = blocks.reduce((m, b) => Math.max(m, b.timeS + b.selfTransitS + 210), 0)
+    expect(r.longest.timeS).toBeCloseTo(worst, 6)
+    expect(r.longest.routeS).toBeLessThan(r.longest.timeS - 210)
+    expect(r.longestFrac).toBeLessThanOrEqual(1)
+    const air = blocks.reduce((m, b) => m + b.timeS + b.selfTransitS + 210, 0)
+    expect(r.totalS).toBeCloseTo(air + 120 * blocks.length, 6)
+    // rota unica: o tempo fixo e o transito somam-se a rota
+    const um = opsSummary({ singleTimeS: 600, singleTransitS: 60, singleOverheadS: 210 })
+    expect(um.longest).toEqual({ label: null, timeS: 870, routeS: 600 })
+  })
+
+  test('preflight: o tempo fixo soma-se ao transito, ja nao e o maior dos dois', () => {
+    const blocks = planBlocks(plan, opts)
+    const worst = blocks.reduce((m, b) => Math.max(m, b.timeS + b.selfTransitS + 210), 0)
+    const run = (batteryMin) =>
+      preflightArea({
+        plan,
+        blocks,
+        batteryMin,
+        speed: 10,
+        flightOverheadS: 210,
+        terrainFollow: { enabled: false },
+      })
+        .filter((i) => i.code === 'battery-block')
+        .map((i) => i.params.min)
+    expect(run(worst / 60 + 0.2)).toEqual([])
+    const over = run(worst / 60 - 0.2)
+    expect(over.length).toBeGreaterThan(0)
+    expect(Math.max(...over)).toBeCloseTo(worst / 60, 0)
   })
 })

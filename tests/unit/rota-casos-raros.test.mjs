@@ -189,7 +189,7 @@ describe('auxiliares com entradas em falta', () => {
     })
     // o trânsito da disposição por bases antes do do bloco; o bloco 2 só tem trânsito
     expect(r).toMatchObject({ flights: 2, totalS: 705, level: 'ok' })
-    expect(r.longest).toEqual({ label: 'A-1', timeS: 660 })
+    expect(r.longest).toMatchObject({ label: 'A-1', timeS: 660 })
     expect(r.longestFrac).toBeCloseTo(660 / 1200, 12)
     expect(opsSummary({ blocks: [], singleTimeS: null })).toBeNull()
   })
