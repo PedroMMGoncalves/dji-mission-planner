@@ -353,7 +353,8 @@ export function usePreflight({
     const overshootM = Math.max(0, params.overshoot || 0)
     const { lineChangeS, overheadS } = timeModelFor(params, sensor.type)
     let shortLines = 0
-    for (const seg of planOk?.lines ?? []) {
+    // (os lados da manobra de calibração não são linhas do levantamento, #108)
+    for (const seg of (planOk?.lines ?? []).slice(planOk?.calLines > 0 ? planOk.calLines : 0)) {
       const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
       if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
     }
@@ -365,7 +366,9 @@ export function usePreflight({
       overshootM,
       underCrossed: crossings.under,
       surveyLines: crossings.lines,
-      cutS: params.magCutS,
+      // o corte que o prolongamento dá de facto: o parâmetro está limitado
+      // em metros, e a velocidades altas dá menos segundos do que o pedido (#108)
+      cutS: speed > 0 && overshootM > 0 ? overshootM / speed : params.magCutS,
       lineChangeS,
       overheadMin: overheadS / 60,
       shortLines,
@@ -389,7 +392,7 @@ export function usePreflight({
       },
       flights: blocks?.length ?? 1,
     }
-  }, [sensor.type, params, planOk, spacing, split.mode, blocks])
+  }, [sensor.type, params, planOk, spacing, split.mode, blocks, speed])
   const lidarRange = useMemo(
     () =>
       sensor.type === 'lidar' && payload.minRangeM > 0

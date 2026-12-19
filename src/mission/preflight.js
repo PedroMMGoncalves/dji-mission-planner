@@ -757,6 +757,7 @@ function magnetometerItems(c, tf) {
       item('warn', 'mag-short-lines', {
         n: m.shortLines,
         over: round1(m.overshootM),
+        min: round1(2 * m.overshootM),
       }),
     )
   out.push(...magDesignItems(m))

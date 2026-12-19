@@ -761,8 +761,11 @@ function headingChangeDeg(waypoints, i) {
  */
 function coordinatedTurnAt(waypoints, i, maxDampingM, cornerM = null) {
   if (i === 0 || i === waypoints.length - 1) return null
-  const prev = routeLengthM([waypoints[i - 1], waypoints[i]])
-  const next = routeLengthM([waypoints[i], waypoints[i + 1]])
+  // pelo comprimento na horizontal (#108): a três dimensões, um troço curto
+  // com desnível recebia dois amortecimentos que somados passavam o troço
+  const flat = (a, b) => routeLengthM([a.slice(0, 2), b.slice(0, 2)])
+  const prev = flat(waypoints[i - 1], waypoints[i])
+  const next = flat(waypoints[i], waypoints[i + 1])
   const corner =
     isNum(cornerM) && cornerM > 0 && headingChangeDeg(waypoints, i) > PASS_COLLINEAR_DEG
   const max = corner ? Math.min(maxDampingM, cornerM) : maxDampingM

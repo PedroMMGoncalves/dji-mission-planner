@@ -1199,7 +1199,8 @@ export default function MissionReport({
   const gsdExtra = gsdRange != null && gsdRange !== f2(gsd) ? ` (${gsdRange})` : null
   const paramRows = [
     [L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel), fmt(p.altitude, 0, 'm')],
-    [L(UI.pGsd), fmt(gsd, 2, 'cm/px'), gsdExtra],
+    // um magnetómetro não tem GSD (#108)
+    ...(sensor?.type === 'magnetometer' ? [] : [[L(UI.pGsd), fmt(gsd, 2, 'cm/px'), gsdExtra]]),
     [L(UI.pSpeed), fmt(p.speed, 1, 'm/s')],
     ...(p.spacingMode === 'manual'
       ? [[L(UI.pManualSpacing), fmt(p.manualSpacing, 1, 'm')]]
@@ -1769,7 +1770,7 @@ export default function MissionReport({
                 ...(camera
                   ? [
                       [
-                        L(sensor?.type === 'lidar' ? UI.sensor : UI.camera),
+                        L(sensor?.type === 'camera' ? UI.camera : UI.sensor),
                         sensor?.type === 'camera' && fin(sensor.focalLength)
                           ? `${camera} · ${L(UI.focal, { f: sensor.focalLength })}`
                           : camera,
@@ -1974,7 +1975,9 @@ export default function MissionReport({
                   [t('stats.lines'), fmtInt(stats.lineCount)],
                   [t('stats.waypoints'), fmtInt(stats.waypointCount)],
                   [t('stats.totalDist'), `${fmtKm(stats.pathLengthM)} km`],
-                  [t('stats.photos'), fmtInt(stats.photoCount)],
+                  ...(sensor?.type === 'magnetometer'
+                    ? []
+                    : [[t('stats.photos'), fmtInt(stats.photoCount)]]),
                   [t('stats.missionTime'), fmtTime(stats.flightTimeS)],
                 ].map(([k, v]) => (
                   <div
