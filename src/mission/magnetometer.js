@@ -48,6 +48,13 @@ export function magCornerDampingM(overshootM) {
 export const isMagnetometer = (sensorType) => sensorType === 'magnetometer'
 
 /**
+ * Velocidade a que o MagDrone R3, fixo ao trem, foi voado (m/s): o único
+ * levantamento de que há dados. Acima dela nem a montagem nem o modelo de
+ * tempo foram confirmados, e o preflight avisa (#87).
+ */
+export const MAG_VALIDATED_SPEED = 10
+
+/**
  * Prolongamento de cada linha (m): o tempo cortado no processamento vezes a
  * velocidade, dentro dos limites do parâmetro.
  * @param {number} cutS segundos cortados em cada extremo

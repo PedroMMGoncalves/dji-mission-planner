@@ -133,6 +133,10 @@ export const DEFAULT_SPLIT = {
   // tecto do lado do bloco por bateria, quando escrito à mão; por omissão
   // vale a distância VLOS da aeronave (maxSideFor)
   maxSide: 500,
+  // zonas de exclusão a não sobrevoar: índices em `holes` (as outras são
+  // zonas a não levantar) e a distância mínima da rota a elas (noFly.js)
+  noFlyZones: [],
+  noFlyMarginM: 10,
   tileSize: 250, // lado dos quadrados do mosaico (m)
   tileOrientation: 0, // azimute da malha do mosaico (quando não segue as faixas)
   // quadrados com as arestas paralelas às linhas de voo (mosaicOrientationForLines)

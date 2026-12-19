@@ -1029,6 +1029,10 @@ export function generateFlightLines(ring, options) {
     // tempo medido por mudança de linha (measuredLinesTimeS); null = o
     // modelo das inversões com paragem
     lineChangeS = null,
+    // anéis em que nenhuma linha pode entrar (as zonas a não sobrevoar com a
+    // sua margem, src/mission/noFly.js): limitam o prolongamento que dá às
+    // linhas de controlo o comprimento mínimo
+    keepOut = null,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
   // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
@@ -1327,14 +1331,43 @@ export function generateFlightLines(ring, options) {
       const mX = CONTROL_END_MARGIN_M * perM
       const dyM = CONTROL_END_MARGIN_M / M_PER_DEG_LAT
       const minLenY = CONTROL_MIN_M / M_PER_DEG_LAT
+      // os intervalos de y que cada anel a evitar ocupa na coluna x
+      const keepRings = (keepOut ?? [])
+        .filter((r) => Array.isArray(r) && r.length >= 3)
+        .map(
+          (r) => turf.transformRotate(ringToPolygon(r), delta, { pivot }).geometry.coordinates[0],
+        )
+      const blocked = (x) => {
+        const out = []
+        for (const r of keepRings) {
+          const cuts = []
+          for (let i = 0; i + 1 < r.length; i++) {
+            const [x1, y1] = r[i]
+            const [x2, y2] = r[i + 1]
+            if (x1 > x !== x2 > x) cuts.push(y1 + ((x - x1) * (y2 - y1)) / (x2 - x1))
+          }
+          cuts.sort((p, q) => p - q)
+          for (let i = 0; i + 1 < cuts.length; i += 2) out.push([cuts[i], cuts[i + 1]])
+        }
+        return out
+      }
       const seg = (x, ya, yb) => {
         const pad = Math.max(0, (minLenY - (yb - ya)) / 2)
-        const a = ya - pad
-        const b = yb + pad
+        let a = ya - pad
+        let b = yb + pad
+        let lo = a - dyOver
+        let hi = b + dyOver
+        // o prolongamento pára no anel a evitar, e o troço útil recua com ele
+        for (const [u, v] of blocked(x)) {
+          if (u >= yb && u < hi) hi = u
+          if (v <= ya && v > lo) lo = v
+        }
+        a = Math.max(a, Math.min(ya, lo + dyOver))
+        b = Math.min(b, Math.max(yb, hi - dyOver))
         return {
           ext: [
-            [x, a - dyOver],
-            [x, b + dyOver],
+            [x, Math.min(a, lo)],
+            [x, Math.max(b, hi)],
           ],
           core: [
             [x, a],

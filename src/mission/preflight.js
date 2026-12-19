@@ -6,7 +6,7 @@
  * `params` da mensagem. Lógica pura; o App só a mostra e usa os bloqueios
  * para desactivar o botão.
  */
-import { magAssessment } from './magnetometer.js'
+import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { selfTransitM } from '../utils/geo.js'
 import {
   DEFAULT_WPML_VERSION,
@@ -464,6 +464,9 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {{overshootM: number, cutS: number, lineChangeS: number, overheadMin: number,
  *   shortLines: number, unsupportedMode?: boolean}|null} [c.magnetometer] levantamento
  *   com magnetómetro (só com esse sensor)
+ * @param {{zones: number, marginM: number, stripM: number, lostHa: number, crossings: number,
+ *   at: number[]|null, flight: string|null, transit: number}|null} [c.noFly] zonas a não
+ *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86)
  * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
  * @param {{minRangeM: number, altitudeM: number}|null} [c.lidarRange] distância mínima de
  *   detecção do LiDAR e a altura de voo
@@ -584,6 +587,7 @@ export function preflightArea(c) {
   out.push(...wpmlVersionItems(c))
   out.push(...customEnumItems(c))
   out.push(...pairItems(c))
+  out.push(...noFlyItems(c, tf))
   out.push(...magnetometerItems(c, tf))
   out.push(...lidarRangeItems(c))
   out.push(item('info', 'heights-relative'))
@@ -754,6 +758,36 @@ function pairItems(c) {
  * Fora da área (`unsupportedMode`) é um bloqueio: os perfis ficam para
  * depois, e os outros modos são da câmara.
  */
+/**
+ * Zonas a não sobrevoar (#86): a rota que ainda cruza uma zona bloqueia a
+ * exportação (sem seguimento de terreno as ligações não a contornam); o
+ * trânsito de e para a base não é da rota e fica como aviso.
+ */
+function noFlyItems(c, tf) {
+  const z = c.noFly
+  if (!z || !(z.zones > 0)) return []
+  const out = []
+  const where = (p) => (p ? { lat: p[1].toFixed(5), lon: p[0].toFixed(5) } : { lat: '', lon: '' })
+  if (z.crossings > 0)
+    out.push(
+      item('block', tf ? 'nofly-crossed' : 'nofly-crossed-flat', {
+        n: z.crossings,
+        ...where(z.at),
+        flight: z.flight ?? '1',
+      }),
+    )
+  if (z.transit > 0) out.push(item('warn', 'nofly-transit', { n: z.transit }))
+  if (z.lostHa > 0.005) out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
+  out.push(
+    item('info', 'nofly-zones', {
+      n: z.zones,
+      margin: round1(z.marginM),
+      strip: round1(z.stripM),
+    }),
+  )
+  return out
+}
+
 function magnetometerItems(c, tf) {
   const m = c.magnetometer
   if (!m) return []
@@ -767,6 +801,10 @@ function magnetometerItems(c, tf) {
         over: round1(m.overshootM),
         min: round1(2 * m.overshootM),
       }),
+    )
+  if (m.speed > MAG_VALIDATED_SPEED + 1e-9)
+    out.push(
+      item('warn', 'mag-speed-unvalidated', { v: round1(m.speed), max: MAG_VALIDATED_SPEED }),
     )
   out.push(...magDesignItems(m))
   out.push(

@@ -321,6 +321,19 @@ export default {
     pt: 'O polígono tem {n} anel(is) interior(es): os buracos ficam fora do plano e não são editáveis.',
     en: 'The polygon has {n} inner ring(s): holes are excluded from the plan and cannot be edited.',
   },
+  'cp.zones.title': { pt: 'Zonas de exclusão', en: 'Exclusion zones' },
+  'cp.zones.hint': {
+    pt: 'Cada anel interior do polígono é uma zona (Z1, Z2, … no mapa). «Não levantar»: as linhas partem-se, mas a aeronave passa por cima dela. «Não sobrevoar»: a rota fica fora dela.',
+    en: 'Each inner ring of the polygon is a zone (Z1, Z2, … on the map). "No survey": lines are split, but the aircraft flies over it. "No overflight": the route stays out of it.',
+  },
+  'cp.zones.zone': { pt: 'Zona {n}', en: 'Zone {n}' },
+  'cp.zones.survey': { pt: 'Não levantar', en: 'No survey' },
+  'cp.zones.nofly': { pt: 'Não sobrevoar', en: 'No overflight' },
+  'cp.zones.margin': { pt: 'Distância à zona', en: 'Distance to the zone' },
+  'cp.zones.noflyHint': {
+    pt: 'As linhas acabam a esta distância mais o prolongamento, e as ligações contornam a zona. O contorno só entra na rota com o seguimento de terreno ligado; o trânsito de e para a base não é contornado.',
+    en: 'Lines end at this distance plus the overshoot, and the links go around the zone. The detour only goes into the route with terrain follow on; the transit to and from the base is not routed around it.',
+  },
   'cp.area.importUseAll': { pt: 'Usar todas as partes como células', en: 'Use all parts as cells' },
   'cp.area.importCrsHint': {
     pt: 'O ficheiro declara {crs}, que não está na lista; escolha o SRC equivalente ou reexporte em PT-TM06.',

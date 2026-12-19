@@ -130,6 +130,31 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - No preflight, o tempo fixo soma-se ao trânsito; antes contava o maior
   dos dois.
 
+### Adicionado (zonas a não sobrevoar, #86)
+
+- Cada zona de exclusão (anel interior do polígono importado) tem agora
+  um tipo, escolhido no cartão «Área e relevo»: **«Não levantar»** (o
+  comportamento anterior, por omissão) ou **«Não sobrevoar»**. As zonas
+  aparecem numeradas no mapa (Z1, Z2, …).
+- Numa zona a não sobrevoar, as linhas acabam antes dela (a distância
+  escolhida, 10 m por omissão, mais o prolongamento das linhas), as linhas
+  de controlo não se prolongam para dentro da margem, e as ligações entre
+  linhas contornam-na com os waypoints a mais que isso pede. O contorno
+  entra na rota com seguimento de terreno.
+- Preflight: a rota que cruze uma zona a não sobrevoar **bloqueia** a
+  exportação (é o caso sem seguimento de terreno); o trânsito de e para a
+  base que a cruze é um aviso, porque não é contornado; e uma nota diz a
+  distância e a faixa que fica por levantar à volta de cada zona.
+- O projecto guarda as zonas marcadas e a distância (`split.noFlyZones`,
+  `split.noFlyMarginM`).
+- Por validar em voo. O tempo de cada voo não conta o contorno.
+
+### Adicionado (aviso de velocidade com o magnetómetro, #87)
+
+- Preflight: com o magnetómetro acima de 10 m/s, um aviso diz que o sensor
+  fixo ao trem só foi voado a essa velocidade e que acima dela nem a
+  montagem nem o modelo de tempo foram confirmados. Não bloqueia.
+
 ### Documentação
 
 - **Guia de utilização** (#128) em `docs/guia/`, para quem planeia e voa:

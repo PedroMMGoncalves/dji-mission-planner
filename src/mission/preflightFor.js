@@ -56,6 +56,7 @@ export function preflightFor(missionMode, s) {
     customEnums = null,
     pair = null,
     magnetometer = null,
+    noFly = null,
     flightOverheadS = null,
     lidarRange = null,
     corridorPlan,
@@ -133,6 +134,7 @@ export function preflightFor(missionMode, s) {
       customEnums,
       pair,
       magnetometer,
+      noFly,
       flightOverheadS,
       lidarRange,
     })

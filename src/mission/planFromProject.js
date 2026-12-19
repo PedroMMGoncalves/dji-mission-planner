@@ -48,6 +48,7 @@ import { DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
 import { buildSquareMosaic, mosaicOrientationForLines } from './squareMosaic.js'
+import { noFlyIndices, noFlyMarginM, noFlyStripM, noFlyZones, planningArea } from './noFly.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
@@ -123,9 +124,25 @@ export function planMissionFromProject(
   const stopEveryM =
     params.waypointStops === 'all' && photoMode === 'waypoint' && intervalM > 0 ? intervalM : 0
   const gridCells = Array.isArray(n.cells) && n.cells.length ? n.cells : null
+  // zonas a não sobrevoar (#86): planeia-se sobre a área sem elas, alargadas
+  // da margem mais o prolongamento das linhas (noFly.js)
+  const noFlyIdx = noFlyIndices(split, holes)
+  const noFlyArea = noFlyIdx.length
+    ? planningArea(ring, holes, noFlyIdx, noFlyStripM(noFlyMarginM(split), overshootM))
+    : null
+  const planRing = noFlyArea ? noFlyArea.ring : ring
+  const planHoles = noFlyArea ? noFlyArea.holes : holes
+  const noFly = noFlyArea
+    ? {
+        indices: noFlyIdx,
+        marginM: noFlyMarginM(split),
+        zones: noFlyZones(holes, noFlyIdx, noFlyMarginM(split)),
+        lostHa: noFlyArea.lostHa,
+      }
+    : null
   let mosaic = null
   let tileSide = null
-  if (valid && !gridCells && (split.mode === 'tiles' || split.mode === 'battery')) {
+  if (valid && planRing && !gridCells && (split.mode === 'tiles' || split.mode === 'battery')) {
     let side = split.tileSize
     let fits = null
     const bufferM =
@@ -172,7 +189,7 @@ export function planMissionFromProject(
       split.tileOrientationAuto === false
         ? split.tileOrientation
         : mosaicOrientationForLines(params.angle)
-    mosaic = buildSquareMosaic(ring, { holes, sideM: side, orientationDeg, fits })
+    mosaic = buildSquareMosaic(planRing, { holes: planHoles, sideM: side, orientationDeg, fits })
     tileSide = side
   }
   const mosaicCells = Array.isArray(mosaic?.cells) ? mosaic.cells : null
@@ -191,32 +208,34 @@ export function planMissionFromProject(
   }
 
   /* ------------------------------- plano -------------------------------- */
-  const planned = valid
-    ? withCalibration(
-        planArea(ring, activeCells, {
-          spacingM,
-          angleDeg: params.angle,
-          bufferPct: params.bufferPct,
-          photoIntervalM: intervalM ?? 0,
-          speed,
-          crosshatch: params.crosshatch,
-          includeNadir: Boolean(params.crosshatch && params.includeNadir),
-          overshootM,
-          tieLine,
-          tieEveryM: params.tieEveryM ?? null,
-          ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
-          photoMode,
-          holes,
-          cellHoles: activeCellHoles,
-          waypointStops: params.waypointStops,
-          lineChangeS,
-        }),
-        calibrationFor(params, sensor.type),
-        { speed, lineChangeS },
-      )
-    : ring
-      ? { error: 'invalid-ring' }
-      : null
+  const planned =
+    valid && planRing
+      ? withCalibration(
+          planArea(planRing, activeCells, {
+            spacingM,
+            angleDeg: params.angle,
+            bufferPct: params.bufferPct,
+            photoIntervalM: intervalM ?? 0,
+            speed,
+            crosshatch: params.crosshatch,
+            includeNadir: Boolean(params.crosshatch && params.includeNadir),
+            overshootM,
+            tieLine,
+            tieEveryM: params.tieEveryM ?? null,
+            ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
+            photoMode,
+            holes: planHoles,
+            ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner) } : {}),
+            cellHoles: activeCellHoles,
+            waypointStops: params.waypointStops,
+            lineChangeS,
+          }),
+          calibrationFor(params, sensor.type),
+          { speed, lineChangeS },
+        )
+      : ring
+        ? { error: 'invalid-ring' }
+        : null
   const plannedOk = planned && !planned.error ? planned : null
   const blocks = plannedOk
     ? planBlocks(plannedOk, {
@@ -269,6 +288,7 @@ export function planMissionFromProject(
     usableS,
     ring,
     holes,
+    noFly,
     basePoint: n.bases?.[0]?.point ?? null,
     footprint,
     spacingM,

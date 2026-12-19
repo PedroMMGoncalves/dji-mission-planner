@@ -599,7 +599,8 @@ function segmentLengthM(a, b) {
  *   resolutionM?: number}} terrain
  * @param {Array<Array<[number, number]>>} lines segmentos ou polilinhas [[lon,lat], ...]
  * @param {{agl?: number, refElev?: number, toleranceM?: number, stepM?: number,
- *   corridorM?: number, aglCapM?: number}} [opts] `corridorM` 0 desliga o
+ *   corridorM?: number, aglCapM?: number,
+ *   linkVia?: ((p: number[], q: number[]) => number[][])|null}} [opts] `corridorM` 0 desliga o
  *   corredor e reproduz o comportamento anterior (só o eixo)
  * @returns {{waypoints: Array<[number, number, number]>, perLine: number[],
  *   perLink: number[], vertexIndex: number[][], elevMin: number|null, elevMax: number|null,
@@ -617,6 +618,9 @@ export function terrainFollowLines(
     stepM = 40,
     corridorM = CORRIDOR_HALF_WIDTH_M,
     aglCapM = null,
+    // (p, q) => pontos intermédios da ligação p→q (o contorno de uma zona a
+    // não sobrevoar, src/mission/noFly.js); null = ligação recta
+    linkVia = null,
   } = {},
 ) {
   const waypoints = []
@@ -779,9 +783,18 @@ export function terrainFollowLines(
     //    fora: cada bloco arranca da base, não do fim do bloco anterior.
     let linkCount = 0
     if (prevEnd) {
-      const link = profileWaypoints(prevEnd, a).slice(1, -1)
-      waypoints.push(...link)
-      linkCount = link.length
+      // com contorno, a ligação é uma polilinha: cada troço é perfilado e os
+      // pontos do contorno ficam todos, que são eles que a afastam da zona
+      const via = typeof linkVia === 'function' ? (linkVia(prevEnd, a) ?? []) : []
+      const pts = [prevEnd, ...via, a]
+      const link = []
+      for (let j = 0; j + 1 < pts.length; j++) {
+        const part = profileWaypoints(pts[j], pts[j + 1])
+        link.push(...(j === 0 ? part : part.slice(1)))
+      }
+      const inner = link.slice(1, -1)
+      waypoints.push(...inner)
+      linkCount = inner.length
     }
 
     // troço a troço; o vértice partilhado por dois troços entra uma só vez

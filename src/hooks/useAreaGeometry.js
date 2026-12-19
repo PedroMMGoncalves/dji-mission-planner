@@ -22,6 +22,13 @@ import {
   squareSideWithBaseTransit,
 } from '../mission/baseLayout.js'
 import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
+import {
+  noFlyIndices,
+  noFlyMarginM,
+  noFlyStripM,
+  noFlyZones,
+  planningArea,
+} from '../mission/noFly.js'
 import { carryOverCells } from '../mission/cellCarryOver.js'
 import {
   parseAreaFile,
@@ -184,6 +191,27 @@ export function useAreaGeometry({
     [ring, holes],
   )
 
+  // Zonas a não sobrevoar (#86): o plano e o mosaico fazem-se sobre a área
+  // a que se tirou cada uma, alargada da margem e do prolongamento das
+  // linhas (noFlyStripM); o mapa, os GCP e a validação continuam na área desenhada
+  const noFlyZoneList = split.noFlyZones
+  const noFlyMargin = noFlyMarginM(split)
+  const noFly = useMemo(() => {
+    const indices = noFlyIndices({ noFlyZones: noFlyZoneList }, holes)
+    if (!ring || indices.length === 0) return null
+    const area = planningArea(ring, holes, indices, noFlyStripM(noFlyMargin, overshootM))
+    return {
+      indices,
+      marginM: noFlyMargin,
+      zones: noFlyZones(holes, indices, noFlyMargin),
+      ring: area.ring,
+      holes: area.holes,
+      lostHa: area.lostHa,
+    }
+  }, [ring, holes, noFlyZoneList, noFlyMargin, overshootM])
+  const planRing = noFly ? noFly.ring : ring
+  const planHoles = noFly ? noFly.holes : holes
+
   const ringBbox = useMemo(() => {
     if (!ring) return null
     let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
@@ -210,7 +238,7 @@ export function useAreaGeometry({
   // e não depende de onde estão as bases: mover uma base não refaz o mosaico.
   const maxSideM = maxSideFor(split, vlosM)
   const tilesResult = useMemo(() => {
-    if (!ring || !validation.valid || gridCells) return null
+    if (!planRing || !validation.valid || gridCells) return null
     if (split.mode !== 'tiles' && split.mode !== 'battery') return null
     let side = split.tileSize
     let fits = null
@@ -260,16 +288,16 @@ export function useAreaGeometry({
         fixedS,
       })
     }
-    const mosaic = buildSquareMosaic(ring, {
-      holes,
+    const mosaic = buildSquareMosaic(planRing, {
+      holes: planHoles,
       sideM: side,
       orientationDeg: tileOrientation,
       fits,
     })
     return { mosaic, side }
   }, [
-    ring,
-    holes,
+    planRing,
+    planHoles,
     validation.valid,
     gridCells,
     split.mode,
@@ -657,6 +685,8 @@ export function useAreaGeometry({
       setAnchor((a) => ({ ...a, center: null }))
       setRing(clean)
       setHoles((rawHoles ?? []).map(simplifyRingIfNeeded))
+      // as zonas a não sobrevoar eram as da área anterior
+      setSplit((s) => (s.noFlyZones?.length ? { ...s, noFlyZones: [] } : s))
       // partes a mais ficam guardadas para o operador as usar como células
       setImportParts(parts && parts.length > 1 ? parts : null)
       setAreaOrigin('draw')
@@ -791,6 +821,9 @@ export function useAreaGeometry({
   return {
     ring,
     holes,
+    planRing,
+    planHoles,
+    noFly,
     importParts,
     useAllImportedParts,
     areaOrigin,

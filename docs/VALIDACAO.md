@@ -318,6 +318,19 @@ sobreposição são regras práticas por testar com dados. O tempo das
 ligações compridas (a ida para a linha de referência) é uma estimativa
 por excesso, sem medição.
 
+**Velocidade.** O sensor fixo ao trem só voou a 10 m/s. O catálogo deixa
+escolher até 15 m/s; acima de 10 m/s o preflight avisa que nem a montagem
+nem o modelo de tempo foram confirmados (#87). O M300 RTK voou a 15 m/s
+com LiDAR, não com o magnetómetro; a velocidade máxima do Matrice 400 em
+missão está por confirmar.
+
+**Zonas a não sobrevoar.** Verificadas na geometria: nos testes unitários
+(18 combinações de forma, rumo e divisão) nenhum troço da rota cruza a
+zona e a rota fica à distância pedida; no E2E, o KMZ exportado não tem
+nenhum troço sobre a zona. Não foram voadas: está por confirmar que a
+aeronave segue o contorno sem parar e com que raio corta os seus cantos.
+A distância é à rota planeada, não à trajectória voada.
+
 **Voo de calibração.** A geometria (oito lados, dois em cada rumo cardeal,
 sem pontos repetidos nem inversões), a altura e a posição no primeiro voo
 estão verificadas nos testes; o KMZ passa o validador. Não foi voado: está

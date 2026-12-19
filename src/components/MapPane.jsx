@@ -17,6 +17,7 @@ import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import FirstSteps from './FirstSteps.jsx'
 import { qualityStatsFor } from '../mission/qualityStats.js'
+import { detourFor } from '../mission/noFly.js'
 
 export default function MapPane({
   hw,
@@ -67,6 +68,7 @@ export default function MapPane({
   const {
     ring,
     holes,
+    noFly = null,
     validation,
     anchor,
     gridCells,
@@ -81,7 +83,8 @@ export default function MapPane({
     startDraw,
     startAnchor,
   } = geom
-  const { baseLayout, planOk, blocks, gcps } = area
+  const { baseLayout, planOk, blocks, gcps, terrainResult = null } = area
+  const tfOn = Boolean(terrainResult && !terrainResult.error)
   const {
     circularPreview,
     circularTriggerWarn,
@@ -165,6 +168,19 @@ export default function MapPane({
   const toolsRef = useRef(null)
   const statsRef = useRef(null)
   const fitAvoid = useMemo(() => ({ top: toolsRef, right: statsRef }), [])
+  // zonas a não sobrevoar: o contorno das ligações só existe na rota com
+  // seguimento de terreno, e só então se desenha
+  const noFlyMap = useMemo(
+    () =>
+      noFly
+        ? {
+            indices: noFly.indices,
+            zones: noFly.zones,
+            detour: tfOn ? detourFor(noFly.zones) : null,
+          }
+        : null,
+    [noFly, tfOn],
+  )
   return (
     <>
       <main className="relative min-w-0 flex-1">
@@ -173,6 +189,7 @@ export default function MapPane({
           draftVertices={draftVertices}
           ring={ring}
           holes={holes}
+          noFly={noFlyMap}
           valid={validation.valid}
           kinks={validation.kinks}
           anchorCenter={anchor.center}

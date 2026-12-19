@@ -2331,6 +2331,96 @@ await scenario('area-kml-pilot2-um-poligono', async () => {
   return { page }
 })
 
+// Zonas de exclusão (#86): por omissão a zona é «não levantar» e a rota
+// atravessa-a; marcada «não sobrevoar», com o seguimento de terreno, nenhum
+// troço do KMZ a cruza, e sem ele o preflight diz porquê.
+await scenario('zonas-nao-sobrevoar', async () => {
+  const ficheiro = join(OUT, 'area-com-zona.geojson')
+  const zona = [toLL(1200, 800), toLL(1600, 800), toLL(1600, 1200), toLL(1200, 1200)]
+  writeFileSync(
+    ficheiro,
+    JSON.stringify({
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'Polygon', coordinates: [rectRing, [...zona, zona[0]]] },
+    }),
+  )
+  const { page, errors } = await openMission({ area: ficheiro })
+  await configure(page, { tf: true })
+  const [x0, y0] = zona[0]
+  const [x1, y1] = zona[2]
+  // quantos troços da rota do KMZ passam por dentro da zona (amostrados)
+  const cruzamentos = async (file) => {
+    const { waylines } = await kmzTextos(file)
+    const pts = [...waylines.matchAll(/<coordinates>\s*([-\d.]+),([-\d.]+)/g)].map((m) => [
+      Number(m[1]),
+      Number(m[2]),
+    ])
+    let n = 0
+    for (let k = 0; k + 1 < pts.length; k++) {
+      let dentro = false
+      for (let j = 1; j < 200 && !dentro; j++) {
+        const x = pts[k][0] + ((pts[k + 1][0] - pts[k][0]) * j) / 200
+        const y = pts[k][1] + ((pts[k + 1][1] - pts[k][1]) * j) / 200
+        dentro = x > x0 && x < x1 && y > y0 && y < y1
+      }
+      if (dentro) n += 1
+    }
+    return { n, pontos: pts.length }
+  }
+  await exportReady(page)
+  const antes = await cruzamentos(await exportKmz(page, join(OUT, 'zona-nao-levantar.kmz')))
+  check(
+    'zonas: por omissão («não levantar») a rota atravessa a zona',
+    antes.n > 0,
+    `${antes.n} troços em ${antes.pontos} pontos`,
+  )
+  await abrirNoPainel(page, 'area')
+  const grupo = page.getByTestId('exclusion-zones')
+  check('zonas: o cartão da área lista a zona importada', (await grupo.count()) === 1)
+  await page
+    .getByTestId('zone-kind-1')
+    .getByRole('button', { name: /Não sobrevoar|No overflight/ })
+    .click()
+  await page.waitForTimeout(1500)
+  await exportReady(page)
+  const depois = await cruzamentos(await exportKmz(page, join(OUT, 'zona-nao-sobrevoar.kmz')))
+  check(
+    'zonas: marcada «não sobrevoar», nenhum troço do KMZ cruza a zona',
+    depois.n === 0 && depois.pontos > 4,
+    `${depois.n} troços em ${depois.pontos} pontos`,
+  )
+  await page.getByTestId('preflight-pill').click()
+  const lista = await page.getByTestId('preflight-list').innerText()
+  check(
+    'zonas: o preflight diz a distância e a faixa que fica por levantar',
+    /zona\(s\) a não sobrevoar|no-overflight zone\(s\)/.test(lista),
+    lista.slice(0, 200),
+  )
+  check(
+    'zonas: com o contorno, o preflight não acusa a rota de cruzar a zona',
+    !/A rota cruza uma zona|The route crosses a no-overflight/.test(lista),
+  )
+  await page.keyboard.press('Escape')
+  // sem seguimento de terreno as ligações não contornam: bloqueia e diz porquê
+  await abrirNoPainel(page, 'voo')
+  await label(page, TF).uncheck()
+  await page.waitForTimeout(1500)
+  if ((await page.getByTestId('preflight-list').count()) === 0)
+    await page.getByTestId('preflight-pill').click()
+  const semTf = await page.getByTestId('preflight-list').innerText()
+  check(
+    'zonas: sem seguimento de terreno o preflight bloqueia e manda ligá-lo',
+    /só contornam a zona com o seguimento de terreno|only go around the zone with terrain follow/.test(
+      semTf,
+    ),
+    semTf.slice(0, 200),
+  )
+  check('zonas: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 // Configuração (equipamento): o tempo útil por conjunto de cada bateria
 // alimenta a bateria da missão (selector e tempo útil por voo, que seguem a
 // configuração até serem acertados à mão), sobrevive ao recarregar e vai e
