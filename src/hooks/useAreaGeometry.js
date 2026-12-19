@@ -30,7 +30,7 @@ import {
   CRS_OPTIONS,
 } from '../utils/importArea.js'
 import { parseWpmlKmz } from '../utils/importWpml.js'
-import { DEFAULT_ANCHOR, DEFAULT_SPLIT } from '../mission/defaults.js'
+import { DEFAULT_ANCHOR, DEFAULT_SPLIT, maxSideFor } from '../mission/defaults.js'
 import { errorInfo } from '../utils/appError.js'
 import { finishDraft } from '../mission/draft.js'
 
@@ -54,6 +54,11 @@ import { finishDraft } from '../mission/draft.js'
  * @param {number} args.batteryMin tempo útil por voo (min, já com a reserva de aterragem; split.reservePct é 0)
  * @param {number} args.passes número de passagens (1, 2 ou 3 com nadir extra)
  * @param {number} [args.stopEveryM] paragem a cada X m ao longo da faixa (0 = só nos cantos)
+ * @param {number|null} [args.tieEveryM] linhas de controlo a cada X m (magnetómetro)
+ * @param {number|null} [args.bufferM] margem em metros (magnetómetro)
+ * @param {number|null} [args.lineChangeS] tempo medido por mudança de linha (s)
+ * @param {number} [args.fixedS] tempo fixo de cada voo, descolagem e aterragem (s)
+ * @param {number|null} [args.vlosM] distância VLOS da aeronave: o tecto do lado por omissão
  * @param {number} [args.overshootM] prolongamento das faixas (o lado por bateria conta-o)
  * @param {boolean} [args.tieLine] fiada de amarração (idem)
  * @param {number} [args.bufferPct] margem em % do lado do bloco (idem; cellBuffersM)
@@ -77,6 +82,14 @@ export function useAreaGeometry({
   overshootM = 0,
   tieLine = false,
   bufferPct = 0,
+  // magnetómetro: linhas de controlo, margem em metros e modelo de tempo
+  // medido (mudança de linha e tempo fixo por voo)
+  tieEveryM = null,
+  bufferM = null,
+  lineChangeS = null,
+  fixedS = 0,
+  // distância VLOS da aeronave: o tecto do lado por omissão
+  vlosM = null,
   t,
 }) {
   const { speed, spacing, onImportedMission } = areaParams
@@ -195,6 +208,7 @@ export function useAreaGeometry({
   // procura do deslocamento da grelha e fusão das tiras; o lado por bateria
   // conta o trânsito de uma base num canto do bloco (squareSideWithBaseTransit)
   // e não depende de onde estão as bases: mover uma base não refaz o mosaico.
+  const maxSideM = maxSideFor(split, vlosM)
   const tilesResult = useMemo(() => {
     if (!ring || !validation.valid || gridCells) return null
     if (split.mode !== 'tiles' && split.mode !== 'battery') return null
@@ -206,7 +220,7 @@ export function useAreaGeometry({
         reservePct: split.reservePct,
         speed,
         spacingM: spacing,
-        maxSideM: split.maxSide,
+        maxSideM,
         // O lado do quadrado dimensionado por bateria depende do número de
         // passagens (cross-hatch e passagem nadir extra multiplicam o voo por
         // célula). Sem esta dependência o lado ficava preso ao valor anterior
@@ -219,6 +233,13 @@ export function useAreaGeometry({
         tieLine,
         // a margem em % do lado: cada lado alarga pct/100·L/2 (cellBuffersM)
         bufferPct,
+        // a margem em metros (magnetómetro) alarga só as células do bordo,
+        // e de um lado: a do canto cresce bufferM em cada direcção, que é
+        // metade de cada lado no modelo do quadrado (cellsWithMargin)
+        ...(bufferM > 0 ? { bufferM: bufferM / 2 } : {}),
+        tieEveryM,
+        lineChangeS,
+        fixedS,
       }
       side = squareSideWithBaseTransit(opts, { zoneRadiusM }).side
       // uma tira só se funde no vizinho se o conjunto ainda couber na bateria
@@ -233,7 +254,10 @@ export function useAreaGeometry({
         overshootM,
         tieLine,
         // a tira fundida leva a margem do quadrado, em metros (cellBuffersM)
-        bufferM: bufferPct > 0 ? (bufferPct / 100) * (side / 2) : 0,
+        bufferM: bufferM > 0 ? bufferM / 2 : bufferPct > 0 ? (bufferPct / 100) * (side / 2) : 0,
+        tieEveryM,
+        lineChangeS,
+        fixedS,
       })
     }
     const mosaic = buildSquareMosaic(ring, {
@@ -253,7 +277,11 @@ export function useAreaGeometry({
     tileOrientation,
     batteryMin,
     split.reservePct,
-    split.maxSide,
+    maxSideM,
+    tieEveryM,
+    bufferM,
+    lineChangeS,
+    fixedS,
     speed,
     spacing,
     passes,
@@ -777,6 +805,7 @@ export function useAreaGeometry({
     tiles,
     tilesError,
     tileSide,
+    maxSideM,
     tileOrientation,
     activeCells,
     activeCellIds,

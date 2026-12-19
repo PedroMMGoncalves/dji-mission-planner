@@ -130,6 +130,40 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - No preflight, o tempo fixo soma-se ao trânsito; antes contava o maior
   dos dois.
 
+### Corrigido (revisão da divisão por células, #115)
+
+- **Linhas sobre a fronteira das células** (#118): uma linha que caísse
+  sobre a aresta de uma célula podia não ser voada (a do bordo superior da
+  área; troços de 550 a 940 m em células em L ou com zonas de exclusão) ou
+  ser voada duas vezes (rumo diferente do das células). Em 480 retângulos
+  da âncora com espaçamentos redondos, 296 tinham linhas em falta e 78
+  duplicadas; agora nenhum. A linha é desviada 0,6 m para dentro, sempre
+  para o mesmo lado nas duas células.
+- **Magnetómetro por células** (#117): o lado da célula passa a ser
+  dimensionado com o tempo medido por mudança de linha, as linhas de
+  controlo e a descolagem e aterragem. Os voos saíam a 108–182 % do tempo
+  útil; nos mesmos casos ficam entre 61 e 86 %. O resumo da operação conta
+  o tempo fixo também nos voos por células.
+- **Margem do magnetómetro nas células** (#119): a margem em metros era
+  substituída pela margem por célula e o levantamento saía sem ela, sem
+  aviso. As células do bordo levam agora a margem que lhes fica encostada
+  (203,1 ha no caso de teste, como no plano único; eram 150,0 ha).
+- **Dupla grelha** (#120): a duração da lista de voos conta a inversão
+  entre grelhas, como o KMZ (diferiam cerca de 12 s).
+- O aviso de voo acima do tempo útil deixa de mandar reduzir um campo que
+  o modo «Bateria» não tem.
+
+### Alterado (tecto do lado das células, #121)
+
+- O «Lado máx. (VLOS)» da divisão por bateria deixa de ser 500 m fixos e
+  passa a ler a distância VLOS da aeronave no equipamento: 1000 m no
+  M300 RTK e no M400, 500 m nas restantes. Com câmara ou LiDAR no M300 e
+  no M400 os voos ficavam entre 24 e 54 % do tempo útil por causa do
+  tecto. Um valor escrito no painel prevalece; os 500 m gravados nos
+  projetos anteriores leem-se como automático, pelo que um projeto de
+  M300 ou M400 dividido por bateria abre com células maiores. O cartão
+  diz quando é o tecto, e não a bateria, que limita o lado.
+
 ### Corrigido (revisão do código do magnetómetro, #99)
 
 - **Divisão por linhas** (#100): com linhas compridas, a divisão dava um

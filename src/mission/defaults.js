@@ -102,6 +102,24 @@ export function clampParam(key, value) {
   return Math.min(lim[1], Math.max(lim[0], value))
 }
 
+/**
+ * Tecto do lado das células por bateria. Por omissão é a distância VLOS da
+ * aeronave, lida do equipamento (1000 m no M300 RTK e no M400, 500 m nas
+ * restantes): um valor fixo de 500 m deixava os voos das aeronaves grandes
+ * a meio do tempo útil (#121). Um valor escrito no painel prevalece
+ * (`maxSideAuto: false`); os 500 m dos projectos anteriores, que eram a
+ * omissão fixa, lêem-se como automático.
+ * @param {{maxSide?: number, maxSideAuto?: boolean}|null|undefined} split
+ * @param {number|null|undefined} vlosM
+ * @returns {number}
+ */
+export function maxSideFor(split, vlosM) {
+  const typed = Number.isFinite(split?.maxSide) && split.maxSide > 0 ? split.maxSide : null
+  const auto = split?.maxSideAuto ?? (typed == null || typed === 500)
+  if (!auto && typed != null) return typed
+  return vlosM > 0 ? vlosM : (typed ?? 500)
+}
+
 /** Divisão da missão em blocos. */
 export const DEFAULT_SPLIT = {
   // 'none' | 'area' | 'lines' (voos pelo tempo útil, cortados no fim de uma
@@ -112,7 +130,9 @@ export const DEFAULT_SPLIT = {
   // Configuração) já desconta a reserva com que se aterra. Só os projectos
   // antigos traziam 30 %, que a leitura incorpora no tempo útil (project.js).
   reservePct: 0,
-  maxSide: 500, // teto do lado do bloco por bateria (conforto VLOS)
+  // tecto do lado do bloco por bateria, quando escrito à mão; por omissão
+  // vale a distância VLOS da aeronave (maxSideFor)
+  maxSide: 500,
   tileSize: 250, // lado dos quadrados do mosaico (m)
   tileOrientation: 0, // azimute da malha do mosaico (quando não segue as faixas)
   // quadrados com as arestas paralelas às linhas de voo (mosaicOrientationForLines)

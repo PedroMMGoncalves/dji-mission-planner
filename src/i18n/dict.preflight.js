@@ -103,8 +103,8 @@ export default {
     en: 'Estimated {min} min exceeds the usable time per flight ({usable} min, landing reserve included): split into blocks.',
   },
   'preflight.battery-block': {
-    pt: 'Voo {flight}: {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado do quadrado, divida mais ou aumente a velocidade.',
-    en: 'Flight {flight}: {min} min exceeds the usable time per flight ({usable} min, landing reserve included). Reduce the square side, split further or raise the speed.',
+    pt: 'Voo {flight}: {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado das células (no mosaico, o lado; por bateria, o «Lado máx. (VLOS)»), divida mais ou aumente a velocidade.',
+    en: 'Flight {flight}: {min} min exceeds the usable time per flight ({usable} min, landing reserve included). Reduce the cell side (in the mosaic, the side; by battery, the “Max. side (VLOS)”), split further or raise the speed.',
   },
   'preflight.battery-block-base': {
     pt: 'Voo {flight} (bloco {id}, base {base}): {min} min com {transit} min de deslocação de ida e volta do pior ponto da zona excede o tempo útil por voo ({usable} min). Aproxime a base ou reduza o lado do bloco.',
@@ -485,8 +485,8 @@ export default {
     en: '{count} flights over the usable time',
   },
   'preflight.groupNote.battery-block': {
-    pt: 'Excedem o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado do quadrado, divida mais ou aumente a velocidade.',
-    en: 'They exceed the usable time per flight ({usable} min, landing reserve included). Reduce the square side, split further or raise the speed.',
+    pt: 'Excedem o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado das células (no mosaico, o lado; por bateria, o «Lado máx. (VLOS)»), divida mais ou aumente a velocidade.',
+    en: 'They exceed the usable time per flight ({usable} min, landing reserve included). Reduce the cell side (in the mosaic, the side; by battery, the “Max. side (VLOS)”), split further or raise the speed.',
   },
   'preflight.group.block-viewshed': {
     pt: 'Parte do bloco atrás do relevo em {count} voos',

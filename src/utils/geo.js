@@ -426,6 +426,49 @@ export function gridFromAnchor(center, lengthM, widthM, orientationDeg, cols, ro
 const MAX_TILES = 400 // trava contra mosaicos com células minúsculas
 
 /**
+ * Coeficientes do tempo de voo de uma célula de área A e extensão W, com k
+ * passagens:  t = k·(a·A + b·W + c) + ta·A + tb·W + tc.
+ * Por passagem: A/s de faixas à velocidade v (com as paragens, se as há), as
+ * ligações, o prolongamento e uma mudança de linha por faixa. Os termos t*
+ * são as linhas perpendiculares, voadas uma só vez: a fiada de amarração
+ * (uma, a meio, com a ligação de ~W/2) ou, com `tieEveryM`, as linhas de
+ * controlo de um levantamento geofísico (W/T + 1 linhas de W mais o
+ * prolongamento e a margem para lá do último cruzamento).
+ * `lineChangeS`: o tempo medido por mudança de linha (magnetómetro); sem
+ * ele, o custo de uma inversão com paragem. Com o modelo das inversões numa
+ * célula de magnetómetro, os voos saíam a 108–182 % do tempo útil (#117).
+ */
+export function cellTimeCoeffs({
+  speed,
+  spacingM,
+  stopEveryM = 0,
+  overshootM = 0,
+  tieLine = false,
+  tieEveryM = null,
+  lineChangeS = null,
+}) {
+  const v = speed > 0 ? speed : 10
+  const s = Math.max(1, spacingM)
+  const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
+  const turnS = Number.isFinite(lineChangeS) && lineChangeS > 0 ? lineChangeS : turnCostS(v)
+  const a = 1 / (s * v) + (stopEveryM > 0 ? stopCostS(1, v) / (s * stopEveryM) : 0)
+  const b = 2 / v + turnS / s + (2 * o) / (s * v)
+  const c = turnS
+  if (Number.isFinite(tieEveryM) && tieEveryM > 0) {
+    const e = 2 * o + 2 * CONTROL_END_MARGIN_M
+    return {
+      a,
+      b,
+      c,
+      ta: 1 / (tieEveryM * v),
+      tb: e / (tieEveryM * v) + turnS / tieEveryM + 1 / v,
+      tc: e / v + turnS,
+    }
+  }
+  return { a, b, c, ta: 0, tb: tieLine ? 1.5 / v : 0, tc: tieLine ? (2 * o) / v + turnS : 0 }
+}
+
+/**
  * Lado do quadrado que uma bateria consegue voar.
  *
  * Modelo de tempo para um quadrado de lado L com espaçamento s e velocidade v:
@@ -460,28 +503,34 @@ export function squareSideForBattery({
   // margem em metros do contorno (planArea/useAreaGeometry): cada célula é
   // alargada bufferM de cada lado; tem prioridade sobre bufferPct
   bufferM = null,
+  // magnetómetro (#117): linhas de controlo a cada tieEveryM, o tempo medido
+  // por mudança de linha e o tempo fixo de cada voo (descolagem e aterragem)
+  tieEveryM = null,
+  lineChangeS = null,
+  fixedS = 0,
 }) {
-  const v = speed > 0 ? speed : 10
-  const s = Math.max(1, spacingM)
   const k = Math.max(1, passes)
-  const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
   // o lado voado L' é o do quadrado alargado pela margem; o lado do mosaico
   // é L = L' − 2·bufferM (ou L'/f com a margem em % do lado)
   const bM = Number.isFinite(bufferM) && bufferM > 0 ? bufferM : null
   const f = 1 + (Number.isFinite(bufferPct) && bufferPct > 0 ? bufferPct : 0) / 100
-  const useful = Math.max(60 * k, batteryMin * 60 * (1 - reservePct / 100) - transitS)
-  const turnS = turnCostS(v)
+  const fixed = Number.isFinite(fixedS) && fixedS > 0 ? fixedS : 0
+  const useful = Math.max(60 * k, batteryMin * 60 * (1 - reservePct / 100) - transitS - fixed)
   // por passagem: L'/s faixas de L' + 2o com L'/e paragens cada (o termo em
-  // L'²), as ligações e as viragens (L'), mais uma viragem
-  const a1 = 1 / (s * v) + (stopEveryM > 0 ? stopCostS(1, v) / (s * stopEveryM) : 0)
-  const b1 = 2 / v + turnS / s + (2 * o) / (s * v)
-  const c1 = turnS
-  // a fiada, uma só vez: (1,5·L' + 2o)/v e uma viragem
-  const bt = tieLine ? 1.5 / v : 0
-  const ct = tieLine ? (2 * o) / v + turnS : 0
-  const A = k * a1
-  const B = k * b1 + bt
-  const C = k * c1 + ct - useful
+  // L'²), as ligações e as viragens (L'), mais uma viragem; a fiada ou as
+  // linhas de controlo, uma só vez (cellTimeCoeffs)
+  const q = cellTimeCoeffs({
+    speed,
+    spacingM,
+    stopEveryM,
+    overshootM,
+    tieLine,
+    tieEveryM,
+    lineChangeS,
+  })
+  const A = k * q.a + q.ta
+  const B = k * q.b + q.tb
+  const C = k * q.c + q.tc - useful
   const Lp = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A)
   const capped = Math.min(bM != null ? Lp - 2 * bM : Lp / f, Math.max(100, maxSideM))
   return Math.max(50, Math.floor(capped / 10) * 10)
@@ -507,23 +556,25 @@ export function squareFlightTimeS(
     tieLine = false,
     bufferPct = 0,
     bufferM = null,
+    tieEveryM = null,
+    lineChangeS = null,
   },
 ) {
   if (!(sideM > 0)) return 0
-  const v = speed > 0 ? speed : 10
-  const s = Math.max(1, spacingM)
   const k = Math.max(1, passes)
-  const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
   const bM = Number.isFinite(bufferM) && bufferM > 0 ? bufferM : null
   const f = 1 + (Number.isFinite(bufferPct) && bufferPct > 0 ? bufferPct : 0) / 100
   const Lp = bM != null ? sideM + 2 * bM : sideM * f
-  const turnS = turnCostS(v)
-  const a1 = 1 / (s * v) + (stopEveryM > 0 ? stopCostS(1, v) / (s * stopEveryM) : 0)
-  const b1 = 2 / v + turnS / s + (2 * o) / (s * v)
-  const c1 = turnS
-  const bt = tieLine ? 1.5 / v : 0
-  const ct = tieLine ? (2 * o) / v + turnS : 0
-  return k * (a1 * Lp * Lp + b1 * Lp + c1) + bt * Lp + ct
+  const q = cellTimeCoeffs({
+    speed,
+    spacingM,
+    stopEveryM,
+    overshootM,
+    tieLine,
+    tieEveryM,
+    lineChangeS,
+  })
+  return k * (q.a * Lp * Lp + q.b * Lp + q.c) + q.ta * Lp * Lp + q.tb * Lp + q.tc
 }
 
 /**
@@ -849,6 +900,46 @@ function nudgeAway(values, avoid, eps = 1e-9, delta = 1e-8) {
 }
 
 /**
+ * Intervalos de x em que a horizontal de ordenada `y` está dentro do
+ * polígono (com buracos), no referencial rodado das faixas.
+ * @returns {number[][]}
+ */
+function insideIntervals(poly, y) {
+  const [minX, , maxX] = turf.bbox(poly)
+  const pad = (maxX - minX) * 0.1 + 1e-6
+  const xs = turf
+    .lineIntersect(
+      turf.lineString([
+        [minX - pad, y],
+        [maxX + pad, y],
+      ]),
+      poly,
+    )
+    .features.map((f) => f.geometry.coordinates[0])
+    .sort((a, b) => a - b)
+  const out = []
+  for (let i = 0; i < xs.length - 1; i++) {
+    if (xs[i + 1] - xs[i] <= 1e-10) continue
+    if (turf.booleanPointInPolygon([(xs[i] + xs[i + 1]) / 2, y], poly)) out.push([xs[i], xs[i + 1]])
+  }
+  return out
+}
+
+/** O que sobra de [a, b] depois de tirar os intervalos `cuts` (ordenados). */
+function subtractIntervals([a, b], cuts) {
+  const out = []
+  let from = a
+  for (const [ca, cb] of cuts) {
+    if (cb <= from) continue
+    if (ca >= b) break
+    if (ca > from) out.push([from, ca])
+    from = Math.max(from, cb)
+  }
+  if (from < b) out.push([from, b])
+  return out
+}
+
+/**
  * Expansão (buffer) exterior: a distância do buffer é uma percentagem da
  * dimensão característica da área, L = √área. Com pct = 10, cada lado avança
  * 5% de L para fora, ou seja, a largura total da zona cresce ~10%.
@@ -865,7 +956,7 @@ export function bufferDistanceMeters(polygon, pct) {
  * relativamente à mesma origem, pelo que as faixas de células adjacentes são
  * colineares e têm continuidade visual e fotogramétrica.
  */
-export function computeAlignment(outlineRing, spacingM, angleDeg) {
+export function computeAlignment(outlineRing, spacingM, angleDeg, holes = null) {
   if (!outlineRing || outlineRing.length < 3 || !(spacingM > 0.05)) return null
   const poly = ringToPolygon(outlineRing)
   const pivot = turf.centroid(poly).geometry.coordinates
@@ -883,7 +974,14 @@ export function computeAlignment(outlineRing, spacingM, angleDeg) {
   // LiDAR abaixo de 50 % ficava um vazio (M2-G2 da revisão da matemática).
   const n = Math.max(1, Math.floor(heightM / spacingM) + 1)
   const yRef = (minY + maxY) / 2 - ((n - 1) / 2) * latStep
-  return { pivot, latStep, yRef }
+  // yMid: o meio da área, para onde se desvia uma faixa que caia sobre a
+  // aresta de uma célula (generateFlightLines)
+  // area: a área com os buracos, no referencial das faixas, para saber se o
+  // lado para onde a faixa se desvia ainda é área
+  const area = holes?.length
+    ? turf.transformRotate(ringToPolygon(outlineRing, holes), delta, { pivot })
+    : rotated
+  return { pivot, latStep, yRef, yMid: (minY + maxY) / 2, area }
 }
 
 /**
@@ -969,18 +1067,59 @@ export function generateFlightLines(ring, options) {
   // 3) Posições das scanlines: centradas na bbox (área única) ou em múltiplos
   //    exatos do espaçamento a partir da referência global (células alinhadas)
   let ys
+  // por fila, o filtro dos troços (só nas filas desviadas para o lado de fora)
+  let rowKeep = null
   if (align) {
     // Recuo mínimo para uma passagem nunca coincidir com a aresta da célula
     // (intersecção degenerada, ponto médio na fronteira): 0.1 m ou 10% da
     // altura da célula, o que for menor.
     const insetDeg = Math.min(0.1 / M_PER_DEG_LAT, (maxY - minY) * 0.1)
-    // Intervalo SEMI-ABERTO [minY, maxY): um múltiplo global exactamente na
-    // aresta partilhada pertence só à célula de cima — com a tolerância
-    // simétrica antiga entrava nas duas células vizinhas e era voado duas
-    // vezes, colado à fronteira.
-    const kMin = Math.ceil((minY - align.yRef) / align.latStep - 1e-9)
-    const kMax = Math.floor((maxY - align.yRef) / align.latStep - 1e-9)
-    if (kMax < kMin) {
+    // Um múltiplo global que caia sobre uma aresta da célula (o topo, a
+    // base, a aresta interior de uma célula em L ou de um buraco) é desviado
+    // 0,6 m para o lado do meio da ÁREA. O sentido depende só da régua
+    // global, por isso as duas células que partilham a aresta desviam-no
+    // para o mesmo lado e o troço fica numa só: nem voado duas vezes, nem
+    // perdido, e a faixa do bordo da área fica na célula do bordo (#118). A
+    // tolerância de 0,4 m cobre o que a rotação esférica do turf tira à
+    // igualdade quando o rumo não é o das células. O intervalo semi-aberto
+    // que aqui estava só servia a aresta de cima de células rectangulares.
+    // Quando a aresta é o limite da área (um contorno côncavo, um buraco) e
+    // o lado do meio fica fora dela, a célula voa o outro lado: só os troços
+    // cujo lado do meio não é área, que os restantes são da célula vizinha.
+    const tolDeg = Math.min(0.4 / M_PER_DEG_LAT, (maxY - minY) * 0.2)
+    const shiftDeg = Math.min(0.6 / M_PER_DEG_LAT, (maxY - minY) * 0.3)
+    const edgeYs = []
+    turf.coordEach(rotated, (c) => edgeYs.push(c[1]))
+    const yMid = Number.isFinite(align.yMid) ? align.yMid : (minY + maxY) / 2
+    const kMin = Math.ceil((minY - tolDeg - align.yRef) / align.latStep)
+    const kMax = Math.floor((maxY + tolDeg - align.yRef) / align.latStep)
+    const inside = []
+    const within = (y) => y > minY && y < maxY
+    for (let k = kMin; k <= kMax; k++) {
+      const yk = align.yRef + k * align.latStep
+      if (!edgeYs.some((v) => Math.abs(v - yk) <= tolDeg)) {
+        if (within(yk)) inside.push([yk, null])
+        continue
+      }
+      const d = yk >= yMid ? -shiftDeg : shiftDeg
+      if (within(yk + d)) inside.push([yk + d, null])
+      if (align.area && within(yk - d)) {
+        const yA = yk + d
+        // os intervalos de x em que o lado do meio é área, uma vez por fila
+        let taken = null
+        inside.push([
+          yk - d,
+          (xa, xb) => {
+            taken ??= insideIntervals(align.area, yA)
+            return subtractIntervals([xa, xb], taken)
+          },
+        ])
+      }
+    }
+    inside.sort((a, b) => a[0] - b[0])
+    rowKeep = inside.map((r) => r[1])
+    if (inside.length === 0) {
+      rowKeep = [null]
       // Célula mais estreita que o espaçamento: nenhum múltiplo global cai no
       // seu intervalo, logo a linha global mais próxima do centro fica, por
       // definição, FORA da célula — usá-la tal e qual deixava todas as filas
@@ -995,11 +1134,7 @@ export function generateFlightLines(ring, options) {
       const yGlobal = align.yRef + k * align.latStep
       ys = [Math.min(maxY - insetDeg, Math.max(minY + insetDeg, yGlobal))]
     } else {
-      ys = []
-      for (let k = kMin; k <= kMax; k++) {
-        // um múltiplo na aresta inferior é recuado para dentro da célula
-        ys.push(Math.max(minY + insetDeg, align.yRef + k * align.latStep))
-      }
+      ys = inside.map((r) => r[0])
     }
   } else {
     const nLines = Math.max(1, Math.floor(heightM / spacingM) + 1)
@@ -1040,7 +1175,8 @@ export function generateFlightLines(ring, options) {
   //    sem erro (M2-G4): desloca-se 1e-8° (~1 mm).
   const vertexYs = extremeVertices(rotated, 1).map((p) => p[1])
   const rows = []
-  for (const y of nudgeAway(ys, vertexYs)) {
+  for (const [iy, y] of nudgeAway(ys, vertexYs).entries()) {
+    const clip = rowKeep?.[iy] ?? null
     const scanline = turf.lineString([
       [minX - padX, y],
       [maxX + padX, y],
@@ -1060,7 +1196,10 @@ export function generateFlightLines(ring, options) {
       const mid = turf.point([(xa + xb) / 2, y])
       if (turf.booleanPointInPolygon(mid, rotated)) {
         const lenM = turf.distance([xa, y], [xb, y], { units: 'meters' })
-        if (lenM >= MIN_SEGMENT_M) segments.push([xa, xb])
+        for (const [pa, pb] of clip ? clip(xa, xb) : [[xa, xb]]) {
+          const pieceM = clip ? turf.distance([pa, y], [pb, y], { units: 'meters' }) : lenM
+          if (pieceM >= MIN_SEGMENT_M) segments.push([pa, pb])
+        }
         k += 2
       } else {
         k += 1
@@ -1604,8 +1743,11 @@ export function generateFlightPlan(ring, options, generate = generateFlightLines
       photoCountArea: parts.some((p) => p.stats.photoCountArea != null)
         ? sum((s) => s.photoCountArea)
         : null,
+      // cada grelha conta as suas n − 1 inversões; a passagem de uma grelha
+      // à seguinte é mais uma, que o KMZ já contava sobre a rota inteira e a
+      // lista de voos não (#120)
       flightTimeS: parts.every((p) => p.stats.flightTimeS != null)
-        ? sum((s) => s.flightTimeS) + linkM / v
+        ? sum((s) => s.flightTimeS) + linkM / v + (parts.length - 1) * turnCostS(v)
         : null,
       areaHa: parts[0].stats.areaHa,
       bufferedAreaHa: parts[0].stats.bufferedAreaHa,

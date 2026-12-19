@@ -44,16 +44,21 @@ import { cellFitsBattery, squareSideWithBaseTransit } from './baseLayout.js'
 import { DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
 import { triggerInterval } from './triggerInterval.js'
-import { DEFAULT_PARAMS, DEFAULT_SPLIT } from './defaults.js'
+import { DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
+import { defaultAircraftEquipment } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
 import { buildSquareMosaic, mosaicOrientationForLines } from './squareMosaic.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
- * @param {{zoneRadiusM?: number}} [opts] raio da zona de descolagem do equipamento
- *   (o trânsito contado no lado do quadrado por bateria)
+ * @param {{zoneRadiusM?: number, vlosM?: number|null}} [opts] raio da zona de descolagem do
+ *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
+ *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica)
  */
-export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M } = {}) {
+export function planMissionFromProject(
+  n,
+  { zoneRadiusM = DEFAULT_ZONE_RADIUS_M, vlosM = null } = {},
+) {
   const drone = n.drone ?? { ...DEFAULT_SELECTION }
   const aircraft = AIRCRAFT[drone.aircraftId]
   const payload = PAYLOADS[drone.payloadId]
@@ -123,20 +128,29 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
   if (valid && !gridCells && (split.mode === 'tiles' || split.mode === 'battery')) {
     let side = split.tileSize
     let fits = null
-    const bufferM = bufferPct > 0 ? bufferDistanceMeters(ringToPolygon(ring, holes), bufferPct) : 0
+    const bufferM =
+      params.bufferM > 0
+        ? // a margem em metros alarga só as células do bordo (cellsWithMargin)
+          params.bufferM / 2
+        : bufferPct > 0
+          ? bufferDistanceMeters(ringToPolygon(ring, holes), bufferPct)
+          : 0
+    // magnetómetro: linhas de controlo e modelo de tempo medido (#117)
+    const mag = { tieEveryM: params.tieEveryM ?? null, lineChangeS, fixedS: overheadS }
     if (split.mode === 'battery') {
       const opts = {
         batteryMin,
         reservePct,
         speed,
         spacingM,
-        maxSideM: split.maxSide,
+        maxSideM: maxSideFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
         passes,
         stopEveryM,
         overshootM,
         tieLine,
         bufferPct,
         bufferM,
+        ...mag,
       }
       side = squareSideWithBaseTransit(opts, { zoneRadiusM }).side
       fits = cellFitsBattery({
@@ -151,6 +165,7 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
         tieLine,
         bufferPct,
         bufferM,
+        ...mag,
       })
     }
     const orientationDeg =

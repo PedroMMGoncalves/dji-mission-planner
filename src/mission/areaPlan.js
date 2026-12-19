@@ -35,6 +35,85 @@ export function cellBuffersM(cells, { bufferPct = 0, sideM = null } = {}) {
 }
 
 /**
+ * O maior polígono de um Polygon ou MultiPolygon, como anel aberto; com
+ * `inside`, o maior dos que contêm esse ponto.
+ */
+function largestRing(feature, inside = null) {
+  const g = feature?.geometry
+  if (!g) return null
+  const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]
+  let best = null
+  let bestArea = 0
+  for (const p of polys) {
+    if (inside && !turf.booleanPointInPolygon(inside, turf.polygon(p))) continue
+    const a = turf.area(turf.polygon(p))
+    if (a > bestArea) {
+      bestArea = a
+      best = p[0]
+    }
+  }
+  return best ? best.slice(0, -1) : null
+}
+
+/**
+ * Células com a margem em METROS do contorno da área (a do magnetómetro):
+ * cada célula recebe a parte da margem que lhe fica encostada, isto é, a
+ * célula alargada `bufferM` menos a área e menos o que as células
+ * anteriores já levaram. As células do interior ficam como estão e a margem
+ * é voada uma só vez. Sem isto, a margem escrita no painel era substituída
+ * pela margem por célula (em %), e o levantamento saía sem ela (#119).
+ * Uma célula cuja margem não se consiga calcular fica sem margem.
+ * @param {number[][]} ring contorno da área
+ * @param {number[][][]} cells anéis das células activas
+ * @param {number} bufferM
+ * @returns {number[][][]}
+ */
+export function cellsWithMargin(ring, cells, bufferM) {
+  if (!(bufferM > 0) || !Array.isArray(cells)) return cells
+  const areaPoly = ringToPolygon(ring)
+  let claimed = /** @type {any} */ (areaPoly)
+  const out = cells.slice()
+  // Das células mais pequenas para as maiores: a margem de uma célula
+  // grande contorna uma tira estreita vizinha e deixava-a sem a sua, com um
+  // bocado de margem que nenhuma alcançava.
+  const size = cells.map((c) => turf.area(ringToPolygon(c)))
+  const order = cells.map((_, i) => i).sort((a, b) => size[a] - size[b] || a - b)
+  // duas voltas: um bocado de margem que uma célula alcança sem lhe estar
+  // encostado fica para a vizinha, que pode já ter passado na primeira
+  for (let pass = 0; pass < 2; pass++) {
+    for (const i of order) {
+      const cell = cells[i]
+      try {
+        const grown = turf.buffer(ringToPolygon(cell), bufferM, { units: 'meters' })
+        const extra = grown ? turf.difference(turf.featureCollection([grown, claimed])) : null
+        // restos de menos de 25 m² são aparas das operações, não margem
+        if (!extra || turf.area(extra) < 25) continue
+        // Uma ponte de meio metro entre a célula e a sua margem: os vértices
+        // do mosaico e os do contorno não coincidem ao centímetro, e a união
+        // saía em dois polígonos (a célula perdia-se quando a margem era a
+        // maior). A ponte fica só na junta das duas, sem entrar nas vizinhas.
+        const own = ringToPolygon(out[i])
+        const near = (f) => /** @type {any} */ (turf.buffer(f, 0.5, { units: 'meters' }))
+        const bridge = turf.intersect(turf.featureCollection([near(own), near(extra)]))
+        // dos polígonos da união, o que contém a célula: um bocado de
+        // margem solto dela não a pode substituir
+        const kept = largestRing(
+          turf.union(turf.featureCollection(bridge ? [own, extra, bridge] : [own, extra])),
+          turf.pointOnFeature(own),
+        )
+        if (!kept) continue
+        // só fica atribuído o que a célula leva de facto
+        claimed = turf.union(turf.featureCollection([claimed, ringToPolygon(kept)])) ?? claimed
+        out[i] = kept
+      } catch {
+        // geometria degenerada: a célula fica como estava
+      }
+    }
+  }
+  return out
+}
+
+/**
  * @param {number[][]} ring
  * @param {number[][][]|null} activeCells anéis das células activas
  * @param {any} opts parâmetros de generateFlightPlan; `cellHoles` (opcional,
@@ -46,13 +125,22 @@ export function cellBuffersM(cells, { bufferPct = 0, sideM = null } = {}) {
 export function planArea(ring, activeCells, opts) {
   if (!ring) return null
   if (!activeCells) return generateFlightPlan(ring, opts)
-  const align = computeAlignment(ring, opts.spacingM, opts.angleDeg)
+  const holes = Array.isArray(opts.holes) ? opts.holes : []
+  // com a margem em metros (magnetómetro), a régua das faixas é a da área
+  // alargada, como no plano único, e as células do bordo levam a margem
+  const marginM = Number.isFinite(opts.bufferM) && opts.bufferM > 0 ? opts.bufferM : 0
+  let outline = ring
+  if (marginM > 0) {
+    const grown = turf.buffer(ringToPolygon(ring), marginM, { units: 'meters' })
+    outline = largestRing(grown) ?? ring
+  }
+  const flown = marginM > 0 ? cellsWithMargin(ring, activeCells, marginM) : activeCells
+  const align = computeAlignment(outline, opts.spacingM, opts.angleDeg, holes)
   const align2 = opts.crosshatch
-    ? computeAlignment(ring, opts.spacingM, (opts.angleDeg + 90) % 360)
+    ? computeAlignment(outline, opts.spacingM, (opts.angleDeg + 90) % 360, holes)
     : null
   // cada célula só leva os buracos que a tocam: um anel interior fora da
   // célula faria um polígono inválido
-  const holes = Array.isArray(opts.holes) ? opts.holes : []
   const holesFor = (cell) => {
     if (holes.length === 0) return null
     const cellPoly = ringToPolygon(cell)
@@ -66,9 +154,13 @@ export function planArea(ring, activeCells, opts) {
   }
   const cellHoles = Array.isArray(opts.cellHoles) ? opts.cellHoles : null
   const { cellHoles: _ignored, cellSideM = null, ...cellOpts } = opts
-  // a margem de cada célula vem do bloco, nunca da área inteira (cellBuffersM)
-  const buffers = cellBuffersM(activeCells, { bufferPct: opts.bufferPct, sideM: cellSideM })
-  const perCell = activeCells.map((cell, i) =>
+  // a margem de cada célula vem do bloco, nunca da área inteira
+  // (cellBuffersM); com a margem em metros do contorno, já vem nas células
+  const buffers =
+    marginM > 0
+      ? activeCells.map(() => 0)
+      : cellBuffersM(activeCells, { bufferPct: opts.bufferPct, sideM: cellSideM })
+  const perCell = flown.map((cell, i) =>
     generateFlightPlan(cell, {
       ...cellOpts,
       bufferPct: 0,

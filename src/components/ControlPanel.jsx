@@ -323,6 +323,7 @@ export default function ControlPanel({
     setSplitParam,
     tilesError,
     tileSide,
+    maxSideM = null,
     importState,
     importError,
     importWarning = null,
@@ -1644,7 +1645,12 @@ export default function ControlPanel({
                   <strong className="font-semibold text-[#E0F2FE]">
                     {tileSide} × {tileSide} m
                   </strong>
-                  {t('cp.split.batteryUse', { min: usefulMin })}{' '}
+                  {t(
+                    maxSideM != null && tileSide >= maxSideM
+                      ? 'cp.split.sideCapped'
+                      : 'cp.split.batteryUse',
+                    { min: usefulMin, m: maxSideM },
+                  )}{' '}
                   {t('cp.split.transitCorner', { r: zoneRadiusM })}.
                 </p>
               )}
@@ -2772,11 +2778,15 @@ export default function ControlPanel({
               <Field label={t('cp.split.maxSide')} unit="m" className="w-40">
                 <NumberInput
                   className={fieldInput}
-                  value={split.maxSide}
+                  value={maxSideM ?? split.maxSide}
                   min={100}
-                  max={2000}
+                  max={5000}
                   step={50}
-                  onChange={(v) => setSplitParam('maxSide', v)}
+                  onChange={(v) => {
+                    // escrito à mão, deixa de seguir o VLOS da aeronave
+                    setSplitParam('maxSideAuto', false)
+                    setSplitParam('maxSide', v)
+                  }}
                 />
               </Field>
             )}
