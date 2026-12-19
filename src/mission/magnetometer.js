@@ -354,7 +354,8 @@ export function lineTable(
     Array.isArray(blocks) && blocks.length > 0
       ? blocks.map((b) => ({
           flight: flightLabels?.[b.id] ?? String(b.id),
-          kmz: kmzByBlock?.[b.id] ?? '',
+          // um só voo: o KMZ da missão (#103)
+          kmz: kmzByBlock?.[b.id] ?? (blocks.length === 1 ? kmz : ''),
           lines: b.lines ?? [],
           controlFrom: b.controlFrom ?? null,
           controlPlanLines: b.controlPlanLines ?? null,
@@ -370,12 +371,15 @@ export function lineTable(
     g.lines.forEach((seg, i) => {
       // troço de uma linha de controlo voado neste voo (splitIntoBlocks)
       const own = g.controlFrom != null ? g.controlPlanLines?.[i - g.controlFrom] : undefined
+      // célula de uma divisão em células: as suas linhas de controlo vêm
+      // depois das do levantamento, sem índice no plano composto (#104)
+      const cell = g.controlFrom != null && g.controlPlanLines == null && i >= g.controlFrom
       const at = own ?? planLines.indexOf(seg)
       const planLine = at >= 0 ? at + 1 : rows.length + 1
       const type =
         own == null && at >= 0 && at < calLines
           ? 'calibration'
-          : own != null || at >= tieFrom
+          : own != null || cell || at >= tieFrom
             ? // uma linha de controlo é-o em todos os voos, também a de
               // referência, voada inteira em cada um (#101)
               'control'
