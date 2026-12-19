@@ -89,7 +89,11 @@ import { fileURLToPath } from 'node:url'
 // (por escolher, por confirmar, declarado) e os do painel, em PT/EN — 9 KB
 // medidos numa build local (2786), mais 1 KB de folga para a do CI. Nenhuma
 // dependência nova.
-const BUDGET_KB = 2787
+// 2787 → 2790 com a vista 3D à escala da missão (Dezembro de 2026): a caixa
+// de pormenor e o seu encaixe na grelha (utils/scene3d.js) e a malha do
+// relevo em volta, no pedaço do Map3D — 3 KB medidos numa build local
+// (2789), mais 1 KB de folga para a do CI. Nenhuma dependência nova.
+const BUDGET_KB = 2790
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
