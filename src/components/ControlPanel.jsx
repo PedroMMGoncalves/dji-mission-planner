@@ -60,6 +60,7 @@ import { Switch } from './ui/Switch.jsx'
 import { errorText, terrainErrorText as terrainErrText } from '../utils/appError.js'
 import { verticalDatumLabel } from '../utils/verticalDatum.js'
 import { batteryLabel } from '../mission/equipment.js'
+import { magAssessment, magDesign, perpendicularToStrike } from '../mission/magnetometer.js'
 import { terrainWaypointCount } from '../mission/blocks.js'
 import { missionExportLabel, rangeText, tCount } from '../i18n/format.js'
 import { notesSince } from '../data/versionNotes.js'
@@ -407,6 +408,14 @@ export default function ControlPanel({
   const isCustom = payload.type === 'custom'
   // sem óptica, gimbal nem disparo: os campos da câmara não aparecem
   const isMag = payload.type === 'magnetometer'
+  // desenho do levantamento magnético: o que o par altura / espaçamento
+  // suporta (Reid, 1980) e a proposta para o objectivo escolhido
+  const magFit = isMag
+    ? magAssessment({ altitudeM: params.altitude, spacingM: params.manualSpacing })
+    : null
+  const magProposal = isMag
+    ? magDesign({ objective: params.magObjective, minSourceM: params.magMinSourceM })
+    : null
   // o par aeronave + payload: bloqueado, ou com uma câmara de substituição
   const pair = payloadPair(aircraft, payload)
   // payload «Personalizado»: o que o KMZ declara ao Pilot 2 (escolhido ou não)
@@ -2277,6 +2286,148 @@ export default function ControlPanel({
         </DrawerGroup>
         {isMag && (
           <DrawerGroup
+            title={t('cp.mag.designTitle')}
+            summary={
+              magFit
+                ? t(
+                    magFit.modelling
+                      ? 'cp.mag.fitModelling'
+                      : magFit.derivatives
+                        ? 'cp.mag.fitDerivatives'
+                        : magFit.map
+                          ? 'cp.mag.fitMap'
+                          : 'cp.mag.fitNone',
+                    { r: Math.round(magFit.ratio * 100) / 100 },
+                  )
+                : null
+            }
+          >
+            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+              <Field label={t('cp.mag.objective')} unit={<SelectChevron />}>
+                <select
+                  className={selectInput}
+                  data-testid="mag-objective"
+                  value={params.magObjective}
+                  onChange={(e) => setParam('magObjective', e.target.value)}
+                >
+                  <option value="map">{t('cp.mag.objMap')}</option>
+                  <option value="derivatives">{t('cp.mag.objDerivatives')}</option>
+                  <option value="modelling">{t('cp.mag.objModelling')}</option>
+                </select>
+              </Field>
+              <Field label={t('cp.mag.minSource')} unit="m">
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-min-source"
+                  value={params.magMinSourceM}
+                  min={1}
+                  max={2000}
+                  onChange={(v) => setParam('magMinSourceM', v)}
+                />
+              </Field>
+            </div>
+            {magProposal && (
+              <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-proposal">
+                {t(magProposal.raised ? 'cp.mag.proposalRaised' : 'cp.mag.proposal', {
+                  h: magProposal.altitudeM,
+                  s: magProposal.spacingM,
+                })}
+              </p>
+            )}
+            {magProposal && (
+              <Button
+                data-testid="mag-apply-design"
+                disabled={
+                  params.altitude === magProposal.altitudeM &&
+                  params.manualSpacing === magProposal.spacingM
+                }
+                onClick={() => {
+                  setParam('altitude', magProposal.altitudeM)
+                  setParam('manualSpacing', magProposal.spacingM)
+                }}
+              >
+                {t('cp.mag.applyDesign')}
+              </Button>
+            )}
+            <Switch
+              label={t('cp.mag.strike')}
+              description={params.magStrikeOn ? t('cp.mag.strikeHint') : null}
+              checked={Boolean(params.magStrikeOn)}
+              onChange={(on) => setParam('magStrikeOn', on)}
+            />
+            {params.magStrikeOn && (
+              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+                <Field label={t('cp.mag.strikeDeg')} unit="°">
+                  <NumberInput
+                    className={fieldInput}
+                    testId="mag-strike"
+                    value={params.magStrikeDeg}
+                    min={0}
+                    max={179}
+                    onChange={(v) => setParam('magStrikeDeg', v)}
+                  />
+                </Field>
+                <Button
+                  data-testid="mag-perpendicular"
+                  disabled={params.angle % 180 === perpendicularToStrike(params.magStrikeDeg)}
+                  onClick={() => setParam('angle', perpendicularToStrike(params.magStrikeDeg))}
+                >
+                  {t('cp.mag.perpendicular')}
+                </Button>
+              </div>
+            )}
+            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+              <Field label={t('cp.mag.controlEvery')} unit={t('cp.mag.spacings')}>
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-control-every"
+                  value={params.magControlEvery}
+                  min={0}
+                  max={50}
+                  onChange={(v) => setParam('magControlEvery', v)}
+                />
+              </Field>
+              <Field label={t('cp.mag.overlapLines')} unit={t('cp.mag.linesUnit')}>
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-overlap-lines"
+                  value={params.magOverlapLines}
+                  min={0}
+                  max={5}
+                  onChange={(v) => setParam('magOverlapLines', v)}
+                />
+              </Field>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-400">{t('cp.mag.controlHint')}</p>
+            <Switch
+              label={t('cp.mag.referenceLine')}
+              description={t('cp.mag.referenceHint')}
+              checked={Boolean(params.magReferenceLine)}
+              onChange={(on) => setParam('magReferenceLine', on)}
+            />
+            <Switch
+              label={t('cp.mag.margin')}
+              description={t('cp.mag.marginHint')}
+              checked={Boolean(params.magMargin)}
+              onChange={(on) => setParam('magMargin', on)}
+            />
+            {params.magMargin && (
+              <Field label={t('cp.mag.marginM')} unit="m" className="w-40">
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-margin-m"
+                  value={params.magMarginM}
+                  min={0}
+                  max={1000}
+                  step={10}
+                  onChange={(v) => setParam('magMarginM', v)}
+                />
+              </Field>
+            )}
+          </DrawerGroup>
+        )}
+        {isMag && (
+          <DrawerGroup
             title={t('cp.mag.timeTitle')}
             summary={t('cp.mag.timeSummary', {
               turn: params.magLineChangeS,
@@ -2482,49 +2633,53 @@ export default function ControlPanel({
             </div>
           </DrawerGroup>
         )}
-        <DrawerGroup
-          title={t('cards.passes')}
-          defaultOpen={false}
-          summary={
-            [
-              params.crosshatch
-                ? t(params.includeNadir ? 'cards.sum.crossNadir' : 'cards.sum.cross')
-                : null,
-              params.tieLine ? t('cards.sum.tie') : null,
-            ]
-              .filter(Boolean)
-              .join(' · ') || t('cards.sum.passesNone')
-          }
-        >
-          {!isMag && (
-            <Switch
-              label={t('cp.orientation.crosshatch')}
-              description={
+        {!isMag && (
+          <DrawerGroup
+            title={t('cards.passes')}
+            defaultOpen={false}
+            summary={
+              [
                 params.crosshatch
-                  ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
-                  : null
-              }
-              checked={params.crosshatch}
-              onChange={(on) => setParam('crosshatch', on)}
-            />
-          )}
-          {params.crosshatch && (
-            <div className="rounded-lg border border-slate-800 bg-sunken p-3">
+                  ? t(params.includeNadir ? 'cards.sum.crossNadir' : 'cards.sum.cross')
+                  : null,
+                params.tieLine ? t('cards.sum.tie') : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || t('cards.sum.passesNone')
+            }
+          >
+            {!isMag && (
               <Switch
-                label={t('cp.orientation.includeNadir')}
-                description={params.includeNadir ? t('cp.orientation.includeNadirHint') : null}
-                checked={Boolean(params.includeNadir)}
-                onChange={(on) => setParam('includeNadir', on)}
+                label={t('cp.orientation.crosshatch')}
+                description={
+                  params.crosshatch
+                    ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
+                    : null
+                }
+                checked={params.crosshatch}
+                onChange={(on) => setParam('crosshatch', on)}
               />
-            </div>
-          )}
-          <Switch
-            label={t('cp.orientation.tieLine')}
-            description={params.tieLine ? t('cp.orientation.tieLineHint') : null}
-            checked={Boolean(params.tieLine)}
-            onChange={(on) => setParam('tieLine', on)}
-          />
-        </DrawerGroup>
+            )}
+            {params.crosshatch && (
+              <div className="rounded-lg border border-slate-800 bg-sunken p-3">
+                <Switch
+                  label={t('cp.orientation.includeNadir')}
+                  description={params.includeNadir ? t('cp.orientation.includeNadirHint') : null}
+                  checked={Boolean(params.includeNadir)}
+                  onChange={(on) => setParam('includeNadir', on)}
+                />
+              </div>
+            )}
+            {!isMag && (
+              <Switch
+                label={t('cp.orientation.tieLine')}
+                description={params.tieLine ? t('cp.orientation.tieLineHint') : null}
+                checked={Boolean(params.tieLine)}
+                onChange={(on) => setParam('tieLine', on)}
+              />
+            )}
+          </DrawerGroup>
+        )}
       </Drawer>
 
       <Drawer id="divisao" n={4} title={t('cards.split')} {...d.drawer('divisao')}>

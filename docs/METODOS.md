@@ -1880,6 +1880,47 @@ bloqueio (`takeoff-base-missing`, `takeoff-terrain-missing`,
 conta-se pelo pior voo com o trânsito da sua base (`worstFlightS`), ou
 pelo mais longo sem bases (`longestFlightS`), nunca pela soma.
 
+### 14.1 Desenho de um levantamento magnético
+
+Com um magnetómetro o preflight avalia também o desenho
+(`magDesignItems`, `src/mission/preflight.js`; as funções em
+`src/mission/magnetometer.js`).
+
+**Espaçamento e altura.** Segundo Reid (1980), com $h$ a altura sobre as
+fontes, o espaçamento $s$ entre linhas não deve passar de $2h$ para o mapa
+do campo total, de $h$ para as derivadas e o ângulo de tilt, e de $h/2$
+para a modelação. A aplicação toma $h$ como a altura sobre o terreno
+(fontes à superfície, o caso mais exigente) e classifica a razão $s/h$.
+A proposta (`magDesign`) voa à altura da fonte mais pequena que
+interessa, nunca abaixo de 15 m, e espaça pelo critério do objectivo.
+Tudo isto são avisos e notas: nada bloqueia.
+
+**Linhas de controlo.** Com N espaçamentos entre elas, a distância é
+$N \cdot s$; o número é $\lfloor W / (N s) \rfloor$ (mínimo 1), com $W$ a
+largura da área ao longo das linhas, e ficam centradas nessa largura.
+São voadas no fim, em serpentina, com o mesmo prolongamento das linhas.
+Na divisão por «Linhas» não ficam para os últimos voos: cada voo leva o
+troço de cada linha de controlo entre o primeiro e o último cruzamento com
+as suas linhas, mais o prolongamento (`clipControlLine`), e o tempo desses
+troços, $n_c \,[((n-1)\,s + 2o)/v + t_m]$ para um voo de $n$ linhas, $n_c$
+linhas de controlo, prolongamento $o$ e tempo de mudança de linha $t_m$,
+entra no orçamento do voo. A logística fica a de um bloco por voo; o preço
+é que uma linha de controlo deixa de ser voada de uma só vez, e a ligação
+entre troços de voos vizinhos depende da linha de sobreposição, que os
+dois cruzam.
+
+**Voos.** Na divisão por «Linhas», a sobreposição repete no início de cada
+voo as últimas $k$ linhas do anterior (nunca entre linhas e linhas de
+controlo). A linha de referência é a linha de controlo central, ou a linha
+do meio quando não há linhas de controlo; entra no fim de cada voo que
+ainda não a traga, sempre no sentido do plano, e o seu tempo é descontado
+ao tempo útil de todos os voos. Com um só voo não se acrescenta.
+
+**O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
+e a uma a duas linhas de sobreposição são regras práticas: a aplicação
+gera a geometria, não garante que chega para nivelar. A velocidade máxima
+segura com o sensor e a manobra de calibração não são tratadas.
+
 ## 15. Tabela de constantes e tolerâncias
 
 | Grandeza | Valor | Módulo |
@@ -2009,6 +2050,8 @@ das fotos, da nuvem LAS e do registo de voo as grandezas destas secções e
 - Martínez-Carricondo, P. et al. (2018). Assessment of UAV-photogrammetric
   mapping accuracy based on variation of ground control points.
   *Int. J. Applied Earth Observation and Geoinformation*, 72, 1–10.
+- Reid, A. B. (1980). Aeromagnetic survey design. *Geophysics*, 45(5),
+  973–976.
 - Sanz-Ablanedo, E. et al. (2018). Accuracy of Unmanned Aerial Vehicle
   (UAV) and SfM Photogrammetry Survey as a Function of the Number and
   Location of Ground Control Points Used. *Remote Sensing*, 10(10), 1606.

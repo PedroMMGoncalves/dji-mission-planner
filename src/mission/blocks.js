@@ -20,7 +20,8 @@ import { nadirLineLocalPerBlock, splitIntoBlocks, stripRouteStats } from '../uti
  *   split: {mode: string, maxAreaHa?: number, reservePct?: number},
  *   batteryMin?: number, speed?: number, spacingM?: number, basePoint?: number[]|null,
  *   waypointStops?: string, overshootM?: number, lineChangeS?: number|null,
- *   overheadS?: number}} opts `lineChangeS` e `overheadS`: o modelo de tempo
+ *   overheadS?: number, overlapLines?: number, referenceLine?: number|null,
+ *   tiePerBlock?: boolean}} opts `lineChangeS` e `overheadS`: o modelo de tempo
  *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
  * @returns {Block[]|null} lista de blocos ou null (sem divisão)
@@ -41,6 +42,10 @@ export function planBlocks(
     overshootM = 0,
     lineChangeS = null,
     overheadS = 0,
+    // repetições entre voos (splitIntoBlocks), só no corte por linhas
+    overlapLines = 0,
+    referenceLine = null,
+    tiePerBlock = false,
   },
 ) {
   if (!plan) return null
@@ -80,6 +85,7 @@ export function planBlocks(
     basePoint,
     waypointStops,
     overshootM,
+    ...(split.mode === 'lines' ? { overlapLines, referenceLine, tiePerBlock } : {}),
   })
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir

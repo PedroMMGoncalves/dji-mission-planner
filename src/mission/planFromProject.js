@@ -19,7 +19,7 @@ import {
   PAYLOADS,
   withAcquisition,
 } from '../data/drones.js'
-import { sensorParams, timeModelFor } from './magnetometer.js'
+import { repeatsFor, sensorParams, timeModelFor } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
 import {
   bufferDistanceMeters,
@@ -181,6 +181,8 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
         includeNadir: Boolean(params.crosshatch && params.includeNadir),
         overshootM,
         tieLine,
+        tieEveryM: params.tieEveryM ?? null,
+        ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
         photoMode,
         holes,
         cellHoles: activeCellHoles,
@@ -204,6 +206,7 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
         overshootM,
         lineChangeS,
         overheadS,
+        ...repeatsFor(params, sensor.type, plannedOk),
       })
     : null
   // as estatísticas de rota de uma missão dividida são a soma dos voos, sem

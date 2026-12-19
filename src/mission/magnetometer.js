@@ -61,10 +61,19 @@ export function magOvershootM(cutS, speed) {
  */
 export function sensorParams(params, sensorType, speed) {
   if (!isMagnetometer(sensorType)) return params
+  const every = Math.max(0, Math.floor(Number(params.magControlEvery) || 0))
+  const spacingM = Math.max(1, Number(params.manualSpacing) || 0)
   return {
     ...params,
     spacingMode: 'manual',
     overshoot: magOvershootM(params.magCutS, speed),
+    // linhas de controlo: perpendiculares, a cada `magControlEvery`
+    // espaçamentos (0 = sem elas)
+    tieLine: every > 0,
+    tieEveryM: every > 0 ? every * spacingM : null,
+    // margem à volta da área de interesse, em metros (o campo a menos de
+    // ~100 m do limite não serve para a redução ao polo nem para o tilt)
+    bufferM: params.magMargin ? Math.max(0, Number(params.magMarginM) || 0) : null,
     crosshatch: false,
     includeNadir: false,
     triggerMode: 'distance',
@@ -90,6 +99,90 @@ export function timeModelFor(params, sensorType) {
   }
 }
 
+/**
+ * O que se repete entre voos na divisão por linhas (splitIntoBlocks): as
+ * linhas de sobreposição entre voos vizinhos e a linha de referência voada
+ * em todos — a linha de controlo central, ou, sem linhas de controlo, a
+ * linha do meio do levantamento.
+ * @param {Record<string, any>} params
+ * @param {string} sensorType
+ * @param {{lines?: any[], tieStartLine?: number}|null} plan
+ * @returns {{overlapLines: number, referenceLine: number|null, tiePerBlock: boolean}}
+ */
+export function repeatsFor(params, sensorType, plan) {
+  if (!isMagnetometer(sensorType))
+    return { overlapLines: 0, referenceLine: null, tiePerBlock: false }
+  const n = plan?.lines?.length ?? 0
+  let referenceLine = null
+  if (params.magReferenceLine && n > 0) {
+    const from = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : null
+    referenceLine = from != null ? from + Math.floor((n - from) / 2) : Math.floor(n / 2)
+  }
+  return {
+    overlapLines: Math.max(0, Math.floor(Number(params.magOverlapLines) || 0)),
+    referenceLine,
+    // as linhas de controlo voam-se voo a voo, cada troço no seu bloco
+    tiePerBlock: true,
+  }
+}
+
+/**
+ * DESENHO DO LEVANTAMENTO (Reid, 1980, «Aeromagnetic survey design»,
+ * Geophysics 45(5), 973–976). Com h a altura sobre as fontes, o espaçamento
+ * entre linhas não deve passar de 2h para o mapa do campo total, de h para
+ * as derivadas e o ângulo de tilt, e de h/2 para a modelação. Aqui h é a
+ * altura sobre o terreno: fontes à superfície, o caso mais exigente.
+ */
+export const MAG_OBJECTIVES = { map: 2, derivatives: 1, modelling: 0.5 }
+
+/**
+ * Altura e espaçamento propostos para um objectivo e para a fonte mais
+ * pequena que interessa: voa-se à altura dessa fonte (abaixo dela não se
+ * ganha detalhe que o espaçamento aproveite; acima perde-se a fonte), nunca
+ * abaixo de `minAltitudeM`, e espaça-se pelo critério do objectivo.
+ * @param {{objective: string, minSourceM: number, minAltitudeM?: number}} o
+ * @returns {{altitudeM: number, spacingM: number, raised: boolean}|null}
+ *   `raised`: a altura mínima de voo ficou acima da fonte pedida
+ */
+export function magDesign({ objective, minSourceM, minAltitudeM = 15 }) {
+  const k = MAG_OBJECTIVES[objective]
+  if (!k || !(minSourceM > 0)) return null
+  const altitudeM = Math.max(minAltitudeM, Math.round(minSourceM))
+  return {
+    altitudeM,
+    spacingM: Math.max(1, Math.round(k * altitudeM)),
+    raised: altitudeM > minSourceM,
+  }
+}
+
+/**
+ * O que um par altura / espaçamento suporta, pelos mesmos critérios.
+ * @param {{altitudeM: number, spacingM: number}} o
+ * @returns {{ratio: number, map: boolean, derivatives: boolean, modelling: boolean}|null}
+ */
+export function magAssessment({ altitudeM, spacingM }) {
+  if (!(altitudeM > 0) || !(spacingM > 0)) return null
+  const ratio = spacingM / altitudeM
+  const ok = (k) => ratio <= k + 1e-9
+  return {
+    ratio,
+    map: ok(MAG_OBJECTIVES.map),
+    derivatives: ok(MAG_OBJECTIVES.derivatives),
+    modelling: ok(MAG_OBJECTIVES.modelling),
+  }
+}
+
+/** Direcção das linhas (0–179°) perpendicular à direcção das estruturas. */
+export function perpendicularToStrike(strikeDeg) {
+  return (((Math.round(strikeDeg) + 90) % 180) + 180) % 180
+}
+
+/** Ângulo (0–90°) entre as linhas de voo e a direcção das estruturas. */
+export function angleToStrike(lineAngleDeg, strikeDeg) {
+  const d = (((lineAngleDeg - strikeDeg) % 180) + 180) % 180
+  return d > 90 ? 180 - d : d
+}
+
 /** Rumo (0–360°, de norte no sentido dos ponteiros) de a para b. */
 function bearingDeg(a, b) {
   return (turf.bearing(a, b) + 360) % 360
@@ -101,21 +194,41 @@ function bearingDeg(a, b) {
  * núcleo (a linha sem o prolongamento), o rumo com que é voada e os
  * comprimentos voado e útil. As linhas são as do plano (ou as dos blocos,
  * quando a missão está dividida em voos), que já trazem o prolongamento.
- * @param {{lines: number[][][]}|null} plan
- * @param {{blocks?: Array<{id: number, lines: number[][][]}>|null,
+ * @param {{lines: number[][][], tieStartLine?: number}|null} plan
+ * Cada entrada traz ainda a linha do plano a que corresponde (`planLine`,
+ * a mesma nas repetições) e o tipo: `line`, `control` (linha de
+ * controlo) ou `repeat` (uma linha já voada num voo anterior — a
+ * sobreposição entre voos ou a linha de referência).
+ * @param {{blocks?: Array<{id: number, lines: number[][][], controlFrom?: number|null,
+ *   controlPlanLines?: number[]|null}>|null,
  *   flightLabels?: Record<string, string>|null, overshootM?: number}} [opts]
- * @returns {Array<{line: number, flight: string, startLon: number, startLat: number,
+ * @returns {Array<{line: number, planLine: number, type: string, flight: string, startLon: number, startLat: number,
  *   endLon: number, endLat: number, bearingDeg: number, flownM: number, usefulM: number}>}
  */
 export function lineTable(plan, { blocks = null, flightLabels = null, overshootM = 0 } = {}) {
   const groups =
     Array.isArray(blocks) && blocks.length > 0
-      ? blocks.map((b) => ({ flight: flightLabels?.[b.id] ?? String(b.id), lines: b.lines ?? [] }))
-      : [{ flight: '1', lines: plan?.lines ?? [] }]
+      ? blocks.map((b) => ({
+          flight: flightLabels?.[b.id] ?? String(b.id),
+          lines: b.lines ?? [],
+          controlFrom: b.controlFrom ?? null,
+          controlPlanLines: b.controlPlanLines ?? null,
+        }))
+      : [{ flight: '1', lines: plan?.lines ?? [], controlFrom: null, controlPlanLines: null }]
   const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
   const rows = []
+  const planLines = plan?.lines ?? []
+  const tieFrom = Number.isInteger(plan?.tieStartLine) ? plan.tieStartLine : Infinity
+  const seen = new Set()
   for (const g of groups) {
-    for (const seg of g.lines) {
+    g.lines.forEach((seg, i) => {
+      // troço de uma linha de controlo voado neste voo (splitIntoBlocks)
+      const own = g.controlFrom != null ? g.controlPlanLines?.[i - g.controlFrom] : undefined
+      const at = own ?? planLines.indexOf(seg)
+      const planLine = at >= 0 ? at + 1 : rows.length + 1
+      const type =
+        own != null ? 'control' : seen.has(planLine) ? 'repeat' : at >= tieFrom ? 'control' : 'line'
+      seen.add(planLine)
       const a = seg[0]
       const b = seg[seg.length - 1]
       const flownM = turf.distance(a, b, { units: 'meters' })
@@ -126,6 +239,8 @@ export function lineTable(plan, { blocks = null, flightLabels = null, overshootM
       const end = [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f]
       rows.push({
         line: rows.length + 1,
+        planLine,
+        type,
         flight: g.flight,
         startLon: start[0],
         startLat: start[1],
@@ -135,7 +250,7 @@ export function lineTable(plan, { blocks = null, flightLabels = null, overshootM
         flownM,
         usefulM: flownM - 2 * cut,
       })
-    }
+    })
   }
   return rows
 }
@@ -147,11 +262,14 @@ export function lineTable(plan, { blocks = null, flightLabels = null, overshootM
  * @param {ReturnType<typeof lineTable>} rows
  */
 export function lineTableCsv(rows) {
-  const head = 'line,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m'
+  const head =
+    'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m'
   const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
   const body = rows.map((r) =>
     [
       r.line,
+      r.planLine,
+      r.type,
       esc(String(r.flight)),
       r.startLon.toFixed(7),
       r.startLat.toFixed(7),

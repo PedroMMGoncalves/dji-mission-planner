@@ -8267,9 +8267,10 @@ await scenario('magnetometro-r3-m400-l3', async () => {
   check(
     'R3: tabela das linhas em CSV, uma linha por linha de voo',
     /-linhas\.csv$/.test(nome) &&
-      csv[0] === 'line,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m' &&
+      csv[0] ===
+        'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m' &&
       csv.length > 2 &&
-      csv.slice(1).every((l) => l.split(',').length === 9),
+      csv.slice(1).every((l) => l.split(',').length === 11),
     `${nome}: ${csv.length - 1} linhas`,
   )
   await closeDrawer(page)
@@ -8326,6 +8327,149 @@ await scenario('magnetometro-r3-m400-l3', async () => {
     JSON.stringify(saved?.payloadTuning),
   )
   check('magnetómetro, M400 e L3: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+/* ---- magnetómetro: desenho do levantamento ------------------------------ */
+// Critérios de Reid no preflight, linhas de controlo, linha de referência e
+// sobreposição entre voos na divisão por linhas, margem, e as camadas de
+// geologia do LNEG no controlo de camadas. Os KMZ passam o validador.
+await scenario('magnetometro-desenho', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await abrirNoPainel(page, 'missao')
+  const cartao = page.getByTestId('card-missao')
+  await cartao
+    .locator('select')
+    .filter({ has: page.locator('option[value="M300RTK"]') })
+    .first()
+    .selectOption('M300RTK')
+  await cartao
+    .locator('select')
+    .filter({ has: page.locator('option[value="R3"]') })
+    .first()
+    .selectOption('R3')
+  await configure(page, { tf: true })
+  await exportReady(page)
+  const codigos = async () => {
+    await page.getByTestId('preflight-pill').click()
+    const lista = page.getByTestId('preflight-list')
+    await lista.waitFor({ state: 'visible', timeout: 5000 })
+    const cs = await lista.locator('[data-code]').evaluateAll((es) => es.map((e) => e.dataset.code))
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(200)
+    return cs
+  }
+  const antes = await codigos()
+  check(
+    'desenho: sem linhas de controlo há aviso, e a nota do que o par altura / espaçamento serve',
+    antes.includes('mag-no-control') && antes.some((c) => /^mag-reid-/.test(c)),
+    antes.filter((c) => /^mag-/.test(c)).join(','),
+  )
+  const linhasCsv = async (nomeFicheiro) => {
+    await openDrawer(page, 'voo')
+    const [, f] = await download(page, page.getByTestId('mag-line-table'), join(OUT, nomeFicheiro))
+    await closeDrawer(page)
+    return readFileSync(f, 'utf8')
+      .trim()
+      .split('\n')
+      .slice(1)
+      .map((l) => l.split(','))
+  }
+  const semControlo = await linhasCsv('desenho-linhas-0.csv')
+  // a proposta de Reid e os campos do desenho, na gaveta do voo
+  await openDrawer(page, 'voo')
+  const gaveta = page.getByTestId('drawer-voo')
+  const fechados = gaveta.locator('h3 > button[aria-expanded="false"]')
+  for (let i = 0; i < 8 && (await fechados.count()) > 0; i++) await fechados.first().click()
+  check(
+    'desenho: a proposta diz a altura e o espaçamento (Reid, 1980)',
+    /Reid/.test(await page.getByTestId('mag-proposal').innerText()),
+    await page.getByTestId('mag-proposal').innerText(),
+  )
+  const escreve = async (id, v) => {
+    const campo = page.getByTestId(id)
+    await campo.fill(String(v))
+    await campo.press('Tab')
+  }
+  await escreve('mag-control-every', 3)
+  await escreve('mag-overlap-lines', 1)
+  await label(page, /Linha de referência em todos os voos|Reference line in every flight/).check()
+  // tempo fixo por voo no máximo, para a missão não caber num só voo
+  await escreve('mag-overhead', 30)
+  await closeDrawer(page)
+  await configure(page, { split: 'Linhas' })
+  await exportReady(page)
+  const depois = await codigos()
+  check(
+    'desenho: com linhas de controlo o aviso sai; nenhum bloqueio',
+    !depois.includes('mag-no-control') &&
+      !depois.includes('mag-flights-unlinked') &&
+      semBloqueio(await pillText(page)),
+    `${await pillText(page)}: ${depois.filter((c) => /^mag-/.test(c)).join(',')}`,
+  )
+  const linhas = await linhasCsv('desenho-linhas-1.csv')
+  const tipos = (t) => linhas.filter((l) => l[2] === t).length
+  const voos = new Set(linhas.map((l) => l[3]))
+  check(
+    'desenho: a tabela traz as linhas de controlo, perpendiculares às linhas',
+    tipos('control') >= 1 &&
+      tipos('line') === semControlo.length &&
+      linhas
+        .filter((l) => l[2] === 'control')
+        .every((l) => {
+          const d = Math.abs(Number(l[8]) - Number(linhas[0][8])) % 180
+          return Math.abs(d - 90) < 2
+        }),
+    `${tipos('line')} linhas, ${tipos('control')} de controlo`,
+  )
+  check(
+    'desenho: vários voos, com linhas repetidas entre eles (sobreposição e referência)',
+    voos.size >= 2 && tipos('repeat') >= voos.size - 1,
+    `${voos.size} voos, ${tipos('repeat')} repetições`,
+  )
+  // a linha de referência: a mesma linha do plano em todos os voos
+  const porVoo = [...voos].map((v) => new Set(linhas.filter((l) => l[3] === v).map((l) => l[1])))
+  const comuns = [...porVoo[0]].filter((n) => porVoo.every((s) => s.has(n)))
+  check(
+    'desenho: há uma linha do plano voada em todos os voos',
+    comuns.length >= 1,
+    `linhas comuns: ${comuns.join(',')}`,
+  )
+  const zip = /\(ZIP\)/.test(await headerExport(page).innerText())
+  const rotas = await readRoutes(
+    await exportKmz(page, join(OUT, zip ? 'desenho-voos.zip' : 'desenho.kmz')),
+  )
+  check(
+    'desenho: um KMZ por voo, todos conformes e sem acções',
+    rotas.length === voos.size && rotas.every((r) => !/<wpml:actionGroup>/.test(r.wpml)),
+    `${rotas.length} KMZ para ${voos.size} voos`,
+  )
+  // margem: o levantamento cresce para fora do contorno
+  await openDrawer(page, 'voo')
+  await label(page, /Margem à volta da área|Margin around the area/).check()
+  await closeDrawer(page)
+  await page.waitForTimeout(800)
+  const comMargem = await linhasCsv('desenho-linhas-2.csv')
+  check(
+    'desenho: com a margem de 100 m há mais linhas e mais compridas',
+    comMargem.filter((l) => l[2] === 'line').length > tipos('line') &&
+      Math.max(...comMargem.map((l) => Number(l[9]))) >
+        Math.max(...linhas.map((l) => Number(l[9]))) + 150,
+    `${comMargem.filter((l) => l[2] === 'line').length} linhas`,
+  )
+  // camadas de geologia do LNEG, no controlo de camadas do mapa
+  const camadas = await page
+    .locator('.leaflet-control-layers-overlays label')
+    .evaluateAll((ls) => ls.map((l) => l.textContent.trim()))
+  check(
+    'mapa: cartas geológicas e anomalia magnética do LNEG no controlo de camadas',
+    ['1:50 000', '1:200 000', '1:500 000', '1:1 000 000'].every((e) =>
+      camadas.some((c) => c.includes(e) && c.includes('LNEG')),
+    ) && camadas.some((c) => /magnética|Magnetic/.test(c)),
+    camadas.join(' | '),
+  )
+  check('desenho do magnetómetro: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }
 })

@@ -99,7 +99,13 @@ import { fileURLToPath } from 'node:url'
 // dos campos do painel, e o resto o catálogo, o modelo de tempo medido, a
 // divisão por linhas, as curvas coordenadas do exportador e os controlos do
 // painel; mais 2 KB de folga para a do CI. Nenhuma dependência nova.
-const BUDGET_KB = 2814
+// 2814 → 2837 com o desenho do levantamento magnético (Dezembro de 2026):
+// 22 KB medidos numa build local (2834), sobretudo os textos em PT e EN dos
+// onze avisos do desenho, do grupo «Desenho do levantamento» e da checklist
+// do magnetómetro, mais as linhas de controlo, as repetições entre voos e
+// as camadas de geologia do LNEG; 3 KB de folga para a do CI. Nenhuma
+// dependência nova.
+const BUDGET_KB = 2837
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

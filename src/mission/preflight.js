@@ -6,6 +6,7 @@
  * `params` da mensagem. Lógica pura; o App só a mostra e usa os bloqueios
  * para desactivar o botão.
  */
+import { magAssessment } from './magnetometer.js'
 import {
   DEFAULT_WPML_VERSION,
   MAX_TRANSITIONAL_SPEED_MS,
@@ -758,6 +759,7 @@ function magnetometerItems(c, tf) {
         over: round1(m.overshootM),
       }),
     )
+  out.push(...magDesignItems(m))
   out.push(
     item('info', 'mag-time-model', {
       over: round1(m.overshootM),
@@ -766,6 +768,46 @@ function magnetometerItems(c, tf) {
       fixed: round1(m.overheadMin),
     }),
   )
+  return out
+}
+
+/**
+ * Desenho do levantamento magnético (só com `m.altitudeM`): os critérios
+ * de Reid (1980) para a razão espaçamento / altura, o objectivo pedido, a
+ * fonte mais pequena de interesse, a direcção das linhas face às
+ * estruturas, as linhas de controlo, o que liga voos diferentes e a margem.
+ * Tudo avisos e notas: a decisão é de quem desenha o levantamento.
+ */
+function magDesignItems(m) {
+  const a = magAssessment({ altitudeM: m.altitudeM, spacingM: m.spacingM })
+  if (!a) return []
+  const out = []
+  const said = { s: round1(m.spacingM), h: round1(m.altitudeM), r: Math.round(a.ratio * 100) / 100 }
+  if (!a.map) out.push(item('warn', 'mag-reid-over', { ...said, max: round1(2 * m.altitudeM) }))
+  else if (m.objective === 'derivatives' && !a.derivatives)
+    out.push(item('warn', 'mag-objective-derivatives', { ...said, max: round1(m.altitudeM) }))
+  else if (m.objective === 'modelling' && !a.modelling)
+    out.push(item('warn', 'mag-objective-modelling', { ...said, max: round1(m.altitudeM / 2) }))
+  if (a.map)
+    out.push(
+      item(
+        'info',
+        a.modelling
+          ? 'mag-reid-modelling'
+          : a.derivatives
+            ? 'mag-reid-derivatives'
+            : 'mag-reid-map',
+        said,
+      ),
+    )
+  if (m.minSourceM > 0 && m.altitudeM > m.minSourceM)
+    out.push(item('warn', 'mag-source-lost', { h: said.h, src: round1(m.minSourceM) }))
+  if (m.strikeOn && m.angleToStrike < 60)
+    out.push(item('warn', 'mag-lines-oblique', { ang: Math.round(m.angleToStrike) }))
+  if (!(m.controlEvery > 0)) out.push(item('warn', 'mag-no-control'))
+  if (m.flights > 1 && !(m.overlapLines > 0) && !m.referenceLine)
+    out.push(item('warn', 'mag-flights-unlinked', { n: m.flights }))
+  if (!m.margin) out.push(item('info', 'mag-edge'))
   return out
 }
 

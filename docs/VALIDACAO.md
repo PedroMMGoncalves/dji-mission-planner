@@ -307,6 +307,15 @@ modelo dá para esse voo (40,9 min) coincide com o medido (41 min) por
 construção: é coerência, não validação. A validar com um levantamento a
 outra velocidade e a outro espaçamento.
 
+**Desenho do levantamento.** As linhas de controlo, a sobreposição entre
+voos e a linha de referência estão verificadas na geometria (testes
+unitários e E2E: perpendiculares, centradas, repetidas nos voos certos,
+KMZ conformes), não no resultado: nenhum levantamento com elas foi voado
+nem nivelado. Os 5 a 10 espaçamentos e a uma a duas linhas de
+sobreposição são regras práticas por testar com dados. O tempo das
+ligações compridas (a ida para a linha de referência) é uma estimativa
+por excesso, sem medição.
+
 ## 6. Round-trip semântico
 
 Exportar da aplicação → importar no Pilot 2 → exportar do comando (ou
