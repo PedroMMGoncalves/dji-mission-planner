@@ -214,14 +214,22 @@ export function layoutBlocks({
   const ids = blocks.map((b) => b.id).sort((x, y) => x - y)
   const flightOrder = []
   let n = 0
-  const summaries = order.map((base, i) => {
-    const mine = ids.filter((id) => byBlock[id].baseId === base.id)
-    for (const id of mine) {
+  // #105: a base do voo que leva a manobra de calibração é a primeira, para
+  // a manobra ficar à cabeça do primeiro voo que se voa
+  const calBaseId = byBlock[blocks.find((b) => b.calibration)?.id]?.baseId ?? null
+  const numbering = [...order].sort(
+    (a, b) => Number(b.id === calBaseId) - Number(a.id === calBaseId),
+  )
+  for (const base of numbering) {
+    for (const id of ids.filter((x) => byBlock[x].baseId === base.id)) {
       n += 1
       byBlock[id].flight = n
       byBlock[id].flightLabel = `${base.label}-${n}`
       flightOrder.push(id)
     }
+  }
+  const summaries = order.map((base, i) => {
+    const mine = ids.filter((id) => byBlock[id].baseId === base.id)
     const z = zones?.[base.id] ?? null
     return {
       id: base.id,

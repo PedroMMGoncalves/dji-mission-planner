@@ -141,6 +141,18 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   linha o troço só cruzava essa linha, não era gerado; tentam-se agora
   outras posições. Uma linha com dois cruzamentos a menos de 30 m recebe
   outro troço.
+- **Tabela das linhas com um só voo** (#103): quando a divisão por
+  linhas cabia num voo, a tabela trazia as linhas de controlo por outra
+  ordem, com outros sentidos e comprimentos do que o KMZ, e a coluna
+  `kmz` vazia. Um só voo é agora o plano tal como se exporta, e a coluna
+  `kmz` vem sempre preenchida.
+- **Divisão em células** (#104): as linhas de controlo de cada célula
+  saíam como `line`, e o aviso dizia que nenhuma linha tinha
+  cruzamentos.
+- **Ordem de voo com bases** (#105): a base do voo que leva a manobra de
+  calibração passa a ser a primeira na numeração dos voos, para a manobra
+  ficar à cabeça do primeiro voo que se voa; a tabela das linhas segue a
+  ordem de voo, e uma linha só é `repeat` se já tiver sido voada.
 
 ### Alterado
 

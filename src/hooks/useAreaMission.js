@@ -485,8 +485,13 @@ export function useAreaMission({
       const l = baseLayout?.byBlock?.[b.id]
       labels[b.id] = l?.flightLabel ?? String(l?.flight ?? b.id)
     }
+    // pela ordem de voo, que com bases não é a dos blocos (#105)
+    const at = new Map(flightFileList.map((x, i) => [x.blockId, i]))
+    const flown = blocks
+      ? [...blocks].sort((a, b) => (at.get(a.id) ?? a.id) - (at.get(b.id) ?? b.id))
+      : blocks
     const rows = lineTable(planOk, {
-      blocks,
+      blocks: flown,
       flightLabels: labels,
       overshootM: params.overshoot,
       // identificação e condições planeadas, para o processamento (#88)

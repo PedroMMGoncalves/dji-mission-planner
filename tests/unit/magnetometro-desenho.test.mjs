@@ -9,6 +9,7 @@
  */
 import { describe, expect, test } from 'vitest'
 import * as turf from '@turf/turf'
+import { layoutBlocks } from '../../src/mission/baseLayout.js'
 import { planBlocks } from '../../src/mission/blocks.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
 import {
@@ -982,5 +983,98 @@ describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo
     expect(
       extraControlColumns(two, [100, { x: 300, ya: 0, yb: 0 }], { minLen: 100 }).length,
     ).toBeGreaterThan(0)
+  })
+})
+
+describe('revisao #99: tabela das linhas', () => {
+  const opts = {
+    split: { mode: 'lines', reservePct: 0 },
+    batteryMin: 25,
+    speed: 10,
+    spacingM: 50,
+    overshootM: 20,
+    lineChangeS: 41,
+    overheadS: 390,
+    tiePerBlock: true,
+  }
+
+  test('#103: um so voo e o plano que se exporta, e a coluna kmz vem preenchida', () => {
+    // trapezio pequeno, linhas a 30 graus: cabe num voo
+    const trap = [em(0, 0), em(500, 0), em(400, 400), em(100, 400)]
+    const plan = generateFlightLines(trap, { ...base, angleDeg: 30, tieLine: true, tieEveryM: 150 })
+    const blocks = planBlocks(plan, opts)
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0].lines).toEqual(plan.lines)
+    expect(blocks[0].controlFrom).toBe(plan.tieStartLine)
+    const rows = lineTable(plan, { blocks, overshootM: 20, kmz: 'm.kmz' })
+    expect(rows).toEqual(lineTable(plan, { overshootM: 20, kmz: 'm.kmz' }))
+    expect(new Set(rows.map((r) => r.kmz))).toEqual(new Set(['m.kmz']))
+    // com varios voos, sem nome por voo, continua vazia
+    const many = planBlocks(plan, { ...opts, batteryMin: 12 })
+    expect(many.length).toBeGreaterThan(1)
+    expect(lineTable(plan, { blocks: many, kmz: 'm.kmz' })[0].kmz).toBe('')
+  })
+
+  test('#104: numa divisao em celulas, as linhas de controlo de cada celula sao control', () => {
+    const cell = (x0) => [em(x0, 0), em(x0 + 500, 0), em(x0 + 500, 600), em(x0, 600)]
+    const plans = [cell(0), cell(500)].map((r) =>
+      generateFlightLines(r, { ...base, tieLine: true, tieEveryM: 150 }),
+    )
+    const plan = { lines: plans.flatMap((p) => p.lines), cellPlans: plans }
+    const blocks = planBlocks(plan, {
+      ...opts,
+      split: { mode: 'tiles' },
+      activeCells: [cell(0), cell(500)],
+    })
+    expect(blocks).toHaveLength(2)
+    const rows = lineTable(plan, { blocks, overshootM: 20 })
+    for (const [i, p] of plans.entries()) {
+      const mine = rows.filter((r) => r.flight === String(i + 1))
+      expect(mine.filter((r) => r.type === 'control')).toHaveLength(p.lines.length - p.tieStartLine)
+      expect(mine.filter((r) => r.type === 'line')).toHaveLength(p.tieStartLine)
+    }
+    const c = controlCrossings(rows)
+    expect(c.lines).toBe(plans[0].tieStartLine + plans[1].tieStartLine)
+    expect(c.under).toBe(0)
+  })
+
+  test('#105: com bases, o voo da calibracao e o primeiro', () => {
+    const sq = (x0) => [em(x0, 0), em(x0 + 300, 0), em(x0 + 300, 300), em(x0, 300)]
+    const wps = (x0) => [em(x0, 0), em(x0 + 300, 300)]
+    const bases = [
+      { id: 'a', label: 'A', point: em(150, -20) },
+      { id: 'b', label: 'B', point: em(950, -20) },
+    ]
+    // o bloco 2 (da base B) leva a calibracao
+    const blocks = [
+      { id: 1, waypoints: wps(0), cellRing: sq(0) },
+      { id: 2, waypoints: wps(800), cellRing: sq(800), calibration: true },
+      { id: 3, waypoints: wps(1100), cellRing: sq(1100) },
+    ]
+    const layout = layoutBlocks({ blocks, bases, vlosM: 1000, speed: 10 })
+    expect(layout.order).toEqual([2, 3, 1])
+    expect(layout.byBlock[2].flightLabel).toBe('B-1')
+    expect(layout.byBlock[1].flightLabel).toBe('A-3')
+    // as bases continuam pela ordem dos rotulos
+    expect(layout.bases.map((x) => x.label)).toEqual(['A', 'B'])
+    // sem calibracao: base a base, pela ordem dos rotulos
+    const plain = layoutBlocks({
+      blocks: blocks.map(({ calibration: _c, ...b }) => b),
+      bases,
+      vlosM: 1000,
+      speed: 10,
+    })
+    expect(plain.order).toEqual([1, 2, 3])
+    // e a divisao marca o voo que leva a calibracao
+    const plan = generateFlightLines(ring, { ...base, tieLine: true, tieEveryM: 250 })
+    const cal = {
+      ...plan,
+      lines: [plan.lines[0], ...plan.lines],
+      calLines: 1,
+      tieStartLine: plan.tieStartLine + 1,
+    }
+    const cut = planBlocks(cal, { ...opts, batteryMin: 15 })
+    expect(cut.length).toBeGreaterThan(1)
+    expect(cut.map((b) => Boolean(b.calibration))).toEqual(cut.map((_, i) => i === 0))
   })
 })

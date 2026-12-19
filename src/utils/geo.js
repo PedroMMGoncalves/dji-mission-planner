@@ -1987,7 +1987,15 @@ export function splitIntoBlocks(plan, options) {
   perLineAll.forEach((n) => offsets.push(offsets[offsets.length - 1] + n))
   // linhas de controlo voo a voo: os troços que cruzam as linhas do voo,
   // a começar pelo extremo mais próximo do fim da última linha
-  if (ownTies) {
+  if (ownTies && blocks.length === 1) {
+    // #103: um só voo é o plano tal como está, e é o plano que a exportação
+    // escreve: as linhas de controlo inteiras, pela ordem do plano
+    const b = blocks[0]
+    b.lines = [...plan.lines]
+    b.controlFrom = tieFrom
+    b.controlPlanLines = tieLines.map((_, k) => tieFrom + k)
+    b.lengthM = b.lines.reduce((m, s) => m + turf.distance(s[0], s[1], { units: 'meters' }), 0)
+  } else if (ownTies) {
     for (const b of blocks) {
       const controls = controlsFor(b.lines, {
         max: b.maxControls ?? Infinity,
@@ -2049,6 +2057,8 @@ export function splitIntoBlocks(plan, options) {
       ...(ownTies
         ? { ownLines: true, controlFrom: b.controlFrom, controlPlanLines: b.controlPlanLines }
         : {}),
+      // o voo que leva a manobra de calibração voa-se primeiro (#105)
+      ...(b.lines.some((s) => calSet.has(s)) ? { calibration: true } : {}),
     }
   })
 }

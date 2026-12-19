@@ -66,6 +66,8 @@ export function planBlocks(
       perWaypoint: p.perWaypoint ?? null,
       // cada célula tem a sua grelha nadir no fim
       nadirLineLocal: p.nadirStartLine ?? null,
+      // e as suas linhas de controlo, depois das do levantamento (#104)
+      ...(Number.isInteger(p.tieStartLine) ? { controlFrom: p.tieStartLine } : {}),
     }))
   }
   // 'battery' e 'tiles' produzem células (acima); 'area' e 'lines' cortam a
