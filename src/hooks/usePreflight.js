@@ -15,7 +15,7 @@ import {
   payloadPair,
   positioningError,
 } from '../data/drones.js'
-import { isMagnetometer, timeModelFor } from '../mission/magnetometer.js'
+import { angleToStrike, isMagnetometer, timeModelFor } from '../mission/magnetometer.js'
 import * as turf from '@turf/turf'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
@@ -357,8 +357,20 @@ export function usePreflight({
       lineChangeS,
       overheadMin: overheadS / 60,
       shortLines,
+      // desenho do levantamento (magDesignItems)
+      altitudeM: params.altitude,
+      spacingM: spacing,
+      objective: params.magObjective,
+      minSourceM: params.magMinSourceM,
+      strikeOn: Boolean(params.magStrikeOn),
+      angleToStrike: angleToStrike(params.angle, params.magStrikeDeg || 0),
+      controlEvery: params.magControlEvery,
+      overlapLines: split.mode === 'lines' ? params.magOverlapLines : 0,
+      referenceLine: split.mode === 'lines' && Boolean(params.magReferenceLine),
+      margin: Boolean(params.magMargin),
+      flights: blocks?.length ?? 1,
     }
-  }, [sensor.type, params, planOk])
+  }, [sensor.type, params, planOk, spacing, split.mode, blocks])
   const lidarRange = useMemo(
     () =>
       sensor.type === 'lidar' && payload.minRangeM > 0

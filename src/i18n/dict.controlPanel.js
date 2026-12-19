@@ -482,6 +482,114 @@ export default {
     pt: 'Ligue o seguimento de terreno.',
     en: 'Turn terrain follow on.',
   },
+  'cp.mag.designTitle': {
+    pt: 'Desenho do levantamento',
+    en: 'Survey design',
+  },
+  'cp.mag.fitNone': {
+    pt: 'razão {r}: acima de 2 × altura',
+    en: 'ratio {r}: above 2 × height',
+  },
+  'cp.mag.fitMap': {
+    pt: 'razão {r}: serve o mapa',
+    en: 'ratio {r}: serves the map',
+  },
+  'cp.mag.fitDerivatives': {
+    pt: 'razão {r}: mapa e derivadas',
+    en: 'ratio {r}: map and derivatives',
+  },
+  'cp.mag.fitModelling': {
+    pt: 'razão {r}: mapa, derivadas e modelação',
+    en: 'ratio {r}: map, derivatives and modelling',
+  },
+  'cp.mag.objective': {
+    pt: 'Objectivo',
+    en: 'Objective',
+  },
+  'cp.mag.objMap': {
+    pt: 'Mapa',
+    en: 'Map',
+  },
+  'cp.mag.objDerivatives': {
+    pt: 'Derivadas e tilt',
+    en: 'Derivatives and tilt',
+  },
+  'cp.mag.objModelling': {
+    pt: 'Modelação',
+    en: 'Modelling',
+  },
+  'cp.mag.minSource': {
+    pt: 'Fonte mais pequena',
+    en: 'Smallest source',
+  },
+  'cp.mag.proposal': {
+    pt: 'Proposta: {h} m de altura e linhas a {s} m (Reid, 1980). Para cobrir mais área, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas do que a altura.',
+    en: 'Proposal: {h} m height and lines {s} m apart (Reid, 1980). To cover more area, raise the height and widen the lines in the same proportion: you lose the detail of sources smaller than the height.',
+  },
+  'cp.mag.proposalRaised': {
+    pt: 'Proposta: {h} m de altura (o mínimo de voo, acima da fonte pedida) e linhas a {s} m (Reid, 1980).',
+    en: 'Proposal: {h} m height (the flying minimum, above the requested source) and lines {s} m apart (Reid, 1980).',
+  },
+  'cp.mag.applyDesign': {
+    pt: 'Aplicar altura e espaçamento',
+    en: 'Apply height and spacing',
+  },
+  'cp.mag.strike': {
+    pt: 'Direcção das estruturas conhecida',
+    en: 'Strike of the structures known',
+  },
+  'cp.mag.strikeHint': {
+    pt: 'As linhas devem ser perpendiculares às estruturas geológicas.',
+    en: 'The lines should be perpendicular to the geological structures.',
+  },
+  'cp.mag.strikeDeg': {
+    pt: 'Direcção das estruturas',
+    en: 'Strike',
+  },
+  'cp.mag.perpendicular': {
+    pt: 'Linhas perpendiculares',
+    en: 'Perpendicular lines',
+  },
+  'cp.mag.controlEvery': {
+    pt: 'Linhas de controlo a cada',
+    en: 'Control lines every',
+  },
+  'cp.mag.spacings': {
+    pt: 'esp.',
+    en: 'sp.',
+  },
+  'cp.mag.overlapLines': {
+    pt: 'Sobreposição entre voos',
+    en: 'Overlap between flights',
+  },
+  'cp.mag.linesUnit': {
+    pt: 'linhas',
+    en: 'lines',
+  },
+  'cp.mag.controlHint': {
+    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática. Na divisão por «Linhas» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas»).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb. When split by "Lines" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines").',
+  },
+  'cp.mag.referenceLine': {
+    pt: 'Linha de referência em todos os voos',
+    en: 'Reference line in every flight',
+  },
+  'cp.mag.referenceHint': {
+    pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio (divisão por «Linhas»); numa área grande obriga cada voo a ir até ela.',
+    en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line (split by "Lines"); in a large area every flight has to travel to it.',
+  },
+  'cp.mag.margin': {
+    pt: 'Margem à volta da área',
+    en: 'Margin around the area',
+  },
+  'cp.mag.marginHint': {
+    pt: 'Alarga o levantamento para fora do contorno; ligue só se a área desenhada ainda não inclui a margem.',
+    en: 'Widens the survey beyond the outline; turn on only if the drawn area does not already include the margin.',
+  },
+  'cp.mag.marginM': {
+    pt: 'Largura da margem',
+    en: 'Margin width',
+  },
   'cp.mag.timeTitle': { pt: 'Modelo de tempo', en: 'Time model' },
   'cp.mag.timeSummary': {
     pt: '{turn} s por mudança de linha · {fixed} min por voo',

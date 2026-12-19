@@ -308,11 +308,48 @@ export default function MapView({
       attribution: 'CAOP © DGT',
     })
 
+    // Geologia (LNEG): as cartas geológicas e a carta da anomalia magnética
+    // do sul de Portugal, dos serviços públicos de sig.lneg.pt, por cima do
+    // mapa de base e semitransparentes — para ler a direcção das estruturas
+    // e orientar as linhas de um levantamento geofísico. As cartas são
+    // mosaicos em cache (Web Mercator), com o zoom nativo máximo de cada
+    // serviço; a 1:50 000 só existe onde há folha publicada.
+    const lneg = (service, maxNativeZoom) =>
+      L.tileLayer(
+        `https://sig.lneg.pt/server/rest/services/${service}/MapServer/tile/{z}/{y}/{x}`,
+        {
+          maxZoom: 19,
+          maxNativeZoom,
+          opacity: 0.65,
+          zIndex: 4,
+          attribution: '© LNEG',
+        },
+      )
+    const geologia = {
+      geo50k: lneg('CGP50k', 15),
+      geo200k: lneg('CGP200k', 16),
+      geo500k: lneg('CGP500k', 16),
+      geo1m: lneg('CGP1M', 15),
+      magnetic: L.tileLayer.wms(
+        'https://sig.lneg.pt/server/services/CartaMagnetica/MapServer/WMSServer',
+        {
+          layers: '0',
+          format: 'image/png',
+          transparent: true,
+          maxZoom: 19,
+          opacity: 0.65,
+          zIndex: 4,
+          attribution: '© LNEG',
+        },
+      ),
+    }
+
     // o zoom e o controlo de camadas são criados no efeito de idioma (labels traduzidas)
     layersRef.current = {
       ...(layersRef.current ?? {}),
       baseLayers: { hybrid, sat, topo, osm },
       caopOverlays: { municipios, freguesias },
+      geologia,
       layersControl: null,
       zoomControl: null,
     }
@@ -413,6 +450,11 @@ export default function MapView({
         {
           [t('map.municipalities')]: refs.caopOverlays.municipios,
           [t('map.parishes')]: refs.caopOverlays.freguesias,
+          [t('map.geo50k')]: refs.geologia.geo50k,
+          [t('map.geo200k')]: refs.geologia.geo200k,
+          [t('map.geo500k')]: refs.geologia.geo500k,
+          [t('map.geo1m')]: refs.geologia.geo1m,
+          [t('map.magnetic')]: refs.geologia.magnetic,
           [t('map.viewsheds')]: refs.viewshed,
         },
         { position: 'topleft' },

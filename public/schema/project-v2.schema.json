@@ -601,6 +601,52 @@
           "description": "Magnetometro: tempo por voo fora das linhas (min).",
           "type": "number",
           "minimum": 0
+        },
+        "magObjective": {
+          "description": "Magnetometro: objectivo do levantamento, para os criterios de Reid (1980).",
+          "enum": [
+            "map",
+            "derivatives",
+            "modelling"
+          ]
+        },
+        "magMinSourceM": {
+          "description": "Magnetometro: a fonte mais pequena que interessa (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magStrikeOn": {
+          "description": "Magnetometro: a direccao das estruturas geologicas e conhecida.",
+          "type": "boolean"
+        },
+        "magStrikeDeg": {
+          "description": "Magnetometro: direccao das estruturas geologicas (graus, 0-179).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
+        },
+        "magControlEvery": {
+          "description": "Magnetometro: linhas de controlo perpendiculares a cada N espacamentos (0 = sem elas).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magOverlapLines": {
+          "description": "Magnetometro: linhas repetidas entre voos vizinhos (divisao por linhas).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magReferenceLine": {
+          "description": "Magnetometro: uma linha de referencia voada em todos os voos (divisao por linhas).",
+          "type": "boolean"
+        },
+        "magMargin": {
+          "description": "Magnetometro: margem a volta da area de interesse.",
+          "type": "boolean"
+        },
+        "magMarginM": {
+          "description": "Magnetometro: largura da margem (m).",
+          "type": "number",
+          "minimum": 0
         }
       }
     },

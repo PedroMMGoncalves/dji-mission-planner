@@ -294,6 +294,50 @@ export default {
     pt: 'Levantamento magnético sem seguimento de terreno: a altura acima do solo variaria com o relevo, e com ela a amplitude das anomalias. Carregue o relevo e ligue o seguimento de terreno.',
     en: 'Magnetic survey without terrain follow: the height above ground would vary with the relief, and the anomaly amplitude with it. Load the terrain and turn terrain follow on.',
   },
+  'preflight.mag-reid-over': {
+    pt: 'Linhas a {s} m com {h} m de altura (razão {r}): acima de 2 × altura nem o mapa do campo total fica bem amostrado entre linhas (Reid, 1980). Aproxime as linhas até {max} m ou suba a altura.',
+    en: 'Lines {s} m apart at {h} m height (ratio {r}): above 2 × height not even the total-field map is properly sampled between lines (Reid, 1980). Bring the lines to {max} m or fly higher.',
+  },
+  'preflight.mag-objective-derivatives': {
+    pt: 'Objectivo «derivadas e tilt»: pede linhas até 1 × altura ({max} m); a {s} m com {h} m de altura (razão {r}) as derivadas e o ângulo de tilt não são fiáveis.',
+    en: 'Objective "derivatives and tilt": needs lines up to 1 × height ({max} m); at {s} m with {h} m height (ratio {r}) derivatives and tilt angle are not reliable.',
+  },
+  'preflight.mag-objective-modelling': {
+    pt: 'Objectivo «modelação»: pede linhas até 0,5 × altura ({max} m); a {s} m com {h} m de altura (razão {r}) a modelação fica mal constrangida entre linhas.',
+    en: 'Objective "modelling": needs lines up to 0.5 × height ({max} m); at {s} m with {h} m height (ratio {r}) modelling is poorly constrained between lines.',
+  },
+  'preflight.mag-reid-map': {
+    pt: 'Compromisso assumido: linhas a {s} m com {h} m de altura (razão {r}) servem o mapa do campo total; as derivadas e o ângulo de tilt não são fiáveis (pedem razão ≤ 1) e a modelação também não (≤ 0,5). Critérios de Reid (1980), com as fontes à superfície.',
+    en: 'Trade-off taken: lines {s} m apart at {h} m height (ratio {r}) serve the total-field map; derivatives and tilt angle are not reliable (they need ratio ≤ 1), nor is modelling (≤ 0.5). Reid (1980) criteria, with sources at the surface.',
+  },
+  'preflight.mag-reid-derivatives': {
+    pt: 'Linhas a {s} m com {h} m de altura (razão {r}): servem o mapa do campo total, as derivadas e o ângulo de tilt; a modelação pede razão ≤ 0,5 (Reid, 1980).',
+    en: 'Lines {s} m apart at {h} m height (ratio {r}): they serve the total-field map, derivatives and tilt angle; modelling needs ratio ≤ 0.5 (Reid, 1980).',
+  },
+  'preflight.mag-reid-modelling': {
+    pt: 'Linhas a {s} m com {h} m de altura (razão {r}): servem o mapa do campo total, as derivadas e a modelação (Reid, 1980).',
+    en: 'Lines {s} m apart at {h} m height (ratio {r}): they serve the total-field map, derivatives and modelling (Reid, 1980).',
+  },
+  'preflight.mag-source-lost': {
+    pt: 'Voo a {h} m para uma fonte de interesse de {src} m: perde-se o detalhe das fontes mais pequenas do que a altura.',
+    en: 'Flying at {h} m for a source of interest of {src} m: the detail of sources smaller than the height is lost.',
+  },
+  'preflight.mag-lines-oblique': {
+    pt: 'As linhas fazem {ang}° com a direcção das estruturas; devem ser perpendiculares (90°), ou uma estrutura alongada fica mal amostrada.',
+    en: 'The lines make {ang}° with the strike of the structures; they should be perpendicular (90°), or an elongated structure is poorly sampled.',
+  },
+  'preflight.mag-no-control': {
+    pt: 'Sem linhas de controlo: uma fonte alongada paralela às linhas confunde-se com um erro de nível e é retirada em parte pelo nivelamento. Ligue-as no desenho do levantamento (a cada 5 a 10 espaçamentos, regra prática).',
+    en: 'No control lines: an elongated source parallel to the lines is mistaken for a level error and partly removed by levelling. Turn them on in the survey design (every 5 to 10 spacings, rule of thumb).',
+  },
+  'preflight.mag-flights-unlinked': {
+    pt: '{n} voos sem linhas em comum: não há como medir a diferença de nível entre voos e entre dias. Ligue a linha de referência ou a sobreposição entre voos (divisão por linhas).',
+    en: '{n} flights with no lines in common: the level difference between flights and days cannot be measured. Turn on the reference line or the overlap between flights (split by lines).',
+  },
+  'preflight.mag-edge': {
+    pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',
+    en: 'Within about 100 m of the area limit, reduction to the pole and tilt angle are unreliable, because they depend on the field outside, which is not measured. The drawn area should include that margin (or turn "Margin" on).',
+  },
   'preflight.mag-short-lines': {
     pt: '{n} linha(s) com menos de {over} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',
     en: '{n} line(s) with less than {over} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',

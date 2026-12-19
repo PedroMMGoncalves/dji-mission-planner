@@ -39,6 +39,16 @@ export const DEFAULT_PARAMS = {
   magCutS: 2, // segundos cortados no processamento em cada extremo da linha
   magLineChangeS: 41, // tempo medido entre o fim de uma linha e o início da seguinte
   magOverheadMin: 6.5, // tempo por voo fora das linhas (descolagem a aterragem)
+  // desenho do levantamento (magDesign, critérios de Reid 1980)
+  magObjective: 'map', // 'map' | 'derivatives' | 'modelling'
+  magMinSourceM: 100, // a fonte mais pequena que interessa (m)
+  magStrikeOn: false, // a direcção das estruturas é conhecida
+  magStrikeDeg: 0, // direcção das estruturas geológicas (0–179°)
+  magControlEvery: 0, // linhas de controlo a cada N espaçamentos (0 = sem elas)
+  magOverlapLines: 0, // linhas repetidas entre voos vizinhos
+  magReferenceLine: false, // uma linha de referência voada em todos os voos
+  magMargin: false, // margem à volta da área de interesse
+  magMarginM: 100,
 }
 
 /**
@@ -63,6 +73,11 @@ export const PARAM_LIMITS = {
   magCutS: [0, 30],
   magLineChangeS: [0, 300],
   magOverheadMin: [0, 30],
+  magMinSourceM: [1, 2000],
+  magStrikeDeg: [0, 179],
+  magControlEvery: [0, 50],
+  magOverlapLines: [0, 5],
+  magMarginM: [0, 1000],
 }
 
 /** Valor de um parâmetro dentro dos seus limites (sem limites, tal como veio). */

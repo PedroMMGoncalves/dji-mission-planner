@@ -17,6 +17,7 @@ import {
   magCornerDampingM,
   lineTable,
   lineTableCsv,
+  repeatsFor,
   timeModelFor,
 } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
@@ -126,6 +127,8 @@ export function useAreaMission({
       includeNadir: Boolean(params.crosshatch && params.includeNadir),
       overshootM: Math.max(0, params.overshoot || 0),
       tieLine: Boolean(params.tieLine),
+      tieEveryM: params.tieEveryM ?? null,
+      ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
       photoMode,
       holes,
       // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
@@ -152,12 +155,24 @@ export function useAreaMission({
     params.includeNadir,
     params.overshoot,
     params.tieLine,
+    params.tieEveryM,
+    params.bufferM,
     params.waypointStops,
     activeCells,
     lineChangeS,
   ])
 
   const planOk = plan && !plan.error ? plan : null
+  // magnetómetro: o que se repete entre voos (sobreposição e linha de referência)
+  const repeats = useMemo(
+    () =>
+      repeatsFor(
+        { magOverlapLines: params.magOverlapLines, magReferenceLine: params.magReferenceLine },
+        sensor.type,
+        planOk,
+      ),
+    [params.magOverlapLines, params.magReferenceLine, sensor.type, planOk],
+  )
 
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
@@ -176,8 +191,10 @@ export function useAreaMission({
         overshootM: Math.max(0, params.overshoot || 0),
         lineChangeS,
         overheadS,
+        ...repeats,
       }),
     [
+      repeats,
       planOk,
       activeCells,
       activeCellIds,

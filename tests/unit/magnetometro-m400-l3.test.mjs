@@ -345,10 +345,10 @@ describe('R3: parametros, tempo e divisao por linhas', () => {
     expect(Math.abs(rows[0].bearingDeg - rows[1].bearingDeg)).toBeCloseTo(180, 0)
     const csv = lineTableCsv(rows).trim().split('\n')
     expect(csv[0]).toBe(
-      'line,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m',
+      'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m',
     )
     expect(csv).toHaveLength(rows.length + 1)
-    expect(csv[1].split(',')).toHaveLength(9)
+    expect(csv[1].split(',')).toHaveLength(11)
     // com voos, cada linha diz o seu
     const voos = lineTable(plan, {
       blocks: [

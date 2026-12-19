@@ -196,11 +196,19 @@ export function planTerrainFollow(
     plan,
   )
   let blocks3 = blocks ? regroupTerrainBlocks(res, blocks) : null
-  if (blocks3 && Array.isArray(blockRefs)) {
+  // Voos com linhas repetidas (a sobreposição entre voos e a linha de
+  // referência de um levantamento magnético) não são fatias contíguas do
+  // plano: cada um é amostrado pelas suas próprias linhas, ligações incluídas.
+  const ownLines =
+    Array.isArray(blocks) &&
+    (blocks.some((b) => b.ownLines) ||
+      blocks.reduce((n, b) => n + (b.lines?.length ?? 0), 0) !== plan.lines.length)
+  if (blocks3 && (Array.isArray(blockRefs) || ownLines)) {
     const warnings = [...(res.warnings ?? [])]
     blocks3 = blocks3.map((b3, i) => {
-      const r = blockRefs[i]
-      if (!Number.isFinite(r) || r === refElev) return { ...b3, refElev }
+      const own0 = blockRefs?.[i]
+      const r = Number.isFinite(own0) ? own0 : refElev
+      if (!ownLines && r === refElev) return { ...b3, refElev }
       const own = mergePhotoWaypoints(
         terrainFollowLines(terrain, blocks[i].lines, {
           agl,

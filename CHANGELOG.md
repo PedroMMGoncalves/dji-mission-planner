@@ -47,6 +47,54 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   IMU. A taxa entra na densidade de pontos e no tecto de altura; as
   escolhas ficam no projecto.
 
+### Adicionado (desenho do levantamento magnético)
+
+- **Desenho do levantamento** (magnetómetro), na gaveta dos parâmetros de
+  voo. Escolhe-se o objectivo (mapa do campo total, derivadas e tilt, ou
+  modelação) e a fonte mais pequena que interessa; a aplicação propõe a
+  altura e o espaçamento pelos critérios de Reid (1980): linhas até 2 ×,
+  1 × e 0,5 × a altura. O preflight diz o que o par altura / espaçamento
+  em uso suporta e avisa quando não serve o objectivo, quando se voa acima
+  da fonte de interesse e quando as linhas não são perpendiculares à
+  direcção das estruturas (opcional, com um botão que as põe a 90°).
+- **Linhas de controlo**: perpendiculares às linhas, a cada N espaçamentos,
+  centradas na área e voadas no fim. Na divisão por «Linhas» cada voo voa,
+  no fim, o troço de cada linha de controlo que cruza as suas linhas: não
+  é preciso voltar aos blocos já voados só para as linhas de controlo. Os
+  troços de voos vizinhos ligam-se pela linha de sobreposição, que ambos
+  cruzam. Sem linhas de controlo o preflight avisa.
+- **Sobreposição entre voos e linha de referência** (divisão por «Linhas»):
+  cada voo pode recomeçar pelas últimas linhas do anterior, e uma linha de
+  referência (a linha de controlo central, ou a do meio) pode ser voada no
+  fim de todos os voos, sempre no mesmo sentido. O tempo de ambas entra no
+  orçamento de cada voo, e o seguimento de terreno amostra cada voo pelas
+  suas linhas.
+- **Margem à volta da área** como interruptor (100 m por omissão,
+  editável), para quando a área desenhada ainda não a inclui.
+- **Tabela das linhas**: duas colunas novas, `plan_line` (a linha do
+  plano, igual nas repetições) e `type` (`line`, `control`, `repeat`).
+- **Checklist de campo do magnetómetro**: fixação do sensor, estação base
+  no mesmo ponto e a gravar do primeiro ao último voo, e cerca de um
+  minuto pousado a gravar antes e depois de cada voo.
+- **Geologia do LNEG no mapa**: as cartas geológicas a 1:50 000,
+  1:200 000, 1:500 000 e 1:1 000 000 e a carta da anomalia magnética do sul
+  de Portugal, como camadas semitransparentes no controlo de camadas, dos
+  serviços públicos de `sig.lneg.pt`. A 1:50 000 só existe onde há folha
+  publicada.
+
+### Alterado
+
+- **A margem da área já não entra nas zonas de exclusão.** A margem
+  crescia também para dentro de cada buraco do polígono, que encolhia da
+  largura da margem e podia desaparecer. Agora cresce só para fora do
+  contorno. O prolongamento das linhas continua a entrar no buraco: o
+  buraco é uma zona a não levantar, e a rota atravessa-o em trânsito.
+- **Modelo de tempo medido**: uma ligação comprida entre linhas (a
+  travessia de uma zona de exclusão, a ida para uma linha de controlo) já
+  não cabe nos segundos medidos entre linhas vizinhas; o que passa de
+  metade desse tempo à velocidade de cruzeiro conta por cima. É uma
+  estimativa por excesso, sem medição própria.
+
 ### Por confirmar (exportação no Matrice 400)
 
 - **A P1 e a L3 no Matrice 400 planeiam, mas não exportam** (#74, #77). A
