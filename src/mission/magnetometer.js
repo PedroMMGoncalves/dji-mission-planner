@@ -20,7 +20,7 @@
  */
 import * as turf from '@turf/turf'
 import { clampParam } from './defaults.js'
-import { stripRouteStats } from '../utils/geo.js'
+import { CONTROL_END_MARGIN_M, stripRouteStats } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 
 /** Amortecimento das curvas coordenadas (m), o do ficheiro de referência. */
@@ -438,7 +438,7 @@ export function lineTableCsv(rows) {
  *   endLon: number, endLat: number}>} rows
  * @returns {{lines: number, under: number, byLine: Record<number, number>}}
  */
-export function controlCrossings(rows) {
+export function controlCrossings(rows, endMarginM = CONTROL_END_MARGIN_M) {
   const control = rows.filter((r) => r.type === 'control')
   /** @type {Record<number, number>} */
   const byLine = {}
@@ -448,6 +448,9 @@ export function controlCrossings(rows) {
     const kx = metersPerDegLon(r.startLat)
     const xy = (lon, lat) => [(lon - r.startLon) * kx, (lat - r.startLat) * M_PER_DEG_LAT]
     const d = xy(r.endLon, r.endLat)
+    // um cruzamento a menos de endMarginM do extremo útil não conta
+    const len = Math.hypot(d[0], d[1])
+    const m = len > 0 ? Math.min(0.5, endMarginM / len) : 0.5
     const hit = new Set()
     for (const c of control) {
       const p = xy(c.startLon, c.startLat)
@@ -457,7 +460,7 @@ export function controlCrossings(rows) {
       if (Math.abs(den) < 1e-9) continue
       const s = cross(p[0], p[1], e[0], e[1]) / den
       const t = cross(p[0], p[1], d[0], d[1]) / den
-      if (s >= 0 && s <= 1 && t >= 0 && t <= 1) hit.add(c.planLine)
+      if (s >= m - 1e-9 && s <= 1 - m + 1e-9 && t >= 0 && t <= 1) hit.add(c.planLine)
     }
     byLine[r.planLine] = Math.max(byLine[r.planLine] ?? 0, hit.size)
   }

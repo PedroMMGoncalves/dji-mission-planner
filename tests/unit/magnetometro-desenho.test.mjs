@@ -731,13 +731,52 @@ describe('cruzamentos com as linhas de controlo (#91)', () => {
     expect(c.under).toBe(0)
     expect(Math.min(...Object.values(c.byLine))).toBeGreaterThanOrEqual(2)
   })
-  test('triangulo: as linhas curtas do canto ficam com menos de dois', async () => {
+  test('triangulo: trocos adicionais sobre as linhas curtas dos cantos', async () => {
     const { controlCrossings } = await import('../../src/mission/magnetometer.js')
-    const tri = [em(0, 0), em(1000, 0), em(0, 1000), em(0, 0)]
-    const plan = generateFlightLines(tri, opts)
-    const c = controlCrossings(lineTable(plan, { overshootM: 20 }))
-    expect(c.under).toBeGreaterThan(0)
-    expect(c.under).toBeLessThan(c.lines)
-    expect(Object.values(c.byLine)).toContain(0)
+    const { extraControlColumns } = await import('../../src/utils/geo.js')
+    const tri = [em(0, 0), em(1000, 0), em(0, 1000)]
+    for (const angleDeg of [0, 30, 90]) {
+      const plan = generateFlightLines(tri, { ...opts, angleDeg })
+      const rows = lineTable(plan, { overshootM: 20 })
+      const c = controlCrossings(rows)
+      // so as linhas mais curtas do que dois espacamentos ficam com menos
+      const under = rows.filter((r) => r.type === 'line' && c.byLine[r.planLine] < 2)
+      expect(under.length).toBeLessThan(c.lines / 4)
+      for (const r of under) expect(r.usefulM).toBeLessThan(100)
+    }
+    // degraus de 100 a 600: as linhas curtas recebem colunas
+    const rowsOf = (n) => Array.from({ length: n }, (_, i) => [i, [[0, (i + 1) * 100]]])
+    expect(extraControlColumns(rowsOf(6), [300], { minLen: 150 }).length).toBeGreaterThan(0)
+    // rectangulo com duas fiadas: nada a acrescentar
+    const two = (len) => [
+      [0, [[0, len]]],
+      [1, [[0, len]]],
+    ]
+    expect(extraControlColumns(two(1000), [250, 750], { minLen: 100 })).toEqual([])
+    // uma fiada ja cruza: so o quarto mais afastado dela; a coluna cobre as duas linhas
+    expect(extraControlColumns(two(400), [100], { minLen: 100 })).toEqual([
+      { x: 300, ya: 0, yb: 1 },
+    ])
+    // uma fiada a menos de endMargin do extremo nao conta: duas colunas
+    expect(extraControlColumns(two(400), [5], { minLen: 100, endMargin: 10 })).toHaveLength(2)
+    // a coluna continua ate uma linha que ja tem dois cruzamentos
+    const canto = [
+      [0, [[0, 200]]],
+      [1, [[0, 1000]]],
+    ]
+    expect(extraControlColumns(canto, [400, 600], { minLen: 100 })).toEqual([
+      { x: 50, ya: 0, yb: 1 },
+      { x: 150, ya: 0, yb: 1 },
+    ])
+    // linha isolada (a coluna cruzaria uma so) e trocos curtos: nada
+    expect(extraControlColumns([[0, [[0, 300]]]], [], { minLen: 100 })).toEqual([])
+    expect(extraControlColumns(two(50), [], { minLen: 100 })).toEqual([])
+    // limites do processamento: troco com 100 m ou mais, cruzando duas linhas ou mais
+    for (const angleDeg of [0, 30]) {
+      const plan = generateFlightLines(tri, { ...opts, angleDeg, spacingM: 30 })
+      const rows = lineTable(plan, { overshootM: 20 })
+      for (const r of rows.filter((x) => x.type === 'control'))
+        expect(r.usefulM).toBeGreaterThanOrEqual(99.5)
+    }
   })
 })

@@ -710,6 +710,69 @@ function extremeVertices(feature, axis) {
 }
 
 /** Afasta cada valor de qualquer `avoid` a menos de `eps`, somando `delta`. */
+/** Limites do processamento dos dados magnéticos para os cruzamentos (#91):
+ * linhas com menos de 100 m úteis são recusadas, um troço de controlo tem de
+ * ter 100 m, e o valor num cruzamento vem das leituras 10 m para cada lado. */
+export const CONTROL_MIN_M = 100
+export const CONTROL_END_MARGIN_M = 10
+
+/**
+ * Troços de controlo adicionais (#91). As fiadas de controlo, centradas na
+ * área, não chegam às linhas curtas dos cantos de uma área que não é
+ * rectangular; o nivelamento quer dois cruzamentos por linha. Para cada
+ * troço de linha com menos de dois, do mais curto para o mais comprido,
+ * acrescenta-se uma coluna a um quarto e outra a três quartos do troço (só
+ * a mais afastada da fiada que já o cruza, se houver uma). Cada coluna
+ * cobre as linhas vizinhas contíguas na mesma condição e continua uma linha
+ * para cada lado, para cruzar uma linha que já tem dois cruzamentos: é o
+ * que liga o canto ao resto da rede. Os limites são os do processamento:
+ * um cruzamento a menos de `endMargin` do extremo útil não conta (o valor
+ * no cruzamento vem das leituras de um lado e do outro), troços de linha
+ * mais curtos do que `minLen` ficam de fora, e uma coluna que cruze uma só
+ * linha não é acrescentada (não seria reconhecida como linha de controlo).
+ * Tudo no referencial rodado (linhas horizontais), em graus.
+ * @param {Array<[number, number[][]]>} rows [y, [[xa, xb], ...]] por linha
+ * @param {number[]} xsTie x das fiadas de controlo que já existem
+ * @param {{minLen: number, endMargin?: number}} o em graus de x
+ * @returns {Array<{x: number, ya: number, yb: number}>}
+ */
+export function extraControlColumns(rows, xsTie, { minLen, endMargin = 0 }) {
+  const segs = []
+  rows.forEach(([y, list], row) => {
+    for (const [xa, xb] of list) segs.push({ row, y, xa, xb, hits: [] })
+  })
+  const inside = (s, x) => x >= s.xa + endMargin && x <= s.xb - endMargin
+  for (const s of segs) for (const x of xsTie) if (inside(s, x)) s.hits.push(x)
+  const out = []
+  const todo = segs.filter((s) => s.xb - s.xa >= minLen).sort((p, q) => p.xb - p.xa - (q.xb - q.xa))
+  for (const s of todo) {
+    if (s.hits.length >= 2) continue
+    const L = s.xb - s.xa
+    const quarters = [s.xa + L / 4, s.xa + (3 * L) / 4]
+    const far = (best, q) => (Math.abs(q - s.hits[0]) > Math.abs(best - s.hits[0]) ? q : best)
+    for (const x of s.hits.length === 0 ? quarters : [quarters.reduce(far)]) {
+      const at = (row) => segs.find((t) => t.row === row && inside(t, x))
+      const run = [s]
+      // as vizinhas contíguas que também precisam, e mais uma de cada lado
+      for (const step of [1, -1]) {
+        let r = s.row + step
+        let t = at(r)
+        while (t && t.hits.length < 2) {
+          run.push(t)
+          r += step
+          t = at(r)
+        }
+        if (t) run.push(t)
+      }
+      if (run.length < 2) continue
+      for (const t of run) t.hits.push(x)
+      const ys = run.map((t) => t.y)
+      out.push({ x, ya: Math.min(...ys), yb: Math.max(...ys) })
+    }
+  }
+  return out
+}
+
 function nudgeAway(values, avoid, eps = 1e-9, delta = 1e-8) {
   if (!avoid.length) return values
   return values.map((v) => {
@@ -1047,11 +1110,47 @@ export function generateFlightLines(ring, options) {
       }
       return tieSegs
     })
+    // troços adicionais sobre as linhas que ficam com menos de dois
+    // cruzamentos (#91). Cada troço é prolongado meio espaçamento para cada
+    // lado, e o que for preciso para ter CONTROL_MIN_M de comprimento, abaixo
+    // do qual o processamento não o reconhece como linha de controlo.
+    const cols = xsTie.map((x, i) => ({ x, segs: columns[i] }))
+    if (Number.isFinite(tieEveryM) && tieEveryM > 0 && rows.length > 1) {
+      const stepY = Math.abs(rows[1][0] - rows[0][0])
+      const perM = 1 / metersPerDegLon(midLatRot)
+      const extra = extraControlColumns(rows, xsTie, {
+        minLen: CONTROL_MIN_M * perM,
+        endMargin: CONTROL_END_MARGIN_M * perM,
+      })
+      for (const c of extra) {
+        const pad = Math.max(stepY / 2, (CONTROL_MIN_M / M_PER_DEG_LAT - (c.yb - c.ya)) / 2)
+        const ya = c.ya - pad
+        const yb = c.yb + pad
+        cols.push({
+          x: c.x,
+          segs: [
+            {
+              ext: [
+                [c.x, ya - dyOver],
+                [c.x, yb + dyOver],
+              ],
+              core: [
+                [c.x, ya],
+                [c.x, yb],
+              ],
+            },
+          ],
+        })
+      }
+      cols.sort((a, b) => a.x - b.x)
+    }
+    columns.length = 0
+    columns.push(...cols.map((c) => c.segs))
     if (columns.some((c) => c.length > 0)) {
       tieStartLine = serpentine.length
       // começa na coluna e no extremo mais próximos do fim da última faixa
       const last = serpentine.length > 0 ? serpentine[serpentine.length - 1][1] : [minX, minY]
-      if (Math.abs(last[0] - xsTie[xsTie.length - 1]) < Math.abs(last[0] - xsTie[0]))
+      if (Math.abs(last[0] - cols[cols.length - 1].x) < Math.abs(last[0] - cols[0].x))
         columns.reverse()
       let down = Math.abs(last[1] - maxY) < Math.abs(last[1] - minY)
       for (const tieSegs of columns) {

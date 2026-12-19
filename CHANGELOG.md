@@ -91,6 +91,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   quando há linhas do levantamento cruzadas por menos de duas linhas de
   controlo (as linhas curtas dos cantos de uma área que não é
   rectangular), com o número de linhas nessa condição.
+- **Troços de controlo adicionais** (#91): numa área que não é
+  rectangular, as linhas dos cantos que as fiadas de controlo centradas
+  cruzam menos de duas vezes recebem troços de controlo próprios, a um
+  quarto e a três quartos da linha mais curta de cada canto. Cada troço
+  cobre as linhas vizinhas na mesma condição e continua até uma linha que
+  já tem dois cruzamentos. Pelos limites do processamento, um cruzamento a
+  menos de 10 m do extremo útil não conta, linhas com menos de 100 m úteis
+  ficam de fora (e no aviso do preflight), e cada troço tem pelo menos
+  100 m e cruza pelo menos duas linhas.
 - **Checklist de campo do magnetómetro**: fixação do sensor, estação base
   no mesmo ponto e a gravar do primeiro ao último voo, e cerca de um
   minuto pousado a gravar antes e depois de cada voo.

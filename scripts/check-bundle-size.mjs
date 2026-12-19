@@ -109,7 +109,11 @@ import { fileURLToPath } from 'node:url'
 // 7 KB medidos numa build local (2841), dos textos em PT e EN, dos campos
 // do painel e da geometria do oito; 3 KB de folga para a do CI. Nenhuma
 // dependência nova.
-const BUDGET_KB = 2844
+// 2844 → 2848 com as colunas da tabela das linhas, o aviso dos cruzamentos e
+// os troços de controlo adicionais (#88, #91; Dezembro de 2026): 3 KB medidos
+// numa build local (2844); 4 KB de folga para a do CI. Nenhuma dependência
+// nova.
+const BUDGET_KB = 2848
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

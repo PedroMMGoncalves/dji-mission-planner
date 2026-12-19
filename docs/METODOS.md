@@ -1909,6 +1909,27 @@ entra no orçamento do voo. A logística fica a de um bloco por voo; o preço
 entre troços de voos vizinhos depende da linha de sobreposição, que os
 dois cruzam.
 
+**Cruzamentos por linha.** O nivelamento quer dois cruzamentos por linha:
+um fixa o nível, o segundo verifica-o de forma independente. As fiadas
+centradas não chegam às linhas curtas dos cantos de uma área que não é
+rectangular. Para cada troço de linha com menos de dois cruzamentos, do
+mais curto para o mais comprido, acrescenta-se um troço de controlo a um
+quarto e outro a três quartos do seu comprimento útil (só o mais afastado
+da fiada que já o cruza, se houver uma). Cada troço cobre as linhas
+vizinhas contíguas na mesma condição e continua uma linha para cada lado,
+para cruzar uma linha que já tem dois cruzamentos e ligar o canto ao resto
+da rede. Os limites são os do programa de processamento: um cruzamento a
+menos de 10 m do extremo útil de uma linha não conta, porque o valor no
+cruzamento vem das leituras 10 m para cada lado; linhas com menos de 100 m
+úteis não recebem troços, porque o processamento as recusa; e um troço de
+controlo tem pelo menos 100 m e cruza pelo menos duas linhas, ou não é
+reconhecido como linha de controlo. A um quarto e a três quartos de uma
+linha de 100 m, os dois cruzamentos ficam a 50 m um do outro e a 25 m dos
+extremos. O preflight conta as linhas que ficam com menos de dois
+cruzamentos. Na divisão em voos, o troço de cada voo é cortado entre o
+primeiro e o último cruzamento com as linhas desse voo e pode ficar com
+menos de 100 m; esse caso não está tratado.
+
 **Voos.** Na divisão por «Linhas», a sobreposição repete no início de cada
 voo as últimas $k$ linhas do anterior (nunca entre linhas e linhas de
 controlo). A linha de referência é a linha de controlo central, ou a linha
