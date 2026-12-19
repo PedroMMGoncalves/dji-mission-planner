@@ -1394,7 +1394,7 @@ function CampoTexto({ campo, label, value, onChange, placeholder, type = 'text' 
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="chk-fill h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-field px-3 text-sm font-medium tabular-nums text-slate-100 [color-scheme:dark] placeholder:text-slate-400 focus:border-sky-400 focus:outline-none"
+        className="chk-fill h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-field px-3 text-sm font-medium tabular-nums text-slate-100 scheme-dark placeholder:text-slate-400 focus:border-sky-400 focus:outline-hidden"
       />
     </label>
   )
@@ -1422,7 +1422,7 @@ function ItemChecklist({ item, feito, onToggle, L }) {
       role="checkbox"
       aria-checked={feito}
       onClick={onToggle}
-      className="chk-item flex min-h-[52px] w-full items-start gap-3.5 px-4 pb-3 pt-[13px] text-left text-slate-100 transition-colors hover:bg-raised/60 focus-visible:outline-offset-[-2px]"
+      className="chk-item flex min-h-[52px] w-full items-start gap-3.5 px-4 pb-3 pt-[13px] text-left text-slate-100 transition-colors hover:bg-raised/60 focus-visible:-outline-offset-2"
     >
       <span
         aria-hidden="true"
@@ -2087,7 +2087,7 @@ function Tabela({
                         placeholder={c.key === 'n' ? String(li + 1) : undefined}
                         aria-label={nomeCelula(L(c.label), linha, li)}
                         onChange={(e) => onCell(li, c.key, e.target.value)}
-                        className={`chk-fill h-11 w-full min-w-0 bg-transparent text-[13.5px] tabular-nums placeholder:text-slate-500 focus:bg-raised focus:shadow-[inset_0_0_0_2px_#38BDF8] focus:outline-none ${
+                        className={`chk-fill h-11 w-full min-w-0 bg-transparent text-[13.5px] tabular-nums placeholder:text-slate-500 focus:bg-raised focus:shadow-[inset_0_0_0_2px_#38BDF8] focus:outline-hidden ${
                           cor ? 'pl-2 pr-3' : 'px-3'
                         } ${
                           c.key === 'n'
@@ -2124,7 +2124,7 @@ function CaixaNota({ label, value, onChange }) {
         rows={4}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="chk-fill chk-nota h-28 w-full resize-y rounded-lg border border-slate-700 bg-field px-3 py-2.5 text-[13.5px] leading-normal text-slate-100 placeholder:text-slate-400 focus:border-sky-400 focus:outline-none"
+        className="chk-fill chk-nota h-28 w-full resize-y rounded-lg border border-slate-700 bg-field px-3 py-2.5 text-[13.5px] leading-normal text-slate-100 placeholder:text-slate-400 focus:border-sky-400 focus:outline-hidden"
       />
     </label>
   )

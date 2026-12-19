@@ -432,7 +432,7 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
   const removeTitle = t('set.removeTitle')
 
   return (
-    <div className={`${BACKDROP} z-[3000] bg-[rgba(3,6,14,0.74)]`} onClick={close}>
+    <div className={`${BACKDROP} z-3000 bg-[rgba(3,6,14,0.74)]`} onClick={close}>
       <div
         ref={boxRef}
         role="dialog"
@@ -623,7 +623,7 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
                           <li
                             key={b.id}
                             data-battery-id={b.id}
-                            className="border-t border-[#18233A] px-4 py-2"
+                            className="border-t border-raised px-4 py-2"
                           >
                             <div className="grid grid-cols-[44px_minmax(0,1fr)_40px] items-center gap-2.5 md:grid-cols-[76px_minmax(0,1fr)_128px_128px_40px]">
                               <label
@@ -711,7 +711,7 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
                         )
                       })}
                     </ul>
-                    <div className="flex flex-col gap-2.5 border-t border-[#18233A] px-4 pb-3.5 pt-2.5">
+                    <div className="flex flex-col gap-2.5 border-t border-raised px-4 pb-3.5 pt-2.5">
                       <button
                         type="button"
                         onClick={() =>

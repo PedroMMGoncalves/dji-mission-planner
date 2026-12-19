@@ -355,7 +355,7 @@ export default function FacePanel({
                   type="button"
                   onClick={onOpenArea}
                   title={t('fp.warn.importDemHint')}
-                  className="rounded text-left text-sky-300 underline underline-offset-2 hover:text-sky-200"
+                  className="rounded-sm text-left text-sky-300 underline underline-offset-2 hover:text-sky-200"
                 >
                   {t('fp.warn.importDem')}
                 </button>
@@ -546,7 +546,7 @@ export default function FacePanel({
         {exportBlocked && <Note tone="block">{t('app.exportBlockedHint')}</Note>}
         <ExportButton onClick={onExport} disabled={!stats || exportBlocked} title={exportTitle} />
         {fileName && (
-          <Hint className="[overflow-wrap:anywhere]">
+          <Hint className="wrap-anywhere">
             {t('mp.fileName')} <Code>{fileName}</Code>. {t('mp.sameAsHeader')}
           </Hint>
         )}

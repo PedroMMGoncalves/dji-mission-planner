@@ -1452,7 +1452,7 @@ export default function MapView({
         onToggle={toggleLayer}
         open={legendOpen}
         onOpenChange={setLegendOpen}
-        className="absolute bottom-4 left-4 z-[1010] max-h-[calc(100%-32px)] max-w-[calc(100%-32px)]"
+        className="absolute bottom-4 left-4 z-1010 max-h-[calc(100%-32px)] max-w-[calc(100%-32px)]"
         testId="map-legend"
         hint={t('legend.hint')}
         note={t('legend.note')}

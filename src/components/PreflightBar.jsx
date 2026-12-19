@@ -106,7 +106,7 @@ export function PreflightPill({
       aria-controls={open ? 'preflight-dialog' : undefined}
       title={t('preflight.pillTitle')}
       data-testid="preflight-pill"
-      className={`${pillClass(s.tone)} transition-[filter] hover:brightness-125 ${tall ? '!h-11' : ''}`}
+      className={`${pillClass(s.tone)} transition-[filter] hover:brightness-125 ${tall ? 'h-11!' : ''}`}
     >
       <s.Icon className={`h-4 w-4 ${s.icon}`} />
       {t('preflight.title')}

@@ -110,7 +110,7 @@ function LinkButton({ onClick, title, className = '', children }) {
       type="button"
       onClick={onClick}
       title={title}
-      className={`flex items-center gap-1 whitespace-nowrap rounded text-[12.5px] font-medium text-sky-300 transition-colors hover:text-sky-200 ${FOCUS} ${className}`}
+      className={`flex items-center gap-1 whitespace-nowrap rounded-sm text-[12.5px] font-medium text-sky-300 transition-colors hover:text-sky-200 ${FOCUS} ${className}`}
     >
       {children}
       <Icon d={CHEVRON} size={13} />
@@ -359,7 +359,7 @@ export default function DayPanel({
             {t('day.legendTransit')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-0.5 rounded-sm bg-[#B7791F]" />
+            <span aria-hidden="true" className="h-3 w-0.5 rounded-xs bg-[#B7791F]" />
             {t('day.legendLimit', { p: Math.round(OPS_NEAR_FRAC * 100) })}
           </span>
           <span>
@@ -382,7 +382,7 @@ export default function DayPanel({
             <col className="w-[52px]" />
             <col className="w-[80px]" />
           </colgroup>
-          <thead className="sticky top-0 z-[1] bg-sunken text-[11.5px] text-slate-400">
+          <thead className="sticky top-0 z-1 bg-sunken text-[11.5px] text-slate-400">
             <tr className="h-[30px]">
               <th scope="col" className="pl-2.5 text-center font-normal">
                 {t('day.col.done')}
@@ -617,7 +617,7 @@ function FlightRow({
               />
               <span
                 aria-hidden="true"
-                className="absolute -top-[3px] h-3.5 w-0.5 rounded-sm bg-[#B7791F]"
+                className="absolute top-[-3px] h-3.5 w-0.5 rounded-xs bg-[#B7791F]"
                 style={{ left: `${Math.round(OPS_NEAR_FRAC * 100)}%` }}
               />
             </span>

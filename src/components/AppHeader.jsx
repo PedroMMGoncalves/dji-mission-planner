@@ -227,7 +227,7 @@ function ProjectButton({ missionName, setMissionName, session, onOpen, compact =
               finish(null, true)
             }
           }}
-          className="h-9 w-56 max-w-full rounded-lg border border-sky-400 bg-field px-2.5 text-[13px] font-medium text-slate-100 outline-none"
+          className="h-9 w-56 max-w-full rounded-lg border border-sky-400 bg-field px-2.5 text-[13px] font-medium text-slate-100 outline-hidden"
         />
       ) : (
         <button
@@ -241,7 +241,7 @@ function ProjectButton({ missionName, setMissionName, session, onOpen, compact =
           }
           title={t('app.project.title')}
           className={`flex min-w-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-slate-100 transition-colors hover:bg-raised ${
-            compact ? 'h-11 max-w-[13rem]' : 'h-9 max-w-[18rem]'
+            compact ? 'h-11 max-w-52' : 'h-9 max-w-[18rem]'
           }`}
         >
           <IconFolder className="h-4 w-4 flex-none text-slate-400" />
@@ -417,7 +417,8 @@ function MoreMenu({ views = null, setShowSettings, setShowHelp, lang, setLang, o
 // as faixas de erro por baixo do cabeçalho (exportação, projecto) e o seu ✕
 const ALERT_STRIP =
   'flex items-start gap-2 border-b border-red-800 bg-red-950/60 px-4 py-2 text-xs text-red-200'
-const ALERT_CLOSE = 'ml-auto rounded border border-red-700 px-2 py-0.5 font-medium hover:bg-red-900'
+const ALERT_CLOSE =
+  'ml-auto rounded-sm border border-red-700 px-2 py-0.5 font-medium hover:bg-red-900'
 
 export default function AppHeader({
   terrainState,
@@ -512,7 +513,7 @@ export default function AppHeader({
   return (
     <>
       <header
-        className={`relative z-[1200] flex min-h-14 items-center border-b border-slate-800 bg-slate-950 ${
+        className={`relative z-1200 flex min-h-14 items-center border-b border-slate-800 bg-slate-950 ${
           compact
             ? 'flex-nowrap gap-x-2 px-3 py-1.5'
             : 'flex-wrap gap-x-2 gap-y-2 px-4 py-2 min-[1800px]:gap-x-3'
@@ -655,7 +656,7 @@ export default function AppHeader({
                   onClick={() => setLang(code)}
                   title={label}
                   aria-pressed={lang === code}
-                  className={`px-[11px] text-xs font-semibold transition-colors focus-visible:outline-offset-[-2px] ${
+                  className={`px-[11px] text-xs font-semibold transition-colors focus-visible:-outline-offset-2 ${
                     lang === code
                       ? 'bg-slate-800 text-slate-100'
                       : 'text-slate-400 hover:bg-raised hover:text-slate-200'

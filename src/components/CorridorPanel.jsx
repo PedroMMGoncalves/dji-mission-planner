@@ -510,7 +510,7 @@ export default function CorridorPanel({
           <div className="flex items-start gap-2.5">
             <IconMountain className="mt-px h-[18px] w-[18px] flex-none text-sky-300" />
             <div className="min-w-0">
-              <div className="text-[13.5px] font-semibold text-slate-100 [overflow-wrap:anywhere]">
+              <div className="text-[13.5px] font-semibold text-slate-100 wrap-anywhere">
                 {terrainReady && terrain.data?.source === 'file'
                   ? `${t('cp.terrain.localDem')} ${terrain.data.label}`
                   : terrainSource}

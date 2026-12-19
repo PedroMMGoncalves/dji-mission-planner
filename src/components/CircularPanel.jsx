@@ -137,7 +137,7 @@ export default function CircularPanel({
       aria-expanded={howOpen}
       aria-controls={howId}
       onClick={() => setHowOpen((v) => !v)}
-      className="rounded text-left text-[12.5px] text-sky-300 underline underline-offset-2 hover:text-sky-200"
+      className="rounded-sm text-left text-[12.5px] text-sky-300 underline underline-offset-2 hover:text-sky-200"
     >
       {t('ci.params.how')}
     </button>
@@ -462,7 +462,7 @@ export default function CircularPanel({
             <div className="flex items-start gap-2.5">
               <IconMountain className="mt-px h-[18px] w-[18px] flex-none text-sky-300" />
               <div className="min-w-0">
-                <div className="text-[13.5px] font-semibold text-slate-100 [overflow-wrap:anywhere]">
+                <div className="text-[13.5px] font-semibold text-slate-100 wrap-anywhere">
                   {terrainSource}
                 </div>
                 {terrain?.status === 'ready' && (

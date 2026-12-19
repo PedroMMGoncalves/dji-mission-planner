@@ -235,7 +235,7 @@ export default function MapPane({
             atribuição. Com a operação do dia aberta, o lado direito é dela */}
         {!day?.open && (
           <div
-            className={`pointer-events-none absolute right-4 z-[1000] flex flex-col items-end gap-2 ${
+            className={`pointer-events-none absolute right-4 z-1000 flex flex-col items-end gap-2 ${
               drawTools
                 ? 'top-[70px] max-h-[calc(100%-110px)] min-[1360px]:top-4 min-[1360px]:max-h-[calc(100%-56px)]'
                 : 'top-4 max-h-[calc(100%-56px)]'

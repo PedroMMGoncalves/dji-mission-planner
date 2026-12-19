@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 
 /** Anel do foco do teclado nos botões. */
-export const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400'
+export const FOCUS =
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400'
 
 /** Cartão opaco por cima do mapa (métricas, legenda, primeiros passos). */
 export const CARD =

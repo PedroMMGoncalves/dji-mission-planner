@@ -1,3 +1,5 @@
+@reference "../index.css";
+
 /*
  * Controlos do Leaflet no mapa (MapView.jsx, contentor .mapa) com o aspecto
  * dos outros controlos que flutuam sobre ele: o zoom e o botão das camadas

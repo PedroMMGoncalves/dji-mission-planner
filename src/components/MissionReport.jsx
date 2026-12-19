@@ -852,7 +852,7 @@ function Card({ id, title, note = null, icon = null, after = null, className = '
           <h2
             id={`${id}-t`}
             tabIndex={-1}
-            className="m-0 flex items-center gap-2 text-sm font-semibold outline-none"
+            className="m-0 flex items-center gap-2 text-sm font-semibold outline-hidden"
           >
             {icon}
             {title}
@@ -936,7 +936,7 @@ function UsefulBar({ flightS, transitS, usefulS, label }) {
       </span>
       <span
         aria-hidden="true"
-        className="rep-fill absolute -top-[3px] h-3.5 w-0.5 rounded-sm"
+        className="rep-fill absolute top-[-3px] h-3.5 w-0.5 rounded-xs"
         style={{ left: `${OPS_NEAR_FRAC * 100}%`, background: '#B7791F' }}
       />
     </span>
@@ -1699,7 +1699,7 @@ export default function MissionReport({
         aria-modal="true"
         aria-labelledby="rep-title"
         tabIndex={-1}
-        className="rep-root fixed inset-0 z-[2500] overflow-y-auto bg-slate-950 text-slate-100 outline-none"
+        className="rep-root fixed inset-0 z-2500 overflow-y-auto bg-slate-950 text-slate-100 outline-hidden"
       >
         {/* ------------- Barra: o relatório, as secções, imprimir e fechar ------------- */}
         <header className="no-print sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-slate-800 bg-slate-950 px-4 sm:px-6">
@@ -1797,7 +1797,7 @@ export default function MissionReport({
               ].map(([k, v]) => (
                 <div key={k} className="min-w-0">
                   <dt className="text-xs text-slate-400">{k}</dt>
-                  <dd className="m-0 mt-[3px] text-[13.5px] font-medium tabular-nums [overflow-wrap:anywhere]">
+                  <dd className="m-0 mt-[3px] text-[13.5px] font-medium tabular-nums wrap-anywhere">
                     {v}
                   </dd>
                 </div>
@@ -2024,7 +2024,7 @@ export default function MissionReport({
                     </p>
                   )}
                   {filesLine && (
-                    <p className="rep-muted m-0 text-xs leading-normal text-slate-400 [overflow-wrap:anywhere]">
+                    <p className="rep-muted m-0 text-xs leading-normal text-slate-400 wrap-anywhere">
                       {filesLine}
                     </p>
                   )}

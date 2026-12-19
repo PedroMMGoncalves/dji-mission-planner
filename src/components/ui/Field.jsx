@@ -20,7 +20,7 @@ export const fieldBox =
 
 /** O controlo dentro da caixa: sem contorno, números alinhados, sem as setas do browser. */
 export const fieldInput =
-  'w-full min-w-0 flex-1 bg-transparent text-sm font-medium tabular-nums text-slate-100 outline-none placeholder:text-slate-500 disabled:opacity-40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+  'w-full min-w-0 flex-1 bg-transparent text-sm font-medium tabular-nums text-slate-100 outline-hidden placeholder:text-slate-500 disabled:opacity-40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
 
 /**
  * @param {{label: any, unit?: any, hint?: any, className?: string, children?: any}} props

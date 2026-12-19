@@ -1702,7 +1702,7 @@ export default function HelpModal({ onClose, onShowDisclaimer = null }) {
     : []
 
   return (
-    <div className={`${BACKDROP} z-[3000] bg-[rgba(3,6,14,0.74)]`} onClick={onClose}>
+    <div className={`${BACKDROP} z-3000 bg-[rgba(3,6,14,0.74)]`} onClick={onClose}>
       <div
         ref={boxRef}
         role="dialog"
@@ -1754,7 +1754,7 @@ export default function HelpModal({ onClose, onShowDisclaimer = null }) {
                       navRef.current?.querySelector('button')?.focus()
                     }
                   }}
-                  className="min-w-0 flex-1 bg-transparent text-[13.5px] text-slate-100 outline-none placeholder:text-slate-500"
+                  className="min-w-0 flex-1 bg-transparent text-[13.5px] text-slate-100 outline-hidden placeholder:text-slate-500"
                 />
               </label>
               <p

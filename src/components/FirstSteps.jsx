@@ -38,7 +38,7 @@ export default function FirstSteps() {
         ref={toggleRef}
         onClick={() => change(true)}
         aria-expanded="false"
-        className={`absolute left-[72px] top-[72px] z-[1000] ${PILL}`}
+        className={`absolute left-[72px] top-[72px] z-1000 ${PILL}`}
       >
         <Icon className="text-sky-300">
           <circle cx="12" cy="12" r="10" />
@@ -89,12 +89,12 @@ export default function FirstSteps() {
     <section
       aria-labelledby="first-steps-title"
       data-testid="first-steps"
-      className={`absolute left-[72px] top-[72px] z-[1000] flex max-h-[calc(100%-88px)] w-[404px] max-w-[calc(100%-88px)] flex-col ${CARD}`}
+      className={`absolute left-[72px] top-[72px] z-1000 flex max-h-[calc(100%-88px)] w-[404px] max-w-[calc(100%-88px)] flex-col ${CARD}`}
     >
       {/* a seta aponta para as formas, na barra de desenho por cima */}
       <span
         aria-hidden="true"
-        className="absolute -top-[6px] left-[52px] h-2.5 w-2.5 rotate-45 border-l border-t border-slate-700 bg-slate-900"
+        className="absolute top-[-6px] left-[52px] h-2.5 w-2.5 rotate-45 border-l border-t border-slate-700 bg-slate-900"
       />
       <div className="flex shrink-0 items-center gap-2 border-b border-slate-800 py-2.5 pl-4 pr-2">
         <h2 id="first-steps-title" className="m-0 flex-1 text-sm font-semibold">

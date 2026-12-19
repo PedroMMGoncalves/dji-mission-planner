@@ -352,7 +352,7 @@ export default function ElevationProfile({
   const labelLeft = worstX > PAD.left + PW * 0.82
 
   return (
-    <div className={`${BACKDROP} z-[2600] bg-[rgba(4,7,15,0.78)]`} onClick={onClose}>
+    <div className={`${BACKDROP} z-2600 bg-[rgba(4,7,15,0.78)]`} onClick={onClose}>
       <div
         ref={boxRef}
         role="dialog"
