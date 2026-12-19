@@ -25,3 +25,8 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    groups:
+      # Os passos do codeql-action (init e analyze) têm de estar na mesma
+      # versão: actualizados em separado, a análise falha (#90).
+      codeql-action:
+        patterns: ['github/codeql-action/*']
