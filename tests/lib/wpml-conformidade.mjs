@@ -79,6 +79,24 @@ export function modelsOf(entry) {
 }
 const supports = (support, model) => support.some((s) => modelsOf(s).includes(model))
 
+/**
+ * Os modelos que alguma coluna «Product Support» do dicionário nomeia. Uma
+ * aeronave fora deste conjunto não tem nenhum elemento documentado: a
+ * verificação de suporte, elemento a elemento, não a pode medir (recusaria
+ * o ficheiro inteiro), e precisa de uma excepção sua (ALLOW.aircraft).
+ */
+export const DOCUMENTED_MODELS = (() => {
+  const out = new Set()
+  const walk = (v) => {
+    if (!v || typeof v !== 'object') return
+    if (Array.isArray(v.support))
+      for (const s of v.support) for (const m of modelsOf(String(s))) out.add(m)
+    for (const child of Object.values(v)) walk(child)
+  }
+  walk(SPEC.elements)
+  return out
+})()
+
 /* ---- excepções, cada uma com a prova ----------------------------------- */
 export const ALLOW = {
   // pares pai→filho que a especificação não tem
@@ -121,6 +139,15 @@ export const ALLOW = {
     'actionActuatorFuncParam/fileSuffix@takePhoto':
       'tolerado nos voos do M3E e do M4T; os ficheiros reais do Pilot 2 no M4E e no M4T tambem o omitem; a decidir o valor com um ficheiro real',
     'actionActuatorFuncParam/fileSuffix@startRecord': 'idem takePhoto',
+  },
+  // aeronaves que nenhuma coluna de suporte nomeia (DOCUMENTED_MODELS): a
+  // documentação dos elementos é anterior a elas, e a verificação de
+  // suporte por elemento fica suspensa para o modelo
+  aircraft: {
+    M400: {
+      why: 'Matrice 400 (103/0): esta na tabela de aeronaves do suporte de produtos, mas nenhum dos elementos das paginas template-kml, waylines-wpml e common-element o lista em «Product Support»; a app escreve para ele os mesmos elementos do M300 RTK. Sem ficheiro do Pilot 2 nem voo',
+      open: 'EN 20.template-kml.md, 30.waylines-wpml.md e 40.common-element.md (paginas de 2026-11-05): nenhuma coluna «Product Support» nomeia o M400; EN 10.overview, tabela de aeronaves (2026-10-14): Matrice 400, 103/0',
+    },
   },
   // elementos escritos para aeronaves fora da coluna de suporte (M3 da
   // revisão): a chave é o modelo (MODEL_OF)
@@ -281,6 +308,12 @@ export const whyOf = (v) => (typeof v === 'string' ? v : v.why)
 
 /** Excepções usadas desde o arranque (a matriz e os dourados devem usá-las todas). */
 export const USED = new Set()
+/** A aeronave não está em nenhuma coluna de suporte e tem excepção sua. */
+function undocumentedAircraft(model) {
+  if (DOCUMENTED_MODELS.has(model) || !ALLOW.aircraft[model]) return false
+  USED.add(`aircraft|${model}`)
+  return true
+}
 function allowFor(section, id, sub) {
   const box = ALLOW[section][id]
   const v = sub === undefined ? box : box?.[sub]
@@ -297,7 +330,7 @@ export function allowEntries() {
     for (const [id, m] of Object.entries(ALLOW[section]))
       for (const [sub, v] of Object.entries(m))
         out.push({ key: `${section}|${id}|${sub}`, entry: v })
-  for (const section of ['missing', 'namespace'])
+  for (const section of ['missing', 'namespace', 'aircraft'])
     for (const [id, v] of Object.entries(ALLOW[section]))
       out.push({ key: `${section}|${id}`, entry: v })
   ALLOW.order.forEach((o, i) => out.push({ key: `order|${i}`, entry: o }))
@@ -483,7 +516,7 @@ function validateFile(xml, fileKind, aircraft, errors) {
     const doc = docFor(entry, fileKind)
     // suporte por aeronave
     if (aircraft && doc.support.length > 0 && !supports(doc.support, aircraft)) {
-      const ok = allowFor('unsupported', id, aircraft)
+      const ok = allowFor('unsupported', id, aircraft) || undocumentedAircraft(aircraft)
       if (!ok)
         errors.push({
           code: 'unsupported',

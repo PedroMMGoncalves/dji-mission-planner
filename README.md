@@ -42,7 +42,7 @@ This tool is the **mission planning engine only**. Airspace authorisation, UAS-z
 ## Quick start
 
 1. **Open the app** at the live URL (or `npm install && npm run dev` locally).
-2. **Pick the aircraft and payload** (M3E, M4T, M300 RTK with P1, YellowScan Mapper+ or custom) and a **survey type** — or set altitude/GSD, speed and overlaps by hand.
+2. **Pick the aircraft and payload** (M3E, M4T, M300 RTK with P1, YellowScan Mapper+ or the MagDrone R3 magnetometer, Matrice 400, or custom) and a **survey type** — or set altitude/GSD, speed and overlaps by hand.
 3. **Pick the mission type** in the mode bar on the left of the panel: **Area** (nadir/oblique grid), **Corridor** (parallel passes along a centreline), **Face** (vertical serpentine over a wall), **Orbit** (multi-level circles around a target) or **Circular** (a grid of overlapping circles over the area, camera aimed at each centre — circlegrammetry). Inspection points live as an extra layer of the Area mode.
 4. **Area**: draw a polygon or a centre-point rectangle/square with the drawing bar over the map, or import KML / GeoJSON / zipped Shapefile / WPML KMZ. The **Optimal** direction shortcut finds the orientation with the fewest lines inside the real polygon.
 5. **Split into blocks** when the area exceeds one battery: strips by area, battery-sized squares (VLOS-capped) or manual tiles with clickable cells.

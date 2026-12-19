@@ -6,6 +6,180 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (Matrice 400, Zenmuse L3 e magnetómetro MagDrone R3)
+
+- **Levantamento magnético com o SENSYS MagDrone R3** (#73, #75), no
+  Matrice 300 RTK e no Matrice 400. O R3 é um tipo de sensor novo, sem
+  óptica, gimbal nem disparo: no painel ficam o espaçamento entre linhas e
+  o tempo que o processamento corta em cada extremo (2 s por omissão), de
+  onde sai o prolongamento de cada linha (corte × velocidade: 20 m a
+  10 m/s). O seguimento de terreno é obrigatório e a exportação bloqueia
+  sem ele. O KMZ tem a forma do que voou num M300 RTK em Dezembro de 2026
+  (planeado no UgCS 5.11): declara uma câmara DJI no lugar do
+  magnetómetro, que a DJI não lista (a Zenmuse H20 no M300, como voou; a
+  H30 no M400, por confirmar), não escreve nenhuma acção de câmara nem de
+  gimbal, e todos os waypoints do meio levam `coordinateTurn` com
+  `useStraightLine` a 1, de modo que a aeronave só pára no primeiro e no
+  último. O amortecimento é o menor entre 20 m e um terço do troço
+  adjacente mais curto, e um terço do prolongamento nos extremos das
+  linhas (6,67 m com 20 m), como no ficheiro de referência.
+- **Modelo de tempo medido** para o magnetómetro: comprimento das linhas à
+  velocidade de cruzeiro, 41 s por mudança de linha e 6,5 min fixos por
+  voo (descolagem, aproximação, regresso e aterragem). Os dois valores
+  vêm de um único levantamento (M300 RTK, 10 m/s, linhas a 50 m, 18
+  mudanças de linha entre 40 e 43 s) e editam-se no painel. São ordem de
+  grandeza até haver mais voos.
+- **Divisão por linhas**: modo novo da divisão da área, que corta a rota no
+  fim de uma linha quando o voo enche o tempo útil da bateria, descontado
+  o tempo fixo por voo. As linhas ficam inteiras e pela ordem do plano.
+- **Tabela das linhas em CSV** (magnetómetro): uma entrada por linha, com o
+  voo, os extremos do núcleo (sem o prolongamento) em WGS84, o rumo e os
+  comprimentos voado e útil.
+- **Matrice 400** (#74) no catálogo: 103/0, uma posição de payload, 59 min
+  de voo máximo (35 min úteis por omissão com a TB100, estimativa a
+  corrigir na Configuração), subida a 10 m/s e descida a 8 m/s. Payloads:
+  Zenmuse P1, Zenmuse L3, MagDrone R3 e «Personalizado».
+- **Zenmuse L3** (#76): modelo de planeamento pelas especificações
+  publicadas (FOV de 80°, distância mínima de detecção de 10 m) e os modos
+  de aquisição: taxa de impulsos de 100, 350, 1000 ou 2000 kHz, com os
+  retornos que cada taxa permite e a altura máxima recomendada (500, 300,
+  100 e 50 m), padrão de varrimento, tamanho da fotografia e calibração do
+  IMU. A taxa entra na densidade de pontos e no tecto de altura; as
+  escolhas ficam no projecto.
+
+### Adicionado (desenho do levantamento magnético)
+
+- **Desenho do levantamento** (magnetómetro), na gaveta dos parâmetros de
+  voo. Escolhe-se o objectivo (mapa do campo total, derivadas e tilt, ou
+  modelação) e a fonte mais pequena que interessa; a aplicação propõe a
+  altura e o espaçamento pelos critérios de Reid (1980): linhas até 2 ×,
+  1 × e 0,5 × a altura. O preflight diz o que o par altura / espaçamento
+  em uso suporta e avisa quando não serve o objectivo, quando se voa acima
+  da fonte de interesse e quando as linhas não são perpendiculares à
+  direcção das estruturas (opcional, com um botão que as põe a 90°).
+- **Linhas de controlo**: perpendiculares às linhas, a cada N espaçamentos,
+  centradas na área e voadas no fim. Na divisão por «Linhas» cada voo voa,
+  no fim, o troço de cada linha de controlo que cruza as suas linhas: não
+  é preciso voltar aos blocos já voados só para as linhas de controlo. Os
+  troços de voos vizinhos ligam-se pela linha de sobreposição, que ambos
+  cruzam. Sem linhas de controlo o preflight avisa.
+- **Sobreposição entre voos e linha de referência** (divisão por «Linhas»):
+  cada voo pode recomeçar pelas últimas linhas do anterior, e uma linha de
+  referência (a linha de controlo central, ou a do meio) pode ser voada no
+  fim de todos os voos, sempre no mesmo sentido. O tempo de ambas entra no
+  orçamento de cada voo, e o seguimento de terreno amostra cada voo pelas
+  suas linhas.
+- **Voo de calibração** (magnetómetro): um interruptor no desenho do
+  levantamento e um clique no mapa para escolher o ponto. É um oito de
+  lados rectos nos quatro rumos cardeais (dois lados em cada rumo, quatro
+  curvas à direita e três à esquerda), com os cantos cortados e curvas
+  coordenadas, sem paragens, à altura escolhida (120 m por omissão, nunca
+  abaixo da do levantamento). Entra à cabeça do primeiro voo e nunca se
+  parte por dois voos. As inclinações são as das curvas: o WPML não
+  comanda roll nem pitch. Não entra em missões divididas em quadrícula ou
+  por bateria. Na tabela das linhas os lados têm `type` `calibration`.
+- **Margem à volta da área** como interruptor (100 m por omissão,
+  editável), para quando a área desenhada ainda não a inclui.
+- **Tabela das linhas**: duas colunas novas, `plan_line` (a linha do
+  plano, igual nas repetições) e `type` (`line`, `control`, `repeat`).
+  Para o programa de processamento (#88), cada linha traz ainda `mission`
+  (o nome da missão, igual em todos os voos), `kmz` (o ficheiro do voo a
+  que pertence), `height_agl_m` e `speed_ms` (a altura sobre o terreno e a
+  velocidade planeadas; os lados do voo de calibração têm a altura dele).
+  Há um ficheiro por missão, com todos os voos.
+- **Cruzamentos com as linhas de controlo** (#91): o preflight avisa
+  quando há linhas do levantamento cruzadas por menos de duas linhas de
+  controlo (as linhas curtas dos cantos de uma área que não é
+  rectangular), com o número de linhas nessa condição.
+- **Troços de controlo adicionais** (#91): numa área que não é
+  rectangular, as linhas dos cantos que as fiadas de controlo centradas
+  cruzam menos de duas vezes recebem troços de controlo próprios, a um
+  quarto e a três quartos da linha mais curta de cada canto. Cada troço
+  cobre as linhas vizinhas na mesma condição e continua até uma linha que
+  já tem dois cruzamentos. Pelos limites do processamento, um cruzamento a
+  menos de 10 m do extremo útil não conta, linhas com menos de 100 m úteis
+  ficam de fora (e no aviso do preflight), e cada troço tem pelo menos
+  100 m e cruza pelo menos duas linhas.
+- **Divisão por linhas com linhas de controlo** (#94): cada voo fecha
+  quando a linha seguinte já não cabe no tempo que o voo realmente gasta
+  (linhas, troços de controlo que as cruzam e linha de referência). Antes
+  reservava tempo para todas as linhas de controlo do plano em cada voo, e
+  os voos saíam muito abaixo do tempo útil da bateria.
+- **Checklist de campo do magnetómetro**: fixação do sensor, estação base
+  no mesmo ponto e a gravar do primeiro ao último voo, e cerca de um
+  minuto pousado a gravar antes e depois de cada voo.
+- **Geologia do LNEG no mapa**: as cartas geológicas a 1:50 000,
+  1:200 000, 1:500 000 e 1:1 000 000 e a carta da anomalia magnética do sul
+  de Portugal, como camadas semitransparentes no controlo de camadas, dos
+  serviços públicos de `sig.lneg.pt`. A 1:50 000 só existe onde há folha
+  publicada.
+
+### Alterado
+
+- **A margem da área já não entra nas zonas de exclusão.** A margem
+  crescia também para dentro de cada buraco do polígono, que encolhia da
+  largura da margem e podia desaparecer. Agora cresce só para fora do
+  contorno. O prolongamento das linhas continua a entrar no buraco: o
+  buraco é uma zona a não levantar, e a rota atravessa-o em trânsito.
+- **Modelo de tempo medido**: uma ligação comprida entre linhas (a
+  travessia de uma zona de exclusão, a ida para uma linha de controlo) já
+  não cabe nos segundos medidos entre linhas vizinhas; o que passa de
+  metade desse tempo à velocidade de cruzeiro conta por cima. É uma
+  estimativa por excesso, sem medição própria. Uma mudança de direcção
+  sem inversão de sentido (a entrada numa linha de controlo, os cantos do
+  voo de calibração) conta metade do tempo medido, que é o de uma
+  inversão; também sem medição própria.
+
+### Por confirmar (exportação no Matrice 400)
+
+- **A P1 e a L3 no Matrice 400 planeiam, mas não exportam** (#74, #77). A
+  DJI não publica os valores WPML da P1 neste par nem os da L3, nem os
+  campos do modo de aquisição da L3. O preflight bloqueia a exportação e
+  diz o que falta: ficheiros de referência exportados pelo Pilot 2 com
+  cada combinação. Com a P1, o payload «Personalizado» permite declarar os
+  valores à mão.
+- **Nenhum KMZ desta aplicação para o Matrice 400 foi importado num
+  comando.** As páginas da DJI não nomeiam o M400 em nenhuma coluna
+  «Product Support» dos elementos WPML; a aplicação escreve para ele os
+  mesmos elementos do M300 RTK. O validador de conformidade regista-o como
+  divergência aberta (docs/VALIDACAO.md, 7.1).
+
+### Alterado (vista 3D)
+
+- **A vista 3D fica à escala da missão.** A cena era o relevo carregado
+  inteiro: com o relevo global, mais de 20 km de lado, sobre os quais se
+  estendia uma imagem de satélite de 2048 píxeis (cerca de 11 m por píxel,
+  quando o mapa de base chega a 0,3 m) e uma malha de 200 quadrículas (mais
+  de 100 m cada). O pormenor passa a ser a missão — área, rota, bases, alvos
+  e fotos — com uma margem; a imagem usa o maior zoom que lá cabe (até 4096
+  píxeis num computador, 2048 num telemóvel) e a malha vai até 400
+  quadrículas, com 2 m por alvo. Numa área de 1 km a imagem fica abaixo de
+  1 m por píxel. O resto do relevo carregado continua desenhado em volta,
+  mais escuro e em baixa resolução, para o horizonte e a vizinhança não
+  desaparecerem. Com um MDT importado, que já vem recortado pela missão, a
+  cena continua a ser o relevo todo, agora com a malha e a imagem mais finas.
+
+### Corrigido (exportação)
+
+- **«Personalizado» deixa de declarar M300 RTK + Zenmuse P1 sem ninguém o
+  ter escolhido.** A aeronave e o payload «Personalizado» nasciam com os
+  enums 60 e 50 escritos num grupo fechado («Enums WPML (avançado)»), e uma
+  missão exportada assim abria no Pilot 2 como M300 RTK com a P1, com a
+  óptica de omissão a ser a do Mavic 3E. Já não há omissão: o grupo chama-se
+  **O que o KMZ declara**, abre à vista, e a aeronave e a câmara escolhem-se
+  pelo nome (a lista da página de suporte de produtos da DJI, com o par
+  `tipo/subtipo` ao lado; «Outra» para escrever os números, agora também o
+  subtipo, que ia sempre a 0). Por escolher, o preflight bloqueia a
+  exportação em todos os modos e a fronteira do exportador recusa o ficheiro
+  (`wpml-enums-missing`); escolhido, o preflight diz o que o KMZ declara. Um
+  projecto gravado por uma versão anterior com «Personalizado» abre com os
+  enums que tinha e **por confirmar**: não se distingue um M300 + P1
+  escolhido da omissão em que ninguém tocou, e é preciso confirmar ou
+  escolher antes de exportar. Num M300 RTK com payload «Personalizado» só a
+  câmara se escolhe (a aeronave é a do catálogo). Os payloads de catálogo
+  não mudam, nem os ficheiros de referência. O editor da câmara própria diz
+  que os valores iniciais são os do Mavic 3E.
+
 ### Acrescentado (exportação)
 
 - **Posição do payload no M300 RTK e na aeronave própria.** A

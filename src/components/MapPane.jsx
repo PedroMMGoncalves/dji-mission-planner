@@ -213,7 +213,7 @@ export default function MapPane({
           viewsheds={missionMode === 'area' ? viewshedByBlock : null}
           viewshedLayerOn={viewshedLayerOn}
           onViewshedLayer={setViewshedLayerOn}
-          bufferOn={params.bufferPct > 0}
+          bufferOn={params.bufferPct > 0 || params.bufferM > 0}
           day={day?.map ?? null}
         />
         {drawTools && (
@@ -256,6 +256,7 @@ export default function MapPane({
               triggerMode={quality.triggerMode}
               speed={quality.speed}
               missionMode={missionMode}
+              noOptics={sensor.type === 'magnetometer'}
               stats={modeStats}
               ops={statsOps}
               shutterWarn={Boolean(

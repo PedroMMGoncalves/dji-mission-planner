@@ -6,6 +6,7 @@
  * `params` da mensagem. Lógica pura; o App só a mostra e usa os bloqueios
  * para desactivar o botão.
  */
+import { magAssessment } from './magnetometer.js'
 import {
   DEFAULT_WPML_VERSION,
   MAX_TRANSITIONAL_SPEED_MS,
@@ -105,6 +106,17 @@ const speedItems = (c) =>
 function routeTransitS(c) {
   if (Number.isFinite(c.baseTransitS)) return Math.max(0, c.baseTransitS)
   return c.basePoint && c.baseDistance > 0 && c.speed > 0 ? (2 * c.baseDistance) / c.speed : 0
+}
+
+/**
+ * O que um voo gasta fora da rota (s): o trânsito calculado, ou o tempo fixo
+ * por voo do modelo medido (`flightOverheadS`: descolagem, aproximação,
+ * regresso e aterragem, medidos num levantamento com magnetómetro), o maior
+ * dos dois — o tempo fixo já inclui um trânsito, e não se somam.
+ */
+function offRouteS(c, transitS) {
+  const fixed = Number.isFinite(c.flightOverheadS) ? Math.max(0, c.flightOverheadS) : 0
+  return Math.max(Number.isFinite(transitS) ? transitS : 0, fixed)
 }
 
 function groundItems(c, usable) {
@@ -314,7 +326,7 @@ function blockBaseItems(c, usable) {
     const b = blocks.find((x) => x.id === id)
     if (usable != null && b) {
       const transitMin = (e.transitS ?? 0) / 60
-      const min = ((b.timeS ?? 0) + (e.transitS ?? 0)) / 60
+      const min = ((b.timeS ?? 0) + offRouteS(c, e.transitS ?? 0)) / 60
       if (transitMin >= usable)
         out.push(
           item('block', 'block-base-unreachable', {
@@ -436,6 +448,17 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number|null} [c.rthHeightM] altura de regresso (RTH) escrita no KMZ (a maior, com vários voos)
  * @param {{aircraft: string, payload: string, mode: string, enums?: string|null}|null} [c.unverified] combinação sem voo confirmado (M3-U19); `enums` quando os do payload só vêm de ficheiros do Pilot 2
  * @param {string|null} [c.wpmlVersion] versão do namespace WPML do KMZ (nota quando não é a 1.0.2)
+ * @param {{needsAircraft: boolean, ok: boolean, aircraftSet: boolean, payloadSet: boolean,
+ *   aircraftName: string|null, payloadName: string|null}|null} [c.customEnums] o que o KMZ
+ *   declara com o payload «Personalizado» (customEnumsStatus, src/data/drones.js)
+ * @param {{aircraft: string, payload: string, blocked: string|null, standIn: string|null,
+ *   flown: boolean|null}|null} [c.pair] o par aeronave + payload (payloadPair)
+ * @param {{overshootM: number, cutS: number, lineChangeS: number, overheadMin: number,
+ *   shortLines: number, unsupportedMode?: boolean}|null} [c.magnetometer] levantamento
+ *   com magnetómetro (só com esse sensor)
+ * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
+ * @param {{minRangeM: number, altitudeM: number}|null} [c.lidarRange] distância mínima de
+ *   detecção do LiDAR e a altura de voo
  * @returns {Array<{level: 'block'|'warn'|'info', code: string, params: object}>}
  */
 export function preflightArea(c) {
@@ -526,7 +549,7 @@ export function preflightArea(c) {
   } else if (usable != null) {
     if (blocks) {
       for (const b of blocks) {
-        const min = ((b.timeS ?? 0) + (b.transitS ?? 0)) / 60
+        const min = ((b.timeS ?? 0) + offRouteS(c, b.transitS ?? 0)) / 60
         if (min > usable)
           out.push(
             item('warn', 'battery-block', {
@@ -539,7 +562,7 @@ export function preflightArea(c) {
           )
       }
     } else if (Number.isFinite(plan.stats?.flightTimeS)) {
-      const min = (plan.stats.flightTimeS + routeTransitS(c)) / 60
+      const min = (plan.stats.flightTimeS + offRouteS(c, routeTransitS(c))) / 60
       if (min > usable)
         out.push(item('warn', 'battery', { min: round1(min), usable: round1(usable) }))
     }
@@ -551,6 +574,10 @@ export function preflightArea(c) {
   out.push(...openCategoryItems(c))
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
+  out.push(...customEnumItems(c))
+  out.push(...pairItems(c))
+  out.push(...magnetometerItems(c, tf))
+  out.push(...lidarRangeItems(c))
   out.push(item('info', 'heights-relative'))
   return out
 }
@@ -642,6 +669,9 @@ export function preflightPlan(c) {
   out.push(...openCategoryItems(c))
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
+  out.push(...customEnumItems(c))
+  out.push(...pairItems(c))
+  out.push(...magnetometerItems(c, true))
   out.push(item('info', 'heights-relative'))
   return out
 }
@@ -683,6 +713,150 @@ function unverifiedItems(c) {
       mode: c.unverified.mode ?? '',
     }),
   ]
+}
+
+/**
+ * O par aeronave + payload (payloadPair, src/data/drones.js):
+ *  - bloqueio quando os enums do par não se conhecem (a Zenmuse P1 e a L3 no
+ *    Matrice 400: a DJI não os publica e ainda não há um ficheiro do Pilot 2
+ *    que os dê), com o que falta dito na mensagem;
+ *  - com uma câmara de substituição (o magnetómetro R3, que a DJI não
+ *    lista), uma nota com o que o KMZ declara quando já voou assim, e um
+ *    aviso quando ainda não.
+ */
+function pairItems(c) {
+  const p = c.pair
+  if (!p) return []
+  const who = { aircraft: p.aircraft ?? '', payload: p.payload ?? '' }
+  if (p.blocked === 'm400-p1') return [item('block', 'pair-blocked-m400-p1', who)]
+  if (p.blocked === 'l3-export') return [item('block', 'pair-blocked-l3-export', who)]
+  if (p.blocked) return [item('block', 'pair-blocked', who)]
+  if (!p.standIn) return []
+  const said = { ...who, standIn: p.standIn }
+  return [p.flown ? item('info', 'standin-flown', said) : item('warn', 'standin-unflown', said)]
+}
+
+/**
+ * Levantamento com magnetómetro (`c.magnetometer`, só com esse sensor):
+ *  - sem seguimento de terreno, bloqueio — a grandeza que interessa é a
+ *    distância às fontes, e uma rota plana sobre relevo não a mantém;
+ *  - linhas com o núcleo mais curto do que dois prolongamentos, aviso — o
+ *    que sobra do corte do processamento é menos do que o que se cortou;
+ *  - e uma nota com o modelo de tempo que deu os minutos da missão.
+ * Fora da área (`unsupportedMode`) é um bloqueio: os perfis ficam para
+ * depois, e os outros modos são da câmara.
+ */
+function magnetometerItems(c, tf) {
+  const m = c.magnetometer
+  if (!m) return []
+  if (m.unsupportedMode) return [item('block', 'mag-mode-unsupported')]
+  const out = []
+  if (!tf) out.push(item('block', 'mag-needs-terrain-follow'))
+  if (m.shortLines > 0)
+    out.push(
+      item('warn', 'mag-short-lines', {
+        n: m.shortLines,
+        over: round1(m.overshootM),
+      }),
+    )
+  out.push(...magDesignItems(m))
+  out.push(
+    item('info', 'mag-time-model', {
+      over: round1(m.overshootM),
+      cut: round1(m.cutS),
+      turn: Math.round(m.lineChangeS),
+      fixed: round1(m.overheadMin),
+    }),
+  )
+  return out
+}
+
+/**
+ * Desenho do levantamento magnético (só com `m.altitudeM`): os critérios
+ * de Reid (1980) para a razão espaçamento / altura, o objectivo pedido, a
+ * fonte mais pequena de interesse, a direcção das linhas face às
+ * estruturas, as linhas de controlo, o que liga voos diferentes e a margem.
+ * Tudo avisos e notas: a decisão é de quem desenha o levantamento.
+ */
+function magDesignItems(m) {
+  const a = magAssessment({ altitudeM: m.altitudeM, spacingM: m.spacingM })
+  if (!a) return []
+  const out = []
+  const said = { s: round1(m.spacingM), h: round1(m.altitudeM), r: Math.round(a.ratio * 100) / 100 }
+  if (!a.map) out.push(item('warn', 'mag-reid-over', { ...said, max: round1(2 * m.altitudeM) }))
+  else if (m.objective === 'derivatives' && !a.derivatives)
+    out.push(item('warn', 'mag-objective-derivatives', { ...said, max: round1(m.altitudeM) }))
+  else if (m.objective === 'modelling' && !a.modelling)
+    out.push(item('warn', 'mag-objective-modelling', { ...said, max: round1(m.altitudeM / 2) }))
+  if (a.map)
+    out.push(
+      item(
+        'info',
+        a.modelling
+          ? 'mag-reid-modelling'
+          : a.derivatives
+            ? 'mag-reid-derivatives'
+            : 'mag-reid-map',
+        said,
+      ),
+    )
+  if (m.minSourceM > 0 && m.altitudeM > m.minSourceM)
+    out.push(item('warn', 'mag-source-lost', { h: said.h, src: round1(m.minSourceM) }))
+  if (m.strikeOn && m.angleToStrike < 60)
+    out.push(item('warn', 'mag-lines-oblique', { ang: Math.round(m.angleToStrike) }))
+  if (!(m.controlEvery > 0)) out.push(item('warn', 'mag-no-control'))
+  // linhas que as linhas de controlo cruzam menos de duas vezes (#91)
+  else if (m.underCrossed > 0)
+    out.push(item('warn', 'mag-control-few', { n: m.underCrossed, total: m.surveyLines }))
+  if (m.flights > 1 && !(m.overlapLines > 0) && !m.referenceLine)
+    out.push(item('warn', 'mag-flights-unlinked', { n: m.flights }))
+  if (!m.margin) out.push(item('info', 'mag-edge'))
+  // voo de calibração: pedido sem ponto, pedido num mosaico (onde não
+  // entra), ou no plano
+  const cal = m.calibration
+  if (cal?.on && !cal.placed) out.push(item('warn', 'mag-cal-unplaced'))
+  else if (cal?.on && !cal.applied) out.push(item('warn', 'mag-cal-cells'))
+  else if (cal?.on)
+    out.push(item('info', 'mag-cal', { side: round1(cal.sideM), h: round1(cal.heightM) }))
+  return out
+}
+
+/** LiDAR com distância mínima de detecção: aviso quando se voa abaixo dela. */
+function lidarRangeItems(c) {
+  const r = c.lidarRange
+  if (!r || !(r.altitudeM < r.minRangeM)) return []
+  return [item('warn', 'lidar-too-low', { min: r.minRangeM, alt: round1(r.altitudeM) })]
+}
+
+/**
+ * Payload (e aeronave) «Personalizado»: o KMZ declara ao Pilot 2 a aeronave
+ * e a câmara que o operador escolher, e não há omissão — eram o M300 RTK e
+ * a Zenmuse P1, e a missão abria no comando com eles sem ninguém os ter
+ * escolhido. Por escolher (ou, num projecto anterior, por confirmar) é um
+ * bloqueio; escolhido, uma nota com o que o ficheiro declara.
+ */
+function customEnumItems(c) {
+  const s = c.customEnums
+  if (!s) return []
+  const names = { aircraft: s.aircraftName ?? '', payload: s.payloadName ?? '' }
+  if (s.ok)
+    return [
+      item(
+        'info',
+        s.needsAircraft ? 'custom-enums-declared' : 'custom-enums-declared-payload',
+        names,
+      ),
+    ]
+  // escrito num projecto anterior à regra, por confirmar
+  if (s.aircraftSet && s.payloadSet)
+    return [
+      item(
+        'block',
+        s.needsAircraft ? 'custom-enums-confirm' : 'custom-enums-confirm-payload',
+        names,
+      ),
+    ]
+  return [item('block', s.needsAircraft ? 'custom-enums-missing' : 'custom-enums-missing-payload')]
 }
 
 /**

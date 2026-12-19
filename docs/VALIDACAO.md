@@ -274,6 +274,54 @@ Resultado: por registar. Se uma alternativa for a aceite, os enums do
 catálogo (`src/data/drones.js`) mudam num commit à parte, com esta tabela
 como evidência.
 
+### 5.5 Matrice 400 e magnetómetro (por fazer)
+
+**O que está provado.** O KMZ do magnetómetro no M300 RTK reproduz a forma
+de um ficheiro que voou (UgCS 5.11, Dezembro de 2026): M300 RTK (60/0) com
+a Zenmuse H20 (42/0) na posição 0, nenhuma acção, `coordinateTurn` com
+`useStraightLine` a 1 nos waypoints do meio e paragem só nos extremos. As
+diferenças face a esse ficheiro: o namespace (1.0.2 em vez de 1.0.0), a
+linha exportada já prolongada, com dois waypoints por linha em vez de
+quatro, e os elementos próprios desta aplicação (`distance`, `duration`,
+acções de segurança). Nenhum KMZ **desta aplicação** com o magnetómetro
+voou ainda.
+
+**O que falta.** Para cada linha, importar o KMZ no comando e registar:
+
+| Par | O que o KMZ declara | Pilot 2 | Firmware | Abre | Carrega para a aeronave | Voou | Observações |
+|---|---|---|---|---|---|---|---|
+| M300 RTK + R3 | 60/0, H20 `42/0`, 1.0.2 | | | | | | por registar |
+| M400 + R3 | 103/0, H30 `82/0`, 1.0.2 | | | | | | por registar; o M400 não aceita a série H20 |
+| M400 + P1 | bloqueado: enums por conhecer | | | | | | falta um ficheiro do Pilot 2 (uma missão de área com a P1) |
+| M400 + L3 | bloqueado: enums e campos de aquisição por conhecer | | | | | | faltam ficheiros do Pilot 2, um por definição alterada (taxa, retornos, varrimento, fotografia) |
+
+No M400 o comando pode recusar a missão se a câmara declarada não for a
+montada; o R3 voa nos pés da aeronave com o suporte do gimbal vazio. Se a
+H30 não for aceite, a alternativa a tentar é a câmara que o Pilot 2
+escrever num ficheiro de referência sem payload.
+
+**Modelo de tempo.** Os 41 s por mudança de linha e os 6,5 min fixos por
+voo saíram de um só levantamento (10 m/s, linhas a 50 m, 18 mudanças de
+linha entre 40 e 43 s, 6 a 7 min por voo fora das linhas). O total que o
+modelo dá para esse voo (40,9 min) coincide com o medido (41 min) por
+construção: é coerência, não validação. A validar com um levantamento a
+outra velocidade e a outro espaçamento.
+
+**Desenho do levantamento.** As linhas de controlo, a sobreposição entre
+voos e a linha de referência estão verificadas na geometria (testes
+unitários e E2E: perpendiculares, centradas, repetidas nos voos certos,
+KMZ conformes), não no resultado: nenhum levantamento com elas foi voado
+nem nivelado. Os 5 a 10 espaçamentos e a uma a duas linhas de
+sobreposição são regras práticas por testar com dados. O tempo das
+ligações compridas (a ida para a linha de referência) é uma estimativa
+por excesso, sem medição.
+
+**Voo de calibração.** A geometria (oito lados, dois em cada rumo cardeal,
+sem pontos repetidos nem inversões), a altura e a posição no primeiro voo
+estão verificadas nos testes; o KMZ passa o validador. Não foi voado: está
+por confirmar que o comando aceita o salto de altura entre o oito e a
+primeira linha, e que os dados servem para a compensação.
+
 ## 6. Round-trip semântico
 
 Exportar da aplicação → importar no Pilot 2 → exportar do comando (ou
@@ -318,13 +366,15 @@ clone `dji-sdk/cloud-api-doc`, parado em 2024-11. As referências abaixo são
 que o dicionário guarda (`line`, `anchor`).
 
 **Divergências conhecidas face à documentação de 2026-11-05.** A matriz de
-287 casos (todos os modos em cada aeronave e payload, a posição do payload
-1 e 2, o namespace 1.0.3 e 1.0.6) passa com estas excepções, e só com elas
+291 casos (todos os modos em cada aeronave e payload, a posição do payload
+1 e 2, o namespace 1.0.3 e 1.0.6, e desde Dezembro de 2026 a área com o
+magnetómetro no M300 RTK e no Matrice 400) passa com estas excepções, e só com elas
 (o teste falha também se uma excepção deixar de ser usada):
 
 | Categoria | Elemento | O que a app escreve | O que a documentação viva diz | Prova / estado |
 |---|---|---|---|---|
 | (i) aberta | `Placemark/useStraightLine` e `Folder/globalUseStraightLine` no M300 RTK | escritos em todos os waypoints (M3 da revisão: no M300 só passam sem parar os pontos colineares) | «Product Support» sem o M300 RTK (waylines-wpml `#waypoint-info-placemark`, template-kml `#waypoint-info-parent-element-placemark` e `#waypoint-flight-template-element-parent-element-folder`) | sem ficheiro real nem voo do M300; o teste conta-as (2) até alguém decidir: deixar de as escrever no M300 ou trazer a prova |
+| (i) aberta | Matrice 400 (103/0), todos os elementos | os mesmos elementos do M300 RTK | o M400 está na tabela de aeronaves do suporte de produtos, mas nenhuma coluna «Product Support» das páginas dos elementos o nomeia (template-kml, waylines-wpml e common-element de 2026-11-05) | sem ficheiro do Pilot 2 nem voo; uma excepção por aeronave (`ALLOW.aircraft`), que suspende a verificação de suporte elemento a elemento para o modelo; sai quando a DJI documentar o M400 ou houver ficheiros reais |
 | (ii) | `payloadEnumValue` 50 (P1, e o payload próprio por omissão) e 65535 (Mapper+) | 50/1 e 65535/0 | tabela de câmaras do suporte de produtos sem a P1 nem payloads PSDK; «Can't support third-party payload now» | 15 e 66 KMZ reais do Pilot 2 no M300 (§5.1); importação por confirmar (§5.4) |
 | (ii) | `imageFormat` `visable` (M4T) | `visable` | EN `#wpml-payloadparam`: `visible`; CN e o `payloadLensIndex` (EN e CN): `visable` | ficheiros reais do Pilot 2 no M4E e no M4T |
 | (ii) | `fileSuffix` em `takePhoto` e `startRecord` | omitido | obrigatório (`#takephoto`, `#startrecord`); no `takePhoto` a página viva acrescenta o M4E/M4T | voos do M3E e do M4T; os ficheiros reais do Pilot 2 no M4E e no M4T também o omitem |
@@ -344,7 +394,16 @@ M4E/M4T; antes o M4 validava-se como a classe M3E) e as do M350 RTK (que a
 app não tem); entrou a do namespace (1.0.3 e 1.0.6), que o validador passou
 a verificar. A lista `ALLOW` passa de 38 para 33 excepções (mais a do
 amortecimento 0 nos modos de paragem, que o exemplo da DJI escreve), todas
-usadas pela matriz ou pelos dourados; 2 abertas.
+usadas pela matriz ou pelos dourados; 2 abertas. Em Dezembro de 2026 entra
+a do Matrice 400 (35 excepções com a do amortecimento, 3 abertas).
+
+O magnetómetro acrescenta uma prova de campo à divergência do
+`useStraightLine` no M300 RTK: o KMZ que voou com o MagDrone R3 (UgCS
+5.11, namespace 1.0.0, 132 waypoints) escreve `useStraightLine` a 1 em
+129 waypoints com `coordinateTurn`, e a aeronave executou a rota. Prova
+que o M300 aceita o elemento com esse modo de viragem; não o prova com o
+modo de passagem contínua que a aplicação usa com câmara, e por isso a
+divergência continua aberta.
 
 Elementos novos de Outubro de 2026, confrontados com a documentação WPML
 da DJI (página viva, através do dicionário) e ainda **por confirmar em

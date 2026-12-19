@@ -242,6 +242,130 @@ export default {
     pt: 'O KMZ declara o WPML {v} (escolhido em «Versão do WPML»), com os elementos da {base}: só a {base} tem voo confirmado. Se o comando aceitar ou recusar, registe-o na matriz de compatibilidade (VALIDACAO §5).',
     en: 'The KMZ declares WPML {v} (chosen in “WPML version”), with the elements of {base}: only {base} has a confirmed flight. Whether the controller accepts or refuses it, record it in the compatibility matrix (VALIDACAO §5).',
   },
+  'preflight.custom-enums-missing': {
+    pt: 'Falta escolher a aeronave e a câmara que o KMZ declara ao Pilot 2 (Área › cartão 1 › Mais opções › «O que o KMZ declara»). Com «Personalizado» não há omissão: o comando abre a missão com o que estiver escrito no ficheiro.',
+    en: 'Choose the aircraft and the camera the KMZ declares to Pilot 2 (Area › card 1 › More options › “What the KMZ declares”). With “Custom” there is no default: the controller opens the mission with whatever the file says.',
+  },
+  'preflight.custom-enums-missing-payload': {
+    pt: 'Falta escolher a câmara que o KMZ declara ao Pilot 2 (Área › cartão 1 › Mais opções › «O que o KMZ declara»). Com o payload «Personalizado» não há omissão: o comando abre a missão com a câmara que estiver escrita no ficheiro.',
+    en: 'Choose the camera the KMZ declares to Pilot 2 (Area › card 1 › More options › “What the KMZ declares”). With the “Custom” payload there is no default: the controller opens the mission with the camera written in the file.',
+  },
+  'preflight.custom-enums-confirm': {
+    pt: 'Este projecto declara {aircraft} + {payload} no KMZ, e é assim que o Pilot 2 abre a missão. Eram os valores de omissão de «Personalizado» nas versões anteriores: confirme-os ou escolha os certos (Área › cartão 1 › Mais opções › «O que o KMZ declara»).',
+    en: 'This project declares {aircraft} + {payload} in the KMZ, and that is how Pilot 2 opens the mission. They were the “Custom” defaults in earlier versions: confirm them or choose the right ones (Area › card 1 › More options › “What the KMZ declares”).',
+  },
+  'preflight.custom-enums-confirm-payload': {
+    pt: 'Este projecto declara a câmara {payload} no KMZ, e é com ela que o Pilot 2 abre a missão. Era o valor de omissão do payload «Personalizado» nas versões anteriores: confirme-a ou escolha a certa (Área › cartão 1 › Mais opções › «O que o KMZ declara»).',
+    en: 'This project declares the camera {payload} in the KMZ, and Pilot 2 opens the mission with it. It was the “Custom” payload default in earlier versions: confirm it or choose the right one (Area › card 1 › More options › “What the KMZ declares”).',
+  },
+  'preflight.custom-enums-declared': {
+    pt: 'O KMZ declara ao Pilot 2: {aircraft} + {payload} (escolhidos em «O que o KMZ declara»). O comando abre a missão com esta aeronave e esta câmara.',
+    en: 'The KMZ declares to Pilot 2: {aircraft} + {payload} (chosen in “What the KMZ declares”). The controller opens the mission with this aircraft and this camera.',
+  },
+  'preflight.custom-enums-declared-payload': {
+    pt: 'O KMZ declara ao Pilot 2 a câmara {payload} (escolhida em «O que o KMZ declara»). O comando abre a missão com esta câmara.',
+    en: 'The KMZ declares the camera {payload} to Pilot 2 (chosen in “What the KMZ declares”). The controller opens the mission with this camera.',
+  },
+  'preflight.pair-blocked-m400-p1': {
+    pt: 'Exportação por confirmar: a DJI não publica os valores WPML da Zenmuse P1 no Matrice 400, e um KMZ com os do M300 pode ser recusado pelo comando. Falta um ficheiro de referência exportado pelo Pilot 2 com esta combinação. O planeamento (linhas, tempos, fotos) é válido. Para exportar já, escolha o payload «Personalizado» e declare os valores.',
+    en: 'Export not yet confirmed: DJI does not publish the WPML values of the Zenmuse P1 on the Matrice 400, and a KMZ with the M300 values may be refused by the controller. A reference file exported by Pilot 2 with this combination is missing. The planning (lines, times, photos) is valid. To export now, choose the “Custom” payload and declare the values.',
+  },
+  'preflight.pair-blocked-l3-export': {
+    pt: 'Exportação por confirmar: a DJI não publica os valores WPML da Zenmuse L3, nem os campos do modo de aquisição (taxa de impulsos, retornos, varrimento). Faltam ficheiros de referência exportados pelo Pilot 2 com o Matrice 400 e a L3. O planeamento (faixa, densidade, tempos) é válido.',
+    en: 'Export not yet confirmed: DJI does not publish the WPML values of the Zenmuse L3, nor the acquisition mode fields (pulse rate, returns, scan pattern). Reference files exported by Pilot 2 with the Matrice 400 and the L3 are missing. The planning (swath, density, times) is valid.',
+  },
+  'preflight.pair-blocked': {
+    pt: 'Exportação por confirmar: não se conhecem os valores WPML de {payload} em {aircraft}.',
+    en: 'Export not yet confirmed: the WPML values of {payload} on {aircraft} are not known.',
+  },
+  'preflight.standin-flown': {
+    pt: 'O KMZ declara ao Pilot 2 a câmara {standIn} no lugar de {payload}, que a DJI não lista. Não escreve nenhuma acção de câmara nem de gimbal. Uma missão com estes valores já voou em {aircraft}.',
+    en: 'The KMZ declares the camera {standIn} to Pilot 2 in place of {payload}, which DJI does not list. It writes no camera or gimbal action. A mission with these values has already flown on {aircraft}.',
+  },
+  'preflight.standin-unflown': {
+    pt: 'Primeiro voo: o KMZ declara ao Pilot 2 a câmara {standIn} no lugar de {payload}, que a DJI não lista, e ainda nenhum {aircraft} voou assim. Antes do levantamento, carregue o KMZ no comando e confirme que a missão abre e se carrega para a aeronave.',
+    en: 'First flight: the KMZ declares the camera {standIn} to Pilot 2 in place of {payload}, which DJI does not list, and no {aircraft} has flown this way yet. Before the survey, load the KMZ on the controller and confirm that the mission opens and uploads to the aircraft.',
+  },
+  'preflight.mag-mode-unsupported': {
+    pt: 'O magnetómetro só se planeia no modo Área (linhas paralelas com seguimento de terreno). Os outros modos são da câmara.',
+    en: 'The magnetometer is planned only in Area mode (parallel lines with terrain follow). The other modes are for the camera.',
+  },
+  'preflight.mag-needs-terrain-follow': {
+    pt: 'Levantamento magnético sem seguimento de terreno: a altura acima do solo variaria com o relevo, e com ela a amplitude das anomalias. Carregue o relevo e ligue o seguimento de terreno.',
+    en: 'Magnetic survey without terrain follow: the height above ground would vary with the relief, and the anomaly amplitude with it. Load the terrain and turn terrain follow on.',
+  },
+  'preflight.mag-reid-over': {
+    pt: 'Linhas a {s} m com {h} m de altura (razão {r}): acima de 2 × altura nem o mapa do campo total fica bem amostrado entre linhas (Reid, 1980). Aproxime as linhas até {max} m ou suba a altura.',
+    en: 'Lines {s} m apart at {h} m height (ratio {r}): above 2 × height not even the total-field map is properly sampled between lines (Reid, 1980). Bring the lines to {max} m or fly higher.',
+  },
+  'preflight.mag-objective-derivatives': {
+    pt: 'Objectivo «derivadas e tilt»: pede linhas até 1 × altura ({max} m); a {s} m com {h} m de altura (razão {r}) as derivadas e o ângulo de tilt não são fiáveis.',
+    en: 'Objective "derivatives and tilt": needs lines up to 1 × height ({max} m); at {s} m with {h} m height (ratio {r}) derivatives and tilt angle are not reliable.',
+  },
+  'preflight.mag-objective-modelling': {
+    pt: 'Objectivo «modelação»: pede linhas até 0,5 × altura ({max} m); a {s} m com {h} m de altura (razão {r}) a modelação fica mal constrangida entre linhas.',
+    en: 'Objective "modelling": needs lines up to 0.5 × height ({max} m); at {s} m with {h} m height (ratio {r}) modelling is poorly constrained between lines.',
+  },
+  'preflight.mag-reid-map': {
+    pt: 'Compromisso assumido: linhas a {s} m com {h} m de altura (razão {r}) servem o mapa do campo total; as derivadas e o ângulo de tilt não são fiáveis (pedem razão ≤ 1) e a modelação também não (≤ 0,5). Critérios de Reid (1980), com as fontes à superfície.',
+    en: 'Trade-off taken: lines {s} m apart at {h} m height (ratio {r}) serve the total-field map; derivatives and tilt angle are not reliable (they need ratio ≤ 1), nor is modelling (≤ 0.5). Reid (1980) criteria, with sources at the surface.',
+  },
+  'preflight.mag-reid-derivatives': {
+    pt: 'Linhas a {s} m com {h} m de altura (razão {r}): servem o mapa do campo total, as derivadas e o ângulo de tilt; a modelação pede razão ≤ 0,5 (Reid, 1980).',
+    en: 'Lines {s} m apart at {h} m height (ratio {r}): they serve the total-field map, derivatives and tilt angle; modelling needs ratio ≤ 0.5 (Reid, 1980).',
+  },
+  'preflight.mag-reid-modelling': {
+    pt: 'Linhas a {s} m com {h} m de altura (razão {r}): servem o mapa do campo total, as derivadas e a modelação (Reid, 1980).',
+    en: 'Lines {s} m apart at {h} m height (ratio {r}): they serve the total-field map, derivatives and modelling (Reid, 1980).',
+  },
+  'preflight.mag-source-lost': {
+    pt: 'Voo a {h} m para uma fonte de interesse de {src} m: perde-se o detalhe das fontes mais pequenas do que a altura.',
+    en: 'Flying at {h} m for a source of interest of {src} m: the detail of sources smaller than the height is lost.',
+  },
+  'preflight.mag-lines-oblique': {
+    pt: 'As linhas fazem {ang}° com a direcção das estruturas; devem ser perpendiculares (90°), ou uma estrutura alongada fica mal amostrada.',
+    en: 'The lines make {ang}° with the strike of the structures; they should be perpendicular (90°), or an elongated structure is poorly sampled.',
+  },
+  'preflight.mag-no-control': {
+    pt: 'Sem linhas de controlo: uma fonte alongada paralela às linhas confunde-se com um erro de nível e é retirada em parte pelo nivelamento. Ligue-as no desenho do levantamento (a cada 5 a 10 espaçamentos, regra prática).',
+    en: 'No control lines: an elongated source parallel to the lines is mistaken for a level error and partly removed by levelling. Turn them on in the survey design (every 5 to 10 spacings, rule of thumb).',
+  },
+  'preflight.mag-control-few': {
+    pt: '{n} de {total} linhas são cruzadas por menos de duas linhas de controlo: com um cruzamento não se estima a deriva ao longo da linha, sem nenhum a linha não é nivelada. São linhas com menos de 100 m úteis, que o processamento recusa, ou linhas de um voo que os troços de controlo desse voo não alcançam.',
+    en: '{n} of {total} lines are crossed by fewer than two control lines: one crossing cannot estimate drift along the line, and with none the line is not levelled. They are lines with less than 100 m of useful length, which processing rejects, or lines of a flight that its control segments do not reach.',
+  },
+  'preflight.mag-flights-unlinked': {
+    pt: '{n} voos sem linhas em comum: não há como medir a diferença de nível entre voos e entre dias. Ligue a linha de referência ou a sobreposição entre voos (divisão por linhas).',
+    en: '{n} flights with no lines in common: the level difference between flights and days cannot be measured. Turn on the reference line or the overlap between flights (split by lines).',
+  },
+  'preflight.mag-edge': {
+    pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',
+    en: 'Within about 100 m of the area limit, reduction to the pole and tilt angle are unreliable, because they depend on the field outside, which is not measured. The drawn area should include that margin (or turn "Margin" on).',
+  },
+  'preflight.mag-cal-unplaced': {
+    pt: 'Voo de calibração ligado, mas sem ponto: escolha-o no mapa (Desenho do levantamento). Enquanto não o escolher, a missão sai sem ele.',
+    en: 'Calibration flight on, but with no point: pick it on the map (Survey design). Until you do, the mission is exported without it.',
+  },
+  'preflight.mag-cal-cells': {
+    pt: 'O voo de calibração não entra numa missão dividida em quadrícula ou por bateria: use a divisão por «Linhas» ou nenhuma.',
+    en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines" or none.',
+  },
+  'preflight.mag-cal': {
+    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos quatro rumos cardeais, a {h} m sobre o terreno, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite.',
+    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the four cardinal headings, {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it.',
+  },
+  'preflight.mag-short-lines': {
+    pt: '{n} linha(s) com menos de {over} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',
+    en: '{n} line(s) with less than {over} m of useful length after the {over} m cut at each end: less remains than is cut. Check the area shape or the line azimuth.',
+  },
+  'preflight.mag-time-model': {
+    pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem, aproximação, regresso e aterragem). Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',
+    en: 'Times from the model measured in flight: line length at cruise speed, {turn} s per line change and {fixed} min fixed per flight (take-off, approach, return and landing). Each line is extended {over} m ({cut} s) at each end, for the processing cut.',
+  },
+  'preflight.lidar-too-low': {
+    pt: 'Voo a {alt} m, abaixo da distância mínima de detecção do LiDAR ({min} m): os retornos mais próximos perdem-se.',
+    en: 'Flying at {alt} m, below the minimum detection range of the LiDAR ({min} m): the nearest returns are lost.',
+  },
   'preflight.open-category-rth': {
     pt: 'O regresso (RTH) a {rth} m acima da descolagem passa os {cap} m da categoria aberta junto à base.',
     en: 'The return (RTH) at {rth} m above take-off exceeds the {cap} m of the Open category near the base.',

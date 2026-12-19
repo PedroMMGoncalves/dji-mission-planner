@@ -5,6 +5,15 @@ import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { fillTerrainGaps } from '../utils/terrainGrid.js'
+import {
+  OUTER_SEGMENTS,
+  focusBox,
+  imageryZoom,
+  mercatorN,
+  meshSegments,
+  orderedBox,
+  snapToGrid,
+} from '../utils/scene3d.js'
 import { IconCube } from './Icons.jsx'
 import { CARD, FOCUS, ICON_BUTTON, Icon, PILL, useMedia, useToggleFocus } from './MapOverlay.jsx'
 import { buttonClass } from './ui/Button.jsx'
@@ -23,7 +32,11 @@ import { CloseKeyButton, useDialogFocus } from './ui/Window.jsx'
  *
  * Convenções (iguais a utils/geo.js):
  *  - coordenadas [lon, lat] em WGS84, distâncias em metros;
- *  - referencial local métrico centrado no centro da bbox do terreno, com
+ *  - a cena de pormenor é a missão com uma margem (utils/scene3d.js), não
+ *    o relevo inteiro: a malha e a imagem de satélite ficam à escala do que
+ *    se voa. O resto do relevo carregado desenha-se em volta, em baixa
+ *    resolução, para o horizonte e as bases não ficarem no vazio;
+ *  - referencial local métrico centrado no centro da caixa de pormenor, com
  *    x = Este, y = Norte e z = altitude → a cena usa "Z para cima"
  *    (`camera.up = (0,0,1)`), o que deixa a PlaneGeometry do terreno no seu
  *    plano natural XY e as altitudes diretamente no eixo Z.
@@ -34,20 +47,17 @@ import { CloseKeyButton, useDialogFocus } from './ui/Window.jsx'
  * que a relação entre o drone e o relevo se mantenha correta.
  */
 
-const SEGMENTS = 200 // ~200×200 quadrículas na malha do terreno
 const TILE = 256
-const MAX_IMAGERY_TILES = 144 // trava contra bboxes enormes
+const MAX_IMAGERY_TILES = 324 // trava contra bboxes enormes (4096 px de lado + bordas)
+/** Lado maior da imagem de satélite: do pormenor (GPU capaz ou não) e do relevo em volta. */
+const IMAGERY_PX_FINE = 4096
+const IMAGERY_PX = 2048
+const IMAGERY_PX_OUTER = 1024
 const IMAGERY_URL =
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 const DEFAULT_REL_HEIGHT = 100 // altura relativa assumida quando não vem no waypoint
 const MAX_WP_SPHERES = 2000 // acima disto desenha-se apenas a polilinha
 const MAX_PHOTO_SPHERES = 20000 // fotos: acima disto não se desenham
-
-/** Fração vertical [0,1] de uma latitude em Web Mercator (0 = Norte). */
-function mercatorN(lat) {
-  const s = Math.max(-0.9999, Math.min(0.9999, Math.sin((lat * Math.PI) / 180)))
-  return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)
-}
 
 /** Executa `worker` sobre `items` com um limite de tarefas em paralelo. */
 async function runPool(items, limit, worker) {
@@ -75,23 +85,18 @@ function loadImage(url) {
 /**
  * Compõe as imagens de satélite Esri num canvas recortado EXATAMENTE pela
  * bbox (em píxeis Web Mercator), pronto a servir de textura ao terreno.
- * O zoom é escolhido para o lado maior ficar em ~1024–2048 px.
+ * O zoom é o maior em que o lado maior cabe em `maxPx` píxeis.
  * Devolve `null` se os tiles falharem (CORS/rede) — o chamador mantém então o
  * sombreado hipsométrico.
  */
-async function buildImageryCanvas([minLon, minLat, maxLon, maxLat], isCancelled) {
+async function buildImageryCanvas(
+  [minLon, minLat, maxLon, maxLat],
+  isCancelled,
+  maxPx = IMAGERY_PX,
+) {
   if (typeof document === 'undefined') return null
 
-  let z = 6
-  for (let cand = 19; cand >= 6; cand--) {
-    const n = 2 ** cand
-    const w = ((maxLon - minLon) / 360) * TILE * n
-    const h = (mercatorN(minLat) - mercatorN(maxLat)) * TILE * n
-    if (Math.max(w, h) <= 2048) {
-      z = cand
-      break
-    }
-  }
+  const z = imageryZoom([minLon, minLat, maxLon, maxLat], maxPx)
 
   const n = 2 ** z
   const px0 = ((minLon + 180) / 360) * n * TILE
@@ -674,11 +679,23 @@ export default function Map3D({
 
     setImagery('loading')
 
-    /* --- referencial local -------------------------------------------- */
-    const minLon = Math.min(terrain.bbox[0], terrain.bbox[2])
-    const maxLon = Math.max(terrain.bbox[0], terrain.bbox[2])
-    const minLat = Math.min(terrain.bbox[1], terrain.bbox[3])
-    const maxLat = Math.max(terrain.bbox[1], terrain.bbox[3])
+    /* --- caixa de pormenor e referencial local ------------------------- */
+    // o pormenor é a missão com uma margem, encaixado na grelha do relevo
+    // em volta; sem missão, ou com o relevo já recortado por ela, o relevo todo
+    const full = orderedBox(terrain.bbox)
+    const snap = snapToGrid(
+      focusBox(full, [
+        ...(Array.isArray(ring) ? ring : []),
+        ...(Array.isArray(waypoints) ? waypoints : []),
+        ...(Array.isArray(basePoints) ? basePoints : []),
+        ...(Array.isArray(photos) ? photos : []),
+        ...(Array.isArray(blocks3d) ? blocks3d.flatMap((b) => b?.ring ?? []) : []),
+        ...(Array.isArray(bases3d) ? bases3d.map((b) => b?.point) : []),
+        ...(Array.isArray(gcps) ? gcps.map((g) => g?.point) : []),
+      ]),
+      full,
+    )
+    const [minLon, minLat, maxLon, maxLat] = snap ? snap.box : full
     const lon0 = (minLon + maxLon) / 2
     const lat0 = (minLat + maxLat) / 2
     const mLon = metersPerDegLon(lat0) || 1
@@ -696,6 +713,7 @@ export default function Map3D({
     /* --- malha do terreno ---------------------------------------------- */
     const widthM = (maxLon - minLon) * mLon
     const heightM = (maxLat - minLat) * M_PER_DEG_LAT
+    const SEGMENTS = meshSegments(Math.max(widthM, heightM))
     const terrainGeo = track(new THREE.PlaneGeometry(widthM, heightM, SEGMENTS, SEGMENTS))
     const posAttr = terrainGeo.attributes.position
     const uvAttr = terrainGeo.attributes.uv
@@ -782,6 +800,77 @@ export default function Map3D({
       scene.add(layer3d[l.key])
     }
     layer3d.terrain.add(terrainMesh)
+
+    /*
+     * O relevo em volta: a grelha do relevo inteiro, com um poço no lugar
+     * do pormenor. Os vértices de dentro descem abaixo da cota mais baixa
+     * do pormenor e os da primeira fila encostam à borda, para a parede do
+     * poço ficar a pique: tapa as frestas entre as duas malhas (que não têm
+     * os mesmos vértices na borda) sem nunca furar o pormenor.
+     */
+    let outer = null
+    if (snap) {
+      const N = OUTER_SEGMENTS
+      const fullW = (full[2] - full[0]) * mLon
+      const fullH = (full[3] - full[1]) * M_PER_DEG_LAT
+      const geo = track(new THREE.PlaneGeometry(fullW, fullH, N, N))
+      const pos = geo.attributes.position
+      const uv = geo.attributes.uv
+      const [offX, offY] = toLocal([(full[0] + full[2]) / 2, (full[1] + full[3]) / 2])
+      const z = new Float32Array(pos.count)
+      const known = new Uint8Array(pos.count)
+      const oTop = mercatorN(full[3])
+      const oSpan = mercatorN(full[1]) - oTop
+      let oSum = 0
+      let oKnown = 0
+      for (let i = 0; i < pos.count; i++) {
+        const lon = lon0 + (pos.getX(i) + offX) / mLon
+        const lat = lat0 + (pos.getY(i) + offY) / M_PER_DEG_LAT
+        const raw = terrain.elevationAt(lon, lat)
+        if (Number.isFinite(raw)) {
+          z[i] = raw
+          known[i] = 1
+          oSum += raw
+          oKnown++
+        }
+        uv.setXY(
+          i,
+          (lon - full[0]) / (full[2] - full[0] || 1),
+          oSpan > 0 ? 1 - (mercatorN(lat) - oTop) / oSpan : 0,
+        )
+      }
+      uv.needsUpdate = true
+      fillTerrainGaps(z, known, N + 1, oKnown > 0 ? oSum / oKnown : zMin)
+      const floor = zMin - Math.max(5, Math.max(widthM, heightM) * 0.02)
+      const EDGE_M = 0.5
+      const xAt = (ix) => -fullW / 2 + (ix * fullW) / N
+      const yAt = (iy) => fullH / 2 - (iy * fullH) / N
+      const { ix0, ix1, iy0, iy1 } = snap
+      for (let iy = iy0 + 1; iy < iy1; iy++) {
+        for (let ix = ix0 + 1; ix < ix1; ix++) {
+          const i = iy * (N + 1) + ix
+          z[i] = floor
+          if (ix === ix0 + 1) pos.setX(i, xAt(ix0) + EDGE_M)
+          else if (ix === ix1 - 1) pos.setX(i, xAt(ix1) - EDGE_M)
+          if (iy === iy0 + 1) pos.setY(i, yAt(iy0) - EDGE_M)
+          else if (iy === iy1 - 1) pos.setY(i, yAt(iy1) + EDGE_M)
+        }
+      }
+      const oColors = new Float32Array(pos.count * 3)
+      for (let i = 0; i < pos.count; i++) {
+        hypsoColor(Math.min(1, Math.max(0, (z[i] - zMin) / span)), tmpColor)
+        // mais escuro do que o pormenor: é contexto, não a missão
+        oColors[i * 3] = tmpColor.r * 0.7
+        oColors[i * 3 + 1] = tmpColor.g * 0.7
+        oColors[i * 3 + 2] = tmpColor.b * 0.7
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(oColors, 3))
+      const mat = track(new THREE.MeshLambertMaterial({ vertexColors: true }))
+      const mesh = new THREE.Mesh(geo, mat)
+      mesh.position.set(offX, offY, 0)
+      layer3d.terrain.add(mesh)
+      outer = { geo, pos, z, mat }
+    }
 
     /* --- luzes ---------------------------------------------------------- */
     scene.add(new THREE.AmbientLight(0xffffff, 0.6))
@@ -1140,6 +1229,12 @@ export default function Map3D({
       posAttr.needsUpdate = true
       terrainGeo.computeVertexNormals()
       terrainGeo.computeBoundingSphere()
+      if (outer) {
+        for (let i = 0; i < outer.pos.count; i++) outer.pos.setZ(i, outer.z[i] * k)
+        outer.pos.needsUpdate = true
+        outer.geo.computeVertexNormals()
+        outer.geo.computeBoundingSphere()
+      }
 
       if (pathGeo) {
         const arr = pathGeo.attributes.position
@@ -1206,7 +1301,27 @@ export default function Map3D({
 
     /* --- textura de satélite (assíncrona, com plano B) -------------------- */
     let cancelled = false
-    buildImageryCanvas([minLon, minLat, maxLon, maxLat], () => cancelled)
+    // 4096 px só onde a placa gráfica e a memória o aguentam (um portátil
+    // ou uma secretária); num telemóvel ficam os 2048
+    const caps = renderer.capabilities
+    const roomy = caps.maxTextureSize >= 8192 && !(/** @type {any} */ (navigator).deviceMemory < 4)
+    const finePx = Math.min(caps.maxTextureSize, roomy ? IMAGERY_PX_FINE : IMAGERY_PX)
+    if (outer) {
+      buildImageryCanvas([full[0], full[1], full[2], full[3]], () => cancelled, IMAGERY_PX_OUTER)
+        .then((canvas) => {
+          if (cancelled || !canvas) return
+          const texture = new THREE.CanvasTexture(canvas)
+          texture.colorSpace = THREE.SRGBColorSpace
+          texture.needsUpdate = true
+          track(texture)
+          outer.mat.map = texture
+          outer.mat.vertexColors = false
+          outer.mat.color.set(0xb4b4b4)
+          outer.mat.needsUpdate = true
+        })
+        .catch(() => {})
+    }
+    buildImageryCanvas([minLon, minLat, maxLon, maxLat], () => cancelled, finePx)
       .then((canvas) => {
         if (cancelled) return
         if (!canvas) {

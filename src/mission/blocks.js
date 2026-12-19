@@ -19,7 +19,10 @@ import { nadirLineLocalPerBlock, splitIntoBlocks, stripRouteStats } from '../uti
  * @param {{activeCells?: any[]|null, cellIds?: number[]|null, cellHoles?: any[]|null,
  *   split: {mode: string, maxAreaHa?: number, reservePct?: number},
  *   batteryMin?: number, speed?: number, spacingM?: number, basePoint?: number[]|null,
- *   waypointStops?: string, overshootM?: number}} opts `cellIds`: id estável de cada célula activa (o
+ *   waypointStops?: string, overshootM?: number, lineChangeS?: number|null,
+ *   overheadS?: number, overlapLines?: number, referenceLine?: number|null,
+ *   tiePerBlock?: boolean}} opts `lineChangeS` e `overheadS`: o modelo de tempo
+ *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
  * @returns {Block[]|null} lista de blocos ou null (sem divisão)
  */
@@ -37,6 +40,12 @@ export function planBlocks(
     basePoint = null,
     waypointStops = 'corners',
     overshootM = 0,
+    lineChangeS = null,
+    overheadS = 0,
+    // repetições entre voos (splitIntoBlocks), só no corte por linhas
+    overlapLines = 0,
+    referenceLine = null,
+    tiePerBlock = false,
   },
 ) {
   if (!plan) return null
@@ -59,10 +68,15 @@ export function planBlocks(
       nadirLineLocal: p.nadirStartLine ?? null,
     }))
   }
-  // 'battery' e 'tiles' produzem células (acima); só 'area' corta a serpentina
-  if (split.mode !== 'area') return null
+  // 'battery' e 'tiles' produzem células (acima); 'area' e 'lines' cortam a
+  // serpentina no fim de uma linha — por área máxima, ou pelo tempo útil de
+  // um voo ('lines': as linhas ficam inteiras, como um levantamento
+  // geofísico as quer)
+  if (split.mode !== 'area' && split.mode !== 'lines') return null
   const cut = splitIntoBlocks(plan, {
-    mode: split.mode,
+    mode: split.mode === 'lines' ? 'battery' : 'area',
+    lineChangeS,
+    overheadS,
     maxAreaHa: split.maxAreaHa,
     batteryMin,
     reservePct: split.reservePct,
@@ -71,6 +85,7 @@ export function planBlocks(
     basePoint,
     waypointStops,
     overshootM,
+    ...(split.mode === 'lines' ? { overlapLines, referenceLine, tiePerBlock } : {}),
   })
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir
@@ -90,10 +105,13 @@ export function planBlocks(
  * da sua base), e sem trânsito.
  * @param {Array<{waypoints?: number[][], lines?: any[], perLine?: number[]|null}>} flights
  *   blocos (planBlocks) ou blocos com alturas (`blocks3` de planTerrainFollow)
- * @param {{speed: number, waypointStops?: string}} opts
+ * @param {{speed: number, waypointStops?: string, lineChangeS?: number|null}} opts
  * @returns {{pathLengthM: number, flightTimeS: number|null}}
  */
-export function flightsRouteStats(flights, { speed, waypointStops = 'corners' }) {
+export function flightsRouteStats(
+  flights,
+  { speed, waypointStops = 'corners', lineChangeS = null },
+) {
   let pathLengthM = 0
   /** @type {number|null} */
   let flightTimeS = 0
@@ -103,6 +121,8 @@ export function flightsRouteStats(flights, { speed, waypointStops = 'corners' })
       lineCount: b.lines?.length ?? 0,
       perLine: b.perLine ?? null,
       waypointStops,
+      lineChangeS,
+      lines: b.lines ?? null,
     })
     pathLengthM += st.pathLengthM
     flightTimeS =
@@ -145,20 +165,22 @@ export function terrainWaypointCount(terrainResult) {
 
 export function areaRouteStats(
   plan,
-  { blocks = null, terrainResult = null, speed, waypointStops = 'corners' },
+  { blocks = null, terrainResult = null, speed, waypointStops = 'corners', lineChangeS = null },
 ) {
   if (!plan || plan.error) return plan
   const tf =
     terrainResult && !terrainResult.error && terrainResult.waypoints?.length ? terrainResult : null
   const flights = blocks?.length ? (tf?.blocks3 ?? blocks) : null
   let stats
-  if (flights) stats = flightsRouteStats(flights, { speed, waypointStops })
+  if (flights) stats = flightsRouteStats(flights, { speed, waypointStops, lineChangeS })
   else if (tf)
     stats = stripRouteStats(tf.waypoints, {
       speed,
       lineCount: plan.lines.length,
       perLine: tf.perLine,
       waypointStops,
+      lineChangeS,
+      lines: plan.lines,
     })
   else return plan
   return { ...plan, stats: { ...plan.stats, ...stats, ...(tf ? { path3D: true } : {}) } }

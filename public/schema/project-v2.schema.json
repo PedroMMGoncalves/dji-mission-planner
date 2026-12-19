@@ -86,17 +86,43 @@
           "maximum": 180
         },
         "droneEnumValue": {
-          "type": "integer",
+          "description": "Aeronave que o KMZ declara (aeronave CUSTOM); null = por declarar.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "droneSubEnumValue": {
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
         },
         "payloadEnumValue": {
-          "type": "integer",
+          "description": "Camara que o KMZ declara (payload CUSTOM); null = por declarar.",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
+        },
+        "payloadSubEnumValue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "enumsConfirmed": {
+          "description": "O operador escolheu o que o KMZ declara; sem isto a exportacao recusa.",
+          "type": "boolean"
         }
       }
     },
     "payloadTuning": {
-      "description": "Afinacoes por payload: { payloadId: { effectiveFov } }.",
+      "description": "Afinacoes por payload: { payloadId: { effectiveFov, e os modos de aquisicao de um LiDAR que os tenha } }.",
       "type": "object",
       "additionalProperties": {
         "type": "object",
@@ -106,6 +132,32 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 180
+          },
+          "rateKhz": {
+            "description": "Taxa de impulsos do LiDAR (kHz).",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "returns": {
+            "description": "Numero de retornos por impulso.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "scanMode": {
+            "enum": [
+              "linear",
+              "star",
+              "nonRepetitive"
+            ]
+          },
+          "photoSize": {
+            "enum": [
+              "25mp",
+              "100mp"
+            ]
+          },
+          "imuCalibration": {
+            "type": "boolean"
           }
         }
       }
@@ -534,6 +586,93 @@
           "type": "number",
           "minimum": 0,
           "maximum": 360
+        },
+        "magCutS": {
+          "description": "Magnetometro: segundos cortados no processamento em cada extremo da linha; o prolongamento e este tempo vezes a velocidade.",
+          "type": "number",
+          "minimum": 0
+        },
+        "magLineChangeS": {
+          "description": "Magnetometro: tempo medido entre o fim de uma linha e o inicio da seguinte (s), ligacao incluida.",
+          "type": "number",
+          "minimum": 0
+        },
+        "magOverheadMin": {
+          "description": "Magnetometro: tempo por voo fora das linhas (min).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magObjective": {
+          "description": "Magnetometro: objectivo do levantamento, para os criterios de Reid (1980).",
+          "enum": [
+            "map",
+            "derivatives",
+            "modelling"
+          ]
+        },
+        "magMinSourceM": {
+          "description": "Magnetometro: a fonte mais pequena que interessa (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magStrikeOn": {
+          "description": "Magnetometro: a direccao das estruturas geologicas e conhecida.",
+          "type": "boolean"
+        },
+        "magStrikeDeg": {
+          "description": "Magnetometro: direccao das estruturas geologicas (graus, 0-179).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
+        },
+        "magControlEvery": {
+          "description": "Magnetometro: linhas de controlo perpendiculares a cada N espacamentos (0 = sem elas).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magOverlapLines": {
+          "description": "Magnetometro: linhas repetidas entre voos vizinhos (divisao por linhas).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magReferenceLine": {
+          "description": "Magnetometro: uma linha de referencia voada em todos os voos (divisao por linhas).",
+          "type": "boolean"
+        },
+        "magMargin": {
+          "description": "Magnetometro: margem a volta da area de interesse.",
+          "type": "boolean"
+        },
+        "magMarginM": {
+          "description": "Magnetometro: largura da margem (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magCalibration": {
+          "description": "Magnetometro: voo de calibracao a cabeca do primeiro voo.",
+          "type": "boolean"
+        },
+        "magCalPlaced": {
+          "description": "Magnetometro: o ponto do voo de calibracao ja foi escolhido.",
+          "type": "boolean"
+        },
+        "magCalLon": {
+          "description": "Magnetometro: longitude do centro do voo de calibracao (graus, WGS84).",
+          "type": "number"
+        },
+        "magCalLat": {
+          "description": "Magnetometro: latitude do centro do voo de calibracao (graus, WGS84).",
+          "type": "number"
+        },
+        "magCalSideM": {
+          "description": "Magnetometro: lado de cada quadrado do oito de calibracao (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magCalHeightM": {
+          "description": "Magnetometro: altura do voo de calibracao sobre o terreno (m).",
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -546,6 +685,7 @@
           "enum": [
             "none",
             "area",
+            "lines",
             "battery",
             "tiles"
           ]

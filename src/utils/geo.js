@@ -124,12 +124,73 @@ export function intermediateStops(perLine) {
  */
 export function stripRouteStats(
   waypoints,
-  { speed, lineCount, perLine = null, waypointStops = 'corners' },
+  { speed, lineCount, perLine = null, waypointStops = 'corners', lineChangeS = null, lines = null },
 ) {
+  // modelo medido (magnetómetro): o tempo nas linhas mais um tempo fixo por
+  // mudança de linha, que já inclui a ligação (measuredLinesTimeS)
+  if (Number.isFinite(lineChangeS) && Array.isArray(lines)) {
+    return {
+      pathLengthM: routeLengthM(waypoints),
+      flightTimeS: measuredLinesTimeS(lines, { speed, lineChangeS }),
+    }
+  }
   const base = routeStats(waypoints, { speed, turns: lineCount - 1 })
   if (waypointStops !== 'all' || base.flightTimeS == null) return base
   const n = intermediateStops(perLine ?? Array(lineCount).fill(2))
   return { ...base, flightTimeS: base.flightTimeS + stopCostS(n, speed) }
+}
+
+/**
+ * MODELO DE TEMPO MEDIDO. Para sensores voados com curvas coordenadas no
+ * fim das linhas (o magnetómetro), o tempo de uma rota de `n` linhas é
+ *   t = Σ comprimento das linhas / v + (n − 1) · lineChangeS
+ * em que `lineChangeS` é o tempo MEDIDO entre o fim de uma linha e o início
+ * da seguinte, ligação incluída — e por isso as ligações não entram pela
+ * distância, ao contrário do modelo das inversões com paragem (turnCostS).
+ * O comprimento de cada linha é o voado, com o prolongamento.
+ *
+ * Uma ligação comprida (a travessia de uma zona de exclusão, a ida para
+ * uma linha de controlo ou de referência) não cabe nesse tempo medido
+ * entre linhas vizinhas: o que passa de lineChangeS · v / 2 metros conta à
+ * velocidade de cruzeiro, por cima. É uma estimativa por excesso, sem
+ * medição própria.
+ *
+ * O tempo medido é o de uma inversão de sentido (a linha seguinte voa-se
+ * ao contrário). Uma mudança de direcção sem inversão (até 135°: a entrada
+ * numa linha de controlo, os cantos do voo de calibração) conta metade,
+ * também sem medição própria.
+ *
+ * Origem do valor de omissão (41 s): um levantamento com o SENSYS MagDrone
+ * R3 num M300 RTK a 10 m/s, linhas a 50 m, prolongamento de 20 m e curvas
+ * coordenadas (Dezembro de 2026): 18 mudanças de linha entre 40 e 43 s.
+ * Uma só área, uma só velocidade e um só espaçamento: ordem de grandeza.
+ * @param {number[][][]} lines faixas [[lon, lat], [lon, lat]]
+ * @param {{speed: number, lineChangeS: number}} opts
+ * @returns {number|null} segundos, ou null sem velocidade
+ */
+export function measuredLinesTimeS(lines, { speed, lineChangeS }) {
+  if (!(speed > 0)) return null
+  const changeS = Math.max(0, lineChangeS)
+  const freeM = (changeS * speed) / 2
+  let lenM = 0
+  let longM = 0
+  let changes = 0
+  lines.forEach((seg, i) => {
+    lenM += turf.distance(seg[0], seg[seg.length - 1], { units: 'meters' })
+    if (i === 0) return
+    const prev = lines[i - 1]
+    const linkM = turf.distance(prev[prev.length - 1], seg[0], { units: 'meters' })
+    if (linkM > freeM) longM += linkM - freeM
+    const turn = Math.abs(
+      ((turf.bearing(seg[0], seg[seg.length - 1]) -
+        turf.bearing(prev[0], prev[prev.length - 1]) +
+        540) %
+        360) -
+        180,
+    )
+    changes += turn > 135 ? 1 : 0.5
+  })
+  return (lenM + longM) / speed + changes * changeS
 }
 
 /**
@@ -169,6 +230,8 @@ export function resolveSensor(payload, customSensor) {
   if (payload.type === 'lidar') {
     return { type: 'lidar', fov: payload.effectiveFov ?? payload.fov }
   }
+  // sem óptica nem feixe: as linhas espaçam-se à mão
+  if (payload.type === 'magnetometer') return { type: 'magnetometer' }
   if (customSensor.mode === 'lidar') {
     return { type: 'lidar', fov: customSensor.fov }
   }
@@ -192,6 +255,8 @@ export function resolveSensor(payload, customSensor) {
  * LiDAR (por FOV): faixa = 2 × altitude × tan(FOV/2); não existe "along".
  */
 export function computeFootprint(sensor, altitude) {
+  // um magnetómetro não tem pegada: o espaçamento é o escrito pelo operador
+  if (sensor.type === 'magnetometer') return { across: null, along: null }
   if (sensor.type === 'lidar') {
     const fovRad = (sensor.fov * Math.PI) / 180
     return { across: 2 * altitude * Math.tan(fovRad / 2), along: null }
@@ -645,6 +710,69 @@ function extremeVertices(feature, axis) {
 }
 
 /** Afasta cada valor de qualquer `avoid` a menos de `eps`, somando `delta`. */
+/** Limites do processamento dos dados magnéticos para os cruzamentos (#91):
+ * linhas com menos de 100 m úteis são recusadas, um troço de controlo tem de
+ * ter 100 m, e o valor num cruzamento vem das leituras 10 m para cada lado. */
+export const CONTROL_MIN_M = 100
+export const CONTROL_END_MARGIN_M = 10
+
+/**
+ * Troços de controlo adicionais (#91). As fiadas de controlo, centradas na
+ * área, não chegam às linhas curtas dos cantos de uma área que não é
+ * rectangular; o nivelamento quer dois cruzamentos por linha. Para cada
+ * troço de linha com menos de dois, do mais curto para o mais comprido,
+ * acrescenta-se uma coluna a um quarto e outra a três quartos do troço (só
+ * a mais afastada da fiada que já o cruza, se houver uma). Cada coluna
+ * cobre as linhas vizinhas contíguas na mesma condição e continua uma linha
+ * para cada lado, para cruzar uma linha que já tem dois cruzamentos: é o
+ * que liga o canto ao resto da rede. Os limites são os do processamento:
+ * um cruzamento a menos de `endMargin` do extremo útil não conta (o valor
+ * no cruzamento vem das leituras de um lado e do outro), troços de linha
+ * mais curtos do que `minLen` ficam de fora, e uma coluna que cruze uma só
+ * linha não é acrescentada (não seria reconhecida como linha de controlo).
+ * Tudo no referencial rodado (linhas horizontais), em graus.
+ * @param {Array<[number, number[][]]>} rows [y, [[xa, xb], ...]] por linha
+ * @param {number[]} xsTie x das fiadas de controlo que já existem
+ * @param {{minLen: number, endMargin?: number}} o em graus de x
+ * @returns {Array<{x: number, ya: number, yb: number}>}
+ */
+export function extraControlColumns(rows, xsTie, { minLen, endMargin = 0 }) {
+  const segs = []
+  rows.forEach(([y, list], row) => {
+    for (const [xa, xb] of list) segs.push({ row, y, xa, xb, hits: [] })
+  })
+  const inside = (s, x) => x >= s.xa + endMargin && x <= s.xb - endMargin
+  for (const s of segs) for (const x of xsTie) if (inside(s, x)) s.hits.push(x)
+  const out = []
+  const todo = segs.filter((s) => s.xb - s.xa >= minLen).sort((p, q) => p.xb - p.xa - (q.xb - q.xa))
+  for (const s of todo) {
+    if (s.hits.length >= 2) continue
+    const L = s.xb - s.xa
+    const quarters = [s.xa + L / 4, s.xa + (3 * L) / 4]
+    const far = (best, q) => (Math.abs(q - s.hits[0]) > Math.abs(best - s.hits[0]) ? q : best)
+    for (const x of s.hits.length === 0 ? quarters : [quarters.reduce(far)]) {
+      const at = (row) => segs.find((t) => t.row === row && inside(t, x))
+      const run = [s]
+      // as vizinhas contíguas que também precisam, e mais uma de cada lado
+      for (const step of [1, -1]) {
+        let r = s.row + step
+        let t = at(r)
+        while (t && t.hits.length < 2) {
+          run.push(t)
+          r += step
+          t = at(r)
+        }
+        if (t) run.push(t)
+      }
+      if (run.length < 2) continue
+      for (const t of run) t.hits.push(x)
+      const ys = run.map((t) => t.y)
+      out.push({ x, ya: Math.min(...ys), yb: Math.max(...ys) })
+    }
+  }
+  return out
+}
+
 function nudgeAway(values, avoid, eps = 1e-9, delta = 1e-8) {
   if (!avoid.length) return values
   return values.map((v) => {
@@ -726,11 +854,18 @@ export function generateFlightLines(ring, options) {
     align,
     overshootM = 0,
     tieLine = false,
+    // linhas de controlo: com `tieLine`, uma fiada perpendicular a cada
+    // `tieEveryM` metros ao longo das faixas, centradas na área; null = uma
+    // só, a meio
+    tieEveryM = null,
     photoMode = 'distance',
     holes = null,
     // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos os
     // waypoints (só muda o tempo; os pontos de passagem são da exportação)
     waypointStops = 'corners',
+    // tempo medido por mudança de linha (measuredLinesTimeS); null = o
+    // modelo das inversões com paragem
+    lineChangeS = null,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
   // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
@@ -753,7 +888,7 @@ export function generateFlightLines(ring, options) {
         : 0
   if (bufferDistM > 0) {
     const buffered = turf.buffer(basePoly, bufferDistM, { units: 'meters' })
-    if (buffered) area = buffered
+    if (buffered) area = keepHoles(buffered, holes)
   }
 
   // 2) Rodar a área para o referencial das linhas. Com `align`, o pivô é
@@ -917,61 +1052,121 @@ export function generateFlightLines(ring, options) {
   // do bloco, perpendicular às faixas (vertical no referencial rodado) e
   // voada em último lugar — cruza todas as fiadas para o ajuste de strips
   // LiDAR no pós-processamento. Recebe o mesmo overshoot das faixas.
+  // Com `tieEveryM` são várias (linhas de controlo de um levantamento
+  // geofísico): uma a cada `tieEveryM` metros, centradas na largura da
+  // área, voadas em serpentina a partir da mais próxima do fim das faixas.
+  let tieStartLine = null
   if (tieLine) {
-    const xMid = nudgeAway(
-      [(minX + maxX) / 2],
+    const xC = (minX + maxX) / 2
+    let xsTie = [xC]
+    if (Number.isFinite(tieEveryM) && tieEveryM > 0) {
+      const widthM = turf.distance([minX, midLatRot], [maxX, midLatRot], { units: 'meters' })
+      // 1 % de folga: uma largura de 999,99 m leva as mesmas linhas que 1000
+      const nTie = Math.max(1, Math.floor(widthM / tieEveryM + 0.01))
+      if (nTie > MAX_LINES) return { error: 'too-many-lines', nLines: nTie }
+      const stepX = tieEveryM / metersPerDegLon(midLatRot)
+      xsTie = Array.from({ length: nTie }, (_, i) => xC + (i - (nTie - 1) / 2) * stepX)
+    }
+    xsTie = nudgeAway(
+      xsTie,
       extremeVertices(rotated, 0).map((p) => p[0]),
-    )[0]
+    )
     const padY = (maxY - minY) * 0.1 + 1e-6
-    const vline = turf.lineString([
-      [xMid, minY - padY],
-      [xMid, maxY + padY],
-    ])
-    const yCross = turf
-      .lineIntersect(vline, rotated)
-      .features.map((f) => f.geometry.coordinates[1])
-      .sort((a, b) => a - b)
-      .filter((v, idx, arr) => idx === 0 || v - arr[idx - 1] > 1e-10)
     const dyOver = overshootM > 0 ? overshootM / M_PER_DEG_LAT : 0
-    const tieSegs = []
-    let q = 0
-    while (q < yCross.length - 1) {
-      const ya = yCross[q]
-      const yb = yCross[q + 1]
-      const midTie = turf.point([xMid, (ya + yb) / 2])
-      if (turf.booleanPointInPolygon(midTie, rotated)) {
-        const lenM = turf.distance([xMid, ya], [xMid, yb], { units: 'meters' })
-        if (lenM >= MIN_SEGMENT_M) {
-          tieSegs.push({
-            ext: [
-              [xMid, ya - dyOver],
-              [xMid, yb + dyOver],
-            ],
-            core: [
-              [xMid, ya],
-              [xMid, yb],
-            ],
+    const columns = xsTie.map((xTie) => {
+      const vline = turf.lineString([
+        [xTie, minY - padY],
+        [xTie, maxY + padY],
+      ])
+      const yCross = turf
+        .lineIntersect(vline, rotated)
+        .features.map((f) => f.geometry.coordinates[1])
+        .sort((a, b) => a - b)
+        .filter((v, idx, arr) => idx === 0 || v - arr[idx - 1] > 1e-10)
+      const tieSegs = []
+      let q = 0
+      while (q < yCross.length - 1) {
+        const ya = yCross[q]
+        const yb = yCross[q + 1]
+        const midTie = turf.point([xTie, (ya + yb) / 2])
+        if (turf.booleanPointInPolygon(midTie, rotated)) {
+          const lenM = turf.distance([xTie, ya], [xTie, yb], { units: 'meters' })
+          if (lenM >= MIN_SEGMENT_M) {
+            tieSegs.push({
+              ext: [
+                [xTie, ya - dyOver],
+                [xTie, yb + dyOver],
+              ],
+              core: [
+                [xTie, ya],
+                [xTie, yb],
+              ],
+            })
+          }
+          q += 2
+        } else {
+          q += 1
+        }
+      }
+      return tieSegs
+    })
+    // troços adicionais sobre as linhas que ficam com menos de dois
+    // cruzamentos (#91). Cada troço é prolongado meio espaçamento para cada
+    // lado, e o que for preciso para ter CONTROL_MIN_M de comprimento, abaixo
+    // do qual o processamento não o reconhece como linha de controlo.
+    const cols = xsTie.map((x, i) => ({ x, segs: columns[i] }))
+    if (Number.isFinite(tieEveryM) && tieEveryM > 0 && rows.length > 1) {
+      const stepY = Math.abs(rows[1][0] - rows[0][0])
+      const perM = 1 / metersPerDegLon(midLatRot)
+      const extra = extraControlColumns(rows, xsTie, {
+        minLen: CONTROL_MIN_M * perM,
+        endMargin: CONTROL_END_MARGIN_M * perM,
+      })
+      for (const c of extra) {
+        const pad = Math.max(stepY / 2, (CONTROL_MIN_M / M_PER_DEG_LAT - (c.yb - c.ya)) / 2)
+        const ya = c.ya - pad
+        const yb = c.yb + pad
+        cols.push({
+          x: c.x,
+          segs: [
+            {
+              ext: [
+                [c.x, ya - dyOver],
+                [c.x, yb + dyOver],
+              ],
+              core: [
+                [c.x, ya],
+                [c.x, yb],
+              ],
+            },
+          ],
+        })
+      }
+      cols.sort((a, b) => a.x - b.x)
+    }
+    columns.length = 0
+    columns.push(...cols.map((c) => c.segs))
+    if (columns.some((c) => c.length > 0)) {
+      tieStartLine = serpentine.length
+      // começa na coluna e no extremo mais próximos do fim da última faixa
+      const last = serpentine.length > 0 ? serpentine[serpentine.length - 1][1] : [minX, minY]
+      if (Math.abs(last[0] - cols[cols.length - 1].x) < Math.abs(last[0] - cols[0].x))
+        columns.reverse()
+      let down = Math.abs(last[1] - maxY) < Math.abs(last[1] - minY)
+      for (const tieSegs of columns) {
+        if (tieSegs.length === 0) continue
+        if (down) {
+          ;[...tieSegs].reverse().forEach((s) => {
+            serpentine.push([s.ext[1], s.ext[0]])
+            cores.push([s.core[1], s.core[0]])
+          })
+        } else {
+          tieSegs.forEach((s) => {
+            serpentine.push(s.ext)
+            cores.push(s.core)
           })
         }
-        q += 2
-      } else {
-        q += 1
-      }
-    }
-    if (tieSegs.length > 0) {
-      // começa no extremo mais próximo do fim da última faixa voada
-      const lastY = serpentine.length > 0 ? serpentine[serpentine.length - 1][1][1] : minY
-      if (Math.abs(lastY - maxY) < Math.abs(lastY - minY)) {
-        tieSegs.reverse()
-        tieSegs.forEach((s) => {
-          serpentine.push([s.ext[1], s.ext[0]])
-          cores.push([s.core[1], s.core[0]])
-        })
-      } else {
-        tieSegs.forEach((s) => {
-          serpentine.push(s.ext)
-          cores.push(s.core)
-        })
+        down = !down
       }
     }
   }
@@ -1057,6 +1252,8 @@ export function generateFlightLines(ring, options) {
     lineCount: lines.length,
     perLine,
     waypointStops,
+    lineChangeS,
+    lines,
   })
 
   return {
@@ -1079,7 +1276,29 @@ export function generateFlightLines(ring, options) {
     // B: só presentes no modo foto-por-waypoint — o modo distância devolve
     // exactamente o objecto de sempre
     ...(perLine ? { perLine, perWaypoint } : {}),
+    // índice da primeira fiada de amarração / linha de controlo em `lines`
+    ...(tieStartLine != null ? { tieStartLine } : {}),
   }
+}
+
+/**
+ * A área alargada pela margem, com os buracos de origem repostos: a margem
+ * cresce para fora do contorno, nunca para dentro de uma zona de exclusão
+ * (o turf.buffer encolhia cada buraco da distância da margem, e um buraco
+ * mais estreito do que duas margens desaparecia).
+ */
+function keepHoles(buffered, holes) {
+  let out = buffered
+  for (const h of holes ?? []) {
+    if (!Array.isArray(h) || h.length < 3) continue
+    try {
+      const cut = turf.difference(turf.featureCollection([out, ringToPolygon(h)]))
+      if (cut) out = cut
+    } catch {
+      // buraco inválido: fica a área como estava
+    }
+  }
+  return out
 }
 
 /**
@@ -1445,14 +1664,50 @@ export function splitIntoBlocks(plan, options) {
     waypointStops = 'corners',
     // prolongamento das faixas: a área de um bloco conta só o núcleo
     overshootM = 0,
+    // modelo de tempo medido (measuredLinesTimeS): segundos por mudança de
+    // linha, ligação incluída; null = o modelo das inversões com paragem
+    lineChangeS = null,
+    // tempo fixo por voo fora das linhas (descolagem, aproximação, regresso
+    // e aterragem), descontado ao tempo útil de cada bloco
+    overheadS = 0,
+    // linhas repetidas entre voos vizinhos: cada voo (menos o primeiro)
+    // recomeça pelas últimas `overlapLines` linhas do anterior, para o
+    // nivelamento entre voos. Só em planos sem waypoints densificados.
+    overlapLines = 0,
+    // índice (em plan.lines) de uma linha de referência voada no fim de
+    // todos os voos, sempre no mesmo sentido; null = nenhuma
+    referenceLine = null,
+    // linhas de controlo voo a voo: cada voo leva, no fim, o troço de cada
+    // linha de controlo que cruza as suas linhas, em vez de as linhas de
+    // controlo inteiras ficarem para os últimos voos (que obrigavam a
+    // voltar a todos os blocos). Só no corte por tempo.
+    tiePerBlock = false,
   } = options
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
+  const repeats = !plan.perLine
+  const nOverlap = repeats && overlapLines > 0 ? Math.floor(overlapLines) : 0
+  const refSeg =
+    repeats && Number.isInteger(referenceLine) ? (plan.lines[referenceLine] ?? null) : null
+  // as linhas de controlo (plan.tieStartLine em diante) não se repetem
+  const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : Infinity
+  const ownTies = Boolean(tiePerBlock) && repeats && mode === 'battery' && tieFrom < Infinity
+  const tieLines = ownTies ? plan.lines.slice(tieFrom) : []
+  // voo de calibração: as primeiras `plan.calLines` linhas (primeiro voo);
+  // não cobrem área, não se repetem e não contam para os troços de controlo
+  const calSet = new Set(plan.lines.slice(0, plan.calLines > 0 ? plan.calLines : 0))
+  const surveyOf = (lines) => lines.filter((s) => !calSet.has(s))
 
   const v = speed > 0 ? speed : 10
+  const measured = Number.isFinite(lineChangeS)
+  const fixedS = Number.isFinite(overheadS) && overheadS > 0 ? overheadS : 0
+  const lineS = (seg) =>
+    turf.distance(seg[0], seg[1], { units: 'meters' }) / v + (measured ? lineChangeS : turnCostS(v))
+  // a linha de referência gasta o seu tempo em todos os voos
+  const refS = refSeg && mode !== 'area' ? lineS(refSeg) : 0
   const budget =
     mode === 'area'
       ? Math.max(0.5, maxAreaHa) * 10000 // m²
-      : Math.max(60, batteryMin * 60 * (1 - reservePct / 100)) // s úteis
+      : Math.max(60, batteryMin * 60 * (1 - reservePct / 100) - fixedS - refS) // s úteis
 
   const transitFor = (firstPoint) => {
     if (mode !== 'battery' || !basePoint) return 0
@@ -1480,11 +1735,60 @@ export function splitIntoBlocks(plan, options) {
   }
 
   let prevEnd = null
+  // tempo dos troços de controlo de um voo com n linhas: cada linha de
+  // controlo atravessa (n − 1) espaçamentos, mais o prolongamento
+  const tiesS = (n) =>
+    ownTies
+      ? tieLines.length *
+        ((Math.max(0, n - 1) * spacingM + 2 * Math.max(0, overshootM)) / v +
+          (measured ? lineChangeS : turnCostS(v)))
+      : 0
+  // os troços de controlo de um voo com estas linhas, pela ordem de voo: a
+  // começar pelo extremo mais próximo do fim da última linha
+  const controlsFor = (lines) => {
+    const left = tieLines
+      .map((t, k) => ({
+        seg: clipControlLine(t, surveyOf(lines), overshootM),
+        planLine: tieFrom + k,
+      }))
+      .filter((c) => c.seg)
+    const out = []
+    let pos = lines[lines.length - 1][1]
+    const far = (p) => turf.distance(pos, p, { units: 'meters' })
+    while (left.length > 0) {
+      let best = 0
+      let bestD = Infinity
+      left.forEach((c, k) => {
+        const d = Math.min(far(c.seg[0]), far(c.seg[1]))
+        if (d < bestD) {
+          bestD = d
+          best = k
+        }
+      })
+      const [c] = left.splice(best, 1)
+      const seg = far(c.seg[1]) < far(c.seg[0]) ? [c.seg[1], c.seg[0]] : c.seg
+      out.push({ seg, planLine: c.planLine })
+      pos = seg[1]
+    }
+    return out
+  }
+  // #94: com o modelo de tempo medido, a decisão de fecho usa o tempo do
+  // voo tal como fica (linhas, troços de controlo que as cruzam e linha de
+  // referência), pelo modelo que depois o apresenta. A reserva de tiesS
+  // contava todas as linhas de controlo do plano em cada voo, e os voos
+  // saíam muito abaixo do tempo útil.
+  const exact = ownTies && measured
+  const flownS = (lines) => {
+    const all = [...lines, ...controlsFor(lines).map((c) => c.seg)]
+    if (refSeg && !all.includes(refSeg)) all.push(refSeg)
+    return measuredLinesTimeS(all, { speed: v, lineChangeS })
+  }
   plan.lines.forEach((seg, li) => {
+    if (ownTies && li >= tieFrom) return
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })
     // a área coberta pela faixa é a do núcleo, sem o prolongamento (M2-G15:
     // com 30 m de prolongamento os blocos saíam 12 % abaixo do pedido)
-    const coreM = Math.max(0, lenM - 2 * Math.max(0, overshootM))
+    const coreM = calSet.has(seg) ? 0 : Math.max(0, lenM - 2 * Math.max(0, overshootM))
     const connM = prevEnd ? turf.distance(prevEnd, seg[0], { units: 'meters' }) : 0
     // Cost used by the fits-check below. The connection from the previous
     // line is deliberately excluded: if the line is evicted it opens a new
@@ -1492,22 +1796,49 @@ export function splitIntoBlocks(plan, options) {
     // extra hop (~spacing/v) is covered by the battery reserve. cur.cost does
     // accumulate flown connections, so the budget overshoot is bounded by one
     // connection per block.
-    const lineCost = mode === 'area' ? coreM * spacingM : lenM / v + turnCostS(v) + stopsS(li)
+    const lineCost =
+      mode === 'area'
+        ? coreM * spacingM
+        : measured
+          ? lenM / v + lineChangeS
+          : lenM / v + turnCostS(v) + stopsS(li)
 
     if (!cur) openBlock(seg[0], li)
     const fits =
-      mode === 'area' ? cur.cost + lineCost <= budget : cur.cost + lineCost + cur.transitS <= budget
+      mode === 'area'
+        ? cur.cost + lineCost <= budget
+        : exact
+          ? flownS([...cur.lines, seg]) + cur.transitS <= budget + refS
+          : cur.cost + lineCost + tiesS(surveyOf(cur.lines).length + 1) + cur.transitS <= budget
 
-    if (!fits && cur.lines.length > 0) {
+    // (o voo de calibração nunca se parte: os seus lados ficam todos no
+    // primeiro voo, mesmo que o encham)
+    if (!fits && cur.lines.length > 0 && !calSet.has(seg)) {
+      const prev = cur
       cur = null
       openBlock(seg[0], li)
+      // sobreposição: o voo novo recomeça pelas últimas linhas do anterior
+      // (nunca o voo inteiro, e nunca entre faixas e linhas de controlo)
+      if (nOverlap > 0 && li < tieFrom) {
+        const prevSurvey = surveyOf(prev.lines)
+        const k = Math.min(nOverlap, prevSurvey.length - 1)
+        const take = k > 0 ? prevSurvey.slice(-k) : []
+        for (const s of take) {
+          cur.lines.push(s)
+          if (mode !== 'area') cur.cost += lineS(s)
+          cur.lengthM += turf.distance(s[0], s[1], { units: 'meters' })
+        }
+        if (take.length > 0) cur.transitS = transitFor(take[0][0])
+      }
     }
     // (uma faixa isolada que exceda o orçamento entra sozinha no bloco)
     cur.lines.push(seg)
     cur.cost +=
       mode === 'area'
         ? coreM * spacingM
-        : lenM / v + turnCostS(v) + stopsS(li) + (cur.lines.length > 1 ? connM / v : 0)
+        : measured
+          ? lenM / v + lineChangeS
+          : lenM / v + turnCostS(v) + stopsS(li) + (cur.lines.length > 1 ? connM / v : 0)
     cur.areaM2 += coreM * spacingM
     cur.lengthM += lenM
     prevEnd = seg[1]
@@ -1517,6 +1848,28 @@ export function splitIntoBlocks(plan, options) {
   const perLineAll = plan.perLine ?? plan.lines.map(() => 2)
   const offsets = [0]
   perLineAll.forEach((n) => offsets.push(offsets[offsets.length - 1] + n))
+  // linhas de controlo voo a voo: os troços que cruzam as linhas do voo,
+  // a começar pelo extremo mais próximo do fim da última linha
+  if (ownTies) {
+    for (const b of blocks) {
+      const controls = controlsFor(b.lines)
+      b.controlFrom = b.lines.length
+      b.controlPlanLines = controls.map((c) => c.planLine)
+      for (const c of controls) {
+        b.lines.push(c.seg)
+        b.lengthM += turf.distance(c.seg[0], c.seg[1], { units: 'meters' })
+      }
+    }
+  }
+  // linha de referência: no fim de cada voo que ainda não a traz, e só
+  // quando há mais do que um voo (num só não há nada a nivelar)
+  if (refSeg && blocks.length > 1) {
+    for (const b of blocks) {
+      if (b.lines.includes(refSeg)) continue
+      b.lines.push(refSeg)
+      b.lengthM += turf.distance(refSeg[0], refSeg[1], { units: 'meters' })
+    }
+  }
   return blocks.map((b, i) => {
     let waypoints = []
     let extra = {}
@@ -1541,6 +1894,8 @@ export function splitIntoBlocks(plan, options) {
       lineCount: b.lines.length,
       perLine: extra.perLine ?? null,
       waypointStops,
+      lineChangeS,
+      lines: b.lines,
     })
     return {
       id: i + 1,
@@ -1551,6 +1906,48 @@ export function splitIntoBlocks(plan, options) {
       transitS: b.transitS,
       timeS: flightTimeS + b.transitS,
       ...extra,
+      ...(ownTies
+        ? { ownLines: true, controlFrom: b.controlFrom, controlPlanLines: b.controlPlanLines }
+        : {}),
     }
   })
+}
+
+/**
+ * O troço de uma linha de controlo que cruza as linhas de um voo: do
+ * primeiro ao último cruzamento, mais o prolongamento em cada extremo, sem
+ * sair da linha de controlo do plano. Contas em metros, num plano local.
+ * Com menos de dois cruzamentos não há troço (null).
+ * @param {number[][]} tie linha de controlo [[lon, lat], [lon, lat]]
+ * @param {number[][][]} lines linhas do voo
+ * @param {number} overshootM
+ * @returns {number[][]|null}
+ */
+export function clipControlLine(tie, lines, overshootM = 0) {
+  const [P, Q] = tie
+  const kx = metersPerDegLon(P[1])
+  const xy = (p) => [(p[0] - P[0]) * kx, (p[1] - P[1]) * M_PER_DEG_LAT]
+  const q = xy(Q)
+  const L = Math.hypot(q[0], q[1])
+  if (!(L > 0)) return null
+  const u = [q[0] / L, q[1] / L]
+  const cross = (a, b) => a[0] * b[1] - a[1] * b[0]
+  const ts = []
+  for (const seg of lines) {
+    const a = xy(seg[0])
+    const b = xy(seg[seg.length - 1])
+    const d = [b[0] - a[0], b[1] - a[1]]
+    const den = cross(u, d)
+    if (Math.abs(den) < 1e-9) continue
+    const t = cross(a, d) / den
+    const s = cross(a, u) / den
+    if (s >= -1e-3 && s <= 1 + 1e-3 && t >= -1 && t <= L + 1) ts.push(t)
+  }
+  if (ts.length < 2) return null
+  const o = Math.max(0, overshootM)
+  const t0 = Math.max(0, Math.min(...ts) - o)
+  const t1 = Math.min(L, Math.max(...ts) + o)
+  if (!(t1 - t0 > 1)) return null
+  const at = (t) => [P[0] + (u[0] * t) / kx, P[1] + (u[1] * t) / M_PER_DEG_LAT]
+  return [at(t0), at(t1)]
 }

@@ -1532,7 +1532,7 @@ sem prova faz o teste falhar, uma excepção que nenhum caso usa também, e
 as divergências sem prova de campo ficam marcadas como abertas, com a
 referência da documentação, e contadas no teste (VALIDACAO §7.1).
 
-A matriz (M3-T11, alargada em Novembro de 2026) tem 287 casos: a área por
+A matriz (M3-T11, alargada em Novembro e em Dezembro de 2026) tem 291 casos: a área por
 distância, por tempo, por waypoint e com terreno, a fachada (uma e várias
 inclinações), a órbita (foto, por nível, vídeo, várias inclinações), a
 circular, o corredor (por distância e por waypoint) e os pontos de
@@ -1546,7 +1546,9 @@ ficheiro por bloco; a posição do payload 1 e 2 (M300 + P1, M300 + Mapper+ e
 a aeronave própria, em todos os modos); e o namespace 1.0.3 e 1.0.6 em cada
 par. Em todos os casos com câmara há disparo (grupo por distância ou por
 tempo, foto no waypoint ou gravação) e a lente escrita (`payloadLensIndex`)
-é a do payload; com LiDAR não há acção de câmara. Os E2E validam cada KMZ
+é a do payload; com LiDAR não há acção de câmara, nem com o magnetómetro
+(M300 RTK e Matrice 400 com o MagDrone R3, área com e sem relevo, com
+curvas coordenadas em todos os waypoints do meio). Os E2E validam cada KMZ
 exportado ao lê-lo (`tests/e2e/kmz.mjs`), e os goldens do smoke levam um
 resumo estrutural (`tests/golden/<cenário>.resumo.json`) que diz o que
 mudou num diff.
@@ -1878,6 +1880,83 @@ bloqueio (`takeoff-base-missing`, `takeoff-terrain-missing`,
 conta-se pelo pior voo com o trânsito da sua base (`worstFlightS`), ou
 pelo mais longo sem bases (`longestFlightS`), nunca pela soma.
 
+### 14.1 Desenho de um levantamento magnético
+
+Com um magnetómetro o preflight avalia também o desenho
+(`magDesignItems`, `src/mission/preflight.js`; as funções em
+`src/mission/magnetometer.js`).
+
+**Espaçamento e altura.** Segundo Reid (1980), com $h$ a altura sobre as
+fontes, o espaçamento $s$ entre linhas não deve passar de $2h$ para o mapa
+do campo total, de $h$ para as derivadas e o ângulo de tilt, e de $h/2$
+para a modelação. A aplicação toma $h$ como a altura sobre o terreno
+(fontes à superfície, o caso mais exigente) e classifica a razão $s/h$.
+A proposta (`magDesign`) voa à altura da fonte mais pequena que
+interessa, nunca abaixo de 15 m, e espaça pelo critério do objectivo.
+Tudo isto são avisos e notas: nada bloqueia.
+
+**Linhas de controlo.** Com N espaçamentos entre elas, a distância é
+$N \cdot s$; o número é $\lfloor W / (N s) \rfloor$ (mínimo 1), com $W$ a
+largura da área ao longo das linhas, e ficam centradas nessa largura.
+São voadas no fim, em serpentina, com o mesmo prolongamento das linhas.
+Na divisão por «Linhas» não ficam para os últimos voos: cada voo leva o
+troço de cada linha de controlo entre o primeiro e o último cruzamento com
+as suas linhas, mais o prolongamento (`clipControlLine`), e o tempo desses
+troços, $n_c \,[((n-1)\,s + 2o)/v + t_m]$ para um voo de $n$ linhas, $n_c$
+linhas de controlo, prolongamento $o$ e tempo de mudança de linha $t_m$,
+entra no orçamento do voo. A logística fica a de um bloco por voo; o preço
+é que uma linha de controlo deixa de ser voada de uma só vez, e a ligação
+entre troços de voos vizinhos depende da linha de sobreposição, que os
+dois cruzam.
+
+**Cruzamentos por linha.** O nivelamento quer dois cruzamentos por linha:
+um fixa o nível, o segundo verifica-o de forma independente. As fiadas
+centradas não chegam às linhas curtas dos cantos de uma área que não é
+rectangular. Para cada troço de linha com menos de dois cruzamentos, do
+mais curto para o mais comprido, acrescenta-se um troço de controlo a um
+quarto e outro a três quartos do seu comprimento útil (só o mais afastado
+da fiada que já o cruza, se houver uma). Cada troço cobre as linhas
+vizinhas contíguas na mesma condição e continua uma linha para cada lado,
+para cruzar uma linha que já tem dois cruzamentos e ligar o canto ao resto
+da rede. Os limites são os do programa de processamento: um cruzamento a
+menos de 10 m do extremo útil de uma linha não conta, porque o valor no
+cruzamento vem das leituras 10 m para cada lado; linhas com menos de 100 m
+úteis não recebem troços, porque o processamento as recusa; e um troço de
+controlo tem pelo menos 100 m e cruza pelo menos duas linhas, ou não é
+reconhecido como linha de controlo. A um quarto e a três quartos de uma
+linha de 100 m, os dois cruzamentos ficam a 50 m um do outro e a 25 m dos
+extremos. O preflight conta as linhas que ficam com menos de dois
+cruzamentos. Na divisão em voos, o troço de cada voo é cortado entre o
+primeiro e o último cruzamento com as linhas desse voo e pode ficar com
+menos de 100 m; esse caso não está tratado.
+
+**Voos.** Na divisão por «Linhas», a sobreposição repete no início de cada
+voo as últimas $k$ linhas do anterior (nunca entre linhas e linhas de
+controlo). A linha de referência é a linha de controlo central, ou a linha
+do meio quando não há linhas de controlo; entra no fim de cada voo que
+ainda não a traga, sempre no sentido do plano, e o seu tempo é descontado
+ao tempo útil de todos os voos. Com um só voo não se acrescenta.
+
+**Voo de calibração.** Um oito de lados rectos, alinhado com os pontos
+cardeais e centrado no ponto escolhido (`calibrationLegs`): sobe pelo lado
+comum (N), contorna o quadrado de leste no sentido dos ponteiros (E, S, O),
+sobe outra vez pelo lado comum (N) e contorna o de oeste ao contrário
+(O, S, E). Cada canto é cortado 20 m de cada lado (ou um quarto do lado, se
+for menor), e a aeronave faz duas curvas coordenadas de 45° em vez de uma
+de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
+(`withCalibration`), ficam inteiros no primeiro voo, e com seguimento de
+terreno os seus pontos sobem a diferença entre a altura de calibração e a
+do levantamento; a ligação até à primeira linha é amostrada à altura do
+levantamento. A manobra dá os quatro rumos e as inclinações das curvas nos
+dois sentidos; não dá inclinações comandadas, que o WPML não tem.
+
+**O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
+e a uma a duas linhas de sobreposição são regras práticas: a aplicação
+gera a geometria, não garante que chega para nivelar. O voo de calibração
+não foi voado, e não se sabe se as inclinações das curvas chegam para o
+ajuste de compensação. A velocidade máxima segura com o sensor não é
+tratada.
+
 ## 15. Tabela de constantes e tolerâncias
 
 | Grandeza | Valor | Módulo |
@@ -2007,6 +2086,8 @@ das fotos, da nuvem LAS e do registo de voo as grandezas destas secções e
 - Martínez-Carricondo, P. et al. (2018). Assessment of UAV-photogrammetric
   mapping accuracy based on variation of ground control points.
   *Int. J. Applied Earth Observation and Geoinformation*, 72, 1–10.
+- Reid, A. B. (1980). Aeromagnetic survey design. *Geophysics*, 45(5),
+  973–976.
 - Sanz-Ablanedo, E. et al. (2018). Accuracy of Unmanned Aerial Vehicle
   (UAV) and SfM Photogrammetry Survey as a Function of the Number and
   Location of Ground Control Points Used. *Remote Sensing*, 10(10), 1606.

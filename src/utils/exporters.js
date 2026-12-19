@@ -178,6 +178,8 @@ export function validateExportParams(params) {
     'gimbalPitch',
     'rthHeightM',
     'turnDampingDistM',
+    'coordinatedTurnM',
+    'coordinatedCornerM',
     'durationS',
   ]) {
     const v = params[key]
@@ -736,8 +738,49 @@ function headingChangeDeg(waypoints, i) {
   return d
 }
 
+/**
+ * CURVAS COORDENADAS (`coordinatedTurnM`). Num levantamento com magnetómetro
+ * a aeronave não pára em ponto nenhum da rota: todos os waypoints do meio —
+ * extremos das linhas, do prolongamento e vértices do terreno — levam
+ * `coordinateTurn` com `useStraightLine` a 1, e só o primeiro e o último
+ * ficam com a paragem da missão. É a forma do KMZ que voou num M300 RTK com
+ * o MagDrone R3 (UgCS 5.11, Dezembro de 2026): 129 de 132 waypoints assim,
+ * com 20 m de amortecimento nos troços longos e 6,67 m junto aos troços de
+ * 20 m do prolongamento — um terço do troço adjacente mais curto, de modo
+ * que cada troço é maior do que a soma das curvas das suas pontas, como a
+ * DJI exige. Aqui a regra é essa: min(`coordinatedTurnM`, troço mais curto
+ * / 3). Vale também no M300, onde a documentação não lista
+ * `useStraightLine`: foi assim que o ficheiro voou.
+ *
+ * No ficheiro de referência o prolongamento é um troço à parte (20 m), e é
+ * ele que dá os 6,67 m nos extremos das linhas. Aqui a linha sai já
+ * prolongada, sem esse waypoint; `coordinatedCornerM` repõe o mesmo valor
+ * nos pontos onde a rota muda de rumo (um terço do prolongamento), de modo
+ * que a curva começa dentro do que o processamento corta e não sobre a
+ * parte útil da linha.
+ */
+function coordinatedTurnAt(waypoints, i, maxDampingM, cornerM = null) {
+  if (i === 0 || i === waypoints.length - 1) return null
+  const prev = routeLengthM([waypoints[i - 1], waypoints[i]])
+  const next = routeLengthM([waypoints[i], waypoints[i + 1]])
+  const corner =
+    isNum(cornerM) && cornerM > 0 && headingChangeDeg(waypoints, i) > PASS_COLLINEAR_DEG
+  const max = corner ? Math.min(maxDampingM, cornerM) : maxDampingM
+  const damping = Math.min(max, Math.min(prev, next) / 3)
+  if (!(damping >= PASS_MIN_DAMPING_M)) return null
+  return { mode: 'coordinateTurn', damping: Number(damping.toFixed(2)) }
+}
+
+/** As curvas coordenadas pedidas nos parâmetros da exportação. */
+const coordinatedOf = (params) => ({
+  maxM: params.coordinatedTurnM,
+  cornerM: params.coordinatedCornerM,
+})
+
 /** Viragem do waypoint i quando passa sem parar; null = a da missão. */
-function passTurnAt(waypoints, passThrough, i, wpml = null) {
+function passTurnAt(waypoints, passThrough, i, wpml = null, coordinated = null) {
+  if (isNum(coordinated?.maxM) && coordinated.maxM > 0)
+    return coordinatedTurnAt(waypoints, i, coordinated.maxM, coordinated.cornerM)
   if (!passThrough?.[i] || i === 0 || i === waypoints.length - 1) return null
   if (NO_STRAIGHT_LINE_DRONES.has(Number(wpml?.droneEnumValue))) {
     if (headingChangeDeg(waypoints, i) > PASS_COLLINEAR_DEG) return null
@@ -770,7 +813,7 @@ export function buildTemplateKML(params) {
   const placemarks = waypoints
     .map(([lon, lat, h], i) => {
       const pw = params.perWaypoint?.[i] ?? null
-      const pass = passTurnAt(waypoints, params.passThrough, i, params.wpml)
+      const pass = passTurnAt(waypoints, params.passThrough, i, params.wpml, coordinatedOf(params))
       const passXml = pass
         ? `
         <wpml:waypointTurnParam>
@@ -866,7 +909,9 @@ function buildActionGroups(params) {
   // construtor de parâmetros, para nenhum caminho novo as voltar a deixar
   // passar. Ficam o rumo por waypoint e a espera (hover: «Hover and wait»,
   // common-element.md), que são da aeronave e não da câmara.
-  const isLidar = sensorType === 'lidar'
+  // Um magnetómetro (o MagDrone R3, nos pés da aeronave) ainda menos: a
+  // porta do gimbal vai vazia e o KMZ que voou não tinha acção nenhuma.
+  const isLidar = sensorType === 'lidar' || sensorType === 'magnetometer'
 
   // B2 (revisão da exportação): nos payloads multi-lente a lente vai em cada
   // acção de câmara (`payloadLensIndex` = o `imageFormat` do template); com
@@ -1182,7 +1227,7 @@ export function buildWaylinesWPML(params) {
   const placemarks = waypoints
     .map(([lon, lat, h], i) => {
       const pw = perWaypoint?.[i] ?? null
-      const pass = passTurnAt(waypoints, passThrough, i, params.wpml)
+      const pass = passTurnAt(waypoints, passThrough, i, params.wpml, coordinatedOf(params))
       const groupsXml = groupsByIndex[i]
       return `      <Placemark>
         <Point>

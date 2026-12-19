@@ -12,7 +12,20 @@
  * desactivadas de um mosaico antigo (mosaicLegacy.js) e as atribuições
  * manuais de blocos a bases (blockBase), que não mudam o plano.
  */
-import { AIRCRAFT, DEFAULT_CUSTOM_SENSOR, DEFAULT_SELECTION, PAYLOADS } from '../data/drones.js'
+import {
+  AIRCRAFT,
+  DEFAULT_CUSTOM_SENSOR,
+  DEFAULT_SELECTION,
+  PAYLOADS,
+  withAcquisition,
+} from '../data/drones.js'
+import {
+  calibrationFor,
+  repeatsFor,
+  sensorParams,
+  timeModelFor,
+  withCalibration,
+} from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
 import {
   bufferDistanceMeters,
@@ -46,11 +59,11 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
   const payload = PAYLOADS[drone.payloadId]
   if (!aircraft || !payload)
     throw new Error(`hardware desconhecido: ${drone.aircraftId}/${drone.payloadId}`)
-  const tuning = n.payloadTuning?.[drone.payloadId]?.effectiveFov
-  const activePayload =
-    payload.type === 'lidar' && tuning ? { ...payload, effectiveFov: tuning } : payload
+  // o payload com a afinação do projecto (FOV de trabalho e modo de
+  // aquisição do LiDAR), como no App (useHardware)
+  const activePayload = withAcquisition(payload, n.payloadTuning?.[drone.payloadId])
   const sensor = resolveSensor(activePayload, { ...DEFAULT_CUSTOM_SENSOR, ...(n.custom ?? {}) })
-  const params = {
+  const rawParams = {
     ...DEFAULT_PARAMS,
     ...(n.params ?? {}),
     triggerMode: normalizeTriggerMode(n.params?.triggerMode),
@@ -58,7 +71,11 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
   }
   const split = { ...DEFAULT_SPLIT, ...(n.split ?? {}) }
   const range = aircraft.speedRange ?? { min: 1, max: 20 }
-  const speed = Math.min(range.max, Math.max(range.min, params.speed))
+  const speed = Math.min(range.max, Math.max(range.min, rawParams.speed))
+  // o que o sensor impõe aos parâmetros (magnetómetro: espaçamento manual,
+  // prolongamento do corte, sem disparo) e o seu modelo de tempo
+  const params = sensorParams(rawParams, sensor.type, speed)
+  const { lineChangeS, overheadS } = timeModelFor(params, sensor.type)
   const footprint = computeFootprint(sensor, params.altitude)
   const spacingM =
     params.spacingMode === 'manual'
@@ -160,21 +177,28 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
 
   /* ------------------------------- plano -------------------------------- */
   const planned = valid
-    ? planArea(ring, activeCells, {
-        spacingM,
-        angleDeg: params.angle,
-        bufferPct: params.bufferPct,
-        photoIntervalM: intervalM ?? 0,
-        speed,
-        crosshatch: params.crosshatch,
-        includeNadir: Boolean(params.crosshatch && params.includeNadir),
-        overshootM,
-        tieLine,
-        photoMode,
-        holes,
-        cellHoles: activeCellHoles,
-        waypointStops: params.waypointStops,
-      })
+    ? withCalibration(
+        planArea(ring, activeCells, {
+          spacingM,
+          angleDeg: params.angle,
+          bufferPct: params.bufferPct,
+          photoIntervalM: intervalM ?? 0,
+          speed,
+          crosshatch: params.crosshatch,
+          includeNadir: Boolean(params.crosshatch && params.includeNadir),
+          overshootM,
+          tieLine,
+          tieEveryM: params.tieEveryM ?? null,
+          ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
+          photoMode,
+          holes,
+          cellHoles: activeCellHoles,
+          waypointStops: params.waypointStops,
+          lineChangeS,
+        }),
+        calibrationFor(params, sensor.type),
+        { speed, lineChangeS },
+      )
     : ring
       ? { error: 'invalid-ring' }
       : null
@@ -190,12 +214,20 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
         spacingM,
         waypointStops: params.waypointStops,
         overshootM,
+        lineChangeS,
+        overheadS,
+        ...repeatsFor(params, sensor.type, plannedOk),
       })
     : null
   // as estatísticas de rota de uma missão dividida são a soma dos voos, sem
   // os troços entre blocos (areaRouteStats), como no App
   const planOk = plannedOk
-    ? areaRouteStats(plannedOk, { blocks, speed, waypointStops: params.waypointStops })
+    ? areaRouteStats(plannedOk, {
+        blocks,
+        speed,
+        waypointStops: params.waypointStops,
+        lineChangeS,
+      })
     : null
   const plan = planOk ?? planned
   // o voo mais longo (bloco, ou a rota inteira) em fracção do tempo útil:
@@ -206,8 +238,8 @@ export function planMissionFromProject(n, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M 
     : (planOk?.stats?.flightTimeS ?? null)
   const worstRatio = longestS != null && usableS > 0 ? longestS / usableS : null
   const density =
-    sensor.type === 'lidar' && payload.maxPrr
-      ? lidarPointDensity({ prr: payload.maxPrr, speed, swathM: footprint.across })
+    sensor.type === 'lidar' && activePayload.maxPrr
+      ? lidarPointDensity({ prr: activePayload.maxPrr, speed, swathM: footprint.across })
       : null
   return {
     drone,
