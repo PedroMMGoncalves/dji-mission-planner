@@ -456,23 +456,6 @@ export function useAreaMission({
   // magnetómetro: a tabela das linhas (núcleo sem o prolongamento, rumo,
   // voo) em CSV, para o processamento cortar e numerar as linhas
   const magLines = isMagnetometer(sensor.type) && planOk?.lines?.length > 0
-  const handleExportLineTable = useCallback(() => {
-    if (!planOk) return
-    const labels = {}
-    for (const b of blocks ?? []) {
-      const l = baseLayout?.byBlock?.[b.id]
-      labels[b.id] = l?.flightLabel ?? String(l?.flight ?? b.id)
-    }
-    const rows = lineTable(planOk, {
-      blocks,
-      flightLabels: labels,
-      overshootM: params.overshoot,
-    })
-    downloadBlob(
-      new Blob([lineTableCsv(rows)], { type: 'text/csv;charset=utf-8' }),
-      `${safeName}-linhas.csv`,
-    )
-  }, [planOk, blocks, baseLayout, params.overshoot, safeName])
 
   // Voos pela ordem de voo e o nome do KMZ de cada um (o mesmo que a
   // exportação escreve): para o painel das bases, a checklist e o KML
@@ -495,6 +478,41 @@ export function useAreaMission({
         : [],
     [blocks, exportBaseName, baseLayout],
   )
+  const handleExportLineTable = useCallback(() => {
+    if (!planOk) return
+    const labels = {}
+    for (const b of blocks ?? []) {
+      const l = baseLayout?.byBlock?.[b.id]
+      labels[b.id] = l?.flightLabel ?? String(l?.flight ?? b.id)
+    }
+    const rows = lineTable(planOk, {
+      blocks,
+      flightLabels: labels,
+      overshootM: params.overshoot,
+      // identificação e condições planeadas, para o processamento (#88)
+      mission: safeName,
+      kmz: `${exportBaseName}.kmz`,
+      kmzByBlock: Object.fromEntries(flightFileList.map((x) => [x.blockId, x.file])),
+      heightM: params.altitude,
+      calHeightM: calibration?.heightM ?? null,
+      speed,
+    })
+    downloadBlob(
+      new Blob([lineTableCsv(rows)], { type: 'text/csv;charset=utf-8' }),
+      `${safeName}-linhas.csv`,
+    )
+  }, [
+    planOk,
+    blocks,
+    baseLayout,
+    params.overshoot,
+    params.altitude,
+    safeName,
+    exportBaseName,
+    flightFileList,
+    calibration,
+    speed,
+  ])
 
   /**
    * Exporta a missão: um KMZ sem divisão; com blocos, a escolha `sel` —

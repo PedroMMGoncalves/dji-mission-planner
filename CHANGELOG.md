@@ -82,6 +82,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   editável), para quando a área desenhada ainda não a inclui.
 - **Tabela das linhas**: duas colunas novas, `plan_line` (a linha do
   plano, igual nas repetições) e `type` (`line`, `control`, `repeat`).
+  Para o programa de processamento (#88), cada linha traz ainda `mission`
+  (o nome da missão, igual em todos os voos), `kmz` (o ficheiro do voo a
+  que pertence), `height_agl_m` e `speed_ms` (a altura sobre o terreno e a
+  velocidade planeadas; os lados do voo de calibração têm a altura dele).
+  Há um ficheiro por missão, com todos os voos.
 - **Checklist de campo do magnetómetro**: fixação do sensor, estação base
   no mesmo ponto e a gravar do primeiro ao último voo, e cerca de um
   minuto pousado a gravar antes e depois de cada voo.
