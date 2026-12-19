@@ -1,0 +1,94 @@
+# Levantamento magnético
+
+Este guia cobre o que muda quando o payload é o magnetómetro SENSYS MagDrone R3, no Matrice 300 RTK ou no Matrice 400. O percurso geral está em [Missão de área](missao-de-area.md).
+
+**Estado de validação.** Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada. O ficheiro exportado reproduz a estrutura de uma rota que voou num M300 RTK, planeada noutro programa. As regras das linhas de controlo seguem o programa de processamento, mas não foram testadas em dados reais. No Matrice 400 os valores escritos no ficheiro são hipóteses por confirmar. Faça um voo de teste curto antes do primeiro levantamento.
+
+## O que o sensor impõe
+
+- **Não há câmara.** O painel deixa de mostrar sobreposições e disparo; fica o espaçamento entre linhas.
+- **Seguimento de terreno obrigatório.** Sem «Seguir terreno» ligado, a exportação fica bloqueada. Use um MDT local sempre que voar baixo.
+- **Sem paragens nas linhas.** A aeronave faz curvas suaves e só pára no primeiro e no último ponto do voo.
+- **Prolongamento das linhas.** O processamento corta o início e o fim de cada linha. O campo «Corte nos extremos» (2 s por omissão) define quanto: a 10 m/s, cada linha prolonga-se 20 m para lá da área em cada extremo.
+
+## 1. Desenhar o levantamento
+
+No cartão 3, abra a gaveta das linhas de voo. O grupo «Desenho do levantamento» propõe a altura e o espaçamento.
+
+1. Escolha o «Objectivo»: «Mapa», «Derivadas e tilt» ou «Modelação». Cada um pede linhas mais apertadas do que o anterior.
+2. Indique a «Fonte mais pequena» que quer detectar, em metros.
+3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. O preflight diz o que o par altura e espaçamento em uso permite.
+4. Se conhece a direcção das estruturas geológicas, ligue «Direcção das estruturas conhecida», escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção.
+
+A proposta segue uma regra publicada (Reid, 1980). Para cobrir mais área com o mesmo tempo, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas.
+
+## 2. Linhas de controlo
+
+As linhas de controlo voam-se na perpendicular às do levantamento e servem para nivelar os dados entre linhas e entre voos.
+
+- «Linhas de controlo a cada» N espaçamentos: 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
+- Numa área que não é rectangular, a aplicação acrescenta troços de controlo próprios nos cantos, onde as linhas curtas seriam cruzadas menos de duas vezes.
+- O preflight avisa quando ficam linhas com menos de dois cruzamentos, e diz quantas. Linhas com menos de 100 m úteis ficam de fora do nivelamento e aparecem nesse aviso.
+
+## 3. Dividir em voos
+
+Use o modo «Linhas» no cartão 4. Corta a rota no fim de uma linha quando o voo enche o tempo útil, e é o único modo em que funcionam as três opções seguintes.
+
+- **Troços de controlo por voo.** Cada voo voa, no fim, o troço de cada linha de controlo que cruza as suas linhas. Não é preciso voltar aos blocos já voados.
+- «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior. Uma ou duas linhas é a regra prática, por testar em dados reais.
+- «Linha de referência em todos os voos»: a mesma linha, no mesmo sentido, no fim de cada voo. Mede a diferença de nível entre voos e entre dias.
+
+O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado leva as suas linhas de controlo e o seu tempo de descolagem. Nesse modo a sobreposição, a linha de referência e o voo de calibração não entram, e o preflight avisa.
+
+## 4. Margem e zonas de exclusão
+
+- «Margem à volta da área» alarga o levantamento para fora do contorno (100 m por omissão). Ligue-a só se a área desenhada ainda não inclui a margem.
+- Uma zona de exclusão (um buraco no polígono importado) parte as linhas. O prolongamento de cada troço entra na zona e a aeronave atravessa-a ao ligar dois troços: não a use para marcar um obstáculo.
+
+## 5. Voo de calibração
+
+Ligue «Voo de calibração» e carregue em «Escolher no mapa» para marcar o centro. É um oito de lados rectos nos quatro rumos cardeais, com curvas suaves, voado à cabeça do primeiro voo.
+
+- Escolha um ponto onde o campo magnético varie pouco.
+- A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
+- Sem ponto marcado, a missão sai sem o voo de calibração, e o painel diz isso.
+
+A aplicação não comanda a inclinação da aeronave: as inclinações do oito são só as das curvas.
+
+## 6. Tempo de cada voo
+
+O grupo «Modelo de tempo», na mesma gaveta, tem três valores editáveis.
+
+| Campo | Omissão | Conta para a bateria |
+| --- | --- | --- |
+| «Mudança de linha» | 41 s | sim |
+| «Descolagem e aterragem» | 3,5 min por voo | sim |
+| «No chão, por voo» | 2 min | não; só para a duração do dia |
+
+O trânsito entre a base e as linhas é calculado a partir da base marcada. Sem base marcada, a aplicação supõe a base a meio do voo: marque a base real para o tempo ficar certo.
+
+Estes valores vêm de um único levantamento, a 10 m/s com linhas a 50 m. Depois dos primeiros voos, corrija-os com os tempos que medir. A outra velocidade não foram medidos.
+
+O cartão 7 mostra o tempo no ar do voo mais longo contra o tempo útil, com a rota sozinha por baixo.
+
+## 7. Exportar
+
+- «Exportar» dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida.
+- «Tabela das linhas (CSV)», no grupo «Modelo de tempo», dá um ficheiro para o programa de processamento: uma entrada por linha, com o voo e o KMZ a que pertence, o tipo (`line`, `control`, `repeat`, `calibration`), os extremos da parte útil, o rumo, os comprimentos, a altura sobre o terreno e a velocidade. Só existe com o seguimento de terreno ligado.
+
+Guarde a tabela junto dos dados de cada dia: é ela que diz ao processamento que linha é qual.
+
+## No campo
+
+A «Checklist de campo» tem um grupo para o magnetómetro. O essencial:
+
+- sensor bem fixo ao trem;
+- estação base no mesmo ponto, a gravar do primeiro ao último voo;
+- cerca de um minuto pousado a gravar antes e depois de cada voo;
+- descolagem do ponto marcado como base.
+
+## O que não está feito
+
+- A velocidade com o R3 montado só foi voada a 10 m/s. A aplicação deixa escolher até 15 m/s, mas nem a montagem nem o modelo de tempo foram confirmados acima de 10 m/s.
+- Uma linha muito comprida pode ficar sozinha num voo, sem troços de controlo.
+- Numa zona de exclusão a aeronave não contorna a zona.

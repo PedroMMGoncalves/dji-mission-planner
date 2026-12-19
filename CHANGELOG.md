@@ -130,6 +130,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - No preflight, o tempo fixo soma-se ao trânsito; antes contava o maior
   dos dois.
 
+### Documentação
+
+- **Guia de utilização** (#128) em `docs/guia/`, para quem planeia e voa:
+  a missão de área pela ordem dos cartões e o levantamento magnético.
+- **README** (#125) com o levantamento magnético, o Matrice 400, a Zenmuse
+  L3, a divisão por linhas, a tabela das linhas e as cartas do LNEG.
+
 ### Alterado (dependências, #124)
 
 - **Tailwind CSS 4** (era o 3.4): o tema passa do `tailwind.config.js`
