@@ -7,7 +7,22 @@
  * a exportação (exportBlocked).
  */
 import { useMemo } from 'react'
-import { aglCapWarning, aircraftLabel, payloadLabel, positioningError } from '../data/drones.js'
+import {
+  aglCapWarning,
+  aircraftLabel,
+  customEnumsStatus,
+  payloadLabel,
+  payloadPair,
+  positioningError,
+} from '../data/drones.js'
+import {
+  angleToStrike,
+  controlCrossings,
+  isMagnetometer,
+  lineTable,
+  timeModelFor,
+} from '../mission/magnetometer.js'
+import * as turf from '@turf/turf'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
@@ -44,7 +59,9 @@ export function usePreflight({
   dsmLoaded,
   faceClearance,
 }) {
-  const { drone, aircraft, payload, vlosM, sensor, batteryMin } = hw
+  // o payload com a afinação do projecto: a taxa de impulsos de um LiDAR
+  // com modos muda-lhe o tecto de altura
+  const { drone, aircraft, activePayload: payload, vlosM, sensor, batteryMin } = hw
   const { params, speed, spacing, interval, gsdPitch, gsd, triggerWarn, avisoIntervalo } =
     areaParams
   const { corridorConfig, corridorSpeed, corridorTriggerWarn } = corridor
@@ -308,7 +325,7 @@ export function usePreflight({
       return null
     // a P1 e o Mapper+ do M300: os enums só vêm de ficheiros do Pilot 2, e
     // o lembrete di-lo (VALIDACAO §5.4)
-    const enums = observedPayloadEnums(payload)
+    const enums = observedPayloadEnums(payload, aircraft)
     return {
       aircraft: aircraftLabel(aircraft, t),
       payload: payloadLabel(payload, t),
@@ -316,6 +333,70 @@ export function usePreflight({
       ...(enums ? { enums } : {}),
     }
   }, [drone.aircraftId, drone.payloadId, missionMode, aircraft, payload, t])
+  // payload (e aeronave) «Personalizado»: o que o KMZ declara ao Pilot 2 tem
+  // de ser escolhido; por escolher, o preflight bloqueia
+  const customEnums = useMemo(
+    () => customEnumsStatus(aircraft, payload, hw.custom),
+    [aircraft, payload, hw.custom],
+  )
+  // o par aeronave + payload: bloqueado enquanto os enums não se conhecem
+  // (P1 e L3 no M400), ou com uma câmara de substituição (o magnetómetro)
+  const pair = useMemo(() => {
+    const p = payloadPair(aircraft, payload)
+    if (!p.blocked && !p.standIn) return null
+    return { ...p, aircraft: aircraftLabel(aircraft, t), payload: payloadLabel(payload, t) }
+  }, [aircraft, payload, t])
+  // levantamento com magnetómetro: o prolongamento que sai do corte, o
+  // modelo de tempo e as linhas mais curtas do que dois prolongamentos
+  const magnetometer = useMemo(() => {
+    if (!isMagnetometer(sensor.type)) return null
+    const overshootM = Math.max(0, params.overshoot || 0)
+    const { lineChangeS, overheadS } = timeModelFor(params, sensor.type)
+    let shortLines = 0
+    for (const seg of planOk?.lines ?? []) {
+      const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
+      if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
+    }
+    const crossings =
+      params.magControlEvery > 0 && planOk
+        ? controlCrossings(lineTable(planOk, { blocks, overshootM }))
+        : { lines: 0, under: 0 }
+    return {
+      overshootM,
+      underCrossed: crossings.under,
+      surveyLines: crossings.lines,
+      cutS: params.magCutS,
+      lineChangeS,
+      overheadMin: overheadS / 60,
+      shortLines,
+      // desenho do levantamento (magDesignItems)
+      altitudeM: params.altitude,
+      spacingM: spacing,
+      objective: params.magObjective,
+      minSourceM: params.magMinSourceM,
+      strikeOn: Boolean(params.magStrikeOn),
+      angleToStrike: angleToStrike(params.angle, params.magStrikeDeg || 0),
+      controlEvery: params.magControlEvery,
+      overlapLines: split.mode === 'lines' ? params.magOverlapLines : 0,
+      referenceLine: split.mode === 'lines' && Boolean(params.magReferenceLine),
+      margin: Boolean(params.magMargin),
+      calibration: {
+        on: Boolean(params.magCalibration),
+        placed: Boolean(params.magCalPlaced),
+        applied: (planOk?.calLines ?? 0) > 0,
+        sideM: params.magCalSideM,
+        heightM: Math.max(params.altitude, params.magCalHeightM),
+      },
+      flights: blocks?.length ?? 1,
+    }
+  }, [sensor.type, params, planOk, spacing, split.mode, blocks])
+  const lidarRange = useMemo(
+    () =>
+      sensor.type === 'lidar' && payload.minRangeM > 0
+        ? { minRangeM: payload.minRangeM, altitudeM: params.altitude }
+        : null,
+    [sensor.type, payload, params.altitude],
+  )
   const preflight = useMemo(
     () =>
       preflightFor(missionMode, {
@@ -359,6 +440,12 @@ export function usePreflight({
         unverified,
         // a nota da versão do WPML que não é a 1.0.2
         wpmlVersion: hw.wpmlVersion,
+        // payload «Personalizado»: o que o KMZ declara, escolhido ou por escolher
+        customEnums,
+        pair,
+        magnetometer,
+        flightOverheadS: magnetometer ? magnetometer.overheadMin * 60 : null,
+        lidarRange,
         corridorPlan,
         corridorTriggerWarn,
         corridorPhotoMode: corridorConfig.photoMode,
@@ -453,6 +540,10 @@ export function usePreflight({
       faceClearance,
       unverified,
       hw.wpmlVersion,
+      customEnums,
+      pair,
+      magnetometer,
+      lidarRange,
       corridorRouteOps,
       circularRouteOps,
     ],

@@ -83,7 +83,37 @@ import { fileURLToPath } from 'node:url'
 // 2776 → 2777 com o lembrete da P1 e do Mapper+ no M300 (#53, Novembro de
 // 2026): o texto PT/EN que diz de onde vêm os enums e que a importação está
 // por confirmar — 1 KB. Nenhuma dependência nova.
-const BUDGET_KB = 2777
+// 2777 → 2787 com a escolha do que o KMZ declara em «Personalizado»
+// (Dezembro de 2026): as listas de aeronaves e de câmaras da DJI, o grupo
+// «O que o KMZ declara» com a escolha pelo nome, os seis textos do preflight
+// (por escolher, por confirmar, declarado) e os do painel, em PT/EN — 9 KB
+// medidos numa build local (2786), mais 1 KB de folga para a do CI. Nenhuma
+// dependência nova.
+// 2787 → 2790 com a vista 3D à escala da missão (Dezembro de 2026): a caixa
+// de pormenor e o seu encaixe na grelha (utils/scene3d.js) e a malha do
+// relevo em volta, no pedaço do Map3D — 3 KB medidos numa build local
+// (2789), mais 1 KB de folga para a do CI. Nenhuma dependência nova.
+// 2790 → 2814 com o Matrice 400, a Zenmuse L3 e o magnetómetro MagDrone R3
+// (#73 a #77, Dezembro de 2026): 23 KB medidos numa build local (2812), dos
+// quais cerca de metade são os textos em PT e EN dos avisos do preflight e
+// dos campos do painel, e o resto o catálogo, o modelo de tempo medido, a
+// divisão por linhas, as curvas coordenadas do exportador e os controlos do
+// painel; mais 2 KB de folga para a do CI. Nenhuma dependência nova.
+// 2814 → 2837 com o desenho do levantamento magnético (Dezembro de 2026):
+// 22 KB medidos numa build local (2834), sobretudo os textos em PT e EN dos
+// onze avisos do desenho, do grupo «Desenho do levantamento» e da checklist
+// do magnetómetro, mais as linhas de controlo, as repetições entre voos e
+// as camadas de geologia do LNEG; 3 KB de folga para a do CI. Nenhuma
+// dependência nova.
+// 2837 → 2844 com o voo de calibração do magnetómetro (Dezembro de 2026):
+// 7 KB medidos numa build local (2841), dos textos em PT e EN, dos campos
+// do painel e da geometria do oito; 3 KB de folga para a do CI. Nenhuma
+// dependência nova.
+// 2844 → 2848 com as colunas da tabela das linhas, o aviso dos cruzamentos e
+// os troços de controlo adicionais (#88, #91; Dezembro de 2026): 3 KB medidos
+// numa build local (2844); 4 KB de folga para a do CI. Nenhuma dependência
+// nova.
+const BUDGET_KB = 2848
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

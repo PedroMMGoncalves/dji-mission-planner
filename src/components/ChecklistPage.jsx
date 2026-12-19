@@ -405,6 +405,57 @@ const fasesDe = (ctx) => [
               ]),
         ],
       },
+      // Grupo condicional: só aparece com um magnetómetro activo (appliesTo
+      // 'magnetometer'). No FIM dos grupos da fase, para não deslocar os
+      // índices já gravados. Textos a validar em campo.
+      {
+        titulo: bi('Magnetómetro', 'Magnetometer'),
+        appliesTo: 'magnetometer',
+        itens: [
+          it(
+            bi(
+              'Sensor fixo ao trem de aterragem, sem folgas',
+              'Sensor fixed to the landing gear, no play',
+            ),
+            bi(
+              'Cabos presos; nada solto junto dos sensores',
+              'Cables secured; nothing loose near the sensors',
+            ),
+            true,
+          ),
+          it(
+            bi('Armazenamento e bateria do sensor', 'Sensor storage and battery'),
+            bi(
+              'Espaço e carga para todos os voos do dia',
+              'Space and charge for all the flights of the day',
+            ),
+            true,
+          ),
+          it(
+            bi('Estação base no ponto de sempre', 'Base station at the usual point'),
+            bi(
+              'O mesmo ponto em todos os dias; longe de estradas, veículos, vedações e linhas eléctricas',
+              'The same point every day; away from roads, vehicles, fences and power lines',
+            ),
+            true,
+          ),
+          it(
+            bi(
+              'Estação base a gravar antes do primeiro voo',
+              'Base station recording before the first flight',
+            ),
+            bi('Anotar a hora de início', 'Note the start time'),
+            true,
+          ),
+          it(
+            bi(
+              'Objectos metálicos longe do sensor e da base',
+              'Metal objects away from the sensor and the base',
+            ),
+            bi('Viaturas, ferramentas, telemóveis', 'Vehicles, tools, phones'),
+          ),
+        ],
+      },
     ],
   },
   {
@@ -711,6 +762,57 @@ const fasesDe = (ctx) => [
           ),
         ],
       },
+      // Grupo condicional: só aparece com um magnetómetro activo (appliesTo
+      // 'magnetometer'). No FIM dos grupos da fase, para não deslocar os
+      // índices já gravados. Textos a validar em campo.
+      {
+        titulo: bi('Magnetómetro', 'Magnetometer'),
+        appliesTo: 'magnetometer',
+        itens: [
+          it(
+            bi(
+              'Sensor a gravar antes de armar os motores',
+              'Sensor recording before arming the motors',
+            ),
+            null,
+            true,
+          ),
+          it(
+            bi(
+              'Cerca de 1 min pousado a gravar, antes da descolagem',
+              'About 1 min on the ground recording, before take-off',
+            ),
+            bi(
+              'Mede o erro de altitude do GPS do sensor',
+              'Measures the altitude error of the sensor GPS',
+            ),
+            true,
+          ),
+          it(
+            bi(
+              'Cerca de 1 min pousado a gravar, depois da aterragem',
+              'About 1 min on the ground recording, after landing',
+            ),
+            bi('Só depois parar a gravação', 'Only then stop recording'),
+            true,
+          ),
+          it(
+            bi(
+              'Mesma velocidade nos dois sentidos das linhas',
+              'Same speed in both line directions',
+            ),
+            bi('Não alterar a velocidade a meio do voo', 'Do not change the speed mid-flight'),
+          ),
+          it(
+            bi(
+              'Estação base a gravar durante todo o voo',
+              'Base station recording throughout the flight',
+            ),
+            null,
+            true,
+          ),
+        ],
+      },
     ],
   },
   {
@@ -842,6 +944,44 @@ const fasesDe = (ctx) => [
             bi(
               'Sem divisão automática, as junções entre troços são manuais',
               'With no automatic splitting, the joins between runs are manual',
+            ),
+          ),
+        ],
+      },
+      // Grupo condicional: só aparece com um magnetómetro activo (appliesTo
+      // 'magnetometer'). No FIM dos grupos da fase, para não deslocar os
+      // índices já gravados. Textos a validar em campo.
+      {
+        titulo: bi('Magnetómetro', 'Magnetometer'),
+        appliesTo: 'magnetometer',
+        itens: [
+          it(
+            bi(
+              'Dados do sensor e da estação base descarregados',
+              'Sensor and base station data downloaded',
+            ),
+            bi(
+              'Um ficheiro por voo; conferir com o registo de voos',
+              'One file per flight; check against the flight log',
+            ),
+            true,
+          ),
+          it(
+            bi(
+              'Estação base a gravar até depois da última aterragem',
+              'Base station recording until after the last landing',
+            ),
+            bi('Anotar a hora a que parou', 'Note the time it stopped'),
+            true,
+          ),
+          it(
+            bi(
+              'Tabela das linhas (CSV) guardada com os dados',
+              'Line table (CSV) stored with the data',
+            ),
+            bi(
+              'Linhas, linhas de controlo e repetições, por voo',
+              'Lines, control lines and repeats, per flight',
             ),
           ),
         ],

@@ -20,6 +20,7 @@ import {
 } from '../../src/data/drones.js'
 import DICT from '../../src/i18n.jsx'
 import { missionWpml } from '../../src/mission/missionWpml.js'
+import { CUSTOM_DECLARED } from '../lib/wpml-matriz.mjs'
 import { normalizeProject, serializeProject } from '../../src/mission/project.js'
 import {
   MissionExportError,
@@ -88,8 +89,10 @@ describe('as posicoes de montagem de cada aeronave', () => {
   })
 
   test('o payload nao traz a posicao: e da montagem, nao do sensor', () => {
+    // os enums de um payload podem vir por aeronave (byAircraft), ou faltar
     for (const p of Object.values(PAYLOADS))
-      expect(p.wpml).not.toHaveProperty('payloadPositionIndex')
+      for (const w of [p.wpml, ...Object.values(p.byAircraft ?? {}).map((b) => b.wpml)])
+        expect(w ?? {}).not.toHaveProperty('payloadPositionIndex')
   })
 
   test('payloadPositionFor: a posicao valida para a aeronave, senao 0', () => {
@@ -227,7 +230,7 @@ describe('a posicao chega ao WPML', () => {
 
   test('com a lente nomeada, o payloadParam do template leva a mesma posicao', () => {
     const wpml = {
-      ...missionWpml(AIRCRAFT.CUSTOM, PAYLOADS.CUSTOM, DEFAULT_CUSTOM_SENSOR, {
+      ...missionWpml(AIRCRAFT.CUSTOM, PAYLOADS.CUSTOM, CUSTOM_DECLARED, {
         payloadPositionIndex: 2,
       }),
       imageFormat: 'visable',

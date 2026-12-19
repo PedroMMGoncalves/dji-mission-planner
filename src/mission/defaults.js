@@ -33,6 +33,30 @@ export const DEFAULT_PARAMS = {
   // `headingDeg`, seja qual for o sentido da faixa)
   headingMode: 'route',
   headingDeg: 0,
+  // Magnetómetro (src/mission/magnetometer.js); só lidos com esse sensor.
+  // Os valores são os de um levantamento com o MagDrone R3 num M300 RTK
+  // (Dezembro de 2026): uma só área, ordem de grandeza.
+  magCutS: 2, // segundos cortados no processamento em cada extremo da linha
+  magLineChangeS: 41, // tempo medido entre o fim de uma linha e o início da seguinte
+  magOverheadMin: 6.5, // tempo por voo fora das linhas (descolagem a aterragem)
+  // desenho do levantamento (magDesign, critérios de Reid 1980)
+  magObjective: 'map', // 'map' | 'derivatives' | 'modelling'
+  magMinSourceM: 100, // a fonte mais pequena que interessa (m)
+  magStrikeOn: false, // a direcção das estruturas é conhecida
+  magStrikeDeg: 0, // direcção das estruturas geológicas (0–179°)
+  magControlEvery: 0, // linhas de controlo a cada N espaçamentos (0 = sem elas)
+  magOverlapLines: 0, // linhas repetidas entre voos vizinhos
+  magReferenceLine: false, // uma linha de referência voada em todos os voos
+  magMargin: false, // margem à volta da área de interesse
+  magMarginM: 100,
+  // voo de calibração (calibrationLegs): um oito nos quatro rumos cardeais,
+  // no ponto escolhido no mapa, à cabeça do primeiro voo
+  magCalibration: false,
+  magCalPlaced: false, // o ponto já foi escolhido no mapa
+  magCalLon: 0,
+  magCalLat: 0,
+  magCalSideM: 150, // lado de cada quadrado do oito (m)
+  magCalHeightM: 120, // altura sobre o terreno (m), nunca abaixo da do levantamento
 }
 
 /**
@@ -54,6 +78,16 @@ export const PARAM_LIMITS = {
   overshoot: [0, 300],
   gimbalPitch: [-90, 45],
   headingDeg: [0, 359],
+  magCutS: [0, 30],
+  magLineChangeS: [0, 300],
+  magOverheadMin: [0, 30],
+  magMinSourceM: [1, 2000],
+  magStrikeDeg: [0, 179],
+  magControlEvery: [0, 50],
+  magOverlapLines: [0, 5],
+  magMarginM: [0, 1000],
+  magCalSideM: [40, 1000],
+  magCalHeightM: [5, 1500],
 }
 
 /** Valor de um parâmetro dentro dos seus limites (sem limites, tal como veio). */
@@ -65,7 +99,9 @@ export function clampParam(key, value) {
 
 /** Divisão da missão em blocos. */
 export const DEFAULT_SPLIT = {
-  mode: 'none', // 'none' | 'area' | 'battery' | 'tiles'
+  // 'none' | 'area' | 'lines' (voos pelo tempo útil, cortados no fim de uma
+  // linha) | 'battery' | 'tiles'
+  mode: 'none',
   maxAreaHa: 20,
   // Reserva sobre a bateria: 0, porque o tempo útil por voo (equipamento,
   // Configuração) já desconta a reserva com que se aterra. Só os projectos

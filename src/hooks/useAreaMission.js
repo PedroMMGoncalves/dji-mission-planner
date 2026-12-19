@@ -11,6 +11,17 @@ import { planArea } from '../mission/areaPlan.js'
 import { areaRouteStats, planBlocks } from '../mission/blocks.js'
 import { planTerrainFollow } from '../mission/terrainFollow.js'
 import { buildAreaExport } from '../mission/areaExport.js'
+import {
+  MAG_TURN_DAMPING_M,
+  isMagnetometer,
+  magCornerDampingM,
+  lineTable,
+  lineTableCsv,
+  repeatsFor,
+  calibrationFor,
+  withCalibration,
+  timeModelFor,
+} from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
   areaExportName,
@@ -99,6 +110,39 @@ export function useAreaMission({
       ? 'waypoint'
       : 'distance'
 
+  // modelo de tempo do sensor: com um magnetómetro, o medido (segundos por
+  // mudança de linha e tempo fixo por voo); com os outros, o das inversões
+  const { lineChangeS, overheadS } = useMemo(
+    () => timeModelFor(params, sensor.type),
+    [params, sensor.type],
+  )
+
+  // magnetómetro: o voo de calibração, à cabeça do plano
+  const calibration = useMemo(
+    () =>
+      calibrationFor(
+        {
+          magCalibration: params.magCalibration,
+          magCalPlaced: params.magCalPlaced,
+          magCalLon: params.magCalLon,
+          magCalLat: params.magCalLat,
+          magCalSideM: params.magCalSideM,
+          magCalHeightM: params.magCalHeightM,
+          altitude: params.altitude,
+        },
+        sensor.type,
+      ),
+    [
+      params.magCalibration,
+      params.magCalPlaced,
+      params.magCalLon,
+      params.magCalLat,
+      params.magCalSideM,
+      params.magCalHeightM,
+      params.altitude,
+      sensor.type,
+    ],
+  )
   const plan = useMemo(() => {
     if (!ring || !validation.valid) return null
     const opts = {
@@ -111,15 +155,18 @@ export function useAreaMission({
       includeNadir: Boolean(params.crosshatch && params.includeNadir),
       overshootM: Math.max(0, params.overshoot || 0),
       tieLine: Boolean(params.tieLine),
+      tieEveryM: params.tieEveryM ?? null,
+      ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
       photoMode,
       holes,
       // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
       cellHoles: activeCellHoles,
       cellSideM: tileSide,
       waypointStops: params.waypointStops,
+      lineChangeS,
     }
     // plano simples, ou um plano por célula com alinhamento global (src/mission/areaPlan.js)
-    return planArea(ring, activeCells, opts)
+    return withCalibration(planArea(ring, activeCells, opts), calibration, { speed, lineChangeS })
   }, [
     activeCellHoles,
     tileSide,
@@ -136,11 +183,25 @@ export function useAreaMission({
     params.includeNadir,
     params.overshoot,
     params.tieLine,
+    params.tieEveryM,
+    params.bufferM,
+    calibration,
     params.waypointStops,
     activeCells,
+    lineChangeS,
   ])
 
   const planOk = plan && !plan.error ? plan : null
+  // magnetómetro: o que se repete entre voos (sobreposição e linha de referência)
+  const repeats = useMemo(
+    () =>
+      repeatsFor(
+        { magOverlapLines: params.magOverlapLines, magReferenceLine: params.magReferenceLine },
+        sensor.type,
+        planOk,
+      ),
+    [params.magOverlapLines, params.magReferenceLine, sensor.type, planOk],
+  )
 
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
@@ -157,8 +218,12 @@ export function useAreaMission({
         spacingM: spacing,
         waypointStops: params.waypointStops,
         overshootM: Math.max(0, params.overshoot || 0),
+        lineChangeS,
+        overheadS,
+        ...repeats,
       }),
     [
+      repeats,
       planOk,
       activeCells,
       activeCellIds,
@@ -169,6 +234,8 @@ export function useAreaMission({
       spacing,
       params.waypointStops,
       params.overshoot,
+      lineChangeS,
+      overheadS,
     ],
   )
 
@@ -351,9 +418,10 @@ export function useAreaMission({
             terrainResult,
             speed,
             waypointStops: params.waypointStops,
+            lineChangeS,
           })
         : plan,
-    [plan, planOk, blocks, terrainResult, speed, params.waypointStops],
+    [plan, planOk, blocks, terrainResult, speed, params.waypointStops, lineChangeS],
   )
   const planRouteOk = planRoute && !planRoute.error ? planRoute : null
 
@@ -385,6 +453,10 @@ export function useAreaMission({
     )
   }, [gcps, safeName])
 
+  // magnetómetro: a tabela das linhas (núcleo sem o prolongamento, rumo,
+  // voo) em CSV, para o processamento cortar e numerar as linhas
+  const magLines = isMagnetometer(sensor.type) && planOk?.lines?.length > 0
+
   // Voos pela ordem de voo e o nome do KMZ de cada um (o mesmo que a
   // exportação escreve): para o painel das bases, a checklist e o KML
   const terrainOk = Boolean(terrainResult && !terrainResult.error)
@@ -406,6 +478,41 @@ export function useAreaMission({
         : [],
     [blocks, exportBaseName, baseLayout],
   )
+  const handleExportLineTable = useCallback(() => {
+    if (!planOk) return
+    const labels = {}
+    for (const b of blocks ?? []) {
+      const l = baseLayout?.byBlock?.[b.id]
+      labels[b.id] = l?.flightLabel ?? String(l?.flight ?? b.id)
+    }
+    const rows = lineTable(planOk, {
+      blocks,
+      flightLabels: labels,
+      overshootM: params.overshoot,
+      // identificação e condições planeadas, para o processamento (#88)
+      mission: safeName,
+      kmz: `${exportBaseName}.kmz`,
+      kmzByBlock: Object.fromEntries(flightFileList.map((x) => [x.blockId, x.file])),
+      heightM: params.altitude,
+      calHeightM: calibration?.heightM ?? null,
+      speed,
+    })
+    downloadBlob(
+      new Blob([lineTableCsv(rows)], { type: 'text/csv;charset=utf-8' }),
+      `${safeName}-linhas.csv`,
+    )
+  }, [
+    planOk,
+    blocks,
+    baseLayout,
+    params.overshoot,
+    params.altitude,
+    safeName,
+    exportBaseName,
+    flightFileList,
+    calibration,
+    speed,
+  ])
 
   /**
    * Exporta a missão: um KMZ sem divisão; com blocos, a escolha `sel` —
@@ -442,6 +549,13 @@ export function useAreaMission({
         safety,
         // rumo fixo na grelha (null = segue a rota)
         fixedHeadingDeg: params.headingMode === 'fixed' ? params.headingDeg : null,
+        // magnetómetro: curvas coordenadas, como no ficheiro que voou, e a
+        // duração do modelo medido
+        coordinatedTurnM: isMagnetometer(sensor.type) ? MAG_TURN_DAMPING_M : null,
+        coordinatedCornerM: isMagnetometer(sensor.type)
+          ? magCornerDampingM(params.overshoot)
+          : null,
+        lineChangeS,
       })
       if (!exportBlocks) {
         runExport(() => exportWPMLKmz(exportParams))
@@ -498,6 +612,8 @@ export function useAreaMission({
       runExport,
       baseLayout,
       safety,
+      lineChangeS,
+      params.overshoot,
     ],
   )
 
@@ -543,6 +659,7 @@ export function useAreaMission({
     canExportKMZ,
     handleExportKML,
     handleExportGcps,
+    exportLineTable: magLines ? handleExportLineTable : null,
     handleExportKMZ,
     exportKind,
     exportSelection,

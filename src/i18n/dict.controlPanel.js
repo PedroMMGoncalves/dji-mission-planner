@@ -155,7 +155,28 @@ export default {
   'cp.drone.focalLength': { pt: 'Distância focal', en: 'Focal length' },
   'cp.drone.imageWidth': { pt: 'Largura imagem', en: 'Image width' },
   'cp.drone.fov': { pt: 'FOV do feixe', en: 'Beam FOV' },
-  'cp.drone.wpmlEnums': { pt: 'Enums WPML (avançado)', en: 'WPML enums (advanced)' },
+  'cp.drone.declares': { pt: 'O que o KMZ declara', en: 'What the KMZ declares' },
+  'cp.drone.declaresHint': {
+    pt: 'O Pilot 2 abre a missão com a aeronave e a câmara escritas no ficheiro. Com «Personalizado» não há omissão: escolha-as, ou a exportação fica bloqueada.',
+    en: 'Pilot 2 opens the mission with the aircraft and the camera written in the file. With “Custom” there is no default: choose them, or the export stays blocked.',
+  },
+  'cp.drone.declaredAircraft': { pt: 'Aeronave declarada', en: 'Declared aircraft' },
+  'cp.drone.declaredCamera': { pt: 'Câmara declarada', en: 'Declared camera' },
+  'cp.drone.declareChoose': { pt: '— escolher —', en: '— choose —' },
+  'cp.drone.declareOther': { pt: 'Outra (número)', en: 'Other (number)' },
+  'cp.drone.declaresPending': {
+    pt: 'Por confirmar: este projecto vem de uma versão anterior, em que «Personalizado» escrevia M300 RTK + Zenmuse P1 por omissão.',
+    en: 'To confirm: this project comes from an earlier version, where “Custom” wrote M300 RTK + Zenmuse P1 by default.',
+  },
+  'cp.drone.declaresConfirm': {
+    pt: 'Confirmar o que está escolhido',
+    en: 'Confirm what is chosen',
+  },
+  'cp.drone.declaresMissing': { pt: 'Por escolher', en: 'Not chosen' },
+  'cp.drone.opticsDefault': {
+    pt: 'Os valores iniciais são os da câmara do Mavic 3E: escreva os da sua.',
+    en: 'The initial values are those of the Mavic 3E camera: enter your own.',
+  },
 
   /* ---- Parâmetros de voo ---- */
   'cp.flight.altitudeRel': { pt: 'Altura acima da descolagem', en: 'Height above take-off' },
@@ -415,6 +436,208 @@ export default {
   'cp.split.modeNone': { pt: 'Nenhuma', en: 'None' },
   'cp.split.modeArea': { pt: 'Faixas', en: 'Lines' },
   'cp.split.modeBattery': { pt: 'Bateria', en: 'Battery' },
+  'cp.split.modeLines': { pt: 'Linhas', en: 'Lines' },
+  'cp.split.linesHint': {
+    pt: 'Corta a rota no fim de uma linha quando o voo enche o tempo útil da bateria ({min} min, menos o tempo fixo por voo). As linhas ficam inteiras e seguem a ordem do plano.',
+    en: 'Cuts the route at the end of a line when the flight fills the useful battery time ({min} min, minus the fixed time per flight). Lines stay whole and follow the plan order.',
+  },
+  'cp.acq.rate': { pt: 'Taxa de impulsos', en: 'Pulse rate' },
+  'cp.acq.rateOption': { pt: '{khz} kHz', en: '{khz} kHz' },
+  'cp.acq.returns': { pt: 'Retornos', en: 'Returns' },
+  'cp.acq.scan': { pt: 'Varrimento', en: 'Scan pattern' },
+  'cp.acq.scan.linear': { pt: 'Linear', en: 'Linear' },
+  'cp.acq.scan.star': { pt: 'Estrela', en: 'Star-shaped' },
+  'cp.acq.scan.nonRepetitive': { pt: 'Não repetitivo', en: 'Non-repetitive' },
+  'cp.acq.photo': { pt: 'Fotografia', en: 'Photo' },
+  'cp.acq.photo.25mp': { pt: '25 MP', en: '25 MP' },
+  'cp.acq.photo.100mp': { pt: '100 MP', en: '100 MP' },
+  'cp.acq.imu': { pt: 'Calibração do IMU na rota', en: 'IMU calibration on the route' },
+  'cp.acq.hint': {
+    pt: 'A taxa de impulsos entra na densidade de pontos e fixa a altura máxima recomendada ({agl} m a esta taxa). Os outros campos ficam no projecto e na folha de campo; ainda não se escrevem no KMZ.',
+    en: 'The pulse rate enters the point density and sets the recommended maximum height ({agl} m at this rate). The other fields are kept in the project and the field sheet; they are not yet written to the KMZ.',
+  },
+  'cp.mag.specs': { pt: '{desc}.', en: '{desc}.' },
+  'cp.mag.standInFlown': {
+    pt: 'O KMZ declara a câmara {standIn} no lugar do magnetómetro (como já voou) e não escreve acções de câmara.',
+    en: 'The KMZ declares the camera {standIn} in place of the magnetometer (as already flown) and writes no camera actions.',
+  },
+  'cp.mag.standInUnflown': {
+    pt: 'O KMZ declara a câmara {standIn} no lugar do magnetómetro e não escreve acções de câmara. Por confirmar em voo.',
+    en: 'The KMZ declares the camera {standIn} in place of the magnetometer and writes no camera actions. Not yet confirmed in flight.',
+  },
+  'cp.pair.blocked.m400-p1': {
+    pt: 'Planeamento disponível; exportação à espera de um ficheiro de referência do Pilot 2 (P1 no Matrice 400).',
+    en: 'Planning available; export awaits a Pilot 2 reference file (P1 on the Matrice 400).',
+  },
+  'cp.pair.blocked.l3-export': {
+    pt: 'Planeamento disponível; exportação à espera de ficheiros de referência do Pilot 2 (Zenmuse L3).',
+    en: 'Planning available; export awaits Pilot 2 reference files (Zenmuse L3).',
+  },
+  'cp.mag.cut': { pt: 'Corte nos extremos', en: 'Cut at line ends' },
+  'cp.mag.overshoot': {
+    pt: 'Cada linha prolonga-se {m} m em cada extremo ({s} s a {v} m/s), que o processamento corta.',
+    en: 'Each line is extended {m} m at each end ({s} s at {v} m/s), which processing cuts.',
+  },
+  'cp.mag.needsTf': {
+    pt: 'Ligue o seguimento de terreno.',
+    en: 'Turn terrain follow on.',
+  },
+  'cp.mag.designTitle': {
+    pt: 'Desenho do levantamento',
+    en: 'Survey design',
+  },
+  'cp.mag.fitNone': {
+    pt: 'razão {r}: acima de 2 × altura',
+    en: 'ratio {r}: above 2 × height',
+  },
+  'cp.mag.fitMap': {
+    pt: 'razão {r}: serve o mapa',
+    en: 'ratio {r}: serves the map',
+  },
+  'cp.mag.fitDerivatives': {
+    pt: 'razão {r}: mapa e derivadas',
+    en: 'ratio {r}: map and derivatives',
+  },
+  'cp.mag.fitModelling': {
+    pt: 'razão {r}: mapa, derivadas e modelação',
+    en: 'ratio {r}: map, derivatives and modelling',
+  },
+  'cp.mag.objective': {
+    pt: 'Objectivo',
+    en: 'Objective',
+  },
+  'cp.mag.objMap': {
+    pt: 'Mapa',
+    en: 'Map',
+  },
+  'cp.mag.objDerivatives': {
+    pt: 'Derivadas e tilt',
+    en: 'Derivatives and tilt',
+  },
+  'cp.mag.objModelling': {
+    pt: 'Modelação',
+    en: 'Modelling',
+  },
+  'cp.mag.minSource': {
+    pt: 'Fonte mais pequena',
+    en: 'Smallest source',
+  },
+  'cp.mag.proposal': {
+    pt: 'Proposta: {h} m de altura e linhas a {s} m (Reid, 1980). Para cobrir mais área, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas do que a altura.',
+    en: 'Proposal: {h} m height and lines {s} m apart (Reid, 1980). To cover more area, raise the height and widen the lines in the same proportion: you lose the detail of sources smaller than the height.',
+  },
+  'cp.mag.proposalRaised': {
+    pt: 'Proposta: {h} m de altura (o mínimo de voo, acima da fonte pedida) e linhas a {s} m (Reid, 1980).',
+    en: 'Proposal: {h} m height (the flying minimum, above the requested source) and lines {s} m apart (Reid, 1980).',
+  },
+  'cp.mag.applyDesign': {
+    pt: 'Aplicar altura e espaçamento',
+    en: 'Apply height and spacing',
+  },
+  'cp.mag.strike': {
+    pt: 'Direcção das estruturas conhecida',
+    en: 'Strike of the structures known',
+  },
+  'cp.mag.strikeHint': {
+    pt: 'As linhas devem ser perpendiculares às estruturas geológicas.',
+    en: 'The lines should be perpendicular to the geological structures.',
+  },
+  'cp.mag.strikeDeg': {
+    pt: 'Direcção das estruturas',
+    en: 'Strike',
+  },
+  'cp.mag.perpendicular': {
+    pt: 'Linhas perpendiculares',
+    en: 'Perpendicular lines',
+  },
+  'cp.mag.controlEvery': {
+    pt: 'Linhas de controlo a cada',
+    en: 'Control lines every',
+  },
+  'cp.mag.spacings': {
+    pt: 'esp.',
+    en: 'sp.',
+  },
+  'cp.mag.overlapLines': {
+    pt: 'Sobreposição entre voos',
+    en: 'Overlap between flights',
+  },
+  'cp.mag.linesUnit': {
+    pt: 'linhas',
+    en: 'lines',
+  },
+  'cp.mag.controlHint': {
+    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática. Na divisão por «Linhas» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas»).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb. When split by "Lines" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines").',
+  },
+  'cp.mag.referenceLine': {
+    pt: 'Linha de referência em todos os voos',
+    en: 'Reference line in every flight',
+  },
+  'cp.mag.referenceHint': {
+    pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio (divisão por «Linhas»); numa área grande obriga cada voo a ir até ela.',
+    en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line (split by "Lines"); in a large area every flight has to travel to it.',
+  },
+  'cp.mag.margin': {
+    pt: 'Margem à volta da área',
+    en: 'Margin around the area',
+  },
+  'cp.mag.marginHint': {
+    pt: 'Alarga o levantamento para fora do contorno; ligue só se a área desenhada ainda não inclui a margem.',
+    en: 'Widens the survey beyond the outline; turn on only if the drawn area does not already include the margin.',
+  },
+  'cp.mag.marginM': {
+    pt: 'Largura da margem',
+    en: 'Margin width',
+  },
+  'cp.mag.cal': {
+    pt: 'Voo de calibração',
+    en: 'Calibration flight',
+  },
+  'cp.mag.calHint': {
+    pt: 'Um oito nos quatro rumos cardeais, com curvas suaves e sem paragens, à cabeça do primeiro voo. Escolha no mapa um ponto onde o campo varie pouco.',
+    en: 'A figure of eight on the four cardinal headings, with smooth turns and no stops, at the start of the first flight. Pick on the map a point where the field varies little.',
+  },
+  'cp.mag.calPick': {
+    pt: 'Escolher no mapa',
+    en: 'Pick on the map',
+  },
+  'cp.mag.calPicking': {
+    pt: 'Clique no mapa…',
+    en: 'Click on the map…',
+  },
+  'cp.mag.calMove': {
+    pt: 'Mudar o ponto',
+    en: 'Move the point',
+  },
+  'cp.mag.calAt': {
+    pt: 'Centro: {lat}, {lon}',
+    en: 'Centre: {lat}, {lon}',
+  },
+  'cp.mag.calNone': {
+    pt: 'Ponto por escolher: a missão sai sem o voo de calibração.',
+    en: 'No point yet: the mission is exported without the calibration flight.',
+  },
+  'cp.mag.calSide': {
+    pt: 'Lado',
+    en: 'Side',
+  },
+  'cp.mag.calHeight': {
+    pt: 'Altura sobre o terreno',
+    en: 'Height above ground',
+  },
+  'cp.mag.timeTitle': { pt: 'Modelo de tempo', en: 'Time model' },
+  'cp.mag.timeSummary': {
+    pt: '{turn} s por mudança de linha · {fixed} min por voo',
+    en: '{turn} s per line change · {fixed} min per flight',
+  },
+  'cp.mag.lineChange': { pt: 'Mudança de linha', en: 'Line change' },
+  'cp.mag.overhead': { pt: 'Fixo por voo', en: 'Fixed per flight' },
+  'cp.mag.timeHint': {
+    pt: 'Valores medidos num levantamento com o R3 num M300 a 10 m/s: 41 s por mudança de linha e 6 a 7 min por voo fora das linhas. Ajuste-os aos seus registos de voo.',
+    en: 'Values measured in a survey with the R3 on an M300 at 10 m/s: 41 s per line change and 6 to 7 min per flight outside the lines. Adjust them to your flight logs.',
+  },
+  'cp.mag.lineTable': { pt: 'Tabela das linhas (CSV)', en: 'Line table (CSV)' },
   'cp.split.modeTiles': { pt: 'Quadrícula', en: 'Tiles' },
   'cp.split.tileSideLabel': { pt: 'Lado do quadrado', en: 'Square side' },
   'cp.split.customSide': { pt: 'Lado personalizado', en: 'Custom side' },

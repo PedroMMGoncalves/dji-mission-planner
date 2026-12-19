@@ -1686,6 +1686,106 @@ await scenario('posicao-do-payload', async () => {
   return { page }
 })
 
+// «Personalizado»: o que o KMZ declara ao Pilot 2 tem de ser escolhido. Com
+// 60 e 50 de omissão num grupo fechado, uma missão exportada assim abria no
+// comando como M300 RTK + Zenmuse P1 sem ninguém o ter escolhido.
+await scenario('personalizado-declara', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await configure(page, { tf: true })
+  await exportReady(page)
+  await abrirNoPainel(page, 'missao')
+  await page
+    .getByTestId('card-missao')
+    .locator('select')
+    .filter({ has: page.locator('option[value="CUSTOM"]') })
+    .selectOption('CUSTOM')
+  await page.waitForTimeout(400)
+  // por escolher: o preflight bloqueia e diz porquê
+  await page.getByTestId('preflight-pill').click()
+  const lista = await page.getByTestId('preflight-list').innerText()
+  check(
+    'personalizado: por escolher, o preflight bloqueia a exportação',
+    /Falta escolher a aeronave e a câmara|Choose the aircraft and the camera/.test(lista),
+    lista.slice(0, 200),
+  )
+  check(
+    'personalizado: por escolher, o botão de exportar está desactivado',
+    await headerExport(page).isDisabled(),
+  )
+  await page.keyboard.press('Escape')
+  // o grupo abre à vista, com as duas escolhas vazias
+  await openDrawer(page, 'missao')
+  const aeronave = page.getByTestId('declared-aircraft')
+  const camara = page.getByTestId('declared-camera')
+  check(
+    'personalizado: aeronave e câmara declaradas à vista e por escolher',
+    (await aeronave.isVisible()) &&
+      (await camara.isVisible()) &&
+      (await aeronave.inputValue()) === '' &&
+      (await camara.inputValue()) === '',
+    `${await aeronave.inputValue()} | ${await camara.inputValue()}`,
+  )
+  await aeronave.selectOption('M3E')
+  await camara.selectOption('M3E')
+  await closeDrawer(page)
+  await exportReady(page)
+  const file = await exportKmz(page, join(OUT, 'personalizado-m3e.kmz'))
+  await readRoutes(file) // o validador de conformidade
+  const { template, waylines } = await kmzTextos(file)
+  check(
+    'personalizado: o KMZ declara o que se escolheu (77/0 e 66/0), nos dois ficheiros',
+    [template, waylines].every(
+      (x) =>
+        /<wpml:droneEnumValue>77</.test(x) &&
+        /<wpml:droneSubEnumValue>0</.test(x) &&
+        /<wpml:payloadEnumValue>66</.test(x),
+    ),
+  )
+  await page.waitForTimeout(800)
+  const saved = JSON.parse(
+    (await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1'))) ?? 'null',
+  )
+  check(
+    'personalizado: a escolha fica no projecto, confirmada',
+    saved?.custom?.droneEnumValue === 77 &&
+      saved?.custom?.payloadEnumValue === 66 &&
+      saved?.custom?.enumsConfirmed === true,
+    JSON.stringify(saved?.custom),
+  )
+  // um projecto de uma versão anterior (60 e 50, sem confirmação): por confirmar
+  await page.evaluate(() => {
+    const k = 'dji-mission-planner:project:v1'
+    const p = JSON.parse(localStorage.getItem(k))
+    p.custom = { ...p.custom, droneEnumValue: 60, payloadEnumValue: 50 }
+    delete p.custom.enumsConfirmed
+    delete p.custom.droneSubEnumValue
+    delete p.custom.payloadSubEnumValue
+    localStorage.setItem(k, JSON.stringify(p))
+  })
+  await page.reload()
+  await page.waitForTimeout(1500)
+  await page.getByTestId('preflight-pill').click()
+  const antiga = await page.getByTestId('preflight-list').innerText()
+  check(
+    'personalizado: projecto antigo com 60 e 50 fica por confirmar, e diz o que declara',
+    /Matrice 300 RTK \+ 50\/0/.test(antiga) && (await headerExport(page).isDisabled()),
+    antiga.slice(0, 240),
+  )
+  await page.keyboard.press('Escape')
+  await abrirNoPainel(page, 'missao')
+  await openDrawer(page, 'missao')
+  await page.getByTestId('declared-enums-confirm').click()
+  await closeDrawer(page)
+  await exportReady(page)
+  check(
+    'personalizado: confirmado, volta a poder exportar',
+    !(await headerExport(page).isDisabled()),
+  )
+  check('personalizado: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 // Projecto: gravação automática, recarregar a página, guardar em ficheiro
 // e abrir — a ligação entre o estado e o ficheiro de projecto que nenhuma
 // suite em Node exercita de ponta a ponta.
@@ -4649,8 +4749,10 @@ const INVENTARIO_CUSTOM = [
   ['missao', 'altura do sensor', inv.field(/Altura sensor/)],
   ['missao', 'distância focal', inv.field(/Distância focal/)],
   ['missao', 'largura da imagem', inv.field(/Largura imagem/)],
-  ['missao', 'droneEnumValue', inv.field(/droneEnumValue/)],
-  ['missao', 'payloadEnumValue', inv.field(/payloadEnumValue/)],
+  // o que o KMZ declara: escolhido pelo nome, sem omissão (eram dois campos
+  // numéricos, com 60 e 50 escritos, num grupo fechado)
+  ['missao', 'aeronave declarada', inv.id('declared-aircraft')],
+  ['missao', 'câmara declarada', inv.id('declared-camera')],
 ]
 const INVENTARIO_DESENHO = [
   ['area', 'Anular último', inv.btn(/Anular último/)],
@@ -8077,6 +8179,355 @@ await scenario('impressao-inspeccao', async () => {
 
 /* ---- fim ----------------------------------------------------------------- */
 gravarReferencia()
+/* ---- magnetómetro R3, Matrice 400 e Zenmuse L3 (#73 a #77) -------------- */
+// O R3 no M300: campos da câmara fora do painel, seguimento de terreno
+// obrigatório, e um KMZ com a forma do que voou (câmara de substituição,
+// nenhuma acção, curvas coordenadas). No M400: o R3 exporta com aviso, a P1
+// e a L3 planeiam mas não exportam enquanto não houver ficheiros do Pilot 2.
+await scenario('magnetometro-r3-m400-l3', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await abrirNoPainel(page, 'missao')
+  const cartao = page.getByTestId('card-missao')
+  const aeronave = cartao
+    .locator('select')
+    .filter({ has: page.locator('option[value="M300RTK"]') })
+    .first()
+  const payload = () =>
+    cartao
+      .locator('select')
+      .filter({ has: page.locator('option[value="R3"]') })
+      .first()
+  await aeronave.selectOption('M300RTK')
+  await payload().selectOption('R3')
+  await page.waitForTimeout(600)
+  check(
+    'R3: o cartão diz a câmara que o KMZ declara (H20, como voou)',
+    /Zenmuse H20/.test(await cartao.getByTestId('mag-specs').innerText()),
+  )
+  await abrirNoPainel(page, 'voo')
+  const voo = page.getByTestId('card-voo')
+  check(
+    'R3: espaçamento e corte à vista; sem sobreposições no cartão',
+    (await voo.getByTestId('mag-spacing').isVisible()) &&
+      (await voo.getByTestId('mag-cut').isVisible()) &&
+      !/Sobreposição frontal|Front overlap/.test(await voo.innerText()),
+  )
+  check(
+    'R3: sem seguimento de terreno a exportação fica bloqueada',
+    (await headerExport(page).isDisabled()) &&
+      /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
+    await pillText(page),
+  )
+  await configure(page, { tf: true })
+  await exportReady(page)
+  check('R3 com seguimento de terreno: sem bloqueios', semBloqueio(await pillText(page)))
+  const file = await exportKmz(page, join(OUT, 'magnetometro-r3-m300.kmz'))
+  await readRoutes(file) // o validador de conformidade
+  const { template, waylines } = await kmzTextos(file)
+  const tag = (xml, t) =>
+    [...xml.matchAll(new RegExp(`<wpml:${t}>([^<]*)</wpml:${t}>`, 'g'))].map((m) => m[1])
+  check(
+    'R3 no M300: declara 60/0 e a H20 (42/0), nos dois ficheiros',
+    [template, waylines].every(
+      (x) => tag(x, 'droneEnumValue')[0] === '60' && tag(x, 'payloadEnumValue')[0] === '42',
+    ),
+  )
+  check(
+    'R3: nenhuma acção de câmara nem de gimbal',
+    [template, waylines].every(
+      (x) => !/<wpml:actionGroup>|takePhoto|gimbalRotate|startRecord/.test(x),
+    ),
+  )
+  const modes = turnModes(waylines)
+  const damp = tag(waylines, 'waypointTurnDampingDist').map(Number)
+  check(
+    'R3: só o primeiro e o último waypoint param; os do meio levam coordinateTurn',
+    modes.length > 4 &&
+      modes[0] === STOP_MODE &&
+      modes[modes.length - 1] === STOP_MODE &&
+      modes.slice(1, -1).every((m) => m === 'coordinateTurn'),
+    `${modes.length} waypoints`,
+  )
+  const speed = Number(tag(waylines, 'autoFlightSpeed')[0])
+  const corner = (2 * speed) / 3
+  check(
+    'R3: amortecimento até 20 m, e um terço do prolongamento nos extremos das linhas',
+    damp.slice(1, -1).every((d) => d > 0 && d <= 20) &&
+      damp.some((d) => Math.abs(d - corner) < 0.02),
+    `v ${speed} m/s, canto ${corner.toFixed(2)} m, de ${Math.min(...damp.slice(1, -1))} a ${Math.max(...damp.slice(1, -1))} m`,
+  )
+  // a tabela das linhas, na gaveta do voo
+  await openDrawer(page, 'voo')
+  const [nome, csvFile] = await download(
+    page,
+    page.getByTestId('mag-line-table'),
+    join(OUT, 'magnetometro-linhas.csv'),
+  )
+  const csv = readFileSync(csvFile, 'utf8').trim().split('\n')
+  check(
+    'R3: tabela das linhas em CSV, uma linha por linha de voo',
+    /-linhas\.csv$/.test(nome) &&
+      csv[0] ===
+        'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m,mission,kmz,height_agl_m,speed_ms' &&
+      csv.length > 2 &&
+      csv.slice(1).every((l) => l.split(',').length === 15 && /\.kmz$/.test(l.split(',')[12])),
+    `${nome}: ${csv.length - 1} linhas`,
+  )
+  await closeDrawer(page)
+  // Matrice 400
+  await abrirNoPainel(page, 'missao')
+  await aeronave.selectOption('M400')
+  await payload().selectOption('R3')
+  await page.waitForTimeout(800)
+  check(
+    'R3 no M400: declara a H30 e diz que está por confirmar em voo',
+    /Zenmuse H30/.test(await cartao.getByTestId('mag-specs').innerText()) &&
+      /Por confirmar|Not yet confirmed/.test(await cartao.getByTestId('mag-specs').innerText()),
+  )
+  await exportReady(page)
+  const f400 = await exportKmz(page, join(OUT, 'magnetometro-r3-m400.kmz'))
+  await readRoutes(f400)
+  const k400 = await kmzTextos(f400)
+  check(
+    'R3 no M400: declara 103/0 e a H30 (82/0)',
+    [k400.template, k400.waylines].every(
+      (x) => tag(x, 'droneEnumValue')[0] === '103' && tag(x, 'payloadEnumValue')[0] === '82',
+    ),
+  )
+  for (const [id, motivo] of [
+    ['P1', 'P1'],
+    ['L3', 'L3'],
+  ]) {
+    await payload().selectOption(id)
+    await page.waitForTimeout(800)
+    check(
+      `${id} no M400: planeia, mas a exportação fica bloqueada com o motivo à vista`,
+      (await cartao.getByTestId('pair-blocked').isVisible()) &&
+        (await headerExport(page).isDisabled()) &&
+        /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
+      `${motivo}: ${await pillText(page)}`,
+    )
+  }
+  // L3: os modos de aquisição; a taxa muda os retornos possíveis
+  const acq = cartao.getByTestId('lidar-acquisition')
+  await acq.getByTestId('acq-rate').selectOption('2000')
+  await page.waitForTimeout(400)
+  const retornos = await acq
+    .getByTestId('acq-returns')
+    .locator('option')
+    .evaluateAll((os) => os.map((o) => o.value))
+  check('L3: a 2000 kHz só há 4 retornos', JSON.stringify(retornos) === '["4"]', retornos.join(','))
+  await page.waitForTimeout(800)
+  const saved = JSON.parse(
+    (await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1'))) ?? 'null',
+  )
+  check(
+    'L3: a escolha fica no projecto',
+    saved?.drone?.payloadId === 'L3' && saved?.payloadTuning?.L3?.rateKhz === 2000,
+    JSON.stringify(saved?.payloadTuning),
+  )
+  check('magnetómetro, M400 e L3: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+/* ---- magnetómetro: desenho do levantamento ------------------------------ */
+// Critérios de Reid no preflight, linhas de controlo, linha de referência e
+// sobreposição entre voos na divisão por linhas, margem, e as camadas de
+// geologia do LNEG no controlo de camadas. Os KMZ passam o validador.
+await scenario('magnetometro-desenho', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await abrirNoPainel(page, 'missao')
+  const cartao = page.getByTestId('card-missao')
+  await cartao
+    .locator('select')
+    .filter({ has: page.locator('option[value="M300RTK"]') })
+    .first()
+    .selectOption('M300RTK')
+  await cartao
+    .locator('select')
+    .filter({ has: page.locator('option[value="R3"]') })
+    .first()
+    .selectOption('R3')
+  await configure(page, { tf: true })
+  await exportReady(page)
+  const codigos = async () => {
+    await page.getByTestId('preflight-pill').click()
+    const lista = page.getByTestId('preflight-list')
+    await lista.waitFor({ state: 'visible', timeout: 5000 })
+    const cs = await lista.locator('[data-code]').evaluateAll((es) => es.map((e) => e.dataset.code))
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(200)
+    return cs
+  }
+  const antes = await codigos()
+  check(
+    'desenho: sem linhas de controlo há aviso, e a nota do que o par altura / espaçamento serve',
+    antes.includes('mag-no-control') && antes.some((c) => /^mag-reid-/.test(c)),
+    antes.filter((c) => /^mag-/.test(c)).join(','),
+  )
+  const linhasCsv = async (nomeFicheiro) => {
+    await openDrawer(page, 'voo')
+    const [, f] = await download(page, page.getByTestId('mag-line-table'), join(OUT, nomeFicheiro))
+    await closeDrawer(page)
+    return readFileSync(f, 'utf8')
+      .trim()
+      .split('\n')
+      .slice(1)
+      .map((l) => l.split(','))
+  }
+  const semControlo = await linhasCsv('desenho-linhas-0.csv')
+  // a proposta de Reid e os campos do desenho, na gaveta do voo
+  await openDrawer(page, 'voo')
+  const gaveta = page.getByTestId('drawer-voo')
+  const fechados = gaveta.locator('h3 > button[aria-expanded="false"]')
+  for (let i = 0; i < 8 && (await fechados.count()) > 0; i++) await fechados.first().click()
+  check(
+    'desenho: a proposta diz a altura e o espaçamento (Reid, 1980)',
+    /Reid/.test(await page.getByTestId('mag-proposal').innerText()),
+    await page.getByTestId('mag-proposal').innerText(),
+  )
+  const escreve = async (id, v) => {
+    const campo = page.getByTestId(id)
+    await campo.fill(String(v))
+    await campo.press('Tab')
+  }
+  await escreve('mag-control-every', 3)
+  await escreve('mag-overlap-lines', 1)
+  await label(page, /Linha de referência em todos os voos|Reference line in every flight/).check()
+  // tempo fixo por voo no máximo, para a missão não caber num só voo
+  await escreve('mag-overhead', 30)
+  await closeDrawer(page)
+  await configure(page, { split: 'Linhas' })
+  await exportReady(page)
+  const depois = await codigos()
+  check(
+    'desenho: com linhas de controlo o aviso sai; nenhum bloqueio',
+    !depois.includes('mag-no-control') &&
+      !depois.includes('mag-flights-unlinked') &&
+      semBloqueio(await pillText(page)),
+    `${await pillText(page)}: ${depois.filter((c) => /^mag-/.test(c)).join(',')}`,
+  )
+  const linhas = await linhasCsv('desenho-linhas-1.csv')
+  const tipos = (t) => linhas.filter((l) => l[2] === t).length
+  const voos = new Set(linhas.map((l) => l[3]))
+  check(
+    'desenho: a tabela traz as linhas de controlo, perpendiculares às linhas',
+    tipos('control') >= 1 &&
+      tipos('line') === semControlo.length &&
+      linhas
+        .filter((l) => l[2] === 'control')
+        .every((l) => {
+          const d = Math.abs(Number(l[8]) - Number(linhas[0][8])) % 180
+          return Math.abs(d - 90) < 2
+        }),
+    `${tipos('line')} linhas, ${tipos('control')} de controlo`,
+  )
+  check(
+    'desenho: vários voos, com linhas repetidas entre eles (sobreposição e referência)',
+    voos.size >= 2 && tipos('repeat') >= voos.size - 1,
+    `${voos.size} voos, ${tipos('repeat')} repetições`,
+  )
+  // a linha de referência: a mesma linha do plano em todos os voos
+  const porVoo = [...voos].map((v) => new Set(linhas.filter((l) => l[3] === v).map((l) => l[1])))
+  const comuns = [...porVoo[0]].filter((n) => porVoo.every((s) => s.has(n)))
+  check(
+    'desenho: há uma linha do plano voada em todos os voos',
+    comuns.length >= 1,
+    `linhas comuns: ${comuns.join(',')}`,
+  )
+  const zip = /\(ZIP\)/.test(await headerExport(page).innerText())
+  const rotas = await readRoutes(
+    await exportKmz(page, join(OUT, zip ? 'desenho-voos.zip' : 'desenho.kmz')),
+  )
+  check(
+    'desenho: um KMZ por voo, todos conformes e sem acções',
+    rotas.length === voos.size && rotas.every((r) => !/<wpml:actionGroup>/.test(r.wpml)),
+    `${rotas.length} KMZ para ${voos.size} voos`,
+  )
+  // margem: o levantamento cresce para fora do contorno
+  await openDrawer(page, 'voo')
+  await label(page, /Margem à volta da área|Margin around the area/).check()
+  await closeDrawer(page)
+  await page.waitForTimeout(800)
+  const comMargem = await linhasCsv('desenho-linhas-2.csv')
+  check(
+    'desenho: com a margem de 100 m há mais linhas e mais compridas',
+    comMargem.filter((l) => l[2] === 'line').length > tipos('line') &&
+      Math.max(...comMargem.map((l) => Number(l[9]))) >
+        Math.max(...linhas.map((l) => Number(l[9]))) + 150,
+    `${comMargem.filter((l) => l[2] === 'line').length} linhas`,
+  )
+  // voo de calibração: interruptor, ponto escolhido com um clique no mapa,
+  // e o oito à cabeça do primeiro voo, mais alto do que o levantamento
+  await openDrawer(page, 'voo')
+  await label(page, /Margem à volta da área|Margin around the area/).uncheck()
+  await label(page, /Voo de calibração|Calibration flight/).check()
+  check(
+    'calibração: ligada sem ponto, diz que falta escolhê-lo',
+    /por escolher|No point yet/.test(await page.getByTestId('mag-cal-point').innerText()),
+  )
+  // bem acima do levantamento, para a diferença se ler sobre o relevo
+  await escreve('mag-cal-height', 500)
+  await page.getByTestId('mag-cal-pick').click()
+  await closeDrawer(page)
+  await clickMap(page, (RECT_M.x0 + RECT_M.x1) / 2, (RECT_M.y0 + RECT_M.y1) / 2)
+  await page.waitForTimeout(1200)
+  await exportReady(page)
+  const comCal = await linhasCsv('desenho-linhas-3.csv')
+  const cal = comCal.filter((l) => l[2] === 'calibration')
+  const rumos = cal.map((l) => Math.round(Number(l[8]) / 90) % 4)
+  check(
+    'calibração: oito lados à cabeça do primeiro voo, dois em cada rumo cardeal',
+    cal.length === 8 &&
+      comCal.slice(0, 8).every((l) => l[2] === 'calibration' && l[3] === comCal[0][3]) &&
+      [0, 1, 2, 3].every((r) => rumos.filter((x) => x === r).length === 2),
+    `${cal.length} lados, rumos ${cal.map((l) => l[8]).join(' ')}`,
+  )
+  const calCodes = await codigos()
+  check(
+    'calibração: nota no preflight, sem bloqueios',
+    calCodes.includes('mag-cal') && semBloqueio(await pillText(page)),
+    calCodes.filter((c) => /^mag-cal/.test(c)).join(','),
+  )
+  const zipCal = /\(ZIP\)/.test(await headerExport(page).innerText())
+  const rotasCal = await readRoutes(
+    await exportKmz(page, join(OUT, zipCal ? 'desenho-cal-voos.zip' : 'desenho-cal.kmz')),
+  )
+  const alturas = (wpml) =>
+    [...wpml.matchAll(/<wpml:executeHeight>([-\d.]+)</g)].map((m) => Number(m[1]))
+  const h0 = alturas(rotasCal[0].wpml)
+  const modos0 = turnModes(rotasCal[0].wpml)
+  check(
+    'calibração: o primeiro KMZ começa mais alto (o oito) e desce para o levantamento, sem paragens a meio',
+    h0.length > 16 &&
+      Math.min(...h0.slice(0, 16)) > Math.max(...h0.slice(-4)) + 200 &&
+      modos0.slice(1, -1).every((m) => m === 'coordinateTurn') &&
+      !/<wpml:actionGroup>/.test(rotasCal[0].wpml),
+    `início ${h0
+      .slice(0, 3)
+      .map((h) => h.toFixed(0))
+      .join(',')} m, fim ${h0
+      .slice(-2)
+      .map((h) => h.toFixed(0))
+      .join(',')} m`,
+  )
+  // camadas de geologia do LNEG, no controlo de camadas do mapa
+  const camadas = await page
+    .locator('.leaflet-control-layers-overlays label')
+    .evaluateAll((ls) => ls.map((l) => l.textContent.trim()))
+  check(
+    'mapa: cartas geológicas e anomalia magnética do LNEG no controlo de camadas',
+    ['1:50 000', '1:200 000', '1:500 000', '1:1 000 000'].every((e) =>
+      camadas.some((c) => c.includes(e) && c.includes('LNEG')),
+    ) && camadas.some((c) => /magnética|Magnetic/.test(c)),
+    camadas.join(' | '),
+  )
+  check('desenho do magnetómetro: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 if (cobertura) await cobertura.recolherAbertas()
 await browser.close()
 stopServer()

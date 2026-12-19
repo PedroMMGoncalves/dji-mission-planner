@@ -41,6 +41,20 @@ const mL = 111320 * Math.cos((lat * Math.PI) / 180)
 const em = (x, y, z) =>
   z == null ? [-7.2 + x / mL, lat + y / 110574] : [-7.2 + x / mL, lat + y / 110574, z]
 
+/**
+ * O sensor próprio com o que o KMZ declara já escolhido (M300 RTK + Zenmuse
+ * P1 pelos números): sem a escolha a exportação recusa, e a matriz mede os
+ * ficheiros de quem já escolheu.
+ */
+export const CUSTOM_DECLARED = {
+  ...DEFAULT_CUSTOM_SENSOR,
+  droneEnumValue: 60,
+  droneSubEnumValue: 0,
+  payloadEnumValue: 50,
+  payloadSubEnumValue: 0,
+  enumsConfirmed: true,
+}
+
 /** O sensor próprio em LiDAR (payload «Personalizado / LiDAR» com o modo LiDAR). */
 const CUSTOM_LIDAR = { ...DEFAULT_CUSTOM_SENSOR, mode: 'lidar' }
 
@@ -49,7 +63,7 @@ const CUSTOM_LIDAR = { ...DEFAULT_CUSTOM_SENSOR, mode: 'lidar' }
  * (missionWpml). `opts`: { payloadPositionIndex, wpmlVersion }.
  */
 export function wpmlOf(aircraftId, payloadId, opts = {}) {
-  return missionWpml(AIRCRAFT[aircraftId], PAYLOADS[payloadId], DEFAULT_CUSTOM_SENSOR, opts)
+  return missionWpml(AIRCRAFT[aircraftId], PAYLOADS[payloadId], CUSTOM_DECLARED, opts)
 }
 
 /** Sensor do par (o payload próprio pode ser câmara ou LiDAR). */
@@ -176,6 +190,33 @@ export function casosMatriz() {
     })
   areaLidar('area-lidar-m300-mapper', wpmlOf('M300RTK', 'MAPPER_PLUS'))
   areaLidar('area-lidar-custom', wpmlOf('CUSTOM', 'CUSTOM'))
+
+  // magnetómetro (MagDrone R3): câmara de substituição, nenhuma acção e
+  // curvas coordenadas em todos os waypoints do meio, com e sem relevo; no
+  // M300 RTK (a H20, como voou) e no Matrice 400 (a H30, por voar)
+  for (const a of ['M300RTK', 'M400']) {
+    const tag = a === 'M300RTK' ? 'm300' : 'm400'
+    for (const [nome, waypoints] of [
+      [`area-magnetometro-${tag}-r3`, grelha],
+      [
+        `area-magnetometro-terreno-${tag}-r3`,
+        [em(0, 0, 50), em(150, 0, 54.5), em(300, 0, 48), em(300, 50, 47.2), em(0, 50, 51)],
+      ],
+    ])
+      add(nome, {
+        name: 'm_area_mag',
+        waypoints,
+        altitude: 50,
+        speed: 10,
+        wpml: wpmlOf(a, 'R3'),
+        photoIntervalM: 0,
+        triggerMode: 'distance',
+        sensorType: 'magnetometer',
+        gimbalPitch: -90,
+        coordinatedTurnM: 20,
+        coordinatedCornerM: 20 / 3,
+      })
+  }
   areaLidar('area-lidar-terreno-m300-mapper', wpmlOf('M300RTK', 'MAPPER_PLUS'), [
     em(0, 0, 80),
     em(50, 0, 84.5),
