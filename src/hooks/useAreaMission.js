@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { planArea } from '../mission/areaPlan.js'
 import { areaRouteStats, planBlocks } from '../mission/blocks.js'
 import { planTerrainFollow } from '../mission/terrainFollow.js'
+import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport } from '../mission/areaExport.js'
 import {
   MAG_TURN_DAMPING_M,
@@ -80,6 +81,10 @@ export function useAreaMission({
   const {
     ring,
     holes = null,
+    // a área de planeamento (sem as zonas a não sobrevoar, #86) e as zonas
+    planRing = ring,
+    planHoles = holes,
+    noFly = null,
     validation,
     activeCells,
     activeCellIds = null,
@@ -143,8 +148,11 @@ export function useAreaMission({
       sensor.type,
     ],
   )
+  // o contorno das zonas a não sobrevoar nas ligações entre linhas
+  const linkVia = useMemo(() => detourFor(noFly?.zones ?? null), [noFly])
+  const keepOut = useMemo(() => noFly?.zones?.map((z) => z.inner) ?? null, [noFly])
   const plan = useMemo(() => {
-    if (!ring || !validation.valid) return null
+    if (!planRing || !validation.valid) return null
     const opts = {
       spacingM: spacing,
       angleDeg: params.angle,
@@ -158,21 +166,26 @@ export function useAreaMission({
       tieEveryM: params.tieEveryM ?? null,
       ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
       photoMode,
-      holes,
+      holes: planHoles,
       // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
       cellHoles: activeCellHoles,
       cellSideM: tileSide,
       waypointStops: params.waypointStops,
       lineChangeS,
+      ...(keepOut ? { keepOut } : {}),
     }
     // plano simples, ou um plano por célula com alinhamento global (src/mission/areaPlan.js)
-    return withCalibration(planArea(ring, activeCells, opts), calibration, { speed, lineChangeS })
+    return withCalibration(planArea(planRing, activeCells, opts), calibration, {
+      speed,
+      lineChangeS,
+    })
   }, [
     activeCellHoles,
     tileSide,
     photoMode,
-    ring,
-    holes,
+    planRing,
+    planHoles,
+    keepOut,
     validation.valid,
     spacing,
     params.angle,
@@ -390,6 +403,7 @@ export function useAreaMission({
           toleranceM: terrainFollow.tolerance,
           // cada bloco com a cota da zona da sua base
           blockRefs: blockRefs?.refs ?? null,
+          linkVia,
         })
         return res
       } catch (err) {
@@ -405,6 +419,7 @@ export function useAreaMission({
       reference,
       blockRefs,
       params.altitude,
+      linkVia,
     ],
   )
 

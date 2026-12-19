@@ -342,6 +342,30 @@ export default {
     pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',
     en: 'Within about 100 m of the area limit, reduction to the pole and tilt angle are unreliable, because they depend on the field outside, which is not measured. The drawn area should include that margin (or turn "Margin" on).',
   },
+  'preflight.mag-speed-unvalidated': {
+    pt: 'Magnetómetro a {v} m/s: o sensor fixo ao trem só foi voado a {max} m/s. Acima disso nem a montagem nem o modelo de tempo foram confirmados.',
+    en: 'Magnetometer at {v} m/s: the sensor fixed to the landing gear was only flown at {max} m/s. Above that neither the mounting nor the time model has been confirmed.',
+  },
+  'preflight.nofly-crossed': {
+    pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. Mude a orientação das linhas, a divisão em voos ou a distância à zona.',
+    en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. Change the line direction, the split into flights or the distance to the zone.',
+  },
+  'preflight.nofly-crossed-flat': {
+    pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. As ligações só contornam a zona com o seguimento de terreno: carregue o relevo e ligue-o.',
+    en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. Links only go around the zone with terrain follow: load the terrain and turn it on.',
+  },
+  'preflight.nofly-transit': {
+    pt: 'O trânsito em linha recta entre a base e a rota cruza uma zona a não sobrevoar em {n} troço(s). A aplicação não o contorna: mude a base ou voe esse troço à mão.',
+    en: 'The straight transit between the base and the route crosses a no-overflight zone on {n} leg(s). The app does not route around it: move the base or fly that leg manually.',
+  },
+  'preflight.nofly-area-lost': {
+    pt: 'Uma zona a não sobrevoar separa {ha} ha do resto da área: essa parte fica por levantar.',
+    en: 'A no-overflight zone cuts {ha} ha off the rest of the area: that part is left unsurveyed.',
+  },
+  'preflight.nofly-zones': {
+    pt: '{n} zona(s) a não sobrevoar: a rota fica a {margin} m ou mais, e fica por levantar uma faixa de {strip} m à volta de cada uma. O tempo de cada voo não conta o contorno das ligações.',
+    en: '{n} no-overflight zone(s): the route stays {margin} m or more away, and a {strip} m strip around each is left unsurveyed. The time of each flight does not count the link detours.',
+  },
   'preflight.mag-cal-unplaced': {
     pt: 'Voo de calibração ligado, mas sem ponto: escolha-o no mapa (Desenho do levantamento). Enquanto não o escolher, a missão sai sem ele.',
     en: 'Calibration flight on, but with no point: pick it on the map (Survey design). Until you do, the mission is exported without it.',

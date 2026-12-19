@@ -315,6 +315,8 @@ export default function ControlPanel({
     spacing = null,
   } = areaParams
   const {
+    holes = null,
+    noFly = null,
     validation,
     anchor,
     setAnchorParam,
@@ -1039,6 +1041,47 @@ export default function ControlPanel({
                 </button>
               )}
             </Notice>
+          )}
+          {holes?.length > 0 && (
+            <div className="flex flex-col gap-2" data-testid="exclusion-zones">
+              <GroupLabel>{t('cp.zones.title')}</GroupLabel>
+              <p className={SMALL}>{t('cp.zones.hint')}</p>
+              {holes.map((_, i) => {
+                const on = noFly?.indices?.includes(i) ?? false
+                return (
+                  <Segmented
+                    key={i}
+                    caption
+                    label={t('cp.zones.zone', { n: i + 1 })}
+                    testId={`zone-kind-${i + 1}`}
+                    value={on ? 'nofly' : 'survey'}
+                    onChange={(v) => {
+                      const cur = (split.noFlyZones ?? []).filter((k) => k !== i)
+                      setSplitParam('noFlyZones', v === 'nofly' ? [...cur, i].sort() : cur)
+                    }}
+                    options={[
+                      { value: 'survey', label: t('cp.zones.survey') },
+                      { value: 'nofly', label: t('cp.zones.nofly') },
+                    ]}
+                  />
+                )
+              })}
+              {noFly && (
+                <>
+                  <Field label={t('cp.zones.margin')} unit="m" className="w-40">
+                    <NumberInput
+                      className={fieldInput}
+                      value={noFly.marginM}
+                      min={1}
+                      max={500}
+                      step={5}
+                      onChange={(v) => setSplitParam('noFlyMarginM', v)}
+                    />
+                  </Field>
+                  <p className={SMALL}>{t('cp.zones.noflyHint')}</p>
+                </>
+              )}
+            </div>
           )}
           {mode === 'draw' && (
             <div className={`flex flex-col gap-2 ${SMALL} ${BOX.plain}`}>

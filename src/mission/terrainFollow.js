@@ -190,7 +190,16 @@ function raiseFirstLines(res, n, raiseM) {
 export function planTerrainFollow(
   terrain,
   plan,
-  { blocks = null, refPt = null, refElev: refGiven = null, agl, toleranceM = 5, blockRefs = null },
+  {
+    blocks = null,
+    refPt = null,
+    refElev: refGiven = null,
+    agl,
+    toleranceM = 5,
+    blockRefs = null,
+    // contorno das zonas a não sobrevoar nas ligações (noFly.js, detourFor)
+    linkVia = null,
+  },
 ) {
   const refElev = Number.isFinite(refGiven)
     ? refGiven
@@ -200,7 +209,12 @@ export function planTerrainFollow(
   if (!Number.isFinite(refElev)) return { error: 'ref-outside-terrain' }
   // com foto por waypoint, os pontos de foto entram na rota do relevo
   const res = mergePhotoWaypoints(
-    terrainFollowLines(terrain, plan.lines, { agl, refElev, toleranceM: Math.max(1, toleranceM) }),
+    terrainFollowLines(terrain, plan.lines, {
+      agl,
+      refElev,
+      toleranceM: Math.max(1, toleranceM),
+      linkVia,
+    }),
     plan,
   )
   // voo de calibração: os pontos das primeiras `plan.calLines` linhas sobem
@@ -227,6 +241,7 @@ export function planTerrainFollow(
           agl,
           refElev: r,
           toleranceM: Math.max(1, toleranceM),
+          linkVia,
         }),
         blocks[i],
       )

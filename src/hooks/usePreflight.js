@@ -27,6 +27,7 @@ import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
+import { noFlyStripM, routeCrossings } from '../mission/noFly.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
   motionBlur,
@@ -364,6 +365,7 @@ export function usePreflight({
         : { lines: 0, under: 0 }
     return {
       overshootM,
+      speed,
       underCrossed: crossings.under,
       surveyLines: crossings.lines,
       // o corte que o prolongamento dá de facto: o parâmetro está limitado
@@ -393,6 +395,57 @@ export function usePreflight({
       flights: blocks?.length ?? 1,
     }
   }, [sensor.type, params, planOk, spacing, split.mode, blocks, speed])
+  // zonas a não sobrevoar (#86): o que a rota de verificação (a que se
+  // exporta, voo a voo) e os trânsitos de e para a base ainda cruzam
+  const noFly = useMemo(() => {
+    const z = geom.noFly
+    if (!z?.zones?.length) return null
+    const wps = view3d?.waypoints ?? planOk?.waypoints ?? null
+    const starts = [0, ...(view3d?.breaks ?? [])]
+    let crossings = 0
+    let at = null
+    let index = null
+    let transit = 0
+    const basePts = areaBasePoint ? [areaBasePoint] : []
+    starts.forEach((from, k) => {
+      const flight = wps ? wps.slice(from, starts[k + 1] ?? wps.length) : []
+      const r = routeCrossings(flight, z.zones)
+      crossings += r.n
+      if (r.at && !at) {
+        at = r.at
+        index = from + r.index
+      }
+      const block = blocks?.filter((b) => b.waypoints?.length > 0)[k]
+      const baseId = block ? baseLayout?.byBlock?.[block.id]?.baseId : null
+      const base =
+        (baseId != null ? baseLayout?.bases?.find((s) => s.id === baseId)?.point : null) ??
+        basePts[0] ??
+        null
+      if (base && flight.length > 0) {
+        transit += routeCrossings([base, flight[0]], z.zones).n
+        transit += routeCrossings([flight[flight.length - 1], base], z.zones).n
+      }
+    })
+    return {
+      zones: z.zones.length,
+      marginM: z.marginM,
+      stripM: noFlyStripM(z.marginM, params.overshoot),
+      lostHa: z.lostHa,
+      crossings,
+      at,
+      flight: index != null && flightOfIndex ? flightOfIndex(index) : null,
+      transit,
+    }
+  }, [
+    geom.noFly,
+    view3d,
+    planOk,
+    blocks,
+    baseLayout,
+    areaBasePoint,
+    params.overshoot,
+    flightOfIndex,
+  ])
   const lidarRange = useMemo(
     () =>
       sensor.type === 'lidar' && payload.minRangeM > 0
@@ -447,6 +500,7 @@ export function usePreflight({
         customEnums,
         pair,
         magnetometer,
+        noFly,
         flightOverheadS: magnetometer ? magnetometer.overheadMin * 60 : null,
         lidarRange,
         corridorPlan,
@@ -546,6 +600,7 @@ export function usePreflight({
       customEnums,
       pair,
       magnetometer,
+      noFly,
       lidarRange,
       corridorRouteOps,
       circularRouteOps,

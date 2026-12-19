@@ -129,6 +129,8 @@ export default function MapView({
   draftVertices,
   ring,
   holes = null,
+  // zonas a não sobrevoar (#86): { indices, zones, detour } (MapPane)
+  noFly = null,
   valid,
   kinks,
   anchorCenter,
@@ -686,6 +688,39 @@ export default function MapView({
       fillOpacity: 0.08,
       className: 'area-ring',
     }).addTo(g)
+    // zonas de exclusão: o número de cada uma (o do painel) e, nas que não
+    // se sobrevoam, o enchimento e o anel à distância da margem
+    const noFlySet = new Set(noFly?.indices ?? [])
+    ;(holes ?? []).forEach((h, i) => {
+      const no = noFlySet.has(i)
+      if (no) {
+        L.polygon(h.map(toLatLng), {
+          color: '#f87171',
+          weight: 2,
+          fillColor: '#ef4444',
+          fillOpacity: 0.25,
+          interactive: false,
+        }).addTo(g)
+        const z = noFly.zones?.find((q) => q.index === i)
+        if (z?.outer)
+          L.polygon(z.outer.map(toLatLng), {
+            color: '#f87171',
+            weight: 1,
+            dashArray: '4 5',
+            fill: false,
+            interactive: false,
+          }).addTo(g)
+      }
+      const c = h.reduce((s, p) => [s[0] + p[0] / h.length, s[1] + p[1] / h.length], [0, 0])
+      L.marker(toLatLng(c), {
+        icon: L.divIcon({
+          className: 'block-label',
+          html: `<span data-zone-id="${i + 1}" style="border-color:${no ? '#f87171' : '#94a3b8'}">Z${i + 1}</span>`,
+          iconSize: null,
+        }),
+        interactive: false,
+      }).addTo(g)
+    })
 
     if (editable) {
       const icon = L.divIcon({ className: 'vertex-handle', iconSize: [12, 12] })
@@ -810,7 +845,19 @@ export default function MapView({
         fill: false,
       }).addTo(g)
     })
-  }, [ring, holes, valid, kinks, editable, gridCells, tiles, disabledTiles, baseLayout, assignMode])
+  }, [
+    ring,
+    holes,
+    noFly,
+    valid,
+    kinks,
+    editable,
+    gridCells,
+    tiles,
+    disabledTiles,
+    baseLayout,
+    assignMode,
+  ])
 
   // Pega central: move a ÁREA INTEIRA (anel, buracos e células). Existe
   // sempre que há área — não só no modo âncora, como antes, e deliberadamente
@@ -871,7 +918,16 @@ export default function MapView({
     }
 
     // Caminho completo em serpentina (faixas + viragens)
-    const path = plan.waypoints.map(toLatLng)
+    // com zonas a não sobrevoar e seguimento de terreno, as ligações levam
+    // o contorno que a exportação lhes dá
+    const detour = noFly?.detour ?? null
+    const flat = detour
+      ? plan.lines.flatMap((seg, i) => [
+          ...(i > 0 ? detour(plan.lines[i - 1][plan.lines[i - 1].length - 1], seg[0]) : []),
+          ...seg,
+        ])
+      : plan.waypoints
+    const path = flat.map(toLatLng)
     L.polyline(path, {
       color: '#22d3ee',
       weight: 1,
@@ -970,7 +1026,7 @@ export default function MapView({
         renderer: layers.canvas,
       }).addTo(layers.lines)
     })
-  }, [plan, blocks, stretches, baseLayout, assignMode, tiles, gridCells, bufferOn])
+  }, [plan, blocks, stretches, baseLayout, assignMode, tiles, gridCells, bufferOn, noFly])
 
   // Alvos GCP planeados (xadrez amarelo, com etiqueta)
   useEffect(() => {

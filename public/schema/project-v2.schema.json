@@ -712,6 +712,20 @@
           "description": "true: o tecto do lado e a distancia VLOS da aeronave (equipamento).",
           "type": "boolean"
         },
+        "noFlyZones": {
+          "description": "Indices (em holes) das zonas de exclusao a nao sobrevoar; as restantes sao zonas a nao levantar.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "noFlyMarginM": {
+          "description": "Distancia minima (m) entre a rota e uma zona a nao sobrevoar.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500
+        },
         "tileSize": {
           "type": "number",
           "exclusiveMinimum": 0

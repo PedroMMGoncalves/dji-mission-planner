@@ -14,7 +14,12 @@ Desenhe a área na barra sobre o mapa («Polígono», «Rectângulo» ou «Quadr
 
 O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo ou em terreno acidentado, importe um MDT local (GeoTIFF do levantamento LiDAR da DGT): o relevo global falha em taludes e encostas íngremes.
 
-Um polígono importado com um buraco fica com uma zona de exclusão: as linhas partem-se à volta dela. A aeronave pode passar por cima da zona ao ligar dois troços; não é uma zona de voo proibido.
+Um polígono importado com um buraco fica com uma zona de exclusão, numerada no mapa (Z1, Z2, …). No grupo «Zonas de exclusão» escolhe o tipo de cada uma:
+
+- «Não levantar» (por omissão): as linhas partem-se à volta da zona, mas a aeronave passa por cima dela ao ligar dois troços.
+- «Não sobrevoar»: as linhas acabam antes da zona e as ligações contornam-na. A «Distância à zona» (10 m por omissão) é a distância mínima da rota à zona.
+
+O contorno só entra na rota com «Seguir terreno» ligado; sem ele o preflight bloqueia a exportação. O trânsito entre a base e a rota não é contornado: se cruzar a zona, o preflight avisa, e cabe-lhe mudar a base ou voar esse troço à mão. Desenhe a zona com folga para a altura do obstáculo; a distância é à rota planeada, e a aeronave corta os cantos do contorno em curva.
 
 ## 3. «Parâmetros de voo»
 

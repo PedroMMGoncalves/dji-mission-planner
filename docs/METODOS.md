@@ -255,6 +255,55 @@ células inteiras centradas na caixa envolvente rodada, e serve só para
 traduzir as células desactivadas dos projectos gravados com ele
 (`mosaicLegacy.js`).
 
+### 3.1 Zonas de exclusão: não levantar e não sobrevoar
+
+Um anel interior do polígono importado é uma zona de exclusão. Por
+omissão é uma zona a **não levantar**: entra no polígono como buraco, as
+linhas partem-se à volta dela, o prolongamento de cada troço entra nela e
+a ligação entre troços atravessa-a.
+
+Marcada como zona a **não sobrevoar** (`src/mission/noFly.js`), com uma
+distância mínima `m` (10 m por omissão, de 1 a 500 m), a rota fica fora
+dela em três passos:
+
+1. **Área de planeamento** (`planningArea`). As linhas e o mosaico
+   fazem-se sobre a área desenhada menos a zona alargada de
+   `1,3·m + prolongamento` (`noFlyStripM`). O troço útil de cada linha
+   acaba nesse limite e o prolongamento, que avança no máximo o seu
+   comprimento, fica a `1,3·m` ou mais da zona. Uma zona alargada que
+   chegue ao contorno recorta-o; se a área ficar em pedaços, planeia-se o
+   maior e o preflight diz quantos hectares ficaram de fora.
+2. **Linhas de controlo.** O prolongamento que lhes dá o comprimento
+   mínimo (secção 14.1) pára no anel a `1,05·m` da zona, e o troço útil
+   recua com ele (`keepOut` em `generateFlightLines`).
+3. **Ligações** (`detourFor`, aplicado em `terrainFollowLines`). A
+   ligação recta entre o fim de uma linha e o início da seguinte que
+   cruze o anel a `1,05·m` é substituída por uma polilinha pelos vértices
+   do anel a `1,3·m`, pelo lado mais curto, reduzida aos vértices
+   necessários para nenhum troço cruzar o anel interior. Os pontos do
+   contorno são waypoints da ligação (`perLink`), com a altura do relevo
+   como os restantes, e passam-se sem paragem.
+
+Os 5 % a mais no anel interior cobrem o que o alargamento em arco
+poligonal tira aos cantos; os 30 % do exterior deixam uma ligação ao
+longo da zona sem contorno. Nas 18 combinações dos testes (três formas
+de zona, três rumos, com e sem divisão por linhas) a rota fica a 10,4 m
+ou mais com `m` = 10 m.
+
+Limites, todos ditos no preflight:
+
+- O contorno só existe na rota com seguimento de terreno, que é onde as
+  ligações são amostradas. Sem ele as ligações são rectas, e a rota que
+  cruze a zona **bloqueia** a exportação (`routeCrossings` sobre a rota
+  de cada voo, contra a zona sem margem).
+- O trânsito entre a base e o primeiro e o último ponto de cada voo não é
+  contornado: é um aviso.
+- O tempo de cada voo e a divisão por tempo útil contam as ligações
+  rectas; o contorno acrescenta distância que não entra nessa conta (até
+  cerca de 330 m numa rota única nos casos de teste).
+- Com a grelha da âncora ou as partes importadas usadas como células, a
+  zona que chegue ao contorno não recorta as células.
+
 ## 4. Tempo de voo, baterias e blocos
 
 Modelo de tempo, igual em todo o motor:
@@ -2036,6 +2085,8 @@ tratada.
 | Aceleração de viragem | 1,7 m/s² → custo `v/1,7` por inversão | geo.js |
 | Células máximas do mosaico | 400 | squareMosaic.js (`maxCells`) |
 | Lado mínimo do mosaico | 10 m | geo.js |
+| Zona a não sobrevoar: distância / faixa sem linhas / anel do contorno | 10 m (1 a 500) / 1,3·m + prolongamento / 1,3·m, sem cruzar 1,05·m | noFly.js |
+| Velocidade validada com o magnetómetro | 10 m/s (aviso acima) | magnetometer.js (`MAG_VALIDATED_SPEED`) |
 | Lado por bateria: tecto / piso / arredondamento | distância VLOS da aeronave, ou o valor escrito (≥100) / 50 m / 10 m | defaults.js (`maxSideFor`), geo.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |

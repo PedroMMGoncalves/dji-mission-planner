@@ -43,7 +43,8 @@ O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado lev
 ## 4. Margem e zonas de exclusão
 
 - «Margem à volta da área» alarga o levantamento para fora do contorno (100 m por omissão). Ligue-a só se a área desenhada ainda não inclui a margem.
-- Uma zona de exclusão (um buraco no polígono importado) parte as linhas. O prolongamento de cada troço entra na zona e a aeronave atravessa-a ao ligar dois troços: não a use para marcar um obstáculo.
+- Uma zona de exclusão (um buraco no polígono importado) parte as linhas. Por omissão é «Não levantar»: o prolongamento de cada troço entra na zona e a aeronave atravessa-a ao ligar dois troços.
+- Para um obstáculo ou um sítio onde não pode voar, marque a zona como «Não sobrevoar» no cartão 2. As linhas acabam antes dela e as ligações contornam-na. Fica por levantar à volta da zona uma faixa de 1,3 vezes a distância escolhida mais o prolongamento: 33 m com 10 m de distância a 10 m/s.
 
 ## 5. Voo de calibração
 
@@ -89,6 +90,6 @@ A «Checklist de campo» tem um grupo para o magnetómetro. O essencial:
 
 ## O que não está feito
 
-- A velocidade com o R3 montado só foi voada a 10 m/s. A aplicação deixa escolher até 15 m/s, mas nem a montagem nem o modelo de tempo foram confirmados acima de 10 m/s.
+- A velocidade com o R3 montado só foi voada a 10 m/s. A aplicação deixa escolher até 15 m/s, mas nem a montagem nem o modelo de tempo foram confirmados acima de 10 m/s, e o preflight avisa.
 - Uma linha muito comprida pode ficar sozinha num voo, sem troços de controlo.
-- Numa zona de exclusão a aeronave não contorna a zona.
+- As zonas a não sobrevoar não foram voadas, o tempo de cada voo não conta o contorno, e o trânsito entre a base e a rota não é contornado.
