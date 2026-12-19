@@ -258,7 +258,7 @@ describe('voos: sobreposicao e linha de referencia', () => {
     // as repeticoes apontam para uma linha ja presente na tabela
     for (const r of rows.filter((x) => x.type === 'repeat'))
       expect(rows.find((x) => x.planLine === r.planLine).line).toBeLessThan(r.line)
-    expect(lineTableCsv(rows).split('\n')[1].split(',')).toHaveLength(11)
+    expect(lineTableCsv(rows).split('\n')[1].split(',')).toHaveLength(15)
   })
 
   test('troco de controlo: menos de dois cruzamentos nao da troco', async () => {
@@ -667,5 +667,50 @@ describe('voo de calibracao e tempo util curto', () => {
     })
     expect(blocks[0].lines.slice(0, 8)).toEqual(cal.legs)
     for (const b of blocks.slice(1)) expect(b.lines.some((s) => cal.legs.includes(s))).toBe(false)
+  })
+})
+
+describe('tabela das linhas: identificacao e condicoes planeadas (#88)', () => {
+  test('missao, KMZ do voo, altura e velocidade em cada linha', async () => {
+    const { calibrationLegs, withCalibration } = await import('../../src/mission/magnetometer.js')
+    const c = em(-600, 300)
+    const cal = { legs: calibrationLegs({ lon: c[0], lat: c[1], sideM: 150 }), raiseM: 70 }
+    const plan = withCalibration(generateFlightLines(ring, base), cal, {
+      speed: 10,
+      lineChangeS: 41,
+    })
+    const blocks = planBlocks(plan, {
+      split: { mode: 'lines', reservePct: 0 },
+      batteryMin: 25,
+      speed: 10,
+      spacingM: 50,
+      overshootM: 20,
+      lineChangeS: 41,
+      overheadS: 390,
+    })
+    const kmzByBlock = Object.fromEntries(blocks.map((b) => [b.id, `m_A-${b.id}.kmz`]))
+    const rows = lineTable(plan, {
+      blocks,
+      overshootM: 20,
+      mission: 'm',
+      kmzByBlock,
+      heightM: 50,
+      calHeightM: 120,
+      speed: 10,
+    })
+    expect(new Set(rows.map((r) => r.mission))).toEqual(new Set(['m']))
+    for (const r of rows) {
+      expect(r.kmz).toBe(`m_A-${r.flight}.kmz`)
+      expect(r.speedMs).toBe(10)
+      expect(r.heightAglM).toBe(r.type === 'calibration' ? 120 : 50)
+    }
+    const csv = lineTableCsv(rows).trim().split('\n')
+    expect(csv[0].endsWith(',mission,kmz,height_agl_m,speed_ms')).toBe(true)
+    expect(csv[1].split(',').slice(-4)).toEqual(['m', `m_A-${blocks[0].id}.kmz`, '120', '10'])
+    // um so voo: o KMZ da missao; sem dados, colunas vazias
+    const um = lineTable(plan, { mission: 'm', kmz: 'm.kmz', heightM: 50, speed: 10 })
+    expect(new Set(um.map((r) => r.kmz))).toEqual(new Set(['m.kmz']))
+    const vazio = lineTableCsv(lineTable(plan)).trim().split('\n')[1].split(',')
+    expect(vazio.slice(-4)).toEqual(['', '', '', ''])
   })
 })

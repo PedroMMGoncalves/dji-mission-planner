@@ -305,20 +305,41 @@ function bearingDeg(a, b) {
  * sobreposição entre voos ou a linha de referência).
  * @param {{blocks?: Array<{id: number, lines: number[][][], controlFrom?: number|null,
  *   controlPlanLines?: number[]|null}>|null,
- *   flightLabels?: Record<string, string>|null, overshootM?: number}} [opts]
+ *   flightLabels?: Record<string, string>|null, overshootM?: number, mission?: string,
+ *   kmz?: string, kmzByBlock?: Record<string, string>|null, heightM?: number|null,
+ *   calHeightM?: number|null, speed?: number|null}} [opts]
  * @returns {Array<{line: number, planLine: number, type: string, flight: string, startLon: number, startLat: number,
- *   endLon: number, endLat: number, bearingDeg: number, flownM: number, usefulM: number}>}
+ *   endLon: number, endLat: number, bearingDeg: number, flownM: number, usefulM: number,
+ *   mission: string, kmz: string, heightAglM: number|null, speedMs: number|null}>}
  */
-export function lineTable(plan, { blocks = null, flightLabels = null, overshootM = 0 } = {}) {
+export function lineTable(
+  plan,
+  {
+    blocks = null,
+    flightLabels = null,
+    overshootM = 0,
+    // identificação e condições planeadas, iguais em toda a missão: o nome
+    // da missão, o KMZ de cada voo (por id do bloco; `kmz` para um só
+    // voo), a altura sobre o terreno e a velocidade. O voo de calibração
+    // tem a sua altura (`calHeightM`).
+    mission = '',
+    kmz = '',
+    kmzByBlock = null,
+    heightM = null,
+    calHeightM = null,
+    speed = null,
+  } = {},
+) {
   const groups =
     Array.isArray(blocks) && blocks.length > 0
       ? blocks.map((b) => ({
           flight: flightLabels?.[b.id] ?? String(b.id),
+          kmz: kmzByBlock?.[b.id] ?? '',
           lines: b.lines ?? [],
           controlFrom: b.controlFrom ?? null,
           controlPlanLines: b.controlPlanLines ?? null,
         }))
-      : [{ flight: '1', lines: plan?.lines ?? [], controlFrom: null, controlPlanLines: null }]
+      : [{ flight: '1', kmz, lines: plan?.lines ?? [], controlFrom: null, controlPlanLines: null }]
   const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
   const rows = []
   const planLines = plan?.lines ?? []
@@ -363,6 +384,10 @@ export function lineTable(plan, { blocks = null, flightLabels = null, overshootM
         bearingDeg: bearingDeg(a, b),
         flownM,
         usefulM: flownM - 2 * cut,
+        mission,
+        kmz: g.kmz,
+        heightAglM: type === 'calibration' && Number.isFinite(calHeightM) ? calHeightM : heightM,
+        speedMs: speed,
       })
     })
   }
@@ -377,7 +402,8 @@ export function lineTable(plan, { blocks = null, flightLabels = null, overshootM
  */
 export function lineTableCsv(rows) {
   const head =
-    'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m'
+    'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m,mission,kmz,height_agl_m,speed_ms'
+  const num = (v) => (Number.isFinite(v) ? String(Math.round(v * 10) / 10) : '')
   const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
   const body = rows.map((r) =>
     [
@@ -392,6 +418,10 @@ export function lineTableCsv(rows) {
       r.bearingDeg.toFixed(1),
       r.flownM.toFixed(1),
       r.usefulM.toFixed(1),
+      esc(String(r.mission ?? '')),
+      esc(String(r.kmz ?? '')),
+      num(r.heightAglM),
+      num(r.speedMs),
     ].join(','),
   )
   return [head, ...body].join('\n') + '\n'
