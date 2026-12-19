@@ -6,6 +6,21 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (vista 3D)
+
+- **A vista 3D fica à escala da missão.** A cena era o relevo carregado
+  inteiro: com o relevo global, mais de 20 km de lado, sobre os quais se
+  estendia uma imagem de satélite de 2048 píxeis (cerca de 11 m por píxel,
+  quando o mapa de base chega a 0,3 m) e uma malha de 200 quadrículas (mais
+  de 100 m cada). O pormenor passa a ser a missão — área, rota, bases, alvos
+  e fotos — com uma margem; a imagem usa o maior zoom que lá cabe (até 4096
+  píxeis num computador, 2048 num telemóvel) e a malha vai até 400
+  quadrículas, com 2 m por alvo. Numa área de 1 km a imagem fica abaixo de
+  1 m por píxel. O resto do relevo carregado continua desenhado em volta,
+  mais escuro e em baixa resolução, para o horizonte e a vizinhança não
+  desaparecerem. Com um MDT importado, que já vem recortado pela missão, a
+  cena continua a ser o relevo todo, agora com a malha e a imagem mais finas.
+
 ### Corrigido (exportação)
 
 - **«Personalizado» deixa de declarar M300 RTK + Zenmuse P1 sem ninguém o
