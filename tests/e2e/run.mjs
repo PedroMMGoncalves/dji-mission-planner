@@ -8275,7 +8275,9 @@ gravarReferencia()
 // O R3 no M300: campos da câmara fora do painel, seguimento de terreno
 // obrigatório, e um KMZ com a forma do que voou (câmara de substituição,
 // nenhuma acção, curvas coordenadas). No M400: o R3 exporta com aviso, a P1
-// e a L3 planeiam mas não exportam enquanto não houver ficheiros do Pilot 2.
+// planeia mas não exporta enquanto não houver um ficheiro do Pilot 2, e a L3
+// exporta a gravação da nuvem de pontos como a rota de referência (#77),
+// só com os valores de aquisição que um ficheiro confirmou.
 await scenario('magnetometro-r3-m400-l3', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
   await abrirNoPainel(page, 'missao')
@@ -8386,20 +8388,40 @@ await scenario('magnetometro-r3-m400-l3', async () => {
       (x) => tag(x, 'droneEnumValue')[0] === '103' && tag(x, 'payloadEnumValue')[0] === '82',
     ),
   )
-  for (const [id, motivo] of [
-    ['P1', 'P1'],
-    ['L3', 'L3'],
-  ]) {
-    await payload().selectOption(id)
-    await page.waitForTimeout(800)
-    check(
-      `${id} no M400: planeia, mas a exportação fica bloqueada com o motivo à vista`,
-      (await cartao.getByTestId('pair-blocked').isVisible()) &&
-        (await headerExport(page).isDisabled()) &&
-        /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
-      `${motivo}: ${await pillText(page)}`,
-    )
-  }
+  await payload().selectOption('P1')
+  await page.waitForTimeout(800)
+  check(
+    'P1 no M400: planeia, mas a exportação fica bloqueada com o motivo à vista',
+    (await cartao.getByTestId('pair-blocked').isVisible()) &&
+      (await headerExport(page).isDisabled()) &&
+      /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
+    await pillText(page),
+  )
+  // L3: exporta com os valores da rota de referência do Pilot 2
+  await payload().selectOption('L3')
+  await page.waitForTimeout(800)
+  check('L3 no M400: sem bloqueio do par', !(await cartao.getByTestId('pair-blocked').isVisible()))
+  await exportReady(page)
+  const fl3 = await exportKmz(page, join(OUT, 'l3-m400.kmz'))
+  await readRoutes(fl3) // o validador de conformidade, com as excepções da L3
+  const kl3 = await kmzTextos(fl3)
+  const ops = tag(kl3.waylines, 'recordPointCloudOperate')
+  check(
+    'L3 no M400: 103/0 e 117/1, payloadParam da referência e a gravação da nuvem',
+    [kl3.template, kl3.waylines].every(
+      (x) =>
+        tag(x, 'droneEnumValue')[0] === '103' &&
+        tag(x, 'payloadEnumValue')[0] === '117' &&
+        tag(x, 'payloadSubEnumValue')[0] === '1',
+    ) &&
+      tag(kl3.template, 'samplingRate')[0] === '350000' &&
+      tag(kl3.template, 'returnMode')[0] === 'sedecupleReturn' &&
+      /<wpml:startActionGroup>/.test(kl3.waylines) &&
+      ops[0] === 'startRecord' &&
+      ops.at(-1) === 'stopRecord' &&
+      tag(kl3.waylines, 'calibrationHeading').join(',') === '0,1',
+    `${ops.length} operações: ${ops[0]} … ${ops.at(-1)}`,
+  )
   // L3: os modos de aquisição; a taxa muda os retornos possíveis
   const acq = cartao.getByTestId('lidar-acquisition')
   await acq.getByTestId('acq-rate').selectOption('2000')
@@ -8409,6 +8431,12 @@ await scenario('magnetometro-r3-m400-l3', async () => {
     .locator('option')
     .evaluateAll((os) => os.map((o) => o.value))
   check('L3: a 2000 kHz só há 4 retornos', JSON.stringify(retornos) === '["4"]', retornos.join(','))
+  check(
+    'L3 a 2000 kHz: sem ficheiro do Pilot 2 que o confirme, a exportação fica bloqueada',
+    (await headerExport(page).isDisabled()) &&
+      /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
+    await pillText(page),
+  )
   await page.waitForTimeout(800)
   const saved = JSON.parse(
     (await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1'))) ?? 'null',

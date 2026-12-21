@@ -130,6 +130,8 @@ function buildAreaExportBase({
   const routeWps = terrainOk ? terrainResult.waypoints : plan.waypoints
   const routePerLine = terrainOk ? terrainResult.perLine : (plan.perLine ?? null)
   const routePerLink = terrainOk ? (terrainResult.perLink ?? null) : null
+  // as acções por waypoint da rota (fotos por waypoint, marcadores da L3)
+  const routePw = (terrainOk ? terrainResult.perWaypoint : plan.perWaypoint) ?? null
   // E3.1: tipo e variantes codificados no nome do ficheiro
   const name = areaExportName({ missionName, crosshatch, includeNadir, tieLine, terrainOk })
   /** @type {Record<string, any>} */
@@ -158,7 +160,12 @@ function buildAreaExportBase({
         ? plan.stats.flightTimeS
         : durationFor(routeWps, plan.lines, routePerLine),
     // pontos intermédios sem paragem (null = todos param, como sempre)
-    passThrough: passThroughFor(groups(plan.lines, routePerLine), routePerLink, waypointStops),
+    passThrough: passThroughFor(
+      groups(plan.lines, routePerLine),
+      routePerLink,
+      waypointStops,
+      routePw,
+    ),
   }
 
   // Disparo suspenso nas ligações longas (mais de 2,5 espaçamentos): as
@@ -184,6 +191,7 @@ function buildAreaExportBase({
         groups(b.lines, b.perLine ?? null),
         b.perLink ?? null,
         waypointStops,
+        b.perWaypoint ?? null,
       ),
     })) ?? null
   const multiBlock = Boolean(exportBlocks && exportBlocks.length > 1)
@@ -203,10 +211,9 @@ function buildAreaExportBase({
   // acções de foto por waypoint do plano (null no modo distância); o
   // marcador de gimbal nadir funde-se com a entrada existente do waypoint
   // com terreno, as do terreno (os pontos de foto já lá estão, com altura)
-  const photoPw =
-    photoMode === 'waypoint'
-      ? ((terrainOk ? terrainResult.perWaypoint : plan.perWaypoint) ?? null)
-      : null
+  // e os marcadores do início e do fim útil das linhas da L3 (#77), de onde
+  // saem as acções da gravação da nuvem de pontos
+  const photoPw = photoMode === 'waypoint' || routePw?.some((m) => m?.pointCloud) ? routePw : null
 
   // R2.10: com a passagem nadir extra, o gimbal roda a −90 no primeiro
   // waypoint da grelha nadir (a missão arranca no pitch oblíquo global)

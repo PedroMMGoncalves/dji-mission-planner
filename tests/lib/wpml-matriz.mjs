@@ -10,7 +10,12 @@
  * aeronaves com três suportes) e a versão do namespace (1.0.3 e 1.0.6).
  * Os enums vêm de missionWpml, o mesmo construtor que a app usa.
  */
-import { AIRCRAFT, DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
+import {
+  AIRCRAFT,
+  DEFAULT_CUSTOM_SENSOR,
+  PAYLOADS,
+  lidarAcquisition,
+} from '../../src/data/drones.js'
 import {
   circularExportParams,
   corridorExportParams,
@@ -522,6 +527,27 @@ export function casosMatriz() {
     split: { mode: 'battery', maxSide: 500 },
     // tempo útil curto: o lado do quadrado fica pequeno e a área parte-se
     battery: { batteryId: 'padrao', usefulMin: 5 },
+  })
+  // Matrice 400 + Zenmuse L3 (#77): a gravação da nuvem de pontos, como na
+  // rota de referência do Pilot 2; plana, com relevo e em dois voos
+  const l3 = {
+    aircraftId: 'M400',
+    payloadId: 'L3',
+    opts: { wpmlVersion: '1.0.6', acquisition: lidarAcquisition(PAYLOADS.L3, null) },
+  }
+  const l3Base = { ...base, altitude: 50, speed: 6, sideOverlap: 40 }
+  areaCase('l3-m400', { ...l3, params: l3Base, split: { mode: 'none' } })
+  areaCase('l3-terreno-m400', {
+    ...l3,
+    params: l3Base,
+    split: { mode: 'none' },
+    terrain: { elevationAt: (lon) => 200 + 10 * Math.sin(((lon + 7.2) * mL) / 30) },
+  })
+  areaCase('l3-voos-m400', {
+    ...l3,
+    params: l3Base,
+    split: { mode: 'lines' },
+    battery: { batteryId: 'padrao', usefulMin: 4 },
   })
 
   /* ---- opções do projecto: posição do payload ------------------------- */

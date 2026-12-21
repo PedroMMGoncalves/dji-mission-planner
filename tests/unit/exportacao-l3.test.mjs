@@ -1,0 +1,326 @@
+/**
+ * Exportacao do Matrice 400 com a Zenmuse L3 (#77, #74).
+ *
+ * A referencia e uma rota de area exportada pelo Pilot 2 no comando do
+ * Matrice 400 com a L3 (WPML 1.0.6). O ficheiro nao entra no repositorio
+ * (tem a localizacao de um levantamento): daqui so se guarda a sua
+ * impressao digital, o que nao depende do sitio. Os enums, o payloadParam,
+ * o grupo de arranque, a ordem das accoes por linha, o intervalo das fotos
+ * e a calibracao do IMU.
+ *
+ * O que se verifica: que o KMZ do planeador escreve essa impressao digital
+ * (a mesma ordem de accoes, os mesmos parametros), em cada voo de uma
+ * missao dividida; que so os valores de aquisicao confirmados se exportam;
+ * e o tempo da calibracao na duracao.
+ * O que NAO se verifica: que o Pilot 2 abre estes KMZ, nem o voo.
+ */
+import { describe, expect, test } from 'vitest'
+import { AIRCRAFT, PAYLOADS, lidarAcquisition, payloadPair } from '../../src/data/drones.js'
+import { buildAreaExport } from '../../src/mission/areaExport.js'
+import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
+import { missionWpml } from '../../src/mission/missionWpml.js'
+import { planMissionFromProject } from '../../src/mission/planFromProject.js'
+import {
+  CALIBRATIONS_PER_FLIGHT,
+  calibrationS,
+  pointCloudParams,
+} from '../../src/mission/pointCloud.js'
+import { preflightArea } from '../../src/mission/preflight.js'
+import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
+import {
+  blockExportParams,
+  buildTemplateKML,
+  buildWaylinesWPML,
+} from '../../src/utils/exporters.js'
+import { lineStops, passThroughFor, turnCostS } from '../../src/utils/geo.js'
+
+const lat0 = 38.7
+const mLon = 111320 * Math.cos((lat0 * Math.PI) / 180)
+const em = (x, y) => [-9.14 + x / mLon, lat0 + y / 110574]
+const ring = (w, h) => [em(0, 0), em(w, 0), em(w, h), em(0, h)]
+const SPEED = 6.16300916671753
+
+/** Impressao digital da rota de referencia do Pilot 2 (Matrice 400 + L3). */
+const REF = {
+  drone: [103, 0],
+  payload: [117, 1],
+  payloadParam: {
+    payloadPositionIndex: '0',
+    returnMode: 'sedecupleReturn',
+    samplingRate: '350000',
+    scanningMode: 'nonRepetitive',
+    modelColoringEnable: '1',
+    photoSize: 'large',
+  },
+  start: [
+    'gimbalRotate',
+    'hover',
+    'setFocusType',
+    'hover',
+    'focus',
+    'setFocusType',
+    'focus',
+    'hover',
+  ],
+  interval: '2.00099945068359',
+  first: ['aircraftCalibration', 'recordPointCloud'],
+  line: ['gimbalAngleLock', 'gimbalRotate', 'startTimeLapse'],
+  timing: ['gimbalRotate'],
+  pause: ['recordPointCloud', 'stopTimeLapse', 'gimbalAngleUnlock'],
+  resume: ['recordPointCloud'],
+  last: ['recordPointCloud', 'stopTimeLapse', 'aircraftCalibration', 'gimbalAngleUnlock'],
+}
+
+const tag = (xml, t) =>
+  [...xml.matchAll(new RegExp(`<wpml:${t}>([^<]*)</wpml:${t}>`, 'g'))].map((m) => m[1])
+const groups = (xml) =>
+  [...xml.matchAll(/<wpml:actionGroup>([\s\S]*?)<\/wpml:actionGroup>/g)].map((m) => ({
+    trigger: tag(m[1], 'actionTriggerType')[0],
+    param: tag(m[1], 'actionTriggerParam')[0] ?? null,
+    funcs: tag(m[1], 'actionActuatorFunc'),
+    record: tag(m[1], 'recordPointCloudOperate')[0] ?? null,
+    heading: tag(m[1], 'calibrationHeading')[0] ?? null,
+    at: tag(m[1], 'actionGroupStartIndex')[0],
+  }))
+const startFuncs = (xml) =>
+  tag(
+    xml.match(/<wpml:startActionGroup>[\s\S]*?<\/wpml:startActionGroup>/)?.[0] ?? '',
+    'actionActuatorFunc',
+  )
+
+/** Plano e parametros de exportacao do M400 + L3, como a aplicacao os monta. */
+function exportL3({
+  acquisition = null,
+  w = 500,
+  h = 300,
+  battery = null,
+  wpmlVersion = '1.0.6',
+} = {}) {
+  const r = planMissionFromProject({
+    drone: { aircraftId: 'M400', payloadId: 'L3' },
+    ring: ring(w, h),
+    params: { ...DEFAULT_PARAMS, altitude: 50, speed: SPEED },
+    ...(acquisition ? { payloadTuning: { L3: acquisition } } : {}),
+    ...(battery ? { battery: { usefulMin: battery }, split: { mode: 'lines' } } : {}),
+  })
+  const acq = lidarAcquisition(PAYLOADS.L3, acquisition)
+  const wpml = missionWpml(AIRCRAFT.M400, PAYLOADS.L3, null, { wpmlVersion, acquisition: acq })
+  const out = buildAreaExport({
+    missionName: 'l3',
+    plan: r.plan,
+    blocks: r.blocks,
+    spacingM: r.spacingM,
+    sensorType: 'lidar',
+    altitude: 50,
+    speed: SPEED,
+    wpml,
+    waypointStops: r.params.waypointStops,
+  })
+  return { r, wpml, ...out }
+}
+
+/** A sequencia de grupos de uma rota: o que se espera de cada voo. */
+function expectFlight(xml, { imu = true, terrain = false } = {}) {
+  expect(startFuncs(xml)).toEqual(REF.start)
+  const g = groups(xml)
+  const lines = g.filter((x) => x.trigger === 'betweenAdjacentPoints')
+  expect(lines.length).toBeGreaterThan(1)
+  const timing = g.filter((x) => x.trigger === 'multipleTiming')
+  expect(timing).toHaveLength(lines.length)
+  for (const t of timing) {
+    expect(t.param).toBe(REF.interval)
+    expect(t.funcs).toEqual(REF.timing)
+  }
+  for (const l of lines) expect(l.funcs).toEqual(REF.line)
+  const reach = g.filter((x) => x.trigger === 'reachPoint')
+  // um reachPoint no inicio e outro no fim de cada linha
+  expect(reach).toHaveLength(2 * lines.length)
+  const cal = (f) => (imu ? f : f.filter((x) => x !== 'aircraftCalibration'))
+  expect(reach[0].funcs).toEqual(cal(REF.first))
+  expect(reach[0].record).toBe('startRecord')
+  if (imu) expect(reach[0].heading).toBe('0')
+  const end = reach.at(-1)
+  expect(end.funcs).toEqual(cal(REF.last))
+  expect(end.record).toBe('stopRecord')
+  if (imu) expect(end.heading).toBe('1')
+  for (let k = 1; k < reach.length - 1; k++) {
+    const pause = k % 2 === 1
+    expect(reach[k].funcs, `${k}`).toEqual(pause ? REF.pause : REF.resume)
+    expect(reach[k].record).toBe(pause ? 'pauseRecord' : 'resumeRecord')
+  }
+  expect(tag(xml, 'minShootInterval').every((v) => v === REF.interval)).toBe(true)
+  // param os extremos das linhas e os marcadores, como no Pilot 2; os
+  // vertices do relevo passam-se sem parar
+  const modes = tag(xml, 'waypointTurnMode')
+  const stop = 'toPointAndStopWithDiscontinuityCurvature'
+  for (const g of [...lines, ...reach]) expect(modes[Number(g.at)]).toBe(stop)
+  if (!terrain) expect(new Set(modes)).toEqual(new Set([stop]))
+  else expect(modes.filter((m) => m !== stop).length).toBeGreaterThan(0)
+  return lines.length
+}
+
+describe('Matrice 400 + L3: a rota de referencia do Pilot 2', () => {
+  test('o par declara 103/0 e 117/1, posicao 0, e deixa de estar bloqueado', () => {
+    expect(payloadPair(AIRCRAFT.M400, PAYLOADS.L3)).toMatchObject({
+      wpml: { payloadEnumValue: REF.payload[0], payloadSubEnumValue: REF.payload[1] },
+      blocked: null,
+    })
+    const { params } = exportL3()
+    const tpl = buildTemplateKML(params)
+    expect(tag(tpl, 'droneEnumValue')).toEqual([String(REF.drone[0])])
+    expect(tag(tpl, 'payloadEnumValue')).toEqual([String(REF.payload[0])])
+    expect(tag(tpl, 'payloadSubEnumValue')).toEqual([String(REF.payload[1])])
+    const pp = tpl.match(/<wpml:payloadParam>[\s\S]*?<\/wpml:payloadParam>/)[0]
+    for (const [k, v] of Object.entries(REF.payloadParam)) expect(tag(pp, k), k).toEqual([v])
+  })
+
+  test('as accoes de cada linha seguem a ordem e os parametros do Pilot 2', () => {
+    const { params, r } = exportL3()
+    const xml = buildWaylinesWPML(params)
+    expect(expectFlight(xml)).toBe(r.plan.lines.length)
+    // a linha e prolongada 30 m para la do troco util, como no Pilot 2
+    expect(r.params.overshoot).toBeGreaterThanOrEqual(30)
+  })
+
+  test('a duracao conta as duas calibracoes do IMU; sem calibracao, nem accao nem tempo', () => {
+    const on = exportL3()
+    const off = exportL3({ acquisition: { imuCalibration: false } })
+    const dOn = Number(tag(buildWaylinesWPML(on.params), 'duration')[0])
+    const xmlOff = buildWaylinesWPML(off.params)
+    const dOff = Number(tag(xmlOff, 'duration')[0])
+    const cal = CALIBRATIONS_PER_FLIGHT * calibrationS({ times: 3, distanceM: 30 }, SPEED)
+    expect(dOn - dOff).toBeCloseTo(cal, 1)
+    expect(xmlOff).not.toMatch(/aircraftCalibration/)
+    expectFlight(xmlOff, { imu: false })
+  })
+
+  test('o tempo de uma calibracao: 3 idas e voltas de 30 m, com as inversoes', () => {
+    const one = 3 * ((2 * 30) / SPEED + 2 * turnCostS(SPEED))
+    expect(calibrationS({ times: 3, distanceM: 30 }, SPEED)).toBeCloseTo(one, 9)
+    expect(calibrationS(null, SPEED)).toBe(0)
+    expect(pointCloudParams({ overshoot: 50 }, { lineExtensionM: 30 }, SPEED).overshoot).toBe(50)
+    expect(pointCloudParams({}, { imuCalibration: false }, SPEED).pcCalibrationS).toBe(0)
+  })
+
+  test('com seguimento de terreno, os marcadores seguem os pontos do troco util', () => {
+    const { r, wpml } = exportL3()
+    // relevo ondulado: acrescenta vertices dentro de cada linha
+    const slope = {
+      verticalDatum: {},
+      elevationAt: (lon) => 100 + 15 * Math.sin(((lon + 9.14) * mLon) / 40),
+    }
+    const terrainResult = planTerrainFollow(slope, r.plan, { refElev: 100, agl: 50 })
+    expect(terrainResult.waypoints.length).toBeGreaterThan(r.plan.waypoints.length)
+    const { params } = buildAreaExport({
+      missionName: 'l3',
+      plan: r.plan,
+      terrainResult,
+      spacingM: r.spacingM,
+      sensorType: 'lidar',
+      altitude: 50,
+      speed: SPEED,
+      wpml,
+      waypointStops: r.params.waypointStops,
+    })
+    expect(expectFlight(buildWaylinesWPML(params), { terrain: true })).toBe(r.plan.lines.length)
+    // o inicio e o fim util ficam nos pontos do plano em planta
+    const marks = params.perWaypoint
+      .map((m, i) => (m?.pointCloud ? [m.pointCloud, params.waypoints[i]] : null))
+      .filter(Boolean)
+    const planMarks = r.plan.perWaypoint
+      .map((m, i) => (m?.pointCloud ? [m.pointCloud, r.plan.waypoints[i]] : null))
+      .filter(Boolean)
+    expect(marks.length).toBe(planMarks.length)
+    marks.forEach(([k, p], i) => {
+      expect(k).toBe(planMarks[i][0])
+      expect(p[0]).toBeCloseTo(planMarks[i][1][0], 7)
+      expect(p[1]).toBeCloseTo(planMarks[i][1][1], 7)
+    })
+  })
+
+  test('numa missao dividida, cada voo grava a sua nuvem: start no primeiro, stop no ultimo', () => {
+    const { blocks, params } = exportL3({ w: 1500, h: 900, battery: 12 })
+    expect(blocks?.length).toBeGreaterThan(1)
+    let lines = 0
+    for (const b of blocks) lines += expectFlight(buildWaylinesWPML(blockExportParams(params, b)))
+    expect(lines).toBeGreaterThanOrEqual(blocks.length * 2)
+  })
+})
+
+describe('L3: onde se para', () => {
+  test('marks: os extremos e os marcadores param; os vertices do relevo passam', () => {
+    expect([2, 3, 4, 7].map((n) => lineStops(n, 'marks'))).toEqual([0, 1, 2, 2])
+    expect(lineStops(7, 'all')).toBe(5)
+    expect(lineStops(7, 'corners')).toBe(0)
+    const pw = [null, { pointCloud: 'start' }, null, { pointCloud: 'end' }, null, null]
+    expect(passThroughFor([6], null, 'marks', pw)).toEqual([false, false, true, false, true, false])
+    // sem marcadores conhecidos, todos param (o lado seguro)
+    expect(passThroughFor([6], null, 'marks', null)).toBeNull()
+    expect(passThroughFor([6], null, 'all', pw)).toBeNull()
+  })
+})
+
+describe('L3: so os valores confirmados se exportam', () => {
+  test('uma definicao sem ficheiro do Pilot 2 recusa a exportacao, e o preflight diz qual', () => {
+    for (const [acq, miss] of [
+      [{ rateKhz: 100 }, ['rate']],
+      [{ returns: 4 }, ['returns']],
+      [{ scanMode: 'linear', photoSize: '25mp' }, ['scan', 'photo']],
+    ]) {
+      const { params, wpml } = exportL3({ acquisition: acq })
+      expect(wpml.pointCloud.missing).toEqual(miss)
+      let erro = null
+      try {
+        buildTemplateKML(params)
+      } catch (e) {
+        erro = e
+      }
+      expect(erro?.code).toBe('pointcloud-unconfirmed')
+      expect(erro?.detail).toBe(miss.join(','))
+    }
+  })
+
+  test('preflight: bloqueio, calibracao desligada, versao do WPML e a nota da referencia', () => {
+    const { r } = exportL3()
+    const base = { plan: r.plan, speed: SPEED, batteryMin: 40, reservePct: 0 }
+    const pc = {
+      missing: [],
+      imuCalibration: true,
+      calibrationS: 100,
+      wpmlVersion: '1.0.6',
+      wpmlReference: '1.0.6',
+    }
+    const codes = (p) =>
+      preflightArea({ ...base, pointCloud: p })
+        .filter((i) => i.code.startsWith('pointcloud-'))
+        .map((i) => `${i.level}:${i.code}`)
+    expect(codes(pc)).toEqual(['info:pointcloud-reference'])
+    expect(codes({ ...pc, missing: ['Taxa'] })).toEqual(['block:pointcloud-unconfirmed'])
+    expect(codes({ ...pc, imuCalibration: false })).toEqual([
+      'warn:pointcloud-imu-off',
+      'info:pointcloud-reference',
+    ])
+    expect(codes({ ...pc, wpmlVersion: '1.0.2' })).toEqual([
+      'warn:pointcloud-wpml-version',
+      'info:pointcloud-reference',
+    ])
+    expect(codes(null)).toEqual([])
+    // o tempo das calibracoes entra na bateria de cada voo
+    const flight = r.plan.stats.flightTimeS
+    const battery = (flight + 50) / 60
+    const warns = (p) =>
+      preflightArea({ ...base, batteryMin: battery, pointCloud: p }).some(
+        (i) => i.code === 'battery',
+      )
+    expect(warns({ ...pc, calibrationS: 0 })).toBe(false)
+    expect(warns({ ...pc, calibrationS: 100 })).toBe(true)
+  })
+
+  test('sem os marcadores das linhas (corredor, circular) nao se escreve nada da nuvem', () => {
+    const { params } = exportL3()
+    const bare = { ...params, perWaypoint: null }
+    const xml = buildWaylinesWPML(bare)
+    expect(xml).not.toMatch(/startActionGroup|recordPointCloud/)
+    expect(Number(tag(xml, 'duration')[0])).toBeCloseTo(params.durationS, 1)
+  })
+})

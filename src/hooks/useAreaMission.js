@@ -173,6 +173,8 @@ export function useAreaMission({
       waypointStops: params.waypointStops,
       lineChangeS,
       ...(keepOut ? { keepOut } : {}),
+      // a L3: os extremos úteis de cada linha, para a gravação da nuvem
+      ...(params.pcCoreMarks ? { coreMarks: true } : {}),
     }
     // plano simples, ou um plano por célula com alinhamento global (src/mission/areaPlan.js)
     return withCalibration(planArea(planRing, activeCells, opts), calibration, {
@@ -200,6 +202,7 @@ export function useAreaMission({
     params.bufferM,
     calibration,
     params.waypointStops,
+    params.pcCoreMarks,
     activeCells,
     lineChangeS,
   ])

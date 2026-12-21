@@ -274,7 +274,7 @@ Resultado: por registar. Se uma alternativa for a aceite, os enums do
 catálogo (`src/data/drones.js`) mudam num commit à parte, com esta tabela
 como evidência.
 
-### 5.5 Matrice 400 e magnetómetro (por fazer)
+### 5.5 Matrice 400, Zenmuse L3 e magnetómetro (por fazer)
 
 **O que está provado.** O KMZ do magnetómetro no M300 RTK reproduz a forma
 de um ficheiro que voou (UgCS 5.11, Dezembro de 2026): M300 RTK (60/0) com
@@ -293,7 +293,21 @@ voou ainda.
 | M300 RTK + R3 | 60/0, H20 `42/0`, 1.0.2 | | | | | | por registar |
 | M400 + R3 | 103/0, H30 `82/0`, 1.0.2 | | | | | | por registar; o M400 não aceita a série H20 |
 | M400 + P1 | bloqueado: enums por conhecer | | | | | | falta um ficheiro do Pilot 2 (uma missão de área com a P1) |
-| M400 + L3 | bloqueado: enums e campos de aquisição por conhecer | | | | | | faltam ficheiros do Pilot 2, um por definição alterada (taxa, retornos, varrimento, fotografia) |
+| M400 + L3 | 103/0, L3 `117/1`, 1.0.6; 350 kHz, 16 retornos, não repetitivo, 100 MP | | | | | | por registar; os outros valores de aquisição continuam bloqueados até haver um ficheiro do Pilot 2 com cada um |
+
+**Zenmuse L3.** A exportação reproduz uma rota de área escrita pelo Pilot 2
+no Matrice 400 com a L3 (Dezembro de 2026, WPML 1.0.6; METODOS §11.4). O
+que está verificado sem aeronave: os enums, o `payloadParam`, o grupo de
+arranque e cada grupo de acções das linhas são iguais, texto a texto, aos
+do ficheiro (comparação feita sobre um KMZ gerado; a impressão digital
+fica num teste unitário, sem as coordenadas); cada voo de uma missão
+dividida começa e acaba a gravação; com seguimento de terreno, os
+marcadores ficam nos pontos do plano. Sobre os waypoints do ficheiro, o
+comprimento coincide (7309,3 m) e o tempo do modelo fica 2,5 % abaixo do
+do Pilot 2 (1349,6 s contra 1384,8 s), com a calibração do IMU estimada e
+não medida. O que difere: o modelo é `waypoint` e não `mapping2d`, sem a
+linha de optimização de elevação nem a margem. Falta importar o KMZ no
+comando, confirmar que a L3 grava com as definições declaradas e voar.
 
 No M400 o comando pode recusar a missão se a câmara declarada não for a
 montada; o R3 voa nos pés da aeronave com o suporte do gimbal vazio. Se a

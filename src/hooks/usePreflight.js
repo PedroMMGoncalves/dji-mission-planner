@@ -27,6 +27,7 @@ import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
+import { CALIBRATIONS_PER_FLIGHT, calibrationS } from '../mission/pointCloud.js'
 import { noFlyStripM, routeCrossings } from '../mission/noFly.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
@@ -347,6 +348,27 @@ export function usePreflight({
     if (!p.blocked && !p.standIn) return null
     return { ...p, aircraft: aircraftLabel(aircraft, t), payload: payloadLabel(payload, t) }
   }, [aircraft, payload, t])
+  // a nuvem de pontos da L3 (#77): o que falta confirmar, a calibração do
+  // IMU e o seu tempo por voo, e a versão do WPML contra a do ficheiro
+  const hwPc = hw.wpml?.pointCloud ?? null
+  const pointCloud = useMemo(() => {
+    if (!hwPc || missionMode !== 'area') return null
+    const label = {
+      rate: 'cp.acq.rate',
+      returns: 'cp.acq.returns',
+      scan: 'cp.acq.scan',
+      photo: 'cp.acq.photo',
+    }
+    return {
+      missing: hwPc.missing.map((k) => t(label[k])),
+      imuCalibration: hwPc.imuCalibration,
+      calibrationS: hwPc.imuCalibration
+        ? CALIBRATIONS_PER_FLIGHT * calibrationS(hwPc.calibration, speed)
+        : 0,
+      wpmlVersion: hw.wpmlVersion,
+      wpmlReference: hwPc.wpmlVersion ?? null,
+    }
+  }, [hwPc, missionMode, speed, hw.wpmlVersion, t])
   // levantamento com magnetómetro: o prolongamento que sai do corte, o
   // modelo de tempo e as linhas mais curtas do que dois prolongamentos
   const magnetometer = useMemo(() => {
@@ -502,6 +524,7 @@ export function usePreflight({
         magnetometer,
         noFly,
         flightOverheadS: magnetometer ? magnetometer.overheadMin * 60 : null,
+        pointCloud,
         lidarRange,
         corridorPlan,
         corridorTriggerWarn,
@@ -601,6 +624,7 @@ export function usePreflight({
       pair,
       magnetometer,
       noFly,
+      pointCloud,
       lidarRange,
       corridorRouteOps,
       circularRouteOps,

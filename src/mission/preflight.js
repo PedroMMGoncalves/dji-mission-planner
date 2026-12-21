@@ -115,7 +115,9 @@ function routeTransitS(c) {
  * um magnetómetro). O tempo fixo deixou de incluir o trânsito (#94).
  */
 function offRouteS(c, transitS) {
-  const fixed = Number.isFinite(c.flightOverheadS) ? Math.max(0, c.flightOverheadS) : 0
+  const fixed =
+    (Number.isFinite(c.flightOverheadS) ? Math.max(0, c.flightOverheadS) : 0) +
+    (Number.isFinite(c.pointCloud?.calibrationS) ? Math.max(0, c.pointCloud.calibrationS) : 0)
   return (Number.isFinite(transitS) ? transitS : 0) + fixed
 }
 
@@ -468,6 +470,10 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   at: number[]|null, flight: string|null, transit: number}|null} [c.noFly] zonas a não
  *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86)
  * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
+ * @param {{missing: string[], imuCalibration: boolean, calibrationS: number,
+ *   wpmlVersion: string|null, wpmlReference: string|null}|null} [c.pointCloud] a nuvem de
+ *   pontos da L3 (#77): as definições sem ficheiro de referência, a calibração do IMU e o seu
+ *   tempo por voo, e a versão do WPML do KMZ contra a do ficheiro de referência
  * @param {{minRangeM: number, altitudeM: number}|null} [c.lidarRange] distância mínima de
  *   detecção do LiDAR e a altura de voo
  * @returns {Array<{level: 'block'|'warn'|'info', code: string, params: object}>}
@@ -587,6 +593,7 @@ export function preflightArea(c) {
   out.push(...wpmlVersionItems(c))
   out.push(...customEnumItems(c))
   out.push(...pairItems(c))
+  out.push(...pointCloudItems(c))
   out.push(...noFlyItems(c, tf))
   out.push(...magnetometerItems(c, tf))
   out.push(...lidarRangeItems(c))
@@ -729,7 +736,7 @@ function unverifiedItems(c) {
 
 /**
  * O par aeronave + payload (payloadPair, src/data/drones.js):
- *  - bloqueio quando os enums do par não se conhecem (a Zenmuse P1 e a L3 no
+ *  - bloqueio quando os enums do par não se conhecem (a Zenmuse P1 no
  *    Matrice 400: a DJI não os publica e ainda não há um ficheiro do Pilot 2
  *    que os dê), com o que falta dito na mensagem;
  *  - com uma câmara de substituição (o magnetómetro R3, que a DJI não
@@ -741,7 +748,6 @@ function pairItems(c) {
   if (!p) return []
   const who = { aircraft: p.aircraft ?? '', payload: p.payload ?? '' }
   if (p.blocked === 'm400-p1') return [item('block', 'pair-blocked-m400-p1', who)]
-  if (p.blocked === 'l3-export') return [item('block', 'pair-blocked-l3-export', who)]
   if (p.blocked) return [item('block', 'pair-blocked', who)]
   if (!p.standIn) return []
   const said = { ...who, standIn: p.standIn }
@@ -911,6 +917,34 @@ function customEnumItems(c) {
  * namespace muda (os elementos são os da 1.0.2), e nenhum voo a confirmou
  * ainda — a escolha existe para o ensaio de um comando que recuse a 1.0.2.
  */
+/**
+ * A nuvem de pontos da L3 (#77), exportada como na rota de referência do
+ * Pilot 2 (Matrice 400 + L3, WPML 1.0.6):
+ *  - bloqueio quando uma definição de aquisição não tem valor confirmado
+ *    por um ficheiro (a fronteira da exportação recusa-a também);
+ *  - aviso com a calibração do IMU desligada: a DJI recomenda-a, e nenhum
+ *    ficheiro de referência a tem desligada;
+ *  - aviso quando o KMZ declara outra versão do WPML que não a do ficheiro;
+ *  - nota com o que se reproduz e o que fica de fora (a linha de
+ *    optimização de elevação que o Pilot 2 acrescenta ao fim).
+ */
+function pointCloudItems(c) {
+  const p = c.pointCloud
+  if (!p) return []
+  if (p.missing.length > 0)
+    return [item('block', 'pointcloud-unconfirmed', { settings: p.missing.join(', ') })]
+  const out = []
+  if (!p.imuCalibration) out.push(item('warn', 'pointcloud-imu-off'))
+  if (p.wpmlReference && p.wpmlVersion && p.wpmlVersion !== p.wpmlReference)
+    out.push(item('warn', 'pointcloud-wpml-version', { v: p.wpmlVersion, ref: p.wpmlReference }))
+  out.push(
+    item('info', 'pointcloud-reference', {
+      min: round1((p.imuCalibration ? p.calibrationS : 0) / 60),
+    }),
+  )
+  return out
+}
+
 function wpmlVersionItems(c) {
   const v = c.wpmlVersion
   if (v == null || v === DEFAULT_WPML_VERSION) return []

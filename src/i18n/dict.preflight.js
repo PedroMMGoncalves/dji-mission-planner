@@ -270,9 +270,21 @@ export default {
     pt: 'Exportação por confirmar: a DJI não publica os valores WPML da Zenmuse P1 no Matrice 400, e um KMZ com os do M300 pode ser recusado pelo comando. Falta um ficheiro de referência exportado pelo Pilot 2 com esta combinação. O planeamento (linhas, tempos, fotos) é válido. Para exportar já, escolha o payload «Personalizado» e declare os valores.',
     en: 'Export not yet confirmed: DJI does not publish the WPML values of the Zenmuse P1 on the Matrice 400, and a KMZ with the M300 values may be refused by the controller. A reference file exported by Pilot 2 with this combination is missing. The planning (lines, times, photos) is valid. To export now, choose the “Custom” payload and declare the values.',
   },
-  'preflight.pair-blocked-l3-export': {
-    pt: 'Exportação por confirmar: a DJI não publica os valores WPML da Zenmuse L3, nem os campos do modo de aquisição (taxa de impulsos, retornos, varrimento). Faltam ficheiros de referência exportados pelo Pilot 2 com o Matrice 400 e a L3. O planeamento (faixa, densidade, tempos) é válido.',
-    en: 'Export not yet confirmed: DJI does not publish the WPML values of the Zenmuse L3, nor the acquisition mode fields (pulse rate, returns, scan pattern). Reference files exported by Pilot 2 with the Matrice 400 and the L3 are missing. The planning (swath, density, times) is valid.',
+  'preflight.pointcloud-unconfirmed': {
+    pt: 'Exportação por confirmar: {settings} sem valor confirmado por um ficheiro do Pilot 2. Só os valores da rota de referência (350 kHz, 16 retornos, varrimento não repetitivo, 100 MP) se exportam. Para outro valor, falta uma rota do Pilot 2 com o Matrice 400 e a L3 assim configurada. O planeamento (faixa, densidade, tempos) é válido.',
+    en: 'Export not yet confirmed: {settings} without a value confirmed by a Pilot 2 file. Only the values of the reference route (350 kHz, 16 returns, non-repetitive scan, 100 MP) are exported. For another value, a Pilot 2 route with the Matrice 400 and the L3 so configured is missing. The planning (swath, density, times) is valid.',
+  },
+  'preflight.pointcloud-imu-off': {
+    pt: 'Calibração do IMU desligada: o KMZ não escreve as manobras de calibração no início e no fim da gravação. A DJI recomenda-as para a precisão da trajectória da L3, e nenhuma rota de referência voou sem elas.',
+    en: 'IMU calibration off: the KMZ does not write the calibration manoeuvres at the start and end of recording. DJI recommends them for the trajectory accuracy of the L3, and no reference route has flown without them.',
+  },
+  'preflight.pointcloud-wpml-version': {
+    pt: 'O KMZ declara o WPML {v}, e a rota de referência do Matrice 400 com a L3 foi escrita pelo Pilot 2 com o {ref}. Escolha o {ref} em «Versão do WPML».',
+    en: 'The KMZ declares WPML {v}, and the Matrice 400 + L3 reference route was written by Pilot 2 with {ref}. Choose {ref} in “WPML version”.',
+  },
+  'preflight.pointcloud-reference': {
+    pt: 'L3: as acções seguem a rota de referência do Pilot 2 — gravação da nuvem e fotos por intervalo no troço útil de cada linha, paragem nos extremos e calibração do IMU no início e no fim de cada voo ({min} min por voo, contados nos tempos). A linha de optimização de elevação que o Pilot 2 acrescenta não é incluída.',
+    en: 'L3: the actions follow the Pilot 2 reference route — point-cloud recording and interval photos on the useful stretch of each line, a stop at the ends and IMU calibration at the start and end of each flight ({min} min per flight, counted in the times). The elevation optimisation line that Pilot 2 adds is not included.',
   },
   'preflight.pair-blocked': {
     pt: 'Exportação por confirmar: não se conhecem os valores WPML de {payload} em {aircraft}.',

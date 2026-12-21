@@ -630,7 +630,9 @@ export default function ControlPanel({
   // as escolhas do disparo, tal como o plano as lê
   const triggerMode =
     payload.type === 'camera' || params.triggerMode !== 'waypoint' ? params.triggerMode : 'distance'
-  const stopsShown = (payload.type === 'camera' && params.triggerMode === 'waypoint') || tf
+  // (a L3 pára onde o Pilot 2 pára, sem escolha: pointCloudParams)
+  const stopsShown =
+    !payload.pointCloud && ((payload.type === 'camera' && params.triggerMode === 'waypoint') || tf)
   const stops = params.waypointStops === 'all' ? 'all' : 'corners'
   const headingFixed = params.headingMode === 'fixed'
   // «Paralelas», «Perpend.» e «45°» premidas quando o ângulo é o que dariam

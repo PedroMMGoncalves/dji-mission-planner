@@ -58,6 +58,7 @@ export function preflightFor(missionMode, s) {
     magnetometer = null,
     noFly = null,
     flightOverheadS = null,
+    pointCloud = null,
     lidarRange = null,
     corridorPlan,
     corridorTriggerWarn,
@@ -136,6 +137,7 @@ export function preflightFor(missionMode, s) {
       magnetometer,
       noFly,
       flightOverheadS,
+      pointCloud,
       lidarRange,
     })
   }

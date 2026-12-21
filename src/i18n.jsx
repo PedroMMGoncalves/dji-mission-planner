@@ -167,6 +167,10 @@ const BASE_DICT = {
     en: 'Mission parameter outside the admissible range: check the plan parameters.',
   },
   'export.err.speed-invalid': { pt: 'Velocidade inválida.', en: 'Invalid speed.' },
+  'export.err.pointcloud-unconfirmed': {
+    pt: 'Exportação recusada: há definições de aquisição da L3 sem valor confirmado por um ficheiro do Pilot 2 (veja o preflight).',
+    en: 'Export refused: some L3 acquisition settings have no value confirmed by a Pilot 2 file (see the preflight).',
+  },
   'export.err.wpml-enums-missing': {
     pt: 'Perfil de aeronave/payload sem os enums WPML necessários.',
     en: 'Aircraft/payload profile is missing the required WPML enums.',

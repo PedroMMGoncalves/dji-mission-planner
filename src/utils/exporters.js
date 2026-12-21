@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { routeLengthM } from './geo.js'
 import { clampGimbalPitch } from '../mission/gimbal.js'
+import { CALIBRATIONS_PER_FLIGHT, calibrationS } from '../mission/pointCloud.js'
 
 /**
  * Módulos de exportação:
@@ -171,6 +172,11 @@ export function validateExportParams(params) {
   if (speed > MAX_SPEED_MS) throw new MissionExportError('speed-out-of-range', String(speed))
   if (!wpml || !isNum(wpml.droneEnumValue) || !isNum(wpml.payloadEnumValue)) {
     throw new MissionExportError('wpml-enums-missing')
+  }
+  // a L3: uma definição de aquisição sem valor confirmado por um ficheiro
+  // do Pilot 2 não vai para o ficheiro (pointCloudWpml, src/data/drones.js)
+  if (wpml.pointCloud && wpml.pointCloud.missing?.length) {
+    throw new MissionExportError('pointcloud-unconfirmed', wpml.pointCloud.missing.join(','))
   }
   for (const key of [
     'photoIntervalM',
@@ -637,6 +643,90 @@ export function turnParams(turnMode, dampingDistM = 0) {
 }
 
 /**
+ * A nuvem de pontos da L3 (`wpml.pointCloud`, missionWpml), já validada:
+ * todas as definições com valor confirmado. null nos outros payloads.
+ */
+function pointCloudOf(wpml) {
+  const pc = wpml?.pointCloud
+  return pc && !pc.missing?.length ? pc : null
+}
+
+/**
+ * Grupo de arranque da L3 (`wpml:startActionGroup`), tal como o Pilot 2 o
+ * escreve na rota de referência (#77): o gimbal a −90°, uma espera, o foco
+ * automático calibrado ao centro, outra espera, o foco manual no infinito
+ * e uma última espera. Só no waylines.wpml, que é onde o Pilot 2 o põe.
+ */
+function startActionGroupXml(wpml, pitch) {
+  const idx = wpml.payloadPositionIndex ?? 0
+  const act = (id, func, body) => `        <wpml:action>
+          <wpml:actionId>${id}</wpml:actionId>
+          <wpml:actionActuatorFunc>${func}</wpml:actionActuatorFunc>
+          <wpml:actionActuatorFuncParam>
+${body}
+          </wpml:actionActuatorFuncParam>
+        </wpml:action>`
+  const p = (k, v) => `            <wpml:${k}>${v}</wpml:${k}>`
+  return `
+    <wpml:startActionGroup>
+${[
+  act(
+    0,
+    'gimbalRotate',
+    [
+      p('gimbalHeadingYawBase', 'aircraft'),
+      p('gimbalRotateMode', 'absoluteAngle'),
+      p('gimbalPitchRotateEnable', 1),
+      p('gimbalPitchRotateAngle', pitch),
+      p('gimbalRollRotateEnable', 0),
+      p('gimbalRollRotateAngle', 0),
+      p('gimbalYawRotateEnable', 1),
+      p('gimbalYawRotateAngle', 0),
+      p('gimbalRotateTimeEnable', 0),
+      p('gimbalRotateTime', 10),
+      p('payloadPositionIndex', idx),
+    ].join('\n'),
+  ),
+  act(1, 'hover', p('hoverTime', 1)),
+  act(2, 'setFocusType', [p('cameraFocusType', 'auto'), p('payloadPositionIndex', idx)].join('\n')),
+  act(3, 'hover', p('hoverTime', 0.5)),
+  act(
+    4,
+    'focus',
+    [
+      p('focusX', 0.5),
+      p('focusY', 0.5),
+      p('isPointFocus', 1),
+      p('isInfiniteFocus', 0),
+      p('payloadPositionIndex', idx),
+      p('isCalibrationFocus', 1),
+    ].join('\n'),
+  ),
+  act(
+    5,
+    'setFocusType',
+    [p('cameraFocusType', 'manual'), p('payloadPositionIndex', idx)].join('\n'),
+  ),
+  act(
+    6,
+    'focus',
+    [
+      p('focusX', 0),
+      p('focusY', 0),
+      p('focusRegionWidth', 0),
+      p('focusRegionHeight', 0),
+      p('isPointFocus', 0),
+      p('isInfiniteFocus', 1),
+      p('payloadPositionIndex', idx),
+      p('isCalibrationFocus', 0),
+    ].join('\n'),
+  ),
+  act(7, 'hover', p('hoverTime', 1)),
+].join('\n')}
+    </wpml:startActionGroup>`
+}
+
+/**
  * payloadParam do template: só quando o payload nomeia a lente (`imageFormat`
  * visable | ir | ...), o que importa nos payloads multi-lente — sem ele um
  * levantamento térmico no M4T disparava a grande-angular, que é o que o
@@ -644,6 +734,17 @@ export function turnParams(turnMode, dampingDistM = 0) {
  * ficheiro que voou no M3E.
  */
 function payloadParamXml(wpml) {
+  const pc = pointCloudOf(wpml)
+  if (pc)
+    return `
+    <wpml:payloadParam>
+      <wpml:payloadPositionIndex>${wpml.payloadPositionIndex ?? 0}</wpml:payloadPositionIndex>
+      <wpml:returnMode>${pc.returnMode}</wpml:returnMode>
+      <wpml:samplingRate>${pc.samplingRate}</wpml:samplingRate>
+      <wpml:scanningMode>${pc.scanningMode}</wpml:scanningMode>
+      <wpml:modelColoringEnable>${pc.modelColoringEnable}</wpml:modelColoringEnable>
+      <wpml:photoSize>${pc.photoSize}</wpml:photoSize>
+    </wpml:payloadParam>`
   const fmt = wpml?.imageFormat
   if (typeof fmt !== 'string' || !/^[a-z_,]+$/.test(fmt)) return ''
   return `
@@ -915,6 +1016,9 @@ function buildActionGroups(params) {
   // Um magnetómetro (o MagDrone R3, nos pés da aeronave) ainda menos: a
   // porta do gimbal vai vazia e o KMZ que voou não tinha acção nenhuma.
   const isLidar = sensorType === 'lidar' || sensorType === 'magnetometer'
+  // A L3 grava a nuvem de pontos e tira fotos RGB: as acções saem dos
+  // marcadores do início e do fim útil de cada linha (pointCloudGroups)
+  const pc = sensorType === 'lidar' ? pointCloudOf(wpml) : null
 
   // B2 (revisão da exportação): nos payloads multi-lente a lente vai em cada
   // acção de câmara (`payloadLensIndex` = o `imageFormat` do template); com
@@ -1151,11 +1255,136 @@ ${actions.join('\n')}
         </wpml:actionGroup>`
   }
 
+  // A L3 (#77), como na rota de referência do Pilot 2: no início útil de
+  // cada linha, a gravação da nuvem (startRecord na primeira, com a
+  // calibração do IMU antes; resumeRecord nas outras), o gimbal fixo e as
+  // fotos por intervalo até ao fim útil; no fim útil, a pausa da gravação
+  // (stopRecord na última, com a calibração depois), o fim das fotos e o
+  // gimbal solto. O gimbal mantém-se a cada intervalo (multipleTiming).
+  const pcEndOf = new Map()
+  let pcFirst = -1
+  let pcLast = -1
+  if (pc && Array.isArray(perWaypoint)) {
+    let open = null
+    perWaypoint.forEach((m, i) => {
+      if (m?.pointCloud === 'start') {
+        open = i
+        if (pcFirst < 0) pcFirst = i
+      } else if (m?.pointCloud === 'end' && open != null) {
+        pcEndOf.set(open, i)
+        pcLast = i
+        open = null
+      }
+    })
+  }
+  const pcPitch = pitchOf(params.gimbalPitch ?? -90)
+  const pcInterval = pc ? String(pc.shootIntervalS) : ''
+  const pcAct = (id, func, body = '') => `          <wpml:action>
+            <wpml:actionId>${id}</wpml:actionId>
+            <wpml:actionActuatorFunc>${func}</wpml:actionActuatorFunc>${
+              body
+                ? `
+            <wpml:actionActuatorFuncParam>
+${body}
+            </wpml:actionActuatorFuncParam>`
+                : ''
+            }
+          </wpml:action>`
+  const pcP = (k, v) => `              <wpml:${k}>${v}</wpml:${k}>`
+  const pcIdx = pcP('payloadPositionIndex', payloadIdx)
+  const pcRecord = (op) => [pcP('recordPointCloudOperate', op), pcIdx].join('\n')
+  const pcCalibration = (heading) =>
+    [
+      pcP('calibrationHeading', heading),
+      pcP('calibrationTimes', pc.calibration.times),
+      pcP('calibrationDistance', pc.calibration.distanceM),
+    ].join('\n')
+  const pcRotate = () =>
+    [
+      pcP('gimbalHeadingYawBase', 'aircraft'),
+      pcP('gimbalRotateMode', 'absoluteAngle'),
+      pcP('gimbalPitchRotateEnable', 1),
+      pcP('gimbalPitchRotateAngle', pcPitch),
+      pcP('gimbalRollRotateEnable', 0),
+      pcP('gimbalRollRotateAngle', 0),
+      pcP('gimbalYawRotateEnable', 0),
+      pcP('gimbalYawRotateAngle', 0),
+      pcP('gimbalRotateTimeEnable', 0),
+      pcP('gimbalRotateTime', 10),
+      pcIdx,
+    ].join('\n')
+  const pcGroup = (from, to, trigger, funcs) => {
+    const gid = nextGroupId
+    nextGroupId += 1
+    return `        <wpml:actionGroup>
+          <wpml:actionGroupId>${gid}</wpml:actionGroupId>
+          <wpml:actionGroupStartIndex>${from}</wpml:actionGroupStartIndex>
+          <wpml:actionGroupEndIndex>${to}</wpml:actionGroupEndIndex>
+          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>
+          <wpml:actionTrigger>
+${trigger}
+          </wpml:actionTrigger>
+${funcs.map(([f, body], k) => pcAct(k, f, body)).join('\n')}
+        </wpml:actionGroup>`
+  }
+  const reach = '            <wpml:actionTriggerType>reachPoint</wpml:actionTriggerType>'
+  const pointCloudGroups = (i) => {
+    if (!pc) return ''
+    const out = []
+    const end = pcEndOf.get(i)
+    if (end != null) {
+      const first = i === pcFirst
+      out.push(
+        pcGroup(i, i, reach, [
+          ...(first && pc.imuCalibration ? [['aircraftCalibration', pcCalibration(0)]] : []),
+          ['recordPointCloud', pcRecord(first ? 'startRecord' : 'resumeRecord')],
+        ]),
+        pcGroup(
+          i,
+          end,
+          '            <wpml:actionTriggerType>betweenAdjacentPoints</wpml:actionTriggerType>',
+          [
+            ['gimbalAngleLock', pcIdx],
+            ['gimbalRotate', pcRotate()],
+            [
+              'startTimeLapse',
+              [
+                pcIdx,
+                pcP('useGlobalPayloadLensIndex', 0),
+                pcP('minShootInterval', pcInterval),
+              ].join('\n'),
+            ],
+          ],
+        ),
+        pcGroup(
+          i,
+          end,
+          `            <wpml:actionTriggerType>multipleTiming</wpml:actionTriggerType>
+            <wpml:actionTriggerParam>${pcInterval}</wpml:actionTriggerParam>`,
+          [['gimbalRotate', pcRotate()]],
+        ),
+      )
+    }
+    if (perWaypoint?.[i]?.pointCloud === 'end' && [...pcEndOf.values()].includes(i)) {
+      const last = i === pcLast
+      out.push(
+        pcGroup(i, i, reach, [
+          ['recordPointCloud', pcRecord(last ? 'stopRecord' : 'pauseRecord')],
+          ['stopTimeLapse', pcIdx],
+          ...(last && pc.imuCalibration ? [['aircraftCalibration', pcCalibration(1)]] : []),
+          ['gimbalAngleUnlock', ''],
+        ]),
+      )
+    }
+    return out.join('\n')
+  }
+
   return waypoints.map((_, i) => {
     const pw = perWaypoint?.[i] ?? null
+    const pcGroups = pointCloudGroups(i)
     const pwGroup = pw ? perWaypointGroup(i, pw) : ''
     const even = i + 1 < waypoints.length ? evenGroup(i, pw, perWaypoint?.[i + 1]) : ''
-    return [...(globalGroupsAt.get(i) ?? []), pwGroup, even].filter(Boolean).join('\n')
+    return [...(globalGroupsAt.get(i) ?? []), pcGroups, pwGroup, even].filter(Boolean).join('\n')
   })
 }
 
@@ -1259,7 +1488,16 @@ ${headingParamXml(pw)}
   // devolvia o 100 % e 00:00 do primeiro voo: só uma duração positiva vai tal
   // qual; o resto cai em distância / velocidade, que só é 0 numa rota de
   // comprimento nulo (a velocidade é > 0 na fronteira, logo nunca NaN).
-  const durationOut = isNum(durationS) && durationS > 0 ? durationS : distanceM / speed
+  const routeS = isNum(durationS) && durationS > 0 ? durationS : distanceM / speed
+  // a L3: as duas calibrações do IMU, que o Pilot 2 conta na duração
+  // (só numa rota com os marcadores da gravação: a da área)
+  const pc =
+    params.sensorType === 'lidar' && params.perWaypoint?.some((m) => m?.pointCloud)
+      ? pointCloudOf(params.wpml)
+      : null
+  const durationOut =
+    routeS +
+    (pc?.imuCalibration ? CALIBRATIONS_PER_FLIGHT * calibrationS(pc.calibration, speed) : 0)
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/${wpmlVersionOf(params)}">
@@ -1271,7 +1509,7 @@ ${missionConfigXml(params)}
     <wpml:waylineId>0</wpml:waylineId>
     <wpml:distance>${fmtStat(distanceM)}</wpml:distance>
     <wpml:duration>${fmtStat(durationOut)}</wpml:duration>
-    <wpml:autoFlightSpeed>${speed}</wpml:autoFlightSpeed>
+    <wpml:autoFlightSpeed>${speed}</wpml:autoFlightSpeed>${pc ? startActionGroupXml(params.wpml, clampGimbalPitch(params.gimbalPitch ?? -90, params.wpml.gimbalPitchRange)) : ''}
 ${placemarks}
   </Folder>
 </Document>

@@ -50,8 +50,8 @@ export function useAreaParams({
   // por setParam, pelo que isto só actua quando a aeronave muda por baixo.
   const speed = Math.min(speedRange.max, Math.max(speedRange.min, rawParams.speed))
   const params = useMemo(
-    () => sensorParams(rawParams, sensor.type, speed),
-    [rawParams, sensor.type, speed],
+    () => sensorParams(rawParams, sensor.type, speed, sensor),
+    [rawParams, sensor, speed],
   )
 
   // Mesma regra para o corredor, que tem o seu proprio campo de velocidade: o

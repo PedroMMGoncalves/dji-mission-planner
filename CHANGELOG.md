@@ -46,6 +46,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   100 e 50 m), padrão de varrimento, tamanho da fotografia e calibração do
   IMU. A taxa entra na densidade de pontos e no tecto de altura; as
   escolhas ficam no projecto.
+- **Exportação da Zenmuse L3 no Matrice 400** (#77, #74), a partir de uma
+  rota de área exportada pelo Pilot 2 com este par (WPML 1.0.6): 117/1 na
+  posição 0, o `payloadParam` da aquisição, o grupo de arranque (gimbal e
+  foco), a gravação da nuvem de pontos no troço útil de cada linha
+  (início, pausa, retoma e fim), as fotografias RGB a cada 2 s, a
+  calibração do IMU no início e no fim de cada voo, o prolongamento de
+  30 m e as paragens nos extremos e no início e fim útil. Cada voo de uma
+  missão dividida é uma gravação completa. As duas calibrações (51 s a
+  6,16 m/s) entram na duração, na bateria e na divisão em voos. Só se
+  exportam os valores de aquisição do ficheiro (350 kHz, 16 retornos,
+  varrimento não repetitivo, 100 MP), que passam a ser os de omissão;
+  outro valor bloqueia a exportação e o preflight diz qual. Fica de fora a
+  linha de optimização de elevação que o Pilot 2 acrescenta ao fim.
 
 ### Adicionado (desenho do levantamento magnético)
 
@@ -278,12 +291,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Por confirmar (exportação no Matrice 400)
 
-- **A P1 e a L3 no Matrice 400 planeiam, mas não exportam** (#74, #77). A
-  DJI não publica os valores WPML da P1 neste par nem os da L3, nem os
-  campos do modo de aquisição da L3. O preflight bloqueia a exportação e
-  diz o que falta: ficheiros de referência exportados pelo Pilot 2 com
-  cada combinação. Com a P1, o payload «Personalizado» permite declarar os
+- **A P1 no Matrice 400 planeia, mas não exporta** (#74). A DJI não
+  publica os valores WPML da P1 neste par. O preflight bloqueia a
+  exportação e diz o que falta: um ficheiro de referência exportado pelo
+  Pilot 2 com a P1 no M400. O payload «Personalizado» permite declarar os
   valores à mão.
+- **A L3 exporta só os valores de aquisição de um ficheiro do Pilot 2**
+  (#77). Os outros (100, 1000 e 2000 kHz; 4 e 8 retornos; varrimento
+  linear e em estrela; 25 MP) esperam um ficheiro com cada um. O KMZ da L3
+  não foi ainda importado num comando nem voado.
 - **Nenhum KMZ desta aplicação para o Matrice 400 foi importado num
   comando.** As páginas da DJI não nomeiam o M400 em nenhuma coluna
   «Product Support» dos elementos WPML; a aplicação escreve para ele os

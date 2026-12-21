@@ -171,8 +171,9 @@ export function useHardware({ t }) {
   // (num M300 com payload custom o droneEnumValue continua a ser o do M300);
   // a posição do payload e a versão do WPML são as escolhidas no projecto
   const wpml = useMemo(
-    () => missionWpml(aircraft, payload, custom, { payloadPositionIndex, wpmlVersion }),
-    [aircraft, payload, custom, payloadPositionIndex, wpmlVersion],
+    () =>
+      missionWpml(aircraft, payload, custom, { payloadPositionIndex, wpmlVersion, acquisition }),
+    [aircraft, payload, custom, payloadPositionIndex, wpmlVersion, acquisition],
   )
 
   // tipos de bateria da aeronave (selector da missão)
