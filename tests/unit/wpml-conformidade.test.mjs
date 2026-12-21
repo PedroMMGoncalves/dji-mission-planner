@@ -196,6 +196,11 @@ describe('matriz modos x aeronaves (T2, T3, T4)', () => {
       'area-distancia-m300rtk-p1-ns103',
       'orbita-video-m3e-m3e_wide-ns103',
       'area-blocos-m4t-ns106-1',
+      // Matrice 400 + L3: a nuvem de pontos (#77)
+      'area-l3-m400',
+      'area-l3-terreno-m400',
+      'area-l3-voos-m400-1',
+      'area-l3-voos-m400-2',
     ])
       expect(nomes).toContain(n)
     expect(new Set(nomes).size).toBe(nomes.length)
@@ -205,8 +210,13 @@ describe('matriz modos x aeronaves (T2, T3, T4)', () => {
     for (const c of casos) {
       const { waylines } = ficheiros(c.params)
       const dispara = /takePhoto|startRecord|multipleDistance|multipleTiming/.test(waylines)
-      // sem câmara: o LiDAR e o magnetómetro
-      expect(dispara, c.name).toBe(!['lidar', 'magnetometer'].includes(c.params.sensorType))
+      // sem câmara: o LiDAR e o magnetómetro; a L3 tira as fotos RGB por
+      // intervalo ao longo de cada linha (startTimeLapse, multipleTiming)
+      const pointCloud = Boolean(c.params.wpml?.pointCloud)
+      expect(dispara, c.name).toBe(
+        pointCloud || !['lidar', 'magnetometer'].includes(c.params.sensorType),
+      )
+      if (pointCloud) expect(waylines, c.name).toMatch(/startTimeLapse/)
       const fmt = c.params.wpml?.imageFormat
       const lentes = [...waylines.matchAll(/<wpml:payloadLensIndex>([^<]*)</g)].map((m) => m[1])
       if (dispara && typeof fmt === 'string' && /^[a-z_,]+$/.test(fmt)) {

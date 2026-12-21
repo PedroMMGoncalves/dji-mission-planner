@@ -1607,7 +1607,12 @@ par. Em todos os casos com câmara há disparo (grupo por distância ou por
 tempo, foto no waypoint ou gravação) e a lente escrita (`payloadLensIndex`)
 é a do payload; com LiDAR não há acção de câmara, nem com o magnetómetro
 (M300 RTK e Matrice 400 com o MagDrone R3, área com e sem relevo, com
-curvas coordenadas em todos os waypoints do meio). Os E2E validam cada KMZ
+curvas coordenadas em todos os waypoints do meio). A excepção é a Zenmuse
+L3 no Matrice 400, que tira as fotografias RGB por intervalo ao longo de
+cada linha (§11.4): plana, com relevo e em dois voos. As excepções da L3
+na lista do validador têm por prova a rota de referência do Pilot 2, e o
+`gimbalHeadingYawBase` `aircraft` só é aceite com o payload 117: noutra
+câmara continua a ser o erro E1 da revisão. Os E2E validam cada KMZ
 exportado ao lê-lo (`tests/e2e/kmz.mjs`), e os goldens do smoke levam um
 resumo estrutural (`tests/golden/<cenário>.resumo.json`) que diz o que
 mudou num diff.
@@ -1713,6 +1718,82 @@ buracos (K-B1): um bloco com buracos interiores fica nos avisos da
 função; os recortados na fronteira já fazem parte do contorno. Um caminho
 repetido dentro do ZIP é recusado (`duplicate-file-name`,
 `buildFilesZip`).
+
+### 11.4 Zenmuse L3 no Matrice 400: a gravação da nuvem de pontos
+
+A referência é uma rota de área exportada pelo Pilot 2 no comando do
+Matrice 400 com a L3 (Dezembro de 2026, WPML 1.0.6, #77). O ficheiro não
+está no repositório porque tem a localização de um levantamento. A sua
+impressão digital, que não depende do sítio, está em
+`tests/unit/exportacao-l3.test.mjs`: enums, `payloadParam`, grupo de
+arranque, ordem e parâmetros das acções de cada linha, intervalo das fotos
+e calibração. O Pilot 2 escreve a rota como modelo `mapping2d`. A
+aplicação escreve um modelo `waypoint` com as mesmas acções e a mesma
+forma de rota, e cada grupo de acções que escreve é igual, texto a texto,
+a um grupo do ficheiro de referência.
+
+- **Par e aquisição.** `payloadInfo` 117/1 na posição 0. O
+  `payloadParam` do template leva `returnMode`, `samplingRate`,
+  `scanningMode`, `modelColoringEnable` (1) e `photoSize`. A tradução
+  das escolhas do painel está em `acquisition.wpml` (`drones.js`):
+  350 kHz → 350000, 16 retornos → `sedecupleReturn`, varrimento não
+  repetitivo → `nonRepetitive`, 100 MP → `large`. Só estes valores têm
+  um ficheiro que mostre o que o Pilot 2 escreve, e são os de omissão. Os
+  outros (100, 1000 e 2000 kHz; 4 e 8 retornos; varrimento linear e em
+  estrela; 25 MP) não se exportam: a fronteira recusa-os
+  (`pointcloud-unconfirmed`) e o preflight diz qual falta. Um nome
+  adivinhado poderia ser aceite pelo comando e ignorado pelo sensor, que
+  voaria com outra definição sem aviso.
+- **Arranque** (`startActionGroup`, só no waylines, como no Pilot 2):
+  gimbal a −90° (`gimbalHeadingYawBase` `aircraft`), 1 s de espera, foco
+  automático calibrado no centro da imagem, 0,5 s, foco manual no
+  infinito, 1 s.
+- **Cada linha.** O plano marca o início e o fim do troço útil com dois
+  waypoints (`generateFlightLines` com `coreMarks`) e prolonga a linha
+  30 m para lá de cada um (o prolongamento do Pilot 2; um maior, escrito
+  no painel, fica). Os marcadores passam pelo seguimento de terreno
+  (`mergePhotoWaypoints`) e pela divisão em voos. No início útil, a
+  gravação: `startRecord` na primeira linha do voo, precedida da
+  calibração do IMU, e `resumeRecord` nas outras. Do início ao fim útil
+  (`betweenAdjacentPoints`): `gimbalAngleLock`, `gimbalRotate` a −90° e
+  `startTimeLapse` com 2,001 s de intervalo, e um `multipleTiming` com o
+  mesmo intervalo que repõe o gimbal. No fim útil: `pauseRecord`
+  (`stopRecord` na última linha, seguido da calibração), `stopTimeLapse`
+  e `gimbalAngleUnlock`. Cada voo de uma missão dividida é uma gravação
+  completa, com as duas calibrações.
+- **Calibração do IMU** (`aircraftCalibration`): 3 idas e voltas de 30 m,
+  `calibrationHeading` 0 no início e 1 no fim. Desliga-se na aquisição;
+  o KMZ fica então sem ela e o preflight avisa.
+- **Paragens.** A aeronave pára nos extremos de cada linha e nos dois
+  marcadores, como no Pilot 2 (`waypointStops` `'marks'`). Com
+  seguimento de terreno, os vértices que o relevo acrescenta passam-se sem
+  parar (`passThroughFor`). O painel não oferece a escolha das paragens
+  com a L3.
+- **O que fica de fora.** A linha de optimização de elevação que o Pilot 2
+  acrescenta ao fim da rota (dois waypoints, gimbal a −45°, esperas), que
+  serve a precisão altimétrica da nuvem no `mapping2d`. A margem do
+  `mapping2d`. Os campos `waypointGimbalHeadingParam`, `isRisky` e
+  `waypointWorkType` que o Pilot 2 escreve em cada waypoint. O ângulo de
+  rumo de cada waypoint, que o Pilot 2 escreve mas que o modo
+  `followWayline` não usa. O preflight diz que a linha de elevação não é
+  incluída, e avisa quando o KMZ declara outra versão do WPML que não a
+  1.0.6 do ficheiro.
+
+**Tempo.** A rota conta quatro paragens por linha (dois extremos e dois
+marcadores) com o modelo das inversões (§4, `lineStops`). Cada voo soma
+duas calibrações:
+
+`calibrationS = vezes · (2·d / v + 2·turnCostS(v))`,
+
+ou seja, 51 s a 6,16 m/s com 3 idas e voltas de 30 m. As calibrações
+entram na duração do KMZ, na bateria do preflight e na divisão em voos,
+como tempo fixo por voo (`pcCalibrationS`, o mesmo mecanismo do tempo
+fora das linhas do magnetómetro). Sobre os waypoints da rota de
+referência, o comprimento coincide (7309,3 m) e o modelo dá 1349,6 s
+contra os 1384,8 s do Pilot 2 (−2,5 %). É coerência com o comando, não
+validação: o tempo de uma calibração não foi medido em voo. O
+dimensionamento das células por bateria (mosaico) não conta as duas
+paragens extra por linha.
 
 ## 12. Datums verticais tal como estão implementados
 
@@ -2087,6 +2168,7 @@ tratada.
 | Lado mínimo do mosaico | 10 m | geo.js |
 | Zona a não sobrevoar: distância / faixa sem linhas / anel do contorno | 10 m (1 a 500) / 1,3·m + prolongamento / 1,3·m, sem cruzar 1,05·m | noFly.js |
 | Velocidade validada com o magnetómetro | 10 m/s (aviso acima) | magnetometer.js (`MAG_VALIDATED_SPEED`) |
+| L3: prolongamento mínimo / intervalo das fotos / calibração do IMU | 30 m / 2,00099945068359 s / 3 × 30 m, 2 por voo | drones.js (`acquisition.wpml`), pointCloud.js |
 | Lado por bateria: tecto / piso / arredondamento | distância VLOS da aeronave, ou o valor escrito (≥100) / 50 m / 10 m | defaults.js (`maxSideFor`), geo.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |

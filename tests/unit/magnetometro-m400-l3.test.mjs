@@ -3,7 +3,8 @@
  *
  * O que se verifica aqui e o que se pode verificar sem aeronave:
  *  - o catalogo e os enums de cada par aeronave + payload, e a recusa da
- *    exportacao quando o par nao tem enums conhecidos (P1 e L3 no M400);
+ *    exportacao quando o par nao tem enums conhecidos (P1 no M400; a
+ *    exportacao da L3 tem o seu teste, exportacao-l3.test.mjs);
  *  - a forma do KMZ do magnetometro contra a do ficheiro que voou num M300
  *    (UgCS 5.11): nenhuma accao, curvas coordenadas em todos os waypoints do
  *    meio, amortecimento min(20, troco mais curto / 3), paragem so nos extremos;
@@ -102,15 +103,12 @@ describe('catalogo: Matrice 400, L3 e R3', () => {
     })
   })
 
-  test('P1 no M300 nao muda; P1 e L3 no M400 nao declaram enums e a exportacao recusa', () => {
+  test('P1 no M300 nao muda; P1 no M400 nao declara enums e a exportacao recusa', () => {
     expect(missionWpml(AIRCRAFT.M300RTK, PAYLOADS.P1)).toMatchObject({
       droneEnumValue: 60,
       ...PAYLOADS.P1.wpml,
     })
-    for (const [id, why] of [
-      ['P1', 'm400-p1'],
-      ['L3', 'l3-export'],
-    ]) {
+    for (const [id, why] of [['P1', 'm400-p1']]) {
       const pair = payloadPair(AIRCRAFT.M400, PAYLOADS[id])
       expect(pair, id).toMatchObject({ wpml: null, blocked: why })
       const wpml = missionWpml(AIRCRAFT.M400, PAYLOADS[id])
@@ -398,12 +396,12 @@ describe('R3: parametros, tempo e divisao por linhas', () => {
 
 describe('Zenmuse L3: modos de aquisicao', () => {
   const L3 = PAYLOADS.L3
-  test('omissao: 350 kHz, 4 retornos, linear, ate 300 m', () => {
+  test('omissao: a da rota de referencia do Pilot 2 (350 kHz, 16 retornos, nao repetitivo, 100 MP)', () => {
     expect(lidarAcquisition(L3, null)).toEqual({
       rateKhz: 350,
-      returns: 4,
-      scanMode: 'linear',
-      photoSize: '25mp',
+      returns: 16,
+      scanMode: 'nonRepetitive',
+      photoSize: '100mp',
       imuCalibration: true,
       maxAglM: 300,
       returnsAllowed: [4, 8, 16],
@@ -432,7 +430,12 @@ describe('Zenmuse L3: modos de aquisicao', () => {
     // valores fora do catalogo voltam a omissao
     expect(
       lidarAcquisition(L3, { rateKhz: 777, scanMode: 'x', photoSize: 'y', imuCalibration: 'z' }),
-    ).toMatchObject({ rateKhz: 350, scanMode: 'linear', photoSize: '25mp', imuCalibration: true })
+    ).toMatchObject({
+      rateKhz: 350,
+      scanMode: 'nonRepetitive',
+      photoSize: '100mp',
+      imuCalibration: true,
+    })
   })
 
   test('o FOV de trabalho continua a valer, e as camaras passam intactas', () => {
@@ -468,7 +471,7 @@ describe('preflight: pares, magnetometro e alcance do LiDAR', () => {
   const tfOn = { terrainFollow: { enabled: true }, terrainCovers: true, terrainResult: {} }
 
   test('par bloqueado: bloqueio com o motivo; sem par, nada', () => {
-    for (const why of ['m400-p1', 'l3-export']) {
+    for (const why of ['m400-p1']) {
       const items = preflightArea({
         ...base,
         pair: { aircraft: 'DJI Matrice 400', payload: 'x', blocked: why, standIn: null },

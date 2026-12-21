@@ -1,5 +1,5 @@
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
-import { payloadPair } from '../data/drones.js'
+import { payloadPair, pointCloudWpml } from '../data/drones.js'
 
 /**
  * Os campos WPML da missão (M3-T3 da revisão do código): os da aeronave, os
@@ -27,6 +27,11 @@ import { payloadPair } from '../data/drones.js'
  * A versão do WPML (`wpmlVersion`) é a do namespace dos dois ficheiros,
  * também do projecto (WPML_VERSIONS, src/utils/exporters.js).
  *
+ * Um LiDAR que grava a nuvem de pontos (a L3) leva `pointCloud`: a
+ * aquisição escolhida traduzida para os valores do WPML, com `missing` a
+ * dizer o que nenhum ficheiro do Pilot 2 confirmou (pointCloudWpml); a
+ * exportação recusa enquanto faltar algum.
+ *
  * Função pura, para os testes a importarem sem montar o App.
  * @param {{id?: string, wpml?: object}} aircraft
  * @param {{type?: string, wpml?: object, gimbalPitch?: {min: number, max: number}|null,
@@ -34,14 +39,14 @@ import { payloadPair } from '../data/drones.js'
  * @param {{payloadEnumValue?: number|null, payloadSubEnumValue?: number|null,
  *   droneEnumValue?: number|null, droneSubEnumValue?: number|null,
  *   enumsConfirmed?: boolean}} [custom]
- * @param {{payloadPositionIndex?: number, wpmlVersion?: string}} [opts]
+ * @param {{payloadPositionIndex?: number, wpmlVersion?: string, acquisition?: any}} [opts]
  * @returns {Record<string, any>}
  */
 export function missionWpml(
   aircraft,
   payload,
   custom = {},
-  { payloadPositionIndex = 0, wpmlVersion = DEFAULT_WPML_VERSION } = {},
+  { payloadPositionIndex = 0, wpmlVersion = DEFAULT_WPML_VERSION, acquisition = null } = {},
 ) {
   /** @type {Record<string, any>} */
   const merged = {
@@ -55,6 +60,8 @@ export function missionWpml(
     gimbalPitchRange: payload?.gimbalPitch ?? null,
     imageFormat: payload?.imageFormat ?? null,
   }
+  const pc = pointCloudWpml(payload, acquisition)
+  if (pc) merged.pointCloud = pc
   if (payload?.type === 'custom') {
     const chosen = custom?.enumsConfirmed === true
     merged.payloadEnumValue = chosen ? (custom.payloadEnumValue ?? undefined) : undefined

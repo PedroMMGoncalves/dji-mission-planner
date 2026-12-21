@@ -104,6 +104,25 @@ export const ALLOW = {
     'Folder/name': 'KML 2.2: nome do Folder; o Pilot 2 usa o nome do ficheiro',
     'payloadInfo/payloadSubEnumValue':
       '81 KMZ reais do Pilot 2 (M300 RTK, 2023-2026) escrevem-no; nao documentado',
+    // Zenmuse L3 (#77): o que a rota de referencia do Pilot 2 escreve e a documentacao nao tem
+    'payloadParam/photoSize':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): large, a fotografia de 100 MP',
+    'startActionGroup/action':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): as oito accoes do arranque (gimbal, foco), no waylines',
+    'actionActuatorFuncParam/calibrationHeading':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): aircraftCalibration, 0 no inicio e 1 no fim',
+    'actionActuatorFuncParam/calibrationTimes':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): aircraftCalibration, 3',
+    'actionActuatorFuncParam/calibrationDistance':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): aircraftCalibration, 30 m',
+    'actionActuatorFuncParam/useGlobalPayloadLensIndex':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): startTimeLapse, 0',
+    'actionActuatorFuncParam/minShootInterval':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): startTimeLapse, 2.00099945068359 s',
+    'actionActuatorFuncParam/cameraFocusType':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): setFocusType, auto e manual',
+    'actionActuatorFuncParam/isCalibrationFocus':
+      'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): focus no arranque',
     // so no waylines: o template de uma missao de waypoints do Pilot 2 num M4E
     // escreve o waypointHeadingParam do Placemark sem ele (#50)
     'waypointHeadingParam/waypointHeadingAngleEnable': {
@@ -118,10 +137,39 @@ export const ALLOW = {
   // valores fora do enum da tabela (os payloads: tabela «Enumeration Values
   // of Camera» da pagina de suporte de produtos, actualizada a 2026-10-14)
   values: {
+    // Zenmuse L3 (#77): as accoes e os valores da rota de referencia do Pilot 2
+    'action/actionActuatorFunc': {
+      recordPointCloud:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+      aircraftCalibration:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+      gimbalAngleLock:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+      gimbalAngleUnlock:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+      startTimeLapse:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+      stopTimeLapse:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+      setFocusType:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): no grupo de arranque',
+    },
+    'actionActuatorFuncParam/gimbalHeadingYawBase@gimbalRotate': {
+      // so na L3: noutra camera continua a ser o erro E1 da revisao
+      aircraft: {
+        why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): em todos os gimbalRotate da L3',
+        payload: [117],
+      },
+    },
+    'payloadParam/returnMode': {
+      sedecupleReturn:
+        'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): 16 retornos',
+    },
     'payloadInfo/payloadEnumValue': {
       50: 'Zenmuse P1 (e o payload proprio por omissao): 15 KMZ reais do Pilot 2 num M300 escrevem 50/1; a tabela viva nao tem a P1 nem payloads PSDK, e a importacao no comando esta por confirmar (VALIDACAO 5.4)',
       65535:
         'Mapper+ (PSDK): 66 KMZ reais do Pilot 2 num M300 escrevem 65535/0; a tabela de 2024 dava 65534, a viva nao tem payloads PSDK; importacao por confirmar (VALIDACAO 5.4)',
+      117: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): 117/1; a tabela viva nao tem a L3',
     },
     // a tabela EN do imageFormat escreve `visible`; a CN do imageFormat, o
     // payloadLensIndex (EN e CN) e os ficheiros reais do Matrice 4 escritos
@@ -287,6 +335,105 @@ export const ALLOW = {
       before: 'gimbalRotateMode',
       why: 'tabela do hover (common-element.md, seccao #hover): hoverTime e o unico parametro; os exemplos nao tem hover',
     },
+    // Zenmuse L3 (#77): a ordem da rota de referência do Pilot 2
+    {
+      file: 'waylines',
+      parent: 'Folder',
+      name: 'startActionGroup',
+      after: 'autoFlightSpeed',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): entre autoFlightSpeed e o primeiro Placemark',
+    },
+    {
+      file: '*',
+      parent: 'actionActuatorFuncParam',
+      name: 'calibrationHeading',
+      before: 'gimbalRotateMode',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): aircraftCalibration (calibrationHeading, calibrationTimes, calibrationDistance)',
+    },
+    {
+      file: '*',
+      parent: 'actionActuatorFuncParam',
+      name: 'calibrationTimes',
+      after: 'calibrationHeading',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
+    {
+      file: '*',
+      parent: 'actionActuatorFuncParam',
+      name: 'calibrationDistance',
+      after: 'calibrationTimes',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
+    {
+      file: '*',
+      parent: 'actionActuatorFuncParam',
+      name: 'recordPointCloudOperate',
+      before: 'gimbalRotateMode',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): recordPointCloud (recordPointCloudOperate, payloadPositionIndex)',
+    },
+    {
+      file: '*',
+      parent: 'actionActuatorFuncParam',
+      name: 'minShootInterval',
+      after: 'useGlobalPayloadLensIndex',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): startTimeLapse (payloadPositionIndex, useGlobalPayloadLensIndex, minShootInterval)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'cameraFocusType',
+      before: 'gimbalRotateMode',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): setFocusType (cameraFocusType, payloadPositionIndex)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'focusX',
+      before: 'gimbalRotateMode',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): focus (focusX, focusY, [focusRegionWidth, focusRegionHeight,] isPointFocus, isInfiniteFocus, payloadPositionIndex, isCalibrationFocus)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'focusY',
+      after: 'focusX',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'focusRegionWidth',
+      after: 'focusY',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'focusRegionHeight',
+      after: 'focusRegionWidth',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'isPointFocus',
+      after: ['focusRegionHeight', 'focusY'],
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'isInfiniteFocus',
+      after: 'isPointFocus',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
+    {
+      file: 'waylines',
+      parent: 'actionActuatorFuncParam',
+      name: 'isCalibrationFocus',
+      after: 'payloadPositionIndex',
+      why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5)',
+    },
     {
       file: '*',
       parent: 'actionTrigger',
@@ -298,7 +445,9 @@ export const ALLOW = {
 }
 
 /*
- * Cada excepção é um texto (a prova) ou { why, file?, open? }. `open` marca
+ * Cada excepção é um texto (a prova) ou { why, file?, open?, payload? }.
+ * `payload` restringe um valor aos payloads (payloadEnumValue) da prova: o
+ * que a L3 escreve não passa a valer nas outras câmaras. `open` marca
  * uma divergência aberta: a aplicação escreve o que a documentação viva não
  * aceita e ainda não há prova de que o comando o aceite — fica listada com a
  * referência da documentação, contada no teste e no relatório, até alguém a
@@ -314,9 +463,10 @@ function undocumentedAircraft(model) {
   USED.add(`aircraft|${model}`)
   return true
 }
-function allowFor(section, id, sub) {
+function allowFor(section, id, sub, payload = null) {
   const box = ALLOW[section][id]
-  const v = sub === undefined ? box : box?.[sub]
+  let v = sub === undefined ? box : box?.[sub]
+  if (v && typeof v === 'object' && v.payload && !v.payload.includes(Number(payload))) v = null
   if (v) USED.add(sub === undefined ? `${section}|${id}` : `${section}|${id}|${sub}`)
   return v
 }
@@ -548,7 +698,7 @@ function validateFile(xml, fileKind, aircraft, errors) {
       // listas («wide,ir»): cada valor no enum
       const list = /list/i.test(`${doc.type} ${doc.unit ?? ''} ${doc.description}`)
       for (const v of list ? text.split(',') : [text])
-        if (!doc.values.includes(v) && !allowFor('values', id, v))
+        if (!doc.values.includes(v) && !allowFor('values', id, v, enums.payload))
           errors.push({
             code: 'enum',
             file: fileKind,

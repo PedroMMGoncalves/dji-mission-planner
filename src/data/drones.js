@@ -346,8 +346,10 @@ export const PAYLOADS = {
     // recommended flight altitude below 500, 300, 100 and 50 m; minimum
     // effective detection distance 10 m. Two 100 MP RGB cameras (photo
     // 12288x8192 or 6144x4096). Matrice 400 only, on the L3 single gimbal
-    // connector. The WPML side is not published: no payload enum, no LiDAR
-    // element for the M400 (byAircraft.blocked).
+    // connector. The WPML side is not published; what the export writes
+    // comes from an area route created and exported by DJI Pilot 2 on an
+    // M400 with the L3 (2026-12-21, #77): payload 117/1 at position 0,
+    // WPML 1.0.6, and the acquisition values in acquisition.wpml.
     id: 'L3',
     label: 'Zenmuse L3',
     desc: 'Zenmuse L3 — LiDAR 1535 nm + 2 × RGB 100 MP',
@@ -358,6 +360,10 @@ export const PAYLOADS = {
     maxPrr: 350000, // the default pulse rate; withAcquisition sets the chosen one
     maxAglM: 300, // ceiling of the default pulse rate; idem
     minRangeM: 10,
+    // records a point cloud: the export writes the recordPointCloud,
+    // aircraftCalibration and time-lapse photo actions of the reference
+    // route (src/utils/exporters.js, pointCloudGroups)
+    pointCloud: true,
     acquisition: {
       rates: [
         { khz: 100, returns: [4, 8, 16], maxAglM: 500 },
@@ -367,17 +373,37 @@ export const PAYLOADS = {
       ],
       scanModes: ['linear', 'star', 'nonRepetitive'],
       photoSizes: ['25mp', '100mp'],
-      // the program's starting point, not Pilot 2's (unknown until we hold
-      // a route exported with the defaults)
+      // the values of the Pilot 2 reference route (#77); whether they are
+      // Pilot 2's own defaults or what was left from a previous mission is
+      // not known
       defaults: {
         rateKhz: 350,
-        returns: 4,
-        scanMode: 'linear',
-        photoSize: '25mp',
+        returns: 16,
+        scanMode: 'nonRepetitive',
+        photoSize: '100mp',
         imuCalibration: true,
       },
+      // The WPML value of each setting, only where a Pilot 2 file shows it.
+      // The names do not follow the published series (16 returns is
+      // "sedecupleReturn"), so the others are not guessed: a setting without
+      // a value here blocks the export (pointCloudWpml, preflight).
+      wpml: {
+        rates: { 350: 350000 },
+        returns: { 16: 'sedecupleReturn' },
+        scanModes: { nonRepetitive: 'nonRepetitive' },
+        photoSizes: { '100mp': 'large' },
+        // the time-lapse interval of the RGB photos with 100 MP photos
+        shootIntervalS: 2.00099945068359,
+        // aircraftCalibration: three passes of 30 m, at the start of the
+        // first line and at the end of the last
+        calibration: { times: 3, distanceM: 30 },
+        // straight run past each end of a line (Pilot 2 writes 30 m)
+        lineExtensionM: 30,
+        // the WPML version Pilot 2 wrote the reference route with
+        wpmlVersion: '1.0.6',
+      },
     },
-    byAircraft: { M400: { wpml: null, blocked: 'l3-export' } },
+    byAircraft: { M400: { wpml: { payloadEnumValue: 117, payloadSubEnumValue: 1 } } },
   },
 
   R3: {
@@ -484,6 +510,47 @@ export function lidarAcquisition(payload, tuning) {
 }
 
 /**
+ * The WPML side of a LiDAR that records a point cloud (the L3): the
+ * acquisition settings translated into the values of the template's
+ * payloadParam, the calibration and the photo interval, and `missing`,
+ * the settings with no value confirmed by a Pilot 2 file ('rate',
+ * 'returns', 'scan', 'photo'). null for other payloads.
+ * @param {any} payload
+ * @param {ReturnType<typeof lidarAcquisition>} acq
+ * @returns {{samplingRate: number|null, returnMode: string|null,
+ *   scanningMode: string|null, photoSize: string|null, modelColoringEnable: number,
+ *   imuCalibration: boolean, calibration: {times: number, distanceM: number},
+ *   shootIntervalS: number, lineExtensionM: number, wpmlVersion: string,
+ *   missing: string[]}|null}
+ */
+export function pointCloudWpml(payload, acq) {
+  const w = payload?.acquisition?.wpml
+  if (!payload?.pointCloud || !w || !acq) return null
+  const samplingRate = w.rates[acq.rateKhz] ?? null
+  const returnMode = w.returns[acq.returns] ?? null
+  const scanningMode = w.scanModes[acq.scanMode] ?? null
+  const photoSize = w.photoSizes[acq.photoSize] ?? null
+  const missing = []
+  if (samplingRate == null) missing.push('rate')
+  if (returnMode == null) missing.push('returns')
+  if (scanningMode == null) missing.push('scan')
+  if (photoSize == null) missing.push('photo')
+  return {
+    samplingRate,
+    returnMode,
+    scanningMode,
+    photoSize,
+    modelColoringEnable: 1,
+    imuCalibration: acq.imuCalibration,
+    calibration: { ...w.calibration },
+    shootIntervalS: w.shootIntervalS,
+    lineExtensionM: w.lineExtensionM,
+    wpmlVersion: w.wpmlVersion,
+    missing,
+  }
+}
+
+/**
  * The payload as it flies with the project's tuning: a LiDAR with its
  * working FOV (effectiveFov) and, when it has acquisition modes, the pulse
  * rate chosen (`maxPrr`, pts/s, for the density estimate) and that rate's
@@ -500,6 +567,8 @@ export function withAcquisition(payload, tuning) {
     ...payload,
     ...(fov ? { effectiveFov: fov } : {}),
     ...(acq ? { maxPrr: acq.rateKhz * 1000, maxAglM: acq.maxAglM } : {}),
+    // the route of a point-cloud LiDAR depends on the IMU calibration
+    ...(acq && payload.pointCloud ? { imuCalibration: acq.imuCalibration } : {}),
   }
 }
 

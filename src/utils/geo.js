@@ -118,8 +118,21 @@ export function intermediateStops(perLine) {
 }
 
 /**
+ * Paragens intermédias de uma faixa de `n` waypoints: todas com 'all'; com
+ * 'marks' (a L3, #77), as duas do início e do fim útil, como no Pilot 2 —
+ * os vértices do relevo passam-se sem parar; nenhuma com 'corners'.
+ */
+export function lineStops(n, policy) {
+  const inner = Math.max(0, n - 2)
+  if (policy === 'all') return inner
+  if (policy === 'marks') return Math.min(2, inner)
+  return 0
+}
+
+/**
  * Comprimento e tempo de uma rota de faixas: deslocamento, n−1 inversões e,
- * com `waypointStops` 'all', as paragens nos pontos intermédios. Sem
+ * com `waypointStops` 'all', as paragens nos pontos intermédios (com
+ * 'marks', as duas do troço útil de cada faixa, lineStops). Sem
  * `perLine`, duas por faixa. Em 'corners' é exactamente routeStats.
  */
 export function stripRouteStats(
@@ -135,8 +148,12 @@ export function stripRouteStats(
     }
   }
   const base = routeStats(waypoints, { speed, turns: lineCount - 1 })
-  if (waypointStops !== 'all' || base.flightTimeS == null) return base
-  const n = intermediateStops(perLine ?? Array(lineCount).fill(2))
+  if ((waypointStops !== 'all' && waypointStops !== 'marks') || base.flightTimeS == null)
+    return base
+  const n = (perLine ?? Array(lineCount).fill(2)).reduce(
+    (s, k) => s + lineStops(k, waypointStops),
+    0,
+  )
   return { ...base, flightTimeS: base.flightTimeS + stopCostS(n, speed) }
 }
 
@@ -261,7 +278,19 @@ export function resolveSensor(payload, customSensor) {
     }
   }
   if (payload.type === 'lidar') {
-    return { type: 'lidar', fov: payload.effectiveFov ?? payload.fov }
+    // um LiDAR que grava a nuvem de pontos (a L3) leva a calibração do IMU,
+    // que muda a forma da rota e o tempo de cada voo (sensorParams)
+    return payload.pointCloud
+      ? {
+          type: 'lidar',
+          fov: payload.effectiveFov ?? payload.fov,
+          pointCloud: {
+            imuCalibration: payload.imuCalibration !== false,
+            calibration: payload.acquisition?.wpml?.calibration ?? null,
+            lineExtensionM: payload.acquisition?.wpml?.lineExtensionM ?? 0,
+          },
+        }
+      : { type: 'lidar', fov: payload.effectiveFov ?? payload.fov }
   }
   // sem óptica nem feixe: as linhas espaçam-se à mão
   if (payload.type === 'magnetometer') return { type: 'magnetometer' }
@@ -1033,6 +1062,10 @@ export function generateFlightLines(ring, options) {
     // sua margem, src/mission/noFly.js): limitam o prolongamento que dá às
     // linhas de controlo o comprimento mínimo
     keepOut = null,
+    // LiDAR que grava a nuvem de pontos (a L3, #77): o início e o fim útil
+    // de cada linha passam a waypoints, marcados para as acções de gravação
+    // (perWaypoint { pointCloud: 'start' | 'end' }), como na rota do Pilot 2
+    coreMarks = false,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
   // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
@@ -1453,10 +1486,11 @@ export function generateFlightLines(ring, options) {
   const waypoints = []
   let perLine = null
   let perWaypoint = null
-  if (perWaypointPhotos && lines.length > 0) {
+  const marks = coreMarks && !perWaypointPhotos
+  if ((perWaypointPhotos || marks) && lines.length > 0) {
     perLine = []
     perWaypoint = []
-    const coreRot = cores.map(([a, b]) => passPoints(a, b, photoIntervalM))
+    const coreRot = cores.map(([a, b]) => (marks ? [a, b] : passPoints(a, b, photoIntervalM)))
     const back = turf.transformRotate(turf.multiPoint(coreRot.flat()), -delta, { pivot })
     const corePts = back.geometry.coordinates
     let ci = 0
@@ -1465,8 +1499,10 @@ export function generateFlightLines(ring, options) {
       ci += coreRot[i].length
       const start = waypoints.length
       if (overshootM > 0) waypoints.push(seg[0])
-      pts.forEach((p) => {
-        perWaypoint[waypoints.length] = { actions: ['takePhoto'] }
+      pts.forEach((p, k) => {
+        perWaypoint[waypoints.length] = marks
+          ? { pointCloud: k === 0 ? 'start' : 'end' }
+          : { actions: ['takePhoto'] }
         waypoints.push(p)
       })
       if (overshootM > 0) waypoints.push(seg[1])
@@ -1512,7 +1548,7 @@ export function generateFlightLines(ring, options) {
   if (countPhotos && lines.length > 0) photoCount += Math.floor(groupLenM / photoIntervalM) + 1
 
   // B: no modo foto-por-waypoint, fotos = marcadores takePhoto
-  if (perWaypoint) photoCount = perWaypoint.reduce((n) => n + 1, 0)
+  if (perWaypoint && perWaypointPhotos) photoCount = perWaypoint.reduce((n) => n + 1, 0)
 
   const { pathLengthM, flightTimeS } = stripRouteStats(waypoints, {
     speed,
@@ -1629,10 +1665,13 @@ export function normalizeWaypointStops(value) {
  * número de waypoints do grupo da faixa i; com seguimento de terreno os
  * primeiros `perLink[i]` são pontos da ligação que conduz a ela, e o início
  * da faixa vem a seguir. Devolve null com 'all' ou sem pontos intermédios —
- * e a exportação fica então igual à de sempre.
+ * e a exportação fica então igual à de sempre. Com 'marks' (a L3, #77), os
+ * waypoints com um marcador da nuvem de pontos em `perWaypoint` também
+ * param; sem `perWaypoint`, todos param.
  */
-export function passThroughFor(perLine, perLink = null, policy = 'corners') {
-  if (policy !== 'corners' || !Array.isArray(perLine)) return null
+export function passThroughFor(perLine, perLink = null, policy = 'corners', perWaypoint = null) {
+  const marks = policy === 'marks' && Array.isArray(perWaypoint)
+  if ((policy !== 'corners' && !marks) || !Array.isArray(perLine)) return null
   const out = []
   let offset = 0
   let any = false
@@ -1640,7 +1679,7 @@ export function passThroughFor(perLine, perLink = null, policy = 'corners') {
     const start = offset + (perLink?.[i] ?? 0)
     const end = offset + n - 1
     for (let k = offset; k <= end; k++) {
-      out[k] = k !== start && k !== end
+      out[k] = k !== start && k !== end && !(marks && perWaypoint[k]?.pointCloud)
       if (out[k]) any = true
     }
     offset += n
@@ -1994,9 +2033,9 @@ export function splitIntoBlocks(plan, options) {
     return (2 * turf.distance(basePoint, firstPoint, { units: 'meters' })) / v
   }
 
-  // paragens nos pontos intermédios da faixa li (só com 'all')
-  const stopsS = (li) =>
-    waypointStops === 'all' ? stopCostS(Math.max(0, (plan.perLine?.[li] ?? 2) - 2), v) : 0
+  // paragens nos pontos intermédios da faixa li (com 'all', ou as do troço
+  // útil com 'marks')
+  const stopsS = (li) => stopCostS(lineStops(plan.perLine?.[li] ?? 2, waypointStops), v)
 
   const blocks = []
   let cur = null

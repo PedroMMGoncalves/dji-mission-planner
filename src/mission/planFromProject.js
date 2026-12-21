@@ -80,7 +80,7 @@ export function planMissionFromProject(
   const speed = Math.min(range.max, Math.max(range.min, rawParams.speed))
   // o que o sensor impõe aos parâmetros (magnetómetro: espaçamento manual,
   // prolongamento do corte, sem disparo) e o seu modelo de tempo
-  const params = sensorParams(rawParams, sensor.type, speed)
+  const params = sensorParams(rawParams, sensor.type, speed, sensor)
   const { lineChangeS, overheadS } = timeModelFor(params, sensor.type)
   const footprint = computeFootprint(sensor, params.altitude)
   const spacingM =
@@ -229,6 +229,7 @@ export function planMissionFromProject(
             cellHoles: activeCellHoles,
             waypointStops: params.waypointStops,
             lineChangeS,
+            ...(params.pcCoreMarks ? { coreMarks: true } : {}),
           }),
           calibrationFor(params, sensor.type),
           { speed, lineChangeS },

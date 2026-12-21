@@ -28,6 +28,7 @@ import {
   stripRouteStats,
 } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { pointCloudParams } from './pointCloud.js'
 
 /** Amortecimento das curvas coordenadas (m), o do ficheiro de referência. */
 export const MAG_TURN_DAMPING_M = 20
@@ -73,8 +74,13 @@ export function magOvershootM(cutS, speed) {
  * @param {Record<string, any>} params parâmetros de voo (DEFAULT_PARAMS)
  * @param {string} sensorType
  * @param {number} speed velocidade efectiva (já limitada à aeronave)
+ * @param {{pointCloud?: any}|null} [sensor] o sensor resolvido: um LiDAR
+ *   que grava a nuvem de pontos (a L3) impõe a forma da rota do Pilot 2
+ *   (pointCloudParams, src/mission/pointCloud.js)
  */
-export function sensorParams(params, sensorType, speed) {
+export function sensorParams(params, sensorType, speed, sensor = null) {
+  if (sensorType === 'lidar' && sensor?.pointCloud)
+    return pointCloudParams(params, sensor.pointCloud, speed)
   if (!isMagnetometer(sensorType)) return params
   const every = Math.max(0, Math.floor(Number(params.magControlEvery) || 0))
   const spacingM = Math.max(1, Number(params.manualSpacing) || 0)
@@ -107,7 +113,12 @@ export function sensorParams(params, sensorType, speed) {
  * @returns {{lineChangeS: number|null, overheadS: number, groundS: number}}
  */
 export function timeModelFor(params, sensorType) {
-  if (!isMagnetometer(sensorType)) return { lineChangeS: null, overheadS: 0, groundS: 0 }
+  // a L3: as duas calibrações do IMU de cada voo são tempo fixo, que gasta
+  // bateria (pointCloudParams)
+  if (!isMagnetometer(sensorType)) {
+    const cal = Number(params?.pcCalibrationS)
+    return { lineChangeS: null, overheadS: cal > 0 ? cal : 0, groundS: 0 }
+  }
   return {
     lineChangeS: Math.max(0, Number(params.magLineChangeS) || 0),
     // descolagem, subida, descida e aterragem: gasta bateria. O trânsito à
