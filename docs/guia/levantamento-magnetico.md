@@ -64,6 +64,8 @@ Vem ligado. Carregue em «Escolher no mapa» para marcar o centro (Esc cancela).
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
 - Sem ponto marcado, a missão sai sem o voo de calibração, e o painel diz isso.
 
+**Linhas nos dois sentidos.** Este interruptor, na mesma gaveta, faz voar duas linhas também ao contrário no início do primeiro voo, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
+
 A aplicação não comanda a inclinação da aeronave: as inclinações do oito são só as das curvas.
 
 ## 6. Tempo de cada voo
@@ -85,7 +87,7 @@ O cartão 7 mostra o tempo no ar do voo mais longo contra o tempo útil, com a r
 ## 7. Exportar
 
 - «Exportar» dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida.
-- «Tabela das linhas (CSV)», no grupo «Modelo de tempo», dá um ficheiro para o programa de processamento: uma entrada por linha, com o voo e o KMZ a que pertence, o tipo (`line`, `control`, `repeat`, `calibration`), os extremos da parte útil, o rumo, os comprimentos, a altura média planeada sobre o terreno (`height_agl_m`) e a velocidade, e no fim as alturas mínima, máxima e pedida (`height_min_m`, `height_max_m`, `height_req_m`). Só existe com o seguimento de terreno ligado.
+- «Tabela das linhas (CSV)», no grupo «Modelo de tempo», dá um ficheiro para o programa de processamento: uma entrada por linha, com o voo e o KMZ a que pertence, o tipo (`line`, `control`, `repeat`, `calibration`, `reciprocal`), os extremos da parte útil, o rumo, os comprimentos, a altura média planeada sobre o terreno (`height_agl_m`) e a velocidade, e no fim as alturas mínima, máxima e pedida (`height_min_m`, `height_max_m`, `height_req_m`). Só existe com o seguimento de terreno ligado.
 
 Guarde a tabela junto dos dados de cada dia: é ela que diz ao processamento que linha é qual.
 
@@ -96,7 +98,7 @@ A «Checklist de campo» tem um grupo para o magnetómetro. O essencial:
 - sensor bem fixo ao trem;
 - estação base no mesmo ponto, a gravar em hora UTC do primeiro ao último voo;
 - não voar com tempestade geomagnética (Kp 5 ou mais);
-- uma linha voada nos dois sentidos no início da campanha, para medir o erro de rumo que a calibração deixou;
+- «Linhas nos dois sentidos» ligado no primeiro dia da campanha;
 - cerca de um minuto pousado a gravar antes e depois de cada voo;
 - descolagem do ponto marcado como base.
 

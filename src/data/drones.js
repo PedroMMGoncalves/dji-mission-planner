@@ -1,3 +1,5 @@
+import { sensorCaps } from './sensorTypes.js'
+
 /**
  * Hardware dictionary — aircraft and payloads, decoupled (T1.1).
  *
@@ -1007,7 +1009,7 @@ export function droneForAircraft(drone, aircraftId) {
  * modos. A lista de payloads de cada modo mostra só os do seu tipo.
  * @param {{type?: string}|null|undefined} payload
  */
-export const isGeophysical = (payload) => payload?.type === 'magnetometer'
+export const isGeophysical = (payload) => sensorCaps(payload?.type).geophysical
 
 /**
  * Os payloads de uma aeronave do tipo pedido.

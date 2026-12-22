@@ -443,7 +443,7 @@ export function usePreflight({
       calibration: {
         on: Boolean(params.magCalibration),
         placed: Boolean(params.magCalPlaced),
-        applied: (planOk?.calLines ?? 0) > 0,
+        applied: (planOk?.calFigure ?? planOk?.calLines ?? 0) > 0,
         // distância à área: um ponto esquecido de outra área ia no 1.º voo (#139)
         distanceM:
           params.magCalPlaced && geom.ring
@@ -452,6 +452,8 @@ export function usePreflight({
         sideM: params.magCalSideM,
         heightM: Math.max(params.altitude, params.magCalHeightM),
       },
+      // pedidas, e no plano (três linhas em serpentina, uma só peça)
+      reciprocalMissing: Boolean(params.magReciprocal) && !planOk?.reciprocalOf,
       flights: blocks?.length ?? 1,
       // voos que o nivelamento não consegue ligar entre si (#142)
       flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,

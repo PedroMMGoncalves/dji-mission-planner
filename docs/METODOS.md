@@ -2258,6 +2258,15 @@ do levantamento, e a descida reparte-se por toda a ligação até à primeira
 linha (#144). A manobra dá os quatro rumos e as inclinações das curvas nos
 dois sentidos; não dá inclinações comandadas, que o WPML não tem.
 
+**Linhas nos dois sentidos (#147).** Opcional (`withReciprocal`): a segunda
+e a terceira linhas do primeiro voo voam-se primeiro ao contrário, depois da
+figura e à altura do levantamento, e a seguir no seu sítio e sentido. A
+diferença entre as duas passagens mede o erro de rumo que a calibração
+deixou. São duas, e não uma, para a aeronave chegar à primeira linha pelo
+lado certo sem inverter sobre a própria linha. Na tabela têm o tipo
+`reciprocal` e a `plan_line` da linha que repetem; não entram nos
+cruzamentos nem na ligação entre voos.
+
 **O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
 (8 por omissão desde #134) e a uma a duas linhas de sobreposição são regras
 práticas: a aplicação

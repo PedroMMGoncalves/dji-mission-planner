@@ -653,6 +653,9 @@
           "type": "number",
           "minimum": 0
         },
+        "magReciprocal": {
+          "type": "boolean"
+        },
         "magCalibration": {
           "description": "Magnetometro: voo de calibracao a cabeca do primeiro voo.",
           "type": "boolean"

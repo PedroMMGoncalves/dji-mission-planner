@@ -1,4 +1,5 @@
 import * as turf from '@turf/turf'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { STRIP_OVERLAP_EPS_M, decomposeCells, orderCells } from './gridRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 
@@ -309,7 +310,7 @@ export function resolveSensor(payload, customSensor) {
       : { type: 'lidar', fov: payload.effectiveFov ?? payload.fov }
   }
   // sem óptica nem feixe: as linhas espaçam-se à mão
-  if (payload.type === 'magnetometer') return { type: 'magnetometer' }
+  if (sensorCaps(payload.type).noOptics) return { type: payload.type }
   if (customSensor.mode === 'lidar') {
     return { type: 'lidar', fov: customSensor.fov }
   }
@@ -333,8 +334,8 @@ export function resolveSensor(payload, customSensor) {
  * LiDAR (por FOV): faixa = 2 × altitude × tan(FOV/2); não existe "along".
  */
 export function computeFootprint(sensor, altitude) {
-  // um magnetómetro não tem pegada: o espaçamento é o escrito pelo operador
-  if (sensor.type === 'magnetometer') return { across: null, along: null }
+  // um sensor geofísico não tem pegada: o espaçamento é o escrito pelo operador
+  if (sensorCaps(sensor.type).noOptics) return { across: null, along: null }
   if (sensor.type === 'lidar') {
     const fovRad = (sensor.fov * Math.PI) / 180
     return { across: 2 * altitude * Math.tan(fovRad / 2), along: null }
@@ -2264,7 +2265,10 @@ export function splitIntoBlocks(plan, options) {
       // (nunca o voo inteiro, e nunca entre faixas e linhas de controlo)
       if (nOverlap > 0 && li < tieFrom) {
         const prevSurvey = surveyOf(prev.lines)
-        const k = Math.min(nOverlap, prevSurvey.length - 1)
+        // (salvo o primeiro voo que a calibração ou as linhas nos dois
+        // sentidos deixaram com uma só linha: sem controlo, repete-se, #147)
+        const lone = prevSurvey.length === 1 && prev.lines.length > 1
+        const k = lone ? 1 : Math.min(nOverlap, prevSurvey.length - 1)
         let take = k > 0 ? prevSurvey.slice(-k) : []
         // #100: as linhas repetidas só entram se couberem com a linha nova
         // (se nem a linha nova cabe sozinha, o voo já passa do tempo útil

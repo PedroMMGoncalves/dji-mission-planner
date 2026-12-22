@@ -1009,6 +1009,7 @@ function magDesignItems(m) {
     out.push(item('warn', 'mag-control-few', { n: m.underCrossed, total: m.surveyLines }))
   if (m.flightGroups > 1)
     out.push(item('warn', 'mag-flights-unlinked', { n: m.flights, groups: m.flightGroups }))
+  if (m.reciprocalMissing) out.push(item('warn', 'mag-reciprocal-missing'))
   if (!m.margin) out.push(item('info', 'mag-edge'))
   // voo de calibração: pedido sem ponto, pedido num mosaico (onde não
   // entra), ou no plano

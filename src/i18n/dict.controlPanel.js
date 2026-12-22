@@ -608,6 +608,14 @@ export default {
     pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio (divisão por «Linhas»; por «Blocos», uma por faixa); numa área grande obriga cada voo a ir até ela.',
     en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line (split by "Lines"; by "Blocks", one per strip); in a large area every flight has to travel to it.',
   },
+  'cp.mag.reciprocal': {
+    pt: 'Linhas nos dois sentidos',
+    en: 'Lines in both directions',
+  },
+  'cp.mag.reciprocalHint': {
+    pt: 'No início do primeiro voo, duas linhas voam-se também ao contrário: a diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Ligue no primeiro dia da campanha ou quando remontar o sensor.',
+    en: 'At the start of the first flight, two lines are also flown in reverse: the difference between the two directions is the heading error left by the calibration. Turn on for the first day of the campaign or after remounting the sensor.',
+  },
   'cp.mag.margin': {
     pt: 'Margem à volta da área',
     en: 'Margin around the area',

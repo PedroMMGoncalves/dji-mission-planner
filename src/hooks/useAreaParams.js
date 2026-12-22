@@ -7,6 +7,7 @@
  * App, depois da geometria.
  */
 import { useCallback, useMemo, useState } from 'react'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { MISSION_PRESETS } from '../data/drones.js'
 import { DEFAULT_PARAMS, clampParam } from '../mission/defaults.js'
 import { triggerInterval } from '../mission/triggerInterval.js'
@@ -167,7 +168,8 @@ export function useAreaParams({
   // Catálogo de presets de missão aplicáveis ao sensor ativo, com a
   // velocidade já resolvida para a aeronave selecionada
   const flightPresets = useMemo(() => {
-    const kind = sensor.type === 'lidar' || sensor.type === 'magnetometer' ? sensor.type : 'camera'
+    const kind =
+      sensor.type === 'lidar' || sensorCaps(sensor.type).noOptics ? sensor.type : 'camera'
     return MISSION_PRESETS.filter((p) => p.appliesTo === kind).map((p) => ({
       id: p.id,
       name: p.name,

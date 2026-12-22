@@ -6,6 +6,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (Geofísica, #147)
+
+- **Linhas nos dois sentidos**, opcional: duas linhas do primeiro voo
+  voam-se também ao contrário, para medir o erro de rumo que a calibração
+  deixou. Tipo `reciprocal` na tabela das linhas, com a `plan_line` da linha
+  que repetem.
+- O código pergunta pelas capacidades do sensor (`src/data/sensorTypes.js`)
+  e não pelo nome: prepara a entrada do espectrómetro de radiação gama.
+
 ### Corrigido (revisão da Geofísica, #138 a #147)
 
 - **Segurança.** Sem base marcada, o preflight verificava a rota por

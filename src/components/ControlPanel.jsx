@@ -2541,6 +2541,12 @@ export default function ControlPanel({
               onChange={(on) => setParam('magReferenceLine', on)}
             />
             <Switch
+              label={t('cp.mag.reciprocal')}
+              description={t('cp.mag.reciprocalHint')}
+              checked={Boolean(params.magReciprocal)}
+              onChange={(on) => setParam('magReciprocal', on)}
+            />
+            <Switch
               label={t('cp.mag.margin')}
               description={t('cp.mag.marginHint')}
               checked={Boolean(params.magMargin)}
