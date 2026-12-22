@@ -928,12 +928,20 @@
         "splitMode": {
           "$ref": "#/properties/split/properties/mode"
         },
-        "areaKey": {
-          "description": "O contorno em que o angulo se escolheu.",
+        "areaRing": {
+          "description": "O contorno [longitude, latitude] em que o angulo se escolheu. Vazio: sem area. Null: desconhecido.",
           "type": [
-            "string",
+            "array",
             "null"
-          ]
+          ],
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
         },
         "terrainFollow": {
           "$ref": "#/properties/terrainFollow"
@@ -976,7 +984,7 @@
       }
     },
     "wpmlVersion": {
-      "description": "Versao do namespace WPML (xmlns:wpml) dos dois ficheiros do KMZ, em todos os modos. 1.0.2 e a da especificacao e a unica com voo confirmado; 1.0.3 e a que o Pilot 2 escreve num M300 RTK e 1.0.6 a dos ficheiros reais do Matrice 4. So muda o atributo: os elementos sao os da 1.0.2. Sem o campo (projectos anteriores): 1.0.2.",
+      "description": "Versao do namespace WPML (xmlns:wpml) dos dois ficheiros do KMZ, em todos os modos. 1.0.2 e a da especificacao e a unica com voo confirmado; 1.0.3 e a que o Pilot 2 escreve num M300 RTK e 1.0.6 a dos ficheiros reais do Matrice 4. So muda o atributo: os elementos sao os da 1.0.2. Sem o campo (projectos anteriores): 1.0.2, ou 1.0.6 com o Matrice 400.",
       "enum": [
         "1.0.2",
         "1.0.3",

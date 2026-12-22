@@ -2421,6 +2421,58 @@ await scenario('zonas-nao-sobrevoar', async () => {
   return { page }
 })
 
+// Uma zona a não sobrevoar encostada ao contorno, com a margem do
+// magnetómetro ligada: a margem não volta a cobri-la (#143, #152). Na
+// aplicação, porque os testes unitários planeiam por outro caminho e não
+// viram que ela não recebia as zonas alargadas.
+await scenario('zona-junto-ao-contorno', async () => {
+  const ficheiro = join(OUT, 'area-zona-no-bordo.geojson')
+  const zx = RECT_M.x0 + 20
+  const zy = (RECT_M.y0 + RECT_M.y1) / 2
+  const zona = [toLL(zx, zy), toLL(zx + 100, zy), toLL(zx + 100, zy + 100), toLL(zx, zy + 100)]
+  writeFileSync(
+    ficheiro,
+    JSON.stringify({
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'Polygon', coordinates: [rectRing, [...zona, zona[0]]] },
+    }),
+  )
+  const { page, errors } = await openMission({ area: ficheiro })
+  await abrirNoPainel(page, 'missao')
+  await page
+    .getByTestId('card-missao')
+    .locator('select')
+    .filter({ has: page.locator('option[value="M300RTK"]') })
+    .first()
+    .selectOption('M300RTK')
+  await modo(page, /^(Geofísica|Geophysics)$/)
+  await configure(page, { split: 'Nenhuma' })
+  await abrirNoPainel(page, 'area')
+  await page
+    .getByTestId('zone-kind-1')
+    .getByRole('button', { name: /Não sobrevoar|No overflight/ })
+    .click()
+  await openDrawer(page, 'voo')
+  await label(page, /Margem à volta da área|Margin around the area/).check()
+  await closeDrawer(page)
+  await page.waitForTimeout(1500)
+  await exportReady(page)
+  await page.getByTestId('preflight-pill').click()
+  const cs = await page
+    .getByTestId('preflight-list')
+    .locator('[data-code]')
+    .evaluateAll((es) => es.map((e) => e.dataset.code))
+  check(
+    'zona no bordo: com a margem ligada, a rota nem a cruza nem lhe passa a menos da distância pedida',
+    cs.includes('nofly-zones') && !cs.some((c) => /^nofly-(crossed|near)/.test(c)),
+    cs.filter((c) => /^nofly/.test(c)).join(','),
+  )
+  check('zona no bordo: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 // Configuração (equipamento): o tempo útil por conjunto de cada bateria
 // alimenta a bateria da missão (selector e tempo útil por voo, que seguem a
 // configuração até serem acertados à mão), sobrevive ao recarregar e vai e

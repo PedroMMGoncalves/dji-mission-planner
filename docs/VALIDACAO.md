@@ -298,7 +298,7 @@ voou ainda.
 **Zenmuse L3.** A exportação reproduz uma rota de área escrita pelo Pilot 2
 no Matrice 400 com a L3 (Dezembro de 2026, WPML 1.0.6; METODOS §11.4). O
 que está verificado sem aeronave: os enums, o `payloadParam`, o grupo de
-arranque e cada grupo de acções das linhas são iguais, texto a texto, aos
+arranque e cada grupo de acções das linhas têm a ordem e os parâmetros dos
 do ficheiro (comparação feita sobre um KMZ gerado; a impressão digital
 fica num teste unitário, sem as coordenadas); cada voo de uma missão
 dividida começa e acaba a gravação; com seguimento de terreno, os

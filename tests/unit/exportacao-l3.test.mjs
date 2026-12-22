@@ -34,7 +34,7 @@ import {
   buildTemplateKML,
   buildWaylinesWPML,
 } from '../../src/utils/exporters.js'
-import { lineStops, passThroughFor, turnCostS } from '../../src/utils/geo.js'
+import { lineStops, passThroughFor, shortDistM, turnCostS } from '../../src/utils/geo.js'
 
 const lat0 = 38.7
 const mLon = 111320 * Math.cos((lat0 * Math.PI) / 180)
@@ -410,9 +410,22 @@ describe('L3: so os valores confirmados se exportam', () => {
                 params: { angle, crosshatch: true, includeNadir, gimbalPitch: -60 },
               })
               for (const f of e.blocks?.length ? e.blocks : [{ ...e.params, lines: null }]) {
-                const marks = (f.perWaypoint ?? []).map((m) => m?.pointCloud).filter(Boolean)
-                expect(marks.length).toBeGreaterThan(1)
-                marks.forEach((k, i) => expect(k).toBe(i % 2 ? 'end' : 'start'))
+                // cada troço gravado é o troço útil da linha: a linha sem o
+                // prolongamento, nas duas pontas (e não só marcas alternadas,
+                // que também o estavam um waypoint ao lado)
+                const marks = f.waypoints
+                  .map((w, i) => [f.perWaypoint?.[i]?.pointCloud, w])
+                  .filter(([k]) => k)
+                const lines = f.lines ?? e.r.plan.lines
+                const over = e.r.params.overshoot
+                expect(marks).toHaveLength(2 * lines.length)
+                lines.forEach(([a, b], n) => {
+                  const [[k0, p], [k1, q]] = [marks[2 * n], marks[2 * n + 1]]
+                  expect([k0, k1]).toEqual(['start', 'end'])
+                  expect(shortDistM(a, p)).toBeCloseTo(over, 0)
+                  expect(shortDistM(q, b)).toBeCloseTo(over, 0)
+                  expect(shortDistM(p, q)).toBeCloseTo(shortDistM(a, b) - 2 * over, 0)
+                })
                 reversed += 1
               }
               // sempre a pique, mesmo com outra inclinacao no painel
@@ -422,6 +435,32 @@ describe('L3: so os valores confirmados se exportam', () => {
               )
             }
     expect(reversed).toBeGreaterThan(40)
+  })
+
+  test('foto por waypoint em dupla grelha: as fotos ficam no troco util (#152)', () => {
+    const plan = planMissionFromProject({
+      drone: { aircraftId: 'M400', payloadId: 'P1' },
+      ring: [em(0, 0), em(600, 0), em(300, 400)],
+      params: {
+        ...DEFAULT_PARAMS,
+        altitude: 80,
+        angle: 45,
+        crosshatch: true,
+        overshoot: 30,
+        triggerMode: 'waypoint',
+      },
+      battery: { usefulMin: 120 },
+      split: { mode: 'none' },
+    }).planOk
+    let at = 0
+    plan.perLine.forEach((n) => {
+      // so os extremos do prolongamento nao fotografam
+      const shots = Array.from({ length: n }, (_, k) =>
+        Boolean(plan.perWaypoint[at + k]?.actions?.includes('takePhoto')),
+      )
+      expect(shots).toEqual(shots.map((_, k) => k > 0 && k < n - 1))
+      at += n
+    })
   })
 
   test('o intervalo das fotos e o do Pilot 2, e a velocidade a mais avisa (#152)', () => {

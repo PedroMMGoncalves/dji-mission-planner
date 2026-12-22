@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PAYLOADS, isGeophysical } from './data/drones.js'
-import { areaKeyOf, switchKind } from './mission/modeMemory.js'
+import { switchKind } from './mission/modeMemory.js'
 import ControlPanel from './components/ControlPanel.jsx'
 import CorridorPanel from './components/CorridorPanel.jsx'
 import CircularPanel from './components/CircularPanel.jsx'
@@ -740,7 +740,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
         params: rawParams,
         splitMode: split.mode,
         terrainFollow,
-        areaKey: areaKeyOf(ring),
+        areaRing: ring ?? [],
       },
       geo,
       modeMemory,

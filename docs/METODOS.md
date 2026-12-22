@@ -2223,8 +2223,11 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   cruzam 90 % das linhas que se cortam aí: um troço dos cantos cruza meia
   dúzia (#141). Se nenhuma escolha dá faixas até 15 % acima de $L$,
   acrescenta-se uma faixa; se ainda assim a mais comprida passa de
-  $1{,}7\,L$, as faixas são iguais e cada limite sem linha de controlo leva
-  uma sua. $L$ automático não passa de 1,5 vezes o alcance visual. Como
+  $1{,}7\,L$ (ou, com $L$ automático, de 1,65 vezes o alcance visual, #152),
+  as faixas são iguais e cada limite sem linha de controlo leva
+  uma sua. $L$ automático não passa de 1,5 vezes o alcance visual: aí o
+  múltiplo arredonda para baixo, e se perder mais de um quarto fica o valor
+  calculado. Como
   as linhas de controlo estão centradas na área, as faixas das pontas
   podem sair mais curtas ou mais compridas do que as do meio. Sem linhas
   de controlo, as faixas são partes iguais.
@@ -2282,7 +2285,14 @@ diferença entre as duas passagens mede o erro de rumo que a calibração
 deixou. São duas, e não uma, para a aeronave chegar à primeira linha pelo
 lado certo sem inverter sobre a própria linha. Na tabela têm o tipo
 `reciprocal` e a `plan_line` da linha que repetem; não entram nos
-cruzamentos nem na ligação entre voos.
+cruzamentos nem na ligação entre voos. Quando o primeiro voo não leva as
+duas passagens de pelo menos uma das linhas, o preflight avisa
+(`reciprocalState`): a diferença levaria também o desnível entre voos.
+
+**Um só voo (#103, #152).** Uma missão que cabe num voo voa as linhas de
+controlo inteiras, as do plano. Se com elas passar do tempo útil, leva-as
+cortadas às linhas que cruza, como nos outros voos, e é esse voo que se
+exporta.
 
 **O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
 (8 por omissão desde #134) e a uma a duas linhas de sobreposição são regras

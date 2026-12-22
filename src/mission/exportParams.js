@@ -118,6 +118,7 @@ export function circularExportParams({
     photoIntervalM: 0,
     triggerMode: 'distance',
     gimbalPitch: plan.stats.gimbalPitch,
+    autoFocus: true,
     sensorType,
     durationS: durationS ?? plan.stats.flightTimeS,
   }
@@ -169,6 +170,7 @@ export function corridorExportParams({
           maxLinkM: Math.max(2.5 * plan.stats.spacingM, 60),
         }),
     gimbalPitch: -90,
+    autoFocus: true,
     sensorType,
     durationS: tf ? tf.flightTimeS : plan.stats.flightTimeS,
     // fotos e dobras das passagens sem paragem; as pontas dos troços param

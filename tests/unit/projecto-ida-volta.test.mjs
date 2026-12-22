@@ -75,7 +75,7 @@ const estadoCompleto = () => ({
     params: { altitude: 40, speed: 10, manualSpacing: 40 },
     splitMode: 'blocks',
     terrainFollow: { enabled: true, tolerance: 3 },
-    areaKey: '4:-9.14000,38.70000',
+    areaRing: [em(0, 0), em(400, 0), em(400, 400), em(0, 400)],
   },
   gcpConfig: { enabled: true, count: 8 },
   obstacleHeightM: 12,

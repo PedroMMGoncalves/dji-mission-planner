@@ -222,7 +222,8 @@ function returnItems(c) {
   // relevo em falta debaixo de um regresso: a folga não se conhece. Calado
   // quando o trânsito do fim já o diz (transit-holes)
   const holes =
-    r.noData > 0 && !(c.transitClearance?.noData > 0)
+    r.noData > 0 &&
+    !(c.transitClearance?.noData > 0 && c.transitClearance.noDataFlight === r.noDataFlight)
       ? [item('warn', 'return-holes', { flight: r.noDataFlight ?? '1' })]
       : []
   if (!Number.isFinite(r.minM) || !(r.minM < CLEARANCE_WARN_M)) return holes

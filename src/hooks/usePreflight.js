@@ -25,6 +25,7 @@ import {
   timeModelFor,
 } from '../mission/magnetometer.js'
 import * as turf from '@turf/turf'
+import { FOCUS_MAX_PITCH } from '../utils/exporters.js'
 import { distanceToArea } from '../utils/geo.js'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
@@ -359,8 +360,8 @@ export function usePreflight({
       payload.byAircraft?.[aircraft.id]?.payloadParam?.focusMode === 'firstPoint'
         ? missionMode === 'face' ||
           missionMode === 'orbit' ||
-          (missionMode === 'area' && params.gimbalPitch > -45) ||
-          (missionMode === 'circular' && circularConfig.gimbalPitch > -45)
+          (missionMode === 'area' && params.gimbalPitch > FOCUS_MAX_PITCH) ||
+          (missionMode === 'circular' && circularConfig.gimbalPitch > FOCUS_MAX_PITCH)
           ? 'unset'
           : 'first'
         : null

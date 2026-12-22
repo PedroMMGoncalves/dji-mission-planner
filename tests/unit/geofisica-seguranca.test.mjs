@@ -152,12 +152,18 @@ describe('#139: o preflight diz o que antes calava', () => {
     )
   })
   it('relevo em falta debaixo de um regresso avisa, e só uma vez (#152)', () => {
-    const r = { minM: 100, needM: 0, rthM: 100, at: { lon: -8, lat: 38 }, noData: 5 }
+    const at = { lon: -8, lat: 38 }
+    const r = { minM: 100, needM: 0, rthM: 100, at, noData: 5, noDataFlight: '1' }
     expect(codes(preflightArea(c({ returnClearance: r })))).toContain('warn:return-holes')
     const t = { minM: 50, at: { leg: 'out' }, noData: 3, noDataFlight: '1' }
     const both = codes(preflightArea(c({ returnClearance: r, transitClearance: t })))
     expect(both).toContain('block:transit-holes')
     expect(both).not.toContain('warn:return-holes')
+    // o buraco de outro voo diz-se
+    const other = { ...t, noDataFlight: '2' }
+    expect(codes(preflightArea(c({ returnClearance: r, transitClearance: other })))).toContain(
+      'warn:return-holes',
+    )
   })
   it('sem base, um voo que ninguém vê inteiro avisa', () => {
     const big = mission(rect(0, 0, 3000, 400), { split: { mode: 'none' } })

@@ -24,7 +24,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 ### Corrigido (segunda revisão, #152)
 
 - **L3 com dupla grelha**: uma grelha voada ao contrário gravava as
-  viragens em vez das linhas.
+  viragens em vez das linhas. Na foto por waypoint com prolongamento, a
+  mesma falha punha cada foto um ponto ao lado.
 - **L3 em corredor**: o KMZ não gravava nada. Fica bloqueado até haver uma
   rota do Pilot 2 com a L3 nesse modo.
 - **Fotos da L3**: o intervalo calcula-se da altura, da velocidade e da
@@ -32,12 +33,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   quando a velocidade não a permite. O gimbal vai sempre a −90°.
 - **Tempos**: a calibração do IMU conta em todos os voos da L3, o relatório
   conta a descolagem e o trânsito de uma missão magnética sem divisão, e
-  uma missão magnética que não cabia num voo parte-se em dois.
+  uma missão magnética de um só voo que passava da bateria leva as linhas
+  de controlo cortadas.
 - **Geofísica**: as linhas de controlo novas não saltam os vãos de áreas
   côncavas; o preflight avisa quando as linhas nos dois sentidos ficam em
-  voos diferentes.
+  voos diferentes. Uma zona «Não sobrevoar» junto ao contorno volta a ser
+  respeitada com a margem ligada: a correcção do #143 não chegava à
+  aplicação, só aos testes. O mapa desenha as linhas de controlo cortadas
+  que o KMZ voa.
 - Ctrl+Z já não volta a ligar o voo de calibração; o ângulo das linhas
-  lembrado por cada modo só vale na área em que se escolheu; falta de
+  lembrado por cada modo só vale na área em que se escolheu, com a mesma
+  orientação; falta de
   relevo debaixo de um regresso a meio do voo dá aviso.
 
 ### Adicionado (Geofísica, #147)

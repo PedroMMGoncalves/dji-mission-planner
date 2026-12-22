@@ -156,6 +156,8 @@ function buildAreaExportBase({
     triggerMode,
     gimbalPitch,
     sensorType,
+    // a P1 no Matrice 400 foca no primeiro ponto (exporters.js)
+    autoFocus: true,
     ...(pcPhotos ? { pointCloudIntervalS: pcPhotos.intervalS } : {}),
     // os blocos herdam-no (blockExportParams)
     ...(Number.isFinite(coordinatedTurnM) && coordinatedTurnM > 0 ? { coordinatedTurnM } : {}),
@@ -202,6 +204,15 @@ function buildAreaExportBase({
       ),
     })) ?? null
   const multiBlock = Boolean(exportBlocks && exportBlocks.length > 1)
+  // um só voo com o controlo cortado para caber na bateria: o KMZ é o do
+  // voo, e não o do plano (splitIntoBlocks, #152)
+  if (exportBlocks?.length === 1 && exportBlocks[0].clipped) {
+    const { waypoints, triggerRanges, durationS, passThrough } = exportBlocks[0]
+    return {
+      params: { ...params, waypoints, triggerRanges, durationS, passThrough },
+      blocks: null,
+    }
+  }
   if (multiBlock && layout) {
     // ordem de voo e nome de cada ficheiro (A-1, A-2, B-3...)
     const files = flightFiles({ baseName: name, blockIds: exportBlocks.map((b) => b.id), layout })

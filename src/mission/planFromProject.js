@@ -31,7 +31,6 @@ import {
 } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
 import {
-  bufferDistanceMeters,
   computeFootprint,
   computeGSD,
   lidarPointDensity,
@@ -39,20 +38,19 @@ import {
   normalizeTriggerMode,
   normalizeWaypointStops,
   resolveSensor,
-  ringToPolygon,
   validateRing,
 } from '../utils/geo.js'
 import { planArea } from './areaPlan.js'
 import { cellFitsBattery, squareSideWithBaseTransit } from './baseLayout.js'
 import { DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
-import { blockLengthFor, cutIntoStrips } from './magBlocks.js'
+import { blockLengthFor, cutIntoStrips, longestStripFor } from './magBlocks.js'
 import { triggerInterval } from './triggerInterval.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
 import { buildSquareMosaic, mosaicOrientationForLines } from './squareMosaic.js'
-import { noFlyIndices, noFlyMarginM, noFlyStripM, noFlyZones, planningArea } from './noFly.js'
+import { noFlyPlan } from './noFly.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
@@ -130,32 +128,16 @@ export function planMissionFromProject(
   const gridCells = Array.isArray(n.cells) && n.cells.length ? n.cells : null
   // zonas a não sobrevoar (#86): planeia-se sobre a área sem elas, alargadas
   // da margem mais o prolongamento das linhas (noFly.js)
-  const noFlyIdx = noFlyIndices(split, holes)
-  const noFlyArea = noFlyIdx.length
-    ? planningArea(ring, holes, noFlyIdx, noFlyStripM(noFlyMarginM(split), overshootM))
-    : null
-  const planRing = noFlyArea ? noFlyArea.ring : ring
-  const planHoles = noFlyArea ? noFlyArea.holes : holes
-  const noFly = noFlyArea
-    ? {
-        indices: noFlyIdx,
-        marginM: noFlyMarginM(split),
-        zones: noFlyZones(holes, noFlyIdx, noFlyMarginM(split)),
-        lostHa: noFlyArea.lostHa,
-      }
-    : null
+  const noFly = noFlyPlan(ring, holes, split, overshootM)
+  const planRing = noFly ? noFly.ring : ring
+  const planHoles = noFly ? noFly.holes : holes
   let mosaic = null
   let tileSide = null
   if (valid && planRing && !gridCells && (split.mode === 'tiles' || split.mode === 'battery')) {
     let side = split.tileSize
     let fits = null
-    const bufferM =
-      params.bufferM > 0
-        ? // a margem em metros alarga só as células do bordo (cellsWithMargin)
-          params.bufferM / 2
-        : bufferPct > 0
-          ? bufferDistanceMeters(ringToPolygon(ring, holes), bufferPct)
-          : 0
+    // a margem em metros alarga só as células do bordo (cellsWithMargin)
+    const bufferM = params.bufferM > 0 ? params.bufferM / 2 : 0
     // magnetómetro: linhas de controlo e modelo de tempo medido (#117)
     const mag = { tieEveryM: params.tieEveryM ?? null, lineChangeS, fixedS: overheadS }
     if (split.mode === 'battery') {
@@ -170,7 +152,7 @@ export function planMissionFromProject(
         overshootM,
         tieLine,
         bufferPct,
-        bufferM,
+        ...(bufferM > 0 ? { bufferM } : {}),
         ...mag,
       }
       side = squareSideWithBaseTransit(opts, { zoneRadiusM }).side
@@ -184,8 +166,8 @@ export function planMissionFromProject(
         zoneRadiusM,
         overshootM,
         tieLine,
-        bufferPct,
-        bufferM,
+        // a tira fundida leva a margem do quadrado, em metros (cellBuffersM)
+        bufferM: bufferM > 0 ? bufferM : bufferPct > 0 ? (bufferPct / 100) * (side / 2) : 0,
         ...mag,
       })
     }
@@ -229,10 +211,9 @@ export function planMissionFromProject(
             ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
             photoMode,
             holes: planHoles,
-            ...(noFly
-              ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFlyArea?.strips ?? null }
-              : {}),
+            ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFly.strips } : {}),
             cellHoles: activeCellHoles,
+            cellSideM: tileSide,
             waypointStops: params.waypointStops,
             lineChangeS,
             ...(params.pcCoreMarks ? { coreMarks: true } : {}),
@@ -278,6 +259,7 @@ export function planMissionFromProject(
     blockLengthM != null && planned && !planned.error
       ? cutIntoStrips(planned, {
           stripM: blockLengthM,
+          maxM: longestStripFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
           overshootM,
           tieEveryM: params.tieEveryM ?? null,
           speed,
@@ -305,6 +287,9 @@ export function planMissionFromProject(
         overshootM,
         lineChangeS,
         overheadS,
+        // o trânsito de cada voo, da base mais próxima (#94)
+        basePoints: (n.bases ?? []).map((b) => b.point),
+        baseRadiusM: zoneRadiusM,
         ...repeatsFor(params, sensor.type, plannedOk),
       })
     : null
