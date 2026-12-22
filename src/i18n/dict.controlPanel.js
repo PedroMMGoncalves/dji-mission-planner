@@ -450,6 +450,19 @@ export default {
   'cp.split.modeArea': { pt: 'Faixas', en: 'Lines' },
   'cp.split.modeBattery': { pt: 'Bateria', en: 'Battery' },
   'cp.split.modeLines': { pt: 'Linhas', en: 'Lines' },
+  'cp.split.modeBlocks': { pt: 'Blocos', en: 'Blocks' },
+  'cp.split.blockShape': { pt: 'Forma dos blocos', en: 'Block shape' },
+  'cp.split.blockRect': { pt: 'Rectangulares', en: 'Rectangular' },
+  'cp.split.blockSquare': { pt: 'Quadrados', en: 'Square' },
+  'cp.split.blockLengthAuto': {
+    pt: 'Comprimento pela bateria',
+    en: 'Length from the battery',
+  },
+  'cp.split.blockLength': { pt: 'Comprimento ao longo das linhas', en: 'Length along the lines' },
+  'cp.split.blocksHint': {
+    pt: 'Faixas de {len} m ao longo das linhas ({strips} faixas); as linhas partem-se nos limites, que ficam sobre linhas de controlo voadas dos dois lados. Dentro de cada faixa, cada voo leva as linhas que cabem no tempo útil ({min} min, menos o tempo fixo), com os seus troços de controlo.',
+    en: 'Strips of {len} m along the lines ({strips} strips); lines are cut at the boundaries, which lie on control lines flown from both sides. Within each strip, each flight takes the lines that fit the useful time ({min} min, minus the fixed time), with its control stretches.',
+  },
   'cp.split.linesHint': {
     pt: 'Corta a rota no fim de uma linha quando o voo enche o tempo útil da bateria ({min} min, menos o tempo fixo por voo). As linhas ficam inteiras e seguem a ordem do plano.',
     en: 'Cuts the route at the end of a line when the flight fills the useful battery time ({min} min, minus the fixed time per flight). Lines stay whole and follow the plan order.',
@@ -580,16 +593,16 @@ export default {
     en: 'lines',
   },
   'cp.mag.controlHint': {
-    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática. Na divisão por «Linhas» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas»).',
-    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb. When split by "Lines" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines").',
+    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
   },
   'cp.mag.referenceLine': {
     pt: 'Linha de referência em todos os voos',
     en: 'Reference line in every flight',
   },
   'cp.mag.referenceHint': {
-    pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio (divisão por «Linhas»); numa área grande obriga cada voo a ir até ela.',
-    en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line (split by "Lines"); in a large area every flight has to travel to it.',
+    pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio (divisão por «Linhas»; por «Blocos», uma por faixa); numa área grande obriga cada voo a ir até ela.',
+    en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line (split by "Lines"; by "Blocks", one per strip); in a large area every flight has to travel to it.',
   },
   'cp.mag.margin': {
     pt: 'Margem à volta da área',

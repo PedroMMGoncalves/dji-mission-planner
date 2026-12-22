@@ -404,8 +404,11 @@ export function usePreflight({
       strikeOn: Boolean(params.magStrikeOn),
       angleToStrike: angleToStrike(params.angle, params.magStrikeDeg || 0),
       controlEvery: params.magControlEvery,
-      overlapLines: split.mode === 'lines' ? params.magOverlapLines : 0,
-      referenceLine: split.mode === 'lines' && Boolean(params.magReferenceLine),
+      // a sobreposição e a linha de referência só existem nos cortes por
+      // tempo útil: por linhas e por blocos (#134)
+      overlapLines: split.mode === 'lines' || split.mode === 'blocks' ? params.magOverlapLines : 0,
+      referenceLine:
+        (split.mode === 'lines' || split.mode === 'blocks') && Boolean(params.magReferenceLine),
       margin: Boolean(params.magMargin),
       calibration: {
         on: Boolean(params.magCalibration),

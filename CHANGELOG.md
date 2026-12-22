@@ -8,6 +8,18 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Adicionado (Matrice 400, Zenmuse L3 e magnetómetro MagDrone R3)
 
+- **Divisão em blocos do levantamento magnético** (#134), o modo por
+  omissão ao escolher o magnetómetro. A área corta-se em faixas na
+  perpendicular às linhas, com os limites sobre linhas de controlo voadas
+  nas duas faixas, e cada faixa em voos pelo tempo útil, com os troços de
+  controlo, a sobreposição e a linha de referência da faixa. Os blocos são
+  rectangulares (2:1 ao longo das linhas, por omissão) ou quadrados, com o
+  comprimento pela bateria ou escrito à mão, e os voos de cada faixa saem
+  equilibrados. As linhas de controlo passam a vir ligadas, a cada 8
+  espaçamentos. Numa área de vários km², os voos de linhas inteiras
+  afastavam a aeronave para lá do alcance visual, e o modo «Bateria» não
+  tinha a sobreposição, a referência nem a calibração.
+
 - **Levantamento magnético com o SENSYS MagDrone R3** (#73, #75), no
   Matrice 300 RTK e no Matrice 400. O R3 é um tipo de sensor novo, sem
   óptica, gimbal nem disparo: no painel ficam o espaçamento entre linhas e

@@ -631,7 +631,7 @@
           "maximum": 180
         },
         "magControlEvery": {
-          "description": "Magnetometro: linhas de controlo perpendiculares a cada N espacamentos (0 = sem elas).",
+          "description": "Magnetometro: linhas de controlo perpendiculares a cada N espacamentos (0 = sem elas; 8 por omissao).",
           "type": "number",
           "minimum": 0
         },
@@ -691,9 +691,26 @@
             "none",
             "area",
             "lines",
+            "blocks",
             "battery",
             "tiles"
           ]
+        },
+        "blockShape": {
+          "description": "Divisao em blocos (magnetometro): blocos rectangulares, 2:1 ao longo das linhas, ou quadrados.",
+          "enum": [
+            "rect",
+            "square"
+          ]
+        },
+        "blockLengthAuto": {
+          "description": "true: o comprimento dos blocos ao longo das linhas sai da bateria; false: e o de blockLengthM.",
+          "type": "boolean"
+        },
+        "blockLengthM": {
+          "description": "Comprimento dos blocos ao longo das linhas (m), quando escrito a mao.",
+          "type": "number",
+          "exclusiveMinimum": 0
         },
         "maxAreaHa": {
           "type": "number",

@@ -2135,6 +2135,51 @@ do plano, e o voo não leva também o troço cortado dessa linha. Na tabela
 das linhas é uma linha de controlo em todos os voos. Com um só voo não se
 acrescenta.
 
+**Divisão em blocos (#134).** Numa área grande, voos de linhas inteiras
+afastam a aeronave da base para lá do alcance visual. A divisão por
+«Blocos», a do magnetómetro por omissão, corta primeiro a área em faixas
+na perpendicular às linhas (`cutIntoStrips`, `src/mission/magBlocks.js`)
+e depois os voos pelo tempo útil dentro de cada faixa, como na divisão por
+«Linhas» (`stripBlocks`). Cada voo é um bloco com o comprimento $L$ da
+faixa ao longo das linhas e as linhas que cabem numa bateria.
+
+- *Comprimento.* $L$ é o lado do quadrado que cabe numa bateria
+  (`squareSideWithBaseTransit`, o mesmo do modo «Bateria», limitado pelo
+  lado máximo VLOS), ou $\sqrt{2}$ vezes esse lado nos blocos
+  rectangulares, de proporção 2:1 e com a mesma área, alongados ao longo
+  das linhas e com metade das viragens. Com linhas de controlo, $L$
+  arredonda a um múltiplo do intervalo entre elas. Pode escrever-se à mão.
+- *Limites.* As faixas são $n = \lceil S/L - 0{,}1 \rceil$, com $S$ a
+  extensão do troço útil das linhas. Os limites escolhem-se entre as
+  posições das linhas de controlo (`stripBounds`, programação dinâmica):
+  as que dão a faixa mais comprida mais curta e, entre essas, as faixas
+  mais iguais, com duas linhas de controlo ou mais em cada faixa (os
+  limites contam), para cada linha ter os dois cruzamentos. Se nenhuma
+  escolha dá faixas até 15 % acima de $L$, acrescenta-se uma faixa. Como
+  as linhas de controlo estão centradas na área, as faixas das pontas
+  podem sair mais curtas ou mais compridas do que as do meio. Sem linhas
+  de controlo, as faixas são partes iguais.
+- *Pedaços.* Cada linha parte-se nos limites. O troço útil de cada pedaço
+  passa 10 m (`CONTROL_END_MARGIN_M`) para lá de um limite interior,
+  e o pedaço leva o prolongamento das linhas para lá disso. Assim, a linha
+  de controlo do limite cruza o troço útil das linhas das duas faixas e
+  voa-se nas duas: é ela que liga as faixas no nivelamento. Um pedaço com
+  menos de 100 m dentro da sua faixa junta-se ao pedaço vizinho da mesma
+  linha. Dentro de cada faixa, os pedaços seguem a ordem e o sentido da
+  serpentina do plano.
+- *Voos.* Em cada faixa, a divisão por tempo útil corre sobre o plano da
+  faixa: os seus pedaços, as linhas de controlo que cruzam duas ou mais
+  delas e, na primeira, o voo de calibração. A sobreposição entre voos e
+  a linha de referência ficam dentro da faixa; a linha de referência
+  escolhe-se por faixa. O corte guloso enchia os voos pela ordem e deixava
+  o último com o que sobrava (duas linhas, num voo de 9 min); com o mesmo
+  número de voos, procura-se o tempo útil mais curto que ainda o dá
+  (bissecção), e os voos de uma faixa ficam parecidos. Numa área de
+  2,5 × 2 km com linhas a 50 m e 30 min úteis, os voos de cada faixa
+  ficam a menos de 30 % uns dos outros.
+- *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
+  útil, como por «Linhas».
+
 **Voo de calibração.** Um oito de lados rectos, alinhado com os pontos
 cardeais e centrado no ponto escolhido (`calibrationLegs`): sobe pelo lado
 comum (N), contorna o quadrado de leste no sentido dos ponteiros (E, S, O),
@@ -2149,9 +2194,11 @@ levantamento. A manobra dá os quatro rumos e as inclinações das curvas nos
 dois sentidos; não dá inclinações comandadas, que o WPML não tem.
 
 **O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
-e a uma a duas linhas de sobreposição são regras práticas: a aplicação
-gera a geometria, não garante que chega para nivelar. O voo de calibração
-não foi voado, e não se sabe se as inclinações das curvas chegam para o
+(8 por omissão desde #134) e a uma a duas linhas de sobreposição são regras
+práticas: a aplicação
+gera a geometria, não garante que chega para nivelar. A ligação entre
+faixas pela linha de controlo do limite não foi testada com dados reais. O
+voo de calibração não foi voado, e não se sabe se as inclinações das curvas chegam para o
 ajuste de compensação. A velocidade máxima segura com o sensor não é
 tratada.
 

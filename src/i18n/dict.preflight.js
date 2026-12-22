@@ -383,8 +383,8 @@ export default {
     en: 'Calibration flight on, but with no point: pick it on the map (Survey design). Until you do, the mission is exported without it.',
   },
   'preflight.mag-cal-cells': {
-    pt: 'O voo de calibração não entra numa missão dividida em quadrícula ou por bateria: use a divisão por «Linhas» ou nenhuma.',
-    en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines" or none.',
+    pt: 'O voo de calibração não entra numa missão dividida em quadrícula ou por bateria: use a divisão por «Linhas», por «Blocos» ou nenhuma.',
+    en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines", by "Blocks" or none.',
   },
   'preflight.mag-cal': {
     pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos quatro rumos cardeais, a {h} m sobre o terreno, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite.',

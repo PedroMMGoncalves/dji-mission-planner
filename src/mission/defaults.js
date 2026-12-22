@@ -48,7 +48,9 @@ export const DEFAULT_PARAMS = {
   magMinSourceM: 100, // a fonte mais pequena que interessa (m)
   magStrikeOn: false, // a direcção das estruturas é conhecida
   magStrikeDeg: 0, // direcção das estruturas geológicas (0–179°)
-  magControlEvery: 0, // linhas de controlo a cada N espaçamentos (0 = sem elas)
+  // linhas de controlo a cada N espaçamentos (0 = sem elas); 8 por omissão,
+  // dentro dos 5 a 10 da regra prática (#134)
+  magControlEvery: 8,
   magOverlapLines: 0, // linhas repetidas entre voos vizinhos
   magReferenceLine: false, // uma linha de referência voada em todos os voos
   magMargin: false, // margem à volta da área de interesse
@@ -123,8 +125,15 @@ export function maxSideFor(split, vlosM) {
 /** Divisão da missão em blocos. */
 export const DEFAULT_SPLIT = {
   // 'none' | 'area' | 'lines' (voos pelo tempo útil, cortados no fim de uma
-  // linha) | 'battery' | 'tiles'
+  // linha) | 'blocks' (o mesmo, em faixas de blocos; magnetómetro, #134) |
+  // 'battery' | 'tiles'
   mode: 'none',
+  // divisão em blocos: a forma ('rect', 2:1 ao longo das linhas, ou
+  // 'square') e o comprimento ao longo das linhas, automático (pela bateria)
+  // ou escrito à mão (magBlocks.js, blockLengthFor)
+  blockShape: 'rect',
+  blockLengthAuto: true,
+  blockLengthM: 1000,
   maxAreaHa: 20,
   // Reserva sobre a bateria: 0, porque o tempo útil por voo (equipamento,
   // Configuração) já desconta a reserva com que se aterra. Só os projectos

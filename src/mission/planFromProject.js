@@ -21,6 +21,7 @@ import {
 } from '../data/drones.js'
 import {
   calibrationFor,
+  isMagnetometer,
   repeatsFor,
   sensorParams,
   timeModelFor,
@@ -43,6 +44,7 @@ import { planArea } from './areaPlan.js'
 import { cellFitsBattery, squareSideWithBaseTransit } from './baseLayout.js'
 import { DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
+import { blockLengthFor, cutIntoStrips } from './magBlocks.js'
 import { triggerInterval } from './triggerInterval.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment } from './equipment.js'
@@ -237,7 +239,44 @@ export function planMissionFromProject(
       : ring
         ? { error: 'invalid-ring' }
         : null
-  const plannedOk = planned && !planned.error ? planned : null
+  // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
+  // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
+  let blockLengthM = null
+  if (split.mode === 'blocks' && isMagnetometer(sensor.type)) {
+    const bufferM = params.bufferM > 0 ? params.bufferM / 2 : 0
+    const side = squareSideWithBaseTransit(
+      {
+        batteryMin,
+        reservePct,
+        speed,
+        spacingM,
+        maxSideM: maxSideFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
+        passes,
+        stopEveryM,
+        overshootM,
+        tieLine,
+        bufferPct,
+        ...(bufferM > 0 ? { bufferM } : {}),
+        tieEveryM: params.tieEveryM ?? null,
+        lineChangeS,
+        fixedS: overheadS,
+      },
+      { zoneRadiusM },
+    ).side
+    blockLengthM = blockLengthFor(split, side, params.tieEveryM ?? null)
+  }
+  const plannedCut =
+    blockLengthM != null && planned && !planned.error
+      ? cutIntoStrips(planned, {
+          stripM: blockLengthM,
+          overshootM,
+          tieEveryM: params.tieEveryM ?? null,
+          speed,
+          lineChangeS,
+          waypointStops: params.waypointStops,
+        })
+      : planned
+  const plannedOk = plannedCut && !plannedCut.error ? plannedCut : null
   const blocks = plannedOk
     ? planBlocks(plannedOk, {
         activeCells,
@@ -264,7 +303,7 @@ export function planMissionFromProject(
         lineChangeS,
       })
     : null
-  const plan = planOk ?? planned
+  const plan = planOk ?? plannedCut
   // o voo mais longo (bloco, ou a rota inteira) em fracção do tempo útil:
   // acima de 1 não cabe numa bateria
   const usableS = usableBatteryMin(batteryMin, reservePct) * 60
@@ -299,6 +338,7 @@ export function planMissionFromProject(
     photoMode,
     mosaic,
     tileSide,
+    blockLengthM,
     activeCells,
     plan,
     planOk,

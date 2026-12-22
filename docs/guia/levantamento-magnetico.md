@@ -26,17 +26,24 @@ A proposta segue uma regra publicada (Reid, 1980). Para cobrir mais área com o 
 
 As linhas de controlo voam-se na perpendicular às do levantamento e servem para nivelar os dados entre linhas e entre voos.
 
-- «Linhas de controlo a cada» N espaçamentos: 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
+- «Linhas de controlo a cada» N espaçamentos: 8 por omissão; 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
 - Numa área que não é rectangular, a aplicação acrescenta troços de controlo próprios nos cantos, onde as linhas curtas seriam cruzadas menos de duas vezes.
 - O preflight avisa quando ficam linhas com menos de dois cruzamentos, e diz quantas. Linhas com menos de 100 m úteis ficam de fora do nivelamento e aparecem nesse aviso.
 
 ## 3. Dividir em voos
 
-Use o modo «Linhas» no cartão 4. Corta a rota no fim de uma linha quando o voo enche o tempo útil, e é o único modo em que funcionam as três opções seguintes.
+Ao escolher o magnetómetro, o cartão 4 passa para o modo «Blocos». A área é cortada em faixas na perpendicular às linhas, e cada faixa em voos pelo tempo útil. Cada voo é um bloco: o comprimento da faixa ao longo das linhas, e as linhas que cabem numa bateria.
+
+- «Rectangulares» (por omissão) ou «Quadrados». Os rectangulares têm o dobro do comprimento ao longo das linhas e metade da largura, com a mesma área: menos viragens.
+- «Comprimento pela bateria»: o comprimento sai do tempo útil, arredondado a um múltiplo do intervalo das linhas de controlo. Desligue-o para escrever o seu.
+- Os limites das faixas ficam sobre linhas de controlo, e essa linha voa-se nas duas faixas: é ela que liga as faixas no nivelamento. As faixas das pontas podem sair diferentes das do meio, porque as linhas de controlo estão centradas na área.
+- Os voos de cada faixa saem parecidos: o último não fica com o que sobra.
+
+O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. As três opções seguintes funcionam nos modos «Blocos» e «Linhas».
 
 - **Troços de controlo por voo.** Cada voo voa, no fim, o troço de cada linha de controlo que cruza as suas linhas. Não é preciso voltar aos blocos já voados.
-- «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior. Uma ou duas linhas é a regra prática, por testar em dados reais.
-- «Linha de referência em todos os voos»: a mesma linha, no mesmo sentido, no fim de cada voo. Mede a diferença de nível entre voos e entre dias.
+- «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior, dentro da mesma faixa. Uma ou duas linhas é a regra prática, por testar em dados reais.
+- «Linha de referência em todos os voos»: a mesma linha, no mesmo sentido, no fim de cada voo. Mede a diferença de nível entre voos e entre dias. Nos «Blocos» há uma por faixa.
 
 O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado leva as suas linhas de controlo e o seu tempo de descolagem. Nesse modo a sobreposição, a linha de referência e o voo de calibração não entram, e o preflight avisa.
 
