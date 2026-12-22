@@ -292,8 +292,8 @@ voou ainda.
 |---|---|---|---|---|---|---|---|
 | M300 RTK + R3 | 60/0, H20 `42/0`, 1.0.2 | | | | | | por registar |
 | M400 + R3 | 103/0, H30 `82/0`, 1.0.2 | | | | | | por registar; o M400 não aceita a série H20 |
-| M400 + P1 | bloqueado: enums por conhecer | | | | | | falta um ficheiro do Pilot 2 (uma missão de área com a P1) |
-| M400 + L3 | 103/0, L3 `117/1`, 1.0.6; 350 kHz, 16 retornos, não repetitivo, 100 MP | | | | | | por registar; os outros valores de aquisição continuam bloqueados até haver um ficheiro do Pilot 2 com cada um |
+| M400 + P1 | 103/0, P1 `50/1`, 1.0.6; foco no infinito, sem correcção da distorção | | | | | | por registar; os valores são os de três rotas do Pilot 2 (#74) |
+| M400 + L3 | 103/0, L3 `117/1`, 1.0.6; 350 kHz, 16 retornos, não repetitivo, 100 MP | | | | | | por registar; também com as outras taxas, retornos, varrimentos e fotos, e sem calibração do IMU (#150) |
 
 **Zenmuse L3.** A exportação reproduz uma rota de área escrita pelo Pilot 2
 no Matrice 400 com a L3 (Dezembro de 2026, WPML 1.0.6; METODOS §11.4). O
@@ -308,6 +308,16 @@ do Pilot 2 (1349,6 s contra 1384,8 s), com a calibração do IMU estimada e
 não medida. O que difere: o modelo é `waypoint` e não `mapping2d`, sem a
 linha de optimização de elevação nem a margem. Falta importar o KMZ no
 comando, confirmar que a L3 grava com as definições declaradas e voar.
+
+**Comparação com 24 rotas do Pilot 2 (22/12/2026, #74, #150).** Cada missão
+foi refeita na aplicação com o polígono e as definições do ficheiro. O
+`payloadParam` é igual em 23 das 24; a outra é a P1 com foco no primeiro
+ponto, que a aplicação não oferece. Todos os grupos de acções que a
+aplicação escreve com a L3 existem no ficheiro correspondente. O tempo fica
+a 12 % ou menos do do Pilot 2 nas rotas à altura da descolagem ou com
+seguimento em tempo real, e abaixo dele (129 contra 168 min) nas de
+seguimento por modelo com muitos vértices, onde o Pilot 2 pára em cada um e
+a aplicação não. Os ficheiros não estão no repositório.
 
 No M400 o comando pode recusar a missão se a câmara declarada não for a
 montada; o R3 voa nos pés da aeronave com o suporte do gimbal vazio. Se a

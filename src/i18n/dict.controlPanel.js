@@ -491,14 +491,6 @@ export default {
     pt: 'O KMZ declara a câmara {standIn} no lugar do magnetómetro e não escreve acções de câmara. Por confirmar em voo.',
     en: 'The KMZ declares the camera {standIn} in place of the magnetometer and writes no camera actions. Not yet confirmed in flight.',
   },
-  'cp.pair.blocked.m400-p1': {
-    pt: 'Planeamento disponível; exportação à espera de um ficheiro de referência do Pilot 2 (P1 no Matrice 400).',
-    en: 'Planning available; export awaits a Pilot 2 reference file (P1 on the Matrice 400).',
-  },
-  'cp.pair.blocked.l3-export': {
-    pt: 'Planeamento disponível; exportação à espera de ficheiros de referência do Pilot 2 (Zenmuse L3).',
-    en: 'Planning available; export awaits Pilot 2 reference files (Zenmuse L3).',
-  },
   'cp.mag.cut': { pt: 'Corte nos extremos', en: 'Cut at line ends' },
   'cp.mag.overshoot': {
     pt: 'Cada linha prolonga-se {m} m em cada extremo ({s} s a {v} m/s), que o processamento corta.',

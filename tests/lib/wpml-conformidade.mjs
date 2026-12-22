@@ -161,9 +161,17 @@ export const ALLOW = {
         payload: [117],
       },
     },
+    'payloadParam/scanningMode': {
+      repetitivePro:
+        'rotas do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #150): varrimento em estrela',
+    },
     'payloadParam/returnMode': {
       sedecupleReturn:
         'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): 16 retornos',
+      octupleReturn:
+        'rotas do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #150): 8 retornos',
+      quadrupleReturn:
+        'rotas do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #150): 4 retornos',
     },
     'payloadInfo/payloadEnumValue': {
       50: 'Zenmuse P1 (e o payload proprio por omissao): 15 KMZ reais do Pilot 2 num M300 escrevem 50/1; a tabela viva nao tem a P1 nem payloads PSDK, e a importacao no comando esta por confirmar (VALIDACAO 5.4)',

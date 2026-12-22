@@ -6,6 +6,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (P1 e L3 no Matrice 400, #74, #150)
+
+- **A P1 no Matrice 400 já se exporta**, com os valores de três rotas do
+  Pilot 2: 50/1 na posição 0, foco no infinito e correcção da distorção
+  (dewarping) desligada, que fica para o programa de fotogrametria.
+- **Todas as definições da L3 se exportam**: 100, 350, 1000 e 2000 kHz; 1,
+  4, 8 e 16 retornos; varrimento linear, em estrela e não repetitivo; 25 e
+  100 MP. Um só retorno a 100 e a 1000 kHz.
+- **L3 sem calibração do IMU**: a rota passa a ser a do Pilot 2, com curvas
+  sem paragem e uma só gravação. Antes só saía a calibração e a aeronave
+  continuava a parar em cada extremo.
+- Com o Matrice 400, uma versão do WPML diferente da 1.0.6 dá aviso com
+  qualquer payload.
+
 ### Adicionado (Geofísica, #147)
 
 - **Linhas nos dois sentidos**, opcional: duas linhas do primeiro voo
@@ -351,15 +365,6 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Por confirmar (exportação no Matrice 400)
 
-- **A P1 no Matrice 400 planeia, mas não exporta** (#74). A DJI não
-  publica os valores WPML da P1 neste par. O preflight bloqueia a
-  exportação e diz o que falta: um ficheiro de referência exportado pelo
-  Pilot 2 com a P1 no M400. O payload «Personalizado» permite declarar os
-  valores à mão.
-- **A L3 exporta só os valores de aquisição de um ficheiro do Pilot 2**
-  (#77). Os outros (100, 1000 e 2000 kHz; 4 e 8 retornos; varrimento
-  linear e em estrela; 25 MP) esperam um ficheiro com cada um. O KMZ da L3
-  não foi ainda importado num comando nem voado.
 - **Nenhum KMZ desta aplicação para o Matrice 400 foi importado num
   comando.** As páginas da DJI não nomeiam o M400 em nenhuma coluna
   «Product Support» dos elementos WPML; a aplicação escreve para ele os

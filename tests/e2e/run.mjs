@@ -8457,16 +8457,25 @@ await scenario('magnetometro-r3-m400-l3', async () => {
   await aeronave.selectOption('M400')
   await payload().selectOption('P1')
   await page.waitForTimeout(800)
-  check(
-    'P1 no M400: planeia, mas a exportação fica bloqueada com o motivo à vista',
-    (await cartao.getByTestId('pair-blocked').isVisible()) &&
-      (await headerExport(page).isDisabled()) &&
-      /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
-    await pillText(page),
-  )
   // o seguimento de terreno da Geofísica não passa para a Área (#145)
   await configure(page, { tf: true })
   await abrirNoPainel(page, 'missao')
+  // P1: exporta com os valores das rotas do Pilot 2 (#74)
+  await exportReady(page)
+  const fp1 = await exportKmz(page, join(OUT, 'p1-m400.kmz'))
+  await readRoutes(fp1)
+  const kp1 = await kmzTextos(fp1)
+  check(
+    'P1 no M400: 103/0 e 50/1, sem correcção da distorção na câmara',
+    !(await cartao.getByTestId('pair-blocked').isVisible()) &&
+      [kp1.template, kp1.waylines].every(
+        (x) =>
+          tag(x, 'droneEnumValue')[0] === '103' &&
+          tag(x, 'payloadEnumValue')[0] === '50' &&
+          tag(x, 'payloadSubEnumValue')[0] === '1',
+      ) &&
+      tag(kp1.template, 'dewarpingEnable')[0] === '0',
+  )
   // L3: exporta com os valores da rota de referência do Pilot 2
   await payload().selectOption('L3')
   await page.waitForTimeout(800)
@@ -8501,11 +8510,22 @@ await scenario('magnetometro-r3-m400-l3', async () => {
     .locator('option')
     .evaluateAll((os) => os.map((o) => o.value))
   check('L3: a 2000 kHz só há 4 retornos', JSON.stringify(retornos) === '["4"]', retornos.join(','))
+  // sem calibração do IMU a rota não pára nos extremos (#150)
+  await label(page, /Calibração do IMU|IMU calibration/).uncheck()
+  await exportReady(page)
+  const f2m = await exportKmz(page, join(OUT, 'l3-m400-2000khz-sem-imu.kmz'))
+  await readRoutes(f2m)
+  const k2m = await kmzTextos(f2m)
   check(
-    'L3 a 2000 kHz: sem ficheiro do Pilot 2 que o confirme, a exportação fica bloqueada',
-    (await headerExport(page).isDisabled()) &&
-      /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
-    await pillText(page),
+    'L3 a 2000 kHz sem calibração do IMU: os valores do Pilot 2, curvas sem paragem e uma só gravação',
+    tag(k2m.template, 'samplingRate')[0] === '2000000' &&
+      tag(k2m.template, 'returnMode')[0] === 'quadrupleReturn' &&
+      tag(k2m.waylines, 'recordPointCloudOperate').join(',') === 'startRecord,stopRecord' &&
+      turnModes(k2m.waylines)
+        .slice(1, -1)
+        .every((m) => m === 'coordinateTurn') &&
+      !/aircraftCalibration/.test(k2m.waylines),
+    tag(k2m.waylines, 'recordPointCloudOperate').join(','),
   )
   await page.waitForTimeout(800)
   const saved = JSON.parse(

@@ -27,6 +27,7 @@ import {
   withCalibration,
   timeModelFor,
 } from '../mission/magnetometer.js'
+import { pointCloudTurnM } from '../mission/pointCloud.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
   areaExportName,
@@ -638,7 +639,7 @@ export function useAreaMission({
         fixedHeadingDeg: params.headingMode === 'fixed' ? params.headingDeg : null,
         // magnetómetro: curvas coordenadas, como no ficheiro que voou, e a
         // duração do modelo medido
-        coordinatedTurnM: isLineSurvey(sensor.type) ? MAG_TURN_DAMPING_M : null,
+        coordinatedTurnM: isLineSurvey(sensor.type) ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor),
         coordinatedCornerM: isLineSurvey(sensor.type) ? magCornerDampingM(params.overshoot) : null,
         lineChangeS,
       })
@@ -680,7 +681,7 @@ export function useAreaMission({
       blocks,
       spacing,
       photoMode,
-      sensor.type,
+      sensor,
       params.altitude,
       params.triggerMode,
       intervalS,
