@@ -6,6 +6,7 @@
  * projecto quando coexistem vários planos.
  */
 import { useCallback, useMemo } from 'react'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { convexHull } from '../mission/baseLayout.js'
 import { flightsVsSets } from '../mission/equipment.js'
 import { opsSummary } from '../mission/opsSummary.js'
@@ -37,7 +38,7 @@ export function useMissionOps({
     () => timeModelFor(areaP ?? {}, hw.sensor?.type),
     [areaP, hw.sensor?.type],
   )
-  const measured = hw.sensor?.type === 'magnetometer'
+  const measured = sensorCaps(hw.sensor?.type).lineSurvey
   const { corridorSpeed } = corridor
   const { orbitPlan } = orbit
   const { facePlan } = face

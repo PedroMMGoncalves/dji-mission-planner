@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { routeLengthM } from './geo.js'
 import { clampGimbalPitch } from '../mission/gimbal.js'
 import { CALIBRATIONS_PER_FLIGHT, calibrationS } from '../mission/pointCloud.js'
@@ -1018,7 +1019,7 @@ function buildActionGroups(params) {
   // common-element.md), que são da aeronave e não da câmara.
   // Um magnetómetro (o MagDrone R3, nos pés da aeronave) ainda menos: a
   // porta do gimbal vai vazia e o KMZ que voou não tinha acção nenhuma.
-  const isLidar = sensorType === 'lidar' || sensorType === 'magnetometer'
+  const isLidar = sensorType === 'lidar' || sensorCaps(sensorType).noOptics
   // A L3 grava a nuvem de pontos e tira fotos RGB: as acções saem dos
   // marcadores do início e do fim útil de cada linha (pointCloudGroups)
   const pc = sensorType === 'lidar' ? pointCloudOf(wpml) : null

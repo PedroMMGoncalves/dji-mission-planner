@@ -10,6 +10,7 @@
  * resumo e as métricas saem, e o mapa marca o voo em foco e os feitos.
  */
 import { useMemo, useRef } from 'react'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { DayOpener } from './DayPanel.jsx'
 import ProjectSummary from './ProjectSummary.jsx'
 import MapView from './MapView.jsx'
@@ -273,7 +274,7 @@ export default function MapPane({
               triggerMode={quality.triggerMode}
               speed={quality.speed}
               missionMode={missionMode}
-              noOptics={sensor.type === 'magnetometer'}
+              noOptics={sensorCaps(sensor.type).noOptics}
               stats={modeStats}
               ops={statsOps}
               shutterWarn={Boolean(

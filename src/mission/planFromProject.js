@@ -21,7 +21,9 @@ import {
 } from '../data/drones.js'
 import {
   calibrationFor,
+  isLineSurvey,
   isMagnetometer,
+  withReciprocal,
   repeatsFor,
   sensorParams,
   timeModelFor,
@@ -244,7 +246,7 @@ export function planMissionFromProject(
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
   // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
   let blockLengthM = null
-  if (split.mode === 'blocks' && isMagnetometer(sensor.type)) {
+  if (split.mode === 'blocks' && isLineSurvey(sensor.type)) {
     const bufferM = params.bufferM > 0 ? params.bufferM / 2 : 0
     const side = squareSideWithBaseTransit(
       {
@@ -272,7 +274,7 @@ export function planMissionFromProject(
       vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
     )
   }
-  const plannedCut =
+  const inStrips =
     blockLengthM != null && planned && !planned.error
       ? cutIntoStrips(planned, {
           stripM: blockLengthM,
@@ -284,6 +286,11 @@ export function planMissionFromProject(
           keepOut: noFly?.zones?.map((z) => z.inner) ?? null,
         })
       : planned
+  // e, à cabeça, duas linhas também ao contrário (#147)
+  const plannedCut = withReciprocal(inStrips, isMagnetometer(sensor.type) && params.magReciprocal, {
+    speed,
+    lineChangeS,
+  })
   const plannedOk = plannedCut && !plannedCut.error ? plannedCut : null
   const blocks = plannedOk
     ? planBlocks(plannedOk, {

@@ -469,8 +469,8 @@ const fasesDe = (ctx) => [
           ),
           it(
             bi(
-              'Uma linha voada nos dois sentidos, no início da campanha',
-              'One line flown in both directions, at the start of the campaign',
+              '«Linhas nos dois sentidos» ligado no primeiro dia da campanha',
+              '“Lines in both directions” on for the first day of the campaign',
             ),
             bi(
               'A diferença entre os dois sentidos é o erro de rumo que a calibração deixou',

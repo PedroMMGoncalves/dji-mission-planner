@@ -16,7 +16,9 @@ import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport } from '../mission/areaExport.js'
 import {
   MAG_TURN_DAMPING_M,
+  isLineSurvey,
   isMagnetometer,
+  withReciprocal,
   magCornerDampingM,
   lineTable,
   lineTableCsv,
@@ -188,18 +190,25 @@ export function useAreaMission({
       lineChangeS,
     })
     // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas
-    return split.mode === 'blocks' && isMagnetometer(sensor.type)
-      ? cutIntoStrips(planned, {
-          stripM: blockLengthM,
-          overshootM: opts.overshootM,
-          tieEveryM: opts.tieEveryM,
-          speed,
-          lineChangeS,
-          waypointStops: params.waypointStops,
-          keepOut,
-        })
-      : planned
+    const cut =
+      split.mode === 'blocks' && isLineSurvey(sensor.type)
+        ? cutIntoStrips(planned, {
+            stripM: blockLengthM,
+            overshootM: opts.overshootM,
+            tieEveryM: opts.tieEveryM,
+            speed,
+            lineChangeS,
+            waypointStops: params.waypointStops,
+            keepOut,
+          })
+        : planned
+    // e, à cabeça, duas linhas também ao contrário (#147)
+    return withReciprocal(cut, isMagnetometer(sensor.type) && params.magReciprocal, {
+      speed,
+      lineChangeS,
+    })
   }, [
+    params.magReciprocal,
     activeCellHoles,
     tileSide,
     blockLengthM,
@@ -512,7 +521,7 @@ export function useAreaMission({
 
   // magnetómetro: a tabela das linhas (núcleo sem o prolongamento, rumo,
   // voo) em CSV, para o processamento cortar e numerar as linhas
-  const magLines = isMagnetometer(sensor.type) && planOk?.lines?.length > 0
+  const magLines = isLineSurvey(sensor.type) && planOk?.lines?.length > 0
 
   // Voos pela ordem de voo e o nome do KMZ de cada um (o mesmo que a
   // exportação escreve): para o painel das bases, a checklist e o KML
@@ -629,10 +638,8 @@ export function useAreaMission({
         fixedHeadingDeg: params.headingMode === 'fixed' ? params.headingDeg : null,
         // magnetómetro: curvas coordenadas, como no ficheiro que voou, e a
         // duração do modelo medido
-        coordinatedTurnM: isMagnetometer(sensor.type) ? MAG_TURN_DAMPING_M : null,
-        coordinatedCornerM: isMagnetometer(sensor.type)
-          ? magCornerDampingM(params.overshoot)
-          : null,
+        coordinatedTurnM: isLineSurvey(sensor.type) ? MAG_TURN_DAMPING_M : null,
+        coordinatedCornerM: isLineSurvey(sensor.type) ? magCornerDampingM(params.overshoot) : null,
         lineChangeS,
       })
       if (!exportBlocks) {

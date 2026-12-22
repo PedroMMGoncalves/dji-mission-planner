@@ -394,6 +394,10 @@ export default {
     pt: 'Só {n} linhas de levantamento: com menos de {min} a malha é quase só interpolação. Reduza o espaçamento ou alargue a área.',
     en: 'Only {n} survey lines: with fewer than {min} the grid is mostly interpolation. Reduce the spacing or enlarge the area.',
   },
+  'preflight.mag-reciprocal-missing': {
+    pt: 'As linhas nos dois sentidos não entram neste plano: precisam de três linhas seguidas, em sentidos alternados, e de uma divisão que não seja em células.',
+    en: 'The lines in both directions are not in this plan: they need three consecutive lines in alternating directions, and a split that is not into cells.',
+  },
   'preflight.mag-edge': {
     pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',
     en: 'Within about 100 m of the area limit, reduction to the pole and tilt angle are unreliable, because they depend on the field outside, which is not measured. The drawn area should include that margin (or turn "Margin" on).',

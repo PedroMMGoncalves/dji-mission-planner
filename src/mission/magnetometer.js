@@ -27,6 +27,7 @@ import {
   controlHits,
   stripRouteStats,
 } from '../utils/geo.js'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { pointCloudParams } from './pointCloud.js'
 
@@ -54,7 +55,10 @@ export const MAG_MIN_SPACING_M = 5
 export const CONTROL_MAX_M = 1000
 
 /** O sensor é um magnetómetro? */
-export const isMagnetometer = (sensorType) => sensorType === 'magnetometer'
+export const isMagnetometer = (sensorType) => sensorCaps(sensorType).magnetic
+
+/** O sensor levanta-se por linhas, com controlo, blocos e modelo de tempo? */
+export const isLineSurvey = (sensorType) => sensorCaps(sensorType).lineSurvey
 
 /**
  * Velocidade a que o MagDrone R3, fixo ao trem, foi voado (m/s): o único
@@ -89,7 +93,7 @@ export function magOvershootM(cutS, speed) {
 export function sensorParams(params, sensorType, speed, sensor = null) {
   if (sensorType === 'lidar' && sensor?.pointCloud)
     return pointCloudParams(params, sensor.pointCloud, speed)
-  if (!isMagnetometer(sensorType)) return params
+  if (!isLineSurvey(sensorType)) return params
   const every = Math.max(0, Math.floor(Number(params.magControlEvery) || 0))
   const spacingM = Math.max(MAG_MIN_SPACING_M, Number(params.manualSpacing) || 0)
   return {
@@ -129,7 +133,7 @@ export function sensorParams(params, sensorType, speed, sensor = null) {
 export function timeModelFor(params, sensorType) {
   // a L3: as duas calibrações do IMU de cada voo são tempo fixo, que gasta
   // bateria (pointCloudParams)
-  if (!isMagnetometer(sensorType)) {
+  if (!isLineSurvey(sensorType)) {
     const cal = Number(params?.pcCalibrationS)
     return { lineChangeS: null, overheadS: cal > 0 ? cal : 0, groundS: 0 }
   }
@@ -155,8 +159,7 @@ export function timeModelFor(params, sensorType) {
  * @returns {{overlapLines: number, referenceLine: number|null, tiePerBlock: boolean}}
  */
 export function repeatsFor(params, sensorType, plan) {
-  if (!isMagnetometer(sensorType))
-    return { overlapLines: 0, referenceLine: null, tiePerBlock: false }
+  if (!isLineSurvey(sensorType)) return { overlapLines: 0, referenceLine: null, tiePerBlock: false }
   return {
     overlapLines: Math.max(0, Math.floor(Number(params.magOverlapLines) || 0)),
     referenceLine: params.magReferenceLine ? pickReferenceLine(plan) : null,
@@ -360,6 +363,70 @@ export function withCalibration(plan, cal, { speed, lineChangeS }) {
   }
 }
 
+/**
+ * LINHAS NOS DOIS SENTIDOS (#147): a segunda e a terceira linhas do plano
+ * voam-se primeiro ao contrário, à cabeça (depois da figura de calibração,
+ * se a houver), e a seguir no seu sítio e sentido. A diferença entre as duas
+ * passagens da mesma linha é o erro de rumo que a calibração deixou. São
+ * duas para a aeronave chegar à primeira linha pelo lado certo, sem inverter
+ * sobre a própria linha. Com a missão em blocos são as do primeiro.
+ * Precisa de três linhas em serpentina; senão devolve o plano como veio.
+ * @param {any} plan plano (withCalibration, cutIntoStrips), ou null / com erro
+ * @param {boolean} on
+ * @param {{speed: number, lineChangeS: number|null}} time
+ */
+export function withReciprocal(plan, on, { speed, lineChangeS }) {
+  if (!on || !plan || plan.error || plan.cellPlans || plan.perLine) return plan
+  const cal = plan.calLines > 0 ? plan.calLines : 0
+  const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length
+  const last = plan.strips?.length ? cal + plan.strips[0].lines.length : tieFrom
+  if (last - cal < 3) return plan
+  const of = [cal + 1, cal + 2]
+  const pair = of.map((i) => plan.lines[i])
+  const turn = Math.abs(((bearingDeg(...pair[0]) - bearingDeg(...pair[1]) + 540) % 360) - 180)
+  if (turn < 90) return plan
+  const added = pair.map(([a, b]) => [b, a])
+  const lines = [...plan.lines.slice(0, cal), ...added, ...plan.lines.slice(cal)]
+  const waypoints = lines.flatMap((s) => [s[0], s[1]])
+  const n = added.length
+  const { pathLengthM, flightTimeS } = stripRouteStats(waypoints, {
+    speed,
+    lineCount: lines.length,
+    lineChangeS,
+    lines,
+  })
+  return {
+    ...plan,
+    lines,
+    waypoints,
+    // vão com a cabeça do primeiro voo, que não se parte nem se repete; só a
+    // figura (`calFigure`) sobe à altura de calibração
+    calLines: cal + n,
+    calFigure: cal,
+    reciprocalOf: of.map((i) => i + n),
+    ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: plan.tieStartLine + n } : {}),
+    ...(plan.strips
+      ? {
+          strips: plan.strips.map((s) => ({
+            ...s,
+            lines: s.lines.map((i) => i + n),
+            ties: s.ties.map((i) => i + n),
+          })),
+        }
+      : {}),
+    stats: {
+      ...plan.stats,
+      lineCount: lines.length,
+      waypointCount: waypoints.length,
+      totalLineLengthM:
+        plan.stats.totalLineLengthM +
+        added.reduce((s, l) => s + turf.distance(l[0], l[1], { units: 'meters' }), 0),
+      pathLengthM,
+      flightTimeS,
+    },
+  }
+}
+
 /** Rumo (0–360°, de norte no sentido dos ponteiros) de a para b. */
 function bearingDeg(a, b) {
   return (turf.bearing(a, b) + 360) % 360
@@ -371,11 +438,13 @@ function bearingDeg(a, b) {
  * núcleo (a linha sem o prolongamento), o rumo com que é voada e os
  * comprimentos voado e útil. As linhas são as do plano (ou as dos blocos,
  * quando a missão está dividida em voos), que já trazem o prolongamento.
- * @param {{lines: number[][][], tieStartLine?: number, calLines?: number}|null} plan
+ * @param {{lines: number[][][], tieStartLine?: number, calLines?: number,
+ *   calFigure?: number, reciprocalOf?: number[]}|null} plan
  * Cada entrada traz ainda a linha do plano a que corresponde (`planLine`,
  * a mesma nas repetições) e o tipo: `line`, `control` (linha de
- * controlo) ou `repeat` (uma linha já voada num voo anterior — a
- * sobreposição entre voos ou a linha de referência).
+ * controlo), `repeat` (uma linha já voada num voo anterior — a
+ * sobreposição entre voos ou a linha de referência), `calibration` (os
+ * lados do oito) ou `reciprocal` (uma linha voada antes ao contrário, #147).
  * @param {{blocks?: Array<{id: number, lines: number[][][], controlFrom?: number|null,
  *   controlPlanLines?: number[]|null}>|null,
  *   flightLabels?: Record<string, string>|null, overshootM?: number, mission?: string,
@@ -434,6 +503,8 @@ export function lineTable(
   const planLines = plan?.lines ?? []
   const tieFrom = Number.isInteger(plan?.tieStartLine) ? plan.tieStartLine : Infinity
   const calLines = plan?.calLines > 0 ? plan.calLines : 0
+  // as linhas ao contrário vêm depois da figura (withReciprocal)
+  const figure = plan?.calFigure ?? calLines
   const seen = new Set()
   for (const g of groups) {
     g.lines.forEach((seg, i) => {
@@ -443,9 +514,17 @@ export function lineTable(
       // depois das do levantamento, sem índice no plano composto (#104)
       const cell = g.controlFrom != null && g.controlPlanLines == null && i >= g.controlFrom
       const at = own ?? planLines.indexOf(seg)
-      const planLine = at >= 0 ? at + 1 : rows.length + 1
-      const type =
-        own == null && at >= 0 && at < calLines
+      const header = own == null && at >= 0 && at < calLines
+      const back = header && at >= figure
+      // a de sentido contrário traz o número da linha que repete
+      const planLine = back
+        ? plan.reciprocalOf[at - figure] + 1
+        : at >= 0
+          ? at + 1
+          : rows.length + 1
+      const type = back
+        ? 'reciprocal'
+        : header
           ? 'calibration'
           : own != null || cell || at >= tieFrom
             ? // uma linha de controlo é-o em todos os voos, também a de
@@ -454,7 +533,7 @@ export function lineTable(
             : seen.has(planLine)
               ? 'repeat'
               : 'line'
-      seen.add(planLine)
+      if (!back) seen.add(planLine)
       const a = seg[0]
       const b = seg[seg.length - 1]
       const flownM = turf.distance(a, b, { units: 'meters' })
@@ -537,7 +616,7 @@ export function lineTableCsv(rows) {
  * @returns {string[][]} os rótulos dos voos de cada grupo
  */
 export function flightGroups(rows) {
-  const flown = rows.filter((r) => r.type !== 'calibration')
+  const flown = rows.filter((r) => r.type !== 'calibration' && r.type !== 'reciprocal')
   if (flown.length === 0) return []
   const o = flown[0]
   const kx = metersPerDegLon(o.startLat)

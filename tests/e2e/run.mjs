@@ -8708,6 +8708,31 @@ await scenario('magnetometro-desenho', async () => {
       .map((h) => h.toFixed(0))
       .join(',')} m`,
   )
+  // #147: duas linhas também ao contrário, no primeiro voo
+  const doisSentidos = /Linhas nos dois sentidos|Lines in both directions/
+  await openDrawer(page, 'voo')
+  await label(page, doisSentidos).check()
+  await closeDrawer(page)
+  await page.waitForTimeout(800)
+  const comInversas = await linhasCsv('desenho-linhas-4.csv')
+  const inversas = comInversas.filter((l) => l[2] === 'reciprocal')
+  check(
+    'linhas nos dois sentidos: duas no primeiro voo, com a linha que repetem no sentido contrário',
+    inversas.length === 2 &&
+      inversas.every((r) => {
+        const igual = comInversas.find((l) => l[2] === 'line' && l[1] === r[1])
+        return (
+          r[3] === comInversas[0][3] &&
+          igual &&
+          Math.abs(Math.abs(Number(igual[8]) - Number(r[8])) - 180) < 1
+        )
+      }) &&
+      semBloqueio(await pillText(page)),
+    inversas.map((l) => `linha ${l[1]} a ${l[8]}°`).join(', '),
+  )
+  await openDrawer(page, 'voo')
+  await label(page, doisSentidos).uncheck()
+  await closeDrawer(page)
   // #145: Esc cancela a escolha do ponto; Ctrl+Z tira o ponto e não a área
   const guardado = async () => {
     await page.waitForTimeout(1500)

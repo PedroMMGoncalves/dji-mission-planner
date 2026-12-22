@@ -246,7 +246,8 @@ export function planTerrainFollow(
   // `plan.calRaiseM` acima da altura do levantamento; a ligação para a
   // primeira linha do levantamento fica à altura do levantamento
   const cal = plan.calLines > 0 && plan.calRaiseM > 0 ? plan : null
-  if (cal) raiseFirstLines(res, cal.calLines, cal.calRaiseM)
+  const figure = cal ? (cal.calFigure ?? cal.calLines) : 0
+  if (cal) raiseFirstLines(res, figure, cal.calRaiseM)
   let blocks3 = blocks ? regroupTerrainBlocks(res, blocks) : null
   // Voos com linhas repetidas (a sobreposição entre voos e a linha de
   // referência de um levantamento magnético) não são fatias contíguas do
@@ -271,8 +272,7 @@ export function planTerrainFollow(
         }),
         blocks[i],
       )
-      if (cal && blocks[i].lines[0] === plan.lines[0])
-        raiseFirstLines(own, cal.calLines, cal.calRaiseM)
+      if (cal && blocks[i].lines[0] === plan.lines[0]) raiseFirstLines(own, figure, cal.calRaiseM)
       for (const w of own.warnings ?? []) if (!warnings.includes(w)) warnings.push(w)
       return { ...regroupTerrainBlocks(own, [blocks[i]])[0], refElev: r }
     })

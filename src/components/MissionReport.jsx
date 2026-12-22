@@ -1,4 +1,5 @@
 import { flightOwnS } from '../mission/opsSummary.js'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang, useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
@@ -1201,7 +1202,7 @@ export default function MissionReport({
   const paramRows = [
     [L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel), fmt(p.altitude, 0, 'm')],
     // um magnetómetro não tem GSD (#108)
-    ...(sensor?.type === 'magnetometer' ? [] : [[L(UI.pGsd), fmt(gsd, 2, 'cm/px'), gsdExtra]]),
+    ...(sensorCaps(sensor?.type).noOptics ? [] : [[L(UI.pGsd), fmt(gsd, 2, 'cm/px'), gsdExtra]]),
     [L(UI.pSpeed), fmt(p.speed, 1, 'm/s')],
     ...(p.spacingMode === 'manual'
       ? [[L(UI.pManualSpacing), fmt(p.manualSpacing, 1, 'm')]]
@@ -1976,7 +1977,7 @@ export default function MissionReport({
                   [t('stats.lines'), fmtInt(stats.lineCount)],
                   [t('stats.waypoints'), fmtInt(stats.waypointCount)],
                   [t('stats.totalDist'), `${fmtKm(stats.pathLengthM)} km`],
-                  ...(sensor?.type === 'magnetometer'
+                  ...(sensorCaps(sensor?.type).noOptics
                     ? []
                     : [[t('stats.photos'), fmtInt(stats.photoCount)]]),
                   [t('stats.missionTime'), fmtTime(stats.flightTimeS)],
