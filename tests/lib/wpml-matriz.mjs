@@ -473,6 +473,7 @@ export function casosMatriz() {
       includeNadir: p.params.includeNadir,
       tieLine: p.params.tieLine,
       waypointStops: p.params.waypointStops,
+      frontOverlapPct: p.params.frontOverlap,
     })
     if (!out.blocks) {
       add(`area-${tag}`, out.params)
@@ -567,6 +568,12 @@ export function casosMatriz() {
     ['sem-imu', { imuCalibration: false }],
   ])
     areaCase(`l3-${nome}-m400`, { ...l3With(tuning), params: l3Base, split: { mode: 'none' } })
+  // a L3 em dupla grelha com nadir, com uma grelha voada ao contrário (#152)
+  areaCase('l3-cruzada-m400', {
+    ...l3,
+    params: { ...l3Base, angle: 90, crosshatch: true, includeNadir: true },
+    split: { mode: 'none' },
+  })
   // e a P1 no Matrice 400 (#74)
   areaCase('p1-m400', {
     aircraftId: 'M400',

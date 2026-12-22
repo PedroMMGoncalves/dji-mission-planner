@@ -291,8 +291,8 @@ voou ainda.
 | Par | O que o KMZ declara | Pilot 2 | Firmware | Abre | Carrega para a aeronave | Voou | Observações |
 |---|---|---|---|---|---|---|---|
 | M300 RTK + R3 | 60/0, H20 `42/0`, 1.0.2 | | | | | | por registar |
-| M400 + R3 | 103/0, H30 `82/0`, 1.0.2 | | | | | | por registar; o M400 não aceita a série H20 |
-| M400 + P1 | 103/0, P1 `50/1`, 1.0.6; foco no infinito, sem correcção da distorção | | | | | | por registar; os valores são os de três rotas do Pilot 2 (#74) |
+| M400 + R3 | 103/0, H30 `82/0`, 1.0.6 | | | | | | por registar; o M400 não aceita a série H20 |
+| M400 + P1 | 103/0, P1 `50/1`, 1.0.6; focagem no primeiro ponto, sem correcção da distorção | | | | | | por registar; os enums são os de três rotas do Pilot 2 e a focagem a de uma delas (#74) |
 | M400 + L3 | 103/0, L3 `117/1`, 1.0.6; 350 kHz, 16 retornos, não repetitivo, 100 MP | | | | | | por registar; também com as outras taxas, retornos, varrimentos e fotos, e sem calibração do IMU (#150) |
 
 **Zenmuse L3.** A exportação reproduz uma rota de área escrita pelo Pilot 2
@@ -311,9 +311,11 @@ comando, confirmar que a L3 grava com as definições declaradas e voar.
 
 **Comparação com 24 rotas do Pilot 2 (22/12/2026, #74, #150).** Cada missão
 foi refeita na aplicação com o polígono e as definições do ficheiro. O
-`payloadParam` é igual em 23 das 24; a outra é a P1 com foco no primeiro
-ponto, que a aplicação não oferece. Todos os grupos de acções que a
-aplicação escreve com a L3 existem no ficheiro correspondente. O tempo fica
+`payloadParam` da L3 é igual nos 21 ficheiros. O da P1 segue o do ficheiro
+que foca no primeiro ponto; os outros dois não mandam focar. Os grupos de
+acções da L3 têm a ordem, os índices e os parâmetros do ficheiro, e o
+intervalo das fotos difere menos de 0,01 s. A comparação não cobre a dupla
+grelha, que nenhum ficheiro tem. O tempo fica
 a 12 % ou menos do do Pilot 2 nas rotas à altura da descolagem ou com
 seguimento em tempo real, e abaixo dele (129 contra 168 min) nas de
 seguimento por modelo com muitos vértices, onde o Pilot 2 pára em cada um e

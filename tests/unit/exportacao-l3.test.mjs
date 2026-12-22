@@ -24,9 +24,10 @@ import {
   CALIBRATIONS_PER_FLIGHT,
   calibrationS,
   pointCloudParams,
+  pointCloudPhotos,
   pointCloudTurnM,
 } from '../../src/mission/pointCloud.js'
-import { preflightArea } from '../../src/mission/preflight.js'
+import { preflightArea, preflightPlan } from '../../src/mission/preflight.js'
 import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
 import {
   blockExportParams,
@@ -96,11 +97,15 @@ function exportL3({
   h = 300,
   battery = null,
   wpmlVersion = '1.0.6',
+  // a da rota de referencia: da o intervalo dela
+  frontOverlapPct = 70,
+  params = {},
+  area = null,
 } = {}) {
   const r = planMissionFromProject({
     drone: { aircraftId: 'M400', payloadId: 'L3' },
-    ring: ring(w, h),
-    params: { ...DEFAULT_PARAMS, altitude: 50, speed: SPEED },
+    ring: area ?? ring(w, h),
+    params: { ...DEFAULT_PARAMS, altitude: 50, speed: SPEED, ...params },
     ...(acquisition ? { payloadTuning: { L3: acquisition } } : {}),
     ...(battery ? { battery: { usefulMin: battery }, split: { mode: 'lines' } } : {}),
   })
@@ -118,6 +123,8 @@ function exportL3({
     wpml,
     waypointStops: r.params.waypointStops,
     coordinatedTurnM: turnM,
+    frontOverlapPct,
+    gimbalPitch: r.params.gimbalPitch,
   })
   return { r, wpml, ...out }
 }
@@ -131,7 +138,7 @@ function expectFlight(xml, { terrain = false } = {}) {
   const timing = g.filter((x) => x.trigger === 'multipleTiming')
   expect(timing).toHaveLength(lines.length)
   for (const t of timing) {
-    expect(t.param).toBe(REF.interval)
+    expect(Number(t.param)).toBeCloseTo(Number(REF.interval), 3)
     expect(t.funcs).toEqual(REF.timing)
   }
   for (const l of lines) expect(l.funcs).toEqual(REF.line)
@@ -150,7 +157,8 @@ function expectFlight(xml, { terrain = false } = {}) {
     expect(reach[k].funcs, `${k}`).toEqual(pause ? REF.pause : REF.resume)
     expect(reach[k].record).toBe(pause ? 'pauseRecord' : 'resumeRecord')
   }
-  expect(tag(xml, 'minShootInterval').every((v) => v === REF.interval)).toBe(true)
+  for (const v of tag(xml, 'minShootInterval'))
+    expect(Number(v)).toBeCloseTo(Number(REF.interval), 3)
   // param os extremos das linhas e os marcadores, como no Pilot 2; os
   // vertices do relevo passam-se sem parar
   const modes = tag(xml, 'waypointTurnMode')
@@ -369,11 +377,94 @@ describe('L3: so os valores confirmados se exportam', () => {
     expect(warns({ ...pc, calibrationS: 100 })).toBe(true)
   })
 
-  test('sem os marcadores das linhas (corredor, circular) nao se escreve nada da nuvem', () => {
-    const { params } = exportL3()
-    const bare = { ...params, perWaypoint: null }
-    const xml = buildWaylinesWPML(bare)
-    expect(xml).not.toMatch(/startActionGroup|recordPointCloud/)
-    expect(Number(tag(xml, 'duration')[0])).toBeCloseTo(params.durationS, 1)
+  test('sem os marcadores das linhas (corredor, inspeccao) a exportacao recusa (#152)', () => {
+    const { params, r } = exportL3()
+    const recusa = (f) => {
+      try {
+        f({ ...params, perWaypoint: null })
+      } catch (e) {
+        return e.code
+      }
+      return null
+    }
+    expect(recusa(buildWaylinesWPML)).toBe('pointcloud-no-lines')
+    expect(recusa(buildTemplateKML)).toBe('pointcloud-no-lines')
+    const codes = preflightPlan({ plan: r.plan, pointCloud: { unsupportedMode: true } }).map(
+      (i) => `${i.level}:${i.code}`,
+    )
+    expect(codes).toContain('block:pointcloud-area-only')
+  })
+
+  test('dupla grelha e nadir: todas as linhas de todos os voos vao de inicio a fim (#152)', () => {
+    const tri = [em(0, 0), em(600, 0), em(300, 400)]
+    let reversed = 0
+    for (const area of [ring(400, 300), tri])
+      for (const angle of [0, 45, 90])
+        for (const includeNadir of [false, true])
+          for (const battery of [null, 10])
+            for (const imuCalibration of [true, false]) {
+              const e = exportL3({
+                area,
+                battery,
+                acquisition: { imuCalibration },
+                params: { angle, crosshatch: true, includeNadir, gimbalPitch: -60 },
+              })
+              for (const f of e.blocks?.length ? e.blocks : [{ ...e.params, lines: null }]) {
+                const marks = (f.perWaypoint ?? []).map((m) => m?.pointCloud).filter(Boolean)
+                expect(marks.length).toBeGreaterThan(1)
+                marks.forEach((k, i) => expect(k).toBe(i % 2 ? 'end' : 'start'))
+                reversed += 1
+              }
+              // sempre a pique, mesmo com outra inclinacao no painel
+              const p = e.blocks?.length ? blockExportParams(e.params, e.blocks[0]) : e.params
+              expect(new Set(tag(buildWaylinesWPML(p), 'gimbalPitchRotateAngle'))).toEqual(
+                new Set(['-90']),
+              )
+            }
+    expect(reversed).toBeGreaterThan(40)
+  })
+
+  test('o intervalo das fotos e o do Pilot 2, e a velocidade a mais avisa (#152)', () => {
+    // [altura, velocidade, sobreposicao, intervalo do ficheiro]
+    for (const [altitudeM, speed, frontOverlapPct, want] of [
+      [50, 6.16300916671753, 70, 2.00099945068359],
+      [50, 6.09999990463257, 70, 2.0144259929657],
+      [120, 14.6999998092651, 70, 2.01341700553894],
+      [100, 12.2027578353882, 70, 2.02121186256409],
+      [120, 14.7912216186523, 70, 2.00099992752075],
+      [50, 8.19999980926514, 60, 2.00523233413696],
+    ]) {
+      const p = pointCloudPhotos({ altitudeM, speed, frontOverlapPct })
+      // (o segundo ficheiro foi escrito a 49,8 m)
+      expect(Math.abs(p.intervalS - want)).toBeLessThan(0.01)
+      expect(p.short).toBe(false)
+    }
+    const fast = pointCloudPhotos({ altitudeM: 50, speed: 10, frontOverlapPct: 70 })
+    expect(fast).toMatchObject({ short: true })
+    expect(fast.overlapPct).toBeCloseTo(51.3, 0)
+    expect(fast.maxSpeed).toBeCloseTo(6.16, 1)
+    const slow = exportL3({ frontOverlapPct: 40 })
+    expect(Number(tag(buildWaylinesWPML(slow.params), 'minShootInterval')[0])).toBeCloseTo(4.002, 2)
+    for (const bad of [null, undefined, NaN, 100, -1])
+      expect(pointCloudPhotos({ altitudeM: 50, speed: 6, frontOverlapPct: bad })).toBeNull()
+    const it0 = preflightArea({
+      plan: slow.r.plan,
+      pointCloud: { missing: [], imuCalibration: true, photos: { ...fast, askedPct: 70 } },
+    }).find((i) => i.code === 'pointcloud-photo-overlap')
+    expect(it0.params).toEqual({ pct: 51, asked: 70, vmax: '6.1' })
+  })
+
+  test('a calibracao do IMU conta no tempo de cada voo, em todas as divisoes (#152)', () => {
+    for (const mode of ['lines', 'area', 'battery', 'tiles']) {
+      const m = planMissionFromProject({
+        drone: { aircraftId: 'M400', payloadId: 'L3' },
+        ring: ring(1500, 1500),
+        params: { ...DEFAULT_PARAMS, altitude: 80, speed: 10 },
+        battery: { usefulMin: 20 },
+        split: { mode, maxAreaHa: 60, tileSize: 750 },
+      })
+      expect(m.blocks.length).toBeGreaterThan(1)
+      for (const b of m.blocks) expect(b.overheadS, mode).toBeCloseTo(m.params.pcCalibrationS, 6)
+    }
   })
 })

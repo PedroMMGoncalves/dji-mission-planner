@@ -142,6 +142,18 @@ export function useMissionOps({
     if (missionMode === 'orbit') return ok(orbitPlan)
     return planOk?.stats ?? null
   }, [missionMode, circularPlan, corridorPlan, facePlan, orbitPlan, planOk])
+  // o trânsito da área numa só rota: da base ou, sem ela, com o magnetómetro,
+  // do centro do voo
+  const singleAreaTransitS = useMemo(
+    () =>
+      areaRouteOps?.transitS ??
+      (measured && !areaBaseDistance && speed > 0
+        ? selfTransitM(planOk?.lines ?? []) / speed
+        : areaBaseDistance > 0 && speed > 0
+          ? (2 * areaBaseDistance) / speed
+          : 0),
+    [areaRouteOps, measured, areaBaseDistance, speed, planOk],
+  )
   const statsOps = useMemo(() => {
     const transit = (d, v) => (d > 0 && v > 0 ? (2 * d) / v : 0)
     const flightsOf = (n) =>
@@ -155,12 +167,7 @@ export function useMissionOps({
         : 1
     if (missionMode === 'area') {
       const n = blocks?.length ?? 0
-      // sem base marcada, o magnetómetro conta o trânsito do centro do voo
-      const transitS =
-        areaRouteOps?.transitS ??
-        (measured && !areaBaseDistance && speed > 0
-          ? selfTransitM(planOk?.lines ?? []) / speed
-          : transit(areaBaseDistance, speed))
+      const transitS = singleAreaTransitS
       // o tempo fixo gasta bateria também na contagem de voos (#144)
       const nFlights = n || singleFlights(planOk?.stats?.flightTimeS, transitS + fixedS)
       return opsSummary({
@@ -218,13 +225,9 @@ export function useMissionOps({
     blocks,
     baseLayout,
     planOk,
-    areaBaseDistance,
-    areaRouteOps,
     corridorRouteOps,
     corridorFlightOps,
     circularRouteOps,
-    speed,
-    measured,
     fixedS,
     groundS,
     batteryMin,
@@ -236,6 +239,7 @@ export function useMissionOps({
     equipment,
     drone.aircraftId,
     missionBatteryType.id,
+    singleAreaTransitS,
   ])
 
   // E3.2: agregado do projecto quando coexistem varios planos
@@ -249,7 +253,7 @@ export function useMissionOps({
           planOk?.stats
             ? {
                 ...planOk.stats,
-                transitS: (areaRouteOps?.transitS ?? 0) + fixedS,
+                transitS: singleAreaTransitS + fixedS,
                 blocks: blocks?.length
                   ? blocks.map((b) => ({
                       timeS: b.timeS,
@@ -297,7 +301,6 @@ export function useMissionOps({
       planOk,
       blocks,
       baseLayout,
-      areaRouteOps,
       facePlan,
       orbitPlan,
       corridorPlan,
@@ -309,6 +312,7 @@ export function useMissionOps({
       batteryMin,
       split.reservePct,
       fixedS,
+      singleAreaTransitS,
     ],
   )
 

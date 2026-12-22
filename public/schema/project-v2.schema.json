@@ -928,6 +928,13 @@
         "splitMode": {
           "$ref": "#/properties/split/properties/mode"
         },
+        "areaKey": {
+          "description": "O contorno em que o angulo se escolheu.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "terrainFollow": {
           "$ref": "#/properties/terrainFollow"
         }

@@ -164,6 +164,8 @@ export function preflightFor(missionMode, s) {
     wpmlReference,
     customEnums,
     pair,
+    // e a L3 também só grava nas linhas da área (#152)
+    pointCloud: pointCloud ? { unsupportedMode: true } : null,
     // o magnetómetro só se planeia na área (os perfis ficam para depois)
     magnetometer: magnetometer ? { ...magnetometer, unsupportedMode: true } : null,
   }

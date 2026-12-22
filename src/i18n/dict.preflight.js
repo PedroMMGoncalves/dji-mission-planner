@@ -294,9 +294,33 @@ export default {
     pt: 'Exportação por confirmar: {settings} sem valor confirmado por um ficheiro do Pilot 2. Falta uma rota do Pilot 2 com o Matrice 400 e a L3 assim configurada. O planeamento (faixa, densidade, tempos) é válido.',
     en: 'Export not yet confirmed: {settings} without a value confirmed by a Pilot 2 file. A Pilot 2 route with the Matrice 400 and the L3 so configured is missing. The planning (swath, density, times) is valid.',
   },
+  'preflight.pointcloud-area-only': {
+    pt: 'A Zenmuse L3 só se exporta na área: noutros modos o KMZ não leva as ordens de gravação da nuvem, e o voo não recolhia nada. Falta uma rota do Pilot 2 com a L3 neste modo.',
+    en: 'The Zenmuse L3 is only exported in the area mode: in other modes the KMZ carries no point-cloud recording commands, and the flight would collect nothing. A Pilot 2 route with the L3 in this mode is missing.',
+  },
+  'preflight.pointcloud-photo-overlap': {
+    pt: 'As fotos da L3 ficam com {pct} % de sobreposição frontal em vez dos {asked} % pedidos: a esta altura a câmara não dispara mais depressa do que uma vez a cada 2 s. Voe a {vmax} m/s ou menos, suba, ou aceite menos sobreposição. A nuvem de pontos não é afectada.',
+    en: 'The L3 photos get {pct} % front overlap instead of the {asked} % requested: at this height the camera cannot fire faster than once every 2 s. Fly at {vmax} m/s or less, fly higher, or accept less overlap. The point cloud is not affected.',
+  },
+  'preflight.p1-focus-first': {
+    pt: 'P1: o KMZ manda focar no primeiro ponto da rota e fixar o foco, como o Pilot 2. Confirme a nitidez nas primeiras fotos.',
+    en: 'P1: the KMZ autofocuses at the first point of the route and locks the focus, as Pilot 2 does. Check the sharpness of the first photos.',
+  },
+  'preflight.p1-focus-unset': {
+    pt: 'P1: com a câmara nesta inclinação o KMZ não manda focar, e ela fica com o foco que tiver. Foque à mão no alvo antes de começar.',
+    en: 'P1: with the camera at this pitch the KMZ does not set the focus, and the camera keeps whatever it had. Focus by hand on the target before starting.',
+  },
+  'preflight.return-holes': {
+    pt: 'Falta relevo debaixo de um possível regresso à base a meio do voo {flight}: não se sabe se a altura de regresso chega. Carregue relevo que cubra o espaço entre a rota e a base.',
+    en: 'Elevation data is missing under a possible return to base midway through flight {flight}: whether the return height is enough is unknown. Load elevation data that covers the space between the route and the base.',
+  },
+  'preflight.mag-reciprocal-split': {
+    pt: 'Nenhuma linha se voa nos dois sentidos dentro do mesmo voo: não coube na bateria, e a diferença medida leva também o desnível entre voos. Use blocos mais curtos ou uma bateria com mais tempo útil.',
+    en: 'No line is flown in both directions within the same flight: it did not fit the battery, and the measured difference also includes the offset between flights. Use shorter blocks or a battery with more useful time.',
+  },
   'preflight.pointcloud-imu-off': {
-    pt: 'Calibração do IMU desligada: como no Pilot 2, a aeronave deixa de parar nos extremos das linhas e a nuvem grava-se de uma vez, viragens incluídas. O voo é mais curto, mas a DJI recomenda a calibração para a precisão da trajectória da L3.',
-    en: 'IMU calibration off: as in Pilot 2, the aircraft no longer stops at the line ends and the cloud is recorded in one go, turns included. The flight is shorter, but DJI recommends the calibration for the trajectory accuracy of the L3.',
+    pt: 'Calibração do IMU desligada: como no Pilot 2, a aeronave deixa de parar nos extremos das linhas e a nuvem grava-se de uma vez, com as viragens, as ligações e as zonas de exclusão que a rota atravesse. O voo é mais curto, mas a DJI recomenda a calibração para a precisão da trajectória da L3.',
+    en: 'IMU calibration off: as in Pilot 2, the aircraft no longer stops at the line ends and the cloud is recorded in one go, including turns, links and any exclusion zones the route crosses. The flight is shorter, but DJI recommends the calibration for the trajectory accuracy of the L3.',
   },
   'preflight.pointcloud-wpml-version': {
     pt: 'O KMZ declara o WPML {v}, e a rota de referência do Matrice 400 com a L3 foi escrita pelo Pilot 2 com o {ref}. Escolha o {ref} em «Versão do WPML».',

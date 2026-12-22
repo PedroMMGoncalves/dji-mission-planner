@@ -152,11 +152,14 @@ const RETURN_RAYS = 3000
  * @param {TransitLeg[]} legs
  * @param {{elevationAt: (lon: number, lat: number) => number|null,
  *   rthHeightOf?: (ceilingM: number) => number}} opts
- * @returns {(NonNullable<ReturnType<typeof returnClearance>> & {flight: string|null})|null}
+ * @returns {any} returnClearance do pior voo, com `flight`; `noData` é a soma de
+ *   todos e `noDataFlight` o primeiro que passa sobre um buraco do relevo
  */
 export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM }) {
   const maxRays = Math.min(150, Math.max(20, Math.floor(RETURN_RAYS / Math.max(1, legs.length))))
   let worst = null
+  let noData = 0
+  let noDataFlight = /** @type {string|null} */ (null)
   for (const leg of legs) {
     let tecto = 0
     for (const w of leg.waypoints) if (Number.isFinite(w[2]) && w[2] > tecto) tecto = w[2]
@@ -166,7 +169,17 @@ export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM
       rthHeightM: rthHeightOf(tecto),
       maxRays,
     })
-    if (r && (!worst || r.minM < worst.minM)) worst = { ...r, flight: leg.flight }
+    if (!r) continue
+    if (r.noData > 0) {
+      noData += r.noData
+      noDataFlight ??= leg.flight
+    }
+    if (r.at && (!worst || r.minM < worst.minM)) worst = { ...r, flight: leg.flight }
   }
-  return worst
+  if (!worst && noData === 0) return null
+  return {
+    ...(worst ?? { minM: null, needM: null, rthM: 0, at: null, flight: noDataFlight }),
+    noData,
+    noDataFlight,
+  }
 }

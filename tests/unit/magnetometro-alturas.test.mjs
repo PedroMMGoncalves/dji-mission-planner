@@ -129,6 +129,12 @@ describe('a tabela das linhas leva a altura planeada', () => {
     expect(first.split(',').at(-1)).toBe('30')
     expect(first.split(',')).toHaveLength(head.split(',').length)
   })
+  it('uma linha com poucos metros úteis também tem altura (#152)', () => {
+    const w = (x) => [...P(x, 0), 30]
+    const short = { waypoints: [w(0), w(48)], perLine: [2] }
+    const [h] = lineHeights(short, { elevationAt: () => 200, refElev: 200, overshootM: 20 })
+    expect(h.mean).toBeCloseTo(30, 6)
+  })
   it('sem relevo fica a pedida', () => {
     expect(lineTable(m.planOk, { heightM: 30 })[0].heightAglM).toBe(30)
     expect(lineHeights(tf, { elevationAt: null, refElev: 200 })).toEqual([])

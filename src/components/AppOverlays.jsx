@@ -32,6 +32,7 @@ export default function AppOverlays({
   routeView,
   safetyChecks,
   sheets,
+  statsOps,
   preflightState,
   session,
   showHelp,
@@ -161,6 +162,8 @@ export default function AppOverlays({
               rthInfo={rthInfo}
               daySheets={missionMode === 'area' ? fieldSheetsDay : null}
               usefulS={batteryMin > 0 ? batteryMin * 60 : null}
+              // o voo da área sem divisão e sem base, que não tem ficha
+              opsLongest={missionMode === 'area' ? (statsOps?.longest ?? null) : null}
               // o relevo carregado, como o das bacias de visão (MDT ou MDS, ou o global)
               terrainModel={
                 terrain.status === 'ready'

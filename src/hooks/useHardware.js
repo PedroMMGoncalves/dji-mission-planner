@@ -32,7 +32,7 @@ import { browserStorage } from '../utils/browserStorage.js'
 
 export function useHardware({ t }) {
   // seleção de hardware: aeronave + payload (T1.1)
-  const [drone, setDrone] = useState(
+  const [drone, setDroneState] = useState(
     () =>
       /** @type {{aircraftId: string, payloadId: string, rtk?: boolean,
        *   payloadPositionIndex?: number}} */ ({
@@ -43,6 +43,17 @@ export function useHardware({ t }) {
   // versão do namespace WPML dos dois ficheiros do KMZ (a 1.0.2 por omissão,
   // em todas as aeronaves: a documentada e a única com voo confirmado)
   const [wpmlVersion, setWpmlVersion] = useState(DEFAULT_WPML_VERSION)
+  // Mudar de aeronave leva a versão do WPML para a que o Pilot 2 escreve nela
+  // (a 1.0.6 no Matrice 400, #152), salvo se o piloto escolheu outra
+  const setDrone = useCallback(
+    (next) => {
+      const usual = (id) => AIRCRAFT[id]?.wpmlReference ?? DEFAULT_WPML_VERSION
+      if (next.aircraftId !== drone.aircraftId)
+        setWpmlVersion((v) => (v === usual(drone.aircraftId) ? usual(next.aircraftId) : v))
+      setDroneState(next)
+    },
+    [drone.aircraftId],
+  )
   // afinações por payload (T1.2): { [payloadId]: { effectiveFov, e os modos
   // de aquisição de um LiDAR que os tenha (lidarAcquisition) } }
   const [payloadTuning, setPayloadTuning] = useState(

@@ -931,7 +931,10 @@ export default function ControlPanel({
           )}
           {pair.blocked && (
             <Notice tone="error" testId="pair-blocked">
-              {t(`cp.pair.blocked.${pair.blocked}`)}
+              {t('preflight.pair-blocked', {
+                aircraft: aircraftLabel(aircraft, t),
+                payload: payloadLabel(payload, t),
+              })}
             </Notice>
           )}
           <Switch

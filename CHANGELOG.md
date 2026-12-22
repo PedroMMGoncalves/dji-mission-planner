@@ -8,17 +8,37 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Adicionado (P1 e L3 no Matrice 400, #74, #150)
 
-- **A P1 no Matrice 400 já se exporta**, com os valores de três rotas do
-  Pilot 2: 50/1 na posição 0, foco no infinito e correcção da distorção
-  (dewarping) desligada, que fica para o programa de fotogrametria.
+- **A P1 no Matrice 400 já se exporta**, com os valores de rotas do
+  Pilot 2: 50/1 na posição 0, focagem automática no primeiro ponto e
+  correcção da distorção (dewarping) desligada, que fica para o programa de
+  fotogrametria. Na fachada e na órbita foca-se à mão, e o preflight avisa.
 - **Todas as definições da L3 se exportam**: 100, 350, 1000 e 2000 kHz; 1,
   4, 8 e 16 retornos; varrimento linear, em estrela e não repetitivo; 25 e
   100 MP. Um só retorno a 100 e a 1000 kHz.
 - **L3 sem calibração do IMU**: a rota passa a ser a do Pilot 2, com curvas
   sem paragem e uma só gravação. Antes só saía a calibração e a aeronave
   continuava a parar em cada extremo.
-- Com o Matrice 400, uma versão do WPML diferente da 1.0.6 dá aviso com
-  qualquer payload.
+- Escolher o Matrice 400 passa a versão do WPML para a 1.0.6, a que o
+  Pilot 2 escreve nele; outra dá aviso.
+
+### Corrigido (segunda revisão, #152)
+
+- **L3 com dupla grelha**: uma grelha voada ao contrário gravava as
+  viragens em vez das linhas.
+- **L3 em corredor**: o KMZ não gravava nada. Fica bloqueado até haver uma
+  rota do Pilot 2 com a L3 nesse modo.
+- **Fotos da L3**: o intervalo calcula-se da altura, da velocidade e da
+  sobreposição frontal, como no Pilot 2, em vez de 2 s fixos, com aviso
+  quando a velocidade não a permite. O gimbal vai sempre a −90°.
+- **Tempos**: a calibração do IMU conta em todos os voos da L3, o relatório
+  conta a descolagem e o trânsito de uma missão magnética sem divisão, e
+  uma missão magnética que não cabia num voo parte-se em dois.
+- **Geofísica**: as linhas de controlo novas não saltam os vãos de áreas
+  côncavas; o preflight avisa quando as linhas nos dois sentidos ficam em
+  voos diferentes.
+- Ctrl+Z já não volta a ligar o voo de calibração; o ângulo das linhas
+  lembrado por cada modo só vale na área em que se escolheu; falta de
+  relevo debaixo de um regresso a meio do voo dá aviso.
 
 ### Adicionado (Geofísica, #147)
 

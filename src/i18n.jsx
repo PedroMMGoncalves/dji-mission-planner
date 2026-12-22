@@ -171,6 +171,10 @@ const BASE_DICT = {
     pt: 'Exportação recusada: há definições de aquisição da L3 sem valor confirmado por um ficheiro do Pilot 2 (veja o preflight).',
     en: 'Export refused: some L3 acquisition settings have no value confirmed by a Pilot 2 file (see the preflight).',
   },
+  'export.err.pointcloud-no-lines': {
+    pt: 'A Zenmuse L3 só se exporta na área: neste modo o ficheiro não levava as ordens de gravação da nuvem de pontos.',
+    en: 'The Zenmuse L3 is only exported in the area mode: in this mode the file would carry no point-cloud recording commands.',
+  },
   'export.err.wpml-enums-missing': {
     pt: 'Perfil de aeronave/payload sem os enums WPML necessários.',
     en: 'Aircraft/payload profile is missing the required WPML enums.',

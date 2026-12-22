@@ -20,17 +20,24 @@ export const KIND_PARAMS = [
   'crosshatch',
 ]
 
+/** A chave de um contorno, para saber se a área é a mesma. */
+export const areaKeyOf = (ring) =>
+  Array.isArray(ring) && ring.length
+    ? `${ring.length}:${ring[0].map((v) => v.toFixed(5)).join(',')}`
+    : null
+
 const pick = (params) => Object.fromEntries(KIND_PARAMS.map((k) => [k, params[k]]))
 
 /**
  * @typedef {{drone: any, params: Record<string, any>, splitMode: string,
- *   terrainFollow: {enabled: boolean, tolerance: number}}} KindMemory
+ *   terrainFollow: {enabled: boolean, tolerance: number}, areaKey?: string|null}} KindMemory
  */
 
 /**
  * A troca de lado: o estado a aplicar e a memória do lado que se deixa.
  * Null quando o sensor já é do tipo pedido.
- * @param {{drone: any, params: Record<string, any>, splitMode: string, terrainFollow: any}} now
+ * @param {{drone: any, params: Record<string, any>, splitMode: string, terrainFollow: any,
+ *   areaKey?: string|null}} now `areaKey` identifica o contorno desenhado (areaKeyOf)
  * @param {boolean} geo o lado para onde se vai é a Geofísica
  * @param {KindMemory|null} memory o que esse lado tinha
  * @returns {{next: KindMemory, memory: KindMemory}|null}
@@ -40,7 +47,15 @@ export function switchKind(now, geo, memory) {
   const left = { ...now, params: pick(now.params) }
   const known = memory && isGeophysical(PAYLOADS[memory.drone?.payloadId]) === geo ? memory : null
   const next = known
-    ? { ...known, params: { ...pick(DEFAULT_PARAMS), ...known.params } }
+    ? {
+        ...known,
+        params: {
+          ...pick(DEFAULT_PARAMS),
+          ...known.params,
+          // o ângulo lembrado é o da área em que se escolheu
+          ...(known.areaKey !== now.areaKey ? { angle: now.params.angle } : {}),
+        },
+      }
     : {
         drone: droneOfKind(now.drone, geo),
         // o ângulo é o da área, que é a mesma

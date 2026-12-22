@@ -25,7 +25,7 @@ export const OPS_NEAR_FRAC = 0.9
  * @param {number} [o.bases] número de bases
  * @param {{sets: number|null, short: boolean}|null} [o.sets] flightsVsSets
  * @returns {null | {flights: number, bases: number, sets: number|null, short: boolean,
- *   longest: {label: string|null, timeS: number, routeS: number}, totalS: number,
+ *   longest: {label: string|null, timeS: number, routeS: number, transitS: number}, totalS: number,
  *   usefulS: number|null, longestFrac: number|null, level: 'ok'|'near'|'over'}}
  */
 /**
@@ -68,6 +68,7 @@ export function opsSummary({
         label: info?.flightLabel ?? null,
         timeS: own + transit + fixed,
         routeS: own,
+        transitS: transit,
       })
     }
   } else if (Number.isFinite(singleTimeS)) {
@@ -78,6 +79,7 @@ export function opsSummary({
         (Number.isFinite(singleTransitS) ? singleTransitS : 0) +
         (Number.isFinite(singleOverheadS) ? singleOverheadS : 0),
       routeS: singleTimeS,
+      transitS: Number.isFinite(singleTransitS) ? singleTransitS : 0,
     })
   }
   if (flights.length === 0) return null

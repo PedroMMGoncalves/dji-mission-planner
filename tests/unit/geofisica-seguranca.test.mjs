@@ -101,7 +101,10 @@ describe('#139: buracos do relevo e regresso à base', () => {
     expect(returnClearance(null, [P(0, 0, 1)], o)).toBeNull()
     expect(returnClearance(P(0, 0), [], o)).toBeNull()
     expect(returnClearance(P(0, 0), [P(0, 0, 1)], { ...o, elevationAt: null })).toBeNull()
-    expect(returnClearance(P(0, 0), [P(9, 0, 1)], { ...o, elevationAt: () => null })).toBeNull()
+    // só relevo em falta: não há folga a dizer, mas há buracos (#152)
+    const blind = returnClearance(P(0, 0), [P(900, 0, 1)], { ...o, elevationAt: () => null })
+    expect(blind.minM).toBeNull()
+    expect(blind.noData).toBeGreaterThan(0)
   })
 })
 
@@ -147,6 +150,14 @@ describe('#139: o preflight diz o que antes calava', () => {
     expect(codes(preflightArea(c({ returnClearance: r, transitClearance: back })))).not.toContain(
       'warn:return-collision',
     )
+  })
+  it('relevo em falta debaixo de um regresso avisa, e só uma vez (#152)', () => {
+    const r = { minM: 100, needM: 0, rthM: 100, at: { lon: -8, lat: 38 }, noData: 5 }
+    expect(codes(preflightArea(c({ returnClearance: r })))).toContain('warn:return-holes')
+    const t = { minM: 50, at: { leg: 'out' }, noData: 3, noDataFlight: '1' }
+    const both = codes(preflightArea(c({ returnClearance: r, transitClearance: t })))
+    expect(both).toContain('block:transit-holes')
+    expect(both).not.toContain('warn:return-holes')
   })
   it('sem base, um voo que ninguém vê inteiro avisa', () => {
     const big = mission(rect(0, 0, 3000, 400), { split: { mode: 'none' } })

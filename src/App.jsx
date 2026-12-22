@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PAYLOADS, isGeophysical } from './data/drones.js'
-import { switchKind } from './mission/modeMemory.js'
+import { areaKeyOf, switchKind } from './mission/modeMemory.js'
 import ControlPanel from './components/ControlPanel.jsx'
 import CorridorPanel from './components/CorridorPanel.jsx'
 import CircularPanel from './components/CircularPanel.jsx'
@@ -735,7 +735,13 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     day.setOpen(false)
     const geo = m === 'geo'
     const swap = switchKind(
-      { drone, params: rawParams, splitMode: split.mode, terrainFollow },
+      {
+        drone,
+        params: rawParams,
+        splitMode: split.mode,
+        terrainFollow,
+        areaKey: areaKeyOf(ring),
+      },
       geo,
       modeMemory,
     )
@@ -1305,6 +1311,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
         routeView={routeView}
         safetyChecks={safetyChecks}
         sheets={sheets}
+        statsOps={statsOps}
         preflightState={preflightState}
         session={session}
         showHelp={showHelp}

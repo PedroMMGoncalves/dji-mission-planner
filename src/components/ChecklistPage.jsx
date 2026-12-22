@@ -450,6 +450,13 @@ const fasesDe = (ctx) => [
           ),
           it(
             bi(
+              'Objectos metálicos longe do sensor e da base',
+              'Metal objects away from the sensor and the base',
+            ),
+            bi('Viaturas, ferramentas, telemóveis', 'Vehicles, tools, phones'),
+          ),
+          it(
+            bi(
               'Estação base: registo contínuo, em hora UTC',
               'Base station: continuous recording, in UTC',
             ),
@@ -477,13 +484,6 @@ const fasesDe = (ctx) => [
               'The difference between the two directions is the heading error left by the calibration',
             ),
             false,
-          ),
-          it(
-            bi(
-              'Objectos metálicos longe do sensor e da base',
-              'Metal objects away from the sensor and the base',
-            ),
-            bi('Viaturas, ferramentas, telemóveis', 'Vehicles, tools, phones'),
           ),
         ],
       },

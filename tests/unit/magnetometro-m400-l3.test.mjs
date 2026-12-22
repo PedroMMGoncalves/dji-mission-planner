@@ -125,10 +125,46 @@ describe('catalogo: Matrice 400, L3 e R3', () => {
     expect(m400).toMatch(/<wpml:droneEnumValue>103</)
     expect(m400).toMatch(/<wpml:payloadEnumValue>50</)
     expect(m400).toMatch(/<wpml:payloadSubEnumValue>1</)
-    expect(m400).toMatch(/<wpml:focusMode>custom</)
+    expect(m400).toMatch(/<wpml:focusMode>firstPoint</)
     // a distorcao fica para o programa de fotogrametria
     expect(m400).toMatch(/<wpml:dewarpingEnable>0</)
     expect(kml(AIRCRAFT.M300RTK)).not.toMatch(/dewarpingEnable|focusMode/)
+  })
+
+  test('P1 no M400: foca no primeiro ponto so com a camara a olhar para o chao (#152)', () => {
+    const waylines = (gimbalPitch, aircraft = AIRCRAFT.M400, perWaypoint = undefined) => {
+      const params = {
+        ...buildAreaExport({
+          missionName: 'm',
+          plan: planOf(),
+          spacingM: 50,
+          sensorType: 'camera',
+          altitude: 80,
+          speed: 10,
+          gimbalPitch,
+          wpml: missionWpml(aircraft, PAYLOADS.P1),
+        }).params,
+        ...(perWaypoint ? { perWaypoint } : {}),
+      }
+      const xml = buildWaylinesWPML(params)
+      const start = xml.match(/<wpml:startActionGroup>[\s\S]*?<\/wpml:startActionGroup>/)?.[0]
+      return { start, mode: buildTemplateKML(params).match(/<wpml:focusMode>([^<]*)/)?.[1] }
+    }
+    const nadir = waylines(-90)
+    // a ordem do ficheiro do Pilot 2
+    expect([...nadir.start.matchAll(/<wpml:actionActuatorFunc>([^<]*)/g)].map((m) => m[1])).toEqual(
+      ['gimbalRotate', 'hover', 'setFocusType', 'hover', 'focus', 'hover', 'setFocusType', 'hover'],
+    )
+    expect(nadir.start).toMatch(/<wpml:isInfiniteFocus>0</)
+    expect(waylines(-60).start).toMatch(/<wpml:gimbalPitchRotateAngle>-60</)
+    // uma fachada: ainda nao esta virada para o alvo
+    expect(waylines(0)).toEqual({ start: undefined, mode: 'custom' })
+    expect(waylines(-90, AIRCRAFT.M400, [{ gimbalPitch: -10 }]).start).toBeUndefined()
+    expect(waylines(-90, AIRCRAFT.M300RTK).start).toBeUndefined()
+    const say = (focus) =>
+      codes(preflightArea({ plan: planOf(), pair: { focus, blocked: null, standIn: null } }))
+    expect(say('first')).toContain('info:p1-focus-first')
+    expect(say('unset')).toContain('warn:p1-focus-unset')
   })
 
   test('um par sem enums conhecidos nao declara nenhum e a exportacao recusa', () => {

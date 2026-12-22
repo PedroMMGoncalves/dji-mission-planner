@@ -1729,8 +1729,8 @@ impressão digital, que não depende do sítio, está em
 arranque, ordem e parâmetros das acções de cada linha, intervalo das fotos
 e calibração. O Pilot 2 escreve a rota como modelo `mapping2d`. A
 aplicação escreve um modelo `waypoint` com as mesmas acções e a mesma
-forma de rota, e cada grupo de acções que escreve é igual, texto a texto,
-a um grupo do ficheiro de referência.
+forma de rota; os grupos de acções têm a ordem e os parâmetros do ficheiro
+de referência, e o intervalo das fotos calcula-se como o dele.
 
 - **Par e aquisição.** `payloadInfo` 117/1 na posição 0. O
   `payloadParam` do template leva `returnMode`, `samplingRate`,
@@ -1739,7 +1739,7 @@ a um grupo do ficheiro de referência.
   a taxa em Hz; 1, 4, 8 e 16 retornos → `singleReturnStrongest`,
   `quadrupleReturn`, `octupleReturn` e `sedecupleReturn`; varrimento
   linear, em estrela e não repetitivo → `repetitive`, `repetitivePro` e
-  `nonRepetitive`; 25 e 100 MP → `default_l` e `large`. Vêm de 20 rotas
+  `nonRepetitive`; 25 e 100 MP → `default_l` e `large`. Vêm de 21 rotas
   exportadas pelo Pilot 2 no M400 com a L3 (#77, #150). Um só retorno
   oferece-se a 100 e a 1000 kHz, onde os ficheiros o mostram. Um valor sem
   ficheiro não se exporta: a fronteira recusa-o (`pointcloud-unconfirmed`).
@@ -1757,8 +1757,12 @@ a um grupo do ficheiro de referência.
   gravação: `startRecord` na primeira linha do voo, precedida da
   calibração do IMU, e `resumeRecord` nas outras. Do início ao fim útil
   (`betweenAdjacentPoints`): `gimbalAngleLock`, `gimbalRotate` a −90° e
-  `startTimeLapse` com 2,001 s de intervalo, e um `multipleTiming` com o
-  mesmo intervalo que repõe o gimbal. No fim útil: `pauseRecord`
+  `startTimeLapse`, e um `multipleTiming` com o mesmo intervalo que repõe
+  o gimbal. O intervalo é $(1 - s_f)\cdot 0{,}8221\,h / v$, com $s_f$ a
+  sobreposição frontal pedida, e nunca menos de 2,001 s
+  (`pointCloudPhotos`, #152): reproduz os 21 ficheiros. Quando o mínimo
+  manda, a sobreposição sai menor e o preflight diz quanto e a que
+  velocidade chegava. O gimbal vai sempre a −90° e o rumo segue a rota. No fim útil: `pauseRecord`
   (`stopRecord` na última linha, seguido da calibração), `stopTimeLapse`
   e `gimbalAngleUnlock`. Cada voo de uma missão dividida é uma gravação
   completa, com as duas calibrações.
@@ -1768,7 +1772,15 @@ a um grupo do ficheiro de referência.
   linha, sem prolongamento; curvas coordenadas de 10 m, ou um terço do
   troço mais curto, em vez de paragens; uma só gravação, de
   `startRecord` no primeiro waypoint a `stopRecord` no último, com um
-  grupo de fotos e um de gimbal a cobrir a rota. O preflight avisa.
+  grupo de fotos e um de gimbal a cobrir a rota. Um prolongamento escrito
+  no painel mantém-se, e a gravação vai do primeiro ao último ponto útil.
+  O preflight avisa.
+- **Só na área.** No corredor e na inspecção não há início e fim de linhas
+  onde mandar gravar: o preflight bloqueia e a fronteira recusa
+  (`pointcloud-no-lines`), até haver uma rota do Pilot 2 com a L3 num
+  desses modos.
+- **Dupla grelha.** Uma grelha voada ao contrário troca o início com o fim
+  útil de cada linha (`reversePart`).
 - **Paragens.** A aeronave pára nos extremos de cada linha e nos dois
   marcadores, como no Pilot 2 (`waypointStops` `'marks'`). Com
   seguimento de terreno, os vértices que o relevo acrescenta passam-se sem

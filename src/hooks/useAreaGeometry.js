@@ -44,7 +44,6 @@ import { finishDraft } from '../mission/draft.js'
 
 /** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
 const pickCalibration = (p) => ({
-  magCalibration: p.magCalibration,
   magCalPlaced: p.magCalPlaced,
   magCalLon: p.magCalLon,
   magCalLat: p.magCalLat,
