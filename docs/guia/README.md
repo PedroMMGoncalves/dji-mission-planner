@@ -5,7 +5,7 @@ Este guia é para quem planeia e voa as missões. Diz o que fazer na aplicação
 | Guia | Para quê |
 | --- | --- |
 | [Missão de área](missao-de-area.md) | O percurso comum a qualquer levantamento de área: aeronave, área, relevo, parâmetros, divisão em voos, bases, preflight e exportação |
-| [Levantamento magnético](levantamento-magnetico.md) | O que muda com o magnetómetro MagDrone R3: desenho do levantamento, linhas de controlo, divisão por linhas, calibração e tabela das linhas |
+| [Levantamento magnético](levantamento-magnetico.md) | O modo «Geofísica» com o magnetómetro MagDrone R3: desenho do levantamento, linhas de controlo, divisão em blocos, calibração e tabela das linhas |
 
 Os nomes entre «aspas» são os que aparecem na interface em português.
 

@@ -23,6 +23,17 @@ const MODES = [
     ),
   },
   {
+    // levantamento geofísico (#135): linhas paralelas e o sinal medido
+    id: 'geo',
+    key: 'mode.geo',
+    icon: (
+      <>
+        <path d="M3 9c2-4 4-4 6 0s4 4 6 0 4-4 6 0" />
+        <path d="M4 15h16M4 19h16" />
+      </>
+    ),
+  },
+  {
     id: 'face',
     key: 'mode.face',
     icon: (

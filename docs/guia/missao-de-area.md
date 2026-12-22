@@ -4,7 +4,7 @@ O painel da esquerda tem sete cartões numerados, pela ordem de trabalho. Só um
 
 ## 1. «Missão»
 
-Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostram: uma câmara pede sobreposições e disparo, um LiDAR pede a taxa de impulsos, o magnetómetro pede só o espaçamento entre linhas.
+Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostram: uma câmara pede sobreposições e disparo, um LiDAR pede a taxa de impulsos. O magnetómetro não está nesta lista: escolhe-se pelo modo «Geofísica», no menu lateral ([Levantamento magnético](levantamento-magnetico.md)).
 
 O tempo útil por voo e a distância a que vê a aeronave (VLOS) estão na «Configuração» (a roda dentada do cabeçalho), por aeronave e por tipo de bateria. Acerte-os uma vez com os valores da sua operação: a divisão em voos e os avisos de bateria dependem deles.
 
@@ -38,7 +38,7 @@ Quando a missão não cabe numa bateria, escolha como a partir.
 | «Nenhuma» | Um só voo | A missão cabe numa bateria |
 | «Faixas» | Corta a rota em grupos de linhas pela área máxima que indicar | Quer blocos de área conhecida |
 | «Linhas» | Corta a rota no fim de uma linha quando o voo enche o tempo útil | Linhas compridas que não se devem partir, numa área estreita |
-| «Blocos» | Corta a área em faixas na perpendicular às linhas e cada faixa em voos pelo tempo útil | Só com o magnetómetro, e o seu modo por omissão: áreas grandes, com cada voo perto da base |
+| «Blocos» | Corta a área em faixas na perpendicular às linhas e cada faixa em voos pelo tempo útil | Só no modo «Geofísica», e o seu modo por omissão: áreas grandes, com cada voo perto da base |
 | «Bateria» | Divide a área em quadrados que cabem numa bateria | Áreas grandes com várias bases; cada quadrado fica perto da sua base |
 | «Quadrícula» | Quadrados do lado que indicar | Quer decidir o tamanho à mão |
 

@@ -978,3 +978,70 @@ export function normalizeCustomEnums(custom) {
     enumsConfirmed: custom.enumsConfirmed === true && payloadEnumValue != null,
   }
 }
+
+/**
+ * A escolha `drone` com outra aeronave: fica o payload, se a nova o monta,
+ * senão o primeiro dela do mesmo tipo, geofísico ou não (#135; o cartão 1
+ * da área e o seleccionador dos outros modos usam-na); e fica a posição do
+ * payload, se a nova tem esse suporte, senão volta a 0.
+ * @param {{aircraftId: string, payloadId: string, payloadPositionIndex?: number}} drone
+ * @param {string} aircraftId
+ */
+export function droneForAircraft(drone, aircraftId) {
+  const a = AIRCRAFT[aircraftId]
+  return withPayloadPosition(
+    {
+      aircraftId: a.id,
+      payloadId: a.payloads.includes(drone.payloadId)
+        ? drone.payloadId
+        : (payloadsOfKind(a, isGeophysical(PAYLOADS[drone.payloadId]))[0] ?? a.payloads[0]),
+    },
+    drone.payloadPositionIndex,
+  )
+}
+
+/**
+ * Sensores geofísicos (#135): voam-se no modo «Geofísica» (o magnetómetro
+ * hoje; o espectrómetro de radiação gama depois), os outros nos restantes
+ * modos. A lista de payloads de cada modo mostra só os do seu tipo.
+ * @param {{type?: string}|null|undefined} payload
+ */
+export const isGeophysical = (payload) => payload?.type === 'magnetometer'
+
+/**
+ * Os payloads de uma aeronave do tipo pedido.
+ * @param {{payloads?: string[]}|null|undefined} aircraft
+ * @param {boolean} geo
+ * @returns {string[]}
+ */
+export function payloadsOfKind(aircraft, geo) {
+  return (aircraft?.payloads ?? []).filter((pid) => isGeophysical(PAYLOADS[pid]) === geo)
+}
+
+/** As aeronaves que montam um payload do tipo pedido. @param {boolean} geo */
+export function aircraftOfKind(geo) {
+  return Object.values(AIRCRAFT).filter((a) => payloadsOfKind(a, geo).length > 0)
+}
+
+/**
+ * A escolha com um payload do tipo pedido: a mesma, se já é desse tipo;
+ * senão o lembrado (o último desse tipo), se a aeronave o monta, ou o
+ * primeiro dela desse tipo; e, se a aeronave não monta nenhum, a primeira
+ * que monta o lembrado, ou a primeira que monta um desse tipo.
+ * @param {{aircraftId: string, payloadId: string, payloadPositionIndex?: number}} drone
+ * @param {boolean} geo
+ * @param {string|null} [remembered]
+ * @returns {{aircraftId: string, payloadId: string, payloadPositionIndex?: number}}
+ */
+export function droneOfKind(drone, geo, remembered = null) {
+  if (isGeophysical(PAYLOADS[drone.payloadId]) === geo) return drone
+  const kinds = aircraftOfKind(geo)
+  let a = AIRCRAFT[drone.aircraftId]
+  if (payloadsOfKind(a, geo).length === 0)
+    a = kinds.find((x) => remembered && x.payloads.includes(remembered)) ?? kinds[0]
+  const options = payloadsOfKind(a, geo)
+  const payloadId = remembered && options.includes(remembered) ? remembered : options[0]
+  return /** @type {{aircraftId: string, payloadId: string, payloadPositionIndex?: number}} */ (
+    withPayloadPosition({ aircraftId: a.id, payloadId }, drone.payloadPositionIndex)
+  )
+}

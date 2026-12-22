@@ -1,6 +1,6 @@
 # Levantamento magnético
 
-Este guia cobre o que muda quando o payload é o magnetómetro SENSYS MagDrone R3, no Matrice 300 RTK ou no Matrice 400. O percurso geral está em [Missão de área](missao-de-area.md).
+Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matrice 300 RTK ou no Matrice 400. Faz-se no modo «Geofísica», no menu lateral: ao escolhê-lo, o sensor passa ao R3 e a divisão em voos a «Blocos». Os cartões são os da missão de área, e o percurso comum está em [Missão de área](missao-de-area.md). O magnetómetro não aparece na lista de payloads da «Área», e ao voltar à «Área» volta o último payload que lá usou.
 
 **Estado de validação.** Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada. O ficheiro exportado reproduz a estrutura de uma rota que voou num M300 RTK, planeada noutro programa. As regras das linhas de controlo seguem o programa de processamento, mas não foram testadas em dados reais. No Matrice 400 os valores escritos no ficheiro são hipóteses por confirmar. Faça um voo de teste curto antes do primeiro levantamento.
 
