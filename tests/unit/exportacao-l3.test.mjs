@@ -142,7 +142,10 @@ function expectFlight(xml, { terrain = false } = {}) {
     expect(t.funcs).toEqual(REF.timing)
   }
   for (const l of lines) expect(l.funcs).toEqual(REF.line)
-  const reach = g.filter((x) => x.trigger === 'reachPoint')
+  // as calibrações a meio de uma linha longa (#156) verificam-se à parte
+  const reach = g.filter(
+    (x) => x.trigger === 'reachPoint' && x.funcs.join() !== 'aircraftCalibration',
+  )
   // um reachPoint no inicio e outro no fim de cada linha
   expect(reach).toHaveLength(2 * lines.length)
   expect(reach[0].funcs).toEqual(REF.first)

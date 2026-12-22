@@ -137,8 +137,17 @@ export function useAreaGeometry({
   const ringSnapshotRef = useRef(null)
   const holesSnapshotRef = useRef([])
   const cellsSnapshotRef = useRef(null)
-  const anchorCenterSnapshotRef = useRef(null)
+  const anchorSnapshotRef = useRef(anchor)
   const tileSelSnapshotRef = useRef(tileSel)
+  // as marcas «não sobrevoar», a origem da área e as partes por usar: tudo o
+  // que uma importação ou um desenho novo apagam (#153)
+  const originSnapshotRef = useRef(
+    /** @type {{noFlyZones: number[], areaOrigin: string|null, importParts: any[]|null}} */ ({
+      noFlyZones: [],
+      areaOrigin: null,
+      importParts: null,
+    }),
+  )
   // o ponto do voo de calibração entra no Ctrl+Z com a área (#145)
   const calSnapshotRef = useRef(/** @type {Record<string, any>|null} */ (null))
   useEffect(() => {
@@ -161,10 +170,6 @@ export function useAreaGeometry({
       }
       return { ...a, [key]: value }
     })
-  }, [])
-
-  const setSplitParam = useCallback((key, value) => {
-    setSplit((s) => ({ ...s, [key]: value }))
   }, [])
 
   /* ------- Modo âncora → retângulo perfeito ou grelha de células ------- */
@@ -412,11 +417,14 @@ export function useAreaGeometry({
     cellsSnapshotRef.current = gridCells
   }, [gridCells])
   useEffect(() => {
-    anchorCenterSnapshotRef.current = anchor.center
-  }, [anchor.center])
+    anchorSnapshotRef.current = anchor
+  }, [anchor])
   useEffect(() => {
     tileSelSnapshotRef.current = tileSel
   }, [tileSel])
+  useEffect(() => {
+    originSnapshotRef.current = { noFlyZones: split.noFlyZones ?? [], areaOrigin, importParts }
+  }, [split.noFlyZones, areaOrigin, importParts])
 
   /**
    * Um passo do historico e a AREA INTEIRA e nao so o anel: mover a area
@@ -441,19 +449,41 @@ export function useAreaGeometry({
       ring: ringSnapshotRef.current,
       holes: holesSnapshotRef.current,
       gridCells: cellsSnapshotRef.current,
-      anchorCenter: anchorCenterSnapshotRef.current,
+      anchorCenter: anchorSnapshotRef.current.center,
+      // um desenho novo pode mudar também a forma e o lado da âncora
+      newArea: coalesce === 'desenho' ? anchorSnapshotRef.current : null,
       tileSel: tileSelSnapshotRef.current,
       cal: calSnapshotRef.current,
+      ...originSnapshotRef.current,
+      // o que a importação de uma missão mudou fora daqui (onImportedMission)
+      undoMission: null,
       extra: historyRef.current?.capture ? historyRef.current.capture() : null,
       coalesce: typeof coalesce === 'string' ? coalesce : null,
     })
     if (stack.length > 100) stack.shift()
   }, [])
+  /** Fecha uma sequência: a alteração seguinte com a mesma chave é outro passo. */
+  const closeStep = useCallback(() => {
+    const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+    if (top) top.coalesce = null
+  }, [])
+
+  const setSplitParam = useCallback(
+    (key, value) => {
+      // marcar uma zona é um passo do histórico, para as marcas voltarem
+      // sempre com os buracos a que se referem (#153)
+      if (key === 'noFlyZones') pushHistory()
+      setSplit((s) => ({ ...s, [key]: value }))
+    },
+    [pushHistory],
+  )
 
   const undoEdit = useCallback(() => {
     const prev = editHistoryRef.current.pop()
     if (!prev) return
-    if (prev.anchorCenter) {
+    if (prev.newArea) setMode('idle')
+    if (prev.newArea?.center) setAnchor(prev.newArea)
+    else if (prev.anchorCenter) {
       // a ancora regenera o anel: nao o repor aqui (mudaria duas vezes); a
       // mesma ancora nao se repoe, para nao refazer o anel sem necessidade
       setAnchor((a) => (a.center === prev.anchorCenter ? a : { ...a, center: prev.anchorCenter }))
@@ -463,12 +493,16 @@ export function useAreaGeometry({
       setHoles(prev.holes ?? [])
       setGridCells(prev.gridCells ?? null)
     }
+    setAreaOrigin(prev.areaOrigin)
+    setImportParts(prev.importParts)
+    setSplit((s) => ({ ...s, noFlyZones: prev.noFlyZones }))
+    prev.undoMission?.()
     // as celulas desactivadas voltam com a disposicao a que se referem: se o
     // mosaico de agora for outro, passam para ele por sobreposicao
     setTileSel(prev.tileSel)
     if (prev.cal) setParams?.((p) => ({ ...p, ...prev.cal }))
     if (prev.extra != null) historyRef.current?.restore?.(prev.extra)
-  }, [setParams])
+  }, [setMode, setParams])
 
   // Mosaico refeito: a selecção que passou para as células novas fica
   // guardada com a disposição nova (o cálculo é o de disabledTiles, acima).
@@ -584,6 +618,8 @@ export function useAreaGeometry({
 
   /* --------------------------- Desenho -------------------------------- */
   const startDraw = useCallback(() => {
+    // o passo é o de antes de apagar a área (#153); concluir o desenho fecha-o
+    pushHistory('desenho')
     dropCalibration()
     setMode('draw')
     setDraftVertices([])
@@ -593,10 +629,11 @@ export function useAreaGeometry({
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [setMode, setDraftVertices, dropCalibration])
+  }, [pushHistory, setMode, setDraftVertices, dropCalibration])
 
   const startAnchor = useCallback(
     (shape = 'rect') => {
+      pushHistory('desenho')
       dropCalibration()
       setMode('anchor')
       setDraftVertices([])
@@ -611,7 +648,7 @@ export function useAreaGeometry({
         width: shape === 'square' ? a.length : a.width,
       }))
     },
-    [setMode, setDraftVertices, dropCalibration],
+    [pushHistory, setMode, setDraftVertices, dropCalibration],
   )
 
   const clearAll = useCallback(() => {
@@ -630,14 +667,15 @@ export function useAreaGeometry({
   const handleFinishDraw = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 3)
     if (!ok) return
-    pushHistory()
+    pushHistory('desenho')
+    closeStep()
     setRing(clean)
     setHoles([])
     setImportParts(null)
     setAreaOrigin('draw')
     setMode('idle')
     setDraftVertices([])
-  }, [draftVertices, pushHistory, setMode, setDraftVertices])
+  }, [draftVertices, pushHistory, closeStep, setMode, setDraftVertices])
 
   /** Clique no mapa nos modos da área; devolve true se o consumiu. */
   const handleAreaClick = useCallback(
@@ -647,12 +685,13 @@ export function useAreaGeometry({
         return true
       }
       if (mode === 'anchor') {
+        closeStep()
         setAnchor((a) => ({ ...a, center: lonlat }))
         return true
       }
       return false
     },
-    [mode, setDraftVertices],
+    [mode, closeStep, setDraftVertices],
   )
 
   // Uma edição à mão solta a âncora (M3-C2): com o centro ainda posto, o
@@ -757,6 +796,10 @@ export function useAreaGeometry({
     if (!importParts) return
     pushHistory()
     setGridCells(importParts.map((p) => simplifyRingIfNeeded(p.ring)))
+    // os buracos da primeira parte já cá estão; os das outras juntam-se-lhes
+    // (as linhas passavam-lhes por cima, #153)
+    const more = importParts.slice(1).flatMap((p) => (p.holes ?? []).map(simplifyRingIfNeeded))
+    if (more.length) setHoles((h) => [...h, ...more])
     setImportParts(null)
     setImportWarning(null)
   }, [importParts, pushHistory])
@@ -772,7 +815,13 @@ export function useAreaGeometry({
         if (file.name.toLowerCase().endsWith('.kmz')) {
           const res = await parseWpmlKmz(file)
           applyImportedRing(res.ring)
-          onImportedMission?.({ name: res.name, altitude: res.altitude, speed: res.speed })
+          const undo = onImportedMission?.({
+            name: res.name,
+            altitude: res.altitude,
+            speed: res.speed,
+          })
+          const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+          if (top && typeof undo === 'function') top.undoMission = undo
           return
         }
         const result = await parseAreaFile(file)

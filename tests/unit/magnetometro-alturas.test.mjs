@@ -105,9 +105,9 @@ describe('#140: linhas e controlo à mesma altura onde se cruzam', () => {
 })
 
 describe('tolerância do seguimento de terreno', () => {
-  it('um décimo da altura, espaçamento/2π, e nunca abaixo de 1 m', () => {
+  it('um vigésimo da altura, espaçamento/2π, e nunca abaixo de 1 m', () => {
     expect(magToleranceM(5, { altitudeM: 100, spacingM: 50 })).toBe(5)
-    expect(magToleranceM(5, { altitudeM: 30, spacingM: 30 })).toBe(3)
+    expect(magToleranceM(5, { altitudeM: 30, spacingM: 30 })).toBe(1.5)
     expect(magToleranceM(5, { altitudeM: 100, spacingM: 15 })).toBe(2.4)
     expect(magToleranceM(5, { altitudeM: 5, spacingM: 50 })).toBe(1)
     expect(crossingLimitM(15)).toBe(2)

@@ -7,10 +7,23 @@
  * prolongamento recto de cada linha.
  * Lógica pura, sem React.
  */
-import { turnCostS } from '../utils/geo.js'
+import { LINE_CALIBRATION_M, turnCostS } from '../utils/geo.js'
 
 /** Calibrações do IMU em cada voo: no início da primeira linha e no fim da última. */
 export const CALIBRATIONS_PER_FLIGHT = 2
+
+/**
+ * O maior troço de uma linha sem calibração do IMU (s). Nos dois ficheiros do
+ * Pilot 2 com linhas longas num só troço (#156), uma linha de 256 s leva uma
+ * calibração a meio e as de 549 a 665 s levam duas, a passos iguais: o maior
+ * troço que ficou tem 222 s, e o limite está entre 222 e 256 s. Usa-se o lado
+ * que calibra mais. Nas rotas que seguem um modelo do terreno (linhas até
+ * 277 s, partidas em muitos waypoints) o Pilot 2 não calibra a meio.
+ */
+export const PC_MAX_LINE_S = 225
+
+/** A calibração a meio de uma linha: uma passagem, e não as três dos extremos. */
+export const PC_LINE_CALIBRATION = { times: 1, distanceM: LINE_CALIBRATION_M }
 
 /**
  * Amortecimento das curvas sem calibração do IMU (m), o dos ficheiros do
@@ -109,6 +122,7 @@ export function pointCloudParams(params, pc, speed) {
     waypointStops: 'marks',
     triggerMode: 'distance',
     pcCoreMarks: true,
+    pcBreakM: speed > 0 ? PC_MAX_LINE_S * speed : null,
     pcCalibrationS: CALIBRATIONS_PER_FLIGHT * calibrationS(pc?.calibration, speed),
   }
 }

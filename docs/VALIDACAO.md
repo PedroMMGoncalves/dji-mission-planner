@@ -314,7 +314,11 @@ foi refeita na aplicação com o polígono e as definições do ficheiro. O
 `payloadParam` da L3 é igual nos 21 ficheiros. O da P1 segue o do ficheiro
 que foca no primeiro ponto; os outros dois não mandam focar. Os grupos de
 acções da L3 têm a ordem, os índices e os parâmetros do ficheiro, e o
-intervalo das fotos difere menos de 0,01 s. A comparação não cobre a dupla
+intervalo das fotos difere menos de 0,01 s. Correcção (#156): em dois dos
+ficheiros, com linhas de 256 a 665 s num só troço, o Pilot 2 escreve 132
+calibrações do IMU, 130 delas a meio das linhas, que a aplicação não escrevia
+e que a comparação não viu; passou a escrevê-las. O limite de tempo foi
+deduzido desses ficheiros. A comparação não cobre a dupla
 grelha, que nenhum ficheiro tem. O tempo fica
 a 12 % ou menos do do Pilot 2 nas rotas à altura da descolagem ou com
 seguimento em tempo real, e abaixo dele (129 contra 168 min) nas de

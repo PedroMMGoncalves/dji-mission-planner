@@ -144,7 +144,8 @@ export function planBlocks(
  * mesmo que a exportação escreve em `wpml:distance` e `wpml:duration` de
  * cada KMZ. Sem os troços entre blocos, que não se voam (cada bloco descola
  * da sua base), e sem trânsito.
- * @param {Array<{waypoints?: number[][], lines?: any[], perLine?: number[]|null}>} flights
+ * @param {Array<{waypoints?: number[][], lines?: any[], perLine?: number[]|null,
+ *   perWaypoint?: any[]|null}>} flights
  *   blocos (planBlocks) ou blocos com alturas (`blocks3` de planTerrainFollow)
  * @param {{speed: number, waypointStops?: string, lineChangeS?: number|null}} opts
  * @returns {{pathLengthM: number, flightTimeS: number|null}}
@@ -164,6 +165,7 @@ export function flightsRouteStats(
       waypointStops,
       lineChangeS,
       lines: b.lines ?? null,
+      perWaypoint: b.perWaypoint ?? null,
     })
     pathLengthM += st.pathLengthM
     flightTimeS =
@@ -222,6 +224,7 @@ export function areaRouteStats(
       waypointStops,
       lineChangeS,
       lines: plan.lines,
+      perWaypoint: tf.perWaypoint ?? null,
     })
   else return plan
   // um voo só com o controlo cortado: voam-se as linhas dele, não as do plano

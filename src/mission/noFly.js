@@ -95,7 +95,15 @@ export function planningArea(ring, holes, indices, inflateM) {
   const all = Array.isArray(holes) ? holes : []
   if (!ring || ring.length < 3 || !indices?.length) return { ring, holes: all, lostHa: 0 }
   const noFly = new Set(indices)
-  const survey = all.filter((_, i) => !noFly.has(i))
+  const areaBox = bboxOf(ring)
+  // os buracos das outras partes de um ficheiro ficam fora deste contorno: não
+  // entram nas contas dele, e voltam no fim para as células das suas partes
+  const outside = (h) => {
+    const b = bboxOf(h)
+    return b[0] > areaBox[2] || b[2] < areaBox[0] || b[1] > areaBox[3] || b[3] < areaBox[1]
+  }
+  const others = all.filter((h, i) => !noFly.has(i) && outside(h))
+  const survey = all.filter((h, i) => !noFly.has(i) && !outside(h))
   const strips = []
   try {
     let poly = /** @type {any} */ (ringToPolygon(ring, survey))
@@ -116,7 +124,12 @@ export function planningArea(ring, holes, indices, inflateM) {
     const k = areas.indexOf(Math.max(...areas))
     const lostHa = areas.reduce((s, a, i) => (i === k ? s : s + a), 0) / 10000
     const [outer, ...inner] = parts[k]
-    return { ring: outer.slice(0, -1), holes: inner.map((h) => h.slice(0, -1)), lostHa, strips }
+    return {
+      ring: outer.slice(0, -1),
+      holes: [...inner.map((h) => h.slice(0, -1)), ...others],
+      lostHa,
+      strips,
+    }
   } catch {
     return { ring, holes: all, lostHa: 0 }
   }
@@ -357,6 +370,98 @@ export function routeTooClose(waypoints, zones, marginM) {
     }
   }
   return best
+}
+
+/**
+ * A rota com as curvas que a aeronave faz: em cada waypoint com amortecimento
+ * (`dampingAt`, m) começa a virar essa distância antes dele e acaba-a depois,
+ * e corta o canto. O arco é uma parábola tangente aos dois troços.
+ * @param {number[][]} waypoints
+ * @param {(i: number) => number} dampingAt
+ * @returns {{points: number[][], from: number[]}} `from`: o waypoint de cada ponto
+ */
+export function curvedRoute(waypoints, dampingAt) {
+  const points = []
+  const from = []
+  waypoints.forEach((p, i) => {
+    const d = i > 0 && i < waypoints.length - 1 ? dampingAt(i) : 0
+    if (!(d > 0)) {
+      points.push(p)
+      from.push(i)
+      return
+    }
+    const kx = metersPerDegLon(p[1])
+    const toward = (q) => {
+      const len = Math.hypot((q[0] - p[0]) * kx, (q[1] - p[1]) * M_PER_DEG_LAT)
+      const f = len > 0 ? Math.min(1, d / len) : 0
+      return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]
+    }
+    const a = toward(waypoints[i - 1])
+    const b = toward(waypoints[i + 1])
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6
+      const w = [(1 - t) ** 2, 2 * t * (1 - t), t * t]
+      points.push([0, 1].map((c) => w[0] * a[c] + w[1] * p[c] + w[2] * b[c]))
+      from.push(i)
+    }
+  })
+  return { points, from }
+}
+
+/**
+ * O que a rota exportada e os trânsitos ainda cruzam das zonas a não
+ * sobrevoar, voo a voo, para o preflight (#86, #139, #154).
+ * @param {{zones: ReturnType<typeof noFlyZones>, marginM: number}} z
+ * @param {number[][]|null} waypoints a rota de verificação, os voos seguidos
+ * @param {{breaks?: number[]|null, baseOf?: (k: number) => number[]|null,
+ *   dampingAt?: ((flight: number[][], i: number) => number)|null}} [o] `breaks`: onde
+ *   começa cada voo; `baseOf`: a base do voo k; `dampingAt`: o amortecimento da
+ *   curva em cada waypoint, com curvas coordenadas
+ * @returns {{crossings: number, curves: number, at: number[]|null, index: number|null,
+ *   transit: number, near: {distM: number, at: number[], index: number}|null}}
+ *   `curves`: voos em que só a curva entra numa zona
+ */
+export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, dampingAt = null } = {}) {
+  const starts = [0, ...(breaks ?? [])]
+  let crossings = 0
+  let curves = 0
+  let transit = 0
+  let at = null
+  let index = null
+  let near = null
+  starts.forEach((start, k) => {
+    const flight = waypoints ? waypoints.slice(start, starts[k + 1] ?? waypoints.length) : []
+    const r = routeCrossings(flight, z.zones)
+    crossings += r.n
+    if (r.at && !at) {
+      at = r.at
+      index = start + r.index
+    }
+    const closest = (pts, from) => {
+      const c = routeTooClose(pts, z.zones, z.marginM)
+      if (c && (!near || c.distM < near.distM))
+        near = { ...c, index: start + (from ? from[c.index] : c.index) }
+    }
+    closest(flight, null)
+    if (dampingAt) {
+      const c = curvedRoute(flight, (i) => dampingAt(flight, i))
+      const rc = r.n > 0 ? null : routeCrossings(c.points, z.zones)
+      if (rc?.n > 0) {
+        curves += 1
+        if (!at) {
+          at = rc.at
+          index = start + c.from[rc.index]
+        }
+      }
+      closest(c.points, c.from)
+    }
+    const base = baseOf?.(k) ?? null
+    if (base && flight.length > 0) {
+      transit += routeCrossings([base, flight[0]], z.zones).n
+      transit += routeCrossings([flight[flight.length - 1], base], z.zones).n
+    }
+  })
+  return { crossings, curves, at, index, transit, near }
 }
 
 /**

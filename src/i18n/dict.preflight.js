@@ -178,6 +178,10 @@ export default {
     pt: 'Subida de {rate} m/s exigida no voo {flight}, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de subida da aeronave): a rota vai atrasar-se ou o Pilot 2 vai suavizá-la. Reduza a velocidade ou a tolerância do seguimento de terreno.',
     en: 'Climb of {rate} m/s required on flight {flight}, from {lat}, {lon} ({n} segment(s) above the aircraft’s maximum climb rate): the route will lag or Pilot 2 will smooth it. Reduce the speed or the terrain-following tolerance.',
   },
+  'preflight.route-descent-rate': {
+    pt: 'Descida de {rate} m/s exigida no voo {flight}, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de descida da aeronave): a rota vai atrasar-se, e a aeronave passa mais alto do que o planeado. Reduza a velocidade.',
+    en: 'Descent of {rate} m/s required on flight {flight}, from {lat}, {lon} ({n} segment(s) above the aircraft’s maximum descent rate): the route will lag, and the aircraft passes higher than planned. Reduce the speed.',
+  },
   'preflight.route-long-segment': {
     pt: 'Segmento de {km} km no voo {flight}, a partir de {lat}, {lon}: confirme que o segmento atravessa terreno seguro à altura de deslocação.',
     en: '{km} km segment on flight {flight}, from {lat}, {lon}: confirm the segment crosses safe terrain at transit height.',
@@ -395,8 +399,12 @@ export default {
     en: 'The {n} flights fall into {groups} groups with no crossing or line in common between them: the level difference between groups cannot be measured. Turn on a one-line overlap between flights (blocks or lines); the reference line also links them, but uses more battery.',
   },
   'preflight.mag-coarse-terrain': {
-    pt: 'Voo a {h} m com o relevo global, de cerca de 30 m de resolução: abaixo de {min} m, o erro do modelo e o que ele não tem (árvores, postes, linhas eléctricas) são da ordem da altura de voo. Importe um MDT local.',
-    en: 'Flying at {h} m on the global elevation model, about 30 m in resolution: below {min} m, the model error and what it leaves out (trees, poles, power lines) are of the order of the flight height. Import a local DTM.',
+    pt: 'Voo a {h} m com o relevo global, de cerca de 30 m de resolução: abaixo de {min} m, o erro do modelo e o que ele não tem (árvores, postes, linhas eléctricas) são da ordem da altura de voo. Importe um MDS local, que tem o que está acima do chão.',
+    en: 'Flying at {h} m on the global elevation model, about 30 m in resolution: below {min} m, the model error and what it leaves out (trees, poles, power lines) are of the order of the flight height. Import a local DSM, which has what stands above the ground.',
+  },
+  'preflight.mag-bare-terrain': {
+    pt: 'Voo a {h} m sobre um ficheiro indicado como MDT, que só tem o chão: abaixo de {min} m, árvores, postes e linhas eléctricas ficam à altura de voo sem a aplicação os ver. Importe um MDS, ou marque o ficheiro como MDS se o for.',
+    en: 'Flying at {h} m on a file marked as a DTM, which only has the ground: below {min} m, trees, poles and power lines reach the flight height without the app seeing them. Import a DSM, or mark the file as a DSM if it is one.',
   },
   'preflight.mag-cal-far': {
     pt: 'O ponto do voo de calibração está a {km} km da área. Se ficou de outra missão, escolha-o de novo no mapa.',
@@ -407,8 +415,8 @@ export default {
     en: 'At {n} of {total} crossings, the line and the control line fly at different heights (up to {m} m). The field changes with height, and levelling does not correct that difference: reduce the terrain follow tolerance or fly higher.',
   },
   'preflight.mag-tolerance': {
-    pt: 'Tolerância do seguimento de terreno de {tol} m em vez dos {asked} m pedidos: com o magnetómetro não passa de um décimo da altura nem do que o espaçamento admite (Reid, 1980).',
-    en: 'Terrain follow tolerance of {tol} m instead of the requested {asked} m: with the magnetometer it does not exceed a tenth of the height nor what the line spacing allows (Reid, 1980).',
+    pt: 'Tolerância do seguimento de terreno de {tol} m em vez dos {asked} m pedidos: com o magnetómetro não passa de um vigésimo da altura nem do que o espaçamento admite (Reid, 1980).',
+    en: 'Terrain follow tolerance of {tol} m instead of the requested {asked} m: with the magnetometer it does not exceed a twentieth of the height nor what the line spacing allows (Reid, 1980).',
   },
   'preflight.mag-source-between': {
     pt: 'Linhas a {s} m para fontes de {src} m: chega para o mapa, mas uma fonte isolada pode ficar entre duas linhas. Para a detectar, o espaçamento não deve passar do tamanho dela.',
@@ -438,6 +446,22 @@ export default {
     pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. As ligações só contornam a zona com o seguimento de terreno: carregue o relevo e ligue-o.',
     en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. Links only go around the zone with terrain follow: load the terrain and turn it on.',
   },
+  'preflight.nofly-crossed-mode': {
+    pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. Neste modo a rota não contorna as zonas: mude-a, ou use o separador «Área».',
+    en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. In this mode the route does not go around the zones: change it, or use the "Area" tab.',
+  },
+  'preflight.nofly-curve': {
+    pt: 'Os waypoints ficam fora da zona a não sobrevoar, mas uma curva corta o canto e entra nela (voo {flight}, em {lat}, {lon}). Aumente a distância à zona.',
+    en: 'The waypoints stay out of the no-overflight zone, but a turn cuts the corner and enters it (flight {flight}, at {lat}, {lon}). Increase the distance to the zone.',
+  },
+  'preflight.nofly-near-mode': {
+    pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Neste modo a rota não se afasta das zonas.',
+    en: 'The route passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}). In this mode the route does not move away from the zones.',
+  },
+  'preflight.nofly-zones-checked': {
+    pt: '{n} zona(s) a não sobrevoar, com {margin} m de distância pedida: neste modo a rota não as contorna, só se verifica se as cruza.',
+    en: '{n} no-overflight zone(s), with {margin} m requested distance: in this mode the route does not go around them, it is only checked for crossings.',
+  },
   'preflight.nofly-near': {
     pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Se for a figura de calibração, mude-lhe o ponto; se não, mude a orientação das linhas ou desligue a margem da área.',
     en: 'The route passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}). If it is the calibration figure, move its point; otherwise change the line direction or turn the area margin off.',
@@ -463,8 +487,8 @@ export default {
     en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines", by "Blocks" or none.',
   },
   'preflight.mag-cal': {
-    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos quatro rumos cardeais, a {h} m sobre o terreno, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite.',
-    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the four cardinal headings, {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it.',
+    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, exporte o voo de calibração à parte (Desenho do levantamento), sem o desligar aqui: desligado, os voos mudam.',
+    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the headings of the lines and the control lines, at most {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it. On other field days, export the calibration flight on its own (Survey design) without turning it off here: turning it off changes the flights.',
   },
   'preflight.mag-short-lines': {
     pt: '{n} linha(s) com menos de {min} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',

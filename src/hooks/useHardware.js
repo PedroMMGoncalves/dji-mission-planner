@@ -200,6 +200,7 @@ export function useHardware({ t }) {
     equipment,
     setEquipment,
     zoneConfig,
+    missionBattery,
     setMissionBattery,
     aircraftRef,
     aircraft,

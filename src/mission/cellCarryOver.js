@@ -161,18 +161,45 @@ function overlapM2(a, b, frame) {
 }
 
 /**
- * Quanto duas áreas coincidem: a parte comum sobre a união, de 0 a 1. Ao
- * contrário de sameArea, uma área deslocada ou contida noutra não é a mesma.
+ * Quanto duas áreas têm a mesma forma e a mesma orientação: a parte comum
+ * sobre a união, de 0 a 1, com as duas centradas no mesmo ponto e à mesma
+ * área. O sítio e o tamanho não contam.
  * @param {number[][]} ringA
  * @param {number[][]} ringB
  */
-export function areaMatch(ringA, ringB) {
+export function shapeMatch(ringA, ringB) {
   const a = openRing(ringA)
   const b = openRing(ringB)
   if (a.length < 3 || b.length < 3) return 0
   const frame = localFrame(b[0][1])
-  const common = overlapM2(a, b, frame)
-  const union = shoelace(a.map(frame)) + shoelace(b.map(frame)) - common
+  const unit = (ring) => {
+    const [x0, y0] = ring[0]
+    const pts = ring.map(frame)
+    const s = signedArea(pts)
+    if (!(Math.abs(s) > 0)) return null
+    // o centro de massa, a partir do primeiro vértice (sem perda de precisão)
+    const o = frame([x0, y0])
+    let cx = 0
+    let cy = 0
+    const rel = pts.map((p) => [p[0] - o[0], p[1] - o[1]])
+    for (let i = 0, j = rel.length - 1; i < rel.length; j = i++) {
+      const k = rel[j][0] * rel[i][1] - rel[i][0] * rel[j][1]
+      cx += (rel[j][0] + rel[i][0]) * k
+      cy += (rel[j][1] + rel[i][1]) * k
+    }
+    cx /= 6 * s
+    cy /= 6 * s
+    // para uma área de 1 km², à volta do primeiro vértice de b
+    const k = 1000 / Math.sqrt(Math.abs(s))
+    return rel.map(([x, y]) => [
+      b[0][0] + ((x - cx) * k) / metersPerDegLonSafe(b[0][1]),
+      b[0][1] + ((y - cy) * k) / M_PER_DEG_LAT,
+    ])
+  }
+  const [ua, ub] = [unit(a), unit(b)]
+  if (!ua || !ub) return 0
+  const common = overlapM2(ua, ub, frame)
+  const union = shoelace(ua.map(frame)) + shoelace(ub.map(frame)) - common
   return union > 0 ? common / union : 0
 }
 

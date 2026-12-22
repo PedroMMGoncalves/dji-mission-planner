@@ -16,6 +16,7 @@ import { useMedia, useToggleFocus } from './components/MapOverlay.jsx'
 import { PanelCollapseContext } from './components/ui/PanelCollapse.jsx'
 import { acceptDisclaimer, disclaimerAccepted } from './components/DisclaimerModal.jsx'
 import { nearestBase } from './mission/bases.js'
+import { routeCrossings } from './mission/noFly.js'
 import { MissionExportError } from './utils/exporters.js'
 import { useHardware } from './hooks/useHardware.js'
 import { useAreaParams } from './hooks/useAreaParams.js'
@@ -245,6 +246,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     // com a afinação do projecto (a taxa de impulsos de um LiDAR com modos)
     payload: activePayload,
     aircraftId: drone.aircraftId,
+    missionName,
     setMissionName,
   })
   const { params, rawParams, setParams, speed, trigger, interval } = areaParams
@@ -452,9 +454,18 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     const box = bboxOfPoints((inspectPoints ?? []).map((p) => p.point))
     return terrain.status === 'ready' && Boolean(box) && bboxCovers(terrain.data?.bbox, box)
   }, [inspectPoints, terrain])
+  // e com a das zonas a não sobrevoar (#154)
+  const inspectCrossesZone = useMemo(
+    () =>
+      routeCrossings(
+        (inspectPoints ?? []).map((p) => p.point),
+        geom.noFly?.zones ?? [],
+      ).n > 0,
+    [inspectPoints, geom.noFly],
+  )
   const exportInspection = useCallback(() => {
-    if (inspectTerrainOk) handleExportInspection()
-  }, [inspectTerrainOk, handleExportInspection])
+    if (inspectTerrainOk && !inspectCrossesZone) handleExportInspection()
+  }, [inspectTerrainOk, inspectCrossesZone, handleExportInspection])
 
   // Fachada: folga só contra DSM LOCAL; com o relevo global fica "standoff
   // não verificado"
@@ -740,6 +751,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
         params: rawParams,
         splitMode: split.mode,
         terrainFollow,
+        battery: hw.missionBattery,
         areaRing: ring ?? [],
       },
       geo,
@@ -750,6 +762,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
       setParams((p) => ({ ...p, ...swap.next.params }))
       geom.setSplitParam('mode', swap.next.splitMode)
       setTerrainFollow(swap.next.terrainFollow)
+      if (swap.next.battery) hw.setMissionBattery(swap.next.battery)
       setModeMemory(swap.memory)
     }
     // entre a Área e a Geofísica o contorno a meio do desenho fica (#145)
@@ -1130,6 +1143,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 terrainState={terrainState}
                 inspect={inspect}
                 session={session}
+                exportBlocked={exportBlocked}
                 areaTools={areaTools}
                 baseActions={baseActions}
                 safetyChecks={safetyChecks}
@@ -1160,6 +1174,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 onShowProfile={() => setShowProfile(true)}
                 onExportInspection={exportInspection}
                 inspectTerrainOk={inspectTerrainOk}
+                inspectCrossesZone={inspectCrossesZone}
                 onUndoVertex={removeLastDraftVertex}
                 tileOrientation={tiles ? tileOrientation : null}
                 zoneRadiusM={equipment.zoneRadiusM}

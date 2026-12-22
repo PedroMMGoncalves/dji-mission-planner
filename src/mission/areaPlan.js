@@ -14,6 +14,7 @@ import {
   generateFlightPlan,
   ringToPolygon,
 } from '../utils/geo.js'
+import { polyDifference, polyIntersect, polyUnion } from '../utils/polyOps.js'
 
 /**
  * A margem de cada célula, em metros para cada lado. A percentagem lê-se
@@ -74,8 +75,7 @@ export function cellsWithMargin(ring, cells, bufferM, avoid = null) {
   if (!(bufferM > 0) || !Array.isArray(cells)) return cells
   const areaPoly = ringToPolygon(ring)
   let claimed = /** @type {any} */ (areaPoly)
-  for (const z of avoid ?? [])
-    claimed = turf.union(turf.featureCollection([claimed, ringToPolygon(z)])) ?? claimed
+  for (const z of avoid ?? []) claimed = polyUnion([claimed, ringToPolygon(z)]) ?? claimed
   const out = cells.slice()
   // Das células mais pequenas para as maiores: a margem de uma célula
   // grande contorna uma tira estreita vizinha e deixava-a sem a sua, com um
@@ -89,7 +89,7 @@ export function cellsWithMargin(ring, cells, bufferM, avoid = null) {
       const cell = cells[i]
       try {
         const grown = turf.buffer(ringToPolygon(cell), bufferM, { units: 'meters' })
-        const extra = grown ? turf.difference(turf.featureCollection([grown, claimed])) : null
+        const extra = grown ? polyDifference(grown, claimed) : null
         // restos de menos de 25 m² são aparas das operações, não margem
         if (!extra || turf.area(extra) < 25) continue
         // Uma ponte de meio metro entre a célula e a sua margem: os vértices
@@ -98,16 +98,16 @@ export function cellsWithMargin(ring, cells, bufferM, avoid = null) {
         // maior). A ponte fica só na junta das duas, sem entrar nas vizinhas.
         const own = ringToPolygon(out[i])
         const near = (f) => /** @type {any} */ (turf.buffer(f, 0.5, { units: 'meters' }))
-        const bridge = turf.intersect(turf.featureCollection([near(own), near(extra)]))
+        const bridge = polyIntersect(near(own), near(extra))
         // dos polígonos da união, o que contém a célula: um bocado de
         // margem solto dela não a pode substituir
         const kept = largestRing(
-          turf.union(turf.featureCollection(bridge ? [own, extra, bridge] : [own, extra])),
+          polyUnion(bridge ? [own, extra, bridge] : [own, extra]),
           turf.pointOnFeature(own),
         )
         if (!kept) continue
         // só fica atribuído o que a célula leva de facto
-        claimed = turf.union(turf.featureCollection([claimed, ringToPolygon(kept)])) ?? claimed
+        claimed = polyUnion([claimed, ringToPolygon(kept)]) ?? claimed
         out[i] = kept
       } catch {
         // geometria degenerada: a célula fica como estava
@@ -124,7 +124,7 @@ function withoutZones(ring, holes, zones) {
   for (const z of zones ?? []) {
     const zone = ringToPolygon(z)
     if (!turf.booleanIntersects(poly, zone)) continue
-    const cut = turf.difference(turf.featureCollection([poly, zone]))
+    const cut = polyDifference(poly, zone)
     if (!cut) continue
     poly = cut
     touched = true
@@ -190,7 +190,9 @@ export function planArea(ring, activeCells, opts) {
     const own = cellHoles ? (cellHoles[i]?.length ? cellHoles[i] : null) : holesFor(cell)
     // a margem de uma célula pode rodear uma zona a não sobrevoar junto ao
     // contorno: volta a tirar-se da célula (#143)
-    const cut = marginM > 0 ? withoutZones(cell, own, opts.avoid) : { ring: cell, holes: own }
+    // (e as células da grelha e das partes importadas não vêm recortadas)
+    const cut =
+      marginM > 0 || !cellHoles ? withoutZones(cell, own, opts.avoid) : { ring: cell, holes: own }
     return generateFlightPlan(cut.ring, {
       ...cellOpts,
       bufferPct: 0,

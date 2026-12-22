@@ -2,7 +2,11 @@ import JSZip from 'jszip'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { routeLengthM } from './geo.js'
 import { clampGimbalPitch } from '../mission/gimbal.js'
-import { CALIBRATIONS_PER_FLIGHT, calibrationS } from '../mission/pointCloud.js'
+import {
+  CALIBRATIONS_PER_FLIGHT,
+  PC_LINE_CALIBRATION,
+  calibrationS,
+} from '../mission/pointCloud.js'
 
 /**
  * Módulos de exportação:
@@ -928,7 +932,7 @@ function headingChangeDeg(waypoints, i) {
  * que a curva começa dentro do que o processamento corta e não sobre a
  * parte útil da linha.
  */
-function coordinatedTurnAt(waypoints, i, maxDampingM, cornerM = null) {
+export function coordinatedTurnAt(waypoints, i, maxDampingM, cornerM = null) {
   if (i === 0 || i === waypoints.length - 1) return null
   // pelo comprimento na horizontal (#108): a três dimensões, um troço curto
   // com desnível recebia dois amortecimentos que somados passavam o troço
@@ -1347,10 +1351,15 @@ ${actions.join('\n')}
     // sem calibração do IMU o Pilot 2 grava de uma vez, do início da primeira
     // linha ao fim da última, com um só grupo de fotos (#150)
     if (!pc.imuCalibration && pcLast > pcFirst) {
+      // (com prolongamento, do primeiro ao último waypoint: nos extremos úteis
+      // a aeronave passa sem parar, #156)
       pcEndOf.clear()
+      pcFirst = 0
+      pcLast = waypoints.length - 1
       pcEndOf.set(pcFirst, pcLast)
     }
   }
+  const pcEnds = new Set(pcEndOf.values())
   // sempre a pique, como o Pilot 2: a faixa e a densidade calculam-se assim
   const pcPitch = pitchOf(-90)
   const pcInterval = pc ? String(params.pointCloudIntervalS ?? pc.shootIntervalS) : ''
@@ -1368,11 +1377,11 @@ ${body}
   const pcP = (k, v) => `              <wpml:${k}>${v}</wpml:${k}>`
   const pcIdx = pcP('payloadPositionIndex', payloadIdx)
   const pcRecord = (op) => [pcP('recordPointCloudOperate', op), pcIdx].join('\n')
-  const pcCalibration = (heading) =>
+  const pcCalibration = (heading, cal = pc.calibration) =>
     [
       pcP('calibrationHeading', heading),
-      pcP('calibrationTimes', pc.calibration.times),
-      pcP('calibrationDistance', pc.calibration.distanceM),
+      pcP('calibrationTimes', cal.times),
+      pcP('calibrationDistance', cal.distanceM),
     ].join('\n')
   const pcRotate = () =>
     [
@@ -1440,7 +1449,12 @@ ${funcs.map(([f, body], k) => pcAct(k, f, body)).join('\n')}
         ),
       )
     }
-    if (perWaypoint?.[i]?.pointCloud === 'end' && [...pcEndOf.values()].includes(i)) {
+    // a meio de uma linha longa: só a calibração, sem parar a gravação (#156)
+    if (pc.imuCalibration && perWaypoint?.[i]?.pointCloud === 'calibrate')
+      out.push(
+        pcGroup(i, i, reach, [['aircraftCalibration', pcCalibration(0, PC_LINE_CALIBRATION)]]),
+      )
+    if (pcEnds.has(i)) {
       const last = i === pcLast
       out.push(
         pcGroup(i, i, reach, [

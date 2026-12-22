@@ -20,6 +20,7 @@ export function useAreaParams({
   sensor,
   payload,
   aircraftId,
+  missionName = null,
   setMissionName,
 }) {
   // os parâmetros escritos no painel; os que o plano lê são os do sensor
@@ -148,7 +149,8 @@ export function useAreaParams({
     },
     [payload],
   )
-  // Reimportar um WPML devolve nome, altitude e velocidade da missão antiga
+  // Reimportar um WPML devolve nome, altitude e velocidade da missão antiga;
+  // devolve o que os repõe, para o Ctrl+Z desfazer a importação inteira (#153)
   const onImportedMission = useCallback(
     ({ name, altitude, speed: s }) => {
       if (name) setMissionName(name)
@@ -161,8 +163,13 @@ export function useAreaParams({
         }
         return next
       })
+      const before = { altitude: rawParams.altitude, speed: rawParams.speed }
+      return () => {
+        if (name && missionName != null) setMissionName(missionName)
+        setParams((p) => ({ ...p, ...before }))
+      }
     },
-    [aircraftRef, setMissionName],
+    [aircraftRef, missionName, setMissionName, rawParams.altitude, rawParams.speed],
   )
 
   // Catálogo de presets de missão aplicáveis ao sensor ativo, com a

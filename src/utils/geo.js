@@ -138,7 +138,16 @@ export function lineStops(n, policy) {
  */
 export function stripRouteStats(
   waypoints,
-  { speed, lineCount, perLine = null, waypointStops = 'corners', lineChangeS = null, lines = null },
+  {
+    speed,
+    lineCount,
+    perLine = null,
+    waypointStops = 'corners',
+    lineChangeS = null,
+    lines = null,
+    // as acções por waypoint da rota: as calibrações da L3 a meio das linhas
+    perWaypoint = null,
+  },
 ) {
   // modelo medido (magnetómetro): o tempo nas linhas mais um tempo fixo por
   // mudança de linha, que já inclui a ligação (measuredLinesTimeS)
@@ -155,7 +164,31 @@ export function stripRouteStats(
     (s, k) => s + lineStops(k, waypointStops),
     0,
   )
-  return { ...base, flightTimeS: base.flightTimeS + stopCostS(n, speed) }
+  return {
+    ...base,
+    flightTimeS: base.flightTimeS + stopCostS(n, speed) + lineCalibrationsS(perWaypoint, speed),
+  }
+}
+
+/** Distância (m) da ida e volta de uma calibração do IMU a meio de uma linha. */
+export const LINE_CALIBRATION_M = 30
+
+/**
+ * Tempo das calibrações do IMU a meio das linhas (a L3, #156): em cada uma, a
+ * paragem e uma ida e volta de LINE_CALIBRATION_M (calibrationS,
+ * src/mission/pointCloud.js, com uma passagem).
+ * @param {any[]|null|undefined} perWaypoint
+ * @param {number} speed
+ * @param {number} [from]
+ * @param {number} [to]
+ */
+export function lineCalibrationsS(perWaypoint, speed, from = 0, to = Infinity) {
+  if (!Array.isArray(perWaypoint) || !(speed > 0)) return 0
+  let n = 0
+  perWaypoint.forEach((m, i) => {
+    if (i >= from && i < to && m?.pointCloud === 'calibrate') n += 1
+  })
+  return n * (stopCostS(1, speed) + (2 * LINE_CALIBRATION_M) / speed + 2 * turnCostS(speed))
 }
 
 /**
@@ -1102,6 +1135,9 @@ export function generateFlightLines(ring, options) {
     // de cada linha passam a waypoints, marcados para as acções de gravação
     // (perWaypoint { pointCloud: 'start' | 'end' }), como na rota do Pilot 2
     coreMarks = false,
+    // e o maior troço (m) sem uma calibração do IMU: acima dele a linha leva
+    // paragens a passos iguais ({ pointCloud: 'calibrate' }, #156)
+    coreBreakM = null,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
   // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
@@ -1466,7 +1502,9 @@ export function generateFlightLines(ring, options) {
           if (ys.length < 2) continue
           const y0 = Math.min(...ys)
           const y1 = Math.max(...ys)
-          segs.push(seg(c.x, Math.min(ya, y0 - dyM), Math.max(yb, y1 + dyM)))
+          // (com a primeira e a última linha: sem elas o prolongamento não
+          // via a zona a evitar encostada ao troço, #154)
+          segs.push(seg(c.x, Math.min(ya, y0 - dyM), Math.max(yb, y1 + dyM), y0, y1))
           regular.push({ x: c.x, ya: y0, yb: y1 })
         }
         kept.push({ x: c.x, segs })
@@ -1534,7 +1572,9 @@ export function generateFlightLines(ring, options) {
   if ((perWaypointPhotos || marks) && lines.length > 0) {
     perLine = []
     perWaypoint = []
-    const coreRot = cores.map(([a, b]) => (marks ? [a, b] : passPoints(a, b, photoIntervalM)))
+    const coreRot = cores.map(([a, b]) =>
+      marks ? passPoints(a, b, coreBreakM ?? 0) : passPoints(a, b, photoIntervalM),
+    )
     const back = turf.transformRotate(turf.multiPoint(coreRot.flat()), -delta, { pivot })
     const corePts = back.geometry.coordinates
     let ci = 0
@@ -1545,7 +1585,7 @@ export function generateFlightLines(ring, options) {
       if (overshootM > 0) waypoints.push(seg[0])
       pts.forEach((p, k) => {
         perWaypoint[waypoints.length] = marks
-          ? { pointCloud: k === 0 ? 'start' : 'end' }
+          ? { pointCloud: k === 0 ? 'start' : k === pts.length - 1 ? 'end' : 'calibrate' }
           : { actions: ['takePhoto'] }
         waypoints.push(p)
       })
@@ -1601,6 +1641,7 @@ export function generateFlightLines(ring, options) {
     waypointStops,
     lineChangeS,
     lines,
+    perWaypoint,
   })
 
   return {
@@ -1790,7 +1831,7 @@ function reversePart(p) {
   if (Array.isArray(p.perLine)) out.perLine = [...p.perLine].reverse()
   // o início útil de uma linha voada ao contrário é o fim da outra (a L3
   // gravava as viragens em vez das linhas, #152)
-  const swap = { start: 'end', end: 'start' }
+  const swap = { start: 'end', end: 'start', calibrate: 'calibrate' }
   if (Array.isArray(p.perWaypoint)) {
     // pelo número de waypoints e não pelo da lista, que é esparsa e acaba no
     // último com acção: invertida tal e qual, tudo andava um ponto para o lado
@@ -1812,7 +1853,10 @@ function closerEnd(prev, part) {
   if (!end || !first || !last) return part
   const dFirst = turf.distance(end, first, { units: 'meters' })
   const dLast = turf.distance(end, last, { units: 'meters' })
-  return dLast < dFirst - 1e-6 ? reversePart(part) : part
+  // (nunca a que começa no próprio ponto: dois waypoints a menos de 0,5 m são
+  // recusados)
+  const near = (d) => (d < 0.5 ? Infinity : d)
+  return near(dLast) < near(dFirst) - 1e-6 ? reversePart(part) : part
 }
 
 /**
@@ -1827,15 +1871,25 @@ function closerEnd(prev, part) {
 export function generateFlightPlan(ring, options, generate = generateFlightLines) {
   // `generate` é injectável apenas para o smoke test forçar sub-planos
   // nulos; em produção é sempre generateFlightLines
-  const p1 = generate(ring, options)
+  let p1 = /** @type {any} */ (generate(ring, options))
   if (!options.crosshatch || !p1 || p1.error) return p1
 
-  const p2 = generate(ring, {
-    ...options,
-    angleDeg: (options.angleDeg + 90) % 360,
-    align: options.align2 ?? null,
-    tieLine: false, // a fiada de amarração só acompanha a primeira grelha
-  })
+  const p2 = /** @type {any} */ (
+    generate(ring, {
+      ...options,
+      angleDeg: (options.angleDeg + 90) % 360,
+      align: options.align2 ?? null,
+      tieLine: false, // a fiada de amarração só acompanha a primeira grelha
+    })
+  )
+  // a segunda grelha pode já ter uma linha onde a fiada de amarração passa:
+  // voava-se duas vezes, e numa área estreita com waypoints repetidos (#155)
+  if (p2 && !p2.error && Number.isInteger(p1.tieStartLine)) {
+    const mid = (s) => [(s[0][0] + s[s.length - 1][0]) / 2, (s[0][1] + s[s.length - 1][1]) / 2]
+    const ties = p1.lines.slice(p1.tieStartLine).map(mid)
+    if (ties.some((q) => p2.lines.some((l) => shortDistM(mid(l), q) < 1)))
+      p1 = generate(ring, { ...options, tieLine: false })
+  }
   // A2: sem segunda grelha não há dupla grelha — erro explícito, nunca a
   // degradação silenciosa para uma grelha única que aqui existia
   if (!p2) return { error: 'crosshatch-failed' }
@@ -2085,6 +2139,8 @@ export function splitIntoBlocks(plan, options) {
   // não cobrem área, não se repetem e não contam para os troços de controlo
   const calSet = new Set(plan.lines.slice(0, plan.calLines > 0 ? plan.calLines : 0))
   const surveyOf = (lines) => lines.filter((s) => !calSet.has(s))
+  // linhas de outra faixa repetidas nesta: a área delas já se contou
+  const noArea = new Set([...calSet, ...(plan.repeatLines ?? [])])
 
   const v = speed > 0 ? speed : 10
   const measured = Number.isFinite(lineChangeS)
@@ -2105,7 +2161,11 @@ export function splitIntoBlocks(plan, options) {
 
   // paragens nos pontos intermédios da faixa li (com 'all', ou as do troço
   // útil com 'marks')
-  const stopsS = (li) => stopCostS(lineStops(plan.perLine?.[li] ?? 2, waypointStops), v)
+  const lineAt = [0]
+  for (const n of plan.perLine ?? []) lineAt.push(lineAt[lineAt.length - 1] + n)
+  const stopsS = (li) =>
+    stopCostS(lineStops(plan.perLine?.[li] ?? 2, waypointStops), v) +
+    lineCalibrationsS(plan.perWaypoint, v, lineAt[li], lineAt[li + 1])
 
   const blocks = []
   let cur = null
@@ -2240,7 +2300,7 @@ export function splitIntoBlocks(plan, options) {
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })
     // a área coberta pela faixa é a do núcleo, sem o prolongamento (M2-G15:
     // com 30 m de prolongamento os blocos saíam 12 % abaixo do pedido)
-    const coreM = calSet.has(seg) ? 0 : Math.max(0, lenM - 2 * Math.max(0, overshootM))
+    const coreM = noArea.has(seg) ? 0 : Math.max(0, lenM - 2 * Math.max(0, overshootM))
     const connM = prevEnd ? turf.distance(prevEnd, seg[0], { units: 'meters' }) : 0
     // Cost used by the fits-check below. The connection from the previous
     // line is deliberately excluded: if the line is evicted it opens a new
@@ -2365,10 +2425,22 @@ export function splitIntoBlocks(plan, options) {
     b.lengthM = b.lines.reduce((m, s) => m + turf.distance(s[0], s[1], { units: 'meters' }), 0)
   } else if (ownTies) {
     for (const b of blocks) {
-      const controls = controlsFor(b.lines, {
-        max: b.maxControls ?? Infinity,
-        skipRef: blocks.length > 1,
-      })
+      const max = b.maxControls ?? Infinity
+      let controls = controlsFor(b.lines, { max, skipRef: blocks.length > 1 })
+      // um voo só não leva a linha de referência inteira; mas o corte
+      // dimensionou-se com ela, e sem ela os troços escolhidos são outros: se
+      // não couberem, ficam os que se verificaram (#155)
+      if (exact && refTie != null && blocks.length === 1) {
+        const all = [...b.lines, ...controls.map((c) => c.seg)]
+        const s =
+          measuredLinesTimeS(all, { speed: v, lineChangeS }) +
+          selfTransitM(all, basePoints) / v +
+          zoneS
+        if (s > budget + refS - b.transitS) {
+          controls = controlsFor(b.lines, { max })
+          b.wholeRef = true
+        }
+      }
       b.controlFrom = b.lines.length
       b.controlPlanLines = controls.map((c) => c.planLine)
       for (const c of controls) {
@@ -2379,9 +2451,9 @@ export function splitIntoBlocks(plan, options) {
   }
   // linha de referência: no fim de cada voo que ainda não a traz, e só
   // quando há mais do que um voo (num só não há nada a nivelar)
-  if (refSeg && blocks.length > 1) {
+  if (refSeg) {
     for (const b of blocks) {
-      if (b.lines.includes(refSeg)) continue
+      if ((blocks.length === 1 && !b.wholeRef) || b.lines.includes(refSeg)) continue
       b.lines.push(refSeg)
       b.lengthM += turf.distance(refSeg[0], refSeg[1], { units: 'meters' })
     }
@@ -2412,6 +2484,7 @@ export function splitIntoBlocks(plan, options) {
       waypointStops,
       lineChangeS,
       lines: b.lines,
+      perWaypoint: extra.perWaypoint ?? null,
     })
     return {
       id: i + 1,
@@ -2512,6 +2585,9 @@ function controlClip(tie, lines, overshootM, marginM, minUsefulM) {
   return clipFrom(controlCuts(tie, lines, overshootM), marginM, minUsefulM)
 }
 
+/** Folga do comprimento mínimo de um troço de controlo (m), a do processamento. */
+const CLIP_TOL_M = 0.05
+
 /** O troço a voar, das posições dos cruzamentos (controlCuts). */
 function clipFrom(c, marginM, minUsefulM) {
   if (!c || c.ts.length < 2) return null
@@ -2533,7 +2609,9 @@ function clipFrom(c, marginM, minUsefulM) {
       t0 = Math.max(0, t0 - (t1 - L))
       t1 = L
     }
-    if (t1 - t0 < want - 1e-6) return null
+    // os troços do plano têm o mínimo à justa, e a conversão entre graus e
+    // metros tira-lhes milímetros: com 1e-6 m caíam (#155)
+    if (t1 - t0 < want - CLIP_TOL_M) return null
   }
   if (!(t1 - t0 > 1)) return null
   const at = (t) => [P[0] + (u[0] * t) / kx, P[1] + (u[1] * t) / M_PER_DEG_LAT]

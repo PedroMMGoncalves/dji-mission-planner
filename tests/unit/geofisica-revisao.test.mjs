@@ -13,7 +13,7 @@ import {
   sensorParams,
 } from '../../src/mission/magnetometer.js'
 import { switchKind } from '../../src/mission/modeMemory.js'
-import { areaMatch } from '../../src/mission/cellCarryOver.js'
+import { shapeMatch } from '../../src/mission/cellCarryOver.js'
 import { longestStripFor } from '../../src/mission/magBlocks.js'
 import { flightOwnS } from '../../src/mission/opsSummary.js'
 import { normalizeProject } from '../../src/mission/project.js'
@@ -291,7 +291,17 @@ describe('#152: o motor sem interface planeia como a aplicação', () => {
     }
     expect(longestStripFor({ blockLengthAuto: false, blockLengthM: 900 }, 500)).toBeNull()
     expect(longestStripFor({}, null)).toBeNull()
-    expect(areaMatch([[0, 0]], rect(1, 1))).toBe(0)
+    expect(shapeMatch([[0, 0]], rect(1, 1))).toBe(0)
+    expect(
+      shapeMatch(
+        [
+          [0, 0],
+          [1, 1],
+          [2, 2],
+        ],
+        rect(1, 1),
+      ),
+    ).toBe(0)
   })
 })
 
@@ -347,7 +357,9 @@ describe('#145: o que cada modo lembra', () => {
     expect(back(area, null)).toBe(30)
     // outra área, mesmo com o mesmo primeiro vértice e o mesmo número deles
     expect(back(moved(2, 3000, 3000))).toBe(75)
-    expect(back(area.map(([x, y]) => [x + 900, y]))).toBe(75)
+    // mover ou aumentar a área não a roda (#153)
+    expect(back(area.map(([x, y]) => [x + 900, y]))).toBe(30)
+    for (const w of [700, 840, 1200, 1500]) expect(back(rect(w, 800))).toBe(30)
     // o mesmo centro e o mesmo tamanho, com outra orientação
     const turned = (pts, deg) => {
       const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)]

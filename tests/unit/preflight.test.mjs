@@ -217,9 +217,9 @@ describe('preflightArea', () => {
     expect(codes(preflightArea({ ...wp, waypointStops: 'corners' }))).toContain(aviso)
     expect(codes(preflightArea({ ...wp, waypointStops: 'all' }))).not.toContain(aviso)
     expect(codes(preflightArea(base()))).not.toContain(aviso)
-    // com seguimento de terreno a combinacao ja esta bloqueada; nao se repete
+    // com seguimento de terreno tambem (deixou de ser um bloqueio, #157)
     const tf = { ...wp, terrainFollow: { enabled: true } }
-    expect(codes(preflightArea(tf))).not.toContain(aviso)
+    expect(codes(preflightArea(tf))).toContain(aviso)
     // corredor
     expect(codes(preflightPlan({ plan, photoMode: 'waypoint' }))).toContain(aviso)
     const todos = { plan, photoMode: 'waypoint', waypointStops: 'all' }
@@ -318,7 +318,7 @@ describe('preflightArea', () => {
       expect(typeof entry.pt).toBe('string')
       expect(typeof entry.en).toBe('string')
     }
-    expect(all.size).toBe(18)
+    expect(all.size).toBe(19)
   })
 })
 
