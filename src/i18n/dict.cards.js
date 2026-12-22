@@ -177,6 +177,10 @@ export default {
     pt: 'Grelha sobre um polígono, para fotogrametria ou LiDAR',
     en: 'A grid over a polygon, for photogrammetry or LiDAR',
   },
+  'cards.geoSubtitle': {
+    pt: 'Linhas paralelas sobre um polígono, em blocos, para levantamentos geofísicos',
+    en: 'Parallel lines over a polygon, in blocks, for geophysical surveys',
+  },
   // a gaveta: o nome da secção e, por baixo, isto
   'cards.drawerSub': { pt: 'mais opções', en: 'more options' },
   // o que cada «Mais opções ›» abre

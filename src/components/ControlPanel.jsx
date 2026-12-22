@@ -3,12 +3,15 @@ import {
   AIRCRAFT,
   PAYLOADS,
   aircraftLabel,
+  aircraftOfKind,
   aircraftShortLabel,
   customEnumsStatus,
+  isGeophysical,
   payloadDesc,
   payloadLabel,
   payloadPair,
   payloadPositionFor,
+  payloadsOfKind,
   withPayloadPosition,
 } from '../data/drones.js'
 import { CRS_OPTIONS } from '../utils/importArea.js'
@@ -413,6 +416,10 @@ export default function ControlPanel({
   const isCustom = payload.type === 'custom'
   // sem óptica, gimbal nem disparo: os campos da câmara não aparecem
   const isMag = payload.type === 'magnetometer'
+  // modo «Geofísica» (#135): a área com um sensor geofísico; as listas de
+  // aeronaves e de payloads mostram só as do tipo do modo
+  const geo = isGeophysical(payload)
+  const kindPayloads = payloadsOfKind(aircraft, geo)
   // desenho do levantamento magnético: o que o par altura / espaçamento
   // suporta (Reid, 1980) e a proposta para o objectivo escolhido
   const magFit = isMag
@@ -646,7 +653,7 @@ export default function ControlPanel({
       <CardColumn
         label={t('cards.panel')}
         title={t('mode.area')}
-        subtitle={t('cards.areaSubtitle')}
+        subtitle={t(geo ? 'cards.geoSubtitle' : 'cards.areaSubtitle')}
         testId="area-panel"
       >
         {/* 1. Missão */}
@@ -744,28 +751,23 @@ export default function ControlPanel({
               // keep the payload when the new aircraft also mounts it
               onChange={(e) => setDrone(droneForAircraft(drone, e.target.value))}
             >
-              {Object.values(AIRCRAFT).map((a) => (
+              {aircraftOfKind(geo).map((a) => (
                 <option key={a.id} value={a.id}>
                   {aircraftLabel(a, t)}
                 </option>
               ))}
             </select>
           </Field>
-          {aircraft.payloads.length > 1 && (
+          {/* na «Geofísica» o sensor fica sempre à vista, mesmo sendo o único */}
+          {(kindPayloads.length > 1 || geo) && (
             <Field label={t('cp.drone.payload')} unit={<SelectChevron />}>
               <select
                 className={selectInput}
                 value={drone.payloadId}
-                onChange={(e) => {
-                  setDrone({ ...drone, payloadId: e.target.value })
-                  // o magnetómetro divide-se por blocos (#134): ao escolhê-lo;
-                  // os blocos são só dele, e com outro payload voltam a «Linhas»
-                  const mag = PAYLOADS[e.target.value]?.type === 'magnetometer'
-                  if (mag && split.mode !== 'blocks' && !gridActive) setSplitParam('mode', 'blocks')
-                  else if (!mag && split.mode === 'blocks') setSplitParam('mode', 'lines')
-                }}
+                data-testid="area-payload"
+                onChange={(e) => setDrone({ ...drone, payloadId: e.target.value })}
               >
-                {aircraft.payloads.map((pid) => (
+                {kindPayloads.map((pid) => (
                   <option key={pid} value={pid}>
                     {payloadLabel(PAYLOADS[pid], t)}
                   </option>

@@ -4,31 +4,19 @@ import {
   AIRCRAFT,
   PAYLOADS,
   aircraftLabel,
+  aircraftOfKind,
   aircraftShortLabel,
+  droneForAircraft,
   payloadDesc,
   payloadLabel,
   payloadPositionFor,
+  payloadsOfKind,
   withPayloadPosition,
 } from '../data/drones.js'
 import { Note, Select, signedText } from './ModePanel.jsx'
 
-/**
- * A escolha `drone` com outra aeronave: fica o payload, se a nova o monta,
- * senão o primeiro dela (o cartão 1 da área faz o mesmo); e fica a posição
- * do payload, se a nova tem esse suporte, senão volta a 0.
- * @param {{aircraftId: string, payloadId: string, payloadPositionIndex?: number}} drone
- * @param {string} aircraftId
- */
-export function droneForAircraft(drone, aircraftId) {
-  const a = AIRCRAFT[aircraftId]
-  return withPayloadPosition(
-    {
-      aircraftId: a.id,
-      payloadId: a.payloads.includes(drone.payloadId) ? drone.payloadId : a.payloads[0],
-    },
-    drone.payloadPositionIndex,
-  )
-}
+// a escolha com outra aeronave vive com os dados (src/data/drones.js)
+export { droneForAircraft }
 
 /**
  * As opções da posição do payload da aeronave (só as que ela tem), com o
@@ -88,6 +76,8 @@ export default function AircraftPicker({ drone, setDrone, sensor }) {
   const positionHintId = useId()
   const aircraft = AIRCRAFT[drone.aircraftId]
   const payload = PAYLOADS[drone.payloadId]
+  // os sensores geofísicos voam-se no modo «Geofísica» (#135)
+  const payloads = payloadsOfKind(aircraft, false)
   return (
     <div data-testid="aircraft-picker" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
@@ -98,13 +88,13 @@ export default function AircraftPicker({ drone, setDrone, sensor }) {
           describedBy={descId}
           onChange={(v) => setDrone(droneForAircraft(drone, v))}
         >
-          {Object.values(AIRCRAFT).map((a) => (
+          {aircraftOfKind(false).map((a) => (
             <option key={a.id} value={a.id}>
               {aircraftLabel(a, t)}
             </option>
           ))}
         </Select>
-        {aircraft.payloads.length > 1 && (
+        {payloads.length > 1 && (
           <Select
             label={t('cp.drone.payload')}
             value={drone.payloadId}
@@ -113,7 +103,7 @@ export default function AircraftPicker({ drone, setDrone, sensor }) {
             onChange={(v) => setDrone({ ...drone, payloadId: v })}
             className="mt-1.5"
           >
-            {aircraft.payloads.map((pid) => (
+            {payloads.map((pid) => (
               <option key={pid} value={pid}>
                 {payloadLabel(PAYLOADS[pid], t)}
               </option>

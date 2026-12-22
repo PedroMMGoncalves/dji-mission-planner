@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { PAYLOADS, droneOfKind, isGeophysical } from './data/drones.js'
 import ControlPanel from './components/ControlPanel.jsx'
 import CorridorPanel from './components/CorridorPanel.jsx'
 import CircularPanel from './components/CircularPanel.jsx'
@@ -718,10 +719,31 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
   // mudar de separador mostra o painel dele (recolhido no tablet ou com o
   // «Painel» desligado, a secção que se pedisse ficava escondida) e fecha a
   // operação do dia: a barra dos modos e as ligações dos painéis
+  // Modo «Geofísica» (#135): a área com um sensor geofísico. O motor é o da
+  // área (missionMode 'area'); a entrada do menu escolhe o sensor, e o menu
+  // marca-a sempre que o sensor é geofísico — um projecto com o R3 abre
+  // nela. Cada lado lembra o último payload que teve, para voltar a ele.
+  const geoActive = missionMode === 'area' && isGeophysical(PAYLOADS[drone.payloadId])
+  const lastPayload = useRef(
+    /** @type {{geo: string|null, other: string|null}} */ ({ geo: null, other: null }),
+  )
+  useEffect(() => {
+    lastPayload.current[isGeophysical(PAYLOADS[drone.payloadId]) ? 'geo' : 'other'] =
+      drone.payloadId
+  }, [drone.payloadId])
   const showMode = (m) => {
     setPanelOpen(true)
     day.setOpen(false)
-    changeMissionMode(m)
+    const geo = m === 'geo'
+    const next = droneOfKind(drone, geo, lastPayload.current[geo ? 'geo' : 'other'])
+    if (next !== drone) {
+      setDrone(next)
+      // um levantamento geofísico divide-se por blocos (#134); fora dele os
+      // blocos voltam a «Linhas»
+      if (geo && split.mode !== 'blocks' && !gridCells) geom.setSplitParam('mode', 'blocks')
+      else if (!geo && split.mode === 'blocks') geom.setSplitParam('mode', 'lines')
+    }
+    changeMissionMode(geo ? 'area' : m)
   }
 
   // o preflight do separador aberto: avisos, bloqueios e o que os alimenta
@@ -951,7 +973,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
         {/* a barra dos modos à esquerda e o painel do modo; o mapa fica com o resto */}
         <div className="flex h-full shrink-0">
           <MissionModeSelector
-            mode={missionMode}
+            mode={geoActive ? 'geo' : missionMode}
             // um modo escolhido mostra o seu painel (e fecha a operação do dia)
             onChange={showMode}
             panelOpen={panelShown}

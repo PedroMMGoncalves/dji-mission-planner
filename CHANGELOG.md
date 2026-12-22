@@ -8,6 +8,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Adicionado (Matrice 400, Zenmuse L3 e magnetómetro MagDrone R3)
 
+- **Modo «Geofísica»** no menu lateral (#135). Usa o motor da missão de
+  área, e o magnetómetro passa a escolher-se aqui: ao entrar, o sensor
+  passa ao R3 e a divisão a «Blocos». As listas de aeronaves e de payloads
+  de cada modo mostram só os sensores do seu tipo: o magnetómetro sai da
+  «Área» e dos outros modos. Ao voltar à «Área» volta o último payload que
+  lá se usou, e os blocos passam a «Linhas». Um projecto com o R3 abre na
+  «Geofísica». É o sítio onde entra o espectrómetro de radiação gama,
+  quando houver especificações.
+
 - **Divisão em blocos do levantamento magnético** (#134), o modo por
   omissão ao escolher o magnetómetro. A área corta-se em faixas na
   perpendicular às linhas, com os limites sobre linhas de controlo voadas

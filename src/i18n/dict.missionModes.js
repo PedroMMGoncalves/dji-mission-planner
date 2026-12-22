@@ -9,6 +9,7 @@ export default {
   'mode.orbit': { pt: 'Órbita', en: 'Orbit' },
   'mode.corridor': { pt: 'Corredor', en: 'Corridor' },
   'mode.circular': { pt: 'Circular', en: 'Circular' },
+  'mode.geo': { pt: 'Geofísica', en: 'Geophysics' },
 
   /* ---- Peças comuns aos painéis dos outros modos (ModePanel.jsx) ---- */
   // antes do último elemento de uma lista: «−45°, 0° e 30°»

@@ -8286,14 +8286,30 @@ await scenario('magnetometro-r3-m400-l3', async () => {
     .locator('select')
     .filter({ has: page.locator('option[value="M300RTK"]') })
     .first()
-  const payload = () =>
-    cartao
-      .locator('select')
-      .filter({ has: page.locator('option[value="R3"]') })
-      .first()
+  const payload = () => cartao.getByTestId('area-payload')
+  const opcoes = () =>
+    payload()
+      .locator('option')
+      .evaluateAll((os) => os.map((o) => o.value))
   await aeronave.selectOption('M300RTK')
-  await payload().selectOption('R3')
+  check(
+    'Área: a lista de payloads não tem o magnetómetro (#135)',
+    !(await opcoes()).includes('R3'),
+    (await opcoes()).join(','),
+  )
+  // #135: o magnetómetro escolhe-se pela entrada «Geofísica» do menu lateral
+  const GEO = /^(Geofísica|Geophysics)$/
+  await modo(page, GEO)
   await page.waitForTimeout(600)
+  await abrirNoPainel(page, 'missao')
+  check(
+    'Geofísica: o menu marca-a, e o sensor é o R3, o único da lista',
+    (await page.getByRole('button', { name: GEO, exact: true }).getAttribute('aria-current')) ===
+      'true' &&
+      JSON.stringify(await opcoes()) === '["R3"]' &&
+      (await payload().inputValue()) === 'R3',
+    (await opcoes()).join(','),
+  )
   check(
     'R3: o cartão diz a câmara que o KMZ declara (H20, como voou)',
     /Zenmuse H20/.test(await cartao.getByTestId('mag-specs').innerText()),
@@ -8302,7 +8318,7 @@ await scenario('magnetometro-r3-m400-l3', async () => {
   await abrirNoPainel(page, 'divisao')
   const divisao = page.getByTestId('card-divisao')
   check(
-    'R3: a divisão passa a «Blocos», com a forma e o comprimento dos blocos',
+    'Geofísica: a divisão passa a «Blocos», com a forma e o comprimento dos blocos',
     (await divisao
       .getByRole('button', { name: /^(Blocos|Blocks)$/ })
       .getAttribute('aria-pressed')) === 'true' &&
@@ -8387,10 +8403,10 @@ await scenario('magnetometro-r3-m400-l3', async () => {
   // Matrice 400
   await abrirNoPainel(page, 'missao')
   await aeronave.selectOption('M400')
-  await payload().selectOption('R3')
   await page.waitForTimeout(800)
-  // escolher o R3 volta a pôr os blocos (#134): um KMZ por voo, num ZIP,
-  // todos conformes e sem acções
+  check('Geofísica: mudar de aeronave mantém o R3', (await payload().inputValue()) === 'R3')
+  // em blocos (#134): um KMZ por voo, num ZIP, todos conformes e sem acções
+  await configure(page, { split: 'Blocos' })
   await exportReady(page)
   const blocos = await readRoutes(await exportKmz(page, join(OUT, 'magnetometro-blocos.zip')))
   check(
@@ -8418,6 +8434,19 @@ await scenario('magnetometro-r3-m400-l3', async () => {
     [k400.template, k400.waylines].every(
       (x) => tag(x, 'droneEnumValue')[0] === '103' && tag(x, 'payloadEnumValue')[0] === '82',
     ),
+  )
+  // de volta à «Área»: o payload passa a um que não é geofísico, e os
+  // blocos voltam a «Linhas»
+  await modo(page, /^(Área|Area)$/)
+  await page.waitForTimeout(600)
+  await abrirNoPainel(page, 'missao')
+  check(
+    'Área: ao voltar, o payload deixa de ser o R3 e o menu marca a Área',
+    (await payload().inputValue()) !== 'R3' &&
+      (await page
+        .getByRole('button', { name: /^(Área|Area)$/, exact: true })
+        .getAttribute('aria-current')) === 'true',
+    await payload().inputValue(),
   )
   await payload().selectOption('P1')
   await page.waitForTimeout(800)
@@ -8495,11 +8524,7 @@ await scenario('magnetometro-desenho', async () => {
     .filter({ has: page.locator('option[value="M300RTK"]') })
     .first()
     .selectOption('M300RTK')
-  await cartao
-    .locator('select')
-    .filter({ has: page.locator('option[value="R3"]') })
-    .first()
-    .selectOption('R3')
+  await modo(page, /^(Geofísica|Geophysics)$/)
   await configure(page, { tf: true })
   // a divisão por linhas, que o cenário compara com e sem linhas de
   // controlo; estas vêm ligadas (#134): desligadas, para o aviso
