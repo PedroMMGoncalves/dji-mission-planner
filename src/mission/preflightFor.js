@@ -54,6 +54,7 @@ export function preflightFor(missionMode, s) {
     rthHeightM,
     unverified,
     wpmlVersion = null,
+    wpmlReference = null,
     customEnums = null,
     pair = null,
     magnetometer = null,
@@ -134,6 +135,7 @@ export function preflightFor(missionMode, s) {
       rthHeightM,
       unverified,
       wpmlVersion,
+      wpmlReference,
       customEnums,
       pair,
       magnetometer,
@@ -159,6 +161,7 @@ export function preflightFor(missionMode, s) {
     rthHeightM,
     unverified,
     wpmlVersion,
+    wpmlReference,
     customEnums,
     pair,
     // o magnetómetro só se planeia na área (os perfis ficam para depois)

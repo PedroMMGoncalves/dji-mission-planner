@@ -103,33 +103,58 @@ describe('catalogo: Matrice 400, L3 e R3', () => {
     })
   })
 
-  test('P1 no M300 nao muda; P1 no M400 nao declara enums e a exportacao recusa', () => {
+  test('P1 no M300 nao muda; no M400 os mesmos enums, com o payloadParam do Pilot 2 (#74)', () => {
     expect(missionWpml(AIRCRAFT.M300RTK, PAYLOADS.P1)).toMatchObject({
       droneEnumValue: 60,
       ...PAYLOADS.P1.wpml,
     })
-    for (const [id, why] of [['P1', 'm400-p1']]) {
-      const pair = payloadPair(AIRCRAFT.M400, PAYLOADS[id])
-      expect(pair, id).toMatchObject({ wpml: null, blocked: why })
-      const wpml = missionWpml(AIRCRAFT.M400, PAYLOADS[id])
-      expect(wpml.payloadEnumValue, id).toBeUndefined()
-      const { params } = buildAreaExport({
-        missionName: 'm',
-        plan: planOf(),
-        spacingM: 50,
-        sensorType: PAYLOADS[id].type,
-        altitude: 80,
-        speed: 10,
-        wpml,
-      })
-      let erro = null
-      try {
-        buildTemplateKML(params)
-      } catch (e) {
-        erro = e
-      }
-      expect(erro?.code ?? erro?.message, id).toMatch(/wpml-enums-missing/)
-    }
+    expect(payloadPair(AIRCRAFT.M400, PAYLOADS.P1).blocked).toBeNull()
+    const kml = (aircraft) =>
+      buildTemplateKML(
+        buildAreaExport({
+          missionName: 'm',
+          plan: planOf(),
+          spacingM: 50,
+          sensorType: 'camera',
+          altitude: 80,
+          speed: 10,
+          wpml: missionWpml(aircraft, PAYLOADS.P1),
+        }).params,
+      )
+    const m400 = kml(AIRCRAFT.M400)
+    expect(m400).toMatch(/<wpml:droneEnumValue>103</)
+    expect(m400).toMatch(/<wpml:payloadEnumValue>50</)
+    expect(m400).toMatch(/<wpml:payloadSubEnumValue>1</)
+    expect(m400).toMatch(/<wpml:focusMode>custom</)
+    // a distorcao fica para o programa de fotogrametria
+    expect(m400).toMatch(/<wpml:dewarpingEnable>0</)
+    expect(kml(AIRCRAFT.M300RTK)).not.toMatch(/dewarpingEnable|focusMode/)
+  })
+
+  test('um par sem enums conhecidos nao declara nenhum e a exportacao recusa', () => {
+    const alien = { ...PAYLOADS.P1, byAircraft: { M400: { wpml: null, blocked: 'sem-ficheiro' } } }
+    const wpml = missionWpml(AIRCRAFT.M400, alien)
+    expect(wpml.payloadEnumValue).toBeUndefined()
+    const { params } = buildAreaExport({
+      missionName: 'm',
+      plan: planOf(),
+      spacingM: 50,
+      sensorType: 'camera',
+      altitude: 80,
+      speed: 10,
+      wpml,
+    })
+    expect(() => buildTemplateKML(params)).toThrow()
+  })
+
+  test('com o M400, outra versao do WPML avisa; a da aeronave nao diz nada (#74)', () => {
+    const wpmlCodes = (wpmlVersion, extra = {}) =>
+      preflightArea({ plan: planOf(), wpmlVersion, wpmlReference: '1.0.6', ...extra })
+        .map((i) => i.code)
+        .filter((c) => /^wpml-version/.test(c))
+    expect(wpmlCodes('1.0.2')).toEqual(['wpml-version-aircraft'])
+    expect(wpmlCodes('1.0.6')).toEqual([])
+    expect(wpmlCodes('1.0.6', { wpmlReference: null })).toEqual(['wpml-version'])
   })
 
   test('os enums observados do Mapper+ nao se atribuem a um par com enums proprios', () => {
@@ -413,9 +438,9 @@ describe('Zenmuse L3: modos de aquisicao', () => {
 
   test('a taxa fixa a altura recomendada e os retornos possiveis (especificacao DJI)', () => {
     const tabela = [
-      [100, 500, [4, 8, 16]],
+      [100, 500, [1, 4, 8, 16]], // um retorno: visto a 100 e a 1000 kHz (#150)
       [350, 300, [4, 8, 16]],
-      [1000, 100, [4, 8]],
+      [1000, 100, [1, 4, 8]],
       [2000, 50, [4]],
     ]
     for (const [khz, agl, ret] of tabela) {
@@ -472,13 +497,11 @@ describe('preflight: pares, magnetometro e alcance do LiDAR', () => {
   const tfOn = { terrainFollow: { enabled: true }, terrainCovers: true, terrainResult: {} }
 
   test('par bloqueado: bloqueio com o motivo; sem par, nada', () => {
-    for (const why of ['m400-p1']) {
-      const items = preflightArea({
-        ...base,
-        pair: { aircraft: 'DJI Matrice 400', payload: 'x', blocked: why, standIn: null },
-      })
-      expect(codes(items)).toContain(`block:pair-blocked-${why}`)
-    }
+    const items = preflightArea({
+      ...base,
+      pair: { aircraft: 'DJI Matrice 400', payload: 'x', blocked: 'sem-ficheiro', standIn: null },
+    })
+    expect(codes(items)).toContain('block:pair-blocked')
     const livre = codes(preflightArea(base))
     expect(livre.filter((c) => /pair-|standin-|mag-|lidar-too-low/.test(c))).toEqual([])
   })

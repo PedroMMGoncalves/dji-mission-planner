@@ -286,25 +286,25 @@ export default {
     pt: 'O KMZ declara ao Pilot 2 a câmara {payload} (escolhida em «O que o KMZ declara»). O comando abre a missão com esta câmara.',
     en: 'The KMZ declares the camera {payload} to Pilot 2 (chosen in “What the KMZ declares”). The controller opens the mission with this camera.',
   },
-  'preflight.pair-blocked-m400-p1': {
-    pt: 'Exportação por confirmar: a DJI não publica os valores WPML da Zenmuse P1 no Matrice 400, e um KMZ com os do M300 pode ser recusado pelo comando. Falta um ficheiro de referência exportado pelo Pilot 2 com esta combinação. O planeamento (linhas, tempos, fotos) é válido. Para exportar já, escolha o payload «Personalizado» e declare os valores.',
-    en: 'Export not yet confirmed: DJI does not publish the WPML values of the Zenmuse P1 on the Matrice 400, and a KMZ with the M300 values may be refused by the controller. A reference file exported by Pilot 2 with this combination is missing. The planning (lines, times, photos) is valid. To export now, choose the “Custom” payload and declare the values.',
+  'preflight.wpml-version-aircraft': {
+    pt: 'O KMZ declara o WPML {v}, e o Pilot 2 escreve o {ref} nesta aeronave. Escolha o {ref} em «Versão do WPML».',
+    en: 'The KMZ declares WPML {v}, and Pilot 2 writes {ref} on this aircraft. Choose {ref} in “WPML version”.',
   },
   'preflight.pointcloud-unconfirmed': {
-    pt: 'Exportação por confirmar: {settings} sem valor confirmado por um ficheiro do Pilot 2. Só os valores da rota de referência (350 kHz, 16 retornos, varrimento não repetitivo, 100 MP) se exportam. Para outro valor, falta uma rota do Pilot 2 com o Matrice 400 e a L3 assim configurada. O planeamento (faixa, densidade, tempos) é válido.',
-    en: 'Export not yet confirmed: {settings} without a value confirmed by a Pilot 2 file. Only the values of the reference route (350 kHz, 16 returns, non-repetitive scan, 100 MP) are exported. For another value, a Pilot 2 route with the Matrice 400 and the L3 so configured is missing. The planning (swath, density, times) is valid.',
+    pt: 'Exportação por confirmar: {settings} sem valor confirmado por um ficheiro do Pilot 2. Falta uma rota do Pilot 2 com o Matrice 400 e a L3 assim configurada. O planeamento (faixa, densidade, tempos) é válido.',
+    en: 'Export not yet confirmed: {settings} without a value confirmed by a Pilot 2 file. A Pilot 2 route with the Matrice 400 and the L3 so configured is missing. The planning (swath, density, times) is valid.',
   },
   'preflight.pointcloud-imu-off': {
-    pt: 'Calibração do IMU desligada: o KMZ não escreve as manobras de calibração no início e no fim da gravação. A DJI recomenda-as para a precisão da trajectória da L3, e nenhuma rota de referência voou sem elas.',
-    en: 'IMU calibration off: the KMZ does not write the calibration manoeuvres at the start and end of recording. DJI recommends them for the trajectory accuracy of the L3, and no reference route has flown without them.',
+    pt: 'Calibração do IMU desligada: como no Pilot 2, a aeronave deixa de parar nos extremos das linhas e a nuvem grava-se de uma vez, viragens incluídas. O voo é mais curto, mas a DJI recomenda a calibração para a precisão da trajectória da L3.',
+    en: 'IMU calibration off: as in Pilot 2, the aircraft no longer stops at the line ends and the cloud is recorded in one go, turns included. The flight is shorter, but DJI recommends the calibration for the trajectory accuracy of the L3.',
   },
   'preflight.pointcloud-wpml-version': {
     pt: 'O KMZ declara o WPML {v}, e a rota de referência do Matrice 400 com a L3 foi escrita pelo Pilot 2 com o {ref}. Escolha o {ref} em «Versão do WPML».',
     en: 'The KMZ declares WPML {v}, and the Matrice 400 + L3 reference route was written by Pilot 2 with {ref}. Choose {ref} in “WPML version”.',
   },
   'preflight.pointcloud-reference': {
-    pt: 'L3: as acções seguem a rota de referência do Pilot 2 — gravação da nuvem e fotos por intervalo no troço útil de cada linha, paragem nos extremos e calibração do IMU no início e no fim de cada voo ({min} min por voo, contados nos tempos). A linha de optimização de elevação que o Pilot 2 acrescenta não é incluída.',
-    en: 'L3: the actions follow the Pilot 2 reference route — point-cloud recording and interval photos on the useful stretch of each line, a stop at the ends and IMU calibration at the start and end of each flight ({min} min per flight, counted in the times). The elevation optimisation line that Pilot 2 adds is not included.',
+    pt: 'L3: as acções seguem as rotas do Pilot 2. Com a calibração do IMU: gravação e fotos no troço útil de cada linha, paragem nos extremos e {min} min de calibração por voo, contados nos tempos. Sem ela: gravação contínua e curvas sem paragem. A linha de optimização de elevação que o Pilot 2 acrescenta não é incluída.',
+    en: 'L3: the actions follow the Pilot 2 routes. With IMU calibration: recording and photos on the useful stretch of each line, a stop at the ends and {min} min of calibration per flight, counted in the times. Without it: continuous recording and turns without stopping. The elevation optimisation line that Pilot 2 adds is not included.',
   },
   'preflight.pair-blocked': {
     pt: 'Exportação por confirmar: não se conhecem os valores WPML de {payload} em {aircraft}.',

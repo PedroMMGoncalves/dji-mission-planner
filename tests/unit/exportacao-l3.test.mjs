@@ -24,6 +24,7 @@ import {
   CALIBRATIONS_PER_FLIGHT,
   calibrationS,
   pointCloudParams,
+  pointCloudTurnM,
 } from '../../src/mission/pointCloud.js'
 import { preflightArea } from '../../src/mission/preflight.js'
 import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
@@ -104,6 +105,7 @@ function exportL3({
     ...(battery ? { battery: { usefulMin: battery }, split: { mode: 'lines' } } : {}),
   })
   const acq = lidarAcquisition(PAYLOADS.L3, acquisition)
+  const turnM = pointCloudTurnM(r.sensor)
   const wpml = missionWpml(AIRCRAFT.M400, PAYLOADS.L3, null, { wpmlVersion, acquisition: acq })
   const out = buildAreaExport({
     missionName: 'l3',
@@ -115,12 +117,13 @@ function exportL3({
     speed: SPEED,
     wpml,
     waypointStops: r.params.waypointStops,
+    coordinatedTurnM: turnM,
   })
   return { r, wpml, ...out }
 }
 
 /** A sequencia de grupos de uma rota: o que se espera de cada voo. */
-function expectFlight(xml, { imu = true, terrain = false } = {}) {
+function expectFlight(xml, { terrain = false } = {}) {
   expect(startFuncs(xml)).toEqual(REF.start)
   const g = groups(xml)
   const lines = g.filter((x) => x.trigger === 'betweenAdjacentPoints')
@@ -135,14 +138,13 @@ function expectFlight(xml, { imu = true, terrain = false } = {}) {
   const reach = g.filter((x) => x.trigger === 'reachPoint')
   // um reachPoint no inicio e outro no fim de cada linha
   expect(reach).toHaveLength(2 * lines.length)
-  const cal = (f) => (imu ? f : f.filter((x) => x !== 'aircraftCalibration'))
-  expect(reach[0].funcs).toEqual(cal(REF.first))
+  expect(reach[0].funcs).toEqual(REF.first)
   expect(reach[0].record).toBe('startRecord')
-  if (imu) expect(reach[0].heading).toBe('0')
+  expect(reach[0].heading).toBe('0')
   const end = reach.at(-1)
-  expect(end.funcs).toEqual(cal(REF.last))
+  expect(end.funcs).toEqual(REF.last)
   expect(end.record).toBe('stopRecord')
-  if (imu) expect(end.heading).toBe('1')
+  expect(end.heading).toBe('1')
   for (let k = 1; k < reach.length - 1; k++) {
     const pause = k % 2 === 1
     expect(reach[k].funcs, `${k}`).toEqual(pause ? REF.pause : REF.resume)
@@ -182,16 +184,48 @@ describe('Matrice 400 + L3: a rota de referencia do Pilot 2', () => {
     expect(r.params.overshoot).toBeGreaterThanOrEqual(30)
   })
 
-  test('a duracao conta as duas calibracoes do IMU; sem calibracao, nem accao nem tempo', () => {
+  test('a duracao conta as duas calibracoes do IMU', () => {
     const on = exportL3()
-    const off = exportL3({ acquisition: { imuCalibration: false } })
-    const dOn = Number(tag(buildWaylinesWPML(on.params), 'duration')[0])
-    const xmlOff = buildWaylinesWPML(off.params)
-    const dOff = Number(tag(xmlOff, 'duration')[0])
+    const d = Number(tag(buildWaylinesWPML(on.params), 'duration')[0])
     const cal = CALIBRATIONS_PER_FLIGHT * calibrationS({ times: 3, distanceM: 30 }, SPEED)
-    expect(dOn - dOff).toBeCloseTo(cal, 1)
-    expect(xmlOff).not.toMatch(/aircraftCalibration/)
-    expectFlight(xmlOff, { imu: false })
+    expect(d - on.r.plan.stats.flightTimeS).toBeCloseTo(cal, 1)
+  })
+
+  // impressao digital da rota do Pilot 2 com a calibracao desligada (#150)
+  test('sem calibracao do IMU: dois pontos por linha, curvas de 10 m e uma so gravacao', () => {
+    for (const battery of [null, 12]) {
+      const off = exportL3({
+        acquisition: { imuCalibration: false },
+        ...(battery ? { w: 1500, h: 900, battery } : {}),
+      })
+      expect(off.r.params.overshoot).toBe(0)
+      const flights = off.blocks?.length
+        ? off.blocks.map((b) => [blockExportParams(off.params, b), b.lines.length])
+        : [[off.params, off.r.plan.lines.length]]
+      for (const [p, lines] of flights) {
+        const xml = buildWaylinesWPML(p)
+        const last = 2 * lines - 1
+        expect(xml).not.toMatch(/aircraftCalibration|pauseRecord|resumeRecord/)
+        expect(startFuncs(xml)).toEqual(REF.start)
+        expect(groups(xml).map((x) => [x.trigger, Number(x.at), x.funcs])).toEqual([
+          ['reachPoint', 0, ['recordPointCloud']],
+          ['betweenAdjacentPoints', 0, REF.line],
+          ['multipleTiming', 0, REF.timing],
+          ['reachPoint', last, REF.pause],
+        ])
+        expect(groups(xml).map((x) => x.record)).toEqual(['startRecord', null, null, 'stopRecord'])
+        expect(tag(xml, 'actionGroupEndIndex').map(Number)).toEqual([0, last, last, last])
+        const modes = tag(xml, 'waypointTurnMode')
+        expect(modes).toHaveLength(2 * lines)
+        const stop = 'toPointAndStopWithDiscontinuityCurvature'
+        expect([modes[0], modes.at(-1)]).toEqual([stop, stop])
+        expect(new Set(modes.slice(1, -1))).toEqual(new Set(['coordinateTurn']))
+        // 10 m, ou um terco do espacamento quando as linhas estao mais juntas
+        const want = Math.min(10, off.r.spacingM / 3)
+        for (const d of tag(xml, 'waypointTurnDampingDist').map(Number).slice(1, -1))
+          expect(Math.abs(d - want)).toBeLessThan(0.05)
+      }
+    }
   })
 
   test('o tempo de uma calibracao: 3 idas e voltas de 30 m, com as inversoes', () => {
@@ -261,23 +295,42 @@ describe('L3: onde se para', () => {
 })
 
 describe('L3: so os valores confirmados se exportam', () => {
-  test('uma definicao sem ficheiro do Pilot 2 recusa a exportacao, e o preflight diz qual', () => {
-    for (const [acq, miss] of [
-      [{ rateKhz: 100 }, ['rate']],
-      [{ returns: 4 }, ['returns']],
-      [{ scanMode: 'linear', photoSize: '25mp' }, ['scan', 'photo']],
+  test('cada definicao escreve o valor que o Pilot 2 escreveu (#150)', () => {
+    for (const [acq, want] of [
+      [
+        { rateKhz: 100, returns: 1, scanMode: 'linear', photoSize: '25mp' },
+        ['100000', 'singleReturnStrongest', 'repetitive', 'default_l'],
+      ],
+      [
+        { rateKhz: 1000, returns: 8, scanMode: 'star' },
+        ['1000000', 'octupleReturn', 'repetitivePro', 'large'],
+      ],
+      [
+        { rateKhz: 2000, returns: 16, scanMode: 'linear' }, // desce ao maximo da taxa
+        ['2000000', 'quadrupleReturn', 'repetitive', 'large'],
+      ],
     ]) {
-      const { params, wpml } = exportL3({ acquisition: acq })
-      expect(wpml.pointCloud.missing).toEqual(miss)
-      let erro = null
-      try {
-        buildTemplateKML(params)
-      } catch (e) {
-        erro = e
-      }
-      expect(erro?.code).toBe('pointcloud-unconfirmed')
-      expect(erro?.detail).toBe(miss.join(','))
+      const tpl = buildTemplateKML(exportL3({ acquisition: acq }).params)
+      const got = ['samplingRate', 'returnMode', 'scanningMode', 'photoSize'].map(
+        (k) => tag(tpl, k)[0],
+      )
+      expect(got).toEqual(want)
     }
+    // um retorno so onde os ficheiros o mostram
+    expect(lidarAcquisition(PAYLOADS.L3, { rateKhz: 350, returns: 1 }).returns).toBe(4)
+  })
+
+  test('uma definicao sem valor conhecido recusa a exportacao, e diz qual', () => {
+    const { params } = exportL3()
+    const pointCloud = { ...params.wpml.pointCloud, scanningMode: null, missing: ['scan'] }
+    let erro = null
+    try {
+      buildTemplateKML({ ...params, wpml: { ...params.wpml, pointCloud } })
+    } catch (e) {
+      erro = e
+    }
+    expect(erro?.code).toBe('pointcloud-unconfirmed')
+    expect(erro?.detail).toBe('scan')
   })
 
   test('preflight: bloqueio, calibracao desligada, versao do WPML e a nota da referencia', () => {

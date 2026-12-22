@@ -32,6 +32,7 @@ import {
 } from '../../src/utils/exporters.js'
 import { generateFacePlan } from '../../src/utils/faceMode.js'
 import { passThroughFor, resolveSensor } from '../../src/utils/geo.js'
+import { pointCloudTurnM } from '../../src/mission/pointCloud.js'
 import { generateOrbitPlan, orbitLevelsToBlocks } from '../../src/utils/orbit.js'
 import { shotPitches } from '../../src/mission/gimbal.js'
 import { buildAreaExport } from '../../src/mission/areaExport.js'
@@ -427,6 +428,7 @@ export function casosMatriz() {
       terrain = null,
       custom = null,
       opts = {},
+      tuning = null,
     },
   ) => {
     const n = normalizeProject({
@@ -434,6 +436,7 @@ export function casosMatriz() {
       missionName: 'm',
       drone: { aircraftId, payloadId },
       ...(custom ? { custom } : {}),
+      ...(tuning ? { payloadTuning: tuning } : {}),
       params,
       split,
       ...(battery ? { battery } : {}),
@@ -459,6 +462,7 @@ export function casosMatriz() {
       spacingM: p.spacingM,
       photoMode: p.photoMode,
       sensorType: p.sensor.type,
+      coordinatedTurnM: pointCloudTurnM(p.sensor),
       altitude: p.params.altitude,
       speed: p.speed,
       wpml: wpmlOf(aircraftId, payloadId, opts),
@@ -548,6 +552,28 @@ export function casosMatriz() {
     params: l3Base,
     split: { mode: 'lines' },
     battery: { batteryId: 'padrao', usefulMin: 4 },
+  })
+
+  // as outras definições da L3 e a rota sem calibração do IMU (#150)
+  const l3With = (tuning) => ({
+    ...l3,
+    opts: { wpmlVersion: '1.0.6', acquisition: lidarAcquisition(PAYLOADS.L3, tuning) },
+    tuning: { L3: tuning },
+  })
+  for (const [nome, tuning] of [
+    ['100khz-1-linear-25mp', { rateKhz: 100, returns: 1, scanMode: 'linear', photoSize: '25mp' }],
+    ['1000khz-8-estrela', { rateKhz: 1000, returns: 8, scanMode: 'star' }],
+    ['2000khz-4-linear', { rateKhz: 2000, returns: 4, scanMode: 'linear' }],
+    ['sem-imu', { imuCalibration: false }],
+  ])
+    areaCase(`l3-${nome}-m400`, { ...l3With(tuning), params: l3Base, split: { mode: 'none' } })
+  // e a P1 no Matrice 400 (#74)
+  areaCase('p1-m400', {
+    aircraftId: 'M400',
+    payloadId: 'P1',
+    params: { ...base, triggerMode: 'time' },
+    split: { mode: 'none' },
+    opts: { wpmlVersion: '1.0.6' },
   })
 
   /* ---- opções do projecto: posição do payload ------------------------- */

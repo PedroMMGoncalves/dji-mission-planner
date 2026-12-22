@@ -749,6 +749,15 @@ function payloadParamXml(wpml) {
       <wpml:modelColoringEnable>${pc.modelColoringEnable}</wpml:modelColoringEnable>
       <wpml:photoSize>${pc.photoSize}</wpml:photoSize>
     </wpml:payloadParam>`
+  // a P1 no Matrice 400: foco e correcção da distorção, como no ficheiro (#74)
+  const own = wpml?.payloadParam
+  if (own)
+    return `
+    <wpml:payloadParam>
+      <wpml:payloadPositionIndex>${wpml.payloadPositionIndex ?? 0}</wpml:payloadPositionIndex>
+      <wpml:focusMode>${own.focusMode}</wpml:focusMode>
+      <wpml:dewarpingEnable>${own.dewarpingEnable}</wpml:dewarpingEnable>
+    </wpml:payloadParam>`
   const fmt = wpml?.imageFormat
   if (typeof fmt !== 'string' || !/^[a-z_,]+$/.test(fmt)) return ''
   return `
@@ -1280,6 +1289,12 @@ ${actions.join('\n')}
         open = null
       }
     })
+    // sem calibração do IMU o Pilot 2 grava de uma vez, do início da primeira
+    // linha ao fim da última, com um só grupo de fotos (#150)
+    if (!pc.imuCalibration && pcLast > pcFirst) {
+      pcEndOf.clear()
+      pcEndOf.set(pcFirst, pcLast)
+    }
   }
   const pcPitch = pitchOf(params.gimbalPitch ?? -90)
   const pcInterval = pc ? String(pc.shootIntervalS) : ''

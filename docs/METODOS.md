@@ -1736,14 +1736,15 @@ a um grupo do ficheiro de referência.
   `payloadParam` do template leva `returnMode`, `samplingRate`,
   `scanningMode`, `modelColoringEnable` (1) e `photoSize`. A tradução
   das escolhas do painel está em `acquisition.wpml` (`drones.js`):
-  350 kHz → 350000, 16 retornos → `sedecupleReturn`, varrimento não
-  repetitivo → `nonRepetitive`, 100 MP → `large`. Só estes valores têm
-  um ficheiro que mostre o que o Pilot 2 escreve, e são os de omissão. Os
-  outros (100, 1000 e 2000 kHz; 4 e 8 retornos; varrimento linear e em
-  estrela; 25 MP) não se exportam: a fronteira recusa-os
-  (`pointcloud-unconfirmed`) e o preflight diz qual falta. Um nome
-  adivinhado poderia ser aceite pelo comando e ignorado pelo sensor, que
-  voaria com outra definição sem aviso.
+  a taxa em Hz; 1, 4, 8 e 16 retornos → `singleReturnStrongest`,
+  `quadrupleReturn`, `octupleReturn` e `sedecupleReturn`; varrimento
+  linear, em estrela e não repetitivo → `repetitive`, `repetitivePro` e
+  `nonRepetitive`; 25 e 100 MP → `default_l` e `large`. Vêm de 20 rotas
+  exportadas pelo Pilot 2 no M400 com a L3 (#77, #150). Um só retorno
+  oferece-se a 100 e a 1000 kHz, onde os ficheiros o mostram. Um valor sem
+  ficheiro não se exporta: a fronteira recusa-o (`pointcloud-unconfirmed`).
+  Um nome adivinhado poderia ser aceite pelo comando e ignorado pelo
+  sensor, que voaria com outra definição sem aviso.
 - **Arranque** (`startActionGroup`, só no waylines, como no Pilot 2):
   gimbal a −90° (`gimbalHeadingYawBase` `aircraft`), 1 s de espera, foco
   automático calibrado no centro da imagem, 0,5 s, foco manual no
@@ -1762,8 +1763,12 @@ a um grupo do ficheiro de referência.
   e `gimbalAngleUnlock`. Cada voo de uma missão dividida é uma gravação
   completa, com as duas calibrações.
 - **Calibração do IMU** (`aircraftCalibration`): 3 idas e voltas de 30 m,
-  `calibrationHeading` 0 no início e 1 no fim. Desliga-se na aquisição;
-  o KMZ fica então sem ela e o preflight avisa.
+  `calibrationHeading` 0 no início e 1 no fim. Desliga-se na aquisição,
+  e a rota passa a ser outra, como no Pilot 2 (#150): dois waypoints por
+  linha, sem prolongamento; curvas coordenadas de 10 m, ou um terço do
+  troço mais curto, em vez de paragens; uma só gravação, de
+  `startRecord` no primeiro waypoint a `stopRecord` no último, com um
+  grupo de fotos e um de gimbal a cobrir a rota. O preflight avisa.
 - **Paragens.** A aeronave pára nos extremos de cada linha e nos dois
   marcadores, como no Pilot 2 (`waypointStops` `'marks'`). Com
   seguimento de terreno, os vértices que o relevo acrescenta passam-se sem

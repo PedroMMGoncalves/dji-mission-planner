@@ -556,6 +556,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number|null} [c.rthHeightM] altura de regresso (RTH) escrita no KMZ (a maior, com vários voos)
  * @param {{aircraft: string, payload: string, mode: string, enums?: string|null}|null} [c.unverified] combinação sem voo confirmado (M3-U19); `enums` quando os do payload só vêm de ficheiros do Pilot 2
  * @param {string|null} [c.wpmlVersion] versão do namespace WPML do KMZ (nota quando não é a 1.0.2)
+ * @param {string|null} [c.wpmlReference] a versão que o Pilot 2 escreve nesta aeronave (#74)
  * @param {{needsAircraft: boolean, ok: boolean, aircraftSet: boolean, payloadSet: boolean,
  *   aircraftName: string|null, payloadName: string|null}|null} [c.customEnums] o que o KMZ
  *   declara com o payload «Personalizado» (customEnumsStatus, src/data/drones.js)
@@ -835,9 +836,7 @@ function unverifiedItems(c) {
 
 /**
  * O par aeronave + payload (payloadPair, src/data/drones.js):
- *  - bloqueio quando os enums do par não se conhecem (a Zenmuse P1 no
- *    Matrice 400: a DJI não os publica e ainda não há um ficheiro do Pilot 2
- *    que os dê), com o que falta dito na mensagem;
+ *  - bloqueio quando os enums do par não se conhecem;
  *  - com uma câmara de substituição (o magnetómetro R3, que a DJI não
  *    lista), uma nota com o que o KMZ declara quando já voou assim, e um
  *    aviso quando ainda não.
@@ -846,7 +845,6 @@ function pairItems(c) {
   const p = c.pair
   if (!p) return []
   const who = { aircraft: p.aircraft ?? '', payload: p.payload ?? '' }
-  if (p.blocked === 'm400-p1') return [item('block', 'pair-blocked-m400-p1', who)]
   if (p.blocked) return [item('block', 'pair-blocked', who)]
   if (!p.standIn) return []
   const said = { ...who, standIn: p.standIn }
@@ -1094,7 +1092,11 @@ function pointCloudItems(c) {
 
 function wpmlVersionItems(c) {
   const v = c.wpmlVersion
-  if (v == null || v === DEFAULT_WPML_VERSION) return []
+  const ref = c.wpmlReference
+  if (v == null || (ref && v === ref)) return []
+  // (a L3 tem o seu próprio aviso, pointcloud-wpml-version)
+  if (ref) return c.pointCloud ? [] : [item('warn', 'wpml-version-aircraft', { v, ref })]
+  if (v === DEFAULT_WPML_VERSION) return []
   return [item('info', 'wpml-version', { v, base: DEFAULT_WPML_VERSION })]
 }
 

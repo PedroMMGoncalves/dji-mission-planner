@@ -35,7 +35,7 @@ import { payloadPair, pointCloudWpml } from '../data/drones.js'
  * Função pura, para os testes a importarem sem montar o App.
  * @param {{id?: string, wpml?: object}} aircraft
  * @param {{type?: string, wpml?: object, gimbalPitch?: {min: number, max: number}|null,
- *   imageFormat?: string|null}} payload
+ *   imageFormat?: string|null, byAircraft?: Record<string, any>}} payload
  * @param {{payloadEnumValue?: number|null, payloadSubEnumValue?: number|null,
  *   droneEnumValue?: number|null, droneSubEnumValue?: number|null,
  *   enumsConfirmed?: boolean}} [custom]
@@ -60,6 +60,9 @@ export function missionWpml(
     gimbalPitchRange: payload?.gimbalPitch ?? null,
     imageFormat: payload?.imageFormat ?? null,
   }
+  // o que o Pilot 2 escreve no payloadParam deste par (a P1 no M400, #74)
+  const own = payload?.byAircraft?.[aircraft?.id ?? '']?.payloadParam
+  if (own) merged.payloadParam = { ...own }
   const pc = pointCloudWpml(payload, acquisition)
   if (pc) merged.pointCloud = pc
   if (payload?.type === 'custom') {

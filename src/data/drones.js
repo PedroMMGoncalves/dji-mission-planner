@@ -165,8 +165,11 @@ export const AIRCRAFT = {
     // the Cloud API product support page (read 2026-12-18). That page lists
     // only the H30 (82) and the H30T (83) as M400 payloads and names the M400
     // in no WPML element table: the payload enums of the P1 and of the L3 on
-    // this airframe are not published (payloadPair, byAircraft).
+    // this airframe are not published and come from routes exported by
+    // Pilot 2 (payloadPair, byAircraft; #74, #77, #150).
     wpml: { droneEnumValue: 103, droneSubEnumValue: 0 },
+    // the WPML version Pilot 2 writes on this airframe, in the 24 routes seen
+    wpmlReference: '1.0.6',
     // the 0/1/2 numbering is defined for the M300 only; the single downward
     // connector is taken as 0 until a Pilot 2 file says otherwise
     payloadPositions: [0],
@@ -307,11 +310,16 @@ export const PAYLOADS = {
     gimbalPitch: { min: -120, max: 30 },
     wpml: { payloadEnumValue: 50, payloadSubEnumValue: 1 },
     wpmlEnumsObserved: true,
-    // The P1 flies on the M400 (DJI lists it among the compatible gimbal
-    // cameras), but neither the product support page nor any file we hold
-    // says which enum identifies it there: 50/1 is what Pilot 2 writes on an
-    // M300. Blocked until a route exported by Pilot 2 on an M400 gives it.
-    byAircraft: { M400: { wpml: null, blocked: 'm400-p1' } },
+    // On the M400 three area routes exported by Pilot 2 (2026-12-22, WPML
+    // 1.0.6, #74) write the same 50/1 at position 0, and a template
+    // payloadParam with the focus at infinity ("custom") and dewarping off:
+    // the distortion is left for the photogrammetry software to model.
+    byAircraft: {
+      M400: {
+        wpml: { payloadEnumValue: 50, payloadSubEnumValue: 1 },
+        payloadParam: { focusMode: 'custom', dewarpingEnable: 0 },
+      },
+    },
   },
 
   MAPPER_PLUS: {
@@ -368,9 +376,10 @@ export const PAYLOADS = {
     pointCloud: true,
     acquisition: {
       rates: [
-        { khz: 100, returns: [4, 8, 16], maxAglM: 500 },
+        // single return seen in the files at 100 and 1000 kHz only (#150)
+        { khz: 100, returns: [1, 4, 8, 16], maxAglM: 500 },
         { khz: 350, returns: [4, 8, 16], maxAglM: 300 },
-        { khz: 1000, returns: [4, 8], maxAglM: 100 },
+        { khz: 1000, returns: [1, 4, 8], maxAglM: 100 },
         { khz: 2000, returns: [4], maxAglM: 50 },
       ],
       scanModes: ['linear', 'star', 'nonRepetitive'],
@@ -385,16 +394,26 @@ export const PAYLOADS = {
         photoSize: '100mp',
         imuCalibration: true,
       },
-      // The WPML value of each setting, only where a Pilot 2 file shows it.
-      // The names do not follow the published series (16 returns is
-      // "sedecupleReturn"), so the others are not guessed: a setting without
-      // a value here blocks the export (pointCloudWpml, preflight).
+      // The WPML value of each setting, as Pilot 2 writes it in 20 routes
+      // exported on an M400 with the L3 (2026-12-21 and 22, #77, #150). The
+      // names cannot be deduced; a setting without a value here blocks the
+      // export (pointCloudWpml, preflight).
       wpml: {
-        rates: { 350: 350000 },
-        returns: { 16: 'sedecupleReturn' },
-        scanModes: { nonRepetitive: 'nonRepetitive' },
-        photoSizes: { '100mp': 'large' },
-        // the time-lapse interval of the RGB photos with 100 MP photos
+        rates: { 100: 100000, 350: 350000, 1000: 1000000, 2000: 2000000 },
+        returns: {
+          1: 'singleReturnStrongest',
+          4: 'quadrupleReturn',
+          8: 'octupleReturn',
+          16: 'sedecupleReturn',
+        },
+        scanModes: {
+          linear: 'repetitive',
+          star: 'repetitivePro',
+          nonRepetitive: 'nonRepetitive',
+        },
+        photoSizes: { '25mp': 'default_l', '100mp': 'large' },
+        // the shortest time-lapse interval of the RGB photos, the same with
+        // 25 and with 100 MP
         shootIntervalS: 2.00099945068359,
         // aircraftCalibration: three passes of 30 m, at the start of the
         // first line and at the end of the last

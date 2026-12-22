@@ -582,6 +582,8 @@ export function usePreflight({
         unverified,
         // a nota da versão do WPML que não é a 1.0.2
         wpmlVersion: hw.wpmlVersion,
+        // e a que o Pilot 2 escreve nesta aeronave (#74)
+        wpmlReference: aircraft.wpmlReference ?? null,
         // payload «Personalizado»: o que o KMZ declara, escolhido ou por escolher
         customEnums,
         pair,
@@ -685,6 +687,7 @@ export function usePreflight({
       faceClearance,
       unverified,
       hw.wpmlVersion,
+      aircraft.wpmlReference,
       customEnums,
       pair,
       magnetometer,
