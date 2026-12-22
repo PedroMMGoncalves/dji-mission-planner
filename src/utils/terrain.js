@@ -600,8 +600,8 @@ function segmentLengthM(a, b) {
  * @param {Array<Array<[number, number]>>} lines segmentos ou polilinhas [[lon,lat], ...]
  * @param {{agl?: number, refElev?: number, toleranceM?: number, stepM?: number,
  *   corridorM?: number, aglCapM?: number,
- *   linkVia?: ((p: number[], q: number[]) => number[][])|null}} [opts] `corridorM` 0 desliga o
- *   corredor e reproduz o comportamento anterior (só o eixo)
+ *   linkVia?: ((p: number[], q: number[]) => number[][])|null, disc?: boolean}} [opts]
+ *   `corridorM` 0 desliga o corredor e reproduz o comportamento anterior (só o eixo)
  * @returns {{waypoints: Array<[number, number, number]>, perLine: number[],
  *   perLink: number[], vertexIndex: number[][], elevMin: number|null, elevMax: number|null,
  *   corridorM: number, corridorRiseMaxM: number, clearanceMinM: number|null,
@@ -621,6 +621,10 @@ export function terrainFollowLines(
     // (p, q) => pontos intermédios da ligação p→q (o contorno de uma zona a
     // não sobrevoar, src/mission/noFly.js); null = ligação recta
     linkVia = null,
+    // o corredor em círculo à volta de cada ponto, em vez de só na
+    // perpendicular ao rumo: a altura passa a ser função do sítio, a mesma
+    // para duas linhas que se cruzem (o magnetómetro, #140)
+    disc = false,
   } = {},
 ) {
   const waypoints = []
@@ -668,6 +672,15 @@ export function terrainFollowLines(
   const riseAllowed = Number.isFinite(aglCapM) ? Math.max(0, aglCapM - height) : Infinity
   // deslocamentos laterais amostrados de cada lado do eixo
   const offsets = half > 0 ? [half / 2, half] : []
+  // ou, em círculo, oito direcções fixas a cada distância (leste, norte, em m)
+  const ring = disc
+    ? offsets.flatMap((r) =>
+        Array.from({ length: 8 }, (_, k) => [
+          r * Math.cos((k * Math.PI) / 4),
+          r * Math.sin((k * Math.PI) / 4),
+        ]),
+      )
+    : []
 
   let elevMin = Infinity
   let elevMax = -Infinity
@@ -720,7 +733,12 @@ export function terrainFollowLines(
       //     amostras sem dados são ignoradas — não contam como buraco no
       //     terreno, porque o eixo já garante um valor para este ponto.
       let top = elev
-      if (sampler && norm > 0) {
+      if (sampler && disc) {
+        for (const [ex, ny] of ring) {
+          const e = sampler(lon + ex / mPerLon, lat + ny / M_PER_DEG_LAT)
+          if (Number.isFinite(e) && e > top) top = e
+        }
+      } else if (sampler && norm > 0) {
         for (const off of offsets) {
           for (const side of [-1, 1]) {
             const e = sampler(lon + perpLon * off * side, lat + perpLat * off * side)

@@ -29,6 +29,7 @@ import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
 import { CALIBRATIONS_PER_FLIGHT, calibrationS } from '../mission/pointCloud.js'
+import { crossingHeights, crossingLimitM, magToleranceM } from '../mission/magHeights.js'
 import { noFlyStripM, routeCrossings, routeTooClose } from '../mission/noFly.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
@@ -383,6 +384,25 @@ export function usePreflight({
       const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
       if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
     }
+    // a diferença de altura entre linhas e controlo onde se cruzam (#140)
+    const cal = planOk?.calLines > 0 ? planOk.calLines : 0
+    const tf = terrainResult && !terrainResult.error ? terrainResult : null
+    const heights = tf
+      ? crossingHeights(
+          blocks?.length && tf.blocks3
+            ? tf.blocks3.map((b) => ({
+                tf: b,
+                controlFrom: b.controlFrom ?? null,
+                calLines: b.calibration ? cal : 0,
+              }))
+            : [{ tf, controlFrom: planOk?.tieStartLine ?? null, calLines: cal }],
+          crossingLimitM(params.altitude),
+        )
+      : null
+    const toleranceM = magToleranceM(terrainFollow.tolerance, {
+      altitudeM: params.altitude,
+      spacingM: spacing,
+    })
     const crossings =
       params.magControlEvery > 0 && planOk
         ? controlCrossings(lineTable(planOk, { blocks, overshootM }))
@@ -392,6 +412,9 @@ export function usePreflight({
       speed,
       underCrossed: crossings.under,
       surveyLines: crossings.lines,
+      crossingHeights: heights,
+      toleranceM: toleranceM < terrainFollow.tolerance ? toleranceM : null,
+      toleranceAskedM: terrainFollow.tolerance,
       // o corte que o prolongamento dá de facto: o parâmetro está limitado
       // em metros, e a velocidades altas dá menos segundos do que o pedido (#108)
       cutS: speed > 0 && overshootM > 0 ? overshootM / speed : params.magCutS,
@@ -426,7 +449,18 @@ export function usePreflight({
       },
       flights: blocks?.length ?? 1,
     }
-  }, [sensor.type, params, planOk, spacing, split.mode, blocks, speed, geom.ring])
+  }, [
+    sensor.type,
+    params,
+    planOk,
+    spacing,
+    split.mode,
+    blocks,
+    speed,
+    geom.ring,
+    terrainResult,
+    terrainFollow.tolerance,
+  ])
   // zonas a não sobrevoar (#86): o que a rota de verificação (a que se
   // exporta, voo a voo) e os trânsitos de e para a base ainda cruzam
   const noFly = useMemo(() => {

@@ -292,7 +292,7 @@ describe('voos: sobreposicao e linha de referencia', () => {
     // as repeticoes apontam para uma linha ja presente na tabela
     for (const r of rows.filter((x) => x.type === 'repeat'))
       expect(rows.find((x) => x.planLine === r.planLine).line).toBeLessThan(r.line)
-    expect(lineTableCsv(rows).split('\n')[1].split(',')).toHaveLength(15)
+    expect(lineTableCsv(rows).split('\n')[1].split(',')).toHaveLength(18)
   })
 
   test('troco de controlo: menos de dois cruzamentos nao da troco', async () => {
@@ -745,8 +745,8 @@ describe('tabela das linhas: identificacao e condicoes planeadas (#88)', () => {
       expect(r.heightAglM).toBe(r.type === 'calibration' ? 120 : 50)
     }
     const csv = lineTableCsv(rows).trim().split('\n')
-    expect(csv[0].endsWith(',mission,kmz,height_agl_m,speed_ms')).toBe(true)
-    expect(csv[1].split(',').slice(-4)).toEqual(['m', `m_A-${blocks[0].id}.kmz`, '120', '10'])
+    expect(csv[0].endsWith(',height_agl_m,speed_ms,height_min_m,height_max_m,height_req_m')).toBe(true)
+    expect(csv[1].split(',').slice(-7)).toEqual(['m', `m_A-${blocks[0].id}.kmz`, '120', '10', '', '', '120'])
     // um so voo: o KMZ da missao; sem dados, colunas vazias
     const um = lineTable(plan, { mission: 'm', kmz: 'm.kmz', heightM: 50, speed: 10 })
     expect(new Set(um.map((r) => r.kmz))).toEqual(new Set(['m.kmz']))

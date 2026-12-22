@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { planArea } from '../mission/areaPlan.js'
 import { areaRouteStats, planBlocks } from '../mission/blocks.js'
 import { cutIntoStrips } from '../mission/magBlocks.js'
+import { lineHeights, magToleranceM } from '../mission/magHeights.js'
 import { planTerrainFollow } from '../mission/terrainFollow.js'
 import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport } from '../mission/areaExport.js'
@@ -420,7 +421,16 @@ export function useAreaMission({
           blocks,
           refElev: reference?.elev ?? null,
           agl: params.altitude,
-          toleranceM: terrainFollow.tolerance,
+          // magnetómetro: linhas e controlo à mesma altura onde se cruzam (#140)
+          ...(isMagnetometer(sensor.type)
+            ? {
+                disc: true,
+                toleranceM: magToleranceM(terrainFollow.tolerance, {
+                  altitudeM: params.altitude,
+                  spacingM: spacing,
+                }),
+              }
+            : { toleranceM: terrainFollow.tolerance }),
           // cada bloco com a cota da zona da sua base
           blockRefs: blockRefs?.refs ?? null,
           linkVia,
@@ -440,6 +450,8 @@ export function useAreaMission({
       blockRefs,
       params.altitude,
       linkVia,
+      sensor.type,
+      spacing,
     ],
   )
 
@@ -529,7 +541,21 @@ export function useAreaMission({
     const flown = blocks
       ? [...blocks].sort((a, b) => (at.get(a.id) ?? a.id) - (at.get(b.id) ?? b.id))
       : blocks
+    // a altura planeada sobre o relevo, linha a linha (#140)
+    const at3 = typeof elevationAt === 'function' && terrainResult && !terrainResult.error
+    const heightsFor = (tf) =>
+      lineHeights(tf, {
+        elevationAt,
+        refElev: tf?.refElev ?? terrainResult.refElev,
+        overshootM: params.overshoot,
+      })
+    const heights = !at3
+      ? null
+      : flown
+        ? Object.fromEntries((terrainResult.blocks3 ?? []).map((b) => [b.id, heightsFor(b)]))
+        : { '': heightsFor(terrainResult) }
     const rows = lineTable(planOk, {
+      heights,
       blocks: flown,
       flightLabels: labels,
       overshootM: params.overshoot,
@@ -556,6 +582,8 @@ export function useAreaMission({
     flightFileList,
     calibration,
     speed,
+    elevationAt,
+    terrainResult,
   ])
 
   /**

@@ -150,12 +150,34 @@ export function mergePhotoWaypoints(res, plan) {
   return { ...res, waypoints, perLine, vertexIndex, perWaypoint }
 }
 
-/** Sobe `raiseM` os pontos das primeiras `n` linhas de um resultado (no lugar). */
+/**
+ * Sobe `raiseM` os pontos das primeiras `n` linhas de um resultado (no
+ * lugar) e reparte a descida pela ligação até à linha seguinte: toda no
+ * primeiro troço dava 7 m/s de descida onde a ligação inteira pedia 2 (#144).
+ */
 function raiseFirstLines(res, n, raiseM) {
   if (!Array.isArray(res?.waypoints) || !Array.isArray(res.perLine)) return
   let count = 0
   for (let i = 0; i < n && i < res.perLine.length; i++) count += res.perLine[i]
-  res.waypoints = res.waypoints.map((w, i) => (i < count ? [w[0], w[1], w[2] + raiseM] : w))
+  const up = (w, m) => [w[0], w[1], Math.round((w[2] + m) * 10) / 10]
+  // os pontos da ligação, do fim da calibração ao início da primeira linha
+  const link = res.perLink?.[n] ?? 0
+  const path = res.waypoints.slice(count - 1, count + link + 1)
+  const kx = metersPerDegLon(path[0]?.[1] ?? 0)
+  const along = [0]
+  for (let i = 1; i < path.length; i++)
+    along.push(
+      along[i - 1] +
+        Math.hypot(
+          (path[i][0] - path[i - 1][0]) * kx,
+          (path[i][1] - path[i - 1][1]) * M_PER_DEG_LAT,
+        ),
+    )
+  const total = along[along.length - 1] || 1
+  res.waypoints = res.waypoints.map((w, i) => {
+    if (i < count) return up(w, raiseM)
+    return i < count + link ? up(w, raiseM * (1 - along[i - count + 1] / total)) : w
+  })
 }
 
 /**
@@ -199,6 +221,8 @@ export function planTerrainFollow(
     blockRefs = null,
     // contorno das zonas a não sobrevoar nas ligações (noFly.js, detourFor)
     linkVia = null,
+    // uma só superfície de altura para linhas e controlo (terrainFollowLines)
+    disc = false,
   },
 ) {
   const refElev = Number.isFinite(refGiven)
@@ -214,6 +238,7 @@ export function planTerrainFollow(
       refElev,
       toleranceM: Math.max(1, toleranceM),
       linkVia,
+      disc,
     }),
     plan,
   )
@@ -242,6 +267,7 @@ export function planTerrainFollow(
           refElev: r,
           toleranceM: Math.max(1, toleranceM),
           linkVia,
+          disc,
         }),
         blocks[i],
       )
