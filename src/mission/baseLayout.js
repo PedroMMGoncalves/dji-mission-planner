@@ -174,7 +174,8 @@ export function layoutBlocks({
       worstVlosM: a ? a.worstVlosM : null,
       withinVlos: a ? a.withinVlos : true,
       transitM: null,
-      transitS: 0,
+      // sem base, o trânsito que a divisão estimou do centro do voo
+      transitS: Number.isFinite(b.selfTransitS) ? b.selfTransitS : 0,
       refElev: null,
       refSource: null,
       baseNoTerrain: false,

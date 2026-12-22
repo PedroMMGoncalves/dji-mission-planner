@@ -29,6 +29,8 @@ export const BASE_FAR_M = 2000
 export const CLEARANCE_WARN_M = 15
 /** Sem base, um desnível da área acima disto faz da cota assumida um aviso e não um lembrete. */
 export const NO_BASE_RELIEF_WARN_M = 10
+/** Menos linhas do que isto não dão uma malha para interpolar (regra prática, #147). */
+export const MAG_MIN_ROWS = 8
 /** Centro da calibração a mais do que isto da área: aviso (#139). */
 export const CAL_FAR_M = 500
 /** Abaixo desta altura o relevo global (~30 m de resolução) não chega (#139). */
@@ -326,7 +328,8 @@ function noBaseItems(c) {
     return [
       item('warn', 'no-base-relief', { elev: Math.round(r.elev), relief: Math.round(r.reliefM) }),
     ]
-  return [item('info', 'no-base')]
+  // com o modelo de tempo medido, a deslocação conta-se do centro do voo
+  return [item('info', c.magnetometer ? 'no-base-centre' : 'no-base')]
 }
 
 /**
@@ -990,6 +993,12 @@ function magDesignItems(m) {
         said,
       ),
     )
+  // o critério do mapa evita a sobreposição de espectros, não garante que uma
+  // linha passe por cima de cada fonte
+  if (m.minSourceM > 0 && m.spacingM > m.minSourceM)
+    out.push(item('info', 'mag-source-between', { s: said.s, src: round1(m.minSourceM) }))
+  if (m.surveyRows > 0 && m.surveyRows < MAG_MIN_ROWS)
+    out.push(item('warn', 'mag-few-lines', { n: m.surveyRows, min: MAG_MIN_ROWS }))
   if (m.minSourceM > 0 && m.altitudeM > m.minSourceM)
     out.push(item('warn', 'mag-source-lost', { h: said.h, src: round1(m.minSourceM) }))
   if (m.strikeOn && m.angleToStrike < 60)
@@ -998,8 +1007,8 @@ function magDesignItems(m) {
   // linhas que as linhas de controlo cruzam menos de duas vezes (#91)
   else if (m.underCrossed > 0)
     out.push(item('warn', 'mag-control-few', { n: m.underCrossed, total: m.surveyLines }))
-  if (m.flights > 1 && !(m.overlapLines > 0) && !m.referenceLine)
-    out.push(item('warn', 'mag-flights-unlinked', { n: m.flights }))
+  if (m.flightGroups > 1)
+    out.push(item('warn', 'mag-flights-unlinked', { n: m.flights, groups: m.flightGroups }))
   if (!m.margin) out.push(item('info', 'mag-edge'))
   // voo de calibração: pedido sem ponto, pedido num mosaico (onde não
   // entra), ou no plano

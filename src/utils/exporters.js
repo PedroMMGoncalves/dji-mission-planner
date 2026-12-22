@@ -388,7 +388,10 @@ export function safeFileStem(s) {
       .trim()
       .replace(/[^\w-]+/g, '-')
       .replace(/-{2,}/g, '-')
-      .replace(/^-+|-+$/g, '') || 'missao'
+      .replace(/^-+|-+$/g, '')
+      // o Windows não aceita nomes de ficheiro acima de 255 caracteres
+      .slice(0, 100)
+      .replace(/-+$/, '') || 'missao'
   )
 }
 

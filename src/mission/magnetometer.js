@@ -36,14 +36,22 @@ export const MAG_TURN_DAMPING_M = 20
 /**
  * Amortecimento das curvas nos extremos das linhas (m): um terço do
  * prolongamento, como no ficheiro de referência (6,67 m com 20 m). A curva
- * começa assim dentro do troço que o processamento corta. Sem
- * prolongamento, null: vale a regra geral.
+ * começa assim dentro do troço que o processamento corta. Nunca menos de
+ * 1 m: sem amortecimento a aeronave parava em cada extremo, e com a regra
+ * geral a curva comia o troço útil.
  * @param {number} overshootM
- * @returns {number|null}
+ * @returns {number}
  */
 export function magCornerDampingM(overshootM) {
-  return overshootM > 0 ? Math.min(MAG_TURN_DAMPING_M, overshootM / 3) : null
+  return Math.max(1, Math.min(MAG_TURN_DAMPING_M, (overshootM > 0 ? overshootM : 0) / 3))
 }
+
+/** Espaçamento mínimo entre linhas (m): abaixo disto nem a aeronave o cumpre,
+ * e o plano são milhares de linhas (#146). */
+export const MAG_MIN_SPACING_M = 5
+
+/** Distância máxima entre linhas de controlo (m). */
+export const CONTROL_MAX_M = 1000
 
 /** O sensor é um magnetómetro? */
 export const isMagnetometer = (sensorType) => sensorType === 'magnetometer'
@@ -83,15 +91,21 @@ export function sensorParams(params, sensorType, speed, sensor = null) {
     return pointCloudParams(params, sensor.pointCloud, speed)
   if (!isMagnetometer(sensorType)) return params
   const every = Math.max(0, Math.floor(Number(params.magControlEvery) || 0))
-  const spacingM = Math.max(1, Number(params.manualSpacing) || 0)
+  const spacingM = Math.max(MAG_MIN_SPACING_M, Number(params.manualSpacing) || 0)
   return {
     ...params,
     spacingMode: 'manual',
+    manualSpacing: spacingM,
+    // a margem do magnetómetro é em metros (magMargin); a percentagem ficava
+    // à vista sem efeito com ela ligada (#145)
+    bufferPct: 0,
     overshoot: magOvershootM(params.magCutS, speed),
     // linhas de controlo: perpendiculares, a cada `magControlEvery`
     // espaçamentos (0 = sem elas)
     tieLine: every > 0,
-    tieEveryM: every > 0 ? every * spacingM : null,
+    // nunca a mais de CONTROL_MAX_M: a 200 m de espaçamento, oito eram
+    // 1600 m, mais do que muitas áreas têm de largura (#147)
+    tieEveryM: every > 0 ? Math.min(CONTROL_MAX_M, every * spacingM) : null,
     // margem à volta da área de interesse, em metros (o campo a menos de
     // ~100 m do limite não serve para a redução ao polo nem para o tilt)
     bufferM: params.magMargin ? Math.max(0, Number(params.magMarginM) || 0) : null,
@@ -240,8 +254,8 @@ export function angleToStrike(lineAngleDeg, strikeDeg) {
 }
 
 /**
- * VOO DE CALIBRAÇÃO. Um oito de lados rectos, alinhado com os pontos
- * cardeais, centrado no ponto escolhido: sobe pelo lado comum (N), dá a
+ * VOO DE CALIBRAÇÃO. Um oito de lados rectos, alinhado com as linhas do
+ * levantamento (descrito aqui com elas a norte), centrado no ponto escolhido: sobe pelo lado comum (N), dá a
  * volta ao quadrado de leste no sentido dos ponteiros (E, S, O), sobe outra
  * vez pelo lado comum (N) e dá a volta ao quadrado de oeste ao contrário
  * (O, S, E). São oito lados, dois em cada rumo cardeal, com quatro curvas
@@ -249,15 +263,21 @@ export function angleToStrike(lineAngleDeg, strikeDeg) {
  * cada canto é cortado `cutM` metros de cada lado, e a aeronave faz duas
  * curvas coordenadas de 45°. As inclinações que a manobra dá são as das
  * curvas e das mudanças de velocidade; o WPML não comanda roll nem pitch.
- * @param {{lon: number, lat: number, sideM: number, cutM?: number}} o
+ * `angleDeg` roda a figura para o rumo das linhas: os quatro rumos passam a
+ * ser os das linhas e os das linhas de controlo, nos dois sentidos, que são
+ * os que o levantamento voa (#147).
+ * @param {{lon: number, lat: number, sideM: number, cutM?: number, angleDeg?: number}} o
  * @returns {number[][][]} oito segmentos [[lon, lat], [lon, lat]]
  */
-export function calibrationLegs({ lon, lat, sideM, cutM = 20 }) {
+export function calibrationLegs({ lon, lat, sideM, cutM = 20, angleDeg = 0 }) {
   const S = Math.max(40, sideM)
   const r = Math.min(cutM, S / 4)
   const h = S / 2
   const kx = metersPerDegLon(lat)
-  const p = (x, y) => [lon + x / kx, lat + y / M_PER_DEG_LAT]
+  // (quarto de volta: 90° dá a mesma figura; o rumo mede-se de norte para leste)
+  const turn = ((((angleDeg || 0) % 90) + 90) % 90) * (Math.PI / 180)
+  const [c, s] = [Math.cos(turn), Math.sin(turn)]
+  const p = (x, y) => [lon + (x * c + y * s) / kx, lat + (y * c - x * s) / M_PER_DEG_LAT]
   // cada lado, do canto de partida ao de chegada, em metros
   const sides = [
     [0, -h, 0, h], // N, lado comum
@@ -293,6 +313,7 @@ export function calibrationFor(params, sensorType) {
       lon: params.magCalLon,
       lat: params.magCalLat,
       sideM: Number(params.magCalSideM) || 150,
+      angleDeg: Number(params.angle) || 0,
     }),
     heightM,
     raiseM: Math.max(0, heightM - (Number(params.altitude) || 0)),
@@ -505,6 +526,93 @@ export function lineTableCsv(rows) {
     ].join(','),
   )
   return [head, ...body].join('\n') + '\n'
+}
+
+/**
+ * Os grupos de voos ligados entre si (#142): dois voos ligam-se quando voam
+ * uma linha em comum (a sobreposição, a referência, a linha de controlo de
+ * um limite de blocos) ou quando o controlo de um cruza uma linha do outro.
+ * Entre grupos não há como medir a diferença de nível.
+ * @param {ReturnType<typeof lineTable>} rows
+ * @returns {string[][]} os rótulos dos voos de cada grupo
+ */
+export function flightGroups(rows) {
+  const flown = rows.filter((r) => r.type !== 'calibration')
+  if (flown.length === 0) return []
+  const o = flown[0]
+  const kx = metersPerDegLon(o.startLat)
+  const xy = (lon, lat) => [(lon - o.startLon) * kx, (lat - o.startLat) * M_PER_DEG_LAT]
+  /** @type {Map<string, {survey: any[], control: any[], lines: Set<number>}>} */
+  const flights = new Map()
+  for (const r of flown) {
+    const f = flights.get(r.flight) ?? { survey: [], control: [], lines: new Set() }
+    const a = xy(r.startLon, r.startLat)
+    const b = xy(r.endLon, r.endLat)
+    const g = { a, b, planLine: r.planLine }
+    if (r.type === 'control') f.control.push(g)
+    else {
+      f.survey.push(g)
+      f.lines.add(r.planLine)
+    }
+    flights.set(r.flight, f)
+  }
+  const names = [...flights.keys()]
+  const up = new Map(names.map((n) => [n, n]))
+  const find = (n) => {
+    while (up.get(n) !== n) n = up.get(n)
+    return n
+  }
+  const box = new Map(
+    names.map((n) => {
+      const f = flights.get(n)
+      const p = [...f.survey, ...f.control].flatMap((g) => [g.a, g.b])
+      const x = p.map((q) => q[0])
+      const y = p.map((q) => q[1])
+      return [n, [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]]
+    }),
+  )
+  const cross = (u, v) => u[0] * v[1] - u[1] * v[0]
+  const meets = (c, l) => {
+    const d = [c.b[0] - c.a[0], c.b[1] - c.a[1]]
+    const e = [l.b[0] - l.a[0], l.b[1] - l.a[1]]
+    const den = cross(e, d)
+    if (Math.abs(den) < 1e-9) return false
+    const w = [c.a[0] - l.a[0], c.a[1] - l.a[1]]
+    const s = cross(w, d) / den
+    const t = cross(w, e) / den
+    const ms = (CONTROL_END_MARGIN_M - 0.05) / Math.hypot(...e)
+    const mt = (CONTROL_END_MARGIN_M - 0.05) / Math.hypot(...d)
+    return s >= ms && s <= 1 - ms && t >= mt && t <= 1 - mt
+  }
+  // o mesmo troço de controlo voado pelos dois, em 50 m ou mais
+  const shared = (p, q) => {
+    if (p.planLine !== q.planLine) return false
+    const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1])
+    if (!(L > 0)) return false
+    const e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L]
+    const at = (v) => (v[0] - p.a[0]) * e[0] + (v[1] - p.a[1]) * e[1]
+    const t = [at(q.a), at(q.b)]
+    return Math.min(L, Math.max(...t)) - Math.max(0, Math.min(...t)) >= 50
+  }
+  const linked = (f, g) =>
+    [...f.lines].some((n) => g.lines.has(n)) ||
+    f.control.some(
+      (c) => g.control.some((d) => shared(c, d)) || g.survey.some((l) => meets(c, l)),
+    ) ||
+    g.control.some((c) => f.survey.some((l) => meets(c, l)))
+  names.forEach((n, i) => {
+    const A = box.get(n)
+    for (let j = 0; j < i; j++) {
+      const B = box.get(names[j])
+      if (A[0] > B[2] || B[0] > A[2] || A[1] > B[3] || B[1] > A[3]) continue
+      const [ra, rb] = [find(n), find(names[j])]
+      if (ra !== rb && linked(flights.get(n), flights.get(names[j]))) up.set(ra, rb)
+    }
+  })
+  /** @type {Map<string, string[]>} */
+  const groups = new Map()
+  for (const n of names) groups.set(find(n), [...(groups.get(find(n)) ?? []), n])
+  return [...groups.values()]
 }
 
 /**

@@ -9,6 +9,7 @@
  * phase/group-index/item-index, so indices must stay stable whichever
  * payload or mission mode is active.
  */
+import { flightOwnS } from '../mission/opsSummary.js'
 export function groupApplies(group, sensorType, opts = {}) {
   if (!group.appliesTo) return true
   if (group.appliesTo === 'face') return Boolean(opts.face)
@@ -36,7 +37,7 @@ export function flightLogRows(blocks, flightLabels = null) {
     n: voo(b)?.flightLabel || String(b.id ?? i + 1),
     area: Number.isFinite(b.areaHa) ? b.areaHa.toFixed(1) : '',
     previsto: Number.isFinite(b.timeS)
-      ? String(Math.round((b.timeS + (voo(b)?.transitS ?? 0)) / 60))
+      ? String(Math.round((flightOwnS(b) + (voo(b)?.transitS ?? 0)) / 60))
       : '',
     duracao: '',
   }))

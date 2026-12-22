@@ -508,6 +508,10 @@ export default {
     pt: 'Ligue o seguimento de terreno.',
     en: 'Turn terrain follow on.',
   },
+  'cp.split.blocksOne': {
+    pt: 'A área cabe numa só faixa (blocos de {len} m ao longo das linhas): as linhas ficam inteiras e cada voo leva as que cabem no tempo útil ({min} min, menos o tempo fixo).',
+    en: 'The area fits in a single strip (blocks of {len} m along the lines): lines stay whole and each flight takes those that fit the useful time ({min} min, minus the fixed time).',
+  },
   'cp.mag.designTitle': {
     pt: 'Desenho do levantamento',
     en: 'Survey design',
@@ -549,8 +553,8 @@ export default {
     en: 'Smallest source',
   },
   'cp.mag.proposal': {
-    pt: 'Proposta: {h} m de altura e linhas a {s} m (Reid, 1980). Para cobrir mais área, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas do que a altura.',
-    en: 'Proposal: {h} m height and lines {s} m apart (Reid, 1980). To cover more area, raise the height and widen the lines in the same proportion: you lose the detail of sources smaller than the height.',
+    pt: 'Proposta: {h} m de altura e linhas a {s} m (espaçamento de Reid, 1980; a altura igual à fonte é regra prática). O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, use «Derivadas» ou «Modelação».',
+    en: 'Proposal: {h} m height and lines {s} m apart (spacing from Reid, 1980; height equal to the source is a rule of thumb). The "Map" objective suits a regional map: with lines further apart than the source, an isolated source can fall between two. To detect it, use "Derivatives" or "Modelling".',
   },
   'cp.mag.proposalRaised': {
     pt: 'Proposta: {h} m de altura (o mínimo de voo, acima da fonte pedida) e linhas a {s} m (Reid, 1980).',
@@ -593,8 +597,8 @@ export default {
     en: 'lines',
   },
   'cp.mag.controlHint': {
-    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
-    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
+    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
   },
   'cp.mag.referenceLine': {
     pt: 'Linha de referência em todos os voos',
@@ -621,8 +625,8 @@ export default {
     en: 'Calibration flight',
   },
   'cp.mag.calHint': {
-    pt: 'Um oito nos quatro rumos cardeais, com curvas suaves e sem paragens, à cabeça do primeiro voo. Escolha no mapa um ponto onde o campo varie pouco.',
-    en: 'A figure of eight on the four cardinal headings, with smooth turns and no stops, at the start of the first flight. Pick on the map a point where the field varies little.',
+    pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Escolha no mapa um ponto onde o campo varie pouco.',
+    en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight. Fly it once per field day, and again if the sensor is remounted. Pick on the map a point where the field varies little.',
   },
   'cp.mag.calPick': {
     pt: 'Escolher no mapa',

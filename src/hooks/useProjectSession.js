@@ -58,6 +58,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     blockBaseEffective,
     disabledTiles,
     terrainFollow,
+    modeMemory,
     gcpConfig,
     obstacleM,
     safety,
@@ -67,6 +68,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     demMemory,
   } = values
   const {
+    setModeMemory,
     setMissionName,
     setDrone,
     setCustom,
@@ -113,6 +115,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       )
       setMissionName(n.missionName || DEFAULT_MISSION_NAME)
       setDrone(n.drone ?? { ...DEFAULT_SELECTION })
+      setModeMemory(n.modeMemory ?? null)
       setCustom({ ...DEFAULT_CUSTOM_SENSOR, ...(n.custom ?? {}) })
       setPayloadTuning(n.payloadTuning ?? {})
       setParams({
@@ -150,6 +153,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       setWpmlVersion(n.wpmlVersion ?? DEFAULT_WPML_VERSION)
     },
     [
+      setModeMemory,
       setMissionName,
       setDrone,
       setCustom,
@@ -218,6 +222,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       blockBase: blockBaseEffective,
       disabledTiles,
       terrainFollow,
+      modeMemory,
       gcpConfig,
       obstacleHeightM: obstacleM,
       safety,
@@ -247,6 +252,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       blockBaseEffective,
       disabledTiles,
       terrainFollow,
+      modeMemory,
       gcpConfig,
       obstacleM,
       safety,

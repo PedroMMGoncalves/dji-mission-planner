@@ -371,7 +371,7 @@ export function useAreaGeometry({
       },
       { zoneRadiusM },
     ).side
-    return blockLengthFor(split, side, tieEveryM)
+    return blockLengthFor(split, side, tieEveryM, vlosM)
   }, [
     split,
     batteryMin,
@@ -388,6 +388,7 @@ export function useAreaGeometry({
     lineChangeS,
     fixedS,
     zoneRadiusM,
+    vlosM,
   ])
 
   // Disposição do mosaico (a mesma chave das atribuições manuais) e as

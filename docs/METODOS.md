@@ -1933,7 +1933,8 @@ Bloqueios (desactivam o KMZ): sem plano; plano com erro; relevo que não
 cobre a rota exportada, em todos os modos (a descarregar, descarga
 falhada, MDT importado curto, ou nenhum: secção 5); relevo em falta
 debaixo da rota dentro da caixa carregada (`terrain-holes`: um tile em
-falta ou uma zona sem dados do MDT, amostrada a 40 m com a fracção e o
+falta ou uma zona sem dados do MDT, amostrada como a folga ao solo, a meia
+resolução do relevo e 10 m no máximo (#139), com a fracção e o
 primeiro ponto — o seguimento de terreno atravessava-o à cota do último
 ponto válido e a folga saltava a amostra, M2-T1); trânsito entre a base e
 a rota que entra no relevo (`transit-collision`, `transitClearance`: a ida
@@ -1989,6 +1990,27 @@ A pastilha conta no singular e no plural, é neutra sem plano, e as caixas
 dos cartões usam o nível do item correspondente (M3-U12). Os limiares são
 testados na fronteira em `tests/unit/preflight-limiares.test.mjs` (M3-T5).
 
+Revisão da Geofísica (#138, #139). A rota verificada de uma missão dividida
+é a dos voos, um a seguir ao outro, com ou sem bases (`activeRoute`): sem
+bases verificava-se o plano por dividir, que não tem os troços de controlo
+de cada voo, a linha de referência nem a sobreposição. Verificações novas:
+
+- `transit-holes`: relevo em falta entre a base e a rota. Bloqueio, ou
+  aviso com a base já fora do relevo.
+- `return-collision` e `return-low`: o regresso a direito à base a partir
+  de até 150 pontos da rota (`returnClearance`), à maior entre a altura da
+  aeronave e a de regresso. Aviso, porque só acontece se algo falhar, com a
+  altura de regresso que deixa 15 m de folga.
+- `vlos-no-base`: sem base, voos em que o menor círculo que contém a rota
+  passa do alcance visual (`enclosingRadiusM`). Aviso.
+- `nofly-near`: rota a menos da distância pedida de uma zona a não
+  sobrevoar, sem a cruzar (`routeTooClose`). Aviso.
+- `mag-cal-far`: ponto de calibração a mais de 500 m da área (aviso) ou
+  além do alcance visual (bloqueio). O ponto larga-se ao limpar, desenhar
+  ou importar uma área.
+- `mag-coarse-terrain`: magnetómetro abaixo de 50 m sobre o relevo global.
+  Aviso.
+
 Bases múltiplas, bloco a bloco (missão de área com blocos e bases,
 `blockBaseItems`; os blocos nomeados pelo voo e pelo id, «Voo B-4 (bloco
 7)», as bases pelo rótulo): voo fora do alcance visual da sua base no pior
@@ -2033,10 +2055,29 @@ para a modelação. A aplicação toma $h$ como a altura sobre o terreno
 (fontes à superfície, o caso mais exigente) e classifica a razão $s/h$.
 A proposta (`magDesign`) voa à altura da fonte mais pequena que
 interessa, nunca abaixo de 15 m, e espaça pelo critério do objectivo.
-Tudo isto são avisos e notas: nada bloqueia.
+Tudo isto são avisos e notas: nada bloqueia. Reid trata do espaçamento; a
+altura igual à fonte é regra prática. O critério do mapa evita a
+sobreposição de espectros, mas com linhas a $2h$ uma fonte isolada do
+tamanho de $h$ pode ficar entre duas: o preflight nota-o quando o
+espaçamento passa da fonte pedida. Menos de 8 linhas dão aviso (regra
+prática).
+
+**Uma só superfície de altura (#140).** O seguimento de terreno sobe cada
+ponto ao terreno mais alto à volta. Nos outros sensores procura-o a 30 m
+para cada lado do eixo; num declive perpendicular às linhas isso subia-as
+$30\,m$ vezes o declive e deixava as de controlo na altura pedida: 6 m de
+diferença em todos os cruzamentos a 20 %. Com o magnetómetro procura-se em
+círculo, em oito direcções fixas a 15 e a 30 m, e a altura passa a depender
+só do sítio. A margem de segurança não diminui; a altura média fica acima
+da pedida em terreno inclinado, e a tabela das linhas diz quanto. A
+tolerância da simplificação não passa de um décimo da altura nem de
+$s/2\pi$ (`magToleranceM`): é a condição $r\,\Delta h < 0{,}5$ de Reid no
+número de onda de Nyquist, $r = \pi/s$. O preflight mede a diferença em
+cada cruzamento de cada voo e avisa acima de um décimo da altura (2 m no
+mínimo).
 
 **Linhas de controlo.** Com N espaçamentos entre elas, a distância é
-$N \cdot s$; o número é $\lfloor W / (N s) \rfloor$ (mínimo 1), com $W$ a
+$N \cdot s$, sem passar de 1000 m (#147); o número é $\lfloor W / (N s) \rfloor$ (mínimo 1), com $W$ a
 largura da área ao longo das linhas, e ficam centradas nessa largura.
 São voadas no fim, em serpentina, com o mesmo prolongamento das linhas.
 Na divisão por «Linhas» não ficam para os últimos voos: cada voo leva o
@@ -2044,7 +2085,11 @@ troço de cada linha de controlo que cruza as suas linhas
 (`clipControlLine`). A logística fica a de um bloco por voo; o preço é que
 uma linha de controlo deixa de ser voada de uma só vez, e a ligação entre
 troços de voos vizinhos depende da linha de sobreposição, que os dois
-cruzam.
+cruzam. Por isso ela vem ligada (uma linha, #142), e o preflight verifica a
+ligação que existe de facto (`flightGroups`): dois voos ligam-se quando
+voam uma linha em comum ou quando o controlo de um cruza uma linha do
+outro, e há aviso quando sobra mais de um grupo. Sem sobreposição, 1 km² em
+três voos dava três grupos; com ela, um só em todos os casos corridos.
 
 **O que é um troço de controlo válido.** O programa de processamento corta
 2 s em cada extremo de cada passagem e chama troço útil ao que sobra; o
@@ -2099,7 +2144,10 @@ couber. O último voo não fica com uma só linha: recebe a última do voo
 anterior, ou repete-a.
 
 **Cruzamentos por linha.** O nivelamento quer dois cruzamentos por linha:
-um fixa o nível, o segundo verifica-o de forma independente. As fiadas
+um fixa o nível, o segundo dá a deriva ao longo da linha. O mínimo de 30 m
+entre os dois é o que o programa de processamento aceita, não o que uma boa
+estimativa pede: numa linha comprida, dois cruzamentos tão próximos quase
+não dizem nada da deriva no outro extremo. As fiadas
 centradas não chegam às linhas curtas dos cantos de uma área que não é
 rectangular. Para cada troço de linha com menos de dois cruzamentos, do
 mais curto para o mais comprido, acrescenta-se um troço de controlo a um
@@ -2154,19 +2202,29 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   posições das linhas de controlo (`stripBounds`, programação dinâmica):
   as que dão a faixa mais comprida mais curta e, entre essas, as faixas
   mais iguais, com duas linhas de controlo ou mais em cada faixa (os
-  limites contam), para cada linha ter os dois cruzamentos. Se nenhuma
-  escolha dá faixas até 15 % acima de $L$, acrescenta-se uma faixa. Como
+  limites contam), para cada linha ter os dois cruzamentos. Só contam as que
+  cruzam 90 % das linhas que se cortam aí: um troço dos cantos cruza meia
+  dúzia (#141). Se nenhuma escolha dá faixas até 15 % acima de $L$,
+  acrescenta-se uma faixa; se ainda assim a mais comprida passa de
+  $1{,}7\,L$, as faixas são iguais e cada limite sem linha de controlo leva
+  uma sua. $L$ automático não passa de 1,5 vezes o alcance visual. Como
   as linhas de controlo estão centradas na área, as faixas das pontas
   podem sair mais curtas ou mais compridas do que as do meio. Sem linhas
   de controlo, as faixas são partes iguais.
 - *Pedaços.* Cada linha parte-se nos limites. O troço útil de cada pedaço
-  passa 10 m (`CONTROL_END_MARGIN_M`) para lá de um limite interior,
+  passa 20 m (`STRIP_OVERLAP_M`) para lá de um limite interior, os 10 m que
+  o cruzamento pede e outros 10 m para um corte um segundo mais comprido,
   e o pedaço leva o prolongamento das linhas para lá disso. Assim, a linha
   de controlo do limite cruza o troço útil das linhas das duas faixas e
   voa-se nas duas: é ela que liga as faixas no nivelamento. Um pedaço com
   menos de 100 m dentro da sua faixa junta-se ao pedaço vizinho da mesma
-  linha. Dentro de cada faixa, os pedaços seguem a ordem e o sentido da
-  serpentina do plano.
+  linha. Dentro de cada faixa a ordem de voo volta a calcular-se sobre os
+  pedaços (`routeStrip`), e partes a mais de 800 m uma da outra, os braços
+  de uma área côncava, não partilham voos.
+- *Controlo por faixa.* Os pedaços que ficam com menos de dois cruzamentos
+  recebem troços próprios, como os cantos da área. Num rectângulo de
+  2500 × 2000 m rodado 10° ficavam 38 de 170 pedaços mal cruzados; ficam 2,
+  linhas de 50 m úteis que o processamento recusa.
 - *Voos.* Em cada faixa, a divisão por tempo útil corre sobre o plano da
   faixa: os seus pedaços, as linhas de controlo que cruzam duas ou mais
   delas e, na primeira, o voo de calibração. A sobreposição entre voos e
@@ -2174,23 +2232,30 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   escolhe-se por faixa. O corte guloso enchia os voos pela ordem e deixava
   o último com o que sobrava (duas linhas, num voo de 9 min); com o mesmo
   número de voos, procura-se o tempo útil mais curto que ainda o dá
-  (bissecção), e os voos de uma faixa ficam parecidos. Numa área de
+  (bissecção), sem aceitar um corte que perca cruzamentos ou linhas
+  repetidas, e os voos de uma faixa ficam parecidos. O tempo de cada voo
+  conta o trânsito até ao fim real, no controlo ou na referência, e com
+  bases o do pior ponto da zona de descolagem (#144). Numa área de
   2,5 × 2 km com linhas a 50 m e 30 min úteis, os voos de cada faixa
   ficam a menos de 30 % uns dos outros.
 - *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
   útil, como por «Linhas».
 
-**Voo de calibração.** Um oito de lados rectos, alinhado com os pontos
-cardeais e centrado no ponto escolhido (`calibrationLegs`): sobe pelo lado
-comum (N), contorna o quadrado de leste no sentido dos ponteiros (E, S, O),
+**Voo de calibração.** Um oito de lados rectos, alinhado com as linhas do
+levantamento (#147) e centrado no ponto escolhido (`calibrationLegs`): os
+quatro rumos são os das linhas e os do controlo, nos dois sentidos. Kaub et
+al. (2021) voaram o R3 com quatro das oito pernas alinhadas com o
+levantamento e recomendam calibrar todos os dias (parâmetros de seis dias
+davam cerca de 20 nT de desvio); por isso vem ligado. Com as linhas a
+norte, sobe pelo lado comum (N), contorna o quadrado de leste no sentido dos ponteiros (E, S, O),
 sobe outra vez pelo lado comum (N) e contorna o de oeste ao contrário
 (O, S, E). Cada canto é cortado 20 m de cada lado (ou um quarto do lado, se
 for menor), e a aeronave faz duas curvas coordenadas de 45° em vez de uma
 de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
 (`withCalibration`), ficam inteiros no primeiro voo, e com seguimento de
 terreno os seus pontos sobem a diferença entre a altura de calibração e a
-do levantamento; a ligação até à primeira linha é amostrada à altura do
-levantamento. A manobra dá os quatro rumos e as inclinações das curvas nos
+do levantamento, e a descida reparte-se por toda a ligação até à primeira
+linha (#144). A manobra dá os quatro rumos e as inclinações das curvas nos
 dois sentidos; não dá inclinações comandadas, que o WPML não tem.
 
 **O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
@@ -2331,6 +2396,11 @@ das fotos, da nuvem LAS e do registo de voo as grandezas destas secções e
   Cellular Decomposition. *Field and Service Robotics*.
 - dronnix-io/FlyPath (GPL-3.0): `grid_route.py` e
   `find_optimal_direction` (ver `src/utils/gridRoute.js` e `geo.js`).
+- Kaub, L., Keller, G., Bouligand, C. e Glen, J. M. G. (2021). Magnetic
+  Surveys With Unmanned Aerial Systems: Software for Assessing and Comparing
+  the Accuracy of Different Sensor Systems, Suspension Designs and
+  Compensation Methods. *Geochemistry, Geophysics, Geosystems*, 22(7),
+  e2021GC009745. doi:10.1029/2021GC009745.
 - Martínez-Carricondo, P. et al. (2018). Assessment of UAV-photogrammetric
   mapping accuracy based on variation of ground control points.
   *Int. J. Applied Earth Observation and Geoinformation*, 72, 1–10.

@@ -1,13 +1,14 @@
 # Levantamento magnético
 
-Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matrice 300 RTK ou no Matrice 400. Faz-se no modo «Geofísica», no menu lateral: ao escolhê-lo, o sensor passa ao R3 e a divisão em voos a «Blocos». Os cartões são os da missão de área, e o percurso comum está em [Missão de área](missao-de-area.md). O magnetómetro não aparece na lista de payloads da «Área», e ao voltar à «Área» volta o último payload que lá usou.
+Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matrice 300 RTK ou no Matrice 400. Faz-se no modo «Geofísica», no menu lateral: ao escolhê-lo, o sensor passa ao R3 e a divisão em voos a «Blocos». Os cartões são os da missão de área, e o percurso comum está em [Missão de área](missao-de-area.md). O magnetómetro não aparece na lista de payloads da «Área». Cada modo guarda a sua aeronave, altura, espaçamento, divisão e seguimento de terreno: ao voltar à «Área» está tudo como o deixou.
 
 **Estado de validação.** Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada. O ficheiro exportado reproduz a estrutura de uma rota que voou num M300 RTK, planeada noutro programa. As regras das linhas de controlo seguem o programa de processamento, mas não foram testadas em dados reais. No Matrice 400 os valores escritos no ficheiro são hipóteses por confirmar. Faça um voo de teste curto antes do primeiro levantamento.
 
 ## O que o sensor impõe
 
 - **Não há câmara.** O painel deixa de mostrar sobreposições e disparo; fica o espaçamento entre linhas.
-- **Seguimento de terreno obrigatório.** Sem «Seguir terreno» ligado, a exportação fica bloqueada. Use um MDT local sempre que voar baixo.
+- **Seguimento de terreno obrigatório.** Vem ligado; sem «Seguir terreno», a exportação fica bloqueada. Abaixo de 50 m use um MDT local: o preflight avisa se estiver sobre o relevo global.
+- **Linhas e controlo à mesma altura.** Em terreno inclinado a rota sobe com o ponto mais alto à volta, e a altura média fica acima da pedida. O preflight avisa se uma linha e uma linha de controlo se cruzarem a alturas diferentes.
 - **Sem paragens nas linhas.** A aeronave faz curvas suaves e só pára no primeiro e no último ponto do voo.
 - **Prolongamento das linhas.** O processamento corta o início e o fim de cada linha. O campo «Corte nos extremos» (2 s por omissão) define quanto: a 10 m/s, cada linha prolonga-se 20 m para lá da área em cada extremo.
 
@@ -20,30 +21,30 @@ No cartão 3, abra a gaveta das linhas de voo. O grupo «Desenho do levantamento
 3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. O preflight diz o que o par altura e espaçamento em uso permite.
 4. Se conhece a direcção das estruturas geológicas, ligue «Direcção das estruturas conhecida», escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção.
 
-A proposta segue uma regra publicada (Reid, 1980). Para cobrir mais área com o mesmo tempo, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas.
+O espaçamento segue uma regra publicada (Reid, 1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, escolha «Derivadas e tilt» ou «Modelação». Para cobrir mais área com o mesmo tempo, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas.
 
 ## 2. Linhas de controlo
 
 As linhas de controlo voam-se na perpendicular às do levantamento e servem para nivelar os dados entre linhas e entre voos.
 
-- «Linhas de controlo a cada» N espaçamentos: 8 por omissão; 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
+- «Linhas de controlo a cada» N espaçamentos: 8 por omissão, sem passar de 1000 m; 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
 - Numa área que não é rectangular, a aplicação acrescenta troços de controlo próprios nos cantos, onde as linhas curtas seriam cruzadas menos de duas vezes.
 - O preflight avisa quando ficam linhas com menos de dois cruzamentos, e diz quantas. Linhas com menos de 100 m úteis ficam de fora do nivelamento e aparecem nesse aviso.
 
 ## 3. Dividir em voos
 
-Ao escolher o magnetómetro, o cartão 4 passa para o modo «Blocos». A área é cortada em faixas na perpendicular às linhas, e cada faixa em voos pelo tempo útil. Cada voo é um bloco: o comprimento da faixa ao longo das linhas, e as linhas que cabem numa bateria.
+Ao entrar na «Geofísica», o cartão 4 passa para o modo «Blocos». A área é cortada em faixas na perpendicular às linhas, e cada faixa em voos pelo tempo útil. Cada voo é um bloco: o comprimento da faixa ao longo das linhas, e as linhas que cabem numa bateria.
 
 - «Rectangulares» (por omissão) ou «Quadrados». Os rectangulares têm o dobro do comprimento ao longo das linhas e metade da largura, com a mesma área: menos viragens.
-- «Comprimento pela bateria»: o comprimento sai do tempo útil, arredondado a um múltiplo do intervalo das linhas de controlo. Desligue-o para escrever o seu.
-- Os limites das faixas ficam sobre linhas de controlo, e essa linha voa-se nas duas faixas: é ela que liga as faixas no nivelamento. As faixas das pontas podem sair diferentes das do meio, porque as linhas de controlo estão centradas na área.
+- «Comprimento pela bateria»: o comprimento sai do tempo útil, arredondado a um múltiplo do intervalo das linhas de controlo. Desligue-o para escrever o seu. O cartão diz o comprimento com que as faixas saíram.
+- Os limites das faixas ficam sobre linhas de controlo, e essa linha voa-se nas duas faixas: é ela que liga as faixas no nivelamento. Quando as linhas de controlo que já existem não servem, cada limite leva uma sua. As faixas das pontas podem sair diferentes das do meio.
 - Os voos de cada faixa saem parecidos: o último não fica com o que sobra.
 
 O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. As três opções seguintes funcionam nos modos «Blocos» e «Linhas».
 
 - **Troços de controlo por voo.** Cada voo voa, no fim, o troço de cada linha de controlo que cruza as suas linhas. Não é preciso voltar aos blocos já voados.
-- «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior, dentro da mesma faixa. Uma ou duas linhas é a regra prática, por testar em dados reais.
-- «Linha de referência em todos os voos»: a mesma linha, no mesmo sentido, no fim de cada voo. Mede a diferença de nível entre voos e entre dias. Nos «Blocos» há uma por faixa.
+- «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior, dentro da mesma faixa. Vem ligada, com uma linha: sem ela, voos lado a lado não têm nada em comum e não se consegue acertar o nível entre eles. O preflight avisa se houver voos soltos. Uma ou duas linhas é a regra prática, por testar em dados reais.
+- «Linha de referência em todos os voos»: a mesma linha, no mesmo sentido, no fim de cada voo. Mede a diferença de nível entre voos e entre dias, mas gasta mais bateria do que a sobreposição. Nos «Blocos» há uma por faixa.
 
 O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado leva as suas linhas de controlo e o seu tempo de descolagem. Nesse modo a sobreposição, a linha de referência e o voo de calibração não entram, e o preflight avisa.
 
@@ -55,8 +56,10 @@ O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado lev
 
 ## 5. Voo de calibração
 
-Ligue «Voo de calibração» e carregue em «Escolher no mapa» para marcar o centro. É um oito de lados rectos nos quatro rumos cardeais, com curvas suaves, voado à cabeça do primeiro voo.
+Vem ligado. Carregue em «Escolher no mapa» para marcar o centro (Esc cancela). É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves, voado à cabeça do primeiro voo.
 
+- Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Num segundo voo do mesmo dia, desligue-o.
+- O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
 - Escolha um ponto onde o campo magnético varie pouco.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
 - Sem ponto marcado, a missão sai sem o voo de calibração, e o painel diz isso.
@@ -73,7 +76,7 @@ O grupo «Modelo de tempo», na mesma gaveta, tem três valores editáveis.
 | «Descolagem e aterragem» | 3,5 min por voo | sim |
 | «No chão, por voo» | 2 min | não; só para a duração do dia |
 
-O trânsito entre a base e as linhas é calculado a partir da base marcada. Sem base marcada, a aplicação supõe a base a meio do voo: marque a base real para o tempo ficar certo.
+O trânsito entre a base e as linhas é calculado a partir da base marcada. Sem base marcada, a aplicação supõe a base a meio do voo: marque a base real para o tempo ficar certo e para o preflight verificar o caminho até à rota e o regresso à base a meio do voo.
 
 Estes valores vêm de um único levantamento, a 10 m/s com linhas a 50 m. Depois dos primeiros voos, corrija-os com os tempos que medir. A outra velocidade não foram medidos.
 
@@ -82,7 +85,7 @@ O cartão 7 mostra o tempo no ar do voo mais longo contra o tempo útil, com a r
 ## 7. Exportar
 
 - «Exportar» dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida.
-- «Tabela das linhas (CSV)», no grupo «Modelo de tempo», dá um ficheiro para o programa de processamento: uma entrada por linha, com o voo e o KMZ a que pertence, o tipo (`line`, `control`, `repeat`, `calibration`), os extremos da parte útil, o rumo, os comprimentos, a altura sobre o terreno e a velocidade. Só existe com o seguimento de terreno ligado.
+- «Tabela das linhas (CSV)», no grupo «Modelo de tempo», dá um ficheiro para o programa de processamento: uma entrada por linha, com o voo e o KMZ a que pertence, o tipo (`line`, `control`, `repeat`, `calibration`), os extremos da parte útil, o rumo, os comprimentos, a altura média planeada sobre o terreno (`height_agl_m`) e a velocidade, e no fim as alturas mínima, máxima e pedida (`height_min_m`, `height_max_m`, `height_req_m`). Só existe com o seguimento de terreno ligado.
 
 Guarde a tabela junto dos dados de cada dia: é ela que diz ao processamento que linha é qual.
 
@@ -91,7 +94,9 @@ Guarde a tabela junto dos dados de cada dia: é ela que diz ao processamento que
 A «Checklist de campo» tem um grupo para o magnetómetro. O essencial:
 
 - sensor bem fixo ao trem;
-- estação base no mesmo ponto, a gravar do primeiro ao último voo;
+- estação base no mesmo ponto, a gravar em hora UTC do primeiro ao último voo;
+- não voar com tempestade geomagnética (Kp 5 ou mais);
+- uma linha voada nos dois sentidos no início da campanha, para medir o erro de rumo que a calibração deixou;
 - cerca de um minuto pousado a gravar antes e depois de cada voo;
 - descolagem do ponto marcado como base.
 

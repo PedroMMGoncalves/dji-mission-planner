@@ -8,6 +8,7 @@
  * visão, com o modelo de relevo usado). Lógica pura sobre summarizeBases,
  * layoutBlocks, flightFiles e viewshedsByBlock; a interface só formata.
  */
+import { flightOwnS } from './opsSummary.js'
 import { flightsVsSets } from './equipment.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
@@ -288,7 +289,7 @@ export function baseFieldSheets({
       const flights = ids.map((id) => {
         const info = layout.byBlock[id] ?? {}
         const b = byId.get(id)
-        const flightS = fin(b?.timeS) ? b.timeS : 0
+        const flightS = flightOwnS(b)
         const transitS = fin(info.transitS) ? info.transitS : 0
         return {
           blockId: id,

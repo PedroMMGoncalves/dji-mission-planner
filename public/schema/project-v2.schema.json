@@ -907,6 +907,29 @@
         "minimum": 0
       }
     },
+    "modeMemory": {
+      "description": "O que o outro lado (o modo Geofisica, ou os outros modos) tinha quando se saiu dele: aeronave e payload, parametros de voo, divisao e seguimento de terreno. Reposto ao voltar.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drone",
+        "params"
+      ],
+      "properties": {
+        "drone": {
+          "$ref": "#/properties/drone"
+        },
+        "params": {
+          "type": "object"
+        },
+        "splitMode": {
+          "$ref": "#/properties/split/properties/mode"
+        },
+        "terrainFollow": {
+          "$ref": "#/properties/terrainFollow"
+        }
+      }
+    },
     "terrainFollow": {
       "type": "object",
       "additionalProperties": false,

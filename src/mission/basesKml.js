@@ -9,6 +9,7 @@
  * HTML dentro de XML, pelo que cada valor é escapado como HTML e a
  * descrição inteira como XML (escapeXml faz as duas coisas).
  */
+import { flightOwnS } from './opsSummary.js'
 import * as turf from '@turf/turf'
 import { escapeXml, fmtCoord } from '../utils/exporters.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
@@ -322,7 +323,9 @@ export function buildBasesKML(
       t('bases.kml.block', { id: b.id }),
       info.baseLabel ? t('bases.label', { label: info.baseLabel }) : '',
       fin(b.timeS)
-        ? t('bases.kml.time', { min: min(b.timeS + (fin(info.transitS) ? info.transitS : 0)) })
+        ? t('bases.kml.time', {
+            min: min(flightOwnS(b) + (fin(info.transitS) ? info.transitS : 0)),
+          })
         : '',
       fileOf.get(b.id) ?? '',
     ]

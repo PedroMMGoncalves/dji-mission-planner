@@ -27,9 +27,12 @@
  * todos os modos (WPML_VERSIONS, src/utils/exporters.js). Um projecto sem
  * ela, ou com uma que não é da lista, abre com a 1.0.2.
  */
+import { KIND_PARAMS } from './modeMemory.js'
 import {
   AIRCRAFT,
   DEFAULT_SELECTION,
+  PAYLOADS,
+  isGeophysical,
   batteryMinFor,
   migrateDroneSelection,
   normalizeCustomEnums,
@@ -76,6 +79,7 @@ export const PROJECT_KEYS = [
   'blockBase',
   'disabledTiles',
   'terrainFollow',
+  'modeMemory',
   'gcpConfig',
   'obstacleHeightM',
   'safety',
@@ -138,6 +142,7 @@ export function serializeProject(state) {
     blockBase,
     disabledTiles,
     terrainFollow,
+    modeMemory,
     gcpConfig,
     obstacleHeightM,
     demFile,
@@ -184,6 +189,8 @@ export function serializeProject(state) {
     blockBase: { ...(blockBase ?? {}) },
     disabledTiles: [...(disabledTiles ?? [])],
     terrainFollow,
+    // o que a Geofísica (ou os outros modos) tinha ao sair-se dela (#145)
+    modeMemory: modeMemory ?? undefined,
     gcpConfig,
     // bacias de visão: vegetação e obstáculos a somar a um MDT (m)
     obstacleHeightM: normalizeObstacleM(obstacleHeightM),
@@ -194,6 +201,29 @@ export function serializeProject(state) {
     // o ficheiro de relevo não vai no projecto: só o nome e se é MDT ou
     // MDS, para a escolha voltar quando o mesmo ficheiro for reimportado
     demFile: normalizeDemFile(demFile) ?? undefined,
+  }
+}
+
+/**
+ * A memória do outro lado (src/mission/modeMemory.js), ou null.
+ * @param {any} v
+ * @returns {import('./modeMemory.js').KindMemory|null}
+ */
+function normalizeModeMemory(v) {
+  if (!isObject(v) || !isObject(v.drone) || !isObject(v.params)) return null
+  const drone = migrateDroneSelection(v.drone)
+  if (drone.payloadId !== v.drone.payloadId) return null
+  const params = normalizeParams(v.params)
+  const modes = ['none', 'area', 'lines', 'blocks', 'battery', 'tiles']
+  const tol = Number(v.terrainFollow?.tolerance)
+  return {
+    drone,
+    params: Object.fromEntries(KIND_PARAMS.filter((k) => k in params).map((k) => [k, params[k]])),
+    splitMode: modes.includes(v.splitMode) ? v.splitMode : 'none',
+    terrainFollow: {
+      enabled: v.terrainFollow?.enabled === true,
+      tolerance: tol >= 1 ? Math.min(20, tol) : 5,
+    },
   }
 }
 
@@ -324,6 +354,10 @@ export function normalizeProject(p) {
   } else out.disabledTiles = disabled
   out.split.mosaic = MOSAIC_VERSION
   if (isObject(p.terrainFollow)) out.terrainFollow = p.terrainFollow
+  out.modeMemory = normalizeModeMemory(p.modeMemory)
+  // o magnetómetro só se voa na área: um projecto antigo que o traga noutro
+  // modo abre na Geofísica, em vez de mostrar outro sensor na lista (#145)
+  if (out.missionMode && isGeophysical(PAYLOADS[out.drone?.payloadId])) out.missionMode = 'area'
   if (isObject(p.gcpConfig)) out.gcpConfig = normalizeGcpConfig(p.gcpConfig)
   out.obstacleHeightM = normalizeObstacleM(p.obstacleHeightM)
   out.demFile = normalizeDemFile(p.demFile)

@@ -70,6 +70,12 @@ const estadoCompleto = () => ({
   blockBase: { 3: 'b2' },
   disabledTiles: new Set([2, 5]),
   terrainFollow: { enabled: true, tolerance: 7 },
+  modeMemory: {
+    drone: { aircraftId: 'M400', payloadId: 'R3', rtk: true },
+    params: { altitude: 40, speed: 10, manualSpacing: 40 },
+    splitMode: 'blocks',
+    terrainFollow: { enabled: true, tolerance: 3 },
+  },
   gcpConfig: { enabled: true, count: 8 },
   obstacleHeightM: 12,
   safety: {

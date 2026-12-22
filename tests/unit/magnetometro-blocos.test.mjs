@@ -231,13 +231,23 @@ describe('o que se repete entre voos', () => {
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(25)
   })
 
-  test('um comprimento mais curto do que as linhas de controlo deixam: menos faixas', () => {
+  test('um comprimento mais curto do que as linhas de controlo deixam: os limites levam a sua', () => {
     const r = survey({ split: { blockLengthAuto: false, blockLengthM: 300 } })
     const plan = r.planOk
-    // seis linhas de controlo dão no máximo cinco faixas com duas cada: as
-    // das pontas levam uma linha de controlo interior e a do limite
-    expect(plan.strips.length).toBe(5)
-    for (const s of plan.strips) expect(s.ties.length).toBeGreaterThanOrEqual(2)
+    expect(plan.strips.length).toBe(9)
+    for (const s of plan.strips) {
+      expect(s.ties.length).toBeGreaterThanOrEqual(2)
+      // o comprimento real, com a margem dos dois lados
+      expect(s.lengthM).toBeLessThan(300 * 1.15 + 40)
+    }
+    const rows = lineTable(plan, { blocks: r.blocks, overshootM: r.params.overshoot })
+    expect(controlCrossings(rows).under).toBe(0)
+  })
+
+  test('poucas linhas de controlo numa área larga: corta-se na mesma', () => {
+    const r = survey({ w: 4000, params: { magControlEvery: 20 } })
+    expect(r.planOk.strips.length).toBeGreaterThan(1)
+    expect(r.planOk.surveyRows).toBe(41)
   })
 
   test('um plano com waypoints densificados divide-se como por linhas', () => {

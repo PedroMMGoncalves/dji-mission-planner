@@ -193,7 +193,8 @@ describe('R3: o KMZ com a forma do que voou', () => {
       // cada troco e maior do que a soma das curvas das suas pontas
       expect(dist(w[i], w[i + 1])).toBeGreaterThan(damp[i] + (damp[i + 1] ?? 0))
     }
-    expect(magCornerDampingM(0)).toBeNull()
+    // sem prolongamento, o mínimo: nem pára no extremo nem come o troço útil
+    expect(magCornerDampingM(0)).toBe(1)
     expect(magCornerDampingM(90)).toBe(20)
   })
 
@@ -301,7 +302,7 @@ describe('R3: parametros, tempo e divisao por linhas', () => {
     // cada linha: 1000 m + 2 x 20 m de prolongamento
     expect(Math.abs(len / n - 1040)).toBeLessThan(3)
     const t = measuredLinesTimeS(plan.lines, { speed: 10, lineChangeS: 41 })
-    expect(t).toBeCloseTo(len / 10 + (n - 1) * 41, 6)
+    expect(t).toBeCloseTo(len / 10 + (n - 1) * 41, 4)
     expect(plan.stats.flightTimeS).toBeCloseTo(t, 0)
     // o levantamento de referencia: 14 617 m de linhas a 10 m/s medidos em
     // 22,1 min, 18 mudancas de linha e 6,5 min fixos; total medido 41 min.

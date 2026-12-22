@@ -160,6 +160,8 @@ export function useMissionOps({
         (measured && !areaBaseDistance && speed > 0
           ? selfTransitM(planOk?.lines ?? []) / speed
           : transit(areaBaseDistance, speed))
+      // o tempo fixo gasta bateria também na contagem de voos (#144)
+      const nFlights = n || singleFlights(planOk?.stats?.flightTimeS, transitS + fixedS)
       return opsSummary({
         blocks: n ? blocks : null,
         byBlock: baseLayout?.byBlock ?? null,
@@ -169,7 +171,7 @@ export function useMissionOps({
         groundS,
         usefulMin: batteryMin,
         bases: bases.length,
-        sets: flightsOf(n || singleFlights(planOk?.stats?.flightTimeS, transitS)),
+        sets: flightsOf(nFlights),
       })
     }
     if (missionMode === 'circular') {
@@ -246,7 +248,7 @@ export function useMissionOps({
           planOk?.stats
             ? {
                 ...planOk.stats,
-                transitS: areaRouteOps?.transitS ?? 0,
+                transitS: (areaRouteOps?.transitS ?? 0) + fixedS,
                 blocks: blocks?.length
                   ? blocks.map((b) => ({
                       timeS: b.timeS,
@@ -305,6 +307,7 @@ export function useMissionOps({
       circularBlocks,
       batteryMin,
       split.reservePct,
+      fixedS,
     ],
   )
 

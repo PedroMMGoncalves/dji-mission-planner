@@ -12,10 +12,13 @@ const INPUT_CLASS =
  * «2.» por acabar (vazio para o browser) não pode apagar o valor.
  * `allowEmpty`: o campo vazio devolve null (p. ex. «automática»).
  *
+ * `holdBelow`: a meio da escrita, um número abaixo deste espera pelo fim do
+ * campo (o «1» de «150» num espaçamento dava milhares de linhas, #146).
+ *
  * `aria-describedby` passa ao campo (a dica de um Field, ui/Field.jsx).
  *
  * @param {{value: any, onChange: (v: any) => void, min?: number, max?: number,
- *   step?: number, wide?: boolean, testId?: string, label?: string,
+ *   step?: number, holdBelow?: number, wide?: boolean, testId?: string, label?: string,
  *   allowEmpty?: boolean, placeholder?: string, className?: string,
  *   'aria-describedby'?: string}} props
  */
@@ -25,6 +28,7 @@ export default function NumberInput({
   min,
   max,
   step = 1,
+  holdBelow,
   wide = false,
   testId,
   label,
@@ -84,7 +88,7 @@ export default function NumberInput({
         // a meio da escrita só se aplica um número já dentro dos limites;
         // o resto (vazio, por acabar, abaixo do mínimo) espera pelo fim
         const n = Number(raw)
-        if (raw !== '' && Number.isFinite(n) && inRange(n))
+        if (raw !== '' && Number.isFinite(n) && inRange(n) && !(n < holdBelow))
           timer.current = setTimeout(() => commit(raw), 400)
       }}
     />

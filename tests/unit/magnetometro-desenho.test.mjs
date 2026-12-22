@@ -429,9 +429,13 @@ describe('preflight: desenho do levantamento', () => {
     )
     expect(run({ controlEvery: 5, underCrossed: 0 })).not.toContain('warn:mag-control-few')
     expect(run({ controlEvery: 0, underCrossed: 4 })).not.toContain('warn:mag-control-few')
-    expect(run({ flights: 3 })).toContain('warn:mag-flights-unlinked')
-    expect(run({ flights: 3, referenceLine: true })).not.toContain('warn:mag-flights-unlinked')
-    expect(run({ flights: 3, overlapLines: 1 })).not.toContain('warn:mag-flights-unlinked')
+    // pela ligação real entre os voos, e não pelas definições (#142)
+    expect(run({ flights: 3, flightGroups: 3 })).toContain('warn:mag-flights-unlinked')
+    expect(run({ flights: 3, flightGroups: 1 })).not.toContain('warn:mag-flights-unlinked')
+    // poucas linhas, e linhas mais afastadas do que a fonte (#147)
+    expect(run({ surveyRows: 2 })).toContain('warn:mag-few-lines')
+    expect(run({ surveyRows: 20 })).not.toContain('warn:mag-few-lines')
+    expect(run({ spacingM: 90, altitudeM: 45 })).toContain('info:mag-source-between')
     expect(run({ margin: false })).toContain('info:mag-edge')
   })
 
@@ -745,8 +749,18 @@ describe('tabela das linhas: identificacao e condicoes planeadas (#88)', () => {
       expect(r.heightAglM).toBe(r.type === 'calibration' ? 120 : 50)
     }
     const csv = lineTableCsv(rows).trim().split('\n')
-    expect(csv[0].endsWith(',height_agl_m,speed_ms,height_min_m,height_max_m,height_req_m')).toBe(true)
-    expect(csv[1].split(',').slice(-7)).toEqual(['m', `m_A-${blocks[0].id}.kmz`, '120', '10', '', '', '120'])
+    expect(csv[0].endsWith(',height_agl_m,speed_ms,height_min_m,height_max_m,height_req_m')).toBe(
+      true,
+    )
+    expect(csv[1].split(',').slice(-7)).toEqual([
+      'm',
+      `m_A-${blocks[0].id}.kmz`,
+      '120',
+      '10',
+      '',
+      '',
+      '120',
+    ])
     // um so voo: o KMZ da missao; sem dados, colunas vazias
     const um = lineTable(plan, { mission: 'm', kmz: 'm.kmz', heightM: 50, speed: 10 })
     expect(new Set(um.map((r) => r.kmz))).toEqual(new Set(['m.kmz']))

@@ -69,6 +69,34 @@ describe('#140: linhas e controlo à mesma altura onde se cruzam', () => {
     for (const h of lineHeights(tf, { ...slope, refElev: 200 }))
       expect(h.min).toBeGreaterThan(30 - 3)
   })
+  it('perfis degenerados e linhas paralelas ao controlo não contam', () => {
+    const w = (x, y, h) => [...P(x, y), h]
+    // linha (0,0)→(100,0), uma paralela, uma que a não alcança e uma sem comprimento
+    const tf = {
+      waypoints: [
+        w(0, 0, 10),
+        w(100, 0, 10),
+        w(0, 50, 9),
+        w(100, 50, 9),
+        w(200, 10, 5),
+        w(200, 60, 5),
+        w(50, -10, 30),
+        w(50, 10, 30),
+      ],
+      perLine: [2, 2, 2, 2],
+    }
+    const r = crossingHeights(
+      [
+        { tf, controlFrom: 1 },
+        { tf: null, controlFrom: 0 },
+      ],
+      2,
+    )
+    expect(r).toEqual({ maxM: 20, n: 1, total: 1 })
+    expect(crossingHeights([{ tf, controlFrom: null }], 2)).toBeNull()
+    expect(magToleranceM(4, { altitudeM: 0, spacingM: 0 })).toBe(4)
+    expect(crossingLimitM(0)).toBe(2)
+  })
   it('sem linhas de controlo não há cruzamentos', () => {
     const m = mission({ magControlEvery: 0 })
     expect(crossingHeights(flightsOf(m, follow(m, slope)), 3)).toBeNull()

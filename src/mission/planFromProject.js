@@ -265,7 +265,12 @@ export function planMissionFromProject(
       },
       { zoneRadiusM },
     ).side
-    blockLengthM = blockLengthFor(split, side, params.tieEveryM ?? null)
+    blockLengthM = blockLengthFor(
+      split,
+      side,
+      params.tieEveryM ?? null,
+      vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
+    )
   }
   const plannedCut =
     blockLengthM != null && planned && !planned.error
@@ -276,6 +281,7 @@ export function planMissionFromProject(
           speed,
           lineChangeS,
           waypointStops: params.waypointStops,
+          keepOut: noFly?.zones?.map((z) => z.inner) ?? null,
         })
       : planned
   const plannedOk = plannedCut && !plannedCut.error ? plannedCut : null

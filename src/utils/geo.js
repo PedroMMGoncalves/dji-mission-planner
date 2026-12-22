@@ -203,7 +203,7 @@ export function selfTransitM(lines, basePoints = null) {
     lat += s[0][1] + s[s.length - 1][1]
   }
   const c = [lon / (2 * lines.length), lat / (2 * lines.length)]
-  const d = (p, q) => turf.distance(p, q, { units: 'meters' })
+  const d = shortDistM
   let base = c
   let best = Infinity
   for (const p of basePoints ?? []) {
@@ -218,6 +218,22 @@ export function selfTransitM(lines, basePoints = null) {
   return d(base, lines[0][0]) + d(last[last.length - 1], base)
 }
 
+/**
+ * Distância (m) entre dois pontos a poucos quilómetros, no plano local à
+ * latitude média: a menos de 1 ppm da esfera, e dez vezes mais rápida do que
+ * o turf — a divisão em voos mede centenas de milhares de ligações (#146).
+ */
+export function shortDistM(p, q) {
+  const kx = metersPerDegLon((p[1] + q[1]) / 2)
+  return Math.hypot((q[0] - p[0]) * kx, (q[1] - p[1]) * M_PER_DEG_LAT)
+}
+
+/** Rumo (graus) de uma linha curta, no mesmo plano local. */
+function shortBearingDeg(p, q) {
+  const kx = metersPerDegLon((p[1] + q[1]) / 2)
+  return (Math.atan2((q[0] - p[0]) * kx, (q[1] - p[1]) * M_PER_DEG_LAT) * 180) / Math.PI
+}
+
 export function measuredLinesTimeS(lines, { speed, lineChangeS }) {
   if (!(speed > 0)) return null
   const changeS = Math.max(0, lineChangeS)
@@ -226,14 +242,14 @@ export function measuredLinesTimeS(lines, { speed, lineChangeS }) {
   let longM = 0
   let changes = 0
   lines.forEach((seg, i) => {
-    lenM += turf.distance(seg[0], seg[seg.length - 1], { units: 'meters' })
+    lenM += shortDistM(seg[0], seg[seg.length - 1])
     if (i === 0) return
     const prev = lines[i - 1]
-    const linkM = turf.distance(prev[prev.length - 1], seg[0], { units: 'meters' })
+    const linkM = shortDistM(prev[prev.length - 1], seg[0])
     if (linkM > freeM) longM += linkM - freeM
     const turn = Math.abs(
-      ((turf.bearing(seg[0], seg[seg.length - 1]) -
-        turf.bearing(prev[0], prev[prev.length - 1]) +
+      ((shortBearingDeg(seg[0], seg[seg.length - 1]) -
+        shortBearingDeg(prev[0], prev[prev.length - 1]) +
         540) %
         360) -
         180,
@@ -2030,6 +2046,12 @@ export function splitIntoBlocks(plan, options) {
     // (da base mais próxima, ou do centro do voo sem bases) é descontado
     // ao tempo útil (#94)
     basePoints = null,
+    // raio da zona de descolagem: o preflight conta o trânsito do pior ponto
+    // dela, e o corte tem de o deixar caber (#144)
+    baseRadiusM = 0,
+    // um só voo leva o controlo cortado, e não o do plano inteiro: é uma
+    // faixa de uma missão maior (stripBlocks, #141)
+    clipSingle = false,
   } = options
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
   const repeats = !plan.perLine
@@ -2100,13 +2122,35 @@ export function splitIntoBlocks(plan, options) {
   // os troços de controlo de um voo com estas linhas, pela ordem de voo: a
   // começar pelo extremo mais próximo do fim da última linha. `max` limita
   // quantos (#100): ficam os que cruzam mais linhas, repartidos pelo voo.
+  // Onde cada linha de controlo cruza cada linha calcula-se uma vez: o corte
+  // experimenta o mesmo voo linha a linha (#146)
+  const cutters = tieLines.map((t) => {
+    const cut = controlCutter(t, overshootM)
+    /** @type {Map<any, number|null>} */
+    const memo = new Map()
+    return {
+      cut,
+      at: (seg) => {
+        let v = memo.get(seg)
+        if (v === undefined) memo.set(seg, (v = cut?.at(seg) ?? null))
+        return v
+      },
+    }
+  })
   const controlsFor = (lines, { max = Infinity, skipRef = true } = {}) => {
     const survey = surveyOf(lines)
-    let left = tieLines
-      .map((t, k) => ({
-        ...controlClip(t, survey, overshootM, CONTROL_END_MARGIN_M, CONTROL_MIN_M),
-        planLine: tieFrom + k,
-      }))
+    let left = cutters
+      .map(({ cut, at }, k) => {
+        const ts = []
+        for (const s of survey) {
+          const t = at(s)
+          if (t != null) ts.push(t)
+        }
+        return {
+          ...(cut ? clipFrom({ ...cut, ts }, CONTROL_END_MARGIN_M, CONTROL_MIN_M) : null),
+          planLine: tieFrom + k,
+        }
+      })
       .filter((c) => c.seg && !(skipRef && c.planLine === refTie))
     if (left.length > max) {
       const top = Math.max(...left.map((c) => c.n))
@@ -2123,7 +2167,7 @@ export function splitIntoBlocks(plan, options) {
     }
     const out = []
     let pos = lines[lines.length - 1][1]
-    const far = (p) => turf.distance(pos, p, { units: 'meters' })
+    const far = (p) => shortDistM(pos, p)
     while (left.length > 0) {
       let best = 0
       let bestD = Infinity
@@ -2145,10 +2189,15 @@ export function splitIntoBlocks(plan, options) {
   // do voo tal como fica (linhas, troços de controlo que as cruzam e linha
   // de referência, com as ligações), pelo modelo que depois o apresenta.
   const exact = measured && mode === 'battery' && repeats
+  // Com o trânsito: o voo acaba no controlo ou na linha de referência, e não
+  // na última linha do levantamento (#144).
+  const zoneS = basePoints?.length ? (2 * Math.max(0, baseRadiusM)) / v : 0
   const flownS = (lines, max = Infinity) => {
     const all = [...lines, ...controlsFor(lines, { max }).map((c) => c.seg)]
     if (refSeg && !all.includes(refSeg)) all.push(refSeg)
-    return measuredLinesTimeS(all, { speed: v, lineChangeS })
+    return (
+      measuredLinesTimeS(all, { speed: v, lineChangeS }) + selfTransitM(all, basePoints) / v + zoneS
+    )
   }
   // Quantos troços de controlo o voo com estas linhas pode levar dentro do
   // tempo útil: Infinity (todos), um número (com `reduce`: os que couberem,
@@ -2156,12 +2205,19 @@ export function splitIntoBlocks(plan, options) {
   // referência), ou null se o voo não cabe.
   const minControls = refTie != null ? 1 : 2
   const room = (lines, transitS, reduce) => {
-    const cap = budget + refS - transitS - selfTransitM(lines, basePoints) / v
+    const cap = budget + refS - transitS
     if (flownS(lines) <= cap) return Infinity
     if (!reduce || !ownTies) return null
-    for (let k = controlsFor(lines).length - 1; k >= minControls; k--)
-      if (flownS(lines, k) <= cap) return k
-    return null
+    // o maior número de troços que cabe, por bissecção
+    let lo = minControls
+    let hi = controlsFor(lines).length - 1
+    if (hi < lo || flownS(lines, lo) > cap) return null
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2)
+      if (flownS(lines, mid) <= cap) lo = mid
+      else hi = mid - 1
+    }
+    return lo
   }
   // um voo precisa de duas linhas para ter troços de controlo: até lá,
   // levam-se menos troços antes de fechar o voo com uma só linha (#100)
@@ -2273,7 +2329,7 @@ export function splitIntoBlocks(plan, options) {
   perLineAll.forEach((n) => offsets.push(offsets[offsets.length - 1] + n))
   // linhas de controlo voo a voo: os troços que cruzam as linhas do voo,
   // a começar pelo extremo mais próximo do fim da última linha
-  if (ownTies && blocks.length === 1) {
+  if (ownTies && blocks.length === 1 && !clipSingle) {
     // #103: um só voo é o plano tal como está, e é o plano que a exportação
     // escreve: as linhas de controlo inteiras, pela ordem do plano
     const b = blocks[0]
@@ -2385,6 +2441,18 @@ export function controlHits(tie, lines, overshootM = 0) {
 
 /** Posições (m, ao longo da linha de controlo) dos cruzamentos úteis. */
 function controlCuts(tie, lines, overshootM) {
+  const c = controlCutter(tie, overshootM)
+  if (!c) return null
+  const ts = []
+  for (const seg of lines) {
+    const t = c.at(seg)
+    if (t != null) ts.push(t)
+  }
+  return { ...c, ts }
+}
+
+/** O referencial de uma linha de controlo, e `at(linha)`: onde a cruza (m), ou null. */
+function controlCutter(tie, overshootM) {
   const [P, Q] = tie
   const kx = metersPerDegLon(P[1])
   const xy = (p) => [(p[0] - P[0]) * kx, (p[1] - P[1]) * M_PER_DEG_LAT]
@@ -2394,26 +2462,29 @@ function controlCuts(tie, lines, overshootM) {
   const u = [q[0] / L, q[1] / L]
   const cross = (a, b) => a[0] * b[1] - a[1] * b[0]
   const o = Math.max(0, overshootM)
-  const ts = []
-  for (const seg of lines) {
+  const at = (seg) => {
     const a = xy(seg[0])
     const b = xy(seg[seg.length - 1])
     const d = [b[0] - a[0], b[1] - a[1]]
     const den = cross(u, d)
-    if (Math.abs(den) < 1e-9) continue
+    if (Math.abs(den) < 1e-9) return null
     const t = cross(a, d) / den
     const s = cross(a, u) / den
     // o troço útil da linha: sem o prolongamento (2 mm de folga)
     const len = Math.hypot(d[0], d[1])
     const m = len > 2 * o ? o / len : 0
     const eps = len > 0 ? 0.002 / len : 0
-    if (s >= m - eps && s <= 1 - m + eps && t >= -1 && t <= L + 1) ts.push(t)
+    return s >= m - eps && s <= 1 - m + eps && t >= -1 && t <= L + 1 ? t : null
   }
-  return { P, kx, u, L, o, ts }
+  return { P, kx, u, L, o, at }
 }
 
 function controlClip(tie, lines, overshootM, marginM, minUsefulM) {
-  const c = controlCuts(tie, lines, overshootM)
+  return clipFrom(controlCuts(tie, lines, overshootM), marginM, minUsefulM)
+}
+
+/** O troço a voar, das posições dos cruzamentos (controlCuts). */
+function clipFrom(c, marginM, minUsefulM) {
   if (!c || c.ts.length < 2) return null
   const { P, kx, u, L, o, ts } = c
   const pad = o + Math.max(0, marginM)

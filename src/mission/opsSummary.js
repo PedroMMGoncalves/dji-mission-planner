@@ -28,6 +28,17 @@ export const OPS_NEAR_FRAC = 0.9
  *   longest: {label: string|null, timeS: number, routeS: number}, totalS: number,
  *   usefulS: number|null, longestFrac: number|null, level: 'ok'|'near'|'over'}}
  */
+/**
+ * O tempo de um voo sem o trânsito (s): as linhas e o tempo fixo de
+ * descolagem e aterragem do modelo medido (`overheadS`, magnetómetro e
+ * calibração da L3). É o que as fichas, o registo, o relatório e o KML
+ * mostram, para não darem menos do que o preflight (#144).
+ * @param {{timeS?: number, overheadS?: number}|null|undefined} b
+ */
+export function flightOwnS(b) {
+  return (Number.isFinite(b?.timeS) ? b.timeS : 0) + (b?.overheadS > 0 ? b.overheadS : 0)
+}
+
 export function opsSummary({
   blocks = null,
   byBlock = null,

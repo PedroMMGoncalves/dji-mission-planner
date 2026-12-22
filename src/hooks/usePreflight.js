@@ -18,6 +18,7 @@ import {
 import {
   angleToStrike,
   controlCrossings,
+  flightGroups,
   isMagnetometer,
   lineTable,
   timeModelFor,
@@ -39,6 +40,9 @@ import {
   uncertaintyIntervals,
 } from '../mission/uncertainty.js'
 import { terrainErrorText } from '../utils/appError.js'
+
+/** Linhas até às quais se verificam os cruzamentos e a ligação entre voos. */
+const MAX_CHECKED_LINES = 8000
 
 export function usePreflight({
   hw,
@@ -403,15 +407,21 @@ export function usePreflight({
       altitudeM: params.altitude,
       spacingM: spacing,
     })
-    const crossings =
-      params.magControlEvery > 0 && planOk
-        ? controlCrossings(lineTable(planOk, { blocks, overshootM }))
-        : { lines: 0, under: 0 }
+    // acima disto a verificação par a par demora mais do que o plano (#146)
+    const table =
+      planOk && planOk.lines.length <= MAX_CHECKED_LINES
+        ? lineTable(planOk, { blocks, overshootM })
+        : []
+    const crossings = params.magControlEvery > 0 ? controlCrossings(table) : { lines: 0, under: 0 }
     return {
       overshootM,
       speed,
       underCrossed: crossings.under,
       surveyLines: crossings.lines,
+      surveyRows: planOk
+        ? (planOk.surveyRows ??
+          (Number.isInteger(planOk.tieStartLine) ? planOk.tieStartLine : planOk.lines.length) - cal)
+        : null,
       crossingHeights: heights,
       toleranceM: toleranceM < terrainFollow.tolerance ? toleranceM : null,
       toleranceAskedM: terrainFollow.tolerance,
@@ -429,11 +439,6 @@ export function usePreflight({
       strikeOn: Boolean(params.magStrikeOn),
       angleToStrike: angleToStrike(params.angle, params.magStrikeDeg || 0),
       controlEvery: params.magControlEvery,
-      // a sobreposição e a linha de referência só existem nos cortes por
-      // tempo útil: por linhas e por blocos (#134)
-      overlapLines: split.mode === 'lines' || split.mode === 'blocks' ? params.magOverlapLines : 0,
-      referenceLine:
-        (split.mode === 'lines' || split.mode === 'blocks') && Boolean(params.magReferenceLine),
       margin: Boolean(params.magMargin),
       calibration: {
         on: Boolean(params.magCalibration),
@@ -448,13 +453,14 @@ export function usePreflight({
         heightM: Math.max(params.altitude, params.magCalHeightM),
       },
       flights: blocks?.length ?? 1,
+      // voos que o nivelamento não consegue ligar entre si (#142)
+      flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,
     }
   }, [
     sensor.type,
     params,
     planOk,
     spacing,
-    split.mode,
     blocks,
     speed,
     geom.ring,
