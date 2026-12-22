@@ -12,15 +12,17 @@ export const crossingLimitM = (altitudeM) => Math.max(2, 0.1 * (altitudeM > 0 ? 
 
 /**
  * Tolerância do seguimento de terreno com o magnetómetro: a pedida, sem
- * passar de um décimo da altura nem de espaçamento/2π (a condição de Reid,
+ * passar de um vigésimo da altura nem de espaçamento/2π (a condição de Reid,
  * 1980, r·Δh < 0,5 com r no número de onda de Nyquist), e nunca abaixo de
- * 1 m. Com 5 m de tolerância a 15 m do solo a altura variava um terço.
+ * 1 m. Com 5 m de tolerância a 15 m do solo a altura variava um terço. Um
+ * vigésimo e não um décimo: num cruzamento contam as duas linhas, cada uma
+ * com a sua tolerância, e a soma tem de caber em crossingLimitM (#155).
  * @param {number} toleranceM
  * @param {{altitudeM: number, spacingM: number}} o
  */
 export function magToleranceM(toleranceM, { altitudeM, spacingM }) {
   const caps = [toleranceM]
-  if (altitudeM > 0) caps.push(altitudeM / 10)
+  if (altitudeM > 0) caps.push(altitudeM / 20)
   if (spacingM > 0) caps.push(spacingM / (2 * Math.PI))
   return Math.max(1, Math.round(Math.min(...caps) * 10) / 10)
 }
@@ -45,18 +47,22 @@ export function lineProfiles(tf) {
  * Altura planeada sobre o terreno no troço útil de cada linha do voo.
  * @param {any} tf ver lineProfiles
  * @param {{elevationAt: (lon: number, lat: number) => number|null, refElev: number,
- *   overshootM?: number, stepM?: number}} o
+ *   overshootM?: number, stepM?: number, calLines?: number}} o `calLines`: as
+ *   primeiras linhas são a figura de calibração, que não tem prolongamento
  * @returns {Array<{min: number, mean: number, max: number}|null>}
  */
-export function lineHeights(tf, { elevationAt, refElev, overshootM = 0, stepM = 10 }) {
+export function lineHeights(
+  tf,
+  { elevationAt, refElev, overshootM = 0, stepM = 10, calLines = 0 },
+) {
   if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return []
-  return lineProfiles(tf).map((pts) => {
+  return lineProfiles(tf).map((pts, line) => {
     if (pts.length < 2) return null
     const kx = metersPerDegLon(pts[0][1])
     const len = (a, b) => Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * M_PER_DEG_LAT)
     let total = 0
     for (let i = 1; i < pts.length; i++) total += len(pts[i - 1], pts[i])
-    const cut = total > 2 * overshootM ? overshootM : 0
+    const cut = line >= calLines && total > 2 * overshootM ? overshootM : 0
     let min = Infinity
     let max = -Infinity
     let sum = 0

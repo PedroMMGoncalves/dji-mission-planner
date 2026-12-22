@@ -7,7 +7,8 @@
  * repõe-se o outro; na primeira visita, as omissões desse lado. Lógica pura.
  */
 import { PAYLOADS, droneOfKind, isGeophysical } from '../data/drones.js'
-import { areaMatch } from './cellCarryOver.js'
+import { shapeMatch } from './cellCarryOver.js'
+import { longestEdgeBearing } from '../utils/geo.js'
 import { DEFAULT_PARAMS, DEFAULT_TERRAIN_FOLLOW } from './defaults.js'
 
 /** Os parâmetros de voo que cada lado tem seus. */
@@ -21,9 +22,16 @@ export const KIND_PARAMS = [
   'crosshatch',
 ]
 
-/** Quanto de duas áreas tem de coincidir para o ângulo lembrado ainda servir:
- * acertar um vértice passa, rodar um rectângulo 10° já não. */
+/**
+ * Quanto de duas áreas tem de coincidir, sobrepostas pelo centro e à mesma
+ * escala (shapeMatch), para o ângulo lembrado ainda servir. Mover ou aumentar
+ * a área não a roda (#153): com os lados na mesma direcção (o mais comprido
+ * pode ter passado a ser o outro) basta uma forma parecida; sem isso, acertar um vértice passa, rodar um rectângulo
+ * 10° já não.
+ */
 const SAME_AREA_MIN = 0.85
+const SAME_AXIS_MIN = 0.6
+const SAME_AXIS_DEG = 3
 
 /**
  * A mesma área, com a mesma orientação? `then` é o contorno em que o ângulo
@@ -34,13 +42,16 @@ const SAME_AREA_MIN = 0.85
  */
 function sameArea(then, now) {
   if (!then || !now?.length) return true
-  return then.length > 0 && areaMatch(then, now) >= SAME_AREA_MIN
+  if (then.length < 3) return false
+  const d = Math.abs(longestEdgeBearing(then) - longestEdgeBearing(now)) % 90
+  const axis = Math.min(d, 90 - d) <= SAME_AXIS_DEG
+  return shapeMatch(then, now) >= (axis ? SAME_AXIS_MIN : SAME_AREA_MIN)
 }
 
 const pick = (params) => Object.fromEntries(KIND_PARAMS.map((k) => [k, params[k]]))
 
 /**
- * @typedef {{drone: any, params: Record<string, any>, splitMode: string,
+ * @typedef {{drone: any, params: Record<string, any>, splitMode: string, battery?: any,
  *   terrainFollow: {enabled: boolean, tolerance: number}, areaRing?: number[][]|null}} KindMemory
  */
 
@@ -48,7 +59,8 @@ const pick = (params) => Object.fromEntries(KIND_PARAMS.map((k) => [k, params[k]
  * A troca de lado: o estado a aplicar e a memória do lado que se deixa.
  * Null quando o sensor já é do tipo pedido.
  * @param {{drone: any, params: Record<string, any>, splitMode: string, terrainFollow: any,
- *   areaRing?: number[][]|null}} now `areaRing`: o contorno desenhado, vazio sem ele
+ *   battery?: any, areaRing?: number[][]|null}} now `areaRing`: o contorno desenhado, vazio sem ele;
+ *   `battery`: a bateria da missão, com o tempo útil posto à mão
  * @param {boolean} geo o lado para onde se vai é a Geofísica
  * @param {KindMemory|null} memory o que esse lado tinha
  * @returns {{next: KindMemory, memory: KindMemory}|null}
@@ -75,6 +87,7 @@ export function switchKind(now, geo, memory) {
         // exporta com o seguimento de terreno
         splitMode: geo ? 'blocks' : now.splitMode === 'blocks' ? 'lines' : now.splitMode,
         terrainFollow: { ...DEFAULT_TERRAIN_FOLLOW, enabled: geo },
+        ...(now.battery ? { battery: now.battery } : {}),
       }
   return { next, memory: left }
 }

@@ -243,6 +243,7 @@ export default function ControlPanel({
   inspect,
   session,
   areaTools,
+  exportBlocked = false,
   baseActions,
   safetyChecks,
   missionName,
@@ -271,6 +272,7 @@ export default function ControlPanel({
   onShowProfile,
   onExportInspection,
   inspectTerrainOk = true,
+  inspectCrossesZone = false,
   onUndoVertex,
   // bases múltiplas: props de BasesPanel (null esconde a lista)
   basesPanel = null,
@@ -366,6 +368,8 @@ export default function ControlPanel({
     exportKind = 'kmz',
     // magnetómetro: a tabela das linhas em CSV (null sem plano)
     exportLineTable: onExportLineTable = null,
+    // e a figura de calibração sozinha, para os outros dias de campo (#155)
+    exportCalibration: onExportCalibration = null,
   } = area
   const {
     terrain,
@@ -2623,6 +2627,15 @@ export default function ControlPanel({
                     )}
                   </Button>
                 )}
+                {onExportCalibration && (
+                  <Button
+                    onClick={onExportCalibration}
+                    disabled={exportBlocked}
+                    data-testid="mag-cal-export"
+                  >
+                    {t('cp.mag.calExport')}
+                  </Button>
+                )}
               </>
             )}
           </DrawerGroup>
@@ -3221,7 +3234,7 @@ export default function ControlPanel({
                 <Button
                   variant="primary"
                   onClick={onExportInspection}
-                  disabled={!inspectTerrainOk || inspectPoints.length < 2}
+                  disabled={!inspectTerrainOk || inspectCrossesZone || inspectPoints.length < 2}
                   icon={<IconDownload />}
                 >
                   {t('cp.inspect.export')}
@@ -3230,6 +3243,11 @@ export default function ControlPanel({
               {!inspectTerrainOk && (
                 <p className="text-xs leading-relaxed text-amber-300">
                   {t('cp.inspect.noTerrain')}
+                </p>
+              )}
+              {inspectCrossesZone && (
+                <p className="text-xs leading-relaxed text-amber-300">
+                  {t('cp.inspect.crossesZone')}
                 </p>
               )}
               <p className="text-xs leading-relaxed text-slate-400">{t('cp.inspect.hint')}</p>

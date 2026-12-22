@@ -112,6 +112,8 @@ const UI = {
   teamUnknown: bi('na equipa: por definir na Configuração', 'in the team: not set in Settings'),
   totalTime: bi('Tempo total', 'Total time'),
   withTransit: bi('{time} com deslocações', '{time} incl. transit'),
+  // a calibração da L3 conta-se fora da rota e não é uma deslocação
+  withOffRoute: bi('{time} com o tempo fora da rota', '{time} incl. off-route time'),
   flyingSum: bi('{time} a voar (soma dos voos)', '{time} flying (sum of the flights)'),
   vlosWorst: bi(
     '{vlos} m · pior caso {worst} m ({flight})',
@@ -1197,6 +1199,7 @@ export default function MissionReport({
   const anyTransit = rows.length
     ? rows.some((r) => r.transitS > 0)
     : (longest?.totalS ?? 0) > (stats?.flightTimeS ?? 0) + 1
+  const withText = rows.length || longest?.transitS > 0 ? UI.withTransit : UI.withOffRoute
 
   const intervalText = !fin(interval)
     ? DASH
@@ -1574,7 +1577,7 @@ export default function MissionReport({
           {anyTransit ? (
             <>
               <span className="rep-wrap block xl:whitespace-nowrap font-semibold">
-                {L(UI.withTransit, { time: fmtTime(totalWith) })}
+                {L(withText, { time: fmtTime(totalWith) })}
               </span>
               {/* a soma dos voos parte em duas linhas, para não alargar a coluna */}
               <span className={sub}>{L(UI.flyingSum, { time: fmtTime(totalWithout) })}</span>
@@ -1858,7 +1861,7 @@ export default function MissionReport({
                         label={L(UI.totalTime)}
                         value={
                           anyTransit
-                            ? L(UI.withTransit, { time: fmtTime(totalWith) })
+                            ? L(withText, { time: fmtTime(totalWith) })
                             : t('cards.tile.inMission', { time: fmtTime(stats?.flightTimeS) })
                         }
                         sub={

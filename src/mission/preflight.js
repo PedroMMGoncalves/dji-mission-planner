@@ -383,12 +383,17 @@ function routeItems(c) {
           ...whereAt(c, c.route.duplicates[0]),
         }),
       )
-    if (c.route.climb.length > 0) {
-      const worst = c.route.climb.reduce((m, x) => (x.rateMS > m.rateMS ? x : m))
+    // subidas e descidas à parte: o limite é outro, e o conselho também (#155)
+    for (const [code, list] of [
+      ['route-climb-rate', c.route.climb.filter((x) => !(x.dh < 0))],
+      ['route-descent-rate', c.route.climb.filter((x) => x.dh < 0)],
+    ]) {
+      if (list.length === 0) continue
+      const worst = list.reduce((m, x) => (x.rateMS > m.rateMS ? x : m))
       out.push(
-        item('warn', 'route-climb-rate', {
+        item('warn', code, {
           rate: worst.rateMS.toFixed(1),
-          n: c.route.climb.length,
+          n: list.length,
           ...whereAt(c, worst.at),
         }),
       )
@@ -575,6 +580,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   shortLines: number, unsupportedMode?: boolean}|null} [c.magnetometer] levantamento
  *   com magnetómetro (só com esse sensor)
  * @param {{zones: number, marginM: number, stripM: number, lostHa: number, crossings: number,
+ *   checkOnly?: boolean, curves?: number,
  *   at: number[]|null, flight: string|null, transit: number}|null} [c.noFly] zonas a não
  *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86)
  * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
@@ -604,8 +610,7 @@ export function preflightArea(c) {
   } else if (tf && c.terrainResult?.error) {
     out.push(item('block', 'terrain-error', { msg: String(c.terrainResult.error) }))
   }
-  // com seguimento de terreno a foto por waypoint já está bloqueada acima
-  if (!tf) out.push(...photoPassUnverified(c))
+  out.push(...photoPassUnverified(c))
 
   // waypoints por rota exportada: a missão inteira ou o maior bloco
   const blocks = Array.isArray(c.blocks) && c.blocks.length > 0 ? c.blocks : null
@@ -800,6 +805,7 @@ export function preflightPlan(c) {
   out.push(...customEnumItems(c))
   out.push(...pairItems(c))
   out.push(...pointCloudItems(c))
+  out.push(...noFlyItems(c, true))
   out.push(...magnetometerItems(c, true))
   out.push(item('info', 'heights-relative'))
   return out
@@ -884,16 +890,22 @@ function noFlyItems(c, tf) {
   const where = (p) => (p ? { lat: p[1].toFixed(5), lon: p[0].toFixed(5) } : { lat: '', lon: '' })
   if (z.crossings > 0)
     out.push(
-      item('block', tf ? 'nofly-crossed' : 'nofly-crossed-flat', {
-        n: z.crossings,
-        ...where(z.at),
-        flight: z.flight ?? '1',
-      }),
+      item(
+        'block',
+        z.checkOnly ? 'nofly-crossed-mode' : tf ? 'nofly-crossed' : 'nofly-crossed-flat',
+        {
+          n: z.crossings,
+          ...where(z.at),
+          flight: z.flight ?? '1',
+        },
+      ),
     )
+  else if (z.curves > 0)
+    out.push(item('block', 'nofly-curve', { ...where(z.at), flight: z.flight ?? '1' }))
   // a menos da distância pedida, sem a cruzar (#139)
   if (z.near)
     out.push(
-      item('warn', 'nofly-near', {
+      item('warn', z.checkOnly ? 'nofly-near-mode' : 'nofly-near', {
         m: round1(z.near.distM),
         margin: round1(z.marginM),
         ...where(z.near.at),
@@ -901,6 +913,10 @@ function noFlyItems(c, tf) {
       }),
     )
   if (z.transit > 0) out.push(item('warn', 'nofly-transit', { n: z.transit }))
+  if (z.checkOnly) {
+    out.push(item('info', 'nofly-zones-checked', { n: z.zones, margin: round1(z.marginM) }))
+    return out
+  }
   if (z.lostHa > 0.005) out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(
     item('info', 'nofly-zones', {
@@ -918,15 +934,13 @@ function magnetometerItems(c, tf) {
   if (m.unsupportedMode) return [item('block', 'mag-mode-unsupported')]
   const out = []
   if (!tf) out.push(item('block', 'mag-needs-terrain-follow'))
-  // relevo global a baixa altura: nem a resolução nem o erro chegam
-  if (
-    c.terrainRoute?.covered &&
-    c.terrainRoute.source !== 'file' &&
-    m.altitudeM < COARSE_TERRAIN_MIN_AGL_M
-  )
-    out.push(
-      item('warn', 'mag-coarse-terrain', { h: round1(m.altitudeM), min: COARSE_TERRAIN_MIN_AGL_M }),
-    )
+  // a baixa altura segue-se um MDS: o relevo global não chega, na resolução e
+  // no erro, e um MDT não tem árvores nem linhas eléctricas (#157)
+  const low = { h: round1(m.altitudeM), min: COARSE_TERRAIN_MIN_AGL_M }
+  if (c.terrainRoute?.covered && m.altitudeM < COARSE_TERRAIN_MIN_AGL_M) {
+    if (c.terrainRoute.source !== 'file') out.push(item('warn', 'mag-coarse-terrain', low))
+    else if (c.terrainRoute.surface !== 'dsm') out.push(item('warn', 'mag-bare-terrain', low))
+  }
   const calM = m.calibration?.on && m.calibration.placed ? m.calibration.distanceM : null
   if (calM > CAL_FAR_M)
     out.push(

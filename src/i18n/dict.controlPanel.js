@@ -97,6 +97,10 @@ export default {
     en: 'Reorders by nearest neighbour starting at the base (or the 1st point)',
   },
   'cp.inspect.export': { pt: 'Exportar KMZ', en: 'Export KMZ' },
+  'cp.inspect.crossesZone': {
+    pt: 'A ligação entre dois pontos cruza uma zona a não sobrevoar: mude a ordem dos pontos, ou acrescente um que a contorne.',
+    en: 'The leg between two points crosses a no-overflight zone: change the order of the points, or add one that goes around it.',
+  },
   'cp.inspect.noTerrain': {
     pt: 'Sem relevo sob os pontos: a exportação fica disponível quando o relevo os cobrir (é descarregado automaticamente; ou importe um MDT).',
     en: 'No terrain under the points: export becomes available once terrain covers them (it downloads on its own; or import a DTM).',
@@ -627,6 +631,10 @@ export default {
   'cp.mag.calHint': {
     pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Escolha no mapa um ponto onde o campo varie pouco.',
     en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight. Fly it once per field day, and again if the sensor is remounted. Pick on the map a point where the field varies little.',
+  },
+  'cp.mag.calExport': {
+    pt: 'Exportar só o voo de calibração (KMZ)',
+    en: 'Export only the calibration flight (KMZ)',
   },
   'cp.mag.calPick': {
     pt: 'Escolher no mapa',

@@ -1773,8 +1773,17 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   troço mais curto, em vez de paragens; uma só gravação, de
   `startRecord` no primeiro waypoint a `stopRecord` no último, com um
   grupo de fotos e um de gimbal a cobrir a rota. Um prolongamento escrito
-  no painel mantém-se, e a gravação vai do primeiro ao último ponto útil.
-  O preflight avisa.
+  no painel mantém-se, e a gravação vai do primeiro ao último waypoint,
+  onde a aeronave pára (#156). O preflight avisa.
+- **Calibrações a meio das linhas (#156).** Uma linha num só troço, com mais
+  de 225 s entre o início e o fim útil, parte-se em troços iguais, com uma
+  paragem e uma calibração de uma passagem em cada divisão, sem interromper
+  a gravação. É o que os dois ficheiros do Pilot 2 com linhas longas fazem:
+  uma calibração numa linha de 256 s, duas nas de 549 a 665 s, e o maior
+  troço que sobra tem 222 s. O limite exacto está entre 222 e 256 s, e
+  usa-se o lado que calibra mais. Nas rotas que seguem um modelo do terreno,
+  partidas em muitos waypoints, o Pilot 2 não calibra a meio (linhas até
+  277 s): aqui também não, quando o relevo parte a linha.
 - **Só na área.** No corredor e na inspecção não há início e fim de linhas
   onde mandar gravar: o preflight bloqueia e a fronteira recusa
   (`pointcloud-no-lines`), até haver uma rota do Pilot 2 com a L3 num
@@ -1805,7 +1814,9 @@ duas calibrações:
 ou seja, 51 s a 6,16 m/s com 3 idas e voltas de 30 m. As calibrações
 entram na duração do KMZ, na bateria do preflight e na divisão em voos,
 como tempo fixo por voo (`pcCalibrationS`, o mesmo mecanismo do tempo
-fora das linhas do magnetómetro). Sobre os waypoints da rota de
+fora das linhas do magnetómetro). As calibrações a meio de uma linha contam
+no tempo dessa linha (`lineCalibrationsS`: uma passagem e a paragem, também
+por medir). Sobre os waypoints da rota de
 referência, o comprimento coincide (7309,3 m) e o modelo dá 1349,6 s
 contra os 1384,8 s do Pilot 2 (−2,5 %). É coerência com o comando, não
 validação: o tempo de uma calibração não foi medido em voo. O
@@ -2025,8 +2036,16 @@ de cada voo, a linha de referência nem a sobreposição. Verificações novas:
 - `mag-cal-far`: ponto de calibração a mais de 500 m da área (aviso) ou
   além do alcance visual (bloqueio). O ponto larga-se ao limpar, desenhar
   ou importar uma área.
-- `mag-coarse-terrain`: magnetómetro abaixo de 50 m sobre o relevo global.
-  Aviso.
+- `nofly-curve`: só a curva coordenada entra na zona, com os waypoints fora
+  dela (`curvedRoute`: uma parábola tangente aos dois troços, à distância do
+  amortecimento). Bloqueio.
+- `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
+  contorna as zonas; cruzá-las bloqueia (#154).
+- `route-descent-rate`: descida acima do que a aeronave faz, à parte das
+  subidas. Aviso.
+- `mag-coarse-terrain` e `mag-bare-terrain`: magnetómetro abaixo de 50 m
+  sobre o relevo global, ou sobre um ficheiro indicado como MDT, que só tem o
+  chão (#157). Aviso.
 
 Bases múltiplas, bloco a bloco (missão de área com blocos e bases,
 `blockBaseItems`; os blocos nomeados pelo voo e pelo id, «Voo B-4 (bloco
@@ -2087,7 +2106,8 @@ diferença em todos os cruzamentos a 20 %. Com o magnetómetro procura-se em
 círculo, em oito direcções fixas a 15 e a 30 m, e a altura passa a depender
 só do sítio. A margem de segurança não diminui; a altura média fica acima
 da pedida em terreno inclinado, e a tabela das linhas diz quanto. A
-tolerância da simplificação não passa de um décimo da altura nem de
+tolerância da simplificação não passa de um vigésimo da altura (as duas
+linhas de um cruzamento têm cada uma a sua, e a soma cabe no limite abaixo) nem de
 $s/2\pi$ (`magToleranceM`): é a condição $r\,\Delta h < 0{,}5$ de Reid no
 número de onda de Nyquist, $r = \pi/s$. O preflight mede a diferença em
 cada cruzamento de cada voo e avisa acima de um décimo da altura (2 m no
@@ -2258,6 +2278,10 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   bases o do pior ponto da zona de descolagem (#144). Numa área de
   2,5 × 2 km com linhas a 50 m e 30 min úteis, os voos de cada faixa
   ficam a menos de 30 % uns dos outros.
+- *Faixas sem nada em comum (#155).* Numa área estreita com as linhas em
+  diagonal, cada linha cabe inteira numa faixa e o limite não corta nenhuma.
+  A faixa de depois repete a linha da outra mais próxima da sua primeira ou
+  última (`missingLink`), com a sobreposição entre voos ligada.
 - *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
   útil, como por «Linhas».
 
@@ -2275,7 +2299,11 @@ de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
 (`withCalibration`), ficam inteiros no primeiro voo, e com seguimento de
 terreno os seus pontos sobem a diferença entre a altura de calibração e a
 do levantamento, e a descida reparte-se por toda a ligação até à primeira
-linha (#144). A manobra dá os quatro rumos e as inclinações das curvas nos
+linha (#144). Se a ligação for curta para a descida máxima da aeronave (com
+10 % de folga), a descida começa nos últimos lados da figura (#155). A altura
+pedida é a máxima sobre o relevo: a figura fica entre ela e a do
+levantamento. Para os outros dias de campo exporta-se a figura sozinha
+(`buildCalibrationExport`): os voos do levantamento não mudam. A manobra dá os quatro rumos e as inclinações das curvas nos
 dois sentidos; não dá inclinações comandadas, que o WPML não tem.
 
 **Linhas nos dois sentidos (#147).** Opcional (`withReciprocal`): a segunda
@@ -2316,7 +2344,7 @@ tratada.
 | Lado mínimo do mosaico | 10 m | geo.js |
 | Zona a não sobrevoar: distância / faixa sem linhas / anel do contorno | 10 m (1 a 500) / 1,3·m + prolongamento / 1,3·m, sem cruzar 1,05·m | noFly.js |
 | Velocidade validada com o magnetómetro | 10 m/s (aviso acima) | magnetometer.js (`MAG_VALIDATED_SPEED`) |
-| L3: prolongamento mínimo / intervalo das fotos / calibração do IMU | 30 m / 2,00099945068359 s / 3 × 30 m, 2 por voo | drones.js (`acquisition.wpml`), pointCloud.js |
+| L3: prolongamento mínimo / intervalo das fotos / calibração do IMU | 30 m / 2,00099945068359 s / 3 × 30 m, 2 por voo, e 1 × 30 m a meio de linhas de mais de 225 s | drones.js (`acquisition.wpml`), pointCloud.js |
 | Lado por bateria: tecto / piso / arredondamento | distância VLOS da aeronave, ou o valor escrito (≥100) / 50 m / 10 m | defaults.js (`maxSideFor`), geo.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |

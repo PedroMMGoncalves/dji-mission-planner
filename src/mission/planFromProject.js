@@ -216,7 +216,7 @@ export function planMissionFromProject(
             cellSideM: tileSide,
             waypointStops: params.waypointStops,
             lineChangeS,
-            ...(params.pcCoreMarks ? { coreMarks: true } : {}),
+            ...(params.pcCoreMarks ? { coreMarks: true, coreBreakM: params.pcBreakM ?? null } : {}),
           }),
           calibrationFor(params, sensor.type),
           { speed, lineChangeS },

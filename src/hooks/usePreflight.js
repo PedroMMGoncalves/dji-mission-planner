@@ -19,21 +19,29 @@ import {
   angleToStrike,
   controlCrossings,
   flightGroups,
+  MAG_TURN_DAMPING_M,
+  isLineSurvey,
   isMagnetometer,
   lineTable,
+  magCornerDampingM,
   reciprocalState,
   timeModelFor,
 } from '../mission/magnetometer.js'
 import * as turf from '@turf/turf'
-import { FOCUS_MAX_PITCH } from '../utils/exporters.js'
+import { FOCUS_MAX_PITCH, coordinatedTurnAt } from '../utils/exporters.js'
 import { distanceToArea } from '../utils/geo.js'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
-import { CALIBRATIONS_PER_FLIGHT, calibrationS, pointCloudPhotos } from '../mission/pointCloud.js'
+import {
+  CALIBRATIONS_PER_FLIGHT,
+  calibrationS,
+  pointCloudPhotos,
+  pointCloudTurnM,
+} from '../mission/pointCloud.js'
 import { crossingHeights, crossingLimitM, magToleranceM } from '../mission/magHeights.js'
-import { noFlyStripM, routeCrossings, routeTooClose } from '../mission/noFly.js'
+import { noFlyCheck, noFlyStripM } from '../mission/noFly.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
   motionBlur,
@@ -79,7 +87,7 @@ export function usePreflight({
   const { faceConfig, facePlan } = face
   const { inspectPoints } = inspect
   const { split } = geom
-  const { terrain, terrainFollow, handleLoadTerrain, terrainCovers } = terrainState
+  const { terrain, terrainFollow, handleLoadTerrain, terrainCovers, demSurface } = terrainState
   const {
     corridorRoute: corridorPlan,
     corridorTerrain,
@@ -182,11 +190,13 @@ export function usePreflight({
       covered,
       status: terrain.status,
       source: terrain.data?.source ?? null,
+      // o ficheiro importado é um MDT (só o chão) ou um MDS
+      surface: terrain.data?.source === 'file' ? (demSurface ?? 'dtm') : null,
       // o texto traduzido: o preflight só o mostra
       error: terrain.error ? terrainErrorText(terrain.error, t) : null,
       fromFile: Boolean(terrain.fromFile),
     }
-  }, [view3d, terrain, t])
+  }, [view3d, terrain, demSurface, t])
 
   // Inclinacao do gimbal pedida fora do que o payload alcanca (a exportacao
   // recorta; aqui avisa-se do valor pedido), no modo activo e nos pontos de
@@ -492,37 +502,35 @@ export function usePreflight({
   const noFly = useMemo(() => {
     const z = geom.noFly
     if (!z?.zones?.length) return null
-    const wps = view3d?.waypoints ?? planOk?.waypoints ?? null
-    const starts = [0, ...(view3d?.breaks ?? [])]
-    let crossings = 0
-    let at = null
-    let index = null
-    let transit = 0
-    let near = null
-    const basePts = areaBasePoint ? [areaBasePoint] : []
-    starts.forEach((from, k) => {
-      const flight = wps ? wps.slice(from, starts[k + 1] ?? wps.length) : []
-      const r = routeCrossings(flight, z.zones)
-      crossings += r.n
-      if (r.at && !at) {
-        at = r.at
-        index = from + r.index
-      }
-      const close = routeTooClose(flight, z.zones, z.marginM)
-      if (close && (!near || close.distM < near.distM))
-        near = { ...close, index: from + close.index }
-      const block = blocks?.filter((b) => b.waypoints?.length > 0)[k]
-      const baseId = block ? baseLayout?.byBlock?.[block.id]?.baseId : null
-      const base =
+    // nos outros modos a rota não se desvia das zonas: só se verifica (#154)
+    const isArea = missionMode === 'area'
+    const wps = view3d?.waypoints ?? (isArea ? planOk?.waypoints : null) ?? null
+    const own = blocks?.filter((b) => b.waypoints?.length > 0)
+    const baseOf = (k) => {
+      if (missionMode === 'corridor') return corridorBase?.point ?? null
+      if (missionMode === 'circular') return circularBase?.point ?? null
+      if (!isArea) return null
+      const baseId = own?.[k] ? baseLayout?.byBlock?.[own[k].id]?.baseId : null
+      return (
         (baseId != null ? baseLayout?.bases?.find((s) => s.id === baseId)?.point : null) ??
-        basePts[0] ??
+        areaBasePoint ??
         null
-      if (base && flight.length > 0) {
-        transit += routeCrossings([base, flight[0]], z.zones).n
-        transit += routeCrossings([flight[flight.length - 1], base], z.zones).n
-      }
+      )
+    }
+    // as curvas coordenadas cortam os cantos (as mesmas da exportação)
+    const line = isLineSurvey(sensor.type)
+    const maxM = !isArea ? null : line ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor)
+    const cornerM = line ? magCornerDampingM(params.overshoot) : null
+    const { crossings, curves, at, index, transit, near } = noFlyCheck(z, wps, {
+      breaks: view3d?.breaks ?? null,
+      baseOf,
+      dampingAt: maxM
+        ? (flight, i) => coordinatedTurnAt(flight, i, maxM, cornerM)?.damping ?? 0
+        : null,
     })
     return {
+      checkOnly: !isArea,
+      curves,
       zones: z.zones.length,
       marginM: z.marginM,
       stripM: noFlyStripM(z.marginM, params.overshoot),
@@ -541,6 +549,10 @@ export function usePreflight({
     }
   }, [
     geom.noFly,
+    missionMode,
+    corridorBase,
+    circularBase,
+    sensor,
     view3d,
     planOk,
     blocks,

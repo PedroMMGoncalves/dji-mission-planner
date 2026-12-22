@@ -12,7 +12,9 @@ import {
   triggerRangesForLines,
 } from '../utils/geo.js'
 import { areaExportName, flightFiles } from './flightFiles.js'
+import { calibrationPlan } from './magnetometer.js'
 import { safetyParams } from './safety.js'
+import { planTerrainFollow } from './terrainFollow.js'
 
 /** Copia `pw` com o gimbal a −90° no waypoint `at` (fundindo a entrada existente). */
 export function withNadirPitch(pw, at) {
@@ -67,6 +69,23 @@ export function buildAreaExport({ fixedHeadingDeg = null, ...args }) {
       perWaypoint: withFixedHeading(b.perWaypoint, b.waypoints?.length ?? 0, h),
     })) ?? null
   return { params, blocks }
+}
+
+/**
+ * O KMZ da figura de calibração sozinha (calibrationPlan), com os mesmos
+ * parâmetros da missão. Precisa do relevo; null sem ele ou sem figura.
+ * @param {any} args os de buildAreaExport
+ * @param {{calibration: any, terrain: any, name: string, tf: any}} o `tf`: as opções
+ *   de planTerrainFollow, com a cota da base de onde se descola (`refElev`)
+ */
+export function buildCalibrationExport(args, { calibration, terrain, name, tf }) {
+  if (!calibration || !terrain) return null
+  const { speed, lineChangeS } = args
+  const plan = calibrationPlan(calibration, { speed, lineChangeS })
+  const terrainResult = planTerrainFollow(terrain, plan, { ...tf, blocks: null })
+  if (terrainResult.error) return null
+  const { params } = buildAreaExport({ ...args, plan, terrainResult, blocks: null, layout: null })
+  return { ...params, name }
 }
 
 /** As acções por waypoint com o rumo `h` em todos os `n` waypoints (as acções ficam). */
@@ -124,7 +143,7 @@ function buildAreaExportBase({
   // inversões, e as paragens intermédias com 'all'), sobre a rota 3D quando
   // há seguimento de terreno, e sem o trânsito até à base, que o Pilot 2 não
   // conta na rota.
-  const durationFor = (wps, lines, perLine) =>
+  const durationFor = (wps, lines, perLine, perWaypoint = null) =>
     stripRouteStats(wps, {
       speed,
       lineCount: lines.length,
@@ -132,6 +151,7 @@ function buildAreaExportBase({
       waypointStops,
       lineChangeS,
       lines,
+      perWaypoint,
     }).flightTimeS
   const routeWps = terrainOk ? terrainResult.waypoints : plan.waypoints
   const routePerLine = terrainOk ? terrainResult.perLine : (plan.perLine ?? null)
@@ -167,7 +187,7 @@ function buildAreaExportBase({
     durationS:
       !terrainOk && Number.isFinite(plan.stats?.flightTimeS)
         ? plan.stats.flightTimeS
-        : durationFor(routeWps, plan.lines, routePerLine),
+        : durationFor(routeWps, plan.lines, routePerLine, routePw),
     // pontos intermédios sem paragem (null = todos param, como sempre)
     passThrough: passThroughFor(
       groups(plan.lines, routePerLine),
@@ -195,7 +215,7 @@ function buildAreaExportBase({
       triggerRanges: triggerRangesForLines(b.lines, b.perLine ?? null, b.perLink ?? null, {
         maxLinkM,
       }),
-      durationS: durationFor(b.waypoints, b.lines, b.perLine ?? null),
+      durationS: durationFor(b.waypoints, b.lines, b.perLine ?? null, b.perWaypoint ?? null),
       passThrough: passThroughFor(
         groups(b.lines, b.perLine ?? null),
         b.perLink ?? null,

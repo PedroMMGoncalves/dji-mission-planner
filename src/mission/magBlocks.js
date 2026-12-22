@@ -29,7 +29,7 @@ import {
 } from '../utils/geo.js'
 import { decomposeCells, orderCells, STRIP_OVERLAP_EPS_M } from '../utils/gridRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
-import { pickReferenceLine } from './magnetometer.js'
+import { flightGroups, lineTable, pickReferenceLine } from './magnetometer.js'
 
 /**
  * Quanto cada pedaço de linha passa para lá de um limite interior: a janela
@@ -317,10 +317,26 @@ export function cutIntoStrips(
     }
     // junta os pedaços curtos ao vizinho (o de antes, ou o de depois)
     while (parts.length > 1) {
-      const i = parts.findIndex((p) => p.hi - p.lo < minPiece)
+      const i = parts.findIndex((p) => !p.done && p.hi - p.lo < minPiece)
       if (i < 0) break
       const j = i > 0 ? i - 1 : i + 1
       const into = parts[j]
+      // se a faixa ficasse maior do que o alcance visual admite, o pedaço
+      // curto cresce até ao mínimo à custa do vizinho (#155)
+      const more = minPiece - (parts[i].hi - parts[i].lo)
+      const joined = Math.max(into.hi, parts[i].hi) - Math.min(into.lo, parts[i].lo)
+      if (maxM > 0 && joined > maxM && into.hi - into.lo - more >= minPiece) {
+        if (j < i) {
+          into.hi -= more
+          parts[i].lo = into.hi
+        } else {
+          into.lo += more
+          parts[i].hi = into.lo
+        }
+        // o mínimo ao milímetro, para o arredondamento não o repetir
+        parts[i].done = true
+        continue
+      }
       into.lo = Math.min(into.lo, parts[i].lo)
       into.hi = Math.max(into.hi, parts[i].hi)
       parts = parts.filter((_, q) => q !== i)
@@ -670,13 +686,17 @@ export function stripBlocks(plan, opts) {
           ties: Array.from({ length: plan.lines.length - tieFrom }, (_, i) => tieFrom + i),
         },
       ]
-  const out = []
-  strips.forEach((s, k) => {
+  /** Linhas de outra faixa que cada faixa repete, à cabeça e no fim. */
+  const extra = strips.map(() => ({ first: [], last: [] }))
+  const cutStrip = (s, k) => {
     const idx = [
       ...(k === 0 ? Array.from({ length: cal }, (_, i) => i) : []),
+      ...extra[k].first,
       ...s.lines,
+      ...extra[k].last,
       ...s.ties,
     ]
+    const repeated = [...extra[k].first, ...extra[k].last]
     const nCal = k === 0 ? cal : 0
     const sub = {
       lines: idx.map((i) => plan.lines[i]),
@@ -684,7 +704,8 @@ export function stripBlocks(plan, opts) {
       ...(k === 0 && plan.reciprocalOf
         ? { keepFirst: plan.reciprocalOf.map((i) => plan.lines[i]) }
         : {}),
-      ...(s.ties.length ? { tieStartLine: nCal + s.lines.length } : {}),
+      ...(repeated.length ? { repeatLines: repeated.map((i) => plan.lines[i]) } : {}),
+      ...(s.ties.length ? { tieStartLine: nCal + repeated.length + s.lines.length } : {}),
     }
     const subOpts = {
       ...opts,
@@ -694,17 +715,67 @@ export function stripBlocks(plan, opts) {
       clipSingle: strips.length > 1,
       referenceLine: opts.referenceLine != null ? pickReferenceLine(sub) : null,
     }
-    const cut = balanced(sub, subOpts)
-    for (const b of cut ?? []) {
-      out.push({
-        ...b,
-        id: out.length + 1,
-        strip: k + 1,
-        ...(Array.isArray(b.controlPlanLines)
-          ? { controlPlanLines: b.controlPlanLines.map((i) => idx[i]) }
-          : {}),
-      })
+    return (balanced(sub, subOpts) ?? []).map((b) => ({
+      ...b,
+      strip: k + 1,
+      ...(Array.isArray(b.controlPlanLines)
+        ? { controlPlanLines: b.controlPlanLines.map((i) => idx[i]) }
+        : {}),
+    }))
+  }
+  const cuts = strips.map(cutStrip)
+  const numbered = () => cuts.flat().map((b, i) => ({ ...b, id: i + 1 }))
+  let out = numbered()
+  // Numa área estreita com as linhas em diagonal, cada linha cabe numa só
+  // faixa e nada liga as faixas vizinhas: a de depois repete uma linha da
+  // outra, a mais próxima, como a sobreposição entre voos (#155)
+  if (opts.overlapLines > 0 && strips.length > 1 && plan.lines.length <= MAX_LINKED_LINES)
+    for (let n = 1; n < strips.length; n++) {
+      const link = missingLink(plan, strips, out, opts.overshootM ?? 0)
+      if (!link) break
+      extra[link.strip][link.at].push(link.line)
+      cuts[link.strip] = cutStrip(strips[link.strip], link.strip)
+      out = numbered()
+    }
+  return out.length ? out : null
+}
+
+/** Acima disto a ligação entre voos não se verifica (o preflight também não). */
+const MAX_LINKED_LINES = 8000
+
+/**
+ * A linha que liga dois grupos de voos sem nada em comum (flightGroups): das
+ * linhas de uma faixa de um grupo, a mais próxima da primeira ou da última
+ * linha de uma faixa de outro, de preferência com CONTROL_MIN_M úteis.
+ * Repete-a a faixa que se voa depois. Null com os voos todos ligados.
+ */
+function missingLink(plan, strips, blocks, overshootM) {
+  const groups = flightGroups(lineTable(plan, { blocks, overshootM }))
+  if (groups.length < 2) return null
+  const first = new Set(groups[0])
+  const inFirst = strips.map((_, k) =>
+    blocks.some((b) => b.strip === k + 1 && first.has(String(b.id))),
+  )
+  const mid = (i) => {
+    const [a, b] = plan.lines[i]
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  }
+  let best = null
+  strips.forEach((later, k) => {
+    for (let e = 0; e < k; e++) {
+      if (inFirst[e] === inFirst[k]) continue
+      for (const line of strips[e].lines) {
+        const useful = shortDistM(...plan.lines[line]) - 2 * overshootM
+        const penalty = useful >= CONTROL_MIN_M ? 0 : 1e6
+        for (const [at, end] of [
+          ['first', later.lines[0]],
+          ['last', later.lines[later.lines.length - 1]],
+        ]) {
+          const d = shortDistM(mid(line), mid(end)) + penalty
+          if (!best || d < best.d) best = { d, strip: k, line, at }
+        }
+      }
     }
   })
-  return out.length ? out : null
+  return best
 }

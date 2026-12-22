@@ -364,6 +364,18 @@ export function withCalibration(plan, cal, { speed, lineChangeS }) {
 }
 
 /**
+ * A figura de calibração sozinha, como um plano: um voo à parte, para os dias
+ * de campo a seguir ao primeiro (#155). O corte dos voos do levantamento não
+ * muda, o que não acontecia ligando e desligando a calibração da missão.
+ * @param {{legs: number[][][], raiseM: number}} cal
+ * @param {{speed: number, lineChangeS: number|null}} time
+ */
+export function calibrationPlan(cal, time) {
+  const empty = { lines: [], waypoints: [], stats: { totalLineLengthM: 0 } }
+  return withCalibration(empty, cal, time)
+}
+
+/**
  * LINHAS NOS DOIS SENTIDOS (#147): a segunda e a terceira linhas do plano
  * voam-se primeiro ao contrário, à cabeça (depois da figura de calibração,
  * se a houver), e a seguir no seu sítio e sentido. A diferença entre as duas

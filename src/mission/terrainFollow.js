@@ -132,6 +132,9 @@ export function mergePhotoWaypoints(res, plan) {
     }
     const merged = [...tf]
     planPts.forEach((p, k) => {
+      // com o relevo a partir a linha, o Pilot 2 não a interrompe para
+      // calibrar o IMU da L3 (#156): só nas linhas de um troço só
+      if (planPw[k]?.pointCloud === 'calibrate' && tf.length > 2) return
       const s = along(p)
       const near = merged.find((m) => Math.abs(m.s - s) < 0.5)
       if (near) {
@@ -151,15 +154,41 @@ export function mergePhotoWaypoints(res, plan) {
 }
 
 /**
- * Sobe `raiseM` os pontos das primeiras `n` linhas de um resultado (no
+ * A maior altura sobre o terreno (m) dos pontos `pts`, amostrada a passos de
+ * 10 m; -Infinity sem relevo.
+ */
+function highestAglM(pts, terrain, refElev) {
+  let max = -Infinity
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]]
+    const d = Math.hypot((b[0] - a[0]) * metersPerDegLon(a[1]), (b[1] - a[1]) * M_PER_DEG_LAT)
+    const k = Math.max(1, Math.ceil(d / 10))
+    for (let j = 0; j <= k; j++) {
+      const t = j / k
+      const g = terrain.elevationAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+      if (Number.isFinite(g)) max = Math.max(max, refElev + a[2] + (b[2] - a[2]) * t - g)
+    }
+  }
+  return max
+}
+
+/**
+ * Sobe `raise` os pontos das primeiras `n` linhas de um resultado (no
  * lugar) e reparte a descida pela ligação até à linha seguinte: toda no
  * primeiro troço dava 7 m/s de descida onde a ligação inteira pedia 2 (#144).
+ * A figura não passa da altura pedida sobre o relevo (a subida conta-se por
+ * cima do seguimento de terreno, que já anda acima da altura nominal), e a
+ * descida começa a tempo: com a ligação curta demais para `descentPerM`
+ * (metros por metro voado), começa ainda na figura (#155).
  */
-function raiseFirstLines(res, n, raiseM) {
+function raiseFirstLines(res, n, { raiseM: asked, agl, terrain, refElev, descentPerM }) {
   if (!Array.isArray(res?.waypoints) || !Array.isArray(res.perLine)) return
   let count = 0
   for (let i = 0; i < n && i < res.perLine.length; i++) count += res.perLine[i]
   const up = (w, m) => [w[0], w[1], Math.round((w[2] + m) * 10) / 10]
+  const over = highestAglM(res.waypoints.slice(0, count), terrain, refElev) - agl
+  const raiseM = Math.max(0, asked - Math.max(0, over))
+  const base = res.waypoints
   // os pontos da ligação, do fim da calibração ao início da primeira linha
   const link = res.perLink?.[n] ?? 0
   const path = res.waypoints.slice(count - 1, count + link + 1)
@@ -178,6 +207,15 @@ function raiseFirstLines(res, n, raiseM) {
     if (i < count) return up(w, raiseM)
     return i < count + link ? up(w, raiseM * (1 - along[i - count + 1] / total)) : w
   })
+  // de trás para a frente, a partir da primeira linha do levantamento: cada
+  // ponto só tão alto quanto a descida até ao seguinte permite
+  if (!(descentPerM > 0) || descentPerM === Infinity) return
+  for (let i = Math.min(count + link, base.length - 1) - 1; i >= 0; i--) {
+    const [a, b] = [res.waypoints[i], res.waypoints[i + 1]]
+    const d = Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * M_PER_DEG_LAT)
+    const top = Math.max(base[i][2], b[2] + descentPerM * d)
+    if (a[2] > top) res.waypoints[i] = [a[0], a[1], Math.floor(top * 10) / 10]
+  }
 }
 
 /**
@@ -223,6 +261,9 @@ export function planTerrainFollow(
     linkVia = null,
     // uma só superfície de altura para linhas e controlo (terrainFollowLines)
     disc = false,
+    // o que a aeronave pode descer por metro voado, para a saída da figura de
+    // calibração (raiseFirstLines)
+    descentPerM = Infinity,
   },
 ) {
   const refElev = Number.isFinite(refGiven)
@@ -247,7 +288,15 @@ export function planTerrainFollow(
   // primeira linha do levantamento fica à altura do levantamento
   const cal = plan.calLines > 0 && plan.calRaiseM > 0 ? plan : null
   const figure = cal ? (cal.calFigure ?? cal.calLines) : 0
-  if (cal) raiseFirstLines(res, figure, cal.calRaiseM)
+  const raise = (r, ref) =>
+    raiseFirstLines(r, figure, {
+      raiseM: cal.calRaiseM,
+      agl,
+      terrain,
+      refElev: ref,
+      descentPerM,
+    })
+  if (cal) raise(res, refElev)
   let blocks3 = blocks ? regroupTerrainBlocks(res, blocks) : null
   // Voos com linhas repetidas (a sobreposição entre voos e a linha de
   // referência de um levantamento magnético) não são fatias contíguas do
@@ -272,7 +321,7 @@ export function planTerrainFollow(
         }),
         blocks[i],
       )
-      if (cal && blocks[i].lines[0] === plan.lines[0]) raiseFirstLines(own, figure, cal.calRaiseM)
+      if (cal && blocks[i].lines[0] === plan.lines[0]) raise(own, r)
       for (const w of own.warnings ?? []) if (!warnings.includes(w)) warnings.push(w)
       return { ...regroupTerrainBlocks(own, [blocks[i]])[0], refElev: r }
     })

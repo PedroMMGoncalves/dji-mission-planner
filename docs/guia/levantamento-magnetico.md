@@ -7,7 +7,7 @@ Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matric
 ## O que o sensor impõe
 
 - **Não há câmara.** O painel deixa de mostrar sobreposições e disparo; fica o espaçamento entre linhas.
-- **Seguimento de terreno obrigatório.** Vem ligado; sem «Seguir terreno», a exportação fica bloqueada. Abaixo de 50 m use um MDT local: o preflight avisa se estiver sobre o relevo global.
+- **Seguimento de terreno obrigatório.** Vem ligado; sem «Seguir terreno», a exportação fica bloqueada. Abaixo de 50 m use um MDS local, que tem as árvores e as linhas eléctricas: o preflight avisa se estiver sobre o relevo global ou sobre um ficheiro marcado como MDT.
 - **Linhas e controlo à mesma altura.** Em terreno inclinado a rota sobe com o ponto mais alto à volta, e a altura média fica acima da pedida. O preflight avisa se uma linha e uma linha de controlo se cruzarem a alturas diferentes.
 - **Sem paragens nas linhas.** A aeronave faz curvas suaves e só pára no primeiro e no último ponto do voo.
 - **Prolongamento das linhas.** O processamento corta o início e o fim de cada linha. O campo «Corte nos extremos» (2 s por omissão) define quanto: a 10 m/s, cada linha prolonga-se 20 m para lá da área em cada extremo.
@@ -58,7 +58,9 @@ O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado lev
 
 Vem ligado. Carregue em «Escolher no mapa» para marcar o centro (Esc cancela). É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves, voado à cabeça do primeiro voo.
 
-- Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Num segundo voo do mesmo dia, desligue-o.
+- Faça-o uma vez por dia de campo, e de novo se desmontar o sensor.
+- Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)» e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam.
+- Com o ponto muito perto da primeira linha, os últimos lados do oito já descem para o levantamento. A 250 m ou mais ficam à altura pedida.
 - O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
 - Escolha um ponto onde o campo magnético varie pouco.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.

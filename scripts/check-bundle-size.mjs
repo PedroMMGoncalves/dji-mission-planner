@@ -134,7 +134,11 @@ import { fileURLToPath } from 'node:url'
 // 2905 → 2915 com a segunda revisão (#74, #150, #152; Dezembro de 2026): os
 // valores da P1 e da L3 no Matrice 400, a focagem da P1, o intervalo das fotos
 // da L3 e os avisos novos em PT/EN. 9 KB medidos; nenhuma dependência nova.
-const BUDGET_KB = 2915
+// 2915 → 2930 com a terceira revisão (#153 a #158; Dezembro de 2026): a
+// verificação das zonas em todos os modos e nas curvas, a figura de calibração
+// à parte, a ligação entre faixas, as calibrações da L3 a meio das linhas e os
+// textos PT/EN. Nenhuma dependência nova.
+const BUDGET_KB = 2930
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
