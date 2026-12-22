@@ -218,10 +218,18 @@ function transitItems(c) {
  */
 function returnItems(c) {
   const r = c.returnClearance
-  if (!r || !(r.minM < CLEARANCE_WARN_M)) return []
+  if (!r) return []
+  // relevo em falta debaixo de um regresso: a folga não se conhece. Calado
+  // quando o trânsito do fim já o diz (transit-holes)
+  const holes =
+    r.noData > 0 && !(c.transitClearance?.noData > 0)
+      ? [item('warn', 'return-holes', { flight: r.noDataFlight ?? '1' })]
+      : []
+  if (!Number.isFinite(r.minM) || !(r.minM < CLEARANCE_WARN_M)) return holes
   const t = c.transitClearance
-  if (t?.at?.leg === 'back' && Number.isFinite(t.minM) && t.minM <= r.minM + 0.5) return []
+  if (t?.at?.leg === 'back' && Number.isFinite(t.minM) && t.minM <= r.minM + 0.5) return holes
   return [
+    ...holes,
     item('warn', r.minM < 0 ? 'return-collision' : 'return-low', {
       m: round1(Math.abs(r.minM)),
       flight: r.flight ?? '1',
@@ -790,6 +798,7 @@ export function preflightPlan(c) {
   out.push(...wpmlVersionItems(c))
   out.push(...customEnumItems(c))
   out.push(...pairItems(c))
+  out.push(...pointCloudItems(c))
   out.push(...magnetometerItems(c, true))
   out.push(item('info', 'heights-relative'))
   return out
@@ -845,6 +854,7 @@ function pairItems(c) {
   const p = c.pair
   if (!p) return []
   const who = { aircraft: p.aircraft ?? '', payload: p.payload ?? '' }
+  if (p.focus) return [item(p.focus === 'unset' ? 'warn' : 'info', `p1-focus-${p.focus}`)]
   if (p.blocked) return [item('block', 'pair-blocked', who)]
   if (!p.standIn) return []
   const said = { ...who, standIn: p.standIn }
@@ -1007,7 +1017,8 @@ function magDesignItems(m) {
     out.push(item('warn', 'mag-control-few', { n: m.underCrossed, total: m.surveyLines }))
   if (m.flightGroups > 1)
     out.push(item('warn', 'mag-flights-unlinked', { n: m.flights, groups: m.flightGroups }))
-  if (m.reciprocalMissing) out.push(item('warn', 'mag-reciprocal-missing'))
+  if (m.reciprocal === 'missing') out.push(item('warn', 'mag-reciprocal-missing'))
+  if (m.reciprocal === 'split') out.push(item('warn', 'mag-reciprocal-split'))
   if (!m.margin) out.push(item('info', 'mag-edge'))
   // voo de calibração: pedido sem ponto, pedido num mosaico (onde não
   // entra), ou no plano
@@ -1076,10 +1087,20 @@ function customEnumItems(c) {
 function pointCloudItems(c) {
   const p = c.pointCloud
   if (!p) return []
+  // fora da área não há início e fim de linhas onde mandar gravar (#152)
+  if (p.unsupportedMode) return [item('block', 'pointcloud-area-only')]
   if (p.missing.length > 0)
     return [item('block', 'pointcloud-unconfirmed', { settings: p.missing.join(', ') })]
   const out = []
   if (!p.imuCalibration) out.push(item('warn', 'pointcloud-imu-off'))
+  if (p.photos?.short)
+    out.push(
+      item('warn', 'pointcloud-photo-overlap', {
+        pct: Math.round(p.photos.overlapPct),
+        asked: Math.round(p.photos.askedPct),
+        vmax: (Math.floor(p.photos.maxSpeed * 10) / 10).toFixed(1),
+      }),
+    )
   if (p.wpmlReference && p.wpmlVersion && p.wpmlVersion !== p.wpmlReference)
     out.push(item('warn', 'pointcloud-wpml-version', { v: p.wpmlVersion, ref: p.wpmlReference }))
   out.push(

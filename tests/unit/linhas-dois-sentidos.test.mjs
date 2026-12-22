@@ -9,10 +9,12 @@ import {
   isLineSurvey,
   isMagnetometer,
   lineTable,
+  reciprocalState,
   sensorParams,
   timeModelFor,
   withReciprocal,
 } from '../../src/mission/magnetometer.js'
+import { preflightArea } from '../../src/mission/preflight.js'
 import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
 import { SENSOR_CAPS, sensorCaps } from '../../src/data/sensorTypes.js'
 import { PAYLOADS } from '../../src/data/drones.js'
@@ -22,13 +24,13 @@ import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 
 const kx = metersPerDegLon(38)
 const P = (x, y) => [-8 + x / kx, 38 + y / M_PER_DEG_LAT]
-const survey = (mode, params = {}, [w, h] = [2500, 2000]) =>
+const survey = (mode, params = {}, [w, h] = [2500, 2000], usefulMin = 30) =>
   planMissionFromProject(
     {
       drone: { aircraftId: 'M300RTK', payloadId: 'R3' },
       ring: [P(0, 0), P(w, 0), P(w, h), P(0, h)],
       params: { altitude: 50, manualSpacing: 50, angle: 90, magReciprocal: true, ...params },
-      battery: { usefulMin: 30 },
+      battery: { usefulMin },
       split: { mode },
     },
     { vlosM: 1000 },
@@ -97,6 +99,44 @@ describe('linhas nos dois sentidos', () => {
     const seg = (y) => [P(0, y), P(500, y)]
     const same = { lines: [seg(0), seg(50), seg(100)], stats: {} }
     expect(withReciprocal(same, true, { speed: 10, lineChangeS: 41 })).toBe(same)
+  })
+})
+
+describe('os dois sentidos no mesmo voo (#152)', () => {
+  it('equilibrar os voos não tira a passagem normal do primeiro; se não couber, diz-se', () => {
+    let split = 0
+    let ok = 0
+    for (const [w, h] of [
+      [1500, 1000],
+      [1000, 2000],
+      [2500, 1800],
+      [4000, 1600],
+    ])
+      for (const mode of ['lines', 'blocks'])
+        for (const battery of [15, 20, 30]) {
+          const m = survey(mode, {}, [w, h], battery)
+          const rows = table(m)
+          const first = rows[0].flight
+          const pairs = rows.filter(
+            (r) =>
+              r.type === 'reciprocal' &&
+              rows.some(
+                (x) => x.type === 'line' && x.planLine === r.planLine && x.flight === first,
+              ),
+          )
+          const state = reciprocalState(m.planOk, rows)
+          expect(state).toBe(pairs.length ? null : 'split')
+          if (state) split += 1
+          else ok += 1
+        }
+    expect(ok).toBeGreaterThan(split)
+    expect(reciprocalState({}, [])).toBe('missing')
+    const item = preflightArea({
+      plan: survey('none').planOk,
+      terrainFollow: { enabled: true },
+      magnetometer: { altitudeM: 50, spacingM: 50, overshootM: 20, reciprocal: 'split' },
+    }).map((i) => i.code)
+    expect(item).toContain('mag-reciprocal-split')
   })
 })
 

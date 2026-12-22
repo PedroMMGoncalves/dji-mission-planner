@@ -157,8 +157,8 @@ export const ALLOW = {
     'actionActuatorFuncParam/gimbalHeadingYawBase@gimbalRotate': {
       // so na L3: noutra camera continua a ser o erro E1 da revisao
       aircraft: {
-        why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): em todos os gimbalRotate da L3',
-        payload: [117],
+        why: 'rota de area do Pilot 2 no Matrice 400 com a Zenmuse L3 (WPML 1.0.6, #77, docs/VALIDACAO.md 5.5): em todos os gimbalRotate da L3; e no grupo de arranque da P1 no mesmo Matrice 400 (#74)',
+        payload: [117, 50],
       },
     },
     'payloadParam/scanningMode': {

@@ -1788,7 +1788,13 @@ function reversePart(p) {
     waypoints: [...p.waypoints].reverse(),
   }
   if (Array.isArray(p.perLine)) out.perLine = [...p.perLine].reverse()
-  if (Array.isArray(p.perWaypoint)) out.perWaypoint = [...p.perWaypoint].reverse()
+  // o início útil de uma linha voada ao contrário é o fim da outra (a L3
+  // gravava as viragens em vez das linhas, #152)
+  const swap = { start: 'end', end: 'start' }
+  if (Array.isArray(p.perWaypoint))
+    out.perWaypoint = [...p.perWaypoint]
+      .reverse()
+      .map((m) => (m?.pointCloud ? { ...m, pointCloud: swap[m.pointCloud] } : m))
   return out
 }
 
@@ -2333,6 +2339,23 @@ export function splitIntoBlocks(plan, options) {
   perLineAll.forEach((n) => offsets.push(offsets[offsets.length - 1] + n))
   // linhas de controlo voo a voo: os troços que cruzam as linhas do voo,
   // a começar pelo extremo mais próximo do fim da última linha
+  if (ownTies && blocks.length === 1 && !clipSingle && exact) {
+    // o controlo inteiro pode não caber onde o cortado cabia: dois voos em
+    // vez de um que passa da bateria (#152)
+    const whole =
+      measuredLinesTimeS(plan.lines, { speed: v, lineChangeS }) +
+      selfTransitM(plan.lines, basePoints) / v +
+      zoneS
+    if (whole > budget + refS && surveyOf(blocks[0].lines).length >= 4)
+      for (const f of [0.95, 0.9, 0.8, 0.7, 0.6, 0.5]) {
+        const two = splitIntoBlocks(plan, {
+          ...options,
+          batteryMin: batteryMin * f,
+          clipSingle: true,
+        })
+        if (two?.length > 1) return two
+      }
+  }
   if (ownTies && blocks.length === 1 && !clipSingle) {
     // #103: um só voo é o plano tal como está, e é o plano que a exportação
     // escreve: as linhas de controlo inteiras, pela ordem do plano
@@ -2401,7 +2424,9 @@ export function splitIntoBlocks(plan, options) {
       timeS: flightTimeS + b.transitS,
       // #94: o trânsito estimado na divisão e o tempo fixo de descolagem e
       // aterragem, para quem soma o que o voo gasta fora da rota
-      ...(exact ? { selfTransitS: selfTransitM(b.lines, basePoints) / v, overheadS: fixedS } : {}),
+      ...(exact ? { selfTransitS: selfTransitM(b.lines, basePoints) / v } : {}),
+      // (também a calibração do IMU da L3, sem o modelo medido, #152)
+      ...(exact || fixedS > 0 ? { overheadS: fixedS } : {}),
       ...extra,
       ...(ownTies
         ? { ownLines: true, controlFrom: b.controlFrom, controlPlanLines: b.controlPlanLines }

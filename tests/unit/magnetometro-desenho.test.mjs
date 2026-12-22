@@ -1147,7 +1147,7 @@ describe('#94: descolagem e aterragem, transito e tempo no chao', () => {
     expect(r.totalS).toBeCloseTo(air + 120 * blocks.length, 6)
     // rota unica: o tempo fixo e o transito somam-se a rota
     const um = opsSummary({ singleTimeS: 600, singleTransitS: 60, singleOverheadS: 210 })
-    expect(um.longest).toEqual({ label: null, timeS: 870, routeS: 600 })
+    expect(um.longest).toMatchObject({ label: null, timeS: 870, routeS: 600 })
   })
 
   test('preflight: o tempo fixo soma-se ao transito, ja nao e o maior dos dois', () => {

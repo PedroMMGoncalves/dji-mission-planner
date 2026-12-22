@@ -179,6 +179,15 @@ export function validateExportParams(params) {
   if (wpml.pointCloud && wpml.pointCloud.missing?.length) {
     throw new MissionExportError('pointcloud-unconfirmed', wpml.pointCloud.missing.join(','))
   }
+  // sem o início e o fim das linhas (o corredor, a inspecção) não há onde
+  // mandar gravar: o ficheiro voava sem recolher nada (#152)
+  if (
+    wpml.pointCloud &&
+    params.sensorType === 'lidar' &&
+    !params.perWaypoint?.some?.((m) => m?.pointCloud)
+  ) {
+    throw new MissionExportError('pointcloud-no-lines')
+  }
   for (const key of [
     'photoIntervalM',
     'photoIntervalS',
@@ -188,6 +197,7 @@ export function validateExportParams(params) {
     'coordinatedTurnM',
     'coordinatedCornerM',
     'durationS',
+    'pointCloudIntervalS',
   ]) {
     const v = params[key]
     if (v !== undefined && v !== null && !isNum(v)) {
@@ -661,7 +671,7 @@ function pointCloudOf(wpml) {
  * automático calibrado ao centro, outra espera, o foco manual no infinito
  * e uma última espera. Só no waylines.wpml, que é onde o Pilot 2 o põe.
  */
-function startActionGroupXml(wpml, pitch) {
+function startActionGroupXml(wpml, pitch, focus = 'infinity') {
   const idx = wpml.payloadPositionIndex ?? 0
   const act = (id, func, body) => `        <wpml:action>
           <wpml:actionId>${id}</wpml:actionId>
@@ -694,40 +704,86 @@ ${[
   act(1, 'hover', p('hoverTime', 1)),
   act(2, 'setFocusType', [p('cameraFocusType', 'auto'), p('payloadPositionIndex', idx)].join('\n')),
   act(3, 'hover', p('hoverTime', 0.5)),
-  act(
-    4,
-    'focus',
-    [
-      p('focusX', 0.5),
-      p('focusY', 0.5),
-      p('isPointFocus', 1),
-      p('isInfiniteFocus', 0),
-      p('payloadPositionIndex', idx),
-      p('isCalibrationFocus', 1),
-    ].join('\n'),
-  ),
-  act(
-    5,
-    'setFocusType',
-    [p('cameraFocusType', 'manual'), p('payloadPositionIndex', idx)].join('\n'),
-  ),
-  act(
-    6,
-    'focus',
-    [
-      p('focusX', 0),
-      p('focusY', 0),
-      p('focusRegionWidth', 0),
-      p('focusRegionHeight', 0),
-      p('isPointFocus', 0),
-      p('isInfiniteFocus', 1),
-      p('payloadPositionIndex', idx),
-      p('isCalibrationFocus', 0),
-    ].join('\n'),
-  ),
+  ...(focus === 'firstPoint'
+    ? [
+        act(
+          4,
+          'focus',
+          [
+            p('focusX', 0.25),
+            p('focusY', 0.25),
+            p('focusRegionWidth', 0.5),
+            p('focusRegionHeight', 0.5),
+            p('isPointFocus', 0),
+            p('isInfiniteFocus', 0),
+            p('payloadPositionIndex', idx),
+            p('isCalibrationFocus', 0),
+          ].join('\n'),
+        ),
+        act(5, 'hover', p('hoverTime', 1)),
+        act(
+          6,
+          'setFocusType',
+          [p('cameraFocusType', 'manual'), p('payloadPositionIndex', idx)].join('\n'),
+        ),
+      ]
+    : [
+        act(
+          4,
+          'focus',
+          [
+            p('focusX', 0.5),
+            p('focusY', 0.5),
+            p('isPointFocus', 1),
+            p('isInfiniteFocus', 0),
+            p('payloadPositionIndex', idx),
+            p('isCalibrationFocus', 1),
+          ].join('\n'),
+        ),
+        act(
+          5,
+          'setFocusType',
+          [p('cameraFocusType', 'manual'), p('payloadPositionIndex', idx)].join('\n'),
+        ),
+        act(
+          6,
+          'focus',
+          [
+            p('focusX', 0),
+            p('focusY', 0),
+            p('focusRegionWidth', 0),
+            p('focusRegionHeight', 0),
+            p('isPointFocus', 0),
+            p('isInfiniteFocus', 1),
+            p('payloadPositionIndex', idx),
+            p('isCalibrationFocus', 0),
+          ].join('\n'),
+        ),
+      ]),
   act(7, 'hover', p('hoverTime', 1)),
 ].join('\n')}
     </wpml:startActionGroup>`
+}
+
+/**
+ * A focagem no primeiro ponto (a P1 no Matrice 400, #74, #152): o gimbal na
+ * inclinação da missão, foco automático na metade central da imagem e depois
+ * fixo, como o Pilot 2 escreve. Só com a câmara a olhar para o chão: numa
+ * fachada ou numa órbita a aeronave ainda não está virada para o alvo, e o
+ * foco ficava preso à distância errada na missão toda.
+ */
+const FOCUS_MAX_PITCH = -45
+function firstPointFocusPitch(params) {
+  if (params.wpml?.payloadParam?.focusMode !== 'firstPoint') return null
+  const pitch = clampGimbalPitch(
+    params.perWaypoint?.[0]?.gimbalPitch ?? params.gimbalPitch ?? -90,
+    params.wpml.gimbalPitchRange,
+  )
+  return pitch <= FOCUS_MAX_PITCH ? pitch : null
+}
+function firstPointFocusXml(params) {
+  const pitch = firstPointFocusPitch(params)
+  return pitch == null ? '' : startActionGroupXml(params.wpml, pitch, 'firstPoint')
 }
 
 /**
@@ -737,7 +793,8 @@ ${[
  * Pilot 2 assume por omissão. Nos restantes payloads fica omitido, como no
  * ficheiro que voou no M3E.
  */
-function payloadParamXml(wpml) {
+function payloadParamXml(params) {
+  const { wpml } = params
   const pc = pointCloudOf(wpml)
   if (pc)
     return `
@@ -755,7 +812,7 @@ function payloadParamXml(wpml) {
     return `
     <wpml:payloadParam>
       <wpml:payloadPositionIndex>${wpml.payloadPositionIndex ?? 0}</wpml:payloadPositionIndex>
-      <wpml:focusMode>${own.focusMode}</wpml:focusMode>
+      <wpml:focusMode>${firstPointFocusPitch(params) == null ? 'custom' : own.focusMode}</wpml:focusMode>
       <wpml:dewarpingEnable>${own.dewarpingEnable}</wpml:dewarpingEnable>
     </wpml:payloadParam>`
   const fmt = wpml?.imageFormat
@@ -971,7 +1028,7 @@ ${missionConfigXml(params)}
     <wpml:waylineCoordinateSysParam>
       <wpml:coordinateMode>WGS84</wpml:coordinateMode>
       <wpml:heightMode>relativeToStartPoint</wpml:heightMode>
-    </wpml:waylineCoordinateSysParam>${payloadParamXml(params.wpml)}
+    </wpml:waylineCoordinateSysParam>${payloadParamXml(params)}
     <wpml:autoFlightSpeed>${speed}</wpml:autoFlightSpeed>
     <wpml:globalHeight>${altitude}</wpml:globalHeight>
     <wpml:gimbalPitchMode>manual</wpml:gimbalPitchMode>
@@ -1296,8 +1353,9 @@ ${actions.join('\n')}
       pcEndOf.set(pcFirst, pcLast)
     }
   }
-  const pcPitch = pitchOf(params.gimbalPitch ?? -90)
-  const pcInterval = pc ? String(pc.shootIntervalS) : ''
+  // sempre a pique, como o Pilot 2: a faixa e a densidade calculam-se assim
+  const pcPitch = pitchOf(-90)
+  const pcInterval = pc ? String(params.pointCloudIntervalS ?? pc.shootIntervalS) : ''
   const pcAct = (id, func, body = '') => `          <wpml:action>
             <wpml:actionId>${id}</wpml:actionId>
             <wpml:actionActuatorFunc>${func}</wpml:actionActuatorFunc>${
@@ -1528,7 +1586,7 @@ ${missionConfigXml(params)}
     <wpml:waylineId>0</wpml:waylineId>
     <wpml:distance>${fmtStat(distanceM)}</wpml:distance>
     <wpml:duration>${fmtStat(durationOut)}</wpml:duration>
-    <wpml:autoFlightSpeed>${speed}</wpml:autoFlightSpeed>${pc ? startActionGroupXml(params.wpml, clampGimbalPitch(params.gimbalPitch ?? -90, params.wpml.gimbalPitchRange)) : ''}
+    <wpml:autoFlightSpeed>${speed}</wpml:autoFlightSpeed>${pc ? startActionGroupXml(params.wpml, clampGimbalPitch(-90, params.wpml.gimbalPitchRange)) : firstPointFocusXml(params)}
 ${placemarks}
   </Folder>
 </Document>

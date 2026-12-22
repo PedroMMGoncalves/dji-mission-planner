@@ -224,6 +224,7 @@ function normalizeModeMemory(v) {
       enabled: v.terrainFollow?.enabled === true,
       tolerance: tol >= 1 ? Math.min(20, tol) : 5,
     },
+    areaKey: typeof v.areaKey === 'string' ? v.areaKey.slice(0, 80) : null,
   }
 }
 

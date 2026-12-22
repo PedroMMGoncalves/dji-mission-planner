@@ -131,7 +131,10 @@ import { fileURLToPath } from 'node:url'
 // por faixa, a ligação entre voos, a memória de cada modo e os textos PT/EN.
 // 26 KB medidos numa build local (2897); a folga para a do CI. Nenhuma
 // dependência nova.
-const BUDGET_KB = 2905
+// 2905 → 2915 com a segunda revisão (#74, #150, #152; Dezembro de 2026): os
+// valores da P1 e da L3 no Matrice 400, a focagem da P1, o intervalo das fotos
+// da L3 e os avisos novos em PT/EN. 9 KB medidos; nenhuma dependência nova.
+const BUDGET_KB = 2915
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

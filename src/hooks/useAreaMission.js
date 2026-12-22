@@ -641,6 +641,7 @@ export function useAreaMission({
         // duração do modelo medido
         coordinatedTurnM: isLineSurvey(sensor.type) ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor),
         coordinatedCornerM: isLineSurvey(sensor.type) ? magCornerDampingM(params.overshoot) : null,
+        frontOverlapPct: params.frontOverlap,
         lineChangeS,
       })
       if (!exportBlocks) {
@@ -690,6 +691,7 @@ export function useAreaMission({
       params.includeNadir,
       params.tieLine,
       params.waypointStops,
+      params.frontOverlap,
       params.headingMode,
       params.headingDeg,
       speed,

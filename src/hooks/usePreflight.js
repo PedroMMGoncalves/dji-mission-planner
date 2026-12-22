@@ -21,6 +21,7 @@ import {
   flightGroups,
   isMagnetometer,
   lineTable,
+  reciprocalState,
   timeModelFor,
 } from '../mission/magnetometer.js'
 import * as turf from '@turf/turf'
@@ -29,7 +30,7 @@ import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
-import { CALIBRATIONS_PER_FLIGHT, calibrationS } from '../mission/pointCloud.js'
+import { CALIBRATIONS_PER_FLIGHT, calibrationS, pointCloudPhotos } from '../mission/pointCloud.js'
 import { crossingHeights, crossingLimitM, magToleranceM } from '../mission/magHeights.js'
 import { noFlyStripM, routeCrossings, routeTooClose } from '../mission/noFly.js'
 import { preflightFor } from '../mission/preflightFor.js'
@@ -352,14 +353,30 @@ export function usePreflight({
   // (P1 e L3 no M400), ou com uma câmara de substituição (o magnetómetro)
   const pair = useMemo(() => {
     const p = payloadPair(aircraft, payload)
-    if (!p.blocked && !p.standIn) return null
-    return { ...p, aircraft: aircraftLabel(aircraft, t), payload: payloadLabel(payload, t) }
-  }, [aircraft, payload, t])
+    // a P1 no Matrice 400 foca no primeiro ponto se a câmara olha para o chão
+    // (exporters.js, firstPointFocusXml); na fachada e na órbita, à mão
+    const focus =
+      payload.byAircraft?.[aircraft.id]?.payloadParam?.focusMode === 'firstPoint'
+        ? missionMode === 'face' ||
+          missionMode === 'orbit' ||
+          (missionMode === 'area' && params.gimbalPitch > -45) ||
+          (missionMode === 'circular' && circularConfig.gimbalPitch > -45)
+          ? 'unset'
+          : 'first'
+        : null
+    if (!p.blocked && !p.standIn && !focus) return null
+    return { ...p, focus, aircraft: aircraftLabel(aircraft, t), payload: payloadLabel(payload, t) }
+  }, [aircraft, payload, t, missionMode, params.gimbalPitch, circularConfig.gimbalPitch])
   // a nuvem de pontos da L3 (#77): o que falta confirmar, a calibração do
   // IMU e o seu tempo por voo, e a versão do WPML contra a do ficheiro
   const hwPc = hw.wpml?.pointCloud ?? null
   const pointCloud = useMemo(() => {
-    if (!hwPc || missionMode !== 'area') return null
+    if (!hwPc) return null
+    const photos = pointCloudPhotos({
+      altitudeM: params.altitude,
+      speed,
+      frontOverlapPct: params.frontOverlap,
+    })
     const label = {
       rate: 'cp.acq.rate',
       returns: 'cp.acq.returns',
@@ -374,8 +391,9 @@ export function usePreflight({
         : 0,
       wpmlVersion: hw.wpmlVersion,
       wpmlReference: hwPc.wpmlVersion ?? null,
+      photos: photos ? { ...photos, askedPct: params.frontOverlap } : null,
     }
-  }, [hwPc, missionMode, speed, hw.wpmlVersion, t])
+  }, [hwPc, speed, params.altitude, params.frontOverlap, hw.wpmlVersion, t])
   // levantamento com magnetómetro: o prolongamento que sai do corte, o
   // modelo de tempo e as linhas mais curtas do que dois prolongamentos
   const magnetometer = useMemo(() => {
@@ -452,8 +470,7 @@ export function usePreflight({
         sideM: params.magCalSideM,
         heightM: Math.max(params.altitude, params.magCalHeightM),
       },
-      // pedidas, e no plano (três linhas em serpentina, uma só peça)
-      reciprocalMissing: Boolean(params.magReciprocal) && !planOk?.reciprocalOf,
+      reciprocal: params.magReciprocal ? reciprocalState(planOk, table) : null,
       flights: blocks?.length ?? 1,
       // voos que o nivelamento não consegue ligar entre si (#142)
       flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,

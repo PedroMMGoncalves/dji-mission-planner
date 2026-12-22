@@ -70,7 +70,9 @@ export function lineHeights(tf, { elevationAt, refElev, overshootM = 0, stepM = 
       for (let j = i === 1 ? 0 : 1; j <= k; j++) {
         const t = j / k
         const s = from + L * t
-        if (s < cut - 1e-6 || s > total - cut + 1e-6) continue
+        // (uma linha com menos do que um passo de troço útil mede-se a meio)
+        const mid = total - 2 * cut < 2 * stepM && Math.abs(s - total / 2) <= stepM
+        if (!mid && (s < cut - 1e-6 || s > total - cut + 1e-6)) continue
         const g = elevationAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
         if (!Number.isFinite(g)) continue
         const h = refElev + a[2] + (b[2] - a[2]) * t - g

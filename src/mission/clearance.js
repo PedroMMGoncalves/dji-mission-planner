@@ -226,7 +226,8 @@ export function transitClearance(
  * @param {number[][]} waypoints [lon, lat, alturaRelativa] da rota desse voo
  * @param {{elevationAt: (lon: number, lat: number) => number|null, refElev: number,
  *   rthHeightM: number, stepM?: number, maxRays?: number}} opts
- * @returns {{minM: number, needM: number, rthM: number, at: {lon: number, lat: number}}|null}
+ * @returns {{minM: number|null, needM: number|null, rthM: number,
+ *   at: {lon: number, lat: number}|null, noData: number}|null}
  *   `needM`, o ponto mais alto do relevo debaixo desses regressos, relativo
  *   à base; `at`, de onde parte o pior regresso
  */
@@ -242,6 +243,7 @@ export function returnClearance(
   let minM = Infinity
   let needM = -Infinity
   let at = null
+  let noData = 0
   const hOf = (w) => (Number.isFinite(w[2]) ? w[2] : 0)
   forEachRouteSample(waypoints, { stepM: 50, maxSamples: maxRays }, (lon, lat, i, t) => {
     const a = hOf(waypoints[Math.max(0, i - 1)])
@@ -251,7 +253,10 @@ export function returnClearance(
     const n = Math.max(1, Math.ceil(Math.hypot(dx * kx, dy * M_PER_DEG_LAT) / stepM))
     for (let k = 0; k <= n; k++) {
       const g = elevationAt(lon + (dx * k) / n, lat + (dy * k) / n)
-      if (!Number.isFinite(g)) continue
+      if (!Number.isFinite(g)) {
+        noData += 1
+        continue
+      }
       if (g - refElev > needM) needM = g - refElev
       const agl = refElev + h - g
       if (agl < minM) {
@@ -260,5 +265,13 @@ export function returnClearance(
       }
     }
   })
-  return at ? { minM, needM, rthM: rthHeightM, at } : null
+  return at || noData > 0
+    ? {
+        minM: at ? minM : null,
+        needM: at ? needM : null,
+        rthM: rthHeightM,
+        at,
+        noData,
+      }
+    : null
 }

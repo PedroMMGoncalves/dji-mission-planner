@@ -12,7 +12,7 @@ import {
   lineTable,
   sensorParams,
 } from '../../src/mission/magnetometer.js'
-import { switchKind } from '../../src/mission/modeMemory.js'
+import { areaKeyOf, switchKind } from '../../src/mission/modeMemory.js'
 import { flightOwnS } from '../../src/mission/opsSummary.js'
 import { normalizeProject } from '../../src/mission/project.js'
 import { clampParam, DEFAULT_PARAMS } from '../../src/mission/defaults.js'
@@ -121,6 +121,35 @@ describe('#141: dois cruzamentos por linha em qualquer forma', () => {
           expect(shortDistM(b.lines[i - 1].at(-1), b.lines[i][0])).toBeLessThan(1000)
     }
   })
+  it('uma coluna de controlo nova não salta um vão (#152)', () => {
+    // linhas de controlo só sobre terreno com linhas: nenhuma passa mais de
+    // dois espaçamentos fora da área
+    const shapes3 = [
+      [
+        turn(
+          L.map(([x, y]) => [x * 1.7, y * 1.7]),
+          0,
+        ),
+        35,
+      ],
+      [U, 20],
+      [T, 154],
+    ]
+    for (const [pts, angle] of shapes3) {
+      const m = survey(pts, { params: { angle, manualSpacing: 100, magReferenceLine: true } })
+      const poly = turf.polygon([[...pts, pts[0]].map(P)])
+      for (const b of m.blocks)
+        for (const s of b.lines.slice(b.controlFrom)) {
+          let run = 0
+          const n = Math.ceil(shortDistM(...s) / 10)
+          for (let i = 0; i <= n; i++) {
+            const p = [0, 1].map((k) => s[0][k] + ((s[1][k] - s[0][k]) * i) / n)
+            run = turf.booleanPointInPolygon(p, poly) ? 0 : run + 10
+            expect(run).toBeLessThan(250)
+          }
+        }
+    }
+  })
   it('equilibrar os voos não tira controlo que cabia na bateria', () => {
     const m = survey(rect(2600, 2000), {
       params: { altitude: 100, manualSpacing: 150, magOverlapLines: 1, magReferenceLine: true },
@@ -151,6 +180,25 @@ describe('#144: um só tempo por voo', () => {
     expect(flightOwnS({ timeS: 600, overheadS: 210 })).toBe(810)
     expect(flightOwnS({ timeS: 600 })).toBe(600)
     expect(flightOwnS(null)).toBe(0)
+  })
+  it('uma missão que o controlo inteiro punha acima da bateria parte-se em dois voos (#152)', () => {
+    const small = (w, h) => [
+      [0, 0],
+      [w, 0],
+      [w, h * 0.35],
+      [w * 0.4, h * 0.35],
+      [w * 0.4, h],
+      [0, h],
+    ]
+    for (const [w, h, angle] of [
+      [523, 1184, 69],
+      [1148, 558, 18],
+    ])
+      for (const mode of ['lines', 'blocks']) {
+        const m = survey(small(w, h), { params: { angle, manualSpacing: 100 }, split: { mode } })
+        for (const b of m.blocks)
+          expect(flightOwnS(b) + b.selfTransitS).toBeLessThanOrEqual(30 * 60 + 1)
+      }
   })
   it('nenhum voo com duas linhas ou mais passa do tempo útil', () => {
     for (const deg of [0, 20, 48]) {
@@ -198,6 +246,20 @@ describe('#145: o que cada modo lembra', () => {
     expect(switchKind(photo, false, null)).toBeNull()
     const mag = { ...photo, drone: { aircraftId: 'M400', payloadId: 'R3' }, splitMode: 'blocks' }
     expect(switchKind(mag, false, null).next.splitMode).toBe('lines')
+  })
+  it('o ângulo lembrado só vale na mesma área (#152)', () => {
+    const at = (areaKey, angle, drone = photo.drone) => ({
+      ...photo,
+      drone,
+      areaKey,
+      params: { ...photo.params, angle },
+    })
+    const mag = { aircraftId: 'M300RTK', payloadId: 'R3' }
+    const there = switchKind(at('a', 30), true, null)
+    expect(switchKind(at('a', 75, mag), false, there.memory).next.params.angle).toBe(30)
+    expect(switchKind(at('b', 75, mag), false, there.memory).next.params.angle).toBe(75)
+    expect(areaKeyOf(null)).toBeNull()
+    expect(areaKeyOf([[-8, 38]])).toBe('1:-8.00000,38.00000')
   })
   it('trocar de aeronave não desliga o RTK', () => {
     expect(

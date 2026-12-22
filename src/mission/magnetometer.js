@@ -427,6 +427,22 @@ export function withReciprocal(plan, on, { speed, lineChangeS }) {
   }
 }
 
+/**
+ * As linhas nos dois sentidos, no plano: null quando servem; 'missing' se o
+ * plano não as tem; 'split' se nenhuma voa os dois sentidos no mesmo voo — a
+ * diferença levava também o desnível entre os voos (#152).
+ * @param {any} plan
+ * @param {ReturnType<typeof lineTable>} rows
+ */
+export function reciprocalState(plan, rows) {
+  if (!plan?.reciprocalOf) return 'missing'
+  const back = rows.filter((r) => r.type === 'reciprocal')
+  const both = back.some((b) =>
+    rows.some((r) => r.type === 'line' && r.planLine === b.planLine && r.flight === b.flight),
+  )
+  return both || rows.length === 0 ? null : 'split'
+}
+
 /** Rumo (0–360°, de norte no sentido dos ponteiros) de a para b. */
 function bearingDeg(a, b) {
   return (turf.bearing(a, b) + 360) % 360

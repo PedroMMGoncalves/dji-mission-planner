@@ -989,6 +989,8 @@ export default function MissionReport({
   daySheets = null,
   // tempo útil por voo (s), sem bases (com elas vem em cada ficha)
   usefulS = null,
+  // o voo mais longo (opsSummary), com o trânsito e o tempo fixo
+  opsLongest = null,
   // o relevo carregado (viewshedTerrainModel), para a identificação
   terrainModel = null,
   // acções de segurança escritas no KMZ (src/mission/safety.js)
@@ -1148,9 +1150,16 @@ export default function MissionReport({
   const useful = rows.length ? usefulOf(rows[0]) : fin(usefulS) && usefulS > 0 ? usefulS : null
   const longest = rows.length
     ? rows.reduce((m, r) => (r.totalS > m.totalS ? r : m))
-    : stats && fin(stats.flightTimeS)
-      ? { label: null, flightS: stats.flightTimeS, transitS: 0, totalS: stats.flightTimeS }
-      : null
+    : opsLongest
+      ? {
+          label: null,
+          flightS: opsLongest.timeS - opsLongest.transitS,
+          transitS: opsLongest.transitS,
+          totalS: opsLongest.timeS,
+        }
+      : stats && fin(stats.flightTimeS)
+        ? { label: null, flightS: stats.flightTimeS, transitS: 0, totalS: stats.flightTimeS }
+        : null
   const pctOf = (r) =>
     r.f?.pctUseful ?? (useful && fin(r.totalS) ? Math.round((100 * r.totalS) / useful) : null)
   const barLabel = (r) => {
@@ -1183,9 +1192,9 @@ export default function MissionReport({
   const vlosM = sheets[0]?.vlosM ?? null
 
   // a área dos voos e o tempo total, com e sem as deslocações
-  const totalWith = sum(rows, (r) => r.totalS)
+  const totalWith = rows.length ? sum(rows, (r) => r.totalS) : (longest?.totalS ?? 0)
   const totalWithout = sum(rows, (r) => r.flightS)
-  const anyTransit = rows.some((r) => r.transitS > 0)
+  const anyTransit = rows.length ? rows.some((r) => r.transitS > 0) : (longest?.transitS ?? 0) > 0
 
   const intervalText = !fin(interval)
     ? DASH

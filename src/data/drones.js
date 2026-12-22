@@ -311,13 +311,15 @@ export const PAYLOADS = {
     wpml: { payloadEnumValue: 50, payloadSubEnumValue: 1 },
     wpmlEnumsObserved: true,
     // On the M400 three area routes exported by Pilot 2 (2026-12-22, WPML
-    // 1.0.6, #74) write the same 50/1 at position 0, and a template
-    // payloadParam with the focus at infinity ("custom") and dewarping off:
-    // the distortion is left for the photogrammetry software to model.
+    // 1.0.6, #74) write the same 50/1 at position 0 and dewarping off: the
+    // distortion is left for the photogrammetry software to model. One of
+    // them autofocuses at the first point and locks ("firstPoint"), which is
+    // what the export writes; the other two ("custom") carry no focus action
+    // at all and leave the focus as the camera had it.
     byAircraft: {
       M400: {
         wpml: { payloadEnumValue: 50, payloadSubEnumValue: 1 },
-        payloadParam: { focusMode: 'custom', dewarpingEnable: 0 },
+        payloadParam: { focusMode: 'firstPoint', dewarpingEnable: 0 },
       },
     },
   },
@@ -394,7 +396,7 @@ export const PAYLOADS = {
         photoSize: '100mp',
         imuCalibration: true,
       },
-      // The WPML value of each setting, as Pilot 2 writes it in 20 routes
+      // The WPML value of each setting, as Pilot 2 writes it in 21 routes
       // exported on an M400 with the L3 (2026-12-21 and 22, #77, #150). The
       // names cannot be deduced; a setting without a value here blocks the
       // export (pointCloudWpml, preflight).
@@ -413,7 +415,7 @@ export const PAYLOADS = {
         },
         photoSizes: { '25mp': 'default_l', '100mp': 'large' },
         // the shortest time-lapse interval of the RGB photos, the same with
-        // 25 and with 100 MP
+        // 25 and with 100 MP (pointCloudPhotos computes the one in use)
         shootIntervalS: 2.00099945068359,
         // aircraftCalibration: three passes of 30 m, at the start of the
         // first line and at the end of the last

@@ -4,6 +4,7 @@
  * o marcador de gimbal da grelha nadir. Lógica pura, sem React, para ser
  * testada sem browser — vivia no handler de exportação do App.jsx.
  */
+import { pointCloudPhotos } from './pointCloud.js'
 import {
   passThroughFor,
   stripRouteStats,
@@ -110,7 +111,12 @@ function buildAreaExportBase({
   coordinatedTurnM = null,
   coordinatedCornerM = null,
   lineChangeS = null,
+  // a L3: a sobreposição frontal das fotos RGB, de onde sai o intervalo delas
+  frontOverlapPct = null,
 }) {
+  const pcPhotos = wpml?.pointCloud
+    ? pointCloudPhotos({ altitudeM: altitude, speed, frontOverlapPct })
+    : null
   const terrainOk = Boolean(terrainResult && !terrainResult.error)
   // waypoints por faixa: os do plano (densificado) ou 2 por faixa
   const groups = (lines, perLine) => perLine ?? lines.map(() => 2)
@@ -150,6 +156,7 @@ function buildAreaExportBase({
     triggerMode,
     gimbalPitch,
     sensorType,
+    ...(pcPhotos ? { pointCloudIntervalS: pcPhotos.intervalS } : {}),
     // os blocos herdam-no (blockExportParams)
     ...(Number.isFinite(coordinatedTurnM) && coordinatedTurnM > 0 ? { coordinatedTurnM } : {}),
     ...(Number.isFinite(coordinatedCornerM) && coordinatedCornerM > 0

@@ -7,7 +7,7 @@
  * reposto — vive aqui, lado a lado, e não espalhada pelo App.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { DEFAULT_CUSTOM_SENSOR, DEFAULT_SELECTION } from '../data/drones.js'
+import { AIRCRAFT, DEFAULT_CUSTOM_SENSOR, DEFAULT_SELECTION } from '../data/drones.js'
 import {
   DEFAULT_GCP_CONFIG,
   DEFAULT_MISSION_NAME,
@@ -150,7 +150,9 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       // projectos anteriores às acções de segurança abrem com as omissões
       setSafety(n.safety ?? { ...DEFAULT_SAFETY })
       // projectos anteriores à versão do WPML abrem com a 1.0.2
-      setWpmlVersion(n.wpmlVersion ?? DEFAULT_WPML_VERSION)
+      setWpmlVersion(
+        n.wpmlVersion ?? AIRCRAFT[n.drone?.aircraftId]?.wpmlReference ?? DEFAULT_WPML_VERSION,
+      )
     },
     [
       setModeMemory,

@@ -67,8 +67,8 @@ export function blockLengthFor(split, squareSideM, tieEveryM = null, vlosM = nul
   const cap = vlosM > 0 ? 1.5 * vlosM : Infinity
   const L = Math.min(cap, split?.blockShape === 'square' ? squareSideM : squareSideM * Math.SQRT2)
   if (tieEveryM > 0) {
-    const snapped = Math.max(1, Math.round(L / tieEveryM)) * tieEveryM
-    if (snapped <= cap) return snapped
+    const n = Math.min(Math.round(L / tieEveryM), Math.floor(cap / tieEveryM))
+    if (n >= 1 || tieEveryM <= cap) return Math.max(1, n) * tieEveryM
   }
   return Math.max(50, Math.round(L / 10) * 10)
 }
@@ -346,8 +346,11 @@ export function cutIntoStrips(
         .sort((p, q) => p - q)
       let run = []
       const close = () => {
-        if (run.length > 1 && !barrier?.(u, run[0] - tail, run[run.length - 1] + tail))
-          addColumn(u, run[0], run[run.length - 1])
+        // junto de uma zona a coluna encurta, em vez de se perder inteira
+        while (run.length > 1 && barrier?.(u, run[0] - tail, run[0])) run.shift()
+        while (run.length > 1 && barrier?.(u, run[run.length - 1], run[run.length - 1] + tail))
+          run.pop()
+        if (run.length > 1) addColumn(u, run[0], run[run.length - 1])
         run = []
       }
       for (const w of ws) {
@@ -371,7 +374,8 @@ export function cutIntoStrips(
           ).length >= 2,
       )
       const extra = extraControlColumns(
-        lanes.map((l) => [l.w, l.items.map((p) => [p.lo, p.hi])]),
+        // com uma fila vazia em cada vão: sem ela a coluna saltava-o (#152)
+        rowsOf(lanes, spacingW),
         own,
         {
           minLen: CONTROL_MIN_M - 0.1,
@@ -472,6 +476,16 @@ function lanesOf(list) {
   return lanes
 }
 
+/** As filas [w, [[lo, hi], ...]], com uma vazia onde falta uma linha. */
+function rowsOf(lanes, spacingW) {
+  const rows = []
+  lanes.forEach((l, i) => {
+    if (i > 0 && l.w - lanes[i - 1].w > 1.6 * spacingW) rows.push([l.w - spacingW / 2, []])
+    rows.push([l.w, l.items.map((p) => [p.lo, p.hi])])
+  })
+  return rows
+}
+
 /**
  * A ordem de voo dos pedaços de uma faixa, com a decomposição em células do
  * plano (gridRoute.js) sobre os pedaços: a ordem do plano inteiro, cortada,
@@ -482,12 +496,7 @@ function lanesOf(list) {
 function routeStrip(list, spacingW, area, at) {
   if (list.length === 0) return []
   const lanes = lanesOf(list)
-  const rows = []
-  lanes.forEach((l, i) => {
-    // uma fila em falta é um vão
-    if (i > 0 && l.w - lanes[i - 1].w > 1.6 * spacingW) rows.push([l.w - spacingW / 2, []])
-    rows.push([l.w, l.items.map((p) => [p.lo, p.hi])])
-  })
+  const rows = rowsOf(lanes, spacingW)
   const { cells, adjacency } = decomposeCells(rows, STRIP_OVERLAP_EPS_M)
   // partes: células ligadas, ou a menos de PART_GAP_M
   const box = cells.map((c) => [
@@ -598,9 +607,12 @@ function balanced(sub, opts) {
   if (!cut || cut.length < 2 || !(opts.batteryMin > 0)) return cut
   const k = cut.length
   const base = levelling(cut, opts.overshootM ?? 0)
+  // as linhas nos dois sentidos: a passagem normal no primeiro voo, com a outra
+  const inFirst = (c) => (sub.keepFirst ?? []).filter((s) => c[0].lines.includes(s)).length
+  const pairs = inFirst(cut)
   const keeps = (c) => {
     const q = levelling(c, opts.overshootM ?? 0)
-    return q.crossings >= base.crossings && q.repeats >= base.repeats
+    return q.crossings >= base.crossings && q.repeats >= base.repeats && inFirst(c) >= pairs
   }
   let lo = 0.3
   let hi = 1
@@ -651,6 +663,9 @@ export function stripBlocks(plan, opts) {
     const sub = {
       lines: idx.map((i) => plan.lines[i]),
       calLines: nCal,
+      ...(k === 0 && plan.reciprocalOf
+        ? { keepFirst: plan.reciprocalOf.map((i) => plan.lines[i]) }
+        : {}),
       ...(s.ties.length ? { tieStartLine: nCal + s.lines.length } : {}),
     }
     const subOpts = {
