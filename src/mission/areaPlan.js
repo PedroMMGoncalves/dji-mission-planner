@@ -66,12 +66,16 @@ function largestRing(feature, inside = null) {
  * @param {number[][]} ring contorno da área
  * @param {number[][][]} cells anéis das células activas
  * @param {number} bufferM
+ * @param {number[][][]|null} [avoid] zonas a não sobrevoar alargadas, onde a
+ *   margem não entra (#143)
  * @returns {number[][][]}
  */
-export function cellsWithMargin(ring, cells, bufferM) {
+export function cellsWithMargin(ring, cells, bufferM, avoid = null) {
   if (!(bufferM > 0) || !Array.isArray(cells)) return cells
   const areaPoly = ringToPolygon(ring)
   let claimed = /** @type {any} */ (areaPoly)
+  for (const z of avoid ?? [])
+    claimed = turf.union(turf.featureCollection([claimed, ringToPolygon(z)])) ?? claimed
   const out = cells.slice()
   // Das células mais pequenas para as maiores: a margem de uma célula
   // grande contorna uma tira estreita vizinha e deixava-a sem a sua, com um
@@ -113,6 +117,28 @@ export function cellsWithMargin(ring, cells, bufferM) {
   return out
 }
 
+/** Uma célula (anel e buracos) sem as zonas dadas; se ficar em pedaços, o maior. */
+function withoutZones(ring, holes, zones) {
+  let poly = /** @type {any} */ (ringToPolygon(ring, holes))
+  let touched = false
+  for (const z of zones ?? []) {
+    const zone = ringToPolygon(z)
+    if (!turf.booleanIntersects(poly, zone)) continue
+    const cut = turf.difference(turf.featureCollection([poly, zone]))
+    if (!cut) continue
+    poly = cut
+    touched = true
+  }
+  if (!touched) return { ring, holes }
+  const g = poly.geometry
+  const parts = g.type === 'Polygon' ? [g.coordinates] : g.coordinates
+  const best = parts.reduce((a, b) =>
+    turf.area(turf.polygon(b)) > turf.area(turf.polygon(a)) ? b : a,
+  )
+  const inner = best.slice(1).map((h) => h.slice(0, -1))
+  return { ring: best[0].slice(0, -1), holes: inner.length ? inner : null }
+}
+
 /**
  * @param {number[][]} ring
  * @param {number[][][]|null} activeCells anéis das células activas
@@ -134,7 +160,7 @@ export function planArea(ring, activeCells, opts) {
     const grown = turf.buffer(ringToPolygon(ring), marginM, { units: 'meters' })
     outline = largestRing(grown) ?? ring
   }
-  const flown = marginM > 0 ? cellsWithMargin(ring, activeCells, marginM) : activeCells
+  const flown = marginM > 0 ? cellsWithMargin(ring, activeCells, marginM, opts.avoid) : activeCells
   const align = computeAlignment(outline, opts.spacingM, opts.angleDeg, holes)
   const align2 = opts.crosshatch
     ? computeAlignment(outline, opts.spacingM, (opts.angleDeg + 90) % 360, holes)
@@ -160,16 +186,20 @@ export function planArea(ring, activeCells, opts) {
     marginM > 0
       ? activeCells.map(() => 0)
       : cellBuffersM(activeCells, { bufferPct: opts.bufferPct, sideM: cellSideM })
-  const perCell = flown.map((cell, i) =>
-    generateFlightPlan(cell, {
+  const perCell = flown.map((cell, i) => {
+    const own = cellHoles ? (cellHoles[i]?.length ? cellHoles[i] : null) : holesFor(cell)
+    // a margem de uma célula pode rodear uma zona a não sobrevoar junto ao
+    // contorno: volta a tirar-se da célula (#143)
+    const cut = marginM > 0 ? withoutZones(cell, own, opts.avoid) : { ring: cell, holes: own }
+    return generateFlightPlan(cut.ring, {
       ...cellOpts,
       bufferPct: 0,
       bufferM: buffers[i],
       align,
       align2,
-      holes: cellHoles ? (cellHoles[i]?.length ? cellHoles[i] : null) : holesFor(cell),
-    }),
-  )
+      holes: cut.holes,
+    })
+  })
   return composeCellPlans(ring, perCell, {
     photoIntervalM: opts.photoIntervalM,
     photoMode: opts.photoMode,

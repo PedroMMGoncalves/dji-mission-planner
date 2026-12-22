@@ -852,10 +852,18 @@ export const CONTROL_SEP_M = 30
  * @param {Array<[number, number[][]]>} rows [y, [[xa, xb], ...]] por linha
  * @param {Array<number|{x: number, ya: number, yb: number}>} xsTie fiadas de
  *   controlo que já existem: o x (a coluna inteira) ou o troço entre ya e yb
- * @param {{minLen: number, endMargin?: number, minSep?: number}} o em graus de x
+ * @param {{minLen: number, endMargin?: number, minSep?: number,
+ *   barrier?: ((x: number, y0: number, y1: number) => boolean)|null, tail?: number}} o em graus de x;
+ *   `barrier`: a coluna x não se pode voar entre y0 e y1 (uma zona a não
+ *   sobrevoar mais estreita do que o espaçamento, #143); `tail`, em graus de y,
+ *   o que a coluna voa para lá das linhas dos extremos
  * @returns {Array<{x: number, ya: number, yb: number}>}
  */
-export function extraControlColumns(rows, xsTie, { minLen, endMargin = 0, minSep = 0 }) {
+export function extraControlColumns(
+  rows,
+  xsTie,
+  { minLen, endMargin = 0, minSep = 0, barrier = null, tail = 0 },
+) {
   const segs = []
   rows.forEach(([y, list], row) => {
     for (const [xa, xb] of list) segs.push({ row, y, xa, xb, hits: [] })
@@ -881,11 +889,17 @@ export function extraControlColumns(rows, xsTie, { minLen, endMargin = 0, minSep
     const run = [s]
     for (const step of [1, -1]) {
       let r = s.row + step
-      let t = at(r, x)
+      let from = s
+      const next = () => {
+        const t = at(r, x)
+        return t && !barrier?.(x, Math.min(from.y, t.y), Math.max(from.y, t.y)) ? t : null
+      }
+      let t = next()
       while (t && !ok(t)) {
         run.push(t)
+        from = t
         r += step
-        t = at(r, x)
+        t = next()
       }
       if (t) run.push(t)
     }
@@ -906,8 +920,10 @@ export function extraControlColumns(rows, xsTie, { minLen, endMargin = 0, minSep
         const run = runFor(s, x)
         // uma coluna que cruze uma só linha não é linha de controlo
         if (run.length < 2) continue
-        for (const t of run) t.hits.push(x)
         const ys = run.map((t) => t.y)
+        // nem onde a coluna passa para lá da primeira e da última linha
+        if (barrier?.(x, Math.min(...ys) - tail, Math.max(...ys) + tail)) continue
+        for (const t of run) t.hits.push(x)
         out.push({ x, ya: Math.min(...ys), yb: Math.max(...ys) })
         done = true
         break
@@ -1062,6 +1078,9 @@ export function generateFlightLines(ring, options) {
     // sua margem, src/mission/noFly.js): limitam o prolongamento que dá às
     // linhas de controlo o comprimento mínimo
     keepOut = null,
+    // as zonas a não sobrevoar já alargadas (planningArea.strips), que a
+    // margem da área não pode voltar a cobrir
+    avoid = null,
     // LiDAR que grava a nuvem de pontos (a L3, #77): o início e o fim útil
     // de cada linha passam a waypoints, marcados para as acções de gravação
     // (perWaypoint { pointCloud: 'start' | 'end' }), como na rota do Pilot 2
@@ -1089,6 +1108,9 @@ export function generateFlightLines(ring, options) {
   if (bufferDistM > 0) {
     const buffered = turf.buffer(basePoly, bufferDistM, { units: 'meters' })
     if (buffered) area = keepHoles(buffered, holes)
+    // a margem não volta a cobrir uma zona a não sobrevoar que, junto ao
+    // contorno, passou a recorte em vez de buraco (#143)
+    if (avoid?.length) area = largestPart(keepHoles(area, avoid))
   }
 
   // 2) Rodar a área para o referencial das linhas. Com `align`, o pivô é
@@ -1384,7 +1406,8 @@ export function generateFlightLines(ring, options) {
         }
         return out
       }
-      const seg = (x, ya, yb) => {
+      // rowA e rowB: a primeira e a última linha que o troço cruza
+      const seg = (x, ya, yb, rowA = ya, rowB = yb) => {
         const pad = Math.max(0, (minLenY - (yb - ya)) / 2)
         let a = ya - pad
         let b = yb + pad
@@ -1392,11 +1415,11 @@ export function generateFlightLines(ring, options) {
         let hi = b + dyOver
         // o prolongamento pára no anel a evitar, e o troço útil recua com ele
         for (const [u, v] of blocked(x)) {
-          if (u >= yb && u < hi) hi = u
-          if (v <= ya && v > lo) lo = v
+          if (u >= rowB && u < hi) hi = u
+          if (v <= rowA && v > lo) lo = v
         }
-        a = Math.max(a, Math.min(ya, lo + dyOver))
-        b = Math.min(b, Math.max(yb, hi - dyOver))
+        a = Math.max(a, Math.min(rowA, lo + dyOver))
+        b = Math.min(b, Math.max(rowB, hi - dyOver))
         return {
           ext: [
             [x, Math.min(a, lo)],
@@ -1436,10 +1459,14 @@ export function generateFlightLines(ring, options) {
         minLen: CONTROL_MIN_M * perM,
         endMargin: mX,
         minSep: CONTROL_SEP_M * perM,
+        barrier: keepRings.length
+          ? (x, y0, y1) => blocked(x).some(([u, v]) => v > y0 && u < y1)
+          : null,
+        tail: dyM + dyOver,
       })
       for (const c of extra) {
         const pad = Math.max(stepY / 2, dyM)
-        cols.push({ x: c.x, segs: [seg(c.x, c.ya - pad, c.yb + pad)] })
+        cols.push({ x: c.x, segs: [seg(c.x, c.ya - pad, c.yb + pad, c.ya, c.yb)] })
       }
       cols.sort((a, b) => a.x - b.x)
       cols = cols.filter((c) => c.segs.length > 0)
@@ -1582,6 +1609,14 @@ export function generateFlightLines(ring, options) {
     // índice da primeira fiada de amarração / linha de controlo em `lines`
     ...(tieStartLine != null ? { tieStartLine } : {}),
   }
+}
+
+/** O maior polígono de uma feature Polygon ou MultiPolygon. */
+function largestPart(feature) {
+  const g = feature?.geometry
+  if (g?.type !== 'MultiPolygon') return feature
+  const parts = g.coordinates.map((c) => turf.polygon(c))
+  return parts.reduce((a, b) => (turf.area(b) > turf.area(a) ? b : a))
 }
 
 /**

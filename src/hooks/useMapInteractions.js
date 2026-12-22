@@ -47,7 +47,9 @@ export function useMapInteractions({
       } else if (mode === 'inspect') {
         addInspectPoint(lonlat)
       } else if (mode === 'magcal') {
-        // o centro do voo de calibração do magnetómetro
+        // o centro do voo de calibração do magnetómetro (um passo do Ctrl+Z,
+        // que sem ele desfazia a área, #145)
+        pushHistory()
         setParams((p) => ({
           ...p,
           magCalibration: true,
@@ -117,6 +119,16 @@ export function useMapInteractions({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [mode, removeLastDraftVertex, setMode, setDraftVertices])
+
+  // Esc cancela a escolha do ponto de calibração (#145)
+  useEffect(() => {
+    if (mode !== 'magcal') return
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMode('idle')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mode, setMode])
 
   return {
     handleMapClick,

@@ -86,7 +86,7 @@ export function terrainRangeAlong(waypoints, { elevationAt, stepM = 40, maxSampl
  */
 export function terrainHolesAlong(
   waypoints,
-  { elevationAt, stepM = 40, maxSamples = 20000, breaks = null },
+  { elevationAt, stepM = 10, maxSamples = 60000, breaks = null },
 ) {
   if (typeof elevationAt !== 'function' || !Array.isArray(waypoints) || waypoints.length === 0)
     return null
@@ -199,11 +199,66 @@ export function transitClearance(
   let noData = 0
   for (const [leg, route] of legs) {
     const r = routeClearance(route, { elevationAt, refElev, stepM })
-    if (!r) continue
-    samples += r.samples
-    noData += r.noData
-    if (!worst || r.minM < worst.minM)
+    // sem relevo em nenhum ponto da perna: a perna inteira é um buraco
+    const holes = r ?? terrainHolesAlong(route, { elevationAt, stepM })
+    samples += holes?.samples ?? 0
+    noData += holes?.noData ?? 0
+    if (r && (!worst || r.minM < worst.minM))
       worst = { minM: r.minM, at: { lon: r.at.lon, lat: r.at.lat, leg } }
   }
-  return worst ? { ...worst, samples, noData, outHeightM: outH, backHeightM: backH } : null
+  if (!worst && noData === 0) return null
+  return {
+    ...(worst ?? { minM: null, at: null }),
+    samples,
+    noData,
+    outHeightM: outH,
+    backHeightM: backH,
+  }
+}
+
+/**
+ * Folga ao solo do regresso à base a partir de qualquer ponto da rota
+ * (#139): por perda de sinal ou bateria baixa a aeronave regressa a direito
+ * de onde estiver, à maior entre a sua altura e a de regresso (RTH), e não
+ * só do último waypoint. A rota amostra-se em `maxRays` pontos, no máximo,
+ * e de cada um a recta até à base.
+ * @param {number[]} basePoint [lon, lat]
+ * @param {number[][]} waypoints [lon, lat, alturaRelativa] da rota desse voo
+ * @param {{elevationAt: (lon: number, lat: number) => number|null, refElev: number,
+ *   rthHeightM: number, stepM?: number, maxRays?: number}} opts
+ * @returns {{minM: number, needM: number, rthM: number, at: {lon: number, lat: number}}|null}
+ *   `needM`, o ponto mais alto do relevo debaixo desses regressos, relativo
+ *   à base; `at`, de onde parte o pior regresso
+ */
+export function returnClearance(
+  basePoint,
+  waypoints,
+  { elevationAt, refElev, rthHeightM, stepM = 25, maxRays = 150 },
+) {
+  if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return null
+  if (!Number.isFinite(basePoint?.[0]) || !Number.isFinite(basePoint?.[1])) return null
+  if (!Array.isArray(waypoints) || waypoints.length === 0) return null
+  const kx = metersPerDegLon(basePoint[1])
+  let minM = Infinity
+  let needM = -Infinity
+  let at = null
+  const hOf = (w) => (Number.isFinite(w[2]) ? w[2] : 0)
+  forEachRouteSample(waypoints, { stepM: 50, maxSamples: maxRays }, (lon, lat, i, t) => {
+    const a = hOf(waypoints[Math.max(0, i - 1)])
+    const h = Math.max(rthHeightM, a + (hOf(waypoints[i]) - a) * t)
+    const dx = basePoint[0] - lon
+    const dy = basePoint[1] - lat
+    const n = Math.max(1, Math.ceil(Math.hypot(dx * kx, dy * M_PER_DEG_LAT) / stepM))
+    for (let k = 0; k <= n; k++) {
+      const g = elevationAt(lon + (dx * k) / n, lat + (dy * k) / n)
+      if (!Number.isFinite(g)) continue
+      if (g - refElev > needM) needM = g - refElev
+      const agl = refElev + h - g
+      if (agl < minM) {
+        minM = agl
+        at = { lon, lat }
+      }
+    }
+  })
+  return at ? { minM, needM, rthM: rthHeightM, at } : null
 }

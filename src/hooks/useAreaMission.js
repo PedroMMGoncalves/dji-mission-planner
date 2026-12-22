@@ -174,7 +174,7 @@ export function useAreaMission({
       cellSideM: tileSide,
       waypointStops: params.waypointStops,
       lineChangeS,
-      ...(keepOut ? { keepOut } : {}),
+      ...(keepOut ? { keepOut, avoid: noFly?.strips ?? null } : {}),
       // a L3: os extremos úteis de cada linha, para a gravação da nuvem
       ...(params.pcCoreMarks ? { coreMarks: true } : {}),
     }
@@ -204,6 +204,7 @@ export function useAreaMission({
     planRing,
     planHoles,
     keepOut,
+    noFly,
     validation.valid,
     spacing,
     params.angle,

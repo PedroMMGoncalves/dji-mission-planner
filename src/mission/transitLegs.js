@@ -10,7 +10,7 @@
  * KMZ. Funções puras sobre o que o App já calcula (M3-T3 da revisão do
  * código), para os testes as importarem sem montar o App.
  */
-import { transitClearance } from './clearance.js'
+import { returnClearance, transitClearance } from './clearance.js'
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M, defaultRthHeightM } from '../utils/exporters.js'
 
 /**
@@ -104,7 +104,8 @@ export function rthRangeLabel(info) {
  * @param {TransitLeg[]} legs
  * @param {{elevationAt: (lon: number, lat: number) => number|null,
  *   takeOffSecurityHeightM?: number, rthHeightOf?: (ceilingM: number) => number}} opts
- * @returns {(ReturnType<typeof transitClearance> & {flight: string|null})|null}
+ * @returns {any} transitClearance do pior voo, com `flight`; `noData` é a soma de
+ *   todos os voos e `noDataFlight` o primeiro que atravessa um buraco
  */
 export function worstTransit(
   legs,
@@ -115,6 +116,7 @@ export function worstTransit(
   },
 ) {
   let worst = null
+  const holes = { noData: 0, flight: /** @type {string|null} */ (null) }
   for (const leg of legs) {
     let tecto = 0
     for (const w of leg.waypoints) if (Number.isFinite(w[2]) && w[2] > tecto) tecto = w[2]
@@ -123,6 +125,46 @@ export function worstTransit(
       refElev: leg.refElev,
       takeOffSecurityHeightM,
       rthHeightM: rthHeightOf(tecto),
+    })
+    if (!r) continue
+    // os buracos do relevo somam-se em todos os voos: o pior voo em folga
+    // pode não ser o que os atravessa (#139)
+    if (r.noData > 0) {
+      holes.noData += r.noData
+      holes.flight ??= leg.flight
+    }
+    if (Number.isFinite(r.minM) && (!worst || r.minM < worst.minM))
+      worst = { ...r, flight: leg.flight }
+  }
+  if (!worst && holes.noData === 0) return null
+  return {
+    ...(worst ?? { minM: null, at: null, samples: 0, flight: holes.flight }),
+    noData: holes.noData,
+    noDataFlight: holes.flight,
+  }
+}
+
+/** Regressos amostrados ao todo: repartem-se pelos voos (entre 20 e 150 cada). */
+const RETURN_RAYS = 3000
+
+/**
+ * O pior regresso à base a meio de um voo (returnClearance), entre todos.
+ * @param {TransitLeg[]} legs
+ * @param {{elevationAt: (lon: number, lat: number) => number|null,
+ *   rthHeightOf?: (ceilingM: number) => number}} opts
+ * @returns {(NonNullable<ReturnType<typeof returnClearance>> & {flight: string|null})|null}
+ */
+export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM }) {
+  const maxRays = Math.min(150, Math.max(20, Math.floor(RETURN_RAYS / Math.max(1, legs.length))))
+  let worst = null
+  for (const leg of legs) {
+    let tecto = 0
+    for (const w of leg.waypoints) if (Number.isFinite(w[2]) && w[2] > tecto) tecto = w[2]
+    const r = returnClearance(leg.basePoint, leg.waypoints, {
+      elevationAt,
+      refElev: leg.refElev,
+      rthHeightM: rthHeightOf(tecto),
+      maxRays,
     })
     if (r && (!worst || r.minM < worst.minM)) worst = { ...r, flight: leg.flight }
   }

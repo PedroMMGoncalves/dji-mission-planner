@@ -125,9 +125,11 @@ describe('transitLegs: as pernas base <-> rota', () => {
     expect(plano.minM).toBeCloseTo(80, 6)
     expect(plano.outHeightM).toBe(Math.max(80, DEFAULT_TAKEOFF_SECURITY_HEIGHT_M))
   })
-  it('sem pernas ou sem relevo nao ha resultado', () => {
+  it('sem pernas nao ha resultado; sem relevo contam-se os buracos (#139)', () => {
     expect(worstTransit([], { elevationAt: () => 100 })).toBeNull()
-    expect(worstTransit(transitLegs(args), { elevationAt: () => null })).toBeNull()
+    const r = worstTransit(transitLegs(args), { elevationAt: () => null })
+    expect(r.minM).toBeNull()
+    expect(r.noData).toBeGreaterThan(0)
   })
 })
 

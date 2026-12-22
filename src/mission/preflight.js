@@ -8,6 +8,7 @@
  */
 import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { selfTransitM } from '../utils/geo.js'
+import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import {
   DEFAULT_WPML_VERSION,
   MAX_TRANSITIONAL_SPEED_MS,
@@ -28,6 +29,10 @@ export const BASE_FAR_M = 2000
 export const CLEARANCE_WARN_M = 15
 /** Sem base, um desnível da área acima disto faz da cota assumida um aviso e não um lembrete. */
 export const NO_BASE_RELIEF_WARN_M = 10
+/** Centro da calibração a mais do que isto da área: aviso (#139). */
+export const CAL_FAR_M = 500
+/** Abaixo desta altura o relevo global (~30 m de resolução) não chega (#139). */
+export const COARSE_TERRAIN_MIN_AGL_M = 50
 /**
  * Fracção de um bloco atrás do relevo, vista da base — ou à vista mas com o
  * rádio em risco (zona de Fresnel) — a partir da qual o preflight avisa
@@ -178,6 +183,17 @@ function transitItems(c) {
   if (Number.isFinite(c.routeVlosM) && c.vlosM > 0 && c.routeVlosM > c.vlosM)
     out.push(item('warn', 'route-vlos', { m: Math.round(c.routeVlosM), vlos: Math.round(c.vlosM) }))
   const t = c.transitClearance
+  // relevo em falta entre a base e a rota: a folga não se conhece. Bloqueia
+  // como os buracos da rota; com a base fora do relevo, que já tem o seu
+  // aviso, fica em aviso (#139)
+  if (t?.noData > 0 && c.terrainRoute?.covered !== false)
+    out.push(
+      item(c.reference?.baseOutside ? 'warn' : 'block', 'transit-holes', {
+        n: t.noData,
+        flight: t.noDataFlight ?? '1',
+      }),
+    )
+  out.push(...returnItems(c))
   if (!t || !Number.isFinite(t.minM)) return out
   const params = {
     m: round1(Math.abs(t.minM)),
@@ -189,6 +205,84 @@ function transitItems(c) {
   if (t.minM < 0) out.push(item('block', 'transit-collision', params))
   else if (t.minM < CLEARANCE_WARN_M) out.push(item('warn', 'transit-low', params))
   return out
+}
+
+/**
+ * Regresso à base a meio do voo (`c.returnClearance`, worstReturn): por
+ * perda de sinal ou bateria baixa a aeronave regressa a direito de onde
+ * estiver. Aviso e não bloqueio, porque só acontece se algo falhar; a
+ * mensagem diz a altura de regresso que resolve. Calado quando o regresso
+ * do fim do voo já dá o mesmo problema.
+ */
+function returnItems(c) {
+  const r = c.returnClearance
+  if (!r || !(r.minM < CLEARANCE_WARN_M)) return []
+  const t = c.transitClearance
+  if (t?.at?.leg === 'back' && Number.isFinite(t.minM) && t.minM <= r.minM + 0.5) return []
+  return [
+    item('warn', r.minM < 0 ? 'return-collision' : 'return-low', {
+      m: round1(Math.abs(r.minM)),
+      flight: r.flight ?? '1',
+      rth: Math.round(r.rthM),
+      need: Math.ceil((r.needM + CLEARANCE_WARN_M) / 5) * 5,
+      lat: r.at.lat.toFixed(5),
+      lon: r.at.lon.toFixed(5),
+    }),
+  ]
+}
+
+/** Raio (m) do menor círculo, com ~1 % de folga, que contém os pontos (Bădoiu–Clarkson). */
+export function enclosingRadiusM(points) {
+  const pts = (points ?? []).filter((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]))
+  if (pts.length < 2) return 0
+  const kx = metersPerDegLon(pts[0][1])
+  const xy = pts.map((p) => [(p[0] - pts[0][0]) * kx, (p[1] - pts[0][1]) * M_PER_DEG_LAT])
+  let [cx, cy] = xy[0]
+  let best = Infinity
+  for (let i = 1; i <= 100; i++) {
+    let far = xy[0]
+    let d2 = -1
+    for (const p of xy) {
+      const d = (p[0] - cx) ** 2 + (p[1] - cy) ** 2
+      if (d > d2) {
+        d2 = d
+        far = p
+      }
+    }
+    best = Math.min(best, Math.sqrt(d2))
+    cx += (far[0] - cx) / (i + 1)
+    cy += (far[1] - cy) / (i + 1)
+  }
+  return best
+}
+
+/**
+ * Alcance visual sem base (#139): com o operador no melhor sítio possível, o
+ * centro de cada voo, há voos que não se vêem inteiros. Com bases, a
+ * verificação é a da posição de cada uma (block-vlos, route-vlos).
+ */
+function vlosNoBaseItems(c, plan, blocks) {
+  if (c.basePoint || c.baseLayout?.hasBases || !(c.vlosM > 0)) return []
+  const routes = blocks
+    ? blocks.map((b) => ({ flight: c.blockFlightLabels?.[b.id] ?? String(b.id), w: b.waypoints }))
+    : [{ flight: '1', w: plan.waypoints }]
+  let n = 0
+  let worst = { flight: '1', m: 0 }
+  for (const r of routes) {
+    const m = enclosingRadiusM(r.w)
+    if (m > c.vlosM * 1.01) n += 1
+    if (m > worst.m) worst = { flight: r.flight, m }
+  }
+  if (n === 0) return []
+  return [
+    item('warn', 'vlos-no-base', {
+      n,
+      total: routes.length,
+      flight: worst.flight,
+      m: Math.round(worst.m),
+      vlos: Math.round(c.vlosM),
+    }),
+  ]
 }
 
 /**
@@ -443,6 +537,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {{minM: number}|null} [c.clearance] pior folga ao solo da rota exportável (routeClearance)
  * @param {{samples: number, noData: number, at: {lon: number, lat: number}|null}|null} [c.terrainHoles] amostras da rota sem relevo (terrainHolesAlong)
  * @param {{minM: number, at: {leg: string}, outHeightM: number, backHeightM: number, flight?: string|null}|null} [c.transitClearance] folga dos trânsitos base ↔ rota (transitClearance), o pior voo
+ * @param {any} [c.returnClearance] o pior regresso à base a meio de um voo (worstReturn)
  * @param {{elev: number|null, source: string|null, baseOutside: boolean, reliefM: number|null}|null} [c.reference] cota de referência (referenceElevation)
  * @param {{worst: number, min: number, max: number}|null} [c.gimbal] inclinação pedida fora do intervalo do payload (gimbalRangeViolation)
  * @param {number|null} [c.aglMaxM] maior altura acima do solo da rota (nota da categoria aberta)
@@ -588,6 +683,7 @@ export function preflightArea(c) {
   out.push(...groundItems(c, usable))
   out.push(...transitItems(c))
   out.push(...noBaseItems(c))
+  out.push(...vlosNoBaseItems(c, plan, blocks))
   out.push(...openCategoryItems(c))
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
@@ -782,6 +878,16 @@ function noFlyItems(c, tf) {
         flight: z.flight ?? '1',
       }),
     )
+  // a menos da distância pedida, sem a cruzar (#139)
+  if (z.near)
+    out.push(
+      item('warn', 'nofly-near', {
+        m: round1(z.near.distM),
+        margin: round1(z.marginM),
+        ...where(z.near.at),
+        flight: z.near.flight ?? '1',
+      }),
+    )
   if (z.transit > 0) out.push(item('warn', 'nofly-transit', { n: z.transit }))
   if (z.lostHa > 0.005) out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(
@@ -800,6 +906,22 @@ function magnetometerItems(c, tf) {
   if (m.unsupportedMode) return [item('block', 'mag-mode-unsupported')]
   const out = []
   if (!tf) out.push(item('block', 'mag-needs-terrain-follow'))
+  // relevo global a baixa altura: nem a resolução nem o erro chegam
+  if (
+    c.terrainRoute?.covered &&
+    c.terrainRoute.source !== 'file' &&
+    m.altitudeM < COARSE_TERRAIN_MIN_AGL_M
+  )
+    out.push(
+      item('warn', 'mag-coarse-terrain', { h: round1(m.altitudeM), min: COARSE_TERRAIN_MIN_AGL_M }),
+    )
+  const calM = m.calibration?.on && m.calibration.placed ? m.calibration.distanceM : null
+  if (calM > CAL_FAR_M)
+    out.push(
+      item(c.vlosM > 0 && calM > c.vlosM ? 'block' : 'warn', 'mag-cal-far', {
+        km: (calM / 1000).toFixed(1),
+      }),
+    )
   if (m.shortLines > 0)
     out.push(
       item('warn', 'mag-short-lines', {
