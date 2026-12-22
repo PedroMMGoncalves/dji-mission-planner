@@ -1,3 +1,4 @@
+import { flightOwnS } from '../mission/opsSummary.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang, useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
@@ -795,8 +796,8 @@ function flightRows({ blocks, byBlock, sheets, stats }) {
       .sort((a, b) => (byBlock?.[a.id]?.flight ?? a.id) - (byBlock?.[b.id]?.flight ?? b.id))
       .map((b, i) => {
         const hit = sheetOf.get(b.id) ?? null
-        const flightS = hit ? hit.f.flightS : fin(b.timeS) ? b.timeS : 0
-        const transitS = hit ? hit.f.transitS : 0
+        const flightS = hit ? hit.f.flightS : flightOwnS(b)
+        const transitS = hit ? hit.f.transitS : (byBlock?.[b.id]?.transitS ?? 0)
         return {
           key: String(b.id ?? i),
           label: flightLabelOf(byBlock, b.id ?? i + 1),

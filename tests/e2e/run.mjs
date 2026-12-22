@@ -8338,6 +8338,10 @@ await scenario('magnetometro-r3-m400-l3', async () => {
       (await voo.getByTestId('mag-cut').isVisible()) &&
       !/Sobreposição frontal|Front overlap/.test(await voo.innerText()),
   )
+  // a Geofísica entra com o seguimento de terreno ligado (#145)
+  check('Geofísica: o seguimento de terreno vem ligado', await label(page, TF).isChecked())
+  await label(page, TF).uncheck()
+  await page.waitForTimeout(800)
   check(
     'R3: sem seguimento de terreno a exportação fica bloqueada',
     (await headerExport(page).isDisabled()) &&
@@ -8396,7 +8400,7 @@ await scenario('magnetometro-r3-m400-l3', async () => {
       csv[0] ===
         'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m,mission,kmz,height_agl_m,speed_ms,height_min_m,height_max_m,height_req_m' &&
       csv.length > 2 &&
-      csv.slice(1).every((l) => l.split(',').length === 15 && /\.kmz$/.test(l.split(',')[12])),
+      csv.slice(1).every((l) => l.split(',').length === 18 && /\.kmz$/.test(l.split(',')[12])),
     `${nome}: ${csv.length - 1} linhas`,
   )
   await closeDrawer(page)
@@ -8448,6 +8452,9 @@ await scenario('magnetometro-r3-m400-l3', async () => {
         .getAttribute('aria-current')) === 'true',
     await payload().inputValue(),
   )
+  // volta a aeronave que a Área tinha, e não a que se escolheu na Geofísica (#145)
+  check('Área: volta a sua aeronave', (await aeronave.inputValue()) === 'M300RTK')
+  await aeronave.selectOption('M400')
   await payload().selectOption('P1')
   await page.waitForTimeout(800)
   check(
@@ -8457,6 +8464,9 @@ await scenario('magnetometro-r3-m400-l3', async () => {
       /[1-9]\d* bloqueios?|[1-9]\d* blockers?/.test(await pillText(page)),
     await pillText(page),
   )
+  // o seguimento de terreno da Geofísica não passa para a Área (#145)
+  await configure(page, { tf: true })
+  await abrirNoPainel(page, 'missao')
   // L3: exporta com os valores da rota de referência do Pilot 2
   await payload().selectOption('L3')
   await page.waitForTimeout(800)
@@ -8597,7 +8607,7 @@ await scenario('magnetometro-desenho', async () => {
   check(
     'desenho: a tabela traz as linhas de controlo, perpendiculares às linhas',
     tipos('control') >= 1 &&
-      tipos('line') === semControlo.length &&
+      tipos('line') === semControlo.filter((l) => l[2] === 'line').length &&
       linhas
         .filter((l) => l[2] === 'control')
         .every((l) => {
@@ -8664,7 +8674,7 @@ await scenario('magnetometro-desenho', async () => {
   const cal = comCal.filter((l) => l[2] === 'calibration')
   const rumos = cal.map((l) => Math.round(Number(l[8]) / 90) % 4)
   check(
-    'calibração: oito lados à cabeça do primeiro voo, dois em cada rumo cardeal',
+    'calibração: oito lados à cabeça do primeiro voo, dois em cada rumo das linhas e do controlo',
     cal.length === 8 &&
       comCal.slice(0, 8).every((l) => l[2] === 'calibration' && l[3] === comCal[0][3]) &&
       [0, 1, 2, 3].every((r) => rumos.filter((x) => x === r).length === 2),
@@ -8697,6 +8707,47 @@ await scenario('magnetometro-desenho', async () => {
       .slice(-2)
       .map((h) => h.toFixed(0))
       .join(',')} m`,
+  )
+  // #145: Esc cancela a escolha do ponto; Ctrl+Z tira o ponto e não a área
+  const guardado = async () => {
+    await page.waitForTimeout(1500)
+    return JSON.parse(
+      await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1')),
+    )
+  }
+  await openDrawer(page, 'voo')
+  await page.getByTestId('mag-cal-pick').click()
+  const aEscolher = /Clique no mapa|Click on the map/
+  const antesEsc = aEscolher.test(await page.getByTestId('mag-cal-pick').innerText())
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  await openDrawer(page, 'voo')
+  check(
+    'calibração: Esc cancela a escolha do ponto',
+    antesEsc && !aEscolher.test(await page.getByTestId('mag-cal-pick').innerText()),
+  )
+  await closeDrawer(page)
+  await page.locator('.leaflet-container').first().focus()
+  await page.keyboard.press('Control+z')
+  const p1 = await guardado()
+  check(
+    'calibração: Ctrl+Z tira o ponto e deixa a área',
+    p1.params.magCalPlaced === false && p1.ring?.length >= 4,
+    `ponto ${p1.params.magCalPlaced}, área de ${p1.ring?.length} vértices`,
+  )
+  // #145: cada modo fica como estava
+  await modo(page, /^(Área|Area)$/)
+  const naArea = await guardado()
+  await modo(page, /^(Geofísica|Geophysics)$/)
+  const deVolta = await guardado()
+  check(
+    'modos: a Área tem a sua divisão e o seu seguimento de terreno, e a Geofísica volta como estava',
+    naArea.split.mode === 'none' &&
+      naArea.terrainFollow.enabled === false &&
+      deVolta.split.mode === 'lines' &&
+      deVolta.terrainFollow.enabled === true &&
+      deVolta.drone.payloadId === 'R3',
+    `Área: ${naArea.split.mode}; Geofísica: ${deVolta.split.mode}`,
   )
   // camadas de geologia do LNEG, no controlo de camadas do mapa
   const camadas = await page

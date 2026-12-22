@@ -51,13 +51,16 @@ export const DEFAULT_PARAMS = {
   // linhas de controlo a cada N espaçamentos (0 = sem elas); 8 por omissão,
   // dentro dos 5 a 10 da regra prática (#134)
   magControlEvery: 8,
-  magOverlapLines: 0, // linhas repetidas entre voos vizinhos
+  // linhas repetidas entre voos vizinhos: uma, para os voos do mesmo bloco
+  // ficarem ligados no nivelamento (#142)
+  magOverlapLines: 1,
   magReferenceLine: false, // uma linha de referência voada em todos os voos
   magMargin: false, // margem à volta da área de interesse
   magMarginM: 100,
-  // voo de calibração (calibrationLegs): um oito nos quatro rumos cardeais,
-  // no ponto escolhido no mapa, à cabeça do primeiro voo
-  magCalibration: false,
+  // voo de calibração (calibrationLegs): um oito nos rumos das linhas e do
+  // controlo, no ponto escolhido no mapa, à cabeça do primeiro voo. Uma vez
+  // por dia de campo: ligado por omissão (#147)
+  magCalibration: true,
   magCalPlaced: false, // o ponto já foi escolhido no mapa
   magCalLon: 0,
   magCalLat: 0,
@@ -97,10 +100,14 @@ export const PARAM_LIMITS = {
   magCalHeightM: [5, 1500],
 }
 
+/** Os parâmetros que são contagens: 2,7 linhas ficava escrito e valia 2. */
+const COUNT_PARAMS = new Set(['magControlEvery', 'magOverlapLines'])
+
 /** Valor de um parâmetro dentro dos seus limites (sem limites, tal como veio). */
 export function clampParam(key, value) {
   const lim = PARAM_LIMITS[key]
   if (!lim || typeof value !== 'number' || !Number.isFinite(value)) return value
+  if (COUNT_PARAMS.has(key)) value = Math.round(value)
   return Math.min(lim[1], Math.max(lim[0], value))
 }
 

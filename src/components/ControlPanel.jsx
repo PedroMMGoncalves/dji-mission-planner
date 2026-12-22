@@ -1,3 +1,4 @@
+import { flightOwnS } from '../mission/opsSummary.js'
 import { useRef, useState } from 'react'
 import {
   AIRCRAFT,
@@ -63,7 +64,12 @@ import { Switch } from './ui/Switch.jsx'
 import { errorText, terrainErrorText as terrainErrText } from '../utils/appError.js'
 import { verticalDatumLabel } from '../utils/verticalDatum.js'
 import { batteryLabel } from '../mission/equipment.js'
-import { magAssessment, magDesign, perpendicularToStrike } from '../mission/magnetometer.js'
+import {
+  MAG_MIN_SPACING_M,
+  magAssessment,
+  magDesign,
+  perpendicularToStrike,
+} from '../mission/magnetometer.js'
 import { terrainWaypointCount } from '../mission/blocks.js'
 import { missionExportLabel, rangeText, tCount } from '../i18n/format.js'
 import { notesSince } from '../data/versionNotes.js'
@@ -344,6 +350,7 @@ export default function ControlPanel({
     clearAll: onClear,
   } = geom
   const {
+    plan = null,
     blocks,
     waypointWarn,
     terrainResult,
@@ -563,7 +570,7 @@ export default function ControlPanel({
       )
     : []
   const blockMinutes = sortedBlocks.map((b) =>
-    Math.round((b.timeS + (baseLayout?.byBlock[b.id]?.transitS ?? 0)) / 60),
+    Math.round((flightOwnS(b) + (baseLayout?.byBlock[b.id]?.transitS ?? 0)) / 60),
   )
   const splitName = {
     none: t('cp.split.modeNone'),
@@ -652,7 +659,7 @@ export default function ControlPanel({
     <div className="relative h-full">
       <CardColumn
         label={t('cards.panel')}
-        title={t('mode.area')}
+        title={t(geo ? 'mode.geo' : 'mode.area')}
         subtitle={t(geo ? 'cards.geoSubtitle' : 'cards.areaSubtitle')}
         testId="area-panel"
       >
@@ -1309,7 +1316,7 @@ export default function ControlPanel({
           summaryOpen
           testId="card-voo"
           {...sec('voo')}
-          more={more('voo', t('cards.moreFlight'))}
+          more={more('voo', t(isMag ? 'cards.moreFlightMag' : 'cards.moreFlight'))}
         >
           <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
             <Field label={tf ? t('cp.flight.altitudeTf') : t('cp.flight.altitudeRel')} unit="m">
@@ -1363,7 +1370,8 @@ export default function ControlPanel({
                     className={fieldInput}
                     testId="mag-spacing"
                     value={params.manualSpacing}
-                    min={1}
+                    min={MAG_MIN_SPACING_M}
+                    holdBelow={20}
                     max={2000}
                     onChange={(v) => setParam('manualSpacing', v)}
                   />
@@ -1698,15 +1706,18 @@ export default function ControlPanel({
           )}
           {!gridActive && split.mode === 'blocks' && (
             <>
-              <Segmented
-                label={t('cp.split.blockShape')}
-                value={split.blockShape === 'square' ? 'square' : 'rect'}
-                onChange={(v) => setSplitParam('blockShape', v)}
-                options={[
-                  { value: 'rect', label: t('cp.split.blockRect') },
-                  { value: 'square', label: t('cp.split.blockSquare') },
-                ]}
-              />
+              {/* a forma só conta com o comprimento pela bateria */}
+              {split.blockLengthAuto !== false && (
+                <Segmented
+                  label={t('cp.split.blockShape')}
+                  value={split.blockShape === 'square' ? 'square' : 'rect'}
+                  onChange={(v) => setSplitParam('blockShape', v)}
+                  options={[
+                    { value: 'rect', label: t('cp.split.blockRect') },
+                    { value: 'square', label: t('cp.split.blockSquare') },
+                  ]}
+                />
+              )}
               <Switch
                 label={t('cp.split.blockLengthAuto')}
                 checked={split.blockLengthAuto !== false}
@@ -1730,11 +1741,17 @@ export default function ControlPanel({
                 </Field>
               )}
               <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-blocks">
-                {t('cp.split.blocksHint', {
-                  len: blockLengthM ?? '—',
-                  strips: blocks?.length ? Math.max(...blocks.map((b) => b.strip ?? 1)) : 1,
-                  min: usefulMin,
-                })}
+                {plan?.strips?.length > 1
+                  ? t('cp.split.blocksHint', {
+                      // as faixas como saíram, e não o comprimento pedido (#141)
+                      len: rangeText(
+                        Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
+                        Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
+                      ),
+                      strips: plan.strips.length,
+                      min: usefulMin,
+                    })
+                  : t('cp.split.blocksOne', { len: Math.round(blockLengthM ?? 0), min: usefulMin })}
               </p>
             </>
           )}
@@ -2322,7 +2339,7 @@ export default function ControlPanel({
               : spacing != null
                 ? t('cards.sum.spacing', { m: spacing.toFixed(1) })
                 : null,
-            t('cards.sum.buffer', { pct: params.bufferPct }),
+            isMag ? null : t('cards.sum.buffer', { pct: params.bufferPct }),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -2352,7 +2369,8 @@ export default function ControlPanel({
               />
             </Field>
           )}
-          <div className="flex flex-col gap-1.5">
+          {/* a margem do magnetómetro é em metros, no desenho do levantamento */}
+          <div className={isMag ? 'hidden' : 'flex flex-col gap-1.5'}>
             <GroupLabel>{t('cp.buffer.title')}</GroupLabel>
             <Segmented
               label={t('cp.buffer.title')}
@@ -2545,7 +2563,11 @@ export default function ControlPanel({
               label={t('cp.mag.cal')}
               description={t('cp.mag.calHint')}
               checked={Boolean(params.magCalibration)}
-              onChange={(on) => setParam('magCalibration', on)}
+              onChange={(on) => {
+                setParam('magCalibration', on)
+                // desligar cancela a escolha do ponto em curso (#145)
+                if (!on && mode === 'magcal') onPickMagCal?.()
+              }}
             />
             {params.magCalibration && (
               <>

@@ -3,7 +3,12 @@
  * mosaico (cada célula é um bloco) ou o corte da serpentina por faixas /
  * área. Lógica pura que vivia num useMemo do App.jsx.
  */
-import { nadirLineLocalPerBlock, splitIntoBlocks, stripRouteStats } from '../utils/geo.js'
+import {
+  nadirLineLocalPerBlock,
+  selfTransitM,
+  splitIntoBlocks,
+  stripRouteStats,
+} from '../utils/geo.js'
 import { stripBlocks } from './magBlocks.js'
 
 /**
@@ -22,7 +27,7 @@ import { stripBlocks } from './magBlocks.js'
  *   batteryMin?: number, speed?: number, spacingM?: number, basePoint?: number[]|null,
  *   waypointStops?: string, overshootM?: number, lineChangeS?: number|null,
  *   overheadS?: number, overlapLines?: number, referenceLine?: number|null,
- *   tiePerBlock?: boolean, basePoints?: number[][]|null}} opts `lineChangeS` e `overheadS`: o modelo de tempo
+ *   tiePerBlock?: boolean, basePoints?: number[][]|null, baseRadiusM?: number}} opts `lineChangeS` e `overheadS`: o modelo de tempo
  *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
  * @returns {Block[]|null} lista de blocos ou null (sem divisão)
@@ -48,6 +53,8 @@ export function planBlocks(
     referenceLine = null,
     tiePerBlock = false,
     basePoints = null,
+    // raio da zona de descolagem (o trânsito do pior ponto dela)
+    baseRadiusM = 0,
   },
 ) {
   if (!plan) return null
@@ -66,6 +73,10 @@ export function planBlocks(
       // o tempo fixo de cada voo (magnetómetro), para o resumo da operação
       // contar o mesmo que o preflight (#117)
       ...(overheadS > 0 ? { overheadS } : {}),
+      // e o trânsito, do centro da célula ou da base mais próxima (#144)
+      ...(Number.isFinite(lineChangeS) && speed > 0
+        ? { selfTransitS: selfTransitM(p.lines, basePoints) / speed }
+        : {}),
       // waypoints densificados e acções de foto da célula (modo por waypoint)
       perLine: p.perLine ?? null,
       perWaypoint: p.perWaypoint ?? null,
@@ -92,6 +103,7 @@ export function planBlocks(
       referenceLine,
       tiePerBlock,
       basePoints,
+      baseRadiusM,
     })
   }
   // 'battery' e 'tiles' produzem células (acima); 'area' e 'lines' cortam a
@@ -114,7 +126,7 @@ export function planBlocks(
     basePoint,
     waypointStops,
     overshootM,
-    ...(lines ? { overlapLines, referenceLine, tiePerBlock, basePoints } : {}),
+    ...(lines ? { overlapLines, referenceLine, tiePerBlock, basePoints, baseRadiusM } : {}),
   })
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir

@@ -128,7 +128,10 @@ describe('#117: celulas do magnetometro dimensionadas com o modelo medido', () =
     const blocks = planBlocks(plan, { ...opts, lineChangeS: 41, overheadS: 210 })
     expect(blocks.every((b) => b.overheadS === 210)).toBe(true)
     const r = opsSummary({ blocks, usefulMin: 25 })
-    expect(r.longest.timeS).toBeCloseTo(r.longest.routeS + 210, 6)
+    // e o trânsito do centro da célula, como nas outras divisões (#144)
+    expect(blocks.every((b) => b.selfTransitS > 0)).toBe(true)
+    const own = blocks.map((b) => b.timeS + 210 + b.selfTransitS)
+    expect(r.longest.timeS).toBeCloseTo(Math.max(...own), 6)
     // sem tempo fixo (camara, LiDAR) o campo nao aparece
     expect(planBlocks(plan, opts).some((b) => 'overheadS' in b)).toBe(false)
   })

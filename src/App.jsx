@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PAYLOADS, droneOfKind, isGeophysical } from './data/drones.js'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { PAYLOADS, isGeophysical } from './data/drones.js'
+import { switchKind } from './mission/modeMemory.js'
 import ControlPanel from './components/ControlPanel.jsx'
 import CorridorPanel from './components/CorridorPanel.jsx'
 import CircularPanel from './components/CircularPanel.jsx'
@@ -189,6 +190,10 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     setBaseProposal,
   } = basesState
   const [exportError, setExportError] = useState(null)
+  // o que o outro lado (a Geofísica, ou os outros modos) tinha quando se saiu dele
+  const [modeMemory, setModeMemory] = useState(
+    /** @type {import('./mission/modeMemory.js').KindMemory|null} */ (null),
+  )
   // a versão que gravou o projecto aberto (M3-U17): o cartão 1 diz o que mudou
   // desde então; null depois de lido ou quando é a actual
 
@@ -722,28 +727,29 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
   // Modo «Geofísica» (#135): a área com um sensor geofísico. O motor é o da
   // área (missionMode 'area'); a entrada do menu escolhe o sensor, e o menu
   // marca-a sempre que o sensor é geofísico — um projecto com o R3 abre
-  // nela. Cada lado lembra o último payload que teve, para voltar a ele.
+  // nela. Cada lado tem a sua aeronave, altura, espaçamento, divisão e
+  // seguimento de terreno (src/mission/modeMemory.js, #145).
   const geoActive = missionMode === 'area' && isGeophysical(PAYLOADS[drone.payloadId])
-  const lastPayload = useRef(
-    /** @type {{geo: string|null, other: string|null}} */ ({ geo: null, other: null }),
-  )
-  useEffect(() => {
-    lastPayload.current[isGeophysical(PAYLOADS[drone.payloadId]) ? 'geo' : 'other'] =
-      drone.payloadId
-  }, [drone.payloadId])
   const showMode = (m) => {
     setPanelOpen(true)
     day.setOpen(false)
     const geo = m === 'geo'
-    const next = droneOfKind(drone, geo, lastPayload.current[geo ? 'geo' : 'other'])
-    if (next !== drone) {
-      setDrone(next)
-      // um levantamento geofísico divide-se por blocos (#134); fora dele os
-      // blocos voltam a «Linhas»
-      if (geo && split.mode !== 'blocks' && !gridCells) geom.setSplitParam('mode', 'blocks')
-      else if (!geo && split.mode === 'blocks') geom.setSplitParam('mode', 'lines')
+    const swap = switchKind(
+      { drone, params: rawParams, splitMode: split.mode, terrainFollow },
+      geo,
+      modeMemory,
+    )
+    if (swap) {
+      setDrone(swap.next.drone)
+      setParams((p) => ({ ...p, ...swap.next.params }))
+      geom.setSplitParam('mode', swap.next.splitMode)
+      setTerrainFollow(swap.next.terrainFollow)
+      setModeMemory(swap.memory)
     }
-    changeMissionMode(geo ? 'area' : m)
+    // entre a Área e a Geofísica o contorno a meio do desenho fica (#145)
+    const target = geo ? 'area' : m
+    const drawingArea = mode === 'draw' || mode === 'anchor'
+    if (!(swap && target === missionMode && drawingArea)) changeMissionMode(target)
   }
 
   // o preflight do separador aberto: avisos, bloqueios e o que os alimenta
@@ -858,6 +864,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
       blockBaseEffective,
       disabledTiles,
       terrainFollow,
+      modeMemory,
       gcpConfig,
       obstacleM,
       safety,
@@ -867,6 +874,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
       demMemory,
     },
     setters: {
+      setModeMemory,
       setMissionName,
       setDrone,
       setCustom,

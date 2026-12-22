@@ -206,6 +206,38 @@ describe('#139: o preflight diz o que antes calava', () => {
   })
 })
 
+describe('casos raros das verificações', () => {
+  it('sem pernas não há regresso; o pior voo manda', () => {
+    expect(worstReturn([], { elevationAt: () => 0 })).toBeNull()
+    const leg = (flight, x) => ({
+      flight,
+      basePoint: P(0, 0),
+      refElev: 0,
+      waypoints: [P(x, 0), P(x + 500, 0, 130)],
+    })
+    const r = worstReturn([leg('1', 100), leg('2', 2000)], {
+      elevationAt: (lon) => (X(lon) > 1000 ? 60 : 0),
+    })
+    expect(r.flight).toBe('2')
+  })
+  it('zonas inválidas, buracos do levantamento e área perdida', () => {
+    expect(noFlyZones([[P(0, 0)]], [0], 10)).toEqual([])
+    const m = mission(rect(0, 0, 1500, 1200), {
+      holes: [rect(500, 500, 600, 600), rect(20, 600, 120, 700)],
+      params: { magMargin: true, magMarginM: 100 },
+      split: { mode: 'battery', noFlyZones: [1] },
+    })
+    const z = noFlyZones([rect(20, 600, 120, 700)], [0], 10)
+    expect(m.planOk.lines.every((s) => routeCrossings(s, z).n === 0)).toBe(true)
+  })
+  it('sem dados do magnetómetro nem alcance, nada a mais', () => {
+    const m = mission(rect(0, 0, 3000, 400), { split: { mode: 'none' } })
+    const c = codes(preflightArea({ plan: m.planOk, noFly: { zones: 1, marginM: 10, stripM: 13 } }))
+    expect(c).not.toContain('warn:vlos-no-base')
+    expect(c).toContain('info:no-base')
+  })
+})
+
 describe('#139, #143: zonas a não sobrevoar', () => {
   const zone = rect(100, 100, 200, 200)
   const zones = noFlyZones([zone], [0], 30)

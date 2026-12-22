@@ -137,6 +137,8 @@ export function useAreaMission({
           magCalSideM: params.magCalSideM,
           magCalHeightM: params.magCalHeightM,
           altitude: params.altitude,
+          // a figura segue o rumo das linhas
+          angle: params.angle,
         },
         sensor.type,
       ),
@@ -147,6 +149,7 @@ export function useAreaMission({
       params.magCalLat,
       params.magCalSideM,
       params.magCalHeightM,
+      params.angle,
       params.altitude,
       sensor.type,
     ],
@@ -193,6 +196,7 @@ export function useAreaMission({
           speed,
           lineChangeS,
           waypointStops: params.waypointStops,
+          keepOut,
         })
       : planned
   }, [
@@ -257,10 +261,12 @@ export function useAreaMission({
         overheadS,
         // o trânsito de cada voo, da base mais próxima (#94)
         basePoints,
+        baseRadiusM: zoneConfig.radiusM,
         ...repeats,
       }),
     [
       basePoints,
+      zoneConfig.radiusM,
       repeats,
       planOk,
       activeCells,

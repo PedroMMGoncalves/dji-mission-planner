@@ -991,6 +991,7 @@ export function droneForAircraft(drone, aircraftId) {
   const a = AIRCRAFT[aircraftId]
   return withPayloadPosition(
     {
+      ...drone,
       aircraftId: a.id,
       payloadId: a.payloads.includes(drone.payloadId)
         ? drone.payloadId
@@ -1042,6 +1043,6 @@ export function droneOfKind(drone, geo, remembered = null) {
   const options = payloadsOfKind(a, geo)
   const payloadId = remembered && options.includes(remembered) ? remembered : options[0]
   return /** @type {{aircraftId: string, payloadId: string, payloadPositionIndex?: number}} */ (
-    withPayloadPosition({ aircraftId: a.id, payloadId }, drone.payloadPositionIndex)
+    withPayloadPosition({ ...drone, aircraftId: a.id, payloadId }, drone.payloadPositionIndex)
   )
 }

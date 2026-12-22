@@ -5,6 +5,7 @@
  * conjuntos de baterias, e os KML que as levam (bases e blocos; os KML dos
  * blocos, todos num ZIP ou numa pasta por base) com as notas do KML da área.
  */
+import { timeModelFor } from '../mission/magnetometer.js'
 import { useCallback, useMemo } from 'react'
 import { buildBasesKML } from '../mission/basesKml.js'
 import { blocksKmlAll, blocksKmlByBase } from '../mission/blocksKml.js'
@@ -110,6 +111,8 @@ export function useFieldSheets({
       gsd,
     ],
   )
+  // o tempo fixo de descolagem e aterragem (magnetómetro, #144)
+  const { overheadS } = useMemo(() => timeModelFor(params, sensor.type), [params, sensor.type])
   // a ficha de uma rota única com a base marcada (área sem blocos, corredor,
   // circular): a mesma forma das fichas por base, com um só voo (M3-U10)
   const singleSheet = useMemo(() => {
@@ -120,7 +123,9 @@ export function useFieldSheets({
             base: refBase,
             zone: refBase ? zones[refBase.id] : null,
             ops: areaRouteOps,
-            timeS: planOk?.stats?.flightTimeS,
+            timeS: Number.isFinite(planOk?.stats?.flightTimeS)
+              ? planOk.stats.flightTimeS + overheadS
+              : null,
             file: `${exportBaseName}.kmz`,
           }
         : missionMode === 'corridor'
@@ -176,6 +181,7 @@ export function useFieldSheets({
     zones,
     areaRouteOps,
     planOk,
+    overheadS,
     exportBaseName,
     corridorBase,
     corridorReference,

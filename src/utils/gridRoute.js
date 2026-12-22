@@ -205,10 +205,11 @@ function snakeRows(rows, cur, legCost) {
  * every row inside it comes from `snakeRows` (x weighed by `xToYRatio`, the
  * local metres-per-degree anisotropy of the rotated frame; when
  * `inside(point)` is given, a leg whose interior samples leave the polygon
- * is penalised). Every pass itself lies within a single strip. Returns a
- * flat list of [x, y] points — two per pass.
+ * is penalised). Every pass itself lies within a single strip. `given`, a
+ * list of cell indices, replaces the graph order. Returns a flat list of
+ * [x, y] points — two per pass.
  */
-export function orderCells(cells, adjacency, xToYRatio = 1, inside = null) {
+export function orderCells(cells, adjacency, xToYRatio = 1, inside = null, given = null) {
   if (cells.length === 0) return []
   const dist = (p, q) => Math.hypot((q[0] - p[0]) * xToYRatio, q[1] - p[1])
   const leaves = (p, q) => {
@@ -230,10 +231,12 @@ export function orderCells(cells, adjacency, xToYRatio = 1, inside = null) {
       [hi1, y1],
     ]
   }
-  const order = visitOrder(
-    cells.map((c) => cellTurns(c)),
-    adjacency,
-  )
+  const order =
+    given ??
+    visitOrder(
+      cells.map((c) => cellTurns(c)),
+      adjacency,
+    )
   const route = []
   let cur = null
   order.forEach((k, idx) => {

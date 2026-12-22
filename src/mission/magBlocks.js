@@ -20,12 +20,32 @@ import * as turf from '@turf/turf'
 import {
   CONTROL_END_MARGIN_M,
   CONTROL_MIN_M,
+  CONTROL_SEP_M,
   controlHits,
+  extraControlColumns,
+  shortDistM,
   splitIntoBlocks,
   stripRouteStats,
 } from '../utils/geo.js'
+import { decomposeCells, orderCells, STRIP_OVERLAP_EPS_M } from '../utils/gridRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { pickReferenceLine } from './magnetometer.js'
+
+/**
+ * Quanto cada pedaço de linha passa para lá de um limite interior: a janela
+ * de leituras que o processamento pede num cruzamento (10 m), mais 10 m para
+ * um corte um segundo mais comprido não os perder todos.
+ */
+export const STRIP_OVERLAP_M = CONTROL_END_MARGIN_M + 10
+
+/** Faixa mais comprida, em múltiplos do pedido, que ainda se aceita para os
+ * limites caírem sobre linhas de controlo que já lá estão; acima disto as
+ * faixas são iguais e os limites levam linhas de controlo próprias. */
+const SNAP_MAX = 1.7
+
+/** Duas partes de uma faixa a mais do que isto uma da outra (os braços de uma
+ * área côncava) não partilham voos. */
+const PART_GAP_M = 800
 
 /**
  * O comprimento L dos blocos ao longo das linhas: o escrito à mão, ou o do
@@ -35,14 +55,21 @@ import { pickReferenceLine } from './magnetometer.js'
  * os limites das faixas caírem sobre elas com faixas iguais.
  * @param {{blockShape?: string, blockLengthAuto?: boolean, blockLengthM?: number}} split
  * @param {number|null} squareSideM
+ * O automático não passa de 1,5 × o alcance visual: do centro do bloco vêem-se
+ * os extremos.
  * @param {number|null} [tieEveryM] intervalo das linhas de controlo (m)
+ * @param {number|null} [vlosM] alcance visual (m)
  * @returns {number|null}
  */
-export function blockLengthFor(split, squareSideM, tieEveryM = null) {
+export function blockLengthFor(split, squareSideM, tieEveryM = null, vlosM = null) {
   if (split?.blockLengthAuto === false && split.blockLengthM > 0) return split.blockLengthM
   if (!(squareSideM > 0)) return null
-  const L = split?.blockShape === 'square' ? squareSideM : squareSideM * Math.SQRT2
-  if (tieEveryM > 0) return Math.max(1, Math.round(L / tieEveryM)) * tieEveryM
+  const cap = vlosM > 0 ? 1.5 * vlosM : Infinity
+  const L = Math.min(cap, split?.blockShape === 'square' ? squareSideM : squareSideM * Math.SQRT2)
+  if (tieEveryM > 0) {
+    const snapped = Math.max(1, Math.round(L / tieEveryM)) * tieEveryM
+    if (snapped <= cap) return snapped
+  }
   return Math.max(50, Math.round(L / 10) * 10)
 }
 
@@ -108,26 +135,41 @@ export function stripBounds(U0, U1, n, cands, minPiece) {
  * O plano cortado em faixas de blocos. As linhas do levantamento passam a
  * pedaços, faixa a faixa, cada faixa pela ordem de voo do plano (a mesma
  * serpentina, o mesmo sentido de cada linha); o voo de calibração fica à
- * cabeça e as linhas de controlo no fim, inteiras, como estavam. `strips`
- * diz, por faixa, os índices dos seus pedaços e das linhas de controlo que
- * cruzam duas ou mais das suas linhas. Uma área que cabe numa faixa, ou um
+ * cabeça e as linhas de controlo no fim, inteiras, como estavam. A elas
+ * juntam-se as dos limites que não caem sobre nenhuma e, por faixa, os
+ * troços que dão dois cruzamentos aos pedaços que ficaram com menos
+ * (extraControlColumns, #141). `strips` diz, por faixa, os índices dos seus
+ * pedaços e das linhas de controlo que cruzam duas ou mais das suas linhas;
+ * as partes de uma faixa muito afastadas (os braços de uma área côncava)
+ * são faixas à parte. Uma área que cabe numa faixa, ou um
  * plano com waypoints densificados ou células, volta como veio.
  * @param {any} plan plano de área (withCalibration), sem perLine
  * @param {{stripM: number|null, overshootM?: number, tieEveryM?: number|null,
- *   speed: number, lineChangeS?: number|null, waypointStops?: string}} o
+ *   speed: number, lineChangeS?: number|null, waypointStops?: string,
+ *   keepOut?: number[][][]|null}} o `keepOut`: anéis [lon, lat] em que
+ *   nenhuma linha de controlo nova pode entrar
  */
 export function cutIntoStrips(
   plan,
-  { stripM, overshootM = 0, tieEveryM = null, speed, lineChangeS = null, waypointStops },
+  {
+    stripM,
+    overshootM = 0,
+    tieEveryM = null,
+    speed,
+    lineChangeS = null,
+    waypointStops,
+    keepOut = null,
+  },
 ) {
   if (!plan || plan.error || plan.perLine || plan.cellPlans || !(stripM > 0)) return plan
   const cal = plan.calLines > 0 ? plan.calLines : 0
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length
   const survey = plan.lines.slice(cal, tieFrom)
   const ties = plan.lines.slice(tieFrom)
+  const withTies = tieEveryM > 0 && ties.length > 0
   if (survey.length === 0) return plan
   const o = Math.max(0, overshootM)
-  const m = CONTROL_END_MARGIN_M
+  const m = STRIP_OVERLAP_M
   const minPiece = CONTROL_MIN_M
 
   // referencial local em metros, com u ao longo das linhas
@@ -184,15 +226,33 @@ export function cutIntoStrips(
   const n0 = Math.max(1, Math.ceil(span / stripM - 0.1))
   if (n0 <= 1 || span < 2 * minPiece) return plan
 
-  // limites das faixas sobre linhas de controlo (stripBounds). As linhas de
-  // controlo estão onde estão (centradas na área): se nenhuma escolha dá
-  // faixas até 15 % acima do comprimento pedido, acrescenta-se uma faixa
-  const tieU =
-    tieEveryM > 0
-      ? ties.map((t) => uOf(xy([(t[0][0] + t[1][0]) / 2, (t[0][1] + t[1][1]) / 2])))
-      : []
-  // (com as faixas que dão duas linhas de controlo a cada uma: menos do que
-  // as pedidas, se as linhas de controlo forem poucas para elas)
+  // as linhas de controlo no referencial das faixas: a posição e o troço
+  // útil na perpendicular
+  const columns = (withTies ? ties : []).map((t) => {
+    const a = xy(t[0])
+    const b = xy(t[1])
+    const lo = Math.min(wOf(a), wOf(b))
+    const hi = Math.max(wOf(a), wOf(b))
+    return { x: (uOf(a) + uOf(b)) / 2, ya: lo + o, yb: hi - o }
+  })
+  // limites das faixas sobre linhas de controlo (stripBounds): só as que
+  // cruzam quase todas as linhas que se cortariam aí. Um troço dos cantos
+  // cruza meia dúzia, e as outras ficavam cortadas sem controlo (#141)
+  const covers = (u) => {
+    let cut = 0
+    let hit = 0
+    for (const r of rows) {
+      if (u < r.c0 + minPiece || u > r.c1 - minPiece) continue
+      cut += 1
+      if (columns.some((c) => Math.abs(c.x - u) < 1 && r.w >= c.ya - 0.1 && r.w <= c.yb + 0.1))
+        hit += 1
+    }
+    return cut < 2 || hit >= 0.9 * cut
+  }
+  const tieU = columns.map((c) => c.x).filter(covers)
+  // As linhas de controlo estão onde estão (centradas na área): se nenhuma
+  // escolha dá faixas até 15 % acima do comprimento pedido, acrescenta-se
+  // uma faixa
   const longestOf = (b) => {
     const ends = [U0, ...b, U1]
     return Math.max(...ends.slice(1).map((u, i) => u - ends[i]))
@@ -205,21 +265,30 @@ export function cutIntoStrips(
     bounds = b
     if (longestOf(b) <= 1.15 * stripM) break
   }
-  for (let n = n0 - 1; !bounds && n >= 2; n--) bounds = stripBounds(U0, U1, n, tieU, minPiece)
-  if (!bounds) return plan
+  // sem limites desses que dêem o comprimento pedido, faixas iguais: cada
+  // limite fica na linha de controlo mais próxima, se a houver a um décimo
+  // da faixa, ou leva uma sua
+  if (!bounds || longestOf(bounds) > SNAP_MAX * stripM) {
+    const w = span / n0
+    bounds = Array.from({ length: n0 - 1 }, (_, j) => {
+      const u = U0 + (j + 1) * w
+      const near = tieU.filter((t) => Math.abs(t - u) <= w / 10)
+      return near.length ? near.reduce((a, b) => (Math.abs(b - u) < Math.abs(a - u) ? b : a)) : u
+    })
+  }
   const edges = [-Infinity, ...bounds, Infinity]
   const nStrips = edges.length - 1
 
   // os pedaços de cada linha, por faixa; um pedaço com menos do que o troço
   // mínimo dentro da sua faixa junta-se ao vizinho da mesma linha
-  /** @type {Array<Array<{seg: number[][], order: number}>>} */
+  /** @type {Array<Array<{seg: number[][], w: number, lo: number, hi: number, dir: number}>>} */
   const byStrip = Array.from({ length: nStrips }, () => [])
   const at = (u, w) => geo(e[0] * u + nrm[0] * w, e[1] * u + nrm[1] * w)
-  rows.forEach((r, order) => {
+  rows.forEach((r) => {
     if (r.short) {
       const mid = (r.c0 + r.c1) / 2
       const k = edges.findIndex((x, i) => i > 0 && mid < x) - 1
-      byStrip[Math.max(0, k)].push({ seg: r.seg, order })
+      byStrip[Math.max(0, k)].push({ seg: r.seg, w: r.w, lo: r.c0, hi: r.c1, dir: r.dir })
       return
     }
     let parts = []
@@ -239,7 +308,7 @@ export function cutIntoStrips(
       parts = parts.filter((_, q) => q !== i)
     }
     if (parts.length === 1) {
-      byStrip[parts[0].k].push({ seg: r.seg, order })
+      byStrip[parts[0].k].push({ seg: r.seg, w: r.w, lo: r.c0, hi: r.c1, dir: r.dir })
       return
     }
     for (const p of parts) {
@@ -248,19 +317,86 @@ export function cutIntoStrips(
       const hi = p.hi < r.c1 ? Math.min(r.c1, p.hi + m) : p.hi
       const a = at(lo - o, r.w)
       const b = at(hi + o, r.w)
-      byStrip[p.k].push({ seg: r.dir > 0 ? [a, b] : [b, a], order })
+      byStrip[p.k].push({ seg: r.dir > 0 ? [a, b] : [b, a], w: r.w, lo, hi, dir: r.dir })
     }
   })
 
   const cals = plan.lines.slice(0, cal)
   const pieces = []
   const strips = []
-  for (const list of byStrip) {
-    list.sort((p, q) => p.order - q.order)
-    const from = cal + pieces.length
-    for (const p of list) pieces.push(p.seg)
-    strips.push({ lines: Array.from({ length: list.length }, (_, i) => from + i), ties: [] })
+  // uma linha de controlo nova, em u, sobre as linhas entre wa e wb: o útil
+  // tem o mínimo do processamento e meio espaçamento para cada lado
+  const keep = (keepOut ?? []).map((r) => r.map((p) => [uOf(xy(p)), wOf(xy(p))]))
+  const barrier = keep.length ? (u, w0, w1) => keep.some((r) => crossesRing(r, u, w0, w1)) : null
+  const tail = CONTROL_MIN_M / 2 + o
+  const added = []
+  const addColumn = (u, wa, wb) => {
+    const pad = Math.max(CONTROL_END_MARGIN_M, (CONTROL_MIN_M - (wb - wa)) / 2)
+    columns.push({ x: u, ya: wa - pad, yb: wb + pad })
+    added.push([at(u, wa - pad - o), at(u, wb + pad + o)])
   }
+  const spacingW = medianGap(rows.map((r) => r.w)) || span
+  if (withTies) {
+    // os limites sem linha de controlo levam a sua, por troços contíguos
+    for (const u of bounds) {
+      if (tieU.some((t) => Math.abs(t - u) < 1)) continue
+      const ws = rows
+        .filter((r) => u >= r.c0 + CONTROL_END_MARGIN_M && u <= r.c1 - CONTROL_END_MARGIN_M)
+        .map((r) => r.w)
+        .sort((p, q) => p - q)
+      let run = []
+      const close = () => {
+        if (run.length > 1 && !barrier?.(u, run[0] - tail, run[run.length - 1] + tail))
+          addColumn(u, run[0], run[run.length - 1])
+        run = []
+      }
+      for (const w of ws) {
+        const last = run[run.length - 1]
+        if (run.length && (w - last > 1.6 * spacingW || barrier?.(u, last, w))) close()
+        run.push(w)
+      }
+      close()
+    }
+    // e, faixa a faixa, os pedaços com menos de dois cruzamentos
+    for (const list of byStrip) {
+      const lanes = lanesOf(list)
+      const own = columns.filter(
+        (c) =>
+          list.filter(
+            (p) =>
+              c.x >= p.lo + CONTROL_END_MARGIN_M - 0.1 &&
+              c.x <= p.hi - CONTROL_END_MARGIN_M + 0.1 &&
+              p.w >= c.ya &&
+              p.w <= c.yb,
+          ).length >= 2,
+      )
+      const extra = extraControlColumns(
+        lanes.map((l) => [l.w, l.items.map((p) => [p.lo, p.hi])]),
+        own,
+        {
+          minLen: CONTROL_MIN_M - 0.1,
+          endMargin: CONTROL_END_MARGIN_M - 0.1,
+          minSep: CONTROL_SEP_M,
+          barrier,
+          tail,
+        },
+      )
+      for (const c of extra) addColumn(c.x, c.ya, c.yb)
+    }
+  }
+
+  for (const list of byStrip)
+    for (const part of routeStrip(list, spacingW, plan.area, at)) {
+      const from = cal + pieces.length
+      pieces.push(...part)
+      strips.push({
+        lines: Array.from({ length: part.length }, (_, i) => from + i),
+        ties: [],
+        // o comprimento real, para o painel (o pedido pode não caber, #141)
+        lengthM: Math.max(...part.map((s) => shortDistM(s[0], s[1]) - 2 * o)),
+      })
+    }
+  ties.push(...added)
   const lines = [...cals, ...pieces, ...ties]
   const tieStart = cal + pieces.length
   strips.forEach((s) => {
@@ -288,6 +424,8 @@ export function cutIntoStrips(
     ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: tieStart } : {}),
     strips,
     stripM,
+    // linhas do levantamento, antes de partidas
+    surveyRows: survey.length,
     stats: {
       ...plan.stats,
       lineCount: lines.length,
@@ -299,11 +437,159 @@ export function cutIntoStrips(
   }
 }
 
+/** A mediana das distâncias entre filas vizinhas (m); 0 com uma só. */
+function medianGap(ws) {
+  const s = [...ws].sort((a, b) => a - b)
+  const gaps = s
+    .slice(1)
+    .map((w, i) => w - s[i])
+    .filter((g) => g > 1)
+    .sort((a, b) => a - b)
+  return gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0
+}
+
+/** O troço vertical em u, de w0 a w1, toca o interior do anel [[u, w], ...]? */
+function crossesRing(ring, u, w0, w1) {
+  const cuts = []
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [x1, y1] = ring[j]
+    const [x2, y2] = ring[i]
+    if (x1 > u !== x2 > u) cuts.push(y1 + ((u - x1) * (y2 - y1)) / (x2 - x1))
+  }
+  cuts.sort((a, b) => a - b)
+  for (let i = 0; i + 1 < cuts.length; i += 2) if (cuts[i + 1] > w0 && cuts[i] < w1) return true
+  return false
+}
+
+/** Os pedaços de uma faixa por fila (a mesma linha do levantamento), por ordem. */
+function lanesOf(list) {
+  const lanes = []
+  for (const p of [...list].sort((a, b) => a.w - b.w || a.lo - b.lo)) {
+    const last = lanes[lanes.length - 1]
+    if (last && Math.abs(last.w - p.w) < 1) last.items.push(p)
+    else lanes.push({ w: p.w, items: [p] })
+  }
+  return lanes
+}
+
+/**
+ * A ordem de voo dos pedaços de uma faixa, com a decomposição em células do
+ * plano (gridRoute.js) sobre os pedaços: a ordem do plano inteiro, cortada,
+ * dava ligações a atravessar a faixa e linhas seguidas no mesmo sentido.
+ * Devolve uma lista de segmentos por parte: as partes a mais de PART_GAP_M
+ * uma da outra não partilham voos.
+ */
+function routeStrip(list, spacingW, area, at) {
+  if (list.length === 0) return []
+  const lanes = lanesOf(list)
+  const rows = []
+  lanes.forEach((l, i) => {
+    // uma fila em falta é um vão
+    if (i > 0 && l.w - lanes[i - 1].w > 1.6 * spacingW) rows.push([l.w - spacingW / 2, []])
+    rows.push([l.w, l.items.map((p) => [p.lo, p.hi])])
+  })
+  const { cells, adjacency } = decomposeCells(rows, STRIP_OVERLAP_EPS_M)
+  // partes: células ligadas, ou a menos de PART_GAP_M
+  const box = cells.map((c) => [
+    Math.min(...c.map((s) => s[1])),
+    c[0][0],
+    Math.max(...c.map((s) => s[2])),
+    c[c.length - 1][0],
+  ])
+  const gap = (a, b) =>
+    Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]))
+  const part = cells.map((_, i) => i)
+  const find = (i) => (part[i] === i ? i : (part[i] = find(part[i])))
+  cells.forEach((_, i) => {
+    for (let j = 0; j < i; j++)
+      if (adjacency[i].has(j) || gap(box[i], box[j]) <= PART_GAP_M) part[find(i)] = find(j)
+  })
+  const groups = new Map()
+  cells.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]))
+  // numa área côncava as ligações ficam dentro dela, se puderem
+  const grown = /** @type {any} */ (
+    cells.length > 1 && area ? turf.buffer(area, 1, { units: 'meters' }) : null
+  )
+  const inside = grown ? (p) => turf.booleanPointInPolygon(at(p[0], p[1]), grown) : null
+  const byKey = new Map(list.map((p) => [`${p.lo}|${laneW(lanes, p)}`, p]))
+  return [...groups.values()].map((ids) => {
+    const local = new Map(ids.map((id, i) => [id, i]))
+    const own = ids.map((id) => cells[id])
+    const links = ids.map((id) => new Set([...adjacency[id]].map((n) => local.get(n))))
+    // com poucas células experimentam-se todas as ordens: a do grafo deixava
+    // para o fim uma célula ao lado da primeira, a 2 km da última
+    let order = null
+    if (own.length > 2 && own.length <= 5) {
+      let best = linkLength(orderCells(own, links)) - 1
+      for (const p of permutations(own.map((_, i) => i))) {
+        const len = linkLength(orderCells(own, links, 1, null, p))
+        if (len < best) {
+          best = len
+          order = p
+        }
+      }
+    }
+    const pts = orderCells(own, links, 1, inside, order)
+    const out = []
+    for (let i = 0; i + 1 < pts.length; i += 2) {
+      const dir = pts[i + 1][0] >= pts[i][0] ? 1 : -1
+      const p = byKey.get(`${Math.min(pts[i][0], pts[i + 1][0])}|${pts[i][1]}`)
+      out.push(p.dir === dir ? p.seg : [p.seg[1], p.seg[0]])
+    }
+    return out
+  })
+}
+
+/** O comprimento das ligações de uma rota de orderCells (dois pontos por linha). */
+function linkLength(pts) {
+  let sum = 0
+  for (let i = 2; i < pts.length; i += 2)
+    sum += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+  return sum
+}
+
+function permutations(list) {
+  if (list.length < 2) return [list]
+  return list.flatMap((x, i) =>
+    permutations([...list.slice(0, i), ...list.slice(i + 1)]).map((r) => [x, ...r]),
+  )
+}
+
+const laneW = (lanes, p) => lanes.find((l) => l.items.includes(p)).w
+
+/**
+ * O que um corte dá ao nivelamento: os cruzamentos de cada linha com o
+ * controlo do seu voo (até dois, que é o que conta) e as linhas repetidas.
+ */
+function levelling(cut, overshootM) {
+  let crossings = 0
+  let repeats = 0
+  const seen = new Set()
+  for (const b of cut) {
+    const from = b.controlFrom ?? b.lines.length
+    const survey = b.lines.slice(0, from)
+    const controls = b.lines.slice(from)
+    for (const s of survey) {
+      if (seen.has(s)) repeats += 1
+      seen.add(s)
+      let n = 0
+      for (const c of controls) {
+        n += controlHits(c, [s], overshootM)
+        if (n >= 2) break
+      }
+      crossings += Math.min(2, n)
+    }
+  }
+  return { crossings, repeats }
+}
+
 /**
  * O corte por tempo útil de uma faixa com os voos equilibrados: o corte
  * guloso enche os voos pela ordem e deixa o último com o que sobra (duas
  * linhas, num voo de 9 min). Com o mesmo número de voos, procura-se o
- * tempo útil mais curto que ainda o dá, e os voos ficam parecidos.
+ * tempo útil mais curto que ainda o dá, e os voos ficam parecidos. Um corte
+ * que perca cruzamentos ou linhas repetidas não serve: com pouco tempo o
+ * corte larga linhas de controlo que na bateria a sério cabiam (#141).
  * @param {any} sub
  * @param {Record<string, any>} opts
  */
@@ -311,13 +597,18 @@ function balanced(sub, opts) {
   const cut = splitIntoBlocks(sub, opts)
   if (!cut || cut.length < 2 || !(opts.batteryMin > 0)) return cut
   const k = cut.length
+  const base = levelling(cut, opts.overshootM ?? 0)
+  const keeps = (c) => {
+    const q = levelling(c, opts.overshootM ?? 0)
+    return q.crossings >= base.crossings && q.repeats >= base.repeats
+  }
   let lo = 0.3
   let hi = 1
   let best = cut
   for (let it = 0; it < 10; it++) {
     const f = (lo + hi) / 2
     const c = splitIntoBlocks(sub, { ...opts, batteryMin: opts.batteryMin * f })
-    if (c && c.length === k) {
+    if (c && c.length === k && keeps(c)) {
       best = c
       hi = f
     } else lo = f
@@ -365,6 +656,9 @@ export function stripBlocks(plan, opts) {
     const subOpts = {
       ...opts,
       mode: 'battery',
+      // uma faixa de um só voo não é a missão inteira: leva o controlo
+      // cortado, como as outras
+      clipSingle: strips.length > 1,
       referenceLine: opts.referenceLine != null ? pickReferenceLine(sub) : null,
     }
     const cut = balanced(sub, subOpts)

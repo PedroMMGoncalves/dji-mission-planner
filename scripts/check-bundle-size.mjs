@@ -126,7 +126,12 @@ import { fileURLToPath } from 'node:url'
 // faixas, a escolha dos limites, o equilíbrio dos voos, os campos do
 // cartão da divisão e os textos PT/EN. 8 KB medidos numa build local (2871);
 // 4 KB de folga para a do CI. Nenhuma dependência nova.
-const BUDGET_KB = 2875
+// 2875 → 2905 com a revisão da Geofísica (#138 a #147; Dezembro de 2026): as
+// verificações novas do preflight, as alturas nos cruzamentos, o controlo
+// por faixa, a ligação entre voos, a memória de cada modo e os textos PT/EN.
+// 26 KB medidos numa build local (2897); a folga para a do CI. Nenhuma
+// dependência nova.
+const BUDGET_KB = 2905
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

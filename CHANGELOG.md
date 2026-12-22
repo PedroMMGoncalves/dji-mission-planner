@@ -6,6 +6,36 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (revisão da Geofísica, #138 a #147)
+
+- **Segurança.** Sem base marcada, o preflight verificava a rota por
+  dividir e não a dos KMZ (#138). Passam a ter bloqueio ou aviso: relevo em
+  falta entre a base e a rota e em buracos de menos de 40 m, regresso à base
+  a meio do voo, voos que ninguém vê inteiros, ponto de calibração longe da
+  área, distância às zonas «Não sobrevoar» e relevo global a baixa altura
+  (#139). A margem da área deixa de repor linhas sobre uma zona junto ao
+  contorno, e o controlo dos cantos deixa de atravessar zonas pequenas (#143).
+- **Dados.** Linhas e linhas de controlo voam à mesma altura onde se
+  cruzam: num declive de 20 % havia 6 m de diferença (#140). A tabela das
+  linhas traz a altura planeada (média em `height_agl_m`) e três colunas
+  novas no fim: `height_min_m`, `height_max_m` e `height_req_m`. Os blocos
+  dão dois cruzamentos por linha também em áreas rodadas ou irregulares, e
+  o comprimento pedido cumpre-se (#141). Uma linha de sobreposição entre
+  voos por omissão, e o aviso de voos soltos passa a medir a ligação real
+  (#142).
+- **Tempos.** Fichas, checklist, relatório, KML e cartão da divisão contam
+  a descolagem e a aterragem, como o preflight; o corte dos voos conta o
+  trânsito até ao fim real (#144).
+- **Uso.** Cada modo guarda a sua aeronave, RTK, altura, espaçamento,
+  divisão e seguimento de terreno, também no projecto. Ctrl+Z desfaz o ponto
+  de calibração em vez da área, e Esc cancela a escolha (#145). A divisão em
+  voos é cerca de dez vezes mais rápida e o espaçamento mínimo do
+  magnetómetro é 5 m (#146).
+- **Desenho.** O voo de calibração vem ligado e segue o rumo das linhas; a
+  tolerância do terreno desce com a altura; o controlo não passa de 1000 m;
+  avisos para poucas linhas e para linhas mais afastadas do que a fonte
+  (#147).
+
 ### Adicionado (Matrice 400, Zenmuse L3 e magnetómetro MagDrone R3)
 
 - **Modo «Geofísica»** no menu lateral (#135). Usa o motor da missão de

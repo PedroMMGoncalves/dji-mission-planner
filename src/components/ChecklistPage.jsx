@@ -1,3 +1,4 @@
+import { flightOwnS } from '../mission/opsSummary.js'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLang, useT } from '../i18n.jsx'
@@ -446,6 +447,36 @@ const fasesDe = (ctx) => [
             ),
             bi('Anotar a hora de início', 'Note the start time'),
             true,
+          ),
+          it(
+            bi(
+              'Estação base: registo contínuo, em hora UTC',
+              'Base station: continuous recording, in UTC',
+            ),
+            bi(
+              'O mesmo relógio do sensor; sem ela a variação diurna não se separa da deriva entre voos',
+              'The same clock as the sensor; without it the diurnal variation cannot be separated from the drift between flights',
+            ),
+            true,
+          ),
+          it(
+            bi('Actividade geomagnética do dia', 'Geomagnetic activity of the day'),
+            bi(
+              'Não voar com tempestade geomagnética (Kp 5 ou mais); parar se a estação base mostrar variação rápida',
+              'Do not fly during a geomagnetic storm (Kp 5 or higher); stop if the base station shows rapid variation',
+            ),
+            true,
+          ),
+          it(
+            bi(
+              'Uma linha voada nos dois sentidos, no início da campanha',
+              'One line flown in both directions, at the start of the campaign',
+            ),
+            bi(
+              'A diferença entre os dois sentidos é o erro de rumo que a calibração deixou',
+              'The difference between the two directions is the heading error left by the calibration',
+            ),
+            false,
           ),
           it(
             bi(
@@ -2522,7 +2553,7 @@ export default function ChecklistPage({
       .map((b, i) => ({
         label: info(b)?.flightLabel || String(b.id ?? i + 1),
         color: info(b)?.color ?? null,
-        timeS: b.timeS,
+        timeS: flightOwnS(b),
         transitS: info(b)?.transitS ?? 0,
       }))
   }, [blocks, flightLabels])

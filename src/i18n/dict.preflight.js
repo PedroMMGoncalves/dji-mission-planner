@@ -246,6 +246,10 @@ export default {
     pt: 'Sem ponto de base: a deslocação não conta para a bateria e as alturas referem-se à cota mínima do relevo debaixo da rota.',
     en: 'No base point: transit is not counted against the battery and heights refer to the minimum terrain elevation under the route.',
   },
+  'preflight.no-base-centre': {
+    pt: 'Sem ponto de base: a deslocação conta-se a partir do centro de cada voo e as alturas referem-se à cota mínima do relevo debaixo da rota. Marque a base para verificar o caminho até à rota e o regresso.',
+    en: 'No base point: transit is counted from the centre of each flight and heights refer to the minimum terrain elevation under the route. Mark the base to check the way to the route and the return.',
+  },
   'preflight.unverified-combo': {
     pt: 'Primeiro voo desta combinação ({aircraft} + {payload}, {mode}): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»).',
     en: 'First flight of this combination ({aircraft} + {payload}, {mode}): no KMZ confirmed in Pilot 2 yet. On the first flight count the photos, check the heights and the lens, and record it in the compatibility matrix (QA manual, §16 “First flight of each mode”).',
@@ -363,8 +367,8 @@ export default {
     en: '{n} of {total} lines without two valid crossings with control lines, 30 m or more apart: one crossing cannot estimate drift along the line, and with none the line is not levelled. They are lines with less than 100 m of useful length, which processing rejects, lines with no neighbour alongside, or lines of a flight that carries only one.',
   },
   'preflight.mag-flights-unlinked': {
-    pt: '{n} voos sem linhas em comum: não há como medir a diferença de nível entre voos e entre dias. Ligue a linha de referência ou a sobreposição entre voos (divisão por linhas).',
-    en: '{n} flights with no lines in common: the level difference between flights and days cannot be measured. Turn on the reference line or the overlap between flights (split by lines).',
+    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum entre eles: não há como medir a diferença de nível entre grupos. Ligue a sobreposição de uma linha entre voos (blocos ou linhas); a linha de referência também liga, mas gasta mais bateria.',
+    en: 'The {n} flights fall into {groups} groups with no crossing or line in common between them: the level difference between groups cannot be measured. Turn on a one-line overlap between flights (blocks or lines); the reference line also links them, but uses more battery.',
   },
   'preflight.mag-coarse-terrain': {
     pt: 'Voo a {h} m com o relevo global, de cerca de 30 m de resolução: abaixo de {min} m, o erro do modelo e o que ele não tem (árvores, postes, linhas eléctricas) são da ordem da altura de voo. Importe um MDT local.',
@@ -381,6 +385,14 @@ export default {
   'preflight.mag-tolerance': {
     pt: 'Tolerância do seguimento de terreno de {tol} m em vez dos {asked} m pedidos: com o magnetómetro não passa de um décimo da altura nem do que o espaçamento admite (Reid, 1980).',
     en: 'Terrain follow tolerance of {tol} m instead of the requested {asked} m: with the magnetometer it does not exceed a tenth of the height nor what the line spacing allows (Reid, 1980).',
+  },
+  'preflight.mag-source-between': {
+    pt: 'Linhas a {s} m para fontes de {src} m: chega para o mapa, mas uma fonte isolada pode ficar entre duas linhas. Para a detectar, o espaçamento não deve passar do tamanho dela.',
+    en: 'Lines {s} m apart for {src} m sources: enough for the map, but an isolated source can fall between two lines. To detect it, the spacing should not exceed its size.',
+  },
+  'preflight.mag-few-lines': {
+    pt: 'Só {n} linhas de levantamento: com menos de {min} a malha é quase só interpolação. Reduza o espaçamento ou alargue a área.',
+    en: 'Only {n} survey lines: with fewer than {min} the grid is mostly interpolation. Reduce the spacing or enlarge the area.',
   },
   'preflight.mag-edge': {
     pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',

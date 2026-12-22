@@ -186,6 +186,10 @@ export default {
   // o que cada «Mais opções ›» abre
   'cards.moreAircraft': { pt: 'Mais opções da aeronave', en: 'More aircraft options' },
   'cards.moreArea': { pt: 'Datum vertical e mais opções', en: 'Vertical datum and more options' },
+  'cards.moreFlightMag': {
+    pt: 'Desenho do levantamento, calibração e tempos',
+    en: 'Survey design, calibration and times',
+  },
   'cards.moreFlight': {
     pt: 'Linhas de voo, disparo e câmara',
     en: 'Flight lines, trigger and camera',

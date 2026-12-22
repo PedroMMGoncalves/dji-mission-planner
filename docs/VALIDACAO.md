@@ -345,7 +345,7 @@ nenhum troço sobre a zona. Não foram voadas: está por confirmar que a
 aeronave segue o contorno sem parar e com que raio corta os seus cantos.
 A distância é à rota planeada, não à trajectória voada.
 
-**Voo de calibração.** A geometria (oito lados, dois em cada rumo cardeal,
+**Voo de calibração.** A geometria (oito lados, dois em cada rumo das linhas e do controlo,
 sem pontos repetidos nem inversões), a altura e a posição no primeiro voo
 estão verificadas nos testes; o KMZ passa o validador. Não foi voado: está
 por confirmar que o comando aceita o salto de altura entre o oito e a
