@@ -42,9 +42,19 @@ import { DEFAULT_ANCHOR, DEFAULT_SPLIT, maxSideFor } from '../mission/defaults.j
 import { errorInfo } from '../utils/appError.js'
 import { finishDraft } from '../mission/draft.js'
 
+/** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
+const pickCalibration = (p) => ({
+  magCalibration: p.magCalibration,
+  magCalPlaced: p.magCalPlaced,
+  magCalLon: p.magCalLon,
+  magCalLat: p.magCalLat,
+})
+
 /**
  * @param {object} args
  * @param {object} args.areaParams parâmetros de voo da área (useAreaParams)
+ * @param {Record<string, any>} [args.areaParams.params]
+ * @param {Function} [args.areaParams.setParams]
  * @param {number} args.areaParams.speed velocidade efectiva (m/s)
  * @param {number} args.areaParams.spacing espaçamento entre linhas (m)
  * @param {Function} args.areaParams.onImportedMission reimportação de um WPML: recebe {name, altitude, speed}
@@ -100,7 +110,7 @@ export function useAreaGeometry({
   vlosM = null,
   t,
 }) {
-  const { speed, spacing, onImportedMission } = areaParams
+  const { params, setParams, speed, spacing, onImportedMission } = areaParams
   const { basesHistory: history = null } = basesState
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
   const [holes, setHoles] = useState([]) // anéis interiores importados (buracos), não editáveis
@@ -136,6 +146,15 @@ export function useAreaGeometry({
   const cellsSnapshotRef = useRef(null)
   const anchorCenterSnapshotRef = useRef(null)
   const tileSelSnapshotRef = useRef(tileSel)
+  // o ponto do voo de calibração entra no Ctrl+Z com a área (#145)
+  const calSnapshotRef = useRef(/** @type {Record<string, any>|null} */ (null))
+  useEffect(() => {
+    calSnapshotRef.current = params ? pickCalibration(params) : null
+  }, [params])
+  /** Uma área nova não herda o ponto de calibração da anterior (#139). */
+  const dropCalibration = useCallback(() => {
+    setParams?.((p) => (p.magCalPlaced ? { ...p, magCalPlaced: false } : p))
+  }, [setParams])
   const historyRef = useRef(history)
   useEffect(() => {
     historyRef.current = history
@@ -438,6 +457,7 @@ export function useAreaGeometry({
       gridCells: cellsSnapshotRef.current,
       anchorCenter: anchorCenterSnapshotRef.current,
       tileSel: tileSelSnapshotRef.current,
+      cal: calSnapshotRef.current,
       extra: historyRef.current?.capture ? historyRef.current.capture() : null,
       coalesce: typeof coalesce === 'string' ? coalesce : null,
     })
@@ -460,8 +480,9 @@ export function useAreaGeometry({
     // as celulas desactivadas voltam com a disposicao a que se referem: se o
     // mosaico de agora for outro, passam para ele por sobreposicao
     setTileSel(prev.tileSel)
+    if (prev.cal) setParams?.((p) => ({ ...p, ...prev.cal }))
     if (prev.extra != null) historyRef.current?.restore?.(prev.extra)
-  }, [])
+  }, [setParams])
 
   // Mosaico refeito: a selecção que passou para as células novas fica
   // guardada com a disposição nova (o cálculo é o de disabledTiles, acima).
@@ -577,6 +598,7 @@ export function useAreaGeometry({
 
   /* --------------------------- Desenho -------------------------------- */
   const startDraw = useCallback(() => {
+    dropCalibration()
     setMode('draw')
     setDraftVertices([])
     setRing(null)
@@ -585,10 +607,11 @@ export function useAreaGeometry({
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [setMode, setDraftVertices])
+  }, [setMode, setDraftVertices, dropCalibration])
 
   const startAnchor = useCallback(
     (shape = 'rect') => {
+      dropCalibration()
       setMode('anchor')
       setDraftVertices([])
       setRing(null)
@@ -602,11 +625,12 @@ export function useAreaGeometry({
         width: shape === 'square' ? a.length : a.width,
       }))
     },
-    [setMode, setDraftVertices],
+    [setMode, setDraftVertices, dropCalibration],
   )
 
   const clearAll = useCallback(() => {
     pushHistory()
+    dropCalibration()
     setMode('idle')
     setDraftVertices([])
     setRing(null)
@@ -615,7 +639,7 @@ export function useAreaGeometry({
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [pushHistory, setMode, setDraftVertices])
+  }, [pushHistory, setMode, setDraftVertices, dropCalibration])
 
   const handleFinishDraw = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 3)
@@ -722,6 +746,7 @@ export function useAreaGeometry({
   const applyImportedRing = useCallback(
     (rawRing, rawHoles = [], parts = null) => {
       pushHistory()
+      dropCalibration()
       const clean = simplifyRingIfNeeded(rawRing)
       setMode('idle')
       setDraftVertices([])
@@ -738,7 +763,7 @@ export function useAreaGeometry({
       setImportError(null)
       setFitKey((k) => k + 1)
     },
-    [pushHistory, setMode, setDraftVertices],
+    [pushHistory, setMode, setDraftVertices, dropCalibration],
   )
 
   /** Todas as partes do ficheiro importado como células (a maior é o contorno). */

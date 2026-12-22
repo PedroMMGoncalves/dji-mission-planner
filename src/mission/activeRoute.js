@@ -107,16 +107,25 @@ export function activeRoute(c) {
   }
   if (!planOk) return null
   const tfOk = terrainResult && !terrainResult.error
-  // Bases múltiplas: cada bloco na cota da zona da sua base, exprimido na
-  // comum (a mesma altitude absoluta); os troços entre blocos não se voam
-  if (blockRefs && blocks?.length) {
+  // Missão dividida em voos: a rota verificada é a dos voos, um a seguir ao
+  // outro, que é a que vai nos KMZ — não a do plano por dividir, que não tem
+  // os troços de controlo de cada voo, a linha de referência nem a
+  // sobreposição (#138). Os troços entre voos não se voam. Com bases, cada
+  // bloco na cota da zona da sua, exprimido na comum (a mesma altitude
+  // absoluta); sem elas, todos na cota de referência única.
+  if (blocks?.length) {
     const src = tfOk && terrainResult.blocks3 ? terrainResult.blocks3 : blocks
-    const vr = blocksViewRoute(src, blockRefs, altitude)
+    const common = blockRefs
+      ? blockRefs.common
+      : tfOk
+        ? terrainResult.refElev
+        : (reference?.elev ?? null)
+    const vr = blocksViewRoute(src, blockRefs ?? { refs: [], common }, altitude)
     return {
       waypoints: vr.waypoints,
       breaks: vr.breaks,
-      refElev: blockRefs.common,
-      refSource: 'bases',
+      refElev: common,
+      refSource: blockRefs ? 'bases' : (reference?.source ?? null),
       perWaypoint: vr.perWaypoint ?? null,
     }
   }

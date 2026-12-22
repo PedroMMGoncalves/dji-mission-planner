@@ -87,13 +87,16 @@ function grown(ring, distM) {
  * @param {number[][][]|null} holes
  * @param {number[]} indices buracos a não sobrevoar (noFlyIndices)
  * @param {number} inflateM
- * @returns {{ring: number[][]|null, holes: number[][][], lostHa: number}}
+ * @returns {{ring: number[][]|null, holes: number[][][], lostHa: number,
+ *   strips?: number[][][]}} `strips`: as zonas alargadas, que a margem da
+ *   área não pode voltar a cobrir (generateFlightLines `avoid`)
  */
 export function planningArea(ring, holes, indices, inflateM) {
   const all = Array.isArray(holes) ? holes : []
   if (!ring || ring.length < 3 || !indices?.length) return { ring, holes: all, lostHa: 0 }
   const noFly = new Set(indices)
   const survey = all.filter((_, i) => !noFly.has(i))
+  const strips = []
   try {
     let poly = /** @type {any} */ (ringToPolygon(ring, survey))
     for (const i of indices) {
@@ -101,6 +104,8 @@ export function planningArea(ring, holes, indices, inflateM) {
         units: 'meters',
         steps: 4,
       })
+      const bigRing = outerRing(big)
+      if (bigRing) strips.push(bigRing)
       const cut = big ? turf.difference(turf.featureCollection([poly, big])) : poly
       if (!cut) return { ring: null, holes: [], lostHa: turf.area(poly) / 10000 }
       poly = cut
@@ -111,7 +116,7 @@ export function planningArea(ring, holes, indices, inflateM) {
     const k = areas.indexOf(Math.max(...areas))
     const lostHa = areas.reduce((s, a, i) => (i === k ? s : s + a), 0) / 10000
     const [outer, ...inner] = parts[k]
-    return { ring: outer.slice(0, -1), holes: inner.map((h) => h.slice(0, -1)), lostHa }
+    return { ring: outer.slice(0, -1), holes: inner.map((h) => h.slice(0, -1)), lostHa, strips }
   } catch {
     return { ring, holes: all, lostHa: 0 }
   }
@@ -272,6 +277,59 @@ export function detourFor(zones) {
     }
     return path.slice(1, -1).map((v) => [v[0], v[1]])
   }
+}
+
+/** Distância (m) entre dois segmentos que não se cruzam, no plano local. */
+function segmentGapM(p, q, a, b, kx) {
+  const toSeg = (pt, u, v) => {
+    const ux = (v[0] - u[0]) * kx
+    const uy = (v[1] - u[1]) * M_PER_DEG_LAT
+    const wx = (pt[0] - u[0]) * kx
+    const wy = (pt[1] - u[1]) * M_PER_DEG_LAT
+    const L2 = ux * ux + uy * uy
+    const t = L2 > 0 ? Math.max(0, Math.min(1, (wx * ux + wy * uy) / L2)) : 0
+    return Math.hypot(wx - t * ux, wy - t * uy)
+  }
+  return Math.min(toSeg(p, a, b), toSeg(q, a, b), toSeg(a, p, q), toSeg(b, p, q))
+}
+
+/**
+ * O troço de uma rota que passa mais perto de uma zona a não sobrevoar sem
+ * a cruzar, quando fica a menos da distância pedida (#139): o cruzamento
+ * conta-se à parte (routeCrossings), contra a zona sem margem.
+ * @param {number[][]|null} waypoints [lon, lat, ...]
+ * @param {ReturnType<typeof noFlyZones>} zones
+ * @param {number} marginM distância pedida
+ * @returns {{distM: number, at: number[], index: number}|null}
+ */
+export function routeTooClose(waypoints, zones, marginM) {
+  if (!Array.isArray(waypoints) || !zones?.length || !(marginM > 0)) return null
+  // o arredondamento do contorno em arco não é uma violação
+  const limit = marginM * 0.98
+  let best = null
+  for (let k = 0; k + 1 < waypoints.length; k++) {
+    const a = waypoints[k]
+    const b = waypoints[k + 1]
+    for (const z of zones) {
+      const kx = metersPerDegLon(z.ring[0][1])
+      const px = marginM / kx
+      const py = marginM / M_PER_DEG_LAT
+      if (
+        Math.max(a[0], b[0]) < z.box[0] - px ||
+        Math.min(a[0], b[0]) > z.box[2] + px ||
+        Math.max(a[1], b[1]) < z.box[1] - py ||
+        Math.min(a[1], b[1]) > z.box[3] + py
+      )
+        continue
+      if (segmentHitsRing(a, b, z.ring, z.box)) continue
+      for (let i = 0, j = z.ring.length - 1; i < z.ring.length; j = i++) {
+        const distM = segmentGapM(a, b, z.ring[j], z.ring[i], kx)
+        if (distM < limit && (!best || distM < best.distM))
+          best = { distM, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], index: k }
+      }
+    }
+  }
+  return best
 }
 
 /**

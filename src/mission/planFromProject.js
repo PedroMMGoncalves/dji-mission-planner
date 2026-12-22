@@ -227,7 +227,9 @@ export function planMissionFromProject(
             ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
             photoMode,
             holes: planHoles,
-            ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner) } : {}),
+            ...(noFly
+              ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFlyArea?.strips ?? null }
+              : {}),
             cellHoles: activeCellHoles,
             waypointStops: params.waypointStops,
             lineChangeS,

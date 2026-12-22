@@ -193,10 +193,12 @@ describe('M2-T3: folga dos transitos entre a base e a rota', () => {
     expect(r.outHeightM).toBe(30)
     expect(r.backHeightM).toBe(100)
   })
-  it('sem base, sem rota ou sem relevo devolve null', () => {
+  it('sem base ou sem rota devolve null; sem relevo, a perna inteira e um buraco (#139)', () => {
     expect(transitClearance(null, rota, { elevationAt: elev, refElev: 100 })).toBeNull()
     expect(transitClearance(base, [], { elevationAt: elev, refElev: 100 })).toBeNull()
-    expect(transitClearance(base, rota, { elevationAt: () => null, refElev: 100 })).toBeNull()
+    const r = transitClearance(base, rota, { elevationAt: () => null, refElev: 100 })
+    expect(r.minM).toBeNull()
+    expect(r.noData).toBeGreaterThan(0)
   })
 })
 

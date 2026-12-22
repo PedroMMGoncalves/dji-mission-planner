@@ -218,6 +218,22 @@ export default {
     pt: 'Folga mínima de {m} m na deslocação entre a base e a rota (voo {flight}, a {h} m acima da base), abaixo de 15 m.',
     en: 'Minimum clearance of {m} m on the transit between the base and the route (flight {flight}, at {h} m above the base), below 15 m.',
   },
+  'preflight.transit-holes': {
+    pt: 'Sem relevo em {n} pontos da deslocação entre a base e a rota (voo {flight}): não se sabe se a aeronave passa por cima do terreno. Volte a carregar o relevo, importe um MDT que cubra a base e o caminho até à rota, ou mude a base.',
+    en: 'No elevation data at {n} points of the transit between the base and the route (flight {flight}): whether the aircraft clears the terrain is unknown. Reload the elevation data, import a DTM that covers the base and the way to the route, or move the base.',
+  },
+  'preflight.return-collision': {
+    pt: 'Um regresso à base a meio do voo {flight} (perda de sinal ou bateria baixa) entraria no relevo: {m} m abaixo do solo, a partir de {lat}, {lon}, com a altura de regresso de {rth} m. Escreva uma altura de regresso de {need} m ou mais, ou mude a base.',
+    en: 'A return to base midway through flight {flight} (signal loss or low battery) would go into the terrain: {m} m below ground, from {lat}, {lon}, with a return height of {rth} m. Set a return height of {need} m or more, or move the base.',
+  },
+  'preflight.return-low': {
+    pt: 'Um regresso à base a meio do voo {flight} (perda de sinal ou bateria baixa) passaria a {m} m do solo, a partir de {lat}, {lon}, com a altura de regresso de {rth} m. Com {need} m fica acima dos 15 m.',
+    en: 'A return to base midway through flight {flight} (signal loss or low battery) would pass {m} m above ground, from {lat}, {lon}, with a return height of {rth} m. With {need} m it stays above 15 m.',
+  },
+  'preflight.vlos-no-base': {
+    pt: '{n} de {total} voos não se vêem inteiros de nenhum ponto de descolagem: no voo {flight}, mesmo do centro, há pontos a {m} m (alcance visual de {vlos} m). Divida a área em blocos mais curtos ou marque bases.',
+    en: '{n} of {total} flights cannot be seen whole from any take-off point: in flight {flight}, even from its centre, some points are {m} m away (visual range {vlos} m). Split the area into shorter blocks or mark bases.',
+  },
   'preflight.base-zone-partial': {
     pt: 'A zona da base {base} tem {n} pontos sem relevo: a cota mínima e o desnível só contam a parte com dados. Carregue relevo que cubra a zona inteira.',
     en: 'The take-off zone of base {base} has {n} points without elevation data: the minimum elevation and relief only count the covered part. Load elevation data that covers the whole zone.',
@@ -350,6 +366,14 @@ export default {
     pt: '{n} voos sem linhas em comum: não há como medir a diferença de nível entre voos e entre dias. Ligue a linha de referência ou a sobreposição entre voos (divisão por linhas).',
     en: '{n} flights with no lines in common: the level difference between flights and days cannot be measured. Turn on the reference line or the overlap between flights (split by lines).',
   },
+  'preflight.mag-coarse-terrain': {
+    pt: 'Voo a {h} m com o relevo global, de cerca de 30 m de resolução: abaixo de {min} m, o erro do modelo e o que ele não tem (árvores, postes, linhas eléctricas) são da ordem da altura de voo. Importe um MDT local.',
+    en: 'Flying at {h} m on the global elevation model, about 30 m in resolution: below {min} m, the model error and what it leaves out (trees, poles, power lines) are of the order of the flight height. Import a local DTM.',
+  },
+  'preflight.mag-cal-far': {
+    pt: 'O ponto do voo de calibração está a {km} km da área. Se ficou de outra missão, escolha-o de novo no mapa.',
+    en: 'The calibration flight point is {km} km from the area. If it was left over from another mission, pick it again on the map.',
+  },
   'preflight.mag-edge': {
     pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',
     en: 'Within about 100 m of the area limit, reduction to the pole and tilt angle are unreliable, because they depend on the field outside, which is not measured. The drawn area should include that margin (or turn "Margin" on).',
@@ -365,6 +389,10 @@ export default {
   'preflight.nofly-crossed-flat': {
     pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. As ligações só contornam a zona com o seguimento de terreno: carregue o relevo e ligue-o.',
     en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. Links only go around the zone with terrain follow: load the terrain and turn it on.',
+  },
+  'preflight.nofly-near': {
+    pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Se for a figura de calibração, mude-lhe o ponto; se não, mude a orientação das linhas ou desligue a margem da área.',
+    en: 'The route passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}). If it is the calibration figure, move its point; otherwise change the line direction or turn the area margin off.',
   },
   'preflight.nofly-transit': {
     pt: 'O trânsito em linha recta entre a base e a rota cruza uma zona a não sobrevoar em {n} troço(s). A aplicação não o contorna: mude a base ou voe esse troço à mão.',

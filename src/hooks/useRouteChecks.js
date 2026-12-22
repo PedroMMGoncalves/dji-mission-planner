@@ -7,8 +7,20 @@
  */
 import { useMemo } from 'react'
 import { routeClearance, terrainHolesAlong } from '../mission/clearance.js'
-import { rthByFlight, transitLegs, worstTransit } from '../mission/transitLegs.js'
+import { rthByFlight, transitLegs, worstReturn, worstTransit } from '../mission/transitLegs.js'
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M, defaultRthHeightM } from '../utils/exporters.js'
+
+/** A rota de cada voo (view3d.breaks), com o seu rótulo; sem divisão, uma só. */
+function flightRoutes(view3d, blocks, baseLayout) {
+  const starts = [0, ...(view3d.breaks ?? [])]
+  const flown = (blocks ?? []).filter((b) => b.waypoints?.length > 0)
+  return starts.map((from, k) => ({
+    flight: flown[k]
+      ? baseLayout?.byBlock?.[flown[k].id]?.flightLabel || String(flown[k].id)
+      : null,
+    waypoints: view3d.waypoints.slice(from, starts[k + 1] ?? view3d.waypoints.length),
+  }))
+}
 
 export function useRouteChecks({
   basesState,
@@ -30,19 +42,22 @@ export function useRouteChecks({
   const { view3d } = routeView
   // Pior folga ao solo da rota que sairia no KMZ, sobre o relevo carregado.
   // E daqui que o preflight bloqueia uma rota que entra no terreno.
+  // a amostragem à resolução do relevo (≤ 10 m), não aos 40 m do perfil, que
+  // a folga validava contra si próprio (M2-T2); os buracos com o mesmo passo,
+  // ou os de menos de 40 m passavam entre duas amostras (#139)
+  const res = terrain.data?.resolutionM
+  const stepM = Math.min(10, Math.max(1, (Number.isFinite(res) && res > 0 ? res : 30) / 2))
   const clearance = useMemo(() => {
     const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
     if (!elevationAt || !view3d?.waypoints?.length || !Number.isFinite(view3d.refElev)) return null
-    // a amostragem à resolução do relevo (≤ 10 m), não aos 40 m do perfil,
-    // que a folga validava contra si próprio (M2-T2)
-    const res = terrain.data?.resolutionM
     return routeClearance(view3d.waypoints, {
       elevationAt,
       refElev: view3d.refElev,
       breaks: view3d.breaks ?? null,
-      stepM: Math.min(10, Math.max(1, (Number.isFinite(res) && res > 0 ? res : 30) / 2)),
+      stepM,
+      maxSamples: 60000,
     })
-  }, [terrain, view3d])
+  }, [terrain, view3d, stepM])
 
   // Buracos do relevo debaixo da rota exportável (M2-T1 da revisão da
   // matemática): tiles em falta ou zonas sem dados do MDT dentro da caixa
@@ -51,8 +66,12 @@ export function useRouteChecks({
   const terrainHoles = useMemo(() => {
     const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
     if (!elevationAt || !view3d?.waypoints?.length) return null
-    return terrainHolesAlong(view3d.waypoints, { elevationAt, breaks: view3d.breaks ?? null })
-  }, [terrain, view3d])
+    return terrainHolesAlong(view3d.waypoints, {
+      elevationAt,
+      breaks: view3d.breaks ?? null,
+      stepM,
+    })
+  }, [terrain, view3d, stepM])
 
   // Folga ao solo dos trânsitos base ↔ rota (M2-T3): com `flyToWaylineMode`
   // «safely» a aeronave sobe à altura do 1.º waypoint (ou à de segurança da
@@ -106,14 +125,27 @@ export function useRouteChecks({
     })
   }, [terrain, transitLegsInfo, safety.takeOffSecurityHeightM, safety.rthHeightM])
 
+  // e o regresso a meio do voo (perda de sinal, bateria baixa), de qualquer
+  // ponto da rota (#139)
+  const returnClearanceInfo = useMemo(() => {
+    const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
+    if (!elevationAt || transitLegsInfo.length === 0) return null
+    const rthFixed = safety.rthHeightM
+    return worstReturn(transitLegsInfo, {
+      elevationAt,
+      rthHeightOf: (tecto) => (Number.isFinite(rthFixed) ? rthFixed : defaultRthHeightM(tecto)),
+    })
+  }, [terrain, transitLegsInfo, safety.rthHeightM])
+
   // Altura de regresso (RTH) e subida de descolagem que o KMZ escreve
-  // (M3-U3): por voo com bases (cada um no seu KMZ), senão da rota inteira;
+  // (M3-U3): por voo (cada um no seu KMZ, com ou sem bases, #138), ou da
+  // rota inteira quando não há divisão;
   // nenhum ecrã as mostrava e a checklist mandava «confirmar o RTH».
   const rthInfo = useMemo(() => {
     const legs = transitLegsInfo.length
       ? transitLegsInfo
       : view3d?.waypoints?.length
-        ? [{ flight: null, waypoints: view3d.waypoints }]
+        ? flightRoutes(view3d, missionMode === 'area' ? blocks : null, baseLayout)
         : []
     if (legs.length === 0) return null
     const altitudeM = missionMode === 'area' ? params.altitude : 0
@@ -132,6 +164,8 @@ export function useRouteChecks({
     transitLegsInfo,
     view3d,
     missionMode,
+    blocks,
+    baseLayout,
     params.altitude,
     safety.rthHeightM,
     safety.takeOffSecurityHeightM,
@@ -141,6 +175,7 @@ export function useRouteChecks({
     clearance,
     terrainHoles,
     transitClearanceInfo,
+    returnClearanceInfo,
     rthInfo,
   }
 }

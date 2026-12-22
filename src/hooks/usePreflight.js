@@ -23,12 +23,13 @@ import {
   timeModelFor,
 } from '../mission/magnetometer.js'
 import * as turf from '@turf/turf'
+import { distanceToArea } from '../utils/geo.js'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
 import { CALIBRATIONS_PER_FLIGHT, calibrationS } from '../mission/pointCloud.js'
-import { noFlyStripM, routeCrossings } from '../mission/noFly.js'
+import { noFlyStripM, routeCrossings, routeTooClose } from '../mission/noFly.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
   motionBlur,
@@ -101,7 +102,8 @@ export function usePreflight({
   } = ops
   const { viewshedByBlock } = viewshedState
   const { faceTakeoff, orbitTakeoff, view3d } = routeView
-  const { clearance, terrainHoles, transitClearanceInfo, rthInfo } = safetyChecks
+  const { clearance, terrainHoles, transitClearanceInfo, returnClearanceInfo, rthInfo } =
+    safetyChecks
   // Rótulo do voo de cada bloco (o do mapa e do ficheiro): um só
   // identificador visível no cartão, no preflight e nas fichas (M3-U4)
   const blockFlightLabels = useMemo(() => {
@@ -414,12 +416,17 @@ export function usePreflight({
         on: Boolean(params.magCalibration),
         placed: Boolean(params.magCalPlaced),
         applied: (planOk?.calLines ?? 0) > 0,
+        // distância à área: um ponto esquecido de outra área ia no 1.º voo (#139)
+        distanceM:
+          params.magCalPlaced && geom.ring
+            ? distanceToArea([params.magCalLon, params.magCalLat], geom.ring)
+            : null,
         sideM: params.magCalSideM,
         heightM: Math.max(params.altitude, params.magCalHeightM),
       },
       flights: blocks?.length ?? 1,
     }
-  }, [sensor.type, params, planOk, spacing, split.mode, blocks, speed])
+  }, [sensor.type, params, planOk, spacing, split.mode, blocks, speed, geom.ring])
   // zonas a não sobrevoar (#86): o que a rota de verificação (a que se
   // exporta, voo a voo) e os trânsitos de e para a base ainda cruzam
   const noFly = useMemo(() => {
@@ -431,6 +438,7 @@ export function usePreflight({
     let at = null
     let index = null
     let transit = 0
+    let near = null
     const basePts = areaBasePoint ? [areaBasePoint] : []
     starts.forEach((from, k) => {
       const flight = wps ? wps.slice(from, starts[k + 1] ?? wps.length) : []
@@ -440,6 +448,9 @@ export function usePreflight({
         at = r.at
         index = from + r.index
       }
+      const close = routeTooClose(flight, z.zones, z.marginM)
+      if (close && (!near || close.distM < near.distM))
+        near = { ...close, index: from + close.index }
       const block = blocks?.filter((b) => b.waypoints?.length > 0)[k]
       const baseId = block ? baseLayout?.byBlock?.[block.id]?.baseId : null
       const base =
@@ -460,6 +471,13 @@ export function usePreflight({
       at,
       flight: index != null && flightOfIndex ? flightOfIndex(index) : null,
       transit,
+      near: near
+        ? {
+            distM: near.distM,
+            at: near.at,
+            flight: flightOfIndex ? flightOfIndex(near.index) : null,
+          }
+        : null,
     }
   }, [
     geom.noFly,
@@ -509,6 +527,7 @@ export function usePreflight({
         clearance,
         terrainHoles,
         transitClearanceInfo,
+        returnClearanceInfo,
         reference,
         gimbal,
         aglMaxM,
@@ -612,6 +631,7 @@ export function usePreflight({
       terrainRoute,
       terrainHoles,
       transitClearanceInfo,
+      returnClearanceInfo,
       orbitTriggerWarn,
       areaRouteOps,
       planErrorText,
