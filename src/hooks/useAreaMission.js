@@ -9,6 +9,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { planArea } from '../mission/areaPlan.js'
 import { areaRouteStats, planBlocks } from '../mission/blocks.js'
+import { cutIntoStrips } from '../mission/magBlocks.js'
 import { planTerrainFollow } from '../mission/terrainFollow.js'
 import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport } from '../mission/areaExport.js'
@@ -93,6 +94,7 @@ export function useAreaMission({
     gridCells = null,
     // o lado do mosaico: a margem de cada célula é a do quadrado (cellBuffersM)
     tileSide = null,
+    blockLengthM = null,
     split,
   } = geom
   const { bases = [], blockBaseState = { key: null, map: {}, cells: null, ring: null, lost: 0 } } =
@@ -177,13 +179,27 @@ export function useAreaMission({
       ...(params.pcCoreMarks ? { coreMarks: true } : {}),
     }
     // plano simples, ou um plano por célula com alinhamento global (src/mission/areaPlan.js)
-    return withCalibration(planArea(planRing, activeCells, opts), calibration, {
+    const planned = withCalibration(planArea(planRing, activeCells, opts), calibration, {
       speed,
       lineChangeS,
     })
+    // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas
+    return split.mode === 'blocks' && isMagnetometer(sensor.type)
+      ? cutIntoStrips(planned, {
+          stripM: blockLengthM,
+          overshootM: opts.overshootM,
+          tieEveryM: opts.tieEveryM,
+          speed,
+          lineChangeS,
+          waypointStops: params.waypointStops,
+        })
+      : planned
   }, [
     activeCellHoles,
     tileSide,
+    blockLengthM,
+    split.mode,
+    sensor.type,
     photoMode,
     planRing,
     planHoles,

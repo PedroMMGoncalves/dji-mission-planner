@@ -143,33 +143,43 @@ export function timeModelFor(params, sensorType) {
 export function repeatsFor(params, sensorType, plan) {
   if (!isMagnetometer(sensorType))
     return { overlapLines: 0, referenceLine: null, tiePerBlock: false }
-  const n = plan?.lines?.length ?? 0
-  const cal = plan?.calLines > 0 ? plan.calLines : 0
-  let referenceLine = null
-  if (params.magReferenceLine && n > cal) {
-    const from = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : null
-    referenceLine = cal + Math.floor((n - cal) / 2)
-    if (from != null) {
-      // os troços dos cantos também são linhas de controlo, mas cruzam
-      // poucas linhas: o índice do meio não serve
-      const survey = plan.lines.slice(cal, from)
-      const mid = from + (n - 1 - from) / 2
-      let most = -1
-      for (let i = from; i < n; i++) {
-        const hits = controlHits(plan.lines[i], survey)
-        if (hits > most || (hits === most && Math.abs(i - mid) <= Math.abs(referenceLine - mid))) {
-          most = hits
-          referenceLine = i
-        }
-      }
-    }
-  }
   return {
     overlapLines: Math.max(0, Math.floor(Number(params.magOverlapLines) || 0)),
-    referenceLine,
+    referenceLine: params.magReferenceLine ? pickReferenceLine(plan) : null,
     // as linhas de controlo voam-se voo a voo, cada troço no seu bloco
     tiePerBlock: true,
   }
+}
+
+/**
+ * A linha de referência de um plano: a linha de controlo que cruza mais
+ * linhas (a mais central, em caso de empate; #101), ou, sem linhas de
+ * controlo, a linha do meio do levantamento. Na divisão em blocos (#134)
+ * escolhe-se uma por faixa, sobre o plano da faixa.
+ * @param {{lines?: any[], tieStartLine?: number, calLines?: number}|null} plan
+ * @returns {number|null} índice em plan.lines
+ */
+export function pickReferenceLine(plan) {
+  const n = plan?.lines?.length ?? 0
+  const cal = plan?.calLines > 0 ? plan.calLines : 0
+  if (n <= cal) return null
+  const from = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : null
+  let referenceLine = cal + Math.floor((n - cal) / 2)
+  if (from != null) {
+    // os troços dos cantos também são linhas de controlo, mas cruzam
+    // poucas linhas: o índice do meio não serve
+    const survey = plan.lines.slice(cal, from)
+    const mid = from + (n - 1 - from) / 2
+    let most = -1
+    for (let i = from; i < n; i++) {
+      const hits = controlHits(plan.lines[i], survey)
+      if (hits > most || (hits === most && Math.abs(i - mid) <= Math.abs(referenceLine - mid))) {
+        most = hits
+        referenceLine = i
+      }
+    }
+  }
+  return referenceLine
 }
 
 /**

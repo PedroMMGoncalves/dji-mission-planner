@@ -8298,6 +8298,22 @@ await scenario('magnetometro-r3-m400-l3', async () => {
     'R3: o cartão diz a câmara que o KMZ declara (H20, como voou)',
     /Zenmuse H20/.test(await cartao.getByTestId('mag-specs').innerText()),
   )
+  // #134: escolher o magnetómetro passa a divisão para «Blocos»
+  await abrirNoPainel(page, 'divisao')
+  const divisao = page.getByTestId('card-divisao')
+  check(
+    'R3: a divisão passa a «Blocos», com a forma e o comprimento dos blocos',
+    (await divisao
+      .getByRole('button', { name: /^(Blocos|Blocks)$/ })
+      .getAttribute('aria-pressed')) === 'true' &&
+      (await divisao.getByTestId('split-blocks').isVisible()) &&
+      (await divisao
+        .getByRole('button', { name: /^(Rectangulares|Rectangular)$/ })
+        .getAttribute('aria-pressed')) === 'true',
+    await divisao.getByTestId('split-blocks').innerText(),
+  )
+  // o resto do cenário exporta um só KMZ: sem divisão
+  await configure(page, { split: 'Nenhuma' })
   await abrirNoPainel(page, 'voo')
   const voo = page.getByTestId('card-voo')
   check(
@@ -8373,6 +8389,21 @@ await scenario('magnetometro-r3-m400-l3', async () => {
   await aeronave.selectOption('M400')
   await payload().selectOption('R3')
   await page.waitForTimeout(800)
+  // escolher o R3 volta a pôr os blocos (#134): um KMZ por voo, num ZIP,
+  // todos conformes e sem acções
+  await exportReady(page)
+  const blocos = await readRoutes(await exportKmz(page, join(OUT, 'magnetometro-blocos.zip')))
+  check(
+    'R3 em blocos: um KMZ por voo, todos conformes e sem acções',
+    blocos.length >= 2 && blocos.every((r) => !/<wpml:actionGroup>/.test(r.wpml)),
+    `${blocos.length} KMZ`,
+  )
+  // para ver no mapa os blocos e as linhas de controlo
+  await abrirNoPainel(page, 'divisao')
+  await page.screenshot({ path: join(OUT, 'magnetometro-blocos.png') })
+  // o resto do cenário exporta um só KMZ
+  await configure(page, { split: 'Nenhuma' })
+  await abrirNoPainel(page, 'missao')
   check(
     'R3 no M400: declara a H30 e diz que está por confirmar em voo',
     /Zenmuse H30/.test(await cartao.getByTestId('mag-specs').innerText()) &&
@@ -8470,6 +8501,13 @@ await scenario('magnetometro-desenho', async () => {
     .first()
     .selectOption('R3')
   await configure(page, { tf: true })
+  // a divisão por linhas, que o cenário compara com e sem linhas de
+  // controlo; estas vêm ligadas (#134): desligadas, para o aviso
+  await configure(page, { split: 'Linhas' })
+  await openDrawer(page, 'voo')
+  await page.getByTestId('mag-control-every').fill('0')
+  await page.getByTestId('mag-control-every').press('Tab')
+  await closeDrawer(page)
   await exportReady(page)
   const codigos = async () => {
     await page.getByTestId('preflight-pill').click()

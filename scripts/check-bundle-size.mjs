@@ -121,7 +121,12 @@ import { fileURLToPath } from 'node:url'
 // Dezembro de 2026): o trânsito na divisão em voos, o campo do tempo no chão,
 // a linha da rota no painel e os textos PT/EN. 2 KB medidos (2860 na build
 // do CI); 4 KB de folga. Nenhuma dependência nova.
-const BUDGET_KB = 2864
+// 2864 → 2875 com a exportação da L3 (#77), que gastou a folga (2863), e a
+// divisão em blocos do magnetómetro (#134; Dezembro de 2026): o corte em
+// faixas, a escolha dos limites, o equilíbrio dos voos, os campos do
+// cartão da divisão e os textos PT/EN. 8 KB medidos numa build local (2871);
+// 4 KB de folga para a do CI. Nenhuma dependência nova.
+const BUDGET_KB = 2875
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

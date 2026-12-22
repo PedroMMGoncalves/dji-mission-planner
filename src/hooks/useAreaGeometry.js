@@ -22,6 +22,7 @@ import {
   squareSideWithBaseTransit,
 } from '../mission/baseLayout.js'
 import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
+import { blockLengthFor } from '../mission/magBlocks.js'
 import {
   noFlyIndices,
   noFlyMarginM,
@@ -326,6 +327,49 @@ export function useAreaGeometry({
   const tiles = useMemo(() => (mosaicCells ? mosaicCells.map((c) => c.ring) : null), [mosaicCells])
   const tilesError = tilesResult?.mosaic?.error ?? null
   const tileSide = tilesResult?.side ?? null
+
+  // Divisão em blocos (magnetómetro, #134): o comprimento dos blocos ao
+  // longo das linhas, a partir do lado do quadrado que cabe numa bateria
+  // (o mesmo cálculo do mosaico por bateria), ou o escrito à mão
+  const blockLengthM = useMemo(() => {
+    if (split.mode !== 'blocks') return null
+    const side = squareSideWithBaseTransit(
+      {
+        batteryMin,
+        reservePct: split.reservePct,
+        speed,
+        spacingM: spacing,
+        maxSideM,
+        passes,
+        stopEveryM,
+        overshootM,
+        tieLine,
+        bufferPct,
+        ...(bufferM > 0 ? { bufferM: bufferM / 2 } : {}),
+        tieEveryM,
+        lineChangeS,
+        fixedS,
+      },
+      { zoneRadiusM },
+    ).side
+    return blockLengthFor(split, side, tieEveryM)
+  }, [
+    split,
+    batteryMin,
+    speed,
+    spacing,
+    maxSideM,
+    passes,
+    stopEveryM,
+    overshootM,
+    tieLine,
+    bufferPct,
+    bufferM,
+    tieEveryM,
+    lineChangeS,
+    fixedS,
+    zoneRadiusM,
+  ])
 
   // Disposição do mosaico (a mesma chave das atribuições manuais) e as
   // células com o índice de cada uma, para a passagem por sobreposição
@@ -838,6 +882,7 @@ export function useAreaGeometry({
     tiles,
     tilesError,
     tileSide,
+    blockLengthM,
     maxSideM,
     tileOrientation,
     activeCells,

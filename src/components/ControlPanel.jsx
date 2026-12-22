@@ -325,6 +325,7 @@ export default function ControlPanel({
     setSplitParam,
     tilesError,
     tileSide,
+    blockLengthM = null,
     maxSideM = null,
     importState,
     importError,
@@ -561,6 +562,7 @@ export default function ControlPanel({
     none: t('cp.split.modeNone'),
     area: t('cp.split.modeArea'),
     lines: t('cp.split.modeLines'),
+    blocks: t('cp.split.modeBlocks'),
     battery: t('cp.split.modeBattery'),
     tiles: t('cp.split.modeTiles'),
   }
@@ -754,7 +756,14 @@ export default function ControlPanel({
               <select
                 className={selectInput}
                 value={drone.payloadId}
-                onChange={(e) => setDrone({ ...drone, payloadId: e.target.value })}
+                onChange={(e) => {
+                  setDrone({ ...drone, payloadId: e.target.value })
+                  // o magnetómetro divide-se por blocos (#134): ao escolhê-lo;
+                  // os blocos são só dele, e com outro payload voltam a «Linhas»
+                  const mag = PAYLOADS[e.target.value]?.type === 'magnetometer'
+                  if (mag && split.mode !== 'blocks' && !gridActive) setSplitParam('mode', 'blocks')
+                  else if (!mag && split.mode === 'blocks') setSplitParam('mode', 'lines')
+                }}
               >
                 {aircraft.payloads.map((pid) => (
                   <option key={pid} value={pid}>
@@ -1576,10 +1585,13 @@ export default function ControlPanel({
           {!gridActive && (
             <Segmented
               label={t('cards.split')}
-              columns="grid-cols-2 lg:grid-cols-4"
+              columns={isMag ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}
               value={split.mode}
               onChange={(v) => setSplitParam('mode', v)}
-              options={['none', 'area', 'lines', 'battery', 'tiles'].map((v) => ({
+              options={(isMag
+                ? ['none', 'area', 'lines', 'blocks', 'battery', 'tiles']
+                : ['none', 'area', 'lines', 'battery', 'tiles']
+              ).map((v) => ({
                 value: v,
                 label: splitName[v],
               }))}
@@ -1681,6 +1693,48 @@ export default function ControlPanel({
             <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-lines">
               {t('cp.split.linesHint', { min: usefulMin })}
             </p>
+          )}
+          {!gridActive && split.mode === 'blocks' && (
+            <>
+              <Segmented
+                label={t('cp.split.blockShape')}
+                value={split.blockShape === 'square' ? 'square' : 'rect'}
+                onChange={(v) => setSplitParam('blockShape', v)}
+                options={[
+                  { value: 'rect', label: t('cp.split.blockRect') },
+                  { value: 'square', label: t('cp.split.blockSquare') },
+                ]}
+              />
+              <Switch
+                label={t('cp.split.blockLengthAuto')}
+                checked={split.blockLengthAuto !== false}
+                onChange={(on) => {
+                  // ao passar a mão, o campo começa no comprimento de agora
+                  if (!on && blockLengthM > 0) setSplitParam('blockLengthM', blockLengthM)
+                  setSplitParam('blockLengthAuto', on)
+                }}
+              />
+              {split.blockLengthAuto === false && (
+                <Field label={t('cp.split.blockLength')} unit="m" className="w-40">
+                  <NumberInput
+                    className={fieldInput}
+                    testId="split-block-length"
+                    value={split.blockLengthM}
+                    min={200}
+                    max={10000}
+                    step={50}
+                    onChange={(v) => setSplitParam('blockLengthM', v)}
+                  />
+                </Field>
+              )}
+              <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-blocks">
+                {t('cp.split.blocksHint', {
+                  len: blockLengthM ?? '—',
+                  strips: blocks?.length ? Math.max(...blocks.map((b) => b.strip ?? 1)) : 1,
+                  min: usefulMin,
+                })}
+              </p>
+            </>
           )}
           {!gridActive && split.mode === 'battery' && (
             <>

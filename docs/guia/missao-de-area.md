@@ -37,7 +37,8 @@ Quando a missão não cabe numa bateria, escolha como a partir.
 | --- | --- | --- |
 | «Nenhuma» | Um só voo | A missão cabe numa bateria |
 | «Faixas» | Corta a rota em grupos de linhas pela área máxima que indicar | Quer blocos de área conhecida |
-| «Linhas» | Corta a rota no fim de uma linha quando o voo enche o tempo útil | Linhas compridas que não se devem partir; é o modo do magnetómetro |
+| «Linhas» | Corta a rota no fim de uma linha quando o voo enche o tempo útil | Linhas compridas que não se devem partir, numa área estreita |
+| «Blocos» | Corta a área em faixas na perpendicular às linhas e cada faixa em voos pelo tempo útil | Só com o magnetómetro, e o seu modo por omissão: áreas grandes, com cada voo perto da base |
 | «Bateria» | Divide a área em quadrados que cabem numa bateria | Áreas grandes com várias bases; cada quadrado fica perto da sua base |
 | «Quadrícula» | Quadrados do lado que indicar | Quer decidir o tamanho à mão |
 

@@ -4,6 +4,7 @@
  * área. Lógica pura que vivia num useMemo do App.jsx.
  */
 import { nadirLineLocalPerBlock, splitIntoBlocks, stripRouteStats } from '../utils/geo.js'
+import { stripBlocks } from './magBlocks.js'
 
 /**
  * Bloco de voo: a fatia da serpentina que cabe numa bateria ou numa área
@@ -74,13 +75,35 @@ export function planBlocks(
       ...(Number.isInteger(p.tieStartLine) ? { controlFrom: p.tieStartLine } : {}),
     }))
   }
+  // 'blocks' (magnetómetro, #134): o plano já vem cortado em faixas
+  // (cutIntoStrips), e os voos cortam-se pelo tempo útil dentro de cada uma
+  if (split.mode === 'blocks' && !plan.perLine) {
+    return stripBlocks(plan, {
+      lineChangeS,
+      overheadS,
+      batteryMin,
+      reservePct: split.reservePct,
+      speed,
+      spacingM,
+      basePoint,
+      waypointStops,
+      overshootM,
+      overlapLines,
+      referenceLine,
+      tiePerBlock,
+      basePoints,
+    })
+  }
   // 'battery' e 'tiles' produzem células (acima); 'area' e 'lines' cortam a
   // serpentina no fim de uma linha — por área máxima, ou pelo tempo útil de
   // um voo ('lines': as linhas ficam inteiras, como um levantamento
   // geofísico as quer)
-  if (split.mode !== 'area' && split.mode !== 'lines') return null
+  // (um plano com waypoints densificados não se corta em faixas: com
+  // 'blocks' divide-se como por linhas)
+  const lines = split.mode === 'lines' || split.mode === 'blocks'
+  if (split.mode !== 'area' && !lines) return null
   const cut = splitIntoBlocks(plan, {
-    mode: split.mode === 'lines' ? 'battery' : 'area',
+    mode: lines ? 'battery' : 'area',
     lineChangeS,
     overheadS,
     maxAreaHa: split.maxAreaHa,
@@ -91,7 +114,7 @@ export function planBlocks(
     basePoint,
     waypointStops,
     overshootM,
-    ...(split.mode === 'lines' ? { overlapLines, referenceLine, tiePerBlock, basePoints } : {}),
+    ...(lines ? { overlapLines, referenceLine, tiePerBlock, basePoints } : {}),
   })
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir
