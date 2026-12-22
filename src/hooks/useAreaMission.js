@@ -99,6 +99,7 @@ export function useAreaMission({
     // o lado do mosaico: a margem de cada célula é a do quadrado (cellBuffersM)
     tileSide = null,
     blockLengthM = null,
+    maxStripM = null,
     split,
   } = geom
   const { bases = [], blockBaseState = { key: null, map: {}, cells: null, ring: null, lost: 0 } } =
@@ -195,6 +196,7 @@ export function useAreaMission({
       split.mode === 'blocks' && isLineSurvey(sensor.type)
         ? cutIntoStrips(planned, {
             stripM: blockLengthM,
+            maxM: maxStripM,
             overshootM: opts.overshootM,
             tieEveryM: opts.tieEveryM,
             speed,
@@ -213,6 +215,7 @@ export function useAreaMission({
     activeCellHoles,
     tileSide,
     blockLengthM,
+    maxStripM,
     split.mode,
     sensor.type,
     photoMode,

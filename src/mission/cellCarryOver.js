@@ -160,6 +160,22 @@ function overlapM2(a, b, frame) {
   }
 }
 
+/**
+ * Quanto duas áreas coincidem: a parte comum sobre a união, de 0 a 1. Ao
+ * contrário de sameArea, uma área deslocada ou contida noutra não é a mesma.
+ * @param {number[][]} ringA
+ * @param {number[][]} ringB
+ */
+export function areaMatch(ringA, ringB) {
+  const a = openRing(ringA)
+  const b = openRing(ringB)
+  if (a.length < 3 || b.length < 3) return 0
+  const frame = localFrame(b[0][1])
+  const common = overlapM2(a, b, frame)
+  const union = shoelace(a.map(frame)) + shoelace(b.map(frame)) - common
+  return union > 0 ? common / union : 0
+}
+
 function bboxOf(ring) {
   let b = [Infinity, Infinity, -Infinity, -Infinity]
   for (const [x, y] of ring)

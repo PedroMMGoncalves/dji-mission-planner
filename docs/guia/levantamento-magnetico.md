@@ -64,7 +64,7 @@ Vem ligado. Carregue em «Escolher no mapa» para marcar o centro (Esc cancela).
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
 - Sem ponto marcado, a missão sai sem o voo de calibração, e o painel diz isso.
 
-**Linhas nos dois sentidos.** Este interruptor, na mesma gaveta, faz voar duas linhas também ao contrário no início do primeiro voo, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se não couberem no mesmo voo que as normais: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
+**Linhas nos dois sentidos.** Este interruptor, na mesma gaveta, faz voar duas linhas também ao contrário no início do primeiro voo, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se nenhuma das duas se voar nos dois sentidos no mesmo voo: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
 
 A aplicação não comanda a inclinação da aeronave: as inclinações do oito são só as das curvas.
 

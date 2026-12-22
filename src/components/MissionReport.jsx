@@ -1194,7 +1194,9 @@ export default function MissionReport({
   // a área dos voos e o tempo total, com e sem as deslocações
   const totalWith = rows.length ? sum(rows, (r) => r.totalS) : (longest?.totalS ?? 0)
   const totalWithout = sum(rows, (r) => r.flightS)
-  const anyTransit = rows.length ? rows.some((r) => r.transitS > 0) : (longest?.transitS ?? 0) > 0
+  const anyTransit = rows.length
+    ? rows.some((r) => r.transitS > 0)
+    : (longest?.totalS ?? 0) > (stats?.flightTimeS ?? 0) + 1
 
   const intervalText = !fin(interval)
     ? DASH

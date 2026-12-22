@@ -12,7 +12,9 @@ import {
   lineTable,
   sensorParams,
 } from '../../src/mission/magnetometer.js'
-import { areaKeyOf, switchKind } from '../../src/mission/modeMemory.js'
+import { switchKind } from '../../src/mission/modeMemory.js'
+import { areaMatch } from '../../src/mission/cellCarryOver.js'
+import { longestStripFor } from '../../src/mission/magBlocks.js'
 import { flightOwnS } from '../../src/mission/opsSummary.js'
 import { normalizeProject } from '../../src/mission/project.js'
 import { clampParam, DEFAULT_PARAMS } from '../../src/mission/defaults.js'
@@ -20,6 +22,8 @@ import { droneForAircraft } from '../../src/data/drones.js'
 import { shortDistM } from '../../src/utils/geo.js'
 import { safeFileStem } from '../../src/utils/exporters.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
+import { buildAreaExport } from '../../src/mission/areaExport.js'
+import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
 import * as turf from '@turf/turf'
 
 const kx = metersPerDegLon(38)
@@ -181,7 +185,7 @@ describe('#144: um só tempo por voo', () => {
     expect(flightOwnS({ timeS: 600 })).toBe(600)
     expect(flightOwnS(null)).toBe(0)
   })
-  it('uma missão que o controlo inteiro punha acima da bateria parte-se em dois voos (#152)', () => {
+  it('uma missão que o controlo inteiro punha acima da bateria leva-o cortado (#152)', () => {
     const small = (w, h) => [
       [0, 0],
       [w, 0],
@@ -196,6 +200,34 @@ describe('#144: um só tempo por voo', () => {
     ])
       for (const mode of ['lines', 'blocks']) {
         const m = survey(small(w, h), { params: { angle, manualSpacing: 100 }, split: { mode } })
+        expect(m.blocks).toHaveLength(1)
+        expect(m.blocks[0].clipped).toBe(true)
+        // as contagens são as do que se voa, não as do plano
+        expect(m.planOk.stats.lineCount).toBe(m.blocks[0].lines.length)
+        expect(m.planOk.stats.waypointCount).toBe(m.blocks[0].waypoints.length)
+        // e o KMZ é o desse voo, com ou sem relevo
+        const args = {
+          missionName: 'm',
+          plan: m.planOk,
+          blocks: m.blocks,
+          spacingM: 100,
+          sensorType: 'magnetometer',
+          altitude: 50,
+          speed: 10,
+          lineChangeS: 41,
+        }
+        const flat = buildAreaExport(args)
+        expect(flat.blocks).toBeNull()
+        expect(flat.params.waypoints).toEqual(m.blocks[0].waypoints)
+        expect(flat.params.durationS).toBeCloseTo(m.blocks[0].timeS, 0)
+        const terrainResult = planTerrainFollow({ elevationAt: () => 100 }, m.planOk, {
+          blocks: m.blocks,
+          refElev: 100,
+          agl: 50,
+        })
+        expect(buildAreaExport({ ...args, terrainResult }).params.waypoints).toEqual(
+          terrainResult.blocks3[0].waypoints,
+        )
         for (const b of m.blocks)
           expect(flightOwnS(b) + b.selfTransitS).toBeLessThanOrEqual(30 * 60 + 1)
       }
@@ -214,6 +246,52 @@ describe('#144: um só tempo por voo', () => {
     const [a, b] = [P([0, 0]), P([2500, 1800])]
     const d = turf.distance(a, b, { units: 'meters' })
     expect(Math.abs(shortDistM(a, b) / d - 1)).toBeLessThan(1e-6)
+  })
+})
+
+describe('#152: o motor sem interface planeia como a aplicação', () => {
+  const photo = (params, split = {}) =>
+    planMissionFromProject({
+      drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' },
+      ring: rect(2000, 1500).map(P),
+      params: { altitude: 80, ...params },
+      battery: { usefulMin: 25 },
+      split: { mode: 'battery', ...split },
+    })
+  it('a margem em % não encolhe o quadrado como se fosse a da área inteira', () => {
+    const cells = [0, 10, 20].map((bufferPct) => photo({ bufferPct }).mosaic.cells.length)
+    expect(cells).toEqual([12, 12, 12])
+  })
+  it('uma base longe conta no corte dos voos', () => {
+    const run = (bases) =>
+      planMissionFromProject({
+        drone: { aircraftId: 'M300RTK', payloadId: 'R3' },
+        ring: rect(2500, 2500).map(P),
+        params: { altitude: 50, manualSpacing: 50, speed: 10, angle: 90 },
+        battery: { usefulMin: 25 },
+        split: { mode: 'lines' },
+        bases,
+      }).blocks.length
+    expect(run([{ id: 'b', point: P([1250, -3000]) }])).toBeGreaterThan(run([]))
+  })
+  it('a faixa automática não passa do alcance visual por causa do controlo', () => {
+    for (const span of [2000, 4700, 4850, 4970, 7950]) {
+      const m = planMissionFromProject(
+        {
+          drone: { aircraftId: 'M300RTK', payloadId: 'R3' },
+          ring: rect(span, 600).map(P),
+          params: { altitude: 50, manualSpacing: 50, speed: 10, angle: 90, magControlEvery: 10 },
+          battery: { usefulMin: 40 },
+          split: { mode: 'blocks' },
+        },
+        { vlosM: 500 },
+      )
+      // 1,5 × 500 m, com 10 % de folga e a sobreposição de cada lado
+      for (const s of m.planOk.strips) expect(s.lengthM).toBeLessThanOrEqual(825 + 41)
+    }
+    expect(longestStripFor({ blockLengthAuto: false, blockLengthM: 900 }, 500)).toBeNull()
+    expect(longestStripFor({}, null)).toBeNull()
+    expect(areaMatch([[0, 0]], rect(1, 1))).toBe(0)
   })
 })
 
@@ -248,18 +326,43 @@ describe('#145: o que cada modo lembra', () => {
     expect(switchKind(mag, false, null).next.splitMode).toBe('lines')
   })
   it('o ângulo lembrado só vale na mesma área (#152)', () => {
-    const at = (areaKey, angle, drone = photo.drone) => ({
+    const at = (pts, angle, drone = photo.drone) => ({
       ...photo,
       drone,
-      areaKey,
+      areaRing: pts && pts.map(P),
       params: { ...photo.params, angle },
     })
     const mag = { aircraftId: 'M300RTK', payloadId: 'R3' }
-    const there = switchKind(at('a', 30), true, null)
-    expect(switchKind(at('a', 75, mag), false, there.memory).next.params.angle).toBe(30)
-    expect(switchKind(at('b', 75, mag), false, there.memory).next.params.angle).toBe(75)
-    expect(areaKeyOf(null)).toBeNull()
-    expect(areaKeyOf([[-8, 38]])).toBe('1:-8.00000,38.00000')
+    const area = rect(1000, 800)
+    const back = (pts, from = area) =>
+      switchKind(at(pts, 75, mag), false, switchKind(at(from, 30), true, null).memory).next.params
+        .angle
+    const moved = (i, dx, dy) => area.map((p, k) => (k === i ? [p[0] + dx, p[1] + dy] : p))
+    expect(back(area)).toBe(30)
+    // acertar um vértice, ou começar por outro, não muda a área
+    expect(back(moved(0, 2, 1))).toBe(30)
+    expect(back([...area.slice(2), ...area.slice(0, 2)])).toBe(30)
+    expect(back([...area].reverse())).toBe(30)
+    // sem se saber de que área era (projecto anterior), fica o lembrado
+    expect(back(area, null)).toBe(30)
+    // outra área, mesmo com o mesmo primeiro vértice e o mesmo número deles
+    expect(back(moved(2, 3000, 3000))).toBe(75)
+    expect(back(area.map(([x, y]) => [x + 900, y]))).toBe(75)
+    // o mesmo centro e o mesmo tamanho, com outra orientação
+    const turned = (pts, deg) => {
+      const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)]
+      const [mx, my] = [0, 1].map((k) => pts.reduce((sum, p) => sum + p[k], 0) / pts.length)
+      return pts.map(([x, y]) => [
+        mx + (x - mx) * c - (y - my) * s,
+        my + (x - mx) * s + (y - my) * c,
+      ])
+    }
+    const strip = rect(2000, 200)
+    expect(back(turned(strip, 90), strip)).toBe(75)
+    for (const deg of [-60, 15, 60]) expect(back(turned(area, deg))).toBe(75)
+    // sem área ao sair, o ângulo não era de nenhuma; sem área agora, fica
+    expect(back(area, [])).toBe(75)
+    expect(back([])).toBe(30)
   })
   it('trocar de aeronave não desliga o RTK', () => {
     expect(
@@ -272,6 +375,16 @@ describe('#145: o que cada modo lembra', () => {
     expect(normalizeProject({ ...p, modeMemory: { drone: 1 } }).modeMemory).toBeNull()
     const bad = { drone: { aircraftId: 'X', payloadId: 'Y' }, params: {} }
     expect(normalizeProject({ ...p, modeMemory: bad }).modeMemory).toBeNull()
+    // sem versão do WPML: a que o Pilot 2 escreve na aeronave (#152)
+    const wpmlOf = (aircraftId, payloadId) =>
+      normalizeProject({ version: 2, drone: { aircraftId, payloadId }, split: {} }).wpmlVersion
+    expect(wpmlOf('M400', 'L3')).toBe('1.0.6')
+    expect(wpmlOf('M300RTK', 'P1')).toBe('1.0.2')
+    for (const areaRing of ['x', [1, 2], [[1, 2, 3]], [[1, null]]]) {
+      const drone = { aircraftId: 'M3E', payloadId: 'M3E_WIDE' }
+      const n = normalizeProject({ ...p, modeMemory: { drone, params: {}, areaRing } })
+      expect(n.modeMemory.areaRing).toBeNull()
+    }
     const odd = { drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' }, params: {}, splitMode: 'z' }
     expect(normalizeProject({ ...p, modeMemory: odd }).modeMemory.splitMode).toBe('none')
   })

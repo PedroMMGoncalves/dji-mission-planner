@@ -35,6 +35,7 @@ import {
   sensorParams,
   timeModelFor,
 } from '../../src/mission/magnetometer.js'
+import { faceExportParams, orbitExportParams } from '../../src/mission/exportParams.js'
 import { missionWpml } from '../../src/mission/missionWpml.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { preflightArea, preflightPlan } from '../../src/mission/preflight.js'
@@ -157,9 +158,34 @@ describe('catalogo: Matrice 400, L3 e R3', () => {
     )
     expect(nadir.start).toMatch(/<wpml:isInfiniteFocus>0</)
     expect(waylines(-60).start).toMatch(/<wpml:gimbalPitchRotateAngle>-60</)
-    // uma fachada: ainda nao esta virada para o alvo
-    expect(waylines(0)).toEqual({ start: undefined, mode: 'custom' })
-    expect(waylines(-90, AIRCRAFT.M400, [{ gimbalPitch: -10 }]).start).toBeUndefined()
+    expect(waylines(-30)).toEqual({ start: undefined, mode: 'custom' })
+    // a fachada, a orbita e a inspeccao nao mandam focar, seja qual for a
+    // inclinacao: a distancia ao alvo muda
+    const wps = [em(0, 0), em(50, 0)].map((p) => [...p, 40])
+    const w = missionWpml(AIRCRAFT.M400, PAYLOADS.P1)
+    const others = [
+      faceExportParams({
+        missionName: 'f',
+        plan: { waypoints: wps, perWaypoint: [{ gimbalPitch: -60 }, {}], stats: { heights: [40] } },
+        speed: 3,
+        wpml: w,
+        gimbalPitch: -60,
+        sensorType: 'camera',
+      }),
+      orbitExportParams({
+        missionName: 'o',
+        plan: {
+          waypoints: wps,
+          perWaypoint: [],
+          perLevel: [{ gimbalPitch: -69 }],
+          stats: { heights: [40] },
+        },
+        speed: 3,
+        wpml: w,
+        sensorType: 'camera',
+      }),
+    ]
+    for (const p of others) expect(p.autoFocus).toBeUndefined()
     expect(waylines(-90, AIRCRAFT.M300RTK).start).toBeUndefined()
     const say = (focus) =>
       codes(preflightArea({ plan: planOf(), pair: { focus, blocked: null, standIn: null } }))

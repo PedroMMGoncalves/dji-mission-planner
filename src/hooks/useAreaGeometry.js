@@ -22,14 +22,8 @@ import {
   squareSideWithBaseTransit,
 } from '../mission/baseLayout.js'
 import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
-import { blockLengthFor } from '../mission/magBlocks.js'
-import {
-  noFlyIndices,
-  noFlyMarginM,
-  noFlyStripM,
-  noFlyZones,
-  planningArea,
-} from '../mission/noFly.js'
+import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
+import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
 import { carryOverCells } from '../mission/cellCarryOver.js'
 import {
   parseAreaFile,
@@ -215,19 +209,11 @@ export function useAreaGeometry({
   // linhas (noFlyStripM); o mapa, os GCP e a validação continuam na área desenhada
   const noFlyZoneList = split.noFlyZones
   const noFlyMargin = noFlyMarginM(split)
-  const noFly = useMemo(() => {
-    const indices = noFlyIndices({ noFlyZones: noFlyZoneList }, holes)
-    if (!ring || indices.length === 0) return null
-    const area = planningArea(ring, holes, indices, noFlyStripM(noFlyMargin, overshootM))
-    return {
-      indices,
-      marginM: noFlyMargin,
-      zones: noFlyZones(holes, indices, noFlyMargin),
-      ring: area.ring,
-      holes: area.holes,
-      lostHa: area.lostHa,
-    }
-  }, [ring, holes, noFlyZoneList, noFlyMargin, overshootM])
+  const noFly = useMemo(
+    () =>
+      noFlyPlan(ring, holes, { noFlyZones: noFlyZoneList, noFlyMarginM: noFlyMargin }, overshootM),
+    [ring, holes, noFlyZoneList, noFlyMargin, overshootM],
+  )
   const planRing = noFly ? noFly.ring : ring
   const planHoles = noFly ? noFly.holes : holes
 
@@ -908,6 +894,7 @@ export function useAreaGeometry({
     tilesError,
     tileSide,
     blockLengthM,
+    maxStripM: longestStripFor(split, vlosM),
     maxSideM,
     tileOrientation,
     activeCells,

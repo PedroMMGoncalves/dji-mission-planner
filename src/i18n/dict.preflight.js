@@ -303,8 +303,8 @@ export default {
     en: 'The L3 photos get {pct} % front overlap instead of the {asked} % requested: at this height the camera cannot fire faster than once every 2 s. Fly at {vmax} m/s or less, fly higher, or accept less overlap. The point cloud is not affected.',
   },
   'preflight.p1-focus-first': {
-    pt: 'P1: o KMZ manda focar no primeiro ponto da rota e fixar o foco, como o Pilot 2. Confirme a nitidez nas primeiras fotos.',
-    en: 'P1: the KMZ autofocuses at the first point of the route and locks the focus, as Pilot 2 does. Check the sharpness of the first photos.',
+    pt: 'P1: o KMZ manda focar no primeiro ponto da rota e fixar o foco, como o Pilot 2. Confirme a nitidez nas primeiras fotos. Os pontos de inspecção não levam ordem de focagem.',
+    en: 'P1: the KMZ autofocuses at the first point of the route and locks the focus, as Pilot 2 does. Check the sharpness of the first photos. Inspection points carry no focus command.',
   },
   'preflight.p1-focus-unset': {
     pt: 'P1: com a câmara nesta inclinação o KMZ não manda focar, e ela fica com o foco que tiver. Foque à mão no alvo antes de começar.',
@@ -315,8 +315,8 @@ export default {
     en: 'Elevation data is missing under a possible return to base midway through flight {flight}: whether the return height is enough is unknown. Load elevation data that covers the space between the route and the base.',
   },
   'preflight.mag-reciprocal-split': {
-    pt: 'Nenhuma linha se voa nos dois sentidos dentro do mesmo voo: não coube na bateria, e a diferença medida leva também o desnível entre voos. Use blocos mais curtos ou uma bateria com mais tempo útil.',
-    en: 'No line is flown in both directions within the same flight: it did not fit the battery, and the measured difference also includes the offset between flights. Use shorter blocks or a battery with more useful time.',
+    pt: 'Nenhuma linha se voa nos dois sentidos dentro do mesmo voo: não coube na bateria, e a diferença medida leva também o desnível entre voos. Divida por «Blocos», ou por blocos mais curtos, use uma bateria com mais tempo útil, ou desligue o voo de calibração se é ele que enche este voo.',
+    en: 'No line is flown in both directions within the same flight: it did not fit the battery, and the measured difference also includes the offset between flights. Split by “Blocks”, or by shorter blocks, use a battery with more useful time, or turn the calibration flight off if it is what fills this flight.',
   },
   'preflight.pointcloud-imu-off': {
     pt: 'Calibração do IMU desligada: como no Pilot 2, a aeronave deixa de parar nos extremos das linhas e a nuvem grava-se de uma vez, com as viragens, as ligações e as zonas de exclusão que a rota atravesse. O voo é mais curto, mas a DJI recomenda a calibração para a precisão da trajectória da L3.',

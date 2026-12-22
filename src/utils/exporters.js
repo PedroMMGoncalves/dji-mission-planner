@@ -768,17 +768,15 @@ ${[
 /**
  * A focagem no primeiro ponto (a P1 no Matrice 400, #74, #152): o gimbal na
  * inclinação da missão, foco automático na metade central da imagem e depois
- * fixo, como o Pilot 2 escreve. Só com a câmara a olhar para o chão: numa
- * fachada ou numa órbita a aeronave ainda não está virada para o alvo, e o
- * foco ficava preso à distância errada na missão toda.
+ * fixo, como o Pilot 2 escreve. Só nos modos que levantam o chão
+ * (`autoFocus`: área, corredor e circular) e com a câmara a olhar para ele,
+ * pela inclinação da missão: numa fachada, numa órbita ou em pontos de
+ * inspecção a distância muda, e o foco ficava preso à do primeiro ponto.
  */
-const FOCUS_MAX_PITCH = -45
+export const FOCUS_MAX_PITCH = -45
 function firstPointFocusPitch(params) {
-  if (params.wpml?.payloadParam?.focusMode !== 'firstPoint') return null
-  const pitch = clampGimbalPitch(
-    params.perWaypoint?.[0]?.gimbalPitch ?? params.gimbalPitch ?? -90,
-    params.wpml.gimbalPitchRange,
-  )
+  if (!params.autoFocus || params.wpml?.payloadParam?.focusMode !== 'firstPoint') return null
+  const pitch = clampGimbalPitch(params.gimbalPitch ?? -90, params.wpml.gimbalPitchRange)
   return pitch <= FOCUS_MAX_PITCH ? pitch : null
 }
 function firstPointFocusXml(params) {

@@ -1791,10 +1791,16 @@ function reversePart(p) {
   // o início útil de uma linha voada ao contrário é o fim da outra (a L3
   // gravava as viragens em vez das linhas, #152)
   const swap = { start: 'end', end: 'start' }
-  if (Array.isArray(p.perWaypoint))
-    out.perWaypoint = [...p.perWaypoint]
-      .reverse()
-      .map((m) => (m?.pointCloud ? { ...m, pointCloud: swap[m.pointCloud] } : m))
+  if (Array.isArray(p.perWaypoint)) {
+    // pelo número de waypoints e não pelo da lista, que é esparsa e acaba no
+    // último com acção: invertida tal e qual, tudo andava um ponto para o lado
+    const last = p.waypoints.length - 1
+    out.perWaypoint = []
+    p.perWaypoint.forEach((m, i) => {
+      if (m == null) return
+      out.perWaypoint[last - i] = m.pointCloud ? { ...m, pointCloud: swap[m.pointCloud] } : m
+    })
+  }
   return out
 }
 
@@ -2339,24 +2345,17 @@ export function splitIntoBlocks(plan, options) {
   perLineAll.forEach((n) => offsets.push(offsets[offsets.length - 1] + n))
   // linhas de controlo voo a voo: os troços que cruzam as linhas do voo,
   // a começar pelo extremo mais próximo do fim da última linha
-  if (ownTies && blocks.length === 1 && !clipSingle && exact) {
-    // o controlo inteiro pode não caber onde o cortado cabia: dois voos em
-    // vez de um que passa da bateria (#152)
-    const whole =
-      measuredLinesTimeS(plan.lines, { speed: v, lineChangeS }) +
-      selfTransitM(plan.lines, basePoints) / v +
-      zoneS
-    if (whole > budget + refS && surveyOf(blocks[0].lines).length >= 4)
-      for (const f of [0.95, 0.9, 0.8, 0.7, 0.6, 0.5]) {
-        const two = splitIntoBlocks(plan, {
-          ...options,
-          batteryMin: batteryMin * f,
-          clipSingle: true,
-        })
-        if (two?.length > 1) return two
-      }
-  }
-  if (ownTies && blocks.length === 1 && !clipSingle) {
+  // O controlo inteiro pode não caber na bateria onde o cortado, com que o
+  // voo se dimensionou, cabia: nesse caso fica o cortado (#152), e a
+  // exportação escreve o voo em vez do plano (`clipped`)
+  const wholeS =
+    exact && ownTies && blocks.length === 1
+      ? measuredLinesTimeS(plan.lines, { speed: v, lineChangeS }) +
+        selfTransitM(plan.lines, basePoints) / v +
+        zoneS
+      : 0
+  const clipped = blocks.length === 1 && !clipSingle && wholeS > budget + refS
+  if (ownTies && blocks.length === 1 && !clipSingle && !clipped) {
     // #103: um só voo é o plano tal como está, e é o plano que a exportação
     // escreve: as linhas de controlo inteiras, pela ordem do plano
     const b = blocks[0]
@@ -2431,6 +2430,7 @@ export function splitIntoBlocks(plan, options) {
       ...(ownTies
         ? { ownLines: true, controlFrom: b.controlFrom, controlPlanLines: b.controlPlanLines }
         : {}),
+      ...(clipped ? { clipped: true } : {}),
       // o voo que leva a manobra de calibração voa-se primeiro (#105)
       ...(b.lines.some((s) => calSet.has(s)) ? { calibration: true } : {}),
     }

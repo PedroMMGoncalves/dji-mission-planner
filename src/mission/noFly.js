@@ -122,6 +122,33 @@ export function planningArea(ring, holes, indices, inflateM) {
   }
 }
 
+/**
+ * O que o plano precisa de saber das zonas a não sobrevoar de um projecto:
+ * a área sem elas, as zonas para os contornos e as verificações, e as
+ * alargadas que a margem não pode cobrir (`strips`). Um só sítio para a
+ * aplicação e para planMissionFromProject: com duas cópias, a margem voltou
+ * a cobrir as zonas só na aplicação, sem nenhum teste o ver (#152).
+ * @param {number[][]|null} ring
+ * @param {number[][][]} holes
+ * @param {{noFlyZones?: number[], noFlyMarginM?: number}} split
+ * @param {number} overshootM
+ */
+export function noFlyPlan(ring, holes, split, overshootM) {
+  const indices = noFlyIndices(split, holes)
+  if (!ring || indices.length === 0) return null
+  const marginM = noFlyMarginM(split)
+  const area = planningArea(ring, holes, indices, noFlyStripM(marginM, overshootM))
+  return {
+    indices,
+    marginM,
+    zones: noFlyZones(holes, indices, marginM),
+    ring: area.ring,
+    holes: area.holes,
+    strips: area.strips ?? null,
+    lostHa: area.lostHa,
+  }
+}
+
 /* ------------------------- geometria plana -------------------------- */
 
 const bboxOf = (ring) => {

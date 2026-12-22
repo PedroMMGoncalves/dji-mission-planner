@@ -224,7 +224,11 @@ function normalizeModeMemory(v) {
       enabled: v.terrainFollow?.enabled === true,
       tolerance: tol >= 1 ? Math.min(20, tol) : 5,
     },
-    areaKey: typeof v.areaKey === 'string' ? v.areaKey.slice(0, 80) : null,
+    areaRing:
+      Array.isArray(v.areaRing) &&
+      v.areaRing.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+        ? v.areaRing
+        : null,
   }
 }
 
@@ -363,7 +367,10 @@ export function normalizeProject(p) {
   out.obstacleHeightM = normalizeObstacleM(p.obstacleHeightM)
   out.demFile = normalizeDemFile(p.demFile)
   out.safety = normalizeSafety(p.safety)
-  out.wpmlVersion = normalizeWpmlVersion(p.wpmlVersion)
+  // sem o campo, a versão que o Pilot 2 escreve na aeronave (#152)
+  out.wpmlVersion = normalizeWpmlVersion(
+    p.wpmlVersion ?? AIRCRAFT[out.drone?.aircraftId]?.wpmlReference,
+  )
   return out
 }
 

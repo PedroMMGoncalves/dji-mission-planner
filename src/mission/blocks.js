@@ -224,5 +224,15 @@ export function areaRouteStats(
       lines: plan.lines,
     })
   else return plan
-  return { ...plan, stats: { ...plan.stats, ...stats, ...(tf ? { path3D: true } : {}) } }
+  // um voo só com o controlo cortado: voam-se as linhas dele, não as do plano
+  const own = blocks?.length === 1 && blocks[0].clipped ? blocks[0] : null
+  return {
+    ...plan,
+    stats: {
+      ...plan.stats,
+      ...stats,
+      ...(own ? { lineCount: own.lines.length, waypointCount: own.waypoints.length } : {}),
+      ...(tf ? { path3D: true } : {}),
+    },
+  }
 }

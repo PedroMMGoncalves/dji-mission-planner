@@ -921,12 +921,14 @@ export default function MapView({
     // com zonas a não sobrevoar e seguimento de terreno, as ligações levam
     // o contorno que a exportação lhes dá
     const detour = noFly?.detour ?? null
+    // um voo só com o controlo cortado: desenha-se o que o KMZ voa
+    const flown = blocks?.length === 1 && blocks[0].clipped ? blocks[0] : plan
     const flat = detour
-      ? plan.lines.flatMap((seg, i) => [
-          ...(i > 0 ? detour(plan.lines[i - 1][plan.lines[i - 1].length - 1], seg[0]) : []),
+      ? flown.lines.flatMap((seg, i) => [
+          ...(i > 0 ? detour(flown.lines[i - 1][flown.lines[i - 1].length - 1], seg[0]) : []),
           ...seg,
         ])
-      : plan.waypoints
+      : flown.waypoints
     const path = flat.map(toLatLng)
     L.polyline(path, {
       color: '#22d3ee',
@@ -1002,7 +1004,7 @@ export default function MapView({
         }).addTo(layers.lines)
       containerRef.current?.setAttribute('data-overlap-stretches', String(stretches.shared.length))
     } else {
-      plan.lines.forEach((seg) => {
+      flown.lines.forEach((seg) => {
         L.polyline(seg.map(toLatLng), {
           color: '#22d3ee',
           weight: 2.5,
@@ -1013,9 +1015,9 @@ export default function MapView({
     }
 
     // Waypoints + início (verde) / fim (vermelho)
-    plan.waypoints.forEach((w, i) => {
+    flown.waypoints.forEach((w, i) => {
       const isFirst = i === 0
-      const isLast = i === plan.waypoints.length - 1
+      const isLast = i === flown.waypoints.length - 1
       L.circleMarker(toLatLng(w), {
         radius: isFirst || isLast ? 7 : 2.5,
         color: '#0f172a',

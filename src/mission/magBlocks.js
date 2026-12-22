@@ -68,9 +68,23 @@ export function blockLengthFor(split, squareSideM, tieEveryM = null, vlosM = nul
   const L = Math.min(cap, split?.blockShape === 'square' ? squareSideM : squareSideM * Math.SQRT2)
   if (tieEveryM > 0) {
     const n = Math.min(Math.round(L / tieEveryM), Math.floor(cap / tieEveryM))
-    if (n >= 1 || tieEveryM <= cap) return Math.max(1, n) * tieEveryM
+    // um múltiplo muito abaixo do que a bateria dá custa voos: fica o
+    // comprimento calculado, e os limites levam controlo próprio
+    if (Math.max(1, n) * tieEveryM <= cap && Math.max(1, n) * tieEveryM >= 0.75 * L)
+      return Math.max(1, n) * tieEveryM
   }
   return Math.max(50, Math.round(L / 10) * 10)
+}
+
+/**
+ * A faixa mais comprida que o automático admite (m): 1,5 × o alcance visual,
+ * com os 10 % de folga das faixas. Null com o comprimento escrito à mão.
+ * @param {{blockLengthAuto?: boolean, blockLengthM?: number}} split
+ * @param {number|null} [vlosM]
+ */
+export function longestStripFor(split, vlosM = null) {
+  if (split?.blockLengthAuto === false && split.blockLengthM > 0) return null
+  return vlosM > 0 ? 1.1 * 1.5 * vlosM : null
 }
 
 /**
@@ -144,15 +158,17 @@ export function stripBounds(U0, U1, n, cands, minPiece) {
  * são faixas à parte. Uma área que cabe numa faixa, ou um
  * plano com waypoints densificados ou células, volta como veio.
  * @param {any} plan plano de área (withCalibration), sem perLine
- * @param {{stripM: number|null, overshootM?: number, tieEveryM?: number|null,
+ * @param {{stripM: number|null, maxM?: number|null, overshootM?: number, tieEveryM?: number|null,
  *   speed: number, lineChangeS?: number|null, waypointStops?: string,
- *   keepOut?: number[][][]|null}} o `keepOut`: anéis [lon, lat] em que
+ *   keepOut?: number[][][]|null}} o `maxM`: a faixa mais comprida admitida
+ *   (longestStripFor); `keepOut`: anéis [lon, lat] em que
  *   nenhuma linha de controlo nova pode entrar
  */
 export function cutIntoStrips(
   plan,
   {
     stripM,
+    maxM = null,
     overshootM = 0,
     tieEveryM = null,
     speed,
@@ -268,13 +284,15 @@ export function cutIntoStrips(
   // sem limites desses que dêem o comprimento pedido, faixas iguais: cada
   // limite fica na linha de controlo mais próxima, se a houver a um décimo
   // da faixa, ou leva uma sua
-  if (!bounds || longestOf(bounds) > SNAP_MAX * stripM) {
+  const limit = maxM > 0 ? Math.min(SNAP_MAX * stripM, maxM) : SNAP_MAX * stripM
+  if (!bounds || longestOf(bounds) > limit) {
     const w = span / n0
-    bounds = Array.from({ length: n0 - 1 }, (_, j) => {
-      const u = U0 + (j + 1) * w
+    const equal = Array.from({ length: n0 - 1 }, (_, j) => U0 + (j + 1) * w)
+    bounds = equal.map((u) => {
       const near = tieU.filter((t) => Math.abs(t - u) <= w / 10)
       return near.length ? near.reduce((a, b) => (Math.abs(b - u) < Math.abs(a - u) ? b : a)) : u
     })
+    if (longestOf(bounds) > limit) bounds = equal
   }
   const edges = [-Infinity, ...bounds, Infinity]
   const nStrips = edges.length - 1
