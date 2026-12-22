@@ -359,10 +359,14 @@ function bearingDeg(a, b) {
  *   controlPlanLines?: number[]|null}>|null,
  *   flightLabels?: Record<string, string>|null, overshootM?: number, mission?: string,
  *   kmz?: string, kmzByBlock?: Record<string, string>|null, heightM?: number|null,
- *   calHeightM?: number|null, speed?: number|null}} [opts]
+ *   calHeightM?: number|null, speed?: number|null,
+ *   heights?: Record<string, Array<{min: number, mean: number, max: number}|null>>|null}} [opts]
+ *   `heights`: a altura planeada sobre o relevo de cada linha (lineHeights), por
+ *   id do bloco ('' sem divisão); sem ela, a altura pedida
  * @returns {Array<{line: number, planLine: number, type: string, flight: string, startLon: number, startLat: number,
  *   endLon: number, endLat: number, bearingDeg: number, flownM: number, usefulM: number,
- *   mission: string, kmz: string, heightAglM: number|null, speedMs: number|null}>}
+ *   mission: string, kmz: string, heightAglM: number|null, speedMs: number|null,
+ *   heightMinM: number|null, heightMaxM: number|null, heightReqM: number|null}>}
  */
 export function lineTable(
   plan,
@@ -380,11 +384,13 @@ export function lineTable(
     heightM = null,
     calHeightM = null,
     speed = null,
+    heights = null,
   } = {},
 ) {
   const groups =
     Array.isArray(blocks) && blocks.length > 0
       ? blocks.map((b) => ({
+          id: String(b.id),
           flight: flightLabels?.[b.id] ?? String(b.id),
           // um só voo: o KMZ da missão (#103)
           kmz: kmzByBlock?.[b.id] ?? (blocks.length === 1 ? kmz : ''),
@@ -392,7 +398,16 @@ export function lineTable(
           controlFrom: b.controlFrom ?? null,
           controlPlanLines: b.controlPlanLines ?? null,
         }))
-      : [{ flight: '1', kmz, lines: plan?.lines ?? [], controlFrom: null, controlPlanLines: null }]
+      : [
+          {
+            id: '',
+            flight: '1',
+            kmz,
+            lines: plan?.lines ?? [],
+            controlFrom: null,
+            controlPlanLines: null,
+          },
+        ]
   const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
   const rows = []
   const planLines = plan?.lines ?? []
@@ -428,6 +443,8 @@ export function lineTable(
       const f = flownM > 0 ? cut / flownM : 0
       const start = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
       const end = [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f]
+      const asked = type === 'calibration' && Number.isFinite(calHeightM) ? calHeightM : heightM
+      const flown = heights?.[g.id]?.[i] ?? null
       rows.push({
         line: rows.length + 1,
         planLine,
@@ -442,8 +459,11 @@ export function lineTable(
         usefulM: flownM - 2 * cut,
         mission,
         kmz: g.kmz,
-        heightAglM: type === 'calibration' && Number.isFinite(calHeightM) ? calHeightM : heightM,
+        heightAglM: flown ? flown.mean : asked,
         speedMs: speed,
+        heightMinM: flown?.min ?? null,
+        heightMaxM: flown?.max ?? null,
+        heightReqM: asked,
       })
     })
   }
@@ -453,12 +473,13 @@ export function lineTable(
 /**
  * A tabela das linhas em CSV (separador vírgula, ponto decimal, UTF-8 com
  * cabeçalho): coordenadas em graus WGS84 com 7 casas (cerca de 1 cm), rumo
- * e comprimentos com uma casa.
+ * e comprimentos com uma casa. `height_agl_m` é a altura média planeada sobre
+ * o relevo no troço útil, com a mínima, a máxima e a pedida nas últimas colunas.
  * @param {ReturnType<typeof lineTable>} rows
  */
 export function lineTableCsv(rows) {
   const head =
-    'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m,mission,kmz,height_agl_m,speed_ms'
+    'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m,mission,kmz,height_agl_m,speed_ms,height_min_m,height_max_m,height_req_m'
   const num = (v) => (Number.isFinite(v) ? String(Math.round(v * 10) / 10) : '')
   const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
   const body = rows.map((r) =>
@@ -478,6 +499,9 @@ export function lineTableCsv(rows) {
       esc(String(r.kmz ?? '')),
       num(r.heightAglM),
       num(r.speedMs),
+      num(r.heightMinM),
+      num(r.heightMaxM),
+      num(r.heightReqM),
     ].join(','),
   )
   return [head, ...body].join('\n') + '\n'

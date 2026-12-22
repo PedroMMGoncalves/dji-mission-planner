@@ -374,6 +374,14 @@ export default {
     pt: 'O ponto do voo de calibração está a {km} km da área. Se ficou de outra missão, escolha-o de novo no mapa.',
     en: 'The calibration flight point is {km} km from the area. If it was left over from another mission, pick it again on the map.',
   },
+  'preflight.mag-crossing-height': {
+    pt: 'Em {n} de {total} cruzamentos, a linha e a linha de controlo passam a alturas diferentes (até {m} m). O campo muda com a altura, e o nivelamento não corrige essa diferença: reduza a tolerância do seguimento de terreno ou voe mais alto.',
+    en: 'At {n} of {total} crossings, the line and the control line fly at different heights (up to {m} m). The field changes with height, and levelling does not correct that difference: reduce the terrain follow tolerance or fly higher.',
+  },
+  'preflight.mag-tolerance': {
+    pt: 'Tolerância do seguimento de terreno de {tol} m em vez dos {asked} m pedidos: com o magnetómetro não passa de um décimo da altura nem do que o espaçamento admite (Reid, 1980).',
+    en: 'Terrain follow tolerance of {tol} m instead of the requested {asked} m: with the magnetometer it does not exceed a tenth of the height nor what the line spacing allows (Reid, 1980).',
+  },
   'preflight.mag-edge': {
     pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',
     en: 'Within about 100 m of the area limit, reduction to the pole and tilt angle are unreliable, because they depend on the field outside, which is not measured. The drawn area should include that margin (or turn "Margin" on).',

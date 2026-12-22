@@ -934,6 +934,21 @@ function magnetometerItems(c, tf) {
     out.push(
       item('warn', 'mag-speed-unvalidated', { v: round1(m.speed), max: MAG_VALIDATED_SPEED }),
     )
+  if (m.crossingHeights?.n > 0)
+    out.push(
+      item('warn', 'mag-crossing-height', {
+        n: m.crossingHeights.n,
+        total: m.crossingHeights.total,
+        m: round1(m.crossingHeights.maxM),
+      }),
+    )
+  if (tf && m.toleranceM != null)
+    out.push(
+      item('info', 'mag-tolerance', {
+        tol: round1(m.toleranceM),
+        asked: round1(m.toleranceAskedM),
+      }),
+    )
   out.push(...magDesignItems(m))
   out.push(
     item('info', 'mag-time-model', {

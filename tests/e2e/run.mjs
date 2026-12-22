@@ -8394,7 +8394,7 @@ await scenario('magnetometro-r3-m400-l3', async () => {
     'R3: tabela das linhas em CSV, uma linha por linha de voo',
     /-linhas\.csv$/.test(nome) &&
       csv[0] ===
-        'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m,mission,kmz,height_agl_m,speed_ms' &&
+        'line,plan_line,type,flight,start_lon,start_lat,end_lon,end_lat,bearing_deg,flown_m,useful_m,mission,kmz,height_agl_m,speed_ms,height_min_m,height_max_m,height_req_m' &&
       csv.length > 2 &&
       csv.slice(1).every((l) => l.split(',').length === 15 && /\.kmz$/.test(l.split(',')[12])),
     `${nome}: ${csv.length - 1} linhas`,
