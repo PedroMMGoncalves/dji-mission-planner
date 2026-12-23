@@ -101,6 +101,16 @@ export const PARAM_LIMITS = {
   magCalHeightM: [5, 1500],
 }
 
+/** Os valores que cada parâmetro de escolha aceita; o primeiro é a omissão. */
+export const PARAM_CHOICES = {
+  triggerMode: ['distance', 'time', 'waypoint'],
+  spacingMode: ['auto', 'manual'],
+  intervalMode: ['auto', 'manual'],
+  waypointStops: ['corners', 'all'],
+  headingMode: ['route', 'fixed'],
+  magObjective: ['map', 'derivatives', 'modelling'],
+}
+
 /** Os parâmetros que são contagens: 2,7 linhas ficava escrito e valia 2. */
 const COUNT_PARAMS = new Set(['magControlEvery', 'magOverlapLines'])
 

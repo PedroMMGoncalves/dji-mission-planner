@@ -173,6 +173,7 @@ Editing gestures: click adds vertices (while drawing, Backspace or Ctrl+Z remove
 | All blocks (KML, ZIP) | One KML per block (the polygon only, for a Pilot 2 mapping mission), all loose, in flight order: `_kml.zip`, also without bases | Letting Pilot 2 plan each block itself |
 | Blocks by base (KML, ZIP) | The same block KMLs in one folder per base, plus `mapa/` with the base, zone and blocks (several features: Google Earth, not Pilot 2): `_kml-por-base.zip` | Letting Pilot 2 plan each block itself, base by base |
 | Project JSON | Full planner state; documented by the published [JSON Schema](public/schema/project-v2.schema.json) (`$schema` in the file) | Archive, sharing |
+| Mission templates JSON | Named configurations (nothing about the site), from card 1 | Repeating a configuration on another area or computer |
 | Checklist JSON / print | Field record | Operations log |
 | Mission report (print) | Identification, map with the operation and legend, parameters, flights by base (one line per base; the full field sheets on a button below), GCPs, inspection points, safety, preflight, reproducibility, signatures | Field folder / annexes |
 

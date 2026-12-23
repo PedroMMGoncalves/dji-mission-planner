@@ -130,6 +130,11 @@ export function useAreaGeometry({
   // projecto anterior ao mosaico novo com células desactivadas: traduzidas
   // quando o mosaico novo estiver calculado (mosaicLegacy.js)
   const [pendingLegacy, setPendingLegacy] = useState(null)
+  // a última configuração aplicada de uma vez (um modelo de missão, #163):
+  // `top` enquanto for o passo que o Ctrl+Z desfaz a seguir
+  const [settingsStep, setSettingsStep] = useState(
+    /** @type {{token: object, top: boolean}|null} */ (null),
+  )
 
   // Histórico de edição unificado (Ctrl+Z): geometria da área, selecção de
   // células e, por `history`, as bases e as atribuições manuais
@@ -461,6 +466,7 @@ export function useAreaGeometry({
       coalesce: typeof coalesce === 'string' ? coalesce : null,
     })
     if (stack.length > 100) stack.shift()
+    setSettingsStep((s) => (s?.top ? { ...s, top: false } : s))
   }, [])
   /** Fecha uma sequência: a alteração seguinte com a mesma chave é outro passo. */
   const closeStep = useCallback(() => {
@@ -478,9 +484,37 @@ export function useAreaGeometry({
     [pushHistory],
   )
 
+  /**
+   * Uma configuração aplicada de uma vez (um modelo de missão, #163): muda os
+   * campos da divisão em `patch` e fica um só passo do histórico, que repõe a
+   * divisão inteira e chama `undoRest` para o que o App guarda. As células
+   * desactivadas passam para o mosaico novo por sobreposição, como em
+   * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
+   */
+  const applySettings = useCallback(
+    (patch, undoRest) => {
+      pushHistory()
+      const token = {}
+      const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+      top.settings = token
+      top.undoMission = () => {
+        setSplit(split)
+        undoRest()
+      }
+      setSplit((s) => ({ ...s, ...patch }))
+      setSettingsStep({ token, top: true })
+      return token
+    },
+    [pushHistory, split],
+  )
+
   const undoEdit = useCallback(() => {
     const prev = editHistoryRef.current.pop()
     if (!prev) return
+    const next = editHistoryRef.current[editHistoryRef.current.length - 1]
+    setSettingsStep((s) =>
+      !s || prev.settings === s.token ? null : { ...s, top: next?.settings === s.token },
+    )
     if (prev.newArea) setMode('idle')
     if (prev.newArea?.center) setAnchor(prev.newArea)
     else if (prev.anchorCenter) {
@@ -897,6 +931,7 @@ export function useAreaGeometry({
       setMode('idle')
       setDraftVertices([])
       editHistoryRef.current = []
+      setSettingsStep(null)
       setImportState(null)
       setImportError(null)
       setImportWarning(null)
@@ -951,6 +986,8 @@ export function useAreaGeometry({
     activeCellHoles,
     refAzimuth,
     undoEdit,
+    applySettings,
+    settingsStep,
     pushHistory,
     toggleTile,
     restoreAllTiles,

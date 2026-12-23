@@ -172,4 +172,45 @@ export default {
     pt: 'Este ficheiro não é uma configuração de equipamento (esperado kind «{kind}»).',
     en: 'This file is not an equipment configuration (expected kind “{kind}”).',
   },
+  // modelos de missão (src/mission/missionTemplates.js)
+  'err.templates.not-json': {
+    pt: 'Ficheiro de modelos inválido: o conteúdo não é JSON. Volte a exportá-lo.',
+    en: 'Invalid templates file: the content is not JSON. Export it again.',
+  },
+  'err.templates.wrong-kind': {
+    pt: 'Este ficheiro não é de modelos de missão. Um projecto abre-se com «Abrir projecto».',
+    en: 'This is not a mission templates file. To open a project, use “Open project”.',
+  },
+  'err.templates.newer': {
+    pt: 'Estes modelos são de outra versão da aplicação. Actualize-a (recarregue a página) e volte a importar.',
+    en: 'These templates come from another version of the app. Update it (reload the page) and import again.',
+  },
+  'err.templates.empty': {
+    pt: 'O ficheiro não tem nenhum modelo.',
+    en: 'The file has no templates.',
+  },
+  'err.templates.too-big': {
+    pt: 'O ficheiro passa de {max} MB: não é um ficheiro de modelos.',
+    en: 'The file is over {max} MB: it is not a templates file.',
+  },
+  'err.templates.too-many': {
+    pt: 'O limite é de {max} modelos. Apague os que já não usa.',
+    en: 'The limit is {max} templates. Delete the ones you no longer use.',
+  },
+  'err.templates.invalid': {
+    pt: '«{name}»: falta o nome, a aeronave ou os parâmetros de voo.',
+    en: '“{name}”: the name, the aircraft or the flight parameters are missing.',
+  },
+  'err.templates.unknown-aircraft': {
+    pt: '«{name}»: esta versão da aplicação não tem a aeronave «{id}».',
+    en: '“{name}”: this version of the app does not have the aircraft “{id}”.',
+  },
+  'err.templates.unknown-sensor': {
+    pt: '«{name}»: esta versão da aplicação não tem o sensor «{id}» na aeronave {aircraft}.',
+    en: '“{name}”: this version of the app does not have the sensor “{id}” on the aircraft {aircraft}.',
+  },
+  'err.templates.not-saved': {
+    pt: 'O browser recusou gravar: o armazenamento está cheio ou bloqueado. Os modelos ficaram como estavam.',
+    en: 'The browser refused to save: storage is full or blocked. The templates were left as they were.',
+  },
 }

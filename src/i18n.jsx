@@ -8,6 +8,7 @@ import cardsDict from './i18n/dict.cards.js'
 import errorsDict from './i18n/dict.errors.js'
 import windowsDict from './i18n/dict.windows.js'
 import operationDict from './i18n/dict.operation.js'
+import templatesDict from './i18n/dict.templates.js'
 
 /**
  * Internacionalização PT/EN.
@@ -576,6 +577,7 @@ const DICT = {
   ...errorsDict,
   ...windowsDict,
   ...operationDict,
+  ...templatesDict,
 }
 
 export default DICT

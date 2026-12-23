@@ -8,6 +8,16 @@ Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostra
 
 O tempo útil por voo e a distância a que vê a aeronave (VLOS) estão na «Configuração» (a roda dentada do cabeçalho), por aeronave e por tipo de bateria. Acerte-os uma vez com os valores da sua operação: a divisão em voos e os avisos de bateria dependem deles.
 
+### Repetir uma configuração noutra área
+
+«Gravar como modelo» guarda, com um nome, a aeronave, o sensor e a sua afinação, a bateria, os parâmetros de voo, a divisão, o seguimento de terreno e as acções de segurança. «Aplicar modelo» leva essa configuração para a missão aberta. O aviso que aparece tem um botão «Desfazer», e o Ctrl+Z faz o mesmo: um só passo repõe tudo o que estava.
+
+O que é do local não vai no modelo e fica como está: a área, as zonas de exclusão e a distância a elas, as bases, o relevo, os pontos, o nome da missão, o ângulo das linhas, a orientação dos quadrados, o rumo fixo da aeronave, a direcção das estruturas e o ponto de calibração. Depois de aplicar um modelo, confira o ângulo das linhas e o preflight. Se escreveu uma altura de regresso, ela vai no modelo com as acções de segurança: confirme que serve no relevo da área nova.
+
+Cada modo mostra os seus modelos: os da «Geofísica» só aparecem nesse modo.
+
+Os modelos ficam neste browser. Para os passar a outro computador, abra «Aplicar modelo» > «Gerir modelos», exporte-os para um ficheiro JSON e importe-o do outro lado. Se a bateria do modelo não existir na «Configuração» desse computador, a aplicação avisa e fica a de omissão da aeronave. Um modelo com uma aeronave ou um sensor que a aplicação não conhece não se importa.
+
 ## 2. «Área e relevo»
 
 Desenhe a área na barra sobre o mapa («Polígono», «Rectângulo» ou «Quadrado»), ou importe um ficheiro KML, GeoJSON, Shapefile em ZIP ou um KMZ WPML.

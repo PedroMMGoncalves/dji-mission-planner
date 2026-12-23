@@ -42,6 +42,7 @@ import { useFaceMission } from './hooks/useFaceMission.js'
 import { useInspection } from './hooks/useInspection.js'
 import { useTerrain } from './hooks/useTerrain.js'
 import { useProjectSession } from './hooks/useProjectSession.js'
+import { useMissionTemplates } from './hooks/useMissionTemplates.js'
 import { DEFAULT_MISSION_NAME } from './mission/defaults.js'
 import { flightsArchiveName } from './mission/flightFiles.js'
 import { checkFaceClearance } from './utils/faceMode.js'
@@ -989,6 +990,23 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     t,
   })
 
+  // modelos de missão do cartão 1 (src/hooks/useMissionTemplates.js, #163)
+  const templates = useMissionTemplates({
+    hw,
+    areaParams,
+    geom,
+    terrainState,
+    safety,
+    setSafety,
+    modeMemory,
+    setModeMemory,
+    geo: geoActive,
+    showArea: () => {
+      setMissionMode('area')
+      setMode((m) => (m === 'orbit' ? 'idle' : m))
+    },
+  })
+
   // Os blocos sob demanda (vista 3D, relatório, perfil) pedem-se depois do
   // arranque, para ficarem na cache do browser antes de se ir para o campo
   // sem rede (M3-C4); uma falha aqui não é erro: a janela volta a pedi-los
@@ -1210,6 +1228,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
                 terrainState={terrainState}
                 inspect={inspect}
                 session={session}
+                templates={templates}
                 exportBlocked={exportBlocked}
                 areaTools={areaTools}
                 baseActions={baseActions}

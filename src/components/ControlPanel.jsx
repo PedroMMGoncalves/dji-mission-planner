@@ -35,6 +35,7 @@ import {
   IconWarning,
 } from './Icons.jsx'
 import BatterySetsNote from './BatterySetsNote.jsx'
+import MissionTemplates from './MissionTemplates.jsx'
 import NumberInput from './NumberInput.jsx'
 import DeclaredEnums from './DeclaredEnums.jsx'
 import { droneForAircraft, payloadPositionOptions } from './AircraftPicker.jsx'
@@ -242,6 +243,7 @@ export default function ControlPanel({
   terrainState,
   inspect,
   session,
+  templates,
   areaTools,
   exportBlocked = false,
   baseActions,
@@ -759,6 +761,7 @@ export default function ControlPanel({
             </Notice>
           )}
           <p className="-mt-1 text-xs text-slate-400">{t('cp.mission.autosave')}</p>
+          <MissionTemplates templates={templates} drone={drone} altitude={params.altitude} />
           <div className="border-t border-slate-800" />
           <Field label={t('cards.aircraft')} unit={<SelectChevron />}>
             <select
