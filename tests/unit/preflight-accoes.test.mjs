@@ -1,0 +1,130 @@
+/**
+ * Os botões do preflight (#160, src/mission/preflightActions.js): cada código
+ * tem uma acção ou uma razão registada para não ter, os sítios existem nos
+ * painéis, e o que muda um parâmetro só se oferece quando se pode fazer.
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, test } from 'vitest'
+import DICT from '../../src/i18n.jsx'
+import preflightDict from '../../src/i18n/dict.preflight.js'
+import {
+  PLACES,
+  PREFLIGHT_ACTIONS,
+  preflightAction,
+  resolvePlace,
+} from '../../src/mission/preflightActions.js'
+
+const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8')
+const MODES = ['area', 'corridor', 'circular', 'face', 'orbit']
+
+// as mensagens dos itens são `preflight.<código>`; estas são da janela
+const UI = ['title', 'ok', 'summary', 'close']
+const CODES = Object.keys(preflightDict)
+  .map((k) => /^preflight\.([a-z0-9-]+)$/.exec(k)?.[1])
+  .filter((c) => c && !UI.includes(c))
+
+describe('tabela de acções do preflight', () => {
+  test('cada código com mensagem tem uma acção ou uma razão, e só uma das duas', () => {
+    expect(CODES.length).toBeGreaterThan(90)
+    expect(CODES.filter((c) => !PREFLIGHT_ACTIONS[c])).toEqual([])
+    const mal = Object.entries(PREFLIGHT_ACTIONS)
+      .filter(([, r]) => Boolean(r.do) === Boolean(r.reason))
+      .map(([c]) => c)
+    expect(mal).toEqual([])
+  })
+
+  test('cada código escrito em preflight.js está na tabela, e não há entradas de códigos que já não existem', () => {
+    const src = read('mission/preflight.js')
+    const inline = [...src.matchAll(/item\(\s*'(?:block|warn|info)',\s*'([a-z0-9-]+)'/g)]
+    expect(inline.length).toBeGreaterThan(50)
+    expect([...new Set(inline.map((m) => m[1]))].filter((c) => !PREFLIGHT_ACTIONS[c])).toEqual([])
+    expect(Object.keys(PREFLIGHT_ACTIONS).filter((c) => !CODES.includes(c))).toEqual([])
+  })
+
+  test('nenhum bloqueio fica sem botão, a não ser a descarga em curso', () => {
+    const src = read('mission/preflight.js')
+    const blocks = [...src.matchAll(/item\(\s*'block',\s*'([a-z0-9-]+)'/g)].map((m) => m[1])
+    expect([...new Set(blocks)].filter((c) => !PREFLIGHT_ACTIONS[c].do)).toEqual([
+      'terrain-loading',
+    ])
+  })
+
+  test('os sítios existem: o cartão no painel do separador e o nome no dicionário', () => {
+    const source = {
+      area: read('components/ControlPanel.jsx'),
+      corridor: read('components/CorridorPanel.jsx'),
+      circular: read('components/CircularPanel.jsx'),
+      face: read('components/FacePanel.jsx'),
+      orbit: read('components/OrbitPanel.jsx'),
+    }
+    for (const [name, byMode] of Object.entries(PLACES)) {
+      expect(byMode.area, name).toBeTruthy()
+      for (const [mode, p] of Object.entries(byMode)) {
+        expect(DICT[p.title], `${name}/${mode}: ${p.title}`).toBeTruthy()
+        const has =
+          mode === 'area'
+            ? source.area.includes(`testId="card-${p.card}"`)
+            : source[mode].includes(`section('${p.card}')`)
+        expect(has, `${name}/${mode}: ${p.card}`).toBe(true)
+        if (p.drawer) expect(source.area).toContain(`<Drawer id="${p.card}"`)
+      }
+    }
+  })
+
+  test('todas as acções se resolvem em todos os separadores', () => {
+    for (const [code, rule] of Object.entries(PREFLIGHT_ACTIONS))
+      for (const missionMode of MODES) {
+        const a = preflightAction({ code }, { missionMode })
+        if (!rule.do) expect(a, code).toBeNull()
+        else if (a.do === 'open') expect(a.place.card, code).toBeTruthy()
+        else expect(a.do, code).toBe(rule.do)
+      }
+    expect(preflightAction({ code: 'nao-existe' }, { missionMode: 'area' })).toBeNull()
+  })
+})
+
+describe('preflightAction', () => {
+  const act = (code, c = {}, params) =>
+    preflightAction({ code, params }, { missionMode: 'area', ...c })
+
+  test('os passos no mapa: o ponto de calibração e a base', () => {
+    expect(act('mag-cal-unplaced')).toEqual({ do: 'pick-calibration' })
+    expect(act('mag-cal-far')).toEqual({ do: 'pick-calibration' })
+    expect(act('no-base')).toEqual({ do: 'mark-base' })
+  })
+
+  test('ligar «Seguir terreno» só com relevo que cubra a área; senão abre os parâmetros de voo', () => {
+    expect(act('mag-needs-terrain-follow', { canFollowTerrain: true })).toEqual({
+      do: 'follow-terrain',
+    })
+    expect(act('mag-needs-terrain-follow').place).toMatchObject({ card: 'voo', mode: 'area' })
+  })
+
+  test('dividir por «Blocos» não se oferece numa área em células importadas', () => {
+    expect(act('mag-cal-cells', { canSplitBlocks: true })).toEqual({ do: 'split-blocks' })
+    expect(act('mag-cal-cells').place.card).toBe('divisao')
+  })
+
+  test('a versão do WPML é a que o item pede, se a aplicação a escreve', () => {
+    expect(act('wpml-version-aircraft', {}, { v: '1.0.2', ref: '1.0.6' })).toEqual({
+      do: 'set-wpml',
+      version: '1.0.6',
+    })
+    expect(act('wpml-version-aircraft', {}, { v: '1.0.2', ref: '9.9.9' }).place).toMatchObject({
+      card: 'bases',
+      box: 'seguranca',
+    })
+  })
+
+  test('o sítio que o separador não tem é o da área', () => {
+    expect(resolvePlace('flight', 'corridor')).toMatchObject({
+      mode: 'corridor',
+      card: 'corredor-2',
+    })
+    expect(resolvePlace('declares', 'face')).toMatchObject({
+      mode: 'area',
+      card: 'missao',
+      drawer: true,
+    })
+  })
+})

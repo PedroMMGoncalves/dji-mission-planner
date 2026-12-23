@@ -365,7 +365,12 @@ export default function StatsPanel({
             <Row label={t('stats.area')} value={`${stats.areaHa.toFixed(2)} ha`} />
           )}
           <Row label={t(count.key)} value={count.value} />
-          <Row label={t('stats.waypoints')} value={stats.waypointCount ?? '—'} />
+          <Row
+            label={t('stats.waypoints')}
+            value={stats.waypointCount ?? '—'}
+            hint={t('stats.waypointsHint')}
+            testId="stats-waypoints"
+          />
           <Row label={t('stats.totalDist')} value={fmtDist(stats.pathLengthM)} />
           {!noOptics && (
             <Row

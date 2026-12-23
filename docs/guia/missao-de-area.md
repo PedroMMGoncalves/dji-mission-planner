@@ -64,9 +64,11 @@ Antes de exportar, leia o «Preflight» no cabeçalho.
 
 - **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno.
 - **Avisos** não impedem, mas dizem o que pode correr mal: voo acima do tempo útil, voo fora do VLOS, velocidade alta para a exposição.
-- **Notas** são informação.
+- **Notas** são informação e vêm fechadas, com a contagem à vista: carregue em «Notas» para as ler. O relatório da missão traz tudo.
 
-«Exportar» dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida. O «Relatório» e a «Checklist de campo» imprimem-se para a pasta de campo.
+Os itens com solução têm um botão. Uns resolvem ali («Descarregar relevo global»), outros pedem um clique no mapa («Marcar a base no mapa») ou abrem o cartão certo («Abrir «Parâmetros de voo»»). Um botão que muda um parâmetro di-lo no rótulo.
+
+«Exportar para o Pilot 2» diz quantos voos saem e dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida. O «Relatório» e a «Checklist de campo» imprimem-se para a pasta de campo.
 
 ## No Pilot 2, antes de voar
 

@@ -21,6 +21,33 @@ export default {
   'preflight.section.block': { pt: 'Bloqueios', en: 'Blockers' },
   'preflight.section.warn': { pt: 'Avisos', en: 'Warnings' },
   'preflight.section.info': { pt: 'Notas', en: 'Notes' },
+  /* ---- Os botões dos itens (src/mission/preflightActions.js) ---- */
+  'preflight.act.open': { pt: 'Abrir «{place}»', en: 'Open “{place}”' },
+  'preflight.act.openIn': {
+    pt: 'Abrir «{place}» no separador «{mode}»',
+    en: 'Open “{place}” in the “{mode}” tab',
+  },
+  'preflight.act.goMode': {
+    pt: 'Mudar para o separador «{mode}»',
+    en: 'Switch to the “{mode}” tab',
+  },
+  'preflight.act.markBase': { pt: 'Marcar a base no mapa', en: 'Mark the base on the map' },
+  'preflight.act.pickCalibration': {
+    pt: 'Escolher o ponto no mapa',
+    en: 'Pick the point on the map',
+  },
+  'preflight.act.followTerrain': {
+    pt: 'Ligar «Seguir terreno»',
+    en: 'Turn on “Follow terrain”',
+  },
+  'preflight.act.splitBlocks': {
+    pt: 'Mudar a divisão para «Blocos»',
+    en: 'Change the split to “Blocks”',
+  },
+  'preflight.act.setWpml': {
+    pt: 'Mudar a versão do WPML para {v}',
+    en: 'Change the WPML version to {v}',
+  },
   'preflight.readyWarnings': {
     pt: 'Sem bloqueios: pode exportar. Leia os avisos antes de voar.',
     en: 'No blockers: you can export. Read the warnings before flying.',
@@ -258,6 +285,10 @@ export default {
     pt: 'Primeiro voo desta combinação ({aircraft} + {payload}, {mode}): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»).',
     en: 'First flight of this combination ({aircraft} + {payload}, {mode}): no KMZ confirmed in Pilot 2 yet. On the first flight count the photos, check the heights and the lens, and record it in the compatibility matrix (QA manual, §16 “First flight of each mode”).',
   },
+  'preflight.unverified-combo-mag': {
+    pt: 'Primeiro voo desta combinação ({aircraft} + {payload}, {mode}): ainda não há KMZ confirmado no Pilot 2. No primeiro voo confirme que a missão abre no comando, confira as alturas, a velocidade e as curvas, verifique que o magnetómetro gravou o voo inteiro, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»).',
+    en: 'First flight of this combination ({aircraft} + {payload}, {mode}): no KMZ confirmed in Pilot 2 yet. On the first flight check that the mission opens on the controller, check the heights, the speed and the turns, verify that the magnetometer recorded the whole flight, and record it in the compatibility matrix (QA manual, §16 “First flight of each mode”).',
+  },
   'preflight.unverified-combo-enums': {
     pt: 'Primeiro voo desta combinação ({aircraft} + {payload}, {mode}), com os enums do payload {enums}: vêm de ficheiros escritos pelo Pilot 2 num M300 e estão fora da tabela de suporte do Cloud API da DJI, e nenhum comando importou ainda um KMZ desta aplicação com eles. Importe-o no comando antes do dia de campo, confirme que o aceita e que reconhece o payload, e registe na matriz de compatibilidade (VALIDACAO §5.4, com a alternativa se o comando o recusar).',
     en: 'First flight of this combination ({aircraft} + {payload}, {mode}), with the payload enums {enums}: they come from files written by Pilot 2 on an M300 and are outside the product support table of DJI’s Cloud API, and no controller has yet imported a KMZ from this app with them. Import it on the controller before the field day, check that it is accepted and the payload recognised, and record it in the compatibility matrix (VALIDACAO §5.4, with the workaround if the controller refuses it).',
@@ -387,8 +418,8 @@ export default {
     en: 'The lines make {ang}° with the strike of the structures; they should be perpendicular (90°), or an elongated structure is poorly sampled.',
   },
   'preflight.mag-no-control': {
-    pt: 'Sem linhas de controlo: uma fonte alongada paralela às linhas confunde-se com um erro de nível e é retirada em parte pelo nivelamento. Ligue-as no desenho do levantamento (a cada 5 a 10 espaçamentos, regra prática).',
-    en: 'No control lines: an elongated source parallel to the lines is mistaken for a level error and partly removed by levelling. Turn them on in the survey design (every 5 to 10 spacings, rule of thumb).',
+    pt: 'Sem linhas de controlo: uma fonte alongada paralela às linhas confunde-se com um erro de nível e é retirada em parte pelo nivelamento. Ligue-as na gaveta «Desenho do levantamento» (a cada 5 a 10 espaçamentos, regra prática).',
+    en: 'No control lines: an elongated source parallel to the lines is mistaken for a level error and partly removed by levelling. Turn them on in the “Survey design” drawer (every 5 to 10 spacings, rule of thumb).',
   },
   'preflight.mag-control-few': {
     pt: '{n} de {total} linhas sem dois cruzamentos válidos com linhas de controlo, a 30 m ou mais um do outro: com um cruzamento não se estima a deriva ao longo da linha, sem nenhum a linha não é nivelada. São linhas com menos de 100 m úteis, que o processamento recusa, linhas que nenhuma vizinha acompanha, ou linhas de um voo que só leva uma.',
@@ -479,16 +510,16 @@ export default {
     en: '{n} no-overflight zone(s): the route stays {margin} m or more away, and a {strip} m strip around each is left unsurveyed. The time of each flight does not count the link detours.',
   },
   'preflight.mag-cal-unplaced': {
-    pt: 'Voo de calibração ligado, mas sem ponto: escolha-o no mapa (Desenho do levantamento). Enquanto não o escolher, a missão sai sem ele.',
-    en: 'Calibration flight on, but with no point: pick it on the map (Survey design). Until you do, the mission is exported without it.',
+    pt: 'Voo de calibração ligado, mas sem ponto: escolha-o no mapa (cartão 3, «Parâmetros de voo»). Enquanto não o escolher, a missão sai sem ele.',
+    en: 'Calibration flight on, but with no point: pick it on the map (card 3, “Flight parameters”). Until you do, the mission is exported without it.',
   },
   'preflight.mag-cal-cells': {
     pt: 'O voo de calibração não entra numa missão dividida em quadrícula ou por bateria: use a divisão por «Linhas», por «Blocos» ou nenhuma.',
     en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines", by "Blocks" or none.',
   },
   'preflight.mag-cal': {
-    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, exporte o voo de calibração à parte (Desenho do levantamento), sem o desligar aqui: desligado, os voos mudam.',
-    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the headings of the lines and the control lines, at most {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it. On other field days, export the calibration flight on its own (Survey design) without turning it off here: turning it off changes the flights.',
+    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, exporte o voo de calibração à parte (gaveta «Desenho do levantamento»), sem o desligar no cartão 3: desligado, os voos mudam.',
+    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the headings of the lines and the control lines, at most {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it. On other field days, export the calibration flight on its own (“Survey design” drawer) without turning it off in card 3: turning it off changes the flights.',
   },
   'preflight.mag-short-lines': {
     pt: '{n} linha(s) com menos de {min} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',

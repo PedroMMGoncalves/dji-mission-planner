@@ -6,6 +6,22 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (facilidade de uso: preflight e exportação, #160, #165)
+
+- **Cada aviso do preflight com o seu botão**: escolhe o ponto de calibração
+  ou marca a base no mapa, liga «Seguir terreno», muda a divisão para
+  «Blocos» ou a versão do WPML, ou abre o cartão certo. Também nas tabelas de
+  avisos repetidos. Nada muda sem o clique, e o rótulo diz o que muda.
+- **Notas fechadas**, com a contagem à vista; bloqueios e avisos sempre
+  abertos. O relatório continua a imprimir tudo.
+- O botão de exportar diz o destino e quantos voos saem: **«Exportar para o
+  Pilot 2 (2 voos)»**, em vez de «Exportar WPML Avançado (ZIP)».
+- **Waypoints das Métricas e do relatório**: contam os que vão nos KMZ, voo a
+  voo. Contavam os do plano por dividir, sem os que o relevo acrescenta nem
+  as linhas repetidas entre voos, e o cartão 3 dizia outro número.
+- A nota do primeiro voo com o magnetómetro já não manda contar fotos nem
+  conferir a lente, e chama «Geofísica» ao modo.
+
 ### Adicionado (P1 e L3 no Matrice 400, #74, #150)
 
 - **A P1 no Matrice 400 já se exporta**, com os valores de rotas do

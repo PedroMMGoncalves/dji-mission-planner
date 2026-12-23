@@ -1644,7 +1644,7 @@ missão dentro do KMZ (`<name>` da pasta do `template.kml`). Por isso:
   sozinho. Com bases, o botão do cabeçalho descarrega o ZIP por base (um
   clique, um ficheiro: os dois ZIP com os mesmos KMZ punham cada voo duas
   vezes no Pilot 2), sem bases o de todos; o fim do cartão repete o par do
-  cabeçalho («Exportar KML da área», «Exportar WPML Avançado»), igual em
+  cabeçalho («Exportar KML da área», «Exportar para o Pilot 2»), igual em
   tudo — nome, dica, preflight e ficheiro —, e a dica diz qual dos ZIP sai.
   Dentro de um ZIP, os KMZ vão pela ordem de voo (base a base, pela ordem
   dos rótulos, e em cada base pela ordem do mosaico). Os KML dos blocos
@@ -1957,6 +1957,11 @@ ou «Continuar com a de …» (M3-U5).
 exportação dessa missão: o do cabeçalho, que exporta a missão do
 separador aberto, e os de cada painel. Antes só o do cabeçalho estava
 ligado ao preflight, e exportava a área qualquer que fosse o separador.
+Cada item tem um botão que o resolve ou leva ao cartão onde se decide, ou
+uma razão registada para não o ter (`src/mission/preflightActions.js`, #160;
+um código novo sem entrada falha no teste); nada muda sem o clique, e o
+rótulo diz o que muda. As notas vêm fechadas, com a contagem; o relatório
+imprime tudo.
 Bloqueios (desactivam o KMZ): sem plano; plano com erro; relevo que não
 cobre a rota exportada, em todos os modos (a descarregar, descarga
 falhada, MDT importado curto, ou nenhum: secção 5); relevo em falta

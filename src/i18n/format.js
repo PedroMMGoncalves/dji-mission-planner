@@ -35,13 +35,14 @@ export function tCount(t, key, n, vars = {}) {
 
 /**
  * O nome único da exportação da missão do separador aberto — o do botão do
- * cabeçalho, «Exportar WPML Avançado (KMZ)» ou «(ZIP)» — com o que o clique
- * escreve: `kind` é 'zip' (vários voos, um KMZ por voo) ou 'kmz'. Quem chama
- * decide-o dos mesmos dados da exportação, para o rótulo e o ficheiro nunca
- * discordarem.
+ * cabeçalho, «Exportar para o Pilot 2 (2 voos)» —: o destino e quantos voos
+ * saem, um KMZ cada um. O App conta-os dos mesmos dados da exportação, para o
+ * rótulo e o ficheiro nunca discordarem; sem número a dizer (sem plano, ou
+ * uma rota que não cabe numa bateria), null.
  * @param {(key: string, vars?: Record<string, any>) => string} t
- * @param {'kmz'|'zip'|string|null} kind
+ * @param {number|null} [flights]
  */
-export function missionExportLabel(t, kind) {
-  return t('app.exportWpml', { ext: kind === 'zip' ? 'ZIP' : 'KMZ' })
+export function missionExportLabel(t, flights = null) {
+  if (!(flights > 0)) return t('app.exportMission')
+  return tCount(t, 'app.exportMissionN', flights, { n: flights })
 }

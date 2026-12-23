@@ -64,7 +64,7 @@ Vem ligado. Carregue em «Escolher no mapa» para marcar o centro (Esc cancela).
 - O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
 - Escolha um ponto onde o campo magnético varie pouco.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
-- Sem ponto marcado, a missão sai sem o voo de calibração, e o painel diz isso.
+- Sem ponto marcado, a missão sai sem o voo de calibração: o painel diz isso, e o aviso do preflight tem o botão «Escolher o ponto no mapa».
 
 **Linhas nos dois sentidos.** Este interruptor, na mesma gaveta, faz voar duas linhas também ao contrário no início do primeiro voo, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se nenhuma das duas se voar nos dois sentidos no mesmo voo: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
 
@@ -88,7 +88,7 @@ O cartão 7 mostra o tempo no ar do voo mais longo contra o tempo útil, com a r
 
 ## 7. Exportar
 
-- «Exportar» dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida.
+- «Exportar para o Pilot 2» diz quantos voos saem e dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida.
 - «Tabela das linhas (CSV)», no grupo «Modelo de tempo», dá um ficheiro para o programa de processamento: uma entrada por linha, com o voo e o KMZ a que pertence, o tipo (`line`, `control`, `repeat`, `calibration`, `reciprocal`), os extremos da parte útil, o rumo, os comprimentos, a altura média planeada sobre o terreno (`height_agl_m`) e a velocidade, e no fim as alturas mínima, máxima e pedida (`height_min_m`, `height_max_m`, `height_req_m`). Só existe com o seguimento de terreno ligado.
 
 Guarde a tabela junto dos dados de cada dia: é ela que diz ao processamento que linha é qual.

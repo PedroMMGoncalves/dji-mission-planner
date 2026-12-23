@@ -104,6 +104,7 @@ export default function FacePanel({
   onExport,
   // a dica do botão de exportar do cabeçalho: é o mesmo botão
   exportTitle = undefined,
+  exportLabel,
   exportBlocked = false,
   // acções de segurança da missão (fim, sinal perdido): src/mission/safety.js
   safety = null,
@@ -544,7 +545,12 @@ export default function FacePanel({
         )}
         <PreflightRow state={stats ? pf : null} onShow={onShowPreflight} />
         {exportBlocked && <Note tone="block">{t('app.exportBlockedHint')}</Note>}
-        <ExportButton onClick={onExport} disabled={!stats || exportBlocked} title={exportTitle} />
+        <ExportButton
+          label={exportLabel}
+          onClick={onExport}
+          disabled={!stats || exportBlocked}
+          title={exportTitle}
+        />
         {fileName && (
           <Hint className="wrap-anywhere">
             {t('mp.fileName')} <Code>{fileName}</Code>. {t('mp.sameAsHeader')}

@@ -11,6 +11,7 @@ import {
   aglCapWarning,
   aircraftLabel,
   customEnumsStatus,
+  isGeophysical,
   payloadLabel,
   payloadPair,
   positioningError,
@@ -87,7 +88,7 @@ export function usePreflight({
   const { faceConfig, facePlan } = face
   const { inspectPoints } = inspect
   const { split } = geom
-  const { terrain, terrainFollow, handleLoadTerrain, terrainCovers, demSurface } = terrainState
+  const { terrain, terrainFollow, terrainCovers, demSurface } = terrainState
   const {
     corridorRoute: corridorPlan,
     corridorTerrain,
@@ -350,8 +351,13 @@ export function usePreflight({
     return {
       aircraft: aircraftLabel(aircraft, t),
       payload: payloadLabel(payload, t),
-      mode: t(`mode.${missionMode}`),
+      // a área com um sensor geofísico é a Geofísica, o nome que o menu lhe dá
+      mode: t(
+        missionMode === 'area' && isGeophysical(payload) ? 'mode.geo' : `mode.${missionMode}`,
+      ),
       ...(enums ? { enums } : {}),
+      // sem câmara: não há fotos nem lente a confirmar no primeiro voo
+      ...(isMagnetometer(payload.type) ? { magnetic: true } : {}),
     }
   }, [drone.aircraftId, drone.payloadId, missionMode, aircraft, payload, t])
   // payload (e aeronave) «Personalizado»: o que o KMZ declara ao Pilot 2 tem
@@ -729,16 +735,6 @@ export function usePreflight({
     ],
   )
   const exportBlocked = hasBlockers(preflight)
-  // sem relevo sobre a rota, o próprio item do preflight descarrega o global
-  const terrainActions = useMemo(() => {
-    const a = { label: t('cp.terrain.downloadGlobal'), onClick: handleLoadTerrain }
-    return {
-      'terrain-missing': a,
-      'terrain-download-error': a,
-      'terrain-file-outside': a,
-      'terrain-file-error': a,
-    }
-  }, [t, handleLoadTerrain])
 
   return {
     preflight,
@@ -747,6 +743,5 @@ export function usePreflight({
     blur,
     orbitTriggerWarn,
     exportBlocked,
-    terrainActions,
   }
 }

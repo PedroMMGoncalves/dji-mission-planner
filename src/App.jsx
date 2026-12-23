@@ -14,6 +14,7 @@ import AppHeader from './components/AppHeader.jsx'
 import DayPanel from './components/DayPanel.jsx'
 import { useMedia, useToggleFocus } from './components/MapOverlay.jsx'
 import { PanelCollapseContext } from './components/ui/PanelCollapse.jsx'
+import { RevealContext } from './components/ui/reveal.js'
 import { acceptDisclaimer, disclaimerAccepted } from './components/DisclaimerModal.jsx'
 import { nearestBase } from './mission/bases.js'
 import { routeCrossings } from './mission/noFly.js'
@@ -29,6 +30,7 @@ import { useDayOperation } from './hooks/useDayOperation.js'
 import { useMissionOps } from './hooks/useMissionOps.js'
 import { useRouteChecks } from './hooks/useRouteChecks.js'
 import { usePreflight } from './hooks/usePreflight.js'
+import { usePreflightActions } from './hooks/usePreflightActions.js'
 import { useActiveRoute } from './hooks/useActiveRoute.js'
 import { useAreaGeometry } from './hooks/useAreaGeometry.js'
 import { useAreaMission } from './hooks/useAreaMission.js'
@@ -53,6 +55,7 @@ const VIEWSHED_LAYER_KEY = 'dji-mission-planner:viewshedLayer'
 
 import { browserStorage } from './utils/browserStorage.js'
 import { LANGS, LangContext, useT } from './i18n.jsx'
+import { missionExportLabel } from './i18n/format.js'
 
 /** Bases a menos de ~3 km da caixa da área: entram na caixa do relevo (a cota da zona). */
 function basePointsNear(bases, ring) {
@@ -102,6 +105,10 @@ export default function App() {
   // para o «Painel», porque o botão desaparece com o painel
   const [panelOpen, setPanelOpen] = useState(true)
   const compact = useMedia('(max-width: 1179px)')
+  // o cartão do painel a abrir de fora (um botão do preflight, uma ligação)
+  const [reveal, setReveal] = useState(
+    /** @type {import('./components/ui/reveal.js').Reveal|null} */ (null),
+  )
   const collapsePanel = useCallback(() => {
     setPanelOpen(false)
     document.getElementById('panel-toggle')?.focus()
@@ -110,13 +117,22 @@ export default function App() {
   return (
     <LangContext.Provider value={lang}>
       <PanelCollapseContext.Provider value={compact ? collapsePanel : null}>
-        <AppInner lang={lang} setLang={setLang} panelOpen={panelOpen} setPanelOpen={setPanelOpen} />
+        <RevealContext.Provider value={reveal}>
+          <AppInner
+            lang={lang}
+            setLang={setLang}
+            panelOpen={panelOpen}
+            setPanelOpen={setPanelOpen}
+            reveal={reveal}
+            setReveal={setReveal}
+          />
+        </RevealContext.Provider>
       </PanelCollapseContext.Provider>
     </LangContext.Provider>
   )
 }
 
-function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
+function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal }) {
   const t = useT()
   /* ----------------------------- Estado ----------------------------- */
   // 'planner' | 'checklist' — o hash #checklist permite ligação direta
@@ -231,10 +247,6 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
   const [showReport, setShowReport] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [showPreflight, setShowPreflight] = useState(false)
-  // «Importar um GeoTIFF em Área e relevo», no aviso da face: o separador
-  // Área com a secção 2 aberta (o painel abre-a ao montar, sem mudar a
-  // escolha guardada); fora da Área o pedido já não vale
-  const [areaReveal, setAreaReveal] = useState(null)
 
   /* ------------------- Pipeline de cálculo (memo) -------------------- */
   // parâmetros de voo da área: pegada, espaçamento, intervalo, GSD e avisos
@@ -651,7 +663,24 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     setParams: areaParams.setParams,
   })
   const { changeMissionMode, removeLastDraftVertex } = mapActions
-  if (areaReveal && missionMode !== 'area') setAreaReveal(null)
+  // o cartão pedido abriu-se neste render (o painel abre-o sem mudar a escolha
+  // guardada): fica à vista, com o foco no título (numa gaveta, o foco é
+  // dela), e o pedido acaba, para não se repetir quando o painel remontar
+  useEffect(() => {
+    if (!reveal) return
+    const card = document.querySelector(`[data-testid="card-${reveal.card}"]`)
+    // só a coluna do painel rola: o scrollIntoView rolava também a página, e
+    // o cabeçalho saía do ecrã
+    const column = card?.closest('[role="region"]')
+    if (column)
+      column.scrollTop += card.getBoundingClientRect().top - column.getBoundingClientRect().top - 8
+    if (!reveal.drawer && !reveal.quiet) {
+      const title = /** @type {HTMLElement|null} */ (card?.querySelector('h3 > button') ?? null)
+      title?.focus({ preventScroll: true })
+    }
+    const id = setTimeout(() => setReveal(null))
+    return () => clearTimeout(id)
+  }, [reveal, setReveal])
 
   // atalhos da área: direcção das linhas, margem em metros, minutos de um
   // quadrado (src/hooks/useAreaTools.js)
@@ -771,6 +800,19 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     if (!(swap && target === missionMode && drawingArea)) changeMissionMode(target)
   }
 
+  // abre um cartão do painel, e a gaveta dele se for lá: mostra o painel e,
+  // se o cartão é da área e se está noutro separador, muda para ela (com um
+  // sensor geofísico para a Geofísica, que não troca a aeronave)
+  const openPlace = (place) => {
+    setPanelOpen(true)
+    day.setOpen(false)
+    if (place.mode !== missionMode)
+      showMode(
+        place.mode === 'area' && isGeophysical(PAYLOADS[drone.payloadId]) ? 'geo' : place.mode,
+      )
+    setReveal({ ...place })
+  }
+
   // o preflight do separador aberto: avisos, bloqueios e o que os alimenta
   // (src/hooks/usePreflight.js)
   const preflightState = usePreflight({
@@ -797,6 +839,19 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     faceClearance,
   })
   const { preflight, aglWarn, exportBlocked } = preflightState
+  const preflightAction = usePreflightActions({
+    t,
+    missionMode,
+    terrainState,
+    geom,
+    setMode,
+    setWpmlVersion,
+    onLeaveDay: () => day.setOpen(false),
+    openPlace,
+    // aberto sem tirar o foco nem mostrar um painel recolhido: o passo é no mapa
+    revealCard: (card) => setReveal({ mode: missionMode, card, quiet: true }),
+    showMode,
+  })
 
   // Exportação da missão do SEPARADOR ABERTO, sempre atrás do preflight dela:
   // o botão do cabeçalho e os botões de cada painel. Antes o cabeçalho
@@ -826,6 +881,16 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
     corridor: corridorExportKind,
     circular: 'kmz',
   }[missionMode]
+  // o rótulo, um só no cabeçalho e no fim do painel: o destino e quantos voos
+  // saem (os KMZ). Sem plano não há voos a contar, e uma rota única que não
+  // cabe na bateria sai num ficheiro mas não é um voo: aí não se diz número
+  const exportedFlights =
+    modeExportKind === 'zip'
+      ? ((missionMode === 'area' ? blocks?.length : corridorPlan?.flights?.length) ?? null)
+      : statsOps?.flights > 1 || statsOps?.longestFrac > 1
+        ? null
+        : 1
+  const modeExportLabel = missionExportLabel(t, modePlanOk ? exportedFlights : null)
   // a dica do mesmo botão, no cabeçalho e no fim do painel do separador: com
   // a área em vários voos diz qual dos ZIP de «Exportar voos» sai
   const modeExportTitle =
@@ -986,7 +1051,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
         setShowPreflight={setShowPreflight}
         gated={gated}
         modeExport={modeExport}
-        modeExportKind={modeExportKind}
+        modeExportLabel={modeExportLabel}
+        preflightAction={preflightAction}
         modeExportTitle={modeExportTitle}
         modePlanOk={modePlanOk}
         setShowSettings={setShowSettings}
@@ -1023,16 +1089,14 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 faceClearance={faceClearance}
                 dsmLoaded={dsmLoaded}
                 // «Importar um GeoTIFF em Área e relevo», no aviso do afastamento
-                onOpenArea={() => {
-                  setAreaReveal({ id: 'area' })
-                  showMode('area')
-                }}
+                onOpenArea={() => openPlace({ mode: 'area', card: 'area' })}
                 cameraOk={sensor.type === 'camera'}
                 mode={mode}
                 draftCount={draftVertices.length}
                 onUndoVertex={removeLastDraftVertex}
                 onExport={gated(() => handleExportFace(faceTakeoff))}
                 exportTitle={modeExportTitle}
+                exportLabel={modeExportLabel}
                 bases={bases}
                 takeoff={faceTakeoff}
                 exportBlocked={exportBlocked}
@@ -1054,6 +1118,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 mode={mode}
                 onExportSingle={gated(() => handleExportOrbitSingle(orbitTakeoff))}
                 exportTitle={modeExportTitle}
+                exportLabel={modeExportLabel}
                 onExportPerLevel={gated(() => handleExportOrbitPerLevel(orbitTakeoff))}
                 bases={bases}
                 takeoff={orbitTakeoff}
@@ -1085,6 +1150,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 draftCount={draftVertices.length}
                 onExport={gated(handleExportCorridor)}
                 exportTitle={modeExportTitle}
+                exportLabel={modeExportLabel}
                 exportBlocked={exportBlocked}
                 areaParams={{
                   altitude: params.altitude,
@@ -1125,6 +1191,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 onUndoVertex={removeLastDraftVertex}
                 onExportSingle={gated(handleExportCircularSingle)}
                 exportTitle={modeExportTitle}
+                exportLabel={modeExportLabel}
                 onExportBlocks={gated(handleExportCircularBlocks)}
                 exportBlocked={exportBlocked}
                 onRemove={() => {
@@ -1135,7 +1202,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
             )}
             {missionMode === 'area' && (
               <ControlPanel
-                reveal={areaReveal}
+                reveal={reveal}
                 hw={hw}
                 areaParams={areaParams}
                 geom={geom}
@@ -1190,6 +1257,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
                 onExportMission={gated(handleExportKMZ)}
                 canExportMission={canExportKMZ && !exportBlocked}
                 exportMissionTitle={modeExportTitle}
+                exportMissionLabel={modeExportLabel}
                 exportKml={sheets.kmlExport}
                 basesPanel={{
                   rows: baseRows,
@@ -1303,11 +1371,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen }) {
             }}
             onOpenSettings={() => setShowSettings(true)}
             // o tempo útil por voo está na secção 4 do painel da área
-            onAdjustUseful={() => {
-              day.setOpen(false)
-              setPanelOpen(true)
-              setAreaReveal({ id: 'divisao' })
-            }}
+            onAdjustUseful={() => openPlace({ mode: 'area', card: 'divisao' })}
           />
         )}
       </div>

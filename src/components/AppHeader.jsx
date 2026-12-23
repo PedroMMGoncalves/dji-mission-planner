@@ -15,7 +15,6 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { LANGS, useT } from '../i18n.jsx'
-import { missionExportLabel } from '../i18n/format.js'
 import { exportChoices, flightsArchiveName } from '../mission/flightFiles.js'
 import { errorText } from '../utils/appError.js'
 import {
@@ -441,8 +440,10 @@ export default function AppHeader({
   setShowPreflight,
   gated,
   modeExport,
-  // o que modeExport escreve ('kmz' | 'zip'), para o rótulo dizer o que sai
-  modeExportKind = 'kmz',
+  // o rótulo de modeExport (o destino e os voos que saem) e a acção de cada
+  // item do preflight
+  modeExportLabel,
+  preflightAction = null,
   // a sua dica, a mesma no botão do fim do painel do separador
   modeExportTitle = null,
   modePlanOk,
@@ -456,7 +457,7 @@ export default function AppHeader({
   const { terrain, terrainCovers } = terrainState
   const { planOk } = area
   const { view3d } = routeView
-  const { preflight, exportBlocked, terrainActions } = preflightState
+  const { preflight, exportBlocked } = preflightState
   const baseRows = baseActions?.baseRows ?? []
   const t = useT()
   const pillRef = useRef(/** @type {HTMLButtonElement|null} */ (null))
@@ -573,7 +574,7 @@ export default function AppHeader({
           {showPreflight && (
             <PreflightList
               items={preflight}
-              actions={terrainActions}
+              actionFor={preflightAction}
               inactive={overlayOpen}
               baseColors={baseColors}
               onClose={(focusPill) => {
@@ -591,7 +592,7 @@ export default function AppHeader({
           disabled={!modePlanOk || exportBlocked}
           title={modeExportTitle ?? t('app.exportWpmlTitle')}
           icon={<IconDownload className="h-4 w-4" />}
-          label={missionExportLabel(t, modeExportKind)}
+          label={modeExportLabel}
           menuLabel={t('app.exportMore')}
           menuId="export-menu"
           items={exportItems}

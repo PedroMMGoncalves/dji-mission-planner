@@ -93,6 +93,8 @@ export function useDrawers() {
         : { id, part, reveal: s.reveal + 1 },
     )
   }, [])
+  /** Abre a gaveta `id` de fora, sem botão (um botão do preflight). */
+  const show = useCallback((id) => setState((s) => ({ id, part: null, reveal: s.reveal + 1 })), [])
   const open = state.id
   // Escape fecha a gaveta aberta (um diálogo modal por cima trata do seu)
   useEffect(() => {
@@ -106,15 +108,21 @@ export function useDrawers() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, close])
   // a gaveta fechou: o foco volta ao botão que a abriu (se não foi para
-  // outro lado — outra gaveta, um campo no mapa)
+  // outro lado — outra gaveta, um campo no mapa); aberta de fora, ao «Mais
+  // opções» dela
   const wasOpen = useRef(/** @type {string|null} */ (null))
   useEffect(() => {
     const was = wasOpen.current
     wasOpen.current = open
     if (!was || open) return
     const a = document.activeElement
-    if (!a || a === document.body || document.getElementById(`drawer-${was}`)?.contains(a))
-      openerRef.current?.focus()
+    if (!a || a === document.body || document.getElementById(`drawer-${was}`)?.contains(a)) {
+      const controls = `[aria-controls="drawer-${was}"]`
+      const button = openerRef.current?.matches(controls)
+        ? openerRef.current
+        : /** @type {HTMLElement|null} */ (document.querySelector(controls))
+      button?.focus()
+    }
   }, [open])
   /** Propriedades do botão «Mais opções» da secção `id` (`part`: o grupo que ele abre). */
   const more = (id, part = null) => ({
@@ -128,7 +136,7 @@ export function useDrawers() {
     part: open === id ? state.part : null,
     reveal: state.reveal,
   })
-  return { open, close, more, drawer }
+  return { open, close, show, more, drawer }
 }
 
 /**
@@ -158,6 +166,7 @@ export function useSubSections(key) {
   return {
     isOpen: (id) => chosen[id] === true,
     toggle: (id) => setChosen((c) => ({ ...c, [id]: c[id] !== true })),
+    show: (id) => setChosen((c) => (c[id] === true ? c : { ...c, [id]: true })),
   }
 }
 

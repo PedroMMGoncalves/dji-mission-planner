@@ -193,7 +193,8 @@ describe('totais de uma missão dividida: a soma dos voos', () => {
     )
     // as outras estatísticas ficam
     expect(r.stats.lineCount).toBe(plan.stats.lineCount)
-    expect(r.stats.waypointCount).toBe(plan.stats.waypointCount)
+    // e os waypoints são os dos KMZ, somados os voos (#165)
+    expect(r.stats.waypointCount).toBe(blocks.reduce((n, b) => n + b.waypoints.length, 0))
     expect(r.stats.areaHa).toBe(plan.stats.areaHa)
   })
 
@@ -267,6 +268,10 @@ describe('waypoints com altura própria: os dos voos', () => {
     expect(tf.error).toBeUndefined()
     const voados = tf.blocks3.reduce((n, b) => n + b.waypoints.length, 0)
     expect(terrainWaypointCount(tf)).toBe(voados)
+    // as Métricas e o cartão 3 dizem o mesmo número (#165)
+    expect(areaRouteStats(plan, { blocks, terrainResult: tf, speed }).stats.waypointCount).toBe(
+      voados,
+    )
     // a rota inteira leva também os troços entre blocos: nunca menos pontos
     expect(terrainWaypointCount(tf)).toBeLessThanOrEqual(tf.waypoints.length)
   })
@@ -276,6 +281,9 @@ describe('waypoints com altura própria: os dos voos', () => {
     const tf = planTerrainFollow(terrain, plan, { refElev: 100, agl: 100, toleranceM: 2 })
     expect(tf.blocks3).toBeNull()
     expect(terrainWaypointCount(tf)).toBe(tf.waypoints.length)
+    expect(areaRouteStats(plan, { terrainResult: tf, speed }).stats.waypointCount).toBe(
+      tf.waypoints.length,
+    )
     expect(terrainWaypointCount(null)).toBe(0)
     expect(terrainWaypointCount({ error: 'terrain-failed' })).toBe(0)
   })

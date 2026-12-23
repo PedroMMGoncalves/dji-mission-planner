@@ -201,10 +201,12 @@ export function flightsRouteStats(
  */
 export function terrainWaypointCount(terrainResult) {
   if (!terrainResult || terrainResult.error) return 0
-  if (Array.isArray(terrainResult.blocks3))
-    return terrainResult.blocks3.reduce((n, b) => n + (b.waypoints?.length ?? 0), 0)
+  if (Array.isArray(terrainResult.blocks3)) return flownWaypoints(terrainResult.blocks3)
   return terrainResult.waypoints?.length ?? 0
 }
+
+/** Os waypoints dos voos, somados: os que vão nos KMZ. */
+const flownWaypoints = (flights) => flights.reduce((n, b) => n + (b.waypoints?.length ?? 0), 0)
 
 export function areaRouteStats(
   plan,
@@ -234,7 +236,11 @@ export function areaRouteStats(
     stats: {
       ...plan.stats,
       ...stats,
-      ...(own ? { lineCount: own.lines.length, waypointCount: own.waypoints.length } : {}),
+      // os waypoints dos KMZ, voo a voo, e não os do plano por dividir: este
+      // não tem os que o relevo acrescenta nem as linhas que cada voo repete
+      // ou corta, e as Métricas diziam 32 onde o cartão 3 dizia 38 (#165)
+      waypointCount: flights ? flownWaypoints(flights) : tf.waypoints.length,
+      ...(own ? { lineCount: own.lines.length } : {}),
       ...(tf ? { path3D: true } : {}),
     },
   }

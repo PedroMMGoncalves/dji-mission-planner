@@ -18,7 +18,7 @@ import {
 } from '../../src/mission/preflight.js'
 import { preflightFor } from '../../src/mission/preflightFor.js'
 import { planForTakeoff, takeoffReference } from '../../src/mission/takeoffRef.js'
-import { translate } from '../../src/i18n.jsx'
+import DICT, { translate } from '../../src/i18n.jsx'
 import { metersPerDegLon } from '../../src/utils/units.js'
 import { PAYLOADS } from '../../src/data/drones.js'
 import { observedPayloadEnums } from '../../src/data/validation.js'
@@ -341,6 +341,17 @@ describe('fachada e órbita', () => {
         .params,
     ).toEqual({ aircraft: '', payload: '', mode: '', enums: '65535/0' })
     // sem enums observados (ou com null) fica o lembrete genérico
+    // o magnetómetro não tem fotos nem lente a conferir (#165)
+    const mag = find(
+      preflightArea({
+        ...ctx,
+        plan: P,
+        unverified: { ...unverified, enums: null, magnetic: true },
+      }),
+      'unverified-combo-mag',
+    )
+    expect(mag.level).toBe('info')
+    expect(DICT['preflight.unverified-combo-mag'].pt).not.toMatch(/fotos|lente/)
     const generico = preflightPlan({ plan: P, unverified: { ...unverified, enums: null } })
     expect(codes(generico)).toContain('unverified-combo')
     expect(codes(generico)).not.toContain('unverified-combo-enums')
