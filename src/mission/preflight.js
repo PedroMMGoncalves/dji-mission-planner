@@ -369,8 +369,11 @@ function noBaseItems(c) {
     return [
       item('warn', 'no-base-relief', { elev: Math.round(r.elev), relief: Math.round(r.reliefM) }),
     ]
-  // com o modelo de tempo medido, a deslocação conta-se do centro do voo
-  return [item('info', c.magnetometer ? 'no-base-centre' : 'no-base')]
+  // com o modelo de tempo medido, a deslocação conta-se do centro do voo; na
+  // divisão por linhas, de uma base junto de cada voo (lineFlights, #173)
+  if (c.magnetometer) return [item('info', 'no-base-centre')]
+  const counted = c.blocks?.some((b) => Number.isFinite(b.selfTransitS))
+  return [item('info', counted ? 'no-base-beside' : 'no-base')]
 }
 
 /**

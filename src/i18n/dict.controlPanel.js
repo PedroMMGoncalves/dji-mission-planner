@@ -491,6 +491,14 @@ export default {
     pt: 'Corta a rota no fim de uma linha quando o voo enche o tempo útil da bateria ({min} min, menos o tempo fixo por voo).',
     en: 'Cuts the route at the end of a line when the flight fills the useful battery time ({min} min, minus the fixed time per flight).',
   },
+  'cp.split.linesEvenHint': {
+    pt: 'Corta a rota no fim de uma linha, com o menor número de voos que cabem no tempo útil da bateria ({min} min), deslocação incluída, e as linhas repartidas entre eles.',
+    en: 'Cuts the route at the end of a line, with the fewest flights that fit the useful battery time ({min} min), transit included, and the lines shared out between them.',
+  },
+  'cp.split.linesEvenHelp': {
+    pt: 'As linhas ficam inteiras e seguem a ordem do plano. Com bases marcadas conta a deslocação da base de cada voo; sem elas, a de uma base junto do voo. Com o seguimento de terreno conta também as subidas.',
+    en: 'Lines stay whole and follow the plan order. With bases marked it counts the transit from each flight’s base; without them, from a base beside the flight. With terrain following it also counts the climbs.',
+  },
   'cp.split.linesHelp': {
     pt: 'As linhas ficam inteiras e seguem a ordem do plano.',
     en: 'Lines stay whole and follow the plan order.',

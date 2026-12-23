@@ -298,9 +298,10 @@ Limites, todos ditos no preflight:
   de cada voo, contra a zona sem margem).
 - O trânsito entre a base e o primeiro e o último ponto de cada voo não é
   contornado: é um aviso.
-- O tempo de cada voo e a divisão por tempo útil contam as ligações
-  rectas; o contorno acrescenta distância que não entra nessa conta (até
-  cerca de 330 m numa rota única nos casos de teste).
+- O tempo de cada voo conta o contorno, e a divisão por linhas da câmara e
+  do LiDAR também (§4). O corte do magnetómetro conta as ligações rectas: o
+  contorno (até cerca de 330 m numa rota única nos casos de teste) só entra
+  no tempo mostrado e no aviso da bateria.
 - Com a grelha da âncora ou as partes importadas usadas como células, a
   zona que chegue ao contorno não recorta as células.
 
@@ -343,17 +344,28 @@ ao início do seguinte, que não se voam (cada bloco descola da sua base), e
 sem trânsito. «Tempo total com deslocações» é a soma dos voos com o
 trânsito de cada um da sua base (`opsSummary`), e o voo mais longo é o
 maior deles. A tabela «Blocos de voo» do relatório soma, por bloco, o
-comprimento das faixas sem as ligações (`lengthM`) e o tempo do bloco em
-planta (`timeS`). Até Outubro de 2026, com seguimento de terreno, os dois
+comprimento das faixas sem as ligações (`lengthM`) e o tempo do bloco
+(`timeS`, com o relevo quando se segue o terreno). Até Outubro de 2026, com
+seguimento de terreno, os dois
 totais vinham da rota de toda a área numa só peça (`terrainFollowLines`
 sobre todas as faixas): contavam os troços entre blocos e uma inversão a
 mais por bloco — no projecto de teste do E2E, 20 blocos de 500 m, 128,5 km
 e 235 min para 116,3 km e 213 min voados (+10 %); o corte da serpentina
 por área contava-os também sem seguimento de terreno (+0,8 % no
-comprimento e +1,9 % no tempo, com 21 ligações e 21 inversões a mais). O
-tempo e o comprimento de cada voo (resumo da operação, preflight, fichas,
-tabela do relatório) continuam os do plano em planta, sem as subidas e as
-paragens do relevo (§16).
+comprimento e +1,9 % no tempo, com 21 ligações e 21 inversões a mais).
+
+Tempo de cada voo com o relevo (#178; `withReliefTimes`,
+`src/mission/reliefTimes.js`): com seguimento de terreno, o tempo de um voo
+no resumo da operação, no preflight, nas fichas, no dia de campo e no
+relatório é o da rota 3D dele (`blocks3`), com os vértices, as paragens e o
+contorno das zonas a não sobrevoar, o mesmo do seu `wpml:duration`. Era o do
+plano em planta: num voo cheio, +1 % com ondas de 60 m de desnível a cada
+800 m e +4 a +8 % com 120 m a cada 600 m, sem aviso. Com o magnetómetro o
+modelo medido (§14) mede as linhas em planta; soma-se o que o relevo lhes
+acrescenta, `(Σ (L₃ᴅ − L) + Σ (máx(0, l₃ᴅ − l₀) − máx(0, l − l₀)))/v`, com
+`L` as linhas, `l` as ligações e `l₀ = lineChangeS · v/2` os metros que o
+tempo por mudança de linha já inclui. Só o tempo mostrado e o aviso mudam: o
+corte do magnetómetro e o `wpml:duration` dele ficam em planta.
 
 Tempo útil por voo: o operador conta as baterias em minutos de voo por
 conjunto já descontada a reserva com que aterra (15-20 %): no M300 RTK,
@@ -383,14 +395,59 @@ DroneDeploy multi-flight): a grelha global mantém-se e é cortada em grupos
 de faixas contíguas pela ordem de voo. Orçamento por área
 `max(0,5 ha, maxAreaHa)`, com a área de cada faixa `≈ núcleo × spacing`,
 sem o prolongamento (com 30 m de prolongamento os blocos saíam 12 % abaixo
-do pedido, M2-G15); por bateria `max(60 s, útil)`, com o trânsito do bloco
-descontado em cada verificação — é o ramo do modo «Linhas» da interface
-(`planBlocks`, `src/mission/blocks.js`); o modo «Bateria» é o mosaico de
-quadrados, abaixo. A ligação vinda da faixa anterior é deliberadamente excluída
-do teste de encaixe (se a faixa for despejada abre um bloco onde essa
-ligação nunca se voa); o excesso fica limitado a uma ligação por bloco.
+do pedido, M2-G15). O modo «Linhas» da câmara e do LiDAR tem o corte
+seguinte, e o do magnetómetro o da §14; o modo «Bateria» é o mosaico de
+quadrados, abaixo.
 Como os blocos partilham faixas adjacentes da mesma grelha, a sobreposição
 lateral entre blocos mantém-se sem margens extra.
+
+Corte por linhas da câmara e do LiDAR (`lineFlights`, `cutLines`,
+`src/mission/lineFlights.js`; #173). O custo de um voo com as linhas `i..j` é
+o que o preflight conta depois:
+
+```
+C(i, j) = Σ linhas/v + Σ ligações/v + (j − i) · v/1,7 + paragens + fixo + trânsito
+trânsito = (d(base, primeiro) + r + d(base, último) + r) / v
+```
+
+com a base que `layoutBlocks` atribui ao voo (a de menor alcance visual no
+pior caso) e o raio efectivo da zona dela. Sem bases marcadas, a base está
+junto do voo: `(d(primeiro, último) + 2r)/v`, o mínimo de qualquer base com o
+mesmo raio (desigualdade triangular), que fica em `selfTransitS` e que o preflight e as
+métricas contam; `transitS` do bloco fica a 0, para não se somar duas vezes.
+Escolhe-se, entre todos os cortes que respeitam a ordem das linhas:
+
+1. o menor número de voos com `C ≤ útil`;
+2. com esse número, o menor voo mais longo;
+3. com esse máximo, a menor soma dos quadrados de `C`, para os outros voos
+   também ficarem parecidos.
+
+É programação dinâmica e não um enchimento voo a voo: `C` não cresce sempre
+com `j` (o fim da linha seguinte pode ficar mais perto da base), pelo que
+parar na primeira linha que não cabe pode dar voos a mais. Com o número de
+voos mínimo, o número de voos que falta a partir de cada linha é um só, e
+basta uma passagem por critério. A procura de `j` pára quando a rota, que
+essa cresce sempre, com o menor trânsito possível passa do útil: cerca de
+50 ms com 2500 linhas de 300 m. O corte na mudança de grelha da dupla grelha
+é um dos candidatos: sai quando poupa um voo ou encurta o mais longo, porque
+a ligação entre as grelhas conta em `C`. Uma linha que sozinha passe do útil
+fica num voo só dela, com aviso, e não entra no equilíbrio dos outros. Uma
+base atribuída à mão não entra no corte (a atribuição refere-se a blocos já
+cortados); o preflight verifica-a.
+
+Antes o voo enchia-se até ao útil sem trânsito e com a ligação vinda da
+faixa anterior fora do teste. Em 30 casos simulados (6 equipamentos × 5
+áreas, bases junto dos voos, zona de 100 m): 188 voos, 17 casos com voos
+acima do útil (até 121 %) e últimos voos com 2 a 28 % da bateria; agora são
+203 voos (+8 %), nenhum acima do útil.
+
+Com seguimento de terreno (#178), a rota do plano inteiro é amostrada antes de
+cortar (`reliefRouteFor`). Se algum voo do corte em planta, com o tempo do
+relevo, passar do útil, corta-se de novo com o tempo de cada linha com relevo.
+Não há volta entre o corte, as cotas das bases e o relevo: os pontos que o
+relevo pede em cada linha não dependem da cota de referência nem dos blocos,
+só o arredondamento das alturas a 0,1 m, que vale centésimas de segundo e que
+1 s de folga cobre.
 
 Lado do quadrado por bateria (`squareSideForBattery`): para um quadrado de
 lado voado `L'`, `L'/s` faixas de `L' + 2o` (`o` o prolongamento), tempo
@@ -2359,6 +2416,8 @@ tratada.
 | Velocidade validada com o magnetómetro | 10 m/s (aviso acima) | magnetometer.js (`MAG_VALIDATED_SPEED`) |
 | L3: prolongamento mínimo / intervalo das fotos / calibração do IMU | 30 m / 2,00099945068359 s / 3 × 30 m, 2 por voo, e 1 × 30 m a meio de linhas de mais de 225 s | drones.js (`acquisition.wpml`), pointCloud.js |
 | Lado por bateria: tecto / piso / arredondamento | distância VLOS da aeronave, ou o valor escrito (≥100) / 50 m / 10 m | defaults.js (`maxSideFor`), geo.js |
+| Trânsito de um voo por linhas sem bases | (d(primeiro, último) + 2·raio) / v (base junto do voo) | lineFlights.js |
+| Folga do corte por linhas com o relevo | 1 s (arredondamento das alturas na cota de cada base) | lineFlights.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
 | Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |
@@ -2417,12 +2476,9 @@ Não modelado, em resumo: dinâmica do voo (raio de viragem, vento — a
 aceleração entra apenas no custo de viragem); rotações de gimbal, que nas
 missões oblíquas do Pilot 2 custam entre 13 e 110 s por faixa, uma ordem
 de grandeza acima de uma inversão de sentido, pelo que o tempo de uma
-missão oblíqua pode ser o dobro do previsto; o tempo e o comprimento de
-cada voo (resumo da operação, preflight, fichas de campo, tabela do
-relatório), que continuam os do plano em planta quando a missão é dividida
-com seguimento de terreno — sem as subidas nem as paragens nos vértices do
-relevo, que só os totais da missão (§4) e a duração de cada KMZ (§11)
-contam; as paragens nos vértices do terreno no lado dos quadrados por
+missão oblíqua pode ser o dobro do previsto; as subidas e as paragens nos
+vértices do terreno no corte do magnetómetro (o aviso da bateria conta as
+subidas, §4) e no lado dos quadrados por
 bateria, que é calculado antes de o perfil existir (o preflight avisa com
 o tempo de cada bloco e o trânsito); atitude da aeronave (rolamento/arfagem)
 na pegada; obstáculos

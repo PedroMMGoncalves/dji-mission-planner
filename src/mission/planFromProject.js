@@ -41,7 +41,7 @@ import {
   validateRing,
 } from '../utils/geo.js'
 import { planArea } from './areaPlan.js'
-import { cellFitsBattery, squareSideWithBaseTransit } from './baseLayout.js'
+import { cellFitsBattery, measuredBases, squareSideWithBaseTransit } from './baseLayout.js'
 import { DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
 import { blockLengthFor, cutIntoStrips, longestStripFor } from './magBlocks.js'
@@ -50,17 +50,20 @@ import { DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
 import { buildSquareMosaic, mosaicOrientationForLines } from './squareMosaic.js'
-import { noFlyPlan } from './noFly.js'
+import { detourFor, noFlyPlan } from './noFly.js'
+import { reliefRouteFor, withReliefTimes } from './reliefTimes.js'
+import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
- * @param {{zoneRadiusM?: number, vlosM?: number|null}} [opts] raio da zona de descolagem do
+ * @param {{zoneRadiusM?: number, vlosM?: number|null, terrain?: any}} [opts] raio da zona de descolagem do
  *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
- *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica)
+ *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica); `terrain`, o relevo: com o seguimento de
+ *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no
  */
 export function planMissionFromProject(
   n,
-  { zoneRadiusM = DEFAULT_ZONE_RADIUS_M, vlosM = null } = {},
+  { zoneRadiusM = DEFAULT_ZONE_RADIUS_M, vlosM = null, terrain = null } = {},
 ) {
   const drone = n.drone ?? { ...DEFAULT_SELECTION }
   const aircraft = AIRCRAFT[drone.aircraftId]
@@ -274,7 +277,22 @@ export function planMissionFromProject(
     lineChangeS,
   })
   const plannedOk = plannedCut && !plannedCut.error ? plannedCut : null
-  const blocks = plannedOk
+  // o seguimento de terreno, como em useAreaMission: o corte por linhas usa o
+  // tempo de cada linha com o relevo (#178)
+  const follow =
+    terrain && plannedOk && n.terrainFollow?.enabled
+      ? terrainFollowOptions({
+          sensorType: sensor.type,
+          altitudeM: params.altitude,
+          toleranceM: n.terrainFollow.tolerance ?? 5,
+          spacingM,
+          speed,
+          maxDescentMS: aircraft.maxDescentMS ?? null,
+          linkVia: detourFor(noFly?.zones ?? null),
+        })
+      : null
+  const reliefRoute = follow ? reliefRouteFor(terrain, plannedOk, follow) : null
+  const cut = plannedOk
     ? planBlocks(plannedOk, {
         activeCells,
         cellIds: activeCellIds,
@@ -290,14 +308,30 @@ export function planMissionFromProject(
         // o trânsito de cada voo, da base mais próxima (#94)
         basePoints: (n.bases ?? []).map((b) => b.point),
         baseRadiusM: zoneRadiusM,
+        baseZones: measuredBases(n.bases, {}, zoneRadiusM),
+        reliefRoute,
         ...repeatsFor(params, sensor.type, plannedOk),
       })
     : null
+  const terrainResult = reliefRoute
+    ? planTerrainFollow(terrain, plannedOk, {
+        ...follow,
+        blocks: cut,
+        refElev: reliefRoute.refElev,
+        full: reliefRoute,
+      })
+    : null
+  const blocks = withReliefTimes(cut, terrainResult, {
+    speed,
+    waypointStops: params.waypointStops,
+    lineChangeS,
+  })
   // as estatísticas de rota de uma missão dividida são a soma dos voos, sem
   // os troços entre blocos (areaRouteStats), como no App
   const planOk = plannedOk
     ? areaRouteStats(plannedOk, {
         blocks,
+        terrainResult,
         speed,
         waypointStops: params.waypointStops,
         lineChangeS,

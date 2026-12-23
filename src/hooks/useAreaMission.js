@@ -10,8 +10,9 @@ import { useCallback, useMemo, useState } from 'react'
 import { planArea } from '../mission/areaPlan.js'
 import { areaRouteStats, planBlocks } from '../mission/blocks.js'
 import { cutIntoStrips } from '../mission/magBlocks.js'
-import { lineHeights, magToleranceM } from '../mission/magHeights.js'
-import { planTerrainFollow } from '../mission/terrainFollow.js'
+import { lineHeights } from '../mission/magHeights.js'
+import { planTerrainFollow, terrainFollowOptions } from '../mission/terrainFollow.js'
+import { reliefRouteFor, withReliefTimes } from '../mission/reliefTimes.js'
 import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
 import {
@@ -51,6 +52,7 @@ import {
   blockRing,
   computeZones,
   layoutBlocks,
+  measuredBases,
 } from '../mission/baseLayout.js'
 import { useExported } from './useExported.js'
 import { carryOverCells } from '../mission/cellCarryOver.js'
@@ -256,6 +258,61 @@ export function useAreaMission({
     [params.magOverlapLines, params.magReferenceLine, sensor.type, planOk],
   )
 
+  /* ---------------- Bases: zonas ------------------------------------- */
+  const elevationAt = terrain.data?.elevationAt ?? null
+  const zones = useMemo(
+    () =>
+      computeZones(bases, {
+        elevationAt: typeof elevationAt === 'function' ? elevationAt : null,
+        radiusM: zoneConfig.radiusM,
+        maxReliefM: zoneConfig.maxReliefM,
+      }),
+    [bases, elevationAt, zoneConfig.radiusM, zoneConfig.maxReliefM],
+  )
+  // o que a missão, o corte por linhas e a figura de calibração exportada à
+  // parte têm em comum no seguimento de terreno
+  const maxDescentMS = hw.aircraft?.maxDescentMS ?? null
+  const followOptions = useMemo(
+    () =>
+      terrainFollowOptions({
+        sensorType: sensor.type,
+        altitudeM: params.altitude,
+        toleranceM: terrainFollow.tolerance,
+        spacingM: spacing,
+        speed,
+        maxDescentMS,
+        linkVia,
+      }),
+    [params.altitude, sensor.type, terrainFollow.tolerance, spacing, linkVia, speed, maxDescentMS],
+  )
+  // Câmara e LiDAR por linhas: a rota do plano inteiro com o relevo, antes de
+  // cortar (#178). Não depende dos blocos nem das bases deles: o corte sai dela
+  // e nada volta atrás
+  const reliefRoute = useMemo(() => {
+    if (split.mode !== 'lines' || Number.isFinite(lineChangeS) || activeCells) return null
+    if (!terrainFollow.enabled || !terrainCovers || !planOk?.lines?.length) return null
+    try {
+      return reliefRouteFor(terrain.data, planOk, followOptions, zones)
+    } catch {
+      // o seguimento de terreno, abaixo, falha da mesma maneira e di-lo
+      return null
+    }
+  }, [
+    split.mode,
+    lineChangeS,
+    activeCells,
+    terrainFollow.enabled,
+    terrainCovers,
+    terrain.data,
+    planOk,
+    followOptions,
+    zones,
+  ])
+  const baseZones = useMemo(
+    () => measuredBases(bases, zones, zoneConfig.radiusM),
+    [bases, zones, zoneConfig.radiusM],
+  )
+
   const basePoints = useMemo(() => bases.map((b) => b.point), [bases])
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
@@ -277,9 +334,13 @@ export function useAreaMission({
         // o trânsito de cada voo, da base mais próxima (#94)
         basePoints,
         baseRadiusM: zoneConfig.radiusM,
+        baseZones,
+        reliefRoute,
         ...repeats,
       }),
     [
+      baseZones,
+      reliefRoute,
       basePoints,
       zoneConfig.radiusM,
       repeats,
@@ -298,17 +359,7 @@ export function useAreaMission({
     ],
   )
 
-  /* ---------------- Bases: zonas, atribuição, voos -------------------- */
-  const elevationAt = terrain.data?.elevationAt ?? null
-  const zones = useMemo(
-    () =>
-      computeZones(bases, {
-        elevationAt: typeof elevationAt === 'function' ? elevationAt : null,
-        radiusM: zoneConfig.radiusM,
-        maxReliefM: zoneConfig.maxReliefM,
-      }),
-    [bases, elevationAt, zoneConfig.radiusM, zoneConfig.maxReliefM],
-  )
+  /* ---------------- Bases: atribuição, voos -------------------- */
   const layoutKey = blockLayoutKey({ tiles, gridCells, blocks })
   // células da disposição de agora, com o id do bloco de cada uma: as do
   // mosaico (todas, também as desactivadas) e da grelha (posição + 1), ou o
@@ -430,34 +481,6 @@ export function useAreaMission({
   }, [elevationAt, planOk, blockRefs, refBase, zones])
 
   /* ------------- Terrain follow: alturas por waypoint ----------------- */
-  // o que a missão e a figura de calibração exportada à parte têm em comum
-  const followOptions = useMemo(
-    () => ({
-      agl: params.altitude,
-      // magnetómetro: linhas e controlo à mesma altura onde se cruzam (#140)
-      ...(isMagnetometer(sensor.type)
-        ? {
-            disc: true,
-            toleranceM: magToleranceM(terrainFollow.tolerance, {
-              altitudeM: params.altitude,
-              spacingM: spacing,
-            }),
-          }
-        : { toleranceM: terrainFollow.tolerance }),
-      linkVia,
-      // a descida da figura de calibração até às linhas, com 10 % de folga
-      descentPerM: speed > 0 ? (0.9 * (hw.aircraft?.maxDescentMS ?? 5)) / speed : Infinity,
-    }),
-    [
-      params.altitude,
-      sensor.type,
-      terrainFollow.tolerance,
-      spacing,
-      linkVia,
-      speed,
-      hw.aircraft?.maxDescentMS,
-    ],
-  )
   const terrainResult = useMemo(
     /** @returns {import('../mission/terrainFollow.js').TerrainFollowResult|null} */ () => {
       // códigos, não texto: o painel e o preflight traduzem (M3-C8: `t` como
@@ -472,6 +495,7 @@ export function useAreaMission({
           ...followOptions,
           // cada bloco com a cota da zona da sua base
           blockRefs: blockRefs?.refs ?? null,
+          full: reliefRoute,
         })
         return res
       } catch (err) {
@@ -487,7 +511,19 @@ export function useAreaMission({
       reference,
       blockRefs,
       followOptions,
+      reliefRoute,
     ],
+  )
+  // os voos com o tempo que se voa, com o relevo (#178): os que o preflight,
+  // as métricas, as fichas, o dia e o relatório lêem
+  const flownBlocks = useMemo(
+    () =>
+      withReliefTimes(blocks, terrainResult, {
+        speed,
+        waypointStops: params.waypointStops,
+        lineChangeS,
+      }),
+    [blocks, terrainResult, speed, params.waypointStops, lineChangeS],
   )
 
   // As estatísticas de rota que se mostram (src/mission/blocks.js): com
@@ -791,7 +827,7 @@ export function useAreaMission({
     photoMode,
     plan: planRoute,
     planOk: planRouteOk,
-    blocks,
+    blocks: flownBlocks,
     waypointWarn,
     gcpAutoCount,
     gcps,

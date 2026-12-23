@@ -1798,9 +1798,12 @@ export default function ControlPanel({
             </Field>
           )}
           {!gridActive && split.mode === 'lines' && (
-            <Help about={splitName.lines} text={t('cp.split.linesHelp')}>
+            <Help
+              about={splitName.lines}
+              text={t(isMag ? 'cp.split.linesHelp' : 'cp.split.linesEvenHelp')}
+            >
               <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-lines">
-                {t('cp.split.linesHint', { min: usefulMin })}
+                {t(isMag ? 'cp.split.linesHint' : 'cp.split.linesEvenHint', { min: usefulMin })}
               </p>
             </Help>
           )}
