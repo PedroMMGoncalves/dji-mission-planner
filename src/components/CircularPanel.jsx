@@ -11,6 +11,7 @@ import {
 } from '../utils/circular.js'
 import { terrainErrorText as terrainErrText } from '../utils/appError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
+import { ImportButton, ImportFeedback } from './GeometryImport.jsx'
 import NumberInput from './NumberInput.jsx'
 import BatterySetsNote from './BatterySetsNote.jsx'
 import { fmtDist, fmtTime } from './StatsPanel.jsx'
@@ -50,6 +51,7 @@ import {
   useOpenSection,
 } from './ModePanel.jsx'
 import { Switch } from './ui/Switch.jsx'
+import { Notice } from './ui/Notice.jsx'
 
 /**
  * Painel do modo circular («circlegrammetry»), em sete secções pela ordem
@@ -120,8 +122,19 @@ export default function CircularPanel({
     handleLoadTerrain: onLoadTerrain,
     handleImportDem: onImportDem,
   } = terrainState
-  // o polígono é o do modo Área: desenhar, acabar e limpar são os dele
-  const { startDraw: onStartDraw, handleFinishDraw: onFinishDraw, clearAll: onClear } = geom
+  // o polígono é o do modo Área: desenhar, importar, acabar e limpar são os dele
+  const {
+    startDraw: onStartDraw,
+    handleFinishDraw: onFinishDraw,
+    clearAll: onClear,
+    handleImportFile,
+    handleImportCrs,
+    cancelImport,
+    importState = null,
+    importError = null,
+    importWarning = null,
+    importParts = null,
+  } = geom
   const t = useT()
   const demFileRef = useRef(null)
   const section = useOpenSection(hasRing ? 'circular-2' : 'circular-1')
@@ -212,7 +225,29 @@ export default function CircularPanel({
           onUndo={onUndoVertex}
           onFinish={onFinishDraw}
           minVertices={3}
+          importer={
+            <ImportButton
+              label={t('cp.area.import')}
+              title={t('cp.area.importTitle')}
+              onFile={handleImportFile}
+            />
+          }
         />
+        <ImportFeedback
+          pending={importState}
+          error={importError}
+          onCrs={handleImportCrs}
+          onCancel={cancelImport}
+        >
+          {importWarning && (
+            // os círculos cobrem só o contorno: «usar todas como células» é da Área
+            <Notice testId="import-warning">
+              {importParts
+                ? t('ci.area.importParts', { n: importParts.length - 1 })
+                : importWarning}
+            </Notice>
+          )}
+        </ImportFeedback>
         {!drawing && !hasRing && <Hint>{t('ci.area.none')}</Hint>}
       </Section>
 

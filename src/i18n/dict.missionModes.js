@@ -25,7 +25,6 @@ export default {
   'mp.drawingN': { pt: 'A desenhar: {n} vértices', en: 'Drawing: {n} vertices' },
   'mp.drawingNOne': { pt: 'A desenhar: 1 vértice', en: 'Drawing: 1 vertex' },
   'mp.toDraw': { pt: 'Por desenhar', en: 'Not drawn yet' },
-  'mp.drawn': { pt: 'Desenhado', en: 'Drawn' },
   'mp.ready': { pt: 'Pronto', en: 'Ready' },
   'mp.noPlan': { pt: 'Sem plano ainda', en: 'No plan yet' },
   'mp.photosN': { pt: '{n} fotos', en: '{n} photos' },
@@ -142,8 +141,22 @@ export default {
     en: 'Click along the centreline on the map; double-click or Finish to end.',
   },
   'co.axis.none': {
-    pt: 'Desenhe o eixo no mapa para gerar as passagens do corredor.',
-    en: 'Draw the centreline on the map to generate the corridor passes.',
+    pt: 'Desenhe o eixo no mapa, ou importe-o, para gerar as passagens do corredor.',
+    en: 'Draw the centreline on the map, or import it, to generate the corridor passes.',
+  },
+  'co.axis.import': { pt: 'Importar eixo', en: 'Import centreline' },
+  // importar uma linha, no Corredor e na Face (GeometryImport.jsx)
+  'li.importTitle': {
+    pt: 'Importar a linha de um ficheiro KML, KMZ, GeoJSON ou Shapefile comprimido (.zip)',
+    en: 'Import the line from a KML, KMZ, GeoJSON or zipped Shapefile',
+  },
+  'li.discarded': {
+    pt: 'Usou-se a linha mais comprida do ficheiro. Linhas que ficaram de fora: {n}. Se são troços do mesmo traçado, una-os no SIG.',
+    en: 'The longest line in the file was used. Lines left out: {n}. If they are sections of the same path, join them in the GIS.',
+  },
+  'li.simplified': {
+    pt: 'A linha tinha {from} vértices: ficou com {to}, a menos de {m} m do traçado original.',
+    en: 'The line had {from} vertices: it now has {to}, within {m} m of the original path.',
   },
   'co.axis.summary': { pt: '{len} m · meia-largura {b} m', en: '{len} m · half-width {b} m' },
   'co.axis.summaryNone': {
@@ -313,16 +326,25 @@ export default {
     en: 'Click on the map along the foot of the face; double-click or Finish to end.',
   },
   'fp.baseline.direction': {
-    pt: 'O sentido em que desenha define a esquerda e a direita da linha.',
-    en: 'The direction you draw in defines the left and right of the line.',
+    pt: 'O sentido da linha define a esquerda e a direita: o do desenho, ou o do ficheiro importado.',
+    en: 'The direction of the line defines left and right: the one you draw in, or the one in the imported file.',
   },
+  'fp.baseline.import': { pt: 'Importar pé da face', en: 'Import foot of the face' },
+  'fp.side.confirmShort': { pt: 'Lado do voo por confirmar', en: 'Flight side to be confirmed' },
+  'fp.side.confirmLead': { pt: 'Confirme o lado do voo.', en: 'Confirm the flight side.' },
+  'fp.side.confirm': {
+    pt: 'O sentido da linha é o do ficheiro. No mapa, a linha de voo tem de ficar do lado livre da face.',
+    en: 'The line runs in the direction of the file. On the map, the flight line must be on the open side of the face.',
+  },
+  'fp.side.confirmLeft': { pt: 'Confirmar: à esquerda', en: 'Confirm: on the left' },
+  'fp.side.confirmRight': { pt: 'Confirmar: à direita', en: 'Confirm: on the right' },
   'fp.baseline.drawnLeft': {
-    pt: 'Desenhado no mapa · voo à esquerda',
-    en: 'Drawn on the map · flight on the left',
+    pt: 'Linha no mapa · voo à esquerda',
+    en: 'Line on the map · flight on the left',
   },
   'fp.baseline.drawnRight': {
-    pt: 'Desenhado no mapa · voo à direita',
-    en: 'Drawn on the map · flight on the right',
+    pt: 'Linha no mapa · voo à direita',
+    en: 'Line on the map · flight on the right',
   },
   'fp.cameraRequired': {
     pt: 'O modo Face precisa de um payload de câmara — escolha uma em «Aeronave e sensor», acima.',
@@ -339,8 +361,8 @@ export default {
   'fp.params.sideLeft': { pt: 'Esquerda', en: 'Left' },
   'fp.params.sideRight': { pt: 'Direita', en: 'Right' },
   'fp.params.sideHint': {
-    pt: 'Em relação ao sentido do desenho; a face fica do lado oposto ao drone.',
-    en: 'Relative to the drawing direction; the face sits opposite the drone.',
+    pt: 'Em relação ao sentido da linha; a face fica do lado oposto ao drone.',
+    en: 'Relative to the direction of the line; the face sits opposite the drone.',
   },
   'fp.side.sketchLeft': {
     pt: 'Visto de cima: a linha desenhada com o seu sentido, o drone à esquerda dela e a face do lado oposto',
@@ -356,8 +378,8 @@ export default {
   'fp.params.minClearance': { pt: 'Folga mínima', en: 'Minimum clearance' },
   'fp.params.speed': { pt: 'Velocidade', en: 'Speed' },
   'fp.plan.noBaseline': {
-    pt: 'Desenhe o pé da face no mapa para gerar as passagens.',
-    en: 'Draw the foot of the face on the map to generate the passes.',
+    pt: 'Desenhe o pé da face no mapa, ou importe-o, para gerar as passagens.',
+    en: 'Draw the foot of the face on the map, or import it, to generate the passes.',
   },
   'fp.plan.passes': { pt: '{n} passagens × {pts} pontos', en: '{n} passes × {pts} points' },
   // o resto da frase da caixa azul, depois de «2 passagens × 25 pontos,»
@@ -656,14 +678,18 @@ export default {
     en: 'Click the map to draw the polygon; click the first vertex, double-click or Finish to close it.',
   },
   'ci.area.none': {
-    pt: 'Desenhe a área no mapa, ou importe-a no separador Área: o polígono é o mesmo.',
-    en: 'Draw the area on the map, or import it in the Area tab: the polygon is shared.',
+    pt: 'Desenhe a área no mapa ou importe-a: o polígono é o do separador Área.',
+    en: 'Draw the area on the map or import it: the polygon is the one in the Area tab.',
+  },
+  'ci.area.importParts': {
+    pt: 'O ficheiro traz {n} polígono(s) a mais: usou-se o maior, e os círculos cobrem só esse. Para voar os outros, importe-os um a um.',
+    en: '{n} extra polygon(s) in the file: the largest one was used, and the circles cover only that one. To fly the others, import them one at a time.',
   },
   'ci.area.shared': { pt: 'Polígono partilhado', en: 'Shared polygon' },
   'ci.area.tab': { pt: 'separador Área', en: 'Area tab' },
   'ci.area.sharedHint': {
-    pt: 'É o mesmo polígono: movê-lo ou editar os vértices aqui muda também a missão de área. Importar faz-se no separador Área.',
-    en: 'It is the same polygon: moving it or editing its vertices here also changes the area mission. Import is done in the Area tab.',
+    pt: 'É o mesmo polígono: movê-lo ou editar os vértices aqui muda também a missão de área.',
+    en: 'It is the same polygon: moving it or editing its vertices here also changes the area mission.',
   },
   'ci.area.summary': { pt: '{ha} ha · polígono da Área', en: '{ha} ha · Area polygon' },
   'ci.area.summaryShared': { pt: 'Polígono da Área', en: 'Area polygon' },

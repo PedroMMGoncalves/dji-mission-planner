@@ -16,7 +16,6 @@ import {
   payloadsOfKind,
   withPayloadPosition,
 } from '../data/drones.js'
-import { CRS_OPTIONS } from '../utils/importArea.js'
 import { useLang, useT } from '../i18n.jsx'
 import {
   IconBlocked,
@@ -48,7 +47,6 @@ import {
   RthLine,
   SafetyActions,
   WpmlVersionField,
-  SelectBox,
   SelectChevron,
   SubSection,
   selectInput,
@@ -57,6 +55,9 @@ import {
   useSubSections,
 } from './Cards.jsx'
 import { useAccordion } from './ui/useAccordion.js'
+import { ImportButton, ImportFeedback } from './GeometryImport.jsx'
+import { Notice } from './ui/Notice.jsx'
+import { BOX, SMALL } from './ui/boxes.js'
 import { Button, buttonClass } from './ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from './ui/Field.jsx'
 import { Help } from './ui/Help.jsx'
@@ -127,32 +128,6 @@ function fmtTime(s) {
 
 /** Um ângulo com o sinal menos tipográfico («−90»). */
 const signed = (v) => String(v).replace('-', '−')
-
-/** Caixas de aviso, erro e informação dentro de uma secção. */
-const BOX = {
-  warn: 'rounded-[9px] border border-[#5C4214] bg-[#1C160B] px-3 py-2.5 text-[#E9D8AE]',
-  error: 'rounded-[9px] border border-[#7A2530] bg-[#2B1215] px-3 py-2.5 text-red-200',
-  info: 'rounded-[9px] border border-[#1D3A55] bg-[#0B1D2E] px-3 py-2.5 text-[#C9E6F7]',
-  plain: 'rounded-[9px] border border-slate-800 bg-sunken px-3 py-2.5 text-slate-300',
-}
-/** O texto das caixas. */
-const SMALL = 'text-xs leading-relaxed'
-
-/**
- * Aviso com o ícone à esquerda (o triângulo, ou o octógono de um bloqueio).
- * @param {{tone?: 'warn'|'error', children?: any, testId?: string}} props
- */
-function Notice({ tone = 'warn', children = null, testId }) {
-  const Icon = tone === 'error' ? IconBlocked : IconWarning
-  return (
-    <div data-testid={testId} className={`flex items-start gap-2.5 ${SMALL} ${BOX[tone]}`}>
-      <Icon
-        className={`mt-px h-4 w-4 flex-none ${tone === 'error' ? 'text-red-300' : 'text-amber-500'}`}
-      />
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  )
-}
 
 /** Um rótulo de grupo de controlos (o nome por cima de um controlo segmentado). */
 const GroupLabel = ({ children }) => <span className="text-xs text-slate-400">{children}</span>
@@ -451,7 +426,6 @@ export default function ControlPanel({
     aircraftName: null,
     payloadName: null,
   }
-  const areaFileRef = useRef(null)
   const projectFileRef = useRef(null)
   const demFileRef = useRef(null)
   // a tabela dos voos toda à vista, ou só as primeiras linhas
@@ -1030,69 +1004,25 @@ export default function ControlPanel({
             }
           >
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <Button
-                onClick={() => areaFileRef.current?.click()}
+              <ImportButton
+                label={t('cp.area.import')}
                 title={t('cp.area.importTitle')}
-                icon={<IconFolder />}
-                size="field"
-              >
-                {t('cp.area.import')}
-              </Button>
+                onFile={onImportFile}
+              />
               {hasRing && (
                 <Button variant="danger" onClick={onClear} icon={<IconTrash />} size="field">
                   {t('cp.area.clear')}
                 </Button>
               )}
-              <input
-                ref={areaFileRef}
-                type="file"
-                accept=".kml,.geojson,.json,.zip,.kmz"
-                className="hidden"
-                onChange={(e) => {
-                  onImportFile(e.target.files?.[0])
-                  e.target.value = ''
-                }}
-              />
             </div>
           </Help>
 
-          {importState && (
-            <div className={`flex flex-col gap-2 ${SMALL} ${BOX.info}`}>
-              <p>
-                <strong className="text-[#E0F2FE]">{importState.filename}</strong>:{' '}
-                {t('cp.area.crsPrompt')}
-                {importState.crsHint &&
-                  ` ${t('cp.area.importCrsHint', { crs: importState.crsHint })}`}
-              </p>
-              <SelectBox defaultValue="EPSG:3763" id="crs-select" aria-label={t('cards.crs')}>
-                {CRS_OPTIONS.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.label}
-                  </option>
-                ))}
-              </SelectBox>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="primary"
-                  onClick={() =>
-                    onImportCrs(
-                      /** @type {HTMLSelectElement} */ (document.getElementById('crs-select'))
-                        .value,
-                    )
-                  }
-                >
-                  {t('cp.area.convert')}
-                </Button>
-                <Button onClick={onImportCancel}>{t('cp.area.cancel')}</Button>
-              </div>
-            </div>
-          )}
-
-          {importError && (
-            <Notice tone="error" testId="import-error">
-              {errorText(importError, t)}
-            </Notice>
-          )}
+          <ImportFeedback
+            pending={importState}
+            error={importError}
+            onCrs={onImportCrs}
+            onCancel={onImportCancel}
+          />
           {importWarning && (
             <Notice>
               <p>{importWarning}</p>

@@ -199,6 +199,21 @@ export function simplifyRingIfNeeded(ring) {
 }
 
 /**
+ * Os pontos [lon, lat] do primeiro <coordinates> de um elemento KML. Um
+ * espaço à volta das vírgulas («-8.1, 39.5, 0») não separa pontos: a
+ * latitude em falta lia-se como zero.
+ * @returns {number[][]}
+ */
+export function kmlCoordinates(node) {
+  return textOf(findFirst(node, 'coordinates'))
+    .replace(/\s*,\s*/g, ',')
+    .split(/\s+/)
+    .map((triple) => triple.split(',').map((v) => (v === '' ? NaN : Number(v))))
+    .filter((c) => c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]))
+    .map((c) => [c[0], c[1]])
+}
+
+/**
  * Anéis exteriores de todos os `<Polygon>` de um KML.
  *
  * Procura pelo NOME LOCAL das tags (ver xml.js): um `<kml:Polygon>` de um
@@ -212,13 +227,7 @@ function parseKml(text) {
   const doc = parseXml(text, 'KML inválido', 'import.kml-invalid')
   const polys = []
   const ringOf = (node) => {
-    const coords = textOf(node ? findFirst(node, 'coordinates') : null)
-    if (!coords) return null
-    const ring = coords
-      .split(/\s+/)
-      .map((triple) => triple.split(',').map(Number))
-      .filter((c) => c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]))
-      .map((c) => [c[0], c[1]])
+    const ring = kmlCoordinates(node)
     return ring.length >= 4 ? ring : null
   }
   for (const poly of findAll(doc.documentElement, 'Polygon')) {
@@ -232,18 +241,33 @@ function parseKml(text) {
   return Object.assign(polys, { lines: findAll(doc.documentElement, 'LineString').length })
 }
 
-/** Linhas de um GeoJSON (LineString/MultiLineString), para a mensagem do eixo. */
-function countLines(geojson) {
+/** As geometrias simples de um GeoJSON, ou de vários (um ZIP com mais de um shapefile). */
+export function geometriesOf(geojson) {
   const geoms = []
   const walk = (g) => {
     if (!g || typeof g !== 'object') return
-    if (g.type === 'FeatureCollection') (g.features ?? []).forEach(walk)
+    if (Array.isArray(g)) g.forEach(walk)
+    else if (g.type === 'FeatureCollection') (g.features ?? []).forEach(walk)
     else if (g.type === 'Feature') walk(g.geometry)
     else if (g.type === 'GeometryCollection') (g.geometries ?? []).forEach(walk)
-    else geoms.push(g.type)
+    else geoms.push(g)
   }
   walk(geojson)
-  return geoms.filter((t) => t === 'LineString' || t === 'MultiLineString').length
+  return geoms
+}
+
+/** Linhas de um GeoJSON (LineString/MultiLineString), para a mensagem do eixo. */
+const countLines = (geojson) =>
+  geometriesOf(geojson).filter((g) => g.type === 'LineString' || g.type === 'MultiLineString')
+    .length
+
+/** O texto de um .geojson, lido; ou o erro para o ecrã. */
+export function parseGeojson(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new AppError('import.geojson-invalid', {})
+  }
 }
 
 /**
@@ -290,12 +314,7 @@ export async function parseAreaFile(file) {
   }
 
   if (name.endsWith('.geojson') || name.endsWith('.json')) {
-    let geojson
-    try {
-      geojson = JSON.parse(await file.text())
-    } catch {
-      throw new AppError('import.geojson-invalid', {})
-    }
+    const geojson = parseGeojson(await file.text())
     let parts = toParts(collectPolygons(geojson))
     if (parts.length === 0) return finish(parts, 'GeoJSON', {}, countLines(geojson))
     // CRS declarado no ficheiro: aplica-se se for conhecido; WGS84 nao muda nada

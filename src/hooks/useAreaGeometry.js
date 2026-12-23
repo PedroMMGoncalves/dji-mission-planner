@@ -51,10 +51,9 @@ const pickCalibration = (p) => ({
  * @param {number} args.areaParams.speed velocidade efectiva (m/s)
  * @param {number} args.areaParams.spacing espaçamento entre linhas (m)
  * @param {Function} args.areaParams.onImportedMission reimportação de um WPML: recebe {name, altitude, speed}
- * @param {object} args.basesState as bases do App (useBasesState)
- * @param {{capture: () => any, restore: (snapshot: any) => void}} [args.basesState.basesHistory]
- *   estado de fora do hook que entra no mesmo histórico (as bases e as
- *   atribuições manuais, no App): `capture` dá o instantâneo antes de uma
+ * @param {{capture: () => any, restore: (snapshot: any) => void}} [args.history]
+ *   estado de fora do hook que entra no mesmo histórico (as bases, as
+ *   atribuições manuais e as linhas do Corredor e da Face): `capture` dá o instantâneo antes de uma
  *   edição, `restore` repõe-no ao desfazer
  * @param {string} args.mode modo de interacção corrente ('draw' | 'anchor' | ...)
  * @param {Function} args.setMode
@@ -77,7 +76,7 @@ const pickCalibration = (p) => ({
  */
 export function useAreaGeometry({
   areaParams,
-  basesState,
+  history = null,
   mode,
   setMode,
   setDraftVertices,
@@ -104,7 +103,6 @@ export function useAreaGeometry({
   t,
 }) {
   const { params, setParams, speed, spacing, onImportedMission } = areaParams
-  const { basesHistory: history = null } = basesState
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
   const [holes, setHoles] = useState([]) // anéis interiores importados (buracos), não editáveis
   const [importParts, setImportParts] = useState(null) // partes a mais de um MultiPolygon, para usar como células

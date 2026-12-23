@@ -15,8 +15,8 @@ export default {
     en: 'No polygon found in the {what}: the area file must contain at least one closed polygon.',
   },
   'err.import.no-polygon-lines': {
-    pt: 'O {what} tem {n} linha(s) mas nenhum polígono. Para um eixo (estrada, conduta, linha eléctrica) desenhe-o no separador Corredor; para uma área, exporte-a do SIG como polígono.',
-    en: 'The {what} has {n} line(s) but no polygon. For an axis (road, pipeline, power line) draw it in the Corridor tab; for an area, export it from the GIS as a polygon.',
+    pt: 'O {what} tem {n} linha(s) mas nenhum polígono. Para um eixo (estrada, conduta, linha eléctrica) importe-o no separador Corredor; para uma área, exporte-a do SIG como polígono.',
+    en: 'The {what} has {n} line(s) but no polygon. For an axis (road, pipeline, power line) import it in the Corridor tab; for an area, export it from the GIS as a polygon.',
   },
   'err.import.geojson-invalid': {
     pt: 'GeoJSON inválido: o ficheiro não é JSON. Volte a exportá-lo do SIG.',
@@ -33,6 +33,39 @@ export default {
   'err.import.read-failed': {
     pt: 'Falha ao ler o ficheiro: {d}',
     en: 'Could not read the file: {d}',
+  },
+  // importação de uma linha: o eixo do corredor, o pé da face (importLine.js)
+  'err.import.no-line': {
+    pt: 'Nenhuma linha encontrada no {what}: o ficheiro tem de trazer pelo menos uma linha.',
+    en: 'No line found in the {what}: the file must contain at least one line.',
+  },
+  'err.import.no-line-polygons': {
+    pt: 'O {what} só tem polígonos ({n}) e aqui importa-se uma linha. Para uma área, importe-o no separador Área; para uma linha, exporte-a do SIG como linha.',
+    en: 'The {what} only has polygons ({n}), and a line is needed here. For an area, import it in the Area tab; for a line, export it from the GIS as a line.',
+  },
+  'err.import.no-line-points': {
+    pt: 'O {what} só tem pontos ({n}): una-os numa linha no SIG e volte a exportar.',
+    en: 'The {what} only has points ({n}): join them into a line in the GIS and export again.',
+  },
+  'err.import.line-too-short': {
+    pt: 'A linha do ficheiro não tem dois pontos distintos: não define um traçado.',
+    en: 'The line in the file does not have two distinct points: it does not define a path.',
+  },
+  'err.import.line-too-dense': {
+    pt: 'A linha tem {n} vértices e, simplificada com um desvio até {m} m, ainda fica com {left} (máximo {max}). Simplifique-a no SIG ou divida-a em troços.',
+    en: 'The line has {n} vertices and, simplified with a deviation of up to {m} m, still has {left} (maximum {max}). Simplify it in the GIS or split it into sections.',
+  },
+  'err.import.line-mission': {
+    pt: 'Este KMZ é uma missão WPML, com waypoints e sem linha: uma missão importa-se no separador Área.',
+    en: 'This KMZ is a WPML mission, with waypoints and no line: import a mission in the Area tab.',
+  },
+  'err.import.kmz-no-kml': {
+    pt: 'O KMZ não tem nenhum ficheiro KML dentro. Volte a exportá-lo.',
+    en: 'There is no KML file inside the KMZ. Export it again.',
+  },
+  'err.import.line-format': {
+    pt: 'Formato não suportado: use .kml, .kmz, .geojson/.json ou .zip (shapefile).',
+    en: 'Unsupported format: use .kml, .kmz, .geojson/.json or .zip (shapefile).',
   },
   // missões WPML reimportadas
   'err.wpml.unreadable': {

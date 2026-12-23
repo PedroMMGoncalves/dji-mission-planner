@@ -236,6 +236,10 @@
             "right"
           ]
         },
+        "sideToConfirm": {
+          "description": "A linha veio de um ficheiro e o lado do voo ainda nao foi confirmado; so um lembrete, nao muda o plano.",
+          "type": "boolean"
+        },
         "verticalOverlapPct": {
           "$ref": "#/$defs/pct"
         },

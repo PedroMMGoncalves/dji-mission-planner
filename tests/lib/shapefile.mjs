@@ -1,5 +1,5 @@
 /**
- * Escritor mínimo de shapefile (polígonos, tipo 5) para os ficheiros reais
+ * Escritor mínimo de shapefile (polígonos, tipo 5, ou linhas, tipo 3) para os ficheiros reais
  * dos testes (M3-T12): .shp, .shx, .dbf e, opcionalmente, .prj, num ZIP como
  * o QGIS exporta. Segue a especificação ESRI de 1998 (cabeçalho de 100
  * bytes, inteiros big-endian no cabeçalho dos registos, little-endian no
@@ -16,12 +16,12 @@ function clockwise(ring) {
 }
 
 /**
- * @param {Array<{ring: number[][], props: Record<string, string>}>} features anéis fechados [[x, y], ...]
+ * @param {Array<{ring: number[][], props: Record<string, string>}>} features anéis fechados [[x, y], ...], ou as linhas
  * @param {string[]} fields nomes dos campos de texto (até 10 caracteres)
- * @param {{date?: Date}} [opts] data do .dbf (fixa nos ficheiros de teste, para serem reprodutíveis)
+ * @param {{date?: Date, type?: 3|5}} [opts] tipo da geometria e data do .dbf (fixa nos ficheiros de teste, para serem reprodutíveis)
  */
-export function writeShapefile(features, fields = ['nome'], { date = new Date() } = {}) {
-  const rings = features.map((f) => clockwise(f.ring))
+export function writeShapefile(features, fields = ['nome'], { date = new Date(), type = 5 } = {}) {
+  const rings = features.map((f) => (type === 5 ? clockwise(f.ring) : f.ring))
   const bbox = [Infinity, Infinity, -Infinity, -Infinity]
   for (const r of rings)
     for (const [x, y] of r) {
@@ -35,7 +35,7 @@ export function writeShapefile(features, fields = ['nome'], { date = new Date() 
     const len = 4 + 32 + 4 + 4 + 4 + 16 * n // tipo, bbox, numParts, numPoints, parts[1], pontos
     const b = Buffer.alloc(len)
     let o = 0
-    b.writeInt32LE(5, o)
+    b.writeInt32LE(type, o)
     o += 4
     const rb = [Infinity, Infinity, -Infinity, -Infinity]
     for (const [x, y] of r) {
@@ -66,7 +66,7 @@ export function writeShapefile(features, fields = ['nome'], { date = new Date() 
     h.writeInt32BE(9994, 0)
     h.writeInt32BE(lengthWords, 24)
     h.writeInt32LE(1000, 28)
-    h.writeInt32LE(5, 32)
+    h.writeInt32LE(type, 32)
     bbox.forEach((v, i) => h.writeDoubleLE(v, 36 + 8 * i))
     return h
   }
@@ -131,9 +131,9 @@ export const PRJ_PT_TM06 =
 export async function shapefileZip(
   stem,
   features,
-  { prj = null, fields = ['nome'], date = new Date() } = {},
+  { prj = null, fields = ['nome'], date = new Date(), type = 5 } = {},
 ) {
-  const { shp, shx, dbf } = writeShapefile(features, fields, { date })
+  const { shp, shx, dbf } = writeShapefile(features, fields, { date, type })
   const zip = new JSZip()
   zip.file(`${stem}.shp`, shp, { date })
   zip.file(`${stem}.shx`, shx, { date })

@@ -7,6 +7,7 @@ import { followErrorText, planErrorText } from '../mission/planError.js'
 import { computeGSD } from '../utils/geo.js'
 import { errorText, terrainErrorText as terrainErrText } from '../utils/appError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
+import { ImportButton, LineImportFeedback } from './GeometryImport.jsx'
 import NumberInput from './NumberInput.jsx'
 import { fmtClock, fmtDist, fmtTime } from './StatsPanel.jsx'
 import { Icon } from './MapOverlay.jsx'
@@ -130,6 +131,8 @@ export default function CorridorPanel({
     startCorridorDraw: onStartAxis,
     handleFinishCorridor: onFinishAxis,
     clearCorridorAxis: onClearAxis,
+    // importar o eixo de um ficheiro (useLineImport)
+    axisImport,
     // divisão em voos (useCorridorMission): os voos, ou o erro
     corridorSplit = null,
     // altura, sobreposições e intervalo que o corredor usa (os seus ou os da área)
@@ -269,7 +272,15 @@ export default function CorridorPanel({
           help={t('co.axis.hint')}
           onUndo={onUndoAxisPoint}
           onFinish={onFinishAxis}
+          importer={
+            <ImportButton
+              label={t('co.axis.import')}
+              title={t('li.importTitle')}
+              onFile={axisImport.importFile}
+            />
+          }
         />
+        <LineImportFeedback lineImport={axisImport} />
         {!drawing && !axis && <Hint>{t('co.axis.none')}</Hint>}
         <Help
           about={t('co.params.buffer')}

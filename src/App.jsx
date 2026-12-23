@@ -39,6 +39,7 @@ import { bboxCovers, bboxOfPoints, terrainTargetBbox } from './mission/corridorT
 import { useCircularMission } from './hooks/useCircularMission.js'
 import { useOrbitMission } from './hooks/useOrbitMission.js'
 import { useFaceMission } from './hooks/useFaceMission.js'
+import { useEditHistory, useLineEdits } from './hooks/useLineEdits.js'
 import { useInspection } from './hooks/useInspection.js'
 import { useTerrain } from './hooks/useTerrain.js'
 import { useProjectSession } from './hooks/useProjectSession.js'
@@ -276,8 +277,11 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const { params, rawParams, setParams, speed, trigger, interval } = areaParams
 
   /* ------------------------- Modo corredor ---------------------------- */
+  // o eixo e o pé da face no Ctrl+Z e no enquadramento (src/hooks/useLineEdits.js)
+  const { edits: lineEdits, connect: connectHistory, lineFit } = useLineEdits()
   const corridor = useCorridorMission({
     hw,
+    lineEdits,
     areaParams,
     draftVertices,
     // a altura e as sobreposições da área valem quando o corredor não tem as
@@ -291,7 +295,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   })
   const {
     corridorConfig,
-    setCorridorConfig,
+    openCorridorConfig,
     corridorSpeed,
     corridorFlight,
     corridorPlan: corridorPlanFlat,
@@ -319,6 +323,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   /* ----------------------- Modo fachada (E1.1) ------------------------ */
   const face = useFaceMission({
     hw,
+    lineEdits,
     draftVertices,
     missionMode,
     missionName,
@@ -327,7 +332,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     setDraftVertices,
     runExport,
   })
-  const { faceConfig, setFaceConfig, facePlan, handleExportFace } = face
+  const { faceConfig, openFaceConfig, facePlan, handleExportFace } = face
 
   /* --------------------- Pontos de inspeção (R2.9) -------------------- */
   const inspect = useInspection({
@@ -347,9 +352,10 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   /* ------------------ Modo área, parte 1: geometria ------------------- */
   // magnetómetro: o lado das células por bateria conta o tempo medido
   const cellTime = useMemo(() => timeModelFor(params, sensor.type), [params, sensor.type])
+  const editHistory = useEditHistory({ basesHistory: basesState.basesHistory, corridor, face })
   const geom = useAreaGeometry({
     areaParams,
-    basesState,
+    history: editHistory,
     draftVertices,
     mode,
     setMode,
@@ -392,7 +398,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     tileOrientation,
     setFitKey,
     applyProjectGeometry,
+    pushHistory,
   } = geom
+  useEffect(() => connectHistory(pushHistory), [connectHistory, pushHistory])
 
   /* ------------------------------ Terreno ----------------------------- */
   // Caixa da rota exportada do separador aberto, calculada mais abaixo (a
@@ -979,9 +987,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
       setParams,
       setMissionBattery,
       setMissionMode,
-      setFaceConfig,
+      setFaceConfig: openFaceConfig,
       setOrbitConfig,
-      setCorridorConfig,
+      setCorridorConfig: openCorridorConfig,
       setCircularConfig,
       setInspectPoints,
       inspectSeqRef,
@@ -1382,6 +1390,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           handleGcpDrag={handleGcpDrag}
           viewshedLayerOn={viewshedLayerOn}
           setViewshedLayerOn={setViewshedLayerOn}
+          lineFit={lineFit}
           day={day}
           dayOpener={
             day.available

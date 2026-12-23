@@ -126,6 +126,9 @@ export const DEFAULT_FACE_CONFIG = {
   heightM: 30,
   standoffM: 25,
   side: 'left',
+  // a linha veio de um ficheiro e o operador ainda não confirmou o lado, que
+  // depende do sentido dela (#170): só um lembrete, não muda o plano
+  sideToConfirm: false,
   verticalOverlapPct: 70,
   horizontalOverlapPct: 70,
   gimbalPitch: 0,
@@ -167,6 +170,7 @@ export function normalizeFaceConfig(stored) {
     heightM: num(stored.heightM, 2, 500, d.heightM),
     standoffM: num(stored.standoffM, 5, 200, d.standoffM),
     side: stored.side === 'right' ? 'right' : 'left',
+    sideToConfirm: Boolean(baseline) && stored.sideToConfirm === true,
     verticalOverlapPct: num(stored.verticalOverlapPct, 0, 95, d.verticalOverlapPct),
     horizontalOverlapPct: num(stored.horizontalOverlapPct, 0, 95, d.horizontalOverlapPct),
     gimbalPitch: num(stored.gimbalPitch, -90, 45, d.gimbalPitch),

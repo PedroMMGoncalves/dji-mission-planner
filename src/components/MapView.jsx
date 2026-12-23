@@ -170,6 +170,9 @@ export default function MapView({
   circularPreview,
   onOrbitPoiDrag,
   fitKey,
+  // a linha acabada de importar no Corredor ou na Face (useLineEdits)
+  lineFit = null,
+  missionMode = 'area',
   // o que flutua por cima do mapa e o enquadramento evita: { top, right },
   // refs da barra de desenho e do cartão das métricas aberto
   fitAvoid = null,
@@ -523,18 +526,26 @@ export default function MapView({
   // Enquadrar o mapa na área (após importação ou abertura de projecto): por
   // baixo da barra de desenho e à esquerda do cartão das métricas aberto,
   // medidos agora (src/utils/mapFit.js); o resto fica com a margem de 60 px
-  useEffect(() => {
+  const fitTo = (points) => {
     const map = mapRef.current
-    if (!map || !fitKey || !ring || ring.length < 3) return
+    if (!map) return
     const rect = (r) => r?.current?.getBoundingClientRect() ?? null
     const padding = fitPadding(containerRef.current.getBoundingClientRect(), {
       top: rect(fitAvoid?.top),
       right: rect(fitAvoid?.right),
       corner: rect(fitAvoid?.corner),
     })
-    map.fitBounds(L.latLngBounds(ring.map(toLatLng)), padding)
+    map.fitBounds(L.latLngBounds(points.map(toLatLng)), padding)
+  }
+  useEffect(() => {
+    if (fitKey && ring?.length >= 3) fitTo(ring)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
+  // só no separador dela: ao voltar da checklist na Área, o mapa é o da área
+  useEffect(() => {
+    if (lineFit && lineFit.mode === missionMode) fitTo(lineFit.line)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineFit])
 
   // Bases de descolagem: rótulo na cor da base, arrastável (só o operador
   // as move); a seleccionada mostra a zona, com o raio pedido a tracejado

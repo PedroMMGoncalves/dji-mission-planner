@@ -20,6 +20,7 @@ import {
 import { baseZoneFor, referenceElevation } from '../mission/reference.js'
 import { exportWPMLKmz } from '../utils/exporters.js'
 import { finishDraft } from '../mission/draft.js'
+import { useLineImport } from './useLineImport.js'
 import { corridorPhotoPoints, photoPositions2d, photosAtWaypoints } from '../mission/photoPoints.js'
 import { computeFootprint, photoInterval } from '../utils/geo.js'
 import { corridorFlightRoutes, planCorridorFlights } from '../mission/corridorFlights.js'
@@ -41,6 +42,8 @@ export function useCorridorMission({
   setMode,
   setDraftVertices,
   draftVertices = [],
+  // o Ctrl+Z e o enquadramento do eixo importado (useLineEdits)
+  lineEdits,
 }) {
   const {
     sensor,
@@ -78,24 +81,59 @@ export function useCorridorMission({
     setCorridorConfig((c) => ({ ...c, [key]: value }))
   }, [])
 
+  // desenhar, importar e limpar o eixo são passos do Ctrl+Z (#170)
+  const { pushHistory, fitLine } = lineEdits
+  const importedAxis = useCallback(
+    (line) => {
+      pushHistory()
+      setCorridorConfig((c) => ({ ...c, centreline: line }))
+      setMode('idle')
+      setDraftVertices([])
+      fitLine('corridor', line)
+    },
+    [pushHistory, fitLine, setMode, setDraftVertices],
+  )
+  const axisImport = useLineImport(importedAxis)
+  const { reset: resetImport } = axisImport
+  /** Um projecto aberto: a pergunta ou o aviso da importação eram do outro. */
+  const openCorridorConfig = useCallback(
+    (config) => {
+      resetImport()
+      setCorridorConfig(config)
+    },
+    [resetImport],
+  )
+  const restoreAxis = useCallback(
+    (line) => {
+      if (line === corridorConfig.centreline) return
+      resetImport()
+      setCorridorConfig((c) => ({ ...c, centreline: line }))
+    },
+    [corridorConfig.centreline, resetImport],
+  )
+
   const startCorridorDraw = useCallback(() => {
+    resetImport()
     setMode((m) => (m === 'corridor' ? 'idle' : 'corridor'))
     setDraftVertices([])
-  }, [setMode, setDraftVertices])
+  }, [resetImport, setMode, setDraftVertices])
 
   const handleFinishCorridor = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 2)
     if (!ok) return
+    pushHistory()
     setCorridorConfig((c) => ({ ...c, centreline: clean }))
     setMode('idle')
     setDraftVertices([])
-  }, [draftVertices, setMode, setDraftVertices])
+  }, [draftVertices, pushHistory, setMode, setDraftVertices])
 
   const clearCorridorAxis = useCallback(() => {
+    resetImport()
+    if (corridorConfig.centreline) pushHistory()
     setCorridorConfig((c) => ({ ...c, centreline: null }))
     setDraftVertices([])
     setMode('idle')
-  }, [setMode, setDraftVertices])
+  }, [corridorConfig.centreline, resetImport, pushHistory, setMode, setDraftVertices])
 
   // Sem guarda de missionMode, tal como os planos de fachada e órbita: o
   // resumo do projecto agrega os planos que EXISTEM, seja qual for o
@@ -197,7 +235,9 @@ export function useCorridorMission({
 
   return {
     corridorConfig,
-    setCorridorConfig,
+    openCorridorConfig,
+    axisImport,
+    restoreAxis,
     setCorridorParam,
     corridorSpeed,
     corridorTriggerWarn,
