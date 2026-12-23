@@ -48,6 +48,25 @@ describe('margens do enquadramento', () => {
     expect(600 - paddingTopLeft[0] - paddingBottomRight[0]).toBe(300)
   })
 
+  test('o cartão do canto (o guia, #162) empurra a área para baixo, salvo ao lado das métricas abertas', () => {
+    const guia = { left: 1196, top: 119, right: 1484, bottom: 161 }
+    // com as métricas abertas por baixo dele, na mesma coluna, nada muda
+    expect(fitPadding(MAPA, { top: BARRA, right: CARTAO, corner: guia })).toEqual(
+      fitPadding(MAPA, { top: BARRA, right: CARTAO }),
+    )
+    // recolhidas: a área fica por baixo do guia (215 − 103 + 16), ou da barra
+    const estreito = { ...guia, top: 173, bottom: 215 }
+    expect(fitPadding(MAPA, { top: BARRA, corner: estreito })).toEqual({
+      paddingTopLeft: [60, 128],
+      paddingBottomRight: [60, 60],
+    })
+    expect(fitPadding(MAPA, { top: BARRA, corner: guia })).toEqual(fitPadding(MAPA, { top: BARRA }))
+    // um guia mais largo do que as métricas também conta
+    expect(
+      fitPadding(MAPA, { right: CARTAO, corner: { ...estreito, left: 1100 } }).paddingTopLeft,
+    ).toEqual([60, 128])
+  })
+
   test('margens e folga à escolha', () => {
     expect(fitPadding(MAPA, { top: BARRA, right: CARTAO }, { margin: 24, gap: 8 })).toEqual({
       paddingTopLeft: [24, 70],

@@ -32,6 +32,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   JSON. Uma aeronave ou um sensor desconhecidos recusam-se, e uma bateria
   que falte na Configuração dá aviso.
 
+### Alterado (guia «Primeiros passos», #162)
+
+- **Os «Primeiros passos» acompanham até exportar.** Com a área definida
+  passam a uma linha no canto do mapa, com o passo actual, que se abre na
+  lista toda. Cada visto lê o estado da missão, e o de exportar sai quando
+  a missão muda.
+- **A «Geofísica» tem os seus passos**: área, relevo, objectivo,
+  calibração, base e exportar.
+
 ### Adicionado (P1 e L3 no Matrice 400, #74, #150)
 
 - **A P1 no Matrice 400 já se exporta**, com os valores de rotas do

@@ -4,6 +4,14 @@ Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matric
 
 **Estado de validação.** Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada. O ficheiro exportado reproduz a estrutura de uma rota que voou num M300 RTK, planeada noutro programa. As regras das linhas de controlo seguem o programa de processamento, mas não foram testadas em dados reais. No Matrice 400 os valores escritos no ficheiro são hipóteses por confirmar. Faça um voo de teste curto antes do primeiro levantamento.
 
+## O guia «Primeiros passos»
+
+Na «Geofísica», os [«Primeiros passos»](missao-de-area.md#o-guia-primeiros-passos) têm seis passos: área, relevo, objectivo, calibração, base e exportar.
+
+- «Relevo» só fica feito com o «Seguir terreno» ligado.
+- «Objectivo» fica feito quando a altura e o espaçamento em uso servem o objectivo escolhido.
+- «Calibração» fica feita com o ponto marcado, ou com o voo de calibração desligado. O guia tem um botão para marcar o ponto e, na lista aberta, «Voar sem calibração», que desliga o voo de calibração. Sem ponto marcado também pode exportar: a missão sai sem esse voo.
+
 ## O que o sensor impõe
 
 - **Não há câmara.** O painel deixa de mostrar sobreposições e disparo; fica o espaçamento entre linhas.

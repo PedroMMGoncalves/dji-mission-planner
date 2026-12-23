@@ -588,14 +588,22 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 - ☐ **Primeiro ecrã e métricas**: abrir a app sem área (janela privada).
   **Esperado:** sobre o mapa, a barra de desenho (Polígono, Rectângulo e
   Quadrado realçados; Base; Inspecção) e, por baixo, os «Primeiros passos»
-  (3 passos); o ✕ esconde-os e fica o botão «Primeiros passos · 1 de 3»
-  (lembrado neste aparelho); sem métricas até haver plano. Na barra, a dica
+  (5 passos; 6 na «Geofísica»); o ✕ esconde-os e fica o botão «Primeiros
+  passos · 1 de 5» (lembrado neste aparelho); sem métricas até haver plano. Na barra, a dica
   de «Base» diz «Marcar base» e a de «Inspecção» «Marcar pontos de
   inspecção», os nomes dos botões dos cartões 5 e 6. Importar uma área:
   o cartão «Métricas» à direita, com o voo mais longo e a barra contra o
   tempo útil, e a área enquadrada à esquerda dele e por baixo da barra de
   desenho; a seta recolhe-o num botão «Métricas · GSD · voos», e assim
   fica ao recarregar.
+- ☐ **Primeiros passos até exportar** (#162), na «Área» e na «Geofísica»:
+  com a área importada, seguir só o guia até ao ficheiro.
+  **Esperado:** o guia passa a uma linha no canto de cima à direita, com o
+  passo actual, sem tapar o plano; a seta abre a lista com os vistos; ao
+  marcar a base ou a calibração fica só a instrução, e clica-se no mapa
+  através dela; com bloqueios no preflight o passo «Exportar» diz quantos;
+  depois de exportar, «Missão exportada», que volta a «Exportar» quando se
+  muda a missão.
 
 ## 18. Cabeçalho: projecto, exportar e preflight (~2 min)
 

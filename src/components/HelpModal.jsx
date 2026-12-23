@@ -62,8 +62,8 @@ function topicsPt({ onShowDisclaimer, t }) {
           </li>
           <li>
             Defina a <strong>área</strong>: desenhe-a na barra sobre o mapa (polígono, ou
-            rectângulo/quadrado no ponto central), ou importe KML/GeoJSON/Shapefile (cartão 2). Sem
-            área, os «Primeiros passos» por baixo da barra dizem por onde começar.
+            rectângulo/quadrado no ponto central), ou importe KML/GeoJSON/Shapefile (cartão 2). Os
+            «Primeiros passos», sobre o mapa, dizem o que falta até exportar.
           </li>
           <li>
             Confirme o <strong>relevo</strong> (cartão 2: o global descarrega-se sozinho, ou importe
@@ -753,8 +753,8 @@ function topicsEn({ onShowDisclaimer, t }) {
           </li>
           <li>
             Define the <strong>area</strong>: draw it with the bar over the map (polygon, or
-            centre-point rectangle/square), or import KML/GeoJSON/Shapefile (card 2). With no area,
-            the “First steps” under the bar say where to start.
+            centre-point rectangle/square), or import KML/GeoJSON/Shapefile (card 2). The “First
+            steps”, over the map, say what is missing until the export.
           </li>
           <li>
             Check the <strong>terrain</strong> (card 2: the global terrain downloads on its own, or

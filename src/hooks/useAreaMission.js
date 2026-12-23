@@ -13,7 +13,7 @@ import { cutIntoStrips } from '../mission/magBlocks.js'
 import { lineHeights, magToleranceM } from '../mission/magHeights.js'
 import { planTerrainFollow } from '../mission/terrainFollow.js'
 import { detourFor } from '../mission/noFly.js'
-import { buildAreaExport, buildCalibrationExport } from '../mission/areaExport.js'
+import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
 import {
   MAG_TURN_DAMPING_M,
   isLineSurvey,
@@ -711,6 +711,19 @@ export function useAreaMission({
     runExport,
   ])
 
+  // a última exportação da missão inteira que saiu, para o guia (#162): vale
+  // enquanto a missão der o mesmo ficheiro. As de uma só base, de um só voo
+  // e a da calibração não contam
+  const [lastExport, setLastExport] = useState(
+    /** @type {{args: any, signature: string|null}|null} */ (null),
+  )
+  const exported = useMemo(
+    () =>
+      Boolean(lastExport) &&
+      (lastExport.args === exportArgs || lastExport.signature === exportSignature(exportArgs)),
+    [lastExport, exportArgs],
+  )
+
   /**
    * Exporta a missão: um KMZ sem divisão; com blocos, a escolha `sel` —
    * todos os voos (ZIP `_voos`), os de uma base (ZIP `_base-B`) ou um voo
@@ -724,8 +737,12 @@ export function useAreaMission({
       // intervalos de disparo, blocos pela ordem de voo, marcador do gimbal
       // nadir) é pura e testada em src/mission/areaExport.js
       const { params: exportParams, blocks: exportBlocks } = buildAreaExport(exportArgs)
+      /** @param {boolean} ok */
+      const markExported = (ok) => {
+        if (ok) setLastExport({ args: exportArgs, signature: exportSignature(exportArgs) })
+      }
       if (!exportBlocks) {
-        runExport(() => exportWPMLKmz(exportParams))
+        runExport(() => exportWPMLKmz(exportParams)).then(markExported)
         return
       }
       const chosen = selectFlights(exportBlocks, sel)
@@ -746,13 +763,13 @@ export function useAreaMission({
             flightsArchiveName(exportParams.name, { kind: 'byBase' }),
             byBase,
           )
-        })
+        }).then(markExported)
         return
       }
       const zipName = flightsArchiveName(exportParams.name, sel, chosen[0].baseLabel)
       runExport(() =>
         exportBlocksZip(exportParams, chosen, zipName, sel?.kind === 'byBase' ? byBase : {}),
-      )
+      ).then((ok) => markExported(ok && chosen.length === exportBlocks.length))
     },
     [canExportKMZ, exportArgs, runExport],
   )
@@ -797,6 +814,7 @@ export function useAreaMission({
     manualLost: manualCarry.lost,
     canExportKML,
     canExportKMZ,
+    exported,
     handleExportKML,
     handleExportGcps,
     // só com o seguimento de terreno, sem o qual a missão não se exporta e

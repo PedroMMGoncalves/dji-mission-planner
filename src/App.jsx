@@ -219,12 +219,13 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
    * E4.1: nenhuma exportação escreve um ficheiro com valores inválidos. O
    * exportador valida na fronteira e lança MissionExportError; aqui a falha
    * vira uma mensagem no cabeçalho, em vez de uma promessa rejeitada sem
-   * dono e de um KMZ que só falha no comando, no campo.
+   * dono e de um KMZ que só falha no comando, no campo. Devolve se correu bem.
    */
   const runExport = useCallback(async (fn) => {
     setExportError(null)
     try {
       await fn()
+      return true
     } catch (err) {
       // o código e o detalhe (M3-C10): um erro que não é da validação chega
       // ao operador com a mensagem, não com a chave `export.err.unknown` crua
@@ -234,6 +235,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           : { code: 'unknown', detail: String(err?.message ?? err ?? '') },
       )
       if (!(err instanceof MissionExportError)) console.error(err)
+      return false
     }
   }, [])
   const [showHelp, setShowHelp] = useState(false)
@@ -1347,6 +1349,10 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           routeView={routeView}
           preflightState={preflightState}
           mode={mode}
+          // o guia: o relevo, o ponto de calibração e a lista do preflight
+          terrainState={terrainState}
+          setMode={setMode}
+          onShowPreflight={() => setShowPreflight(true)}
           draftVertices={draftVertices}
           missionMode={missionMode}
           handleGcpDrag={handleGcpDrag}
