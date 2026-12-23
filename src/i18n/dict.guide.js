@@ -1,6 +1,8 @@
 /**
  * Os «Primeiros passos» (src/components/FirstSteps.jsx): o texto de cada
- * passo é `guide.<passo>.<nota>`, com a nota que src/mission/guide.js dá.
+ * passo é `guide.<passo>.<nota>`, com a nota que src/mission/guide.js dá, ou
+ * o do modo (`guide.takeoffFace.<nota>`) quando ele o diz de outra maneira; o
+ * título é `guide.<passo>`, e `.first` no primeiro passo por fazer.
  */
 export default {
   'guide.title': { pt: 'Primeiros passos', en: 'First steps' },
@@ -16,6 +18,7 @@ export default {
   'guide.optional': { pt: 'opcional', en: 'optional' },
   'guide.finished': { pt: 'Missão exportada', en: 'Mission exported' },
   'guide.mark': { pt: 'Marcar', en: 'Mark' },
+  'guide.read': { pt: 'Ver', en: 'View' },
 
   /* ---- Área ---- */
   'guide.area': { pt: 'Área', en: 'Area' },
@@ -132,8 +135,8 @@ export default {
   },
   'guide.base.pick': { pt: 'Marcar a descolagem no mapa', en: 'Mark the take-off on the map' },
   'guide.base.picking': {
-    pt: 'Clique no ponto de descolagem.',
-    en: 'Click the take-off point.',
+    pt: 'Clique no ponto de descolagem. Esc cancela.',
+    en: 'Click the take-off point. Esc cancels.',
   },
   'guide.base.skip': { pt: 'Seguir sem base', en: 'Continue without a base' },
 
@@ -162,6 +165,222 @@ export default {
   'guide.export.blockers': { pt: '{n} bloqueios', en: '{n} blockers' },
   'guide.export.blockersOne': { pt: '1 bloqueio', en: '1 blocker' },
   'guide.export.openPreflight': { pt: 'Abrir o preflight', en: 'Open the preflight' },
+
+  /* ---- Face ---- */
+  'guide.foot': { pt: 'Pé da face', en: 'Foot of the face' },
+  'guide.foot.first': {
+    pt: 'Desenhe ou importe o pé da face',
+    en: 'Draw or import the foot of the face',
+  },
+  'guide.foot.todo': {
+    pt: 'Clique ao longo do pé da face e acabe com duplo clique. O sentido em que desenha define a esquerda e a direita do voo. Esc cancela.',
+    en: 'Click along the foot of the face and end with a double-click. The direction you draw in defines the left and right of the flight. Esc cancels.',
+  },
+  'guide.foot.done': {
+    pt: 'Para o corrigir, desenhe-o de novo na secção 2.',
+    en: 'To correct it, draw it again in section 2.',
+  },
+  'guide.foot.pick': { pt: 'Desenhar no mapa', en: 'Draw on the map' },
+  'guide.faceParams': { pt: 'Lado e parâmetros', en: 'Side and parameters' },
+  'guide.faceParams.todo': {
+    pt: 'O lado do voo, na secção 2; a altura da face, o afastamento e as sobreposições, na secção 3.',
+    en: 'The flight side, in section 2; the face height, the standoff and the overlaps, in section 3.',
+  },
+  'guide.faceParams.camera': {
+    pt: 'A face precisa de uma câmara: escolha outro sensor na secção 1.',
+    en: 'The face needs a camera: choose another sensor in section 1.',
+  },
+  'guide.faceParams.failed': {
+    pt: 'Com estes parâmetros não há plano: veja o aviso e corrija-os na secção 3.',
+    en: 'There is no plan with these parameters: see the warning and correct them in section 3.',
+  },
+  'guide.faceParams.confirm': {
+    pt: 'O voo está {side} da linha, no sentido em que a desenhou, e a face do outro lado. Veja no mapa se é o lado livre; troca-se na secção 2. Confira também a altura da face ({h} m) e o afastamento ({s} m), na secção 3.',
+    en: 'The flight is {side} of the line, in the direction you drew it, and the face on the other side. Check on the map that this is the clear side; it is changed in section 2. Check the face height ({h} m) and the standoff ({s} m) too, in section 3.',
+  },
+  'guide.faceParams.done': {
+    pt: 'Voo {side} da linha, confirmado. Altura da face {h} m, afastamento {s} m.',
+    en: 'Flight {side} of the line, confirmed. Face height {h} m, standoff {s} m.',
+  },
+  'guide.faceParams.pick': { pt: 'Confirmar o lado do voo', en: 'Confirm the flight side' },
+  'guide.side.left': { pt: 'à esquerda', en: 'on the left' },
+  'guide.side.right': { pt: 'à direita', en: 'on the right' },
+  'guide.clearance': { pt: 'Folga', en: 'Clearance' },
+  'guide.clearance.todo': {
+    pt: 'Importe um relevo local (GeoTIFF) para verificar a distância à face: o global (~30 m) não tem resolução para isso.',
+    en: 'Import a local terrain (GeoTIFF) to verify the distance to the face: the global one (~30 m) lacks the resolution for it.',
+  },
+  'guide.clearance.loading': { pt: 'A carregar o relevo…', en: 'Loading the terrain…' },
+  'guide.clearance.failed': {
+    pt: 'O relevo não carregou: importe um GeoTIFF que cubra a face.',
+    en: 'The terrain did not load: import a GeoTIFF that covers the face.',
+  },
+  'guide.clearance.outside': {
+    pt: 'O relevo importado não cobre a face: a folga continua por verificar. Importe outro.',
+    en: 'The imported terrain does not cover the face: the clearance is still unverified. Import another.',
+  },
+  'guide.clearance.short': {
+    pt: 'Há passagens a menos de {min} m do relevo: aumente o afastamento na secção 3.',
+    en: 'Some passes are less than {min} m from the terrain: increase the standoff in section 3.',
+  },
+  'guide.clearance.done': {
+    pt: 'Verificada no relevo local: pelo menos {min} m em todas as passagens.',
+    en: 'Verified against the local terrain: at least {min} m on every pass.',
+  },
+  'guide.clearance.pick': { pt: 'Importar um GeoTIFF', en: 'Import a GeoTIFF' },
+  'guide.clearance.skip': { pt: 'Seguir sem verificar', en: 'Continue unverified' },
+
+  /* ---- Descolagem (Face e Órbita) ---- */
+  'guide.takeoff': { pt: 'Descolagem', en: 'Take-off' },
+  'guide.takeoff.loading': { pt: 'A carregar o relevo…', en: 'Loading the terrain…' },
+  'guide.takeoff.failed': {
+    pt: 'Falta a base escolhida, ou o relevo que converte as alturas para ela: veja a secção 5.',
+    en: 'The chosen base is missing, or the terrain that converts the heights to it: see section 5.',
+  },
+  'guide.takeoff.onBase': {
+    pt: 'Na base {b}, com as alturas convertidas para a cota dela. Muda-se na secção 5.',
+    en: 'At base {b}, with the heights converted to its elevation. It is changed in section 5.',
+  },
+  'guide.takeoff.pick': { pt: 'Marcar a base no mapa', en: 'Mark the base on the map' },
+  'guide.takeoffFace.todo': {
+    pt: 'À cota do pé da face, ou numa base, com as alturas convertidas.',
+    en: 'At the elevation of the foot of the face, or at a base, with the heights converted.',
+  },
+  'guide.takeoffFace.confirm': {
+    pt: 'As alturas contam do pé da face: tem de descolar à cota dele. Se descola de outro sítio, marque a base.',
+    en: 'The heights are measured from the foot of the face: you must take off at its elevation. If you take off elsewhere, mark the base.',
+  },
+  'guide.takeoffFace.done': {
+    pt: 'À cota do pé da face, confirmado. Muda-se na secção 5.',
+    en: 'At the elevation of the foot of the face, confirmed. It is changed in section 5.',
+  },
+  'guide.takeoffFace.skip': { pt: 'Descolar no pé da face', en: 'Take off at the foot' },
+  'guide.takeoffOrbit.todo': {
+    pt: 'À cota do chão do POI, ou numa base, com as alturas convertidas.',
+    en: 'At the ground elevation of the POI, or at a base, with the heights converted.',
+  },
+  'guide.takeoffOrbit.confirm': {
+    pt: 'As alturas contam do chão do POI: tem de descolar à cota dele. Se descola de outro sítio, marque a base.',
+    en: 'The heights are measured from the ground at the POI: you must take off at its elevation. If you take off elsewhere, mark the base.',
+  },
+  'guide.takeoffOrbit.done': {
+    pt: 'À cota do chão do POI, confirmado. Muda-se na secção 5.',
+    en: 'At the ground elevation of the POI, confirmed. It is changed in section 5.',
+  },
+  'guide.takeoffOrbit.skip': { pt: 'Descolar à cota do POI', en: 'Take off at POI level' },
+
+  /* ---- Órbita ---- */
+  'guide.poi': { pt: 'Alvo (POI)', en: 'Target (POI)' },
+  'guide.poi.first': { pt: 'Marque o alvo (POI)', en: 'Mark the target (POI)' },
+  'guide.poi.todo': {
+    pt: 'Clique no mapa sobre o centro do alvo. Esc cancela.',
+    en: 'Click on the map over the centre of the target. Esc cancels.',
+  },
+  'guide.poi.done': {
+    pt: 'Arraste o marcador para o corrigir.',
+    en: 'Drag the marker to correct it.',
+  },
+  'guide.poi.pick': { pt: 'Marcar no mapa', en: 'Mark on the map' },
+  'guide.orbitParams': { pt: 'Altura e geometria', en: 'Height and geometry' },
+  'guide.orbitParams.todo': {
+    pt: 'A altura do centro do alvo, na secção 2; o raio e os níveis, na secção 3.',
+    en: 'The target centre height, in section 2; the radius and the levels, in section 3.',
+  },
+  'guide.orbitParams.failed': {
+    pt: 'Com estes valores não há plano: veja o aviso na secção 6 e corrija-os na secção 3.',
+    en: 'There is no plan with these values: see the warning in section 6 and correct them in section 3.',
+  },
+  'guide.orbitParams.confirm': {
+    pt: 'A câmara aponta para o chão: a altura do centro do alvo está a 0 m. Se o alvo é alto, escreva-a na secção 2. Confira também o raio ({r} m), os níveis ({n}) e a altura do primeiro ({h0} m), na secção 3.',
+    en: 'The camera aims at the ground: the target centre height is 0 m. If the target is tall, enter it in section 2. Check the radius ({r} m), the levels ({n}) and the height of the first one ({h0} m) too, in section 3.',
+  },
+  'guide.orbitParams.done': {
+    pt: 'Centro do alvo a {h} m do chão, raio {r} m. Níveis: {n}, o primeiro a {h0} m.',
+    en: 'Target centre {h} m above the ground, radius {r} m. Levels: {n}, the first at {h0} m.',
+  },
+  'guide.orbitParams.pick': { pt: 'Confirmar o alvo a 0 m', en: 'Confirm the target at 0 m' },
+
+  /* ---- Corredor ---- */
+  'guide.axis': { pt: 'Eixo e largura', en: 'Centreline and width' },
+  'guide.axis.first': { pt: 'Desenhe ou importe o eixo', en: 'Draw or import the centreline' },
+  'guide.axis.todo': {
+    pt: 'Clique ao longo do eixo e acabe com duplo clique. A meia-largura a cobrir está na secção 2. Esc cancela.',
+    en: 'Click along the centreline and end with a double-click. The half-width to cover is in section 2. Esc cancels.',
+  },
+  'guide.axis.done': {
+    pt: 'Confira a meia-largura na secção 2: é o que se cobre para cada lado do eixo.',
+    en: 'Check the half-width in section 2: it is what is covered on each side of the centreline.',
+  },
+  'guide.axis.pick': { pt: 'Desenhar no mapa', en: 'Draw on the map' },
+  'guide.terrainCorridor.todo': {
+    pt: 'O global (~30 m) descarrega sozinho com o eixo. Para voar baixo, importe um local (GeoTIFF) na secção 4.',
+    en: 'The global one (~30 m) downloads by itself with the centreline. To fly low, import a local one (GeoTIFF) in section 4.',
+  },
+  'guide.terrainCorridor.failed': {
+    pt: 'O relevo não carregou: tente de novo, ou importe um GeoTIFF, na secção 4.',
+    en: 'The terrain did not load: try again, or import a GeoTIFF, in section 4.',
+  },
+  'guide.terrainCorridor.outside': {
+    pt: 'O relevo carregado não cobre o corredor todo: importe outro, ou descarregue o global, na secção 4.',
+    en: 'The loaded terrain does not cover the whole corridor: import another, or download the global one, in section 4.',
+  },
+  'guide.terrainCorridor.done': { pt: 'Cobre o corredor.', en: 'It covers the corridor.' },
+  'guide.parametersCorridor.todo': {
+    pt: 'Altura, sobreposições e velocidade, na secção 3.',
+    en: 'Height, overlaps and speed, in section 3.',
+  },
+  'guide.parametersCorridor.failed': {
+    pt: 'Com estes valores não há plano: veja o aviso na secção 2 e corrija-os nas secções 2 e 3.',
+    en: 'There is no plan with these values: see the warning in section 2 and correct them in sections 2 and 3.',
+  },
+  'guide.parametersCorridor.done': {
+    pt: 'O plano está calculado. Confira a altura e as sobreposições na secção 3.',
+    en: 'The plan is calculated. Check the height and the overlaps in section 3.',
+  },
+  'guide.baseCorridor.done': {
+    pt: 'Marcada: descole desse ponto. As outras bases estão na secção 5.',
+    en: 'Marked: take off from that point. Other bases are in section 5.',
+  },
+
+  /* ---- Circular ---- */
+  'guide.areaCircular.todo': {
+    pt: 'Clique em cada vértice e feche no primeiro, ou com duplo clique. É a mesma área do modo Área. Esc cancela.',
+    en: 'Click each vertex and close on the first one, or with a double-click. It is the same area as in the Area mode. Esc cancels.',
+  },
+  'guide.areaCircular.pick': { pt: 'Desenhar no mapa', en: 'Draw on the map' },
+  'guide.terrainCircular.todo': {
+    pt: 'O global (~30 m) descarrega sozinho com a área. Para voar baixo, importe um local (GeoTIFF) na secção 4.',
+    en: 'The global one (~30 m) downloads by itself with the area. To fly low, import a local one (GeoTIFF) in section 4.',
+  },
+  'guide.terrainCircular.failed': {
+    pt: 'O relevo não carregou: tente de novo, ou importe um GeoTIFF, na secção 4.',
+    en: 'The terrain did not load: try again, or import a GeoTIFF, in section 4.',
+  },
+  'guide.terrainCircular.outside': {
+    pt: 'O relevo carregado não cobre os círculos todos, que saem da área: importe outro, ou descarregue o global, na secção 4.',
+    en: 'The loaded terrain does not cover all the circles, which extend beyond the area: import another, or download the global one, in section 4.',
+  },
+  'guide.circles': { pt: 'Círculos', en: 'Circles' },
+  'guide.circles.todo': {
+    pt: 'O raio e a sobreposição, na secção 3; a altura e a inclinação da câmara, na secção 4.',
+    en: 'The radius and the overlap, in section 3; the height and the camera pitch, in section 4.',
+  },
+  'guide.circles.tooMany': {
+    pt: 'A área pede {n} círculos, e o máximo é {max}: aumente o raio ou baixe a sobreposição, na secção 3.',
+    en: 'The area takes {n} circles, and the maximum is {max}: increase the radius or lower the overlap, in section 3.',
+  },
+  'guide.circles.failed': {
+    pt: 'Com estes valores não há plano: veja o aviso na secção 3 e corrija-os nas secções 3 e 4.',
+    en: 'There is no plan with these values: see the warning in section 3 and correct them in sections 3 and 4.',
+  },
+  'guide.circles.done': {
+    pt: 'Círculos: {n}. Confira o raio na secção 3, e a altura e a inclinação da câmara na secção 4.',
+    en: 'Circles: {n}. Check the radius in section 3, and the height and camera pitch in section 4.',
+  },
+  'guide.baseCircular.done': {
+    pt: 'Marcada: descole desse ponto. As bases gerem-se no cartão 5 do modo Área.',
+    en: 'Marked: take off from that point. Bases are managed in card 5 of the Area mode.',
+  },
 
   'guide.project': {
     pt: 'Já tem um plano gravado? Abra o projecto (.json) com',

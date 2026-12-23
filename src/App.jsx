@@ -671,6 +671,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     mode,
     setMode,
     setDraftVertices,
+    missionMode,
     setMissionMode,
     setParams: areaParams.setParams,
   })
@@ -1368,8 +1369,12 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           routeView={routeView}
           preflightState={preflightState}
           mode={mode}
-          // o guia: o relevo, o ponto de calibração e a lista do preflight
+          // o guia: o relevo, o ponto de calibração, a lista do preflight, a
+          // folga da face, a rota do corredor e a secção onde se desenha
           terrainState={terrainState}
+          corridorOnTerrain={corridorOnTerrain}
+          faceClearance={faceClearance}
+          onRevealCard={(card) => setReveal({ mode: missionMode, card, quiet: true })}
           setMode={setMode}
           onShowPreflight={() => setShowPreflight(true)}
           draftVertices={draftVertices}

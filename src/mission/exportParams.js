@@ -34,6 +34,18 @@ export function orbitExportName(missionName, plan) {
   })
 }
 
+/**
+ * O que a exportação escreveria, num texto só: a mesma assinatura é o mesmo
+ * ficheiro (a da área é exportSignature, em areaExport.js). O guia compara-a
+ * com a da última exportação (#167).
+ * @param {any} params os de exportWPMLKmz; null sem nada exportável
+ * @param {any[]|null} [blocks] os de exportBlocksZip
+ * @returns {string|null}
+ */
+export function missionSignature(params, blocks = null) {
+  return params?.waypoints?.length >= 2 ? JSON.stringify({ params, blocks }) : null
+}
+
 /** Fachada: uma foto por waypoint, rumo fixo; a altitude global é a passagem mais alta. */
 export function faceExportParams({
   missionName,

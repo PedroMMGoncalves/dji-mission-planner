@@ -18,13 +18,14 @@ export function useMapInteractions({
   mode,
   setMode,
   setDraftVertices,
+  missionMode,
   setMissionMode,
   setParams,
 }) {
   const { bases, setBases, setSelectedBaseId } = basesState
   const { handleFinishCorridor } = corridor
-  const { setOrbitConfig } = orbit
-  const { handleFinishFace } = face
+  const { setOrbitConfig, setOrbitParam } = orbit
+  const { handleFinishFace, setFaceParam } = face
   const { addInspectPoint } = inspect
   const { handleAreaClick, pushHistory, handleFinishDraw } = geom
   const { enableCircular } = circular
@@ -32,12 +33,15 @@ export function useMapInteractions({
   const handleMapClick = useCallback(
     (lonlat) => {
       if (handleAreaClick(lonlat)) return
-      if (mode === 'base') {
-        // "Marcar base" acrescenta uma base (A, B, C...) e selecciona-a
+      if (mode === 'base' || mode === 'takeoff') {
+        // "Marcar base" acrescenta uma base (A, B, C...) e selecciona-a; a
+        // descolagem marcada pelo guia (Face e Órbita, #167) é logo a escolhida
         const res = addBase(bases, lonlat)
         if (res.base) pushHistory()
         setBases(res.bases)
         if (res.base) setSelectedBaseId(res.base.id)
+        if (res.base && mode === 'takeoff')
+          (missionMode === 'face' ? setFaceParam : setOrbitParam)('takeoffBaseId', res.base.id)
         setMode('idle')
       } else if (mode === 'face' || mode === 'corridor') {
         setDraftVertices((d) => [...d, lonlat])
@@ -65,6 +69,9 @@ export function useMapInteractions({
       handleAreaClick,
       addInspectPoint,
       setOrbitConfig,
+      missionMode,
+      setFaceParam,
+      setOrbitParam,
       bases,
       pushHistory,
       setBases,
@@ -120,9 +127,9 @@ export function useMapInteractions({
     return () => window.removeEventListener('keydown', onKey)
   }, [mode, removeLastDraftVertex, setMode, setDraftVertices])
 
-  // Esc cancela a escolha do ponto de calibração (#145)
+  // Esc cancela a escolha de um ponto: calibração (#145), base, descolagem, POI (#167)
   useEffect(() => {
-    if (mode !== 'magcal') return
+    if (!['magcal', 'base', 'takeoff', 'orbit'].includes(mode)) return
     const onKey = (e) => {
       if (e.key === 'Escape') setMode('idle')
     }

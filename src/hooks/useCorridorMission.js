@@ -9,7 +9,7 @@ import {
   corridorBufferRing,
   generateCorridorPlan,
 } from '../utils/corridor.js'
-import { corridorExportParams } from '../mission/exportParams.js'
+import { corridorExportParams, missionSignature } from '../mission/exportParams.js'
 import {
   baseToRouteM,
   bboxCovers,
@@ -24,6 +24,7 @@ import { corridorPhotoPoints, photoPositions2d, photosAtWaypoints } from '../mis
 import { computeFootprint, photoInterval } from '../utils/geo.js'
 import { corridorFlightRoutes, planCorridorFlights } from '../mission/corridorFlights.js'
 import { exportBlocksZip } from '../utils/exporters.js'
+import { useExported } from './useExported.js'
 
 /** Cores dos voos de um corredor partido (as dos blocos da área; o painel lista-os nelas). */
 export const FLIGHT_COLORS = ['#fde047', '#38bdf8', '#f472b6', '#a3e635', '#fb923c', '#c4b5fd']
@@ -402,24 +403,29 @@ export function useCorridorRoute({
     }
   }, [split, terrainFollow])
 
-  const handleExportCorridor = useCallback(() => {
-    if (!planOk) return
+  // o que o KMZ (ou o ZIP dos voos) leva, ou null sem nada exportável
+  const buildExport = useCallback(() => {
+    if (!planOk) return null
+    const common = {
+      photoMode: corridorConfig.photoMode,
+      altitude,
+      speed: corridorSpeed,
+      wpml,
+      photoIntervalM: interval,
+      sensorType,
+      waypointStops: corridorConfig.waypointStops,
+      safety,
+    }
     // vários voos: um KMZ por voo, num ZIP, cada um com a sua referência
     if (split) {
-      if (terrainFollow?.enabled && split.routes.some((r) => !r.terrain || r.terrain.error)) return
+      if (terrainFollow?.enabled && split.routes.some((r) => !r.terrain || r.terrain.error))
+        return null
       const perFlight = split.routes.map((r) =>
         corridorExportParams({
+          ...common,
           missionName: `${missionName}_${r.label}`,
           plan: r.plan,
-          photoMode: corridorConfig.photoMode,
-          altitude,
-          speed: corridorSpeed,
-          wpml,
-          photoIntervalM: interval,
-          sensorType,
-          waypointStops: corridorConfig.waypointStops,
           terrainResult: r.terrain && !r.terrain.error ? r.terrain : null,
-          safety,
         }),
       )
       const blocks = perFlight.map((p, i) => ({
@@ -431,29 +437,15 @@ export function useCorridorRoute({
         passThrough: p.passThrough ?? null,
         durationS: p.durationS ?? null,
       }))
-      runExport(() => exportBlocksZip(perFlight[0], blocks, `${missionName}_corridor_voos`))
-      return
+      return { params: perFlight[0], blocks }
     }
     // seguimento de terreno pedido e impossível: o preflight bloqueia, e
     // aqui também não sai nada com alturas planas
-    if (terrainFollow?.enabled && !tfOk) return
-    runExport(() =>
-      exportWPMLKmz(
-        corridorExportParams({
-          missionName,
-          plan: planOk,
-          photoMode: corridorConfig.photoMode,
-          altitude,
-          speed: corridorSpeed,
-          wpml,
-          photoIntervalM: interval,
-          sensorType,
-          waypointStops: corridorConfig.waypointStops,
-          terrainResult: tfOk,
-          safety,
-        }),
-      ),
-    )
+    if (terrainFollow?.enabled && !tfOk) return null
+    return {
+      params: corridorExportParams({ ...common, missionName, plan: planOk, terrainResult: tfOk }),
+      blocks: null,
+    }
   }, [
     planOk,
     split,
@@ -468,8 +460,22 @@ export function useCorridorRoute({
     interval,
     sensorType,
     safety,
-    runExport,
   ])
+  // exportada, tal como está agora (o guia, #167)
+  const signatureOf = useCallback(() => {
+    const out = buildExport()
+    return out && missionSignature(out.params, out.blocks)
+  }, [buildExport])
+  const { isExported, markExported } = useExported(signatureOf)
+  const handleExportCorridor = useCallback(() => {
+    const out = buildExport()
+    if (!out) return
+    runExport(() =>
+      out.blocks
+        ? exportBlocksZip(out.params, out.blocks, `${missionName}_corridor_voos`)
+        : exportWPMLKmz(out.params),
+    ).then((ok) => ok && markExported())
+  }, [buildExport, missionName, runExport, markExported])
 
   return {
     corridorRoute,
@@ -479,6 +485,7 @@ export function useCorridorRoute({
     corridorCovers,
     corridorBaseDistance,
     handleExportCorridor,
+    isExported,
     // o que handleExportCorridor escreve, para o rótulo do botão: partido em
     // voos, um ZIP com um KMZ por voo; senão um KMZ
     corridorExportKind: split ? 'zip' : 'kmz',

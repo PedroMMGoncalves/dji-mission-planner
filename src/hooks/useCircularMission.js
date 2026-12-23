@@ -16,11 +16,12 @@ import {
   overlapAdvice,
   suggestCircleRadius,
 } from '../utils/circular.js'
-import { circularExportParams } from '../mission/exportParams.js'
+import { circularExportParams, missionSignature } from '../mission/exportParams.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { baseZoneFor, referenceElevation } from '../mission/reference.js'
 import { usableBatteryMin } from '../mission/preflight.js'
 import { exportBlocksZip, exportWPMLKmz } from '../utils/exporters.js'
+import { useExported } from './useExported.js'
 
 export function useCircularMission({
   geom,
@@ -246,15 +247,29 @@ export function useCircularMission({
 
   // seguimento de terreno pedido e sem resultado: não sai nada com alturas planas
   const tfBlocked = Boolean(terrainFollow?.enabled && !tfOk)
+  // exportada, tal como está agora (o guia, #167): num só KMZ, ou num por
+  // bloco, que também depende da divisão pela bateria
+  const singleSignature = useCallback(
+    () => (circularPlanOk && !tfBlocked ? missionSignature(exportParams()) : null),
+    [circularPlanOk, tfBlocked, exportParams],
+  )
+  const blocksSignature = useCallback(
+    () => (circularPlanOk && !tfBlocked ? missionSignature(exportParams(), blocks) : null),
+    [circularPlanOk, tfBlocked, exportParams, blocks],
+  )
+  const { isExported: singleOut, markExported: markSingle } = useExported(singleSignature)
+  const { isExported: blocksOut, markExported: markBlocks } = useExported(blocksSignature)
+  const isExported = useCallback(() => singleOut() || blocksOut(), [singleOut, blocksOut])
+
   const handleExportCircularSingle = useCallback(() => {
     if (!circularPlanOk || tfBlocked) return
-    runExport(() => exportWPMLKmz(exportParams()))
-  }, [circularPlanOk, tfBlocked, exportParams, runExport])
+    runExport(() => exportWPMLKmz(exportParams())).then((ok) => ok && markSingle())
+  }, [circularPlanOk, tfBlocked, exportParams, runExport, markSingle])
 
   const handleExportCircularBlocks = useCallback(() => {
     if (!circularPlanOk || tfBlocked || blocks.length < 2) return
-    runExport(() => exportBlocksZip(exportParams(), blocks))
-  }, [circularPlanOk, tfBlocked, blocks, exportParams, runExport])
+    runExport(() => exportBlocksZip(exportParams(), blocks)).then((ok) => ok && markBlocks())
+  }, [circularPlanOk, tfBlocked, blocks, exportParams, runExport, markBlocks])
 
   // abrir o separador cria a missão; retirá-la tira-a do projecto e do resumo
   const enableCircular = useCallback(() => {
@@ -286,5 +301,6 @@ export function useCircularMission({
     circularMaxCircles: MAX_CIRCLES,
     handleExportCircularSingle,
     handleExportCircularBlocks,
+    isExported,
   }
 }

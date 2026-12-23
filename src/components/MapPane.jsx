@@ -1,8 +1,8 @@
 /**
  * A área do mapa: o mapa (desenho, área, blocos, bases, fotos,
  * pré-visualizações dos modos, bacias de visão, legenda) e, por cima dele, a
- * barra de desenho do modo Área (com os primeiros passos, sem área), e à
- * direita os primeiros passos numa linha (com área), o resumo do projecto, o
+ * barra de desenho do modo Área, os primeiros passos (um cartão, sem
+ * geometria) e à direita os primeiros passos numa linha (com ela), o resumo do projecto, o
  * cartão de métricas do separador aberto e, com os voos da área nas suas
  * bases, o botão «Operação do dia». Nada disto
  * empurra o mapa: tudo flutua por cima, nos cantos, e o mapa enquadra a área
@@ -18,8 +18,7 @@ import MapView from './MapView.jsx'
 import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import FirstSteps, { useGuide } from './FirstSteps.jsx'
-import { missionGuide } from '../mission/guide.js'
-import { isMagnetometer } from '../mission/magnetometer.js'
+import { useMissionGuide } from '../hooks/useMissionGuide.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor } from '../mission/noFly.js'
 
@@ -41,6 +40,9 @@ export default function MapPane({
   routeView,
   preflightState,
   terrainState,
+  corridorOnTerrain,
+  faceClearance,
+  onRevealCard,
   mode,
   setMode,
   onShowPreflight,
@@ -65,7 +67,6 @@ export default function MapPane({
     interval,
     trigger,
     params,
-    setParams,
     speed,
     triggerWarn,
   } = areaParams
@@ -91,7 +92,7 @@ export default function MapPane({
     startDraw,
     startAnchor,
   } = geom
-  const { baseLayout, planOk, blocks, gcps, terrainResult = null, exported } = area
+  const { baseLayout, planOk, blocks, gcps, terrainResult = null } = area
   const tfOn = Boolean(terrainResult && !terrainResult.error)
   const {
     circularPreview,
@@ -168,7 +169,8 @@ export default function MapPane({
     ],
   )
   // a barra de desenho é a do modo Área (os outros modos desenham pelo
-  // painel); sem área e sem ferramenta activa, os primeiros passos por baixo.
+  // painel); sem área e sem ferramenta activa, os primeiros passos por baixo
+  // (nos outros modos, no canto).
   // Com a operação do dia aberta não se desenha: o mapa fica só com a missão
   const drawTools = missionMode === 'area' && !day?.open
   // os modos que têm o polígono da área como seu
@@ -194,30 +196,30 @@ export default function MapPane({
     [],
   )
   // os primeiros passos, até exportar (#162): o que está feito lê-se da missão
-  const guide = useGuide()
-  const magnetic = isMagnetometer(sensor.type)
-  const guideProps = {
-    guide: missionGuide({
-      magnetic,
-      hasRing: Boolean(ring),
-      ringValid: validation.valid,
-      terrainStatus: terrainState.terrain.status,
-      terrainCovers: terrainState.terrainCovers,
-      terrainFollow: terrainState.terrainFollow.enabled,
-      planOk: Boolean(planOk),
-      params,
-      bases: bases.length,
-      blockers: preflight.filter((i) => i.level === 'block').length,
-      exported,
-      skipped: guide.skipped,
-    }),
-    ui: guide,
-    mode,
-    onBase: startBase,
-    onPickCalibration: () => setMode('magcal'),
-    onNoCalibration: () => setParams((p) => ({ ...p, magCalibration: false })),
-    onShowPreflight,
-  }
+  // em todos os modos (#167)
+  const guideUi = useGuide()
+  const { compact: guideCompact, ...guide } = useMissionGuide({
+    ui: guideUi,
+    missionMode,
+    hw,
+    basesState,
+    areaParams,
+    geom,
+    area,
+    face,
+    orbit,
+    corridor,
+    corridorOnTerrain,
+    circular,
+    routeView,
+    terrainState,
+    faceClearance,
+    preflight,
+    setMode,
+    startBase,
+    onRevealCard,
+  })
+  const guideProps = { ...guide, ui: guideUi, mode, missionMode, onShowPreflight }
   // zonas a não sobrevoar: o contorno das ligações só existe na rota com
   // seguimento de terreno, e só então se desenha
   const noFlyMap = useMemo(
@@ -299,8 +301,8 @@ export default function MapPane({
             onInspect={startInspect}
           />
         )}
-        {drawTools && !ring && <FirstSteps {...guideProps} />}
-        {/* à direita: os primeiros passos (com área), o resumo do projecto, as
+        {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
+        {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as
             métricas e a operação do dia, por baixo da barra de desenho
             enquanto o mapa é estreito para as duas lado a lado; em baixo pára
             40 px acima do fundo, sem tapar a atribuição. Com a operação do dia
@@ -314,7 +316,7 @@ export default function MapPane({
                 : 'top-4 max-h-[calc(100%-56px)]'
             }`}
           >
-            {drawTools && ring && <FirstSteps compact cardRef={guideRef} {...guideProps} />}
+            {guideCompact && <FirstSteps compact cardRef={guideRef} {...guideProps} />}
             <ProjectSummary summary={projectSummary} />
             <StatsPanel
               cardRef={statsRef}

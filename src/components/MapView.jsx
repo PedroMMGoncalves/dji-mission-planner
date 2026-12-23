@@ -88,6 +88,7 @@ const MAP_CLICK_MODES = new Set([
   'orbit',
   'corridor',
   'magcal',
+  'takeoff',
 ])
 
 /**
@@ -510,6 +511,7 @@ export default function MapView({
         mode === 'draw' ||
           mode === 'anchor' ||
           mode === 'base' ||
+          mode === 'takeoff' ||
           mode === 'inspect' ||
           mode === 'face' ||
           mode === 'orbit' ||

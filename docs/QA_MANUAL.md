@@ -619,6 +619,13 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   através dela; com bloqueios no preflight o passo «Exportar» diz quantos;
   depois de exportar, «Missão exportada», que volta a «Exportar» quando se
   muda a missão.
+- ☐ **Primeiros passos nos outros modos** (#167): na «Face», «Órbita»,
+  «Corredor» e «Circular», do mapa vazio ao KMZ só pelos botões do guia.
+  **Esperado:** o cartão do mapa vazio não tapa o painel nem os controlos do
+  mapa e some enquanto se desenha; o lado do voo, o alvo a 0 m e a
+  descolagem à cota do alvo só têm visto depois de confirmados, e voltam a
+  pedi-lo com outro lado ou outra geometria; no «Circular», com círculos a
+  mais, o passo «Círculos» diz quantos são e fica por fazer.
 
 ## 18. Cabeçalho: projecto, exportar e preflight (~2 min)
 

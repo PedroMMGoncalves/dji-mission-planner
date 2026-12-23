@@ -12,6 +12,9 @@ import { missionGuide } from '../../src/mission/guide.js'
 import { exportSignature } from '../../src/mission/areaExport.js'
 import { planArea } from '../../src/mission/areaPlan.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
+import { missionSignature } from '../../src/mission/exportParams.js'
+import { DEFAULT_FACE_CONFIG } from '../../src/utils/faceMode.js'
+import { DEFAULT_ORBIT_CONFIG } from '../../src/utils/orbit.js'
 
 /** A página vazia: sem área, sem relevo, o preflight a dizer que não há plano. */
 const VAZIA = {
@@ -297,5 +300,197 @@ describe('a assinatura da exportação', () => {
   test('sem plano exportável não há assinatura', () => {
     expect(exportSignature(args({ plan: null }))).toBeNull()
     expect(exportSignature(args({ plan: { waypoints: [] } }))).toBeNull()
+  })
+})
+
+/* ---- Face, Órbita, Corredor e Circular (#167) --------------------------- */
+const NOVO = { hasRing: false, ringValid: true, terrainStatus: 'idle', planOk: false }
+const FEITO = { ...NOVO, hasRing: true, terrainStatus: 'ready', planOk: true, blockers: 0 }
+const SEM = { bases: 0, blockers: 1, exported: false }
+const FACE = {
+  ...SEM,
+  ...FEITO,
+  mode: 'face',
+  cameraOk: true,
+  localTerrain: false,
+  clearanceOk: null,
+  takeoff: { mode: 'target' },
+  params: DEFAULT_FACE_CONFIG,
+}
+const ORBITA = {
+  ...SEM,
+  ...FEITO,
+  mode: 'orbit',
+  takeoff: { mode: 'target' },
+  params: DEFAULT_ORBIT_CONFIG,
+}
+const CORREDOR = { ...SEM, ...FEITO, mode: 'corridor', terrainCovers: true, params: {} }
+const CIRCULAR = { ...CORREDOR, mode: 'circular', circles: 12, maxCircles: 2000 }
+
+describe('os passos da Face, da Órbita, do Corredor e do Circular', () => {
+  test.each([
+    [FACE, 'foot,faceParams,clearance,takeoff,export'],
+    [ORBITA, 'poi,orbitParams,takeoff,export'],
+    [CORREDOR, 'axis,terrain,parameters,base,export'],
+    [CIRCULAR, 'area,terrain,circles,base,export'],
+  ])('sem geometria nada está feito, nem com o que ficou de outro modo', (s, passos) => {
+    const g = missionGuide({ ...s, hasRing: false, planOk: false, blockers: 1 })
+    expect(g.steps.map((x) => x.key).join()).toBe(passos)
+    expect(g).toMatchObject({ n: 1, finished: false })
+    expect(g.steps.filter((x) => x.done)).toEqual([])
+    expect(g.steps.every((x) => x.note === 'todo')).toBe(true)
+  })
+
+  test('o lado do voo e a descolagem por omissão ficam por fazer até se confirmarem', () => {
+    expect(feitos(FACE)).toEqual(['foot'])
+    expect(missionGuide(FACE).current).toMatchObject({
+      key: 'faceParams',
+      note: 'confirm',
+      optional: false,
+      vars: { side: 'left' },
+    })
+    // não os prendem os saltos: não são opcionais
+    expect(missionGuide({ ...FACE, skipped: ['faceParams'] }).current.key).toBe('faceParams')
+    const lado = { ...FACE, confirmed: ['faceParams'], skipped: ['clearance'] }
+    expect(missionGuide(lado).current).toMatchObject({ key: 'takeoff', note: 'confirm' })
+    const tudo = { ...lado, confirmed: ['faceParams', 'takeoff'] }
+    expect(missionGuide(tudo).current).toMatchObject({ key: 'export', note: 'ready' })
+    // exportada sem confirmar: o guia acaba, sem o visto no que não se confirmou
+    const g = missionGuide({ ...FACE, exported: true })
+    expect(g.finished).toBe(true)
+    expect(g.steps.filter((x) => x.done).map((x) => x.key)).toEqual(['foot', 'export'])
+  })
+
+  test('a face sem câmara ou sem plano não se confirma', () => {
+    const s = { ...FACE, confirmed: ['faceParams', 'takeoff'], planOk: false }
+    expect(passo(s, 'faceParams')).toMatchObject({ done: false, note: 'failed' })
+    expect(passo({ ...s, cameraOk: false }, 'faceParams')).toMatchObject({
+      done: false,
+      note: 'camera',
+    })
+    expect(passo(s, 'takeoff').done).toBe(false)
+  })
+
+  test.each([
+    [{}, 'todo', false, true],
+    [{ terrainStatus: 'loading' }, 'loading', false, true],
+    [{ terrainStatus: 'error' }, 'failed', false, true],
+    [{ localTerrain: true }, 'outside', false, true],
+    // curta de mais bloqueia a exportação: não se salta
+    [{ localTerrain: true, clearanceOk: false }, 'short', false, false],
+    [{ localTerrain: true, clearanceOk: true }, 'done', true, true],
+  ])('a folga da face com %o: %s', (muda, note, done, optional) => {
+    expect(passo({ ...FACE, ...muda }, 'clearance')).toMatchObject({ note, done, optional })
+  })
+
+  test.each([
+    [{ mode: 'base', base: { label: 'B' } }, 'ready', 'onBase', true],
+    [{ mode: 'base', error: 'base-missing' }, 'ready', 'failed', false],
+    [{ mode: 'base', error: 'terrain-missing' }, 'loading', 'loading', false],
+    [null, 'ready', 'confirm', false],
+  ])('a descolagem %o com o relevo %s: %s', (takeoff, terrainStatus, note, done) => {
+    for (const s of [FACE, ORBITA])
+      expect(passo({ ...s, takeoff, terrainStatus }, 'takeoff')).toMatchObject({ note, done })
+    // um erro não passa por se ter confirmado antes
+    const antes = { ...FACE, takeoff, terrainStatus, confirmed: ['takeoff'] }
+    if (takeoff?.error) expect(passo(antes, 'takeoff').done).toBe(false)
+  })
+
+  test('o alvo a 0 m confirma-se; uma altura escrita, ou várias inclinações, não', () => {
+    expect(passo(ORBITA, 'orbitParams')).toMatchObject({ done: false, note: 'confirm' })
+    expect(passo({ ...ORBITA, confirmed: ['orbitParams'] }, 'orbitParams').done).toBe(true)
+    expect(passo(comParams(ORBITA, { poiHeightM: 12 }), 'orbitParams')).toMatchObject({
+      done: true,
+      vars: { h: 12 },
+    })
+    expect(passo(comParams(ORBITA, { capture: 'multi' }), 'orbitParams').done).toBe(true)
+    expect(passo({ ...ORBITA, planOk: false }, 'orbitParams').note).toBe('failed')
+  })
+
+  test('o corredor: relevo da faixa, parâmetros com plano, base opcional', () => {
+    expect(feitos(CORREDOR)).toEqual(['axis', 'terrain', 'parameters'])
+    expect(missionGuide(CORREDOR).current).toMatchObject({ key: 'base', optional: true })
+    expect(passo({ ...CORREDOR, terrainCovers: false }, 'terrain').note).toBe('outside')
+    expect(passo({ ...CORREDOR, planOk: false }, 'parameters').note).toBe('failed')
+    expect(missionGuide({ ...CORREDOR, skipped: ['base'] }).current.key).toBe('export')
+  })
+
+  test('o circular com círculos a mais não tem plano, e o passo diz quantos', () => {
+    expect(feitos(CIRCULAR)).toEqual(['area', 'terrain', 'circles'])
+    const s = { ...CIRCULAR, planOk: false, planError: 'too-many-circles', circles: 4100 }
+    expect(missionGuide(s).current).toMatchObject({
+      key: 'circles',
+      done: false,
+      note: 'tooMany',
+      vars: { n: 4100, max: 2000 },
+    })
+    expect(passo({ ...s, planError: 'invalid-radius' }, 'circles').note).toBe('failed')
+    expect(passo({ ...CIRCULAR, ringValid: false }, 'area').note).toBe('invalid')
+  })
+
+  test('com qualquer estado, cada passo tem título e texto em pt e en', () => {
+    const estado = fc.record({
+      mode: fc.constantFrom('face', 'orbit', 'corridor', 'circular'),
+      hasRing: fc.boolean(),
+      ringValid: fc.boolean(),
+      terrainStatus: fc.constantFrom('idle', 'loading', 'ready', 'error'),
+      terrainCovers: fc.boolean(),
+      planOk: fc.boolean(),
+      planError: fc.constantFrom(null, 'too-many-circles', 'outro'),
+      cameraOk: fc.boolean(),
+      localTerrain: fc.boolean(),
+      clearanceOk: fc.constantFrom(null, true, false),
+      takeoff: fc.constantFrom(
+        null,
+        { mode: 'target' },
+        { mode: 'base', base: { label: 'A' } },
+        { mode: 'base', error: 'terrain-missing' },
+      ),
+      params: fc.record({
+        side: fc.constantFrom('left', 'right'),
+        poiHeightM: fc.constantFrom(0, 10),
+        capture: fc.constantFrom('photo', 'multi'),
+      }),
+      bases: fc.nat(1),
+      blockers: fc.nat(1),
+      exported: fc.boolean(),
+      skipped: fc.subarray(['base', 'clearance']),
+      confirmed: fc.subarray(['faceParams', 'orbitParams', 'takeoff']),
+    })
+    fc.assert(
+      fc.property(estado, (s) => {
+        const g = missionGuide(s)
+        expect(g.finished).toBe(g.current === null)
+        expect(DICT[`guide.${g.steps[0].key}.first`]).toBeTruthy()
+        for (const x of g.steps) {
+          expect(DICT[`guide.${x.key}`], x.key).toBeTruthy()
+          const texto =
+            DICT[`guide.${x.text}.${x.note}`] ??
+            // o único texto em três frases: só na Área
+            (x.text === 'area' && x.note === 'todo' ? null : DICT[`guide.${x.key}.${x.note}`])
+          expect(texto?.pt && texto?.en, `${x.text}.${x.note}`).toBeTruthy()
+          if (x.vars.side) expect(DICT[`guide.side.${x.vars.side}`]).toBeTruthy()
+          // um valor por omissão por confirmar nunca leva o visto
+          if (x.note === 'confirm') expect(x.done).toBe(false)
+        }
+      }),
+    )
+  })
+
+  test('a assinatura muda com a rota e com os blocos, e só há com rota', () => {
+    const params = {
+      name: 'x',
+      waypoints: [
+        [0, 0],
+        [0, 1],
+      ],
+      speed: 5,
+    }
+    const uma = missionSignature(params)
+    expect(missionSignature({ ...params })).toBe(uma)
+    expect(missionSignature({ ...params, speed: 6 })).not.toBe(uma)
+    expect(missionSignature(params, [{ id: 1 }])).not.toBe(uma)
+    expect(missionSignature(null)).toBeNull()
+    expect(missionSignature({ waypoints: [[0, 0]] })).toBeNull()
   })
 })
