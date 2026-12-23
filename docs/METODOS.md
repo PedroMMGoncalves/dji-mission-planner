@@ -2427,8 +2427,10 @@ cada cruzamento de cada voo e avisa acima de um décimo da altura (2 m no
 mínimo).
 
 **Linhas de controlo.** Com N espaçamentos entre elas, a distância é
-$N \cdot s$, sem passar de 1000 m (#147); o número é $\lfloor W / (N s) \rfloor$ (mínimo 1), com $W$ a
-largura da área ao longo das linhas, e ficam centradas nessa largura.
+$N \cdot s$, sem passar de 1000 m (#147); o número é $\lceil W / (N s) - 0{,}1 \rceil$ (mínimo 1), com $W$ a
+largura da área ao longo das linhas, e ficam centradas nessa largura: a
+primeira e a última ficam a 0,55 do intervalo das pontas, no máximo (#180;
+com o arredondamento por defeito, a ponta podia ficar a um intervalo inteiro).
 São voadas no fim, em serpentina, com o mesmo prolongamento das linhas.
 Na divisão por «Linhas» não ficam para os últimos voos: cada voo leva o
 troço de cada linha de controlo que cruza as suas linhas
@@ -2523,6 +2525,12 @@ vizinha acompanha em 30 m. Num varrimento de 1365 planos (rectângulos,
 triângulos, trapézios, formas em L, T e U, áreas estreitas e irregulares),
 38 linhas de 31 120 com 100 m úteis ou mais ficaram sem dois cruzamentos,
 nenhuma em rectângulos.
+
+As posições a um quarto e a três quartos são o ponto de partida: cada troço
+vai para a posição mais próxima da malha das linhas de controlo (sobre ela, a
+meio de dois intervalos ou, numa linha curta, a um quarto deles), se não se
+afastar mais de um quarto do comprimento da linha (#180). Só fica fora da malha
+quando assim a linha não teria os dois cruzamentos, ou no limite de uma faixa.
 
 **Voos.** Na divisão por «Linhas», a sobreposição repete no início de cada
 voo as últimas $k$ linhas do anterior (nunca entre linhas e linhas de
@@ -2636,7 +2644,7 @@ cortadas às linhas que cruza, como nos outros voos, e é esse voo que se
 exporta.
 
 **O que não está testado.** Os 5 a 10 espaçamentos entre linhas de controlo
-(8 por omissão desde #134) e a uma a duas linhas de sobreposição são regras
+(5 por omissão desde #180, 8 antes; com blocos cada voo se nivela pelos seus cruzamentos) e a uma a duas linhas de sobreposição são regras
 práticas: a aplicação
 gera a geometria, não garante que chega para nivelar. A ligação entre
 faixas pela linha de controlo do limite não foi testada com dados reais. O

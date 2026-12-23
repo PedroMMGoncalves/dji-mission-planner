@@ -9088,6 +9088,11 @@ await scenario('magnetometro-desenho', async () => {
     await campo.press('Tab')
   }
   await escreve('mag-control-every', 3)
+  check(
+    'desenho: o intervalo das linhas de controlo diz-se também em metros',
+    /uma a cada \d+ m|one every \d+ m/.test(await page.getByTestId('drawer-voo').innerText()),
+  )
+  await page.screenshot({ path: join(OUT, 'controlo-intervalo.png') })
   await escreve('mag-overlap-lines', 1)
   await label(page, /Linha de referência em todos os voos|Reference line in every flight/).check()
   // tempo fixo por voo no máximo, para a missão não caber num só voo

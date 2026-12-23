@@ -927,7 +927,10 @@ export const CONTROL_SEP_M = 30
  * @param {Array<number|{x: number, ya: number, yb: number}>} xsTie fiadas de
  *   controlo que já existem: o x (a coluna inteira) ou o troço entre ya e yb
  * @param {{minLen: number, endMargin?: number, minSep?: number,
- *   barrier?: ((x: number, y0: number, y1: number) => boolean)|null, tail?: number}} o em graus de x;
+ *   barrier?: ((x: number, y0: number, y1: number) => boolean)|null, tail?: number,
+ *   grid?: {x0: number, step: number}|null}} o em graus de x;
+ *   `grid`: a malha das fiadas regulares; as colunas novas ficam nela, a meio
+ *   ou a um quarto de dois intervalos, sempre que isso dê os cruzamentos (#180);
  *   `barrier`: a coluna x não se pode voar entre y0 e y1 (uma zona a não
  *   sobrevoar mais estreita do que o espaçamento, #143); `tail`, em graus de y,
  *   o que a coluna voa para lá das linhas dos extremos
@@ -936,7 +939,7 @@ export const CONTROL_SEP_M = 30
 export function extraControlColumns(
   rows,
   xsTie,
-  { minLen, endMargin = 0, minSep = 0, barrier = null, tail = 0 },
+  { minLen, endMargin = 0, minSep = 0, barrier = null, tail = 0, grid = null },
 ) {
   const segs = []
   rows.forEach(([y, list], row) => {
@@ -988,8 +991,19 @@ export function extraControlColumns(
       // estão desalinhadas e tentam-se outras posições (#106)
       const quarters = [1 / 4, 3 / 4].map((k) => s.xa + L * k).sort((p, q) => dist(q) - dist(p))
       const others = [1 / 2, 1 / 8, 7 / 8, 3 / 8, 5 / 8].map((k) => s.xa + L * k)
+      // na malha: a posição mais próxima de cada quarto, se não se afastar
+      // dele mais de um quarto da linha nem ficar a menos disso da fiada que
+      // já a cruza
+      // (a meio de dois intervalos; numa linha curta, a um quarto deles)
+      const onGrid = (grid?.step > 0 ? [grid.step / 2, grid.step / 4] : []).flatMap((g) =>
+        quarters
+          .map((q) => ({ q, x: grid.x0 + Math.round((q - grid.x0) / g) * g }))
+          .filter(({ q, x }) => Math.abs(x - q) <= L / 4)
+          .map(({ x }) => x)
+          .filter((x) => s.hits.length === 0 || dist(x) >= L / 4),
+      )
       let done = false
-      for (const x of [...quarters, ...others]) {
+      for (const x of [...onGrid, ...quarters, ...others]) {
         if (!inside(s, x) || !spread(s, x)) continue
         const run = runFor(s, x)
         // uma coluna que cruze uma só linha não é linha de controlo
@@ -1394,18 +1408,24 @@ export function generateFlightLines(ring, options) {
   // LiDAR no pós-processamento. Recebe o mesmo overshoot das faixas.
   // Com `tieEveryM` são várias (linhas de controlo de um levantamento
   // geofísico): uma a cada `tieEveryM` metros, centradas na largura da
-  // área, voadas em serpentina a partir da mais próxima do fim das faixas.
+  // área e até às pontas (nenhuma a mais de 0,55 do intervalo da primeira ou
+  // da última, #180), voadas em serpentina a partir da mais próxima do fim
+  // das faixas.
   let tieStartLine = null
   if (tieLine) {
     const xC = (minX + maxX) / 2
     let xsTie = [xC]
+    // a malha das linhas de controlo, para os troços acrescentados (#180)
+    let tieGrid = null
     if (Number.isFinite(tieEveryM) && tieEveryM > 0) {
       const widthM = turf.distance([minX, midLatRot], [maxX, midLatRot], { units: 'meters' })
-      // 1 % de folga: uma largura de 999,99 m leva as mesmas linhas que 1000
-      const nTie = Math.max(1, Math.floor(widthM / tieEveryM + 0.01))
+      // um décimo de intervalo de folga: uma linha de controlo em cima da
+      // ponta da área não cruzava nada
+      const nTie = Math.max(1, Math.ceil(widthM / tieEveryM - 0.1))
       if (nTie > MAX_LINES) return { error: 'too-many-lines', nLines: nTie }
       const stepX = tieEveryM / metersPerDegLon(midLatRot)
       xsTie = Array.from({ length: nTie }, (_, i) => xC + (i - (nTie - 1) / 2) * stepX)
+      tieGrid = { x0: xsTie[0], step: stepX }
     }
     xsTie = nudgeAway(
       xsTie,
@@ -1538,6 +1558,7 @@ export function generateFlightLines(ring, options) {
         minLen: CONTROL_MIN_M * perM,
         endMargin: mX,
         minSep: CONTROL_SEP_M * perM,
+        grid: tieGrid,
         barrier: keepRings.length
           ? (x, y0, y1) => blocked(x).some(([u, v]) => v > y0 && u < y1)
           : null,

@@ -394,6 +394,11 @@ export function cutIntoStrips(
       }
       close()
     }
+    // a malha das linhas de controlo: a mais comprida é sempre das regulares
+    const main = columns
+      .slice(0, ties.length)
+      .reduce((a, c) => (!a || c.yb - c.ya > a.yb - a.ya ? c : a), null)
+    const grid = main ? { x0: main.x, step: tieEveryM } : null
     // e, faixa a faixa, os pedaços com menos de dois cruzamentos
     for (const list of byStrip) {
       const lanes = lanesOf(list)
@@ -415,6 +420,7 @@ export function cutIntoStrips(
           minLen: CONTROL_MIN_M - 0.1,
           endMargin: CONTROL_END_MARGIN_M - 0.1,
           minSep: CONTROL_SEP_M,
+          grid,
           barrier,
           tail,
         },

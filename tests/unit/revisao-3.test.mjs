@@ -105,10 +105,17 @@ describe('#155: controlo, ligação e bateria do levantamento magnético', () =>
       [rect(800, 400), 40, 10, 110],
       [rect(1000, 400), 40, 8, 70],
     ]) {
-      const params = { altitude: 40, manualSpacing: sp, speed, angle, magReferenceLine: true }
+      const params = {
+        altitude: 40,
+        manualSpacing: sp,
+        speed,
+        angle,
+        magReferenceLine: true,
+        magControlEvery: 8,
+      }
       const time = (m) => flightOwnS(m.blocks[0]) + m.blocks[0].selfTransitS
       const whole = time(survey(pts, { battery: 300, split: { mode: 'lines' }, params }))
-      for (const f of [0.98, 0.96, 0.94, 0.92]) {
+      for (const f of [0.99, 0.98, 0.97, 0.96, 0.95, 0.94, 0.93, 0.92, 0.91]) {
         const m = survey(pts, { battery: (whole * f) / 60, split: { mode: 'lines' }, params })
         if (!m.blocks[0].clipped) continue
         clipped += 1
