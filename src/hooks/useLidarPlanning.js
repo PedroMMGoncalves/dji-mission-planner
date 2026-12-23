@@ -27,7 +27,7 @@ export function useLidarPlanning({ hw, areaParams, geom, terrainState, area, bas
     applySettings,
   } = geom
   const { terrain, terrainCovers, terrainFollow } = terrainState
-  const { planOk, blocks, blockRefs, reference, terrainResult } = area
+  const { planOk, blocks, blockRefs, reference, terrainResult, zones } = area
   const isLidar = sensor.type === 'lidar'
   const loaded = isLidar && terrain.status === 'ready' && terrainCovers ? terrain.data : null
   // em malha: a cobertura refaz-se a cada parâmetro, e as cotas são as mesmas
@@ -92,7 +92,7 @@ export function useLidarPlanning({ hw, areaParams, geom, terrainState, area, bas
               bases,
               disabledTiles,
             },
-            equipment: { zoneRadiusM, vlosM },
+            equipment: { zoneRadiusM, vlosM, zones },
             terrain: ground && loaded,
             ground,
             terrainFollow,
@@ -117,6 +117,7 @@ export function useLidarPlanning({ hw, areaParams, geom, terrainState, area, bas
       disabledTiles,
       zoneRadiusM,
       vlosM,
+      zones,
       loaded,
       ground,
       terrainFollow,

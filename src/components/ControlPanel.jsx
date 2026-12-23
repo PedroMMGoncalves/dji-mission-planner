@@ -1902,6 +1902,7 @@ export default function ControlPanel({
             hw={hw}
             areaParams={areaParams}
             geom={geom}
+            terrainState={terrainState}
             area={area}
             bases={bases}
             ops={ops}

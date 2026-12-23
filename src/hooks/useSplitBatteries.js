@@ -13,11 +13,15 @@ import { isLineSurvey } from '../mission/magnetometer.js'
 /** Espera (ms) sem mexer nos parâmetros antes de calcular o mínimo. */
 const SETTLE_MS = 350
 
-export function useSplitBatteries({ hw, areaParams, geom, area, bases, active }) {
+export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, bases, active }) {
   const { drone, payloadTuning, custom, batteryMin, vlosM, zoneConfig, sensor } = hw
   const { rawParams } = areaParams
   const { ring, holes, gridCells, split, tileSel, disabledTiles, activeCells } = geom
   const { planOk, blocks, baseLayout, zones } = area
+  // com o seguimento de terreno, os voos da comparação contam o relevo como os
+  // do plano (#178); o mínimo fica em planta, que é sempre menos
+  const { terrainFollow, terrainCovers } = terrainState
+  const terrain = terrainFollow.enabled && terrainCovers ? terrainState.terrain.data : null
   const measured = isLineSurvey(sensor.type)
   const mode = split.mode
 
@@ -63,7 +67,14 @@ export function useSplitBatteries({ hw, areaParams, geom, area, bases, active })
 
   /* ---------------------------- comparação ---------------------------- */
   const selection = disabledTiles?.size > 0 ? tileSel : null
-  const cmpKey = useMemo(() => ({ project, ctx, selection }), [project, ctx, selection])
+  const cmpKey = useMemo(
+    () => ({
+      project: { ...project, terrainFollow },
+      ctx: { ...ctx, terrain },
+      selection,
+    }),
+    [project, ctx, selection, terrain, terrainFollow],
+  )
   const [cmp, setCmp] = useState(() => ({
     key: /** @type {any} */ (null),
     modes: /** @type {string[]} */ ([]),

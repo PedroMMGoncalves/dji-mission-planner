@@ -14,6 +14,8 @@ import { distanceM } from '../../src/mission/takeoffZones.js'
 import { flownStats, reliefRouteFor, withReliefTimes } from '../../src/mission/reliefTimes.js'
 import { planTerrainFollow, terrainFollowOptions } from '../../src/mission/terrainFollow.js'
 import { planBlocks } from '../../src/mission/blocks.js'
+import { planSplit } from '../../src/mission/batteryPlan.js'
+import { densityProposal, planLidar } from '../../src/mission/lidarProposal.js'
 import { longestEdgeBearing, stripRouteStats } from '../../src/utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 
@@ -62,6 +64,17 @@ const totals = (r, bases, radiusM = 100) => {
   })
   return r.blocks.map((b) => flightOwnS(b) + L.byBlock[b.id].transitS)
 }
+
+/** Relevo ondulado: amplitude `h` e comprimento de onda `w` (m). */
+const waves = (h, w) => ({
+  resolutionM: 30,
+  verticalDatum: {},
+  elevationAt: (lon, lat) =>
+    200 +
+    (h / 2) *
+      Math.sin((2 * Math.PI * (lon - O[0]) * KX) / w) *
+      Math.cos((2 * Math.PI * (lat - O[1]) * M_PER_DEG_LAT) / w),
+})
 
 /** Área irregular com 3 a 8 vértices. */
 const blob = (rnd, size) => {
@@ -315,15 +328,6 @@ describe('bases do corte e da disposição', () => {
 
 describe('tempo com o relevo', () => {
   /** Ondas de `h` metros, de crista a crista a `w` metros. */
-  const waves = (h, w) => ({
-    resolutionM: 30,
-    verticalDatum: {},
-    elevationAt: (lon, lat) =>
-      200 +
-      (h / 2) *
-        Math.sin((2 * Math.PI * (lon - O[0]) * KX) / w) *
-        Math.cos((2 * Math.PI * (lat - O[1]) * M_PER_DEG_LAT) / w),
-  })
   const follow = { enabled: true, tolerance: 5 }
   const ring = [P(0, 0), P(2000, 0), P(2000, 1500), P(0, 1500)]
   const params = { altitude: 100, speed: 10, angle: 90 }
@@ -483,4 +487,57 @@ describe('tempo com o relevo', () => {
     const other = planTerrainFollow(terrain, r.planOk, { ...o, refElev: 150, full })
     expect(other.waypoints[0][2]).toBeCloseTo(full.waypoints[0][2] + 20, 6)
   })
+})
+
+describe('a comparação das divisões e as propostas do LiDAR contam o mesmo relevo (#177, #175)', () => {
+  const terrain = waves(120, 600)
+  const n = {
+    drone: { aircraftId: 'M400', payloadId: 'L3' },
+    ring: [P(0, 0), P(2400, 0), P(2400, 1500), P(0, 1500)],
+    bases: [{ id: 'a', label: 'A', point: P(0, 0), radiusM: null }],
+    params: { ...DEFAULT_PARAMS, altitude: 80, speed: 8, angle: 90 },
+    split: { ...DEFAULT_SPLIT, mode: 'lines' },
+    terrainFollow: { enabled: true, tolerance: 2 },
+  }
+  // uma zona encolhida pelo relevo: também entra no trânsito do corte
+  const zones = { a: { radiusM: 20, refElev: 60 } }
+  const at = (min, opts) =>
+    planMissionFromProject({ ...n, battery: { usefulMin: min } }, { vlosM: 1000, zones, ...opts })
+  // tempos úteis em que o relevo muda o número de voos
+  const mins = Array.from({ length: 30 }, (_, i) => 20 + i / 2).filter(
+    (m) => at(m, { terrain }).blocks.length > at(m).blocks.length,
+  )
+
+  test('comparar dá os voos do plano com o relevo', () => {
+    // e outros em que o muda a zona encolhida
+    const byZone = Array.from({ length: 30 }, (_, i) => 20 + i / 2).filter(
+      (m) => at(m, { terrain }).blocks.length !== at(m, { terrain, zones: {} }).blocks.length,
+    )
+    expect(mins.length).toBeGreaterThan(0)
+    expect(byZone.length).toBeGreaterThan(0)
+    for (const min of [...mins.slice(0, 4), ...byZone.slice(0, 2)])
+      expect(
+        planSplit({ ...n, battery: { usefulMin: min } }, 'lines', { vlosM: 1000, zones, terrain })
+          .use.flights,
+      ).toBe(at(min, { terrain }).blocks.length)
+  }, 60000)
+
+  test('apertar e a densidade pretendida dizem os voos com o relevo', () => {
+    for (const min of mins.slice(0, 2)) {
+      const ctx = {
+        project: { ...n, battery: { usefulMin: min } },
+        equipment: { vlosM: 1000, zones },
+        terrain,
+        terrainFollow: n.terrainFollow,
+        refElev: null,
+      }
+      expect(planLidar(ctx).flights).toBe(at(min, { terrain }).blocks.length)
+      const p = densityProposal(ctx, 400)
+      expect(p.flightsNow).toBe(at(min, { terrain }).blocks.length)
+      const applied = { ...n, battery: { usefulMin: min }, params: { ...n.params, ...p.patch } }
+      expect(p.flights).toBe(
+        planMissionFromProject(applied, { vlosM: 1000, zones, terrain }).blocks.length,
+      )
+    }
+  }, 120000)
 })
