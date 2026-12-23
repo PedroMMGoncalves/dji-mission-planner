@@ -324,8 +324,13 @@ const BASE_DICT = {
   },
   'stats.density': { pt: 'Densidade LiDAR', en: 'LiDAR density' },
   'stats.densityHint': {
-    pt: 'Média na área, PRR ÷ (velocidade × espaçamento), com o PRR (taxa de repetição de impulsos) de retorno único — conservador; com retornos múltiplos aumenta. Entre parênteses: o mínimo de uma só passagem, PRR ÷ (velocidade × largura de varrimento).',
-    en: 'Area mean, PRR ÷ (speed × line spacing), using the single-return PRR (pulse repetition rate) — conservative; multiple returns raise it. In parentheses: the single-pass minimum, PRR ÷ (speed × swath).',
+    pt: 'Média na área, PRR ÷ (velocidade × espaçamento), com as grelhas todas somadas e o PRR (taxa de repetição de impulsos) de retorno único — conservador; com retornos múltiplos aumenta. Não muda com a altura.',
+    en: 'Area mean, PRR ÷ (speed × line spacing), with every grid added up and the single-return PRR (pulse repetition rate) — conservative; multiple returns raise it. It does not change with height.',
+  },
+  'stats.densityMin': { pt: 'Densidade mínima', en: 'Minimum density' },
+  'stats.densityMinHint': {
+    pt: 'Onde só passa uma linha de cada grelha, PRR ÷ (velocidade × largura de varrimento). Com o relevo carregado, do sítio onde a faixa é mais larga ao mais estreito.',
+    en: 'Where only one line of each grid passes, PRR ÷ (speed × swath). With terrain loaded, from the place where the swath is widest to the narrowest.',
   },
   'stats.footprint': { pt: 'Pegada no solo', en: 'Ground footprint' },
   'stats.swath': { pt: 'largura {v} m', en: 'swath {v} m' },

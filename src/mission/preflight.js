@@ -7,6 +7,7 @@
  * para desactivar o botão.
  */
 import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
+import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
 import { selfTransitM } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import {
@@ -625,6 +626,8 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   tempo por voo, e a versão do WPML do KMZ contra a do ficheiro de referência
  * @param {{minRangeM: number, altitudeM: number}|null} [c.lidarRange] distância mínima de
  *   detecção do LiDAR e a altura de voo
+ * @param {import('./lidarCoverage.js').LidarCoverage|null} [c.lidarCoverage] o que o LiDAR varre
+ *   sobre o relevo (#175)
  * @returns {Array<{level: 'block'|'warn'|'info', code: string, params: object}>}
  */
 export function preflightArea(c) {
@@ -690,6 +693,7 @@ export function preflightArea(c) {
       }),
     )
   }
+  out.push(...lidarCoverageItems(c))
   // arrastamento por movimento acima de um pixel a 1/500 s
   const slow = Array.isArray(c.blur)
     ? c.blur.find((b) => Math.abs(b.exposureS - 1 / 500) < 1e-9)
@@ -1088,6 +1092,37 @@ function magDesignItems(m) {
   else if (cal?.on)
     out.push(item('info', 'mag-cal', { side: round1(cal.sideM), h: round1(cal.heightM) }))
   return out
+}
+
+/**
+ * O que o LiDAR varre sobre o relevo (#175, lidarCoverage.js): chão por varrer
+ * dentro da área bloqueia, entre linhas ou só na orla; sem falhas, a
+ * sobreposição lateral abaixo do mínimo no pior ponto avisa.
+ */
+function lidarCoverageItems(c) {
+  const v = c.lidarCoverage
+  if (!v?.gap && !v?.low) return []
+  const spot = v.gap ? v.gapAt : v.worst
+  const where = {
+    agl: spot.aglM == null ? '—' : Math.round(spot.aglM),
+    lat: spot.at[1].toFixed(5),
+    lon: spot.at[0].toFixed(5),
+  }
+  if (v.low)
+    return [
+      item('warn', 'lidar-overlap-low', {
+        ...where,
+        pct: Math.max(0, Math.floor(v.worst.pct)),
+        min: MIN_LIDAR_SIDE_OVERLAP_PCT,
+      }),
+    ]
+  const m2 = v.innerM2 + v.edgeM2
+  const gap = {
+    ...where,
+    area: m2 < 1000 ? `${Math.round(m2)} m²` : `${(m2 / 10000).toFixed(1)} ha`,
+    w: Math.round(v.gapAt.widthM),
+  }
+  return [v.inner ? item('block', 'lidar-gap', gap) : item('block', 'lidar-gap-edge', gap)]
 }
 
 /** LiDAR com distância mínima de detecção: aviso quando se voa abaixo dela. */

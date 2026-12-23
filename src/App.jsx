@@ -30,6 +30,7 @@ import { useDayOperation } from './hooks/useDayOperation.js'
 import { useMissionOps } from './hooks/useMissionOps.js'
 import { useRouteChecks } from './hooks/useRouteChecks.js'
 import { usePreflight } from './hooks/usePreflight.js'
+import { useLidarPlanning } from './hooks/useLidarPlanning.js'
 import { usePreflightActions } from './hooks/usePreflightActions.js'
 import { useActiveRoute } from './hooks/useActiveRoute.js'
 import { useAreaGeometry } from './hooks/useAreaGeometry.js'
@@ -574,6 +575,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     exportBaseName,
   } = area
 
+  // LiDAR sobre o relevo: a cobertura, a densidade e as propostas
+  const lidar = useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases })
+
   /* --------------- Modo circular (circlegrammetry) -------------------- */
   // Sobre o mesmo poligono da area: herda o relevo, a cota de referencia e
   // o seguimento de terreno; a geometria e os blocos sao proprios.
@@ -849,6 +853,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     area,
     circular,
     ops,
+    lidarCoverage: lidar.coverage,
     viewshedState,
     routeView,
     safetyChecks,
@@ -865,6 +870,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     missionMode,
     terrainState,
     geom,
+    lidar,
     setMode,
     setWpmlVersion,
     onLeaveDay: () => day.setOpen(false),
@@ -1253,6 +1259,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
                 reveal={reveal}
                 hw={hw}
                 areaParams={areaParams}
+                lidar={lidar}
                 geom={geom}
                 area={area}
                 terrainState={terrainState}
@@ -1370,6 +1377,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           inspect={inspect}
           geom={geom}
           area={area}
+          pointDensity={lidar.pointDensity}
           circular={circular}
           ops={ops}
           viewshedState={viewshedState}
@@ -1445,6 +1453,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
         terrainState={terrainState}
         corridorOnTerrain={corridorOnTerrain}
         area={area}
+        pointDensity={lidar.pointDensity}
         circular={circular}
         baseActions={baseActions}
         routeView={routeView}

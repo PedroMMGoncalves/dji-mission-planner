@@ -40,6 +40,10 @@ export default {
     pt: 'Ligar «Seguir terreno»',
     en: 'Turn on “Follow terrain”',
   },
+  'preflight.act.tightenLines': {
+    pt: 'Apertar as linhas para {s} m ({cost})',
+    en: 'Tighten the lines to {s} m ({cost})',
+  },
   'preflight.act.splitBlocks': {
     pt: 'Mudar a divisão para «Blocos»',
     en: 'Change the split to “Blocks”',
@@ -549,6 +553,18 @@ export default {
   'preflight.mag-time-model': {
     pt: 'Tempos pelo modelo medido em voo: comprimento das linhas à velocidade de cruzeiro, {turn} s por mudança de linha e {fixed} min fixos por voo (descolagem e aterragem), mais o trânsito à base. Cada linha prolonga-se {over} m ({cut} s) em cada extremo, para o corte do processamento.',
     en: 'Times from the model measured in flight: line length at cruise speed, {turn} s per line change and {fixed} min fixed per flight (take-off and landing), plus the transit to the base. Each line is extended {over} m ({cut} s) at each end, for the processing cut.',
+  },
+  'preflight.lidar-gap': {
+    pt: 'Fica chão por varrer entre linhas: {area}. A maior falha tem {w} m de largura, em {lat}, {lon}, onde a rota passa a {agl} m do terreno e a faixa não chega à linha seguinte.',
+    en: 'Ground is left unscanned between lines: {area}. The widest gap is {w} m, at {lat}, {lon}, where the route is {agl} m above the terrain and the swath does not reach the next line.',
+  },
+  'preflight.lidar-gap-edge': {
+    pt: 'Fica chão por varrer na orla da área: {area}. Uma linha acaba no contorno e a faixa da vizinha não chega ao canto; a maior falha tem {w} m de largura, em {lat}, {lon}, com a rota a {agl} m do terreno.',
+    en: 'Ground is left unscanned along the edge of the area: {area}. A line ends at the outline and the swath of the next one does not reach the corner; the widest gap is {w} m, at {lat}, {lon}, with the route {agl} m above the terrain.',
+  },
+  'preflight.lidar-overlap-low': {
+    pt: 'Sobreposição lateral do LiDAR de {pct} % no pior ponto, em {lat}, {lon}, onde a rota passa a {agl} m do terreno; o mínimo é {min} %.',
+    en: 'LiDAR side overlap of {pct} % at the worst point, at {lat}, {lon}, where the route is {agl} m above the terrain; the minimum is {min} %.',
   },
   'preflight.lidar-too-low': {
     pt: 'Voo a {alt} m, abaixo da distância mínima de detecção do LiDAR ({min} m): os retornos mais próximos perdem-se.',

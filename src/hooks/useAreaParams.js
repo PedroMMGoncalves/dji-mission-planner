@@ -12,7 +12,13 @@ import { MISSION_PRESETS } from '../data/drones.js'
 import { DEFAULT_PARAMS, clampParam } from '../mission/defaults.js'
 import { triggerInterval } from '../mission/triggerInterval.js'
 import { sensorParams } from '../mission/magnetometer.js'
-import { computeFootprint, computeGSD, lidarPointDensity, lineSpacing } from '../utils/geo.js'
+import {
+  computeFootprint,
+  computeGSD,
+  lidarPasses,
+  lidarPointDensity,
+  lineSpacing,
+} from '../utils/geo.js'
 
 export function useAreaParams({
   aircraftRef,
@@ -111,7 +117,9 @@ export function useAreaParams({
     [sensor, params.altitude, gsdPitch],
   )
 
-  // densidade de pontos LiDAR no solo (T2.1) — só para payloads com PRR
+  // densidade de pontos LiDAR no solo (T2.1) — só para payloads com PRR; as
+  // grelhas da dupla grelha somam-se (#176)
+  const passes = lidarPasses(params)
   const pointDensity = useMemo(
     () =>
       sensor.type === 'lidar' && payload.maxPrr
@@ -120,9 +128,10 @@ export function useAreaParams({
             speed: speed,
             swathM: footprint.across,
             spacingM: spacing,
+            passes,
           })
         : null,
-    [sensor.type, payload, speed, footprint, spacing],
+    [sensor.type, payload, speed, footprint, spacing, passes],
   )
 
   // intervalo entre fotos abaixo do que o obturador consegue?

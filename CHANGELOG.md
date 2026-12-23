@@ -44,6 +44,27 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - No Corredor, na Face e na Órbita, os conjuntos de baterias
   necessários mostravam os que a equipa tem, quando estavam na Configuração.
 
+### Adicionado (LiDAR: cobertura e densidade, #175, #176)
+
+- **O preflight mede o que o LiDAR varre sobre o relevo**, na área, com o
+  Mapper+, a L3 e um LiDAR próprio. Chão por varrer entre linhas ou na orla
+  bloqueia a exportação, com o sítio, a largura da falha e a altura sobre o
+  terreno; uma sobreposição lateral abaixo de 20 % no pior ponto avisa. A L3 a
+  50 m com 50 % deixava chão por varrer onde o terreno sobe 30 m, sem aviso.
+- **O item tem dois botões**: «Ligar «Seguir terreno»» e «Apertar as linhas
+  para N m», com os voos que custa e os de agora. Só aparecem quando tiram o
+  item, e apertar desfaz-se com Ctrl+Z.
+- **Densidade pretendida**: escreve-se em pts/m² e o painel propõe a velocidade
+  e o espaçamento que a dão com menos voos, sem deixar chão por varrer. Na L3
+  diz também quando outra taxa de impulsos serve melhor. Só o botão aplica.
+- As métricas e o relatório mostram a **densidade mínima**, do sítio mais baixo
+  ao mais alto do relevo.
+
+### Corrigido (LiDAR, #176)
+
+- **Em dupla grelha a densidade contava uma só passagem**: o Mapper+ a 80 m e
+  10 m/s mostrava 425 pts/m² em vez de 850.
+
 ### Alterado (Face, Órbita, Corredor e Circular, #169, #171)
 
 - **Circular: com círculos a mais, o cartão «Círculos» propõe o menor raio

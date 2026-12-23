@@ -11,6 +11,7 @@ import {
   PLACES,
   PREFLIGHT_ACTIONS,
   preflightAction,
+  preflightActionsFor,
   resolvePlace,
 } from '../../src/mission/preflightActions.js'
 
@@ -103,6 +104,22 @@ describe('preflightAction', () => {
   test('dividir por «Blocos» não se oferece numa área em células importadas', () => {
     expect(act('mag-cal-cells', { canSplitBlocks: true })).toEqual({ do: 'split-blocks' })
     expect(act('mag-cal-cells').place.card).toBe('divisao')
+  })
+
+  test('a cobertura do LiDAR tem dois botões, e só os que agora se podem fazer (#175)', () => {
+    const all = (code, c = {}) =>
+      preflightActionsFor({ code }, { missionMode: 'area', ...c }).map((a) => a.do)
+    const both = { canFollowTerrain: true, canTightenLines: true }
+    expect(all('lidar-gap', both)).toEqual(['follow-terrain', 'tighten-lines'])
+    expect(all('lidar-overlap-low', both)).toEqual(['follow-terrain', 'tighten-lines'])
+    expect(all('lidar-gap-edge', both)).toEqual(['tighten-lines', 'follow-terrain'])
+    expect(all('lidar-gap', { canTightenLines: true })).toEqual(['tighten-lines'])
+    expect(all('lidar-gap', { canFollowTerrain: true })).toEqual(['follow-terrain'])
+    // nenhum resolve: leva aos parâmetros de voo
+    expect(act('lidar-gap').place).toMatchObject({ card: 'voo', mode: 'area' })
+    // e os outros itens continuam com um, ou nenhum
+    expect(all('no-base')).toEqual(['mark-base'])
+    expect(all('heights-relative')).toEqual([])
   })
 
   test('a versão do WPML é a que o item pede, se a aplicação a escreve', () => {

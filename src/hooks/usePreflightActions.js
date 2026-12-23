@@ -1,16 +1,19 @@
 /**
  * As acções dos itens do preflight (src/mission/preflightActions.js) ligadas
- * ao estado: para cada item, o rótulo do botão e o que o clique faz. `leaves`
+ * ao estado: para cada item, o rótulo de cada botão e o que o clique faz. `leaves`
  * diz para onde a acção leva — o mapa ou o painel —, e a lista, que ficaria
  * por cima, fecha-se. Nada corre sem o clique.
  */
-import { preflightAction } from '../mission/preflightActions.js'
+import { proposalCost } from '../mission/lidarProposal.js'
+import { preflightActionsFor } from '../mission/preflightActions.js'
 
 export function usePreflightActions({
   t,
   missionMode,
   terrainState,
   geom,
+  // a cobertura do LiDAR: o que a resolve e o que o aplica (useLidarPlanning)
+  lidar,
   setMode,
   setWpmlVersion,
   onLeaveDay,
@@ -26,9 +29,7 @@ export function usePreflightActions({
     canSplitBlocks: missionMode === 'area' && !geom.gridCells,
   }
   /** @returns {{label: string, onClick: () => void, leaves?: 'map'|'panel'}|null} */
-  return (item) => {
-    const a = preflightAction(item, context)
-    if (!a) return null
+  const button = (a) => {
     switch (a.do) {
       case 'open': {
         const place = t(a.place.title)
@@ -54,6 +55,17 @@ export function usePreflightActions({
           label: t('preflight.act.followTerrain'),
           onClick: () => setTerrainFollow((f) => ({ ...f, enabled: true })),
         }
+      case 'tighten-lines': {
+        const p = lidar.advice.tighten()
+        const cost = proposalCost(p)
+        return {
+          label: t('preflight.act.tightenLines', {
+            s: p.spacingM.toFixed(1),
+            cost: t(cost.key, cost.params),
+          }),
+          onClick: () => lidar.apply(p.patch),
+        }
+      }
       case 'split-blocks':
         return {
           label: t('preflight.act.splitBlocks'),
@@ -87,5 +99,17 @@ export function usePreflightActions({
       default:
         return null
     }
+  }
+  return (item) => {
+    // os itens da cobertura só oferecem o que os tira, verificado com o plano
+    const cover = /^lidar-(gap|overlap)/.test(item.code) ? lidar.advice : null
+    const c = cover
+      ? {
+          ...context,
+          canFollowTerrain: context.canFollowTerrain && cover.follows(),
+          canTightenLines: Boolean(cover.tighten()),
+        }
+      : context
+    return preflightActionsFor(item, c).map(button).filter(Boolean)
   }
 }

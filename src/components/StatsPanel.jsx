@@ -50,6 +50,16 @@ export function fmtClock(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
 
+/**
+ * O mínimo de pontos no chão (lidarPointDensity): com o relevo, do sítio onde
+ * a faixa é mais larga ao mais estreito.
+ * @param {{minimum: number, range?: number[]}} d
+ */
+export function densityMinimumText(d) {
+  const [lo, hi] = d.range ?? [d.minimum, d.minimum]
+  return rangeText(lo, hi, Math.round)
+}
+
 const TONE = { ok: '', near: 'text-amber-300', over: 'text-red-300' }
 const BAR = { ok: 'bg-sky-400', near: 'bg-amber-500', over: 'bg-red-400' }
 
@@ -287,12 +297,20 @@ export default function StatsPanel({
 
         <Group title={t('stats.groupQuality')} first>
           {density != null ? (
-            <Row
-              label={t('stats.density')}
-              value={`${density} pts/m²`}
-              extra={` (${Math.round(pointDensity.single)})`}
-              hint={t('stats.densityHint')}
-            />
+            <>
+              <Row
+                testId="stats-density"
+                label={t('stats.density')}
+                value={`${density} pts/m²`}
+                hint={t('stats.densityHint')}
+              />
+              <Row
+                testId="stats-density-min"
+                label={t('stats.densityMin')}
+                value={`${densityMinimumText(pointDensity)} pts/m²`}
+                hint={t('stats.densityMinHint')}
+              />
+            </>
           ) : gridMode ? (
             !omit(gsd) && (
               <Row

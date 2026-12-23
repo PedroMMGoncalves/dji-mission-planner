@@ -168,11 +168,14 @@ function ActionButton({ action, onLeave, className = '' }) {
   )
 }
 
-/** Um item sozinho: a frase de sempre, e o botão da acção que houver. */
+/** As acções de um item, sempre em lista: nenhuma, uma ou várias. */
+const actionsOf = (actionFor, item) => actionFor?.(item) ?? []
+
+/** Um item sozinho: a frase de sempre, e os botões das acções que houver. */
 function Item({ item, actionFor = null, onLeave = null, tone }) {
   const t = useT()
   const s = LEVEL[tone] ?? LEVEL.info
-  const action = actionFor?.(item)
+  const actions = actionsOf(actionFor, item)
   return (
     <li
       data-level={item.level}
@@ -182,20 +185,22 @@ function Item({ item, actionFor = null, onLeave = null, tone }) {
       <s.Icon className={`mt-0.5 h-4 w-4 flex-none ${s.icon}`} />
       <span className="min-w-0">
         {t(`preflight.${item.code}`, item.params)}
-        {action && <ActionButton action={action} onLeave={onLeave} className="mt-2 block" />}
+        {actions.map((a) => (
+          <ActionButton key={a.label} action={a} onLeave={onLeave} className="mt-2 block" />
+        ))}
       </span>
     </li>
   )
 }
 
 /**
- * Os itens do mesmo código: o título, a parte comum, o botão (um só, a acção
- * é a mesma em todos) e uma linha por item.
+ * Os itens do mesmo código: o título, a parte comum, os botões (uma só vez, as
+ * acções são as mesmas em todos) e uma linha por item.
  */
 function Group({ group, baseColors, actionFor = null, onLeave = null }) {
   const t = useT()
   const s = LEVEL[group.level]
-  const action = actionFor?.(group.items[0])
+  const actions = actionsOf(actionFor, group.items[0])
   const title = t(`preflight.group.${group.code}`, { count: group.items.length })
   const columns = group.cols.map((col) => ({
     key: col,
@@ -239,9 +244,14 @@ function Group({ group, baseColors, actionFor = null, onLeave = null }) {
               {t(`preflight.groupNote.${group.code}`, group.items[0].params)}
             </p>
           )}
-          {action && (
-            <ActionButton action={action} onLeave={onLeave} className={`mt-2 block ${s.note}`} />
-          )}
+          {actions.map((a) => (
+            <ActionButton
+              key={a.label}
+              action={a}
+              onLeave={onLeave}
+              className={`mt-2 block ${s.note}`}
+            />
+          ))}
         </div>
       </div>
       <Table bare tone={group.level} label={title} columns={columns} rows={rows} />
@@ -270,8 +280,8 @@ export { Group as PreflightGroup, Item as PreflightItem }
  * mesmo com o cabeçalho partido em duas linhas). `onClose(focoNaPastilha)`
  * fecha-a: no ✕ e com Esc, que é dela antes da gaveta e da base
  * seleccionada (com uma janela aberta, `inactive`, o Esc é da janela).
- * `actionFor(item)`, opcional, dá o botão de um item (`{label, onClick,
- * leaves}`, ou null). As notas vêm fechadas, com a contagem à vista; os
+ * `actionFor(item)`, opcional, dá os botões de um item (uma lista de `{label,
+ * onClick, leaves}`). As notas vêm fechadas, com a contagem à vista; os
  * bloqueios e os avisos estão sempre abertos. `baseColors`, `{ [rótulo]:
  * cor }`, pinta as bases das tabelas.
  */

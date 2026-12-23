@@ -130,19 +130,128 @@ Densidade LiDAR (pontos/m²), com a PRR de retorno único como valor
 conservador e distribuição uniforme no swath:
 
 ```
-single  = PRR / (v · across)     mínimo: uma só passagem
-mean    = PRR / (v · spacing)    média na área (cada ponto do chão é
-                                 varrido por across/spacing passagens)
+single  = PRR / (v · across)     uma só passagem
+mean    = n · PRR / (v · spacing)  média na área (cada ponto do chão é
+                                 varrido por across/spacing passagens de
+                                 cada grelha)
+minimum = n · single             uma passagem de cada grelha
 overlap = 2 · single             banda de duas passagens (só coincide
                                  com a média a 50 % de sobreposição)
+n = 1; 2 em dupla grelha; 3 com a passagem nadir
 ```
 
-O painel mostra `mean (single)`. Até Outubro de 2026 mostrava `single
-(overlap)`: a 70 % de sobreposição o valor entre parênteses ficava 40 %
-abaixo da média real, e a 30 % acima dela (M2-G11).
+O feixe do LiDAR aponta sempre a pique: a passagem nadir repete a primeira
+grelha e conta como mais uma. A fiada de amarração não entra (é uma linha).
+Até Dezembro de 2026 a média contava uma só grelha, e em dupla grelha saía
+metade: o Mapper+ a 80 m, 10 m/s e 50 % mostrava 425 em vez de 850 (#176).
+
+A média não muda com a altura: com a faixa mais larga cada passagem rende
+menos, mas passam mais. O que muda com o relevo é o mínimo, que se mostra como
+intervalo, com a faixa mais larga e a mais estreita medidas sobre a área (ver
+a cobertura, abaixo). As métricas e o relatório levam os dois números. Até
+Outubro de 2026 o painel mostrava `single (overlap)`: a 70 % de sobreposição o
+valor entre parênteses ficava 40 % abaixo da média real, e a 30 % acima dela
+(M2-G11).
 
 Não é modelado: retornos múltiplos, o afilamento da densidade nas bordas
-do padrão de varrimento, a dependência da sobreposição lateral real.
+do padrão de varrimento.
+
+### Cobertura do LiDAR sobre o relevo
+
+Módulo `src/mission/lidarCoverage.js` (#175). Com LiDAR, no modo de área e
+com o relevo carregado, mede-se o que as linhas varrem à altura a que se voam:
+a do seguimento de terreno, com os seus waypoints, ou a altura fixa sobre a
+cota da descolagem de cada voo.
+
+Não servem aqui os extremos da secção da incerteza: o ponto mais alto da área
+não tem de ficar entre duas linhas vizinhas, e com eles bloqueava-se uma missão
+que cobre tudo. Fazem-se cortes perpendiculares às linhas e, em cada um:
+
+```
+z_i          cota da linha i no corte, menos σv
+alcance      r: z_i − d/tan(FOV/2) = terreno(d), o primeiro d de cada lado
+sobreposição 1 − (d_ij + σh) / (r_i + r_j)     vizinhas i, j; r_i e r_j os
+                                               alcances de uma para a outra
+por varrer   chão da área fora de todos os [w_i − r + σh/2, w_i + r − σh/2]
+```
+
+Em terreno plano dá a sobreposição nominal. Numa encosta a faixa chega mais
+longe para o lado que desce, e o chão para lá do primeiro encontro do raio
+com o terreno está na sombra dele. σv e σh são os do posicionamento, usados
+como na incerteza. A sobreposição só se mede entre duas linhas com o chão todo
+dentro da área: uma zona de exclusão entre elas não é uma falha. Duas linhas a
+menos de 2 m são a mesma passagem (a terceira grelha, ou dois blocos que se
+sobrepõem na margem). Com dupla grelha, o que falta a uma procura-se na outra,
+e só conta o que nenhuma varre; a fiada de amarração também varre. Na L3 com
+calibração do IMU as linhas contam sem o prolongamento, onde a nuvem não se
+grava. As células desligadas do mosaico não contam.
+
+| Resultado | Preflight |
+| --- | --- |
+| 100 m² ou mais por varrer entre linhas | bloqueio `lidar-gap` |
+| Por varrer só na orla, acima de max(0,1 % da área, espaçamento²/2) | bloqueio `lidar-gap-edge` |
+| Sem falhas, sobreposição abaixo de 20 % no pior ponto | aviso `lidar-overlap-low` |
+
+As tolerâncias:
+
+- Uma falha com menos de 1 m de largura não conta, que é a precisão com que se
+  segue uma linha; 100 m² são um quadrado de 10 m.
+- Na orla, onde o contorno corta as linhas de viés, a linha acaba e a faixa da
+  vizinha não chega ao canto com menos de 50 % de sobreposição, também em
+  terreno plano. Num polígono irregular de 414 ha com a L3 a 50 m, ficam 0,29 %
+  da área por varrer a 30 % de sobreposição (1,2 ha), 0,57 % a 20 % e nada a
+  50 %. Os bicos para lá da primeira e da última linha existem com qualquer
+  sobreposição (até um oitavo de espaçamento² cada um, a 45°): é o que o segundo
+  termo desculpa numa área pequena.
+- 20 % é a omissão da DJI para a sobreposição lateral do laser (manual da
+  Zenmuse L2, que a manda aumentar com relevo ou para mais densidade); o guia da
+  L1 recomenda 50 % e avisa das falhas em relevo. É o que sobra para ajustar as
+  faixas umas às outras.
+
+Exemplo da issue, L3 a 50 m com 50 %, sem seguir o terreno e sem erro de
+posicionamento: com o chão 20 m mais alto a sobreposição cai para 17 %; com
+30 m a faixa fica com 34 m, as linhas estão a 42 m e o preflight bloqueia. A
+seguir o terreno, o pior ponto fica acima de 40 %.
+
+O passo dos cortes e das amostras é meia resolução do relevo, com pelo menos
+seis amostras por espaçamento, e alarga-se para não passar de cerca de 30 000
+cotas (5 a 20 ms). As cotas vêm de uma malha regular sobre a área (`groundGrid`,
+até 40 000 nós, com passo nunca menor do que meia resolução), lida do relevo só
+onde faz falta e uma vez por nó: um GeoTIFF em metros converte as coordenadas a
+cada leitura, e repeti-las a cada parâmetro escrito levava décimas de segundo.
+Entre cortes nada se vê: uma crista mais estreita do que o passo escapa. Sem relevo carregado não se verifica nada, e um corte com relevo
+em falta debaixo de uma linha fica de fora (o buraco já bloqueia por si).
+
+O corredor fica de fora. As passagens são polilinhas paralelas ao eixo, com
+curvas, e os cortes perpendiculares a um rumo único não lhes servem; a L3 não
+se exporta nesse modo. Num corredor com outro LiDAR, a sobreposição sobre o
+relevo continua por verificar.
+
+### Propostas para o LiDAR
+
+Módulo `src/mission/lidarProposal.js`. Cada hipótese é planeada com o motor
+da aplicação (`planMissionFromProject`), segue o terreno se a missão o segue, e
+a cobertura mede-se outra vez: o que o botão diz é o que se obtém. Na procura as
+alturas do seguimento saem da malha; o escolhido confirma-se no relevo original. Nada muda
+sem o clique, e o Ctrl+Z repõe.
+
+- **Apertar as linhas** (#175). O maior espaçamento que tira o item: muda a
+  sobreposição lateral (inteira) ou, com espaçamento manual, o espaçamento (a
+  meio metro). Não se oferece acima de 90 % de sobreposição, cinco vezes as
+  linhas de uma missão a 50 %: aí o que está mal é a altura. «Seguir terreno» só
+  se oferece quando também tira o item.
+- **Densidade pretendida** `D` (#176). A velocidade e o espaçamento ficam presos
+  por `v · spacing = n · PRR / D`. Experimentam-se vários espaçamentos (25, ou 9
+  com um mosaico, que custa mais a planear), do maior que cobre o relevo com
+  20 % ao que se voa à velocidade máxima, e mais quatro à volta do melhor; fica
+  o de menos voos e, em empate, o de menos tempo. É preciso experimentar: à
+  mesma densidade os voos mudam aos saltos com o espaçamento (de 16 a 29 numa
+  área de 3 × 1,2 km cortada por linhas). Em 20 missões ao acaso, contra todas
+  as sobreposições possíveis, ficou no mínimo em 19 e um voo acima numa. A velocidade está entre os limites
+  da aeronave e, na L3, não passa a que dá a sobreposição frontal das fotos com
+  2 s entre elas. Acima da altura máxima do sensor à taxa de impulsos em uso não
+  há proposta. Quando a taxa é que limita, diz-se a taxa mais alta que serve a
+  essa altura; mudá-la fica para o operador.
 
 ## 3. Grelha de área
 

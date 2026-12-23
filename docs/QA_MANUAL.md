@@ -79,6 +79,11 @@ gaveta).
 - ☐ Ainda com Mapper+: subir a altitude acima de 100 m.
   **Esperado:** aviso âmbar do tecto operacional (100 m AGL) no cartão 3 e no
   preflight. O cartão de métricas mostra **Densidade LiDAR** em vez de GSD.
+- ☐ Com um LiDAR, uma área com relevo e «Seguir terreno» desligado, baixar a
+  altura até a rota passar perto do terreno. **Esperado:** primeiro o aviso da
+  sobreposição lateral no pior ponto, depois o bloqueio do chão por varrer, com
+  «Seguir terreno» e «Apertar as linhas para N m (voos)». Apertar tira o item, o
+  número de voos fica o do botão, e o Ctrl+Z repõe.
 - ☐ Divisão «Bateria» com prolongamento 30 m, faixa transversal de amarração e margem 10 %.
   **Esperado:** quadrados mais pequenos do que sem esses extras (com o lado
   limitado pela bateria e não pelo tecto de 500 m); cada bloco cabe no tempo

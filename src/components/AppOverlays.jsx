@@ -27,6 +27,7 @@ export default function AppOverlays({
   terrainState,
   corridorOnTerrain,
   area,
+  pointDensity = null,
   circular,
   baseActions,
   routeView,
@@ -153,6 +154,7 @@ export default function AppOverlays({
               interval={interval}
               gsd={gsd}
               footprint={footprint}
+              pointDensity={pointDensity}
               stats={planOk.stats}
               blocks={blocks}
               ring={ring}
