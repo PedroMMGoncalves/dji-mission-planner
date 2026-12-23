@@ -4,6 +4,37 @@
  * linha, com o menu «Mais», e o painel de parâmetros que se recolhe).
  */
 export default {
+  /* ---- Janela de sol (#187) ---- */
+  'sun.title': { pt: 'Sol alto', en: 'High sun' },
+  'sun.openTitle': {
+    pt: 'As horas do dia com menos sombras, no local da missão',
+    en: 'The hours of the day with the shortest shadows, at the mission site',
+  },
+  'sun.close': { pt: 'Recolher a janela de sol', en: 'Collapse the sun window' },
+  'sun.date': { pt: 'Dia', en: 'Day' },
+  'sun.above': { pt: 'Altura mínima', en: 'Minimum height' },
+  'sun.window': { pt: 'Sol acima de {deg}°', en: 'Sun above {deg}°' },
+  'sun.best': { pt: 'Melhores horas (acima de {deg}°)', en: 'Best hours (above {deg}°)' },
+  'sun.allDay': { pt: 'todo o dia', en: 'all day' },
+  'sun.none': { pt: 'sem horas', en: 'no hours' },
+  'sun.max': { pt: 'Mais alto', en: 'Highest' },
+  'sun.maxAt': { pt: '{deg}° às {at}', en: '{deg}° at {at}' },
+  'sun.shadow': { pt: 'Sombra por metro de altura', en: 'Shadow per metre of height' },
+  'sun.shadowRange': { pt: '{a} a {b} m', en: '{a} to {b} m' },
+  'sun.low': {
+    pt: 'Neste dia o sol não chega a {deg}°: mostram-se as horas em que está mais alto.',
+    en: 'On this day the sun does not reach {deg}°: these are the hours when it is highest.',
+  },
+  'sun.long': {
+    pt: 'A operação leva {op} e a janela tem {win}: não cabe num só dia com esta luz.',
+    en: 'The operation takes {op} and the window is {win}: it does not fit in one day with this light.',
+  },
+  'sun.night': { pt: 'Neste dia o sol não nasce.', en: 'The sun does not rise on this day.' },
+  'sun.note': {
+    pt: 'Horas deste aparelho, em terreno aberto: não conta nuvens nem a sombra do relevo.',
+    en: 'Times of this device, on open ground: clouds and terrain shadow are not included.',
+  },
+
   /* ---- Operação do dia: abrir, fechar e o cabeçalho ---- */
   'day.title': { pt: 'Operação do dia', en: 'Operation of the day' },
   'day.openTitle': {

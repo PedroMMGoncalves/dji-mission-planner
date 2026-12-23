@@ -6,6 +6,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (janela de sol, #187)
+
+- **«Sol alto», por baixo das métricas**, em todos os modos com câmara: as horas
+  do dia com o sol acima de 20°, 30°, 40° ou 50° no local da missão, a maior
+  altura e a hora dela, e o comprimento das sombras. No Inverno, quando o sol não
+  chega lá, mostra as horas em que está mais alto. Diz também quando a operação
+  não cabe na janela. Só informa.
+
 ### Alterado (blocos e bases, #184)
 
 - **Cada bloco começa e acaba do lado que dá menos deslocação à sua base**, em

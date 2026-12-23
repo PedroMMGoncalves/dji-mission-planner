@@ -148,3 +148,7 @@ Os itens com solução têm um botão. Uns resolvem ali («Descarregar relevo gl
 ## O que ainda não foi validado
 
 Nem todas as combinações de aeronave, payload e modo foram voadas com missões exportadas pela aplicação. O estado de cada uma está em [VALIDACAO.md](../VALIDACAO.md). Numa combinação por validar, faça primeiro um voo curto de teste num local sem obstáculos.
+
+## Sol alto
+
+Com câmara, o botão «Sol alto», por baixo das métricas, diz as horas do dia com menos sombras no local da missão. Escolha o dia do voo e a altura mínima do sol. As horas são as do aparelho e não contam nuvens nem a sombra do relevo.

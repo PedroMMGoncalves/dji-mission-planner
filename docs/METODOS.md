@@ -2662,6 +2662,18 @@ voo de calibração não foi voado, e não se sabe se as inclinações das curva
 ajuste de compensação. A velocidade máxima segura com o sensor não é
 tratada.
 
+### 14.2 Janela de sol
+
+`src/mission/sun.js` (#187). Declinação $\delta$ e equação do tempo saem da
+fórmula de baixa precisão do *Astronomical Almanac* (erro abaixo de 0,02° entre
+1950 e 2050); a altura do Sol é
+$\arcsin(\sin\varphi\sin\delta + \cos\varphi\cos\delta\cos H)$, com $H$ o ângulo
+horário. O início e o fim da janela procuram-se por bissecção de cada lado da
+passagem pelo meridiano. A refracção não entra: a 20° ou mais fica abaixo de
+0,05°. Quando a maior altura do dia não chega à pedida, a janela é a das horas a
+menos de 5° da maior. Sombra por metro de altura: $1/\tan$ da altura. Nuvens e a
+sombra do relevo não contam. O local é o centro da rota, a 0,01°.
+
 ## 15. Tabela de constantes e tolerâncias
 
 | Grandeza | Valor | Módulo |
