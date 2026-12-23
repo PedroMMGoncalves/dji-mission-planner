@@ -440,7 +440,7 @@ export function FlightBar({
  * @param {any} ops
  */
 export function setsNote(t, ops) {
-  const n = ops?.sets ?? ops?.flights
+  const n = ops?.needed ?? ops?.flights
   return n ? tCount(t, 'mp.setsN', n, { n }) : null
 }
 

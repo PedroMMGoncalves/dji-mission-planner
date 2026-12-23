@@ -33,6 +33,8 @@ Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostra
 
 O tempo útil por voo e a distância a que vê a aeronave (VLOS) estão na «Configuração» (a roda dentada do cabeçalho), por aeronave e por tipo de bateria. Acerte-os uma vez com os valores da sua operação: a divisão em voos e os avisos de bateria dependem deles.
 
+Na mesma tabela escreva os «Conjuntos na equipa» e os «Recarregados por dia»: quantos voos a mais faz num dia com os conjuntos que recarrega no local (0 se não recarrega). Com os dois números, a aplicação diz quantos dias a missão leva e que voos ficam em cada um.
+
 ### Repetir uma configuração noutra área
 
 «Gravar como modelo» guarda, com um nome, a aeronave, o sensor e a sua afinação, a bateria, os parâmetros de voo, a divisão, o seguimento de terreno e as acções de segurança. «Aplicar modelo» leva essa configuração para a missão aberta. O aviso que aparece tem um botão «Desfazer», e o Ctrl+Z faz o mesmo: um só passo repõe tudo o que estava.
@@ -93,6 +95,16 @@ Em «Linhas», o tempo de cada voo conta a deslocação de ida e volta. Com base
 Em «Bateria» e «Quadrícula» pode desligar uma célula clicando nela no mapa.
 
 Em «Bateria», o «Lado máx. (VLOS)» limita o lado dos quadrados. Por omissão é a distância VLOS da aeronave definida na «Configuração». Quando o cartão diz que os quadrados estão «limitados pelo lado máximo», os voos não enchem a bateria: é o preço de manter a aeronave à vista.
+
+### Planear por baterias
+
+O cartão diz, numa linha, quantos voos dá a divisão, o mínimo de baterias da área, os hectares por bateria e, com o equipamento preenchido, os dias. Por baixo, a parte das baterias que os voos usam e os minutos que ficam por usar.
+
+O mínimo conta só o que qualquer divisão tem de voar. Nenhuma divisão com os voos dentro do tempo útil fica abaixo dele, mas pode não haver nenhuma que lá chegue. Com o magnetómetro não aparece, porque as linhas de controlo e as repetidas dependem da divisão.
+
+«Comparar divisões» planeia a área com cada divisão e mostra o número de baterias e o uso de cada uma. «Usar» escolhe-a, e Ctrl+Z desfaz. Marque as bases antes de comparar: sem elas, a deslocação não está contada.
+
+Quando a missão não cabe num dia, a «Operação do dia» e o relatório dizem que voos ficam em cada dia, pela ordem de voo. Os voos de uma base ficam no mesmo dia, a não ser que isso custe mais um dia.
 
 ## 5. «Bases e segurança»
 

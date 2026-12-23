@@ -1,6 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
+import { rechargedText, sheetsDayText, shortHint } from '../i18n/sets.js'
 import { sheetHeights, zoneNotice } from '../mission/fieldSheet.js'
 import { qrSvg } from '../utils/qrCode.js'
 import { paginateSheet } from '../utils/sheetPages.js'
@@ -110,16 +111,7 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
           data-testid="sheets-day"
           className={`mb-2 text-sm ${day.short ? 'text-amber-300' : 'text-slate-200'}`}
         >
-          {day.sets != null
-            ? tCount(t, 'bases.sheet.day', day.flights, {
-                flights: day.flights,
-                sets: day.flights,
-                team: day.sets,
-              })
-            : tCount(t, 'bases.sheet.dayUnknown', day.flights, {
-                flights: day.flights,
-                sets: day.flights,
-              })}
+          {sheetsDayText(t, day)}
         </p>
       )}
       {sheets.map((s) => (
@@ -214,7 +206,8 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                     : tCount(t, 'bases.sheet.setsUnknown', s.sets.flights, {
                         flights: s.sets.flights,
                       })}
-                  {s.sets.short ? ` — ${t('bases.sheet.setsShort')}` : ''}
+                  {rechargedText(t, s.sets)}
+                  {s.sets.short ? ` — ${shortHint(t, s.sets)}` : ''}
                 </td>
               </tr>
               <tr>
@@ -933,7 +926,8 @@ export function BaseSheetPage({
               n: s.sets?.flights ?? flights.length,
             })}
             {s.sets?.sets != null ? ` · ${t('bases.a4.setsTeam', { sets: s.sets.sets })}` : ''}
-            {s.sets?.short ? ` — ${t('bases.sheet.setsShort')}` : ''}
+            {rechargedText(t, s.sets)}
+            {s.sets?.short ? ` — ${shortHint(t, s.sets)}` : ''}
           </SheetRow>
           {s.sets?.sets == null && (
             <p className="m-0 mt-1 text-[10.5px] leading-[1.4] text-[#475569]">

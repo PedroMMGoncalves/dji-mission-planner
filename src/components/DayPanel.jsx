@@ -9,8 +9,10 @@
  * checklist de campo (src/mission/dayPlan.js): marcar aqui escreve lá.
  * Abre-se no botão «Operação do dia», por baixo das métricas (DayOpener).
  */
+import { Fragment } from 'react'
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
+import { dayFlightsText, rechargedText, shortText } from '../i18n/sets.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
 import { inkFor } from './BasesPanel.jsx'
 import { FOCUS, Icon, PILL } from './MapOverlay.jsx'
@@ -138,7 +140,8 @@ function zoneLine(t, base) {
 /**
  * @param {{flights: import('../mission/dayPlan.js').DayFlight[], done: Set<string>,
  *   next: import('../mission/dayPlan.js').DayFlight|null, focusId: number|null,
- *   ops: any, daySheets: {flights: number, sets: number|null, short: boolean}|null,
+ *   ops: any, daySheets: import('../mission/equipment.js').SetsCheck|null,
+ *   days?: import('../mission/batteryPlan.js').MissionDay[]|null,
  *   missionTimeS: number|null, battery: string, usefulMin: number,
  *   estimated?: boolean, vlosM: number|null, onToggle: (label: string) => void,
  *   onMark: (label: string) => void, onShow: (blockId: number) => void,
@@ -152,6 +155,7 @@ export default function DayPanel({
   focusId,
   ops,
   daySheets: day,
+  days = null,
   missionTimeS,
   battery,
   usefulMin,
@@ -179,6 +183,8 @@ export default function DayPanel({
   const worstVlos = Math.max(0, ...flights.map((f) => f.worstVlosM ?? 0))
   const sets = day?.sets ?? null
   const flightsText = tCount(t, 'stats.flightsN', total, { n: total })
+  // com mais do que um dia, um título por dia antes do seu primeiro voo (#177)
+  const dayOf = new Map(days?.length > 1 ? days.map((d) => [d.blockIds[0], d]) : [])
   const setsText = tCount(t, 'day.setsN', total, { n: total })
   return (
     <aside
@@ -242,7 +248,9 @@ export default function DayPanel({
             </span>
           </span>
           <span className={`mt-px text-xs ${day?.short ? 'text-amber-300' : 'text-slate-400'}`}>
-            {sets == null ? t('day.teamUnknown') : t('day.team', { s: sets })}
+            {sets == null
+              ? t('day.teamUnknown')
+              : `${t('day.team', { s: sets })}${rechargedText(t, day)}`}
           </span>
           <LinkButton
             onClick={onOpenSettings}
@@ -306,8 +314,13 @@ export default function DayPanel({
       </div>
 
       {day?.short && (
-        <Note tone="warn" lead={t('day.setsShort')} testId="day-sets-short" className="mx-5 mt-2.5">
-          {t('sets.short', { flights: day.flights, sets: day.sets, battery })}
+        <Note
+          tone="warn"
+          lead={t(day.days ? 'day.moreDays' : 'day.setsShort')}
+          testId="day-sets-short"
+          className="mx-5 mt-2.5"
+        >
+          {shortText(t, day, battery)}
         </Note>
       )}
 
@@ -408,19 +421,34 @@ export default function DayPanel({
           </thead>
           <tbody>
             {flights.map((f) => (
-              <FlightRow
-                key={f.blockId}
-                flight={f}
-                done={done.has(f.label)}
-                isNext={next?.blockId === f.blockId}
-                focused={focusId === f.blockId}
-                longest={ops?.flights > 1 && f.label === longest?.label}
-                worst={f.worstVlosM != null && f.worstVlosM === worstVlos && worstVlos > 0}
-                usefulS={usefulS}
-                vlosM={vlosM}
-                onToggle={() => onToggle(f.label)}
-                onShow={() => onShow(f.blockId)}
-              />
+              <Fragment key={f.blockId}>
+                {dayOf.has(f.blockId) && (
+                  <tr data-testid="day-heading" className="h-8 border-b border-raised bg-sunken">
+                    <th
+                      scope="colgroup"
+                      colSpan={7}
+                      className="px-5 text-left text-[12.5px] font-semibold text-slate-100"
+                    >
+                      {t('days.day', { d: dayOf.get(f.blockId).day })}{' '}
+                      <span className="font-normal text-slate-400">
+                        · {dayFlightsText(t, dayOf.get(f.blockId))}
+                      </span>
+                    </th>
+                  </tr>
+                )}
+                <FlightRow
+                  flight={f}
+                  done={done.has(f.label)}
+                  isNext={next?.blockId === f.blockId}
+                  focused={focusId === f.blockId}
+                  longest={ops?.flights > 1 && f.label === longest?.label}
+                  worst={f.worstVlosM != null && f.worstVlosM === worstVlos && worstVlos > 0}
+                  usefulS={usefulS}
+                  vlosM={vlosM}
+                  onToggle={() => onToggle(f.label)}
+                  onShow={() => onShow(f.blockId)}
+                />
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -429,7 +457,9 @@ export default function DayPanel({
       {/* o total do dia */}
       <div className="flex flex-none flex-col gap-1 border-t border-slate-700 bg-sunken px-5 pb-3 pt-2.5">
         <div className="flex items-baseline justify-between gap-3 tabular-nums">
-          <span className="text-[13.5px] font-semibold">{t('day.dayTotal')}</span>
+          <span className="text-[13.5px] font-semibold">
+            {dayOf.size ? t('day.daysTotal', { n: dayOf.size }) : t('day.dayTotal')}
+          </span>
           <span data-testid="day-total-line" className="text-right text-[13.5px] text-slate-200">
             {flightsText} · {setsText} ·{' '}
             <strong className="font-semibold text-slate-100">{fmtTime(ops?.totalS)}</strong>{' '}

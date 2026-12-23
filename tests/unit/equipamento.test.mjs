@@ -64,8 +64,8 @@ describe('equipamento: valores por omissao', () => {
   test('M300 RTK: TB60 25 min e TB65 28 min, medidos, TB60 por omissao', () => {
     const m300 = eq.aircraft.M300RTK
     expect(m300.batteries).toEqual([
-      { id: 'TB60', label: 'TB60', usefulMin: 25, count: null, estimated: false },
-      { id: 'TB65', label: 'TB65', usefulMin: 28, count: null, estimated: false },
+      { id: 'TB60', label: 'TB60', usefulMin: 25, count: null, recharged: null, estimated: false },
+      { id: 'TB65', label: 'TB65', usefulMin: 28, count: null, recharged: null, estimated: false },
     ])
     expect(m300.defaultBatteryId).toBe('TB60')
   })
@@ -85,7 +85,12 @@ describe('equipamento: valores por omissao', () => {
     ]) {
       const a = eq.aircraft[id]
       expect(a.batteries).toHaveLength(1)
-      expect(a.batteries[0]).toMatchObject({ usefulMin: min, count: null, estimated: true })
+      expect(a.batteries[0]).toMatchObject({
+        usefulMin: min,
+        count: null,
+        recharged: null,
+        estimated: true,
+      })
       expect(a.batteries[0].label).toBe('Bateria padrão')
       expect(a.defaultBatteryId).toBe(a.batteries[0].id)
     }
@@ -95,7 +100,14 @@ describe('equipamento: valores por omissao', () => {
     const a = defaultAircraftEquipment({ id: 'NOVA', batteryMin: 40 })
     expect(a.vlosM).toBe(500)
     expect(a.batteries).toEqual([
-      { id: 'padrao', label: 'Bateria padrão', usefulMin: 24, count: null, estimated: true },
+      {
+        id: 'padrao',
+        label: 'Bateria padrão',
+        usefulMin: 24,
+        count: null,
+        recharged: null,
+        estimated: true,
+      },
     ])
     expect(a.defaultBatteryId).toBe('padrao')
     // sem duração nominal válida continua a dar uma bateria utilizável
@@ -166,7 +178,7 @@ describe('equipamento: normalizacao', () => {
     expect(eq.zoneMaxReliefM).toBe(10)
     expect(eq.aircraft.M300RTK.vlosM).toBe(1000)
     expect(eq.aircraft.M300RTK.batteries).toEqual([
-      { id: 'TB65', label: 'TB65', usefulMin: 28, count: null, estimated: false },
+      { id: 'TB65', label: 'TB65', usefulMin: 28, count: null, recharged: null, estimated: false },
     ])
   })
 
@@ -435,6 +447,7 @@ describe('edição (janela Configuração)', () => {
       label: 'TB60 velhas',
       usefulMin: 25,
       count: null,
+      recharged: null,
       estimated: false,
     })
     const r2 = addBattery(r1.equipment, 'M300RTK', '')

@@ -33,6 +33,7 @@ export default function AppOverlays({
   safetyChecks,
   sheets,
   statsOps,
+  days = null,
   preflightState,
   session,
   showHelp,
@@ -161,6 +162,7 @@ export default function AppOverlays({
               terrainFollowOn={Boolean(terrainFollow?.enabled)}
               rthInfo={rthInfo}
               daySheets={missionMode === 'area' ? fieldSheetsDay : null}
+              days={missionMode === 'area' ? days : null}
               usefulS={batteryMin > 0 ? batteryMin * 60 : null}
               // o voo da área sem divisão e sem base, que não tem ficha
               opsLongest={missionMode === 'area' ? (statsOps?.longest ?? null) : null}

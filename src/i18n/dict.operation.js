@@ -36,6 +36,8 @@ export default {
   },
   'day.setsShort': { pt: 'Faltam conjuntos de baterias.', en: 'Not enough battery sets.' },
 
+  'day.moreDays': { pt: 'Não cabe num dia.', en: 'It does not fit in one day.' },
+
   /* ---- O voo seguinte ---- */
   'day.next': { pt: 'A seguir', en: 'Next' },
   'day.nextFlight': { pt: 'Base {base} · voo {flight}', en: 'Base {base} · flight {flight}' },
@@ -118,6 +120,7 @@ export default {
   },
 
   /* ---- O total do dia ---- */
+  'day.daysTotal': { pt: 'Total dos {n} dias', en: 'Total of the {n} days' },
   'day.dayTotal': { pt: 'Total do dia', en: 'Day total' },
   'day.totalNote': {
     pt: 'Sem trocas de bateria nem mudanças de base · VLOS contra {v} m',

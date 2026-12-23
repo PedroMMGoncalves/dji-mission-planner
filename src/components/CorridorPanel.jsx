@@ -849,8 +849,8 @@ export default function CorridorPanel({
                 },
                 {
                   label: t('co.tile.batteries'),
-                  value: ops?.sets ?? ops?.flights ?? 1,
-                  sub: tCount(t, 'co.tile.batteriesSub', ops?.sets ?? ops?.flights ?? 1),
+                  value: ops?.needed ?? 1,
+                  sub: tCount(t, 'co.tile.batteriesSub', ops?.needed ?? 1),
                 },
                 stats.photoCount != null
                   ? {

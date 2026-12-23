@@ -90,6 +90,14 @@ gaveta).
   espessura das outras e cortes a 45°, e a linha cheia de cada bloco acaba
   onde ela começa; a legenda das faixas diz «às riscas onde dois blocos voam
   a mesma faixa».
+- ☐ Cartão 4, **Comparar divisões**; **Usar** noutra divisão; Ctrl+Z.
+  **Esperado:** os voos da tabela são os que a divisão dá ao escolhê-la, nenhum
+  abaixo do mínimo (salvo com voos acima do tempo útil, a âmbar); Ctrl+Z repõe a
+  divisão de antes; mudar um parâmetro apaga a tabela.
+- ☐ Configuração, **Conjuntos na equipa** 3 e **Recarregados por dia** 2, numa
+  área de mais de 5 voos.
+  **Esperado:** os dias no cartão 4, um título por dia na **Operação do dia** e a
+  caixa «Dias» no relatório; com um dos campos vazio não se fala em dias.
 - ☐ Checklist (com Mapper+ activo).
   **Esperado:** grupos **LiDAR** no pré-campo e no durante; com um perfil de
   câmara os grupos desaparecem e as contagens de progresso ajustam.

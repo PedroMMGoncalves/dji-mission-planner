@@ -279,6 +279,13 @@ function topicsPt({ onShowDisclaimer, t }) {
                 às faixas ou com a orientação escolhida.
               </p>
               <p>
+                <strong>Baterias</strong> — por baixo, os voos da divisão, o mínimo de baterias da
+                área, os hectares por bateria e os dias. <strong>Comparar divisões</strong> planeia
+                a área com cada uma e diz quantas baterias pede; <strong>Usar</strong> escolhe-a e{' '}
+                <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> desfaz. Os dias precisam dos conjuntos da equipa e dos
+                recarregados por dia, na Configuração.
+              </p>
+              <p>
                 <strong>Margem</strong> (em «Linhas de voo, disparo e câmara», 0 a 30 %) — com a
                 área dividida, lê-se pelo bloco e nunca pela área inteira: cada bloco alarga metade
                 da percentagem do seu lado para cada lado, e dois blocos vizinhos voam em comum essa
@@ -667,9 +674,9 @@ function topicsPt({ onShowDisclaimer, t }) {
           <strong>Configuração</strong> (roda dentada no cabeçalho), em quatro secções com um índice
           (aeronaves e baterias, zona de descolagem, piloto, ficheiro e dados) — por aeronave, a
           distância VLOS e os tipos de bateria com o tempo útil por conjunto e quantos conjuntos tem
-          a equipa (para avisar quando a missão precisa de mais voos); a altura dos olhos (1,7 m) e
-          do comando (1,5 m) para as bacias de visão; guardada no browser, exporta-se e importa-se
-          em ficheiro.
+          a equipa e quantos recarrega por dia (para dizer quando a missão precisa de mais voos e de
+          mais dias); a altura dos olhos (1,7 m) e do comando (1,5 m) para as bacias de visão;
+          guardada no browser, exporta-se e importa-se em ficheiro.
         </p>
       ),
     },

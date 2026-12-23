@@ -8,6 +8,7 @@
 import { useCallback, useMemo } from 'react'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { convexHull } from '../mission/baseLayout.js'
+import { flightsInOrder, splitIntoDays } from '../mission/batteryPlan.js'
 import { flightsVsSets } from '../mission/equipment.js'
 import { opsSummary } from '../mission/opsSummary.js'
 import { blockWorstTransitM, blockWorstVlosM } from '../mission/takeoffZones.js'
@@ -126,6 +127,14 @@ export function useMissionOps({
   const setsCheck = blocks?.length
     ? flightsVsSets(equipment, drone.aircraftId, missionBatteryType.id, blocks.length)
     : null
+  // os voos da área pelos dias, com os conjuntos e os recarregados por dia
+  // conhecidos (#177); o mesmo no painel do dia e no relatório
+  const capacity = setsCheck?.capacity ?? null
+  const byBlock = baseLayout?.byBlock ?? null
+  const days = useMemo(
+    () => splitIntoDays(flightsInOrder(blocks, byBlock), capacity),
+    [blocks, byBlock, capacity],
+  )
   const circularSetsCheck =
     circularBlocks?.length > 1
       ? flightsVsSets(equipment, drone.aircraftId, missionBatteryType.id, circularBlocks.length)
@@ -327,6 +336,7 @@ export function useMissionOps({
     circularRouteOps,
     circularBaseDistance,
     setsCheck,
+    days,
     circularSetsCheck,
     modeStats,
     statsOps,

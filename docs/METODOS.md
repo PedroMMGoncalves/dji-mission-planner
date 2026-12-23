@@ -388,7 +388,8 @@ ceil((tempo + trânsito) / útil))`. Contava-se `ceil(tempo / útil)` por
 plano, sem trânsito nem blocos: 5 conjuntos para 6 voos (M2-G6). Com o
 número de conjuntos da equipa conhecido, a lista de blocos avisa quando há
 mais voos do que conjuntos (`flightsVsSets`), também numa rota única acima
-do tempo útil.
+do tempo útil. Com os conjuntos recarregados por dia também conhecidos, a
+comparação é com o que cabe num dia (§4.4).
 
 Divisão em blocos (`splitIntoBlocks`; modelo do UgCS "Large Projects" e do
 DroneDeploy multi-flight): a grelha global mantém-se e é cortada em grupos
@@ -744,6 +745,71 @@ bases e relevo sobre a área, cada bloco é visto da base que o serve.
   aparelho): os pontos tapados como quadrados de 25 m a laranja, os à vista
   com o rádio em risco a amarelo tracejado, juntos em faixas por linha da
   grelha, e a percentagem visível de cada bloco.
+
+### 4.4 Planear por baterias
+
+Módulo `src/mission/batteryPlan.js` (#177). Uma bateria é um conjunto, e um
+conjunto é um voo.
+
+**Mínimo de baterias** (`projectMinimum`). É um limite inferior: nenhuma
+divisão com todos os voos dentro do tempo útil fica abaixo dele. Sai do plano
+sem divisão, feito pelo motor (`planMissionFromProject`), sem fiadas de
+amarração e sem margem em %. Com `L` o comprimento das linhas, `n` os troços,
+`p` as passagens (dupla grelha, nadir), `r` as filas de linhas, `e` o
+espaçamento, `i = v / 1,7` a inversão (§4), `f` o tempo fixo de um voo, `t` o
+menor trânsito e `U` o tempo útil, `N` voos têm de satisfazer
+
+```
+N · (U − f − t)  ≥  L/v + (n − N) · i + (r − p·N) · e/v
+N  ≥  (L/v + n·i + r·e/v) / (U − f − t + i + p·e/v)
+```
+
+Porque é um limite, para cada parcela:
+
+- **L**: todas as divisões usam a mesma régua de filas (`computeAlignment`) e
+  as células do mosaico cobrem a área, por isso cada fila é voada inteira, numa
+  ou em várias partes. A margem só acrescenta. Com margem em %, o corte por
+  linhas usa a régua da área alargada: calcula-se também com ela e fica o menor
+  dos dois resultados.
+- **(n − N) · i**: partir uma linha dá mais troços, nunca menos, e um voo de
+  `k` troços tem `k − 1` inversões.
+- **(r − p·N) · e/v**: num voo, cada passagem que visita `k` filas anda pelo
+  menos `k − 1` espaçamentos na perpendicular.
+- **t**: `2 · (d + r_zona) / v`, com `d` a distância da base mais próxima à
+  área, menos o que as linhas a passam. Sem bases é 0.
+- As paragens entram pelo que qualquer divisão tem: duas por linha com a L3,
+  uma por intervalo de foto com paragem em todos. As calibrações do IMU a meio
+  das linhas não entram, porque partir a linha pode dispensá-las.
+
+Ficam 0,5 % de folga em `L` e 1,5 m em `e`, porque as filas que caem na aresta
+de uma célula se desviam 0,6 m; os troços com menos de 5 m não contam. Em 4200
+missões ao acaso (áreas convexas, em L e irregulares, com e sem bases, margem,
+dupla grelha, amarração e foto por waypoint) e quase 16 800 divisões, nenhuma gastou
+menos tempo do que o limite, e a mais apertada ficou 0,2 % acima. Nas 30
+missões da revisão de Dezembro (cinco áreas, M400 com L3, M300 com Mapper+ e
+P1, e M3E, com uma base) o mínimo soma 178 voos; as «Linhas» davam então 188 e a
+«Bateria» 303.
+
+Com células desligadas ou partes importadas, o mínimo é o do que se voa, com as
+filas em vez dos troços. **Com o magnetómetro não se dá um mínimo**: os troços
+de controlo, as linhas repetidas entre voos e a calibração dependem da divisão,
+e um limite sem eles enganava.
+
+**Uso** (`batteryUse`): `Σ min(tempo do voo, U) / (N · U)`, com o tempo do resumo
+da operação (rota, tempo fixo e trânsito da base). Os hectares por bateria são
+a área da missão a dividir pelos voos.
+
+**Comparar divisões** (`planSplit`): planeia a missão com cada divisão pelo
+motor, sem fórmulas. Entram as divisões dimensionadas pela bateria («Linhas»,
+«Bateria» e, com o magnetómetro, «Blocos») e a que estiver escolhida. As células
+desligadas passam para o mosaico novo por sobreposição (§4.2).
+
+**Dias** (`splitIntoDays`). Num dia cabem os conjuntos da equipa mais os que se
+recarregam nesse dia (`dayCapacity`); sem um dos dois números não se diz nada
+sobre dias. Os voos repartem-se pela ordem de voo no menor número de dias,
+`ceil(N / capacidade)`. Entre as repartições com esse número escolhe-se, por
+programação dinâmica, a que parte menos bases por dois dias e, em empate, a que
+enche mais os primeiros.
 
 ## 5. Terreno
 
