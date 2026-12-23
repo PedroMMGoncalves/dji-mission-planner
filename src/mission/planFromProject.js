@@ -57,14 +57,15 @@ import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
- * @param {{zoneRadiusM?: number, vlosM?: number|null, terrain?: any}} [opts] raio da zona de descolagem do
+ * @param {{zoneRadiusM?: number, vlosM?: number|null, terrain?: any, zones?: Record<string, any>}} [opts] raio da zona de descolagem do
  *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
  *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica); `terrain`, o relevo: com o seguimento de
- *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no
+ *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no; `zones`, as zonas das
+ *   bases já medidas sobre ele (computeZones)
  */
 export function planMissionFromProject(
   n,
-  { zoneRadiusM = DEFAULT_ZONE_RADIUS_M, vlosM = null, terrain = null } = {},
+  { zoneRadiusM = DEFAULT_ZONE_RADIUS_M, vlosM = null, terrain = null, zones = {} } = {},
 ) {
   const drone = n.drone ?? { ...DEFAULT_SELECTION }
   const aircraft = AIRCRAFT[drone.aircraftId]
@@ -292,7 +293,7 @@ export function planMissionFromProject(
           linkVia: detourFor(noFly?.zones ?? null),
         })
       : null
-  const reliefRoute = follow ? reliefRouteFor(terrain, plannedOk, follow) : null
+  const reliefRoute = follow ? reliefRouteFor(terrain, plannedOk, follow, zones) : null
   const cut = plannedOk
     ? planBlocks(plannedOk, {
         activeCells,
@@ -309,7 +310,7 @@ export function planMissionFromProject(
         // o trânsito de cada voo, da base mais próxima (#94)
         basePoints: (n.bases ?? []).map((b) => b.point),
         baseRadiusM: zoneRadiusM,
-        baseZones: measuredBases(n.bases, {}, zoneRadiusM),
+        baseZones: measuredBases(n.bases, zones, zoneRadiusM),
         reliefRoute,
         ...repeatsFor(params, sensor.type, plannedOk),
       })
@@ -385,6 +386,7 @@ export function planMissionFromProject(
     planOk,
     planError: plan?.error ?? null,
     blocks,
+    terrainResult,
     longestS,
     worstRatio,
     densityPerM2: density?.single ?? null,

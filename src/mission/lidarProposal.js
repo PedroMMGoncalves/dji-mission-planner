@@ -37,7 +37,7 @@ const tenth = (v) => Math.floor(v * 10 + 1e-6) / 10
 /**
  * @typedef {object} LidarContext o estado da missão que as propostas mudam
  * @property {Record<string, any>} project o projecto, como planMissionFromProject o lê
- * @property {{zoneRadiusM?: number, vlosM?: number|null}} [equipment]
+ * @property {{zoneRadiusM?: number, vlosM?: number|null, zones?: Record<string, any>}} [equipment]
  * @property {any} terrain relevo carregado, ou null
  * @property {any} [ground] o mesmo em malha (groundGrid), para a cobertura e a procura
  * @property {{enabled: boolean, tolerance: number}} terrainFollow
@@ -61,8 +61,10 @@ export function planLidar(ctx, patch = {}, { follow = Boolean(ctx.terrainFollow?
         ...project,
         params: { ...project.params, ...patch },
         disabledTiles: new Set(disabledTiles),
+        terrainFollow: { ...ctx.terrainFollow, enabled: follow },
       },
-      equipment,
+      // a seguir o terreno, os voos cortam-se com o tempo do relevo (#178)
+      { ...equipment, terrain: follow ? terrain : null },
     )
   let p = run(tiles ? [] : off)
   // o mosaico por bateria muda de lado com o espaçamento e a velocidade: as
@@ -83,13 +85,14 @@ export function planLidar(ctx, patch = {}, { follow = Boolean(ctx.terrainFollow?
     const { elevationAt } = terrain
     const refElev =
       ctx.refElev ?? referenceElevation({ elevationAt, waypoints: p.planOk.waypoints }).elev
-    const terrainResult = follow
-      ? planTerrainFollow(terrain, p.planOk, {
+    const terrainResult = !follow
+      ? null
+      : (p.terrainResult ??
+        planTerrainFollow(terrain, p.planOk, {
           refElev,
           agl: p.params.altitude,
           toleranceM: ctx.terrainFollow.tolerance,
-        })
-      : null
+        }))
     coverage = areaLidarCoverage({
       plan: p.planOk,
       refElev,
@@ -204,7 +207,7 @@ function searchWidest(ctx, fromM, extra) {
 
 /** A missão de agora, e o contexto com a largura da faixa, que as conversões usam. */
 function withSwath(ctx) {
-  const now = planLidar(flatOf(ctx))
+  const now = planLidar(ctx.terrainFollow?.enabled ? ctx : flatOf(ctx))
   return now ? { now, ctx: { ...ctx, swathM: now.plan.footprint.across } } : null
 }
 
@@ -373,8 +376,10 @@ function* steps(context, wanted) {
   let best = null
   for (const c of ranked()) {
     yield
-    if (!planLidar(ctx, c.patch)?.ok) continue
-    best = c
+    const res = planLidar(ctx, c.patch)
+    if (!res?.ok) continue
+    // os voos que ficam: a seguir o terreno, com o relevo
+    best = { ...c, flights: res.flights, timeS: res.timeS }
     break
   }
   if (!best) return { error: 'uncovered' }

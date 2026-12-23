@@ -10,13 +10,14 @@ import { Help } from './ui/Help.jsx'
  * área pede, os hectares por bateria e os dias com este equipamento; e, a
  * pedido, as divisões lado a lado. Escolher uma é um clique e um passo do
  * Ctrl+Z.
- * @param {{hw: any, areaParams: any, geom: any, area: any, bases: any[], ops: any,
+ * @param {{hw: any, areaParams: any, geom: any, terrainState: any, area: any, bases: any[], ops: any,
  *   splitName: Record<string, string>, active: boolean}} props
  */
 export default function SplitBatteries({
   hw,
   areaParams,
   geom,
+  terrainState,
   area,
   bases,
   ops,
@@ -24,7 +25,7 @@ export default function SplitBatteries({
   active,
 }) {
   const t = useT()
-  const b = useSplitBatteries({ hw, areaParams, geom, area, bases, active })
+  const b = useSplitBatteries({ hw, areaParams, geom, terrainState, area, bases, active })
   const mode = geom.split.mode
   if (!area.planOk) return null
   const { use, minimum, areaHa } = b

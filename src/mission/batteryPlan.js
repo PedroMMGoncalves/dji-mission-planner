@@ -405,15 +405,17 @@ export function comparableModes(sensorType, current) {
  * @param {any} n projecto normalizado (o de planMissionFromProject)
  * @param {string} mode
  * @param {{zoneRadiusM?: number, vlosM?: number|null, zones?: Record<string, any>|null,
- *   tileSel?: {cells: any[]|null, ring: number[][]|null, disabled: Set<number>}|null}} [ctx]
+ *   tileSel?: {cells: any[]|null, ring: number[][]|null, disabled: Set<number>}|null,
+ *   terrain?: any}} [ctx] `terrain`: o relevo, que com o seguimento de terreno
+ *   ligado no projecto conta no corte e no tempo dos voos (#178)
  * @returns {{mode: string, error: string|null, use: ReturnType<typeof batteryUse>}}
  */
 export function planSplit(
   n,
   mode,
-  { zoneRadiusM = 100, vlosM = null, zones = null, tileSel = null } = {},
+  { zoneRadiusM = 100, vlosM = null, zones = null, tileSel = null, terrain = null } = {},
 ) {
-  const opts = { zoneRadiusM, vlosM }
+  const opts = { zoneRadiusM, vlosM, terrain, zones: zones ?? {} }
   const project = { ...n, split: { ...(n.split ?? {}), mode }, disabledTiles: null }
   let r = planMissionFromProject(project, opts)
   const cells = r.mosaic?.cells
