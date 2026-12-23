@@ -65,6 +65,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Em dupla grelha a densidade contava uma só passagem**: o Mapper+ a 80 m e
   10 m/s mostrava 425 pts/m² em vez de 850.
 
+### Corrigido (validação de campo, #179)
+
+- **`tools/planeado-vs-medido.mjs` compara a densidade do LAS com a média
+  planeada**, somada por todas as passagens, e não com a de uma só: um voo certo
+  com 50 % de sobreposição aparecia com o dobro. A mínima por célula só falha
+  por baixo.
+
 ### Alterado (Face, Órbita, Corredor e Circular, #169, #171)
 
 - **Circular: com círculos a mais, o cartão «Círculos» propõe o menor raio

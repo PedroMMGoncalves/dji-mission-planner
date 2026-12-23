@@ -95,7 +95,7 @@ function registo(pred) {
 }
 
 /** Lado da area da perna LiDAR do ensaio (m): ver a nota do cabecalho. */
-const AREA_LIDAR_M = { comprimento: 100, largura: 40 }
+const AREA_LIDAR_M = { comprimento: 75, largura: 40 }
 /** Acima disto a nuvem sintetica nao cabe em memoria: erro explicito. */
 const MAX_PONTOS = 4e6
 
@@ -105,7 +105,7 @@ function nuvem(pred) {
   const ringP = pred.ring.map(([lon, lat]) => proj4(proj4.WGS84, def, [lon, lat]))
   const xs = ringP.map((p) => p[0])
   const ys = ringP.map((p) => p[1])
-  const step = 1 / Math.sqrt(pred.densityPerM2)
+  const step = 1 / Math.sqrt(pred.densityMeanPerM2)
   const x0 = Math.min(...xs) - 5
   const x1 = Math.max(...xs) + 5
   const y0 = Math.min(...ys) - 5
@@ -113,7 +113,7 @@ function nuvem(pred) {
   const n = Math.ceil((x1 - x0) / step) * Math.ceil((y1 - y0) / step)
   if (n > MAX_PONTOS)
     throw new Error(
-      `nuvem sintetica de ${n.toLocaleString('pt-PT')} pontos (${Math.round(pred.densityPerM2)} pts/m2 em ` +
+      `nuvem sintetica de ${n.toLocaleString('pt-PT')} pontos (${Math.round(pred.densityMeanPerM2)} pts/m2 em ` +
         `${Math.round(x1 - x0)} x ${Math.round(y1 - y0)} m) acima do limite de ${MAX_PONTOS.toLocaleString('pt-PT')}: ` +
         'reduzir a area da missao do ensaio',
     )
@@ -171,7 +171,7 @@ for (const nome of ['R1-rectangulo-nadir', 'L1e-lidar-mapper-area-reduzida']) {
   }
   writeFileSync(join(dir, `${nome}-voo.csv`), registo(pred))
   args.push('--log', join(dir, `${nome}-voo.csv`))
-  if (pred.densityPerM2) {
+  if (pred.densityMeanPerM2) {
     writeFileSync(join(dir, `${nome}.las`), nuvem(pred))
     args.push('--las', join(dir, `${nome}.las`), '--crs', 'EPSG:3763')
   }

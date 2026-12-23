@@ -16,6 +16,8 @@ describe('criterios de aceitacao', () => {
     expect(avaliar({ key: 'front', planned: 80, measured: 74 }).status).toBe('falha')
     expect(avaliar({ key: 'lines', planned: 8, measured: 8 }).status).toBe('ok')
     expect(avaliar({ key: 'lines', planned: 8, measured: 9 }).status).toBe('falha')
+    expect(avaliar({ key: 'densityMin', planned: 400, measured: 850 }).status).toBe('ok')
+    expect(avaliar({ key: 'densityMin', planned: 400, measured: 270 }).status).toBe('falha')
   })
 
   test('sem criterio ou sem medicao e n/a e nao conta', () => {

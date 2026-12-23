@@ -39,6 +39,9 @@ export function predictFromProject(json) {
     worstRatio: p.worstRatio,
     densityPerM2: p.densityPerM2,
     densityOverlapPerM2: p.densityOverlapPerM2,
+    densityMeanPerM2: p.densityMeanPerM2,
+    // o menos que um ponto do chão leva: uma passagem de cada grelha
+    densityMinPerM2: p.densityPerM2 == null ? null : p.densityPerM2 * p.passes,
   }
 }
 
@@ -86,14 +89,15 @@ export function compare(pred, { photos = null, las = null, log = null } = {}) {
     add(
       'density',
       'Densidade de pontos (retorno unico)',
-      pred.densityPerM2,
+      // a média do LAS soma todas as passagens
+      pred.densityMeanPerM2,
       las.densityPerM2,
       'pts/m2',
     )
     add(
       'densityMin',
       'Densidade minima por celula',
-      pred.densityPerM2,
+      pred.densityMinPerM2,
       las.cellDensityMin,
       'pts/m2',
       `celulas de ${las.cellM} m`,
