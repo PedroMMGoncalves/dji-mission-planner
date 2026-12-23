@@ -22,6 +22,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - A nota do primeiro voo com o magnetómetro já não manda contar fotos nem
   conferir a lente, e chama «Geofísica» ao modo.
 
+### Adicionado (modelos de missão, #163)
+
+- **Modelos de missão**, no cartão 1 da Área e da Geofísica: gravar uma
+  configuração com nome (aeronave, sensor, bateria, parâmetros de voo,
+  divisão, seguimento de terreno e acções de segurança) e aplicá-la noutra
+  área, sem mexer no que é do local. Desfaz-se num só passo.
+- Os modelos ficam no browser e passam-se a outro computador num ficheiro
+  JSON. Uma aeronave ou um sensor desconhecidos recusam-se, e uma bateria
+  que falte na Configuração dá aviso.
+
 ### Adicionado (P1 e L3 no Matrice 400, #74, #150)
 
 - **A P1 no Matrice 400 já se exporta**, com os valores de rotas do
