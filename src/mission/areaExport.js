@@ -72,6 +72,16 @@ export function buildAreaExport({ fixedHeadingDeg = null, ...args }) {
 }
 
 /**
+ * O que a exportação escreveria, num texto só: duas missões com a mesma
+ * assinatura dão o mesmo ficheiro (#162, «exportada» no guia).
+ * @param {any} args os de buildAreaExport
+ * @returns {string|null} null sem plano exportável
+ */
+export function exportSignature(args) {
+  return args.plan?.waypoints?.length >= 2 ? JSON.stringify(buildAreaExport(args)) : null
+}
+
+/**
  * O KMZ da figura de calibração sozinha (calibrationPlan), com os mesmos
  * parâmetros da missão. Precisa do relevo; null sem ele ou sem figura.
  * @param {any} args os de buildAreaExport

@@ -510,6 +510,7 @@ export default function MapView({
     const padding = fitPadding(containerRef.current.getBoundingClientRect(), {
       top: rect(fitAvoid?.top),
       right: rect(fitAvoid?.right),
+      corner: rect(fitAvoid?.corner),
     })
     map.fitBounds(L.latLngBounds(ring.map(toLatLng)), padding)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1390,6 +1391,7 @@ export default function MapView({
     const padding = fitPadding(containerRef.current.getBoundingClientRect(), {
       top: rect(fitAvoid?.top),
       right: rect(fitAvoid?.right),
+      corner: rect(fitAvoid?.corner),
     })
     // com folga à volta, para se ver também o que está ao lado do bloco
     map.fitBounds(L.latLngBounds(pts.map(toLatLng)).pad(0.25), { ...padding, maxZoom: 17 })

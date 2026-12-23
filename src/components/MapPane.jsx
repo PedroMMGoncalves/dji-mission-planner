@@ -2,8 +2,9 @@
  * A área do mapa: o mapa (desenho, área, blocos, bases, fotos,
  * pré-visualizações dos modos, bacias de visão, legenda) e, por cima dele, a
  * barra de desenho do modo Área (com os primeiros passos, sem área), e à
- * direita o resumo do projecto, o cartão de métricas do separador aberto e,
- * com os voos da área nas suas bases, o botão «Operação do dia». Nada disto
+ * direita os primeiros passos numa linha (com área), o resumo do projecto, o
+ * cartão de métricas do separador aberto e, com os voos da área nas suas
+ * bases, o botão «Operação do dia». Nada disto
  * empurra o mapa: tudo flutua por cima, nos cantos, e o mapa enquadra a área
  * ao lado da barra de desenho e do cartão aberto. Com a operação do dia
  * aberta (o painel à direita do mapa, DayPanel), o lado direito é dela: o
@@ -16,7 +17,9 @@ import ProjectSummary from './ProjectSummary.jsx'
 import MapView from './MapView.jsx'
 import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
-import FirstSteps from './FirstSteps.jsx'
+import FirstSteps, { useGuide } from './FirstSteps.jsx'
+import { missionGuide } from '../mission/guide.js'
+import { isMagnetometer } from '../mission/magnetometer.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor } from '../mission/noFly.js'
 
@@ -37,7 +40,10 @@ export default function MapPane({
   mapActions,
   routeView,
   preflightState,
+  terrainState,
   mode,
+  setMode,
+  onShowPreflight,
   draftVertices,
   missionMode,
   handleGcpDrag,
@@ -59,6 +65,7 @@ export default function MapPane({
     interval,
     trigger,
     params,
+    setParams,
     speed,
     triggerWarn,
   } = areaParams
@@ -84,7 +91,7 @@ export default function MapPane({
     startDraw,
     startAnchor,
   } = geom
-  const { baseLayout, planOk, blocks, gcps, terrainResult = null } = area
+  const { baseLayout, planOk, blocks, gcps, terrainResult = null, exported } = area
   const tfOn = Boolean(terrainResult && !terrainResult.error)
   const {
     circularPreview,
@@ -107,7 +114,7 @@ export default function MapPane({
   } = baseActions
   const { handleMapClick, handleFinishAny } = mapActions
   const { mapPhotoPoints } = routeView
-  const { uncertainty } = preflightState
+  const { uncertainty, preflight } = preflightState
   // o grupo «Qualidade» das métricas é o do separador aberto: o corredor e
   // o circular mostravam o GSD, a pegada, o espaçamento e o intervalo da
   // grelha da área, com o intervalo da incerteza dela
@@ -168,7 +175,47 @@ export default function MapPane({
   // aberto (à direita), medidos na altura de enquadrar
   const toolsRef = useRef(null)
   const statsRef = useRef(null)
-  const fitAvoid = useMemo(() => ({ top: toolsRef, right: statsRef }), [])
+  const guideRef = useRef(null)
+  const columnRef = useRef(null)
+  const fitAvoid = useMemo(
+    () => ({
+      top: toolsRef,
+      right: statsRef,
+      // o guia, no canto; com as métricas recolhidas, também as pastilhas por
+      // baixo dele, que ele empurra para dentro do mapa
+      corner: {
+        get current() {
+          return guideRef.current && !statsRef.current ? columnRef.current : guideRef.current
+        },
+      },
+    }),
+    [],
+  )
+  // os primeiros passos, até exportar (#162): o que está feito lê-se da missão
+  const guide = useGuide()
+  const magnetic = isMagnetometer(sensor.type)
+  const guideProps = {
+    guide: missionGuide({
+      magnetic,
+      hasRing: Boolean(ring),
+      ringValid: validation.valid,
+      terrainStatus: terrainState.terrain.status,
+      terrainCovers: terrainState.terrainCovers,
+      terrainFollow: terrainState.terrainFollow.enabled,
+      planOk: Boolean(planOk),
+      params,
+      bases: bases.length,
+      blockers: preflight.filter((i) => i.level === 'block').length,
+      exported,
+      skipped: guide.skipped,
+    }),
+    ui: guide,
+    mode,
+    onBase: startBase,
+    onPickCalibration: () => setMode('magcal'),
+    onNoCalibration: () => setParams((p) => ({ ...p, magCalibration: false })),
+    onShowPreflight,
+  }
   // zonas a não sobrevoar: o contorno das ligações só existe na rota com
   // seguimento de terreno, e só então se desenha
   const noFlyMap = useMemo(
@@ -246,19 +293,22 @@ export default function MapPane({
             onInspect={startInspect}
           />
         )}
-        {drawTools && !ring && mode === 'idle' && <FirstSteps />}
-        {/* à direita: o resumo do projecto, as métricas e a operação do dia,
-            por baixo da barra de desenho enquanto o mapa é estreito para as
-            duas lado a lado; em baixo pára 40 px acima do fundo, sem tapar a
-            atribuição. Com a operação do dia aberta, o lado direito é dela */}
+        {drawTools && !ring && <FirstSteps {...guideProps} />}
+        {/* à direita: os primeiros passos (com área), o resumo do projecto, as
+            métricas e a operação do dia, por baixo da barra de desenho
+            enquanto o mapa é estreito para as duas lado a lado; em baixo pára
+            40 px acima do fundo, sem tapar a atribuição. Com a operação do dia
+            aberta, o lado direito é dela */}
         {!day?.open && (
           <div
+            ref={columnRef}
             className={`pointer-events-none absolute right-4 z-1000 flex flex-col items-end gap-2 ${
               drawTools
                 ? 'top-[70px] max-h-[calc(100%-110px)] min-[1360px]:top-4 min-[1360px]:max-h-[calc(100%-56px)]'
                 : 'top-4 max-h-[calc(100%-56px)]'
             }`}
           >
+            {drawTools && ring && <FirstSteps compact cardRef={guideRef} {...guideProps} />}
             <ProjectSummary summary={projectSummary} />
             <StatsPanel
               cardRef={statsRef}

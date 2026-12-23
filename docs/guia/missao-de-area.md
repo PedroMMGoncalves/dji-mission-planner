@@ -2,6 +2,16 @@
 
 O painel da esquerda tem sete cartões numerados, pela ordem de trabalho. Só um está aberto de cada vez; um cartão fechado mostra o essencial numa linha.
 
+## O guia «Primeiros passos»
+
+Com a página vazia, os «Primeiros passos» aparecem por baixo da barra de desenho e levam até ao ficheiro exportado: área, relevo, parâmetros de voo, base e exportar. Quando a área entra, o guia passa a uma linha no canto de cima à direita do mapa, com o passo actual. A seta abre a lista toda.
+
+- Cada visto vem do estado da missão. Se apagar a área, ou mudar a missão depois de a exportar, o visto sai.
+- A base é opcional: marque-a com o botão do guia, ou escolha «Seguir sem base» na lista aberta.
+- Com bloqueios no preflight, o passo «Exportar» diz quantos são e abre a lista.
+- Só conta como exportada a missão inteira. Exportar um só voo, os voos de uma só base ou os KML não dá o visto. A aplicação também não sabe o que exportou antes de fechar a página.
+- O ✕ esconde o guia e deixa um botão no mesmo sítio para o reabrir. A escolha fica no aparelho.
+
 ## 1. «Missão»
 
 Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostram: uma câmara pede sobreposições e disparo, um LiDAR pede a taxa de impulsos. O magnetómetro não está nesta lista: escolhe-se pelo modo «Geofísica», no menu lateral ([Levantamento magnético](levantamento-magnetico.md)).

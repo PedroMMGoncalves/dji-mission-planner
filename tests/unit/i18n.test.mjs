@@ -19,6 +19,7 @@ import settingsDict from '../../src/i18n/dict.settings.js'
 import windowsDict from '../../src/i18n/dict.windows.js'
 import operationDict from '../../src/i18n/dict.operation.js'
 import templatesDict from '../../src/i18n/dict.templates.js'
+import guideDict from '../../src/i18n/dict.guide.js'
 import { FINISH_ACTIONS, RC_LOST_ACTIONS, RC_LOST_MODES } from '../../src/utils/exporters.js'
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))
@@ -76,6 +77,7 @@ describe('M3-T13: o dicionario contra o codigo', () => {
       ['dict.windows.js', Object.keys(windowsDict)],
       ['dict.operation.js', Object.keys(operationDict)],
       ['dict.templates.js', Object.keys(templatesDict)],
+      ['dict.guide.js', Object.keys(guideDict)],
     ]
     const vistas = new Map()
     const duplicadas = []
