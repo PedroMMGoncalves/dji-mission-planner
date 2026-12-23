@@ -490,6 +490,8 @@ export function useAreaGeometry({
    * divisão inteira e chama `undoRest` para o que o App guarda. As células
    * desactivadas passam para o mosaico novo por sobreposição, como em
    * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
+   * Com `patch` null (um modelo da Face, da Órbita, do Corredor ou do
+   * Circular, #168) a divisão fica de fora, ao aplicar e ao desfazer.
    */
   const applySettings = useCallback(
     (patch, undoRest) => {
@@ -498,10 +500,10 @@ export function useAreaGeometry({
       const top = editHistoryRef.current[editHistoryRef.current.length - 1]
       top.settings = token
       top.undoMission = () => {
-        setSplit(split)
+        if (patch) setSplit(split)
         undoRest()
       }
-      setSplit((s) => ({ ...s, ...patch }))
+      if (patch) setSplit((s) => ({ ...s, ...patch }))
       setSettingsStep({ token, top: true })
       return token
     },

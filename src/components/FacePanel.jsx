@@ -95,6 +95,8 @@ export default function FacePanel({
   // grupos do App: hw (useHardware) e face (useFaceMission)
   hw,
   face,
+  // modelos de missão deste modo (useMissionTemplates)
+  templates = null,
   // intervalo do gimbal do payload activo, para as várias inclinações
   gimbalRange = null,
   faceClearance,
@@ -174,7 +176,7 @@ export default function FacePanel({
           summary={aircraftSummary(t, drone, sensor, 'gimbal')}
           {...section('fachada-aeronave')}
         >
-          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} />
+          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} templates={templates} />
         </Section>
       )}
 

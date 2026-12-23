@@ -5,6 +5,10 @@
  * fora: área, zonas, bases, relevo, pontos, nome da missão, ângulo das
  * linhas, direcção das estruturas, rumo fixo e ponto de calibração.
  *
+ * Na Face, na Órbita, no Corredor e no Circular (#168) o modelo diz o modo
+ * (`mode`) e leva a configuração desse modo (`config`), em vez dos parâmetros
+ * da área, da divisão e do seguimento de terreno, que são da Área.
+ *
  * Os modelos vivem no browser (TEMPLATES_KEY), à parte do projecto, e
  * passam-se a outro computador num ficheiro JSON. Tudo o que se lê, do
  * browser ou de um ficheiro, passa pela leitura do projecto
@@ -29,12 +33,23 @@ import {
 import { aircraftEquipmentFor } from './equipment.js'
 import { PROJECT_VERSION, normalizeProject } from './project.js'
 import { normalizeSafety } from './safety.js'
+import { DEFAULT_CIRCULAR_CONFIG } from '../utils/circular.js'
+import { DEFAULT_CORRIDOR_CONFIG } from '../utils/corridor.js'
+import { DEFAULT_FACE_CONFIG } from '../utils/faceMode.js'
+import { DEFAULT_ORBIT_CONFIG } from '../utils/orbit.js'
 import { AppError, errorInfo } from '../utils/appError.js'
 
 export const TEMPLATES_KEY = 'dji-mission-planner:templates'
 /** Marcador do ficheiro exportado, e do que fica no browser. */
 export const TEMPLATES_KIND = 'dji-mission-planner/templates'
 export const TEMPLATES_VERSION = 1
+/**
+ * A versão de um ficheiro com modelos da Face, da Órbita, do Corredor ou do
+ * Circular (#168): a aplicação anterior a eles recusa-o e pede para se
+ * actualizar. Só com modelos da Área e da Geofísica, o ficheiro continua na 1.
+ */
+export const TEMPLATES_VERSION_MODES = 2
+const READABLE_VERSIONS = [TEMPLATES_VERSION, TEMPLATES_VERSION_MODES]
 /** Um modelo tem uns 2 kB: um ficheiro maior do que isto não é de modelos. */
 export const MAX_TEMPLATES_BYTES = 1024 * 1024
 export const MAX_TEMPLATES = 200
@@ -132,6 +147,82 @@ const SPLIT_LIMITS = {
 export const AREA_SPLIT = ['mode', 'maxAreaHa', 'maxSide', 'maxSideAuto', 'tileSize']
 export const GEO_SPLIT = [...AREA_SPLIT, 'blockShape', 'blockLengthAuto', 'blockLengthM']
 
+/**
+ * Os modos com configuração própria (#168): onde está no projecto (`key`), as
+ * omissões, o que é do local (`site`) e o que o modelo leva (`keys`). Um campo
+ * novo na configuração de um modo tem de entrar numa das duas listas: o teste
+ * não passa sem isso.
+ */
+export const MODE_CONFIGS = {
+  face: {
+    key: 'faceConfig',
+    defaults: DEFAULT_FACE_CONFIG,
+    site: ['baseline', 'side', 'takeoffBaseId'],
+    keys: [
+      'heightM',
+      'standoffM',
+      'verticalOverlapPct',
+      'horizontalOverlapPct',
+      'gimbalPitch',
+      'minClearanceM',
+      'speedMS',
+      'extendEnds',
+      'hoverS',
+      'capture',
+      'multiPitches',
+    ],
+  },
+  orbit: {
+    key: 'orbitConfig',
+    defaults: DEFAULT_ORBIT_CONFIG,
+    site: ['poi', 'poiHeightM', 'takeoffBaseId'],
+    keys: [
+      'radiusM',
+      'levelCount',
+      'levelStartM',
+      'levelStepM',
+      'horizontalOverlapPct',
+      'clockwise',
+      'speedMS',
+      'capture',
+      'multiPitches',
+      'hoverS',
+    ],
+  },
+  corridor: {
+    key: 'corridorConfig',
+    defaults: DEFAULT_CORRIDOR_CONFIG,
+    site: ['centreline'],
+    keys: [
+      'bufferM',
+      'speedMS',
+      'photoMode',
+      'simplifyM',
+      'waypointStops',
+      'ownParams',
+      'altitude',
+      'frontOverlap',
+      'sideOverlap',
+      'split',
+    ],
+  },
+  circular: {
+    key: 'circularConfig',
+    defaults: DEFAULT_CIRCULAR_CONFIG,
+    // `enabled`: a missão circular existe neste projecto
+    site: ['angleDeg', 'enabled'],
+    keys: [
+      'radiusM',
+      'overlapPct',
+      'gimbalPitch',
+      'speedMS',
+      'ownParams',
+      'altitude',
+      'frontOverlap',
+    ],
+  },
+}
+
 /** @type {[number, number]} */
 const TOLERANCE_LIMITS = [1, 20]
 
@@ -144,10 +235,13 @@ const TOLERANCE_LIMITS = [1, 20]
  * @property {Record<string, any>|null} custom o sensor próprio, só com «Personalizado»
  * @property {{batteryId: string|null, label: string|null, usefulMin: number|null}} battery
  *   `usefulMin` null: o tempo útil da bateria, tal como estiver na Configuração
- * @property {Record<string, any>} params AREA_PARAMS ou GEO_PARAMS
- * @property {Record<string, any>} split AREA_SPLIT ou GEO_SPLIT
- * @property {{enabled: boolean, tolerance: number}} terrainFollow
  * @property {any} safety
+ * @property {'face'|'orbit'|'corridor'|'circular'} [mode] em falta, o modelo é da
+ *   Área ou da Geofísica, conforme o sensor
+ * @property {Record<string, any>} [config] com `mode`: os `keys` de MODE_CONFIGS
+ * @property {Record<string, any>} [params] sem `mode`: AREA_PARAMS ou GEO_PARAMS
+ * @property {Record<string, any>} [split] sem `mode`: AREA_SPLIT ou GEO_SPLIT
+ * @property {{enabled: boolean, tolerance: number}} [terrainFollow] sem `mode`
  *
  * @typedef {{getItem: (key: string) => (string|null), setItem: (key: string, value: string) => void}} StorageLike
  */
@@ -165,12 +259,13 @@ const text = (v, max) =>
 /** O nome de um modelo: aparado, sem quebras de linha e com um máximo. */
 export const cleanTemplateName = (v) => text(v, MAX_NAME_LENGTH)
 
-/** O modelo é da Geofísica (true) ou da Área (false)? */
-export const isGeoTemplate = (tpl) => isGeophysical(PAYLOADS[tpl.drone.payloadId])
+/** O modo de um modelo; entre a Área e a Geofísica, decide o sensor. */
+export const templateMode = (tpl) =>
+  tpl.mode ?? (isGeophysical(PAYLOADS[tpl.drone.payloadId]) ? 'geo' : 'area')
 
 /** A chave de um modelo: o nome, sem distinguir maiúsculas, em cada modo. */
 export const templateKey = (tpl) =>
-  `${isGeoTemplate(tpl) ? 'geo' : 'area'}:${tpl.name.normalize('NFC').toLowerCase()}`
+  `${templateMode(tpl)}:${tpl.name.normalize('NFC').toLowerCase()}`
 
 /** Um nome livre no modo do modelo: «X», «X (2)», «X (3)»… */
 function uniquelyNamed(tpl, taken) {
@@ -254,17 +349,59 @@ function readCustom(custom) {
 }
 
 /**
+ * A configuração de um modo tal como está em uso: a velocidade já dentro dos
+ * limites da aeronave e a altura e as sobreposições que o plano usa (`flight`),
+ * mesmo quando são as da Área. No modelo passam a ser do modo.
+ * @param {Record<string, any>} config
+ * @param {number} speedMS
+ * @param {{altitude: number, frontOverlap: number, sideOverlap?: number}} flight
+ */
+export function configInUse(config, speedMS, { altitude, frontOverlap, sideOverlap }) {
+  return {
+    ...config,
+    speedMS,
+    ownParams: true,
+    altitude,
+    frontOverlap,
+    ...(sideOverlap === undefined ? {} : { sideOverlap }),
+  }
+}
+
+/**
+ * A configuração de um modo, pela leitura do projecto. Antes saem os valores
+ * do tipo errado, que ficam na omissão (um projecto lê `null` como zero).
+ */
+function readConfig(mode, raw, aircraft) {
+  const { key, defaults, keys } = MODE_CONFIGS[mode]
+  const typed = keys.filter((k) => {
+    const v = raw[k]
+    if (Array.isArray(v)) return defaults[k] === null
+    return typeof v === typeof defaults[k] && (typeof v !== 'number' || Number.isFinite(v))
+  })
+  const project = normalizeProject({ version: PROJECT_VERSION, [key]: pick(raw, typed) })
+  const config = pick(/** @type {any} */ (project)[key], keys)
+  if (!keys.includes('ownParams')) return config
+  // como o plano destes dois modos: a velocidade dentro dos limites da aeronave
+  const { min, max } = aircraft.speedRange
+  return { ...config, ownParams: true, speedMS: clamp(config.speedMS, [min, max]) }
+}
+
+/**
  * Lê um modelo, do browser ou de um ficheiro. Os campos em falta (um modelo
  * de uma versão anterior) ficam nas omissões, como num projecto; os do local
  * que lá venham escritos ignoram-se. Lança um AppError quando não tem nome
- * ou parâmetros, ou quando a aeronave ou o sensor não existem nesta versão.
+ * ou parâmetros, ou quando o modo, a aeronave ou o sensor não existem nesta
+ * versão, ou não se voam juntos.
  * @param {any} raw
  * @returns {MissionTemplate}
  */
 export function readTemplate(raw) {
   const name = isObject(raw) ? cleanTemplateName(raw.name) : ''
-  if (!name || !isObject(raw.drone) || !isObject(raw.params))
-    throw new AppError('templates.invalid', { name: name || '?' })
+  const mode = isObject(raw) ? (raw.mode ?? null) : null
+  if (!name || !isObject(raw.drone)) throw new AppError('templates.invalid', { name: name || '?' })
+  if (mode !== null && !own(MODE_CONFIGS, mode))
+    throw new AppError('templates.unknown-mode', { name, id: text(mode, 40) || '?' })
+  if (!isObject(mode ? raw.config : raw.params)) throw new AppError('templates.invalid', { name })
   const aircraft = own(AIRCRAFT, raw.drone.aircraftId)
   if (!aircraft)
     throw new AppError('templates.unknown-aircraft', {
@@ -278,6 +415,9 @@ export function readTemplate(raw) {
       id: text(raw.drone.payloadId, 40) || '?',
       aircraft: aircraft.id,
     })
+  const geo = isGeophysical(payload)
+  // os sensores geofísicos só se voam na Geofísica (#135)
+  if (mode && geo) throw new AppError('templates.wrong-sensor', { name, id: payload.id })
   const battery = isObject(raw.battery) ? raw.battery : {}
   // a leitura do projecto, sem área: só com a aeronave e o sensor já conferidos
   const n = /** @type {Record<string, any>} */ (
@@ -286,14 +426,12 @@ export function readTemplate(raw) {
       drone: raw.drone,
       custom: isObject(raw.custom) ? raw.custom : {},
       battery: { batteryId: battery.batteryId, usefulMin: battery.usefulMin },
-      params: raw.params,
+      params: mode ? {} : raw.params,
       terrainFollow: isObject(raw.terrainFollow) ? raw.terrainFollow : DEFAULT_TERRAIN_FOLLOW,
       safety: raw.safety,
     })
   )
-  const tolerance = n.terrainFollow.tolerance
-  const geo = isGeophysical(payload)
-  return {
+  const common = {
     name,
     savedAt:
       typeof raw.savedAt === 'string' && !Number.isNaN(Date.parse(raw.savedAt))
@@ -307,6 +445,12 @@ export function readTemplate(raw) {
       label: text(battery.label, 80) || null,
       usefulMin: n.battery.usefulMin,
     },
+    safety: normalizeSafety(n.safety),
+  }
+  if (mode) return { ...common, mode, config: readConfig(mode, raw.config, aircraft) }
+  const tolerance = n.terrainFollow.tolerance
+  return {
+    ...common,
     params: readParams(n.params, aircraft, geo),
     split: readSplit(isObject(raw.split) ? raw.split : {}, geo),
     terrainFollow: {
@@ -316,7 +460,6 @@ export function readTemplate(raw) {
           ? clamp(tolerance, TOLERANCE_LIMITS)
           : DEFAULT_TERRAIN_FOLLOW.tolerance,
     },
-    safety: normalizeSafety(n.safety),
   }
 }
 
@@ -329,10 +472,12 @@ export function readTemplate(raw) {
  * @param {Record<string, any>} now.payloadTuning
  * @param {{id: string, label: string}} now.battery a bateria em uso
  * @param {number|null} now.usefulMin o tempo útil acertado à mão, ou null
- * @param {Record<string, any>} now.params
- * @param {Record<string, any>} now.split
- * @param {any} now.terrainFollow
  * @param {any} now.safety
+ * @param {string} [now.mode] um dos modos de MODE_CONFIGS, com o seu `config`
+ * @param {Record<string, any>} [now.config]
+ * @param {Record<string, any>} [now.params] na Área e na Geofísica
+ * @param {Record<string, any>} [now.split]
+ * @param {any} [now.terrainFollow]
  * @param {Date} [date]
  * @returns {MissionTemplate}
  */
@@ -383,10 +528,11 @@ function resolveBattery(tpl, equipment) {
 
 /**
  * O estado a que um modelo leva a missão corrente: só muda o que o modelo
- * tem, e o que é do local fica como está.
+ * tem, e o que é do local fica como está. O de um modo de MODE_CONFIGS só
+ * devolve a configuração dele: os parâmetros da Área não mudam.
  * @param {MissionTemplate} tpl
- * @param {{custom: any, payloadTuning: Record<string, any>, params: Record<string, any>,
- *   split: Record<string, any>}} now
+ * @param {{custom: any, payloadTuning: Record<string, any>, params?: Record<string, any>,
+ *   split?: Record<string, any>, config?: Record<string, any>}} now
  * @param {any} equipment
  */
 export function applyTemplate(tpl, now, equipment) {
@@ -398,10 +544,14 @@ export function applyTemplate(tpl, now, equipment) {
     custom: tpl.custom ? { ...tpl.custom } : now.custom,
     payloadTuning: tpl.tuning ? { ...otherTuning, [payloadId]: { ...tpl.tuning } } : otherTuning,
     battery: choice,
-    params: { ...now.params, ...tpl.params },
-    split: { ...now.split, ...tpl.split },
-    terrainFollow: { ...tpl.terrainFollow },
     safety: { ...tpl.safety },
+    ...(tpl.mode
+      ? { config: { ...now.config, ...tpl.config } }
+      : {
+          params: { ...now.params, ...tpl.params },
+          split: { ...now.split, ...tpl.split },
+          terrainFollow: { ...tpl.terrainFollow },
+        }),
     // a bateria do modelo que não existe na Configuração deste browser
     missingBattery: missing,
   }
@@ -413,7 +563,8 @@ export function applyTemplate(tpl, now, equipment) {
 
 /** Texto JSON com os modelos dados, para um ficheiro. */
 export function templatesToJson(templates) {
-  return JSON.stringify({ kind: TEMPLATES_KIND, version: TEMPLATES_VERSION, templates }, null, 2)
+  const version = templates.some((tpl) => tpl.mode) ? TEMPLATES_VERSION_MODES : TEMPLATES_VERSION
+  return JSON.stringify({ kind: TEMPLATES_KIND, version, templates }, null, 2)
 }
 
 /** Um ficheiro acima do limite não chega a ler-se. */
@@ -454,7 +605,7 @@ export function templatesFromJson(content) {
   }
   if (!isObject(data) || data.kind !== TEMPLATES_KIND || !Array.isArray(data.templates))
     throw new AppError('templates.wrong-kind', {})
-  if (data.version !== TEMPLATES_VERSION) throw new AppError('templates.newer', {})
+  if (!READABLE_VERSIONS.includes(data.version)) throw new AppError('templates.newer', {})
   if (data.templates.length === 0) throw new AppError('templates.empty', {})
   if (data.templates.length > MAX_TEMPLATES)
     throw new AppError('templates.too-many', { max: MAX_TEMPLATES })
@@ -489,7 +640,7 @@ export function loadTemplates(storage) {
   if (!stored) return none
   try {
     const data = JSON.parse(stored)
-    if (data.kind !== TEMPLATES_KIND || data.version !== TEMPLATES_VERSION)
+    if (data.kind !== TEMPLATES_KIND || !READABLE_VERSIONS.includes(data.version))
       return { ...none, corrupt: stored }
     const { templates, rejected } = readAll(data.templates)
     return {
@@ -522,6 +673,8 @@ function update(storage, change) {
       TEMPLATES_KEY,
       JSON.stringify({
         kind: TEMPLATES_KIND,
+        // sempre a 1: uma versão anterior da aplicação mostra os que lê e
+        // guarda os outros tal como estão; a 2 dava-lhe tudo por ilegível
         version: TEMPLATES_VERSION,
         templates: [...next, ...unread],
       }),

@@ -1,5 +1,5 @@
 /*
- * Modelos de missão (#163, src/mission/missionTemplates.js): o que um modelo
+ * Modelos de missão (#163, #168, src/mission/missionTemplates.js): o que um modelo
  * leva e o que é do local, a ida e volta pelo ficheiro e pelo browser, os
  * ficheiros inválidos, hostis e grandes demais, os modelos de uma versão
  * anterior, a bateria que falta noutro computador e o armazenamento que
@@ -18,6 +18,11 @@ import {
 import { addBattery, defaultEquipment, updateBattery } from '../../src/mission/equipment.js'
 import { normalizeProject, serializeProject } from '../../src/mission/project.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
+import { generateCircularPlan, normalizeCircularConfig } from '../../src/utils/circular.js'
+import { normalizeCorridorConfig } from '../../src/utils/corridor.js'
+import { normalizeFaceConfig } from '../../src/utils/faceMode.js'
+import { resolveSensor } from '../../src/utils/geo.js'
+import { normalizeOrbitConfig } from '../../src/utils/orbit.js'
 import {
   AREA_PARAMS,
   AREA_SPLIT,
@@ -26,23 +31,26 @@ import {
   MAX_NAME_LENGTH,
   MAX_TEMPLATES,
   MAX_TEMPLATES_BYTES,
+  MODE_CONFIGS,
   SITE_PARAMS,
   SITE_SPLIT,
   TEMPLATES_KEY,
   TEMPLATES_KIND,
   TEMPLATES_VERSION,
+  TEMPLATES_VERSION_MODES,
   applyTemplate,
   captureTemplate,
   checkTemplatesSize,
   cleanTemplateName,
+  configInUse,
   deleteTemplate,
   freeTemplateName,
-  isGeoTemplate,
   loadTemplates,
   readTemplate,
   saveTemplates,
   templateConflicts,
   templateKey,
+  templateMode,
   templatesFromJson,
   templatesToJson,
 } from '../../src/mission/missionTemplates.js'
@@ -204,8 +212,8 @@ describe('o que entra num modelo e o que é do local', () => {
     expect(tpl().split).toEqual(pick(split, AREA_SPLIT))
     expect(geoTpl().params).toEqual(pick(params, GEO_PARAMS))
     expect(geoTpl().split).toEqual({ ...pick(split, GEO_SPLIT), mode: 'blocks' })
-    expect(isGeoTemplate(tpl())).toBe(false)
-    expect(isGeoTemplate(geoTpl())).toBe(true)
+    expect(templateMode(tpl())).toBe('area')
+    expect(templateMode(geoTpl())).toBe('geo')
   })
 
   test('o ficheiro não tem nada do local, nem escondido', () => {
@@ -563,7 +571,7 @@ describe('ficheiro', () => {
       'templates.wrong-kind',
     )
     expect(code(file({}))).toBe('templates.wrong-kind')
-    expect(code(file([tpl()], { version: 2 }))).toBe('templates.newer')
+    expect(code(file([tpl()], { version: 3 }))).toBe('templates.newer')
     expect(code(file([]))).toBe('templates.empty')
     expect(code(file(Array(MAX_TEMPLATES + 1).fill({})))).toBe('templates.too-many')
     expect(code(' '.repeat(MAX_TEMPLATES_BYTES + 1))).toBe('templates.too-big')
@@ -595,7 +603,7 @@ describe('browser', () => {
     expect(names(loadTemplates(s))).toEqual(['Costa', 'Costa'])
     expect(loadTemplates(s).templates[0]).toEqual(tpl('Costa'))
     expect(names(deleteTemplate(s, templateKey(tpl('Costa'))))).toEqual(['Costa'])
-    expect(isGeoTemplate(loadTemplates(s).templates[0])).toBe(true)
+    expect(templateMode(loadTemplates(s).templates[0])).toBe('geo')
   })
 
   test('um nome que já existe pergunta antes: substituir, ou ficar com os dois', () => {
@@ -678,6 +686,295 @@ describe('browser', () => {
       const copy = [...s.data.keys()].find((k) => k.startsWith(`${TEMPLATES_KEY}:recusado:`))
       expect(s.getItem(copy)).toBe(bad)
       expect(loadTemplates(s).corrupt).toBeNull()
+    }
+  })
+})
+
+/* ---- Face, Órbita, Corredor e Circular (#168) ---------------------------- */
+const MODES = Object.keys(MODE_CONFIGS)
+/** Uma configuração por modo com todos os campos fora da omissão. */
+const MODE_VALUES = {
+  face: {
+    baseline: [
+      [-9, 39],
+      [-9.001, 39.001],
+    ],
+    heightM: 42,
+    standoffM: 18,
+    side: 'right',
+    verticalOverlapPct: 75,
+    horizontalOverlapPct: 65,
+    gimbalPitch: -10,
+    minClearanceM: 9,
+    speedMS: 3,
+    extendEnds: false,
+    hoverS: 1.5,
+    capture: 'multi',
+    multiPitches: [-30, 10],
+    takeoffBaseId: 'b1',
+  },
+  orbit: {
+    poi: [-9, 39],
+    radiusM: 35,
+    levelCount: 5,
+    levelStartM: 12,
+    levelStepM: 8,
+    horizontalOverlapPct: 70,
+    poiHeightM: 22,
+    clockwise: false,
+    speedMS: 4,
+    capture: 'multi',
+    multiPitches: [-45, 0, 20],
+    hoverS: 2,
+    takeoffBaseId: 'b1',
+  },
+  corridor: {
+    centreline: [
+      [-9, 39],
+      [-9.01, 39.01],
+    ],
+    bufferM: 45,
+    speedMS: 6,
+    photoMode: 'waypoint',
+    simplifyM: 3,
+    waypointStops: 'all',
+    ownParams: true,
+    altitude: 55,
+    frontOverlap: 72,
+    sideOverlap: 61,
+    split: 'battery',
+  },
+  circular: {
+    radiusM: 40,
+    overlapPct: 35,
+    gimbalPitch: -60,
+    speedMS: 5,
+    angleDeg: 33,
+    enabled: true,
+    ownParams: true,
+    altitude: 65,
+    frontOverlap: 74,
+  },
+}
+/** O mesmo modo noutro local: as omissões e a sua geometria. */
+const MODE_SITES = {
+  face: { baseline: [[-8, 40], [-8, 40.001]], side: 'left', takeoffBaseId: 'b7' }, // prettier-ignore
+  orbit: { poi: [-8, 40], poiHeightM: 7, takeoffBaseId: null },
+  corridor: { centreline: [[-8, 40], [-8, 40.01]] }, // prettier-ignore
+  circular: { angleDeg: 120, enabled: true },
+}
+const NORMALIZE = {
+  face: normalizeFaceConfig,
+  orbit: normalizeOrbitConfig,
+  corridor: normalizeCorridorConfig,
+  circular: normalizeCircularConfig,
+}
+const modeTpl = (mode, name = 'Modelo', over = {}) => {
+  const { params: _p, split: _s, terrainFollow: _t, ...common } = config()
+  return captureTemplate(name, { ...common, mode, config: MODE_VALUES[mode], ...over }, DATE)
+}
+const modeSite = (mode) => ({
+  ...site(),
+  config: { ...MODE_CONFIGS[mode].defaults, ...MODE_SITES[mode] },
+})
+
+describe('Face, Órbita, Corredor e Circular', () => {
+  test.each(MODES)('%s: cada campo da configuração vai no modelo ou é do local', (mode) => {
+    const { defaults, keys, site: local } = MODE_CONFIGS[mode]
+    expect([...keys, ...local].sort()).toEqual(Object.keys(defaults).sort())
+    // e a leitura do projecto conhece-os todos
+    expect(Object.keys(NORMALIZE[mode](MODE_VALUES[mode])).sort()).toEqual(
+      Object.keys(defaults).sort(),
+    )
+    // os valores deste teste são todos diferentes das omissões
+    expect(keys.filter((k) => MODE_VALUES[mode][k] === defaults[k])).toEqual([])
+    expect(Object.keys(MODE_VALUES[mode]).sort()).toEqual(Object.keys(defaults).sort())
+  })
+
+  test.each(MODES)('%s: noutro local dá os mesmos parâmetros, pelo ficheiro', (mode) => {
+    const made = modeTpl(mode)
+    const json = templatesToJson([made])
+    const [read] = templatesFromJson(json).templates
+    expect(read).toEqual(made)
+    expect(templateMode(read)).toBe(mode)
+    const { keys, site: local } = MODE_CONFIGS[mode]
+    expect(read.config).toEqual(pick(MODE_VALUES[mode], keys))
+    // nada do local, nem dos parâmetros, da divisão e do relevo da Área
+    expect(Object.keys(read).sort()).toEqual(
+      [
+        'battery',
+        'config',
+        'custom',
+        'drone',
+        'mode',
+        'name',
+        'safety',
+        'savedAt',
+        'tuning',
+      ].sort(),
+    )
+    expect(json).not.toMatch(/-9|39/)
+
+    const now = modeSite(mode)
+    const next = applyTemplate(read, now, equipment)
+    expect(pick(next.config, keys)).toEqual(pick(MODE_VALUES[mode], keys))
+    expect(pick(next.config, local)).toEqual(pick(now.config, local))
+    expect(next.drone).toEqual(config().drone)
+    expect(next.safety).toEqual(config().safety)
+    expect(next.battery.batteryId).toBe('TB65')
+    for (const k of ['params', 'split', 'terrainFollow']) expect(next).not.toHaveProperty(k)
+    expect(now).toEqual(modeSite(mode))
+    // o projecto com ela grava-se e relê-se tal e qual
+    const { key } = MODE_CONFIGS[mode]
+    const p = normalizeProject(
+      JSON.parse(JSON.stringify(serializeProject({ missionMode: mode, [key]: next.config }))),
+    )
+    expect(p[key]).toEqual(next.config)
+  })
+
+  test('a altura e as sobreposições da Área passam a próprias, com os valores em uso', () => {
+    const inherited = { ...MODE_VALUES.corridor, ownParams: false, altitude: 100, speedMS: 25 }
+    const flight = { own: false, altitude: 62, frontOverlap: 77, sideOverlap: 66, interval: 9 }
+    const co = modeTpl('corridor', 'C', { config: configInUse(inherited, 12, flight) })
+    expect(co.config).toMatchObject({
+      ownParams: true,
+      altitude: 62,
+      frontOverlap: 77,
+      sideOverlap: 66,
+      speedMS: 12,
+    })
+    expect(co.config).not.toHaveProperty('interval')
+    const ci = modeTpl('circular', 'C', {
+      config: configInUse({ ...MODE_VALUES.circular, ownParams: false }, 5, {
+        altitude: 62,
+        frontOverlap: 77,
+      }),
+    })
+    expect(ci.config).toMatchObject({ ownParams: true, altitude: 62, frontOverlap: 77 })
+    expect(ci.config).not.toHaveProperty('sideOverlap')
+    // o plano é o mesmo que saía com os valores da Área
+    const ring = [[-9, 39], [-8.995, 39], [-8.995, 39.004], [-9, 39.004]] // prettier-ignore
+    const plan = (c, altitude, frontOverlap) =>
+      generateCircularPlan(ring, {
+        sensor: resolveSensor(PAYLOADS.P1, DEFAULT_CUSTOM_SENSOR),
+        radiusM: c.radiusM,
+        overlapPct: c.overlapPct,
+        gimbalPitch: c.gimbalPitch,
+        altitude,
+        frontOverlapPct: frontOverlap,
+        speed: c.speedMS,
+        angleDeg: 0,
+      })
+    const next = applyTemplate(ci, modeSite('circular'), equipment).config
+    const got = plan(next, next.altitude, next.frontOverlap)
+    expect(got.waypoints?.length).toBeGreaterThan(12)
+    expect(got).toEqual(plan(MODE_VALUES.circular, 62, 77))
+  })
+
+  test('a velocidade do Corredor e do Circular fica nos limites da aeronave', () => {
+    const { max } = AIRCRAFT.M3E.speedRange
+    const drone = { aircraftId: 'M3E', payloadId: AIRCRAFT.M3E.payloads[0] }
+    const c = { ...MODE_VALUES.corridor, speedMS: 25 }
+    expect(modeTpl('corridor', 'C', { drone, config: c }).config.speedMS).toBe(max)
+  })
+
+  test('o mesmo nome em cada modo são modelos diferentes', () => {
+    const s = memory()
+    const all = [tpl('Costa'), geoTpl('Costa'), ...MODES.map((m) => modeTpl(m, 'Costa'))]
+    expect(saveTemplates(s, all).conflicts).toEqual([])
+    expect(names(loadTemplates(s))).toEqual(Array(6).fill('Costa'))
+    expect(new Set(all.map(templateKey)).size).toBe(6)
+    expect(templateConflicts(all, [modeTpl('orbit', 'costa', { usefulMin: 20 })])).toHaveLength(1)
+    expect(freeTemplateName(modeTpl('face', 'Costa'), all)).toBe('Costa (2)')
+    expect(deleteTemplate(s, templateKey(all[2])).templates.map(templateMode)).toEqual([
+      'area',
+      'geo',
+      'orbit',
+      'corridor',
+      'circular',
+    ])
+  })
+
+  test('um ficheiro só com a Área e a Geofísica é o do #163; com outros modos, outra versão', () => {
+    const version = (list) => JSON.parse(templatesToJson(list)).version
+    expect(version([tpl(), geoTpl()])).toBe(TEMPLATES_VERSION)
+    expect(version([tpl(), modeTpl('face')])).toBe(TEMPLATES_VERSION_MODES)
+    expect(tpl()).not.toHaveProperty('mode')
+    // os do #163 lêem-se, também num ficheiro da versão nova
+    expect(templatesFromJson(file([tpl()])).templates).toEqual([tpl()])
+    // quem só conhece `params` (a aplicação anterior) recusa-o, e no browser
+    // fica na versão 1, onde ela guarda o que não lê
+    expect(modeTpl('face')).not.toHaveProperty('params')
+    const s = memory()
+    saveTemplates(s, [modeTpl('face')])
+    expect(JSON.parse(s.getItem(TEMPLATES_KEY)).version).toBe(TEMPLATES_VERSION)
+    // um browser com a versão 2 também se lê
+    const v2 = memory({ [TEMPLATES_KEY]: templatesToJson([modeTpl('face')]) })
+    expect(loadTemplates(v2).templates).toEqual([modeTpl('face')])
+  })
+
+  test('um modo desconhecido, um sensor da Geofísica e uma configuração em falta recusam-se', () => {
+    const with_ = (over) => codeOf(() => readTemplate({ ...modeTpl('face'), ...over }))
+    for (const mode of ['espiral', '__proto__', 'constructor', 'area', '', 7, {}])
+      expect(with_({ mode })).toBe('templates.unknown-mode')
+    expect(with_({ drone: { aircraftId: 'M300RTK', payloadId: 'R3' } })).toBe(
+      'templates.wrong-sensor',
+    )
+    for (const c of [undefined, null, [], 'x'])
+      expect(with_({ config: c })).toBe('templates.invalid')
+    // sem o modo, não passa por um modelo da Área com as omissões
+    expect(with_({ mode: undefined })).toBe('templates.invalid')
+    // um LiDAR escolhe-se à mão nestes modos: o modelo também o leva
+    const lidar = modeTpl('face', 'L', { drone: { aircraftId: 'M400', payloadId: 'L3' } })
+    expect(lidar.drone.payloadId).toBe('L3')
+  })
+
+  test('valores do local, tipos errados e fora dos limites', () => {
+    const r = readTemplate({
+      ...modeTpl('corridor'),
+      config: {
+        centreline: MODE_VALUES.corridor.centreline,
+        altitude: null,
+        bufferM: '80',
+        frontOverlap: 1e6,
+        sideOverlap: [70],
+        split: 'xpto',
+        ownParams: false,
+        extra: 1,
+      },
+    })
+    const d = MODE_CONFIGS.corridor.defaults
+    expect(r.config).toEqual({
+      ...pick(d, MODE_CONFIGS.corridor.keys),
+      ownParams: true,
+      frontOverlap: 95,
+    })
+    const o = readTemplate({
+      ...modeTpl('orbit'),
+      config: { multiPitches: [500, 'a'], poi: [0, 0] },
+    })
+    expect(o.config.multiPitches).toEqual([60])
+    expect(o.config).not.toHaveProperty('poi')
+    expect(readTemplate({ ...modeTpl('face'), config: { multiPitches: {} } }).config).toEqual(
+      pick(MODE_CONFIGS.face.defaults, MODE_CONFIGS.face.keys),
+    )
+  })
+
+  test('qualquer configuração: lê-se dentro do que o projecto aceita, e igual à segunda', () => {
+    for (const mode of MODES) {
+      const { defaults, keys } = MODE_CONFIGS[mode]
+      fc.assert(
+        fc.property(
+          fc.dictionary(fc.constantFrom(...Object.keys(defaults)), fc.jsonValue()),
+          (c) => {
+            const r = readTemplate({ ...modeTpl(mode), config: c })
+            expect(Object.keys(r.config)).toEqual(keys)
+            expect(readTemplate(JSON.parse(JSON.stringify(r)))).toEqual(r)
+            const full = { ...defaults, ...r.config }
+            expect(pick(NORMALIZE[mode](full), keys)).toEqual(r.config)
+          },
+        ),
+      )
     }
   })
 })

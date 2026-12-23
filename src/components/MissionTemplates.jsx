@@ -1,5 +1,5 @@
 /**
- * Modelos de missão no cartão 1 (#163): aplicar um modelo (menu), gravar a
+ * Modelos de missão no cartão da aeronave de cada modo (#163, #168): aplicar um modelo (menu), gravar a
  * configuração corrente com um nome e, em «Gerir modelos», exportar,
  * importar e apagar. As perguntas (substituir, apagar) e os avisos abrem
  * aqui mesmo, por baixo dos botões; só um painel de cada vez.
@@ -38,9 +38,14 @@ const hardware = (drone, t) => {
     ? `${name} + ${payloadLabel(PAYLOADS[drone.payloadId], t)}`
     : name
 }
-/** O que distingue um modelo, numa linha: aeronave, altura e divisão. */
+/** Os números que distinguem um modelo, para a descrição e para o nome proposto. */
+const figures = (tpl, t) =>
+  tpl.mode ? t(`tpl.figures.${tpl.mode}`, tpl.config) : `${tpl.params.altitude} m`
+/** O que distingue um modelo, numa linha: aeronave, números do modo e, na área, a divisão. */
 const describe = (tpl, t) =>
-  `${hardware(tpl.drone, t)} · ${tpl.params.altitude} m · ${t(SPLIT_KEY[tpl.split.mode])}`
+  [hardware(tpl.drone, t), figures(tpl, t), tpl.split && t(SPLIT_KEY[tpl.split.mode])]
+    .filter(Boolean)
+    .join(' · ')
 
 /**
  * Caixa de texto com os botões da resposta por baixo.
@@ -75,12 +80,13 @@ function Rejected({ title, errors, t }) {
 }
 
 /**
- * @param {{templates: ReturnType<typeof import('../hooks/useMissionTemplates.js').useMissionTemplates>,
- *   drone: any, altitude: number}} props
+ * @param {{templates: ReturnType<typeof import('../hooks/useMissionTemplates.js').useMissionTemplates>}} props
  */
-export default function MissionTemplates({ templates, drone, altitude }) {
+export default function MissionTemplates({ templates }) {
   const t = useT()
-  const { list, pending, applied, imported, error } = templates
+  const { mode, list, pending, applied, imported, error } = templates
+  // na Área e na Geofísica o modelo leva também a divisão e o relevo a seguir
+  const ownMode = mode !== 'area' && mode !== 'geo'
   const [open, setOpen] = useState(/** @type {null|'save'|'manage'} */ (null))
   const [name, setName] = useState('')
   // a pergunta do nome repetido, e a chave do modelo que se vai apagar
@@ -107,7 +113,7 @@ export default function MissionTemplates({ templates, drone, altitude }) {
     setOpen(panel)
   }
   const startSave = () => {
-    setName(templates.suggestName(`${hardware(drone, t)} ${altitude} m`))
+    setName(templates.suggestName((tpl) => `${hardware(tpl.drone, t)} ${figures(tpl, t)}`))
     show('save')
   }
   const closePanel = () => {
@@ -178,7 +184,7 @@ export default function MissionTemplates({ templates, drone, altitude }) {
         <button
           type="button"
           {...menu.triggerProps}
-          title={t('tpl.menuTitle')}
+          title={t(ownMode ? `tpl.menuTitle.${mode}` : 'tpl.menuTitle')}
           data-testid="template-menu"
           className={`${buttonClass('secondary', 'md')} gap-1! px-2!`}
         >
@@ -190,12 +196,14 @@ export default function MissionTemplates({ templates, drone, altitude }) {
           type="button"
           onClick={() => (open === 'save' ? closePanel() : startSave())}
           aria-expanded={open === 'save'}
-          title={t('tpl.saveTitle')}
+          title={t(ownMode ? 'tpl.saveTitle.mode' : 'tpl.saveTitle')}
           data-testid="template-save"
           className={`${buttonClass('secondary', 'md')} px-2!`}
         >
           {t('tpl.save')}
         </button>
+        {/* na coluna, e não por cima dela: o cartão corta o que sai dele, e na
+            Face ou na Órbita é baixo de mais para a lista */}
         <Menu
           open={menu.open}
           start={menu.start}
@@ -204,7 +212,7 @@ export default function MissionTemplates({ templates, drone, altitude }) {
           label={t('tpl.menu')}
           items={items}
           tall
-          className="left-0 right-0 max-h-72 overflow-y-auto"
+          className="static! col-span-2 mt-0! max-h-72 overflow-y-auto shadow-none!"
         />
       </div>
 
@@ -218,7 +226,7 @@ export default function MissionTemplates({ templates, drone, altitude }) {
             save()
           }}
         >
-          <Field label={t('tpl.name')} hint={t('tpl.nameHint')}>
+          <Field label={t('tpl.name')} hint={t(ownMode ? `tpl.nameHint.${mode}` : 'tpl.nameHint')}>
             <input
               ref={nameRef}
               type="text"
@@ -393,8 +401,10 @@ export default function MissionTemplates({ templates, drone, altitude }) {
             <p>
               {t('tpl.imported', { n: imported.n })}{' '}
               {imported.same > 0 && `${t('tpl.importedSame', { n: imported.same })} `}
-              {imported.otherMode > 0 &&
-                t(templates.geo ? 'tpl.inArea' : 'tpl.inGeo', { n: imported.otherMode })}
+              {imported.others.length > 0 &&
+                t('tpl.otherModes', {
+                  list: imported.others.map(([m, n]) => `${t(`mode.${m}`)} ${n}`).join(', '),
+                })}
             </p>
             <Rejected title={t('tpl.rejected')} errors={imported.rejected} t={t} />
           </Box>
@@ -413,9 +423,12 @@ export default function MissionTemplates({ templates, drone, altitude }) {
             }
           >
             <p className="break-words">{t('tpl.applied', { name: applied.name })}</p>
+            {ownMode && <p>{t(`tpl.check.${mode}`)}</p>}
             {applied.missingBattery && (
               <p className="mt-1">
-                {t('tpl.batteryMissing', { battery: batteryLabel(applied.missingBattery, t) })}
+                {t(ownMode ? 'tpl.batteryMissing.mode' : 'tpl.batteryMissing', {
+                  battery: batteryLabel(applied.missingBattery, t),
+                })}
               </p>
             )}
           </Box>

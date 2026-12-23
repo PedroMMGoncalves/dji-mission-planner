@@ -86,6 +86,8 @@ export default function CorridorPanel({
   // baseActions (useBaseActions)
   hw,
   corridor,
+  // modelos de missão deste modo (useMissionTemplates)
+  templates = null,
   corridorOnTerrain,
   terrainState,
   baseActions,
@@ -219,7 +221,7 @@ export default function CorridorPanel({
           summary={aircraftSummary(t, drone, sensor, 'focal')}
           {...section('corredor-aeronave')}
         >
-          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} />
+          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} templates={templates} />
         </Section>
       )}
 
