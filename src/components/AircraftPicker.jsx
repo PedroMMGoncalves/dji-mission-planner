@@ -13,7 +13,8 @@ import {
   payloadsOfKind,
   withPayloadPosition,
 } from '../data/drones.js'
-import { Note, Select, signedText } from './ModePanel.jsx'
+import { Select, signedText } from './ModePanel.jsx'
+import { Help } from './ui/Help.jsx'
 
 // a escolha com outra aeronave vive com os dados (src/data/drones.js)
 export { droneForAircraft }
@@ -81,19 +82,21 @@ export default function AircraftPicker({ drone, setDrone, sensor }) {
   return (
     <div data-testid="aircraft-picker" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <Select
-          label={t('cards.aircraft')}
-          value={drone.aircraftId}
-          testId="aircraft-picker-aircraft"
-          describedBy={descId}
-          onChange={(v) => setDrone(droneForAircraft(drone, v))}
-        >
-          {aircraftOfKind(false).map((a) => (
-            <option key={a.id} value={a.id}>
-              {aircraftLabel(a, t)}
-            </option>
-          ))}
-        </Select>
+        <Help about={t('cards.aircraft')} text={t('mp.aircraftShared')} align="top">
+          <Select
+            label={t('cards.aircraft')}
+            value={drone.aircraftId}
+            testId="aircraft-picker-aircraft"
+            describedBy={descId}
+            onChange={(v) => setDrone(droneForAircraft(drone, v))}
+          >
+            {aircraftOfKind(false).map((a) => (
+              <option key={a.id} value={a.id}>
+                {aircraftLabel(a, t)}
+              </option>
+            ))}
+          </Select>
+        </Help>
         {payloads.length > 1 && (
           <Select
             label={t('cp.drone.payload')}
@@ -140,7 +143,6 @@ export default function AircraftPicker({ drone, setDrone, sensor }) {
           {payload.type === 'custom' && ` ${t('ap.custom')}`}
         </p>
       </div>
-      <Note tone="info">{t('mp.aircraftShared')}</Note>
     </div>
   )
 }

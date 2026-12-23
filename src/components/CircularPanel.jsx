@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { MAX_CIRCLES } from '../utils/circular.js'
@@ -12,6 +12,7 @@ import { IconFolder, IconMountain, IconTrash, IconWarning } from './Icons.jsx'
 import { Section } from './ui/Section.jsx'
 import { Button } from './ui/Button.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import {
   DrawControls,
   ExportButton,
@@ -119,9 +120,6 @@ export default function CircularPanel({
   const { startDraw: onStartDraw, handleFinishDraw: onFinishDraw, clearAll: onClear } = geom
   const t = useT()
   const demFileRef = useRef(null)
-  const howId = useId()
-  // «Como funciona»: a conta do passo entre centros, que o conselho encurtou
-  const [howOpen, setHowOpen] = useState(false)
   const section = useOpenSection(hasRing ? 'circular-2' : 'circular-1')
   const pf = preflightState(preflight)
   const drawing = mode === 'draw'
@@ -131,18 +129,6 @@ export default function CircularPanel({
   // quanto os círculos saem da área, no conselho da sobreposição
   const extAlong = stats ? Math.round(stats.extensionAlongM) : '—'
   const extAcross = stats ? Math.round(stats.extensionAcrossM) : '—'
-  // «Como funciona», no fim do conselho (ou sozinho, sem ele)
-  const howLink = (
-    <button
-      type="button"
-      aria-expanded={howOpen}
-      aria-controls={howId}
-      onClick={() => setHowOpen((v) => !v)}
-      className="rounded-sm text-left text-[12.5px] text-sky-300 underline underline-offset-2 hover:text-sky-200"
-    >
-      {t('ci.params.how')}
-    </button>
-  )
   const pitchAbs = Math.abs(circularConfig.gimbalPitch)
   const axisGroundM = pitchAbs > 0 ? altitude / Math.tan((pitchAbs * Math.PI) / 180) : Infinity
   const nBlocks = blocks?.length > 1 ? blocks.length : 0
@@ -214,11 +200,12 @@ export default function CircularPanel({
           clearDisabled={!hasRing && draftCount === 0}
           count={draftCount}
           hint={t('ci.area.hint')}
+          help={t('ci.area.sharedHint')}
           onUndo={onUndoVertex}
           onFinish={onFinishDraw}
           minVertices={3}
         />
-        {!drawing && <Hint>{t(hasRing ? 'ci.area.sharedHint' : 'ci.area.none')}</Hint>}
+        {!drawing && !hasRing && <Hint>{t('ci.area.none')}</Hint>}
       </Section>
 
       {/* os círculos: raio, sobreposição e azimute, e o número que dão */}
@@ -251,27 +238,31 @@ export default function CircularPanel({
         }
         {...section('circular-2')}
       >
+        <Help about={t('ci.params.step')} text={t('ci.params.overlapHint')} align="end">
+          <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-end gap-3">
+            <Field label={t('ci.params.radius')} unit="m">
+              <NumberInput
+                value={circularConfig.radiusM}
+                min={5}
+                max={500}
+                step={5}
+                className={fieldInput}
+                onChange={(v) => setCircularParam('radiusM', Math.max(5, Math.min(500, v)))}
+              />
+            </Field>
+            <Field label={t('ci.params.overlap')} unit={t('ci.params.overlapUnit')}>
+              <NumberInput
+                value={circularConfig.overlapPct}
+                min={0}
+                max={90}
+                step={1}
+                className={fieldInput}
+                onChange={(v) => setCircularParam('overlapPct', Math.max(0, Math.min(90, v)))}
+              />
+            </Field>
+          </div>
+        </Help>
         <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-end gap-3">
-          <Field label={t('ci.params.radius')} unit="m">
-            <NumberInput
-              value={circularConfig.radiusM}
-              min={5}
-              max={500}
-              step={5}
-              className={fieldInput}
-              onChange={(v) => setCircularParam('radiusM', Math.max(5, Math.min(500, v)))}
-            />
-          </Field>
-          <Field label={t('ci.params.overlap')} unit={t('ci.params.overlapUnit')}>
-            <NumberInput
-              value={circularConfig.overlapPct}
-              min={0}
-              max={90}
-              step={1}
-              className={fieldInput}
-              onChange={(v) => setCircularParam('overlapPct', Math.max(0, Math.min(90, v)))}
-            />
-          </Field>
           <Field label={t('ci.params.angle')} unit="°">
             <input
               type="number"
@@ -318,14 +309,9 @@ export default function CircularPanel({
               >
                 {t('ci.adviceApply', { max: advice.maxPct })}
               </button>
-            )}{' '}
-            {howLink}
+            )}
           </Note>
         )}
-        {!advice && <div>{howLink}</div>}
-        <p id={howId} hidden={!howOpen} className="text-xs leading-normal text-slate-300">
-          {t('ci.params.overlapHint')}
-        </p>
       </Section>
 
       {/* parâmetros de voo: gimbal, velocidade, altura e sobreposição, relevo */}
@@ -373,11 +359,13 @@ export default function CircularPanel({
               />
             </Field>
           </Grid>
-          <Hint>
-            {t('ci.params.pitchHint', {
-              d: Number.isFinite(axisGroundM) ? Math.round(axisGroundM) : '∞',
-            })}
-          </Hint>
+          <Help about={t('ci.params.pitch')} text={t('ci.params.pitchHelp')}>
+            <Hint>
+              {t('ci.params.pitchHint', {
+                d: Number.isFinite(axisGroundM) ? Math.round(axisGroundM) : '∞',
+              })}
+            </Hint>
+          </Help>
           {stats?.gsdCm != null && (
             <KeyLine label={t('ci.plan.gsdLabel')} value={`${stats.gsdCm.toFixed(2)} cm/px`} />
           )}
@@ -395,6 +383,7 @@ export default function CircularPanel({
           {/* altura e sobreposição frontal próprias, ou as do separador Área */}
           <Switch
             label={t('ci.params.own')}
+            help={t('ci.params.ownHint')}
             checked={own}
             testId="circular-own-params"
             onChange={(on) => {
@@ -430,7 +419,6 @@ export default function CircularPanel({
                   />
                 </Field>
               </Grid>
-              <Hint>{t('ci.params.ownHint')}</Hint>
             </>
           ) : (
             <Note tone="neutral">
@@ -444,12 +432,12 @@ export default function CircularPanel({
           <Switch
             label={t('mp.followTerrain')}
             extra={t('ci.terrain.followWhat')}
+            help={t('ci.terrain.hint')}
             checked={Boolean(terrainFollow?.enabled)}
             // ligar exige relevo que cubra os círculos; desligar, nunca
             disabled={!terrainFollow?.enabled && !(terrainReady && circularCovers)}
             onChange={(on) => setTerrainFollow((f) => ({ ...f, enabled: on }))}
           />
-          <Hint>{t('ci.terrain.hint')}</Hint>
           {terrainReady && stats && !circularCovers && (
             <Note tone="warn">{t('ci.terrain.outOfCoverage')}</Note>
           )}
@@ -536,20 +524,21 @@ export default function CircularPanel({
       >
         {stats ? (
           <>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[13.5px] text-slate-100">
-                {nBlocks ? t('ci.blocks.count', { n: nBlocks }) : t('ci.blocks.one')}
-              </span>
-              <span className="text-[12.5px] tabular-nums text-slate-400">
-                {t('ci.blocks.usable', { min: usable })}
-              </span>
-            </div>
+            <Help about={t('ci.blocks.title')} text={t('ci.blocks.hint')}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[13.5px] text-slate-100">
+                  {nBlocks ? t('ci.blocks.count', { n: nBlocks }) : t('ci.blocks.one')}
+                </span>
+                <span className="text-[12.5px] tabular-nums text-slate-400">
+                  {t('ci.blocks.usable', { min: usable })}
+                </span>
+              </div>
+            </Help>
             <FlightBar
               ops={ops}
               label={nBlocks ? t('ci.blocks.longest') : null}
               margin={t('ci.blocks.margin')}
             />
-            <Hint>{t('ci.blocks.hint')}</Hint>
             {ops && (
               <Rows
                 rows={[
@@ -564,7 +553,9 @@ export default function CircularPanel({
             <BatterySetsNote check={setsCheck} battery={batteryLabel} />
           </>
         ) : (
-          <Hint>{t('ci.blocks.hint')}</Hint>
+          <Help about={t('ci.blocks.title')} text={t('ci.blocks.hint')}>
+            <Hint>{t('mp.noPlan')}</Hint>
+          </Help>
         )}
       </Section>
 
@@ -671,19 +662,22 @@ export default function CircularPanel({
           onClick={onExportBlocks}
           disabled={!stats || !(blocks?.length > 1) || exportBlocked}
         />
-        <Hint>{t('ci.exportHint')}</Hint>
+        <Help about={t('cards.summary')} text={t('ci.exportHelp')}>
+          <Hint>{t('ci.exportHint')}</Hint>
+        </Help>
         {onRemove && (
           <Part divided className="gap-1">
-            <Button
-              variant="danger"
-              size="field"
-              className="justify-start self-start px-0.5"
-              onClick={onRemove}
-              icon={<IconTrash className="h-[15px] w-[15px]" />}
-            >
-              {t('ci.remove')}
-            </Button>
-            <Hint>{t('ci.removeHint')}</Hint>
+            <Help about={t('ci.remove')} text={t('ci.removeHint')}>
+              <Button
+                variant="danger"
+                size="field"
+                className="justify-start self-start px-0.5"
+                onClick={onRemove}
+                icon={<IconTrash className="h-[15px] w-[15px]" />}
+              >
+                {t('ci.remove')}
+              </Button>
+            </Help>
           </Part>
         )}
       </Section>

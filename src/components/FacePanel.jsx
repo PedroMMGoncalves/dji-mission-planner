@@ -8,6 +8,7 @@ import { fmtDist, fmtTime } from './StatsPanel.jsx'
 import { Icon } from './MapOverlay.jsx'
 import { Section } from './ui/Section.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import { IconWarning } from './Icons.jsx'
 import {
   Choices,
@@ -207,10 +208,10 @@ export default function FacePanel({
           clearDisabled={!faceConfig.baseline && draftCount === 0}
           count={draftCount}
           hint={t('fp.baseline.hint')}
+          help={t('fp.baseline.direction')}
           onUndo={onUndoVertex}
           onFinish={onFinishDraw}
         />
-        <Hint>{t('fp.baseline.direction')}</Hint>
         {!cameraOk && <Note tone="warn">{t('fp.cameraRequired')}</Note>}
         <Part divided>
           <Segmented
@@ -420,29 +421,30 @@ export default function FacePanel({
           />
         )}
         <Part divided>
-          <Grid>
-            <Field label={t('fp.params.gimbal')} unit="°">
-              <NumberInput
-                value={faceConfig.gimbalPitch}
-                min={-90}
-                max={45}
-                step={5}
-                className={fieldInput}
-                onChange={(v) => setFaceParam('gimbalPitch', v)}
-              />
-            </Field>
-            <Field label={t('fp.params.hover')} unit="s">
-              <NumberInput
-                value={faceConfig.hoverS}
-                min={0}
-                max={60}
-                step={0.5}
-                className={fieldInput}
-                onChange={(v) => setFaceParam('hoverS', Math.max(0, Math.min(60, v)))}
-              />
-            </Field>
-          </Grid>
-          <Hint>{t('fp.capture.hint')}</Hint>
+          <Help about={t('fp.capture.title')} text={t('fp.capture.hint')} align="end">
+            <Grid>
+              <Field label={t('fp.params.gimbal')} unit="°">
+                <NumberInput
+                  value={faceConfig.gimbalPitch}
+                  min={-90}
+                  max={45}
+                  step={5}
+                  className={fieldInput}
+                  onChange={(v) => setFaceParam('gimbalPitch', v)}
+                />
+              </Field>
+              <Field label={t('fp.params.hover')} unit="s">
+                <NumberInput
+                  value={faceConfig.hoverS}
+                  min={0}
+                  max={60}
+                  step={0.5}
+                  className={fieldInput}
+                  onChange={(v) => setFaceParam('hoverS', Math.max(0, Math.min(60, v)))}
+                />
+              </Field>
+            </Grid>
+          </Help>
         </Part>
       </Section>
 

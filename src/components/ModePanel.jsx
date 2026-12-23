@@ -31,6 +31,7 @@ import {
 import { Icon } from './MapOverlay.jsx'
 import { fmtClock } from './StatsPanel.jsx'
 import { Button } from './ui/Button.jsx'
+import { Help } from './ui/Help.jsx'
 import { PanelCollapseButton } from './ui/PanelCollapse.jsx'
 import { RevealContext } from './ui/reveal.js'
 import { useAccordion } from './ui/useAccordion.js'
@@ -472,7 +473,10 @@ function Disclosure({ title, summary = null, icon = null, testId, children = nul
             {title}
           </span>
           {summary != null && (
-            <span id={`${id}-summary`} className="mt-0.5 block truncate text-xs text-slate-400">
+            <span
+              id={`${id}-summary`}
+              className="mt-0.5 block text-xs leading-snug text-slate-400 wrap-anywhere"
+            >
               {summary}
             </span>
           )}
@@ -722,7 +726,7 @@ const SMALL_BUTTON =
  * de desenhar fica premido enquanto se desenha.
  * @param {{label: any, title?: string, icon?: any, drawing: boolean, onDraw: () => void,
  *   clearLabel: any, onClear: () => void, clearDisabled: boolean, count: number,
- *   hint: any, onUndo: () => void, onFinish: () => void, minVertices?: number}} props
+ *   hint: any, help?: any, onUndo: () => void, onFinish: () => void, minVertices?: number}} props
  */
 export function DrawControls({
   label,
@@ -735,6 +739,7 @@ export function DrawControls({
   clearDisabled,
   count,
   hint,
+  help = null,
   onUndo,
   onFinish,
   minVertices = 2,
@@ -742,20 +747,22 @@ export function DrawControls({
   const t = useT()
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <ToolButton pressed={drawing} onClick={onDraw} icon={icon} title={title}>
-          {label}
-        </ToolButton>
-        <Button
-          variant="danger"
-          size="field"
-          onClick={onClear}
-          disabled={clearDisabled}
-          icon={<IconTrash className="h-[15px] w-[15px]" />}
-        >
-          {clearLabel}
-        </Button>
-      </div>
+      <Help about={label} text={help}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <ToolButton pressed={drawing} onClick={onDraw} icon={icon} title={title}>
+            {label}
+          </ToolButton>
+          <Button
+            variant="danger"
+            size="field"
+            onClick={onClear}
+            disabled={clearDisabled}
+            icon={<IconTrash className="h-[15px] w-[15px]" />}
+          >
+            {clearLabel}
+          </Button>
+        </div>
+      </Help>
       {drawing && (
         <div className="flex flex-col gap-2.5 rounded-[9px] border border-[#1D3A55] bg-[#0B1D2E] px-3 py-2.5">
           <p className="text-[12.5px] leading-normal text-[#C9E6F7]">

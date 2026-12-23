@@ -176,8 +176,12 @@ export default {
   'co.params.photoDistance': { pt: 'Por distância', en: 'By distance' },
   'co.params.photoWaypoint': { pt: 'Por waypoint', en: 'Per waypoint' },
   'co.params.photoHint': {
-    pt: 'Uma foto a cada {m} m da rota. Por waypoint, cada foto é um waypoint com acção própria.',
-    en: 'One photo every {m} m along the route. Per waypoint, each photo is a waypoint with its own action.',
+    pt: 'Uma foto a cada {m} m da rota.',
+    en: 'One photo every {m} m along the route.',
+  },
+  'co.params.photoHelp': {
+    pt: 'Por waypoint, cada foto é um waypoint com acção própria.',
+    en: 'Per waypoint, each photo is a waypoint with its own action.',
   },
   'co.params.stops': { pt: 'Paragem nos waypoints', en: 'Stop at waypoints' },
   'co.params.stopsCorners': { pt: 'Só nos cantos', en: 'Corners only' },
@@ -196,14 +200,6 @@ export default {
   },
   'co.terrain.followOn': { pt: 'Segue o terreno', en: 'Follows the terrain' },
   'co.terrain.followOff': { pt: 'Sem seguir o terreno', en: 'Not following the terrain' },
-  'co.terrain.hintShort': {
-    pt: 'Cada passagem sobe e desce com o relevo debaixo dela e nos 30 m de cada lado, sem tecto. Ligado, pede a tolerância vertical.',
-    en: 'Each pass rises and drops with the terrain beneath it and 30 m to each side, with no ceiling. When on, it asks for the vertical tolerance.',
-  },
-  'co.terrain.how': {
-    pt: 'Como o corredor segue o relevo',
-    en: 'How the corridor follows the terrain',
-  },
   'co.terrain.hint': {
     pt: 'Cada passagem sobe e desce com o relevo debaixo dela e dos 30 m de cada lado, sem tecto (a altura é decisão do piloto); as dobras ficam e acrescentam-se os pontos que a tolerância exigir. A área e o corredor partilham o relevo carregado: um só MDT da DGT, ou o último levantamento da equipa, serve os dois.',
     en: 'Each pass rises and drops with the terrain beneath it and 30 m to each side, with no ceiling (the pilot decides the height); bends are kept and the points the tolerance requires are added. Area and corridor share the loaded terrain: one DGT DTM, or the team’s latest survey, serves both.',
@@ -476,8 +472,12 @@ export default {
   'op.poi.marked': { pt: 'Marcado', en: 'Marked' },
   'op.poi.height': { pt: 'Altura do centro do alvo', en: 'Target centre height' },
   'op.poi.heightHint': {
-    pt: 'Acima do chão no POI. Em fotografia e em vídeo, o gimbal de cada nível aponta a esta altura; com várias inclinações valem os ângulos da secção 4.',
-    en: 'Above the ground at the POI. In photo and video, each level’s gimbal aims at this height; with several pitches, the angles of section 4 apply.',
+    pt: 'Acima do chão no POI.',
+    en: 'Above the ground at the POI.',
+  },
+  'op.poi.heightHelp': {
+    pt: 'Em fotografia e em vídeo, o gimbal de cada nível aponta a esta altura; com várias inclinações valem os ângulos da secção 4.',
+    en: 'In photo and video, each level’s gimbal aims at this height; with several pitches, the angles of section 4 apply.',
   },
   'op.capture.title': { pt: 'Captura', en: 'Capture' },
   'op.capture.photo': { pt: 'Fotografia (anéis)', en: 'Photo (rings)' },
@@ -513,12 +513,16 @@ export default {
   'shots.add': { pt: 'Inclinação', en: 'Pitch' },
   'shots.addName': { pt: 'Acrescentar uma inclinação', en: 'Add a pitch' },
   'shots.hint': {
-    pt: 'De {lo}° a {hi}° (o limite do gimbal, {max}°, menos 5°), até {n} por ponto. Em cada ponto: gimbal, espera (só antes da primeira) e foto, por inclinação; fotos e tempo multiplicam-se por {k}.',
-    en: 'From {lo}° to {hi}° (the gimbal limit, {max}°, minus 5°), up to {n} per point. At each point: gimbal, wait (before the first only) and photo, per pitch; photos and time multiply by {k}.',
+    pt: 'De {lo}° a {hi}°, até {n} por ponto; fotos e tempo multiplicam-se por {k}.',
+    en: 'From {lo}° to {hi}°, up to {n} per point; photos and time multiply by {k}.',
+  },
+  'shots.help': {
+    pt: 'O limite de cima é o do gimbal ({max}°) menos 5°. Em cada ponto: gimbal, espera (só antes da primeira) e foto, por inclinação.',
+    en: 'The upper limit is the gimbal’s ({max}°) minus 5°. At each point: gimbal, wait (before the first only) and photo, per pitch.',
   },
   'shots.hintLevels': {
-    pt: 'De {lo}° a {hi}° (o limite do gimbal, {max}°, menos 5°), até {n} por ponto, iguais em todos os níveis. Em cada ponto: gimbal, espera (só antes da primeira) e foto, por inclinação; fotos e tempo multiplicam-se por {k}.',
-    en: 'From {lo}° to {hi}° (the gimbal limit, {max}°, minus 5°), up to {n} per point, the same at every level. At each point: gimbal, wait (before the first only) and photo, per pitch; photos and time multiply by {k}.',
+    pt: 'De {lo}° a {hi}°, até {n} por ponto, iguais em todos os níveis; fotos e tempo multiplicam-se por {k}.',
+    en: 'From {lo}° to {hi}°, up to {n} per point, the same at every level; photos and time multiply by {k}.',
   },
   'op.geom.title': { pt: 'Geometria da órbita', en: 'Orbit geometry' },
   'op.geom.summary': {
@@ -673,14 +677,17 @@ export default {
     pt: 'Passo entre centros = 2R × (1 − sobreposição). O tempo sobe em degraus, um por círculo a mais; dentro de um degrau, mais sobreposição é menos voo fora da área.',
     en: 'Centre spacing = 2R × (1 − overlap). Time rises in steps, one per extra circle; within a step, more overlap means less flying outside the area.',
   },
-  'ci.params.how': { pt: 'Como funciona', en: 'How it works' },
   'ci.params.step': { pt: 'Passo entre centros', en: 'Centre spacing' },
   'ci.params.stepFormula': { pt: '2R × (1 − {p} %)', en: '2R × (1 − {p} %)' },
   'ci.params.pitch': { pt: 'Inclinação do gimbal', en: 'Gimbal pitch' },
   'ci.params.pitchUnit': { pt: '° · −90 a −20', en: '° · −90 to −20' },
   'ci.params.pitchHint': {
-    pt: 'Gimbal fixo em todos os pontos, rumo ao centro do círculo; −45° é o valor do estudo de referência. O eixo óptico toca o solo a {d} m do drone.',
-    en: 'Fixed gimbal at every point, heading at the circle centre; −45° is the reference study value. The optical axis meets the ground {d} m from the drone.',
+    pt: 'O eixo óptico toca o solo a {d} m do drone.',
+    en: 'The optical axis meets the ground {d} m from the drone.',
+  },
+  'ci.params.pitchHelp': {
+    pt: 'Gimbal fixo em todos os pontos, rumo ao centro do círculo; −45° é o valor do estudo de referência.',
+    en: 'Fixed gimbal at every point, heading at the circle centre; −45° is the reference study value.',
   },
   'ci.params.speed': { pt: 'Velocidade', en: 'Speed' },
   'ci.params.angle': { pt: 'Azimute das filas', en: 'Row azimuth' },
@@ -784,8 +791,12 @@ export default {
     en: 'Only with two blocks or more: the mission fits one battery',
   },
   'ci.exportHint': {
-    pt: 'Voo curvo contínuo, rumo ao centro do círculo, gimbal fixo e uma foto por ponto; cada círculo entra e sai pelo ponto virado ao anterior. Alturas relativas ao ponto de descolagem.',
-    en: 'Continuous curved flight, heading at the circle centre, fixed gimbal and one photo per point; each circle enters and exits at the point facing the previous one. Heights relative to the take-off point.',
+    pt: 'Alturas relativas ao ponto de descolagem.',
+    en: 'Heights relative to the take-off point.',
+  },
+  'ci.exportHelp': {
+    pt: 'Voo curvo contínuo, rumo ao centro do círculo, gimbal fixo e uma foto por ponto; cada círculo entra e sai pelo ponto virado ao anterior.',
+    en: 'Continuous curved flight, heading at the circle centre, fixed gimbal and one photo per point; each circle enters and exits at the point facing the previous one.',
   },
 
   'ci.err.invalid-area': { pt: 'Polígono inválido.', en: 'Invalid polygon.' },
@@ -881,12 +892,20 @@ export default {
     en: 'Each flight takes off from its base: the KMZ heights are relative to it. Usable time of {usable} min: the Area tab’s (Split into flights).',
   },
   'co.export.zip': {
-    pt: 'Um KMZ por voo ({list}) dentro de um ZIP. Com a divisão «Nenhuma», sai um só KMZ.',
-    en: 'One KMZ per flight ({list}) inside a ZIP. With the “None” split, a single KMZ.',
+    pt: 'Um KMZ por voo ({list}) dentro de um ZIP.',
+    en: 'One KMZ per flight ({list}) inside a ZIP.',
+  },
+  'co.export.zipHelp': {
+    pt: 'Com a divisão «Nenhuma», sai um só KMZ.',
+    en: 'With the “None” split, a single KMZ.',
   },
   'co.export.kmz': {
-    pt: 'Um só KMZ com todas as passagens; com a divisão «Por bateria», um KMZ por voo dentro de um ZIP.',
-    en: 'A single KMZ with every pass; with the “By battery” split, one KMZ per flight inside a ZIP.',
+    pt: 'Um só KMZ com todas as passagens.',
+    en: 'A single KMZ with every pass.',
+  },
+  'co.export.kmzHelp': {
+    pt: 'Com a divisão «Por bateria», sai um KMZ por voo dentro de um ZIP.',
+    en: 'With the “By battery” split, one KMZ per flight inside a ZIP.',
   },
   'ci.params.own': {
     pt: 'Altura e sobreposição frontal próprias',

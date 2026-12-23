@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
 import { FLIGHT_COLORS } from '../hooks/useCorridorMission.js'
@@ -17,9 +17,10 @@ import {
   IconTrash,
   IconWarning,
 } from './Icons.jsx'
-import { MoreButton, Section } from './ui/Section.jsx'
+import { Section } from './ui/Section.jsx'
 import { Button } from './ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import { Table } from './ui/Table.jsx'
 import {
   DrawControls,
@@ -155,10 +156,7 @@ export default function CorridorPanel({
   const { startBase: onStartBase, removeBaseById, baseRows = [] } = baseActions
   const t = useT()
   const demFileRef = useRef(null)
-  const howId = useId()
   const bufferHintId = useId()
-  // «Como o corredor segue o relevo»: a explicação inteira, que a dica encurtou
-  const [howOpen, setHowOpen] = useState(false)
   const section = useOpenSection('corredor-1')
   const pf = preflightState(preflight)
   const terrainReady = terrain?.status === 'ready'
@@ -271,14 +269,18 @@ export default function CorridorPanel({
           clearDisabled={!axis && draftCount === 0}
           count={draftCount}
           hint={t('co.axis.hint')}
+          help={t('co.axis.hint')}
           onUndo={onUndoAxisPoint}
           onFinish={onFinishAxis}
         />
-        {!drawing && <Hint>{t(axis ? 'co.axis.hint' : 'co.axis.none')}</Hint>}
-        <Grid>
-          {/* a explicação antiga da meia-largura fica na dica do campo, e
-              para o leitor de ecrã na descrição dele (a dica é só do rato) */}
-          <div title={t('co.params.bufferHint')} className="min-w-0">
+        {!drawing && !axis && <Hint>{t('co.axis.none')}</Hint>}
+        <Help
+          about={t('co.params.buffer')}
+          text={t('co.params.bufferHint')}
+          id={bufferHintId}
+          align="end"
+        >
+          <Grid>
             <Field label={t('co.params.buffer')} unit="m">
               <NumberInput
                 value={corridorConfig.bufferM}
@@ -290,16 +292,13 @@ export default function CorridorPanel({
                 className={fieldInput}
               />
             </Field>
-            <span id={bufferHintId} className="sr-only">
-              {t('co.params.bufferHint')}
-            </span>
-          </div>
-          <Readout
-            label={droppedPasses > 0 ? t('co.plan.widthRequested') : t('co.plan.width')}
-            value={`${2 * corridorConfig.bufferM} m`}
-            extra={t('co.width.double')}
-          />
-        </Grid>
+            <Readout
+              label={droppedPasses > 0 ? t('co.plan.widthRequested') : t('co.plan.width')}
+              value={`${2 * corridorConfig.bufferM} m`}
+              extra={t('co.width.double')}
+            />
+          </Grid>
+        </Help>
         {errorKey && <Note tone="block">{t(errorKey)}</Note>}
         {stats && (
           <Note
@@ -347,6 +346,7 @@ export default function CorridorPanel({
           {/* altura e sobreposições próprias, ou as do separador Área */}
           <Switch
             label={t('co.params.own')}
+            help={t('co.params.ownHint')}
             checked={own}
             testId="corridor-own-params"
             onChange={(on) => {
@@ -394,7 +394,6 @@ export default function CorridorPanel({
                   />
                 </Field>
               </Grid>
-              <Hint>{t('co.params.ownHint')}</Hint>
             </>
           ) : (
             areaParams && (
@@ -450,6 +449,7 @@ export default function CorridorPanel({
               value={corridorConfig.photoMode === 'waypoint' ? 'waypoint' : 'distance'}
               onChange={(v) => setCorridorParam('photoMode', v)}
               testId="corridor-photo-mode"
+              help={t('co.params.photoHelp')}
               options={[
                 { value: 'distance', label: t('co.params.photoDistance') },
                 { value: 'waypoint', label: t('co.params.photoWaypoint') },
@@ -470,12 +470,12 @@ export default function CorridorPanel({
             value={corridorConfig.waypointStops === 'all' ? 'all' : 'corners'}
             onChange={(v) => setCorridorParam('waypointStops', v)}
             testId="corridor-stops"
+            help={t('co.params.stopsHint')}
             options={[
               { value: 'corners', label: t('co.params.stopsCorners') },
               { value: 'all', label: t('co.params.stopsAll') },
             ]}
           />
-          <Hint>{t('co.params.stopsHint')}</Hint>
         </Part>
       </Section>
 
@@ -582,12 +582,12 @@ export default function CorridorPanel({
           <Switch
             label={t('mp.followTerrain')}
             extra={t('co.terrain.followWhat')}
+            help={t('co.terrain.hint')}
             checked={Boolean(terrainFollow?.enabled)}
             // ligar exige relevo que cubra o corredor; desligar, nunca
             disabled={!terrainFollow?.enabled && !(terrainReady && corridorCovers)}
             onChange={(on) => setTerrainFollow({ ...terrainFollow, enabled: on })}
           />
-          <Hint>{t('co.terrain.hintShort')}</Hint>
           {terrainFollow?.enabled && (
             <InlineField label={t('cp.terrain.tolerance')} unit="m" boxClass={fieldBox}>
               <NumberInput
@@ -640,15 +640,6 @@ export default function CorridorPanel({
         >
           {t('cp.terrain.profile')}
         </Button>
-        <MoreButton
-          label={t('co.terrain.how')}
-          expanded={howOpen}
-          controls={howId}
-          onClick={() => setHowOpen((v) => !v)}
-        />
-        <p id={howId} hidden={!howOpen} className="text-xs leading-normal text-slate-300">
-          {t('co.terrain.hint')}
-        </p>
       </Section>
 
       {/* voos e bases: a divisão pela bateria, os voos e as bases */}
@@ -676,12 +667,12 @@ export default function CorridorPanel({
             value={corridorConfig.split === 'battery' ? 'battery' : 'none'}
             onChange={(v) => setCorridorParam('split', v)}
             testId="corridor-split"
+            help={t('co.split.hint', { usable })}
             options={[
               { value: 'none', label: t('co.split.none') },
               { value: 'battery', label: t('co.split.battery') },
             ]}
           />
-          <Hint>{t('co.split.hint', { usable })}</Hint>
         </Part>
         {corridorConfig.split === 'battery' && corridorSplit?.error === 'too-many-flights' && (
           <Note tone="block">{t(`co.split.err.${corridorSplit.error}`)}</Note>
@@ -895,16 +886,21 @@ export default function CorridorPanel({
           title={exportTitle}
         />
         {stats && (
-          <Hint>
-            {flights
-              ? t('co.export.zip', {
-                  list: joinList(
-                    t,
-                    flights.map((f) => f.label),
-                  ),
-                })
-              : t('co.export.kmz')}
-          </Hint>
+          <Help
+            about={t('co.split.title')}
+            text={t(flights ? 'co.export.zipHelp' : 'co.export.kmzHelp')}
+          >
+            <Hint>
+              {flights
+                ? t('co.export.zip', {
+                    list: joinList(
+                      t,
+                      flights.map((f) => f.label),
+                    ),
+                  })
+                : t('co.export.kmz')}
+            </Hint>
+          </Help>
         )}
       </Section>
     </ModePanel>

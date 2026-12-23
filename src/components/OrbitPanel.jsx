@@ -10,6 +10,7 @@ import { IconTarget, IconTrash, IconWarning } from './Icons.jsx'
 import { Section } from './ui/Section.jsx'
 import { Button } from './ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import {
   Choices,
   Code,
@@ -248,36 +249,40 @@ export default function OrbitPanel({
         status={poi && !marking ? <StatusDone label={t('op.poi.marked')} /> : null}
         {...section('orbita-1')}
       >
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-          <ToolButton
-            pressed={marking}
-            onClick={onStartPoi}
-            icon={<IconTarget className="h-[15px] w-[15px]" />}
-          >
-            {t('op.poi.mark')}
-          </ToolButton>
-          <Button
-            variant="danger"
-            size="field"
-            onClick={onClearPoi}
-            disabled={!poi}
-            icon={<IconTrash className="h-[15px] w-[15px]" />}
-          >
-            {t('op.poi.clear')}
-          </Button>
-        </div>
+        <Help about={t('op.poi.mark')} text={t('op.poi.hint')}>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <ToolButton
+              pressed={marking}
+              onClick={onStartPoi}
+              icon={<IconTarget className="h-[15px] w-[15px]" />}
+            >
+              {t('op.poi.mark')}
+            </ToolButton>
+            <Button
+              variant="danger"
+              size="field"
+              onClick={onClearPoi}
+              disabled={!poi}
+              icon={<IconTrash className="h-[15px] w-[15px]" />}
+            >
+              {t('op.poi.clear')}
+            </Button>
+          </div>
+        </Help>
         {poiText && <KeyLine label={t('op.poi.centre')} value={poiText} />}
-        <Hint>{t('op.poi.hint')}</Hint>
+        {(marking || !poi) && <Hint>{t('op.poi.hint')}</Hint>}
         <Part divided>
-          <InlineField label={t('op.poi.height')} unit="m" boxClass={fieldBox}>
-            <NumberInput
-              value={orbitConfig.poiHeightM}
-              min={-50}
-              max={300}
-              className={fieldInput}
-              onChange={(v) => setOrbitParam('poiHeightM', v)}
-            />
-          </InlineField>
+          <Help about={t('op.poi.height')} text={t('op.poi.heightHelp')}>
+            <InlineField label={t('op.poi.height')} unit="m" boxClass={fieldBox}>
+              <NumberInput
+                value={orbitConfig.poiHeightM}
+                min={-50}
+                max={300}
+                className={fieldInput}
+                onChange={(v) => setOrbitParam('poiHeightM', v)}
+              />
+            </InlineField>
+          </Help>
           <Hint>{t('op.poi.heightHint')}</Hint>
         </Part>
       </Section>
@@ -304,29 +309,34 @@ export default function OrbitPanel({
         {...section('orbita-3')}
       >
         <Part>
-          <Grid>
-            <Field label={t('op.geom.radius')} unit="m">
-              <NumberInput
-                value={orbitConfig.radiusM}
-                min={5}
-                max={500}
-                className={fieldInput}
-                onChange={(v) => setOrbitParam('radiusM', v)}
-              />
-            </Field>
-            {cameraOk && gsdAtRadius != null && (
-              <Field label={t('op.geom.gsdTarget')} unit="cm/px">
+          <Help
+            about={t('op.geom.gsdTarget')}
+            text={cameraOk && gsdAtRadius != null ? t('op.geom.gsdHint') : null}
+            align="end"
+          >
+            <Grid>
+              <Field label={t('op.geom.radius')} unit="m">
                 <NumberInput
-                  value={Number(gsdAtRadius.toFixed(2))}
-                  min={0.1}
-                  step={0.1}
+                  value={orbitConfig.radiusM}
+                  min={5}
+                  max={500}
                   className={fieldInput}
-                  onChange={onGsdTarget}
+                  onChange={(v) => setOrbitParam('radiusM', v)}
                 />
               </Field>
-            )}
-          </Grid>
-          {cameraOk && gsdAtRadius != null && <Hint>{t('op.geom.gsdHint')}</Hint>}
+              {cameraOk && gsdAtRadius != null && (
+                <Field label={t('op.geom.gsdTarget')} unit="cm/px">
+                  <NumberInput
+                    value={Number(gsdAtRadius.toFixed(2))}
+                    min={0.1}
+                    step={0.1}
+                    className={fieldInput}
+                    onChange={onGsdTarget}
+                  />
+                </Field>
+              )}
+            </Grid>
+          </Help>
         </Part>
         <Grid>
           <Field label={t('op.geom.levels')} unit="1–12">
@@ -468,17 +478,18 @@ export default function OrbitPanel({
               levels
             />
             <Part divided>
-              <InlineField label={t('op.capture.hover')} unit="s" boxClass={fieldBox}>
-                <NumberInput
-                  value={orbitConfig.hoverS ?? 0}
-                  min={0}
-                  max={60}
-                  step={0.5}
-                  className={fieldInput}
-                  onChange={(v) => setOrbitParam('hoverS', v)}
-                />
-              </InlineField>
-              <Hint>{t('op.capture.hoverHint')}</Hint>
+              <Help about={t('op.capture.hover')} text={t('op.capture.hoverHint')}>
+                <InlineField label={t('op.capture.hover')} unit="s" boxClass={fieldBox}>
+                  <NumberInput
+                    value={orbitConfig.hoverS ?? 0}
+                    min={0}
+                    max={60}
+                    step={0.5}
+                    className={fieldInput}
+                    onChange={(v) => setOrbitParam('hoverS', v)}
+                  />
+                </InlineField>
+              </Help>
             </Part>
           </>
         )}

@@ -1,6 +1,8 @@
 # Missão de área
 
-O painel da esquerda tem sete cartões numerados, pela ordem de trabalho. Só um está aberto de cada vez; um cartão fechado mostra o essencial numa linha.
+O painel da esquerda tem sete cartões numerados, pela ordem de trabalho. Só um está aberto de cada vez; um cartão fechado mostra o essencial por baixo do nome.
+
+O «?» ao lado de um campo ou de um título abre a explicação dele. Os avisos, os estados e os valores da missão estão sempre à vista.
 
 ## O guia «Primeiros passos»
 
@@ -74,7 +76,7 @@ Neste cartão escolhe também o que a aeronave faz no fim da missão e quando pe
 
 ## 6. «Extras»
 
-Pontos de controlo no terreno, pontos de inspecção e outras opções que não entram em todas as missões.
+Pontos de controlo no terreno, pontos de inspecção e outras opções que não entram em todas as missões. Na «Geofísica» não há pontos de controlo; se o projecto já os tiver, continuam lá.
 
 ## 7. «Resumo e exportar»
 
