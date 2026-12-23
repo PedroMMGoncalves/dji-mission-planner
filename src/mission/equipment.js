@@ -29,6 +29,8 @@ export const EQUIPMENT_KIND = 'dji-mission-planner/equipment'
  * @property {string} label      nome mostrado (ex.: "TB60")
  * @property {number} usefulMin  minutos úteis por conjunto (já sem a reserva de aterragem)
  * @property {number|null} count conjuntos que a equipa tem; null = desconhecido
+ * @property {number|null} [recharged] conjuntos recarregados num dia, para mais um voo cada;
+ *   0 = não se recarrega no campo, null = desconhecido (e então não se diz nada sobre dias)
  * @property {boolean} estimated true quando o tempo é estimado, sem dados de campo
  */
 
@@ -60,6 +62,7 @@ const LIMITS = {
   vlosM: { min: 50, max: 5000 },
   usefulMin: { min: 1, max: 120 },
   count: { min: 0, max: 999 },
+  recharged: { min: 0, max: 999 },
   zoneRadiusM: { min: 0, max: 500 },
   zoneMaxReliefM: { min: 1, max: 100 },
   maxFlightsPerBase: { min: 0, max: 50 },
@@ -90,8 +93,8 @@ const PRESETS = {
   M300RTK: {
     vlosM: 1000,
     batteries: [
-      { id: 'TB60', label: 'TB60', usefulMin: 25, count: null, estimated: false },
-      { id: 'TB65', label: 'TB65', usefulMin: 28, count: null, estimated: false },
+      { id: 'TB60', label: 'TB60', usefulMin: 25, count: null, recharged: null, estimated: false },
+      { id: 'TB65', label: 'TB65', usefulMin: 28, count: null, recharged: null, estimated: false },
     ],
     defaultBatteryId: 'TB60',
   },
@@ -99,27 +102,50 @@ const PRESETS = {
   // uma H30T; o tempo útil é uma estimativa até haver voos com cada payload
   M400: {
     vlosM: 1000,
-    batteries: [{ id: 'TB100', label: 'TB100', usefulMin: 35, count: null, estimated: true }],
+    batteries: [
+      { id: 'TB100', label: 'TB100', usefulMin: 35, count: null, recharged: null, estimated: true },
+    ],
     defaultBatteryId: 'TB100',
   },
   M3E: {
     vlosM: 500,
     batteries: [
-      { id: 'padrao', label: 'Bateria padrão', usefulMin: 30, count: null, estimated: true },
+      {
+        id: 'padrao',
+        label: 'Bateria padrão',
+        usefulMin: 30,
+        count: null,
+        recharged: null,
+        estimated: true,
+      },
     ],
     defaultBatteryId: 'padrao',
   },
   M4T: {
     vlosM: 500,
     batteries: [
-      { id: 'padrao', label: 'Bateria padrão', usefulMin: 32, count: null, estimated: true },
+      {
+        id: 'padrao',
+        label: 'Bateria padrão',
+        usefulMin: 32,
+        count: null,
+        recharged: null,
+        estimated: true,
+      },
     ],
     defaultBatteryId: 'padrao',
   },
   CUSTOM: {
     vlosM: 500,
     batteries: [
-      { id: 'padrao', label: 'Bateria padrão', usefulMin: 18, count: null, estimated: true },
+      {
+        id: 'padrao',
+        label: 'Bateria padrão',
+        usefulMin: 18,
+        count: null,
+        recharged: null,
+        estimated: true,
+      },
     ],
     defaultBatteryId: 'padrao',
   },
@@ -179,6 +205,7 @@ export function defaultAircraftEquipment(aircraft) {
         label: 'Bateria padrão',
         usefulMin: clampNum(useful, LIMITS.usefulMin, 15),
         count: null,
+        recharged: null,
         estimated: true,
       },
     ],
@@ -205,7 +232,7 @@ export function defaultEquipment() {
   }
 }
 
-/** count: null (desconhecido) ou inteiro 0-999. */
+/** count e recharged: null (desconhecido) ou inteiro 0-999. */
 function normalizeCount(v) {
   const n = toNumber(v)
   if (n === null) return null
@@ -239,6 +266,8 @@ function normalizeBatteries(raw, defaults) {
       label: cleanText(b.label) || (ref.id === baseId ? ref.label : baseId),
       usefulMin: Math.round(useful * 10) / 10,
       count: normalizeCount(b.count),
+      // um equipamento gravado antes deste campo fica com ele por preencher
+      recharged: normalizeCount(b.recharged),
       estimated:
         typeof b.estimated === 'boolean' ? b.estimated : ref.id === baseId ? ref.estimated : false,
     })
@@ -271,7 +300,7 @@ function normalizeAircraftEquipment(raw, def) {
  * Devolve sempre um equipamento válido a partir de qualquer valor (guardado,
  * importado ou lixo): preenche aeronaves e campos em falta com os valores
  * por omissão, descarta aeronaves que já não estão no catálogo, limita os
- * números (vlosM 50-5000, usefulMin 1-120, count null ou inteiro 0-999,
+ * números (vlosM 50-5000, usefulMin 1-120, count e recharged null ou inteiro 0-999,
  * zoneRadiusM 0-500, zoneMaxReliefM 1-100, maxFlightsPerBase inteiro 0-50, eyeHeightM e antennaHeightM 1-5
  * à décima), garante ids de bateria únicos,
  * nomes aparados e não vazios e defaultBatteryId válido. Nunca lança.
@@ -453,20 +482,57 @@ export function legacyUsefulMin(nominalMin, reservePct = 30) {
 }
 
 /**
+ * @typedef {object} SetsCheck
+ * @property {number} flights
+ * @property {number|null} sets conjuntos da equipa
+ * @property {boolean} short
+ * @property {number|null} [recharged]
+ * @property {number} [capacity] voos por dia (dayCapacity)
+ * @property {number|null} [days]
+ */
+
+/**
+ * Quantos voos cabem num dia com um tipo de bateria (#177): os conjuntos que se
+ * levam mais os que se recarregam nesse dia. null enquanto um dos dois números
+ * não estiver na Configuração.
+ * @param {Battery} battery
+ * @returns {number|null}
+ */
+export function dayCapacity(battery) {
+  const { count, recharged } = battery ?? {}
+  if (count == null || recharged == null) return null
+  // sem conjuntos não há o que recarregar
+  return count > 0 ? count + recharged : 0
+}
+
+/**
  * Voos de uma missão contra os conjuntos de baterias da equipa, para o
  * aviso "a missão precisa de 9 voos, tem 6 conjuntos". `sets` é null quando
  * a contagem é desconhecida (e então `short` é false).
+ * Com os conjuntos recarregados por dia também conhecidos, a régua é a
+ * capacidade do dia: `short` quer dizer «não cabe num dia», e vêm
+ * `recharged`, `capacity` e `days` (null quando nenhum voo cabe).
  * @param {Equipment|null|undefined} eq
  * @param {string} aircraftId
  * @param {string|null|undefined} batteryId
  * @param {number} flights
- * @returns {{flights: number, sets: number|null, short: boolean}}
+ * @returns {SetsCheck}
  */
 export function flightsVsSets(eq, aircraftId, batteryId, flights) {
   const n = toNumber(flights)
   const f = n === null ? 0 : Math.max(0, Math.ceil(n))
-  const sets = batteryFor(eq, aircraftId, batteryId).count ?? null
-  return { flights: f, sets, short: sets !== null && f > sets }
+  const battery = batteryFor(eq, aircraftId, batteryId)
+  const sets = battery.count ?? null
+  const capacity = dayCapacity(battery)
+  if (capacity === null) return { flights: f, sets, short: sets !== null && f > sets }
+  return {
+    flights: f,
+    sets,
+    short: f > capacity,
+    recharged: battery.recharged ?? null,
+    capacity,
+    days: capacity > 0 ? Math.max(1, Math.ceil(f / capacity)) : null,
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -539,6 +605,7 @@ export function addBattery(eq, aircraftId, label) {
     label: cleanText(label) || id,
     usefulMin: ref.usefulMin,
     count: null,
+    recharged: null,
     estimated: false,
   }
   return {

@@ -1275,6 +1275,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
                 planError={plan?.error ?? null}
                 planErrorCells={plan?.cells ?? null}
                 hasBase={bases.length > 0}
+                bases={bases}
                 setsCheck={setsCheck}
                 onOpenSettings={() => setShowSettings(true)}
                 gridActive={Boolean(gridCells)}
@@ -1414,6 +1415,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
             focusId={day.focusId}
             ops={statsOps}
             daySheets={fieldSheetsDay}
+            days={ops.days}
             missionTimeS={planOk?.stats?.flightTimeS ?? null}
             battery={batteryLabel(missionBatteryType, t)}
             usefulMin={batteryMin}
@@ -1449,6 +1451,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
         safetyChecks={safetyChecks}
         sheets={sheets}
         statsOps={statsOps}
+        days={ops.days}
         preflightState={preflightState}
         session={session}
         showHelp={showHelp}

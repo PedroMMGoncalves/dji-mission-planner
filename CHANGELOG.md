@@ -24,6 +24,26 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - O magnetómetro mantém os seus voos; o tempo de cada um passa a contar o
   relevo.
 
+### Adicionado (planear por baterias, #177)
+
+- **O cartão «Divisão em voos» diz o mínimo de baterias da área**, ao lado dos
+  voos da divisão, os hectares por bateria e o tempo que fica por usar. Nenhuma
+  divisão com os voos dentro do tempo útil fica abaixo do mínimo. Com o
+  magnetómetro não se dá um mínimo, porque o controlo depende da divisão.
+- **«Comparar divisões»** planeia a área com cada divisão e mostra as baterias
+  e o uso de cada uma. Escolher uma é um clique, e Ctrl+Z desfaz.
+- **Os dias da missão**: na Configuração, cada tipo de bateria tem agora os
+  conjuntos recarregados por dia. Com eles e os conjuntos da equipa, o cartão, a
+  «Operação do dia» e o relatório dizem quantos dias são e que voos ficam em
+  cada um, sem partir uma base por dois dias quando se pode evitar. Os avisos
+  dos conjuntos passam a contar com o que cabe num dia. Sem os dois números, tudo
+  fica como estava.
+
+### Corrigido (#177)
+
+- No Corredor, na Face e na Órbita, os conjuntos de baterias
+  necessários mostravam os que a equipa tem, quando estavam na Configuração.
+
 ### Alterado (Face, Órbita, Corredor e Circular, #169, #171)
 
 - **Circular: com círculos a mais, o cartão «Círculos» propõe o menor raio

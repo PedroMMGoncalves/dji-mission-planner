@@ -411,10 +411,21 @@ export default function StatsPanel({
               value={
                 ops.sets == null
                   ? tCount(t, 'stats.setsNeeded', ops.flights, { n: ops.flights })
-                  : tCount(t, 'stats.setsVs', ops.flights, { n: ops.flights, s: ops.sets })
+                  : ops.setsCheck?.capacity != null
+                    ? tCount(t, 'stats.setsDay', ops.flights, {
+                        n: ops.flights,
+                        c: ops.setsCheck.capacity,
+                      })
+                    : tCount(t, 'stats.setsVs', ops.flights, { n: ops.flights, s: ops.sets })
               }
               tone={ops.short ? 'near' : 'ok'}
-              hint={ops.short ? t('stats.setsShortHint') : undefined}
+              hint={
+                ops.short
+                  ? ops.setsCheck?.days
+                    ? t('sets.shortDaysHint', ops.setsCheck)
+                    : t('stats.setsShortHint')
+                  : undefined
+              }
             />
             {ops.flights > 1 && (
               <Row

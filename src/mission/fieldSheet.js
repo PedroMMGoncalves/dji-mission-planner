@@ -161,13 +161,12 @@ export function singleRouteSheet({
  * voos da sua base com os conjuntos da equipa inteira.
  * @param {any[]} sheets
  * @param {{equipment?: any, aircraftId?: string, batteryId?: string|null}} eq
- * @returns {{flights: number, sets: number|null, short: boolean}|null}
+ * @returns {import('./equipment.js').SetsCheck|null}
  */
 export function daySummary(sheets, { equipment = null, aircraftId = '', batteryId = null } = {}) {
   const flights = (sheets ?? []).reduce((n, s) => n + (s.flights?.length ?? 0), 0)
   if (flights === 0) return null
-  const r = flightsVsSets(equipment, aircraftId, batteryId, flights)
-  return { flights, sets: r.sets ?? null, short: Boolean(r.short) }
+  return flightsVsSets(equipment, aircraftId, batteryId, flights)
 }
 
 /**

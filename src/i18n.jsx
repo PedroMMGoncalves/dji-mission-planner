@@ -371,6 +371,9 @@ const BASE_DICT = {
   'stats.setsNeededOne': { pt: '1 necessário', en: '1 needed' },
   'stats.setsVs': { pt: '{n} necessários · {s} na equipa', en: '{n} needed · {s} in the team' },
   'stats.setsVsOne': { pt: '1 necessário · {s} na equipa', en: '1 needed · {s} in the team' },
+  // com os recarregados por dia na Configuração: o que cabe num dia (#177)
+  'stats.setsDay': { pt: '{n} necessários · {c} por dia', en: '{n} needed · {c} per day' },
+  'stats.setsDayOne': { pt: '1 necessário · {c} por dia', en: '1 needed · {c} per day' },
   'stats.setsShortHint': {
     pt: 'A missão pede mais voos do que os conjuntos de baterias que a equipa tem: conte com recarregar no campo.',
     en: 'The mission needs more flights than the battery sets the team has: plan on recharging in the field.',

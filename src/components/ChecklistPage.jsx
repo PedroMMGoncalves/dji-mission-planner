@@ -2,7 +2,7 @@ import { flightOwnS } from '../mission/opsSummary.js'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLang, useT } from '../i18n.jsx'
-import { tCount } from '../i18n/format.js'
+import { sheetsDayText } from '../i18n/sets.js'
 import { flightLogRows, groupApplies, mergeFlightLog, missingPlanRows } from '../data/checklist.js'
 import { BaseSheetPage, baseInk } from './BaseFieldSheets.jsx'
 import { Button } from './ui/Button.jsx'
@@ -1839,17 +1839,7 @@ function FichasPorBase({ sheets, day, onOpen, onPrintAll, ultima, cardRefs, t, L
             day.short ? 'text-amber-300' : 'text-slate-400'
           }`}
         >
-          {day.sets != null
-            ? tCount(t, 'bases.sheet.day', day.flights, {
-                flights: day.flights,
-                sets: day.flights,
-                team: day.sets,
-              })
-            : tCount(t, 'bases.sheet.dayUnknown', day.flights, {
-                flights: day.flights,
-                sets: day.flights,
-              })}
-          . {L(UI.sheetsA4)}
+          {sheetsDayText(t, day)}. {L(UI.sheetsA4)}
         </p>
       )}
       <ul className="m-0 mt-3 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">

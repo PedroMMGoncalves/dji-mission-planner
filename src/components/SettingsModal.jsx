@@ -606,12 +606,13 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
                     </div>
                     <div
                       aria-hidden="true"
-                      className="hidden grid-cols-[76px_minmax(0,1fr)_128px_128px_40px] items-center gap-2.5 border-t border-slate-800 bg-sunken px-4 py-[7px] text-[11.5px] text-slate-400 md:grid"
+                      className="hidden grid-cols-[62px_minmax(0,1fr)_104px_112px_112px_40px] items-center gap-2.5 border-t border-slate-800 bg-sunken px-4 py-[7px] text-[11.5px] text-slate-400 md:grid"
                     >
                       <span>{t('set.default')}</span>
                       <span>{t('set.batteryLabel')}</span>
                       <span>{t('set.usefulMin')}</span>
                       <span>{t('set.count')}</span>
+                      <span>{t('set.recharged')}</span>
                       <span />
                     </div>
                     <ul className="m-0 list-none p-0" data-testid="settings-batteries">
@@ -625,7 +626,7 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
                             data-battery-id={b.id}
                             className="border-t border-raised px-4 py-2"
                           >
-                            <div className="grid grid-cols-[44px_minmax(0,1fr)_40px] items-center gap-2.5 md:grid-cols-[76px_minmax(0,1fr)_128px_128px_40px]">
+                            <div className="grid grid-cols-[44px_minmax(0,1fr)_40px] items-center gap-2.5 md:grid-cols-[62px_minmax(0,1fr)_104px_112px_112px_40px]">
                               <label
                                 className="flex h-10 w-11 cursor-pointer items-center justify-center"
                                 title={t('set.defaultTitle')}
@@ -690,6 +691,25 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
                                   }
                                 />
                               </span>
+                              <span
+                                className={`${fieldBox} col-start-2 md:col-start-auto`}
+                                title={t('set.recharged')}
+                              >
+                                <NumField
+                                  id={`${pre}-recharged`}
+                                  aria-label={t('set.rechargedAria', { name })}
+                                  value={b.recharged}
+                                  limits={L.recharged}
+                                  integer
+                                  allowEmpty
+                                  placeholder={t('set.countPlaceholder')}
+                                  onCommit={(v) =>
+                                    edit((eq) =>
+                                      updateBattery(eq, aircraftId, b.id, { recharged: v }),
+                                    )
+                                  }
+                                />
+                              </span>
                               <button
                                 type="button"
                                 disabled={only}
@@ -702,7 +722,7 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
                               </button>
                             </div>
                             {b.estimated && (
-                              <p className="mb-0.5 mt-1.5 flex items-center gap-2 text-[12.5px] leading-snug text-amber-300 md:ml-[86px]">
+                              <p className="mb-0.5 mt-1.5 flex items-center gap-2 text-[12.5px] leading-snug text-amber-300 md:ml-[72px]">
                                 <IconWarning className="h-3.5 w-3.5 text-amber-500" />
                                 {t('set.estimated')}
                               </p>

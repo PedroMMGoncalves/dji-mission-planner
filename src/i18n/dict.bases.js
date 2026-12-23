@@ -226,6 +226,10 @@ export default {
     pt: 'Dia: {flights} voos · conjuntos de baterias: {sets} necessários · {team} na equipa',
     en: 'Day: {flights} flights · battery sets: {sets} needed · {team} in the team',
   },
+  'bases.sheet.days': {
+    pt: 'Missão: {flights} voos em {days} dias · conjuntos de baterias: {sets} necessários · {team} na equipa',
+    en: 'Mission: {flights} flights over {days} days · battery sets: {sets} needed · {team} in the team',
+  },
   'bases.sheet.dayOne': {
     pt: 'Dia: 1 voo · conjuntos de baterias: 1 necessário · {team} na equipa',
     en: 'Day: 1 flight · battery sets: 1 needed · {team} in the team',

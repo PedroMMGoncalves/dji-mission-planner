@@ -3,6 +3,7 @@ import { sensorCaps } from '../data/sensorTypes.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang, useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
+import { dayFlightsText, rechargedText, shortHint } from '../i18n/sets.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
 import { preflightCounts } from '../mission/preflight.js'
 import { groupPreflight } from '../mission/preflightGroups.js'
@@ -989,6 +990,8 @@ export default function MissionReport({
   rthInfo = null,
   // a linha do dia por cima das fichas (daySummary)
   daySheets = null,
+  // os voos de cada dia (splitIntoDays), null sem a capacidade do dia (#177)
+  days = null,
   // tempo útil por voo (s), sem bases (com elas vem em cada ficha)
   usefulS = null,
   // o voo mais longo (opsSummary), com o trânsito e o tempo fixo
@@ -1849,9 +1852,9 @@ export default function MissionReport({
                           tone={daySheets.short ? 'near' : 'ok'}
                           sub={[
                             daySheets.sets != null
-                              ? L(UI.teamSets, { s: daySheets.sets })
+                              ? `${L(UI.teamSets, { s: daySheets.sets })}${rechargedText(t, daySheets)}`
                               : L(UI.teamUnknown),
-                            daySheets.short ? t('bases.sheet.setsShort') : null,
+                            daySheets.short ? shortHint(t, daySheets) : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -2024,6 +2027,24 @@ export default function MissionReport({
               }
               className="rep-flow"
             >
+              {days?.length > 1 && (
+                <div
+                  data-testid="report-days"
+                  className="rep-box mb-3 rounded-[9px] border border-slate-800 bg-sunken px-3.5 py-3"
+                >
+                  <h3 className="m-0 mb-1.5 text-[13.5px] font-semibold">{t('days.title')}</h3>
+                  <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] tabular-nums text-slate-200">
+                    {days.map((d) => (
+                      <li key={d.day}>
+                        <strong className="font-semibold text-slate-100">
+                          {t('days.day', { d: d.day })}
+                        </strong>{' '}
+                        · {dayFlightsText(t, d)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {withBases && (common.length > 0 || viewTerrain || filesLine) && (
                 <div className="rep-box mb-3 flex flex-col gap-[5px] rounded-[9px] border border-slate-800 bg-sunken px-3.5 py-3">
                   {common.length > 0 && (

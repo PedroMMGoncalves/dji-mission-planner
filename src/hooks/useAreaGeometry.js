@@ -978,6 +978,8 @@ export function useAreaGeometry({
     split,
     setSplitParam,
     disabledTiles,
+    // a escolha das células com a disposição a que se refere (comparar divisões, #177)
+    tileSel,
     validation,
     ringBbox,
     tiles,

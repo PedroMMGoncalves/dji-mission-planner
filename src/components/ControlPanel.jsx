@@ -35,6 +35,8 @@ import {
   IconWarning,
 } from './Icons.jsx'
 import BatterySetsNote from './BatterySetsNote.jsx'
+import SplitBatteries from './SplitBatteries.jsx'
+import { rechargedText } from '../i18n/sets.js'
 import MissionTemplates from './MissionTemplates.jsx'
 import NumberInput from './NumberInput.jsx'
 import DeclaredEnums from './DeclaredEnums.jsx'
@@ -253,6 +255,8 @@ export default function ControlPanel({
   inspectTerrainOk = true,
   inspectCrossesZone = false,
   onUndoVertex,
+  // as bases marcadas, para comparar as divisões (#177)
+  bases = [],
   // bases múltiplas: props de BasesPanel (null esconde a lista)
   basesPanel = null,
   // orientação efectiva dos quadrados (segue as faixas, ou a manual)
@@ -1888,6 +1892,16 @@ export default function ControlPanel({
               )}
             </>
           )}
+          <SplitBatteries
+            hw={hw}
+            areaParams={areaParams}
+            geom={geom}
+            area={area}
+            bases={bases}
+            ops={ops}
+            splitName={splitName}
+            active={S.isOpen('divisao')}
+          />
           {(gridActive || split.mode !== 'none') && blocks && (
             <>
               <Help about={t('cards.flightsTable')} text={t('cp.split.exportHint')}>
@@ -2132,7 +2146,7 @@ export default function ControlPanel({
                 v: setsCheck ? String(setsCheck.flights) : '—',
                 sub: setsCheck
                   ? setsCheck.sets != null
-                    ? tCount(t, 'cards.tile.needed', setsCheck.flights, { s: setsCheck.sets })
+                    ? `${tCount(t, 'cards.tile.needed', setsCheck.flights, { s: setsCheck.sets })}${rechargedText(t, setsCheck)}`
                     : tCount(t, 'cards.tile.neededOnly', setsCheck.flights, {})
                   : null,
               },

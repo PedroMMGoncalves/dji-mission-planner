@@ -23,8 +23,10 @@ export const OPS_NEAR_FRAC = 0.9
  * @param {number|null} [o.groundS] tempo no chão por voo, só para o total
  * @param {number|null} [o.usefulMin] tempo útil de uma bateria (min)
  * @param {number} [o.bases] número de bases
- * @param {{sets: number|null, short: boolean}|null} [o.sets] flightsVsSets
+ * @param {import('./equipment.js').SetsCheck|{sets: number|null, short: boolean}|null} [o.sets]
+ *   flightsVsSets
  * @returns {null | {flights: number, bases: number, sets: number|null, short: boolean,
+ *   needed: number, setsCheck: any,
  *   longest: {label: string|null, timeS: number, routeS: number, transitS: number}, totalS: number,
  *   usefulS: number|null, longestFrac: number|null, level: 'ok'|'near'|'over'}}
  */
@@ -103,6 +105,10 @@ export function opsSummary({
     bases: Math.max(0, bases | 0),
     sets: sets?.sets ?? null,
     short: Boolean(sets?.short),
+    // os conjuntos que a missão pede (uma rota acima do tempo útil pede vários)
+    needed: /** @type {any} */ (sets)?.flights ?? flights.length,
+    // o mesmo aviso, inteiro: com a capacidade do dia, quando se conhece (#177)
+    setsCheck: sets,
     longest,
     totalS,
     usefulS,
