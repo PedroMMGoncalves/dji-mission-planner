@@ -50,6 +50,7 @@ import {
   blockLayoutKey,
   blockReferences,
   blockRing,
+  cellTransits,
   computeZones,
   layoutBlocks,
   measuredBases,
@@ -161,6 +162,76 @@ export function useAreaMission({
       sensor.type,
     ],
   )
+  /* ---------------- Bases: zonas ------------------------------------- */
+  const elevationAt = terrain.data?.elevationAt ?? null
+  const zones = useMemo(
+    () =>
+      computeZones(bases, {
+        elevationAt: typeof elevationAt === 'function' ? elevationAt : null,
+        radiusM: zoneConfig.radiusM,
+        maxReliefM: zoneConfig.maxReliefM,
+      }),
+    [bases, elevationAt, zoneConfig.radiusM, zoneConfig.maxReliefM],
+  )
+
+  /* ---------------- Bases: de que lado começa cada bloco -------------- */
+  // as células da disposição (as do mosaico, também as desactivadas, ou as da
+  // grelha), com o id do bloco de cada uma
+  const cellLayout = useMemo(() => {
+    const rings = tiles?.length ? tiles : gridCells?.length ? gridCells : null
+    return {
+      key: blockLayoutKey({ tiles, gridCells }),
+      cells: rings ? rings.map((r, i) => ({ id: i + 1, ring: r })) : null,
+    }
+  }, [tiles, gridCells])
+  // atribuições manuais para uma disposição: as guardadas, se são dela; senão
+  // as que passam por sobreposição; sem blocos, nenhuma
+  const carryManual = useCallback(
+    (key, cells) => {
+      const st = blockBaseState
+      if (st.key === null || st.key === key) return { map: st.map ?? NO_MAP, lost: st.lost ?? 0 }
+      if (!key) return { map: NO_MAP, lost: st.lost ?? 0 }
+      const res = carryOverCells({
+        oldRing: st.ring,
+        newRing: ring,
+        oldCells: st.cells,
+        newCells: cells,
+        manual: st.map,
+      })
+      return { map: res.manual, lost: res.lost }
+    },
+    [blockBaseState, ring],
+  )
+  // cada célula voa-se no sentido que dá menos tempo com a deslocação à sua
+  // base (#184); o magnetómetro não, que no sentido das linhas vai o erro de rumo
+  const towards = useMemo(
+    () =>
+      isLineSurvey(sensor.type) || !activeCells
+        ? null
+        : cellTransits({
+            bases,
+            zones,
+            manual: carryManual(cellLayout.key, cellLayout.cells).map,
+            vlosM,
+            defaultRadiusM: zoneConfig.radiusM,
+            speed,
+            cells: activeCells,
+            cellIds: activeCellIds,
+          }),
+    [
+      sensor.type,
+      activeCells,
+      activeCellIds,
+      bases,
+      zones,
+      carryManual,
+      cellLayout,
+      vlosM,
+      zoneConfig.radiusM,
+      speed,
+    ],
+  )
+
   // o contorno das zonas a não sobrevoar nas ligações entre linhas
   const linkVia = useMemo(() => detourFor(noFly?.zones ?? null), [noFly])
   const keepOut = useMemo(() => noFly?.zones?.map((z) => z.inner) ?? null, [noFly])
@@ -183,6 +254,7 @@ export function useAreaMission({
       // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
       cellHoles: activeCellHoles,
       cellSideM: tileSide,
+      towards,
       waypointStops: params.waypointStops,
       lineChangeS,
       ...(keepOut ? { keepOut, avoid: noFly?.strips ?? null } : {}),
@@ -243,6 +315,7 @@ export function useAreaMission({
     params.pcCoreMarks,
     params.pcBreakM,
     activeCells,
+    towards,
     lineChangeS,
   ])
 
@@ -258,17 +331,6 @@ export function useAreaMission({
     [params.magOverlapLines, params.magReferenceLine, sensor.type, planOk],
   )
 
-  /* ---------------- Bases: zonas ------------------------------------- */
-  const elevationAt = terrain.data?.elevationAt ?? null
-  const zones = useMemo(
-    () =>
-      computeZones(bases, {
-        elevationAt: typeof elevationAt === 'function' ? elevationAt : null,
-        radiusM: zoneConfig.radiusM,
-        maxReliefM: zoneConfig.maxReliefM,
-      }),
-    [bases, elevationAt, zoneConfig.radiusM, zoneConfig.maxReliefM],
-  )
   // o que a missão, o corte por linhas e a figura de calibração exportada à
   // parte têm em comum no seguimento de terreno
   const maxDescentMS = hw.aircraft?.maxDescentMS ?? null
@@ -361,33 +423,17 @@ export function useAreaMission({
 
   /* ---------------- Bases: atribuição, voos -------------------- */
   const layoutKey = blockLayoutKey({ tiles, gridCells, blocks })
-  // células da disposição de agora, com o id do bloco de cada uma: as do
-  // mosaico (todas, também as desactivadas) e da grelha (posição + 1), ou o
-  // contorno de cada bloco do corte da serpentina
+  // as células da disposição, ou o contorno de cada bloco do corte da serpentina
   const layoutCells = useMemo(() => {
-    if (Array.isArray(tiles) && tiles.length) return tiles.map((r, i) => ({ id: i + 1, ring: r }))
-    if (Array.isArray(gridCells) && gridCells.length)
-      return gridCells.map((r, i) => ({ id: i + 1, ring: r }))
+    if (cellLayout.cells) return cellLayout.cells
     if (Array.isArray(blocks) && blocks.length)
       return blocks.map((b) => ({ id: b.id, ring: blockRing(b) }))
     return null
-  }, [tiles, gridCells, blocks])
-  // atribuições manuais para os blocos de agora: as guardadas, se são desta
-  // disposição; senão as que passam por sobreposição; sem blocos, nenhuma
-  const manualCarry = useMemo(() => {
-    const st = blockBaseState
-    if (st.key === null || st.key === layoutKey)
-      return { map: st.map ?? NO_MAP, lost: st.lost ?? 0 }
-    if (!layoutKey) return { map: NO_MAP, lost: st.lost ?? 0 }
-    const res = carryOverCells({
-      oldRing: st.ring,
-      newRing: ring,
-      oldCells: st.cells,
-      newCells: layoutCells,
-      manual: st.map,
-    })
-    return { map: res.manual, lost: res.lost }
-  }, [blockBaseState, layoutKey, layoutCells, ring])
+  }, [cellLayout, blocks])
+  const manualCarry = useMemo(
+    () => carryManual(layoutKey, layoutCells),
+    [carryManual, layoutKey, layoutCells],
+  )
   const blockBase = manualCarry.map
   const baseLayout = useMemo(
     () =>

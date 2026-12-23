@@ -6,6 +6,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (blocos e bases, #184)
+
+- **Cada bloco começa e acaba do lado que dá menos deslocação à sua base**, em
+  «Bateria», em «Quadrícula» e nas grelhas, com câmara ou LiDAR: as mesmas
+  linhas, pela mesma ordem, no outro sentido quando compensa. **Mover uma base
+  pode mudar o sentido de um bloco: volte a exportar todos os voos.** Sem bases,
+  por «Linhas» e com o magnetómetro nada muda.
+
 ### Alterado (magnetómetro: linhas de controlo, #180)
 
 - **As linhas de controlo vêm a cada 5 espaçamentos**, em vez de 8, com o

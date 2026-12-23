@@ -1154,6 +1154,9 @@ export function generateFlightLines(ring, options) {
     // `tieEveryM` metros ao longo das faixas, centradas na área; null = uma
     // só, a meio
     tieEveryM = null,
+    // a mesma rota ao espelho: as mesmas linhas pela mesma ordem, a começar
+    // pelo outro extremo de cada uma (#184)
+    mirror = false,
     photoMode = 'distance',
     holes = null,
     // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos os
@@ -1366,8 +1369,9 @@ export function generateFlightLines(ring, options) {
   //    seguem a "espinha" da área e nunca atravessam um vão. Num polígono
   //    convexo o resultado é exatamente a serpentina antiga.
   const midLatRot = (minY + maxY) / 2
+  const side = mirror ? -1 : 1
   const { cells, adjacency } = decomposeCells(
-    rows,
+    mirror ? rows.map(([y, segs]) => [y, segs.map(([xa, xb]) => [-xb, -xa]).reverse()]) : rows,
     STRIP_OVERLAP_EPS_M / metersPerDegLon(midLatRot),
   )
   // as ligações entre células têm de ficar dentro da área (M2-G3); com 1 m
@@ -1375,8 +1379,8 @@ export function generateFlightLines(ring, options) {
   // e uma ligação ao longo dela é legítima
   const linkArea = turf.buffer(rotated, 1, { units: 'meters' }) ?? rotated
   const routePts = orderCells(cells, adjacency, metersPerDegLon(midLatRot) / M_PER_DEG_LAT, (p) =>
-    turf.booleanPointInPolygon(turf.point(p), linkArea),
-  )
+    turf.booleanPointInPolygon(turf.point([side * p[0], p[1]]), linkArea),
+  ).map((p) => (mirror ? [-p[0], p[1]] : p))
 
   // Overshoot (T2.2): cada passagem é prolongada nos dois extremos ao longo
   // da direção de voo, já com o sentido escolhido pela rota — as viragens
@@ -1924,6 +1928,7 @@ export function generateFlightPlan(ring, options, generate = generateFlightLines
       ...options,
       angleDeg: (options.angleDeg + 90) % 360,
       align: options.align2 ?? null,
+      mirror: Boolean(options.mirror2),
       tieLine: false, // a fiada de amarração só acompanha a primeira grelha
     })
   )
