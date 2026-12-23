@@ -187,8 +187,8 @@ export default {
   'cards.moreAircraft': { pt: 'Mais opções da aeronave', en: 'More aircraft options' },
   'cards.moreArea': { pt: 'Datum vertical e mais opções', en: 'Vertical datum and more options' },
   'cards.moreFlightMag': {
-    pt: 'Desenho do levantamento, calibração e tempos',
-    en: 'Survey design, calibration and times',
+    pt: 'Linhas de controlo, margem e tempos',
+    en: 'Control lines, margin and times',
   },
   'cards.moreFlight': {
     pt: 'Linhas de voo, disparo e câmara',
