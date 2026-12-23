@@ -38,6 +38,18 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   mínima da área. É a do pé da face ou a do chão do ponto de interesse, ou a
   da base escolhida para descolar.
 
+### Adicionado («Primeiros passos» nos outros modos, #167)
+
+- **A Face, a Órbita, o Corredor e o Circular têm os seus «Primeiros
+  passos»**, do mapa vazio ao KMZ, com o botão que começa o desenho.
+- **O que é por omissão e só o operador sabe se serve fica por confirmar**: o
+  lado do voo na Face, o alvo a 0 m na Órbita e a descolagem à cota do alvo
+  nas duas. O passo diz o valor e só leva o visto depois de confirmado; outra
+  geometria ou outro valor voltam a pedi-lo.
+- A folga da Face verifica-se com um GeoTIFF importado no próprio passo, e a
+  base marcada pelo guia na Face e na Órbita fica escolhida na descolagem.
+- Esc cancela também a marcação de uma base e do POI.
+
 ### Alterado (facilidade de uso: preflight e exportação, #160, #165)
 
 - **Cada aviso do preflight com o seu botão**: escolhe o ponto de calibração

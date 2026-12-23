@@ -9,9 +9,10 @@ import { nearestBase } from '../mission/bases.js'
 import { DEFAULT_ORBIT_CONFIG, generateOrbitPlan, orbitLevelsToBlocks } from '../utils/orbit.js'
 import { computeGSD } from '../utils/geo.js'
 import { headingTicks } from '../utils/preview.js'
-import { orbitExportParams } from '../mission/exportParams.js'
+import { missionSignature, orbitExportParams } from '../mission/exportParams.js'
 import { planForTakeoff } from '../mission/takeoffRef.js'
 import { exportBlocksZip, exportWPMLKmz } from '../utils/exporters.js'
+import { useExported } from './useExported.js'
 
 export function useOrbitMission({
   hw,
@@ -124,12 +125,20 @@ export function useOrbitMission({
     [orbitPlan, missionName, orbitConfig.speedMS, wpml, sensor.type, safety],
   )
 
+  // exportada, tal como está agora, com a descolagem dada (o guia, #167); os
+  // níveis todos, um KMZ cada um, também são a missão inteira
+  const signatureOf = useCallback(
+    (takeoff) => (orbitPlan && !orbitPlan.error ? missionSignature(orbitParams(takeoff)) : null),
+    [orbitPlan, orbitParams],
+  )
+  const { isExported, markExported } = useExported(signatureOf)
+
   const handleExportOrbitSingle = useCallback(
     (takeoff = null) => {
       if (!orbitPlan || orbitPlan.error) return
-      runExport(() => exportWPMLKmz(orbitParams(takeoff)))
+      runExport(() => exportWPMLKmz(orbitParams(takeoff))).then((ok) => ok && markExported(takeoff))
     },
-    [orbitPlan, orbitParams, runExport],
+    [orbitPlan, orbitParams, runExport, markExported],
   )
 
   const handleExportOrbitPerLevel = useCallback(
@@ -143,9 +152,9 @@ export function useOrbitMission({
           orbitParams(takeoff),
           orbitLevelsToBlocks(planForTakeoff(orbitPlan, takeoff)),
         ),
-      )
+      ).then((ok) => ok && markExported(takeoff))
     },
-    [orbitPlan, orbitParams, runExport],
+    [orbitPlan, orbitParams, runExport, markExported],
   )
 
   return {
@@ -161,5 +170,6 @@ export function useOrbitMission({
     orbitPreview,
     handleExportOrbitSingle,
     handleExportOrbitPerLevel,
+    isExported,
   }
 }

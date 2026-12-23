@@ -8,10 +8,11 @@ import { useCallback, useMemo, useState } from 'react'
 import { shotPitches } from '../mission/gimbal.js'
 import { DEFAULT_FACE_CONFIG, generateFacePlan } from '../utils/faceMode.js'
 import { headingTicks } from '../utils/preview.js'
-import { faceExportParams } from '../mission/exportParams.js'
+import { faceExportParams, missionSignature } from '../mission/exportParams.js'
 import { exportWPMLKmz } from '../utils/exporters.js'
 import { finishDraft } from '../mission/draft.js'
 import { planForTakeoff } from '../mission/takeoffRef.js'
+import { useExported } from './useExported.js'
 
 export function useFaceMission({
   hw,
@@ -90,12 +91,10 @@ export function useFaceMission({
 
   // `takeoff` (takeoffReference): com a descolagem numa base, as alturas
   // saem relativas a ela; sem, como sempre (descolagem no pé da face)
-  const handleExportFace = useCallback(
-    (takeoff = null) => {
-      if (!facePlan || facePlan.error) return
-      runExport(() =>
-        exportWPMLKmz(
-          faceExportParams({
+  const faceParams = useCallback(
+    (takeoff = null) =>
+      facePlan && !facePlan.error
+        ? faceExportParams({
             missionName,
             plan: planForTakeoff(facePlan, takeoff),
             speed: faceConfig.speedMS,
@@ -103,20 +102,20 @@ export function useFaceMission({
             gimbalPitch: faceConfig.gimbalPitch,
             sensorType: sensor.type,
             safety,
-          }),
-        ),
-      )
+          })
+        : null,
+    [facePlan, missionName, faceConfig.speedMS, wpml, faceConfig.gimbalPitch, sensor.type, safety],
+  )
+  // exportada, tal como está agora, com a descolagem dada (o guia, #167)
+  const signatureOf = useCallback((takeoff) => missionSignature(faceParams(takeoff)), [faceParams])
+  const { isExported, markExported } = useExported(signatureOf)
+  const handleExportFace = useCallback(
+    (takeoff = null) => {
+      const params = faceParams(takeoff)
+      if (!params) return
+      runExport(() => exportWPMLKmz(params)).then((ok) => ok && markExported(takeoff))
     },
-    [
-      facePlan,
-      missionName,
-      faceConfig.speedMS,
-      wpml,
-      faceConfig.gimbalPitch,
-      sensor.type,
-      safety,
-      runExport,
-    ],
+    [faceParams, runExport, markExported],
   )
 
   return {
@@ -129,5 +128,6 @@ export function useFaceMission({
     facePlan,
     facePreview,
     handleExportFace,
+    isExported,
   }
 }

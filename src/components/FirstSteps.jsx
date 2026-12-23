@@ -7,7 +7,9 @@ const HIDDEN_KEY = 'dji-mission-planner:firstSteps:hidden'
 
 /**
  * O estado do guia: à vista ou escondido (a escolha fica neste aparelho), a
- * lista toda ou só o passo actual, e os passos opcionais que se saltaram.
+ * lista toda ou só o passo actual, os passos opcionais que se saltaram em
+ * cada modo e os valores por omissão que o operador confirmou (guarda-se o
+ * valor: a confirmação cai quando ele muda).
  * Vive em quem o mostra, porque o guia muda de sítio quando a área entra.
  */
 export function useGuide() {
@@ -19,7 +21,8 @@ export function useGuide() {
     }
   })
   const [expanded, setExpanded] = useState(false)
-  const [skipped, setSkipped] = useState(/** @type {string[]} */ ([]))
+  const [skipped, setSkipped] = useState(/** @type {Record<string, string[]>} */ ({}))
+  const [confirmed, setConfirmed] = useState(/** @type {Record<string, string>} */ ({}))
   return {
     open,
     setOpen: (v) => {
@@ -33,7 +36,9 @@ export function useGuide() {
     expanded,
     setExpanded,
     skipped,
-    skip: (key) => setSkipped((s) => [...s, key]),
+    skip: (mode, key) => setSkipped((s) => ({ ...s, [mode]: [...(s[mode] ?? []), key] })),
+    confirmed,
+    confirm: (key, value) => setConfirmed((c) => ({ ...c, [key]: value })),
   }
 }
 
@@ -59,11 +64,18 @@ function Marker({ step }) {
   )
 }
 
+/** O texto `suffix` do passo: o do modo, ou o comum a todos. */
+function stepSay(t, step, suffix, vars = {}) {
+  const own = `guide.${step.text}.${suffix}`
+  const text = t(own, vars)
+  return text === own ? t(`guide.${step.key}.${suffix}`, vars) : text
+}
+
 /** O texto de um passo, pela nota que a missão lhe dá; sem área, as três formas de a fazer. */
 function StepText({ step }) {
   const t = useT()
-  const { key, note, vars } = step
-  if (key === 'area' && note === 'todo') {
+  const { note, vars } = step
+  if (step.text === 'area' && note === 'todo') {
     const lead = (s) => <strong className="font-semibold text-slate-100">{s}</strong>
     return (
       <div className="mt-2 flex flex-col gap-1.5 text-[12.5px] leading-normal text-slate-200">
@@ -77,15 +89,15 @@ function StepText({ step }) {
       </div>
     )
   }
-  const text = `guide.${key}.${note}`
+  // as palavras que entram na frase, na língua da interface
+  const words = { ...vars }
+  if (vars.objective) words.objective = t(`guide.obj.${vars.objective}`)
+  if (vars.side) words.side = t(`guide.side.${vars.side}`)
   return (
     <div className="mt-1 text-[12.5px] leading-normal text-slate-300">
       {note === 'blocked'
-        ? tCount(t, text, vars.n, vars)
-        : t(
-            text,
-            key === 'objective' ? { ...vars, objective: t(`guide.obj.${vars.objective}`) } : {},
-          )}
+        ? tCount(t, 'guide.export.blocked', vars.n, vars)
+        : stepSay(t, step, note, words)}
     </div>
   )
 }
@@ -98,11 +110,12 @@ function stepStatus(step, n, t) {
 }
 
 /**
- * Primeiros passos (#162), no modo Área e na Geofísica, da página vazia ao
+ * Primeiros passos (#162, #167), em todos os modos, da página vazia ao
  * ficheiro exportado. Os passos e os vistos vêm da missão (`guide`,
- * src/mission/guide.js); aqui só se desenham. Sem área é um cartão por
- * baixo da barra de desenho, a apontar para ela; com área (`compact`) é uma
- * linha com o passo actual, na coluna da direita do mapa, que se abre na
+ * src/mission/guide.js) e o que os botões fazem de useMissionGuide; aqui só
+ * se desenham. Sem geometria é um cartão: na Área por baixo da barra de
+ * desenho, a apontar para ela; nos outros modos, que desenham pelo painel,
+ * no canto e com o botão de desenhar. Com geometria (`compact`) é uma linha com o passo actual, na coluna da direita do mapa, que se abre na
  * lista toda. Esconde-se no ✕ e fica um botão no mesmo sítio para o
  * reabrir. Some enquanto se desenha, para não tapar os cliques; ao marcar
  * a base ou a calibração fica só a instrução, que os deixa passar.
@@ -111,16 +124,16 @@ export default function FirstSteps({
   guide,
   ui,
   mode,
+  missionMode,
   compact = false,
   cardRef = null,
-  onBase,
-  onPickCalibration,
-  onNoCalibration,
+  actions: act,
   onShowPreflight,
 }) {
   const t = useT()
   const { ref: toggleRef, mark: markToggle } = useToggleFocus(ui.open)
   const { steps, current, n, total, finished } = guide
+  const demRef = useRef(/** @type {HTMLInputElement|null} */ (null))
   // a lista aberta mostra logo o passo actual, que num ecrã baixo ficava abaixo do corte
   const listRef = useRef(/** @type {HTMLOListElement|null} */ (null))
   useEffect(() => {
@@ -129,7 +142,7 @@ export default function FirstSteps({
   }, [ui.expanded, current?.key])
 
   if (mode !== 'idle') {
-    const picking = { magcal: 'calibration', base: 'base' }[mode]
+    const picking = { magcal: 'calibration', base: 'base', takeoff: 'base' }[mode]
     if (!compact || !ui.open || !picking) return null
     return (
       <div
@@ -146,7 +159,11 @@ export default function FirstSteps({
     markToggle()
     ui.setOpen(v)
   }
-  const place = compact ? 'pointer-events-auto flex-none' : 'absolute left-[72px] top-[72px] z-1000'
+  // só a Área tem a barra de desenho sobre o mapa
+  const inArea = missionMode === 'area'
+  const place = compact
+    ? 'pointer-events-auto flex-none'
+    : `absolute left-[72px] z-1000 ${inArea ? 'top-[72px]' : 'top-4'}`
   const count = finished ? t('guide.finished') : t('guide.count', { n, total })
   if (!ui.open)
     return (
@@ -169,15 +186,12 @@ export default function FirstSteps({
       </div>
     )
 
-  // o que se pode fazer daqui num passo por fazer: marcar no mapa, seguir
-  // sem ele (os opcionais) ou abrir o preflight; na linha compacta, com o
-  // rótulo curto e sem a segunda acção
-  const act = {
-    calibration: { run: onPickCalibration, skip: onNoCalibration },
-    base: { run: onBase, skip: () => ui.skip('base') },
-  }
+  // o que se pode fazer daqui num passo por fazer: desenhar ou marcar no
+  // mapa, confirmar o valor por omissão, seguir sem ele (os opcionais) ou
+  // abrir o preflight; na linha compacta, com o rótulo curto e sem a segunda
+  // acção. O que se confirma lê-se antes: aí a linha só abre a lista
   const actions = (step, short) => {
-    if (!compact || step.done) return null
+    if (step.done || (!compact && !step.current)) return null
     const { key, note, vars } = step
     if (note === 'blocked')
       return (
@@ -193,27 +207,40 @@ export default function FirstSteps({
             : t('guide.export.openPreflight')}
         </button>
       )
-    if (!act[key]) return null
+    const { run, skip, when = null, read = false } = act[key] ?? {}
+    if (!run || (when && !when.includes(note))) return null
+    if (short && read)
+      return (
+        <button
+          type="button"
+          onClick={() => ui.setExpanded(true)}
+          data-testid={`first-steps-${key}-read`}
+          className={ACTION}
+        >
+          {t('guide.read')}
+        </button>
+      )
+    const pick = stepSay(t, step, 'pick')
     return (
       <>
         <button
           type="button"
-          onClick={act[key].run}
-          title={t(`guide.${key}.pick`)}
-          aria-label={t(`guide.${key}.pick`)}
+          onClick={key === 'clearance' ? () => demRef.current?.click() : run}
+          title={pick}
+          aria-label={pick}
           data-testid={`first-steps-${key}`}
           className={ACTION}
         >
-          {t(short ? 'guide.mark' : `guide.${key}.pick`)}
+          {short ? t('guide.mark') : pick}
         </button>
-        {!short && step.current && (
+        {!short && step.current && skip && (
           <button
             type="button"
-            onClick={act[key].skip}
+            onClick={skip}
             data-testid={`first-steps-${key}-skip`}
             className={LINK}
           >
-            {t(`guide.${key}.skip`)}
+            {stepSay(t, step, 'skip')}
           </button>
         )}
       </>
@@ -249,9 +276,7 @@ export default function FirstSteps({
               <div
                 className={`mt-0.5 text-[13.5px] font-semibold leading-tight ${s.current ? 'text-slate-100' : 'text-slate-200'}`}
               >
-                {s.key === 'area' && s.note === 'todo'
-                  ? t('guide.area.first')
-                  : t(`guide.${s.key}`)}
+                {t(i === 0 && s.note === 'todo' ? `guide.${s.key}.first` : `guide.${s.key}`)}
               </div>
               <StepText step={s} />
               {buttons && <div className="mt-1.5 flex flex-wrap gap-1.5">{buttons}</div>}
@@ -326,6 +351,20 @@ export default function FirstSteps({
         {ui.expanded && (
           <div className="max-h-[42vh] overflow-y-auto border-t border-slate-800">{list}</div>
         )}
+        {/* o relevo local da face importa-se daqui, recortado para ela */}
+        {act.clearance && (
+          <input
+            ref={demRef}
+            type="file"
+            accept=".tif,.tiff"
+            className="hidden"
+            data-testid="first-steps-dem"
+            onChange={(e) => {
+              act.clearance.run(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        )}
       </section>
     )
   }
@@ -337,10 +376,12 @@ export default function FirstSteps({
       className={`flex max-h-[calc(100%-88px)] w-[404px] max-w-[calc(100%-88px)] flex-col ${place} ${CARD}`}
     >
       {/* a seta aponta para as formas, na barra de desenho por cima */}
-      <span
-        aria-hidden="true"
-        className="absolute top-[-6px] left-[52px] h-2.5 w-2.5 rotate-45 border-l border-t border-slate-700 bg-slate-900"
-      />
+      {inArea && (
+        <span
+          aria-hidden="true"
+          className="absolute top-[-6px] left-[52px] h-2.5 w-2.5 rotate-45 border-l border-t border-slate-700 bg-slate-900"
+        />
+      )}
       <div className="flex shrink-0 items-center gap-2 border-b border-slate-800 py-2.5 pl-4 pr-2">
         <h2 id="first-steps-title" className="m-0 flex-1 text-sm font-semibold">
           {t('guide.title')}

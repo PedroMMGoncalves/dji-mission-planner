@@ -52,6 +52,7 @@ import {
   computeZones,
   layoutBlocks,
 } from '../mission/baseLayout.js'
+import { useExported } from './useExported.js'
 import { carryOverCells } from '../mission/cellCarryOver.js'
 import { nearestBase } from '../mission/bases.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
@@ -714,15 +715,9 @@ export function useAreaMission({
   // a última exportação da missão inteira que saiu, para o guia (#162): vale
   // enquanto a missão der o mesmo ficheiro. As de uma só base, de um só voo
   // e a da calibração não contam
-  const [lastExport, setLastExport] = useState(
-    /** @type {{args: any, signature: string|null}|null} */ (null),
-  )
-  const exported = useMemo(
-    () =>
-      Boolean(lastExport) &&
-      (lastExport.args === exportArgs || lastExport.signature === exportSignature(exportArgs)),
-    [lastExport, exportArgs],
-  )
+  const signatureOf = useCallback(() => exportSignature(exportArgs), [exportArgs])
+  const { isExported, markExported: markMission } = useExported(signatureOf)
+  const exported = useMemo(() => isExported(), [isExported])
 
   /**
    * Exporta a missão: um KMZ sem divisão; com blocos, a escolha `sel` —
@@ -739,7 +734,7 @@ export function useAreaMission({
       const { params: exportParams, blocks: exportBlocks } = buildAreaExport(exportArgs)
       /** @param {boolean} ok */
       const markExported = (ok) => {
-        if (ok) setLastExport({ args: exportArgs, signature: exportSignature(exportArgs) })
+        if (ok) markMission()
       }
       if (!exportBlocks) {
         runExport(() => exportWPMLKmz(exportParams)).then(markExported)
@@ -771,7 +766,7 @@ export function useAreaMission({
         exportBlocksZip(exportParams, chosen, zipName, sel?.kind === 'byBase' ? byBase : {}),
       ).then((ok) => markExported(ok && chosen.length === exportBlocks.length))
     },
-    [canExportKMZ, exportArgs, runExport],
+    [canExportKMZ, exportArgs, runExport, markMission],
   )
 
   // o botão do cabeçalho: a missão inteira (todos os voos); com bases, os

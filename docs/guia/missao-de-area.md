@@ -14,6 +14,19 @@ Com a página vazia, os «Primeiros passos» aparecem por baixo da barra de dese
 - Só conta como exportada a missão inteira. Exportar um só voo, os voos de uma só base ou os KML não dá o visto. A aplicação também não sabe o que exportou antes de fechar a página.
 - O ✕ esconde o guia e deixa um botão no mesmo sítio para o reabrir. A escolha fica no aparelho.
 
+Os outros modos têm o mesmo guia, com os seus passos, e o cartão do mapa vazio tem o botão que começa o desenho:
+
+| Modo | Passos |
+| --- | --- |
+| Face | Pé da face, lado e parâmetros, folga (opcional), descolagem, exportar |
+| Órbita | Alvo (POI), altura e geometria, descolagem, exportar |
+| Corredor | Eixo e largura, relevo, parâmetros de voo, base (opcional), exportar |
+| Circular | Área, relevo, círculos, base (opcional), exportar |
+
+Há três valores por omissão que só quem está no local sabe se servem: o lado do voo da Face, o centro do alvo a 0 m na Órbita e, nas duas, descolar à cota do alvo. O passo diz o valor e fica sem visto até carregar em «Confirmar» (ou, na descolagem, escolher de onde descola). Se redesenhar a geometria ou mudar o valor, volta a pedir. A aplicação deixa exportar sem confirmar: o visto é uma ajuda, não um bloqueio.
+
+A folga da Face só se mede contra um relevo local, que se importa no próprio passo. Se ficar abaixo da «Folga mínima», o passo não se salta e a exportação fica bloqueada.
+
 ## 1. «Missão»
 
 Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostram: uma câmara pede sobreposições e disparo, um LiDAR pede a taxa de impulsos. O magnetómetro não está nesta lista: escolhe-se pelo modo «Geofísica», no menu lateral ([Levantamento magnético](levantamento-magnetico.md)).
