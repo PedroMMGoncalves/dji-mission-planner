@@ -139,6 +139,41 @@ function withoutZones(ring, holes, zones) {
   return { ring: best[0].slice(0, -1), holes: inner.length ? inner : null }
 }
 
+/** Ganho mínimo (s) para voar uma célula ao espelho: menos do que isto não vale a mudança. */
+const MIN_GAIN_S = 2
+
+/**
+ * Cada célula no sentido que dá menos tempo, com a rota e a deslocação da sua
+ * base (#184): as mesmas linhas pela mesma ordem, a começar por um lado ou pelo
+ * outro; na dupla grelha, cada grelha à sua escolha.
+ * @param {any[]} plans planos das células
+ * @param {Array<{ring: number[][], opts: any}>} inputs o que os gerou
+ * @param {Array<((plan: any) => number)|null>} transits deslocação (s), ou null sem base
+ */
+function towardsBases(plans, inputs, transits) {
+  return plans.map((plan, i) => {
+    const transitS = transits[i]
+    if (!transitS || !plan || plan.error) return plan
+    const total = (p) => (p.stats.flightTimeS ?? 0) + transitS(p)
+    let best = plan
+    let bestS = total(plan) - MIN_GAIN_S
+    const { ring, opts } = inputs[i]
+    const others = opts.crosshatch
+      ? [{ mirror: true }, { mirror2: true }, { mirror: true, mirror2: true }]
+      : [{ mirror: true }]
+    for (const m of others) {
+      const p = /** @type {any} */ (generateFlightPlan(ring, { ...opts, ...m }))
+      if (!p || p.error || p.lines.length !== plan.lines.length) continue
+      const t = total(p)
+      if (t < bestS) {
+        best = p
+        bestS = t
+      }
+    }
+    return best
+  })
+}
+
 /**
  * @param {number[][]} ring
  * @param {number[][][]|null} activeCells anéis das células activas
@@ -146,7 +181,9 @@ function withoutZones(ring, holes, zones) {
  *   alinhado com activeCells) dá os buracos de cada célula já recortados pelo
  *   mosaico (buildSquareMosaic), em vez de os procurar entre os da área;
  *   `cellSideM` (opcional) é o lado do mosaico, para a margem de cada célula
- *   (cellBuffersM)
+ *   (cellBuffersM); `towards` (opcional, cellTransits) dá, para os planos das
+ *   células, o tempo de deslocação de cada uma à sua base: cada célula voa-se
+ *   então no sentido que dá menos tempo
  */
 export function planArea(ring, activeCells, opts) {
   if (!ring) return null
@@ -179,29 +216,27 @@ export function planArea(ring, activeCells, opts) {
     })
   }
   const cellHoles = Array.isArray(opts.cellHoles) ? opts.cellHoles : null
-  const { cellHoles: _ignored, cellSideM = null, ...cellOpts } = opts
+  const { cellHoles: _ignored, cellSideM = null, towards = null, ...cellOpts } = opts
   // a margem de cada célula vem do bloco, nunca da área inteira
   // (cellBuffersM); com a margem em metros do contorno, já vem nas células
   const buffers =
     marginM > 0
       ? activeCells.map(() => 0)
       : cellBuffersM(activeCells, { bufferPct: opts.bufferPct, sideM: cellSideM })
-  const perCell = flown.map((cell, i) => {
+  const inputs = flown.map((cell, i) => {
     const own = cellHoles ? (cellHoles[i]?.length ? cellHoles[i] : null) : holesFor(cell)
     // a margem de uma célula pode rodear uma zona a não sobrevoar junto ao
     // contorno: volta a tirar-se da célula (#143)
     // (e as células da grelha e das partes importadas não vêm recortadas)
     const cut =
       marginM > 0 || !cellHoles ? withoutZones(cell, own, opts.avoid) : { ring: cell, holes: own }
-    return generateFlightPlan(cut.ring, {
-      ...cellOpts,
-      bufferPct: 0,
-      bufferM: buffers[i],
-      align,
-      align2,
-      holes: cut.holes,
-    })
+    return {
+      ring: cut.ring,
+      opts: { ...cellOpts, bufferPct: 0, bufferM: buffers[i], align, align2, holes: cut.holes },
+    }
   })
+  const plans = inputs.map((c) => generateFlightPlan(c.ring, c.opts))
+  const perCell = towards ? towardsBases(plans, inputs, towards(plans)) : plans
   return composeCellPlans(ring, perCell, {
     photoIntervalM: opts.photoIntervalM,
     photoMode: opts.photoMode,

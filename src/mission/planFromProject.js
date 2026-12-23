@@ -42,7 +42,12 @@ import {
   validateRing,
 } from '../utils/geo.js'
 import { planArea } from './areaPlan.js'
-import { cellFitsBattery, measuredBases, squareSideWithBaseTransit } from './baseLayout.js'
+import {
+  cellFitsBattery,
+  cellTransits,
+  measuredBases,
+  squareSideWithBaseTransit,
+} from './baseLayout.js'
 import { DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
 import { blockLengthFor, cutIntoStrips, longestStripFor } from './magBlocks.js'
@@ -240,6 +245,20 @@ export function planMissionFromProject(
             holes: planHoles,
             cellHoles: activeCellHoles,
             cellSideM: tileSide,
+            // cada bloco do lado da sua base (#184); o magnetómetro não, que
+            // no sentido das linhas vai o erro de rumo
+            towards: isLineSurvey(sensor.type)
+              ? null
+              : cellTransits({
+                  bases: n.bases,
+                  zones,
+                  manual: n.blockBase ?? {},
+                  vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
+                  defaultRadiusM: zoneRadiusM,
+                  speed,
+                  cells: activeCells,
+                  cellIds: activeCellIds,
+                }),
           }),
           calibrationFor(params, sensor.type),
           { speed, lineChangeS },

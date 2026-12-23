@@ -122,6 +122,49 @@ export function measuredBases(bases, zones = {}, defaultRadiusM = DEFAULT_ZONE_R
 }
 
 /**
+ * A deslocação de cada célula à base que lhe cabe (layoutBlocks), para planArea
+ * escolher por que lado a voar (#184). A base de uma célula não depende do
+ * sentido: o contorno do bloco é o mesmo. null sem bases.
+ * @param {{bases: any[]|null|undefined, zones?: Record<string, any>|null, manual?: Record<string, string>,
+ *   vlosM: number, defaultRadiusM?: number, speed: number, cells: number[][][]|null,
+ *   cellIds?: number[]|null}} o
+ * @returns {((plans: any[]) => Array<((plan: any) => number)|null>)|null}
+ */
+export function cellTransits({
+  bases,
+  zones = {},
+  manual = {},
+  vlosM,
+  defaultRadiusM = DEFAULT_ZONE_RADIUS_M,
+  speed,
+  cells,
+  cellIds = null,
+}) {
+  if (!bases?.length || !cells?.length || !(speed > 0)) return null
+  const byId = new Map(bases.map((b) => [b.id, b]))
+  const idOf = (i) => cellIds?.[i] ?? i + 1
+  return (plans) => {
+    if (plans.some((p) => !p || p.error)) return plans.map(() => null)
+    const layout = layoutBlocks({
+      blocks: plans.map((p, i) => ({ id: idOf(i), waypoints: p.waypoints, cellRing: cells[i] })),
+      bases,
+      zones: zones ?? {},
+      manual,
+      vlosM,
+      defaultRadiusM,
+      speed,
+    })
+    return plans.map((_, i) => {
+      const base = byId.get(layout?.byBlock[idOf(i)]?.baseId)
+      if (!base) return null
+      const zone = { point: base.point, radiusM: effectiveRadiusM(base, zones, defaultRadiusM) }
+      return (p) =>
+        blockWorstTransitM(zone, p.waypoints[0], p.waypoints[p.waypoints.length - 1]) / speed
+    })
+  }
+}
+
+/**
  * @typedef {object} BlockBaseInfo
  * @property {number} id
  * @property {string|null} baseId

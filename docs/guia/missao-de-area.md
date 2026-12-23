@@ -98,6 +98,8 @@ Em «Bateria» e «Quadrícula» pode desligar uma célula clicando nela no mapa
 
 Em «Bateria», a aplicação procura o menor número de voos de duração parecida e confirma o tempo de cada um, com a deslocação de uma base num canto do bloco. Se os quadrados iguais servirem melhor, usa-os. O «Lado máx. (VLOS)» limita os dois lados de cada bloco. Por omissão é a distância VLOS da aeronave definida na «Configuração». Quando o cartão diz que os quadrados estão «limitados pelo lado máximo», os voos não enchem a bateria: é o preço de manter a aeronave à vista.
 
+Com bases marcadas, cada bloco começa e acaba do lado que dá menos deslocação à sua base. Se mover uma base depois de exportar, volte a exportar todos os voos: o sentido de um bloco pode ter mudado.
+
 As subidas, com «Seguir terreno» ligado, e uma base longe dos blocos gastam mais bateria. Se um voo deixar de caber, o preflight avisa, e o botão do aviso refaz os blocos com a folga necessária e diz quantos voos custa. O valor fica em «Mais opções», «Folga por voo».
 
 Um projecto gravado antes dos blocos rectangulares abre com os quadrados que tinha, com as células desligadas e as bases. O botão «Refazer com blocos rectangulares», no cartão 4, passa-o para os blocos de agora; o Ctrl+Z repõe. Os números dos blocos mudam: não refaça um projecto com voos por acabar sem rever quais são.
