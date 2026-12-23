@@ -16,9 +16,10 @@ import { WPML_VERSIONS } from '../utils/exporters.js'
  * @typedef {{card: string, title: string, drawer?: boolean, box?: string}} Place
  *   `title`: a chave i18n do nome do sítio; `drawer`: na gaveta «Mais opções»
  *   do cartão; `box`: a caixa que fecha dentro do cartão
- * @typedef {{do?: string, place?: string, else?: string, mode?: string, reason?: string,
+ * @typedef {{do?: string, also?: string[], place?: string, else?: string, mode?: string, reason?: string,
  *   byError?: Record<string, string>}} PreflightRule
- *   `do`, ou `reason`: porque não há botão; `byError`: o sítio dos erros do plano que não se
+ *   `do`, ou `reason`: porque não há botão; `also`: outras maneiras de resolver o mesmo item, cada
+ *   uma com o seu botão; `byError`: o sítio dos erros do plano que não se
  *   resolvem em `place`
  */
 
@@ -155,6 +156,10 @@ export const PREFLIGHT_ACTIONS = {
   'route-descent-rate': open('flight'),
   'route-long-segment': why('pede uma confirmação do terreno nesse segmento, não uma mudança'),
   'lidar-too-low': open('flight'),
+  'lidar-gap': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
+  // em terreno plano seguir o relevo não a tira
+  'lidar-gap-edge': { do: 'tighten-lines', also: ['follow-terrain'], else: 'flight' },
+  'lidar-overlap-low': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
   'p1-focus-first': why(NOTE),
   'p1-focus-unset': why(FIELD),
   'face-unverified': open('areaCard'),
@@ -289,24 +294,44 @@ export function resolvePlace(name, missionMode) {
  * área, dividir por blocos uma área em células importadas) passa a levar ao
  * sítio (`else`).
  * @param {{code: string, params?: any}} item
- * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBlocks?: boolean}} c
+ * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBlocks?: boolean,
+ *   canTightenLines?: boolean}} c
  * @returns {{do: string, place?: Place & {mode: string}, mode?: string, version?: string}|null}
  */
-export function preflightAction(item, { missionMode, canFollowTerrain, canSplitBlocks }) {
+export function preflightAction(item, c) {
+  return preflightActionsFor(item, c)[0] ?? null
+}
+
+/**
+ * Todas as acções de um item, pela ordem da tabela: quase sempre uma; com
+ * `also`, as que agora se podem fazer.
+ * @param {{code: string, params?: any}} item
+ * @param {Parameters<typeof preflightAction>[1]} c
+ * @returns {Array<{do: string, place?: Place & {mode: string}, mode?: string, version?: string}>}
+ */
+export function preflightActionsFor(
+  item,
+  { missionMode, canFollowTerrain, canSplitBlocks, canTightenLines },
+) {
   const rule = PREFLIGHT_ACTIONS[item.code]
-  if (!rule?.do) return null
+  if (!rule?.do) return []
   if (rule.do === 'open')
-    return {
-      do: 'open',
-      place: resolvePlace(rule.byError?.[item.params?.code] ?? rule.place, missionMode),
-    }
-  if (rule.do === 'go-mode') return { do: 'go-mode', mode: rule.mode }
+    return [
+      {
+        do: 'open',
+        place: resolvePlace(rule.byError?.[item.params?.code] ?? rule.place, missionMode),
+      },
+    ]
+  if (rule.do === 'go-mode') return [{ do: 'go-mode', mode: rule.mode }]
   const version = item.params?.ref
+  /** @type {Record<string, boolean>} */
   const possible = {
     'follow-terrain': Boolean(canFollowTerrain),
     'split-blocks': Boolean(canSplitBlocks),
+    'tighten-lines': Boolean(canTightenLines),
     'set-wpml': WPML_VERSIONS.includes(version),
-  }[rule.do]
-  if (possible === false) return { do: 'open', place: resolvePlace(rule.else, missionMode) }
-  return rule.do === 'set-wpml' ? { do: rule.do, version } : { do: rule.do }
+  }
+  const can = [rule.do, ...(rule.also ?? [])].filter((d) => possible[d] !== false)
+  if (can.length === 0) return [{ do: 'open', place: resolvePlace(rule.else, missionMode) }]
+  return can.map((d) => (d === 'set-wpml' ? { do: d, version } : { do: d }))
 }

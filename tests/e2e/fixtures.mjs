@@ -72,6 +72,17 @@ export const mesasGround = (x, y) =>
 /** Disco sem dados do MDT `demHole`, em metros locais, debaixo do rectângulo. */
 export const HOLE = { x: 1450, y: 1050, r: 150 }
 
+/** Planície a 150 m com um cabeço de 30 m (σ 120 m), no meio do rectângulo do LiDAR. */
+export const knollGround = (x, y) => 150 + 30 * G(x, y, 1500, 1000, 120)
+/** Rectângulo do LiDAR: 1600 × 900 m, à volta do cabeço. */
+export const knollRing = [
+  toLL(700, 550),
+  toLL(2300, 550),
+  toLL(2300, 1450),
+  toLL(700, 1450),
+  toLL(700, 550),
+]
+
 const feature = (rings, type = 'Polygon') =>
   JSON.stringify({ type: 'Feature', properties: {}, geometry: { type, coordinates: rings } })
 
@@ -172,6 +183,17 @@ export async function makeFixtures(dir) {
       return mesasGround(x, y)
     },
   })
+  const knollTif = makeFloatTiff({
+    width,
+    height,
+    originX,
+    originY,
+    scale,
+    nodata: -9999,
+    geoKeys: { GTModelTypeGeoKey: 2, GeographicTypeGeoKey: 4326 },
+    valueAt: (px, py) =>
+      knollGround(...toM(originX + (px + 0.5) * scale, originY - (py + 0.5) * scale)),
+  })
   // encosta uniforme (~14°, a subir para este): a sugestão de declive do
   // painel só aparece a partir de 8°
   const steepTif = makeFloatTiff({
@@ -203,6 +225,8 @@ export async function makeFixtures(dir) {
     },
   })
   const paths = {
+    demKnoll: join(dir, 'cabeco-lidar.tif'),
+    knoll: join(dir, 'lidar.geojson'),
     demHole: join(dir, 'buraco.tif'),
     demSteep: join(dir, 'encosta.tif'),
     projected: join(dir, 'projectada.geojson'),
@@ -216,6 +240,8 @@ export async function makeFixtures(dir) {
     multi: join(dir, 'multi.geojson'),
   }
   writeFileSync(paths.dem, Buffer.from(await tif.arrayBuffer()))
+  writeFileSync(paths.demKnoll, Buffer.from(await knollTif.arrayBuffer()))
+  writeFileSync(paths.knoll, feature([knollRing]))
   writeFileSync(paths.demSteep, Buffer.from(await steepTif.arrayBuffer()))
   writeFileSync(paths.demHole, Buffer.from(await holeTif.arrayBuffer()))
   // coordenadas em metros (PT-TM06) sem CRS declarado: a importação pergunta o sistema

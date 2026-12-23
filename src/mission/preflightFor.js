@@ -62,6 +62,7 @@ export function preflightFor(missionMode, s) {
     flightOverheadS = null,
     pointCloud = null,
     lidarRange = null,
+    lidarCoverage = null,
     corridorPlan,
     corridorTriggerWarn,
     corridorPhotoMode,
@@ -143,6 +144,7 @@ export function preflightFor(missionMode, s) {
       flightOverheadS,
       pointCloud,
       lidarRange,
+      lidarCoverage,
     })
   }
   const other = {

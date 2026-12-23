@@ -37,6 +37,8 @@ export default function MapPane({
   viewshedState,
   baseActions,
   mapActions,
+  // a densidade LiDAR da área, com o intervalo sobre o relevo
+  pointDensity = null,
   routeView,
   preflightState,
   terrainState,
@@ -60,18 +62,8 @@ export default function MapPane({
 }) {
   const { sensor, payload } = hw
   const { bases, selectedBaseId } = basesState
-  const {
-    gsd,
-    gsdPitch,
-    footprint,
-    spacing,
-    pointDensity,
-    interval,
-    trigger,
-    params,
-    speed,
-    triggerWarn,
-  } = areaParams
+  const { gsd, gsdPitch, footprint, spacing, interval, trigger, params, speed, triggerWarn } =
+    areaParams
   const { corridorPreview, corridorTriggerWarn, corridorFlight, corridorSpeed } = corridor
   const { orbitPreview, handleOrbitPoiDrag } = orbit
   const { facePreview } = face

@@ -407,16 +407,40 @@ export function lineSpacing(footprintAcross, sideOverlapPct) {
  * raise it. In the side-overlap band two adjacent passes cover the same
  * ground, doubling the density. Returns { single, overlap } or null when
  * any input is missing/non-positive.
+ *
+ * `passes`: as grelhas voadas (lidarPasses): a média soma-as todas (#176), e
+ * `minimum` é uma passagem de cada uma, o menos que um ponto do chão leva.
  */
-export function lidarPointDensity({ prr, speed, swathM, spacingM = null }) {
+export function lidarPointDensity({ prr, speed, swathM, spacingM = null, passes = 1 }) {
   if (!(prr > 0) || !(speed > 0) || !(swathM > 0)) return null
   const single = prr / (speed * swathM)
   // a média da área é PRR / (v · espaçamento): cada ponto do chão é varrido
   // por faixa/espaçamento passagens (M2-G11: a «dupla» entre parênteses só
   // coincide com a média a 50 % de sobreposição)
-  const mean = Number.isFinite(spacingM) && spacingM > 0 ? prr / (speed * spacingM) : null
-  return { single, overlap: 2 * single, mean }
+  const mean =
+    Number.isFinite(spacingM) && spacingM > 0 ? (passes * prr) / (speed * spacingM) : null
+  return { single, overlap: 2 * single, mean, minimum: passes * single }
 }
+
+/**
+ * O intervalo de `minimum` sobre o relevo, [menor, maior] em pts/m², com a
+ * faixa mais estreita e a mais larga medidas nele (`swathM`, lidarCoverage):
+ * num vale a faixa abre e cada passagem rende menos. A média não entra: é a
+ * mesma a qualquer altura. null sem faixas medidas.
+ */
+export function lidarMinimumRange({ prr, speed, swathM, params }) {
+  if (!(swathM?.[0] > 0)) return null
+  const at = (m) => lidarPointDensity({ prr, speed, swathM: m, passes: lidarPasses(params) })
+  const [low, high] = [at(swathM[1]), at(swathM[0])]
+  return low && high ? [low.minimum, high.minimum] : null
+}
+
+/**
+ * Quantas vezes o LiDAR passa sobre a área: a dupla grelha são duas, e a
+ * passagem nadir é uma terceira igual à primeira — o feixe aponta sempre a
+ * pique, e o que ela dá são mais pontos.
+ */
+export const lidarPasses = (params) => (params?.crosshatch ? (params.includeNadir ? 3 : 2) : 1)
 
 /** Distância entre disparos a partir da pegada longitudinal e da sobreposição frontal. */
 export function photoInterval(footprintAlong, frontOverlapPct) {

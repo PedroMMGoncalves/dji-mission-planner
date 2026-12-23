@@ -1,0 +1,458 @@
+/**
+ * O que o planeador propõe a uma missão de área com LiDAR: apertar as linhas
+ * até o pior ponto do relevo ficar coberto (#175), e a velocidade e o
+ * espaçamento que dão a densidade pretendida com menos voos (#176).
+ *
+ * Nada aqui é estimado: cada hipótese é planeada com o motor da aplicação
+ * (planMissionFromProject), segue o terreno se a missão o segue, e a
+ * cobertura mede-se de novo. O que se propõe é, por isso, o que se obtém ao
+ * aplicar. Lógica pura, sem React.
+ */
+import { lidarAcquisition } from '../data/drones.js'
+import { lidarPointDensity } from '../utils/geo.js'
+import { carryOverCells } from './cellCarryOver.js'
+import { PARAM_LIMITS } from './defaults.js'
+import { MIN_LIDAR_SIDE_OVERLAP_PCT, areaLidarCoverage } from './lidarCoverage.js'
+import { timeModelFor } from './magnetometer.js'
+import { flightOwnS } from './opsSummary.js'
+import { planMissionFromProject } from './planFromProject.js'
+import { pointCloudPhotos } from './pointCloud.js'
+import { referenceElevation } from './reference.js'
+import { planTerrainFollow } from './terrainFollow.js'
+
+/**
+ * Acima desta sobreposição não se propõe apertar: são cinco vezes as linhas
+ * de uma missão a 50 %, e o que está mal é a altura.
+ */
+export const MAX_PROPOSED_OVERLAP_PCT = 90
+/** Quanto encolhe o espaçamento a cada tentativa, até cobrir tudo. */
+const STEP = 0.92
+const MAX_TRIES = 12
+/** Espaçamentos experimentados para uma densidade: sem células, e com um mosaico. */
+const TRIES_LINES = 24
+const TRIES_CELLS = 8
+/** As velocidades propostas ficam à décima, como o ficheiro as leva. */
+const tenth = (v) => Math.floor(v * 10 + 1e-6) / 10
+
+/**
+ * @typedef {object} LidarContext o estado da missão que as propostas mudam
+ * @property {Record<string, any>} project o projecto, como planMissionFromProject o lê
+ * @property {{zoneRadiusM?: number, vlosM?: number|null}} [equipment]
+ * @property {any} terrain relevo carregado, ou null
+ * @property {any} [ground] o mesmo em malha (groundGrid), para a cobertura e a procura
+ * @property {{enabled: boolean, tolerance: number}} terrainFollow
+ * @property {number|null} [refElev] cota da descolagem; null = a mínima debaixo da rota
+ * @property {{verticalM: number, horizontalM: number}|null} [posError]
+ * @property {number[][][]|null} [tiles] o mosaico a que `project.disabledTiles` se refere
+ */
+
+/**
+ * A missão com os parâmetros `patch`, e a sua cobertura (null sem relevo).
+ * @param {LidarContext} ctx
+ * @param {Record<string, any>} [patch]
+ * @param {{follow?: boolean}} [opts]
+ */
+export function planLidar(ctx, patch = {}, { follow = Boolean(ctx.terrainFollow?.enabled) } = {}) {
+  const { project, equipment, terrain, ground = terrain, tiles = null } = ctx
+  const off = [...(project.disabledTiles ?? [])]
+  const run = (disabledTiles) =>
+    planMissionFromProject(
+      {
+        ...project,
+        params: { ...project.params, ...patch },
+        disabledTiles: new Set(disabledTiles),
+      },
+      equipment,
+    )
+  let p = run(tiles ? [] : off)
+  // o mosaico por bateria muda de lado com o espaçamento e a velocidade: as
+  // células desligadas passam para o novo como na aplicação
+  if (tiles && off.length && p.mosaic?.cells?.length)
+    p = run(
+      carryOverCells({
+        oldRing: project.ring,
+        newRing: project.ring,
+        oldCells: tiles.map((ring, id) => ({ id, ring })),
+        newCells: p.mosaic.cells.map((c, id) => ({ id, ring: c.ring })),
+        disabled: new Set(off),
+      }).disabled,
+    )
+  if (!p.planOk) return null
+  let coverage = null
+  if (terrain) {
+    const { elevationAt } = terrain
+    const refElev =
+      ctx.refElev ?? referenceElevation({ elevationAt, waypoints: p.planOk.waypoints }).elev
+    const terrainResult = follow
+      ? planTerrainFollow(terrain, p.planOk, {
+          refElev,
+          agl: p.params.altitude,
+          toleranceM: ctx.terrainFollow.tolerance,
+        })
+      : null
+    coverage = areaLidarCoverage({
+      plan: p.planOk,
+      refElev,
+      terrain: ground,
+      terrainResult,
+      sensor: p.sensor,
+      params: p.params,
+      spacingM: p.spacingM,
+      posError: ctx.posError,
+      ring: p.noFly ? p.noFly.ring : project.ring,
+      holes: p.noFly ? p.noFly.holes : project.holes,
+      cells: p.activeCells,
+    })
+  }
+  return {
+    plan: p,
+    coverage,
+    ok: !coverage || !(coverage.gap || coverage.low),
+    flights: p.blocks?.length ?? 1,
+    timeS: p.blocks?.length
+      ? p.blocks.reduce((s, b) => s + flightOwnS(b), 0)
+      : p.planOk.stats.flightTimeS + timeModelFor(p.params, p.sensor.type).overheadS,
+  }
+}
+
+/** Sem o relevo: só os voos e o tempo. */
+const flatOf = (ctx) => ({ ...ctx, terrain: null, ground: null })
+/**
+ * Também as alturas do seguimento de terreno saem da malha: com um relevo fino
+ * segui-lo leva mais do que tudo o resto. O que se propõe confirma-se no
+ * original.
+ */
+const quickOf = (ctx) => ({ ...ctx, terrain: ctx.ground ?? ctx.terrain })
+
+/**
+ * O parâmetro que dá um espaçamento de `spacingM` ou menos, e o que dá: a
+ * sobreposição lateral, inteira, ou o espaçamento manual quando é ele que
+ * manda, a meio metro.
+ */
+function spacingPatch(manual, swathM, spacingM) {
+  if (manual) {
+    const v = Math.max(PARAM_LIMITS.manualSpacing[0], Math.floor(spacingM * 2 + 1e-6) / 2)
+    return { patch: { manualSpacing: v }, spacingM: v, pct: 100 * (1 - v / swathM) }
+  }
+  const pct = Math.max(PARAM_LIMITS.sideOverlap[0], Math.ceil(100 * (1 - spacingM / swathM) - 1e-6))
+  return { patch: { sideOverlap: pct }, spacingM: swathM * (1 - pct / 100), pct }
+}
+
+/**
+ * O maior espaçamento com que a missão fica coberta: procura-se sem a divisão
+ * em voos, que custa muito mais do que as linhas e pouco lhes muda o sítio, e
+ * o que sair confirma-se com ela.
+ */
+function widestCovering(ctx, fromM, extra = {}) {
+  const manual = ctx.project.params?.spacingMode === 'manual'
+  const whole = { ...ctx.project, split: { ...ctx.project.split, mode: 'none' }, cells: null }
+  let best = searchWidest(
+    { ...quickOf(ctx), project: { ...whole, disabledTiles: null }, tiles: null },
+    fromM,
+    extra,
+  )
+  for (let i = 0; i < MAX_TRIES && best; i++) {
+    const res = planLidar(ctx, { ...extra, ...best.patch })
+    if (res?.ok) return { ...best, ...res }
+    const next = spacingPatch(manual, ctx.swathM, best.spacingM * (i < 2 ? 0.98 : STEP))
+    best = next.pct > MAX_PROPOSED_OVERLAP_PCT ? null : next
+  }
+  return null
+}
+
+/**
+ * A procura: o maior espaçamento, a partir de `fromM` para baixo, com que a missão fica
+ * coberta e acima da sobreposição mínima, verificado com o plano; null se
+ * nenhum razoável chega. A cada falha desce-se para o que as faixas medidas
+ * pedem, ou 8 %, e no fim procura-se entre o que falhou e o que serviu.
+ */
+function searchWidest(ctx, fromM, extra) {
+  const manual = ctx.project.params?.spacingMode === 'manual'
+  let failedM = null
+  let best = null
+  let s = fromM
+  for (let i = 0; i < MAX_TRIES && s > 0; i++) {
+    const swathM = ctx.swathM
+    const c = spacingPatch(manual, swathM, s)
+    if (c.pct > MAX_PROPOSED_OVERLAP_PCT) {
+      if (!best) return null
+      break
+    }
+    // o mesmo valor inteiro de uma tentativa anterior: não há mais nada entre as duas
+    if ((failedM != null && c.spacingM >= failedM) || (best && c.spacingM <= best.spacingM)) {
+      if (best) break
+      s *= STEP
+      continue
+    }
+    const res = planLidar(ctx, { ...extra, ...c.patch })
+    if (res?.ok) best = { ...c, ...res }
+    else {
+      failedM = c.spacingM
+      if (!best) {
+        const need = res?.coverage?.needM
+        s = Math.min(c.spacingM * STEP, need > 0 ? need : Infinity)
+        // as faixas não chegam ao chão no pior ponto: nenhum espaçamento resolve
+        if (res?.coverage && need != null && need <= 0) return null
+        continue
+      }
+    }
+    if (failedM == null) break
+    s = (failedM + best.spacingM) / 2
+  }
+  return best
+}
+
+/** A missão de agora, e o contexto com a largura da faixa, que as conversões usam. */
+function withSwath(ctx) {
+  const now = planLidar(flatOf(ctx))
+  return now ? { now, ctx: { ...ctx, swathM: now.plan.footprint.across } } : null
+}
+
+/**
+ * Apertar as linhas até cobrir o pior ponto (#175): o parâmetro que muda, o
+ * espaçamento que fica, e os voos e o tempo, de agora e depois. null quando
+ * nenhum espaçamento razoável resolve, ou quando já está resolvido.
+ * @param {LidarContext} context
+ * @param {{gap: boolean, low: boolean, needM: number|null}|null} [known] a cobertura de agora,
+ *   se já está medida
+ */
+export function tightenLines(context, known = null) {
+  const coverage = known ?? planLidar(context)?.coverage
+  if (!coverage?.gap && !coverage?.low) return null
+  const { now, ctx } = withSwath(context)
+  const best = widestCovering(ctx, Math.min(now.plan.spacingM * 0.99, coverage.needM ?? Infinity))
+  if (!best) return null
+  return {
+    patch: best.patch,
+    spacingM: best.spacingM,
+    flights: best.flights,
+    timeS: best.timeS,
+    flightsNow: now.flights,
+    timeNowS: now.timeS,
+  }
+}
+
+/**
+ * Seguir o terreno resolve? Só se oferece quando tira o item: as falhas entre
+ * linhas, as da orla (que em terreno plano não dependem dele) ou a
+ * sobreposição baixa.
+ * @param {LidarContext} ctx
+ * @param {{gap: boolean, inner: boolean}} coverage a de agora
+ */
+export function followResolves(ctx, coverage) {
+  const c = planLidar(quickOf(ctx), {}, { follow: true })?.coverage
+  if (!c) return false
+  if (coverage.inner) return !c.inner
+  return !c.gap && (coverage.gap || !c.low)
+}
+
+/**
+ * O que resolve um item da cobertura, calculado só quando se pergunta e uma
+ * só vez: são vários planos, e enquanto se escreve não há quem os leia.
+ * @param {LidarContext} ctx
+ * @param {{gap: boolean, inner: boolean, low: boolean, needM: number|null}} coverage
+ */
+export function coverageAdvice(ctx, coverage) {
+  const once = (f) => {
+    let v = null
+    return () => (v ??= { r: f() }).r
+  }
+  return {
+    follows: once(() => !ctx.terrainFollow?.enabled && followResolves(ctx, coverage)),
+    tighten: once(() => tightenLines(ctx, coverage)),
+  }
+}
+
+/**
+ * O que uma proposta custa, como chave do dicionário e valores: os voos ou,
+ * numa missão num só voo, os minutos.
+ * @param {{flights: number, flightsNow: number, timeS: number, timeNowS: number}} p
+ */
+export function proposalCost({ flights, flightsNow, timeS, timeNowS }) {
+  const min = (s) => Math.max(1, Math.round(s / 60))
+  return flights > 1 || flightsNow > 1
+    ? { key: 'lidar.costFlights', params: { n: flights, now: flightsNow } }
+    : { key: 'lidar.costTime', params: { n: min(timeS), now: min(timeNowS) } }
+}
+
+/**
+ * A velocidade mais alta que a missão aceita: a da aeronave e, na L3, a que
+ * dá a sobreposição frontal das fotos com o intervalo mínimo entre elas.
+ */
+function topSpeed(p) {
+  const { min, max } = p.aircraft.speedRange
+  if (!p.sensor.pointCloud) return max
+  const photos = pointCloudPhotos({
+    altitudeM: p.params.altitude,
+    speed: max,
+    frontOverlapPct: p.params.frontOverlap,
+  })
+  return photos ? Math.max(min, Math.min(max, tenth(photos.maxSpeed))) : max
+}
+
+/**
+ * A velocidade e o espaçamento que dão a densidade média `wanted` (pontos por
+ * m², todas as passagens somadas), entre as que cobrem o relevo com a
+ * sobreposição mínima (#176). Experimentam-se vários espaçamentos, do maior
+ * que cobre ao que se voaria à velocidade máxima, e fica o de menos voos;
+ * em empate, o de menos tempo. Com um mosaico são segundos: `steps` devolve a
+ * mão a quem chama entre dois planos.
+ *
+ * `error`: 'above-cap' (a altura passa o máximo do sensor a esta taxa de
+ * impulsos), 'uncovered' (nenhum espaçamento cobre o relevo), 'unreachable'
+ * (nem à velocidade mínima; `maxDensity` diz até onde vai).
+ * `faster`: outra taxa de impulsos, dentro do seu máximo de altura, com que a
+ * mesma densidade se dá com linhas mais largas ou mais depressa.
+ * @param {LidarContext} context
+ * @param {number} wanted
+ */
+function* steps(context, wanted) {
+  if (!(wanted > 0)) return null
+  const base = withSwath(context)
+  const prr = base?.now.plan.maxPrr
+  if (!(prr > 0)) return null
+  const { now, ctx } = base
+  const p = now.plan
+  const { altitude } = p.params
+  const capM = p.maxAglM
+  if (capM > 0 && altitude > capM) return { error: 'above-cap', capM }
+  const manual = p.params.spacingMode === 'manual'
+  const vMin = p.aircraft.speedRange.min
+  const vMax = topSpeed(p)
+  yield
+  const widest = widestCovering(quickOf(ctx), ctx.swathM * (1 - MIN_LIDAR_SIDE_OVERLAP_PCT / 100), {
+    speed: Math.min(vMax, p.speed),
+  })
+  if (!widest) return { error: 'uncovered' }
+  /** velocidade × espaçamento que dá a densidade pedida a uma taxa de impulsos */
+  const product = (rate) => (p.passes * rate) / wanted
+  const tight = ctx.swathM * (1 - MAX_PROPOSED_OVERLAP_PCT / 100)
+  const reach = product(prr)
+  if (reach < vMin * tight)
+    return {
+      error: 'unreachable',
+      maxDensity: Math.floor((p.passes * prr) / (vMin * tight)),
+      faster: fasterRate(p, wanted, vMax, widest.spacingM, tight),
+    }
+  // do mais largo ao que se voa à velocidade máxima, ou ao mais apertado
+  const top = Math.min(widest.spacingM, reach / vMin)
+  const low = Math.min(top, Math.max(tight, reach / vMax))
+  const flat = flatOf(ctx)
+  /** Os voos e o tempo com linhas a `spacingM` e a velocidade que dá a densidade. */
+  const tried = new Map()
+  const attempt = (spacingM) => {
+    const c = spacingPatch(manual, ctx.swathM, spacingM)
+    const speed = Math.min(vMax, tenth(reach / c.spacingM))
+    const known = tried.has(c.spacingM)
+    if (known || speed < vMin || c.pct > MAX_PROPOSED_OVERLAP_PCT) return
+    const patch = { ...c.patch, speed }
+    const res = planLidar(flat, patch)
+    if (res) tried.set(c.spacingM, { ...c, patch, speed, flights: res.flights, timeS: res.timeS })
+  }
+  // o número de voos anda aos saltos com o espaçamento (cada voo leva linhas
+  // inteiras, ou o mosaico muda de quadrados): só experimentando se sabe. Um
+  // mosaico custa dez vezes mais a planear, e varia mais devagar
+  const cells = ['battery', 'tiles'].includes(p.split.mode)
+  const n = cells ? TRIES_CELLS : TRIES_LINES
+  for (let k = 0; k <= n; k++) {
+    yield
+    attempt(top + ((low - top) * k) / n)
+  }
+  const ranked = () =>
+    [...tried.values()].sort((x, y) => x.flights - y.flights || x.timeS - y.timeS)
+  // e à volta do melhor, a metade do passo e a um quarto
+  for (const half of [2, 4]) {
+    const c = ranked()[0]
+    const step = (top - low) / n / half
+    if (c && step > 0)
+      for (const s of [c.spacingM + step, c.spacingM - step]) {
+        yield
+        if (s <= top && s >= low) attempt(s)
+      }
+  }
+  let best = null
+  for (const c of ranked()) {
+    yield
+    if (!planLidar(ctx, c.patch)?.ok) continue
+    best = c
+    break
+  }
+  if (!best) return { error: 'uncovered' }
+  return {
+    patch: best.patch,
+    speed: best.speed,
+    spacingM: best.spacingM,
+    density: lidarPointDensity({
+      prr,
+      speed: best.speed,
+      swathM: ctx.swathM,
+      spacingM: best.spacingM,
+      passes: p.passes,
+    }).mean,
+    flights: best.flights,
+    timeS: best.timeS,
+    flightsNow: now.flights,
+    timeNowS: now.timeS,
+    same: Object.entries(best.patch).every(([k, v]) => Math.abs(p.params[k] - v) < 1e-6),
+    // a taxa só limita quando nem as linhas mais largas se voam à velocidade máxima
+    faster:
+      reach < 0.95 * vMax * widest.spacingM
+        ? fasterRate(p, wanted, vMax, widest.spacingM, tight)
+        : null,
+  }
+}
+
+/**
+ * A proposta de `steps`, de uma vez.
+ * @param {LidarContext} context
+ * @param {number} wanted
+ */
+export function densityProposal(context, wanted) {
+  const run = steps(context, wanted)
+  let s = run.next()
+  while (!s.done) s = run.next()
+  return s.value
+}
+
+/**
+ * O mesmo sem prender o ecrã: um plano de cada vez. null quando `stopped` diz
+ * que já não interessa (mudou a missão, ou pediu-se outra densidade).
+ * @param {LidarContext} context
+ * @param {number} wanted
+ * @param {() => boolean} [stopped]
+ */
+export async function densityProposalAsync(context, wanted, stopped = () => false) {
+  const run = steps(context, wanted)
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 0))
+    if (stopped()) return null
+    const s = run.next()
+    if (s.done) return s.value
+  }
+}
+
+/**
+ * A taxa de impulsos mais baixa que, à altura da missão, dá a densidade pedida
+ * à velocidade máxima com as linhas mais largas que cobrem (`widestM`), ou a
+ * maior que houver. null sem modos de aquisição, ou sem nenhuma que chegue.
+ */
+function fasterRate(p, wanted, vMax, widestM, tightM) {
+  const rates = p.payload.acquisition?.rates
+  if (!rates) return null
+  const nowKhz = lidarAcquisition(p.payload, p.tuning).rateKhz
+  const vMin = p.aircraft.speedRange.min
+  const options = rates
+    .filter((r) => r.khz > nowKhz && r.maxAglM >= p.params.altitude)
+    .map((r) => {
+      const reach = (p.passes * r.khz * 1000) / wanted
+      const spacingM = Math.min(widestM, reach / vMin)
+      return {
+        khz: r.khz,
+        capM: r.maxAglM,
+        spacingM,
+        speed: Math.min(vMax, tenth(reach / spacingM)),
+      }
+    })
+    .filter((r) => r.spacingM >= tightM)
+  return options.find((r) => r.speed >= vMax) ?? options[options.length - 1] ?? null
+}

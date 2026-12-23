@@ -18,7 +18,7 @@ import BaseFieldSheets, {
 } from './BaseFieldSheets.jsx'
 import { IconCheckCircle, IconInfo, IconReport, IconShield, IconWarning } from './Icons.jsx'
 import { inkOn, PreflightGroup, PreflightItem } from './PreflightBar.jsx'
-import { fmtClock, fmtTime } from './StatsPanel.jsx'
+import { densityMinimumText, fmtClock, fmtTime } from './StatsPanel.jsx'
 import { Button } from './ui/Button.jsx'
 import { Badge } from './ui/Pill.jsx'
 import { Table } from './ui/Table.jsx'
@@ -975,6 +975,8 @@ export default function MissionReport({
   gsd,
   // pegada no solo (computeFootprint), como no cartão de métricas
   footprint = null,
+  // densidade LiDAR, a do cartão de métricas (null com uma câmara)
+  pointDensity = null,
   stats,
   blocks,
   ring,
@@ -1220,6 +1222,12 @@ export default function MissionReport({
     [L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel), fmt(p.altitude, 0, 'm')],
     // um magnetómetro não tem GSD (#108)
     ...(sensorCaps(sensor?.type).noOptics ? [] : [[L(UI.pGsd), fmt(gsd, 2, 'cm/px'), gsdExtra]]),
+    ...(pointDensity
+      ? [
+          [t('stats.density'), `${Math.round(pointDensity.mean)} pts/m²`],
+          [t('stats.densityMin'), `${densityMinimumText(pointDensity)} pts/m²`],
+        ]
+      : []),
     [L(UI.pSpeed), fmt(p.speed, 1, 'm/s')],
     ...(p.spacingMode === 'manual'
       ? [[L(UI.pManualSpacing), fmt(p.manualSpacing, 1, 'm')]]

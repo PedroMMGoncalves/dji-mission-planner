@@ -75,6 +75,8 @@ Altura, velocidade, sobreposições e orientação das faixas. «Óptima» procu
 
 Ligue «Seguir terreno (AGL constante)» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
 
+Com um LiDAR há mais um campo, a «Densidade pretendida». Escreva os pontos por m² de que precisa: o painel propõe a velocidade e o espaçamento que os dão com menos voos, e só os aplica no botão. O valor é a média da área, com um só retorno por impulso. A «Densidade mínima» das métricas é a do chão onde só passa uma linha de cada grelha.
+
 As opções menos usadas (prolongamento das linhas, modo de disparo, dupla grelha) abrem numa gaveta ao lado, pela ligação no fundo do cartão.
 
 ## 4. «Divisão em voos»
@@ -122,11 +124,11 @@ O cartão mostra o voo mais longo contra o tempo útil, a duração total e a li
 
 Antes de exportar, leia o «Preflight» no cabeçalho.
 
-- **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno.
+- **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno, chão que o LiDAR deixa por varrer.
 - **Avisos** não impedem, mas dizem o que pode correr mal: voo acima do tempo útil, voo fora do VLOS, velocidade alta para a exposição.
 - **Notas** são informação e vêm fechadas, com a contagem à vista: carregue em «Notas» para as ler. O relatório da missão traz tudo.
 
-Os itens com solução têm um botão. Uns resolvem ali («Descarregar relevo global»), outros pedem um clique no mapa («Marcar a base no mapa») ou abrem o cartão certo («Abrir «Parâmetros de voo»»). Um botão que muda um parâmetro di-lo no rótulo.
+Os itens com solução têm um botão. Uns resolvem ali («Descarregar relevo global»), outros pedem um clique no mapa («Marcar a base no mapa») ou abrem o cartão certo («Abrir «Parâmetros de voo»»). Um botão que muda um parâmetro di-lo no rótulo. Uma falha de cobertura do LiDAR tem dois: seguir o terreno, ou apertar as linhas, com os voos que isso custa.
 
 «Exportar para o Pilot 2» diz quantos voos saem e dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida. O «Relatório» e a «Checklist de campo» imprimem-se para a pasta de campo.
 

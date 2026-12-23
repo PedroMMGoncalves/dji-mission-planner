@@ -33,6 +33,7 @@ import { batteryMinFor } from '../data/drones.js'
 import {
   computeFootprint,
   computeGSD,
+  lidarPasses,
   lidarPointDensity,
   lineSpacing,
   normalizeTriggerMode,
@@ -347,7 +348,13 @@ export function planMissionFromProject(
   const worstRatio = longestS != null && usableS > 0 ? longestS / usableS : null
   const density =
     sensor.type === 'lidar' && activePayload.maxPrr
-      ? lidarPointDensity({ prr: activePayload.maxPrr, speed, swathM: footprint.across })
+      ? lidarPointDensity({
+          prr: activePayload.maxPrr,
+          speed,
+          swathM: footprint.across,
+          spacingM,
+          passes: lidarPasses(params),
+        })
       : null
   return {
     drone,
@@ -382,5 +389,12 @@ export function planMissionFromProject(
     worstRatio,
     densityPerM2: density?.single ?? null,
     densityOverlapPerM2: density?.overlap ?? null,
+    // a média da área com todas as passagens, a que o painel mostra (#176)
+    densityMeanPerM2: density?.mean ?? null,
+    passes,
+    // a taxa de impulsos em uso e o seu máximo de altura (lidarProposal.js)
+    maxPrr: activePayload.maxPrr ?? null,
+    maxAglM: activePayload.maxAglM ?? null,
+    tuning: n.payloadTuning?.[drone.payloadId] ?? null,
   }
 }

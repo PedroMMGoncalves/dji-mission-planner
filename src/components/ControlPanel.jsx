@@ -37,6 +37,7 @@ import {
 import BatterySetsNote from './BatterySetsNote.jsx'
 import SplitBatteries from './SplitBatteries.jsx'
 import { rechargedText } from '../i18n/sets.js'
+import LidarDensity from './LidarDensity.jsx'
 import MissionTemplates from './MissionTemplates.jsx'
 import NumberInput from './NumberInput.jsx'
 import DeclaredEnums from './DeclaredEnums.jsx'
@@ -217,6 +218,8 @@ export default function ControlPanel({
   // grupos do App (o resultado de cada hook), desfeitos abaixo nos nomes que o corpo usa
   hw,
   areaParams,
+  // a densidade e as propostas de um LiDAR (useLidarPlanning)
+  lidar = null,
   geom,
   area,
   terrainState,
@@ -1473,6 +1476,9 @@ export default function ControlPanel({
               </Field>
             )}
           </div>
+          {lidar?.context && lidar.pointDensity && (
+            <LidarDensity lidar={lidar} density={lidar.pointDensity} />
+          )}
           {isMag && (
             <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-overshoot">
               {t('cp.mag.overshoot', {

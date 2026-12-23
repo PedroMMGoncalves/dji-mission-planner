@@ -597,6 +597,43 @@ export default {
     pt: 'Fonte mais pequena',
     en: 'Smallest source',
   },
+  'lidar.wanted': { pt: 'Densidade pretendida', en: 'Wanted density' },
+  'lidar.wantedHelp': {
+    pt: 'A média da área com as grelhas todas, contando um só retorno por impulso: é o valor conservador, e com vários retornos o voo dá mais. A proposta é a de menos voos entre as que cobrem o relevo com pelo menos 20 % de sobreposição lateral, dentro da velocidade da aeronave, do intervalo das fotos da L3 e da altura máxima do sensor. A altura não muda, e nada entra na missão sem o botão.',
+    en: 'The area mean over all grids, counting a single return per pulse: that is the conservative figure, and with multiple returns the flight gives more. The proposal is the one with the fewest flights among those that cover the terrain with at least 20 % side overlap, within the aircraft speed, the L3 photo interval and the maximum height of the sensor. The height does not change, and nothing enters the mission without the button.',
+  },
+  'lidar.proposal': {
+    pt: 'Proposta: {v} m/s e linhas a {s} m dão {d} pts/m² ({cost}).',
+    en: 'Proposal: {v} m/s and lines {s} m apart give {d} pts/m² ({cost}).',
+  },
+  'lidar.same': {
+    pt: 'A missão já está na melhor combinação: {v} m/s e linhas a {s} m dão {d} pts/m² ({cost}).',
+    en: 'The mission is already at the best combination: {v} m/s and lines {s} m apart give {d} pts/m² ({cost}).',
+  },
+  'lidar.faster': {
+    pt: 'Com a taxa de {khz} kHz (altura até {cap} m) bastam {v} m/s e linhas a {s} m.',
+    en: 'At a pulse rate of {khz} kHz (height up to {cap} m), {v} m/s and lines {s} m apart are enough.',
+  },
+  'lidar.costFlights': { pt: '{n} voos, agora {now}', en: '{n} flights, now {now}' },
+  'lidar.costTime': { pt: '{n} min de voo, agora {now}', en: '{n} min of flight, now {now}' },
+  'lidar.apply': { pt: 'Aplicar velocidade e espaçamento', en: 'Apply speed and spacing' },
+  'lidar.working': { pt: 'A experimentar combinações…', en: 'Trying combinations…' },
+  'lidar.again': {
+    pt: 'Propor de novo para {d} pts/m²',
+    en: 'Propose again for {d} pts/m²',
+  },
+  'lidar.error.above-cap': {
+    pt: 'Sem proposta: a altura passa o máximo do sensor ({cap} m) com esta taxa de impulsos.',
+    en: 'No proposal: the height is above the maximum of the sensor ({cap} m) at this pulse rate.',
+  },
+  'lidar.error.uncovered': {
+    pt: 'Sem proposta: a esta altura nenhum espaçamento razoável cobre o relevo. Ligue «Seguir terreno» ou suba.',
+    en: 'No proposal: at this height no reasonable spacing covers the terrain. Turn on “Follow terrain” or fly higher.',
+  },
+  'lidar.error.unreachable': {
+    pt: 'Não se chega a essa densidade com esta taxa de impulsos: o máximo é {max} pts/m², à velocidade mínima.',
+    en: 'That density is out of reach at this pulse rate: the maximum is {max} pts/m², at minimum speed.',
+  },
   'cp.mag.proposal': {
     pt: 'Proposta: {h} m de altura e linhas a {s} m (Reid, 1980).',
     en: 'Proposal: {h} m height and lines {s} m apart (Reid, 1980).',

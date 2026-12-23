@@ -663,6 +663,12 @@ function topicsPt({ onShowDisclaimer, t }) {
             superiores da imagem são ainda piores. O espaçamento das faixas continua calculado como
             a nadir, de propósito — o erro é conservador (sobreposição real ≥ pedida).
           </p>
+          <p>
+            <strong>LiDAR sobre o relevo</strong> — onde o terreno sobe a faixa estreita. O
+            preflight bloqueia quando fica chão por varrer e avisa abaixo de 20 % de sobreposição
+            lateral no pior ponto; os botões seguem o terreno ou apertam as linhas. No corredor isto
+            não se verifica.
+          </p>
         </>
       ),
     },
@@ -1363,6 +1369,12 @@ function topicsEn({ onShowDisclaimer, t }) {
             the slant range to the image centre (at −60° it is ~15 % worse than nadir); the upper
             frame edges are worse still. Line spacing stays nadir-based on purpose — the error is
             conservative (real overlap ≥ requested).
+          </p>
+          <p>
+            <strong>LiDAR over terrain</strong> — where the ground rises the swath narrows. The
+            preflight blocks when ground is left unscanned and warns below 20% side overlap at the
+            worst point; the buttons follow the terrain or tighten the lines. This is not checked in
+            the corridor.
           </p>
         </>
       ),
