@@ -48,6 +48,8 @@ export default function MapPane({
   onShowPreflight,
   draftVertices,
   missionMode,
+  // a linha acabada de importar, para o mapa a enquadrar (useLineEdits)
+  lineFit = null,
   handleGcpDrag,
   viewshedLayerOn,
   setViewshedLayerOn,
@@ -269,6 +271,8 @@ export default function MapPane({
           circularPreview={circularPreview}
           onOrbitPoiDrag={handleOrbitPoiDrag}
           fitKey={fitKey}
+          lineFit={lineFit}
+          missionMode={missionMode}
           fitAvoid={fitAvoid}
           // o plano da área é o fundo dos outros modos (#171); no circular o
           // polígono é o do modo, e só as células da divisão são da área

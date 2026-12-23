@@ -141,13 +141,14 @@ function topicsPt({ onShowDisclaimer, t }) {
             <p>
               <strong>Face</strong> — na secção «Pé da face», clique «Desenhar» e marque o pé da
               face no mapa (o sentido do desenho define a esquerda/direita, e o «Lado do voo»
-              escolhe-se aí); conclua com «Concluir» ou duplo clique. Em «Parâmetros da face» ajuste
-              altura, afastamento, sobreposições e folga mínima: a caixa azul por baixo diz as
-              passagens, o passo vertical e o GSD na face, e a pré-visualização mostra a linha de
-              voo afastada e os rumos. Nenhuma passagem desce abaixo da altura mínima de segurança
-              de 5 m — com afastamentos curtos a imagem é estreita e o painel avisa da parte que
-              fica sem cobertura no pé da face. Exporta com rumo fixo e uma foto por waypoint. Numa
-              face com cantos, as fotos extra ficam num arco à volta da aresta (do lado de fora) ou
+              escolhe-se aí), ou importe-o de um ficheiro e confirme o lado do voo; conclua com
+              «Concluir» ou duplo clique. Em «Parâmetros da face» ajuste altura, afastamento,
+              sobreposições e folga mínima: a caixa azul por baixo diz as passagens, o passo
+              vertical e o GSD na face, e a pré-visualização mostra a linha de voo afastada e os
+              rumos. Nenhuma passagem desce abaixo da altura mínima de segurança de 5 m — com
+              afastamentos curtos a imagem é estreita e o painel avisa da parte que fica sem
+              cobertura no pé da face. Exporta com rumo fixo e uma foto por waypoint. Numa face com
+              cantos, as fotos extra ficam num arco à volta da aresta (do lado de fora) ou
               repartidas antes e depois do vértice (do lado de dentro). Pode esperar em cada foto
               (acção hover) e tirar várias inclinações em cada ponto («Captura»), prolongar as
               pontas meia imagem («Parâmetros da face») e descolar numa base («Descolagem e
@@ -180,7 +181,7 @@ function topicsPt({ onShowDisclaimer, t }) {
             <p>
               <strong>Circular</strong> — grelha de círculos sobrepostos sobre a mesma área do modo
               Área («Área a cobrir»: o polígono é o mesmo; mudá-lo aqui muda também a missão de
-              área, e importa-se no separador Área), câmara inclinada e apontada ao centro de cada
+              área, e importa-se aqui ou lá), câmara inclinada e apontada ao centro de cada
               círculo, uma foto por ponto (circlegrammetry). Em «Círculos», raio e sobreposição
               entre círculos dão o número de círculos; a caixa azul sugere a maior sobreposição que
               não acrescenta um círculo («Usar …») e o «?» ao lado dos campos explica a conta. Com
@@ -198,8 +199,9 @@ function topicsPt({ onShowDisclaimer, t }) {
             <p>
               <strong>Corredor</strong> — para infraestruturas lineares (estradas, condutas, linhas
               de água, linhas eléctricas). Na secção «Eixo e largura», clique «Desenhar o eixo» e
-              marque o <em>eixo</em> no mapa; conclua com «Concluir» ou duplo clique. Defina a{' '}
-              <strong>meia-largura</strong> (distância coberta de cada lado do eixo — a largura
+              marque o <em>eixo</em> no mapa (conclua com «Concluir» ou duplo clique), ou importe-o
+              de KML, KMZ, GeoJSON ou SHP (.zip): com várias linhas, usa-se a mais comprida. Defina
+              a <strong>meia-largura</strong> (distância coberta de cada lado do eixo — a largura
               total é o dobro) e o número de passagens paralelas sai daí, da altura de voo e da
               sobreposição lateral: a caixa azul por baixo diz-o. Em «Parâmetros de voo» escolha o
               disparo por distância ou por waypoint. É <strong>apenas nadir</strong>; altura e

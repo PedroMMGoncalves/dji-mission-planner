@@ -4,6 +4,7 @@ import { faceExportName } from '../mission/exportParams.js'
 import { planErrorText } from '../mission/planError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
 import ShotPitches from './ShotPitches.jsx'
+import { ImportButton, LineImportFeedback } from './GeometryImport.jsx'
 import NumberInput from './NumberInput.jsx'
 import { fmtDist, fmtTime } from './StatsPanel.jsx'
 import { Icon } from './MapOverlay.jsx'
@@ -42,6 +43,7 @@ import {
 } from './ModePanel.jsx'
 import { Segmented } from './ui/Segmented.jsx'
 import { Switch } from './ui/Switch.jsx'
+import { Button } from './ui/Button.jsx'
 
 /**
  * E1.1: painel do modo face (serpentina vertical), em seis secções pela
@@ -135,6 +137,8 @@ export default function FacePanel({
     startFaceDraw: onStartDraw,
     handleFinishFace: onFinishDraw,
     clearFaceBaseline: onClearBaseline,
+    // importar o pé de um ficheiro (useLineImport)
+    baselineImport,
   } = face
   const t = useT()
   const stats = facePlan && !facePlan.error ? facePlan.stats : null
@@ -142,6 +146,9 @@ export default function FacePanel({
   const shotsPerPoint = stats?.shotsPerPoint > 1 ? stats.shotsPerPoint : null
   const multi = faceConfig.capture === 'multi'
   const drawing = mode === 'face'
+  // a linha importada traz o sentido do ficheiro: o lado pede-se até o
+  // operador o confirmar ou mudar (não bloqueia)
+  const confirmSide = Boolean(faceConfig.baseline && faceConfig.sideToConfirm && !drawing)
   const section = useOpenSection(faceConfig.baseline ? 'fachada-2' : 'fachada-1')
   const pf = preflightState(preflight)
   const planError = planErrorText('face', facePlan, t)
@@ -191,7 +198,18 @@ export default function FacePanel({
               ? t(faceConfig.side === 'right' ? 'fp.baseline.drawnRight' : 'fp.baseline.drawnLeft')
               : t('mp.toDraw')
         }
-        status={faceConfig.baseline && !drawing ? <StatusDone label={t('mp.drawn')} /> : null}
+        status={
+          confirmSide ? (
+            <StatusBadge
+              tone="warn"
+              icon={<IconWarning className="h-3 w-3" />}
+              value="1"
+              label={t('fp.side.confirmShort')}
+            />
+          ) : faceConfig.baseline && !drawing ? (
+            <StatusDone label={t('mp.ready')} />
+          ) : null
+        }
         {...section('fachada-1')}
       >
         <DrawControls
@@ -215,7 +233,15 @@ export default function FacePanel({
           help={t('fp.baseline.direction')}
           onUndo={onUndoVertex}
           onFinish={onFinishDraw}
+          importer={
+            <ImportButton
+              label={t('fp.baseline.import')}
+              title={t('li.importTitle')}
+              onFile={baselineImport.importFile}
+            />
+          }
         />
+        <LineImportFeedback lineImport={baselineImport} />
         {!cameraOk && <Note tone="warn">{t('fp.cameraRequired')}</Note>}
         <Part divided>
           <Segmented
@@ -231,6 +257,18 @@ export default function FacePanel({
             after={<SideSketch side={faceConfig.side} />}
           />
           <Hint>{t('fp.params.sideHint')}</Hint>
+          {confirmSide && (
+            <Note tone="warn" lead={t('fp.side.confirmLead')} testId="face-side-confirm">
+              {t('fp.side.confirm')}
+              <Button
+                size="sm"
+                className="mt-2 flex"
+                onClick={() => setFaceParam('side', faceConfig.side)}
+              >
+                {t(faceConfig.side === 'right' ? 'fp.side.confirmRight' : 'fp.side.confirmLeft')}
+              </Button>
+            </Note>
+          )}
         </Part>
       </Section>
 

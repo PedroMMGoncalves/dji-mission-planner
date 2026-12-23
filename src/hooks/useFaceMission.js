@@ -11,6 +11,7 @@ import { headingTicks } from '../utils/preview.js'
 import { faceExportParams, missionSignature } from '../mission/exportParams.js'
 import { exportWPMLKmz } from '../utils/exporters.js'
 import { finishDraft } from '../mission/draft.js'
+import { useLineImport } from './useLineImport.js'
 import { planForTakeoff } from '../mission/takeoffRef.js'
 import { useExported } from './useExported.js'
 
@@ -23,33 +24,78 @@ export function useFaceMission({
   setMode,
   setDraftVertices,
   draftVertices = [],
+  // o Ctrl+Z e o enquadramento do pé importado (useLineEdits)
+  lineEdits,
   runExport,
 }) {
   const { sensor, wpml } = hw
   const [faceConfig, setFaceConfig] = useState(() => ({ ...DEFAULT_FACE_CONFIG }))
 
   const setFaceParam = useCallback((key, value) => {
-    setFaceConfig((c) => ({ ...c, [key]: value }))
+    setFaceConfig((c) => ({
+      ...c,
+      [key]: value,
+      // escolher o lado, mesmo o que já estava, é confirmá-lo
+      ...(key === 'side' ? { sideToConfirm: false } : {}),
+    }))
   }, [])
 
+  // desenhar, importar e limpar o pé são passos do Ctrl+Z (#170)
+  const { pushHistory, fitLine } = lineEdits
+  const importedBaseline = useCallback(
+    (line) => {
+      pushHistory()
+      // o sentido é o do ficheiro: o lado do voo fica por confirmar
+      setFaceConfig((c) => ({ ...c, baseline: line, sideToConfirm: true }))
+      setMode('idle')
+      setDraftVertices([])
+      fitLine('face', line)
+    },
+    [pushHistory, fitLine, setMode, setDraftVertices],
+  )
+  const baselineImport = useLineImport(importedBaseline)
+  const { reset: resetImport } = baselineImport
+  /** Um projecto aberto: a pergunta ou o aviso da importação eram do outro. */
+  const openFaceConfig = useCallback(
+    (config) => {
+      resetImport()
+      setFaceConfig(config)
+    },
+    [resetImport],
+  )
+  // o lado volta com a linha: o escolhido para a importada podia ser o errado
+  // na de antes, e já ninguém o pedia
+  const restoreBaseline = useCallback(
+    ({ baseline, side, sideToConfirm }) => {
+      if (baseline === faceConfig.baseline) return
+      resetImport()
+      setFaceConfig((c) => ({ ...c, baseline, side, sideToConfirm }))
+    },
+    [faceConfig.baseline, resetImport],
+  )
+
   const startFaceDraw = useCallback(() => {
+    resetImport()
     setMode((m) => (m === 'face' ? 'idle' : 'face'))
     setDraftVertices([])
-  }, [setMode, setDraftVertices])
+  }, [resetImport, setMode, setDraftVertices])
 
   const handleFinishFace = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 2)
     if (!ok) return
-    setFaceConfig((c) => ({ ...c, baseline: clean }))
+    pushHistory()
+    setFaceConfig((c) => ({ ...c, baseline: clean, sideToConfirm: false }))
     setMode('idle')
     setDraftVertices([])
-  }, [draftVertices, setMode, setDraftVertices])
+  }, [draftVertices, pushHistory, setMode, setDraftVertices])
 
   const clearFaceBaseline = useCallback(() => {
-    setFaceConfig((c) => ({ ...c, baseline: null }))
+    resetImport()
+    if (faceConfig.baseline) pushHistory()
+    setFaceConfig((c) => ({ ...c, baseline: null, sideToConfirm: false }))
     setDraftVertices([])
     setMode('idle')
-  }, [setMode, setDraftVertices])
+  }, [faceConfig.baseline, resetImport, pushHistory, setMode, setDraftVertices])
 
   const facePlan = useMemo(() => {
     if (!faceConfig.baseline || sensor.type !== 'camera') return null
@@ -120,7 +166,9 @@ export function useFaceMission({
 
   return {
     faceConfig,
-    setFaceConfig,
+    openFaceConfig,
+    baselineImport,
+    restoreBaseline,
     setFaceParam,
     startFaceDraw,
     handleFinishFace,

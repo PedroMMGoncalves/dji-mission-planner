@@ -732,7 +732,7 @@ const SMALL_BUTTON =
  * de desenhar fica premido enquanto se desenha.
  * @param {{label: any, title?: string, icon?: any, drawing: boolean, onDraw: () => void,
  *   clearLabel: any, onClear: () => void, clearDisabled: boolean, count: number,
- *   hint: any, help?: any, onUndo: () => void, onFinish: () => void, minVertices?: number}} props
+ *   hint: any, help?: any, onUndo: () => void, onFinish: () => void, minVertices?: number, importer?: any}} props
  */
 export function DrawControls({
   label,
@@ -749,6 +749,8 @@ export function DrawControls({
   onUndo,
   onFinish,
   minVertices = 2,
+  // «Importar» de um ficheiro (GeometryImport.jsx), por baixo do desenho
+  importer = null,
 }) {
   const t = useT()
   return (
@@ -769,6 +771,7 @@ export function DrawControls({
           </Button>
         </div>
       </Help>
+      {importer && <div className="flex flex-col">{importer}</div>}
       {drawing && (
         <div className="flex flex-col gap-2.5 rounded-[9px] border border-[#1D3A55] bg-[#0B1D2E] px-3 py-2.5">
           <p className="text-[12.5px] leading-normal text-[#C9E6F7]">

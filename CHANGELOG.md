@@ -50,6 +50,22 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   base marcada pelo guia na Face e na Órbita fica escolhida na descolagem.
 - Esc cancela também a marcação de uma base e do POI.
 
+### Adicionado (importar a geometria em cada modo, #170)
+
+- **O Corredor importa o eixo e a Face o pé da face**, de KML, KMZ, GeoJSON
+  ou SHP (.zip), sem sair do separador. Um ficheiro com várias linhas usa a
+  mais comprida e diz quantas ficaram de fora; a altitude ignora-se. Só com
+  polígonos ou pontos, recusa-se com a razão.
+- Uma linha com mais de 400 vértices simplifica-se, com um desvio até 1 m
+  que o painel diz; se ainda ficar com mais de 1000, recusa-se.
+- **Na Face, o painel pede para confirmar o lado do voo**, que depende do
+  sentido da linha do ficheiro, até se confirmar ou mudar. Não bloqueia, e
+  fica no projecto.
+- **O Circular importa a área** como o separador Área.
+- **O Ctrl+Z desfaz o eixo e o pé da face**: importar, desenhar e limpar.
+  Concluir um desenho ou limpá-lo não se desfazia.
+- Um KML com espaços depois das vírgulas das coordenadas já se lê bem.
+
 ### Alterado (facilidade de uso: preflight e exportação, #160, #165)
 
 - **Cada aviso do preflight com o seu botão**: escolhe o ponto de calibração
