@@ -15,6 +15,7 @@ import { sensorCaps } from '../data/sensorTypes.js'
 import { DayOpener } from './DayPanel.jsx'
 import ProjectSummary from './ProjectSummary.jsx'
 import MapView from './MapView.jsx'
+import SunCard from './SunCard.jsx'
 import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import FirstSteps, { useGuide } from './FirstSteps.jsx'
@@ -59,6 +60,8 @@ export default function MapPane({
   // ({flights, totalS, onOpen, buttonRef}, ou null sem voos com bases)
   day = null,
   dayOpener = null,
+  // o centro da rota do separador, para a janela de sol; null sem rota
+  sunAt = null,
 }) {
   const { sensor, payload } = hw
   const { bases, selectedBaseId } = basesState
@@ -342,6 +345,9 @@ export default function MapPane({
               )}
               baseDistance={missionMode === 'area' && bases.length <= 1 ? areaBaseDistance : null}
             />
+            {sunAt && sensor.type === 'camera' && (
+              <SunCard lon={sunAt[0]} lat={sunAt[1]} totalS={statsOps?.totalS ?? null} />
+            )}
             {dayOpener && <DayOpener {...dayOpener} />}
           </div>
         )}

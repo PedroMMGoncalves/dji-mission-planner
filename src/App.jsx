@@ -482,6 +482,13 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     rememberedDem: demMemory,
   })
   const { terrain, terrainFollow, setTerrainFollow, demSurface, demFileLabel } = terrainState
+  // o local da missão aberta, a um centésimo de grau, para a janela de sol (#187)
+  const sunAt = useMemo(() => {
+    const b = routeBox.mode === missionMode ? routeBox.box : null
+    if (!b) return null
+    const mid = (lo, hi) => Math.round(((lo + hi) / 2) * 100) / 100
+    return [mid(b[0], b[2]), mid(b[1], b[3])]
+  }, [routeBox, missionMode])
 
   // Pontos de inspecção: missão própria, fora do preflight da área, mas com a
   // mesma regra, sem relevo sobre os pontos não se exporta
@@ -1405,6 +1412,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           setViewshedLayerOn={setViewshedLayerOn}
           lineFit={lineFit}
           day={day}
+          sunAt={sunAt}
           dayOpener={
             day.available
               ? {
