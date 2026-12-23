@@ -138,7 +138,11 @@ import { fileURLToPath } from 'node:url'
 // verificação das zonas em todos os modos e nas curvas, a figura de calibração
 // à parte, a ligação entre faixas, as calibrações da L3 a meio das linhas e os
 // textos PT/EN. Nenhuma dependência nova.
-const BUDGET_KB = 2930
+// 2930 → 2980 na ronda da facilidade de uso (#160 a #165): os botões do
+// preflight, os modelos de missão, o guia que acompanha até exportar, as
+// explicações atrás de um «?» e os textos PT/EN; nenhuma dependência nova.
+// O total ia em 2973 KB.
+const BUDGET_KB = 2980
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

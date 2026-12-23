@@ -226,8 +226,8 @@ export default {
     en: 'The base is outside the loaded elevation data: take-off is assumed at the lowest elevation of the area ({elev} m) for the profile, the 3D view, the ground clearance and terrain following. Move the base inside the elevation data for exact heights.',
   },
   'preflight.no-base-relief': {
-    pt: 'Sem base numa área com {relief} m de desnível: assumiu-se a descolagem à cota mínima ({elev} m), o lado seguro. A descolar mais alto a rota fica mais alta do que o planeado (GSD pior); a descolar fora e abaixo da área, mais baixa. Marque a base para ter alturas exactas.',
-    en: 'No base in an area with {relief} m of relief: take-off is assumed at the lowest elevation ({elev} m), the safe side. Taking off higher puts the route higher than planned (worse GSD); taking off outside and below the area, lower. Mark the base for exact heights.',
+    pt: 'Sem base numa área com {relief} m de desnível: assumiu-se a descolagem à cota mínima ({elev} m), o lado seguro. A descolar mais alto a rota fica mais alta do que o planeado (menos detalhe); a descolar fora e abaixo da área, mais baixa. Marque a base para ter alturas exactas.',
+    en: 'No base in an area with {relief} m of relief: take-off is assumed at the lowest elevation ({elev} m), the safe side. Taking off higher puts the route higher than planned (less detail); taking off outside and below the area, lower. Mark the base for exact heights.',
   },
   'preflight.terrain-collision': {
     pt: 'A rota entra no relevo: {m} m abaixo do solo no pior ponto. Suba a altura de voo ou ligue «Seguir terreno».',
@@ -518,8 +518,8 @@ export default {
     en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines", by "Blocks" or none.',
   },
   'preflight.mag-cal': {
-    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, exporte o voo de calibração à parte (gaveta «Desenho do levantamento»), sem o desligar no cartão 3: desligado, os voos mudam.',
-    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the headings of the lines and the control lines, at most {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it. On other field days, export the calibration flight on its own (“Survey design” drawer) without turning it off in card 3: turning it off changes the flights.',
+    pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, exporte o voo de calibração à parte (gaveta do cartão 3, «Medidas da calibração»), sem o desligar no cartão: desligado, os voos mudam.',
+    en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the headings of the lines and the control lines, at most {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it. On other field days, export the calibration flight on its own (card 3 drawer, “Calibration figure size”) without turning it off in the card: turning it off changes the flights.',
   },
   'preflight.mag-short-lines': {
     pt: '{n} linha(s) com menos de {min} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',
