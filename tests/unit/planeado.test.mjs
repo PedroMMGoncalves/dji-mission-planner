@@ -136,8 +136,12 @@ describe('planeado-vs-medido', () => {
     expect(d.pointsInside).toBe(200 * 400) // metade dos pontos (x < 100)
     expect(d.densityPerM2).toBeCloseTo(8, 0)
     expect(d.cellDensityMin).toBeCloseTo(8, 0)
-    const table = compare({ ...pred, densityPerM2: 10 }, { las: d })
+    const table = compare(
+      { ...pred, densityPerM2: 5, densityMeanPerM2: 10, densityMinPerM2: 5 },
+      { las: d },
+    )
     expect(table.find((r) => r.key === 'density').deviationPct).toBeCloseTo(-20, 0)
+    expect(table.find((r) => r.key === 'densityMin').planned).toBe(5)
   })
 
   test('registo de voo CSV (Airdata): duracao, velocidade e distancia a base', () => {

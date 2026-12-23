@@ -1,6 +1,6 @@
 # Ensaio a seco da cadeia de validacao (dados sinteticos)
 
-Gerado em 2026-09-04 por tools/relatorio-validacao.mjs.
+Gerado em 2026-12-23 por tools/relatorio-validacao.mjs.
 
 > DADOS SINTETICOS gerados por tools/ensaio-seco.mjs a partir do proprio plano: prova que a medicao, a avaliacao e o relatorio funcionam, nao que a aeronave voa como previsto. A perna LiDAR (L1e) e L1 com a area reduzida, para a nuvem sintetica caber em memoria; a densidade prevista e a mesma. Os resultados reais entram em docs/validacao/RELATORIO.md com os voos de Setembro de 2026.
 
@@ -18,7 +18,7 @@ Gerado em 2026-09-04 por tools/relatorio-validacao.mjs.
 | Espacamento entre faixas | 34.03 m | 33.85 m | -0.5 % | +-5 % | ok |
 | Sobreposicao lateral | 70 % | 70.16 % | +0.2 % | +-5 | ok |
 | Faixas | 8 | 8 | 0.0 % | +-0 | ok |
-| Fotos | 192 | 192 | 0.0 % | +-5 % | ok |
+| Fotos | 202 | 192 | -5.0 % | +-5 % | ok |
 | Fotos dentro da area | 192 | 184 | -4.2 % | - | n/a |
 | Duracao (primeira a ultima foto) | 462 s | 428 s | -7.4 % | +-15 % | ok |
 | Duracao do voo (registo) | 462 s | 462 s | -0.1 % | +-15 % | ok |
@@ -33,12 +33,12 @@ Gerado em 2026-09-04 por tools/relatorio-validacao.mjs.
 
 | Grandeza | Planeado | Medido | Desvio | Tolerancia | Estado |
 |---|---:|---:|---:|---:|:---:|
-| Densidade de pontos (retorno unico) | 425 pts/m2 | 425 pts/m2 | -0.0 % | +-20 % | ok |
-| Densidade minima por celula | 425 pts/m2 | 424 pts/m2 | -0.2 % | +-30 % | ok |
-| Duracao do voo (registo) | 41.73 s | 41 s | -1.8 % | +-15 % | ok |
+| Densidade de pontos (retorno unico) | 851 pts/m2 | 851 pts/m2 | -0.0 % | +-20 % | ok |
+| Densidade minima por celula | 425 pts/m2 | 847 pts/m2 | +99.1 % | -30 % | ok |
+| Duracao do voo (registo) | 34.47 s | 33 s | -4.3 % | +-15 % | ok |
 | Velocidade media em movimento | 5 m/s | 5 m/s | 0.0 % | +-10 % | ok |
 | Altura maxima acima da descolagem | 80 m | 80 m | 0.0 % | +-0.5 | ok |
-| Distancia maxima a base | - | 139 m | - | - | n/a |
+| Distancia maxima a base | - | 116 m | - | - | n/a |
 
 ## Veredicto global
 

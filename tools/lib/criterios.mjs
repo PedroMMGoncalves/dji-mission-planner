@@ -16,7 +16,9 @@ export const CRITERIOS = {
   photos: { label: 'Fotos', pct: 5 },
   duration: { label: 'Duracao', pct: 15 },
   density: { label: 'Densidade de pontos', pct: 20 },
-  densityMin: { label: 'Densidade minima por celula', pct: 30 },
+  // so por baixo: com sobreposicao lateral, a celula mais rala tem mais do que
+  // uma passagem, e pontos a mais nao sao uma falha
+  densityMin: { label: 'Densidade minima por celula', pct: 30, soPorBaixo: true },
   logDuration: { label: 'Duracao do voo (registo)', pct: 15 },
   logSpeed: { label: 'Velocidade media', pct: 10 },
   logHeight: { label: 'Altura maxima', abs: { gnss: 3, rtk: 0.5 } },
@@ -33,11 +35,16 @@ export function avaliar(row, { rtk = false } = {}) {
   if (!c || row.planned == null || row.measured == null) return { status: 'n/a', tolerance: '-' }
   const abs =
     c.abs != null ? (typeof c.abs === 'object' ? c.abs[rtk ? 'rtk' : 'gnss'] : c.abs) : null
-  const diff = Math.abs(row.measured - row.planned)
+  const diff = c.soPorBaixo
+    ? Math.max(0, row.planned - row.measured)
+    : Math.abs(row.measured - row.planned)
   const okAbs = abs != null && diff <= abs + 1e-9
   const okPct =
     c.pct != null && row.planned !== 0 && (100 * diff) / Math.abs(row.planned) <= c.pct + 1e-9
-  const tol = [abs != null ? `+-${abs}` : null, c.pct != null ? `+-${c.pct} %` : null]
+  const tol = [
+    abs != null ? `+-${abs}` : null,
+    c.pct != null ? `${c.soPorBaixo ? '-' : '+-'}${c.pct} %` : null,
+  ]
     .filter(Boolean)
     .join(' ou ')
   return { status: okAbs || okPct ? 'ok' : 'falha', tolerance: tol }

@@ -98,8 +98,8 @@ quando existem as duas.
 | Faixas | 0 | — | a rota é a planeada |
 | Fotos | — | ±5 % | fotos nas ligações curtas contam |
 | Duração | — | ±15 % | modelo de tempo por calibrar (viragens) |
-| Densidade de pontos | — | ±20 % | PRR de retorno único é conservadora |
-| Densidade mínima por célula | — | ±30 % | bordas do padrão de varrimento |
+| Densidade de pontos (média, todas as passagens) | — | ±20 % | PRR de retorno único é conservadora |
+| Densidade mínima por célula | — | −30 % (a mais não conta) | bordas do padrão de varrimento; a sobreposição só acrescenta pontos |
 | Velocidade média | — | ±10 % | velocidade efectiva em faixa |
 | Altura máxima (registo) | ±3 m GNSS · ±0,5 m RTK | — | como a AGL |
 
