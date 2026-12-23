@@ -109,7 +109,10 @@ function topicsPt({ onShowDisclaimer, t }) {
           dela (raio da zona, voos, vista, «Atribuir blocos a esta base» ou, ainda sem blocos,
           «Mostrar a zona no mapa», retirar); as bacias de visão e as acções de segurança estão no
           mesmo cartão. Os outros modos usam o mesmo aspecto, também com uma secção aberta de cada
-          vez.
+          vez. Em todos, o «?» ao lado de um campo ou de um título abre a explicação dele por baixo;
+          os avisos, os estados e os valores desta missão estão sempre à vista. Na Geofísica, o
+          cartão 3 começa pelo objectivo e acaba no voo de calibração, com o resto em «Linhas de
+          controlo, margem e tempos».
         </p>
       ),
     },
@@ -180,9 +183,10 @@ function topicsPt({ onShowDisclaimer, t }) {
               separador Área), câmara inclinada e apontada ao centro de cada círculo, uma foto por
               ponto (circlegrammetry). Em «Círculos», raio e sobreposição entre círculos dão o
               número de círculos; a caixa azul sugere a maior sobreposição que não acrescenta um
-              círculo («Usar …») e «Como funciona» explica a conta. Altura e sobreposição frontal:
-              as da área, ou próprias («Parâmetros de voo»). «Voos e baterias» junta os círculos em
-              blocos, um por bateria, e o resumo exporta a missão única ou um KMZ por bloco (ZIP).
+              círculo («Usar …») e o «?» ao lado dos campos explica a conta. Altura e sobreposição
+              frontal: as da área, ou próprias («Parâmetros de voo»). «Voos e baterias» junta os
+              círculos em blocos, um por bateria, e o resumo exporta a missão única ou um KMZ por
+              bloco (ZIP).
             </p>
           ),
         },
@@ -800,7 +804,10 @@ function topicsEn({ onShowDisclaimer, t }) {
           are in a table (base, flights, zone, elevation): a base’s row opens its detail (zone
           radius, flights, view, “Assign blocks to this base” or, with no blocks yet, “Show the zone
           on the map”, remove); the viewsheds and the safety actions are in the same card. The other
-          modes use the same look, also with one section open at a time.
+          modes use the same look, also with one section open at a time. In all of them, the “?”
+          next to a field or a heading opens its explanation underneath; warnings, states and this
+          mission’s values are always in view. In Geophysics, card 3 starts with the objective and
+          ends with the calibration flight, with the rest under “Control lines, margin and times”.
         </p>
       ),
     },
@@ -872,9 +879,10 @@ function topicsEn({ onShowDisclaimer, t }) {
               imported in the Area tab), camera tilted and aimed at each circle centre, one photo
               per point (circlegrammetry). In “Circles”, radius and circle overlap set the circle
               count; the blue box suggests the largest overlap that does not add a circle (“Use …”)
-              and “How it works” explains the sum. Height and forward overlap: the area’s, or its
-              own (“Flight parameters”). “Flights and batteries” groups the circles into blocks, one
-              per battery, and the summary exports a single mission or one KMZ per block (ZIP).
+              and the “?” next to the fields explains the sum. Height and forward overlap: the
+              area’s, or its own (“Flight parameters”). “Flights and batteries” groups the circles
+              into blocks, one per battery, and the summary exports a single mission or one KMZ per
+              block (ZIP).
             </p>
           ),
         },

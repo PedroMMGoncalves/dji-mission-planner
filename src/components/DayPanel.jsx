@@ -17,6 +17,7 @@ import { FOCUS, Icon, PILL } from './MapOverlay.jsx'
 import { Note } from './ModePanel.jsx'
 import { fmtClock, fmtTime } from './StatsPanel.jsx'
 import { buttonClass } from './ui/Button.jsx'
+import { Help } from './ui/Help.jsx'
 
 /** O ícone da operação: o caminho de uma base a outra. */
 const ROUTE = (
@@ -333,21 +334,19 @@ export default function DayPanel({
       )}
 
       {/* a ordem do dia */}
-      <div className="flex flex-none items-baseline justify-between gap-3 px-5 pb-1 pt-4">
-        <h3 className="m-0 text-sm font-semibold">{t('day.order')}</h3>
-        <span
-          data-testid="day-progress"
-          title={t('day.logNote')}
-          className="text-xs tabular-nums text-slate-400"
-        >
-          {[
-            t('day.doneOf', { done: nDone, total }),
-            left > 0 ? tCount(t, 'day.left', left, { n: left }) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-      </div>
+      <Help about={t('day.order')} text={t('day.logNote')} className="flex-none px-5 pb-1 pt-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="m-0 text-sm font-semibold">{t('day.order')}</h3>
+          <span data-testid="day-progress" className="text-xs tabular-nums text-slate-400">
+            {[
+              t('day.doneOf', { done: nDone, total }),
+              left > 0 ? tCount(t, 'day.left', left, { n: left }) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </div>
+      </Help>
       {usefulS && (
         <div className="flex flex-none flex-wrap items-center gap-x-3.5 gap-y-1 px-5 pb-2 text-xs text-slate-400">
           <span className="inline-flex items-center gap-1.5">

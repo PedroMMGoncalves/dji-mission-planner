@@ -58,6 +58,7 @@ import {
 import { useAccordion } from './ui/useAccordion.js'
 import { Button, buttonClass } from './ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import { Badge } from './ui/Pill.jsx'
 import { MoreButton, Section } from './ui/Section.jsx'
 import { Segmented } from './ui/Segmented.jsx'
@@ -568,7 +569,8 @@ export default function ControlPanel({
     t(tf ? 'cards.sum.agl' : 'cards.sum.rel', { m: params.altitude }),
     gsd != null ? `${gsd.toFixed(2)} cm/px` : null,
     isMag
-      ? t('cards.sum.spacingManual', { m: params.manualSpacing })
+      ? // com o magnetómetro é sempre o escrito: sem «(manual)»
+        t('cards.sum.spacing', { m: params.manualSpacing })
       : `${params.frontOverlap}/${params.sideOverlap} %`,
     tf ? t('cards.sum.tf') : null,
   ]
@@ -634,7 +636,15 @@ export default function ControlPanel({
       </Badge>
     ) : null
   const gcpCount = gcpInfo?.count ?? gcpConfig.count ?? gcpAutoCount
-  const extrasSummary = t('cards.extras.summary', {
+  // os GCP não se aplicam à Geofísica (#165); num projecto que já os tenha
+  // planeado continuam à vista, para os exportar ou desligar, e quem os
+  // desliga na gaveta ainda os pode voltar a ligar antes de a fechar
+  const gcpShown =
+    !geo ||
+    gcpConfig.enabled ||
+    Object.keys(gcpConfig.manual ?? {}).length > 0 ||
+    d.more('extras', 'gcp').expanded
+  const extrasSummary = t(gcpShown ? 'cards.extras.summary' : 'cards.extras.summaryNoGcp', {
     gcp: gcpConfig.enabled ? gcpCount : t('cards.extras.gcpOff'),
     n: inspectPoints?.length ?? 0,
   })
@@ -687,7 +697,7 @@ export default function ControlPanel({
         >
           <Field
             label={t('cards.missionName')}
-            hint={
+            help={
               <>
                 {t('cp.mission.nameHintA')} (<span className="font-mono">.kml</span> /{' '}
                 <span className="font-mono">.kmz</span>) {t('cp.mission.nameHintB')}
@@ -702,34 +712,36 @@ export default function ControlPanel({
               placeholder={t('cp.mission.namePlaceholder')}
             />
           </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={onProjectExport}
-              title={t('cp.mission.saveTitle')}
-              className={`${buttonClass('secondary', 'md')} px-2!`}
-            >
-              {t('cp.mission.save')}
-            </button>
-            <button
-              type="button"
-              onClick={() => projectFileRef.current?.click()}
-              title={t('cp.mission.openTitle')}
-              className={`${buttonClass('secondary', 'md')} px-2!`}
-            >
-              {t('cp.mission.open')}
-            </button>
-            <input
-              ref={projectFileRef}
-              type="file"
-              accept=".json"
-              className="hidden"
-              onChange={(e) => {
-                onProjectImport(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-          </div>
+          <Help about={t('cards.project')} text={t('cp.mission.autosave')}>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={onProjectExport}
+                title={t('cp.mission.saveTitle')}
+                className={`${buttonClass('secondary', 'md')} px-2!`}
+              >
+                {t('cp.mission.save')}
+              </button>
+              <button
+                type="button"
+                onClick={() => projectFileRef.current?.click()}
+                title={t('cp.mission.openTitle')}
+                className={`${buttonClass('secondary', 'md')} px-2!`}
+              >
+                {t('cp.mission.open')}
+              </button>
+              <input
+                ref={projectFileRef}
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={(e) => {
+                  onProjectImport(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </div>
+          </Help>
           {projectVersion && (
             <div data-testid="project-version-note" className={`${SMALL} ${BOX.warn}`}>
               <p className="font-semibold text-amber-300">
@@ -761,7 +773,6 @@ export default function ControlPanel({
               {errorText(projectError, t)}
             </Notice>
           )}
-          <p className="-mt-1 text-xs text-slate-400">{t('cp.mission.autosave')}</p>
           <MissionTemplates templates={templates} drone={drone} altitude={params.altitude} />
           <div className="border-t border-slate-800" />
           <Field label={t('cards.aircraft')} unit={<SelectChevron />}>
@@ -833,11 +844,11 @@ export default function ControlPanel({
                 })}
               </p>
               {/* o FOV de trabalho, sozinho na gaveta, veio para a secção */}
-              <div className="flex items-start gap-2">
+              <div className="flex items-start gap-3">
                 <Field
                   label={t('cp.drone.effectiveFov')}
                   unit="°"
-                  hint={t('cp.drone.effectiveFovHint')}
+                  help={t('cp.drone.effectiveFovHint')}
                   className="flex-1"
                 >
                   <NumberInput
@@ -928,9 +939,11 @@ export default function ControlPanel({
                   onChange={(on) => onAcquisition({ imuCalibration: on })}
                 />
               </div>
-              <p className="col-span-2 -mt-1 text-xs leading-relaxed text-slate-400">
-                {t('cp.acq.hint', { agl: acquisition.maxAglM })}
-              </p>
+              <Help about={t('cp.acq.title')} text={t('cp.acq.help')} className="col-span-2 -mt-1">
+                <p className="text-xs leading-relaxed text-slate-300">
+                  {t('cp.acq.hint', { agl: acquisition.maxAglM })}
+                </p>
+              </Help>
             </div>
           )}
           {isMag && (
@@ -952,7 +965,7 @@ export default function ControlPanel({
           )}
           <Switch
             label={t('cp.drone.rtk')}
-            title={t('cp.drone.rtkHint')}
+            help={t('cp.drone.rtkHint')}
             checked={drone.rtk === true}
             onChange={(on) => setDrone({ ...drone, rtk: on })}
           />
@@ -966,7 +979,8 @@ export default function ControlPanel({
                 <Field
                   label={t('cp.preset.label')}
                   unit={<SelectChevron />}
-                  hint={chosen ? (chosen.desc[lang] ?? chosen.desc.pt) : t('cp.preset.hint')}
+                  helpAlign="top"
+                  help={chosen ? (chosen.desc[lang] ?? chosen.desc.pt) : t('cp.preset.hint')}
                 >
                   <select
                     className={selectInput}
@@ -1000,32 +1014,46 @@ export default function ControlPanel({
         >
           {/* as formas (polígono, rectângulo, quadrado) estão na barra
               sobre o mapa, com a base e os pontos de inspecção */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <Button
-              onClick={() => areaFileRef.current?.click()}
-              title={t('cp.area.importTitle')}
-              icon={<IconFolder />}
-              size="field"
-            >
-              {t('cp.area.import')}
-            </Button>
-            {hasRing && (
-              <Button variant="danger" onClick={onClear} icon={<IconTrash />} size="field">
-                {t('cp.area.clear')}
+          <Help
+            about={t('cards.areaHow')}
+            text={
+              <>
+                <p>{t('cp.area.drawOnMap')}</p>
+                {hasRing && mode !== 'draw' && !gridActive && split.mode !== 'tiles' && (
+                  <p>
+                    {t('cp.area.editHintA')} <strong>{t('cp.area.editHintInsert')}</strong>{' '}
+                    {t('cp.area.editHintB')} <strong>{t('cp.area.editHintRemove')}</strong>.
+                  </p>
+                )}
+              </>
+            }
+          >
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <Button
+                onClick={() => areaFileRef.current?.click()}
+                title={t('cp.area.importTitle')}
+                icon={<IconFolder />}
+                size="field"
+              >
+                {t('cp.area.import')}
               </Button>
-            )}
-            <input
-              ref={areaFileRef}
-              type="file"
-              accept=".kml,.geojson,.json,.zip,.kmz"
-              className="hidden"
-              onChange={(e) => {
-                onImportFile(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-          </div>
-          <p className="-mt-1 text-xs leading-relaxed text-slate-400">{t('cp.area.drawOnMap')}</p>
+              {hasRing && (
+                <Button variant="danger" onClick={onClear} icon={<IconTrash />} size="field">
+                  {t('cp.area.clear')}
+                </Button>
+              )}
+              <input
+                ref={areaFileRef}
+                type="file"
+                accept=".kml,.geojson,.json,.zip,.kmz"
+                className="hidden"
+                onChange={(e) => {
+                  onImportFile(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </div>
+          </Help>
 
           {importState && (
             <div className={`flex flex-col gap-2 ${SMALL} ${BOX.info}`}>
@@ -1080,7 +1108,9 @@ export default function ControlPanel({
           )}
           {holes?.length > 0 && (
             <div className="flex flex-col gap-2" data-testid="exclusion-zones">
-              <GroupLabel>{t('cp.zones.title')}</GroupLabel>
+              <Help about={t('cp.zones.title')} text={t('cp.zones.help')}>
+                <GroupLabel>{t('cp.zones.title')}</GroupLabel>
+              </Help>
               <p className={SMALL}>{t('cp.zones.hint')}</p>
               {holes.map((_, i) => {
                 const on = noFly?.indices?.includes(i) ?? false
@@ -1104,7 +1134,12 @@ export default function ControlPanel({
               })}
               {noFly && (
                 <>
-                  <Field label={t('cp.zones.margin')} unit="m" className="w-40">
+                  <Field
+                    label={t('cp.zones.margin')}
+                    unit="m"
+                    help={t('cp.zones.noflyHelp')}
+                    className="w-full [&_label]:w-40"
+                  >
                     <NumberInput
                       className={fieldInput}
                       value={noFly.marginM}
@@ -1211,15 +1246,6 @@ export default function ControlPanel({
                 </Field>
               </div>
             </div>
-          )}
-
-          {hasRing && mode !== 'draw' && !gridActive && split.mode !== 'tiles' && (
-            <p className="text-xs leading-relaxed text-slate-400">
-              {t('cp.area.editHintA')}{' '}
-              <strong className="font-medium text-slate-300">{t('cp.area.editHintInsert')}</strong>{' '}
-              {t('cp.area.editHintB')}{' '}
-              <strong className="font-medium text-slate-300">{t('cp.area.editHintRemove')}</strong>.
-            </p>
           )}
 
           {hasRing && !validation.valid && (
@@ -1341,32 +1367,34 @@ export default function ControlPanel({
               className="flex flex-col gap-2.5 border-b border-slate-800 pb-3.5"
               data-testid="mag-objective-block"
             >
-              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-                <Field label={t('cp.mag.objective')} unit={<SelectChevron />}>
-                  <select
-                    className={selectInput}
-                    data-testid="mag-objective"
-                    value={params.magObjective}
-                    onChange={(e) => setParam('magObjective', e.target.value)}
-                  >
-                    <option value="map">{t('cp.mag.objMap')}</option>
-                    <option value="derivatives">{t('cp.mag.objDerivatives')}</option>
-                    <option value="modelling">{t('cp.mag.objModelling')}</option>
-                  </select>
-                </Field>
-                <Field label={t('cp.mag.minSource')} unit="m">
-                  <NumberInput
-                    className={fieldInput}
-                    testId="mag-min-source"
-                    value={params.magMinSourceM}
-                    min={1}
-                    max={2000}
-                    onChange={(v) => setParam('magMinSourceM', v)}
-                  />
-                </Field>
-              </div>
+              <Help about={t('cp.mag.proposalAbout')} text={t('cp.mag.proposalHelp')} align="end">
+                <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+                  <Field label={t('cp.mag.objective')} unit={<SelectChevron />}>
+                    <select
+                      className={selectInput}
+                      data-testid="mag-objective"
+                      value={params.magObjective}
+                      onChange={(e) => setParam('magObjective', e.target.value)}
+                    >
+                      <option value="map">{t('cp.mag.objMap')}</option>
+                      <option value="derivatives">{t('cp.mag.objDerivatives')}</option>
+                      <option value="modelling">{t('cp.mag.objModelling')}</option>
+                    </select>
+                  </Field>
+                  <Field label={t('cp.mag.minSource')} unit="m">
+                    <NumberInput
+                      className={fieldInput}
+                      testId="mag-min-source"
+                      value={params.magMinSourceM}
+                      min={1}
+                      max={2000}
+                      onChange={(v) => setParam('magMinSourceM', v)}
+                    />
+                  </Field>
+                </div>
+              </Help>
               {magProposal && (
-                <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-proposal">
+                <p className="text-xs leading-relaxed text-slate-300" data-testid="mag-proposal">
                   {t(magProposal.raised ? 'cp.mag.proposalRaised' : 'cp.mag.proposal', {
                     h: magProposal.altitudeM,
                     s: magProposal.spacingM,
@@ -1565,20 +1593,22 @@ export default function ControlPanel({
             <Notice>{t('cp.flight.waypointWarn', { n: waypointWarn })}</Notice>
           )}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <GroupLabel>{t('cp.orientation.title')}</GroupLabel>
-              <span className={`${fieldBox} h-8! w-19 px-2!`}>
-                <NumberInput
-                  className={fieldInput}
-                  value={params.angle}
-                  label={t('cards.lineAzimuth')}
-                  min={0}
-                  max={360}
-                  onChange={(v) => setParam('angle', Math.max(0, Math.min(360, v)))}
-                />
-                <span className="flex-none text-xs text-slate-400">°</span>
-              </span>
-            </div>
+            <Help about={t('cp.orientation.title')} text={t('cp.orientation.azimuthHint')}>
+              <div className="flex items-center justify-between gap-2">
+                <GroupLabel>{t('cp.orientation.title')}</GroupLabel>
+                <span className={`${fieldBox} h-8! w-19 px-2!`}>
+                  <NumberInput
+                    className={fieldInput}
+                    value={params.angle}
+                    label={t('cards.lineAzimuth')}
+                    min={0}
+                    max={360}
+                    onChange={(v) => setParam('angle', Math.max(0, Math.min(360, v)))}
+                  />
+                  <span className="flex-none text-xs text-slate-400">°</span>
+                </span>
+              </div>
+            </Help>
             <input
               type="range"
               aria-label={t('cards.lineAzimuth')}
@@ -1629,11 +1659,11 @@ export default function ControlPanel({
                 },
               ]}
             />
-            <p className="text-xs leading-relaxed text-slate-400">
-              {t('cp.orientation.azimuthHint')}
-              {refAzimuth != null &&
-                ` · ${t('cp.orientation.reference', { deg: Math.round(refAzimuth) })}`}
-            </p>
+            {refAzimuth != null && (
+              <p className="text-xs leading-relaxed text-slate-400">
+                {t('cp.orientation.reference', { deg: Math.round(refAzimuth) })}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
             <Switch
@@ -1668,7 +1698,7 @@ export default function ControlPanel({
             <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
               <Switch
                 label={t('cp.mag.cal')}
-                description={t('cp.mag.calHint')}
+                help={t('cp.mag.calHint')}
                 checked={Boolean(params.magCalibration)}
                 onChange={(on) => {
                   setParam('magCalibration', on)
@@ -1766,33 +1796,52 @@ export default function ControlPanel({
           )}
           {!gridActive && (
             <>
-              <div className="grid grid-cols-2 items-end gap-3">
-                <Field label={t('cp.split.batteryType')} unit={<SelectChevron />}>
-                  <select
-                    className={selectInput}
-                    data-testid="mission-battery"
-                    value={battery?.id ?? ''}
-                    onChange={(e) => onBatteryId(e.target.value)}
-                  >
-                    {batteries.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {batteryLabel(b, t)} · {b.usefulMin} min
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={t('cp.split.usefulMin')} unit="min">
-                  <NumberInput
-                    className={fieldInput}
-                    value={usefulMin}
-                    min={1}
-                    max={120}
-                    step={0.5}
-                    onChange={onUsefulMin}
-                    testId="mission-useful"
-                  />
-                </Field>
-              </div>
+              <Help
+                about={t('cp.split.usefulMin')}
+                align="end"
+                text={
+                  <p>
+                    {t('cp.split.usefulHint')}{' '}
+                    <button
+                      type="button"
+                      onClick={onOpenSettings}
+                      className="inline-flex items-center gap-1 text-sky-300 underline underline-offset-2 hover:text-sky-200"
+                    >
+                      <IconGear className="h-3 w-3" />
+                      {t('app.settings')}
+                    </button>
+                    .
+                  </p>
+                }
+              >
+                <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-end gap-3">
+                  <Field label={t('cp.split.batteryType')} unit={<SelectChevron />}>
+                    <select
+                      className={selectInput}
+                      data-testid="mission-battery"
+                      value={battery?.id ?? ''}
+                      onChange={(e) => onBatteryId(e.target.value)}
+                    >
+                      {batteries.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {batteryLabel(b, t)} · {b.usefulMin} min
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={t('cp.split.usefulMin')} unit="min">
+                    <NumberInput
+                      className={fieldInput}
+                      value={usefulMin}
+                      min={1}
+                      max={120}
+                      step={0.5}
+                      onChange={onUsefulMin}
+                      testId="mission-useful"
+                    />
+                  </Field>
+                </div>
+              </Help>
               {usefulOverridden && battery && (
                 <button
                   type="button"
@@ -1804,21 +1853,9 @@ export default function ControlPanel({
                   {t('cp.split.usefulReset', { min: battery.usefulMin })}
                 </button>
               )}
-              <p className="text-xs leading-relaxed text-slate-400">
-                {t('cp.split.usefulHint')}{' '}
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  className="inline-flex items-center gap-1 text-sky-300 underline underline-offset-2 hover:text-sky-200"
-                >
-                  <IconGear className="h-3 w-3" />
-                  {t('app.settings')}
-                </button>
-                .
-                {battery?.estimated && !usefulOverridden && (
-                  <span className="text-amber-300"> {t('cp.split.estimated')}</span>
-                )}
-              </p>
+              {battery?.estimated && !usefulOverridden && (
+                <p className="text-xs leading-relaxed text-amber-300">{t('cp.split.estimated')}</p>
+              )}
             </>
           )}
           {!gridActive && split.mode === 'area' && (
@@ -1833,9 +1870,11 @@ export default function ControlPanel({
             </Field>
           )}
           {!gridActive && split.mode === 'lines' && (
-            <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-lines">
-              {t('cp.split.linesHint', { min: usefulMin })}
-            </p>
+            <Help about={splitName.lines} text={t('cp.split.linesHelp')}>
+              <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-lines">
+                {t('cp.split.linesHint', { min: usefulMin })}
+              </p>
+            </Help>
           )}
           {!gridActive && split.mode === 'blocks' && (
             <>
@@ -1873,19 +1912,27 @@ export default function ControlPanel({
                   />
                 </Field>
               )}
-              <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-blocks">
-                {plan?.strips?.length > 1
-                  ? t('cp.split.blocksHint', {
-                      // as faixas como saíram, e não o comprimento pedido (#141)
-                      len: rangeText(
-                        Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
-                        Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
-                      ),
-                      strips: plan.strips.length,
-                      min: usefulMin,
-                    })
-                  : t('cp.split.blocksOne', { len: Math.round(blockLengthM ?? 0), min: usefulMin })}
-              </p>
+              <Help about={splitName.blocks} text={t('cp.split.blocksHelp')}>
+                <p
+                  className={`text-[12.5px] leading-relaxed ${BOX.info}`}
+                  data-testid="split-blocks"
+                >
+                  {plan?.strips?.length > 1
+                    ? t('cp.split.blocksHint', {
+                        // as faixas como saíram, e não o comprimento pedido (#141)
+                        len: rangeText(
+                          Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
+                          Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
+                        ),
+                        strips: plan.strips.length,
+                        min: usefulMin,
+                      })
+                    : t('cp.split.blocksOne', {
+                        len: Math.round(blockLengthM ?? 0),
+                        min: usefulMin,
+                      })}
+                </p>
+              </Help>
             </>
           )}
           {!gridActive && split.mode === 'battery' && (
@@ -1912,6 +1959,9 @@ export default function ControlPanel({
           )}
           {(gridActive || split.mode !== 'none') && blocks && (
             <>
+              <Help about={t('cards.flightsTable')} text={t('cp.split.exportHint')}>
+                <GroupLabel>{t('cards.flightsTable')}</GroupLabel>
+              </Help>
               <div className="overflow-hidden rounded-[9px] border border-slate-800">
                 <div
                   className={
@@ -1995,7 +2045,6 @@ export default function ControlPanel({
                   </button>
                 )}
               </div>
-              <p className="text-xs leading-relaxed text-slate-400">{t('cp.split.exportHint')}</p>
             </>
           )}
         </Section>
@@ -2103,10 +2152,14 @@ export default function ControlPanel({
                 label: t('cards.extras.inspect'),
                 value: inspectPoints?.length ?? 0,
               },
-            ].map(({ part, ...b }) => {
-              const m = d.more('extras', part)
-              return <ExtrasButton key={part} {...b} expanded={m.expanded} onToggle={m.onToggle} />
-            })}
+            ]
+              .filter((b) => b.part !== 'gcp' || gcpShown)
+              .map(({ part, ...b }) => {
+                const m = d.more('extras', part)
+                return (
+                  <ExtrasButton key={part} {...b} expanded={m.expanded} onToggle={m.onToggle} />
+                )
+              })}
           </div>
           {mode === 'inspect' && (
             <p className="text-xs leading-relaxed text-orange-300">
@@ -2381,27 +2434,28 @@ export default function ControlPanel({
             title={t('cards.anchorShape')}
             summary={`${t('cp.area.blockGrid')} · ${anchor.cols} × ${anchor.rows}`}
           >
-            <div className="grid grid-cols-2 items-end gap-3">
-              <Field label={t('cp.area.cols')}>
-                <NumberInput
-                  className={fieldInput}
-                  value={anchor.cols}
-                  min={1}
-                  max={12}
-                  onChange={(v) => setAnchorParam('cols', v)}
-                />
-              </Field>
-              <Field label={t('cp.area.rows')}>
-                <NumberInput
-                  className={fieldInput}
-                  value={anchor.rows}
-                  min={1}
-                  max={12}
-                  onChange={(v) => setAnchorParam('rows', v)}
-                />
-              </Field>
-            </div>
-            <p className="text-xs leading-relaxed text-slate-400">{t('cp.area.gridHint')}</p>
+            <Help about={t('cp.area.blockGrid')} text={t('cp.area.gridHint')} align="end">
+              <div className="grid grid-cols-2 items-end gap-3">
+                <Field label={t('cp.area.cols')}>
+                  <NumberInput
+                    className={fieldInput}
+                    value={anchor.cols}
+                    min={1}
+                    max={12}
+                    onChange={(v) => setAnchorParam('cols', v)}
+                  />
+                </Field>
+                <Field label={t('cp.area.rows')}>
+                  <NumberInput
+                    className={fieldInput}
+                    value={anchor.rows}
+                    min={1}
+                    max={12}
+                    onChange={(v) => setAnchorParam('rows', v)}
+                  />
+                </Field>
+              </div>
+            </Help>
           </DrawerGroup>
         )}
         {slopeHint && (
@@ -2435,13 +2489,12 @@ export default function ControlPanel({
               : terrainSummary
           }
         >
-          {terrainReady && (
-            <>
-              <p className="text-xs text-slate-400">{t('cards.terrainReload')}</p>
-              {terrainButtons}
-            </>
-          )}
-          <p className="text-xs leading-relaxed text-slate-400">{t('cp.terrain.auto')}</p>
+          <Help about={t('cards.terrainSource')} text={t('cp.terrain.auto')}>
+            <p className="text-xs text-slate-400">
+              {terrainReady ? t('cards.terrainReload') : terrainSummary}
+            </p>
+          </Help>
+          {terrainReady && terrainButtons}
           {terrain.status === 'ready' &&
             terrain.data?.cacheEnabled &&
             terrain.data.cachedCount > 0 && (
@@ -2453,11 +2506,13 @@ export default function ControlPanel({
               </p>
             )}
           {terrain.status === 'ready' && terrain.data?.verticalDatum && (
-            <p className="text-xs leading-relaxed text-slate-300" data-testid="terrain-datum">
-              {t('cp.terrain.datum', {
-                datum: verticalDatumLabel(terrain.data.verticalDatum, t),
-              })}
-            </p>
+            <Help about={t('cp.terrain.datumTitle')} text={t('cp.terrain.datumHelp')}>
+              <p className="text-xs leading-relaxed text-slate-300" data-testid="terrain-datum">
+                {t('cp.terrain.datum', {
+                  datum: verticalDatumLabel(terrain.data.verticalDatum, t),
+                })}
+              </p>
+            </Help>
           )}
         </DrawerGroup>
       </Drawer>
@@ -2535,8 +2590,8 @@ export default function ControlPanel({
             <Field
               label={t('cp.flight.overshoot')}
               unit="m"
-              hint={t('cp.flight.overshootHint')}
-              className="w-full [&>label]:w-40"
+              help={t('cp.flight.overshootHint')}
+              className="w-full [&_label]:w-40"
             >
               <NumberInput
                 className={fieldInput}
@@ -2563,7 +2618,7 @@ export default function ControlPanel({
           >
             <Switch
               label={t('cp.mag.strike')}
-              description={params.magStrikeOn ? t('cp.mag.strikeHint') : null}
+              help={t('cp.mag.strikeHint')}
               checked={Boolean(params.magStrikeOn)}
               onChange={(on) => setParam('magStrikeOn', on)}
             />
@@ -2588,44 +2643,45 @@ export default function ControlPanel({
                 </Button>
               </div>
             )}
-            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-              <Field label={t('cp.mag.controlEvery')} unit={t('cp.mag.spacings')}>
-                <NumberInput
-                  className={fieldInput}
-                  testId="mag-control-every"
-                  value={params.magControlEvery}
-                  min={0}
-                  max={50}
-                  onChange={(v) => setParam('magControlEvery', v)}
-                />
-              </Field>
-              <Field label={t('cp.mag.overlapLines')} unit={t('cp.mag.linesUnit')}>
-                <NumberInput
-                  className={fieldInput}
-                  testId="mag-overlap-lines"
-                  value={params.magOverlapLines}
-                  min={0}
-                  max={5}
-                  onChange={(v) => setParam('magOverlapLines', v)}
-                />
-              </Field>
-            </div>
-            <p className="text-xs leading-relaxed text-slate-400">{t('cp.mag.controlHint')}</p>
+            <Help about={t('cp.mag.controlAbout')} text={t('cp.mag.controlHint')} align="end">
+              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+                <Field label={t('cp.mag.controlEvery')} unit={t('cp.mag.spacings')}>
+                  <NumberInput
+                    className={fieldInput}
+                    testId="mag-control-every"
+                    value={params.magControlEvery}
+                    min={0}
+                    max={50}
+                    onChange={(v) => setParam('magControlEvery', v)}
+                  />
+                </Field>
+                <Field label={t('cp.mag.overlapLines')} unit={t('cp.mag.linesUnit')}>
+                  <NumberInput
+                    className={fieldInput}
+                    testId="mag-overlap-lines"
+                    value={params.magOverlapLines}
+                    min={0}
+                    max={5}
+                    onChange={(v) => setParam('magOverlapLines', v)}
+                  />
+                </Field>
+              </div>
+            </Help>
             <Switch
               label={t('cp.mag.referenceLine')}
-              description={t('cp.mag.referenceHint')}
+              help={t('cp.mag.referenceHint')}
               checked={Boolean(params.magReferenceLine)}
               onChange={(on) => setParam('magReferenceLine', on)}
             />
             <Switch
               label={t('cp.mag.reciprocal')}
-              description={t('cp.mag.reciprocalHint')}
+              help={t('cp.mag.reciprocalHint')}
               checked={Boolean(params.magReciprocal)}
               onChange={(on) => setParam('magReciprocal', on)}
             />
             <Switch
               label={t('cp.mag.margin')}
-              description={t('cp.mag.marginHint')}
+              help={t('cp.mag.marginHint')}
               checked={Boolean(params.magMargin)}
               onChange={(on) => setParam('magMargin', on)}
             />
@@ -2692,41 +2748,42 @@ export default function ControlPanel({
               fixed: params.magOverheadMin,
             })}
           >
-            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-              <Field label={t('cp.mag.lineChange')} unit="s">
-                <NumberInput
-                  className={fieldInput}
-                  testId="mag-line-change"
-                  value={params.magLineChangeS}
-                  min={0}
-                  max={300}
-                  onChange={(v) => setParam('magLineChangeS', v)}
-                />
-              </Field>
-              <Field label={t('cp.mag.overhead')} unit="min">
-                <NumberInput
-                  className={fieldInput}
-                  testId="mag-overhead"
-                  value={params.magOverheadMin}
-                  min={0}
-                  max={30}
-                  step={0.5}
-                  onChange={(v) => setParam('magOverheadMin', v)}
-                />
-              </Field>
-              <Field label={t('cp.mag.ground')} unit="min">
-                <NumberInput
-                  className={fieldInput}
-                  testId="mag-ground"
-                  value={params.magGroundMin}
-                  min={0}
-                  max={30}
-                  step={0.5}
-                  onChange={(v) => setParam('magGroundMin', v)}
-                />
-              </Field>
-            </div>
-            <p className="text-xs leading-relaxed text-slate-400">{t('cp.mag.timeHint')}</p>
+            <Help about={t('cp.mag.timeTitle')} text={t('cp.mag.timeHint')} align="end">
+              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+                <Field label={t('cp.mag.lineChange')} unit="s">
+                  <NumberInput
+                    className={fieldInput}
+                    testId="mag-line-change"
+                    value={params.magLineChangeS}
+                    min={0}
+                    max={300}
+                    onChange={(v) => setParam('magLineChangeS', v)}
+                  />
+                </Field>
+                <Field label={t('cp.mag.overhead')} unit="min">
+                  <NumberInput
+                    className={fieldInput}
+                    testId="mag-overhead"
+                    value={params.magOverheadMin}
+                    min={0}
+                    max={30}
+                    step={0.5}
+                    onChange={(v) => setParam('magOverheadMin', v)}
+                  />
+                </Field>
+                <Field label={t('cp.mag.ground')} unit="min">
+                  <NumberInput
+                    className={fieldInput}
+                    testId="mag-ground"
+                    value={params.magGroundMin}
+                    min={0}
+                    max={30}
+                    step={0.5}
+                    onChange={(v) => setParam('magGroundMin', v)}
+                  />
+                </Field>
+              </div>
+            </Help>
             {onExportLineTable && (
               <Button onClick={onExportLineTable} data-testid="mag-line-table">
                 {t('cp.mag.lineTable')}
@@ -2751,7 +2808,12 @@ export default function ControlPanel({
               .join(' · ')}
           >
             <div className="flex flex-col gap-1.5">
-              <GroupLabel>{t('cp.flight.triggerBy')}</GroupLabel>
+              <Help
+                about={t('cp.flight.triggerWaypoint')}
+                text={payload.type === 'camera' ? t('cp.flight.triggerWaypointHint') : null}
+              >
+                <GroupLabel>{t('cp.flight.triggerBy')}</GroupLabel>
+              </Help>
               <Segmented
                 label={t('cp.flight.triggerBy')}
                 value={triggerMode}
@@ -2765,11 +2827,6 @@ export default function ControlPanel({
                     : []),
                 ]}
               />
-              {payload.type === 'camera' && params.triggerMode === 'waypoint' && (
-                <p className="text-xs leading-relaxed text-slate-400">
-                  {t('cp.flight.triggerWaypointHint')}
-                </p>
-              )}
             </div>
             {/* intervalo escrito à mão: metros em Distância e Waypoint, segundos em Tempo */}
             {payload.type === 'camera' && (
@@ -2832,7 +2889,28 @@ export default function ControlPanel({
             {/* só há pontos intermédios com foto por waypoint ou seguimento de terreno */}
             {stopsShown && (
               <div className="flex flex-col gap-1.5">
-                <GroupLabel>{t('cp.flight.stops')}</GroupLabel>
+                <Help
+                  about={t('cp.flight.stops')}
+                  text={
+                    <>
+                      <p>
+                        {t(
+                          stops === 'all' ? 'cp.flight.stopsHintAll' : 'cp.flight.stopsHintCorners',
+                        )}
+                      </p>
+                      <p className="wrap-anywhere">
+                        {t(stops === 'all' ? 'cp.flight.stopsKmzAll' : 'cp.flight.stopsKmzCorners')}{' '}
+                        <span className="font-mono">
+                          {stops === 'all'
+                            ? 'toPointAndStopWithDiscontinuityCurvature'
+                            : 'waypointTurnMode toPointAndPassWithContinuityCurvature, useStraightLine 1'}
+                        </span>
+                      </p>
+                    </>
+                  }
+                >
+                  <GroupLabel>{t('cp.flight.stops')}</GroupLabel>
+                </Help>
                 <Segmented
                   label={t('cp.flight.stops')}
                   value={stops}
@@ -2842,24 +2920,13 @@ export default function ControlPanel({
                     { value: 'all', label: t('cp.flight.stopsAll') },
                   ]}
                 />
-                <p className="text-xs leading-relaxed text-slate-400">
-                  {t(stops === 'all' ? 'cp.flight.stopsHintAll' : 'cp.flight.stopsHintCorners')}
-                </p>
-                <p className="rounded-md border border-slate-800 bg-field px-2 py-1.5 text-[11.5px] leading-relaxed text-slate-400">
-                  {t(stops === 'all' ? 'cp.flight.stopsKmzAll' : 'cp.flight.stopsKmzCorners')}{' '}
-                  <span className="font-mono text-slate-300">
-                    {stops === 'all'
-                      ? 'toPointAndStopWithDiscontinuityCurvature'
-                      : 'waypointTurnMode toPointAndPassWithContinuityCurvature, useStraightLine 1'}
-                  </span>
-                </p>
               </div>
             )}
             <Field
               label={t('cp.flight.gimbalPitch')}
               unit="°"
-              hint={t('cp.flight.gimbalHint')}
-              className="w-full [&>label]:w-40"
+              help={t('cp.flight.gimbalHint')}
+              className="w-full [&_label]:w-40"
             >
               <NumberInput
                 className={fieldInput}
@@ -2872,7 +2939,12 @@ export default function ControlPanel({
             </Field>
             {/* rumo da aeronave: segue a rota, ou fixo (smoothTransition com o mesmo ângulo) */}
             <div className="flex flex-col gap-1.5">
-              <GroupLabel>{t('cp.flight.headingMode')}</GroupLabel>
+              <Help
+                about={t('cp.flight.headingMode')}
+                text={t(headingFixed ? 'cp.flight.headingHintFixed' : 'cp.flight.headingHintRoute')}
+              >
+                <GroupLabel>{t('cp.flight.headingMode')}</GroupLabel>
+              </Help>
               <Segmented
                 label={t('cp.flight.headingMode')}
                 testId="heading-mode"
@@ -2896,9 +2968,6 @@ export default function ControlPanel({
                   />
                 </Field>
               )}
-              <p className="text-xs leading-relaxed text-slate-400">
-                {t(headingFixed ? 'cp.flight.headingHintFixed' : 'cp.flight.headingHintRoute')}
-              </p>
             </div>
           </DrawerGroup>
         )}
@@ -2925,6 +2994,7 @@ export default function ControlPanel({
                     ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
                     : null
                 }
+                help={t('cp.orientation.crosshatchHelp')}
                 checked={params.crosshatch}
                 onChange={(on) => setParam('crosshatch', on)}
               />
@@ -2933,7 +3003,7 @@ export default function ControlPanel({
               <div className="rounded-lg border border-slate-800 bg-sunken p-3">
                 <Switch
                   label={t('cp.orientation.includeNadir')}
-                  description={params.includeNadir ? t('cp.orientation.includeNadirHint') : null}
+                  help={t('cp.orientation.includeNadirHint')}
                   checked={Boolean(params.includeNadir)}
                   onChange={(on) => setParam('includeNadir', on)}
                 />
@@ -2942,7 +3012,7 @@ export default function ControlPanel({
             {!isMag && (
               <Switch
                 label={t('cp.orientation.tieLine')}
-                description={params.tieLine ? t('cp.orientation.tieLineHint') : null}
+                help={t('cp.orientation.tieLineHint')}
                 checked={Boolean(params.tieLine)}
                 onChange={(on) => setParam('tieLine', on)}
               />
@@ -2990,103 +3060,112 @@ export default function ControlPanel({
               </Button>
               <Button onClick={onTilesRestoreAll}>{t('cp.split.restoreAll')}</Button>
             </div>
-            <p className="text-xs leading-relaxed text-slate-400">
-              {split.mode === 'tiles' ? t('cp.split.tilesHintA') : t('cp.split.batteryHintA')}{' '}
-              <strong className="font-medium text-slate-300">{t('cp.split.clickCell')}</strong>{' '}
-              {split.mode === 'tiles' ? t('cp.split.tilesHintB') : t('cp.split.batteryHintB')}
-              {split.mode === 'battery' && !hasBase && ` ${t('cp.split.markBaseHint')}`}
-              {tilesTotal != null && (
-                <>
-                  {' '}
-                  <span className="text-sky-300">
-                    {t(split.mode === 'tiles' ? 'cp.split.cellsGenerated' : 'cp.split.cells', {
-                      n: tilesTotal,
-                    })}
-                  </span>
-                  {t('cp.split.cellsActive', { n: blocks ? blocks.length : 0 })}.
-                </>
-              )}
-            </p>
+            <Help
+              about={t('cards.cells')}
+              text={
+                <p>
+                  {split.mode === 'tiles' ? t('cp.split.tilesHintA') : t('cp.split.batteryHintA')}{' '}
+                  <strong>{t('cp.split.clickCell')}</strong>{' '}
+                  {split.mode === 'tiles' ? t('cp.split.tilesHintB') : t('cp.split.batteryHintB')}
+                </p>
+              }
+            >
+              <p className="text-xs leading-relaxed text-slate-300">
+                {tilesTotal != null && (
+                  <>
+                    <span className="text-sky-300">
+                      {t(split.mode === 'tiles' ? 'cp.split.cellsGenerated' : 'cp.split.cells', {
+                        n: tilesTotal,
+                      })}
+                    </span>
+                    {t('cp.split.cellsActive', { n: blocks ? blocks.length : 0 })}.
+                  </>
+                )}
+                {split.mode === 'battery' && !hasBase && ` ${t('cp.split.markBaseHint')}`}
+              </p>
+            </Help>
           </DrawerGroup>
         )}
       </Drawer>
 
       <Drawer id="extras" n={6} title={t('cards.extras')} {...d.drawer('extras')}>
-        <DrawerGroup
-          title={t('cards.extras.gcp')}
-          part="gcp"
-          summary={gcpConfig.enabled ? `${gcpCount} GCP` : t('cards.extras.gcpOff')}
-        >
-          <Switch
-            label={t('cp.gcp.plan')}
-            checked={gcpConfig.enabled}
-            disabled={!hasRing}
-            onChange={(on) => setGcpConfig({ ...gcpConfig, enabled: on })}
-          />
-          {gcpConfig.enabled && (
-            <>
-              <div className="flex items-end gap-2">
-                <Field label={t('cp.gcp.count')} className="w-40">
-                  <NumberInput
-                    className={fieldInput}
-                    value={gcpConfig.count ?? gcpAutoCount}
-                    min={1}
-                    max={25}
-                    onChange={(v) => setGcpConfig({ ...gcpConfig, count: v })}
-                  />
-                </Field>
-                <button
-                  type="button"
-                  aria-pressed={gcpConfig.count == null}
-                  onClick={() => setGcpConfig({ ...gcpConfig, count: null })}
-                  title={t('cp.gcp.autoTitle', { n: gcpAutoCount })}
-                  className={`${buttonClass('secondary', 'field')} ${
-                    gcpConfig.count == null ? 'border-sky-400/40! bg-sky-400/15 text-sky-300' : ''
-                  }`}
-                >
-                  {t('cp.gcp.auto')}
-                </button>
-              </div>
-              {Object.keys(gcpConfig.manual ?? {}).length > 0 && (
-                <p
-                  className="flex items-center gap-2 text-xs text-slate-400"
-                  data-testid="gcp-manual"
-                >
-                  <span className="flex-1">
-                    {t('cp.gcp.manual', { n: Object.keys(gcpConfig.manual).length })}
-                  </span>
+        {gcpShown && (
+          <DrawerGroup
+            title={t('cards.extras.gcp')}
+            part="gcp"
+            summary={gcpConfig.enabled ? `${gcpCount} GCP` : t('cards.extras.gcpOff')}
+          >
+            <Switch
+              label={t('cp.gcp.plan')}
+              help={t('cp.gcp.hint')}
+              checked={gcpConfig.enabled}
+              disabled={!hasRing}
+              onChange={(on) => setGcpConfig({ ...gcpConfig, enabled: on })}
+            />
+            {gcpConfig.enabled && (
+              <>
+                <div className="flex items-end gap-2">
+                  <Field label={t('cp.gcp.count')} className="w-40">
+                    <NumberInput
+                      className={fieldInput}
+                      value={gcpConfig.count ?? gcpAutoCount}
+                      min={1}
+                      max={25}
+                      onChange={(v) => setGcpConfig({ ...gcpConfig, count: v })}
+                    />
+                  </Field>
                   <button
                     type="button"
-                    onClick={() => setGcpConfig({ ...gcpConfig, manual: {} })}
-                    className={buttonClass('secondary', 'sm')}
+                    aria-pressed={gcpConfig.count == null}
+                    onClick={() => setGcpConfig({ ...gcpConfig, count: null })}
+                    title={t('cp.gcp.autoTitle', { n: gcpAutoCount })}
+                    className={`${buttonClass('secondary', 'field')} ${
+                      gcpConfig.count == null ? 'border-sky-400/40! bg-sky-400/15 text-sky-300' : ''
+                    }`}
                   >
-                    {t('cp.gcp.reset')}
+                    {t('cp.gcp.auto')}
                   </button>
-                </p>
-              )}
-              {gcpInfo && (
-                <p className="text-xs leading-relaxed text-slate-300">
-                  {t('cp.gcp.info', {
-                    count: gcpInfo.count,
-                    ha: gcpInfo.haPerGcp?.toFixed(1),
-                    spacing: Number.isFinite(gcpInfo.minSpacingM)
-                      ? `${Math.round(gcpInfo.minSpacingM)} m`
-                      : '—',
-                  })}
-                </p>
-              )}
-              <Button
-                onClick={onExportGcps}
-                icon={<IconDownload />}
-                size="field"
-                className="w-full"
-              >
-                {t('cp.gcp.export')}
-              </Button>
-              <p className="text-xs leading-relaxed text-slate-400">{t('cp.gcp.hint')}</p>
-            </>
-          )}
-        </DrawerGroup>
+                </div>
+                {Object.keys(gcpConfig.manual ?? {}).length > 0 && (
+                  <p
+                    className="flex items-center gap-2 text-xs text-slate-400"
+                    data-testid="gcp-manual"
+                  >
+                    <span className="flex-1">
+                      {t('cp.gcp.manual', { n: Object.keys(gcpConfig.manual).length })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setGcpConfig({ ...gcpConfig, manual: {} })}
+                      className={buttonClass('secondary', 'sm')}
+                    >
+                      {t('cp.gcp.reset')}
+                    </button>
+                  </p>
+                )}
+                {gcpInfo && (
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    {t('cp.gcp.info', {
+                      count: gcpInfo.count,
+                      ha: gcpInfo.haPerGcp?.toFixed(1),
+                      spacing: Number.isFinite(gcpInfo.minSpacingM)
+                        ? `${Math.round(gcpInfo.minSpacingM)} m`
+                        : '—',
+                    })}
+                  </p>
+                )}
+                <Button
+                  onClick={onExportGcps}
+                  icon={<IconDownload />}
+                  size="field"
+                  className="w-full"
+                >
+                  {t('cp.gcp.export')}
+                </Button>
+              </>
+            )}
+          </DrawerGroup>
+        )}
         <DrawerGroup
           title={t('cards.extras.inspect')}
           part="inspect"
@@ -3294,7 +3373,9 @@ export default function ControlPanel({
                   {t('cp.inspect.crossesZone')}
                 </p>
               )}
-              <p className="text-xs leading-relaxed text-slate-400">{t('cp.inspect.hint')}</p>
+              <Help about={t('cards.extras.inspect')} text={t('cp.inspect.help')}>
+                <p className="text-xs leading-relaxed text-slate-300">{t('cp.inspect.hint')}</p>
+              </Help>
             </div>
           )}
         </DrawerGroup>

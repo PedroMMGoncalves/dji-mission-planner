@@ -9,7 +9,8 @@ import { IconChevronDown, IconChevronRight } from '../Icons.jsx'
  * escondido: os campos guardam o que se estava a escrever. `more`, no fim
  * do conteúdo, é o lugar do «Mais opções» (ver MoreButton). O nome do botão
  * é só o título (o resumo muda com os valores); o resumo e o estado ficam
- * na descrição dele.
+ * na descrição dele. O resumo não se corta: o que não cabe numa linha passa
+ * para a seguinte (#165).
  * @param {{title: any, n?: number|null, summary?: any, summaryOpen?: boolean,
  *   status?: any, open?: boolean, onToggle?: () => void, defaultOpen?: boolean,
  *   more?: any, testId?: string, children?: any}} props
@@ -69,7 +70,7 @@ export function Section({
             {showSummary && (
               <span
                 id={`${id}-summary`}
-                className="mt-0.5 block truncate text-[12.5px] font-normal text-slate-400"
+                className="mt-0.5 block text-[12.5px] font-normal leading-snug text-slate-400 wrap-anywhere"
               >
                 {summary}
               </span>

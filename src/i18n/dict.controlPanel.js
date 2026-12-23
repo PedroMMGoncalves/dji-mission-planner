@@ -106,8 +106,12 @@ export default {
     en: 'No terrain under the points: export becomes available once terrain covers them (it downloads on its own; or import a DTM).',
   },
   'cp.inspect.hint': {
-    pt: 'Missão própria, independente da grelha: rumo e inclinação por ponto, uma foto por ponto marcado. As alturas são relativas ao ponto de descolagem.',
-    en: 'A mission of its own, independent of the grid: per-point heading and pitch, one photo per marked point. Heights are relative to the take-off point.',
+    pt: 'As alturas são relativas ao ponto de descolagem.',
+    en: 'Heights are relative to the take-off point.',
+  },
+  'cp.inspect.help': {
+    pt: 'Missão própria, independente da grelha: rumo e inclinação por ponto, uma foto por ponto marcado.',
+    en: 'A mission of its own, independent of the grid: per-point heading and pitch, one photo per marked point.',
   },
   'cp.terrain.slopeHint': {
     pt: 'Declive médio de {slope}°, a descer para {az}°. Em encostas íngremes, com seguimento do terreno: faixas ao longo das curvas de nível ({lines}°). Mantenha a câmara a nadir: com o rumo da aeronave a seguir a rota, uma câmara oblíqua inclinar-se-ia ao longo da curva de nível, não para a encosta.',
@@ -266,8 +270,12 @@ export default {
     en: 'Perpendicular crosshatch (3D)',
   },
   'cp.orientation.crosshatchHint': {
-    pt: 'Segunda passagem a {deg}°. Duplica o tempo de voo — os blocos por bateria são redimensionados. Sugere-se gimbal a −60°.',
-    en: 'Second pass at {deg}°. Doubles the flight time — the per-battery blocks are resized. A gimbal pitch of −60° is recommended.',
+    pt: 'Segunda passagem a {deg}°.',
+    en: 'Second pass at {deg}°.',
+  },
+  'cp.orientation.crosshatchHelp': {
+    pt: 'Uma segunda passagem, perpendicular à primeira. Duplica o tempo de voo — os blocos por bateria são redimensionados. Sugere-se gimbal a −60°.',
+    en: 'A second pass, perpendicular to the first. Doubles the flight time — the per-battery blocks are resized. A gimbal pitch of −60° is recommended.',
   },
 
   /* ---- Expansão (buffer) ---- */
@@ -326,17 +334,25 @@ export default {
     en: 'The polygon has {n} inner ring(s): holes are excluded from the plan and cannot be edited.',
   },
   'cp.zones.title': { pt: 'Zonas de exclusão', en: 'Exclusion zones' },
+  'cp.zones.help': {
+    pt: 'Cada anel interior do polígono é uma zona (Z1, Z2, … no mapa).',
+    en: 'Each inner ring of the polygon is a zone (Z1, Z2, … on the map).',
+  },
   'cp.zones.hint': {
-    pt: 'Cada anel interior do polígono é uma zona (Z1, Z2, … no mapa). «Não levantar»: as linhas partem-se, mas a aeronave passa por cima dela. «Não sobrevoar»: a rota fica fora dela.',
-    en: 'Each inner ring of the polygon is a zone (Z1, Z2, … on the map). "No survey": lines are split, but the aircraft flies over it. "No overflight": the route stays out of it.',
+    pt: '«Não levantar»: as linhas partem-se, mas a aeronave passa por cima da zona. «Não sobrevoar»: a rota fica fora dela.',
+    en: '"No survey": lines are split, but the aircraft flies over the zone. "No overflight": the route stays out of it.',
   },
   'cp.zones.zone': { pt: 'Zona {n}', en: 'Zone {n}' },
   'cp.zones.survey': { pt: 'Não levantar', en: 'No survey' },
   'cp.zones.nofly': { pt: 'Não sobrevoar', en: 'No overflight' },
   'cp.zones.margin': { pt: 'Distância à zona', en: 'Distance to the zone' },
+  'cp.zones.noflyHelp': {
+    pt: 'As linhas acabam a esta distância mais o prolongamento, e as ligações contornam a zona.',
+    en: 'Lines end at this distance plus the overshoot, and the links go around the zone.',
+  },
   'cp.zones.noflyHint': {
-    pt: 'As linhas acabam a esta distância mais o prolongamento, e as ligações contornam a zona. O contorno só entra na rota com o seguimento de terreno ligado; o trânsito de e para a base não é contornado.',
-    en: 'Lines end at this distance plus the overshoot, and the links go around the zone. The detour only goes into the route with terrain follow on; the transit to and from the base is not routed around it.',
+    pt: 'O contorno só entra na rota com o seguimento de terreno ligado; o trânsito de e para a base não é contornado.',
+    en: 'The detour only goes into the route with terrain follow on; the transit to and from the base is not routed around it.',
   },
   'cp.area.importUseAll': { pt: 'Usar todas as partes como células', en: 'Use all parts as cells' },
   'cp.area.importCrsHint': {
@@ -464,12 +480,20 @@ export default {
   },
   'cp.split.blockLength': { pt: 'Comprimento ao longo das linhas', en: 'Length along the lines' },
   'cp.split.blocksHint': {
-    pt: 'Faixas de {len} m ao longo das linhas ({strips} faixas); as linhas partem-se nos limites, que ficam sobre linhas de controlo voadas dos dois lados. Dentro de cada faixa, cada voo leva as linhas que cabem no tempo útil ({min} min, menos o tempo fixo), com os seus troços de controlo.',
-    en: 'Strips of {len} m along the lines ({strips} strips); lines are cut at the boundaries, which lie on control lines flown from both sides. Within each strip, each flight takes the lines that fit the useful time ({min} min, minus the fixed time), with its control stretches.',
+    pt: 'Faixas de {len} m ao longo das linhas ({strips} faixas). Dentro de cada faixa, cada voo leva as linhas que cabem no tempo útil ({min} min, menos o tempo fixo).',
+    en: 'Strips of {len} m along the lines ({strips} strips). Within each strip, each flight takes the lines that fit the useful time ({min} min, minus the fixed time).',
+  },
+  'cp.split.blocksHelp': {
+    pt: 'As linhas partem-se nos limites das faixas, que ficam sobre linhas de controlo voadas dos dois lados. Cada voo leva também os seus troços de controlo.',
+    en: 'Lines are cut at the strip boundaries, which lie on control lines flown from both sides. Each flight also takes its control stretches.',
   },
   'cp.split.linesHint': {
-    pt: 'Corta a rota no fim de uma linha quando o voo enche o tempo útil da bateria ({min} min, menos o tempo fixo por voo). As linhas ficam inteiras e seguem a ordem do plano.',
-    en: 'Cuts the route at the end of a line when the flight fills the useful battery time ({min} min, minus the fixed time per flight). Lines stay whole and follow the plan order.',
+    pt: 'Corta a rota no fim de uma linha quando o voo enche o tempo útil da bateria ({min} min, menos o tempo fixo por voo).',
+    en: 'Cuts the route at the end of a line when the flight fills the useful battery time ({min} min, minus the fixed time per flight).',
+  },
+  'cp.split.linesHelp': {
+    pt: 'As linhas ficam inteiras e seguem a ordem do plano.',
+    en: 'Lines stay whole and follow the plan order.',
   },
   'cp.acq.rate': { pt: 'Taxa de impulsos', en: 'Pulse rate' },
   'cp.acq.rateOption': { pt: '{khz} kHz', en: '{khz} kHz' },
@@ -482,9 +506,17 @@ export default {
   'cp.acq.photo.25mp': { pt: '25 MP', en: '25 MP' },
   'cp.acq.photo.100mp': { pt: '100 MP', en: '100 MP' },
   'cp.acq.imu': { pt: 'Calibração do IMU na rota', en: 'IMU calibration on the route' },
+  'cp.acq.title': {
+    pt: 'Aquisição do LiDAR',
+    en: 'LiDAR acquisition',
+  },
   'cp.acq.hint': {
-    pt: 'A taxa de impulsos entra na densidade de pontos e fixa a altura máxima recomendada ({agl} m a esta taxa). Os outros campos ficam no projecto e na folha de campo; ainda não se escrevem no KMZ.',
-    en: 'The pulse rate enters the point density and sets the recommended maximum height ({agl} m at this rate). The other fields are kept in the project and the field sheet; they are not yet written to the KMZ.',
+    pt: 'Altura máxima recomendada a esta taxa: {agl} m.',
+    en: 'Recommended maximum height at this rate: {agl} m.',
+  },
+  'cp.acq.help': {
+    pt: 'A taxa de impulsos entra na densidade de pontos e fixa a altura máxima recomendada. Os outros campos ficam no projecto e na folha de campo, e escrevem-se no KMZ.',
+    en: 'The pulse rate enters the point density and sets the recommended maximum height. The other fields are kept in the project and the field sheet, and are written to the KMZ.',
   },
   'cp.mag.specs': { pt: '{desc}.', en: '{desc}.' },
   'cp.mag.standInFlown': {
@@ -558,8 +590,16 @@ export default {
     en: 'Smallest source',
   },
   'cp.mag.proposal': {
-    pt: 'Proposta: {h} m de altura e linhas a {s} m (espaçamento de Reid, 1980; a altura igual à fonte é regra prática). O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, use «Derivadas» ou «Modelação».',
-    en: 'Proposal: {h} m height and lines {s} m apart (spacing from Reid, 1980; height equal to the source is a rule of thumb). The "Map" objective suits a regional map: with lines further apart than the source, an isolated source can fall between two. To detect it, use "Derivatives" or "Modelling".',
+    pt: 'Proposta: {h} m de altura e linhas a {s} m (Reid, 1980).',
+    en: 'Proposal: {h} m height and lines {s} m apart (Reid, 1980).',
+  },
+  'cp.mag.proposalAbout': {
+    pt: 'objectivo e proposta',
+    en: 'objective and proposal',
+  },
+  'cp.mag.proposalHelp': {
+    pt: 'O espaçamento é o de Reid (1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, use «Derivadas» ou «Modelação».',
+    en: 'The spacing is from Reid (1980); height equal to the source is a rule of thumb. The "Map" objective suits a regional map: with lines further apart than the source, an isolated source can fall between two. To detect it, use "Derivatives" or "Modelling".',
   },
   'cp.mag.proposalRaised': {
     pt: 'Proposta: {h} m de altura (o mínimo de voo, acima da fonte pedida) e linhas a {s} m (Reid, 1980).',
@@ -600,6 +640,10 @@ export default {
   'cp.mag.linesUnit': {
     pt: 'linhas',
     en: 'lines',
+  },
+  'cp.mag.controlAbout': {
+    pt: 'linhas de controlo e sobreposição',
+    en: 'control lines and overlap',
   },
   'cp.mag.controlHint': {
     pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
@@ -821,9 +865,17 @@ export default {
     pt: '{hits} de {total} tiles vieram da cache local (as áreas já vistas carregam sem rede).',
     en: '{hits} of {total} tiles came from the local cache (areas seen before load without network).',
   },
+  'cp.terrain.datumTitle': {
+    pt: 'datum vertical',
+    en: 'vertical datum',
+  },
   'cp.terrain.datum': {
-    pt: 'Datum vertical: {datum}. As alturas exportadas são diferenças de cotas da mesma fonte, pelo que um desvio constante do datum se anula.',
-    en: 'Vertical datum: {datum}. Exported heights are differences of elevations from the same source, so a constant datum offset cancels out.',
+    pt: 'Datum vertical: {datum}.',
+    en: 'Vertical datum: {datum}.',
+  },
+  'cp.terrain.datumHelp': {
+    pt: 'As alturas exportadas são diferenças de cotas da mesma fonte, pelo que um desvio constante do datum se anula.',
+    en: 'Exported heights are differences of elevations from the same source, so a constant datum offset cancels out.',
   },
   'cp.terrain.datumOrtho': { pt: 'ortométrico, {model}', en: 'orthometric, {model}' },
   'cp.terrain.datumEllip': { pt: 'ELIPSOIDAL, {model}', en: 'ELLIPSOIDAL, {model}' },

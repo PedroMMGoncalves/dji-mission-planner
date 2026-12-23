@@ -2,6 +2,8 @@
 export default {
   'cards.more': { pt: 'Mais opções', en: 'More options' },
   'cards.moreFor': { pt: 'Mais opções: {title}', en: 'More options: {title}' },
+  // o «?» de um campo ou de um título (ui/Help.jsx)
+  'ui.explain': { pt: 'Explicação: {about}', en: 'Explanation: {about}' },
   'cards.close': { pt: 'Fechar as opções de {title}', en: 'Close the {title} options' },
   'cards.closeTitle': { pt: 'Fechar (Esc)', en: 'Close (Esc)' },
   'cards.panel': { pt: 'Painel da missão', en: 'Mission panel' },
@@ -130,9 +132,17 @@ export default {
     pt: 'Regresso (RTH): {rth} m acima da descolagem · altura de segurança na descolagem: {takeoff} m',
     en: 'Return (RTH): {rth} m above take-off · take-off safety height: {takeoff} m',
   },
+  'safety.heights': {
+    pt: 'alturas de descolagem e de regresso',
+    en: 'take-off and return heights',
+  },
   'safety.rthHint': {
-    pt: 'Escritos no KMZ: sem valor escrito, o RTH fica acima do ponto mais alto da rota (mínimo 100 m); tem de livrar o relevo e os obstáculos no regresso.',
-    en: 'Written in the KMZ: with no typed value, the RTH sits above the highest point of the route (minimum 100 m); it must clear the terrain and obstacles on the way back.',
+    pt: 'Tem de livrar o relevo e os obstáculos no regresso.',
+    en: 'It must clear the terrain and obstacles on the way back.',
+  },
+  'safety.rthHelp': {
+    pt: 'Escritos no KMZ: sem valor escrito, o RTH fica acima do ponto mais alto da rota (mínimo 100 m).',
+    en: 'Written in the KMZ: with no typed value, the RTH sits above the highest point of the route (minimum 100 m).',
   },
   // versão do WPML (namespace dos dois ficheiros; WPML_VERSIONS, src/utils/exporters.js)
   'safety.wpmlVersion': { pt: 'Versão do WPML', en: 'WPML version' },
@@ -199,6 +209,22 @@ export default {
     en: 'Cells and square orientation',
   },
   'cards.sensorKind': { pt: 'Tipo de sensor', en: 'Sensor type' },
+  'cards.project': {
+    pt: 'guardar o projecto',
+    en: 'saving the project',
+  },
+  'cards.areaHow': {
+    pt: 'desenhar e editar a área',
+    en: 'drawing and editing the area',
+  },
+  'cards.flightsTable': {
+    pt: 'Voos da divisão',
+    en: 'Flights of the split',
+  },
+  'cards.extras.summaryNoGcp': {
+    pt: 'Pontos de inspecção: {n}',
+    en: 'Inspection points: {n}',
+  },
   'cards.extras.gcp': { pt: 'Pontos de apoio (GCP)', en: 'Ground control points (GCP)' },
   'cards.extras.inspect': { pt: 'Pontos de inspecção', en: 'Inspection points' },
   // a tabela dos voos da divisão

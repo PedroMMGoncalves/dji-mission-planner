@@ -5,6 +5,7 @@ import { IconClose } from './Icons.jsx'
 import { Icon } from './MapOverlay.jsx'
 import { Hint, signedText } from './ModePanel.jsx'
 import { fieldBox, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import { MAX_SHOTS, SHOT_UP_MARGIN_DEG, shotPitches } from '../mission/gimbal.js'
 
 /**
@@ -33,9 +34,14 @@ export default function ShotPitches({
   const nextAngle = [0, -90, -30, 15, -60, hi].find((a) => a >= lo && a <= hi && !list.includes(a))
   return (
     <div className="flex flex-col gap-2" data-testid={testId}>
-      <span id={titleId} className="text-xs text-slate-400">
-        {t('shots.title')}
-      </span>
+      <Help
+        about={t('shots.title')}
+        text={t('shots.help', { max: Number.isFinite(range?.max) ? signedText(range.max) : '—' })}
+      >
+        <span id={titleId} className="block text-xs text-slate-400">
+          {t('shots.title')}
+        </span>
+      </Help>
       <div role="group" aria-labelledby={titleId} className="grid grid-cols-2 gap-2">
         {list.map((p, i) => (
           <div key={i} className="flex min-w-0 items-center gap-1">
@@ -89,7 +95,6 @@ export default function ShotPitches({
         {t(levels ? 'shots.hintLevels' : 'shots.hint', {
           lo: signedText(lo),
           hi: signedText(hi),
-          max: Number.isFinite(range?.max) ? signedText(range.max) : '—',
           n: MAX_SHOTS,
           k: list.length,
         })}

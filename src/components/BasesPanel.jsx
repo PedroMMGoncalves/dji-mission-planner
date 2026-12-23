@@ -7,6 +7,7 @@ import { eyeText, viewCaveatText, viewTerrainText } from './BaseFieldSheets.jsx'
 import { SelectBox } from './Cards.jsx'
 import { buttonClass } from './ui/Button.jsx'
 import { fieldBox, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import { Switch } from './ui/Switch.jsx'
 
 /**
@@ -199,27 +200,36 @@ export default function BasesPanel({
         </div>
       )}
 
-      <p className="text-xs leading-relaxed text-slate-400">{info}</p>
+      {/* como passar blocos a uma base: atrás do «?» enquanto nenhuma está
+          escolhida; com uma escolhida, o que os cliques fazem fica à vista */}
+      {rows.length > 0 && hasBlocks && !assignMode ? (
+        <Help
+          about={t('bases.gather')}
+          text={
+            <p data-testid="bases-click-hint" data-assign="off">
+              {t('bases.clickAssignOff')}
+            </p>
+          }
+        >
+          <p className="text-xs leading-relaxed text-slate-400">{info}</p>
+        </Help>
+      ) : (
+        <p className="text-xs leading-relaxed text-slate-400">{info}</p>
+      )}
 
       {rows.length === 0 && (
         <p className="text-xs leading-relaxed text-slate-400">{t('bases.none')}</p>
       )}
 
-      {rows.length > 0 && hasBlocks && (
+      {rows.length > 0 && hasBlocks && assignMode && (
         <p
           data-testid="bases-click-hint"
-          data-assign={assignMode ? 'on' : 'off'}
-          className={`text-xs leading-relaxed ${
-            assignMode
-              ? 'rounded-lg border border-[#1D3A55] bg-[#0B1D2E] px-3 py-2 text-[#C9E6F7]'
-              : 'text-slate-400'
-          }`}
+          data-assign="on"
+          className="rounded-lg border border-[#1D3A55] bg-[#0B1D2E] px-3 py-2 text-xs leading-relaxed text-[#C9E6F7]"
         >
-          {assignMode
-            ? t('bases.clickAssignOn', {
-                label: rows.find((r) => r.id === selectedBaseId)?.label ?? '',
-              })
-            : t('bases.clickAssignOff')}
+          {t('bases.clickAssignOn', {
+            label: rows.find((r) => r.id === selectedBaseId)?.label ?? '',
+          })}
         </p>
       )}
 
@@ -340,7 +350,12 @@ export function FlightExports({
   return (
     <div data-testid="flight-exports" className="flex flex-col gap-2">
       {/* o nome a que as dicas do cabeçalho, a ajuda e o manual se referem */}
-      <h4 className="text-[13.5px] font-semibold text-slate-100">{t('bases.export.title')}</h4>
+      <Help
+        about={t('bases.export.title')}
+        text={t('bases.export.names', { example: files[0].file })}
+      >
+        <h4 className="text-[13.5px] font-semibold text-slate-100">{t('bases.export.title')}</h4>
+      </Help>
       <div role="group" aria-labelledby="flight-exports-kmz" className={group}>
         <p id="flight-exports-kmz" className={groupTitle}>
           {t('bases.export.kmzGroup')}
@@ -403,9 +418,6 @@ export function FlightExports({
           </button>
         </div>
       </div>
-      <p className="px-0.5 text-xs leading-relaxed text-slate-400">
-        {t('bases.export.names', { example: files[0].file })}
-      </p>
       {(onExportKmlAll || kmlByBase || onExportKml) && (
         <div role="group" aria-labelledby="flight-exports-kml" className={group}>
           <p id="flight-exports-kml" className={groupTitle}>
@@ -467,10 +479,15 @@ export function ViewshedBox({
       data-testid="viewshed-box"
       className="flex shrink-0 flex-col gap-2.5 rounded-[9px] border border-slate-800 bg-sunken p-3"
     >
-      <h4 className="text-[13.5px] font-semibold text-slate-100">{t('bases.view.title')}</h4>
+      <Help
+        about={t('bases.view.title')}
+        text={[t('bases.view.point'), t('bases.view.radioRule')].join(' ')}
+      >
+        <h4 className="text-[13.5px] font-semibold text-slate-100">{t('bases.view.title')}</h4>
+      </Help>
       <Switch
         label={t('bases.view.layer')}
-        title={t('bases.view.layerTitle')}
+        help={t('bases.view.layerTitle')}
         checked={layerOn}
         onChange={onLayer}
         testId="viewshed-toggle"
@@ -510,9 +527,7 @@ export function ViewshedBox({
         <p data-testid="viewshed-terrain" className="text-xs leading-relaxed text-slate-300">
           {t('bases.view.model', { model: viewTerrainText(t, terrain) })}
           {running ? ` ${t('bases.view.pending')}` : ''}{' '}
-          <span className="text-slate-400">
-            {viewCaveatText(t, terrain)} {t('bases.view.point')} {t('bases.view.radioRule')}
-          </span>
+          <span className="text-slate-400">{viewCaveatText(t, terrain)}</span>
         </p>
       )}
     </div>

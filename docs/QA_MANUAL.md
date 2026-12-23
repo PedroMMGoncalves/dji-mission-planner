@@ -444,6 +444,12 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   botão que a abriu; o foco entra na gaveta e volta a esse botão ao fechar
   (✕ ou Escape); um valor mudado numa gaveta fica depois de a fechar e
   reabrir.
+- ☐ Num tablet, em cada modo: carregar num «?» de cada cartão, com o dedo e
+  com o teclado (Tab e Enter), e voltar a carregar.
+  **Esperado:** a explicação abre por baixo do campo e volta a fechar; os
+  avisos, os estados, os valores da missão e as alturas relativas à
+  descolagem estão à vista sem se abrir nada; nenhum resumo de cartão está
+  cortado.
 - ☐ Cartão 5 com várias bases: a tabela (base, voos, zona, cota); carregar
   numa linha; depois escolher outra base no mapa.
   **Esperado:** o detalhe abre na linha, à vista no painel (raio da zona,

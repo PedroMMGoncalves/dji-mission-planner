@@ -18,6 +18,7 @@ import {
 import { IconChevronDown, IconClose } from './Icons.jsx'
 import NumberInput from './NumberInput.jsx'
 import { Field, fieldBox, fieldInput } from './ui/Field.jsx'
+import { Help } from './ui/Help.jsx'
 import { PanelCollapseButton } from './ui/PanelCollapse.jsx'
 import { Section } from './ui/Section.jsx'
 
@@ -441,7 +442,10 @@ export function SubSection({
               {title}
             </span>
             {summary && (
-              <span id={`${id}-summary`} className="mt-0.5 block truncate text-xs text-slate-400">
+              <span
+                id={`${id}-summary`}
+                className="mt-0.5 block text-xs leading-snug text-slate-400 wrap-anywhere"
+              >
                 {summary}
               </span>
             )}
@@ -503,7 +507,12 @@ export function SafetyActions({ safety, onChange }) {
   const stopped = s.exitOnRCLost === 'executeLostAction'
   return (
     <div data-testid="safety-actions" className="flex flex-col gap-3">
-      <Field label={t('safety.finish')} unit={<SelectChevron />} hint={t('safety.finishHint')}>
+      <Field
+        label={t('safety.finish')}
+        unit={<SelectChevron />}
+        help={t('safety.finishHint')}
+        helpAlign="top"
+      >
         <select
           data-testid="safety-finish"
           value={s.finishAction}
@@ -520,11 +529,12 @@ export function SafetyActions({ safety, onChange }) {
       <Field
         label={t('safety.rcLost')}
         unit={<SelectChevron />}
+        // continuar sem comando é um aviso: fica à vista
         hint={
-          <span className={stopped ? '' : 'text-amber-300'}>
-            {t(stopped ? 'safety.rcLostHint' : 'safety.rcLostContinueHint')}
-          </span>
+          stopped ? null : <span className="text-amber-300">{t('safety.rcLostContinueHint')}</span>
         }
+        help={t('safety.rcLostHint')}
+        helpAlign="top"
       >
         <select
           data-testid="safety-rc-lost"
@@ -542,7 +552,8 @@ export function SafetyActions({ safety, onChange }) {
       <Field
         label={t('safety.rcLostAction')}
         unit={<SelectChevron />}
-        hint={t('safety.rcLostActionHint')}
+        help={t('safety.rcLostActionHint')}
+        helpAlign="top"
       >
         <select
           data-testid="safety-rc-action"
@@ -559,34 +570,35 @@ export function SafetyActions({ safety, onChange }) {
         </select>
       </Field>
       {/* alturas escritas no missionConfig: vazio = automática */}
-      <div className="grid grid-cols-2 items-end gap-3">
-        <Field label={t('safety.takeoffHeight')} unit="m">
-          <NumberInput
-            testId="safety-takeoff-height"
-            className={fieldInput}
-            allowEmpty
-            value={s.takeOffSecurityHeightM ?? null}
-            placeholder={String(DEFAULT_TAKEOFF_SECURITY_HEIGHT_M)}
-            min={MIN_TAKEOFF_SECURITY_HEIGHT_M}
-            max={MAX_TAKEOFF_SECURITY_HEIGHT_M}
-            onChange={(v) => set('takeOffSecurityHeightM', v)}
-          />
-        </Field>
-        <Field label={t('safety.rthHeight')} unit="m">
-          <NumberInput
-            testId="safety-rth-height"
-            className={fieldInput}
-            allowEmpty
-            value={s.rthHeightM ?? null}
-            placeholder={t('safety.auto')}
-            min={MIN_RTH_HEIGHT_M}
-            max={MAX_RTH_HEIGHT_M}
-            step={5}
-            onChange={(v) => set('rthHeightM', v)}
-          />
-        </Field>
-      </div>
-      <p className="text-xs leading-relaxed text-slate-400">{t('safety.heightsHint')}</p>
+      <Help about={t('safety.heights')} text={t('safety.heightsHint')} align="end">
+        <div className="grid grid-cols-2 items-end gap-3">
+          <Field label={t('safety.takeoffHeight')} unit="m">
+            <NumberInput
+              testId="safety-takeoff-height"
+              className={fieldInput}
+              allowEmpty
+              value={s.takeOffSecurityHeightM ?? null}
+              placeholder={String(DEFAULT_TAKEOFF_SECURITY_HEIGHT_M)}
+              min={MIN_TAKEOFF_SECURITY_HEIGHT_M}
+              max={MAX_TAKEOFF_SECURITY_HEIGHT_M}
+              onChange={(v) => set('takeOffSecurityHeightM', v)}
+            />
+          </Field>
+          <Field label={t('safety.rthHeight')} unit="m">
+            <NumberInput
+              testId="safety-rth-height"
+              className={fieldInput}
+              allowEmpty
+              value={s.rthHeightM ?? null}
+              placeholder={t('safety.auto')}
+              min={MIN_RTH_HEIGHT_M}
+              max={MAX_RTH_HEIGHT_M}
+              step={5}
+              onChange={(v) => set('rthHeightM', v)}
+            />
+          </Field>
+        </div>
+      </Help>
     </div>
   )
 }
@@ -604,7 +616,8 @@ export function WpmlVersionField({ value, onChange }) {
       <Field
         label={t('safety.wpmlVersion')}
         unit={<SelectChevron />}
-        hint={t('safety.wpmlVersionHint')}
+        help={t('safety.wpmlVersionHint')}
+        helpAlign="top"
       >
         <select
           data-testid="wpml-version"
@@ -631,9 +644,11 @@ export function RthLine({ info }) {
   const t = useT()
   if (!info) return null
   return (
-    <p data-testid="safety-rth" className="text-[12.5px] leading-relaxed text-slate-200">
-      {t('safety.rth', { rth: rthRangeLabel(info), takeoff: info.takeoffM })}
-      <span className="mt-0.5 block text-xs text-slate-400">{t('safety.rthHint')}</span>
-    </p>
+    <Help about={t('safety.rthHeight')} text={t('safety.rthHelp')}>
+      <p data-testid="safety-rth" className="text-[12.5px] leading-relaxed text-slate-200">
+        {t('safety.rth', { rth: rthRangeLabel(info), takeoff: info.takeoffM })}
+        <span className="mt-0.5 block text-xs text-slate-400">{t('safety.rthHint')}</span>
+      </p>
+    </Help>
   )
 }

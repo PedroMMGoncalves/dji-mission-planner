@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Help } from './Help.jsx'
 
 /**
  * Controlo segmentado do desenho: botões lado a lado numa calha, o
@@ -7,7 +8,8 @@ import { useId } from 'react'
  * as outras escolhem `value` com `onChange`. `columns` dá as colunas da
  * grelha (classes, ex.: «grid-cols-2 lg:grid-cols-4»). Com `caption`, o
  * nome do grupo fica à vista, por cima da calha (e nomeia-o); `after` fica
- * à direita dela (o desenho do lado do voo da face).
+ * à direita dela (o desenho do lado do voo da face). `help`, com `caption`,
+ * é a explicação fixa, atrás de um «?» ao lado do nome (ui/Help.jsx).
  */
 
 // classes inteiras, para o Tailwind as encontrar
@@ -43,7 +45,7 @@ const TONE = {
  * @param {{label: string, options: SegmentedOption[], value?: any,
  *   onChange?: (value: any) => void, columns?: string, tone?: 'sky'|'emerald',
  *   title?: string, testId?: string, className?: string, caption?: boolean,
- *   after?: any}} props
+ *   after?: any, help?: any}} props
  */
 export function Segmented({
   label,
@@ -57,6 +59,7 @@ export function Segmented({
   className = '',
   caption = false,
   after = null,
+  help = null,
 }) {
   const id = useId()
   const c = TONE[tone] ?? TONE.sky
@@ -66,6 +69,7 @@ export function Segmented({
       role="group"
       aria-label={caption ? undefined : label}
       aria-labelledby={caption ? `${id}-caption` : undefined}
+      aria-describedby={caption && help ? `${id}-help` : undefined}
       title={title}
       data-testid={testId}
       className={`grid gap-1 rounded-[9px] p-[3px] ${c.rail} ${cols} ${
@@ -98,9 +102,11 @@ export function Segmented({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {caption && (
-        <span id={`${id}-caption`} className="text-xs text-slate-400">
-          {label}
-        </span>
+        <Help about={label} text={help} id={`${id}-help`}>
+          <span id={`${id}-caption`} className="block text-xs text-slate-400">
+            {label}
+          </span>
+        </Help>
       )}
       {after ? (
         <div className="flex items-center gap-3">

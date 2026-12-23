@@ -41,6 +41,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A «Geofísica» tem os seus passos**: área, relevo, objectivo,
   calibração, base e exportar.
 
+### Alterado (painéis, #164, #165)
+
+- **As explicações passam para um «?»** ao lado do campo ou do título, na
+  Área, na Geofísica, nos outros modos e no painel do dia. Abre com o rato,
+  o dedo ou o teclado, por baixo do campo, e é também a descrição do
+  controlo para o leitor de ecrã. Ficam à vista os avisos, os erros, os
+  estados, os valores desta missão e o que é de segurança (alturas relativas
+  à descolagem, posição do payload, folga do RTH).
+- **Os resumos dos cartões já não se cortam**: passam para a linha seguinte.
+- **A Geofísica deixa de oferecer pontos de apoio (GCP)**. Num projecto que
+  já os tenha continuam nos «Extras», para os exportar ou desligar.
+- A explicação dos modos de aquisição da L3 dizia que o varrimento, os
+  retornos e as fotos não se escreviam no KMZ; escrevem-se desde o #150.
+
 ### Alterado (Geofísica, #161)
 
 - **O cartão 3 da Geofísica começa pelo objectivo** e pela fonte mais
