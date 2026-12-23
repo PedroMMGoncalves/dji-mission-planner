@@ -2638,7 +2638,7 @@ await scenario('area-kml-pilot2-um-poligono', async () => {
 
 // Zonas de exclusão (#86): por omissão a zona é «não levantar» e a rota
 // atravessa-a; marcada «não sobrevoar», com o seguimento de terreno, nenhum
-// troço do KMZ a cruza, e sem ele o preflight diz porquê.
+// troço do KMZ a cruza, e sem ele a ordem das faixas passa ao lado.
 await scenario('zonas-nao-sobrevoar', async () => {
   const ficheiro = join(OUT, 'area-com-zona.geojson')
   const zona = [toLL(1200, 800), toLL(1600, 800), toLL(1600, 1200), toLL(1200, 1200)]
@@ -2708,18 +2708,21 @@ await scenario('zonas-nao-sobrevoar', async () => {
     !/A rota cruza uma zona|The route crosses a no-overflight/.test(lista),
   )
   await page.keyboard.press('Escape')
-  // sem seguimento de terreno as ligações não contornam: bloqueia e diz porquê
+  // sem seguimento de terreno as ligações não se desviam, mas a ordem das faixas
+  // já passa ao lado da zona (#186): não há nada a bloquear por ela
   await abrirNoPainel(page, 'voo')
   await label(page, TF).uncheck()
   await page.waitForTimeout(1500)
   if ((await page.getByTestId('preflight-list').count()) === 0)
     await page.getByTestId('preflight-pill').click()
+  await abrirNotas(page)
   const semTf = await page.getByTestId('preflight-list').innerText()
   check(
-    'zonas: sem seguimento de terreno o preflight bloqueia e manda ligá-lo',
-    /só contornam a zona com o seguimento de terreno|only go around the zone with terrain follow/.test(
-      semTf,
-    ),
+    'zonas: sem seguimento de terreno a rota também não cruza a zona, e o preflight di-lo',
+    /zona\(s\) a não sobrevoar|no-overflight zone\(s\)/.test(semTf) &&
+      !/só contornam a zona com o seguimento de terreno|only go around the zone with terrain follow/.test(
+        semTf,
+      ),
     semTf.slice(0, 200),
   )
   check('zonas: sem erros de página', errors.length === 0, errors.join(' | '))

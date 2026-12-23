@@ -1,6 +1,6 @@
 import * as turf from '@turf/turf'
 import { sensorCaps } from '../data/sensorTypes.js'
-import { STRIP_OVERLAP_EPS_M, decomposeCells, orderCells } from './gridRoute.js'
+import { findRegions, routeRegions } from './sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 
 /**
@@ -896,6 +896,32 @@ function extremeVertices(feature, axis) {
   return out
 }
 
+/**
+ * Teste de ponto dentro de um Polygon ou MultiPolygon (par-ímpar sobre todos os
+ * anéis), com as arestas numa lista plana: a rota das faixas pergunta dezenas de
+ * milhares de vezes, e o do Turf levava um segundo com muitos buracos.
+ */
+function insideTester(feature) {
+  const g = feature.geometry
+  const edges = []
+  for (const rings of g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates])
+    for (const r of rings)
+      for (let i = 0; i + 1 < r.length; i++)
+        if (r[i][1] !== r[i + 1][1]) edges.push(r[i][0], r[i][1], r[i + 1][0], r[i + 1][1])
+  const e = Float64Array.from(edges)
+  return (x, y) => {
+    let inside = false
+    for (let i = 0; i < e.length; i += 4) {
+      if (e[i + 1] > y === e[i + 3] > y) continue
+      if (x < e[i] + ((y - e[i + 1]) * (e[i + 2] - e[i])) / (e[i + 3] - e[i + 1])) inside = !inside
+    }
+    return inside
+  }
+}
+
+/** Troços de linhas seguidas que se sobrepõem menos do que isto (m) não estão ligados (sweepRoute.js). */
+export const MIN_STRIP_OVERLAP_M = 1e-6
+
 /** Afasta cada valor de qualquer `avoid` a menos de `eps`, somando `delta`. */
 /** Limites do processamento dos dados magnéticos para os cruzamentos (#91):
  * linhas com menos de 100 m úteis são recusadas, um troço de controlo tem de
@@ -1130,7 +1156,7 @@ export function computeAlignment(outlineRing, spacingM, angleDeg, holes = null) 
  *    com turf.booleanPointInPolygon para reter apenas os troços interiores
  *    (funciona também com polígonos côncavos → várias faixas por linha).
  * 5. Ordena as passagens com decomposição celular boustrophedon (Choset &
- *    Pignon 1998; ver gridRoute.js): strips contíguas viram células visitadas
+ *    Pignon 1998; ver sweepRoute.js): strips contíguas viram células visitadas
  *    em ordem de grafo, cada célula em ziguezague — num polígono convexo é a
  *    serpentina clássica; num côncavo as ligações nunca atravessam os vãos.
  * 6. Roda tudo de volta pelo ângulo simétrico, em torno do mesmo pivô.
@@ -1364,23 +1390,26 @@ export function generateFlightLines(ring, options) {
   if (rows.every(([, segs]) => segs.length === 0)) return null
 
   // 5) Ordenação côncava-segura (T3.1): decomposição celular boustrophedon
-  //    (ver gridRoute.js). As strips contíguas viram células; a rota visita
+  //    (ver sweepRoute.js). As strips contíguas viram células; a rota visita
   //    as células em ordem de grafo, pelo que as ligações entre passagens
-  //    seguem a "espinha" da área e nunca atravessam um vão. Num polígono
-  //    convexo o resultado é exatamente a serpentina antiga.
+  //    ficam dentro da área sempre que há por onde, e são as mais curtas.
   const midLatRot = (minY + maxY) / 2
   const side = mirror ? -1 : 1
-  const { cells, adjacency } = decomposeCells(
+  const regions = findRegions(
     mirror ? rows.map(([y, segs]) => [y, segs.map(([xa, xb]) => [-xb, -xa]).reverse()]) : rows,
-    STRIP_OVERLAP_EPS_M / metersPerDegLon(midLatRot),
+    { minOverlap: MIN_STRIP_OVERLAP_M / metersPerDegLon(midLatRot) },
   )
   // as ligações entre células têm de ficar dentro da área (M2-G3); com 1 m
   // de folga, porque os extremos das faixas estão exactamente na fronteira
   // e uma ligação ao longo dela é legítima
-  const linkArea = turf.buffer(rotated, 1, { units: 'meters' }) ?? rotated
-  const routePts = orderCells(cells, adjacency, metersPerDegLon(midLatRot) / M_PER_DEG_LAT, (p) =>
-    turf.booleanPointInPolygon(turf.point([side * p[0], p[1]]), linkArea),
-  ).map((p) => (mirror ? [-p[0], p[1]] : p))
+  const linkArea = insideTester(turf.buffer(rotated, 1, { units: 'meters' }) ?? rotated)
+  const routePts = routeRegions(regions, {
+    xScale: metersPerDegLon(midLatRot) / M_PER_DEG_LAT,
+    inside: ([x, y]) => linkArea(side * x, y),
+  }).flatMap(({ y, from, to }) => [
+    [side * from, y],
+    [side * to, y],
+  ])
 
   // Overshoot (T2.2): cada passagem é prolongada nos dois extremos ao longo
   // da direção de voo, já com o sentido escolhido pela rota — as viragens

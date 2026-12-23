@@ -23,11 +23,12 @@ import {
   CONTROL_SEP_M,
   controlHits,
   extraControlColumns,
+  MIN_STRIP_OVERLAP_M,
   shortDistM,
   splitIntoBlocks,
   stripRouteStats,
 } from '../utils/geo.js'
-import { decomposeCells, orderCells, STRIP_OVERLAP_EPS_M } from '../utils/gridRoute.js'
+import { findRegions, routeRegions } from '../utils/sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { flightGroups, lineTable, pickReferenceLine } from './magnetometer.js'
 
@@ -430,7 +431,7 @@ export function cutIntoStrips(
   }
 
   for (const list of byStrip)
-    for (const part of routeStrip(list, spacingW, plan.area, at)) {
+    for (const part of routeStrip(list, spacingW)) {
       const from = cal + pieces.length
       pieces.push(...part)
       strips.push({
@@ -527,81 +528,43 @@ function rowsOf(lanes, spacingW) {
 }
 
 /**
- * A ordem de voo dos pedaços de uma faixa, com a decomposição em células do
- * plano (gridRoute.js) sobre os pedaços: a ordem do plano inteiro, cortada,
+ * A ordem de voo dos pedaços de uma faixa, com a decomposição em regiões do
+ * plano (sweepRoute.js) sobre os pedaços: a ordem do plano inteiro, cortada,
  * dava ligações a atravessar a faixa e linhas seguidas no mesmo sentido.
  * Devolve uma lista de segmentos por parte: as partes a mais de PART_GAP_M
  * uma da outra não partilham voos.
  */
-function routeStrip(list, spacingW, area, at) {
+function routeStrip(list, spacingW) {
   if (list.length === 0) return []
   const lanes = lanesOf(list)
   const rows = rowsOf(lanes, spacingW)
-  const { cells, adjacency } = decomposeCells(rows, STRIP_OVERLAP_EPS_M)
-  // partes: células ligadas, ou a menos de PART_GAP_M
-  const box = cells.map((c) => [
-    Math.min(...c.map((s) => s[1])),
-    c[0][0],
-    Math.max(...c.map((s) => s[2])),
-    c[c.length - 1][0],
+  const regions = findRegions(rows, { minOverlap: MIN_STRIP_OVERLAP_M })
+  // partes: regiões ligadas, ou a menos de PART_GAP_M
+  const box = regions.map(({ passes }) => [
+    Math.min(...passes.map((p) => p.x0)),
+    passes[0].y,
+    Math.max(...passes.map((p) => p.x1)),
+    passes[passes.length - 1].y,
   ])
   const gap = (a, b) =>
     Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]))
-  const part = cells.map((_, i) => i)
+  const part = regions.map((_, i) => i)
   const find = (i) => (part[i] === i ? i : (part[i] = find(part[i])))
-  cells.forEach((_, i) => {
+  regions.forEach((_, i) => {
     for (let j = 0; j < i; j++)
-      if (adjacency[i].has(j) || gap(box[i], box[j]) <= PART_GAP_M) part[find(i)] = find(j)
+      if (regions[i].touches.has(j) || gap(box[i], box[j]) <= PART_GAP_M) part[find(i)] = find(j)
   })
   const groups = new Map()
-  cells.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]))
-  // numa área côncava as ligações ficam dentro dela, se puderem
-  const grown = /** @type {any} */ (
-    cells.length > 1 && area ? turf.buffer(area, 1, { units: 'meters' }) : null
-  )
-  const inside = grown ? (p) => turf.booleanPointInPolygon(at(p[0], p[1]), grown) : null
+  regions.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]))
   const byKey = new Map(list.map((p) => [`${p.lo}|${laneW(lanes, p)}`, p]))
   return [...groups.values()].map((ids) => {
-    const local = new Map(ids.map((id, i) => [id, i]))
-    const own = ids.map((id) => cells[id])
-    const links = ids.map((id) => new Set([...adjacency[id]].map((n) => local.get(n))))
-    // com poucas células experimentam-se todas as ordens: a do grafo deixava
-    // para o fim uma célula ao lado da primeira, a 2 km da última
-    let order = null
-    if (own.length > 2 && own.length <= 5) {
-      let best = linkLength(orderCells(own, links)) - 1
-      for (const p of permutations(own.map((_, i) => i))) {
-        const len = linkLength(orderCells(own, links, 1, null, p))
-        if (len < best) {
-          best = len
-          order = p
-        }
-      }
-    }
-    const pts = orderCells(own, links, 1, inside, order)
-    const out = []
-    for (let i = 0; i + 1 < pts.length; i += 2) {
-      const dir = pts[i + 1][0] >= pts[i][0] ? 1 : -1
-      const p = byKey.get(`${Math.min(pts[i][0], pts[i + 1][0])}|${pts[i][1]}`)
-      out.push(p.dir === dir ? p.seg : [p.seg[1], p.seg[0]])
-    }
-    return out
+    // só pelo comprimento: evitar cada saída da área dava ligações de quilómetros
+    // a meio de um voo, e uma faixa já é estreita
+    return routeRegions(ids.map((id) => regions[id])).map(({ y, from, to }) => {
+      const p = byKey.get(`${Math.min(from, to)}|${y}`)
+      return p.dir === (to >= from ? 1 : -1) ? p.seg : [p.seg[1], p.seg[0]]
+    })
   })
-}
-
-/** O comprimento das ligações de uma rota de orderCells (dois pontos por linha). */
-function linkLength(pts) {
-  let sum = 0
-  for (let i = 2; i < pts.length; i += 2)
-    sum += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
-  return sum
-}
-
-function permutations(list) {
-  if (list.length < 2) return [list]
-  return list.flatMap((x, i) =>
-    permutations([...list.slice(0, i), ...list.slice(i + 1)]).map((r) => [x, ...r]),
-  )
 }
 
 const laneW = (lanes, p) => lanes.find((l) => l.items.includes(p)).w
