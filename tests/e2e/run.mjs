@@ -2338,6 +2338,14 @@ await scenario('mdt-importado-acompanha-a-geometria', async () => {
   await modo(page, /^Área$|^Area$/)
   // a fonte do relevo diz-se na secção «Área e relevo»
   await abrirNoPainel(page, 'area')
+  // de volta à área, o ficheiro volta a recortar-se: espera por ele
+  await page
+    .waitForFunction(
+      () => /MDT local grande\.tif|local DTM grande\.tif/.test(document.body.textContent),
+      null,
+      { timeout: 20000 },
+    )
+    .catch(() => {})
   check(
     'mdt: a fonte continua a ser o ficheiro importado, não o relevo global',
     /MDT local grande\.tif|local DTM grande\.tif/.test(await bodyText(page)),
