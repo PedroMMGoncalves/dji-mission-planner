@@ -46,6 +46,8 @@ export default {
   'mp.followTerrain': { pt: 'Seguir terreno', en: 'Follow terrain' },
   'mp.base': { pt: 'Base {label}', en: 'Base {label}' },
   'mp.takeoffSafety': { pt: 'Descolagem e segurança', en: 'Take-off and safety' },
+  // o mesmo cartão no corredor e no circular, que não têm a escolha da descolagem
+  'mp.returnSafety': { pt: 'Regresso e segurança', en: 'Return and safety' },
   'mp.tile.photosMulti': { pt: '{n} pontos × {k}', en: '{n} points × {k}' },
   'mp.tile.photosOne': { pt: '1 por ponto', en: '1 per point' },
   'mp.tile.speed': { pt: 'a {v} m/s', en: 'at {v} m/s' },
@@ -191,6 +193,7 @@ export default {
     en: 'Corners only stops at the end of each run and flies through photo points and bends. At every waypoint stops at each one, and the estimated time counts the stops.',
   },
   'co.flight.own': { pt: 'Próprias', en: 'Own' },
+  'co.flight.area': { pt: 'Da Área', en: 'From Area' },
   'co.flight.byDistance': { pt: 'por distância', en: 'by distance' },
   'co.flight.byWaypoint': { pt: 'por waypoint', en: 'per waypoint' },
   'co.terrain.title': { pt: 'Relevo', en: 'Terrain' },
@@ -659,8 +662,8 @@ export default {
   'ci.area.shared': { pt: 'Polígono partilhado', en: 'Shared polygon' },
   'ci.area.tab': { pt: 'separador Área', en: 'Area tab' },
   'ci.area.sharedHint': {
-    pt: 'Mover, editar vértices e importar fazem-se no separador Área.',
-    en: 'Moving, vertex editing and import are done in the Area tab.',
+    pt: 'É o mesmo polígono: movê-lo ou editar os vértices aqui muda também a missão de área. Importar faz-se no separador Área.',
+    en: 'It is the same polygon: moving it or editing its vertices here also changes the area mission. Import is done in the Area tab.',
   },
   'ci.area.summary': { pt: '{ha} ha · polígono da Área', en: '{ha} ha · Area polygon' },
   'ci.area.summaryShared': { pt: 'Polígono da Área', en: 'Area polygon' },
@@ -693,8 +696,8 @@ export default {
   'ci.params.angle': { pt: 'Azimute das filas', en: 'Row azimuth' },
   'ci.params.angleAuto': { pt: 'auto', en: 'auto' },
   'ci.flight.summary': {
-    pt: 'Gimbal {p}° · {v} m/s · {h} m · {f} %',
-    en: 'Gimbal {p}° · {v} m/s · {h} m · {f} %',
+    pt: '{who}: {h} m · {f} % · gimbal {p}° · {v} m/s',
+    en: '{who}: {h} m · {f} % · gimbal {p}° · {v} m/s',
   },
   // o conselho da sobreposição: «17 × 9 = 153 círculos com 50 %. …»
   'ci.advice.lead': { pt: '{cols} × {rows} = {n} círculos', en: '{cols} × {rows} = {n} circles' },
@@ -707,6 +710,26 @@ export default {
   'ci.adviceExact': {
     pt: 'com {p} %; outra sobreposição muda o número. Os círculos saem da área {a} m ao longo e {b} m de través.',
     en: 'at {p} %; another overlap changes the count. The circles overshoot the area by {a} m along and {b} m across.',
+  },
+  // depois do número de círculos: «552 · máximo 400»
+  'ci.count.max': { pt: 'máximo {max}', en: 'maximum {max}' },
+  // círculos a mais: o menor raio que cabe (#169)
+  'ci.radiusAdvice.lead': {
+    pt: 'O menor raio que cabe é {r} m:',
+    en: 'The smallest radius that fits is {r} m:',
+  },
+  'ci.radiusAdvice': {
+    pt: '{n} círculos, com {s} m entre centros.',
+    en: '{n} circles, {s} m between centres.',
+  },
+  'ci.radiusAdvice.apply': { pt: 'Usar o raio de {r} m', en: 'Use the {r} m radius' },
+  'ci.radiusAdvice.none': {
+    pt: 'Nem o raio máximo ({max} m) cabe com esta sobreposição: baixe-a, ou divida a área.',
+    en: 'Not even the maximum radius ({max} m) fits at this overlap: lower it, or split the area.',
+  },
+  'ci.radiusAdvice.other': {
+    pt: 'Só com mais raio não há plano. Falta resolver também: {error}',
+    en: 'A larger radius alone gives no plan. This also needs fixing: {error}',
   },
   'ci.adviceApply': { pt: 'Usar {max} %', en: 'Use {max} %' },
   // dentro de ci.advice, depois de «saem menos da área»
@@ -820,6 +843,10 @@ export default {
     pt: 'Começam nos valores do separador Área; só valem para este corredor.',
     en: 'They start at the Area tab values; they only apply to this corridor.',
   },
+  'co.params.ownChange': {
+    pt: 'Mudar só neste corredor',
+    en: 'Change for this corridor only',
+  },
   // «As do separador Área (Parâmetros de voo): 100 m acima da descolagem · …»
   'co.params.fromArea': {
     pt: 'As do separador Área (Parâmetros de voo):',
@@ -914,6 +941,10 @@ export default {
   'ci.params.ownHint': {
     pt: 'Começam nos valores do separador Área; só valem para o circular.',
     en: 'They start at the Area tab values; they only apply to the circular mission.',
+  },
+  'ci.params.ownChange': {
+    pt: 'Mudar só no circular',
+    en: 'Change for the circular mission only',
   },
   'ci.params.fromAreaFront': {
     pt: 'sobreposição frontal {b1} (fotos ao longo do círculo)',

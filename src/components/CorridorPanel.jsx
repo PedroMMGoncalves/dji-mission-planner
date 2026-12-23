@@ -3,6 +3,7 @@ import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
 import { FLIGHT_COLORS } from '../hooks/useCorridorMission.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
+import { followErrorText, planErrorText } from '../mission/planError.js'
 import { computeGSD } from '../utils/geo.js'
 import { errorText, terrainErrorText as terrainErrText } from '../utils/appError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
@@ -33,6 +34,7 @@ import {
   LongestBadge,
   ModePanel,
   Note,
+  OwnParams,
   Part,
   PreflightRow,
   PreflightStatus,
@@ -61,13 +63,6 @@ import { Switch } from './ui/Switch.jsx'
  * parâmetros de voo, o relevo, os voos e as bases, as acções de segurança e
  * o resumo com a exportação. Toda a geometria vive em corridor.js.
  */
-
-/** Mensagem de um erro do seguimento de terreno; o texto cru quando não há tradução. */
-function terrainErrorText(code, t) {
-  const key = `co.terrain.err.${code}`
-  const msg = t(key)
-  return msg === key ? String(code) : msg
-}
 
 /** Tinta legível sobre a cor de uma base: as cores alternam claras e escuras (bases.js). */
 const baseInk = (index) => (index % 2 ? '#FFFFFF' : '#0A0F1C')
@@ -168,7 +163,7 @@ export default function CorridorPanel({
   const isLidar = sensorType === 'lidar'
   const axis = corridorConfig.centreline
   const stats = corridorPlan && !corridorPlan.error ? corridorPlan.stats : null
-  const errorKey = corridorPlan?.error ? `co.err.${corridorPlan.error}` : null
+  const planError = planErrorText('corridor', corridorPlan, t)
   // Vêm do motor, já separadas. A subtração que aqui estava (runCount −
   // passCount) anulava uma passagem partida contra uma perdida e calava o
   // aviso justamente quando havia cobertura em falta.
@@ -243,12 +238,12 @@ export default function CorridorPanel({
               : t('co.axis.summaryNone', { b: corridorConfig.bufferM })
         }
         status={
-          errorKey || droppedPasses > 0 ? (
+          planError || droppedPasses > 0 ? (
             <StatusBadge
               tone="block"
               icon={<IconWarning className="h-3 w-3" />}
               value="1"
-              label={errorKey ? t(errorKey) : t('co.short.dropped', { n: droppedPasses })}
+              label={planError ?? t('co.short.dropped', { n: droppedPasses })}
             />
           ) : axis && stats && !drawing ? (
             <StatusDone label={t('mp.ready')} />
@@ -299,7 +294,7 @@ export default function CorridorPanel({
             />
           </Grid>
         </Help>
-        {errorKey && <Note tone="block">{t(errorKey)}</Note>}
+        {planError && <Note tone="block">{planError}</Note>}
         {stats && (
           <Note
             tone="result"
@@ -326,8 +321,8 @@ export default function CorridorPanel({
         n={3}
         title={t('cards.flight')}
         summary={[
-          own ? t('co.flight.own') : null,
-          `${flight.altitude} m`,
+          // de quem são a altura e as sobreposições: próprias, ou as da área
+          `${t(own ? 'co.flight.own' : 'co.flight.area')}: ${flight.altitude} m`,
           isLidar ? `${flight.sideOverlap} %` : `${flight.frontOverlap}/${flight.sideOverlap} %`,
           `${corridorConfig.speedMS} m/s`,
           isLidar
@@ -342,62 +337,25 @@ export default function CorridorPanel({
           .join(' · ')}
         {...section('corredor-2')}
       >
-        <Part>
-          {/* altura e sobreposições próprias, ou as do separador Área */}
-          <Switch
-            label={t('co.params.own')}
-            help={t('co.params.ownHint')}
-            checked={own}
-            testId="corridor-own-params"
-            onChange={(on) => {
-              // ao ligar, começa nos valores da área
-              if (on && areaParams) {
-                setCorridorParam('altitude', areaParams.altitude)
-                setCorridorParam('frontOverlap', areaParams.frontOverlap)
-                setCorridorParam('sideOverlap', areaParams.sideOverlap)
-              }
-              setCorridorParam('ownParams', on)
-            }}
-          />
-          {own ? (
-            <>
-              <Grid>
-                <Field label={t('co.params.altitude')} unit="m">
-                  <NumberInput
-                    value={corridorConfig.altitude}
-                    onChange={(v) => setCorridorParam('altitude', Math.max(5, Math.min(1500, v)))}
-                    min={5}
-                    max={1500}
-                    className={fieldInput}
-                  />
-                </Field>
-                {!isLidar && (
-                  <Field label={t('co.params.frontOverlap')} unit="%">
-                    <NumberInput
-                      value={corridorConfig.frontOverlap}
-                      onChange={(v) =>
-                        setCorridorParam('frontOverlap', Math.max(10, Math.min(95, v)))
-                      }
-                      min={10}
-                      max={95}
-                      className={fieldInput}
-                    />
-                  </Field>
-                )}
-                <Field label={t('co.params.sideOverlap')} unit="%">
-                  <NumberInput
-                    value={corridorConfig.sideOverlap}
-                    onChange={(v) => setCorridorParam('sideOverlap', Math.max(10, Math.min(95, v)))}
-                    min={10}
-                    max={95}
-                    className={fieldInput}
-                  />
-                </Field>
-              </Grid>
-            </>
-          ) : (
+        {/* altura e sobreposições próprias, ou as do separador Área */}
+        <OwnParams
+          label={t('co.params.own')}
+          help={t('co.params.ownHint')}
+          own={own}
+          testId="corridor-own-params"
+          changeLabel={t('co.params.ownChange')}
+          onChange={(on) => {
+            // ao ligar, começa nos valores da área
+            if (on && areaParams) {
+              setCorridorParam('altitude', areaParams.altitude)
+              setCorridorParam('frontOverlap', areaParams.frontOverlap)
+              setCorridorParam('sideOverlap', areaParams.sideOverlap)
+            }
+            setCorridorParam('ownParams', on)
+          }}
+          inherited={
             areaParams && (
-              <Note tone="neutral">
+              <>
                 {t('co.params.fromArea')}{' '}
                 {boldText(t('co.params.fromAreaHeight'), [`${areaParams.altitude} m`])}
                 {' · '}
@@ -410,10 +368,42 @@ export default function CorridorPanel({
                   ` · ${t('co.params.fromAreaGsd', {
                     v: computeGSD(sensor, areaParams.altitude, -90).toFixed(2),
                   })}`}
-              </Note>
+              </>
             )
-          )}
-        </Part>
+          }
+        >
+          <Grid>
+            <Field label={t('co.params.altitude')} unit="m">
+              <NumberInput
+                value={corridorConfig.altitude}
+                onChange={(v) => setCorridorParam('altitude', Math.max(5, Math.min(1500, v)))}
+                min={5}
+                max={1500}
+                className={fieldInput}
+              />
+            </Field>
+            {!isLidar && (
+              <Field label={t('co.params.frontOverlap')} unit="%">
+                <NumberInput
+                  value={corridorConfig.frontOverlap}
+                  onChange={(v) => setCorridorParam('frontOverlap', Math.max(10, Math.min(95, v)))}
+                  min={10}
+                  max={95}
+                  className={fieldInput}
+                />
+              </Field>
+            )}
+            <Field label={t('co.params.sideOverlap')} unit="%">
+              <NumberInput
+                value={corridorConfig.sideOverlap}
+                onChange={(v) => setCorridorParam('sideOverlap', Math.max(10, Math.min(95, v)))}
+                min={10}
+                max={95}
+                className={fieldInput}
+              />
+            </Field>
+          </Grid>
+        </OwnParams>
         <Grid>
           <Field label={t('co.params.speed')} unit={speedUnit(t, speedRange.min, speedRange.max)}>
             <NumberInput
@@ -493,7 +483,7 @@ export default function CorridorPanel({
               tone="block"
               icon={<IconWarning className="h-3 w-3" />}
               value="1"
-              label={terrainErrorText(corridorTerrain.error, t)}
+              label={followErrorText('corridor', corridorTerrain, t)}
             />
           ) : terrainReady && axis && !corridorCovers ? (
             <StatusBadge
@@ -615,7 +605,7 @@ export default function CorridorPanel({
           </Note>
         )}
         {terrainFollow?.enabled && corridorTerrain?.error && (
-          <Note tone="block">{terrainErrorText(corridorTerrain.error, t)}</Note>
+          <Note tone="block">{followErrorText('corridor', corridorTerrain, t)}</Note>
         )}
         {corridorReference && Number.isFinite(corridorReference.elev) && (
           <>
@@ -791,7 +781,7 @@ export default function CorridorPanel({
 
       <Section
         n={6}
-        title={t('safety.title')}
+        title={t('mp.returnSafety')}
         summary={[safetySummary(t, safety), rthHeight(rthInfo)].filter(Boolean).join(' · ')}
         {...section('corredor-seguranca')}
       >
@@ -817,14 +807,17 @@ export default function CorridorPanel({
                     ? tCount(t, 'mp.photosN', stats.photoCount, { n: stats.photoCount })
                     : tCount(t, 'mp.waypointsN', stats.waypointCount, { n: stats.waypointCount }),
                 fmtTime(ops?.totalS ?? stats.flightTimeS),
+                pf?.block
+                  ? tCount(t, 'mp.blockersN', pf.block, { n: pf.block })
+                  : t('mp.noBlockers'),
               ].join(' · ')
             : t('mp.noPlan')
         }
         status={stats ? <PreflightStatus state={pf} /> : null}
         {...section('corredor-5')}
       >
-        {errorKey && <Note tone="block">{t(errorKey)}</Note>}
-        {!axis && !errorKey && <Hint>{t('co.axis.none')}</Hint>}
+        {planError && <Note tone="block">{planError}</Note>}
+        {!axis && !planError && <Hint>{t('co.axis.none')}</Hint>}
         {stats && (
           <>
             <Tiles

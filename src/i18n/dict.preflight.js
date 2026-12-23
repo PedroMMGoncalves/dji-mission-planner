@@ -237,6 +237,23 @@ export default {
     pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m. Suba a altura de voo ou ligue «Seguir terreno».',
     en: 'Minimum ground clearance of {m} m, below 15 m. Raise the flight height or turn on “Follow terrain”.',
   },
+  // a face e a órbita não têm altura de voo nem «Seguir terreno» (#171)
+  'preflight.terrain-collision-face': {
+    pt: 'A rota entra no relevo: {m} m abaixo do solo no pior ponto. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face».',
+    en: 'The route goes into the terrain: {m} m below ground at the worst point. With several passes, the lowest one rises with a larger “Standoff”; with a single pass, with a larger “Face height”.',
+  },
+  'preflight.terrain-collision-orbit': {
+    pt: 'A rota entra no relevo: {m} m abaixo do solo no pior ponto. Suba o «Primeiro nível» da órbita: os outros sobem com ele.',
+    en: 'The route goes into the terrain: {m} m below ground at the worst point. Raise the “First level” of the orbit: the others rise with it.',
+  },
+  'preflight.clearance-low-face': {
+    pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face».',
+    en: 'Minimum ground clearance of {m} m, below 15 m. With several passes, the lowest one rises with a larger “Standoff”; with a single pass, with a larger “Face height”.',
+  },
+  'preflight.clearance-low-orbit': {
+    pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m. Suba o «Primeiro nível» da órbita: os outros sobem com ele.',
+    en: 'Minimum ground clearance of {m} m, below 15 m. Raise the “First level” of the orbit: the others rise with it.',
+  },
   'preflight.terrain-holes': {
     pt: 'Sem relevo em {n} de {total} pontos da rota ({pct} %), o primeiro em {lat}, {lon}: a rota atravessa um buraco do modelo (tile em falta ou zona sem dados do MDT), onde o seguimento de terreno e a folga ao solo não sabem a que altura do solo se voa. Volte a carregar o relevo ou importe um MDT que cubra a rota.',
     en: 'No elevation data at {n} of {total} route points ({pct} %), the first at {lat}, {lon}: the route crosses a hole in the model (a missing tile or a no-data area of the DTM), where terrain following and ground clearance cannot know the height above ground. Reload the elevation data or import a DTM that covers the route.',
@@ -556,6 +573,19 @@ export default {
   'preflight.heights-relative': {
     pt: 'As alturas do KMZ são relativas ao ponto de descolagem: descole na base marcada (ou dentro da zona dela). Sem base, o plano assume a cota mínima da área: descolar mais alto sobe a rota.',
     en: 'KMZ heights are relative to the take-off point: take off at the marked base (or inside its zone). Without a base the plan assumes the area’s lowest elevation: taking off higher raises the route.',
+  },
+  // na face e na órbita, sem base, o zero das alturas é o chão do alvo (#171)
+  'preflight.heights-relative-face': {
+    pt: 'As alturas do KMZ são relativas ao ponto de descolagem: descole à cota do pé da face, no primeiro ponto desenhado. Descolar mais alto sobe a rota; mais baixo, desce-a. Para descolar de outro sítio, escolha uma base em «Descolagem e segurança».',
+    en: 'KMZ heights are relative to the take-off point: take off at the elevation of the foot of the face, at the first point drawn. Taking off higher raises the route; lower, lowers it. To take off elsewhere, choose a base in “Take-off and safety”.',
+  },
+  'preflight.heights-relative-orbit': {
+    pt: 'As alturas do KMZ são relativas ao ponto de descolagem: descole à cota do chão do ponto de interesse. Descolar mais alto sobe a rota; mais baixo, desce-a. Para descolar de outro sítio, escolha uma base em «Descolagem e segurança».',
+    en: 'KMZ heights are relative to the take-off point: take off at the elevation of the ground at the point of interest. Taking off higher raises the route; lower, lowers it. To take off elsewhere, choose a base in “Take-off and safety”.',
+  },
+  'preflight.heights-relative-base': {
+    pt: 'As alturas do KMZ são relativas ao ponto de descolagem, a base {base}: descole nela, ou dentro da zona dela. Descolar mais alto sobe a rota; mais baixo, desce-a.',
+    en: 'KMZ heights are relative to the take-off point, base {base}: take off there, or inside its zone. Taking off higher raises the route; lower, lowers it.',
   },
 
   /* ---- Descolagem da face e da órbita numa base ---- */

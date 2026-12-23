@@ -6,6 +6,38 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (Face, Órbita, Corredor e Circular, #169, #171)
+
+- **Circular: com círculos a mais, o cartão «Círculos» propõe o menor raio
+  que cabe**, com um botão que o aplica; nada muda sem o clique. O cartão diz
+  sempre quantos círculos saem, o máximo e o passo entre centros, e o
+  preflight leva a esse cartão.
+- **O plano da área passa a segundo plano na Face, na Órbita e no Corredor**:
+  esbatido, por baixo do que se está a planear, sem vértices, células nem
+  pontos que se arrastem ou carreguem por engano. As zonas a não sobrevoar
+  continuam em destaque, porque valem em todos os modos. No Circular o
+  polígono é o do modo e continua editável.
+- **Corredor e Circular dizem de quem são a altura e as sobreposições** («Da
+  Área: 100 m»), com um botão que as muda só ali.
+- **As acções de segurança vêm resumidas nos quatro modos.** No Corredor e no
+  Circular o cartão chama-se «Regresso e segurança», e um aviso do preflight
+  sobre a altura de regresso abre a caixa onde ela está.
+- O último cartão do Corredor e do Circular diz os bloqueios, ou «sem
+  bloqueios», como na Face e na Órbita.
+
+### Corrigido (Face, Órbita, Corredor e Circular, #171)
+
+- O preflight mostrava «Demasiados círculos ({n}, máximo {max})», com as
+  chaves por preencher, e na área «As células  da grelha», sem os números. O
+  erro de um plano passa a ter um só texto, o do painel. Um erro do
+  seguimento de terreno no Corredor e no Circular saía como um código.
+- **Face e Órbita**: o aviso da folga ao solo mandava ligar «Seguir terreno»,
+  que esses modos não têm. Diz agora o que sobe a rota: o afastamento ou a
+  altura da face, e o primeiro nível da órbita.
+- **Face e Órbita**: a nota das alturas dizia que, sem base, se assumia a cota
+  mínima da área. É a do pé da face ou a do chão do ponto de interesse, ou a
+  da base escolhida para descolar.
+
 ### Alterado (facilidade de uso: preflight e exportação, #160, #165)
 
 - **Cada aviso do preflight com o seu botão**: escolhe o ponto de calibração

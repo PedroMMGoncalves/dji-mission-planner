@@ -16,8 +16,10 @@ import { WPML_VERSIONS } from '../utils/exporters.js'
  * @typedef {{card: string, title: string, drawer?: boolean, box?: string}} Place
  *   `title`: a chave i18n do nome do sítio; `drawer`: na gaveta «Mais opções»
  *   do cartão; `box`: a caixa que fecha dentro do cartão
- * @typedef {{do?: string, place?: string, else?: string, mode?: string, reason?: string}} PreflightRule
- *   `do`, ou `reason`: porque não há botão
+ * @typedef {{do?: string, place?: string, else?: string, mode?: string, reason?: string,
+ *   byError?: Record<string, string>}} PreflightRule
+ *   `do`, ou `reason`: porque não há botão; `byError`: o sítio dos erros do plano que não se
+ *   resolvem em `place`
  */
 
 /** @type {Record<string, Record<string, Place>>} */
@@ -41,6 +43,14 @@ export const PLACES = {
     area: { card: 'voo', title: 'cards.flight' },
     corridor: { card: 'corredor-2', title: 'cards.flight' },
     circular: { card: 'circular-voo', title: 'cards.flight' },
+    face: { card: 'fachada-2', title: 'fp.params.title' },
+    orbit: { card: 'orbita-3', title: 'op.geom.title' },
+  },
+  // onde se resolve um plano com erro: no circular, quase sempre o raio (#169)
+  plan: {
+    area: { card: 'voo', title: 'cards.flight' },
+    corridor: { card: 'corredor-2', title: 'cards.flight' },
+    circular: { card: 'circular-2', title: 'ci.params.title' },
     face: { card: 'fachada-2', title: 'fp.params.title' },
     orbit: { card: 'orbita-3', title: 'op.geom.title' },
   },
@@ -81,10 +91,10 @@ export const PLACES = {
   // altura de regresso, altura de segurança e versão do WPML
   safety: {
     area: { card: 'bases', title: 'safety.title', box: 'seguranca' },
-    corridor: { card: 'corredor-seguranca', title: 'safety.title' },
-    circular: { card: 'circular-seguranca', title: 'safety.title' },
-    face: { card: 'fachada-seguranca', title: 'mp.takeoffSafety' },
-    orbit: { card: 'orbita-seguranca', title: 'mp.takeoffSafety' },
+    corridor: { card: 'corredor-seguranca', title: 'mp.returnSafety', box: 'seguranca' },
+    circular: { card: 'circular-seguranca', title: 'mp.returnSafety', box: 'seguranca' },
+    face: { card: 'fachada-seguranca', title: 'mp.takeoffSafety', box: 'seguranca' },
+    orbit: { card: 'orbita-seguranca', title: 'mp.takeoffSafety', box: 'seguranca' },
   },
   // só existem no separador da área: dos outros, o botão muda de separador
   areaCard: { area: { card: 'area', title: 'cards.area' } },
@@ -101,7 +111,11 @@ const FIELD = 'resolve-se no comando ou no campo, não na aplicação'
 /** @type {Record<string, PreflightRule>} */
 export const PREFLIGHT_ACTIONS = {
   'no-plan': open('draw'),
-  'plan-error': open('flight'),
+  // os da inclinação e da altura do circular são do cartão do voo
+  'plan-error': {
+    ...open('plan'),
+    byError: { 'pitch-too-shallow': 'flight', 'invalid-altitude': 'flight' },
+  },
 
   /* ---- relevo ---- */
   'terrain-missing': { do: 'load-terrain' },
@@ -120,7 +134,11 @@ export const PREFLIGHT_ACTIONS = {
     'as alturas relativas estão certas: é uma advertência de leitura',
   ),
   'terrain-collision': open('flight'),
+  'terrain-collision-face': open('flight'),
+  'terrain-collision-orbit': open('flight'),
   'clearance-low': open('flight'),
+  'clearance-low-face': open('flight'),
+  'clearance-low-orbit': open('flight'),
 
   /* ---- rota e parâmetros de voo ---- */
   'photo-pass-unverified': open('capture'),
@@ -170,9 +188,10 @@ export const PREFLIGHT_ACTIONS = {
   'transit-low': open('bases'),
   'return-collision': open('safety'),
   'return-low': open('safety'),
-  'takeoff-base-missing': open('safety'),
+  // a escolha da descolagem está à vista no cartão, fora da caixa da segurança
+  'takeoff-base-missing': open('bases'),
   'takeoff-terrain-missing': { do: 'load-terrain' },
-  'takeoff-ref-outside-terrain': open('safety'),
+  'takeoff-ref-outside-terrain': open('bases'),
 
   /* ---- zonas a não sobrevoar ---- */
   'nofly-crossed': open('flight'),
@@ -246,6 +265,9 @@ export const PREFLIGHT_ACTIONS = {
   'open-category-agl': why('pede uma autorização, ou uma decisão de quem planeia'),
   'open-category-rth': why('pede uma autorização, ou uma decisão de quem planeia'),
   'heights-relative': why(NOTE),
+  'heights-relative-face': why(NOTE),
+  'heights-relative-orbit': why(NOTE),
+  'heights-relative-base': why(NOTE),
 }
 
 /**
@@ -272,7 +294,11 @@ export function resolvePlace(name, missionMode) {
 export function preflightAction(item, { missionMode, canFollowTerrain, canSplitBlocks }) {
   const rule = PREFLIGHT_ACTIONS[item.code]
   if (!rule?.do) return null
-  if (rule.do === 'open') return { do: 'open', place: resolvePlace(rule.place, missionMode) }
+  if (rule.do === 'open')
+    return {
+      do: 'open',
+      place: resolvePlace(rule.byError?.[item.params?.code] ?? rule.place, missionMode),
+    }
   if (rule.do === 'go-mode') return { do: 'go-mode', mode: rule.mode }
   const version = item.params?.ref
   const possible = {

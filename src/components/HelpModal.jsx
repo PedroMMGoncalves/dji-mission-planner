@@ -179,14 +179,15 @@ function topicsPt({ onShowDisclaimer, t }) {
           body: (
             <p>
               <strong>Circular</strong> — grelha de círculos sobrepostos sobre a mesma área do modo
-              Área («Área a cobrir»: o polígono é o mesmo, e move-se, edita-se e importa-se no
-              separador Área), câmara inclinada e apontada ao centro de cada círculo, uma foto por
-              ponto (circlegrammetry). Em «Círculos», raio e sobreposição entre círculos dão o
-              número de círculos; a caixa azul sugere a maior sobreposição que não acrescenta um
-              círculo («Usar …») e o «?» ao lado dos campos explica a conta. Altura e sobreposição
-              frontal: as da área, ou próprias («Parâmetros de voo»). «Voos e baterias» junta os
-              círculos em blocos, um por bateria, e o resumo exporta a missão única ou um KMZ por
-              bloco (ZIP).
+              Área («Área a cobrir»: o polígono é o mesmo; mudá-lo aqui muda também a missão de
+              área, e importa-se no separador Área), câmara inclinada e apontada ao centro de cada
+              círculo, uma foto por ponto (circlegrammetry). Em «Círculos», raio e sobreposição
+              entre círculos dão o número de círculos; a caixa azul sugere a maior sobreposição que
+              não acrescenta um círculo («Usar …») e o «?» ao lado dos campos explica a conta. Com
+              círculos a mais (máximo 400), o cartão diz o menor raio que cabe, com um botão que o
+              aplica. Altura e sobreposição frontal: as da área, ou próprias («Parâmetros de voo»).
+              «Voos e baterias» junta os círculos em blocos, um por bateria, e o resumo exporta a
+              missão única ou um KMZ por bloco (ZIP).
             </p>
           ),
         },
@@ -598,15 +599,15 @@ function topicsPt({ onShowDisclaimer, t }) {
       title: 'Acções de segurança',
       body: (
         <p>
-          <strong>Acções de segurança</strong> (cartão 5 da área; nos outros modos, a secção «Acções
-          de segurança» — na face e na órbita, dentro de «Descolagem e segurança»; as mesmas em
-          todos) — <strong>No fim da missão</strong>: regressar ao ponto de descolagem (RTH, por
-          omissão), pairar no último ponto, aterrar no local ou voltar ao primeiro waypoint.{' '}
-          <strong>Perda de sinal</strong>: interromper a missão e regressar ao ponto de descolagem
-          (por omissão), aterrar ou pairar; ou continuar a missão até ao fim sem comando (e depois a
-          acção de fim). Vão no KMZ de todos os voos, ficam no projecto e a checklist de campo
-          lembra-as; confirme no Pilot 2 que a altura de regresso livra o relevo. A{' '}
-          <strong>altura de segurança na descolagem</strong> e a{' '}
+          <strong>Acções de segurança</strong> (cartão 5 da área; nos outros modos, numa caixa que
+          se abre, em «Descolagem e segurança» na face e na órbita e em «Regresso e segurança» no
+          corredor e no circular; as mesmas em todos) — <strong>No fim da missão</strong>: regressar
+          ao ponto de descolagem (RTH, por omissão), pairar no último ponto, aterrar no local ou
+          voltar ao primeiro waypoint. <strong>Perda de sinal</strong>: interromper a missão e
+          regressar ao ponto de descolagem (por omissão), aterrar ou pairar; ou continuar a missão
+          até ao fim sem comando (e depois a acção de fim). Vão no KMZ de todos os voos, ficam no
+          projecto e a checklist de campo lembra-as; confirme no Pilot 2 que a altura de regresso
+          livra o relevo. A <strong>altura de segurança na descolagem</strong> e a{' '}
           <strong>altura de regresso (RTH)</strong> podem ser escritas; vazias, ficam as automáticas
           (30 m; acima do ponto mais alto de cada voo, no mínimo 100 m).
         </p>
@@ -875,14 +876,15 @@ function topicsEn({ onShowDisclaimer, t }) {
           body: (
             <p>
               <strong>Circular</strong> — a grid of overlapping circles over the same polygon as the
-              Area mode (“Area to cover”: the polygon is shared, and it is moved, edited and
-              imported in the Area tab), camera tilted and aimed at each circle centre, one photo
-              per point (circlegrammetry). In “Circles”, radius and circle overlap set the circle
-              count; the blue box suggests the largest overlap that does not add a circle (“Use …”)
-              and the “?” next to the fields explains the sum. Height and forward overlap: the
-              area’s, or its own (“Flight parameters”). “Flights and batteries” groups the circles
-              into blocks, one per battery, and the summary exports a single mission or one KMZ per
-              block (ZIP).
+              Area mode (“Area to cover”: the polygon is shared; changing it here also changes the
+              area mission, and it is imported in the Area tab), camera tilted and aimed at each
+              circle centre, one photo per point (circlegrammetry). In “Circles”, radius and circle
+              overlap set the circle count; the blue box suggests the largest overlap that does not
+              add a circle (“Use …”) and the “?” next to the fields explains the sum. With too many
+              circles (maximum 400), the card gives the smallest radius that fits, with a button
+              that applies it. Height and forward overlap: the area’s, or its own (“Flight
+              parameters”). “Flights and batteries” groups the circles into blocks, one per battery,
+              and the summary exports a single mission or one KMZ per block (ZIP).
             </p>
           ),
         },
@@ -1298,10 +1300,11 @@ function topicsEn({ onShowDisclaimer, t }) {
       title: 'Safety actions',
       body: (
         <p>
-          <strong>Safety actions</strong> (card 5 of the area; in the other modes, the “Safety
-          actions” section — in the face and the orbit, inside “Take-off and safety”; the same for
-          all) — <strong>At the end of the mission</strong>: return to home (RTH, the default),
-          hover at the last point, land in place or go back to the first waypoint.{' '}
+          <strong>Safety actions</strong> (card 5 of the area; in the other modes, in a box that
+          opens, under “Take-off and safety” in the face and the orbit and “Return and safety” in
+          the corridor and the circular mode; the same for all) —{' '}
+          <strong>At the end of the mission</strong>: return to home (RTH, the default), hover at
+          the last point, land in place or go back to the first waypoint.{' '}
           <strong>Signal loss</strong>: stop the mission and return home (the default), land or
           hover; or continue the mission to the end without control (then the end action). They go
           into the KMZ of every flight, are kept in the project and listed in the field checklist;

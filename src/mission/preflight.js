@@ -136,6 +136,37 @@ function singleTransitS(c, plan) {
     : 0
 }
 
+/**
+ * As mensagens da folga ao solo e das alturas dizem o que resolve em cada
+ * modo: a face e a órbita não têm «Seguir terreno» nem uma altura de voo, e
+ * sem base descola-se à cota do alvo e não à mínima da área (#171).
+ */
+const GROUND_CODES = {
+  face: {
+    collision: 'terrain-collision-face',
+    low: 'clearance-low-face',
+    heights: 'heights-relative-face',
+  },
+  orbit: {
+    collision: 'terrain-collision-orbit',
+    low: 'clearance-low-orbit',
+    heights: 'heights-relative-orbit',
+  },
+}
+const DEFAULT_GROUND_CODES = {
+  collision: 'terrain-collision',
+  low: 'clearance-low',
+  heights: 'heights-relative',
+}
+const groundCodes = (c) => GROUND_CODES[c.mode] ?? DEFAULT_GROUND_CODES
+
+/** A nota das alturas; na face e na órbita, com a descolagem escolhida. */
+function heightsItem(c) {
+  const base = c.takeoffRef?.base ?? null
+  if (base) return item('info', 'heights-relative-base', { base: base.label ?? '' })
+  return item('info', groundCodes(c).heights)
+}
+
 function groundItems(c, usable) {
   const out = []
   if (c.basePoint) {
@@ -151,8 +182,9 @@ function groundItems(c, usable) {
     out.push(item('warn', 'base-no-terrain', { elev: Math.round(c.reference.elev) }))
   const minM = c.clearance?.minM
   if (Number.isFinite(minM)) {
-    if (minM < 0) out.push(item('block', 'terrain-collision', { m: round1(-minM) }))
-    else if (minM < CLEARANCE_WARN_M) out.push(item('warn', 'clearance-low', { m: round1(minM) }))
+    if (minM < 0) out.push(item('block', groundCodes(c).collision, { m: round1(-minM) }))
+    else if (minM < CLEARANCE_WARN_M)
+      out.push(item('warn', groundCodes(c).low, { m: round1(minM) }))
   }
   // buracos do relevo debaixo da rota (tile em falta, zona sem dados do
   // MDT) dentro da caixa que se dava como coberta: bloqueio (M2-T1)
@@ -711,7 +743,7 @@ export function preflightArea(c) {
   out.push(...noFlyItems(c, tf))
   out.push(...magnetometerItems(c, tf))
   out.push(...lidarRangeItems(c))
-  out.push(item('info', 'heights-relative'))
+  out.push(heightsItem(c))
   return out
 }
 
@@ -724,7 +756,8 @@ export function preflightArea(c) {
  * `terrainCovers` e `terrainResult` (bloqueio sem relevo) e `reference`,
  * `basePoint` e `baseDistance` (verificações da base e da cota assumida).
  * A fachada passa `faceClearance` ({ok, passes, minClearanceM}, checkFaceClearance)
- * e `faceDsmLoaded`; o corredor `corridorDropped` (passagens sem cobertura).
+ * e `faceDsmLoaded`; o corredor `corridorDropped` (passagens sem cobertura). A
+ * face e a órbita passam `mode`, para as mensagens que mudam com ele.
  * @param {any} c
  */
 export function preflightPlan(c) {
@@ -807,7 +840,7 @@ export function preflightPlan(c) {
   out.push(...pointCloudItems(c))
   out.push(...noFlyItems(c, true))
   out.push(...magnetometerItems(c, true))
-  out.push(item('info', 'heights-relative'))
+  out.push(heightsItem(c))
   return out
 }
 

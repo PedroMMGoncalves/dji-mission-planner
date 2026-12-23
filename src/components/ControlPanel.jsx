@@ -1,4 +1,5 @@
 import { flightOwnS } from '../mission/opsSummary.js'
+import { planErrorText } from '../mission/planError.js'
 import { useRef, useState } from 'react'
 import {
   AIRCRAFT,
@@ -1255,12 +1256,9 @@ export default function ControlPanel({
             </Notice>
           )}
 
-          {planError === 'too-many-lines' && (
-            <Notice tone="error">{t('cp.area.tooManyLines')}</Notice>
-          )}
-          {planError && planError !== 'too-many-lines' && (
+          {planError && (
             <Notice tone="error">
-              {t(`cp.area.planError.${planError}`, { cells: (planErrorCells ?? []).join(', ') })}
+              {planErrorText('area', { error: planError, cells: planErrorCells }, t)}
             </Notice>
           )}
 

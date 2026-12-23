@@ -1,7 +1,14 @@
 import { useRef } from 'react'
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
-import { MAX_CIRCLES } from '../utils/circular.js'
+import { followErrorText, planErrorText } from '../mission/planError.js'
+import {
+  MAX_CIRCLES,
+  MAX_RADIUS_M,
+  MIN_RADIUS_M,
+  RADIUS_STEP_M,
+  circleStepM,
+} from '../utils/circular.js'
 import { terrainErrorText as terrainErrText } from '../utils/appError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
 import NumberInput from './NumberInput.jsx'
@@ -24,6 +31,7 @@ import {
   LongestBadge,
   ModePanel,
   Note,
+  OwnParams,
   Part,
   PreflightRow,
   PreflightStatus,
@@ -50,13 +58,6 @@ import { Switch } from './ui/Switch.jsx'
  * parâmetros de voo e o relevo, os voos e as baterias, as acções de
  * segurança e o resumo com a exportação. Geometria em utils/circular.js.
  */
-
-/** Mensagem de um erro do seguimento de terreno do circular. */
-function terrainErrorText(res, t) {
-  const key = `ci.terrain.err.${res.error}`
-  const msg = t(key, { n: res.emptyCircles ?? '' })
-  return msg === key ? String(res.error) : msg
-}
 
 export default function CircularPanel({
   // grupos do App: hw (useHardware), circular (useCircularMission),
@@ -103,6 +104,7 @@ export default function CircularPanel({
     setCircularParam,
     circularPlan,
     circularAdvice: advice,
+    circularRadiusAdvice: radiusAdvice = null,
     circularBlocks: blocks,
     circularUsableMin: usableMin,
     circularTriggerWarn: triggerWarn,
@@ -124,8 +126,12 @@ export default function CircularPanel({
   const pf = preflightState(preflight)
   const drawing = mode === 'draw'
   const stats = circularPlan && !circularPlan.error ? circularPlan.stats : null
-  const errorKey = circularPlan?.error ? `ci.err.${circularPlan.error}` : null
-  const errorText = errorKey ? t(errorKey, { n: circularPlan.count ?? '', max: MAX_CIRCLES }) : null
+  const errorText = planErrorText('circular', circularPlan, t)
+  // o número de círculos e o passo dizem-se também sem plano (#169)
+  const tooMany = circularPlan?.error === 'too-many-circles'
+  const circleCount = stats?.circleCount ?? (tooMany ? circularPlan.count : null)
+  const stepM = Math.round(circleStepM(circularConfig.radiusM, circularConfig.overlapPct))
+  const countRef = useRef(/** @type {HTMLDivElement|null} */ (null))
   // quanto os círculos saem da área, no conselho da sobreposição
   const extAlong = stats ? Math.round(stats.extensionAlongM) : '—'
   const extAcross = stats ? Math.round(stats.extensionAcrossM) : '—'
@@ -243,11 +249,13 @@ export default function CircularPanel({
             <Field label={t('ci.params.radius')} unit="m">
               <NumberInput
                 value={circularConfig.radiusM}
-                min={5}
-                max={500}
-                step={5}
+                min={MIN_RADIUS_M}
+                max={MAX_RADIUS_M}
+                step={RADIUS_STEP_M}
                 className={fieldInput}
-                onChange={(v) => setCircularParam('radiusM', Math.max(5, Math.min(500, v)))}
+                onChange={(v) =>
+                  setCircularParam('radiusM', Math.max(MIN_RADIUS_M, Math.min(MAX_RADIUS_M, v)))
+                }
               />
             </Field>
             <Field label={t('ci.params.overlap')} unit={t('ci.params.overlapUnit')}>
@@ -282,11 +290,56 @@ export default function CircularPanel({
           </Field>
           <Readout
             label={t('ci.params.step')}
-            value={stats ? `${Math.round(stats.stepM)} m` : '—'}
+            value={`${stepM} m`}
             extra={t('ci.params.stepFormula', { p: circularConfig.overlapPct })}
           />
         </div>
+        {/* recebe o foco do botão do raio, que sai do ecrã com o clique */}
+        <div ref={countRef} tabIndex={-1} className="rounded-[9px]">
+          <Rows
+            testId="circular-count"
+            rows={[
+              [
+                t('stats.circles'),
+                circleCount ?? '—',
+                ` · ${t('ci.count.max', { max: MAX_CIRCLES })}`,
+              ],
+            ]}
+          />
+        </div>
         {errorText && <Note tone="block">{errorText}</Note>}
+        {radiusAdvice &&
+          (radiusAdvice.radiusM != null ? (
+            <Note
+              tone="result"
+              testId="circular-radius-advice"
+              lead={t('ci.radiusAdvice.lead', { r: radiusAdvice.radiusM })}
+            >
+              {t('ci.radiusAdvice', {
+                n: radiusAdvice.circleCount,
+                s: Math.round(radiusAdvice.stepM),
+              })}
+              <Button
+                size="md"
+                className="mt-2 w-full"
+                data-testid="circular-radius-apply"
+                onClick={() => {
+                  setCircularParam('radiusM', radiusAdvice.radiusM)
+                  countRef.current?.focus()
+                }}
+              >
+                {t('ci.radiusAdvice.apply', { r: radiusAdvice.radiusM })}
+              </Button>
+            </Note>
+          ) : (
+            <Note tone="info" testId="circular-radius-advice">
+              {radiusAdvice.error === 'too-many-circles'
+                ? t('ci.radiusAdvice.none', { max: MAX_RADIUS_M })
+                : t('ci.radiusAdvice.other', {
+                    error: planErrorText('circular', radiusAdvice, t),
+                  })}
+            </Note>
+          ))}
         {advice && (
           <Note
             tone="result"
@@ -319,10 +372,12 @@ export default function CircularPanel({
         n={4}
         title={t('cards.flight')}
         summary={t('ci.flight.summary', {
-          p: signedText(circularConfig.gimbalPitch),
-          v: circularConfig.speedMS,
+          // de quem são a altura e a sobreposição: próprias, ou as da área
+          who: t(own ? 'co.flight.own' : 'co.flight.area'),
           h: altitude,
           f: frontOverlap,
+          p: signedText(circularConfig.gimbalPitch),
+          v: circularConfig.speedMS,
         })}
         status={
           terrainFollow?.enabled && circularTerrain?.error ? (
@@ -330,7 +385,7 @@ export default function CircularPanel({
               tone="block"
               icon={<IconWarning className="h-3 w-3" />}
               value="1"
-              label={terrainErrorText(circularTerrain, t)}
+              label={followErrorText('circular', circularTerrain, t)}
             />
           ) : null
         }
@@ -379,55 +434,50 @@ export default function CircularPanel({
             })}
           </Note>
         )}
-        <Part>
-          {/* altura e sobreposição frontal próprias, ou as do separador Área */}
-          <Switch
-            label={t('ci.params.own')}
-            help={t('ci.params.ownHint')}
-            checked={own}
-            testId="circular-own-params"
-            onChange={(on) => {
-              // ao ligar, começa nos valores da área
-              if (on && areaParams) {
-                setCircularParam('altitude', areaParams.altitude)
-                setCircularParam('frontOverlap', areaParams.frontOverlap)
-              }
-              setCircularParam('ownParams', on)
-            }}
-          />
-          {own ? (
+        {/* altura e sobreposição frontal próprias, ou as do separador Área */}
+        <OwnParams
+          label={t('ci.params.own')}
+          help={t('ci.params.ownHint')}
+          own={own}
+          testId="circular-own-params"
+          changeLabel={t('ci.params.ownChange')}
+          onChange={(on) => {
+            // ao ligar, começa nos valores da área
+            if (on && areaParams) {
+              setCircularParam('altitude', areaParams.altitude)
+              setCircularParam('frontOverlap', areaParams.frontOverlap)
+            }
+            setCircularParam('ownParams', on)
+          }}
+          inherited={
             <>
-              <Grid>
-                <Field label={t('ci.params.altitude')} unit="m">
-                  <NumberInput
-                    value={circularConfig.altitude}
-                    min={5}
-                    max={1500}
-                    className={fieldInput}
-                    onChange={(v) => setCircularParam('altitude', Math.max(5, Math.min(1500, v)))}
-                  />
-                </Field>
-                <Field label={t('ci.params.frontOverlap')} unit="%">
-                  <NumberInput
-                    value={circularConfig.frontOverlap}
-                    min={10}
-                    max={95}
-                    className={fieldInput}
-                    onChange={(v) =>
-                      setCircularParam('frontOverlap', Math.max(10, Math.min(95, v)))
-                    }
-                  />
-                </Field>
-              </Grid>
-            </>
-          ) : (
-            <Note tone="neutral">
               {t('co.params.fromArea')} {boldText(t('co.params.fromAreaHeight'), [`${altitude} m`])}
               {' · '}
               {boldText(t('ci.params.fromAreaFront'), [`${frontOverlap} %`])}
-            </Note>
-          )}
-        </Part>
+            </>
+          }
+        >
+          <Grid>
+            <Field label={t('ci.params.altitude')} unit="m">
+              <NumberInput
+                value={circularConfig.altitude}
+                min={5}
+                max={1500}
+                className={fieldInput}
+                onChange={(v) => setCircularParam('altitude', Math.max(5, Math.min(1500, v)))}
+              />
+            </Field>
+            <Field label={t('ci.params.frontOverlap')} unit="%">
+              <NumberInput
+                value={circularConfig.frontOverlap}
+                min={10}
+                max={95}
+                className={fieldInput}
+                onChange={(v) => setCircularParam('frontOverlap', Math.max(10, Math.min(95, v)))}
+              />
+            </Field>
+          </Grid>
+        </OwnParams>
         <Part divided>
           <Switch
             label={t('mp.followTerrain')}
@@ -442,7 +492,7 @@ export default function CircularPanel({
             <Note tone="warn">{t('ci.terrain.outOfCoverage')}</Note>
           )}
           {terrainFollow?.enabled && circularTerrain?.error && (
-            <Note tone="block">{terrainErrorText(circularTerrain, t)}</Note>
+            <Note tone="block">{followErrorText('circular', circularTerrain, t)}</Note>
           )}
           {stats?.path3D && (
             <Note tone="neutral">{t('ci.plan.terrain', { n: stats.terrainMissing ?? 0 })}</Note>
@@ -561,7 +611,7 @@ export default function CircularPanel({
 
       <Section
         n={6}
-        title={t('safety.title')}
+        title={t('mp.returnSafety')}
         summary={[safetySummary(t, safety), rthHeight(rthInfo)].filter(Boolean).join(' · ')}
         {...section('circular-seguranca')}
       >
@@ -583,6 +633,9 @@ export default function CircularPanel({
             ? [
                 tCount(t, 'mp.photosN', stats.photoCount, { n: stats.photoCount }),
                 fmtTime(ops?.totalS ?? stats.flightTimeS),
+                pf?.block
+                  ? tCount(t, 'mp.blockersN', pf.block, { n: pf.block })
+                  : t('mp.noBlockers'),
               ].join(' · ')
             : t('mp.noPlan')
         }
@@ -590,7 +643,7 @@ export default function CircularPanel({
         {...section('circular-4')}
       >
         {errorText && <Note tone="block">{errorText}</Note>}
-        {!hasRing && !errorKey && <Hint>{t('ci.area.none')}</Hint>}
+        {!hasRing && !errorText && <Hint>{t('ci.area.none')}</Hint>}
         {stats && (
           <>
             <Tiles

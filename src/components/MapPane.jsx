@@ -171,6 +171,8 @@ export default function MapPane({
   // painel); sem área e sem ferramenta activa, os primeiros passos por baixo.
   // Com a operação do dia aberta não se desenha: o mapa fica só com a missão
   const drawTools = missionMode === 'area' && !day?.open
+  // os modos que têm o polígono da área como seu
+  const areaOwn = missionMode === 'area' || missionMode === 'circular'
   // o enquadramento da área evita a barra (em cima) e o cartão das métricas
   // aberto (à direita), medidos na altura de enquadrar
   const toolsRef = useRef(null)
@@ -266,8 +268,12 @@ export default function MapPane({
           onOrbitPoiDrag={handleOrbitPoiDrag}
           fitKey={fitKey}
           fitAvoid={fitAvoid}
-          editable={!gridCells && split.mode !== 'tiles' && split.mode !== 'battery'}
-          areaMovable={missionMode === 'area' || missionMode === 'circular'}
+          // o plano da área é o fundo dos outros modos (#171); no circular o
+          // polígono é o do modo, e só as células da divisão são da área
+          areaBack={!areaOwn}
+          cellsBack={missionMode !== 'area'}
+          editable={areaOwn && !gridCells && split.mode !== 'tiles' && split.mode !== 'battery'}
+          areaMovable={areaOwn}
           onMapClick={handleMapClick}
           onVertexDrag={handleVertexDrag}
           onVertexInsert={handleVertexInsert}

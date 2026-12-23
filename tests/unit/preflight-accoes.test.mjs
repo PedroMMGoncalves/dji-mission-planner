@@ -116,6 +116,30 @@ describe('preflightAction', () => {
     })
   })
 
+  test('plano com erro: no circular leva aos círculos, ou ao voo se for a câmara ou a altura', () => {
+    const lugar = (missionMode, code) =>
+      act('plan-error', { missionMode }, { error: 'x', code }).place.card
+    expect(lugar('circular', 'too-many-circles')).toBe('circular-2')
+    expect(lugar('circular', 'pitch-too-shallow')).toBe('circular-voo')
+    expect(lugar('corridor', 'too-many-passes')).toBe('corredor-2')
+    expect(lugar('face', 'standoff-corner')).toBe('fachada-2')
+    expect(lugar('orbit', 'invalid-levels')).toBe('orbita-3')
+    expect(lugar('area', 'too-many-lines')).toBe('voo')
+  })
+
+  test('segurança: a caixa onde está a altura de regresso abre-se em todos os separadores', () => {
+    for (const missionMode of MODES)
+      expect(act('return-low', { missionMode }).place, missionMode).toMatchObject({
+        box: 'seguranca',
+        mode: missionMode,
+      })
+    // a escolha da descolagem está fora da caixa
+    expect(act('takeoff-base-missing', { missionMode: 'face' }).place).toMatchObject({
+      card: 'fachada-seguranca',
+    })
+    expect(act('takeoff-base-missing', { missionMode: 'face' }).place.box).toBeUndefined()
+  })
+
   test('o sítio que o separador não tem é o da área', () => {
     expect(resolvePlace('flight', 'corridor')).toMatchObject({
       mode: 'corridor',

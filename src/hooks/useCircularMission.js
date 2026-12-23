@@ -14,6 +14,7 @@ import {
   circularBlocks,
   generateCircularPlan,
   overlapAdvice,
+  suggestCircleRadius,
 } from '../utils/circular.js'
 import { circularExportParams } from '../mission/exportParams.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
@@ -120,6 +121,25 @@ export function useCircularMission({
       circularConfig.overlapPct,
       circularConfig.angleDeg,
     ],
+  )
+
+  // Círculos a mais: o menor raio que cabe (#169). Não depende do raio
+  // escrito, e só se procura com o painel aberto e o erro à vista
+  const tooMany = missionMode === 'circular' && planFlat?.error === 'too-many-circles'
+  const { overlapPct, gimbalPitch, angleDeg } = circularConfig
+  const circularRadiusAdvice = useMemo(
+    () =>
+      tooMany
+        ? suggestCircleRadius(ring, {
+            sensor: sensor.type === 'camera' ? sensor : null,
+            overlapPct,
+            altitude,
+            gimbalPitch,
+            angleDeg,
+            holes,
+          })
+        : null,
+    [tooMany, ring, holes, sensor, overlapPct, altitude, gimbalPitch, angleDeg],
   )
 
   // O relevo cobre os CÍRCULOS, e não só a área: os círculos saem da área
@@ -254,6 +274,7 @@ export function useCircularMission({
     circularTriggerWarn,
     circularPlan,
     circularAdvice,
+    circularRadiusAdvice,
     circularReference,
     circularTerrain: terrainResult,
     circularCovers,

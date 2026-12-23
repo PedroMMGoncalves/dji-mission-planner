@@ -146,7 +146,7 @@
     }
   },
   "face": {
-    "preflight": "Preflight 0 bloqueios 2 avisos 2 notas Sem bloqueios: pode exportar. Leia os avisos antes de voar. AVISOS 2 Afastamento à face não verificado contra o terreno: sem MDT/MDS local, os tiles globais não têm resolução à escala de uma face. Importe um GeoTIFF no separador Área, cartão 2 (Área e relevo), para a verificação de folga. Abrir «Área e relevo» no separador «Área» Folga mínima ao solo de 8 m, abaixo de 15 m. Suba a altura de voo ou ligue «Seguir terreno». Abrir «Parâmetros da face» NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Face): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem: descole na base marcada (ou dentro da zona dela). Sem base, o plano assume a cota mínima da área: descolar mais alto sobe a rota.",
+    "preflight": "Preflight 0 bloqueios 2 avisos 2 notas Sem bloqueios: pode exportar. Leia os avisos antes de voar. AVISOS 2 Afastamento à face não verificado contra o terreno: sem MDT/MDS local, os tiles globais não têm resolução à escala de uma face. Importe um GeoTIFF no separador Área, cartão 2 (Área e relevo), para a verificação de folga. Abrir «Área e relevo» no separador «Área» Folga mínima ao solo de 8 m, abaixo de 15 m. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face». Abrir «Parâmetros da face» NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Face): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem, a base A: descole nela, ou dentro da zona dela. Descolar mais alto sobe a rota; mais baixo, desce-a.",
     "metricas": "Métricas Duração do voo 7:33 de 30:00 25 % do tempo útil da bateria QUALIDADE GSD 0.40 cm/px VOO Passagens 2 Waypoints 50 Distância total 266.3 m Fotos 150 Tempo na missão 7 min 33 s OPERAÇÃO Voos 1 · 1 base Conjuntos de baterias 1 necessário",
     "bases": [],
     "blocos": [],
@@ -162,7 +162,7 @@
     }
   },
   "orbita-varias": {
-    "preflight": "Preflight 0 bloqueios 0 avisos 2 notas Sem bloqueios nem avisos: pode exportar. NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Órbita): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem: descole na base marcada (ou dentro da zona dela). Sem base, o plano assume a cota mínima da área: descolar mais alto sobe a rota.",
+    "preflight": "Preflight 0 bloqueios 0 avisos 2 notas Sem bloqueios nem avisos: pode exportar. NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Órbita): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem, a base A: descole nela, ou dentro da zona dela. Descolar mais alto sobe a rota; mais baixo, desce-a.",
     "metricas": "Métricas Duração do voo 13:41 de 30:00 46 % do tempo útil da bateria QUALIDADE GSD 1.34 cm/px VOO Níveis 3 Waypoints 70 Distância total 952.8 m Fotos 210 Tempo na missão 13 min 41 s OPERAÇÃO Voos 1 · 1 base Conjuntos de baterias 1 necessário",
     "bases": [],
     "blocos": [],
@@ -172,7 +172,7 @@
     }
   },
   "orbita-video": {
-    "preflight": "Preflight 0 bloqueios 0 avisos 2 notas Sem bloqueios nem avisos: pode exportar. NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Órbita): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem: descole na base marcada (ou dentro da zona dela). Sem base, o plano assume a cota mínima da área: descolar mais alto sobe a rota.",
+    "preflight": "Preflight 0 bloqueios 0 avisos 2 notas Sem bloqueios nem avisos: pode exportar. NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Órbita): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem: descole à cota do chão do ponto de interesse. Descolar mais alto sobe a rota; mais baixo, desce-a. Para descolar de outro sítio, escolha uma base em «Descolagem e segurança».",
     "metricas": "Métricas Duração do voo 1:03 de 30:00 3 % do tempo útil da bateria QUALIDADE GSD 1.34 cm/px VOO Níveis 2 Waypoints 24 Distância total 313.5 m Fotos 0 Tempo na missão 1 min 03 s OPERAÇÃO Voos 1 · 1 base Conjuntos de baterias 1 necessário",
     "bases": [],
     "blocos": [],
