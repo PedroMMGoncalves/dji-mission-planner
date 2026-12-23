@@ -308,8 +308,8 @@ export default {
   /* ---- Área de levantamento ---- */
   // por baixo de «Importar área»: o que se importa, ou desenhar
   'cp.area.drawOnMap': {
-    pt: 'KML · GeoJSON · SHP (.zip) · KMZ WPML, ou desenhe a área na barra sobre o mapa (Polígono, Rectângulo ou Quadrado).',
-    en: 'KML · GeoJSON · SHP (.zip) · WPML KMZ, or draw the area with the bar over the map (Polygon, Rectangle or Square).',
+    pt: 'KML · KMZ · GeoJSON · SHP (.zip) · missão WPML (.kmz), ou desenhe a área na barra sobre o mapa (Polígono, Rectângulo ou Quadrado).',
+    en: 'KML · KMZ · GeoJSON · SHP (.zip) · WPML mission (.kmz), or draw the area with the bar over the map (Polygon, Rectangle or Square).',
   },
   'cp.area.polygon': { pt: 'Polígono', en: 'Polygon' },
   // dicas da barra sobre o mapa: sem o nome da forma, que a barra lhes junta

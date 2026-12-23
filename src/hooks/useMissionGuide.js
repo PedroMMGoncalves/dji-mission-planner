@@ -66,7 +66,6 @@ export function useMissionGuide({
   const values =
     {
       face: {
-        faceParams: JSON.stringify([faceConfig.baseline, faceConfig.side]),
         takeoff: JSON.stringify(faceConfig.baseline),
       },
       orbit: {
@@ -152,7 +151,11 @@ export function useMissionGuide({
     },
     face: {
       foot: { run: draw(face.startFaceDraw, 'fachada-1') },
-      faceParams: { run: () => confirm('faceParams'), when: ['confirm'], read: true },
+      faceParams: {
+        run: () => face.setFaceParam('side', faceConfig.side),
+        when: ['confirm'],
+        read: true,
+      },
       clearance: {
         run: terrainState.handleImportDem,
         // a folga curta de mais corrige-se no painel, não se salta
@@ -187,9 +190,11 @@ export function useMissionGuide({
       blockers: preflight.filter((i) => i.level === 'block').length,
       exported,
       skipped: ui.skipped[missionMode] ?? [],
-      confirmed: Object.keys(values).filter(
-        (k) => ui.confirmed[`${missionMode}:${k}`] === values[k],
-      ),
+      confirmed: [
+        ...Object.keys(values).filter((k) => ui.confirmed[`${missionMode}:${k}`] === values[k]),
+        // o lado do voo confirma-se também no painel
+        ...(missionMode === 'face' && face.sideConfirmed ? ['faceParams'] : []),
+      ],
     }),
     // com geometria no mapa (também a área, por baixo dos outros modos), o
     // guia é uma linha no canto, para não a tapar

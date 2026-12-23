@@ -142,7 +142,10 @@ import { fileURLToPath } from 'node:url'
 // preflight, os modelos de missão, o guia que acompanha até exportar, as
 // explicações atrás de um «?» e os textos PT/EN; nenhuma dependência nova.
 // O total ia em 2973 KB.
-const BUDGET_KB = 2980
+// 2980 → 3025 com a mesma ronda na Face, na Órbita, no Corredor e no Circular
+// (#167 a #171): o guia, os modelos, a importação da geometria, o raio
+// proposto e os textos PT/EN; nenhuma dependência nova. O total ia em 3018 KB.
+const BUDGET_KB = 3025
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

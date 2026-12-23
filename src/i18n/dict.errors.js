@@ -23,8 +23,8 @@ export default {
     en: 'Invalid GeoJSON: the file is not JSON. Export it again from the GIS.',
   },
   'err.import.unsupported-format': {
-    pt: 'Formato não suportado: use .kml, .kmz (missão WPML), .geojson/.json ou .zip (shapefile).',
-    en: 'Unsupported format: use .kml, .kmz (WPML mission), .geojson/.json or .zip (shapefile).',
+    pt: 'Formato não suportado: use .kml, .kmz (Google Earth ou missão WPML), .geojson/.json ou .zip (shapefile).',
+    en: 'Unsupported format: use .kml, .kmz (Google Earth or WPML mission), .geojson/.json or .zip (shapefile).',
   },
   'err.import.crs-failed': {
     pt: 'Falha na conversão de coordenadas: confirme o sistema escolhido ou exporte o ficheiro em WGS84.',

@@ -65,6 +65,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O Ctrl+Z desfaz o eixo e o pé da face**: importar, desenhar e limpar.
   Concluir um desenho ou limpá-lo não se desfazia.
 - Um KML com espaços depois das vírgulas das coordenadas já se lê bem.
+- **A Área e o Circular lêem os KMZ do Google Earth**, que recusavam por não
+  serem missões WPML.
+- O lado do voo da Face confirma-se no painel ou no guia: um vale pelo outro.
 
 ### Alterado (facilidade de uso: preflight e exportação, #160, #165)
 

@@ -702,6 +702,7 @@ const MODE_VALUES = {
     heightM: 42,
     standoffM: 18,
     side: 'right',
+    sideToConfirm: true,
     verticalOverlapPct: 75,
     horizontalOverlapPct: 65,
     gimbalPitch: -10,

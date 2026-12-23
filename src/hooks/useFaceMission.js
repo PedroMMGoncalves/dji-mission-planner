@@ -31,14 +31,29 @@ export function useFaceMission({
   const { sensor, wpml } = hw
   const [faceConfig, setFaceConfig] = useState(() => ({ ...DEFAULT_FACE_CONFIG }))
 
-  const setFaceParam = useCallback((key, value) => {
-    setFaceConfig((c) => ({
-      ...c,
-      [key]: value,
-      // escolher o lado, mesmo o que já estava, é confirmá-lo
-      ...(key === 'side' ? { sideToConfirm: false } : {}),
-    }))
-  }, [])
+  // o lado que o operador escolheu ou confirmou, e para que linha: o guia e o
+  // painel perguntam o mesmo, e basta responder num deles
+  const [sidePick, setSidePick] = useState(
+    /** @type {{baseline: number[][]|null, side: string}|null} */ (null),
+  )
+  const { baseline } = faceConfig
+  const setFaceParam = useCallback(
+    (key, value) => {
+      if (key === 'side') setSidePick({ baseline, side: value })
+      setFaceConfig((c) => ({
+        ...c,
+        [key]: value,
+        // escolher o lado, mesmo o que já estava, é confirmá-lo
+        ...(key === 'side' ? { sideToConfirm: false } : {}),
+      }))
+    },
+    [baseline],
+  )
+  const sideConfirmed =
+    Boolean(baseline) &&
+    !faceConfig.sideToConfirm &&
+    sidePick?.baseline === baseline &&
+    sidePick?.side === faceConfig.side
 
   // desenhar, importar e limpar o pé são passos do Ctrl+Z (#170)
   const { pushHistory, fitLine } = lineEdits
@@ -166,10 +181,12 @@ export function useFaceMission({
 
   return {
     faceConfig,
+    setFaceConfig,
     openFaceConfig,
     baselineImport,
     restoreBaseline,
     setFaceParam,
+    sideConfirmed,
     startFaceDraw,
     handleFinishFace,
     clearFaceBaseline,

@@ -157,7 +157,7 @@ export const MODE_CONFIGS = {
   face: {
     key: 'faceConfig',
     defaults: DEFAULT_FACE_CONFIG,
-    site: ['baseline', 'side', 'takeoffBaseId'],
+    site: ['baseline', 'sideToConfirm', 'side', 'takeoffBaseId'],
     keys: [
       'heightM',
       'standoffM',

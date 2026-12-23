@@ -181,10 +181,10 @@ function topicsPt({ onShowDisclaimer, t }) {
             <p>
               <strong>Circular</strong> — grelha de círculos sobrepostos sobre a mesma área do modo
               Área («Área a cobrir»: o polígono é o mesmo; mudá-lo aqui muda também a missão de
-              área, e importa-se aqui ou lá), câmara inclinada e apontada ao centro de cada
-              círculo, uma foto por ponto (circlegrammetry). Em «Círculos», raio e sobreposição
-              entre círculos dão o número de círculos; a caixa azul sugere a maior sobreposição que
-              não acrescenta um círculo («Usar …») e o «?» ao lado dos campos explica a conta. Com
+              área, e importa-se aqui ou lá), câmara inclinada e apontada ao centro de cada círculo,
+              uma foto por ponto (circlegrammetry). Em «Círculos», raio e sobreposição entre
+              círculos dão o número de círculos; a caixa azul sugere a maior sobreposição que não
+              acrescenta um círculo («Usar …») e o «?» ao lado dos campos explica a conta. Com
               círculos a mais (máximo 400), o cartão diz o menor raio que cabe, com um botão que o
               aplica. Altura e sobreposição frontal: as da área, ou próprias («Parâmetros de voo»).
               «Voos e baterias» junta os círculos em blocos, um por bateria, e o resumo exporta a

@@ -247,6 +247,22 @@ describe('linhas: KML e KMZ', () => {
     expect((await read(await kmz({ 'a/outro.kml': outro, 'doc.kml': doc }))).line).toEqual(LONG)
     expect((await read(await kmz({ 'files/icon.png': 'x', 'eixo.kml': doc }))).line).toEqual(LONG)
   })
+  test('a área também se lê de um KMZ do Google Earth, como do KML dele', async () => {
+    const poligono = kml(
+      place(
+        `<Polygon><outerBoundaryIs><LinearRing><coordinates>${square.coordinates[0]
+          .map((p) => p.join(','))
+          .join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`,
+      ),
+    )
+    const area = await parseAreaFile(await kmz({ 'doc.kml': poligono }))
+    expect(area.ring).toEqual((await parseAreaFile(file('a.kml', poligono))).ring)
+    expect(area.ring).toHaveLength(3)
+    // só com linhas, a razão é a do KML
+    await expect(
+      parseAreaFile(await kmz({ 'doc.kml': kml(place(kmlLine(LONG))) })),
+    ).rejects.toMatchObject({ code: 'import.no-polygon-lines' })
+  })
   test('KMZ de uma missão WPML, sem KML ou que não é um ZIP: recusa com a razão', async () => {
     expect(await code(await kmz({ 'wpmz/template.kml': kml(''), 'wpmz/waylines.wpml': '' }))).toBe(
       'import.line-mission',
