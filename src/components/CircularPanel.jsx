@@ -64,6 +64,8 @@ export default function CircularPanel({
   // terrainState (useTerrain) e geom (useAreaGeometry)
   hw,
   circular,
+  // modelos de missão deste modo (useMissionTemplates)
+  templates = null,
   terrainState,
   geom,
   circularConfig,
@@ -163,7 +165,7 @@ export default function CircularPanel({
           summary={aircraftSummary(t, drone, sensor, 'focal')}
           {...section('circular-aeronave')}
         >
-          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} />
+          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} templates={templates} />
         </Section>
       )}
 

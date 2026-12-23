@@ -209,6 +209,14 @@ export default {
     pt: '«{name}»: esta versão da aplicação não tem o sensor «{id}» na aeronave {aircraft}.',
     en: '“{name}”: this version of the app does not have the sensor “{id}” on the aircraft {aircraft}.',
   },
+  'err.templates.unknown-mode': {
+    pt: '«{name}»: esta versão da aplicação não tem modelos do modo «{id}».',
+    en: '“{name}”: this version of the app has no templates for the mode “{id}”.',
+  },
+  'err.templates.wrong-sensor': {
+    pt: '«{name}»: o sensor «{id}» só se voa na Geofísica, e o modelo é de outro modo.',
+    en: '“{name}”: the sensor “{id}” is only flown in Geophysics, and the template is for another mode.',
+  },
   'err.templates.not-saved': {
     pt: 'O browser recusou gravar: o armazenamento está cheio ou bloqueado. Os modelos ficaram como estavam.',
     en: 'The browser refused to save: storage is full or blocked. The templates were left as they were.',

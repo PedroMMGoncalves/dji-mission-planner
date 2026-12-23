@@ -28,6 +28,17 @@ O que é do local não vai no modelo e fica como está: a área, as zonas de exc
 
 Cada modo mostra os seus modelos: os da «Geofísica» só aparecem nesse modo.
 
+A «Face», a «Órbita», o «Corredor» e o «Circular» têm os mesmos botões, no cartão «Aeronave e sensor». O modelo leva a aeronave, o sensor e a sua afinação, a bateria, as acções de segurança e os parâmetros desse modo. Ficam como estão:
+
+| Modo | O que o modelo não leva | O que conferir depois de o aplicar |
+| --- | --- | --- |
+| Face | Pé da face, lado do voo, base de descolagem | Altura da face e afastamento |
+| Órbita | Ponto de interesse, altura do centro do alvo, base de descolagem | Raio e altura dos níveis |
+| Corredor | Eixo, bases, relevo, seguimento de terreno | Seguimento de terreno |
+| Circular | Área, azimute das filas, bases, relevo, seguimento de terreno | Seguimento de terreno |
+
+No «Corredor» e no «Circular», a altura e as sobreposições vão no modelo como próprias do modo, mesmo que estivessem a usar as da «Área». Os parâmetros da «Área» não mudam; a aeronave, a bateria e as acções de segurança são de todo o projecto e mudam em todos os modos.
+
 Os modelos ficam neste browser. Para os passar a outro computador, abra «Aplicar modelo» > «Gerir modelos», exporte-os para um ficheiro JSON e importe-o do outro lado. Se a bateria do modelo não existir na «Configuração» desse computador, a aplicação avisa e fica a de omissão da aeronave. Um modelo com uma aeronave ou um sensor que a aplicação não conhece não se importa.
 
 ## 2. «Área e relevo»

@@ -58,6 +58,15 @@ import { browserStorage } from './utils/browserStorage.js'
 import { LANGS, LangContext, useT } from './i18n.jsx'
 import { missionExportLabel } from './i18n/format.js'
 
+/** As ferramentas do mapa de cada modo: as outras desligam-se ao voltar a ele. */
+const MODE_TOOLS = {
+  area: ['draw', 'anchor', 'base', 'inspect', 'magcal'],
+  face: ['face'],
+  orbit: ['orbit'],
+  corridor: ['corridor', 'base'],
+  circular: ['draw'],
+}
+
 /** Bases a menos de ~3 km da caixa da área: entram na caixa do relevo (a cota da zona). */
 function basePointsNear(bases, ring) {
   if (!Array.isArray(ring) || ring.length < 3) return []
@@ -992,7 +1001,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     t,
   })
 
-  // modelos de missão do cartão 1 (src/hooks/useMissionTemplates.js, #163)
+  // modelos de missão, no cartão da aeronave de cada modo
+  // (src/hooks/useMissionTemplates.js, #163, #168)
   const templates = useMissionTemplates({
     hw,
     areaParams,
@@ -1002,10 +1012,15 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     setSafety,
     modeMemory,
     setModeMemory,
-    geo: geoActive,
-    showArea: () => {
-      setMissionMode('area')
-      setMode((m) => (m === 'orbit' ? 'idle' : m))
+    face,
+    orbit,
+    corridor,
+    circular,
+    mode: geoActive ? 'geo' : missionMode,
+    showMode: (m) => {
+      const target = m === 'geo' ? 'area' : m
+      setMissionMode(target)
+      setMode((tool) => (MODE_TOOLS[target].includes(tool) ? tool : 'idle'))
     },
   })
 
@@ -1097,6 +1112,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
               <FacePanel
                 hw={hw}
                 face={face}
+                templates={templates}
                 // o resumo: os números das métricas, o preflight e o nome do ficheiro
                 ops={statsOps}
                 preflight={preflight}
@@ -1126,6 +1142,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
               <OrbitPanel
                 hw={hw}
                 orbit={orbit}
+                templates={templates}
                 preflightState={preflightState}
                 ops={statsOps}
                 onShowPreflight={() => setShowPreflight(true)}
@@ -1148,6 +1165,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
               <CorridorPanel
                 hw={hw}
                 corridor={corridor}
+                templates={templates}
                 // os números das métricas e cada voo com o seu trânsito
                 ops={statsOps}
                 flightOps={ops.corridorFlightOps}
@@ -1184,6 +1202,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
               <CircularPanel
                 hw={hw}
                 circular={circular}
+                templates={templates}
                 ops={statsOps}
                 preflight={preflight}
                 onShowPreflight={() => setShowPreflight(true)}

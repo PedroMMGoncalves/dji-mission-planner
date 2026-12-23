@@ -1,4 +1,4 @@
-/** Modelos de missão (src/components/MissionTemplates.jsx, #163). */
+/** Modelos de missão (src/components/MissionTemplates.jsx, #163, #168). */
 export default {
   'tpl.title': { pt: 'Modelos de missão', en: 'Mission templates' },
   'tpl.menu': { pt: 'Aplicar modelo', en: 'Apply template' },
@@ -23,6 +23,79 @@ export default {
     pt: 'Não leva a área, as bases, as zonas nem as direcções (ângulo das linhas, estruturas, rumo fixo).',
     en: 'It leaves out the area, bases, zones and directions (line angle, structures, fixed heading).',
   },
+  // Face, Órbita, Corredor e Circular (#168)
+  'tpl.saveTitle.mode': {
+    pt: 'Guarda neste browser a aeronave, o sensor, a bateria, as acções de segurança e os parâmetros deste modo. Não guarda nada do local.',
+    en: 'Keeps in this browser the aircraft, sensor, battery, safety actions and the parameters of this mode. Nothing about the site is kept.',
+  },
+  'tpl.menuTitle.face': {
+    pt: 'Aplica a esta missão a configuração de um modelo. O pé da face, o lado do voo e a base de descolagem ficam como estão.',
+    en: 'Applies a template’s configuration to this mission. The face foot, the flight side and the take-off base stay as they are.',
+  },
+  'tpl.menuTitle.orbit': {
+    pt: 'Aplica a esta missão a configuração de um modelo. O ponto de interesse, a altura do centro do alvo e a base de descolagem ficam como estão.',
+    en: 'Applies a template’s configuration to this mission. The point of interest, the height of the target’s centre and the take-off base stay as they are.',
+  },
+  'tpl.menuTitle.corridor': {
+    pt: 'Aplica a esta missão a configuração de um modelo. O eixo, as bases, o relevo e o seguimento de terreno ficam como estão.',
+    en: 'Applies a template’s configuration to this mission. The axis, the bases, the terrain and terrain following stay as they are.',
+  },
+  'tpl.menuTitle.circular': {
+    pt: 'Aplica a esta missão a configuração de um modelo. A área, o azimute das filas, as bases, o relevo e o seguimento de terreno ficam como estão.',
+    en: 'Applies a template’s configuration to this mission. The area, the row azimuth, the bases, the terrain and terrain following stay as they are.',
+  },
+  'tpl.nameHint.face': {
+    pt: 'Não leva o pé da face, o lado do voo nem a base de descolagem.',
+    en: 'It leaves out the face foot, the flight side and the take-off base.',
+  },
+  'tpl.nameHint.orbit': {
+    pt: 'Não leva o ponto de interesse, a altura do centro do alvo nem a base de descolagem.',
+    en: 'It leaves out the point of interest, the height of the target’s centre and the take-off base.',
+  },
+  'tpl.nameHint.corridor': {
+    pt: 'Não leva o eixo, as bases nem o seguimento de terreno. A altura e as sobreposições vão como próprias do Corredor.',
+    en: 'It leaves out the axis, the bases and terrain following. Height and overlaps are kept as the Corridor’s own.',
+  },
+  'tpl.nameHint.circular': {
+    pt: 'Não leva a área, o azimute das filas, as bases nem o seguimento de terreno. A altura e a sobreposição frontal vão como próprias do Circular.',
+    en: 'It leaves out the area, the row azimuth, the bases and terrain following. Height and front overlap are kept as Circular’s own.',
+  },
+  'tpl.figures.face': {
+    pt: 'face de {heightM} m a {standoffM} m',
+    en: '{heightM} m face at {standoffM} m',
+  },
+  'tpl.figures.orbit': {
+    pt: 'raio {radiusM} m, níveis: {levelCount}',
+    en: 'radius {radiusM} m, levels: {levelCount}',
+  },
+  'tpl.figures.corridor': {
+    pt: '{altitude} m, meia-largura {bufferM} m',
+    en: '{altitude} m, half-width {bufferM} m',
+  },
+  'tpl.figures.circular': {
+    pt: '{altitude} m, círculos de {radiusM} m',
+    en: '{altitude} m, {radiusM} m circles',
+  },
+  'tpl.check.face': {
+    pt: 'Confirme a altura da face e o afastamento para este local.',
+    en: 'Check the face height and the standoff for this site.',
+  },
+  'tpl.check.orbit': {
+    pt: 'Confirme o raio e a altura dos níveis para este alvo.',
+    en: 'Check the radius and the level heights for this target.',
+  },
+  'tpl.check.corridor': {
+    pt: 'O seguimento de terreno ficou como estava: confirme-o.',
+    en: 'Terrain following was left as it was: check it.',
+  },
+  'tpl.check.circular': {
+    pt: 'O seguimento de terreno ficou como estava: confirme-o.',
+    en: 'Terrain following was left as it was: check it.',
+  },
+  'tpl.batteryMissing.mode': {
+    pt: 'A bateria do modelo, «{battery}», não está na Configuração deste browser. Ficou a de omissão da aeronave: confirme a bateria e o tempo útil no cartão 4 da Área.',
+    en: 'The template’s battery, “{battery}”, is not in this browser’s Settings. The aircraft’s default battery is now used: check the battery and useful time in card 4 of Area.',
+  },
   'tpl.saveNow': { pt: 'Gravar', en: 'Save' },
   'tpl.cancel': { pt: 'Cancelar', en: 'Cancel' },
   'tpl.exists': {
@@ -42,8 +115,8 @@ export default {
   'tpl.exportName': { pt: 'Exportar o modelo {name}', en: 'Export template {name}' },
   'tpl.exportAll': { pt: 'Exportar todos ({n})', en: 'Export all ({n})' },
   'tpl.exportAllTitle': {
-    pt: 'Um ficheiro JSON com os modelos da Área e da Geofísica, para importar noutro computador',
-    en: 'One JSON file with the Area and Geophysics templates, to import on another computer',
+    pt: 'Um ficheiro JSON com os modelos de todos os modos, para importar noutro computador',
+    en: 'One JSON file with the templates of every mode, to import on another computer',
   },
   'tpl.import': { pt: 'Importar ficheiro', en: 'Import file' },
   'tpl.delete': { pt: 'Apagar', en: 'Delete' },
@@ -57,13 +130,9 @@ export default {
     pt: 'Já existiam, iguais: {n}.',
     en: 'Already here, unchanged: {n}.',
   },
-  'tpl.inGeo': {
-    pt: 'Da Geofísica: {n}. Aparecem só nesse modo.',
-    en: 'For Geophysics: {n}. They are listed only in that mode.',
-  },
-  'tpl.inArea': {
-    pt: 'Da Área: {n}. Aparecem só nesse modo.',
-    en: 'For Area: {n}. They are listed only in that mode.',
+  'tpl.otherModes': {
+    pt: 'De outros modos: {list}. Cada modo mostra só os seus.',
+    en: 'For other modes: {list}. Each mode lists only its own.',
   },
   'tpl.rejected': { pt: 'Não importados:', en: 'Not imported:' },
   'tpl.conflict': {

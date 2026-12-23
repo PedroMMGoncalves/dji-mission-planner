@@ -13,6 +13,7 @@ import {
   payloadsOfKind,
   withPayloadPosition,
 } from '../data/drones.js'
+import MissionTemplates from './MissionTemplates.jsx'
 import { Select, signedText } from './ModePanel.jsx'
 import { Help } from './ui/Help.jsx'
 
@@ -66,12 +67,13 @@ export function aircraftSummary(t, drone, sensor, detail) {
  * projecto), que antes só se mudava no separador Área — sem câmara, estes
  * modos ficavam sem fotos e sem maneira de a escolher.
  * `sensor` é o sensor resolvido (resolveSensor): o payload próprio é câmara
- * ou LiDAR conforme o editor do cartão 1 da área, que fica lá.
+ * ou LiDAR conforme o editor do cartão 1 da área, que fica lá. Por cima, os
+ * modelos de missão do modo (#168), como no cartão 1.
  * @param {{drone: {aircraftId: string, payloadId: string, payloadPositionIndex?: number},
  *   setDrone: (d: any) => void,
- *   sensor: {type: string, focalLength?: number}}} props
+ *   sensor: {type: string, focalLength?: number}, templates?: any}} props
  */
-export default function AircraftPicker({ drone, setDrone, sensor }) {
+export default function AircraftPicker({ drone, setDrone, sensor, templates = null }) {
   const t = useT()
   const descId = useId()
   const positionHintId = useId()
@@ -81,6 +83,12 @@ export default function AircraftPicker({ drone, setDrone, sensor }) {
   const payloads = payloadsOfKind(aircraft, false)
   return (
     <div data-testid="aircraft-picker" className="flex flex-col gap-3">
+      {templates && (
+        <>
+          <MissionTemplates templates={templates} />
+          <div className="border-t border-slate-800" />
+        </>
+      )}
       <div className="flex flex-col gap-1.5">
         <Help about={t('cards.aircraft')} text={t('mp.aircraftShared')} align="top">
           <Select

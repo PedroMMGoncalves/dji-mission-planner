@@ -64,6 +64,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   JSON. Uma aeronave ou um sensor desconhecidos recusam-se, e uma bateria
   que falte na Configuração dá aviso.
 
+### Adicionado (modelos nos outros modos, #168)
+
+- **Modelos de missão também na Face, na Órbita, no Corredor e no Circular**,
+  no cartão «Aeronave e sensor». Cada modo mostra só os seus. Levam a
+  aeronave, o sensor, a bateria, as acções de segurança e os parâmetros do
+  modo; a geometria do local e o seguimento de terreno ficam como estão.
+- A altura e as sobreposições que o Corredor e o Circular usam da Área vão no
+  modelo como próprias: dão o mesmo noutro projecto, sem mexer nas da Área.
+- Os ficheiros de modelos anteriores continuam a ler-se. Um ficheiro com
+  modelos destes modos, aberto numa versão anterior da aplicação, pede para a
+  actualizar.
+- Desfazer um modelo a partir da Geofísica (ou o contrário) repõe também o
+  ângulo das linhas e os outros parâmetros que a troca de modo tinha mudado.
+
 ### Alterado (guia «Primeiros passos», #162)
 
 - **Os «Primeiros passos» acompanham até exportar.** Com a área definida

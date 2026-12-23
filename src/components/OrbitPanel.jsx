@@ -121,6 +121,8 @@ export default function OrbitPanel({
   // preflightState (usePreflight)
   hw,
   orbit,
+  // modelos de missão deste modo (useMissionTemplates)
+  templates = null,
   preflightState: preflightGroup,
   // intervalo do gimbal do payload activo, para as várias inclinações
   gimbalRange = null,
@@ -233,7 +235,7 @@ export default function OrbitPanel({
           summary={aircraftSummary(t, drone, sensor, 'gimbal')}
           {...section('orbita-aeronave')}
         >
-          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} />
+          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} templates={templates} />
         </Section>
       )}
 

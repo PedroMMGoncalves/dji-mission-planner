@@ -774,7 +774,7 @@ export default function ControlPanel({
               {errorText(projectError, t)}
             </Notice>
           )}
-          <MissionTemplates templates={templates} drone={drone} altitude={params.altitude} />
+          <MissionTemplates templates={templates} />
           <div className="border-t border-slate-800" />
           <Field label={t('cards.aircraft')} unit={<SelectChevron />}>
             <select
