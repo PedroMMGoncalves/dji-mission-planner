@@ -235,6 +235,7 @@ export function useCorridorMission({
 
   return {
     corridorConfig,
+    setCorridorConfig,
     openCorridorConfig,
     axisImport,
     restoreAxis,

@@ -1,4 +1,5 @@
 import * as turf from '@turf/turf'
+import JSZip from 'jszip'
 import proj4 from 'proj4'
 import shp from 'shpjs'
 import { findAll, findFirst, parseXml, textOf } from './xml.js'
@@ -6,7 +7,8 @@ import { AppError } from './appError.js'
 
 /**
  * Importação de áreas de levantamento a partir de ficheiros:
- *  - .kml            → sempre WGS84
+ *  - .kml, .kmz      → sempre WGS84 (o .kmz do Google Earth; uma missão WPML
+ *                      lê-se com parseWpmlKmz)
  *  - .geojson/.json  → WGS84 por especificação; se as coordenadas parecerem
  *                      projetadas, o utilizador escolhe o CRS de origem
  *  - .zip (shapefile) → reprojetado automaticamente pelo shpjs via .prj
@@ -270,6 +272,23 @@ export function parseGeojson(text) {
   }
 }
 
+/** O KML principal de um KMZ (doc.kml, senão o primeiro); uma missão WPML não é uma linha. */
+export async function kmlOfKmz(file) {
+  let zip
+  try {
+    zip = await JSZip.loadAsync(await file.arrayBuffer())
+  } catch {
+    throw new AppError('wpml.unreadable', {})
+  }
+  const files = Object.values(zip.files).filter((f) => !f.dir)
+  if (files.some((f) => /(^|\/)(waylines\.wpml|template\.kml)$/i.test(f.name)))
+    throw new AppError('import.line-mission', {})
+  const kmls = files.filter((f) => /\.kml$/i.test(f.name))
+  const main = kmls.find((f) => /^doc\.kml$/i.test(f.name)) ?? kmls[0]
+  if (!main) throw new AppError('import.kmz-no-kml', {})
+  return main.async('string')
+}
+
 /**
  * Lê um ficheiro de área. Devolve sempre `parts` (todos os polígonos do
  * ficheiro, cada um com anel exterior e buracos, por ordem decrescente de
@@ -308,9 +327,10 @@ export async function parseAreaFile(file) {
     )
   }
 
-  if (name.endsWith('.kml')) {
-    const polys = parseKml(await file.text())
-    return finish(toParts(polys), 'KML', {}, polys.lines)
+  if (name.endsWith('.kml') || name.endsWith('.kmz')) {
+    const kmz = name.endsWith('.kmz')
+    const polys = parseKml(kmz ? await kmlOfKmz(file) : await file.text())
+    return finish(toParts(polys), kmz ? 'KMZ' : 'KML', {}, polys.lines)
   }
 
   if (name.endsWith('.geojson') || name.endsWith('.json')) {

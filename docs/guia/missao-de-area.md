@@ -56,7 +56,7 @@ Os modelos ficam neste browser. Para os passar a outro computador, abra «Aplica
 
 ## 2. «Área e relevo»
 
-Desenhe a área na barra sobre o mapa («Polígono», «Rectângulo» ou «Quadrado»), ou importe um ficheiro KML, GeoJSON, Shapefile em ZIP ou um KMZ WPML.
+Desenhe a área na barra sobre o mapa («Polígono», «Rectângulo» ou «Quadrado»), ou importe um ficheiro KML ou KMZ (Google Earth), GeoJSON, Shapefile em ZIP ou o KMZ de uma missão WPML.
 
 O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo ou em terreno acidentado, importe um modelo local (GeoTIFF do levantamento LiDAR da DGT). Abaixo de 50 m use o MDS, que tem as árvores e as linhas eléctricas; acima, o MDT serve. O relevo global falha em taludes e encostas íngremes.
 

@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import shp from 'shpjs'
 import { finishDraft } from '../mission/draft.js'
 import { AppError } from './appError.js'
@@ -8,6 +7,7 @@ import {
   crsCodeFromGeojson,
   geometriesOf,
   kmlCoordinates,
+  kmlOfKmz,
   looksProjected,
   parseGeojson,
   reprojectRing,
@@ -79,23 +79,6 @@ function contentsOfKml(text) {
     polygons: findAll(root, 'Polygon').length,
     points: findAll(root, 'Point').length,
   }
-}
-
-/** O KML principal de um KMZ (doc.kml, senão o primeiro); uma missão WPML não é uma linha. */
-async function kmlOfKmz(file) {
-  let zip
-  try {
-    zip = await JSZip.loadAsync(await file.arrayBuffer())
-  } catch {
-    throw new AppError('wpml.unreadable', {})
-  }
-  const files = Object.values(zip.files).filter((f) => !f.dir)
-  if (files.some((f) => /(^|\/)(waylines\.wpml|template\.kml)$/i.test(f.name)))
-    throw new AppError('import.line-mission', {})
-  const kmls = files.filter((f) => /\.kml$/i.test(f.name))
-  const main = kmls.find((f) => /^doc\.kml$/i.test(f.name)) ?? kmls[0]
-  if (!main) throw new AppError('import.kmz-no-kml', {})
-  return main.async('string')
 }
 
 /** Linhas com dois pontos distintos, a mais comprida primeiro; sem nenhuma, a razão. */

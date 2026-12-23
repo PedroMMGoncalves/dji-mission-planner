@@ -10119,7 +10119,7 @@ await scenario('modos-sobre-a-area', async () => {
   await modo(page, /^Face$/)
   await arrastaCanto()
   const naFace = await fundo()
-  await page.getByRole('button', { name: /^(Desenhar|Draw)/ }).click()
+  await page.getByRole('button', { name: /^(Desenhar|Draw)$/ }).click()
   await clickMap(page, 900, 900)
   await clickMap(page, 1300, 1000)
   await page.getByRole('button', { name: /^Concluir$|^Finish$/ }).click()
@@ -10334,7 +10334,12 @@ await scenario('modelos-dos-outros-modos', async () => {
   }
   // o cartão da aeronave de cada modo, a sua configuração e o que é do local
   const MODOS = [
-    ['Face', 'fachada-aeronave', 'faceConfig', ['baseline', 'side', 'takeoffBaseId']],
+    [
+      'Face',
+      'fachada-aeronave',
+      'faceConfig',
+      ['baseline', 'side', 'sideToConfirm', 'takeoffBaseId'],
+    ],
     ['Órbita', 'orbita-aeronave', 'orbitConfig', ['poi', 'poiHeightM', 'takeoffBaseId']],
     ['Corredor', 'corredor-aeronave', 'corridorConfig', ['centreline']],
     ['Circular', 'circular-aeronave', 'circularConfig', ['angleDeg', 'enabled']],
@@ -10722,11 +10727,14 @@ for (const [modoGuia, viewport] of [
     await esperaPasso(page, 'finished')
     check(`${nome}: mudar a missão tira o visto do exportar, repô-la devolve-o`, true)
     if (modoGuia === 'face') {
-      // o outro lado é outra missão, e volta a pedir a confirmação
+      // o outro lado é outra missão; escolhê-lo é confirmá-lo
       await abrirNoPainel(page, 'fachada-1')
       await page.getByTestId('face-side').getByText('Direita').click()
-      await esperaPasso(page, 'faceParams')
-      check(`${nome}: trocar o lado do voo volta a pedir a confirmação`, true)
+      await esperaPasso(page, 'export')
+      check(
+        `${nome}: trocar o lado do voo confirma-o, e a missão fica por exportar`,
+        (await lerGuia(page)).nota('faceParams') === 'done',
+      )
     }
     if (modoGuia === 'orbita') {
       // um KMZ por nível também é a missão inteira
@@ -10923,8 +10931,25 @@ await scenario('importar-geometria-nos-modos', async () => {
   await page.getByTestId('card-fachada-1').waitFor({ state: 'visible', timeout: 20000 })
   await abrirNoPainel(page, 'fachada-1')
   const depois = await pedido.isVisible()
+  const notaDoLado = async () => (await lerGuia(page)).nota('faceParams')
+  const guiaPede = await notaDoLado()
   await pedido.getByRole('button').click()
   const confirmado = (await pedido.count()) === 0
+  // o guia pergunta o mesmo: responder num dos dois sítios chega
+  check(
+    'importar: confirmar o lado no painel dá o visto ao passo do guia',
+    guiaPede === 'confirm' && (await notaDoLado()) === 'done',
+    `${guiaPede} → ${await notaDoLado()}`,
+  )
+  await importar(kml)
+  const pedeDeNovo = await pedido.isVisible()
+  if (await page.getByTestId('first-steps-faceParams-read').count())
+    await page.getByTestId('first-steps-faceParams-read').click()
+  await page.getByTestId('first-steps-faceParams').click()
+  check(
+    'importar: confirmar o lado no guia tira o pedido do painel',
+    pedeDeNovo && (await pedido.count()) === 0,
+  )
   await importar(kml)
   const outraVez = await pedido.isVisible()
   await page
@@ -10969,6 +10994,20 @@ await scenario('importar-geometria-nos-modos', async () => {
   const aviso = await texto('import-warning')
   await page.screenshot({ path: join(OUT, 'importar-circular.png') })
   const anel = (await gravado()).ring
+  await desfazer()
+  // o KMZ do Google Earth, com o polígono no doc.kml
+  const doEarth = new JSZip()
+  doEarth.file(
+    'doc.kml',
+    `<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><Polygon><outerBoundaryIs><LinearRing><coordinates>${[...anel, anel[0]].map((p) => p.join(',')).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>`,
+  )
+  const kmzEarth = join(OUT, 'importar-area.kmz')
+  writeFileSync(kmzEarth, await doEarth.generateAsync({ type: 'nodebuffer' }))
+  await importar(kmzEarth)
+  check(
+    'importar: um KMZ do Google Earth dá a área do polígono dele',
+    (await gravado()).ring?.length === anel.length,
+  )
   await desfazer()
   check(
     'importar: o Circular importa a área com as mensagens da Área, e o Ctrl+Z desfaz',

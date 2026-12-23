@@ -33,8 +33,8 @@ export default {
     en: 'click the centre and set the size in the panel.',
   },
   'guide.s1Import': {
-    pt: 'Ou importe um ficheiro no cartão 2: KML, GeoJSON, SHP (.zip) ou KMZ WPML.',
-    en: 'Or import a file in card 2: KML, GeoJSON, SHP (.zip) or WPML KMZ.',
+    pt: 'Ou importe um ficheiro no cartão 2: KML, KMZ, GeoJSON, SHP (.zip) ou missão WPML (.kmz).',
+    en: 'Or import a file in card 2: KML, KMZ, GeoJSON, SHP (.zip) or a WPML mission (.kmz).',
   },
   'guide.area.invalid': {
     pt: 'O contorno cruza-se a si próprio: arraste os vértices até deixar de se cruzar.',
@@ -195,8 +195,8 @@ export default {
     en: 'There is no plan with these parameters: see the warning and correct them in section 3.',
   },
   'guide.faceParams.confirm': {
-    pt: 'O voo está {side} da linha, no sentido em que a desenhou, e a face do outro lado. Veja no mapa se é o lado livre; troca-se na secção 2. Confira também a altura da face ({h} m) e o afastamento ({s} m), na secção 3.',
-    en: 'The flight is {side} of the line, in the direction you drew it, and the face on the other side. Check on the map that this is the clear side; it is changed in section 2. Check the face height ({h} m) and the standoff ({s} m) too, in section 3.',
+    pt: 'O voo está {side} da linha, no sentido dela, e a face do outro lado. Veja no mapa se é o lado livre; troca-se na secção 2. Confira também a altura da face ({h} m) e o afastamento ({s} m), na secção 3.',
+    en: 'The flight is {side} of the line, along its direction, and the face on the other side. Check on the map that this is the clear side; it is changed in section 2. Check the face height ({h} m) and the standoff ({s} m) too, in section 3.',
   },
   'guide.faceParams.done': {
     pt: 'Voo {side} da linha, confirmado. Altura da face {h} m, afastamento {s} m.',

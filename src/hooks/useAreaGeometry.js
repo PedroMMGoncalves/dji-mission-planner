@@ -847,16 +847,22 @@ export function useAreaGeometry({
         // Reimportar uma missão WPML existente: reconstrói a área a partir
         // dos waypoints e recupera altitude/velocidade/nome
         if (file.name.toLowerCase().endsWith('.kmz')) {
-          const res = await parseWpmlKmz(file)
-          applyImportedRing(res.ring)
-          const undo = onImportedMission?.({
-            name: res.name,
-            altitude: res.altitude,
-            speed: res.speed,
+          // sem missão lá dentro, é um KMZ do Google Earth: lê-se como um KML
+          const res = await parseWpmlKmz(file).catch((err) => {
+            if (err?.code === 'wpml.not-mission') return null
+            throw err
           })
-          const top = editHistoryRef.current[editHistoryRef.current.length - 1]
-          if (top && typeof undo === 'function') top.undoMission = undo
-          return
+          if (res) {
+            applyImportedRing(res.ring)
+            const undo = onImportedMission?.({
+              name: res.name,
+              altitude: res.altitude,
+              speed: res.speed,
+            })
+            const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+            if (top && typeof undo === 'function') top.undoMission = undo
+            return
+          }
         }
         const result = await parseAreaFile(file)
         if (result.needsCrs) {
