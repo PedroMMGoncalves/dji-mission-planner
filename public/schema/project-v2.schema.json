@@ -732,6 +732,12 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "slackPct": {
+          "description": "Blocos rectangulares por bateria: tempo a deixar livre em cada voo (subidas do relevo, base mais longe), em % do tempo do bloco em planta.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        },
         "maxSideAuto": {
           "description": "true: o tecto do lado e a distancia VLOS da aeronave (equipamento).",
           "type": "boolean"
@@ -760,11 +766,11 @@
           "maximum": 360
         },
         "tileOrientationAuto": {
-          "description": "Quadrados do mosaico com as arestas paralelas as linhas de voo (true) ou na orientacao tileOrientation (false). Sem o campo: false num mosaico manual, true na divisao por bateria.",
+          "description": "Celulas com as arestas paralelas as linhas de voo (true) ou na orientacao tileOrientation (false). Sem o campo: false num mosaico manual, true na divisao por bateria.",
           "type": "boolean"
         },
         "mosaic": {
-          "description": "Geracao do mosaico de quadrados a que se referem os indices de disabledTiles: 2 = mosaico recortado com procura de deslocamento e fusao de tiras. Sem o campo, o mosaico antigo: as celulas desactivadas sao traduzidas ao abrir.",
+          "description": "Geracao do mosaico de quadrados a que se referem os indices de disabledTiles: 2 = quadrados recortados com procura de deslocamento e fusao de tiras; 3 = os mesmos e, no modo 'battery', blocos rectangulares quando dao menos voos. Um projecto 'battery' com 2 mantem os quadrados. Sem o campo, o mosaico antigo: as celulas desactivadas sao traduzidas ao abrir.",
           "type": "integer",
           "minimum": 1
         }

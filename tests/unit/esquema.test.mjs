@@ -158,7 +158,7 @@ describe('esquema JSON do ficheiro de projecto', () => {
     expect([...n.disabledTiles]).toEqual([0, 4])
     expect(n.bases).toEqual(st.bases)
     expect(n.blockBase).toEqual({ 1: 'b2', 6: 'b1' })
-    expect(n.split).toMatchObject({ tileOrientationAuto: false, tileOrientation: 30, mosaic: 2 })
+    expect(n.split).toMatchObject({ tileOrientationAuto: false, tileOrientation: 30, mosaic: 3 })
     expect(n.inspectPoints).toHaveLength(2)
     expect(n.battery).toEqual({ aircraftId: 'M3E', batteryId: 'padrao', usefulMin: 27.5 })
   })

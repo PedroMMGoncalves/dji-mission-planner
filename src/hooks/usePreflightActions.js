@@ -14,6 +14,8 @@ export function usePreflightActions({
   geom,
   // a cobertura do LiDAR: o que a resolve e o que o aplica (useLidarPlanning)
   lidar,
+  // a folga por voo que faz os blocos caber na bateria (useBlockSlack)
+  slack,
   setMode,
   setWpmlVersion,
   onLeaveDay,
@@ -66,6 +68,13 @@ export function usePreflightActions({
           onClick: () => lidar.apply(p.patch),
         }
       }
+      case 'block-slack': {
+        const p = slack()
+        return {
+          label: t('preflight.act.blockSlack', { pct: p.pct, n: p.flights, now: p.flightsNow }),
+          onClick: () => geom.applySettings({ slackPct: p.pct }, () => {}),
+        }
+      }
       case 'split-blocks':
         return {
           label: t('preflight.act.splitBlocks'),
@@ -109,7 +118,9 @@ export function usePreflightActions({
           canFollowTerrain: context.canFollowTerrain && cover.follows(),
           canTightenLines: Boolean(cover.tighten()),
         }
-      : context
+      : /^battery-block/.test(item.code) && missionMode === 'area'
+        ? { ...context, canBlockSlack: Boolean(slack()) }
+        : context
     return preflightActionsFor(item, c).map(button).filter(Boolean)
   }
 }

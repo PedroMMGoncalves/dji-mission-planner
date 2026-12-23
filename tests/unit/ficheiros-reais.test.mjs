@@ -156,7 +156,7 @@ describe('projectos de versões anteriores', () => {
       tileOrientation: 15,
     })
     expect(n.disabledTiles.size).toBe(0)
-    expect(n.split.mosaic).toBe(2)
+    expect(n.split.mosaic).toBe(3)
     expect(n.holes).toHaveLength(1)
     expect(n.inspectPoints[0].id).toBe(1)
     expect(n.nextInspectId).toBe(2)

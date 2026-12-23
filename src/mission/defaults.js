@@ -160,6 +160,11 @@ export const DEFAULT_SPLIT = {
   // tecto do lado do bloco por bateria, quando escrito à mão; por omissão
   // vale a distância VLOS da aeronave (maxSideFor)
   maxSide: 500,
+  // blocos por bateria: tempo a deixar livre em cada voo, em % do que o bloco
+  // gasta em planta com uma base no canto dele (batteryMosaic), para as subidas
+  // do relevo e para uma base mais longe. Grava-se: os blocos não mudam
+  // conforme o relevo esteja ou não carregado, nem ao mover uma base
+  slackPct: 0,
   // zonas de exclusão a não sobrevoar: índices em `holes` (as outras são
   // zonas a não levantar) e a distância mínima da rota a elas (noFly.js)
   noFlyZones: [],
@@ -168,7 +173,10 @@ export const DEFAULT_SPLIT = {
   tileOrientation: 0, // azimute da malha do mosaico (quando não segue as faixas)
   // quadrados com as arestas paralelas às linhas de voo (mosaicOrientationForLines)
   tileOrientationAuto: true,
-  mosaic: 2, // geração do mosaico: 2 = buildSquareMosaic (project.js, MOSAIC_VERSION)
+  // geração da divisão em células (project.js, MOSAIC_VERSION): 2 = quadrados
+  // (buildSquareMosaic); 3 = no modo «Bateria», blocos rectangulares
+  // (batteryBlocks.js)
+  mosaic: 3,
 }
 
 /** Rectângulo ou grelha gerados a partir de um ponto-âncora. */

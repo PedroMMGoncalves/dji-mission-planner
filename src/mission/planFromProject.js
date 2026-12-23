@@ -54,6 +54,7 @@ import { buildSquareMosaic, mosaicOrientationForLines } from './squareMosaic.js'
 import { detourFor, noFlyPlan } from './noFly.js'
 import { reliefRouteFor, withReliefTimes } from './reliefTimes.js'
 import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
+import { batteryMosaic } from './batteryBlocks.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
@@ -136,6 +137,26 @@ export function planMissionFromProject(
   const noFly = noFlyPlan(ring, holes, split, overshootM)
   const planRing = noFly ? noFly.ring : ring
   const planHoles = noFly ? noFly.holes : holes
+  // o que planArea recebe além das células: os blocos por bateria medem com ele
+  // o tempo verdadeiro de cada um (batteryBlocks.js)
+  const planOpts = {
+    spacingM,
+    angleDeg: params.angle,
+    bufferPct: params.bufferPct,
+    photoIntervalM: intervalM ?? 0,
+    speed,
+    crosshatch: params.crosshatch,
+    includeNadir: Boolean(params.crosshatch && params.includeNadir),
+    overshootM,
+    tieLine,
+    tieEveryM: params.tieEveryM ?? null,
+    ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
+    photoMode,
+    ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFly.strips } : {}),
+    waypointStops: params.waypointStops,
+    lineChangeS,
+    ...(params.pcCoreMarks ? { coreMarks: true, coreBreakM: params.pcBreakM ?? null } : {}),
+  }
   let mosaic = null
   let tileSide = null
   if (valid && planRing && !gridCells && (split.mode === 'tiles' || split.mode === 'battery')) {
@@ -182,6 +203,18 @@ export function planMissionFromProject(
         : mosaicOrientationForLines(params.angle)
     mosaic = buildSquareMosaic(planRing, { holes: planHoles, sideM: side, orientationDeg, fits })
     tileSide = side
+    // blocos rectangulares, quando dão menos voos do que os quadrados (#174)
+    mosaic = batteryMosaic(planRing, mosaic, {
+      split,
+      lineSurvey: isLineSurvey(sensor.type),
+      holes: planHoles,
+      usableS: batteryMin * 60 * (1 - reservePct / 100),
+      maxSideM: maxSideFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
+      zoneRadiusM,
+      fixedS: overheadS,
+      marginSideM: side,
+      planOpts,
+    })
   }
   const mosaicCells = Array.isArray(mosaic?.cells) ? mosaic.cells : null
   const disabled = n.disabledTiles instanceof Set ? n.disabledTiles : new Set(n.disabledTiles ?? [])
@@ -203,25 +236,10 @@ export function planMissionFromProject(
     valid && planRing
       ? withCalibration(
           planArea(planRing, activeCells, {
-            spacingM,
-            angleDeg: params.angle,
-            bufferPct: params.bufferPct,
-            photoIntervalM: intervalM ?? 0,
-            speed,
-            crosshatch: params.crosshatch,
-            includeNadir: Boolean(params.crosshatch && params.includeNadir),
-            overshootM,
-            tieLine,
-            tieEveryM: params.tieEveryM ?? null,
-            ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
-            photoMode,
+            ...planOpts,
             holes: planHoles,
-            ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFly.strips } : {}),
             cellHoles: activeCellHoles,
             cellSideM: tileSide,
-            waypointStops: params.waypointStops,
-            lineChangeS,
-            ...(params.pcCoreMarks ? { coreMarks: true, coreBreakM: params.pcBreakM ?? null } : {}),
           }),
           calibrationFor(params, sensor.type),
           { speed, lineChangeS },

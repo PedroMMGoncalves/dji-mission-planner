@@ -31,7 +31,7 @@ import {
   clampParam,
 } from './defaults.js'
 import { aircraftEquipmentFor } from './equipment.js'
-import { PROJECT_VERSION, normalizeProject } from './project.js'
+import { MOSAIC_VERSION, PROJECT_VERSION, normalizeProject } from './project.js'
 import { normalizeSafety } from './safety.js'
 import { DEFAULT_CIRCULAR_CONFIG } from '../utils/circular.js'
 import { DEFAULT_CORRIDOR_CONFIG } from '../utils/corridor.js'
@@ -123,12 +123,13 @@ const paramKeys = (geo) => (geo ? GEO_PARAMS : AREA_PARAMS)
 
 /**
  * O que na divisão é do local: as zonas e a distância a elas (a folga é a do
- * obstáculo que lá está) e a orientação dos quadrados. `reservePct` e
+ * obstáculo que lá está), a folga por voo (o relevo e as bases de lá) e a orientação dos quadrados. `reservePct` e
  * `mosaic` não se escolhem.
  */
 export const SITE_SPLIT = [
   'noFlyZones',
   'noFlyMarginM',
+  'slackPct',
   'tileOrientation',
   'tileOrientationAuto',
   'reservePct',
@@ -549,7 +550,8 @@ export function applyTemplate(tpl, now, equipment) {
       ? { config: { ...now.config, ...tpl.config } }
       : {
           params: { ...now.params, ...tpl.params },
-          split: { ...now.split, ...tpl.split },
+          // uma divisão escolhida agora usa os blocos de agora (project.js)
+          split: { ...now.split, ...tpl.split, mosaic: MOSAIC_VERSION },
           terrainFollow: { ...tpl.terrainFollow },
         }),
     // a bateria do modelo que não existe na Configuração deste browser

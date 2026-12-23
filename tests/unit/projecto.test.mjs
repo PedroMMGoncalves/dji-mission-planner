@@ -69,12 +69,12 @@ describe('projecto: serializar e ler', () => {
     expect(json.batteryByCombo).toBeUndefined()
     expect(n.battery).toEqual({ aircraftId: 'M3E', batteryId: 'padrao', usefulMin: 28 })
     // a geração do mosaico vai no ficheiro; a orientação dos quadrados segue as faixas
-    expect(json.split.mosaic).toBe(2)
+    expect(json.split.mosaic).toBe(3)
     expect(n.split).toEqual({
       mode: 'area',
       maxAreaHa: 10,
       reservePct: 0,
-      mosaic: 2,
+      mosaic: 3,
       tileOrientationAuto: true,
     })
   })
@@ -94,7 +94,7 @@ describe('projecto: serializar e ler', () => {
     expect(n.drone.aircraftId).toBeTruthy()
     // a duração nominal do v1 (25 min) com a reserva por omissão de então
     // (30 %) dá o mesmo tempo útil de antes: 17.5 min, sem reserva por cima
-    expect(n.split).toEqual({ mode: 'area', reservePct: 0, mosaic: 2, tileOrientationAuto: true })
+    expect(n.split).toEqual({ mode: 'area', reservePct: 0, mosaic: 3, tileOrientationAuto: true })
     expect(n.battery).toEqual({ aircraftId: n.drone.aircraftId, batteryId: null, usefulMin: 17.5 })
   })
 

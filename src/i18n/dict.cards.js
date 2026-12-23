@@ -205,8 +205,8 @@ export default {
     en: 'Flight lines, trigger and camera',
   },
   'cards.moreCells': {
-    pt: 'Células e orientação dos quadrados',
-    en: 'Cells and square orientation',
+    pt: 'Células e orientação dos blocos',
+    en: 'Cells and block orientation',
   },
   'cards.sensorKind': { pt: 'Tipo de sensor', en: 'Sensor type' },
   'cards.project': {

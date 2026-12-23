@@ -35,6 +35,7 @@ import {
   IconWarning,
 } from './Icons.jsx'
 import BatterySetsNote from './BatterySetsNote.jsx'
+import { MAX_SLACK_PCT } from '../mission/batteryBlocks.js'
 import SplitBatteries from './SplitBatteries.jsx'
 import { rechargedText } from '../i18n/sets.js'
 import LidarDensity from './LidarDensity.jsx'
@@ -129,6 +130,9 @@ function fmtTime(s) {
   return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`
 }
 
+/** As medidas de uns blocos, à dezena: «640–700», ou só uma quando são iguais. */
+const sizeText = ([a, b]) => rangeText(a, b, (m) => String(Math.round(m / 10) * 10))
+
 /** Um ângulo com o sinal menos tipográfico («−90»). */
 const signed = (v) => String(v).replace('-', '−')
 
@@ -136,19 +140,20 @@ const signed = (v) => String(v).replace('-', '−')
 const GroupLabel = ({ children }) => <span className="text-xs text-slate-400">{children}</span>
 
 /**
- * Orientação dos quadrados do mosaico: por omissão paralelos às faixas (o
- * ângulo que o plano usa, também o "óptimo"); desligado, a orientação manual.
+ * Orientação das células: por omissão paralelas às faixas (o ângulo que o
+ * plano usa, também o "óptimo"); desligado, a orientação manual, com quadrados.
  */
 function MosaicOrientation({ split, setSplitParam, tileOrientation }) {
   const t = useT()
   const auto = split.tileOrientationAuto !== false
+  const battery = split.mode === 'battery'
   return (
     <div className="flex flex-col gap-2.5">
       <Switch
-        label={t('cp.split.orientationAuto')}
+        label={t(battery ? 'cp.split.blocksAlongLines' : 'cp.split.orientationAuto')}
         description={
           auto
-            ? t('cp.split.orientationAutoHint', {
+            ? t(battery ? 'cp.split.blocksAlongLinesHint' : 'cp.split.orientationAutoHint', {
                 deg: Number.isFinite(tileOrientation) ? Math.round(tileOrientation) : '-',
               })
             : null
@@ -323,6 +328,12 @@ export default function ControlPanel({
     setSplitParam,
     tilesError,
     tileSide,
+    // blocos rectangulares por bateria (#174): as medidas, e se a divisão é a
+    // de um projecto anterior a eles
+    blockSizes = null,
+    olderBlocks = false,
+    batteryRects = false,
+    updateBlocks: onUpdateBlocks = null,
     blockLengthM = null,
     maxSideM = null,
     importState,
@@ -1879,19 +1890,40 @@ export default function ControlPanel({
           {!gridActive && split.mode === 'battery' && (
             <>
               {tileSide != null && (
-                <p className={`text-[12.5px] leading-relaxed ${BOX.info}`}>
-                  {t('cp.split.squareBlocks')}{' '}
-                  <strong className="font-semibold text-[#E0F2FE]">
-                    {tileSide} × {tileSide} m
-                  </strong>
-                  {t(
-                    maxSideM != null && tileSide >= maxSideM
-                      ? 'cp.split.sideCapped'
-                      : 'cp.split.batteryUse',
-                    { min: usefulMin, m: maxSideM },
-                  )}{' '}
-                  {t('cp.split.transitCorner', { r: zoneRadiusM })}.
-                </p>
+                <Help about={splitName.battery} text={t('cp.split.batteryHelp')}>
+                  <p
+                    className={`text-[12.5px] leading-relaxed ${BOX.info}`}
+                    data-testid="split-battery"
+                  >
+                    {t(blockSizes ? 'cp.split.rectBlocks' : 'cp.split.squareBlocks')}{' '}
+                    <strong className="font-semibold text-[#E0F2FE]">
+                      {blockSizes
+                        ? `${sizeText(blockSizes.along)} × ${sizeText(blockSizes.across)} m`
+                        : `${tileSide} × ${tileSide} m`}
+                    </strong>
+                    {blockSizes && ` ${t('cp.split.rectSides')}`}
+                    {t(
+                      !blockSizes && maxSideM != null && tileSide >= maxSideM
+                        ? 'cp.split.sideCapped'
+                        : 'cp.split.batteryUse',
+                      { min: usefulMin, m: maxSideM },
+                    )}{' '}
+                    {t('cp.split.transitCorner', { r: zoneRadiusM })}.
+                  </p>
+                </Help>
+              )}
+              {olderBlocks && (
+                <Notice testId="blocks-older">
+                  <p>{t('cp.split.olderBlocks')}</p>
+                  <button
+                    type="button"
+                    data-testid="blocks-update"
+                    onClick={onUpdateBlocks}
+                    className={`${buttonClass('secondary', 'sm')} mt-2`}
+                  >
+                    {t('cp.split.updateBlocks')}
+                  </button>
+                </Notice>
               )}
               {tilesError === 'too-many-cells' && (
                 <Notice>{t('cp.split.tooManyCellsBattery')}</Notice>
@@ -2523,7 +2555,9 @@ export default function ControlPanel({
                   {buffer?.cells
                     ? t(
                         buffer.blockSideM
-                          ? 'cp.buffer.blocks'
+                          ? blockSizes
+                            ? 'cp.buffer.rects'
+                            : 'cp.buffer.blocks'
                           : buffer.mMax - buffer.m >= 1
                             ? 'cp.buffer.cellsRange'
                             : 'cp.buffer.cells',
@@ -3000,6 +3034,22 @@ export default function ControlPanel({
                   }}
                 />
               </Field>
+            )}
+            {split.mode === 'battery' && batteryRects && (
+              <div className="flex items-end gap-2">
+                <Field label={t('cp.split.slackPct')} unit="%" className="w-40">
+                  <NumberInput
+                    className={fieldInput}
+                    testId="slack-pct"
+                    value={split.slackPct ?? 0}
+                    min={0}
+                    max={MAX_SLACK_PCT}
+                    step={1}
+                    onChange={(v) => setSplitParam('slackPct', v)}
+                  />
+                </Field>
+                <Help about={t('cp.split.slackPct')} text={t('cp.split.slackPctHelp')} />
+              </div>
             )}
             <MosaicOrientation
               split={split}

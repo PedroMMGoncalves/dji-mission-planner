@@ -293,6 +293,10 @@ export default {
     pt: '= {m} m para cada lado de cada bloco ({pct} % do lado de {s} m ÷ 2): dois blocos vizinhos voam {o} m em comum, às riscas no mapa',
     en: '= {m} m on each side of every block ({pct} % of the {s} m side ÷ 2): two neighbouring blocks fly {o} m in common, striped on the map',
   },
+  'cp.buffer.rects': {
+    pt: '= {m} m para cada lado de cada bloco ({pct} % do lado do quadrado de uma bateria, {s} m, ÷ 2): dois blocos vizinhos voam {o} m em comum, às riscas no mapa',
+    en: '= {m} m on each side of every block ({pct} % of the side of a one-battery square, {s} m, ÷ 2): two neighbouring blocks fly {o} m in common, striped on the map',
+  },
   'cp.buffer.cells': {
     pt: '= {m} m para cada lado de cada bloco ({pct} % de √área do bloco ÷ 2): dois blocos vizinhos voam {o} m em comum, às riscas no mapa',
     en: '= {m} m on each side of every block ({pct} % of the block’s √area ÷ 2): two neighbouring blocks fly {o} m in common, striped on the map',
@@ -815,7 +819,29 @@ export default {
   },
   'cp.split.maxAreaPerBlock': { pt: 'Área máx. por bloco', en: 'Max. area per block' },
   'cp.split.maxSide': { pt: 'Lado máx. (VLOS)', en: 'Max. side (VLOS)' },
+  'cp.split.slackPct': { pt: 'Folga por voo', en: 'Slack per flight' },
+  'cp.split.slackPctHelp': {
+    pt: 'Os blocos medem-se em planta, com uma base num canto do bloco. As subidas do relevo e uma base mais longe gastam mais: esta folga fica livre em cada voo. Quando um voo não cabe, o aviso do preflight propõe a folga que chega.',
+    en: 'Blocks are sized on flat ground, with a base at a corner of the block. Climbs and a base further away take longer: this slack stays free in every flight. When a flight does not fit, the preflight warning proposes the slack that is enough.',
+  },
   'cp.split.squareBlocks': { pt: 'Blocos quadrados de', en: 'Square blocks of' },
+  'cp.split.rectBlocks': { pt: 'Blocos rectangulares de', en: 'Rectangular blocks of' },
+  'cp.split.rectSides': {
+    pt: '(ao longo das linhas × através delas)',
+    en: '(along the lines × across them)',
+  },
+  'cp.split.batteryHelp': {
+    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)». Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Mover uma base não muda os blocos.',
+    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. Moving a base does not change the blocks.',
+  },
+  'cp.split.olderBlocks': {
+    pt: 'Este projecto mantém os quadrados com que foi gravado. Os blocos rectangulares costumam dar menos voos. Ao refazer, os números dos blocos mudam: reveja as células desactivadas e as bases (Ctrl+Z repõe).',
+    en: 'This project keeps the squares it was saved with. Rectangular blocks usually need fewer flights. Recomputing changes the block numbers: review the disabled cells and the bases (Ctrl+Z restores them).',
+  },
+  'cp.split.updateBlocks': {
+    pt: 'Refazer com blocos rectangulares',
+    en: 'Recompute with rectangular blocks',
+  },
   'cp.split.batteryUse': {
     pt: ', dimensionados para {min} min úteis por voo',
     en: ', sized for {min} usable min per flight',

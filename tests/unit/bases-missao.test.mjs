@@ -342,7 +342,7 @@ describe('projecto: bases, atribuições e migrações', () => {
     expect(old.legacyMosaic.basePoint).toEqual(em(1, 1))
     expect(old.legacyMosaic.tileOrientation).toBe(30)
     // mosaico manual antigo: mantém a orientação guardada
-    expect(old.split).toMatchObject({ tileOrientationAuto: false, mosaic: 2 })
+    expect(old.split).toMatchObject({ tileOrientationAuto: false, mosaic: 3 })
     // divisão por bateria antiga: sem orientação na interface, passa a seguir as faixas
     const bat = normalizeProject({ version: 2, split: { mode: 'battery' }, disabledTiles: [] })
     expect(bat.split.tileOrientationAuto).toBe(true)

@@ -22,6 +22,7 @@ import {
   squareSideWithBaseTransit,
 } from '../mission/baseLayout.js'
 import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
+import { batteryMosaic, slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
 import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
 import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
 import { carryOverCells } from '../mission/cellCarryOver.js'
@@ -33,6 +34,7 @@ import {
 } from '../utils/importArea.js'
 import { parseWpmlKmz } from '../utils/importWpml.js'
 import { DEFAULT_ANCHOR, DEFAULT_SPLIT, maxSideFor } from '../mission/defaults.js'
+import { MOSAIC_VERSION } from '../mission/project.js'
 import { errorInfo } from '../utils/appError.js'
 import { finishDraft } from '../mission/draft.js'
 
@@ -50,6 +52,7 @@ const pickCalibration = (p) => ({
  * @param {Function} [args.areaParams.setParams]
  * @param {number} args.areaParams.speed velocidade efectiva (m/s)
  * @param {number} args.areaParams.spacing espaçamento entre linhas (m)
+ * @param {number|null} [args.areaParams.interval] intervalo de disparo (m)
  * @param {Function} args.areaParams.onImportedMission reimportação de um WPML: recebe {name, altitude, speed}
  * @param {{capture: () => any, restore: (snapshot: any) => void}} [args.history]
  *   estado de fora do hook que entra no mesmo histórico (as bases, as
@@ -72,6 +75,7 @@ const pickCalibration = (p) => ({
  * @param {number} [args.overshootM] prolongamento das faixas (o lado por bateria conta-o)
  * @param {boolean} [args.tieLine] fiada de amarração (idem)
  * @param {number} [args.bufferPct] margem em % do lado do bloco (idem; cellBuffersM)
+ * @param {boolean} [args.lineSurvey] sensor voado por linhas (magnetómetro)
  * @param {Function} args.t tradução
  */
 export function useAreaGeometry({
@@ -100,9 +104,11 @@ export function useAreaGeometry({
   fixedS = 0,
   // distância VLOS da aeronave: o tecto do lado por omissão
   vlosM = null,
+  // levantamento por linhas (magnetómetro): os blocos por bateria são quadrados
+  lineSurvey = false,
   t,
 }) {
-  const { params, setParams, speed, spacing, onImportedMission } = areaParams
+  const { params, setParams, speed, spacing, interval = null, onImportedMission } = areaParams
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
   const [holes, setHoles] = useState([]) // anéis interiores importados (buracos), não editáveis
   const [importParts, setImportParts] = useState(null) // partes a mais de um MultiPolygon, para usar como células
@@ -250,6 +256,15 @@ export function useAreaGeometry({
   // conta o trânsito de uma base num canto do bloco (squareSideWithBaseTransit)
   // e não depende de onde estão as bases: mover uma base não refaz o mosaico.
   const maxSideM = maxSideFor(split, vlosM)
+  // o que o plano de cada bloco usa além do contorno (useAreaMission): os
+  // blocos rectangulares medem com ele o tempo verdadeiro de cada voo (#174)
+  const crosshatch = Boolean(params?.crosshatch)
+  const includeNadir = crosshatch && Boolean(params?.includeNadir)
+  const coreMarks = Boolean(params?.pcCoreMarks)
+  const coreBreakM = params?.pcBreakM ?? null
+  const waypointStops = params?.waypointStops
+  const batteryRects = usesBatteryBlocks(split, lineSurvey)
+  const slackPct = slackPctOf(split)
   const tilesResult = useMemo(() => {
     if (!planRing || !validation.valid || gridCells) return null
     if (split.mode !== 'tiles' && split.mode !== 'battery') return null
@@ -307,8 +322,46 @@ export function useAreaGeometry({
       orientationDeg: tileOrientation,
       fits,
     })
-    return { mosaic, side }
+    if (!batteryRects) return { mosaic, side }
+    const best = batteryMosaic(planRing, mosaic, {
+      // só os campos que decidem: o resto da divisão não refaz os blocos
+      split: { mode: 'battery', mosaic: MOSAIC_VERSION, slackPct },
+      lineSurvey,
+      holes: planHoles,
+      usableS: batteryMin * 60 * (1 - split.reservePct / 100),
+      maxSideM,
+      zoneRadiusM,
+      fixedS,
+      marginSideM: side,
+      planOpts: {
+        spacingM: spacing,
+        angleDeg: lineAngle,
+        bufferPct,
+        photoIntervalM: interval ?? 0,
+        speed,
+        crosshatch,
+        includeNadir,
+        overshootM,
+        tieLine,
+        // só conta para o tempo com paragem em cada foto
+        photoMode: stopEveryM > 0 ? 'waypoint' : 'distance',
+        waypointStops,
+        ...(noFly ? { avoid: noFly.strips } : {}),
+        ...(coreMarks ? { coreMarks: true, coreBreakM } : {}),
+      },
+    })
+    return { mosaic: best, side }
   }, [
+    batteryRects,
+    slackPct,
+    lineSurvey,
+    noFly,
+    interval,
+    crosshatch,
+    includeNadir,
+    coreMarks,
+    coreBreakM,
+    waypointStops,
     planRing,
     planHoles,
     validation.valid,
@@ -339,6 +392,23 @@ export function useAreaGeometry({
   const tiles = useMemo(() => (mosaicCells ? mosaicCells.map((c) => c.ring) : null), [mosaicCells])
   const tilesError = tilesResult?.mosaic?.error ?? null
   const tileSide = tilesResult?.side ?? null
+  // no modo «Bateria»: 'rect' (blocos rectangulares) ou 'square'; as medidas
+  // dos blocos rectangulares, ao longo das linhas e através delas
+  const blockShape = tilesResult?.mosaic?.shape ?? 'square'
+  const blockSizes = useMemo(() => {
+    if (blockShape !== 'rect' || !mosaicCells) return null
+    const range = (k) => {
+      const v = mosaicCells.map((c) => c[k])
+      return [Math.min(...v), Math.max(...v)]
+    }
+    return { along: range('alongM'), across: range('acrossM') }
+  }, [blockShape, mosaicCells])
+  // um projecto gravado com os quadrados mantém-nos até o operador pedir os
+  // blocos de agora
+  const olderBlocks =
+    Boolean(tiles) &&
+    !batteryRects &&
+    usesBatteryBlocks({ ...split, mosaic: MOSAIC_VERSION }, lineSurvey)
 
   // Divisão em blocos (magnetómetro, #134): o comprimento dos blocos ao
   // longo das linhas, a partir do lado do quadrado que cabe numa bateria
@@ -506,6 +576,12 @@ export function useAreaGeometry({
       return token
     },
     [pushHistory, split],
+  )
+
+  /** Refaz a divisão por bateria com os blocos de agora; um passo do Ctrl+Z. */
+  const updateBlocks = useCallback(
+    () => applySettings({ mosaic: MOSAIC_VERSION }, () => {}),
+    [applySettings],
   )
 
   const undoEdit = useCallback(() => {
@@ -985,6 +1061,10 @@ export function useAreaGeometry({
     tiles,
     tilesError,
     tileSide,
+    blockSizes,
+    olderBlocks,
+    updateBlocks,
+    batteryRects,
     blockLengthM,
     maxStripM: longestStripFor(split, vlosM),
     maxSideM,
