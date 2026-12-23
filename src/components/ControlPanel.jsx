@@ -71,7 +71,7 @@ import {
   perpendicularToStrike,
 } from '../mission/magnetometer.js'
 import { terrainWaypointCount } from '../mission/blocks.js'
-import { missionExportLabel, rangeText, tCount } from '../i18n/format.js'
+import { rangeText, tCount } from '../i18n/format.js'
 import { notesSince } from '../data/versionNotes.js'
 import { versionBefore } from '../mission/project.js'
 
@@ -266,7 +266,7 @@ export default function ControlPanel({
   // os primeiros bloqueios do preflight, ditos na secção 7 (M3-U6)
   preflightBlockers = [],
   onShowPreflight = null,
-  // uma secção a abrir de fora ({ id }: a ligação do aviso da face)
+  // um cartão a abrir de fora, e a gaveta ou a caixa dele (ui/reveal.js)
   reveal = null,
   rememberedDem = null,
   onShowProfile,
@@ -288,6 +288,7 @@ export default function ControlPanel({
   onExportMission = null,
   canExportMission = false,
   exportMissionTitle = null,
+  exportMissionLabel,
   // «Exportar KML da área» (useFieldSheets: kmlExport): o polígono da área, ou os KML
   // dos blocos num ZIP como o botão da missão, com o rótulo, a dica e os
   // avisos do KML da área (buracos, partes e células desactivadas que ficam
@@ -365,7 +366,6 @@ export default function ControlPanel({
     baseLayout = null,
     // secção 7: o que a exportação da missão escreve ('kmz' | 'zip'), para o
     // botão dizer o que sai
-    exportKind = 'kmz',
     // magnetómetro: a tabela das linhas em CSV (null sem plano)
     exportLineTable: onExportLineTable = null,
     // e a figura de calibração sozinha, para os outros dias de campo (#155)
@@ -487,7 +487,12 @@ export default function ControlPanel({
   useOnSignal(mode === 'base' ? mode : null, () => S.show('bases'))
   useOnSignal(basesPanel?.selectedBaseId, () => S.show('bases'))
   useOnSignal(mode === 'inspect' ? mode : null, () => S.show('extras'))
-  useOnSignal(reveal, () => S.show(reveal.id))
+  useOnSignal(reveal, () => {
+    S.show(reveal.card)
+    if (reveal.drawer) d.show(reveal.card)
+    else d.close()
+    if (reveal.box) boxes.show(reveal.box)
+  })
 
   const terrainReady = terrain.status === 'ready'
   const exportFlights = basesPanel?.exportFlights ?? null
@@ -2135,7 +2140,7 @@ export default function ControlPanel({
               icon={<IconDownload className="h-[17px] w-[17px]" />}
               className="w-full"
             >
-              {missionExportLabel(t, exportKind)}
+              {exportMissionLabel}
             </Button>
           )}
           {exportKml && (

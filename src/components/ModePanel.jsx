@@ -10,13 +10,13 @@
  * desenho no mapa (desenhar, limpar, anular, concluir); a exportação; a
  * descolagem; e as acções de segurança (as do cartão da área, Cards.jsx).
  */
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useContext, useId, useState } from 'react'
 import { useT } from '../i18n.jsx'
-import { missionExportLabel, rangeText, tCount } from '../i18n/format.js'
+import { rangeText, tCount } from '../i18n/format.js'
 import { preflightCounts } from '../mission/preflight.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { rthRangeLabel } from '../mission/transitLegs.js'
-import { RthLine, SafetyActions, WpmlVersionField } from './Cards.jsx'
+import { RthLine, SafetyActions, WpmlVersionField, useOnSignal } from './Cards.jsx'
 import {
   IconBlocked,
   IconCheck,
@@ -32,6 +32,7 @@ import { Icon } from './MapOverlay.jsx'
 import { fmtClock } from './StatsPanel.jsx'
 import { Button } from './ui/Button.jsx'
 import { PanelCollapseButton } from './ui/PanelCollapse.jsx'
+import { RevealContext } from './ui/reveal.js'
 import { useAccordion } from './ui/useAccordion.js'
 
 /**
@@ -65,14 +66,17 @@ export function ModePanel({ title, description, label, children = null }) {
  * Uma secção aberta de cada vez, como no desenho (ui/useAccordion.js, o
  * mesmo acordeão do painel da área), a começar em `initial` (o passo em que
  * o trabalho está quando o separador abre); depois, a que o operador abrir,
- * sem a gravar. `section(id)` dá as propriedades da Section `card-<id>` (o
+ * sem a gravar. Um cartão pedido de fora (RevealContext: um botão do
+ * preflight) abre-se também. `section(id)` dá as propriedades da Section `card-<id>` (o
  * resumo vê-se também aberta).
  * @param {string|null} initial
  */
 export function useOpenSection(initial) {
   // só a do primeiro render: a secção de partida não segue o trabalho
   const [first] = useState(initial)
-  const { isOpen, toggle } = useAccordion(first)
+  const { isOpen, toggle, show } = useAccordion(first)
+  const reveal = useContext(RevealContext)
+  useOnSignal(reveal, () => show(reveal.card))
   return (/** @type {string} */ id) => ({
     testId: `card-${id}`,
     open: isOpen(id),
@@ -787,10 +791,9 @@ export function DrawControls({
 /**
  * O botão de exportar a missão do separador: o mesmo do cabeçalho, com o
  * mesmo nome, a mesma dica e o mesmo preflight (quem chama dá-os).
- * @param {{kind?: string, onClick: () => void, disabled: boolean, title?: string}} props
+ * @param {{label: string, onClick: () => void, disabled: boolean, title?: string}} props
  */
-export function ExportButton({ kind = 'kmz', onClick, disabled, title }) {
-  const t = useT()
+export function ExportButton({ label, onClick, disabled, title }) {
   return (
     <Button
       variant="primary"
@@ -801,7 +804,7 @@ export function ExportButton({ kind = 'kmz', onClick, disabled, title }) {
       title={title}
       icon={<IconDownload className="h-[17px] w-[17px]" />}
     >
-      {missionExportLabel(t, kind)}
+      {label}
     </Button>
   )
 }

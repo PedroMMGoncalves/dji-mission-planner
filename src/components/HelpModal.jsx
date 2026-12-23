@@ -164,9 +164,9 @@ function topicsPt({ onShowDisclaimer, t }) {
               em fotografia (anéis, uma foto por waypoint), vídeo (espiral contínua a gravar, com o
               gimbal a rodar sem degraus) ou <strong>várias inclinações (com paragem)</strong>: a
               aeronave pára em cada ponto e tira uma foto por inclinação (por omissão −45°, 0° e o
-              limite do gimbal menos 5°). No resumo, exporta a missão única («Exportar WPML Avançado
-              (KMZ)», o mesmo botão do cabeçalho) ou um KMZ por nível (ZIP); «O que vai no KMZ» diz
-              o que cada ficheiro leva, com os nomes do WPML. Como a face, pode descolar numa base.
+              limite do gimbal menos 5°). No resumo, exporta a missão única («Exportar para o Pilot
+              2», o mesmo botão do cabeçalho) ou um KMZ por nível (ZIP); «O que vai no KMZ» diz o
+              que cada ficheiro leva, com os nomes do WPML. Como a face, pode descolar numa base.
             </p>
           ),
         },
@@ -614,9 +614,11 @@ function topicsPt({ onShowDisclaimer, t }) {
       body: (
         <p>
           O <strong>preflight</strong> (a pastilha no cabeçalho) abre a lista por cima do mapa:
-          bloqueios primeiro, depois avisos e notas; os avisos repetidos do mesmo tipo (a zona
-          reduzida em várias bases, os voos longe da base) juntam-se numa tabela, uma linha por base
-          ou por voo. Fecha no ✕ ou com <Kbd>Esc</Kbd>.
+          bloqueios primeiro, depois avisos e, fechadas, as notas (o clique em «Notas» abre-as). O
+          botão de um item resolve-o, pede um clique no mapa ou abre o cartão certo; se muda um
+          parâmetro, di-lo no nome. Os avisos repetidos do mesmo tipo (a zona reduzida em várias
+          bases, os voos longe da base) juntam-se numa tabela, uma linha por base ou por voo. Fecha
+          no ✕ ou com <Kbd>Esc</Kbd>.
         </p>
       ),
     },
@@ -854,8 +856,8 @@ function topicsEn({ onShowDisclaimer, t }) {
               spiral, with the gimbal turning without steps) or{' '}
               <strong>several pitches (with stops)</strong>: the aircraft stops at each point and
               takes one photo per pitch (by default −45°, 0° and the gimbal limit minus 5°). In the
-              summary, exports a single mission (“Export Advanced WPML (KMZ)”, the same button as in
-              the header) or one KMZ per level (ZIP); “What goes into the KMZ” says what each file
+              summary, exports a single mission (“Export to Pilot 2”, the same button as in the
+              header) or one KMZ per level (ZIP); “What goes into the KMZ” says what each file
               carries, with the WPML names. Like the face, it can take off from a base.
             </p>
           ),
@@ -1308,9 +1310,11 @@ function topicsEn({ onShowDisclaimer, t }) {
       body: (
         <p>
           The <strong>preflight</strong> (the pill in the header) opens its list over the map:
-          blockers first, then warnings and notes; repeated warnings of the same kind (the zone
-          reduced at several bases, flights far from their base) are gathered in a table, one row
-          per base or flight. It closes with ✕ or <Kbd>Esc</Kbd>.
+          blockers first, then warnings and, collapsed, the notes (click “Notes” to open them). An
+          item’s button fixes it, asks for a click on the map or opens the right card; if it changes
+          a parameter, its name says so. Repeated warnings of the same kind (the zone reduced at
+          several bases, flights far from their base) are gathered in a table, one row per base or
+          flight. It closes with ✕ or <Kbd>Esc</Kbd>.
         </p>
       ),
     },

@@ -6,7 +6,7 @@
  * Os itens vêm de src/mission/preflight.js; as mensagens soltas são as de
  * i18n/dict.preflight.js, palavra por palavra.
  */
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { preflightCounts } from '../mission/preflight.js'
 import { PREFLIGHT_COLUMNS, groupPreflight } from '../mission/preflightGroups.js'
@@ -14,6 +14,7 @@ import {
   IconBlocked,
   IconCheck,
   IconCheckCircle,
+  IconChevronDown,
   IconClose,
   IconInfo,
   IconWarning,
@@ -147,11 +148,31 @@ function placeDialog(el) {
   el.style.right = `${Math.round(r.right - right)}px`
 }
 
+/**
+ * O botão que resolve um item ou leva ao sítio (usePreflightActions). O que
+ * leva ao mapa ou ao painel fecha a lista (`onLeave`), que ficava por cima.
+ */
+function ActionButton({ action, onLeave, className = '' }) {
+  return (
+    <button
+      type="button"
+      data-testid="preflight-action"
+      onClick={() => {
+        if (action.leaves) onLeave?.(action.leaves)
+        action.onClick()
+      }}
+      className={`min-h-8 rounded-md border border-current px-2.5 py-1 text-left text-xs font-medium hover:bg-white/10 ${className}`}
+    >
+      {action.label}
+    </button>
+  )
+}
+
 /** Um item sozinho: a frase de sempre, e o botão da acção que houver. */
-function Item({ item, actions, tone }) {
+function Item({ item, actionFor = null, onLeave = null, tone }) {
   const t = useT()
   const s = LEVEL[tone] ?? LEVEL.info
-  const action = actions?.[item.code]
+  const action = actionFor?.(item)
   return (
     <li
       data-level={item.level}
@@ -161,24 +182,20 @@ function Item({ item, actions, tone }) {
       <s.Icon className={`mt-0.5 h-4 w-4 flex-none ${s.icon}`} />
       <span className="min-w-0">
         {t(`preflight.${item.code}`, item.params)}
-        {action && (
-          <button
-            type="button"
-            onClick={action.onClick}
-            className="ml-2 mt-1 rounded-md border border-current px-2 py-0.5 text-xs font-medium hover:bg-white/10"
-          >
-            {action.label}
-          </button>
-        )}
+        {action && <ActionButton action={action} onLeave={onLeave} className="mt-2 block" />}
       </span>
     </li>
   )
 }
 
-/** Os itens do mesmo código: o título, a parte comum e uma linha por item. */
-function Group({ group, baseColors }) {
+/**
+ * Os itens do mesmo código: o título, a parte comum, o botão (um só, a acção
+ * é a mesma em todos) e uma linha por item.
+ */
+function Group({ group, baseColors, actionFor = null, onLeave = null }) {
   const t = useT()
   const s = LEVEL[group.level]
+  const action = actionFor?.(group.items[0])
   const title = t(`preflight.group.${group.code}`, { count: group.items.length })
   const columns = group.cols.map((col) => ({
     key: col,
@@ -222,10 +239,26 @@ function Group({ group, baseColors }) {
               {t(`preflight.groupNote.${group.code}`, group.items[0].params)}
             </p>
           )}
+          {action && (
+            <ActionButton action={action} onLeave={onLeave} className={`mt-2 block ${s.note}`} />
+          )}
         </div>
       </div>
       <Table bare tone={group.level} label={title} columns={columns} rows={rows} />
     </li>
+  )
+}
+
+/** O nome de um nível e quantos itens tem: «Avisos 3». */
+function SectionName({ level, count }) {
+  const t = useT()
+  return (
+    <span className="flex items-baseline gap-2">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+        {t(`preflight.section.${level}`)}
+      </span>
+      <span className="text-xs text-slate-400">{count}</span>
+    </span>
   )
 }
 
@@ -237,13 +270,14 @@ export { Group as PreflightGroup, Item as PreflightItem }
  * mesmo com o cabeçalho partido em duas linhas). `onClose(focoNaPastilha)`
  * fecha-a: no ✕ e com Esc, que é dela antes da gaveta e da base
  * seleccionada (com uma janela aberta, `inactive`, o Esc é da janela).
- * `actions`, opcional: `{ [code]: { label, onClick } }` põe um botão no item
- * com esse código (ex.: descarregar o relevo global em qualquer modo);
- * `baseColors`, `{ [rótulo]: cor }`, pinta as bases das tabelas.
+ * `actionFor(item)`, opcional, dá o botão de um item (`{label, onClick,
+ * leaves}`, ou null). As notas vêm fechadas, com a contagem à vista; os
+ * bloqueios e os avisos estão sempre abertos. `baseColors`, `{ [rótulo]:
+ * cor }`, pinta as bases das tabelas.
  */
 export function PreflightList({
   items,
-  actions = null,
+  actionFor = null,
   onClose,
   inactive = false,
   baseColors = null,
@@ -252,6 +286,10 @@ export function PreflightList({
   const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
   const c = preflightCounts(items)
   const noPlan = isNoPlan(items)
+  // as notas, fechadas de cada vez que a lista se abre
+  const [notesOpen, setNotesOpen] = useState(false)
+  // para o mapa, o foco fica na pastilha; no painel, vai para o cartão
+  const onLeave = (to) => onClose(to === 'map')
 
   // depois de cada mudança (a pastilha muda de largura com o estado) e ao
   // redimensionar a janela
@@ -326,22 +364,52 @@ export function PreflightList({
         {sections.map((s) => (
           <section key={s.level} aria-labelledby={noPlan ? undefined : `preflight-${s.level}`}>
             {!noPlan && (
-              <h3 id={`preflight-${s.level}`} className="mb-2 flex items-baseline gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
-                  {t(`preflight.section.${s.level}`)}
-                </span>
-                <span className="text-xs text-slate-400">{s.count}</span>
+              <h3 id={`preflight-${s.level}`} className={s.level === 'info' ? '' : 'mb-2'}>
+                {s.level === 'info' ? (
+                  <button
+                    type="button"
+                    data-testid="preflight-notes"
+                    aria-expanded={notesOpen}
+                    aria-controls="preflight-notes-list"
+                    onClick={() => setNotesOpen((v) => !v)}
+                    className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-slate-800 px-3 text-left hover:bg-raised"
+                  >
+                    <SectionName level={s.level} count={s.count} />
+                    <IconChevronDown
+                      className={`ml-auto h-4 w-4 flex-none text-slate-400 transition-transform ${notesOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                ) : (
+                  <SectionName level={s.level} count={s.count} />
+                )}
               </h3>
             )}
-            <ul className="flex flex-col gap-2">
+            <ul
+              id={s.level === 'info' ? 'preflight-notes-list' : undefined}
+              hidden={s.level === 'info' && !notesOpen}
+              className={
+                s.level !== 'info'
+                  ? 'flex flex-col gap-2'
+                  : notesOpen
+                    ? 'mt-2 flex flex-col gap-2'
+                    : 'hidden'
+              }
+            >
               {s.entries.map((e, i) =>
                 e.kind === 'group' ? (
-                  <Group key={`g-${e.code}`} group={e} baseColors={baseColors} />
+                  <Group
+                    key={`g-${e.code}`}
+                    group={e}
+                    baseColors={baseColors}
+                    actionFor={actionFor}
+                    onLeave={onLeave}
+                  />
                 ) : (
                   <Item
                     key={`${e.item.code}-${i}`}
                     item={e.item}
-                    actions={actions}
+                    actionFor={actionFor}
+                    onLeave={onLeave}
                     // sem plano não há bloqueio a pintar de vermelho: é o passo seguinte
                     tone={noPlan ? 'info' : e.level}
                   />

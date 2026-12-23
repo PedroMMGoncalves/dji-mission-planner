@@ -127,6 +127,7 @@ export default function OrbitPanel({
   onExportSingle,
   // a dica do botão de exportar do cabeçalho: é o mesmo botão
   exportTitle = undefined,
+  exportLabel,
   onExportPerLevel,
   // acções de segurança da missão (fim, sinal perdido): src/mission/safety.js
   safety = null,
@@ -588,6 +589,7 @@ export default function OrbitPanel({
         <PreflightRow state={stats ? pf : null} onShow={onShowPreflight} />
         {exportBlocked && <Note tone="block">{t('app.exportBlockedHint')}</Note>}
         <ExportButton
+          label={exportLabel}
           onClick={onExportSingle}
           disabled={!stats || exportBlocked}
           title={exportTitle}

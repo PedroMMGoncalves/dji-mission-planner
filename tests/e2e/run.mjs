@@ -251,7 +251,7 @@ async function exportReady(page) {
   await page.waitForFunction(
     () => {
       const b = [...document.querySelectorAll('header button')].find((b) =>
-        /Exportar WPML|Export Advanced WPML/.test(b.textContent),
+        /Exportar para o Pilot 2|Export to Pilot 2/.test(b.textContent),
       )
       return b && !b.disabled
     },
@@ -292,8 +292,8 @@ async function configure(page, { cross = false, nadir = false, tf = false, split
 
 // O botão de exportar a missão do cabeçalho; os painéis dos modos têm um
 // botão com o mesmo nome (o cartão do plano), por isso cada um se procura
-// no seu sítio. O rótulo diz o que sai: «(KMZ)», ou «(ZIP)» com vários voos.
-const HEADER_EXPORT = /Exportar WPML Avançado|Export Advanced WPML/
+// no seu sítio. O rótulo diz quantos voos saem («(2 voos)»).
+const HEADER_EXPORT = /Exportar para o Pilot 2|Export to Pilot 2/
 const headerExport = (page) => page.locator('header').getByRole('button', { name: HEADER_EXPORT })
 // «Exportar KML da área», o par KML do botão da missão: o polígono da área,
 // ou com a área em vários voos os KML dos blocos num ZIP; e, nesse caso,
@@ -325,10 +325,15 @@ const projectFile = (page) => page.getByTestId('card-missao').locator('input[acc
 const itemName = async (item) => (await item.innerText()).split('\n')[0].trim()
 const panelExportButton = (page, card) =>
   page.getByTestId(`card-${card}`).getByRole('button', { name: HEADER_EXPORT })
-/** O rótulo do botão condiz com o ficheiro: «(ZIP)» para um .zip, «(KMZ)» para um .kmz. */
+/** Quantos voos diz o rótulo do botão de exportar (0: não diz). */
+const voosDoRotulo = (txt) => Number(/\((\d+) (?:voos?|flights?)\)/.exec(txt)?.[1] ?? 0)
+/**
+ * O rótulo do botão condiz com o ficheiro: um .zip são vários voos, um .kmz
+ * um só (sem número quando a rota única não cabe numa bateria).
+ */
 async function rotuloCondiz(locator, fileName) {
-  const txt = await locator.innerText()
-  return /\.zip$/i.test(fileName) ? /\(ZIP\)/.test(txt) : /\(KMZ\)/.test(txt)
+  const n = voosDoRotulo(await locator.innerText())
+  return /\.zip$/i.test(fileName) ? n >= 2 : n <= 1
 }
 
 async function exportKmz(page, file) {
@@ -336,7 +341,7 @@ async function exportKmz(page, file) {
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), btn.click()])
   await dl.saveAs(file)
   check(
-    'cabeçalho: o rótulo diz o tipo do ficheiro que saiu',
+    'cabeçalho: o rótulo condiz com o ficheiro que saiu (um voo num KMZ, vários num ZIP)',
     await rotuloCondiz(btn, dl.suggestedFilename()),
     `${(await btn.innerText()).trim()} → ${dl.suggestedFilename()}`,
   )
@@ -344,6 +349,12 @@ async function exportKmz(page, file) {
 }
 
 const bodyText = (page) => page.evaluate(() => document.body.innerText)
+/** Abre as notas da lista do preflight, que vêm fechadas (a lista já aberta). */
+async function abrirNotas(page) {
+  const notas = page.getByTestId('preflight-notes')
+  if ((await notas.count()) > 0 && (await notas.getAttribute('aria-expanded')) !== 'true')
+    await notas.click()
+}
 const pillText = async (page) => (await page.getByTestId('preflight-pill').innerText()).trim()
 // sem bloqueios a pastilha diz «Pronto a exportar» ou só os avisos («3 avisos»,
 // sem «0 bloqueios» à frente); nunca um «N bloqueio(s)»
@@ -905,9 +916,9 @@ await scenario('corredor-voos-parametros-proprios', async () => {
   // partido em voos sai um ZIP, e os botões do painel e do cabeçalho dizem-no
   await abrirNoPainel(page, 'corredor-5')
   check(
-    'corredor em voos: os botões do painel e do cabeçalho dizem (ZIP)',
-    /\(ZIP\)/.test(await exportar.innerText()) &&
-      /\(ZIP\)/.test(await headerExport(page).innerText()),
+    'corredor em voos: os botões do painel e do cabeçalho dizem quantos voos saem',
+    voosDoRotulo(await exportar.innerText()) === n &&
+      voosDoRotulo(await headerExport(page).innerText()) === n,
     `${(await exportar.innerText()).trim()} · ${(await headerExport(page).innerText()).trim()}`,
   )
   const rotas = await readRoutes(await panelExport(page, exportar, join(OUT, 'corredor-voos.zip')))
@@ -1225,6 +1236,19 @@ await scenario('fachada-desenhada', async () => {
     /aviso|warning/.test(await pillText(page)) &&
       /não verificado contra o terreno|not verified against the terrain/.test(lista),
     `${await pillText(page)} | ${lista.replace(/\s+/g, ' ').slice(0, 160)}`,
+  )
+  // o botão do aviso muda para o separador da área e abre o cartão do relevo
+  await page
+    .getByTestId('preflight-list')
+    .locator('[data-code="face-unverified"]')
+    .getByRole('button', { name: 'Abrir «Área e relevo» no separador «Área»' })
+    .click()
+  const cartaoArea = page.getByTestId('card-area').locator(':scope > h3 > button')
+  await cartaoArea.waitFor({ state: 'visible', timeout: 5000 })
+  check(
+    'fachada: o botão do aviso fecha a lista e abre «Área e relevo» no separador «Área»',
+    (await cartaoArea.getAttribute('aria-expanded')) === 'true' &&
+      (await page.getByTestId('preflight-list').count()) === 0,
   )
   check('fachada: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
@@ -1824,7 +1848,7 @@ await scenario('projecto-autosave-ficheiro', async () => {
   const afterReload = await bodyText(page)
   check(
     'projecto: a área volta com o plano calculado',
-    /Exportar WPML|Export Advanced WPML/.test(afterReload) &&
+    /Exportar para o Pilot 2|Export to Pilot 2/.test(afterReload) &&
       (await headerExport(page).isEnabled()),
   )
 
@@ -1962,6 +1986,7 @@ await scenario('preflight-bloqueia-terreno-em-falta', async () => {
     semBloqueio(await pill.innerText()),
     await pill.innerText(),
   )
+  await abrirNotas(page)
   check(
     'preflight: a lista fica com o lembrete das alturas relativas',
     /descolagem|take-off/.test(await page.getByTestId('preflight-list').innerText()),
@@ -2188,7 +2213,7 @@ await scenario('preflight-bloqueia-colisao-com-relevo', async () => {
   await page.waitForFunction(
     () => {
       const b = [...document.querySelectorAll('header button')].find((b) =>
-        /Exportar WPML|Export Advanced WPML/.test(b.textContent),
+        /Exportar para o Pilot 2|Export to Pilot 2/.test(b.textContent),
       )
       return b && !b.disabled
     },
@@ -2391,6 +2416,7 @@ await scenario('zonas-nao-sobrevoar', async () => {
     `${depois.n} troços em ${depois.pontos} pontos`,
   )
   await page.getByTestId('preflight-pill').click()
+  await abrirNotas(page)
   const lista = await page.getByTestId('preflight-list').innerText()
   check(
     'zonas: o preflight diz a distância e a faixa que fica por levantar',
@@ -3011,7 +3037,23 @@ await scenario('bases-multiplas', async () => {
       .join(' | ')
       .slice(0, 300),
   )
-  await page.getByTestId('preflight-pill').click()
+  // o botão vale também para a tabela: um só, e leva ao cartão das bases
+  const doGrupo = page
+    .getByTestId('preflight-list')
+    .locator('[data-code="block-vlos"]')
+    .getByTestId('preflight-action')
+  const nBotoes = await doGrupo.count()
+  await doGrupo.first().click()
+  check(
+    'bases: o aviso do alcance visual tem um botão que abre «Bases e segurança»',
+    nBotoes === 1 &&
+      (await page.getByTestId('preflight-list').count()) === 0 &&
+      (await page
+        .getByTestId('card-bases')
+        .locator(':scope > h3 > button')
+        .getAttribute('aria-expanded')) === 'true',
+    `${nBotoes} botões`,
+  )
 
   // o projecto guarda as bases e as atribuições, e volta igual
   await page.waitForTimeout(800)
@@ -3278,10 +3320,10 @@ await scenario('bases-exportar-por-base', async () => {
   // o dos voos soltos continua em «Exportar voos»
   const [headName, headFile] = await download(page, header, join(OUT, 'cabecalho.zip'))
   check(
-    'todos: o botão do cabeçalho, que diz (ZIP), descarrega um só ZIP, o por base',
+    'todos: o botão do cabeçalho, que diz quantos voos saem, descarrega um só ZIP, o por base',
     headName === zipByBase &&
       (await zipOrder(headFile)).join() === entries.join() &&
-      (await rotuloCondiz(header, headName)),
+      voosDoRotulo(await header.innerText()) === order.length,
     `${(await header.innerText()).trim()} → ${headName}`,
   )
   // o fim do cartão 7 é o par do cabeçalho, igual em tudo: nome, dica,
@@ -4677,6 +4719,7 @@ await scenario('propor-bases-sitio-alto', async () => {
   check('alto: dois blocos de 250 m', (await page.getByTestId('block-row').count()) === 2)
   const preflightText = async () => {
     await page.getByTestId('preflight-pill').click()
+    await abrirNotas(page)
     const text = await page.getByTestId('preflight-list').innerText()
     await page.getByTestId('preflight-pill').click()
     return text
@@ -5739,7 +5782,7 @@ await scenario('accoes-seguranca-kmz', async () => {
   ])
   await dl.saveAs(join(OUT, 'seguranca-continuar.kmz'))
   check(
-    'cartão 7: o botão da missão tem o nome do cabeçalho e diz (KMZ), e sai um KMZ',
+    'cartão 7: o botão da missão tem o nome do cabeçalho, com um voo, e sai um KMZ',
     HEADER_EXPORT.test(await page.getByTestId('summary-export-mission').innerText()) &&
       (await rotuloCondiz(page.getByTestId('summary-export-mission'), dl.suggestedFilename())),
     `${(await page.getByTestId('summary-export-mission').innerText()).trim()} → ${dl.suggestedFilename()}`,
@@ -5827,6 +5870,7 @@ await scenario('versao-wpml', async () => {
     `${namespacesKmz(template)} | ${namespacesKmz(waylines)}`,
   )
   await page.getByTestId('preflight-pill').click()
+  await abrirNotas(page)
   const lista = await page.getByTestId('preflight-list').innerText()
   check(
     'versão do WPML: o preflight lembra que só a 1.0.2 tem voo confirmado',
@@ -6749,9 +6793,9 @@ await scenario('tablet-1024-cabecalho-e-folha', async () => {
   await menu.getByRole('menuitemradio', { name: 'Português' }).click()
   check(
     'tablet 1024: a língua muda no menu e o menu marca-a',
-    /Export Advanced WPML/.test(emIngles) &&
+    /Export to Pilot 2/.test(emIngles) &&
       en === 'true' &&
-      /Exportar WPML Avançado/.test(await headerExport(page).innerText()),
+      /Exportar para o Pilot 2/.test(await headerExport(page).innerText()),
     emIngles,
   )
   await mais.click()
@@ -8195,6 +8239,7 @@ async function ecraEstavel(page) {
   for (let i = 0; i < 60 && (await fechada.count()) > 0; i += 1) await fechada.first().click()
   if ((await page.getByTestId('preflight-list').count()) === 0)
     await page.getByTestId('preflight-pill').click()
+  await abrirNotas(page)
   const toggle = page.getByTestId('stats-toggle')
   if ((await toggle.count()) > 0 && (await toggle.getAttribute('aria-expanded')) === 'false')
     await toggle.click()
@@ -8263,9 +8308,9 @@ async function impressaoModo(page, ficheiro) {
   const ecra = await ecraEstavel(page)
   const btn = headerExport(page)
   const [nome, f] = await download(page, btn, join(OUT, ficheiro))
-  // o rótulo diz o que saiu: «(KMZ)», ou «(ZIP)» com vários voos
+  // o rótulo diz quantos voos saíram
   check(
-    'cabeçalho: o rótulo diz o tipo do ficheiro que saiu',
+    'cabeçalho: o rótulo condiz com o ficheiro que saiu (um voo num KMZ, vários num ZIP)',
     await rotuloCondiz(btn, nome),
     `${(await btn.innerText()).trim()} → ${nome}`,
   )
@@ -8806,7 +8851,7 @@ await scenario('magnetometro-desenho', async () => {
     comuns.length >= 1,
     `linhas comuns: ${comuns.join(',')}`,
   )
-  const zip = /\(ZIP\)/.test(await headerExport(page).innerText())
+  const zip = voosDoRotulo(await headerExport(page).innerText()) > 1
   const rotas = await readRoutes(
     await exportKmz(page, join(OUT, zip ? 'desenho-voos.zip' : 'desenho.kmz')),
   )
@@ -8860,7 +8905,7 @@ await scenario('magnetometro-desenho', async () => {
     calCodes.includes('mag-cal') && semBloqueio(await pillText(page)),
     calCodes.filter((c) => /^mag-cal/.test(c)).join(','),
   )
-  const zipCal = /\(ZIP\)/.test(await headerExport(page).innerText())
+  const zipCal = voosDoRotulo(await headerExport(page).innerText()) > 1
   const rotasCal = await readRoutes(
     await exportKmz(page, join(OUT, zipCal ? 'desenho-cal-voos.zip' : 'desenho-cal.kmz')),
   )
@@ -8960,6 +9005,178 @@ await scenario('magnetometro-desenho', async () => {
     camadas.join(' | '),
   )
   check('desenho do magnetómetro: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+/* ---- botões do preflight (#160) ------------------------------------------ */
+// Cada item resolve-se ou leva ao sítio: o ponto de calibração e a base no
+// mapa, a divisão por blocos, a gaveta do desenho. Nada muda antes do
+// clique; as notas vêm fechadas. E os waypoints das Métricas, do cartão 3 e
+// dos KMZ são os mesmos (#165).
+await scenario('preflight-botoes', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await modo(page, /^(Geofísica|Geophysics)$/)
+  await configure(page, { tf: true })
+  await exportReady(page)
+  const lista = page.getByTestId('preflight-list')
+  const abrir = async () => {
+    if ((await lista.count()) === 0) await page.getByTestId('preflight-pill').click()
+  }
+  const botao = (code) => lista.locator(`[data-code="${code}"]`).getByTestId('preflight-action')
+  const guardado = async () => {
+    await page.waitForTimeout(1200)
+    return JSON.parse(
+      await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1')),
+    )
+  }
+
+  // as notas fechadas, com a contagem; os avisos à vista
+  await abrir()
+  const notas = page.getByTestId('preflight-notes')
+  const aviso = lista.locator('[data-code="mag-cal-unplaced"]')
+  const nota = lista.locator('[data-code="heights-relative"]')
+  check(
+    'botões: as notas vêm fechadas com a contagem, e os avisos à vista',
+    (await notas.getAttribute('aria-expanded')) === 'false' &&
+      /\d+/.test(await notas.innerText()) &&
+      (await aviso.isVisible()) &&
+      !(await nota.isVisible()),
+    (await notas.innerText()).replace(/\s+/g, ' '),
+  )
+  await page.screenshot({ path: join(OUT, 'preflight-botoes-lista.png') })
+  await abrirNotas(page)
+  const primeiroVoo = await lista.locator('[data-code="unverified-combo-mag"]').innerText()
+  check(
+    'botões: abertas, as notas lêem-se; a do primeiro voo é a do magnetómetro, na Geofísica',
+    (await nota.isVisible()) &&
+      /Geofísica/.test(primeiroVoo) &&
+      /magnetómetro gravou/.test(primeiroVoo) &&
+      !/fotos|lente/.test(primeiroVoo),
+    primeiroVoo.slice(0, 160),
+  )
+
+  // o ponto de calibração: a lista fecha, nada muda, e o clique no mapa marca-o
+  check(
+    'botões: o rótulo diz o que faz',
+    (await botao('mag-cal-unplaced').innerText()) === 'Escolher o ponto no mapa',
+  )
+  await botao('mag-cal-unplaced').click()
+  const semPonto = await guardado()
+  check(
+    'botões: escolher o ponto fecha a lista e não marca nada sem o clique',
+    (await lista.count()) === 0 && semPonto.params.magCalPlaced === false,
+  )
+  await clickMap(page, (RECT_M.x0 + RECT_M.x1) / 2, (RECT_M.y0 + RECT_M.y1) / 2)
+  const comPonto = await guardado()
+  check(
+    'botões: o clique no mapa marca o ponto e o aviso sai',
+    comPonto.params.magCalPlaced === true && (await aviso.count()) === 0,
+  )
+
+  // marcar a base, a partir da nota
+  await abrir()
+  await abrirNotas(page)
+  const semBase = lista.locator('[data-code^="no-base"]').getByTestId('preflight-action')
+  await semBase.click()
+  const antesDaBase = (await guardado()).bases?.length ?? 0
+  await clickMap(page, RECT_M.x0 + 60, RECT_M.y0 + 60)
+  const depoisDaBase = (await guardado()).bases?.length ?? 0
+  check(
+    'botões: «Marcar a base no mapa» espera pelo clique e marca a base',
+    antesDaBase === 0 && depoisDaBase === 1,
+    `${antesDaBase} → ${depoisDaBase}`,
+  )
+
+  // a gaveta do cartão 3, e o foco de volta ao «Mais opções» dela
+  await abrir()
+  await abrirNotas(page)
+  await botao('mag-edge').click()
+  const gaveta = page.getByTestId('drawer-voo')
+  await gaveta.waitFor({ state: 'visible', timeout: 5000 })
+  const fechada = (await lista.count()) === 0
+  await page.screenshot({ path: join(OUT, 'preflight-botoes-gaveta.png') })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(200)
+  check(
+    'botões: «Abrir «Desenho do levantamento»» abre a gaveta e fecha a lista; Esc devolve o foco',
+    fechada &&
+      !(await gaveta.isVisible()) &&
+      (await page.evaluate(() => document.activeElement?.dataset?.testid)) === 'card-more-voo',
+    await page.evaluate(() => document.activeElement?.dataset?.testid ?? ''),
+  )
+
+  // os waypoints: Métricas, cartão 3 e KMZ, com a missão em vários voos
+  await openDrawer(page, 'voo')
+  await page.getByTestId('mag-overhead').fill('27')
+  await page.getByTestId('mag-overhead').press('Tab')
+  await closeDrawer(page)
+  await configure(page, { split: 'Linhas' })
+  await exportReady(page)
+  await abrirNoPainel(page, 'voo')
+  const toggle = page.getByTestId('stats-toggle')
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+  const nMetricas = Number(
+    await page.getByTestId('stats-waypoints').locator('[data-tone]').innerText(),
+  )
+  const nCartao = Number(
+    /(\d+) waypoints com altura própria/.exec(await page.getByTestId('card-voo').innerText())?.[1],
+  )
+  const rotulo = await headerExport(page).innerText()
+  await page.screenshot({ path: join(OUT, 'preflight-botoes-voos.png') })
+  const rotas = await readRoutes(await exportKmz(page, join(OUT, 'botoes-voos.zip')))
+  const nKmz = rotas.reduce((n, r) => n + (r.wpml.match(/<wpml:index>/g) ?? []).length, 0)
+  check(
+    'waypoints: as Métricas, o cartão 3 e os KMZ dizem o mesmo número',
+    rotas.length >= 2 && nMetricas > 0 && nMetricas === nCartao && nMetricas === nKmz,
+    `métricas ${nMetricas}, cartão 3 ${nCartao}, KMZ ${nKmz} em ${rotas.length} voos`,
+  )
+  check(
+    'exportar: o rótulo diz o destino e quantos voos saem',
+    rotulo.trim() === `Exportar para o Pilot 2 (${rotas.length} voos)`,
+    rotulo.trim(),
+  )
+
+  // um aviso que leva a um cartão: o foco no título dele, e a página no sítio
+  await page.evaluate(() => document.activeElement?.blur())
+  await abrir()
+  await lista
+    .locator('[data-level="warn"]')
+    .getByRole('button', { name: /^Abrir «/ })
+    .first()
+    .click()
+  await page.waitForTimeout(300)
+  const foco = await page.evaluate(() => ({
+    cartao: document.activeElement?.closest('[data-testid^="card-"]')?.dataset.testid ?? '',
+    aberto: document.activeElement?.getAttribute('aria-expanded'),
+    topo: document.querySelector('header').getBoundingClientRect().top,
+  }))
+  check(
+    'botões: «Abrir …» abre o cartão com o foco no título, sem rolar a página',
+    foco.cartao !== '' && foco.aberto === 'true' && foco.topo === 0,
+    JSON.stringify(foco),
+  )
+
+  // dividida por bateria, a calibração não entra: o botão muda a divisão, e di-lo
+  await openDrawer(page, 'voo')
+  await page.getByTestId('mag-overhead').fill('2')
+  await page.getByTestId('mag-overhead').press('Tab')
+  await closeDrawer(page)
+  await configure(page, { split: 'Bateria' })
+  await abrir()
+  await botao('mag-cal-cells').waitFor({ state: 'visible', timeout: 10000 })
+  const rotuloBlocos = await botao('mag-cal-cells').innerText()
+  const antesDividir = (await guardado()).split.mode
+  await botao('mag-cal-cells').click()
+  check(
+    'botões: «Mudar a divisão para «Blocos»» muda-a, e o aviso sai',
+    rotuloBlocos === 'Mudar a divisão para «Blocos»' &&
+      antesDividir === 'battery' &&
+      (await guardado()).split.mode === 'blocks' &&
+      (await lista.locator('[data-code="mag-cal-cells"]').count()) === 0,
+    `${antesDividir} → ${(await guardado()).split.mode}`,
+  )
+  check('botões: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }
 })

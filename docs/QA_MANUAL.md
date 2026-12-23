@@ -115,7 +115,7 @@ gaveta).
 - ☐ Percorrer as seis secções do painel.
   **Esperado:** só uma aberta de cada vez; fechada, cada uma diz o
   essencial numa linha e o estado (✓, avisos, bloqueios); no resumo, o
-  botão **Exportar WPML Avançado (KMZ)** é o do cabeçalho (o mesmo nome, a
+  botão **Exportar para o Pilot 2 (1 voo)** é o do cabeçalho (o mesmo nome, a
   mesma dica, o mesmo estado), «Ver» abre a lista do preflight e «O que vai
   no KMZ» diz o que o ficheiro leva.
 - ☐ Trocar o **Lado do voo** (secção 2).
@@ -151,7 +151,7 @@ gaveta).
   altos).
 - ☐ Ajustar o **GSD pretendido no alvo**.
   **Esperado:** o raio recalcula-se em conformidade.
-- ☐ No resumo (secção 6), **Exportar WPML Avançado (KMZ)** (a missão
+- ☐ No resumo (secção 6), **Exportar para o Pilot 2 (1 voo)** (a missão
   única); reimportar o KMZ no modo Área.
   **Esperado:** `<missao>_orbit_nN.kmz` com
   `toPointAndPassWithContinuityCurvature` em todos os waypoints; o
@@ -299,8 +299,8 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   por base (`base-A/`, `base-B/`…), cada uma com os seus voos pela ordem de
   voo (`..._B-3.kmz`, `..._B-4.kmz`, com zeros a partir de 10 voos); **Todos
   os voos (KMZ, ZIP)** dá `..._voos.zip` com todos soltos; **Um voo (KMZ)**
-  com B-3 dá `..._B-3.kmz`; o botão de exportar do cabeçalho diz **(ZIP)** e
-  descarrega o ZIP por base, com a dica a dizê-lo; o botão do fim do cartão
+  com B-3 dá `..._B-3.kmz`; o botão de exportar do cabeçalho diz quantos
+  voos saem (**Exportar para o Pilot 2 (8 voos)**) e descarrega o ZIP por base, com a dica a dizê-lo; o botão do fim do cartão
   7 é a parte principal desse botão, com o mesmo nome, a mesma dica e o
   mesmo ficheiro; **Exportar KML da área (ZIP)**, no fim do cartão 7, dá o
   mesmo `..._kml-por-base.zip` que **Blocos por base (KML, ZIP)** (sem
@@ -628,9 +628,16 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   o **preflight** no cabeçalho.
   **Esperado:** a lista abre por cima do mapa, sem o empurrar; no topo as
   contagens de bloqueios, avisos e notas; os bloqueios primeiro, depois os
-  avisos e as notas; as zonas reduzidas numa só tabela (base, zona, desnível,
+  avisos, sempre abertos, e as notas, fechadas atrás de **Notas** com a
+  contagem (o clique abre-as); as zonas reduzidas numa só tabela (base, zona, desnível,
   voo mais baixo), da pior para a melhor, com os mesmos números das frases
   de antes; Esc ou ✕ fecha, e o foco volta à pastilha.
+- ☐ Área com relevo, sem base; abrir o **preflight**, abrir **Notas** e
+  carregar em **Marcar a base no mapa**. Num aviso, carregar em **Abrir
+  «Parâmetros de voo»**.
+  **Esperado:** a lista fecha; o primeiro botão deixa o mapa à espera do
+  clique da base, sem marcar nada; o segundo abre o cartão 3, com o foco no
+  título. Nenhum parâmetro muda sem que o rótulo do botão o diga.
 - ☐ A 1440 × 900, sem área e com uma área planeada.
   **Esperado:** o cabeçalho numa só linha; as vistas só com o ícone (a dica
   e o leitor de ecrã dizem qual é); a partir de 1800 px, com o nome.

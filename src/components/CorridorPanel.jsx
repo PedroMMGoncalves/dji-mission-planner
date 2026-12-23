@@ -101,6 +101,7 @@ export default function CorridorPanel({
   onExport,
   // a dica do botão de exportar do cabeçalho: é o mesmo botão
   exportTitle = undefined,
+  exportLabel,
   exportBlocked = false,
   // acções de segurança da missão (fim, sinal perdido): src/mission/safety.js
   safety = null,
@@ -142,7 +143,6 @@ export default function CorridorPanel({
     corridorTerrain,
     corridorReference,
     // o que onExport escreve: um KMZ, ou um ZIP com um KMZ por voo
-    corridorExportKind = 'kmz',
   } = corridorOnTerrain
   // relevo e seguimento de terreno (partilhados com a área)
   const {
@@ -889,7 +889,7 @@ export default function CorridorPanel({
         <PreflightRow state={stats ? pf : null} onShow={onShowPreflight} />
         {exportBlocked && <Note tone="block">{t('app.exportBlockedHint')}</Note>}
         <ExportButton
-          kind={corridorExportKind}
+          label={exportLabel}
           onClick={onExport}
           disabled={!stats || exportBlocked}
           title={exportTitle}

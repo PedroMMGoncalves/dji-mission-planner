@@ -249,11 +249,19 @@ const BASE_DICT = {
     en: 'The {n} disabled cells stay inside the KML polygon: the Pilot 2 mission will cover them.',
   },
   // um só nome para a exportação da missão do separador aberto (cabeçalho e
-  // painéis), com o que o clique escreve: {ext} é KMZ ou ZIP
-  'app.exportWpml': { pt: 'Exportar WPML Avançado ({ext})', en: 'Export Advanced WPML ({ext})' },
+  // painéis): o destino e quantos voos saem (sem plano, só o destino)
+  'app.exportMission': { pt: 'Exportar para o Pilot 2', en: 'Export to Pilot 2' },
+  'app.exportMissionN': {
+    pt: 'Exportar para o Pilot 2 ({n} voos)',
+    en: 'Export to Pilot 2 ({n} flights)',
+  },
+  'app.exportMissionNOne': {
+    pt: 'Exportar para o Pilot 2 (1 voo)',
+    en: 'Export to Pilot 2 (1 flight)',
+  },
   'app.exportWpmlTitle': {
-    pt: 'Missão completa DJI (wpmz/template.kml + waylines.wpml)',
-    en: 'Full DJI mission (wpmz/template.kml + waylines.wpml)',
+    pt: 'Um ficheiro KMZ com a missão completa da DJI (WPML: wpmz/template.kml + waylines.wpml)',
+    en: 'One KMZ file with the full DJI mission (WPML: wpmz/template.kml + waylines.wpml)',
   },
   // a área em vários voos: qual dos ZIP de «Exportar voos» o botão escreve
   'app.exportWpmlAllTitle': {
@@ -325,6 +333,10 @@ const BASE_DICT = {
   'stats.lines': { pt: 'Faixas', en: 'Lines' },
   'stats.circles': { pt: 'Círculos', en: 'Circles' },
   'stats.waypoints': { pt: 'Waypoints', en: 'Waypoints' },
+  'stats.waypointsHint': {
+    pt: 'Os waypoints que vão nos KMZ, somados todos os voos, com os que o seguimento de terreno acrescenta.',
+    en: 'The waypoints written to the KMZ files, all flights added up, including those terrain following adds.',
+  },
   'stats.totalDist': { pt: 'Distância total', en: 'Total distance' },
   'stats.photos': { pt: 'Fotos', en: 'Photos' },
   'stats.photosHint': {

@@ -2402,12 +2402,7 @@ function ReportPreflight({ items, counts, baseColors }) {
               e.kind === 'group' ? (
                 <PreflightGroup key={`g-${e.code}`} group={e} baseColors={baseColors} />
               ) : (
-                <PreflightItem
-                  key={`${e.item.code}-${i}`}
-                  item={e.item}
-                  tone={e.level}
-                  actions={null}
-                />
+                <PreflightItem key={`${e.item.code}-${i}`} item={e.item} tone={e.level} />
               ),
             )}
           </ul>

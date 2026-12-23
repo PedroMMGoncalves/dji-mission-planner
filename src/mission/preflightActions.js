@@ -1,0 +1,285 @@
+/**
+ * O que o botão de cada item do preflight faz (#160): uma tabela pura, código
+ * → acção, ou a razão de não haver nenhuma. Só tem botão que age (ligar,
+ * dividir, escolher no mapa) o item com uma resolução única; com várias, o
+ * botão leva ao cartão onde se decide. Nada muda sem o clique, e o rótulo de
+ * uma acção que muda um parâmetro di-lo.
+ *
+ * Os sítios (PLACES) são o cartão de cada separador, pelo seu id
+ * (`card-<id>`), e se é na gaveta dele: o controlo pode mudar de lugar dentro
+ * do cartão sem mexer aqui. Um código novo do preflight sem entrada nesta
+ * tabela falha em tests/unit/preflight-accoes.test.mjs.
+ */
+import { WPML_VERSIONS } from '../utils/exporters.js'
+
+/**
+ * @typedef {{card: string, title: string, drawer?: boolean, box?: string}} Place
+ *   `title`: a chave i18n do nome do sítio; `drawer`: na gaveta «Mais opções»
+ *   do cartão; `box`: a caixa que fecha dentro do cartão
+ * @typedef {{do?: string, place?: string, else?: string, mode?: string, reason?: string}} PreflightRule
+ *   `do`, ou `reason`: porque não há botão
+ */
+
+/** @type {Record<string, Record<string, Place>>} */
+export const PLACES = {
+  aircraft: {
+    area: { card: 'missao', title: 'cards.mission' },
+    corridor: { card: 'corredor-aeronave', title: 'ap.title' },
+    circular: { card: 'circular-aeronave', title: 'ap.title' },
+    face: { card: 'fachada-aeronave', title: 'ap.title' },
+    orbit: { card: 'orbita-aeronave', title: 'ap.title' },
+  },
+  // o que se desenha ou marca (a área, o eixo, o pé da face, o POI)
+  draw: {
+    area: { card: 'area', title: 'cards.area' },
+    corridor: { card: 'corredor-1', title: 'co.axis.title' },
+    circular: { card: 'circular-1', title: 'ci.area.title' },
+    face: { card: 'fachada-1', title: 'fp.baseline.title' },
+    orbit: { card: 'orbita-1', title: 'op.poi.title' },
+  },
+  flight: {
+    area: { card: 'voo', title: 'cards.flight' },
+    corridor: { card: 'corredor-2', title: 'cards.flight' },
+    circular: { card: 'circular-voo', title: 'cards.flight' },
+    face: { card: 'fachada-2', title: 'fp.params.title' },
+    orbit: { card: 'orbita-3', title: 'op.geom.title' },
+  },
+  capture: {
+    area: { card: 'voo', title: 'cards.capture', drawer: true },
+    corridor: { card: 'corredor-2', title: 'cards.flight' },
+    circular: { card: 'circular-voo', title: 'cards.flight' },
+    face: { card: 'fachada-captura', title: 'fp.capture.title' },
+    orbit: { card: 'orbita-2', title: 'op.capture.title' },
+  },
+  // a inclinação do gimbal
+  gimbal: {
+    area: { card: 'voo', title: 'cards.capture', drawer: true },
+    corridor: { card: 'corredor-2', title: 'cards.flight' },
+    circular: { card: 'circular-voo', title: 'cards.flight' },
+    face: { card: 'fachada-captura', title: 'fp.capture.title' },
+    orbit: { card: 'orbita-3', title: 'op.geom.title' },
+  },
+  // descarregar ou importar o relevo (com relevo carregado, na área é na gaveta)
+  terrain: {
+    area: { card: 'area', title: 'cards.terrainSource', drawer: true },
+    corridor: { card: 'corredor-3', title: 'co.terrain.title' },
+    circular: { card: 'circular-voo', title: 'cards.flight' },
+  },
+  split: {
+    area: { card: 'divisao', title: 'cards.split' },
+    corridor: { card: 'corredor-voos', title: 'co.flights.title' },
+    circular: { card: 'circular-voos', title: 'ci.blocks.title' },
+    face: { card: 'fachada-2', title: 'fp.params.title' },
+    orbit: { card: 'orbita-3', title: 'op.geom.title' },
+  },
+  bases: {
+    area: { card: 'bases', title: 'cards.bases' },
+    corridor: { card: 'corredor-voos', title: 'co.flights.title' },
+    face: { card: 'fachada-seguranca', title: 'mp.takeoffSafety' },
+    orbit: { card: 'orbita-seguranca', title: 'mp.takeoffSafety' },
+  },
+  // altura de regresso, altura de segurança e versão do WPML
+  safety: {
+    area: { card: 'bases', title: 'safety.title', box: 'seguranca' },
+    corridor: { card: 'corredor-seguranca', title: 'safety.title' },
+    circular: { card: 'circular-seguranca', title: 'safety.title' },
+    face: { card: 'fachada-seguranca', title: 'mp.takeoffSafety' },
+    orbit: { card: 'orbita-seguranca', title: 'mp.takeoffSafety' },
+  },
+  // só existem no separador da área: dos outros, o botão muda de separador
+  areaCard: { area: { card: 'area', title: 'cards.area' } },
+  declares: { area: { card: 'missao', title: 'cp.drone.declares', drawer: true } },
+  magDesign: { area: { card: 'voo', title: 'cp.mag.designTitle', drawer: true } },
+}
+
+const open = (place) => ({ do: 'open', place })
+const why = (reason) => ({ reason })
+
+const NOTE = 'nota: informa, não há nada a resolver'
+const FIELD = 'resolve-se no comando ou no campo, não na aplicação'
+
+/** @type {Record<string, PreflightRule>} */
+export const PREFLIGHT_ACTIONS = {
+  'no-plan': open('draw'),
+  'plan-error': open('flight'),
+
+  /* ---- relevo ---- */
+  'terrain-missing': { do: 'load-terrain' },
+  'terrain-download-error': { do: 'load-terrain' },
+  'terrain-file-outside': { do: 'load-terrain' },
+  'terrain-file-error': { do: 'load-terrain' },
+  'terrain-not-loaded': { do: 'load-terrain' },
+  'terrain-loading': why('a descarga está em curso: resolve-se sozinho'),
+  'terrain-error': open('flight'),
+  // recarregar o global deitava fora um MDT importado: a escolha é na fonte
+  'terrain-holes': open('terrain'),
+  'transit-holes': open('terrain'),
+  'return-holes': open('terrain'),
+  'base-zone-partial': open('terrain'),
+  'terrain-datum-ellipsoidal': why(
+    'as alturas relativas estão certas: é uma advertência de leitura',
+  ),
+  'terrain-collision': open('flight'),
+  'clearance-low': open('flight'),
+
+  /* ---- rota e parâmetros de voo ---- */
+  'photo-pass-unverified': open('capture'),
+  'too-many-waypoints': open('split'),
+  'waypoints-many': open('split'),
+  'speed-above-documented': open('flight'),
+  'agl-cap': open('flight'),
+  shutter: open('flight'),
+  blur: open('flight'),
+  'overlap-uncertain': open('flight'),
+  'gimbal-range': open('gimbal'),
+  'route-duplicate-waypoint': open('draw'),
+  'route-climb-rate': open('flight'),
+  'route-descent-rate': open('flight'),
+  'route-long-segment': why('pede uma confirmação do terreno nesse segmento, não uma mudança'),
+  'lidar-too-low': open('flight'),
+  'p1-focus-first': why(NOTE),
+  'p1-focus-unset': why(FIELD),
+  'face-unverified': open('areaCard'),
+  'face-clearance': open('flight'),
+  'corridor-uncovered': open('draw'),
+
+  /* ---- baterias, bases e regresso ---- */
+  battery: open('split'),
+  'battery-block': open('split'),
+  'battery-block-base': open('bases'),
+  'block-base-unreachable': open('bases'),
+  'block-no-base': open('bases'),
+  'block-vlos': open('bases'),
+  'block-viewshed': open('bases'),
+  'block-viewshed-minor': why(NOTE),
+  'block-radio': open('bases'),
+  'block-radio-minor': why(NOTE),
+  'base-zone-no-terrain': open('bases'),
+  'base-zone-reduced': why(NOTE),
+  'base-zone-drop': open('bases'),
+  'base-zone-zero': open('bases'),
+  'base-far': open('bases'),
+  'base-unreachable': open('bases'),
+  'base-no-terrain': open('bases'),
+  'no-base': { do: 'mark-base' },
+  'no-base-centre': { do: 'mark-base' },
+  'no-base-relief': { do: 'mark-base' },
+  'route-vlos': open('bases'),
+  'vlos-no-base': open('split'),
+  'transit-collision': open('bases'),
+  'transit-low': open('bases'),
+  'return-collision': open('safety'),
+  'return-low': open('safety'),
+  'takeoff-base-missing': open('safety'),
+  'takeoff-terrain-missing': { do: 'load-terrain' },
+  'takeoff-ref-outside-terrain': open('safety'),
+
+  /* ---- zonas a não sobrevoar ---- */
+  'nofly-crossed': open('flight'),
+  'nofly-crossed-flat': { do: 'follow-terrain', else: 'flight' },
+  'nofly-crossed-mode': open('draw'),
+  // a distância à zona, no cartão da área
+  'nofly-curve': open('areaCard'),
+  'nofly-near': open('flight'),
+  'nofly-near-mode': open('draw'),
+  'nofly-transit': open('bases'),
+  'nofly-area-lost': why('consequência da zona marcada: nenhuma mudança a evita'),
+  'nofly-zones': why(NOTE),
+  'nofly-zones-checked': why(NOTE),
+
+  /* ---- o que o KMZ declara, versões e primeiros voos ---- */
+  'custom-enums-missing': open('declares'),
+  'custom-enums-missing-payload': open('declares'),
+  'custom-enums-confirm': open('declares'),
+  'custom-enums-confirm-payload': open('declares'),
+  'custom-enums-declared': why(NOTE),
+  'custom-enums-declared-payload': why(NOTE),
+  'wpml-version': why(NOTE),
+  'wpml-version-aircraft': { do: 'set-wpml', else: 'safety' },
+  'pointcloud-wpml-version': { do: 'set-wpml', else: 'safety' },
+  'pointcloud-unconfirmed': open('aircraft'),
+  'pointcloud-area-only': { do: 'go-mode', mode: 'area' },
+  'pointcloud-photo-overlap': open('flight'),
+  'pointcloud-imu-off': open('aircraft'),
+  'pointcloud-reference': why(NOTE),
+  'pair-blocked': open('aircraft'),
+  'standin-flown': why(NOTE),
+  'standin-unflown': why(FIELD),
+  'unverified-combo': why(FIELD),
+  'unverified-combo-mag': why(FIELD),
+  'unverified-combo-enums': why(FIELD),
+
+  /* ---- magnetómetro ---- */
+  'mag-mode-unsupported': { do: 'go-mode', mode: 'geo' },
+  'mag-needs-terrain-follow': { do: 'follow-terrain', else: 'flight' },
+  'mag-reid-over': open('flight'),
+  'mag-objective-derivatives': open('flight'),
+  'mag-objective-modelling': open('flight'),
+  'mag-reid-map': why(NOTE),
+  'mag-reid-derivatives': why(NOTE),
+  'mag-reid-modelling': why(NOTE),
+  'mag-source-lost': open('flight'),
+  'mag-source-between': why(NOTE),
+  'mag-lines-oblique': open('flight'),
+  'mag-no-control': open('magDesign'),
+  'mag-control-few': open('magDesign'),
+  'mag-flights-unlinked': open('magDesign'),
+  'mag-reciprocal-missing': open('split'),
+  'mag-reciprocal-split': open('split'),
+  'mag-coarse-terrain': open('terrain'),
+  // importar um MDS, ou marcar o ficheiro como MDS: no próprio cartão
+  'mag-bare-terrain': open('areaCard'),
+  'mag-cal-unplaced': { do: 'pick-calibration' },
+  'mag-cal-far': { do: 'pick-calibration' },
+  'mag-cal-cells': { do: 'split-blocks', else: 'split' },
+  // o voo de calibração à parte exporta-se na gaveta
+  'mag-cal': open('magDesign'),
+  'mag-crossing-height': open('flight'),
+  'mag-tolerance': why(NOTE),
+  'mag-few-lines': open('flight'),
+  'mag-edge': open('magDesign'),
+  'mag-speed-unvalidated': open('flight'),
+  'mag-short-lines': open('flight'),
+  'mag-time-model': why(NOTE),
+
+  /* ---- lembretes ---- */
+  'open-category-agl': why('pede uma autorização, ou uma decisão de quem planeia'),
+  'open-category-rth': why('pede uma autorização, ou uma decisão de quem planeia'),
+  'heights-relative': why(NOTE),
+}
+
+/**
+ * O sítio `name` visto do separador `missionMode`: o cartão dele, ou o da
+ * área quando o separador não o tem (`mode` diz em qual fica).
+ * @param {string} name
+ * @param {string} missionMode
+ * @returns {Place & {mode: string}}
+ */
+export function resolvePlace(name, missionMode) {
+  const own = PLACES[name][missionMode]
+  return own ? { ...own, mode: missionMode } : { ...PLACES[name].area, mode: 'area' }
+}
+
+/**
+ * A acção de um item no estado actual, ou null se não tem. Uma acção directa
+ * que agora não se pode fazer (ligar «Seguir terreno» sem relevo que cubra a
+ * área, dividir por blocos uma área em células importadas) passa a levar ao
+ * sítio (`else`).
+ * @param {{code: string, params?: any}} item
+ * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBlocks?: boolean}} c
+ * @returns {{do: string, place?: Place & {mode: string}, mode?: string, version?: string}|null}
+ */
+export function preflightAction(item, { missionMode, canFollowTerrain, canSplitBlocks }) {
+  const rule = PREFLIGHT_ACTIONS[item.code]
+  if (!rule?.do) return null
+  if (rule.do === 'open') return { do: 'open', place: resolvePlace(rule.place, missionMode) }
+  if (rule.do === 'go-mode') return { do: 'go-mode', mode: rule.mode }
+  const version = item.params?.ref
+  const possible = {
+    'follow-terrain': Boolean(canFollowTerrain),
+    'split-blocks': Boolean(canSplitBlocks),
+    'set-wpml': WPML_VERSIONS.includes(version),
+  }[rule.do]
+  if (possible === false) return { do: 'open', place: resolvePlace(rule.else, missionMode) }
+  return rule.do === 'set-wpml' ? { do: rule.do, version } : { do: rule.do }
+}

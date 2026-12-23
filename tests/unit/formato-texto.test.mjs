@@ -63,13 +63,14 @@ describe('intervalos «a–b»', () => {
 })
 
 describe('nome da exportação da missão', () => {
-  test('o nome do cabeçalho, com o que o clique escreve', () => {
-    expect(missionExportLabel(t, 'kmz')).toBe('Exportar WPML Avançado (KMZ)')
-    expect(missionExportLabel(t, 'zip')).toBe('Exportar WPML Avançado (ZIP)')
-    expect(missionExportLabel(en, 'kmz')).toBe('Export Advanced WPML (KMZ)')
-    expect(missionExportLabel(en, 'zip')).toBe('Export Advanced WPML (ZIP)')
-    // sem indicação, um KMZ (face, órbita, circular)
-    expect(missionExportLabel(t, null)).toBe('Exportar WPML Avançado (KMZ)')
+  test('o nome do cabeçalho, com o destino e os voos que saem', () => {
+    expect(missionExportLabel(t, 1)).toBe('Exportar para o Pilot 2 (1 voo)')
+    expect(missionExportLabel(t, 2)).toBe('Exportar para o Pilot 2 (2 voos)')
+    expect(missionExportLabel(en, 1)).toBe('Export to Pilot 2 (1 flight)')
+    expect(missionExportLabel(en, 2)).toBe('Export to Pilot 2 (2 flights)')
+    // sem número a dizer (sem plano, rota que não cabe numa bateria)
+    expect(missionExportLabel(t, null)).toBe('Exportar para o Pilot 2')
+    expect(missionExportLabel(t)).toBe('Exportar para o Pilot 2')
   })
 
   test('os painéis dos modos já não têm nomes próprios para a mesma exportação', () => {

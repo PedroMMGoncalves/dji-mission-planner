@@ -568,7 +568,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number[][]|null} [c.routePoints] rota de verificação [lon, lat, h], para as coordenadas dos itens de rota
  * @param {((i: number) => string|null)|null} [c.flightOfIndex] voo a que um índice da rota pertence
  * @param {number|null} [c.rthHeightM] altura de regresso (RTH) escrita no KMZ (a maior, com vários voos)
- * @param {{aircraft: string, payload: string, mode: string, enums?: string|null}|null} [c.unverified] combinação sem voo confirmado (M3-U19); `enums` quando os do payload só vêm de ficheiros do Pilot 2
+ * @param {{aircraft: string, payload: string, mode: string, enums?: string|null, magnetic?: boolean}|null} [c.unverified] combinação sem voo confirmado (M3-U19); `enums` quando os do payload só vêm de ficheiros do Pilot 2
  * @param {string|null} [c.wpmlVersion] versão do namespace WPML do KMZ (nota quando não é a 1.0.2)
  * @param {string|null} [c.wpmlReference] a versão que o Pilot 2 escreve nesta aeronave (#74)
  * @param {{needsAircraft: boolean, ok: boolean, aircraftSet: boolean, payloadSet: boolean,
@@ -832,6 +832,15 @@ export const OPEN_CATEGORY_MAX_AGL_M = 120
  */
 function unverifiedItems(c) {
   if (!c.unverified) return []
+  // o magnetómetro não tem fotos a contar nem lente a conferir (#165)
+  if (c.unverified.magnetic)
+    return [
+      item('info', 'unverified-combo-mag', {
+        aircraft: c.unverified.aircraft ?? '',
+        payload: c.unverified.payload ?? '',
+        mode: c.unverified.mode ?? '',
+      }),
+    ]
   if (c.unverified.enums)
     return [
       item('info', 'unverified-combo-enums', {
