@@ -61,7 +61,7 @@ import { XMLValidator } from 'fast-xml-parser'
 import { groupApplies } from './src/data/checklist.js'
 import { M_PER_DEG_LAT, metersPerDegLon, metersPerDegLonSafe } from './src/utils/units.js'
 import { planTerrainFollow } from './src/mission/terrainFollow.js'
-import { decomposeCells, orderCells } from './src/utils/gridRoute.js'
+import { findRegions, routeRegions } from './src/utils/sweepRoute.js'
 import {
   DEFAULT_FACE_CONFIG,
   checkFaceClearance,
@@ -754,25 +754,22 @@ if (planL && !planL.error) {
       ],
     ],
   ]
-  const { cells, adjacency } = decomposeCells(rows, 1e-9)
+  const cells = findRegions(rows, { minOverlap: 1e-9 })
   check('decompose: 3 células (base + 2 braços)', cells.length === 3, cells.length)
   check(
     'decompose: braços adjacentes à base',
-    adjacency[0].size === 2 && adjacency[1].has(0) && adjacency[2].has(0),
+    cells[0].touches.size === 2 && cells[1].touches.has(0) && cells[2].touches.has(0),
   )
-  const route = orderCells(cells, adjacency)
-  check('decompose: rota com 2 pontos por passagem', route.length === (2 + 2 + 2) * 2, route.length)
+  const route = routeRegions(cells)
+  check('decompose: cada passagem uma vez', route.length === 2 + 2 + 2, route.length)
   // uma linha vazia quebra a conectividade como um vão real
   const rowsGap = [
     [0, [[0, 10]]],
     [1, []],
     [2, [[0, 10]]],
   ]
-  const gap = decomposeCells(rowsGap, 1e-9)
-  check(
-    'decompose: linha vazia separa células',
-    gap.cells.length === 2 && gap.adjacency[0].size === 0,
-  )
+  const gap = findRegions(rowsGap, { minOverlap: 1e-9 })
+  check('decompose: linha vazia separa células', gap.length === 2 && gap[0].touches.size === 0)
 }
 
 /* 8a3. Percurso côncavo-seguro num U (T3.1) */

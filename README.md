@@ -54,7 +54,7 @@ This tool is the **mission planning engine only**. Airspace authorisation, UAS-z
 ## Summary
 
 - **Aircraft + payload model** (`src/data/drones.js`): aircraft with speed limits, default battery and WPML enums; payloads with camera optics or LiDAR beam geometry, including the YellowScan Mapper+ on the M300 (PSDK enum `65535/0`, as Pilot 2 writes it); useful flight time per battery type (landing reserve already taken off) and visual range per aircraft in the **Settings** window, stored in the browser and exportable as a file; automatic migration of old projects.
-- **Concave-safe flight grid** (`src/utils/geo.js` + `src/utils/gridRoute.js`): boustrophedon cellular decomposition ([Choset & Pignon, 1998](#third-party-code)) — on concave polygons the legs between passes never cross the gaps of the area; on convex areas the route is exactly the classic serpentine (guarded by test). **Optimal direction** search (fewest segments inside the real polygon), per-line **overshoot** (turns outside the area), a perpendicular **tie line** for LiDAR strip adjustment, and global line alignment across blocks.
+- **Concave-safe flight grid** (`src/utils/geo.js` + `src/utils/sweepRoute.js`): boustrophedon cellular decomposition (Choset & Pignon, 1998) — on concave polygons it picks the route with the fewest links outside the area and, among those, the shortest (exact up to 8 regions); on convex areas it is the classic serpentine (guarded by test). **Optimal direction** search (fewest segments inside the real polygon), per-line **overshoot** (turns outside the area), a perpendicular **tie line** for LiDAR strip adjustment, and global line alignment across blocks.
 - **Numerical honesty**: oblique GSD from the slant range to the frame centre (at −60° it is ~15% worse than nadir; spacing deliberately stays nadir-based because the error is conservative); LiDAR point density (PRR ÷ speed × swath, with the Mapper+ 170 pts/m² anchor verified, all grids added up); LiDAR coverage measured over the terrain, blocking the export when ground is left unscanned; per-payload operational AGL ceiling warning.
 - **Magnetic survey design** (SENSYS MagDrone R3 on the M300 RTK and the Matrice 400; `src/mission/magnetometer.js`), in its own **Geophysics** mode in the side menu, which picks the sensor and splits the survey into blocks: strips across the lines with the boundaries on control lines flown from both sides, each strip cut into balanced flights by the usable battery time. The sensor has no optics, gimbal or trigger, so the panel asks for the line spacing and the time the processing cuts at each line end, which sets the overshoot (2 s × speed). Height and spacing are proposed from the survey objective and the smallest source of interest (Reid, 1980), at the top of card 3, and only a button applies them. Control lines perpendicular to the survey lines every N spacings, extra control segments for the short lines of non-rectangular areas, an optional overlap of lines between consecutive flights, a reference line flown in every flight, a calibration figure-of-eight at the head of the first flight (also exported on its own for the other field days), a margin in metres and exclusion zones. In the split by lines each flight flies its own control segments, sized by the criteria of the processing software (at least 100 m useful and two survey lines crossed, crossings at least 10 m inside the useful part). Terrain following is mandatory. The flight time uses a model measured on one survey (line length at cruise speed, 41 s per line change, 3.5 min for take-off and landing, transit to the base, and 2 min on the ground that count for the field day but not for the battery); the values are editable and remain an order of magnitude until more flights are measured.
 - **Zenmuse L3 and Matrice 400**: the L3 is planned from the published specifications (80° FOV, pulse rates of 100 to 2000 kHz with the returns and recommended maximum height of each); the Matrice 400 is in the catalogue with the P1, the L3 and the R3. The L3 export follows an area route written by Pilot 2 on an M400: point-cloud recording on the useful part of each line, RGB photos every 2 s, IMU calibration at the start and end of each flight and in the middle of lines longer than 225 s flown in a single leg (counted in the flight time), 30 m line extensions and the same stops. Every pulse rate, return count, scan mode and photo size is exported, with the values read from Pilot 2 routes; without IMU calibration the route takes the turns without stopping and records in one go, as in Pilot 2. The elevation-optimisation line Pilot 2 appends is not included (see Limitations).
@@ -227,7 +227,7 @@ Pushes to `main` build and publish automatically to GitHub Pages via [.github/wo
 - The circular mode and the orbit video spiral have not flown yet: the continuous curved links between circles and between rings are the same mechanism, still to be confirmed on the aircraft. The circular flight-time estimate charges two turns per link and is uncalibrated.
 - The M300 payload enums (P1 `50/1`, Mapper+ `65535/0`) are outside DJI's Cloud API product table and not yet confirmed on a controller; the workaround is in the [DJI Pilot 2 notes](#dji-pilot-2-notes).
 - The magnetometer missions, the Matrice 400 and the Zenmuse L3 have not been flown with a route exported by this application. The magnetometer KMZ reproduces the structure of a route flown on an M300 RTK in December 2026 that was planned in another program; the control-line rules follow the processing software but have not been tested on real data; the Matrice 400 payload value with the magnetometer (H30 declared in its place) is an assumption. The P1 and L3 KMZ on the M400 reproduce the values of Pilot 2 routes but have not been imported into a controller.
-- An exclusion zone is, by default, a no-survey zone: the aircraft flies over it. Marked as "no overflight", the route goes around it, but only with terrain follow on (without it the preflight blocks), the transit to and from the base is not routed around it, the time of each flight does not count the detour, and none of this has been flown.
+- An exclusion zone is, by default, a no-survey zone: the aircraft flies over it. Marked as "no overflight", the route goes around it, with terrain follow on (without it, the order of the passes almost always keeps clear of it, and the preflight blocks when it does not), the transit to and from the base is not routed around it, the time of each flight does not count the detour, and none of this has been flown.
 - With the magnetometer above 10 m/s the preflight warns: the sensor has only been flown at that speed.
 - Battery-sized cells with the magnetometer stay within the usable time but give more flights than the split by blocks or by lines, because each cell carries its own control lines and take-off time.
 - GCP placement is a geometric heuristic; it does not model image geometry.
@@ -235,18 +235,17 @@ Pushes to `main` build and publish automatically to GitHub Pages via [.github/wo
 
 ## Third-party code
 
-The planning engine is original to this project, with one exception, noted here
-so the provenance is explicit rather than buried in file headers.
+The planning engine was written for this project and contains no code from other
+planners. The libraries are listed in `package.json`.
 
-| Component | Origin |
-| --- | --- |
-| `src/utils/gridRoute.js` — boustrophedon cellular decomposition | Algorithm: Choset & Pignon, *Coverage Path Planning: The Boustrophedon Cellular Decomposition*, Field and Service Robotics, 1998. Implementation began as a translation of `grid_route.py` from [dronnix-io/FlyPath](https://github.com/dronnix-io/FlyPath) (GPL-3.0), modified for geographic-degree routing; modifications are listed in the file header. |
-| `findOptimalDirection` in `src/utils/geo.js` | Search strategy follows the approach in FlyPath's `find_optimal_direction`; implementation is independent (Turf.js in a local metric frame rather than QGIS geometry). |
-
-Everything else — the payload model, terrain following, block splitting, face
-mode, orbits, inspection points, the WPML exporter, GCPs, the report and the
-checklist — is written for this project. This repository is GPL-3.0, the same
-licence as the reused component.
+The order of the passes (`src/utils/sweepRoute.js`) follows a published algorithm:
+Choset & Pignon, *Coverage Path Planning: The Boustrophedon Cellular
+Decomposition*, Field and Service Robotics, 1998. Up to version 1.6.0 that part
+(`gridRoute.js`) was an adapted translation of `grid_route.py` from
+[dronnix-io/FlyPath](https://github.com/dronnix-io/FlyPath) (GPL-3.0), and it
+remains so in the history; it was replaced by an implementation written from
+scratch (#186). The idea of searching for the best direction by the smallest
+number of passes (`findOptimalDirection`) also came from FlyPath, with our own code.
 
 The interface font, Inter (© The Inter Project Authors), ships with the build
 from `@fontsource-variable/inter` under the SIL Open Font License 1.1, so the

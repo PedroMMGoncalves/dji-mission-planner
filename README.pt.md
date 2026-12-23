@@ -54,7 +54,7 @@ Esta ferramenta é **apenas o motor de planeamento**. A autorização de espaço
 ## Resumo
 
 - **Modelo aeronave + payload** (`src/data/drones.js`): aeronaves com limites de velocidade, bateria por omissão e enums WPML; payloads com óptica (câmara) ou geometria do feixe (LiDAR), incluindo o YellowScan Mapper+ no M300 (enum PSDK `65535/0`, o que o Pilot 2 escreve); tempo útil de voo por tipo de bateria (já sem a reserva de aterragem) e alcance visual por aeronave na janela **Configuração**, guardados no browser e exportáveis para ficheiro; migração automática de projectos antigos.
-- **Grelha de voo côncava-segura** (`src/utils/geo.js` + `src/utils/gridRoute.js`): decomposição celular boustrophedon ([Choset & Pignon, 1998](#código-de-terceiros)) — em polígonos côncavos as ligações entre faixas nunca atravessam os vãos da área; em áreas convexas a rota é exactamente a serpentina clássica (garantido por teste). Pesquisa de **direcção óptima** (menos faixas no polígono real), **prolongamento** por faixa (viragens fora da área), **faixa transversal de amarração** para LiDAR e alinhamento global das faixas entre blocos.
+- **Grelha de voo côncava-segura** (`src/utils/geo.js` + `src/utils/sweepRoute.js`): decomposição celular boustrophedon (Choset & Pignon, 1998) — em polígonos côncavos escolhe-se a rota com menos ligações fora da área e, entre essas, a mais curta (exacta até 8 regiões); em áreas convexas é a serpentina clássica (garantido por teste). Pesquisa de **direcção óptima** (menos faixas no polígono real), **prolongamento** por faixa (viragens fora da área), **faixa transversal de amarração** para LiDAR e alinhamento global das faixas entre blocos.
 - **Honestidade numérica**: GSD oblíquo pelo alcance inclinado ao centro do quadro (a −60° é ~15% pior que o nadir; o espaçamento continua nadir-based por ser conservador); densidade de pontos LiDAR (PRR ÷ velocidade × faixa, com a âncora de 170 pts/m² do Mapper+ verificada, todas as grelhas somadas); cobertura do LiDAR medida sobre o relevo, com bloqueio quando fica chão por varrer; aviso de tecto operacional AGL por payload.
 - **Desenho do levantamento magnético** (SENSYS MagDrone R3 no M300 RTK e no Matrice 400; `src/mission/magnetometer.js`), num modo **Geofísica** próprio no menu lateral, que escolhe o sensor e divide o levantamento em blocos: faixas na perpendicular às linhas com os limites sobre linhas de controlo voadas dos dois lados, e cada faixa em voos equilibrados pelo tempo útil da bateria. O sensor não tem óptica, gimbal nem disparo, pelo que o painel pede o espaçamento entre linhas e o tempo que o processamento corta em cada extremo, de onde sai o prolongamento (2 s × velocidade). A altura e o espaçamento são propostos a partir do objectivo do levantamento e da fonte mais pequena que interessa (Reid, 1980), no princípio do cartão 3, e só um botão os aplica. Linhas de controlo perpendiculares às do levantamento a cada N espaçamentos, troços de controlo adicionais para as linhas curtas das áreas que não são rectangulares, sobreposição opcional de linhas entre voos consecutivos, uma linha de referência voada em todos os voos, um oito de calibração à cabeça do primeiro voo, margem em metros e zonas de exclusão. Na divisão por linhas, cada voo voa os seus troços de controlo, dimensionados pelos critérios do programa de processamento (pelo menos 100 m úteis e duas linhas cruzadas, cruzamentos a pelo menos 10 m para dentro da parte útil). O seguimento de terreno é obrigatório. O tempo de voo usa um modelo medido num único levantamento (comprimento das linhas à velocidade de cruzeiro, 41 s por mudança de linha, 3,5 min de descolagem e aterragem, trânsito à base e 2 min no chão, que contam para o dia de campo mas não para a bateria); os valores editam-se e são ordem de grandeza até haver mais voos medidos.
 - **Zenmuse L3 e Matrice 400**: o L3 é planeado pelas especificações publicadas (FOV de 80°, taxas de impulsos de 100 a 2000 kHz com os retornos e a altura máxima recomendada de cada uma); o Matrice 400 está no catálogo com a P1, o L3 e o R3. A exportação do L3 segue uma rota de área escrita pelo Pilot 2 num M400: gravação da nuvem de pontos no troço útil de cada linha, fotografias RGB a cada 2 s, calibração do IMU no início e no fim de cada voo (contada no tempo de voo), prolongamento de 30 m e as mesmas paragens. Exportam-se todas as taxas, retornos, varrimentos e tamanhos de fotografia, com os valores lidos de rotas do Pilot 2; sem calibração do IMU a rota faz curvas sem paragem e uma só gravação, como no Pilot 2. A linha de optimização de elevação que o Pilot 2 acrescenta não é incluída (ver Limitações).
@@ -223,7 +223,7 @@ Pushes a `main` constroem e publicam automaticamente no GitHub Pages via [.githu
 - O modo circular e a espiral em vídeo da órbita ainda não voaram: as ligações em curva contínua entre círculos e entre anéis são o mesmo mecanismo, por confirmar na aeronave. A estimativa de tempo do modo circular cobra duas viragens por ligação e não está calibrada.
 - Os enums dos payloads do M300 (P1 `50/1`, Mapper+ `65535/0`) estão fora da tabela de produtos do Cloud API da DJI e ainda não foram confirmados num comando; a alternativa está nas [notas DJI Pilot 2](#notas-dji-pilot-2).
 - As missões do magnetómetro, o Matrice 400 e a Zenmuse L3 não foram voados com uma rota exportada por esta aplicação. O KMZ do magnetómetro reproduz a estrutura de uma rota voada num M300 RTK em Dezembro de 2026, planeada noutro programa; as regras das linhas de controlo seguem o programa de processamento mas não foram testadas em dados reais; os valores do Matrice 400 com o magnetómetro (a H30 declarada no lugar dele) são uma hipótese. Os KMZ da P1 e do L3 no M400 reproduzem os valores de rotas do Pilot 2, mas não foram importados num comando.
-- Uma zona de exclusão é, por omissão, uma zona a não levantar: a aeronave passa por cima dela. Marcada como «não sobrevoar», a rota contorna-a, mas só com o seguimento de terreno ligado (sem ele o preflight bloqueia), o trânsito de e para a base não é contornado, o tempo de cada voo não conta o contorno, e nada disto foi voado.
+- Uma zona de exclusão é, por omissão, uma zona a não levantar: a aeronave passa por cima dela. Marcada como «não sobrevoar», a rota contorna-a, com o seguimento de terreno ligado (sem ele, a ordem das faixas quase sempre passa ao lado, e o preflight bloqueia quando não passa), o trânsito de e para a base não é contornado, o tempo de cada voo não conta o contorno, e nada disto foi voado.
 - Com o magnetómetro acima de 10 m/s o preflight avisa: o sensor só foi voado a essa velocidade.
 - As células por bateria com o magnetómetro cabem no tempo útil mas dão mais voos do que a divisão em blocos ou por linhas, porque cada célula leva as suas linhas de controlo e o seu tempo de descolagem.
 - A colocação de GCPs é uma heurística geométrica; não modela a geometria das imagens.
@@ -231,18 +231,17 @@ Pushes a `main` constroem e publicam automaticamente no GitHub Pages via [.githu
 
 ## Código de terceiros
 
-O motor de planeamento é original deste projecto, com uma excepção, registada
-aqui para a proveniência ficar explícita e não enterrada em cabeçalhos.
+O motor de planeamento foi escrito para este projecto e não inclui código de
+outros planeadores. As bibliotecas estão no `package.json`.
 
-| Componente | Origem |
-| --- | --- |
-| `src/utils/gridRoute.js` — decomposição celular boustrophedon | Algoritmo: Choset & Pignon, *Coverage Path Planning: The Boustrophedon Cellular Decomposition*, Field and Service Robotics, 1998. A implementação começou como tradução de `grid_route.py` do [dronnix-io/FlyPath](https://github.com/dronnix-io/FlyPath) (GPL-3.0), modificada para roteamento em graus geográficos; as modificações estão listadas no cabeçalho do ficheiro. |
-| `findOptimalDirection` em `src/utils/geo.js` | A estratégia de pesquisa segue a abordagem do `find_optimal_direction` do FlyPath; a implementação é independente (Turf.js num referencial métrico local, em vez de geometria QGIS). |
-
-Todo o resto — modelo de payloads, seguimento de terreno, divisão em blocos,
-modo fachada, órbitas, pontos de inspecção, exportador WPML, GCPs, relatório e
-checklist — foi escrito para este projecto. Este repositório é GPL-3.0, a mesma
-licença do componente reutilizado.
+A ordem das faixas (`src/utils/sweepRoute.js`) segue um algoritmo publicado:
+Choset & Pignon, *Coverage Path Planning: The Boustrophedon Cellular
+Decomposition*, Field and Service Robotics, 1998. Até à versão 1.6.0 essa peça
+(`gridRoute.js`) era uma tradução adaptada de `grid_route.py` do
+[dronnix-io/FlyPath](https://github.com/dronnix-io/FlyPath) (GPL-3.0), e continua
+assim no histórico; foi substituída por uma implementação de raiz (#186). A ideia
+de procurar a direcção óptima pelo menor número de faixas
+(`findOptimalDirection`) também veio do FlyPath, com código próprio.
 
 A letra da interface, Inter (© The Inter Project Authors), vai na build a
 partir do `@fontsource-variable/inter`, com a licença SIL Open Font License

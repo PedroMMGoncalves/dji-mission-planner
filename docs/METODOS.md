@@ -256,7 +256,7 @@ sem o clique, e o Ctrl+Z repõe.
 ## 3. Grelha de área
 
 Módulo `src/utils/geo.js` (`generateFlightLines`, `generateFlightPlan`,
-`composeCellPlans`) e `src/utils/gridRoute.js`.
+`composeCellPlans`) e `src/utils/sweepRoute.js`.
 
 Passos:
 
@@ -285,21 +285,18 @@ Passos:
    médio dentro do polígono, o que trata polígonos côncavos (vários troços
    por linha). Troços com menos de `MIN_SEGMENT_M = 1 m` são descartados;
    as linhas vazias contam para a conectividade.
-5. Ordenação boustrophedon por decomposição celular (Choset & Pignon,
-   1998; implementação derivada de `grid_route.py` do FlyPath, GPL-3.0):
-   troços contíguos formam células percorridas em zig-zag; num polígono
-   convexo é a serpentina clássica. A direcção de cada faixa dentro de uma
-   célula sai de uma programação dinâmica sobre as ligações entre faixas
-   consecutivas (fim de uma → início da seguinte), com a ordem das faixas
-   da célula (primeira ou última primeiro) escolhida com um passo de
-   antecipação para a célula seguinte; uma ligação cujas amostras saiam do
-   polígono (com 1 m de folga, porque os extremos das faixas estão na
-   fronteira) é penalizada, pelo que num côncavo as ligações contornam o
-   vão pelo lado curto em vez de o atravessar (M2-G3 da revisão da
-   matemática: a alternância fixa mandava a ligação por cima do vão de um
-   U, até 300 m fora da área por concavidade). A decomposição só parte
-   células onde a conectividade muda (um vão aberto para um lado não parte
-   a célula), daí a escolha por faixa.
+5. Ordem das faixas por decomposição celular boustrophedon (Choset & Pignon,
+   1998; `src/utils/sweepRoute.js`, escrito de raiz, #186): troços de linhas
+   seguidas ligados um a um formam uma região, voada em zig-zag; onde a linha se
+   parte ou se junta começam outras. O custo de uma rota é, primeiro, o número de
+   ligações com amostras fora do polígono (com 1 m de folga, porque os extremos
+   das faixas estão na fronteira) e, depois, o comprimento das ligações. O sentido
+   de cada faixa sai de uma programação dinâmica dentro da região; a ordem das
+   regiões, e por onde se entra e sai de cada uma, é exacta até 8 regiões
+   (programação dinâmica sobre os subconjuntos) e, acima disso, uma heurística
+   melhorada por inversões e trocas, nunca pior do que a ordem dada. A rota começa
+   onde for mais curta; em empate, no lado esquerdo da primeira faixa, pelo que um
+   rectângulo dá a serpentina clássica.
 6. Rotação inversa.
 
 Filas na aresta: uma fila a menos de ~1 m (`EDGE_BAND_DEG` = 1e-5°) da
@@ -2801,8 +2798,8 @@ das fotos, da nuvem LAS e do registo de voo as grandezas destas secções e
 
 - Choset, H., Pignon, P. (1998). Coverage Path Planning: The Boustrophedon
   Cellular Decomposition. *Field and Service Robotics*.
-- dronnix-io/FlyPath (GPL-3.0): `grid_route.py` e
-  `find_optimal_direction` (ver `src/utils/gridRoute.js` e `geo.js`).
+- dronnix-io/FlyPath: a estratégia de `find_optimal_direction` (ver
+  `findOptimalDirection` em `geo.js`).
 - Kaub, L., Keller, G., Bouligand, C. e Glen, J. M. G. (2021). Magnetic
   Surveys With Unmanned Aerial Systems: Software for Assessing and Comparing
   the Accuracy of Different Sensor Systems, Suspension Designs and

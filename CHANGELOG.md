@@ -6,6 +6,18 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (ordem das faixas, #186)
+
+- **A ordem das faixas em áreas côncavas ou com buracos foi escrita de raiz**
+  (`src/utils/sweepRoute.js`) e o programa deixa de incluir código do FlyPath. As
+  faixas são as mesmas; as ligações entre elas ficam mais curtas (7 % em 200 áreas
+  côncavas, 18 % em 100 áreas com buracos) e quase nunca saem da área (3 em vez de
+  145, em 498 áreas). Com uma zona a não sobrevoar e sem seguimento de terreno,
+  as rotas que a cruzavam passam de 58 para 1 em 360 planos, e essa continua
+  bloqueada. Nas áreas convexas o comprimento é o mesmo. **Um projecto
+  gravado com uma área côncava pode abrir com outra ordem: volte a exportar todos
+  os voos.**
+
 ### Adicionado (janela de sol, #187)
 
 - **«Sol alto», por baixo das métricas**, em todos os modos com câmara: as horas
