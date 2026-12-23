@@ -38,6 +38,8 @@ import {
 } from './fixtures.mjs'
 import { analyseRoute, readRoutes } from './kmz.mjs'
 import { buildProfile } from '../../src/mission/elevationProfile.js'
+import { planMissionFromProject } from '../../src/mission/planFromProject.js'
+import { normalizeProject } from '../../src/mission/project.js'
 import { conferir, gravarReferencia, impressaoFicheiro } from './impressoes.mjs'
 
 const PORT = Number(process.env.E2E_PORT ?? 4173)
@@ -5766,7 +5768,7 @@ await scenario('cartoes-gavetas', async () => {
     'gaveta: o mesmo botão volta a fechá-la',
     (await gavetasAbertas(page)) === 0 &&
       (await celulas.getAttribute('aria-expanded')) === 'false' &&
-      /^Células e orientação dos quadrados$/.test((await celulas.textContent()).trim()),
+      /^Células e orientação dos blocos$/.test((await celulas.textContent()).trim()),
   )
   // o que se mudou numa gaveta fica, fechada e reaberta (continua montada)
   await openDrawer(page, 'voo')
@@ -8269,7 +8271,7 @@ await scenario('bateria-com-prolongamento-fiada-e-margem', async () => {
     { timeout: 10000 },
   )
   const m =
-    /= (\d+) m para cada lado de cada bloco \(10 % do lado de (\d+) m ÷ 2\): dois blocos vizinhos voam (\d+) m em comum/.exec(
+    /= (\d+) m para cada lado de cada bloco \(10 % do lado (?:de|do quadrado de uma bateria,) (\d+) m,? ÷ 2\): dois blocos vizinhos voam (\d+) m em comum/.exec(
       await dica.innerText(),
     )
   check(
@@ -11505,6 +11507,196 @@ await scenario('lidar-cobertura-e-densidade', async () => {
     `${valor(m)}; ${valor(mn)}`,
   )
   check('LiDAR: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+// Blocos rectangulares por bateria (#174): uma missão nova divide-se com eles;
+// um projecto gravado com quadrados mantém-nos, com as células desligadas e as
+// bases, até se carregar no botão, e o Ctrl+Z volta atrás.
+await scenario('blocos-rectangulares-bateria', async () => {
+  const M300 = { drone: { aircraftId: 'M300RTK', payloadId: 'P1' } }
+  const { page, errors } = await comProjecto({ area: fx.rect }, M300)
+  const cartao = page.getByTestId('split-battery')
+  const texto = async () => (await cartao.innerText()).replace(/\s+/g, ' ').trim()
+  const espera = (re) =>
+    page.waitForFunction(
+      (r) => new RegExp(r).test(document.querySelector('[data-testid="split-battery"]')?.innerText),
+      re,
+      { timeout: 20000 },
+    )
+  const voos = () => page.getByTestId('block-row').count()
+  await configure(page, { split: 'Bateria' })
+  await espera('rectangulares')
+  await page.waitForTimeout(900)
+  const novos = await voos()
+  const lados = /de (\d+)(?:–(\d+))? × (\d+)(?:–(\d+))? m/.exec(await texto())
+  check(
+    'blocos: uma missão nova divide-se em blocos rectangulares, com as medidas dentro do tecto',
+    (await savedProject(page)).split.mosaic === 3 &&
+      Boolean(lados) &&
+      lados.slice(1).every((m) => m === undefined || Number(m) <= 1000) &&
+      (await page.getByTestId('blocks-older').count()) === 0,
+    await texto(),
+  )
+  // o motor sem interface (ferramentas, testes unitários) dá os mesmos blocos
+  const semInterface = planMissionFromProject(normalizeProject(await savedProject(page)))
+  const areas = await page
+    .getByTestId('block-row')
+    .evaluateAll((els) => els.map((e) => e.children[1].textContent.trim()))
+  check(
+    'blocos: a aplicação e o plano a partir do projecto dão a mesma divisão',
+    semInterface.mosaic.shape === 'rect' &&
+      areas.join() === semInterface.blocks.map((b) => `${b.areaHa.toFixed(1)} ha`).join(),
+    `${areas.join(' ')} | ${semInterface.blocks.map((b) => b.areaHa.toFixed(1)).join(' ')}`,
+  )
+  await page.screenshot({ path: join(OUT, 'blocos-novos.png') })
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: join(OUT, 'blocos-novos-1024.png') })
+  await page.setViewportSize({ width: 1500, height: 950 })
+
+  // o mesmo projecto, gravado antes dos blocos rectangulares
+  await page.evaluate(
+    ([base, k]) => {
+      const p = JSON.parse(localStorage.getItem(k))
+      p.split.mosaic = 2
+      p.disabledTiles = [0, 1, 2, 3]
+      p.bases = [base]
+      p.blockBase = { 7: base.id, 8: base.id, 9: base.id, 10: base.id }
+      localStorage.setItem(k, JSON.stringify(p))
+    },
+    [BASE_A, 'dji-mission-planner:project:v1'],
+  )
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
+  await abrirNoPainel(page, 'divisao')
+  await espera('quadrados')
+  await page.waitForTimeout(1200)
+  const antigos = await voos()
+  const estado = async () => {
+    const p = await savedProject(page)
+    return JSON.stringify([p.split.mosaic, p.disabledTiles, p.blockBase])
+  }
+  const gravado = await estado()
+  check(
+    'blocos: um projecto gravado mantém os quadrados, as células desligadas e as bases, e di-lo',
+    gravado ===
+      JSON.stringify([2, [0, 1, 2, 3], { 7: 'imp-a', 8: 'imp-a', 9: 'imp-a', 10: 'imp-a' }]) &&
+      /mantém os quadrados/.test(await page.getByTestId('blocks-older').innerText()),
+    `${gravado}: ${antigos} voos`,
+  )
+  await page.screenshot({ path: join(OUT, 'blocos-antigos.png') })
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.getByTestId('blocks-update').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: join(OUT, 'blocos-antigos-1024.png') })
+  await page.setViewportSize({ width: 1500, height: 950 })
+
+  await page.getByTestId('blocks-update').click()
+  await espera('rectangulares')
+  await page.waitForTimeout(1200)
+  const refeito = await savedProject(page)
+  check(
+    'blocos: refazer passa as células desligadas e as bases para os blocos novos',
+    refeito.split.mosaic === 3 &&
+      refeito.disabledTiles.length > 0 &&
+      Object.keys(refeito.blockBase).length > 0 &&
+      (await page.getByTestId('blocks-older').count()) === 0,
+    await estado(),
+  )
+  await undo(page)
+  await espera('quadrados')
+  await page.waitForTimeout(1200)
+  check(
+    'blocos: o Ctrl+Z repõe os quadrados, as células desligadas e as bases',
+    (await estado()) === gravado && (await page.getByTestId('blocks-older').isVisible()),
+    await estado(),
+  )
+
+  // sem células desligadas, os blocos novos são menos, e saem no ZIP
+  await page.getByTestId('blocks-update').click()
+  await espera('rectangulares')
+  await openDrawer(page, 'divisao')
+  const paralelos = (await page.getByTestId('drawer-divisao').innerText()).includes(
+    'Blocos paralelos às faixas',
+  )
+  await page.getByRole('button', { name: /^Reactivar todas$/ }).click()
+  await closeDrawer(page)
+  await page.waitForTimeout(1200)
+  await abrirNoPainel(page, 'divisao')
+  const depois = await voos()
+  await exportReady(page)
+  const zip = await JSZip.loadAsync(readFileSync(await exportKmz(page, join(OUT, 'blocos.zip'))))
+  const kmz = Object.keys(zip.files).filter((f) => f.endsWith('.kmz')).length
+  check(
+    'blocos: menos voos do que os quadrados, e um KMZ por bloco',
+    paralelos && depois === novos && depois < antigos + 4 && kmz === depois,
+    `${depois} voos (${kmz} KMZ) para ${antigos + 4} quadrados`,
+  )
+  check('blocos: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+// Folga por voo (#174): uma base longe dos blocos faz voos passarem do tempo
+// útil; o botão do aviso refaz os blocos e dá os voos que dizia.
+await scenario('folga-por-voo', async () => {
+  const geojson = join(OUT, 'folga-area.geojson')
+  const cantos = [toLL(0, 0), toLL(3000, 0), toLL(3000, 2000), toLL(0, 2000)]
+  writeFileSync(geojson, JSON.stringify({ type: 'Polygon', coordinates: [[...cantos, cantos[0]]] }))
+  const { page, errors } = await comProjecto(
+    { area: geojson, dem: false },
+    {
+      drone: { aircraftId: 'M300RTK', payloadId: 'P1' },
+      battery: { usefulMin: 28 },
+      split: { mode: 'battery', mosaic: 3, slackPct: 0 },
+      params: { altitude: 80, speed: 8, angle: 90 },
+      bases: [{ id: 'f-a', label: 'A', point: toLL(1500, 1000), radiusM: 100 }],
+    },
+  )
+  await abrirNoPainel(page, 'divisao')
+  await page.getByTestId('block-row').first().waitFor({ state: 'attached', timeout: 20000 })
+  const voos = () => page.getByTestId('block-row').count()
+  await page.getByTestId('preflight-pill').click()
+  const aviso = page.getByTestId('preflight-list').locator('[data-code="battery-block-base"]')
+  await aviso.first().waitFor({ timeout: 20000 })
+  const botao = aviso.first().getByTestId('preflight-action')
+  const rotulo = await botao.innerText()
+  const [, pct, n, agora] =
+    /com (\d+) % de folga por voo \((\d+) voos, agora (\d+)\)/.exec(rotulo) ?? []
+  const antes = await voos()
+  check(
+    'folga: o aviso da bateria propõe a folga e os voos que custa',
+    Number(agora) === antes,
+    rotulo,
+  )
+  await page.screenshot({ path: join(OUT, 'folga-aviso.png') })
+  await botao.click()
+  await page.waitForTimeout(1500)
+  check(
+    'folga: refazer dá os voos anunciados e tira o aviso',
+    (await voos()) === Number(n) && (await aviso.count()) === 0,
+    `${antes} → ${await voos()} voos, ${await aviso.count()} avisos`,
+  )
+  check(
+    'folga: grava-se no projecto',
+    (await savedProject(page)).split.slackPct === Number(pct),
+    `${(await savedProject(page)).split.slackPct}`,
+  )
+  await page.keyboard.press('Escape')
+  await openDrawer(page, 'divisao')
+  check(
+    'folga: o campo em «Mais opções» mostra o mesmo valor',
+    (await page.getByTestId('slack-pct').inputValue()) === pct,
+    await page.getByTestId('slack-pct').inputValue(),
+  )
+  await page.screenshot({ path: join(OUT, 'folga-campo.png') })
+  await closeDrawer(page)
+  await undo(page)
+  await page.waitForTimeout(1200)
+  check('folga: o Ctrl+Z repõe os blocos', (await voos()) === antes, `${await voos()}`)
+  check('folga: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }
 })

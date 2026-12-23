@@ -85,7 +85,7 @@ gaveta).
   «Seguir terreno» e «Apertar as linhas para N m (voos)». Apertar tira o item, o
   número de voos fica o do botão, e o Ctrl+Z repõe.
 - ☐ Divisão «Bateria» com prolongamento 30 m, faixa transversal de amarração e margem 10 %.
-  **Esperado:** quadrados mais pequenos do que sem esses extras (com o lado
+  **Esperado:** blocos mais pequenos do que sem esses extras (com o lado
   limitado pela bateria e não pelo tecto de 500 m); cada bloco cabe no tempo
   útil (cartão 7, «Voo mais longo / tempo útil» sem vermelho); por baixo da
   margem, «= N m para cada lado de cada bloco (10 % do lado de L m ÷ 2):
@@ -450,7 +450,7 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   outro, e ao recarregar volta o 4 (o que se abre sozinho não fica
   lembrado).
 - ☐ Abrir as gavetas: **Datum vertical e mais opções ›** (2), **Linhas de
-  voo, disparo e câmara ›** (3), **Células e orientação dos quadrados ›** (4,
+  voo, disparo e câmara ›** (3), **Células e orientação dos blocos ›** (4,
   com Quadrícula ou Bateria), **Pontos de apoio (GCP)** e **Pontos de
   inspecção** (6).
   **Esperado:** só uma gaveta aberta de cada vez, com a seta virada para o

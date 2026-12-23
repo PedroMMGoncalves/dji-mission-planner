@@ -249,6 +249,10 @@ describe('aplicar', () => {
       const next = applyTemplate(read, now, equipment)
       expect(pick(next.params, Object.keys(read.params))).toEqual(read.params)
       expect(pick(next.split, Object.keys(read.split))).toEqual(read.split)
+      // um modelo aplicado divide com os blocos de agora, mesmo num projecto antigo
+      expect(
+        applyTemplate(read, { ...now, split: { ...now.split, mosaic: 2 } }, equipment).split.mosaic,
+      ).toBe(3)
       expect(next.terrainFollow).toEqual({ enabled: true, tolerance: 3 })
       expect(next.safety).toEqual({
         ...DEFAULT_SAFETY,

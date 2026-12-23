@@ -28,6 +28,7 @@
  * ela, ou com uma que não é da lista, abre com a 1.0.2.
  */
 import { KIND_PARAMS } from './modeMemory.js'
+import { slackPctOf } from './batteryBlocks.js'
 import {
   AIRCRAFT,
   DEFAULT_SELECTION,
@@ -91,8 +92,16 @@ export const PROJECT_SCHEMA_URL =
   'https://pedrommgoncalves.github.io/dji-mission-planner/schema/project-v2.schema.json'
 export const PROJECT_STORAGE_KEY = 'dji-mission-planner:project:v1'
 export const MISSION_MODES = ['area', 'face', 'orbit', 'corridor', 'circular']
-/** Geração do mosaico de quadrados: 2 = buildSquareMosaic (src/mission/squareMosaic.js). */
-export const MOSAIC_VERSION = 2
+/**
+ * Geração da divisão em células a que se referem os índices das células
+ * desactivadas e as atribuições a bases: 2 = quadrados (buildSquareMosaic,
+ * src/mission/squareMosaic.js); 3 = os mesmos na «Quadrícula» e, na
+ * «Bateria», blocos rectangulares quando dão menos voos
+ * (src/mission/batteryBlocks.js, #174). Um projecto gravado na «Bateria» com
+ * a 2 fica na 2, com os quadrados que tinha, até o operador pedir a nova.
+ */
+export const MOSAIC_VERSION = 3
+const SQUARES_VERSION = 2
 
 /** Versão da aplicação (vite.config.js); nos testes em Node não há (null). */
 export const APP_VERSION = (() => {
@@ -171,7 +180,9 @@ export function serializeProject(state) {
     circularConfig,
     params,
     // os índices das células desactivadas são do mosaico desta geração
-    split: split ? { ...split, mosaic: MOSAIC_VERSION } : split,
+    split: split
+      ? { ...split, mosaic: split.mosaic === SQUARES_VERSION ? SQUARES_VERSION : MOSAIC_VERSION }
+      : split,
     anchor,
     ring,
     holes,
@@ -313,6 +324,7 @@ export function normalizeProject(p) {
   // a reserva já está no tempo útil: os consumidores (blocos, lado do
   // quadrado, preflight, resumo) recebem reservePct 0 e não a aplicam outra vez
   out.split = { ...restSplit, reservePct: 0 }
+  if ('slackPct' in restSplit) out.split.slackPct = slackPctOf(restSplit)
   if (typeof restSplit.tileOrientationAuto !== 'boolean')
     out.split.tileOrientationAuto = restSplit.mode !== 'tiles'
   if (MISSION_MODES.includes(p.missionMode)) out.missionMode = p.missionMode
@@ -345,10 +357,9 @@ export function normalizeProject(p) {
       (i) => Number.isInteger(i) && i >= 0,
     ),
   )
+  const known = restSplit.mosaic === MOSAIC_VERSION || restSplit.mosaic === SQUARES_VERSION
   const legacyMosaic =
-    restSplit.mosaic !== MOSAIC_VERSION &&
-    (restSplit.mode === 'tiles' || restSplit.mode === 'battery') &&
-    disabled.size > 0
+    !known && (restSplit.mode === 'tiles' || restSplit.mode === 'battery') && disabled.size > 0
   if (legacyMosaic) {
     out.legacyMosaic = {
       disabled,
@@ -357,7 +368,13 @@ export function normalizeProject(p) {
     }
     out.disabledTiles = new Set()
   } else out.disabledTiles = disabled
-  out.split.mosaic = MOSAIC_VERSION
+  // a divisão por bateria de um projecto anterior aos blocos rectangulares fica
+  // com os quadrados; nos outros modos nada muda com a versão
+  out.split.mosaic =
+    restSplit.mosaic !== MOSAIC_VERSION &&
+    (restSplit.mode === 'battery' || p.modeMemory?.splitMode === 'battery')
+      ? SQUARES_VERSION
+      : MOSAIC_VERSION
   if (isObject(p.terrainFollow)) out.terrainFollow = p.terrainFollow
   out.modeMemory = normalizeModeMemory(p.modeMemory)
   // o magnetómetro só se voa na área: um projecto antigo que o traga noutro

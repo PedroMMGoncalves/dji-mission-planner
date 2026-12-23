@@ -72,6 +72,27 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   com 50 % de sobreposição aparecia com o dobro. A mínima por célula só falha
   por baixo.
 
+### Alterado (divisão por bateria, #174)
+
+- **O modo «Bateria» passa a dividir a área em blocos rectangulares** ao longo
+  das linhas de voo, no menor número de voos de duração semelhante. O tempo de
+  cada bloco é confirmado com o plano verdadeiro e com a deslocação de uma base
+  no pior canto. Se os quadrados iguais servirem melhor, ficam os quadrados.
+  Nas 30 combinações da revisão: 303 voos passam a 275. O «Lado máx. (VLOS)»
+  vale nas duas direcções; onde é ele que manda (o M3E, com 500 m), o número de
+  voos não muda.
+- **Os projectos gravados mantêm os quadrados que tinham**, com as células
+  desactivadas e as bases. O cartão 4 tem um botão para os refazer com os blocos
+  de agora, que o Ctrl+Z repõe. Uma missão nova e um modelo aplicado usam os
+  blocos novos.
+- No magnetómetro e com a orientação escolhida à mão a divisão por bateria
+  continua a ser por quadrados.
+- **Folga por voo**: os blocos medem-se em planta, com uma base num canto do
+  bloco, e enchem a bateria. Quando as subidas do relevo ou uma base mais longe
+  fazem um voo passar do tempo útil, o aviso tem um botão que refaz os blocos com
+  a folga que chega e diz os voos que custa. A folga grava-se no projecto e
+  muda-se também em «Mais opções».
+
 ### Alterado (Face, Órbita, Corredor e Circular, #169, #171)
 
 - **Circular: com círculos a mais, o cartão «Círculos» propõe o menor raio

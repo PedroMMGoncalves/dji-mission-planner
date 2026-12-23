@@ -103,16 +103,16 @@ function topicsPt({ onShowDisclaimer, t }) {
           «Personalizada»: o sensor próprio e os enums WPML); «Datum vertical e mais opções» (2: a
           forma centrada num ponto, a sugestão para o declive e a fonte do relevo); «Linhas de voo,
           disparo e câmara» (3: espaçamento manual, margem, prolongamento, disparo, gimbal, rumo,
-          dupla grelha, faixa de amarração); «Células e orientação dos quadrados» (4, com
-          «Quadrícula» ou «Bateria»); «Pontos de apoio (GCP)» e «Pontos de inspecção» (6). No cartão
-          5 as bases estão numa tabela (base, voos, zona, cota): a linha de uma base abre o detalhe
-          dela (raio da zona, voos, vista, «Atribuir blocos a esta base» ou, ainda sem blocos,
-          «Mostrar a zona no mapa», retirar); as bacias de visão e as acções de segurança estão no
-          mesmo cartão. Os outros modos usam o mesmo aspecto, também com uma secção aberta de cada
-          vez. Em todos, o «?» ao lado de um campo ou de um título abre a explicação dele por baixo;
-          os avisos, os estados e os valores desta missão estão sempre à vista. Na Geofísica, o
-          cartão 3 começa pelo objectivo e acaba no voo de calibração, com o resto em «Linhas de
-          controlo, margem e tempos».
+          dupla grelha, faixa de amarração); «Células e orientação dos blocos» (4, com «Quadrícula»
+          ou «Bateria»); «Pontos de apoio (GCP)» e «Pontos de inspecção» (6). No cartão 5 as bases
+          estão numa tabela (base, voos, zona, cota): a linha de uma base abre o detalhe dela (raio
+          da zona, voos, vista, «Atribuir blocos a esta base» ou, ainda sem blocos, «Mostrar a zona
+          no mapa», retirar); as bacias de visão e as acções de segurança estão no mesmo cartão. Os
+          outros modos usam o mesmo aspecto, também com uma secção aberta de cada vez. Em todos, o
+          «?» ao lado de um campo ou de um título abre a explicação dele por baixo; os avisos, os
+          estados e os valores desta missão estão sempre à vista. Na Geofísica, o cartão 3 começa
+          pelo objectivo e acaba no voo de calibração, com o resto em «Linhas de controlo, margem e
+          tempos».
         </p>
       ),
     },
@@ -267,12 +267,14 @@ function topicsPt({ onShowDisclaimer, t }) {
                 <strong>Faixas</strong> — corta a serpentina por área máxima (faixas longas).
               </p>
               <p>
-                <strong>Bateria</strong> — quadrados dimensionados pelo{' '}
+                <strong>Bateria</strong> — blocos dimensionados pelo{' '}
                 <strong>tempo útil por voo</strong> (com a deslocação de uma base num canto do bloco
                 e o «Lado máx. (VLOS)»). Escolha o tipo de bateria e acerte o tempo útil para as
                 condições do dia; já inclui a reserva com que aterra, nada é descontado por cima. Os
-                quadrados são recortados pela área, seguem as faixas e as tiras pequenas juntam-se
-                ao vizinho quando cabem na bateria.
+                blocos são rectangulares e seguem as faixas, recortados pela área, no menor número
+                de voos de duração semelhante; se os quadrados iguais servirem melhor, ficam os
+                quadrados. Um projecto gravado antes mantém os quadrados que tinha, com um botão
+                para os refazer.
               </p>
               <p>
                 <strong>Quadrícula</strong> — quadrados de lado manual sobre o polígono, paralelos
@@ -815,7 +817,7 @@ function topicsEn({ onShowDisclaimer, t }) {
           “Custom” aircraft: the custom sensor and the WPML enums); “Vertical datum and more
           options” (2: the shape centred on a point, the slope suggestion and the terrain source);
           “Flight lines, trigger and camera” (3: manual spacing, buffer, overshoot, trigger, gimbal,
-          heading, crosshatch, tie line); “Cells and square orientation” (4, with “Tiles” or
+          heading, crosshatch, tie line); “Cells and block orientation” (4, with “Tiles” or
           “Battery”); “Ground control points (GCP)” and “Inspection points” (6). In card 5 the bases
           are in a table (base, flights, zone, elevation): a base’s row opens its detail (zone
           radius, flights, view, “Assign blocks to this base” or, with no blocks yet, “Show the zone
@@ -979,12 +981,14 @@ function topicsEn({ onShowDisclaimer, t }) {
                 <strong>Lines</strong> — cuts the serpentine by maximum area (long lines).
               </p>
               <p>
-                <strong>Battery</strong> — squares sized by the{' '}
+                <strong>Battery</strong> — blocks sized by the{' '}
                 <strong>usable time per flight</strong> (including transit from a base at a block
                 corner, and the “Max. side (VLOS)”). Pick the battery type and adjust the usable
                 time for the day’s conditions; it already includes the reserve you land with,
-                nothing more is deducted. Squares are clipped to the area, follow the flight lines,
-                and small slivers merge into a neighbour when the result still fits the battery.
+                nothing more is deducted. Blocks are rectangular and follow the flight lines,
+                clipped to the area, in the fewest flights of similar duration; when equal squares
+                serve better, the squares are kept. A project saved earlier keeps the squares it
+                had, with a button to recompute them.
               </p>
               <p>
                 <strong>Tiles</strong> — squares of manual size over the polygon, parallel to the

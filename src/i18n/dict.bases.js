@@ -527,6 +527,14 @@ export default {
     pt: 'Lados dos quadrados ao longo das linhas de voo ({deg}°); desligue para escolher a orientação.',
     en: 'Square edges along the flight lines ({deg}°); turn off to choose the orientation.',
   },
+  'cp.split.blocksAlongLines': {
+    pt: 'Blocos paralelos às faixas',
+    en: 'Blocks parallel to the flight lines',
+  },
+  'cp.split.blocksAlongLinesHint': {
+    pt: 'Lados dos blocos ao longo das linhas de voo ({deg}°); desligue para escolher a orientação, com blocos quadrados.',
+    en: 'Block edges along the flight lines ({deg}°); turn off to choose the orientation, with square blocks.',
+  },
   'cp.split.transitCorner': {
     pt: '(com a deslocação de uma base num canto do bloco, {r} m de zona)',
     en: '(including transit from a base at a corner of the block, {r} m zone)',

@@ -88,7 +88,7 @@ export function mosaicOrientationForLines(angleDeg) {
 }
 
 /** Área (m²) de um polígono em coordenadas planas: exterior menos buracos. */
-function planarArea(coords) {
+export function planarArea(coords) {
   let total = 0
   coords.forEach((r, i) => {
     let s = 0
@@ -103,7 +103,7 @@ function planarArea(coords) {
 }
 
 /** Ponto dentro (regra par-ímpar sobre todos os anéis, fechados). */
-function pointInRings(x, y, rings) {
+export function pointInRings(x, y, rings) {
   let inside = false
   for (const r of rings) {
     for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
@@ -144,7 +144,7 @@ function clipSegment(a, b, x0, y0, x1, y1) {
 }
 
 /** Área com sinal (positiva = anti-horária) de um anel fechado. */
-function signedArea(r) {
+export function signedArea(r) {
   let s = 0
   for (let k = 0; k + 1 < r.length; k++) s += r[k][0] * r[k + 1][1] - r[k + 1][0] * r[k][1]
   return s / 2
@@ -269,7 +269,7 @@ function splitPinches(r, eps, onBox) {
  * caso é degenerado ou a área não confere com Sutherland–Hodgman: aí quem
  * chama recorre ao turf.intersect.
  */
-function clipRingsToBox(rings, ringBoxes, x0, y0, x1, y1, eps, insideAt) {
+export function clipRingsToBox(rings, ringBoxes, x0, y0, x1, y1, eps, insideAt) {
   const W = x1 - x0
   const H = y1 - y0
   const P = 2 * W + 2 * H
@@ -425,7 +425,7 @@ function clipRingsToBox(rings, ringBoxes, x0, y0, x1, y1, eps, insideAt) {
   return polys
 }
 
-function bboxOf(coords) {
+export function bboxOf(coords) {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
   for (const [x, y] of coords[0]) {
     if (x < x0) x0 = x
@@ -437,7 +437,7 @@ function bboxOf(coords) {
 }
 
 /** Arestas alinhadas aos eixos de um polígono: { vert: [u, vMin, vMax], horiz: [v, uMin, uMax] }. */
-function axisEdges(coords, eps) {
+export function axisEdges(coords, eps) {
   const vert = []
   const horiz = []
   for (const r of coords) {
@@ -460,7 +460,7 @@ function axisEdges(coords, eps) {
  * horizontais) colineares. Numa célula fundida as arestas são as de todos
  * os pedaços: as fronteiras internas entre eles não tocam outra célula.
  */
-function sharedBorder(a, b, eps) {
+export function sharedBorder(a, b, eps) {
   let len = 0
   for (const [ea, eb] of [
     [a.vert, b.vert],
@@ -478,7 +478,7 @@ function sharedBorder(a, b, eps) {
 }
 
 /** União de pedaços contíguos num polígono único (coordenadas), ou null. */
-function unionPieces(members) {
+export function unionPieces(members) {
   if (members.length === 1) return members[0]
   let u = null
   try {
@@ -488,6 +488,54 @@ function unionPieces(members) {
   }
   if (!u || u.geometry.type !== 'Polygon') return null
   return /** @type {number[][][]} */ (u.geometry.coordinates)
+}
+
+/**
+ * Um rectângulo cuja fronteira não corta o polígono está todo dentro ou todo
+ * fora. Testa-se o ponto da fronteira mais afastado do contorno, para um
+ * vértice ou aresta tangente não decidir o teste.
+ * @param {number[][][]} rings anéis fechados, em coordenadas planas
+ * @returns {(x0: number, y0: number, x1: number, y1: number) => boolean}
+ */
+export function boxInsideTester(rings) {
+  const edgeDist = (x, y) => {
+    let d = Infinity
+    for (const r of rings) {
+      for (let k = 0; k + 1 < r.length; k++) {
+        const [ax, ay] = r[k]
+        const bx = r[k + 1][0] - ax
+        const by = r[k + 1][1] - ay
+        const l2 = bx * bx + by * by
+        const t = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * bx + (y - ay) * by) / l2)) : 0
+        d = Math.min(d, Math.hypot(x - ax - t * bx, y - ay - t * by))
+      }
+    }
+    return d
+  }
+  return (x0, y0, x1, y1) => {
+    const xm = (x0 + x1) / 2
+    const ym = (y0 + y1) / 2
+    const samples = [
+      [xm, y0],
+      [x1, ym],
+      [xm, y1],
+      [x0, ym],
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ]
+    let best = samples[0]
+    let bestD = -1
+    for (const [x, y] of samples) {
+      const d = edgeDist(x, y)
+      if (d > bestD) {
+        bestD = d
+        best = [x, y]
+      }
+    }
+    return pointInRings(best[0], best[1], rings)
+  }
 }
 
 /** Ordem lexicográfica do resultado: células, tiras, área em tiras. */
@@ -596,47 +644,7 @@ export function buildSquareMosaic(
   if (!(totalArea > minPieceArea)) return { error: 'invalid' }
   const polyFeat = turf.polygon(rings)
   const ringBoxes = rings.map((r) => bboxOf([r]))
-  // fronteira de um quadrado que não corta o polígono: toda dentro ou toda
-  // fora. Testa-se o ponto da fronteira mais afastado do contorno, para um
-  // vértice ou aresta tangente não decidir o teste
-  const edgeDist = (x, y) => {
-    let d = Infinity
-    for (const r of rings) {
-      for (let k = 0; k + 1 < r.length; k++) {
-        const [ax, ay] = r[k]
-        const bx = r[k + 1][0] - ax
-        const by = r[k + 1][1] - ay
-        const l2 = bx * bx + by * by
-        const t = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * bx + (y - ay) * by) / l2)) : 0
-        d = Math.min(d, Math.hypot(x - ax - t * bx, y - ay - t * by))
-      }
-    }
-    return d
-  }
-  const insideAt = (x0, y0, x1, y1) => {
-    const xm = (x0 + x1) / 2
-    const ym = (y0 + y1) / 2
-    const samples = [
-      [xm, y0],
-      [x1, ym],
-      [xm, y1],
-      [x0, ym],
-      [x0, y0],
-      [x1, y0],
-      [x1, y1],
-      [x0, y1],
-    ]
-    let best = samples[0]
-    let bestD = -1
-    for (const [x, y] of samples) {
-      const d = edgeDist(x, y)
-      if (d > bestD) {
-        bestD = d
-        best = [x, y]
-      }
-    }
-    return pointInRings(best[0], best[1], rings)
-  }
+  const insideAt = boxInsideTester(rings)
 
   // --- estimativas e limites
   const [minU, minV, maxU, maxV] = bboxOf(rings)

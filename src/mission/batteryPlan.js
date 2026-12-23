@@ -24,6 +24,7 @@ import { carryOverCells } from './cellCarryOver.js'
 import { maxSideFor } from './defaults.js'
 import { vlosFor } from './equipment.js'
 import { isLineSurvey } from './magnetometer.js'
+import { MAX_SLACK_PCT, slackPctOf, usesBatteryBlocks } from './batteryBlocks.js'
 import { planMissionFromProject } from './planFromProject.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
@@ -279,19 +280,21 @@ export function flightBatteryS(b, info = null) {
  * @param {Record<string, any>|null|undefined} byBlock layoutBlocks().byBlock
  * @param {number} usableS
  * @param {number|null} [areaHa] área da missão; sem ela, a soma dos blocos
- * @returns {{flights: number, usedFrac: number, unusedS: number, over: number, totalS: number,
- *   areaHa: number, haPerBattery: number}|null}
+ * @returns {{flights: number, usedFrac: number, unusedS: number, over: number,
+ *   worstFrac: number, totalS: number, areaHa: number, haPerBattery: number}|null}
  */
 export function batteryUse(blocks, byBlock, usableS, areaHa = null) {
   if (!Array.isArray(blocks) || blocks.length === 0 || !(usableS > 0)) return null
   let used = 0
   let totalS = 0
   let over = 0
+  let worst = 0
   let ha = 0
   for (const b of blocks) {
     const s = flightBatteryS(b, byBlock?.[b.id])
     used += Math.min(s, usableS)
     totalS += s
+    worst = Math.max(worst, s)
     // meio segundo de folga: o corte enche a bateria até ao limite
     if (s > usableS + 0.5) over += 1
     ha += fin(b.areaHa) ? b.areaHa : 0
@@ -303,10 +306,43 @@ export function batteryUse(blocks, byBlock, usableS, areaHa = null) {
     usedFrac: used / (flights * usableS),
     unusedS: flights * usableS - used,
     over,
+    worstFrac: worst / usableS,
     totalS,
     areaHa: total,
     haPerBattery: total / flights,
   }
+}
+
+/**
+ * A folga por voo com que todos os blocos da «Bateria» cabem no tempo útil
+ * (split.slackPct). Os blocos medem-se em planta, com uma base num canto do
+ * próprio bloco; as subidas do relevo (#178) e uma base mais longe podem passar
+ * do que lá sobra (#174). Experimenta-se com o motor, com o relevo do contexto
+ * quando a missão o segue; null quando não há nada a resolver, ou quando nem a
+ * maior folga o resolve (uma base longe de mais).
+ * @param {any} n projecto normalizado, com `terrainFollow` e as células desligadas
+ *   no `tileSel` do contexto
+ * @param {Parameters<typeof planSplit>[2]} ctx
+ * @returns {{pct: number, flights: number, flightsNow: number}|null}
+ */
+export function blockSlack(n, ctx) {
+  if (!usesBatteryBlocks(n?.split)) return null
+  const at = (pct) => planSplit({ ...n, split: { ...n.split, slackPct: pct } }, 'battery', ctx).use
+  const from = slackPctOf(n.split)
+  const now = at(from)
+  if (!now?.over) return null
+  let over = now.worstFrac
+  let pct = from
+  for (let i = 0; i < 6; i++) {
+    pct = Math.max(pct + 1, Math.ceil((100 + pct) * over - 100))
+    if (pct > MAX_SLACK_PCT) return null
+    const use = at(pct)
+    if (!use) return null
+    if (use.over === 0 && use.worstFrac <= 1)
+      return { pct, flights: use.flights, flightsNow: now.flights }
+    over = use.worstFrac
+  }
+  return null
 }
 
 /* ------------------------------------------------------------------ */

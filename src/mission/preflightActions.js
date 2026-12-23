@@ -168,8 +168,8 @@ export const PREFLIGHT_ACTIONS = {
 
   /* ---- baterias, bases e regresso ---- */
   battery: open('split'),
-  'battery-block': open('split'),
-  'battery-block-base': open('bases'),
+  'battery-block': { do: 'block-slack', else: 'split' },
+  'battery-block-base': { do: 'block-slack', else: 'bases' },
   'block-base-unreachable': open('bases'),
   'block-no-base': open('bases'),
   'block-vlos': open('bases'),
@@ -295,7 +295,7 @@ export function resolvePlace(name, missionMode) {
  * sítio (`else`).
  * @param {{code: string, params?: any}} item
  * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBlocks?: boolean,
- *   canTightenLines?: boolean}} c
+ *   canTightenLines?: boolean, canBlockSlack?: boolean}} c
  * @returns {{do: string, place?: Place & {mode: string}, mode?: string, version?: string}|null}
  */
 export function preflightAction(item, c) {
@@ -311,7 +311,7 @@ export function preflightAction(item, c) {
  */
 export function preflightActionsFor(
   item,
-  { missionMode, canFollowTerrain, canSplitBlocks, canTightenLines },
+  { missionMode, canFollowTerrain, canSplitBlocks, canTightenLines, canBlockSlack },
 ) {
   const rule = PREFLIGHT_ACTIONS[item.code]
   if (!rule?.do) return []
@@ -329,6 +329,7 @@ export function preflightActionsFor(
     'follow-terrain': Boolean(canFollowTerrain),
     'split-blocks': Boolean(canSplitBlocks),
     'tighten-lines': Boolean(canTightenLines),
+    'block-slack': Boolean(canBlockSlack),
     'set-wpml': WPML_VERSIONS.includes(version),
   }
   const can = [rule.do, ...(rule.also ?? [])].filter((d) => possible[d] !== false)

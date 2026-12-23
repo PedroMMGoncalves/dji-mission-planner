@@ -506,8 +506,8 @@ de faixas contíguas pela ordem de voo. Orçamento por área
 `max(0,5 ha, maxAreaHa)`, com a área de cada faixa `≈ núcleo × spacing`,
 sem o prolongamento (com 30 m de prolongamento os blocos saíam 12 % abaixo
 do pedido, M2-G15). O modo «Linhas» da câmara e do LiDAR tem o corte
-seguinte, e o do magnetómetro o da §14; o modo «Bateria» é o mosaico de
-quadrados, abaixo.
+seguinte, e o do magnetómetro o da §14; o modo «Bateria» são os
+blocos rectangulares ou os quadrados, abaixo.
 Como os blocos partilham faixas adjacentes da mesma grelha, a sobreposição
 lateral entre blocos mantém-se sem margens extra.
 
@@ -604,6 +604,74 @@ margem/100 · L/2`, `(√A + 2·b)²` e
 `mosaicOrientationForLines`; desligado, a orientação manual. Numeração em
 serpentina. O mosaico antigo (`tilePolygonWithSquares`) mantinha quadrados
 inteiros que saíam da área, e o plano voava-os inteiros.
+
+Blocos rectangulares por bateria (`src/mission/batteryBlocks.js`, #174). Os
+quadrados iguais sobram a meio, porque a área quase nunca é múltipla do
+lado. No modo «Bateria» calcula-se também uma divisão em faixas ao longo das
+linhas, cada uma cortada em voos, e fica a de menos voos:
+
+1. *Linhas e cortes.* As linhas são as da régua global (§3). Um corte através
+   delas cai a meio de duas, pelo que dois cortes distam um múltiplo do
+   espaçamento, nenhuma linha se voa duas vezes e a distância entre linhas
+   não muda de um bloco para o outro.
+2. *Larguras das faixas.* Programação dinâmica sobre limites candidatos
+   (divisões iguais, uma malha de 12 passos por tecto, os vértices), com o
+   número de voos por custo e `(Σt/T)²/n` a desempatar. As faixas não têm de
+   ter a mesma largura. Numa área côncava ou com buracos experimenta-se
+   parti-la à altura de cada reentrância, e cada parte tem as suas faixas.
+3. *Voos de uma faixa.* Juntam-se linhas enquanto o tempo estimado couber em
+   `T` e a extensão no tecto; troços separados são voos separados até se
+   juntarem. Depois, com o mesmo número de voos, procura-se por bissecção o
+   menor tempo do mais longo, e os voos ficam parecidos.
+4. *Bocados.* Um bloco junta-se ao vizinho com mais fronteira comum quando
+   cabem os dois num voo e no tecto; um bocado sem linha própria junta-se
+   sempre (e pode passar do tecto no máximo um espaçamento).
+5. *Confirmação.* O tempo de cada bloco é o do plano verdadeiro
+   (`planArea`: faixas, prolongamento, ligações, inversões, paragens, fiada,
+   passagens, margem), mais o tempo fixo do voo (as duas calibrações do IMU
+   da L3) e o trânsito `(2r + d₁ + d₂)/v` de uma base no PIOR canto do
+   rectângulo do bloco, com `d₁` e `d₂` as distâncias desse canto ao
+   primeiro e ao último waypoint. Num quadrado de lado `L` isto é no máximo
+   o `(1 + √2)·L` de `squareSideWithBaseTransit`. O que passar do tempo útil
+   refaz-se com menos folga ou parte-se em dois.
+
+Os blocos medem-se em planta, com uma base no pior canto do próprio bloco. Com o
+seguimento de terreno, as subidas somam tempo a cada voo, e uma base fora do
+bloco soma deslocação: um bloco cheio pode passar do tempo útil.
+`split.slackPct` (0 por omissão, até 30) deixa essa folga: os blocos
+dimensionam-se com `útil / (1 + folga)`. É um valor gravado, e não uma conta
+feita com o relevo e as bases do momento, porque as células desligadas e as bases
+atribuídas se referem à posição dos blocos: abrir o projecto sem o relevo, ou
+mover uma base, não os pode mudar. O aviso da bateria propõe uma folga com que
+todos os voos cabem, verificada com o plano (`blockSlack`,
+`src/mission/batteryPlan.js`), e leva ao cartão quando nem a maior o resolve.
+
+O tecto («Lado máx. (VLOS)») vale nas duas direcções. Os blocos não dependem
+das bases. A margem em % continua a referir-se ao lado do quadrado de uma
+bateria, igual em todos os blocos.
+
+Escolha (`chooseBatteryMosaic`): menos voos; em empate, os rectângulos só
+quando os seus tempos são mais iguais (desvio-padrão menor em mais de 0,5 %
+do tempo útil). Os quadrados só contam se os seus tempos verdadeiros couberem
+no tempo útil: o lado sai de uma fórmula, e com tiras fundidas alguns
+passavam. Nesse caso podem ficar mais voos do que os quadrados, todos dentro
+do tempo útil. Com a orientação escolhida à mão e no magnetómetro (em que
+cada bloco leva as suas linhas de controlo) ficam os quadrados.
+
+Efeito nas 30 combinações da revisão (seis conjuntos, cinco áreas de 1,2 a
+6 km²): 303 voos com quadrados, 275 agora. Sem o M3E, 231 para 203; no M3E
+nada muda, porque o tecto de 500 m manda nas duas direcções e o número de
+quadrados já é o mínimo. O protótipo do #174 dava 238 com blocos de
+500 × 1000 m no M3E, em que o canto fica a 559 m do centro, fora do alcance
+visual, e com a base no melhor sítio em vez do pior canto. Em 495 áreas ao
+acaso (côncavas, com buracos, dupla grelha, margem, fiada, zonas a não
+sobrevoar): 13 260 quadrados para 11 492 voos (−13 %), nenhum acima do tempo
+útil, sem vazios nem sobreposições. Em 16 delas há mais voos do que quadrados,
+sempre porque estes passavam do tempo útil (até 120 %).
+
+Projectos gravados: `split.mosaic` 2 na «Bateria» mantém os quadrados, com
+as células desactivadas e as bases; um botão passa à geração 3
+(`MOSAIC_VERSION`), e as escolhas passam por sobreposição (§4.2).
 
 Ids dos blocos: o da célula no mosaico (`índice + 1`), estável ao
 desactivar outras células (a «célula N» do mapa e do preflight). Os
@@ -2595,6 +2663,7 @@ tratada.
 | Folga do corte por linhas com o relevo | 1 s (arredondamento das alturas na cota de cada base) | lineFlights.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
+| Blocos por bateria: limites candidatos / partes / desempate / voltas | 12 por tecto (≤ 90 na malha) / ≤ 10 reentrâncias, 1,5·10⁵ linhas percorridas / 0,5 % do tempo útil / 3 (até 8 sem solução) | batteryBlocks.js |
 | Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |
 | Mosaico refeito: herança / mesma área / área movida | célula antiga ≥ 50 % da nova / ≥ 50 % da menor em comum / translação ±1 m | cellCarryOver.js |
 | Proposta de bases: sítio utilizável | zona ≥ 50 % do raio pedido, com relevo (`SITE_MIN_ZONE_FRAC`) | baseSites.js |

@@ -106,6 +106,13 @@ describe('preflightAction', () => {
     expect(act('mag-cal-cells').place.card).toBe('divisao')
   })
 
+  test('a bateria de um bloco: a folga por voo, se resolve; senão o sítio (#174)', () => {
+    expect(act('battery-block', { canBlockSlack: true })).toEqual({ do: 'block-slack' })
+    expect(act('battery-block').place.card).toBe('divisao')
+    expect(act('battery-block-base', { canBlockSlack: true })).toEqual({ do: 'block-slack' })
+    expect(act('battery-block-base').do).toBe('open')
+  })
+
   test('a cobertura do LiDAR tem dois botões, e só os que agora se podem fazer (#175)', () => {
     const all = (code, c = {}) =>
       preflightActionsFor({ code }, { missionMode: 'area', ...c }).map((a) => a.do)

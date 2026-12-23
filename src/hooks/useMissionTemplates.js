@@ -22,6 +22,7 @@ import {
   templatesFromJson,
   templatesToJson,
 } from '../mission/missionTemplates.js'
+import { MOSAIC_VERSION } from '../mission/project.js'
 import { errorInfo } from '../utils/appError.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { downloadBlob, safeFileStem } from '../utils/exporters.js'
@@ -181,7 +182,7 @@ export function useMissionTemplates({
     const before = pickKeys(own?.config ?? rawParams, Object.keys(tpl.config ?? tpl.params))
     const { drone, custom, payloadTuning, missionBattery, wpmlVersion } = hw
     const geo = mode === 'geo'
-    const token = applySettings(tpl.split ?? null, () => {
+    const token = applySettings(tpl.split ? { ...tpl.split, mosaic: MOSAIC_VERSION } : null, () => {
       // desfeito do outro lado (a Geofísica, ou os outros modos), os
       // parâmetros deste estão na memória dele, com o que mudou entretanto
       const now = live.current

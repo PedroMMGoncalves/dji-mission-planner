@@ -31,6 +31,7 @@ import { useMissionOps } from './hooks/useMissionOps.js'
 import { useRouteChecks } from './hooks/useRouteChecks.js'
 import { usePreflight } from './hooks/usePreflight.js'
 import { useLidarPlanning } from './hooks/useLidarPlanning.js'
+import { useBlockSlack } from './hooks/useBlockSlack.js'
 import { usePreflightActions } from './hooks/usePreflightActions.js'
 import { useActiveRoute } from './hooks/useActiveRoute.js'
 import { useAreaGeometry } from './hooks/useAreaGeometry.js'
@@ -51,7 +52,7 @@ import { checkFaceClearance } from './utils/faceMode.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from './utils/units.js'
 import { DEFAULT_SAFETY } from './mission/safety.js'
 import { batteryLabel } from './mission/equipment.js'
-import { timeModelFor } from './mission/magnetometer.js'
+import { isLineSurvey, timeModelFor } from './mission/magnetometer.js'
 
 /** Camada «Bacias de visão» ligada neste aparelho ('1') ou não. */
 const VIEWSHED_LAYER_KEY = 'dji-mission-planner:viewshedLayer'
@@ -376,6 +377,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     lineChangeS: cellTime.lineChangeS,
     fixedS: cellTime.overheadS,
     vlosM,
+    lineSurvey: isLineSurvey(sensor.type),
     // foto por waypoint com paragem em todos: uma paragem a cada intervalo
     stopEveryM:
       params.waypointStops === 'all' &&
@@ -577,6 +579,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
 
   // LiDAR sobre o relevo: a cobertura, a densidade e as propostas
   const lidar = useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases })
+  const slack = useBlockSlack({ hw, areaParams, geom, terrainState, area, bases })
 
   /* --------------- Modo circular (circlegrammetry) -------------------- */
   // Sobre o mesmo poligono da area: herda o relevo, a cota de referencia e
@@ -871,6 +874,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     terrainState,
     geom,
     lidar,
+    slack,
     setMode,
     setWpmlVersion,
     onLeaveDay: () => day.setOpen(false),

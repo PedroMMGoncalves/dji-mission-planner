@@ -40,6 +40,10 @@ export default {
     pt: 'Ligar «Seguir terreno»',
     en: 'Turn on “Follow terrain”',
   },
+  'preflight.act.blockSlack': {
+    pt: 'Refazer os blocos com {pct} % de folga por voo ({n} voos, agora {now})',
+    en: 'Recompute the blocks with {pct} % slack per flight ({n} flights, now {now})',
+  },
   'preflight.act.tightenLines': {
     pt: 'Apertar as linhas para {s} m ({cost})',
     en: 'Tighten the lines to {s} m ({cost})',
