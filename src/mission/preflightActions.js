@@ -181,6 +181,7 @@ export const PREFLIGHT_ACTIONS = {
   'base-no-terrain': open('bases'),
   'no-base': { do: 'mark-base' },
   'no-base-centre': { do: 'mark-base' },
+  'no-base-beside': { do: 'mark-base' },
   'no-base-relief': { do: 'mark-base' },
   'route-vlos': open('bases'),
   'vlos-no-base': open('split'),

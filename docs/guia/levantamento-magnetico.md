@@ -116,4 +116,4 @@ A «Checklist de campo» tem um grupo para o magnetómetro. O essencial:
 
 - A velocidade com o R3 montado só foi voada a 10 m/s. A aplicação deixa escolher até 15 m/s, mas nem a montagem nem o modelo de tempo foram confirmados acima de 10 m/s, e o preflight avisa.
 - Uma linha muito comprida pode ficar sozinha num voo, sem troços de controlo.
-- As zonas a não sobrevoar não foram voadas, o tempo de cada voo não conta o contorno, e o trânsito entre a base e a rota não é contornado.
+- As zonas a não sobrevoar não foram voadas, o corte em voos não conta o contorno (o tempo mostrado e o aviso da bateria contam-no), e o trânsito entre a base e a rota não é contornado.

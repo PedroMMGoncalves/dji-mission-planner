@@ -6,6 +6,8 @@
  */
 import { terrainFollowLines } from '../utils/terrain.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { magToleranceM } from './magHeights.js'
+import { isMagnetometer } from './magnetometer.js'
 
 /**
  * Reagrupa por bloco os waypoints densificados (ordem preservada).
@@ -232,6 +234,34 @@ function raiseFirstLines(res, n, { raiseM: asked, agl, terrain, refElev, descent
  */
 
 /**
+ * As opções do seguimento de terreno de uma missão de área, iguais no App e
+ * em planFromProject.
+ * @param {{sensorType: string, altitudeM: number, toleranceM: number, spacingM: number,
+ *   speed: number, maxDescentMS?: number|null,
+ *   linkVia?: ((p: number[], q: number[]) => number[][])|null}} o
+ */
+export function terrainFollowOptions({
+  sensorType,
+  altitudeM,
+  toleranceM,
+  spacingM,
+  speed,
+  maxDescentMS = null,
+  linkVia = null,
+}) {
+  return {
+    agl: altitudeM,
+    // magnetómetro: linhas e controlo à mesma altura onde se cruzam (#140)
+    ...(isMagnetometer(sensorType)
+      ? { disc: true, toleranceM: magToleranceM(toleranceM, { altitudeM, spacingM }) }
+      : { toleranceM }),
+    linkVia,
+    // a descida da figura de calibração até às linhas, com 10 % de folga
+    descentPerM: speed > 0 ? (0.9 * (maxDescentMS ?? 5)) / speed : Infinity,
+  }
+}
+
+/**
  * Alturas por waypoint para um plano de área.
  *
  * A cota de referência é o zero das alturas relativas que o WPML escreve:
@@ -264,6 +294,9 @@ export function planTerrainFollow(
     // o que a aeronave pode descer por metro voado, para a saída da figura de
     // calibração (raiseFirstLines)
     descentPerM = Infinity,
+    // o resultado sem blocos para este mesmo plano e estas opções, se já
+    // houver (reliefRouteFor): serve quando a cota de referência é a mesma
+    full = null,
   },
 ) {
   const refElev = Number.isFinite(refGiven)
@@ -273,16 +306,19 @@ export function planTerrainFollow(
       : null
   if (!Number.isFinite(refElev)) return { error: 'ref-outside-terrain' }
   // com foto por waypoint, os pontos de foto entram na rota do relevo
-  const res = mergePhotoWaypoints(
-    terrainFollowLines(terrain, plan.lines, {
-      agl,
-      refElev,
-      toleranceM: Math.max(1, toleranceM),
-      linkVia,
-      disc,
-    }),
-    plan,
-  )
+  const done = full && !full.error && full.refElev === refElev ? full : null
+  const res =
+    done ??
+    mergePhotoWaypoints(
+      terrainFollowLines(terrain, plan.lines, {
+        agl,
+        refElev,
+        toleranceM: Math.max(1, toleranceM),
+        linkVia,
+        disc,
+      }),
+      plan,
+    )
   // voo de calibração: os pontos das primeiras `plan.calLines` linhas sobem
   // `plan.calRaiseM` acima da altura do levantamento; a ligação para a
   // primeira linha do levantamento fica à altura do levantamento
@@ -296,7 +332,7 @@ export function planTerrainFollow(
       refElev: ref,
       descentPerM,
     })
-  if (cal) raise(res, refElev)
+  if (cal && !done) raise(res, refElev)
   let blocks3 = blocks ? regroupTerrainBlocks(res, blocks) : null
   // Voos com linhas repetidas (a sobreposição entre voos e a linha de
   // referência de um levantamento magnético) não são fatias contíguas do

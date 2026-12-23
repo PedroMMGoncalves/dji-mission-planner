@@ -294,6 +294,10 @@ export default {
     pt: 'Sem ponto de base: a deslocação não conta para a bateria e as alturas referem-se à cota mínima do relevo debaixo da rota.',
     en: 'No base point: transit is not counted against the battery and heights refer to the minimum terrain elevation under the route.',
   },
+  'preflight.no-base-beside': {
+    pt: 'Sem ponto de base: cada voo conta só a deslocação de uma base junto dele, a menor possível, e as alturas referem-se à cota mínima do relevo debaixo da rota. Marque as bases para os voos contarem a deslocação real.',
+    en: 'No base point: each flight only counts the transit of a base beside it, the shortest possible, and heights refer to the minimum terrain elevation under the route. Mark the bases so that flights count the real transit.',
+  },
   'preflight.no-base-centre': {
     pt: 'Sem ponto de base: a deslocação conta-se a partir do centro de cada voo e as alturas referem-se à cota mínima do relevo debaixo da rota. Marque a base para verificar o caminho até à rota e o regresso.',
     en: 'No base point: transit is counted from the centre of each flight and heights refer to the minimum terrain elevation under the route. Mark the base to check the way to the route and the return.',

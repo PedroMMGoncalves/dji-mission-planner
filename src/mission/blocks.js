@@ -3,20 +3,19 @@
  * mosaico (cada célula é um bloco) ou o corte da serpentina por faixas /
  * área. Lógica pura que vivia num useMemo do App.jsx.
  */
-import {
-  nadirLineLocalPerBlock,
-  selfTransitM,
-  splitIntoBlocks,
-  stripRouteStats,
-} from '../utils/geo.js'
+import { nadirLineLocalPerBlock, selfTransitM, splitIntoBlocks } from '../utils/geo.js'
 import { stripBlocks } from './magBlocks.js'
+import { lineFlights } from './lineFlights.js'
+import { flownStats } from './reliefTimes.js'
 
 /**
  * Bloco de voo: a fatia da serpentina que cabe numa bateria ou numa área
  * máxima (splitIntoBlocks), ou uma célula do mosaico, com as suas
- * estatísticas; `transitS` é a ida e volta à base, já contada em `timeS`.
+ * estatísticas. `selfTransitS` é o trânsito com que o voo se dimensionou, fora
+ * de `timeS`; `transitS`, um trânsito já contado em `timeS` (0 nas divisões da
+ * aplicação).
  * @typedef {{id: number, lines: any[], waypoints: any[], areaHa: number, lengthM: number,
- *   transitS: number, timeS: number, perLine?: number[]|null, perWaypoint?: any[]|null,
+ *   transitS: number, timeS: number, selfTransitS?: number, overheadS?: number, perLine?: number[]|null, perWaypoint?: any[]|null,
  *   cellRing?: number[][]|null, cellHoles?: number[][][]|null, nadirLineLocal?: number|null}} Block
  */
 
@@ -27,7 +26,8 @@ import { stripBlocks } from './magBlocks.js'
  *   batteryMin?: number, speed?: number, spacingM?: number, basePoint?: number[]|null,
  *   waypointStops?: string, overshootM?: number, lineChangeS?: number|null,
  *   overheadS?: number, overlapLines?: number, referenceLine?: number|null,
- *   tiePerBlock?: boolean, basePoints?: number[][]|null, baseRadiusM?: number}} opts `lineChangeS` e `overheadS`: o modelo de tempo
+ *   tiePerBlock?: boolean, basePoints?: number[][]|null, baseRadiusM?: number,
+ *   baseZones?: Array<{point: number[], radiusM: number}>, reliefRoute?: any}} opts `lineChangeS` e `overheadS`: o modelo de tempo
  *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
  * @returns {Block[]|null} lista de blocos ou null (sem divisão)
@@ -55,6 +55,11 @@ export function planBlocks(
     basePoints = null,
     // raio da zona de descolagem (o trânsito do pior ponto dela)
     baseRadiusM = 0,
+    // o corte por linhas da câmara e do LiDAR (lineFlights): as bases com o
+    // raio efectivo da zona (measuredBases) e a rota com o relevo
+    // (reliefRouteFor)
+    baseZones = [],
+    reliefRoute = null,
   },
 ) {
   if (!plan) return null
@@ -114,20 +119,28 @@ export function planBlocks(
   // 'blocks' divide-se como por linhas)
   const lines = split.mode === 'lines' || split.mode === 'blocks'
   if (split.mode !== 'area' && !lines) return null
-  const cut = splitIntoBlocks(plan, {
-    mode: lines ? 'battery' : 'area',
-    lineChangeS,
+  const common = {
     overheadS,
-    maxAreaHa: split.maxAreaHa,
     batteryMin,
     reservePct: split.reservePct,
     speed,
     spacingM,
-    basePoint,
     waypointStops,
     overshootM,
-    ...(lines ? { overlapLines, referenceLine, tiePerBlock, basePoints, baseRadiusM } : {}),
-  })
+  }
+  // a câmara e o LiDAR por linhas: o corte que conta tudo o que o voo gasta e
+  // reparte as linhas (#173); o magnetómetro tem o seu
+  const cut =
+    lines && !Number.isFinite(lineChangeS)
+      ? lineFlights(plan, { ...common, zones: baseZones, radiusM: baseRadiusM, reliefRoute })
+      : splitIntoBlocks(plan, {
+          ...common,
+          mode: lines ? 'battery' : 'area',
+          lineChangeS,
+          maxAreaHa: split.maxAreaHa,
+          basePoint,
+          ...(lines ? { overlapLines, referenceLine, tiePerBlock, basePoints, baseRadiusM } : {}),
+        })
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir
   const locals = nadirLineLocalPerBlock(
@@ -142,10 +155,11 @@ export function planBlocks(
  * voo voa — a rota do seu bloco (a 3D, com seguimento de terreno), as suas
  * `n − 1` inversões e, com paragem em todos, as paragens intermédias —, o
  * mesmo que a exportação escreve em `wpml:distance` e `wpml:duration` de
- * cada KMZ. Sem os troços entre blocos, que não se voam (cada bloco descola
+ * cada KMZ (com o magnetómetro o tempo leva também o relevo, #178, e o
+ * `wpml:duration` é o do modelo medido, em planta). Sem os troços entre blocos, que não se voam (cada bloco descola
  * da sua base), e sem trânsito.
  * @param {Array<{waypoints?: number[][], lines?: any[], perLine?: number[]|null,
- *   perWaypoint?: any[]|null}>} flights
+ *   perLink?: number[]|null, perWaypoint?: any[]|null}>} flights
  *   blocos (planBlocks) ou blocos com alturas (`blocks3` de planTerrainFollow)
  * @param {{speed: number, waypointStops?: string, lineChangeS?: number|null}} opts
  * @returns {{pathLengthM: number, flightTimeS: number|null}}
@@ -158,15 +172,7 @@ export function flightsRouteStats(
   /** @type {number|null} */
   let flightTimeS = 0
   for (const b of flights) {
-    const st = stripRouteStats(b.waypoints ?? [], {
-      speed,
-      lineCount: b.lines?.length ?? 0,
-      perLine: b.perLine ?? null,
-      waypointStops,
-      lineChangeS,
-      lines: b.lines ?? null,
-      perWaypoint: b.perWaypoint ?? null,
-    })
+    const st = flownStats(b, { speed, waypointStops, lineChangeS })
     pathLengthM += st.pathLengthM
     flightTimeS =
       flightTimeS == null || st.flightTimeS == null ? null : flightTimeS + st.flightTimeS
@@ -219,15 +225,7 @@ export function areaRouteStats(
   let stats
   if (flights) stats = flightsRouteStats(flights, { speed, waypointStops, lineChangeS })
   else if (tf)
-    stats = stripRouteStats(tf.waypoints, {
-      speed,
-      lineCount: plan.lines.length,
-      perLine: tf.perLine,
-      waypointStops,
-      lineChangeS,
-      lines: plan.lines,
-      perWaypoint: tf.perWaypoint ?? null,
-    })
+    stats = flownStats({ ...tf, lines: plan.lines }, { speed, waypointStops, lineChangeS })
   else return plan
   // um voo só com o controlo cortado: voam-se as linhas dele, não as do plano
   const own = blocks?.length === 1 && blocks[0].clipped ? blocks[0] : null

@@ -6,6 +6,24 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (divisão por linhas e tempo dos voos, #173, #178)
+
+- **A divisão por «Linhas» da câmara e do LiDAR conta tudo o que o voo
+  gasta** e reparte as linhas: a deslocação de ida e volta à base, a ligação
+  comprida entre as grelhas da dupla grelha ou à volta de um buraco e o tempo
+  fixo. Sai o menor número de voos que cabem e, com ele, o voo mais longo é o
+  mais curto possível. Em 30 casos simulados, 203 voos em vez de 188, nenhum
+  acima do tempo útil (17 casos tinham voos até 121 %). **Os projectos com
+  esta divisão podem abrir com mais voos do que antes.**
+- **Sem bases marcadas o preflight também avisa** quando um voo por linhas não
+  cabe: conta a deslocação de uma base junto do voo, a menor possível.
+- **O tempo de cada voo conta o relevo** quando se segue o terreno, no aviso da
+  bateria, nas métricas, nas fichas, no dia de campo e no relatório, em todas
+  as divisões. Por «Linhas», se um voo deixar de caber, o corte refaz-se com
+  esse tempo.
+- O magnetómetro mantém os seus voos; o tempo de cada um passa a contar o
+  relevo.
+
 ### Alterado (Face, Órbita, Corredor e Circular, #169, #171)
 
 - **Circular: com círculos a mais, o cartão «Círculos» propõe o menor raio

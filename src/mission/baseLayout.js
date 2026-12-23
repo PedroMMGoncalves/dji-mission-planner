@@ -97,6 +97,31 @@ export function computeZones(bases, { elevationAt, radiusM = DEFAULT_ZONE_RADIUS
 }
 
 /**
+ * O raio usado nas distâncias no pior caso: o efectivo da zona (reduzido
+ * junto a uma corta), senão o pedido.
+ */
+function effectiveRadiusM(base, zones, defaultRadiusM) {
+  const z = zones?.[base.id]
+  if (z && !z.error) return z.radiusM
+  return Number.isFinite(base.radiusM) ? base.radiusM : defaultRadiusM
+}
+
+/**
+ * As bases como layoutBlocks as mede, pela ordem dos rótulos, para o corte
+ * por linhas contar o mesmo trânsito (lineFlights.js). As zonas não dependem
+ * dos blocos, pelo que o corte também não depende da disposição.
+ * @param {Array<{id: string, label: string, point: number[], radiusM?: number|null}>|null} bases
+ * @param {Record<string, any>|null} [zones] computeZones
+ * @param {number} [defaultRadiusM]
+ * @returns {Array<{point: number[], radiusM: number}>}
+ */
+export function measuredBases(bases, zones = {}, defaultRadiusM = DEFAULT_ZONE_RADIUS_M) {
+  return sortedBases(bases ?? [])
+    .filter((b) => isPoint(b.point))
+    .map((b) => ({ point: b.point, radiusM: effectiveRadiusM(b, zones, defaultRadiusM) }))
+}
+
+/**
  * @typedef {object} BlockBaseInfo
  * @property {number} id
  * @property {string|null} baseId
@@ -142,13 +167,7 @@ export function layoutBlocks({
   if (!Array.isArray(blocks) || blocks.length === 0) return null
   const order = sortedBases(bases)
   const v = speed > 0 ? speed : 10
-  // raio usado nas distâncias no pior caso: o efectivo da zona (reduzido
-  // junto a uma corta), senão o pedido
-  const radiusOf = (b) => {
-    const z = zones?.[b.id]
-    if (z && !z.error) return z.radiusM
-    return Number.isFinite(b.radiusM) ? b.radiusM : defaultRadiusM
-  }
+  const radiusOf = (b) => effectiveRadiusM(b, zones, defaultRadiusM)
   const rings = new Map(blocks.map((b) => [b.id, blockRing(b)]))
   const assign = order.length
     ? assignBlocksToBases(
@@ -174,7 +193,7 @@ export function layoutBlocks({
       worstVlosM: a ? a.worstVlosM : null,
       withinVlos: a ? a.withinVlos : true,
       transitM: null,
-      // sem base, o trânsito que a divisão estimou do centro do voo
+      // sem base, o trânsito que a divisão estimou (selfTransitS)
       transitS: Number.isFinite(b.selfTransitS) ? b.selfTransitS : 0,
       refElev: null,
       refSource: null,
