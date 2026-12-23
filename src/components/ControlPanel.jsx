@@ -2630,8 +2630,16 @@ export default function ControlPanel({
               </div>
             )}
             <Help about={t('cp.mag.controlAbout')} text={t('cp.mag.controlHint')} align="end">
-              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-                <Field label={t('cp.mag.controlEvery')} unit={t('cp.mag.spacings')}>
+              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-3">
+                <Field
+                  label={t('cp.mag.controlEvery')}
+                  unit={t('cp.mag.spacings')}
+                  hint={
+                    params.tieEveryM > 0
+                      ? t('cp.mag.controlMetres', { m: Math.round(params.tieEveryM) })
+                      : null
+                  }
+                >
                   <NumberInput
                     className={fieldInput}
                     testId="mag-control-every"

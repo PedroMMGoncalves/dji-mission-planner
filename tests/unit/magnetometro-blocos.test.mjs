@@ -91,18 +91,17 @@ describe('faixas e voos', () => {
   const blocks = r.blocks
 
   test('a área corta-se em faixas, sem nenhuma mais de 15 % acima do comprimento', () => {
-    // com 30 min de bateria, o quadrado é de 400 m: um intervalo das
-    // linhas de controlo (8 × 50 m)
-    expect(r.blockLengthM).toBe(400)
+    // com 30 min de bateria, o quadrado anda pelos 400 m: dois intervalos das
+    // linhas de controlo (5 × 50 m)
+    expect(r.blockLengthM).toBe(500)
     expect(plan.strips.length).toBeGreaterThanOrEqual(3)
     for (const s of plan.strips) expect(s.ties.length).toBeGreaterThanOrEqual(2)
-    // as das pontas vão até à segunda linha de controlo (649 m); as do
-    // meio têm o comprimento pedido
+    // as do meio têm o comprimento pedido
     const widths = plan.strips.map((s) => {
       const xs = s.lines.flatMap((i) => plan.lines[i].map(xOf))
       return Math.max(...xs) - Math.min(...xs)
     })
-    for (const w of widths.slice(1, -1)) expect(w).toBeLessThanOrEqual(1.15 * 400 + 60)
+    for (const w of widths.slice(1, -1)) expect(w).toBeLessThanOrEqual(1.15 * 500 + 60)
   })
 
   test('os pedaços de cada linha cobrem a linha inteira', () => {
@@ -232,7 +231,10 @@ describe('o que se repete entre voos', () => {
   })
 
   test('um comprimento mais curto do que as linhas de controlo deixam: os limites levam a sua', () => {
-    const r = survey({ split: { blockLengthAuto: false, blockLengthM: 300 } })
+    const r = survey({
+      params: { magControlEvery: 8 },
+      split: { blockLengthAuto: false, blockLengthM: 300 },
+    })
     const plan = r.planOk
     expect(plan.strips.length).toBe(9)
     for (const s of plan.strips) {

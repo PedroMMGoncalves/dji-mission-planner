@@ -6,6 +6,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (magnetómetro: linhas de controlo, #180)
+
+- **As linhas de controlo vêm a cada 5 espaçamentos**, em vez de 8, com o
+  intervalo em metros ao lado. Com blocos, cada voo se nivela pelos seus
+  cruzamentos. O valor continua a poder mudar-se, e um projecto gravado mantém o
+  que tem.
+- **A malha vai até às pontas da área**, e os troços acrescentados para as
+  linhas curtas dos cantos ficam na malha, ou a meio dela, sempre que isso dá os
+  dois cruzamentos. **Um projecto gravado pode abrir com as linhas de controlo
+  noutros sítios e outra divisão em blocos.**
+
 ### Corrigido (divisão por linhas e tempo dos voos, #173, #178)
 
 - **A divisão por «Linhas» da câmara e do LiDAR conta tudo o que o voo

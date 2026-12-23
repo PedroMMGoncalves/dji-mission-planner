@@ -50,7 +50,7 @@ export const DEFAULT_PARAMS = {
   magStrikeDeg: 0, // direcção das estruturas geológicas (0–179°)
   // linhas de controlo a cada N espaçamentos (0 = sem elas); 8 por omissão,
   // dentro dos 5 a 10 da regra prática (#134)
-  magControlEvery: 8,
+  magControlEvery: 5,
   // linhas repetidas entre voos vizinhos: uma, para os voos do mesmo bloco
   // ficarem ligados no nivelamento (#142)
   magOverlapLines: 1,

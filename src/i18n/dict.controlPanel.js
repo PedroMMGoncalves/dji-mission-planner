@@ -678,6 +678,7 @@ export default {
     pt: 'Linhas de controlo a cada',
     en: 'Control lines every',
   },
+  'cp.mag.controlMetres': { pt: 'uma a cada {m} m', en: 'one every {m} m' },
   'cp.mag.spacings': {
     pt: 'esp.',
     en: 'sp.',
@@ -695,8 +696,8 @@ export default {
     en: 'control lines and overlap',
   },
   'cp.mag.controlHint': {
-    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
-    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
+    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Com blocos convém 5: cada voo nivela-se pelos seus cruzamentos. As que ficam entre duas são para as linhas curtas dos cantos terem dois cruzamentos. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. With blocks, 5 is better: each flight is levelled by its own crossings. The ones between two others give the short lines at the corners their two crossings. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
   },
   'cp.mag.referenceLine': {
     pt: 'Linha de referência em todos os voos',

@@ -199,7 +199,10 @@ describe('#144: um só tempo por voo', () => {
       [1148, 558, 18],
     ])
       for (const mode of ['lines', 'blocks']) {
-        const m = survey(small(w, h), { params: { angle, manualSpacing: 100 }, split: { mode } })
+        const m = survey(small(w, h), {
+          params: { angle, manualSpacing: 100, magControlEvery: 8 },
+          split: { mode },
+        })
         expect(m.blocks).toHaveLength(1)
         expect(m.blocks[0].clipped).toBe(true)
         // as contagens são as do que se voa, não as do plano
@@ -407,7 +410,8 @@ describe('#146, #147: limites e desenho', () => {
     const p = (o) => sensorParams({ ...DEFAULT_PARAMS, ...o }, 'magnetometer', 10)
     expect(p({ manualSpacing: 1 }).manualSpacing).toBe(5)
     expect(p({ manualSpacing: 200 }).tieEveryM).toBe(1000)
-    expect(p({ manualSpacing: 50 }).tieEveryM).toBe(400)
+    expect(p({ manualSpacing: 50 }).tieEveryM).toBe(250)
+    expect(p({ manualSpacing: 200, magControlEvery: 8 }).tieEveryM).toBe(1000)
     expect(p({ bufferPct: 20 }).bufferPct).toBe(0)
     expect(clampParam('magControlEvery', 2.7)).toBe(3)
   })
