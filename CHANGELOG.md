@@ -41,6 +41,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A «Geofísica» tem os seus passos**: área, relevo, objectivo,
   calibração, base e exportar.
 
+### Alterado (Geofísica, #161)
+
+- **O cartão 3 da Geofísica começa pelo objectivo** e pela fonte mais
+  pequena, com a altura e o espaçamento propostos, o botão que os aplica e o
+  que o par em uso serve. O voo de calibração e a escolha do ponto no mapa
+  também estão no cartão. Na gaveta ficam os ajustes: direcção das
+  estruturas, linhas de controlo, sobreposição, linha de referência, dois
+  sentidos, margem, medidas da calibração e tempos. Os cálculos, os valores
+  por omissão e o KMZ são os mesmos.
+
 ### Adicionado (P1 e L3 no Matrice 400, #74, #150)
 
 - **A P1 no Matrice 400 já se exporta**, com os valores de rotas do

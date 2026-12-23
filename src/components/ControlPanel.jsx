@@ -478,14 +478,15 @@ export default function ControlPanel({
   // o que aparece numa secção fechada abre-a (e fecha a outra), sem mudar a
   // escolha do operador: o projecto que não abriu (ou de uma versão
   // anterior), o ficheiro da área (coordenadas, erro, partes), o desenho e as
-  // medidas do rectângulo, marcar uma base, a base escolhida no mapa e
-  // marcar os pontos de inspecção
+  // medidas do rectângulo, escolher o ponto da calibração, marcar uma base, a
+  // base escolhida no mapa e marcar os pontos de inspecção
   useOnSignal(projectError, () => S.show('missao'))
   useOnSignal(projectVersion, () => S.show('missao'))
   useOnSignal(importState, () => S.show('area'))
   useOnSignal(importError, () => S.show('area'))
   useOnSignal(importWarning, () => S.show('area'))
   useOnSignal(mode === 'draw' || mode === 'anchor' ? mode : null, () => S.show('area'))
+  useOnSignal(mode === 'magcal' ? mode : null, () => S.show('voo'))
   useOnSignal(mode === 'base' ? mode : null, () => S.show('bases'))
   useOnSignal(basesPanel?.selectedBaseId, () => S.show('bases'))
   useOnSignal(mode === 'inspect' ? mode : null, () => S.show('extras'))
@@ -1333,6 +1334,80 @@ export default function ControlPanel({
           {...sec('voo')}
           more={more('voo', t(isMag ? 'cards.moreFlightMag' : 'cards.moreFlight'))}
         >
+          {/* a Geofísica começa pelo objectivo e pela fonte mais pequena, e pela
+              proposta que dão; só entra na altura e no espaçamento no botão (#161) */}
+          {isMag && (
+            <div
+              className="flex flex-col gap-2.5 border-b border-slate-800 pb-3.5"
+              data-testid="mag-objective-block"
+            >
+              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+                <Field label={t('cp.mag.objective')} unit={<SelectChevron />}>
+                  <select
+                    className={selectInput}
+                    data-testid="mag-objective"
+                    value={params.magObjective}
+                    onChange={(e) => setParam('magObjective', e.target.value)}
+                  >
+                    <option value="map">{t('cp.mag.objMap')}</option>
+                    <option value="derivatives">{t('cp.mag.objDerivatives')}</option>
+                    <option value="modelling">{t('cp.mag.objModelling')}</option>
+                  </select>
+                </Field>
+                <Field label={t('cp.mag.minSource')} unit="m">
+                  <NumberInput
+                    className={fieldInput}
+                    testId="mag-min-source"
+                    value={params.magMinSourceM}
+                    min={1}
+                    max={2000}
+                    onChange={(v) => setParam('magMinSourceM', v)}
+                  />
+                </Field>
+              </div>
+              {magProposal && (
+                <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-proposal">
+                  {t(magProposal.raised ? 'cp.mag.proposalRaised' : 'cp.mag.proposal', {
+                    h: magProposal.altitudeM,
+                    s: magProposal.spacingM,
+                  })}
+                </p>
+              )}
+              {magProposal && (
+                <Button
+                  data-testid="mag-apply-design"
+                  disabled={
+                    params.altitude === magProposal.altitudeM &&
+                    params.manualSpacing === magProposal.spacingM
+                  }
+                  onClick={() => {
+                    setParam('altitude', magProposal.altitudeM)
+                    setParam('manualSpacing', magProposal.spacingM)
+                  }}
+                >
+                  {t('cp.mag.applyDesign')}
+                </Button>
+              )}
+              {magFit && (
+                <p className="text-xs leading-relaxed text-slate-300" data-testid="mag-fit">
+                  {t('cp.mag.fitNow', {
+                    h: params.altitude,
+                    s: params.manualSpacing,
+                    fit: t(
+                      magFit.modelling
+                        ? 'cp.mag.fitModelling'
+                        : magFit.derivatives
+                          ? 'cp.mag.fitDerivatives'
+                          : magFit.map
+                            ? 'cp.mag.fitMap'
+                            : 'cp.mag.fitNone',
+                      { r: Math.round(magFit.ratio * 100) / 100 },
+                    ),
+                  })}
+                </p>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
             <Field label={tf ? t('cp.flight.altitudeTf') : t('cp.flight.altitudeRel')} unit="m">
               <NumberInput
@@ -1588,6 +1663,49 @@ export default function ControlPanel({
               <Notice tone="error">{terrainErrorText(terrainResult, t)}</Notice>
             )}
           </div>
+          {/* a calibração e o ponto dela no cartão; as medidas, na gaveta (#161) */}
+          {isMag && (
+            <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
+              <Switch
+                label={t('cp.mag.cal')}
+                description={t('cp.mag.calHint')}
+                checked={Boolean(params.magCalibration)}
+                onChange={(on) => {
+                  setParam('magCalibration', on)
+                  // desligar cancela a escolha do ponto em curso (#145)
+                  if (!on && mode === 'magcal') onPickMagCal?.()
+                }}
+              />
+              {params.magCalibration && (
+                <>
+                  <p
+                    className={`text-xs leading-relaxed ${
+                      params.magCalPlaced ? 'text-slate-300' : 'text-amber-300'
+                    }`}
+                    data-testid="mag-cal-point"
+                  >
+                    {params.magCalPlaced
+                      ? t('cp.mag.calAt', {
+                          lat: params.magCalLat.toFixed(5),
+                          lon: params.magCalLon.toFixed(5),
+                        })
+                      : t('cp.mag.calNone')}
+                  </p>
+                  {onPickMagCal && (
+                    <Button onClick={onPickMagCal} data-testid="mag-cal-pick">
+                      {t(
+                        mode === 'magcal'
+                          ? 'cp.mag.calPicking'
+                          : params.magCalPlaced
+                            ? 'cp.mag.calMove'
+                            : 'cp.mag.calPick',
+                      )}
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </Section>
 
         {/* 4. Divisão em voos */}
@@ -2345,21 +2463,21 @@ export default function ControlPanel({
       </Drawer>
 
       <Drawer id="voo" n={3} title={t('cards.flight')} {...d.drawer('voo')}>
-        <DrawerGroup
-          title={t('cards.lines')}
-          defaultOpen={false}
-          summary={[
-            params.spacingMode === 'manual'
-              ? t('cards.sum.spacingManual', { m: params.manualSpacing })
-              : spacing != null
-                ? t('cards.sum.spacing', { m: spacing.toFixed(1) })
-                : null,
-            isMag ? null : t('cards.sum.buffer', { pct: params.bufferPct }),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        >
-          {!isMag && (
+        {!isMag && (
+          <DrawerGroup
+            title={t('cards.lines')}
+            defaultOpen={false}
+            summary={[
+              params.spacingMode === 'manual'
+                ? t('cards.sum.spacingManual', { m: params.manualSpacing })
+                : spacing != null
+                  ? t('cards.sum.spacing', { m: spacing.toFixed(1) })
+                  : null,
+              t('cards.sum.buffer', { pct: params.bufferPct }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          >
             <Switch
               label={t('cp.flight.manualSpacing')}
               description={
@@ -2372,51 +2490,48 @@ export default function ControlPanel({
               checked={params.spacingMode === 'manual'}
               onChange={(on) => setParam('spacingMode', on ? 'manual' : 'auto')}
             />
-          )}
-          {!isMag && params.spacingMode === 'manual' && (
-            <Field label={t('cp.flight.lineDistance')} unit="m" className="w-40">
-              <NumberInput
-                className={fieldInput}
-                value={params.manualSpacing}
-                min={1}
-                max={2000}
-                onChange={(v) => setParam('manualSpacing', v)}
-              />
-            </Field>
-          )}
-          {/* a margem do magnetómetro é em metros, no desenho do levantamento */}
-          <div className={isMag ? 'hidden' : 'flex flex-col gap-1.5'}>
-            <GroupLabel>{t('cp.buffer.title')}</GroupLabel>
-            <Segmented
-              label={t('cp.buffer.title')}
-              value={params.bufferPct}
-              onChange={(pct) => setParam('bufferPct', pct)}
-              options={[0, 10, 20, 30].map((pct) => ({ value: pct, label: `${pct}%` }))}
-            />
-            {params.bufferPct > 0 && bufferM > 0 && (
-              <p data-testid="buffer-metres" className="text-xs leading-relaxed text-slate-400">
-                {/* com a área dividida, a margem é a de cada bloco e os
-                    vizinhos voam o dobro em comum (cellBuffersM) */}
-                {buffer?.cells
-                  ? t(
-                      buffer.blockSideM
-                        ? 'cp.buffer.blocks'
-                        : buffer.mMax - buffer.m >= 1
-                          ? 'cp.buffer.cellsRange'
-                          : 'cp.buffer.cells',
-                      {
-                        m: Math.round(buffer.m),
-                        m2: Math.round(buffer.mMax),
-                        o: Math.round(2 * buffer.m),
-                        s: Math.round(buffer.blockSideM ?? 0),
-                        pct: params.bufferPct,
-                      },
-                    )
-                  : t('cp.buffer.metres', { m: Math.round(bufferM), pct: params.bufferPct })}
-              </p>
+            {params.spacingMode === 'manual' && (
+              <Field label={t('cp.flight.lineDistance')} unit="m" className="w-40">
+                <NumberInput
+                  className={fieldInput}
+                  value={params.manualSpacing}
+                  min={1}
+                  max={2000}
+                  onChange={(v) => setParam('manualSpacing', v)}
+                />
+              </Field>
             )}
-          </div>
-          {!isMag && (
+            <div className="flex flex-col gap-1.5">
+              <GroupLabel>{t('cp.buffer.title')}</GroupLabel>
+              <Segmented
+                label={t('cp.buffer.title')}
+                value={params.bufferPct}
+                onChange={(pct) => setParam('bufferPct', pct)}
+                options={[0, 10, 20, 30].map((pct) => ({ value: pct, label: `${pct}%` }))}
+              />
+              {params.bufferPct > 0 && bufferM > 0 && (
+                <p data-testid="buffer-metres" className="text-xs leading-relaxed text-slate-400">
+                  {/* com a área dividida, a margem é a de cada bloco e os
+                    vizinhos voam o dobro em comum (cellBuffersM) */}
+                  {buffer?.cells
+                    ? t(
+                        buffer.blockSideM
+                          ? 'cp.buffer.blocks'
+                          : buffer.mMax - buffer.m >= 1
+                            ? 'cp.buffer.cellsRange'
+                            : 'cp.buffer.cells',
+                        {
+                          m: Math.round(buffer.m),
+                          m2: Math.round(buffer.mMax),
+                          o: Math.round(2 * buffer.m),
+                          s: Math.round(buffer.blockSideM ?? 0),
+                          pct: params.bufferPct,
+                        },
+                      )
+                    : t('cp.buffer.metres', { m: Math.round(bufferM), pct: params.bufferPct })}
+                </p>
+              )}
+            </div>
             <Field
               label={t('cp.flight.overshoot')}
               unit="m"
@@ -2432,73 +2547,20 @@ export default function ControlPanel({
                 onChange={(v) => setParam('overshoot', Math.max(0, Math.min(100, v)))}
               />
             </Field>
-          )}
-        </DrawerGroup>
+          </DrawerGroup>
+        )}
         {isMag && (
           <DrawerGroup
             title={t('cp.mag.designTitle')}
-            summary={
-              magFit
-                ? t(
-                    magFit.modelling
-                      ? 'cp.mag.fitModelling'
-                      : magFit.derivatives
-                        ? 'cp.mag.fitDerivatives'
-                        : magFit.map
-                          ? 'cp.mag.fitMap'
-                          : 'cp.mag.fitNone',
-                    { r: Math.round(magFit.ratio * 100) / 100 },
-                  )
-                : null
-            }
+            summary={[
+              params.magControlEvery > 0
+                ? t('cp.mag.sumControl', { n: params.magControlEvery })
+                : t('cp.mag.sumNoControl'),
+              params.magMargin ? t('cp.mag.sumMargin', { m: params.magMarginM }) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           >
-            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-              <Field label={t('cp.mag.objective')} unit={<SelectChevron />}>
-                <select
-                  className={selectInput}
-                  data-testid="mag-objective"
-                  value={params.magObjective}
-                  onChange={(e) => setParam('magObjective', e.target.value)}
-                >
-                  <option value="map">{t('cp.mag.objMap')}</option>
-                  <option value="derivatives">{t('cp.mag.objDerivatives')}</option>
-                  <option value="modelling">{t('cp.mag.objModelling')}</option>
-                </select>
-              </Field>
-              <Field label={t('cp.mag.minSource')} unit="m">
-                <NumberInput
-                  className={fieldInput}
-                  testId="mag-min-source"
-                  value={params.magMinSourceM}
-                  min={1}
-                  max={2000}
-                  onChange={(v) => setParam('magMinSourceM', v)}
-                />
-              </Field>
-            </div>
-            {magProposal && (
-              <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-proposal">
-                {t(magProposal.raised ? 'cp.mag.proposalRaised' : 'cp.mag.proposal', {
-                  h: magProposal.altitudeM,
-                  s: magProposal.spacingM,
-                })}
-              </p>
-            )}
-            {magProposal && (
-              <Button
-                data-testid="mag-apply-design"
-                disabled={
-                  params.altitude === magProposal.altitudeM &&
-                  params.manualSpacing === magProposal.spacingM
-                }
-                onClick={() => {
-                  setParam('altitude', magProposal.altitudeM)
-                  setParam('manualSpacing', magProposal.spacingM)
-                }}
-              >
-                {t('cp.mag.applyDesign')}
-              </Button>
-            )}
             <Switch
               label={t('cp.mag.strike')}
               description={params.magStrikeOn ? t('cp.mag.strikeHint') : null}
@@ -2580,71 +2642,45 @@ export default function ControlPanel({
                 />
               </Field>
             )}
-            <Switch
-              label={t('cp.mag.cal')}
-              description={t('cp.mag.calHint')}
-              checked={Boolean(params.magCalibration)}
-              onChange={(on) => {
-                setParam('magCalibration', on)
-                // desligar cancela a escolha do ponto em curso (#145)
-                if (!on && mode === 'magcal') onPickMagCal?.()
-              }}
-            />
-            {params.magCalibration && (
-              <>
-                <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-                  <Field label={t('cp.mag.calSide')} unit="m">
-                    <NumberInput
-                      className={fieldInput}
-                      testId="mag-cal-side"
-                      value={params.magCalSideM}
-                      min={40}
-                      max={1000}
-                      step={10}
-                      onChange={(v) => setParam('magCalSideM', v)}
-                    />
-                  </Field>
-                  <Field label={t('cp.mag.calHeight')} unit="m">
-                    <NumberInput
-                      className={fieldInput}
-                      testId="mag-cal-height"
-                      value={params.magCalHeightM}
-                      min={5}
-                      max={1500}
-                      step={5}
-                      onChange={(v) => setParam('magCalHeightM', v)}
-                    />
-                  </Field>
-                </div>
-                <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-cal-point">
-                  {params.magCalPlaced
-                    ? t('cp.mag.calAt', {
-                        lat: params.magCalLat.toFixed(5),
-                        lon: params.magCalLon.toFixed(5),
-                      })
-                    : t('cp.mag.calNone')}
-                </p>
-                {onPickMagCal && (
-                  <Button onClick={onPickMagCal} data-testid="mag-cal-pick">
-                    {t(
-                      mode === 'magcal'
-                        ? 'cp.mag.calPicking'
-                        : params.magCalPlaced
-                          ? 'cp.mag.calMove'
-                          : 'cp.mag.calPick',
-                    )}
-                  </Button>
-                )}
-                {onExportCalibration && (
-                  <Button
-                    onClick={onExportCalibration}
-                    disabled={exportBlocked}
-                    data-testid="mag-cal-export"
-                  >
-                    {t('cp.mag.calExport')}
-                  </Button>
-                )}
-              </>
+          </DrawerGroup>
+        )}
+        {isMag && params.magCalibration && (
+          <DrawerGroup
+            title={t('cp.mag.calTitle')}
+            summary={t('cp.mag.calSummary', { l: params.magCalSideM, h: params.magCalHeightM })}
+          >
+            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
+              <Field label={t('cp.mag.calSide')} unit="m">
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-cal-side"
+                  value={params.magCalSideM}
+                  min={40}
+                  max={1000}
+                  step={10}
+                  onChange={(v) => setParam('magCalSideM', v)}
+                />
+              </Field>
+              <Field label={t('cp.mag.calHeight')} unit="m">
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-cal-height"
+                  value={params.magCalHeightM}
+                  min={5}
+                  max={1500}
+                  step={5}
+                  onChange={(v) => setParam('magCalHeightM', v)}
+                />
+              </Field>
+            </div>
+            {onExportCalibration && (
+              <Button
+                onClick={onExportCalibration}
+                disabled={exportBlocked}
+                data-testid="mag-cal-export"
+              >
+                {t('cp.mag.calExport')}
+              </Button>
             )}
           </DrawerGroup>
         )}

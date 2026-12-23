@@ -9056,16 +9056,16 @@ await scenario('magnetometro-desenho', async () => {
       .map((l) => l.split(','))
   }
   const semControlo = await linhasCsv('desenho-linhas-0.csv')
-  // a proposta de Reid e os campos do desenho, na gaveta do voo
-  await openDrawer(page, 'voo')
-  const gaveta = page.getByTestId('drawer-voo')
-  const fechados = gaveta.locator('h3 > button[aria-expanded="false"]')
-  for (let i = 0; i < 8 && (await fechados.count()) > 0; i++) await fechados.first().click()
+  // a proposta de Reid, no cartão 3; os ajustes, na gaveta do voo
+  await abrirNoPainel(page, 'voo')
+  const proposta = page.getByTestId('card-voo').getByTestId('mag-proposal')
   check(
-    'desenho: a proposta diz a altura e o espaçamento (Reid, 1980)',
-    /Reid/.test(await page.getByTestId('mag-proposal').innerText()),
-    await page.getByTestId('mag-proposal').innerText(),
+    'desenho: a proposta diz a altura e o espaçamento (Reid, 1980), no cartão 3',
+    (await proposta.isVisible()) &&
+      /\d+ m.*\d+ m.*Reid|Reid.*\d+ m.*\d+ m/s.test(await proposta.innerText()),
+    await proposta.innerText(),
   )
+  await openDrawer(page, 'voo')
   const escreve = async (id, v) => {
     const campo = page.getByTestId(id)
     await campo.fill(String(v))
@@ -9144,15 +9144,18 @@ await scenario('magnetometro-desenho', async () => {
   // e o oito à cabeça do primeiro voo, mais alto do que o levantamento
   await openDrawer(page, 'voo')
   await label(page, /Margem à volta da área|Margin around the area/).uncheck()
+  await closeDrawer(page)
   await label(page, /Voo de calibração|Calibration flight/).check()
   check(
-    'calibração: ligada sem ponto, diz que falta escolhê-lo',
-    /por escolher|No point yet/.test(await page.getByTestId('mag-cal-point').innerText()),
+    'calibração: ligada sem ponto, o cartão 3 diz que falta escolhê-lo',
+    (await page.getByTestId('mag-cal-point').isVisible()) &&
+      /por escolher|No point yet/.test(await page.getByTestId('mag-cal-point').innerText()),
   )
   // bem acima do levantamento, para a diferença se ler sobre o relevo
+  await openDrawer(page, 'voo')
   await escreve('mag-cal-height', 500)
-  await page.getByTestId('mag-cal-pick').click()
   await closeDrawer(page)
+  await page.getByTestId('mag-cal-pick').click()
   await clickMap(page, (RECT_M.x0 + RECT_M.x1) / 2, (RECT_M.y0 + RECT_M.y1) / 2)
   await page.waitForTimeout(1200)
   await exportReady(page)
@@ -9226,13 +9229,12 @@ await scenario('magnetometro-desenho', async () => {
       await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1')),
     )
   }
-  await openDrawer(page, 'voo')
+  await abrirNoPainel(page, 'voo')
   await page.getByTestId('mag-cal-pick').click()
   const aEscolher = /Clique no mapa|Click on the map/
   const antesEsc = aEscolher.test(await page.getByTestId('mag-cal-pick').innerText())
   await page.keyboard.press('Escape')
   await page.waitForTimeout(300)
-  await openDrawer(page, 'voo')
   check(
     'calibração: Esc cancela a escolha do ponto',
     antesEsc && !aEscolher.test(await page.getByTestId('mag-cal-pick').innerText()),
@@ -9764,6 +9766,81 @@ await scenario('modelos-de-missao', async () => {
       (await id('template-saved').count()) === 0,
   )
   check('modelos: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+/* ---- Geofísica sem abrir a gaveta (#161) -------------------------------- */
+// O objectivo, a fonte mais pequena, a proposta com o seu botão, a calibração
+// e o ponto dela estão no cartão 3: planeia-se uma missão magnética normal
+// sem abrir a gaveta. A proposta nunca se aplica sozinha, e cada opção está
+// num só sítio.
+await scenario('geofisica-sem-gaveta', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await modo(page, /^(Geofísica|Geophysics)$/)
+  await abrirNoPainel(page, 'voo')
+  const voo = page.getByTestId('card-voo')
+  const altura = voo
+    .locator('label', { hasText: /Altura AGL|Height AGL|AGL/ })
+    .locator('input[type=number]')
+    .first()
+  const espacamento = voo.getByTestId('mag-spacing')
+  const par = async () => [await altura.inputValue(), await espacamento.inputValue()].join('/')
+  const antes = await par()
+  await voo.getByTestId('mag-objective').selectOption('modelling')
+  await voo.getByTestId('mag-min-source').fill('80')
+  await voo.getByTestId('mag-min-source').press('Tab')
+  await page.waitForTimeout(400)
+  const proposta = await voo.getByTestId('mag-proposal').innerText()
+  check(
+    'Geofísica: mudar o objectivo e a fonte muda a proposta, e não a altura nem o espaçamento',
+    /80 m.*40 m/s.test(proposta) && (await par()) === antes,
+    `${proposta.slice(0, 60)} | em uso ${antes}`,
+  )
+  // o objectivo vem antes da altura, no princípio do cartão
+  const y = async (l) => (await l.boundingBox()).y
+  check(
+    'Geofísica: o cartão 3 começa pelo objectivo',
+    (await y(voo.getByTestId('mag-objective'))) < (await y(altura)),
+  )
+  await voo.getByTestId('mag-apply-design').click()
+  await page.waitForTimeout(400)
+  check(
+    'Geofísica: o botão aplica a altura e o espaçamento propostos',
+    (await par()) === '80/40' && (await voo.getByTestId('mag-apply-design').isDisabled()),
+    await par(),
+  )
+  const ponto = voo.getByTestId('mag-cal-point')
+  const semPonto = await ponto.innerText()
+  await voo.getByTestId('mag-cal-pick').click()
+  await clickMap(page, (RECT_M.x0 + RECT_M.x1) / 2, (RECT_M.y0 + RECT_M.y1) / 2)
+  await page.waitForTimeout(800)
+  check(
+    'Geofísica: o ponto da calibração escolhe-se no cartão, com o estado antes e depois',
+    /por escolher|No point yet/.test(semPonto) && /-?\d+\.\d{5}/.test(await ponto.innerText()),
+    `${semPonto} -> ${await ponto.innerText()}`,
+  )
+  await exportReady(page)
+  check(
+    'Geofísica: a missão fica pronta a exportar sem se abrir a gaveta',
+    semBloqueio(await pillText(page)) &&
+      (await page.locator('[data-testid^="drawer-"]:visible').count()) === 0,
+    await pillText(page),
+  )
+  await openDrawer(page, 'voo')
+  const duplicados = []
+  for (const id of ['mag-objective', 'mag-min-source', 'mag-apply-design', 'mag-cal-pick'])
+    if ((await page.getByTestId(id).count()) !== 1) duplicados.push(id)
+  const gaveta = page.getByTestId('drawer-voo')
+  check(
+    'Geofísica: cada opção num só sítio, com os ajustes e as medidas da calibração na gaveta',
+    duplicados.length === 0 &&
+      (await gaveta.getByTestId('mag-control-every').isVisible()) &&
+      (await gaveta.getByTestId('mag-cal-height').isVisible()) &&
+      (await gaveta.getByTestId('mag-line-change').isVisible()),
+    duplicados.join(','),
+  )
+  check('Geofísica sem gaveta: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }
 })

@@ -22,18 +22,18 @@ Na «Geofísica», os [«Primeiros passos»](missao-de-area.md#o-guia-primeiros-
 
 ## 1. Desenhar o levantamento
 
-No cartão 3, abra a gaveta das linhas de voo. O grupo «Desenho do levantamento» propõe a altura e o espaçamento.
+O cartão 3 começa pelo objectivo e propõe a altura e o espaçamento. Uma missão normal planeia-se sem sair dele; a gaveta («Linhas de controlo, margem e tempos», no fundo do cartão) tem os ajustes: direcção das estruturas, linhas de controlo, sobreposição, linha de referência, linhas nos dois sentidos, margem, medidas da calibração e tempos.
 
 1. Escolha o «Objectivo»: «Mapa», «Derivadas e tilt» ou «Modelação». Cada um pede linhas mais apertadas do que o anterior.
 2. Indique a «Fonte mais pequena» que quer detectar, em metros.
-3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. O preflight diz o que o par altura e espaçamento em uso permite.
-4. Se conhece a direcção das estruturas geológicas, ligue «Direcção das estruturas conhecida», escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção.
+3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. A proposta nunca se aplica sozinha. A linha «Em uso», por baixo do botão, e o preflight dizem o que o par altura e espaçamento permite.
+4. Se conhece a direcção das estruturas geológicas, ligue «Direcção das estruturas conhecida» na gaveta, escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção.
 
 O espaçamento segue uma regra publicada (Reid, 1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, escolha «Derivadas e tilt» ou «Modelação». Para cobrir mais área com o mesmo tempo, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas.
 
 ## 2. Linhas de controlo
 
-As linhas de controlo voam-se na perpendicular às do levantamento e servem para nivelar os dados entre linhas e entre voos.
+As linhas de controlo voam-se na perpendicular às do levantamento e servem para nivelar os dados entre linhas e entre voos. Estão na gaveta do cartão 3, no grupo «Desenho do levantamento».
 
 - «Linhas de controlo a cada» N espaçamentos: 8 por omissão, sem passar de 1000 m; 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
 - Numa área que não é rectangular, a aplicação acrescenta troços de controlo próprios nos cantos, onde as linhas curtas seriam cruzadas menos de duas vezes.
@@ -58,23 +58,23 @@ O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado lev
 
 ## 4. Margem e zonas de exclusão
 
-- «Margem à volta da área» alarga o levantamento para fora do contorno (100 m por omissão). Ligue-a só se a área desenhada ainda não inclui a margem.
+- «Margem à volta da área», na gaveta do cartão 3, alarga o levantamento para fora do contorno (100 m por omissão). Ligue-a só se a área desenhada ainda não inclui a margem.
 - Uma zona de exclusão (um buraco no polígono importado) parte as linhas. Por omissão é «Não levantar»: o prolongamento de cada troço entra na zona e a aeronave atravessa-a ao ligar dois troços.
 - Para um obstáculo ou um sítio onde não pode voar, marque a zona como «Não sobrevoar» no cartão 2. As linhas acabam antes dela e as ligações contornam-na. Fica por levantar à volta da zona uma faixa de 1,3 vezes a distância escolhida mais o prolongamento: 33 m com 10 m de distância a 10 m/s.
 
 ## 5. Voo de calibração
 
-Vem ligado. Carregue em «Escolher no mapa» para marcar o centro (Esc cancela). É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves, voado à cabeça do primeiro voo.
+Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o centro (Esc cancela); o cartão diz se o ponto já está escolhido. O lado e a altura do oito estão na gaveta, em «Medidas da calibração». É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves, voado à cabeça do primeiro voo.
 
 - Faça-o uma vez por dia de campo, e de novo se desmontar o sensor.
-- Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)» e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam.
+- Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)», em «Medidas da calibração», e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam.
 - Com o ponto muito perto da primeira linha, os últimos lados do oito já descem para o levantamento. A 250 m ou mais ficam à altura pedida.
 - O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
 - Escolha um ponto onde o campo magnético varie pouco.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
 - Sem ponto marcado, a missão sai sem o voo de calibração: o painel diz isso, e o aviso do preflight tem o botão «Escolher o ponto no mapa».
 
-**Linhas nos dois sentidos.** Este interruptor, na mesma gaveta, faz voar duas linhas também ao contrário no início do primeiro voo, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se nenhuma das duas se voar nos dois sentidos no mesmo voo: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
+**Linhas nos dois sentidos.** Este interruptor, no grupo «Desenho do levantamento» da gaveta, faz voar duas linhas também ao contrário no início do primeiro voo, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se nenhuma das duas se voar nos dois sentidos no mesmo voo: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
 
 A aplicação não comanda a inclinação da aeronave: as inclinações do oito são só as das curvas.
 

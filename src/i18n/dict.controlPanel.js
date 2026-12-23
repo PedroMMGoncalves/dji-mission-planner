@@ -528,6 +528,15 @@ export default {
     pt: 'razão {r}: mapa, derivadas e modelação',
     en: 'ratio {r}: map, derivatives and modelling',
   },
+  // o que o par altura / espaçamento em uso serve, por baixo da proposta
+  'cp.mag.fitNow': {
+    pt: 'Em uso: {h} m de altura e linhas a {s} m; {fit}.',
+    en: 'In use: {h} m height and lines {s} m apart; {fit}.',
+  },
+  // resumo do grupo «Desenho do levantamento» da gaveta
+  'cp.mag.sumControl': { pt: 'controlo a cada {n} esp.', en: 'control every {n} spacings' },
+  'cp.mag.sumNoControl': { pt: 'sem linhas de controlo', en: 'no control lines' },
+  'cp.mag.sumMargin': { pt: 'margem de {m} m', en: '{m} m margin' },
   'cp.mag.objective': {
     pt: 'Objectivo',
     en: 'Objective',
@@ -655,6 +664,11 @@ export default {
   'cp.mag.calNone': {
     pt: 'Ponto por escolher: a missão sai sem o voo de calibração.',
     en: 'No point yet: the mission is exported without the calibration flight.',
+  },
+  'cp.mag.calTitle': { pt: 'Medidas da calibração', en: 'Calibration figure size' },
+  'cp.mag.calSummary': {
+    pt: 'lado de {l} m · {h} m sobre o terreno',
+    en: '{l} m side · {h} m above ground',
   },
   'cp.mag.calSide': {
     pt: 'Lado',
