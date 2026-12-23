@@ -50,6 +50,10 @@ export const DEFAULT_CIRCULAR_CONFIG = {
 
 /** Tecto de círculos por missão: acima disto o KMZ fica enorme e o plano lento. */
 export const MAX_CIRCLES = 400
+/** Raio dos círculos: o intervalo e o passo do campo do painel (m). */
+export const MIN_RADIUS_M = 5
+export const MAX_RADIUS_M = 500
+export const RADIUS_STEP_M = 5
 /** Pontos por círculo: mínimo para a curva ficar redonda, máximo por sanidade. */
 export const MIN_POINTS_PER_CIRCLE = 12
 export const MAX_POINTS_PER_CIRCLE = 120
@@ -61,7 +65,7 @@ export function normalizeCircularConfig(stored) {
   const d = { ...DEFAULT_CIRCULAR_CONFIG }
   if (!stored || typeof stored !== 'object') return d
   return {
-    radiusM: num(stored.radiusM, 5, 500, d.radiusM),
+    radiusM: num(stored.radiusM, MIN_RADIUS_M, MAX_RADIUS_M, d.radiusM),
     overlapPct: num(stored.overlapPct, 0, 90, d.overlapPct),
     gimbalPitch: num(stored.gimbalPitch, -90, -20, d.gimbalPitch),
     speedMS: num(stored.speedMS, 1, 15, d.speedMS),
@@ -118,6 +122,10 @@ function localFrame(origin, angleDeg) {
   return { toUV, toLonLat }
 }
 
+/** Passo entre centros vizinhos (m): s = 2R(1 - p). */
+export const circleStepM = (radiusM, overlapPct) =>
+  2 * radiusM * (1 - num(overlapPct, 0, 90, 0) / 100)
+
 /**
  * Grelha de centros para a área: passo s = 2R(1 - p), caixa alinhada com
  * `angleDeg` (ou a aresta mais longa), grelha centrada e a sair da
@@ -128,8 +136,7 @@ function localFrame(origin, angleDeg) {
 export function circularGrid(ring, { radiusM, overlapPct, angleDeg = null }) {
   if (!ring || ring.length < 3) return { error: 'invalid-area' }
   if (!(radiusM > 0)) return { error: 'invalid-radius' }
-  const p = num(overlapPct, 0, 90, 0) / 100
-  const stepM = 2 * radiusM * (1 - p)
+  const stepM = circleStepM(radiusM, overlapPct)
   const angle = Number.isFinite(angleDeg) ? angleDeg : (longestEdgeBearing(ring) ?? 0)
   const origin = turf.centroid(ringToPolygon(ring)).geometry.coordinates
   const { toUV, toLonLat } = localFrame(origin, angle)
@@ -202,6 +209,43 @@ export function overlapAdvice(ring, { radiusM, overlapPct, angleDeg = null }) {
   const minRaw = Math.max(minByCols, minByRows)
   const minPct = Number.isFinite(minRaw) ? Math.max(0, Math.ceil(100 * minRaw)) : 0
   return { count: g.count, cols: g.cols, rows: g.rows, minPct, maxPct: Math.max(minPct, maxPct) }
+}
+
+/**
+ * Círculos a mais (#169): o menor raio que dá um plano, em múltiplos de
+ * RADIUS_STEP_M dentro do intervalo do campo. O número de círculos nunca sobe
+ * com o raio, e a procura é por bissecção na própria grelha; o raio achado
+ * passa depois pelo plano inteiro, para o que se propõe dar mesmo um plano.
+ * Com `radiusM` null nenhum raio serve, e `error` diz porquê: nem o maior
+ * cabe, ou o plano tem outro erro que o raio não resolve.
+ * @param {number[][]} ring
+ * @param {any} opts as opções de generateCircularPlan (o raio é ignorado)
+ * @returns {{radiusM: number|null, circleCount: number|null, stepM: number|null,
+ *   error: string|null}}
+ */
+export function suggestCircleRadius(ring, opts) {
+  const none = (error) => ({ radiusM: null, circleCount: null, stepM: null, error })
+  const gridError = (k) => circularGrid(ring, { ...opts, radiusM: k * RADIUS_STEP_M }).error
+  let lo = MIN_RADIUS_M / RADIUS_STEP_M
+  let hi = MAX_RADIUS_M / RADIUS_STEP_M
+  const atMax = gridError(hi)
+  if (atMax) return none(atMax)
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (gridError(mid)) lo = mid + 1
+    else hi = mid
+  }
+  const radiusM = hi * RADIUS_STEP_M
+  // com o mínimo de fotos por círculo: a sobreposição entre fotos não muda os
+  // círculos nem os erros, e assim escrever noutro campo não espera pelo plano
+  const plan = generateCircularPlan(ring, { ...opts, radiusM, frontOverlapPct: 0 })
+  if (plan.error) return none(plan.error)
+  return {
+    radiusM,
+    circleCount: plan.stats.circleCount,
+    stepM: plan.stats.stepM,
+    error: null,
+  }
 }
 
 /* ----------------------------- plano de voo ----------------------------- */

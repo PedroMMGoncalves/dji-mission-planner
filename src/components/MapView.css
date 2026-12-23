@@ -21,6 +21,14 @@
   margin-top: 8px;
 }
 
+/* O plano da área nos outros modos (#171): por baixo das outras camadas (a
+   omissão é 400), esbatido, e os cliques passam para o mapa */
+.mapa.leaflet-container .leaflet-area-back-pane {
+  z-index: 350;
+  opacity: 0.38;
+  pointer-events: none;
+}
+
 /* Zoom: dois botões de 44 px numa caixa, com uma linha entre eles */
 .mapa.leaflet-container .leaflet-control-zoom.leaflet-bar {
   overflow: hidden;

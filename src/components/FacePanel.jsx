@@ -1,6 +1,7 @@
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { faceExportName } from '../mission/exportParams.js'
+import { planErrorText } from '../mission/planError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
 import ShotPitches from './ShotPitches.jsx'
 import NumberInput from './NumberInput.jsx'
@@ -141,6 +142,7 @@ export default function FacePanel({
   const drawing = mode === 'face'
   const section = useOpenSection(faceConfig.baseline ? 'fachada-2' : 'fachada-1')
   const pf = preflightState(preflight)
+  const planError = planErrorText('face', facePlan, t)
 
   // os avisos da face, onde se decide o afastamento (a lista do preflight
   // tem os mesmos): o pé por cobrir, a folga por verificar ou curta
@@ -325,7 +327,7 @@ export default function FacePanel({
             })}
           </Hint>
         </Part>
-        {facePlan?.error && <Note tone="block">{t(`fp.error.${facePlan.error}`)}</Note>}
+        {planError && <Note tone="block">{planError}</Note>}
         {stats && (
           <Note
             tone="result"
@@ -487,7 +489,6 @@ export default function FacePanel({
           rthInfo={rthInfo}
           wpmlVersion={hw.wpmlVersion}
           setWpmlVersion={hw.setWpmlVersion ?? null}
-          nested
         />
       </Section>
 
@@ -511,7 +512,7 @@ export default function FacePanel({
       >
         {!faceConfig.baseline && <Hint>{t('fp.plan.noBaseline')}</Hint>}
         {faceConfig.baseline && !cameraOk && <Note tone="warn">{t('fp.cameraRequired')}</Note>}
-        {facePlan?.error && <Note tone="block">{t(`fp.error.${facePlan.error}`)}</Note>}
+        {planError && <Note tone="block">{planError}</Note>}
         {stats && (
           <>
             <Tiles

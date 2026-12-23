@@ -467,6 +467,11 @@ const BASE_DICT = {
     pt: 'às riscas onde dois blocos voam a mesma faixa',
     en: 'striped where two blocks fly the same line',
   },
+  // o plano da área visto dos outros modos
+  'legend.areaBack': {
+    pt: 'Da missão de área, em segundo plano',
+    en: 'From the area mission, in the background',
+  },
   'legend.start': { pt: 'início', en: 'start' },
   'legend.end': { pt: 'fim', en: 'end' },
   'legend.photosDesc': { pt: 'Onde a câmara dispara', en: 'Where the camera fires' },

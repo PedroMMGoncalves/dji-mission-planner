@@ -221,6 +221,7 @@ export function preflightFor(missionMode, s) {
     // a folga ao DSM e a sua verificação, que só o painel mostrava (M3-U1)
     return preflightPlan({
       ...other,
+      mode: missionMode,
       plan: facePlan,
       faceClearance: facePlan && !facePlan.error && dsmLoaded ? faceClearance : null,
       faceDsmLoaded: facePlan && !facePlan.error ? dsmLoaded : null,
@@ -228,6 +229,7 @@ export function preflightFor(missionMode, s) {
     })
   return preflightPlan({
     ...other,
+    mode: missionMode,
     plan: orbitPlan,
     triggerWarn: orbitTriggerWarn,
     takeoffRef: orbitTakeoff,

@@ -70,6 +70,14 @@ const StripedLine = L.Polyline.extend({
 /** @type {(p: number[]) => [number, number]} */
 const toLatLng = ([lon, lat]) => [lat, lon]
 
+/**
+ * O plano da área nos outros modos (#171): num painel do Leaflet só dele, por
+ * baixo do que se está a planear, esbatido e transparente aos cliques
+ * (MapView.css). Nada nele se arrasta nem se carrega.
+ */
+const BACK_PANE = 'area-back'
+const BACK = { pane: BACK_PANE, interactive: false }
+
 /** Modos em que um clique no mapa marca ou desenha (vértice, base, ponto, POI). */
 const MAP_CLICK_MODES = new Set([
   'draw',
@@ -100,6 +108,9 @@ const LEGEND_LAYERS = [
   { key: 'orbit', label: 'legend.orbit', kind: 'orbit', color: '#38bdf8' },
   { key: 'circular', label: 'legend.circular', kind: 'circular', color: '#fde047' },
 ]
+
+/** As camadas do plano da área, que nos outros modos ficam em segundo plano. */
+const AREA_LAYERS = new Set(['polygon', 'buffer', 'lines', 'gcps', 'inspect'])
 
 // Faixas de voo com divisão e sem bases: uma cor por bloco
 const BLOCK_COLORS = [
@@ -162,6 +173,10 @@ export default function MapView({
   // refs da barra de desenho e do cartão das métricas aberto
   fitAvoid = null,
   editable,
+  // o plano da área (contorno, faixas, GCP, pontos de inspecção) e as células da
+  // divisão em segundo plano: o separador aberto é o de outra missão
+  areaBack = false,
+  cellsBack = false,
   areaMovable = false,
   onMapClick,
   onVertexDrag,
@@ -365,6 +380,8 @@ export default function MapView({
       zoomControl: null,
     }
 
+    map.createPane(BACK_PANE)
+
     layersRef.current = {
       ...(layersRef.current ?? {}),
       draft: L.layerGroup().addTo(map),
@@ -384,6 +401,7 @@ export default function MapView({
       // a operação do dia: o voo em foco e os vistos dos feitos, por cima de tudo
       day: L.layerGroup().addTo(map),
       canvas: L.canvas({ padding: 0.3 }),
+      canvasBack: L.canvas({ padding: 0.3, pane: BACK_PANE }),
     }
     const viewshedLayer = layersRef.current.viewshed
     map.on('overlayadd', (e) => {
@@ -679,6 +697,8 @@ export default function MapView({
     if (!ring) return
 
     const color = valid ? '#38bdf8' : '#ef4444'
+    const back = areaBack ? BACK : null
+    const cellBack = cellsBack ? BACK : null
     const rings = [ring.map(toLatLng), ...(holes ?? []).map((h) => h.map(toLatLng))]
     // a classe é a âncora dos cliques do E2E: situa os pontos pela área no
     // ecrã, qualquer que seja o enquadramento ou o zoom
@@ -688,9 +708,11 @@ export default function MapView({
       fillColor: color,
       fillOpacity: 0.08,
       className: 'area-ring',
+      ...back,
     }).addTo(g)
     // zonas de exclusão: o número de cada uma (o do painel) e, nas que não
-    // se sobrevoam, o enchimento e o anel à distância da margem
+    // se sobrevoam, o enchimento e o anel à distância da margem. Essas valem
+    // para todos os modos: nunca passam a segundo plano
     const noFlySet = new Set(noFly?.indices ?? [])
     ;(holes ?? []).forEach((h, i) => {
       const no = noFlySet.has(i)
@@ -720,6 +742,7 @@ export default function MapView({
           iconSize: null,
         }),
         interactive: false,
+        ...(no ? null : back),
       }).addTo(g)
     })
 
@@ -799,8 +822,9 @@ export default function MapView({
           interactive: assignMode,
           bubblingMouseEvents: !assignMode,
           className: `block-cell block-cell-${i + 1}`,
+          ...cellBack,
         }).addTo(g)
-        if (assignMode)
+        if (assignMode && !cellsBack)
           p.on('click', (e) => {
             if (!toMapClick(e)) stateRef.current.onBlockClick?.(i + 1)
           })
@@ -823,6 +847,7 @@ export default function MapView({
           opacity: off ? 0.5 : 0.9,
           bubblingMouseEvents: false,
           className: `block-cell block-cell-${i + 1}`,
+          ...cellBack,
         }).addTo(g)
         p.on('click', (e) => {
           if (!toMapClick(e)) stateRef.current.onTileToggle(i)
@@ -833,6 +858,7 @@ export default function MapView({
           L.marker(toLatLng(c), {
             icon: L.divIcon({ className: 'tile-off-label', html: '✕', iconSize: null }),
             interactive: false,
+            ...cellBack,
           }).addTo(g)
         }
       })
@@ -844,6 +870,7 @@ export default function MapView({
         color: '#ef4444',
         weight: 3,
         fill: false,
+        ...back,
       }).addTo(g)
     })
   }, [
@@ -858,6 +885,8 @@ export default function MapView({
     disabledTiles,
     baseLayout,
     assignMode,
+    areaBack,
+    cellsBack,
   ])
 
   // Pega central: move a ÁREA INTEIRA (anel, buracos e células). Existe
@@ -906,6 +935,8 @@ export default function MapView({
     containerRef.current?.setAttribute('data-overlap-stretches', '0')
     if (!plan || plan.error) return
 
+    const back = areaBack ? BACK : null
+    const renderer = areaBack ? layers.canvasBack : layers.canvas
     // Contorno da área expandida (buffer), só com margem
     if (bufferOn) {
       const bufferRing = plan.area.geometry.coordinates[0]
@@ -915,6 +946,7 @@ export default function MapView({
         dashArray: '4 6',
         opacity: 0.9,
         interactive: false,
+        ...back,
       }).addTo(layers.buffer)
     }
 
@@ -937,11 +969,11 @@ export default function MapView({
       dashArray: '2 4',
       opacity: 0.7,
       interactive: false,
-      renderer: layers.canvas,
+      renderer,
     }).addTo(layers.lines)
 
     // Faixas de voo: uma cor por bloco (quando há divisão) ou ciano único
-    const assign = assignMode && Boolean(baseLayout?.hasBases)
+    const assign = assignMode && !areaBack && Boolean(baseLayout?.hasBases)
     // há células clicáveis (mosaico ou grelha)? senão, o contorno de cada bloco
     const hasCells = Boolean(tiles?.length || gridCells?.length)
     if (blocks && (blocks.length > 1 || baseLayout?.hasBases)) {
@@ -962,7 +994,7 @@ export default function MapView({
             color,
             weight: LINE_W,
             interactive: false,
-            renderer: layers.canvas,
+            renderer,
           }).addTo(layers.lines)
         // etiqueta com o número do voo no início do bloco ("A-1"; sem bases, 1, 2, ...)
         const first = block.lines[0]
@@ -979,6 +1011,7 @@ export default function MapView({
           // com uma base seleccionada, os rótulos ficam por cima dos pinos
           // das outras bases (abaixo do seleccionado)
           zIndexOffset: assign ? 650 : 0,
+          ...back,
         }).addTo(layers.lines)
         if (assign) m.on('click', () => stateRef.current.onBlockClick?.(block.id))
         // blocos sem célula (divisão por faixas): o contorno do bloco é o
@@ -1001,7 +1034,7 @@ export default function MapView({
       for (const { points, ids } of stretches.shared)
         new StripedLine(points.map(toLatLng), {
           colors: ids.map((id) => colorOf.get(id)),
-          renderer: layers.canvas,
+          renderer,
         }).addTo(layers.lines)
       containerRef.current?.setAttribute('data-overlap-stretches', String(stretches.shared.length))
     } else {
@@ -1010,7 +1043,7 @@ export default function MapView({
           color: '#22d3ee',
           weight: 2.5,
           interactive: false,
-          renderer: layers.canvas,
+          renderer,
         }).addTo(layers.lines)
       })
     }
@@ -1026,10 +1059,10 @@ export default function MapView({
         fillColor: isFirst ? '#4ade80' : isLast ? '#ef4444' : '#22d3ee',
         fillOpacity: 1,
         interactive: false,
-        renderer: layers.canvas,
+        renderer,
       }).addTo(layers.lines)
     })
-  }, [plan, blocks, stretches, baseLayout, assignMode, tiles, gridCells, bufferOn, noFly])
+  }, [plan, blocks, stretches, baseLayout, assignMode, tiles, gridCells, bufferOn, noFly, areaBack])
 
   // Alvos GCP planeados (xadrez amarelo, com etiqueta)
   useEffect(() => {
@@ -1037,7 +1070,7 @@ export default function MapView({
     if (!g) return
     g.clearLayers()
     if (!gcps) return
-    const draggable = Boolean(stateRef.current.onGcpDrag)
+    const draggable = Boolean(stateRef.current.onGcpDrag) && !areaBack
     gcps.forEach(({ id, point, manual }) => {
       const m = L.marker(toLatLng(point), {
         icon: L.divIcon({
@@ -1050,6 +1083,7 @@ export default function MapView({
         draggable,
         bubblingMouseEvents: false,
         zIndexOffset: 400,
+        ...(areaBack ? BACK : null),
       }).addTo(g)
       if (draggable) {
         m.on('dragstart', () => {
@@ -1062,7 +1096,7 @@ export default function MapView({
         })
       }
     })
-  }, [gcps])
+  }, [gcps, areaBack])
 
   // Fotos por distância ou por tempo: onde o comando dispara dentro de cada
   // grupo (com foto por waypoint, cada foto já é um ponto da rota)
@@ -1253,15 +1287,16 @@ export default function MapView({
           html: `<div class="inspect-dot">${i + 1}</div><div class="inspect-label">${String(p.label ?? '').replace(/[<>&]/g, '')}</div>`,
           iconSize: null,
         }),
-        draggable: true,
+        draggable: !areaBack,
         zIndexOffset: 600,
+        ...(areaBack ? BACK : null),
       }).addTo(g)
       m.on('dragend', () => {
         const q = m.getLatLng()
         stateRef.current.onInspectDrag?.(p.id, [q.lng, q.lat])
       })
     })
-  }, [inspectPoints])
+  }, [inspectPoints, areaBack])
 
   // Legenda: as camadas com conteúdo (depois dos efeitos que as desenham,
   // que correm antes deste) e as que o piloto escondeu
@@ -1476,6 +1511,7 @@ export default function MapView({
     label: t(l.label),
     group: 'mission',
     ...extra[l.key],
+    ...(areaBack && AREA_LAYERS.has(l.key) ? { desc: t('legend.areaBack') } : null),
   }))
   // as bacias de visão (área com bases): a camada de análise, que fica
   // lembrada neste aparelho, com as três marcas que pinta

@@ -43,6 +43,7 @@ import {
 } from '../mission/pointCloud.js'
 import { crossingHeights, crossingLimitM, magToleranceM } from '../mission/magHeights.js'
 import { noFlyCheck, noFlyStripM } from '../mission/noFly.js'
+import { followErrorText, planErrorText } from '../mission/planError.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
   motionBlur,
@@ -144,23 +145,15 @@ export function usePreflight({
 
   // A mensagem traduzida do erro do plano, para o preflight não mostrar o
   // código em bruto (M3-U8): a mesma que o painel do modo já mostra
-  const planErrorText = useMemo(() => {
-    const tr = (key, vars) => {
-      const msg = t(key, vars)
-      return msg === key ? null : msg
+  const planError = useMemo(() => {
+    const plans = {
+      area: plan,
+      corridor: corridorPlan,
+      circular: circularPlan,
+      face: facePlan,
+      orbit: orbitPlan,
     }
-    if (missionMode === 'area') {
-      const code = plan?.error
-      if (!code) return null
-      if (code === 'too-many-lines') return tr('cp.area.tooManyLines')
-      return tr(`cp.area.planError.${code}`, { cells: (plan?.errorCells ?? []).join(', ') })
-    }
-    if (missionMode === 'corridor')
-      return corridorPlan?.error ? tr(`co.err.${corridorPlan.error}`) : null
-    if (missionMode === 'circular')
-      return circularPlan?.error ? tr(`ci.err.${circularPlan.error}`) : null
-    if (missionMode === 'face') return facePlan?.error ? tr(`fp.error.${facePlan.error}`) : null
-    return orbitPlan?.error ? tr(`orb.err.${orbitPlan.error}`) : null
+    return planErrorText(missionMode, plans[missionMode], t)
   }, [missionMode, plan, corridorPlan, circularPlan, facePlan, orbitPlan, t])
 
   // Ganho da zona de descolagem (§4.1): o voo real fica entre 0 e +ganho
@@ -327,13 +320,16 @@ export function usePreflight({
   // Uma só lista, calculada a partir do mesmo estado que a exportação usa
   // (src/mission/preflight.js). Os bloqueios desactivam o botão do KMZ.
   // o erro do seguimento de terreno é um código (M3-C8); o preflight mostra-o
-  // na língua da interface
-  const terrainResultForPreflight = useMemo(() => {
-    if (!terrainResult?.error) return terrainResult
-    const key = `cp.terrain.err.${terrainResult.error}`
-    const msg = t(key, { msg: terrainResult.detail ?? '' })
-    return { ...terrainResult, error: msg === key ? String(terrainResult.error) : msg }
-  }, [terrainResult, t])
+  // na língua da interface, como o painel do modo
+  const terrainSaid = useMemo(() => {
+    const said = (mode, res) =>
+      res?.error ? { ...res, error: followErrorText(mode, res, t) } : res
+    return {
+      area: said('area', terrainResult),
+      corridor: said('corridor', corridorTerrain),
+      circular: said('circular', circularTerrain),
+    }
+  }, [terrainResult, corridorTerrain, circularTerrain, t])
   // primeiro voo de uma combinação aeronave + payload + modo sem KMZ confirmado
   // na matriz (M3-U19): o preflight lembra o que confirmar
   const unverified = useMemo(() => {
@@ -583,7 +579,7 @@ export function usePreflight({
         waypointStops: params.waypointStops,
         terrainFollow,
         terrainCovers,
-        terrainResultForPreflight,
+        terrainResultForPreflight: terrainSaid.area,
         areaBasePoint,
         perBlockBases,
         areaBaseDistance,
@@ -610,7 +606,7 @@ export function usePreflight({
         gimbal,
         aglMaxM,
         terrainRoute,
-        planErrorText,
+        planErrorText: planError,
         blockFlightLabels,
         routePoints: view3d?.waypoints ?? null,
         flightOfIndex,
@@ -633,7 +629,7 @@ export function usePreflight({
         corridorPhotoMode: corridorConfig.photoMode,
         corridorWaypointStops: corridorConfig.waypointStops,
         corridorCovers,
-        corridorTerrain,
+        corridorTerrain: terrainSaid.corridor,
         corridorReference,
         corridorBase,
         corridorBaseDistance,
@@ -642,7 +638,7 @@ export function usePreflight({
         circularPlan,
         circularTriggerWarn,
         circularCovers,
-        circularTerrain,
+        circularTerrain: terrainSaid.circular,
         circularReference,
         circularBase,
         circularBaseDistance,
@@ -666,7 +662,7 @@ export function usePreflight({
       corridorConfig.waypointStops,
       terrainFollow,
       terrainCovers,
-      terrainResultForPreflight,
+      terrainSaid,
       areaBasePoint,
       areaBaseDistance,
       perBlockBases,
@@ -685,7 +681,6 @@ export function usePreflight({
       triggerWarn,
       corridorPlan,
       corridorTriggerWarn,
-      corridorTerrain,
       corridorReference,
       corridorCovers,
       corridorBaseDistance,
@@ -693,7 +688,6 @@ export function usePreflight({
       circularPlan,
       circularTriggerWarn,
       circularReference,
-      circularTerrain,
       circularCovers,
       circularSpeed,
       facePlan,
@@ -714,7 +708,7 @@ export function usePreflight({
       returnClearanceInfo,
       orbitTriggerWarn,
       areaRouteOps,
-      planErrorText,
+      planError,
       blockFlightLabels,
       flightOfIndex,
       rthInfo,

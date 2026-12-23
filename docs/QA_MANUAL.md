@@ -468,10 +468,19 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   `<wpml:executeRCLostAction>hover`; com **Continuar a missão até ao fim** a
   acção ao interromper fica desligada e o KMZ leva `goContinue`.
 - ☐ Mudar para Corredor, Circular, Face e Órbita.
-  **Esperado:** a secção **Acções de segurança** (no corredor e no
-  circular; na face e na órbita, dentro de «Descolagem e segurança») com a
-  mesma escolha, dita numa linha no resumo da secção; o KMZ de cada modo
+  **Esperado:** a caixa **Acções de segurança**, fechada e com o resumo numa
+  linha, em «Descolagem e segurança» (face e órbita) ou em «Regresso e
+  segurança» (corredor e circular), com a mesma escolha; o KMZ de cada modo
   leva-a.
+- ☐ Com uma área e a sua divisão, abrir Face, Órbita e Corredor e desenhar
+  por cima dela.
+  **Esperado:** a área e as faixas aparecem esbatidas, por baixo, sem
+  vértices para arrastar; os cliques desenham o que é do modo; as zonas a
+  não sobrevoar continuam em destaque. No Circular o polígono edita-se.
+- ☐ Circular numa área grande, com o raio de 30 m.
+  **Esperado:** o preflight diz quantos círculos são e leva ao cartão
+  «Círculos», que propõe o menor raio que cabe; «Usar o raio de …» dá um
+  plano, e nada muda antes do clique.
 - ☐ **Checklist de campo**; guardar e reabrir o projecto; abrir um projecto
   anterior.
   **Esperado:** a checklist diz as acções escritas no KMZ; o projecto

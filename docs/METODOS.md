@@ -1254,6 +1254,14 @@ enquanto `p ≤ 1 − L / (2R · cols)`, e o de linhas enquanto
 sobreposições com o mesmo `N` e sugere o máximo, porque no topo do degrau
 os círculos saem menos da área (secção 4.2 do artigo).
 
+Círculos a mais (`too-many-circles`, acima de 400): `suggestCircleRadius`
+procura o menor raio que dá um plano, em múltiplos de 5 m entre 5 e 500 m.
+`N` nunca sobe com `R`, e a procura é por bissecção na grelha; o raio
+achado passa depois por `generateCircularPlan`, para a proposta dar mesmo um
+plano. Quando nem 500 m chegam, ou o plano tem outro erro que o raio não
+resolve (a inclinação rasa demais), não se propõe raio e o painel diz
+porquê. A proposta só se aplica com o clique.
+
 Verificação contra o artigo (93 × 131 m, R = 30 m): 50 % → 5 × 4 = 20
 círculos a 30 m de passo, 25 % → 3 × 3 = 9 a 45 m; extensão de 25 m e
 28 m (o artigo mede 28 e 24 m a 50 %, e 28 e 9 m a 25 %, com a

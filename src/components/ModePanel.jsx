@@ -10,7 +10,7 @@
  * desenho no mapa (desenhar, limpar, anular, concluir); a exportação; a
  * descolagem; e as acções de segurança (as do cartão da área, Cards.jsx).
  */
-import { Fragment, useContext, useId, useState } from 'react'
+import { Fragment, useContext, useEffect, useId, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
 import { preflightCounts } from '../mission/preflight.js'
@@ -32,6 +32,7 @@ import { Icon } from './MapOverlay.jsx'
 import { fmtClock } from './StatsPanel.jsx'
 import { Button } from './ui/Button.jsx'
 import { Help } from './ui/Help.jsx'
+import { Switch } from './ui/Switch.jsx'
 import { PanelCollapseButton } from './ui/PanelCollapse.jsx'
 import { RevealContext } from './ui/reveal.js'
 import { useAccordion } from './ui/useAccordion.js'
@@ -445,11 +446,16 @@ export function setsNote(t, ops) {
 
 /**
  * Bloco que abre e fecha dentro de uma secção (as acções de segurança, «O
- * que vai no KMZ»): fechado, o conteúdo fica montado e escondido.
- * @param {{title: any, summary?: any, icon?: any, testId?: string, children?: any}} props
+ * que vai no KMZ»): fechado, o conteúdo fica montado e escondido. Com `box`,
+ * abre-se também quando um botão do preflight leva ao que tem dentro
+ * (RevealContext: o `box` do sítio, src/mission/preflightActions.js).
+ * @param {{title: any, summary?: any, icon?: any, testId?: string, box?: string,
+ *   children?: any}} props
  */
-function Disclosure({ title, summary = null, icon = null, testId, children = null }) {
+function Disclosure({ title, summary = null, icon = null, testId, box, children = null }) {
   const [open, setOpen] = useState(false)
+  const reveal = useContext(RevealContext)
+  useOnSignal(box && reveal?.box === box ? reveal : null, () => setOpen(true))
   const id = useId()
   return (
     <div data-testid={testId} className="overflow-hidden rounded-[9px] border border-slate-800">
@@ -970,43 +976,87 @@ const SHIELD = (
 
 /**
  * As acções de segurança e o RTH escrito no KMZ: os campos são os do
- * cartão da área (SafetyActions, a mesma escolha para todos os modos);
- * `nested` põe-nos num bloco que abre e fecha, com o resumo numa linha. Com
- * `setWpmlVersion`, a versão do WPML do projecto vai com elas (a mesma do
- * cartão da área).
- * @param {{safety: any, setSafety: (s: any) => void, rthInfo?: any, nested?: boolean,
- *   wpmlVersion?: string, setWpmlVersion?: ((v: string) => void)|null}} props
+ * cartão da área (SafetyActions, a mesma escolha para todos os modos), num
+ * bloco que abre e fecha, com o resumo numa linha. Com `setWpmlVersion`, a
+ * versão do WPML do projecto vai com elas (a mesma do cartão da área).
+ * @param {{safety: any, setSafety: (s: any) => void, rthInfo?: any, wpmlVersion?: string, setWpmlVersion?: ((v: string) => void)|null}} props
  */
 export function SafetyBlock({
   safety,
   setSafety,
   rthInfo = null,
-  nested = false,
   wpmlVersion = undefined,
   setWpmlVersion = null,
 }) {
   const t = useT()
-  const actions = (
-    <>
-      <SafetyActions safety={safety} onChange={setSafety} />
-      {setWpmlVersion && <WpmlVersionField value={wpmlVersion} onChange={setWpmlVersion} />}
-    </>
-  )
   return (
     <>
-      {nested ? (
-        <Disclosure title={t('safety.title')} summary={safetySummary(t, safety)} icon={SHIELD}>
-          {actions}
-        </Disclosure>
-      ) : (
-        actions
-      )}
+      <Disclosure
+        title={t('safety.title')}
+        summary={safetySummary(t, safety)}
+        icon={SHIELD}
+        box="seguranca"
+      >
+        <SafetyActions safety={safety} onChange={setSafety} />
+        {setWpmlVersion && <WpmlVersionField value={wpmlVersion} onChange={setWpmlVersion} />}
+      </Disclosure>
       {rthInfo && (
         <div className="rounded-lg border border-slate-800 bg-field px-3 py-2.5 [&>p]:mt-0">
           <RthLine info={rthInfo} />
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * A altura e as sobreposições do corredor e do circular: as do separador
+ * Área (`inherited`, ditas numa nota, com um botão que as passa a próprias
+ * e leva à altura) ou as próprias (`children`, os campos).
+ * @param {{label: string, help: string, own: boolean, onChange: (own: boolean) => void,
+ *   changeLabel: string, testId: string, inherited?: any, children?: any}} props
+ */
+export function OwnParams({
+  label,
+  help,
+  own,
+  onChange,
+  changeLabel,
+  testId,
+  inherited = null,
+  children = null,
+}) {
+  const fields = useRef(/** @type {HTMLDivElement|null} */ (null))
+  // o botão sai do ecrã com o clique: o foco passa para o primeiro campo
+  const asked = useRef(false)
+  useEffect(() => {
+    if (own && asked.current) fields.current?.querySelector('input')?.focus()
+    asked.current = false
+  }, [own])
+  return (
+    <Part>
+      <Switch label={label} help={help} checked={own} testId={testId} onChange={onChange} />
+      {own ? (
+        <div ref={fields}>{children}</div>
+      ) : (
+        inherited && (
+          <>
+            <Note tone="neutral">{inherited}</Note>
+            <Button
+              size="md"
+              className="w-full"
+              data-testid={`${testId}-change`}
+              onClick={() => {
+                asked.current = true
+                onChange(true)
+              }}
+            >
+              {changeLabel}
+            </Button>
+          </>
+        )
+      )}
+    </Part>
   )
 }
 

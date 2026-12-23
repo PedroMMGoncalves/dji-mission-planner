@@ -1,6 +1,7 @@
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { orbitExportName } from '../mission/exportParams.js'
+import { planErrorText } from '../mission/planError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
 import ShotPitches from './ShotPitches.jsx'
 import NumberInput from './NumberInput.jsx'
@@ -172,6 +173,7 @@ export default function OrbitPanel({
   const shotsPerPoint = shots && shots.length > 1 ? shots.length : null
   const section = useOpenSection(orbitConfig.poi ? 'orbita-3' : 'orbita-1')
   const pf = preflightState(preflight)
+  const planError = planErrorText('orbit', orbitPlan, t)
   const poi = orbitConfig.poi
   const poiText = poi ? `${poi[1].toFixed(6)}, ${poi[0].toFixed(6)}` : null
   // as alturas dos níveis: as do plano, ou as escritas antes de haver POI
@@ -528,7 +530,6 @@ export default function OrbitPanel({
           rthInfo={rthInfo}
           wpmlVersion={hw.wpmlVersion}
           setWpmlVersion={hw.setWpmlVersion ?? null}
-          nested
         />
       </Section>
 
@@ -553,7 +554,7 @@ export default function OrbitPanel({
         {...section('orbita-5')}
       >
         {!poi && <Hint>{t('op.plan.noPoi')}</Hint>}
-        {orbitPlan?.error && <Note tone="block">{t(`orb.err.${orbitPlan.error}`)}</Note>}
+        {planError && <Note tone="block">{planError}</Note>}
         {stats && (
           <>
             <Tiles
