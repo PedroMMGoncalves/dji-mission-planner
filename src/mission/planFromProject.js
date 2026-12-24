@@ -61,7 +61,7 @@ import { detourFor, noFlyPlan } from './noFly.js'
 import { reliefRouteFor, withReliefTimes } from './reliefTimes.js'
 import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
 import { batteryMosaic } from './batteryBlocks.js'
-import { NO_LAYOUT, disabledFor, manualFor } from './splitChoices.js'
+import { NO_LAYOUT, cellSplitError, disabledFor, manualFor } from './splitChoices.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
@@ -249,38 +249,42 @@ export function planMissionFromProject(
   }
 
   /* ------------------------------- plano -------------------------------- */
+  // uma divisão em células sem nenhuma não se troca pela área inteira (#194)
+  const cellsError = cellSplitError({ gridCells, mosaic, cells: activeCells })
   const planned =
-    valid && planRing
-      ? withCalibration(
-          planArea(planRing, activeCells, {
-            ...planOpts,
-            holes: planHoles,
-            cellHoles: activeCellHoles,
-            cellSideM: tileSide,
-            // cada bloco do lado da sua base (#184); o magnetómetro não, que
-            // no sentido das linhas vai o erro de rumo
-            towards: isLineSurvey(sensor.type)
-              ? null
-              : cellTransits({
-                  bases: n.bases,
-                  zones,
-                  manual: manualFor(
-                    { ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} },
-                    layoutNow(1),
-                  ).map,
-                  vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
-                  defaultRadiusM: zoneRadiusM,
-                  speed,
-                  cells: activeCells,
-                  cellIds: activeCellIds,
-                }),
-          }),
-          calibrationFor(params, sensor.type),
-          { speed, lineChangeS },
-        )
-      : ring
-        ? { error: 'invalid-ring' }
-        : null
+    valid && planRing && cellsError
+      ? cellsError
+      : valid && planRing
+        ? withCalibration(
+            planArea(planRing, activeCells, {
+              ...planOpts,
+              holes: planHoles,
+              cellHoles: activeCellHoles,
+              cellSideM: tileSide,
+              // cada bloco do lado da sua base (#184); o magnetómetro não, que
+              // no sentido das linhas vai o erro de rumo
+              towards: isLineSurvey(sensor.type)
+                ? null
+                : cellTransits({
+                    bases: n.bases,
+                    zones,
+                    manual: manualFor(
+                      { ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} },
+                      layoutNow(1),
+                    ).map,
+                    vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
+                    defaultRadiusM: zoneRadiusM,
+                    speed,
+                    cells: activeCells,
+                    cellIds: activeCellIds,
+                  }),
+            }),
+            calibrationFor(params, sensor.type),
+            { speed, lineChangeS },
+          )
+        : ring
+          ? { error: 'invalid-ring' }
+          : null
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
   // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
   let blockLengthM = null

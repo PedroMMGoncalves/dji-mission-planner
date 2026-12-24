@@ -25,7 +25,7 @@ import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
 import { batteryMosaic, slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
 import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
 import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
-import { NO_LAYOUT, disabledFor, followArea } from '../mission/splitChoices.js'
+import { NO_LAYOUT, cellSplitError, disabledFor, followArea } from '../mission/splitChoices.js'
 import {
   parseAreaFile,
   reprojectParts,
@@ -757,6 +757,11 @@ export function useAreaGeometry({
   const activeCells = active?.cells ?? null
   const activeCellIds = active?.ids ?? null
   const activeCellHoles = active?.holes ?? null
+  // a divisão em células sem nenhuma para voar: o plano não sai (#194)
+  const cellsError = useMemo(
+    () => cellSplitError({ gridCells, mosaic: tilesResult?.mosaic, cells: activeCells }),
+    [gridCells, tilesResult, activeCells],
+  )
 
   // Direção de referência: orientação do bloco (âncora) ou aresta mais longa
   const refAzimuth = useMemo(() => {
@@ -1118,6 +1123,7 @@ export function useAreaGeometry({
     activeCells,
     activeCellIds,
     activeCellHoles,
+    cellsError,
     refAzimuth,
     undoEdit,
     applySettings,

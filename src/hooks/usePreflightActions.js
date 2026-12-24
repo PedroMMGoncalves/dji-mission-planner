@@ -75,6 +75,8 @@ export function usePreflightActions({
           onClick: () => geom.applySettings({ slackPct: p.pct }, () => {}),
         }
       }
+      case 'restore-cells':
+        return { label: t('preflight.act.restoreCells'), onClick: geom.restoreAllTiles }
       case 'split-blocks':
         return {
           label: t('preflight.act.splitBlocks'),

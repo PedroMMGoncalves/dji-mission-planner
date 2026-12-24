@@ -99,6 +99,22 @@ export function disabledFor(st, now) {
 }
 
 /**
+ * Porque é que a divisão em células não dá voo nenhum, ou null (#194): sem
+ * isto o plano caía na área inteira, num só voo, e saía sem bloqueio. O código
+ * é o erro do plano e o do bloqueio do preflight.
+ * @param {{gridCells?: any[]|null, mosaic?: {error?: string, count?: number}|null,
+ *   cells?: any[]|null}} s `mosaic`: o resultado do mosaico, null sem ele;
+ *   `cells`: as células activas
+ * @returns {{error: 'cells-too-many'|'cells-failed'|'cells-all-off', count?: number}|null}
+ */
+export function cellSplitError({ gridCells = null, mosaic = null, cells = null }) {
+  if (gridCells || !mosaic) return null
+  if (mosaic.error === 'too-many-cells') return { error: 'cells-too-many', count: mosaic.count }
+  if (mosaic.error) return { error: 'cells-failed' }
+  return cells?.length ? null : { error: 'cells-all-off' }
+}
+
+/**
  * A disposição a gravar com as escolhas: a chave, o contorno e só as células
  * escolhidas (`ids`). undefined sem escolhas, ou com escolhas que ainda não
  * têm disposição.

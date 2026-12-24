@@ -48,6 +48,10 @@ export default {
     pt: 'Apertar as linhas para {s} m ({cost})',
     en: 'Tighten the lines to {s} m ({cost})',
   },
+  'preflight.act.restoreCells': {
+    pt: 'Reactivar todas as células',
+    en: 'Re-enable all cells',
+  },
   'preflight.act.splitBlocks': {
     pt: 'Mudar a divisão para «Blocos»',
     en: 'Change the split to “Blocks”',
@@ -80,6 +84,18 @@ export default {
   'preflight.plan-error': {
     pt: 'O plano tem um erro: {error} Corrija-o antes de exportar.',
     en: 'The plan has an error: {error} Fix it before exporting.',
+  },
+  'preflight.cells-all-off': {
+    pt: 'Todas as células da divisão estão desligadas: não há nenhum voo a exportar. Reactive as que quer voar no mapa, ou todas.',
+    en: 'Every cell of the split is disabled: there is no flight to export. Re-enable the ones to fly on the map, or all of them.',
+  },
+  'preflight.cells-too-many': {
+    pt: 'A divisão dá demasiadas células ({n}, máximo 400) e não sai nenhum voo. Aumente o lado do quadrado ou, em «Bateria», o tempo útil por voo ou o «Lado máx. (VLOS)».',
+    en: 'The split gives too many cells ({n}, maximum 400) and no flight comes out. Increase the square side or, in “Battery”, the usable time per flight or the “Max. side (VLOS)”.',
+  },
+  'preflight.cells-failed': {
+    pt: 'A área não se conseguiu dividir em células e não sai nenhum voo. Mude o lado do quadrado, a orientação ou o tempo útil por voo, ou escolha outra divisão.',
+    en: 'The area could not be split into cells and no flight comes out. Change the square side, the orientation or the usable time per flight, or choose another split.',
   },
   'preflight.photo-pass-unverified': {
     pt: 'Foto por waypoint sem paragem: ainda não foi confirmado em voo que o Pilot 2 dispara ao passar pelo ponto. Confira o número de fotos no primeiro voo, ou escolha «Paragem nos waypoints: Em todos».',
