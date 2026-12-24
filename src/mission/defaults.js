@@ -48,8 +48,8 @@ export const DEFAULT_PARAMS = {
   magMinSourceM: 100, // a fonte mais pequena que interessa (m)
   magStrikeOn: false, // a direcção das estruturas é conhecida
   magStrikeDeg: 0, // direcção das estruturas geológicas (0–179°)
-  // linhas de controlo a cada N espaçamentos (0 = sem elas); 8 por omissão,
-  // dentro dos 5 a 10 da regra prática (#134)
+  // linhas de controlo a cada N espaçamentos (0 = sem elas); 5 por omissão,
+  // dentro dos 5 a 10 da regra prática (#134, #180)
   magControlEvery: 5,
   // linhas repetidas entre voos vizinhos: uma, para os voos do mesmo bloco
   // ficarem ligados no nivelamento (#142)

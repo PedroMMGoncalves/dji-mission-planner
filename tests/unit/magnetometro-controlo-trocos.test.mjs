@@ -1,11 +1,15 @@
 /**
- * Os troços de controlo do magnetómetro na mesma coluna (#198):
- * waypoints repetidos, que bloqueiam a exportação.
+ * Os troços de controlo do magnetómetro na mesma coluna (#198) e os menores da
+ * revisão da divisão (#199): waypoints repetidos, que bloqueiam a exportação,
+ * linhas do bordo com menos de dois cruzamentos por centímetros, linhas
+ * repetidas a mais, e a base com que o corte conta o trânsito.
  */
 import { describe, expect, test } from 'vitest'
-import { flightGroups, lineTable } from '../../src/mission/magnetometer.js'
+import { layoutBlocks } from '../../src/mission/baseLayout.js'
+import { stripBlocks } from '../../src/mission/magBlocks.js'
+import { controlCrossings, flightGroups, lineTable } from '../../src/mission/magnetometer.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
-import { joinControls, shortDistM } from '../../src/utils/geo.js'
+import { flightBase, joinControls, shortDistM } from '../../src/utils/geo.js'
 
 const LAT = 39
 const KX = 111320 * Math.cos((LAT * Math.PI) / 180)
@@ -139,5 +143,102 @@ describe('#198: troços de controlo na mesma coluna', () => {
     expect(joinControls([at(0, 0, 102), at(0, 106, 300)], { ...o, barrier: zone })).toHaveLength(2)
     // encostado à zona, sem a atravessar
     expect(joinControls([at(0, 0, 60), at(0, 50, 102)], { ...o, barrier: zone })).toHaveLength(1)
+  })
+})
+
+describe('#199: menores da revisão da divisão', () => {
+  test('linhas norte-sul: a do bordo tem os dois cruzamentos', () => {
+    const r = survey(rect(1520, 2520), { params: { angle: 0 } })
+    const t = lineTable(r.planOk, { blocks: r.blocks, overshootM: r.params.overshoot })
+    expect(controlCrossings(t).under).toBe(0)
+    // e os troços crescem só 1 m para cada lado: 11 m, em vez de 10
+    const ties = r.planOk.lines.slice(r.planOk.tieStartLine)
+    const longest = Math.max(...ties.map((s) => shortDistM(s[0], s[1])))
+    expect(longest).toBeLessThan(1520 + 2 * (r.params.overshoot + 11))
+  })
+
+  test('um voo que não cabe na bateria leva só a sua linha', () => {
+    // linhas de 1500 m e depois de 9 km, que sozinhas já passam dos 30 min
+    const L = [
+      [0, 0],
+      [1500, 0],
+      [1500, 500],
+      [9000, 500],
+      [9000, 800],
+      [0, 800],
+    ]
+    const r = survey(L, { mode: 'lines' })
+    const over = r.blocks.filter((b) => b.timeS + b.selfTransitS + b.overheadS > r.usableS)
+    expect(over.length).toBeGreaterThan(0)
+    for (const b of over) expect(b.lines).toHaveLength(1)
+  })
+
+  test('a ligação entre faixas só repete uma linha se ela ligar voos', () => {
+    // a primeira faixa cabe num voo; nas outras, cada linha enche um voo e
+    // nenhuma repetição as liga todas
+    const lines = []
+    const strips = [
+      [0, 200],
+      [600, 2200],
+      [4000, 2200],
+      [7500, 2200],
+    ].map(([x, len]) => {
+      const from = lines.length
+      for (let k = 0; k < 3; k++) lines.push([ll([x, 50 * k]), ll([x + len, 50 * k])])
+      return { lines: [from, from + 1, from + 2], ties: [] }
+    })
+    const cut = (batteryMin) =>
+      stripBlocks(
+        { lines, strips },
+        {
+          batteryMin,
+          speed: 10,
+          spacingM: 50,
+          overshootM: 20,
+          lineChangeS: 41,
+          overheadS: 0,
+          overlapLines: 1,
+          tiePerBlock: true,
+        },
+      )
+    const flown = (blocks) => blocks.map((b) => b.lines.map((l) => lines.indexOf(l)))
+    // antes: mais três voos, só com linhas repetidas, e duas vezes a mesma
+    expect(flown(cut(7))).toEqual([[0, 1, 2], [3], [4], [5], [6], [7], [8], [9], [10], [11]])
+    // com bateria para isso, a segunda faixa repete a linha que a liga à primeira
+    expect(flown(cut(10))[1]).toEqual([0, 3])
+  })
+
+  test('o corte conta o trânsito da base que fica com o voo', () => {
+    // a do centro do voo é B, mas é de A que o ponto mais afastado fica mais perto
+    const flight = [
+      [ll([0, 0]), ll([100, 0])],
+      [ll([100, 50]), ll([0, 50])],
+      [ll([0, 100]), ll([1500, 100])],
+    ]
+    const zones = basesOf([
+      [900, 400],
+      [300, 0],
+    ]).map((b) => ({ point: b.point, radiusM: 100 }))
+    expect(flightBase(flight, zones)).toBe(zones[0])
+    // um raio maior também conta
+    expect(flightBase(flight, [{ ...zones[0], radiusM: 700 }, zones[1]])).toBe(zones[1])
+    expect(flightBase(flight, [])).toBeNull()
+
+    const bases = [
+      [0, 0],
+      [1500, 1500],
+    ]
+    const r = survey(rect(1500, 1500), { min: 20, bases })
+    const layout = layoutBlocks({
+      blocks: r.blocks,
+      bases: basesOf(bases),
+      vlosM: 1000,
+      defaultRadiusM: 100,
+      speed: 10,
+    })
+    for (const b of r.blocks) {
+      const total = b.timeS + layout.byBlock[b.id].transitS + b.overheadS
+      expect(total).toBeLessThanOrEqual(r.usableS + 1)
+    }
   })
 })

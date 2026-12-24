@@ -13,6 +13,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   menos, voam-se num só. Acontecia em «Blocos» com 80 m ou mais entre linhas, e com
   60 m a 10 m/s; com 25 e 50 m, parte de um troço voava-se duas vezes.
 
+### Corrigido (magnetómetro: menores da revisão, #199)
+
+- **Sem o aviso falso de linhas com menos de dois cruzamentos** em rectângulos com
+  as linhas a norte: os troços de controlo passam 11 m para lá da última linha, em
+  vez de 10.
+- **O corte conta o trânsito da base que fica com o voo**, a mesma do preflight. Com
+  várias bases podia contar outra, e o voo passava do tempo útil.
+- Um voo que não cabe na bateria leva só a sua linha, sem repetidas nem controlo a
+  mais; e a ligação entre blocos já não repete linhas que não ligam nada.
+- O guia dizia controlo a cada 8 espaçamentos por omissão; são 5.
+
 ### Corrigido (revisão da divisão da missão, #190, #195, #196)
 
 - **Obstáculos estreitos entre a base e o bloco.** O trânsito verificava-se de 20 em

@@ -221,35 +221,55 @@ export function lineCalibrationsS(perWaypoint, speed, from = 0, to = Infinity) {
  */
 /**
  * Trânsito de um voo fora da rota (m): da base ao início da primeira linha
- * e do fim da última de volta à base. A base é a mais próxima do centro do
- * voo, entre as marcadas; sem bases, o próprio centro (a base a meio do
- * voo, que é onde costuma ficar; #94).
+ * e do fim da última de volta à base. A base é, entre as marcadas, a que
+ * depois fica com o voo (flightBase); sem bases, o próprio centro (a base a
+ * meio do voo, que é onde costuma ficar; #94).
  * @param {number[][][]} lines linhas do voo, pela ordem de voo
- * @param {number[][]|null} [basePoints] bases marcadas [lon, lat]
+ * @param {Array<number[]|{point: number[], radiusM: number}|null>|null} [bases] as
+ *   bases marcadas: [lon, lat], ou com o raio da zona (measuredBases)
  * @returns {number}
  */
-export function selfTransitM(lines, basePoints = null) {
+export function selfTransitM(lines, bases = null) {
   if (!Array.isArray(lines) || lines.length === 0) return 0
+  const last = lines[lines.length - 1]
+  const there = (p) => shortDistM(p, lines[0][0]) + shortDistM(last[last.length - 1], p)
+  const base = flightBase(lines, bases)
+  if (base) return there(base.point)
   let lon = 0
   let lat = 0
   for (const s of lines) {
     lon += s[0][0] + s[s.length - 1][0]
     lat += s[0][1] + s[s.length - 1][1]
   }
-  const c = [lon / (2 * lines.length), lat / (2 * lines.length)]
-  const d = shortDistM
-  let base = c
+  return there([lon / (2 * lines.length), lat / (2 * lines.length)])
+}
+
+/**
+ * A base de um voo entre as marcadas: a que tem o ponto mais afastado do voo
+ * mais perto, com o raio da zona, como a disposição das bases escolhe
+ * (assignBlocksToBases). Pelo centro do voo, o corte contava por vezes uma base
+ * e o preflight outra, e o voo passava do tempo útil (#199). Null sem bases.
+ * @param {number[][][]} lines
+ * @param {Array<number[]|{point: number[], radiusM: number}|null>|null} bases
+ * @returns {{point: number[], radiusM: number}|null}
+ */
+export function flightBase(lines, bases) {
+  const list = (bases ?? []).flatMap((b) =>
+    Array.isArray(b) ? [{ point: b, radiusM: 0 }] : Array.isArray(b?.point) ? [b] : [],
+  )
+  if (list.length < 2) return list[0] ?? null
+  let base = null
   let best = Infinity
-  for (const p of basePoints ?? []) {
-    if (!Array.isArray(p)) continue
-    const k = d(c, p)
-    if (k < best) {
-      best = k
-      base = p
+  for (const b of list) {
+    let far = 0
+    for (const s of lines)
+      far = Math.max(far, shortDistM(b.point, s[0]), shortDistM(b.point, s[s.length - 1]))
+    if (far + b.radiusM < best) {
+      best = far + b.radiusM
+      base = b
     }
   }
-  const last = lines[lines.length - 1]
-  return d(base, lines[0][0]) + d(last[last.length - 1], base)
+  return base
 }
 
 /**
@@ -558,7 +578,7 @@ export function cellTimeCoeffs({
   const b = 2 / v + turnS / s + (2 * o) / (s * v)
   const c = turnS
   if (Number.isFinite(tieEveryM) && tieEveryM > 0) {
-    const e = 2 * o + 2 * CONTROL_END_MARGIN_M
+    const e = 2 * o + 2 * CONTROL_PAD_M
     return {
       a,
       b,
@@ -991,6 +1011,12 @@ function startAwayFrom(p, seg, overshootM) {
   const [[x0, y0], [x1, y1]] = seg
   return [[x0 + (x1 - x0) * by, y0 + (y1 - y0) * by], seg[1]]
 }
+
+/** Quanto o troço útil de um troço de controlo passa para lá da primeira e da
+ * última linha que cruza (m): os 10 m do processamento e mais 1. À justa, a
+ * passagem de graus a metros tirava-lhes centímetros, e a linha do bordo ficava
+ * com menos de dois cruzamentos (#199). */
+export const CONTROL_PAD_M = CONTROL_END_MARGIN_M + 1
 
 /**
  * Troços de controlo adicionais (#91). As fiadas de controlo, centradas na
@@ -1577,7 +1603,7 @@ export function generateFlightLines(ring, options) {
     })
     // Com linhas de controlo a intervalos (#91, #102), cada troço é o que o
     // processamento aceita: cruza duas linhas ou mais, o seu troço útil
-    // passa CONTROL_END_MARGIN_M para lá da primeira e da última linha que
+    // passa CONTROL_PAD_M para lá da primeira e da última linha que
     // cruza (a janela do ajuste no cruzamento), e tem CONTROL_MIN_M ou mais.
     // Os que não cruzam duas linhas não se voam. Sobre as linhas que ficam
     // com menos de dois cruzamentos acrescentam-se troços (extraControlColumns).
@@ -1586,7 +1612,7 @@ export function generateFlightLines(ring, options) {
       const stepY = Math.abs(rows[1][0] - rows[0][0])
       const perM = 1 / metersPerDegLon(midLatRot)
       const mX = CONTROL_END_MARGIN_M * perM
-      const dyM = CONTROL_END_MARGIN_M / M_PER_DEG_LAT
+      const dyM = CONTROL_PAD_M / M_PER_DEG_LAT
       const minLenY = CONTROL_MIN_M / M_PER_DEG_LAT
       // os intervalos de y que cada anel a evitar ocupa na coluna x
       const keepRings = (keepOut ?? [])
@@ -2298,6 +2324,9 @@ export function splitIntoBlocks(plan, options) {
     // raio da zona de descolagem: o preflight conta o trânsito do pior ponto
     // dela, e o corte tem de o deixar caber (#144)
     baseRadiusM = 0,
+    // as mesmas bases com o raio efectivo da zona de cada uma (measuredBases),
+    // as que o preflight usa; sem elas, basePoints com baseRadiusM (#199)
+    baseZones = null,
     // um só voo leva o controlo cortado, e não o do plano inteiro: é uma
     // faixa de uma missão maior (stripBlocks, #141)
     clipSingle = false,
@@ -2402,7 +2431,7 @@ export function splitIntoBlocks(plan, options) {
           if (t != null) ts.push(t)
         }
         return {
-          ...(cut ? clipFrom({ ...cut, ts }, CONTROL_END_MARGIN_M, CONTROL_MIN_M) : null),
+          ...(cut ? clipFrom({ ...cut, ts }, CONTROL_PAD_M, CONTROL_MIN_M) : null),
           planLine: tieFrom + k,
         }
       })
@@ -2450,13 +2479,17 @@ export function splitIntoBlocks(plan, options) {
   const exact = measured && mode === 'battery' && repeats
   // Com o trânsito: o voo acaba no controlo ou na linha de referência, e não
   // na última linha do levantamento (#144).
-  const zoneS = basePoints?.length ? (2 * Math.max(0, baseRadiusM)) / v : 0
+  const zones = baseZones?.length
+    ? baseZones
+    : (basePoints ?? [])
+        .filter((p) => Array.isArray(p))
+        .map((point) => ({ point, radiusM: Math.max(0, baseRadiusM) }))
+  const transitOf = (all) =>
+    (selfTransitM(all, zones) + 2 * (flightBase(all, zones)?.radiusM ?? 0)) / v
   const flownS = (lines, max = Infinity) => {
     const all = [...lines, ...controlsFor(lines, { max }).map((c) => c.seg)]
     if (refSeg && !all.includes(refSeg)) all.push(refSeg)
-    return (
-      measuredLinesTimeS(all, { speed: v, lineChangeS }) + selfTransitM(all, basePoints) / v + zoneS
-    )
+    return measuredLinesTimeS(all, { speed: v, lineChangeS }) + transitOf(all)
   }
   // Quantos troços de controlo o voo com estas linhas pode levar dentro do
   // tempo útil: Infinity (todos), um número (com `reduce`: os que couberem,
@@ -2529,9 +2562,9 @@ export function splitIntoBlocks(plan, options) {
         const k = lone ? 1 : Math.min(nOverlap, prevSurvey.length - 1)
         let take = k > 0 ? prevSurvey.slice(-k) : []
         // #100: as linhas repetidas só entram se couberem com a linha nova
-        // (se nem a linha nova cabe sozinha, o voo já passa do tempo útil
-        // e as repetidas ficam, como foram pedidas)
-        if (exact && room([seg], transitFor(seg[0]), true) != null)
+        // (se nem a linha nova cabe sozinha, o voo já passa do tempo útil e
+        // vai só com ela, para passar o menos possível, #199)
+        if (exact)
           while (take.length > 0 && room([...take, seg], transitFor(take[0][0]), true) == null)
             take = take.slice(1)
         for (const s of take) {
@@ -2541,7 +2574,7 @@ export function splitIntoBlocks(plan, options) {
         }
         if (take.length > 0) cur.transitS = transitFor(take[0][0])
       }
-      if (exact) controls = room([...cur.lines, seg], cur.transitS, true) ?? Infinity
+      if (exact) controls = room([...cur.lines, seg], cur.transitS, true) ?? minControls
     }
     // (uma faixa isolada que exceda o orçamento entra sozinha no bloco)
     cur.lines.push(seg)
@@ -2574,7 +2607,7 @@ export function splitIntoBlocks(plan, options) {
           prev.lines.pop()
           prev.lengthM -= lenM
           prev.areaM2 -= coreM * spacingM
-          prev.maxControls = room(prev.lines, prev.transitS, true) ?? Infinity
+          prev.maxControls = room(prev.lines, prev.transitS, true) ?? minControls
           last.areaM2 += coreM * spacingM
         }
         last.lines.unshift(s)
@@ -2596,9 +2629,7 @@ export function splitIntoBlocks(plan, options) {
   // exportação escreve o voo em vez do plano (`clipped`)
   const wholeS =
     exact && ownTies && blocks.length === 1
-      ? measuredLinesTimeS(plan.lines, { speed: v, lineChangeS }) +
-        selfTransitM(plan.lines, basePoints) / v +
-        zoneS
+      ? measuredLinesTimeS(plan.lines, { speed: v, lineChangeS }) + transitOf(plan.lines)
       : 0
   const clipped = blocks.length === 1 && !clipSingle && wholeS > budget + refS
   if (ownTies && blocks.length === 1 && !clipSingle && !clipped) {
@@ -2618,10 +2649,7 @@ export function splitIntoBlocks(plan, options) {
       // não couberem, ficam os que se verificaram (#155)
       if (exact && refTie != null && blocks.length === 1) {
         const all = [...b.lines, ...controls.map((c) => c.seg)]
-        const s =
-          measuredLinesTimeS(all, { speed: v, lineChangeS }) +
-          selfTransitM(all, basePoints) / v +
-          zoneS
+        const s = measuredLinesTimeS(all, { speed: v, lineChangeS }) + transitOf(all)
         if (s > budget + refS - b.transitS) {
           controls = controlsFor(b.lines, { max })
           b.wholeRef = true
@@ -2682,7 +2710,7 @@ export function splitIntoBlocks(plan, options) {
       timeS: flightTimeS + b.transitS,
       // #94: o trânsito estimado na divisão e o tempo fixo de descolagem e
       // aterragem, para quem soma o que o voo gasta fora da rota
-      ...(exact ? { selfTransitS: selfTransitM(b.lines, basePoints) / v } : {}),
+      ...(exact ? { selfTransitS: selfTransitM(b.lines, zones) / v } : {}),
       // (também a calibração do IMU da L3, sem o modelo medido, #152)
       ...(exact || fixedS > 0 ? { overheadS: fixedS } : {}),
       ...extra,

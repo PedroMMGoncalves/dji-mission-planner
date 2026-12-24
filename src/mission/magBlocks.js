@@ -21,6 +21,7 @@ import {
   CONTROL_END_MARGIN_M,
   CONTROL_JOIN_M,
   CONTROL_MIN_M,
+  CONTROL_PAD_M,
   CONTROL_SAME_COLUMN_M,
   CONTROL_SEP_M,
   controlHits,
@@ -369,7 +370,7 @@ export function cutIntoStrips(
   const tail = CONTROL_MIN_M / 2 + o
   const added = []
   const addColumn = (u, wa, wb) => {
-    const pad = Math.max(CONTROL_END_MARGIN_M, (CONTROL_MIN_M - (wb - wa)) / 2)
+    const pad = Math.max(CONTROL_PAD_M, (CONTROL_MIN_M - (wb - wa)) / 2)
     columns.push({ x: u, ya: wa - pad, yb: wb + pad })
     added.push([at(u, wa - pad - o), at(u, wb + pad + o)])
   }
@@ -596,7 +597,8 @@ const laneW = (lanes, p) => lanes.find((l) => l.items.includes(p)).w
 
 /**
  * O que um corte dá ao nivelamento: os cruzamentos de cada linha com o
- * controlo do seu voo (até dois, que é o que conta) e as linhas repetidas.
+ * controlo do seu voo (até dois, que é o que conta, e a 10 m ou mais do
+ * extremo da linha) e as linhas repetidas.
  */
 function levelling(cut, overshootM) {
   let crossings = 0
@@ -611,7 +613,7 @@ function levelling(cut, overshootM) {
       seen.add(s)
       let n = 0
       for (const c of controls) {
-        n += controlHits(c, [s], overshootM)
+        n += controlHits(c, [s], overshootM + CONTROL_END_MARGIN_M)
         if (n >= 2) break
       }
       crossings += Math.min(2, n)
@@ -723,16 +725,30 @@ export function stripBlocks(plan, opts) {
   // Numa área estreita com as linhas em diagonal, cada linha cabe numa só
   // faixa e nada liga as faixas vizinhas: a de depois repete uma linha da
   // outra, a mais próxima, como a sobreposição entre voos (#155)
+  /** As linhas já experimentadas em cada faixa. */
+  const tried = new Set()
   if (opts.overlapLines > 0 && strips.length > 1 && plan.lines.length <= MAX_LINKED_LINES)
     for (let n = 1; n < strips.length; n++) {
-      const link = missingLink(plan, strips, out, opts.overshootM ?? 0)
+      const link = missingLink(plan, strips, out, opts.overshootM ?? 0, tried)
       if (!link) break
-      extra[link.strip][link.at].push(link.line)
-      cuts[link.strip] = cutStrip(strips[link.strip], link.strip)
-      out = numbered()
+      const { strip, at, line } = link
+      tried.add(`${strip}|${line}`)
+      const before = cuts[strip]
+      extra[strip][at].push(line)
+      cuts[strip] = cutStrip(strips[strip], strip)
+      const now = numbered()
+      // uma linha que não liga nada (faixas em que os voos já não cabem na
+      // bateria) não se repete para nada (#199)
+      if (groupsOf(plan, now, opts.overshootM ?? 0).length < link.groups) out = now
+      else {
+        extra[strip][at].pop()
+        cuts[strip] = before
+      }
     }
   return out.length ? out : null
 }
+
+const groupsOf = (plan, blocks, overshootM) => flightGroups(lineTable(plan, { blocks, overshootM }))
 
 /** Acima disto a ligação entre voos não se verifica (o preflight também não). */
 const MAX_LINKED_LINES = 8000
@@ -741,10 +757,11 @@ const MAX_LINKED_LINES = 8000
  * A linha que liga dois grupos de voos sem nada em comum (flightGroups): das
  * linhas de uma faixa de um grupo, a mais próxima da primeira ou da última
  * linha de uma faixa de outro, de preferência com CONTROL_MIN_M úteis.
- * Repete-a a faixa que se voa depois. Null com os voos todos ligados.
+ * Repete-a a faixa que se voa depois, uma vez só (`tried`: "faixa|linha").
+ * Null com os voos todos ligados, ou sem mais linhas para experimentar.
  */
-function missingLink(plan, strips, blocks, overshootM) {
-  const groups = flightGroups(lineTable(plan, { blocks, overshootM }))
+function missingLink(plan, strips, blocks, overshootM, tried) {
+  const groups = groupsOf(plan, blocks, overshootM)
   if (groups.length < 2) return null
   const first = new Set(groups[0])
   const inFirst = strips.map((_, k) =>
@@ -759,6 +776,7 @@ function missingLink(plan, strips, blocks, overshootM) {
     for (let e = 0; e < k; e++) {
       if (inFirst[e] === inFirst[k]) continue
       for (const line of strips[e].lines) {
+        if (tried.has(`${k}|${line}`)) continue
         const useful = shortDistM(...plan.lines[line]) - 2 * overshootM
         const penalty = useful >= CONTROL_MIN_M ? 0 : 1e6
         for (const [at, end] of [
@@ -766,7 +784,7 @@ function missingLink(plan, strips, blocks, overshootM) {
           ['last', later.lines[later.lines.length - 1]],
         ]) {
           const d = shortDistM(mid(line), mid(end)) + penalty
-          if (!best || d < best.d) best = { d, strip: k, line, at }
+          if (!best || d < best.d) best = { d, strip: k, line, at, groups: groups.length }
         }
       }
     }

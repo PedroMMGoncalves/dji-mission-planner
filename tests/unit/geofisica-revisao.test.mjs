@@ -164,11 +164,14 @@ describe('#141: dois cruzamentos por linha em qualquer forma', () => {
 })
 
 describe('#142: a ligação entre voos', () => {
-  const one = (o) => survey(rect(1000, 1000), { battery: 25, params: { altitude: 100, ...o } })
+  const one = (o, split = {}) =>
+    survey(rect(1000, 1000), { battery: 25, params: { altitude: 100, ...o }, split })
   it('com a sobreposição por omissão, um só grupo; sem ela, voos soltos', () => {
     expect(DEFAULT_PARAMS.magOverlapLines).toBe(1)
     expect(flightGroups(table(one({}))).length).toBe(1)
-    const loose = one({ magOverlapLines: 0 })
+    // (por «Linhas»: em «Blocos», o controlo dos limites liga os voos sempre que
+    // duas faixas não cortam na mesma linha)
+    const loose = one({ magOverlapLines: 0 }, { mode: 'lines' })
     expect(loose.blocks.length).toBeGreaterThan(1)
     expect(flightGroups(table(loose)).length).toBeGreaterThan(1)
   })

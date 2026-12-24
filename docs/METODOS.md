@@ -2533,9 +2533,11 @@ linha de controlo com pelo menos 100 m úteis e duas linhas cruzadas, e em
 cada cruzamento ajusta as leituras a menos de 10 m do ponto, nas duas
 passagens. Um troço de controlo que termine sobre a linha exterior não
 conta esse cruzamento. Por isso cada troço, no plano e em cada voo, vai do
-primeiro ao último cruzamento com o troço útil das linhas, mais 10 m, mais
-o prolongamento, de cada lado: o comprimento útil é $(n-1)\,s + 20$ m para
-$n$ linhas cruzadas. Se ficar abaixo de 100 m (duas linhas a 50 m), o troço
+primeiro ao último cruzamento com o troço útil das linhas, mais 11 m, mais
+o prolongamento, de cada lado: o comprimento útil é $(n-1)\,s + 22$ m para
+$n$ linhas cruzadas. São os 10 m do processamento e mais 1: numa área de alguns
+quilómetros, a convergência dos meridianos afasta as linhas norte-sul dezenas de
+centímetros, e com 10 m à justa a linha do bordo perdia cruzamentos (#199). Se ficar abaixo de 100 m (duas linhas a 50 m), o troço
 é alongado para os dois lados até aos 100 m úteis, sobre as linhas
 vizinhas. Um troço que cruze uma só linha, ou que não chegue aos 100 m
 dentro da linha de controlo do plano, não é voado.
@@ -2559,8 +2561,9 @@ gasta fora da rota tem três parcelas, que se tratam de forma diferente
 (#94). A descolagem, a subida, a descida e a aterragem são um tempo fixo
 (3,5 min por omissão) descontado ao tempo útil da bateria. O trânsito é a
 distância da base ao início da primeira linha mais a do fim da última de
-volta, à velocidade de cruzeiro (`selfTransitM`): a base é a mais próxima
-do centro do voo entre as marcadas, e sem bases é o próprio centro, que é
+volta, à velocidade de cruzeiro (`selfTransitM`): a base é, entre as
+marcadas, a que fica com o voo na disposição das bases, a de menor alcance no
+pior caso com o raio da zona (`flightBase`, #199), e sem bases é o próprio centro, que é
 onde a base costuma ficar; também é descontado ao tempo útil. O tempo no
 chão (2 min por omissão, a gravação do sensor antes de descolar) não gasta
 bateria e conta só para a duração do dia de campo. Os três valores saem de
@@ -2587,6 +2590,13 @@ linhas, repartidos ao longo delas, e nunca menos do que os necessários
 para dois cruzamentos por linha; só fica com uma linha se nem assim
 couber. O último voo não fica com uma só linha: recebe a última do voo
 anterior, ou repete-a.
+
+Uma linha que nem sozinha cabe no tempo útil voa-se sozinha, sem linhas
+repetidas nem controlo, para o voo passar do tempo o menos possível (#199). O
+corte não conhece as bases atribuídas à mão: a atribuição faz-se sobre os
+voos já cortados, e contar com ela mudava os voos a que se refere. Nesse
+caso o trânsito é o da base escolhida no resumo e no preflight, que avisa se o
+voo não couber.
 
 **Cruzamentos por linha.** O nivelamento quer dois cruzamentos por linha:
 um fixa o nível, o segundo dá a deriva ao longo da linha. O mínimo de 30 m
@@ -2695,7 +2705,8 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
 - *Faixas sem nada em comum (#155).* Numa área estreita com as linhas em
   diagonal, cada linha cabe inteira numa faixa e o limite não corta nenhuma.
   A faixa de depois repete a linha da outra mais próxima da sua primeira ou
-  última (`missingLink`), com a sobreposição entre voos ligada.
+  última (`missingLink`), com a sobreposição entre voos ligada. Cada linha
+  experimenta-se uma vez por faixa, e só fica se ligar voos (#199).
 - *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
   útil, como por «Linhas».
 
