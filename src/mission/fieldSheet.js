@@ -45,6 +45,7 @@ const viewOf = (v) => (v?.summary?.status === 'ok' ? v.summary : null)
  * @typedef {object} FieldFlight
  * @property {number} blockId
  * @property {string} flightLabel
+ * @property {number} order posição no dia (numeração do layoutBlocks)
  * @property {string|null} file      nome do KMZ
  * @property {number} flightS        tempo do voo no bloco
  * @property {number} transitS       ida e volta da zona, no pior caso
@@ -116,6 +117,7 @@ export function singleRouteSheet({
   const flight = {
     blockId: 1,
     flightLabel,
+    order: 1,
     file,
     flightS: fin(flightS) ? flightS : 0,
     transitS: fin(transitS) ? transitS : 0,
@@ -171,15 +173,18 @@ export function daySummary(sheets, { equipment = null, aircraftId = '', batteryI
 
 /**
  * A ordem dos voos do dia, para a folha A4 de cada base («10.º voo de 20 ·
- * antes I-9, depois K-11»): os voos das fichas, que vêm base a base pela
- * ordem dos rótulos e, em cada base, pela ordem de voo — a numeração do
- * layoutBlocks. Por rótulo do voo: a posição (1..total) e os voos antes e
+ * antes I-9, depois K-11»): os voos das fichas pela numeração do
+ * layoutBlocks (`order`), que põe primeiro a base da calibração do
+ * magnetómetro mesmo quando não é a primeira ficha (#195). Por rótulo do voo: a posição (1..total) e os voos antes e
  * depois (null no primeiro e no último).
  * @param {any[]} sheets
  * @returns {Map<string, {n: number, total: number, prev: string|null, next: string|null}>}
  */
 export function dayFlightOrder(sheets) {
-  const labels = (sheets ?? []).flatMap((s) => (s.flights ?? []).map((f) => f.flightLabel))
+  const labels = (sheets ?? [])
+    .flatMap((s) => s.flights ?? [])
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((f) => f.flightLabel)
   return new Map(
     labels.map((l, i) => [
       l,
@@ -293,6 +298,8 @@ export function baseFieldSheets({
         return {
           blockId: id,
           flightLabel: info.flightLabel || String(id),
+          // a posição no dia; um voo sem número fica no fim
+          order: fin(info.flight) ? info.flight : Number.MAX_SAFE_INTEGER,
           file: fileOf.get(id) ?? null,
           flightS,
           transitS,
