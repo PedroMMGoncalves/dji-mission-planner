@@ -32,7 +32,7 @@ import { pointCloudTurnM } from '../mission/pointCloud.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
   areaExportName,
-  flightFiles,
+  exportedFlightFiles,
   baseFolder,
   flightsArchiveName,
   selectFlights,
@@ -45,11 +45,11 @@ import {
   exportWPMLKmz,
   safeFileStem,
 } from '../utils/exporters.js'
-import { referenceElevation } from '../mission/reference.js'
+import { areaReference } from '../mission/reference.js'
 import {
   blockLayoutKey,
   blockReferences,
-  blockRing,
+  blockCells,
   cellTransits,
   computeZones,
   layoutBlocks,
@@ -419,12 +419,7 @@ export function useAreaMission({
   /* ---------------- Bases: atribuição, voos -------------------- */
   const layoutKey = blockLayoutKey({ tiles, gridCells, blocks })
   // as células da disposição, ou o contorno de cada bloco do corte da serpentina
-  const layoutCells = useMemo(() => {
-    if (cellLayout.cells) return cellLayout.cells
-    if (Array.isArray(blocks) && blocks.length)
-      return blocks.map((b) => ({ id: b.id, ring: blockRing(b) }))
-    return null
-  }, [cellLayout, blocks])
+  const layoutCells = useMemo(() => cellLayout.cells ?? blockCells(blocks), [cellLayout, blocks])
   const manualCarry = useMemo(
     () => carryManual(layoutKey, layoutCells),
     [carryManual, layoutKey, layoutCells],
@@ -503,23 +498,17 @@ export function useAreaMission({
   // Com bases, a zona: cada bloco na da sua base (a comum é a mais baixa,
   // para o 3D e o perfil) e uma rota única na da base de referência — a
   // cota mínima da zona, o lado seguro (takeoffZones.js).
-  const reference = useMemo(() => {
-    if (typeof elevationAt !== 'function' || !planOk?.waypoints?.length) return null
-    const area = referenceElevation({ elevationAt, basePoint: null, waypoints: planOk.waypoints })
-    if (blockRefs) return { ...area, elev: blockRefs.common, source: 'bases', baseOutside: false }
-    if (refBase) {
-      const z = zones[refBase.id]
-      if (z && !z.error)
-        return { ...area, elev: z.refElev, source: 'base', baseOutside: false, zone: z }
-      // fora do relevo: a mínima da área, e o aviso de sempre
-      return referenceElevation({
+  const reference = useMemo(
+    () =>
+      areaReference({
         elevationAt,
-        basePoint: refBase.point,
-        waypoints: planOk.waypoints,
-      })
-    }
-    return area
-  }, [elevationAt, planOk, blockRefs, refBase, zones])
+        waypoints: planOk?.waypoints ?? null,
+        blockRefs,
+        refBase,
+        zones,
+      }),
+    [elevationAt, planOk, blockRefs, refBase, zones],
+  )
 
   /* ------------- Terrain follow: alturas por waypoint ----------------- */
   const terrainResult = useMemo(
@@ -632,8 +621,8 @@ export function useAreaMission({
   })
   const flightFileList = useMemo(
     () =>
-      blocks && blocks.length > 1
-        ? flightFiles({
+      blocks?.length
+        ? exportedFlightFiles({
             baseName: exportBaseName,
             blockIds: blocks.map((b) => b.id),
             layout: baseLayout,

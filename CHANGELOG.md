@@ -23,6 +23,21 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - Um voo que não cabe na bateria leva só a sua linha, sem repetidas nem controlo a
   mais; e a ligação entre blocos já não repete linhas que não ligam nada.
 - O guia dizia controlo a cada 8 espaçamentos por omissão; são 5.
+### Corrigido (bases e fichas, #202)
+
+- **«Propor bases» respeita o máximo de voos por base** quando já há uma base
+  marcada. Os blocos que ela já via ficam nela; antes, os mais perto de uma base nova
+  passavam para essa. Se uma base marcada tiver mais voos do que o máximo, a proposta
+  não lhe tira blocos e di-lo.
+- **Dupla grelha com «Linhas»: uma base atribuída à mão já não alastra** a voos
+  sem linhas em comum quando o corte muda. O projecto passa a gravar as linhas dos voos
+  atribuídos; os ficheiros anteriores abrem como antes.
+- **Ficha de campo com o nome do ficheiro** também quando a divisão dá um só voo.
+- **RTH da ficha igual ao do ficheiro**: um arredondamento somava-lhe 1 m em alguns
+  voos.
+- As ferramentas que planeiam a partir do projecto gravado (`planFromProject.js`)
+  refazem a grelha da âncora e dão as alturas de cada voo na cota da sua base,
+  como a aplicação.
 
 ### Corrigido (revisão da divisão da missão, #190, #195, #196)
 

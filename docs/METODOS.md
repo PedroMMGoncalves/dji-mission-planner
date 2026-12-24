@@ -713,7 +713,12 @@ gulosa de `proposeBases` só sobre os blocos que nenhuma base vê inteiros
 (as bases do operador não se mexem), com o máximo de voos por base da
 Configuração (0 = sem limite); as bases novas recebem os rótulos livres
 pela ordem do primeiro bloco que servem, e os seus blocos ficam-lhes
-atribuídos. Voos: base a base pela ordem dos
+atribuídos. Com um máximo, os blocos que uma base do operador já via ficam
+nela: os que estão mais perto de uma base nova atribuem-se-lhe à mão, e só
+esses (#202; antes passavam para a nova, por cima do máximo, em 66 de 185
+propostas ensaiadas). Uma base do operador que tenha mais voos do que o
+máximo continua com eles, e a proposta di-lo (`overLimit`). Sem máximo, cada
+bloco vai para a base que o vê mais de perto. Voos: base a base pela ordem dos
 rótulos e, em cada base, pela ordem do mosaico: A-1, A-2, B-3.
 
 «Atribuir blocos a esta base» é manual: o botão da base (ou o clique no seu
@@ -847,14 +852,30 @@ regra:
    cartão 5 (Bases e segurança) diz «N atribuições manuais não passaram para o novo
    mosaico» até o operador o dispensar ou o mosaico mudar de novo.
 
-Vale para o mosaico e a grelha da âncora (células) e para o corte da
-serpentina por área (o invólucro de cada bloco). Sobreposições por
+Entre dois cortes por linhas («Linhas», por área ou em blocos do
+magnetómetro) a regra 2 conta as linhas em comum e não a área (#202,
+`matchLines`): o voo novo herda do antigo que voava pelo menos metade do
+comprimento das suas linhas. Os contornos destes voos sobrepõem-se, e na dupla
+grelha a atribuição alastrava a voos da outra grelha. Uma linha antiga vale
+pela faixa de um espaçamento à volta dela, para o espaçamento e o ângulo
+poderem mudar; com duas grelhas no corte novo só contam as linhas da mesma
+direcção (±45°), e a passagem nadir, que repete as linhas da primeira, só conta
+consigo. Em 40 áreas de várias formas, com a velocidade, a bateria, o ângulo
+ou o espaçamento mudados (8 805 atribuições), as que iam parar a voos com menos
+de 40 % das linhas do voo de partida passaram de 6 708 a zero, e as certas de
+5 853 a 6 655. Perdem-se mais quando o ângulo muda 30° (1 149 em 1 761, eram
+1 056), que antes passavam para voos de outras linhas; contam-se como as outras
+(regra 4).
+
+Os contornos valem para o mosaico e a grelha da âncora (células), entre um
+mosaico e um corte por linhas, e para os projectos gravados sem as linhas. Sobreposições por
 Sutherland–Hodgman num plano local em metros quando uma das células é
 convexa (quase sempre: quadrados), turf.intersect nas outras; ~150 células
 todas atribuídas em poucos milissegundos.
 
 As escolhas ficam sempre guardadas na disposição em que o operador as fez
-(`src/mission/splitChoices.js`, #192): `key`, as células `{id, ring}` e o
+(`src/mission/splitChoices.js`, #192): `key`, as células `{id, ring}` (num
+corte por linhas também `lines`, os extremos de cada linha, e `nadirFrom`) e o
 contorno da área. As da divisão de agora calculam-se dela, numa só passagem,
 e nunca a substituem; passar de disposição em disposição somava o erro de
 cada passagem. Assim, voltar à divisão de partida repõe as escolhas exactas,

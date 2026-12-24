@@ -546,6 +546,23 @@ export function gridFromAnchor(center, lengthM, widthM, orientationDeg, cols, ro
   }
 }
 
+/**
+ * A área de uma âncora: o rectângulo, ou a grelha com as suas células (null com
+ * uma só). null sem centro ou sem lados.
+ * @param {any} anchor
+ * @returns {{ring: number[][], cells: number[][][]|null}|null}
+ */
+export function anchorArea(anchor) {
+  const { center, length, width, orientation } = anchor ?? {}
+  if (!center || !(length > 0) || !(width > 0)) return null
+  const cols = Math.max(1, Math.round(anchor.cols))
+  const rows = Math.max(1, Math.round(anchor.rows))
+  if (!(cols * rows > 1))
+    return { ring: rectangleFromAnchor(center, length, width, orientation), cells: null }
+  const grid = gridFromAnchor(center, length, width, orientation, cols, rows)
+  return { ring: grid.outline, cells: grid.cells }
+}
+
 const MAX_TILES = 400 // trava contra mosaicos com células minúsculas
 
 /**

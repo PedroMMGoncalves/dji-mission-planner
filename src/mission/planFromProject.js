@@ -8,9 +8,8 @@
  * o App faz o mesmo em useAreaGeometry e useAreaMission, memo a memo, com
  * os mesmos módulos (M3-T9).
  *
- * Fora do âmbito, por serem da interface: a tradução das células
- * desactivadas de um mosaico antigo (mosaicLegacy.js) e as atribuições
- * manuais de blocos a bases (blockBase), que não mudam o plano.
+ * Fora do âmbito, por ser da interface: a tradução das células desactivadas
+ * de um mosaico antigo (mosaicLegacy.js).
  */
 import {
   AIRCRAFT,
@@ -30,7 +29,10 @@ import {
   withCalibration,
 } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
+import { nearestBase } from './bases.js'
+import { areaReference } from './reference.js'
 import {
+  anchorArea,
   computeFootprint,
   computeGSD,
   lidarPasses,
@@ -43,17 +45,21 @@ import {
 } from '../utils/geo.js'
 import { planArea } from './areaPlan.js'
 import {
+  blockCells,
   blockLayoutKey,
+  blockReferences,
   cellFitsBattery,
   cellTransits,
+  computeZones,
+  layoutBlocks,
   measuredBases,
   squareSideWithBaseTransit,
 } from './baseLayout.js'
-import { DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
+import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
 import { blockLengthFor, cutIntoStrips, longestStripFor } from './magBlocks.js'
 import { triggerInterval } from './triggerInterval.js'
-import { DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
+import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
 import { buildSquareMosaic, mosaicOrientationForLines } from './squareMosaic.js'
@@ -65,16 +71,29 @@ import { NO_LAYOUT, cellSplitError, disabledFor, manualFor } from './splitChoice
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
- * @param {{zoneRadiusM?: number, vlosM?: number|null, terrain?: any, zones?: Record<string, any>}} [opts] raio da zona de descolagem do
+ * @param {{zoneRadiusM?: number, zoneMaxReliefM?: number, vlosM?: number|null, terrain?: any,
+ *   zones?: Record<string, any>|null}} [opts] raio da zona de descolagem do
  *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
  *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica); `terrain`, o relevo: com o seguimento de
  *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no; `zones`, as zonas das
- *   bases já medidas sobre ele (computeZones)
+ *   bases já medidas sobre ele (computeZones); sem elas, medem-se aqui, com
+ *   `zoneRadiusM` e `zoneMaxReliefM`
  */
 export function planMissionFromProject(
   n,
-  { zoneRadiusM = DEFAULT_ZONE_RADIUS_M, vlosM = null, terrain = null, zones = {} } = {},
+  {
+    zoneRadiusM = DEFAULT_ZONE_RADIUS_M,
+    zoneMaxReliefM = DEFAULT_MAX_RELIEF_M,
+    vlosM = null,
+    terrain = null,
+    zones: measured = null,
+  } = {},
 ) {
+  const bases = n.bases ?? []
+  const elevationAt = typeof terrain?.elevationAt === 'function' ? terrain.elevationAt : null
+  const zones =
+    measured ??
+    computeZones(bases, { elevationAt, radiusM: zoneRadiusM, maxReliefM: zoneMaxReliefM })
   const drone = n.drone ?? { ...DEFAULT_SELECTION }
   const aircraft = AIRCRAFT[drone.aircraftId]
   const payload = PAYLOADS[drone.payloadId]
@@ -126,8 +145,15 @@ export function planMissionFromProject(
       ? usefulMin
       : batteryMinFor(aircraft, drone.payloadId, n.batteryByCombo ?? {})
   const reservePct = Number.isFinite(split.reservePct) ? split.reservePct : 0
-  const ring = n.ring ?? null
-  const holes = Array.isArray(n.holes) ? n.holes : []
+  // as células de uma área da âncora não se gravam: refazem-se dela, com o
+  // contorno, como ao abrir o projecto (#202)
+  const savedCells = Array.isArray(n.cells) && n.cells.length ? n.cells : null
+  const anchored =
+    !savedCells && n.areaOrigin === 'anchor'
+      ? anchorArea({ ...DEFAULT_ANCHOR, ...(n.anchor ?? {}) })
+      : null
+  const ring = anchored?.ring ?? n.ring ?? null
+  const holes = !anchored && Array.isArray(n.holes) ? n.holes : []
   const valid = ring ? validateRing(ring, holes).valid : false
 
   /* --------- mosaico: manual ('tiles') ou dimensionado pela bateria --------- */
@@ -138,7 +164,7 @@ export function planMissionFromProject(
   // foto por waypoint com paragem em todos: uma paragem a cada intervalo
   const stopEveryM =
     params.waypointStops === 'all' && photoMode === 'waypoint' && intervalM > 0 ? intervalM : 0
-  const gridCells = Array.isArray(n.cells) && n.cells.length ? n.cells : null
+  const gridCells = savedCells ?? anchored?.cells ?? null
   // zonas a não sobrevoar (#86): planeia-se sobre a área sem elas, alargadas
   // da margem mais o prolongamento das linhas (noFly.js)
   const noFly = noFlyPlan(ring, holes, split, overshootM)
@@ -235,6 +261,9 @@ export function planMissionFromProject(
     { ...(n.disabledTilesLayout ?? NO_LAYOUT), disabled: new Set(n.disabledTiles ?? []) },
     layoutNow(0),
   )
+  // as atribuições manuais numa divisão (as células, ou os voos por linhas)
+  const manualOn = (layout) =>
+    manualFor({ ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} }, layout).map
   let activeCells = null
   let activeCellIds = null
   let activeCellHoles = null
@@ -266,12 +295,9 @@ export function planMissionFromProject(
               towards: isLineSurvey(sensor.type)
                 ? null
                 : cellTransits({
-                    bases: n.bases,
+                    bases,
                     zones,
-                    manual: manualFor(
-                      { ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} },
-                      layoutNow(1),
-                    ).map,
+                    manual: manualOn(layoutNow(1)),
                     vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
                     defaultRadiusM: zoneRadiusM,
                     speed,
@@ -364,18 +390,39 @@ export function planMissionFromProject(
         lineChangeS,
         overheadS,
         // o trânsito de cada voo, da base mais próxima (#94)
-        basePoints: (n.bases ?? []).map((b) => b.point),
+        basePoints: bases.map((b) => b.point),
         baseRadiusM: zoneRadiusM,
-        baseZones: measuredBases(n.bases, zones, zoneRadiusM),
+        baseZones: measuredBases(bases, zones, zoneRadiusM),
         reliefRoute,
         ...repeatsFor(params, sensor.type, plannedOk),
       })
     : null
+  // as alturas de cada voo são relativas à zona da sua base (#202)
+  const heightsFrom = () => {
+    const cells = tiles || gridCells ? layoutNow(1) : null
+    const layout = layoutBlocks({
+      blocks: cut,
+      bases,
+      zones,
+      manual: manualOn(
+        cells ?? { key: blockLayoutKey({ blocks: cut }), cells: blockCells(cut), ring },
+      ),
+      vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
+      defaultRadiusM: zoneRadiusM,
+      speed,
+      elevationAt,
+    })
+    const blockRefs = blockReferences(cut, layout)
+    const waypoints = plannedOk.waypoints
+    const refBase = bases.length ? nearestBase(bases, waypoints) : null
+    const reference = areaReference({ elevationAt, waypoints, blockRefs, refBase, zones })
+    return { refElev: reference?.elev ?? null, blockRefs: blockRefs?.refs ?? null }
+  }
   const terrainResult = reliefRoute
     ? planTerrainFollow(terrain, plannedOk, {
         ...follow,
         blocks: cut,
-        refElev: reliefRoute.refElev,
+        ...heightsFrom(),
         full: reliefRoute,
       })
     : null

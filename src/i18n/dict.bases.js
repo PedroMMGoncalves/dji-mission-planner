@@ -68,6 +68,10 @@ export default {
     pt: '{n} base(s) sem sítio com o rádio livre em 95 % de cada um dos seus blocos: ficou o melhor que havia (ver as bacias de visão e o preflight).',
     en: '{n} base(s) without a site with a clear radio link over 95 % of each of their blocks: the best available was used (see the viewsheds and the preflight).',
   },
+  'bases.proposedLimit': {
+    pt: 'Com mais de {max} voos por base: {bases}. A proposta não tira blocos às bases marcadas; atribua-os à mão a outra base ou marque mais uma.',
+    en: 'With more than {max} flights per base: {bases}. The proposal does not take blocks from bases already marked; assign them by hand to another base or mark one more.',
+  },
   'bases.maxPerBase': {
     pt: 'no máximo {n} voos por base',
     en: 'at most {n} flights per base',

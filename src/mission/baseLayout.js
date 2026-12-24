@@ -73,6 +73,30 @@ export function blockRing(block) {
   return convexHull(pts)
 }
 
+/** Coordenada a 1e-6 grau (0,1 m): os extremos das linhas gravam-se no projecto. */
+const round6 = (p) => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]
+
+/**
+ * Os voos de um corte por linhas como células da disposição (splitChoices.js):
+ * o contorno e os extremos das linhas, por onde as atribuições passam de um
+ * corte para outro (#202).
+ * @param {any[]|null|undefined} blocks
+ * @returns {Array<import('./cellCarryOver.js').Cell>|null}
+ */
+export function blockCells(blocks) {
+  if (!Array.isArray(blocks) || blocks.length === 0) return null
+  return blocks.map((b) => ({
+    id: b.id,
+    ring: blockRing(b),
+    ...(b.lines?.length
+      ? { lines: b.lines.map((l) => [round6(l[0]), round6(l[l.length - 1])]) }
+      : {}),
+    ...(b.lines?.length && Number.isInteger(b.nadirLineLocal)
+      ? { nadirFrom: b.nadirLineLocal }
+      : {}),
+  }))
+}
+
 /**
  * Zonas de descolagem das bases, por id (computeTakeoffZone): raio pedido
  * da base ou o do equipamento, desnível máximo do equipamento. Sem relevo
@@ -439,18 +463,49 @@ export function proposalTargets({
  * @property {number} outOfVlos       das quais com um bloco maior do que o VLOS
  * @property {number} poorSites       das quais num sítio que algum dos seus blocos não aceita
  *   (rádio livre em menos de SITE_RADIO_OK_FRAC do bloco): o melhor que havia
+ * @property {{max: number, labels: string[]}|null} overLimit bases que ficam com mais voos do
+ *   que o máximo: as do operador que já os tinham, porque a proposta não lhes tira blocos
  */
+
+/**
+ * As bases com mais voos do que o máximo por base, ou null (também sem máximo).
+ * @param {{bases: any[]}|null} layout layoutBlocks
+ * @param {number} max 0 = sem limite
+ */
+export function basesOverLimit(layout, max) {
+  if (!(max > 0)) return null
+  const labels = (layout?.bases ?? []).filter((b) => b.blockIds.length > max).map((b) => b.label)
+  return labels.length ? { max, labels } : null
+}
 
 /**
  * As bases propostas (proposeBases) juntas às do operador: recebem os
  * primeiros rótulos livres pela ordem do mosaico (a do primeiro bloco que
- * servem), e os seus blocos ficam atribuídos a elas — o limite de voos por
- * base vale assim também depois.
+ * servem), e os seus blocos ficam atribuídos a elas.
+ *
+ * Com um máximo de voos por base, os blocos que uma base do operador já via
+ * ficam nela (#202): os mais perto de uma base nova passavam para ela, por
+ * cima do máximo. Só se atribuem à mão os que mudariam; os outros continuam
+ * automáticos.
  * @param {{bases?: any[], manual?: Record<string, string>,
- *   proposal: import('./takeoffZones.js').ProposedBase[]}} args
+ *   proposal: import('./takeoffZones.js').ProposedBase[], blocks?: any[]|null,
+ *   zones?: Record<string, any>, vlosM?: number, defaultRadiusM?: number,
+ *   maxBlocksPerBase?: number, elevationAt?: ((lon: number, lat: number) => number|null)|null,
+ *   maxReliefM?: number}} args `elevationAt`, `maxReliefM`: para as zonas das bases novas
  * @returns {ProposalOutcome}
  */
-export function applyProposal({ bases = [], manual = {}, proposal }) {
+export function applyProposal({
+  bases = [],
+  manual = {},
+  proposal,
+  blocks = null,
+  zones = {},
+  vlosM = 0,
+  defaultRadiusM = DEFAULT_ZONE_RADIUS_M,
+  maxBlocksPerBase = 0,
+  elevationAt = null,
+  maxReliefM,
+}) {
   const list = [...(proposal ?? [])]
   list.sort((a, b) => Math.min(...a.blockIds) - Math.min(...b.blockIds))
   let next = bases ?? []
@@ -461,7 +516,34 @@ export function applyProposal({ bases = [], manual = {}, proposal }) {
     next = res.bases
     for (const id of p.blockIds) map[String(id)] = res.base.id
   }
+  let overLimit = null
+  if (maxBlocksPerBase > 0 && blocks?.length) {
+    const mine = new Set((bases ?? []).map((b) => b.id))
+    const added = next.filter((b) => !mine.has(b.id))
+    const at = (list, own, zoneOf) =>
+      layoutBlocks({
+        blocks,
+        bases: list,
+        zones: zoneOf,
+        manual: own,
+        vlosM,
+        defaultRadiusM,
+      })
+    const all = {
+      ...zones,
+      ...computeZones(added, { elevationAt, radiusM: defaultRadiusM, maxReliefM }),
+    }
+    const before = at(bases ?? [], manual ?? {}, zones)
+    const after = at(next, map, all)
+    for (const { id } of blocks) {
+      const was = before?.byBlock[id]
+      if (!was?.baseId || !was.withinVlos || map[String(id)] != null) continue
+      if (after?.byBlock[id].baseId !== was.baseId) map[String(id)] = was.baseId
+    }
+    overLimit = basesOverLimit(at(next, map, all), maxBlocksPerBase)
+  }
   return {
+    overLimit,
     bases: next,
     blockBase: map,
     added: list.length,
@@ -490,9 +572,19 @@ export function proposeMoreBases({
   site = null,
   extraPoints = [],
 }) {
-  const same = { bases, blockBase: manual ?? {}, added: 0, outOfVlos: 0, poorSites: 0 }
+  const apply = (proposal) =>
+    applyProposal({
+      bases,
+      manual,
+      proposal,
+      blocks,
+      zones,
+      vlosM,
+      defaultRadiusM,
+      maxBlocksPerBase,
+    })
   const targets = proposalTargets({ blocks, bases, zones, manual, vlosM, defaultRadiusM })
-  if (targets.length === 0) return same
+  if (targets.length === 0) return apply([])
   const proposal = proposeBases(
     targets.map((b) => ({ id: b.id, ring: blockRing(b) })),
     {
@@ -503,7 +595,7 @@ export function proposeMoreBases({
       extraPoints,
     },
   )
-  return applyProposal({ bases, manual, proposal })
+  return apply(proposal)
 }
 
 /**

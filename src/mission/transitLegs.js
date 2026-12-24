@@ -68,6 +68,20 @@ export function transitLegs({ view3d, perBlock, blocks, baseLayout, bases, block
 }
 
 /**
+ * O ponto mais alto de uma perna (m, nunca abaixo de 0), como no ficheiro: a
+ * conta da cota comum para a da zona deixa um resto (80,00000000000001) que o
+ * arredondamento para cima do RTH transformava em mais 1 m (#202).
+ */
+function ceilingM(waypoints) {
+  let top = 0
+  for (const w of waypoints ?? []) {
+    const h = Math.round(w[2] * 1e6) / 1e6
+    if (h > top) top = h
+  }
+  return top
+}
+
+/**
  * Altura de regresso (RTH) de cada voo: a que o KMZ escreve
  * (`defaultRthHeightM` do tecto da rota desse voo, nas alturas da sua zona,
  * nunca abaixo da altitude pedida — como `missionConfigXml`), para o cartão,
@@ -82,8 +96,7 @@ export function rthByFlight(legs, { altitudeM = 0, rthHeightM = null } = {}) {
   const alt = Number.isFinite(altitudeM) ? altitudeM : 0
   const fixed = Number.isFinite(rthHeightM) ? rthHeightM : null
   return (legs ?? []).map((leg) => {
-    let tecto = alt
-    for (const w of leg.waypoints ?? []) if (Number.isFinite(w[2]) && w[2] > tecto) tecto = w[2]
+    const tecto = Math.max(alt, ceilingM(leg.waypoints))
     // a altura escrita pelo piloto vale para todos os voos (é a do ficheiro)
     return { flight: leg.flight ?? null, ceilingM: tecto, rthM: fixed ?? defaultRthHeightM(tecto) }
   })
@@ -120,8 +133,7 @@ export function worstTransit(
   let worst = null
   const holes = { noData: 0, flight: /** @type {string|null} */ (null) }
   for (const leg of legs) {
-    let tecto = 0
-    for (const w of leg.waypoints) if (Number.isFinite(w[2]) && w[2] > tecto) tecto = w[2]
+    const tecto = ceilingM(leg.waypoints)
     const r = transitClearance(leg.basePoint, leg.waypoints, {
       elevationAt,
       refElev: leg.refElev,
@@ -164,8 +176,7 @@ export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM
   let noData = 0
   let noDataFlight = /** @type {string|null} */ (null)
   for (const leg of legs) {
-    let tecto = 0
-    for (const w of leg.waypoints) if (Number.isFinite(w[2]) && w[2] > tecto) tecto = w[2]
+    const tecto = ceilingM(leg.waypoints)
     const r = returnClearance(leg.basePoint, leg.waypoints, {
       elevationAt,
       refElev: leg.refElev,
