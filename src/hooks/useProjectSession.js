@@ -14,7 +14,7 @@ import {
   DEFAULT_PARAMS,
   DEFAULT_TERRAIN_FOLLOW,
 } from '../mission/defaults.js'
-import { APP_VERSION, versionBefore } from '../mission/project.js'
+import { APP_VERSION, choicesToConfirm, versionBefore } from '../mission/project.js'
 import { NO_LAYOUT } from '../mission/splitChoices.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
@@ -98,6 +98,9 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
   // a versão que gravou o projecto aberto, quando é anterior à actual (M3-U17)
   const [projectVersion, setProjectVersion] = useState(null)
   const dismissVersionNote = useCallback(() => setProjectVersion(null), [])
+  // bases à mão ou blocos desligados gravados sem a sua divisão: a confirmar
+  const [choicesNote, setChoicesNote] = useState(false)
+  const dismissChoicesNote = useCallback(() => setChoicesNote(false), [])
   // o erro de um projecto que não abre fica no cartão 1, junto de «Abrir
   // projecto» (M3-U18); o da área continua no cartão 2
   const [projectError, setProjectError] = useState(null)
@@ -114,6 +117,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
           ? { saved: n.appVersion ?? null, now: APP_VERSION }
           : null,
       )
+      setChoicesNote(choicesToConfirm(n))
       setMissionName(n.missionName || DEFAULT_MISSION_NAME)
       setDrone(n.drone ?? { ...DEFAULT_SELECTION })
       setModeMemory(n.modeMemory ?? null)
@@ -305,6 +309,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     importProject,
     projectVersion,
     dismissVersionNote,
+    choicesNote,
+    dismissChoicesNote,
     projectError,
     // o erro do projecto aberto pelo cabeçalho, por baixo dele, e o seu ✕
     projectAlert,

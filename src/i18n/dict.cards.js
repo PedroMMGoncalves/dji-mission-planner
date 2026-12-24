@@ -75,6 +75,10 @@ export default {
     pt: 'Reveja o plano antes de reexportar: o quadrado ou o voo com o mesmo rótulo pode já não ser o mesmo.',
     en: 'Review the plan before re-exporting: the square or flight with the same label may no longer be the same one.',
   },
+  'cards.choicesNote': {
+    pt: 'Este projecto foi gravado sem a divisão a que pertencem as bases atribuídas à mão e os blocos desligados, e os blocos podem ter mudado. Confirme-os no mapa e volte a guardar o projecto.',
+    en: 'This project was saved without the split that its hand-assigned bases and disabled blocks belong to, and the blocks may have changed. Check them on the map and save the project again.',
+  },
   'cards.versionNoteClose': { pt: 'Entendido', en: 'Got it' },
 
   // acções de segurança (src/mission/safety.js)

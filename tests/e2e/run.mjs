@@ -11789,6 +11789,32 @@ await scenario('escolhas-com-a-divisao', async () => {
   return { page }
 })
 
+// Um projecto com blocos por bateria gravado antes de as escolhas guardarem a
+// sua divisão (#201): não há como saber se os blocos ainda são os mesmos.
+await scenario('escolhas-sem-divisao-gravada', async () => {
+  const { page, errors } = await comProjecto(
+    { area: fx.rect },
+    { split: { mode: 'battery', mosaic: 3 }, bases: [BASE_A], disabledTiles: [0] },
+  )
+  const aviso = page.getByTestId('project-choices-note')
+  await aviso.waitFor({ timeout: 20000 })
+  check(
+    'escolhas sem divisão: o cartão da missão pede para as confirmar',
+    /Confirme-os no mapa e volte a guardar/.test(await aviso.innerText()),
+  )
+  await page.screenshot({ path: join(OUT, 'escolhas-sem-divisao.png') })
+  await aviso.getByRole('button', { name: 'Entendido' }).click()
+  check('escolhas sem divisão: o aviso dispensa-se', (await aviso.count()) === 0)
+  await page.waitForTimeout(1500)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
+  await page.waitForTimeout(800)
+  check('escolhas sem divisão: gravado de novo, já não avisa', (await aviso.count()) === 0)
+  check('escolhas sem divisão: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 // Uma divisão em células sem nenhuma para voar bloqueia a exportação e diz
 // porquê (#194); antes exportava a área inteira num só voo.
 await scenario('divisao-sem-celulas', async () => {
