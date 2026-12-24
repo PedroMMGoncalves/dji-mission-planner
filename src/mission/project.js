@@ -579,3 +579,17 @@ function readMissionBattery(p, drone) {
     usefulMin: clampUseful(legacyUsefulMin(nominal, legacyReserve)),
   }
 }
+
+/**
+ * Um projecto com blocos rectangulares por bateria e escolhas (bases à mão ou
+ * blocos desligados) gravadas só com o número do bloco, antes de guardarem a
+ * divisão (#192). Os blocos podem ter mudado desde então (#201), e o mesmo
+ * número ser outro bloco: não há como o saber, e o operador tem de confirmar.
+ * @param {any} n projecto normalizado (normalizeProject)
+ */
+export function choicesToConfirm(n) {
+  if (n?.split?.mode !== 'battery' || n.split.mosaic !== MOSAIC_VERSION || !n.ring) return false
+  const tiles = (n.disabledTiles?.size ?? 0) > 0 && !n.disabledTilesLayout
+  const manual = Object.keys(n.blockBase ?? {}).length > 0 && !n.blockBaseLayout
+  return tiles || manual
+}

@@ -156,7 +156,10 @@ import { fileURLToPath } from 'node:url'
 // nova. O total ia em 3104 KB e passa a 3112 KB.
 // 3120 → 3126 com o bloco voado no registo de voos (#191): 6 KB, e folga para a
 // diferença entre a build local e a do CI. O total passa a 3118 KB.
-const BUDGET_KB = 3126
+// 3126 → 3138 com o resto da revisão da divisão (#198 a #202): os troços de
+// controlo juntos, as rotas pelos dois extremos, os blocos côncavos, a base pelas
+// linhas em comum e os avisos PT/EN; nenhuma dependência nova. O total passa a 3130 KB.
+const BUDGET_KB = 3138
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

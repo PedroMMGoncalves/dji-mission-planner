@@ -403,6 +403,8 @@ export default function ControlPanel({
     // o projecto aberto foi gravado por uma versão anterior (M3-U17): {saved, now}
     projectVersion = null,
     dismissVersionNote: onDismissVersionNote = null,
+    choicesNote = false,
+    dismissChoicesNote: onDismissChoicesNote = null,
     exportProject: onProjectExport,
     importProject: onProjectImport,
   } = session
@@ -485,6 +487,7 @@ export default function ControlPanel({
   // base escolhida no mapa e marcar os pontos de inspecção
   useOnSignal(projectError, () => S.show('missao'))
   useOnSignal(projectVersion, () => S.show('missao'))
+  useOnSignal(choicesNote, () => S.show('missao'))
   useOnSignal(importState, () => S.show('area'))
   useOnSignal(importError, () => S.show('area'))
   useOnSignal(importWarning, () => S.show('area'))
@@ -746,6 +749,18 @@ export default function ControlPanel({
               />
             </div>
           </Help>
+          {choicesNote && (
+            <div data-testid="project-choices-note" className={`${SMALL} ${BOX.warn}`}>
+              <p>{t('cards.choicesNote')}</p>
+              <button
+                type="button"
+                onClick={onDismissChoicesNote}
+                className={`${buttonClass('secondary', 'sm')} mt-2`}
+              >
+                {t('cards.versionNoteClose')}
+              </button>
+            </div>
+          )}
           {projectVersion && (
             <div data-testid="project-version-note" className={`${SMALL} ${BOX.warn}`}>
               <p className="font-semibold text-amber-300">

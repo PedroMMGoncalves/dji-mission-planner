@@ -5,7 +5,7 @@
 // verdadeiros, com os seus efeitos (tests/lib/sessao.mjs).
 import { afterEach, describe, expect, test } from 'vitest'
 import { abrirSessao } from '../lib/sessao.mjs'
-import { normalizeProject, serializeProject } from '../../src/mission/project.js'
+import { choicesToConfirm, normalizeProject, serializeProject } from '../../src/mission/project.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { followArea, layoutToSave, manualFor } from '../../src/mission/splitChoices.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
@@ -361,5 +361,28 @@ describe('splitChoices', () => {
     expect(
       manualFor({ key: 'k', ring: null, cells: null, map: { 1: 'a' } }, { ...now, key: '' }),
     ).toEqual({ map: {}, lost: 0 })
+  })
+})
+
+describe('choicesToConfirm: escolhas gravadas sem a sua divisao (#201)', () => {
+  const layout = { key: 'k', ring: rect(10, 10), cells: [] }
+  const n = (o) => ({
+    split: { mode: 'battery', mosaic: 3 },
+    ring: rect(1000, 1000),
+    disabledTiles: new Set(),
+    blockBase: {},
+    ...o,
+  })
+  test('avisa so com blocos rectangulares e escolhas sem disposicao', () => {
+    expect(choicesToConfirm(n({ disabledTiles: new Set([1]) }))).toBe(true)
+    expect(choicesToConfirm(n({ blockBase: { 2: 'a' } }))).toBe(true)
+    expect(choicesToConfirm(n({}))).toBe(false)
+    expect(choicesToConfirm(n({ disabledTiles: new Set([1]), disabledTilesLayout: layout }))).toBe(
+      false,
+    )
+    expect(choicesToConfirm(n({ blockBase: { 2: 'a' }, blockBaseLayout: layout }))).toBe(false)
+    const quadrados = { mode: 'battery', mosaic: 2 }
+    expect(choicesToConfirm(n({ split: quadrados, blockBase: { 2: 'a' } }))).toBe(false)
+    expect(choicesToConfirm(null)).toBe(false)
   })
 })

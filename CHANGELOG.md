@@ -6,6 +6,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (projectos gravados sem a divisão das escolhas, #201)
+
+- **Um projecto com blocos rectangulares por bateria, gravado antes de as bases à mão
+  e os blocos desligados guardarem a sua divisão, avisa ao abrir** para os confirmar:
+  os blocos podem ter mudado.
+
 ### Corrigido (magnetómetro: troços de controlo repetidos, #198)
 
 - **A exportação já não bloqueia por troços de controlo com pontas no mesmo sítio.**
@@ -23,6 +29,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - Um voo que não cabe na bateria leva só a sua linha, sem repetidas nem controlo a
   mais; e a ligação entre blocos já não repete linhas que não ligam nada.
 - O guia dizia controlo a cada 8 espaçamentos por omissão; são 5.
+
 ### Corrigido (bases e fichas, #202)
 
 - **«Propor bases» respeita o máximo de voos por base** quando já há uma base
@@ -38,6 +45,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - As ferramentas que planeiam a partir do projecto gravado (`planFromProject.js`)
   refazem a grelha da âncora e dão as alturas de cada voo na cota da sua base,
   como a aplicação.
+
 ### Corrigido (bateria em áreas côncavas, #201)
 
 - **Menos voos em áreas com braços e reentrâncias.** Numa área em E de 800 × 600 m
