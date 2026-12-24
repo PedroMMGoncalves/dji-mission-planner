@@ -1246,6 +1246,24 @@
               },
               "ring": {
                 "$ref": "#/$defs/polyline"
+              },
+              "lines": {
+                "description": "Num corte por linhas, os extremos de cada linha do voo: as atribuicoes passam entre dois cortes pelas linhas em comum. Sem o campo (projectos anteriores), pelo contorno.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "$ref": "#/$defs/lonLat"
+                  }
+                }
+              },
+              "nadirFrom": {
+                "description": "Indice da primeira linha da passagem nadir, quando o voo a tem.",
+                "type": "integer",
+                "minimum": 0
               }
             }
           }

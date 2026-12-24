@@ -479,7 +479,19 @@ export function createBaseProposalRun({
     gridStepM,
     stepM,
   }
-  const same = { bases, blockBase: manual ?? {}, added: 0, outOfVlos: 0, poorSites: 0 }
+  const apply = (proposal) =>
+    applyProposal({
+      bases,
+      manual,
+      proposal,
+      blocks,
+      zones,
+      vlosM,
+      defaultRadiusM,
+      maxBlocksPerBase,
+      elevationAt,
+      maxReliefM,
+    })
   /** @type {'targets'|'high'|'setup'|'cover'|'zones'|'views'|'greedy'|'done'} */
   let phase = 'targets'
   /** @type {import('./baseLayout.js').ProposalOutcome|null} */
@@ -512,7 +524,7 @@ export function createBaseProposalRun({
     switch (phase) {
       case 'targets': {
         const targets = proposalTargets({ blocks, bases, zones, manual, vlosM, defaultRadiusM })
-        if (targets.length === 0) return finish(same)
+        if (targets.length === 0) return finish(apply([]))
         rings = targets.map((b) => ({ id: b.id, ring: blockRing(b) }))
         if (useSite) {
           high = highPointsStepper({
@@ -538,11 +550,11 @@ export function createBaseProposalRun({
           maxBlocksPerBase: maxBlocksPerBase > 0 ? maxBlocksPerBase : Infinity,
           extraPoints: high ? high.result() : [],
         })
-        if (!setup) return finish(same)
+        if (!setup) return finish(apply([]))
         phase = 'cover'
         return
       case 'cover': {
-        if (!setup) return finish(same)
+        if (!setup) return finish(apply([]))
         if (pi < setup.points.length) {
           const point = setup.points[pi++]
           const all = candidateCover(setup, point)
@@ -605,14 +617,7 @@ export function createBaseProposalRun({
         return
       }
       case 'greedy':
-        if (!setup) return finish(same)
-        return finish(
-          applyProposal({
-            bases,
-            manual,
-            proposal: greedyBases(setup, cands, { withSite: useSite }),
-          }),
-        )
+        return finish(apply(setup ? greedyBases(setup, cands, { withSite: useSite }) : []))
       default:
         return
     }

@@ -150,6 +150,15 @@ export default function BasesPanel({
               {t('bases.proposedRadio', { n: proposal.poorSites })}
             </span>
           )}
+          {proposal.overLimit && (
+            <span data-testid="bases-proposal-limit" className="text-amber-300">
+              {' '}
+              {t('bases.proposedLimit', {
+                max: proposal.overLimit.max,
+                bases: proposal.overLimit.labels.join(', '),
+              })}
+            </span>
+          )}
         </p>
       )}
 

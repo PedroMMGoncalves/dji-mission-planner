@@ -8,13 +8,7 @@
  * (useTerrain) depende do anel daqui — geometria → terreno → plano.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  gridFromAnchor,
-  longestEdgeBearing,
-  rectangleFromAnchor,
-  translateRing,
-  validateRing,
-} from '../utils/geo.js'
+import { anchorArea, longestEdgeBearing, translateRing, validateRing } from '../utils/geo.js'
 import { buildSquareMosaic, mosaicOrientationForLines } from '../mission/squareMosaic.js'
 import {
   blockLayoutKey,
@@ -191,26 +185,11 @@ export function useAreaGeometry({
   // local; fica registado em vez de forçado.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (anchor.center && anchor.length > 0 && anchor.width > 0) {
-      const cols = Math.max(1, Math.round(anchor.cols))
-      const rows = Math.max(1, Math.round(anchor.rows))
-      if (cols * rows > 1) {
-        const grid = gridFromAnchor(
-          anchor.center,
-          anchor.length,
-          anchor.width,
-          anchor.orientation,
-          cols,
-          rows,
-        )
-        setRing(grid.outline)
-        setHoles([])
-        setGridCells(grid.cells)
-      } else {
-        setRing(rectangleFromAnchor(anchor.center, anchor.length, anchor.width, anchor.orientation))
-        setHoles([])
-        setGridCells(null)
-      }
+    const area = anchorArea(anchor)
+    if (area) {
+      setRing(area.ring)
+      setHoles([])
+      setGridCells(area.cells)
       setAreaOrigin('anchor')
     }
   }, [anchor])

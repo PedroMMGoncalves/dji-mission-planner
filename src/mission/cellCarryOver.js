@@ -22,10 +22,17 @@
  *     desactivadas debaixo de uma nova maior voltavam a ligar-se). O que não
  *     passa inteiro mede-se nos dois sentidos (`backM2`, `takenM2`), para o
  *     cartão da divisão o dizer.
+ *     Num corte por linhas os contornos dos voos sobrepõem-se (a segunda grelha
+ *     passa por cima da primeira) e contam as linhas em comum: a célula nova
+ *     herda da antiga que voa pelo menos metade do comprimento das suas linhas
+ *     (matchLines, #202). Os ficheiros anteriores, sem linhas, comparam-se
+ *     pelos contornos.
  *  4. Uma atribuição manual que nenhuma célula nova herdou perdeu-se e é
  *     contada (`lost`), para o painel das bases o dizer.
  *
- * Células `{ id, ring }` em [lon, lat], anéis abertos ou fechados. Os ids
+ * Células `{ id, ring }` em [lon, lat], anéis abertos ou fechados, e num corte
+ * por linhas também `lines`, os extremos de cada uma, e `nadirFrom`, o índice
+ * da primeira linha da passagem nadir (blockCells, baseLayout.js). Os ids
  * são os de quem chama: índice da célula para as desactivadas, id do bloco
  * para as atribuições (chaves em texto no mapa `manual`).
  */
@@ -47,6 +54,10 @@ export const OFF_WHOLE_TOL = 0.01
 export const SAME_AREA_MIN_FRACTION = 0.5
 /** Tolerância (m) para reconhecer uma área deslocada inteira. */
 const SHIFT_TOL_M = 1
+
+/**
+ * @typedef {{id: any, ring: number[][], lines?: number[][][], nadirFrom?: number}} Cell
+ */
 
 const isPoint = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])
 
@@ -89,6 +100,19 @@ export function shiftRing(ring, shift) {
   const dx = shift?.[0] ?? 0
   const dy = shift?.[1] ?? 0
   return dx === 0 && dy === 0 ? ring : ring.map((p) => [p[0] + dx, p[1] + dy])
+}
+
+/**
+ * Célula deslocada de `shift`, com as linhas.
+ * @template {Cell} T
+ * @param {T} cell
+ * @param {number[]} shift
+ * @returns {T}
+ */
+export function shiftCell(cell, shift) {
+  const out = { ...cell, ring: shiftRing(cell.ring, shift) }
+  if (cell.lines) out.lines = cell.lines.map((l) => shiftRing(l, shift))
+  return out
 }
 
 /** Área (m², sempre positiva) de um polígono local [[x, y], ...]. */
@@ -268,17 +292,15 @@ export function sameArea(oldRing, newRing) {
 
 /**
  * Célula antiga de que cada célula nova herda (regra 2): a que cobre pelo
- * menos metade da sua área. `only` limita a procura às células antigas que
- * interessam (as desactivadas, as atribuídas à mão).
+ * menos metade da sua área.
  * @param {Array<{id: any, ring: number[][]}>} oldCells
  * @param {Array<{id: any, ring: number[][]}>} newCells
- * @param {{shift?: number[], only?: Set<string>|null}} [opts] ids de `only` em texto
+ * @param {{shift?: number[]}} [opts]
  * @returns {Map<string, string>} id novo → id antigo (em texto)
  */
-export function matchCells(oldCells, newCells, { shift = [0, 0], only = null } = {}) {
+export function matchCells(oldCells, newCells, { shift = [0, 0] } = {}) {
   const out = new Map()
   const olds = (oldCells ?? [])
-    .filter((c) => !only || only.has(String(c.id)))
     .map((c) => ({ id: String(c.id), ring: shiftRing(openRing(c.ring), shift) }))
     .filter((c) => c.ring.length >= 3)
     .map((c) => ({ ...c, bbox: bboxOf(c.ring) }))
@@ -301,6 +323,146 @@ export function matchCells(oldCells, newCells, { shift = [0, 0], only = null } =
       }
     }
     if (best !== null) out.set(String(cell.id), best)
+  }
+  return out
+}
+
+/** Duas direcções a mais do que isto (45°) são de grelhas diferentes. */
+const SAME_GRID_COS = Math.SQRT1_2
+/** Fracção das linhas através das outras a partir da qual há duas grelhas (as
+ * de controlo do magnetómetro ficam por um sexto; a segunda grelha por um terço). */
+const TWO_GRIDS_FRACTION = 0.25
+/** Meia faixa (m) quando nenhum voo tem duas linhas de onde tirar o espaçamento. */
+const LONE_LINE_HALF_M = 1
+
+/** As linhas de uma célula em metros: ponto de partida, direcção e comprimento. */
+function localLines(cell, frame) {
+  const out = []
+  cell.lines.forEach((l, i) => {
+    const a = frame(l[0])
+    const b = frame(l[1])
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (len > 0)
+      out.push({
+        a,
+        len,
+        u: [(b[0] - a[0]) / len, (b[1] - a[1]) / len],
+        nadir: Number.isInteger(cell.nadirFrom) && i >= cell.nadirFrom,
+      })
+  })
+  return out
+}
+const cosOf = (p, q) => Math.abs(p.u[0] * q.u[0] + p.u[1] * q.u[1])
+
+/** Metade do espaçamento das linhas de uma célula (a mediana), ou null com uma só. */
+function halfSpacing(lines) {
+  const gaps = []
+  lines.forEach((p, i) => {
+    let best = Infinity
+    lines.forEach((q, j) => {
+      if (i === j || p.nadir !== q.nadir || cosOf(p, q) < 0.999) return
+      const d = Math.abs((q.a[0] - p.a[0]) * p.u[1] - (q.a[1] - p.a[1]) * p.u[0])
+      // (os troços de uma linha partida estão na mesma recta)
+      if (d > 0.5 && d < best) best = d
+    })
+    if (Number.isFinite(best)) gaps.push(best)
+  })
+  if (gaps.length === 0) return null
+  gaps.sort((x, y) => x - y)
+  return gaps[Math.floor(gaps.length / 2)] / 2
+}
+
+/** O troço [de, até] (m) da linha `p` na faixa de meia largura `h` da linha `q`, ou null. */
+function insideStrip(p, q, h) {
+  let from = 0
+  let to = p.len
+  const dx = p.a[0] - q.a[0]
+  const dy = p.a[1] - q.a[1]
+  // ao longo e através de `q`
+  const axes = [
+    [dx * q.u[0] + dy * q.u[1], p.u[0] * q.u[0] + p.u[1] * q.u[1], 0, q.len],
+    [dx * q.u[1] - dy * q.u[0], p.u[0] * q.u[1] - p.u[1] * q.u[0], -h, h],
+  ]
+  for (const [at, step, min, max] of axes) {
+    if (Math.abs(step) < 1e-9) {
+      if (at < min || at > max) return null
+      continue
+    }
+    const t0 = (min - at) / step
+    const t1 = (max - at) / step
+    from = Math.max(from, Math.min(t0, t1))
+    to = Math.min(to, Math.max(t0, t1))
+    if (from >= to) return null
+  }
+  return [from, to]
+}
+
+/** Comprimento da união de troços [de, até]. */
+function unionM(parts) {
+  parts.sort((x, y) => x[0] - y[0])
+  let total = 0
+  let end = -Infinity
+  for (const [a, b] of parts) {
+    if (b <= end) continue
+    total += b - Math.max(a, end)
+    end = b
+  }
+  return total
+}
+
+const hasLines = (c) => Array.isArray(c?.lines) && c.lines.length > 0
+
+/**
+ * Voo antigo de que cada voo novo herda, pelas linhas (regra 2): o que voava
+ * pelo menos metade do comprimento das suas. Uma linha antiga vale pela faixa
+ * de um espaçamento à volta dela, para o espaçamento e o ângulo poderem mudar.
+ * Com duas grelhas no corte novo só contam as linhas da mesma direcção, e a
+ * passagem nadir, que repete as linhas da primeira, só conta consigo.
+ * @param {Cell[]} olds as que interessam, com linhas
+ * @param {Cell[]} news com linhas
+ * @param {number[]} shift
+ * @returns {Map<string, string>} id novo → id antigo (em texto)
+ */
+function matchLines(olds, news, shift) {
+  const out = new Map()
+  const frame = localFrame(news[0].lines[0][0][1])
+  const from = olds.map((c) => ({
+    id: String(c.id),
+    lines: localLines(shiftCell(c, shift), frame),
+  }))
+  const to = news.map((c) => ({ id: String(c.id), lines: localLines(c, frame) }))
+  const halves = from.map((c) => halfSpacing(c.lines))
+  const known = [...halves, ...to.map((c) => halfSpacing(c.lines))].find((h) => h !== null)
+
+  const all = to.flatMap((c) => c.lines)
+  const longest = all.reduce((m, l) => (l.len > m.len ? l : m), all[0])
+  const sum = (ls) => ls.reduce((s, l) => s + l.len, 0)
+  const twoGrids =
+    sum(all.filter((l) => cosOf(l, longest) < SAME_GRID_COS)) >= TWO_GRIDS_FRACTION * sum(all)
+
+  for (const cell of to) {
+    const total = sum(cell.lines)
+    let best = null
+    let bestM = (CARRY_MIN_FRACTION - 1e-9) * total
+    from.forEach((o, k) => {
+      const h = halves[k] ?? known ?? LONE_LINE_HALF_M
+      let m = 0
+      for (const p of cell.lines) {
+        const parts = []
+        for (const q of o.lines) {
+          if (p.nadir !== q.nadir) continue
+          if (twoGrids && cosOf(p, q) < SAME_GRID_COS) continue
+          const s = insideStrip(p, q, h)
+          if (s) parts.push(s)
+        }
+        m += unionM(parts)
+      }
+      if (m > bestM) {
+        bestM = m
+        best = o.id
+      }
+    })
+    if (best !== null) out.set(cell.id, best)
   }
   return out
 }
@@ -363,8 +525,8 @@ function coverOf(oldCells, newCells, shift) {
  * @param {object} args
  * @param {number[][]|null} args.oldRing contorno da área do mosaico antigo
  * @param {number[][]|null} args.newRing contorno da área do mosaico novo
- * @param {Array<{id: any, ring: number[][]}>|null} args.oldCells
- * @param {Array<{id: any, ring: number[][]}>|null} args.newCells
+ * @param {Cell[]|null} args.oldCells
+ * @param {Cell[]|null} args.newCells
  * @param {Iterable<any>} [args.disabled] ids antigos desactivados
  * @param {Record<string, string>} [args.manual] id antigo → id da base
  * @returns {{disabled: Set<any>, manual: Record<string, string>, lost: number,
@@ -389,7 +551,12 @@ export function carryOverCells({
   const area = sameArea(oldRing, newRing)
   if (!area.same) return none
   const only = new Set(manualOld.map(([k]) => String(k)))
-  const parent = matchCells(oldCells, newCells, { shift: area.shift, only })
+  const olds = oldCells.filter((c) => only.has(String(c.id)))
+  // dois cortes por linhas comparam-se pelas linhas; o resto pelos contornos
+  const parent =
+    olds.length > 0 && newCells.length > 0 && olds.every(hasLines) && newCells.every(hasLines)
+      ? matchLines(olds, newCells, area.shift)
+      : matchCells(olds, newCells, { shift: area.shift })
   const byOld = new Map(manualOld.map(([k, v]) => [String(k), v]))
   const inherited = new Set()
   for (const cell of newCells) {

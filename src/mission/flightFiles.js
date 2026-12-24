@@ -111,6 +111,19 @@ export function flightFiles({ baseName, blockIds, layout = null }) {
 }
 
 /**
+ * Os ficheiros que a exportação da missão escreve: um por voo (flightFiles);
+ * quando a divisão dá um só voo, sai num KMZ com o nome da missão, sem o do
+ * voo (buildAreaExport), e é esse o nome da ficha de campo (#202).
+ * @param {Parameters<typeof flightFiles>[0]} args
+ * @returns {FlightFile[]}
+ */
+export function exportedFlightFiles(args) {
+  const files = flightFiles(args)
+  if (files.length !== 1) return files
+  return [{ ...files[0], name: args.baseName, file: `${args.baseName}.kmz` }]
+}
+
+/**
  * Escolha do que se exporta: `{kind: 'all'}` (todos os voos soltos num ZIP),
  * `{kind: 'byBase'}` (todos, numa pasta por base: cada piloto leva as pastas
  * das suas bases), `{kind: 'both'}` (os dois ZIP, o botão do cabeçalho com

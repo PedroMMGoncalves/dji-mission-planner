@@ -3,7 +3,8 @@
  * células desligadas — com a disposição de blocos em que foram feitas (#192).
  *
  * Uma escolha guarda-se sempre na disposição em que o operador a fez:
- * `key` (blockLayoutKey), as células `{id, ring}` e o contorno da área. A da
+ * `key` (blockLayoutKey), as células `{id, ring}` (num corte por linhas também
+ * com as linhas, #202) e o contorno da área. A da
  * divisão de agora calcula-se a partir dela, numa só passagem por sobreposição
  * (cellCarryOver.js), e nunca a substitui: o corte por linhas depende do
  * relevo, que ao abrir um projecto ou ao recarregar-se falta por momentos, e
@@ -13,12 +14,12 @@
  * `key` null: escolhas de um projecto sem disposição gravada; valem para a
  * primeira que aparecer. Lógica pura.
  */
-import { carryDisabled, carryOverCells, sameArea, shiftRing } from './cellCarryOver.js'
+import { carryDisabled, carryOverCells, sameArea, shiftCell } from './cellCarryOver.js'
 
 /**
  * @typedef {object} ChoiceLayout
  * @property {string|null} key a disposição (blockLayoutKey)
- * @property {Array<{id: number, ring: number[][]}>|null} cells
+ * @property {Array<import('./cellCarryOver.js').Cell>|null} cells
  * @property {number[][]|null} ring o contorno da área
  */
 
@@ -49,9 +50,7 @@ export function followArea(layout, ring) {
   return {
     ...layout,
     ring,
-    cells: moved
-      ? (layout.cells ?? []).map((c) => ({ ...c, ring: shiftRing(c.ring, area.shift) }))
-      : layout.cells,
+    cells: moved ? (layout.cells ?? []).map((c) => shiftCell(c, area.shift)) : layout.cells,
   }
 }
 
@@ -129,6 +128,11 @@ export function layoutToSave(layout, ids) {
   return {
     key: layout.key,
     ring: layout.ring,
-    cells: cells.map((c) => ({ id: c.id, ring: c.ring })),
+    cells: cells.map((c) => ({
+      id: c.id,
+      ring: c.ring,
+      ...(c.lines ? { lines: c.lines } : {}),
+      ...(c.lines && c.nadirFrom != null ? { nadirFrom: c.nadirFrom } : {}),
+    })),
   }
 }

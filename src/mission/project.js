@@ -414,10 +414,12 @@ export function normalizeProject(p) {
  * A disposição de blocos lida de um ficheiro, ou null: a chave, o contorno da
  * área e uma célula com contorno por cada escolha (`ids`). Falte ou esteja
  * estragada qualquer parte, não se aproveita nenhuma: com metade das células,
- * as escolhas das outras perdiam-se sem aviso.
+ * as escolhas das outras perdiam-se sem aviso. As linhas dos voos (#202) são à
+ * parte: sem elas, ou com elas estragadas, comparam-se os contornos.
  * @param {any} v
  * @param {Iterable<string|number>} ids
- * @returns {{key: string, ring: number[][], cells: Array<{id: number, ring: number[][]}>}|null}
+ * @returns {{key: string, ring: number[][],
+ *   cells: Array<import('./cellCarryOver.js').Cell>}|null}
  */
 function normalizeLayout(v, ids) {
   const want = [...ids].map(String)
@@ -435,7 +437,21 @@ function normalizeLayout(v, ids) {
   if (!v.cells.every(ok)) return null
   const have = new Set(v.cells.map((c) => String(c.id)))
   if (have.size !== v.cells.length || !want.every((id) => have.has(id))) return null
-  return { key: v.key, ring: v.ring, cells: v.cells.map(({ id, ring }) => ({ id, ring })) }
+  const withLines = v.cells.every(
+    (c) =>
+      Array.isArray(c.lines) &&
+      c.lines.length > 0 &&
+      c.lines.every((l) => Array.isArray(l) && l.length === 2 && l.every(isPoint)),
+  )
+  const linesOf = ({ lines, nadirFrom }) => ({
+    lines,
+    ...(Number.isInteger(nadirFrom) && nadirFrom >= 0 ? { nadirFrom } : {}),
+  })
+  return {
+    key: v.key,
+    ring: v.ring,
+    cells: v.cells.map((c) => ({ id: c.id, ring: c.ring, ...(withLines ? linesOf(c) : {}) })),
+  }
 }
 
 function isObject(v) {

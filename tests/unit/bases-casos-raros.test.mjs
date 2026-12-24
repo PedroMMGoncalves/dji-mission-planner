@@ -333,9 +333,23 @@ describe('proposta de bases', () => {
     expect(proposalTargets({ blocks: [blockAt(1, 0, 0)], vlosM: 0 })).toEqual([])
     // sem nada a propor, as atribuições ficam (também sem lista)
     const nada = proposeMoreBases({ blocks: [], bases: [], manual: null, vlosM: 1000 })
-    expect(nada).toEqual({ bases: [], blockBase: {}, added: 0, outOfVlos: 0, poorSites: 0 })
+    expect(nada).toEqual({
+      bases: [],
+      blockBase: {},
+      added: 0,
+      outOfVlos: 0,
+      poorSites: 0,
+      overLimit: null,
+    })
     const r = applyProposal({ bases: null, manual: null, proposal: null })
-    expect(r).toEqual({ bases: [], blockBase: {}, added: 0, outOfVlos: 0, poorSites: 0 })
+    expect(r).toEqual({
+      bases: [],
+      blockBase: {},
+      added: 0,
+      outOfVlos: 0,
+      poorSites: 0,
+      overLimit: null,
+    })
     // uma proposta num ponto inválido não cria base
     const bad = applyProposal({
       bases: [],

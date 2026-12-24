@@ -52,7 +52,7 @@ export function useBasesState() {
     }),
     [],
   )
-  // a última proposta: {added, outOfVlos, poorSites} ou {cancelled: true}
+  // a última proposta: {added, outOfVlos, poorSites, overLimit} ou {cancelled: true}
   const [baseProposal, setBaseProposal] = useState(null)
 
   return {
@@ -271,7 +271,12 @@ export function useBaseActions({
           setBases(res.bases)
           setManualBlockBase(res.blockBase)
         }
-        setBaseProposal({ added: res.added, outOfVlos: res.outOfVlos, poorSites: res.poorSites })
+        setBaseProposal({
+          added: res.added,
+          outOfVlos: res.outOfVlos,
+          poorSites: res.poorSites,
+          overLimit: res.overLimit,
+        })
       },
     )
   }, [
