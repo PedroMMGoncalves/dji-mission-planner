@@ -7333,6 +7333,61 @@ await scenario('operacao-do-dia', async () => {
       new RegExp(`Feitos 0 de ${n}`).test(await painel.getByTestId('day-progress').innerText()),
     await painel.getByTestId('day-progress').innerText(),
   )
+  // o feito é do bloco voado, não do rótulo (#191): desligado o bloco, o
+  // rótulo passa a outro, que fica por fazer, e o painel avisa; um registo
+  // antigo, só com o rótulo, não conta até se confirmar
+  const reabrir = async (celulas, semBloco) => {
+    await page.evaluate(
+      ([off, k, limpa]) => {
+        const p = JSON.parse(localStorage.getItem(k))
+        localStorage.setItem(k, JSON.stringify({ ...p, disabledTiles: off }))
+        if (!limpa) return
+        for (const c of Object.keys(localStorage)) {
+          if (!c.startsWith('dji-mission-planner:checklist')) continue
+          const g = JSON.parse(localStorage.getItem(c))
+          for (const l of g.voos ?? []) delete l.bloco
+          localStorage.setItem(c, JSON.stringify(g))
+        }
+      },
+      [celulas, 'dji-mission-planner:project:v1', semBloco],
+    )
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
+    await abre.waitFor({ timeout: 20000 })
+    await page.waitForTimeout(1500)
+    await abre.click()
+    await painel.waitFor({ timeout: 5000 })
+  }
+  const nFeitos = () => painel.locator('[data-testid="day-row"][data-done="true"]').count()
+  // primeiro sem o MDT, que não se grava: a divisão fica a mesma ao reabrir
+  await reabrir([], false)
+  const total0 = await linhas.count()
+  await painel.getByTestId('day-mark-next').click()
+  const feitoAntes = (await registo()).find((l) => l.fim)
+  await reabrir([feitoAntes.bloco.id - 1], false)
+  const semVoo = painel.getByTestId('day-log-unmatched')
+  check(
+    'operação: desligado o bloco voado, nenhum outro fica feito, e o painel avisa do registo',
+    (await nFeitos()) === 0 &&
+      (await linhas.count()) === total0 - 1 &&
+      (await semVoo.innerText()).includes(feitoAntes.n),
+    `${await nFeitos()} feitos`,
+  )
+  await reabrir([], false)
+  check(
+    'operação: religado, o bloco volta a feito e o aviso sai',
+    (await nFeitos()) === 1 && (await semVoo.count()) === 0,
+  )
+  await reabrir([], true)
+  const porConfirmar = await nFeitos()
+  await painel.getByTestId('day-log-confirm').click()
+  check(
+    'operação: um registo só com o rótulo conta depois de confirmado, com a mesma hora',
+    porConfirmar === 0 &&
+      (await nFeitos()) === 1 &&
+      (await painel.getByTestId('day-log-label-only').count()) === 0 &&
+      (await registo()).find((l) => l.n === feitoAntes.n)?.fim === feitoAntes.fim,
+  )
   // «Painel», na barra dos modos, fecha a operação e mostra o painel
   await page.getByTestId('panel-toggle').click()
   check(

@@ -366,6 +366,12 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   checklist (com as linhas do plano, como «Importar blocos do plano»), e
   apagada lá volta a estar por fazer no painel; abrir o painel sem marcar
   não muda o JSON exportado da checklist.
+- ☐ **Operação do dia com os voos renumerados**: marcar dois voos feitos,
+  desligar a célula do primeiro e mudar o segundo de base.
+  **Esperado:** só o segundo continua feito, com o rótulo novo; o voo que
+  herdou o rótulo do primeiro está por fazer; o painel avisa que 1 registo
+  não corresponde a nenhum voo do plano, e a linha dele continua na
+  checklist com a hora. Religada a célula, volta a feito e o aviso sai.
 - ☐ **No telemóvel**, ler o código QR de uma folha impressa.
   **Esperado:** abre o ponto da base no Google Maps (as mesmas coordenadas
   da folha) e a navegação até lá.

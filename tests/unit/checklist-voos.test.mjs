@@ -323,7 +323,9 @@ describe('registo de voos: importar depois de marcar no planeador', () => {
       new URL('../../src/components/ChecklistPage.jsx', import.meta.url),
       'utf8',
     )
-    expect(src).toMatch(/return \[\.\.\.preenchidas, \.\.\.missingPlanRows\(preenchidas, novas\)\]/)
+    expect(src).toMatch(
+      /return \[\.\.\.preenchidas, \.\.\.missingPlanRows\(preenchidas, novas, voosBloco\)\]/,
+    )
     expect(src).toMatch(/^export const STORAGE_KEY = 'dji-mission-planner:checklist:v1'$/m)
     expect(src).toMatch(/^export function checklistStorageKey\(missionName\)/m)
   })

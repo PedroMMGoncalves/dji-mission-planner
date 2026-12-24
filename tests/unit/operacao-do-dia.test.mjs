@@ -1,13 +1,15 @@
 /**
  * Operação do dia (src/mission/dayPlan.js): os voos pela ordem de voo, com a
  * ficha da sua base, e o que está feito, lido e escrito no registo de voos
- * da checklist de campo — feito é o voo com a «Hora fim». Marcar escreve a
+ * da checklist de campo — feito é o voo cujo bloco tem a «Hora fim» (o
+ * bloco voado, #191, está em bloco-voado.test.mjs). Marcar escreve a
  * hora na linha do voo e, sem ela, junta as linhas do plano como «Importar
  * blocos do plano»; o resto do registo e da checklist gravada fica como
  * estava, e a exportação JSON não muda enquanto o registo não muda.
  */
 import { describe, expect, test } from 'vitest'
 import { flightLogRows } from '../../src/data/checklist.js'
+import { planFlights } from '../../src/mission/flownBlock.js'
 import {
   clockText,
   dayFlights,
@@ -70,11 +72,21 @@ const layout = {
     3: { flight: 2, flightLabel: 'A-2', transitS: 40 },
   },
 }
-const blocks = [
-  { id: 1, areaHa: 25.04, lengthM: 6012, timeS: 800 },
-  { id: 2, areaHa: 20.2, lengthM: 4980, timeS: 600 },
-  { id: 3, areaHa: 24.9, lengthM: 5500, timeS: 700 },
+/** Quadrados lado a lado, um por bloco. */
+const square = (i) => [
+  [-8 + i * 0.005, 39],
+  [-8 + i * 0.005 + 0.005, 39],
+  [-8 + i * 0.005 + 0.005, 39.004],
+  [-8 + i * 0.005, 39.004],
 ]
+const blocks = [
+  { id: 1, areaHa: 25.04, lengthM: 6012, timeS: 800, cellRing: square(1) },
+  { id: 2, areaHa: 20.2, lengthM: 4980, timeS: 600, cellRing: square(2) },
+  { id: 3, areaHa: 24.9, lengthM: 5500, timeS: 700, cellRing: square(3) },
+]
+const flights = planFlights(blocks, layout.byBlock)
+/** O bloco do voo, como a linha dele o guarda. */
+const bloco = (label) => flights.find((f) => f.label === label)?.bloco
 
 describe('os voos do dia', () => {
   test('pela ordem de voo, cada um com a sua base e, do bloco, a área e o comprimento', () => {
@@ -123,18 +135,18 @@ describe('os voos do dia', () => {
 })
 
 describe('feito é o voo com a «Hora fim» no registo', () => {
-  test('os rótulos das linhas com a hora de fim escrita (aparados)', () => {
+  test('os voos do bloco das linhas com a hora de fim escrita (rótulos aparados)', () => {
     const rows = [
-      { n: 'A-1', fim: '10:42' },
-      { n: ' A-2 ', fim: ' 11:05 ' },
-      { n: 'B-3', fim: '   ' },
+      { n: 'A-1', fim: '10:42', bloco: bloco('A-1') },
+      { n: ' A-2 ', fim: ' 11:05 ', bloco: bloco('A-2') },
+      { n: 'B-3', fim: '   ', bloco: bloco('B-3') },
       { n: '', fim: '12:00' },
       { n: 'C-4' },
       null,
     ]
-    expect([...doneLabels(rows)]).toEqual(['A-1', 'A-2'])
-    expect(doneLabels(null).size).toBe(0)
-    expect(doneLabels({}).size).toBe(0)
+    expect([...doneLabels(rows, flights)]).toEqual(['A-1', 'A-2'])
+    expect(doneLabels(null, flights).size).toBe(0)
+    expect(doneLabels({}, flights).size).toBe(0)
   })
 })
 
@@ -142,19 +154,25 @@ describe('marcar e desmarcar', () => {
   const planRows = flightLogRows(blocks, layout.byBlock)
 
   test('sem registo: as linhas do plano, como «Importar blocos do plano», e a hora no voo', () => {
-    const rows = markFlightDone(undefined, 'A-2', '10:42', planRows)
+    const rows = markFlightDone(undefined, 'A-2', '10:42', planRows, flights)
     expect(rows).toEqual([
       { n: 'A-1', area: '20.2', previsto: '11', duracao: '' },
-      { n: 'A-2', area: '24.9', previsto: '12', duracao: '', fim: '10:42' },
+      { n: 'A-2', area: '24.9', previsto: '12', duracao: '', fim: '10:42', bloco: bloco('A-2') },
       { n: 'B-3', area: '25.0', previsto: '13', duracao: '' },
     ])
-    expect([...doneLabels(rows)]).toEqual(['A-2'])
+    expect([...doneLabels(rows, flights)]).toEqual(['A-2'])
   })
 
   test('as linhas vazias da checklist nova saem, as escritas ficam à frente', () => {
     const blank = { _id: 'r1', n: '', inicio: '', fim: '', obs: '' }
     const note = { _id: 'r2', n: '', obs: 'vento forte' }
-    const rows = markFlightDone([blank, note, { ...blank, _id: 'r3' }], 'A-1', '09:15', planRows)
+    const rows = markFlightDone(
+      [blank, note, { ...blank, _id: 'r3' }],
+      'A-1',
+      '09:15',
+      planRows,
+      flights,
+    )
     expect(rows.map((r) => r.n)).toEqual(['', 'A-1', 'A-2', 'B-3'])
     expect(rows[0]).toBe(note)
     expect(rows[1].fim).toBe('09:15')
@@ -165,24 +183,31 @@ describe('marcar e desmarcar', () => {
       { _id: 'x', n: 'A-1', inicio: '09:00', fim: '', obs: 'ok' },
       { _id: 'y', n: 'A-2', fim: '' },
     ]
-    const rows = markFlightDone(before, 'A-1', '09:14', planRows)
+    const rows = markFlightDone(before, 'A-1', '09:14', planRows, flights)
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toEqual({ _id: 'x', n: 'A-1', inicio: '09:00', fim: '09:14', obs: 'ok' })
+    expect(rows[0]).toEqual({
+      _id: 'x',
+      n: 'A-1',
+      inicio: '09:00',
+      fim: '09:14',
+      obs: 'ok',
+      bloco: bloco('A-1'),
+    })
     expect(rows[1]).toBe(before[1])
     // a primeira linha do voo, quando está repetida
-    const twice = markFlightDone([...before, { n: 'A-1', fim: '' }], 'A-1', '09:20', [])
+    const twice = markFlightDone([...before, { n: 'A-1', fim: '' }], 'A-1', '09:20', [], flights)
     expect(twice.filter((r) => r.fim === '09:20')).toHaveLength(1)
     expect(twice[2].fim).toBe('')
   })
 
   test('um voo já feito não muda (a hora escrita fica)', () => {
-    const before = [{ n: 'A-1', fim: '08:59' }]
-    expect(markFlightDone(before, 'A-1', '10:00', planRows)).toBe(before)
+    const before = [{ n: 'A-1', fim: '08:59', bloco: bloco('A-1') }]
+    expect(markFlightDone(before, 'A-1', '10:00', planRows, flights)).toBe(before)
   })
 
   test('com o registo de outro plano, juntam-se só os voos que faltam', () => {
-    const before = [{ n: 'A-1', fim: '08:00' }]
-    const rows = markFlightDone(before, 'B-3', '10:00', planRows)
+    const before = [{ n: 'A-1', fim: '08:00', bloco: bloco('A-1') }]
+    const rows = markFlightDone(before, 'B-3', '10:00', planRows, flights)
     expect(rows.map((r) => [r.n, r.fim ?? ''])).toEqual([
       ['A-1', '08:00'],
       ['A-2', ''],
@@ -197,18 +222,18 @@ describe('marcar e desmarcar', () => {
 
   test('desmarcar apaga a hora de fim das linhas do voo e deixa o resto', () => {
     const rows = [
-      { n: 'A-1', inicio: '09:00', fim: '09:14' },
-      { n: 'A-2', fim: '10:00' },
-      { n: 'A-1', fim: '09:30' },
+      { n: 'A-1', inicio: '09:00', fim: '09:14', bloco: bloco('A-1') },
+      { n: 'A-2', fim: '10:00', bloco: bloco('A-2') },
+      { n: 'A-1', fim: '09:30', bloco: bloco('A-1') },
       { n: 'B-3', fim: '' },
     ]
-    const after = unmarkFlight(rows, 'A-1')
+    const after = unmarkFlight(rows, 'A-1', flights)
     expect(after.map((r) => r.fim)).toEqual(['', '10:00', '', ''])
     expect(after[0].inicio).toBe('09:00')
     expect(after[1]).toBe(rows[1])
     expect(after[3]).toBe(rows[3])
-    expect(doneLabels(after).has('A-1')).toBe(false)
-    expect(unmarkFlight(undefined, 'A-1')).toEqual([])
+    expect(doneLabels(after, flights).has('A-1')).toBe(false)
+    expect(unmarkFlight(undefined, 'A-1', flights)).toEqual([])
   })
 
   test('a hora como o piloto a escreve: HH:MM, hora local', () => {
