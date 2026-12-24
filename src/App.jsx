@@ -213,6 +213,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const {
     bases,
     setBases,
+    blockBaseState,
     setBlockBaseState,
     selectedBaseId,
     setSelectedBaseId,
@@ -395,7 +396,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     anchor,
     gridCells,
     split,
-    disabledTiles,
+    tileSel,
     validation,
     tiles,
     tileOrientation,
@@ -573,7 +574,6 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     blocks,
     gcps,
     baseLayout,
-    blockBase: blockBaseEffective,
     manualLost,
     canExportKMZ,
     handleExportKMZ,
@@ -678,6 +678,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     proposing,
     proposeProgress,
     assignMode,
+    dismissManualLost,
   } = baseActions
 
   // cliques, duplo clique e teclado no mapa, troca de separador
@@ -983,8 +984,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
       gridCells,
       areaOrigin,
       bases,
-      blockBaseEffective,
-      disabledTiles,
+      blockBaseState,
+      tileSel,
       terrainFollow,
       modeMemory,
       gcpConfig,
@@ -1340,7 +1341,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
                     : null,
                   // atribuições manuais que não passaram para o mosaico refeito
                   carryLost: blocks?.length ? manualLost : 0,
-                  onDismissCarry: () => setBlockBaseState((st) => ({ ...st, lost: 0 })),
+                  onDismissCarry: dismissManualLost,
                   hasBlocks: Boolean(blocks?.length),
                   proposal: baseProposal,
                   assignMode,

@@ -15,6 +15,7 @@ import {
   DEFAULT_TERRAIN_FOLLOW,
 } from '../mission/defaults.js'
 import { APP_VERSION, versionBefore } from '../mission/project.js'
+import { NO_LAYOUT } from '../mission/splitChoices.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
 import { DEFAULT_CIRCULAR_CONFIG } from '../utils/circular.js'
@@ -55,8 +56,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     gridCells,
     areaOrigin,
     bases,
-    blockBaseEffective,
-    disabledTiles,
+    blockBaseState,
+    tileSel,
     terrainFollow,
     modeMemory,
     gcpConfig,
@@ -137,10 +138,16 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       setInspectPoints(n.inspectPoints ?? [])
       inspectSeqRef.current = n.nextInspectId ?? 1
       applyProjectGeometry(n) // split, anchor, ring, células, origem e células desactivadas
-      // bases (a base única antiga abre como A) e as atribuições manuais,
-      // que valem para a disposição de blocos que o projecto reabre
+      // bases (a base única antiga abre como A) e as atribuições manuais, com a
+      // disposição de blocos em que foram feitas; sem ela (projectos
+      // anteriores), valem para a primeira com que o projecto reabre
       setBases(n.bases ?? [])
-      setBlockBaseState({ key: null, map: n.blockBase ?? {}, cells: null, ring: null, lost: 0 })
+      setBlockBaseState({
+        ...(n.blockBaseLayout ?? NO_LAYOUT),
+        map: n.blockBase ?? {},
+        lost: 0,
+        seen: null,
+      })
       setSelectedBaseId(null)
       setBaseProposal(null)
       setTerrainFollow({ ...DEFAULT_TERRAIN_FOLLOW, ...(n.terrainFollow ?? {}) })
@@ -218,9 +225,13 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       cells: gridCells,
       areaOrigin,
       bases,
-      // só as atribuições que valem para os blocos de agora
-      blockBase: blockBaseEffective,
-      disabledTiles,
+      // as escolhas como o operador as fez, com a sua disposição de blocos, e
+      // não as que se calculam para a divisão de agora: sem blocos, ou com o
+      // relevo por chegar, essas são outras (#192)
+      blockBase: blockBaseState.map,
+      blockBaseLayout: blockBaseState,
+      disabledTiles: tileSel.disabled,
+      disabledTilesLayout: tileSel,
       terrainFollow,
       modeMemory,
       gcpConfig,
@@ -249,8 +260,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       gridCells,
       areaOrigin,
       bases,
-      blockBaseEffective,
-      disabledTiles,
+      blockBaseState,
+      tileSel,
       terrainFollow,
       modeMemory,
       gcpConfig,

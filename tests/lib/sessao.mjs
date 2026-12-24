@@ -1,0 +1,202 @@
+/**
+ * Uma sessão da aplicação sem browser: os hooks verdadeiros da missão de área
+ * (geometria, plano, bases e projecto) montados como em App.jsx, com os seus
+ * efeitos, num contentor vazio — o componente não desenha nada, por isso o
+ * React não precisa de um DOM. O relevo é o que o teste puser (`setTerrain`),
+ * para se ver o que acontece enquanto não chega.
+ */
+import { createElement, act, useState } from 'react'
+import { DEFAULT_TERRAIN_FOLLOW } from '../../src/mission/defaults.js'
+import { isLineSurvey, timeModelFor } from '../../src/mission/magnetometer.js'
+import { preflightFor } from '../../src/mission/preflightFor.js'
+import { serializeProject } from '../../src/mission/project.js'
+
+const noop = () => {}
+const t = (key) => key
+
+/** O mínimo que o react-dom pede a um contentor em que nada se desenha. */
+function emptyContainer() {
+  const doc = {
+    nodeType: 9,
+    addEventListener: noop,
+    removeEventListener: noop,
+    activeElement: null,
+  }
+  const node = {
+    nodeType: 1,
+    tagName: 'DIV',
+    nodeName: 'DIV',
+    namespaceURI: 'http://www.w3.org/1999/xhtml',
+    ownerDocument: doc,
+    addEventListener: noop,
+    removeEventListener: noop,
+    firstChild: null,
+    lastChild: null,
+    textContent: '',
+  }
+  doc.defaultView = globalThis.window
+  return node
+}
+
+/** @param {{terrain?: any}} [opts] */
+export async function abrirSessao({ terrain = null } = {}) {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  const store = new Map()
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  }
+  globalThis.window ??= /** @type {any} */ ({
+    addEventListener: noop,
+    removeEventListener: noop,
+    HTMLIFrameElement: class {},
+  })
+  const { createRoot } = await import('react-dom/client')
+  const { useHardware } = await import('../../src/hooks/useHardware.js')
+  const { useAreaParams } = await import('../../src/hooks/useAreaParams.js')
+  const { useAreaGeometry } = await import('../../src/hooks/useAreaGeometry.js')
+  const { useAreaMission } = await import('../../src/hooks/useAreaMission.js')
+  const { useBasesState, useBaseActions } = await import('../../src/hooks/useBases.js')
+  const { useProjectSession } = await import('../../src/hooks/useProjectSession.js')
+
+  /** @type {any} */
+  const s = { downloads: 0 }
+  const runExport = async () => {
+    s.downloads += 1
+    return true
+  }
+  function App() {
+    const [data, setData] = useState(terrain)
+    const [terrainFollow, setTerrainFollow] = useState({ ...DEFAULT_TERRAIN_FOLLOW })
+    const hw = useHardware({ t })
+    const { sensor } = hw
+    const areaParams = useAreaParams({
+      aircraftRef: hw.aircraftRef,
+      speedRange: hw.speedRange,
+      sensor,
+      payload: hw.activePayload,
+      aircraftId: hw.drone.aircraftId,
+      missionName: 'sessao',
+      setMissionName: noop,
+    })
+    const { params } = areaParams
+    const basesState = useBasesState()
+    const time = timeModelFor(params, sensor.type)
+    const geom = useAreaGeometry({
+      areaParams,
+      history: basesState.basesHistory,
+      mode: 'idle',
+      setMode: noop,
+      setDraftVertices: noop,
+      lineAngle: params.angle,
+      zoneRadiusM: hw.equipment.zoneRadiusM,
+      batteryMin: hw.batteryMin,
+      passes: 1,
+      lineChangeS: time.lineChangeS,
+      fixedS: time.overheadS,
+      vlosM: hw.vlosM,
+      lineSurvey: isLineSurvey(sensor.type),
+      t,
+    })
+    const terrainState = {
+      terrain: { status: data ? 'ready' : 'loading', data, error: null },
+      terrainFollow,
+      terrainCovers: Boolean(data),
+      demSurface: 'dtm',
+    }
+    const area = useAreaMission({
+      geom,
+      basesState,
+      hw,
+      areaParams,
+      terrainState,
+      missionName: 'sessao',
+      runExport,
+    })
+    const actions = useBaseActions({
+      hw,
+      basesState,
+      geom,
+      terrainState,
+      area,
+      viewshedState: {},
+      missionMode: 'area',
+      mode: 'idle',
+      setMode: noop,
+      corridorBase: null,
+      circularBase: null,
+      obstacleM: 0,
+      altitudeM: params.altitude,
+      overlayOpen: true,
+    })
+    const project = useProjectSession({
+      values: {
+        ...hw,
+        ...geom,
+        ...basesState,
+        missionName: 'sessao',
+        params: areaParams.rawParams,
+        missionMode: 'area',
+        terrainFollow,
+      },
+      setters: {
+        ...hw,
+        ...basesState,
+        setParams: areaParams.setParams,
+        setTerrainFollow,
+        applyProjectGeometry: geom.applyProjectGeometry,
+        inspectSeqRef: { current: 1 },
+        ...Object.fromEntries(
+          [
+            'setModeMemory',
+            'setMissionName',
+            'setMissionMode',
+            'setFaceConfig',
+            'setOrbitConfig',
+            'setCorridorConfig',
+            'setCircularConfig',
+            'setInspectPoints',
+            'setObstacleM',
+            'setDemMemory',
+            'setGcpConfig',
+            'setSafety',
+          ].map((k) => [k, noop]),
+        ),
+      },
+      equipment: hw.equipment,
+      onLoaded: noop,
+      t,
+    })
+    Object.assign(s, { hw, geom, area, actions, basesState, project, setData })
+    s.setParams = areaParams.setParams
+    return null
+  }
+  const root = createRoot(emptyContainer())
+  await act(async () => root.render(createElement(App)))
+  const later = async (fn) => {
+    await act(async () => {
+      fn()
+    })
+  }
+  return Object.assign(s, {
+    act: later,
+    setTerrain: (data) => later(() => s.setData(data)),
+    /** Abre um ficheiro de projecto, como «Abrir projecto». */
+    abrir: (p) =>
+      act(async () => {
+        await s.project.importProject({ text: async () => JSON.stringify(p) })
+      }),
+    /** O que a gravação escrevia agora. */
+    gravado: () => JSON.parse(JSON.stringify(serializeProject(s.project.projectState))),
+    /** A base de cada voo, por id do bloco. */
+    bases: () =>
+      Object.fromEntries(
+        Object.entries(s.area.baseLayout?.byBlock ?? {}).map(([id, b]) => [id, b.baseId]),
+      ),
+    /** O preflight da área com o plano de agora. */
+    preflight: () =>
+      preflightFor('area', { plan: s.area.plan, blocks: s.area.blocks, zones: s.area.zones }),
+    fechar: () => act(async () => root.unmount()),
+  })
+}

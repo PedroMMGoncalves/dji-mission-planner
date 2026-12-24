@@ -11,7 +11,7 @@ import { blockSlack } from '../mission/batteryPlan.js'
 export function useBlockSlack({ hw, areaParams, geom, terrainState, area, bases }) {
   const { drone, payloadTuning, custom, batteryMin, vlosM, zoneConfig } = hw
   const { rawParams } = areaParams
-  const { ring, holes, split, batteryRects, tileSel, disabledTiles } = geom
+  const { ring, holes, split, batteryRects, tileSel } = geom
   const { terrainFollow, terrainCovers } = terrainState
   const { zones } = area
   const terrain =
@@ -39,7 +39,7 @@ export function useBlockSlack({ hw, areaParams, geom, terrainState, area, bases 
             vlosM,
             zones,
             terrain,
-            tileSel: disabledTiles?.size > 0 ? tileSel : null,
+            tileSel: tileSel.disabled.size > 0 ? tileSel : null,
           },
         ),
       }
@@ -62,6 +62,5 @@ export function useBlockSlack({ hw, areaParams, geom, terrainState, area, bases 
     terrain,
     batteryRects,
     tileSel,
-    disabledTiles,
   ])
 }

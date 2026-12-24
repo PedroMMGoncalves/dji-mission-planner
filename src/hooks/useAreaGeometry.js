@@ -25,7 +25,7 @@ import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
 import { batteryMosaic, slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
 import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
 import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
-import { carryOverCells } from '../mission/cellCarryOver.js'
+import { NO_LAYOUT, disabledFor, followArea } from '../mission/splitChoices.js'
 import {
   parseAreaFile,
   reprojectParts,
@@ -116,10 +116,9 @@ export function useAreaGeometry({
   const [anchor, setAnchor] = useState(() => ({ ...DEFAULT_ANCHOR }))
   const [gridCells, setGridCells] = useState(null) // anéis das células da grelha
   const [split, setSplit] = useState(() => ({ ...DEFAULT_SPLIT }))
-  // Células desactivadas do mosaico, com a disposição a que se referem:
-  // `key` (blockLayoutKey das células; null = adoptar a actual, ao abrir um
-  // projecto), as células e o contorno da área. Refeito o mosaico, passam
-  // para as células novas por sobreposição (cellCarryOver.js).
+  // Células desactivadas do mosaico, na disposição em que o operador as
+  // escolheu (src/mission/splitChoices.js). Refeito o mosaico, passam dela
+  // para as células novas por sobreposição.
   const [tileSel, setTileSel] = useState(() => ({
     key: /** @type {string|null} */ (null),
     cells: /** @type {Array<{id: number, ring: number[][]}>|null} */ (null),
@@ -462,19 +461,17 @@ export function useAreaGeometry({
     [mosaicCells],
   )
   // Células desactivadas no mosaico de agora: as guardadas, se são deste
-  // mosaico; senão as que passam do mosaico anterior (mesma área, célula
-  // nova pelo menos meio dentro de uma antiga desactivada). Calculadas aqui
-  // e não num efeito, para o plano não correr uma vez sem elas.
-  const disabledTiles = useMemo(() => {
-    if (!mosaicKey || tileSel.key === null || tileSel.key === mosaicKey) return tileSel.disabled
-    return carryOverCells({
-      oldRing: tileSel.ring,
-      newRing: ring,
-      oldCells: tileSel.cells,
-      newCells: mosaicCellRefs,
-      disabled: tileSel.disabled,
-    }).disabled
-  }, [tileSel, mosaicKey, mosaicCellRefs, ring])
+  // mosaico; senão as que passam do mosaico em que foram escolhidas.
+  // Calculadas aqui e não num efeito, para o plano não correr uma vez sem
+  // elas; o mesmo conjunto enquanto o conteúdo for o mesmo.
+  const disabledList = useMemo(
+    () => [...disabledFor(tileSel, { key: mosaicKey, cells: mosaicCellRefs, ring })].join(),
+    [tileSel, mosaicKey, mosaicCellRefs, ring],
+  )
+  const disabledTiles = useMemo(
+    () => new Set(disabledList ? disabledList.split(',').map(Number) : []),
+    [disabledList],
+  )
 
   // espelhos do estado atual, para os snapshots do histórico
   // Os instantaneos vivem em refs actualizados por efeito: pushHistory e
@@ -614,15 +611,22 @@ export function useAreaGeometry({
     if (prev.extra != null) historyRef.current?.restore?.(prev.extra)
   }, [setMode, setParams])
 
-  // Mosaico refeito: a selecção que passou para as células novas fica
-  // guardada com a disposição nova (o cálculo é o de disabledTiles, acima).
-  // Sem mosaico (área a ser desenhada, divisão desligada) fica como estava,
-  // para voltar quando o mosaico voltar.
+  // A selecção fica guardada no mosaico em que foi feita (#192): refeito o
+  // mosaico, só muda o que se calcula dela (disabledTiles, acima). A de um
+  // projecto sem disposição gravada adopta o primeiro mosaico; a área editada
+  // leva-a consigo, e substituída por outra deita-a fora.
   useEffect(() => {
-    if (!mosaicKey || tileSel.key === mosaicKey) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTileSel({ key: mosaicKey, cells: mosaicCellRefs, ring, disabled: disabledTiles })
-  }, [mosaicKey, tileSel.key, mosaicCellRefs, ring, disabledTiles])
+    if (tileSel.disabled.size === 0) return
+    if (tileSel.key === null) {
+      if (mosaicKey)
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setTileSel((s) => ({ ...s, key: mosaicKey, cells: mosaicCellRefs, ring }))
+      return
+    }
+    if (!validation.valid) return
+    const next = followArea(tileSel, ring)
+    if (next !== tileSel) setTileSel(next ?? { ...NO_LAYOUT, disabled: new Set() })
+  }, [mosaicKey, tileSel, mosaicCellRefs, ring, validation.valid])
 
   // Projecto anterior ao mosaico novo: a selecção antiga passa para as
   // células novas que ficam pelo menos meio dentro das antigas desactivadas
@@ -1031,9 +1035,12 @@ export function useAreaGeometry({
       // regeneram-se do centro gravado
       setGridCells(!fromAnchor && Array.isArray(n.cells) && n.cells.length ? n.cells : null)
       setAreaOrigin(n.areaOrigin ?? null)
-      // as células desactivadas do projecto valem para o mosaico com que ele
-      // reabre (key null = adoptar)
-      setTileSel({ key: null, cells: null, ring: null, disabled: n.disabledTiles ?? new Set() })
+      // as células desactivadas com o mosaico em que foram escolhidas; sem ele
+      // (projectos anteriores), valem para o mosaico com que o projecto reabre
+      setTileSel({
+        ...(n.disabledTilesLayout ?? NO_LAYOUT),
+        disabled: n.disabledTiles ?? new Set(),
+      })
       setPendingLegacy(n.legacyMosaic ?? null)
     },
     [setMode, setDraftVertices],

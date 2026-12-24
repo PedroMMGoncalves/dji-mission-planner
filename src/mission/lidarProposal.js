@@ -60,7 +60,9 @@ export function planLidar(ctx, patch = {}, { follow = Boolean(ctx.terrainFollow?
       {
         ...project,
         params: { ...project.params, ...patch },
+        // (já as deste mosaico)
         disabledTiles: new Set(disabledTiles),
+        disabledTilesLayout: null,
         terrainFollow: { ...ctx.terrainFollow, enabled: follow },
       },
       // a seguir o terreno, os voos cortam-se com o tempo do relevo (#178)

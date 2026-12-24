@@ -66,7 +66,7 @@ export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, ba
   }, [wanted, minKey])
 
   /* ---------------------------- comparação ---------------------------- */
-  const selection = disabledTiles?.size > 0 ? tileSel : null
+  const selection = tileSel.disabled.size > 0 ? tileSel : null
   const cmpKey = useMemo(
     () => ({
       project: { ...project, terrainFollow },

@@ -452,7 +452,12 @@ export function planSplit(
   { zoneRadiusM = 100, vlosM = null, zones = null, tileSel = null, terrain = null } = {},
 ) {
   const opts = { zoneRadiusM, vlosM, terrain, zones: zones ?? {} }
-  const project = { ...n, split: { ...(n.split ?? {}), mode }, disabledTiles: null }
+  const project = {
+    ...n,
+    split: { ...(n.split ?? {}), mode },
+    disabledTiles: null,
+    disabledTilesLayout: null,
+  }
   let r = planMissionFromProject(project, opts)
   const cells = r.mosaic?.cells
   if (Array.isArray(cells) && tileSel?.disabled?.size) {
