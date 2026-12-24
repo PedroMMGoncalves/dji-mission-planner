@@ -19,10 +19,13 @@
 import * as turf from '@turf/turf'
 import {
   CONTROL_END_MARGIN_M,
+  CONTROL_JOIN_M,
   CONTROL_MIN_M,
+  CONTROL_SAME_COLUMN_M,
   CONTROL_SEP_M,
   controlHits,
   extraControlColumns,
+  joinControls,
   MIN_STRIP_OVERLAP_M,
   shortDistM,
   splitIntoBlocks,
@@ -442,6 +445,28 @@ export function cutIntoStrips(
       })
     }
   ties.push(...added)
+  // a coluna de um limite, ou a de uma faixa, pode ficar por cima de troços
+  // que já lá estavam: voam-se num só, no lugar do primeiro (#198)
+  if (withTies) {
+    const whole = ties.map((t, i) => ({
+      i,
+      x: columns[i].x,
+      lo: Math.min(...t.map((p) => wOf(xy(p)))),
+      hi: Math.max(...t.map((p) => wOf(xy(p)))),
+    }))
+    const joined = joinControls(whole, {
+      xTol: CONTROL_SAME_COLUMN_M,
+      gap: CONTROL_JOIN_M,
+      eps: 0.5,
+      barrier,
+    }).map(({ x, lo, hi, parts }) => {
+      const i = Math.min(...parts.map((p) => p.i))
+      if (parts.length === 1) return { i, seg: ties[i] }
+      const up = wOf(xy(ties[i][1])) >= wOf(xy(ties[i][0]))
+      return { i, seg: up ? [at(x, lo), at(x, hi)] : [at(x, hi), at(x, lo)] }
+    })
+    ties.splice(0, ties.length, ...joined.sort((a, b) => a.i - b.i).map((j) => j.seg))
+  }
   const lines = [...cals, ...pieces, ...ties]
   const tieStart = cal + pieces.length
   strips.forEach((s) => {

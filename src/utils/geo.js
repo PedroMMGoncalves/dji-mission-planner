@@ -931,6 +931,66 @@ export const CONTROL_END_MARGIN_M = 10
 /** Dois cruzamentos da mesma linha só dão a deriva se estiverem a esta
  * distância um do outro, ou mais (#99, #106). */
 export const CONTROL_SEP_M = 30
+/** Dois troços de controlo na mesma coluna (a menos de 1 m) que se sobrepõem,
+ * ou cujas pontas ficam a esta distância ou menos, voam-se num só (#198). */
+export const CONTROL_JOIN_M = 10
+export const CONTROL_SAME_COLUMN_M = 1
+
+/**
+ * Junta os troços de controlo da mesma coluna que se tocam ou sobrepõem
+ * (#198): as pontas coincidentes eram waypoints repetidos, que bloqueiam a
+ * exportação, e a parte comum voava-se duas vezes. Dois troços afastados
+ * ficam como estão, e nenhuma junção atravessa uma zona a não sobrevoar.
+ * O troço junto fica na coluna da sua parte mais comprida.
+ * @param {any[]} items `{x, lo, hi}`: cada troço voado, de `lo` a `hi` na coluna `x`
+ * @param {{xTol: number, gap: number, eps: number,
+ *   barrier?: ((x: number, lo: number, hi: number) => boolean)|null}} o
+ *   `barrier`: a coluna x não se pode voar entre lo e hi; `eps`: a folga nas
+ *   pontas, que podem acabar mesmo no limite da zona
+ * @returns {Array<{x: number, lo: number, hi: number, parts: any[]}>}
+ */
+export function joinControls(items, { xTol, gap, eps, barrier = null }) {
+  /** @type {Array<{x: number, lo: number, hi: number, len: number, parts: any[]}>} */
+  const out = []
+  for (const it of [...items].sort((a, b) => a.lo - b.lo)) {
+    const len = it.hi - it.lo
+    const to = out.find((g) => {
+      if (Math.abs(g.x - it.x) >= xTol || it.lo > g.hi + gap) return false
+      const x = len > g.len ? it.x : g.x
+      return !barrier?.(x, g.lo + eps, Math.max(g.hi, it.hi) - eps)
+    })
+    if (!to) {
+      out.push({ x: it.x, lo: it.lo, hi: it.hi, len, parts: [it] })
+      continue
+    }
+    if (len > to.len) {
+      to.x = it.x
+      to.len = len
+    }
+    to.hi = Math.max(to.hi, it.hi)
+    to.parts.push(it)
+  }
+  return out
+}
+
+/** Dois waypoints seguidos mais próximos do que isto são um repetido, e o
+ * preflight bloqueia a exportação (MIN_WAYPOINT_DIST_M). */
+const SAME_POINT_M = 0.5
+
+/**
+ * Um troço de controlo que começa onde a linha anterior acaba (#198), com esse
+ * extremo 1 m mais dentro; se já tem o mínimo à justa, 1 m mais fora.
+ * @param {number[]|undefined} p o fim da linha anterior
+ * @param {number[][]} seg pela ordem de voo
+ * @param {number} overshootM
+ */
+function startAwayFrom(p, seg, overshootM) {
+  if (!p || shortDistM(p, seg[0]) >= SAME_POINT_M) return seg
+  const len = shortDistM(seg[0], seg[1])
+  const by = len - 2 * overshootM >= CONTROL_MIN_M + 1 ? 1 / len : -1 / len
+  const [[x0, y0], [x1, y1]] = seg
+  return [[x0 + (x1 - x0) * by, y0 + (y1 - y0) * by], seg[1]]
+}
 
 /**
  * Troços de controlo adicionais (#91). As fiadas de controlo, centradas na
@@ -1384,6 +1444,18 @@ export function generateFlightLines(ring, options) {
         k += 1
       }
     }
+    // com linhas de controlo (magnetómetro): dois pedaços da mesma linha cujos
+    // prolongamentos acabam no mesmo ponto são uma linha só. O vão, de duas
+    // vezes o prolongamento, já se voava (uma zona a não sobrevoar deixa
+    // sempre mais do que isso) (#198)
+    if (tieEveryM > 0 && overshootM > 0)
+      for (let i = segments.length - 1; i > 0; i--) {
+        const gapM = turf.distance([segments[i - 1][1], y], [segments[i][0], y], {
+          units: 'meters',
+        })
+        if (Math.abs(gapM - 2 * overshootM) < SAME_POINT_M)
+          segments.splice(i - 1, 2, [segments[i - 1][0], segments[i][1]])
+      }
     rows.push([y, segments])
   }
 
@@ -1587,22 +1659,47 @@ export function generateFlightLines(ring, options) {
         kept.push({ x: c.x, segs })
       }
       cols = kept
+      const barrier = keepRings.length
+        ? (x, y0, y1) => blocked(x).some(([u, v]) => v > y0 && u < y1)
+        : null
       const extra = extraControlColumns(rows, regular, {
         minLen: CONTROL_MIN_M * perM,
         endMargin: mX,
         minSep: CONTROL_SEP_M * perM,
         grid: tieGrid,
-        barrier: keepRings.length
-          ? (x, y0, y1) => blocked(x).some(([u, v]) => v > y0 && u < y1)
-          : null,
+        barrier,
         tail: dyM + dyOver,
       })
       for (const c of extra) {
         const pad = Math.max(stepY / 2, dyM)
         cols.push({ x: c.x, segs: [seg(c.x, c.ya - pad, c.yb + pad, c.ya, c.yb)] })
       }
-      cols.sort((a, b) => a.x - b.x)
-      cols = cols.filter((c) => c.segs.length > 0)
+      // os troços da mesma coluna que se tocam voam-se num só (#198)
+      const joined = joinControls(
+        cols.flatMap((c) =>
+          c.segs.map((s) => ({ x: c.x, lo: s.ext[0][1], hi: s.ext[1][1], seg: s })),
+        ),
+        {
+          xTol: CONTROL_SAME_COLUMN_M * perM,
+          gap: CONTROL_JOIN_M / M_PER_DEG_LAT,
+          eps: 0.5 / M_PER_DEG_LAT,
+          barrier,
+        },
+      )
+      /** @type {Map<number, any[]>} */
+      const byX = new Map()
+      for (const { x, lo, hi, parts } of joined) {
+        const core = [
+          [x, Math.min(...parts.map((p) => p.seg.core[0][1]))],
+          [x, Math.max(...parts.map((p) => p.seg.core[1][1]))],
+        ]
+        const ext = [
+          [x, lo],
+          [x, hi],
+        ]
+        byX.set(x, [...(byX.get(x) ?? []), parts.length === 1 ? parts[0].seg : { ext, core }])
+      }
+      cols = [...byX].map(([x, segs]) => ({ x, segs })).sort((a, b) => a.x - b.x)
     }
     columns.length = 0
     columns.push(...cols.map((c) => c.segs))
@@ -1613,16 +1710,22 @@ export function generateFlightLines(ring, options) {
       if (Math.abs(last[0] - cols[cols.length - 1].x) < Math.abs(last[0] - cols[0].x))
         columns.reverse()
       let down = Math.abs(last[1] - maxY) < Math.abs(last[1] - minY)
+      const add = (ext) =>
+        serpentine.push(
+          tieEveryM > 0
+            ? startAwayFrom(serpentine[serpentine.length - 1]?.[1], ext, overshootM)
+            : ext,
+        )
       for (const tieSegs of columns) {
         if (tieSegs.length === 0) continue
         if (down) {
           ;[...tieSegs].reverse().forEach((s) => {
-            serpentine.push([s.ext[1], s.ext[0]])
+            add([s.ext[1], s.ext[0]])
             cores.push([s.core[1], s.core[0]])
           })
         } else {
           tieSegs.forEach((s) => {
-            serpentine.push(s.ext)
+            add(s.ext)
             cores.push(s.core)
           })
         }
@@ -2331,7 +2434,11 @@ export function splitIntoBlocks(plan, options) {
         }
       })
       const [c] = left.splice(best, 1)
-      const seg = far(c.seg[1]) < far(c.seg[0]) ? [c.seg[1], c.seg[0]] : c.seg
+      const seg = startAwayFrom(
+        pos,
+        far(c.seg[1]) < far(c.seg[0]) ? [c.seg[1], c.seg[0]] : c.seg,
+        overshootM,
+      )
       out.push({ seg, planLine: c.planLine })
       pos = seg[1]
     }

@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (magnetómetro: troços de controlo repetidos, #198)
+
+- **A exportação já não bloqueia por troços de controlo com pontas no mesmo sítio.**
+  Os troços da mesma coluna que se sobrepõem, ou cujas pontas ficam a 10 m ou
+  menos, voam-se num só. Acontecia em «Blocos» com 80 m ou mais entre linhas, e com
+  60 m a 10 m/s; com 25 e 50 m, parte de um troço voava-se duas vezes.
+
 ### Corrigido (revisão da divisão da missão, #190, #195, #196)
 
 - **Obstáculos estreitos entre a base e o bloco.** O trânsito verificava-se de 20 em
