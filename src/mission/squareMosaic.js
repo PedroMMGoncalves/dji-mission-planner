@@ -477,6 +477,44 @@ export function sharedBorder(a, b, eps) {
   return len
 }
 
+/** Afastamento máximo (graus, cerca de 1 cm) entre a ida e a volta de um espinho. */
+const SPIKE_EPS_DEG = 1e-7
+
+/**
+ * O anel sem espinhos: vértices onde o contorno volta para trás pelo mesmo
+ * sítio. Não têm área, mas as linhas que os cruzam perdiam um dos lados
+ * (#196).
+ * @param {number[][]} ring anel fechado
+ * @returns {number[][]} o mesmo anel se não tiver espinhos
+ */
+export function withoutSpikes(ring) {
+  const pts = ring.slice(0, -1)
+  const spikeAt = (i) => {
+    const b = pts[i]
+    const a = pts[(i + pts.length - 1) % pts.length]
+    const c = pts[(i + 1) % pts.length]
+    const u = [a[0] - b[0], a[1] - b[1]]
+    const v = [c[0] - b[0], c[1] - b[1]]
+    const [lu, lv] = [Math.hypot(...u), Math.hypot(...v)]
+    if (Math.min(lu, lv) <= SPIKE_EPS_DEG) return true // vértice repetido
+    // a ponta mais próxima cai sobre a recta da outra, e para o mesmo lado
+    const off = Math.abs(u[0] * v[1] - u[1] * v[0]) / Math.max(lu, lv)
+    return off <= SPIKE_EPS_DEG && u[0] * v[0] + u[1] * v[1] > 0
+  }
+  let changed = false
+  for (let i = 0; i < pts.length && pts.length > 3;) {
+    if (!spikeAt(i)) {
+      i += 1
+      continue
+    }
+    pts.splice(i, 1)
+    changed = true
+    // tirar a ponta pode deixar outra no vértice anterior
+    i = Math.max(0, i - 2)
+  }
+  return changed ? [...pts, pts[0]] : ring
+}
+
 /** União de pedaços contíguos num polígono único (coordenadas), ou null. */
 export function unionPieces(members) {
   if (members.length === 1) return members[0]
@@ -487,7 +525,7 @@ export function unionPieces(members) {
     u = null
   }
   if (!u || u.geometry.type !== 'Polygon') return null
-  return /** @type {number[][][]} */ (u.geometry.coordinates)
+  return /** @type {number[][][]} */ (u.geometry.coordinates).map(withoutSpikes)
 }
 
 /**

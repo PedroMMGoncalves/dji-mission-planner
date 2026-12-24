@@ -5,13 +5,18 @@
  */
 import * as turf from '@turf/turf'
 import { describe, expect, test } from 'vitest'
-import { buildSquareMosaic, mosaicOrientationForLines } from '../../src/mission/squareMosaic.js'
+import {
+  buildSquareMosaic,
+  mosaicOrientationForLines,
+  withoutSpikes,
+} from '../../src/mission/squareMosaic.js'
 import {
   computeAlignment,
   generateFlightPlan,
   ringToPolygon,
   tilePolygonWithSquares,
 } from '../../src/utils/geo.js'
+import { generateFlightLines } from '../../src/utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 import { expectFast } from '../lib/perf.mjs'
 
@@ -349,5 +354,53 @@ describe('buildSquareMosaic', () => {
     expect(r.error).toBeUndefined()
     expect(r.trials).toBe(17)
     expectFast(ms, 300, 'buildSquareMosaic 10 km2')
+  })
+})
+
+// #196: a união dos pedaços de uma célula ia a um ponto interior e voltava
+// pelo mesmo sítio; a área não mudava, mas perdiam-se linhas.
+describe('célula fundida sem espinhos no contorno', () => {
+  test('withoutSpikes tira a ida e volta, simples ou em vários vértices', () => {
+    const m = (x, y) => [x / 1e5, y / 1e5]
+    const square = [m(0, 0), m(10, 0), m(10, 10), m(0, 10), m(0, 0)]
+    expect(withoutSpikes(square)).toBe(square)
+    const area = (r) => turf.area(turf.polygon([r]))
+    const one = [m(0, 0), m(10, 0), m(4, 6), m(10, 0), m(10, 10), m(0, 10), m(0, 0)]
+    expect(withoutSpikes(one)).toHaveLength(5)
+    const two = [m(0, 0), m(10, 0), m(6, 4), m(4, 6), m(6, 4), m(10, 0), ...square.slice(2)]
+    expect(withoutSpikes(two)).toHaveLength(5)
+    // o espinho no vértice que fecha o anel
+    const closing = [m(3, 3), m(0, 0), m(10, 0), m(10, 10), m(0, 10), m(0, 0), m(3, 3)]
+    const c = withoutSpikes(closing)
+    expect(c).toHaveLength(5)
+    expect(c[0]).toEqual(c[c.length - 1])
+    expect(area(c)).toBeCloseTo(area(square), 6)
+  })
+
+  test('estrela numa só célula: as mesmas linhas que sem divisão', () => {
+    // estrela de 10 vértices que dava 833 m de linhas em vez de 1081
+    const star = [
+      [-7.998596759242543, 39],
+      [-7.999489139471008, 39.00028844697178],
+      [-7.999566374758746, 39.00103714889843],
+      [-8.000195131358565, 39.000466717004294],
+      [-8.001135245619983, 39.00064099327062],
+      [-8.000631458340855, 39],
+      [-8.001135245619983, 38.99935900672938],
+      [-8.000195131358565, 38.999533282995706],
+      [-7.999566374758746, 38.99896285110157],
+      [-7.999489139471008, 38.99971155302822],
+    ]
+    const { cells } = buildSquareMosaic(star, { sideM: 150, orientationDeg: 18 })
+    expect(cells).toHaveLength(1)
+    const lineM = (ring) =>
+      generateFlightLines(ring, {
+        spacingM: 14,
+        angleDeg: 108,
+        bufferPct: 0,
+        photoIntervalM: 0,
+        speed: 8,
+      }).stats.totalLineLengthM
+    expect(Math.abs(lineM(cells[0].ring) - lineM(star))).toBeLessThan(2)
   })
 })
