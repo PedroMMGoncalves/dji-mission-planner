@@ -11770,6 +11770,20 @@ await scenario('escolhas-com-a-divisao', async () => {
     (await linhas()) === antes,
     await linhas(),
   )
+  // blocos de 1000 m, com duas células de 500 m desligadas: o cartão diz a
+  // área que mudou, e o aviso dispensa-se (#193)
+  await page.getByRole('button', { name: '1000 m', exact: true }).click()
+  await page.waitForTimeout(1500)
+  const aviso = page.getByTestId('cells-carry-gap')
+  const texto = await aviso.innerText()
+  check(
+    'escolhas: o cartão da divisão diz o que das células desligadas não passou',
+    /não passaram inteiras para a nova divisão: .*\d+\.\d ha/.test(texto),
+    texto,
+  )
+  await page.screenshot({ path: join(OUT, 'celulas-desligadas-aviso.png') })
+  await aviso.getByRole('button', { name: 'Dispensar o aviso' }).click()
+  check('escolhas: o aviso dispensa-se', (await aviso.count()) === 0)
   check('escolhas: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }

@@ -6,8 +6,10 @@ import { describe, expect, test } from 'vitest'
 import * as turf from '@turf/turf'
 import {
   CARRY_MIN_FRACTION,
+  OFF_MIN_FRACTION,
   SAME_AREA_MIN_FRACTION,
   areaShift,
+  carryDisabled,
   carryOverCells,
   matchCells,
   sameArea,
@@ -239,5 +241,132 @@ describe('células novas herdam da antiga que cobre metade delas', () => {
     const res = carryOverCells({ oldRing: ring, newRing: ring, oldCells, newCells, manual })
     expectFast(performance.now() - t0, 500, 'carryOverCells 150 celulas')
     expect(Object.keys(res.manual).length).toBeGreaterThan(newCells.length / 2)
+  })
+})
+
+describe('células desactivadas: somadas, e dito o que não passou (#193)', () => {
+  const hectares = (m2) => m2 / 1e4
+  const passar = (oldCells, newCells, disabled, newRing = area) =>
+    carryDisabled({ oldRing: area, newRing, oldCells, newCells, disabled })
+
+  test('blocos maiores: quatro desactivadas debaixo de um novo desactivam-no', () => {
+    // 250 -> 500: as novas 1..4 cobrem quatro antigas cada
+    const r = passar(grid(4, 250), grid(2, 500), [1, 2, 5, 6])
+    expect([...r.disabled]).toEqual([1])
+    expect(r.whole).toBe(true)
+    expect(hectares(r.backM2)).toBeCloseTo(0, 3)
+    expect(hectares(r.takenM2)).toBeCloseTo(0, 3)
+    expect([
+      ...passar(
+        grid(4, 250),
+        grid(2, 500),
+        grid(4, 250).map((c) => c.id),
+      ).disabled,
+    ]).toEqual([1, 2, 3, 4])
+    // o mesmo por carryOverCells, que é quem o plano usa
+    const c = carryOverCells({
+      oldRing: area,
+      newRing: area,
+      oldCells: grid(4, 250),
+      newCells: grid(2, 500),
+      disabled: [1, 2, 5, 6],
+      manual: { 1: 'b1' },
+    })
+    expect([...c.disabled]).toEqual([1])
+    expect(c.lost).toBe(1)
+  })
+
+  test('dois terços somados: uma ou muitas antigas, o mesmo critério', () => {
+    expect(OFF_MIN_FRACTION).toBeCloseTo(2 / 3, 12)
+    // três das quatro (75 %): desactiva-se, e os 25 % que se voavam dizem-se
+    const tres = passar(grid(4, 250), grid(2, 500), [1, 2, 5])
+    expect([...tres.disabled]).toEqual([1])
+    expect(hectares(tres.takenM2)).toBeCloseTo(6.25, 1)
+    expect(hectares(tres.backM2)).toBeCloseTo(0, 3)
+    expect(tres.whole).toBe(false)
+    // duas das quatro (50 %): voa-se, e os 12,5 ha que voltam dizem-se
+    const duas = passar(grid(4, 250), grid(2, 500), [1, 2])
+    expect(duas.disabled.size).toBe(0)
+    expect(hectares(duas.backM2)).toBeCloseTo(12.5, 1)
+    expect(duas.takenM2).toBe(0)
+    expect(duas.whole).toBe(false)
+    // a mesma cobertura por uma só antiga dá o mesmo
+    const metade = [{ id: 9, ring: [em(0, 0), em(500, 0), em(500, 250), em(0, 250)] }]
+    expect(passar(metade, grid(2, 500), [9]).disabled.size).toBe(0)
+    const quase = [{ id: 9, ring: [em(0, 0), em(500, 0), em(500, 375), em(0, 375)] }]
+    expect([...passar(quase, grid(2, 500), [9]).disabled]).toEqual([1])
+  })
+
+  test('blocos mais pequenos, ou a área movida: passa inteira', () => {
+    const r = passar(grid(2, 500), grid(4, 250), [2])
+    expect([...r.disabled]).toEqual([3, 4, 7, 8])
+    expect(r.whole).toBe(true)
+    const d = [4000 / mLon, 2500 / M_PER_DEG_LAT]
+    const mv = (ring) => ring.map(([x, y]) => [x + d[0], y + d[1]])
+    const movidas = grid(2, 500).map((c) => ({ id: c.id, ring: mv(c.ring) }))
+    const m = passar(grid(2, 500), movidas, [3], mv(area))
+    expect([...m.disabled]).toEqual([3])
+    expect(m.whole).toBe(true)
+  })
+
+  test('área substituída: nada passa, e o que as duas têm em comum volta a ser voado', () => {
+    const outra = [em(700, 0), em(1900, 0), em(1900, 1100), em(700, 1100)]
+    const r = passar(grid(2, 500), [{ id: 1, ring: outra }], [2], outra)
+    expect(r.disabled.size).toBe(0)
+    // a antiga 2 é 500..1000 por 0..500: em comum, 300 x 500 m
+    expect(hectares(r.backM2)).toBeCloseTo(15, 1)
+    expect(r.whole).toBe(false)
+  })
+
+  test('sem desactivadas, sem células ou com células sem área: nada a dizer', () => {
+    const nada = { disabled: new Set(), backM2: 0, takenM2: 0, whole: true }
+    expect(passar(grid(2, 500), grid(2, 500), [])).toEqual(nada)
+    expect(passar(grid(2, 500), grid(2, 500), null)).toEqual(nada)
+    expect(passar(null, grid(2, 500), [1])).toEqual(nada)
+    expect(passar(grid(2, 500), null, [1])).toEqual(nada)
+    expect(passar([{ id: 1, ring: [em(0, 0), em(1, 1)] }], grid(2, 500), [1])).toEqual(nada)
+    const linha = [{ id: 'x', ring: [em(0, 0), em(100, 0), em(200, 0)] }, null]
+    expect(passar(grid(2, 500), linha, [1])).toEqual(nada)
+  })
+
+  test('mosaico real maior: menos área mudada do que uma a uma', () => {
+    const ring = [em(0, 0), em(2000, 0), em(2000, 1500), em(0, 1500)]
+    const cells = (sideM, orientationDeg) =>
+      buildSquareMosaic(ring, { sideM, orientationDeg }).cells.map((c, i) => ({
+        id: i + 1,
+        ring: c.ring,
+      }))
+    const soma = { agora: [0, 0], antes: [0, 0] }
+    const poly = (r) => ringToPolygon(r)
+    for (const [lado, ang] of [
+      [330, 0],
+      [400, 15],
+      [500, 30],
+    ]) {
+      const oldCells = cells(200, 0)
+      const off = oldCells.filter((c) => c.ring[0][0] < em(800, 0)[0]).map((c) => c.id)
+      const newCells = cells(lado, ang)
+      const args = { oldRing: ring, newRing: ring, oldCells, newCells, disabled: off }
+      const { disabled } = carryDisabled(args)
+      const um = matchCells(oldCells, newCells, { only: new Set(off.map(String)) })
+      for (const c of newCells) {
+        const A = turf.area(poly(c.ring))
+        let f = 0
+        for (const o of oldCells.filter((x) => off.includes(x.id))) {
+          const x = turf.intersect(turf.featureCollection([poly(c.ring), poly(o.ring)]))
+          f += x ? turf.area(x) / A : 0
+        }
+        const conta = (k, desligada) => {
+          if (desligada) soma[k][1] += (1 - f) * A
+          else soma[k][0] += f * A
+        }
+        // nunca se desliga uma célula com mais de um terço que se voava
+        if (disabled.has(c.id)) expect(f).toBeGreaterThan(0.66)
+        conta('agora', disabled.has(c.id))
+        conta('antes', um.has(String(c.id)))
+      }
+    }
+    expect(soma.agora[0]).toBeLessThan(soma.antes[0])
+    expect(soma.agora[0] + soma.agora[1]).toBeLessThan(soma.antes[0] + soma.antes[1])
   })
 })

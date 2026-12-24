@@ -818,6 +818,18 @@ export default {
     pt: 'Demasiadas células (>400). Aumente o tempo útil por voo ou o «Lado máx. (VLOS)».',
     en: 'Too many cells (>400). Increase the usable time per flight or the “Max. side (VLOS)”.',
   },
+  'cp.split.cellGap.both': {
+    pt: 'As células desligadas não passaram inteiras para a nova divisão: {back} ha voltam a ser voados e {taken} ha deixam de o ser. Confirme-as no mapa.',
+    en: 'The disabled cells did not carry over whole to the new split: {back} ha are flown again and {taken} ha no longer are. Check them on the map.',
+  },
+  'cp.split.cellGap.back': {
+    pt: 'As células desligadas não passaram inteiras para a nova divisão: {back} ha voltam a ser voados. Confirme-as no mapa.',
+    en: 'The disabled cells did not carry over whole to the new split: {back} ha are flown again. Check them on the map.',
+  },
+  'cp.split.cellGap.taken': {
+    pt: 'As células desligadas não passaram inteiras para a nova divisão: {taken} ha deixam de ser voados. Confirme-as no mapa.',
+    en: 'The disabled cells did not carry over whole to the new split: {taken} ha are no longer flown. Check them on the map.',
+  },
   'cp.split.maxAreaPerBlock': { pt: 'Área máx. por bloco', en: 'Max. area per block' },
   'cp.split.maxSide': { pt: 'Lado máx. (VLOS)', en: 'Max. side (VLOS)' },
   'cp.split.slackPct': { pt: 'Folga por voo', en: 'Slack per flight' },
