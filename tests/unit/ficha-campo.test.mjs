@@ -120,6 +120,7 @@ describe('ficha da rota única com base (área sem blocos, corredor, circular)',
     expect(s.flights).toEqual([
       {
         blockId: 1,
+        order: 1,
         flightLabel: '1',
         file: 'corta_corredor.kmz',
         flightS: 1140,
@@ -461,6 +462,17 @@ describe('folha A4 da base: ordem do dia, aviso da zona e alturas', () => {
     expect(one.get('1')).toEqual({ n: 1, total: 1, prev: null, next: null })
     expect(dayFlightOrder(null).size).toBe(0)
     expect(dayFlightOrder([{ label: 'X' }]).size).toBe(0)
+  })
+
+  test('com a calibração na base B, os voos dela vêm primeiro na folha (#195)', () => {
+    const fl = (order, flightLabel) => ({ order, flightLabel })
+    const order = dayFlightOrder([
+      { label: 'A', flights: [fl(3, 'A-3'), fl(4, 'A-4')] },
+      { label: 'B', flights: [fl(1, 'B-1'), fl(2, 'B-2')] },
+    ])
+    expect([...order.keys()]).toEqual(['B-1', 'B-2', 'A-3', 'A-4'])
+    expect(order.get('B-1')).toEqual({ n: 1, total: 4, prev: null, next: 'B-2' })
+    expect(order.get('A-3')).toEqual({ n: 3, total: 4, prev: 'B-2', next: 'A-4' })
   })
 
   test('o aviso da zona: sem raio, a baixar o voo, só reduzida, fora do relevo, inteira', () => {
