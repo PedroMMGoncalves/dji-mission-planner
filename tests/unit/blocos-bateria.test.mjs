@@ -52,6 +52,12 @@ const U_AREA = [
   [500, 1600],
   [0, 1600],
 ]
+/** Os parâmetros por omissão da câmara e do LiDAR, sem as sobreposições de plan(). */
+const DENTES = {
+  sideOverlap: DEFAULT_PARAMS.sideOverlap,
+  frontOverlap: DEFAULT_PARAMS.frontOverlap,
+  bufferPct: DEFAULT_PARAMS.bufferPct,
+}
 const P1 = { drone: { aircraftId: 'M300RTK', payloadId: 'P1' }, battery: { usefulMin: 28 } }
 const L3 = { drone: { aircraftId: 'M400', payloadId: 'L3' }, battery: { usefulMin: 35 } }
 
@@ -386,6 +392,38 @@ describe('blocos rectangulares por bateria', () => {
     }
   })
 
+  // braços separados por reentrâncias (#201)
+  const dentes = (w, h) => [
+    [0, 0],
+    [w, 0],
+    [w, h],
+    [0.8 * w, h],
+    [0.8 * w, 0.3 * h],
+    [0.6 * w, 0.3 * h],
+    [0.6 * w, h],
+    [0.4 * w, h],
+    [0.4 * w, 0.3 * h],
+    [0.2 * w, 0.3 * h],
+    [0.2 * w, h],
+    [0, h],
+  ]
+  test.each([
+    ['P1', P1, 28, 10, 2],
+    ['L3', L3, 28, 8, 2],
+    ['L3 com menos bateria', L3, 20, 12, 3],
+  ])('área em E de 800 × 600 m, %s: sem voos a mais', (_, hw, usefulMin, speed, flights) => {
+    const o = { hw: { ...hw, battery: { usefulMin } } }
+    const params = { angle: 90, speed, ...DENTES }
+    const p = plan(dentes(800, 600), { ...o, params })
+    expect(p.blocks.length).toBe(flights)
+    expectPartition(p)
+    const times = cellFlightTimes(p.ring, p.mosaic.cells, optsOf(p))
+    expect(Math.max(...times)).toBeLessThanOrEqual(p.usableS)
+    // a divisão dos projectos gravados com os quadrados não muda
+    const q = squares(dentes(800, 600), { ...o, params })
+    expect(q.mosaic).not.toHaveProperty('timesS')
+  })
+
   test('áreas ao acaso, côncavas e com buracos: menos voos, dentro do tempo e sem vazios', () => {
     let seed = 174
     const rnd = () => {
@@ -581,6 +619,38 @@ describe('folga por voo (split.slackPct, #174 e #178)', () => {
       expect(after.flights).toBe(s.flights)
       expect(blockSlack(withSlack(p, s.pct), c)).toBeNull()
     }
+  }, 120000)
+
+  test('propõe-se uma folga sempre que haja uma que sirva, com os menos voos (#201)', () => {
+    const far = (hw, usefulMin, [w, h], d, speed) => ({
+      ...hw,
+      battery: { usefulMin },
+      ring: [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ].map(ll),
+      bases: [base([-d, h / 2], 0)],
+      params: { ...DEFAULT_PARAMS, altitude: 100, speed, angle: 90 },
+      split: { ...DEFAULT_SPLIT, mode: 'battery' },
+    })
+    // a subida pelo que falta ao pior voo passa por cima das que servem
+    for (const p of [
+      far(P1, 35, [1500, 1000], 300, 8),
+      far(L3, 20, [1500, 1000], 600, 12),
+      far(P1, 28, [2000, 1500], 900, 8),
+    ]) {
+      const s = blockSlack(p, flat)
+      expect(s).not.toBeNull()
+      const use = planSplit(withSlack(p, s.pct), 'battery', flat).use
+      expect(use.over).toBe(0)
+      expect(use.flights).toBe(s.flights)
+    }
+    // e das que servem fica a de menos voos (dava 28 %, com 13 voos)
+    const s = blockSlack(far(P1, 28, [2000, 1500], 600, 8), flat)
+    expect(s.flights).toBeLessThan(13)
+    expect(s.pct).toBeLessThan(28)
   }, 120000)
 
   test('não se propõe nos quadrados gravados, noutra divisão, nem quando não resolve', () => {

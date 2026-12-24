@@ -67,6 +67,10 @@ const MAX_CANDS = 90
 const MAX_WORK = 1.5e5
 /** Alturas de reentrância experimentadas, no máximo. */
 const MAX_PART_CUTS = 10
+/** Uniões que se confirmam com o plano (mergeConfirmed), no máximo. */
+const MAX_CONFIRMED = 40
+/** E só as que a estimativa não põe mais do que isto acima do tempo útil. */
+const MERGE_TRY = 1.15
 /** Peso do equilíbrio na procura: só desempata o mesmo número de voos. */
 const TIE_WEIGHT = 1e-4
 
@@ -549,7 +553,17 @@ function stripCells(ctx, part, strip, T, outer) {
   const x1 = outer.right ? bounds[2] + pad : b
   const yLo = part.r0 === 0 ? bounds[1] - pad : ctx.cutW(part.r0)
   const yHi = part.r1 === rowW.length ? bounds[3] + pad : ctx.cutW(part.r1)
-  const cuts = [...new Set(done.filter((d) => d.cut !== null).map((d) => ctx.cutW(d.cut + 1)))]
+  const at = new Set(done.filter((d) => d.cut !== null).map((d) => d.cut + 1))
+  // a linha onde um voo começa a meio da faixa: sem cortar por ela, a peça
+  // leva também linhas do voo que acaba ao lado
+  for (const { segs } of done) {
+    const from = segs.reduce((r, seg) => Math.min(r, seg[0]), Infinity)
+    if (from <= part.r0 || at.has(from)) continue
+    if (ctx.cutStarts) at.add(from)
+    else ctx.uncutStarts = true
+  }
+  const cuts = [...at]
+    .map((r) => ctx.cutW(r))
     .filter((y) => y > yLo + s / 4 && y < yHi - s / 4)
     .sort((p, q) => p - q)
   const ys = [yLo, ...cuts, yHi]
@@ -679,6 +693,54 @@ function mergeCells(ctx, cells, T) {
     // uma apara de menos de 1 m² que não toca em nada não chega a dar uma linha
     if (!merged) return list.filter((c) => c.rows.size > 0 || c.area > 1)
   }
+}
+
+/**
+ * Junta os blocos que cabem num voo com o tempo verdadeiro e no tecto, dos
+ * mais curtos para os mais compridos: a estimativa de mergeCells recusa alguns
+ * que cabem, e as metades de splitLong não passaram por ela (#201).
+ */
+function mergeConfirmed(ctx, { cells, times }, usableS, timesOf) {
+  let list = cells.map((c, i) => ({ c, t: times[i] }))
+  const refused = new Set()
+  const pairOf = (a, b) => {
+    if (refused.has(a.c) && refused.has(b.c)) return null
+    if (ctx.leastS(a.c.p.len + b.c.p.len) + ctx.baseS > usableS) return null
+    const [p, q] = [a.c.bbox, b.c.bbox]
+    const box = [
+      Math.min(p[0], q[0]),
+      Math.min(p[1], q[1]),
+      Math.max(p[2], q[2]),
+      Math.max(p[3], q[3]),
+    ]
+    if (Math.max(box[2] - box[0], box[3] - box[1]) > ctx.capM + 1e-3) return null
+    return sharedBorder(a.c.edges, b.c.edges, 1e-3) > MIN_SEG_M ? box : null
+  }
+  let left = MAX_CONFIRMED
+  const mergeOne = () => {
+    const order = [...list].sort((a, b) => a.t - b.t)
+    for (const a of order) {
+      for (const b of order) {
+        if (left <= 0) return false
+        const box = b.t >= a.t && a !== b && pairOf(a, b)
+        if (!box) continue
+        const coords = unionPieces([a.c.coords, b.c.coords])
+        if (!coords) continue
+        const rows = rowsWithin(ctx, coords)
+        if (ctx.estimate(rowTotals(rows, box)) > MERGE_TRY * usableS) continue
+        const c = cellFrom(coords, rows)
+        left -= 1
+        const t = timesOf([c])?.[0]
+        if (!(t <= usableS)) continue
+        list = [...list.filter((x) => x !== a && x !== b), { c, t }]
+        return true
+      }
+      refused.add(a.c)
+    }
+    return false
+  }
+  while (list.length > 1 && mergeOne());
+  return { cells: list.map((x) => x.c), times: list.map((x) => x.t) }
 }
 
 /** Parte um bloco em dois a meio das suas linhas; null quando só tem uma. */
@@ -818,6 +880,10 @@ export function buildBatteryBlocks(ring, opts) {
     // linhas percorridas na procura (MAX_WORK) e as partes já resolvidas
     work: 0,
     memo: new Map(),
+    // cortar também pela linha onde cada voo começa (stripCells), e se há
+    // alguma por onde não se cortou
+    cutStarts: false,
+    uncutStarts: false,
     /** o menor tempo possível para `len` metros de linhas, sem viragens */
     leastS: (len) => (len * passes) / v,
     baseS: fixedS + (2 * zoneRadiusM) / v,
@@ -870,9 +936,12 @@ export function buildBatteryBlocks(ring, opts) {
     return keys.map((k) => known.get(k))
   }
 
-  let best = null
-  let factor = 1
-  try {
+  const widest = (cells) =>
+    Math.max(...cells.map((c) => Math.max(c.bbox[2] - c.bbox[0], c.bbox[3] - c.bbox[1])))
+  const search = () => {
+    let best = null
+    let factor = 1
+    ctx.capW = maxSideM
     for (let i = 0; i < (best ? 3 : 8); i++) {
       const cells = build(usableS * factor)
       if (!cells) break
@@ -884,7 +953,7 @@ export function buildBatteryBlocks(ring, opts) {
       }
       const limit = best ? best.cells.length - 1 : Infinity
       if (cells.length > limit) break
-      if (cells.length > maxCells) return { error: 'too-many-cells', count: cells.length }
+      if (cells.length > maxCells) return { count: cells.length }
       const times = timesOf(cells)
       if (!times) break
       const worst = Math.max(...times) / usableS
@@ -897,6 +966,25 @@ export function buildBatteryBlocks(ring, opts) {
       if (fixedCells) best = fixedCells
       factor *= Math.max(0.9, 0.995 / worst)
     }
+    // (com um bloco para lá do tecto, um voo a menos trocava os quadrados por ele)
+    return best && widest(best.cells) <= maxSideM + 1
+      ? mergeConfirmed(ctx, best, usableS, timesOf)
+      : best
+  }
+
+  let best = null
+  try {
+    const first = search()
+    if (first?.count) return { error: 'too-many-cells', count: first.count }
+    best = first
+    // nenhum dos dois cortes ganha sempre: fica o de menos voos, e em empate o
+    // que já servia os projectos gravados (#201)
+    if (ctx.uncutStarts && !(best?.cells.length === 1)) {
+      ctx.cutStarts = true
+      const other = search()
+      if (other?.cells && widest(other.cells) <= maxSideM + 1)
+        if (!best || other.cells.length < best.cells.length) best = other
+    }
     if (squares && (!best || squares.length < best.cells.length - 1)) {
       const cells = squares.map((c) => {
         const coords = oriented([closed(c.ring), ...(c.holes ?? []).map(closed)])
@@ -905,8 +993,8 @@ export function buildBatteryBlocks(ring, opts) {
       const limit = best ? best.cells.length - 1 : Infinity
       const times = timesOf(cells)
       const split = times && splitLong(ctx, cells, times, usableS, limit, timesOf)
-      const wide = (c) => Math.max(c.bbox[2] - c.bbox[0], c.bbox[3] - c.bbox[1]) > maxSideM + 1
-      if (split && !split.cells.some(wide)) best = split
+      if (split && widest(split.cells) <= maxSideM + 1)
+        best = mergeConfirmed(ctx, split, usableS, timesOf)
     }
   } catch {
     return { error: 'invalid' }
@@ -999,18 +1087,15 @@ function unevenness(times, usableS) {
 export function chooseBatteryMosaic(ring, squares, opts) {
   const n = Array.isArray(squares?.cells) ? squares.cells.length : null
   const same = { ...squares, shape: /** @type {'square'} */ ('square') }
-  const rect = buildBatteryBlocks(ring, opts)
+  // com os quadrados, que servem de ponto de partida quando não cabem no tempo
+  // útil: parti-los em dois pode dar menos voos do que os blocos
+  const rect = buildBatteryBlocks(ring, { ...opts, squares: n === null ? null : squares.cells })
   const m = rect.cells?.length ?? Infinity
   if (n === null) return rect.cells ? rect : same
   if (m < n) return rect
   // o lado dos quadrados sai de uma fórmula: só contam se couberem de facto
   const times = cellFlightTimes(ring, squares.cells, opts)
-  if (!times || Math.max(...times) > opts.usableS) {
-    // partir em dois os que não cabem pode ainda dar menos do que os blocos
-    const best =
-      times && n < m - 1 ? buildBatteryBlocks(ring, { ...opts, squares: squares.cells }) : rect
-    return best.cells ? best : same
-  }
+  if (!times || Math.max(...times) > opts.usableS) return rect.cells ? rect : same
   if (m > n) return same
   return unevenness(rect.timesS, opts.usableS) < unevenness(times, opts.usableS) - 0.005
     ? rect

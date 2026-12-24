@@ -38,6 +38,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - As ferramentas que planeiam a partir do projecto gravado (`planFromProject.js`)
   refazem a grelha da âncora e dão as alturas de cada voo na cota da sua base,
   como a aplicação.
+### Corrigido (bateria em áreas côncavas, #201)
+
+- **Menos voos em áreas com braços e reentrâncias.** Numa área em E de 800 × 600 m
+  saíam 4 voos, alguns com um quarto da bateria, onde bastam 2. Os blocos voltam
+  a juntar-se depois de partidos, com o tempo verdadeiro do voo. Nenhum passa do
+  tempo útil. Um projecto já gravado com blocos por bateria pode abrir com
+  outros, com menos voos; os gravados com quadrados não mudam.
+- **A folga por voo encontra-se sempre que exista** até 30 %, e propõe-se a que dá
+  menos voos. Em certas áreas dizia-se que nenhuma resolvia.
+
 ### Corrigido (sentido dos blocos, #200)
 
 - **Mais blocos começam e acabam do lado da sua base.** Num bloco com lados

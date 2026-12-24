@@ -313,6 +313,16 @@ export function batteryUse(blocks, byBlock, usableS, areaHa = null) {
   }
 }
 
+/** Com o pior voo mais do que isto acima do tempo útil na folga maior, nenhuma o resolve. */
+const HOPELESS_AT_MAX = 1.1
+/** Folgas que se experimentam até haver uma que sirva, no máximo. */
+const SLACK_TRIES_MAX = 20
+/** E as que se experimentam à procura de menos voos, depois de haver uma que serve. */
+const SLACK_TRIES = 12
+/** E os voos planeados ao todo nas tentativas: numa área grande cada uma leva
+ * décimas de segundo, e o ecrã parava enquanto se procurava (#201). */
+const SLACK_FLIGHTS_MAX = 300
+
 /**
  * A folga por voo com que todos os blocos da «Bateria» cabem no tempo útil
  * (split.slackPct). Os blocos medem-se em planta, com uma base num canto do
@@ -320,6 +330,11 @@ export function batteryUse(blocks, byBlock, usableS, areaHa = null) {
  * do que lá sobra (#174). Experimenta-se com o motor, com o relevo do contexto
  * quando a missão o segue; null quando não há nada a resolver, ou quando nem a
  * maior folga o resolve (uma base longe de mais).
+ *
+ * Mais folga não é sempre melhor: os blocos mudam de forma, e uma folga pode
+ * servir entre duas que não servem (#201). Sobe-se pelo que falta ao pior voo;
+ * se isso não chegar, da maior para a mais pequena. Encontrada uma, procura-se
+ * abaixo dela outra com menos voos ou, com os mesmos, mais pequena.
  * @param {any} n projecto normalizado, com `terrainFollow` e as células desligadas
  *   no `tileSel` do contexto
  * @param {Parameters<typeof planSplit>[2]} ctx
@@ -331,18 +346,50 @@ export function blockSlack(n, ctx) {
   const from = slackPctOf(n.split)
   const now = at(from)
   if (!now?.over) return null
+  /** @type {{pct: number, flights: number}|null} */
+  let best = null
+  const failed = new Set([from])
+  const tried = new Set([from])
+  let planned = now.flights
+  const attempt = (pct) => {
+    const use = at(pct)
+    planned += use?.flights ?? 0
+    tried.add(pct)
+    if (!use || use.over > 0 || use.worstFrac > 1) failed.add(pct)
+    else if (
+      !best ||
+      use.flights < best.flights ||
+      (use.flights === best.flights && pct < best.pct)
+    )
+      best = { pct, flights: use.flights }
+    return use
+  }
+  const more = (max) => tried.size < max && planned < SLACK_FLIGHTS_MAX
   let over = now.worstFrac
   let pct = from
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6 && !best; i++) {
     pct = Math.max(pct + 1, Math.ceil((100 + pct) * over - 100))
-    if (pct > MAX_SLACK_PCT) return null
-    const use = at(pct)
-    if (!use) return null
-    if (use.over === 0 && use.worstFrac <= 1)
-      return { pct, flights: use.flights, flightsNow: now.flights }
+    if (pct > MAX_SLACK_PCT) break
+    const use = attempt(pct)
+    if (!use) break
     over = use.worstFrac
   }
-  return null
+  for (let p = MAX_SLACK_PCT; p > from && !best && more(SLACK_TRIES_MAX); p--) {
+    if (tried.has(p)) continue
+    const use = attempt(p)
+    if (p === MAX_SLACK_PCT && !(use && use.worstFrac <= HOPELESS_AT_MAX)) return null
+  }
+  if (!best) return null
+  let hi = best.pct
+  let lo = Math.max(...[...failed].filter((p) => p < hi))
+  while (hi - lo > 1 && more(SLACK_TRIES)) {
+    const mid = (hi + lo) >> 1
+    attempt(mid)
+    if (failed.has(mid)) lo = mid
+    else hi = mid
+  }
+  for (let p = best.pct - 1; p > from && more(SLACK_TRIES); p--) if (!tried.has(p)) attempt(p)
+  return { ...best, flightsNow: now.flights }
 }
 
 /* ------------------------------------------------------------------ */
