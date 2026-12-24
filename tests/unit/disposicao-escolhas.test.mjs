@@ -217,6 +217,35 @@ describe('mosaico', () => {
     expect(s.gravado().blockBaseLayout).toBeUndefined()
   })
 
+  test('blocos maiores: as celulas desligadas somam-se, e o que nao passa inteiro diz-se (#193)', async () => {
+    const s = await abrir(projecto({ split: { tileSize: 250 } }))
+    const lado = (v) => s.act(() => s.geom.setSplitParam('tileSize', v))
+    // todas menos as da metade de cima
+    const meio = em(0, 1000)[1]
+    const baixo = s.geom.tiles.map((r, i) => [r, i]).filter(([r]) => r.every((p) => p[1] < meio))
+    await desligar(
+      s,
+      baixo.map(([, i]) => i),
+    )
+    expect(s.geom.disabledGap).toBeNull()
+    const voos = s.area.blocks.length
+    await lado(500)
+    expect(s.geom.disabledTiles.size).toBeGreaterThan(0)
+    const { backM2, takenM2 } = s.geom.disabledGap
+    expect(backM2 + takenM2).toBeGreaterThan(1e4)
+    await s.act(() => s.geom.dismissDisabledGap())
+    expect(s.geom.disabledGap).toBeNull()
+    expect(s.geom.disabledTiles.size).toBeGreaterThan(0)
+    await lado(250)
+    expect(s.geom.disabledGap).toBeNull()
+    expect(s.area.blocks.length).toBe(voos)
+    // uma escolha nova no mosaico de agora: deixa de haver o que dizer
+    await lado(1000)
+    expect(s.geom.disabledGap).not.toBeNull()
+    await s.act(() => s.geom.toggleTile(0))
+    expect(s.geom.disabledGap).toBeNull()
+  })
+
   test('as que nao passaram contam-se em cada divisao, ate se dispensar o aviso', async () => {
     const s = await abrir(projecto({ split: { tileSize: 250 } }))
     await atribuir(s, [1], 'b')

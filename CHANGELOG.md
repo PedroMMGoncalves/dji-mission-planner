@@ -18,6 +18,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   carregar em «Confirmar pelos rótulos», no mesmo painel.
 - O JSON exportado da checklist leva, em cada voo feito, o campo `bloco`. A
   tabela e a impressão não mudam.
+### Corrigido (blocos desligados, #193)
+
+- **Os blocos desligados já não se voltam a ligar quando os blocos crescem.** Um
+  bloco novo fica desligado quando os antigos desligados, somados, cobrem pelo menos
+  dois terços dele; antes, um só tinha de cobrir metade. **O cartão 4 diz quando a
+  escolha não passou inteira**, com os hectares que voltam a ser voados e os que
+  deixam de o ser: confirme então as células no mapa.
+
 ### Corrigido (reabrir um projecto, #192)
 
 - **Reabrir um projecto já não troca as bases atribuídas à mão nem os blocos

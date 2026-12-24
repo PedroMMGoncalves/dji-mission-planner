@@ -96,7 +96,7 @@ Em «Linhas», o tempo de cada voo conta a deslocação de ida e volta. Com base
 
 Em «Bateria» e «Quadrícula» pode desligar uma célula clicando nela no mapa.
 
-As bases atribuídas à mão e as células desligadas gravam-se com a divisão em que as escolheu. Se mudar de divisão, passam para os blocos novos que ficam no mesmo sítio; se voltar à anterior, voltam como estavam.
+As bases atribuídas à mão e as células desligadas gravam-se com a divisão em que as escolheu. Se mudar de divisão, passam para os blocos novos que ficam no mesmo sítio; se voltar à anterior, voltam como estavam. Quando as células desligadas não passam inteiras, o cartão 4 diz quantos hectares voltam a ser voados e quantos deixam de o ser: confirme-as no mapa.
 
 Em «Bateria», a aplicação procura o menor número de voos de duração parecida e confirma o tempo de cada um, com a deslocação de uma base num canto do bloco. Se os quadrados iguais servirem melhor, usa-os. O «Lado máx. (VLOS)» limita os dois lados de cada bloco. Por omissão é a distância VLOS da aeronave definida na «Configuração». Quando o cartão diz que os quadrados estão «limitados pelo lado máximo», os voos não enchem a bateria: é o preço de manter a aeronave à vista.
 

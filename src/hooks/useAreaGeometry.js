@@ -124,6 +124,10 @@ export function useAreaGeometry({
     cells: /** @type {Array<{id: number, ring: number[][]}>|null} */ (null),
     ring: /** @type {number[][]|null} */ (null),
     disabled: new Set(),
+    // o aviso do que não passou inteiro (#193): o que ficou de uma área
+    // substituída, e o mosaico em que foi dispensado
+    gap: /** @type {import('../mission/splitChoices.js').OffGap|null} */ (null),
+    seen: /** @type {string|null} */ (null),
   }))
   const [importState, setImportState] = useState(null) // {ring, filename} à espera de CRS
   const [importError, setImportError] = useState(null)
@@ -464,10 +468,11 @@ export function useAreaGeometry({
   // mosaico; senão as que passam do mosaico em que foram escolhidas.
   // Calculadas aqui e não num efeito, para o plano não correr uma vez sem
   // elas; o mesmo conjunto enquanto o conteúdo for o mesmo.
-  const disabledList = useMemo(
-    () => [...disabledFor(tileSel, { key: mosaicKey, cells: mosaicCellRefs, ring })].join(),
+  const { disabled: disabledNow, gap: disabledGap } = useMemo(
+    () => disabledFor(tileSel, { key: mosaicKey, cells: mosaicCellRefs, ring }),
     [tileSel, mosaicKey, mosaicCellRefs, ring],
   )
+  const disabledList = [...disabledNow].join()
   const disabledTiles = useMemo(
     () => new Set(disabledList ? disabledList.split(',').map(Number) : []),
     [disabledList],
@@ -625,8 +630,22 @@ export function useAreaGeometry({
     }
     if (!validation.valid) return
     const next = followArea(tileSel, ring)
-    if (next !== tileSel) setTileSel(next ?? { ...NO_LAYOUT, disabled: new Set() })
-  }, [mosaicKey, tileSel, mosaicCellRefs, ring, validation.valid])
+    if (next !== tileSel)
+      setTileSel(
+        next ?? {
+          ...NO_LAYOUT,
+          key: mosaicKey || null,
+          disabled: new Set(),
+          gap: disabledGap,
+          seen: null,
+        },
+      )
+  }, [mosaicKey, tileSel, mosaicCellRefs, ring, validation.valid, disabledGap])
+  // o aviso do que não passou inteiro, dispensado neste mosaico
+  const dismissDisabledGap = useCallback(
+    () => setTileSel((s) => ({ ...s, gap: null, seen: mosaicKey })),
+    [mosaicKey],
+  )
 
   // Projecto anterior ao mosaico novo: a selecção antiga passa para as
   // células novas que ficam pelo menos meio dentro das antigas desactivadas
@@ -638,6 +657,8 @@ export function useAreaGeometry({
       key: mosaicKey,
       cells: mosaicCellRefs,
       ring,
+      gap: null,
+      seen: null,
       disabled: legacyDisabledForMosaic({
         ring,
         holes,
@@ -675,14 +696,28 @@ export function useAreaGeometry({
       const next = new Set(disabledTiles)
       if (next.has(index)) next.delete(index)
       else next.add(index)
-      setTileSel({ key: mosaicKey, cells: mosaicCellRefs, ring, disabled: next })
+      setTileSel({
+        key: mosaicKey,
+        cells: mosaicCellRefs,
+        ring,
+        disabled: next,
+        gap: null,
+        seen: null,
+      })
     },
     [pushHistory, mosaicKey, mosaicCellRefs, ring, disabledTiles],
   )
 
   const restoreAllTiles = useCallback(() => {
     pushHistory()
-    setTileSel({ key: mosaicKey || null, cells: mosaicCellRefs, ring, disabled: new Set() })
+    setTileSel({
+      key: mosaicKey || null,
+      cells: mosaicCellRefs,
+      ring,
+      disabled: new Set(),
+      gap: null,
+      seen: null,
+    })
   }, [pushHistory, mosaicKey, mosaicCellRefs, ring])
 
   // Ctrl+Z desfaz a última edição (vértices, área ou células); durante um
@@ -1040,6 +1075,8 @@ export function useAreaGeometry({
       setTileSel({
         ...(n.disabledTilesLayout ?? NO_LAYOUT),
         disabled: n.disabledTiles ?? new Set(),
+        gap: null,
+        seen: null,
       })
       setPendingLegacy(n.legacyMosaic ?? null)
     },
@@ -1061,6 +1098,8 @@ export function useAreaGeometry({
     split,
     setSplitParam,
     disabledTiles,
+    disabledGap,
+    dismissDisabledGap,
     // a escolha das células com a disposição a que se refere (comparar divisões, #177)
     tileSel,
     validation,

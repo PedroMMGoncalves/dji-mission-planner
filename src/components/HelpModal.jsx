@@ -330,10 +330,10 @@ function topicsPt({ onShowDisclaimer, t }) {
                 cartão 5) e clique no bloco (o rótulo ou a célula); um segundo clique deixa-o lá,
                 Esc ou um novo clique no marcador desselecciona. Sem base seleccionada, o clique
                 activa ou desactiva a célula. Refeita a divisão (ângulo, lado, bateria, área
-                editada), cada bloco novo herda a base escolhida à mão e o estado desactivado do
-                bloco antigo que cobre pelo menos metade dele; as atribuições que não passam são
-                ditas no cartão 5 (Bases e segurança). Com a área substituída por outra (menos de
-                metade em comum) nada passa.
+                editada), cada bloco novo herda a base escolhida à mão do bloco antigo que cobre
+                pelo menos metade dele, e fica desactivado se os desactivados cobrirem dois terços;
+                o que não passa é dito nos cartões 5 (Bases e segurança) e 4 (Divisão em voos). Com
+                a área substituída por outra (menos de metade em comum) nada passa.
               </p>
             </>
           ),
@@ -1037,10 +1037,10 @@ function topicsEn({ onShowDisclaimer, t }) {
                 click the block (its label or its cell); a second click leaves it there, Esc or
                 another click on the marker deselects. With no base selected, a click enables or
                 disables the cell. When the split is redone (angle, size, battery, edited area),
-                each new block inherits the hand-picked base and the disabled state of the old block
-                covering at least half of it; assignments that do not carry over are reported in
-                card 5 (Bases and safety). If the area is replaced by another (less than half in
-                common), nothing carries over.
+                each new block inherits the hand-picked base of the old block covering at least half
+                of it, and is disabled if the disabled ones cover two thirds; what does not carry
+                over is reported in cards 5 (Bases and safety) and 4 (Split into flights). If the
+                area is replaced by another (less than half in common), nothing carries over.
               </p>
             </>
           ),

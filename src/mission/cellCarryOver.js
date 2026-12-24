@@ -14,11 +14,15 @@
  *     deslocamento, ±1 m: a pega de mover; também uma cópia exacta noutro
  *     sítio) é a mesma área, e as células
  *     antigas acompanham o deslocamento antes da comparação.
- *  2. Cada célula nova herda da célula antiga que cobre pelo menos metade
- *     da sua área (no máximo uma, porque as antigas não se sobrepõem): a
- *     base escolhida à mão e o estado desactivado. Sem essa célula fica com
- *     a atribuição automática e activa.
- *  3. Uma atribuição manual que nenhuma célula nova herdou perdeu-se e é
+ *  2. Cada célula nova herda a base escolhida à mão da célula antiga que cobre
+ *     pelo menos metade da sua área (no máximo uma, porque as antigas não se
+ *     sobrepõem). Sem essa célula fica com a atribuição automática.
+ *  3. Uma célula nova fica desactivada quando as antigas desactivadas, todas
+ *     somadas, a cobrem em OFF_MIN_FRACTION (#193: uma a uma, quatro
+ *     desactivadas debaixo de uma nova maior voltavam a ligar-se). O que não
+ *     passa inteiro mede-se nos dois sentidos (`backM2`, `takenM2`), para o
+ *     cartão da divisão o dizer.
+ *  4. Uma atribuição manual que nenhuma célula nova herdou perdeu-se e é
  *     contada (`lost`), para o painel das bases o dizer.
  *
  * Células `{ id, ring }` em [lon, lat], anéis abertos ou fechados. Os ids
@@ -30,6 +34,15 @@ import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 
 /** Fracção da área de uma célula nova coberta pela antiga para herdar dela. */
 export const CARRY_MIN_FRACTION = 0.5
+/**
+ * Fracção da área de uma célula nova coberta pelas desactivadas, somadas, para
+ * o ficar. Dois terços e não metade: somando, metade desligava 39 % mais área
+ * voada do que a regra anterior (uma a uma, metade), e área por voar é outra
+ * ida ao campo; com dois terços desliga menos 40 % (METODOS §4.2).
+ */
+export const OFF_MIN_FRACTION = 2 / 3
+/** O que passa até esta fracção das desactivadas conta como inteiro. */
+export const OFF_WHOLE_TOL = 0.01
 /** Fracção da menor das duas áreas em comum para ser «a mesma área». */
 export const SAME_AREA_MIN_FRACTION = 0.5
 /** Tolerância (m) para reconhecer uma área deslocada inteira. */
@@ -293,6 +306,59 @@ export function matchCells(oldCells, newCells, { shift = [0, 0], only = null } =
 }
 
 /**
+ * As células novas que ficam desactivadas (regra 3) e a área que muda de
+ * estado: `backM2`, desactivada antes e que volta a ser voada; `takenM2`,
+ * voada antes (ou área nova) e que deixa de o ser. `whole`: a escolha passou
+ * inteira, a menos de OFF_WHOLE_TOL da área desactivada.
+ * @param {object} args
+ * @param {number[][]|null} args.oldRing contorno da área do mosaico antigo
+ * @param {number[][]|null} args.newRing contorno da área do mosaico novo
+ * @param {Array<{id: any, ring: number[][]}>|null} args.oldCells
+ * @param {Array<{id: any, ring: number[][]}>|null} args.newCells
+ * @param {Iterable<any>|null} args.disabled ids antigos desactivados
+ * @returns {{disabled: Set<any>, backM2: number, takenM2: number, whole: boolean}}
+ */
+export function carryDisabled({ oldRing, newRing, oldCells, newCells, disabled }) {
+  const out = { disabled: new Set(), backM2: 0, takenM2: 0, whole: true }
+  const off = new Set([...(disabled ?? [])].map(String))
+  const olds = (oldCells ?? []).filter((c) => off.has(String(c.id)))
+  if (olds.length === 0 || !newCells?.length) return out
+  // noutra área nada passa, e o que as duas têm em comum volta a ser voado
+  const { same, shift } = sameArea(oldRing, newRing)
+  const cover = coverOf(olds, newCells, shift)
+  for (const { cell, areaM2, coveredM2 } of cover) {
+    if (same && coveredM2 >= (OFF_MIN_FRACTION - 1e-9) * areaM2) {
+      out.disabled.add(cell.id)
+      out.takenM2 += areaM2 - coveredM2
+    } else out.backM2 += coveredM2
+  }
+  const total = cover.reduce((s, c) => s + c.coveredM2, 0)
+  out.whole = Math.max(out.backM2, out.takenM2) <= OFF_WHOLE_TOL * total
+  return out
+}
+
+/** Quanto de cada célula nova está debaixo das antigas, todas somadas. */
+function coverOf(oldCells, newCells, shift) {
+  const olds = oldCells
+    .map((c) => shiftRing(openRing(c.ring), shift))
+    .filter((r) => r.length >= 3)
+    .map((ring) => ({ ring, bbox: bboxOf(ring) }))
+  if (olds.length === 0) return []
+  const frame = localFrame(olds[0].ring[0][1])
+  const out = []
+  for (const cell of newCells) {
+    const ring = openRing(cell?.ring)
+    const areaM2 = ring.length >= 3 ? shoelace(ring.map(frame)) : 0
+    if (!(areaM2 > 0)) continue
+    const bbox = bboxOf(ring)
+    let coveredM2 = 0
+    for (const o of olds) if (bboxesMeet(bbox, o.bbox)) coveredM2 += overlapM2(ring, o.ring, frame)
+    out.push({ cell, areaM2, coveredM2: Math.min(areaM2, coveredM2) })
+  }
+  return out
+}
+
+/**
  * Escolhas do mosaico antigo passadas para o novo.
  * @param {object} args
  * @param {number[][]|null} args.oldRing contorno da área do mosaico antigo
@@ -314,28 +380,25 @@ export function carryOverCells({
 }) {
   const oldIds = new Set((oldCells ?? []).map((c) => String(c.id)))
   const manualOld = Object.entries(manual ?? {}).filter(([k]) => oldIds.has(String(k)))
-  const off = new Set([...(disabled ?? [])].map(String).filter((k) => oldIds.has(k)))
+  const off = [...(disabled ?? [])].filter((k) => oldIds.has(String(k)))
   /** @type {Record<string, string>} */
   const map = {}
   const none = { disabled: new Set(), manual: map, lost: manualOld.length, sameArea: false }
   if (!Array.isArray(oldCells) || !Array.isArray(newCells)) return none
-  if (manualOld.length === 0 && off.size === 0) return { ...none, sameArea: true }
+  if (manualOld.length === 0 && off.length === 0) return { ...none, sameArea: true }
   const area = sameArea(oldRing, newRing)
   if (!area.same) return none
-  const only = new Set([...off, ...manualOld.map(([k]) => String(k))])
+  const only = new Set(manualOld.map(([k]) => String(k)))
   const parent = matchCells(oldCells, newCells, { shift: area.shift, only })
   const byOld = new Map(manualOld.map(([k, v]) => [String(k), v]))
-  const outOff = new Set()
   const inherited = new Set()
   for (const cell of newCells) {
     const p = parent.get(String(cell.id))
     if (p === undefined) continue
-    if (off.has(p)) outOff.add(cell.id)
-    if (byOld.has(p)) {
-      map[String(cell.id)] = byOld.get(p)
-      inherited.add(p)
-    }
+    map[String(cell.id)] = byOld.get(p)
+    inherited.add(p)
   }
   const lost = manualOld.filter(([k]) => !inherited.has(String(k))).length
+  const outOff = carryDisabled({ oldRing, newRing, oldCells, newCells, disabled: off }).disabled
   return { disabled: outOff, manual: map, lost, sameArea: true }
 }

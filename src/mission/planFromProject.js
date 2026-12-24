@@ -231,7 +231,7 @@ export function planMissionFromProject(
     cells: (tiles ?? gridCells ?? []).map((r, i) => ({ id: i + id0, ring: r })),
     ring,
   })
-  const disabled = disabledFor(
+  const { disabled } = disabledFor(
     { ...(n.disabledTilesLayout ?? NO_LAYOUT), disabled: new Set(n.disabledTiles ?? []) },
     layoutNow(0),
   )

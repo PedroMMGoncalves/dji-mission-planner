@@ -13,7 +13,7 @@
  * `key` null: escolhas de um projecto sem disposição gravada; valem para a
  * primeira que aparecer. Lógica pura.
  */
-import { carryOverCells, sameArea, shiftRing } from './cellCarryOver.js'
+import { carryDisabled, carryOverCells, sameArea, shiftRing } from './cellCarryOver.js'
 
 /**
  * @typedef {object} ChoiceLayout
@@ -21,6 +21,8 @@ import { carryOverCells, sameArea, shiftRing } from './cellCarryOver.js'
  * @property {Array<{id: number, ring: number[][]}>|null} cells
  * @property {number[][]|null} ring o contorno da área
  */
+
+/** @typedef {{backM2: number, takenM2: number}} OffGap */
 
 /** Sem disposição: vale a primeira que aparecer. */
 export const NO_LAYOUT = Object.freeze({
@@ -75,20 +77,25 @@ export function manualFor(st, now) {
 }
 
 /**
- * As células desligadas na divisão de agora.
- * @param {ChoiceLayout & {disabled: Set<number>}} st
+ * As células desligadas na divisão de agora, e o que da escolha não passou
+ * inteiro (`gap`, em m²: o que volta a ser voado e o que deixa de o ser).
+ * @param {ChoiceLayout & {disabled: Set<number>, gap?: OffGap|null, seen?: string|null}} st
+ *   `gap`: o que ficou de uma área substituída; `seen`: a disposição em que o
+ *   aviso foi dispensado
  * @param {ChoiceLayout} now sem `key`, não há mosaico e ficam as guardadas
- * @returns {Set<number>}
+ * @returns {{disabled: Set<number>, gap: OffGap|null}}
  */
 export function disabledFor(st, now) {
-  if (!now.key || st.key === null || st.key === now.key) return st.disabled
-  return carryOverCells({
+  if (!now.key) return { disabled: st.disabled, gap: null }
+  if (st.key === null || st.key === now.key) return { disabled: st.disabled, gap: st.gap ?? null }
+  const { disabled, backM2, takenM2, whole } = carryDisabled({
     oldRing: st.ring,
     newRing: now.ring,
     oldCells: st.cells,
     newCells: now.cells,
     disabled: st.disabled,
-  }).disabled
+  })
+  return { disabled, gap: whole || st.seen === now.key ? null : { backM2, takenM2 } }
 }
 
 /**

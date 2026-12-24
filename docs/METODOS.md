@@ -810,7 +810,7 @@ só passo (até o campo perder o foco).
 Módulo `src/mission/cellCarryOver.js`. O mosaico refaz-se ao mudar o
 ângulo das faixas, o lado, a orientação, o tempo útil ou a área; antes, as
 atribuições manuais e as células desactivadas perdiam-se em silêncio. A
-regra, a mesma de `mosaicLegacy.js` para os projectos antigos:
+regra:
 
 1. Mesma área? A área nova e a antiga têm de ter em comum pelo menos metade
    da MENOR das duas (contornos exteriores). Abaixo disso a área foi
@@ -819,11 +819,31 @@ regra, a mesma de `mosaicLegacy.js` para os projectos antigos:
    ±1 m: a pega de mover; também uma cópia exacta noutro sítio) é a mesma
    área, e as células antigas acompanham o deslocamento antes da
    comparação.
-2. Cada célula nova herda da célula antiga que cobre pelo menos metade da
-   sua área (no máximo uma, as antigas não se sobrepõem): a base escolhida
-   à mão e o estado desactivado. Sem essa célula fica com a atribuição
-   automática e activa.
-3. As atribuições manuais que nenhuma célula nova herdou contam-se, e o
+2. Cada célula nova herda a base escolhida à mão da célula antiga que cobre
+   pelo menos metade da sua área (no máximo uma, as antigas não se
+   sobrepõem). Sem essa célula fica com a atribuição automática.
+3. Uma célula nova fica desactivada quando as antigas desactivadas, todas
+   somadas, cobrem pelo menos dois terços da sua área
+   (`OFF_MIN_FRACTION`, #193). Até à 1.6.0 exigia-se que uma só cobrisse
+   metade, e quatro blocos desligados voltavam a ligar-se quando os blocos
+   cresciam. Cada célula é decidida pela área e não por quantas antigas a
+   cobrem, e o erro tem um limite dos dois lados: nunca se desliga mais de um
+   terço de área que se voava, nem se volta a voar uma célula com mais de dois
+   terços desligados. Somar com metade, o critério de `mosaicLegacy.js`,
+   muda menos área no total mas desliga mais da que se voava, e essa é a que
+   obriga a voltar ao campo. Em divisões por bateria refeitas ao acaso (outro
+   tempo útil, outro ângulo), em hectares:
+
+   | critério | voltam a ser voados | deixam de o ser |
+   | --- | --- | --- |
+   | uma a uma, metade (antes) | 3842 | 1138 |
+   | somadas, metade | 2367 | 1581 |
+   | somadas, dois terços | 3631 | 680 |
+
+   O que não passa inteiro, a mais de 1 % da área desligada, diz-se no cartão
+   4 nos dois sentidos («{x} ha voltam a ser voados e {y} ha deixam de o
+   ser»), até o operador o dispensar, mexer numa célula ou o mosaico mudar.
+4. As atribuições manuais que nenhuma célula nova herdou contam-se, e o
    cartão 5 (Bases e segurança) diz «N atribuições manuais não passaram para o novo
    mosaico» até o operador o dispensar ou o mosaico mudar de novo.
 
@@ -2743,8 +2763,8 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
 | Blocos por bateria: limites candidatos / partes / desempate / voltas | 12 por tecto (≤ 90 na malha) / ≤ 10 reentrâncias, 1,5·10⁵ linhas percorridas / 0,5 % do tempo útil / 3 (até 8 sem solução) | batteryBlocks.js |
 | Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |
-| Mosaico refeito: herança / mesma área / área movida | célula antiga ≥ 50 % da nova / ≥ 50 % da menor em comum / translação ±1 m | cellCarryOver.js |
 | Registo de voos: o mesmo bloco | ≥ 98 % da área de cada um em comum; por linhas, ±5° e ±2 % do comprimento | flownBlock.js |
+| Mosaico refeito: base herdada / célula desactivada / mesma área / área movida | uma antiga ≥ 50 % da nova / desactivadas somadas ≥ 2/3 da nova / ≥ 50 % da menor em comum / translação ±1 m | cellCarryOver.js |
 | Proposta de bases: sítio utilizável | zona ≥ 50 % do raio pedido, com relevo (`SITE_MIN_ZONE_FRAC`) | baseSites.js |
 | Proposta de bases: bloco aceita o sítio | rádio livre em ≥ 95 % dos pontos (`SITE_RADIO_OK_FRAC`) | baseSites.js |
 | Proposta de bases: altos do relevo | grelha de 100 m + margem = VLOS (≤ 40 000 nós); 3 por bloco, a ≥ 2 nós | baseSites.js |

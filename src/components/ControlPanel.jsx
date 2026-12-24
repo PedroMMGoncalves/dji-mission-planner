@@ -133,6 +133,13 @@ function fmtTime(s) {
 /** As medidas de uns blocos, à dezena: «640–700», ou só uma quando são iguais. */
 const sizeText = ([a, b]) => rangeText(a, b, (m) => String(Math.round(m / 10) * 10))
 
+/** O que da escolha das células não passou para a divisão nova, em ha; null se não se vê. */
+function gapText({ backM2, takenM2 }) {
+  const [back, taken] = [backM2, takenM2].map((m2) => (m2 / 1e4).toFixed(1))
+  const [b, k] = [back !== '0.0', taken !== '0.0']
+  return b || k ? { back, taken, kind: b && k ? 'both' : b ? 'back' : 'taken' } : null
+}
+
 /** Um ângulo com o sinal menos tipográfico («−90»). */
 const signed = (v) => String(v).replace('-', '−')
 
@@ -346,6 +353,8 @@ export default function ControlPanel({
     cancelImport: onImportCancel,
     undoEdit: onTilesUndo,
     restoreAllTiles: onTilesRestoreAll,
+    disabledGap = null,
+    dismissDisabledGap: onDismissCellGap = null,
     handleFinishDraw: onFinishDraw,
     clearAll: onClear,
   } = geom
@@ -579,6 +588,8 @@ export default function ControlPanel({
   const blockMinutes = sortedBlocks.map((b) =>
     Math.round((flightOwnS(b) + (baseLayout?.byBlock[b.id]?.transitS ?? 0)) / 60),
   )
+  // as células desligadas que não passaram inteiras para a divisão nova (#193)
+  const cellGap = disabledGap && gapText(disabledGap)
   const splitName = {
     none: t('cp.split.modeNone'),
     area: t('cp.split.modeArea'),
@@ -1929,6 +1940,23 @@ export default function ControlPanel({
                 <Notice>{t('cp.split.tooManyCellsBattery')}</Notice>
               )}
             </>
+          )}
+          {!gridActive && cellGap && (
+            <Notice testId="cells-carry-gap">
+              <p data-back={cellGap.back} data-taken={cellGap.taken}>
+                {t(`cp.split.cellGap.${cellGap.kind}`, {
+                  back: cellGap.back,
+                  taken: cellGap.taken,
+                })}
+              </p>
+              <button
+                type="button"
+                onClick={onDismissCellGap}
+                className={`${buttonClass('secondary', 'sm')} mt-2`}
+              >
+                {t('bases.carryDismiss')}
+              </button>
+            </Notice>
           )}
           <SplitBatteries
             hw={hw}
