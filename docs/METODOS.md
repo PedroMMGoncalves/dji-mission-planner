@@ -2540,6 +2540,16 @@ $n$ linhas cruzadas. Se ficar abaixo de 100 m (duas linhas a 50 m), o troço
 vizinhas. Um troço que cruze uma só linha, ou que não chegue aos 100 m
 dentro da linha de controlo do plano, não é voado.
 
+Dois troços na mesma coluna (a menos de 1 m) que se sobreponham, ou cujas
+pontas fiquem a 10 m ou menos, são um só (`joinControls`, #198), no plano e
+depois do corte em faixas, onde a coluna de um limite podia cair sobre troços
+já existentes. Dois troços afastados ficam separados, e nenhuma junção
+atravessa uma zona a não sobrevoar. Cada voo leva partes dos troços do plano,
+que por isso não voltam a tocar-se. Um troço que comece onde a linha anterior acaba
+começa 1 m ao lado, e dois pedaços de uma linha do levantamento cujos
+prolongamentos acabem no mesmo ponto são uma linha só. Sem isto havia
+waypoints seguidos no mesmo sítio, e o preflight bloqueia a exportação.
+
 **Tempo de cada voo.** Com o magnetómetro o tempo é o do modelo medido
 (`measuredLinesTimeS`): o comprimento das linhas à velocidade de cruzeiro
 $v$, mais $t_m$ (41 s por omissão) por mudança de linha com inversão do
