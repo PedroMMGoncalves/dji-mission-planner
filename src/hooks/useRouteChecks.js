@@ -10,6 +10,12 @@ import { routeClearance, terrainHolesAlong } from '../mission/clearance.js'
 import { rthByFlight, transitLegs, worstReturn, worstTransit } from '../mission/transitLegs.js'
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M, defaultRthHeightM } from '../utils/exporters.js'
 
+/**
+ * Passo mínimo (m) do regresso a meio do voo: são milhares de rectas até à
+ * base, e só dá um aviso; a 1 m custava segundos numa área grande.
+ */
+const RETURN_MIN_STEP_M = 5
+
 /** A rota de cada voo (view3d.breaks), com o seu rótulo; sem divisão, uma só. */
 function flightRoutes(view3d, blocks, baseLayout) {
   const starts = [0, ...(view3d.breaks ?? [])]
@@ -122,8 +128,11 @@ export function useRouteChecks({
       elevationAt,
       takeOffSecurityHeightM,
       rthHeightOf: (tecto) => (Number.isFinite(rthFixed) ? rthFixed : defaultRthHeightM(tecto)),
+      // o passo da rota: a 20 m, um obstáculo estreito passava entre duas
+      // amostras (#190)
+      stepM,
     })
-  }, [terrain, transitLegsInfo, safety.takeOffSecurityHeightM, safety.rthHeightM])
+  }, [terrain, transitLegsInfo, safety.takeOffSecurityHeightM, safety.rthHeightM, stepM])
 
   // e o regresso a meio do voo (perda de sinal, bateria baixa), de qualquer
   // ponto da rota (#139)
@@ -134,8 +143,9 @@ export function useRouteChecks({
     return worstReturn(transitLegsInfo, {
       elevationAt,
       rthHeightOf: (tecto) => (Number.isFinite(rthFixed) ? rthFixed : defaultRthHeightM(tecto)),
+      stepM: Math.max(RETURN_MIN_STEP_M, stepM),
     })
-  }, [terrain, transitLegsInfo, safety.rthHeightM])
+  }, [terrain, transitLegsInfo, safety.rthHeightM, stepM])
 
   // Altura de regresso (RTH) e subida de descolagem que o KMZ escreve
   // (M3-U3): por voo (cada um no seu KMZ, com ou sem bases, #138), ou da

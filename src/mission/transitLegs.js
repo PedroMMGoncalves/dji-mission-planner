@@ -103,7 +103,8 @@ export function rthRangeLabel(info) {
  * seu tecto (o waypoint mais alto).
  * @param {TransitLeg[]} legs
  * @param {{elevationAt: (lon: number, lat: number) => number|null,
- *   takeOffSecurityHeightM?: number, rthHeightOf?: (ceilingM: number) => number}} opts
+ *   takeOffSecurityHeightM?: number, rthHeightOf?: (ceilingM: number) => number,
+ *   stepM?: number}} opts `stepM`: o passo da folga da rota (#190)
  * @returns {any} transitClearance do pior voo, com `flight`; `noData` é a soma de
  *   todos os voos e `noDataFlight` o primeiro que atravessa um buraco
  */
@@ -113,6 +114,7 @@ export function worstTransit(
     elevationAt,
     takeOffSecurityHeightM = DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
     rthHeightOf = defaultRthHeightM,
+    stepM,
   },
 ) {
   let worst = null
@@ -125,6 +127,7 @@ export function worstTransit(
       refElev: leg.refElev,
       takeOffSecurityHeightM,
       rthHeightM: rthHeightOf(tecto),
+      stepM,
     })
     if (!r) continue
     // os buracos do relevo somam-se em todos os voos: o pior voo em folga
@@ -151,11 +154,11 @@ const RETURN_RAYS = 3000
  * O pior regresso à base a meio de um voo (returnClearance), entre todos.
  * @param {TransitLeg[]} legs
  * @param {{elevationAt: (lon: number, lat: number) => number|null,
- *   rthHeightOf?: (ceilingM: number) => number}} opts
+ *   rthHeightOf?: (ceilingM: number) => number, stepM?: number}} opts
  * @returns {any} returnClearance do pior voo, com `flight`; `noData` é a soma de
  *   todos e `noDataFlight` o primeiro que passa sobre um buraco do relevo
  */
-export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM }) {
+export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM, stepM }) {
   const maxRays = Math.min(150, Math.max(20, Math.floor(RETURN_RAYS / Math.max(1, legs.length))))
   let worst = null
   let noData = 0
@@ -168,6 +171,7 @@ export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM
       refElev: leg.refElev,
       rthHeightM: rthHeightOf(tecto),
       maxRays,
+      stepM,
     })
     if (!r) continue
     if (r.noData > 0) {
