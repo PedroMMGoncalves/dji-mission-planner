@@ -55,8 +55,8 @@ export function planBlocks(
     basePoints = null,
     // raio da zona de descolagem (o trânsito do pior ponto dela)
     baseRadiusM = 0,
-    // o corte por linhas da câmara e do LiDAR (lineFlights): as bases com o
-    // raio efectivo da zona (measuredBases) e a rota com o relevo
+    // as bases com o raio efectivo da zona (measuredBases); e, no corte por
+    // linhas da câmara e do LiDAR (lineFlights), a rota com o relevo
     // (reliefRouteFor)
     baseZones = [],
     reliefRoute = null,
@@ -109,6 +109,7 @@ export function planBlocks(
       tiePerBlock,
       basePoints,
       baseRadiusM,
+      baseZones,
     })
   }
   // 'battery' e 'tiles' produzem células (acima); 'area' e 'lines' cortam a
@@ -139,7 +140,9 @@ export function planBlocks(
           lineChangeS,
           maxAreaHa: split.maxAreaHa,
           basePoint,
-          ...(lines ? { overlapLines, referenceLine, tiePerBlock, basePoints, baseRadiusM } : {}),
+          ...(lines
+            ? { overlapLines, referenceLine, tiePerBlock, basePoints, baseRadiusM, baseZones }
+            : {}),
         })
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir

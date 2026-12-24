@@ -35,7 +35,7 @@ O espaçamento segue uma regra publicada (Reid, 1980); a altura igual à fonte �
 
 As linhas de controlo voam-se na perpendicular às do levantamento e servem para nivelar os dados entre linhas e entre voos. Estão na gaveta do cartão 3, no grupo «Desenho do levantamento».
 
-- «Linhas de controlo a cada» N espaçamentos: 8 por omissão, sem passar de 1000 m; 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
+- «Linhas de controlo a cada» N espaçamentos: 5 por omissão, sem passar de 1000 m; 5 a 10 é a regra prática; 0 desliga-as, e o preflight avisa.
 - Numa área que não é rectangular, a aplicação acrescenta troços de controlo próprios nos cantos, onde as linhas curtas seriam cruzadas menos de duas vezes.
 - O preflight avisa quando ficam linhas com menos de dois cruzamentos, e diz quantas. Linhas com menos de 100 m úteis ficam de fora do nivelamento e aparecem nesse aviso.
 
