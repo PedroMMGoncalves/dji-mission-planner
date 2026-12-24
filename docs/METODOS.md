@@ -704,8 +704,9 @@ omissão, ou o raio próprio da base) e o planeamento usa o pior caso:
 Atribuição: a escolha manual do operador (`blockBase`), senão a base de
 menor alcance visual no pior caso (`assignBlocksToBases`). As atribuições
 manuais guardam a disposição de blocos em que foram feitas (mosaico,
-grelha ou corte), com as células e o contorno da área; refeito o mosaico,
-passam para os blocos novos por sobreposição (§4.2). «Propor bases»
+grelha ou corte), com as células e o contorno da área, na sessão e no
+projecto; refeito o mosaico, passam dela para os blocos novos por
+sobreposição (§4.2). «Propor bases»
 (`proposalTargets`, `proposeBases`, `applyProposal`; de uma vez em
 `proposeMoreBases`, em fatias em `createBaseProposalRun`) corre a cobertura
 gulosa de `proposeBases` só sobre os blocos que nenhuma base vê inteiros
@@ -830,11 +831,32 @@ Vale para o mosaico e a grelha da âncora (células) e para o corte da
 serpentina por área (o invólucro de cada bloco). Sobreposições por
 Sutherland–Hodgman num plano local em metros quando uma das células é
 convexa (quase sempre: quadrados), turf.intersect nas outras; ~150 células
-todas atribuídas em poucos milissegundos. Sem blocos (divisão desligada,
-área a ser redesenhada) as escolhas ficam guardadas com a disposição
-antiga e voltam por esta regra quando os blocos voltarem. Um Ctrl+Z repõe
-a disposição a que as escolhas se referiam; se o mosaico de agora for
-outro, passam para ele pela mesma regra.
+todas atribuídas em poucos milissegundos.
+
+As escolhas ficam sempre guardadas na disposição em que o operador as fez
+(`src/mission/splitChoices.js`, #192): `key`, as células `{id, ring}` e o
+contorno da área. As da divisão de agora calculam-se dela, numa só passagem,
+e nunca a substituem; passar de disposição em disposição somava o erro de
+cada passagem. Assim, voltar à divisão de partida repõe as escolhas exactas,
+e o corte por linhas, que muda quando o relevo falta (ao abrir um projecto,
+ou enquanto se recarrega a meio da sessão), acaba com cada atribuição no seu
+voo. Só uma escolha nova muda a disposição guardada, com as que passaram até
+ela. A área editada passo a passo leva a disposição consigo
+(`followArea`): o contorno passa a ser o de agora e, movida inteira, as
+células deslocam-se com ela; substituída por outra (regra 1), as escolhas
+deitam-se fora. Sem blocos (divisão desligada, área a ser redesenhada) ficam
+como estavam. Um Ctrl+Z repõe as escolhas com a sua disposição.
+
+O projecto grava as escolhas dessa disposição (`blockBase`,
+`disabledTiles`), e não as calculadas para a divisão de agora, com a
+disposição ao lado (`blockBaseLayout`, `disabledTilesLayout`: a chave, o
+contorno e só as células com escolhas). Um projecto anterior, sem estes
+campos, ou com eles estragados (falta a chave, o contorno, uma das células, ou
+há coordenadas que não são números) abre como antes: os números valem para a
+primeira disposição que aparecer. `planFromProject.js` faz a mesma passagem.
+Em 80 áreas por linhas com relevo, uma atribuição gravada e reaberta ficava no
+seu voo em 56, passava para o vizinho em 18 e perdia-se em 6; agora fica nas
+80.
 
 Os modos de rota única (corredor, circular, fachada, órbita, inspecção, e
 a área sem blocos) usam uma base de referência: a mais próxima da sua rota

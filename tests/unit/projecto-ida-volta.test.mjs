@@ -68,7 +68,20 @@ const estadoCompleto = () => ({
     { id: 'b2', label: 'B', point: em(900, 5), radiusM: 60 },
   ],
   blockBase: { 3: 'b2' },
+  blockBaseLayout: {
+    key: 't4:x',
+    ring: quad(0, 0, 400),
+    cells: [{ id: 3, ring: quad(0, 0, 200) }],
+  },
   disabledTiles: new Set([2, 5]),
+  disabledTilesLayout: {
+    key: 't9:y',
+    ring: quad(0, 0, 390),
+    cells: [
+      { id: 2, ring: quad(200, 0, 100) },
+      { id: 5, ring: quad(200, 100, 100) },
+    ],
+  },
   terrainFollow: { enabled: true, tolerance: 7 },
   modeMemory: {
     drone: { aircraftId: 'M400', payloadId: 'R3', rtk: true },

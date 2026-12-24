@@ -4492,7 +4492,9 @@ await scenario('mosaico-refeito-mantem-atribuicoes', async () => {
   await setAngle(page, 72)
   await page.waitForTimeout(2500)
   const neu = kmlBlocks(await kml('refeito-depois.kml'))
-  const manual1 = (await savedProject(page))?.blockBase ?? {}
+  // a base de cada bloco pelo rótulo do voo (A-1): o ficheiro guarda as
+  // atribuições na divisão em que foram feitas (#192)
+  const letra = Object.fromEntries((await savedProject(page)).bases.map((b) => [b.id, b.label]))
   check(
     'refeito: o ângulo novo refez o mosaico',
     neu.map((b) => b.poly.geometry.coordinates[0][0].join()).join() !==
@@ -4512,9 +4514,9 @@ await scenario('mosaico-refeito-mantem-atribuicoes', async () => {
     }
     if (best.f >= 0.5) heirs.add(best.o.id)
     if (best.f >= 0.55) {
-      if (manual1[n.id] === manual0[best.o.id]) carried += 1
-      else wrong.push(`${n.id}<-${best.o.id}:${manual1[n.id]}/${manual0[best.o.id]}`)
-    } else if (best.f <= 0.45 && manual1[n.id] !== undefined) wrong.push(`${n.id}:sem herança`)
+      if (n.label.split('-')[0] === letra[manual0[best.o.id]]) carried += 1
+      else wrong.push(`${n.id}<-${best.o.id}:${n.label}/${letra[manual0[best.o.id]]}`)
+    }
   }
   check(
     'refeito: as células novas meio dentro de uma antiga ficam com a base escolhida',
@@ -4538,6 +4540,14 @@ await scenario('mosaico-refeito-mantem-atribuicoes', async () => {
   check(
     'refeito: todos os blocos novos continuam com uma base',
     rows.flatMap((r) => r.blocks).length === neu.length,
+  )
+  await setAngle(page, 90)
+  await page.waitForTimeout(2500)
+  check(
+    'refeito: o ângulo de partida repõe as atribuições, todas',
+    JSON.stringify(kmlBlocks(await kml('refeito-volta.kml')).map((b) => [b.id, b.label])) ===
+      JSON.stringify(old.map((b) => [b.id, b.label])) &&
+      (await page.getByTestId('bases-carry-lost').count()) === 0,
   )
   check('refeito: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
@@ -11671,8 +11681,8 @@ await scenario('blocos-rectangulares-bateria', async () => {
   check(
     'blocos: refazer passa as células desligadas e as bases para os blocos novos',
     refeito.split.mosaic === 3 &&
-      refeito.disabledTiles.length > 0 &&
-      Object.keys(refeito.blockBase).length > 0 &&
+      (await voos()) < novos &&
+      refeito.blockBaseLayout.cells.length === 4 &&
       (await page.getByTestId('blocks-older').count()) === 0,
     await estado(),
   )
@@ -11706,6 +11716,61 @@ await scenario('blocos-rectangulares-bateria', async () => {
     `${depois} voos (${kmz} KMZ) para ${antigos + 4} quadrados`,
   )
   check('blocos: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+// As escolhas com a sua divisão (#192): as bases atribuídas à mão e as células
+// desligadas gravam-se com os blocos em que foram feitas. Com a divisão em
+// «Nenhuma» não se perdem, e um projecto reaberto noutra divisão repõe-nas.
+await scenario('escolhas-com-a-divisao', async () => {
+  const outra = { id: 'imp-b', label: 'B', point: toLL(2300, 1500), radiusM: null }
+  const { page, errors } = await comProjecto(
+    { area: fx.rect },
+    {
+      split: { mode: 'tiles', tileSize: 500, tileOrientationAuto: true, mosaic: 3 },
+      bases: [BASE_A, outra],
+      blockBase: { 1: 'imp-b', 2: 'imp-b' },
+      disabledTiles: [6, 7],
+    },
+  )
+  const linhas = () =>
+    page
+      .getByTestId('block-row')
+      .evaluateAll((els) => els.map((e) => `${e.dataset.blockId}:${e.dataset.flight}`).join(' '))
+  const divisao = async (nome) => {
+    await abrirNoPainel(page, 'divisao')
+    await page.getByRole('button', { name: nome, exact: true }).click()
+    await page.waitForTimeout(1500)
+  }
+  await abrirNoPainel(page, 'divisao')
+  await page.getByTestId('block-row').first().waitFor({ state: 'attached', timeout: 20000 })
+  await page.waitForTimeout(1200)
+  const antes = await linhas()
+  const escolhas = async () => {
+    const p = await savedProject(page)
+    return JSON.stringify([p.blockBase, p.blockBaseLayout, p.disabledTiles, p.disabledTilesLayout])
+  }
+  const gravado = await escolhas()
+  const ids = JSON.parse(gravado).map((v) => v?.cells?.map((c) => c.id).join() ?? null)
+  check(
+    'escolhas: gravam-se com os blocos a que pertencem',
+    /\b1:B-/.test(antes) && !/\b[78]:/.test(antes) && ids[1] === '1,2' && ids[3] === '6,7',
+    `${ids[1]} | ${ids[3]} | ${antes}`,
+  )
+  await divisao('Nenhuma')
+  check('escolhas: em «Nenhuma» ficam no ficheiro', (await escolhas()) === gravado)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
+  await divisao('Linhas')
+  check('escolhas: noutra divisão, o ficheiro é o mesmo', (await escolhas()) === gravado)
+  await divisao('Quadrícula')
+  check(
+    'escolhas: reaberto e de volta à quadrícula, os mesmos voos nas mesmas bases',
+    (await linhas()) === antes,
+    await linhas(),
+  )
+  check('escolhas: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }
 })

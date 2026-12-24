@@ -14,6 +14,7 @@ import {
   setBaseRadius,
 } from '../mission/bases.js'
 import { summarizeBases } from '../mission/baseLayout.js'
+import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import { useBaseProposal } from './useBaseProposal.js'
 
@@ -21,16 +22,17 @@ export function useBasesState() {
   // Bases de descolagem (A, B, ...): pontos do operador, cada um com a sua
   // zona (src/mission/bases.js). Os modos de rota única usam a mais próxima.
   const [bases, setBases] = useState(/** @type {any[]} */ ([]))
-  // atribuições manuais de blocos a bases, feitas na disposição de blocos
-  // `key` (null = adoptar a actual, ao abrir um projecto), com as células e
-  // o contorno dela: refeito o mosaico, passam para os blocos novos por
-  // sobreposição, e `lost` conta as que não passaram (useAreaMission)
+  // atribuições manuais de blocos a bases, na disposição de blocos em que
+  // foram feitas (src/mission/splitChoices.js): refeito o mosaico, passam dela
+  // para os blocos novos por sobreposição (useAreaMission). `lost`: as que já
+  // se tinham perdido nessa disposição; `seen`: aquela em que se dispensou o aviso
   const [blockBaseState, setBlockBaseState] = useState(() => ({
     key: /** @type {string|null} */ (null),
     map: /** @type {Record<string, string>} */ ({}),
     cells: /** @type {Array<{id: number, ring: number[][]}>|null} */ (null),
     ring: /** @type {number[][]|null} */ (null),
     lost: 0,
+    seen: /** @type {string|null} */ (null),
   }))
   const [selectedBaseId, setSelectedBaseId] = useState(null)
   // As bases e as atribuições entram no histórico de edição da área (Ctrl+Z,
@@ -92,7 +94,7 @@ export function useBaseActions({
     setSelectedBaseId,
     setBaseProposal,
   } = basesState
-  const { ring, disabledTiles, toggleTile, pushHistory } = geom
+  const { ring, validation, disabledTiles, toggleTile, pushHistory } = geom
   const { terrain, terrainCovers, demSurface } = terrainState
   const {
     layoutKey,
@@ -106,25 +108,30 @@ export function useBaseActions({
   } = area
   const { viewshedTf } = viewshedState
 
-  // Disposição de blocos nova: as atribuições lidas de um projecto adoptam-na
-  // (key null); refeito o mosaico, ficam as que passaram por sobreposição
-  // (calculadas em useAreaMission) e a contagem das que se perderam. Sem
-  // blocos fica tudo como estava, para voltar quando os blocos voltarem.
+  // As atribuições guardadas ficam na disposição em que foram feitas (#192):
+  // com a divisão refeita, ou enquanto o relevo não chega, só muda o que se
+  // calcula delas (useAreaMission). As de um projecto sem disposição gravada
+  // adoptam a primeira; a área editada leva-as consigo, e substituída por
+  // outra deita-as fora, contadas.
   useEffect(() => {
-    if (!layoutKey || blockBaseState.key === layoutKey) return
-    setBlockBaseState({
-      key: layoutKey,
-      map: blockBaseEffective,
-      cells: layoutCells,
-      ring,
-      lost: manualLost,
-    })
+    if (Object.keys(blockBaseState.map).length === 0) return
+    if (blockBaseState.key === null) {
+      if (layoutKey)
+        setBlockBaseState((st) => ({ ...st, key: layoutKey, cells: layoutCells, ring }))
+      return
+    }
+    if (!validation.valid) return
+    const next = followArea(blockBaseState, ring)
+    if (next === blockBaseState) return
+    setBlockBaseState(
+      next ?? { ...NO_LAYOUT, key: layoutKey || null, map: {}, lost: manualLost, seen: null },
+    )
   }, [
-    blockBaseState.key,
+    blockBaseState,
     layoutKey,
-    blockBaseEffective,
     layoutCells,
     ring,
+    validation.valid,
     manualLost,
     setBlockBaseState,
   ])
@@ -132,8 +139,20 @@ export function useBaseActions({
   // atribuições manuais novas, na disposição de blocos de agora
   const setManualBlockBase = useCallback(
     (map) =>
-      setBlockBaseState((st) => ({ key: layoutKey, map, cells: layoutCells, ring, lost: st.lost })),
-    [layoutKey, layoutCells, ring, setBlockBaseState],
+      setBlockBaseState({
+        key: layoutKey,
+        map,
+        cells: layoutCells,
+        ring,
+        lost: manualLost,
+        seen: null,
+      }),
+    [layoutKey, layoutCells, ring, manualLost, setBlockBaseState],
+  )
+  // o aviso das que não passaram, dispensado nesta disposição
+  const dismissManualLost = useCallback(
+    () => setBlockBaseState((st) => ({ ...st, lost: 0, seen: layoutKey })),
+    [layoutKey, setBlockBaseState],
   )
 
   // bases para o painel e o mapa: zona, cota de referência e voos de cada uma
@@ -343,6 +362,7 @@ export function useBaseActions({
 
   return {
     baseRows,
+    dismissManualLost,
     handleBaseDrag,
     startBase,
     removeBaseById,

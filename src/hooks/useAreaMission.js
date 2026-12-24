@@ -56,23 +56,24 @@ import {
   measuredBases,
 } from '../mission/baseLayout.js'
 import { useExported } from './useExported.js'
-import { carryOverCells } from '../mission/cellCarryOver.js'
+import { manualFor } from '../mission/splitChoices.js'
 import { nearestBase } from '../mission/bases.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
 import { DEFAULT_GCP_CONFIG } from '../mission/defaults.js'
 
-/** Mapa vazio estável (as atribuições de outra disposição de blocos não valem). */
-const NO_MAP = Object.freeze({})
+/** O mesmo mapa enquanto o conteúdo for o mesmo, para o plano não se refazer. */
+function useSameMap(map) {
+  const text = JSON.stringify(map)
+  return useMemo(() => JSON.parse(text), [text])
+}
 
 /**
  * Bases múltiplas (`bases`, `blockBaseState`): cada bloco tem a sua base e
  * as alturas referem-se à zona dela (src/mission/baseLayout.js). As
  * atribuições manuais guardam a disposição de blocos em que foram feitas
- * (`blockBaseState.key`, null = adoptar a actual, ao abrir um projecto; as
- * células, `cells`, e o contorno da área, `ring`): refeito o mosaico, a
- * grelha ou o corte, passam para os blocos novos por sobreposição
- * (src/mission/cellCarryOver.js), e as que não passam são contadas
- * (`manualLost`) para o painel o dizer.
+ * (`blockBaseState`, src/mission/splitChoices.js): refeito o mosaico, a
+ * grelha ou o corte, passam dela para os blocos novos por sobreposição, e as
+ * que não passam são contadas (`manualLost`) para o painel o dizer.
  */
 export function useAreaMission({
   geom,
@@ -187,20 +188,11 @@ export function useAreaMission({
   // atribuições manuais para uma disposição: as guardadas, se são dela; senão
   // as que passam por sobreposição; sem blocos, nenhuma
   const carryManual = useCallback(
-    (key, cells) => {
-      const st = blockBaseState
-      if (st.key === null || st.key === key) return { map: st.map ?? NO_MAP, lost: st.lost ?? 0 }
-      if (!key) return { map: NO_MAP, lost: st.lost ?? 0 }
-      const res = carryOverCells({
-        oldRing: st.ring,
-        newRing: ring,
-        oldCells: st.cells,
-        newCells: cells,
-        manual: st.map,
-      })
-      return { map: res.manual, lost: res.lost }
-    },
+    (key, cells) => manualFor(blockBaseState, { key, cells, ring }),
     [blockBaseState, ring],
+  )
+  const cellManual = useSameMap(
+    useMemo(() => carryManual(cellLayout.key, cellLayout.cells).map, [carryManual, cellLayout]),
   )
   // cada célula voa-se no sentido que dá menos tempo com a deslocação à sua
   // base (#184); o magnetómetro não, que no sentido das linhas vai o erro de rumo
@@ -211,7 +203,7 @@ export function useAreaMission({
         : cellTransits({
             bases,
             zones,
-            manual: carryManual(cellLayout.key, cellLayout.cells).map,
+            manual: cellManual,
             vlosM,
             defaultRadiusM: zoneConfig.radiusM,
             speed,
@@ -224,8 +216,7 @@ export function useAreaMission({
       activeCellIds,
       bases,
       zones,
-      carryManual,
-      cellLayout,
+      cellManual,
       vlosM,
       zoneConfig.radiusM,
       speed,
@@ -434,7 +425,7 @@ export function useAreaMission({
     () => carryManual(layoutKey, layoutCells),
     [carryManual, layoutKey, layoutCells],
   )
-  const blockBase = manualCarry.map
+  const blockBase = useSameMap(manualCarry.map)
   const baseLayout = useMemo(
     () =>
       layoutBlocks({

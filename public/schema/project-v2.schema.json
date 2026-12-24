@@ -912,6 +912,10 @@
         "minLength": 1
       }
     },
+    "blockBaseLayout": {
+      "description": "Os blocos a que os numeros de blockBase se referem: a divisao em que o operador fez as atribuicoes. Sem o campo (projectos anteriores), os da primeira divisao com que o projecto abre.",
+      "$ref": "#/$defs/choiceLayout"
+    },
     "disabledTiles": {
       "description": "Indices das celulas do mosaico desactivadas.",
       "type": "array",
@@ -919,6 +923,10 @@
         "type": "integer",
         "minimum": 0
       }
+    },
+    "disabledTilesLayout": {
+      "description": "O mosaico a que os indices de disabledTiles se referem: aquele em que o operador desactivou as celulas. Sem o campo, o mosaico com que o projecto abre.",
+      "$ref": "#/$defs/choiceLayout"
     },
     "modeMemory": {
       "description": "O que o outro lado (o modo Geofisica, ou os outros modos) tinha quando se saiu dele: aeronave e payload, parametros de voo, divisao e seguimento de terreno. Reposto ao voltar.",
@@ -1201,6 +1209,46 @@
               "minimum": 0
             }
           ]
+        }
+      }
+    },
+    "choiceLayout": {
+      "description": "Uma divisao em blocos: a chave, o contorno da area e so as celulas com escolhas. Se a divisao de agora for outra, as escolhas passam para ela por sobreposicao.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "ring",
+        "cells"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ring": {
+          "$ref": "#/$defs/ring"
+        },
+        "cells": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "ring"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ring": {
+                "$ref": "#/$defs/polyline"
+              }
+            }
+          }
         }
       }
     }

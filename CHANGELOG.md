@@ -18,6 +18,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   carregar em «Confirmar pelos rótulos», no mesmo painel.
 - O JSON exportado da checklist leva, em cada voo feito, o campo `bloco`. A
   tabela e a impressão não mudam.
+### Corrigido (reabrir um projecto, #192)
+
+- **Reabrir um projecto já não troca as bases atribuídas à mão nem os blocos
+  desligados.** Gravam-se com a divisão em que foram escolhidos. Em «Linhas» com
+  relevo, a atribuição passava para o voo vizinho ao reabrir, ou quando o relevo se
+  recarregava; mudar de divisão depois de reabrir desligava outras células; e com
+  a divisão em «Nenhuma» as atribuições não se gravavam. Mudar o ângulo ou o lado
+  e voltar atrás repõe agora as escolhas de partida. **Num projecto gravado antes
+  desta versão, confirme as bases dos voos ao abri-lo e volte a guardá-lo.**
 
 ### Alterado (ordem das faixas, #186)
 

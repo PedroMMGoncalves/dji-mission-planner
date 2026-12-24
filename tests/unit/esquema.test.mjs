@@ -110,6 +110,13 @@ describe('esquema JSON do ficheiro de projecto', () => {
     st.blockBase = { 1: 'b2', 6: 'b1' }
     st.split = { ...st.split, mode: 'battery', tileOrientationAuto: false, tileOrientation: 30 }
     st.disabledTiles = new Set([0, 4])
+    const layout = {
+      key: 't6:x',
+      ring: st.ring,
+      cells: [0, 1, 4, 6].map((id) => ({ id, ring: st.ring })),
+    }
+    st.blockBaseLayout = layout
+    st.disabledTilesLayout = layout
     st.payloadTuning = { M4T_LIDAR: { effectiveFov: 50 } }
     st.battery = { batteryId: 'padrao', usefulMin: 27.5 }
     st.inspectPoints = [
@@ -158,6 +165,10 @@ describe('esquema JSON do ficheiro de projecto', () => {
     expect([...n.disabledTiles]).toEqual([0, 4])
     expect(n.bases).toEqual(st.bases)
     expect(n.blockBase).toEqual({ 1: 'b2', 6: 'b1' })
+    expect(n.blockBaseLayout.cells.map((c) => c.id)).toEqual([1, 6])
+    expect(n.disabledTilesLayout.cells.map((c) => c.id)).toEqual([0, 4])
+    expect(validate({ ...json, blockBaseLayout: { ...layout, key: '' } })).toBe(false)
+    expect(validate({ ...json, blockBaseLayout: { ...layout, outro: 1 } })).toBe(false)
     expect(n.split).toMatchObject({ tileOrientationAuto: false, tileOrientation: 30, mosaic: 3 })
     expect(n.inspectPoints).toHaveLength(2)
     expect(n.battery).toEqual({ aircraftId: 'M3E', batteryId: 'padrao', usefulMin: 27.5 })

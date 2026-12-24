@@ -43,6 +43,7 @@ import {
 } from '../utils/geo.js'
 import { planArea } from './areaPlan.js'
 import {
+  blockLayoutKey,
   cellFitsBattery,
   cellTransits,
   measuredBases,
@@ -60,6 +61,7 @@ import { detourFor, noFlyPlan } from './noFly.js'
 import { reliefRouteFor, withReliefTimes } from './reliefTimes.js'
 import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
 import { batteryMosaic } from './batteryBlocks.js'
+import { NO_LAYOUT, disabledFor, manualFor } from './splitChoices.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
@@ -222,7 +224,17 @@ export function planMissionFromProject(
     })
   }
   const mosaicCells = Array.isArray(mosaic?.cells) ? mosaic.cells : null
-  const disabled = n.disabledTiles instanceof Set ? n.disabledTiles : new Set(n.disabledTiles ?? [])
+  // as células desligadas passam do mosaico em que foram escolhidas (#192)
+  const tiles = mosaicCells?.map((c) => c.ring) ?? null
+  const layoutNow = (id0) => ({
+    key: blockLayoutKey({ tiles, gridCells }),
+    cells: (tiles ?? gridCells ?? []).map((r, i) => ({ id: i + id0, ring: r })),
+    ring,
+  })
+  const disabled = disabledFor(
+    { ...(n.disabledTilesLayout ?? NO_LAYOUT), disabled: new Set(n.disabledTiles ?? []) },
+    layoutNow(0),
+  )
   let activeCells = null
   let activeCellIds = null
   let activeCellHoles = null
@@ -252,7 +264,10 @@ export function planMissionFromProject(
               : cellTransits({
                   bases: n.bases,
                   zones,
-                  manual: n.blockBase ?? {},
+                  manual: manualFor(
+                    { ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} },
+                    layoutNow(1),
+                  ).map,
                   vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
                   defaultRadiusM: zoneRadiusM,
                   speed,

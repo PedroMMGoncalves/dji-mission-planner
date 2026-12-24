@@ -72,7 +72,7 @@ export function areaShift(oldRing, newRing) {
  * @param {number[][]} ring
  * @param {number[]} shift
  */
-function shifted(ring, shift) {
+export function shiftRing(ring, shift) {
   const dx = shift?.[0] ?? 0
   const dy = shift?.[1] ?? 0
   return dx === 0 && dy === 0 ? ring : ring.map((p) => [p[0] + dx, p[1] + dy])
@@ -266,7 +266,7 @@ export function matchCells(oldCells, newCells, { shift = [0, 0], only = null } =
   const out = new Map()
   const olds = (oldCells ?? [])
     .filter((c) => !only || only.has(String(c.id)))
-    .map((c) => ({ id: String(c.id), ring: shifted(openRing(c.ring), shift) }))
+    .map((c) => ({ id: String(c.id), ring: shiftRing(openRing(c.ring), shift) }))
     .filter((c) => c.ring.length >= 3)
     .map((c) => ({ ...c, bbox: bboxOf(c.ring) }))
   if (olds.length === 0) return out

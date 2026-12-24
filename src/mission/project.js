@@ -13,7 +13,10 @@
  *
  * Bases múltiplas: `bases` [{id, label, point, radiusM}] e as atribuições
  * manuais `blockBase` {idDoBloco: idDaBase}. A base única antiga
- * (`basePoint`) abre como base A. O mosaico de quadrados passou a
+ * (`basePoint`) abre como base A. As atribuições e as células desactivadas
+ * gravam-se com a disposição de blocos em que foram feitas (`blockBaseLayout`
+ * e `disabledTilesLayout`, splitChoices.js, #192); sem ela, ou com ela
+ * estragada, valem para a primeira disposição com que o projecto abre. O mosaico de quadrados passou a
  * buildSquareMosaic (`split.mosaic` 2): as células desactivadas de um
  * projecto anterior são traduzidas para o mosaico novo (mosaicLegacy.js),
  * e as orientações: num mosaico manual mantém-se a guardada, na divisão por
@@ -29,6 +32,7 @@
  */
 import { KIND_PARAMS } from './modeMemory.js'
 import { slackPctOf } from './batteryBlocks.js'
+import { layoutToSave } from './splitChoices.js'
 import {
   AIRCRAFT,
   DEFAULT_SELECTION,
@@ -78,7 +82,9 @@ export const PROJECT_KEYS = [
   'areaOrigin',
   'bases',
   'blockBase',
+  'blockBaseLayout',
   'disabledTiles',
+  'disabledTilesLayout',
   'terrainFollow',
   'modeMemory',
   'gcpConfig',
@@ -149,7 +155,9 @@ export function serializeProject(state) {
     areaOrigin,
     bases,
     blockBase,
+    blockBaseLayout,
     disabledTiles,
+    disabledTilesLayout,
     terrainFollow,
     modeMemory,
     gcpConfig,
@@ -198,7 +206,10 @@ export function serializeProject(state) {
       radiusM: b.radiusM ?? null,
     })),
     blockBase: { ...(blockBase ?? {}) },
+    // os blocos a que os números acima se referem (#192)
+    blockBaseLayout: layoutToSave(blockBaseLayout, Object.keys(blockBase ?? {})),
     disabledTiles: [...(disabledTiles ?? [])],
+    disabledTilesLayout: layoutToSave(disabledTilesLayout, disabledTiles ?? []),
     terrainFollow,
     // o que a Geofísica (ou os outros modos) tinha ao sair-se dela (#145)
     modeMemory: modeMemory ?? undefined,
@@ -285,6 +296,8 @@ export function projectFileName(missionName) {
  *  - disabledTiles: Set; ring só quando é array
  *  - bases: lista normalizada (a `basePoint` antiga passa a base A);
  *    blockBase: só atribuições a bases existentes
+ *  - blockBaseLayout, disabledTilesLayout: a disposição de blocos das escolhas,
+ *    só quando se lê inteira (normalizeLayout)
  *  - split.tileOrientationAuto: os projectos anteriores ao campo ficam com a
  *    orientação guardada num mosaico manual e seguem as faixas na divisão
  *    por bateria (que não tinha orientação na interface)
@@ -352,6 +365,8 @@ export function normalizeProject(p) {
     out.appVersion = p.appVersion
   out.bases = Array.isArray(p.bases) ? normalizeBases(p.bases) : legacyBases(p.basePoint)
   out.blockBase = normalizeBlockBase(p.blockBase, out.bases)
+  const baseLayout = normalizeLayout(p.blockBaseLayout, Object.keys(out.blockBase))
+  if (baseLayout) out.blockBaseLayout = baseLayout
   const disabled = new Set(
     (Array.isArray(p.disabledTiles) ? p.disabledTiles : []).filter(
       (i) => Number.isInteger(i) && i >= 0,
@@ -367,7 +382,11 @@ export function normalizeProject(p) {
       tileOrientation: Number.isFinite(restSplit.tileOrientation) ? restSplit.tileOrientation : 0,
     }
     out.disabledTiles = new Set()
-  } else out.disabledTiles = disabled
+  } else {
+    out.disabledTiles = disabled
+    const tilesLayout = normalizeLayout(p.disabledTilesLayout, disabled)
+    if (tilesLayout) out.disabledTilesLayout = tilesLayout
+  }
   // a divisão por bateria de um projecto anterior aos blocos rectangulares fica
   // com os quadrados; nos outros modos nada muda com a versão
   out.split.mosaic =
@@ -389,6 +408,34 @@ export function normalizeProject(p) {
     p.wpmlVersion ?? AIRCRAFT[out.drone?.aircraftId]?.wpmlReference,
   )
   return out
+}
+
+/**
+ * A disposição de blocos lida de um ficheiro, ou null: a chave, o contorno da
+ * área e uma célula com contorno por cada escolha (`ids`). Falte ou esteja
+ * estragada qualquer parte, não se aproveita nenhuma: com metade das células,
+ * as escolhas das outras perdiam-se sem aviso.
+ * @param {any} v
+ * @param {Iterable<string|number>} ids
+ * @returns {{key: string, ring: number[][], cells: Array<{id: number, ring: number[][]}>}|null}
+ */
+function normalizeLayout(v, ids) {
+  const want = [...ids].map(String)
+  if (want.length === 0 || !isObject(v)) return null
+  if (typeof v.key !== 'string' || !v.key || !validRing(v.ring) || !Array.isArray(v.cells))
+    return null
+  // (um voo de uma só linha tem por contorno um segmento)
+  const ok = (c) =>
+    isObject(c) &&
+    Number.isInteger(c.id) &&
+    c.id >= 0 &&
+    Array.isArray(c.ring) &&
+    c.ring.length >= 2 &&
+    c.ring.every(isPoint)
+  if (!v.cells.every(ok)) return null
+  const have = new Set(v.cells.map((c) => String(c.id)))
+  if (have.size !== v.cells.length || !want.every((id) => have.has(id))) return null
+  return { key: v.key, ring: v.ring, cells: v.cells.map(({ id, ring }) => ({ id, ring })) }
 }
 
 function isObject(v) {
