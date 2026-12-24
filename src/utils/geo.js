@@ -1,6 +1,6 @@
 import * as turf from '@turf/turf'
 import { sensorCaps } from '../data/sensorTypes.js'
-import { findRegions, routeRegions } from './sweepRoute.js'
+import { countLeaving, findRegions, routeRegions } from './sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 
 /**
@@ -1267,6 +1267,16 @@ export function computeAlignment(outlineRing, spacingM, angleDeg, holes = null) 
  * Devolve { area, lines, waypoints, stats } ou { error }.
  */
 export function generateFlightLines(ring, options) {
+  const sweep = sweepArea(ring, options)
+  return !sweep || sweep.error ? sweep : routePlan(sweep, sweep.route, options)
+}
+
+/**
+ * Os passos 1 a 5: as passagens de uma área e a ordem em que se voam. Devolve
+ * o que routePlan precisa para fazer delas um plano, ou null ou { error }.
+ * @returns {any}
+ */
+function sweepArea(ring, options) {
   const {
     spacingM,
     angleDeg,
@@ -1274,45 +1284,16 @@ export function generateFlightLines(ring, options) {
     // margem em metros, calculada uma vez do contorno (planArea): a mesma
     // com e sem células; tem prioridade sobre bufferPct
     bufferM = null,
-    photoIntervalM,
-    speed,
     align,
-    overshootM = 0,
-    tieLine = false,
-    // linhas de controlo: com `tieLine`, uma fiada perpendicular a cada
-    // `tieEveryM` metros ao longo das faixas, centradas na área; null = uma
-    // só, a meio
-    tieEveryM = null,
-    // a mesma rota ao espelho: as mesmas linhas pela mesma ordem, a começar
-    // pelo outro extremo de cada uma (#184)
-    mirror = false,
-    photoMode = 'distance',
     holes = null,
-    // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos os
-    // waypoints (só muda o tempo; os pontos de passagem são da exportação)
-    waypointStops = 'corners',
-    // tempo medido por mudança de linha (measuredLinesTimeS); null = o
-    // modelo das inversões com paragem
-    lineChangeS = null,
-    // anéis em que nenhuma linha pode entrar (as zonas a não sobrevoar com a
-    // sua margem, src/mission/noFly.js): limitam o prolongamento que dá às
-    // linhas de controlo o comprimento mínimo
-    keepOut = null,
     // as zonas a não sobrevoar já alargadas (planningArea.strips), que a
     // margem da área não pode voltar a cobrir
     avoid = null,
-    // LiDAR que grava a nuvem de pontos (a L3, #77): o início e o fim útil
-    // de cada linha passam a waypoints, marcados para as acções de gravação
-    // (perWaypoint { pointCloud: 'start' | 'end' }), como na rota do Pilot 2
-    coreMarks = false,
-    // e o maior troço (m) sem uma calibração do IMU: acima dele a linha leva
-    // paragens a passos iguais ({ pointCloud: 'calibrate' }, #156)
-    coreBreakM = null,
+    // com linhas de controlo, os pedaços de uma linha que se tocam (#198)
+    tieEveryM = null,
+    overshootM = 0,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
-  // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
-  // de distância (sem densificação, sem acções por waypoint)
-  const perWaypointPhotos = photoMode === 'waypoint' && photoIntervalM > 0
 
   // Buracos (anéis interiores importados): entram no polígono, pelo que a
   // intersecção das linhas de varrimento e o teste do ponto médio os
@@ -1509,21 +1490,93 @@ export function generateFlightLines(ring, options) {
   //    as células em ordem de grafo, pelo que as ligações entre passagens
   //    ficam dentro da área sempre que há por onde, e são as mais curtas.
   const midLatRot = (minY + maxY) / 2
-  const side = mirror ? -1 : 1
-  const regions = findRegions(
-    mirror ? rows.map(([y, segs]) => [y, segs.map(([xa, xb]) => [-xb, -xa]).reverse()]) : rows,
-    { minOverlap: MIN_STRIP_OVERLAP_M / metersPerDegLon(midLatRot) },
-  )
   // as ligações entre células têm de ficar dentro da área (M2-G3); com 1 m
   // de folga, porque os extremos das faixas estão exactamente na fronteira
   // e uma ligação ao longo dela é legítima
   const linkArea = insideTester(turf.buffer(rotated, 1, { units: 'meters' }) ?? rotated)
-  const routePts = routeRegions(regions, {
+  const routing = {
     xScale: metersPerDegLon(midLatRot) / M_PER_DEG_LAT,
-    inside: ([x, y]) => linkArea(side * x, y),
-  }).flatMap(({ y, from, to }) => [
-    [side * from, y],
-    [side * to, y],
+    minOverlap: MIN_STRIP_OVERLAP_M / metersPerDegLon(midLatRot),
+    inside: ([x, y]) => linkArea(x, y),
+  }
+  const regions = findRegions(rows, routing)
+  const bounds = [minX, minY, maxX, maxY]
+  const route = routeRegions(regions, routing)
+  const regionCount = regions.length
+  return {
+    area,
+    basePoly,
+    rotated,
+    pivot,
+    delta,
+    rows,
+    midLatRot,
+    bounds,
+    route,
+    routing,
+    regionCount,
+  }
+}
+
+/**
+ * As outras rotas pelas mesmas passagens, a começar noutros extremos (#200):
+ * a do plano com cada passagem no sentido contrário e, com a área em várias
+ * regiões, a que a procura dá ao espelho. Uma rota com mais ligações fora da
+ * área do que a do plano não conta.
+ */
+function otherRoutes({ rows, route, routing, regionCount }) {
+  const leaving = countLeaving(route, routing)
+  const swap = (leg) => ({ ...leg, from: leg.to, to: leg.from })
+  const routes = [route.map(swap)]
+  if (regionCount > 1) {
+    const mirrored = rows.map(([y, segs]) => [y, segs.map(([xa, xb]) => [-xb, -xa]).reverse()])
+    const inside = ([x, y]) => routing.inside([-x, y])
+    const legs = routeRegions(findRegions(mirrored, routing), { ...routing, inside })
+    routes.push(legs.map((leg) => ({ ...leg, from: -leg.from, to: -leg.to })))
+  }
+  return routes.filter((r) => countLeaving(r, routing) <= leaving)
+}
+
+/** O plano das passagens de uma área pela ordem e nos sentidos de `route`. */
+function routePlan(sweep, route, options) {
+  const { area, basePoly, rotated, pivot, delta, rows, midLatRot } = sweep
+  const [minX, minY, maxX, maxY] = sweep.bounds
+  const {
+    spacingM,
+    photoIntervalM,
+    speed,
+    overshootM = 0,
+    tieLine = false,
+    // linhas de controlo: com `tieLine`, uma fiada perpendicular a cada
+    // `tieEveryM` metros ao longo das faixas, centradas na área; null = uma
+    // só, a meio
+    tieEveryM = null,
+    photoMode = 'distance',
+    // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos os
+    // waypoints (só muda o tempo; os pontos de passagem são da exportação)
+    waypointStops = 'corners',
+    // tempo medido por mudança de linha (measuredLinesTimeS); null = o
+    // modelo das inversões com paragem
+    lineChangeS = null,
+    // anéis em que nenhuma linha pode entrar (as zonas a não sobrevoar com a
+    // sua margem, src/mission/noFly.js): limitam o prolongamento que dá às
+    // linhas de controlo o comprimento mínimo
+    keepOut = null,
+    // LiDAR que grava a nuvem de pontos (a L3, #77): o início e o fim útil
+    // de cada linha passam a waypoints, marcados para as acções de gravação
+    // (perWaypoint { pointCloud: 'start' | 'end' }), como na rota do Pilot 2
+    coreMarks = false,
+    // e o maior troço (m) sem uma calibração do IMU: acima dele a linha leva
+    // paragens a passos iguais ({ pointCloud: 'calibrate' }, #156)
+    coreBreakM = null,
+  } = options
+  // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
+  // de distância (sem densificação, sem acções por waypoint)
+  const perWaypointPhotos = photoMode === 'waypoint' && photoIntervalM > 0
+
+  const routePts = route.flatMap(({ y, from, to }) => [
+    [from, y],
+    [to, y],
   ])
 
   // Overshoot (T2.2): cada passagem é prolongada nos dois extremos ao longo
@@ -2103,18 +2156,10 @@ export function generateFlightPlan(ring, options, generate = generateFlightLines
       ...options,
       angleDeg: (options.angleDeg + 90) % 360,
       align: options.align2 ?? null,
-      mirror: Boolean(options.mirror2),
       tieLine: false, // a fiada de amarração só acompanha a primeira grelha
     })
   )
-  // a segunda grelha pode já ter uma linha onde a fiada de amarração passa:
-  // voava-se duas vezes, e numa área estreita com waypoints repetidos (#155)
-  if (p2 && !p2.error && Number.isInteger(p1.tieStartLine)) {
-    const mid = (s) => [(s[0][0] + s[s.length - 1][0]) / 2, (s[0][1] + s[s.length - 1][1]) / 2]
-    const ties = p1.lines.slice(p1.tieStartLine).map(mid)
-    if (ties.some((q) => p2.lines.some((l) => shortDistM(mid(l), q) < 1)))
-      p1 = generate(ring, { ...options, tieLine: false })
-  }
+  if (p2 && !p2.error && tieRepeated(p1, p2)) p1 = generate(ring, { ...options, tieLine: false })
   // A2: sem segunda grelha não há dupla grelha — erro explícito, nunca a
   // degradação silenciosa para uma grelha única que aqui existia
   if (!p2) return { error: 'crosshatch-failed' }
@@ -2130,15 +2175,29 @@ export function generateFlightPlan(ring, options, generate = generateFlightLines
     if (p3.error) return p3
     parts.push(closerEnd(parts[1], p3))
   }
+  return joinGrids(parts, options)
+}
 
+/**
+ * A segunda grelha pode já ter uma linha onde a fiada de amarração passa:
+ * voava-se duas vezes, e numa área estreita com waypoints repetidos (#155).
+ */
+function tieRepeated(p1, p2) {
+  if (!Number.isInteger(p1.tieStartLine)) return false
+  const mid = (s) => [(s[0][0] + s[s.length - 1][0]) / 2, (s[0][1] + s[s.length - 1][1]) / 2]
+  const ties = p1.lines.slice(p1.tieStartLine).map(mid)
+  return ties.some((q) => p2.lines.some((l) => shortDistM(mid(l), q) < 1))
+}
+
+/** O primeiro e o último waypoint de um plano. */
+const endsOf = (p) => [p.waypoints[0], p.waypoints[p.waypoints.length - 1]]
+
+/** As grelhas voadas em sequência, num só plano; as estatísticas contam as ligações entre elas. */
+function joinGrids(parts, options) {
   const v = options.speed > 0 ? options.speed : 10
   let linkM = 0
   for (let i = 1; i < parts.length; i++) {
-    linkM += turf.distance(
-      parts[i - 1].waypoints[parts[i - 1].waypoints.length - 1],
-      parts[i].waypoints[0],
-      { units: 'meters' },
-    )
+    linkM += turf.distance(endsOf(parts[i - 1])[1], endsOf(parts[i])[0], { units: 'meters' })
   }
   const sum = (f) => parts.reduce((acc, p) => acc + (f(p.stats) ?? 0), 0)
   const nadir = parts.length === 3
@@ -2168,6 +2227,98 @@ export function generateFlightPlan(ring, options, generate = generateFlightLines
       bufferedAreaHa: parts[0].stats.bufferedAreaHa,
     },
   }
+}
+
+/**
+ * As maneiras de voar as linhas de generateFlightPlan a começar e a acabar
+ * noutros extremos (#200): cada grelha com as passagens num sentido ou no
+ * outro e do princípio para o fim ou ao contrário. As linhas calculam-se uma
+ * vez, e o tempo de cada maneira sabe-se sem montar o plano (`plan`).
+ * `valid`: não voa mais fora da área do que o plano, nas ligações entre
+ * grelhas (as de dentro de uma grelha já vêm escolhidas, otherRoutes).
+ * @param {number[][]} ring
+ * @param {any} options as de generateFlightPlan
+ * @param {any} [area] a área toda, quando `ring` é uma célula dela
+ * @returns {Array<{flightTimeS: number, ends: number[][], valid: () => boolean, plan: () => any}>}
+ */
+export function flightPlanWays(ring, options, area = null) {
+  const cross = Boolean(options.crosshatch)
+  const first = sweepArea(ring, options)
+  if (!first || first.error) return []
+  const waysOf = (sweep, opts) => {
+    const routes = [sweep.route, ...otherRoutes(sweep)]
+    const plans = routes.map((r) => /** @type {any} */ (routePlan(sweep, r, opts)))
+    if (plans.some((p) => p.error)) return []
+    // de trás para a frente, a fiada de amarração continua a ser a última
+    if (Number.isInteger(plans[0].tieStartLine)) {
+      const swap = (leg) => ({ ...leg, from: leg.to, to: leg.from })
+      return [...plans, ...routes.map((r) => routePlan(sweep, [...r].reverse().map(swap), opts))]
+    }
+    // numa grelha só, a deslocação é a mesma num sentido e no outro
+    return cross ? [...plans, ...plans.map(reversePart)] : plans
+  }
+  let grids = [waysOf(first, options)]
+  if (cross) {
+    const opts2 = {
+      ...options,
+      angleDeg: (options.angleDeg + 90) % 360,
+      align: options.align2 ?? null,
+      tieLine: false,
+    }
+    const second = sweepArea(ring, opts2)
+    if (!second || second.error) return []
+    const plain = () => waysOf(first, { ...options, tieLine: false })
+    grids.push(waysOf(second, opts2))
+    if (grids.some((g) => g.length === 0)) return []
+    if (tieRepeated(grids[0][0], grids[1][0])) grids[0] = plain()
+    if (options.includeNadir) grids.push(plain())
+  }
+  const v = options.speed > 0 ? options.speed : 10
+  const link = (a, b) => turf.distance(endsOf(a)[1], endsOf(b)[0], { units: 'meters' })
+  let ways = grids[0].map((p) => ({ parts: [p], linkM: 0 }))
+  for (const grid of grids.slice(1)) {
+    ways = ways.flatMap(({ parts, linkM }) =>
+      grid
+        .map((p) => ({ p, m: link(parts[parts.length - 1], p) }))
+        // (dois waypoints a menos de 0,5 m são recusados)
+        .filter(({ m }) => m >= 0.5)
+        .map(({ p, m }) => ({ parts: [...parts, p], linkM: linkM + m })),
+    )
+  }
+  // as grelhas tal como o plano as voa
+  const now = grids
+    .slice(1)
+    .reduce((l, g) => [...l, closerEnd(l[l.length - 1], g[0])], [grids[0][0]])
+  const outsideM = (parts) => gridLinksOutsideM(parts, area ?? parts[0].area)
+  const limitM = (cross ? outsideM(now) : 0) + 1 + 2 * Math.max(0, options.overshootM || 0)
+  return ways.map(({ parts, linkM }) => ({
+    flightTimeS:
+      parts.reduce((s, p) => s + p.stats.flightTimeS, 0) +
+      linkM / v +
+      (parts.length - 1) * turnCostS(v),
+    ends: [endsOf(parts[0])[0], endsOf(parts[parts.length - 1])[1]],
+    valid: () => !cross || outsideM(parts) <= limitM,
+    plan: () => (cross ? joinGrids(parts, options) : parts[0]),
+  }))
+}
+
+/** Os metros que as ligações entre grelhas fazem fora da área. */
+function gridLinksOutsideM(parts, area) {
+  const inside = insideTester(area)
+  const ends = parts.map(endsOf)
+  const samples = 60
+  let out = 0
+  for (let i = 1; i < ends.length; i++) {
+    const [a, b] = [ends[i - 1][1], ends[i][0]]
+    const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+    let n = 0
+    for (let k = 0; k < samples; k++) {
+      const [x, y] = at((k + 0.5) / samples)
+      if (!inside(x, y)) n++
+    }
+    out += (n / samples) * turf.distance(a, b, { units: 'meters' })
+  }
+  return out
 }
 
 /** Ligação entre faixas acima disto quebra o grupo de disparo (areaExport, contagem de fotos). */

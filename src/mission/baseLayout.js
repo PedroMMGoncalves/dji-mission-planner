@@ -20,6 +20,7 @@
 import { cellTimeCoeffs, squareSideForBattery } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { terrainRangeAlong } from './clearance.js'
+import { routeCrossings } from './noFly.js'
 import { addBase, baseColor, sortedBases } from './bases.js'
 import {
   DEFAULT_ZONE_RADIUS_M,
@@ -146,13 +147,21 @@ export function measuredBases(bases, zones = {}, defaultRadiusM = DEFAULT_ZONE_R
 }
 
 /**
+ * A deslocação de uma célula à sua base, pelo primeiro e pelo último waypoint:
+ * o tempo (s); e quantos troços da deslocação, e da rota toda da célula,
+ * atravessam uma zona a não sobrevoar.
+ * @typedef {{seconds: (ends: number[][]) => number, crossings: (ends: number[][]) => number,
+ *   routeCrossings: (waypoints: number[][]) => number}} CellTransit
+ */
+
+/**
  * A deslocação de cada célula à base que lhe cabe (layoutBlocks), para planArea
  * escolher por que lado a voar (#184). A base de uma célula não depende do
  * sentido: o contorno do bloco é o mesmo. null sem bases.
  * @param {{bases: any[]|null|undefined, zones?: Record<string, any>|null, manual?: Record<string, string>,
  *   vlosM: number, defaultRadiusM?: number, speed: number, cells: number[][][]|null,
- *   cellIds?: number[]|null}} o
- * @returns {((plans: any[]) => Array<((plan: any) => number)|null>)|null}
+ *   cellIds?: number[]|null, noFlyZones?: any[]|null}} o
+ * @returns {((plans: any[]) => Array<CellTransit|null>)|null}
  */
 export function cellTransits({
   bases,
@@ -163,6 +172,7 @@ export function cellTransits({
   speed,
   cells,
   cellIds = null,
+  noFlyZones = null,
 }) {
   if (!bases?.length || !cells?.length || !(speed > 0)) return null
   const byId = new Map(bases.map((b) => [b.id, b]))
@@ -182,8 +192,13 @@ export function cellTransits({
       const base = byId.get(layout?.byBlock[idOf(i)]?.baseId)
       if (!base) return null
       const zone = { point: base.point, radiusM: effectiveRadiusM(base, zones, defaultRadiusM) }
-      return (p) =>
-        blockWorstTransitM(zone, p.waypoints[0], p.waypoints[p.waypoints.length - 1]) / speed
+      return {
+        seconds: ([first, last]) => blockWorstTransitM(zone, first, last) / speed,
+        crossings: ([first, last]) =>
+          routeCrossings([base.point, first], noFlyZones ?? []).n +
+          routeCrossings([last, base.point], noFlyZones ?? []).n,
+        routeCrossings: (waypoints) => routeCrossings(waypoints, noFlyZones ?? []).n,
+      }
     })
   }
 }

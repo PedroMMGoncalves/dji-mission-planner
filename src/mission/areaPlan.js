@@ -11,6 +11,7 @@ import {
   bufferDistanceMeters,
   composeCellPlans,
   computeAlignment,
+  flightPlanWays,
   generateFlightPlan,
   ringToPolygon,
 } from '../utils/geo.js'
@@ -139,38 +140,38 @@ function withoutZones(ring, holes, zones) {
   return { ring: best[0].slice(0, -1), holes: inner.length ? inner : null }
 }
 
-/** Ganho mínimo (s) para voar uma célula ao espelho: menos do que isto não vale a mudança. */
+/** Ganho mínimo (s) para mudar o sentido de uma célula: menos do que isto não vale a mudança. */
 const MIN_GAIN_S = 2
 
 /**
  * Cada célula no sentido que dá menos tempo, com a rota e a deslocação da sua
- * base (#184): as mesmas linhas pela mesma ordem, a começar por um lado ou pelo
- * outro; na dupla grelha, cada grelha à sua escolha.
+ * base (#184, #200): as mesmas linhas a começar e a acabar noutros extremos
+ * (flightPlanWays), sem atravessar mais zonas a não sobrevoar.
  * @param {any[]} plans planos das células
  * @param {Array<{ring: number[][], opts: any}>} inputs o que os gerou
- * @param {Array<((plan: any) => number)|null>} transits deslocação (s), ou null sem base
+ * @param {Array<import('./baseLayout.js').CellTransit|null>} transits null sem base
+ * @param {any} area a área toda, com os buracos
  */
-function towardsBases(plans, inputs, transits) {
+function towardsBases(plans, inputs, transits, area) {
   return plans.map((plan, i) => {
-    const transitS = transits[i]
-    if (!transitS || !plan || plan.error) return plan
-    const total = (p) => (p.stats.flightTimeS ?? 0) + transitS(p)
-    let best = plan
-    let bestS = total(plan) - MIN_GAIN_S
+    const transit = transits[i]
+    if (!transit || !plan || plan.error) return plan
+    const ends = [plan.waypoints[0], plan.waypoints[plan.waypoints.length - 1]]
+    const limitS = (plan.stats.flightTimeS ?? 0) + transit.seconds(ends) - MIN_GAIN_S
+    const crossings = transit.crossings(ends)
+    const inRoute = transit.routeCrossings(plan.waypoints)
     const { ring, opts } = inputs[i]
-    const others = opts.crosshatch
-      ? [{ mirror: true }, { mirror2: true }, { mirror: true, mirror2: true }]
-      : [{ mirror: true }]
-    for (const m of others) {
-      const p = /** @type {any} */ (generateFlightPlan(ring, { ...opts, ...m }))
-      if (!p || p.error || p.lines.length !== plan.lines.length) continue
-      const t = total(p)
-      if (t < bestS) {
-        best = p
-        bestS = t
-      }
+    const ways = flightPlanWays(ring, opts, area)
+      .map((way) => ({ way, s: way.flightTimeS + transit.seconds(way.ends) }))
+      .filter(({ s }) => s < limitS)
+      .sort((a, b) => a.s - b.s)
+    for (const { way } of ways) {
+      if (transit.crossings(way.ends) > crossings || !way.valid()) continue
+      const best = way.plan()
+      // (a ligação às fiadas de amarração e a outra grelha pode atravessar uma)
+      if (transit.routeCrossings(best.waypoints) <= inRoute) return best
     }
-    return best
+    return plan
   })
 }
 
@@ -236,7 +237,9 @@ export function planArea(ring, activeCells, opts) {
     }
   })
   const plans = inputs.map((c) => generateFlightPlan(c.ring, c.opts))
-  const perCell = towards ? towardsBases(plans, inputs, towards(plans)) : plans
+  const perCell = towards
+    ? towardsBases(plans, inputs, towards(plans), ringToPolygon(ring, holes))
+    : plans
   return composeCellPlans(ring, perCell, {
     photoIntervalM: opts.photoIntervalM,
     photoMode: opts.photoMode,
