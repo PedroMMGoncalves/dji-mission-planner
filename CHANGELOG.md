@@ -38,6 +38,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - As ferramentas que planeiam a partir do projecto gravado (`planFromProject.js`)
   refazem a grelha da âncora e dão as alturas de cada voo na cota da sua base,
   como a aplicação.
+### Corrigido (sentido dos blocos, #200)
+
+- **Mais blocos começam e acabam do lado da sua base.** Num bloco com lados
+  inclinados, a segunda rota experimentada saía igual à primeira, e o voo
+  podia começar do lado errado. Também na dupla grelha, no nadir e com fiada de
+  amarração. As linhas são as mesmas, e o sentido só muda se não houver mais
+  ligações fora da área nem mais zonas a não sobrevoar no caminho da base.
 
 ### Corrigido (revisão da divisão da missão, #190, #195, #196)
 

@@ -92,6 +92,20 @@ export function routeRegions(regions, { xScale = 1, inside = null } = {}) {
   return stops.flatMap((stop) => flyRegion(regions[regionOf(stop.enter)], stop))
 }
 
+/**
+ * Quantas ligações de uma rota saem da área.
+ * @param {Array<{ y: number, from: number, to: number }>} legs
+ * @param {{ xScale?: number, inside: (point: [number, number]) => boolean }} options
+ */
+export function countLeaving(legs, { xScale = 1, inside }) {
+  const ys = [...new Set(legs.map((leg) => leg.y))].sort((a, b) => a - b)
+  const spacing = ys.reduce((least, y, i) => (i ? Math.min(least, y - ys[i - 1]) : least), Infinity)
+  const leavesArea = areaTest(inside, spacing === Infinity ? 0 : spacing, xScale)
+  return legs.filter(
+    ({ y, from }, i) => i > 0 && leavesArea([legs[i - 1].to, legs[i - 1].y], [from, y]),
+  ).length
+}
+
 /** Menos ligações más primeiro, depois menos comprimento; a folga evita que o ruído decida. */
 function isBetter(bad, length, than) {
   if (bad !== than.bad) return bad < than.bad

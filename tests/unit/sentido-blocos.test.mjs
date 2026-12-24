@@ -1,11 +1,14 @@
 /**
- * Cada bloco começa e acaba do lado da sua base (#184): as mesmas linhas pela
- * mesma ordem, no sentido que dá menos tempo com a deslocação.
+ * Cada bloco começa e acaba do lado da sua base (#184, #200): as mesmas linhas,
+ * a começar no extremo que dá menos tempo com a deslocação.
  */
 import { describe, expect, test } from 'vitest'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
-import { layoutBlocks } from '../../src/mission/baseLayout.js'
+import { planArea } from '../../src/mission/areaPlan.js'
+import { cellTransits, layoutBlocks } from '../../src/mission/baseLayout.js'
+import { routeCrossings } from '../../src/mission/noFly.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
+import { flightPlanWays, generateFlightPlan } from '../../src/utils/geo.js'
 
 const KX = 111320 * Math.cos((39 * Math.PI) / 180)
 const ll = ([x, y]) => [-8 + x / KX, 39 + y / 110950]
@@ -106,6 +109,105 @@ describe('o sentido de cada bloco (#184)', () => {
     const mid = (q) =>
       q.blocks.reduce((s, b) => s + b.waypoints[0][0] + b.waypoints.at(-1)[0], 0) / q.blocks.length
     expect(mid(west)).toBeLessThan(mid(east))
+  })
+
+  // um lado inclinado chega para a procura ao espelho dar sempre a mesma rota (#200)
+  const TRAPEZIO = [
+    [0, 0],
+    [800, 0],
+    [700, 420],
+    [0, 420],
+  ].map(ll)
+  test.each([
+    ['câmara', {}, 100],
+    ['dupla grelha', { crosshatch: true }, 5],
+    ['com nadir', { crosshatch: true, includeNadir: true }, 5],
+    ['com prolongamento', { overshoot: 30 }, 100],
+  ])('bloco assimétrico, %s: começa do lado da base', (_, params, gainS) => {
+    const n = project({ ring: TRAPEZIO, bases: [[0, 210]], params: { altitude: 100, ...params } })
+    const r = plan(n)
+    const was = blind(n)
+    expect(r.blocks.length).toBe(was.blocks.length)
+    const sum = (q) => totals(q, n).reduce((a, b) => a + b, 0)
+    expect(sum(r)).toBeLessThan(sum(was) - gainS)
+    r.blocks.forEach((b, i) => {
+      for (const l of b.lines) expect(was.blocks[i].lines.some((q) => sameLine(l, q))).toBe(true)
+    })
+  })
+
+  test('as maneiras de voar: as mesmas linhas, com o tempo e os extremos do plano que dão', () => {
+    const variants = [
+      { photoMode: 'waypoint' },
+      { tieLine: true, overshootM: 20 },
+      { crosshatch: true, tieLine: true },
+      { crosshatch: true, includeNadir: true, coreMarks: true, waypointStops: 'marks' },
+    ]
+    for (const v of variants) {
+      const o = { spacingM: 45, angleDeg: 70, speed: 9, photoIntervalM: 30, bufferPct: 0, ...v }
+      const base = generateFlightPlan(TRAPEZIO, o)
+      const ways = flightPlanWays(TRAPEZIO, o)
+      expect(ways.length).toBeGreaterThan(1)
+      for (const w of ways) {
+        const p = w.plan()
+        expect(p.stats.flightTimeS).toBeCloseTo(w.flightTimeS, 6)
+        expect([p.waypoints[0], p.waypoints.at(-1)]).toEqual(w.ends)
+        expect(p.waypoints.length).toBe(base.waypoints.length)
+        expect(p.lines.length).toBe(base.lines.length)
+        for (const l of p.lines) expect(base.lines.some((q) => sameLine(l, q))).toBe(true)
+        expect(p.nadirStartLine).toEqual(base.nadirStartLine)
+        // as fiadas de amarração continuam a ser as últimas da sua grelha
+        expect(p.tieStartLine).toEqual(base.tieStartLine)
+        const marks = (q) => q.perWaypoint?.filter((m) => m?.pointCloud).length ?? 0
+        expect(marks(p)).toBe(marks(base))
+      }
+    }
+  })
+
+  test('não se troca de sentido para passar por cima de uma zona a não sobrevoar', () => {
+    // a zona fica entre a base e o lado mais próximo dela
+    const zone = [
+      [-200, 80],
+      [-100, 80],
+      [-100, 160],
+      [-200, 160],
+    ].map(ll)
+    const area = TRAPEZIO
+    const o = { spacingM: 45, angleDeg: 90, speed: 10, photoIntervalM: 0, bufferPct: 0, holes: [] }
+    const point = ll([-600, 400])
+    const fly = (noFlyZones) => {
+      const towards = cellTransits({
+        bases: [{ id: 'b', label: 'A', point, radiusM: null }],
+        vlosM: 5000,
+        speed: 10,
+        cells: [area],
+        noFlyZones,
+      })
+      const w = planArea(area, [area], { ...o, towards }).waypoints
+      return [w[0], w[w.length - 1]]
+    }
+    const box = [
+      Math.min(...zone.map((p) => p[0])),
+      Math.min(...zone.map((p) => p[1])),
+      Math.max(...zone.map((p) => p[0])),
+      Math.max(...zone.map((p) => p[1])),
+    ]
+    const zones = [{ ring: zone, box }]
+    const count = ([a, b]) =>
+      routeCrossings([point, a], zones).n + routeCrossings([b, point], zones).n
+    const plain = planArea(area, [area], o).waypoints
+    const limit = count([plain[0], plain[plain.length - 1]])
+    expect(count(fly(null))).toBeGreaterThan(limit)
+    expect(count(fly(zones))).toBeLessThanOrEqual(limit)
+    // nem com uma ligação da rota por cima de uma zona
+    const towards = (over) => () => [
+      {
+        seconds: ([a]) => 1e4 * (a[0] - area[0][0]),
+        crossings: () => 0,
+        routeCrossings: (w) => (w[0][0] === plain[0][0] ? 0 : over),
+      },
+    ]
+    expect(planArea(area, [area], { ...o, towards: towards(0) }).waypoints).not.toEqual(plain)
+    expect(planArea(area, [area], { ...o, towards: towards(1) }).waypoints).toEqual(plain)
   })
 
   test('sem bases, por linhas e com o magnetómetro, o plano é o de sempre', () => {

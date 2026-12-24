@@ -303,6 +303,7 @@ export function planMissionFromProject(
                     speed,
                     cells: activeCells,
                     cellIds: activeCellIds,
+                    noFlyZones: noFly?.zones ?? null,
                   }),
             }),
             calibrationFor(params, sensor.type),

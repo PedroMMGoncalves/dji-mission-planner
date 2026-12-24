@@ -570,15 +570,20 @@ da matemática; com as três opções a 0 o modelo já dava 92–100 %). Limitad
 a `maxSide` (500 m por omissão, conforto VLOS, piso 100 m), arredondado
 para baixo à dezena, mínimo 50 m.
 
-**Sentido de cada bloco (#184).** Nas divisões em células com bases, cada
-célula tem duas rotas com as mesmas linhas pela mesma ordem: a do plano e a sua
-imagem ao espelho, que começa pelo outro extremo da primeira linha (na dupla
-grelha, uma escolha por grelha, quatro rotas). Fica a de menor tempo de rota mais
-deslocação à base da célula, do pior ponto da zona, se ganhar 2 s ou mais
-(`planArea`, `cellTransits`). Percorrer a rota do fim para o princípio não se
-experimenta, porque a deslocação é a mesma. A base de cada célula não depende do
-sentido, e as células não dependem das bases. Com o magnetómetro o sentido não
-muda: vai nele o erro de rumo.
+**Sentido de cada bloco (#184, #200).** Nas divisões em células com bases, cada
+célula pode voar as mesmas linhas a começar noutros extremos (`flightPlanWays`,
+`src/utils/geo.js`): a rota do plano com cada passagem no sentido contrário e, com a
+célula em várias regiões, também a que a procura dá na imagem ao espelho. Com fiada
+de amarração ou várias grelhas, cada rota conta também de trás para a frente, e na
+dupla grelha e no nadir combinam-se as rotas de cada grelha; numa grelha só, isso
+não muda a deslocação. Fica a de menor tempo de rota mais deslocação à base da
+célula, do pior ponto da zona, se ganhar 2 s ou mais (`planArea`, `cellTransits`).
+
+Uma rota não conta se tiver mais ligações fora da célula do que a do plano, se as
+ligações entre grelhas fizerem mais metros fora da área (com 1 m de tolerância, mais
+duas vezes o prolongamento) ou se a rota ou o caminho da base atravessarem mais zonas
+a não sobrevoar. A base de cada célula não depende do sentido, e as células não dependem
+das bases. Com o magnetómetro o sentido não muda: vai nele o erro de rumo.
 
 Trânsito no dimensionamento (`squareSideWithBaseTransit`,
 `src/mission/baseLayout.js`): o lado não pode depender de onde estão as

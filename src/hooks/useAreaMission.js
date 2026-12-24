@@ -210,6 +210,7 @@ export function useAreaMission({
             speed,
             cells: activeCells,
             cellIds: activeCellIds,
+            noFlyZones: noFly?.zones ?? null,
           }),
     [
       sensor.type,
@@ -221,6 +222,7 @@ export function useAreaMission({
       vlosM,
       zoneConfig.radiusM,
       speed,
+      noFly,
     ],
   )
 
