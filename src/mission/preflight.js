@@ -59,6 +59,16 @@ const planErrorItem = (c, plan) =>
   })
 
 /**
+ * A divisão em células sem nenhuma para voar (cellSplitError, #194): um
+ * bloqueio com a causa e o que fazer, em vez do erro do plano em geral.
+ */
+const CELL_ERRORS = {
+  'cells-all-off': () => item('block', 'cells-all-off'),
+  'cells-too-many': (plan) => item('block', 'cells-too-many', { n: plan.count ?? '>400' }),
+  'cells-failed': () => item('block', 'cells-failed'),
+}
+
+/**
  * Onde é um índice da rota de verificação: o voo (rótulo) e as coordenadas
  * do waypoint, que se encontram no mapa, em vez do índice que nenhum ecrã
  * mostra (M3-U8). `c.routePoints` é a rota de verificação ([lon, lat, h]) e
@@ -634,7 +644,7 @@ export function preflightArea(c) {
   const out = []
   const plan = c.plan ?? null
   if (!plan) return [item('block', 'no-plan')]
-  if (plan.error) return [planErrorItem(c, plan)]
+  if (plan.error) return [CELL_ERRORS[plan.error]?.(plan) ?? planErrorItem(c, plan)]
 
   const tf = Boolean(c.terrainFollow?.enabled)
   const tfOk = tf && c.terrainResult && !c.terrainResult.error

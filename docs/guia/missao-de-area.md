@@ -132,7 +132,7 @@ O cartão mostra o voo mais longo contra o tempo útil, a duração total e a li
 
 Antes de exportar, leia o «Preflight» no cabeçalho.
 
-- **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno, chão que o LiDAR deixa por varrer.
+- **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno, chão que o LiDAR deixa por varrer, divisão sem nenhuma célula para voar.
 - **Avisos** não impedem, mas dizem o que pode correr mal: voo acima do tempo útil, voo fora do VLOS, velocidade alta para a exposição.
 - **Notas** são informação e vêm fechadas, com a contagem à vista: carregue em «Notas» para as ler. O relatório da missão traz tudo.
 

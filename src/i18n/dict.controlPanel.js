@@ -452,6 +452,18 @@ export default {
     pt: 'As células {cells} da grelha ficaram sem faixas — a missão NÃO cobre toda a área desenhada. Ajuste o espaçamento, a orientação ou o tamanho das células.',
     en: 'Grid cells {cells} received no flight lines — the mission does NOT cover the whole drawn area. Adjust the spacing, the orientation or the cell size.',
   },
+  'cp.area.planError.cells-all-off': {
+    pt: 'Todas as células da divisão estão desligadas: não há nenhum voo.',
+    en: 'Every cell of the split is disabled: there is no flight.',
+  },
+  'cp.area.planError.cells-too-many': {
+    pt: 'A divisão dá demasiadas células e não sai nenhum voo: veja o cartão 4.',
+    en: 'The split gives too many cells and no flight comes out: see card 4.',
+  },
+  'cp.area.planError.cells-failed': {
+    pt: 'A área não se conseguiu dividir em células e não sai nenhum voo: veja o cartão 4.',
+    en: 'The area could not be split into cells and no flight comes out: see card 4.',
+  },
   'cp.area.planError.crosshatch-failed': {
     pt: 'A segunda grelha (perpendicular) não pôde ser gerada — sem dupla grelha a missão não sai. Ajuste o espaçamento ou a área.',
     en: 'The second (perpendicular) grid could not be generated — no mission without the crosshatch. Adjust the spacing or the area.',

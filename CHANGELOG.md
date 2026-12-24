@@ -18,6 +18,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   carregar em «Confirmar pelos rótulos», no mesmo painel.
 - O JSON exportado da checklist leva, em cada voo feito, o campo `bloco`. A
   tabela e a impressão não mudam.
+### Corrigido (divisão sem voos, #194)
+
+- **Com todas as células desligadas, ou com células a mais, a exportação bloqueia e
+  diz porquê.** Saía a área inteira num só voo, sem aviso, com a ficha de campo a
+  condizer. O preflight tem um botão para reactivar todas as células ou para abrir
+  o cartão da divisão.
+
 ### Corrigido (blocos desligados, #193)
 
 - **Os blocos desligados já não se voltam a ligar quando os blocos crescem.** Um

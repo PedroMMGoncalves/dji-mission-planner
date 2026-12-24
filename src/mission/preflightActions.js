@@ -118,6 +118,11 @@ export const PREFLIGHT_ACTIONS = {
     byError: { 'pitch-too-shallow': 'flight', 'invalid-altitude': 'flight' },
   },
 
+  // a divisão em células sem nenhuma para voar
+  'cells-all-off': { do: 'restore-cells' },
+  'cells-too-many': open('split'),
+  'cells-failed': open('split'),
+
   /* ---- relevo ---- */
   'terrain-missing': { do: 'load-terrain' },
   'terrain-download-error': { do: 'load-terrain' },

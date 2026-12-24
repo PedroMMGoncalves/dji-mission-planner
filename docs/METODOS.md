@@ -2348,7 +2348,12 @@ uma razão registada para não o ter (`src/mission/preflightActions.js`, #160;
 um código novo sem entrada falha no teste); nada muda sem o clique, e o
 rótulo diz o que muda. As notas vêm fechadas, com a contagem; o relatório
 imprime tudo.
-Bloqueios (desactivam o KMZ): sem plano; plano com erro; relevo que não
+Bloqueios (desactivam o KMZ): sem plano; plano com erro; divisão em
+células sem nenhuma para voar (`cellSplitError`, #194: `cells-all-off`,
+todas desligadas, com o botão que as reactiva; `cells-too-many`, mais de
+400; `cells-failed`, qualquer outro erro do mosaico), em que o plano não sai
+— antes caía na área inteira, num só voo e sem bloqueio —, não há folhas de
+voo nem relatório, e `planFromProject.js` dá o mesmo erro; relevo que não
 cobre a rota exportada, em todos os modos (a descarregar, descarga
 falhada, MDT importado curto, ou nenhum: secção 5); relevo em falta
 debaixo da rota dentro da caixa carregada (`terrain-holes`: um tile em

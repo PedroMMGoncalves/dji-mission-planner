@@ -99,6 +99,7 @@ export function useAreaMission({
     activeCells,
     activeCellIds = null,
     activeCellHoles = null,
+    cellsError = null,
     tiles = null,
     gridCells = null,
     // o lado do mosaico: a margem de cada célula é a do quadrado (cellBuffersM)
@@ -228,6 +229,8 @@ export function useAreaMission({
   const keepOut = useMemo(() => noFly?.zones?.map((z) => z.inner) ?? null, [noFly])
   const plan = useMemo(() => {
     if (!planRing || !validation.valid) return null
+    // sem células para voar não se planeia a área inteira num só voo (#194)
+    if (cellsError) return cellsError
     const opts = {
       spacingM: spacing,
       angleDeg: params.angle,
@@ -277,6 +280,7 @@ export function useAreaMission({
       lineChangeS,
     })
   }, [
+    cellsError,
     params.magReciprocal,
     activeCellHoles,
     tileSide,

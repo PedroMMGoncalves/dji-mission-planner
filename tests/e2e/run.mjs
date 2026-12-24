@@ -11789,6 +11789,65 @@ await scenario('escolhas-com-a-divisao', async () => {
   return { page }
 })
 
+// Uma divisão em células sem nenhuma para voar bloqueia a exportação e diz
+// porquê (#194); antes exportava a área inteira num só voo.
+await scenario('divisao-sem-celulas', async () => {
+  const { page, errors } = await comProjecto(
+    { area: fx.rect },
+    {
+      split: { mode: 'tiles', tileSize: 1000, tileOrientationAuto: true, mosaic: 3 },
+      bases: [BASE_A],
+      disabledTiles: [0, 1, 2, 3],
+    },
+  )
+  const pastilha = page.getByTestId('preflight-pill')
+  const item = (code) => page.getByTestId('preflight-list').locator(`[data-code="${code}"]`)
+  await page.waitForTimeout(2000)
+  await pastilha.click()
+  await item('cells-all-off').waitFor({ timeout: 20000 })
+  check(
+    'sem células: todas desligadas é um bloqueio, com o KMZ e o relatório desactivados',
+    !(await headerExport(page).isEnabled()) &&
+      !(await page
+        .locator('header')
+        .getByRole('button', { name: /^Relatório$/ })
+        .isEnabled()),
+    await item('cells-all-off').innerText(),
+  )
+  await page.screenshot({ path: join(OUT, 'divisao-sem-celulas.png') })
+  await item('cells-all-off').getByTestId('preflight-action').click()
+  await exportReady(page)
+  check(
+    'sem células: o botão reactiva-as todas e a exportação volta',
+    (await item('cells-all-off').count()) === 0 &&
+      (await savedProject(page)) !== null &&
+      (await page.getByTestId('block-row').count()) === 4,
+    `${await page.getByTestId('block-row').count()} voos`,
+  )
+  await page.keyboard.press('Escape')
+
+  // células a mais: o lado escrito à mão, curto demais para a área
+  await abrirNoPainel(page, 'divisao')
+  const lado = page.locator('label', { hasText: 'Lado personalizado' }).locator('input')
+  await lado.fill('50')
+  await lado.press('Tab')
+  await page.waitForTimeout(2000)
+  await pastilha.click()
+  await item('cells-too-many').waitFor({ timeout: 20000 })
+  check(
+    'sem células: células a mais também bloqueia, com a contagem e o cartão a abrir',
+    !(await headerExport(page).isEnabled()) &&
+      /\d{3,} *, máximo 400/.test(await item('cells-too-many').innerText()) &&
+      /Divisão em voos/.test(
+        await item('cells-too-many').getByTestId('preflight-action').innerText(),
+      ),
+    await item('cells-too-many').innerText(),
+  )
+  check('sem células: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 // Folga por voo (#174): uma base longe dos blocos faz voos passarem do tempo
 // útil; o botão do aviso refaz os blocos e dá os voos que dizia.
 await scenario('folga-por-voo', async () => {
