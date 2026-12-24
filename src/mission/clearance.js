@@ -163,7 +163,7 @@ export function routeClearance(
 export function transitClearance(
   basePoint,
   waypoints,
-  { elevationAt, refElev, takeOffSecurityHeightM = 0, rthHeightM = 0, stepM = 20 },
+  { elevationAt, refElev, takeOffSecurityHeightM = 0, rthHeightM = 0, stepM = 10 },
 ) {
   if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return null
   if (!Array.isArray(basePoint) || !Number.isFinite(basePoint[0]) || !Number.isFinite(basePoint[1]))
@@ -234,7 +234,7 @@ export function transitClearance(
 export function returnClearance(
   basePoint,
   waypoints,
-  { elevationAt, refElev, rthHeightM, stepM = 25, maxRays = 150 },
+  { elevationAt, refElev, rthHeightM, stepM = 10, maxRays = 150 },
 ) {
   if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return null
   if (!Number.isFinite(basePoint?.[0]) || !Number.isFinite(basePoint?.[1])) return null
