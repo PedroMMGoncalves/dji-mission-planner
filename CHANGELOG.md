@@ -6,6 +6,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (revisão da divisão da missão, #190, #195, #196)
+
+- **Obstáculos estreitos entre a base e o bloco.** O trânsito verificava-se de 20 em
+  20 m e passa a usar o passo da rota (10 m ou menos): com relevo importado fino,
+  um obstáculo de 10 m de largura escapava em metade das posições. O regresso a
+  meio do voo também se verifica com um passo mais curto.
+- **A folha A4 segue a ordem de voo do dia** quando a calibração do magnetómetro não
+  é da primeira base.
+- **Quadrícula: já não se perdem linhas** em células fundidas cujo contorno ficava com
+  uma ida e volta pelo mesmo sítio.
+
 ### Corrigido (operação do dia, #191)
 
 - **Um bloco por voar já não aparece como feito quando os voos se renumeram.**
@@ -18,6 +29,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   carregar em «Confirmar pelos rótulos», no mesmo painel.
 - O JSON exportado da checklist leva, em cada voo feito, o campo `bloco`. A
   tabela e a impressão não mudam.
+
 ### Corrigido (divisão sem voos, #194)
 
 - **Com todas as células desligadas, ou com células a mais, a exportação bloqueia e
