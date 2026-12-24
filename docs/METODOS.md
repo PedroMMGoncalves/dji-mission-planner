@@ -646,6 +646,13 @@ linhas, cada uma cortada em voos, e fica a de menos voos:
    primeiro e ao último waypoint. Num quadrado de lado `L` isto é no máximo
    o `(1 + √2)·L` de `squareSideWithBaseTransit`. O que passar do tempo útil
    refaz-se com menos folga ou parte-se em dois.
+6. *Dois cortes e nova fusão (#201).* Numa faixa com braços, uma peça pode levar
+   linhas de voos diferentes. Calcula-se a divisão cortando só onde os voos acabam e
+   outra vez cortando também onde começam (a segunda só quando há por onde), e fica a
+   de menos voos; em empate a primeira, que é a dos projectos já gravados. Em cada
+   uma, os blocos vizinhos que cabem num voo com o tempo do plano verdadeiro e no
+   tecto juntam-se no fim (`mergeConfirmed`, no máximo 40 uniões confirmadas). Em
+   1798 áreas ao acaso: 27 340 voos passam a 26 980, com mudança em 229 áreas.
 
 Os blocos medem-se em planta, com uma base no pior canto do próprio bloco. Com o
 seguimento de terreno, as subidas somam tempo a cada voo, e uma base fora do
@@ -656,7 +663,12 @@ feita com o relevo e as bases do momento, porque as células desligadas e as bas
 atribuídas se referem à posição dos blocos: abrir o projecto sem o relevo, ou
 mover uma base, não os pode mudar. O aviso da bateria propõe uma folga com que
 todos os voos cabem, verificada com o plano (`blockSlack`,
-`src/mission/batteryPlan.js`), e leva ao cartão quando nem a maior o resolve.
+`src/mission/batteryPlan.js`), e leva ao cartão quando nenhuma o resolve. Uma folga
+pode servir entre duas que não servem, porque os blocos mudam de forma: sobe-se pelo
+que falta ao pior voo e, se não chegar, desce-se desde os 30 %; das que servem fica a
+de menos voos e, em empate, a menor, entre as que se experimentam (até 12, ou 20
+enquanto não houver nenhuma). Com o pior voo mais de 10 % acima do tempo útil aos
+30 %, não se procura mais.
 
 O tecto («Lado máx. (VLOS)») vale nas duas direcções. Os blocos não dependem
 das bases. A margem em % continua a referir-se ao lado do quadrado de uma
