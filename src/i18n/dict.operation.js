@@ -120,8 +120,38 @@ export default {
   },
   'day.leftOne': { pt: 'falta 1 voo e 1 conjunto', en: '1 flight and 1 set to go' },
   'day.logNote': {
-    pt: 'Feito é o voo com a «Hora fim» no registo de voos da checklist de campo: o mesmo registo, aqui e lá.',
-    en: 'A flight is done when it has an “End time” in the field checklist’s flight log: the same log, here and there.',
+    pt: 'Feito é o voo com a «Hora fim» no registo de voos da checklist de campo: o mesmo registo, aqui e lá. A marca é do bloco voado e segue-o se o rótulo do voo mudar.',
+    en: 'A flight is done when it has an “End time” in the field checklist’s flight log: the same log, here and there. The mark belongs to the block flown and follows it if the flight label changes.',
+  },
+  // os registos feitos que não contam para o plano actual (#191)
+  'day.logUnmatched': {
+    pt: '{n} registos feitos não correspondem a nenhum voo do plano.',
+    en: '{n} flown records match no flight in the plan.',
+  },
+  'day.logUnmatchedNote': {
+    pt: 'Na checklist: {list}. O bloco voado foi desligado ou a divisão mudou. Os registos ficam guardados; os voos do plano sem registo ficam por fazer.',
+    en: 'In the checklist: {list}. The block flown was switched off or the split changed. The records are kept; flights in the plan without a record are still to fly.',
+  },
+  'day.logUnmatchedOne': {
+    pt: '1 registo feito não corresponde a nenhum voo do plano.',
+    en: '1 flown record matches no flight in the plan.',
+  },
+  'day.logLabelOnly': {
+    pt: '{n} registos feitos só têm o rótulo do voo.',
+    en: '{n} flown records only have the flight label.',
+  },
+  'day.logLabelOnlyOne': {
+    pt: '1 registo feito só tem o rótulo do voo.',
+    en: '1 flown record only has the flight label.',
+  },
+  'day.logLabelOnlyNote': {
+    pt: 'Na checklist: {list}. Sem o bloco voado, não contam como feitos.',
+    en: 'In the checklist: {list}. Without the block flown, they do not count as done.',
+  },
+  'day.logConfirm': { pt: 'Confirmar pelos rótulos', en: 'Confirm by label' },
+  'day.logConfirmTitle': {
+    pt: 'Confirmar pelos rótulos: dá por feitos os voos do plano com esses rótulos. Só se a divisão e as bases não mudaram desde que se voaram',
+    en: 'Confirm by label: marks the flights in the plan with those labels as done. Only if the split and the bases have not changed since they were flown',
   },
   'day.legendBlock': { pt: 'no bloco', en: 'in the block' },
   'day.legendTransit': { pt: 'deslocação (ida e volta)', en: 'transit (there and back)' },

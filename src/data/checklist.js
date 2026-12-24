@@ -9,7 +9,15 @@
  * phase/group-index/item-index, so indices must stay stable whichever
  * payload or mission mode is active.
  */
+import {
+  matchFlightLog,
+  rowBlock,
+  rowEnd as horaFim,
+  rowFilled as escrita,
+  rowLabel as rotulo,
+} from '../mission/flownBlock.js'
 import { flightOwnS } from '../mission/opsSummary.js'
+
 export function groupApplies(group, sensorType, opts = {}) {
   if (!group.appliesTo) return true
   if (group.appliesTo === 'face') return Boolean(opts.face)
@@ -43,40 +51,51 @@ export function flightLogRows(blocks, flightLabels = null) {
   }))
 }
 
-/** O rótulo (coluna «#») de uma linha do registo de voos, aparado. */
-const rotulo = (l) => String(l?.n ?? '').trim()
-/** A «Hora fim» de uma linha, aparada: vazia, o voo não está feito. */
-const horaFim = (l) => String(l?.fim ?? '').trim()
-/** Uma linha com alguma coisa escrita (o identificador interno não conta). */
-const escrita = (l) =>
-  Object.entries(l ?? {}).some(([k, v]) => k !== '_id' && String(v ?? '').trim() !== '')
-/** A primeira linha de cada rótulo (as linhas sem rótulo ficam de fora). */
-function porRotulo(linhas) {
-  const m = new Map()
-  for (const l of Array.isArray(linhas) ? linhas : []) {
-    const n = rotulo(l)
-    if (n && !m.has(n)) m.set(n, l)
-  }
-  return m
-}
-
 /**
  * As linhas do plano que «Importar blocos do plano» junta ao registo: as dos
  * voos que ainda não têm linha. Um voo marcado feito no planeador («Operação
  * do dia») já tem a sua, com as do plano que faltavam, e importar depois
- * repetia-as todas.
- * @param {any[]} linhas o registo de voos
- * @param {any[]} plano as linhas do plano (flightLogRows)
+ * repetia-as todas. A linha de um voo feito é a do seu bloco, com o rótulo
+ * que tiver (#191); as outras são as do rótulo.
+ * @param {any[]|null|undefined} linhas o registo de voos
+ * @param {any[]|null|undefined} plano as linhas do plano (flightLogRows)
+ * @param {import('../mission/flownBlock.js').PlanFlight[]} [voos] planFlights
  * @returns {any[]}
  */
-export function missingPlanRows(linhas, plano) {
-  const tem = porRotulo(linhas)
+export function missingPlanRows(linhas, plano, voos = []) {
+  const { done } = matchFlightLog(linhas, voos)
+  const tem = new Set(done)
+  for (const l of Array.isArray(linhas) ? linhas : [])
+    // feita e com bloco: conta pelo bloco (já em `done`), não pelo rótulo
+    if (!(horaFim(l) && rowBlock(l))) tem.add(rotulo(l))
   return (Array.isArray(plano) ? plano : []).filter((p) => !tem.has(rotulo(p)))
+}
+
+/** A chave do bloco gravado numa linha ('' sem ele). */
+const chaveBloco = (l) =>
+  l?.bloco ? JSON.stringify([l.bloco.id, l.bloco.contorno, l.bloco.linhas ?? null]) : ''
+
+/**
+ * A linha de `linhas` que corresponde à linha gravada `g`: a do mesmo bloco;
+ * senão a primeira do mesmo rótulo, a menos que as duas estejam feitas e
+ * sejam de blocos diferentes (o rótulo repetiu-se: são dois voos).
+ */
+function par(linhas, g, usadas = null) {
+  const livres = (Array.isArray(linhas) ? linhas : []).filter((l) => !usadas?.has(l))
+  const chave = chaveBloco(g)
+  const n = rotulo(g)
+  return (
+    (chave &&
+      (livres.find((l) => chaveBloco(l) === chave && rotulo(l) === n) ??
+        livres.find((l) => chaveBloco(l) === chave))) ||
+    livres.find((l) => rotulo(l) === n && !(horaFim(l) && horaFim(g) && chave && chaveBloco(l)))
+  )
 }
 
 /**
  * O registo de voos da página com o que outro separador gravou entretanto,
- * numa fusão a três pelo rótulo do voo: `base` é o registo gravado que a
+ * numa fusão a três voo a voo (pelo bloco gravado na linha; sem ele, pelo
+ * rótulo): `base` é o registo gravado que a
  * página conhece (o que leu ao abrir ou escreveu por último), `gravado` o
  * que está gravado agora e `local` o da página, talvez com edições por
  * gravar. O planeador («Operação do dia») marca um voo feito escrevendo a
@@ -86,7 +105,8 @@ export function missingPlanRows(linhas, plano) {
  * - Uma «Hora fim» que mudou no gravado entra na linha local do voo que a
  *   tem vazia; apagada no gravado, sai da local só se esta ainda tem a da
  *   base (a página não lhe mexeu). Escrita dos dois lados e diferente, fica
- *   a local: foi escrita à mão.
+ *   a local: foi escrita à mão. Com a hora vêm o bloco voado e o rótulo que
+ *   o planeador gravou; um bloco confirmado lá (registos antigos) também.
  * - A linha gravada de um voo que a página não tem junta-se ao fim (e saem
  *   as linhas vazias, como em «Importar blocos do plano») quando a base não
  *   a tinha (o planeador juntou-a) ou quando lhe escreveram uma hora nova;
@@ -103,25 +123,38 @@ export function missingPlanRows(linhas, plano) {
  */
 export function mergeFlightLog(local, gravado, base, nova = (l) => ({ ...l })) {
   if (!Array.isArray(local) || !Array.isArray(gravado)) return local
-  const daBase = porRotulo(base)
-  const locais = porRotulo(local)
-  const horas = new Map()
+  const mudadas = new Map()
+  const usadas = new Set()
+  const vistas = new Set()
   const novas = []
-  for (const [n, g] of porRotulo(gravado)) {
-    const b = daBase.get(n)
+  for (const g of gravado) {
+    const n = rotulo(g)
+    // a primeira linha de cada voo (as linhas sem rótulo ficam de fora)
+    const id = `${n}|${horaFim(g) ? chaveBloco(g) : ''}`
+    if (!n || vistas.has(id)) continue
+    vistas.add(id)
+    const b = par(base, g)
     const hb = b ? horaFim(b) : ''
     const hg = horaFim(g)
-    const l = locais.get(n)
+    const l = par(local, g, usadas)
     if (!l) {
       if (!b || (hg && hg !== hb)) novas.push(nova(g))
       continue
     }
-    if (hg === hb) continue
+    usadas.add(l)
     const hl = horaFim(l)
-    if (hg && !hl) horas.set(l, g.fim)
-    else if (!hg && hl && hl === hb) horas.set(l, '')
+    // o bloco e o rótulo do gravado, se a página não mudou o rótulo
+    const deLa =
+      g.bloco && (rotulo(l) === n || (b && rotulo(l) === rotulo(b)))
+        ? { n: g.n, bloco: g.bloco }
+        : {}
+    if (hg === hb) {
+      if (hg && hl === hg && rowBlock(g) && !rowBlock(l) && rotulo(l) === n && !(b && rowBlock(b)))
+        mudadas.set(l, deLa)
+    } else if (hg && !hl) mudadas.set(l, { ...deLa, fim: g.fim })
+    else if (!hg && hl && hl === hb) mudadas.set(l, { ...deLa, fim: '' })
   }
-  if (horas.size === 0 && novas.length === 0) return local
-  const linhas = local.map((l) => (horas.has(l) ? { ...l, fim: horas.get(l) } : l))
+  if (mudadas.size === 0 && novas.length === 0) return local
+  const linhas = local.map((l) => (mudadas.has(l) ? { ...l, ...mudadas.get(l) } : l))
   return novas.length ? [...linhas.filter(escrita), ...novas] : linhas
 }

@@ -15,6 +15,7 @@ import {
   IconTrash,
 } from './Icons.jsx'
 import { dayFlightOrder } from '../mission/fieldSheet.js'
+import { editedRow, leftRow, matchFlightLog, planFlights } from '../mission/flownBlock.js'
 import { rthRangeLabel } from '../mission/transitLegs.js'
 import { safeFileStem } from '../utils/exporters.js'
 
@@ -1307,12 +1308,10 @@ function gruposAbertos(fases, checked) {
   return out
 }
 
-/** O voo a seguir: o primeiro do plano sem «Hora fim» no registo; feitos todos, o último. */
-function proximoVoo(plano, linhas) {
+/** O voo a seguir: o primeiro do plano por fazer (`feitos`: matchFlightLog); feitos todos, o último. */
+function proximoVoo(plano, feitos) {
   if (plano.length === 0) return null
-  const feito = (label) =>
-    linhas.some((l) => String(l.n ?? '').trim() === label && String(l.fim ?? '').trim() !== '')
-  return (plano.find((v) => !feito(v.label)) ?? plano[plano.length - 1]).label
+  return (plano.find((v) => !feitos.has(v.label)) ?? plano[plano.length - 1]).label
 }
 
 /* ------------------------------ Ícones ------------------------------ */
@@ -2047,6 +2046,8 @@ function Tabela({
   cols,
   linhas,
   onCell,
+  onEnter = undefined,
+  onLeave = undefined,
   largura,
   nomeCelula,
   separador = null,
@@ -2083,7 +2084,7 @@ function Tabela({
           {linhas.map((linha, li) => (
             <tr key={linha._id} className="border-t border-raised">
               {cols.map((c, i) => {
-                const cor = c.key === 'n' && corDe ? corDe(linha.n) : null
+                const cor = c.key === 'n' && corDe ? corDe(linha) : null
                 return (
                   <td
                     key={c.key}
@@ -2108,6 +2109,8 @@ function Tabela({
                         placeholder={c.key === 'n' ? String(li + 1) : undefined}
                         aria-label={nomeCelula(L(c.label), linha, li)}
                         onChange={(e) => onCell(li, c.key, e.target.value)}
+                        onFocus={onEnter && (() => onEnter(linha))}
+                        onBlur={onLeave && (() => onLeave(li, c.key))}
                         className={`chk-fill h-11 w-full min-w-0 bg-transparent text-[13.5px] tabular-nums placeholder:text-slate-500 focus:bg-raised focus:shadow-[inset_0_0_0_2px_#38BDF8] focus:outline-hidden ${
                           cor ? 'pl-2 pr-3' : 'px-3'
                         } ${
@@ -2377,7 +2380,28 @@ export default function ChecklistPage({
   const editarLinha = (setter) => (idx, key, valor) =>
     setter((linhas) => linhas.map((l, i) => (i === idx ? { ...l, [key]: valor } : l)))
 
-  const setCelulaVoo = editarLinha(setVoos)
+  // os voos do plano com o bloco de cada um: a linha de um voo feito guarda
+  // o bloco voado (flownBlock.js), também quando se escreve aqui à mão
+  const voosBloco = useMemo(() => planFlights(blocks, flightLabels), [blocks, flightLabels])
+  const registo = useMemo(() => matchFlightLog(voos, voosBloco), [voos, voosBloco])
+  // a linha quando se entrou na célula onde se escreve
+  const entrada = useRef(/** @type {any} */ (null))
+  const setCelulaVoo = (idx, key, valor) => {
+    const antes = entrada.current?._id === voos[idx]?._id ? entrada.current : undefined
+    setVoos((linhas) =>
+      linhas.map((l, i) => (i === idx ? editedRow(l, key, valor, voosBloco, antes) : l)),
+    )
+  }
+  const sairCelulaVoo = (idx, key) => {
+    const antes = entrada.current
+    entrada.current = null
+    if (!antes || antes._id !== voos[idx]?._id) return
+    setVoos((linhas) => {
+      const l = linhas[idx]
+      const nova = l ? leftRow(l, key, voosBloco, antes) : l
+      return nova === l ? linhas : linhas.map((x, i) => (i === idx ? nova : x))
+    })
+  }
   const setCelulaGcp = editarLinha(setGcps)
 
   const resumo = useMemo(() => {
@@ -2451,7 +2475,7 @@ export default function ChecklistPage({
       )
       // um voo que já tem linha (marcado feito no planeador, ou importado
       // antes) não se repete
-      return [...preenchidas, ...missingPlanRows(preenchidas, novas)]
+      return [...preenchidas, ...missingPlanRows(preenchidas, novas, voosBloco)]
     })
   }
 
@@ -2547,13 +2571,20 @@ export default function ChecklistPage({
         transitS: info(b)?.transitS ?? 0,
       }))
   }, [blocks, flightLabels])
-  const vooAtual = vooEscolhido ?? proximoVoo(voosPlano, voos)
+  const vooAtual = vooEscolhido ?? proximoVoo(voosPlano, registo.done)
   const fichaDoVoo = useMemo(() => {
     const m = new Map()
     for (const s of baseSheets) for (const f of s.flights ?? []) m.set(f.flightLabel, { s, f })
     return m
   }, [baseSheets])
-  const corDoVoo = (n) => voosPlano.find((v) => v.label === String(n ?? '').trim())?.color ?? null
+  // a linha de um voo feito é a do seu bloco, com o rótulo que tiver; uma
+  // linha feita sem voo no plano não tem cor
+  const rotuloActual = (l) => {
+    const feito = registo.flightOf.get(l)
+    if (feito) return feito.label
+    return registo.unmatched.includes(l) ? null : String(l?.n ?? '').trim()
+  }
+  const corDoVoo = (l) => voosPlano.find((v) => v.label === rotuloActual(l))?.color ?? null
 
   // a linha do voo escolhido: a base, a zona, o RTH, o tempo, o KMZ e o registo
   const infoVoo = (() => {
@@ -2576,7 +2607,7 @@ export default function ChecklistPage({
     } else if (Number.isFinite(v.timeS)) {
       partes.push(fmt(L(UI.flightPlanned), { m: Math.round((v.timeS + v.transitS) / 60) }))
     }
-    const linha = voos.find((l) => String(l.n ?? '').trim() === v.label)
+    const linha = voos.find((l) => rotuloActual(l) === v.label)
     const ini = String(linha?.inicio ?? '').trim()
     const fim = String(linha?.fim ?? '').trim()
     if (ini || fim) partes.push(fmt(L(UI.flightLogged), { a: ini || '—', b: fim || '—' }))
@@ -2939,6 +2970,10 @@ export default function ChecklistPage({
               cols={ORDEM_VOO.map((k) => COLS_VOO.find((c) => c.key === k))}
               linhas={voos}
               onCell={setCelulaVoo}
+              onEnter={(l) => {
+                entrada.current = l
+              }}
+              onLeave={sairCelulaVoo}
               largura={LARGURA.voo}
               separador="inicio"
               plano={new Set(['n', 'area', 'previsto'])}

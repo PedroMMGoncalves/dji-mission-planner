@@ -21,6 +21,9 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
   )
   const {
     done,
+    unmatched,
+    labelOnly,
+    confirm,
     toggle: toggleLog,
     mark: markLog,
   } = useFlightLog({ missionName, blocks, byBlock: baseLayout?.byBlock ?? null })
@@ -79,6 +82,10 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
     setOpen,
     flights,
     done,
+    // registos feitos que não contam: sem voo no plano, ou só com o rótulo
+    unmatched,
+    labelOnly,
+    confirm,
     next,
     focusId: focus?.blockId ?? null,
     show,

@@ -6,6 +6,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (operação do dia, #191)
+
+- **Um bloco por voar já não aparece como feito quando os voos se renumeram.**
+  O registo de voos guarda agora o bloco voado (contorno, e nos voos por linhas
+  também as linhas), e o «feito» segue-o quando se desliga um bloco, se lhe muda a
+  base ou se refaz a divisão. Só conta o mesmo bloco (98 % de área comum); um bloco
+  que o voado cobre só em parte fica por fazer. O painel do dia avisa dos registos
+  que já não correspondem a nenhum voo do plano; ficam todos na checklist.
+- **Os registos antigos, só com o rótulo, não contam como feitos** até se
+  carregar em «Confirmar pelos rótulos», no mesmo painel.
+- O JSON exportado da checklist leva, em cada voo feito, o campo `bloco`. A
+  tabela e a impressão não mudam.
+
 ### Alterado (ordem das faixas, #186)
 
 - **A ordem das faixas em áreas côncavas ou com buracos foi escrita de raiz**

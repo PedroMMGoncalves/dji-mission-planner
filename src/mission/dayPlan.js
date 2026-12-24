@@ -2,13 +2,15 @@
  * A operação do dia (o painel «Operação do dia»): os voos da área pela
  * ordem de voo, cada um com a ficha da sua base, e o que já se voou, lido do
  * «Registo de voos» da checklist de campo da missão — um voo está feito
- * quando a sua linha tem a «Hora fim». «Marcar feito» escreve-a nessa linha
- * e, sem linha para o voo, junta antes as linhas do plano que faltam, como
+ * quando o seu bloco tem uma linha com a «Hora fim» (flownBlock.js: o rótulo
+ * pode mudar, o bloco não). «Marcar feito» escreve-a na linha do voo e, sem linha para o voo, junta antes as linhas do plano que faltam, como
  * «Importar blocos do plano»: o painel e a checklist lêem e escrevem o mesmo
  * registo, sem um estado à parte, e a exportação JSON da checklist não muda
  * enquanto o registo não muda. Lógica pura; a leitura e a escrita no
  * armazenamento do browser estão em src/hooks/useFlightLog.js.
  */
+import { missingPlanRows } from '../data/checklist.js'
+import { clearedRow, matchFlightLog, rowEnd, rowFilled, rowLabel, stampRow } from './flownBlock.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
 
@@ -66,66 +68,61 @@ export function dayFlights(sheets, layout, blocks) {
   return out.sort((a, b) => a.order - b.order)
 }
 
-/** O rótulo (coluna «#») de uma linha do registo, aparado. */
-const labelOf = (row) => String(row?.n ?? '').trim()
-/** A «Hora fim» de uma linha do registo, aparada: vazia, o voo não está feito. */
-const endOf = (row) => String(row?.fim ?? '').trim()
-/** Uma linha com alguma coisa escrita (o identificador interno não conta). */
-const filled = (row) =>
-  Object.entries(row ?? {}).some(([k, v]) => k !== '_id' && String(v ?? '').trim() !== '')
-
 /**
- * Os voos feitos: os rótulos das linhas do registo com a «Hora fim» escrita.
+ * Os voos feitos: os rótulos actuais dos voos do plano cujo bloco tem uma
+ * linha com a «Hora fim» escrita (matchFlightLog; o rótulo sozinho não chega).
  * @param {any[]|null|undefined} rows o registo de voos da checklist (`voos`)
+ * @param {import('./flownBlock.js').PlanFlight[]} flights os voos do plano (planFlights)
  * @returns {Set<string>}
  */
-export function doneLabels(rows) {
-  const out = new Set()
-  for (const r of Array.isArray(rows) ? rows : []) if (labelOf(r) && endOf(r)) out.add(labelOf(r))
-  return out
+export function doneLabels(rows, flights) {
+  return matchFlightLog(rows, flights).done
 }
 
 /**
- * O registo com o voo `label` feito à hora `time` («HH:MM»): a hora vai para
- * a «Hora fim» da primeira linha dele. Sem linha para o voo, juntam-se antes
- * as linhas do plano que faltam (`planRows`: as de «Importar blocos do
- * plano», flightLogRows) e saem as linhas vazias, como nesse botão; um voo
- * que nem o plano tem fica numa linha só com o rótulo e a hora. Um voo já
- * feito não muda (a hora escrita fica).
+ * O registo com o voo `label` feito à hora `time` («HH:MM»): a hora e o
+ * bloco voado vão para a primeira linha por fazer com o rótulo dele. Sem essa
+ * linha, juntam-se antes as linhas do plano que faltam (`planRows`: as de
+ * «Importar blocos do plano», flightLogRows) e saem as linhas vazias, como
+ * nesse botão. Uma linha feita com o mesmo rótulo mas de outro bloco, ou só
+ * com o rótulo, fica como está: o voo novo tem a sua. Um voo já feito não
+ * muda (a hora escrita fica).
  * @param {any[]|null|undefined} rows
  * @param {string} label
  * @param {string} time
- * @param {Array<Record<string, string>>} [planRows]
+ * @param {Array<Record<string, string>>|null} [planRows]
+ * @param {import('./flownBlock.js').PlanFlight[]} [flights]
  * @returns {any[]} o registo novo (as linhas que não mudam são as mesmas)
  */
-export function markFlightDone(rows, label, time, planRows = []) {
+export function markFlightDone(rows, label, time, planRows = [], flights = []) {
   const list = Array.isArray(rows) ? rows : []
-  if (doneLabels(list).has(label)) return list
-  const has = (n) => list.some((r) => labelOf(r) === n)
+  if (doneLabels(list, flights).has(label)) return list
+  const open = (r) => rowLabel(r) === label && !rowEnd(r)
   let next = list
-  if (!has(label)) {
-    const missing = (planRows ?? []).filter((p) => !has(labelOf(p)))
-    next = [...list.filter(filled), ...missing]
-    if (!next.some((r) => labelOf(r) === label)) next.push({ n: label })
+  if (!list.some(open)) {
+    const missing = new Set(missingPlanRows(list, planRows, flights))
+    next = [
+      ...list.filter(rowFilled),
+      ...(planRows ?? []).filter((p) => missing.has(p) || rowLabel(p) === label),
+    ]
+    if (!next.some(open)) next.push({ n: label })
   }
-  let marked = false
-  return next.map((r) => {
-    if (marked || labelOf(r) !== label) return r
-    marked = true
-    return { ...r, fim: time }
-  })
+  const target = next.find(open)
+  return next.map((r) => (r === target ? stampRow({ ...r, fim: time }, flights) : r))
 }
 
 /**
- * O registo com o voo `label` por fazer: a «Hora fim» apagada nas linhas
- * dele (o resto da linha fica).
+ * O registo com o voo `label` por fazer: a «Hora fim» apagada nas linhas do
+ * seu bloco (o resto da linha fica).
  * @param {any[]|null|undefined} rows
  * @param {string} label
+ * @param {import('./flownBlock.js').PlanFlight[]} flights
  * @returns {any[]}
  */
-export function unmarkFlight(rows, label) {
+export function unmarkFlight(rows, label, flights) {
   const list = Array.isArray(rows) ? rows : []
-  return list.map((r) => (labelOf(r) === label && endOf(r) ? { ...r, fim: '' } : r))
+  const { flightOf } = matchFlightLog(list, flights)
+  return list.map((r) => (flightOf.get(r)?.label === label ? clearedRow(r, flightOf.get(r)) : r))
 }
 
 /**

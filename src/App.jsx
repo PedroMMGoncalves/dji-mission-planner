@@ -1431,6 +1431,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           <DayPanel
             flights={day.flights}
             done={day.done}
+            unmatched={day.unmatched}
+            labelOnly={day.labelOnly}
+            onConfirm={day.confirm}
             next={day.next}
             focusId={day.focusId}
             ops={statsOps}

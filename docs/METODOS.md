@@ -2265,6 +2265,35 @@ para o campo; um `WebGLRenderer` que não nasce fica como mensagem na vista
 chave de missão, é anunciada como de outra missão, com «Começar uma nova»
 ou «Continuar com a de …» (M3-U5).
 
+**O bloco voado no registo de voos** (`src/mission/flownBlock.js`, #191). O
+rótulo de um voo (A-1) muda quando se desliga um bloco, se muda uma base ou
+se refaz a divisão. Uma linha com «Hora fim» guarda por isso o campo
+`bloco`, que não aparece na tabela nem na impressão mas vai na gravação e no
+JSON exportado: o id, o rótulo de então (`voo`), o contorno e os buracos da
+célula ou, num voo por linhas, o invólucro da rota com a direcção e o
+comprimento das linhas. Um voo do plano está feito quando uma linha com hora
+é do mesmo bloco:
+
+1. A área comum é pelo menos 98 % da área de cada um dos dois. Um bloco
+   refeito que o voado só cobre em parte, ou que é só parte do voado, fica
+   por fazer; dois blocos voados não se somam. Num voo por linhas, a
+   direcção (±5°), o comprimento total (±2 %) e ser ou não a grelha nadir
+   têm de coincidir. Dois voos iguais em tudo distinguem-se pelo id; sem
+   ele, nenhum fica feito. Uma área movida leva os blocos para outro sítio:
+   ficam por fazer.
+2. Uma linha só com o rótulo (registos antigos) não conta como feita até o
+   operador a confirmar no painel do dia («Confirmar pelos rótulos»), que lhe
+   grava o bloco do voo com esse rótulo.
+3. Escrita na checklist, a «Hora fim» grava o bloco do voo que tem o rótulo
+   da linha nesse momento; corrigi-la não muda o bloco, e mudar o rótulo de
+   uma linha feita passa-a para o voo desse rótulo.
+4. Uma linha sem hora é uma linha do plano e segue o rótulo. Uma linha feita
+   de outro bloco com o mesmo rótulo fica como está: «Marcar feito» e
+   «Importar blocos do plano» juntam outra para o voo de agora.
+
+O painel do dia diz quantos registos feitos não têm voo no plano, e quais;
+nenhum se apaga.
+
 ## 14. Preflight
 
 `src/mission/preflight.js`, calculado do mesmo estado que a exportação.
@@ -2693,6 +2722,7 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | Blocos por bateria: limites candidatos / partes / desempate / voltas | 12 por tecto (≤ 90 na malha) / ≤ 10 reentrâncias, 1,5·10⁵ linhas percorridas / 0,5 % do tempo útil / 3 (até 8 sem solução) | batteryBlocks.js |
 | Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |
 | Mosaico refeito: herança / mesma área / área movida | célula antiga ≥ 50 % da nova / ≥ 50 % da menor em comum / translação ±1 m | cellCarryOver.js |
+| Registo de voos: o mesmo bloco | ≥ 98 % da área de cada um em comum; por linhas, ±5° e ±2 % do comprimento | flownBlock.js |
 | Proposta de bases: sítio utilizável | zona ≥ 50 % do raio pedido, com relevo (`SITE_MIN_ZONE_FRAC`) | baseSites.js |
 | Proposta de bases: bloco aceita o sítio | rádio livre em ≥ 95 % dos pontos (`SITE_RADIO_OK_FRAC`) | baseSites.js |
 | Proposta de bases: altos do relevo | grelha de 100 m + margem = VLOS (≤ 40 000 nós); 3 por bloco, a ≥ 2 nós | baseSites.js |

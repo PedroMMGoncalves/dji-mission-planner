@@ -5,8 +5,10 @@
  * voo seguinte, com «Ver no mapa» e «Marcar feito»; e a ordem do dia, uma
  * linha por voo pela ordem de voo, com a sua base, a barra contra o tempo
  * útil (o tempo no bloco e a deslocação noutro tom), a percentagem e a
- * distância à base. Feito é o voo com a «Hora fim» no registo de voos da
- * checklist de campo (src/mission/dayPlan.js): marcar aqui escreve lá.
+ * distância à base. Feito é o voo cujo bloco tem a «Hora fim» no registo de
+ * voos da checklist de campo (src/mission/dayPlan.js): marcar aqui escreve
+ * lá. Os registos feitos que não contam (sem voo no plano, ou só com o
+ * rótulo) ficam num aviso.
  * Abre-se no botão «Operação do dia», por baixo das métricas (DayOpener).
  */
 import { Fragment } from 'react'
@@ -18,7 +20,7 @@ import { inkFor } from './BasesPanel.jsx'
 import { FOCUS, Icon, PILL } from './MapOverlay.jsx'
 import { Note } from './ModePanel.jsx'
 import { fmtClock, fmtTime } from './StatsPanel.jsx'
-import { buttonClass } from './ui/Button.jsx'
+import { Button, buttonClass } from './ui/Button.jsx'
 import { Help } from './ui/Help.jsx'
 
 /** O ícone da operação: o caminho de uma base a outra. */
@@ -137,8 +139,15 @@ function zoneLine(t, base) {
   return { text: t('day.zone', { r }), tone: 'text-slate-300' }
 }
 
+/** Os rótulos dos registos, para o aviso: os primeiros oito. */
+function labelsOf(rows) {
+  const all = [...new Set(rows.map((r) => String(r.n).trim()))]
+  return all.length > 8 ? `${all.slice(0, 8).join(', ')}, …` : all.join(', ')
+}
+
 /**
  * @param {{flights: import('../mission/dayPlan.js').DayFlight[], done: Set<string>,
+ *   unmatched?: any[], labelOnly?: any[], onConfirm?: () => void,
  *   next: import('../mission/dayPlan.js').DayFlight|null, focusId: number|null,
  *   ops: any, daySheets: import('../mission/equipment.js').SetsCheck|null,
  *   days?: import('../mission/batteryPlan.js').MissionDay[]|null,
@@ -151,6 +160,9 @@ function zoneLine(t, base) {
 export default function DayPanel({
   flights,
   done,
+  unmatched = [],
+  labelOnly = [],
+  onConfirm,
   next,
   focusId,
   ops,
@@ -321,6 +333,37 @@ export default function DayPanel({
           className="mx-5 mt-2.5"
         >
           {shortText(t, day, battery)}
+        </Note>
+      )}
+
+      {/* os registos feitos que não contam para o plano actual (#191) */}
+      {unmatched.length > 0 && (
+        <Note
+          tone="warn"
+          lead={tCount(t, 'day.logUnmatched', unmatched.length, { n: unmatched.length })}
+          testId="day-log-unmatched"
+          className="mx-5 mt-2.5"
+        >
+          {t('day.logUnmatchedNote', { list: labelsOf(unmatched) })}
+        </Note>
+      )}
+      {labelOnly.length > 0 && (
+        <Note
+          tone="warn"
+          lead={tCount(t, 'day.logLabelOnly', labelOnly.length, { n: labelOnly.length })}
+          testId="day-log-label-only"
+          className="mx-5 mt-2.5"
+        >
+          {t('day.logLabelOnlyNote', { list: labelsOf(labelOnly) })}
+          <Button
+            size="sm"
+            data-testid="day-log-confirm"
+            onClick={onConfirm}
+            title={t('day.logConfirmTitle')}
+            className="mt-2 flex"
+          >
+            {t('day.logConfirm')}
+          </Button>
         </Note>
       )}
 
