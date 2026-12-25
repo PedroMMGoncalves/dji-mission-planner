@@ -117,6 +117,23 @@ export const APP_VERSION = (() => {
 })()
 
 /**
+ * A versão com o commit da build, «1.7.0 (7a4f63a)»: o site publica-se a cada
+ * commit de `main`, e duas builds com a mesma versão podem planear de maneira
+ * diferente. Sem commit, a versão só; sem versão, null.
+ * @param {string|null|undefined} version
+ * @param {string|null|undefined} commit
+ * @returns {string|null}
+ */
+export function buildLabel(version, commit) {
+  if (!version) return null
+  const c = typeof commit === 'string' ? commit.trim() : ''
+  return /^[0-9a-f]{7,40}$/i.test(c) ? `${version} (${c.slice(0, 7)})` : version
+}
+
+/** A versão e o commit desta build (null nos testes em Node). */
+export const APP_BUILD = buildLabel(APP_VERSION, import.meta.env?.APP_COMMIT)
+
+/**
  * a < b em versões «x.y.z»; uma versão em falta conta como a mais antiga
  * (os projectos anteriores a esta marca não a trazem).
  */

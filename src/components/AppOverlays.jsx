@@ -6,7 +6,7 @@
 import { useT } from '../i18n.jsx'
 import { lazy, Suspense, useMemo } from 'react'
 import { payloadDesc } from '../data/drones.js'
-import { serializeProject } from '../mission/project.js'
+import { APP_BUILD, serializeProject } from '../mission/project.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
 import SettingsModal from './SettingsModal.jsx'
@@ -180,7 +180,7 @@ export default function AppOverlays({
               gcps={gcps}
               lines={planOk.lines}
               reproducibility={{
-                version: import.meta.env.APP_VERSION,
+                version: APP_BUILD,
                 projectJson: JSON.stringify(serializeProject(projectState)),
                 uncertainty,
                 blur,

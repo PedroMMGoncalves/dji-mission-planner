@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (o commit da build ao lado da versão)
+
+- **O cabeçalho, as fichas de campo e o relatório mostram a versão com o commit
+  da build**, «v1.7.0 (7a4f63a)». O site publica-se a cada alteração aprovada,
+  entre versões, e duas fichas com o mesmo número de versão podiam vir de
+  planeadores diferentes.
+
 ### Corrigido (proposta de bases: blocos que cabiam no alcance visual ficavam de fora)
 
 - **«Propor bases» experimenta também o centro do menor círculo de cada bloco.**

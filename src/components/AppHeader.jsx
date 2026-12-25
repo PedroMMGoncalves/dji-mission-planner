@@ -31,6 +31,7 @@ import {
 } from './Icons.jsx'
 import { useMedia } from './MapOverlay.jsx'
 import { PreflightList, PreflightPill } from './PreflightBar.jsx'
+import { APP_BUILD } from '../mission/project.js'
 import { buttonClass } from './ui/Button.jsx'
 import { Menu, useMenu } from './ui/Menu.jsx'
 import { SplitButton } from './ui/SplitButton.jsx'
@@ -530,9 +531,7 @@ export default function AppHeader({
             }
           >
             DJI Mission Planner
-            <span className="text-xs font-normal tracking-normal text-slate-400">
-              v{import.meta.env.APP_VERSION}
-            </span>
+            <span className="text-xs font-normal tracking-normal text-slate-400">v{APP_BUILD}</span>
           </h1>
         </div>
         {!compact && <Divider />}
