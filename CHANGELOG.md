@@ -6,6 +6,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (magnetómetro: sem linha de referência nos blocos)
+
+- **Em «Blocos», a linha de referência deixa de se voar** e a opção deixa de
+  aparecer. Era a coluna de controlo mais comprida da faixa, inteira, no fim de
+  cada voo: num octógono de 2 × 1,9 km levava os voos até 1,5 km do seu bloco,
+  fora do alcance visual. Os voos continuam ligados pela linha repetida do voo
+  anterior e pelas colunas de controlo dos limites, e o preflight avisa se algum
+  ficar sem ligação. **Os projectos gravados em «Blocos» com a opção ligada
+  passam a ter menos voos.** Na divisão por «Linhas» nada muda.
+
 ### Alterado (magnetómetro: linhas de controlo todas à mesma distância)
 
 - **As linhas de controlo passam a ser só as da malha regular**, a cada N

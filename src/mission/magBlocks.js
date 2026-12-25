@@ -7,8 +7,9 @@
  * linhas; cada linha parte-se nos limites das faixas. Dentro de cada faixa
  * os voos cortam-se pelo tempo útil, no fim de uma linha, como na divisão
  * por linhas (splitIntoBlocks): cada voo é um bloco de L × as linhas que
- * cabem numa bateria, com os seus troços de controlo, a sobreposição entre
- * voos e a linha de referência da faixa.
+ * cabem numa bateria, com os seus troços de controlo e a sobreposição entre
+ * voos. A linha de referência não se voa aqui: levava cada voo para fora do
+ * seu bloco.
  *
  * Os limites das faixas ficam sobre linhas de controlo, e o troço útil de
  * cada pedaço passa CONTROL_END_MARGIN_M para lá do limite: a linha de
@@ -34,7 +35,7 @@ import {
 } from '../utils/geo.js'
 import { findRegions, routeRegions } from '../utils/sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
-import { flightGroups, lineTable, pickReferenceLine } from './magnetometer.js'
+import { flightGroups, lineTable } from './magnetometer.js'
 
 /**
  * Quanto cada pedaço de linha passa para lá de um limite interior: a janela
@@ -761,8 +762,7 @@ function balanced(sub, opts) {
  * do plano inteiro, para a tabela das linhas.
  * @param {any} plan plano com `strips` (cutIntoStrips)
  * @param {Record<string, any>} opts as opções de splitIntoBlocks (modo
- *   'battery'); `referenceLine` não nulo liga a linha de referência, que se
- *   escolhe por faixa
+ *   'battery'); a linha de referência não se voa nos blocos
  */
 export function stripBlocks(plan, opts) {
   const cal = plan.calLines > 0 ? plan.calLines : 0
@@ -803,7 +803,9 @@ export function stripBlocks(plan, opts) {
       // uma faixa de um só voo não é a missão inteira: leva o controlo
       // cortado, como as outras
       clipSingle: strips.length > 1,
-      referenceLine: opts.referenceLine != null ? pickReferenceLine(sub) : null,
+      // sem linha de referência: voava-se inteira em todos os voos da faixa,
+      // e levava cada voo para fora do seu bloco e do alcance visual
+      referenceLine: null,
     }
     return (balanced(sub, subOpts) ?? []).map((b) => ({
       ...b,
