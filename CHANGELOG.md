@@ -6,6 +6,36 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (magnetómetro: linhas de controlo todas à mesma distância)
+
+- **As linhas de controlo passam a ser só as da malha regular**, a cada N
+  espaçamentos. Os troços curtos a mais, que davam dois cruzamentos às linhas
+  curtas dos cantos, ficavam a meio ou a um quarto do intervalo, ao lado das
+  colunas, e passam a opção: «Troços de controlo nos cantos», no desenho do
+  levantamento, desligada por omissão. Sem eles o preflight diz quantas linhas
+  ficam sem os dois cruzamentos. **Os projectos gravados abrem sem os troços**;
+  quem os quiser liga a opção.
+
+### Alterado (magnetómetro: linhas de controlo desencontradas nos blocos das pontas)
+
+- **Em «Blocos», as linhas das pontas da área voam-se inteiras com o bloco
+  vizinho** quando o pedaço de fora só cruzava a linha de controlo do limite.
+  Cortadas, cada bloco da ponta ganhava troços de controlo próprios, a meio ou
+  a um quarto do intervalo, ao lado das colunas da malha e desencontrados delas.
+  Essas linhas ficam até um intervalo mais compridas do que o bloco, dentro do
+  alcance visual. Um bloco da ponta que ficasse com menos de 5 min de linhas
+  desfaz-se no vizinho. Os planos em «Blocos» de áreas que não são rectangulares
+  mudam: menos troços de controlo e, em regra, menos voos.
+
+### Alterado (conjuntos de baterias de vários tipos)
+
+- **Os conjuntos na equipa somam os tipos de bateria que voam a missão**: os da
+  bateria da missão e os dos outros tipos da aeronave com o mesmo tempo útil ou
+  mais. No Matrice 300, com 3 conjuntos de TB60 (25 min) e 5 de TB65 (28 min), uma
+  missão cortada para a TB60 conta 8; cortada para a TB65 conta 5, porque um voo
+  de 28 min não cabe numa TB60. Vale para as métricas, o plano do dia, as fichas
+  de campo e o relatório.
+
 ### Alterado (projectos gravados sem a divisão das escolhas, #201)
 
 - **Um projecto com blocos rectangulares por bateria, gravado antes de as bases à mão
