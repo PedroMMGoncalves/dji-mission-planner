@@ -2501,6 +2501,9 @@ export function splitIntoBlocks(plan, options) {
     // um só voo leva o controlo cortado, e não o do plano inteiro: é uma
     // faixa de uma missão maior (stripBlocks, #141)
     clipSingle = false,
+    // o voo com estas linhas cabe no alcance visual? (stripBlocks). O corte por
+    // tempo passa a ser também um corte por tamanho; só com o modelo medido
+    inSight = null,
   } = options
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
   const repeats = !plan.perLine
@@ -2654,7 +2657,11 @@ export function splitIntoBlocks(plan, options) {
   // nunca menos do que os dois cruzamentos por linha), ou null se o voo não
   // cabe.
   const minControls = 2
+  // o tamanho conta com os troços de controlo todos, que passam das linhas
+  const tooWide = (lines) =>
+    inSight != null && !inSight([...lines, ...controlsFor(lines).map((c) => c.seg)])
   const room = (lines, transitS, reduce) => {
+    if (tooWide(lines)) return null
     const cap = budget - transitS
     if (flownS(lines) <= cap) return Infinity
     if (!reduce || !ownTies) return null
@@ -2672,6 +2679,12 @@ export function splitIntoBlocks(plan, options) {
   // um voo precisa de duas linhas para ter troços de controlo: até lá,
   // levam-se menos troços antes de fechar o voo com uma só linha (#100)
   const MIN_FLIGHT_LINES = 2
+  // a figura de calibração longe das linhas faz um voo só seu. As linhas nos
+  // dois sentidos vão com as normais, que são as três primeiras: ou cabem
+  // todas com a figura, ou ficam todas no voo a seguir
+  const figure = plan.calFigure ?? calSet.size
+  const alone =
+    exact && figure > 0 && figure < calSet.size && tooWide(plan.lines.slice(0, calSet.size + 3))
   plan.lines.forEach((seg, li) => {
     if (ownTies && li >= tieFrom) return
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })
@@ -2706,7 +2719,7 @@ export function splitIntoBlocks(plan, options) {
 
     // (o voo de calibração nunca se parte: os seus lados ficam todos no
     // primeiro voo, mesmo que o encham)
-    if (!fits && cur.lines.length > 0 && !calSet.has(seg)) {
+    if ((!fits && cur.lines.length > 0 && !calSet.has(seg)) || (alone && li === figure)) {
       const prev = cur
       cur = null
       openBlock(seg[0], li)
@@ -2789,7 +2802,10 @@ export function splitIntoBlocks(plan, options) {
     exact && ownTies && blocks.length === 1
       ? measuredLinesTimeS(plan.lines, { speed: v, lineChangeS }) + transitOf(plan.lines)
       : 0
-  const clipped = blocks.length === 1 && !clipSingle && wholeS > budget
+  const clipped =
+    blocks.length === 1 &&
+    !clipSingle &&
+    (wholeS > budget || (ownTies && !!inSight && !inSight(plan.lines)))
   if (ownTies && blocks.length === 1 && !clipSingle && !clipped) {
     // #103: um só voo é o plano tal como está, e é o plano que a exportação
     // escreve: as linhas de controlo inteiras, pela ordem do plano
@@ -2856,7 +2872,7 @@ export function splitIntoBlocks(plan, options) {
         : {}),
       ...(clipped ? { clipped: true } : {}),
       // o voo que leva a manobra de calibração voa-se primeiro (#105)
-      ...(b.lines.some((s) => calSet.has(s)) ? { calibration: true } : {}),
+      ...(i === 0 && b.lines.some((s) => calSet.has(s)) ? { calibration: true } : {}),
     }
   })
 }

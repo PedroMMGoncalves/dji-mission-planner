@@ -1099,8 +1099,11 @@ function magDesignItems(m) {
   const cal = m.calibration
   if (cal?.on && !cal.placed) out.push(item('warn', 'mag-cal-unplaced'))
   else if (cal?.on && !cal.applied) out.push(item('warn', 'mag-cal-cells'))
-  else if (cal?.on)
+  else if (cal?.on) {
     out.push(item('info', 'mag-cal', { side: round1(cal.sideM), h: round1(cal.heightM) }))
+    // com o ponto longe das linhas, a figura não cabe à vista com nenhuma
+    if (cal.alone) out.push(item('warn', 'mag-cal-alone'))
+  }
   return out
 }
 

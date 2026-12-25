@@ -138,7 +138,7 @@ describe('#155: controlo, ligação e bateria do levantamento magnético', () =>
     expect(clipped).toBeGreaterThan(3)
   })
   it('nenhuma faixa passa do alcance visual por juntar um pedaço curto', () => {
-    const max = longestStripFor({}, 500)
+    const max = longestStripFor(500, { overshootM: 20 })
     for (let deg = 0; deg < 90; deg += 7)
       for (const angle of [90, 60, 20]) {
         const m = survey(turn(rect(2600, 1900), deg), {

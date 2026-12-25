@@ -343,6 +343,15 @@ export function enclosingCenter(points) {
 }
 
 /**
+ * Raio (m) do menor círculo que contém os pontos: a que distância fica o mais
+ * afastado, vistos do melhor sítio (a medida de `covers`, sem a zona).
+ * @param {number[][]} points [lon, lat]
+ */
+export function enclosingRadius(points) {
+  return blockWorstVlosM({ point: enclosingCenter(points), radiusM: 0 }, points)
+}
+
+/**
  * Anel aberto, centróide, raio envolvente (centróide → vértice mais afastado)
  * e centro do menor círculo envolvente de cada bloco.
  */

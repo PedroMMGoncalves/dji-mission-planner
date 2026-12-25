@@ -486,6 +486,10 @@ export default {
     pt: 'O ponto do voo de calibração está a {km} km da área. Se ficou de outra missão, escolha-o de novo no mapa.',
     en: 'The calibration flight point is {km} km from the area. If it was left over from another mission, pick it again on the map.',
   },
+  'preflight.mag-cal-alone': {
+    pt: 'O ponto do voo de calibração está longe das linhas: a figura não cabe no alcance visual (ou na bateria) junto com elas e faz um voo só seu, o primeiro. Para poupar esse voo, escolha um ponto mais perto das linhas.',
+    en: 'The calibration flight point is far from the lines: the figure does not fit within visual range (or the battery) together with them and is flown as a flight of its own, the first one. To save that flight, pick a point closer to the lines.',
+  },
   'preflight.mag-crossing-height': {
     pt: 'Em {n} de {total} cruzamentos, a linha e a linha de controlo passam a alturas diferentes (até {m} m). O campo muda com a altura, e o nivelamento não corrige essa diferença: reduza a tolerância do seguimento de terreno ou voe mais alto.',
     en: 'At {n} of {total} crossings, the line and the control line fly at different heights (up to {m} m). The field changes with height, and levelling does not correct that difference: reduce the terrain follow tolerance or fly higher.',

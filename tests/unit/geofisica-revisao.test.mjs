@@ -302,8 +302,7 @@ describe('#152: o motor sem interface planeia como a aplicação', () => {
       // 1,5 × 500 m, com 10 % de folga e a sobreposição de cada lado
       for (const s of m.planOk.strips) expect(s.lengthM).toBeLessThanOrEqual(825 + 41)
     }
-    expect(longestStripFor({ blockLengthAuto: false, blockLengthM: 900 }, 500)).toBeNull()
-    expect(longestStripFor({}, null)).toBeNull()
+    expect(longestStripFor(null)).toBeNull()
     expect(shapeMatch([[0, 0]], rect(1, 1))).toBe(0)
     expect(
       shapeMatch(

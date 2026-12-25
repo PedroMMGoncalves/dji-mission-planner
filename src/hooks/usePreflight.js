@@ -477,6 +477,11 @@ export function usePreflight({
         on: Boolean(params.magCalibration),
         placed: Boolean(params.magCalPlaced),
         applied: (planOk?.calFigure ?? planOk?.calLines ?? 0) > 0,
+        // o primeiro voo só leva a figura (splitIntoBlocks)
+        alone:
+          blocks?.length > 1 &&
+          blocks[0].calibration === true &&
+          blocks[0].lines.length === (planOk?.calFigure ?? planOk?.calLines),
         // distância à área: um ponto esquecido de outra área ia no 1.º voo (#139)
         distanceM:
           params.magCalPlaced && geom.ring

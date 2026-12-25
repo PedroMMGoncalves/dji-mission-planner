@@ -496,8 +496,8 @@ export default {
   },
   'cp.split.blockLength': { pt: 'Comprimento ao longo das linhas', en: 'Length along the lines' },
   'cp.split.blocksHint': {
-    pt: 'Faixas de {len} m ao longo das linhas ({strips} faixas). Dentro de cada faixa, cada voo leva as linhas que cabem no tempo útil ({min} min, menos o tempo fixo).',
-    en: 'Strips of {len} m along the lines ({strips} strips). Within each strip, each flight takes the lines that fit the useful time ({min} min, minus the fixed time).',
+    pt: 'Faixas de {len} m ao longo das linhas ({strips} faixas). Dentro de cada faixa, cada voo leva as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
+    en: 'Strips of {len} m along the lines ({strips} strips). Within each strip, each flight takes the lines that fit the useful time ({min} min, minus the fixed time) and visual range.',
   },
   'cp.split.blocksHelp': {
     pt: 'As linhas partem-se nos limites das faixas, que ficam sobre linhas de controlo voadas dos dois lados. Cada voo leva também os seus troços de controlo.',
@@ -561,8 +561,8 @@ export default {
     en: 'Turn terrain follow on.',
   },
   'cp.split.blocksOne': {
-    pt: 'A área cabe numa só faixa (blocos de {len} m ao longo das linhas): as linhas ficam inteiras e cada voo leva as que cabem no tempo útil ({min} min, menos o tempo fixo).',
-    en: 'The area fits in a single strip (blocks of {len} m along the lines): lines stay whole and each flight takes those that fit the useful time ({min} min, minus the fixed time).',
+    pt: 'A área cabe numa só faixa (blocos de {len} m ao longo das linhas): as linhas ficam inteiras e cada voo leva as que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
+    en: 'The area fits in a single strip (blocks of {len} m along the lines): lines stay whole and each flight takes those that fit the useful time ({min} min, minus the fixed time) and visual range.',
   },
   'cp.mag.designTitle': {
     pt: 'Desenho do levantamento',
