@@ -724,8 +724,8 @@ export default {
     en: 'Reference line in every flight',
   },
   'cp.mag.referenceHint': {
-    pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio (divisão por «Linhas»; por «Blocos», uma por faixa); numa área grande obriga cada voo a ir até ela.',
-    en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line (split by "Lines"; by "Blocks", one per strip); in a large area every flight has to travel to it.',
+    pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio; numa área grande obriga cada voo a ir até ela. Só na divisão por «Linhas»: por «Blocos» cada voo fica no seu bloco.',
+    en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line; in a large area every flight has to travel to it. Only in the split by "Lines": by "Blocks" each flight stays in its block.',
   },
   'cp.mag.reciprocal': {
     pt: 'Linhas nos dois sentidos',

@@ -2712,12 +2712,14 @@ export default function ControlPanel({
                 onChange={(on) => setParam('magCornerControl', on)}
               />
             )}
-            <Switch
-              label={t('cp.mag.referenceLine')}
-              help={t('cp.mag.referenceHint')}
-              checked={Boolean(params.magReferenceLine)}
-              onChange={(on) => setParam('magReferenceLine', on)}
-            />
+            {split.mode !== 'blocks' && (
+              <Switch
+                label={t('cp.mag.referenceLine')}
+                help={t('cp.mag.referenceHint')}
+                checked={Boolean(params.magReferenceLine)}
+                onChange={(on) => setParam('magReferenceLine', on)}
+              />
+            )}
             <Switch
               label={t('cp.mag.reciprocal')}
               help={t('cp.mag.reciprocalHint')}

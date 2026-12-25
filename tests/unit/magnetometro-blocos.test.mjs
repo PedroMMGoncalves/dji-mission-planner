@@ -18,6 +18,7 @@ import { planBlocks } from '../../src/mission/blocks.js'
 import { controlCrossings, lineTable } from '../../src/mission/magnetometer.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
+import { shortDistM } from '../../src/utils/geo.js'
 
 const lat0 = 38.0
 const mLon = 111320 * Math.cos((lat0 * Math.PI) / 180)
@@ -180,7 +181,7 @@ describe('limites das faixas com linha de controlo própria', () => {
 })
 
 describe('o que se repete entre voos', () => {
-  test('calibração no primeiro voo e linha de referência por faixa', () => {
+  test('calibração no primeiro voo e colunas de controlo comuns na faixa', () => {
     const r = survey({
       params: {
         magCalibration: true,
@@ -195,7 +196,7 @@ describe('o que se repete entre voos', () => {
     expect(cal.map((b) => b.id)).toEqual([1])
     const rows = lineTable(r.planOk, { blocks: r.blocks, overshootM: r.params.overshoot })
     expect(rows.filter((x) => x.type === 'calibration').length).toBe(8)
-    // em cada faixa com mais de um voo, uma linha de controlo voada por todos
+    // em cada faixa com mais de um voo, uma coluna de controlo que todos cruzam
     for (let k = 1; k <= r.planOk.strips.length; k++) {
       const fl = r.blocks.filter((b) => b.strip === k)
       if (fl.length < 2) continue
@@ -206,6 +207,24 @@ describe('o que se repete entre voos', () => {
     }
     // a sobreposição: linhas repetidas entre voos da mesma faixa
     expect(rows.some((x) => x.type === 'repeat')).toBe(true)
+  })
+
+  test('a linha de referência não se voa nos blocos: os voos ficam no seu bloco', () => {
+    const segs = (r) => r.blocks.map((b) => b.lines.map((s) => s.flat().map((v) => v.toFixed(7))))
+    const off = survey({ params: { magReferenceLine: false } })
+    const on = survey({ params: { magReferenceLine: true } })
+    expect(off.blocks.length).toBeGreaterThan(2)
+    expect(segs(on)).toEqual(segs(off))
+    // nenhum troço de controlo passa das linhas do voo: o mais comprido cruza
+    // as linhas do voo, com a margem e o prolongamento, e não a faixa inteira
+    const o = on.params.overshoot
+    for (const b of on.blocks) {
+      const own = b.lines.slice(0, b.controlFrom).length
+      for (const s of b.lines.slice(b.controlFrom))
+        expect(shortDistM(s[0], s[1])).toBeLessThanOrEqual(
+          Math.max(100, (own - 1) * on.spacingM + 22) + 2 * o + 1,
+        )
+    }
   })
 
   test('uma área que cabe numa faixa divide-se só pelo tempo útil', () => {

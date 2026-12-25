@@ -2750,14 +2750,17 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   linhas de 50 m úteis que o processamento recusa.
 - *Voos.* Em cada faixa, a divisão por tempo útil corre sobre o plano da
   faixa: os seus pedaços, as linhas de controlo que cruzam duas ou mais
-  delas e, na primeira, o voo de calibração. A sobreposição entre voos e
-  a linha de referência ficam dentro da faixa; a linha de referência
-  escolhe-se por faixa. O corte guloso enchia os voos pela ordem e deixava
+  delas e, na primeira, o voo de calibração. A sobreposição entre voos
+  fica dentro da faixa. A linha de referência não se voa nos blocos: era a
+  coluna de controlo mais comprida da faixa, inteira, em todos os voos, e
+  levava cada voo para fora do seu bloco (num octógono de 2 × 1,9 km, até
+  1,5 km do centro do voo, contra 570 m sem ela); os voos ligam-se pela
+  linha repetida e pelas colunas dos limites. O corte guloso enchia os voos pela ordem e deixava
   o último com o que sobrava (duas linhas, num voo de 9 min); com o mesmo
   número de voos, procura-se o tempo útil mais curto que ainda o dá
   (bissecção), sem aceitar um corte que perca cruzamentos ou linhas
   repetidas, e os voos de uma faixa ficam parecidos. O tempo de cada voo
-  conta o trânsito até ao fim real, no controlo ou na referência, e com
+  conta o trânsito até ao fim real, no controlo, e com
   bases o do pior ponto da zona de descolagem (#144). Numa área de
   2,5 × 2 km com linhas a 50 m e 30 min úteis, os voos de cada faixa
   ficam a menos de 30 % uns dos outros.
