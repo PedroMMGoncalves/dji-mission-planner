@@ -10,6 +10,7 @@ import {
   blockWorstVlosM,
   computeTakeoffZone,
   distanceM,
+  enclosingCenter,
   proposeBases,
   worstDistanceM,
 } from '../../src/mission/takeoffZones.js'
@@ -280,5 +281,38 @@ describe('assignBlocksToBases', () => {
     const r2 = assignBlocksToBases(blocks, [{ id: 'A', point: em(330, 330) }], { vlosM: 1000 })
     expect(r2[1].worstVlosM).toBeCloseTo(Math.hypot(330, 330) + 100, -1)
     expect(assignBlocksToBases(blocks, [], { vlosM: 1000 })).toEqual({})
+  })
+})
+
+describe('proposta de bases: o centro do menor círculo de cada bloco', () => {
+  // triângulo acutângulo: o centro do círculo é o circuncentro, a 412 m dos
+  // três vértices; o centróide fica a 464 m do mais afastado, e os pontos
+  // médios das arestas a 510 m ou mais
+  const tri = [em(0, 0), em(800, 0), em(300, 500)]
+  const worst = (p, r) => blockWorstVlosM({ point: p, radiusM: r }, tri)
+
+  it('o centro fica à mesma distância dos vértices que o definem', () => {
+    const c = enclosingCenter(tri)
+    for (const v of tri) expect(distanceM(c, v)).toBeCloseTo(412.3, 0)
+    // pontos alinhados: o meio dos dois extremos
+    const mid = enclosingCenter([em(0, 0), em(100, 0), em(400, 0)])
+    expect(xOf(mid[0])).toBeCloseTo(200, 1)
+    expect(yOf(mid[1])).toBeCloseTo(0, 1)
+    // um triângulo obtusângulo: o meio do lado maior
+    const ob = enclosingCenter([em(0, 0), em(1000, 0), em(500, 50)])
+    expect(xOf(ob[0])).toBeCloseTo(500, 1)
+    expect(yOf(ob[1])).toBeCloseTo(0, 1)
+  })
+
+  it('um bloco que só do centro se vê inteiro recebe a base lá, dentro do VLOS', () => {
+    const [b] = proposeBases([{ id: 1, ring: tri }], { vlosM: 450, radiusM: 30 })
+    expect(b.outOfVlos).toBe(false)
+    expect(worst(b.point, 30)).toBeLessThanOrEqual(450)
+  })
+
+  it('um bloco maior do que o VLOS fica com a base no centro, o mais perto possível', () => {
+    const [b] = proposeBases([{ id: 1, ring: tri }], { vlosM: 430, radiusM: 30 })
+    expect(b.outOfVlos).toBe(true)
+    expect(worst(b.point, 30)).toBeCloseTo(442.3, 0)
   })
 })

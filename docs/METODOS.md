@@ -765,8 +765,10 @@ solo já falam, e a proposta não troca o rádio nem a vista por elas.
   raio efectivo ≥ `SITE_MIN_ZONE_FRAC` = 50 % do pedido — há chão plano
   para descolar à volta. Uma encosta ou a crista íngreme de uma cumeada não
   servem.
-- **Candidatos**: os de sempre (vértices, pontos médios das arestas e
-  centróides dos blocos) e os altos do relevo (`highPointsStepper`): uma
+- **Candidatos**: os de sempre (vértices, pontos médios das arestas,
+  centróides dos blocos e centros dos seus menores círculos envolventes: num
+  bloco comprido ou em bico só do centro do círculo o bloco se vê inteiro, e
+  é lá que fica a base de um bloco maior do que o VLOS) e os altos do relevo (`highPointsStepper`): uma
   grelha de `SITE_HIGHPOINT_GRID_M` = 100 m, alinhada a múltiplos de 100 m
   (não depende da caixa), sobre os blocos e uma margem igual ao VLOS; entram
   os máximos locais (nenhum dos 8 vizinhos mais alto) e os patamares planos
