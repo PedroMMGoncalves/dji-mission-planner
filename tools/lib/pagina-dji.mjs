@@ -334,8 +334,12 @@ export const decodeEntities = (s) =>
 export function parseHtml(html) {
   const root = { tag: '#root', attrs: {}, children: [] }
   const stack = [root]
+  // Os atributos apanham-se de uma vez, até ao «>» fora de aspas, e separam-se
+  // depois: cada carácter só cabe numa das três alternativas, e a expressão não
+  // volta atrás (a anterior, com os atributos repetidos dentro dela, demorava
+  // um tempo exponencial numa etiqueta mal fechada).
   const re =
-    /<!--[\s\S]*?-->|<\/([A-Za-z][\w:-]*)\s*>|<([A-Za-z][\w:-]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)|(<)/g
+    /<!--[\s\S]*?-->|<\/([A-Za-z][\w:-]*)\s*>|<([A-Za-z][\w:-]*)((?:[\s/](?:"[^"]*"|'[^']*'|[^'">])*)?)>|([^<]+)|(<)/g
   let m
   while ((m = re.exec(html))) {
     const top = stack[stack.length - 1]
@@ -353,10 +357,11 @@ export function parseHtml(html) {
         attrs[a[1]] = decodeEntities(a[2] ?? a[3] ?? a[4] ?? '')
       const node = { tag, attrs, children: [] }
       top.children.push(node)
-      if (!VOID.has(tag) && !m[4]) stack.push(node)
+      // «/>» no fim fecha a etiqueta em si mesma
+      if (!VOID.has(tag) && !/\/\s*$/.test(m[3])) stack.push(node)
       continue
     }
-    top.children.push({ text: decodeEntities(m[5] ?? m[6]) })
+    top.children.push({ text: decodeEntities(m[4] ?? m[5]) })
   }
   return root.children
 }
@@ -566,7 +571,9 @@ function inline(nodes, ctx = {}) {
     if (n.text != null) {
       // texto: espaços seguidos de quebras de linha colapsam como no browser
       let t = n.text.replace(/\s*\n\s*/g, ctx.cell ? ' ' : '\n')
-      if (ctx.cell) t = t.replace(/\|/g, '\\|')
+      // numa célula a barra vertical é o separador: escapa-se, e a barra
+      // invertida também, para o escape não se desfazer
+      if (ctx.cell) t = t.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
       out += t
       continue
     }

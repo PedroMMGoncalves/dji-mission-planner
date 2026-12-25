@@ -16,7 +16,7 @@
  * O LAS tem de estar em metros; --crs aceita um codigo de CRS_OPTIONS
  * (EPSG:3763, EPSG:25829, EPSG:32629, ...) ou uma definicao proj4.
  */
-import { readFile, stat, writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import proj4 from 'proj4'
 import { CRS_OPTIONS } from '../src/utils/importArea.js'
 import { measurePhotos, parsePhotoCsv, readPhotosFromDir, selectPhotoSource } from './lib/fotos.mjs'
@@ -48,10 +48,11 @@ const pred = predictFromProject(JSON.parse(await readFile(a.projecto, 'utf8')))
 const sources = [`projecto ${a.projecto}`]
 let photos = null
 if (a.fotos) {
-  const s = await stat(a.fotos)
-  const all = s.isDirectory()
-    ? await readPhotosFromDir(a.fotos)
-    : parsePhotoCsv(await readFile(a.fotos, 'utf8'))
+  // uma pasta de fotos ou um CSV: lê-se como ficheiro, e uma pasta di-lo ao falhar
+  const all = await readFile(a.fotos, 'utf8').then(parsePhotoCsv, (e) => {
+    if (e?.code === 'EISDIR') return readPhotosFromDir(a.fotos)
+    throw e
+  })
   const sel = selectPhotoSource(all, pred.imageSource)
   photos = measurePhotos(sel.rows, { sensor: pred.sensor, ring: pred.ring })
   sources.push(

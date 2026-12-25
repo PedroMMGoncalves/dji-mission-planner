@@ -19,19 +19,23 @@
  * pela chave ficheiro+título, para uma segunda corrida não apagar a primeira.
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 
 const journalPath = process.argv[2]
 const outPath = process.argv[3] ?? 'docs/revisao-achados.json'
 
-if (!journalPath || !existsSync(journalPath)) {
+let journal = null
+try {
+  journal = journalPath ? readFileSync(journalPath, 'utf8') : null
+} catch {
+  journal = null
+}
+if (journal == null) {
   console.error(`journal não encontrado: ${journalPath}`)
   process.exit(1)
 }
 
-const linhas = readFileSync(journalPath, 'utf8')
-  .split('\n')
-  .filter((l) => l.trim())
+const linhas = journal.split('\n').filter((l) => l.trim())
 const registos = linhas
   .map((l) => {
     try {
@@ -76,12 +80,10 @@ const falhas = registos.filter((r) => r.type === 'failed').length
 
 // funde com o que já estivesse guardado, para não perder corridas anteriores
 let anterior = { achados: [], vereditos: [], corridas: [] }
-if (existsSync(outPath)) {
-  try {
-    anterior = JSON.parse(readFileSync(outPath, 'utf8'))
-  } catch {
-    console.warn('ficheiro anterior ilegível — começa do zero')
-  }
+try {
+  anterior = JSON.parse(readFileSync(outPath, 'utf8'))
+} catch (e) {
+  if (e?.code !== 'ENOENT') console.warn('ficheiro anterior ilegível — começa do zero')
 }
 
 const porChave = new Map()

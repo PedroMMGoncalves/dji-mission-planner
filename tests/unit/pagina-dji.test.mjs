@@ -110,6 +110,37 @@ describe('pagina viva -> Markdown', () => {
     expect(nodes[0].children.map((n) => n.tag ?? n.text)).toEqual(['a', 'br', 'b', 'img'])
   })
 
+  test('HTML: atributos com aspas, fecho em si mesma e etiqueta mal fechada sem demora', () => {
+    const [a] = parseHtml(`<a href="x>y" title='1 > 0' data-n=3 hidden>t</a>`)
+    expect(a.attrs).toEqual({ href: 'x>y', title: '1 > 0', 'data-n': '3', hidden: '' })
+    expect(a.children).toEqual([{ text: 't' }])
+    const [d] = parseHtml('<div><span class="s" />fora</div>')
+    expect(d.children).toEqual([
+      { tag: 'span', attrs: { class: 's' }, children: [] },
+      { text: 'fora' },
+    ])
+    // uma etiqueta com muitos atributos e sem «>»: é texto, e lê-se de imediato
+    // (a expressão anterior demorava um tempo exponencial aqui)
+    const bad = `<a ${'b '.repeat(40)}"`
+    const t0 = performance.now()
+    const nodes = parseHtml(bad)
+    expect(performance.now() - t0).toBeLessThan(200)
+    expect(nodes.map((n) => n.text).join('')).toBe(bad)
+  })
+
+  test('uma barra invertida numa celula nao desfaz o escape da barra vertical', () => {
+    const cell = String.raw`p\|q`
+    const { markdown } = chunkToMarkdown(
+      chunk({
+        path: '/en/b.html',
+        statics: [
+          `<table>${TABLE_HEAD}<tbody>${row(cell, 'n', 't', '-', 'v', 'Yes', 'M')}</tbody></table>`,
+        ],
+      }),
+    )
+    expect(markdown).toContain(String.raw`| p\\\|q | n |`)
+  })
+
   test('descarga: a casca, o mapa de rotas e o pedaco de cada pagina', async () => {
     const page = chunk({ path: '/en/a.html', statics: ['<p>x</p>'] })
     const files = {
