@@ -1,5 +1,4 @@
 import { flightOwnS } from '../mission/opsSummary.js'
-import { planErrorText } from '../mission/planError.js'
 import { useRef, useState } from 'react'
 import {
   AIRCRAFT,
@@ -12,18 +11,7 @@ import {
   payloadsOfKind,
 } from '../data/drones.js'
 import { useLang, useT } from '../i18n.jsx'
-import {
-  IconBlocked,
-  IconChart,
-  IconCheck,
-  IconFolder,
-  IconGear,
-  IconMountain,
-  IconTrash,
-  IconWarning,
-} from './Icons.jsx'
-import { MAX_SLACK_PCT } from '../mission/batteryBlocks.js'
-import SplitBatteries from './SplitBatteries.jsx'
+import { IconBlocked, IconCheck, IconFolder, IconMountain, IconWarning } from './Icons.jsx'
 import LidarDensity from './LidarDensity.jsx'
 import NumberInput from './NumberInput.jsx'
 import {
@@ -37,19 +25,15 @@ import {
   useSubSections,
 } from './Cards.jsx'
 import { useAccordion } from './ui/useAccordion.js'
-import { ImportButton, ImportFeedback } from './GeometryImport.jsx'
 import { Notice } from './ui/Notice.jsx'
-import { BOX, SMALL } from './ui/boxes.js'
-import { Button, buttonClass } from './ui/Button.jsx'
+import { Button } from './ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from './ui/Field.jsx'
 import { Help } from './ui/Help.jsx'
 import { Badge } from './ui/Pill.jsx'
 import { MoreButton, Section } from './ui/Section.jsx'
 import { Segmented } from './ui/Segmented.jsx'
 import { Switch } from './ui/Switch.jsx'
-import { errorText, terrainErrorText as terrainErrText } from '../utils/appError.js'
-import { verticalDatumLabel } from '../utils/verticalDatum.js'
-import { batteryLabel } from '../mission/equipment.js'
+import { errorText } from '../utils/appError.js'
 import {
   MAG_MIN_SPACING_M,
   magAssessment,
@@ -58,13 +42,17 @@ import {
 } from '../mission/magnetometer.js'
 import { terrainWaypointCount } from '../mission/blocks.js'
 import { rangeText, tCount } from '../i18n/format.js'
+import AreaCard from './panel/AreaCard.jsx'
+import AreaDrawer from './panel/AreaDrawer.jsx'
 import BasesCard from './panel/BasesCard.jsx'
 import ExtrasCard from './panel/ExtrasCard.jsx'
 import ExtrasDrawer from './panel/ExtrasDrawer.jsx'
 import MissionCard from './panel/MissionCard.jsx'
 import MissionDrawer from './panel/MissionDrawer.jsx'
+import SplitCard from './panel/SplitCard.jsx'
+import SplitDrawer from './panel/SplitDrawer.jsx'
 import SummaryCard from './panel/SummaryCard.jsx'
-import { fmtTime } from './panel/shared.jsx'
+import { GroupLabel, fmtTime } from './panel/shared.jsx'
 
 /** As secções do painel da área, pela ordem do trabalho. */
 const SECTION_IDS = ['missao', 'area', 'voo', 'divisao', 'bases', 'extras', 'resumo']
@@ -81,18 +69,12 @@ const SECTION_KEY = 'dji-mission-planner:areaPanel:open'
  */
 const SUBSECTIONS_KEY = 'dji-mission-planner:areaSections'
 
-/** Linhas da tabela dos voos à vista antes de «Ver os N voos». */
-const FLIGHT_ROWS = 6
-
 /** Erro do seguimento de terreno (código de useAreaMission) na língua da interface. */
 function terrainErrorText(res, t) {
   const key = `cp.terrain.err.${res.error}`
   const msg = t(key, { msg: res.detail ?? '' })
   return msg === key ? String(res.error) : msg
 }
-
-/** As medidas de uns blocos, à dezena: «640–700», ou só uma quando são iguais. */
-const sizeText = ([a, b]) => rangeText(a, b, (m) => String(Math.round(m / 10) * 10))
 
 /** O que da escolha das células não passou para a divisão nova, em ha; null se não se vê. */
 function gapText({ backM2, takenM2 }) {
@@ -103,52 +85,6 @@ function gapText({ backM2, takenM2 }) {
 
 /** Um ângulo com o sinal menos tipográfico («−90»). */
 const signed = (v) => String(v).replace('-', '−')
-
-/** Um rótulo de grupo de controlos (o nome por cima de um controlo segmentado). */
-const GroupLabel = ({ children }) => <span className="text-xs text-slate-400">{children}</span>
-
-/**
- * Orientação das células: por omissão paralelas às faixas (o ângulo que o
- * plano usa, também o "óptimo"); desligado, a orientação manual, com quadrados.
- */
-function MosaicOrientation({ split, setSplitParam, tileOrientation }) {
-  const t = useT()
-  const auto = split.tileOrientationAuto !== false
-  const battery = split.mode === 'battery'
-  return (
-    <div className="flex flex-col gap-2.5">
-      <Switch
-        label={t(battery ? 'cp.split.blocksAlongLines' : 'cp.split.orientationAuto')}
-        description={
-          auto
-            ? t(battery ? 'cp.split.blocksAlongLinesHint' : 'cp.split.orientationAutoHint', {
-                deg: Number.isFinite(tileOrientation) ? Math.round(tileOrientation) : '-',
-              })
-            : null
-        }
-        checked={auto}
-        testId="tile-orientation-auto"
-        onChange={(on) => {
-          // ao passar a manual parte-se da orientação que estava a ser usada
-          if (!on && Number.isFinite(tileOrientation))
-            setSplitParam('tileOrientation', Math.round(tileOrientation))
-          setSplitParam('tileOrientationAuto', on)
-        }}
-      />
-      {!auto && (
-        <Field label={t('cp.split.meshOrientation')} unit="°" className="w-40">
-          <NumberInput
-            className={fieldInput}
-            value={split.tileOrientation}
-            min={0}
-            max={180}
-            onChange={(v) => setSplitParam('tileOrientation', v)}
-          />
-        </Field>
-      )}
-    </div>
-  )
-}
 
 /**
  * Painel da área: sete secções numeradas pela ordem do trabalho — Missão,
@@ -664,306 +600,49 @@ export default function ControlPanel({
         />
 
         {/* 2. Área e relevo */}
-        <Section
-          n={2}
-          title={t('cards.area')}
-          summary={areaSummary}
-          summaryOpen
-          status={areaStatus}
-          testId="card-area"
-          {...sec('area')}
-          more={more('area', t('cards.moreArea'))}
-        >
-          {/* as formas (polígono, rectângulo, quadrado) estão na barra
-              sobre o mapa, com a base e os pontos de inspecção */}
-          <Help
-            about={t('cards.areaHow')}
-            text={
-              <>
-                <p>{t('cp.area.drawOnMap')}</p>
-                {hasRing && mode !== 'draw' && !gridActive && split.mode !== 'tiles' && (
-                  <p>
-                    {t('cp.area.editHintA')} <strong>{t('cp.area.editHintInsert')}</strong>{' '}
-                    {t('cp.area.editHintB')} <strong>{t('cp.area.editHintRemove')}</strong>.
-                  </p>
-                )}
-              </>
-            }
-          >
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <ImportButton
-                label={t('cp.area.import')}
-                title={t('cp.area.importTitle')}
-                onFile={onImportFile}
-              />
-              {hasRing && (
-                <Button variant="danger" onClick={onClear} icon={<IconTrash />} size="field">
-                  {t('cp.area.clear')}
-                </Button>
-              )}
-            </div>
-          </Help>
-
-          <ImportFeedback
-            pending={importState}
-            error={importError}
-            onCrs={onImportCrs}
-            onCancel={onImportCancel}
-          />
-          {importWarning && (
-            <Notice>
-              <p>{importWarning}</p>
-              {importParts && onImportUseAll && (
-                <button
-                  type="button"
-                  onClick={onImportUseAll}
-                  className={`${buttonClass('secondary', 'sm')} mt-2`}
-                >
-                  {t('cp.area.importUseAll')}
-                </button>
-              )}
-            </Notice>
-          )}
-          {holes?.length > 0 && (
-            <div className="flex flex-col gap-2" data-testid="exclusion-zones">
-              <Help about={t('cp.zones.title')} text={t('cp.zones.help')}>
-                <GroupLabel>{t('cp.zones.title')}</GroupLabel>
-              </Help>
-              <p className={SMALL}>{t('cp.zones.hint')}</p>
-              {holes.map((_, i) => {
-                const on = noFly?.indices?.includes(i) ?? false
-                return (
-                  <Segmented
-                    key={i}
-                    caption
-                    label={t('cp.zones.zone', { n: i + 1 })}
-                    testId={`zone-kind-${i + 1}`}
-                    value={on ? 'nofly' : 'survey'}
-                    onChange={(v) => {
-                      const cur = (split.noFlyZones ?? []).filter((k) => k !== i)
-                      setSplitParam('noFlyZones', v === 'nofly' ? [...cur, i].sort() : cur)
-                    }}
-                    options={[
-                      { value: 'survey', label: t('cp.zones.survey') },
-                      { value: 'nofly', label: t('cp.zones.nofly') },
-                    ]}
-                  />
-                )
-              })}
-              {noFly && (
-                <>
-                  <Field
-                    label={t('cp.zones.margin')}
-                    unit="m"
-                    help={t('cp.zones.noflyHelp')}
-                    className="w-full [&_label]:w-40"
-                  >
-                    <NumberInput
-                      className={fieldInput}
-                      value={noFly.marginM}
-                      min={1}
-                      max={500}
-                      step={5}
-                      onChange={(v) => setSplitParam('noFlyMarginM', v)}
-                    />
-                  </Field>
-                  <p className={SMALL}>{t('cp.zones.noflyHint')}</p>
-                </>
-              )}
-            </div>
-          )}
-          {mode === 'draw' && (
-            <div className={`flex flex-col gap-2 ${SMALL} ${BOX.plain}`}>
-              <p>
-                {t('cp.area.drawHintA', { n: draftCount })}{' '}
-                <strong className="text-slate-100">Backspace</strong> /{' '}
-                <strong className="text-slate-100">Ctrl+Z</strong> {t('cp.area.drawHintB')}{' '}
-                <strong className="text-slate-100">{t('cp.area.drawHintFirst')}</strong>,{' '}
-                <strong className="text-slate-100">{t('cp.area.drawHintDblClick')}</strong>{' '}
-                {t('cp.area.drawHintC')}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <Button onClick={onUndoVertex} disabled={draftCount === 0}>
-                  {t('cp.area.undoVertex')}
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={onFinishDraw}
-                  disabled={draftCount < 3}
-                  icon={<IconCheck />}
-                >
-                  {t('cp.area.finish')}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {mode === 'anchor' && (
-            <div className={`flex flex-col gap-3 ${SMALL} ${BOX.plain}`}>
-              <p>{t('cp.area.anchorHint')}</p>
-              <div className="flex flex-col gap-1.5">
-                <GroupLabel>{t('cp.area.quickSizes')}</GroupLabel>
-                <Segmented
-                  label={t('cp.area.quickSizes')}
-                  options={[250, 500, 750, 1000].map((s) => ({
-                    value: s,
-                    label: `${s}²`,
-                    title:
-                      s === 250
-                        ? t('cp.area.sizeTitleBattery', {
-                            s,
-                            min: squareMinutes ? Math.round(squareMinutes(s)) : '—',
-                          })
-                        : t('cp.area.sizeTitle', { s }),
-                    pressed: anchor.length === s && anchor.width === s,
-                    onClick: () => {
-                      setAnchorParam('length', s)
-                      if (anchor.shape !== 'square') setAnchorParam('width', s)
-                    },
-                  }))}
-                />
-              </div>
-              <div className="grid grid-cols-2 items-end gap-3">
-                {anchor.shape === 'square' ? (
-                  <Field label={t('cp.area.side')} unit="m">
-                    <NumberInput
-                      className={fieldInput}
-                      value={anchor.length}
-                      min={10}
-                      onChange={(v) => setAnchorParam('length', v)}
-                    />
-                  </Field>
-                ) : (
-                  <>
-                    <Field label={t('cp.area.length')} unit="m">
-                      <NumberInput
-                        className={fieldInput}
-                        value={anchor.length}
-                        min={10}
-                        onChange={(v) => setAnchorParam('length', v)}
-                      />
-                    </Field>
-                    <Field label={t('cp.area.width')} unit="m">
-                      <NumberInput
-                        className={fieldInput}
-                        value={anchor.width}
-                        min={10}
-                        onChange={(v) => setAnchorParam('width', v)}
-                      />
-                    </Field>
-                  </>
-                )}
-                <Field label={t('cp.area.orientation')} unit="°">
-                  <NumberInput
-                    className={fieldInput}
-                    value={anchor.orientation}
-                    min={0}
-                    max={360}
-                    onChange={(v) => setAnchorParam('orientation', v)}
-                  />
-                </Field>
-              </div>
-            </div>
-          )}
-
-          {hasRing && !validation.valid && (
-            <Notice tone="error">
-              <strong className="font-semibold">{t('cp.area.invalidTitle')}</strong>{' '}
-              {t('cp.area.invalidBody')}
-            </Notice>
-          )}
-
-          {planError && (
-            <Notice tone="error">
-              {planErrorText('area', { error: planError, cells: planErrorCells }, t)}
-            </Notice>
-          )}
-
-          {!terrainReady && terrainButtons}
-          <input
-            ref={demFileRef}
-            type="file"
-            accept=".tif,.tiff"
-            className="hidden"
-            onChange={(e) => {
-              onImportDem(e.target.files?.[0])
-              e.target.value = ''
-            }}
-          />
-          {terrain.status === 'ready' && terrain.data?.source === 'file' && (
-            <div className="flex flex-col gap-2.5 rounded-[9px] border border-[#1F5C47] bg-[#0D2A21] p-3">
-              <div className="flex items-start gap-2.5">
-                <IconMountain className="mt-px h-[18px] w-[18px] flex-none text-emerald-400" />
-                <div className="min-w-0">
-                  <p className="wrap-break-word text-[13.5px] font-semibold text-[#D1FAE5]">
-                    {t(demSurface === 'dsm' ? 'cp.terrain.localDsm' : 'cp.terrain.localDem')}{' '}
-                    {terrain.data.label}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#9DD9C0]">
-                    {t('cp.terrain.demGrid', {
-                      crs: terrain.data.crsCode,
-                      res: terrain.data.resolutionM?.toFixed(1),
-                    })}
-                  </p>
-                </div>
-              </div>
-              {onDemSurface && (
-                <Segmented
-                  tone="emerald"
-                  label={t('cp.terrain.surface')}
-                  title={t('cp.terrain.surfaceHint')}
-                  value={demSurface}
-                  onChange={onDemSurface}
-                  options={[
-                    { value: 'dtm', label: t('cp.terrain.surfaceDtm'), testId: 'dem-surface-dtm' },
-                    { value: 'dsm', label: t('cp.terrain.surfaceDsm'), testId: 'dem-surface-dsm' },
-                  ]}
-                />
-              )}
-            </div>
-          )}
-          <Button
-            onClick={onShowProfile}
-            disabled={!(terrain.status === 'ready' && terrainCovers)}
-            icon={<IconChart />}
-            size="field"
-          >
-            {t('cp.terrain.profile')}
-          </Button>
-
-          {rememberedDem && (
-            <p data-testid="dem-remembered" className={`${SMALL} ${BOX.plain}`}>
-              {t(
-                rememberedDem.surface === 'dsm'
-                  ? 'cp.terrain.rememberedDsm'
-                  : 'cp.terrain.rememberedDtm',
-                { file: rememberedDem.label },
-              )}
-            </p>
-          )}
-          {terrain.status === 'error' && (
-            <Notice tone="error">{terrainErrText(terrain.error, t)}</Notice>
-          )}
-          {terrain.status === 'ready' && !terrainCovers && (
-            <Notice tone="error">{t('cp.terrain.outOfCoverage')}</Notice>
-          )}
-          <p className="text-xs leading-relaxed text-slate-400">
-            {terrain.data?.source === 'file'
-              ? t('cp.terrain.sourceHintFile', {
-                  label: terrain.data.label,
-                  res: terrain.data.resolutionM?.toFixed(1),
-                })
-              : t('cp.terrain.sourceHint')}
-          </p>
-          {terrain.status === 'ready' && terrain.data?.verticalDatum?.kind === 'ellipsoidal' && (
-            <Notice>{t('cp.terrain.datumEllipWarn')}</Notice>
-          )}
-          {slopeHint && (
-            <p className="text-xs leading-relaxed text-sky-300">
-              {t('cards.slopeAvailable', { slope: Math.round(slopeHint.slopeDeg) })}
-            </p>
-          )}
-        </Section>
+        <AreaCard
+          t={t}
+          areaSummary={areaSummary}
+          areaStatus={areaStatus}
+          sec={sec}
+          more={more}
+          hasRing={hasRing}
+          mode={mode}
+          gridActive={gridActive}
+          split={split}
+          onImportFile={onImportFile}
+          onClear={onClear}
+          importState={importState}
+          importError={importError}
+          onImportCrs={onImportCrs}
+          onImportCancel={onImportCancel}
+          importWarning={importWarning}
+          importParts={importParts}
+          onImportUseAll={onImportUseAll}
+          holes={holes}
+          noFly={noFly}
+          setSplitParam={setSplitParam}
+          draftCount={draftCount}
+          onUndoVertex={onUndoVertex}
+          onFinishDraw={onFinishDraw}
+          squareMinutes={squareMinutes}
+          anchor={anchor}
+          setAnchorParam={setAnchorParam}
+          validation={validation}
+          planError={planError}
+          planErrorCells={planErrorCells}
+          terrainReady={terrainReady}
+          terrainButtons={terrainButtons}
+          demFileRef={demFileRef}
+          onImportDem={onImportDem}
+          terrain={terrain}
+          demSurface={demSurface}
+          onDemSurface={onDemSurface}
+          onShowProfile={onShowProfile}
+          terrainCovers={terrainCovers}
+          rememberedDem={rememberedDem}
+          slopeHint={slopeHint}
+        />
 
         {/* 3. Parâmetros de voo */}
         <Section
@@ -1357,367 +1036,49 @@ export default function ControlPanel({
         </Section>
 
         {/* 4. Divisão em voos */}
-        <Section
-          n={4}
-          title={t('cards.split')}
-          summary={splitSummary}
-          summaryOpen
-          testId="card-divisao"
-          {...sec('divisao')}
-          more={
-            !gridActive && (split.mode === 'tiles' || split.mode === 'battery')
-              ? more('divisao', t('cards.moreCells'))
-              : null
-          }
-        >
-          {gridActive && <Notice>{t('cp.split.gridActive')}</Notice>}
-          {/* 2 × 2 no painel estreito (w-80, abaixo de lg): em quatro
-              colunas, «Quadrícula» e «Nenhuma» não cabiam no botão */}
-          {!gridActive && (
-            <Segmented
-              label={t('cards.split')}
-              columns={isMag ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}
-              value={split.mode}
-              onChange={(v) => setSplitParam('mode', v)}
-              options={(isMag
-                ? ['none', 'area', 'lines', 'blocks', 'battery', 'tiles']
-                : ['none', 'area', 'lines', 'battery', 'tiles']
-              ).map((v) => ({
-                value: v,
-                label: splitName[v],
-              }))}
-            />
-          )}
-          {!gridActive && split.mode === 'tiles' && (
-            <>
-              <div className="flex flex-col gap-1.5">
-                <GroupLabel>{t('cp.split.tileSideLabel')}</GroupLabel>
-                <Segmented
-                  label={t('cp.split.tileSideLabel')}
-                  value={split.tileSize}
-                  onChange={(v) => setSplitParam('tileSize', v)}
-                  options={[250, 500, 750, 1000].map((s) => ({ value: s, label: `${s} m` }))}
-                />
-              </div>
-              <Field label={t('cp.split.customSide')} unit="m" className="w-40">
-                <NumberInput
-                  className={fieldInput}
-                  value={split.tileSize}
-                  min={50}
-                  max={5000}
-                  step={50}
-                  onChange={(v) => setSplitParam('tileSize', v)}
-                />
-              </Field>
-              {tilesError === 'too-many-cells' && <Notice>{t('cp.split.tooManyCellsTile')}</Notice>}
-            </>
-          )}
-          {!gridActive && (
-            <>
-              <Help
-                about={t('cp.split.usefulMin')}
-                align="end"
-                text={
-                  <p>
-                    {t('cp.split.usefulHint')}{' '}
-                    <button
-                      type="button"
-                      onClick={onOpenSettings}
-                      className="inline-flex items-center gap-1 text-sky-300 underline underline-offset-2 hover:text-sky-200"
-                    >
-                      <IconGear className="h-3 w-3" />
-                      {t('app.settings')}
-                    </button>
-                    .
-                  </p>
-                }
-              >
-                <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-end gap-3">
-                  <Field label={t('cp.split.batteryType')} unit={<SelectChevron />}>
-                    <select
-                      className={selectInput}
-                      data-testid="mission-battery"
-                      value={battery?.id ?? ''}
-                      onChange={(e) => onBatteryId(e.target.value)}
-                    >
-                      {batteries.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {batteryLabel(b, t)} · {b.usefulMin} min
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label={t('cp.split.usefulMin')} unit="min">
-                    <NumberInput
-                      className={fieldInput}
-                      value={usefulMin}
-                      min={1}
-                      max={120}
-                      step={0.5}
-                      onChange={onUsefulMin}
-                      testId="mission-useful"
-                    />
-                  </Field>
-                </div>
-              </Help>
-              {usefulOverridden && battery && (
-                <button
-                  type="button"
-                  data-testid="mission-useful-reset"
-                  onClick={() => onUsefulMin(battery.usefulMin)}
-                  title={t('cp.split.usefulResetTitle', { min: battery.usefulMin })}
-                  className={`${buttonClass('secondary', 'sm')} -mt-1 self-end`}
-                >
-                  {t('cp.split.usefulReset', { min: battery.usefulMin })}
-                </button>
-              )}
-              {battery?.estimated && !usefulOverridden && (
-                <p className="text-xs leading-relaxed text-amber-300">{t('cp.split.estimated')}</p>
-              )}
-            </>
-          )}
-          {!gridActive && split.mode === 'area' && (
-            <Field label={t('cp.split.maxAreaPerBlock')} unit="ha" className="w-40">
-              <NumberInput
-                className={fieldInput}
-                value={split.maxAreaHa}
-                min={0.5}
-                step={0.5}
-                onChange={(v) => setSplitParam('maxAreaHa', v)}
-              />
-            </Field>
-          )}
-          {!gridActive && split.mode === 'lines' && (
-            <Help
-              about={splitName.lines}
-              text={t(isMag ? 'cp.split.linesHelp' : 'cp.split.linesEvenHelp')}
-            >
-              <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-lines">
-                {t(isMag ? 'cp.split.linesHint' : 'cp.split.linesEvenHint', { min: usefulMin })}
-              </p>
-            </Help>
-          )}
-          {!gridActive && split.mode === 'blocks' && (
-            <>
-              {/* a forma só conta com o comprimento pela bateria */}
-              {split.blockLengthAuto !== false && (
-                <Segmented
-                  label={t('cp.split.blockShape')}
-                  value={split.blockShape === 'square' ? 'square' : 'rect'}
-                  onChange={(v) => setSplitParam('blockShape', v)}
-                  options={[
-                    { value: 'rect', label: t('cp.split.blockRect') },
-                    { value: 'square', label: t('cp.split.blockSquare') },
-                  ]}
-                />
-              )}
-              <Switch
-                label={t('cp.split.blockLengthAuto')}
-                checked={split.blockLengthAuto !== false}
-                onChange={(on) => {
-                  // ao passar a mão, o campo começa no comprimento de agora
-                  if (!on && blockLengthM > 0) setSplitParam('blockLengthM', blockLengthM)
-                  setSplitParam('blockLengthAuto', on)
-                }}
-              />
-              {split.blockLengthAuto === false && (
-                <Field label={t('cp.split.blockLength')} unit="m" className="w-40">
-                  <NumberInput
-                    className={fieldInput}
-                    testId="split-block-length"
-                    value={split.blockLengthM}
-                    min={200}
-                    max={10000}
-                    step={50}
-                    onChange={(v) => setSplitParam('blockLengthM', v)}
-                  />
-                </Field>
-              )}
-              <Help about={splitName.blocks} text={t('cp.split.blocksHelp')}>
-                <p
-                  className={`text-[12.5px] leading-relaxed ${BOX.info}`}
-                  data-testid="split-blocks"
-                >
-                  {plan?.strips?.length > 1
-                    ? t('cp.split.blocksHint', {
-                        // as faixas como saíram, e não o comprimento pedido (#141)
-                        len: rangeText(
-                          Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
-                          Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
-                        ),
-                        strips: plan.strips.length,
-                        min: usefulMin,
-                      })
-                    : t('cp.split.blocksOne', {
-                        len: Math.round(blockLengthM ?? 0),
-                        min: usefulMin,
-                      })}
-                </p>
-              </Help>
-            </>
-          )}
-          {!gridActive && split.mode === 'battery' && (
-            <>
-              {tileSide != null && (
-                <Help about={splitName.battery} text={t('cp.split.batteryHelp')}>
-                  <p
-                    className={`text-[12.5px] leading-relaxed ${BOX.info}`}
-                    data-testid="split-battery"
-                  >
-                    {t(blockSizes ? 'cp.split.rectBlocks' : 'cp.split.squareBlocks')}{' '}
-                    <strong className="font-semibold text-[#E0F2FE]">
-                      {blockSizes
-                        ? `${sizeText(blockSizes.along)} × ${sizeText(blockSizes.across)} m`
-                        : `${tileSide} × ${tileSide} m`}
-                    </strong>
-                    {blockSizes && ` ${t('cp.split.rectSides')}`}
-                    {t(
-                      !blockSizes && maxSideM != null && tileSide >= maxSideM
-                        ? 'cp.split.sideCapped'
-                        : 'cp.split.batteryUse',
-                      { min: usefulMin, m: maxSideM },
-                    )}{' '}
-                    {t('cp.split.transitCorner', { r: zoneRadiusM })}.
-                  </p>
-                </Help>
-              )}
-              {olderBlocks && (
-                <Notice testId="blocks-older">
-                  <p>{t('cp.split.olderBlocks')}</p>
-                  <button
-                    type="button"
-                    data-testid="blocks-update"
-                    onClick={onUpdateBlocks}
-                    className={`${buttonClass('secondary', 'sm')} mt-2`}
-                  >
-                    {t('cp.split.updateBlocks')}
-                  </button>
-                </Notice>
-              )}
-              {tilesError === 'too-many-cells' && (
-                <Notice>{t('cp.split.tooManyCellsBattery')}</Notice>
-              )}
-            </>
-          )}
-          {!gridActive && cellGap && (
-            <Notice testId="cells-carry-gap">
-              <p data-back={cellGap.back} data-taken={cellGap.taken}>
-                {t(`cp.split.cellGap.${cellGap.kind}`, {
-                  back: cellGap.back,
-                  taken: cellGap.taken,
-                })}
-              </p>
-              <button
-                type="button"
-                onClick={onDismissCellGap}
-                className={`${buttonClass('secondary', 'sm')} mt-2`}
-              >
-                {t('bases.carryDismiss')}
-              </button>
-            </Notice>
-          )}
-          <SplitBatteries
-            hw={hw}
-            areaParams={areaParams}
-            geom={geom}
-            terrainState={terrainState}
-            area={area}
-            bases={bases}
-            ops={ops}
-            splitName={splitName}
-            active={S.isOpen('divisao')}
-          />
-          {(gridActive || split.mode !== 'none') && blocks && (
-            <>
-              <Help about={t('cards.flightsTable')} text={t('cp.split.exportHint')}>
-                <GroupLabel>{t('cards.flightsTable')}</GroupLabel>
-              </Help>
-              <div className="overflow-hidden rounded-[9px] border border-slate-800">
-                <div
-                  className={
-                    allFlights || sortedBlocks.length <= FLIGHT_ROWS
-                      ? ''
-                      : 'max-h-[212px] overflow-y-auto'
-                  }
-                >
-                  <table className="w-full table-fixed border-collapse text-[12.5px] tabular-nums">
-                    <thead className="sticky top-0 bg-sunken text-[11.5px] text-slate-400">
-                      <tr>
-                        <th scope="col" className="w-[28%] px-3 py-1.5 text-left font-normal">
-                          {t('cards.col.flight')}
-                        </th>
-                        <th scope="col" className="px-1 py-1.5 text-right font-normal">
-                          {t('cards.col.area')}
-                        </th>
-                        <th scope="col" className="px-1 py-1.5 text-right font-normal">
-                          {t('cards.col.distance')}
-                        </th>
-                        <th scope="col" className="w-[22%] px-3 py-1.5 text-right font-normal">
-                          {t('cards.col.time')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortedBlocks.map((b, i) => {
-                        const f = baseLayout?.byBlock[b.id]
-                        return (
-                          <tr
-                            key={b.id}
-                            data-testid="block-row"
-                            data-block-id={b.id}
-                            data-flight={f?.flightLabel ?? ''}
-                            className="h-[30px] border-t border-raised"
-                          >
-                            <td
-                              className="px-3 text-slate-100"
-                              title={
-                                f?.flightLabel
-                                  ? t('bases.flightLabel', { flight: f.flightLabel, id: b.id })
-                                  : undefined
-                              }
-                            >
-                              <span className="inline-flex items-center gap-2">
-                                {f?.baseId && (
-                                  <span
-                                    aria-hidden="true"
-                                    className="inline-block h-[9px] w-[9px] rounded-full"
-                                    style={{ backgroundColor: f.color }}
-                                  />
-                                )}
-                                {f?.flightLabel || String(b.id)}
-                              </span>
-                            </td>
-                            <td className="px-1 text-right text-slate-200">
-                              {b.areaHa.toFixed(1)} ha
-                            </td>
-                            <td className="px-1 text-right text-slate-200">
-                              {(b.lengthM / 1000).toFixed(1)} km
-                            </td>
-                            <td className="px-3 text-right text-slate-200">
-                              {blockMinutes[i]} min
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {sortedBlocks.length > FLIGHT_ROWS && (
-                  <button
-                    type="button"
-                    aria-expanded={allFlights}
-                    onClick={() => setAllFlights((v) => !v)}
-                    className="h-9 w-full border-t border-raised text-[12.5px] font-medium text-sky-300 transition-colors hover:bg-raised hover:text-sky-200"
-                  >
-                    {allFlights
-                      ? t('cards.flightsFew')
-                      : t('cards.flightsAll', { n: sortedBlocks.length })}
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </Section>
+        <SplitCard
+          t={t}
+          splitSummary={splitSummary}
+          sec={sec}
+          gridActive={gridActive}
+          split={split}
+          more={more}
+          isMag={isMag}
+          setSplitParam={setSplitParam}
+          splitName={splitName}
+          tilesError={tilesError}
+          onOpenSettings={onOpenSettings}
+          battery={battery}
+          onBatteryId={onBatteryId}
+          batteries={batteries}
+          usefulMin={usefulMin}
+          onUsefulMin={onUsefulMin}
+          usefulOverridden={usefulOverridden}
+          blockLengthM={blockLengthM}
+          plan={plan}
+          tileSide={tileSide}
+          blockSizes={blockSizes}
+          maxSideM={maxSideM}
+          zoneRadiusM={zoneRadiusM}
+          olderBlocks={olderBlocks}
+          onUpdateBlocks={onUpdateBlocks}
+          cellGap={cellGap}
+          onDismissCellGap={onDismissCellGap}
+          hw={hw}
+          areaParams={areaParams}
+          geom={geom}
+          terrainState={terrainState}
+          area={area}
+          bases={bases}
+          ops={ops}
+          S={S}
+          blocks={blocks}
+          allFlights={allFlights}
+          sortedBlocks={sortedBlocks}
+          baseLayout={baseLayout}
+          blockMinutes={blockMinutes}
+          setAllFlights={setAllFlights}
+        />
 
         {/* 5. Bases e segurança */}
         <BasesCard
@@ -1790,94 +1151,19 @@ export default function ControlPanel({
         aircraft={aircraft}
       />
 
-      <Drawer id="area" n={2} title={t('cards.area')} {...d.drawer('area')}>
-        {mode === 'anchor' && (
-          <DrawerGroup
-            title={t('cards.anchorShape')}
-            summary={`${t('cp.area.blockGrid')} · ${anchor.cols} × ${anchor.rows}`}
-          >
-            <Help about={t('cp.area.blockGrid')} text={t('cp.area.gridHint')} align="end">
-              <div className="grid grid-cols-2 items-end gap-3">
-                <Field label={t('cp.area.cols')}>
-                  <NumberInput
-                    className={fieldInput}
-                    value={anchor.cols}
-                    min={1}
-                    max={12}
-                    onChange={(v) => setAnchorParam('cols', v)}
-                  />
-                </Field>
-                <Field label={t('cp.area.rows')}>
-                  <NumberInput
-                    className={fieldInput}
-                    value={anchor.rows}
-                    min={1}
-                    max={12}
-                    onChange={(v) => setAnchorParam('rows', v)}
-                  />
-                </Field>
-              </div>
-            </Help>
-          </DrawerGroup>
-        )}
-        {slopeHint && (
-          <DrawerGroup
-            title={t('cards.slope')}
-            summary={`${Math.round(slopeHint.slopeDeg)}° · ${t('cp.terrain.slopeApplyLines', {
-              lines: Math.round(slopeHint.contourAzimuthDeg),
-            })}`}
-          >
-            <p className={`${SMALL} ${BOX.info}`}>
-              {t('cp.terrain.slopeHint', {
-                slope: Math.round(slopeHint.slopeDeg),
-                az: Math.round(slopeHint.downhillAzimuthDeg),
-                lines: Math.round(slopeHint.contourAzimuthDeg),
-              })}
-            </p>
-            <Button onClick={onApplySlopeAngle}>
-              {t('cp.terrain.slopeApplyLines', {
-                lines: Math.round(slopeHint.contourAzimuthDeg),
-              })}
-            </Button>
-          </DrawerGroup>
-        )}
-        <DrawerGroup
-          title={t('cards.terrainSource')}
-          summary={
-            terrain.status === 'ready' && terrain.data?.verticalDatum
-              ? t('cards.sum.datum', {
-                  datum: verticalDatumLabel(terrain.data.verticalDatum, t),
-                })
-              : terrainSummary
-          }
-        >
-          <Help about={t('cards.terrainSource')} text={t('cp.terrain.auto')}>
-            <p className="text-xs text-slate-400">
-              {terrainReady ? t('cards.terrainReload') : terrainSummary}
-            </p>
-          </Help>
-          {terrainReady && terrainButtons}
-          {terrain.status === 'ready' &&
-            terrain.data?.cacheEnabled &&
-            terrain.data.cachedCount > 0 && (
-              <p className="text-xs text-slate-400">
-                {t('cp.terrain.cacheHint', {
-                  hits: terrain.data.cachedCount,
-                  total: terrain.data.tileCount,
-                })}
-              </p>
-            )}
-          {terrain.status === 'ready' && terrain.data?.verticalDatum && (
-            <Help about={t('cp.terrain.datumTitle')} text={t('cp.terrain.datumHelp')}>
-              <p className="text-xs leading-relaxed text-slate-300" data-testid="terrain-datum">
-                {t('cp.terrain.datum', {
-                  datum: verticalDatumLabel(terrain.data.verticalDatum, t),
-                })}
-              </p>
-            </Help>
-          )}
-        </DrawerGroup>
-      </Drawer>
+      <AreaDrawer
+        t={t}
+        d={d}
+        mode={mode}
+        anchor={anchor}
+        setAnchorParam={setAnchorParam}
+        slopeHint={slopeHint}
+        onApplySlopeAngle={onApplySlopeAngle}
+        terrain={terrain}
+        terrainSummary={terrainSummary}
+        terrainReady={terrainReady}
+        terrainButtons={terrainButtons}
+      />
 
       <Drawer id="voo" n={3} title={t('cards.flight')} {...d.drawer('voo')}>
         {!isMag && (
@@ -2403,88 +1689,21 @@ export default function ControlPanel({
         )}
       </Drawer>
 
-      <Drawer id="divisao" n={4} title={t('cards.split')} {...d.drawer('divisao')}>
-        {!gridActive && (split.mode === 'tiles' || split.mode === 'battery') && (
-          <DrawerGroup
-            title={t('cards.cells')}
-            summary={
-              tilesTotal != null
-                ? `${t(split.mode === 'tiles' ? 'cp.split.cellsGenerated' : 'cp.split.cells', {
-                    n: tilesTotal,
-                  })}${t('cp.split.cellsActive', { n: blocks ? blocks.length : 0 })}`
-                : null
-            }
-          >
-            {split.mode === 'battery' && (
-              <Field label={t('cp.split.maxSide')} unit="m" className="w-40">
-                <NumberInput
-                  className={fieldInput}
-                  value={maxSideM ?? split.maxSide}
-                  min={100}
-                  max={5000}
-                  step={50}
-                  onChange={(v) => {
-                    // escrito à mão, deixa de seguir o VLOS da aeronave
-                    setSplitParam('maxSideAuto', false)
-                    setSplitParam('maxSide', v)
-                  }}
-                />
-              </Field>
-            )}
-            {split.mode === 'battery' && batteryRects && (
-              <div className="flex items-end gap-2">
-                <Field label={t('cp.split.slackPct')} unit="%" className="w-40">
-                  <NumberInput
-                    className={fieldInput}
-                    testId="slack-pct"
-                    value={split.slackPct ?? 0}
-                    min={0}
-                    max={MAX_SLACK_PCT}
-                    step={1}
-                    onChange={(v) => setSplitParam('slackPct', v)}
-                  />
-                </Field>
-                <Help about={t('cp.split.slackPct')} text={t('cp.split.slackPctHelp')} />
-              </div>
-            )}
-            <MosaicOrientation
-              split={split}
-              setSplitParam={setSplitParam}
-              tileOrientation={tileOrientation}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={onTilesUndo} title={t('cp.split.undoTitle')}>
-                {t('cp.split.undo')}
-              </Button>
-              <Button onClick={onTilesRestoreAll}>{t('cp.split.restoreAll')}</Button>
-            </div>
-            <Help
-              about={t('cards.cells')}
-              text={
-                <p>
-                  {split.mode === 'tiles' ? t('cp.split.tilesHintA') : t('cp.split.batteryHintA')}{' '}
-                  <strong>{t('cp.split.clickCell')}</strong>{' '}
-                  {split.mode === 'tiles' ? t('cp.split.tilesHintB') : t('cp.split.batteryHintB')}
-                </p>
-              }
-            >
-              <p className="text-xs leading-relaxed text-slate-300">
-                {tilesTotal != null && (
-                  <>
-                    <span className="text-sky-300">
-                      {t(split.mode === 'tiles' ? 'cp.split.cellsGenerated' : 'cp.split.cells', {
-                        n: tilesTotal,
-                      })}
-                    </span>
-                    {t('cp.split.cellsActive', { n: blocks ? blocks.length : 0 })}.
-                  </>
-                )}
-                {split.mode === 'battery' && !hasBase && ` ${t('cp.split.markBaseHint')}`}
-              </p>
-            </Help>
-          </DrawerGroup>
-        )}
-      </Drawer>
+      <SplitDrawer
+        t={t}
+        d={d}
+        gridActive={gridActive}
+        split={split}
+        tilesTotal={tilesTotal}
+        blocks={blocks}
+        maxSideM={maxSideM}
+        setSplitParam={setSplitParam}
+        batteryRects={batteryRects}
+        tileOrientation={tileOrientation}
+        onTilesUndo={onTilesUndo}
+        onTilesRestoreAll={onTilesRestoreAll}
+        hasBase={hasBase}
+      />
 
       <ExtrasDrawer
         t={t}
