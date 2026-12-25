@@ -17,7 +17,7 @@ import { Switch } from '../ui/Switch.jsx'
 import { GroupLabel } from './shared.jsx'
 
 /** Erro do seguimento de terreno (código de useAreaMission) na língua da interface. */
-function terrainErrorText(res, t) {
+function followErrorText(res, t) {
   const key = `cp.terrain.err.${res.error}`
   const msg = t(key, { msg: res.detail ?? '' })
   return msg === key ? String(res.error) : msg
@@ -53,7 +53,7 @@ function terrainErrorText(res, t) {
  *   hasRing: boolean,
  *   validation: any,
  *   onSetAngleOptimal: (...args: any[]) => any,
- *   terrain: any,
+ *   terrainReady: boolean,
  *   terrainCovers: any,
  *   terrainResult: any,
  *   mode: string,
@@ -88,7 +88,7 @@ export default function FlightCard({
   hasRing,
   validation,
   onSetAngleOptimal,
-  terrain,
+  terrainReady,
   terrainCovers,
   terrainResult,
   mode,
@@ -414,7 +414,7 @@ export default function FlightCard({
           checked={terrainFollow.enabled}
           // ligar exige relevo que cubra a área; desligar, nunca (a opção é
           // partilhada com o corredor e o circular)
-          disabled={!terrainFollow.enabled && !(terrain.status === 'ready' && terrainCovers)}
+          disabled={!terrainFollow.enabled && !(terrainReady && terrainCovers)}
           onChange={(on) => setTerrainFollow({ ...terrainFollow, enabled: on })}
         />
         {tf && terrainResult && !terrainResult.error && (
@@ -433,7 +433,7 @@ export default function FlightCard({
           </div>
         )}
         {tf && terrainResult?.error && (
-          <Notice tone="error">{terrainErrorText(terrainResult, t)}</Notice>
+          <Notice tone="error">{followErrorText(terrainResult, t)}</Notice>
         )}
       </div>
       {/* a calibração e o ponto dela no cartão; as medidas, na gaveta (#161) */}

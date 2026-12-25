@@ -545,19 +545,17 @@ export default function FlightDrawer({
               .join(' · ') || t('cards.sum.passesNone')
           }
         >
-          {!isMag && (
-            <Switch
-              label={t('cp.orientation.crosshatch')}
-              description={
-                params.crosshatch
-                  ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
-                  : null
-              }
-              help={t('cp.orientation.crosshatchHelp')}
-              checked={params.crosshatch}
-              onChange={(on) => setParam('crosshatch', on)}
-            />
-          )}
+          <Switch
+            label={t('cp.orientation.crosshatch')}
+            description={
+              params.crosshatch
+                ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
+                : null
+            }
+            help={t('cp.orientation.crosshatchHelp')}
+            checked={params.crosshatch}
+            onChange={(on) => setParam('crosshatch', on)}
+          />
           {params.crosshatch && (
             <div className="rounded-lg border border-slate-800 bg-sunken p-3">
               <Switch
@@ -568,14 +566,12 @@ export default function FlightDrawer({
               />
             </div>
           )}
-          {!isMag && (
-            <Switch
-              label={t('cp.orientation.tieLine')}
-              help={t('cp.orientation.tieLineHint')}
-              checked={Boolean(params.tieLine)}
-              onChange={(on) => setParam('tieLine', on)}
-            />
-          )}
+          <Switch
+            label={t('cp.orientation.tieLine')}
+            help={t('cp.orientation.tieLineHint')}
+            checked={Boolean(params.tieLine)}
+            onChange={(on) => setParam('tieLine', on)}
+          />
         </DrawerGroup>
       )}
     </Drawer>

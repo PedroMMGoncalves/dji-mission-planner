@@ -644,7 +644,7 @@ export default function ControlPanel({
           hasRing={hasRing}
           validation={validation}
           onSetAngleOptimal={onSetAngleOptimal}
-          terrain={terrain}
+          terrainReady={terrainReady}
           terrainCovers={terrainCovers}
           terrainResult={terrainResult}
           mode={mode}
