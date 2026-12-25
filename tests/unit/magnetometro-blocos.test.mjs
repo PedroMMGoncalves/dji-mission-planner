@@ -26,12 +26,12 @@ const xOf = (p) => (p[0] + 8) * mLon
 const ring = (w, h) => [em(0, 0), em(w, 0), em(w, h), em(0, h)]
 
 /** Um levantamento de R3 no M300, linhas este-oeste a 50 m, a 10 m/s. */
-function survey({ w = 2500, h = 2000, area = null, split = {}, params = {} } = {}) {
+function survey({ w = 2500, h = 2000, area = null, split = {}, params = {}, holes = [] } = {}) {
   return planMissionFromProject(
     {
       drone: { aircraftId: 'M300RTK', payloadId: 'R3' },
       ring: area ?? ring(w, h),
-      holes: [],
+      holes,
       battery: { usefulMin: 30 },
       params: { altitude: 50, manualSpacing: 50, speed: 10, angle: 90, ...params },
       split: { mode: 'blocks', ...split },
@@ -151,6 +151,31 @@ describe('faixas e voos', () => {
     const tf = planTerrainFollow(terrain, plan, { blocks, refElev: 100, agl: 50 })
     expect(tf.error).toBeUndefined()
     expect(tf.blocks3.length).toBe(blocks.length)
+  })
+})
+
+describe('limites das faixas com linha de controlo própria', () => {
+  test('a coluna de um limite não entra numa zona a não sobrevoar', () => {
+    // linhas de controlo a 1000 m e blocos de 600 m: os limites não caem sobre
+    // nenhuma e levam a sua; um deles passa por cima da zona
+    const zone = [em(960, 900), em(1040, 900), em(1040, 1100), em(960, 1100)]
+    const r = survey({
+      params: { magControlEvery: 20 },
+      split: { blockLengthAuto: false, blockLengthM: 600, noFlyZones: [0] },
+      holes: [zone],
+    })
+    const plan = r.planOk
+    expect(plan.strips.length).toBeGreaterThanOrEqual(4)
+    const yOf = (p) => (p[1] - lat0) * 110574
+    const ties = plan.lines.slice(plan.tieStartLine).map((t) => ({
+      x: (xOf(t[0]) + xOf(t[1])) / 2,
+      y: t.map(yOf).sort((p, q) => p - q),
+    }))
+    // mais colunas do que as três da malha de 1000 m
+    expect(new Set(ties.map((t) => Math.round(t.x / 10))).size).toBeGreaterThan(3)
+    for (const t of ties)
+      if (t.x > 960 && t.x < 1040) expect(t.y[1] <= 900 || t.y[0] >= 1100).toBe(true)
+    for (const b of r.blocks) expect(b.timeS).toBeLessThanOrEqual(r.usableS)
   })
 })
 

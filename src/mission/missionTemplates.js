@@ -104,6 +104,7 @@ export const GEO_PARAMS = [
   'magObjective',
   'magMinSourceM',
   'magControlEvery',
+  'magCornerControl',
   'magOverlapLines',
   'magReferenceLine',
   'magReciprocal',

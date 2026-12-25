@@ -110,6 +110,8 @@ export function sensorParams(params, sensorType, speed, sensor = null) {
     // nunca a mais de CONTROL_MAX_M: a 200 m de espaçamento, oito eram
     // 1600 m, mais do que muitas áreas têm de largura (#147)
     tieEveryM: every > 0 ? Math.min(CONTROL_MAX_M, every * spacingM) : null,
+    // e os troços a mais para as linhas curtas dos cantos, fora da malha
+    tieCorners: every > 0 && Boolean(params.magCornerControl),
     // margem à volta da área de interesse, em metros (o campo a menos de
     // ~100 m do limite não serve para a redução ao polo nem para o tilt)
     bufferM: params.magMargin ? Math.max(0, Number(params.magMarginM) || 0) : null,

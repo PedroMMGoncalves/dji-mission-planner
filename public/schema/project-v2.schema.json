@@ -639,6 +639,10 @@
           "type": "number",
           "minimum": 0
         },
+        "magCornerControl": {
+          "description": "Magnetometro: trocos de controlo a mais, fora da malha, para as linhas curtas dos cantos terem dois cruzamentos (desligado por omissao).",
+          "type": "boolean"
+        },
         "magOverlapLines": {
           "description": "Magnetometro: linhas repetidas entre voos vizinhos (divisao por linhas).",
           "type": "number",

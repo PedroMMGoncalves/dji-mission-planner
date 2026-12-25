@@ -2673,6 +2673,13 @@ meio de dois intervalos ou, numa linha curta, a um quarto deles), se não se
 afastar mais de um quarto do comprimento da linha (#180). Só fica fora da malha
 quando assim a linha não teria os dois cruzamentos, ou no limite de uma faixa.
 
+Estes troços são uma opção («Troços de controlo nos cantos», `magCornerControl`),
+desligada por omissão: sem eles as linhas de controlo são só as da malha, todas
+à mesma distância, as linhas curtas dos cantos ficam com um cruzamento ou
+nenhum, e o preflight conta-as. Num octógono de 2 × 1,9 km com linhas a 40 m e
+controlo a 200 m ficam 5 linhas em 125 sem os dois cruzamentos; com a opção
+ligada, 1, à custa de dois troços de 140 e 200 m ao lado das colunas.
+
 **Voos.** Na divisão por «Linhas», a sobreposição repete no início de cada
 voo as últimas $k$ linhas do anterior (nunca entre linhas e linhas de
 controlo). A linha de referência é a linha de controlo que cruza mais
@@ -2723,6 +2730,20 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   linha. Dentro de cada faixa a ordem de voo volta a calcular-se sobre os
   pedaços (`routeStrip`), e partes a mais de 800 m uma da outra, os braços
   de uma área côncava, não partilham voos.
+- *Linhas inteiras na ponta.* O pedaço da ponta de uma linha que, na sua
+  faixa, só cruza a linha de controlo do limite não se corta: a linha voa-se
+  inteira com a faixa vizinha, onde cruza o limite e a coluna seguinte da
+  malha. Cortado, o pedaço pedia um troço de controlo só seu, a meio ou a um
+  quarto de um intervalo, desencontrado das colunas. A linha inteira pode
+  passar de $L$ em quase um intervalo, e nunca do que o alcance visual admite
+  (1,65 vezes, com $L$ automático); acima disso corta-se e fica o troço. O que
+  sobrar numa faixa da ponta com menos de 5 min de linhas, mudanças de linha
+  incluídas (`MIN_STRIP_FLIGHT_S`), passa também para a vizinha: não vale uma
+  descolagem. Em 80 casos (um octógono, um losango, um triângulo, um hexágono
+  e um rectângulo, a quatro rumos, 40 e 50 m entre linhas, 20 e 30 min úteis)
+  os troços fora da malha passam de 599 para 171, contra 170 na área sem
+  blocos; os voos de 1409 para 1312 e o tempo total desce 7,6 %, sem nenhuma
+  linha perder cruzamentos.
 - *Controlo por faixa.* Os pedaços que ficam com menos de dois cruzamentos
   recebem troços próprios, como os cantos da área. Num rectângulo de
   2500 × 2000 m rodado 10° ficavam 38 de 170 pedaços mal cruzados; ficam 2,

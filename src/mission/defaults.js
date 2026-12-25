@@ -51,6 +51,9 @@ export const DEFAULT_PARAMS = {
   // linhas de controlo a cada N espaçamentos (0 = sem elas); 5 por omissão,
   // dentro dos 5 a 10 da regra prática (#134, #180)
   magControlEvery: 5,
+  // troços de controlo a mais, fora da malha, para as linhas curtas dos cantos
+  // ficarem com dois cruzamentos (#91); desligado, a malha é só a regular
+  magCornerControl: false,
   // linhas repetidas entre voos vizinhos: uma, para os voos do mesmo bloco
   // ficarem ligados no nivelamento (#142)
   magOverlapLines: 1,

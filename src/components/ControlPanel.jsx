@@ -2704,6 +2704,14 @@ export default function ControlPanel({
                 </Field>
               </div>
             </Help>
+            {params.magControlEvery > 0 && (
+              <Switch
+                label={t('cp.mag.cornerControl')}
+                help={t('cp.mag.cornerHint')}
+                checked={Boolean(params.magCornerControl)}
+                onChange={(on) => setParam('magCornerControl', on)}
+              />
+            )}
             <Switch
               label={t('cp.mag.referenceLine')}
               help={t('cp.mag.referenceHint')}

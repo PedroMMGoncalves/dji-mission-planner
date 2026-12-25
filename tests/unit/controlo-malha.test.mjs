@@ -55,6 +55,30 @@ describe('malha das linhas de controlo (#180)', () => {
     }
   })
 
+  test('por omissão, sem troços nos cantos: todas à mesma distância, e o preflight conta as linhas', () => {
+    expect(DEFAULT_PARAMS.magCornerControl).toBe(false)
+    const area = [
+      [0, 700],
+      [900, 0],
+      [2100, 500],
+      [1300, 1500],
+    ]
+    for (const mode of ['lines', 'blocks']) {
+      const plain = survey(area, { mode })
+      const x = [...new Set(ties(plain).map((t) => Math.round(t.x)))].sort((a, b) => a - b)
+      expect(x.length).toBeGreaterThan(4)
+      for (let i = 1; i < x.length; i++) expect(x[i] - x[i - 1]).toBeCloseTo(250, -1)
+      const corners = survey(area, { mode, params: { magCornerControl: true } })
+      expect(ties(corners).length).toBeGreaterThan(ties(plain).length)
+      const under = (r) =>
+        controlCrossings(lineTable(r.planOk, { blocks: r.blocks, overshootM: r.params.overshoot }))
+          .under
+      // as linhas curtas dos cantos ficam sem os dois cruzamentos, e sabe-se quantas
+      expect(under(plain)).toBeGreaterThan(under(corners))
+      for (const b of plain.blocks) expect(b.timeS).toBeLessThanOrEqual(plain.usableS)
+    }
+  })
+
   test('os troços dos cantos ficam na malha, e as linhas têm os dois cruzamentos', () => {
     const areas = [
       [
@@ -81,7 +105,7 @@ describe('malha das linhas de controlo (#180)', () => {
     let all = 0
     for (const area of areas)
       for (const mode of ['lines', 'blocks']) {
-        const r = survey(area, { mode })
+        const r = survey(area, { mode, params: { magCornerControl: true } })
         const list = ties(r)
         const main = list.reduce((a, b) => (b.len > a.len ? b : a))
         const step = 250 / 4
@@ -98,6 +122,79 @@ describe('malha das linhas de controlo (#180)', () => {
         for (const b of r.blocks) expect(b.timeS).toBeLessThanOrEqual(r.usableS)
       }
     expect(off / all).toBeLessThan(0.1)
+  })
+
+  test('a divisão em blocos não põe troços fora da malha: a linha da ponta voa-se inteira', () => {
+    // um octógono (uma área de campo), um losango, um triângulo e um hexágono
+    const areas = [
+      [
+        [1170, 1900],
+        [1360, 1900],
+        [1980, 680],
+        [1930, 540],
+        [620, 0],
+        [550, 20],
+        [0, 1090],
+        [0, 1170],
+        [810, 1690],
+      ],
+      [
+        [0, 700],
+        [900, 0],
+        [2100, 500],
+        [1300, 1500],
+      ],
+      [
+        [0, 0],
+        [1800, 200],
+        [700, 1600],
+      ],
+      [
+        [0, 400],
+        [600, 0],
+        [1900, 0],
+        [2300, 900],
+        [1500, 1400],
+        [300, 1200],
+      ],
+    ]
+    // os troços que não estão numa coluna da malha de 250 m
+    const offGrid = (r) => {
+      const list = ties(r)
+      const main = list.reduce((p, q) => (q.len > p.len ? q : p))
+      return list.filter((t) => {
+        const q = (t.x - main.x) / 250
+        return Math.abs(q - Math.round(q)) * 250 > 3
+      }).length
+    }
+    const under = (r) =>
+      controlCrossings(lineTable(r.planOk, { blocks: r.blocks, overshootM: r.params.overshoot }))
+        .under
+    for (const area of areas)
+      for (const min of [20, 30]) {
+        const params = { magCornerControl: true }
+        const whole = survey(area, { min, params })
+        const cut = survey(area, { mode: 'blocks', min, params })
+        // (sem os troços dos cantos, nenhum fora da malha)
+        expect(offGrid(survey(area, { mode: 'blocks', min }))).toBe(0)
+        expect(cut.planOk.strips.length).toBeGreaterThan(1)
+        // nem um troço a mais do que a área inteira já tinha, nos cantos
+        expect(offGrid(cut)).toBeLessThanOrEqual(offGrid(whole))
+        expect(under(cut)).toBeLessThanOrEqual(Math.max(3, under(whole)))
+        // as linhas da ponta passam do comprimento do bloco, dentro do alcance visual
+        const longest = Math.max(
+          ...cut.planOk.lines
+            .slice(cut.planOk.calLines ?? 0, cut.planOk.tieStartLine)
+            .map((s) => Math.abs(xOf(s[1]) - xOf(s[0]))),
+        )
+        expect(longest).toBeGreaterThan(cut.blockLengthM)
+        expect(longest).toBeLessThanOrEqual(1.1 * 1.5 * 1000 + 2 * cut.params.overshoot + 1)
+        for (const b of cut.blocks) {
+          expect(b.timeS).toBeLessThanOrEqual(cut.usableS)
+          // e nenhuma faixa da ponta fica com um voo de duas ou três linhas
+          expect(b.timeS).toBeGreaterThan(6 * 60)
+        }
+      }
   })
 
   test('fora da malha só quando nela a linha não teria os cruzamentos', () => {
