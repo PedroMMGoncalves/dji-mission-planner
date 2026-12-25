@@ -3,6 +3,7 @@ import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
 import { rechargedText, sheetsDayText, shortHint } from '../i18n/sets.js'
 import { sheetHeights, zoneNotice } from '../mission/fieldSheet.js'
+import { APP_BUILD } from '../mission/project.js'
 import { qrSvg } from '../utils/qrCode.js'
 import { paginateSheet } from '../utils/sheetPages.js'
 import { IconWarning } from './Icons.jsx'
@@ -698,7 +699,7 @@ export function BaseSheetPage({
         gsd: Number.isFinite(s.params.gsdCm) ? s.params.gsdCm.toFixed(1) : '—',
       })
     : ''
-  const version = import.meta.env.APP_VERSION
+  const version = APP_BUILD
   // a mesma vista em todos os voos (ou um só) numa linha; diferentes, uma por voo
   const views = flights.map((f) => flightViewText(t, f.view))
   const sameView = views.every((v) => v === views[0])

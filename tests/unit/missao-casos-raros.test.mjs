@@ -21,7 +21,7 @@ import {
   photoPointsAlong,
   photosOnRoute,
 } from '../../src/mission/photoPoints.js'
-import { versionBefore } from '../../src/mission/project.js'
+import { APP_BUILD, buildLabel, versionBefore } from '../../src/mission/project.js'
 import { qualityStatsFor } from '../../src/mission/qualityStats.js'
 import {
   motionBlur,
@@ -203,6 +203,17 @@ describe('versões: as notas de um projecto antigo', () => {
     expect(versionBefore('2', '1.9.9')).toBe(false)
     expect(versionBefore(null, '1.0.0')).toBe(true)
     expect(versionBefore(undefined, undefined)).toBe(false)
+  })
+
+  test('a versão mostra-se com o commit da build, quando o há', () => {
+    expect(buildLabel('1.7.0', '7a4f63a')).toBe('1.7.0 (7a4f63a)')
+    expect(buildLabel('1.7.0', '7a4f63a9c0ffee1234567890abcdef1234567890')).toBe('1.7.0 (7a4f63a)')
+    expect(buildLabel('1.7.0', '')).toBe('1.7.0')
+    expect(buildLabel('1.7.0', undefined)).toBe('1.7.0')
+    expect(buildLabel('1.7.0', 'não é um commit')).toBe('1.7.0')
+    expect(buildLabel(null, '7a4f63a')).toBe(null)
+    // nos testes em Node não há versão nem commit
+    expect(APP_BUILD).toBe(null)
   })
 
   test('um projecto da 1.4.2 vê as notas da 1.5.0 e da 1.6.0; um da 1.5.0, a da 1.6.0; um da 1.6.0, nenhuma; sem versão, todas', () => {
