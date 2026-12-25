@@ -106,6 +106,7 @@ export function useAreaMission({
     tileSide = null,
     blockLengthM = null,
     maxStripM = null,
+    flightRadiusM = null,
     split,
   } = geom
   const { bases = [], blockBaseState = { key: null, map: {}, cells: null, ring: null, lost: 0 } } =
@@ -269,6 +270,7 @@ export function useAreaMission({
         ? cutIntoStrips(planned, {
             stripM: blockLengthM,
             maxM: maxStripM,
+            flightRadiusM,
             overshootM: opts.overshootM,
             tieEveryM: opts.tieEveryM,
             tieCorners: opts.tieCorners !== false,
@@ -290,6 +292,7 @@ export function useAreaMission({
     tileSide,
     blockLengthM,
     maxStripM,
+    flightRadiusM,
     split.mode,
     sensor.type,
     photoMode,
@@ -393,11 +396,13 @@ export function useAreaMission({
         baseRadiusM: zoneConfig.radiusM,
         baseZones,
         reliefRoute,
+        flightRadiusM,
         ...repeats,
       }),
     [
       baseZones,
       reliefRoute,
+      flightRadiusM,
       basePoints,
       zoneConfig.radiusM,
       repeats,

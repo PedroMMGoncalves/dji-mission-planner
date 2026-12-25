@@ -17,7 +17,7 @@ import {
 } from '../mission/baseLayout.js'
 import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
 import { batteryMosaic, slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
-import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
+import { blockLengthFor, flightRadiusFor, longestStripFor } from '../mission/magBlocks.js'
 import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
 import { NO_LAYOUT, cellSplitError, disabledFor, followArea } from '../mission/splitChoices.js'
 import {
@@ -416,7 +416,7 @@ export function useAreaGeometry({
       },
       { zoneRadiusM },
     ).side
-    return blockLengthFor(split, side, tieEveryM, vlosM)
+    return blockLengthFor(split, side, tieEveryM, vlosM, { zoneRadiusM, overshootM })
   }, [
     split,
     batteryMin,
@@ -1096,7 +1096,8 @@ export function useAreaGeometry({
     updateBlocks,
     batteryRects,
     blockLengthM,
-    maxStripM: longestStripFor(split, vlosM),
+    maxStripM: longestStripFor(vlosM, { zoneRadiusM, overshootM }),
+    flightRadiusM: flightRadiusFor(vlosM, zoneRadiusM),
     maxSideM,
     tileOrientation,
     activeCells,

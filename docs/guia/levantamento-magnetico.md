@@ -47,6 +47,7 @@ Ao entrar na «Geofísica», o cartão 4 passa para o modo «Blocos». A área �
 - «Comprimento pela bateria»: o comprimento sai do tempo útil, arredondado a um múltiplo do intervalo das linhas de controlo. Desligue-o para escrever o seu. O cartão diz o comprimento com que as faixas saíram.
 - Os limites das faixas ficam sobre linhas de controlo, e essa linha voa-se nas duas faixas: é ela que liga as faixas no nivelamento. Quando as linhas de controlo que já existem não servem, cada limite leva uma sua. As faixas das pontas podem sair diferentes das do meio.
 - Os voos de cada faixa saem parecidos: o último não fica com o que sobra.
+- Cada voo cabe no alcance visual das Definições, medido do pior ponto da zona de descolagem. Com um alcance curto (500 m), é o tamanho e não a bateria que corta os voos, e saem mais. Um comprimento escrito à mão também não passa do que se vê.
 
 O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. As duas opções seguintes funcionam nos modos «Blocos» e «Linhas».
 
@@ -70,6 +71,7 @@ Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o 
 - Com o ponto muito perto da primeira linha, os últimos lados do oito já descem para o levantamento. A 250 m ou mais ficam à altura pedida.
 - O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
 - Escolha um ponto onde o campo magnético varie pouco.
+- Em «Blocos», se a figura não couber no alcance visual com a primeira faixa, voa-se primeiro a faixa mais perto do ponto. Se o ponto ficar longe de todas as linhas, a figura faz um voo só seu e o preflight avisa: a aplicação não muda o ponto que marcou.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
 - Sem ponto marcado, a missão sai sem o voo de calibração: o painel diz isso, e o aviso do preflight tem o botão «Escolher o ponto no mapa».
 

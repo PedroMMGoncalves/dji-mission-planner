@@ -2472,6 +2472,8 @@ de cada voo nem a sobreposição. Verificações novas:
 - `mag-cal-far`: ponto de calibração a mais de 500 m da área (aviso) ou
   além do alcance visual (bloqueio). O ponto larga-se ao limpar, desenhar
   ou importar uma área.
+- `mag-cal-alone`: a figura de calibração não cabe num voo com nenhuma linha
+  e faz um voo só seu. Aviso.
 - `nofly-curve`: só a curva coordenada entra na zona, com os waypoints fora
   dela (`curvedRoute`: uma parábola tangente aos dois troços, à distância do
   amortecimento). Bloqueio.
@@ -2704,7 +2706,8 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   lado máximo VLOS), ou $\sqrt{2}$ vezes esse lado nos blocos
   rectangulares, de proporção 2:1 e com a mesma área, alongados ao longo
   das linhas e com metade das viragens. Com linhas de controlo, $L$
-  arredonda a um múltiplo do intervalo entre elas. Pode escrever-se à mão.
+  arredonda a um múltiplo do intervalo entre elas. Pode escrever-se à mão,
+  até ao comprimento da faixa mais comprida.
 - *Limites.* As faixas são $n = \lceil S/L - 0{,}1 \rceil$, com $S$ a
   extensão do troço útil das linhas. Os limites escolhem-se entre as
   posições das linhas de controlo (`stripBounds`, programação dinâmica):
@@ -2714,14 +2717,31 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   cruzam 90 % das linhas que se cortam aí: um troço dos cantos cruza meia
   dúzia (#141). Se nenhuma escolha dá faixas até 15 % acima de $L$,
   acrescenta-se uma faixa; se ainda assim a mais comprida passa de
-  $1{,}7\,L$ (ou, com $L$ automático, de 1,65 vezes o alcance visual, #152),
+  $1{,}7\,L$, ou do máximo de uma faixa (abaixo),
   as faixas são iguais e cada limite sem linha de controlo leva
-  uma sua. $L$ automático não passa de 1,5 vezes o alcance visual: aí o
+  uma sua. $L$ automático não passa de 1,5 vezes o alcance visual $V$, nem do
+  lado comprido de um bloco 2:1 que caiba no círculo de um voo, de raio $R$:
+  $4R/\sqrt{5}$ menos a margem dos limites e o prolongamento nas duas pontas
+  (`lengthCap`). Aí o
   múltiplo arredonda para baixo, e se perder mais de um quarto fica o valor
   calculado. Como
   as linhas de controlo estão centradas na área, as faixas das pontas
   podem sair mais curtas ou mais compridas do que as do meio. Sem linhas
   de controlo, as faixas são partes iguais.
+- *Máximo de uma faixa* (`longestStripFor`): 1,1 vezes o maior $L$
+  automático, 1650 m com $V$ = 1000 m e uma zona de descolagem de 100 m, e
+  cerca de 700 m com $V$ = 500 m. Vale para a faixa inteira, a união dos seus
+  pedaços: um pedaço que a passe do limite só entra se a faixa ficar dentro do
+  máximo. Se mesmo assim passar, a área corta-se em faixas iguais ou em mais
+  faixas. Linha a linha, como era, uma crescia para um lado e outra para o
+  outro, e havia faixas de 1037 m para um máximo de 825 m.
+- *Tamanho de um voo.* Cada voo, controlo incluído, cabe num círculo de raio
+  $R = V - r$, com $r$ o raio da zona de descolagem e um mínimo de 150 m
+  (`flightRadiusFor`): do centro desse círculo o voo vê-se inteiro do pior
+  ponto da zona, que é a regra das bases. O corte de uma faixa em voos é pelo
+  que acabar primeiro, o tempo útil ou o tamanho (`inSight` em
+  `splitIntoBlocks`). Com $V$ = 1000 m e as baterias do M300 e do M400 manda
+  quase sempre o tempo; com 500 m manda o tamanho, e há mais voos.
 - *Pedaços.* Cada linha parte-se nos limites. O troço útil de cada pedaço
   passa 20 m (`STRIP_OVERLAP_M`) para lá de um limite interior, os 10 m que
   o cruzamento pede e outros 10 m para um corte um segundo mais comprido,
@@ -2738,7 +2758,7 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   malha. Cortado, o pedaço pedia um troço de controlo só seu, a meio ou a um
   quarto de um intervalo, desencontrado das colunas. A linha inteira pode
   passar de $L$ em quase um intervalo, e nunca do que o alcance visual admite
-  (1,65 vezes, com $L$ automático); acima disso corta-se e fica o troço. O que
+  (o máximo de uma faixa); acima disso corta-se e fica o troço. O que
   sobrar numa faixa da ponta com menos de 5 min de linhas, mudanças de linha
   incluídas (`MIN_STRIP_FLIGHT_S`), passa também para a vizinha: não vale uma
   descolagem. Em 80 casos (um octógono, um losango, um triângulo, um hexágono
@@ -2784,7 +2804,12 @@ sobe outra vez pelo lado comum (N) e contorna o de oeste ao contrário
 (O, S, E). Cada canto é cortado 20 m de cada lado (ou um quarto do lado, se
 for menor), e a aeronave faz duas curvas coordenadas de 45° em vez de uma
 de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
-(`withCalibration`), ficam inteiros no primeiro voo, e com seguimento de
+(`withCalibration`), ficam inteiros no primeiro voo. Em «Blocos», esse voo é
+o da faixa a que a figura fica ao alcance: se não cabe no círculo de um voo
+com as primeiras linhas da primeira faixa, voa-se primeiro a que tem linhas
+mais perto do ponto, a começar por esse lado (`withFigure`). Se não cabe com
+nenhuma, a figura faz um voo só seu e o preflight avisa (`mag-cal-alone`): o
+ponto é o que o operador marcou, e não se muda. Com seguimento de
 terreno os seus pontos sobem a diferença entre a altura de calibração e a
 do levantamento, e a descida reparte-se por toda a ligação até à primeira
 linha (#144). Se a ligação for curta para a descida máxima da aeronave (com

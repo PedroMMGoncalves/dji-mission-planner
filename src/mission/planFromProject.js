@@ -57,7 +57,7 @@ import {
 } from './baseLayout.js'
 import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
-import { blockLengthFor, cutIntoStrips, longestStripFor } from './magBlocks.js'
+import { blockLengthFor, cutIntoStrips, flightRadiusFor, longestStripFor } from './magBlocks.js'
 import { triggerInterval } from './triggerInterval.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment } from './equipment.js'
@@ -316,6 +316,8 @@ export function planMissionFromProject(
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
   // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
   let blockLengthM = null
+  const sightM = vlosM ?? defaultAircraftEquipment(aircraft).vlosM
+  const flightRadiusM = flightRadiusFor(sightM, zoneRadiusM)
   if (split.mode === 'blocks' && isLineSurvey(sensor.type)) {
     const bufferM = params.bufferM > 0 ? params.bufferM / 2 : 0
     const side = squareSideWithBaseTransit(
@@ -337,18 +339,17 @@ export function planMissionFromProject(
       },
       { zoneRadiusM },
     ).side
-    blockLengthM = blockLengthFor(
-      split,
-      side,
-      params.tieEveryM ?? null,
-      vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
-    )
+    blockLengthM = blockLengthFor(split, side, params.tieEveryM ?? null, sightM, {
+      zoneRadiusM,
+      overshootM,
+    })
   }
   const inStrips =
     blockLengthM != null && planned && !planned.error
       ? cutIntoStrips(planned, {
           stripM: blockLengthM,
-          maxM: longestStripFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
+          maxM: longestStripFor(sightM, { zoneRadiusM, overshootM }),
+          flightRadiusM,
           overshootM,
           tieEveryM: params.tieEveryM ?? null,
           tieCorners: params.tieCorners !== false,
@@ -397,6 +398,7 @@ export function planMissionFromProject(
         baseRadiusM: zoneRadiusM,
         baseZones: measuredBases(bases, zones, zoneRadiusM),
         reliefRoute,
+        flightRadiusM,
         ...repeatsFor(params, sensor.type),
       })
     : null

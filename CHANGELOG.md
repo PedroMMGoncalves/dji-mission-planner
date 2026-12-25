@@ -6,6 +6,24 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (magnetómetro: em «Blocos» cada voo cabe no alcance visual)
+
+- **Os voos de «Blocos» cortam-se também pelo tamanho**, e não só pela
+  bateria: o menor círculo que contém o voo, com o seu controlo, tem de caber
+  no alcance visual descontada a zona de descolagem. Num rectângulo de
+  1200 × 25 m com linhas de 25 m saía um só voo com 620 m de raio para 500 m de
+  alcance; saem dois.
+- **O comprimento máximo de uma faixa vale para a faixa inteira.** Media-se
+  linha a linha, e em áreas com buraco ou em U a faixa chegava a 1037 m para um
+  máximo de 825 m. O máximo passa também a caber no círculo do voo (cerca de
+  700 m com 500 m de alcance; 1650 m com 1000 m, como antes), e limita o
+  comprimento escrito à mão.
+- **O voo de calibração fica à vista.** Se a figura não cabe no alcance com as
+  primeiras linhas, voa-se primeiro a faixa mais próxima do ponto; se não cabe
+  com nenhuma, a figura faz um voo só seu e o preflight diz porquê.
+- **Com 1000 m de alcance visual o número de voos não muda.** Com 500 m há mais
+  voos: num octógono de 2 × 1,9 km com M400, de cerca de 10 para 14 a 18.
+
 ### Alterado (magnetómetro: cada voo só leva linhas da sua faixa)
 
 - **Em «Blocos», um voo deixa de repetir linhas de outra faixa.** Quando duas

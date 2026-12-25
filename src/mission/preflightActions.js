@@ -261,6 +261,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-bare-terrain': open('areaCard'),
   'mag-cal-unplaced': { do: 'pick-calibration' },
   'mag-cal-far': { do: 'pick-calibration' },
+  'mag-cal-alone': { do: 'pick-calibration' },
   'mag-cal-cells': { do: 'split-blocks', else: 'split' },
   // o voo de calibração à parte exporta-se na gaveta
   'mag-cal': open('magDesign'),
