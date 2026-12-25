@@ -49,7 +49,15 @@ const survey = (pts, { params = {}, split = {}, battery = 30, holes = [], vlosM 
       drone: { aircraftId: 'M300RTK', payloadId: 'R3' },
       ring: pts.map(P),
       holes: holes.map((h) => h.map(P)),
-      params: { altitude: 50, manualSpacing: 50, speed: 10, angle: 90, ...params },
+      // com os troços de controlo dos cantos, que é o que aqui se revê
+      params: {
+        altitude: 50,
+        manualSpacing: 50,
+        speed: 10,
+        angle: 90,
+        magCornerControl: true,
+        ...params,
+      },
       battery: { usefulMin: battery },
       split: { mode: 'blocks', ...split },
     },

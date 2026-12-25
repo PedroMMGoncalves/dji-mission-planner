@@ -708,8 +708,16 @@ export default {
     en: 'control lines and overlap',
   },
   'cp.mag.controlHint': {
-    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Com blocos convém 5: cada voo nivela-se pelos seus cruzamentos. As que ficam entre duas são para as linhas curtas dos cantos terem dois cruzamentos. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
-    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. With blocks, 5 is better: each flight is levelled by its own crossings. The ones between two others give the short lines at the corners their two crossings. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
+    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Com blocos convém 5: cada voo nivela-se pelos seus cruzamentos. Ficam todas à mesma distância; as linhas curtas dos cantos só têm os dois cruzamentos com os troços nos cantos ligados. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. With blocks, 5 is better: each flight is levelled by its own crossings. They are all the same distance apart; the short lines at the corners only get their two crossings with the corner stretches turned on. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
+  },
+  'cp.mag.cornerControl': {
+    pt: 'Troços de controlo nos cantos',
+    en: 'Control stretches at the corners',
+  },
+  'cp.mag.cornerHint': {
+    pt: 'Troços curtos a mais, entre as linhas de controlo, para as linhas curtas dos cantos da área ficarem com dois cruzamentos. Desligado, as linhas de controlo ficam todas à mesma distância, e o preflight diz quantas linhas ficam sem os dois cruzamentos.',
+    en: 'Extra short stretches, between the control lines, so the short lines at the corners of the area get two crossings. Turned off, the control lines are all the same distance apart, and the preflight says how many lines are left without the two crossings.',
   },
   'cp.mag.referenceLine': {
     pt: 'Linha de referência em todos os voos',

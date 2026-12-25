@@ -48,6 +48,10 @@ export const STRIP_OVERLAP_M = CONTROL_END_MARGIN_M + 10
  * faixas são iguais e os limites levam linhas de controlo próprias. */
 const SNAP_MAX = 1.7
 
+/** Uma faixa da ponta com menos do que isto de linhas (s), mudanças de linha
+ * incluídas, não fica com um voo seu: as linhas passam para a faixa vizinha. */
+const MIN_STRIP_FLIGHT_S = 300
+
 /** Duas partes de uma faixa a mais do que isto uma da outra (os braços de uma
  * área côncava) não partilham voos. */
 const PART_GAP_M = 800
@@ -164,6 +168,7 @@ export function stripBounds(U0, U1, n, cands, minPiece) {
  * plano com waypoints densificados ou células, volta como veio.
  * @param {any} plan plano de área (withCalibration), sem perLine
  * @param {{stripM: number|null, maxM?: number|null, overshootM?: number, tieEveryM?: number|null,
+ *   tieCorners?: boolean,
  *   speed: number, lineChangeS?: number|null, waypointStops?: string,
  *   keepOut?: number[][][]|null}} o `maxM`: a faixa mais comprida admitida
  *   (longestStripFor); `keepOut`: anéis [lon, lat] em que
@@ -176,6 +181,7 @@ export function cutIntoStrips(
     maxM = null,
     overshootM = 0,
     tieEveryM = null,
+    tieCorners = true,
     speed,
     lineChangeS = null,
     waypointStops,
@@ -304,15 +310,35 @@ export function cutIntoStrips(
 
   // os pedaços de cada linha, por faixa; um pedaço com menos do que o troço
   // mínimo dentro da sua faixa junta-se ao vizinho da mesma linha
-  /** @type {Array<Array<{seg: number[][], w: number, lo: number, hi: number, dir: number}>>} */
-  const byStrip = Array.from({ length: nStrips }, () => [])
   const at = (u, w) => geo(e[0] * u + nrm[0] * w, e[1] * u + nrm[1] * w)
-  rows.forEach((r) => {
+  // a faixa que fica com uma linha inteira que sai de uma faixa da ponta
+  // (`gone`); a mesma se, com ela, passasse do que o alcance visual admite
+  const moved = (k, r) => {
+    const to = k === 0 ? 1 : k - 1
+    const far =
+      Math.max(r.c1, Math.min(U1, edges[to + 1])) - Math.min(r.c0, Math.max(U0, edges[to]))
+    return maxM > 0 && far > maxM ? k : to
+  }
+  /**
+   * @typedef {{seg: number[][], w: number, lo: number, hi: number, dir: number, row: number}} Piece
+   * @param {Set<string>} gone "linha|faixa": os pedaços que saem de uma faixa da ponta
+   * @returns {Piece[][]}
+   */
+  const assign = (gone) => {
+    /** @type {Piece[][]} */
+    const byStrip = Array.from({ length: nStrips }, () => [])
+    rows.forEach((r, row) => place(r, row, gone, byStrip))
+    return byStrip
+  }
+  const place = (r, row, gone, byStrip) => {
+    const whole = (k) => {
+      const to = gone.has(`${row}|${k}`) ? moved(k, r) : k
+      byStrip[to].push({ seg: r.seg, w: r.w, lo: r.c0, hi: r.c1, dir: r.dir, row })
+    }
     if (r.short) {
       const mid = (r.c0 + r.c1) / 2
       const k = edges.findIndex((x, i) => i > 0 && mid < x) - 1
-      byStrip[Math.max(0, k)].push({ seg: r.seg, w: r.w, lo: r.c0, hi: r.c1, dir: r.dir })
-      return
+      return whole(Math.max(0, k))
     }
     let parts = []
     for (let k = 0; k < nStrips; k++) {
@@ -346,19 +372,64 @@ export function cutIntoStrips(
       into.hi = Math.max(into.hi, parts[i].hi)
       parts = parts.filter((_, q) => q !== i)
     }
-    if (parts.length === 1) {
-      byStrip[parts[0].k].push({ seg: r.seg, w: r.w, lo: r.c0, hi: r.c1, dir: r.dir })
-      return
-    }
+    // O pedaço da ponta de uma linha que, na sua faixa, só cruza a linha de
+    // controlo do limite não se corta: a linha voa-se inteira com a faixa
+    // vizinha, onde cruza o limite e a coluna seguinte. Cortado, pedia um troço
+    // de controlo só seu, fora da malha e desencontrado das colunas.
+    if (withTies)
+      for (const first of [true, false]) {
+        if (parts.length < 2) break
+        const i = first ? 0 : parts.length - 1
+        const p = parts[i]
+        const into = parts[first ? 1 : i - 1]
+        const bound = first ? p.hi : p.lo
+        const lo = first ? p.lo : p.lo - m
+        const hi = first ? p.hi + m : p.hi
+        const second = columns.some(
+          (c) =>
+            Math.abs(c.x - bound) >= CONTROL_SEP_M &&
+            c.x >= lo + CONTROL_END_MARGIN_M &&
+            c.x <= hi - CONTROL_END_MARGIN_M &&
+            r.w >= c.ya - 0.1 &&
+            r.w <= c.yb + 0.1,
+        )
+        // (até onde o alcance visual admite: acima disso fica o troço próprio)
+        const tooLong = maxM > 0 && Math.max(into.hi, p.hi) - Math.min(into.lo, p.lo) > maxM
+        if ((second && !gone.has(`${row}|${p.k}`)) || tooLong) continue
+        into.lo = Math.min(into.lo, p.lo)
+        into.hi = Math.max(into.hi, p.hi)
+        parts = parts.filter((_, q) => q !== i)
+      }
+    if (parts.length === 1) return whole(parts[0].k)
     for (const p of parts) {
       // o troço útil passa a margem para lá de um limite interior
       const lo = p.lo > r.c0 ? Math.max(r.c0, p.lo - m) : p.lo
       const hi = p.hi < r.c1 ? Math.min(r.c1, p.hi + m) : p.hi
       const a = at(lo - o, r.w)
       const b = at(hi + o, r.w)
-      byStrip[p.k].push({ seg: r.dir > 0 ? [a, b] : [b, a], w: r.w, lo, hi, dir: r.dir })
+      byStrip[p.k].push({ seg: r.dir > 0 ? [a, b] : [b, a], w: r.w, lo, hi, dir: r.dir, row })
     }
-  })
+  }
+  // O que sobra numa faixa da ponta, parte a parte (as partes afastadas não
+  // partilham voos, routeStrip): com menos de MIN_STRIP_FLIGHT_S de linhas
+  // não vale uma descolagem, e essas linhas voam-se inteiras com a vizinha.
+  const linesS = (list) =>
+    list.reduce((sum, p) => sum + (p.hi - p.lo) / speed + (lineChangeS ?? 0), 0)
+  let byStrip = assign(new Set())
+  if (withTies && speed > 0 && nStrips > 1) {
+    /** @type {Set<string>} */
+    const gone = new Set()
+    for (const k of nStrips > 2 ? [0, nStrips - 1] : [0])
+      for (const part of partsOf(byStrip[k]))
+        if (linesS(part) < MIN_STRIP_FLIGHT_S) for (const p of part) gone.add(`${p.row}|${k}`)
+    if (gone.size) byStrip = assign(gone)
+    // com duas faixas, a outra só depois: as duas não se desfazem uma na outra
+    if (nStrips === 2 && byStrip[0].length) {
+      for (const part of partsOf(byStrip[1]))
+        if (linesS(part) < MIN_STRIP_FLIGHT_S) for (const p of part) gone.add(`${p.row}|1`)
+      byStrip = assign(gone)
+    }
+  }
 
   const cals = plan.lines.slice(0, cal)
   const pieces = []
@@ -377,7 +448,11 @@ export function cutIntoStrips(
   const spacingW = medianGap(rows.map((r) => r.w)) || span
   if (withTies) {
     // os limites sem linha de controlo levam a sua, por troços contíguos
-    for (const u of bounds) {
+    // (o de uma faixa que ficou sem linhas já não corta nada)
+    for (const u of bounds.filter(
+      (_, j) =>
+        byStrip.slice(0, j + 1).some((l) => l.length) && byStrip.slice(j + 1).some((l) => l.length),
+    )) {
       if (tieU.some((t) => Math.abs(t - u) < 1)) continue
       const ws = rows
         .filter((r) => u >= r.c0 + CONTROL_END_MARGIN_M && u <= r.c1 - CONTROL_END_MARGIN_M)
@@ -405,7 +480,7 @@ export function cutIntoStrips(
       .reduce((a, c) => (!a || c.yb - c.ya > a.yb - a.ya ? c : a), null)
     const grid = main ? { x0: main.x, step: tieEveryM } : null
     // e, faixa a faixa, os pedaços com menos de dois cruzamentos
-    for (const list of byStrip) {
+    for (const list of tieCorners ? byStrip : []) {
       const lanes = lanesOf(list)
       const own = columns.filter(
         (c) =>
@@ -530,6 +605,25 @@ function crossesRing(ring, u, w0, w1) {
   cuts.sort((a, b) => a - b)
   for (let i = 0; i + 1 < cuts.length; i += 2) if (cuts[i + 1] > w0 && cuts[i] < w1) return true
   return false
+}
+
+/**
+ * Os pedaços de uma faixa em partes: os que estão a PART_GAP_M ou menos uns
+ * dos outros, em cadeia (as partes de routeStrip, pela distância).
+ * @template {{w: number, lo: number, hi: number}} T
+ * @param {T[]} list
+ * @returns {T[][]}
+ */
+function partsOf(list) {
+  const gap = (a, b) => Math.hypot(Math.max(0, a.lo - b.hi, b.lo - a.hi), a.w - b.w)
+  /** @type {T[][]} */
+  const parts = []
+  for (const p of list) {
+    const near = parts.filter((g) => g.some((q) => gap(p, q) <= PART_GAP_M))
+    const rest = parts.filter((g) => !near.includes(g))
+    parts.splice(0, parts.length, ...rest, [...near.flat(), p])
+  }
+  return parts
 }
 
 /** Os pedaços de uma faixa por fila (a mesma linha do levantamento), por ordem. */

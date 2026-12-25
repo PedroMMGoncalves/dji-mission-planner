@@ -1551,6 +1551,9 @@ function routePlan(sweep, route, options) {
     // `tieEveryM` metros ao longo das faixas, centradas na área; null = uma
     // só, a meio
     tieEveryM = null,
+    // com linhas de controlo a intervalos: os troços a mais, fora da malha, para
+    // as linhas que ficam com menos de dois cruzamentos (extraControlColumns)
+    tieCorners = true,
     photoMode = 'distance',
     // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos os
     // waypoints (só muda o tempo; os pontos de passagem são da exportação)
@@ -1676,7 +1679,8 @@ function routePlan(sweep, route, options) {
     // passa CONTROL_PAD_M para lá da primeira e da última linha que
     // cruza (a janela do ajuste no cruzamento), e tem CONTROL_MIN_M ou mais.
     // Os que não cruzam duas linhas não se voam. Sobre as linhas que ficam
-    // com menos de dois cruzamentos acrescentam-se troços (extraControlColumns).
+    // com menos de dois cruzamentos acrescentam-se troços (extraControlColumns),
+    // com `tieCorners`; sem ele a malha é só a regular.
     let cols = xsTie.map((x, i) => ({ x, segs: columns[i] }))
     if (Number.isFinite(tieEveryM) && tieEveryM > 0 && rows.length > 1) {
       const stepY = Math.abs(rows[1][0] - rows[0][0])
@@ -1758,14 +1762,16 @@ function routePlan(sweep, route, options) {
       const barrier = keepRings.length
         ? (x, y0, y1) => blocked(x).some(([u, v]) => v > y0 && u < y1)
         : null
-      const extra = extraControlColumns(rows, regular, {
-        minLen: CONTROL_MIN_M * perM,
-        endMargin: mX,
-        minSep: CONTROL_SEP_M * perM,
-        grid: tieGrid,
-        barrier,
-        tail: dyM + dyOver,
-      })
+      const extra = tieCorners
+        ? extraControlColumns(rows, regular, {
+            minLen: CONTROL_MIN_M * perM,
+            endMargin: mX,
+            minSep: CONTROL_SEP_M * perM,
+            grid: tieGrid,
+            barrier,
+            tail: dyM + dyOver,
+          })
+        : []
       for (const c of extra) {
         const pad = Math.max(stepY / 2, dyM)
         cols.push({ x: c.x, segs: [seg(c.x, c.ya - pad, c.yb + pad, c.ya, c.yb)] })
