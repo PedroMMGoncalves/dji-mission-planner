@@ -29,30 +29,22 @@ import {
   IconGear,
   IconMountain,
   IconRings,
-  IconShield,
   IconTarget,
   IconTrash,
   IconWarning,
 } from './Icons.jsx'
-import BatterySetsNote from './BatterySetsNote.jsx'
 import { MAX_SLACK_PCT } from '../mission/batteryBlocks.js'
 import SplitBatteries from './SplitBatteries.jsx'
-import { rechargedText } from '../i18n/sets.js'
 import LidarDensity from './LidarDensity.jsx'
 import MissionTemplates from './MissionTemplates.jsx'
 import NumberInput from './NumberInput.jsx'
 import DeclaredEnums from './DeclaredEnums.jsx'
 import { droneForAircraft, payloadPositionOptions } from './AircraftPicker.jsx'
-import BasesPanel, { FlightExports, ViewshedBox } from './BasesPanel.jsx'
 import {
   CardColumn,
   Drawer,
   DrawerGroup,
-  RthLine,
-  SafetyActions,
-  WpmlVersionField,
   SelectChevron,
-  SubSection,
   selectInput,
   useDrawers,
   useOnSignal,
@@ -82,6 +74,9 @@ import { terrainWaypointCount } from '../mission/blocks.js'
 import { rangeText, tCount } from '../i18n/format.js'
 import { notesSince } from '../data/versionNotes.js'
 import { versionBefore } from '../mission/project.js'
+import BasesCard from './panel/BasesCard.jsx'
+import SummaryCard from './panel/SummaryCard.jsx'
+import { fmtTime } from './panel/shared.jsx'
 
 /** As secções do painel da área, pela ordem do trabalho. */
 const SECTION_IDS = ['missao', 'area', 'voo', 'divisao', 'bases', 'extras', 'resumo']
@@ -106,28 +101,6 @@ function terrainErrorText(res, t) {
   const key = `cp.terrain.err.${res.error}`
   const msg = t(key, { msg: res.detail ?? '' })
   return msg === key ? String(res.error) : msg
-}
-
-/** mm:ss (ou h:mm:ss), o mesmo formato do painel de métricas (M3-U13). */
-function fmtClock(sec) {
-  if (!Number.isFinite(sec)) return '—'
-  const tt = Math.round(sec)
-  const h = Math.floor(tt / 3600)
-  const m = Math.floor((tt % 3600) / 60)
-  const ss = String(tt % 60).padStart(2, '0')
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
-}
-
-/** Duração: «12 min 05 s», ou «17 h 19 min» a partir de uma hora. */
-function fmtTime(s) {
-  if (!Number.isFinite(s)) return '—'
-  const t = Math.round(s)
-  if (t >= 3600) {
-    const h = Math.floor(t / 3600)
-    const min = Math.round((t % 3600) / 60)
-    return min === 60 ? `${h + 1} h 00 min` : `${h} h ${String(min).padStart(2, '0')} min`
-  }
-  return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`
 }
 
 /** As medidas de uns blocos, à dezena: «640–700», ou só uma quando são iguais. */
@@ -2077,82 +2050,26 @@ export default function ControlPanel({
         </Section>
 
         {/* 5. Bases e segurança */}
-        <Section
-          n={5}
-          title={t('cards.bases')}
-          summary={basesSummary}
-          summaryOpen
-          status={basesStatus}
-          testId="card-bases"
-          {...sec('bases')}
-        >
-          {(() => {
-            // a mesma acção, com o mesmo nome, da barra sobre o mapa: o rótulo
-            // curto, e o nome e a dica completos
-            const markRemove = (
-              <>
-                <button
-                  type="button"
-                  onClick={onStartBase}
-                  aria-pressed={mode === 'base'}
-                  aria-label={t('cp.area.markBase')}
-                  title={t('cp.area.markBase')}
-                  className={`${buttonClass('secondary', 'field')} px-2! ${
-                    mode === 'base' ? 'border-sky-400/40! bg-sky-400/15 text-sky-300' : ''
-                  }`}
-                >
-                  {t('cp.area.markBaseShort')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onRemoveBase}
-                  disabled={!hasBase}
-                  aria-label={t('cp.area.removeBase')}
-                  title={t('cp.area.removeBase')}
-                  className={`${buttonClass('secondary', 'field')} px-2!`}
-                >
-                  {t('cp.area.removeBaseShort')}
-                </button>
-              </>
-            )
-            const hint =
-              mode === 'base' ? (
-                <p className="-mt-1 text-xs leading-relaxed text-slate-400">
-                  {t('cp.area.baseHint')}
-                </p>
-              ) : null
-            return basesPanel ? (
-              <BasesPanel
-                {...basesPanel}
-                part="list"
-                actions={markRemove}
-                actionsNote={hint}
-                onShowPreflight={onShowPreflight}
-              />
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-1.5">{markRemove}</div>
-                {hint}
-              </>
-            )
-          })()}
-          {/* as bacias de visão, sozinhas na gaveta, vieram para a secção */}
-          {viewshed && basesPanel?.rows.length > 0 && basesPanel?.hasBlocks && (
-            <ViewshedBox {...viewshed} />
-          )}
-          <SubSection
-            icon={<IconShield className="h-[17px] w-[17px] flex-none text-sky-300" />}
-            title={t('safety.title')}
-            summary={safetySummary}
-            open={boxes.isOpen('seguranca')}
-            onToggle={() => boxes.toggle('seguranca')}
-          >
-            <SafetyActions safety={safety} onChange={setSafety} />
-            <RthLine info={rthInfo} />
-            {/* o namespace WPML do KMZ, por missão como as acções de segurança */}
-            {setWpmlVersion && <WpmlVersionField value={wpmlVersion} onChange={setWpmlVersion} />}
-          </SubSection>
-        </Section>
+        <BasesCard
+          t={t}
+          sec={sec}
+          basesSummary={basesSummary}
+          basesStatus={basesStatus}
+          mode={mode}
+          onStartBase={onStartBase}
+          onRemoveBase={onRemoveBase}
+          hasBase={hasBase}
+          basesPanel={basesPanel}
+          onShowPreflight={onShowPreflight}
+          viewshed={viewshed}
+          safetySummary={safetySummary}
+          boxes={boxes}
+          safety={safety}
+          setSafety={setSafety}
+          rthInfo={rthInfo}
+          wpmlVersion={wpmlVersion}
+          setWpmlVersion={setWpmlVersion}
+        />
 
         {/* 6. Extras */}
         <Section
@@ -2196,176 +2113,27 @@ export default function ControlPanel({
         </Section>
 
         {/* 7. Resumo e exportar */}
-        <Section
-          n={7}
-          title={t('cards.summary')}
-          summary={exportSummary}
-          summaryOpen
-          status={exportStatus}
-          testId="card-resumo"
-          {...sec('resumo')}
-        >
-          <dl data-testid="summary-stats" className="grid grid-cols-2 gap-2">
-            {[
-              {
-                k: t('cards.summary.flights'),
-                v: summary?.flights ? String(summary.flights) : '—',
-                sub:
-                  ops?.bases > 0
-                    ? tCount(t, 'cards.tile.inBases', ops.bases, { n: ops.bases })
-                    : null,
-              },
-              {
-                k: t('cards.tile.total'),
-                v: fmtTime(totalS),
-                sub: Number.isFinite(summary?.timeS)
-                  ? t('cards.tile.inMission', { time: fmtTime(summary.timeS) })
-                  : null,
-                title: t('stats.totalTimeHint'),
-              },
-              {
-                k: t('cards.summary.sets'),
-                v: setsCheck ? String(setsCheck.flights) : '—',
-                sub: setsCheck
-                  ? setsCheck.sets != null
-                    ? `${tCount(t, 'cards.tile.needed', setsCheck.flights, { s: setsCheck.sets })}${rechargedText(t, setsCheck)}`
-                    : tCount(t, 'cards.tile.neededOnly', setsCheck.flights, {})
-                  : null,
-              },
-              {
-                k: t('stats.area'),
-                v: Number.isFinite(summary?.areaHa) ? `${summary.areaHa.toFixed(2)} ha` : '—',
-                sub: Number.isFinite(summary?.photos)
-                  ? tCount(t, 'cards.tile.photos', summary.photos, { n: summary.photos })
-                  : null,
-              },
-            ].map(({ k, v, sub, title }) => (
-              <div
-                key={k}
-                title={title}
-                className="rounded-[9px] border border-slate-800 bg-sunken px-3 py-2.5"
-              >
-                <dt className="text-xs text-slate-400">{k}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-slate-100">{v}</dd>
-                {sub && <dd className="text-xs leading-snug text-slate-400">{sub}</dd>}
-              </div>
-            ))}
-          </dl>
-          {ops?.longest && (
-            <div
-              data-testid="summary-longest"
-              data-tone={ops.level}
-              className="rounded-[9px] border border-slate-800 bg-sunken px-3 py-2.5"
-            >
-              <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
-                <span className="text-slate-300">
-                  {ops.flights > 1 && ops.longest.label
-                    ? t('stats.longestOf', { label: ops.longest.label })
-                    : t('stats.longest')}
-                </span>
-                <span
-                  className={`font-semibold tabular-nums ${
-                    ops.level === 'over'
-                      ? 'text-red-300'
-                      : ops.level === 'near'
-                        ? 'text-amber-300'
-                        : 'text-slate-100'
-                  }`}
-                >
-                  {fmtClock(ops.longest.timeS)}
-                  {ops.usefulS ? (
-                    <span className="font-normal text-slate-400">
-                      {' '}
-                      {t('stats.ofUseful', { u: fmtClock(ops.usefulS) })}
-                    </span>
-                  ) : null}
-                </span>
-              </div>
-              {/* o que o voo gasta fora da rota (trânsito, descolagem e aterragem), #94 */}
-              {ops.longest.routeS > 0 && ops.longest.timeS - ops.longest.routeS >= 1 && (
-                <div
-                  className="mt-0.5 text-right text-[11.5px] tabular-nums text-slate-400"
-                  data-testid="ops-route-only"
-                >
-                  {t('stats.routeOnly', { r: fmtClock(ops.longest.routeS) })}
-                </div>
-              )}
-              {ops.longestFrac != null && (
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className={`h-full rounded-full ${
-                      ops.level === 'over'
-                        ? 'bg-red-400'
-                        : ops.level === 'near'
-                          ? 'bg-amber-400'
-                          : 'bg-sky-400'
-                    }`}
-                    style={{ width: `${Math.min(100, Math.round(ops.longestFrac * 100))}%` }}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-          <BatterySetsNote check={setsCheck} battery={batteryLabel(battery, t)} />
-          {preflightBlockers.length > 0 && (
-            <Notice tone="error" testId="summary-blockers">
-              <p className="font-semibold text-red-200">{t('cards.summary.blocked')}</p>
-              {preflightBlockers.map((txt, i) => (
-                <p key={i} className="mt-1">
-                  {txt}
-                </p>
-              ))}
-              {onShowPreflight && (
-                <button
-                  type="button"
-                  onClick={onShowPreflight}
-                  className={`${buttonClass('secondary', 'sm')} mt-2`}
-                >
-                  {t('cards.summary.seeAll')}
-                </button>
-              )}
-            </Notice>
-          )}
-          {perFlight && <FlightExports {...exportFlights} rows={basesPanel.rows} />}
-          {/* o par do cabeçalho, igual em tudo: o mesmo nome, a mesma dica, o
-              mesmo preflight e o mesmo ficheiro (com vários voos, o ZIP que o
-              cabeçalho escreve: a dica diz qual dos de «Exportar voos» é) */}
-          {onExportMission && (
-            <Button
-              variant="primary"
-              size="lg"
-              data-testid="summary-export-mission"
-              onClick={onExportMission}
-              disabled={!canExportMission}
-              title={exportMissionTitle ?? undefined}
-              icon={<IconDownload className="h-[17px] w-[17px]" />}
-              className="w-full"
-            >
-              {exportMissionLabel}
-            </Button>
-          )}
-          {exportKml && (
-            <Button
-              data-testid="summary-export-area"
-              onClick={exportKml.onExport}
-              disabled={exportKml.disabled}
-              title={exportKml.title}
-              icon={<IconDownload />}
-              size="field"
-              className="w-full"
-            >
-              {exportKml.label}
-            </Button>
-          )}
-          {exportKml?.notes.length > 0 && (
-            <p
-              data-testid="summary-export-area-notes"
-              className="text-xs leading-relaxed text-amber-300"
-            >
-              {exportKml.notes.join(' ')}
-            </p>
-          )}
-        </Section>
+        <SummaryCard
+          t={t}
+          sec={sec}
+          exportSummary={exportSummary}
+          exportStatus={exportStatus}
+          summary={summary}
+          ops={ops}
+          totalS={totalS}
+          setsCheck={setsCheck}
+          battery={battery}
+          preflightBlockers={preflightBlockers}
+          onShowPreflight={onShowPreflight}
+          perFlight={perFlight}
+          exportFlights={exportFlights}
+          basesPanel={basesPanel}
+          onExportMission={onExportMission}
+          canExportMission={canExportMission}
+          exportMissionTitle={exportMissionTitle}
+          exportMissionLabel={exportMissionLabel}
+          exportKml={exportKml}
+        />
       </CardColumn>
 
       {/* ---------------- gavetas («Mais opções ›») ---------------- */}

@@ -3,7 +3,7 @@
  * tem uma acção ou uma razão registada para não ter, os sítios existem nos
  * painéis, e o que muda um parâmetro só se oferece quando se pode fazer.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import DICT from '../../src/i18n.jsx'
 import preflightDict from '../../src/i18n/dict.preflight.js'
@@ -16,6 +16,15 @@ import {
 } from '../../src/mission/preflightActions.js'
 
 const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8')
+// o painel da área e os cartões e gavetas que saíram dele para ficheiros próprios
+const readAreaPanel = () => {
+  const dir = new URL('../../src/components/panel/', import.meta.url)
+  const parts = readdirSync(dir)
+    .filter((f) => f.endsWith('.jsx'))
+    .sort()
+    .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+  return [read('components/ControlPanel.jsx'), ...parts].join('\n')
+}
 const MODES = ['area', 'corridor', 'circular', 'face', 'orbit']
 
 // as mensagens dos itens são `preflight.<código>`; estas são da janela
@@ -52,7 +61,7 @@ describe('tabela de acções do preflight', () => {
 
   test('os sítios existem: o cartão no painel do separador e o nome no dicionário', () => {
     const source = {
-      area: read('components/ControlPanel.jsx'),
+      area: readAreaPanel(),
       corridor: read('components/CorridorPanel.jsx'),
       circular: read('components/CircularPanel.jsx'),
       face: read('components/FacePanel.jsx'),
