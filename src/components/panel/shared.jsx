@@ -21,3 +21,8 @@ export function fmtTime(s) {
   }
   return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`
 }
+
+/** Um rótulo de grupo de controlos (o nome por cima de um controlo segmentado). */
+export const GroupLabel = ({ children }) => (
+  <span className="text-xs text-slate-400">{children}</span>
+)
