@@ -495,7 +495,7 @@ export function legacyUsefulMin(nominalMin, reservePct = 30) {
  * Quantos voos cabem num dia com um tipo de bateria (#177): os conjuntos que se
  * levam mais os que se recarregam nesse dia. null enquanto um dos dois números
  * não estiver na Configuração.
- * @param {Battery} battery
+ * @param {Pick<Battery, 'count'|'recharged'>|null|undefined} battery
  * @returns {number|null}
  */
 export function dayCapacity(battery) {
@@ -509,6 +509,9 @@ export function dayCapacity(battery) {
  * Voos de uma missão contra os conjuntos de baterias da equipa, para o
  * aviso "a missão precisa de 9 voos, tem 6 conjuntos". `sets` é null quando
  * a contagem é desconhecida (e então `short` é false).
+ * Contam os conjuntos da bateria da missão e os dos outros tipos da aeronave
+ * com o mesmo tempo útil ou mais (missionSets): um voo cortado para 25 min
+ * faz-se com um conjunto de 28, e o contrário não.
  * Com os conjuntos recarregados por dia também conhecidos, a régua é a
  * capacidade do dia: `short` quer dizer «não cabe num dia», e vêm
  * `recharged`, `capacity` e `days` (null quando nenhum voo cabe).
@@ -521,7 +524,7 @@ export function dayCapacity(battery) {
 export function flightsVsSets(eq, aircraftId, batteryId, flights) {
   const n = toNumber(flights)
   const f = n === null ? 0 : Math.max(0, Math.ceil(n))
-  const battery = batteryFor(eq, aircraftId, batteryId)
+  const battery = missionSets(eq, aircraftId, batteryId)
   const sets = battery.count ?? null
   const capacity = dayCapacity(battery)
   if (capacity === null) return { flights: f, sets, short: sets !== null && f > sets }
@@ -532,6 +535,33 @@ export function flightsVsSets(eq, aircraftId, batteryId, flights) {
     recharged: battery.recharged ?? null,
     capacity,
     days: capacity > 0 ? Math.max(1, Math.ceil(f / capacity)) : null,
+  }
+}
+
+/**
+ * Os conjuntos com que a missão se pode voar: os da sua bateria e os dos
+ * outros tipos da aeronave com o mesmo tempo útil ou mais, somados. Um tipo
+ * sem contagem não entra; os recarregados de outro tipo só contam com os da
+ * bateria da missão escritos (sem eles não há capacidade do dia).
+ * @param {Equipment|null|undefined} eq
+ * @param {string} aircraftId
+ * @param {string|null|undefined} batteryId
+ * @returns {{count: number|null, recharged: number|null}}
+ */
+export function missionSets(eq, aircraftId, batteryId) {
+  const own = batteryFor(eq, aircraftId, batteryId)
+  const others = aircraftEquipmentFor(eq, aircraftId).batteries.filter(
+    (b) => b !== own && b.count != null && b.usefulMin >= own.usefulMin,
+  )
+  const known = [...(own.count != null ? [own] : []), ...others]
+  if (!known.length) return { count: null, recharged: own.recharged ?? null }
+  return {
+    count: known.reduce((sum, b) => sum + b.count, 0),
+    recharged:
+      own.recharged == null
+        ? null
+        : // sem conjuntos de um tipo não há o que recarregar dele
+          known.reduce((sum, b) => sum + (b.count > 0 ? (b.recharged ?? 0) : 0), 0),
   }
 }
 

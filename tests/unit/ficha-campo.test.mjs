@@ -239,8 +239,15 @@ describe('ficha da rota única com base (área sem blocos, corredor, circular)',
     })
     // a bateria escolhida para a missão, não a por omissão
     const m300 = updateBattery(defaultEquipment(), 'M300RTK', 'TB65', { count: 2 })
+    // (os conjuntos de TB65 também voam uma missão cortada para a TB60; o
+    // contrário não: com o tempo útil mais curto não entram)
     const s = singleRouteSheet(corridorArgs({ equipment: m300, aircraftId: 'M300RTK' }))
-    expect(s.sets.sets).toBeNull()
+    expect(s.sets.sets).toBe(2)
+    const only60 = updateBattery(defaultEquipment(), 'M300RTK', 'TB60', { count: 2 })
+    const short = singleRouteSheet(
+      corridorArgs({ equipment: only60, aircraftId: 'M300RTK', batteryId: 'TB65' }),
+    )
+    expect(short.sets.sets).toBeNull()
     const tb65 = singleRouteSheet(
       corridorArgs({ equipment: m300, aircraftId: 'M300RTK', batteryId: 'TB65' }),
     )

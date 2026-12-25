@@ -399,12 +399,43 @@ describe('equipamento: voos contra conjuntos de baterias', () => {
   test('mais voos que conjuntos: short', () => {
     const eq = defaultEquipment()
     eq.aircraft.M300RTK.batteries[0].count = 6
-    eq.aircraft.M300RTK.batteries[1].count = 12
     expect(flightsVsSets(eq, 'M300RTK', 'TB60', 9)).toEqual({ flights: 9, sets: 6, short: true })
-    expect(flightsVsSets(eq, 'M300RTK', 'TB65', 9)).toEqual({ flights: 9, sets: 12, short: false })
     expect(flightsVsSets(eq, 'M300RTK', 'TB60', 6).short).toBe(false)
     // id em falta usa a bateria por omissão (TB60)
     expect(flightsVsSets(eq, 'M300RTK', undefined, 7).sets).toBe(6)
+  })
+
+  test('contam os conjuntos dos outros tipos com o mesmo tempo útil ou mais', () => {
+    const eq = defaultEquipment()
+    const [tb60, tb65] = eq.aircraft.M300RTK.batteries
+    tb60.count = 3
+    tb65.count = 5
+    // missão cortada para a TB60 (25 min): as TB65 (28 min) também a voam
+    expect(flightsVsSets(eq, 'M300RTK', 'TB60', 8)).toEqual({ flights: 8, sets: 8, short: false })
+    expect(flightsVsSets(eq, 'M300RTK', 'TB60', 9).short).toBe(true)
+    // cortada para a TB65: um voo de 28 min não cabe numa TB60
+    expect(flightsVsSets(eq, 'M300RTK', 'TB65', 6)).toEqual({ flights: 6, sets: 5, short: true })
+    // com o mesmo tempo útil, somam nos dois sentidos
+    tb60.usefulMin = 28
+    expect(flightsVsSets(eq, 'M300RTK', 'TB65', 6).sets).toBe(8)
+    tb60.usefulMin = 25
+    // um tipo sem contagem não entra, e só o outro escrito já dá um número
+    tb60.count = null
+    expect(flightsVsSets(eq, 'M300RTK', 'TB60', 4)).toEqual({ flights: 4, sets: 5, short: false })
+    tb60.count = 3
+    // recarregados: os da bateria da missão mandam; os do outro tipo somam
+    tb60.recharged = 3
+    expect(flightsVsSets(eq, 'M300RTK', 'TB60', 12)).toMatchObject({
+      sets: 8,
+      recharged: 3,
+      capacity: 11,
+      short: true,
+      days: 2,
+    })
+    tb65.recharged = 5
+    expect(flightsVsSets(eq, 'M300RTK', 'TB60', 12)).toMatchObject({ capacity: 16, days: 1 })
+    tb60.recharged = null
+    expect(flightsVsSets(eq, 'M300RTK', 'TB60', 12).capacity).toBeUndefined()
   })
 
   test('voos invalidos ou fraccionarios', () => {
