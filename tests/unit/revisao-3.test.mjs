@@ -82,7 +82,7 @@ describe('#155: controlo, ligação e bateria do levantamento magnético', () =>
       )
     }
   })
-  it('numa área estreita com linhas em diagonal, os voos ficam ligados', () => {
+  it('numa área estreita com linhas em diagonal, nenhum voo repete linhas de outra faixa', () => {
     for (const [w, len, angle, sp, altitude] of [
       [150, 1500, 30, 100, 80],
       [150, 2500, 0, 25, 30],
@@ -91,7 +91,13 @@ describe('#155: controlo, ligação e bateria do levantamento magnético', () =>
       const area = turn(rect(len, w), 15)
       const o = { battery: 28, params: { altitude, manualSpacing: sp, angle } }
       const m = survey(area, o)
-      expect(flightGroups(table(m))).toHaveLength(1)
+      // nada liga as faixas (o preflight avisa), e cada voo fica na sua
+      expect(flightGroups(table(m)).length).toBeGreaterThan(1)
+      const { lines, strips } = m.planOk
+      for (const b of m.blocks) {
+        const own = new Set(strips[b.strip - 1].lines.map((i) => lines[i]))
+        expect(b.lines.slice(0, b.controlFrom).every((s) => own.has(s))).toBe(true)
+      }
       // a linha repetida não conta duas vezes na área
       const alone = survey(area, { ...o, params: { ...o.params, magOverlapLines: 0 } })
       const ha = (q) => q.blocks.reduce((s, b) => s + b.areaHa, 0)
@@ -106,7 +112,7 @@ describe('#155: controlo, ligação e bateria do levantamento magnético', () =>
     })
     expect(flightGroups(table(m)).length).toBeGreaterThan(1)
   })
-  it('um voo único cortado com a linha de referência cabe na bateria', () => {
+  it('um voo único com o controlo cortado cabe na bateria', () => {
     let clipped = 0
     for (const [pts, sp, speed, angle] of [
       [rect(600, 400), 50, 8, 70],
@@ -118,12 +124,11 @@ describe('#155: controlo, ligação e bateria do levantamento magnético', () =>
         manualSpacing: sp,
         speed,
         angle,
-        magReferenceLine: true,
         magControlEvery: 8,
       }
       const time = (m) => flightOwnS(m.blocks[0]) + m.blocks[0].selfTransitS
       const whole = time(survey(pts, { battery: 300, split: { mode: 'lines' }, params }))
-      for (const f of [0.99, 0.98, 0.97, 0.96, 0.95, 0.94, 0.93, 0.92, 0.91]) {
+      for (const f of [0.995, 0.99, 0.985, 0.98, 0.975, 0.97, 0.965, 0.96, 0.95, 0.94]) {
         const m = survey(pts, { battery: (whole * f) / 60, split: { mode: 'lines' }, params })
         if (!m.blocks[0].clipped) continue
         clipped += 1

@@ -649,7 +649,7 @@
           "minimum": 0
         },
         "magReferenceLine": {
-          "description": "Magnetometro: uma linha de referencia voada em todos os voos (divisao por linhas).",
+          "description": "Legado (projectos anteriores): linha de referencia voada em todos os voos. Ja nao se voa; ao abrir, ignora-se.",
           "type": "boolean"
         },
         "magMargin": {

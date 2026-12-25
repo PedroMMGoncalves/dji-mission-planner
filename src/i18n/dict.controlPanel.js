@@ -719,14 +719,6 @@ export default {
     pt: 'Troços curtos a mais, entre as linhas de controlo, para as linhas curtas dos cantos da área ficarem com dois cruzamentos. Desligado, as linhas de controlo ficam todas à mesma distância, e o preflight diz quantas linhas ficam sem os dois cruzamentos.',
     en: 'Extra short stretches, between the control lines, so the short lines at the corners of the area get two crossings. Turned off, the control lines are all the same distance apart, and the preflight says how many lines are left without the two crossings.',
   },
-  'cp.mag.referenceLine': {
-    pt: 'Linha de referência em todos os voos',
-    en: 'Reference line in every flight',
-  },
-  'cp.mag.referenceHint': {
-    pt: 'A mesma linha, no mesmo sentido, no fim de cada voo: mede a diferença de nível entre voos e entre dias. É a linha de controlo central, inteira, ou, sem elas, a linha do meio; numa área grande obriga cada voo a ir até ela. Só na divisão por «Linhas»: por «Blocos» cada voo fica no seu bloco.',
-    en: 'The same line, in the same direction, at the end of each flight: it measures the level difference between flights and days. It is the whole central control line or, without them, the middle line; in a large area every flight has to travel to it. Only in the split by "Lines": by "Blocks" each flight stays in its block.',
-  },
   'cp.mag.reciprocal': {
     pt: 'Linhas nos dois sentidos',
     en: 'Lines in both directions',

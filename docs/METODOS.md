@@ -2457,7 +2457,7 @@ testados na fronteira em `tests/unit/preflight-limiares.test.mjs` (M3-T5).
 Revisão da Geofísica (#138, #139). A rota verificada de uma missão dividida
 é a dos voos, um a seguir ao outro, com ou sem bases (`activeRoute`): sem
 bases verificava-se o plano por dividir, que não tem os troços de controlo
-de cada voo, a linha de referência nem a sobreposição. Verificações novas:
+de cada voo nem a sobreposição. Verificações novas:
 
 - `transit-holes`: relevo em falta entre a base e a rota. Bloqueio, ou
   aviso com a base já fora do relevo.
@@ -2563,7 +2563,8 @@ troços de voos vizinhos depende da linha de sobreposição, que os dois
 cruzam. Por isso ela vem ligada (uma linha, #142), e o preflight verifica a
 ligação que existe de facto (`flightGroups`): dois voos ligam-se quando
 voam uma linha em comum ou quando o controlo de um cruza uma linha do
-outro, e há aviso quando sobra mais de um grupo. Sem sobreposição, 1 km² em
+outro, e há aviso quando sobra mais de um grupo (também entre faixas, na
+divisão por «Blocos»). Sem sobreposição, 1 km² em
 três voos dava três grupos; com ela, um só em todos os casos corridos.
 
 **O que é um troço de controlo válido.** O programa de processamento corta
@@ -2621,8 +2622,8 @@ tempo útil (#117). A margem em metros é repartida pelas células do bordo
 (`cellsWithMargin`): cada uma leva a parte da margem que lhe fica
 encostada, das células mais pequenas para as maiores, e a régua das
 faixas é a da área alargada, como no plano único (#119). Na divisão, um voo fecha quando
-o tempo assim calculado para as suas linhas, os seus troços de controlo e
-a linha de referência deixa de caber; as linhas repetidas do voo anterior
+o tempo assim calculado para as suas linhas e os seus troços de controlo
+deixa de caber; as linhas repetidas do voo anterior
 só entram se couberem com a primeira linha nova. Um voo precisa de duas
 linhas para ter troços de controlo. Quando duas linhas com todos os troços
 não cabem (linhas compridas), o voo leva menos troços, os que cruzam mais
@@ -2684,12 +2685,11 @@ ligada, 1, à custa de dois troços de 140 e 200 m ao lado das colunas.
 
 **Voos.** Na divisão por «Linhas», a sobreposição repete no início de cada
 voo as últimas $k$ linhas do anterior (nunca entre linhas e linhas de
-controlo). A linha de referência é a linha de controlo que cruza mais
-linhas (a mais central, em caso de empate), ou a linha do meio quando não
-há linhas de controlo; entra inteira no fim de cada voo, sempre no sentido
-do plano, e o voo não leva também o troço cortado dessa linha. Na tabela
-das linhas é uma linha de controlo em todos os voos. Com um só voo não se
-acrescenta.
+controlo). Nada mais se repete. Houve uma linha de referência, a linha de
+controlo central voada inteira no fim de cada voo; deixou de existir, em
+qualquer divisão, porque levava os voos para lá do alcance visual (até
+1058 m de raio, para 1000 m). Um projecto antigo que a peça abre, e o valor
+ignora-se.
 
 **Divisão em blocos (#134).** Numa área grande, voos de linhas inteiras
 afastam a aeronave da base para lá do alcance visual. A divisão por
@@ -2753,10 +2753,7 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
 - *Voos.* Em cada faixa, a divisão por tempo útil corre sobre o plano da
   faixa: os seus pedaços, as linhas de controlo que cruzam duas ou mais
   delas e, na primeira, o voo de calibração. A sobreposição entre voos
-  fica dentro da faixa. A linha de referência não se voa nos blocos: era a
-  coluna de controlo mais comprida da faixa, inteira, em todos os voos, e
-  levava cada voo para fora do seu bloco (num octógono de 2 × 1,9 km, até
-  1,5 km do centro do voo, contra 570 m sem ela); os voos ligam-se pela
+  fica dentro da faixa: um voo só leva linhas da sua. Os voos ligam-se pela
   linha repetida e pelas colunas dos limites. O corte guloso enchia os voos pela ordem e deixava
   o último com o que sobrava (duas linhas, num voo de 9 min); com o mesmo
   número de voos, procura-se o tempo útil mais curto que ainda o dá
@@ -2768,9 +2765,11 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   ficam a menos de 30 % uns dos outros.
 - *Faixas sem nada em comum (#155).* Numa área estreita com as linhas em
   diagonal, cada linha cabe inteira numa faixa e o limite não corta nenhuma.
-  A faixa de depois repete a linha da outra mais próxima da sua primeira ou
-  última (`missingLink`), com a sobreposição entre voos ligada. Cada linha
-  experimenta-se uma vez por faixa, e só fica se ligar voos (#199).
+  Nenhum controlo é comum às duas, e as faixas ficam por ligar no
+  nivelamento: o preflight avisa (`mag-flights-unlinked`). Antes, a faixa de
+  depois repetia uma linha da outra, que podia estar a centenas de metros
+  (até 812 m para fora do bloco, numa área em U): cada voo fica no seu
+  bloco, mesmo à custa da ligação.
 - *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
   útil, como por «Linhas».
 

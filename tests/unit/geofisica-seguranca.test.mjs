@@ -31,7 +31,7 @@ const mission = (ring, extra = {}) =>
 const codes = (items) => items.map((i) => `${i.level}:${i.code}`)
 
 describe('#138: a rota verificada é a dos voos, também sem bases', () => {
-  const m = mission(rect(0, 0, 2000, 1500), { params: { magReferenceLine: true } })
+  const m = mission(rect(0, 0, 2000, 1500))
   const terrain = { elevationAt: () => 100, resolutionM: 10 }
   const terrainResult = planTerrainFollow(terrain, m.planOk, {
     blocks: m.blocks,

@@ -173,9 +173,8 @@ describe('#199: menores da revisão da divisão', () => {
     for (const b of over) expect(b.lines).toHaveLength(1)
   })
 
-  test('a ligação entre faixas só repete uma linha se ela ligar voos', () => {
-    // a primeira faixa cabe num voo; nas outras, cada linha enche um voo e
-    // nenhuma repetição as liga todas
+  test('faixas sem nada em comum não repetem linhas umas das outras', () => {
+    // a primeira faixa cabe num voo; nas outras, cada linha enche um voo
     const lines = []
     const strips = [
       [0, 200],
@@ -202,10 +201,11 @@ describe('#199: menores da revisão da divisão', () => {
         },
       )
     const flown = (blocks) => blocks.map((b) => b.lines.map((l) => lines.indexOf(l)))
-    // antes: mais três voos, só com linhas repetidas, e duas vezes a mesma
     expect(flown(cut(7))).toEqual([[0, 1, 2], [3], [4], [5], [6], [7], [8], [9], [10], [11]])
-    // com bateria para isso, a segunda faixa repete a linha que a liga à primeira
-    expect(flown(cut(10))[1]).toEqual([0, 3])
+    // nem com bateria para isso: a linha da outra faixa levava o voo para fora
+    // do seu bloco
+    const strip = (i) => Math.floor(i / 3)
+    for (const f of flown(cut(10))) expect(new Set(f.map(strip)).size).toBe(1)
   })
 
   test('o corte conta o trânsito da base que fica com o voo', () => {

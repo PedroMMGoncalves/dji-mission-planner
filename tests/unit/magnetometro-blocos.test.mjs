@@ -8,7 +8,7 @@
  * fica coberta pelos seus pedaços, que nenhum voo mistura faixas, que as
  * linhas de controlo dos limites se voam dos dois lados, que cada linha tem
  * dois cruzamentos, que os voos de uma faixa ficam parecidos e cabem na
- * bateria, a calibração no primeiro voo e a linha de referência por faixa.
+ * bateria e a calibração no primeiro voo.
  *
  * O que NÃO se verifica: o voo, nem o nivelamento com dados reais.
  */
@@ -188,7 +188,6 @@ describe('o que se repete entre voos', () => {
         magCalPlaced: true,
         magCalLon: em(-300, -300)[0],
         magCalLat: em(-300, -300)[1],
-        magReferenceLine: true,
         magOverlapLines: 1,
       },
     })
@@ -209,20 +208,17 @@ describe('o que se repete entre voos', () => {
     expect(rows.some((x) => x.type === 'repeat')).toBe(true)
   })
 
-  test('a linha de referência não se voa nos blocos: os voos ficam no seu bloco', () => {
-    const segs = (r) => r.blocks.map((b) => b.lines.map((s) => s.flat().map((v) => v.toFixed(7))))
-    const off = survey({ params: { magReferenceLine: false } })
-    const on = survey({ params: { magReferenceLine: true } })
-    expect(off.blocks.length).toBeGreaterThan(2)
-    expect(segs(on)).toEqual(segs(off))
-    // nenhum troço de controlo passa das linhas do voo: o mais comprido cruza
-    // as linhas do voo, com a margem e o prolongamento, e não a faixa inteira
-    const o = on.params.overshoot
-    for (const b of on.blocks) {
+  test('nenhum troço de controlo passa das linhas do voo: os voos ficam no seu bloco', () => {
+    const r = survey()
+    expect(r.blocks.length).toBeGreaterThan(2)
+    // o mais comprido cruza as linhas do voo, com a margem e o prolongamento,
+    // e não a faixa inteira
+    const o = r.params.overshoot
+    for (const b of r.blocks) {
       const own = b.lines.slice(0, b.controlFrom).length
       for (const s of b.lines.slice(b.controlFrom))
         expect(shortDistM(s[0], s[1])).toBeLessThanOrEqual(
-          Math.max(100, (own - 1) * on.spacingM + 22) + 2 * o + 1,
+          Math.max(100, (own - 1) * r.spacingM + 22) + 2 * o + 1,
         )
     }
   })

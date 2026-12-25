@@ -471,8 +471,8 @@ export default {
     en: '{n} of {total} lines without two valid crossings with control lines, 30 m or more apart: one crossing cannot estimate drift along the line, and with none the line is not levelled. They are lines with less than 100 m of useful length, which processing rejects, lines with no neighbour alongside, or lines of a flight that carries only one.',
   },
   'preflight.mag-flights-unlinked': {
-    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum entre eles: não há como medir a diferença de nível entre grupos. Ligue a sobreposição de uma linha entre voos (blocos ou linhas); a linha de referência também liga, mas gasta mais bateria.',
-    en: 'The {n} flights fall into {groups} groups with no crossing or line in common between them: the level difference between groups cannot be measured. Turn on a one-line overlap between flights (blocks or lines); the reference line also links them, but uses more battery.',
+    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Ligue a sobreposição de uma linha entre voos. Se já estiver ligada, há faixas sem nenhuma linha de controlo em comum (cada voo só repete linhas da sua faixa): acrescente linhas de controlo ou mude a direcção das linhas.',
+    en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. Turn on a one-line overlap between flights. If it is already on, some strips share no control line (each flight only repeats lines of its own strip): add control lines or change the line direction.',
   },
   'preflight.mag-coarse-terrain': {
     pt: 'Voo a {h} m com o relevo global, de cerca de 30 m de resolução: abaixo de {min} m, o erro do modelo e o que ele não tem (árvores, postes, linhas eléctricas) são da ordem da altura de voo. Importe um MDS local, que tem o que está acima do chão.',

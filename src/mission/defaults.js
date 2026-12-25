@@ -57,7 +57,6 @@ export const DEFAULT_PARAMS = {
   // linhas repetidas entre voos vizinhos: uma, para os voos do mesmo bloco
   // ficarem ligados no nivelamento (#142)
   magOverlapLines: 1,
-  magReferenceLine: false, // uma linha de referência voada em todos os voos
   magReciprocal: false, // duas linhas voadas também ao contrário (#147)
   magMargin: false, // margem à volta da área de interesse
   magMarginM: 100,

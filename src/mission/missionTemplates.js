@@ -106,7 +106,6 @@ export const GEO_PARAMS = [
   'magControlEvery',
   'magCornerControl',
   'magOverlapLines',
-  'magReferenceLine',
   'magReciprocal',
   'magMargin',
   'magMarginM',

@@ -25,7 +25,7 @@ import { flownStats } from './reliefTimes.js'
  *   split: {mode: string, maxAreaHa?: number, reservePct?: number},
  *   batteryMin?: number, speed?: number, spacingM?: number, basePoint?: number[]|null,
  *   waypointStops?: string, overshootM?: number, lineChangeS?: number|null,
- *   overheadS?: number, overlapLines?: number, referenceLine?: number|null,
+ *   overheadS?: number, overlapLines?: number,
  *   tiePerBlock?: boolean, basePoints?: number[][]|null, baseRadiusM?: number,
  *   baseZones?: Array<{point: number[], radiusM: number}>, reliefRoute?: any}} opts `lineChangeS` e `overheadS`: o modelo de tempo
  *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
@@ -50,7 +50,6 @@ export function planBlocks(
     overheadS = 0,
     // repetições entre voos (splitIntoBlocks), só no corte por linhas
     overlapLines = 0,
-    referenceLine = null,
     tiePerBlock = false,
     basePoints = null,
     // raio da zona de descolagem (o trânsito do pior ponto dela)
@@ -105,7 +104,6 @@ export function planBlocks(
       waypointStops,
       overshootM,
       overlapLines,
-      referenceLine,
       tiePerBlock,
       basePoints,
       baseRadiusM,
@@ -140,9 +138,7 @@ export function planBlocks(
           lineChangeS,
           maxAreaHa: split.maxAreaHa,
           basePoint,
-          ...(lines
-            ? { overlapLines, referenceLine, tiePerBlock, basePoints, baseRadiusM, baseZones }
-            : {}),
+          ...(lines ? { overlapLines, tiePerBlock, basePoints, baseRadiusM, baseZones } : {}),
         })
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir

@@ -22,7 +22,7 @@ Na «Geofísica», os [«Primeiros passos»](missao-de-area.md#o-guia-primeiros-
 
 ## 1. Desenhar o levantamento
 
-O cartão 3 começa pelo objectivo e propõe a altura e o espaçamento. Uma missão normal planeia-se sem sair dele; a gaveta («Linhas de controlo, margem e tempos», no fundo do cartão) tem os ajustes: direcção das estruturas, linhas de controlo, sobreposição, linha de referência, linhas nos dois sentidos, margem, medidas da calibração e tempos.
+O cartão 3 começa pelo objectivo e propõe a altura e o espaçamento. Uma missão normal planeia-se sem sair dele; a gaveta («Linhas de controlo, margem e tempos», no fundo do cartão) tem os ajustes: direcção das estruturas, linhas de controlo, sobreposição, linhas nos dois sentidos, margem, medidas da calibração e tempos.
 
 1. Escolha o «Objectivo»: «Mapa», «Derivadas e tilt» ou «Modelação». Cada um pede linhas mais apertadas do que o anterior.
 2. Indique a «Fonte mais pequena» que quer detectar, em metros.
@@ -48,13 +48,12 @@ Ao entrar na «Geofísica», o cartão 4 passa para o modo «Blocos». A área �
 - Os limites das faixas ficam sobre linhas de controlo, e essa linha voa-se nas duas faixas: é ela que liga as faixas no nivelamento. Quando as linhas de controlo que já existem não servem, cada limite leva uma sua. As faixas das pontas podem sair diferentes das do meio.
 - Os voos de cada faixa saem parecidos: o último não fica com o que sobra.
 
-O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. As três opções seguintes funcionam nos modos «Blocos» e «Linhas».
+O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. As duas opções seguintes funcionam nos modos «Blocos» e «Linhas».
 
 - **Troços de controlo por voo.** Cada voo voa, no fim, o troço de cada linha de controlo que cruza as suas linhas. Não é preciso voltar aos blocos já voados.
-- «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior, dentro da mesma faixa. Vem ligada, com uma linha: sem ela, voos lado a lado não têm nada em comum e não se consegue acertar o nível entre eles. O preflight avisa se houver voos soltos. Uma ou duas linhas é a regra prática, por testar em dados reais.
-- «Linha de referência em todos os voos»: a mesma linha, no mesmo sentido, no fim de cada voo. Mede a diferença de nível entre voos e entre dias, mas gasta mais bateria do que a sobreposição. Nos «Blocos» há uma por faixa.
+- «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior, dentro da mesma faixa. Vem ligada, com uma linha: sem ela, voos lado a lado não têm nada em comum e não se consegue acertar o nível entre eles. O preflight avisa se houver voos soltos, ou faixas sem nada em comum: numa área estreita com as linhas em diagonal, nenhuma linha passa de uma faixa para a outra, e cada voo fica no seu bloco em vez de ir buscar uma linha à faixa vizinha. Uma ou duas linhas é a regra prática, por testar em dados reais.
 
-O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado leva as suas linhas de controlo e o seu tempo de descolagem. Nesse modo a sobreposição, a linha de referência e o voo de calibração não entram, e o preflight avisa.
+O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado leva as suas linhas de controlo e o seu tempo de descolagem. Nesse modo a sobreposição e o voo de calibração não entram, e o preflight avisa.
 
 ## 4. Margem e zonas de exclusão
 

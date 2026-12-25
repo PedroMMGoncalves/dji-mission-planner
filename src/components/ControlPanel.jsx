@@ -791,7 +791,6 @@ export default function ControlPanel({
         bufferM={bufferM}
         buffer={buffer}
         blockSizes={blockSizes}
-        split={split}
         onExportCalibration={onExportCalibration}
         exportBlocked={exportBlocked}
         onExportLineTable={onExportLineTable}
