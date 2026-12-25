@@ -4,42 +4,28 @@ import { useRef, useState } from 'react'
 import {
   AIRCRAFT,
   PAYLOADS,
-  aircraftLabel,
-  aircraftOfKind,
   aircraftShortLabel,
   customEnumsStatus,
   isGeophysical,
-  payloadDesc,
   payloadLabel,
   payloadPair,
-  payloadPositionFor,
   payloadsOfKind,
-  withPayloadPosition,
 } from '../data/drones.js'
 import { useLang, useT } from '../i18n.jsx'
 import {
   IconBlocked,
   IconChart,
   IconCheck,
-  IconChevronDown,
-  IconChevronRight,
-  IconClose,
-  IconDownload,
   IconFolder,
   IconGear,
   IconMountain,
-  IconRings,
-  IconTarget,
   IconTrash,
   IconWarning,
 } from './Icons.jsx'
 import { MAX_SLACK_PCT } from '../mission/batteryBlocks.js'
 import SplitBatteries from './SplitBatteries.jsx'
 import LidarDensity from './LidarDensity.jsx'
-import MissionTemplates from './MissionTemplates.jsx'
 import NumberInput from './NumberInput.jsx'
-import DeclaredEnums from './DeclaredEnums.jsx'
-import { droneForAircraft, payloadPositionOptions } from './AircraftPicker.jsx'
 import {
   CardColumn,
   Drawer,
@@ -72,9 +58,11 @@ import {
 } from '../mission/magnetometer.js'
 import { terrainWaypointCount } from '../mission/blocks.js'
 import { rangeText, tCount } from '../i18n/format.js'
-import { notesSince } from '../data/versionNotes.js'
-import { versionBefore } from '../mission/project.js'
 import BasesCard from './panel/BasesCard.jsx'
+import ExtrasCard from './panel/ExtrasCard.jsx'
+import ExtrasDrawer from './panel/ExtrasDrawer.jsx'
+import MissionCard from './panel/MissionCard.jsx'
+import MissionDrawer from './panel/MissionDrawer.jsx'
 import SummaryCard from './panel/SummaryCard.jsx'
 import { fmtTime } from './panel/shared.jsx'
 
@@ -159,32 +147,6 @@ function MosaicOrientation({ split, setSplitParam, tileOrientation }) {
         </Field>
       )}
     </div>
-  )
-}
-
-/**
- * Botão dos Extras que abre a gaveta numa das suas partes (os GCP, os pontos
- * de inspecção): o nome, o estado à direita e a seta.
- */
-function ExtrasButton({ icon, label, value, expanded, onToggle, testId }) {
-  return (
-    <button
-      type="button"
-      data-testid={testId}
-      aria-expanded={expanded}
-      aria-controls="drawer-extras"
-      onClick={onToggle}
-      className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-2.5 text-left text-[13px] font-medium transition-colors ${
-        expanded
-          ? 'border-[#2C4A68] bg-[#0F2438] text-sky-100'
-          : 'border-slate-800 bg-sunken text-slate-100 hover:bg-raised'
-      }`}
-    >
-      {icon}
-      <span className="min-w-0 flex-1">{label}</span>
-      <span className="text-xs font-normal text-slate-400">{value}</span>
-      <IconChevronRight className="h-3.5 w-3.5 flex-none text-slate-400" />
-    </button>
   )
 }
 
@@ -666,332 +628,40 @@ export default function ControlPanel({
         testId="area-panel"
       >
         {/* 1. Missão */}
-        <Section
-          n={1}
-          title={t('cards.mission')}
-          summary={missionSummary}
-          summaryOpen
-          testId="card-missao"
-          {...sec('missao')}
-          more={isCustom ? more('missao', t('cards.moreAircraft')) : null}
-        >
-          <Field
-            label={t('cards.missionName')}
-            help={
-              <>
-                {t('cp.mission.nameHintA')} (<span className="font-mono">.kml</span> /{' '}
-                <span className="font-mono">.kmz</span>) {t('cp.mission.nameHintB')}
-              </>
-            }
-          >
-            <input
-              type="text"
-              className={fieldInput}
-              value={missionName}
-              onChange={(e) => setMissionName(e.target.value)}
-              placeholder={t('cp.mission.namePlaceholder')}
-            />
-          </Field>
-          <Help about={t('cards.project')} text={t('cp.mission.autosave')}>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onProjectExport}
-                title={t('cp.mission.saveTitle')}
-                className={`${buttonClass('secondary', 'md')} px-2!`}
-              >
-                {t('cp.mission.save')}
-              </button>
-              <button
-                type="button"
-                onClick={() => projectFileRef.current?.click()}
-                title={t('cp.mission.openTitle')}
-                className={`${buttonClass('secondary', 'md')} px-2!`}
-              >
-                {t('cp.mission.open')}
-              </button>
-              <input
-                ref={projectFileRef}
-                type="file"
-                accept=".json"
-                className="hidden"
-                onChange={(e) => {
-                  onProjectImport(e.target.files?.[0])
-                  e.target.value = ''
-                }}
-              />
-            </div>
-          </Help>
-          {choicesNote && (
-            <div data-testid="project-choices-note" className={`${SMALL} ${BOX.warn}`}>
-              <p>{t('cards.choicesNote')}</p>
-              <button
-                type="button"
-                onClick={onDismissChoicesNote}
-                className={`${buttonClass('secondary', 'sm')} mt-2`}
-              >
-                {t('cards.versionNoteClose')}
-              </button>
-            </div>
-          )}
-          {projectVersion && (
-            <div data-testid="project-version-note" className={`${SMALL} ${BOX.warn}`}>
-              <p className="font-semibold text-amber-300">
-                {projectVersion.saved
-                  ? t('cards.versionNote', { v: projectVersion.saved, now: projectVersion.now })
-                  : t('cards.versionNoteOld', { now: projectVersion.now })}
-              </p>
-              <ul className="mt-1 list-disc pl-4">
-                {notesSince(projectVersion.saved, versionBefore).flatMap((n) =>
-                  (lang === 'en' ? n.en : n.pt).map((txt, i) => (
-                    <li key={`${n.version}-${i}`}>{txt}</li>
-                  )),
-                )}
-              </ul>
-              <p className="mt-1">{t('cards.versionNoteHint')}</p>
-              {onDismissVersionNote && (
-                <button
-                  type="button"
-                  onClick={onDismissVersionNote}
-                  className={`${buttonClass('secondary', 'sm')} mt-2`}
-                >
-                  {t('cards.versionNoteClose')}
-                </button>
-              )}
-            </div>
-          )}
-          {projectError && (
-            <Notice tone="error" testId="project-error">
-              {errorText(projectError, t)}
-            </Notice>
-          )}
-          <MissionTemplates templates={templates} />
-          <div className="border-t border-slate-800" />
-          <Field label={t('cards.aircraft')} unit={<SelectChevron />}>
-            <select
-              className={selectInput}
-              value={drone.aircraftId}
-              // keep the payload when the new aircraft also mounts it
-              onChange={(e) => setDrone(droneForAircraft(drone, e.target.value))}
-            >
-              {aircraftOfKind(geo).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {aircraftLabel(a, t)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {/* na «Geofísica» o sensor fica sempre à vista, mesmo sendo o único */}
-          {(kindPayloads.length > 1 || geo) && (
-            <Field label={t('cp.drone.payload')} unit={<SelectChevron />}>
-              <select
-                className={selectInput}
-                value={drone.payloadId}
-                data-testid="area-payload"
-                onChange={(e) => setDrone({ ...drone, payloadId: e.target.value })}
-              >
-                {kindPayloads.map((pid) => (
-                  <option key={pid} value={pid}>
-                    {payloadLabel(PAYLOADS[pid], t)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-          {/* o suporte onde o payload está montado: só com mais do que um (M300, própria) */}
-          {aircraft.payloadPositions.length > 1 && (
-            <Field
-              label={t('cp.drone.position')}
-              unit={<SelectChevron />}
-              hint={t('cp.drone.positionHint')}
-            >
-              <select
-                className={selectInput}
-                data-testid="payload-position"
-                value={String(payloadPositionFor(aircraft, drone.payloadPositionIndex))}
-                onChange={(e) => setDrone(withPayloadPosition(drone, Number(e.target.value)))}
-              >
-                {payloadPositionOptions(aircraft, t)}
-              </select>
-            </Field>
-          )}
-          {payload.type === 'camera' && (
-            <p className="-mt-1 text-xs leading-relaxed text-slate-400">
-              {t('cp.drone.specs', {
-                camera: payloadDesc(payload, t),
-                w: payload.sensorWidth,
-                h: payload.sensorHeight,
-                focal: payload.focalLength,
-                payload: payload.payloadLabel,
-              })}
-            </p>
-          )}
-          {payload.type === 'lidar' && (
-            <>
-              <p className="-mt-1 text-xs leading-relaxed text-slate-400">
-                {t('cp.drone.lidarSpecs', {
-                  desc: payloadDesc(payload, t),
-                  fov: payload.fov,
-                  agl: payload.maxAglM ?? '—',
-                })}
-              </p>
-              {/* o FOV de trabalho, sozinho na gaveta, veio para a secção */}
-              <div className="flex items-start gap-3">
-                <Field
-                  label={t('cp.drone.effectiveFov')}
-                  unit="°"
-                  help={t('cp.drone.effectiveFovHint')}
-                  className="flex-1"
-                >
-                  <NumberInput
-                    className={fieldInput}
-                    value={effectiveFov ?? payload.fov}
-                    min={5}
-                    max={payload.fov}
-                    step={0.1}
-                    onChange={onEffectiveFov}
-                  />
-                </Field>
-                {effectiveFov != null && (
-                  <Button
-                    onClick={() => onEffectiveFov(payload.fov)}
-                    title={t('cp.drone.effectiveFovResetTitle', { fov: payload.fov })}
-                    size="field"
-                    className="mt-[22px]"
-                  >
-                    {t('cp.drone.effectiveFovReset')}
-                  </Button>
-                )}
-              </div>
-            </>
-          )}
-          {acquisition && onAcquisition && (
-            <div
-              className="grid grid-cols-2 items-end gap-x-3 gap-y-3"
-              data-testid="lidar-acquisition"
-            >
-              <Field label={t('cp.acq.rate')} unit={<SelectChevron />}>
-                <select
-                  className={selectInput}
-                  data-testid="acq-rate"
-                  value={String(acquisition.rateKhz)}
-                  onChange={(e) => onAcquisition({ rateKhz: Number(e.target.value) })}
-                >
-                  {payload.acquisition.rates.map((r) => (
-                    <option key={r.khz} value={r.khz}>
-                      {t('cp.acq.rateOption', { khz: r.khz, agl: r.maxAglM })}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t('cp.acq.returns')} unit={<SelectChevron />}>
-                <select
-                  className={selectInput}
-                  data-testid="acq-returns"
-                  value={String(acquisition.returns)}
-                  onChange={(e) => onAcquisition({ returns: Number(e.target.value) })}
-                >
-                  {acquisition.returnsAllowed.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t('cp.acq.scan')} unit={<SelectChevron />}>
-                <select
-                  className={selectInput}
-                  value={acquisition.scanMode}
-                  onChange={(e) => onAcquisition({ scanMode: e.target.value })}
-                >
-                  {payload.acquisition.scanModes.map((m) => (
-                    <option key={m} value={m}>
-                      {t(`cp.acq.scan.${m}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t('cp.acq.photo')} unit={<SelectChevron />}>
-                <select
-                  className={selectInput}
-                  value={acquisition.photoSize}
-                  onChange={(e) => onAcquisition({ photoSize: e.target.value })}
-                >
-                  {payload.acquisition.photoSizes.map((m) => (
-                    <option key={m} value={m}>
-                      {t(`cp.acq.photo.${m}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <div className="col-span-2">
-                <Switch
-                  label={t('cp.acq.imu')}
-                  checked={acquisition.imuCalibration}
-                  onChange={(on) => onAcquisition({ imuCalibration: on })}
-                />
-              </div>
-              <Help about={t('cp.acq.title')} text={t('cp.acq.help')} className="col-span-2 -mt-1">
-                <p className="text-xs leading-relaxed text-slate-300">
-                  {t('cp.acq.hint', { agl: acquisition.maxAglM })}
-                </p>
-              </Help>
-            </div>
-          )}
-          {isMag && (
-            <p className="-mt-1 text-xs leading-relaxed text-slate-400" data-testid="mag-specs">
-              {t('cp.mag.specs', { desc: payloadDesc(payload, t) })}{' '}
-              {pair.standIn &&
-                t(pair.flown ? 'cp.mag.standInFlown' : 'cp.mag.standInUnflown', {
-                  standIn: pair.standIn,
-                })}
-            </p>
-          )}
-          {pair.blocked && (
-            <Notice tone="error" testId="pair-blocked">
-              {t('preflight.pair-blocked', {
-                aircraft: aircraftLabel(aircraft, t),
-                payload: payloadLabel(payload, t),
-              })}
-            </Notice>
-          )}
-          <Switch
-            label={t('cp.drone.rtk')}
-            help={t('cp.drone.rtkHint')}
-            checked={drone.rtk === true}
-            onChange={(on) => setDrone({ ...drone, rtk: on })}
-          />
-          {presets?.length > 0 &&
-            (() => {
-              const activeId =
-                presets.find((p) => Object.entries(p.values).every(([k, v]) => params[k] === v))
-                  ?.id ?? ''
-              const chosen = presets.find((p) => p.id === activeId)
-              return (
-                <Field
-                  label={t('cp.preset.label')}
-                  unit={<SelectChevron />}
-                  helpAlign="top"
-                  help={chosen ? (chosen.desc[lang] ?? chosen.desc.pt) : t('cp.preset.hint')}
-                >
-                  <select
-                    className={selectInput}
-                    value={activeId}
-                    onChange={(e) => {
-                      if (e.target.value) onApplyPreset(e.target.value)
-                    }}
-                  >
-                    <option value="">{t('cp.preset.custom')}</option>
-                    {presets.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name[lang] ?? p.name.pt}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              )
-            })()}
-        </Section>
+        <MissionCard
+          t={t}
+          lang={lang}
+          sec={sec}
+          missionSummary={missionSummary}
+          isCustom={isCustom}
+          more={more}
+          missionName={missionName}
+          setMissionName={setMissionName}
+          onProjectExport={onProjectExport}
+          projectFileRef={projectFileRef}
+          onProjectImport={onProjectImport}
+          choicesNote={choicesNote}
+          onDismissChoicesNote={onDismissChoicesNote}
+          projectVersion={projectVersion}
+          onDismissVersionNote={onDismissVersionNote}
+          projectError={projectError}
+          templates={templates}
+          drone={drone}
+          setDrone={setDrone}
+          geo={geo}
+          kindPayloads={kindPayloads}
+          aircraft={aircraft}
+          payload={payload}
+          effectiveFov={effectiveFov}
+          onEffectiveFov={onEffectiveFov}
+          acquisition={acquisition}
+          onAcquisition={onAcquisition}
+          isMag={isMag}
+          pair={pair}
+          presets={presets}
+          params={params}
+          onApplyPreset={onApplyPreset}
+        />
 
         {/* 2. Área e relevo */}
         <Section
@@ -2072,45 +1742,17 @@ export default function ControlPanel({
         />
 
         {/* 6. Extras */}
-        <Section
-          n={6}
-          title={t('cards.extras')}
-          summary={extrasSummary}
-          summaryOpen
-          testId="card-extras"
-          {...sec('extras')}
-        >
-          <div className="flex flex-col gap-1.5">
-            {[
-              {
-                part: 'gcp',
-                testId: 'card-more-extras',
-                icon: <IconRings className="h-4 w-4 flex-none text-sky-300" />,
-                label: t('cards.extras.gcp'),
-                value: gcpConfig.enabled ? gcpCount : t('cards.extras.gcpOff'),
-              },
-              {
-                part: 'inspect',
-                testId: 'card-more-extras-inspect',
-                icon: <IconTarget className="h-4 w-4 flex-none text-orange-300" />,
-                label: t('cards.extras.inspect'),
-                value: inspectPoints?.length ?? 0,
-              },
-            ]
-              .filter((b) => b.part !== 'gcp' || gcpShown)
-              .map(({ part, ...b }) => {
-                const m = d.more('extras', part)
-                return (
-                  <ExtrasButton key={part} {...b} expanded={m.expanded} onToggle={m.onToggle} />
-                )
-              })}
-          </div>
-          {mode === 'inspect' && (
-            <p className="text-xs leading-relaxed text-orange-300">
-              {t('cards.extras.inspecting')}
-            </p>
-          )}
-        </Section>
+        <ExtrasCard
+          t={t}
+          sec={sec}
+          extrasSummary={extrasSummary}
+          gcpConfig={gcpConfig}
+          gcpCount={gcpCount}
+          gcpShown={gcpShown}
+          inspectPoints={inspectPoints}
+          d={d}
+          mode={mode}
+        />
 
         {/* 7. Resumo e exportar */}
         <SummaryCard
@@ -2137,91 +1779,16 @@ export default function ControlPanel({
       </CardColumn>
 
       {/* ---------------- gavetas («Mais opções ›») ---------------- */}
-      <Drawer id="missao" n={1} title={t('cards.mission')} {...d.drawer('missao')}>
-        {isCustom && (
-          <DrawerGroup title={t('cards.sensor')} summary={payloadLabel(payload, t)}>
-            <Segmented
-              label={t('cards.sensorKind')}
-              value={custom.mode}
-              onChange={(v) => setCustom({ ...custom, mode: v })}
-              options={[
-                { value: 'camera', label: t('cp.drone.camera') },
-                { value: 'lidar', label: t('cp.drone.lidar') },
-              ]}
-            />
-            {custom.mode === 'camera' && (
-              <p className="text-xs text-slate-400">{t('cp.drone.opticsDefault')}</p>
-            )}
-            {custom.mode === 'camera' ? (
-              <div className="grid grid-cols-2 items-end gap-3">
-                <Field label={t('cp.drone.sensorWidth')} unit="mm">
-                  <NumberInput
-                    className={fieldInput}
-                    value={custom.sensorWidth}
-                    step={0.1}
-                    min={1}
-                    onChange={(v) => setCustom({ ...custom, sensorWidth: v })}
-                  />
-                </Field>
-                <Field label={t('cp.drone.sensorHeight')} unit="mm">
-                  <NumberInput
-                    className={fieldInput}
-                    value={custom.sensorHeight}
-                    step={0.1}
-                    min={1}
-                    onChange={(v) => setCustom({ ...custom, sensorHeight: v })}
-                  />
-                </Field>
-                <Field label={t('cp.drone.focalLength')} unit="mm">
-                  <NumberInput
-                    className={fieldInput}
-                    value={custom.focalLength}
-                    step={0.1}
-                    min={1}
-                    onChange={(v) => setCustom({ ...custom, focalLength: v })}
-                  />
-                </Field>
-                <Field label={t('cp.drone.imageWidth')} unit="px">
-                  <NumberInput
-                    className={fieldInput}
-                    value={custom.imageWidth}
-                    min={100}
-                    onChange={(v) => setCustom({ ...custom, imageWidth: v })}
-                  />
-                </Field>
-              </div>
-            ) : (
-              <Field label={t('cp.drone.fov')} unit="°" className="w-40">
-                <NumberInput
-                  className={fieldInput}
-                  value={custom.fov}
-                  min={1}
-                  max={179}
-                  onChange={(v) => setCustom({ ...custom, fov: v })}
-                />
-              </Field>
-            )}
-          </DrawerGroup>
-        )}
-        {isCustom && (
-          <DrawerGroup
-            title={t('cp.drone.declares')}
-            summary={
-              declared.ok
-                ? [declared.aircraftName, declared.payloadName].filter(Boolean).join(' + ')
-                : t('cp.drone.declaresMissing')
-            }
-            testId="drawer-declares"
-          >
-            <DeclaredEnums
-              aircraft={aircraft}
-              payload={payload}
-              custom={custom}
-              setCustom={setCustom}
-            />
-          </DrawerGroup>
-        )}
-      </Drawer>
+      <MissionDrawer
+        t={t}
+        d={d}
+        isCustom={isCustom}
+        payload={payload}
+        custom={custom}
+        setCustom={setCustom}
+        declared={declared}
+        aircraft={aircraft}
+      />
 
       <Drawer id="area" n={2} title={t('cards.area')} {...d.drawer('area')}>
         {mode === 'anchor' && (
@@ -2919,298 +2486,30 @@ export default function ControlPanel({
         )}
       </Drawer>
 
-      <Drawer id="extras" n={6} title={t('cards.extras')} {...d.drawer('extras')}>
-        {gcpShown && (
-          <DrawerGroup
-            title={t('cards.extras.gcp')}
-            part="gcp"
-            summary={gcpConfig.enabled ? `${gcpCount} GCP` : t('cards.extras.gcpOff')}
-          >
-            <Switch
-              label={t('cp.gcp.plan')}
-              help={t('cp.gcp.hint')}
-              checked={gcpConfig.enabled}
-              disabled={!hasRing}
-              onChange={(on) => setGcpConfig({ ...gcpConfig, enabled: on })}
-            />
-            {gcpConfig.enabled && (
-              <>
-                <div className="flex items-end gap-2">
-                  <Field label={t('cp.gcp.count')} className="w-40">
-                    <NumberInput
-                      className={fieldInput}
-                      value={gcpConfig.count ?? gcpAutoCount}
-                      min={1}
-                      max={25}
-                      onChange={(v) => setGcpConfig({ ...gcpConfig, count: v })}
-                    />
-                  </Field>
-                  <button
-                    type="button"
-                    aria-pressed={gcpConfig.count == null}
-                    onClick={() => setGcpConfig({ ...gcpConfig, count: null })}
-                    title={t('cp.gcp.autoTitle', { n: gcpAutoCount })}
-                    className={`${buttonClass('secondary', 'field')} ${
-                      gcpConfig.count == null ? 'border-sky-400/40! bg-sky-400/15 text-sky-300' : ''
-                    }`}
-                  >
-                    {t('cp.gcp.auto')}
-                  </button>
-                </div>
-                {Object.keys(gcpConfig.manual ?? {}).length > 0 && (
-                  <p
-                    className="flex items-center gap-2 text-xs text-slate-400"
-                    data-testid="gcp-manual"
-                  >
-                    <span className="flex-1">
-                      {t('cp.gcp.manual', { n: Object.keys(gcpConfig.manual).length })}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setGcpConfig({ ...gcpConfig, manual: {} })}
-                      className={buttonClass('secondary', 'sm')}
-                    >
-                      {t('cp.gcp.reset')}
-                    </button>
-                  </p>
-                )}
-                {gcpInfo && (
-                  <p className="text-xs leading-relaxed text-slate-300">
-                    {t('cp.gcp.info', {
-                      count: gcpInfo.count,
-                      ha: gcpInfo.haPerGcp?.toFixed(1),
-                      spacing: Number.isFinite(gcpInfo.minSpacingM)
-                        ? `${Math.round(gcpInfo.minSpacingM)} m`
-                        : '—',
-                    })}
-                  </p>
-                )}
-                <Button
-                  onClick={onExportGcps}
-                  icon={<IconDownload />}
-                  size="field"
-                  className="w-full"
-                >
-                  {t('cp.gcp.export')}
-                </Button>
-              </>
-            )}
-          </DrawerGroup>
-        )}
-        <DrawerGroup
-          title={t('cards.extras.inspect')}
-          part="inspect"
-          summary={tCount(t, 'cards.sum.points', inspectPoints?.length ?? 0, {
-            n: inspectPoints?.length ?? 0,
-          })}
-        >
-          <button
-            type="button"
-            onClick={onStartInspect}
-            title={t('cp.inspect.markTitle')}
-            aria-pressed={mode === 'inspect'}
-            className={`${buttonClass('secondary', 'field')} w-full ${
-              mode === 'inspect' ? 'border-orange-400/40! bg-orange-400/15 text-orange-200' : ''
-            }`}
-          >
-            <IconTarget className="h-4 w-4" /> {t('cp.inspect.mark')}
-          </button>
-          {mode === 'inspect' && (
-            <p className="text-xs leading-relaxed text-slate-400">{t('cp.inspect.markHint')}</p>
-          )}
-
-          {inspectPoints?.length > 0 && (
-            <div className="flex flex-col gap-2">
-              {inspectPoints.map((p, i) => (
-                <div
-                  key={p.id}
-                  className="cursor-grab rounded-lg border border-slate-800 bg-sunken p-2.5 active:cursor-grabbing"
-                  draggable
-                  onDragStart={(e) => {
-                    // não iniciar o arrasto a partir dos campos de edição
-                    const tag = /** @type {HTMLElement} */ (e.target)?.tagName
-                    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
-                      e.preventDefault()
-                      return
-                    }
-                    dragIndexRef.current = i
-                    e.dataTransfer.effectAllowed = 'move'
-                  }}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault()
-                    if (dragIndexRef.current != null) onInspectReorder(dragIndexRef.current, i)
-                    dragIndexRef.current = null
-                  }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="flex w-6 shrink-0 items-center gap-0.5 text-xs font-bold tabular-nums text-orange-300">
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 8 14"
-                        className="h-3.5 w-2 fill-current text-slate-500"
-                      >
-                        <circle cx="2" cy="2" r="1.2" />
-                        <circle cx="6" cy="2" r="1.2" />
-                        <circle cx="2" cy="7" r="1.2" />
-                        <circle cx="6" cy="7" r="1.2" />
-                        <circle cx="2" cy="12" r="1.2" />
-                        <circle cx="6" cy="12" r="1.2" />
-                      </svg>
-                      {i + 1}
-                    </span>
-                    <span className={`${fieldBox} h-8! min-w-0 flex-1 rounded-md px-2!`}>
-                      <input
-                        type="text"
-                        className={fieldInput}
-                        value={p.label}
-                        aria-label={t('cards.inspectName', { n: i + 1 })}
-                        onChange={(e) => onInspectUpdate(p.id, { label: e.target.value })}
-                      />
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t('cp.inspect.moveUp', { n: i + 1 })}
-                      onClick={() => onInspectMove(p.id, -1)}
-                      disabled={i === 0}
-                      className={`${buttonClass('ghost', 'sm')} h-8! w-8! px-0!`}
-                    >
-                      <IconChevronDown className="h-4 w-4 rotate-180" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t('cp.inspect.moveDown', { n: i + 1 })}
-                      onClick={() => onInspectMove(p.id, 1)}
-                      disabled={i === inspectPoints.length - 1}
-                      className={`${buttonClass('ghost', 'sm')} h-8! w-8! px-0!`}
-                    >
-                      <IconChevronDown className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t('cp.inspect.remove', { n: i + 1 })}
-                      onClick={() => onInspectRemove(p.id)}
-                      className={`${buttonClass('danger', 'sm')} h-8! w-8! px-0!`}
-                    >
-                      <IconClose className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs text-slate-400">
-                    {[
-                      {
-                        k: 'height',
-                        label: t('cp.inspect.height'),
-                        title: t('cp.inspect.heightTitle'),
-                        value: p.heightM,
-                        min: 2,
-                        set: (v) => ({ heightM: Number(v) }),
-                      },
-                      {
-                        k: 'heading',
-                        label: t('cp.inspect.heading'),
-                        title: t('cp.inspect.headingTitle'),
-                        value: p.heading ?? '',
-                        min: 0,
-                        max: 359,
-                        set: (v) => ({
-                          heading: v === '' ? null : Math.max(0, Math.min(359, Number(v))),
-                        }),
-                      },
-                      {
-                        k: 'pitch',
-                        label: t('cp.inspect.pitch'),
-                        title: t('cp.inspect.pitchTitle'),
-                        value: p.gimbalPitch ?? '',
-                        min: -90,
-                        max: 20,
-                        set: (v) => ({
-                          gimbalPitch: v === '' ? null : Math.max(-90, Math.min(20, Number(v))),
-                        }),
-                      },
-                    ].map((f) => (
-                      <label key={f.k} className="flex min-w-0 items-center gap-1" title={f.title}>
-                        {f.label}
-                        <input
-                          type="number"
-                          className="w-full min-w-0 rounded-md border border-slate-700 bg-field px-1 py-0.5 text-right text-xs tabular-nums text-slate-100 focus:border-sky-400 focus:outline-hidden"
-                          value={f.value}
-                          placeholder={f.k === 'height' ? undefined : '—'}
-                          min={f.min}
-                          max={f.max}
-                          onChange={(e) => onInspectUpdate(p.id, f.set(e.target.value))}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-slate-400">
-                    <label className="flex items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        checked={p.photo !== false}
-                        onChange={(e) => onInspectUpdate(p.id, { photo: e.target.checked })}
-                        className="h-4 w-4 accent-sky-400"
-                      />
-                      {t('cp.inspect.photo')}
-                    </label>
-                    <label className="flex items-center gap-1" title={t('cp.inspect.hoverTitle')}>
-                      {t('cp.inspect.hover')}
-                      <input
-                        type="number"
-                        className="w-14 rounded-md border border-slate-700 bg-field px-1 py-0.5 text-right text-xs tabular-nums text-slate-100 focus:border-sky-400 focus:outline-hidden"
-                        value={p.hoverS ?? ''}
-                        placeholder="0"
-                        min={0}
-                        max={60}
-                        step={0.5}
-                        onChange={(e) =>
-                          onInspectUpdate(p.id, {
-                            hoverS:
-                              e.target.value === ''
-                                ? null
-                                : Math.max(0, Math.min(60, Number(e.target.value))),
-                          })
-                        }
-                      />
-                      s
-                    </label>
-                  </div>
-                </div>
-              ))}
-
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  onClick={onInspectSuggestOrder}
-                  disabled={inspectPoints.length < 3}
-                  title={t('cp.inspect.suggestTitle')}
-                >
-                  {t('cp.inspect.suggest')}
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={onExportInspection}
-                  disabled={!inspectTerrainOk || inspectCrossesZone || inspectPoints.length < 2}
-                  icon={<IconDownload />}
-                >
-                  {t('cp.inspect.export')}
-                </Button>
-              </div>
-              {!inspectTerrainOk && (
-                <p className="text-xs leading-relaxed text-amber-300">
-                  {t('cp.inspect.noTerrain')}
-                </p>
-              )}
-              {inspectCrossesZone && (
-                <p className="text-xs leading-relaxed text-amber-300">
-                  {t('cp.inspect.crossesZone')}
-                </p>
-              )}
-              <Help about={t('cards.extras.inspect')} text={t('cp.inspect.help')}>
-                <p className="text-xs leading-relaxed text-slate-300">{t('cp.inspect.hint')}</p>
-              </Help>
-            </div>
-          )}
-        </DrawerGroup>
-      </Drawer>
+      <ExtrasDrawer
+        t={t}
+        d={d}
+        gcpShown={gcpShown}
+        gcpConfig={gcpConfig}
+        gcpCount={gcpCount}
+        hasRing={hasRing}
+        setGcpConfig={setGcpConfig}
+        gcpAutoCount={gcpAutoCount}
+        gcpInfo={gcpInfo}
+        onExportGcps={onExportGcps}
+        inspectPoints={inspectPoints}
+        onStartInspect={onStartInspect}
+        mode={mode}
+        dragIndexRef={dragIndexRef}
+        onInspectReorder={onInspectReorder}
+        onInspectUpdate={onInspectUpdate}
+        onInspectMove={onInspectMove}
+        onInspectRemove={onInspectRemove}
+        onInspectSuggestOrder={onInspectSuggestOrder}
+        onExportInspection={onExportInspection}
+        inspectTerrainOk={inspectTerrainOk}
+        inspectCrossesZone={inspectCrossesZone}
+      />
     </div>
   )
 }
