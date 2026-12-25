@@ -258,7 +258,7 @@ export function baseLabel(index) {
 
 /**
  * Pontos candidatos a base: vértices, pontos médios das arestas e
- * centróides dos blocos, e depois os pontos dados de fora (`extra`, ex.: os
+ * centróides dos blocos, os centros dos menores círculos envolventes, e depois os pontos dados de fora (`extra`, ex.: os
  * altos do relevo de baseSites.js), sem duplicados a menos de ~1 m
  * (vértices e arestas partilhados por blocos vizinhos aparecem uma só vez).
  */
@@ -293,18 +293,66 @@ function candidatePoints(prepared, extra = []) {
     }
     add(b.centroid)
   }
+  // e, depois de todos esses, o centro do menor círculo de cada bloco: é dele
+  // que o bloco se vê inteiro quando de mais nenhum candidato se vê
+  for (const b of prepared) add(b.center)
   for (const p of extra ?? []) if (isPoint(p)) add([p[0], p[1]])
   return out
 }
 
-/** Anel aberto, centróide e raio envolvente (centróide → vértice mais afastado) de cada bloco. */
+/**
+ * Centro do menor círculo que contém os pontos (Welzl, com os pontos pela
+ * ordem dada): o sítio de onde o ponto mais afastado fica mais perto. Num
+ * bloco comprido ou em bico o centróide fica longe dele, e o bloco que cabia
+ * no alcance visual ficava de fora por dezenas de metros.
+ * @param {number[][]} points [lon, lat]
+ * @returns {number[]} [lon, lat]
+ */
+export function enclosingCenter(points) {
+  const mLon = metersPerDegLonSafe(points[0][1])
+  const o = points[0]
+  const P = points.map((p) => [(p[0] - o[0]) * mLon, (p[1] - o[1]) * M_PER_DEG_LAT])
+  const inside = (c, p) => Math.hypot(p[0] - c.x, p[1] - c.y) <= c.r + 1e-7
+  const two = (a, b) => ({
+    x: (a[0] + b[0]) / 2,
+    y: (a[1] + b[1]) / 2,
+    r: Math.hypot(a[0] - b[0], a[1] - b[1]) / 2,
+  })
+  const three = (a, b, c) => {
+    const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+    // alinhados: o círculo dos dois mais afastados
+    if (Math.abs(d) < 1e-9) return [two(a, b), two(a, c), two(b, c)].sort((u, v) => v.r - u.r)[0]
+    const A = a[0] ** 2 + a[1] ** 2
+    const B = b[0] ** 2 + b[1] ** 2
+    const C = c[0] ** 2 + c[1] ** 2
+    const x = (A * (b[1] - c[1]) + B * (c[1] - a[1]) + C * (a[1] - b[1])) / d
+    const y = (A * (c[0] - b[0]) + B * (a[0] - c[0]) + C * (b[0] - a[0])) / d
+    return { x, y, r: Math.hypot(a[0] - x, a[1] - y) }
+  }
+  let c = { x: P[0][0], y: P[0][1], r: 0 }
+  for (let i = 1; i < P.length; i++) {
+    if (inside(c, P[i])) continue
+    c = { x: P[i][0], y: P[i][1], r: 0 }
+    for (let j = 0; j < i; j++) {
+      if (inside(c, P[j])) continue
+      c = two(P[i], P[j])
+      for (let k = 0; k < j; k++) if (!inside(c, P[k])) c = three(P[i], P[j], P[k])
+    }
+  }
+  return [o[0] + c.x / mLon, o[1] + c.y / M_PER_DEG_LAT]
+}
+
+/**
+ * Anel aberto, centróide, raio envolvente (centróide → vértice mais afastado)
+ * e centro do menor círculo envolvente de cada bloco.
+ */
 function prepareBlocks(blocks) {
   return blocks.map((b) => {
     const ring = openRing(b.ring)
     const centroid = ringCentroid(ring)
     let spanM = 0
     for (const v of ring) spanM = Math.max(spanM, distanceM(centroid, v))
-    return { id: b.id, ring, centroid, spanM }
+    return { id: b.id, ring, centroid, spanM, center: enclosingCenter(ring) }
   })
 }
 
@@ -365,7 +413,7 @@ function covers(p, blk, radiusM, vlosM) {
 
 /**
  * @typedef {object} ProposalSetup
- * @property {Array<{id: any, ring: number[][], centroid: number[], spanM: number}>} prepared
+ * @property {Array<{id: any, ring: number[][], centroid: number[], spanM: number, center: number[]}>} prepared
  * @property {number[][]} points candidatos, pela ordem (os dos blocos, depois os de fora)
  * @property {number} radiusM
  * @property {number} vlosM
@@ -377,7 +425,7 @@ function covers(p, blk, radiusM, vlosM) {
  * @property {string} id   rótulo pela ordem de escolha
  * @property {number[]} point
  * @property {any[]} blockIds
- * @property {boolean} outOfVlos bloco maior do que o VLOS: base própria no centróide
+ * @property {boolean} outOfVlos bloco maior do que o VLOS: base própria no centro do menor círculo
  * @property {boolean} siteOk    todos os blocos aceitam o sítio (sempre true sem regra de sítio)
  * @property {{elev: number|null, reliefM: number|null, radio: number, visible: number}|null} site
  *   com regra de sítio: a cota e o desnível da zona, e o rádio e a vista médios dos seus blocos
@@ -660,7 +708,7 @@ export function greedyBases(setup, candidates, { withSite = false } = {}) {
     if (visible[bi]) continue
     bases.push({
       id: baseLabel(bases.length),
-      point: prepared[bi].centroid.slice(),
+      point: prepared[bi].center.slice(),
       blockIds: [prepared[bi].id],
       outOfVlos: true,
       siteOk: true, // sítio não avaliado: o bloco já vai assinalado
@@ -673,7 +721,8 @@ export function greedyBases(setup, candidates, { withSite = false } = {}) {
 /**
  * Proposta de bases: cobertura gulosa dos blocos por pontos candidatos.
  *
- * Candidatos = vértices, pontos médios das arestas e centróides dos blocos,
+ * Candidatos = vértices, pontos médios das arestas, centróides e centros dos
+ * menores círculos envolventes dos blocos,
  * mais `extraPoints` (ex.: os altos do relevo, baseSites.js). Um candidato
  * cobre um bloco quando blockWorstVlosM({point, radiusM}, ring) ≤ vlosM. Em
  * cada passo escolhe-se o candidato que cobre mais blocos ainda por cobrir
@@ -687,7 +736,8 @@ export function greedyBases(setup, candidates, { withSite = false } = {}) {
  *     cantos isolados — 6 bases onde 5 chegam;
  *  2. menor soma das distâncias aos centróides desses blocos (tolerância 1 m);
  *  3. ordem do candidato (determinístico).
- * Um bloco que nenhum candidato cobre fica com base própria no centróide e
+ * Um bloco que nenhum candidato cobre fica com base própria no centro do seu
+ * menor círculo envolvente (o sítio de onde o pior ponto fica mais perto) e
  * `outOfVlos: true` (o bloco é grande de mais para o VLOS dado, mesmo
  * descolando dentro dele). Rótulos A..Z, AA, AB, ... pela ordem de escolha.
  *

@@ -6,6 +6,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (proposta de bases: blocos que cabiam no alcance visual ficavam de fora)
+
+- **«Propor bases» experimenta também o centro do menor círculo de cada bloco.**
+  Os candidatos eram os vértices, os pontos médios das arestas e os centróides;
+  num bloco comprido ou em bico nenhum deles vê o bloco inteiro quando o centro
+  do círculo vê. Num octógono de 2 × 1,9 km em «Blocos», com 500 m de alcance
+  visual e zona de 30 m, 4 de 15 voos ficavam assinalados fora do alcance (até
+  579 m); ficam todos dentro (499 m). Um bloco maior do que o alcance visual
+  fica com a base nesse centro, em vez do centróide: com zona de 100 m, de 6
+  voos fora (até 649 m) para 4 (até 550 m).
+
 ### Alterado (magnetómetro: sem linha de referência nos blocos)
 
 - **Em «Blocos», a linha de referência deixa de se voar** e a opção deixa de
