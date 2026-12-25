@@ -31,7 +31,7 @@
  * O JSON é um ficheiro gerado e versionado: o validador de conformidade
  * (tests/lib/wpml-conformidade.mjs) lê-o no CI sem precisar das páginas.
  */
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -151,7 +151,8 @@ function loadClone(cloneDir) {
   for (const f of FILES) texts[f] = { text: readFileSync(join(docs, f), 'utf8'), anchors: null }
   let commit = null
   try {
-    commit = execSync(`git -C "${cloneDir}" rev-parse --short HEAD`, {
+    // sem shell: o caminho do clone vai como argumento, não como texto do comando
+    commit = execFileSync('git', ['-C', cloneDir, 'rev-parse', '--short', 'HEAD'], {
       stdio: ['ignore', 'pipe', 'ignore'],
     })
       .toString()
@@ -205,10 +206,12 @@ function headingContext(line, prev) {
 }
 
 /* ---- células das tabelas ---------------------------------------------- */
+// (as etiquetas tiram-se até não sobrar nenhuma: de «<<b>i>» ficava «<i>»)
+const noTags = (s) => {
+  for (let t = s; ; s = t) if ((t = s.replace(/<[^>]+>/g, '')) === s) return s
+}
 const clean = (s) =>
-  s
-    .replace(/<br\s*\/?>/g, '\n')
-    .replace(/<[^>]+>/g, '')
+  noTags(s.replace(/<br\s*\/?>/g, '\n'))
     .replace(/\*/g, '')
     // espaços seguidos: o compilador do Vue condensa-os na página viva
     .replace(/[ \t]{2,}/g, ' ')

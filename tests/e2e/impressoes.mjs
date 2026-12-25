@@ -13,7 +13,7 @@
  *   E2E_IMPRESSOES=gravar npm run test:e2e   reescreve a referência
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import JSZip from 'jszip'
 
@@ -61,13 +61,23 @@ export async function impressaoFicheiro(file) {
  * por campo); com E2E_IMPRESSOES=gravar guarda-a para gravarReferencia().
  * Numa diferença, a impressão de agora fica em `outDir` para o diff.
  */
+/** As impressões de referência, ou nenhuma se o ficheiro ainda não existe. */
+function lerReferencia() {
+  try {
+    return JSON.parse(readFileSync(REF, 'utf8'))
+  } catch (e) {
+    if (e?.code === 'ENOENT') return {}
+    throw e
+  }
+}
+
 export function conferir(caso, agora, check, outDir) {
   if (GRAVAR) {
     novas[caso] = agora
     check(`impressões: ${caso} gravada`, true)
     return
   }
-  const ref = existsSync(REF) ? JSON.parse(readFileSync(REF, 'utf8')) : {}
+  const ref = lerReferencia()
   const esperada = ref[caso]
   if (!esperada) {
     writeFileSync(join(outDir, `impressao-${caso}.json`), JSON.stringify(agora, null, 2))
@@ -91,7 +101,7 @@ export function conferir(caso, agora, check, outDir) {
 /** Escreve as impressões gravadas nesta corrida por cima das que já havia. */
 export function gravarReferencia() {
   if (!GRAVAR || Object.keys(novas).length === 0) return
-  const todas = { ...(existsSync(REF) ? JSON.parse(readFileSync(REF, 'utf8')) : {}), ...novas }
+  const todas = { ...lerReferencia(), ...novas }
   const ordenadas = Object.fromEntries(
     Object.keys(todas)
       .sort()
