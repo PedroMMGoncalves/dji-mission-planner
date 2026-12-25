@@ -1,7 +1,6 @@
 /**
  * Desenho de um levantamento com magnetometro: criterios de Reid (1980),
- * linhas de controlo, sobreposicao entre voos, linha de referencia, margem
- * e zonas de exclusao.
+ * linhas de controlo, sobreposicao entre voos, margem e zonas de exclusao.
  *
  * O que se verifica aqui e a geometria e as regras; o que NAO se verifica:
  * que 5 a 10 espacamentos entre linhas de controlo ou uma a duas linhas de
@@ -145,7 +144,7 @@ describe('linhas de controlo', () => {
   })
 })
 
-describe('voos: sobreposicao e linha de referencia', () => {
+describe('voos: sobreposicao e trocos de controlo', () => {
   const plan = generateFlightLines(ring, { ...base, tieLine: true, tieEveryM: 250 })
   const split = { mode: 'lines', reservePct: 0 }
   const opts = {
@@ -157,34 +156,22 @@ describe('voos: sobreposicao e linha de referencia', () => {
     lineChangeS: 41,
     overheadS: 210,
   }
-  const mag = { magOverlapLines: 1, magReferenceLine: true }
+  const mag = { magOverlapLines: 1 }
 
-  test('repeatsFor: a linha de controlo central; sem controlo, a do meio', () => {
-    expect(repeatsFor(mag, 'magnetometer', plan)).toEqual({
-      overlapLines: 1,
-      referenceLine: plan.tieStartLine + 2,
-      tiePerBlock: true,
-    })
-    const sem = generateFlightLines(ring, base)
-    expect(repeatsFor(mag, 'magnetometer', sem).referenceLine).toBe(
-      Math.floor(sem.lines.length / 2),
+  test('repeatsFor: a sobreposicao e os trocos por voo, so com o magnetometro', () => {
+    expect(repeatsFor(mag, 'magnetometer')).toEqual({ overlapLines: 1, tiePerBlock: true })
+    expect(repeatsFor(mag, 'camera')).toEqual({ overlapLines: 0, tiePerBlock: false })
+    expect(repeatsFor({}, 'magnetometer').overlapLines).toBe(0)
+    // a linha de referencia dos projectos antigos nao pede nada
+    expect(repeatsFor({ ...mag, magReferenceLine: true }, 'magnetometer')).toEqual(
+      repeatsFor(mag, 'magnetometer'),
     )
-    expect(repeatsFor(mag, 'camera', plan)).toEqual({
-      overlapLines: 0,
-      referenceLine: null,
-      tiePerBlock: false,
-    })
-    expect(repeatsFor({}, 'magnetometer', plan)).toMatchObject({
-      overlapLines: 0,
-      referenceLine: null,
-    })
   })
 
-  test('cada voo leva as suas linhas, os trocos de controlo que as cruzam e a referencia', () => {
+  test('cada voo leva as suas linhas e os trocos de controlo que as cruzam, e mais nada', () => {
     const nSurvey = plan.tieStartLine
-    const blocks = planBlocks(plan, { ...opts, ...repeatsFor(mag, 'magnetometer', plan) })
+    const blocks = planBlocks(plan, { ...opts, ...repeatsFor(mag, 'magnetometer') })
     expect(blocks.length).toBeGreaterThan(1)
-    const ref = plan.lines[plan.tieStartLine + 2]
     const yM = (p) => (p[1] - lat0) * 110574
     blocks.forEach((b, i) => {
       expect(b.ownLines).toBe(true)
@@ -193,9 +180,9 @@ describe('voos: sobreposicao e linha de referencia', () => {
       const control = b.lines.slice(b.controlFrom, b.controlFrom + b.controlPlanLines.length)
       // so linhas do levantamento antes dos trocos de controlo
       for (const sg of survey) expect(plan.lines.indexOf(sg)).toBeLessThan(nSurvey)
-      // um troco por linha de controlo do plano, cada uma uma vez; a de
-      // referencia nao: voa-se inteira, no fim (#101)
-      expect([...b.controlPlanLines].sort()).toEqual([0, 1, 3].map((k) => nSurvey + k))
+      // um troco por linha de controlo do plano, cada uma uma vez
+      expect([...b.controlPlanLines].sort()).toEqual([0, 1, 2, 3].map((k) => nSurvey + k))
+      expect(b.lines).toHaveLength(b.controlFrom + b.controlPlanLines.length)
       // cada troco cobre as linhas do voo (mais o prolongamento) e nao sai delas
       const ys = survey.map((sg) => yM(sg[0]))
       for (const c of control) {
@@ -211,9 +198,6 @@ describe('voos: sobreposicao e linha de referencia', () => {
         // perpendicular as linhas
         expect(Math.min(bearing(c), 180 - bearing(c))).toBeLessThan(1)
       }
-      // a linha de referencia fecha o voo, uma vez
-      expect(b.lines.filter((sg) => sg === ref)).toHaveLength(1)
-      expect(b.lines[b.lines.length - 1]).toBe(ref)
       // sobreposicao: o voo recomeca pela ultima linha do anterior
       if (i > 0) {
         const prev = blocks[i - 1]
@@ -231,7 +215,7 @@ describe('voos: sobreposicao e linha de referencia', () => {
     const usefulS = (25 - 3.5) * 60
     for (const ring2 of [ring, [em(0, 0), em(1200, 0), em(900, 550), em(200, 650)]]) {
       const p = generateFlightLines(ring2, { ...base, tieLine: true, tieEveryM: 250 })
-      const blocks = planBlocks(p, { ...opts, ...repeatsFor(mag, 'magnetometer', p) })
+      const blocks = planBlocks(p, { ...opts, ...repeatsFor(mag, 'magnetometer') })
       expect(blocks.length).toBeGreaterThan(1)
       blocks.forEach((b, i) => {
         // a rota mais o transito (do centro do voo, sem bases) nunca passa
@@ -253,11 +237,11 @@ describe('voos: sobreposicao e linha de referencia', () => {
     expect(new Set(blocks.flatMap((b) => b.lines)).size).toBe(plan.lines.length)
   })
 
-  test('num so voo nao ha linha de referencia a repetir', () => {
+  test('num so voo nada se repete', () => {
     const um = planBlocks(plan, {
       ...opts,
       batteryMin: 500,
-      ...repeatsFor(mag, 'magnetometer', plan),
+      ...repeatsFor(mag, 'magnetometer'),
     })
     expect(um).toHaveLength(1)
     expect(um[0].lines).toHaveLength(plan.lines.length)
@@ -267,14 +251,14 @@ describe('voos: sobreposicao e linha de referencia', () => {
     const area = planBlocks(plan, {
       ...opts,
       split: { mode: 'area', maxAreaHa: 10 },
-      ...repeatsFor(mag, 'magnetometer', plan),
+      ...repeatsFor(mag, 'magnetometer'),
     })
     expect(area.reduce((n, b) => n + b.lines.length, 0)).toBe(plan.lines.length)
     expect(area.every((b) => b.ownLines === undefined)).toBe(true)
   })
 
   test('tabela das linhas: linha do plano e tipo (linha, controlo, repeticao)', () => {
-    const blocks = planBlocks(plan, { ...opts, ...repeatsFor(mag, 'magnetometer', plan) })
+    const blocks = planBlocks(plan, { ...opts, ...repeatsFor(mag, 'magnetometer') })
     const rows = lineTable(plan, { blocks, overshootM: 20 })
     expect(new Set(rows.map((r) => r.type))).toEqual(new Set(['line', 'control', 'repeat']))
     // cada linha do levantamento aparece uma vez como linha
@@ -393,7 +377,6 @@ describe('preflight: desenho do levantamento', () => {
     angleToStrike: 90,
     controlEvery: 5,
     overlapLines: 0,
-    referenceLine: false,
     margin: true,
     flights: 1,
   }
@@ -458,7 +441,7 @@ describe('seguimento de terreno com linhas repetidas', () => {
       overshootM: 20,
       lineChangeS: 41,
       overheadS: 210,
-      ...repeatsFor({ magOverlapLines: 1, magReferenceLine: true }, 'magnetometer', plan),
+      ...repeatsFor({ magOverlapLines: 1 }, 'magnetometer'),
     })
     // relevo sintetico: uma rampa de 10 % para leste
     const terrain = {
@@ -567,7 +550,7 @@ describe('voo de calibracao', () => {
     const celulas = { ...semCal, cellPlans: [] }
     expect(withCalibration(celulas, cal, { speed: 10, lineChangeS: 41 })).toBe(celulas)
 
-    const mag = { magOverlapLines: 1, magReferenceLine: true }
+    const mag = { magOverlapLines: 1 }
     const blocks = planBlocks(plan, {
       split: { mode: 'lines', reservePct: 0 },
       batteryMin: 25,
@@ -576,7 +559,7 @@ describe('voo de calibracao', () => {
       overshootM: 20,
       lineChangeS: 41,
       overheadS: 210,
-      ...repeatsFor(mag, 'magnetometer', plan),
+      ...repeatsFor(mag, 'magnetometer'),
     })
     expect(blocks.length).toBeGreaterThan(1)
     // so o primeiro voo traz o oito, e a cabeca
@@ -589,15 +572,6 @@ describe('voo de calibracao', () => {
     const c0 = blocks[0].lines[blocks[0].controlFrom]
     expect(Math.max(yM(c0[0]), yM(c0[1]))).toBeLessThan(
       Math.max(...survey0.map((s) => yM(s[0]))) + 35,
-    )
-    // a linha de referencia continua a ser a linha de controlo central
-    expect(repeatsFor(mag, 'magnetometer', plan).referenceLine).toBe(plan.tieStartLine + 2)
-    const semControlo = withCalibration(generateFlightLines(ring, base), cal, {
-      speed: 10,
-      lineChangeS: 41,
-    })
-    expect(repeatsFor(mag, 'magnetometer', semControlo).referenceLine).toBe(
-      8 + Math.floor((semControlo.lines.length - 8) / 2),
     )
     // tabela: oito entradas de calibracao, sem corte de prolongamento
     const rows = lineTable(plan, { blocks, overshootM: 20 })
@@ -630,7 +604,7 @@ describe('voo de calibracao', () => {
       overshootM: 20,
       lineChangeS: 41,
       overheadS: 210,
-      ...repeatsFor({ magOverlapLines: 1 }, 'magnetometer', plan),
+      ...repeatsFor({ magOverlapLines: 1 }, 'magnetometer'),
     })
     const res = planTerrainFollow(terrain, plan, { blocks, refElev: 100, agl: 50, toleranceM: 5 })
     const b0 = res.blocks3[0]
@@ -829,7 +803,7 @@ describe('cruzamentos com as linhas de controlo (#91)', () => {
   })
 })
 
-describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo', () => {
+describe('revisao #99: divisao em voos e trocos de controlo', () => {
   const rect = (w, h) => [em(0, 0), em(w, 0), em(w, h), em(0, h)]
   const opts = {
     split: { mode: 'lines', reservePct: 0 },
@@ -844,7 +818,7 @@ describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo
   const flights = (r, mag, extra = {}) => {
     const plan = generateFlightLines(r, { ...base, tieLine: true, tieEveryM: 250, ...extra })
     const o = { ...opts, ...extra }
-    const blocks = planBlocks(plan, { ...o, ...repeatsFor(mag, 'magnetometer', plan) })
+    const blocks = planBlocks(plan, { ...o, ...repeatsFor(mag, 'magnetometer') })
     return { plan, blocks }
   }
   const surveyOf = (plan, b) =>
@@ -868,15 +842,11 @@ describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo
     }
   })
 
-  test('#100: sobreposicao e referencia nao levam o voo acima do tempo util', () => {
+  test('#100: a sobreposicao nao leva o voo acima do tempo util', () => {
     const r = rect(1000, 600).map(
       (p) => turf.transformRotate(turf.point(p), 17, { pivot: em(0, 0) }).geometry.coordinates,
     )
-    const { blocks } = flights(
-      r,
-      { magOverlapLines: 1, magReferenceLine: true },
-      { tieEveryM: 150, batteryMin: 15 },
-    )
+    const { blocks } = flights(r, { magOverlapLines: 1 }, { tieEveryM: 150, batteryMin: 15 })
     expect(blocks.length).toBeGreaterThan(2)
     for (const b of blocks) expect(b.timeS).toBeLessThanOrEqual((15 - 3.5) * 60 + 0.5)
   })
@@ -890,31 +860,15 @@ describe('revisao #99: divisao em voos, linha de referencia e trocos de controlo
     }
   })
 
-  test('#101: a referencia e a linha de controlo que cruza mais linhas, uma vez por voo', () => {
-    // triangulo: os trocos dos cantos entram na lista das linhas de controlo
-    const tri = [em(0, 0), em(1200, 0), em(600, 700)]
-    const plan = generateFlightLines(tri, { ...base, tieLine: true, tieEveryM: 250 })
-    const survey = plan.lines.slice(0, plan.tieStartLine)
-    const hits = (t) =>
-      survey.filter(
-        (s) => turf.lineIntersect(turf.lineString(t), turf.lineString(s)).features.length,
-      ).length
-    const { referenceLine } = repeatsFor({ magReferenceLine: true }, 'magnetometer', plan)
-    const best = Math.max(...plan.lines.slice(plan.tieStartLine).map(hits))
-    expect(hits(plan.lines[referenceLine])).toBe(best)
-    // rectangulo: voada inteira em cada voo, sem o seu troco cortado, e `control` na tabela
-    const mag = { magOverlapLines: 1, magReferenceLine: true }
-    const { plan: p, blocks } = flights(rect(1000, 600), mag)
-    const ref = repeatsFor(mag, 'magnetometer', p).referenceLine
-    for (const b of blocks) {
-      expect(b.controlPlanLines).not.toContain(ref)
-      expect(b.lines.filter((s) => s === p.lines[ref])).toHaveLength(1)
-    }
+  test('#101: na tabela, os trocos de controlo de cada voo sao `control`, uma vez por voo', () => {
+    const { plan: p, blocks } = flights(rect(1000, 600), { magOverlapLines: 1 })
     const rows = lineTable(p, { blocks, overshootM: 20 })
-    const refRows = rows.filter((x) => x.planLine === ref + 1)
-    expect(refRows).toHaveLength(blocks.length)
-    for (const x of refRows) expect(x.type).toBe('control')
-    // e o aviso dos cruzamentos nao a conta como linha do levantamento
+    for (let i = p.tieStartLine; i < p.lines.length; i++) {
+      const tie = rows.filter((x) => x.planLine === i + 1)
+      expect(tie.map((x) => x.flight)).toEqual(blocks.map((b) => String(b.id)))
+      for (const x of tie) expect(x.type).toBe('control')
+    }
+    // e o aviso dos cruzamentos nao os conta como linhas do levantamento
     expect(controlCrossings(rows)).toMatchObject({ lines: p.tieStartLine, under: 0 })
   })
 

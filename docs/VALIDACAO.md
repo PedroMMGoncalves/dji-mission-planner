@@ -339,13 +339,13 @@ distância e o resto por diferença. O total que o modelo dá para esse voo
 coincide com o medido por construção: é coerência, não validação. A validar com um levantamento a
 outra velocidade e a outro espaçamento.
 
-**Desenho do levantamento.** As linhas de controlo, a sobreposição entre
-voos e a linha de referência estão verificadas na geometria (testes
+**Desenho do levantamento.** As linhas de controlo e a sobreposição entre
+voos estão verificadas na geometria (testes
 unitários e E2E: perpendiculares, centradas, repetidas nos voos certos,
 KMZ conformes), não no resultado: nenhum levantamento com elas foi voado
 nem nivelado. Os 5 a 10 espaçamentos e a uma a duas linhas de
 sobreposição são regras práticas por testar com dados. O tempo das
-ligações compridas (a ida para a linha de referência) é uma estimativa
+ligações compridas (entre linhas afastadas) é uma estimativa
 por excesso, sem medição.
 
 **Velocidade.** O sensor fixo ao trem só voou a 10 m/s. O catálogo deixa

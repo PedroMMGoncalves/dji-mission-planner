@@ -397,7 +397,7 @@ export function planMissionFromProject(
         baseRadiusM: zoneRadiusM,
         baseZones: measuredBases(bases, zones, zoneRadiusM),
         reliefRoute,
-        ...repeatsFor(params, sensor.type, plannedOk),
+        ...repeatsFor(params, sensor.type),
       })
     : null
   // as alturas de cada voo são relativas à zona da sua base (#202)

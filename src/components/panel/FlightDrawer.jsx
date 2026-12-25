@@ -24,7 +24,6 @@ const signed = (v) => String(v).replace('-', '−')
  *   bufferM: any,
  *   buffer: any,
  *   blockSizes: any,
- *   split: any,
  *   onExportCalibration: any,
  *   exportBlocked: boolean,
  *   onExportLineTable: any,
@@ -46,7 +45,6 @@ export default function FlightDrawer({
   bufferM,
   buffer,
   blockSizes,
-  split,
   onExportCalibration,
   exportBlocked,
   onExportLineTable,
@@ -224,14 +222,6 @@ export default function FlightDrawer({
               help={t('cp.mag.cornerHint')}
               checked={Boolean(params.magCornerControl)}
               onChange={(on) => setParam('magCornerControl', on)}
-            />
-          )}
-          {split.mode !== 'blocks' && (
-            <Switch
-              label={t('cp.mag.referenceLine')}
-              help={t('cp.mag.referenceHint')}
-              checked={Boolean(params.magReferenceLine)}
-              onChange={(on) => setParam('magReferenceLine', on)}
             />
           )}
           <Switch

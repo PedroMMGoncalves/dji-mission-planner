@@ -24,7 +24,6 @@ import {
   CONTROL_END_MARGIN_M,
   CONTROL_MIN_M,
   CONTROL_SEP_M,
-  controlHits,
   stripRouteStats,
 } from '../utils/geo.js'
 import { sensorCaps } from '../data/sensorTypes.js'
@@ -151,54 +150,18 @@ export function timeModelFor(params, sensorType) {
 
 /**
  * O que se repete entre voos na divisão por linhas (splitIntoBlocks): as
- * linhas de sobreposição entre voos vizinhos e a linha de referência voada
- * em todos — a linha de controlo que cruza mais linhas (a mais central, em
- * caso de empate; #101), ou, sem linhas de controlo, a linha do meio do
- * levantamento.
+ * linhas de sobreposição entre voos vizinhos.
  * @param {Record<string, any>} params
  * @param {string} sensorType
- * @param {{lines?: any[], tieStartLine?: number, calLines?: number}|null} plan
- * @returns {{overlapLines: number, referenceLine: number|null, tiePerBlock: boolean}}
+ * @returns {{overlapLines: number, tiePerBlock: boolean}}
  */
-export function repeatsFor(params, sensorType, plan) {
-  if (!isLineSurvey(sensorType)) return { overlapLines: 0, referenceLine: null, tiePerBlock: false }
+export function repeatsFor(params, sensorType) {
+  if (!isLineSurvey(sensorType)) return { overlapLines: 0, tiePerBlock: false }
   return {
     overlapLines: Math.max(0, Math.floor(Number(params.magOverlapLines) || 0)),
-    referenceLine: params.magReferenceLine ? pickReferenceLine(plan) : null,
     // as linhas de controlo voam-se voo a voo, cada troço no seu bloco
     tiePerBlock: true,
   }
-}
-
-/**
- * A linha de referência de um plano: a linha de controlo que cruza mais
- * linhas (a mais central, em caso de empate; #101), ou, sem linhas de
- * controlo, a linha do meio do levantamento. Na divisão em blocos (#134)
- * escolhe-se uma por faixa, sobre o plano da faixa.
- * @param {{lines?: any[], tieStartLine?: number, calLines?: number}|null} plan
- * @returns {number|null} índice em plan.lines
- */
-export function pickReferenceLine(plan) {
-  const n = plan?.lines?.length ?? 0
-  const cal = plan?.calLines > 0 ? plan.calLines : 0
-  if (n <= cal) return null
-  const from = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : null
-  let referenceLine = cal + Math.floor((n - cal) / 2)
-  if (from != null) {
-    // os troços dos cantos também são linhas de controlo, mas cruzam
-    // poucas linhas: o índice do meio não serve
-    const survey = plan.lines.slice(cal, from)
-    const mid = from + (n - 1 - from) / 2
-    let most = -1
-    for (let i = from; i < n; i++) {
-      const hits = controlHits(plan.lines[i], survey)
-      if (hits > most || (hits === most && Math.abs(i - mid) <= Math.abs(referenceLine - mid))) {
-        most = hits
-        referenceLine = i
-      }
-    }
-  }
-  return referenceLine
 }
 
 /**
@@ -473,8 +436,8 @@ function bearingDeg(a, b) {
  * Cada entrada traz ainda a linha do plano a que corresponde (`planLine`,
  * a mesma nas repetições) e o tipo: `line`, `control` (linha de
  * controlo), `repeat` (uma linha já voada num voo anterior — a
- * sobreposição entre voos ou a linha de referência), `calibration` (os
- * lados do oito) ou `reciprocal` (uma linha voada antes ao contrário, #147).
+ * sobreposição entre voos), `calibration` (os lados do oito) ou `reciprocal`
+ * (uma linha voada antes ao contrário, #147).
  * @param {{blocks?: Array<{id: number, lines: number[][][], controlFrom?: number|null,
  *   controlPlanLines?: number[]|null}>|null,
  *   flightLabels?: Record<string, string>|null, overshootM?: number, mission?: string,
@@ -557,9 +520,7 @@ export function lineTable(
         : header
           ? 'calibration'
           : own != null || cell || at >= tieFrom
-            ? // uma linha de controlo é-o em todos os voos, também a de
-              // referência, voada inteira em cada um (#101)
-              'control'
+            ? 'control'
             : seen.has(planLine)
               ? 'repeat'
               : 'line'
@@ -639,8 +600,8 @@ export function lineTableCsv(rows) {
 
 /**
  * Os grupos de voos ligados entre si (#142): dois voos ligam-se quando voam
- * uma linha em comum (a sobreposição, a referência, a linha de controlo de
- * um limite de blocos) ou quando o controlo de um cruza uma linha do outro.
+ * uma linha em comum (a sobreposição, a linha de controlo de um limite de
+ * blocos) ou quando o controlo de um cruza uma linha do outro.
  * Entre grupos não há como medir a diferença de nível.
  * @param {ReturnType<typeof lineTable>} rows
  * @returns {string[][]} os rótulos dos voos de cada grupo

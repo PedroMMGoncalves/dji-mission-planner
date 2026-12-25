@@ -148,7 +148,7 @@ describe('#141: dois cruzamentos por linha em qualquer forma', () => {
       [T, 154],
     ]
     for (const [pts, angle] of shapes3) {
-      const m = survey(pts, { params: { angle, manualSpacing: 100, magReferenceLine: true } })
+      const m = survey(pts, { params: { angle, manualSpacing: 100 } })
       const poly = turf.polygon([[...pts, pts[0]].map(P)])
       for (const b of m.blocks)
         for (const s of b.lines.slice(b.controlFrom)) {
@@ -164,7 +164,7 @@ describe('#141: dois cruzamentos por linha em qualquer forma', () => {
   })
   it('equilibrar os voos não tira controlo que cabia na bateria', () => {
     const m = survey(rect(2600, 2000), {
-      params: { altitude: 100, manualSpacing: 150, magOverlapLines: 1, magReferenceLine: true },
+      params: { altitude: 100, manualSpacing: 150, magOverlapLines: 1 },
     })
     expect(under(m)).toBe(0)
     for (const b of m.blocks) expect(b.controlFrom).toBeGreaterThan(1)
@@ -183,8 +183,7 @@ describe('#142: a ligação entre voos', () => {
     expect(loose.blocks.length).toBeGreaterThan(1)
     expect(flightGroups(table(loose)).length).toBeGreaterThan(1)
   })
-  it('a linha de referência também liga, e o controlo dos limites liga as faixas', () => {
-    expect(flightGroups(table(one({ magOverlapLines: 0, magReferenceLine: true }))).length).toBe(1)
+  it('o controlo dos limites liga as faixas', () => {
     expect(flightGroups(table(survey(rect(2500, 2000)))).length).toBe(1)
     expect(flightGroups([])).toEqual([])
   })
@@ -248,7 +247,7 @@ describe('#144: um só tempo por voo', () => {
   })
   it('nenhum voo com duas linhas ou mais passa do tempo útil', () => {
     for (const deg of [0, 20, 48]) {
-      const m = survey(turn(rect(2130, 2535), deg), { params: { magReferenceLine: true } })
+      const m = survey(turn(rect(2130, 2535), deg))
       for (const b of m.blocks) {
         const n = b.lines.slice(0, b.controlFrom).length
         const t = flightOwnS(b) + b.selfTransitS

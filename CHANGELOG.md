@@ -6,6 +6,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (magnetómetro: cada voo só leva linhas da sua faixa)
+
+- **Em «Blocos», um voo deixa de repetir linhas de outra faixa.** Quando duas
+  faixas vizinhas não tinham nenhuma linha em comum, a que se voava depois
+  repetia uma linha da outra para as ligar, e essa linha podia estar longe: num
+  rectângulo de 1200 × 25 m com as linhas a 85° os voos saíam 452 e 570 m do seu
+  bloco. Cada voo fica agora na sua faixa. As faixas com colunas de controlo
+  em comum continuam ligadas por elas; as que não têm ficam por ligar, e o
+  preflight avisa. **Os projectos gravados nestas condições passam a ter voos
+  mais curtos e o aviso das faixas por ligar.**
+- **A linha de referência deixa de existir**, também na divisão por «Linhas»:
+  levava voos para fora do alcance visual. A opção sai do painel; um projecto
+  gravado com ela ligada abre e planeia sem ela.
+
 ### Adicionado (o commit da build ao lado da versão)
 
 - **O cabeçalho, as fichas de campo e o relatório mostram a versão com o commit

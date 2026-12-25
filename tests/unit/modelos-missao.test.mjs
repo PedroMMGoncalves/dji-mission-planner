@@ -92,7 +92,6 @@ const params = {
   magStrikeDeg: 70,
   magControlEvery: 6,
   magOverlapLines: 2,
-  magReferenceLine: true,
   magReciprocal: true,
   magMargin: true,
   magMarginM: 150,

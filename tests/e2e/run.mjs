@@ -9092,8 +9092,8 @@ await scenario('magnetometro-r3-m400-l3', async () => {
 })
 
 /* ---- magnetómetro: desenho do levantamento ------------------------------ */
-// Critérios de Reid no preflight, linhas de controlo, linha de referência e
-// sobreposição entre voos na divisão por linhas, margem, e as camadas de
+// Critérios de Reid no preflight, linhas de controlo e sobreposição entre
+// voos na divisão por linhas, margem, e as camadas de
 // geologia do LNEG no controlo de camadas. Os KMZ passam o validador.
 await scenario('magnetometro-desenho', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
@@ -9162,9 +9162,10 @@ await scenario('magnetometro-desenho', async () => {
   )
   await page.screenshot({ path: join(OUT, 'controlo-intervalo.png') })
   await escreve('mag-overlap-lines', 1)
-  await label(page, /Linha de referência em todos os voos|Reference line in every flight/).check()
-  // tempo fixo por voo no máximo, para a missão não caber num só voo
-  await escreve('mag-overhead', 30)
+  check(
+    'desenho: não há linha de referência a escolher, também na divisão por linhas',
+    !/Linha de referência|Reference line/.test(await page.getByTestId('drawer-voo').innerText()),
+  )
   await closeDrawer(page)
   await configure(page, { split: 'Linhas' })
   await exportReady(page)
@@ -9191,21 +9192,20 @@ await scenario('magnetometro-desenho', async () => {
         }),
     `${tipos('line')} linhas, ${tipos('control')} de controlo`,
   )
-  // uma linha do plano voada outra vez: a sobreposição (`repeat`) ou a
-  // linha de referência, que é uma linha de controlo em todos os voos (#101)
-  const repetidas = linhas.filter((l, i) => linhas.findIndex((m) => m[1] === l[1]) < i).length
+  // uma linha do levantamento voada outra vez: a sobreposição
+  const repetidas = tipos('repeat')
   check(
-    'desenho: vários voos, com linhas repetidas entre eles (sobreposição e referência)',
+    'desenho: vários voos, com linhas repetidas entre eles (sobreposição)',
     voos.size >= 2 && repetidas >= voos.size - 1,
     `${voos.size} voos, ${repetidas} repetições`,
   )
-  // a linha de referência: a mesma linha do plano em todos os voos
-  const porVoo = [...voos].map((v) => new Set(linhas.filter((l) => l[3] === v).map((l) => l[1])))
-  const comuns = [...porVoo[0]].filter((n) => porVoo.every((s) => s.has(n)))
+  // nada mais se repete: cada linha voa-se num voo, ou em dois com a sobreposição
+  const doLevantamento = linhas.filter((l) => l[2] === 'line' || l[2] === 'repeat')
+  const vezes = doLevantamento.map((l) => doLevantamento.filter((m) => m[1] === l[1]).length)
   check(
-    'desenho: há uma linha do plano voada em todos os voos',
-    comuns.length >= 1,
-    `linhas comuns: ${comuns.join(',')}`,
+    'desenho: nenhuma linha do levantamento se voa em mais de dois voos',
+    Math.max(...vezes) === 2,
+    `até ${Math.max(...vezes)} vezes`,
   )
   const zip = voosDoRotulo(await headerExport(page).innerText()) > 1
   const rotas = await readRoutes(

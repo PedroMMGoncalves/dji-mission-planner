@@ -320,15 +320,10 @@ export function useAreaMission({
   ])
 
   const planOk = plan && !plan.error ? plan : null
-  // magnetómetro: o que se repete entre voos (sobreposição e linha de referência)
+  // magnetómetro: o que se repete entre voos (a sobreposição)
   const repeats = useMemo(
-    () =>
-      repeatsFor(
-        { magOverlapLines: params.magOverlapLines, magReferenceLine: params.magReferenceLine },
-        sensor.type,
-        planOk,
-      ),
-    [params.magOverlapLines, params.magReferenceLine, sensor.type, planOk],
+    () => repeatsFor({ magOverlapLines: params.magOverlapLines }, sensor.type),
+    [params.magOverlapLines, sensor.type],
   )
 
   // o que a missão, o corte por linhas e a figura de calibração exportada à

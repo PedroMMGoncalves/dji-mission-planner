@@ -109,8 +109,7 @@ export function activeRoute(c) {
   const tfOk = terrainResult && !terrainResult.error
   // Missão dividida em voos: a rota verificada é a dos voos, um a seguir ao
   // outro, que é a que vai nos KMZ — não a do plano por dividir, que não tem
-  // os troços de controlo de cada voo, a linha de referência nem a
-  // sobreposição (#138). Os troços entre voos não se voam. Com bases, cada
+  // os troços de controlo de cada voo nem a sobreposição (#138). Os troços entre voos não se voam. Com bases, cada
   // bloco na cota da zona da sua, exprimido na comum (a mesma altitude
   // absoluta); sem elas, todos na cota de referência única.
   if (blocks?.length) {

@@ -2483,9 +2483,6 @@ export function splitIntoBlocks(plan, options) {
     // recomeça pelas últimas `overlapLines` linhas do anterior, para o
     // nivelamento entre voos. Só em planos sem waypoints densificados.
     overlapLines = 0,
-    // índice (em plan.lines) de uma linha de referência voada no fim de
-    // todos os voos, sempre no mesmo sentido; null = nenhuma
-    referenceLine = null,
     // linhas de controlo voo a voo: cada voo leva, no fim, o troço de cada
     // linha de controlo que cruza as suas linhas, em vez de as linhas de
     // controlo inteiras ficarem para os últimos voos (que obrigavam a
@@ -2508,36 +2505,24 @@ export function splitIntoBlocks(plan, options) {
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
   const repeats = !plan.perLine
   const nOverlap = repeats && overlapLines > 0 ? Math.floor(overlapLines) : 0
-  const refSeg =
-    repeats && Number.isInteger(referenceLine) ? (plan.lines[referenceLine] ?? null) : null
   // as linhas de controlo (plan.tieStartLine em diante) não se repetem
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : Infinity
   const ownTies = Boolean(tiePerBlock) && repeats && mode === 'battery' && tieFrom < Infinity
   const tieLines = ownTies ? plan.lines.slice(tieFrom) : []
-  // #101: a linha de referência que é uma linha de controlo voa-se inteira
-  // em cada voo, e não também o seu troço cortado
-  const refTie =
-    ownTies && refSeg && referenceLine >= tieFrom && referenceLine < plan.lines.length
-      ? referenceLine
-      : null
   // voo de calibração: as primeiras `plan.calLines` linhas (primeiro voo);
   // não cobrem área, não se repetem e não contam para os troços de controlo
   const calSet = new Set(plan.lines.slice(0, plan.calLines > 0 ? plan.calLines : 0))
   const surveyOf = (lines) => lines.filter((s) => !calSet.has(s))
-  // linhas de outra faixa repetidas nesta: a área delas já se contou
-  const noArea = new Set([...calSet, ...(plan.repeatLines ?? [])])
 
   const v = speed > 0 ? speed : 10
   const measured = Number.isFinite(lineChangeS)
   const fixedS = Number.isFinite(overheadS) && overheadS > 0 ? overheadS : 0
   const lineS = (seg) =>
     turf.distance(seg[0], seg[1], { units: 'meters' }) / v + (measured ? lineChangeS : turnCostS(v))
-  // a linha de referência gasta o seu tempo em todos os voos
-  const refS = refSeg && mode !== 'area' ? lineS(refSeg) : 0
   const budget =
     mode === 'area'
       ? Math.max(0.5, maxAreaHa) * 10000 // m²
-      : Math.max(60, batteryMin * 60 * (1 - reservePct / 100) - fixedS - refS) // s úteis
+      : Math.max(60, batteryMin * 60 * (1 - reservePct / 100) - fixedS) // s úteis
 
   const transitFor = (firstPoint) => {
     if (mode !== 'battery' || !basePoint) return 0
@@ -2595,7 +2580,7 @@ export function splitIntoBlocks(plan, options) {
       },
     }
   })
-  const controlsFor = (lines, { max = Infinity, skipRef = true } = {}) => {
+  const controlsFor = (lines, max = Infinity) => {
     const survey = surveyOf(lines)
     let left = cutters
       .map(({ cut, at }, k) => {
@@ -2609,7 +2594,7 @@ export function splitIntoBlocks(plan, options) {
           planLine: tieFrom + k,
         }
       })
-      .filter((c) => c.seg && !(skipRef && c.planLine === refTie))
+      .filter((c) => c.seg)
     if (left.length > max) {
       const top = Math.max(...left.map((c) => c.n))
       const best = left.filter((c) => c.n === top)
@@ -2648,11 +2633,11 @@ export function splitIntoBlocks(plan, options) {
     return out
   }
   // #94, #100: com o modelo de tempo medido, a decisão de fecho usa o tempo
-  // do voo tal como fica (linhas, troços de controlo que as cruzam e linha
-  // de referência, com as ligações), pelo modelo que depois o apresenta.
+  // do voo tal como fica (linhas e troços de controlo que as cruzam, com as
+  // ligações), pelo modelo que depois o apresenta.
   const exact = measured && mode === 'battery' && repeats
-  // Com o trânsito: o voo acaba no controlo ou na linha de referência, e não
-  // na última linha do levantamento (#144).
+  // Com o trânsito: o voo acaba no controlo, e não na última linha do
+  // levantamento (#144).
   const zones = baseZones?.length
     ? baseZones
     : (basePoints ?? [])
@@ -2661,17 +2646,16 @@ export function splitIntoBlocks(plan, options) {
   const transitOf = (all) =>
     (selfTransitM(all, zones) + 2 * (flightBase(all, zones)?.radiusM ?? 0)) / v
   const flownS = (lines, max = Infinity) => {
-    const all = [...lines, ...controlsFor(lines, { max }).map((c) => c.seg)]
-    if (refSeg && !all.includes(refSeg)) all.push(refSeg)
+    const all = [...lines, ...controlsFor(lines, max).map((c) => c.seg)]
     return measuredLinesTimeS(all, { speed: v, lineChangeS }) + transitOf(all)
   }
   // Quantos troços de controlo o voo com estas linhas pode levar dentro do
   // tempo útil: Infinity (todos), um número (com `reduce`: os que couberem,
-  // nunca menos do que os dois cruzamentos por linha, contando a linha de
-  // referência), ou null se o voo não cabe.
-  const minControls = refTie != null ? 1 : 2
+  // nunca menos do que os dois cruzamentos por linha), ou null se o voo não
+  // cabe.
+  const minControls = 2
   const room = (lines, transitS, reduce) => {
-    const cap = budget + refS - transitS
+    const cap = budget - transitS
     if (flownS(lines) <= cap) return Infinity
     if (!reduce || !ownTies) return null
     // o maior número de troços que cabe, por bissecção
@@ -2693,7 +2677,7 @@ export function splitIntoBlocks(plan, options) {
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })
     // a área coberta pela faixa é a do núcleo, sem o prolongamento (M2-G15:
     // com 30 m de prolongamento os blocos saíam 12 % abaixo do pedido)
-    const coreM = noArea.has(seg) ? 0 : Math.max(0, lenM - 2 * Math.max(0, overshootM))
+    const coreM = calSet.has(seg) ? 0 : Math.max(0, lenM - 2 * Math.max(0, overshootM))
     const connM = prevEnd ? turf.distance(prevEnd, seg[0], { units: 'meters' }) : 0
     // Cost used by the fits-check below. The connection from the previous
     // line is deliberately excluded: if the line is evicted it opens a new
@@ -2805,7 +2789,7 @@ export function splitIntoBlocks(plan, options) {
     exact && ownTies && blocks.length === 1
       ? measuredLinesTimeS(plan.lines, { speed: v, lineChangeS }) + transitOf(plan.lines)
       : 0
-  const clipped = blocks.length === 1 && !clipSingle && wholeS > budget + refS
+  const clipped = blocks.length === 1 && !clipSingle && wholeS > budget
   if (ownTies && blocks.length === 1 && !clipSingle && !clipped) {
     // #103: um só voo é o plano tal como está, e é o plano que a exportação
     // escreve: as linhas de controlo inteiras, pela ordem do plano
@@ -2816,34 +2800,13 @@ export function splitIntoBlocks(plan, options) {
     b.lengthM = b.lines.reduce((m, s) => m + turf.distance(s[0], s[1], { units: 'meters' }), 0)
   } else if (ownTies) {
     for (const b of blocks) {
-      const max = b.maxControls ?? Infinity
-      let controls = controlsFor(b.lines, { max, skipRef: blocks.length > 1 })
-      // um voo só não leva a linha de referência inteira; mas o corte
-      // dimensionou-se com ela, e sem ela os troços escolhidos são outros: se
-      // não couberem, ficam os que se verificaram (#155)
-      if (exact && refTie != null && blocks.length === 1) {
-        const all = [...b.lines, ...controls.map((c) => c.seg)]
-        const s = measuredLinesTimeS(all, { speed: v, lineChangeS }) + transitOf(all)
-        if (s > budget + refS - b.transitS) {
-          controls = controlsFor(b.lines, { max })
-          b.wholeRef = true
-        }
-      }
+      const controls = controlsFor(b.lines, b.maxControls ?? Infinity)
       b.controlFrom = b.lines.length
       b.controlPlanLines = controls.map((c) => c.planLine)
       for (const c of controls) {
         b.lines.push(c.seg)
         b.lengthM += turf.distance(c.seg[0], c.seg[1], { units: 'meters' })
       }
-    }
-  }
-  // linha de referência: no fim de cada voo que ainda não a traz, e só
-  // quando há mais do que um voo (num só não há nada a nivelar)
-  if (refSeg) {
-    for (const b of blocks) {
-      if ((blocks.length === 1 && !b.wholeRef) || b.lines.includes(refSeg)) continue
-      b.lines.push(refSeg)
-      b.lengthM += turf.distance(refSeg[0], refSeg[1], { units: 'meters' })
     }
   }
   return blocks.map((b, i) => {
