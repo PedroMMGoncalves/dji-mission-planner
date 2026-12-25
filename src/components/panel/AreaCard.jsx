@@ -1,6 +1,6 @@
 // Cartão 2 do painel da área: área e relevo (importar, zonas de exclusão, desenho e terreno).
 import { planErrorText } from '../../mission/planError.js'
-import { terrainErrorText as terrainErrText } from '../../utils/appError.js'
+import { terrainErrorText } from '../../utils/appError.js'
 import { ImportButton, ImportFeedback } from '../GeometryImport.jsx'
 import { IconChart, IconCheck, IconMountain, IconTrash } from '../Icons.jsx'
 import NumberInput from '../NumberInput.jsx'
@@ -381,7 +381,7 @@ export default function AreaCard({
         </p>
       )}
       {terrain.status === 'error' && (
-        <Notice tone="error">{terrainErrText(terrain.error, t)}</Notice>
+        <Notice tone="error">{terrainErrorText(terrain.error, t)}</Notice>
       )}
       {terrain.status === 'ready' && !terrainCovers && (
         <Notice tone="error">{t('cp.terrain.outOfCoverage')}</Notice>
