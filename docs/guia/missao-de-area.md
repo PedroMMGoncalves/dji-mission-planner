@@ -108,7 +108,7 @@ Com bases marcadas, cada bloco começa e acaba do lado que dá menos deslocaçã
 
 As subidas, com «Seguir terreno» ligado, e uma base longe dos blocos gastam mais bateria. Se um voo deixar de caber, o preflight avisa, e o botão do aviso refaz os blocos com a folga necessária e diz quantos voos custa. O valor fica em «Mais opções», «Folga por voo».
 
-Um projecto gravado antes dos blocos rectangulares abre com os quadrados que tinha, com as células desligadas e as bases. O botão «Refazer com blocos rectangulares», no cartão 4, passa-o para os blocos de agora; o Ctrl+Z repõe. Os números dos blocos mudam: não refaça um projecto com voos por acabar sem rever quais são.
+Um projecto gravado por uma versão com outra divisão abre com a de agora. As células desligadas e as bases à mão gravadas sem a divisão a que pertenciam não passam: o cartão 1 di-lo, e pede para as escolher outra vez. Os números dos blocos mudam: num projecto com voos por acabar, reveja quais são antes de voltar a exportar.
 
 ### Planear por baterias
 

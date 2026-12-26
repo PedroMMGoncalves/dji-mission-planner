@@ -404,9 +404,8 @@ serpentina.
 
 Mosaico de quadrados: o actual é `buildSquareMosaic` (secção 4, células
 recortadas pela área). `tilePolygonWithSquares` é o mosaico antigo, de
-células inteiras centradas na caixa envolvente rodada, e serve só para
-traduzir as células desactivadas dos projectos gravados com ele
-(`mosaicLegacy.js`).
+células inteiras centradas na caixa envolvente rodada: a aplicação já não o
+usa, e serve só de termo de comparação nos testes.
 
 ### 3.1 Zonas de exclusão: não levantar e não sobrevoar
 
@@ -538,7 +537,7 @@ reserva por omissão dos módulos puros é 0). Os projectos anteriores
 guardavam a duração nominal e a reserva à parte (30 % por omissão); ao
 abrir, `legacyUsefulMin` converte-as em tempo útil, `nominal · (1 −
 reserva/100)` arredondado ao meio minuto (55 min a 30 % → 38,5 min), e a
-reserva passa a 0, pelo que os blocos não mudam. Baterias do projecto
+reserva passa a 0 (`src/mission/projectMigration.js`). Baterias do projecto
 (`aggregatePlans`): por VOO, porque missões separadas não partilham uma
 bateria a meio — com blocos, `Σ max(1, ceil((tempo + trânsito) / útil))`
 por bloco, cada um com o trânsito da sua base; numa rota única, `max(1,
@@ -807,41 +806,20 @@ sobrevoar): 13 260 quadrados para 11 492 voos (−13 %), nenhum acima do tempo
 útil, sem vazios nem sobreposições. Em 16 delas há mais voos do que quadrados,
 sempre porque estes passavam do tempo útil (até 120 %).
 
-Projectos gravados: `split.mosaic` 2 na «Bateria» mantém os quadrados, com
-as células desactivadas e as bases; um botão passa à geração 3
-(`MOSAIC_VERSION`), e as escolhas passam por sobreposição (§4.2). Um ficheiro
-com células desligadas ou bases escolhidas, mas sem a disposição a que se
-referem (até à 1.6.0), guardou só os números das células, e estes são os da
-divisão de então: ao abrir calcula-se essa divisão, sem o corte pelo alcance
-visual (`withChoiceLayouts`, `src/mission/planFromProject.js`), e as escolhas
-passam dela para as células de agora por sobreposição.
-
-Essa divisão faz-se com as contas da versão que gravou
-(`src/mission/squaresLegacy.js`): o «Lado máx.» valia tal e qual, e os 500 m de
-omissão mandavam em qualquer aeronave (hoje, sem `maxSideAuto`, vale o alcance
-visual); a margem em % era a de cada bloco na 1.6.0, a da área inteira na 1.5.0, e
-antes não contava, nem o prolongamento nem a fiada. Contra a aplicação de cada
-versão, corrida à parte em projectos ao acaso, as células saem iguais em 231 de
-231 (1.6.0) e em 225 de 225 (1.5.0). Até à 1.4.2 o grau media outra coisa em
-metros e os quadrados saem alguns metros ao lado. Quando não é certo que sejam as
-mesmas (`choicesInDoubt`: ficheiros sem versão ou sem `split.mosaic`, a margem na
-1.5.0, que mudou a meio dela, a bateria com o magnetómetro) ou quando uma escolha
-tem um número que a divisão não tem, pede-se ao operador que confirme, também num
-ficheiro gravado na «Quadrícula» ou na «Bateria».
-
-Gravado noutra divisão («Linhas», «Nenhuma»), um ficheiro assim não diz se as
-células se desligaram na «Quadrícula» ou na «Bateria». Guardam-se as células
-das duas, com os parâmetros do ficheiro (os do lado que tinha essa divisão, se
-se gravou na Geofísica), e valem as do modo a que o operador voltar primeiro
-(`adoptLayout`); até lá os quadrados (`split.mosaic` 2) mantêm-se. As bases à
-mão são então dos voos dessa divisão, cujo corte mudou e não se refaz: num
-rectângulo de 2500 × 2000 m por «Linhas» eram 14 voos e são 17, e em «Blocos»
-36 e são 33. Valem para os voos com o mesmo número, e o cartão da missão pede
-ao operador que as confirme (`choicesToConfirm`), como nos blocos rectangulares
-por bateria. A resposta grava-se no projecto (`confirmChoices`: true por
-confirmar, false respondido) e não se deduz outra vez ao reabrir. O pedido
-acompanha as escolhas: sem elas (outra área, bases retiradas) cala-se, e um
-Ctrl+Z que as repõe repõe-no.
+Projectos gravados: a divisão de uma versão anterior não se refaz. Um ficheiro
+de outra geração (`split.mosaic` diferente de `MOSAIC_VERSION`, 3) abre com a
+divisão de agora, e o cartão da missão di-lo. As escolhas do operador (células
+desligadas, bases à mão) gravam-se com os blocos em que foram feitas e passam
+para os de agora por sobreposição (§4.2); as que vêm só com o número, sem esses
+blocos (até à 1.6.0), ou com eles estragados, saem: as células voltam a ser
+voadas, as bases são as automáticas, e a nota pede para as escolher outra vez.
+Grava-se com o projecto (`divisionNote`: `dropped` com escolhas que saíram,
+`redone` só com a divisão outra) até o operador a dispensar. Numa área que já vem
+em células (partes importadas, grelha da âncora) os números são os dessas
+células, que estão no ficheiro, e as bases à mão ficam. Um ficheiro com
+`confirmChoices` foi gravado por uma versão intermédia, que refazia a divisão
+antiga: as escolhas trazem os seus blocos, mantêm-se, e continua o pedido para as
+confirmar.
 
 Ids dos blocos: o da célula no mosaico (`índice + 1`), estável ao
 desactivar outras células (a «célula N» do mapa e do preflight). Os
@@ -999,7 +977,7 @@ regra:
    cresciam. Cada célula é decidida pela área e não por quantas antigas a
    cobrem, e o erro tem um limite dos dois lados: nunca se desliga mais de um
    terço de área que se voava, nem se volta a voar uma célula com mais de dois
-   terços desligados. Somar com metade, o critério de `mosaicLegacy.js`,
+   terços desligados. Somar com metade, o critério até à 1.6.0,
    muda menos área no total mas desliga mais da que se voava, e essa é a que
    obriga a voltar ao campo. Em divisões por bateria refeitas ao acaso (outro
    tempo útil, outro ângulo), em hectares:
@@ -1059,14 +1037,12 @@ como estavam. Um Ctrl+Z repõe as escolhas com a sua disposição.
 O projecto grava as escolhas dessa disposição (`blockBase`,
 `disabledTiles`), e não as calculadas para a divisão de agora, com a
 disposição ao lado (`blockBaseLayout`, `disabledTilesLayout`: a chave, o
-contorno e só as células com escolhas). Enquanto não se sabe em qual das duas
-divisões em células se fizeram (§4), grava-se a de cada uma (`by`): refeitas ao
-reabrir, com os parâmetros entretanto mudados, já não eram as mesmas. Um número que
+contorno e só as células com escolhas). Um número que
 a disposição não tem sai das escolhas, e as outras ficam (`dropUnknown`); conta no
 aviso do que não passou, um bloco pela área média dos outros. Um projecto
 anterior, sem estes campos, ou com eles estragados (falta a chave ou o contorno,
-não há nenhuma das células escolhidas, ou há coordenadas que não são números) abre com a disposição de então, quando se
-refaz, ou com a primeira que aparecer, a confirmar pelo operador (§4). `planFromProject.js` faz a mesma passagem.
+não há nenhuma das células escolhidas, ou há coordenadas que não são números)
+abre sem essas escolhas, e a nota do cartão 1 di-lo (§4). `planFromProject.js` faz a mesma passagem.
 Em 80 áreas por linhas com relevo, uma atribuição gravada e reaberta ficava no
 seu voo em 56, passava para o vizinho em 18 e perdia-se em 6; agora fica nas
 80.
@@ -2461,13 +2437,28 @@ exporta (GeoJSON em CRS84 e em PT-TM06 com o membro `crs`, shapefile com e
 sem `.prj` — sem ele a aplicação pede o CRS), um recorte de MDT em PT-TM06
 (GeoTIFF float32) e projectos como as versões 1.0.1, 1.3.0 e 1.4.2 os
 gravavam (a base única vira a base A, a bateria por combinação vira tempo
-útil, o mosaico antigo com células desligadas fica para traduzir, o
-1.4.2 valida contra o esquema). Um projecto gravado que
+útil, o mosaico antigo com células desligadas abre com o de agora e uma
+nota, o 1.4.2 valida contra o esquema). Um projecto gravado que
 não se consiga ler (JSON inválido, versão desconhecida, coordenadas
 inválidas) fica numa cópia datada
 (`dji-mission-planner:project:v1:recusado:<data>`) antes de a gravação
 automática escrever o estado vazio por cima, e a aplicação di-lo
 (M3-C7).
+
+Os formatos antigos conhecem-se num só sítio, `src/mission/projectMigration.js`
+(#222): `migrateProject` passa o ficheiro ao formato de agora uma vez, ao abrir,
+no painel e no motor sem interface (os dois por `normalizeProject`), e diz de que
+versão vinha (`migration.from`: `version`, `appVersion` e o formato, 1 a 4). Os
+passos são três: a aeronave por um só nome e a duração da bateria na divisão (1),
+a duração nominal com a reserva à parte (2), e a base única, a divisão de outra
+geração e as escolhas sem os seus blocos (3). Antes deles, cada valor de
+`split`, `battery`, `params` e `terrainFollow` que o esquema publicado não aceita
+(`src/mission/projectFields.js`, comparado com o esquema por um teste) passa à
+omissão e fica na lista `migration.corrected`, que o cartão 1 mostra e o motor
+devolve em `warnings`. Há três excepções, para o ficheiro não ficar menos seguro
+do que pedia: uma margem às zonas a não sobrevoar ou uma folga por voo acima do
+máximo ficam no máximo, e das marcas das zonas saem só as que não se lêem.
+Migrar o resultado outra vez não muda nada.
 
 Abrir um projecto substitui a **sessão inteira**: o anel, os buracos, as
 células, as partes importadas, os avisos e o histórico de desfazer partem
@@ -3054,7 +3045,6 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | Célula no alcance visual: raio do voo / passo do lado / lado mínimo | ≤ VLOS − raio da zona (mín. 150 m) / 10 m / 50 m | takeoffZones.js, cellDivision.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
 | Blocos por bateria: limites candidatos / partes / desempate / voltas | 12 por tecto (≤ 90 na malha) / ≤ 10 reentrâncias, 1,5·10⁵ linhas percorridas / 0,5 % do tempo útil / 3 (até 8 sem solução) | batteryBlocks.js |
-| Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |
 | Registo de voos: o mesmo bloco | ≥ 98 % da área de cada um em comum (uma só linha: 98 % do comprimento, a menos de 0,5 m); linhas a ±5° e ±2 % do comprimento e do espaçamento; a mesma altura e o mesmo sensor | flownBlock.js |
 | Mosaico refeito: base herdada / célula desactivada / mesma área / área movida | uma antiga ≥ 50 % da nova / desactivadas somadas ≥ 2/3 da nova / ≥ 50 % da menor em comum / translação ±1 m | cellCarryOver.js |
 | Proposta de bases: sítio utilizável | zona ≥ 50 % do raio pedido, com relevo (`SITE_MIN_ZONE_FRAC`) | baseSites.js |
@@ -3079,7 +3069,7 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | Pior caso: VLOS / trânsito | vértice mais afastado + raio / (d₁ + r) + (d₂ + r) | takeoffZones.js |
 | Máximo de voos por base na proposta | 0 = sem limite (0-50) | equipment.js |
 | Bases na caixa do relevo | a menos de 3 km da área, com 500 m à volta | App.jsx |
-| Reserva de bateria aplicada pelo motor | 0 % (já no tempo útil; projectos antigos: 30 % convertidos ao abrir) | equipment.js, project.js |
+| Reserva de bateria aplicada pelo motor | 0 % (já no tempo útil; projectos antigos: 30 % convertidos ao abrir) | equipment.js, projectMigration.js |
 | Tempo útil por conjunto, M300 RTK | TB60 25 min / TB65 28 min | equipment.js |
 | Quebra do disparo nas ligações | max(2,5·spacing, 60 m) (`triggerMaxLinkM`) | geo.js, areaExport.js, exportParams.js |
 | Limiar de GSD (|pitch|) | 20° | geo.js |
