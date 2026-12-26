@@ -111,7 +111,13 @@ gaveta).
 
 - ☐ Na janela com estado antigo (pré-round-1): abrir a app.
   **Esperado:** o projecto carrega sem erro; o drone seleccionado migra para o
-  par aeronave+payload equivalente; nenhuma definição perdida.
+  par aeronave+payload equivalente; a divisão é a de agora. Com blocos
+  desligados ou bases à mão no projecto antigo, o cartão 1 diz que não
+  passaram e pede para os escolher outra vez; a nota fica até «Entendido»,
+  também depois de recarregar.
+- ☐ Editar um ficheiro de projecto e pôr `"tileSize": -250` em `split`; abri-lo.
+  **Esperado:** o cartão 1 lista `split.tileSize: -250 → 250`; o projecto
+  guardado a seguir já não traz o valor inválido.
 - ☐ Guardar projecto (JSON), limpar tudo, reabrir o ficheiro.
   **Esperado:** área, hardware, parâmetros, blocos e afinações (FOV de
   trabalho, bateria por combinação) restaurados.

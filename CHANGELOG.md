@@ -6,6 +6,29 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (projectos de versões anteriores, #222)
+
+- **Um projecto antigo abre com a divisão de agora.** A divisão da versão que o
+  gravou deixa de se refazer. Os blocos desligados e as bases à mão gravados sem
+  a divisão a que pertenciam não passam: esses blocos voltam a ser voados, as
+  bases são as automáticas, e o cartão 1 pede para os escolher outra vez. A nota
+  grava-se com o projecto até ser dispensada. Substitui, para estes ficheiros, o
+  que está abaixo em «as escolhas seguem as células e os voos que tinham»; as
+  escolhas gravadas com a sua divisão ficam como estavam.
+- **Os quadrados por bateria de um projecto antigo dão lugar aos blocos de
+  agora ao abrir**, com uma nota; sai o botão «Refazer com blocos rectangulares».
+- **Valores inválidos na divisão, na bateria, nos parâmetros ou no seguimento de
+  terreno passam à omissão, e o cartão 1 lista os campos corrigidos.** O projecto
+  gravado a seguir passa no esquema publicado. Um lado máximo ou um tempo útil
+  acima do limite deixam de abrir no limite.
+- O motor sem interface devolve o mesmo em `warnings`, e o relatório
+  planeado/medido escreve-o. Com um tempo útil inválido, usa o do equipamento e
+  não a duração nominal.
+- Os formatos antigos passam ao de agora numa só camada
+  (`src/mission/projectMigration.js`).
+- Esquema do projecto: aceita o disparo por tempo (`params.triggerMode: "time"`),
+  que a aplicação já gravava, e o campo novo `divisionNote`.
+
 ### Corrigido (desfazer um modelo, minutos do quadrado e relevo que falha)
 
 - **Desfazer um modelo de missão na Área ou na Geofísica repõe só os campos da
