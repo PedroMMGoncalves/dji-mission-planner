@@ -11847,7 +11847,9 @@ await scenario('divisao-sem-celulas', async () => {
     'sem células: o botão reactiva-as todas e a exportação volta',
     (await item('cells-all-off').count()) === 0 &&
       (await savedProject(page)) !== null &&
-      (await page.getByTestId('block-row').count()) === 4,
+      // quadrados de 1000 m não cabem nos 500 m de alcance visual do M3E: o
+      // lado baixa e saem 18 células, todas activas (eram 4 de 1000 m)
+      (await page.getByTestId('block-row').count()) === 18,
     `${await page.getByTestId('block-row').count()} voos`,
   )
   await page.keyboard.press('Escape')
