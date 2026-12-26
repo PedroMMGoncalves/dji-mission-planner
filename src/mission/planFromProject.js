@@ -5,8 +5,9 @@
  * bateria, plano simples ou por célula e blocos de voo. Serve a ferramenta
  * planeado-vs-medido (tools/lib/planeado.mjs), as missões de referência
  * (docs/validacao/missoes/esperado.json) e a matriz de conformidade WPML;
- * o App faz o mesmo em useAreaGeometry e useAreaMission, memo a memo, com
- * os mesmos módulos (M3-T9).
+ * as etapas são as funções de src/mission/areaPipeline, que o App chama em
+ * useAreaParams, useAreaGeometry e useAreaMission, um memo por etapa (M3-T9,
+ * #219). O que ainda difere entre os dois é uma opção com nome nelas.
  *
  * Fora do âmbito, por ser da interface: a tradução das células desactivadas
  * de um mosaico antigo (mosaicLegacy.js).
@@ -204,7 +205,7 @@ export function planMissionFromProject(
   // uma divisão em células sem nenhuma não se troca pela área inteira (#194)
   const cellsError = cellSplitError({ gridCells, mosaic, cells: activeCells })
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
-  // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
+  // comprimento dos blocos
   const blockLengthM = lineSurvey
     ? areaStripM({
         split,
@@ -245,8 +246,8 @@ export function planMissionFromProject(
   // sem interface que a mostre, a área inválida é um erro do plano (no painel, null)
   const plannedCut = planned ?? (ring ? { error: 'invalid-ring' } : null)
   const plannedOk = plannedCut && !plannedCut.error ? plannedCut : null
-  // o seguimento de terreno, como em useAreaMission: o corte por linhas usa o
-  // tempo de cada linha com o relevo (#178)
+  // o seguimento de terreno: o corte por linhas usa o tempo de cada linha com o
+  // relevo (#178)
   const follow =
     terrain && plannedOk && n.terrainFollow?.enabled
       ? terrainFollowOptions({
