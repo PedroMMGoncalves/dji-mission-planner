@@ -13,6 +13,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   e um subconjunto fixo de 740 com `npm run matriz:check`, que falha quando as
   contagens de `docs/validacao/matriz-missoes/esperado.json` mudam.
 
+### Corrigido (magnetómetro: cada voo cabe na bateria, #228 e #231)
+
+- **«Bateria» com um buraco ou uma zona a não sobrevoar:** o lado das células
+  conta as linhas que a zona parte e a volta que se dá; havia voos até 1,8 min
+  acima do tempo útil. As ligações por dentro da célula deixam de gastar o tempo
+  da deslocação à base.
+- **«Linhas» e «Blocos» com seguimento de terreno:** o corte conta as subidas e o
+  contorno das zonas de cada voo.
+- **O voo que só leva a figura de calibração** aparece como «calibração» na lista
+  dos voos, e o seu ficheiro acaba em `-cal`.
+
 ### Corrigido (projectos gravados: as escolhas seguem as células e os voos que tinham)
 
 - **As células desligadas de um projecto antigo ficam as que se desligaram**,

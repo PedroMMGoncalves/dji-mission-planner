@@ -3,8 +3,9 @@
  * dela, ficavam partes sem nenhuma linha. Acrescentam-se as que faltam, e as
  * áreas que a grelha já cobre ficam com as mesmas linhas.
  *
- * O que NÃO se verifica: junto de um lado oblíquo a linha mais próxima pode
- * ficar a quase um espaçamento, em qualquer área (o corte pelo contorno).
+ * Junto de um lado oblíquo a linha mais próxima pode ficar a quase um
+ * espaçamento, em qualquer área (o corte pelo contorno): na estreita não fica
+ * mais longe do que numa larga (#231).
  */
 import { describe, expect, test } from 'vitest'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
@@ -74,6 +75,31 @@ describe('uma área estreita com as linhas quase ao longo dela', () => {
   ])('%s a %i°: nenhuma parte fica sem linha', (kind, angle) => {
     for (const mode of ['none', 'tiles', 'battery', 'lines'])
       expect(farthest(plan(rect(1200, 25), kind, angle, { mode }), 1200, 25)).toBeLessThan(0.8)
+  })
+
+  test('junto do lado comprido não fica mais longe do que numa área larga', () => {
+    // P1 a 80 m com 70 %: espaçamento de 25 m
+    const along = (h) => {
+      const m = planMissionFromProject(
+        {
+          drone: { aircraftId: 'M300RTK', payloadId: 'P1' },
+          ring: rect(1200, h).map(P),
+          params: { altitude: 80, speed: 8, frontOverlap: 80, sideOverlap: 70, angle: 85 },
+          battery: { usefulMin: 32 },
+          split: { mode: 'none' },
+        },
+        { vlosM: 500 },
+      )
+      const lines = m.planOk.lines.map((l) => l.map(XY))
+      let far = 0
+      for (let x = 1; x < 1200; x += 2)
+        for (const y of [0, h])
+          far = Math.max(far, Math.min(...lines.map((l) => toLine([x, y], l))))
+      return far / m.spacingM
+    }
+    const most = 1 / (1 + Math.sin((5 * Math.PI) / 180))
+    expect(along(600)).toBeGreaterThan(most - 0.03)
+    for (const h of [25, 600]) expect(along(h)).toBeLessThanOrEqual(most + 0.01)
   })
 
   test('as linhas novas ficam na área e no rumo das outras', () => {

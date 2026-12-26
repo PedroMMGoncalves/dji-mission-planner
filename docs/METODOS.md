@@ -313,7 +313,13 @@ fica a mais de 0,75 espaçamentos; mais perto de uma linha da grelha do que da
 outra, o limite é a distância à mais afastada com 5 % de folga, até um
 espaçamento, porque junto de um lado oblíquo de uma área larga uma das duas
 passa sempre ao lado. Um troço por cobrir com menos de 0,25 espaçamentos não
-conta, e a linha nova entra meio espaçamento ao lado das vizinhas. As linhas da
+conta, e a linha nova entra meio espaçamento ao lado das vizinhas. Junto de um
+lado a um ângulo θ das linhas, o ponto mais longe fica por isso a `s/(1 + sen θ)`
+da linha mais próxima, sempre menos do que um espaçamento: a 5°, 0,92 `s`, tanto
+numa faixa de 1200 × 25 m como num rectângulo de 1200 × 600 m (P1, espaçamento
+de 25 m: 23 m nos dois). Com 50 % ou mais de sobreposição lateral a imagem de uma linha
+chega a um espaçamento, e esse ponto fica coberto; com menos, o bordo pede
+margem, como em qualquer área. As linhas da
 grelha não mudam de sítio, e uma área sem falhas fica com as mesmas. Com células,
 as falhas vêem-se na área toda e cada célula voa a parte que lhe cabe. Na rota,
 cada troço acrescentado é uma região sua ou entra na serpentina, conforme a que
@@ -355,8 +361,9 @@ célula entre os troços de dentro das linhas, sem o prolongamento nem o que uma
 linha de controlo passa do contorno (`insidePart`), e a rota nova fica se poupar
 mais de 1 m; na dupla grelha, sem ligações de menos de 3 m que a de sempre não tenha. As linhas são
 as mesmas, e por isso o voo, que é a célula inteira, não fica maior. As células
-dimensionam-se com a rota de sempre, e a que por dentro passasse da bateria fica
-com essa. Nas divisões por linhas e por área cada voo é uma fatia da rota: outra
+dimensionam-se com a rota de sempre, e a que por dentro passasse da bateria, com
+a deslocação da sua base, fica com essa (sem bases, o magnetómetro conta a do centro
+do voo; antes não contava nenhuma, e um voo passava 54 s do tempo útil, #228). Nas divisões por linhas e por área cada voo é uma fatia da rota: outra
 ordem dava-lhe outras linhas (num U com amarração, de 537 para 708 m de raio), e a
 rota não muda.
 
@@ -700,6 +707,11 @@ inteiro do pior ponto da zona.
   célula estima-se agora com a margem dos lados que dão para o contorno
   (`cellWithMargin`), e a que não couber mede-se com o plano; se passar do tempo
   útil, o lado baixa 10 m de cada vez.
+- *Buracos e zonas (magnetómetro, #228).* O modelo do quadrado também não conta as
+  linhas que um buraco ou uma zona a não sobrevoar parte: cada troço é mais uma
+  mudança de linha, e a ligação dá a volta. Com eles, as células da «Bateria»
+  medem-se todas com o plano. Em 300 áreas ao acaso com um buraco: 2487 voos
+  para 2491.
 
 - *Linhas inteiras.* «Linhas» e «Área» não cortam pelo tamanho, só avisam.
   Experimentou-se acabar aí o voo na linha em que deixa de caber: com linhas quase
@@ -2166,7 +2178,8 @@ missão dentro do KMZ (`<name>` da pasta do `template.kml`). Por isso:
 - **Um KMZ por voo**, com o rótulo do voo: `<missão>_<tipo>[-variantes]_<voo>.kmz`,
   com o nome e as variantes de `buildExportName` (E3.1), ex.:
   `corta-norte_area-tf_A-1.kmz`, `corta-norte_area-crosshatch-nadir-tf_B-3.kmz`.
-  Sem bases, o voo é o número (`corta-norte_area_1.kmz`). Só letras ASCII,
+  Sem bases, o voo é o número (`corta-norte_area_1.kmz`). O voo que só leva a
+  figura de calibração acaba em `-cal` (`corta-norte_area_1-cal.kmz`). Só letras ASCII,
   algarismos, `-` e `_` (o nome da missão é limpo como sempre; um voo sem
   base, `?-3`, que o preflight bloqueia, sairia `x-3`). Com 10 voos ou mais
   o número leva zeros à esquerda no ficheiro (`A-01` ... `B-10`), para a
@@ -2926,6 +2939,11 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   recebem troços próprios, como os cantos da área. Num rectângulo de
   2500 × 2000 m rodado 10° ficavam 38 de 170 pedaços mal cruzados; ficam 2,
   linhas de 50 m úteis que o processamento recusa.
+- *Relevo (#228).* Por «Linhas» e por «Blocos» corta-se em planta e mede-se cada
+  voo com o seguimento de terreno (as subidas e o contorno das zonas). Se algum
+  passar do tempo útil, corta-se de novo com menos tempo, o que faltou ao pior
+  mais 1 s, até seis vezes (`cutForRelief`, `src/mission/blocks.js`). Um voo com
+  uma só linha do levantamento não encurta, e o preflight avisa.
 - *Voos.* Em cada faixa, a divisão por tempo útil corre sobre o plano da
   faixa: os seus pedaços, as linhas de controlo que cruzam duas ou mais
   delas e, na primeira, o voo de calibração. A sobreposição entre voos
@@ -2964,8 +2982,9 @@ de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
 o da faixa a que a figura fica ao alcance: se não cabe no círculo de um voo
 com as primeiras linhas da primeira faixa, voa-se primeiro a que tem linhas
 mais perto do ponto, a começar por esse lado (`withFigure`). Se não cabe com
-nenhuma, a figura faz um voo só seu e o preflight avisa (`mag-cal-alone`): o
-ponto é o que o operador marcou, e não se muda. Com seguimento de
+nenhuma, a figura faz um voo só seu, o primeiro (`calibrationOnly`): o preflight
+avisa (`mag-cal-alone`), a lista dos voos diz «calibração» e o ficheiro acaba em
+`-cal` (#231). O ponto é o que o operador marcou, e não se muda. Com seguimento de
 terreno os seus pontos sobem a diferença entre a altura de calibração e a
 do levantamento, e a descida reparte-se por toda a ligação até à primeira
 linha (#144). Se a ligação for curta para a descida máxima da aeronave (com
@@ -3030,7 +3049,7 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | L3: prolongamento mínimo / intervalo das fotos / calibração do IMU | 30 m / 2,00099945068359 s / 3 × 30 m, 2 por voo, e 1 × 30 m a meio de linhas de mais de 225 s | drones.js (`acquisition.wpml`), pointCloud.js |
 | Lado por bateria: tecto / piso / arredondamento | distância VLOS da aeronave, ou o valor escrito (≥100) / 50 m / 10 m | defaults.js (`maxSideFor`), geo.js |
 | Trânsito de um voo por linhas sem bases | (d(primeiro, último) + 2·raio) / v (base junto do voo) | lineFlights.js |
-| Folga do corte por linhas com o relevo | 1 s (arredondamento das alturas na cota de cada base) | lineFlights.js |
+| Folga do corte por linhas com o relevo | 1 s (arredondamento das alturas na cota de cada base) | lineFlights.js, blocks.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
 | Célula no alcance visual: raio do voo / passo do lado / lado mínimo | ≤ VLOS − raio da zona (mín. 150 m) / 10 m / 50 m | takeoffZones.js, cellDivision.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
@@ -3092,9 +3111,8 @@ Não modelado, em resumo: dinâmica do voo (raio de viragem, vento — a
 aceleração entra apenas no custo de viragem); rotações de gimbal, que nas
 missões oblíquas do Pilot 2 custam entre 13 e 110 s por faixa, uma ordem
 de grandeza acima de uma inversão de sentido, pelo que o tempo de uma
-missão oblíqua pode ser o dobro do previsto; as subidas e as paragens nos
-vértices do terreno no corte do magnetómetro (o aviso da bateria conta as
-subidas, §4) e no lado dos quadrados por
+missão oblíqua pode ser o dobro do previsto; as paragens nos
+vértices do terreno no corte do magnetómetro; as subidas no lado dos quadrados por
 bateria, que é calculado antes de o perfil existir (o preflight avisa com
 o tempo de cada bloco e o trânsito); atitude da aeronave (rolamento/arfagem)
 na pegada; obstáculos

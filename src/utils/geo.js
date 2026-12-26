@@ -3157,6 +3157,8 @@ export function splitIntoBlocks(plan, options) {
       ...(clipped ? { clipped: true } : {}),
       // o voo que leva a manobra de calibração voa-se primeiro (#105)
       ...(i === 0 && b.lines.some((s) => calSet.has(s)) ? { calibration: true } : {}),
+      // só com a figura, sem linhas: o cartão e o nome do ficheiro dizem-no (#231)
+      ...(calSet.size > 0 && b.lines.every((s) => calSet.has(s)) ? { calibrationOnly: true } : {}),
     }
   })
 }

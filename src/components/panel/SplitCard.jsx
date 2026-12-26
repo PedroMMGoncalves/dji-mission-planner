@@ -475,6 +475,15 @@ export default function SplitCard({
                               />
                             )}
                             {f?.flightLabel || String(b.id)}
+                            {b.calibrationOnly && (
+                              <span
+                                data-testid="block-row-calibration"
+                                className="text-[11.5px] text-slate-400"
+                                title={t('cards.flightCalTitle')}
+                              >
+                                {t('cards.flightCal')}
+                              </span>
+                            )}
                           </span>
                         </td>
                         <td className="px-1 text-right text-slate-200">{b.areaHa.toFixed(1)} ha</td>

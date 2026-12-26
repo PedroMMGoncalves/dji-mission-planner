@@ -24,16 +24,15 @@ export const usefulFlightS = (batteryMin, reservePct, overheadS) =>
 
 /**
  * De que lado começa cada célula: no sentido que dá menos tempo com a deslocação
- * à sua base (#184). O magnetómetro não, que no sentido das linhas vai o erro de
- * rumo.
- * @param {{lineSurvey: boolean, active: ActiveCells|null, bases: any[],
+ * à sua base (#184). No magnetómetro só se conta a deslocação, que no sentido das
+ * linhas vai o erro de rumo (planArea, #228).
+ * @param {{active: ActiveCells|null, bases: any[],
  *   zones: Record<string, any>, manual: Record<string, string>, vlosM: number,
  *   zoneRadiusM: number, speed: number,
  *   noFly: import('./division.js').NoFlyPlan}} o `manual`: as atribuições à mão
  *   nas células de agora (manualFor)
  */
 export function cellsTowardsBases({
-  lineSurvey,
   active,
   bases,
   zones,
@@ -43,7 +42,7 @@ export function cellsTowardsBases({
   speed,
   noFly,
 }) {
-  if (lineSurvey || !active) return null
+  if (!active) return null
   return cellTransits({
     bases,
     zones,

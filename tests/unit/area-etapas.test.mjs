@@ -4,7 +4,11 @@
  * estragado, e o que o preflight lê do plano, dos voos e do sensor.
  */
 import { describe, expect, it } from 'vitest'
-import { areaReliefRoute, areaTerrainHeights } from '../../src/mission/areaPipeline/flights.js'
+import {
+  areaReliefRoute,
+  areaReliefTimes,
+  areaTerrainHeights,
+} from '../../src/mission/areaPipeline/flights.js'
 import {
   flightAtIndex,
   flightBasePoint,
@@ -113,6 +117,19 @@ describe('um relevo estragado', () => {
     expect(areaReliefRoute({ ...route, terrain: hills })).not.toBeNull()
     expect(areaReliefRoute({ ...route, terrain: hills, on: false })).toBeNull()
     expect(areaTerrainHeights({ ...heights, on: false })).toBeNull()
+  })
+
+  it('no magnetómetro também a dos «Blocos», e o tempo de cada voo mede-se (#228)', () => {
+    const strips = { ...route, terrain: hills, splitMode: 'blocks' }
+    expect(areaReliefRoute(strips)).toBeNull()
+    const reliefRoute = areaReliefRoute({ ...strips, lineChangeS: 41 })
+    expect(reliefRoute).not.toBeNull()
+    const times = { terrain: hills, plan: planOk, follow, reliefRoute, speed, lineChangeS: 41 }
+    const flown = { lines: planOk.lines, waypoints: planOk.waypoints, timeS: 0 }
+    expect(areaReliefTimes(times)([flown])[0].timeS).toBeGreaterThan(0)
+    // a câmara tira-o da rota inteira; sem relevo não há o que medir
+    expect(areaReliefTimes({ ...times, lineChangeS: null })).toBeNull()
+    expect(areaReliefTimes({ ...times, reliefRoute: null })).toBeNull()
   })
 })
 

@@ -16,6 +16,7 @@ import {
   generateFlightPlan,
   MIN_INSIDE_GAIN_M,
   ringToPolygon,
+  selfTransitM,
 } from '../utils/geo.js'
 import { polyDifference, polyIntersect, polyUnion } from '../utils/polyOps.js'
 
@@ -203,7 +204,8 @@ const endsOf = (plan) => [plan.waypoints[0], plan.waypoints[plan.waypoints.lengt
  *   `cellSideM` (opcional) é o lado do mosaico, para a margem de cada célula
  *   (cellBuffersM); `towards` (opcional, cellTransits) dá, para os planos das
  *   células, o tempo de deslocação de cada uma à sua base: cada célula voa-se
- *   então no sentido que dá menos tempo; `usefulS` (opcional), o tempo útil de
+ *   então no sentido que dá menos tempo, salvo no magnetómetro (`lineChangeS`),
+ *   em que o sentido leva o erro de rumo e só se conta o tempo; `usefulS` (opcional), o tempo útil de
  *   um voo: com ele, numa área com reentrâncias, buracos ou zonas a não
  *   sobrevoar, cada célula leva as ligações por dentro (insideLinks), se assim
  *   couber na bateria. Sem ele as rotas são as mais curtas, e é com essas que a
@@ -275,8 +277,14 @@ export function planArea(ring, activeCells, opts) {
   const plans = inputs.map((c) => generateFlightPlan(c.ring, c.opts))
   const transits = towards?.(plans) ?? []
   const whole = ringToPolygon(ring, holes)
-  const usual = plans.map((p, i) => towardsBase(p, inputs[i], transits[i] ?? null, whole))
-  const timeS = (p, i) => p.stats.flightTimeS + (transits[i]?.seconds(endsOf(p)) ?? 0)
+  // com o modelo medido (magnetómetro) o sentido não se muda, e o voo sem bases
+  // conta a deslocação do seu centro, como no preflight (blocks.js). Sem contar
+  // nenhuma, as ligações por dentro gastavam o tempo que era dela (#228)
+  const measured = Number.isFinite(opts.lineChangeS) && opts.speed > 0
+  const turned = (p, input, i) => (measured ? p : towardsBase(p, input, transits[i] ?? null, whole))
+  const usual = plans.map((p, i) => turned(p, inputs[i], i))
+  const ownS = (p) => (measured ? selfTransitM(p.lines) / opts.speed : 0)
+  const timeS = (p, i) => p.stats.flightTimeS + (transits[i]?.seconds(endsOf(p)) ?? ownS(p))
   const inside = usefulS > 0 && linksCanLeave(ring, holes, opts.avoid)
   const perCell = usual.map((p, i) => {
     if (!inside || !p || p.error) return p
@@ -284,7 +292,7 @@ export function planArea(ring, activeCells, opts) {
     if (outM < MIN_INSIDE_GAIN_M) return p
     const input = { ring: inputs[i].ring, opts: { ...inputs[i].opts, insideLinks: true } }
     const linked = generateFlightPlan(input.ring, input.opts)
-    const best = towardsBase(linked, input, transits[i] ?? null, whole)
+    const best = turned(linked, input, i)
     // a ligação por dentro pode ser mais comprida: não faz a célula passar da bateria
     const fits = timeS(best, i) <= Math.max(usefulS, timeS(p, i))
     return fits && cellLinksOutsideM(best) < outM - MIN_INSIDE_GAIN_M ? best : p

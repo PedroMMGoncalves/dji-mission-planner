@@ -36,6 +36,7 @@ import { areaPlan, cellsTowardsBases, usefulFlightS } from '../mission/areaPipel
 import {
   areaFlights,
   areaReliefRoute,
+  areaReliefTimes,
   areaTerrainHeights,
   referenceBase,
 } from '../mission/areaPipeline/flights.js'
@@ -141,11 +142,10 @@ export function useAreaMission({
     useMemo(() => carryManual(cellLayout.key, cellLayout.cells).map, [carryManual, cellLayout]),
   )
   // cada célula voa-se no sentido que dá menos tempo com a deslocação à sua
-  // base (#184); o magnetómetro não, que no sentido das linhas vai o erro de rumo
+  // base (#184); no magnetómetro só se conta a deslocação (planArea)
   const towards = useMemo(
     () =>
       cellsTowardsBases({
-        lineSurvey,
         active,
         bases,
         zones,
@@ -155,7 +155,7 @@ export function useAreaMission({
         speed,
         noFly,
       }),
-    [lineSurvey, active, bases, zones, cellManual, vlosM, zoneConfig.radiusM, speed, noFly],
+    [active, bases, zones, cellManual, vlosM, zoneConfig.radiusM, speed, noFly],
   )
 
   // o contorno das zonas a não sobrevoar nas ligações entre linhas
@@ -236,6 +236,19 @@ export function useAreaMission({
       }),
     [following, split.mode, lineChangeS, active, terrain.data, planOk, followOptions, zones],
   )
+  // no magnetómetro, o relevo de cada voo depois de cortado (#228)
+  const reliefTimes = useMemo(
+    () =>
+      areaReliefTimes({
+        terrain: terrain.data,
+        plan: planOk,
+        follow: followOptions,
+        reliefRoute,
+        speed,
+        lineChangeS,
+      }),
+    [terrain.data, planOk, followOptions, reliefRoute, speed, lineChangeS],
+  )
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
   // (o trânsito de cada bloco vem da sua base, em layoutBlocks)
@@ -253,6 +266,7 @@ export function useAreaMission({
         zones,
         zoneRadiusM: zoneConfig.radiusM,
         reliefRoute,
+        reliefTimes,
         flightRadiusM,
         linkVia: flownVia,
         repeats,
@@ -268,6 +282,7 @@ export function useAreaMission({
       zones,
       zoneConfig.radiusM,
       reliefRoute,
+      reliefTimes,
       flightRadiusM,
       flownVia,
       repeats,

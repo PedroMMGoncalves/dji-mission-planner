@@ -172,8 +172,18 @@ export function cellDivision(
           grown: cellWithMargin(contour, bufferM),
         })
       : null
+  // Nem o modelo conta o que um buraco ou uma zona a não sobrevoar custam ao
+  // magnetómetro: cada linha partida é mais uma mudança de linha, e a ligação de
+  // um lado ao outro dá a volta. Aí mede-se sempre (#228). Na câmara são os blocos
+  // rectangulares que o confirmam (chooseBatteryMosaic)
+  const broken =
+    battery &&
+    lineSurvey &&
+    usableS > 0 &&
+    !uncut &&
+    Boolean(holes?.length || planOpts.avoid?.length)
   const inBattery = (cell, areaM2) => {
-    if (!roomy || roomy(cell.ring, areaM2)) return true
+    if (!broken && (!roomy || roomy(cell.ring, areaM2))) return true
     const flown = cellFlights(ring, [cell], { holes, planOpts, zoneRadiusM, fixedS })
     return !(flown && flown[0].timeS > usableS)
   }
@@ -225,7 +235,13 @@ export function cellDivision(
       refused ||= !flights
     }
     if (refused) return 'refused'
-    if (!squares.cells.every((c) => inBattery(c, c.areaM2))) return 'battery'
+    // com zonas voam-se juntas, como no plano: a margem de cada célula depende
+    // das vizinhas, e a de uma sozinha pode sair mais pequena
+    const timed = broken
+      ? cellFlights(ring, squares.cells, { holes, planOpts, zoneRadiusM, fixedS })
+      : null
+    if (timed?.some((f) => f.timeS > usableS)) return 'battery'
+    if (!timed && !squares.cells.every((c) => inBattery(c, c.areaM2))) return 'battery'
     return planned && !plans({ side, squares }) ? 'refused' : null
   }
   // As células que podem ficar sem plano são as estreitas, por onde não passa

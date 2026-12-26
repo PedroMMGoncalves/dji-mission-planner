@@ -12,6 +12,8 @@
  *  - Com 10 voos ou mais o número leva zeros à esquerda no nome do ficheiro
  *    (A-01 ... B-10), para a lista do Pilot 2, ordenada pelo nome, sair pela
  *    ordem de voo; o rótulo no mapa continua A-1.
+ *  - O voo que só leva a figura de calibração do magnetómetro acaba em `-cal`
+ *    (`..._A-1-cal.kmz`): não tem linhas do levantamento (#231).
  *  - Uma missão sem divisão continua a sair num só KMZ com o nome de sempre
  *    (buildExportName), sem sufixo de voo.
  */
@@ -72,6 +74,7 @@ export function flightToken(label, digits = 1) {
  * @property {string} flightLabel   rótulo do mapa ("A-1")
  * @property {string|null} baseId
  * @property {string|null} baseLabel
+ * @property {boolean} [calibrationOnly] só leva a figura de calibração
  * @property {string} name          nome sem extensão (também o título no KMZ)
  * @property {string} file          `${name}.kmz`
  */
@@ -96,6 +99,7 @@ export function flightFiles({ baseName, blockIds, layout = null }) {
       flightLabel: info?.flightLabel || String(id),
       baseId: info?.baseId ?? null,
       baseLabel: info?.baseLabel ?? null,
+      ...(info?.calibrationOnly ? { calibrationOnly: true } : {}),
     }
   })
   rows.sort((a, b) => (a.flight ?? a.blockId) - (b.flight ?? b.blockId) || a.blockId - b.blockId)
@@ -103,7 +107,7 @@ export function flightFiles({ baseName, blockIds, layout = null }) {
   const digits = Math.max(flightDigits(rows.length), flightDigits(maxN))
   const used = new Set()
   return rows.map((r, i) => {
-    let name = `${baseName}_${flightToken(r.flightLabel, digits)}`
+    let name = `${baseName}_${flightToken(r.flightLabel, digits)}${r.calibrationOnly ? '-cal' : ''}`
     if (used.has(name)) name = `${name}-b${r.blockId}`
     used.add(name)
     return { ...r, flight: r.flight ?? i + 1, name, file: `${name}.kmz` }

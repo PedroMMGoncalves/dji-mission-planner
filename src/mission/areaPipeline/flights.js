@@ -11,21 +11,21 @@
 import { nearestBase } from '../bases.js'
 import { measuredBases } from '../baseLayout.js'
 import { planBlocks } from '../blocks.js'
-import { reliefRouteFor } from '../reliefTimes.js'
+import { reliefRouteFor, reliefTimesFor } from '../reliefTimes.js'
 import { planTerrainFollow } from '../terrainFollow.js'
 
 /** @typedef {ReturnType<typeof import('../terrainFollow.js').terrainFollowOptions>} FollowOptions */
 /** @typedef {import('../terrainFollow.js').TerrainFollowResult} TerrainFollowResult */
 
 /**
- * Câmara e LiDAR por linhas: a rota do plano inteiro com o relevo, antes de
- * cortar (#178). Não depende dos blocos nem das bases deles: o corte sai dela e
- * nada volta atrás.
+ * Por linhas, e nos «Blocos» do magnetómetro: a rota do plano inteiro com o
+ * relevo, antes de cortar (#178, #228). Não depende dos blocos nem das bases
+ * deles: o corte sai dela e nada volta atrás.
  * @param {{on: boolean, splitMode: string, lineChangeS: number|null,
  *   active: import('./division.js').ActiveCells|null, terrain: any, plan: any,
  *   follow: FollowOptions, zones: Record<string, any>, everyDivision?: boolean,
  *   onError?: 'null'|'throw'}} o `on`: segue-se o terreno, e há relevo;
- *   `everyDivision`: também fora do corte por linhas, onde só poupa contas a
+ *   `everyDivision`: também nas outras divisões, onde só poupa contas a
  *   planTerrainFollow (salvo na câmara em «Blocos», que o painel não oferece: aí
  *   corta-se com o tempo do relevo); `onError`: um relevo estragado dá null (o
  *   seguimento de terreno falha a seguir da mesma maneira, e di-lo) ou lança
@@ -43,7 +43,8 @@ export function areaReliefRoute({
   everyDivision = false,
   onError = 'null',
 }) {
-  const cutsByLines = splitMode === 'lines' && !Number.isFinite(lineChangeS) && !active
+  const byTime = splitMode === 'lines' || (splitMode === 'blocks' && Number.isFinite(lineChangeS))
+  const cutsByLines = byTime && !active
   if (!on || !plan?.lines?.length || !(cutsByLines || everyDivision)) return null
   try {
     return reliefRouteFor(terrain, plan, follow, zones)
@@ -54,12 +55,25 @@ export function areaReliefRoute({
 }
 
 /**
+ * O tempo dos voos do magnetómetro com o relevo, para os cortar (#228): repete
+ * linhas e corta as de controlo voo a voo, e o relevo de cada voo só se mede depois
+ * de cortado. A câmara e o LiDAR tiram-no da rota inteira (lineFlights.js): null.
+ * @param {{terrain: any, plan: any, follow: FollowOptions,
+ *   reliefRoute: TerrainFollowResult|null, speed: number, lineChangeS: number|null}} o
+ */
+export const areaReliefTimes = ({ terrain, plan, follow, reliefRoute, speed, lineChangeS }) =>
+  reliefRoute && Number.isFinite(lineChangeS)
+    ? reliefTimesFor(terrain, plan, follow, reliefRoute, { speed, lineChangeS })
+    : null
+
+/**
  * Os voos numerados: as células, ou o corte da serpentina por área, por bateria
  * ou em faixas (planBlocks). O trânsito de cada um vem da base mais próxima (#94).
  * @param {{plan: any, active: import('./division.js').ActiveCells|null, split: any,
  *   options: import('./options.js').PlanOptions, overheadS: number, batteryMin: number,
  *   bases: any[], zones: Record<string, any>, zoneRadiusM: number,
- *   reliefRoute: TerrainFollowResult|null, flightRadiusM: number|null,
+ *   reliefRoute: TerrainFollowResult|null,
+ *   reliefTimes: ReturnType<typeof areaReliefTimes>, flightRadiusM: number|null,
  *   linkVia: import('../flightDetour.js').LinkVia|null,
  *   repeats: {overlapLines: number, tiePerBlock: boolean}}} o `linkVia`: o contorno
  *   das zonas, que só se voa com o seguimento de terreno
@@ -75,6 +89,7 @@ export function areaFlights({
   zones,
   zoneRadiusM,
   reliefRoute,
+  reliefTimes,
   flightRadiusM,
   linkVia,
   repeats,
@@ -95,6 +110,7 @@ export function areaFlights({
     baseRadiusM: zoneRadiusM,
     baseZones: measuredBases(bases, zones, zoneRadiusM),
     reliefRoute,
+    reliefTimes,
     flightRadiusM,
     linkVia,
     ...repeats,
