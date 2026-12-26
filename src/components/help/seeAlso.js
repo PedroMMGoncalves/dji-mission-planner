@@ -1,0 +1,33 @@
+// Ajuda: os tópicos relacionados de cada um.
+
+/** Tópicos relacionados, no fim de cada um («Ver também»). */
+export const SEE_ALSO = {
+  fluxo: ['painel', 'relevo', 'wpml'],
+  painel: ['fluxo', 'mapa'],
+  'tipo-area': ['desenhar', 'divisao'],
+  'tipo-face': ['avisos', 'seguranca'],
+  'tipo-orbita': ['wpml', 'seguranca'],
+  'tipo-circular': ['tipo-area'],
+  'tipo-corredor': ['avisos', 'divisao'],
+  desenhar: ['tipo-area', 'divisao'],
+  divisao: ['bases', 'configuracao'],
+  bases: ['zona', 'atribuir', 'bacias'],
+  zona: ['bases', 'configuracao', 'preflight'],
+  atribuir: ['bases', 'divisao'],
+  bacias: ['bases', 'configuracao'],
+  relevo: ['bases', 'mapa'],
+  mapa: ['relevo', 'painel', 'operacao'],
+  operacao: ['mapa', 'divisao', 'bases'],
+  kml: ['wpml'],
+  wpml: ['kml', 'seguranca', 'projecto'],
+  disparo: ['wpml'],
+  projecto: ['mudou'],
+  seguranca: ['wpml', 'preflight'],
+  preflight: ['avisos', 'seguranca'],
+  avisos: ['preflight', 'tipo-face', 'tipo-corredor'],
+  configuracao: ['bases', 'bacias', 'divisao'],
+  mudou: ['projecto'],
+  aplicacao: ['dados', 'aviso'],
+  dados: ['aplicacao'],
+  aviso: ['aplicacao'],
+}
