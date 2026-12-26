@@ -11,9 +11,9 @@
  * propõe, nunca move uma base que o operador marcou.
  */
 import { baseLabel, distanceM } from './takeoffZones.js'
+import { BASE_RADIUS_MAX_M } from './limits/bases.js'
 
-/** Raio máximo aceite para a zona de uma base (m), o mesmo do equipamento. */
-export const BASE_RADIUS_MAX_M = 500
+export { BASE_RADIUS_MAX_M } from './limits/bases.js'
 
 /**
  * Cores das bases no mapa: alternam claras e escuras, para se distinguirem

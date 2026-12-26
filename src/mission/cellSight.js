@@ -8,13 +8,13 @@ import { CONTROL_MIN_M, CONTROL_PAD_M } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { convexHull } from './baseLayout.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M, enclosingRadius } from './takeoffZones.js'
+import {
+  SIGHT_EPS_M,
+  CONTOUR_NEAR_M,
+  MIN_ZONE_RADIUS_M,
+  OUT_OF_SIGHT_TOL_M,
+} from './limits/sight.js'
 
-/** Folga numérica (m). */
-const EPS_M = 1e-3
-/** Um vértice a menos disto do contorno da área está nele (m). */
-const ON_EDGE_M = 0.5
-/** Uma zona de descolagem mais pequena do que isto (m) não se propõe. */
-const MIN_ZONE_RADIUS_M = 10
 /** A margem à volta de um vértice: um octógono por fora do círculo. */
 const AROUND = Array.from({ length: 8 }, (_, k) => {
   const a = (k * Math.PI) / 4
@@ -42,7 +42,7 @@ export function flightsOutOfSight(flights, { vlosM = null, zoneRadiusM = DEFAULT
     if (!f.waypoints?.length) return
     const m = radiusOf(f.waypoints)
     // (1 m de folga: a mensagem é ao metro)
-    if (m <= allowedM + 1) return
+    if (m <= allowedM + OUT_OF_SIGHT_TOL_M) return
     out.n += 1
     if (m > out.worstM) Object.assign(out, { index, worstM: m })
   })
@@ -105,7 +105,7 @@ export function onContour(ring) {
   const kx = metersPerDegLonSafe(lat0)
   const flat = (p) => [(p[0] - lon0) * kx, (p[1] - lat0) * M_PER_DEG_LAT]
   const edges = ring.map(flat)
-  return (p) => distToRing(flat(p), edges) <= ON_EDGE_M
+  return (p) => distToRing(flat(p), edges) <= CONTOUR_NEAR_M
 }
 
 /**
@@ -209,7 +209,7 @@ export function cellSight({
     }
     const half = Math.hypot((x1 - x0) * kx, (y1 - y0) * M_PER_DEG_LAT) / 2
     if (half + most < 0.99 * flightRadiusM) return true
-    return radiusM(points) <= flightRadiusM + EPS_M
+    return radiusM(points) <= flightRadiusM + SIGHT_EPS_M
   }
   return { radiusM, fits }
 }

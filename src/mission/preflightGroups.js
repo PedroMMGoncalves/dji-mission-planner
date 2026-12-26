@@ -7,6 +7,9 @@
  * sempre; um grupo leva um título, a parte comum das frases (a nota) e uma
  * coluna por número, sem perder nenhum. Lógica pura: o ecrã só a mostra.
  */
+import { GROUP_MIN } from './limits/preflight.js'
+
+export { GROUP_MIN } from './limits/preflight.js'
 
 /** Ordem dos níveis no ecrã. */
 export const PREFLIGHT_LEVELS = /** @type {const} */ (['block', 'warn', 'info'])
@@ -69,9 +72,6 @@ export const PREFLIGHT_TABLES = {
   'block-radio': { cols: ['flight', 'base', 'radio', 'radioAt'], sort: 'pct', note: true },
   'block-radio-minor': { cols: ['flight', 'base', 'radio', 'radioAt'], sort: 'pct' },
 }
-
-/** A partir de quantos itens do mesmo código se faz a tabela. */
-export const GROUP_MIN = 2
 
 /**
  * Do pior para o melhor pelo param `key`; os empates ficam pela ordem que

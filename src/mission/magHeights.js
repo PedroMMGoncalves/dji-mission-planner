@@ -6,9 +6,17 @@
  * proporcional à anomalia, que o nivelamento não corrige. Lógica pura.
  */
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import {
+  CROSSING_LIMIT_MIN_M,
+  CROSSING_LIMIT_FRAC,
+  MAG_TOLERANCE_DIVISOR,
+  MAG_MIN_TOLERANCE_M,
+} from './limits/controlLines.js'
+import { CHECK_STEP_M } from './limits/terrain.js'
 
 /** Diferença de altura nos cruzamentos que se avisa: 10 % da altura, 2 m no mínimo. */
-export const crossingLimitM = (altitudeM) => Math.max(2, 0.1 * (altitudeM > 0 ? altitudeM : 0))
+export const crossingLimitM = (altitudeM) =>
+  Math.max(CROSSING_LIMIT_MIN_M, CROSSING_LIMIT_FRAC * (altitudeM > 0 ? altitudeM : 0))
 
 /**
  * Tolerância do seguimento de terreno com o magnetómetro: a pedida, sem
@@ -22,9 +30,9 @@ export const crossingLimitM = (altitudeM) => Math.max(2, 0.1 * (altitudeM > 0 ? 
  */
 export function magToleranceM(toleranceM, { altitudeM, spacingM }) {
   const caps = [toleranceM]
-  if (altitudeM > 0) caps.push(altitudeM / 20)
+  if (altitudeM > 0) caps.push(altitudeM / MAG_TOLERANCE_DIVISOR)
   if (spacingM > 0) caps.push(spacingM / (2 * Math.PI))
-  return Math.max(1, Math.round(Math.min(...caps) * 10) / 10)
+  return Math.max(MAG_MIN_TOLERANCE_M, Math.round(Math.min(...caps) * 10) / 10)
 }
 
 /**
@@ -53,7 +61,7 @@ export function lineProfiles(tf) {
  */
 export function lineHeights(
   tf,
-  { elevationAt, refElev, overshootM = 0, stepM = 10, calLines = 0 },
+  { elevationAt, refElev, overshootM = 0, stepM = CHECK_STEP_M, calLines = 0 },
 ) {
   if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return []
   return lineProfiles(tf).map((pts, line) => {

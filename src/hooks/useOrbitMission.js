@@ -13,6 +13,7 @@ import { missionSignature, orbitExportParams } from '../mission/exportParams.js'
 import { planForTakeoff } from '../mission/takeoffRef.js'
 import { exportBlocksZip, exportWPMLKmz } from '../utils/exporters.js'
 import { useExported } from './useExported.js'
+import { ORBIT_LIMITS } from '../mission/limits/modes.js'
 
 export function useOrbitMission({
   hw,
@@ -89,7 +90,13 @@ export function useOrbitMission({
     (gsdTarget) => {
       if (sensor.type !== 'camera' || !sensor.imageWidth || !(gsdTarget > 0)) return
       const r = (gsdTarget * sensor.focalLength * sensor.imageWidth) / (sensor.sensorWidth * 100)
-      setOrbitConfig((c) => ({ ...c, radiusM: Math.max(5, Math.min(500, Math.round(r))) }))
+      setOrbitConfig((c) => ({
+        ...c,
+        radiusM: Math.max(
+          ORBIT_LIMITS.radiusM[0],
+          Math.min(ORBIT_LIMITS.radiusM[1], Math.round(r)),
+        ),
+      }))
     },
     [sensor],
   )

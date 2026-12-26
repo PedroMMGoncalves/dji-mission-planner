@@ -19,6 +19,7 @@ import {
   selfTransitM,
 } from '../utils/geo.js'
 import { polyDifference, polyIntersect, polyUnion } from '../utils/polyOps.js'
+import { FLAT_M, MIN_GAIN_S, MARGIN_SCRAP_M2, MARGIN_BRIDGE_M } from './limits/geometry.js'
 
 /**
  * A margem de cada célula, em metros para cada lado. A percentagem lê-se
@@ -95,13 +96,14 @@ export function cellsWithMargin(ring, cells, bufferM, avoid = null) {
         const grown = turf.buffer(ringToPolygon(cell), bufferM, { units: 'meters' })
         const extra = grown ? polyDifference(grown, claimed) : null
         // restos de menos de 25 m² são aparas das operações, não margem
-        if (!extra || turf.area(extra) < 25) continue
+        if (!extra || turf.area(extra) < MARGIN_SCRAP_M2) continue
         // Uma ponte de meio metro entre a célula e a sua margem: os vértices
         // do mosaico e os do contorno não coincidem ao centímetro, e a união
         // saía em dois polígonos (a célula perdia-se quando a margem era a
         // maior). A ponte fica só na junta das duas, sem entrar nas vizinhas.
         const own = ringToPolygon(out[i])
-        const near = (f) => /** @type {any} */ (turf.buffer(f, 0.5, { units: 'meters' }))
+        const near = (f) =>
+          /** @type {any} */ (turf.buffer(f, MARGIN_BRIDGE_M, { units: 'meters' }))
         const bridge = polyIntersect(near(own), near(extra))
         // dos polígonos da união, o que contém a célula: um bocado de
         // margem solto dela não a pode substituir
@@ -143,9 +145,6 @@ function withoutZones(ring, holes, zones) {
   return { ring: best[0].slice(0, -1), holes: inner.length ? inner : null }
 }
 
-/** Uma reentrância com menos do que isto não faz uma ligação sair da área (m). */
-const FLAT_M = 1
-
 /**
  * Se uma ligação recta entre dois pontos da área pode sair dela: com um buraco,
  * uma zona a não sobrevoar ou uma reentrância. Numa área convexa nunca sai, e a
@@ -160,9 +159,6 @@ function linksCanLeave(ring, holes, avoid) {
     (p) => turf.pointToLineDistance(p, /** @type {any} */ (edge), { units: 'meters' }) > FLAT_M,
   )
 }
-
-/** Ganho mínimo (s) para mudar o sentido de uma célula: menos do que isto não vale a mudança. */
-const MIN_GAIN_S = 2
 
 /**
  * Uma célula no sentido que dá menos tempo, com a rota e a deslocação da sua

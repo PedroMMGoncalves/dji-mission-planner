@@ -12,14 +12,18 @@
  * Caixas [oeste, sul, este, norte] em graus WGS84, como em utils/terrain.js.
  */
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
+import {
+  OUTER_SEGMENTS,
+  MIN_SEGMENTS,
+  MAX_SEGMENTS,
+  TARGET_CELL_M,
+  FOCUS_MARGIN_FRAC,
+  FOCUS_MIN_MARGIN_M,
+  SNAP_FULL_FRAC,
+} from '../mission/limits/interface.js'
 
-/** Quadrículas de lado da malha do relevo em volta. */
-export const OUTER_SEGMENTS = 128
-/** Quadrículas de lado da malha de pormenor: mínimo e máximo. */
-export const MIN_SEGMENTS = 200
-export const MAX_SEGMENTS = 400
-/** Lado alvo de uma quadrícula de pormenor (m): o do MDT de 2 m. */
-const TARGET_CELL_M = 2
+export { OUTER_SEGMENTS, MIN_SEGMENTS, MAX_SEGMENTS } from '../mission/limits/interface.js'
+
 const TILE = 256
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
@@ -51,7 +55,11 @@ export function pointsBox(points) {
  * do lado maior, nunca menos de `minMarginM`), recortada pela do relevo.
  * Sem pontos, ou com eles todos fora do relevo, a caixa do relevo inteira.
  */
-export function focusBox(bbox, points, { marginFrac = 0.35, minMarginM = 300 } = {}) {
+export function focusBox(
+  bbox,
+  points,
+  { marginFrac = FOCUS_MARGIN_FRAC, minMarginM = FOCUS_MIN_MARGIN_M } = {},
+) {
   if (!isBox(bbox)) return null
   const full = orderedBox(bbox)
   const box = pointsBox(points)
@@ -94,7 +102,7 @@ export function snapToGrid(box, bbox, n = OUTER_SEGMENTS) {
   }
   const [ix0, ix1] = widen((box[0] - full[0]) / dLon, (box[2] - full[0]) / dLon)
   const [iy0, iy1] = widen((full[3] - box[3]) / dLat, (full[3] - box[1]) / dLat)
-  if (ix1 - ix0 >= 0.6 * n && iy1 - iy0 >= 0.6 * n) return null
+  if (ix1 - ix0 >= SNAP_FULL_FRAC * n && iy1 - iy0 >= SNAP_FULL_FRAC * n) return null
   return {
     box: [full[0] + ix0 * dLon, full[3] - iy1 * dLat, full[0] + ix1 * dLon, full[3] - iy0 * dLat],
     ix0,

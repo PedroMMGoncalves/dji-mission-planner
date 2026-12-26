@@ -10,6 +10,9 @@
  * @param {{min: number, max: number}|null|undefined} range intervalo do payload
  * @returns {{worst: number, min: number, max: number}|null} a pior fora do intervalo, ou null
  */
+import { SHOT_UP_MARGIN_DEG, MAX_SHOTS } from './limits/modes.js'
+
+export { SHOT_UP_MARGIN_DEG, MAX_SHOTS, SHOT_TIME_S } from './limits/modes.js'
 export function gimbalRangeViolation(pitches, range) {
   if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max)) return null
   let worst = null
@@ -30,13 +33,6 @@ export function clampGimbalPitch(pitch, range) {
   if (!range || !Number.isFinite(pitch)) return pitch
   return Math.max(range.min, Math.min(range.max, pitch))
 }
-
-/** Margem abaixo do limite de cima do gimbal para as várias inclinações (35° → 30°). */
-export const SHOT_UP_MARGIN_DEG = 5
-/** Máximo de inclinações por ponto nas várias inclinações. */
-export const MAX_SHOTS = 5
-/** Tempo por inclinação (rodar o gimbal e disparar), s. */
-export const SHOT_TIME_S = 2
 
 /**
  * As inclinações das «várias inclinações (com paragem)», por ordem: por

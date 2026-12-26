@@ -54,23 +54,27 @@ import {
   blockVisibilityStepper,
 } from './viewshed.js'
 import { RADIO_CHECK, droneElevation, zoneEyePoints } from './viewshedPlan.js'
+import {
+  SITE_MIN_ZONE_FRAC,
+  SITE_RADIO_OK_FRAC,
+  SITE_HIGHPOINT_GRID_M,
+  SITE_HIGHPOINTS_PER_BLOCK,
+  SITE_HIGHPOINT_MAX_NODES,
+  SITE_VIEW_GRID_M,
+  SITE_VIEW_STEP_M,
+  SITE_EYE_DIRS,
+} from './limits/bases.js'
 
-/** Fracção mínima do raio pedido que a zona de descolagem tem de manter (sítio plano). */
-export const SITE_MIN_ZONE_FRAC = 0.5
-/** Fracção mínima dos pontos de um bloco com o rádio livre para o bloco aceitar a base. */
-export const SITE_RADIO_OK_FRAC = 0.95
-/** Passo da grelha onde se procuram os altos do relevo (m). */
-export const SITE_HIGHPOINT_GRID_M = 100
-/** Altos do relevo guardados por bloco (os mais altos que o vêem inteiro). */
-export const SITE_HIGHPOINTS_PER_BLOCK = 3
-/** Nós da grelha dos altos, no máximo: acima disto o passo cresce. */
-export const SITE_HIGHPOINT_MAX_NODES = 40000
-/** Passo da grelha das bacias de visão grosseiras da proposta (m). */
-export const SITE_VIEW_GRID_M = 60
-/** Passo de leitura do relevo nos raios das bacias grosseiras (m). */
-export const SITE_VIEW_STEP_M = 20
-/** Olhos na zona de cada candidato: o ponto e SITE_EYE_DIRS pontos na beira da zona. */
-export const SITE_EYE_DIRS = 8
+export {
+  SITE_MIN_ZONE_FRAC,
+  SITE_RADIO_OK_FRAC,
+  SITE_HIGHPOINT_GRID_M,
+  SITE_HIGHPOINTS_PER_BLOCK,
+  SITE_HIGHPOINT_MAX_NODES,
+  SITE_VIEW_GRID_M,
+  SITE_VIEW_STEP_M,
+  SITE_EYE_DIRS,
+} from './limits/bases.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
 const isPoint = (p) => Array.isArray(p) && fin(p[0]) && fin(p[1])

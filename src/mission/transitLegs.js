@@ -12,6 +12,7 @@
  */
 import { returnClearance, transitClearance } from './clearance.js'
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M, defaultRthHeightM } from '../utils/exporters.js'
+import { RETURN_RAYS, RETURN_RAYS_PER_FLIGHT } from './limits/terrain.js'
 
 /**
  * @typedef {object} TransitLeg
@@ -159,9 +160,6 @@ export function worstTransit(
   }
 }
 
-/** Regressos amostrados ao todo: repartem-se pelos voos (entre 20 e 150 cada). */
-const RETURN_RAYS = 3000
-
 /**
  * O pior regresso à base a meio de um voo (returnClearance), entre todos.
  * @param {TransitLeg[]} legs
@@ -171,7 +169,10 @@ const RETURN_RAYS = 3000
  *   todos e `noDataFlight` o primeiro que passa sobre um buraco do relevo
  */
 export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM, stepM }) {
-  const maxRays = Math.min(150, Math.max(20, Math.floor(RETURN_RAYS / Math.max(1, legs.length))))
+  const maxRays = Math.min(
+    RETURN_RAYS_PER_FLIGHT[1],
+    Math.max(RETURN_RAYS_PER_FLIGHT[0], Math.floor(RETURN_RAYS / Math.max(1, legs.length))),
+  )
   let worst = null
   let noData = 0
   let noDataFlight = /** @type {string|null} */ (null)

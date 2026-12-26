@@ -20,6 +20,7 @@ import {
 import { sensorParams } from '../mission/magnetometer.js'
 import { computeFootprint, computeGSD, lidarPasses, lidarPointDensity } from '../utils/geo.js'
 import { useSame } from './useSame.js'
+import { GSD_MIN_PITCH_DEG } from '../mission/limits/preflight.js'
 
 export function useAreaParams({
   aircraftRef,
@@ -252,7 +253,7 @@ export function useAreaParams({
   const setAltitudeFromGsd = useCallback(
     (gsdTarget) => {
       if (sensor.type !== 'camera' || !sensor.imageWidth || !(gsdTarget > 0)) return
-      const absPitch = Math.max(20, Math.min(90, Math.abs(gsdPitch)))
+      const absPitch = Math.max(GSD_MIN_PITCH_DEG, Math.min(90, Math.abs(gsdPitch)))
       const slantToAlt = Math.sin((absPitch * Math.PI) / 180)
       const alt =
         ((gsdTarget * sensor.focalLength * sensor.imageWidth) / (sensor.sensorWidth * 100)) *

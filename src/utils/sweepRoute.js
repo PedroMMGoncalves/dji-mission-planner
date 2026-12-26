@@ -12,18 +12,17 @@
  * @typedef {{ enter: number, leave: number, bad: number, length: number, sides: number[] }} Stop
  *   uma região voada de um canto a outro; `sides` é o lado de entrada por linha, de cima para baixo
  */
-
-// Até aqui a solução exacta custa poucos milissegundos e poucos testes de `inside`.
-const EXACT_LIMIT = 8
-const TOLERANCE = 1e-9
-const MAX_SAMPLES = 96
-const MAX_ROUNDS = 30
-const MAX_MOVED = 3
-const NEARBY = 8
-const MAX_STARTS = 6
-const MAX_IMPROVED = 3
-// Melhorar custa o quadrado das regiões: com muitas, melhoram-se menos construções.
-const IMPROVED_REGIONS = 100
+import {
+  EXACT_LIMIT,
+  ROUTE_TOLERANCE,
+  LINK_MAX_SAMPLES,
+  MAX_ROUNDS,
+  MAX_MOVED,
+  NEARBY,
+  MAX_STARTS,
+  MAX_IMPROVED,
+  IMPROVED_REGIONS,
+} from '../mission/limits/geometry.js'
 
 /**
  * @param {Array<[number, Array<[number, number]>]>} rows
@@ -113,7 +112,7 @@ export function countLeaving(legs, { xScale = 1, inside }) {
 function isBetter(bad, length, than) {
   if (bad !== than.bad) return bad < than.bad
   if (than.length === Infinity) return length < Infinity
-  return length < than.length - TOLERANCE * (length + than.length)
+  return length < than.length - ROUTE_TOLERANCE * (length + than.length)
 }
 
 // Canto = 4 * região + 2 * (última linha) + (lado x1).
@@ -204,7 +203,7 @@ function areaTest(inside, spacing, xScale) {
   return (a, b) => {
     // Arredondar, em vez de subir, poupa um teste nas ligações curtas ao longo do bordo.
     const wanted = Math.round((3 * distance(a, b, xScale)) / spacing)
-    const samples = Math.min(MAX_SAMPLES, Math.max(2, wanted))
+    const samples = Math.min(LINK_MAX_SAMPLES, Math.max(2, wanted))
     let stride = 1
     while (stride * 2 < samples) stride *= 2
     for (; stride >= 1; stride /= 2) {

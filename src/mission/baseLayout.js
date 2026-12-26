@@ -29,6 +29,7 @@ import {
   computeTakeoffZone,
   proposeBases,
 } from './takeoffZones.js'
+import { MIN_SIDE_M, SIDE_STEP_M } from './limits/division.js'
 
 /**
  * Factor do trânsito de dimensionamento do quadrado: com a base num canto
@@ -634,7 +635,8 @@ export function squareSideWithBaseTransit(opts, { zoneRadiusM = DEFAULT_ZONE_RAD
   const r = Number.isFinite(zoneRadiusM) && zoneRadiusM > 0 ? zoneRadiusM : 0
   const allowance = (L) => (2 * r + CORNER_TRANSIT_FACTOR * L) / v
   let L = squareSideForBattery({ ...opts, transitS: 0 })
-  while (L > 50 && squareSideForBattery({ ...opts, transitS: allowance(L) }) < L) L -= 10
+  while (L > MIN_SIDE_M && squareSideForBattery({ ...opts, transitS: allowance(L) }) < L)
+    L -= SIDE_STEP_M
   return { side: L, transitS: allowance(L) }
 }
 

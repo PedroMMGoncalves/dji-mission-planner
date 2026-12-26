@@ -1,5 +1,6 @@
 // Os waypoints de uma rota: as fotos, as paragens e os intervalos de disparo.
 import * as turf from '@turf/turf'
+import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from '../../mission/limits/exporting.js'
 
 /**
  * B: pontos de uma passagem a passos iguais ≤ `intervalM`: n = max(1,
@@ -86,7 +87,10 @@ export function passThroughFor(perLine, perLink = null, policy = 'corners', perW
 
 /** Ligação entre faixas acima disto quebra o grupo de disparo (areaExport, contagem de fotos). */
 export function triggerMaxLinkM(spacingM) {
-  return Math.max(2.5 * (Number.isFinite(spacingM) ? spacingM : 0), 60)
+  return Math.max(
+    TRIGGER_LINK_SPACINGS * (Number.isFinite(spacingM) ? spacingM : 0),
+    TRIGGER_LINK_MIN_M,
+  )
 }
 
 /**

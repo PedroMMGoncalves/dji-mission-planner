@@ -17,6 +17,21 @@
  */
 import { AIRCRAFT } from '../data/drones.js'
 import { AppError } from '../utils/appError.js'
+import { DEFAULT_EYE_HEIGHT_M, DEFAULT_ANTENNA_HEIGHT_M } from './limits/sight.js'
+import {
+  DEFAULT_ZONE_RADIUS_M,
+  DEFAULT_MAX_RELIEF_M,
+  DEFAULT_MAX_FLIGHTS_PER_BASE,
+} from './limits/bases.js'
+import { RESERVE_MAX_PCT } from './limits/battery.js'
+import {
+  EQUIPMENT_LIMITS,
+  GENERIC_VLOS_M,
+  GENERIC_USEFUL_FRACTION,
+  FALLBACK_USEFUL_MIN,
+} from './limits/params.js'
+
+export { EQUIPMENT_LIMITS } from './limits/params.js'
 
 export const EQUIPMENT_KEY = 'dji-mission-planner:equipment'
 export const EQUIPMENT_VERSION = 1
@@ -57,30 +72,6 @@ export const EQUIPMENT_KIND = 'dji-mission-planner/equipment'
  * @property {(key: string) => (string|null)} getItem
  * @property {(key: string, value: string) => void} setItem
  */
-
-const LIMITS = {
-  vlosM: { min: 50, max: 5000 },
-  usefulMin: { min: 1, max: 120 },
-  count: { min: 0, max: 999 },
-  recharged: { min: 0, max: 999 },
-  zoneRadiusM: { min: 0, max: 500 },
-  zoneMaxReliefM: { min: 1, max: 100 },
-  maxFlightsPerBase: { min: 0, max: 50 },
-  eyeHeightM: { min: 1, max: 5 },
-  antennaHeightM: { min: 1, max: 5 },
-}
-
-const DEFAULT_ZONE_RADIUS_M = 100
-const DEFAULT_ZONE_MAX_RELIEF_M = 10
-/** Sem limite de voos por base na proposta de bases. */
-const DEFAULT_MAX_FLIGHTS_PER_BASE = 0
-/** Altura dos olhos do operador de pé (a mesma de DEFAULT_EYE_HEIGHT_M em viewshed.js). */
-const DEFAULT_EYE_HEIGHT_M = 1.7
-/** Antena do comando nas mãos do operador (a mesma de DEFAULT_ANTENNA_HEIGHT_M em viewshed.js). */
-const DEFAULT_ANTENNA_HEIGHT_M = 1.5
-const GENERIC_VLOS_M = 500
-/** Fracção da duração nominal (DJI) tomada como útil quando não há dados de campo. */
-const GENERIC_USEFUL_FRACTION = 0.6
 
 /**
  * Valores conhecidos por aeronave. M300 RTK: tempos medidos no campo pela
@@ -196,14 +187,15 @@ export function defaultAircraftEquipment(aircraft) {
     }
   }
   const nominal = toNumber(aircraft?.batteryMin)
-  const useful = nominal && nominal > 0 ? Math.round(nominal * GENERIC_USEFUL_FRACTION) : 15
+  const useful =
+    nominal && nominal > 0 ? Math.round(nominal * GENERIC_USEFUL_FRACTION) : FALLBACK_USEFUL_MIN
   return {
     vlosM: GENERIC_VLOS_M,
     batteries: [
       {
         id: 'padrao',
         label: 'Bateria padrão',
-        usefulMin: clampNum(useful, LIMITS.usefulMin, 15),
+        usefulMin: clampNum(useful, EQUIPMENT_LIMITS.usefulMin, FALLBACK_USEFUL_MIN),
         count: null,
         recharged: null,
         estimated: true,
@@ -224,7 +216,7 @@ export function defaultEquipment() {
   return {
     version: EQUIPMENT_VERSION,
     zoneRadiusM: DEFAULT_ZONE_RADIUS_M,
-    zoneMaxReliefM: DEFAULT_ZONE_MAX_RELIEF_M,
+    zoneMaxReliefM: DEFAULT_MAX_RELIEF_M,
     maxFlightsPerBase: DEFAULT_MAX_FLIGHTS_PER_BASE,
     eyeHeightM: DEFAULT_EYE_HEIGHT_M,
     antennaHeightM: DEFAULT_ANTENNA_HEIGHT_M,
@@ -236,7 +228,7 @@ export function defaultEquipment() {
 function normalizeCount(v) {
   const n = toNumber(v)
   if (n === null) return null
-  return Math.round(Math.min(LIMITS.count.max, Math.max(LIMITS.count.min, n)))
+  return Math.round(Math.min(EQUIPMENT_LIMITS.count.max, Math.max(EQUIPMENT_LIMITS.count.min, n)))
 }
 
 /**
@@ -260,7 +252,7 @@ function normalizeBatteries(raw, defaults) {
     for (let k = 2; used.has(id); k++) id = `${baseId}-${k}`
     used.add(id)
     const ref = defaults.find((d) => d.id === baseId) ?? defaults[0]
-    const useful = clampNum(b.usefulMin, LIMITS.usefulMin, ref.usefulMin)
+    const useful = clampNum(b.usefulMin, EQUIPMENT_LIMITS.usefulMin, ref.usefulMin)
     out.push({
       id,
       label: cleanText(b.label) || (ref.id === baseId ? ref.label : baseId),
@@ -290,7 +282,7 @@ function normalizeAircraftEquipment(raw, def) {
       ? def.defaultBatteryId
       : batteries[0].id
   return {
-    vlosM: Math.round(clampNum(raw.vlosM, LIMITS.vlosM, def.vlosM)),
+    vlosM: Math.round(clampNum(raw.vlosM, EQUIPMENT_LIMITS.vlosM, def.vlosM)),
     batteries,
     defaultBatteryId,
   }
@@ -321,14 +313,21 @@ export function normalizeEquipment(raw) {
   }
   return {
     version: EQUIPMENT_VERSION,
-    zoneRadiusM: clampNum(raw.zoneRadiusM, LIMITS.zoneRadiusM, def.zoneRadiusM),
-    zoneMaxReliefM: clampNum(raw.zoneMaxReliefM, LIMITS.zoneMaxReliefM, def.zoneMaxReliefM),
-    maxFlightsPerBase: Math.round(
-      clampNum(raw.maxFlightsPerBase, LIMITS.maxFlightsPerBase, def.maxFlightsPerBase),
+    zoneRadiusM: clampNum(raw.zoneRadiusM, EQUIPMENT_LIMITS.zoneRadiusM, def.zoneRadiusM),
+    zoneMaxReliefM: clampNum(
+      raw.zoneMaxReliefM,
+      EQUIPMENT_LIMITS.zoneMaxReliefM,
+      def.zoneMaxReliefM,
     ),
-    eyeHeightM: Math.round(clampNum(raw.eyeHeightM, LIMITS.eyeHeightM, def.eyeHeightM) * 10) / 10,
+    maxFlightsPerBase: Math.round(
+      clampNum(raw.maxFlightsPerBase, EQUIPMENT_LIMITS.maxFlightsPerBase, def.maxFlightsPerBase),
+    ),
+    eyeHeightM:
+      Math.round(clampNum(raw.eyeHeightM, EQUIPMENT_LIMITS.eyeHeightM, def.eyeHeightM) * 10) / 10,
     antennaHeightM:
-      Math.round(clampNum(raw.antennaHeightM, LIMITS.antennaHeightM, def.antennaHeightM) * 10) / 10,
+      Math.round(
+        clampNum(raw.antennaHeightM, EQUIPMENT_LIMITS.antennaHeightM, def.antennaHeightM) * 10,
+      ) / 10,
     aircraft,
   }
 }
@@ -477,7 +476,7 @@ export function legacyUsefulMin(nominalMin, reservePct = 30) {
   const nominal = toNumber(nominalMin)
   if (nominal === null || nominal <= 0) return null
   const reserve = toNumber(reservePct) ?? 30
-  const useful = nominal * (1 - Math.min(95, Math.max(0, reserve)) / 100)
+  const useful = nominal * (1 - Math.min(RESERVE_MAX_PCT, Math.max(0, reserve)) / 100)
   return roundHalf(useful)
 }
 
@@ -568,9 +567,6 @@ export function missionSets(eq, aircraftId, batteryId) {
 /* ------------------------------------------------------------------ */
 /* Edição (janela Configuração)                                        */
 /* ------------------------------------------------------------------ */
-
-/** Limites dos campos numéricos, para a interface validar enquanto se escreve. */
-export const EQUIPMENT_LIMITS = LIMITS
 
 /**
  * Cópia do equipamento com a aeronave `aircraftId` substituída por
@@ -705,7 +701,7 @@ export function resolveMissionBattery(eq, aircraftId, choice) {
   const battery = batteryFor(eq, aircraftId, own?.batteryId ?? null)
   const n = toNumber(own?.usefulMin)
   const usefulMin =
-    n === null ? battery.usefulMin : clampNum(n, LIMITS.usefulMin, battery.usefulMin)
+    n === null ? battery.usefulMin : clampNum(n, EQUIPMENT_LIMITS.usefulMin, battery.usefulMin)
   return { battery, usefulMin, overridden: usefulMin !== battery.usefulMin }
 }
 

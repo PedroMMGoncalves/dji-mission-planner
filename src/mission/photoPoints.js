@@ -10,6 +10,7 @@
 import * as turf from '@turf/turf'
 import { triggerMaxLinkM, triggerRangesForLines } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from './limits/exporting.js'
 
 /**
  * Pontos de fotografia ao longo de `waypoints` dentro dos grupos `ranges`.
@@ -75,7 +76,7 @@ export function corridorPhotoPoints(plan, intervalM) {
   if (!plan || plan.error) return []
   const perLine = plan.perLine ?? plan.lines.map((l) => l.length)
   const ranges = triggerRangesForLines(plan.lines, perLine, null, {
-    maxLinkM: Math.max(2.5 * plan.stats.spacingM, 60),
+    maxLinkM: Math.max(TRIGGER_LINK_SPACINGS * plan.stats.spacingM, TRIGGER_LINK_MIN_M),
   })
   return photoPointsAlong(plan.waypoints, ranges, intervalM)
 }

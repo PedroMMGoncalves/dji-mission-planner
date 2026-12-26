@@ -55,6 +55,10 @@ import { nearestBase } from '../mission/bases.js'
 import { withFlownMission } from '../mission/flownBlock.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
 import { DEFAULT_GCP_CONFIG } from '../mission/defaults.js'
+import { DEFAULT_ZONE_RADIUS_M, DEFAULT_MAX_RELIEF_M } from '../mission/limits/bases.js'
+import { WAYPOINT_SOFT_LIMIT } from '../mission/limits/preflight.js'
+import { GENERIC_VLOS_M } from '../mission/limits/params.js'
+import { GCP_COUNT } from '../mission/limits/imports.js'
 
 /**
  * Bases múltiplas (`bases`, `blockBaseState`): cada bloco tem a sua base e
@@ -99,8 +103,8 @@ export function useAreaMission({
   const { bases = [], blockBaseState = { key: null, map: {}, cells: null, ring: null, lost: 0 } } =
     basesState
   const {
-    zoneConfig = { radiusM: 100, maxReliefM: 10 },
-    vlosM = 500,
+    zoneConfig = { radiusM: DEFAULT_ZONE_RADIUS_M, maxReliefM: DEFAULT_MAX_RELIEF_M },
+    vlosM = GENERIC_VLOS_M,
     batteryMin,
     sensor,
     wpml,
@@ -324,13 +328,13 @@ export function useAreaMission({
     const n = blocks?.length
       ? Math.max(...blocks.map((b) => b.waypoints.length))
       : planOk.waypoints.length
-    return n > 2000 ? n : null
+    return n > WAYPOINT_SOFT_LIMIT ? n : null
   }, [photoMode, planOk, blocks])
 
   /* ------------------------------ GCPs -------------------------------- */
   const gcpAutoCount = useMemo(() => {
     const areaHa = planOk?.stats?.areaHa
-    return areaHa ? suggestedGcpCount(areaHa) : 5
+    return areaHa ? suggestedGcpCount(areaHa) : GCP_COUNT[0]
   }, [planOk])
 
   const gcps = useMemo(() => {

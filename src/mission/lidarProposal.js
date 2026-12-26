@@ -19,18 +19,17 @@ import { planMissionFromProject } from './planFromProject.js'
 import { pointCloudPhotos } from './pointCloud.js'
 import { referenceElevation } from './reference.js'
 import { planTerrainFollow } from './terrainFollow.js'
+import {
+  MAX_PROPOSED_OVERLAP_PCT,
+  LIDAR_SPACING_STEP,
+  LIDAR_MAX_TRIES,
+  TRIES_LINES,
+  TRIES_CELLS,
+  FASTER_RATE_FRAC,
+} from './limits/lidar.js'
 
-/**
- * Acima desta sobreposição não se propõe apertar: são cinco vezes as linhas
- * de uma missão a 50 %, e o que está mal é a altura.
- */
-export const MAX_PROPOSED_OVERLAP_PCT = 90
-/** Quanto encolhe o espaçamento a cada tentativa, até cobrir tudo. */
-const STEP = 0.92
-const MAX_TRIES = 12
-/** Espaçamentos experimentados para uma densidade: sem células, e com um mosaico. */
-const TRIES_LINES = 24
-const TRIES_CELLS = 8
+export { MAX_PROPOSED_OVERLAP_PCT } from './limits/lidar.js'
+
 /** As velocidades propostas ficam à décima, como o ficheiro as leva. */
 const tenth = (v) => Math.floor(v * 10 + 1e-6) / 10
 
@@ -156,10 +155,14 @@ function widestCovering(ctx, fromM, extra = {}) {
     fromM,
     extra,
   )
-  for (let i = 0; i < MAX_TRIES && best; i++) {
+  for (let i = 0; i < LIDAR_MAX_TRIES && best; i++) {
     const res = planLidar(ctx, { ...extra, ...best.patch })
     if (res?.ok) return { ...best, ...res }
-    const next = spacingPatch(manual, ctx.swathM, best.spacingM * (i < 2 ? 0.98 : STEP))
+    const next = spacingPatch(
+      manual,
+      ctx.swathM,
+      best.spacingM * (i < 2 ? 0.98 : LIDAR_SPACING_STEP),
+    )
     best = next.pct > MAX_PROPOSED_OVERLAP_PCT ? null : next
   }
   return null
@@ -176,7 +179,7 @@ function searchWidest(ctx, fromM, extra) {
   let failedM = null
   let best = null
   let s = fromM
-  for (let i = 0; i < MAX_TRIES && s > 0; i++) {
+  for (let i = 0; i < LIDAR_MAX_TRIES && s > 0; i++) {
     const swathM = ctx.swathM
     const c = spacingPatch(manual, swathM, s)
     if (c.pct > MAX_PROPOSED_OVERLAP_PCT) {
@@ -186,7 +189,7 @@ function searchWidest(ctx, fromM, extra) {
     // o mesmo valor inteiro de uma tentativa anterior: não há mais nada entre as duas
     if ((failedM != null && c.spacingM >= failedM) || (best && c.spacingM <= best.spacingM)) {
       if (best) break
-      s *= STEP
+      s *= LIDAR_SPACING_STEP
       continue
     }
     const res = planLidar(ctx, { ...extra, ...c.patch })
@@ -195,7 +198,7 @@ function searchWidest(ctx, fromM, extra) {
       failedM = c.spacingM
       if (!best) {
         const need = res?.coverage?.needM
-        s = Math.min(c.spacingM * STEP, need > 0 ? need : Infinity)
+        s = Math.min(c.spacingM * LIDAR_SPACING_STEP, need > 0 ? need : Infinity)
         // as faixas não chegam ao chão no pior ponto: nenhum espaçamento resolve
         if (res?.coverage && need != null && need <= 0) return null
         continue
@@ -403,7 +406,7 @@ function* steps(context, wanted) {
     same: Object.entries(best.patch).every(([k, v]) => Math.abs(p.params[k] - v) < 1e-6),
     // a taxa só limita quando nem as linhas mais largas se voam à velocidade máxima
     faster:
-      reach < 0.95 * vMax * widest.spacingM
+      reach < FASTER_RATE_FRAC * vMax * widest.spacingM
         ? fasterRate(p, wanted, vMax, widest.spacingM, tight)
         : null,
   }

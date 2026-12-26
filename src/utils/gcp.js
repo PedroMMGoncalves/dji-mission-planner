@@ -2,6 +2,16 @@ import * as turf from '@turf/turf'
 import { ringToPolygon } from './geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import { escapeXml, fmtCoord } from './exporters.js'
+import {
+  GCP_COUNT,
+  GCP_HA_PER_EXTRA,
+  MIN_INSET_M,
+  INSET_FRACTION,
+  MIN_SEPARATION_M,
+  BOUNDARY_SAMPLES,
+  MAX_GRID_POINTS,
+  GCP_GRID_MIN_M,
+} from '../mission/limits/imports.js'
 
 /**
  * PLANEAMENTO DE PONTOS DE CONTROLO NO SOLO (GCPs)
@@ -31,12 +41,6 @@ import { escapeXml, fmtCoord } from './exporters.js'
  *  - Coordenadas em WGS84 (EPSG:4326), distâncias em metros.
  */
 
-const BOUNDARY_SAMPLES = 64 // nº de amostras ao longo do perímetro
-const MAX_GRID_POINTS = 2500 // trava contra grelhas interiores enormes
-const MIN_SEPARATION_M = 10 // dois alvos mais próximos que isto não acrescentam informação
-const MIN_INSET_M = 15 // recuo mínimo do bordo
-const INSET_FRACTION = 0.03 // recuo = 3% de √área
-
 /** Identificador normalizado: 1 → 'GCP-01'. */
 function gcpId(n) {
   return `GCP-${String(n).padStart(2, '0')}`
@@ -50,7 +54,10 @@ function gcpId(n) {
  */
 export function suggestedGcpCount(areaHa) {
   const ha = Number.isFinite(areaHa) && areaHa > 0 ? areaHa : 0
-  return Math.min(25, Math.max(5, 5 + Math.floor(ha / 5)))
+  return Math.min(
+    GCP_COUNT[1],
+    Math.max(GCP_COUNT[0], GCP_COUNT[0] + Math.floor(ha / GCP_HA_PER_EXTRA)),
+  )
 }
 
 /**
@@ -146,7 +153,7 @@ export function planGcps(ring, count, { insetM = null, holes = null } = {}) {
   const midLat = (minY + maxY) / 2
   const widthM = turf.distance([minX, midLat], [maxX, midLat], { units: 'meters' })
   const heightM = turf.distance([minX, minY], [minX, maxY], { units: 'meters' })
-  let gridStepM = Math.max(50, Math.sqrt(areaM2 / target) / 2)
+  let gridStepM = Math.max(GCP_GRID_MIN_M, Math.sqrt(areaM2 / target) / 2)
   const cells = Math.ceil(widthM / gridStepM) * Math.ceil(heightM / gridStepM)
   if (cells > MAX_GRID_POINTS) gridStepM *= Math.sqrt(cells / MAX_GRID_POINTS)
 

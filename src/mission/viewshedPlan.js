@@ -46,22 +46,28 @@ import {
   blockVisibilityStepper,
 } from './viewshed.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
+import {
+  OBSTACLE_LIMITS_M,
+  EYE_ZONE_RINGS,
+  EYE_ZONE_DIRS,
+  EYE_SEARCH_GRID_M,
+  EYE_SEARCH_STEP_M,
+  EYE_SHIFT_MIN_M,
+} from './limits/sight.js'
+import { GLOBAL_TERRAIN_RESOLUTION_M } from './limits/terrain.js'
 
-/** Resolução assumida do relevo global (Terrarium, SRTM ~1"). */
-export const GLOBAL_TERRAIN_RESOLUTION_M = 30
-/** Vegetação e obstáculos a somar ao relevo: limites (m). */
-export const OBSTACLE_LIMITS_M = { min: 0, max: 60 }
+export {
+  OBSTACLE_LIMITS_M,
+  EYE_ZONE_RINGS,
+  EYE_ZONE_DIRS,
+  EYE_SEARCH_GRID_M,
+  EYE_SEARCH_STEP_M,
+  EYE_SHIFT_MIN_M,
+} from './limits/sight.js'
+export { GLOBAL_TERRAIN_RESOLUTION_M } from './limits/terrain.js'
+
 /** O rádio das bacias de visão: 60 % da 1.ª zona de Fresnel a 2,4 GHz. */
 export const RADIO_CHECK = Object.freeze({ freqGHz: RADIO_FREQ_GHZ, fraction: FRESNEL_FRACTION })
-
-/** Olho no melhor ponto da zona: anéis e direcções do leque de pontos. */
-export const EYE_ZONE_RINGS = 3
-export const EYE_ZONE_DIRS = 12
-/** Bacias grosseiras da procura do olho: grelha e passo ao longo da linha (m). */
-export const EYE_SEARCH_GRID_M = 60
-export const EYE_SEARCH_STEP_M = 20
-/** Abaixo disto, o olho conta como no ponto da base (m). */
-export const EYE_SHIFT_MIN_M = 5
 
 /**
  * Pontos onde o operador pode ficar dentro da zona de descolagem: o ponto

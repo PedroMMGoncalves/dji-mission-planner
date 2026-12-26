@@ -6,13 +6,15 @@
  * browser ficava bloqueado (#158).
  */
 import * as turf from '@turf/turf'
-
-const GRID = 1e9
+import { POLY_GRID_PER_DEG } from '../mission/limits/geometry.js'
 
 const snapRing = (ring) => {
   const out = []
   for (const [x, y] of ring) {
-    const p = [Math.round(x * GRID) / GRID, Math.round(y * GRID) / GRID]
+    const p = [
+      Math.round(x * POLY_GRID_PER_DEG) / POLY_GRID_PER_DEG,
+      Math.round(y * POLY_GRID_PER_DEG) / POLY_GRID_PER_DEG,
+    ]
     const last = out[out.length - 1]
     if (!last || last[0] !== p[0] || last[1] !== p[1]) out.push(p)
   }

@@ -10,6 +10,7 @@ import { buildExportName } from '../utils/exporters.js'
 import { passThroughFor, triggerRangesForLines } from '../utils/geo.js'
 import { inspectionToWaypoints } from '../utils/inspect.js'
 import { safetyParams } from './safety.js'
+import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from './limits/exporting.js'
 
 /**
  * Nome do KMZ da face (sem extensão): o tipo e as passagens. O painel
@@ -179,7 +180,7 @@ export function corridorExportParams({
     triggerRanges: perWaypointPhotos
       ? null
       : triggerRangesForLines(plan.lines, perLine, perLink, {
-          maxLinkM: Math.max(2.5 * plan.stats.spacingM, 60),
+          maxLinkM: Math.max(TRIGGER_LINK_SPACINGS * plan.stats.spacingM, TRIGGER_LINK_MIN_M),
         }),
     gimbalPitch: -90,
     autoFocus: true,

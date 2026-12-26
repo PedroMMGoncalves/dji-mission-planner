@@ -26,6 +26,7 @@ import { computeFootprint, photoInterval } from '../utils/geo.js'
 import { corridorFlightRoutes, planCorridorFlights } from '../mission/corridorFlights.js'
 import { exportBlocksZip } from '../utils/exporters.js'
 import { useExported } from './useExported.js'
+import { COVER_MARGIN_DEG } from '../mission/limits/terrain.js'
 
 /** Cores dos voos de um corredor partido (as dos blocos da área; o painel lista-os nelas). */
 export const FLIGHT_COLORS = ['#fde047', '#38bdf8', '#f472b6', '#a3e635', '#fb923c', '#c4b5fd']
@@ -252,9 +253,6 @@ export function useCorridorMission({
     clearCorridorAxis,
   }
 }
-
-// margem para a amostragem dos lados da faixa (±30 m) e para as ligações
-const COVER_MARGIN_DEG = 0.001
 
 /**
  * Corredor, parte 2 — depois do relevo: cobertura, cota de referência,

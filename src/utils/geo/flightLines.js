@@ -17,6 +17,7 @@ import { insidePart, linksOutsideM, MIN_INSIDE_GAIN_M, nearArea } from './inside
 import { extremeVertices, nudgeAway, ringToPolygon } from './polygon.js'
 import { MAX_LINES, MIN_SEGMENT_M, routeRows, sweepArea } from './sweep.js'
 import { passPoints, triggerMaxLinkM } from './waypoints.js'
+import { CONTROL_JOIN_EPS_M, TIE_EXTRA_FRAC } from '../../mission/limits/controlLines.js'
 
 /**
  * ALGORITMO DE GERAÇÃO DA GRELHA DE VOO
@@ -164,7 +165,7 @@ export function routePlan(sweep, route, options) {
       const widthM = turf.distance([minX, midLatRot], [maxX, midLatRot], { units: 'meters' })
       // um décimo de intervalo de folga: uma linha de controlo em cima da
       // ponta da área não cruzava nada
-      const nTie = Math.max(1, Math.ceil(widthM / tieEveryM - 0.1))
+      const nTie = Math.max(1, Math.ceil(widthM / tieEveryM - TIE_EXTRA_FRAC))
       if (nTie > MAX_LINES) return { error: 'too-many-lines', nLines: nTie }
       const stepX = tieEveryM / metersPerDegLon(midLatRot)
       xsTie = Array.from({ length: nTie }, (_, i) => xC + (i - (nTie - 1) / 2) * stepX)
@@ -322,7 +323,7 @@ export function routePlan(sweep, route, options) {
         {
           xTol: CONTROL_SAME_COLUMN_M * perM,
           gap: CONTROL_JOIN_M / M_PER_DEG_LAT,
-          eps: 0.5 / M_PER_DEG_LAT,
+          eps: CONTROL_JOIN_EPS_M / M_PER_DEG_LAT,
           barrier,
         },
       )

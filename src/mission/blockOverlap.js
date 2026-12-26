@@ -9,13 +9,7 @@
  * que chega para agrupar faixas a 25 cm umas das outras.
  */
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
-
-/** Duas faixas a menos disto (m) são a mesma faixa de blocos diferentes. */
-const SAME_LINE_M = 0.25
-/** Direcções a menos disto (rad) são a mesma passagem (a grelha ou a cruzada). */
-const SAME_ANGLE = 2e-3
-/** Troços mais curtos do que isto (m) não contam. */
-const MIN_LEN_M = 0.01
+import { SAME_LINE_M, SAME_ANGLE, MIN_LEN_M } from './limits/geometry.js'
 
 /**
  * Os troços de cada linha de voo: cheios, na cor do seu bloco, onde só ele

@@ -1,0 +1,72 @@
+/**
+ * Importação de áreas, linhas e missões; pontos de controlo.
+ * Entre parênteses rectos, a unidade. A tabela do METODOS (secção 15) tem de
+ * as ter a todas, com estes valores (tests/unit/metodos-limiares.test.mjs).
+ */
+
+/** [vértices] Contorno importado: acima disto simplifica-se. */
+export const MAX_VERTICES = 400
+
+/**
+ * [°] extensão máxima plausível de uma área em graus (mais do que isto e
+ * projectada)
+ */
+export const MAX_SPAN_DEG = 2
+
+/**
+ * [°] Contorno importado: primeira tolerância (~1 m), que duplica em cada
+ * volta.
+ */
+export const SIMPLIFY_FIRST_DEG = 1e-5
+
+/** [voltas] Contorno importado: voltas de simplificação, no máximo. */
+export const SIMPLIFY_ROUNDS = 8
+
+/** [vértices] Acima disto a linha simplifica-se, como o contorno da área. */
+export const MAX_LINE_VERTICES = 400
+
+/**
+ * [vértices] O que os modos ainda aguentam: o plano do corredor cresce com o
+ * quadrado dos vértices e recalcula-se a cada campo escrito (2 s com 1000,
+ * meio minuto com 5000, num corredor de 400 m a 50 m de altura).
+ */
+export const LINE_VERTICES_LIMIT = 1000
+
+/**
+ * [m] Tolerâncias da simplificação: a primeira que chegue; a última é o tecto.
+ */
+export const LINE_TOLERANCES_M = [0.25, 0.5, 1]
+
+/** [m] Folga do retângulo de recurso (pontos colineares) */
+export const RECT_MARGIN_M = 20
+
+/**
+ * [fracção] Um invólucro é degenerado quando a sua área é ínfima face à
+ * extensão dos pontos (lâmina de pontos quase-colineares): exige-se ≥ 5% da
+ * área da bbox.
+ */
+export const MIN_HULL_BBOX_RATIO = 0.05
+
+/** [pontos] Pontos de controlo sugeridos. @type {[number, number]} */
+export const GCP_COUNT = [5, 25]
+
+/** [ha] Hectares por ponto de controlo a mais. */
+export const GCP_HA_PER_EXTRA = 5
+
+/** [m] Recuo mínimo do bordo */
+export const MIN_INSET_M = 15
+
+/** [√área] Recuo = 3% de √área */
+export const INSET_FRACTION = 0.03
+
+/** [m] Dois alvos mais próximos que isto não acrescentam informação */
+export const MIN_SEPARATION_M = 10
+
+/** [amostras] nº de amostras ao longo do perímetro */
+export const BOUNDARY_SAMPLES = 64
+
+/** [pontos] Trava contra grelhas interiores enormes */
+export const MAX_GRID_POINTS = 2500
+
+/** [m] Passo da grelha interior, no mínimo. */
+export const GCP_GRID_MIN_M = 50

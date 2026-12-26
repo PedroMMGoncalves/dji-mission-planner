@@ -1,12 +1,10 @@
 import * as turf from '@turf/turf'
+import { PROFILE_STEP_M, PROFILE_MAX_SAMPLES } from './limits/terrain.js'
 
 /**
  * Amostragem do perfil de elevação (terreno sob a rota contra a altitude de
  * voo). Lógica pura, separada do componente para se poder testar.
  */
-
-const STEP_M = 25 // passo alvo de amostragem do terreno
-const MAX_SAMPLES = 2000 // trava de performance: o passo cresce se preciso
 
 /** Mediana de uma lista de números (assume-se não vazia). */
 function median(values) {
@@ -90,10 +88,10 @@ export function buildProfile(wps, terrain, refElev, breaks = null) {
     totalM += len
   }
 
-  // Passo efetivo: nunca abaixo de STEP_M e sempre dentro do orçamento de
+  // Passo efetivo: nunca abaixo de PROFILE_STEP_M e sempre dentro do orçamento de
   // amostras (cada segmento gasta pelo menos uma).
-  const budget = Math.max(2, MAX_SAMPLES - segLen.length)
-  const step = Math.max(STEP_M, totalM / budget)
+  const budget = Math.max(2, PROFILE_MAX_SAMPLES - segLen.length)
+  const step = Math.max(PROFILE_STEP_M, totalM / budget)
 
   // O receiver é preservado (algumas fontes de relevo usam closures/estado).
   const sample =

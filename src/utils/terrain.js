@@ -24,51 +24,32 @@ import { TERRARIUM_DATUM } from './verticalDatum.js'
 import { withTileCache } from './tileCache.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import { AppError, ptMessage } from './appError.js'
+import {
+  TERRAIN_ZOOM,
+  TERRAIN_ZOOM_MAX,
+  MAX_TERRAIN_TILES,
+  MAX_FAIL_RATIO,
+  MAX_CONCURRENT_FETCHES,
+  TILE_TIMEOUT_MS,
+  GLOBAL_TERRAIN_RESOLUTION_M,
+  SPIKE_M,
+  SPIKE_MIN_NEIGHBOURS,
+  SPIKE_SUPPORT_DIVISOR,
+  TERRAIN_STEP_M,
+  TERRAIN_MIN_STEP_M,
+  TERRAIN_TOLERANCE_M,
+  MAX_PROFILE_POINTS,
+  CORRIDOR_HALF_WIDTH_M,
+  MIN_SAFE_REL_M,
+  SLOPE_GRID,
+  SLOPE_MIN_POINTS,
+} from '../mission/limits/terrain.js'
+
+export { TILE_TIMEOUT_MS, MIN_SAFE_REL_M } from '../mission/limits/terrain.js'
 
 const TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 
 const DEFAULT_TILE_SIZE = 256 // lado dos tiles Terrarium, em píxeis
-const MAX_CONCURRENT_FETCHES = 8 // pedidos HTTP simultâneos
-const MAX_TILES = 600 // trava de segurança contra bboxes/zooms absurdos
-/** Um tile que não chega neste tempo conta como falhado (uma ligação presa não prende o relevo). */
-export const TILE_TIMEOUT_MS = 20000
-const MAX_FAIL_RATIO = 0.2 // acima de 20% de tiles em falha, desiste
-/**
- * Altura relativa mínima confortável (m): abaixo dela o seguimento de terreno
- * avisa (a proposta de bases não a troca pelo rádio nem pela vista: deixa o
- * aviso falar).
- */
-export const MIN_SAFE_REL_M = 20
-const MAX_PROFILE_POINTS = 20000 // trava contra `stepM` minúsculos
-const MIN_STEP_M = 1 // passo mínimo de densificação
-
-/*
- * CORREDOR DE SEGURANÇA DO SEGUIMENTO DE TERRENO.
- *
- * O perfil era construído só com o relevo DEBAIXO do eixo da faixa. Numa
- * encosta isso mede a coisa errada: o que ameaça a aeronave não é o chão
- * que ela sobrevoa, é o que está ao lado e mais alto. Medido nos modelos de
- * terreno que os próprios KMZ do Pilot 2 trazem (ASTER GDEM V3, ~23 m), em
- * 40 missões reais: a 30 m do eixo existe terreno que o eixo não vê, com
- * mediana de 1 a 11 m e máximos de 8 a 68 m conforme a missão. No pior
- * caso (FB09, planeado a 120 m) havia terreno 70 m mais alto a 50 m do
- * eixo — a folga real nesse ponto era de 50 m, não os 120 m do plano.
- *
- * Passa a amostrar-se uma faixa de ±CORRIDOR_HALF_WIDTH_M em torno do eixo
- * e a usar-se o ponto MAIS ALTO para calcular a altura. A largura não é
- * inocente: mais larga sobe mais a rota e estraga o GSD, mais estreita
- * deixa risco de fora.
- *
- * SEM TECTO. A altura de voo é uma decisão operacional: 30, 80, 120 ou 300
- * m acima do solo, conforme a categoria em que se voa e a autorização que
- * se tem. O motor sobe o que o relevo ao lado exige e não corta nada; a
- * aplicação só informa, no preflight, quando a rota passa os 120 m acima
- * do solo, o máximo da categoria aberta (Regulamento (UE) 2019/947,
- * UAS.OPEN.010). Um tecto antes aplicado aqui por omissão cortava a
- * protecção lateral justamente a quem voa mais alto. Continua disponível
- * a quem o pedir explicitamente (`aglCapM`).
- */
-const CORRIDOR_HALF_WIDTH_M = 30
 
 /** Latitude limite do Web Mercator (a projeção diverge nos polos). */
 const MERCATOR_MAX_LAT = 85.05112878
@@ -198,7 +179,7 @@ async function fetchTilePixels(url, doFetch, despike = true) {
  * é substituído por essa mediana. Cristas e vales reais têm suporte espacial
  * e não são afetados; erros pontuais de descodificação/dados desaparecem.
  */
-export function despikeElevations(elev, width, height, thresholdM = 150) {
+export function despikeElevations(elev, width, height, thresholdM = SPIKE_M) {
   const orig = Float32Array.from(elev)
   const viz = []
   for (let y = 0; y < height; y++) {
@@ -216,7 +197,7 @@ export function despikeElevations(elev, width, height, thresholdM = 150) {
           if (Number.isFinite(v)) viz.push(v)
         }
       }
-      if (viz.length < 3) continue
+      if (viz.length < SPIKE_MIN_NEIGHBOURS) continue
       const i = y * width + x
       if (!Number.isFinite(orig[i])) continue
       // um valor real (crista, esporão) tem pelo menos 2 vizinhos em 8 ao
@@ -224,7 +205,7 @@ export function despikeElevations(elev, width, height, thresholdM = 150) {
       // descodificação não tem nenhum
       let suporte = 0
       for (const v of viz) if (Math.abs(v - orig[i]) <= thresholdM) suporte++
-      if (suporte >= Math.max(1, Math.ceil(viz.length / 4))) continue
+      if (suporte >= Math.max(1, Math.ceil(viz.length / SPIKE_SUPPORT_DIVISOR))) continue
       viz.sort((a, b) => a - b)
       const mediana = viz[Math.floor(viz.length / 2)]
       if (Math.abs(orig[i] - mediana) > thresholdM) elev[i] = mediana
@@ -327,7 +308,7 @@ async function runPool(items, limit, worker) {
  */
 export async function loadTerrain(bbox, opts = {}) {
   const {
-    zoom = 12,
+    zoom = TERRAIN_ZOOM,
     fetchImpl = fetch,
     urlTemplate = TERRARIUM_URL,
     tileTimeoutMs = TILE_TIMEOUT_MS,
@@ -335,7 +316,7 @@ export async function loadTerrain(bbox, opts = {}) {
   if (!Array.isArray(bbox) || bbox.length < 4 || !bbox.every((v) => Number.isFinite(v))) {
     throw new AppError('terrain.bbox-invalid', {})
   }
-  const z = clamp(Math.round(zoom), 0, 15)
+  const z = clamp(Math.round(zoom), 0, TERRAIN_ZOOM_MAX)
 
   // `fetch` desligado do objeto global rebenta em vários browsers
   // ("Illegal invocation") — reassociar ao globalThis resolve.
@@ -372,7 +353,7 @@ export async function loadTerrain(bbox, opts = {}) {
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) wanted.push({ x, y })
   }
-  if (wanted.length > MAX_TILES) {
+  if (wanted.length > MAX_TERRAIN_TILES) {
     throw new AppError('terrain.too-large', {})
   }
 
@@ -637,8 +618,8 @@ export function terrainFollowLines(
   {
     agl,
     refElev,
-    toleranceM = 5,
-    stepM = 40,
+    toleranceM = TERRAIN_TOLERANCE_M,
+    stepM = TERRAIN_STEP_M,
     corridorM = CORRIDOR_HALF_WIDTH_M,
     aglCapM = null,
     // (p, q) => pontos intermédios da ligação p→q (o contorno de uma zona a
@@ -683,13 +664,15 @@ export function terrainFollowLines(
   // em terreno plano ou uniforme o resultado é o mesmo; numa crista fica o
   // ponto da crista.
   const resolutionM =
-    Number.isFinite(terrain?.resolutionM) && terrain.resolutionM > 0 ? terrain.resolutionM : 30
+    Number.isFinite(terrain?.resolutionM) && terrain.resolutionM > 0
+      ? terrain.resolutionM
+      : GLOBAL_TERRAIN_RESOLUTION_M
   const ref = Number.isFinite(refElev) ? refElev : 0
   const height = Number.isFinite(agl) ? agl : 0
   const tol = Number.isFinite(toleranceM) && toleranceM > 0 ? toleranceM : 0
   const step = Math.min(
-    Number.isFinite(stepM) && stepM > 0 ? Math.max(MIN_STEP_M, stepM) : 40,
-    Math.max(MIN_STEP_M, resolutionM / 2),
+    Number.isFinite(stepM) && stepM > 0 ? Math.max(TERRAIN_MIN_STEP_M, stepM) : TERRAIN_STEP_M,
+    Math.max(TERRAIN_MIN_STEP_M, resolutionM / 2),
   )
   // margem de subida que o tecto ainda consente sobre a altura pedida
   const riseAllowed = Number.isFinite(aglCapM) ? Math.max(0, aglCapM - height) : Infinity
@@ -925,7 +908,7 @@ function solve3(A, B) {
  * nadir + terrain follow: linhas ao longo das curvas de nível e gimbal
  * ≈ −(90 − inclinação). São sugestões, não automação.
  */
-export function fitSlopePlane(terrainData, ring, { n = 12 } = {}) {
+export function fitSlopePlane(terrainData, ring, { n = SLOPE_GRID } = {}) {
   if (!terrainData?.elevationAt || !ring || ring.length < 3) return null
   let minX = Infinity
   let minY = Infinity
@@ -972,7 +955,7 @@ export function fitSlopePlane(terrainData, ring, { n = 12 } = {}) {
       m += 1
     }
   }
-  if (m < 8) return null
+  if (m < SLOPE_MIN_POINTS) return null
   const sol = solve3(
     [
       [sxx, sxy, sx],

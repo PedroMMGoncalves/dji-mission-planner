@@ -39,29 +39,25 @@ import { findRegions, routeRegions } from '../utils/sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { detourPoints } from './flightDetour.js'
 import { DEFAULT_ZONE_RADIUS_M, enclosingRadius, flightRadiusFor } from './takeoffZones.js'
+import {
+  CONTROL_JOIN_EPS_M,
+  CONTROL_TOL_M,
+  STRIP_OVERLAP_M,
+  SNAP_MAX,
+  MIN_STRIP_FLIGHT_S,
+  PART_GAP_M,
+  STRIP_EPS_M,
+  STRIP_VLOS_FACTOR,
+  STRIP_CAP_FACTOR,
+  STRIP_EXTRA_FRAC,
+  STRIP_LONGEST_FACTOR,
+  STRIP_COVER_FRAC,
+  TIE_LENGTH_MIN_FRAC,
+  MIN_BLOCK_LENGTH_M,
+  LANE_GAP_K,
+} from './limits/controlLines.js'
 
-/**
- * Quanto cada pedaço de linha passa para lá de um limite interior: a janela
- * de leituras que o processamento pede num cruzamento (10 m), mais 10 m para
- * um corte um segundo mais comprido não os perder todos.
- */
-export const STRIP_OVERLAP_M = CONTROL_END_MARGIN_M + 10
-
-/** Faixa mais comprida, em múltiplos do pedido, que ainda se aceita para os
- * limites caírem sobre linhas de controlo que já lá estão; acima disto as
- * faixas são iguais e os limites levam linhas de controlo próprias. */
-const SNAP_MAX = 1.7
-
-/** Uma faixa da ponta com menos do que isto de linhas (s), mudanças de linha
- * incluídas, não fica com um voo seu: as linhas passam para a faixa vizinha. */
-const MIN_STRIP_FLIGHT_S = 300
-
-/** Duas partes de uma faixa a mais do que isto uma da outra (os braços de uma
- * área côncava) não partilham voos. */
-const PART_GAP_M = 800
-
-/** Folga numérica de uma comparação de comprimentos (m). */
-const EPS_M = 1e-3
+export { STRIP_OVERLAP_M } from './limits/controlLines.js'
 
 /**
  * O comprimento automático mais longo (m): 1,5 × o alcance visual, e nunca
@@ -74,7 +70,7 @@ function lengthCap(vlosM, { zoneRadiusM = DEFAULT_ZONE_RADIUS_M, overshootM = 0 
   const r = flightRadiusFor(vlosM, zoneRadiusM)
   if (r == null) return Infinity
   const inside = (4 / Math.sqrt(5)) * r - 2 * (STRIP_OVERLAP_M + Math.max(0, overshootM))
-  return Math.min(1.5 * vlosM, Math.max(CONTROL_MIN_M, inside))
+  return Math.min(STRIP_VLOS_FACTOR * vlosM, Math.max(CONTROL_MIN_M, inside))
 }
 
 /**
@@ -103,10 +99,10 @@ export function blockLengthFor(split, squareSideM, tieEveryM = null, vlosM = nul
     const n = Math.min(Math.round(L / tieEveryM), Math.floor(cap / tieEveryM))
     // um múltiplo muito abaixo do que a bateria dá custa voos: fica o
     // comprimento calculado, e os limites levam controlo próprio
-    if (Math.max(1, n) * tieEveryM <= cap && Math.max(1, n) * tieEveryM >= 0.75 * L)
+    if (Math.max(1, n) * tieEveryM <= cap && Math.max(1, n) * tieEveryM >= TIE_LENGTH_MIN_FRAC * L)
       return Math.max(1, n) * tieEveryM
   }
-  return Math.max(50, Math.round(L / 10) * 10)
+  return Math.max(MIN_BLOCK_LENGTH_M, Math.round(L / 10) * 10)
 }
 
 /**
@@ -117,7 +113,7 @@ export function blockLengthFor(split, squareSideM, tieEveryM = null, vlosM = nul
  * @param {{zoneRadiusM?: number, overshootM?: number}} [reach]
  */
 export function longestStripFor(vlosM, reach = {}) {
-  return vlosM > 0 ? 1.1 * lengthCap(vlosM, reach) : null
+  return vlosM > 0 ? STRIP_CAP_FACTOR * lengthCap(vlosM, reach) : null
 }
 
 /**
@@ -276,7 +272,11 @@ export function cutIntoStrips(
   const span = U1 - U0
   // as faixas que o comprimento pede (10 % de folga: uma área de 1,05 L
   // fica numa faixa)
-  const n0 = Math.max(1, Math.ceil(span / stripM - 0.1), maxM > 0 ? Math.ceil(span / maxM) : 1)
+  const n0 = Math.max(
+    1,
+    Math.ceil(span / stripM - STRIP_EXTRA_FRAC),
+    maxM > 0 ? Math.ceil(span / maxM) : 1,
+  )
   if (n0 <= 1 || span < 2 * minPiece) return plan
 
   // as linhas de controlo no referencial das faixas: a posição e o troço
@@ -297,10 +297,15 @@ export function cutIntoStrips(
     for (const r of rows) {
       if (u < r.c0 + minPiece || u > r.c1 - minPiece) continue
       cut += 1
-      if (columns.some((c) => Math.abs(c.x - u) < 1 && r.w >= c.ya - 0.1 && r.w <= c.yb + 0.1))
+      if (
+        columns.some(
+          (c) =>
+            Math.abs(c.x - u) < 1 && r.w >= c.ya - CONTROL_TOL_M && r.w <= c.yb + CONTROL_TOL_M,
+        )
+      )
         hit += 1
     }
-    return cut < 2 || hit >= 0.9 * cut
+    return cut < 2 || hit >= STRIP_COVER_FRAC * cut
   }
   const tieU = columns.map((c) => c.x).filter(covers)
   // As linhas de controlo estão onde estão (centradas na área): se nenhuma
@@ -319,7 +324,7 @@ export function cutIntoStrips(
       const b = stripBounds(U0, U1, n, tieU, minPiece)
       if (!b) break
       bounds = b
-      if (longestOf(b) <= 1.15 * stripM) break
+      if (longestOf(b) <= STRIP_LONGEST_FACTOR * stripM) break
     }
     // sem limites desses que dêem o comprimento pedido, faixas iguais: cada
     // limite fica na linha de controlo mais próxima, se a houver a um décimo
@@ -342,7 +347,7 @@ export function cutIntoStrips(
   /** @type {number[][]} */
   let reachOf = []
   const spanWith = (k, lo, hi) => Math.max(reachOf[k][1], hi) - Math.min(reachOf[k][0], lo)
-  const fitsIn = (k, lo, hi) => !(maxM > 0) || spanWith(k, lo, hi) <= maxM + EPS_M
+  const fitsIn = (k, lo, hi) => !(maxM > 0) || spanWith(k, lo, hi) <= maxM + STRIP_EPS_M
   const extend = (k, lo, hi) => {
     reachOf[k] = [Math.min(reachOf[k][0], lo), Math.max(reachOf[k][1], hi)]
   }
@@ -431,8 +436,8 @@ export function cutIntoStrips(
             Math.abs(c.x - bound) >= CONTROL_SEP_M &&
             c.x >= lo + CONTROL_END_MARGIN_M &&
             c.x <= hi - CONTROL_END_MARGIN_M &&
-            r.w >= c.ya - 0.1 &&
-            r.w <= c.yb + 0.1,
+            r.w >= c.ya - CONTROL_TOL_M &&
+            r.w <= c.yb + CONTROL_TOL_M,
         )
         // (até onde o alcance visual admite: acima disso fica o troço próprio)
         const tooLong = !fitsIn(into.k, Math.min(into.lo, p.lo), Math.max(into.hi, p.hi))
@@ -482,7 +487,7 @@ export function cutIntoStrips(
   let byStrip = cutAt(boundsFrom(n0))
   // uma faixa ainda para lá do máximo corta-se: o mesmo número de faixas mas
   // iguais, que deixam folga para os pedaços que lhes juntam, ou mais uma
-  const over = () => maxM > 0 && widest() > maxM + EPS_M
+  const over = () => maxM > 0 && widest() > maxM + STRIP_EPS_M
   for (let n = n0; over() && n <= n0 + 6; n++) {
     if (n > n0) byStrip = cutAt(boundsFrom(n))
     if (over()) byStrip = cutAt(boundsFrom(n, true))
@@ -526,7 +531,7 @@ export function cutIntoStrips(
       }
       for (const w of ws) {
         const last = run[run.length - 1]
-        if (run.length && (w - last > 1.6 * spacingW || barrier?.(u, last, w))) close()
+        if (run.length && (w - last > LANE_GAP_K * spacingW || barrier?.(u, last, w))) close()
         run.push(w)
       }
       close()
@@ -543,8 +548,8 @@ export function cutIntoStrips(
         (c) =>
           list.filter(
             (p) =>
-              c.x >= p.lo + CONTROL_END_MARGIN_M - 0.1 &&
-              c.x <= p.hi - CONTROL_END_MARGIN_M + 0.1 &&
+              c.x >= p.lo + CONTROL_END_MARGIN_M - CONTROL_TOL_M &&
+              c.x <= p.hi - CONTROL_END_MARGIN_M + CONTROL_TOL_M &&
               p.w >= c.ya &&
               p.w <= c.yb,
           ).length >= 2,
@@ -554,8 +559,8 @@ export function cutIntoStrips(
         rowsOf(lanes, spacingW),
         own,
         {
-          minLen: CONTROL_MIN_M - 0.1,
-          endMargin: CONTROL_END_MARGIN_M - 0.1,
+          minLen: CONTROL_MIN_M - CONTROL_TOL_M,
+          endMargin: CONTROL_END_MARGIN_M - CONTROL_TOL_M,
           minSep: CONTROL_SEP_M,
           grid,
           barrier,
@@ -594,7 +599,7 @@ export function cutIntoStrips(
     const joined = joinControls(whole, {
       xTol: CONTROL_SAME_COLUMN_M,
       gap: CONTROL_JOIN_M,
-      eps: 0.5,
+      eps: CONTROL_JOIN_EPS_M,
       barrier,
     }).map(({ x, lo, hi, parts }) => {
       const i = Math.min(...parts.map((p) => p.i))
@@ -702,7 +707,7 @@ function lanesOf(list) {
 function rowsOf(lanes, spacingW) {
   const rows = []
   lanes.forEach((l, i) => {
-    if (i > 0 && l.w - lanes[i - 1].w > 1.6 * spacingW) rows.push([l.w - spacingW / 2, []])
+    if (i > 0 && l.w - lanes[i - 1].w > LANE_GAP_K * spacingW) rows.push([l.w - spacingW / 2, []])
     rows.push([l.w, l.items.map((p) => [p.lo, p.hi])])
   })
   return rows
@@ -769,7 +774,7 @@ function withFigure(parts, cals, radiusM) {
       { k, part: part.map(([a, b]) => [b, a]).reverse() },
     ])
     .map((c) => ({ ...c, r: size(c.part) }))
-    .reduce((a, c) => (c.r < a.r - EPS_M ? c : a))
+    .reduce((a, c) => (c.r < a.r - STRIP_EPS_M ? c : a))
   return best.r <= radiusM ? [best.part, ...parts.filter((_, k) => k !== best.k)] : parts
 }
 
@@ -858,7 +863,7 @@ function balanced(sub, opts) {
  *   `linkVia`, o contorno das zonas a não sobrevoar, que conta para esse raio
  */
 export function stripBlocks(plan, { flightRadiusM = null, linkVia = null, ...opts }) {
-  const seen = (points) => enclosingRadius(points) <= flightRadiusM + EPS_M
+  const seen = (points) => enclosingRadius(points) <= flightRadiusM + STRIP_EPS_M
   const inSight =
     flightRadiusM > 0
       ? (lines) => {

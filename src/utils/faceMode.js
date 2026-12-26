@@ -3,26 +3,27 @@ import { offsetPolylineMiter, pointPolylineDistance, resamplePolyline } from './
 import { computeFootprint, computeGSD } from './geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import { SHOT_TIME_S } from '../mission/gimbal.js'
+import {
+  FACE_LIMITS,
+  STANDOFF_MIN_FRAC,
+  CORNER_MIN_SPACING_M,
+  MIN_SAMPLE_STEP_M,
+  MIN_PHOTO_GAP_M,
+  FACE_MIN_STEP_M,
+  FACE_MIN_TURN_DEG,
+  FACE_CLEARANCE_M,
+  FACE_FOOT_RISE_M,
+  FACE_FLOOR_M,
+  MAX_SHOTS,
+} from '../mission/limits/modes.js'
+import { WPML_PITCH_DEG } from '../mission/limits/exporting.js'
 
-/** Fracção do afastamento abaixo da qual a linha afastada é recusada (M2-E3). */
-export const STANDOFF_MIN_FRAC = 0.95
-
-/**
- * Espaçamento mínimo entre as fotografias que rodam o rumo num canto: o
- * dobro dos 0,5 m que a DJI exige entre waypoints seguidos.
- */
-export const CORNER_MIN_SPACING_M = 1
-
-/**
- * Passo mínimo da amostragem, ao longo da linha afastada e entre passagens:
- * uma sobreposição de 95 % a 5 m pedia fotografias a 0,35 m, e uma face
- * baixa com imagens altas duas passagens quase à mesma altura, abaixo dos
- * 0,5 m que a DJI exige entre waypoints seguidos.
- */
-export const MIN_SAMPLE_STEP_M = 0.6
-
-/** Distância mínima, em linha recta, entre fotografias seguidas (10 % acima dos 0,5 m da DJI). */
-export const MIN_PHOTO_GAP_M = 0.55
+export {
+  STANDOFF_MIN_FRAC,
+  CORNER_MIN_SPACING_M,
+  MIN_SAMPLE_STEP_M,
+  MIN_PHOTO_GAP_M,
+} from '../mission/limits/modes.js'
 
 /**
  * As fotografias de uma passagem com `minGap` ou mais entre seguidas, em
@@ -132,7 +133,7 @@ export const DEFAULT_FACE_CONFIG = {
   verticalOverlapPct: 70,
   horizontalOverlapPct: 70,
   gimbalPitch: 0,
-  minClearanceM: 15,
+  minClearanceM: FACE_CLEARANCE_M,
   speedMS: 5, // velocidade de voo da fachada (P1) — parâmetro explícito
   // prolongamento nas pontas: meia largura de imagem para lá de cada ponta
   // da face, como no corredor (M2-E12); desligável junto a outras paredes
@@ -158,7 +159,7 @@ export const DEFAULT_FACE_CONFIG = {
 export function normalizeFaceConfig(stored) {
   const d = { ...DEFAULT_FACE_CONFIG }
   if (!stored || typeof stored !== 'object') return d
-  const num = (v, lo, hi, dflt) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt)
+  const num = (v, [lo, hi], dflt) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt)
   const baseline =
     Array.isArray(stored.baseline) &&
     stored.baseline.length >= 2 &&
@@ -167,24 +168,32 @@ export function normalizeFaceConfig(stored) {
       : null
   return {
     baseline,
-    heightM: num(stored.heightM, 2, 500, d.heightM),
-    standoffM: num(stored.standoffM, 5, 200, d.standoffM),
+    heightM: num(stored.heightM, FACE_LIMITS.heightM, d.heightM),
+    standoffM: num(stored.standoffM, FACE_LIMITS.standoffM, d.standoffM),
     side: stored.side === 'right' ? 'right' : 'left',
     sideToConfirm: Boolean(baseline) && stored.sideToConfirm === true,
-    verticalOverlapPct: num(stored.verticalOverlapPct, 0, 95, d.verticalOverlapPct),
-    horizontalOverlapPct: num(stored.horizontalOverlapPct, 0, 95, d.horizontalOverlapPct),
-    gimbalPitch: num(stored.gimbalPitch, -90, 45, d.gimbalPitch),
-    minClearanceM: num(stored.minClearanceM, 2, 100, d.minClearanceM),
-    speedMS: num(stored.speedMS, 1, 10, d.speedMS),
+    verticalOverlapPct: num(
+      stored.verticalOverlapPct,
+      FACE_LIMITS.verticalOverlapPct,
+      d.verticalOverlapPct,
+    ),
+    horizontalOverlapPct: num(
+      stored.horizontalOverlapPct,
+      FACE_LIMITS.horizontalOverlapPct,
+      d.horizontalOverlapPct,
+    ),
+    gimbalPitch: num(stored.gimbalPitch, FACE_LIMITS.gimbalPitch, d.gimbalPitch),
+    minClearanceM: num(stored.minClearanceM, FACE_LIMITS.minClearanceM, d.minClearanceM),
+    speedMS: num(stored.speedMS, FACE_LIMITS.speedMS, d.speedMS),
     extendEnds: typeof stored.extendEnds === 'boolean' ? stored.extendEnds : d.extendEnds,
-    hoverS: num(stored.hoverS, 0, 60, d.hoverS),
+    hoverS: num(stored.hoverS, FACE_LIMITS.hoverS, d.hoverS),
     capture: stored.capture === 'multi' ? 'multi' : 'single',
     multiPitches:
       Array.isArray(stored.multiPitches) && stored.multiPitches.some(Number.isFinite)
         ? stored.multiPitches
             .filter(Number.isFinite)
-            .slice(0, 5)
-            .map((v) => Math.max(-120, Math.min(60, v)))
+            .slice(0, MAX_SHOTS)
+            .map((v) => Math.max(WPML_PITCH_DEG[0], Math.min(WPML_PITCH_DEG[1], v)))
         : null,
     takeoffBaseId:
       typeof stored.takeoffBaseId === 'string' && stored.takeoffBaseId
@@ -223,7 +232,7 @@ export function generateFacePlan(baseline, options) {
     verticalOverlapPct = 70,
     horizontalOverlapPct = 70,
     gimbalPitch = 0,
-    minHeightM = 5,
+    minHeightM = FACE_FLOOR_M,
     speed = 3,
     // meia largura de imagem para lá de cada ponta da face (M2-E12 no corredor)
     extendEnds = false,
@@ -259,7 +268,7 @@ export function generateFacePlan(baseline, options) {
   const imgH = bandTop - bandBottom
   const vStep = imgH * (1 - verticalOverlapPct / 100)
   const hStep = imgW * (1 - horizontalOverlapPct / 100)
-  if (!(vStep > 0.1) || !(hStep > 0.1)) return { error: 'overlap-too-high' }
+  if (!(vStep > FACE_MIN_STEP_M) || !(hStep > FACE_MIN_STEP_M)) return { error: 'overlap-too-high' }
 
   // alturas das passagens: centros de imagem tais que a banda vá do pé da
   // face (h + bandBottom = 0) ao topo (h + bandTop = H), distribuídos
@@ -356,7 +365,7 @@ export function generateFacePlan(baseline, options) {
   // as duas amostras não deixa CORNER_MIN_SPACING_M entre fotografias, faz-se
   // o número de passos que cabe (cada passo roda um pouco mais).
   const hfovDeg = (2 * Math.atan(sensor.sensorWidth / (2 * sensor.focalLength)) * 180) / Math.PI
-  const maxStepDeg = Math.max(5, hfovDeg * (1 - horizontalOverlapPct / 100))
+  const maxStepDeg = Math.max(FACE_MIN_TURN_DEG, hfovDeg * (1 - horizontalOverlapPct / 100))
   const maxStepsBySpacing = Math.max(1, Math.floor(stepM / CORNER_MIN_SPACING_M))
   const samplePts = []
   const sampleHeadings = []
@@ -472,7 +481,7 @@ export function generateFacePlan(baseline, options) {
  * ou null quando o DSM não tem dados na zona (aviso de não-verificado).
  */
 export function checkFaceClearance(plan, elevationAt, options = {}) {
-  const { footElevM = null, minClearanceM = 15 } = options
+  const { footElevM = null, minClearanceM = FACE_CLEARANCE_M } = options
   if (!plan?.waypoints?.length || typeof elevationAt !== 'function') return null
   const standoffM = options.standoffM ?? plan.stats?.standoffM ?? 25
   const pointsPerPass = plan.stats?.pointsPerPass ?? plan.waypoints.length
@@ -499,7 +508,7 @@ export function checkFaceClearance(plan, elevationAt, options = {}) {
   // quando o solo debaixo do drone sobe acima do pé da face (meio metro).
   const lowestPass = plan.stats?.heights?.[0]
   const verticalLimit = Number.isFinite(lowestPass)
-    ? Math.min(minClearanceM, Math.max(0, lowestPass - 0.5))
+    ? Math.min(minClearanceM, Math.max(0, lowestPass - FACE_FOOT_RISE_M))
     : minClearanceM
 
   plan.waypoints.forEach((w, i) => {

@@ -3,6 +3,7 @@ import * as turf from '@turf/turf'
 import { M_PER_DEG_LAT, metersPerDegLonSafe as metersPerDegLon } from './units.js'
 import { childNamed, findAll, findFirst, parseXml, textOf } from './xml.js'
 import { AppError } from './appError.js'
+import { RECT_MARGIN_M, MIN_HULL_BBOX_RATIO } from '../mission/limits/imports.js'
 
 /**
  * Importação de missões WPML (.kmz da DJI) — o caminho inverso de exporters.js.
@@ -16,11 +17,6 @@ import { AppError } from './appError.js'
  * Como o WPML só guarda a rota (waypoints) e não a área de levantamento, a área
  * editável é reconstruída a partir do invólucro convexo dos waypoints.
  */
-
-const RECT_MARGIN_M = 20 // folga do retângulo de recurso (pontos colineares)
-// Um invólucro é degenerado quando a sua área é ínfima face à extensão dos
-// pontos (lâmina de pontos quase-colineares): exige-se ≥ 5% da área da bbox.
-const MIN_HULL_BBOX_RATIO = 0.05
 
 /** Lê XML de missão; erro legível quando o ficheiro está corrompido. */
 function parseMissionXml(text) {

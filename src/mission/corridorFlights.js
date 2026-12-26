@@ -13,11 +13,9 @@ import { generateCorridorPlan } from '../utils/corridor.js'
 import { nearestBase } from './bases.js'
 import { corridorRouteWithTerrain, planCorridorTerrain } from './corridorTerrain.js'
 import { baseZoneFor, referenceElevation } from './reference.js'
+import { MAX_CORRIDOR_FLIGHTS, CORRIDOR_SPLIT_MARGIN } from './limits/modes.js'
 
-/** Tecto de voos por corredor (acima disto o ficheiro ZIP e a revisão ficam ingeríveis). */
-export const MAX_CORRIDOR_FLIGHTS = 60
-/** Fracção do tempo útil que um voo pode ocupar (margem para as subidas do relevo). */
-export const CORRIDOR_SPLIT_MARGIN = 0.95
+export { MAX_CORRIDOR_FLIGHTS, CORRIDOR_SPLIT_MARGIN } from './limits/modes.js'
 
 /**
  * O eixo cortado em `n` troços de igual comprimento (polilinhas [lon, lat]).

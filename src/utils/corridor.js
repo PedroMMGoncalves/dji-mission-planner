@@ -7,6 +7,20 @@ import {
   stripRouteStats,
 } from './geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
+import {
+  CORRIDOR_LIMITS,
+  MAX_PASSES,
+  MAX_OFFSET_ALLOC,
+  CORRIDOR_MAX_SAMPLES,
+  MIN_RUN_M,
+  ARC_STEP_RAD,
+  CORRIDOR_MIN_SPACING_M,
+  CORRIDOR_BAND_M,
+  CORRIDOR_BAND_FRAC,
+  CORRIDOR_STEP_M,
+} from '../mission/limits/modes.js'
+
+export { MAX_PASSES } from '../mission/limits/modes.js'
 
 /**
  * MAPEAMENTO DE CORREDOR — cobertura de infraestruturas lineares (estradas,
@@ -37,25 +51,6 @@ import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
  * O cálculo corre num referencial planar local em metros, centrado no eixo.
  */
 
-// Passo angular do arco das juntas redondas. A 5° a flecha da corda é 0,08 m
-// para um desvio de 85 m — muito abaixo da tolerância do critério de validade,
-// pelo que a corda não é confundida com uma dobra.
-const ARC_STEP_RAD = (5 * Math.PI) / 180
-const MIN_RUN_M = 5 // troços mais curtos do que isto não são passagens úteis
-// Trava contra buffers absurdos face ao espaçamento. NÃO é um recorte
-// silencioso: passOffsets devolve o número que a cobertura exige, e
-// generateCorridorPlan recusa o plano acima deste limite, porque entregar
-// menos passagens do que a largura pedida seria dizer ao operador que
-// mapeou uma faixa que na verdade não voou.
-export const MAX_PASSES = 200
-// Guarda de ALOCAÇÃO, distinta de MAX_PASSES: passOffsets tem de continuar a
-// devolver a contagem exacta que a largura pedida exige — é isso que impede o
-// recorte silencioso, e há uma asserção a protegê-lo — mas não vale a pena
-// construir um array que nenhum plano pode usar. Muito acima de qualquer uso
-// legítimo (MAX_PASSES é 200) e muito abaixo do que esgota a memória.
-const MAX_OFFSET_ALLOC = 100000
-const MAX_SAMPLES = 20000 // trava contra passos de amostragem minúsculos
-
 /** @typedef {[number, number]} Pt2 */
 /** Polilinha amostrada; `truncated` marca o corte pela trava de amostragem. @typedef {Pt2[] & { truncated?: boolean }} MarkedPolyline */
 /** Troços de uma passagem; `truncated` sobe de resamplePolyline. @typedef {Pt2[][] & { truncated?: boolean }} MarkedRuns */
@@ -80,7 +75,7 @@ export const DEFAULT_CORRIDOR_CONFIG = {
 export function normalizeCorridorConfig(stored) {
   const d = DEFAULT_CORRIDOR_CONFIG
   const s = stored ?? {}
-  const num = (v, fallback, lo, hi) => {
+  const num = (v, fallback, [lo, hi]) => {
     const n = Number(v)
     if (!Number.isFinite(n)) return fallback
     return Math.min(hi, Math.max(lo, n))
@@ -98,15 +93,15 @@ export function normalizeCorridorConfig(stored) {
     : null
   return {
     centreline: line && line.length >= 2 ? line : null,
-    bufferM: num(s.bufferM, d.bufferM, 1, 5000),
-    speedMS: num(s.speedMS, d.speedMS, 0.5, 25),
+    bufferM: num(s.bufferM, d.bufferM, CORRIDOR_LIMITS.bufferM),
+    speedMS: num(s.speedMS, d.speedMS, CORRIDOR_LIMITS.speedMS),
     photoMode: s.photoMode === 'waypoint' ? 'waypoint' : 'distance',
-    simplifyM: num(s.simplifyM, d.simplifyM, 0, 25),
+    simplifyM: num(s.simplifyM, d.simplifyM, CORRIDOR_LIMITS.simplifyM),
     waypointStops: normalizeWaypointStops(s.waypointStops),
     ownParams: s.ownParams === true,
-    altitude: num(s.altitude, d.altitude, 5, 1500),
-    frontOverlap: num(s.frontOverlap, d.frontOverlap, 10, 95),
-    sideOverlap: num(s.sideOverlap, d.sideOverlap, 10, 95),
+    altitude: num(s.altitude, d.altitude, CORRIDOR_LIMITS.altitude),
+    frontOverlap: num(s.frontOverlap, d.frontOverlap, CORRIDOR_LIMITS.frontOverlap),
+    sideOverlap: num(s.sideOverlap, d.sideOverlap, CORRIDOR_LIMITS.sideOverlap),
     split: s.split === 'battery' ? 'battery' : 'none',
   }
 }
@@ -127,7 +122,7 @@ export function normalizeCorridorConfig(stored) {
  */
 export function passOffsets(halfWidthM, spacingM, footprintAcrossM) {
   const half = Math.max(Number(halfWidthM) || 0, 0)
-  const spacing = Math.max(Number(spacingM) || 0, 0.5)
+  const spacing = Math.max(Number(spacingM) || 0, CORRIDOR_MIN_SPACING_M)
   const across = Math.max(Number(footprintAcrossM) || 0, 0)
   const total = 2 * half
   if (total <= across + 1e-9 || total <= 1e-9) return [0]
@@ -199,7 +194,7 @@ export function resamplePolyline(pts, spacing) {
       // percorre um único segmento, pelo que uma verificação por vértice só
       // corria depois de o segmento inteiro estar em memória e nunca travava
       // nada. Ao parar aqui garante-se o último ponto e o fim do troço.
-      if (out.length >= MAX_SAMPLES) {
+      if (out.length >= CORRIDOR_MAX_SAMPLES) {
         // NÃO se cose o ponto de corte ao último vértice. Fazê-lo produzia um
         // segmento recto de quilómetros que o critério de validade nunca
         // apanhava — ele avalia PONTOS, e os dois extremos do salto estão à
@@ -336,7 +331,7 @@ export function offsetRuns(axis, offset, sampleStep) {
   // testava-a só no EIXO, e a trava dispara no DESVIO: a passagem exterior de
   // uma curva é mais comprida do que o eixo, e a junta redonda acrescenta
   // arco em cada vértice convexo. Num rio com meandros de 14,5 km o eixo
-  // cabia na amostragem e 17 dos 20 desvios batiam em MAX_SAMPLES aqui
+  // cabia na amostragem e 17 dos 20 desvios batiam em CORRIDOR_MAX_SAMPLES aqui
   // dentro — as passagens acabavam quilómetros antes do fim, com splitPasses
   // 0, droppedPasses 0 e a largura pedida anunciada por inteiro. Devolve-se
   // vazio e marcado: quem lê a marca recusa o plano; quem não a lê vê pelo
@@ -352,7 +347,7 @@ export function offsetRuns(axis, offset, sampleStep) {
   // boas — o que acontecia com a junta em esquadria, onde a distância excedia
   // |offset| junto a qualquer canto por geometria correcta. Aqui é rede de
   // segurança barata: apanha qualquer transbordo futuro, venha de onde vier.
-  const tol = Math.max(0.25, Math.abs(offset) * 0.01)
+  const tol = Math.max(CORRIDOR_BAND_M, Math.abs(offset) * CORRIDOR_BAND_FRAC)
   const limit = Math.abs(offset) - tol
   const limitFar = Math.abs(offset) + tol
   const runs = []
@@ -515,7 +510,7 @@ export function generateCorridorPlan(centreline, options) {
   const across = footprint.across
   if (!(across > 0)) return { error: 'invalid-footprint' }
   const spacing = lineSpacing(across, sideOverlapPct)
-  if (!(spacing > 0.5)) return { error: 'overlap-too-high' }
+  if (!(spacing > CORRIDOR_MIN_SPACING_M)) return { error: 'overlap-too-high' }
 
   // Referencial planar local em metros, centrado no eixo.
   const lat0 = centreline.reduce((s, p) => s + p[1], 0) / centreline.length
@@ -538,7 +533,10 @@ export function generateCorridorPlan(centreline, options) {
   // Passo de amostragem do eixo: fino o bastante para as normais seguirem a
   // curvatura e para o critério de validade apanhar as dobras, sem explodir
   // em pontos num corredor longo.
-  const sampleStep = Math.max(0.5, Math.min(spacing / 4, corridorLengthM / 4, 10))
+  const sampleStep = Math.max(
+    CORRIDOR_STEP_M[0],
+    Math.min(spacing / 4, corridorLengthM / 4, CORRIDOR_STEP_M[1]),
+  )
 
   const perWaypointPhotos = photoMode === 'waypoint' && photoIntervalM > 0
 
@@ -558,7 +556,7 @@ export function generateCorridorPlan(centreline, options) {
   // painel anunciava a largura pedida, sem uma palavra.
   // Um eixo tão longo que a amostragem não o cobre: recusa-se o plano em vez
   // de o entregar com um salto lá dentro. O limiar prático é
-  // MAX_SAMPLES x sampleStep — ~21 km a 30 m de altitude com 90% de
+  // CORRIDOR_MAX_SAMPLES x sampleStep — ~21 km a 30 m de altitude com 90% de
   // sobreposição lateral, que é o regime de uma linha eléctrica ou conduta.
   // Isto é só o ATALHO barato: se nem o eixo cabe, nenhuma passagem cabe. A
   // guarda a sério é desvio a desvio, no ciclo abaixo, porque as passagens

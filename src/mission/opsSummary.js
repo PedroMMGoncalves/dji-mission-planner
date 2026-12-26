@@ -5,9 +5,9 @@
  * decide se a divisão aguenta no campo; o preflight tem os avisos completos,
  * isto só os põe à vista de relance. Lógica pura.
  */
+import { OPS_NEAR_FRAC } from './limits/preflight.js'
 
-/** Acima disto do tempo útil, o voo mais longo fica a âmbar (perto do limite). */
-export const OPS_NEAR_FRAC = 0.9
+export { OPS_NEAR_FRAC } from './limits/preflight.js'
 
 /**
  * @param {object} o

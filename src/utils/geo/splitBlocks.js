@@ -18,6 +18,7 @@ import {
   stripRouteStats,
   turnCostS,
 } from './flightTime.js'
+import { MIN_USABLE_S, MIN_FLIGHT_LINES, MIN_BLOCK_HA } from '../../mission/limits/battery.js'
 
 /**
  * E3.2: agregado do projecto quando coexistem vários planos (área, fachada,
@@ -147,8 +148,8 @@ export function splitIntoBlocks(plan, options) {
     turf.distance(seg[0], seg[1], { units: 'meters' }) / v + (measured ? lineChangeS : turnCostS(v))
   const budget =
     mode === 'area'
-      ? Math.max(0.5, maxAreaHa) * 10000 // m²
-      : Math.max(60, batteryMin * 60 * (1 - reservePct / 100) - fixedS) // s úteis
+      ? Math.max(MIN_BLOCK_HA, maxAreaHa) * 10000 // m²
+      : Math.max(MIN_USABLE_S, batteryMin * 60 * (1 - reservePct / 100) - fixedS) // s úteis
 
   const transitFor = (firstPoint) => {
     if (mode !== 'battery' || !basePoint) return 0
@@ -299,9 +300,6 @@ export function splitIntoBlocks(plan, options) {
     }
     return lo
   }
-  // um voo precisa de duas linhas para ter troços de controlo: até lá,
-  // levam-se menos troços antes de fechar o voo com uma só linha (#100)
-  const MIN_FLIGHT_LINES = 2
   // a figura de calibração longe das linhas faz um voo só seu. As linhas nos
   // dois sentidos vão com as normais, que são as três primeiras: ou cabem
   // todas com a figura, ou ficam todas no voo a seguir

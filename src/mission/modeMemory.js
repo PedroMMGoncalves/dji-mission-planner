@@ -10,6 +10,7 @@ import { PAYLOADS, droneOfKind, isGeophysical } from '../data/drones.js'
 import { shapeMatch } from './cellCarryOver.js'
 import { longestEdgeBearing } from '../utils/geo.js'
 import { DEFAULT_PARAMS, DEFAULT_TERRAIN_FOLLOW } from './defaults.js'
+import { SAME_AREA_MIN, SAME_AXIS_MIN, SAME_AXIS_DEG } from './limits/geometry.js'
 
 /** Os parâmetros de voo que cada lado tem seus. */
 export const KIND_PARAMS = [
@@ -21,17 +22,6 @@ export const KIND_PARAMS = [
   'bufferPct',
   'crosshatch',
 ]
-
-/**
- * Quanto de duas áreas tem de coincidir, sobrepostas pelo centro e à mesma
- * escala (shapeMatch), para o ângulo lembrado ainda servir. Mover ou aumentar
- * a área não a roda (#153): com os lados na mesma direcção (o mais comprido
- * pode ter passado a ser o outro) basta uma forma parecida; sem isso, acertar um vértice passa, rodar um rectângulo
- * 10° já não.
- */
-const SAME_AREA_MIN = 0.85
-const SAME_AXIS_MIN = 0.6
-const SAME_AXIS_DEG = 3
 
 /**
  * A mesma área, com a mesma orientação? `then` é o contorno em que o ângulo

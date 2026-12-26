@@ -1,9 +1,15 @@
 import * as turf from '@turf/turf'
 import { computeFootprint, computeGSD } from './geo.js'
 import { SHOT_TIME_S } from '../mission/gimbal.js'
-
-/** Travar e arrancar numa paragem (s), como na face. */
-const STOP_TIME_S = 2
+import {
+  ORBIT_LIMITS,
+  ORBIT_POINTS,
+  ORBIT_PITCH_DEG,
+  NO_CAMERA_POINTS,
+  STOP_TIME_S,
+  MAX_SHOTS,
+} from '../mission/limits/modes.js'
+import { WPML_PITCH_DEG } from '../mission/limits/exporting.js'
 
 /** Valores iniciais da configuração de órbita (E1.2). */
 export const DEFAULT_ORBIT_CONFIG = {
@@ -39,30 +45,34 @@ export const ORBIT_CAPTURES = ['photo', 'video', 'multi']
 export function normalizeOrbitConfig(stored) {
   const d = { ...DEFAULT_ORBIT_CONFIG }
   if (!stored || typeof stored !== 'object') return d
-  const num = (v, lo, hi, dflt) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt)
+  const num = (v, [lo, hi], dflt) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt)
   const poi =
     Array.isArray(stored.poi) && Number.isFinite(stored.poi[0]) && Number.isFinite(stored.poi[1])
       ? [stored.poi[0], stored.poi[1]]
       : null
   return {
     poi,
-    radiusM: num(stored.radiusM, 5, 500, d.radiusM),
-    levelCount: Math.round(num(stored.levelCount, 1, 12, d.levelCount)),
-    levelStartM: num(stored.levelStartM, 2, 300, d.levelStartM),
-    levelStepM: num(stored.levelStepM, 1, 100, d.levelStepM),
-    horizontalOverlapPct: num(stored.horizontalOverlapPct, 0, 95, d.horizontalOverlapPct),
-    poiHeightM: num(stored.poiHeightM, -50, 300, d.poiHeightM),
+    radiusM: num(stored.radiusM, ORBIT_LIMITS.radiusM, d.radiusM),
+    levelCount: Math.round(num(stored.levelCount, ORBIT_LIMITS.levelCount, d.levelCount)),
+    levelStartM: num(stored.levelStartM, ORBIT_LIMITS.levelStartM, d.levelStartM),
+    levelStepM: num(stored.levelStepM, ORBIT_LIMITS.levelStepM, d.levelStepM),
+    horizontalOverlapPct: num(
+      stored.horizontalOverlapPct,
+      ORBIT_LIMITS.horizontalOverlapPct,
+      d.horizontalOverlapPct,
+    ),
+    poiHeightM: num(stored.poiHeightM, ORBIT_LIMITS.poiHeightM, d.poiHeightM),
     clockwise: stored.clockwise !== false,
-    speedMS: num(stored.speedMS, 1, 10, d.speedMS),
+    speedMS: num(stored.speedMS, ORBIT_LIMITS.speedMS, d.speedMS),
     capture: ORBIT_CAPTURES.includes(stored.capture) ? stored.capture : d.capture,
     multiPitches:
       Array.isArray(stored.multiPitches) && stored.multiPitches.some(Number.isFinite)
         ? stored.multiPitches
             .filter(Number.isFinite)
-            .slice(0, 5)
-            .map((v) => Math.max(-120, Math.min(60, v)))
+            .slice(0, MAX_SHOTS)
+            .map((v) => Math.max(WPML_PITCH_DEG[0], Math.min(WPML_PITCH_DEG[1], v)))
         : null,
-    hoverS: num(stored.hoverS, 0, 60, d.hoverS),
+    hoverS: num(stored.hoverS, ORBIT_LIMITS.hoverS, d.hoverS),
     takeoffBaseId:
       typeof stored.takeoffBaseId === 'string' && stored.takeoffBaseId
         ? stored.takeoffBaseId
@@ -141,8 +151,11 @@ export function generateOrbitPlan(poi, options) {
   const fp = sensor?.type === 'camera' ? computeFootprint(sensor, radiusM) : null
   const chordM = fp
     ? Math.max(1, fp.across * (1 - horizontalOverlapPct / 100))
-    : (2 * Math.PI * radiusM) / 24
-  const nPts = Math.min(120, Math.max(8, Math.ceil((2 * Math.PI * radiusM) / chordM)))
+    : (2 * Math.PI * radiusM) / NO_CAMERA_POINTS
+  const nPts = Math.min(
+    ORBIT_POINTS[1],
+    Math.max(ORBIT_POINTS[0], Math.ceil((2 * Math.PI * radiusM) / chordM)),
+  )
   // a corda VOADA entre pontos (com o mínimo de 8 pontos pode ser muito
   // menor do que a pedida: 46 m em vez de 85 m), que é o que o obturador e
   // a transição entre níveis vêem (M2-E14)
@@ -156,8 +169,10 @@ export function generateOrbitPlan(poi, options) {
   // gimbal apontado ao centro do alvo (trigonometria simples), ao grau; no
   // vídeo à décima, para a rotação contínua não andar aos degraus de 1°
   const aimDeg = (h) => -(Math.atan2(h - poiHeightM, radiusM) * 180) / Math.PI
-  const pitchAt = (h) => Math.max(-90, Math.min(20, Math.round(aimDeg(h))))
-  const pitchFine = (h) => Math.max(-90, Math.min(20, Math.round(aimDeg(h) * 10) / 10))
+  const pitchAt = (h) =>
+    Math.max(ORBIT_PITCH_DEG[0], Math.min(ORBIT_PITCH_DEG[1], Math.round(aimDeg(h))))
+  const pitchFine = (h) =>
+    Math.max(ORBIT_PITCH_DEG[0], Math.min(ORBIT_PITCH_DEG[1], Math.round(aimDeg(h) * 10) / 10))
   const posAt = (i) => {
     const brg = startBearingDeg + (i % nPts) * stepDeg
     return turf.destination(poiPt, radiusM, (((brg % 360) + 540) % 360) - 180, {

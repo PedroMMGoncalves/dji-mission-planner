@@ -6,6 +6,9 @@
  * a 0,05°. Lógica pura; as horas são instantes (ms UTC), e quem mostra é que
  * as escreve na hora local.
  */
+import { DEFAULT_SUN_LIMIT, NEAR_MAX_DEG } from './limits/preflight.js'
+
+export { DEFAULT_SUN_LIMIT, NEAR_MAX_DEG } from './limits/preflight.js'
 
 const RAD = Math.PI / 180
 const DAY_MS = 86400000
@@ -15,9 +18,6 @@ const DEG_PER_MS = 360 / DAY_MS
 
 /** Alturas mínimas que se podem escolher (graus). */
 export const SUN_LIMITS = [20, 30, 40, 50]
-export const DEFAULT_SUN_LIMIT = 30
-/** Sem sol à altura pedida, mostram-se as horas a menos disto da maior do dia. */
-export const NEAR_MAX_DEG = 5
 
 const wrap180 = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180
 

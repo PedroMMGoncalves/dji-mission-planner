@@ -1,5 +1,6 @@
 // O sensor: a pegada, o GSD, o espaçamento, a densidade LiDAR e o intervalo das fotos.
 import { sensorCaps } from '../../data/sensorTypes.js'
+import { GSD_MIN_PITCH_DEG } from '../../mission/limits/preflight.js'
 
 /**
  * Normalises the selected payload into a single "sensor" object:
@@ -81,7 +82,7 @@ export function computeFootprint(sensor, altitude) {
 export function computeGSD(sensor, altitude, gimbalPitchDeg = -90) {
   if (sensor.type !== 'camera' || !sensor.imageWidth) return null
   const absPitch = Math.abs(gimbalPitchDeg)
-  if (absPitch < 20) return null
+  if (absPitch < GSD_MIN_PITCH_DEG) return null
   const slantRange = altitude / Math.sin((Math.min(90, absPitch) * Math.PI) / 180)
   return (sensor.sensorWidth * slantRange * 100) / (sensor.focalLength * sensor.imageWidth)
 }

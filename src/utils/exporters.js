@@ -7,6 +7,43 @@ import {
   PC_LINE_CALIBRATION,
   calibrationS,
 } from '../mission/pointCloud.js'
+import {
+  MAX_WAYPOINTS_PER_ROUTE,
+  MAX_SPEED_MS,
+  MAX_TRANSITIONAL_SPEED_MS,
+  DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
+  MIN_TAKEOFF_SECURITY_HEIGHT_M,
+  MAX_TAKEOFF_SECURITY_HEIGHT_M,
+  MIN_GLOBAL_RTH_HEIGHT_M,
+  MAX_RTH_HEIGHT_M,
+  DEFAULT_RTH_MIN_M,
+  DEFAULT_RTH_ABOVE_M,
+  WPML_PITCH_DEG,
+  WPML_HOVER_S,
+  WPML_MAX_SHOTS,
+  TRIGGER_PARAM_SCALE,
+  MIN_TRIGGER_PARAM,
+  FOCUS_MAX_PITCH,
+  PASS_DAMPING_M,
+  PASS_MIN_DAMPING_M,
+  PASS_LEG_FRAC,
+  PASS_COLLINEAR_DEG,
+} from '../mission/limits/exporting.js'
+
+export {
+  MAX_WAYPOINTS_PER_ROUTE,
+  MAX_SPEED_MS,
+  MAX_TRANSITIONAL_SPEED_MS,
+  DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
+  MIN_TAKEOFF_SECURITY_HEIGHT_M,
+  MAX_TAKEOFF_SECURITY_HEIGHT_M,
+  MIN_GLOBAL_RTH_HEIGHT_M,
+  MAX_RTH_HEIGHT_M,
+  FOCUS_MAX_PITCH,
+  PASS_DAMPING_M,
+  PASS_MIN_DAMPING_M,
+  PASS_COLLINEAR_DEG,
+} from '../mission/limits/exporting.js'
 
 /**
  * Módulos de exportação:
@@ -31,24 +68,6 @@ export class MissionExportError extends Error {
   }
 }
 
-// wpml:index tem alcance [0, 65535], logo no máximo 65536 waypoints por rota.
-// É a única constante do tecto: o preflight importa-a (src/mission/preflight.js).
-export const MAX_WAYPOINTS_PER_ROUTE = 65536
-// Limiar de sanidade, não limite de modelo nem da especificação: apanha
-// unidades trocadas e campos em bruto antes de chegarem ao ficheiro. Fica
-// acima do intervalo das tabelas (autoFlightSpeed [1, 15] na CN) de
-// propósito: o próprio Pilot 2 escreve 21 m/s numa missão de waypoints de um
-// M4E (autoFlightSpeed e globalTransitionalSpeed). O limite de cada aeronave
-// é o speedRange da interface, e o preflight avisa acima de 15 m/s.
-export const MAX_SPEED_MS = 30
-/** WPML: globalTransitionalSpeed vai de 0 a 15 m/s (EN) ou de 1 a 15 (CN): escreve-se em [1, 15]. */
-export const MAX_TRANSITIONAL_SPEED_MS = 15
-/** WPML: takeOffSecurityHeight no comando vai de 1,2 a 1500 m. */
-export const MIN_TAKEOFF_SECURITY_HEIGHT_M = 1.2
-export const MAX_TAKEOFF_SECURITY_HEIGHT_M = 1500
-/** WPML: globalRTHHeight vai de 2 a 1500 m (template-kml e waylines-wpml, EN e CN). */
-export const MIN_GLOBAL_RTH_HEIGHT_M = 2
-export const MAX_RTH_HEIGHT_M = 1500
 /**
  * Posições de payload aceites em `wpml:payloadPositionIndex` (gimbalindex da
  * página de suporte de produtos da DJI): 0, 1 e 2; o 7 é a câmara FPV.
@@ -66,8 +85,6 @@ export const PAYLOAD_POSITION_INDEXES = [0, 1, 2]
  */
 export const WPML_VERSIONS = ['1.0.2', '1.0.3', '1.0.6']
 export const DEFAULT_WPML_VERSION = '1.0.2'
-/** Altura de segurança da descolagem escrita por omissão (m). */
-export const DEFAULT_TAKEOFF_SECURITY_HEIGHT_M = 30
 /**
  * Altura de regresso (RTH) por omissão: acima do ponto mais alto da rota
  * (`tectoM`, em metros acima da descolagem), com o mínimo de 100 m do Pilot
@@ -75,28 +92,9 @@ export const DEFAULT_TAKEOFF_SECURITY_HEIGHT_M = 30
  */
 export function defaultRthHeightM(tectoM) {
   const t = Number.isFinite(tectoM) ? tectoM : 0
-  return Math.min(MAX_RTH_HEIGHT_M, Math.max(100, Math.ceil(t) + 20))
+  return Math.min(MAX_RTH_HEIGHT_M, Math.max(DEFAULT_RTH_MIN_M, Math.ceil(t) + DEFAULT_RTH_ABOVE_M))
 }
 
-/*
- * PARÂMETRO DE DISPARO PERIÓDICO. O wpml:actionTriggerParam vai no ficheiro
- * com uma casa decimal — segundos em multipleTiming, metros em
- * multipleDistance. Arredondar ao mais próximo deixa o intervalo passar para
- * cima de metade das vezes, e um intervalo maior do que o pedido entrega
- * MENOS sobreposição frontal do que o operador pediu, sem aviso nenhum.
- *
- * Por isso arredonda-se sempre por defeito: dispara-se no máximo um passo
- * mais cedo, que é o lado seguro (sobra cobertura, não falta). Medido sobre
- * 11 025 combinações de payload, altura, sobreposição e velocidade, o
- * arredondamento ao mais próximo custava até 3,34 pontos percentuais de
- * sobreposição (térmica do M4T a 40 m e 14,5 m/s) — dois terços da
- * tolerância de aceitação de ±5 pontos, gastos em silêncio. Em modo tempo o
- * passo de 0,1 s vale 0,1×v metros, e por isso o erro cresce com a
- * velocidade; em modo distância o passo é de 0,1 m e o pior caso era 0,20
- * pontos.
- */
-const TRIGGER_PARAM_SCALE = 10 // uma casa decimal
-const MIN_TRIGGER_PARAM = 0.1
 // A tolerância existe porque 0.3 * 10 dá 2.9999999999999996 em vírgula
 // flutuante, e um floor cru cortaria um passo inteiro a um valor que já
 // estava certo. 1e-9 é muitas ordens de grandeza menor do que qualquer
@@ -259,7 +257,10 @@ export function validateExportParams(params) {
           `${i}.gimbalPitch=${pw.gimbalPitch}`,
         )
       }
-      if (isNum(pw.gimbalPitch) && (pw.gimbalPitch < -120 || pw.gimbalPitch > 60)) {
+      if (
+        isNum(pw.gimbalPitch) &&
+        (pw.gimbalPitch < WPML_PITCH_DEG[0] || pw.gimbalPitch > WPML_PITCH_DEG[1])
+      ) {
         throw new MissionExportError('param-out-of-range', `perWaypoint[${i}].gimbalPitch`)
       }
       // hover: hoverTime > 0 s na especificação (common-element.md); 0 ou
@@ -267,7 +268,7 @@ export function validateExportParams(params) {
       if (pw.hoverS != null && !isNum(pw.hoverS)) {
         throw new MissionExportError('per-waypoint-not-finite', `${i}.hoverS=${pw.hoverS}`)
       }
-      if (isNum(pw.hoverS) && (pw.hoverS < 0 || pw.hoverS > 900)) {
+      if (isNum(pw.hoverS) && (pw.hoverS < WPML_HOVER_S[0] || pw.hoverS > WPML_HOVER_S[1])) {
         throw new MissionExportError('param-out-of-range', `perWaypoint[${i}].hoverS`)
       }
       if (pw.actions != null && !Array.isArray(pw.actions)) {
@@ -278,8 +279,8 @@ export function validateExportParams(params) {
         pw.shots != null &&
         (!Array.isArray(pw.shots) ||
           pw.shots.length === 0 ||
-          pw.shots.length > 10 ||
-          pw.shots.some((p) => !isNum(p) || p < -120 || p > 60))
+          pw.shots.length > WPML_MAX_SHOTS ||
+          pw.shots.some((p) => !isNum(p) || p < WPML_PITCH_DEG[0] || p > WPML_PITCH_DEG[1]))
       ) {
         throw new MissionExportError('param-out-of-range', `perWaypoint[${i}].shots`)
       }
@@ -338,7 +339,10 @@ export function validateExportParams(params) {
   if (ver != null && !WPML_VERSIONS.includes(ver)) {
     throw new MissionExportError('param-out-of-range', `wpml.wpmlVersion=${JSON.stringify(ver)}`)
   }
-  if (isNum(params.gimbalPitch) && (params.gimbalPitch < -120 || params.gimbalPitch > 60)) {
+  if (
+    isNum(params.gimbalPitch) &&
+    (params.gimbalPitch < WPML_PITCH_DEG[0] || params.gimbalPitch > WPML_PITCH_DEG[1])
+  ) {
     throw new MissionExportError('param-out-of-range', 'gimbalPitch')
   }
   // Intervalos de disparo: pares [inicio, fim] de indices inteiros, crescentes
@@ -769,15 +773,6 @@ ${[
     </wpml:startActionGroup>`
 }
 
-/**
- * A focagem no primeiro ponto (a P1 no Matrice 400, #74, #152): o gimbal na
- * inclinação da missão, foco automático na metade central da imagem e depois
- * fixo, como o Pilot 2 escreve. Só nos modos que levantam o chão
- * (`autoFocus`: área, corredor e circular) e com a câmara a olhar para ele,
- * pela inclinação da missão: numa fachada, numa órbita ou em pontos de
- * inspecção a distância muda, e o foco ficava preso à do primeiro ponto.
- */
-export const FOCUS_MAX_PITCH = -45
 function firstPointFocusPitch(params) {
   if (!params.autoFocus || params.wpml?.payloadParam?.focusMode !== 'firstPoint') return null
   const pitch = clampGimbalPitch(params.gimbalPitch ?? -90, params.wpml.gimbalPitchRange)
@@ -872,20 +867,6 @@ function missionConfigXml({ wpml, speed, altitude, ...opts }) {
  * template.kml — "molde" da missão, com a configuração global e os waypoints.
  * O DJI Pilot 2 usa este ficheiro para reconstruir/editar a missão.
  */
-/*
- * PONTOS DE PASSAGEM. O modo das grelhas pára em cada waypoint; nos pontos
- * intermédios (fotos, vértices do terreno, dobras do corredor) a paragem não
- * foi pedida — no primeiro voo real o M3E parava em cada foto. Aí escreve-se
- * o modo que o Pilot 2 chama «Turns before waypoint. Flies through»
- * (common-element.md: curvatura contínua com useStraightLine a 1, e
- * amortecimento obrigatório). O amortecimento é o menor que serve, e nunca
- * mais de 0,45 do troço adjacente mais curto, para cada troço ser maior do
- * que a soma das curvas das suas pontas, como a DJI exige; abaixo de
- * PASS_MIN_DAMPING_M o ponto fica com paragem. No M300/M350, sem
- * useStraightLine, só os pontos colineares passam (NO_STRAIGHT_LINE_DRONES).
- */
-export const PASS_DAMPING_M = 1
-export const PASS_MIN_DAMPING_M = 0.2
 const PASS_TURN_MODE = 'toPointAndPassWithContinuityCurvature'
 /**
  * M3 (revisão): `useStraightLine` não é suportado no M300 RTK nem no M350
@@ -896,7 +877,6 @@ const PASS_TURN_MODE = 'toPointAndPassWithContinuityCurvature'
  * deixa passar os pontos onde o rumo não muda mais do que isto.
  */
 export const NO_STRAIGHT_LINE_DRONES = new Set([60, 89])
-export const PASS_COLLINEAR_DEG = 5
 
 /** Mudança de rumo (graus, 0–180) no waypoint i, numa aproximação métrica local. */
 function headingChangeDeg(waypoints, i) {
@@ -963,7 +943,7 @@ function passTurnAt(waypoints, passThrough, i, wpml = null, coordinated = null) 
   }
   const prev = routeLengthM([waypoints[i - 1], waypoints[i]])
   const next = routeLengthM([waypoints[i], waypoints[i + 1]])
-  const damping = Math.min(PASS_DAMPING_M, 0.45 * Math.min(prev, next))
+  const damping = Math.min(PASS_DAMPING_M, PASS_LEG_FRAC * Math.min(prev, next))
   if (!(damping >= PASS_MIN_DAMPING_M)) return null
   return { mode: PASS_TURN_MODE, damping: Number(damping.toFixed(2)) }
 }

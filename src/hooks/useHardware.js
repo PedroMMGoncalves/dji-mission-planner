@@ -29,6 +29,7 @@ import { missionWpml } from '../mission/missionWpml.js'
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
 import { resolveSensor } from '../utils/geo.js'
 import { browserStorage } from '../utils/browserStorage.js'
+import { FOV_LIMITS_DEG } from '../mission/limits/params.js'
 
 export function useHardware({ t }) {
   // seleção de hardware: aeronave + payload (T1.1)
@@ -141,7 +142,7 @@ export function useHardware({ t }) {
           const { [pid]: _drop, ...rest } = m
           return rest
         }
-        return { ...m, [pid]: { ...m[pid], effectiveFov: Math.max(5, value) } }
+        return { ...m, [pid]: { ...m[pid], effectiveFov: Math.max(FOV_LIMITS_DEG[0], value) } }
       })
     },
     [drone.payloadId],

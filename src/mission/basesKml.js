@@ -16,6 +16,7 @@ import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { convexHull } from './baseLayout.js'
 import { mapLinks } from './fieldSheet.js'
 import basesDict from '../i18n/dict.bases.js'
+import { KML_STRIP_EXTRA_M, KML_STRIP_EXTRA_FRAC, KML_MIN_PIECE_M2 } from './limits/geometry.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
 const isPoint = (p) => Array.isArray(p) && fin(p[0]) && fin(p[1])
@@ -131,7 +132,7 @@ export function blockOutlines(block, { spacingM = null, area = null } = {}) {
     const mLon = metersPerDegLonSafe(origin[1])
     const toLocal = (p) => [(p[0] - origin[0]) * mLon, (p[1] - origin[1]) * M_PER_DEG_LAT]
     const fromLocal = (p) => [origin[0] + p[0] / mLon, origin[1] + p[1] / M_PER_DEG_LAT]
-    const w = spacingM / 2 + Math.max(0.05, spacingM * 0.01)
+    const w = spacingM / 2 + Math.max(KML_STRIP_EXTRA_M, spacingM * KML_STRIP_EXTRA_FRAC)
     const rects = []
     for (const l of lines) {
       const pts = l.filter(isPoint).map(toLocal)
@@ -167,7 +168,7 @@ export function blockOutlines(block, { spacingM = null, area = null } = {}) {
           holes: coords.slice(1).map((h) => h.map(fromLocal)),
         }))
         // peças de menos de 1 m² são fendas numéricas, não blocos
-        .filter((p) => p.ring.length >= 4 && p.area > 1)
+        .filter((p) => p.ring.length >= 4 && p.area > KML_MIN_PIECE_M2)
         .sort((a, b) => b.area - a.area)
         .map(({ ring, holes }) => ({ ring, holes }))
     )

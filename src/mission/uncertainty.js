@@ -11,10 +11,12 @@
  */
 import { computeFootprint, computeGSD } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { MAX_SEGMENT_M, MIN_WAYPOINT_DIST_M, CLIMB_MIN_RUN_M } from './limits/terrain.js'
+import { MIN_FRONT_OVERLAP_PCT, MIN_SIDE_OVERLAP_PCT } from './limits/preflight.js'
 
-/** Sobreposições mínimas habituais em fotogrametria (aviso abaixo disto). */
-export const MIN_FRONT_OVERLAP_PCT = 60
-export const MIN_SIDE_OVERLAP_PCT = 50
+export { MIN_WAYPOINT_DIST_M } from './limits/terrain.js'
+export { MIN_FRONT_OVERLAP_PCT, MIN_SIDE_OVERLAP_PCT } from './limits/preflight.js'
+
 /** Tempos de exposição de referência para o arrastamento (s). */
 export const EXPOSURES_S = [1 / 1000, 1 / 500]
 
@@ -136,9 +138,6 @@ export function motionBlur({ speed, gsdCm, exposures = EXPOSURES_S }) {
   })
 }
 
-/** Distância mínima entre waypoints consecutivos que a DJI aceita (m, em 3D). */
-export const MIN_WAYPOINT_DIST_M = 0.5
-
 /**
  * Verificação segmento a segmento da rota exportada: waypoints demasiado
  * próximos (`duplicates`: a menos de MIN_WAYPOINT_DIST_M em 3D — antes só
@@ -153,7 +152,13 @@ export const MIN_WAYPOINT_DIST_M = 0.5
  */
 export function routeChecks(
   waypoints,
-  { speed = 0, maxClimbMS = 5, maxDescentMS = null, maxSegmentM = 5000, breaks = null } = {},
+  {
+    speed = 0,
+    maxClimbMS = 5,
+    maxDescentMS = null,
+    maxSegmentM = MAX_SEGMENT_M,
+    breaks = null,
+  } = {},
 ) {
   // as descidas contra o próprio limite (M2-T13): o M300 desce mais devagar
   // do que sobe
@@ -171,7 +176,7 @@ export function routeChecks(
     const d = Math.hypot((b[0] - a[0]) * mLon, (b[1] - a[1]) * mLat)
     if (Math.hypot(d, (b[2] ?? 0) - (a[2] ?? 0)) < MIN_WAYPOINT_DIST_M) out.duplicates.push(i)
     if (d > maxSegmentM) out.longSegments.push({ at: i, lengthM: d })
-    if (a[2] != null && b[2] != null && speed > 0 && d > 0.05) {
+    if (a[2] != null && b[2] != null && speed > 0 && d > CLIMB_MIN_RUN_M) {
       const dt = d / speed
       const rate = Math.abs(b[2] - a[2]) / dt
       const limit = b[2] >= a[2] ? maxClimbMS : descentLimit

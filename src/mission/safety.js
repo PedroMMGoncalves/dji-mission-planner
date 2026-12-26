@@ -16,6 +16,9 @@ import {
   RC_LOST_ACTIONS,
   RC_LOST_MODES,
 } from '../utils/exporters.js'
+import { MIN_RTH_HEIGHT_M } from './limits/exporting.js'
+
+export { MIN_RTH_HEIGHT_M } from './limits/exporting.js'
 
 export { FINISH_ACTIONS, RC_LOST_ACTIONS, RC_LOST_MODES }
 
@@ -29,9 +32,6 @@ export { FINISH_ACTIONS, RC_LOST_ACTIONS, RC_LOST_MODES }
  * @property {number|null} [rthHeightM] altura de regresso (globalRTHHeight);
  *   ausente = automática, acima do ponto mais alto de cada voo
  */
-
-/** Altura de regresso mínima aceite no campo (m): a das aeronaves DJI suportadas. */
-export const MIN_RTH_HEIGHT_M = 20
 
 /** @type {Readonly<SafetyActions>} */
 export const DEFAULT_SAFETY = Object.freeze({

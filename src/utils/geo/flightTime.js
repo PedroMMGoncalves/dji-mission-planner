@@ -1,6 +1,12 @@
 // O comprimento e o tempo de uma rota: viragens, paragens, calibrações e trânsito.
 import * as turf from '@turf/turf'
 import { shortBearingDeg, shortDistM } from './distance.js'
+import { FULL_TURN_DEG } from '../../mission/limits/geometry.js'
+import { TURN_ACCEL_MS2 } from '../../mission/limits/battery.js'
+import { LINE_CALIBRATION_M } from '../../mission/limits/lidar.js'
+
+export { TURN_ACCEL_MS2 } from '../../mission/limits/battery.js'
+export { LINE_CALIBRATION_M } from '../../mission/limits/lidar.js'
 
 /*
  * CALIBRAÇÃO COM LOGS DE VOO (E3.3 — prevista para setembro de 2026).
@@ -33,24 +39,6 @@ import { shortBearingDeg, shortDistM } from './distance.js'
  * Registar no commit de calibração: datas dos voos, combinação, nº de
  * faixas analisadas e os três valores com dispersão.
  */
-/*
- * CUSTO DE VIRAGEM. Uma inversão de sentido no topo de uma faixa custa o
- * tempo de travar até zero e voltar à velocidade de cruzeiro, e portanto
- * cresce com a velocidade — não é a constante de 3 s que aqui esteve até
- * agora, certa apenas perto dos 5 m/s e optimista acima disso.
- *
- * O valor da aceleração vem de 72 missões nadir reais exportadas pelo DJI
- * Pilot 2 (M300 RTK, ~1344 faixas, 2023-2026): ajustando
- * `duração = L₃D/v + n·(v/a)` ao `wpml:duration` que o Pilot 2 escreve,
- * a = 1,71 m/s², com erro RMS de 1,9 % contra 5,2 % do modelo constante.
- * O ajuste é estável (a entre 1,61 e 1,75 m/s²) em 20 variantes do critério
- * que conta as faixas.
- *
- * ATENÇÃO: isto alinha-nos com a PREVISÃO do Pilot 2, não com voo medido —
- * o `wpml:duration` é o modelo da DJI, não um cronómetro. Continua a valer
- * a calibração 1 acima, com logs reais.
- */
-export const TURN_ACCEL_MS2 = 1.7
 
 /** Custo de uma inversão de sentido (s) à velocidade `speed` (m/s). */
 export function turnCostS(speed) {
@@ -155,9 +143,6 @@ export function stripRouteStats(
     flightTimeS: base.flightTimeS + stopCostS(n, speed) + lineCalibrationsS(perWaypoint, speed),
   }
 }
-
-/** Distância (m) da ida e volta de uma calibração do IMU a meio de uma linha. */
-export const LINE_CALIBRATION_M = 30
 
 /**
  * Tempo das calibrações do IMU a meio das linhas (a L3, #156): em cada uma, a
@@ -278,7 +263,7 @@ export function measuredLinesTimeS(lines, { speed, lineChangeS }) {
         360) -
         180,
     )
-    changes += turn > 135 ? 1 : 0.5
+    changes += turn > FULL_TURN_DEG ? 1 : 0.5
   })
   return (lenM + longM) / speed + changes * changeS
 }

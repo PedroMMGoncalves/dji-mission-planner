@@ -13,6 +13,9 @@
 import * as turf from '@turf/turf'
 import { terrainFollowLines } from '../utils/terrain.js'
 import { stripRouteStats } from '../utils/geo.js'
+import { TERRAIN_TOLERANCE_M, TERRAIN_UNION_MAX_KM } from './limits/terrain.js'
+
+export { TERRAIN_UNION_MAX_KM } from './limits/terrain.js'
 
 /**
  * @param {any} terrain relevo carregado (terrain.data: elevationAt, verticalDatum)
@@ -25,7 +28,7 @@ import { stripRouteStats } from '../utils/geo.js'
 export function planCorridorTerrain(
   terrain,
   plan,
-  { refElev, agl, toleranceM = 5, speed, waypointStops = 'corners' },
+  { refElev, agl, toleranceM = TERRAIN_TOLERANCE_M, speed, waypointStops = 'corners' },
 ) {
   if (!Number.isFinite(refElev)) return { error: 'ref-outside-terrain' }
   if (!plan?.lines?.length) return { error: 'no-plan' }
@@ -116,9 +119,6 @@ function bboxSpanKm(b) {
   const dy = (b[3] - b[1]) * 110.574
   return Math.max(dx, dy)
 }
-
-/** Acima disto as geometrias não partilham o relevo: carrega-se o do separador aberto. */
-export const TERRAIN_UNION_MAX_KM = 20
 
 /** As caixas `a` e `b` tocam-se? */
 export function bboxIntersects(a, b) {

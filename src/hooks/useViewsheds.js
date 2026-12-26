@@ -16,13 +16,9 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { createViewshedRun, viewshedsByBlock } from '../mission/viewshedPlan.js'
+import { DEBOUNCE_MS, SLICE_MS, VIEW_CACHE_MAX } from '../mission/limits/interface.js'
 
-/** Espera depois da última mudança antes de calcular (ms). */
-export const DEBOUNCE_MS = 350
-/** Duração máxima de cada fatia de cálculo (ms). */
-export const SLICE_MS = 12
-/** Resultados guardados no máximo (os mais antigos saem primeiro). */
-const CACHE_MAX = 2000
+export { DEBOUNCE_MS, SLICE_MS } from '../mission/limits/interface.js'
 
 const now = () =>
   typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()
@@ -84,7 +80,7 @@ export function useViewsheds({
         // os mais antigos saem primeiro; os de agora ficam sempre
         const live = new Set(jobs.map((j) => j.key))
         for (const k of next.keys()) {
-          if (next.size <= CACHE_MAX) break
+          if (next.size <= VIEW_CACHE_MAX) break
           if (!live.has(k)) next.delete(k)
         }
         return next
