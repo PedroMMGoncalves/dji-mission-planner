@@ -6,6 +6,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (magnetómetro: o voo de calibração e o alcance visual, #229)
+
+- **Por «Linhas», uma figura de calibração longe das linhas faz um voo só seu.**
+  Quando leva o primeiro voo para fora do alcance visual, passa para um voo de
+  calibração, o primeiro, com a marca «calibração» na lista e o ficheiro a acabar em
+  `-cal`, como em «Blocos». Os outros voos são os que a missão teria sem ela. Ao pé
+  das linhas nada muda.
+- **O alcance do voo só de calibração mede-se do ponto de calibração**, em «Linhas» e
+  em «Blocos», e não de qualquer ponto da zona de descolagem. O preflight diz ao
+  piloto onde ficar e, com bases, em que zona a aeronave descola. Avisa se o alcance
+  for menor do que o raio da figura.
+- **Um voo que só se vê inteiro porque o relevo reduziu a zona da base tem aviso.**
+  É maior do que o alcance deixa com a zona pedida, e o preflight não o dizia.
+
 ### Alterado (o painel e o motor sem interface dão o mesmo, #240)
 
 - **Uma área inválida diz-se como erro do plano.** Com o contorno a cruzar-se, ou

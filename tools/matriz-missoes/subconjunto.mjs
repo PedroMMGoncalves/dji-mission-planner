@@ -31,7 +31,7 @@ export const FRAGEIS = [
   // subida acima do que a aeronave dá, com relevo
   'area|a=M300RTK|p=P1|m=|split=battery|shape=buraco|opt=nadir|angle=45|nb=0|vlos=500|tf=1',
   'corredor|a=M3E|p=M3E_WIDE|m=|axis=curva|photoMode=waypoint|alt=100|buf=200|stops=all|split=battery|tf=1',
-  // fora do raio com bases e sem aviso no preflight (por resolver)
+  // fora do raio, e à vista só porque o relevo reduziu a zona da base
   'mag|a=M400|p=R3|m=|split=area|shape=interdita|opt=ov1margem|angle=0|nb=3|vlos=500|tf=1|form=rect',
 ]
 

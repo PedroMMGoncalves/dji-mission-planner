@@ -59,6 +59,7 @@ const flights = (blocks) =>
     id: b.id,
     lines: b.lines.length,
     time: Number(b.timeS.toFixed(2)),
+    calibrationOnly: Boolean(b.calibrationOnly),
     route: b.waypoints.map(([x, y]) => [x.toFixed(8), y.toFixed(8)].join()),
   }))
 
@@ -90,6 +91,47 @@ describe.each(CASES)('%s', (_, drone, params, modes) => {
           expect(m.planOk.waypoints).toEqual(s.area.planOk.waypoints)
           expect(flights(m.blocks)).toEqual(flights(s.area.blocks))
           expect(m.tileSide).toBe(s.geom.tileSide)
+          if (relief) expect(m.terrainResult.blocks3).toEqual(s.area.terrainResult.blocks3)
+        }
+      } finally {
+        await s.fechar()
+      }
+    },
+    60000,
+  )
+})
+
+describe('a figura de calibração longe das linhas (#229)', () => {
+  test.each(['lines', 'blocks'])(
+    'divisão %s: um voo só seu, e o mesmo aviso',
+    async (mode) => {
+      const s = await abrirSessao()
+      try {
+        const [magCalLon, magCalLat] = P([-1500, -1200])
+        const cal = { magCalibration: true, magCalPlaced: true, magCalLon, magCalLat }
+        for (const relief of [false, true]) {
+          await s.abrir({
+            app: 'dji-mission-planner',
+            version: 2,
+            drone: MAG,
+            ring: RING,
+            params: { altitude: 50, manualSpacing: 50, angle: 20, magReciprocal: true, ...cal },
+            split: { mode },
+            bases: [{ id: 'a', label: 'A', point: P([-50, -50]) }],
+            terrainFollow: { enabled: relief, tolerance: 5 },
+          })
+          await s.setTerrain(relief ? hills : null)
+          const m = planMissionFromProject(normalizeProject(s.gravado()), {
+            vlosM: s.hw.vlosM,
+            zoneRadiusM: s.hw.equipment.zoneRadiusM,
+            zoneMaxReliefM: s.hw.equipment.zoneMaxReliefM,
+            terrain: relief ? hills : null,
+          })
+          expect(m.blocks.map((b) => Boolean(b.calibrationOnly))).toEqual(
+            m.blocks.map((_, i) => i === 0),
+          )
+          expect(flights(m.blocks)).toEqual(flights(s.area.blocks))
+          expect(s.area.baseLayout.byBlock[1]).toMatchObject({ flight: 1, withinVlos: true })
           if (relief) expect(m.terrainResult.blocks3).toEqual(s.area.terrainResult.blocks3)
         }
       } finally {

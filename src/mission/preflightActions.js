@@ -183,6 +183,7 @@ export const PREFLIGHT_ACTIONS = {
   'block-base-unreachable': open('bases'),
   'block-no-base': open('bases'),
   'block-vlos': open('bases'),
+  'block-vlos-zone': open('split'),
   'block-viewshed': open('bases'),
   'block-viewshed-minor': why(NOTE),
   'block-radio': open('bases'),
@@ -268,6 +269,9 @@ export const PREFLIGHT_ACTIONS = {
   'mag-cal-unplaced': { do: 'pick-calibration' },
   'mag-cal-far': { do: 'pick-calibration' },
   'mag-cal-alone': { do: 'pick-calibration' },
+  'mag-cal-stand': why(NOTE),
+  'mag-cal-stand-base': why(NOTE),
+  'mag-cal-vlos': open('magDesign'),
   'mag-cal-cells': { do: 'split-blocks', else: 'split' },
   // o voo de calibração à parte exporta-se na gaveta
   'mag-cal': open('magDesign'),

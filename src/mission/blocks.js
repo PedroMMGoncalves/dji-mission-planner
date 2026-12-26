@@ -4,6 +4,7 @@
  * área. Lógica pura que vivia num useMemo do App.jsx.
  */
 import { flightBase, nadirLineLocalPerBlock, selfTransitM, splitIntoBlocks } from '../utils/geo.js'
+import { figureFirst, figurePlan, figureTooFar, withoutFigure } from './calibrationFlight.js'
 import { stripBlocks } from './magBlocks.js'
 import { lineFlights } from './lineFlights.js'
 import { flownStats } from './reliefTimes.js'
@@ -195,23 +196,31 @@ export function planBlocks(
   }
   // a câmara e o LiDAR por linhas: o corte que conta tudo o que o voo gasta e
   // reparte as linhas (#173); o magnetómetro tem o seu
-  const cut =
+  const cutWhole = (p) =>
+    cutForRelief(
+      (minutes) =>
+        splitIntoBlocks(p, {
+          ...common,
+          batteryMin: minutes,
+          mode: lines ? 'battery' : 'area',
+          lineChangeS,
+          maxAreaHa: split.maxAreaHa,
+          basePoint,
+          ...(lines ? { overlapLines, tiePerBlock, basePoints, baseRadiusM, baseZones } : {}),
+        }),
+      lines ? reliefTimes : null,
+      { ...relief, calLines: p.calLines ?? 0 },
+    )
+  let cut =
     lines && !Number.isFinite(lineChangeS)
       ? lineFlights(plan, { ...common, zones: baseZones, radiusM: baseRadiusM, reliefRoute })
-      : cutForRelief(
-          (minutes) =>
-            splitIntoBlocks(plan, {
-              ...common,
-              batteryMin: minutes,
-              mode: lines ? 'battery' : 'area',
-              lineChangeS,
-              maxAreaHa: split.maxAreaHa,
-              basePoint,
-              ...(lines ? { overlapLines, tiePerBlock, basePoints, baseRadiusM, baseZones } : {}),
-            }),
-          lines ? reliefTimes : null,
-          relief,
-        )
+      : cutWhole(plan)
+  // por linhas, uma figura de calibração que leva o primeiro voo para fora do
+  // alcance visual faz um voo só seu, e os outros são os do plano sem ela (#229)
+  if (lines && figureTooFar(plan, cut, flightRadiusM)) {
+    const survey = cutWhole(withoutFigure(plan))
+    if (survey?.length) cut = figureFirst(plan, cutWhole(figurePlan(plan)), survey)
+  }
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir
   const locals = nadirLineLocalPerBlock(

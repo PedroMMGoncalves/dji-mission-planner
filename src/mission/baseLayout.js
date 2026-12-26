@@ -19,6 +19,7 @@
  */
 import { cellTimeCoeffs, squareSideForBattery } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
+import { calibrationReachM } from './calibrationFlight.js'
 import { terrainRangeAlong } from './clearance.js'
 import { routeCrossings } from './noFly.js'
 import { addBase, baseColor, sortedBases } from './bases.js'
@@ -212,7 +213,8 @@ export function cellTransits({
  * @property {number} baseIndex   posição da base na ordem dos rótulos (-1 sem base)
  * @property {string|null} color
  * @property {boolean} manual
- * @property {number|null} worstVlosM
+ * @property {number|null} worstVlosM do pior ponto da zona da base; no voo só com a
+ *   figura de calibração, do centro dela
  * @property {boolean} withinVlos
  * @property {number|null} transitM  ida e volta, do pior ponto da zona
  * @property {number} transitS
@@ -267,6 +269,8 @@ export function layoutBlocks({
     const a = assign[b.id]
     const bi = a ? order.findIndex((x) => x.id === a.baseId) : -1
     const base = bi >= 0 ? order[bi] : null
+    // o voo só com a figura vê-se do ponto de calibração, e não da base (#229)
+    const reachM = a && b.calibrationOnly ? calibrationReachM(b) : null
     const info = {
       id: b.id,
       baseId: base?.id ?? null,
@@ -274,8 +278,8 @@ export function layoutBlocks({
       baseIndex: bi,
       color: base ? baseColor(bi) : null,
       manual: Boolean(a?.manual),
-      worstVlosM: a ? a.worstVlosM : null,
-      withinVlos: a ? a.withinVlos : true,
+      worstVlosM: reachM ?? (a ? a.worstVlosM : null),
+      withinVlos: reachM != null ? !(reachM > vlosM) : a ? a.withinVlos : true,
       transitM: null,
       // sem base, o trânsito que a divisão estimou (selfTransitS)
       transitS: Number.isFinite(b.selfTransitS) ? b.selfTransitS : 0,

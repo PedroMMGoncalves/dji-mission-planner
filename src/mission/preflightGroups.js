@@ -61,6 +61,11 @@ export const PREFLIGHT_TABLES = {
     note: true,
   },
   'block-vlos': { cols: ['flight', 'block', 'base', 'distance'], sort: 'm', note: true },
+  'block-vlos-zone': {
+    cols: ['flight', 'block', 'base', 'distance', 'zone'],
+    sort: 'm',
+    note: true,
+  },
   'battery-block-base': {
     cols: ['flight', 'block', 'base', 'time', 'transit'],
     sort: 'min',

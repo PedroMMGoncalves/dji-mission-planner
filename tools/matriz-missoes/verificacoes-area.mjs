@@ -88,16 +88,22 @@ const temCalibracao = (b, linhasCal) => b.lines.some((s) => linhasCal.has(s))
  * Há um sítio na zona de descolagem de onde se vê o voo todo: o voo cabe num
  * círculo com o alcance visual menos o raio da zona. Os blocos, a bateria e o
  * mosaico garantem-no (ERRO); as outras divisões não limitam o tamanho
- * (AVISO), mas o preflight tem de o dizer (`SEM-AVISO`).
+ * (AVISO), mas o preflight tem de o dizer (`SEM-AVISO`). O voo só com a figura de
+ * calibração vê-se do ponto de calibração: conta o alcance inteiro.
  */
-function* cabeNoRaio({ c, voos, preflight, linhasCal }) {
-  const maximo = flightRadiusFor(c.vlos, RAIO_ZONA_M)
+function* cabeNoRaio({ c, plan, voos, preflight, linhasCal }) {
+  const figura = new Set(plan.lines.slice(0, plan.calFigure ?? plan.calLines ?? 0))
   const codigos = ['vlos-no-base', 'vlos-zone-short', 'route-vlos']
+  const porVoo = ['block-vlos', 'block-vlos-zone']
   for (const { b, rotulo, waypoints } of voos) {
+    const soFigura = b.lines.every((s) => figura.has(s))
+    const maximo = soFigura ? c.vlos : flightRadiusFor(c.vlos, RAIO_ZONA_M)
     const raio = enclosingRadius(waypoints)
     if (!(raio > maximo + 1)) continue
-    const avisado = preflight.avisos.some(
-      (x) => codigos.includes(x.code) || (x.code === 'block-vlos' && x.params.id === b.id),
+    const avisado = preflight.avisos.some((x) =>
+      soFigura
+        ? x.code === 'mag-cal-vlos'
+        : codigos.includes(x.code) || (porVoo.includes(x.code) && x.params.id === b.id),
     )
     const comprida = b.lines.some((l) => enclosingRadius(l) > maximo)
     const classe = [

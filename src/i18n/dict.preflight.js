@@ -169,6 +169,10 @@ export default {
     pt: 'Voo {flight} (bloco {id}) longe demais da base {base} para VLOS: {m} m no pior caso (descolando na orla da zona), acima da distância VLOS da aeronave ({vlos} m). Mude a base do bloco ou aproxime-a.',
     en: 'Flight {flight} (block {id}) beyond visual line of sight from base {base}: {m} m in the worst case (taking off at the edge of the zone), above the aircraft’s VLOS range ({vlos} m). Change the block’s base or move it closer.',
   },
+  'preflight.block-vlos-zone': {
+    pt: 'Voo {flight} (bloco {id}): só se vê inteiro porque o relevo reduziu a zona da base {base} a {r} m ({m} m no pior caso, para {vlos} m de alcance visual). É maior do que o alcance deixa com a zona pedida de {req} m: não se afaste da base mais do que a zona reduzida, ou use uma divisão que corte as linhas.',
+    en: 'Flight {flight} (block {id}): it can be seen whole only because the terrain reduced the zone of base {base} to {r} m ({m} m in the worst case, for {vlos} m of visual range). It is larger than the range allows with the requested {req} m zone: do not move away from the base beyond the reduced zone, or use a split that cuts the lines.',
+  },
   'preflight.block-viewshed': {
     pt: 'Voo {flight}: {pct} % do bloco fica atrás do relevo visto da base {base}, tapado a ~{m} m. A aeronave sai da vista do piloto: mude ou suba a base, ou confirme no campo (bacias de visão no mapa).',
     en: 'Flight {flight}: {pct} % of the block is behind the terrain seen from base {base}, blocked at ~{m} m. The aircraft leaves the pilot’s sight: move or raise the base, or check in the field (viewsheds on the map).',
@@ -494,6 +498,18 @@ export default {
     pt: 'O ponto do voo de calibração está longe das linhas: a figura não cabe no alcance visual (ou na bateria) junto com elas e faz um voo só seu, o primeiro. Para poupar esse voo, escolha um ponto mais perto das linhas.',
     en: 'The calibration flight point is far from the lines: the figure does not fit within visual range (or the battery) together with them and is flown as a flight of its own, the first one. To save that flight, pick a point closer to the lines.',
   },
+  'preflight.mag-cal-stand': {
+    pt: 'Voo de calibração: fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
+    en: 'Calibration flight: stand at the calibration point; the figure ({r} m radius) can be seen from there.',
+  },
+  'preflight.mag-cal-stand-base': {
+    pt: 'Voo de calibração: fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá. A aeronave descola na zona da base {base}, de onde contam as alturas do ficheiro.',
+    en: 'Calibration flight: stand at the calibration point; the figure ({r} m radius) can be seen from there. The aircraft takes off in the zone of base {base}, which the heights in the file refer to.',
+  },
+  'preflight.mag-cal-vlos': {
+    pt: 'Voo de calibração: a figura tem {r} m de raio e não se vê inteira, nem do ponto de calibração, com {vlos} m de alcance visual. Reduza o lado dos quadrados (gaveta do cartão 3, «Medidas da calibração»).',
+    en: 'Calibration flight: the figure has a {r} m radius and cannot be seen whole, not even from the calibration point, with {vlos} m of visual range. Reduce the side of the squares (card 3 drawer, “Calibration figure size”).',
+  },
   'preflight.mag-crossing-height': {
     pt: 'Em {n} de {total} cruzamentos, a linha e a linha de controlo passam a alturas diferentes (até {m} m). O campo muda com a altura, e o nivelamento não corrige essa diferença: reduza a tolerância do seguimento de terreno ou voe mais alto.',
     en: 'At {n} of {total} crossings, the line and the control line fly at different heights (up to {m} m). The field changes with height, and levelling does not correct that difference: reduce the terrain follow tolerance or fly higher.',
@@ -716,6 +732,14 @@ export default {
   'preflight.groupNote.block-vlos': {
     pt: 'No pior caso (descolando na orla da zona), acima da distância VLOS da aeronave ({vlos} m). Mude a base do bloco ou aproxime-a.',
     en: 'In the worst case (taking off at the edge of the zone), above the aircraft’s VLOS range ({vlos} m). Change the block’s base or move it closer.',
+  },
+  'preflight.group.block-vlos-zone': {
+    pt: '{count} voos que só se vêem inteiros com a zona da base reduzida',
+    en: '{count} flights seen whole only with the reduced base zone',
+  },
+  'preflight.groupNote.block-vlos-zone': {
+    pt: 'São maiores do que o alcance visual ({vlos} m) deixa com a zona pedida. Não se afaste da base mais do que a zona reduzida, ou use uma divisão que corte as linhas.',
+    en: 'They are larger than the visual range ({vlos} m) allows with the requested zone. Do not move away from the base beyond the reduced zone, or use a split that cuts the lines.',
   },
   'preflight.group.battery-block-base': {
     pt: '{count} voos acima do tempo útil, com a deslocação',
