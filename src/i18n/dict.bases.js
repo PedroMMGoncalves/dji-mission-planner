@@ -85,6 +85,9 @@ export default {
     en: 'Base {label} selected: click a block to move it to {label}. Esc (or a click on the marker) deselects.',
   },
   'bases.label': { pt: 'Base {label}', en: 'Base {label}' },
+  // de onde descola o voo só com a figura de calibração, que não é de nenhuma base
+  'bases.calPoint': { pt: 'Ponto de calibração', en: 'Calibration point' },
+  'bases.calZone': { pt: 'no ponto', en: 'at the point' },
   'bases.noFlights': { pt: 'sem voos', en: 'no flights' },
   'bases.gather': { pt: 'Atribuir blocos a esta base', en: 'Assign blocks to this base' },
   'bases.gatherTitle': {
@@ -286,6 +289,18 @@ export default {
   'bases.sheet.viewTerrain': { pt: 'Bacias de visão', en: 'Viewsheds' },
   /* ---- Folha A4 de cada base (a ficha da checklist, com o código QR) ---- */
   'bases.a4.title': { pt: 'Ficha de campo da base {label}', en: 'Field sheet of base {label}' },
+  'bases.a4.calTitle': {
+    pt: 'Ficha de campo do ponto de calibração',
+    en: 'Field sheet of the calibration point',
+  },
+  'bases.a4.calQrLabel': {
+    pt: 'Código QR com a ligação do Google Maps para o ponto de calibração, {coords}',
+    en: 'QR code with the Google Maps link to the calibration point, {coords}',
+  },
+  'bases.a4.calFooter': {
+    pt: 'ficha do ponto de calibração ({n} de {total})',
+    en: 'sheet of the calibration point ({n} of {total})',
+  },
   'bases.a4.flight': { pt: 'Voo {list}', en: 'Flight {list}' },
   'bases.a4.flights': { pt: 'Voos {list}', en: 'Flights {list}' },
   'bases.a4.order': { pt: '{n}.º voo de {total}', en: 'flight {n} of {total}' },

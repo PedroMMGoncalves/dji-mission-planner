@@ -251,7 +251,9 @@ export default function MissionReport({
   const withBases = rows.some((r) => r.sheet)
   const nFlights = rows.length || (stats ? 1 : 0)
   const flightsText = nFlights === 1 ? L(UI.flightsOne) : L(UI.flightsN, { n: nFlights })
-  const basesText = tCount(t, 'bases.count', sheets.length, { n: sheets.length })
+  // (a ficha do ponto de calibração não é de uma base)
+  const baseOnly = sheets.filter((x) => !x.calibration)
+  const basesText = tCount(t, 'bases.count', baseOnly.length, { n: baseOnly.length })
   // o tempo útil de cada voo: o da ficha (com bases) ou o da missão
   const usefulOf = (r) => r.sheet?.usefulS ?? (fin(usefulS) && usefulS > 0 ? usefulS : null)
   const useful = rows.length ? usefulOf(rows[0]) : fin(usefulS) && usefulS > 0 ? usefulS : null
@@ -282,7 +284,7 @@ export default function MissionReport({
     return L(r.transitS > 0 ? UI.barLabel : UI.barLabelNoTransit, vars)
   }
   // a zona pedida, quando é a mesma em todas as bases, na linha comum
-  const requested = [...new Set(sheets.map((x) => Math.round(x.requestedRadiusM)))]
+  const requested = [...new Set(baseOnly.map((x) => Math.round(x.requestedRadiusM)))]
   const sameRequested = requested.length === 1 && fin(requested[0]) ? requested[0] : null
   // deslocação: numa só linha por cima da tabela quando é a mesma em todos os voos
   const transitMins = [...new Set(rows.filter((r) => r.sheet).map((r) => minutes(r.transitS)))]

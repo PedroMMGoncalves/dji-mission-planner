@@ -216,6 +216,7 @@ export function useFieldSheets({
             aircraftId: drone.aircraftId,
             batteryId: missionBatteryType.id,
             baseWord: t('bases.label', { label: '' }).trim(),
+            calibrationWord: t('bases.calPoint'),
             viewsheds: viewshedByBlock,
             viewTerrain,
             rthByFlight: rthInfo?.byFlight ?? null,

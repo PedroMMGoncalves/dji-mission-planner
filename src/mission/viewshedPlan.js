@@ -193,6 +193,8 @@ const ptKey = (p) => `${p[0].toFixed(7)},${p[1].toFixed(7)}`
 
 /**
  * Trabalhos das bacias de visão: um por bloco com base, pela ordem de voo.
+ * O voo só com a figura de calibração fica de fora: não é de nenhuma base, e o
+ * piloto está no meio da figura, a 160 m dela no máximo.
  * Sem cota do drone (sem seguimento de terreno e sem cota de referência do
  * bloco) o bloco fica de fora.
  * @param {object} args

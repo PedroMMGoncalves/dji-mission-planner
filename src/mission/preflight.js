@@ -331,24 +331,27 @@ function vlosNoBaseItems(c, plan, blocks) {
 }
 
 /**
- * O voo só com a figura de calibração (#229): o piloto fica no ponto de
- * calibração, e é de lá que o alcance se mede, sem a zona de descolagem. Nota com
- * o sítio onde ficar; aviso se nem de lá a figura se vê inteira. Com bases, a nota
- * diz de onde descolar: as alturas do ficheiro contam da zona da base.
+ * O voo só com a figura de calibração (#229), com ou sem bases: descola do ponto de
+ * calibração, onde o piloto fica, e é de lá que contam as alturas do ficheiro e o
+ * alcance, sem zona. Nota com o sítio; aviso se nem de lá a figura se vê inteira;
+ * bloqueio se o ponto não tem relevo, como numa base (base-zone-no-terrain).
  */
 function calibrationSightItems(c, blocks) {
-  if (!(c.vlosM > 0)) return []
-  return (blocks ?? [])
-    .filter((b) => b.calibrationOnly)
-    .map((b) => {
-      const reachM = calibrationReachM(b)
-      const r = Math.round(reachM)
-      if (reachM > c.vlosM) return item('warn', 'mag-cal-vlos', { r, vlos: Math.round(c.vlosM) })
-      const base = c.baseLayout?.byBlock?.[b.id]?.baseLabel
-      return base
-        ? item('info', 'mag-cal-stand-base', { r, base })
-        : item('info', 'mag-cal-stand', { r })
-    })
+  const out = []
+  for (const b of (blocks ?? []).filter((x) => x.calibrationOnly)) {
+    const own = c.layout?.byBlock?.[b.id]
+    if (own?.baseNoTerrain)
+      out.push(item('block', 'mag-cal-no-terrain', { flight: own.flightLabel, id: b.id }))
+    if (!(c.vlosM > 0)) continue
+    const reachM = calibrationReachM(b)
+    const r = Math.round(reachM)
+    out.push(
+      reachM > c.vlosM
+        ? item('warn', 'mag-cal-vlos', { r, vlos: Math.round(c.vlosM) })
+        : item('info', 'mag-cal-stand', { r }),
+    )
+  }
+  return out
 }
 
 /**
@@ -358,7 +361,7 @@ function calibrationSightItems(c, blocks) {
  */
 function reducedZoneSight(c, e, b, L) {
   const base = L.bases.find((x) => x.id === e.baseId)
-  if (!b || b.calibrationOnly || !base?.zone?.reduced) return []
+  if (!b || !base?.zone?.reduced) return []
   const out = flightsOutOfSight([b], { vlosM: c.vlosM, zoneRadiusM: base.requestedRadiusM })
   if (!out) return []
   return [
@@ -511,15 +514,24 @@ function blockBaseItems(c, usable) {
     const e = L.byBlock[id]
     if (!e) continue
     const who = { flight: e.flightLabel, id }
+    const b = blocks.find((x) => x.id === id)
+    // o voo só com a figura de calibração descola do ponto dela, e não de uma base:
+    // só a bateria se vê aqui (o resto em calibrationSightItems)
+    if (e.calibrationOnly) {
+      const min = ((b?.timeS ?? 0) + offRouteS(c, e.transitS)) / 60
+      if (usable != null && min > usable)
+        out.push(
+          item('warn', 'battery-block', { ...who, min: round1(min), usable: round1(usable) }),
+        )
+      continue
+    }
     if (!e.baseId) {
       out.push(item('block', 'block-no-base', who))
       continue
     }
     const base = e.baseLabel
-    const b = blocks.find((x) => x.id === id)
     if (e.withinVlos) out.push(...reducedZoneSight(c, e, b, L))
-    // (o voo só com a figura de calibração tem o seu aviso, mag-cal-vlos)
-    else if (!e.calibrationOnly && Number.isFinite(e.worstVlosM))
+    else if (Number.isFinite(e.worstVlosM))
       out.push(
         item('warn', 'block-vlos', {
           ...who,
@@ -643,6 +655,8 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number|null} [c.aglMaxM] maior altura acima do solo da rota (nota da categoria aberta)
  * @param {{covered: boolean, status: string, source: string|null, error: string|null, fromFile?: boolean}|null} [c.terrainRoute] o relevo cobre a rota exportada
  * @param {any} [c.baseLayout] bases múltiplas: layoutBlocks (src/mission/baseLayout.js)
+ * @param {any} [c.layout] a mesma disposição, também sem bases: de onde descola o voo só com a
+ *   figura de calibração
  * @param {number} [c.vlosM] alcance visual da aeronave (m)
  * @param {number} [c.zoneRadiusM] raio pedido da zona de descolagem (m)
  * @param {{label: string, zone: any}|null} [c.refZone] rota única com bases: a zona da base de referência

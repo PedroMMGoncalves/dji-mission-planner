@@ -45,7 +45,7 @@ export function useRouteChecks({
   const { params } = areaParams
   const { terrain } = terrainState
   const { blocks, terrainResult, baseLayout, blockRefs } = area
-  const { areaBasePoint, perBlockBases } = ops
+  const { areaBasePoint } = ops
   const { view3d } = routeView
   // Pior folga ao solo da rota que sairia no KMZ, sobre o relevo carregado.
   // E daqui que o preflight bloqueia uma rota que entra no terreno.
@@ -90,7 +90,8 @@ export function useRouteChecks({
   // «safely» a aeronave sobe à altura do 1.º waypoint (ou à de segurança da
   // descolagem) e voa a direito até ele; no fim regressa à altura de RTH.
   // Com bases, cada voo descola da sua base, às alturas relativas à cota da
-  // zona dela (a rota do 3D está na cota comum); o pior voo manda.
+  // zona dela (a rota do 3D está na cota comum); o pior voo manda. O voo só
+  // com a figura de calibração descola do ponto dela, também sem bases.
   const transitLegsInfo = useMemo(() => {
     if (!view3d?.waypoints?.length || !Number.isFinite(view3d.refElev)) return []
     const tfOk = terrainResult && !terrainResult.error
@@ -104,7 +105,7 @@ export function useRouteChecks({
             : null
     return transitLegs({
       view3d,
-      perBlock: missionMode === 'area' && perBlockBases && view3d.refSource === 'bases',
+      perBlock: missionMode === 'area' && Boolean(blockRefs),
       blocks: tfOk && terrainResult.blocks3 ? terrainResult.blocks3 : blocks,
       baseLayout,
       bases,
@@ -114,7 +115,6 @@ export function useRouteChecks({
   }, [
     view3d,
     missionMode,
-    perBlockBases,
     blocks,
     terrainResult,
     baseLayout,
@@ -159,10 +159,15 @@ export function useRouteChecks({
   // rota inteira quando não há divisão;
   // nenhum ecrã as mostrava e a checklist mandava «confirmar o RTH».
   const rthInfo = useMemo(() => {
-    const legs = transitLegsInfo.length
+    // cada voo com a sua perna, ou com a rota dele (sem bases só o de calibração
+    // tem perna); uma perna sem voo é a da rota inteira
+    const whole = transitLegsInfo.some((leg) => leg.flight == null)
+    const legs = whole
       ? transitLegsInfo
       : view3d?.waypoints?.length
-        ? flightRoutes(view3d, missionMode === 'area' ? blocks : null, baseLayout)
+        ? flightRoutes(view3d, missionMode === 'area' ? blocks : null, baseLayout).map(
+            (r) => transitLegsInfo.find((leg) => leg.flight === r.flight) ?? r,
+          )
         : []
     if (legs.length === 0) return null
     const altitudeM = missionMode === 'area' ? params.altitude : 0

@@ -4,17 +4,16 @@ import { blockRing } from '../../mission/baseLayout.js'
 import { toLatLng } from './leaflet.js'
 
 /**
- * O contorno do bloco, o anel na base e o rótulo do voo em foco, e os vistos dos feitos; devolve a limpeza.
+ * O contorno do bloco, o anel de onde descola e o rótulo do voo em foco, e os vistos dos feitos; devolve a limpeza.
  * @param {{
  *   layersRef: any,
  *   blocks: any,
  *   dayDone: any,
  *   dayFocus: any,
- *   bases: any,
  *   mapRef: any,
  * }} o
  */
-export function drawDay({ layersRef, blocks, dayDone, dayFocus, bases, mapRef }) {
+export function drawDay({ layersRef, blocks, dayDone, dayFocus, mapRef }) {
   const g = layersRef.current?.day
   if (!g) return
   g.clearLayers()
@@ -48,9 +47,8 @@ export function drawDay({ layersRef, blocks, dayDone, dayFocus, bases, mapRef })
     }).addTo(g)
     L.polygon(ll, { color: '#E0F2FE', weight: 2, fill: false, interactive: false }).addTo(g)
   }
-  const base = (bases ?? []).find((b) => b.id === dayFocus.baseId)
-  if (!base?.point) return
-  const at = toLatLng(base.point)
+  if (!dayFocus.point) return
+  const at = toLatLng(dayFocus.point)
   L.circleMarker(at, {
     radius: 25,
     color: '#38BDF8',

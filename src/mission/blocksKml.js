@@ -8,7 +8,8 @@
  * blocos» dessa base (o ponto com a ficha, a zona, os contornos), para o
  * Google Earth ou o telemóvel. Lógica pura: o App só descarrega.
  *
- *  - Pastas por `baseFolder` (base-A/, …; sem base, sem-base/), como no ZIP
+ *  - Pastas por `flightFolder` (base-A/, …; o voo de calibração, calibracao/;
+ *    sem base, sem-base/), como no ZIP
  *    dos voos por base.
  *  - Nomes dos KML de bloco por `flightFiles` com o tipo `poligono`
  *    (`<missao>_poligono_A-1.kml`): a mesma ordem, os mesmos zeros e o mesmo
@@ -24,7 +25,7 @@
  */
 import { buildAreaKML, buildExportName } from '../utils/exporters.js'
 import { blockOutlines, buildBasesKML } from './basesKml.js'
-import { baseFolder, flightFiles } from './flightFiles.js'
+import { flightFiles, flightFolder } from './flightFiles.js'
 
 /** Sufixo da peça k de um bloco com várias: a, b, c… */
 const pieceSuffix = (k) =>
@@ -117,14 +118,16 @@ export function blocksKmlByBase(
   if (list.length === 0) return { entries: [], warnings: [] }
   const { entries, warnings } = blockPolygonEntries(
     { missionName, list, layout, spacingM, area },
-    (f) => baseFolder(f.baseLabel),
+    flightFolder,
   )
   // o mapa de cada base, só com os blocos dela
   const stem = buildExportName(missionName, 'mapa')
   for (const s of sheets ?? []) {
-    const mine = list.filter((b) => layout?.byBlock?.[b.id]?.baseLabel === s.label)
+    const mine = list.filter((b) =>
+      s.calibration ? b.calibrationOnly : layout?.byBlock?.[b.id]?.baseLabel === s.label,
+    )
     if (mine.length === 0) continue
-    const folder = baseFolder(s.label)
+    const folder = flightFolder({ baseLabel: s.label, calibrationOnly: s.calibration })
     entries.push({
       path: `${folder}/mapa/${stem}_${folder}.kml`,
       text: buildBasesKML(

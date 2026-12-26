@@ -72,6 +72,12 @@ export default {
   /* ---- O voo seguinte ---- */
   'day.next': { pt: 'A seguir', en: 'Next' },
   'day.nextFlight': { pt: 'Base {base} · voo {flight}', en: 'Base {base} · flight {flight}' },
+  // na coluna da base, estreita
+  'day.calibration': { pt: 'Calibração', en: 'Calibration' },
+  'day.nextFlightCal': {
+    pt: 'Ponto de calibração · voo {flight}',
+    en: 'Calibration point · flight {flight}',
+  },
   'day.minTransit': { pt: '{min} min com deslocação', en: '{min} min incl. transit' },
   'day.pctBattery': { pt: '{p} % da bateria', en: '{p} % of the battery' },
   'day.vlos': { pt: 'VLOS {v} m', en: 'VLOS {v} m' },
@@ -93,6 +99,10 @@ export default {
   'day.showFlight': {
     pt: 'Ver no mapa: voo {flight} (base {base})',
     en: 'Show on the map: flight {flight} (base {base})',
+  },
+  'day.showFlightCal': {
+    pt: 'Ver no mapa: voo {flight} (ponto de calibração)',
+    en: 'Show on the map: flight {flight} (calibration point)',
   },
   // «Marcar feito» e o nome inteiro (o botão do voo seguinte e a caixa de
   // cada linha), e a dica, que começa por ele
@@ -196,6 +206,14 @@ export default {
   /* ---- O voo em foco no mapa ---- */
   'day.mapNext': { pt: 'A seguir · base {base} · {flight}', en: 'Next · base {base} · {flight}' },
   'day.mapFlight': { pt: 'Base {base} · {flight}', en: 'Base {base} · {flight}' },
+  'day.mapNextCal': {
+    pt: 'A seguir · ponto de calibração · {flight}',
+    en: 'Next · calibration point · {flight}',
+  },
+  'day.mapFlightCal': {
+    pt: 'Ponto de calibração · {flight}',
+    en: 'Calibration point · {flight}',
+  },
   'day.mapDone': { pt: '{text} · feito', en: '{text} · done' },
 
   /* ---- Tablet: o menu «Mais» do cabeçalho e o painel que se recolhe ---- */

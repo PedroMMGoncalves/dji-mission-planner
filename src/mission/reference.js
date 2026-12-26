@@ -56,9 +56,10 @@ export function baseZoneFor(basePoint, { elevationAt, zoneConfig = null, baseRad
 /**
  * A cota comum da missão de área (useAreaMission e planFromProject): com voos
  * por base, a mais baixa das deles (cada voo tem a sua, `blockRefs`); numa rota
- * única, a da zona da base de referência; senão a mínima da área.
+ * única, a da zona da base de referência; senão a mínima da área, também com um
+ * voo de calibração que tem a sua cota (`common` a null).
  * @param {{elevationAt?: ((lon: number, lat: number) => number|null)|null,
- *   waypoints: number[][]|null, blockRefs?: {common: number}|null,
+ *   waypoints: number[][]|null, blockRefs?: {common: number|null}|null,
  *   refBase?: {id: string, point: number[]}|null, zones?: Record<string, any>}} args
  * @returns {(Omit<Reference, 'source'> & {source: Reference['source']|'bases'})|null}
  */
@@ -71,7 +72,8 @@ export function areaReference({
 }) {
   if (typeof elevationAt !== 'function' || !waypoints?.length) return null
   const area = referenceElevation({ elevationAt, basePoint: null, waypoints })
-  if (blockRefs) return { ...area, elev: blockRefs.common, source: 'bases', baseOutside: false }
+  if (blockRefs?.common != null)
+    return { ...area, elev: blockRefs.common, source: 'bases', baseOutside: false }
   if (!refBase) return area
   const z = zones[refBase.id]
   if (z && !z.error)

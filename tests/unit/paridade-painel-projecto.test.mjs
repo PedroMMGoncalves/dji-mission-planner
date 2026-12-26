@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { abrirSessao } from '../lib/sessao.mjs'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { normalizeProject } from '../../src/mission/project.js'
+import { distanceM } from '../../src/mission/takeoffZones.js'
 import { withSafeElevation } from '../../src/utils/terrain.js'
 
 const kx = 111320 * Math.cos((38.04 * Math.PI) / 180)
@@ -109,7 +110,12 @@ describe('a figura de calibração longe das linhas (#229)', () => {
       try {
         const [magCalLon, magCalLat] = P([-1500, -1200])
         const cal = { magCalibration: true, magCalPlaced: true, magCalLon, magCalLat }
-        for (const relief of [false, true]) {
+        const marked = [{ id: 'a', label: 'A', point: P([-50, -50]) }]
+        for (const [relief, bases] of [
+          [false, marked],
+          [true, marked],
+          [true, []],
+        ]) {
           await s.abrir({
             app: 'dji-mission-planner',
             version: 2,
@@ -117,7 +123,7 @@ describe('a figura de calibração longe das linhas (#229)', () => {
             ring: RING,
             params: { altitude: 50, manualSpacing: 50, angle: 20, magReciprocal: true, ...cal },
             split: { mode },
-            bases: [{ id: 'a', label: 'A', point: P([-50, -50]) }],
+            bases,
             terrainFollow: { enabled: relief, tolerance: 5 },
           })
           await s.setTerrain(relief ? hills : null)
@@ -132,7 +138,16 @@ describe('a figura de calibração longe das linhas (#229)', () => {
           )
           expect(flights(m.blocks)).toEqual(flights(s.area.blocks))
           expect(s.area.baseLayout.byBlock[1]).toMatchObject({ flight: 1, withinVlos: true })
-          if (relief) expect(m.terrainResult.blocks3).toEqual(s.area.terrainResult.blocks3)
+          // descola do ponto de calibração, com e sem bases, nos dois caminhos
+          const at = s.area.baseLayout.byBlock[1]
+          expect(at.baseId).toBeNull()
+          expect(distanceM(at.takeoff, [magCalLon, magCalLat])).toBeLessThan(0.1)
+          expect(at.transitS).toBeCloseTo(m.blocks[0].selfTransitS, 6)
+          if (relief) {
+            expect(m.terrainResult.blocks3).toEqual(s.area.terrainResult.blocks3)
+            const ground = hills.elevationAt(magCalLon, magCalLat)
+            expect(m.terrainResult.blocks3[0].refElev).toBeCloseTo(ground, 1)
+          }
         }
       } finally {
         await s.fechar()

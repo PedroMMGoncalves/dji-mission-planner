@@ -18,7 +18,7 @@ import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
   areaExportName,
   exportedFlightFiles,
-  baseFolder,
+  flightFolder,
   flightsArchiveName,
   selectFlights,
 } from '../mission/flightFiles.js'
@@ -587,18 +587,20 @@ export function useAreaMission({
     ],
   )
 
-  // a figura de calibração sozinha (#155), da base mais próxima dela
+  // a figura de calibração sozinha (#155), da base mais próxima dela; quando já é um
+  // voo só seu, com as alturas dele, do ponto de calibração (#229)
   const handleExportCalibration = useCallback(() => {
     if (!calibration || !terrainCovers) return
     const near = bases.length ? nearestBase(bases, calibration.legs.flat()) : null
     const zone = near ? zones[near.id] : null
+    const own = Object.values(baseLayout?.byBlock ?? {}).find((e) => e.takeoff)
     const kmz = buildCalibrationExport(exportArgs, {
       calibration,
       terrain: terrain.data,
       name: `${safeName}_calibracao`,
       tf: {
         ...followOptions,
-        refElev: zone && !zone.error ? zone.refElev : (reference?.elev ?? null),
+        refElev: own?.refElev ?? (zone && !zone.error ? zone.refElev : (reference?.elev ?? null)),
       },
     })
     if (kmz) runExport(() => exportWPMLKmz(kmz))
@@ -608,6 +610,7 @@ export function useAreaMission({
     terrain.data,
     bases,
     zones,
+    baseLayout,
     exportArgs,
     safeName,
     followOptions,
@@ -649,8 +652,9 @@ export function useAreaMission({
         runExport(() => exportWPMLKmz(blockExportParams(exportParams, chosen[0])))
         return
       }
-      // por base: uma pasta por base (cada piloto leva as das suas bases)
-      const byBase = { folderOf: (b) => baseFolder(b.baseLabel) }
+      // por base: uma pasta por base (cada piloto leva as das suas bases), e a do
+      // voo de calibração
+      const byBase = { folderOf: flightFolder }
       if (sel?.kind === 'both') {
         // o cabeçalho com bases: os dois ZIP, soltos e por base
         runExport(async () => {

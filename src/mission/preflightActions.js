@@ -270,7 +270,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-cal-far': { do: 'pick-calibration' },
   'mag-cal-alone': { do: 'pick-calibration' },
   'mag-cal-stand': why(NOTE),
-  'mag-cal-stand-base': why(NOTE),
+  'mag-cal-no-terrain': { do: 'pick-calibration' },
   'mag-cal-vlos': open('magDesign'),
   'mag-cal-cells': { do: 'split-blocks', else: 'split' },
   // o voo de calibração à parte exporta-se na gaveta

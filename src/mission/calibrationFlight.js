@@ -1,7 +1,7 @@
 /**
  * O voo só com a figura de calibração do magnetómetro (#229): quando a figura
- * passa para um voo seu na divisão por «Linhas», e o alcance visual desse voo,
- * que se mede do ponto de calibração, onde o piloto fica. Lógica pura.
+ * passa para um voo seu na divisão por «Linhas», e de onde esse voo descola e se
+ * vê: do ponto de calibração, onde o piloto fica, e não de uma base. Lógica pura.
  */
 import { OUT_OF_SIGHT_TOL_M } from './limits/sight.js'
 import { blockWorstVlosM, enclosingCenter, enclosingRadius } from './takeoffZones.js'
@@ -65,12 +65,29 @@ export function figureFirst(plan, figure, survey) {
 }
 
 /**
+ * O rótulo do sítio de onde o voo de calibração descola, numa missão com bases: o
+ * dos voos dele («CAL-1») e o da sua ficha. Não é o de nenhuma base.
+ */
+export const CALIBRATION_LABEL = 'CAL'
+/** A cor dele no mapa e nas listas: um cinzento, que não é de nenhuma base. */
+export const CALIBRATION_COLOR = '#cbd5e1'
+
+/**
+ * O ponto de calibração de um voo só com a figura: o centro dela, por simetria. É
+ * de onde o voo descola, e o chão dali é o zero das alturas do seu ficheiro.
+ * @param {{waypoints?: number[][]}} flight um voo só com a figura (`calibrationOnly`)
+ * @returns {number[]|null}
+ */
+export const calibrationPoint = ({ waypoints }) =>
+  waypoints?.length ? enclosingCenter(waypoints) : null
+
+/**
  * A que distância (m) fica o ponto mais afastado do voo de calibração, visto do
  * centro da figura, que é o ponto de calibração. Não leva o raio da zona: o piloto
  * está ali, e não num ponto qualquer dela.
  * @param {{waypoints?: number[][]}} flight um voo só com a figura (`calibrationOnly`)
  */
-export function calibrationReachM({ waypoints }) {
-  if (!waypoints?.length) return 0
-  return blockWorstVlosM({ point: enclosingCenter(waypoints), radiusM: 0 }, waypoints)
+export function calibrationReachM(flight) {
+  const point = calibrationPoint(flight)
+  return point ? blockWorstVlosM({ point, radiusM: 0 }, flight.waypoints) : 0
 }

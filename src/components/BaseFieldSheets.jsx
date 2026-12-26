@@ -1,6 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
+import { placeBadge, placeName } from '../i18n/places.js'
 import { rechargedText, sheetsDayText, shortHint } from '../i18n/sets.js'
 import { sheetHeights, zoneNotice } from '../mission/fieldSheet.js'
 import { APP_BUILD } from '../mission/project.js'
@@ -94,14 +95,16 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
   const zoneText = (s) =>
     s.noTerrain
       ? t('bases.zoneNoTerrain')
-      : s.reduced
-        ? t('bases.kml.zoneReduced', {
-            r: Math.round(s.radiusM),
-            req: Math.round(s.requestedRadiusM),
-            relief: Math.round(s.cause?.reliefM ?? 0),
-            at: Math.round(s.cause?.atM ?? 0),
-          })
-        : t('bases.kml.zone', { r: Math.round(s.radiusM) })
+      : s.calibration
+        ? t('bases.a4.beforeZero')
+        : s.reduced
+          ? t('bases.kml.zoneReduced', {
+              r: Math.round(s.radiusM),
+              req: Math.round(s.requestedRadiusM),
+              relief: Math.round(s.cause?.reliefM ?? 0),
+              at: Math.round(s.cause?.atM ?? 0),
+            })
+          : t('bases.kml.zone', { r: Math.round(s.radiusM) })
   const cell = 'border border-slate-800 px-2 py-[3px] text-xs'
   const head =
     'border border-slate-800 bg-slate-950 px-2 py-[3px] text-left text-[9px] font-semibold uppercase tracking-wider text-slate-400'
@@ -128,7 +131,7 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                 className="rep-swatch inline-block h-3 w-3 rounded-full border border-slate-950"
                 style={{ backgroundColor: s.color }}
               />
-              {t('bases.label', { label: s.label })}
+              {placeName(t, s)}
             </span>
             {s.links && (
               <span className="font-mono text-xs text-slate-300">
@@ -724,9 +727,11 @@ export function BaseSheetPage({
     <section data-bloco={bloco} className="rounded-lg border border-[#CBD5E1] px-3.5 pb-2 pt-2.5">
       <h3 className={`${SHEET_H3} mb-1`}>{t('bases.a4.before')}</h3>
       <div className={wide ? 'grid grid-cols-2 gap-x-6' : ''}>
-        {notice?.kind !== 'noTerrain' && r != null && (
+        {notice?.kind !== 'noTerrain' && (r != null || s.calibration) && (
           <PaperCheck strong>
-            {notice?.kind === 'zero' ? t('bases.a4.beforeZero') : t('bases.a4.beforeZone', { r })}
+            {notice?.kind === 'zero' || s.calibration
+              ? t('bases.a4.beforeZero')
+              : t('bases.a4.beforeZone', { r })}
           </PaperCheck>
         )}
         {criticalItems.map((txt) => (
@@ -752,12 +757,12 @@ export function BaseSheetPage({
           className="flex h-12 w-12 flex-none items-center justify-center rounded-full text-2xl font-bold"
           style={{ backgroundColor: s.color ?? '#334155', color: baseInk(s.color) }}
         >
-          {s.label}
+          {placeBadge(s)}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2.5">
             <h2 className="m-0 text-2xl font-bold leading-tight tracking-[-0.01em]">
-              {t('bases.label', { label: s.label })}
+              {placeName(t, s)}
             </h2>
             <span className="text-[15px] font-semibold">
               {t(one ? 'bases.a4.flight' : 'bases.a4.flights', { list: labels })}
@@ -805,13 +810,15 @@ export function BaseSheetPage({
         <Tile
           warn={Boolean(notice)}
           label={t('bases.a4.zone')}
-          value={r != null ? `${r} m` : '—'}
+          value={s.calibration ? t('bases.calZone') : r != null ? `${r} m` : '—'}
           sub={
-            s.noTerrain
-              ? t('bases.a4.zoneSubNoTerrain')
-              : s.reduced
-                ? t('bases.a4.zoneSub', { req: notice?.req ?? r })
-                : t('bases.a4.zoneSubFull')
+            s.calibration
+              ? t('bases.calPoint')
+              : s.noTerrain
+                ? t('bases.a4.zoneSubNoTerrain')
+                : s.reduced
+                  ? t('bases.a4.zoneSub', { req: notice?.req ?? r })
+                  : t('bases.a4.zoneSubFull')
           }
         />
         <Tile
@@ -849,10 +856,15 @@ export function BaseSheetPage({
             <QrCode
               text={s.links?.https}
               testId="base-sheet-qr"
-              label={t('bases.a4.qrLabel', { label: s.label, coords: s.coords })}
+              label={t(s.calibration ? 'bases.a4.calQrLabel' : 'bases.a4.qrLabel', {
+                label: s.label,
+                coords: s.coords,
+              })}
             />
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-[#475569]">{t('bases.a4.point')}</div>
+              <div className="text-[11px] text-[#475569]">
+                {s.calibration ? `${t('bases.calPoint')} (WGS84)` : t('bases.a4.point')}
+              </div>
               <div className="mt-px whitespace-nowrap text-[15.5px] font-semibold tracking-[-0.01em]">
                 {s.links ? (
                   <a
@@ -903,25 +915,28 @@ export function BaseSheetPage({
               worst: s.worstVlosM != null ? Math.round(s.worstVlosM) : '—',
             })}
           </SheetRow>
-          <SheetRow label={t('bases.sheet.view')}>
-            {(sameView ? flights.slice(0, 1) : flights).map((f) => (
-              <span
-                key={f.blockId}
-                className={`block ${
-                  f.view?.hidden > 0 || f.view?.radioOnly > 0 ? 'text-[#B45309]' : ''
-                }`}
-              >
-                {sameView ? '' : `${f.flightLabel}: `}
+          {/* (o voo de calibração não se vê de uma base) */}
+          {!s.calibration && (
+            <SheetRow label={t('bases.sheet.view')}>
+              {(sameView ? flights.slice(0, 1) : flights).map((f) => (
                 <span
-                  data-testid="base-sheet-view"
-                  data-flight={f.flightLabel}
-                  data-visible-pct={f.view ? f.view.visiblePct : ''}
+                  key={f.blockId}
+                  className={`block ${
+                    f.view?.hidden > 0 || f.view?.radioOnly > 0 ? 'text-[#B45309]' : ''
+                  }`}
                 >
-                  {flightViewText(t, f.view)}
+                  {sameView ? '' : `${f.flightLabel}: `}
+                  <span
+                    data-testid="base-sheet-view"
+                    data-flight={f.flightLabel}
+                    data-visible-pct={f.view ? f.view.visiblePct : ''}
+                  >
+                    {flightViewText(t, f.view)}
+                  </span>
                 </span>
-              </span>
-            ))}
-          </SheetRow>
+              ))}
+            </SheetRow>
+          )}
           <SheetRow label={t('bases.sheet.batteries')} warn={Boolean(s.sets?.short)}>
             {tCount(t, 'bases.a4.sets', s.sets?.flights ?? flights.length, {
               n: s.sets?.flights ?? flights.length,
@@ -942,7 +957,14 @@ export function BaseSheetPage({
     voos: (de = 0, ate = flights.length) => (
       <section data-bloco="voos">
         <h3 className={`${SHEET_H3} mb-1.5`}>
-          {titulo(one ? 'bases.a4.flightTable' : 'bases.a4.flightTableMany', de > 0)}
+          {titulo(
+            s.calibration
+              ? 'cp.mag.cal'
+              : one
+                ? 'bases.a4.flightTable'
+                : 'bases.a4.flightTableMany',
+            de > 0,
+          )}
         </h3>
         <div className="overflow-hidden rounded-lg border border-[#94A3B8]">
           <table className="w-full table-fixed border-collapse text-left">
@@ -1223,7 +1245,7 @@ export function BaseSheetPage({
       data-testid="base-sheet"
       data-base-label={s.label}
       data-pages={P}
-      aria-label={t('bases.a4.title', { label: s.label })}
+      aria-label={t(s.calibration ? 'bases.a4.calTitle' : 'bases.a4.title', { label: s.label })}
       className={`chk-ficha flex w-[794px] flex-none flex-col gap-6 ${className}`}
     >
       {paginas.map((pagina, k) => (
@@ -1237,7 +1259,7 @@ export function BaseSheetPage({
               className="flex h-7 flex-none items-center justify-between gap-3 overflow-hidden whitespace-nowrap border-b border-[#0F172A] text-xs"
             >
               <span className="min-w-0 truncate font-bold">
-                {t('bases.a4.cont', { base: t('bases.label', { label: s.label }), flights: faixa })}
+                {t('bases.a4.cont', { base: placeName(t, s), flights: faixa })}
               </span>
               <span className="flex-none text-[#475569]">
                 {t('bases.a4.page', { n: k + 1, total: P })}
@@ -1264,7 +1286,11 @@ export function BaseSheetPage({
                 {[
                   `DJI Mission Planner${version ? ` v${version}` : ''}`,
                   missionName,
-                  t('bases.a4.footer', { label: s.label, n: index + 1, total }),
+                  t(s.calibration ? 'bases.a4.calFooter' : 'bases.a4.footer', {
+                    label: s.label,
+                    n: index + 1,
+                    total,
+                  }),
                   P > 1 ? t('bases.a4.page', { n: k + 1, total: P }) : '',
                 ]
                   .filter(Boolean)

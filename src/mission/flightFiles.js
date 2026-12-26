@@ -13,7 +13,8 @@
  *    (A-01 ... B-10), para a lista do Pilot 2, ordenada pelo nome, sair pela
  *    ordem de voo; o rótulo no mapa continua A-1.
  *  - O voo que só leva a figura de calibração do magnetómetro acaba em `-cal`
- *    (`..._A-1-cal.kmz`): não tem linhas do levantamento (#231).
+ *    (`..._CAL-1-cal.kmz`; sem bases, `..._1-cal.kmz`): não tem linhas do
+ *    levantamento (#231) e descola do ponto de calibração, não de uma base (#229).
  *  - Uma missão sem divisão continua a sair num só KMZ com o nome de sempre
  *    (buildExportName), sem sufixo de voo.
  */
@@ -174,6 +175,14 @@ export function baseFolder(label) {
   // um bloco sem base não cai na raiz do ZIP (K-M10): fica em sem-base/
   return clean ? `base-${clean}` : 'sem-base'
 }
+
+/**
+ * Pasta de um voo no ZIP por base: a da sua base; a do voo só com a figura de
+ * calibração, que não é de nenhuma, é `calibracao`.
+ * @param {{baseLabel?: string|null, calibrationOnly?: boolean}} flight
+ */
+export const flightFolder = (flight) =>
+  flight.calibrationOnly ? 'calibracao' : baseFolder(flight.baseLabel)
 
 /**
  * Opções de exportação para o painel das bases: as bases com voos (pela

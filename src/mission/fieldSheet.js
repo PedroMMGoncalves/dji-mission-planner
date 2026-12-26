@@ -8,6 +8,7 @@
  * visão, com o modelo de relevo usado). Lógica pura sobre summarizeBases,
  * layoutBlocks, flightFiles e viewshedsByBlock; a interface só formata.
  */
+import { CALIBRATION_COLOR, CALIBRATION_LABEL } from './calibrationFlight.js'
 import { flightOwnS } from './opsSummary.js'
 import { flightsVsSets } from './equipment.js'
 
@@ -234,8 +235,32 @@ export function sheetHeights(sheet) {
   }
 }
 
+/** A linha do ponto de calibração, para a ficha do voo só com a figura; [] sem ele. */
+function calibrationRows(layout, blocks) {
+  const own = blocks.map((b) => layout.byBlock[b.id]).filter((e) => e?.takeoff)
+  if (own.length === 0) return []
+  const [e] = own
+  return [
+    {
+      id: 'calibration',
+      calibration: true,
+      label: CALIBRATION_LABEL,
+      color: CALIBRATION_COLOR,
+      point: e.takeoff,
+      // descola-se no ponto: não tem zona
+      radiusM: null,
+      requestedRadiusM: null,
+      noTerrain: e.baseNoTerrain,
+      refElev: e.baseNoTerrain ? null : e.refElev,
+      gainM: 0,
+      blockIds: own.map((x) => x.id),
+    },
+  ]
+}
+
 /**
- * Fichas das bases com voos, pela ordem dos rótulos.
+ * Fichas das bases com voos, pela ordem dos rótulos. O voo só com a figura de
+ * calibração tem a sua, a primeira (`calibration`): descola do ponto de calibração.
  * @param {object} args
  * @param {any[]} args.rows summarizeBases
  * @param {any} args.layout layoutBlocks
@@ -246,6 +271,7 @@ export function sheetHeights(sheet) {
  * @param {string} [args.aircraftId]
  * @param {string|null} [args.batteryId]
  * @param {string} [args.baseWord] palavra antes do rótulo no nome do marcador ("Base")
+ * @param {string} [args.calibrationWord] o nome do marcador do ponto de calibração
  * @param {Record<string, any>|null} [args.viewsheds] bacias de visão por bloco (viewshedsByBlock)
  * @param {import('./viewshedPlan.js').TerrainModel|null} [args.viewTerrain] relevo das bacias
  * @param {Array<{flight: string|null, rthM: number}>|null} [args.rthByFlight] RTH de cada voo (rthByFlight)
@@ -264,6 +290,7 @@ export function baseFieldSheets({
   aircraftId = '',
   batteryId = null,
   baseWord = 'Base',
+  calibrationWord = 'Ponto de calibração',
   viewsheds = null,
   viewTerrain = null,
   // altura de regresso (RTH) de cada voo, como o KMZ a escreve (rthByFlight),
@@ -283,7 +310,7 @@ export function baseFieldSheets({
     const r = (rthByFlight ?? []).find((x) => x.flight === label)
     return r && fin(r.rthM) ? r.rthM : null
   }
-  return (rows ?? [])
+  return [...calibrationRows(layout, blocks), ...(rows ?? [])]
     .filter((r) => (r.blockIds ?? []).length > 0)
     .map((r) => {
       const ids = [...r.blockIds].sort(
@@ -316,11 +343,12 @@ export function baseFieldSheets({
       const rths = flights.map((f) => f.rthM).filter(fin)
       return {
         id: r.id,
+        ...(r.calibration ? { calibration: true } : {}),
         label: r.label,
         color: r.color,
         point: r.point,
         coords: formatLatLon(r.point),
-        links: mapLinks(r.point, `${baseWord} ${r.label}`),
+        links: mapLinks(r.point, r.calibration ? calibrationWord : `${baseWord} ${r.label}`),
         radiusM: r.radiusM,
         requestedRadiusM: r.requestedRadiusM,
         reduced: Boolean(r.reduced),
@@ -339,7 +367,7 @@ export function baseFieldSheets({
         vlosM,
         worstVlosM: worst.length ? Math.max(...worst) : null,
         // bacias de visão: o relevo usado e se ainda falta algum voo
-        viewTerrain: viewsheds ? viewTerrain : null,
+        viewTerrain: viewsheds && !r.calibration ? viewTerrain : null,
         viewPending: flights.some((f) => viewsheds?.[f.blockId] && !viewsheds[f.blockId].summary),
       }
     })

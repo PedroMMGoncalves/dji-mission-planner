@@ -14,8 +14,10 @@ import * as turf from '@turf/turf'
 import { escapeXml, fmtCoord } from '../utils/exporters.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { convexHull } from './baseLayout.js'
+import { CALIBRATION_LABEL } from './calibrationFlight.js'
 import { mapLinks } from './fieldSheet.js'
 import basesDict from '../i18n/dict.bases.js'
+import { placeName } from '../i18n/places.js'
 import { KML_STRIP_EXTRA_M, KML_STRIP_EXTRA_FRAC, KML_MIN_PIECE_M2 } from './limits/geometry.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
@@ -258,16 +260,18 @@ export function buildBasesKML(
   for (const s of sheets ?? []) {
     if (!isPoint(s.point)) continue
     const key = styleFor(s.color)
-    const title = t('bases.label', { label: s.label })
+    const title = placeName(t, s)
     const nav = mapLinks(s.point, title)
-    const zone = s.reduced
-      ? t('bases.kml.zoneReduced', {
-          r: Math.round(s.radiusM),
-          req: Math.round(s.requestedRadiusM),
-          relief: Math.round(s.cause?.reliefM ?? 0),
-          at: Math.round(s.cause?.atM ?? 0),
-        })
-      : t('bases.kml.zone', { r: Math.round(s.radiusM) })
+    const zone = s.calibration
+      ? t('bases.a4.beforeZero')
+      : s.reduced
+        ? t('bases.kml.zoneReduced', {
+            r: Math.round(s.radiusM),
+            req: Math.round(s.requestedRadiusM),
+            relief: Math.round(s.cause?.reliefM ?? 0),
+            at: Math.round(s.cause?.atM ?? 0),
+          })
+        : t('bases.kml.zone', { r: Math.round(s.radiusM) })
     const lines = [
       s.coords,
       nav ? { link: nav.https, text: t('bases.kml.navigate') } : '',
@@ -341,7 +345,8 @@ export function buildBasesKML(
               )
               .join('')}
           </Polygon>`
-    const target = (info.baseLabel && perBase.get(info.baseLabel)?.items) || noBase
+    const place = info.calibrationOnly ? CALIBRATION_LABEL : info.baseLabel
+    const target = (place && perBase.get(place)?.items) || noBase
     pieces.forEach((piece, k) => {
       target.push(`
       <Placemark>

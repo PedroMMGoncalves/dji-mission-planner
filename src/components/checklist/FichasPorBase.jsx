@@ -1,5 +1,6 @@
 // Checklist de campo: os cartões das fichas de cada base.
 import { useId } from 'react'
+import { placeBadge, placeName } from '../../i18n/places.js'
 import { sheetsDayText } from '../../i18n/sets.js'
 import { baseInk } from '../BaseFieldSheets.jsx'
 import { IconPrinter } from './icones.jsx'
@@ -54,7 +55,7 @@ export default function FichasPorBase({ sheets, day, onOpen, onPrintAll, ultima,
           const z = Number.isFinite(s.radiusM) ? Math.round(s.radiusM) : '—'
           const rth = s.rthM != null ? Math.round(s.rthM) : '—'
           const m = Number.isFinite(s.totalS) ? Math.round(s.totalS / 60) : '—'
-          const nome = fmt(L(UI.sheetCard), {
+          const nome = fmt(L(s.calibration ? UI.sheetCardCal : UI.sheetCard), {
             l: s.label,
             v: fmt(L((s.flights ?? []).length === 1 ? UI.cardFlight : UI.cardFlights), {
               v: labels,
@@ -85,11 +86,9 @@ export default function FichasPorBase({ sheets, day, onOpen, onPrintAll, ultima,
                     className="chk-cor inline-flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full text-[11.5px] font-bold"
                     style={{ backgroundColor: s.color ?? '#334155', color: baseInk(s.color) }}
                   >
-                    {s.label}
+                    {placeBadge(s)}
                   </span>
-                  <span className="text-[13.5px] font-semibold">
-                    {t('bases.label', { label: s.label })}
-                  </span>
+                  <span className="text-[13.5px] font-semibold">{placeName(t, s)}</span>
                   <span className="min-w-0 truncate text-[12.5px] tabular-nums text-slate-400">
                     {curto}
                   </span>
@@ -104,7 +103,7 @@ export default function FichasPorBase({ sheets, day, onOpen, onPrintAll, ultima,
                         : 'bg-[#1A2742] text-slate-200'
                     }`}
                   >
-                    {fmt(L(UI.zonePill), { r: z })}
+                    {s.calibration ? t('bases.calZone') : fmt(L(UI.zonePill), { r: z })}
                   </span>
                   <span className="text-xs tabular-nums text-slate-300">RTH {rth} m</span>
                   <IconPrinter className="no-print ml-auto h-[15px] w-[15px] text-sky-300" />

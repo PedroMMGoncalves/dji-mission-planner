@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { flightLogRows, groupApplies, mergeFlightLog, missingPlanRows } from '../data/checklist.js'
 import { useLang, useT } from '../i18n.jsx'
+import { placeName } from '../i18n/places.js'
 import { dayFlightOrder } from '../mission/fieldSheet.js'
 import { editedRow, leftRow, matchFlightLog, planFlights } from '../mission/flownBlock.js'
 import { flightOwnS } from '../mission/opsSummary.js'
@@ -558,7 +559,7 @@ export default function ChecklistPage({
     const partes = []
     const x = fichaDoVoo.get(v.label)
     if (x) {
-      partes.push(t('bases.label', { label: x.s.label }))
+      partes.push(placeName(t, x.s))
       if (Number.isFinite(x.s.radiusM))
         partes.push(fmt(L(UI.flightZone), { r: Math.round(x.s.radiusM) }))
       const rth = x.f.rthM ?? x.s.rthM
@@ -614,7 +615,7 @@ export default function ChecklistPage({
   }
 
   /* ---------------------------- Cabeçalho ---------------------------- */
-  const nBases = baseSheets.length
+  const nBases = baseSheets.filter((s) => !s.calibration).length
   const nVoos = voosPlano.length
   const voosTxt =
     nVoos === 0

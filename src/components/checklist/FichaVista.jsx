@@ -53,7 +53,7 @@ export default function FichaVista({
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [onClose])
-  const titulo = t('bases.a4.title', { label: s.label })
+  const titulo = t(s.calibration ? 'bases.a4.calTitle' : 'bases.a4.title', { label: s.label })
   const quadrado = 'h-11 w-11 px-0'
   return (
     <div
