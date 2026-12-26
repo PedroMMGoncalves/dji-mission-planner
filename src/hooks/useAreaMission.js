@@ -13,15 +13,7 @@ import { terrainFollowOptions } from '../mission/terrainFollow.js'
 import { withReliefTimes } from '../mission/reliefTimes.js'
 import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
-import {
-  MAG_TURN_DAMPING_M,
-  isLineSurvey,
-  magCornerDampingM,
-  lineTable,
-  lineTableCsv,
-  calibrationFor,
-} from '../mission/magnetometer.js'
-import { pointCloudTurnM } from '../mission/pointCloud.js'
+import { lineTable, lineTableCsv, calibrationFor } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
   areaExportName,
@@ -47,6 +39,7 @@ import {
   areaTerrainHeights,
   referenceBase,
 } from '../mission/areaPipeline/flights.js'
+import { areaExportInput } from '../mission/areaPipeline/exportInput.js'
 import {
   blockLayoutKey,
   blockReferences,
@@ -467,7 +460,7 @@ export function useAreaMission({
 
   // magnetómetro: a tabela das linhas (núcleo sem o prolongamento, rumo,
   // voo) em CSV, para o processamento cortar e numerar as linhas
-  const magLines = isLineSurvey(sensor.type) && planOk?.lines?.length > 0
+  const magLines = lineSurvey && planOk?.lines?.length > 0
 
   // Voos pela ordem de voo e o nome do KMZ de cada um (o mesmo que a
   // exportação escreve): para o painel das bases, a checklist e o KML
@@ -551,62 +544,28 @@ export function useAreaMission({
 
   // tudo o que a montagem do KMZ precisa (src/mission/areaExport.js)
   const exportArgs = useMemo(
-    () => ({
-      missionName,
-      plan: planOk,
-      terrainResult,
-      blocks,
-      spacingM: spacing,
-      photoMode,
-      sensorType: sensor.type,
-      altitude: params.altitude,
-      speed,
-      wpml,
-      photoIntervalM: interval,
-      photoIntervalS: intervalS,
-      triggerMode: params.triggerMode,
-      gimbalPitch: params.gimbalPitch,
-      crosshatch: params.crosshatch,
-      includeNadir: params.includeNadir,
-      tieLine: params.tieLine,
-      waypointStops: params.waypointStops,
-      layout: baseLayout,
-      safety,
-      // rumo fixo na grelha (null = segue a rota)
-      fixedHeadingDeg: params.headingMode === 'fixed' ? params.headingDeg : null,
-      // magnetómetro: curvas coordenadas, como no ficheiro que voou, e a
-      // duração do modelo medido
-      coordinatedTurnM: isLineSurvey(sensor.type) ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor),
-      coordinatedCornerM: isLineSurvey(sensor.type) ? magCornerDampingM(params.overshoot) : null,
-      frontOverlapPct: params.frontOverlap,
-      lineChangeS,
-    }),
+    () =>
+      areaExportInput({
+        missionName,
+        plan: planOk,
+        terrainResult,
+        blocks,
+        layout: baseLayout,
+        options: options.export,
+        wpml,
+        intervalS,
+        safety,
+      }),
     [
       missionName,
       planOk,
       terrainResult,
       blocks,
-      spacing,
-      photoMode,
-      sensor,
-      params.altitude,
-      params.triggerMode,
-      intervalS,
-      params.gimbalPitch,
-      params.crosshatch,
-      params.includeNadir,
-      params.tieLine,
-      params.waypointStops,
-      params.frontOverlap,
-      params.headingMode,
-      params.headingDeg,
-      speed,
-      wpml,
-      interval,
       baseLayout,
+      options.export,
+      wpml,
+      intervalS,
       safety,
-      lineChangeS,
-      params.overshoot,
     ],
   )
 
