@@ -6,6 +6,7 @@
  */
 import { terrainFollowLines } from '../utils/terrain.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { flightVia } from './flightDetour.js'
 import { magToleranceM } from './magHeights.js'
 import { isMagnetometer } from './magnetometer.js'
 
@@ -238,7 +239,7 @@ function raiseFirstLines(res, n, { raiseM: asked, agl, terrain, refElev, descent
  * em planFromProject.
  * @param {{sensorType: string, altitudeM: number, toleranceM: number, spacingM: number,
  *   speed: number, maxDescentMS?: number|null,
- *   linkVia?: ((p: number[], q: number[]) => number[][])|null}} o
+ *   linkVia?: import('./flightDetour.js').LinkVia|null}} o
  */
 export function terrainFollowOptions({
   sensorType,
@@ -352,7 +353,8 @@ export function planTerrainFollow(
           agl,
           refElev: r,
           toleranceM: Math.max(1, toleranceM),
-          linkVia,
+          // o contorno de uma zona pelo lado que fica neste voo
+          linkVia: flightVia(linkVia, blocks[i].lines),
           disc,
         }),
         blocks[i],

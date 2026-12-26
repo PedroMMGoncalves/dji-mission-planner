@@ -28,7 +28,7 @@ import { flownStats } from './reliefTimes.js'
  *   overheadS?: number, overlapLines?: number,
  *   tiePerBlock?: boolean, basePoints?: number[][]|null, baseRadiusM?: number,
  *   baseZones?: Array<{point: number[], radiusM: number}>, reliefRoute?: any,
- *   flightRadiusM?: number|null}} opts `lineChangeS` e `overheadS`: o modelo de tempo
+ *   flightRadiusM?: number|null, linkVia?: import('./flightDetour.js').LinkVia|null}} opts `lineChangeS` e `overheadS`: o modelo de tempo
  *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
  * @returns {Block[]|null} lista de blocos ou null (sem divisão)
@@ -62,6 +62,9 @@ export function planBlocks(
     reliefRoute = null,
     // o raio que um voo dos blocos do magnetómetro pode ter (flightRadiusFor)
     flightRadiusM = null,
+    // o contorno das zonas a não sobrevoar (detourFor), quando se voa: com
+    // seguimento de terreno
+    linkVia = null,
   },
 ) {
   if (!plan) return null
@@ -112,6 +115,7 @@ export function planBlocks(
       baseRadiusM,
       baseZones,
       flightRadiusM,
+      linkVia,
     })
   }
   // 'battery' e 'tiles' produzem células (acima); 'area' e 'lines' cortam a

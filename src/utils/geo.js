@@ -1,5 +1,6 @@
 import * as turf from '@turf/turf'
 import { sensorCaps } from '../data/sensorTypes.js'
+import { missingRows } from './rowGaps.js'
 import { countLeaving, findRegions, routeRegions } from './sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 
@@ -1015,6 +1016,25 @@ export function joinControls(items, { xTol, gap, eps, barrier = null }) {
 const SAME_POINT_M = 0.5
 
 /**
+ * Junta numa só linha os pedaços seguidos da mesma linha que se tocam: os que
+ * têm entre si menos de SAME_POINT_M (a linha roça o canto de uma zona, de um
+ * buraco ou de uma reentrância), e aqueles cujos prolongamentos acabam no mesmo
+ * ponto (#198). Os dois extremos eram waypoints repetidos, que bloqueiam a
+ * exportação. O vão já se voava, na ligação ou nos prolongamentos: a linha
+ * junta não passa mais perto de uma zona a não sobrevoar do que os dois pedaços.
+ * @param {number[][]} segments pedaços [a, b] por ordem; muda-se no lugar
+ * @param {number} overshootM
+ * @param {(a: number, b: number) => number} lengthM
+ */
+function joinTouching(segments, overshootM, lengthM) {
+  for (let i = segments.length - 1; i > 0; i--) {
+    const gapM = lengthM(segments[i - 1][1], segments[i][0])
+    if (gapM < SAME_POINT_M || Math.abs(gapM - 2 * overshootM) < SAME_POINT_M)
+      segments.splice(i - 1, 2, [segments[i - 1][0], segments[i][1]])
+  }
+}
+
+/**
  * Um troço de controlo que começa onde a linha anterior acaba (#198), com esse
  * extremo 1 m mais dentro; se já tem o mínimo à justa, 1 m mais fora.
  * @param {number[]|undefined} p o fim da linha anterior
@@ -1243,7 +1263,39 @@ export function computeAlignment(outlineRing, spacingM, angleDeg, holes = null) 
   const area = holes?.length
     ? turf.transformRotate(ringToPolygon(outlineRing, holes), delta, { pivot })
     : rotated
-  return { pivot, latStep, yRef, yMid: (minY + maxY) / 2, area }
+  // extra: as linhas que faltam entre as da régua, vistas na área toda; cada
+  // célula voa a parte que lhe cabe
+  const extra =
+    n > MAX_LINES
+      ? []
+      : rowsBetween(
+          area,
+          Array.from({ length: n }, (_, k) => yRef + k * latStep),
+          latStep,
+        )
+  return { pivot, latStep, yRef, yMid: (minY + maxY) / 2, area, extra }
+}
+
+/**
+ * As linhas que faltam entre as da grelha (missingRows), no referencial das
+ * faixas, em graus.
+ * @param {any} area Polygon ou MultiPolygon já rodado
+ * @param {number[]} ys as linhas da grelha
+ * @param {number} latStep o espaçamento
+ * @returns {Array<{y: number, x0: number, x1: number}>}
+ */
+function rowsBetween(area, ys, latStep) {
+  const [x0, y0, , y1] = turf.bbox(area)
+  const kx = metersPerDegLon((y0 + y1) / 2)
+  const rings = area.geometry.coordinates
+    .flat(area.geometry.type === 'MultiPolygon' ? 1 : 0)
+    .map((r) => r.map(([x, y]) => [(x - x0) * kx, (y - y0) * M_PER_DEG_LAT]))
+  const rows = ys.map((y) => (y - y0) * M_PER_DEG_LAT)
+  return missingRows(rings, rows, latStep * M_PER_DEG_LAT).map((g) => ({
+    y: y0 + g.y / M_PER_DEG_LAT,
+    x0: x0 + g.x0 / kx,
+    x1: x0 + g.x1 / kx,
+  }))
 }
 
 /**
@@ -1254,6 +1306,8 @@ export function computeAlignment(outlineRing, spacingM, angleDeg, holes = null) 
  *    de modo a que as futuras linhas de voo fiquem horizontais no referencial rodado.
  * 3. Gera "scanlines" horizontais espaçadas de `spacingM`, centradas verticalmente
  *    na bounding box da área rodada.
+ *    Onde a área é estreita e fica sem linha entre duas delas, acrescenta um
+ *    troço a meio (rowGaps.js).
  * 4. Interseta cada scanline com o polígono (turf.lineIntersect), ordena os pontos
  *    de cruzamento por longitude e empareha-os; o ponto médio de cada par é testado
  *    com turf.booleanPointInPolygon para reter apenas os troços interiores
@@ -1268,7 +1322,85 @@ export function computeAlignment(outlineRing, spacingM, angleDeg, holes = null) 
  */
 export function generateFlightLines(ring, options) {
   const sweep = sweepArea(ring, options)
-  return !sweep || sweep.error ? sweep : routePlan(sweep, sweep.route, options)
+  return !sweep || sweep.error ? sweep : linkedPlan(sweep, options)
+}
+
+/**
+ * O troço de uma linha entre o primeiro e o último ponto dentro da área: sem o
+ * prolongamento das pontas, nem o que uma linha de controlo passa do contorno.
+ */
+function insidePart(seg, inside) {
+  const [a, b] = [seg[0], seg[seg.length - 1]]
+  const n = Math.max(1, Math.ceil(shortDistM(a, b)))
+  const at = (k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]
+  let [i, j] = [0, n]
+  while (i < n && !inside(...at(i))) i++
+  while (j > i && !inside(...at(j))) j--
+  return i < j ? [at(i), at(j)] : [a, b]
+}
+
+/**
+ * Os metros que as ligações entre linhas seguidas fazem fora da área. Contam-se
+ * entre os troços de dentro (insidePart): numa área convexa são sempre zero.
+ * @param {number[][][]} lines
+ * @param {(x: number, y: number) => boolean} inside
+ */
+function linksOutsideM(lines, inside) {
+  const STEP_M = 5
+  let out = 0
+  for (let i = 1; i < lines.length; i++) {
+    const a = insidePart(lines[i - 1], inside)[1]
+    const b = insidePart(lines[i], inside)[0]
+    const len = shortDistM(a, b)
+    const n = Math.max(2, Math.ceil(len / STEP_M))
+    let far = 0
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n
+      if (!inside(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) far++
+    }
+    out += (far / n) * len
+  }
+  return out
+}
+
+/** Dentro da área, com a folga de 1 m das ligações ao longo do contorno. */
+const nearArea = (area) => insideTester(turf.buffer(area, 1, { units: 'meters' }) ?? area)
+
+/** Uma ligação que poupa menos do que isto fora da área não vale outra rota (m). */
+export const MIN_INSIDE_GAIN_M = 1
+
+/** Os metros que as ligações de uma célula fazem fora dela. */
+export const cellLinksOutsideM = (plan) => linksOutsideM(plan.lines, nearArea(plan.area))
+
+/**
+ * O plano com a rota que deixa as ligações dentro da área, também a que vem da
+ * grelha anterior (`startFrom`) e a que leva às linhas de controlo ou à fiada de
+ * amarração. A rota escolhe-se sem elas; quando alguma sai da área, procura-se
+ * outra que comece ou acabe do lado certo. Só com `insideLinks`, isto é, numa
+ * célula: um voo que é uma fatia da rota mudava de linhas com ela.
+ * @param {any} sweep
+ * @param {any} options `startFrom`: o fim útil da grelha anterior, [lon, lat]
+ */
+function linkedPlan(sweep, options) {
+  const { startFrom = null, insideLinks = false } = options
+  const { grid, extras, routing, latStep, pivot, delta, area } = sweep
+  const turned = (p) => turf.transformRotate(turf.point(p), delta, { pivot }).geometry.coordinates
+  const from = startFrom ? turned(startFrom) : null
+  const route = from ? routeRows(grid, extras, { ...routing, from }, latStep).route : sweep.route
+  const plan = /** @type {any} */ (routePlan(sweep, route, options))
+  if (!insideLinks || plan.error || !(plan.tieStartLine > 0)) return plan
+  const inside = nearArea(area)
+  const outM = linksOutsideM(plan.lines, inside)
+  if (outM < MIN_INSIDE_GAIN_M) return plan
+  // as perpendiculares voam-se a partir da primeira coluna ou da última
+  const ties = plan.lines.slice(plan.tieStartLine).flatMap((l) => insidePart(l, inside).map(turned))
+  const xs = ties.map((p) => p[0])
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)]
+  const tol = MIN_SEGMENT_M / metersPerDegLon(pivot[1])
+  const to = ties.filter(([x]) => x - x0 < tol || x1 - x < tol)
+  const other = routeRows(grid, extras, { ...routing, from, to }, latStep).route
+  const alt = /** @type {any} */ (routePlan(sweep, other, options))
+  return linksOutsideM(alt.lines, inside) < outM - MIN_INSIDE_GAIN_M ? alt : plan
 }
 
 /**
@@ -1289,8 +1421,7 @@ function sweepArea(ring, options) {
     // as zonas a não sobrevoar já alargadas (planningArea.strips), que a
     // margem da área não pode voltar a cobrir
     avoid = null,
-    // com linhas de controlo, os pedaços de uma linha que se tocam (#198)
-    tieEveryM = null,
+    // os pedaços de uma linha que se tocam (joinTouching)
     overshootM = 0,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
@@ -1332,6 +1463,11 @@ function sweepArea(ring, options) {
   let ys
   // por fila, o filtro dos troços (só nas filas desviadas para o lado de fora)
   let rowKeep = null
+  /** As linhas que faltam entre as da grelha: a altura e o filtro dos troços.
+   * @type {Array<{y: number, clip: (xa: number, xb: number) => number[][]}>} */
+  let between = []
+  let onlyFallback = false
+  const latStep = align?.latStep ?? ((maxY - minY) * spacingM) / heightM
   if (align) {
     // Recuo mínimo para uma passagem nunca coincidir com a aresta da célula
     // (intersecção degenerada, ponto médio na fronteira): 0.1 m ou 10% da
@@ -1356,14 +1492,11 @@ function sweepArea(ring, options) {
     const yMid = Number.isFinite(align.yMid) ? align.yMid : (minY + maxY) / 2
     const kMin = Math.ceil((minY - tolDeg - align.yRef) / align.latStep)
     const kMax = Math.floor((maxY + tolDeg - align.yRef) / align.latStep)
-    const inside = []
     const within = (y) => y > minY && y < maxY
-    for (let k = kMin; k <= kMax; k++) {
-      const yk = align.yRef + k * align.latStep
-      if (!edgeYs.some((v) => Math.abs(v - yk) <= tolDeg)) {
-        if (within(yk)) inside.push([yk, null])
-        continue
-      }
+    /** As filas de uma linha da régua nesta célula: [y, filtro dos troços]. */
+    const rowsAt = (yk) => {
+      if (!edgeYs.some((v) => Math.abs(v - yk) <= tolDeg)) return within(yk) ? [[yk, null]] : []
+      const inside = []
       const d = yk >= yMid ? -shiftDeg : shiftDeg
       if (within(yk + d)) inside.push([yk + d, null])
       if (align.area && within(yk - d)) {
@@ -1378,10 +1511,26 @@ function sweepArea(ring, options) {
           },
         ])
       }
+      return inside
     }
+    const inside = Array.from(
+      { length: Math.max(0, kMax - kMin + 1) },
+      (_, i) => align.yRef + (kMin + i) * align.latStep,
+    ).flatMap(rowsAt)
     inside.sort((a, b) => a[0] - b[0])
     rowKeep = inside.map((r) => r[1])
-    if (inside.length === 0) {
+    between = (align.extra ?? []).flatMap((g) =>
+      rowsAt(g.y).map(([y, keep]) => ({
+        y,
+        clip: (xa, xb) => {
+          const [a, b] = [Math.max(xa, g.x0), Math.min(xb, g.x1)]
+          if (b <= a) return []
+          return keep ? keep(a, b) : [[a, b]]
+        },
+      })),
+    )
+    onlyFallback = inside.length === 0
+    if (onlyFallback) {
       rowKeep = [null]
       // Célula mais estreita que o espaçamento: nenhum múltiplo global cai no
       // seu intervalo, logo a linha global mais próxima do centro fica, por
@@ -1402,11 +1551,16 @@ function sweepArea(ring, options) {
   } else {
     const nLines = Math.max(1, Math.floor(heightM / spacingM) + 1)
     if (nLines > MAX_LINES) return { error: 'too-many-lines', nLines }
-    const latStep = ((maxY - minY) * spacingM) / heightM
     const y0 = (minY + maxY) / 2 - ((nLines - 1) / 2) * latStep
     ys = Array.from({ length: nLines }, (_, i) => y0 + i * latStep)
+    between = rowsBetween(rotated, ys, latStep).map(({ y, x0, x1 }) => ({
+      y,
+      clip: (xa, xb) =>
+        Math.min(xb, x1) > Math.max(xa, x0) ? [[Math.max(xa, x0), Math.min(xb, x1)]] : [],
+    }))
   }
-  if (ys.length > MAX_LINES) return { error: 'too-many-lines', nLines: ys.length }
+  const nRows = ys.length + between.length
+  if (nRows > MAX_LINES) return { error: 'too-many-lines', nLines: nRows }
 
   // 3b) Uma fila a menos de ~1 m da aresta de cima ou de baixo da área
   //     rodada é fixada imediatamente para dentro de TODOS os vértices dessa
@@ -1437,9 +1591,8 @@ function sweepArea(ring, options) {
   //    cruzamentos num só, quebra a paridade e o resto da fila desaparecia
   //    sem erro (M2-G4): desloca-se 1e-8° (~1 mm).
   const vertexYs = extremeVertices(rotated, 1).map((p) => p[1])
-  const rows = []
-  for (const [iy, y] of nudgeAway(ys, vertexYs).entries()) {
-    const clip = rowKeep?.[iy] ?? null
+  /** Os troços de uma linha, com o filtro da sua fila. */
+  const rowAt = (y, clip) => {
     const scanline = turf.lineString([
       [minX - padX, y],
       [maxX + padX, y],
@@ -1468,22 +1621,21 @@ function sweepArea(ring, options) {
         k += 1
       }
     }
-    // com linhas de controlo (magnetómetro): dois pedaços da mesma linha cujos
-    // prolongamentos acabam no mesmo ponto são uma linha só. O vão, de duas
-    // vezes o prolongamento, já se voava (uma zona a não sobrevoar deixa
-    // sempre mais do que isso) (#198)
-    if (tieEveryM > 0 && overshootM > 0)
-      for (let i = segments.length - 1; i > 0; i--) {
-        const gapM = turf.distance([segments[i - 1][1], y], [segments[i][0], y], {
-          units: 'meters',
-        })
-        if (Math.abs(gapM - 2 * overshootM) < SAME_POINT_M)
-          segments.splice(i - 1, 2, [segments[i - 1][0], segments[i][1]])
-      }
-    rows.push([y, segments])
+    joinTouching(segments, overshootM, (a, b) => turf.distance([a, y], [b, y], { units: 'meters' }))
+    return /** @type {[number, any[]]} */ ([y, segments])
   }
+  const extras = nudgeAway(
+    between.map((g) => g.y),
+    vertexYs,
+  )
+    .map((y, i) => rowAt(y, between[i].clip))
+    .filter(([, segs]) => segs.length > 0)
+  let grid = nudgeAway(ys, vertexYs).map((y, i) => rowAt(y, rowKeep?.[i] ?? null))
+  // a linha ao bordo de uma célula sem nenhuma da régua só faz falta se ela não
+  // tiver outra
+  if (extras.length && onlyFallback) grid = []
 
-  if (rows.every(([, segs]) => segs.length === 0)) return null
+  if (!extras.length && grid.every(([, segs]) => segs.length === 0)) return null
 
   // 5) Ordenação côncava-segura (T3.1): decomposição celular boustrophedon
   //    (ver sweepRoute.js). As strips contíguas viram células; a rota visita
@@ -1499,17 +1651,19 @@ function sweepArea(ring, options) {
     minOverlap: MIN_STRIP_OVERLAP_M / metersPerDegLon(midLatRot),
     inside: ([x, y]) => linkArea(x, y),
   }
-  const regions = findRegions(rows, routing)
   const bounds = [minX, minY, maxX, maxY]
-  const route = routeRegions(regions, routing)
-  const regionCount = regions.length
+  const { route, regionCount } = routeRows(grid, extras, routing, latStep)
   return {
     area,
     basePoly,
     rotated,
     pivot,
     delta,
-    rows,
+    grid,
+    extras,
+    // as linhas de controlo cruzam-nas a todas
+    rows: allRows(grid, extras),
+    latStep,
     midLatRot,
     bounds,
     route,
@@ -1518,20 +1672,67 @@ function sweepArea(ring, options) {
   }
 }
 
+/** Todas as linhas por ordem: as da grelha e as acrescentadas entre elas. */
+const allRows = (grid, extras) =>
+  extras.length ? [...grid, ...extras].sort((a, b) => a[0] - b[0]) : grid
+
+/**
+ * A rota pelas linhas da grelha e pelas acrescentadas entre duas delas. Cada uma
+ * destas é uma região sua, que se voa onde der menos ligação: na decomposição,
+ * um troço a meio de duas linhas compridas parte a serpentina. Quando lhes fica
+ * ao lado (numa ponta aguda), parti-la é melhor do que lá voltar no fim: fica a
+ * rota com menos ligações fora da área e, em empate, a mais curta.
+ * @param {Array<[number, any[]]>} grid
+ * @param {Array<[number, any[]]>} extras
+ * @param {any} routing
+ * @param {number} step o espaçamento, na unidade de y
+ */
+function routeRows(grid, extras, routing, step) {
+  const regions = findRegions(grid, routing)
+  if (!extras.length) return { route: routeRegions(regions, routing), regionCount: regions.length }
+  const y0 = (grid[0] ?? extras[0])[0]
+  for (const [y, segs] of extras)
+    for (const [x0, x1] of segs)
+      regions.push({
+        id: regions.length,
+        passes: [{ row: (y - y0) / step, y, x0, x1 }],
+        touches: new Set(),
+      })
+  const woven = findRegions(allRows(grid, extras), routing)
+  const linksM = (legs) =>
+    legs.reduce((sum, { y, from }, i) => {
+      if (i === 0) return 0
+      const last = legs[i - 1]
+      return sum + Math.hypot((from - last.to) * routing.xScale, y - last.y)
+    }, 0)
+  return [regions, woven]
+    .map((list) => {
+      const route = routeRegions(list, routing)
+      return {
+        route,
+        regionCount: list.length,
+        bad: countLeaving(route, routing),
+        linksM: linksM(route),
+      }
+    })
+    .reduce((a, b) => (b.bad < a.bad || (b.bad === a.bad && b.linksM < a.linksM) ? b : a))
+}
+
 /**
  * As outras rotas pelas mesmas passagens, a começar noutros extremos (#200):
  * a do plano com cada passagem no sentido contrário e, com a área em várias
  * regiões, a que a procura dá ao espelho. Uma rota com mais ligações fora da
  * área do que a do plano não conta.
  */
-function otherRoutes({ rows, route, routing, regionCount }) {
+function otherRoutes({ grid, extras, latStep, route, routing, regionCount }) {
   const leaving = countLeaving(route, routing)
   const swap = (leg) => ({ ...leg, from: leg.to, to: leg.from })
   const routes = [route.map(swap)]
   if (regionCount > 1) {
-    const mirrored = rows.map(([y, segs]) => [y, segs.map(([xa, xb]) => [-xb, -xa]).reverse()])
+    const mirror = (rows) =>
+      rows.map(([y, segs]) => [y, segs.map(([xa, xb]) => [-xb, -xa]).reverse()])
     const inside = ([x, y]) => routing.inside([-x, y])
-    const legs = routeRegions(findRegions(mirrored, routing), { ...routing, inside })
+    const { route: legs } = routeRows(mirror(grid), mirror(extras), { ...routing, inside }, latStep)
     routes.push(legs.map((leg) => ({ ...leg, from: -leg.from, to: -leg.to })))
   }
   return routes.filter((r) => countLeaving(r, routing) <= leaving)
@@ -1539,7 +1740,7 @@ function otherRoutes({ rows, route, routing, regionCount }) {
 
 /** O plano das passagens de uma área pela ordem e nos sentidos de `route`. */
 function routePlan(sweep, route, options) {
-  const { area, basePoly, rotated, pivot, delta, rows, midLatRot } = sweep
+  const { area, basePoly, rotated, pivot, delta, rows, latStep, midLatRot } = sweep
   const [minX, minY, maxX, maxY] = sweep.bounds
   const {
     spacingM,
@@ -1683,7 +1884,6 @@ function routePlan(sweep, route, options) {
     // com `tieCorners`; sem ele a malha é só a regular.
     let cols = xsTie.map((x, i) => ({ x, segs: columns[i] }))
     if (Number.isFinite(tieEveryM) && tieEveryM > 0 && rows.length > 1) {
-      const stepY = Math.abs(rows[1][0] - rows[0][0])
       const perM = 1 / metersPerDegLon(midLatRot)
       const mX = CONTROL_END_MARGIN_M * perM
       const dyM = CONTROL_PAD_M / M_PER_DEG_LAT
@@ -1773,7 +1973,7 @@ function routePlan(sweep, route, options) {
           })
         : []
       for (const c of extra) {
-        const pad = Math.max(stepY / 2, dyM)
+        const pad = Math.max(latStep / 2, dyM)
         cols.push({ x: c.x, segs: [seg(c.x, c.ya - pad, c.yb + pad, c.ya, c.yb)] })
       }
       // os troços da mesma coluna que se tocam voam-se num só (#198)
@@ -2154,17 +2354,24 @@ function closerEnd(prev, part) {
 export function generateFlightPlan(ring, options, generate = generateFlightLines) {
   // `generate` é injectável apenas para o smoke test forçar sub-planos
   // nulos; em produção é sempre generateFlightLines
-  let p1 = /** @type {any} */ (generate(ring, options))
-  if (!options.crosshatch || !p1 || p1.error) return p1
+  const parts = gridParts(ring, options, generate)
+  if (!Array.isArray(parts)) return parts
+  return parts.length > 1 ? joinGrids(parts, options) : parts[0]
+}
 
-  const p2 = /** @type {any} */ (
-    generate(ring, {
-      ...options,
-      angleDeg: (options.angleDeg + 90) % 360,
-      align: options.align2 ?? null,
-      tieLine: false, // a fiada de amarração só acompanha a primeira grelha
-    })
-  )
+/** As grelhas de um plano, pela ordem de voo; ou null, ou { error }. */
+function gridParts(ring, options, generate) {
+  let p1 = /** @type {any} */ (generate(ring, options))
+  if (!p1 || p1.error) return p1
+  if (!options.crosshatch) return [p1]
+
+  const opts2 = {
+    ...options,
+    angleDeg: (options.angleDeg + 90) % 360,
+    align: options.align2 ?? null,
+    tieLine: false, // a fiada de amarração só acompanha a primeira grelha
+  }
+  const p2 = /** @type {any} */ (generate(ring, opts2))
   if (p2 && !p2.error && tieRepeated(p1, p2)) p1 = generate(ring, { ...options, tieLine: false })
   // A2: sem segunda grelha não há dupla grelha — erro explícito, nunca a
   // degradação silenciosa para uma grelha única que aqui existia
@@ -2174,14 +2381,60 @@ export function generateFlightPlan(ring, options, generate = generateFlightLines
   // a partir daqui todos os sub-planos sao validos (sem `error`); cada
   // grelha seguinte começa junto ao fim da anterior (M2-G9: a ligação entre
   // grelhas num bloco de 500 m passava de 685 m para 508 m)
-  const parts = /** @type {any[]} */ ([p1, closerEnd(p1, p2)])
+  const grids = [{ part: p2, opts: opts2 }]
   if (options.includeNadir) {
-    const p3 = generate(ring, { ...options, tieLine: false })
+    const opts3 = { ...options, tieLine: false }
+    const p3 = /** @type {any} */ (generate(ring, opts3))
     if (!p3) return { error: 'nadir-failed' }
     if (p3.error) return p3
-    parts.push(closerEnd(parts[1], p3))
+    grids.push({ part: p3, opts: opts3 })
   }
-  return joinGrids(parts, options)
+  const usual = grids.reduce((l, g) => [...l, closerEnd(l[l.length - 1], g.part)], [p1])
+  return options.insideLinks ? insideGrids(ring, usual, grids, generate) : usual
+}
+
+/** Uma rota refeita não tem ligações mais curtas do que isto (m), a não ser que a
+ * de sempre já as tenha: com o relevo, dois waypoints juntos a alturas diferentes
+ * pedem uma descida que a aeronave não faz. */
+const MIN_LINK_M = 3
+
+/** A ligação mais curta entre linhas seguidas (m). */
+const shortestLinkM = (parts) => {
+  const lines = parts.flatMap((p) => p.lines)
+  return Math.min(...lines.slice(1).map((l, i) => shortDistM(lines[i][lines[i].length - 1], l[0])))
+}
+
+/**
+ * As grelhas de uma célula com as ligações entre elas por dentro: cada uma como
+ * em `usual` (closerEnd) ou por uma rota que comece onde se chega do fim da
+ * anterior. Escolhem-se em conjunto, que o fim de uma muda a ligação à outra; só
+ * se deixa a rota de sempre para voar menos fora da célula.
+ */
+function insideGrids(ring, usual, grids, generate) {
+  const inside = nearArea(usual[0].area)
+  const outM = (parts) =>
+    linksOutsideM(
+      parts.flatMap((p) => p.lines),
+      inside,
+    )
+  const usualM = outM(usual)
+  if (usualM < MIN_INSIDE_GAIN_M) return usual
+  let ways = [[usual[0]]]
+  for (const { part, opts } of grids) {
+    ways = ways.flatMap((parts) => {
+      const prev = parts[parts.length - 1]
+      const last = prev.lines[prev.lines.length - 1]
+      const alt = generate(ring, { ...opts, startFrom: insidePart(last, inside)[1] })
+      const near = [...parts, closerEnd(prev, part)]
+      return alt.error ? [near] : [near, [...parts, alt]]
+    })
+  }
+  const minM = Math.min(MIN_LINK_M, shortestLinkM(usual))
+  const best = ways
+    .filter((parts) => shortestLinkM(parts) >= minM)
+    .map((parts) => ({ parts, m: outM(parts) }))
+    .reduce((a, b) => (b.m < a.m ? b : a), { parts: usual, m: usualM })
+  return best.m < usualM - MIN_INSIDE_GAIN_M ? best.parts : usual
 }
 
 /**
@@ -2244,6 +2497,7 @@ function joinGrids(parts, options) {
  * grelhas (as de dentro de uma grelha já vêm escolhidas, otherRoutes).
  * @param {number[][]} ring
  * @param {any} options as de generateFlightPlan
+ * Com `insideLinks`, também não voa mais fora da célula no conjunto das ligações.
  * @param {any} [area] a área toda, quando `ring` é uma célula dela
  * @returns {Array<{flightTimeS: number, ends: number[][], valid: () => boolean, plan: () => any}>}
  */
@@ -2292,18 +2546,26 @@ export function flightPlanWays(ring, options, area = null) {
     )
   }
   // as grelhas tal como o plano as voa
-  const now = grids
-    .slice(1)
-    .reduce((l, g) => [...l, closerEnd(l[l.length - 1], g[0])], [grids[0][0]])
+  const { insideLinks = false } = options
+  const parts0 = cross || insideLinks ? gridParts(ring, options, generateFlightLines) : null
+  const now = Array.isArray(parts0) ? parts0 : []
   const outsideM = (parts) => gridLinksOutsideM(parts, area ?? parts[0].area)
   const limitM = (cross ? outsideM(now) : 0) + 1 + 2 * Math.max(0, options.overshootM || 0)
+  const inside = nearArea(first.area)
+  const cellOutM = (parts) =>
+    linksOutsideM(
+      parts.flatMap((p) => p.lines),
+      inside,
+    )
+  const cellLimitM = insideLinks ? cellOutM(now) + MIN_INSIDE_GAIN_M : Infinity
   return ways.map(({ parts, linkM }) => ({
     flightTimeS:
       parts.reduce((s, p) => s + p.stats.flightTimeS, 0) +
       linkM / v +
       (parts.length - 1) * turnCostS(v),
     ends: [endsOf(parts[0])[0], endsOf(parts[parts.length - 1])[1]],
-    valid: () => !cross || outsideM(parts) <= limitM,
+    valid: () =>
+      (!cross || outsideM(parts) <= limitM) && (!insideLinks || cellOutM(parts) <= cellLimitM),
     plan: () => (cross ? joinGrids(parts, options) : parts[0]),
   }))
 }

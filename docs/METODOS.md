@@ -284,7 +284,11 @@ Passos:
    ordenação das intersecções, emparelhamento par-a-par e teste do ponto
    médio dentro do polígono, o que trata polígonos côncavos (vários troços
    por linha). Troços com menos de `MIN_SEGMENT_M = 1 m` são descartados;
-   as linhas vazias contam para a conectividade.
+   as linhas vazias contam para a conectividade. Dois pedaços seguidos da
+   mesma linha a menos de 0,5 m um do outro (a linha roça o canto de uma
+   zona, de um buraco ou de uma reentrância), ou cujos prolongamentos acabam
+   no mesmo ponto, são uma linha só (`joinTouching`): os dois extremos eram
+   waypoints repetidos, que bloqueiam a exportação.
 5. Ordem das faixas por decomposição celular boustrophedon (Choset & Pignon,
    1998; `src/utils/sweepRoute.js`, escrito de raiz, #186): troços de linhas
    seguidas ligados um a um formam uma região, voada em zig-zag; onde a linha se
@@ -298,6 +302,22 @@ Passos:
    onde for mais curta; em empate, no lado esquerdo da primeira faixa, pelo que um
    rectângulo dá a serpentina clássica.
 6. Rotação inversa.
+
+Linhas em falta (`missingRows`, `src/utils/rowGaps.js`): cada linha acaba no
+contorno. Numa área mais estreita do que o espaçamento, com as linhas quase ao
+longo dela, entre o fim de uma linha e o princípio da seguinte ficava área sem
+nenhuma: num rectângulo de 1200 × 25 m, com linhas a 35 m e a 5° do lado
+comprido, 114 m em cada 401. Aí acrescenta-se um troço a meio das duas linhas, e
+a meio dessas enquanto faltar (até 5 vezes). Falta linha onde a mais próxima
+fica a mais de 0,75 espaçamentos; mais perto de uma linha da grelha do que da
+outra, o limite é a distância à mais afastada com 5 % de folga, até um
+espaçamento, porque junto de um lado oblíquo de uma área larga uma das duas
+passa sempre ao lado. Um troço por cobrir com menos de 0,25 espaçamentos não
+conta, e a linha nova entra meio espaçamento ao lado das vizinhas. As linhas da
+grelha não mudam de sítio, e uma área sem falhas fica com as mesmas. Com células,
+as falhas vêem-se na área toda e cada célula voa a parte que lhe cabe. Na rota,
+cada troço acrescentado é uma região sua ou entra na serpentina, conforme a que
+der menos ligações fora da área e, em empate, menos metros (`routeRows`).
 
 Filas na aresta: uma fila a menos de ~1 m (`EDGE_BAND_DEG` = 1e-5°) da
 aresta de cima ou de baixo da área rodada é fixada imediatamente para
@@ -323,6 +343,22 @@ grelha seguinte começa pelo extremo mais perto do fim da anterior (a
 grelha é invertida — faixas, waypoints e marcadores — quando o seu último
 waypoint fica mais perto): num bloco de 500 m a ligação entre grelhas
 passava de 685 m para ~490 m (M2-G9).
+
+Ligações por dentro da célula (`insideLinks`): só nas células (mosaico,
+«bateria», grelha da âncora e partes importadas) e só com um buraco, uma zona a
+não sobrevoar ou uma reentrância de mais de 1 m (`linksCanLeave`); numa área
+convexa a rota é a de cima. Quando a ligação entre duas grelhas sai da célula,
+refaz-se a rota da seguinte a partir do fim da anterior (`insideGrids`); quando
+sai a da última faixa à fiada de amarração ou às linhas de controlo, procura-se
+uma rota que acabe do lado delas (`linkedPlan`). Contam-se os metros fora da
+célula entre os troços de dentro das linhas, sem o prolongamento nem o que uma
+linha de controlo passa do contorno (`insidePart`), e a rota nova fica se poupar
+mais de 1 m; na dupla grelha, sem ligações de menos de 3 m que a de sempre não tenha. As linhas são
+as mesmas, e por isso o voo, que é a célula inteira, não fica maior. As células
+dimensionam-se com a rota de sempre, e a que por dentro passasse da bateria fica
+com essa. Nas divisões por linhas e por área cada voo é uma fatia da rota: outra
+ordem dava-lhe outras linhas (num U com amarração, de 537 para 708 m de raio), e a
+rota não muda.
 
 Células (grelha da âncora ou mosaico): todas partilham o mesmo pivô e a
 mesma origem de múltiplos do espaçamento (`computeAlignment`), pelo que as
@@ -385,8 +421,12 @@ dela em três passos:
 3. **Ligações** (`detourFor`, aplicado em `terrainFollowLines`). A
    ligação recta entre o fim de uma linha e o início da seguinte que
    cruze o anel a `1,05·m` é substituída por uma polilinha pelos vértices
-   do anel a `1,3·m`, pelo lado mais curto, reduzida aos vértices
-   necessários para nenhum troço cruzar o anel interior. Os pontos do
+   do anel a `1,3·m`, reduzida aos vértices necessários para nenhum troço
+   cruzar o anel interior. Vai pelo lado que fica dentro do anel convexo das
+   linhas do voo (com 1 m de folga), mesmo mais comprido, para o contorno não
+   levar o voo para fora do seu bloco; se os dois lados saem, ou se nenhum
+   sai, pelo mais curto. Um voo que é uma fatia da rota do plano, com a cota de
+   referência do plano, fica com o contorno do plano inteiro, pelo mais curto. Os pontos do
    contorno são waypoints da ligação (`perLink`), com a altura do relevo
    como os restantes, e passam-se sem paragem.
 
@@ -405,9 +445,10 @@ Limites, todos ditos no preflight:
 - O trânsito entre a base e o primeiro e o último ponto de cada voo não é
   contornado: é um aviso.
 - O tempo de cada voo conta o contorno, e a divisão por linhas da câmara e
-  do LiDAR também (§4). O corte do magnetómetro conta as ligações rectas: o
-  contorno (até cerca de 330 m numa rota única nos casos de teste) só entra
-  no tempo mostrado e no aviso da bateria.
+  do LiDAR também (§4). O corte do magnetómetro conta o contorno no tamanho do
+  voo, em «Blocos», mas no tempo conta as ligações rectas: o contorno (até cerca
+  de 330 m numa rota única nos casos de teste) só entra no tempo mostrado e no
+  aviso da bateria.
 - Com a grelha da âncora ou as partes importadas usadas como células, a
   zona que chegue ao contorno não recorta as células.
 
@@ -2900,6 +2941,8 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | Metros por grau de latitude / longitude | 2π·6371008,8/360 = 111194,93 (a esfera do Turf) / ×cos(lat) | units.js |
 | Faixas máximas por plano | 2500 | geo.js |
 | Troço mínimo de faixa | 1 m | geo.js |
+| Linhas em falta: distância / troço mínimo / entrada ao lado das vizinhas | 0,75 / 0,25 / 0,5 espaçamentos | rowGaps.js |
+| Pedaços da mesma linha que se juntam | < 0,5 m | geo.js (`SAME_POINT_M`) |
 | Fila na aresta: banda / recuo para dentro | 1e-5° (~1 m) / 1e-8° | geo.js |
 | Aceleração de viragem | 1,7 m/s² → custo `v/1,7` por inversão | geo.js |
 | Células máximas do mosaico | 400 | squareMosaic.js (`maxCells`) |

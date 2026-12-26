@@ -119,9 +119,11 @@ describe('M2-G4: uma linha que passe num vertice reentrante nao perde a fila', (
       em(0, 400),
     ]
     const plan = generateFlightPlan(ring, { ...opts, spacingM: 50 })
-    // 9 linhas de 0 a 400: a de y = 200 passa exactamente no vertice (300, 200)
+    // 9 linhas de 0 a 400: a de y = 200 passa exactamente no vertice (300, 200).
+    // Os dois lados tocam-se ai, e sao uma linha so: partida, dava dois waypoints
+    // no mesmo ponto
     const fila = plan.lines.filter((l) => Math.abs(yOf(l[0]) - 200) < 0.01)
-    expect(fila.length).toBe(2)
+    expect(fila.length).toBe(1)
     const total = fila.reduce((s, l) => s + Math.abs(xOf(l[1]) - xOf(l[0])), 0)
     expect(total).toBeGreaterThan(599)
   })

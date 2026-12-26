@@ -262,6 +262,7 @@ export function planMissionFromProject(
               holes: planHoles,
               cellHoles: activeCellHoles,
               cellSideM: tileSide,
+              usefulS: (usableBatteryMin(batteryMin, reservePct) ?? 0) * 60 - overheadS,
               // cada bloco do lado da sua base (#184); o magnetómetro não, que
               // no sentido das linhas vai o erro de rumo
               towards: isLineSurvey(sensor.type)
@@ -368,6 +369,7 @@ export function planMissionFromProject(
         baseZones: measuredBases(bases, zones, zoneRadiusM),
         reliefRoute,
         flightRadiusM,
+        linkVia: follow?.linkVia ?? null,
         ...repeatsFor(params, sensor.type),
       })
     : null

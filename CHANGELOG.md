@@ -6,6 +6,34 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (linhas: área por cobrir, waypoints repetidos e contorno das zonas)
+
+- **Uma área estreita deixa de ficar com troços sem linha.** Com as linhas
+  quase ao longo de uma área mais estreita do que o espaçamento, cada linha só
+  apanhava parte do comprimento: num rectângulo de 1200 × 25 m, com linhas a
+  35 m e a 5° do lado comprido, ficavam 114 m em cada 401 sem nenhuma. Aí
+  voa-se mais um troço a meio das duas linhas, só onde falta. As linhas que já
+  existiam não mudam de sítio, e uma área sem falhas fica com as mesmas.
+  **Os projectos gravados com áreas assim abrem com mais linhas.**
+- **Dois pedaços da mesma linha que se tocam são uma linha só**, com qualquer
+  sensor. Uma linha que roçasse o canto de um buraco, de uma zona ou de uma
+  reentrância dava dois waypoints no mesmo ponto, e o preflight bloqueava a
+  exportação.
+- **O contorno de uma zona a não sobrevoar fica dentro do voo.** Ia sempre
+  pelo lado mais curto, que podia levar o voo para fora do seu bloco; vai
+  agora pelo lado que fica dentro do que o voo já ocupa, mesmo mais comprido.
+  No magnetómetro em «Blocos» o contorno conta para o tamanho do voo.
+
+### Alterado (células de áreas com reentrâncias, buracos ou zonas: ligações por dentro)
+
+- **Numa célula, as ligações entre grelhas e às linhas de controlo ou à fiada
+  de amarração procuram ficar dentro dela.** Só no mosaico, na «bateria», na
+  grelha da âncora e nas partes importadas, e só em áreas com buraco, zona a
+  não sobrevoar ou reentrância: as linhas são as mesmas, muda a ordem, se assim
+  se voar menos fora da célula e o voo continuar a caber na bateria. **Numa
+  área convexa, e nas divisões por linhas, por área e em «Blocos», a rota não
+  muda.**
+
 ### Alterado (mosaico e «bateria»: cada voo cabe no alcance visual)
 
 - **Os quadrados do mosaico e os blocos por «bateria» deixam de se juntar ou
