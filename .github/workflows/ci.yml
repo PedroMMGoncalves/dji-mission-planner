@@ -18,7 +18,7 @@ jobs:
   checks:
     name: Lint, tests, build
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       # Acções fixadas ao SHA: uma etiqueta móvel pode ser reapontada para
       # código diferente sem o repositório mudar.
@@ -46,6 +46,9 @@ jobs:
         run: npm run test:coverage
       - name: Property-based tests
         run: npm run test:unit
+      # Matriz de missoes: subconjunto fixo contra docs/validacao/matriz-missoes/esperado.json
+      - name: Mission matrix (short subset)
+        run: npm run matriz:check -- --trabalhadores=2
 
       - name: Production build
         run: npm run build
