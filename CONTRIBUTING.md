@@ -71,6 +71,14 @@ função e ramo a ramo.
 | Impressões digitais | `tests/e2e/impressoes.mjs`, `tests/e2e/impressoes.json` | um projecto fixo por modo exportado pela interface: o resumo de cada ficheiro (sem datas, números a 5 casas) e o texto do preflight, das métricas, das bases e dos blocos têm de sair iguais aos de referência; uma mudança de sítio no `App.jsx` que altere o comportamento muda uma impressão |
 | Manual | `docs/QA_MANUAL.md` | o que nenhuma das anteriores cobre; uma passagem por release |
 
+Os cenários do E2E estão em `tests/e2e/cenarios/`, um ficheiro por cenário ou
+por pequena família (a pasta é lida inteira: um ficheiro novo corre sem mais
+nada), e o que partilham em `tests/e2e/apoio/`. Correm vários ao mesmo tempo,
+cada um numa página com o seu armazenamento, e escrevem todos em `E2E_OUT`: os
+ficheiros que um cenário lá deixa têm de ter nomes só dele. `E2E_ONLY` escolhe
+cenários, `E2E_WORKERS` diz quantos correm ao mesmo tempo (1: um a um, com o
+registo à medida que sai) e `E2E_SHARD=1/4` corre uma parte deles.
+
 Uma alteração intencional ao que a interface mostra ou exporta muda as
 impressões digitais: corra `E2E_IMPRESSOES=gravar npm run test:e2e` (ou só
 os cenários `impressao-*` com `E2E_ONLY`), leia o diff de
