@@ -106,7 +106,7 @@ Em «Linhas», em «Faixas» e com «Nenhuma» a divisão não olha ao alcance v
 
 Com bases marcadas, cada bloco começa e acaba do lado que dá menos deslocação à sua base. Se mover uma base depois de exportar, volte a exportar todos os voos: o sentido de um bloco pode ter mudado.
 
-As subidas, com «Seguir terreno» ligado, e uma base longe dos blocos gastam mais bateria. Se um voo deixar de caber, o preflight avisa, e o botão do aviso refaz os blocos com a folga necessária e diz quantos voos custa. O valor fica em «Mais opções», «Folga por voo».
+As subidas, com «Seguir terreno» ligado, e uma base longe dos blocos gastam mais bateria. Se um voo deixar de caber no tempo útil, a divisão «Bateria» da câmara e do LiDAR deixa sozinha mais folga em cada voo, até caberem todos, e o cartão e uma nota do preflight dizem a folga aplicada e os voos que dá. Por isso, mover uma base ou carregar o relevo pode mudar os blocos. Dar à mão outra base a um bloco não os muda; se o voo deixar de caber com ela, o preflight avisa e oferece o botão da folga. Em «Mais opções», «Folga por voo» é o mínimo que quer deixar livre. Se nenhuma folga até 30 % chegar, ficam os blocos pedidos e o preflight avisa: aproxime a base ou marque outra.
 
 Um projecto gravado por uma versão com outra divisão abre com a de agora. As células desligadas e as bases à mão gravadas sem a divisão a que pertenciam não passam: o cartão 1 di-lo, e pede para as escolher outra vez. Os números dos blocos mudam: num projecto com voos por acabar, reveja quais são antes de voltar a exportar.
 

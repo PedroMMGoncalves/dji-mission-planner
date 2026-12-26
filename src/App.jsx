@@ -11,6 +11,7 @@ import { RevealContext } from './components/ui/reveal.js'
 import { acceptDisclaimer, disclaimerAccepted } from './components/DisclaimerModal.jsx'
 import { useHardware } from './hooks/useHardware.js'
 import { useAreaParams } from './hooks/useAreaParams.js'
+import { useTerrainStore } from './hooks/useTerrain.js'
 import { useBaseActions, useBasesState } from './hooks/useBases.js'
 import { useAreaTools } from './hooks/useAreaTools.js'
 import { useMapInteractions } from './hooks/useMapInteractions.js'
@@ -164,6 +165,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const { params } = areaParams
 
   // o que se desenha em cada modo, com um só Ctrl+Z (src/app/useModes.js)
+  // (o relevo guarda-se aqui: a divisão da área também o lê)
+  const terrainStore = useTerrainStore()
   const { lineFit, corridor, orbit, face, inspect, geom } = useModes({
     t,
     missionName,
@@ -177,6 +180,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     basesState,
     runExport,
     areaParams,
+    terrainStore,
   })
   const { corridorConfig } = corridor
   const { faceConfig } = face
@@ -191,7 +195,17 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     exportInspection,
     dsmLoaded,
     faceClearance,
-  } = useModeTerrain({ demMemory, missionMode, basesState, corridor, orbit, face, inspect, geom })
+  } = useModeTerrain({
+    terrainStore,
+    demMemory,
+    missionMode,
+    basesState,
+    corridor,
+    orbit,
+    face,
+    inspect,
+    geom,
+  })
   const { terrainFollow } = terrainState
 
   // as rotas sobre o relevo e as contas da missão (src/app/useModeRoutes.js)

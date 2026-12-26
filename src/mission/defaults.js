@@ -136,8 +136,8 @@ export const DEFAULT_SPLIT = {
   maxSide: 500,
   // blocos por bateria: tempo a deixar livre em cada voo, em % do que o bloco
   // gasta em planta com uma base no canto dele (batteryMosaic), para as subidas
-  // do relevo e para uma base mais longe. Grava-se: os blocos não mudam
-  // conforme o relevo esteja ou não carregado, nem ao mover uma base
+  // do relevo e para uma base mais longe. É o mínimo: a divisão aplica mais se um
+  // voo não couber (withAutoSlack), e isso não se grava
   slackPct: 0,
   // zonas de exclusão a não sobrevoar: índices em `holes` (as outras são
   // zonas a não levantar) e a distância mínima da rota a elas (noFly.js)

@@ -81,6 +81,28 @@ export const MAX_SLACK_PCT = 30
  */
 export const HOPELESS_AT_MAX = 1.1
 
+/** [folgas] Folgas que se experimentam a subir pelo que falta ao pior voo. */
+export const SLACK_CLIMB = 6
+
+/**
+ * [factor] Com o pior voo mais do que isto acima do tempo útil, não se procura folga:
+ * a maior que uma resolveu, em 290 missões com a base até 4 km, foi 1,31.
+ */
+export const HOPELESS_NOW = 1.4
+
+/**
+ * [folgas] A folga automática da divisão (#228): divisões que se fazem até haver uma
+ * que sirva, com a primeira. Corre a cada alteração da missão, por isso são poucas:
+ * chegam para as 244 combinações da matriz que passavam do tempo útil.
+ */
+export const AUTO_SLACK_TRIES_MAX = 8
+
+/** [folgas] E à procura de menos voos, depois de haver uma. */
+export const AUTO_SLACK_TRIES = 5
+
+/** [voos] E os voos planeados ao todo nelas. */
+export const AUTO_SLACK_FLIGHTS_MAX = 300
+
 /** [folgas] Folgas que se experimentam até haver uma que sirva, no máximo. */
 export const SLACK_TRIES_MAX = 20
 

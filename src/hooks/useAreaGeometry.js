@@ -46,6 +46,8 @@ const pickCalibration = (p) => ({
  * @param {number} [args.zoneRadiusM] raio da zona de descolagem (trânsito de dimensionamento)
  * @param {number} args.batteryMin tempo útil por voo (min, já com a reserva de aterragem; split.reservePct é 0)
  * @param {number|null} [args.vlosM] distância VLOS da aeronave: o tecto do lado por omissão
+ * @param {import('./areaGeometry/useAutoSlack.js').FlightInputs|null} [args.flightInputs] as
+ *   bases, o relevo e o equipamento, de que a folga automática da «Bateria» depende
  * @param {Function} args.t tradução
  */
 export function useAreaGeometry({
@@ -61,6 +63,7 @@ export function useAreaGeometry({
   batteryMin,
   // distância VLOS da aeronave: o tecto do lado por omissão
   vlosM = null,
+  flightInputs = null,
   t,
 }) {
   const { params, setParams, options, onImportedMission } = areaParams
@@ -174,6 +177,7 @@ export function useAreaGeometry({
     flightRadiusM,
     batteryRects,
     tilesResult,
+    autoSlack,
     mosaicCells,
     tiles,
     tilesError,
@@ -196,6 +200,7 @@ export function useAreaGeometry({
     batteryMin,
     vlosM,
     zoneRadiusM,
+    flightInputs,
   })
 
   // espelhos do estado atual, para os snapshots do histórico
@@ -684,6 +689,8 @@ export function useAreaGeometry({
     sideShort,
     blockSizes,
     batteryRects,
+    // a folga por voo que a divisão aplicou sozinha (#228); não se grava
+    autoSlack,
     blockLengthM,
     maxStripM: longestStripFor(vlosM, { zoneRadiusM, overshootM }),
     flightRadiusM,

@@ -95,10 +95,12 @@ scenario('blocos-rectangulares-bateria', async () => {
     readFileSync(await exportKmz(page, join(OUT, 'blocos-rectangulares.zip'))),
   )
   const kmz = Object.keys(zip.files).filter((f) => f.endsWith('.kmz')).length
+  // com a base, a divisão pode deixar folga (#228): os do motor sem interface
+  const comBase = planMissionFromProject(normalizeProject(aberto)).blocks.length
   check(
-    'blocos: os mesmos voos da missão nova, e um KMZ por bloco',
-    paralelos && depois === novos && kmz === depois,
-    `${depois} voos (${kmz} KMZ), ${novos} na missão nova`,
+    'blocos: os voos do projecto com a base, e um KMZ por bloco',
+    paralelos && depois === comBase && depois >= novos && kmz === depois,
+    `${depois} voos (${kmz} KMZ), ${comBase} no motor, ${novos} na missão nova sem base`,
   )
   check('blocos: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()

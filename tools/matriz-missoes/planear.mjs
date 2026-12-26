@@ -27,6 +27,8 @@ import { criarVoo } from './verificacoes-voo.mjs'
 
 /** Raio (m) da zona de descolagem à volta de cada base. */
 export const RAIO_ZONA_M = 100
+/** Desnível (m) que ela pode ter, no plano e nas verificações: decide-lhe o raio. */
+const DESNIVEL_ZONA_M = 5
 
 export const sensorProprio = (m) => ({
   ...CUSTOM_DECLARED,
@@ -69,8 +71,8 @@ const parametrosArea = (c) => ({
   ...OPCOES_AREA[c.opt],
 })
 
-/** O plano da combinação; `mudar` substitui parâmetros. */
-export function planear(c, mudar = {}) {
+/** O plano da combinação; `mudar` substitui parâmetros, `opcoes` as do motor. */
+export function planear(c, mudar = {}, opcoes = {}) {
   const forma = FORMAS[c.shape]
   const projecto = normalizeProject({
     version: 2,
@@ -93,7 +95,13 @@ export function planear(c, mudar = {}) {
     terrainFollow: { enabled: Boolean(c.tf), tolerance: 5 },
   })
   if (!projecto) throw new Error('normalizeProject devolveu null')
-  return planMissionFromProject(projecto, { vlosM: c.vlos, terrain: c.tf ? RELEVO : null })
+  return planMissionFromProject(projecto, {
+    vlosM: c.vlos,
+    zoneRadiusM: RAIO_ZONA_M,
+    zoneMaxReliefM: DESNIVEL_ZONA_M,
+    terrain: c.tf ? RELEVO : null,
+    ...opcoes,
+  })
 }
 
 function correrPreflight(ctx) {
@@ -144,7 +152,7 @@ export function contextoDaArea(c, r) {
   const zones = computeZones(bases, {
     elevationAt: elevacao,
     radiusM: RAIO_ZONA_M,
-    maxReliefM: 5,
+    maxReliefM: DESNIVEL_ZONA_M,
   })
   const disposicao = blocos
     ? layoutBlocks({

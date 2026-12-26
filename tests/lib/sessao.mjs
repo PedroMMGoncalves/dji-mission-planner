@@ -85,6 +85,11 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
     })
     const { params } = areaParams
     const basesState = useBasesState()
+    const terrainStore = {
+      terrain: { status: data ? 'ready' : 'loading', data, error: null },
+      terrainFollow,
+      setTerrainFollow,
+    }
     const geom = useAreaGeometry({
       areaParams,
       history: basesState.basesHistory,
@@ -94,12 +99,11 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       zoneRadiusM: hw.equipment.zoneRadiusM,
       batteryMin: hw.batteryMin,
       vlosM: hw.vlosM,
+      flightInputs: { hw, basesState, terrainStore, covers: (r) => Boolean(r.data) },
       t,
     })
     const terrainState = {
-      terrain: { status: data ? 'ready' : 'loading', data, error: null },
-      terrainFollow,
-      setTerrainFollow,
+      ...terrainStore,
       terrainCovers: Boolean(data),
       demSurface: 'dtm',
     }

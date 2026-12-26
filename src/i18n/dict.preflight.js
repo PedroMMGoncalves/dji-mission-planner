@@ -161,6 +161,10 @@ export default {
     pt: 'Voo {flight} (bloco {id}, base {base}): {min} min com {transit} min de deslocação de ida e volta do pior ponto da zona excede o tempo útil por voo ({usable} min). Aproxime a base ou reduza o lado do bloco.',
     en: 'Flight {flight} (block {id}, base {base}): {min} min including {transit} min of round-trip transit from the worst point of the zone exceeds the usable time per flight ({usable} min). Move the base closer or reduce the block side.',
   },
+  'preflight.battery-slack-auto': {
+    pt: 'A divisão deixou {pct} % de folga por voo (automática): com {asked} %, a deslocação à base ou o relevo faziam passar voos do tempo útil. Voos na divisão: {n}; com {asked} %, {before}.',
+    en: 'The split left {pct} % slack per flight (automatic): with {asked} %, transit to the base or relief put flights over the usable time. Flights in the split: {n}; with {asked} %, {before}.',
+  },
   'preflight.block-base-unreachable': {
     pt: 'Voo {flight} (bloco {id}): só a deslocação de ida e volta da base {base} leva {min} min, acima dos {usable} min úteis de um conjunto de baterias. Mude a base deste bloco.',
     en: 'Flight {flight} (block {id}): the round trip from base {base} alone takes {min} min, above the {usable} usable minutes of one battery set. Change this block’s base.',

@@ -185,6 +185,8 @@ scenario('bases-multiplas', async () => {
       valid(saved) === true,
     (valid.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join('; '),
   )
+  // (levada a base para longe, a divisão pode ter deixado mais folga: #228)
+  rows = await baseRows(page)
   const labels = rows.map((r) => r.label).join(',')
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page

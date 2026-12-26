@@ -23,9 +23,8 @@ import {
   PAYLOADS,
   withAcquisition,
 } from '../data/drones.js'
-import { calibrationFor, sensorParams } from './magnetometer.js'
+import { sensorParams } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
-import { areaReference } from './reference.js'
 import {
   anchorArea,
   computeFootprint,
@@ -37,26 +36,16 @@ import {
   resolveSensor,
   validateRing,
 } from '../utils/geo.js'
-import {
-  blockCells,
-  blockLayoutKey,
-  blockReferences,
-  computeZones,
-  layoutBlocks,
-} from './baseLayout.js'
+import { computeZones } from './baseLayout.js'
 import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M, flightRadiusFor } from './takeoffZones.js'
 import { areaRouteStats } from './blocks.js'
-import { longestStripFor } from './magBlocks.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment, resolveMissionBattery } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
 import { migrationWarnings } from './projectMigration.js'
-import { detourFor, noFlyPlan } from './noFly.js'
-import { withReliefTimes } from './reliefTimes.js'
-import { terrainFollowOptions } from './terrainFollow.js'
+import { noFlyPlan } from './noFly.js'
 import { withSafeElevation } from '../utils/terrain.js'
 import {
-  activeCellsOf,
   areaCells,
   areaStripM,
   cellLayoutOf,
@@ -71,25 +60,19 @@ import {
   areaTrigger,
   speedWithin,
 } from './areaPipeline/options.js'
-import { areaPlan, cellsTowardsBases, usefulFlightS } from './areaPipeline/plan.js'
-import {
-  areaFlights,
-  areaReliefRoute,
-  areaReliefTimes,
-  areaTerrainHeights,
-  referenceBase,
-} from './areaPipeline/flights.js'
-import { NO_LAYOUT, cellSplitError, disabledFor, manualFor } from './splitChoices.js'
+import { flightsOnDivision, withAutoSlack } from './areaPipeline/batteryDivision.js'
+import { NO_LAYOUT, disabledFor } from './splitChoices.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
  * @param {{zoneRadiusM?: number, zoneMaxReliefM?: number, vlosM?: number|null, terrain?: any,
- *   zones?: Record<string, any>|null}} [opts] raio da zona de descolagem do
+ *   zones?: Record<string, any>|null, autoSlack?: boolean}} [opts] raio da zona de descolagem do
  *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
  *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica); `terrain`, o relevo: com o seguimento de
  *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no; `zones`, as zonas das
  *   bases já medidas sobre ele (computeZones); sem elas, medem-se aqui, com
- *   `zoneRadiusM` e `zoneMaxReliefM`
+ *   `zoneRadiusM` e `zoneMaxReliefM`; `autoSlack` false: a «Bateria» só com a folga do
+ *   projecto, sem a automática (#228)
  */
 export function planMissionFromProject(
   n,
@@ -99,6 +82,7 @@ export function planMissionFromProject(
     vlosM = null,
     terrain: loaded = null,
     zones: measured = null,
+    autoSlack: wantsAutoSlack = true,
   } = {},
 ) {
   const bases = n.bases ?? []
@@ -138,7 +122,6 @@ export function planMissionFromProject(
   })
   const gsdCm = computeGSD(sensor, params.altitude, areaGsdPitch(params))
   const options = areaOptions(params, { sensor, spacingM, intervalM, speed })
-  const { lineSurvey, overheadS } = options
   const { overshootM, lineChangeS, photoMode } = options.plan
   const { passes } = options.division
   // bateria da missão: o tempo útil do projecto (a reserva já descontada); com a
@@ -173,7 +156,31 @@ export function planMissionFromProject(
   // o alcance visual, e o raio que um voo pode ter com ele
   const sightM = vlosM ?? defaultAircraftEquipment(aircraft).vlosM
   const flightRadiusM = flightRadiusFor(sightM, zoneRadiusM)
-  const division = areaCells({
+  /** @type {import('./areaPipeline/batteryDivision.js').FlightContext} */
+  const context = {
+    valid,
+    ring,
+    planRing,
+    planHoles,
+    gridCells,
+    noFly,
+    split,
+    options,
+    altitudeM: params.altitude,
+    sensorType: sensor.type,
+    maxDescentMS: aircraft.maxDescentMS ?? null,
+    batteryMin,
+    reservePct,
+    vlosM: sightM,
+    zoneRadiusM,
+    flightRadiusM,
+    bases,
+    zones,
+    blockBase: { ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} },
+    terrain,
+    terrainFollow: n.terrainFollow ?? null,
+  }
+  const cells = {
     valid,
     planRing,
     planHoles,
@@ -187,7 +194,12 @@ export function planMissionFromProject(
     maxSideM: maxSideFor(split, sightM),
     zoneRadiusM,
     flightRadiusM,
-  })
+  }
+  const { division, autoSlack, flown } = withAutoSlack(
+    areaCells(cells),
+    cells,
+    wantsAutoSlack ? context : null,
+  )
   const mosaic = division?.mosaic ?? null
   const tileSide = division?.side ?? null
   const mosaicCells = mosaicCellsOf(division)
@@ -197,16 +209,8 @@ export function planMissionFromProject(
     { ...(n.disabledTilesLayout ?? NO_LAYOUT), disabled: new Set(n.disabledTiles ?? []) },
     { ...cellLayoutOf({ tiles, gridCells }, { firstId: 0 }), ring },
   )
-  // as atribuições manuais numa divisão (as células, ou os voos por linhas)
-  const manualOn = (layout) =>
-    manualFor({ ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} }, layout).map
-  const cellLayout = { ...cellLayoutOf({ tiles, gridCells }), ring }
-  const active = activeCellsOf({ gridCells, mosaicCells, disabled })
-  const activeCells = active?.cells ?? null
 
-  /* ------------------------------- plano -------------------------------- */
-  // uma divisão em células sem nenhuma não se troca pela área inteira (#194)
-  const cellsError = cellSplitError({ gridCells, mosaic, cells: activeCells })
+  /* -------------------------------- voos -------------------------------- */
   // divisão em blocos: o comprimento deles ao longo das linhas
   const blockLengthM = areaStripM({
     split,
@@ -216,119 +220,15 @@ export function planMissionFromProject(
     vlosM: sightM,
     zoneRadiusM,
   })
-  const planned = areaPlan({
-    valid,
-    planRing,
-    planHoles,
-    cellsError,
-    active,
-    tileSideM: tileSide,
-    options: options.plan,
-    noFly,
-    usefulS: usefulFlightS(batteryMin, reservePct, overheadS),
-    towards: cellsTowardsBases({
-      active,
-      bases,
-      zones,
-      manual: manualOn(cellLayout),
-      vlosM: sightM,
-      zoneRadiusM,
-      speed,
-      noFly,
-    }),
-    calibration: calibrationFor(options.calibration, sensor.type),
-    // as faixas são só dos blocos do magnetómetro (#134)
-    stripM: lineSurvey ? blockLengthM : null,
-    maxStripM: longestStripFor(sightM, { zoneRadiusM, overshootM }),
-    flightRadiusM,
-    reciprocal: options.reciprocal,
-  })
-  const plannedOk = planned && !planned.error ? planned : null
-  // o seguimento de terreno: o corte por linhas usa o tempo de cada linha com o
-  // relevo (#178)
-  const follow =
-    terrain && plannedOk && n.terrainFollow?.enabled
-      ? terrainFollowOptions({
-          sensorType: sensor.type,
-          altitudeM: params.altitude,
-          toleranceM: n.terrainFollow.tolerance ?? 5,
-          spacingM,
-          speed,
-          maxDescentMS: aircraft.maxDescentMS ?? null,
-          linkVia: detourFor(noFly?.zones ?? null),
-        })
-      : null
-  const reliefRoute = areaReliefRoute({
-    on: Boolean(follow),
-    splitMode: split.mode,
-    active,
-    terrain,
+  const {
+    activeCells,
+    planned,
     plan: plannedOk,
-    follow,
-    zones,
-  })
-  const cut = plannedOk
-    ? areaFlights({
-        plan: plannedOk,
-        active,
-        split,
-        options: options.plan,
-        overheadS,
-        batteryMin,
-        bases,
-        zones,
-        zoneRadiusM,
-        reliefRoute,
-        reliefTimes: areaReliefTimes({
-          terrain,
-          plan: plannedOk,
-          follow,
-          reliefRoute,
-          speed,
-          lineChangeS,
-        }),
-        flightRadiusM,
-        linkVia: follow?.linkVia ?? null,
-        repeats: options.repeats,
-      })
-    : null
-  // as alturas de cada voo são relativas à zona da sua base (#202)
-  const heightsFrom = () => {
-    const cells = tiles || gridCells ? cellLayout : null
-    const layout = layoutBlocks({
-      blocks: cut,
-      bases,
-      zones,
-      manual: manualOn(
-        cells ?? { key: blockLayoutKey({ blocks: cut }), cells: blockCells(cut), ring },
-      ),
-      vlosM: sightM,
-      defaultRadiusM: zoneRadiusM,
-      speed,
-      elevationAt,
-    })
-    const blockRefs = blockReferences(cut, layout)
-    const refBase = referenceBase(bases, plannedOk, ring)
-    const { waypoints } = plannedOk
-    const reference = areaReference({ elevationAt, waypoints, blockRefs, refBase, zones })
-    return { reference, blockRefs }
-  }
-  const terrainResult = follow
-    ? areaTerrainHeights({
-        on: true,
-        terrain,
-        plan: plannedOk,
-        blocks: cut,
-        follow,
-        ...heightsFrom(),
-        reliefRoute,
-      })
-    : null
-  const blocks = withReliefTimes(cut, terrainResult, {
-    speed,
-    waypointStops: params.waypointStops,
-    lineChangeS,
-  })
+    terrainResult,
+    blocks,
+  } = flown && !disabled.size
+    ? flown
+    : flightsOnDivision(context, { division, disabled, blockLengthM })
   // as estatísticas de rota de uma missão dividida são a soma dos voos, sem
   // os troços entre blocos (areaRouteStats), como no App
   const planOk = plannedOk
@@ -384,6 +284,8 @@ export function planMissionFromProject(
     photoMode,
     mosaic,
     tileSide,
+    // a folga por voo que a divisão aplicou sozinha (#228)
+    autoSlack,
     blockLengthM,
     activeCells,
     plan,

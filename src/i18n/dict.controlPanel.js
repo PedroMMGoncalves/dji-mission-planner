@@ -853,8 +853,12 @@ export default {
   'cp.split.maxSide': { pt: 'Lado máx. (VLOS)', en: 'Max. side (VLOS)' },
   'cp.split.slackPct': { pt: 'Folga por voo', en: 'Slack per flight' },
   'cp.split.slackPctHelp': {
-    pt: 'Os blocos medem-se em planta, com uma base num canto do bloco. As subidas do relevo e uma base mais longe gastam mais: esta folga fica livre em cada voo. Quando um voo não cabe, o aviso do preflight propõe a folga que chega.',
-    en: 'Blocks are sized on flat ground, with a base at a corner of the block. Climbs and a base further away take longer: this slack stays free in every flight. When a flight does not fit, the preflight warning proposes the slack that is enough.',
+    pt: 'Os blocos medem-se em planta, com uma base num canto do bloco. As subidas do relevo e uma base mais longe gastam mais: esta folga fica livre em cada voo. É um mínimo: se um voo não couber, a divisão aumenta-a sozinha, até 30 %, e o cartão diz a que aplicou.',
+    en: 'Blocks are sized on flat ground, with a base at a corner of the block. Climbs and a base further away take longer: this slack stays free in every flight. It is a minimum: if a flight does not fit, the split raises it by itself, up to 30 %, and the card shows the value applied.',
+  },
+  'cp.split.autoSlack': {
+    pt: 'Folga aplicada: {pct} % por voo (automática). Com {asked} %, a deslocação à base ou o relevo faziam passar voos do tempo útil. Voos na divisão: {n}; com {asked} %, {before}.',
+    en: 'Slack applied: {pct} % per flight (automatic). With {asked} %, transit to the base or relief put flights over the usable time. Flights in the split: {n}; with {asked} %, {before}.',
   },
   'cp.split.squareBlocks': { pt: 'Blocos quadrados de', en: 'Square blocks of' },
   'cp.split.rectBlocks': { pt: 'Blocos rectangulares de', en: 'Rectangular blocks of' },
@@ -863,8 +867,8 @@ export default {
     en: '(along the lines × across them)',
   },
   'cp.split.batteryHelp': {
-    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e os blocos cortam-se para cada voo caber no alcance visual: se algum não couber, o cartão di-lo. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Mover uma base não muda os blocos.',
-    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and the blocks are cut for each flight to fit within visual range: if one does not fit, this card says so. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. Moving a base does not change the blocks.',
+    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e os blocos cortam-se para cada voo caber no alcance visual: se algum não couber, o cartão di-lo. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Se um voo não couber no tempo útil com a base onde está, ou com o relevo, a divisão deixa mais folga em cada voo e di-lo: mover uma base pode então mudar os blocos.',
+    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and the blocks are cut for each flight to fit within visual range: if one does not fit, this card says so. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. If a flight does not fit in the usable time with the base where it is, or with the relief, the split leaves more slack in each flight and says so: moving a base can then change the blocks.',
   },
   'cp.split.batteryUse': {
     pt: ', dimensionados para {min} min úteis por voo',
