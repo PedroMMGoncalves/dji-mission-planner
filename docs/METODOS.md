@@ -721,7 +721,8 @@ inteiro do pior ponto da zona.
   mesma área em poucos voos à vista, e é para elas que o aviso manda.
 - *O que não cabe diz-se (`flightsOutOfSight`).* O cartão da divisão e o
   preflight medem os voos tal como ficaram contra `alcance − raio da zona`, sem
-  o mínimo de 150 m a que a divisão ainda corta. Com 200 m de alcance e 100 m de
+  o mínimo de 150 m a que a divisão ainda corta. O voo só com a figura de
+  calibração mede-se à parte, do centro dela (§14.1). Com 200 m de alcance e 100 m de
   zona só se vê até 100 m do centro do voo: o aviso diz a que raio a zona tem de
   descer, se isso chegar e ficar em 10 m ou mais (`zoneRemedyM`); senão, manda
   dividir.
@@ -2635,7 +2636,16 @@ de cada voo nem a sobreposição. Verificações novas:
   além do alcance visual (bloqueio). O ponto larga-se ao limpar, desenhar
   ou importar uma área.
 - `mag-cal-alone`: a figura de calibração não cabe num voo com nenhuma linha
-  e faz um voo só seu. Aviso.
+  (em «Linhas», com as do primeiro voo) e faz um voo só seu. Aviso.
+- `mag-cal-stand` e `mag-cal-stand-base`: no voo só com a figura, o piloto fica
+  no ponto de calibração; com bases, diz também em que zona a aeronave descola
+  (#229). Nota.
+- `mag-cal-vlos`: o alcance visual é menor do que o raio da figura, que não se vê
+  inteira nem do seu centro. Aviso.
+- `block-vlos-zone`: um voo maior do que o alcance deixa com a zona de descolagem
+  pedida, que se vê inteiro da sua base só porque o relevo reduziu a zona dela
+  (#229). Aviso: 426 m de raio, para os 400 que 500 m de alcance e 100 m de zona
+  deixam, cabem numa zona reduzida a 20 m, e o preflight calava-se.
 - `nofly-curve`: só a curva coordenada entra na zona, com os waypoints fora
   dela (`curvedRoute`: uma parábola tangente aos dois troços, à distância do
   amortecimento). Bloqueio.
@@ -2979,15 +2989,34 @@ com as primeiras linhas da primeira faixa, voa-se primeiro a que tem linhas
 mais perto do ponto, a começar por esse lado (`withFigure`). Se não cabe com
 nenhuma, a figura faz um voo só seu, o primeiro (`calibrationOnly`): o preflight
 avisa (`mag-cal-alone`), a lista dos voos diz «calibração» e o ficheiro acaba em
-`-cal` (#231). O ponto é o que o operador marcou, e não se muda. Com seguimento de
-terreno os seus pontos sobem a diferença entre a altura de calibração e a
-do levantamento, e a descida reparte-se por toda a ligação até à primeira
-linha (#144). Se a ligação for curta para a descida máxima da aeronave (com
-10 % de folga), a descida começa nos últimos lados da figura (#155). A altura
-pedida é a máxima sobre o relevo: a figura fica entre ela e a do
-levantamento. Para os outros dias de campo exporta-se a figura sozinha
-(`buildCalibrationExport`): os voos do levantamento não mudam. A manobra dá os quatro rumos e as inclinações das curvas nos
-dois sentidos; não dá inclinações comandadas, que o WPML não tem.
+`-cal` (#231). O ponto é o que o operador marcou, e não se muda.
+
+Por «Linhas» (#229) corta-se com a figura no primeiro voo. Se esse voo passar do
+raio que se vê (`flightRadiusFor`, 1 m de folga) e for menor sem a figura
+(`figureTooFar`, `src/mission/calibrationFlight.js`), ela faz também um voo só seu,
+o primeiro, e os outros são os do plano sem ela, com os mesmos cortes e o mesmo
+controlo. Com o ponto entre as linhas, tirar a figura não encurtava o voo, e fica
+tudo como estava. Exemplo: 600 × 2000 m com linhas a 50 m, 35 min úteis e 500 m de
+alcance, o ponto 500 m a oeste e 300 m a sul do canto: o primeiro voo tinha 766 m
+de raio para 400; ficam a figura (160 m) e os quatro voos do plano sem ela. Em
+«Área» e sem divisão a figura fica no primeiro voo, e o preflight avisa.
+
+O alcance do voo só com a figura mede-se do centro dela, que é o ponto de
+calibração (`calibrationReachM`), sem descontar a zona de descolagem nem contar a
+distância à base: o piloto fica ali. Com lados de 150 m são 160 m. O preflight
+di-lo (`mag-cal-stand`; com bases, `mag-cal-stand-base`), e avisa se o alcance for
+menor do que isso (`mag-cal-vlos`). Um voo com a figura e linhas segue a regra de
+todos. A deslocação e as alturas continuam a ser as da base do voo, se a houver: a
+aeronave descola lá. As bacias de visão também partem da base.
+
+Com seguimento de terreno os pontos da figura sobem a diferença entre a altura de
+calibração e a do levantamento, e a descida reparte-se por toda a ligação até à
+primeira linha (#144). Se a ligação for curta para a descida máxima da aeronave (com
+10 % de folga), a descida começa nos últimos lados da figura (#155). A altura pedida
+é a máxima sobre o relevo: a figura fica entre ela e a do levantamento. Para os
+outros dias de campo exporta-se a figura sozinha (`buildCalibrationExport`): os voos
+do levantamento não mudam. A manobra dá os quatro rumos e as inclinações das curvas
+nos dois sentidos; não dá inclinações comandadas, que o WPML não tem.
 
 **Linhas nos dois sentidos (#147).** Opcional (`withReciprocal`): a segunda
 e a terceira linhas do primeiro voo voam-se primeiro ao contrário, depois da

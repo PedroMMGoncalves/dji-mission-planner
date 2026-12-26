@@ -304,6 +304,7 @@ export function splitIntoBlocks(plan, options) {
   // dois sentidos vão com as normais, que são as três primeiras: ou cabem
   // todas com a figura, ou ficam todas no voo a seguir
   const figure = plan.calFigure ?? calSet.size
+  const figureSet = new Set(plan.lines.slice(0, figure))
   const alone =
     exact && figure > 0 && figure < calSet.size && tooWide(plan.lines.slice(0, calSet.size + 3))
   plan.lines.forEach((seg, li) => {
@@ -494,8 +495,9 @@ export function splitIntoBlocks(plan, options) {
       ...(clipped ? { clipped: true } : {}),
       // o voo que leva a manobra de calibração voa-se primeiro (#105)
       ...(i === 0 && b.lines.some((s) => calSet.has(s)) ? { calibration: true } : {}),
-      // só com a figura, sem linhas: o cartão e o nome do ficheiro dizem-no (#231)
-      ...(calSet.size > 0 && b.lines.every((s) => calSet.has(s)) ? { calibrationOnly: true } : {}),
+      // só com a figura, sem linhas (nem as de sentido contrário): o cartão e o nome do
+      // ficheiro dizem-no (#231), e o alcance mede-se do centro dela (#229)
+      ...(figure > 0 && b.lines.every((s) => figureSet.has(s)) ? { calibrationOnly: true } : {}),
     }
   })
 }

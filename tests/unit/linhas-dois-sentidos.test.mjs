@@ -46,13 +46,17 @@ const table = (m) => lineTable(m.planOk, { blocks: m.blocks, overshootM: m.param
 describe('linhas nos dois sentidos', () => {
   for (const mode of ['none', 'lines', 'blocks'])
     for (const withCal of [false, true])
-      it(`${mode}${withCal ? ', com calibração' : ''}: duas, no primeiro voo, e a linha inversa também se voa`, () => {
+      it(`${mode}${withCal ? ', com calibração' : ''}: duas, no primeiro voo do levantamento, e a linha inversa também se voa`, () => {
         const m = survey(mode, withCal ? cal : {})
         const rows = table(m)
         const back = rows.filter((r) => r.type === 'reciprocal')
         expect(back).toHaveLength(2)
+        // a figura fica a 300 m do canto: por linhas leva o voo para fora do alcance
+        // visual e faz um voo só seu (#229); em blocos a faixa mais perto leva-a
+        const survey1 = rows.find((r) => r.type !== 'calibration').flight
+        expect(rows[0].flight === survey1).toBe(!(withCal && mode === 'lines'))
         for (const r of back) {
-          expect(r.flight).toBe(rows[0].flight)
+          expect(r.flight).toBe(survey1)
           const same = rows.filter((x) => x.type === 'line' && x.planLine === r.planLine)
           expect(same).toHaveLength(1)
           // os mesmos extremos, trocados

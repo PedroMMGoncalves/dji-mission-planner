@@ -27,8 +27,9 @@ const radiusOf = (points) => enclosingRadius(convexHull(points))
 /**
  * Os voos que não cabem no alcance visual, tal como ficaram: a medida da divisão
  * (flightRadiusFor), sem o mínimo a que ela ainda corta. O cartão da divisão e
- * o preflight dizem-no com a mesma conta.
- * @param {Array<{id?: number, waypoints: number[][]}>|null|undefined} flights
+ * o preflight dizem-no com a mesma conta. O voo só com a figura de calibração não
+ * entra: vê-se do ponto de calibração (calibrationReachM, #229).
+ * @param {Array<{id?: number, waypoints: number[][], calibrationOnly?: boolean}>|null|undefined} flights
  * @param {{vlosM?: number|null, zoneRadiusM?: number}} equipment
  * @returns {{n: number, total: number, index: number, worstM: number, allowedM: number}|null}
  *   quantos, o pior deles (`index` e o seu raio) e o raio que podia ter; null se
@@ -39,7 +40,7 @@ export function flightsOutOfSight(flights, { vlosM = null, zoneRadiusM = DEFAULT
   const allowedM = Math.max(0, vlosM - zoneRadiusM)
   const out = { n: 0, total: flights.length, index: 0, worstM: 0, allowedM }
   flights.forEach((f, index) => {
-    if (!f.waypoints?.length) return
+    if (!f.waypoints?.length || f.calibrationOnly) return
     const m = radiusOf(f.waypoints)
     // (1 m de folga: a mensagem é ao metro)
     if (m <= allowedM + OUT_OF_SIGHT_TOL_M) return

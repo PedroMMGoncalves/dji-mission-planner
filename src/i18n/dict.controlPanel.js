@@ -743,8 +743,8 @@ export default {
     en: 'Calibration flight',
   },
   'cp.mag.calHint': {
-    pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Escolha no mapa um ponto onde o campo varie pouco.',
-    en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight. Fly it once per field day, and again if the sensor is remounted. Pick on the map a point where the field varies little.',
+    pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo; longe das linhas, por «Linhas» ou por «Blocos», é um voo só seu. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Escolha no mapa um ponto onde o campo varie pouco.',
+    en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight; far from the lines, split by “Lines” or “Blocks”, it is a flight of its own. Fly it once per field day, and again if the sensor is remounted. Pick on the map a point where the field varies little.',
   },
   'cp.mag.calExport': {
     pt: 'Exportar só o voo de calibração (KMZ)',

@@ -8,6 +8,7 @@
  */
 import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
+import { calibrationReachM } from './calibrationFlight.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
 import { selfTransitM } from '../utils/geo.js'
@@ -307,6 +308,7 @@ function vlosNoBaseItems(c, plan, blocks) {
     ? blocks.map((b) => ({
         flight: c.blockFlightLabels?.[b.id] ?? String(b.id),
         waypoints: b.waypoints,
+        calibrationOnly: b.calibrationOnly,
       }))
     : [{ flight: '1', waypoints: plan.waypoints }]
   const zoneRadiusM = c.zoneRadiusM ?? DEFAULT_ZONE_RADIUS_M
@@ -324,6 +326,50 @@ function vlosNoBaseItems(c, plan, blocks) {
       zone: Math.round(zoneRadiusM),
       min: MIN_FLIGHT_RADIUS_M,
       need: zoneM,
+    }),
+  ]
+}
+
+/**
+ * O voo só com a figura de calibração (#229): o piloto fica no ponto de
+ * calibração, e é de lá que o alcance se mede, sem a zona de descolagem. Nota com
+ * o sítio onde ficar; aviso se nem de lá a figura se vê inteira. Com bases, a nota
+ * diz de onde descolar: as alturas do ficheiro contam da zona da base.
+ */
+function calibrationSightItems(c, blocks) {
+  if (!(c.vlosM > 0)) return []
+  return (blocks ?? [])
+    .filter((b) => b.calibrationOnly)
+    .map((b) => {
+      const reachM = calibrationReachM(b)
+      const r = Math.round(reachM)
+      if (reachM > c.vlosM) return item('warn', 'mag-cal-vlos', { r, vlos: Math.round(c.vlosM) })
+      const base = c.baseLayout?.byBlock?.[b.id]?.baseLabel
+      return base
+        ? item('info', 'mag-cal-stand-base', { r, base })
+        : item('info', 'mag-cal-stand', { r })
+    })
+}
+
+/**
+ * Um voo maior do que o alcance menos a zona PEDIDA, que se vê inteiro da base só
+ * porque o relevo reduziu a zona dela (#229): cabe, mas o piloto não se pode
+ * afastar da base. É a medida com que a divisão corta e o cartão avisa.
+ */
+function reducedZoneSight(c, e, b, L) {
+  const base = L.bases.find((x) => x.id === e.baseId)
+  if (!b || b.calibrationOnly || !base?.zone?.reduced) return []
+  const out = flightsOutOfSight([b], { vlosM: c.vlosM, zoneRadiusM: base.requestedRadiusM })
+  if (!out) return []
+  return [
+    item('warn', 'block-vlos-zone', {
+      flight: e.flightLabel,
+      id: b.id,
+      base: e.baseLabel,
+      m: Math.round(e.worstVlosM),
+      vlos: Math.round(c.vlosM),
+      r: Math.round(base.radiusM),
+      req: Math.round(base.requestedRadiusM),
     }),
   ]
 }
@@ -470,7 +516,10 @@ function blockBaseItems(c, usable) {
       continue
     }
     const base = e.baseLabel
-    if (!e.withinVlos && Number.isFinite(e.worstVlosM))
+    const b = blocks.find((x) => x.id === id)
+    if (e.withinVlos) out.push(...reducedZoneSight(c, e, b, L))
+    // (o voo só com a figura de calibração tem o seu aviso, mag-cal-vlos)
+    else if (!e.calibrationOnly && Number.isFinite(e.worstVlosM))
       out.push(
         item('warn', 'block-vlos', {
           ...who,
@@ -479,7 +528,6 @@ function blockBaseItems(c, usable) {
           vlos: Math.round(c.vlosM ?? 0),
         }),
       )
-    const b = blocks.find((x) => x.id === id)
     if (usable != null && b) {
       const transitMin = (e.transitS ?? 0) / 60
       const min = ((b.timeS ?? 0) + offRouteS(c, e.transitS ?? 0)) / 60
@@ -741,6 +789,7 @@ export function preflightArea(c) {
   out.push(...transitItems(c))
   out.push(...noBaseItems(c))
   out.push(...vlosNoBaseItems(c, plan, blocks))
+  out.push(...calibrationSightItems(c, blocks))
   out.push(...openCategoryItems(c))
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))
