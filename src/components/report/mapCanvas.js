@@ -1,0 +1,463 @@
+// Relatório da missão: o mapa estático composto em <canvas> (mosaico de satélite e geometria).
+import { M_PER_DEG_LAT, metersPerDegLon } from '../../utils/units.js'
+import { inkOn } from '../PreflightBar.jsx'
+
+/* ------------------- Mapa: constantes e projecção ------------------- */
+
+export const CANVAS_W = 1200
+export const CANVAS_H = 800
+const TILE_SIZE = 256
+const MAX_ZOOM = 19
+const MIN_SPAN_PX = 1000 // resolução mínima pedida no lado maior da bbox
+const BBOX_PAD = 0.125 // 12,5% por lado → ~25% de margem total
+const MAX_TILES = 160 // trava contra mosaicos enormes
+const TILE_TIMEOUT_MS = 9000
+const MERCATOR_MAX_LAT = 85.05112878
+
+/** Paleta dos blocos — igual à do mapa principal (ver MapView.jsx). */
+const BLOCK_COLORS = [
+  '#22d3ee',
+  '#a3e635',
+  '#f472b6',
+  '#fbbf24',
+  '#c084fc',
+  '#34d399',
+  '#fb923c',
+  '#60a5fa',
+]
+
+export const LINE_COLOR = '#22d3ee'
+export const BASE_COLOR = '#f59e0b'
+export const GCP_COLOR = '#facc15'
+const HALO = 'rgba(2, 6, 23, 0.72)'
+// o fundo dos rótulos dos voos e o contorno dos pinos (os da legenda e do desenho)
+export const BADGE_BG = '#111A2D'
+const PIN_RING = 'rgba(10, 15, 28, 0.6)'
+
+const tileUrl = (z, x, y) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
+
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v)
+
+/**
+ * Web Mercator: lon/lat → píxel global do mosaico do zoom `z`.
+ * Origem no canto noroeste do mundo; o mosaico tem 2^z × TILE_SIZE píxeis de
+ * lado (mesma fórmula de lonLatToPixel em src/utils/terrain.js).
+ */
+function lonLatToPixel(lon, lat, z) {
+  const scale = 2 ** z * TILE_SIZE
+  const latRad = (clamp(lat, -MERCATOR_MAX_LAT, MERCATOR_MAX_LAT) * Math.PI) / 180
+  const y = (1 - Math.asinh(Math.tan(latRad)) / Math.PI) / 2
+  return { x: ((lon + 180) / 360) * scale, y: y * scale }
+}
+
+/** Bounding box do anel com margem relativa. */
+function paddedBBox(ring) {
+  let minLon = Infinity
+  let maxLon = -Infinity
+  let minLat = Infinity
+  let maxLat = -Infinity
+  for (const p of ring) {
+    if (!Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue
+    if (p[0] < minLon) minLon = p[0]
+    if (p[0] > maxLon) maxLon = p[0]
+    if (p[1] < minLat) minLat = p[1]
+    if (p[1] > maxLat) maxLat = p[1]
+  }
+  if (!Number.isFinite(minLon) || !Number.isFinite(minLat)) return null
+  const dLon = Math.max(maxLon - minLon, 1e-4)
+  const dLat = Math.max(maxLat - minLat, 1e-4)
+  return {
+    minLon: minLon - dLon * BBOX_PAD,
+    maxLon: maxLon + dLon * BBOX_PAD,
+    minLat: minLat - dLat * BBOX_PAD,
+    maxLat: maxLat + dLat * BBOX_PAD,
+  }
+}
+
+/** Menor zoom em que o lado maior da bbox atinge MIN_SPAN_PX (máx. MAX_ZOOM). */
+function pickZoom(bbox) {
+  for (let z = 1; z < MAX_ZOOM; z++) {
+    const nw = lonLatToPixel(bbox.minLon, bbox.maxLat, z)
+    const se = lonLatToPixel(bbox.maxLon, bbox.minLat, z)
+    if (Math.max(se.x - nw.x, se.y - nw.y) >= MIN_SPAN_PX) return z
+  }
+  return MAX_ZOOM
+}
+
+/**
+ * Vista do mapa: zoom, escala e função de projecção lon/lat → píxel do canvas.
+ * A bbox é ajustada ao canvas preservando a proporção (letterbox centrado).
+ */
+export function buildView(ring) {
+  if (!ring || ring.length < 3) return null
+  const bbox = paddedBBox(ring)
+  if (!bbox) return null
+
+  let z = pickZoom(bbox)
+  let view = null
+  // reduz o zoom enquanto o mosaico exigir demasiados tiles
+  for (; z >= 1; z--) {
+    const nw = lonLatToPixel(bbox.minLon, bbox.maxLat, z)
+    const se = lonLatToPixel(bbox.maxLon, bbox.minLat, z)
+    const w = se.x - nw.x
+    const h = se.y - nw.y
+    if (!(w > 0) || !(h > 0)) return null
+
+    const scale = Math.min(CANVAS_W / w, CANVAS_H / h)
+    const offX = (CANVAS_W - w * scale) / 2 - nw.x * scale
+    const offY = (CANVAS_H - h * scale) / 2 - nw.y * scale
+
+    const n = 2 ** z
+    const x0 = clamp(Math.floor(-offX / scale / TILE_SIZE), 0, n - 1)
+    const x1 = clamp(Math.floor((CANVAS_W - offX) / scale / TILE_SIZE), 0, n - 1)
+    const y0 = clamp(Math.floor(-offY / scale / TILE_SIZE), 0, n - 1)
+    const y1 = clamp(Math.floor((CANVAS_H - offY) / scale / TILE_SIZE), 0, n - 1)
+
+    view = {
+      z,
+      scale,
+      offX,
+      offY,
+      tiles: { x0, x1, y0, y1 },
+      project: (pt) => {
+        const p = lonLatToPixel(pt[0], pt[1], z)
+        return [p.x * scale + offX, p.y * scale + offY]
+      },
+    }
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) <= MAX_TILES) break
+  }
+  return view
+}
+
+/* ---------------------- Carregamento dos tiles ---------------------- */
+
+/**
+ * Carrega uma imagem com CORS. Resolve sempre (com a imagem ou com null),
+ * para que uma falha de rede/CORS nunca quebre o relatório. `pending`
+ * recolhe as imagens em curso para permitir cancelamento no cleanup.
+ */
+function loadTile(url, pending) {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      img.onload = null
+      img.onerror = null
+      pending.delete(img)
+      resolve(value)
+    }
+    const timer = setTimeout(() => {
+      img.src = ''
+      finish(null)
+    }, TILE_TIMEOUT_MS)
+    img.onload = () => finish(img)
+    img.onerror = () => finish(null)
+    pending.add(img)
+    img.src = url
+  })
+}
+
+export function loadTiles(view, pending) {
+  const { z, tiles } = view
+  const jobs = []
+  for (let x = tiles.x0; x <= tiles.x1; x++) {
+    for (let y = tiles.y0; y <= tiles.y1; y++) {
+      jobs.push(loadTile(tileUrl(z, x, y), pending).then((img) => (img ? { img, x, y } : null)))
+    }
+  }
+  return Promise.all(jobs).then((r) => r.filter(Boolean))
+}
+
+/* -------------------------- Desenho no canvas -------------------------- */
+
+/** Fundo neutro com grelha — usado quando não há tiles disponíveis. */
+export function drawFallback(ctx) {
+  ctx.save()
+  ctx.fillStyle = '#64748b'
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (let x = 0; x <= CANVAS_W; x += 60) {
+    ctx.moveTo(x + 0.5, 0)
+    ctx.lineTo(x + 0.5, CANVAS_H)
+  }
+  for (let y = 0; y <= CANVAS_H; y += 60) {
+    ctx.moveTo(0, y + 0.5)
+    ctx.lineTo(CANVAS_W, y + 0.5)
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** Mosaico de tiles, alinhado ao píxel para não deixar costuras. */
+export function drawTiles(ctx, view, tiles) {
+  const { scale, offX, offY } = view
+  ctx.save()
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  for (const { img, x, y } of tiles) {
+    const px0 = Math.floor(x * TILE_SIZE * scale + offX)
+    const px1 = Math.ceil((x + 1) * TILE_SIZE * scale + offX)
+    const py0 = Math.floor(y * TILE_SIZE * scale + offY)
+    const py1 = Math.ceil((y + 1) * TILE_SIZE * scale + offY)
+    try {
+      ctx.drawImage(img, px0, py0, px1 - px0, py1 - py0)
+    } catch {
+      /* imagem inutilizável — ignorar este tile */
+    }
+  }
+  ctx.restore()
+}
+
+function tracePath(ctx, points, view, close) {
+  ctx.beginPath()
+  points.forEach((pt, i) => {
+    const [x, y] = view.project(pt)
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  })
+  if (close) ctx.closePath()
+}
+
+/** Texto com halo escuro, para se ler sobre qualquer fundo. */
+function labelText(ctx, text, x, y, color, size = 13, align = 'left') {
+  ctx.save()
+  ctx.font = `bold ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`
+  ctx.textAlign = align
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 3.5
+  ctx.strokeStyle = HALO
+  ctx.strokeText(text, x, y)
+  ctx.fillStyle = color
+  ctx.fillText(text, x, y)
+  ctx.restore()
+}
+
+export function drawArea(ctx, view, ring) {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  tracePath(ctx, ring, view, true)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'
+  ctx.fill()
+  ctx.strokeStyle = HALO
+  ctx.lineWidth = 7
+  ctx.stroke()
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 3
+  ctx.stroke()
+  ctx.restore()
+}
+
+export function drawFlightLines(ctx, view, groups) {
+  ctx.save()
+  ctx.lineCap = 'round'
+
+  // halo comum, por baixo de todas as faixas
+  ctx.strokeStyle = HALO
+  ctx.lineWidth = 4.5
+  ctx.beginPath()
+  for (const g of groups) {
+    for (const seg of g.lines) {
+      const a = view.project(seg[0])
+      const b = view.project(seg[1])
+      ctx.moveTo(a[0], a[1])
+      ctx.lineTo(b[0], b[1])
+    }
+  }
+  ctx.stroke()
+
+  // faixas, uma cor por bloco
+  for (const g of groups) {
+    ctx.strokeStyle = g.color
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    for (const seg of g.lines) {
+      const a = view.project(seg[0])
+      const b = view.project(seg[1])
+      ctx.moveTo(a[0], a[1])
+      ctx.lineTo(b[0], b[1])
+    }
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** Caminho de um rectângulo de cantos redondos. */
+function roundedRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + rr, y)
+  ctx.lineTo(x + w - rr, y)
+  ctx.arcTo(x + w, y, x + w, y + rr, rr)
+  ctx.lineTo(x + w, y + h - rr)
+  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr)
+  ctx.lineTo(x + rr, y + h)
+  ctx.arcTo(x, y + h, x, y + h - rr, rr)
+  ctx.lineTo(x, y + rr)
+  ctx.arcTo(x, y, x + rr, y, rr)
+  ctx.closePath()
+}
+
+/**
+ * O rótulo do voo («A-1», o mesmo do mapa do planeador e das fichas) numa
+ * pastilha escura com o contorno na cor do bloco, no meio da primeira faixa
+ * do bloco — como na legenda do relatório.
+ */
+export function drawBlockBadges(ctx, view, groups) {
+  if (groups.length < 2) return
+  ctx.save()
+  ctx.font = 'bold 16px system-ui, -apple-system, "Segoe UI", sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  for (const g of groups) {
+    const first = g.lines[0]
+    if (!first) continue
+    const mid = [(first[0][0] + first[1][0]) / 2, (first[0][1] + first[1][1]) / 2]
+    const [x, y] = view.project(mid)
+    const w = Math.max(32, ctx.measureText(g.label).width + 22)
+    const h = 32
+    roundedRect(ctx, x - w / 2, y - h / 2, w, h, h / 2)
+    ctx.fillStyle = BADGE_BG
+    ctx.fill()
+    ctx.strokeStyle = g.color
+    ctx.lineWidth = 3
+    ctx.stroke()
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(g.label, x, y + 0.5)
+  }
+  ctx.restore()
+}
+
+/**
+ * Uma base como o pino do mapa do planeador: círculo na cor da base com a
+ * letra na tinta que se lê sobre ela, anel branco e contorno escuro (ver
+ * .base-pin em index.css).
+ */
+export function drawBase(ctx, view, base) {
+  const [x, y] = view.project(base.point)
+  const color = base.color || BASE_COLOR
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, 19, 0, Math.PI * 2)
+  ctx.fillStyle = PIN_RING
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(x, y, 17, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(x, y, 14.5, 0, Math.PI * 2)
+  ctx.fillStyle = color
+  ctx.fill()
+  if (base.label) {
+    ctx.font = 'bold 15px system-ui, -apple-system, "Segoe UI", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = inkOn(color)
+    ctx.fillText(String(base.label), x, y + 0.5)
+  }
+  ctx.restore()
+}
+
+/** Alvo GCP: quadrado xadrez amarelo/preto com o identificador ao lado. */
+export function drawGcps(ctx, view, gcps) {
+  const S = 12 // lado do alvo
+  const H = S / 2
+  ctx.save()
+  for (const g of gcps) {
+    const pt = g?.point
+    if (!Array.isArray(pt) || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) continue
+    const [x, y] = view.project(pt)
+    const left = x - H
+    const top = y - H
+    ctx.fillStyle = '#0f172a'
+    ctx.fillRect(left, top, S, S)
+    ctx.fillStyle = GCP_COLOR
+    ctx.fillRect(left, top, H, H)
+    ctx.fillRect(x, y, H, H)
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 1
+    ctx.strokeRect(left - 0.5, top - 0.5, S + 1, S + 1)
+    if (g.id != null && g.id !== '') {
+      labelText(ctx, String(g.id), x + H + 4, y, GCP_COLOR, 12, 'left')
+    }
+  }
+  ctx.restore()
+}
+
+/* ------------------------ Blocos ↔ faixas de voo ------------------------ */
+
+/** Comprimento aproximado de um segmento [lon,lat] → [lon,lat], em metros. */
+function segLengthM(seg) {
+  const [a, b] = seg
+  const dx = (b[0] - a[0]) * metersPerDegLon((a[1] + b[1]) / 2)
+  const dy = (b[1] - a[1]) * M_PER_DEG_LAT
+  return Math.hypot(dx, dy)
+}
+
+const blockColor = (id, idx) =>
+  BLOCK_COLORS[
+    (((Number.isFinite(id) ? id - 1 : idx) % BLOCK_COLORS.length) + BLOCK_COLORS.length) %
+      BLOCK_COLORS.length
+  ]
+
+/**
+ * O rótulo e a cor de um bloco, como no mapa do planeador (MapView): o
+ * rótulo do voo de layoutBlocks («A-1»; sem bases, o número) e, com bases,
+ * a cor da base do bloco; sem elas, uma cor por bloco. O relatório dava
+ * três nomes ao mesmo voo (1, B01 e A-1) e a mesma cor laranja a todas as
+ * bases.
+ */
+export const flightLabelOf = (byBlock, id) => String(byBlock?.[id]?.flightLabel || id)
+export const flightColorOf = (byBlock, id, idx) => byBlock?.[id]?.color ?? blockColor(id, idx)
+
+/**
+ * Agrupa as faixas por bloco para colorir o mapa, com o rótulo e a cor do
+ * planeador (`byBlock`, de layoutBlocks).
+ *
+ * Se os blocos trouxerem as suas próprias faixas (`block.lines`), usa-as
+ * directamente. Caso contrário reparte a lista global — que vem na mesma ordem
+ * de voo em serpentina usada por splitIntoBlocks — pelo comprimento acumulado
+ * de cada bloco (`lengthM`), o que reproduz exactamente a partição original.
+ */
+export function groupLinesByBlock(lines, blocks, byBlock = null) {
+  const segs = Array.isArray(lines) ? lines.filter((s) => Array.isArray(s) && s.length >= 2) : []
+  if (segs.length === 0) return []
+  if (!Array.isArray(blocks) || blocks.length === 0) {
+    return [{ id: 1, label: '1', color: LINE_COLOR, lines: segs }]
+  }
+  const groupOf = (b, i) => {
+    const id = b.id ?? i + 1
+    return { id, label: flightLabelOf(byBlock, id), color: flightColorOf(byBlock, b.id, i) }
+  }
+
+  if (blocks.every((b) => Array.isArray(b?.lines) && b.lines.length > 0)) {
+    return blocks.map((b, i) => ({ ...groupOf(b, i), lines: b.lines }))
+  }
+
+  const groups = []
+  let idx = 0
+  let acc = 0
+  let cur = { ...groupOf(blocks[0], 0), lines: [] }
+  for (const seg of segs) {
+    const len = segLengthM(seg)
+    const budget = Number.isFinite(blocks[idx]?.lengthM) ? blocks[idx].lengthM : Infinity
+    if (cur.lines.length > 0 && idx < blocks.length - 1 && acc + len / 2 > budget) {
+      groups.push(cur)
+      idx += 1
+      acc = 0
+      cur = { ...groupOf(blocks[idx], idx), lines: [] }
+    }
+    cur.lines.push(seg)
+    acc += len
+  }
+  groups.push(cur)
+  return groups
+}
