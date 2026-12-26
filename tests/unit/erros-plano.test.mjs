@@ -4,7 +4,7 @@
  * preencher nem o código em bruto, no painel e dentro da frase do preflight.
  * Os códigos lêem-se do código-fonte: um erro novo sem texto falha aqui.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { translate } from '../../src/i18n.jsx'
 import { DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
@@ -17,9 +17,13 @@ const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'ut
 const codesIn = (src) => [...new Set([...src.matchAll(/error: '([a-z-]+)'/g)].map((m) => m[1]))]
 
 const circular = read('utils/circular.js')
+// os módulos de geo.js
+const geo = readdirSync(new URL('../../src/utils/geo/', import.meta.url))
+  .map((f) => read(`utils/geo/${f}`))
+  .join('\n')
 const CODES = {
   // (too-many-cells é das células, com o seu aviso próprio)
-  area: codesIn(read('utils/geo.js')).filter((c) => c !== 'too-many-cells'),
+  area: codesIn(geo).filter((c) => c !== 'too-many-cells'),
   corridor: codesIn(read('utils/corridor.js')),
   // os do seguimento de terreno, depois do plano, são de followErrorText
   circular: codesIn(circular.slice(0, circular.indexOf('export function applyCircularTerrain'))),
