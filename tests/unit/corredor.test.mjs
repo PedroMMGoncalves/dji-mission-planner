@@ -3,7 +3,7 @@
  * históricas fixam casos conhecidos; aqui o fast-check procura os que
  * ninguém escreveu — eixos tortos, desvios grandes, larguras estranhas.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import {
   generateCorridorPlan,

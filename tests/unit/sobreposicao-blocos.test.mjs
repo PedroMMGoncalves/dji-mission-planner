@@ -5,7 +5,7 @@
  * (src/utils/stripes.js). As faixas de blocos vizinhos são colineares (a
  * mesma grelha), e no mapa via-se só uma linha por cima da outra.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { sharedStretches } from '../../src/mission/blockOverlap.js'
 import { stripePolygons } from '../../src/utils/stripes.js'

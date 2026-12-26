@@ -6,7 +6,7 @@
  * o mínimo de vértices: 3 no polígono (useAreaGeometry), 2 numa linha
  * (useCorridorMission, useFaceMission).
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { finishDraft } from '../../src/mission/draft.js'
 

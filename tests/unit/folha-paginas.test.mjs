@@ -5,7 +5,7 @@
  * base com 20 voos imprimia-se em duas páginas cortadas a meio de um bloco,
  * com o rodapé a dizer «(1 de 1)».
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { paginateSheet } from '../../src/utils/sheetPages.js'
 

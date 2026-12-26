@@ -5,7 +5,7 @@
  * anterior, a bateria que falta noutro computador e o armazenamento que
  * recusa ou está cheio.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { AIRCRAFT, DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
 import {

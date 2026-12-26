@@ -1,7 +1,7 @@
 /**
  * Invariantes do seguimento de terreno e do disparo por intervalos.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { simplifyProfile, terrainFollowLines } from '../../src/utils/terrain.js'
 import { triggerRangesForLines } from '../../src/utils/geo.js'
