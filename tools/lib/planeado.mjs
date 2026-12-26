@@ -33,6 +33,8 @@ export function predictFromProject(json) {
     aglM: p.aglM,
     plan: p.planOk,
     planError: p.planError,
+    // o que mudou ao abrir um ficheiro antigo ou com valores inválidos
+    warnings: p.warnings,
     // blocos de voo (área, bateria ou mosaico) e o voo mais longo em fracção do tempo útil
     blocks: p.blocks,
     longestS: p.longestS,
@@ -130,6 +132,24 @@ const fmt = (v, unit) => {
   return unit ? `${n} ${unit}` : n
 }
 
+const WARNINGS = {
+  'division-dropped':
+    'versao anterior: abre com a divisao de agora, sem os blocos desligados nem as bases a mao que trazia',
+  'division-redone': 'versao anterior: abre com a divisao de agora',
+  'choices-unconfirmed': 'blocos desligados ou bases a mao por confirmar',
+  'values-corrected': 'valores invalidos corrigidos',
+}
+/** Um aviso da migracao (migrationWarnings) numa linha, com os campos corrigidos. */
+export const warningText = ({ code, fields = [] }) =>
+  [
+    WARNINGS[code] ?? code,
+    fields
+      .map(({ field, from, to }) => `${field}: ${JSON.stringify(from)} -> ${JSON.stringify(to)}`)
+      .join('; '),
+  ]
+    .filter(Boolean)
+    .join(': ')
+
 /** Relatório em Markdown. */
 export function renderMarkdown(pred, rows, sources) {
   const out = []
@@ -140,6 +160,7 @@ export function renderMarkdown(pred, rows, sources) {
     `- Plano: ${pred.aglM} m AGL, ${pred.speed} m/s, ${pred.params.frontOverlap}/${pred.params.sideOverlap} % de sobreposicao, gimbal ${pred.params.gimbalPitch} deg${pred.params.crosshatch ? ', dupla grelha' : ''}`,
   )
   if (pred.planError) out.push(`- Plano de area com erro: ${pred.planError}`)
+  for (const w of pred.warnings ?? []) out.push(`- Aviso ao abrir o projecto: ${warningText(w)}`)
   for (const s of sources) out.push(`- Fonte: ${s}`)
   out.push('')
   out.push('| Grandeza | Planeado | Medido | Desvio |')
