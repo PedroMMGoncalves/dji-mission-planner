@@ -147,15 +147,14 @@ describe('projectos de versões anteriores', () => {
     expect(p.plan.stats.lineCount).toBeGreaterThan(3)
   })
 
-  test('1.3.0: mosaico antigo com células desligadas fica para traduzir; pontos e buracos lidos', () => {
+  test('1.3.0: mosaico antigo com células desligadas abre com o de agora, e di-lo; pontos e buracos lidos', () => {
     const n = abrir('projecto-1.3.0.json')
     expect(n.drone).toMatchObject({ aircraftId: 'M4T', payloadId: 'M4T_WIDE' })
-    expect(n.legacyMosaic).toEqual({
-      disabled: new Set([2, 5]),
-      basePoint: [-7.9004, 38.5498],
-      tileOrientation: 15,
-    })
+    expect(n.divisionNote).toBe('dropped')
     expect(n.disabledTiles.size).toBe(0)
+    // um mosaico manual mantém a orientação guardada
+    expect(n.split).toMatchObject({ tileOrientation: 15, tileOrientationAuto: false })
+    expect(planMissionFromProject(n).warnings).toEqual([{ code: 'division-dropped' }])
     expect(n.split.mosaic).toBe(3)
     expect(n.holes).toHaveLength(1)
     expect(n.inspectPoints[0].id).toBe(1)
@@ -165,7 +164,7 @@ describe('projectos de versões anteriores', () => {
     expect(n.terrainFollow.enabled).toBe(true)
   })
 
-  test('1.4.2: valida contra o esquema publicado, lê-se inteiro e volta a escrever-se igual', () => {
+  test('1.4.2: valida contra o esquema publicado, lê-se com a divisão de agora e volta a escrever-se', () => {
     const raw = JSON.parse(ler('projecto-1.4.2.json').toString('utf8'))
     const schema = JSON.parse(
       readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
@@ -177,27 +176,19 @@ describe('projectos de versões anteriores', () => {
     expect(n.drone).toEqual({ aircraftId: 'M4T', payloadId: 'M4T_WIDE', rtk: true })
     expect(n.battery.usefulMin).toBe(24)
     expect(n.bases.map((b) => b.label)).toEqual(['A', 'B'])
-    expect(n.blockBase).toEqual({ 1: 'base-a', 3: 'base-b' })
-    expect(n.disabledTiles).toEqual(new Set([2]))
-    expect(n.legacyMosaic).toBeUndefined()
+    // os blocos de então não vêm no ficheiro: as escolhas não passam
+    expect(n.blockBase).toEqual({})
+    expect(n.disabledTiles.size).toBe(0)
+    expect(n.divisionNote).toBe('dropped')
     expect(n.demFile).toEqual({ label: 'mdt-pttm06.tif', surface: 'dtm' })
     expect(n.obstacleHeightM).toBe(12)
     expect(n.safety).toEqual(raw.safety)
     const outra = JSON.parse(
       JSON.stringify(serializeProject({ ...n, battery: raw.battery, cells: null })),
     )
-    for (const k of [
-      'ring',
-      'holes',
-      'bases',
-      'blockBase',
-      'disabledTiles',
-      'demFile',
-      'safety',
-      'params',
-      'split',
-    ])
+    for (const k of ['ring', 'holes', 'bases', 'demFile', 'safety', 'params'])
       expect(outra[k], k).toEqual(raw[k])
+    expect(outra.split).toEqual({ ...raw.split, mosaic: 3 })
     expect(validate(outra), JSON.stringify(validate.errors)).toBe(true)
     // e o plano sai: mosaico por bateria com duas bases
     const p = planMissionFromProject(n)

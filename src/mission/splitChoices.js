@@ -11,28 +11,27 @@
  * passar de disposição em disposição somava o erro de cada passagem. Só uma
  * escolha nova muda a disposição guardada.
  *
- * `key` null: escolhas de um projecto sem disposição gravada. Valem para a
- * primeira que aparecer, ou, com `by`, para a que a divisão desse modo tinha
- * quando se gravou (withChoiceLayouts); essas gravam-se com o projecto até então.
+ * `key` null: escolhas sem disposição, que valem tal e qual para a divisão de
+ * agora (planMissionFromProject com um projecto feito em memória). Um ficheiro
+ * que as traga assim perde-as ao abrir (projectMigration.js).
  * `confirm`: as escolhas vieram de um projecto que não dizia a que blocos se
  * referem, e o operador ainda as tem de confirmar. Lógica pura.
  */
 import { carryDisabled, carryOverCells, ringAreaM2, sameArea, shiftCell } from './cellCarryOver.js'
+import { isObject, isPoint, validRing } from './projectFields.js'
 
 /**
  * @typedef {object} ChoiceLayout
  * @property {string|null} key a disposição (blockLayoutKey)
  * @property {Array<import('./cellCarryOver.js').Cell>|null} cells
  * @property {number[][]|null} ring o contorno da área
- * @property {Record<string, ChoiceLayout>} [by] sem `key`: as células de então em
- *   cada modo em que a escolha pode ter sido feita ('tiles', 'battery')
  * @property {number} [missing] o que se escolheu em blocos que essa disposição não
  *   tem (dropUnknown): m² desligados, ou o número de bases à mão
  */
 
 /** @typedef {{backM2: number, takenM2: number}} OffGap */
 
-/** Sem disposição: vale a primeira que aparecer. */
+/** Sem disposição: valem as de agora. */
 export const NO_LAYOUT = Object.freeze({
   key: /** @type {string|null} */ (null),
   cells: null,
@@ -71,24 +70,6 @@ export function dropUnknown(st) {
 }
 
 /**
- * As escolhas sem disposição, na primeira divisão que aparece: a que esse modo
- * tinha quando se gravaram, se se soube refazer, e senão a de agora.
- * @template {ChoiceLayout} T
- * @param {T} st sem `key`
- * @param {string} mode o modo da divisão (split.mode)
- * @param {ChoiceLayout} now
- * @returns {T}
- */
-export function adoptLayout(st, mode, now) {
-  const { by, ...rest } = st
-  const { key, cells, ring } = by?.[mode] ?? now
-  const adopted = /** @type {T} */ ({ ...rest, key, cells, ring })
-  // num corte por linhas ficam: antes de o relevo chegar há voos a menos (manualFor
-  // conta as que faltam)
-  return mode === 'tiles' || mode === 'battery' ? dropUnknown(adopted) : adopted
-}
-
-/**
  * A disposição guardada a acompanhar a área, que se edita passo a passo: o
  * contorno passa a ser o de agora e, com a área deslocada inteira, as células
  * vão com ela. As células não se refazem. Devolve a mesma se não há nada a
@@ -99,14 +80,6 @@ export function adoptLayout(st, mode, now) {
  * @returns {T|null}
  */
 export function followArea(layout, ring) {
-  if (layout.key === null && layout.by && ring) {
-    // ainda por escolher: seguem a área todas as que podem vir a valer
-    const from = Object.entries(layout.by)
-    const to = from.map(([mode, l]) => [mode, followArea(l, ring)])
-    if (to.every(([, l], i) => l === from[i][1])) return layout
-    const kept = to.filter(([, l]) => l)
-    return kept.length ? { ...layout, by: Object.fromEntries(kept) } : null
-  }
   if (layout.key === null || !ring || layout.ring === ring) return layout
   const area = sameArea(layout.ring, ring)
   if (!area.same) return null
@@ -208,19 +181,13 @@ export function cellSplitError({ gridCells = null, mosaic = null, cells = null }
 
 /**
  * A disposição a gravar com as escolhas: a chave, o contorno e só as células
- * escolhidas (`ids`). Por escolher ainda (`by`), as de cada modo: os parâmetros
- * podem mudar antes de se lá voltar, e com outros já não se refaziam. undefined
- * sem escolhas, ou com escolhas de que não se sabe a disposição.
+ * escolhidas (`ids`). undefined sem escolhas, ou com escolhas de que não se sabe
+ * a disposição.
  * @param {ChoiceLayout|null|undefined} layout
  * @param {Iterable<string|number>} ids
  */
 export function layoutToSave(layout, ids) {
   const want = new Set([...ids].map(String))
-  if (layout && layout.key === null && layout.by) {
-    const by = Object.entries(layout.by).map(([m, l]) => [m, layoutToSave(l, ids)])
-    const known = by.filter(([, l]) => l)
-    return known.length ? { by: Object.fromEntries(known) } : undefined
-  }
   if (!layout?.key || !layout.ring || !layout.cells || want.size === 0) return undefined
   const cells = layout.cells.filter((c) => want.has(String(c.id)))
   if (cells.length === 0) return undefined
@@ -235,3 +202,50 @@ export function layoutToSave(layout, ids) {
     })),
   }
 }
+
+/**
+ * A disposição de blocos lida de um ficheiro, ou null: a chave, o contorno da
+ * área e as células das escolhas (`ids`), cada uma com o seu contorno. Com
+ * qualquer parte estragada, ou sem célula nenhuma das escolhidas, não se
+ * aproveita nada. Se faltarem só algumas, ficam as outras (dropUnknown diz as
+ * que faltam). As linhas dos voos (#202) são à parte: sem elas, ou com elas
+ * estragadas, comparam-se os contornos.
+ * @param {any} v
+ * @param {Iterable<string|number>} ids
+ * @returns {ChoiceLayout|null}
+ */
+export function readLayout(v, ids) {
+  const want = [...ids].map(String)
+  if (want.length === 0 || !isObject(v)) return null
+  if (typeof v.key !== 'string' || !v.key || !validRing(v.ring) || !Array.isArray(v.cells))
+    return null
+  // (um voo de uma só linha tem por contorno um segmento)
+  const ok = (c) =>
+    isObject(c) &&
+    Number.isInteger(c.id) &&
+    c.id >= 0 &&
+    Array.isArray(c.ring) &&
+    c.ring.length >= 2 &&
+    c.ring.every(isPoint)
+  if (!v.cells.every(ok)) return null
+  const have = new Set(v.cells.map((c) => String(c.id)))
+  if (have.size !== v.cells.length || !want.some((id) => have.has(id))) return null
+  const withLines = v.cells.every(
+    (c) =>
+      Array.isArray(c.lines) &&
+      c.lines.length > 0 &&
+      c.lines.every((l) => Array.isArray(l) && l.length === 2 && l.every(isPoint)),
+  )
+  const linesOf = ({ lines, nadirFrom }) => ({
+    lines,
+    ...(Number.isInteger(nadirFrom) && nadirFrom >= 0 ? { nadirFrom } : {}),
+  })
+  return {
+    key: v.key,
+    ring: v.ring,
+    cells: v.cells.map((c) => ({ id: c.id, ring: c.ring, ...(withLines ? linesOf(c) : {}) })),
+  }
+}
+
+/** As escolhas trazem a disposição a que se referem, inteira? */
+export const hasLayout = (v, ids) => readLayout(v, ids) !== null

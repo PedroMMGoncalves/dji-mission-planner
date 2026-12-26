@@ -9,8 +9,8 @@
  * useAreaParams, useAreaGeometry e useAreaMission, um memo por etapa (M3-T9,
  * #219). O que ainda difere entre os dois é uma opção com nome nelas.
  *
- * Fora do âmbito, por ser da interface: a tradução das células desactivadas
- * de um mosaico antigo (mosaicLegacy.js).
+ * `warnings`: o que a migração do ficheiro mudou (migrationWarnings), o mesmo que
+ * o painel diz ao abri-lo.
  */
 import {
   AIRCRAFT,
@@ -19,7 +19,7 @@ import {
   PAYLOADS,
   withAcquisition,
 } from '../data/drones.js'
-import { calibrationFor, isLineSurvey, sensorParams } from './magnetometer.js'
+import { calibrationFor, sensorParams } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
 import { areaReference } from './reference.js'
 import {
@@ -31,7 +31,6 @@ import {
   normalizeTriggerMode,
   normalizeWaypointStops,
   resolveSensor,
-  tilePolygonWithSquares,
   validateRing,
 } from '../utils/geo.js'
 import {
@@ -45,12 +44,9 @@ import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M, flightRadiusFor } from './
 import { areaRouteStats } from './blocks.js'
 import { longestStripFor } from './magBlocks.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
-import { defaultAircraftEquipment, resolveMissionBattery, vlosFor } from './equipment.js'
-import { KIND_PARAMS } from './modeMemory.js'
-import { legacyTileSide } from './mosaicLegacy.js'
-import { hasOlderSquares, olderSquares } from './squaresLegacy.js'
+import { defaultAircraftEquipment, resolveMissionBattery } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
-import { mosaicOrientationForLines } from './squareMosaic.js'
+import { migrationWarnings } from './projectMigration.js'
 import { detourFor, noFlyPlan } from './noFly.js'
 import { withReliefTimes } from './reliefTimes.js'
 import { terrainFollowOptions } from './terrainFollow.js'
@@ -78,18 +74,17 @@ import {
   areaTerrainHeights,
   referenceBase,
 } from './areaPipeline/flights.js'
-import { NO_LAYOUT, cellSplitError, disabledFor, dropUnknown, manualFor } from './splitChoices.js'
+import { NO_LAYOUT, cellSplitError, disabledFor, manualFor } from './splitChoices.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
  * @param {{zoneRadiusM?: number, zoneMaxReliefM?: number, vlosM?: number|null, terrain?: any,
- *   zones?: Record<string, any>|null, uncut?: boolean}} [opts] raio da zona de descolagem do
+ *   zones?: Record<string, any>|null}} [opts] raio da zona de descolagem do
  *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
  *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica); `terrain`, o relevo: com o seguimento de
  *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no; `zones`, as zonas das
  *   bases já medidas sobre ele (computeZones); sem elas, medem-se aqui, com
- *   `zoneRadiusM` e `zoneMaxReliefM`; `uncut`: as células de antes de caberem no
- *   alcance visual (cellDivision)
+ *   `zoneRadiusM` e `zoneMaxReliefM`
  */
 export function planMissionFromProject(
   n,
@@ -99,7 +94,6 @@ export function planMissionFromProject(
     vlosM = null,
     terrain = null,
     zones: measured = null,
-    uncut = false,
   } = {},
 ) {
   const bases = n.bases ?? []
@@ -140,13 +134,16 @@ export function planMissionFromProject(
   const { lineSurvey, overheadS } = options
   const { overshootM, lineChangeS, photoMode } = options.plan
   const { passes } = options.division
-  // bateria da missão: o tempo útil do projecto (a reserva já descontada,
-  // project.js); sem ele, o nominal do equipamento para a combinação
+  // bateria da missão: o tempo útil do projecto (a reserva já descontada); com a
+  // bateria e sem ele, o do equipamento de fábrica, como o painel; sem bateria, o
+  // nominal da combinação
   const usefulMin = n.battery?.usefulMin
   const batteryMin =
     Number.isFinite(usefulMin) && usefulMin > 0
       ? usefulMin
-      : batteryMinFor(aircraft, drone.payloadId, n.batteryByCombo ?? {})
+      : n.battery
+        ? resolveMissionBattery(null, aircraft.id, n.battery).usefulMin
+        : batteryMinFor(aircraft, drone.payloadId, n.batteryByCombo ?? {})
   const reservePct = Number.isFinite(split.reservePct) ? split.reservePct : 0
   // as células de uma área da âncora não se gravam: refazem-se dela, com o
   // contorno, como ao abrir o projecto (#202)
@@ -183,7 +180,6 @@ export function planMissionFromProject(
     maxSideM: maxSideFor(split, sightM),
     zoneRadiusM,
     flightRadiusM,
-    uncut,
     photoMode,
   })
   const mosaic = division?.mosaic ?? null
@@ -406,166 +402,6 @@ export function planMissionFromProject(
     maxPrr: activePayload.maxPrr ?? null,
     maxAglM: activePayload.maxAglM ?? null,
     tuning: n.payloadTuning?.[drone.payloadId] ?? null,
+    warnings: migrationWarnings(n),
   }
-}
-
-/** As divisões em células, onde se desligam blocos. */
-const CELL_MODES = ['tiles', 'battery']
-
-/** O projecto como o deixou o lado (Geofísica ou os outros modos) que tinha esta divisão. */
-function sideOf(n, mode, { equipment = null, vlosM = null }) {
-  const m = n.modeMemory
-  if (m?.splitMode !== mode) return { side: n, vlosM }
-  // o que a memória não traga fica na omissão, como ao trocar de lado (switchKind)
-  const ownDefaults = Object.fromEntries(KIND_PARAMS.map((k) => [k, DEFAULT_PARAMS[k]]))
-  const { usefulMin } = resolveMissionBattery(equipment, m.drone.aircraftId, m.battery)
-  return {
-    side: {
-      ...n,
-      drone: m.drone,
-      params: { ...(n.params ?? {}), ...ownDefaults, ...m.params },
-      battery: { usefulMin },
-    },
-    vlosM: vlosFor(equipment, m.drone.aircraftId),
-  }
-}
-
-/**
- * As células que a divisão `mode` do projecto dava quando ele se gravou (null se
- * não dava), e se é certo que eram essas (`sure`).
- */
-function cellsThen(n, mode, opts) {
-  const split = { ...n.split, mode }
-  const planAs = (m) =>
-    planMissionFromProject(
-      {
-        ...n,
-        split: { ...split, mode: m },
-        disabledTiles: null,
-        bases: [],
-        blockBase: {},
-        terrainFollow: null,
-      },
-      { ...opts, uncut: true },
-    )
-  // (a «Quadrícula» nunca teve outros)
-  const squares = n.split?.mosaic === 2 || (mode === 'tiles' && n.split?.mosaic !== 1)
-  const older = squares && hasOlderSquares(split)
-  if (n.split?.mosaic !== 1 && !older) {
-    const plan = planAs(mode)
-    return {
-      rings: plan.mosaic?.cells?.map((c) => c.ring) ?? null,
-      // o tempo do magnetómetro mudou várias vezes sem mudar a versão gravada
-      sure: mode !== 'battery' || !isLineSurvey(PAYLOADS[plan.drone.payloadId]?.type),
-    }
-  }
-  const { params, photoMode, intervalM, passes, speed, spacingM, batteryMin } = planAs('none')
-  const stopEveryM =
-    params.waypointStops === 'all' && photoMode === 'waypoint' ? (intervalM ?? 0) : 0
-  if (older)
-    return olderSquares({
-      appVersion: n.appVersion,
-      split,
-      ring: n.ring,
-      holes: n.holes ?? null,
-      orientationDeg:
-        split.tileOrientationAuto === false
-          ? split.tileOrientation
-          : mosaicOrientationForLines(params.angle),
-      lineAngleDeg: params.angle,
-      batteryMin,
-      speed,
-      spacingM,
-      passes,
-      stopEveryM,
-      overshootM: Math.max(0, params.overshoot || 0),
-      tieLine: Boolean(params.tieLine),
-      bufferPct: Math.max(0, params.bufferPct || 0),
-      zoneRadiusM: opts.zoneRadiusM ?? DEFAULT_ZONE_RADIUS_M,
-    })
-  // a grelha de antes do mosaico novo (mosaicLegacy.js)
-  const side = legacyTileSide({
-    split,
-    ring: n.ring,
-    basePoint: n.bases?.[0]?.point ?? null,
-    batteryMin,
-    speed,
-    spacingM,
-    passes,
-    stopEveryM,
-  })
-  const old = tilePolygonWithSquares(n.ring, side, n.split.tileOrientation ?? 0, n.holes ?? null)
-  return { rings: Array.isArray(old) ? old : null, sure: true }
-}
-
-/**
- * O projecto com a disposição das escolhas que a não trazem gravada: as células
- * desligadas e as bases à mão de um ficheiro anterior ao #192, só com o número
- * da célula. Referem-se à divisão que a aplicação dava então, em que uma célula
- * podia passar do alcance visual; com ela, passam para as de agora por
- * sobreposição (splitChoices.js), em vez de o mesmo número ser outra célula.
- *
- * Gravado noutra divisão («Linhas», «Nenhuma»), não se sabe em qual das duas
- * divisões em células se desligaram: ficam as duas (`by`), e vale a do modo em
- * que as células voltarem a aparecer (adoptLayout). As bases à mão são então as
- * dos voos dessa divisão, que não se refazem, e só em «Nenhuma» podem ser das células.
- *
- * Os números que essa divisão não tem ficam de fora (dropUnknown). Com algum
- * assim, ou sem se saber ao certo a conta de então, `choicesInDoubt`: pede-se ao
- * operador que as confirme (choicesToConfirm).
- *
- * Só para um projecto acabado de abrir: nos outros, sem disposição, os números
- * são os das células de agora.
- * @param {any} n projecto normalizado (normalizeProject)
- * @param {{zoneRadiusM?: number, vlosM?: number|null, equipment?: any}} [opts] os de
- *   planMissionFromProject, e o equipamento (a bateria e o alcance do outro lado)
- */
-export function withChoiceLayouts(n, { equipment = null, ...opts } = {}) {
-  const mode = n.split?.mode ?? 'none'
-  const cellMode = CELL_MODES.includes(mode)
-  const off = (n.disabledTiles?.size ?? 0) > 0 && !n.disabledTilesLayout
-  const manual =
-    Object.keys(n.blockBase ?? {}).length > 0 && !n.blockBaseLayout && (cellMode || mode === 'none')
-  if (!(off || manual) || !n.ring || n.cells?.length || n.legacyMosaic) return n
-  /** @type {Record<string, number[][][]>} */
-  const then = {}
-  let sure = true
-  for (const m of cellMode ? [mode] : CELL_MODES) {
-    const { side, vlosM } = cellMode
-      ? { side: n, vlosM: opts.vlosM }
-      : sideOf(n, m, { equipment, vlosM: opts.vlosM })
-    const cells = cellsThen(side, m, { ...opts, vlosM })
-    if (cells.rings) then[m] = cells.rings
-    sure &&= cells.sure
-  }
-  if (Object.keys(then).length === 0) return n
-  /** @returns {import('./splitChoices.js').ChoiceLayout} */
-  const layout = (rings, id0) => ({
-    key: blockLayoutKey({ tiles: rings }),
-    cells: rings.map((ring, i) => ({ id: i + id0, ring })),
-    ring: n.ring,
-  })
-  /** @returns {import('./splitChoices.js').ChoiceLayout} */
-  const layouts = (id0) =>
-    cellMode
-      ? layout(then[mode], id0)
-      : {
-          ...NO_LAYOUT,
-          by: Object.fromEntries(Object.entries(then).map(([m, r]) => [m, layout(r, id0)])),
-        }
-  const out = { ...n }
-  if (off) {
-    const { disabled, ...rest } = dropUnknown({ ...layouts(0), disabled: n.disabledTiles })
-    out.disabledTiles = disabled
-    out.disabledTilesLayout = rest
-    sure &&= !rest.missing
-  }
-  if (manual) {
-    const { map, lost: _lost, ...rest } = dropUnknown({ ...layouts(1), map: n.blockBase })
-    out.blockBase = map
-    out.blockBaseLayout = rest
-    sure &&= !rest.missing
-  }
-  if (!sure) out.choicesInDoubt = true
-  return out
 }

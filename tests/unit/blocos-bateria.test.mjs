@@ -2,13 +2,12 @@
  * Blocos rectangulares por bateria (src/mission/batteryBlocks.js, #174):
  * nunca mais voos do que os quadrados que cabem no tempo útil, nenhum voo
  * acima dele com a base no pior canto, a área toda coberta sem sobreposição
- * nem linhas repetidas, e a divisão dos projectos gravados tal como estava.
+ * nem linhas repetidas, e os projectos anteriores abrem com eles.
  */
 import * as turf from '@turf/turf'
 import { describe, expect, test } from 'vitest'
 import { expectFast } from '../lib/perf.mjs'
 import {
-  BATTERY_BLOCKS_VERSION,
   batteryMosaic,
   buildBatteryBlocks,
   cellFlightTimes,
@@ -16,10 +15,10 @@ import {
   usesBatteryBlocks,
 } from '../../src/mission/batteryBlocks.js'
 import { planSplit, blockSlack } from '../../src/mission/batteryPlan.js'
-import { carryOverCells } from '../../src/mission/cellCarryOver.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { MOSAIC_VERSION, normalizeProject, serializeProject } from '../../src/mission/project.js'
+import { mosaicOrientationForLines } from '../../src/mission/squareMosaic.js'
 import { longestEdgeBearing, validateRing } from '../../src/utils/geo.js'
 
 const LAT = 39
@@ -82,7 +81,15 @@ function plan(area, { hw = P1, params = {}, split = {}, holes = [], ...rest } = 
     split: { ...DEFAULT_SPLIT, mode: 'battery', ...split },
   })
 }
-const squares = (area, opts = {}) => plan(area, { ...opts, split: { ...opts.split, mosaic: 2 } })
+/** Os quadrados: a orientação das faixas, escrita à mão. */
+const squares = (area, opts = {}) => {
+  const angle = opts.params?.angle ?? Math.round(longestEdgeBearing(area.map(ll)))
+  const tileOrientation = mosaicOrientationForLines(angle)
+  return plan(area, {
+    ...opts,
+    split: { ...opts.split, tileOrientationAuto: false, tileOrientation },
+  })
+}
 
 /** As opções do módulo a partir de um plano: as mesmas de planFromProject. */
 const optsOf = (p, maxSideM = 1000) => ({
@@ -234,12 +241,11 @@ describe('blocos rectangulares por bateria', () => {
       squares(RECT_3X2, { hw: L3, params: { altitude: 100, speed: 12, sideOverlap: 50 } }).mosaic
         .cells,
     )
-    const base = { mode: 'battery', mosaic: BATTERY_BLOCKS_VERSION }
+    const base = { mode: 'battery' }
     expect(usesBatteryBlocks(base)).toBe(true)
     expect(usesBatteryBlocks(base, true)).toBe(false)
     expect(usesBatteryBlocks({ ...base, tileOrientationAuto: false })).toBe(false)
     expect(usesBatteryBlocks({ ...base, mode: 'tiles' })).toBe(false)
-    expect(usesBatteryBlocks({ ...base, mosaic: 2 })).toBe(false)
     expect(usesBatteryBlocks(null)).toBe(false)
     const mag = { drone: { aircraftId: 'M300RTK', payloadId: 'R3' }, battery: P1.battery }
     const m = plan(L_AREA, { hw: mag })
@@ -520,62 +526,38 @@ describe('projectos gravados', () => {
     split,
   })
 
-  test('na «Bateria», um projecto anterior mantém os quadrados, as células e as bases', () => {
-    const n = normalizeProject(gravado({ mode: 'battery', mosaic: 2 }))
-    expect(n.split.mosaic).toBe(2)
-    expect(n.legacyMosaic).toBeUndefined()
-    expect([...n.disabledTiles]).toEqual([1, 4])
-    expect(n.blockBase).toEqual({ 3: 'b1' })
-    const p = planMissionFromProject(n)
-    expect(p.mosaic.shape).toBeUndefined()
-    expect(p.mosaic.cells[0].square).toBeDefined()
-    // gravado outra vez, continua com eles
-    const outra = normalizeProject(JSON.parse(JSON.stringify(serializeProject(n))))
-    expect(outra.split.mosaic).toBe(2)
-    expect([...outra.disabledTiles]).toEqual([1, 4])
-    // ao refazer, as células desactivadas e as atribuições passam por sobreposição
-    const novo = planMissionFromProject({
-      ...n,
-      split: { ...n.split, mosaic: MOSAIC_VERSION },
-      disabledTiles: new Set(),
-    })
-    expect(novo.mosaic.shape).toBe('rect')
-    const refs = (cells) => cells.map((c, i) => ({ id: i, ring: c.ring }))
-    const passou = carryOverCells({
-      oldRing: n.ring,
-      newRing: n.ring,
-      oldCells: refs(p.mosaic.cells),
-      newCells: refs(novo.mosaic.cells),
-      disabled: new Set(p.mosaic.cells.map((_, i) => i)),
-    })
-    expect(passou.sameArea).toBe(true)
-    expect(passou.disabled.size).toBeGreaterThan(0)
+  test('de qualquer geração, abre com os blocos de agora, sem as escolhas de então (#222)', () => {
+    const agora = planMissionFromProject(
+      normalizeProject(
+        gravado({ mode: 'battery', mosaic: 3 }, { disabledTiles: [], blockBase: {} }),
+      ),
+    )
+    expect(agora.mosaic.shape).toBe('rect')
+    expect(agora.warnings).toEqual([])
+    for (const mosaic of [undefined, 1, 2]) {
+      const n = normalizeProject(gravado({ mode: 'battery', mosaic }))
+      expect(n.split.mosaic).toBe(MOSAIC_VERSION)
+      expect(n.disabledTiles.size).toBe(0)
+      expect(n.blockBase).toEqual({})
+      const p = planMissionFromProject(n)
+      expect(p.mosaic).toEqual(agora.mosaic)
+      expect(p.warnings).toEqual([{ code: 'division-dropped' }])
+      const sem = gravado({ mode: 'battery', mosaic }, { disabledTiles: [], blockBase: {} })
+      expect(normalizeProject(sem).divisionNote).toBe('redone')
+      // gravado outra vez, já é um ficheiro de agora
+      const outra = normalizeProject(JSON.parse(JSON.stringify(serializeProject(n))))
+      expect(outra.migration.from.format).toBe(4)
+      expect(outra.split).toEqual(n.split)
+    }
   })
 
-  test('nos outros modos vale a geração de agora; a bateria lembrada conta como gravada', () => {
-    expect(normalizeProject(gravado({ mode: 'tiles', mosaic: 2 })).split.mosaic).toBe(
-      MOSAIC_VERSION,
-    )
-    const tiles = normalizeProject(gravado({ mode: 'tiles', mosaic: 2 }))
-    expect([...tiles.disabledTiles]).toEqual([1, 4])
-    // com células desligadas noutra divisão, fica a geração em que se desligaram
-    // (a 1: a grelha anterior à marca), até se voltar a uma divisão em células
-    expect(normalizeProject(gravado({ mode: 'none' })).split.mosaic).toBe(1)
-    expect(normalizeProject(gravado({ mode: 'none', mosaic: 2 })).split.mosaic).toBe(2)
-    for (const mosaic of [undefined, 2]) {
-      const sem = gravado({ mode: 'none', mosaic }, { disabledTiles: [], blockBase: {} })
-      expect(normalizeProject(sem).split.mosaic).toBe(MOSAIC_VERSION)
-    }
-    expect(normalizeProject(gravado({ mode: 'battery', mosaic: 3 })).split.mosaic).toBe(3)
-    const lembrada = gravado(
-      { mode: 'none', mosaic: 2 },
-      { modeMemory: { drone: P1.drone, params: {}, splitMode: 'battery' } },
-    )
-    expect(normalizeProject(lembrada).split.mosaic).toBe(2)
-    // anterior aos quadrados recortados: traduz-se para eles, como até aqui
-    const antigo = normalizeProject(gravado({ mode: 'battery' }))
-    expect(antigo.split.mosaic).toBe(2)
-    expect([...antigo.legacyMosaic.disabled]).toEqual([1, 4])
+  test('a geração gravada é sempre a de agora, em todos os modos e com a bateria lembrada', () => {
+    const sem = { disabledTiles: [], blockBase: {} }
+    const modeMemory = { drone: P1.drone, params: {}, splitMode: 'battery' }
+    for (const mode of ['tiles', 'none', 'lines', 'battery'])
+      for (const mosaic of [undefined, 1, 2, 3])
+        for (const extra of [sem, { ...sem, modeMemory }])
+          expect(normalizeProject(gravado({ mode, mosaic }, extra)).split.mosaic).toBe(3)
   })
 })
 
@@ -662,8 +644,8 @@ describe('folga por voo (split.slackPct, #174 e #178)', () => {
     expect(s.pct).toBeLessThan(28)
   }, 120000)
 
-  test('não se propõe nos quadrados gravados, noutra divisão, nem quando não resolve', () => {
-    expect(blockSlack({ ...n, split: { ...n.split, mosaic: 2 } }, ctx)).toBeNull()
+  test('não se propõe com a orientação à mão, noutra divisão, nem quando não resolve', () => {
+    expect(blockSlack({ ...n, split: { ...n.split, tileOrientationAuto: false } }, ctx)).toBeNull()
     expect(blockSlack({ ...n, split: { ...n.split, mode: 'lines' } }, ctx)).toBeNull()
     expect(blockSlack({ ...n, bases: [base([-9000, 0], 0)] }, ctx)).toBeNull()
   }, 120000)

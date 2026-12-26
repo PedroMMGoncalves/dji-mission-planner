@@ -25,13 +25,12 @@ export const noFlyOptions = (noFly) =>
  * O que da divisão decide as células: o resto (a área máxima, a forma dos
  * blocos, as zonas) não as refaz.
  * @param {any} split
- * @returns {{mode: string, tileSize: number, mosaic: number, tileOrientationAuto: boolean,
+ * @returns {{mode: string, tileSize: number, tileOrientationAuto: boolean,
  *   slackPct: number}}
  */
 export const cellSplit = (split) => ({
   mode: split.mode,
   tileSize: split.tileSize,
-  mosaic: split.mosaic,
   tileOrientationAuto: split.tileOrientationAuto,
   slackPct: slackPctOf(split),
 })
@@ -56,9 +55,8 @@ export const tileOrientationFor = (split, lineAngleDeg) =>
  *   gridCells: number[][][]|null, noFly: NoFlyPlan,
  *   split: ReturnType<typeof cellSplit>, orientationDeg: number,
  *   options: import('./options.js').DivisionOptions, batteryMin: number, reservePct: number,
- *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null, uncut?: boolean,
- *   photoMode?: string}} o `uncut`: as células de antes de caberem no alcance visual
- *   (cellDivision); `photoMode`: o modo de foto do plano, também sem paragem em cada
+ *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null,
+ *   photoMode?: string}} o `photoMode`: o modo de foto do plano, também sem paragem em cada
  *   foto (planFromProject.js; o painel não o dá, para não refazer as células). As
  *   células são as mesmas; nos tempos delas (`timesS`) muda o arredondamento
  * @returns {ReturnType<typeof cellDivision>|null}
@@ -77,7 +75,6 @@ export function areaCells({
   maxSideM,
   zoneRadiusM,
   flightRadiusM,
-  uncut = false,
   photoMode = options.planOpts.photoMode,
 }) {
   if (!planRing || !valid || gridCells) return null
@@ -93,7 +90,6 @@ export function areaCells({
     maxSideM,
     zoneRadiusM,
     flightRadiusM,
-    uncut,
     planOpts: { ...planOpts, photoMode, ...noFlyOptions(noFly) },
   })
 }

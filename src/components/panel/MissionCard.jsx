@@ -23,6 +23,25 @@ import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 
+/** Uma nota sobre o projecto que se abriu, até ser dispensada. */
+function OpenedNote({ t, testId, onDismiss, children }) {
+  return (
+    <div data-testid={testId} className={`${SMALL} ${BOX.warn}`}>
+      {children}
+      <button
+        type="button"
+        onClick={onDismiss}
+        className={`${buttonClass('secondary', 'sm')} mt-2`}
+      >
+        {t('cards.versionNoteClose')}
+      </button>
+    </div>
+  )
+}
+
+/** Um valor lido do ficheiro, curto e tal como lá está. */
+const shown = (v) => (typeof v === 'string' ? `«${v}»` : JSON.stringify(v)).slice(0, 40)
+
 /**
  * Cartão 1 do painel: o nome e o projecto da missão, os modelos, a aeronave e o sensor.
  * @param {{
@@ -39,6 +58,10 @@ import { BOX, SMALL } from '../ui/boxes.js'
  *   onProjectImport: (...args: any[]) => any,
  *   choicesNote: any,
  *   onDismissChoicesNote: (...args: any[]) => any,
+ *   divisionNote: 'dropped'|'redone'|null,
+ *   onDismissDivisionNote: (...args: any[]) => any,
+ *   corrected: import('../../mission/projectMigration.js').CorrectedField[],
+ *   onDismissCorrected: (...args: any[]) => any,
  *   projectVersion: any,
  *   onDismissVersionNote: (...args: any[]) => any,
  *   projectError: any,
@@ -74,6 +97,10 @@ export default function MissionCard({
   onProjectImport,
   choicesNote,
   onDismissChoicesNote,
+  divisionNote,
+  onDismissDivisionNote,
+  corrected,
+  onDismissCorrected,
   projectVersion,
   onDismissVersionNote,
   projectError,
@@ -152,16 +179,29 @@ export default function MissionCard({
         </div>
       </Help>
       {choicesNote && (
-        <div data-testid="project-choices-note" className={`${SMALL} ${BOX.warn}`}>
+        <OpenedNote t={t} testId="project-choices-note" onDismiss={onDismissChoicesNote}>
           <p>{t('cards.choicesNote')}</p>
-          <button
-            type="button"
-            onClick={onDismissChoicesNote}
-            className={`${buttonClass('secondary', 'sm')} mt-2`}
-          >
-            {t('cards.versionNoteClose')}
-          </button>
-        </div>
+        </OpenedNote>
+      )}
+      {divisionNote && (
+        <OpenedNote t={t} testId="project-division-note" onDismiss={onDismissDivisionNote}>
+          <p>
+            {divisionNote === 'dropped' ? t('cards.divisionDropped') : t('cards.divisionRedone')}
+          </p>
+        </OpenedNote>
+      )}
+      {corrected.length > 0 && (
+        <OpenedNote t={t} testId="project-corrected-note" onDismiss={onDismissCorrected}>
+          <p>{t('cards.corrected')}</p>
+          <ul className="mt-1 list-disc pl-4 break-words">
+            {corrected.map(({ field, from, to }) => (
+              <li key={field}>
+                <span className="font-mono">{field}</span>: {shown(from)} →{' '}
+                {to === null ? t('cards.correctedEquipment') : shown(to)}
+              </li>
+            ))}
+          </ul>
+        </OpenedNote>
       )}
       {projectVersion && (
         <div data-testid="project-version-note" className={`${SMALL} ${BOX.warn}`}>

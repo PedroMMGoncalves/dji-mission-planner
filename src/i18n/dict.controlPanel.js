@@ -863,14 +863,6 @@ export default {
     pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e os blocos cortam-se para cada voo caber no alcance visual: se algum não couber, o cartão di-lo. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Mover uma base não muda os blocos.',
     en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and the blocks are cut for each flight to fit within visual range: if one does not fit, this card says so. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. Moving a base does not change the blocks.',
   },
-  'cp.split.olderBlocks': {
-    pt: 'Este projecto mantém os quadrados com que foi gravado. Os blocos rectangulares costumam dar menos voos. Ao refazer, os números dos blocos mudam: reveja as células desactivadas e as bases (Ctrl+Z repõe).',
-    en: 'This project keeps the squares it was saved with. Rectangular blocks usually need fewer flights. Recomputing changes the block numbers: review the disabled cells and the bases (Ctrl+Z restores them).',
-  },
-  'cp.split.updateBlocks': {
-    pt: 'Refazer com blocos rectangulares',
-    en: 'Recompute with rectangular blocks',
-  },
   'cp.split.batteryUse': {
     pt: ', dimensionados para {min} min úteis por voo',
     en: ', sized for {min} usable min per flight',

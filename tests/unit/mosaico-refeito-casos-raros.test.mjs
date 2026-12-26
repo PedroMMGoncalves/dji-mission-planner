@@ -1,20 +1,11 @@
 /**
- * Mosaico refeito, casos raros (src/mission/cellCarryOver.js e
- * mosaicLegacy.js): anéis fechados, células côncavas (em L, recortadas pela
- * área ou por um buraco), no sentido dos ponteiros do relógio ou com um
- * vértice a meio de uma aresta, células sem área, geometria degenerada (um
- * laço), listas em falta; e, nos projectos com o mosaico antigo, a base tão
- * longe que o trânsito sozinho passava o tempo útil, o buraco dentro de uma
- * célula nova e a grelha antiga que não se consegue refazer.
+ * Mosaico refeito, casos raros (src/mission/cellCarryOver.js): anéis fechados,
+ * células côncavas (em L, recortadas pela área ou por um buraco), no sentido dos
+ * ponteiros do relógio ou com um vértice a meio de uma aresta, células sem área,
+ * geometria degenerada (um laço) e listas em falta.
  */
 import { describe, expect, test } from 'vitest'
 import { carryOverCells, matchCells, sameArea } from '../../src/mission/cellCarryOver.js'
-import {
-  legacyDisabledForMosaic,
-  legacyTileSide,
-  translateLegacyDisabledTiles,
-} from '../../src/mission/mosaicLegacy.js'
-import { squareSideForBattery } from '../../src/utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 
 const lon0 = -8.0
@@ -22,7 +13,6 @@ const lat0 = 37.95
 const mLon = metersPerDegLon(lat0)
 const em = (x, y) => [lon0 + x / mLon, lat0 + y / M_PER_DEG_LAT]
 const square = (x, y, s) => [em(x, y), em(x + s, y), em(x + s, y + s), em(x, y + s)]
-const rect = (x, y, w, h) => [em(x, y), em(x + w, y), em(x + w, y + h), em(x, y + h)]
 /** L de braço `s`: o quadrado 2s × 2s sem o canto de cima à direita. */
 const L = (x, y, s) => [
   em(x, y),
@@ -144,75 +134,5 @@ describe('o mosaico refeito: formas que o mosaico produz', () => {
       manual: null,
     })
     expect(r).toEqual({ disabled: new Set(), manual: {}, lost: 0, sameArea: true })
-  })
-})
-
-describe('projectos com o mosaico antigo', () => {
-  const ring = rect(0, 0, 1500, 700)
-  const args = {
-    split: { mode: 'battery', maxSide: 2000 },
-    ring,
-    batteryMin: 20,
-    speed: 10,
-    spacingM: 40,
-  }
-
-  test('base tão longe que o trânsito sozinho passava o tempo útil: o lado sem trânsito', () => {
-    const semBase = legacyTileSide(args)
-    // 7 km de ida e volta a 10 m/s = 1400 s > 1200 s úteis
-    expect(legacyTileSide({ ...args, basePoint: em(-7000, 350) })).toBe(semBase)
-    // velocidade em falta: o trânsito conta a 10 m/s
-    expect(legacyTileSide({ ...args, speed: 0, basePoint: em(-1000, 350) })).toBe(
-      squareSideForBattery({
-        batteryMin: 20,
-        speed: 0,
-        spacingM: 40,
-        maxSideM: 2000,
-        transitS: 200,
-      }),
-    )
-    // sem modo de bateria nem divisão: o lado manual, ou nenhum
-    expect(legacyTileSide({ split: null })).toBeUndefined()
-  })
-
-  test('o buraco de uma célula nova não conta na sua área', () => {
-    // a metade oeste da célula nova estava desactivada: metade, desactiva-se
-    const antigas = [rect(0, 0, 250, 500), rect(250, 0, 250, 500)]
-    const nova = { ring: square(0, 0, 500) }
-    expect([...translateLegacyDisabledTiles(antigas, [0], [nova])]).toEqual([0])
-    // com um buraco a oeste, a parte desactivada que conta é menos de metade
-    const buracoOeste = { ...nova, holes: [rect(50, 100, 150, 300)] }
-    expect(translateLegacyDisabledTiles(antigas, [0], [buracoOeste]).size).toBe(0)
-    // com um buraco a leste, passa de metade
-    const buracoLeste = { ...nova, holes: [rect(300, 100, 150, 300)] }
-    expect([...translateLegacyDisabledTiles(antigas, [0], [buracoLeste])]).toEqual([0])
-  })
-
-  test('índices de fora da grelha, células novas sem área e listas em falta', () => {
-    const antigas = [square(0, 0, 250)]
-    const novas = [{ ring: square(0, 0, 250) }, { ring: [em(0, 0), em(10, 0), em(20, 0)] }, {}]
-    expect([...translateLegacyDisabledTiles(antigas, [0, 5, -1], novas)]).toEqual([0])
-    expect(translateLegacyDisabledTiles(antigas, null, novas).size).toBe(0)
-    expect(translateLegacyDisabledTiles(null, [0], novas).size).toBe(0)
-    expect(translateLegacyDisabledTiles(antigas, [0], null).size).toBe(0)
-  })
-
-  test('grelha antiga que não se refaz (lado abaixo de 10 m, ou células a mais): nada a traduzir', () => {
-    const novas = [{ ring: square(0, 0, 250) }]
-    const base = { ring, disabled: [0], newCells: novas }
-    expect(legacyDisabledForMosaic({ ...base, split: { mode: 'tiles', tileSize: 5 } }).size).toBe(0)
-    expect(legacyDisabledForMosaic({ ...base, split: { mode: 'tiles', tileSize: 10 } }).size).toBe(
-      0,
-    )
-    // sem orientação gravada, a grelha antiga é a de 0°
-    const semOrientacao = legacyDisabledForMosaic({
-      ...base,
-      split: { mode: 'tiles', tileSize: 250 },
-    })
-    const zero = legacyDisabledForMosaic({
-      ...base,
-      split: { mode: 'tiles', tileSize: 250, tileOrientation: 0 },
-    })
-    expect([...semOrientacao]).toEqual([...zero])
   })
 })

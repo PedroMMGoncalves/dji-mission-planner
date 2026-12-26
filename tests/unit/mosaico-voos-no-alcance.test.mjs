@@ -7,12 +7,10 @@
  * O que NÃO se verifica: o desvio à volta de uma zona a não sobrevoar.
  */
 import { describe, expect, test } from 'vitest'
-import { abrirSessao } from '../lib/sessao.mjs'
 import { buildBatteryBlocks } from '../../src/mission/batteryBlocks.js'
 import { cellSight, onContour } from '../../src/mission/cellSight.js'
 import { timeModelFor } from '../../src/mission/magnetometer.js'
-import { planMissionFromProject, withChoiceLayouts } from '../../src/mission/planFromProject.js'
-import { normalizeProject, serializeProject } from '../../src/mission/project.js'
+import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { buildSquareMosaic } from '../../src/mission/squareMosaic.js'
 import { enclosingRadius, flightRadiusFor } from '../../src/mission/takeoffZones.js'
 
@@ -269,89 +267,5 @@ describe('buildSquareMosaic e buildBatteryBlocks com um alcance', () => {
       inSight: () => false,
     }
     expect(buildBatteryBlocks(rect(200, 150).map(P), opts)).toEqual({ error: 'no-fit' })
-  })
-})
-
-describe('projectos gravados: as escolhas seguem a área, não o número da célula', () => {
-  const project = {
-    version: 2,
-    appVersion: '1.6.0',
-    drone: CAMERA,
-    battery: { batteryId: 'x', usefulMin: 32 },
-    params: { ...PARAMS.M3E_WIDE, angle: 0 },
-    ring: rect(1500, 1500).map(P),
-    areaOrigin: 'draw',
-    bases: [
-      { id: 'a', label: 'A', point: P([0, 0]), radiusM: null },
-      { id: 'b', label: 'B', point: P([1500, 1500]), radiusM: null },
-    ],
-    split: { mode: 'tiles', tileSize: 750, mosaic: 3 },
-  }
-  const mid = (r) => r.reduce((t, p) => [t[0] + p[0] / r.length, t[1] + p[1] / r.length], [0, 0])
-  // a célula do canto nordeste, que com 750 m era uma de quatro
-  const before = planMissionFromProject(normalizeProject(project), { vlosM: 500, uncut: true })
-  const corner = before.mosaic.cells.findIndex((c) => {
-    const [x, y] = mid(c.ring)
-    return x > P([750, 0])[0] && y > P([0, 750])[1]
-  })
-
-  test('sem disposição gravada, referem-se à divisão de então', () => {
-    expect(before.mosaic.cells).toHaveLength(4)
-    const n = normalizeProject({
-      ...project,
-      disabledTiles: [corner],
-      blockBase: { [corner + 1]: 'a' },
-    })
-    const open = withChoiceLayouts(n, { vlosM: 500 })
-    const m = planMissionFromProject(open, { vlosM: 500 })
-    expect(m.planError).toBeNull()
-    expect(m.mosaic.cells.length).toBeGreaterThan(4)
-    // não se voa só o canto que se tinha desligado
-    const flown = new Set(m.blocks.map((b) => b.id - 1))
-    const off = m.mosaic.cells.filter((_, i) => !flown.has(i))
-    expect(off.length).toBeGreaterThan(0)
-    for (const c of off) {
-      const [x, y] = mid(c.ring)
-      expect(x).toBeGreaterThan(P([700, 0])[0])
-      expect(y).toBeGreaterThan(P([0, 700])[1])
-    }
-    expect(open.blockBaseLayout.cells[corner].id).toBe(corner + 1)
-  })
-
-  test('com a disposição gravada, ou sem escolhas, o projecto fica como veio', () => {
-    expect(withChoiceLayouts(normalizeProject(project))).not.toHaveProperty('disabledTilesLayout')
-    const n = normalizeProject({ ...project, disabledTiles: [corner] })
-    const open = withChoiceLayouts(n, { vlosM: 500 })
-    const again = normalizeProject(
-      JSON.parse(
-        JSON.stringify(
-          serializeProject({ ...open, tileSel: null, disabledTiles: open.disabledTiles }),
-        ),
-      ),
-    )
-    expect(again.disabledTilesLayout.key).toBe(open.disabledTilesLayout.key)
-    expect(withChoiceLayouts(again, { vlosM: 500 })).toBe(again)
-    // sem mosaico possível não há divisão a que se refiram
-    const none = normalizeProject({
-      ...project,
-      split: { ...project.split, tileSize: 20 },
-      disabledTiles: [1],
-    })
-    expect(withChoiceLayouts(none)).toBe(none)
-  })
-
-  test('a sessão abre-o com as mesmas escolhas', async () => {
-    const s = await abrirSessao()
-    try {
-      await s.abrir({ ...project, disabledTiles: [corner] })
-      expect(s.geom.sideCut).toBe(true)
-      expect(s.geom.tileSide).toBeLessThan(750)
-      const cells = s.geom.tiles
-      expect(s.geom.disabledTiles.size).toBeGreaterThan(0)
-      for (const i of s.geom.disabledTiles) expect(mid(cells[i])[0]).toBeGreaterThan(P([700, 0])[0])
-      for (const b of s.area.blocks) expect(enclosingRadius(b.waypoints)).toBeLessThanOrEqual(400)
-    } finally {
-      await s.fechar()
-    }
   })
 })

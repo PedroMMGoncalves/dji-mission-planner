@@ -19,6 +19,7 @@ const mLon = 111320 * Math.cos((lat0 * Math.PI) / 180)
 const em = (x, y) => [-9.14 + x / mLon, lat0 + y / 110574]
 
 describe('projecto: serializar e ler', () => {
+  const quadro = [em(0, 0), em(100, 0), em(100, 100)]
   const estado = {
     missionName: 'Quinta',
     drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' },
@@ -40,7 +41,13 @@ describe('projecto: serializar e ler', () => {
       { id: 'b2', label: 'B', point: em(900, 5), radiusM: 60 },
     ],
     blockBase: { 3: 'b2' },
+    blockBaseLayout: { key: 't', ring: quadro, cells: [{ id: 3, ring: quadro }] },
     disabledTiles: new Set([2, 5]),
+    disabledTilesLayout: {
+      key: 't',
+      ring: quadro,
+      cells: [2, 5].map((id) => ({ id, ring: quadro })),
+    },
     terrainFollow: { enabled: true, tolerance: 5 },
     gcpConfig: { enabled: false },
   }
@@ -57,7 +64,7 @@ describe('projecto: serializar e ler', () => {
     expect(json.basePoint).toBeUndefined()
     expect(n.bases).toEqual(estado.bases)
     expect(n.blockBase).toEqual({ 3: 'b2' })
-    expect(n.legacyMosaic).toBeUndefined()
+    expect(n.divisionNote).toBeUndefined()
     expect([...n.disabledTiles]).toEqual([2, 5])
     expect(n.corridorConfig.bufferM).toBe(80)
     expect(n.inspectPoints).toHaveLength(1)
@@ -181,7 +188,7 @@ describe('projecto: migração da bateria (duração nominal + reserva → tempo
       mode: 'battery',
       reservePct: 0,
       maxSide: 500,
-      mosaic: 2,
+      mosaic: 3,
       tileOrientationAuto: true,
     })
   })
@@ -246,7 +253,7 @@ describe('projecto: migração da bateria (duração nominal + reserva → tempo
     expect(
       normalizeProject({ version: 2, drone: { aircraftId: 'M3E' }, battery: { usefulMin: 500 } })
         .battery.usefulMin,
-    ).toBe(120)
+    ).toBeNull()
   })
 
   test('ao abrir: tempo igual ao do equipamento passa a seguir a bateria', () => {

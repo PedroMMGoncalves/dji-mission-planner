@@ -50,8 +50,6 @@ const sizeText = ([a, b]) => rangeText(a, b, (m) => String(Math.round(m / 10) * 
  *   blockSizes: any,
  *   maxSideM: any,
  *   zoneRadiusM: any,
- *   olderBlocks: any,
- *   onUpdateBlocks: (...args: any[]) => any,
  *   cellGap: any,
  *   onDismissCellGap: (...args: any[]) => any,
  *   hw: any,
@@ -94,8 +92,6 @@ export default function SplitCard({
   blockSizes,
   maxSideM,
   zoneRadiusM,
-  olderBlocks,
-  onUpdateBlocks,
   cellGap,
   onDismissCellGap,
   hw,
@@ -356,19 +352,6 @@ export default function SplitCard({
                 {t('cp.split.transitCorner', { r: zoneRadiusM })}.
               </p>
             </Help>
-          )}
-          {olderBlocks && (
-            <Notice testId="blocks-older">
-              <p>{t('cp.split.olderBlocks')}</p>
-              <button
-                type="button"
-                data-testid="blocks-update"
-                onClick={onUpdateBlocks}
-                className={`${buttonClass('secondary', 'sm')} mt-2`}
-              >
-                {t('cp.split.updateBlocks')}
-              </button>
-            </Notice>
           )}
           {tilesError === 'too-many-cells' && <Notice>{t('cp.split.tooManyCellsBattery')}</Notice>}
         </>

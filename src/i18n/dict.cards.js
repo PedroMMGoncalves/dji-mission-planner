@@ -79,6 +79,19 @@ export default {
     pt: 'Este projecto foi gravado sem a divisão a que pertencem as bases atribuídas à mão e os blocos desligados, e os voos podem ter mudado: a base ou o bloco desligado pode estar agora noutro sítio. Confirme-os no mapa e volte a guardar o projecto. Os blocos desligados só se vêem na «Quadrícula» e na «Bateria».',
     en: 'This project was saved without the split that its hand-assigned bases and disabled blocks belong to, and the flights may have changed: a base or a disabled block may now be somewhere else. Check them on the map and save the project again. Disabled blocks are only shown in “Tiles” and “Battery”.',
   },
+  'cards.divisionDropped': {
+    pt: 'Este projecto vem de uma versão anterior e abre com a divisão de agora. As escolhas de blocos desligados e de bases à mão, gravadas sem a divisão a que pertenciam, não passaram: os blocos que estavam desligados voltam a ser voados e as bases são as automáticas. Escolha outra vez os blocos e as bases, e guarde o projecto.',
+    en: 'This project comes from an earlier version and opens with today’s split. The disabled blocks and hand-assigned bases that were saved without the split they belonged to were not kept: blocks that were disabled are flown again and the bases are the automatic ones. Choose the blocks and the bases again, and save the project.',
+  },
+  'cards.divisionRedone': {
+    pt: 'Este projecto vem de uma versão anterior e abre com a divisão de agora: o número, a forma e os rótulos dos blocos podem ser outros. Reveja os blocos e as bases, e guarde o projecto.',
+    en: 'This project comes from an earlier version and opens with today’s split: the number, shape and labels of the blocks may be different. Review the blocks and the bases, and save the project.',
+  },
+  'cards.corrected': {
+    pt: 'O ficheiro do projecto trazia valores inválidos, que foram corrigidos. Confirme estes campos antes de exportar:',
+    en: 'The project file had invalid values, which were corrected. Check these fields before exporting:',
+  },
+  'cards.correctedEquipment': { pt: 'o do equipamento', en: 'the one in the equipment' },
   'cards.versionNoteClose': { pt: 'Entendido', en: 'Got it' },
 
   // acções de segurança (src/mission/safety.js)

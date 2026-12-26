@@ -171,12 +171,9 @@ export default function ControlPanel({
     setSplitParam,
     tilesError,
     tileSide,
-    // blocos rectangulares por bateria (#174): as medidas, e se a divisão é a
-    // de um projecto anterior a eles
+    // blocos rectangulares por bateria (#174): as medidas
     blockSizes = null,
-    olderBlocks = false,
     batteryRects = false,
-    updateBlocks: onUpdateBlocks = null,
     blockLengthM = null,
     maxSideM = null,
     importState,
@@ -241,6 +238,12 @@ export default function ControlPanel({
     dismissVersionNote: onDismissVersionNote = null,
     choicesNote = false,
     dismissChoicesNote: onDismissChoicesNote = null,
+    // o que mudou ao passar um ficheiro antigo ao formato de agora: a divisão
+    // ('dropped' | 'redone'), e os valores inválidos que se corrigiram
+    divisionNote = null,
+    dismissDivisionNote: onDismissDivisionNote = null,
+    corrected = [],
+    dismissCorrected: onDismissCorrected = null,
     exportProject: onProjectExport,
     importProject: onProjectImport,
   } = session
@@ -324,6 +327,8 @@ export default function ControlPanel({
   useOnSignal(projectError, () => S.show('missao'))
   useOnSignal(projectVersion, () => S.show('missao'))
   useOnSignal(choicesNote, () => S.show('missao'))
+  useOnSignal(divisionNote, () => S.show('missao'))
+  useOnSignal(corrected.length > 0, () => S.show('missao'))
   useOnSignal(importState, () => S.show('area'))
   useOnSignal(importError, () => S.show('area'))
   useOnSignal(importWarning, () => S.show('area'))
@@ -543,6 +548,10 @@ export default function ControlPanel({
           onProjectImport={onProjectImport}
           choicesNote={choicesNote}
           onDismissChoicesNote={onDismissChoicesNote}
+          divisionNote={divisionNote}
+          onDismissDivisionNote={onDismissDivisionNote}
+          corrected={corrected}
+          onDismissCorrected={onDismissCorrected}
           projectVersion={projectVersion}
           onDismissVersionNote={onDismissVersionNote}
           projectError={projectError}
@@ -670,8 +679,6 @@ export default function ControlPanel({
           blockSizes={blockSizes}
           maxSideM={maxSideM}
           zoneRadiusM={zoneRadiusM}
-          olderBlocks={olderBlocks}
-          onUpdateBlocks={onUpdateBlocks}
           cellGap={cellGap}
           onDismissCellGap={onDismissCellGap}
           hw={hw}
