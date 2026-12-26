@@ -35,6 +35,7 @@ npm run test:coverage  # as três suites sob c8 com limiares (só podem subir)
 npm run test:perf      # unitários com as asserções de tempo a valer (PERF=1)
 npm run build          # build de produção em dist/
 npm run size           # orçamento de tamanho dos chunks
+npm run matriz:check   # matriz de missões: subconjunto curto contra o esperado
 npm run test:e2e       # E2E em Chromium sobre dist/ (precisa do build)
 ```
 
@@ -69,6 +70,7 @@ função e ramo a ramo.
 | Dicionários | `tests/unit/i18n.test.mjs` | cada `t('chave')` do código existe, PT e EN com as mesmas variáveis, sem chaves repetidas; os códigos do preflight têm texto |
 | E2E | `tests/e2e/` | o percurso do operador no browser e o ficheiro que sairia para o comando |
 | Impressões digitais | `tests/e2e/impressoes.mjs`, `tests/e2e/impressoes.json` | um projecto fixo por modo exportado pela interface: o resumo de cada ficheiro (sem datas, números a 5 casas) e o texto do preflight, das métricas, das bases e dos blocos têm de sair iguais aos de referência; uma mudança de sítio no `App.jsx` que altere o comportamento muda uma impressão |
+| Matriz de missões | `tools/matriz-missoes/` | as garantias do planeador (bateria, alcance visual, cobertura, zonas, KMZ válido) em combinações que ninguém escolheu; `npm run matriz:check` corre o subconjunto e compara com `docs/validacao/matriz-missoes/esperado.json` |
 | Manual | `docs/QA_MANUAL.md` | o que nenhuma das anteriores cobre; uma passagem por release |
 
 Uma alteração intencional ao que a interface mostra ou exporta muda as
@@ -116,7 +118,9 @@ cada KMZ que lê (`tests/e2e/kmz.mjs`). O plano que a ferramenta
 planeado-vs-medido e as missões de referência usam é
 `planMissionFromProject` (`src/mission/planFromProject.js`), o mesmo motor
 da aplicação; depois de mudar o motor, `node tools/missoes-referencia.mjs`
-regenera `docs/validacao/missoes/esperado.json` e o diff é a prova.
+regenera `docs/validacao/missoes/esperado.json` e o diff é a prova. O mesmo
+para a matriz: `npm run matriz:check` e, se a mudança é a que se queria,
+`npm run matriz:update-golden`.
 
 ## Convenções
 

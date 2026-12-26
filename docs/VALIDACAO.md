@@ -474,3 +474,19 @@ conhecida, registo de voo), corre a medição e a avaliação, e escreve
 `docs/validacao/ensaio-seco.md`. Serve para provar que a cadeia inteira
 funciona e que um plano voado exactamente como previsto passa nos
 critérios; **não é validação**, porque os dados são sintéticos.
+
+## 9. Matriz de missões
+
+As missões de referência são quatro; a matriz (`tools/matriz-missoes/`)
+planeia 49 972 combinações de aeronave, payload, modo, divisão, forma,
+opções, ângulo, bases, alcance visual e relevo com o motor da aplicação,
+exporta e valida os KMZ e verifica as garantias do planeador: o tempo de voo
+e a bateria, o tamanho do voo e o alcance visual, a cobertura da área, a
+distância entre waypoints, as zonas a não sobrevoar, a folga ao solo, o voo
+dentro do seu bloco. `npm run matriz:check` corre um subconjunto fixo de 740
+e compara as contagens por classe de achado com
+`docs/validacao/matriz-missoes/esperado.json`; `npm run matriz:update-golden`
+regenera o ficheiro, e o diff é a prova do que mudou no motor, como no
+`esperado.json` das missões. `npm run matriz` corre todas. Não é validação de
+campo: prova que o plano e o ficheiro são coerentes, não que a aeronave os voa.
+Ver `tools/matriz-missoes/README.md`.
