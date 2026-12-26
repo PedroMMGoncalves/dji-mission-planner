@@ -1,0 +1,198 @@
+// Modo área, a geometria: o histórico de edição (Ctrl+Z). O estado e as
+// referências ficam em useAreaGeometry; aqui o que cada passo guarda e repõe.
+import { HISTORY_MAX } from '../../mission/limits/interface.js'
+
+/**
+ * Um passo do historico e a AREA INTEIRA e nao so o anel: mover a area
+ * desloca tambem os buracos, as celulas e a ancora, e repor so o anel
+ * deixava-os desalinhados. Uma area com origem na ancora e reposta pela
+ * ancora — o efeito da ancora regenera rectangulo, celulas e buracos —, as
+ * outras pela geometria guardada. Leva tambem as celulas desactivadas com
+ * a disposicao a que se referem e o estado de fora (`history`: bases e
+ * atribuicoes manuais), para um Ctrl+Z desfazer a ultima edicao de
+ * qualquer tipo, pela ordem em que foram feitas.
+ *
+ * `coalesce`: uma sequencia de alteracoes com a mesma chave seguidas (o
+ * raio de uma base escrito tecla a tecla) e um so passo — o instantaneo
+ * e o de antes da primeira.
+ * @param {{
+ *   coalesce: any,
+ *   editHistoryRef: {current: any[]},
+ *   ringSnapshotRef: any,
+ *   holesSnapshotRef: any,
+ *   cellsSnapshotRef: any,
+ *   anchorSnapshotRef: any,
+ *   tileSelSnapshotRef: any,
+ *   calSnapshotRef: any,
+ *   originSnapshotRef: any,
+ *   historyRef: any,
+ *   setSettingsStep: Function,
+ * }} o
+ */
+export function pushStep({
+  coalesce,
+  editHistoryRef,
+  ringSnapshotRef,
+  holesSnapshotRef,
+  cellsSnapshotRef,
+  anchorSnapshotRef,
+  tileSelSnapshotRef,
+  calSnapshotRef,
+  originSnapshotRef,
+  historyRef,
+  setSettingsStep,
+}) {
+  const stack = editHistoryRef.current
+  const top = stack[stack.length - 1]
+  if (typeof coalesce === 'string' && top?.coalesce === coalesce) return
+  stack.push({
+    ring: ringSnapshotRef.current,
+    holes: holesSnapshotRef.current,
+    gridCells: cellsSnapshotRef.current,
+    anchorCenter: anchorSnapshotRef.current.center,
+    // um desenho novo pode mudar também a forma e o lado da âncora
+    newArea: coalesce === 'desenho' ? anchorSnapshotRef.current : null,
+    tileSel: tileSelSnapshotRef.current,
+    cal: calSnapshotRef.current,
+    ...originSnapshotRef.current,
+    // o que a importação de uma missão mudou fora daqui (onImportedMission)
+    undoMission: null,
+    extra: historyRef.current?.capture ? historyRef.current.capture() : null,
+    coalesce: typeof coalesce === 'string' ? coalesce : null,
+  })
+  if (stack.length > HISTORY_MAX) stack.shift()
+  setSettingsStep((s) => (s?.top ? { ...s, top: false } : s))
+}
+
+/**
+ * Uma configuração aplicada de uma vez (um modelo de missão, #163): muda os
+ * campos da divisão em `patch` e fica um só passo do histórico, que repõe
+ * esses campos (os outros, como a margem às zonas e a folga por voo, ficam
+ * como estiverem) e chama `undoRest` para o que o App guarda. As células
+ * desactivadas passam para o mosaico novo por sobreposição, como em
+ * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
+ * Com `patch` null (um modelo da Face, da Órbita, do Corredor ou do
+ * Circular, #168) a divisão fica de fora, ao aplicar e ao desfazer.
+ * @param {{
+ *   patch: any,
+ *   undoRest: Function,
+ *   pushHistory: Function,
+ *   editHistoryRef: {current: any[]},
+ *   split: any,
+ *   setSplit: Function,
+ *   setSettingsStep: Function,
+ * }} o
+ */
+export function applySettingsStep({
+  patch,
+  undoRest,
+  pushHistory,
+  editHistoryRef,
+  split,
+  setSplit,
+  setSettingsStep,
+}) {
+  pushHistory()
+  const token = {}
+  const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+  const before = Object.fromEntries(Object.keys(patch ?? {}).map((k) => [k, split[k]]))
+  top.settings = token
+  top.undoMission = () => {
+    if (patch) setSplit((s) => ({ ...s, ...before }))
+    undoRest()
+  }
+  if (patch) setSplit((s) => ({ ...s, ...patch }))
+  setSettingsStep({ token, top: true })
+  return token
+}
+
+/**
+ * Desfaz o último passo do histórico.
+ * @param {{
+ *   editHistoryRef: {current: any[]},
+ *   setSettingsStep: Function,
+ *   setMode: Function,
+ *   setAnchor: Function,
+ *   setRing: Function,
+ *   setHoles: Function,
+ *   setGridCells: Function,
+ *   setAreaOrigin: Function,
+ *   setImportParts: Function,
+ *   setSplit: Function,
+ *   setTileSel: Function,
+ *   setParams: Function,
+ *   historyRef: any,
+ * }} o
+ */
+export function undoStep({
+  editHistoryRef,
+  setSettingsStep,
+  setMode,
+  setAnchor,
+  setRing,
+  setHoles,
+  setGridCells,
+  setAreaOrigin,
+  setImportParts,
+  setSplit,
+  setTileSel,
+  setParams,
+  historyRef,
+}) {
+  // o projecto inteiro reposto: desfazer traz tudo, e o histórico de antes
+  const whole = editHistoryRef.current[editHistoryRef.current.length - 1]?.undoAll
+  if (whole) {
+    whole()
+    return
+  }
+  const prev = editHistoryRef.current.pop()
+  if (!prev) return
+  const next = editHistoryRef.current[editHistoryRef.current.length - 1]
+  setSettingsStep((s) =>
+    !s || prev.settings === s.token ? null : { ...s, top: next?.settings === s.token },
+  )
+  if (prev.newArea) setMode('idle')
+  if (prev.newArea?.center) setAnchor(prev.newArea)
+  else if (prev.anchorCenter) {
+    // a ancora regenera o anel: nao o repor aqui (mudaria duas vezes); a
+    // mesma ancora nao se repoe, para nao refazer o anel sem necessidade
+    setAnchor((a) => (a.center === prev.anchorCenter ? a : { ...a, center: prev.anchorCenter }))
+  } else {
+    setAnchor((a) => (a.center ? { ...a, center: null } : a))
+    setRing(prev.ring)
+    setHoles(prev.holes ?? [])
+    setGridCells(prev.gridCells ?? null)
+  }
+  setAreaOrigin(prev.areaOrigin)
+  setImportParts(prev.importParts)
+  setSplit((s) => ({ ...s, noFlyZones: prev.noFlyZones }))
+  prev.undoMission?.()
+  // as celulas desactivadas voltam com a disposicao a que se referem: se o
+  // mosaico de agora for outro, passam para ele por sobreposicao
+  setTileSel(prev.tileSel)
+  if (prev.cal) setParams?.((p) => ({ ...p, ...prev.cal }))
+  if (prev.extra != null) historyRef.current?.restore?.(prev.extra)
+}
+
+/**
+ * O teclado do Ctrl+Z; devolve a limpeza do efeito.
+ * @param {{
+ *   drawing: boolean,
+ *   editHistoryRef: {current: any[]},
+ *   undoEdit: Function,
+ * }} o
+ */
+export function listenUndoKey({ drawing, editHistoryRef, undoEdit }) {
+  if (drawing) return
+  const onKey = (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
+    const tag = e.target?.tagName
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+    if (editHistoryRef.current.length > 0) {
+      e.preventDefault()
+      undoEdit()
+    }
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}

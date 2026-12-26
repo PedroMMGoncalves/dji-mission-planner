@@ -8,34 +8,17 @@
  * (useTerrain) depende do anel daqui — geometria → terreno → plano.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { anchorArea, longestEdgeBearing, translateRing, validateRing } from '../utils/geo.js'
-import {
-  activeCellsOf,
-  areaCells,
-  areaStripM,
-  cellLayoutOf,
-  cellSplit,
-  mosaicCellsOf,
-  tileOrientationFor,
-} from '../mission/areaPipeline/division.js'
-import { usesBatteryBlocks } from '../mission/batteryBlocks.js'
+import { anchorArea, longestEdgeBearing, translateRing } from '../utils/geo.js'
 import { longestStripFor } from '../mission/magBlocks.js'
-import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
-import { flightRadiusFor } from '../mission/takeoffZones.js'
-import { NO_LAYOUT, cellSplitError, disabledFor, followArea } from '../mission/splitChoices.js'
-import {
-  parseAreaFile,
-  reprojectParts,
-  simplifyRingIfNeeded,
-  CRS_OPTIONS,
-} from '../utils/importArea.js'
-import { parseWpmlKmz } from '../utils/importWpml.js'
-import { DEFAULT_ANCHOR, DEFAULT_SPLIT, maxSideFor } from '../mission/defaults.js'
-import { errorInfo } from '../utils/appError.js'
+import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
+import { simplifyRingIfNeeded } from '../utils/importArea.js'
+import { DEFAULT_ANCHOR, DEFAULT_SPLIT } from '../mission/defaults.js'
 import { finishDraft } from '../mission/draft.js'
-import { useSame } from './useSame.js'
+import { useActiveCells, useAreaCells } from './areaGeometry/useAreaCells.js'
+import { applySettingsStep, listenUndoKey, pushStep, undoStep } from './areaGeometry/history.js'
+import { importAreaFile, importWithCrs } from './areaGeometry/importFile.js'
+import { openProjectGeometry } from './areaGeometry/project.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
-import { HISTORY_MAX } from '../mission/limits/interface.js'
 
 /** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
 const pickCalibration = (p) => ({
@@ -81,8 +64,7 @@ export function useAreaGeometry({
   t,
 }) {
   const { params, setParams, options, onImportedMission } = areaParams
-  const { division: divisionOptions, square, lineSurvey } = options
-  const { overshootM } = square
+  const { overshootM } = options.square
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
   const [holes, setHoles] = useState([]) // anéis interiores importados (buracos), não editáveis
   const [importParts, setImportParts] = useState(null) // partes a mais de um MultiPolygon, para usar como células
@@ -179,133 +161,42 @@ export function useAreaGeometry({
   }, [anchor])
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const validation = useMemo(
-    () => (ring ? validateRing(ring, holes) : { valid: false, kinks: [] }),
-    [ring, holes],
-  )
-
-  // Zonas a não sobrevoar (#86): o plano e o mosaico fazem-se sobre a área
-  // a que se tirou cada uma, alargada da margem e do prolongamento das
-  // linhas (noFlyStripM); o mapa, os GCP e a validação continuam na área desenhada
-  const noFlyZoneList = split.noFlyZones
-  const noFlyMargin = noFlyMarginM(split)
-  const noFly = useMemo(
-    () =>
-      noFlyPlan(ring, holes, { noFlyZones: noFlyZoneList, noFlyMarginM: noFlyMargin }, overshootM),
-    [ring, holes, noFlyZoneList, noFlyMargin, overshootM],
-  )
-  const planRing = noFly ? noFly.ring : ring
-  const planHoles = noFly ? noFly.holes : holes
-
-  const ringBbox = useMemo(() => {
-    if (!ring) return null
-    let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
-    ring.forEach(([x, y]) => {
-      minX = Math.min(minX, x)
-      minY = Math.min(minY, y)
-      maxX = Math.max(maxX, x)
-      maxY = Math.max(maxY, y)
-    })
-    return [minX, minY, maxX, maxY]
-  }, [ring])
-
-  // Orientação dos quadrados: a das faixas (o ângulo das linhas que o plano
-  // usa, também o "óptimo"), ou a manual do mosaico
-  const tileOrientation = tileOrientationFor(split, options.plan.angleDeg)
-
-  // Mosaico de quadrados (cellDivision): manual ('tiles') ou com o lado
-  // dimensionado pela bateria ('battery'). Células recortadas pela área, com
-  // procura do deslocamento da grelha e fusão das tiras; o lado por bateria
-  // conta o trânsito de uma base num canto do bloco (squareSideWithBaseTransit)
-  // e não depende de onde estão as bases: mover uma base não refaz o mosaico.
-  const maxSideM = maxSideFor(split, vlosM)
-  // o raio que um voo pode ter: cada célula é um voo e tem de se ver inteira
-  const flightRadiusM = flightRadiusFor(vlosM, zoneRadiusM)
-  const batteryRects = usesBatteryBlocks(split, lineSurvey)
-  // só os campos que decidem: o resto da divisão não refaz as células
-  const splitOfCells = useSame(cellSplit(split))
-  const tilesResult = useMemo(
-    () =>
-      areaCells({
-        valid: validation.valid,
-        planRing,
-        planHoles,
-        gridCells,
-        noFly,
-        split: splitOfCells,
-        orientationDeg: tileOrientation,
-        options: divisionOptions,
-        batteryMin,
-        reservePct: split.reservePct,
-        maxSideM,
-        zoneRadiusM,
-        flightRadiusM,
-      }),
-    [
-      validation.valid,
-      planRing,
-      planHoles,
-      gridCells,
-      noFly,
-      splitOfCells,
-      tileOrientation,
-      divisionOptions,
-      batteryMin,
-      split.reservePct,
-      maxSideM,
-      zoneRadiusM,
-      flightRadiusM,
-    ],
-  )
-
-  const mosaicCells = mosaicCellsOf(tilesResult)
-  // anéis das células (mapa, células activas) e os buracos de cada uma
-  const tiles = useMemo(() => (mosaicCells ? mosaicCells.map((c) => c.ring) : null), [mosaicCells])
-  const tilesError = tilesResult?.mosaic?.error ?? null
-  const tileSide = tilesResult?.side ?? null
-  // o lado baixou do pedido para cada voo caber no alcance visual
-  const sideCut = Boolean(tilesResult?.cut)
-  // e o limite de células não o deixou baixar o preciso
-  const sideShort = Boolean(tilesResult?.short)
-  // no modo «Bateria»: 'rect' (blocos rectangulares) ou 'square'; as medidas
-  // dos blocos rectangulares, ao longo das linhas e através delas
-  const blockShape = tilesResult?.mosaic?.shape ?? 'square'
-  const blockSizes = useMemo(() => {
-    if (blockShape !== 'rect' || !mosaicCells) return null
-    const range = (k) => {
-      const v = mosaicCells.map((c) => c[k])
-      return [Math.min(...v), Math.max(...v)]
-    }
-    return { along: range('alongM'), across: range('acrossM') }
-  }, [blockShape, mosaicCells])
-
-  // Divisão em blocos (magnetómetro, #134): o comprimento dos blocos ao
-  // longo das linhas
-  const blockLengthM = useMemo(
-    () =>
-      areaStripM({ split, square, batteryMin, reservePct: split.reservePct, vlosM, zoneRadiusM }),
-    [split, square, batteryMin, vlosM, zoneRadiusM],
-  )
-
-  // Disposição do mosaico (a mesma chave das atribuições manuais) e as
-  // células com o índice de cada uma, para a passagem por sobreposição
-  const { key: mosaicKey, cells: mosaicCellRefs } = useMemo(
-    () => cellLayoutOf({ tiles, gridCells: null }, { firstId: 0 }),
-    [tiles],
-  )
-  // Células desactivadas no mosaico de agora: as guardadas, se são deste
-  // mosaico; senão as que passam do mosaico em que foram escolhidas.
-  // Calculadas aqui e não num efeito, para o plano não correr uma vez sem
-  // elas; o mesmo conjunto enquanto o conteúdo for o mesmo.
-  const { disabled: disabledNow, gap: disabledGap } = useMemo(
-    () => disabledFor(tileSel, { key: mosaicKey, cells: mosaicCellRefs, ring }),
-    [tileSel, mosaicKey, mosaicCellRefs, ring],
-  )
-  const disabledList = [...disabledNow].join()
-  const disabledTiles = useMemo(
-    () => new Set(disabledList ? disabledList.split(',').map(Number) : []),
-    [disabledList],
-  )
+  // validação, zonas a não sobrevoar, mosaico e células desactivadas de agora
+  // (src/hooks/areaGeometry/useAreaCells.js)
+  const {
+    validation,
+    noFly,
+    planRing,
+    planHoles,
+    ringBbox,
+    tileOrientation,
+    maxSideM,
+    flightRadiusM,
+    batteryRects,
+    tilesResult,
+    mosaicCells,
+    tiles,
+    tilesError,
+    tileSide,
+    sideCut,
+    sideShort,
+    blockSizes,
+    blockLengthM,
+    mosaicKey,
+    mosaicCellRefs,
+    disabledGap,
+    disabledTiles,
+  } = useAreaCells({
+    ring,
+    holes,
+    gridCells,
+    split,
+    tileSel,
+    options,
+    batteryMin,
+    vlosM,
+    zoneRadiusM,
+  })
 
   // espelhos do estado atual, para os snapshots do histórico
   // Os instantaneos vivem em refs actualizados por efeito: pushHistory e
@@ -330,43 +221,23 @@ export function useAreaGeometry({
     originSnapshotRef.current = { noFlyZones: split.noFlyZones ?? [], areaOrigin, importParts }
   }, [split.noFlyZones, areaOrigin, importParts])
 
-  /**
-   * Um passo do historico e a AREA INTEIRA e nao so o anel: mover a area
-   * desloca tambem os buracos, as celulas e a ancora, e repor so o anel
-   * deixava-os desalinhados. Uma area com origem na ancora e reposta pela
-   * ancora — o efeito acima regenera rectangulo, celulas e buracos —, as
-   * outras pela geometria guardada. Leva tambem as celulas desactivadas com
-   * a disposicao a que se referem e o estado de fora (`history`: bases e
-   * atribuicoes manuais), para um Ctrl+Z desfazer a ultima edicao de
-   * qualquer tipo, pela ordem em que foram feitas.
-   *
-   * `coalesce`: uma sequencia de alteracoes com a mesma chave seguidas (o
-   * raio de uma base escrito tecla a tecla) e um so passo — o instantaneo
-   * e o de antes da primeira.
-   * @param {string|null} [coalesce]
-   */
-  const pushHistory = useCallback((coalesce = null) => {
-    const stack = editHistoryRef.current
-    const top = stack[stack.length - 1]
-    if (typeof coalesce === 'string' && top?.coalesce === coalesce) return
-    stack.push({
-      ring: ringSnapshotRef.current,
-      holes: holesSnapshotRef.current,
-      gridCells: cellsSnapshotRef.current,
-      anchorCenter: anchorSnapshotRef.current.center,
-      // um desenho novo pode mudar também a forma e o lado da âncora
-      newArea: coalesce === 'desenho' ? anchorSnapshotRef.current : null,
-      tileSel: tileSelSnapshotRef.current,
-      cal: calSnapshotRef.current,
-      ...originSnapshotRef.current,
-      // o que a importação de uma missão mudou fora daqui (onImportedMission)
-      undoMission: null,
-      extra: historyRef.current?.capture ? historyRef.current.capture() : null,
-      coalesce: typeof coalesce === 'string' ? coalesce : null,
-    })
-    if (stack.length > HISTORY_MAX) stack.shift()
-    setSettingsStep((s) => (s?.top ? { ...s, top: false } : s))
-  }, [])
+  const pushHistory = useCallback(
+    (coalesce = null) =>
+      pushStep({
+        coalesce,
+        editHistoryRef,
+        ringSnapshotRef,
+        holesSnapshotRef,
+        cellsSnapshotRef,
+        anchorSnapshotRef,
+        tileSelSnapshotRef,
+        calSnapshotRef,
+        originSnapshotRef,
+        historyRef,
+        setSettingsStep,
+      }),
+    [],
+  )
   /** Fecha uma sequência: a alteração seguinte com a mesma chave é outro passo. */
   const closeStep = useCallback(() => {
     const top = editHistoryRef.current[editHistoryRef.current.length - 1]
@@ -383,69 +254,39 @@ export function useAreaGeometry({
     [pushHistory],
   )
 
-  /**
-   * Uma configuração aplicada de uma vez (um modelo de missão, #163): muda os
-   * campos da divisão em `patch` e fica um só passo do histórico, que repõe
-   * esses campos (os outros, como a margem às zonas e a folga por voo, ficam
-   * como estiverem) e chama `undoRest` para o que o App guarda. As células
-   * desactivadas passam para o mosaico novo por sobreposição, como em
-   * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
-   * Com `patch` null (um modelo da Face, da Órbita, do Corredor ou do
-   * Circular, #168) a divisão fica de fora, ao aplicar e ao desfazer.
-   */
   const applySettings = useCallback(
-    (patch, undoRest) => {
-      pushHistory()
-      const token = {}
-      const top = editHistoryRef.current[editHistoryRef.current.length - 1]
-      const before = Object.fromEntries(Object.keys(patch ?? {}).map((k) => [k, split[k]]))
-      top.settings = token
-      top.undoMission = () => {
-        if (patch) setSplit((s) => ({ ...s, ...before }))
-        undoRest()
-      }
-      if (patch) setSplit((s) => ({ ...s, ...patch }))
-      setSettingsStep({ token, top: true })
-      return token
-    },
+    (patch, undoRest) =>
+      applySettingsStep({
+        patch,
+        undoRest,
+        pushHistory,
+        editHistoryRef,
+        split,
+        setSplit,
+        setSettingsStep,
+      }),
     [pushHistory, split],
   )
 
-  const undoEdit = useCallback(() => {
-    // o projecto inteiro reposto: desfazer traz tudo, e o histórico de antes
-    const whole = editHistoryRef.current[editHistoryRef.current.length - 1]?.undoAll
-    if (whole) {
-      whole()
-      return
-    }
-    const prev = editHistoryRef.current.pop()
-    if (!prev) return
-    const next = editHistoryRef.current[editHistoryRef.current.length - 1]
-    setSettingsStep((s) =>
-      !s || prev.settings === s.token ? null : { ...s, top: next?.settings === s.token },
-    )
-    if (prev.newArea) setMode('idle')
-    if (prev.newArea?.center) setAnchor(prev.newArea)
-    else if (prev.anchorCenter) {
-      // a ancora regenera o anel: nao o repor aqui (mudaria duas vezes); a
-      // mesma ancora nao se repoe, para nao refazer o anel sem necessidade
-      setAnchor((a) => (a.center === prev.anchorCenter ? a : { ...a, center: prev.anchorCenter }))
-    } else {
-      setAnchor((a) => (a.center ? { ...a, center: null } : a))
-      setRing(prev.ring)
-      setHoles(prev.holes ?? [])
-      setGridCells(prev.gridCells ?? null)
-    }
-    setAreaOrigin(prev.areaOrigin)
-    setImportParts(prev.importParts)
-    setSplit((s) => ({ ...s, noFlyZones: prev.noFlyZones }))
-    prev.undoMission?.()
-    // as celulas desactivadas voltam com a disposicao a que se referem: se o
-    // mosaico de agora for outro, passam para ele por sobreposicao
-    setTileSel(prev.tileSel)
-    if (prev.cal) setParams?.((p) => ({ ...p, ...prev.cal }))
-    if (prev.extra != null) historyRef.current?.restore?.(prev.extra)
-  }, [setMode, setParams])
+  const undoEdit = useCallback(
+    () =>
+      undoStep({
+        editHistoryRef,
+        setSettingsStep,
+        setMode,
+        setAnchor,
+        setRing,
+        setHoles,
+        setGridCells,
+        setAreaOrigin,
+        setImportParts,
+        setSplit,
+        setTileSel,
+        setParams,
+        historyRef,
+      }),
+    [setMode, setParams],
+  )
 
   // A selecção fica guardada no mosaico em que foi feita (#192): refeito o
   // mosaico, só muda o que se calcula dela (disabledTiles, acima). A área
@@ -508,34 +349,14 @@ export function useAreaGeometry({
   // Ctrl+Z desfaz a última edição (vértices, área ou células); durante um
   // desenho anula antes o último ponto do rascunho (o teclado do desenho)
   const drawing = mode === 'draw' || mode === 'face' || mode === 'corridor'
-  useEffect(() => {
-    if (drawing) return
-    const onKey = (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
-      const tag = e.target?.tagName
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
-      if (editHistoryRef.current.length > 0) {
-        e.preventDefault()
-        undoEdit()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [undoEdit, drawing])
+  useEffect(() => listenUndoKey({ drawing, editHistoryRef, undoEdit }), [undoEdit, drawing])
 
-  // Células ativas: grelha da âncora, ou mosaico sem as células removidas,
-  // com o id estável de cada uma (o do mosaico: desactivar uma célula não
-  // muda o número das outras nem o nome dos ficheiros) e os seus buracos
-  const active = useMemo(
-    () => activeCellsOf({ gridCells, mosaicCells, disabled: disabledTiles }),
-    [gridCells, mosaicCells, disabledTiles],
-  )
-  const activeCells = active?.cells ?? null
-  // a divisão em células sem nenhuma para voar: o plano não sai (#194)
-  const cellsError = useMemo(
-    () => cellSplitError({ gridCells, mosaic: tilesResult?.mosaic, cells: activeCells }),
-    [gridCells, tilesResult, activeCells],
-  )
+  const { active, activeCells, cellsError } = useActiveCells({
+    gridCells,
+    mosaicCells,
+    tilesResult,
+    disabledTiles,
+  })
 
   // Direção de referência: orientação do bloco (âncora) ou aresta mais longa
   const refAzimuth = useMemo(() => {
@@ -733,82 +554,31 @@ export function useAreaGeometry({
   }, [importParts, pushHistory])
 
   const handleImportFile = useCallback(
-    async (file) => {
-      if (!file) return
-      setImportError(null)
-      setImportWarning(null)
-      try {
-        // Reimportar uma missão WPML existente: reconstrói a área a partir
-        // dos waypoints e recupera altitude/velocidade/nome
-        if (file.name.toLowerCase().endsWith('.kmz')) {
-          // sem missão lá dentro, é um KMZ do Google Earth: lê-se como um KML
-          const res = await parseWpmlKmz(file).catch((err) => {
-            if (err?.code === 'wpml.not-mission') return null
-            throw err
-          })
-          if (res) {
-            applyImportedRing(res.ring)
-            const undo = onImportedMission?.({
-              name: res.name,
-              altitude: res.altitude,
-              speed: res.speed,
-            })
-            const top = editHistoryRef.current[editHistoryRef.current.length - 1]
-            if (top && typeof undo === 'function') top.undoMission = undo
-            return
-          }
-        }
-        const result = await parseAreaFile(file)
-        if (result.needsCrs) {
-          setImportState({
-            parts: result.parts,
-            filename: file.name,
-            discardedParts: result.discardedParts,
-            crsHint: result.crsHint ?? null,
-          })
-        } else {
-          applyImportedRing(result.ring, result.holes, result.parts)
-          // O import escolhe o maior polígono de um MultiPolygon e deitava os
-          // outros fora em silêncio — o operador ficava a planear uma parte
-          // da área convencido de que tinha a área toda.
-          if (result.discardedParts > 0) {
-            setImportWarning(t('cp.area.importDiscarded', { n: result.discardedParts }))
-          } else if (result.holes?.length > 0) {
-            setImportWarning(t('cp.area.importHoles', { n: result.holes.length }))
-          }
-        }
-      } catch (err) {
-        // com código e variáveis, para o painel traduzir (M3-C11/U18)
-        const info = errorInfo(err)
-        setImportError(
-          info.code ? info : { ...info, code: 'import.read-failed', params: { d: info.message } },
-        )
-        setImportState(null)
-      }
-    },
+    (file) =>
+      importAreaFile({
+        file,
+        setImportError,
+        setImportWarning,
+        applyImportedRing,
+        onImportedMission,
+        editHistoryRef,
+        setImportState,
+        t,
+      }),
     [applyImportedRing, onImportedMission, t],
   )
 
   const handleImportCrs = useCallback(
-    (code) => {
-      if (!importState) return
-      const crs = CRS_OPTIONS.find((c) => c.code === code)
-      if (!crs) return
-      try {
-        const parts = reprojectParts(importState.parts, crs.def)
-        applyImportedRing(parts[0].ring, parts[0].holes, parts)
-        if (importState.discardedParts > 0) {
-          setImportWarning(t('cp.area.importDiscarded', { n: importState.discardedParts }))
-        }
-      } catch {
-        setImportError({
-          code: 'import.crs-failed',
-          params: {},
-          message: 'Falha na conversão de coordenadas',
-        })
-        setImportState(null)
-      }
-    },
+    (code) =>
+      importWithCrs({
+        code,
+        importState,
+        applyImportedRing,
+        setImportWarning,
+        t,
+        setImportError,
+        setImportState,
+      }),
     [importState, applyImportedRing, t],
   )
 
@@ -818,46 +588,26 @@ export function useAreaGeometry({
     setImportWarning(null)
   }, [])
 
-  /**
-   * Reposição da geometria a partir de um projecto normalizado
-   * (mission/project.js). Um projecto aberto substitui a SESSÃO INTEIRA
-   * (M3-C1): o anel, os buracos, as células, as partes importadas, os avisos
-   * e o histórico de desfazer partem do ficheiro ou do nada — antes só o anel
-   * era posto `if (n.ring)`, e com a grelha da âncora aberta o KMZ saía com a
-   * geometria da sessão anterior e o nome do projecto novo.
-   */
   const applyProjectGeometry = useCallback(
-    (n) => {
-      setMode('idle')
-      setDraftVertices([])
-      editHistoryRef.current = []
-      setSettingsStep(null)
-      setImportState(null)
-      setImportError(null)
-      setImportWarning(null)
-      setImportParts(null)
-      setSplit({ ...DEFAULT_SPLIT, ...(n.split ?? {}) })
-      // a âncora só manda numa área que veio dela (M3-C2): noutra origem o
-      // centro fica nulo e vale o anel gravado, que o operador pode ter editado
-      const fromAnchor = n.areaOrigin === 'anchor'
-      const anchorNext = { ...DEFAULT_ANCHOR, ...(n.anchor ?? {}) }
-      if (!fromAnchor) anchorNext.center = null
-      setAnchor(anchorNext)
-      setRing(n.ring ?? null)
-      setHoles(Array.isArray(n.holes) ? n.holes : [])
-      // as células gravadas (partes de uma importação); as da âncora
-      // regeneram-se do centro gravado
-      setGridCells(!fromAnchor && Array.isArray(n.cells) && n.cells.length ? n.cells : null)
-      setAreaOrigin(n.areaOrigin ?? null)
-      // as células desactivadas com o mosaico em que foram escolhidas
-      setTileSel({
-        ...(n.disabledTilesLayout ?? NO_LAYOUT),
-        disabled: n.disabledTiles ?? new Set(),
-        gap: null,
-        seen: null,
-        confirm: Boolean(n.confirmChoices),
-      })
-    },
+    (n) =>
+      openProjectGeometry({
+        n,
+        setMode,
+        setDraftVertices,
+        editHistoryRef,
+        setSettingsStep,
+        setImportState,
+        setImportError,
+        setImportWarning,
+        setImportParts,
+        setSplit,
+        setAnchor,
+        setRing,
+        setHoles,
+        setGridCells,
+        setAreaOrigin,
+        setTileSel,
+      }),
     [setMode, setDraftVertices],
   )
 
