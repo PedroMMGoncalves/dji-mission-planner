@@ -98,3 +98,70 @@ describe.each(CASES)('%s', (_, drone, params, modes) => {
     60000,
   )
 })
+
+describe('a reserva de aterragem (split.reservePct)', () => {
+  // um U numa só célula: as ligações por dentro fazem o voo mais comprido, e
+  // só se escolhem se ele couber no tempo útil (planArea: usefulS)
+  const U = [
+    [0, 0],
+    [480, 0],
+    [480, 360],
+    [340, 360],
+    [340, 120],
+    [140, 120],
+    [140, 360],
+    [0, 360],
+  ].map(P)
+  const projecto = {
+    app: 'dji-mission-planner',
+    version: 2,
+    drone: CAMERA,
+    ring: U,
+    params: { altitude: 80, angle: 85, spacingMode: 'manual', manualSpacing: 45, tieLine: true },
+    split: { mode: 'tiles', tileSize: 520 },
+  }
+  /** O motor com o projecto da sessão e a reserva dada. */
+  const motor = (s, reservePct) => {
+    const n = normalizeProject(s.gravado())
+    return planMissionFromProject(
+      { ...n, split: { ...n.split, reservePct } },
+      { vlosM: s.hw.vlosM, zoneRadiusM: s.hw.equipment.zoneRadiusM },
+    ).planOk.waypoints
+  }
+
+  test('é sempre 0 depois de abrir: já está no tempo útil', async () => {
+    const s = await abrirSessao()
+    try {
+      expect(s.geom.split.reservePct).toBe(0)
+      for (const reservePct of [0, 30, 60, 'x', null]) {
+        const split = { ...projecto.split, reservePct }
+        await s.abrir({ ...projecto, split, battery: { usefulMin: 20 } })
+        expect(s.geom.split.reservePct).toBe(0)
+        expect(s.gravado().split.reservePct).toBe(0)
+        expect(s.hw.batteryMin).toBe({ 30: 14, 60: 8 }[reservePct] ?? 20)
+        // reaberto o que se gravou, não se desconta outra vez
+        const useful = s.hw.batteryMin
+        await s.abrir(s.gravado())
+        expect(s.hw.batteryMin).toBe(useful)
+      }
+    } finally {
+      await s.fechar()
+    }
+  })
+
+  test('se houvesse uma, o painel descontava-a do tempo útil como o motor', async () => {
+    const s = await abrirSessao()
+    try {
+      await s.abrir({ ...projecto, battery: { usefulMin: 10 } })
+      const inteira = s.area.planOk.waypoints
+      expect(inteira).toEqual(motor(s, 0))
+      // nenhum ecrã a escreve: só assim se vê a conta do painel
+      await s.act(() => s.geom.setSplitParam('reservePct', 30))
+      expect(s.area.blocks).toHaveLength(1)
+      expect(s.area.planOk.waypoints).not.toEqual(inteira)
+      expect(s.area.planOk.waypoints).toEqual(motor(s, 30))
+    } finally {
+      await s.fechar()
+    }
+  })
+})

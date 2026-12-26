@@ -38,8 +38,12 @@ function emptyContainer() {
   return node
 }
 
-/** @param {{terrain?: any}} [opts] */
-export async function abrirSessao({ terrain = null } = {}) {
+/**
+ * @param {{terrain?: any, useExtra?: (app: any) => any}} [opts] `useExtra`: outros
+ *   hooks da aplicação, montados depois destes e com o que eles dão; o que
+ *   devolver fica em `extra`
+ */
+export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   const store = new Map()
   globalThis.localStorage = {
@@ -47,11 +51,11 @@ export async function abrirSessao({ terrain = null } = {}) {
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
   }
-  globalThis.window ??= /** @type {any} */ ({
-    addEventListener: noop,
-    removeEventListener: noop,
-    HTMLIFrameElement: class {},
-  })
+  // com eventos a sério: o registo de voos avisa por eles que se escreveu
+  globalThis.window ??= /** @type {any} */ (
+    Object.assign(new EventTarget(), { HTMLIFrameElement: class {} })
+  )
+  Object.assign(globalThis.window, { localStorage: globalThis.localStorage })
   const { createRoot } = await import('react-dom/client')
   const { useHardware } = await import('../../src/hooks/useHardware.js')
   const { useAreaParams } = await import('../../src/hooks/useAreaParams.js')
@@ -115,6 +119,7 @@ export async function abrirSessao({ terrain = null } = {}) {
     const terrainState = {
       terrain: { status: data ? 'ready' : 'loading', data, error: null },
       terrainFollow,
+      setTerrainFollow,
       terrainCovers: Boolean(data),
       demSurface: 'dtm',
     }
@@ -181,7 +186,9 @@ export async function abrirSessao({ terrain = null } = {}) {
       onLoaded: noop,
       t,
     })
-    Object.assign(s, { hw, geom, area, actions, basesState, project, setData })
+    const extra = useExtra({ hw, areaParams, geom, basesState, terrainState, area, t })
+    Object.assign(s, { hw, geom, area, actions, basesState, project, setData, extra })
+    s.params = areaParams.rawParams
     s.setParams = areaParams.setParams
     return null
   }

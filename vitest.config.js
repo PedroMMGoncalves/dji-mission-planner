@@ -19,6 +19,8 @@ import { defineConfig } from 'vitest/config'
 const nativosSobC8 = /\/src\/(utils|mission|data|i18n)\/.*\.js$/
 
 export default defineConfig({
+  // os testes que montam componentes: o tsconfig deixa o JSX por transformar
+  oxc: { jsx: { runtime: 'automatic' } },
   test: {
     include: ['tests/unit/**/*.test.mjs'],
     setupFiles: ['tests/lib/setup-fc.mjs'],
