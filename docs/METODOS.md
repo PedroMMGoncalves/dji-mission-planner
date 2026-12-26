@@ -6,7 +6,7 @@ governam, as hipóteses em que assentam e o que fica deliberadamente por
 modelar. É o documento que um revisor deve ler antes de confiar num
 número da interface. Cada secção indica o módulo onde a fórmula vive; as
 constantes citadas são as do código na data desta versão (ver
-`CHANGELOG.md`).
+`CHANGELOG.md`), e as da secção 15.1 verificam-se por um teste.
 
 Convenções gerais:
 
@@ -20,7 +20,7 @@ Convenções gerais:
 ## 1. Referencial métrico e geodesia
 
 Não há projecção cartográfica. Coexistem dois modelos (`src/utils/units.js`,
-`src/utils/geo.js`):
+`src/utils/geo/`):
 
 - funções esféricas do Turf (`distance`, `bearing`, `area`, `buffer`,
   `transformRotate`, `destination`, `along`), sobre uma esfera de raio
@@ -55,7 +55,7 @@ linearidade local.
 
 ## 2. Sensor: pegada, GSD, espaçamento, intervalo, densidade LiDAR
 
-Módulo `src/utils/geo.js`. Modelo pin-hole, câmara a nadir, solo plano e
+Módulo `src/utils/geo/sensor.js`. Modelo pin-hole, câmara a nadir, solo plano e
 horizontal exactamente à altura `H` (AGL). Sem distorção, sem relevo
 dentro da imagem, sem atitude.
 
@@ -255,8 +255,9 @@ sem o clique, e o Ctrl+Z repõe.
 
 ## 3. Grelha de área
 
-Módulo `src/utils/geo.js` (`generateFlightLines`, `generateFlightPlan`,
-`composeCellPlans`) e `src/utils/sweepRoute.js`.
+Módulos `src/utils/geo/flightLines.js` (`generateFlightLines`),
+`src/utils/geo/flightPlan.js` (`generateFlightPlan`, `composeCellPlans`) e
+`src/utils/sweepRoute.js`.
 
 Passos:
 
@@ -623,7 +624,7 @@ para baixo à dezena, mínimo 50 m.
 
 **Sentido de cada bloco (#184, #200).** Nas divisões em células com bases, cada
 célula pode voar as mesmas linhas a começar noutros extremos (`flightPlanWays`,
-`src/utils/geo.js`): a rota do plano com cada passagem no sentido contrário e, com a
+`src/utils/geo/flightPlan.js`): a rota do plano com cada passagem no sentido contrário e, com a
 célula em várias regiões, também a que a procura dá na imagem ao espelho. Com fiada
 de amarração ou várias grelhas, cada rota conta também de trás para a frente, e na
 dupla grelha e no nadir combinam-se as rotas de cada grelha; numa grelha só, isso
@@ -1371,7 +1372,7 @@ aplicá-la piorava a incidência em relação a nadir (20° → 28°).
 
 ## 6. Disparo: intervalos, grupos e ligações longas
 
-`triggerRangesForLines` (`geo.js`) percorre as faixas pela ordem de voo e
+`triggerRangesForLines` (`geo/waypoints.js`) percorre as faixas pela ordem de voo e
 quebra o intervalo de disparo onde a ligação entre o fim de uma faixa e o
 início da seguinte excede `maxLinkM = max(2,5 · spacing, 60 m)`, deixando
 de fora os pontos que o seguimento de terreno inseriu nessa ligação. O
@@ -3024,76 +3025,597 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 
 ## 15. Tabela de constantes e tolerâncias
 
-| Grandeza | Valor | Módulo |
+Os limiares vivem em `src/mission/limits/`, um módulo por assunto, e são
+importados onde se aplicam. A secção 15.1 tem-nos a todos e é escrita à mão;
+`tests/unit/metodos-limiares.test.mjs` lê-a e falha se um valor ou uma unidade
+não for a do código, se faltar uma constante ou se houver uma a mais. A secção
+15.2 tem as regras que juntam várias constantes, as fórmulas e os dados que não
+são um limiar: cita as constantes pelo nome, em vez de lhes repetir o valor, e o
+teste só verifica que os nomes existem.
+
+### 15.1 Limiares, por módulo
+
+Vírgula decimal; `a` separa os dois extremos de um intervalo (inclusive) e `/`
+os elementos de uma lista; `≈` marca um valor arredondado às casas escritas
+(2/3, √½, 5·π/180). Um campo de um conjunto de limites escreve-se
+`CONJUNTO.campo`.
+
+#### `limits/geometry.js`
+
+Geometria das faixas: folgas, comprimentos mínimos e tectos de contagem.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `SAME_POINT_M` | 0,5 | m | dois waypoints seguidos mais perto do que isto são um repetido |
+| `MAX_LINES` | 2500 | faixas | máximo de faixas de um plano |
+| `MIN_SEGMENT_M` | 1 | m | troço de faixa mais curto que se voa |
+| `MIN_STRIP_OVERLAP_M` | 1e-6 | m | troços de linhas seguidas que se sobrepõem menos não estão ligados |
+| `EDGE_BAND_DEG` | 1e-5 | ° | banda da aresta de cima ou de baixo em que uma fila é puxada para dentro (~1 m) |
+| `EDGE_NUDGE_DEG` | 1e-8 | ° | quanto uma fila se desvia de um vértice ou para dentro da banda da aresta (~1 mm) |
+| `MIN_SPACING_M` | 0,05 | m | espaçamento entre faixas a partir do qual há plano |
+| `EDGE_INSET_M` | 0,1 | m | recuo mínimo de uma passagem face à aresta de uma célula baixa |
+| `ON_EDGE_M` | 0,4 | m | uma linha a esta distância de um vértice ou aresta corre ao longo do lado |
+| `BESIDE_M` | 0,6 | m | uma linha que corre ao longo de um lado voa-se ao lado dele, a esta distância |
+| `FAR_K` | 0,75 | espaçamentos | linhas em falta: distância às linhas a partir da qual um sítio está por cobrir |
+| `OBLIQUE_K` | 1,05 | factor | linhas em falta: folga sobre a distância à linha mais afastada |
+| `MIN_GAP_K` | 0,25 | espaçamentos | linhas em falta: troço mais curto que não vale uma linha |
+| `JOIN_K` | 0,5 | espaçamentos | linhas em falta: quanto a linha nova entra ao lado das vizinhas |
+| `LOOK_DEPTH` | 2 | vezes | linhas em falta: vezes que se parte um intervalo à procura de uma falha |
+| `MAX_DEPTH` | 5 | vezes | linhas em falta: vezes que se parte, no máximo, enquanto faltarem |
+| `DIRECTION_MAX_LINES` | 200 | faixas | faixas por ângulo na procura da direcção óptima, no máximo |
+| `FULL_TURN_DEG` | 135 | ° | mudança de rumo a partir da qual uma mudança de linha conta inteira (abaixo, metade) |
+| `MIN_LINK_M` | 3 | m | uma rota refeita não tem ligações mais curtas, salvo se a de sempre já as tiver |
+| `LINK_STEP_M` | 5 | m | passo a que se mede o que uma ligação faz fora da área |
+| `MIN_INSIDE_GAIN_M` | 1 | m | ligação que poupa menos fora da área não vale outra rota |
+| `FLAT_M` | 1 | m | reentrância mais funda do que isto pode fazer uma ligação sair da área |
+| `MIN_GAIN_S` | 2 | s | ganho mínimo para mudar o sentido de uma célula |
+| `MARGIN_SCRAP_M2` | 25 | m² | restos de margem de uma célula mais pequenos são aparas das operações |
+| `MARGIN_BRIDGE_M` | 0,5 | m | largura da ponte entre uma célula e a sua margem, para a união sair inteira |
+| `SAME_LINE_M` | 0,25 | m | sobreposição entre blocos: faixas mais perto são a mesma |
+| `SAME_ANGLE` | 0,002 | rad | sobreposição entre blocos: direcções mais próximas são a mesma passagem |
+| `MIN_LEN_M` | 0,01 | m | sobreposição entre blocos: troços mais curtos não contam |
+| `SAME_AREA_MIN` | 0,85 | fracção | ângulo lembrado: coincidência de duas áreas para ainda servir |
+| `SAME_AXIS_MIN` | 0,6 | fracção | ângulo lembrado: a mesma coincidência, com os lados na mesma direcção |
+| `SAME_AXIS_DEG` | 3 | ° | ângulo lembrado: até onde os lados contam como na mesma direcção |
+| `POLY_GRID_PER_DEG` | 1 000 000 000 | passos/° | grelha a que os vértices se arredondam antes das operações com polígonos |
+| `EXACT_LIMIT` | 8 | regiões | ordem dos troços: até aqui a solução é exacta |
+| `ROUTE_TOLERANCE` | 1e-9 | relativa | ordem dos troços: diferença de comprimento que não conta |
+| `LINK_MAX_SAMPLES` | 96 | amostras | ordem dos troços: amostras de uma ligação, no máximo |
+| `MAX_ROUNDS` | 30 | voltas | ordem dos troços: voltas de melhoria, no máximo |
+| `MAX_MOVED` | 3 | regiões | ordem dos troços: regiões seguidas que se mudam de sítio de uma vez |
+| `NEARBY` | 8 | regiões | ordem dos troços: vizinhas experimentadas por região |
+| `MAX_STARTS` | 6 | começos | ordem dos troços: começos experimentados |
+| `MAX_IMPROVED` | 3 | construções | ordem dos troços: construções que se melhoram, no máximo |
+| `IMPROVED_REGIONS` | 100 | regiões | ordem dos troços: regiões que se melhoram ao todo |
+| `KML_STRIP_EXTRA_M` | 0,05 | m | KML dos blocos: folga mínima de cada faixa, para as vizinhas se tocarem |
+| `KML_STRIP_EXTRA_FRAC` | 0,01 | espaçamentos | KML dos blocos: folga de cada faixa, em fracção do espaçamento |
+| `KML_MIN_PIECE_M2` | 1 | m² | KML dos blocos: peças até esta área são fendas numéricas |
+
+#### `limits/sight.js`
+
+Alcance visual, bacias de visão e ligação rádio.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `MIN_FLIGHT_RADIUS_M` | 150 | m | raio de voo mais pequeno a que se corta |
+| `ZONE_EPS_M` | 1e-6 | m | folga numérica das distâncias e desníveis das zonas |
+| `SIGHT_EPS_M` | 0,001 | m | folga numérica do raio de uma célula |
+| `CONTOUR_NEAR_M` | 0,5 | m | um vértice até esta distância do contorno da área está nele |
+| `MIN_ZONE_RADIUS_M` | 10 | m | zona de descolagem mais pequena que se propõe como remédio |
+| `OUT_OF_SIGHT_TOL_M` | 1 | m | folga antes de um voo contar como fora do alcance visual |
+| `DEFAULT_EYE_HEIGHT_M` | 1,7 | m | altura dos olhos do operador acima do ponto da base |
+| `DEFAULT_ANTENNA_HEIGHT_M` | 1,5 | m | altura da antena do comando acima do ponto da base |
+| `DEFAULT_GRID_STEP_M` | 25 | m | passo da grelha de pontos do bloco |
+| `DEFAULT_LOS_STEP_M` | 10 | m | passo do relevo ao longo de cada linha de vista |
+| `VIEW_MIN_STEP_M` | 1 | m | passo mais pequeno ao longo da linha de vista, com modelos muito finos |
+| `VIEW_EPS_M` | 1e-6 | m | folga numérica das distâncias das bacias de visão |
+| `REFRACTION_K` | 0,13 | coeficiente | refracção atmosférica normal |
+| `RADIO_FREQ_GHZ` | 2,4 | GHz | frequência do rádio para a zona de Fresnel |
+| `FRESNEL_FRACTION` | 0,6 | fracção | parte da 1.ª zona de Fresnel que tem de ficar livre |
+| `DEFAULT_OBSTACLE_CLEAR_M` | 30 | m | clareira à volta do olho, sem vegetação somada |
+| `OBSTACLE_LIMITS_M` | 0 a 60 | m | altura da vegetação e dos obstáculos por missão |
+| `EYE_ZONE_RINGS` | 3 | anéis | procura do olho na zona: anéis |
+| `EYE_ZONE_DIRS` | 12 | direcções | procura do olho na zona: direcções por anel |
+| `EYE_SEARCH_GRID_M` | 60 | m | procura do olho: passo da grelha grosseira |
+| `EYE_SEARCH_STEP_M` | 20 | m | procura do olho: passo do relevo ao longo da linha |
+| `EYE_SHIFT_MIN_M` | 5 | m | abaixo disto o olho conta como no ponto da base |
+| `VIEWSHED_WARN_FRAC` | 0,05 | fracção | parte escondida (ou com o rádio em risco) de um bloco que se avisa |
+
+#### `limits/bases.js`
+
+Zonas de descolagem e proposta de bases.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `BASE_RADIUS_MAX_M` | 500 | m | raio próprio de uma base, no máximo |
+| `DEFAULT_ZONE_RADIUS_M` | 100 | m | raio da zona de descolagem por omissão |
+| `DEFAULT_MAX_RELIEF_M` | 10 | m | desnível aceite na zona por omissão, antes de a reduzir |
+| `ZONE_RING_STEP_M` | 10 | m | amostragem da zona: distância entre anéis |
+| `ZONE_BEARINGS` | 16 | azimutes | amostragem da zona: azimutes por anel |
+| `SITE_MIN_ZONE_FRAC` | 0,5 | fracção | sítio utilizável: parte do raio pedido que a zona mantém |
+| `SITE_RADIO_OK_FRAC` | 0,95 | fracção | bloco aceita o sítio: pontos com o rádio livre |
+| `SITE_HIGHPOINT_GRID_M` | 100 | m | altos do relevo: passo da grelha |
+| `SITE_HIGHPOINTS_PER_BLOCK` | 3 | altos | altos do relevo guardados por bloco |
+| `SITE_HIGHPOINT_MAX_NODES` | 40 000 | nós | altos do relevo: nós da grelha, no máximo |
+| `SITE_VIEW_GRID_M` | 60 | m | bacia grosseira: passo da grelha |
+| `SITE_VIEW_STEP_M` | 20 | m | bacia grosseira: passo do relevo ao longo do raio |
+| `SITE_EYE_DIRS` | 8 | olhos | olhos na beira da zona de cada candidato, além do ponto |
+| `SITE_FRAC_TOL` | 0,005 | fracção | desempate entre sítios: diferença de rádio ou de vista que não conta |
+| `SITE_ELEV_TOL_M` | 0,5 | m | desempate entre sítios: diferença de cota que não conta |
+| `SITE_RELIEF_TOL_M` | 0,5 | m | desempate entre sítios: diferença de desnível que não conta |
+| `DEFAULT_MAX_FLIGHTS_PER_BASE` | 0 | voos | voos por base na proposta, por omissão (0: sem limite) |
+
+#### `limits/battery.js`
+
+Bateria e tempo de voo: viragens, folgas do corte e procura dos blocos.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `TURN_ACCEL_MS2` | 1,7 | m/s² | aceleração de viragem (custo de uma inversão: v / a) |
+| `MIN_USABLE_S` | 60 | s | tempo útil mínimo com que se corta um voo, por passagem |
+| `FLIGHT_EPS_S` | 1e-6 | s | folga numérica do tempo de um voo |
+| `RELIEF_MARGIN_S` | 1 | s | folga do corte com os tempos do relevo (alturas arredondadas na cota de cada base) |
+| `RELIEF_CUTS` | 6 | cortes | cortes repetidos à procura de voos que caibam com o relevo, no máximo |
+| `MIN_FLIGHT_LINES` | 2 | linhas | linhas de um voo até às quais se tiram troços de controlo antes de o fechar |
+| `MIN_BLOCK_HA` | 0,5 | ha | área por bloco mais pequena que se aceita na divisão por área |
+| `OVER_USABLE_TOL_S` | 0,5 | s | folga antes de um voo contar como acima do tempo útil |
+| `RESERVE_MAX_PCT` | 95 | % | reserva de bateria mais alta que se aceita (projectos antigos) |
+| `MIN_COUNTED_M` | 5 | m | mínimo de baterias: troços mais curtos não contam |
+| `LENGTH_TOLERANCE` | 0,005 | fracção | mínimo de baterias: folga do comprimento das linhas |
+| `ROW_SHIFT_M` | 1,5 | m | mínimo de baterias: quanto duas filas se podem aproximar |
+| `MAX_SLACK_PCT` | 30 | % | maior folga por voo |
+| `HOPELESS_AT_MAX` | 1,1 | factor | procura da folga: pior voo, na folga maior, acima do qual nenhuma o resolve |
+| `SLACK_TRIES_MAX` | 20 | folgas | procura da folga: tentativas até haver uma que sirva |
+| `SLACK_TRIES` | 12 | folgas | procura da folga: tentativas à procura de menos voos |
+| `SLACK_FLIGHTS_MAX` | 300 | voos | procura da folga: voos planeados ao todo |
+| `MIN_CAP_M` | 50 | m | blocos: o tecto do lado não desce abaixo disto para caber no alcance |
+| `BLOCK_EPS_M` | 0,0001 | m | blocos: tolerância geométrica |
+| `MIN_CLIP_M` | 0,05 | m | blocos: troço recortado pela faixa a partir do qual conta |
+| `BLOCK_TOUCH_M` | 0,05 | m | blocos: troços a esta distância tocam-se |
+| `BLOCK_MIN_PIECE_M2` | 0,01 | m² | blocos: peças do recorte até esta área não contam |
+| `CAND_PER_CAP` | 12 | por tecto | blocos: limites candidatos das faixas |
+| `MAX_CANDS` | 90 | limites | blocos: limites candidatos na malha, no máximo |
+| `MIN_CANDS` | 16 | limites | blocos: limites candidatos na malha, no mínimo |
+| `CAND_GAP_M` | 0,5 | m | blocos: candidatos mais perto são o mesmo |
+| `MAX_WORK` | 150 000 | linhas | blocos: linhas percorridas numa procura antes de parar de experimentar partes |
+| `MAX_PART_CUTS` | 10 | alturas | blocos: alturas de reentrância experimentadas, no máximo |
+| `MAX_CONFIRMED` | 40 | uniões | blocos: uniões que se confirmam com o plano, no máximo |
+| `MERGE_TRY` | 1,15 | factor | blocos: tempo estimado de uma união, em tempos úteis, até ao qual se tenta |
+| `TIE_WEIGHT` | 0,0001 | peso | blocos: peso do equilíbrio na procura, só para desempatar |
+| `BLOCK_ROUNDS` | 8 | voltas | blocos: voltas da procura enquanto não há solução |
+| `BLOCK_ROUNDS_FOUND` | 3 | voltas | blocos: voltas da procura depois de haver uma |
+| `SPLIT_LONG_ROUNDS` | 4 | voltas | blocos: vezes que se partem em dois os que não cabem |
+| `EVEN_GAIN_FRAC` | 0,005 | fracção | blocos em vez de quadrados, com os mesmos voos: ganho de equilíbrio, em tempos úteis |
+
+#### `limits/division.js`
+
+Divisão em células e passagem de escolhas entre divisões.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `MIN_SIDE_M` | 50 | m | lado mais pequeno de uma célula por bateria ou por alcance visual |
+| `SIDE_STEP_M` | 10 | m | arredondamento do lado das células |
+| `MIN_SIDE_CAP_M` | 100 | m | tecto mais pequeno que se aceita para o lado por bateria |
+| `MIN_TILE_M` | 10 | m | lado mínimo do mosaico |
+| `MAX_CELLS` | 400 | células | células de uma divisão, no máximo |
+| `BBOX_CELLS_FACTOR` | 50 | factor | células da caixa envolvente, em múltiplos do máximo, antes de recusar sem calcular |
+| `MIN_FILL_FRAC` | 0,25 | fracção | preenchimento abaixo do qual uma célula é uma tira, que se funde na vizinha |
+| `OFFSET_STEPS` | 4 | por eixo | deslocamentos experimentados na grelha do mosaico |
+| `MANY_CELLS_2x2` | 150 | células | acima disto experimentam-se só 2×2 deslocamentos |
+| `MANY_CELLS_1x1` | 600 | células | acima disto experimenta-se só a grelha centrada |
+| `SPIKE_EPS_DEG` | 1e-7 | ° | afastamento entre a ida e a volta de um espinho (~1 cm) |
+| `LADDER_TOP_M` | 5000 | m | lados que se experimentam: o maior |
+| `LADDER_RATIO` | 0,9 | factor | lados que se experimentam: cada um face ao anterior |
+| `CLIMB_FACTOR` | 1,25 | factor | com poucas células, até onde se procura acima do lado que serviu |
+| `FIRST_CELLS` | 4 | células | células duvidosas que se voam primeiro |
+| `FEW_CELLS` | 24 | células | até aqui procura-se também acima do lado que falhou |
+| `DISC_STEPS` | 24 | pontos/lado | grelha onde se procura o maior disco livre |
+| `SAME_BLOCK_MIN_FRACTION` | 0,98 | fracção | registo de voos: parte comum de dois blocos para serem o mesmo |
+| `SAME_BEARING_DEG` | 5 | ° | registo de voos: diferença da direcção das linhas |
+| `SAME_LENGTH_FRACTION` | 0,02 | fracção | registo de voos: diferença do comprimento e do espaçamento |
+| `LINE_WIDTH_M` | 0,5 | m | registo de voos: voo mais estreito é uma só linha, e desvio dessa linha |
+| `CARRY_MIN_FRACTION` | 0,5 | fracção | base herdada: parte da célula nova coberta por uma antiga |
+| `OFF_MIN_FRACTION` | ≈ 0,6667 | fracção | célula desactivada: parte da nova coberta pelas desactivadas, somadas |
+| `OFF_WHOLE_TOL` | 0,01 | fracção | escolha inteira: o que muda, em partes da célula mais pequena, sem se dizer |
+| `SAME_AREA_MIN_FRACTION` | 0,5 | fracção | a mesma área: parte da menor em comum |
+| `SHIFT_TOL_M` | 1 | m | área movida inteira: desvio de cada vértice face à translação |
+| `SAME_GRID_COS` | ≈ 0,7071 | co-seno | duas direcções a mais de 45° são de grelhas diferentes |
+| `TWO_GRIDS_FRACTION` | 0,25 | fracção | linhas através das outras a partir da qual há duas grelhas |
+| `LONE_LINE_HALF_M` | 1 | m | meia faixa quando nenhum voo dá o espaçamento |
+| `PARALLEL_COS` | 0,999 | co-seno | duas linhas do mesmo voo contam como paralelas |
+| `SAME_ROW_GAP_M` | 0,5 | m | linhas paralelas mais perto são pedaços da mesma |
+| `GAP_TEXT_MIN_M2` | 50 | m² | área que mudou de estado e que só se diz se não houver mais nada |
+
+#### `limits/controlLines.js`
+
+Linhas de controlo, blocos e alturas do levantamento magnético; zonas a não sobrevoar.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `CONTROL_MIN_M` | 100 | m | comprimento útil mínimo de uma linha ou de um troço de controlo |
+| `CONTROL_END_MARGIN_M` | 10 | m | leituras para cada lado de um cruzamento |
+| `CONTROL_PAD_M` | 11 | m | quanto um troço de controlo passa para lá das linhas que cruza |
+| `CONTROL_SEP_M` | 30 | m | distância mínima entre os dois cruzamentos de uma linha |
+| `CONTROL_JOIN_M` | 10 | m | troços de controlo na mesma coluna que se juntam: distância entre pontas |
+| `CONTROL_SAME_COLUMN_M` | 1 | m | troços de controlo mais perto estão na mesma coluna |
+| `CONTROL_JOIN_EPS_M` | 0,5 | m | folga nas pontas de um troço junto, no limite de uma zona |
+| `CLIP_TOL_M` | 0,05 | m | folga do processamento nos comprimentos e nas distâncias dos cruzamentos |
+| `CROSSING_SLACK_M` | 0,002 | m | folga nas pontas do troço útil de uma linha cruzada |
+| `CONTROL_TOL_M` | 0,1 | m | folga ao decidir se uma coluna de controlo cruza uma linha, ao cortar as faixas |
+| `TIE_EXTRA_FRAC` | 0,1 | intervalos | largura a mais que não pede outra linha de controlo |
+| `CONTROL_MAX_M` | 1000 | m | distância máxima entre linhas de controlo |
+| `SHARED_CONTROL_M` | 50 | m | troço de controlo voado por dois voos que os liga |
+| `MAG_MIN_SPACING_M` | 5 | m | espaçamento mínimo entre linhas do magnetómetro |
+| `MAG_TURN_DAMPING_M` | 20 | m | amortecimento das curvas coordenadas, no máximo |
+| `MAG_MIN_DAMPING_M` | 1 | m | amortecimento das curvas coordenadas, no mínimo |
+| `MAG_VALIDATED_SPEED` | 10 | m/s | velocidade validada com o magnetómetro (aviso acima) |
+| `MAG_OBJECTIVES.map` | 2 | espaçamento/altura | mapa |
+| `MAG_OBJECTIVES.derivatives` | 1 | espaçamento/altura | derivadas |
+| `MAG_OBJECTIVES.modelling` | 0,5 | espaçamento/altura | modelação |
+| `MAG_MIN_ALTITUDE_M` | 15 | m | altura mínima que o desenho do levantamento propõe |
+| `CAL_MIN_SIDE_M` | 40 | m | lado mínimo de cada quadrado do voo de calibração |
+| `MAG_MIN_ROWS` | 8 | linhas | menos linhas não dão uma malha para interpolar (aviso) |
+| `CAL_FAR_M` | 500 | m | calibração mais longe da área (aviso) |
+| `COARSE_TERRAIN_MIN_AGL_M` | 50 | m | altura abaixo da qual o relevo global não chega |
+| `CROSSING_LIMIT_MIN_M` | 2 | m | diferença de altura nos cruzamentos que se avisa, no mínimo |
+| `CROSSING_LIMIT_FRAC` | 0,1 | alturas | diferença de altura nos cruzamentos que se avisa, em fracção da altura de voo |
+| `MAG_TOLERANCE_DIVISOR` | 20 | divisor | tolerância do relevo com o magnetómetro: altura a dividir por isto |
+| `MAG_MIN_TOLERANCE_M` | 1 | m | tolerância do relevo com o magnetómetro, no mínimo |
+| `STRIP_OVERLAP_M` | 20 | m | quanto cada pedaço de linha passa para lá de um limite interior |
+| `SNAP_MAX` | 1,7 | comprimentos | faixa mais comprida para os limites caírem sobre linhas de controlo |
+| `MIN_STRIP_FLIGHT_S` | 300 | s | uma faixa da ponta com menos linhas não tem um voo seu |
+| `PART_GAP_M` | 800 | m | partes de uma faixa mais afastadas não partilham voos |
+| `STRIP_EPS_M` | 0,001 | m | folga numérica dos comprimentos das faixas |
+| `STRIP_VLOS_FACTOR` | 1,5 | alcances | comprimento automático dos blocos, no máximo |
+| `STRIP_CAP_FACTOR` | 1,1 | factor | faixa mais comprida, sobre o comprimento automático máximo |
+| `STRIP_EXTRA_FRAC` | 0,1 | comprimentos | área a mais que ainda fica numa faixa |
+| `STRIP_LONGEST_FACTOR` | 1,15 | factor | faixa sobre o comprimento pedido, a partir da qual se junta outra |
+| `STRIP_COVER_FRAC` | 0,9 | fracção | linhas cortadas que uma coluna de controlo tem de cruzar para ser limite |
+| `TIE_LENGTH_MIN_FRAC` | 0,75 | fracção | múltiplo do intervalo de controlo, face ao comprimento calculado, que ainda se usa |
+| `MIN_BLOCK_LENGTH_M` | 50 | m | comprimento automático mais pequeno de um bloco |
+| `LANE_GAP_K` | 1,6 | espaçamentos | vão entre linhas a partir do qual falta uma |
+| `MAX_CHECKED_LINES` | 8000 | linhas | até aqui verificam-se os cruzamentos e a ligação entre voos |
+| `NO_FLY_DEFAULT_MARGIN_M` | 10 | m | distância a uma zona a não sobrevoar, por omissão |
+| `NO_FLY_MARGIN_LIMITS_M` | 1 a 500 | m | distância a uma zona a não sobrevoar que se aceita |
+| `OUTER_K` | 1,3 | margens | contorno de uma zona e extremos das linhas |
+| `INNER_K` | 1,05 | margens | anel de uma zona que nenhuma ligação cruza |
+| `NO_FLY_NEAR_FRAC` | 0,98 | margens | rota mais perto de uma zona do que isto está perto de mais |
+| `NO_FLY_WITHIN_M` | 1 | m | quanto o contorno pode passar do voo e contar como dentro dele |
+| `NO_FLY_LOST_HA` | 0,005 | ha | área perdida para as zonas que se avisa |
+
+#### `limits/terrain.js`
+
+Relevo: descarga, amostragem, seguimento de terreno e folga ao solo.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `TERRAIN_ZOOM` | 12 | zoom | nível dos tiles do relevo global |
+| `TERRAIN_ZOOM_MAX` | 15 | zoom | nível mais fino que se pede |
+| `MAX_TERRAIN_TILES` | 600 | tiles | tiles por descarga, no máximo |
+| `MAX_FAIL_RATIO` | 0,2 | fracção | tiles em falha acima da qual se desiste |
+| `MAX_CONCURRENT_FETCHES` | 8 | pedidos | pedidos simultâneos de tiles |
+| `TILE_TIMEOUT_MS` | 20 000 | ms | espera por um tile |
+| `GLOBAL_TERRAIN_RESOLUTION_M` | 30 | m | resolução assumida do relevo global, ou de um modelo que não a diz |
+| `SPIKE_M` | 150 | m | filtro de picos: diferença para a mediana dos vizinhos |
+| `SPIKE_MIN_NEIGHBOURS` | 3 | vizinhos | filtro de picos: vizinhos com dados para decidir |
+| `SPIKE_SUPPORT_DIVISOR` | 4 | divisor | filtro de picos: um em cada tantos vizinhos ao mesmo nível torna o valor real |
+| `TERRAIN_STEP_M` | 40 | m | passo mais largo a que se lê o relevo de uma rota |
+| `TERRAIN_MIN_STEP_M` | 1 | m | passo mais fino a que se lê o relevo de uma rota |
+| `TERRAIN_TOLERANCE_M` | 5 | m | tolerância do seguimento de terreno por omissão |
+| `MAX_PROFILE_POINTS` | 20 000 | pontos | pontos do perfil de um troço, no máximo |
+| `CORRIDOR_HALF_WIDTH_M` | 30 | m | corredor lateral do seguimento de terreno, para cada lado |
+| `MIN_SAFE_REL_M` | 20 | m | altura relativa mínima no seguimento de terreno (aviso) |
+| `MERGE_VERTEX_M` | 0,5 | m | um waypoint do plano mais perto de um vértice do relevo é o mesmo |
+| `CAL_DESCENT_FRAC` | 0,9 | fracção | parte da descida da aeronave usada ao sair da figura de calibração |
+| `SLOPE_GRID` | 12 | nós/lado | plano de encosta: grelha na caixa da área |
+| `SLOPE_MIN_POINTS` | 8 | pontos | plano de encosta: pontos com relevo dentro da área |
+| `SLOPE_MIN_DEG` | 8 | ° | plano de encosta: declive a partir do qual se sugere |
+| `ROUTE_MAX_SAMPLES` | 20 000 | amostras | relevo debaixo de uma rota: amostras, no máximo |
+| `CHECK_STEP_M` | 10 | m | verificação da rota: passo mais largo |
+| `CHECK_MAX_SAMPLES` | 60 000 | amostras | verificação da rota: amostras, no máximo |
+| `RETURN_STEP_M` | 50 | m | regresso à base: passo dos pontos de partida ao longo da rota |
+| `RETURN_RAYS` | 3000 | regressos | regresso à base: amostrados ao todo, a repartir pelos voos |
+| `RETURN_RAYS_PER_FLIGHT` | 20 a 150 | regressos | regresso à base: amostrados por voo |
+| `RETURN_MIN_STEP_M` | 5 | m | regresso à base: passo mais fino do relevo |
+| `MAX_SEGMENT_M` | 5000 | m | troço entre waypoints mais comprido sem aviso |
+| `MIN_WAYPOINT_DIST_M` | 0,5 | m | distância mínima entre waypoints seguidos que a DJI aceita |
+| `CLIMB_MIN_RUN_M` | 0,05 | m | troço mais curto não tem taxa de subida |
+| `TERRAIN_UNION_MAX_KM` | 20 | km | acima disto as geometrias não partilham o relevo |
+| `BASE_BOX_MARGIN_DEG` | 0,01 | ° | margem da descarga à volta da área (~1 km) |
+| `COVER_MARGIN_DEG` | 0,001 | ° | margem à volta do corredor que o relevo tem de cobrir (~100 m) |
+| `PROFILE_STEP_M` | 25 | m | perfil do relevo: passo |
+| `PROFILE_MAX_SAMPLES` | 2000 | amostras | perfil do relevo: amostras, no máximo |
+| `DEM_MARGIN_M` | 500 | m | margem do recorte de um MDT importado à volta da área |
+| `MAX_MAX_DIM` | 8192 | px | lado do recorte de um MDT, no máximo |
+| `DEFAULT_MAX_DIM` | 2048 | px | lado do recorte de um MDT, por omissão |
+| `EDGE_SAMPLES` | 8 | pontos/aresta | projecção da caixa de um MDT |
+| `HUGE_SENTINEL` | 1e30 | m | cota a partir da qual um píxel é «sem dados» |
+
+#### `limits/lidar.js`
+
+LiDAR: cobertura, propostas e gravação da nuvem de pontos.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `MIN_LIDAR_SIDE_OVERLAP_PCT` | 20 | % | sobreposição lateral mínima no pior ponto (aviso) |
+| `GAP_MIN_WIDTH_M` | 1 | m | falhas mais estreitas não contam |
+| `GAP_MIN_AREA_M2` | 100 | m² | chão por varrer entre linhas que bloqueia |
+| `EDGE_GAP_MAX_FRAC` | 0,001 | fracção | chão por varrer na orla que bloqueia, em fracção da área (ou espaçamento²/2) |
+| `LIDAR_MAX_SAMPLES` | 30 000 | amostras | amostras do relevo nos cortes, no máximo |
+| `SAME_ROW_M` | 2 | m | linhas mais perto são a mesma passagem |
+| `END_SLACK_M` | 1 | m | folga nas pontas das linhas |
+| `CROSS_POINTS` | 12 | pontos | pontos de uma falha procurados nas outras grelhas |
+| `GRID_NODES` | 40 000 | nós | malha do relevo para as amostras |
+| `GROUND_PAD_M` | 200 | m | margem da malha do relevo à volta da área |
+| `MAX_PROPOSED_OVERLAP_PCT` | 90 | % | sobreposição mais alta que se propõe |
+| `LIDAR_SPACING_STEP` | 0,92 | factor | quanto encolhe o espaçamento em cada tentativa |
+| `LIDAR_MAX_TRIES` | 12 | tentativas | tentativas de encolher o espaçamento até cobrir |
+| `TRIES_LINES` | 24 | espaçamentos | densidade pedida: espaçamentos experimentados sem células |
+| `TRIES_CELLS` | 8 | espaçamentos | densidade pedida: espaçamentos experimentados com um mosaico |
+| `FASTER_RATE_FRAC` | 0,95 | fracção | alcance da taxa de impulsos abaixo do qual se propõe outra |
+| `CALIBRATIONS_PER_FLIGHT` | 2 | por voo | L3: calibrações do IMU |
+| `LINE_CALIBRATION_M` | 30 | m | L3: ida e volta de uma calibração a meio de uma linha |
+| `PC_MAX_LINE_S` | 225 | s | L3: maior troço de linha sem calibração |
+| `PC_TURN_DAMPING_M` | 10 | m | L3: amortecimento das curvas sem calibração do IMU |
+| `PC_MIN_SHOOT_S` | 2,00099945068359 | s | L3: intervalo mínimo entre fotos |
+| `PC_PHOTO_FOOTPRINT` | 0,82214 | alturas | L3: pegada de uma foto no sentido do voo |
+| `PC_SHORT_TOL_PCT` | 0,5 | % | L3: folga antes de a sobreposição das fotos contar como abaixo da pedida |
+
+#### `limits/modes.js`
+
+Fachada, órbita, corredor e circular.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `FACE_LIMITS.heightM` | 2 a 500 | m | fachada: altura da face |
+| `FACE_LIMITS.standoffM` | 5 a 200 | m | fachada: afastamento |
+| `FACE_LIMITS.verticalOverlapPct` | 0 a 95 | % | fachada: sobreposição vertical |
+| `FACE_LIMITS.horizontalOverlapPct` | 0 a 95 | % | fachada: sobreposição horizontal |
+| `FACE_LIMITS.gimbalPitch` | −90 a 45 | ° | fachada: inclinação do gimbal |
+| `FACE_LIMITS.minClearanceM` | 2 a 100 | m | fachada: folga ao relevo |
+| `FACE_LIMITS.speedMS` | 1 a 10 | m/s | fachada: velocidade |
+| `FACE_LIMITS.hoverS` | 0 a 60 | s | fachada: espera por ponto |
+| `STANDOFF_MIN_FRAC` | 0,95 | fracção | fachada: afastamento abaixo do qual a linha é recusada |
+| `CORNER_MIN_SPACING_M` | 1 | m | fachada: espaçamento das fotografias que rodam num canto |
+| `MIN_SAMPLE_STEP_M` | 0,6 | m | fachada: passo mínimo das fotografias e das passagens |
+| `MIN_PHOTO_GAP_M` | 0,55 | m | fachada: distância em linha recta entre fotografias seguidas |
+| `FACE_MIN_STEP_M` | 0,1 | m | fachada: passo pedido abaixo do qual a sobreposição é recusada |
+| `FACE_MIN_TURN_DEG` | 5 | ° | fachada: passo de rumo nos cantos, no mínimo |
+| `FACE_CLEARANCE_M` | 15 | m | fachada: folga ao relevo que se avisa, por omissão |
+| `FACE_FOOT_RISE_M` | 0,5 | m | fachada: quanto o solo sobe acima do pé da face antes de se avisar |
+| `FACE_FLOOR_M` | 5 | m | fachada: altura mínima de uma passagem |
+| `ORBIT_LIMITS.radiusM` | 5 a 500 | m | órbita: raio |
+| `ORBIT_LIMITS.levelCount` | 1 a 12 | níveis | órbita: número de níveis |
+| `ORBIT_LIMITS.levelStartM` | 2 a 300 | m | órbita: altura do primeiro nível |
+| `ORBIT_LIMITS.levelStepM` | 1 a 100 | m | órbita: distância entre níveis |
+| `ORBIT_LIMITS.horizontalOverlapPct` | 0 a 95 | % | órbita: sobreposição horizontal |
+| `ORBIT_LIMITS.poiHeightM` | −50 a 300 | m | órbita: altura do ponto de interesse |
+| `ORBIT_LIMITS.speedMS` | 1 a 10 | m/s | órbita: velocidade |
+| `ORBIT_LIMITS.hoverS` | 0 a 60 | s | órbita: espera por ponto |
+| `ORBIT_POINTS` | 8 a 120 | pontos | órbita: pontos por volta |
+| `ORBIT_PITCH_DEG` | −90 a 20 | ° | órbita: inclinação do gimbal |
+| `NO_CAMERA_POINTS` | 24 | pontos | pontos por volta sem câmara (órbita e circular) |
+| `STOP_TIME_S` | 2 | s | órbita: travar e arrancar numa paragem |
+| `SHOT_UP_MARGIN_DEG` | 5 | ° | várias inclinações: margem abaixo do limite de cima do gimbal |
+| `MAX_SHOTS` | 5 | inclinações | várias inclinações: máximo por ponto |
+| `SHOT_TIME_S` | 2 | s | várias inclinações: tempo de cada uma |
+| `CIRCULAR_LIMITS.overlapPct` | 0 a 90 | % | circular: sobreposição entre círculos |
+| `CIRCULAR_LIMITS.gimbalPitch` | −90 a −20 | ° | circular: inclinação do gimbal |
+| `CIRCULAR_LIMITS.speedMS` | 1 a 15 | m/s | circular: velocidade |
+| `CIRCULAR_LIMITS.altitude` | 5 a 1500 | m | circular: altura de voo |
+| `CIRCULAR_LIMITS.frontOverlap` | 10 a 95 | % | circular: sobreposição frontal |
+| `MIN_RADIUS_M` | 5 | m | circular: raio mínimo |
+| `MAX_RADIUS_M` | 500 | m | circular: raio máximo |
+| `RADIUS_STEP_M` | 5 | m | circular: passo do raio |
+| `MAX_CIRCLES` | 400 | círculos | circular: círculos por missão, no máximo |
+| `MIN_POINTS_PER_CIRCLE` | 12 | pontos | circular: pontos por círculo, no mínimo |
+| `MAX_POINTS_PER_CIRCLE` | 120 | pontos | circular: pontos por círculo, no máximo |
+| `CORRIDOR_LIMITS.bufferM` | 1 a 5000 | m | corredor: largura para cada lado |
+| `CORRIDOR_LIMITS.speedMS` | 0,5 a 25 | m/s | corredor: velocidade |
+| `CORRIDOR_LIMITS.simplifyM` | 0 a 25 | m | corredor: simplificação do eixo |
+| `CORRIDOR_LIMITS.altitude` | 5 a 1500 | m | corredor: altura de voo |
+| `CORRIDOR_LIMITS.frontOverlap` | 10 a 95 | % | corredor: sobreposição frontal |
+| `CORRIDOR_LIMITS.sideOverlap` | 10 a 95 | % | corredor: sobreposição lateral |
+| `MAX_PASSES` | 200 | passagens | corredor: passagens, no máximo |
+| `MAX_OFFSET_ALLOC` | 100 000 | passagens | corredor: contagem acima da qual nem se constrói a lista |
+| `CORRIDOR_MAX_SAMPLES` | 20 000 | amostras | corredor: amostras do eixo, no máximo |
+| `MIN_RUN_M` | 5 | m | corredor: troço mais curto que é uma passagem |
+| `ARC_STEP_RAD` | ≈ 0,08727 | rad | corredor: passo do arco das juntas redondas (5°) |
+| `CORRIDOR_MIN_SPACING_M` | 0,5 | m | corredor: espaçamento a partir do qual há plano |
+| `CORRIDOR_BAND_M` | 0,25 | m | corredor: banda de validade, no mínimo |
+| `CORRIDOR_BAND_FRAC` | 0,01 | fracção | corredor: banda de validade, em fracção do desvio |
+| `CORRIDOR_STEP_M` | 0,5 a 10 | m | corredor: passo de amostragem do eixo |
+| `MAX_CORRIDOR_FLIGHTS` | 60 | voos | corredor: voos, no máximo |
+| `CORRIDOR_SPLIT_MARGIN` | 0,95 | fracção | corredor: parte do tempo útil que um voo ocupa |
+
+#### `limits/exporting.js`
+
+Exportação WPML e disparo.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `MAX_WAYPOINTS_PER_ROUTE` | 65 536 | waypoints | waypoints por rota, no máximo |
+| `MAX_SPEED_MS` | 30 | m/s | velocidade: limiar de sanidade |
+| `MAX_TRANSITIONAL_SPEED_MS` | 15 | m/s | velocidade de transição, no máximo |
+| `DEFAULT_TAKEOFF_SECURITY_HEIGHT_M` | 30 | m | altura de segurança da descolagem, por omissão |
+| `MIN_TAKEOFF_SECURITY_HEIGHT_M` | 1,2 | m | altura de segurança da descolagem, no mínimo |
+| `MAX_TAKEOFF_SECURITY_HEIGHT_M` | 1500 | m | altura de segurança da descolagem, no máximo |
+| `MIN_GLOBAL_RTH_HEIGHT_M` | 2 | m | altura de regresso no ficheiro, no mínimo |
+| `MAX_RTH_HEIGHT_M` | 1500 | m | altura de regresso, no máximo |
+| `MIN_RTH_HEIGHT_M` | 20 | m | altura de regresso no campo do painel, no mínimo |
+| `DEFAULT_RTH_MIN_M` | 100 | m | altura de regresso por omissão, no mínimo |
+| `DEFAULT_RTH_ABOVE_M` | 20 | m | altura de regresso por omissão, acima do ponto mais alto da rota |
+| `WPML_PITCH_DEG` | −120 a 60 | ° | inclinação do gimbal que o ficheiro aceita |
+| `WPML_HOVER_S` | 0 a 900 | s | espera num waypoint que o ficheiro aceita |
+| `WPML_MAX_SHOTS` | 10 | inclinações | inclinações por ponto que o ficheiro aceita |
+| `TRIGGER_PARAM_SCALE` | 10 | por unidade | disparo: casas do valor escrito (uma casa decimal) |
+| `MIN_TRIGGER_PARAM` | 0,1 | s ou m | disparo: valor escrito mais pequeno |
+| `TRIGGER_LINK_SPACINGS` | 2,5 | espaçamentos | ligação entre faixas que quebra o disparo |
+| `TRIGGER_LINK_MIN_M` | 60 | m | ligação entre faixas mais curta que pode quebrar o disparo |
+| `FOCUS_MAX_PITCH` | −45 | ° | inclinação até à qual se foca no primeiro ponto |
+| `PASS_DAMPING_M` | 1 | m | ponto de passagem: amortecimento |
+| `PASS_MIN_DAMPING_M` | 0,2 | m | ponto de passagem: amortecimento mais pequeno; abaixo, pára |
+| `PASS_LEG_FRAC` | 0,45 | fracção | ponto de passagem: amortecimento face ao troço mais curto |
+| `PASS_COLLINEAR_DEG` | 5 | ° | mudança de rumo até à qual um ponto conta como em linha recta |
+
+#### `limits/preflight.js`
+
+Avisos do preflight, sobreposições, sol e operação.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `WAYPOINT_SOFT_LIMIT` | 2000 | waypoints | acima disto o Pilot 2 importa devagar (aviso) |
+| `BASE_FAR_M` | 2000 | m | base longe da área (aviso) |
+| `CLEARANCE_WARN_M` | 15 | m | folga ao solo (aviso; abaixo de zero bloqueia) |
+| `NO_BASE_RELIEF_WARN_M` | 10 | m | desnível da área sem base (aviso) |
+| `SAME_CLEARANCE_M` | 0,5 | m | regresso a meio do voo que não é pior do que o do fim |
+| `OPEN_CATEGORY_MAX_AGL_M` | 120 | m | altura acima do solo na categoria aberta (nota) |
+| `GROUP_MIN` | 2 | itens | itens do mesmo código a partir dos quais se faz a tabela |
+| `MIN_FRONT_OVERLAP_PCT` | 60 | % | sobreposição frontal mínima no pior caso (aviso) |
+| `MIN_SIDE_OVERLAP_PCT` | 50 | % | sobreposição lateral mínima no pior caso (aviso) |
+| `GSD_MIN_PITCH_DEG` | 20 | ° | inclinação abaixo da qual não há GSD |
+| `OPS_NEAR_FRAC` | 0,9 | fracção | voo mais longo perto do tempo útil (âmbar) |
+| `DEFAULT_SUN_LIMIT` | 30 | ° | altura mínima do sol, por omissão |
+| `NEAR_MAX_DEG` | 5 | ° | sem sol à altura pedida, horas a menos disto da maior do dia |
+
+#### `limits/params.js`
+
+Limites dos campos: parâmetros de voo, equipamento e modelos.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `PARAM_LIMITS.altitude` | 5 a 1500 | m | altura de voo |
+| `PARAM_LIMITS.frontOverlap` | 10 a 95 | % | sobreposição frontal |
+| `PARAM_LIMITS.sideOverlap` | 10 a 95 | % | sobreposição lateral |
+| `PARAM_LIMITS.angle` | 0 a 359 | ° | direcção das faixas |
+| `PARAM_LIMITS.bufferPct` | 0 a 50 | % | margem da área |
+| `PARAM_LIMITS.manualSpacing` | 1 a 2000 | m | espaçamento manual |
+| `PARAM_LIMITS.manualIntervalM` | 0,5 a 1000 | m | intervalo manual, em distância |
+| `PARAM_LIMITS.manualIntervalS` | 0,1 a 60 | s | intervalo manual, em tempo |
+| `PARAM_LIMITS.overshoot` | 0 a 300 | m | prolongamento das faixas |
+| `PARAM_LIMITS.gimbalPitch` | −90 a 45 | ° | inclinação do gimbal |
+| `PARAM_LIMITS.headingDeg` | 0 a 359 | ° | rumo fixo |
+| `PARAM_LIMITS.magCutS` | 0 a 30 | s | magnetómetro: leituras cortadas nas pontas |
+| `PARAM_LIMITS.magLineChangeS` | 0 a 300 | s | magnetómetro: tempo de mudança de linha |
+| `PARAM_LIMITS.magOverheadMin` | 0 a 30 | min | magnetómetro: tempo a mais por voo |
+| `PARAM_LIMITS.magGroundMin` | 0 a 30 | min | magnetómetro: tempo no chão entre voos |
+| `PARAM_LIMITS.magMinSourceM` | 1 a 2000 | m | magnetómetro: fonte mais pequena |
+| `PARAM_LIMITS.magStrikeDeg` | 0 a 179 | ° | magnetómetro: direcção das estruturas |
+| `PARAM_LIMITS.magControlEvery` | 0 a 50 | linhas | magnetómetro: intervalo das linhas de controlo |
+| `PARAM_LIMITS.magOverlapLines` | 0 a 5 | linhas | magnetómetro: linhas comuns a dois voos |
+| `PARAM_LIMITS.magMarginM` | 0 a 1000 | m | magnetómetro: margem à volta da área |
+| `PARAM_LIMITS.magCalSideM` | 40 a 1000 | m | lado do voo de calibração |
+| `PARAM_LIMITS.magCalHeightM` | 5 a 1500 | m | altura do voo de calibração |
+| `EQUIPMENT_LIMITS.vlosM` | 50 a 5000 | m | alcance visual |
+| `EQUIPMENT_LIMITS.usefulMin` | 1 a 120 | min | tempo útil de um conjunto |
+| `EQUIPMENT_LIMITS.count` | 0 a 999 | conjuntos | conjuntos de baterias |
+| `EQUIPMENT_LIMITS.recharged` | 0 a 999 | conjuntos | conjuntos recarregados no dia |
+| `EQUIPMENT_LIMITS.zoneRadiusM` | 0 a 500 | m | raio da zona de descolagem |
+| `EQUIPMENT_LIMITS.zoneMaxReliefM` | 1 a 100 | m | desnível aceite na zona |
+| `EQUIPMENT_LIMITS.maxFlightsPerBase` | 0 a 50 | voos | voos por base na proposta |
+| `EQUIPMENT_LIMITS.eyeHeightM` | 1 a 5 | m | altura dos olhos |
+| `EQUIPMENT_LIMITS.antennaHeightM` | 1 a 5 | m | altura da antena do comando |
+| `GENERIC_VLOS_M` | 500 | m | alcance visual de uma aeronave sem valor próprio |
+| `GENERIC_USEFUL_FRACTION` | 0,6 | fracção | tempo útil sem dados de campo, face ao nominal |
+| `FALLBACK_USEFUL_MIN` | 15 | min | tempo útil sem duração nominal |
+| `SPLIT_LIMITS.blockLengthM` | 200 a 10 000 | m | modelo: comprimento dos blocos |
+| `SPLIT_LIMITS.maxAreaHa` | 0,5 a 100 000 | ha | modelo: área por bloco |
+| `SPLIT_LIMITS.maxSide` | 100 a 5000 | m | modelo: tecto do lado por bateria |
+| `SPLIT_LIMITS.tileSize` | 50 a 5000 | m | modelo: lado do mosaico |
+| `TOLERANCE_LIMITS` | 1 a 20 | m | tolerância do relevo guardada num modelo |
+| `FOV_LIMITS_DEG` | 5 a 179 | ° | abertura de um sensor: corte do feixe, no mínimo, e sensor próprio, no máximo |
+| `MAX_TEMPLATES_BYTES` | 1 048 576 | bytes | ficheiro de modelos, no máximo |
+| `MAX_TEMPLATES` | 200 | modelos | modelos guardados, no máximo |
+| `MAX_NAME_LENGTH` | 60 | caracteres | nome de um modelo, no máximo |
+
+#### `limits/imports.js`
+
+Importação de áreas, linhas e missões; pontos de controlo.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `MAX_VERTICES` | 400 | vértices | contorno importado: acima disto simplifica-se |
+| `MAX_SPAN_DEG` | 2 | ° | extensão a partir da qual as coordenadas são projectadas |
+| `SIMPLIFY_FIRST_DEG` | 1e-5 | ° | contorno importado: primeira tolerância (~1 m), que duplica em cada volta |
+| `SIMPLIFY_ROUNDS` | 8 | voltas | contorno importado: voltas de simplificação, no máximo |
+| `MAX_LINE_VERTICES` | 400 | vértices | linha importada: acima disto simplifica-se |
+| `LINE_VERTICES_LIMIT` | 1000 | vértices | linha importada: vértices que ficam, no máximo |
+| `LINE_TOLERANCES_M` | 0,25 / 0,5 / 1 | m | linha importada: tolerâncias experimentadas |
+| `RECT_MARGIN_M` | 20 | m | missão importada: folga do rectângulo de recurso |
+| `MIN_HULL_BBOX_RATIO` | 0,05 | fracção | missão importada: invólucro, face à caixa, abaixo do qual é degenerado |
+| `GCP_COUNT` | 5 a 25 | pontos | pontos de controlo sugeridos |
+| `GCP_HA_PER_EXTRA` | 5 | ha | hectares por ponto de controlo a mais |
+| `MIN_INSET_M` | 15 | m | recuo dos pontos de controlo, no mínimo |
+| `INSET_FRACTION` | 0,03 | √área | recuo dos pontos de controlo, em fracção |
+| `MIN_SEPARATION_M` | 10 | m | separação entre pontos de controlo |
+| `BOUNDARY_SAMPLES` | 64 | amostras | candidatos ao longo do perímetro |
+| `MAX_GRID_POINTS` | 2500 | pontos | candidatos na grelha interior, no máximo |
+| `GCP_GRID_MIN_M` | 50 | m | passo da grelha interior, no mínimo |
+
+#### `limits/interface.js`
+
+Esperas, fatias de cálculo, histórico e cena 3D.
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `HISTORY_MAX` | 100 | passos | histórico de edição (Ctrl+Z) |
+| `AUTOSAVE_DELAY_MS` | 500 | ms | espera da gravação automática |
+| `PROGRESS_MS` | 100 | ms | proposta de bases: intervalo entre actualizações do progresso |
+| `SETTLE_MS` | 350 | ms | contas da bateria: espera depois da última mudança |
+| `EDIT_DEBOUNCE_MS` | 800 | ms | relevo: espera depois de uma edição |
+| `FILE_CROP_DELAY_MS` | 300 | ms | relevo: espera antes de recortar de novo o MDT |
+| `RETRY_DELAYS_MS` | 3000 / 10 000 / 30 000 | ms | relevo: esperas antes de cada nova tentativa |
+| `DEBOUNCE_MS` | 350 | ms | bacias de visão: espera depois da última mudança |
+| `SLICE_MS` | 12 | ms | bacias de visão e proposta de bases: fatia de cálculo |
+| `VIEW_CACHE_MAX` | 2000 | resultados | bacias de visão: resultados guardados, no máximo |
+| `OUTER_SEGMENTS` | 128 | quadrículas | 3D: lado da malha do relevo em volta |
+| `MIN_SEGMENTS` | 200 | quadrículas | 3D: lado da malha de pormenor, no mínimo |
+| `MAX_SEGMENTS` | 400 | quadrículas | 3D: lado da malha de pormenor, no máximo |
+| `TARGET_CELL_M` | 2 | m | 3D: lado alvo de uma quadrícula de pormenor |
+| `FOCUS_MARGIN_FRAC` | 0,35 | fracção | 3D: margem da caixa de pormenor, face ao lado maior |
+| `FOCUS_MIN_MARGIN_M` | 300 | m | 3D: margem da caixa de pormenor, no mínimo |
+| `SNAP_FULL_FRAC` | 0,6 | fracção | 3D: pormenor face ao relevo, a partir do qual a cena é o relevo inteiro |
+
+### 15.2 Regras, fórmulas e dados
+
+| Grandeza | Regra | Módulo |
 |---|---|---|
-| Metros por grau de latitude / longitude | 2π·6371008,8/360 = 111194,93 (a esfera do Turf) / ×cos(lat) | units.js |
-| Faixas máximas por plano | 2500 | geo.js |
-| Troço mínimo de faixa | 1 m | geo.js |
-| Linhas em falta: distância / troço mínimo / entrada ao lado das vizinhas | 0,75 / 0,25 / 0,5 espaçamentos | rowGaps.js |
-| Pedaços da mesma linha que se juntam | < 0,5 m | geo.js (`SAME_POINT_M`) |
-| Fila na aresta: banda / recuo para dentro | 1e-5° (~1 m) / 1e-8° | geo.js |
-| Aceleração de viragem | 1,7 m/s² → custo `v/1,7` por inversão | geo.js |
-| Células máximas do mosaico | 400 | squareMosaic.js (`maxCells`) |
-| Lado mínimo do mosaico | 10 m | geo.js |
-| Zona a não sobrevoar: distância / faixa sem linhas / anel do contorno | 10 m (1 a 500) / 1,3·m + prolongamento / 1,3·m, sem cruzar 1,05·m | noFly.js |
-| Velocidade validada com o magnetómetro | 10 m/s (aviso acima) | magnetometer.js (`MAG_VALIDATED_SPEED`) |
-| L3: prolongamento mínimo / intervalo das fotos / calibração do IMU | 30 m / 2,00099945068359 s / 3 × 30 m, 2 por voo, e 1 × 30 m a meio de linhas de mais de 225 s | drones.js (`acquisition.wpml`), pointCloud.js |
-| Lado por bateria: tecto / piso / arredondamento | distância VLOS da aeronave, ou o valor escrito (≥100) / 50 m / 10 m | defaults.js (`maxSideFor`), geo.js |
-| Trânsito de um voo por linhas sem bases | (d(primeiro, último) + 2·raio) / v (base junto do voo) | lineFlights.js |
-| Folga do corte por linhas com o relevo | 1 s (arredondamento das alturas na cota de cada base) | lineFlights.js, blocks.js |
-| Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
-| Célula no alcance visual: raio do voo / passo do lado / lado mínimo | ≤ VLOS − raio da zona (mín. 150 m) / 10 m / 50 m | takeoffZones.js, cellDivision.js |
-| Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
-| Blocos por bateria: limites candidatos / partes / desempate / voltas | 12 por tecto (≤ 90 na malha) / ≤ 10 reentrâncias, 1,5·10⁵ linhas percorridas / 0,5 % do tempo útil / 3 (até 8 sem solução) | batteryBlocks.js |
-| Registo de voos: o mesmo bloco | ≥ 98 % da área de cada um em comum (uma só linha: 98 % do comprimento, a menos de 0,5 m); linhas a ±5° e ±2 % do comprimento e do espaçamento; a mesma altura e o mesmo sensor | flownBlock.js |
-| Mosaico refeito: base herdada / célula desactivada / mesma área / área movida | uma antiga ≥ 50 % da nova / desactivadas somadas ≥ 2/3 da nova / ≥ 50 % da menor em comum / translação ±1 m | cellCarryOver.js |
-| Proposta de bases: sítio utilizável | zona ≥ 50 % do raio pedido, com relevo (`SITE_MIN_ZONE_FRAC`) | baseSites.js |
-| Proposta de bases: bloco aceita o sítio | rádio livre em ≥ 95 % dos pontos (`SITE_RADIO_OK_FRAC`) | baseSites.js |
-| Proposta de bases: altos do relevo | grelha de 100 m + margem = VLOS (≤ 40 000 nós); 3 por bloco, a ≥ 2 nós | baseSites.js |
-| Proposta de bases: bacia grosseira | grelha 60 m / raio a 20 m (`SITE_VIEW_GRID_M`, `SITE_VIEW_STEP_M`) | baseSites.js |
-| Proposta de bases: desempates | rádio ±0,5 % / vista ±0,5 % / cota ±0,5 m / desnível ±0,5 m | takeoffZones.js |
-| Proposta de bases: fatia | 12 ms | useBaseProposal.js |
-| Bacias de visão: olhos / comando | 1,7 m / 1,5 m acima do ponto da base (Configuração, 1-5 m) | equipment.js, viewshed.js |
-| Bacias de visão: grelha / passo do raio / pontas | 25 m / 10 m (resolução do MDT; global ~30 m; mínimo 1 m) / 1 passo | viewshed.js, viewshedPlan.js |
-| Curvatura e refracção | d·(D − d)·(1 − 0,13)/(2·6371 km) | viewshed.js |
-| Rádio: fracção da 1.ª zona de Fresnel / frequência | 60 % livre / 2,4 GHz | viewshed.js |
-| Vegetação e obstáculos (só MDT ou global) / clareira da base | 0-60 m por missão / 30 m | viewshedPlan.js, viewshed.js |
-| Bacias de visão no preflight: aviso / nota | ≥ 5 % do bloco / > 0 (atrás do relevo; rádio em risco à vista) | preflight.js |
-| Bacias de visão: espera / fatia | 350 ms / 12 ms | useViewsheds.js |
-| Histórico de edição (Ctrl+Z) | 100 passos (área, células, bases, atribuições) | useAreaGeometry.js |
-| Limites dos parâmetros (recorte ao escrever, `PARAM_LIMITS`) | altitude 5-1500 m; sobreposições 10-95 %; ângulo 0-359°; margem 0-50 %; espaçamento manual 1-2000 m; prolongamento 0-300 m; gimbal −90..45° | defaults.js |
-| Campos numéricos: confirmação do rascunho | blur, Enter ou 400 ms depois da última tecla | ControlPanel.jsx |
-| Zona de descolagem: raio / desnível máximo | 100 m / 10 m (Configuração; raio próprio por base 0-500 m) | equipment.js, bases.js |
-| Zona: amostragem | anéis a 10 m, 16 azimutes; cota = mínima; ganho = máx − mín | takeoffZones.js |
-| Alcance visual (VLOS) | M300 RTK 1000 m; M3E, M4T, outras 500 m | equipment.js |
-| Pior caso: VLOS / trânsito | vértice mais afastado + raio / (d₁ + r) + (d₂ + r) | takeoffZones.js |
-| Máximo de voos por base na proposta | 0 = sem limite (0-50) | equipment.js |
+| Metros por grau de latitude / longitude | 2π·6371008,8/360 = 111194,93 (a esfera do Turf) / ×cos(lat) | utils/units.js |
+| Custo de uma inversão | v / `TURN_ACCEL_MS2`; metade se o rumo muda até `FULL_TURN_DEG` | utils/geo/flightTime.js |
+| Fila na aresta | dentro de `EDGE_BAND_DEG` da aresta, desvia-se `EDGE_NUDGE_DEG` para dentro | utils/geo/sweep.js |
+| Zona a não sobrevoar: contorno / faixa sem linhas / ligações | `OUTER_K`·m / `OUTER_K`·m + prolongamento / nenhuma cruza `INNER_K`·m, com m a distância pedida | mission/noFly.js |
+| L3: calibração do IMU | 3 × `LINE_CALIBRATION_M`, `CALIBRATIONS_PER_FLIGHT` por voo, e 1 × a meio das linhas de mais de `PC_MAX_LINE_S` | data/drones.js (`acquisition.wpml`), mission/pointCloud.js |
+| Lado por bateria | tecto: a distância VLOS da aeronave, ou o valor escrito (≥ `MIN_SIDE_CAP_M`); arredonda-se a `SIDE_STEP_M`, no mínimo `MIN_SIDE_M` | mission/defaults.js (`maxSideFor`), utils/geo/cells.js |
+| Trânsito de um voo por linhas sem bases | (d(primeiro, último) + 2·raio) / v (base junto do voo) | mission/lineFlights.js |
+| Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | mission/baseLayout.js |
+| Célula no alcance visual: raio do voo | ≤ VLOS − raio da zona, no mínimo `MIN_FLIGHT_RADIUS_M` | mission/takeoffZones.js, mission/cellDivision.js |
+| Mosaico: deslocamentos da grelha | `OFFSET_STEPS`²; 2×2 acima de `MANY_CELLS_2x2` células; só a centrada acima de `MANY_CELLS_1x1` | mission/squareMosaic.js |
+| Mosaico manual: fusão de uma tira | até (1 + `MIN_FILL_FRAC`)·L² | mission/squareMosaic.js |
+| Registo de voos: o mesmo bloco | `SAME_BLOCK_MIN_FRACTION` da área de cada um em comum (uma só linha: do comprimento, a menos de `LINE_WIDTH_M`), a mesma direcção, comprimento e espaçamento, a mesma altura e o mesmo sensor | mission/flownBlock.js |
+| Proposta de bases: altos do relevo | grelha de `SITE_HIGHPOINT_GRID_M` com margem = VLOS; `SITE_HIGHPOINTS_PER_BLOCK` por bloco, a ≥ 2 nós | mission/baseSites.js |
+| Zona de descolagem: cota / ganho | a mínima dos pontos amostrados / máxima − mínima | mission/takeoffZones.js |
+| Alcance visual (VLOS) | M300 RTK 1000 m; M3E, M4T, outras 500 m (`GENERIC_VLOS_M`) | mission/equipment.js |
+| Pior caso: VLOS / trânsito | vértice mais afastado + raio / (d₁ + r) + (d₂ + r) | mission/takeoffZones.js |
+| Curvatura e refracção | d·(D − d)·(1 − `REFRACTION_K`)/(2·6371 km) | mission/viewshed.js |
+| Bacias de visão: passo do raio | min(`DEFAULT_LOS_STEP_M`, resolução do relevo), no mínimo `VIEW_MIN_STEP_M`; em cada ponta salta-se um `DEFAULT_LOS_STEP_M` | mission/viewshed.js, mission/viewshedPlan.js |
+| Bacias de visão no preflight | aviso a partir de `VIEWSHED_WARN_FRAC` do bloco; nota acima de 0 | mission/preflight.js |
+| Campos numéricos: confirmação do rascunho | blur, Enter ou 400 ms depois da última tecla | components/NumberInput.jsx |
 | Bases na caixa do relevo | a menos de 3 km da área, com 500 m à volta | App.jsx |
-| Reserva de bateria aplicada pelo motor | 0 % (já no tempo útil; projectos antigos: 30 % convertidos ao abrir) | equipment.js, projectMigration.js |
-| Tempo útil por conjunto, M300 RTK | TB60 25 min / TB65 28 min | equipment.js |
-| Quebra do disparo nas ligações | max(2,5·spacing, 60 m) (`triggerMaxLinkM`) | geo.js, areaExport.js, exportParams.js |
-| Limiar de GSD (|pitch|) | 20° | geo.js |
-| Zoom / tiles / falhas do Terrarium | 12 / 600 / 20 % | terrain.js |
-| Filtro de picos | 150 m, 2 vizinhos em 8 (orla dos tiles vizinhos; ≥ ¼ nos bordos do mosaico) | terrain.js |
-| Seguimento de terreno: passo / tolerância / mínimo | min(40 m, resolução/2) / 5 m (≥1) / 20000 pts | terrain.js |
-| Seguimento de terreno: corredor lateral | ±15 e ±30 m (`CORRIDOR_HALF_WIDTH_M`), ponto mais alto | terrain.js |
-| Altura relativa mínima (aviso no painel do relevo) | 20 m | terrain.js |
-| MDT local: janela / margem / lado máximo | 1.º IFD / 500 m / 2048 (≤8192) px | demFile.js |
-| Plano de encosta: grelha / declive mínimo | 12×12 na caixa, só nós dentro do contorno / 8° | terrain.js |
-| Velocidade de subida / descida (verificação de rota) | M3E 6/6, M4T 6/6, M300 5/4, custom 4/4 m/s | drones.js, uncertainty.js |
-| Fachada: standoff / altura / folga / piso | 25 m / 30 m / 15 m / 5 m | faceMode.js |
-| Fachada: passo máximo de rumo nos cantos | max(5°, HFOV·(1 − hOverlap)) | faceMode.js |
-| Órbita: pontos por volta / pitch | [8, 120] / [−90, +20] | orbit.js |
-| Corredor: passagens / amostras / troço mínimo / arco | 200 / 20000 / 5 m / 5° | corridor.js |
-| Corredor: prolongamento das pontas | along/2 | corridor.js |
-| Circular: círculos / pontos por círculo / pitch | 400 / [12, 120] / [−90, −20] | circular.js |
-| Circular: alcance da pegada (descarte de círculos) | max(2R, ρ_far + w_far/2) | circular.js |
-| Corredor: banda de validade | ±max(0,25 m, 1 %) | corridor.js |
-| GCPs: n / recuo (pela normal da aresta) / separação | [5, 25] / max(15 m, 3 %·√A) / 10 m | gcp.js |
-| WPML: waypoints / velocidade (sanidade) / RTH | 65536 / 30 m/s / [2, 1500] m | exporters.js |
-| Preflight: waypoints (bloqueio / aviso) / velocidade (aviso) | 65536 / 2000 / 15 m/s | preflight.js |
-| 3D: malha do terreno / passagens de preenchimento | 200×200 / até 201 | Map3D.jsx, terrainGrid.js |
-| Importação: vértices antes de simplificar | 400 | importArea.js |
+| Reserva de bateria aplicada pelo motor | 0 % (já no tempo útil; projectos antigos: 30 % convertidos ao abrir) | mission/equipment.js, mission/projectMigration.js |
+| Tempo útil por conjunto, M300 RTK | TB60 25 min / TB65 28 min | mission/equipment.js |
+| Quebra do disparo nas ligações | max(`TRIGGER_LINK_SPACINGS`·espaçamento, `TRIGGER_LINK_MIN_M`) (`triggerMaxLinkM`) | utils/geo/waypoints.js, mission/areaExport.js, mission/exportParams.js |
+| Filtro de picos: valor que se mantém | tem a menos de `SPIKE_M`, ao seu nível, um em cada `SPIKE_SUPPORT_DIVISOR` dos vizinhos com dados (2 em 8), arredondado para cima; com menos de `SPIKE_MIN_NEIGHBOURS` não se decide | utils/terrain.js |
+| Seguimento de terreno: passo | min(`TERRAIN_STEP_M`, resolução/2), no mínimo `TERRAIN_MIN_STEP_M` | utils/terrain.js |
+| Seguimento de terreno: corredor lateral | a `CORRIDOR_HALF_WIDTH_M` e a metade, para cada lado; vale o ponto mais alto | utils/terrain.js |
+| Velocidade de subida / descida (verificação de rota) | M3E 6/6, M4T 6/6, M300 5/4, custom 4/4 m/s | data/drones.js, mission/uncertainty.js |
+| Fachada: afastamento e altura por omissão | 25 m / 30 m | utils/faceMode.js |
+| Fachada: passo máximo de rumo nos cantos | max(`FACE_MIN_TURN_DEG`, HFOV·(1 − sobreposição horizontal)) | utils/faceMode.js |
+| Corredor: prolongamento das pontas | along/2 | utils/corridor.js |
+| Corredor: banda de validade | ±max(`CORRIDOR_BAND_M`, `CORRIDOR_BAND_FRAC`·desvio) | utils/corridor.js |
+| Circular: alcance da pegada (descarte de círculos) | max(2R, ρ_far + w_far/2) | utils/circular.js |
+| GCPs: recuo, pela normal da aresta | max(`MIN_INSET_M`, `INSET_FRACTION`·√A) | utils/gcp.js |
+| 3D: malha de pormenor | quadrículas de `TARGET_CELL_M`, entre `MIN_SEGMENTS` e `MAX_SEGMENTS` por lado | utils/scene3d.js |
+| 3D: preenchimento do relevo em falta | uma camada de vértices por passagem, até ao número de vértices do lado | utils/terrainGrid.js |
 
 ## 16. O que não é modelado e calibração prevista
 
@@ -3152,7 +3674,7 @@ das fotos, da nuvem LAS e do registo de voo as grandezas destas secções e
 - Choset, H., Pignon, P. (1998). Coverage Path Planning: The Boustrophedon
   Cellular Decomposition. *Field and Service Robotics*.
 - dronnix-io/FlyPath: a estratégia de `find_optimal_direction` (ver
-  `findOptimalDirection` em `geo.js`).
+  `findOptimalDirection` em `geo/direction.js`).
 - Kaub, L., Keller, G., Bouligand, C. e Glen, J. M. G. (2021). Magnetic
   Surveys With Unmanned Aerial Systems: Software for Assessing and Comparing
   the Accuracy of Different Sensor Systems, Suspension Designs and
