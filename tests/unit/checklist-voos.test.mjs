@@ -5,10 +5,23 @@
  * previsto na duração, e o registo exportado ou impresso mostrava tempos
  * planeados como se tivessem sido voados.
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { flightLogRows, mergeFlightLog, missingPlanRows } from '../../src/data/checklist.js'
+
+// a página e as secções que saíram dela para ficheiros próprios
+const readChecklist = () => {
+  const dir = new URL('../../src/components/checklist/', import.meta.url)
+  return [
+    new URL('../ChecklistPage.jsx', dir),
+    ...readdirSync(dir)
+      .sort()
+      .map((f) => new URL(f, dir)),
+  ]
+    .map((u) => readFileSync(u, 'utf8'))
+    .join('\n')
+}
 
 const blocks = [
   { id: 1, areaHa: 20.24, timeS: 900 },
@@ -51,10 +64,7 @@ describe('registo de voos: importar blocos do plano', () => {
   // logo antes de «Duração (min)», e as linhas gravadas (também de antes
   // desta coluna) abrem com todas as colunas preenchidas
   test('ChecklistPage: a coluna Previsto antes da Duracao, e as linhas gravadas com todas as colunas', () => {
-    const src = readFileSync(
-      new URL('../../src/components/ChecklistPage.jsx', import.meta.url),
-      'utf8',
-    )
+    const src = readChecklist()
     const cols = [...src.matchAll(/\{ key: '([a-z]+)', label: bi\('([^']+)', '([^']+)'\)/g)].map(
       (m) => [m[1], m[2], m[3]],
     )
@@ -70,10 +80,7 @@ describe('registo de voos: importar blocos do plano', () => {
   // e a hora de início antes da de fim e da duração voada; são as mesmas
   // colunas dos dados, nenhuma a mais nem a menos
   test('ChecklistPage: a tabela mostra primeiro o plano e depois o campo, com as colunas todas', () => {
-    const src = readFileSync(
-      new URL('../../src/components/ChecklistPage.jsx', import.meta.url),
-      'utf8',
-    )
+    const src = readChecklist()
     const lista = (re) => [...(re.exec(src)?.[1] ?? '').matchAll(/key: '([a-z]+)'|'([a-z]+)'/g)]
     const dados = lista(/const COLS_VOO = \[([\s\S]*?)\n\]/).map((m) => m[1])
     const ordem = lista(/const ORDEM_VOO = \[([\s\S]*?)\]/).map((m) => m[2])
@@ -319,10 +326,7 @@ describe('registo de voos: importar depois de marcar no planeador', () => {
   })
 
   test('ChecklistPage: o botao junta so as linhas que faltam, e o planeador le a chave exportada', () => {
-    const src = readFileSync(
-      new URL('../../src/components/ChecklistPage.jsx', import.meta.url),
-      'utf8',
-    )
+    const src = readChecklist()
     expect(src).toMatch(
       /return \[\.\.\.preenchidas, \.\.\.missingPlanRows\(preenchidas, novas, voosBloco\)\]/,
     )

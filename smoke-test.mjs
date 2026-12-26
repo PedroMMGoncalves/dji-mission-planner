@@ -56,7 +56,7 @@ import {
   simplifyProfile,
   terrainFollowLines,
 } from './src/utils/terrain.js'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { XMLValidator } from 'fast-xml-parser'
 import { groupApplies } from './src/data/checklist.js'
 import { M_PER_DEG_LAT, metersPerDegLon, metersPerDegLonSafe } from './src/utils/units.js'
@@ -430,7 +430,16 @@ check(
   )
   // guarda estrutural: 2 grupos LiDAR + 1 face, filtragem nos tres loops,
   // e o grupo face acrescentado DEPOIS do LiDAR (indices estaveis)
-  const chk = readFileSync(new URL('./src/components/ChecklistPage.jsx', import.meta.url), 'utf8')
+  // (a página e as secções que saíram dela para ficheiros próprios)
+  const chkDir = new URL('./src/components/checklist/', import.meta.url)
+  const chk = [
+    new URL('../ChecklistPage.jsx', chkDir),
+    ...readdirSync(chkDir)
+      .sort()
+      .map((f) => new URL(f, chkDir)),
+  ]
+    .map((u) => readFileSync(u, 'utf8'))
+    .join('\n')
   check(
     'ChecklistPage: 2 grupos lidar + 1 face',
     (chk.match(/appliesTo: 'lidar'/g) || []).length === 2 &&
