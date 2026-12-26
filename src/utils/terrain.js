@@ -484,6 +484,29 @@ export async function loadTerrain(bbox, opts = {}) {
   }
 }
 
+/**
+ * O mesmo relevo com um `elevationAt` que nunca lança: um ponto que não se
+ * consegue ler fica sem dados (null), como fora da janela, e o preflight
+ * bloqueia a rota que lá passe.
+ * @template {{elevationAt?: (lon: number, lat: number) => number|null}} T
+ * @param {T} data
+ * @returns {T}
+ */
+export function withSafeElevation(data) {
+  const { elevationAt } = data
+  if (typeof elevationAt !== 'function') return data
+  return {
+    ...data,
+    elevationAt: (lon, lat) => {
+      try {
+        return elevationAt(lon, lat)
+      } catch {
+        return null
+      }
+    },
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * 4) Simplificação do perfil (Douglas-Peucker 1D)
  * ------------------------------------------------------------------ */

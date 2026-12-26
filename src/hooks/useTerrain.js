@@ -6,7 +6,7 @@
  * utils/demFile.js e a descarga em utils/terrain.js.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fitSlopePlane, loadTerrain } from '../utils/terrain.js'
+import { fitSlopePlane, loadTerrain, withSafeElevation } from '../utils/terrain.js'
 import { loadDemFromFile } from '../utils/demFile.js'
 import { DEFAULT_TERRAIN_FOLLOW } from '../mission/defaults.js'
 import { isOffline } from '../utils/tileCache.js'
@@ -56,12 +56,18 @@ export function useTerrain({
   // o ficheiro é barato e a união de todas as geometrias (área e um
   // corredor ao lado) baixava a resolução da grelha (2048 píxeis de lado)
   const fileBox = activeBbox ?? ringBbox
-  const [terrain, setTerrain] = useState(
+  const [loaded, setTerrain] = useState(
     /** @type {{status: string, data: any, error: null | (import('../utils/appError.js').ErrorInfo & {offline?: boolean}), fromFile?: boolean}} */ ({
       status: 'idle',
       data: null,
       error: null,
     }),
+  )
+  // todos os hooks e vistas lêem o relevo daqui, muitos ao desenhar: um
+  // `elevationAt` que lance não pode desmontar a aplicação
+  const terrain = useMemo(
+    () => (loaded.data ? { ...loaded, data: withSafeElevation(loaded.data) } : loaded),
+    [loaded],
   )
   const [terrainFollow, setTerrainFollow] = useState(() => ({ ...DEFAULT_TERRAIN_FOLLOW }))
   // o ficheiro importado é um MDT (só o chão: o caso por omissão, e o relevo
@@ -221,10 +227,10 @@ export function useTerrain({
       return () => clearTimeout(timer)
     }
     if (terrain.status === 'ready' && targetCovers) return
-    const loaded = terrain.status === 'ready' ? terrain.data?.bbox : null
+    const loadedBox = terrain.status === 'ready' ? terrain.data?.bbox : null
     const key = boxKey(ringBbox)
     const tried = autoRef.current.key === key ? autoRef.current.attempts : 0
-    let delay = bboxIntersects(loaded, ringBbox) ? EDIT_DEBOUNCE_MS : 0
+    let delay = bboxIntersects(loadedBox, ringBbox) ? EDIT_DEBOUNCE_MS : 0
     // já se descarregou para esta caixa e não ficou coberta (falha, ou um
     // resultado curto): espera crescente e um limite, nunca um ciclo
     if (tried > 0) {
