@@ -171,7 +171,11 @@ import { fileURLToPath } from 'node:url'
 // o lado do mosaico que cabe no alcance visual e os avisos PT/EN, 17 KB, e folga
 // para a diferença entre a build local e a do CI; nenhuma dependência nova. O
 // total passa a 3167 KB.
-const BUDGET_KB = 3176
+// 3176 → 3188 com a checklist, o relatório, a ajuda, a vista 3D e o mapa partidos
+// por ficheiros (#221): a passagem dos adereços a cada ficheiro, 7 KB, e folga
+// para o corte do magnetómetro com o relevo (#228); nenhuma dependência nova nem
+// funcionalidade nova. O total passa a 3175 KB.
+const BUDGET_KB = 3188
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
