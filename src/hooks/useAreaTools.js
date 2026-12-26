@@ -47,7 +47,8 @@ export function useAreaTools({ areaParams, geom, terrainState, area }) {
       squareFlightTimeS(sideM, {
         speed,
         spacingM: spacing,
-        passes: (params.crosshatch ? 2 : 1) + (params.includeNadir ? 1 : 0),
+        // a passagem nadir só se voa com a dupla grelha (areaOptions)
+        passes: params.crosshatch ? (params.includeNadir ? 3 : 2) : 1,
         stopEveryM: photoMode === 'waypoint' && params.waypointStops === 'all' ? interval : 0,
         overshootM: params.overshoot,
         tieLine: params.tieLine,

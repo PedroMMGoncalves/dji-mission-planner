@@ -12,6 +12,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   divisão que ele mudou.** A margem às zonas a não sobrevoar, a folga por voo e
   a orientação dos quadrados, mudadas depois de o aplicar, voltavam ao valor de
   antes sem aviso: a margem podia encolher de 45 para 10 m.
+- **Os minutos de um quadrado contam a passagem nadir só com a dupla grelha**,
+  como o plano. Com ela ligada e a dupla grelha desligada, o cartão dava o
+  dobro do tempo.
+- **Um relevo que falha ao ler um ponto deixa de fechar o painel.** O ponto fica
+  sem relevo, e o preflight bloqueia a rota que lá passe.
 
 ### Adicionado (matriz de missões)
 
