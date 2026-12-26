@@ -23,9 +23,7 @@ import {
   isLineSurvey,
   isMagnetometer,
   withReciprocal,
-  repeatsFor,
   sensorParams,
-  timeModelFor,
   withCalibration,
 } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
@@ -37,7 +35,6 @@ import {
   computeGSD,
   lidarPasses,
   lidarPointDensity,
-  lineSpacing,
   normalizeTriggerMode,
   normalizeWaypointStops,
   resolveSensor,
@@ -53,12 +50,10 @@ import {
   computeZones,
   layoutBlocks,
   measuredBases,
-  squareSideWithBaseTransit,
 } from './baseLayout.js'
 import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M, flightRadiusFor } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
-import { blockLengthFor, cutIntoStrips, longestStripFor } from './magBlocks.js'
-import { triggerInterval } from './triggerInterval.js'
+import { cutIntoStrips, longestStripFor } from './magBlocks.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment, resolveMissionBattery, vlosFor } from './equipment.js'
 import { KIND_PARAMS } from './modeMemory.js'
@@ -69,7 +64,23 @@ import { mosaicOrientationForLines } from './squareMosaic.js'
 import { detourFor, noFlyPlan } from './noFly.js'
 import { reliefRouteFor, withReliefTimes } from './reliefTimes.js'
 import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
-import { cellDivision } from './cellDivision.js'
+import {
+  activeCellsOf,
+  areaCells,
+  areaStripM,
+  cellLayoutOf,
+  cellSplit,
+  mosaicCellsOf,
+  noFlyOptions,
+  tileOrientationFor,
+} from './areaPipeline/division.js'
+import {
+  areaGsdPitch,
+  areaOptions,
+  areaSpacingM,
+  areaTrigger,
+  speedWithin,
+} from './areaPipeline/options.js'
 import { NO_LAYOUT, cellSplitError, disabledFor, dropUnknown, manualFor } from './splitChoices.js'
 
 /**
@@ -116,32 +127,22 @@ export function planMissionFromProject(
   }
   const split = { ...DEFAULT_SPLIT, ...(n.split ?? {}) }
   const range = aircraft.speedRange ?? { min: 1, max: 20 }
-  const speed = Math.min(range.max, Math.max(range.min, rawParams.speed))
+  const speed = speedWithin(rawParams.speed, range)
   // o que o sensor impõe aos parâmetros (magnetómetro: espaçamento manual,
   // prolongamento do corte, sem disparo) e o seu modelo de tempo
-  const params = sensorParams(rawParams, sensor.type, speed, sensor)
-  const { lineChangeS, overheadS } = timeModelFor(params, sensor.type)
+  const params = /** @type {any} */ (sensorParams(rawParams, sensor.type, speed, sensor))
   const footprint = computeFootprint(sensor, params.altitude)
-  const spacingM =
-    params.spacingMode === 'manual'
-      ? Math.max(1, params.manualSpacing)
-      : lineSpacing(footprint.across, params.sideOverlap)
-  // o mesmo intervalo efectivo da aplicação: automático, ou o escrito à mão
-  const intervalM = triggerInterval({
-    footprintAlong: footprint.along,
-    frontOverlapPct: params.frontOverlap,
-    triggerMode: params.triggerMode,
-    intervalMode: sensor.type === 'camera' ? params.intervalMode : 'auto',
-    manualIntervalM: params.manualIntervalM,
-    manualIntervalS: params.manualIntervalS,
+  const spacingM = areaSpacingM(params, footprint.across)
+  const { intervalM } = areaTrigger(params, {
+    alongM: footprint.along,
+    sensorType: sensor.type,
     speed,
-  }).intervalM
-  const gsdPitch = params.crosshatch && params.includeNadir ? -90 : params.gimbalPitch
-  const gsdCm = computeGSD(sensor, params.altitude, gsdPitch)
-  const photoMode =
-    sensor.type === 'camera' && params.triggerMode === 'waypoint' && intervalM > 0
-      ? 'waypoint'
-      : 'distance'
+  })
+  const gsdCm = computeGSD(sensor, params.altitude, areaGsdPitch(params))
+  const options = areaOptions(params, { sensor, spacingM, intervalM, speed })
+  const { lineSurvey, overheadS } = options
+  const { overshootM, lineChangeS, photoMode } = options.plan
+  const { passes } = options.division
   // bateria da missão: o tempo útil do projecto (a reserva já descontada,
   // project.js); sem ele, o nominal do equipamento para a combinação
   const usefulMin = n.battery?.usefulMin
@@ -162,98 +163,47 @@ export function planMissionFromProject(
   const valid = ring ? validateRing(ring, holes).valid : false
 
   /* --------- mosaico: manual ('tiles') ou dimensionado pela bateria --------- */
-  const passes = params.crosshatch ? (params.includeNadir ? 3 : 2) : 1
-  const overshootM = Math.max(0, params.overshoot || 0)
-  const tieLine = Boolean(params.tieLine)
-  const bufferPct = Math.max(0, params.bufferPct || 0)
-  // foto por waypoint com paragem em todos: uma paragem a cada intervalo
-  const stopEveryM =
-    params.waypointStops === 'all' && photoMode === 'waypoint' && intervalM > 0 ? intervalM : 0
   const gridCells = savedCells ?? anchored?.cells ?? null
   // zonas a não sobrevoar (#86): planeia-se sobre a área sem elas, alargadas
   // da margem mais o prolongamento das linhas (noFly.js)
   const noFly = noFlyPlan(ring, holes, split, overshootM)
   const planRing = noFly ? noFly.ring : ring
   const planHoles = noFly ? noFly.holes : holes
-  // o que planArea recebe além das células: os blocos por bateria medem com ele
-  // o tempo verdadeiro de cada um (batteryBlocks.js)
-  const planOpts = {
-    spacingM,
-    angleDeg: params.angle,
-    bufferPct: params.bufferPct,
-    photoIntervalM: intervalM ?? 0,
-    speed,
-    crosshatch: params.crosshatch,
-    includeNadir: Boolean(params.crosshatch && params.includeNadir),
-    overshootM,
-    tieLine,
-    tieEveryM: params.tieEveryM ?? null,
-    ...(params.tieCorners === false ? { tieCorners: false } : {}),
-    ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
-    photoMode,
-    ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFly.strips } : {}),
-    waypointStops: params.waypointStops,
-    lineChangeS,
-    ...(params.pcCoreMarks ? { coreMarks: true, coreBreakM: params.pcBreakM ?? null } : {}),
-  }
   // o alcance visual, e o raio que um voo pode ter com ele
   const sightM = vlosM ?? defaultAircraftEquipment(aircraft).vlosM
   const flightRadiusM = flightRadiusFor(sightM, zoneRadiusM)
-  let mosaic = null
-  let tileSide = null
-  if (valid && planRing && !gridCells && (split.mode === 'tiles' || split.mode === 'battery')) {
-    const division = cellDivision(planRing, {
-      split,
-      holes: planHoles,
-      orientationDeg:
-        split.tileOrientationAuto === false
-          ? split.tileOrientation
-          : mosaicOrientationForLines(params.angle),
-      batteryMin,
-      reservePct,
-      maxSideM: maxSideFor(split, sightM),
-      passes,
-      stopEveryM,
-      zoneRadiusM,
-      flightRadiusM,
-      // (o App passa da divisão só os campos que a decidem, e o modo de foto só
-      // com paragem em cada uma: o resto não muda as células)
-      // magnetómetro: o modelo de tempo medido (#117)
-      fixedS: overheadS,
-      lineSurvey: isLineSurvey(sensor.type),
-      uncut,
-      planOpts,
-    })
-    mosaic = division.mosaic
-    tileSide = division.side
-  }
-  const mosaicCells = Array.isArray(mosaic?.cells) ? mosaic.cells : null
+  const division = areaCells({
+    valid,
+    planRing,
+    planHoles,
+    gridCells,
+    noFly,
+    split: cellSplit(split),
+    orientationDeg: tileOrientationFor(split, params.angle),
+    options: options.division,
+    batteryMin,
+    reservePct,
+    maxSideM: maxSideFor(split, sightM),
+    zoneRadiusM,
+    flightRadiusM,
+    uncut,
+    photoMode,
+  })
+  const mosaic = division?.mosaic ?? null
+  const tileSide = division?.side ?? null
+  const mosaicCells = mosaicCellsOf(division)
   // as células desligadas passam do mosaico em que foram escolhidas (#192)
   const tiles = mosaicCells?.map((c) => c.ring) ?? null
-  const layoutNow = (id0) => ({
-    key: blockLayoutKey({ tiles, gridCells }),
-    cells: (tiles ?? gridCells ?? []).map((r, i) => ({ id: i + id0, ring: r })),
-    ring,
-  })
   const { disabled } = disabledFor(
     { ...(n.disabledTilesLayout ?? NO_LAYOUT), disabled: new Set(n.disabledTiles ?? []) },
-    layoutNow(0),
+    { ...cellLayoutOf({ tiles, gridCells }, { firstId: 0 }), ring },
   )
   // as atribuições manuais numa divisão (as células, ou os voos por linhas)
   const manualOn = (layout) =>
     manualFor({ ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} }, layout).map
-  let activeCells = null
-  let activeCellIds = null
-  let activeCellHoles = null
-  if (gridCells) activeCells = gridCells
-  else if (mosaicCells) {
-    const kept = mosaicCells.map((c, i) => ({ c, i })).filter(({ i }) => !disabled.has(i))
-    if (kept.length) {
-      activeCells = kept.map(({ c }) => c.ring)
-      activeCellIds = kept.map(({ i }) => i + 1)
-      activeCellHoles = kept.map(({ c }) => c.holes ?? [])
-    }
-  }
+  const cellLayout = { ...cellLayoutOf({ tiles, gridCells }), ring }
+  const active = activeCellsOf({ gridCells, mosaicCells, disabled })
+  const activeCells = active?.cells ?? null
 
   /* ------------------------------- plano -------------------------------- */
   // uma divisão em células sem nenhuma não se troca pela área inteira (#194)
@@ -264,24 +214,25 @@ export function planMissionFromProject(
       : valid && planRing
         ? withCalibration(
             planArea(planRing, activeCells, {
-              ...planOpts,
+              ...options.plan,
+              ...noFlyOptions(noFly),
               holes: planHoles,
-              cellHoles: activeCellHoles,
+              cellHoles: active?.holes ?? null,
               cellSideM: tileSide,
               usefulS: (usableBatteryMin(batteryMin, reservePct) ?? 0) * 60 - overheadS,
               // cada bloco do lado da sua base (#184); o magnetómetro não, que
               // no sentido das linhas vai o erro de rumo
-              towards: isLineSurvey(sensor.type)
+              towards: lineSurvey
                 ? null
                 : cellTransits({
                     bases,
                     zones,
-                    manual: manualOn(layoutNow(1)),
+                    manual: manualOn(cellLayout),
                     vlosM: sightM,
                     defaultRadiusM: zoneRadiusM,
                     speed,
                     cells: activeCells,
-                    cellIds: activeCellIds,
+                    cellIds: active?.ids ?? null,
                     noFlyZones: noFly?.zones ?? null,
                   }),
             }),
@@ -293,33 +244,16 @@ export function planMissionFromProject(
           : null
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
   // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
-  let blockLengthM = null
-  if (split.mode === 'blocks' && isLineSurvey(sensor.type)) {
-    const bufferM = params.bufferM > 0 ? params.bufferM / 2 : 0
-    const side = squareSideWithBaseTransit(
-      {
+  const blockLengthM = lineSurvey
+    ? areaStripM({
+        split,
+        square: options.square,
         batteryMin,
         reservePct,
-        speed,
-        spacingM,
-        maxSideM: maxSideFor(split, sightM),
-        passes,
-        stopEveryM,
-        overshootM,
-        tieLine,
-        bufferPct,
-        ...(bufferM > 0 ? { bufferM } : {}),
-        tieEveryM: params.tieEveryM ?? null,
-        lineChangeS,
-        fixedS: overheadS,
-      },
-      { zoneRadiusM },
-    ).side
-    blockLengthM = blockLengthFor(split, side, params.tieEveryM ?? null, sightM, {
-      zoneRadiusM,
-      overshootM,
-    })
-  }
+        vlosM: sightM,
+        zoneRadiusM,
+      })
+    : null
   const inStrips =
     blockLengthM != null && planned && !planned.error
       ? cutIntoStrips(planned, {
@@ -359,8 +293,8 @@ export function planMissionFromProject(
   const cut = plannedOk
     ? planBlocks(plannedOk, {
         activeCells,
-        cellIds: activeCellIds,
-        cellHoles: activeCellHoles,
+        cellIds: active?.ids ?? null,
+        cellHoles: active?.holes ?? null,
         split,
         batteryMin,
         speed,
@@ -376,12 +310,12 @@ export function planMissionFromProject(
         reliefRoute,
         flightRadiusM,
         linkVia: follow?.linkVia ?? null,
-        ...repeatsFor(params, sensor.type),
+        ...options.repeats,
       })
     : null
   // as alturas de cada voo são relativas à zona da sua base (#202)
   const heightsFrom = () => {
-    const cells = tiles || gridCells ? layoutNow(1) : null
+    const cells = tiles || gridCells ? cellLayout : null
     const layout = layoutBlocks({
       blocks: cut,
       bases,
