@@ -20,7 +20,6 @@ import {
 } from '../data/drones.js'
 import { calibrationFor, isLineSurvey, sensorParams } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
-import { nearestBase } from './bases.js'
 import { areaReference } from './reference.js'
 import {
   anchorArea,
@@ -40,10 +39,9 @@ import {
   blockReferences,
   computeZones,
   layoutBlocks,
-  measuredBases,
 } from './baseLayout.js'
 import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M, flightRadiusFor } from './takeoffZones.js'
-import { areaRouteStats, planBlocks } from './blocks.js'
+import { areaRouteStats } from './blocks.js'
 import { longestStripFor } from './magBlocks.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment, resolveMissionBattery, vlosFor } from './equipment.js'
@@ -53,8 +51,8 @@ import { hasOlderSquares, olderSquares } from './squaresLegacy.js'
 import { usableBatteryMin } from './preflight.js'
 import { mosaicOrientationForLines } from './squareMosaic.js'
 import { detourFor, noFlyPlan } from './noFly.js'
-import { reliefRouteFor, withReliefTimes } from './reliefTimes.js'
-import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
+import { withReliefTimes } from './reliefTimes.js'
+import { terrainFollowOptions } from './terrainFollow.js'
 import {
   activeCellsOf,
   areaCells,
@@ -72,6 +70,12 @@ import {
   speedWithin,
 } from './areaPipeline/options.js'
 import { areaPlan, cellsTowardsBases, usefulFlightS } from './areaPipeline/plan.js'
+import {
+  areaFlights,
+  areaReliefRoute,
+  areaTerrainHeights,
+  referenceBase,
+} from './areaPipeline/flights.js'
 import { NO_LAYOUT, cellSplitError, disabledFor, dropUnknown, manualFor } from './splitChoices.js'
 
 /**
@@ -255,28 +259,33 @@ export function planMissionFromProject(
           linkVia: detourFor(noFly?.zones ?? null),
         })
       : null
-  const reliefRoute = follow ? reliefRouteFor(terrain, plannedOk, follow, zones) : null
+  const reliefRoute = areaReliefRoute({
+    on: Boolean(follow),
+    splitMode: split.mode,
+    lineChangeS,
+    active,
+    terrain,
+    plan: plannedOk,
+    follow,
+    zones,
+    everyDivision: true,
+    onError: 'throw',
+  })
   const cut = plannedOk
-    ? planBlocks(plannedOk, {
-        activeCells,
-        cellIds: active?.ids ?? null,
-        cellHoles: active?.holes ?? null,
+    ? areaFlights({
+        plan: plannedOk,
+        active,
         split,
-        batteryMin,
-        speed,
-        spacingM,
-        waypointStops: params.waypointStops,
-        overshootM,
-        lineChangeS,
+        options: options.plan,
         overheadS,
-        // o trânsito de cada voo, da base mais próxima (#94)
-        basePoints: bases.map((b) => b.point),
-        baseRadiusM: zoneRadiusM,
-        baseZones: measuredBases(bases, zones, zoneRadiusM),
+        batteryMin,
+        bases,
+        zones,
+        zoneRadiusM,
         reliefRoute,
         flightRadiusM,
         linkVia: follow?.linkVia ?? null,
-        ...options.repeats,
+        repeats: options.repeats,
       })
     : null
   // as alturas de cada voo são relativas à zona da sua base (#202)
@@ -295,19 +304,22 @@ export function planMissionFromProject(
       elevationAt,
     })
     const blockRefs = blockReferences(cut, layout)
-    const waypoints = plannedOk.waypoints
-    const refBase = bases.length ? nearestBase(bases, waypoints) : null
+    const refBase = referenceBase(bases, plannedOk, ring)
+    const { waypoints } = plannedOk
     const reference = areaReference({ elevationAt, waypoints, blockRefs, refBase, zones })
-    return { refElev: reference?.elev ?? null, blockRefs: blockRefs?.refs ?? null }
+    return { reference, blockRefs }
   }
+  // sem a rota do relevo (nenhuma cota que sirva) não há alturas, nem erro
   const terrainResult = reliefRoute
-    ? planTerrainFollow(terrain, plannedOk, {
-        ...follow,
+    ? areaTerrainHeights({
+        on: true,
+        terrain,
+        plan: plannedOk,
         blocks: cut,
+        follow,
         ...heightsFrom(),
-        // só poupa contas: planTerrainFollow usa-a se a cota de referência for a
-        // mesma, e então daria o mesmo resultado. No App só há em «Linhas»
-        full: reliefRoute,
+        reliefRoute,
+        onError: 'throw',
       })
     : null
   const blocks = withReliefTimes(cut, terrainResult, {
