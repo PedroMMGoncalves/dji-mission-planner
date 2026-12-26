@@ -353,6 +353,20 @@ export default function SplitCard({
               </p>
             </Help>
           )}
+          {geom.autoSlack && (
+            <p
+              className={`text-[12.5px] leading-relaxed ${BOX.info}`}
+              data-testid="split-auto-slack"
+              data-pct={geom.autoSlack.pct}
+            >
+              {t('cp.split.autoSlack', {
+                pct: geom.autoSlack.pct,
+                asked: geom.autoSlack.askedPct,
+                n: geom.autoSlack.flights,
+                before: geom.autoSlack.flightsBefore,
+              })}
+            </p>
+          )}
           {tilesError === 'too-many-cells' && <Notice>{t('cp.split.tooManyCellsBattery')}</Notice>}
         </>
       )}

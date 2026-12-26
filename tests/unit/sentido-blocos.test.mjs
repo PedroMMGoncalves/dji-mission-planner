@@ -29,7 +29,8 @@ const project = ({ bases = [[1500, 1000]], params = {}, split = {}, ...o } = {})
   split: { ...DEFAULT_SPLIT, mode: 'battery', ...split },
   ...o,
 })
-const plan = (n) => planMissionFromProject(n, { vlosM: 1000 })
+// sem a folga automática (#228), que com as bases faria outros blocos
+const plan = (n) => planMissionFromProject(n, { vlosM: 1000, autoSlack: false })
 /** O tempo de cada voo com a deslocação à sua base. */
 const totals = (r, n) => {
   const L = layoutBlocks({

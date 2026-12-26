@@ -228,6 +228,50 @@ describe('o que era diferente nos dois caminhos (#240)', () => {
     expect(m.blockLengthM).toBe(s.geom.blockLengthM)
   })
 
+  // a base longe da área: a divisão aplica a folga sozinha (#228), a mesma nos dois,
+  // com bases à mão, células desligadas, relevo e folga pedida
+  test.each([
+    ['câmara', { drone: { aircraftId: 'M300RTK', payloadId: 'P1' } }],
+    ['LiDAR', { drone: { aircraftId: 'M400', payloadId: 'L3' } }],
+    ['câmara com folga pedida', { split: { mode: 'battery', slackPct: 3 } }],
+  ])(
+    '%s em «Bateria» com a base longe: a mesma folga automática',
+    async (_, over) => {
+      const file = project({
+        drone: { aircraftId: 'M300RTK', payloadId: 'P1' },
+        battery: { usefulMin: 14 },
+        split: { mode: 'battery' },
+        bases: [
+          { id: 'a', label: 'A', point: P([-700, 400]) },
+          { id: 'b', label: 'B', point: P([1900, 400]) },
+        ],
+        ...over,
+      })
+      let applied = 0
+      const check = async (m) => {
+        expect(m.autoSlack).toEqual(s.geom.autoSlack)
+        expect(m.mosaic.cells.map((c) => c.ring)).toEqual(s.geom.tiles)
+        expect(flights(m.blocks)).toEqual(flights(s.area.blocks))
+        if (m.autoSlack) applied += 1
+      }
+      for (const terrain of [null, hills]) {
+        const relief = { ...file, terrainFollow: { enabled: Boolean(terrain), tolerance: 5 } }
+        await check(await both(s, relief, terrain))
+        await s.act(() => s.geom.toggleTile(0))
+        // e um voo passa para a outra base, que é a mais longe dele
+        const { id } = s.area.blocks.at(-1)
+        const other = s.bases()[id] === 'a' ? 'b' : 'a'
+        await s.act(() => s.basesState.setSelectedBaseId(other))
+        await s.act(() => s.actions.handleBlockClick(id))
+        await s.act(() => s.basesState.setSelectedBaseId(null))
+        expect(Object.values(s.basesState.blockBaseState.map)).toContain(other)
+        await check(await both(s, s.gravado(), terrain))
+      }
+      expect(applied).toBeGreaterThan(0)
+    },
+    60000,
+  )
+
   const fails = () => {
     throw new Error('relevo estragado')
   }

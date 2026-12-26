@@ -80,10 +80,12 @@ function areaSize(ring, holes, avoid) {
  * @param {{split: any, holes?: number[][][]|null, orientationDeg: number, batteryMin: number,
  *   reservePct?: number, maxSideM: number, passes?: number, stopEveryM?: number,
  *   zoneRadiusM: number, flightRadiusM: number|null, fixedS?: number, lineSurvey?: boolean,
- *   planOpts: Record<string, any>}} o `flightRadiusM`: o raio que um voo pode
+ *   planOpts: Record<string, any>, squared?: any}} o `flightRadiusM`: o raio que um voo pode
  *   ter (flightRadiusFor);
- *   `planOpts`: os parâmetros de planArea, sem as células
- * @returns {{mosaic: any, side: number, cut: boolean, short: boolean}} `cut`: o lado
+ *   `planOpts`: os parâmetros de planArea, sem as células; `squared`: o de outra
+ *   divisão igual a esta salvo na folga, que não muda os quadrados: não se procuram
+ *   outra vez
+ * @returns {{mosaic: any, side: number, cut: boolean, short: boolean, squared: any}} `cut`: o lado
  *   baixou para cada voo caber no alcance visual; `short`: e não baixou o preciso,
  *   porque com um lado menor havia células a mais
  */
@@ -103,6 +105,7 @@ export function cellDivision(
     fixedS = 0,
     lineSurvey = false,
     planOpts,
+    squared = null,
   },
 ) {
   const battery = split.mode === 'battery'
@@ -343,7 +346,8 @@ export function cellDivision(
     }
     return { now: first, why, bySight, many }
   }
-  const { now, why, bySight = false, many = false } = search()
+  const found = squared ?? search()
+  const { now, why, bySight = false, many = false } = found
   const cut = bySight && now.side < wanted
   const short = why === 'sight' && many
   const { side, sight, squares } = now
@@ -362,5 +366,5 @@ export function cellDivision(
         planOpts,
       })
     : squares
-  return { mosaic, side, cut, short }
+  return { mosaic, side, cut, short, squared: found }
 }

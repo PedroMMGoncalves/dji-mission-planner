@@ -33,6 +33,7 @@ function basePointsNear(bases, ring) {
  * modos, e o que só se decide com ele (sol, pontos de inspecção, folga da face).
  */
 export function useModeTerrain({
+  terrainStore,
   demMemory,
   missionMode,
   basesState,
@@ -124,6 +125,7 @@ export function useModeTerrain({
     targetBbox: terrainTarget,
     activeBbox: terrainActive,
     rememberedDem: demMemory,
+    store: terrainStore,
   })
   const { terrain } = terrainState
   // o local da missão aberta, a um centésimo de grau, para a janela de sol (#187)

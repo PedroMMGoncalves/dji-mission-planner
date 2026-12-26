@@ -600,12 +600,12 @@ describe('folga por voo (split.slackPct, #174 e #178)', () => {
       [oneBase, flat],
       [oneBase, ctx],
     ]) {
-      const now = planSplit(p, 'battery', c).use
+      const now = planSplit(p, 'battery', { ...c, autoSlack: false }).use
       expect(now.over).toBeGreaterThan(0)
       const s = blockSlack(p, c)
       expect(s.pct).toBeGreaterThan(0)
       expect(s.flightsNow).toBe(now.flights)
-      const after = planSplit(withSlack(p, s.pct), 'battery', c).use
+      const after = planSplit(withSlack(p, s.pct), 'battery', { ...c, autoSlack: false }).use
       expect(after.over).toBe(0)
       expect(after.flights).toBe(s.flights)
       expect(blockSlack(withSlack(p, s.pct), c)).toBeNull()

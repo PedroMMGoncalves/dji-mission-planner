@@ -680,7 +680,8 @@ export function proposeMoreBases({
  * células desactivadas e as atribuições): dimensiona-se para uma base num
  * CANTO do bloco, com a zona: trânsito (2·raio + (1+√2)·L)/v, a soma das
  * distâncias do pior canto ao primeiro e ao último waypoint. Uma base no
- * bordo ou dentro do bloco cabe sempre; as mais longe vão ao preflight, bloco
+ * bordo ou dentro do bloco cabe sempre; com uma mais longe, a «Bateria» deixa mais
+ * folga em cada voo (withAutoSlack), e o que ainda não couber vai ao preflight, bloco
  * a bloco, com o trânsito real (blockWorstTransitM).
  *
  * É o maior L, à dezena, com L ≤ squareSideForBattery(trânsito(L)).
@@ -778,7 +779,7 @@ export function cellFitsBattery({
 /**
  * Chave da disposição dos blocos: muda quando o mosaico, a grelha ou o corte
  * mudam (as atribuições manuais deixam de valer), e não muda ao desactivar
- * uma célula nem ao mover uma base.
+ * uma célula. Mover uma base só a muda quando muda a folga automática da «Bateria».
  * @param {{tiles?: number[][][]|null, gridCells?: number[][][]|null, blocks?: any[]|null}} src
  */
 export function blockLayoutKey({ tiles = null, gridCells = null, blocks = null }) {

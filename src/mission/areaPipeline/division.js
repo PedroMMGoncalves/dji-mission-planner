@@ -50,12 +50,14 @@ export const tileOrientationFor = (split, lineAngleDeg) =>
 /**
  * O mosaico de quadrados ('tiles') ou com o lado dimensionado pela bateria
  * ('battery'), ou null nas outras divisões, numa área inválida e numa área que já
- * vem em células. Não depende de onde estão as bases: mover uma não o refaz.
+ * vem em células. Não depende de onde estão as bases: só a folga automática da
+ * «Bateria» (withAutoSlack) depende.
  * @param {{valid: boolean, planRing: number[][]|null, planHoles: number[][][]|null,
  *   gridCells: number[][][]|null, noFly: NoFlyPlan,
  *   split: ReturnType<typeof cellSplit>, orientationDeg: number,
  *   options: import('./options.js').DivisionOptions, batteryMin: number, reservePct: number,
- *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null}} o
+ *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null, squared?: any}} o
+ *   `squared`: o da mesma divisão com outra folga (cellDivision)
  * @returns {ReturnType<typeof cellDivision>|null}
  */
 export function areaCells({
@@ -72,6 +74,7 @@ export function areaCells({
   maxSideM,
   zoneRadiusM,
   flightRadiusM,
+  squared = null,
 }) {
   if (!planRing || !valid || gridCells) return null
   if (split.mode !== 'tiles' && split.mode !== 'battery') return null
@@ -87,6 +90,7 @@ export function areaCells({
     zoneRadiusM,
     flightRadiusM,
     planOpts: { ...planOpts, ...noFlyOptions(noFly) },
+    squared,
   })
 }
 

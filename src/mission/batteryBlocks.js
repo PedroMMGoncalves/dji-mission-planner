@@ -25,8 +25,8 @@
  * A mesma divisão por quadrados é sempre calculada por quem chama, e
  * chooseBatteryMosaic fica com a de menos voos.
  *
- * Nada aqui depende de onde estão as bases: mover uma base não muda os
- * blocos. Lógica pura e determinista.
+ * Nada aqui depende de onde estão as bases: só a folga, que a divisão aumenta
+ * quando um voo não cabe (areaPipeline/batteryDivision.js). Lógica pura e determinista.
  */
 import * as turf from '@turf/turf'
 import { LINE_CALIBRATION_M, computeAlignment, stopCostS, turnCostS } from '../utils/geo.js'

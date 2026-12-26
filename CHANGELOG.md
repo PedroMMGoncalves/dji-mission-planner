@@ -34,6 +34,21 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Um voo que só se vê inteiro porque o relevo reduziu a zona da base tem aviso.**
   É maior do que o alcance deixa com a zona pedida, e o preflight não o dizia.
 
+### Alterado (a divisão por bateria deixa a folga precisa, #228)
+
+- **Câmara ou LiDAR em «Bateria»: quando um voo não cabe no tempo útil, pela
+  deslocação à base ou pelo relevo, a divisão deixa sozinha mais folga em cada voo**,
+  até caberem todos ou até 30 %. O cartão da divisão e uma nota do preflight dizem a
+  folga aplicada e quantos voos dá. Antes era preciso carregar no botão do aviso.
+- A «Folga por voo» escrita à mão passa a ser o mínimo. A automática não se grava no
+  projecto.
+- **Mover uma base ou carregar o relevo pode agora mudar os blocos desta divisão.** As
+  células desligadas e as bases à mão passam para os novos por sobreposição. Ligar uma
+  célula ou dar outra base a um bloco não os muda: se com ela o voo não couber, fica o
+  aviso, com o botão da folga.
+- Quando nenhuma folga resolve (base longe de mais), ficam os blocos pedidos e o aviso
+  de sempre. O magnetómetro não muda.
+
 ### Alterado (o painel e o motor sem interface dão o mesmo, #240)
 
 - **Uma área inválida diz-se como erro do plano.** Com o contorno a cruzar-se, ou

@@ -3,6 +3,13 @@
  * com um caso logo aquém e outro logo além.
  */
 import { describe, expect, test } from 'vitest'
+import { slackSearch } from '../../src/mission/slackSearch.js'
+import {
+  AUTO_SLACK_FLIGHTS_MAX,
+  AUTO_SLACK_TRIES,
+  AUTO_SLACK_TRIES_MAX,
+  MAX_SLACK_PCT,
+} from '../../src/mission/limits/battery.js'
 import { buildBatteryBlocks, slackPctOf } from '../../src/mission/batteryBlocks.js'
 import { batteryUse, minimumBatteries, surveyWork } from '../../src/mission/batteryPlan.js'
 import { lineFlights } from '../../src/mission/lineFlights.js'
@@ -103,5 +110,47 @@ describe('uso e mínimo de baterias', () => {
   test('MAX_SLACK_PCT: até 30 % de folga por voo', () => {
     expect(slackPctOf({ slackPct: 29 })).toBe(29)
     expect(slackPctOf({ slackPct: 31 })).toBe(30)
+  })
+})
+
+describe('a procura da folga (slackSearch)', () => {
+  /** As folgas que se experimentam quando só servem as de `good`. */
+  const tries = (good, { flights = 10, worst = 1.01, after = 1.01, max = 20, more = 12 } = {}) => {
+    const tried = []
+    const best = slackSearch({
+      from: 0,
+      now: { flights, worstFrac: worst },
+      at: (pct) => {
+        tried.push(pct)
+        return { flights, worstFrac: good(pct) ? 0.99 : after }
+      },
+      fits: (d) => d.worstFrac <= 1,
+      triesMax: max,
+      tries: more,
+      flightsMax: AUTO_SLACK_FLIGHTS_MAX,
+    })
+    return { tried, best }
+  }
+  test('HOPELESS_NOW: com o pior voo a 1,4 vezes o tempo útil ainda se procura', () => {
+    expect(tries(() => true, { worst: 1.4 }).tried.length).toBeGreaterThan(0)
+    expect(tries(() => true, { worst: 1.401 })).toEqual({ tried: [], best: null })
+  })
+  test('SLACK_CLIMB: seis folgas a subir, e depois a maior', () => {
+    const { tried } = tries(() => false, { after: 1.001 })
+    expect(tried.slice(0, 5)).toEqual([...tried.slice(0, 5)].sort((a, b) => a - b))
+    expect(Math.max(...tried.slice(0, 6))).toBeLessThan(MAX_SLACK_PCT)
+    expect(tried[6]).toBe(MAX_SLACK_PCT)
+  })
+  test('AUTO_SLACK_TRIES_MAX: sete folgas além da pedida', () => {
+    expect(tries(() => false, { max: AUTO_SLACK_TRIES_MAX }).tried).toHaveLength(7)
+  })
+  test('AUTO_SLACK_TRIES: encontrada à primeira, mais três', () => {
+    const o = { worst: 1.2, max: AUTO_SLACK_TRIES_MAX, more: AUTO_SLACK_TRIES }
+    expect(tries((p) => p >= 20, o).tried).toHaveLength(4)
+  })
+  test('AUTO_SLACK_FLIGHTS_MAX: com 300 voos planeados não se procuram menos', () => {
+    const o = { worst: 1.2, more: AUTO_SLACK_TRIES }
+    expect(tries(() => true, { ...o, flights: 149 }).tried.length).toBeGreaterThan(1)
+    expect(tries(() => true, { ...o, flights: 150 }).tried).toHaveLength(1)
   })
 })

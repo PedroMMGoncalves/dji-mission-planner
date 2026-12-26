@@ -690,6 +690,8 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   detecção do LiDAR e a altura de voo
  * @param {import('./lidarCoverage.js').LidarCoverage|null} [c.lidarCoverage] o que o LiDAR varre
  *   sobre o relevo (#175)
+ * @param {{pct: number, askedPct: number, flights: number, flightsBefore: number}|null}
+ *   [c.autoSlack] a folga por voo que a «Bateria» aplicou sozinha (#228)
  * @returns {Array<{level: 'block'|'warn'|'info', code: string, params: object}>}
  */
 export function preflightArea(c) {
@@ -804,6 +806,16 @@ export function preflightArea(c) {
   out.push(...noBaseItems(c))
   out.push(...vlosNoBaseItems(c, plan, blocks))
   out.push(...calibrationSightItems(c, blocks))
+  // a folga que a divisão aplicou sozinha não é um problema: é uma nota (#228)
+  if (c.autoSlack)
+    out.push(
+      item('info', 'battery-slack-auto', {
+        pct: c.autoSlack.pct,
+        asked: c.autoSlack.askedPct,
+        n: c.autoSlack.flights,
+        before: c.autoSlack.flightsBefore,
+      }),
+    )
   out.push(...openCategoryItems(c))
   out.push(...unverifiedItems(c))
   out.push(...wpmlVersionItems(c))

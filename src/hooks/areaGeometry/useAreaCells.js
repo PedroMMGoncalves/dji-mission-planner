@@ -17,6 +17,7 @@ import { flightRadiusFor } from '../../mission/takeoffZones.js'
 import { cellSplitError, disabledFor } from '../../mission/splitChoices.js'
 import { maxSideFor } from '../../mission/defaults.js'
 import { useSame } from '../useSame.js'
+import { useAutoSlack } from './useAutoSlack.js'
 
 /**
  * @param {object} args
@@ -29,6 +30,7 @@ import { useSame } from '../useSame.js'
  * @param {number} args.batteryMin tempo útil por voo (min)
  * @param {number|null} args.vlosM distância VLOS da aeronave
  * @param {number} args.zoneRadiusM raio da zona de descolagem
+ * @param {import('./useAutoSlack.js').FlightInputs|null} [args.flightInputs]
  */
 export function useAreaCells({
   ring,
@@ -40,6 +42,7 @@ export function useAreaCells({
   batteryMin,
   vlosM,
   zoneRadiusM,
+  flightInputs = null,
 }) {
   const { division: divisionOptions, square, lineSurvey } = options
   const { overshootM } = square
@@ -81,31 +84,30 @@ export function useAreaCells({
   // Mosaico de quadrados (cellDivision): manual ('tiles') ou com o lado
   // dimensionado pela bateria ('battery'). Células recortadas pela área, com
   // procura do deslocamento da grelha e fusão das tiras; o lado por bateria
-  // conta o trânsito de uma base num canto do bloco (squareSideWithBaseTransit)
-  // e não depende de onde estão as bases: mover uma base não refaz o mosaico.
+  // conta o trânsito de uma base num canto do bloco (squareSideWithBaseTransit).
+  // Onde estão as bases só conta na folga automática (useAutoSlack).
   const maxSideM = maxSideFor(split, vlosM)
   // o raio que um voo pode ter: cada célula é um voo e tem de se ver inteira
   const flightRadiusM = flightRadiusFor(vlosM, zoneRadiusM)
   const batteryRects = usesBatteryBlocks(split, lineSurvey)
   // só os campos que decidem: o resto da divisão não refaz as células
   const splitOfCells = useSame(cellSplit(split))
-  const tilesResult = useMemo(
-    () =>
-      areaCells({
-        valid: validation.valid,
-        planRing,
-        planHoles,
-        gridCells,
-        noFly,
-        split: splitOfCells,
-        orientationDeg: tileOrientation,
-        options: divisionOptions,
-        batteryMin,
-        reservePct: split.reservePct,
-        maxSideM,
-        zoneRadiusM,
-        flightRadiusM,
-      }),
+  const cellsInput = useMemo(
+    () => ({
+      valid: validation.valid,
+      planRing,
+      planHoles,
+      gridCells,
+      noFly,
+      split: splitOfCells,
+      orientationDeg: tileOrientation,
+      options: divisionOptions,
+      batteryMin,
+      reservePct: split.reservePct,
+      maxSideM,
+      zoneRadiusM,
+      flightRadiusM,
+    }),
     [
       validation.valid,
       planRing,
@@ -122,6 +124,16 @@ export function useAreaCells({
       flightRadiusM,
     ],
   )
+  const asked = useMemo(() => areaCells(cellsInput), [cellsInput])
+  // e na «Bateria», com mais folga por voo se algum não couber (#228)
+  const { division: tilesResult, autoSlack } = useAutoSlack(asked, cellsInput, {
+    on: batteryRects,
+    ring,
+    ringBbox,
+    options,
+    vlosM,
+    flightInputs,
+  })
 
   const mosaicCells = mosaicCellsOf(tilesResult)
   // anéis das células (mapa, células activas) e os buracos de cada uma
@@ -183,6 +195,7 @@ export function useAreaCells({
     flightRadiusM,
     batteryRects,
     tilesResult,
+    autoSlack,
     mosaicCells,
     tiles,
     tilesError,

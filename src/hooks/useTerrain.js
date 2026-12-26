@@ -27,10 +27,31 @@ const NO_TERRAIN = { status: 'idle', data: null, error: null }
 const NO_ATTEMPTS = { key: null, attempts: 0 }
 
 /** O relevo carregado cobre a caixa [oeste, sul, este, norte]? */
-function terrainCoversBox(terrain, box) {
+export function terrainCoversBox(terrain, box) {
   if (terrain.status !== 'ready' || !box || !terrain.data?.bbox) return false
   const [a, b, c, d] = terrain.data.bbox
   return box[0] >= a && box[1] >= b && box[2] <= c && box[3] <= d
+}
+
+/**
+ * O relevo carregado e as opções de seguimento de terreno, à parte de quem o
+ * descarrega: a divisão da área (useAreaGeometry), que vem antes da caixa a cobrir,
+ * lê-os para a folga automática da «Bateria» (#228).
+ */
+export function useTerrainStore() {
+  const [loaded, setTerrain] = useState(
+    /** @type {{status: string, data: any, error: null | (import('../utils/appError.js').ErrorInfo & {offline?: boolean}), fromFile?: boolean}} */ (
+      NO_TERRAIN
+    ),
+  )
+  // todos os hooks e vistas lêem o relevo daqui, muitos ao desenhar: um
+  // `elevationAt` que lance não pode desmontar a aplicação
+  const terrain = useMemo(
+    () => (loaded.data ? { ...loaded, data: withSafeElevation(loaded.data) } : loaded),
+    [loaded],
+  )
+  const [terrainFollow, setTerrainFollow] = useState(() => ({ ...DEFAULT_TERRAIN_FOLLOW }))
+  return { loaded, setTerrain, terrain, terrainFollow, setTerrainFollow }
 }
 
 /**
@@ -52,6 +73,8 @@ export function useTerrain({
   activeBbox = null,
   // nome e tipo (MDT/MDS) do ficheiro de relevo do projecto aberto
   rememberedDem = null,
+  // o relevo guardado acima (useTerrainStore); sem ele, um próprio
+  store = null,
 }) {
   const { ring, ringBbox: areaBbox } = geom
   const ringBbox = targetBbox ?? areaBbox
@@ -59,18 +82,8 @@ export function useTerrain({
   // o ficheiro é barato e a união de todas as geometrias (área e um
   // corredor ao lado) baixava a resolução da grelha (2048 píxeis de lado)
   const fileBox = activeBbox ?? ringBbox
-  const [loaded, setTerrain] = useState(
-    /** @type {{status: string, data: any, error: null | (import('../utils/appError.js').ErrorInfo & {offline?: boolean}), fromFile?: boolean}} */ (
-      NO_TERRAIN
-    ),
-  )
-  // todos os hooks e vistas lêem o relevo daqui, muitos ao desenhar: um
-  // `elevationAt` que lance não pode desmontar a aplicação
-  const terrain = useMemo(
-    () => (loaded.data ? { ...loaded, data: withSafeElevation(loaded.data) } : loaded),
-    [loaded],
-  )
-  const [terrainFollow, setTerrainFollow] = useState(() => ({ ...DEFAULT_TERRAIN_FOLLOW }))
+  const own = useTerrainStore()
+  const { loaded, setTerrain, terrain, terrainFollow, setTerrainFollow } = store ?? own
   // o ficheiro importado é um MDT (só o chão: o caso por omissão, e o relevo
   // global também o é) ou um MDS (com a vegetação e as construções): diz-o
   // o operador ao importar; as bacias de visão só somam vegetação a um MDT
@@ -120,7 +133,7 @@ export function useTerrain({
         },
       })
     }
-  }, [ringBbox])
+  }, [ringBbox, setTerrain])
 
   // O botão «Descarregar relevo global» é uma escolha do operador: larga o
   // MDT importado (a descarga automática nunca o faz)
@@ -158,7 +171,7 @@ export function useTerrain({
         })
       }
     },
-    [fileBox, ringBbox],
+    [fileBox, ringBbox, setTerrain],
   )
 
   // Importar um MDT GeoTIFF local (ex.: LiDAR DGT 50 cm/2 m) como fonte
@@ -188,16 +201,19 @@ export function useTerrain({
     auto: autoRef.current,
   })
   /** Põe um relevo guardado, ou, sem argumento, nenhum: o que se descarregava já não conta. */
-  const restoreTerrain = useCallback((saved = null) => {
-    requestRef.current += 1
-    // guardado a meio de uma descarga, que ficou sem efeito: volta a pedir-se
-    const loading = saved?.loaded.status === 'loading'
-    fileRef.current = saved?.file ?? null
-    autoRef.current = saved && !loading ? saved.auto : NO_ATTEMPTS
-    setTerrain(saved && !loading ? saved.loaded : NO_TERRAIN)
-    setDemSurface(saved?.demSurface ?? 'dtm')
-    setDemFileLabel(saved?.demFileLabel ?? null)
-  }, [])
+  const restoreTerrain = useCallback(
+    (saved = null) => {
+      requestRef.current += 1
+      // guardado a meio de uma descarga, que ficou sem efeito: volta a pedir-se
+      const loading = saved?.loaded.status === 'loading'
+      fileRef.current = saved?.file ?? null
+      autoRef.current = saved && !loading ? saved.auto : NO_ATTEMPTS
+      setTerrain(saved && !loading ? saved.loaded : NO_TERRAIN)
+      setDemSurface(saved?.demSurface ?? 'dtm')
+      setDemFileLabel(saved?.demFileLabel ?? null)
+    },
+    [setTerrain],
+  )
 
   // A área está coberta pelo relevo carregado? Mede-se contra a caixa DA
   // ÁREA: um MDT importado para a área continua a cobri-la mesmo depois de
