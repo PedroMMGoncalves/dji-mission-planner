@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (matriz de missões)
+
+- **A matriz de missões passa para o repositório** (`tools/matriz-missoes/`):
+  49 972 combinações planeadas, exportadas e verificadas com `npm run matriz`,
+  e um subconjunto fixo de 740 com `npm run matriz:check`, que falha quando as
+  contagens de `docs/validacao/matriz-missoes/esperado.json` mudam.
+
 ### Corrigido (projectos gravados: as escolhas seguem as células e os voos que tinham)
 
 - **As células desligadas de um projecto antigo ficam as que se desligaram**,
