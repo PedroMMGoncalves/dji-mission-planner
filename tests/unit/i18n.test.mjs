@@ -160,7 +160,7 @@ const FAMILIES = {
   'guide.obj.*': ['map', 'derivatives', 'modelling'],
   'guide.side.*': ['left', 'right'],
 }
-const keysOf = (family) => FAMILIES[family].map((v) => family.replace('*', v))
+const keysOf = (family) => FAMILIES[family].map((v) => family.split('*').join(v))
 
 /** Entradas que nenhum codigo usa. */
 const UNUSED = ['safety.checklistLine']
