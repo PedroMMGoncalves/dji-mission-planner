@@ -175,7 +175,11 @@ import { fileURLToPath } from 'node:url'
 // por ficheiros (#221): a passagem dos adereços a cada ficheiro, 7 KB, e folga
 // para o corte do magnetómetro com o relevo (#228); nenhuma dependência nova nem
 // funcionalidade nova. O total passa a 3175 KB.
-const BUDGET_KB = 3188
+// 3188 → 5000 por decisão do dono do projecto (Dezembro de 2026): o limite
+// justo obrigava a subi-lo em quase todas as alterações (o total ia em 3186 KB)
+// sem apanhar nada. Com 5 MB fica a apanhar só uma dependência pesada
+// acrescentada por descuido; o total continua a sair escrito em cada build.
+const BUDGET_KB = 5000
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
