@@ -67,6 +67,8 @@ const where = (p, line) => `${p.slice(SRC.length)}:${line}`
 /** O codigo de um ficheiro de src. */
 const read = (p) => readFileSync(join(SRC, p), 'utf8')
 const errorsIn = (...files) => files.flatMap((p) => propTexts(read(p), 'error'))
+/** Os modulos de geo.js. */
+const GEO = readdirSync(join(SRC, 'utils/geo')).map((f) => `utils/geo/${f}`)
 const missing = (key, passed) => vars(DICT[key]?.pt).filter((v) => !passed.has(v))
 
 // os usos com a chave por inteiro, e as familias (`x.*`) que so a correr se
@@ -131,7 +133,7 @@ const FAMILIES = {
   'takeoff.err.*': errorsIn('mission/takeoffRef.js'),
   'lidar.error.*': errorsIn('mission/lidarProposal.js'),
   'cp.area.planError.*': [
-    ...errorsIn('utils/geo.js', 'mission/splitChoices.js').filter(
+    ...errorsIn(...GEO, 'mission/splitChoices.js').filter(
       // com textos proprios: cp.area.tooManyLines e o aviso das celulas
       (c) => !['too-many-lines', 'too-many-cells'].includes(c),
     ),
