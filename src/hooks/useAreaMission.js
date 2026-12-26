@@ -7,9 +7,7 @@
  * src/mission e src/utils; aqui só se liga estado a funções puras.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { planArea } from '../mission/areaPlan.js'
 import { areaRouteStats, planBlocks } from '../mission/blocks.js'
-import { cutIntoStrips } from '../mission/magBlocks.js'
 import { lineHeights } from '../mission/magHeights.js'
 import { planTerrainFollow, terrainFollowOptions } from '../mission/terrainFollow.js'
 import { reliefRouteFor, withReliefTimes } from '../mission/reliefTimes.js'
@@ -18,15 +16,10 @@ import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mis
 import {
   MAG_TURN_DAMPING_M,
   isLineSurvey,
-  isMagnetometer,
-  withReciprocal,
   magCornerDampingM,
   lineTable,
   lineTableCsv,
-  repeatsFor,
   calibrationFor,
-  withCalibration,
-  timeModelFor,
 } from '../mission/magnetometer.js'
 import { pointCloudTurnM } from '../mission/pointCloud.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
@@ -46,28 +39,23 @@ import {
   safeFileStem,
 } from '../utils/exporters.js'
 import { areaReference } from '../mission/reference.js'
+import { cellLayoutOf } from '../mission/areaPipeline/division.js'
+import { areaPlan, cellsTowardsBases, usefulFlightS } from '../mission/areaPipeline/plan.js'
 import {
   blockLayoutKey,
   blockReferences,
   blockCells,
-  cellTransits,
   computeZones,
   layoutBlocks,
   measuredBases,
 } from '../mission/baseLayout.js'
 import { useExported } from './useExported.js'
+import { useSame } from './useSame.js'
 import { manualFor } from '../mission/splitChoices.js'
 import { nearestBase } from '../mission/bases.js'
-import { usableBatteryMin } from '../mission/preflight.js'
 import { withFlownMission } from '../mission/flownBlock.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
 import { DEFAULT_GCP_CONFIG } from '../mission/defaults.js'
-
-/** O mesmo mapa enquanto o conteúdo for o mesmo, para o plano não se refazer. */
-function useSameMap(map) {
-  const text = JSON.stringify(map)
-  return useMemo(() => JSON.parse(text), [text])
-}
 
 /**
  * Bases múltiplas (`bases`, `blockBaseState`): cada bloco tem a sua base e
@@ -98,9 +86,7 @@ export function useAreaMission({
     planHoles = holes,
     noFly = null,
     validation,
-    activeCells,
-    activeCellIds = null,
-    activeCellHoles = null,
+    active,
     cellsError = null,
     tiles = null,
     gridCells = null,
@@ -120,52 +106,17 @@ export function useAreaMission({
     sensor,
     wpml,
   } = hw
-  const { params, spacing, interval, speed } = areaParams
+  const { params, spacing, interval, speed, options } = areaParams
+  const { photoMode, lineChangeS } = options.plan
+  const { lineSurvey, overheadS, repeats } = options
+  const activeCells = active?.cells ?? null
   const { terrain, terrainFollow, terrainCovers } = terrainState
   const [gcpConfig, setGcpConfig] = useState(() => ({ ...DEFAULT_GCP_CONFIG }))
 
-  // B: disparo por waypoint só com câmara e intervalo válido; com LiDAR ou
-  // sem óptica o plano fica no modo distância (e a opção não aparece)
-  const photoMode =
-    sensor.type === 'camera' && params.triggerMode === 'waypoint' && interval > 0
-      ? 'waypoint'
-      : 'distance'
-
-  // modelo de tempo do sensor: com um magnetómetro, o medido (segundos por
-  // mudança de linha e tempo fixo por voo); com os outros, o das inversões
-  const { lineChangeS, overheadS } = useMemo(
-    () => timeModelFor(params, sensor.type),
-    [params, sensor.type],
-  )
-
   // magnetómetro: o voo de calibração, à cabeça do plano
   const calibration = useMemo(
-    () =>
-      calibrationFor(
-        {
-          magCalibration: params.magCalibration,
-          magCalPlaced: params.magCalPlaced,
-          magCalLon: params.magCalLon,
-          magCalLat: params.magCalLat,
-          magCalSideM: params.magCalSideM,
-          magCalHeightM: params.magCalHeightM,
-          altitude: params.altitude,
-          // a figura segue o rumo das linhas
-          angle: params.angle,
-        },
-        sensor.type,
-      ),
-    [
-      params.magCalibration,
-      params.magCalPlaced,
-      params.magCalLon,
-      params.magCalLat,
-      params.magCalSideM,
-      params.magCalHeightM,
-      params.angle,
-      params.altitude,
-      sensor.type,
-    ],
+    () => calibrationFor(options.calibration, sensor.type),
+    [options.calibration, sensor.type],
   )
   /* ---------------- Bases: zonas ------------------------------------- */
   const elevationAt = terrain.data?.elevationAt ?? null
@@ -182,159 +133,78 @@ export function useAreaMission({
   /* ---------------- Bases: de que lado começa cada bloco -------------- */
   // as células da disposição (as do mosaico, também as desactivadas, ou as da
   // grelha), com o id do bloco de cada uma
-  const cellLayout = useMemo(() => {
-    const rings = tiles?.length ? tiles : gridCells?.length ? gridCells : null
-    return {
-      key: blockLayoutKey({ tiles, gridCells }),
-      cells: rings ? rings.map((r, i) => ({ id: i + 1, ring: r })) : null,
-    }
-  }, [tiles, gridCells])
+  const cellLayout = useMemo(() => cellLayoutOf({ tiles, gridCells }), [tiles, gridCells])
   // atribuições manuais para uma disposição: as guardadas, se são dela; senão
   // as que passam por sobreposição; sem blocos, nenhuma
   const carryManual = useCallback(
     (key, cells) => manualFor(blockBaseState, { key, cells, ring }),
     [blockBaseState, ring],
   )
-  const cellManual = useSameMap(
+  const cellManual = useSame(
     useMemo(() => carryManual(cellLayout.key, cellLayout.cells).map, [carryManual, cellLayout]),
   )
   // cada célula voa-se no sentido que dá menos tempo com a deslocação à sua
   // base (#184); o magnetómetro não, que no sentido das linhas vai o erro de rumo
   const towards = useMemo(
     () =>
-      isLineSurvey(sensor.type) || !activeCells
-        ? null
-        : cellTransits({
-            bases,
-            zones,
-            manual: cellManual,
-            vlosM,
-            defaultRadiusM: zoneConfig.radiusM,
-            speed,
-            cells: activeCells,
-            cellIds: activeCellIds,
-            noFlyZones: noFly?.zones ?? null,
-          }),
-    [
-      sensor.type,
-      activeCells,
-      activeCellIds,
-      bases,
-      zones,
-      cellManual,
-      vlosM,
-      zoneConfig.radiusM,
-      speed,
-      noFly,
-    ],
+      cellsTowardsBases({
+        lineSurvey,
+        active,
+        bases,
+        zones,
+        manual: cellManual,
+        vlosM,
+        zoneRadiusM: zoneConfig.radiusM,
+        speed,
+        noFly,
+      }),
+    [lineSurvey, active, bases, zones, cellManual, vlosM, zoneConfig.radiusM, speed, noFly],
   )
 
   // o contorno das zonas a não sobrevoar nas ligações entre linhas
   const linkVia = useMemo(() => detourFor(noFly?.zones ?? null), [noFly])
-  const keepOut = useMemo(() => noFly?.zones?.map((z) => z.inner) ?? null, [noFly])
-  const plan = useMemo(() => {
-    if (!planRing || !validation.valid) return null
-    // sem células para voar não se planeia a área inteira num só voo (#194)
-    if (cellsError) return cellsError
-    const opts = {
-      spacingM: spacing,
-      angleDeg: params.angle,
-      bufferPct: params.bufferPct,
-      photoIntervalM: interval ?? 0,
-      speed,
-      crosshatch: params.crosshatch,
-      includeNadir: Boolean(params.crosshatch && params.includeNadir),
-      overshootM: Math.max(0, params.overshoot || 0),
-      tieLine: Boolean(params.tieLine),
-      tieEveryM: params.tieEveryM ?? null,
-      ...(params.tieCorners === false ? { tieCorners: false } : {}),
-      ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
-      photoMode,
-      holes: planHoles,
-      // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
-      cellHoles: activeCellHoles,
-      cellSideM: tileSide,
-      usefulS: (usableBatteryMin(batteryMin, split.reservePct) ?? 0) * 60 - overheadS,
+  const usefulS = usefulFlightS(batteryMin, split.reservePct, overheadS)
+  // as faixas são só dos blocos do magnetómetro
+  const stripM = lineSurvey ? blockLengthM : null
+  const plan = useMemo(
+    () =>
+      areaPlan({
+        valid: validation.valid,
+        planRing,
+        planHoles,
+        cellsError,
+        active,
+        tileSideM: tileSide,
+        options: options.plan,
+        noFly,
+        usefulS,
+        towards,
+        calibration,
+        stripM,
+        maxStripM,
+        flightRadiusM,
+        reciprocal: options.reciprocal,
+      }),
+    [
+      validation.valid,
+      planRing,
+      planHoles,
+      cellsError,
+      active,
+      tileSide,
+      options.plan,
+      noFly,
+      usefulS,
       towards,
-      waypointStops: params.waypointStops,
-      lineChangeS,
-      ...(keepOut ? { keepOut, avoid: noFly?.strips ?? null } : {}),
-      // a L3: os extremos úteis de cada linha, para a gravação da nuvem
-      ...(params.pcCoreMarks ? { coreMarks: true, coreBreakM: params.pcBreakM ?? null } : {}),
-    }
-    // plano simples, ou um plano por célula com alinhamento global (src/mission/areaPlan.js)
-    const planned = withCalibration(planArea(planRing, activeCells, opts), calibration, {
-      speed,
-      lineChangeS,
-    })
-    // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas
-    const cut =
-      split.mode === 'blocks' && isLineSurvey(sensor.type)
-        ? cutIntoStrips(planned, {
-            stripM: blockLengthM,
-            maxM: maxStripM,
-            flightRadiusM,
-            overshootM: opts.overshootM,
-            tieEveryM: opts.tieEveryM,
-            tieCorners: opts.tieCorners !== false,
-            speed,
-            lineChangeS,
-            waypointStops: params.waypointStops,
-            keepOut,
-          })
-        : planned
-    // e, à cabeça, duas linhas também ao contrário (#147)
-    return withReciprocal(cut, isMagnetometer(sensor.type) && params.magReciprocal, {
-      speed,
-      lineChangeS,
-    })
-  }, [
-    cellsError,
-    params.magReciprocal,
-    activeCellHoles,
-    tileSide,
-    blockLengthM,
-    maxStripM,
-    flightRadiusM,
-    split.mode,
-    split.reservePct,
-    sensor.type,
-    photoMode,
-    planRing,
-    planHoles,
-    keepOut,
-    noFly,
-    validation.valid,
-    spacing,
-    params.angle,
-    params.bufferPct,
-    interval,
-    speed,
-    params.crosshatch,
-    params.includeNadir,
-    params.overshoot,
-    params.tieLine,
-    params.tieEveryM,
-    params.tieCorners,
-    params.bufferM,
-    calibration,
-    params.waypointStops,
-    params.pcCoreMarks,
-    params.pcBreakM,
-    activeCells,
-    towards,
-    lineChangeS,
-    batteryMin,
-    overheadS,
-  ])
-
-  const planOk = plan && !plan.error ? plan : null
-  // magnetómetro: o que se repete entre voos (a sobreposição)
-  const repeats = useMemo(
-    () => repeatsFor({ magOverlapLines: params.magOverlapLines }, sensor.type),
-    [params.magOverlapLines, sensor.type],
+      calibration,
+      stripM,
+      maxStripM,
+      flightRadiusM,
+      options.reciprocal,
+    ],
   )
 
+  const planOk = plan && !plan.error ? plan : null
   // o que a missão, o corte por linhas e a figura de calibração exportada à
   // parte têm em comum no seguimento de terreno
   const maxDescentMS = hw.aircraft?.maxDescentMS ?? null
@@ -389,8 +259,8 @@ export function useAreaMission({
     () =>
       planBlocks(planOk, {
         activeCells,
-        cellIds: activeCellIds,
-        cellHoles: activeCellHoles,
+        cellIds: active?.ids ?? null,
+        cellHoles: active?.holes ?? null,
         split,
         batteryMin,
         speed,
@@ -418,9 +288,8 @@ export function useAreaMission({
       zoneConfig.radiusM,
       repeats,
       planOk,
+      active,
       activeCells,
-      activeCellIds,
-      activeCellHoles,
       split,
       batteryMin,
       speed,
@@ -440,7 +309,7 @@ export function useAreaMission({
     () => carryManual(layoutKey, layoutCells),
     [carryManual, layoutKey, layoutCells],
   )
-  const blockBase = useSameMap(manualCarry.map)
+  const blockBase = useSame(manualCarry.map)
   const baseLayout = useMemo(
     () =>
       layoutBlocks({
