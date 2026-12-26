@@ -25,6 +25,7 @@ describe('zona de descolagem', () => {
   test('BASE_RADIUS_MAX_M: raio próprio de 0 a 500 m', () =>
     intervalo(normalizeRadius, [0, 500], 1))
   test('DEFAULT_ZONE_RADIUS_M: 100 m quando não se diz outro', () => {
+    expect(zona(degrau(1000)).radiusM).toBe(100)
     expect(zona(degrau(101)).radiusM).toBe(100)
     expect(zona(degrau(99)).radiusM).toBe(90)
   })
