@@ -1,0 +1,175 @@
+// Mapa: o plano de voo (margem, rota, faixas, rótulos e waypoints).
+import L from 'leaflet'
+import { blockRing } from '../../mission/baseLayout.js'
+import { BACK, BLOCK_COLORS, toLatLng } from './leaflet.js'
+import { LINE_W, StripedLine } from './stripedLine.js'
+
+/**
+ * A margem, a rota, as faixas de cada bloco com o rótulo, e os waypoints.
+ * @param {{
+ *   layersRef: any,
+ *   containerRef: any,
+ *   plan: any,
+ *   areaBack: boolean,
+ *   bufferOn: boolean,
+ *   noFly: any,
+ *   blocks: any,
+ *   assignMode: boolean,
+ *   baseLayout: any,
+ *   tiles: any,
+ *   gridCells: any,
+ *   stretches: any,
+ *   stateRef: any,
+ * }} o
+ */
+export function drawPlan({
+  layersRef,
+  containerRef,
+  plan,
+  areaBack,
+  bufferOn,
+  noFly,
+  blocks,
+  assignMode,
+  baseLayout,
+  tiles,
+  gridCells,
+  stretches,
+  stateRef,
+}) {
+  const layers = layersRef.current
+  if (!layers) return
+  layers.buffer.clearLayers()
+  layers.lines.clearLayers()
+  // quantos troços às riscas o mapa desenha (os testes lêem-no)
+  containerRef.current?.setAttribute('data-overlap-stretches', '0')
+  if (!plan || plan.error) return
+
+  const back = areaBack ? BACK : null
+  const renderer = areaBack ? layers.canvasBack : layers.canvas
+  // Contorno da área expandida (buffer), só com margem
+  if (bufferOn) {
+    const bufferRing = plan.area.geometry.coordinates[0]
+    L.polyline(bufferRing.map(toLatLng), {
+      color: '#f59e0b',
+      weight: 1.5,
+      dashArray: '4 6',
+      opacity: 0.9,
+      interactive: false,
+      ...back,
+    }).addTo(layers.buffer)
+  }
+
+  // Caminho completo em serpentina (faixas + viragens)
+  // com zonas a não sobrevoar e seguimento de terreno, as ligações levam
+  // o contorno que a exportação lhes dá
+  const detour = noFly?.detour ?? null
+  // um voo só com o controlo cortado: desenha-se o que o KMZ voa
+  const flown = blocks?.length === 1 && blocks[0].clipped ? blocks[0] : plan
+  const flat = detour
+    ? flown.lines.flatMap((seg, i) => [
+        ...(i > 0 ? detour(flown.lines[i - 1][flown.lines[i - 1].length - 1], seg[0]) : []),
+        ...seg,
+      ])
+    : flown.waypoints
+  const path = flat.map(toLatLng)
+  L.polyline(path, {
+    color: '#22d3ee',
+    weight: 1,
+    dashArray: '2 4',
+    opacity: 0.7,
+    interactive: false,
+    renderer,
+  }).addTo(layers.lines)
+
+  // Faixas de voo: uma cor por bloco (quando há divisão) ou ciano único
+  const assign = assignMode && !areaBack && Boolean(baseLayout?.hasBases)
+  // há células clicáveis (mosaico ou grelha)? senão, o contorno de cada bloco
+  const hasCells = Boolean(tiles?.length || gridCells?.length)
+  if (blocks && (blocks.length > 1 || baseLayout?.hasBases)) {
+    // com bases: a cor da base do bloco; sem elas, uma cor por bloco
+    const colorOf = new Map(
+      blocks.map((b, i) => [
+        b.id,
+        baseLayout?.byBlock?.[b.id]?.color ?? BLOCK_COLORS[i % BLOCK_COLORS.length],
+      ]),
+    )
+    blocks.forEach((block) => {
+      const info = baseLayout?.byBlock?.[block.id]
+      const color = colorOf.get(block.id)
+      // as faixas, ou os troços delas, que só este bloco voa: cheias; sem
+      // eventos: o clique tem de chegar à célula do bloco por baixo
+      for (const points of stretches.solid.get(block.id) ?? block.lines)
+        L.polyline(points.map(toLatLng), {
+          color,
+          weight: LINE_W,
+          interactive: false,
+          renderer,
+        }).addTo(layers.lines)
+      // etiqueta com o número do voo no início do bloco ("A-1"; sem bases, 1, 2, ...)
+      const first = block.lines[0]
+      const mid = [(first[0][0] + first[1][0]) / 2, (first[0][1] + first[1][1]) / 2]
+      const label = String(info?.flightLabel || block.id).replace(/[<>&]/g, '')
+      const m = L.marker(toLatLng(mid), {
+        icon: L.divIcon({
+          className: `block-label${assign ? ' clickable' : ''}`,
+          html: `<span data-block-id="${block.id}" style="border-color:${color}">${label}</span>`,
+          iconSize: null,
+        }),
+        interactive: assign,
+        bubblingMouseEvents: false,
+        // com uma base seleccionada, os rótulos ficam por cima dos pinos
+        // das outras bases (abaixo do seleccionado)
+        zIndexOffset: assign ? 650 : 0,
+        ...back,
+      }).addTo(layers.lines)
+      if (assign) m.on('click', () => stateRef.current.onBlockClick?.(block.id))
+      // blocos sem célula (divisão por faixas): o contorno do bloco é o
+      // alvo do clique, invisível, para «clicar na área do bloco» servir
+      if (assign && !hasCells) {
+        const ring = blockRing(block)
+        if (ring.length >= 3) {
+          const area = L.polygon(ring.map(toLatLng), {
+            stroke: false,
+            fillOpacity: 0,
+            bubblingMouseEvents: false,
+            className: `block-cell block-cell-${block.id}`,
+          }).addTo(layers.lines)
+          area.on('click', () => stateRef.current.onBlockClick?.(block.id))
+        }
+      }
+    })
+    // onde dois ou mais blocos voam a mesma faixa (a margem e os
+    // prolongamentos): uma só linha às riscas, nas cores deles
+    for (const { points, ids } of stretches.shared)
+      new StripedLine(points.map(toLatLng), {
+        colors: ids.map((id) => colorOf.get(id)),
+        renderer,
+      }).addTo(layers.lines)
+    containerRef.current?.setAttribute('data-overlap-stretches', String(stretches.shared.length))
+  } else {
+    flown.lines.forEach((seg) => {
+      L.polyline(seg.map(toLatLng), {
+        color: '#22d3ee',
+        weight: 2.5,
+        interactive: false,
+        renderer,
+      }).addTo(layers.lines)
+    })
+  }
+
+  // Waypoints + início (verde) / fim (vermelho)
+  flown.waypoints.forEach((w, i) => {
+    const isFirst = i === 0
+    const isLast = i === flown.waypoints.length - 1
+    L.circleMarker(toLatLng(w), {
+      radius: isFirst || isLast ? 7 : 2.5,
+      color: '#0f172a',
+      weight: 1,
+      fillColor: isFirst ? '#4ade80' : isLast ? '#ef4444' : '#22d3ee',
+      fillOpacity: 1,
+      interactive: false,
+      renderer,
+    }).addTo(layers.lines)
+  })
+}
