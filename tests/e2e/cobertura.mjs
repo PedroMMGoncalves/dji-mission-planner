@@ -32,17 +32,18 @@ import reports from 'istanbul-reports'
 /** A build com mapas de fontes; o script npm fá-la aqui. */
 export const DIST = 'tests/e2e/out/build-cobertura'
 
-// Os grupos do relatório: os três primeiros são o código do ecrã, os outros
+// Os grupos do relatório: os quatro primeiros são o código do ecrã, os outros
 // dois o motor, que fica para comparação.
 const GRUPOS = [
   ['src/components/', 'src/components'],
   ['src/hooks/', 'src/hooks'],
   ['src/App.jsx', 'src/App.jsx'],
+  ['src/app/', 'src/app'],
   ['src/mission/', 'src/mission'],
   ['src/utils/', 'src/utils'],
 ]
-const ECRA = [0, 1, 2]
-const MOTOR = [3, 4]
+const ECRA = [0, 1, 2, 3]
+const MOTOR = [4, 5]
 
 /** Caminho relativo à raiz do repositório, sempre com «/». */
 const rel = (abs) => relative(process.cwd(), abs).split(sep).join('/')

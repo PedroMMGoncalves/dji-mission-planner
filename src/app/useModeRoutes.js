@@ -1,0 +1,142 @@
+import { useMemo } from 'react'
+import { nearestBase } from '../mission/bases.js'
+import { useBaseViewsheds } from '../hooks/useBaseViewsheds.js'
+import { useMissionOps } from '../hooks/useMissionOps.js'
+import { useLidarPlanning } from '../hooks/useLidarPlanning.js'
+import { useBlockSlack } from '../hooks/useBlockSlack.js'
+import { useAreaMission } from '../hooks/useAreaMission.js'
+import { useCorridorRoute } from '../hooks/useCorridorMission.js'
+import { useCircularMission } from '../hooks/useCircularMission.js'
+
+/**
+ * A missão de cada modo sobre o relevo: rota do Corredor, plano da área e do
+ * Circular, com a base de referência, as contas da operação e as bacias de visão.
+ */
+export function useModeRoutes({
+  missionName,
+  safety,
+  hw,
+  obstacleM,
+  missionMode,
+  basesState,
+  runExport,
+  areaParams,
+  corridor,
+  orbit,
+  face,
+  geom,
+  terrainState,
+}) {
+  const { sensor } = hw
+  const { bases } = basesState
+  const { params, trigger } = areaParams
+  const { corridorConfig, corridorFlight, corridorPlan: corridorPlanFlat } = corridor
+  const { ring, split } = geom
+
+  /* ---------- Corredor, parte 2: relevo, referência, exportação -------- */
+  // Modos de rota única: a base de referência é a mais próxima da rota (ou
+  // da geometria) desse modo; com uma só base é sempre ela, como antes
+  const corridorBase = useMemo(
+    () =>
+      nearestBase(
+        bases,
+        corridorPlanFlat && !corridorPlanFlat.error
+          ? corridorPlanFlat.waypoints
+          : corridorConfig.centreline,
+      ),
+    [bases, corridorPlanFlat, corridorConfig.centreline],
+  )
+  const circularBase = useMemo(() => nearestBase(bases, ring), [bases, ring])
+  const corridorOnTerrain = useCorridorRoute({
+    corridor,
+    terrainState,
+    hw,
+    basePoint: corridorBase?.point ?? null,
+    baseRadiusM: corridorBase?.radiusM ?? null,
+    altitude: corridorFlight.altitude,
+    interval: corridorFlight.interval,
+    bases,
+    missionName,
+    safety,
+    sensorType: sensor.type,
+    runExport,
+  })
+
+  /* ---------- Modo área, parte 2: plano, blocos, GCPs, exportação ------ */
+  const area = useAreaMission({
+    geom,
+    basesState,
+    hw,
+    areaParams,
+    terrainState,
+    intervalS: trigger.seconds,
+    safety,
+    missionName,
+    runExport,
+  })
+
+  // LiDAR sobre o relevo: a cobertura, a densidade e as propostas
+  const lidar = useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases })
+  const slack = useBlockSlack({ hw, areaParams, geom, terrainState, area, bases })
+
+  /* --------------- Modo circular (circlegrammetry) -------------------- */
+  // Sobre o mesmo poligono da area: herda o relevo, a cota de referencia e
+  // o seguimento de terreno; a geometria e os blocos sao proprios.
+  const circular = useCircularMission({
+    geom,
+    hw,
+    terrainState,
+    areaParams,
+    altitude: params.altitude,
+    frontOverlap: params.frontOverlap,
+    missionName,
+    safety,
+    basePoint: circularBase?.point ?? null,
+    baseRadiusM: circularBase?.radiusM ?? null,
+    reservePct: split.reservePct,
+    missionMode,
+    runExport,
+  })
+
+  // trânsitos, alcance visual, voos contra as baterias, métricas e resumo do
+  // projecto (src/hooks/useMissionOps.js)
+  const ops = useMissionOps({
+    hw,
+    basesState,
+    areaParams,
+    corridor,
+    orbit,
+    face,
+    geom,
+    corridorOnTerrain,
+    area,
+    circular,
+    corridorBase,
+    circularBase,
+    missionMode,
+  })
+
+  // bacias de visão dos blocos com bases (src/hooks/useBaseViewsheds.js)
+  const viewshedState = useBaseViewsheds({
+    hw,
+    basesState,
+    areaParams,
+    terrainState,
+    area,
+    ops,
+    missionMode,
+    obstacleM,
+  })
+
+  return {
+    corridorBase,
+    circularBase,
+    corridorOnTerrain,
+    area,
+    lidar,
+    slack,
+    circular,
+    ops,
+    viewshedState,
+  }
+}
