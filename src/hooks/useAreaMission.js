@@ -7,10 +7,10 @@
  * src/mission e src/utils; aqui só se liga estado a funções puras.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { areaRouteStats, planBlocks } from '../mission/blocks.js'
+import { areaRouteStats } from '../mission/blocks.js'
 import { lineHeights } from '../mission/magHeights.js'
-import { planTerrainFollow, terrainFollowOptions } from '../mission/terrainFollow.js'
-import { reliefRouteFor, withReliefTimes } from '../mission/reliefTimes.js'
+import { terrainFollowOptions } from '../mission/terrainFollow.js'
+import { withReliefTimes } from '../mission/reliefTimes.js'
 import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
 import {
@@ -42,12 +42,17 @@ import { areaReference } from '../mission/reference.js'
 import { cellLayoutOf } from '../mission/areaPipeline/division.js'
 import { areaPlan, cellsTowardsBases, usefulFlightS } from '../mission/areaPipeline/plan.js'
 import {
+  areaFlights,
+  areaReliefRoute,
+  areaTerrainHeights,
+  referenceBase,
+} from '../mission/areaPipeline/flights.js'
+import {
   blockLayoutKey,
   blockReferences,
   blockCells,
   computeZones,
   layoutBlocks,
-  measuredBases,
 } from '../mission/baseLayout.js'
 import { useExported } from './useExported.js'
 import { useSame } from './useSame.js'
@@ -109,7 +114,6 @@ export function useAreaMission({
   const { params, spacing, interval, speed, options } = areaParams
   const { photoMode, lineChangeS } = options.plan
   const { lineSurvey, overheadS, repeats } = options
-  const activeCells = active?.cells ?? null
   const { terrain, terrainFollow, terrainCovers } = terrainState
   const [gcpConfig, setGcpConfig] = useState(() => ({ ...DEFAULT_GCP_CONFIG }))
 
@@ -221,83 +225,59 @@ export function useAreaMission({
       }),
     [params.altitude, sensor.type, terrainFollow.tolerance, spacing, linkVia, speed, maxDescentMS],
   )
-  // Câmara e LiDAR por linhas: a rota do plano inteiro com o relevo, antes de
-  // cortar (#178). Não depende dos blocos nem das bases deles: o corte sai dela
-  // e nada volta atrás
-  const reliefRoute = useMemo(() => {
-    if (split.mode !== 'lines' || Number.isFinite(lineChangeS) || activeCells) return null
-    if (!terrainFollow.enabled || !terrainCovers || !planOk?.lines?.length) return null
-    try {
-      return reliefRouteFor(terrain.data, planOk, followOptions, zones)
-    } catch {
-      // o seguimento de terreno, abaixo, falha da mesma maneira e di-lo
-      return null
-    }
-  }, [
-    split.mode,
-    lineChangeS,
-    activeCells,
-    terrainFollow.enabled,
-    terrainCovers,
-    terrain.data,
-    planOk,
-    followOptions,
-    zones,
-  ])
-  const baseZones = useMemo(
-    () => measuredBases(bases, zones, zoneConfig.radiusM),
-    [bases, zones, zoneConfig.radiusM],
+  // o terreno segue-se com o relevo a cobrir a área; só então se voa também o
+  // contorno das zonas
+  const following = Boolean(terrainFollow.enabled && terrainCovers)
+  // a rota do plano inteiro com o relevo, antes de cortar por linhas (#178)
+  const reliefRoute = useMemo(
+    () =>
+      areaReliefRoute({
+        on: following,
+        splitMode: split.mode,
+        lineChangeS,
+        active,
+        terrain: terrain.data,
+        plan: planOk,
+        follow: followOptions,
+        zones,
+      }),
+    [following, split.mode, lineChangeS, active, terrain.data, planOk, followOptions, zones],
   )
-
-  const basePoints = useMemo(() => bases.map((b) => b.point), [bases])
-  // o contorno das zonas só se voa com o seguimento de terreno
-  const detoured = terrainFollow.enabled && terrainCovers
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
   // (o trânsito de cada bloco vem da sua base, em layoutBlocks)
+  const flownVia = following ? linkVia : null
   const blocks = useMemo(
     () =>
-      planBlocks(planOk, {
-        activeCells,
-        cellIds: active?.ids ?? null,
-        cellHoles: active?.holes ?? null,
+      areaFlights({
+        plan: planOk,
+        active,
         split,
-        batteryMin,
-        speed,
-        spacingM: spacing,
-        waypointStops: params.waypointStops,
-        overshootM: Math.max(0, params.overshoot || 0),
-        lineChangeS,
+        options: options.plan,
         overheadS,
-        // o trânsito de cada voo, da base mais próxima (#94)
-        basePoints,
-        baseRadiusM: zoneConfig.radiusM,
-        baseZones,
+        batteryMin,
+        bases,
+        zones,
+        zoneRadiusM: zoneConfig.radiusM,
         reliefRoute,
         flightRadiusM,
-        linkVia: detoured ? linkVia : null,
-        ...repeats,
+        linkVia: flownVia,
+        repeats,
       }),
     [
-      baseZones,
-      reliefRoute,
-      flightRadiusM,
-      detoured,
-      linkVia,
-      basePoints,
-      zoneConfig.radiusM,
-      repeats,
       planOk,
       active,
-      activeCells,
       split,
-      batteryMin,
-      speed,
-      spacing,
-      params.waypointStops,
-      params.overshoot,
-      lineChangeS,
+      options.plan,
       overheadS,
+      batteryMin,
+      bases,
+      zones,
+      zoneConfig.radiusM,
+      reliefRoute,
+      flightRadiusM,
+      flownVia,
+      repeats,
     ],
   )
 
@@ -327,10 +307,7 @@ export function useAreaMission({
   // cotas de referência por bloco (null sem bases ou sem relevo)
   const blockRefs = useMemo(() => blockReferences(blocks, baseLayout), [blocks, baseLayout])
   // base de referência quando a missão sai numa só rota: a mais próxima dela
-  const refBase = useMemo(
-    () => (bases.length ? nearestBase(bases, planOk?.waypoints ?? ring) : null),
-    [bases, planOk, ring],
-  )
+  const refBase = useMemo(() => referenceBase(bases, planOk, ring), [bases, planOk, ring])
 
   // B: aviso brando — missões com milhares de waypoints importam lentamente
   // no Pilot 2; o limite duro do WPML (65535 índices) fica longe
@@ -396,38 +373,21 @@ export function useAreaMission({
   )
 
   /* ------------- Terrain follow: alturas por waypoint ----------------- */
+  // (com foto por waypoint os pontos de foto entram na rota do relevo, com a
+  // acção a seguir o ponto: mergePhotoWaypoints)
   const terrainResult = useMemo(
-    /** @returns {import('../mission/terrainFollow.js').TerrainFollowResult|null} */ () => {
-      // códigos, não texto: o painel e o preflight traduzem (M3-C8: `t` como
-      // dependência refazia o seguimento de terreno a cada render do App);
-      // com foto por waypoint os pontos de foto entram na rota do relevo
-      // (mergePhotoWaypoints), com a acção a seguir o ponto
-      if (!terrainFollow.enabled || !terrainCovers || !planOk?.lines?.length) return null
-      try {
-        const res = planTerrainFollow(terrain.data, planOk, {
-          blocks,
-          refElev: reference?.elev ?? null,
-          ...followOptions,
-          // cada bloco com a cota da zona da sua base
-          blockRefs: blockRefs?.refs ?? null,
-          full: reliefRoute,
-        })
-        return res
-      } catch (err) {
-        return { error: 'terrain-failed', detail: err?.message ?? '' }
-      }
-    },
-    [
-      terrainFollow.enabled,
-      terrainCovers,
-      terrain.data,
-      planOk,
-      blocks,
-      reference,
-      blockRefs,
-      followOptions,
-      reliefRoute,
-    ],
+    () =>
+      areaTerrainHeights({
+        on: following,
+        terrain: terrain.data,
+        plan: planOk,
+        blocks,
+        follow: followOptions,
+        reference,
+        blockRefs,
+        reliefRoute,
+      }),
+    [following, terrain.data, planOk, blocks, followOptions, reference, blockRefs, reliefRoute],
   )
   // os voos com o tempo que se voa, com o relevo (#178): os que o preflight,
   // as métricas, as fichas, o dia e o relatório lêem; com a altura, o
