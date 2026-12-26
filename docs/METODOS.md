@@ -617,6 +617,36 @@ margem/100 · L/2`, `(√A + 2·b)²` e
 serpentina. O mosaico antigo (`tilePolygonWithSquares`) mantinha quadrados
 inteiros que saíam da área, e o plano voava-os inteiros.
 
+Cada célula cabe no alcance visual (`cellDivision`,
+`src/mission/cellDivision.js`, a mesma conta no painel e a partir de um
+projecto). O critério é o dos «Blocos» do magnetómetro (§14): o menor círculo
+que contém o voo tem raio até `R = alcance visual − raio da zona de descolagem`
+(`flightRadiusFor`, no mínimo 150 m), e então há um sítio de onde o voo se vê
+inteiro do pior ponto da zona.
+
+- *Fusão das tiras.* Só se funde se o conjunto couber na bateria (ou em
+  `1,25 · L²`) e em `R`. Antes olhava só à área: em 1200 × 25 m, todos os
+  quadrados são tiras, e fundiam-se num voo de 1192 m com o M3E (500 m).
+- *Lado.* Se uma célula não couber, o lado baixa pelo que falta (`√2` vezes o
+  excesso, no mínimo 10 m) e o mosaico refaz-se, até 50 m. Vale também para o
+  lado escrito à mão, e o cartão da divisão diz que lado ficou e porquê. Se
+  com o lado menor houver células a mais (400), fica a divisão anterior e o
+  preflight avisa.
+- *Medida.* `cellSight` (`src/mission/cellSight.js`) soma ao contorno da
+  célula o que a rota passa dele (prolongamento, margem, linhas
+  perpendiculares), por excesso. A fusão usa esta conta; o lado só baixa se o
+  plano verdadeiro (`cellFlights`) confirmar que se passa de `R`.
+- *Margem em metros (magnetómetro).* O modelo do quadrado conta a margem de um
+  lado em cada direcção, como na célula de um canto. Uma tira, ou uma área do
+  tamanho de um bloco, tem-na dos dois: 1200 × 25 m com 100 m de margem são
+  30,6 ha voados, e contavam-se 7,5 (um voo de 38,4 min para 35 úteis). Cada
+  célula estima-se agora com a margem dos lados que dão para o contorno
+  (`cellWithMargin`), e a que não couber mede-se com o plano; se passar do tempo
+  útil, o lado baixa 10 m de cada vez.
+
+Fora do critério ficam a grelha da âncora (as células são as do operador) e os
+desvios às zonas a não sobrevoar.
+
 Blocos rectangulares por bateria (`src/mission/batteryBlocks.js`, #174). Os
 quadrados iguais sobram a meio, porque a área quase nunca é múltipla do
 lado. No modo «Bateria» calcula-se também uma divisão em faixas ao longo das
@@ -670,7 +700,9 @@ de menos voos e, em empate, a menor, entre as que se experimentam (até 12, ou 2
 enquanto não houver nenhuma). Com o pior voo mais de 10 % acima do tempo útil aos
 30 %, não se procura mais.
 
-O tecto («Lado máx. (VLOS)») vale nas duas direcções. Os blocos não dependem
+O tecto («Lado máx. (VLOS)») vale nas duas direcções, e baixa até o voo de um
+quadrado com esse lado caber em `R`. Se ainda assim algum bloco não couber,
+ficam os quadrados. Os blocos não dependem
 das bases. A margem em % continua a referir-se ao lado do quadrado de uma
 bateria, igual em todos os blocos.
 
@@ -695,7 +727,12 @@ sempre porque estes passavam do tempo útil (até 120 %).
 
 Projectos gravados: `split.mosaic` 2 na «Bateria» mantém os quadrados, com
 as células desactivadas e as bases; um botão passa à geração 3
-(`MOSAIC_VERSION`), e as escolhas passam por sobreposição (§4.2).
+(`MOSAIC_VERSION`), e as escolhas passam por sobreposição (§4.2). Um ficheiro
+com células desligadas ou bases escolhidas, mas sem a disposição a que se
+referem (até à 1.6.0), guardou só os números das células, e estes são os da
+divisão de então: ao abrir calcula-se essa divisão, sem o corte pelo alcance
+visual (`withChoiceLayouts`, `src/mission/planFromProject.js`), e as escolhas
+passam dela para as células de agora por sobreposição.
 
 Ids dos blocos: o da célula no mosaico (`índice + 1`), estável ao
 desactivar outras células (a «célula N» do mapa e do preflight). Os
@@ -2874,6 +2911,7 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | Trânsito de um voo por linhas sem bases | (d(primeiro, último) + 2·raio) / v (base junto do voo) | lineFlights.js |
 | Folga do corte por linhas com o relevo | 1 s (arredondamento das alturas na cota de cada base) | lineFlights.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
+| Célula no alcance visual: raio do voo / passo do lado / lado mínimo | ≤ VLOS − raio da zona (mín. 150 m) / √2·excesso, ≥ 10 m / 50 m | takeoffZones.js, cellDivision.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
 | Blocos por bateria: limites candidatos / partes / desempate / voltas | 12 por tecto (≤ 90 na malha) / ≤ 10 reentrâncias, 1,5·10⁵ linhas percorridas / 0,5 % do tempo útil / 3 (até 8 sem solução) | batteryBlocks.js |
 | Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |

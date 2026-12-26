@@ -37,7 +37,7 @@ import {
 } from '../utils/geo.js'
 import { findRegions, routeRegions } from '../utils/sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
-import { DEFAULT_ZONE_RADIUS_M, enclosingRadius } from './takeoffZones.js'
+import { DEFAULT_ZONE_RADIUS_M, enclosingRadius, flightRadiusFor } from './takeoffZones.js'
 
 /**
  * Quanto cada pedaço de linha passa para lá de um limite interior: a janela
@@ -59,25 +59,8 @@ const MIN_STRIP_FLIGHT_S = 300
  * área côncava) não partilham voos. */
 const PART_GAP_M = 800
 
-/** O raio de voo mais pequeno a que se corta (m): duas linhas com 100 m úteis,
- * o seu prolongamento e o seu troço de controlo. Com um alcance visual mais
- * curto do que isto (mais a zona) o preflight avisa. */
-const MIN_FLIGHT_RADIUS_M = 150
-
 /** Folga numérica de uma comparação de comprimentos (m). */
 const EPS_M = 1e-3
-
-/**
- * O raio (m) que um voo pode ter: o alcance visual menos o da zona de
- * descolagem. Com ele há um sítio, o centro do menor círculo, de onde o voo se
- * vê inteiro do pior ponto da zona (a regra das bases, takeoffZones.js).
- * @param {number|null} vlosM
- * @param {number} [zoneRadiusM]
- * @returns {number|null} null sem alcance visual conhecido
- */
-export function flightRadiusFor(vlosM, zoneRadiusM = DEFAULT_ZONE_RADIUS_M) {
-  return vlosM > 0 ? Math.max(MIN_FLIGHT_RADIUS_M, vlosM - zoneRadiusM) : null
-}
 
 /**
  * O comprimento automático mais longo (m): 1,5 × o alcance visual, e nunca

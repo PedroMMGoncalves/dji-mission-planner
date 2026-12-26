@@ -32,6 +32,7 @@ import * as turf from '@turf/turf'
 import { LINE_CALIBRATION_M, computeAlignment, stopCostS, turnCostS } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { planArea } from './areaPlan.js'
+import { enclosingRadius } from './takeoffZones.js'
 import {
   axisEdges,
   bboxOf,
@@ -56,6 +57,8 @@ export const slackPctOf = (split) =>
 
 /** Troços de linha mais curtos não se voam (geo.js, MIN_SEGMENT_M). */
 const MIN_SEG_M = 1
+/** O tecto do lado não desce abaixo disto para um bloco caber no alcance visual (m). */
+const MIN_CAP_M = 50
 /** Tolerância geométrica (m). */
 const EPS_M = 1e-4
 /** Um troço recortado pela faixa conta a partir daqui: uma faixa sem linhas mas com área não sai de graça. */
@@ -82,10 +85,16 @@ const TIE_WEIGHT = 1e-4
  * @property {number} [zoneRadiusM]
  * @property {number} [fixedS]    tempo fixo de cada voo (calibrações do IMU da L3)
  * @property {number} [marginSideM] lado a que se refere a margem em % (cellBuffersM)
+ * @property {((points: number[][]) => boolean)|null} [inSight] o voo de um bloco com estes
+ *   vértices cabe no alcance visual (cellSight.js)
  * @property {Record<string, any>} planOpts os parâmetros de planArea (sem as células)
  * @property {number} [maxCells]
  * @property {any[]|null} [squares] células dos quadrados que passam do tempo útil: também se
  *   experimenta parti-las (chooseBatteryMosaic)
+ */
+
+/**
+ * @typedef {Pick<BatteryBlockOptions, 'planOpts'|'holes'|'marginSideM'|'zoneRadiusM'|'fixedS'>} CellFlightOptions
  */
 
 /** O referencial das linhas: u ao longo delas, w através, em metros desde o pivô. */
@@ -760,20 +769,37 @@ function halves(ctx, cell) {
 }
 
 /**
- * O tempo de cada célula tal como se voa: o plano de voo verdadeiro
- * (planArea), o tempo fixo e o trânsito de uma base no pior canto do
- * rectângulo do bloco, com a zona de descolagem.
+ * O tempo de cada célula tal como se voa (cellFlights).
  * @param {number[][]} ring
  * @param {Array<{ring: number[][], holes?: number[][][]}>} cells
- * @param {BatteryBlockOptions} opts
+ * @param {CellFlightOptions} opts
  * @returns {number[]|null} segundos por célula; null se alguma não tem plano
  */
 export function cellFlightTimes(ring, cells, opts) {
+  return cellFlights(ring, cells, opts)?.map((f) => f.timeS) ?? null
+}
+
+/**
+ * Cada célula tal como se voa: o plano de voo verdadeiro (planArea), com o
+ * tempo fixo e o trânsito de uma base no pior canto do rectângulo do bloco,
+ * com a zona de descolagem, e o raio do menor círculo que contém a rota.
+ * @param {number[][]} ring
+ * @param {Array<{ring: number[][], holes?: number[][][]}>} cells
+ * @param {CellFlightOptions} opts
+ * @returns {Array<{timeS: number, radiusM: number}>|null} null se alguma não tem plano
+ */
+export function cellFlights(ring, cells, opts) {
   const { planOpts, holes = null, marginSideM = null, zoneRadiusM = 0, fixedS = 0 } = opts
   const plan = planArea(
     ring,
     cells.map((c) => c.ring),
-    { ...planOpts, holes, cellHoles: cells.map((c) => c.holes ?? []), cellSideM: marginSideM },
+    {
+      ...planOpts,
+      holes,
+      // sem os buracos da célula, planArea procura-os entre os da área
+      cellHoles: cells.every((c) => c.holes) ? cells.map((c) => c.holes) : null,
+      cellSideM: marginSideM,
+    },
   )
   if (!plan || plan.error || !plan.cellPlans) return null
   const v = planOpts.speed > 0 ? planOpts.speed : 10
@@ -793,7 +819,10 @@ export function cellFlightTimes(ring, cells, opts) {
         far,
         Math.hypot(u - first[0], w - first[1]) + Math.hypot(u - last[0], w - last[1]),
       )
-    return (p.stats.flightTimeS ?? 0) + fixedS + (2 * zoneRadiusM + far) / v
+    return {
+      timeS: (p.stats.flightTimeS ?? 0) + fixedS + (2 * zoneRadiusM + far) / v,
+      radiusM: enclosingRadius(p.waypoints),
+    }
   })
 }
 
@@ -811,19 +840,29 @@ export function buildBatteryBlocks(ring, opts) {
   const {
     holes = null,
     usableS,
-    maxSideM,
     zoneRadiusM = 0,
     fixedS = 0,
     marginSideM = null,
     planOpts,
     maxCells = 400,
     squares = null,
+    inSight = null,
   } = opts
+  let { maxSideM } = opts
   const s = planOpts?.spacingM
   if (!(usableS > 0) || !(maxSideM > 0) || !(s > 0.05)) return { error: 'invalid' }
   const align = computeAlignment(ring, s, planOpts.angleDeg, holes)
   if (!align) return { error: 'invalid' }
   const frame = lineFrame(align.pivot, planOpts.angleDeg)
+  // o tecto vale nas duas direcções: um quadrado desse lado tem de se ver inteiro
+  const seen = (side) =>
+    [
+      [0, 0],
+      [side, 0],
+      [side, side],
+      [0, side],
+    ].map(frame.inv)
+  while (inSight && maxSideM > MIN_CAP_M && !inSight(seen(maxSideM))) maxSideM -= 10
   const closed = (r) => {
     const out = r.map(frame.fwd)
     out.push(out[0])
@@ -1000,6 +1039,8 @@ export function buildBatteryBlocks(ring, opts) {
     return { error: 'invalid' }
   }
   if (!best) return { error: 'no-fit' }
+  // um bocado sem linhas pode levar um bloco um espaçamento para lá do tecto
+  if (inSight && !view(best.cells).every((c) => inSight(c.ring))) return { error: 'no-fit' }
   return numbered(best, { view, maxSideM, angleDeg: planOpts.angleDeg })
 }
 

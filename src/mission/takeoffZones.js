@@ -351,6 +351,23 @@ export function enclosingRadius(points) {
   return blockWorstVlosM({ point: enclosingCenter(points), radiusM: 0 }, points)
 }
 
+/** O raio de voo mais pequeno a que se corta (m): duas linhas com 100 m úteis,
+ * o seu prolongamento e o seu troço de controlo. Com um alcance visual mais
+ * curto do que isto (mais a zona) o preflight avisa. */
+const MIN_FLIGHT_RADIUS_M = 150
+
+/**
+ * O raio (m) que um voo pode ter: o alcance visual menos o da zona de
+ * descolagem. Com ele há um sítio, o centro do menor círculo, de onde o voo se
+ * vê inteiro do pior ponto da zona (a medida de `covers`).
+ * @param {number|null} vlosM
+ * @param {number} [zoneRadiusM]
+ * @returns {number|null} null sem alcance visual conhecido
+ */
+export function flightRadiusFor(vlosM, zoneRadiusM = DEFAULT_ZONE_RADIUS_M) {
+  return vlosM > 0 ? Math.max(MIN_FLIGHT_RADIUS_M, vlosM - zoneRadiusM) : null
+}
+
 /**
  * Anel aberto, centróide, raio envolvente (centróide → vértice mais afastado)
  * e centro do menor círculo envolvente de cada bloco.

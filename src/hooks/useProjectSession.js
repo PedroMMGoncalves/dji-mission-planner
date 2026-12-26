@@ -23,7 +23,8 @@ import { DEFAULT_CORRIDOR_CONFIG } from '../utils/corridor.js'
 import { DEFAULT_FACE_CONFIG } from '../utils/faceMode.js'
 import { normalizeTriggerMode, normalizeWaypointStops } from '../utils/geo.js'
 import { DEFAULT_ORBIT_CONFIG } from '../utils/orbit.js'
-import { followBatteryIfEqual } from '../mission/equipment.js'
+import { followBatteryIfEqual, vlosFor } from '../mission/equipment.js'
+import { withChoiceLayouts } from '../mission/planFromProject.js'
 import { useProject } from './useProject.js'
 
 /**
@@ -110,14 +111,19 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
   // e um projecto v1 aberto por cima de uma sessão herdava o prolongamento, a
   // fiada, a margem e o seguir terreno que nunca teve
   const applyNormalized = useCallback(
-    (n) => {
+    (saved) => {
+      // as escolhas gravadas só com o número da célula, na divisão de então
+      const n = withChoiceLayouts(saved, {
+        zoneRadiusM: equipment?.zoneRadiusM,
+        vlosM: vlosFor(equipment, (saved.drone ?? DEFAULT_SELECTION).aircraftId),
+      })
       // a versão que gravou: só interessa quando é anterior à actual (ou falta)
       setProjectVersion(
         APP_VERSION && (n.appVersion == null || versionBefore(n.appVersion, APP_VERSION))
           ? { saved: n.appVersion ?? null, now: APP_VERSION }
           : null,
       )
-      setChoicesNote(choicesToConfirm(n))
+      setChoicesNote(choicesToConfirm(saved))
       setMissionName(n.missionName || DEFAULT_MISSION_NAME)
       setDrone(n.drone ?? { ...DEFAULT_SELECTION })
       setModeMemory(n.modeMemory ?? null)

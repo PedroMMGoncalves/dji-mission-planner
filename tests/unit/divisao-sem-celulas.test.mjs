@@ -30,7 +30,11 @@ const semVoos = [
   ['todas desligadas', projecto(quadricula, { disabledTiles: [0, 1, 2, 3] }), 'cells-all-off'],
   [
     'a unica desligada',
-    projecto({ mode: 'tiles', tileSize: 1000 }, { disabledTiles: [0] }),
+    // (uma area que cabe inteira no alcance visual do M3E, 500 m)
+    projecto(
+      { mode: 'tiles', tileSize: 1000 },
+      { disabledTiles: [0], ring: [em(0, 0), em(500, 0), em(500, 500), em(0, 500)] },
+    ),
     'cells-all-off',
   ],
   ['celulas a mais', projecto({ mode: 'tiles', tileSize: 20 }), 'cells-too-many'],

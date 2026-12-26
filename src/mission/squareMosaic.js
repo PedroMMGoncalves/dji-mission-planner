@@ -61,6 +61,8 @@ import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
  * @property {number} [minFillFrac]     abaixo disto a célula é uma tira
  * @property {number} [offsetSteps]     N → N×N deslocamentos (fracções do lado)
  * @property {((ring: number[][], areaM2: number) => boolean) | null} [fits]
+ * @property {((points: number[][]) => boolean) | null} [inSight] o voo de uma célula com
+ *   estes vértices cabe no alcance visual (cellSight.js)
  * @property {number} [maxCells]
  */
 
@@ -605,6 +607,8 @@ function better(a, b, areaTol) {
  * for um polígono único, tenta-se a vizinha seguinte por comprimento de
  * fronteira; sem nenhuma, a tira fica como célula própria (voo curto).
  * `fits(anelLonLat, áreaM2)` por omissão aceita áreaM2 ≤ (1 + minFillFrac)·lado².
+ * Com `inSight`, a célula fundida também tem de caber no alcance visual: numa
+ * área estreita as tiras têm pouca área, e juntavam-se num voo de quilómetros.
  * NOTA: `fits` pode ser chamada várias vezes por ensaio; deve ser barata.
  *
  * Devolve MosaicResult; { error: 'invalid' } para entrada degenerada e
@@ -623,6 +627,7 @@ export function buildSquareMosaic(
     minFillFrac = 0.25,
     offsetSteps = 4,
     fits = null,
+    inSight = null,
     maxCells = 400,
   } = /** @type {MosaicOptions} */ ({ sideM: NaN }),
 ) {
@@ -804,6 +809,7 @@ export function buildSquareMosaic(
       for (const { x } of cands) {
         const members = [...x.members, ...sl.members]
         const area = x.area + sl.area
+        if (inSight && !inSight(members.flatMap((m) => m[0]).map(inv))) continue
         let coords = null
         if (customFits) {
           coords = unionPieces(members)

@@ -100,6 +100,8 @@ As bases atribuídas à mão e as células desligadas gravam-se com a divisão e
 
 Em «Bateria», a aplicação procura o menor número de voos de duração parecida e confirma o tempo de cada um, com a deslocação de uma base num canto do bloco. Se os quadrados iguais servirem melhor, usa-os. O «Lado máx. (VLOS)» limita os dois lados de cada bloco. Por omissão é a distância VLOS da aeronave definida na «Configuração». Quando o cartão diz que os quadrados estão «limitados pelo lado máximo», os voos não enchem a bateria: é o preço de manter a aeronave à vista.
 
+Em «Bateria» e em «Quadrícula», cada voo cabe no alcance visual da aeronave, medido do pior ponto da zona de descolagem. Quando um quadrado, ou uma tira junta ao vizinho, daria um voo mais comprido do que isso, a divisão corta mais e saem mais voos. Se o lado que escreveu em «Quadrícula» não couber, os quadrados ficam mais pequenos e o cartão diz com que lado.
+
 Com bases marcadas, cada bloco começa e acaba do lado que dá menos deslocação à sua base. Se mover uma base depois de exportar, volte a exportar todos os voos: o sentido de um bloco pode ter mudado.
 
 As subidas, com «Seguir terreno» ligado, e uma base longe dos blocos gastam mais bateria. Se um voo deixar de caber, o preflight avisa, e o botão do aviso refaz os blocos com a folga necessária e diz quantos voos custa. O valor fica em «Mais opções», «Folga por voo».

@@ -263,17 +263,27 @@ describe('#144: um só tempo por voo', () => {
 })
 
 describe('#152: o motor sem interface planeia como a aplicação', () => {
-  const photo = (params, split = {}) =>
-    planMissionFromProject({
-      drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' },
-      ring: rect(2000, 1500).map(P),
-      params: { altitude: 80, ...params },
-      battery: { usefulMin: 25 },
-      split: { mode: 'battery', ...split },
-    })
+  const photo = (params, split = {}, opts = {}) =>
+    planMissionFromProject(
+      {
+        drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' },
+        ring: rect(2000, 1500).map(P),
+        params: { altitude: 80, ...params },
+        battery: { usefulMin: 25 },
+        split: { mode: 'battery', ...split },
+      },
+      opts,
+    )
   it('a margem em % não encolhe o quadrado como se fosse a da área inteira', () => {
-    const cells = [0, 10, 20].map((bufferPct) => photo({ bufferPct }).mosaic.cells.length)
+    const max = { maxSide: 500, maxSideAuto: false }
+    const cells = [0, 10, 20].map(
+      (bufferPct) => photo({ bufferPct }, max, { vlosM: 600 }).mosaic.cells.length,
+    )
     expect(cells).toEqual([12, 12, 12])
+    // com o alcance de 500 m, um quadrado de 500 m com 20 % de margem já não se
+    // vê inteiro do pior ponto da zona (424 m para 400), e o lado baixa
+    expect(photo({ bufferPct: 10 }).tileSide).toBe(500)
+    expect(photo({ bufferPct: 20 }).tileSide).toBeLessThan(500)
   })
   it('uma base longe conta no corte dos voos', () => {
     const run = (bases) =>
