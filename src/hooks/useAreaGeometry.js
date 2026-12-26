@@ -594,8 +594,6 @@ export function useAreaGeometry({
     [gridCells, mosaicCells, disabledTiles],
   )
   const activeCells = active?.cells ?? null
-  const activeCellIds = active?.ids ?? null
-  const activeCellHoles = active?.holes ?? null
   // a divisão em células sem nenhuma para voar: o plano não sai (#194)
   const cellsError = useMemo(
     () => cellSplitError({ gridCells, mosaic: tilesResult?.mosaic, cells: activeCells }),
@@ -963,9 +961,8 @@ export function useAreaGeometry({
     flightRadiusM,
     maxSideM,
     tileOrientation,
+    active,
     activeCells,
-    activeCellIds,
-    activeCellHoles,
     cellsError,
     refAzimuth,
     undoEdit,

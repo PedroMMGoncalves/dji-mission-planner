@@ -18,14 +18,7 @@ import {
   PAYLOADS,
   withAcquisition,
 } from '../data/drones.js'
-import {
-  calibrationFor,
-  isLineSurvey,
-  isMagnetometer,
-  withReciprocal,
-  sensorParams,
-  withCalibration,
-} from './magnetometer.js'
+import { calibrationFor, isLineSurvey, sensorParams } from './magnetometer.js'
 import { batteryMinFor } from '../data/drones.js'
 import { nearestBase } from './bases.js'
 import { areaReference } from './reference.js'
@@ -41,19 +34,17 @@ import {
   tilePolygonWithSquares,
   validateRing,
 } from '../utils/geo.js'
-import { planArea } from './areaPlan.js'
 import {
   blockCells,
   blockLayoutKey,
   blockReferences,
-  cellTransits,
   computeZones,
   layoutBlocks,
   measuredBases,
 } from './baseLayout.js'
 import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M, flightRadiusFor } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
-import { cutIntoStrips, longestStripFor } from './magBlocks.js'
+import { longestStripFor } from './magBlocks.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment, resolveMissionBattery, vlosFor } from './equipment.js'
 import { KIND_PARAMS } from './modeMemory.js'
@@ -71,7 +62,6 @@ import {
   cellLayoutOf,
   cellSplit,
   mosaicCellsOf,
-  noFlyOptions,
   tileOrientationFor,
 } from './areaPipeline/division.js'
 import {
@@ -81,6 +71,7 @@ import {
   areaTrigger,
   speedWithin,
 } from './areaPipeline/options.js'
+import { areaPlan, cellsTowardsBases, usefulFlightS } from './areaPipeline/plan.js'
 import { NO_LAYOUT, cellSplitError, disabledFor, dropUnknown, manualFor } from './splitChoices.js'
 
 /**
@@ -208,40 +199,6 @@ export function planMissionFromProject(
   /* ------------------------------- plano -------------------------------- */
   // uma divisão em células sem nenhuma não se troca pela área inteira (#194)
   const cellsError = cellSplitError({ gridCells, mosaic, cells: activeCells })
-  const planned =
-    valid && planRing && cellsError
-      ? cellsError
-      : valid && planRing
-        ? withCalibration(
-            planArea(planRing, activeCells, {
-              ...options.plan,
-              ...noFlyOptions(noFly),
-              holes: planHoles,
-              cellHoles: active?.holes ?? null,
-              cellSideM: tileSide,
-              usefulS: (usableBatteryMin(batteryMin, reservePct) ?? 0) * 60 - overheadS,
-              // cada bloco do lado da sua base (#184); o magnetómetro não, que
-              // no sentido das linhas vai o erro de rumo
-              towards: lineSurvey
-                ? null
-                : cellTransits({
-                    bases,
-                    zones,
-                    manual: manualOn(cellLayout),
-                    vlosM: sightM,
-                    defaultRadiusM: zoneRadiusM,
-                    speed,
-                    cells: activeCells,
-                    cellIds: active?.ids ?? null,
-                    noFlyZones: noFly?.zones ?? null,
-                  }),
-            }),
-            calibrationFor(params, sensor.type),
-            { speed, lineChangeS },
-          )
-        : ring
-          ? { error: 'invalid-ring' }
-          : null
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
   // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
   const blockLengthM = lineSurvey
@@ -254,26 +211,35 @@ export function planMissionFromProject(
         zoneRadiusM,
       })
     : null
-  const inStrips =
-    blockLengthM != null && planned && !planned.error
-      ? cutIntoStrips(planned, {
-          stripM: blockLengthM,
-          maxM: longestStripFor(sightM, { zoneRadiusM, overshootM }),
-          flightRadiusM,
-          overshootM,
-          tieEveryM: params.tieEveryM ?? null,
-          tieCorners: params.tieCorners !== false,
-          speed,
-          lineChangeS,
-          waypointStops: params.waypointStops,
-          keepOut: noFly?.zones?.map((z) => z.inner) ?? null,
-        })
-      : planned
-  // e, à cabeça, duas linhas também ao contrário (#147)
-  const plannedCut = withReciprocal(inStrips, isMagnetometer(sensor.type) && params.magReciprocal, {
-    speed,
-    lineChangeS,
+  const planned = areaPlan({
+    valid,
+    planRing,
+    planHoles,
+    cellsError,
+    active,
+    tileSideM: tileSide,
+    options: options.plan,
+    noFly,
+    usefulS: usefulFlightS(batteryMin, reservePct, overheadS),
+    towards: cellsTowardsBases({
+      lineSurvey,
+      active,
+      bases,
+      zones,
+      manual: manualOn(cellLayout),
+      vlosM: sightM,
+      zoneRadiusM,
+      speed,
+      noFly,
+    }),
+    calibration: calibrationFor(options.calibration, sensor.type),
+    stripM: blockLengthM,
+    maxStripM: longestStripFor(sightM, { zoneRadiusM, overshootM }),
+    flightRadiusM,
+    reciprocal: options.reciprocal,
   })
+  // sem interface que a mostre, a área inválida é um erro do plano (no painel, null)
+  const plannedCut = planned ?? (ring ? { error: 'invalid-ring' } : null)
   const plannedOk = plannedCut && !plannedCut.error ? plannedCut : null
   // o seguimento de terreno, como em useAreaMission: o corte por linhas usa o
   // tempo de cada linha com o relevo (#178)
