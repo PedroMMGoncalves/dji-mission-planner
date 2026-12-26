@@ -37,6 +37,7 @@ import {
 } from '../utils/geo.js'
 import { findRegions, routeRegions } from '../utils/sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { detourPoints } from './flightDetour.js'
 import { DEFAULT_ZONE_RADIUS_M, enclosingRadius, flightRadiusFor } from './takeoffZones.js'
 
 /**
@@ -853,11 +854,19 @@ function balanced(sub, opts) {
  * preflight avisa (flightGroups).
  * @param {any} plan plano com `strips` (cutIntoStrips)
  * @param {Record<string, any>} opts as opções de splitIntoBlocks (modo
- *   'battery'), e `flightRadiusM`, o raio que um voo pode ter (flightRadiusFor)
+ *   'battery'), `flightRadiusM`, o raio que um voo pode ter (flightRadiusFor), e
+ *   `linkVia`, o contorno das zonas a não sobrevoar, que conta para esse raio
  */
-export function stripBlocks(plan, { flightRadiusM = null, ...opts }) {
+export function stripBlocks(plan, { flightRadiusM = null, linkVia = null, ...opts }) {
+  const seen = (points) => enclosingRadius(points) <= flightRadiusM + EPS_M
   const inSight =
-    flightRadiusM > 0 ? (lines) => enclosingRadius(lines.flat()) <= flightRadiusM + EPS_M : null
+    flightRadiusM > 0
+      ? (lines) => {
+          if (!seen(lines.flat())) return false
+          const via = detourPoints(linkVia, lines)
+          return via.length === 0 || seen([...lines.flat(), ...via])
+        }
+      : null
   const cal = plan.calLines > 0 ? plan.calLines : 0
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length
   // uma área que cabe numa faixa: uma faixa só, com todas as linhas

@@ -82,12 +82,15 @@ function connectedPairs(upper, lower, minOverlap) {
 /**
  * A rota começa no canto que der a melhor solução, seja qual for a região.
  * @param {Region[]} regions
- * @param {{ xScale?: number, inside?: ((point: [number, number]) => boolean) | null }} [options]
+ * @param {{ xScale?: number, inside?: ((point: [number, number]) => boolean) | null,
+ *   from?: [number, number] | null, to?: Array<[number, number]> }} [options]
+ *   `from`: de onde se vem; `to`: os pontos onde pode começar o que se voa a seguir. A
+ *   ligação a eles conta como as outras
  * @returns {Leg[]}
  */
-export function routeRegions(regions, { xScale = 1, inside = null } = {}) {
+export function routeRegions(regions, { xScale = 1, inside = null, from = null, to = [] } = {}) {
   if (!regions.length) return []
-  const net = buildNetwork(regions, xScale, inside)
+  const net = buildNetwork(regions, xScale, inside, { from, to })
   const stops = regions.length <= EXACT_LIMIT ? exactStops(net) : heuristicStops(net)
   return stops.flatMap((stop) => flyRegion(regions[regionOf(stop.enter)], stop))
 }
@@ -118,7 +121,7 @@ const regionOf = (corner) => corner >> 2
 const isLastRow = (corner) => (corner >> 1) & 1
 
 /** Tudo o que a escolha da ordem precisa: cantos, planos por dentro e ligações entre regiões. */
-function buildNetwork(regions, xScale, inside) {
+function buildNetwork(regions, xScale, inside, { from, to }) {
   const leavesArea = inside ? areaTest(inside, rowSpacing(regions), xScale) : () => false
   const corners = regions.flatMap(({ passes }) =>
     [passes[0], passes[passes.length - 1]].flatMap(({ y, x0, x1 }) => [
@@ -151,7 +154,25 @@ function buildNetwork(regions, xScale, inside) {
     return known.get(key)
   }
   const byId = regions.map((_, i) => i).sort((a, b) => regions[a].id - regions[b].id)
-  return { regions, byId, stopsOf, linkLength, inside, isBad }
+  /** A ligação de um canto ao melhor destes pontos de fora da rota. */
+  const linkTo = (points) => (corner) =>
+    points
+      .map((p) => ({
+        bad: leavesArea(p, corners[corner]) ? 1 : 0,
+        length: distance(p, corners[corner], xScale),
+      }))
+      .reduce((a, b) => (isBetter(b.bad, b.length, a) ? b : a), { bad: Infinity, length: Infinity })
+  const none = () => ({ bad: 0, length: 0 })
+  return {
+    regions,
+    byId,
+    stopsOf,
+    linkLength,
+    inside,
+    isBad,
+    linkIn: from ? linkTo([from]) : none,
+    linkOut: to.length ? linkTo(to) : none,
+  }
 }
 
 /** Mais rápido do que Math.hypot, e aqui não há risco de overflow. */
@@ -283,14 +304,15 @@ function bestStops(net, starts, successors) {
     return memo.get(key)
   }
   const choose = (options, corner) => {
-    if (!options.length) return { bad: 0, length: 0, stop: null, next: null }
+    if (!options.length) return { ...net.linkOut(corner), stop: null, next: null }
     let best = { bad: Infinity, length: Infinity, stop: null, next: null }
     for (const [region, state] of options) {
       for (const stop of net.stopsOf[region]) {
         const next = bestAfter(state, stop.leave)
-        const link = corner === null ? 0 : net.linkLength(corner, stop.enter)
+        const first = corner === null ? net.linkIn(stop.enter) : null
+        const link = first ? first.length : net.linkLength(corner, stop.enter)
         const length = link + stop.length + next.length
-        let bad = stop.bad + next.bad
+        let bad = stop.bad + next.bad + (first?.bad ?? 0)
         // Só vale a pena testar a ligação se, sendo boa, melhorar o que já há.
         if (!isBetter(bad, length, best)) continue
         if (corner !== null && net.isBad(corner, stop.enter)) bad++

@@ -162,7 +162,11 @@ import { fileURLToPath } from 'node:url'
 // 3138 → 3146 com o painel da área partido em cartões e gavetas (#212): a
 // passagem dos adereços de ControlPanel a cada ficheiro de src/components/panel,
 // 6 KB; nenhuma dependência nova nem funcionalidade nova. O total passa a 3140 KB.
-const BUDGET_KB = 3146
+// 3146 → 3158 com o alcance visual no mosaico e na «bateria» (4 KB) e com as
+// linhas em falta, os pedaços que se tocam, o contorno das zonas dentro do voo e
+// as ligações por dentro da célula (6 KB); nenhuma dependência nova. O total
+// passa a 3150 KB.
+const BUDGET_KB = 3158
 // fileURLToPath e não .pathname: este descodifica percent-encoding e trata
 // os caminhos do Windows, o outro devolve-os em bruto.
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))

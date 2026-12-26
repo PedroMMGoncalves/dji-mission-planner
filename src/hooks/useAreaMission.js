@@ -252,6 +252,7 @@ export function useAreaMission({
       // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
       cellHoles: activeCellHoles,
       cellSideM: tileSide,
+      usefulS: batteryMin * 60 - overheadS,
       towards,
       waypointStops: params.waypointStops,
       lineChangeS,
@@ -320,6 +321,8 @@ export function useAreaMission({
     activeCells,
     towards,
     lineChangeS,
+    batteryMin,
+    overheadS,
   ])
 
   const planOk = plan && !plan.error ? plan : null
@@ -374,6 +377,8 @@ export function useAreaMission({
   )
 
   const basePoints = useMemo(() => bases.map((b) => b.point), [bases])
+  // o contorno das zonas só se voa com o seguimento de terreno
+  const detoured = terrainFollow.enabled && terrainCovers
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
   // (o trânsito de cada bloco vem da sua base, em layoutBlocks)
@@ -397,12 +402,15 @@ export function useAreaMission({
         baseZones,
         reliefRoute,
         flightRadiusM,
+        linkVia: detoured ? linkVia : null,
         ...repeats,
       }),
     [
       baseZones,
       reliefRoute,
       flightRadiusM,
+      detoured,
+      linkVia,
       basePoints,
       zoneConfig.radiusM,
       repeats,

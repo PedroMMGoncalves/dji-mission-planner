@@ -239,13 +239,18 @@ export function noFlyZones(holes, indices, marginM) {
   return out
 }
 
+/** Quanto o contorno pode passar do voo e ainda contar como dentro dele (m). */
+const WITHIN_M = 1
+
 /**
- * Função `(p, q) => pontos` que dá os pontos intermédios para a ligação
+ * Função `(p, q, within) => pontos` que dá os pontos intermédios para a ligação
  * recta p→q contornar as zonas, ou [] quando não as cruza. O contorno segue
  * os vértices do anel exterior, pelo lado mais curto, e fica só com os que
- * são precisos para nenhum troço cruzar o anel da margem.
+ * são precisos para nenhum troço cruzar o anel da margem. Com `within` (o anel
+ * convexo que contém o voo), prefere o lado que fica dentro dele, mesmo mais
+ * comprido; se os dois saem, fica o mais curto.
  * @param {ReturnType<typeof noFlyZones>} zones
- * @returns {((p: number[], q: number[]) => number[][])|null}
+ * @returns {((p: number[], q: number[], within?: number[][]|null) => number[][])|null}
  */
 export function detourFor(zones) {
   if (!zones?.length) return null
@@ -263,7 +268,19 @@ export function detourFor(zones) {
     })
     return best
   }
-  const around = (a, b, z) => {
+  const leaves = (path, ring) =>
+    path.some(
+      (p) =>
+        !pointInRing(p, ring) &&
+        ring.every((v, i) => pointGapM(p, v, ring[(i + 1) % ring.length], kx) > WITHIN_M),
+    )
+  /** O contorno melhor: o que não toca a margem, o que fica no voo, o mais curto. */
+  const better = (x, y) => {
+    if (x.clear !== y.clear) return x.clear
+    if (x.out !== y.out) return !x.out
+    return x.len < y.len
+  }
+  const around = (a, b, z, within) => {
     const n = z.outer.length
     const ia = nearest(a, z.outer)
     const ib = nearest(b, z.outer)
@@ -291,12 +308,13 @@ export function detourFor(zones) {
         len += dist(path[k], path[k + 1])
         if (segmentHitsRing(path[k], path[k + 1], z.inner, z.innerBox)) clear = false
       }
-      if (!best || (clear && !best.clear) || (clear === best.clear && len < best.len))
-        best = { path, len, clear }
+      const side = { path, len, clear, out: Boolean(within) && leaves(path.slice(1, -1), within) }
+      if (!best || better(side, best)) best = side
     }
     return best.path
   }
-  return (p, q) => {
+  return (p, q, within = null) => {
+    const ring = within?.length >= 3 ? within : null
     let path = [p, q]
     for (let pass = 0; pass < 4; pass++) {
       let changed = false
@@ -306,7 +324,7 @@ export function detourFor(zones) {
           const a = path[k]
           const b = path[k + 1]
           if (segmentHitsRing(a, b, z.inner, z.innerBox)) {
-            const via = around(a, b, z)
+            const via = around(a, b, z, ring)
             if (via.length > 2) changed = true
             next.push(...via.slice(1))
           } else next.push(b)
@@ -319,17 +337,20 @@ export function detourFor(zones) {
   }
 }
 
+/** Distância (m) de um ponto a um segmento, no plano local. */
+function pointGapM(pt, u, v, kx) {
+  const ux = (v[0] - u[0]) * kx
+  const uy = (v[1] - u[1]) * M_PER_DEG_LAT
+  const wx = (pt[0] - u[0]) * kx
+  const wy = (pt[1] - u[1]) * M_PER_DEG_LAT
+  const L2 = ux * ux + uy * uy
+  const t = L2 > 0 ? Math.max(0, Math.min(1, (wx * ux + wy * uy) / L2)) : 0
+  return Math.hypot(wx - t * ux, wy - t * uy)
+}
+
 /** Distância (m) entre dois segmentos que não se cruzam, no plano local. */
 function segmentGapM(p, q, a, b, kx) {
-  const toSeg = (pt, u, v) => {
-    const ux = (v[0] - u[0]) * kx
-    const uy = (v[1] - u[1]) * M_PER_DEG_LAT
-    const wx = (pt[0] - u[0]) * kx
-    const wy = (pt[1] - u[1]) * M_PER_DEG_LAT
-    const L2 = ux * ux + uy * uy
-    const t = L2 > 0 ? Math.max(0, Math.min(1, (wx * ux + wy * uy) / L2)) : 0
-    return Math.hypot(wx - t * ux, wy - t * uy)
-  }
+  const toSeg = (pt, u, v) => pointGapM(pt, u, v, kx)
   return Math.min(toSeg(p, a, b), toSeg(q, a, b), toSeg(a, p, q), toSeg(b, p, q))
 }
 

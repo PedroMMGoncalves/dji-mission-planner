@@ -11,8 +11,10 @@ import {
   bufferDistanceMeters,
   composeCellPlans,
   computeAlignment,
+  cellLinksOutsideM,
   flightPlanWays,
   generateFlightPlan,
+  MIN_INSIDE_GAIN_M,
   ringToPolygon,
 } from '../utils/geo.js'
 import { polyDifference, polyIntersect, polyUnion } from '../utils/polyOps.js'
@@ -140,40 +142,57 @@ function withoutZones(ring, holes, zones) {
   return { ring: best[0].slice(0, -1), holes: inner.length ? inner : null }
 }
 
+/** Uma reentrância com menos do que isto não faz uma ligação sair da área (m). */
+const FLAT_M = 1
+
+/**
+ * Se uma ligação recta entre dois pontos da área pode sair dela: com um buraco,
+ * uma zona a não sobrevoar ou uma reentrância. Numa área convexa nunca sai, e a
+ * rota de cada célula é a mais curta.
+ */
+function linksCanLeave(ring, holes, avoid) {
+  if (holes.length || avoid?.length) return true
+  const hull = turf.convex(ringToPolygon(ring))
+  if (!hull) return false
+  const edge = turf.polygonToLine(/** @type {any} */ (hull))
+  return ring.some(
+    (p) => turf.pointToLineDistance(p, /** @type {any} */ (edge), { units: 'meters' }) > FLAT_M,
+  )
+}
+
 /** Ganho mínimo (s) para mudar o sentido de uma célula: menos do que isto não vale a mudança. */
 const MIN_GAIN_S = 2
 
 /**
- * Cada célula no sentido que dá menos tempo, com a rota e a deslocação da sua
+ * Uma célula no sentido que dá menos tempo, com a rota e a deslocação da sua
  * base (#184, #200): as mesmas linhas a começar e a acabar noutros extremos
  * (flightPlanWays), sem atravessar mais zonas a não sobrevoar.
- * @param {any[]} plans planos das células
- * @param {Array<{ring: number[][], opts: any}>} inputs o que os gerou
- * @param {Array<import('./baseLayout.js').CellTransit|null>} transits null sem base
+ * @param {any} plan plano da célula
+ * @param {{ring: number[][], opts: any}} input o que o gerou
+ * @param {import('./baseLayout.js').CellTransit|null} transit null sem base
  * @param {any} area a área toda, com os buracos
  */
-function towardsBases(plans, inputs, transits, area) {
-  return plans.map((plan, i) => {
-    const transit = transits[i]
-    if (!transit || !plan || plan.error) return plan
-    const ends = [plan.waypoints[0], plan.waypoints[plan.waypoints.length - 1]]
-    const limitS = (plan.stats.flightTimeS ?? 0) + transit.seconds(ends) - MIN_GAIN_S
-    const crossings = transit.crossings(ends)
-    const inRoute = transit.routeCrossings(plan.waypoints)
-    const { ring, opts } = inputs[i]
-    const ways = flightPlanWays(ring, opts, area)
-      .map((way) => ({ way, s: way.flightTimeS + transit.seconds(way.ends) }))
-      .filter(({ s }) => s < limitS)
-      .sort((a, b) => a.s - b.s)
-    for (const { way } of ways) {
-      if (transit.crossings(way.ends) > crossings || !way.valid()) continue
-      const best = way.plan()
-      // (a ligação às fiadas de amarração e a outra grelha pode atravessar uma)
-      if (transit.routeCrossings(best.waypoints) <= inRoute) return best
-    }
-    return plan
-  })
+function towardsBase(plan, { ring, opts }, transit, area) {
+  if (!transit || !plan || plan.error) return plan
+  const ends = endsOf(plan)
+  const limitS = (plan.stats.flightTimeS ?? 0) + transit.seconds(ends) - MIN_GAIN_S
+  const crossings = transit.crossings(ends)
+  const inRoute = transit.routeCrossings(plan.waypoints)
+  const ways = flightPlanWays(ring, opts, area)
+    .map((way) => ({ way, s: way.flightTimeS + transit.seconds(way.ends) }))
+    .filter(({ s }) => s < limitS)
+    .sort((a, b) => a.s - b.s)
+  for (const { way } of ways) {
+    if (transit.crossings(way.ends) > crossings || !way.valid()) continue
+    const best = way.plan()
+    // (a ligação às fiadas de amarração e a outra grelha pode atravessar uma)
+    if (transit.routeCrossings(best.waypoints) <= inRoute) return best
+  }
+  return plan
 }
+
+/** O primeiro e o último waypoint de um plano. */
+const endsOf = (plan) => [plan.waypoints[0], plan.waypoints[plan.waypoints.length - 1]]
 
 /**
  * @param {number[][]} ring
@@ -184,7 +203,11 @@ function towardsBases(plans, inputs, transits, area) {
  *   `cellSideM` (opcional) é o lado do mosaico, para a margem de cada célula
  *   (cellBuffersM); `towards` (opcional, cellTransits) dá, para os planos das
  *   células, o tempo de deslocação de cada uma à sua base: cada célula voa-se
- *   então no sentido que dá menos tempo
+ *   então no sentido que dá menos tempo; `usefulS` (opcional), o tempo útil de
+ *   um voo: com ele, numa área com reentrâncias, buracos ou zonas a não
+ *   sobrevoar, cada célula leva as ligações por dentro (insideLinks), se assim
+ *   couber na bateria. Sem ele as rotas são as mais curtas, e é com essas que a
+ *   divisão se dimensiona
  */
 export function planArea(ring, activeCells, opts) {
   if (!ring) return null
@@ -217,7 +240,13 @@ export function planArea(ring, activeCells, opts) {
     })
   }
   const cellHoles = Array.isArray(opts.cellHoles) ? opts.cellHoles : null
-  const { cellHoles: _ignored, cellSideM = null, towards = null, ...cellOpts } = opts
+  const {
+    cellHoles: _ignored,
+    cellSideM = null,
+    towards = null,
+    usefulS = null,
+    ...cellOpts
+  } = opts
   // a margem de cada célula vem do bloco, nunca da área inteira
   // (cellBuffersM); com a margem em metros do contorno, já vem nas células
   const buffers =
@@ -233,13 +262,33 @@ export function planArea(ring, activeCells, opts) {
       marginM > 0 || !cellHoles ? withoutZones(cell, own, opts.avoid) : { ring: cell, holes: own }
     return {
       ring: cut.ring,
-      opts: { ...cellOpts, bufferPct: 0, bufferM: buffers[i], align, align2, holes: cut.holes },
+      opts: {
+        ...cellOpts,
+        bufferPct: 0,
+        bufferM: buffers[i],
+        align,
+        align2,
+        holes: cut.holes,
+      },
     }
   })
   const plans = inputs.map((c) => generateFlightPlan(c.ring, c.opts))
-  const perCell = towards
-    ? towardsBases(plans, inputs, towards(plans), ringToPolygon(ring, holes))
-    : plans
+  const transits = towards?.(plans) ?? []
+  const whole = ringToPolygon(ring, holes)
+  const usual = plans.map((p, i) => towardsBase(p, inputs[i], transits[i] ?? null, whole))
+  const timeS = (p, i) => p.stats.flightTimeS + (transits[i]?.seconds(endsOf(p)) ?? 0)
+  const inside = usefulS > 0 && linksCanLeave(ring, holes, opts.avoid)
+  const perCell = usual.map((p, i) => {
+    if (!inside || !p || p.error) return p
+    const outM = cellLinksOutsideM(p)
+    if (outM < MIN_INSIDE_GAIN_M) return p
+    const input = { ring: inputs[i].ring, opts: { ...inputs[i].opts, insideLinks: true } }
+    const linked = generateFlightPlan(input.ring, input.opts)
+    const best = towardsBase(linked, input, transits[i] ?? null, whole)
+    // a ligação por dentro pode ser mais comprida: não faz a célula passar da bateria
+    const fits = timeS(best, i) <= Math.max(usefulS, timeS(p, i))
+    return fits && cellLinksOutsideM(best) < outM - MIN_INSIDE_GAIN_M ? best : p
+  })
   return composeCellPlans(ring, perCell, {
     photoIntervalM: opts.photoIntervalM,
     photoMode: opts.photoMode,
