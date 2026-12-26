@@ -14,7 +14,7 @@ import {
   DEFAULT_PARAMS,
   DEFAULT_TERRAIN_FOLLOW,
 } from '../mission/defaults.js'
-import { APP_VERSION, choicesToConfirm, versionBefore } from '../mission/project.js'
+import { APP_VERSION, doubtfulChoices, versionBefore } from '../mission/project.js'
 import { NO_LAYOUT } from '../mission/splitChoices.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
@@ -99,9 +99,17 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
   // a versão que gravou o projecto aberto, quando é anterior à actual (M3-U17)
   const [projectVersion, setProjectVersion] = useState(null)
   const dismissVersionNote = useCallback(() => setProjectVersion(null), [])
-  // bases à mão ou blocos desligados gravados sem a sua divisão: a confirmar
-  const [choicesNote, setChoicesNote] = useState(false)
-  const dismissChoicesNote = useCallback(() => setChoicesNote(false), [])
+  // bases à mão ou blocos desligados gravados sem a sua divisão: a confirmar.
+  // A marca (`confirm`) vai com as escolhas: sem elas (outra área, bases
+  // retiradas) não há o que confirmar, e um Ctrl+Z que as repõe repõe-na. A
+  // resposta grava-se no projecto, para reabri-lo não perguntar outra vez
+  const [choicesAnswered, setChoicesAnswered] = useState(false)
+  const dismissChoicesNote = useCallback(() => setChoicesAnswered(true), [])
+  const tilesPending = tileSel.confirm && (tileSel.disabled.size > 0 || tileSel.missing > 0)
+  const basesPending =
+    blockBaseState.confirm &&
+    (Object.keys(blockBaseState.map).length > 0 || blockBaseState.missing > 0)
+  const choicesNote = Boolean(!choicesAnswered && (tilesPending || basesPending))
   // o erro de um projecto que não abre fica no cartão 1, junto de «Abrir
   // projecto» (M3-U18); o da área continua no cartão 2
   const [projectError, setProjectError] = useState(null)
@@ -116,6 +124,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       const n = withChoiceLayouts(saved, {
         zoneRadiusM: equipment?.zoneRadiusM,
         vlosM: vlosFor(equipment, (saved.drone ?? DEFAULT_SELECTION).aircraftId),
+        equipment,
       })
       // a versão que gravou: só interessa quando é anterior à actual (ou falta)
       setProjectVersion(
@@ -123,7 +132,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
           ? { saved: n.appVersion ?? null, now: APP_VERSION }
           : null,
       )
-      setChoicesNote(choicesToConfirm(saved))
+      const doubt = doubtfulChoices(saved, n)
+      setChoicesAnswered(false)
       setMissionName(n.missionName || DEFAULT_MISSION_NAME)
       setDrone(n.drone ?? { ...DEFAULT_SELECTION })
       setModeMemory(n.modeMemory ?? null)
@@ -147,7 +157,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       setCircularConfig(n.circularConfig ?? { ...DEFAULT_CIRCULAR_CONFIG })
       setInspectPoints(n.inspectPoints ?? [])
       inspectSeqRef.current = n.nextInspectId ?? 1
-      applyProjectGeometry(n) // split, anchor, ring, células, origem e células desactivadas
+      // (n.confirmTiles: os blocos desligados ficam por confirmar)
+      applyProjectGeometry({ ...n, confirmTiles: doubt.tiles }) // split, anchor, ring, células, origem e células desactivadas
       // bases (a base única antiga abre como A) e as atribuições manuais, com a
       // disposição de blocos em que foram feitas; sem ela (projectos
       // anteriores), valem para a primeira com que o projecto reabre
@@ -155,8 +166,9 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       setBlockBaseState({
         ...(n.blockBaseLayout ?? NO_LAYOUT),
         map: n.blockBase ?? {},
-        lost: 0,
+        lost: n.blockBaseLayout?.missing ?? 0,
         seen: null,
+        confirm: doubt.manual,
       })
       setSelectedBaseId(null)
       setBaseProposal(null)
@@ -242,6 +254,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       blockBaseLayout: blockBaseState,
       disabledTiles: tileSel.disabled,
       disabledTilesLayout: tileSel,
+      confirmChoices: choicesNote,
       terrainFollow,
       modeMemory,
       gcpConfig,
@@ -272,6 +285,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       bases,
       blockBaseState,
       tileSel,
+      choicesNote,
       terrainFollow,
       modeMemory,
       gcpConfig,

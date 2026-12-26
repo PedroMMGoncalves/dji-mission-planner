@@ -8,9 +8,11 @@
  *  - Linha com «Hora fim» e bloco: o voo do plano que é o MESMO bloco — a
  *    área comum é pelo menos 98 % da área de cada um dos dois. Um bloco
  *    refeito que o voado só cobre em parte, ou que é só uma parte do voado,
- *    fica por fazer. Num voo por linhas (sem célula) contam também a
- *    direcção e o comprimento das linhas: os voos das duas grelhas da dupla
- *    grelha têm o mesmo contorno.
+ *    fica por fazer. Um voo de uma só linha não tem área: compara-se o traço.
+ *  - E a MESMA missão: a direcção e o comprimento das linhas, o espaçamento,
+ *    a altura e o sensor. A mesma área a outra altura é outro voo. O que uma
+ *    linha antiga não gravou não se compara: as células conhecem-se só pela
+ *    área e os voos por linhas pela área e pelas linhas.
  *  - Linha com «Hora fim» e só o rótulo (registos antigos): em dúvida; não
  *    conta como feito enquanto o operador não a confirmar (confirmByLabel).
  *  - Linha sem «Hora fim»: uma linha do plano, que segue o rótulo.
@@ -25,9 +27,15 @@ import { blockRing } from './baseLayout.js'
 
 /** Parte comum mínima, da área de cada um, para dois blocos serem o mesmo. */
 export const SAME_BLOCK_MIN_FRACTION = 0.98
-/** Num voo por linhas: diferença máxima da direcção (°) e do comprimento. */
+/** Diferença máxima da direcção (°) das linhas, e do comprimento e do espaçamento. */
 const SAME_BEARING_DEG = 5
 const SAME_LENGTH_FRACTION = 0.02
+/**
+ * Um voo mais estreito do que isto (m) é uma só linha, e a mesma linha não se
+ * afasta mais do que isto: metade do menor espaçamento (1 m), para nunca se
+ * tomar pela vizinha.
+ */
+const LINE_WIDTH_M = 0.5
 
 /**
  * @typedef {object} FlownBlock
@@ -35,12 +43,20 @@ const SAME_LENGTH_FRACTION = 0.02
  * @property {string} voo rótulo do voo quando se gravou
  * @property {number[][]} contorno [[lon, lat], ...], aberto
  * @property {number[][][]} [buracos]
- * @property {{rumo: number, m: number, nadir: boolean}} [linhas] num voo por
- *   linhas: a direcção (0–180°) e o comprimento delas
+ * @property {boolean} [celula] o contorno é o de uma célula, não o da rota
+ * @property {{rumo: number, m: number, nadir: boolean, rumos?: number[][]}} [linhas]
+ *   a direcção (0–180°) da linha mais comprida, o comprimento de todas e, por
+ *   direcção, [rumo, m]; as células gravadas antes não as têm
+ * @property {FlownMission} [missao] falta nos registos anteriores
+ */
+/**
+ * @typedef {{altura: number|null, espaco: number|null, sensor: string|null}} FlownMission
+ *   a altura de voo e o espaçamento das linhas (m), e o sensor
  */
 /** @typedef {{blockId: number, label: string, bloco: FlownBlock}} PlanFlight */
 
-const text = (v) => String(v ?? '').trim()
+/** Um objecto num registo estragado não é texto (e pode nem se converter). */
+const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '')
 /** O rótulo (coluna «#») de uma linha do registo, aparado. */
 export const rowLabel = (row) => text(row?.n)
 /** A «Hora fim» de uma linha, aparada: vazia, o voo não está feito. */
@@ -56,8 +72,21 @@ const isPoint = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFin
 const rounded = (ring) =>
   (ring ?? []).filter(isPoint).map((p) => [Number(p[0].toFixed(7)), Number(p[1].toFixed(7))])
 
-/** Direcção (0–180°) da linha mais comprida e o comprimento de todas (m). */
+const tenth = (v) => Math.round(v * 10) / 10
+/** O ângulo (0–90°) entre duas direcções. */
+function turnBetween(a, b) {
+  const turn = Math.abs(a - b) % 180
+  return Math.min(turn, 180 - turn)
+}
+
+/**
+ * Direcção (0–180°) da linha mais comprida, o comprimento de todas (m) e o de
+ * cada direcção: na dupla grelha de um quadrado as duas empatam, e a mais
+ * comprida podia ser ora uma ora outra.
+ */
 function linesOf(block) {
+  /** @type {number[][]} */
+  const rumos = []
   let best = 0
   let rumo = 0
   let m = 0
@@ -68,17 +97,47 @@ function linesOf(block) {
     const dx = (b[0] - a[0]) * metersPerDegLonSafe(a[1])
     const dy = (b[1] - a[1]) * M_PER_DEG_LAT
     const d = Math.hypot(dx, dy)
+    if (!(d > 0)) continue
     m += d
+    const dir = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 180
+    const same = rumos.find((g) => turnBetween(g[0], dir) <= SAME_BEARING_DEG)
+    if (same) same[1] += d
+    else rumos.push([dir, d])
     if (d <= best) continue
     best = d
-    rumo = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 180
+    rumo = dir
   }
-  return { rumo: Math.round(rumo * 10) / 10, m: Math.round(m), nadir: block?.nadirLineLocal === 0 }
+  return {
+    rumo: tenth(rumo),
+    m: Math.round(m),
+    nadir: block?.nadirLineLocal === 0,
+    rumos: rumos.map(([r, d]) => [tenth(r), Math.round(d)]),
+  }
+}
+
+/**
+ * Os blocos com a missão em que se voam, que cada um não sabe: o registo
+ * guarda-a com o bloco (flownBlock).
+ * @param {any[]|null|undefined} blocks
+ * @param {{altitudeM?: number, spacingM?: number, payloadId?: string, sensor?: any}} mission
+ *   `sensor` (resolveSensor) distingue dois sensores personalizados
+ * @returns {any[]|null}
+ */
+export function withFlownMission(blocks, { altitudeM, spacingM, payloadId, sensor }) {
+  if (!blocks) return null
+  const num = (v, k) => (Number.isFinite(v) ? Math.round(v * k) / k : null)
+  /** @type {FlownMission} */
+  const flownMission = {
+    altura: num(altitudeM, 10),
+    espaco: num(spacingM, 100),
+    sensor: payloadId === 'CUSTOM' ? `CUSTOM ${JSON.stringify(sensor)}` : (payloadId ?? null),
+  }
+  return blocks.map((b) => ({ ...b, flownMission }))
 }
 
 /**
  * O que o registo guarda de um bloco do plano.
- * @param {any} block bloco (planBlocks)
+ * @param {any} block bloco (planBlocks), com a missão (withFlownMission)
  * @param {string} label rótulo do voo
  * @returns {FlownBlock}
  */
@@ -91,7 +150,10 @@ export function flownBlock(block, label) {
     voo: label,
     contorno: isCell ? cell : rounded(blockRing(block)),
     ...(holes.length ? { buracos: holes } : {}),
-    ...(isCell ? {} : { linhas: linesOf(block) }),
+    ...(isCell ? { celula: true } : {}),
+    // uma célula sem linhas conhecidas compara-se só pela área
+    ...(isCell && !block.lines?.length ? {} : { linhas: linesOf(block) }),
+    ...(block?.flownMission ? { missao: block.flownMission } : {}),
   }
 }
 
@@ -114,35 +176,123 @@ const closed = (ring) => {
 }
 /** @type {WeakMap<object, any>} o polígono de cada bloco: calcula-se uma vez */
 const shapes = new WeakMap()
-/** O polígono de um bloco gravado, com a área e a caixa; null se não o tem. */
+/** O polígono de um bloco gravado, ou o traço de uma só linha; null se não o tem. */
 function shapeOf(bloco) {
   if (!shapes.has(bloco)) shapes.set(bloco, makeShape(bloco))
   return shapes.get(bloco)
 }
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+const isNumberOrNull = (v) => v === null || Number.isFinite(v)
+const isLines = (l) =>
+  isObject(l) &&
+  Number.isFinite(l.rumo) &&
+  Number.isFinite(l.m) &&
+  typeof l.nadir === 'boolean' &&
+  (l.rumos === undefined || (Array.isArray(l.rumos) && l.rumos.every(isPoint)))
+const isMission = (m) =>
+  isObject(m) &&
+  isNumberOrNull(m.altura) &&
+  isNumberOrNull(m.espaco) &&
+  (m.sensor === null || typeof m.sensor === 'string')
+/**
+ * O bloco tem a forma que o registo grava? Um campo pode faltar (os registos
+ * anteriores), mas não ter outra coisa: o registo lê-se a cada desenho do
+ * painel e da checklist, e uma linha estragada não os pode deitar abaixo.
+ */
+const isFlownBlock = (b) =>
+  isObject(b) &&
+  (b.id === undefined || Number.isFinite(b.id)) &&
+  Array.isArray(b.contorno) &&
+  b.contorno.every(isPoint) &&
+  (b.buracos === undefined ||
+    (Array.isArray(b.buracos) &&
+      b.buracos.every((h) => Array.isArray(h) && h.length >= 3 && h.every(isPoint)))) &&
+  (b.celula === undefined || typeof b.celula === 'boolean') &&
+  (b.linhas === undefined || isLines(b.linhas)) &&
+  (b.missao === undefined || isMission(b.missao))
+
 function makeShape(bloco) {
+  if (!isFlownBlock(bloco)) return null
   try {
-    const ring = (bloco?.contorno ?? []).filter(isPoint)
-    if (ring.length < 3) return null
+    const ring = bloco.contorno
+    const line = longestSpan(ring)
+    if (!line) return null
+    if (ring.length < 3) return { line }
     const poly = turf.polygon([ring, ...(bloco.buracos ?? [])].map(closed))
     const area = turf.area(poly)
-    return area > 0 ? { poly, area, box: turf.bbox(poly) } : null
+    // o arredondamento dá uma área mínima ao invólucro de uma só linha
+    return area < LINE_WIDTH_M * line.m ? { line } : { poly, area, box: turf.bbox(poly) }
   } catch {
     return null // um registo corrompido: não é bloco nenhum
   }
 }
 
-/** As linhas de dois voos por linhas são as mesmas (ou são os dois células)? */
+/** De `p` a `q`, em metros (na latitude de `lat`, a mesma para tudo o que se compara). */
+const metres = (p, q, lat = p[1]) => [
+  (q[0] - p[0]) * metersPerDegLonSafe(lat),
+  (q[1] - p[1]) * M_PER_DEG_LAT,
+]
+/** Os dois pontos mais afastados de um anel: os extremos de uma só linha. */
+function longestSpan(ring) {
+  let best = null
+  for (const [i, p] of ring.entries())
+    for (const q of ring.slice(i + 1)) {
+      const m = Math.hypot(...metres(p, q))
+      if (m > (best?.m ?? 0)) best = { p, q, m }
+    }
+  return best
+}
+
+const within = (a, b) => Math.abs(a - b) <= SAME_LENGTH_FRACTION * Math.max(a, b)
+
+/** O mesmo comprimento em cada direcção, com a tolerância do total. */
+function sameDirections(a, b, total) {
+  const covers = (x, y) =>
+    x.every(([rumo, m]) => {
+      const twin = y.find((g) => turnBetween(g[0], rumo) <= SAME_BEARING_DEG)
+      return Math.abs(m - (twin?.[1] ?? 0)) <= SAME_LENGTH_FRACTION * total
+    })
+  return covers(a, b) && covers(b, a)
+}
+
+/** As linhas dos dois voos são as mesmas? */
 function sameLines(a, b) {
-  if (!a || !b) return !a && !b
-  const turn = Math.abs(a.rumo - b.rumo) % 180
+  const isCell = (x) => Boolean(x.celula) || !x.linhas
+  if (isCell(a) !== isCell(b)) return false
+  const [la, lb] = [a.linhas, b.linhas]
+  if (!la || !lb) return true // uma célula gravada sem as linhas: só a área
+  if (!within(la.m, lb.m) || Boolean(la.nadir) !== Boolean(lb.nadir)) return false
+  return Array.isArray(la.rumos) && Array.isArray(lb.rumos)
+    ? sameDirections(la.rumos, lb.rumos, Math.max(la.m, lb.m))
+    : turnBetween(la.rumo, lb.rumo) <= SAME_BEARING_DEG
+}
+
+/** A mesma altura, espaçamento e sensor? O que um dos dois não sabe não conta. */
+function sameMission(a, b) {
+  const known = (k) => a?.[k] != null && b?.[k] != null
   return (
-    Math.min(turn, 180 - turn) <= SAME_BEARING_DEG &&
-    Math.abs(a.m - b.m) <= SAME_LENGTH_FRACTION * Math.max(a.m, b.m) &&
-    Boolean(a.nadir) === Boolean(b.nadir)
+    (!known('altura') || a.altura === b.altura) &&
+    (!known('espaco') || within(a.espaco, b.espaco)) &&
+    (!known('sensor') || a.sensor === b.sensor)
   )
 }
 
+/** O mesmo traço: os extremos de um sobre a linha do outro, e 98 % em comum. */
+function sameTrace(a, b) {
+  const lat = a.p[1]
+  const [ux, uy] = metres(a.p, a.q, lat).map((v) => v / a.m)
+  const ends = [b.p, b.q].map((e) => {
+    const [x, y] = metres(a.p, e, lat)
+    return { along: x * ux + y * uy, across: Math.abs(x * uy - y * ux) }
+  })
+  if (ends.some((e) => e.across > LINE_WIDTH_M)) return false
+  const [from, to] = ends.map((e) => e.along).sort((x, y) => x - y)
+  const common = Math.min(a.m, to) - Math.max(0, from)
+  return common >= SAME_BLOCK_MIN_FRACTION * Math.max(a.m, b.m)
+}
+
 function sameShape(a, b) {
+  if (a.line || b.line) return Boolean(a.line && b.line) && sameTrace(a.line, b.line)
   const min = SAME_BLOCK_MIN_FRACTION * Math.max(a.area, b.area)
   if (Math.min(a.area, b.area) < min) return false
   // a parte comum cabe na parte comum das caixas: afasta os blocos vizinhos
@@ -184,7 +334,11 @@ export function matchFlightLog(rows, flights) {
     const shape = bloco && shapeOf(bloco)
     if (!shape) continue
     const same = plan.filter(
-      (p) => p.shape && sameLines(bloco.linhas, p.f.bloco.linhas) && sameShape(shape, p.shape),
+      (p) =>
+        p.shape &&
+        sameMission(bloco.missao, p.f.bloco.missao) &&
+        sameLines(bloco, p.f.bloco) &&
+        sameShape(shape, p.shape),
     )
     // dois voos iguais em tudo: só o id os distingue
     const hit = same.length > 1 ? same.find((p) => p.f.blockId === bloco.id) : same[0]

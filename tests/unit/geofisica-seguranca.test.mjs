@@ -8,7 +8,7 @@ import { activeRoute } from '../../src/mission/activeRoute.js'
 import { returnClearance, terrainHolesAlong } from '../../src/mission/clearance.js'
 import { worstReturn, worstTransit } from '../../src/mission/transitLegs.js'
 import { routeCrossings, routeTooClose, noFlyZones } from '../../src/mission/noFly.js'
-import { enclosingRadiusM, preflightArea } from '../../src/mission/preflight.js'
+import { preflightArea } from '../../src/mission/preflight.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
@@ -178,12 +178,6 @@ describe('#139: o preflight diz o que antes calava', () => {
       (i) => i.code === 'vlos-no-base',
     )
     expect(n.params.n).toBe(lines.blocks.length)
-  })
-  it('o menor círculo é justo a 1–2 %', () => {
-    const r = enclosingRadiusM([P(0, 0), P(1000, 0), P(1000, 1000), P(0, 1000)])
-    expect(r).toBeGreaterThan(706)
-    expect(r).toBeLessThan(722)
-    expect(enclosingRadiusM([P(0, 0)])).toBe(0)
   })
   it('calibração longe da área: aviso, e bloqueio além do alcance visual', () => {
     const cal = (distanceM) =>

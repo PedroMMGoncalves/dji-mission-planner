@@ -17,7 +17,7 @@ import {
 } from '../../src/mission/defaults.js'
 import { addBattery, defaultEquipment, updateBattery } from '../../src/mission/equipment.js'
 import { normalizeProject, serializeProject } from '../../src/mission/project.js'
-import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
+import { DEFAULT_SAFETY, normalizeSafety } from '../../src/mission/safety.js'
 import { generateCircularPlan, normalizeCircularConfig } from '../../src/utils/circular.js'
 import { normalizeCorridorConfig } from '../../src/utils/corridor.js'
 import { normalizeFaceConfig } from '../../src/utils/faceMode.js'
@@ -33,7 +33,9 @@ import {
   MAX_TEMPLATES_BYTES,
   MODE_CONFIGS,
   SITE_PARAMS,
+  SITE_SAFETY,
   SITE_SPLIT,
+  TEMPLATE_SAFETY,
   TEMPLATES_KEY,
   TEMPLATES_KIND,
   TEMPLATES_VERSION,
@@ -150,6 +152,8 @@ const site = () => ({
     magCalLat: 40,
   },
   split: { ...DEFAULT_SPLIT, noFlyZones: [0, 2], noFlyMarginM: 25, tileOrientation: 7 },
+  // as alturas que os obstáculos deste local pedem
+  safety: { ...DEFAULT_SAFETY, takeOffSecurityHeightM: 60, rthHeightM: 150 },
 })
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]))
 const tpl = (name = 'Modelo', over = {}) => captureTemplate(name, config(over), DATE)
@@ -235,7 +239,13 @@ describe('o que entra num modelo e o que é do local', () => {
       )
       expect(SITE_PARAMS.filter((k) => k in x.params)).toEqual([])
       expect(SITE_SPLIT.filter((k) => k in x.split)).toEqual([])
+      expect(x.safety).toEqual({ ...DEFAULT_SAFETY, finishAction: 'autoLand' })
     }
+  })
+
+  test('cada acção de segurança está num modelo ou é do local (as alturas)', () => {
+    const all = normalizeSafety({ takeOffSecurityHeightM: 40, rthHeightM: 80 })
+    expect([...TEMPLATE_SAFETY, ...SITE_SAFETY].sort()).toEqual(Object.keys(all).sort())
   })
 })
 
@@ -256,7 +266,9 @@ describe('aplicar', () => {
       expect(next.safety).toEqual({
         ...DEFAULT_SAFETY,
         finishAction: 'autoLand',
-        rthHeightM: 80,
+        // as do local, e não os 80 m de onde o modelo se gravou
+        takeOffSecurityHeightM: 60,
+        rthHeightM: 150,
       })
       expect(next.battery).toEqual({
         aircraftId: 'M300RTK',
@@ -297,6 +309,35 @@ describe('aplicar', () => {
     expect(next.split.noFlyMarginM).toBe(25)
     expect(next).not.toHaveProperty('ring')
     expect(next).not.toHaveProperty('bases')
+  })
+
+  test('as alturas de segurança são do local: um modelo que as traga não as muda', () => {
+    const heights = { takeOffSecurityHeightM: 20, rthHeightM: 80 }
+    const old = { ...tpl(), safety: { ...config().safety, ...heights } }
+    const stored = JSON.stringify({ kind: TEMPLATES_KIND, version: 1, templates: [old] })
+    const reads = [
+      templatesFromJson(stored).templates[0],
+      loadTemplates(memory({ [TEMPLATES_KEY]: stored })).templates[0],
+      tpl(),
+    ]
+    for (const read of reads) {
+      expect(SITE_SAFETY.filter((k) => k in read.safety)).toEqual([])
+      expect(applyTemplate(read, site(), equipment).safety).toEqual({
+        ...site().safety,
+        finishAction: 'autoLand',
+      })
+      // automáticas neste local, continuam automáticas
+      const auto = { ...site(), safety: { ...DEFAULT_SAFETY } }
+      expect(applyTemplate(read, auto, equipment).safety).toEqual({
+        ...DEFAULT_SAFETY,
+        finishAction: 'autoLand',
+      })
+    }
+    // nem as de um modelo que não passou pela leitura
+    expect(applyTemplate(old, site(), equipment).safety).toMatchObject({
+      takeOffSecurityHeightM: 60,
+      rthHeightM: 150,
+    })
   })
 
   test('o resultado grava-se e relê-se num projecto tal e qual', () => {
@@ -824,7 +865,7 @@ describe('Face, Órbita, Corredor e Circular', () => {
     expect(pick(next.config, keys)).toEqual(pick(MODE_VALUES[mode], keys))
     expect(pick(next.config, local)).toEqual(pick(now.config, local))
     expect(next.drone).toEqual(config().drone)
-    expect(next.safety).toEqual(config().safety)
+    expect(next.safety).toEqual({ ...now.safety, finishAction: 'autoLand' })
     expect(next.battery.batteryId).toBe('TB65')
     for (const k of ['params', 'split', 'terrainFollow']) expect(next).not.toHaveProperty(k)
     expect(now).toEqual(modeSite(mode))

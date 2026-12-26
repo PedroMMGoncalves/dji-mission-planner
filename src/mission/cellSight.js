@@ -7,20 +7,81 @@
 import { CONTROL_MIN_M, CONTROL_PAD_M } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { convexHull } from './baseLayout.js'
-import { enclosingRadius } from './takeoffZones.js'
+import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M, enclosingRadius } from './takeoffZones.js'
 
 /** Folga numérica (m). */
 const EPS_M = 1e-3
 /** Um vértice a menos disto do contorno da área está nele (m). */
 const ON_EDGE_M = 0.5
+/** Uma zona de descolagem mais pequena do que isto (m) não se propõe. */
+const MIN_ZONE_RADIUS_M = 10
 /** A margem à volta de um vértice: um octógono por fora do círculo. */
 const AROUND = Array.from({ length: 8 }, (_, k) => {
   const a = (k * Math.PI) / 4
   return [Math.cos(a), Math.sin(a)].map((x) => x / Math.cos(Math.PI / 8))
 })
 
+/** O raio (m) do menor círculo que contém os pontos, pelo invólucro: o mesmo, mais depressa. */
+const radiusOf = (points) => enclosingRadius(convexHull(points))
+
+/**
+ * Os voos que não cabem no alcance visual, tal como ficaram: a medida da divisão
+ * (flightRadiusFor), sem o mínimo a que ela ainda corta. O cartão da divisão e
+ * o preflight dizem-no com a mesma conta.
+ * @param {Array<{id?: number, waypoints: number[][]}>|null|undefined} flights
+ * @param {{vlosM?: number|null, zoneRadiusM?: number}} equipment
+ * @returns {{n: number, total: number, index: number, worstM: number, allowedM: number}|null}
+ *   quantos, o pior deles (`index` e o seu raio) e o raio que podia ter; null se
+ *   cabem todos ou não há alcance conhecido
+ */
+export function flightsOutOfSight(flights, { vlosM = null, zoneRadiusM = DEFAULT_ZONE_RADIUS_M }) {
+  if (!flights?.length || !(vlosM > 0)) return null
+  const allowedM = Math.max(0, vlosM - zoneRadiusM)
+  const out = { n: 0, total: flights.length, index: 0, worstM: 0, allowedM }
+  flights.forEach((f, index) => {
+    if (!f.waypoints?.length) return
+    const m = radiusOf(f.waypoints)
+    // (1 m de folga: a mensagem é ao metro)
+    if (m <= allowedM + 1) return
+    out.n += 1
+    if (m > out.worstM) Object.assign(out, { index, worstM: m })
+  })
+  return out.n > 0 ? out : null
+}
+
+/**
+ * O remédio é uma zona de descolagem menor? É-o quando o alcance se gasta quase
+ * todo na zona, e a divisão já não corta tão curto (MIN_FLIGHT_RADIUS_M), desde
+ * que os voos caibam com uma zona que ainda sirva. Senão não chega, e há que
+ * dividir a área ou cortar as linhas.
+ * @param {{worstM: number, allowedM: number}} out flightsOutOfSight
+ * @param {number} vlosM
+ * @returns {number|null} o raio (m) a que a zona tem de descer; null se não é o remédio
+ */
+export function zoneRemedyM({ worstM, allowedM }, vlosM) {
+  const zoneM = Math.floor(vlosM - worstM)
+  return allowedM < MIN_FLIGHT_RADIUS_M && zoneM >= MIN_ZONE_RADIUS_M ? zoneM : null
+}
+
+/**
+ * O mesmo para o cartão da divisão, com o que o causa: a zona de descolagem gasta
+ * o alcance quase todo; as linhas inteiras; o limite de células; ou outra coisa
+ * (as células do operador, o contorno de uma zona a não sobrevoar).
+ * @param {Array<{waypoints: number[][]}>|null|undefined} flights
+ * @param {{vlosM?: number|null, zoneRadiusM?: number, mode: string, grid?: boolean,
+ *   short?: boolean}} o `grid`: as células da âncora; `short`: o da divisão (cellDivision)
+ */
+export function splitOutOfSight(flights, { mode, grid = false, short = false, ...equipment }) {
+  const out = flightsOutOfSight(flights, equipment)
+  if (!out) return null
+  const whole = !grid && (mode === 'lines' || mode === 'area')
+  const cause = whole ? 'lines' : short && !grid ? 'cells' : 'other'
+  const zoneM = zoneRemedyM(out, equipment.vlosM ?? 0)
+  return { ...out, zoneM, cause: zoneM != null ? 'zone' : cause }
+}
+
 /** Distância (m) de um ponto a um anel, os dois em metros. */
-function distToRing(p, ring) {
+export function distToRing(p, ring) {
   const [x, y] = p
   let d = Infinity
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -133,7 +194,7 @@ export function cellSight({
         for (const [dx, dy] of beyond)
           flown.push([p[0] + (mx * margin + dx) / kx, p[1] + (my * margin + dy) / M_PER_DEG_LAT])
     }
-    return enclosingRadius(convexHull(flown))
+    return radiusOf(flown)
   }
   const most = Math.max(o, across) + 1.1 * margin
   const fits = (points) => {

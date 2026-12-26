@@ -256,6 +256,14 @@ export default {
     pt: 'Sem cota de referência: nem a base nem a rota estão sobre o relevo carregado. Carregue relevo que cubra a base ou a rota.',
     en: 'No reference elevation: neither the base nor the route lies on the loaded terrain. Load terrain that covers the base or the route.',
   },
+  'co.terrain.err.no-plan': {
+    pt: 'Sem plano: não há faixas para seguir o terreno.',
+    en: 'No plan: there are no lines to follow the terrain with.',
+  },
+  'co.terrain.err.terrain-failed': {
+    pt: 'Falha no seguimento do terreno.',
+    en: 'Terrain following failed.',
+  },
   'co.plan.length': { pt: 'Comprimento do eixo', en: 'Centreline length' },
   'co.plan.passesValue': { pt: '{n} a {s} m', en: '{n} at {s} m' },
   'co.plan.width': { pt: 'Largura coberta', en: 'Covered width' },

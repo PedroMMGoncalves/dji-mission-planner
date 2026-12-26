@@ -92,7 +92,20 @@ export async function abrirSessao({ terrain = null } = {}) {
       lineAngle: params.angle,
       zoneRadiusM: hw.equipment.zoneRadiusM,
       batteryMin: hw.batteryMin,
-      passes: 1,
+      // o mesmo que App.jsx passa
+      passes: params.crosshatch ? (params.includeNadir ? 3 : 2) : 1,
+      overshootM: Math.max(0, params.overshoot || 0),
+      tieLine: Boolean(params.tieLine),
+      bufferPct: Math.max(0, params.bufferPct || 0),
+      tieEveryM: params.tieEveryM ?? null,
+      bufferM: params.bufferM > 0 ? params.bufferM : null,
+      stopEveryM:
+        params.waypointStops === 'all' &&
+        sensor.type === 'camera' &&
+        params.triggerMode === 'waypoint' &&
+        areaParams.interval > 0
+          ? areaParams.interval
+          : 0,
       lineChangeS: time.lineChangeS,
       fixedS: time.overheadS,
       vlosM: hw.vlosM,

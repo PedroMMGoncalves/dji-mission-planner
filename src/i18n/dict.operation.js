@@ -120,8 +120,8 @@ export default {
   },
   'day.leftOne': { pt: 'falta 1 voo e 1 conjunto', en: '1 flight and 1 set to go' },
   'day.logNote': {
-    pt: 'Feito é o voo com a «Hora fim» no registo de voos da checklist de campo: o mesmo registo, aqui e lá. A marca é do bloco voado e segue-o se o rótulo do voo mudar.',
-    en: 'A flight is done when it has an “End time” in the field checklist’s flight log: the same log, here and there. The mark belongs to the block flown and follows it if the flight label changes.',
+    pt: 'Feito é o voo com a «Hora fim» no registo de voos da checklist de campo: o mesmo registo, aqui e lá. A marca é do bloco voado e segue-o se o rótulo do voo mudar; com outras linhas, outra altura ou outro sensor, o voo volta a ficar por fazer.',
+    en: 'A flight is done when it has an “End time” in the field checklist’s flight log: the same log, here and there. The mark belongs to the block flown and follows it if the flight label changes; with other lines, another height or another sensor, the flight is to be flown again.',
   },
   // os registos feitos que não contam para o plano actual (#191)
   'day.logUnmatched': {
@@ -129,8 +129,8 @@ export default {
     en: '{n} flown records match no flight in the plan.',
   },
   'day.logUnmatchedNote': {
-    pt: 'Na checklist: {list}. O bloco voado foi desligado ou a divisão mudou. Os registos ficam guardados; os voos do plano sem registo ficam por fazer.',
-    en: 'In the checklist: {list}. The block flown was switched off or the split changed. The records are kept; flights in the plan without a record are still to fly.',
+    pt: 'Na checklist: {list}. O bloco voado foi desligado, a divisão mudou, ou a missão já não é a que se voou (linhas, altura ou sensor). Os registos ficam guardados; os voos do plano sem registo ficam por fazer.',
+    en: 'In the checklist: {list}. The block flown was switched off, the split changed, or the mission is no longer the one flown (lines, height or sensor). The records are kept; flights in the plan without a record are still to fly.',
   },
   'day.logUnmatchedOne': {
     pt: '1 registo feito não corresponde a nenhum voo do plano.',
@@ -150,8 +150,8 @@ export default {
   },
   'day.logConfirm': { pt: 'Confirmar pelos rótulos', en: 'Confirm by label' },
   'day.logConfirmTitle': {
-    pt: 'Confirmar pelos rótulos: dá por feitos os voos do plano com esses rótulos. Só se a divisão e as bases não mudaram desde que se voaram',
-    en: 'Confirm by label: marks the flights in the plan with those labels as done. Only if the split and the bases have not changed since they were flown',
+    pt: 'Confirmar pelos rótulos: dá por feitos os voos do plano com esses rótulos. Só se a divisão, as bases, as linhas, a altura e o sensor não mudaram desde que se voaram',
+    en: 'Confirm by label: marks the flights in the plan with those labels as done. Only if the split, the bases, the lines, the height and the sensor have not changed since they were flown',
   },
   'day.legendBlock': { pt: 'no bloco', en: 'in the block' },
   'day.legendTransit': { pt: 'deslocação (ida e volta)', en: 'transit (there and back)' },

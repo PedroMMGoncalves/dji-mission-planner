@@ -11,16 +11,23 @@
  * passar de disposição em disposição somava o erro de cada passagem. Só uma
  * escolha nova muda a disposição guardada.
  *
- * `key` null: escolhas de um projecto sem disposição gravada; valem para a
- * primeira que aparecer. Lógica pura.
+ * `key` null: escolhas de um projecto sem disposição gravada. Valem para a
+ * primeira que aparecer, ou, com `by`, para a que a divisão desse modo tinha
+ * quando se gravou (withChoiceLayouts); essas gravam-se com o projecto até então.
+ * `confirm`: as escolhas vieram de um projecto que não dizia a que blocos se
+ * referem, e o operador ainda as tem de confirmar. Lógica pura.
  */
-import { carryDisabled, carryOverCells, sameArea, shiftCell } from './cellCarryOver.js'
+import { carryDisabled, carryOverCells, ringAreaM2, sameArea, shiftCell } from './cellCarryOver.js'
 
 /**
  * @typedef {object} ChoiceLayout
  * @property {string|null} key a disposição (blockLayoutKey)
  * @property {Array<import('./cellCarryOver.js').Cell>|null} cells
  * @property {number[][]|null} ring o contorno da área
+ * @property {Record<string, ChoiceLayout>} [by] sem `key`: as células de então em
+ *   cada modo em que a escolha pode ter sido feita ('tiles', 'battery')
+ * @property {number} [missing] o que se escolheu em blocos que essa disposição não
+ *   tem (dropUnknown): m² desligados, ou o número de bases à mão
  */
 
 /** @typedef {{backM2: number, takenM2: number}} OffGap */
@@ -33,6 +40,55 @@ export const NO_LAYOUT = Object.freeze({
 })
 
 /**
+ * As escolhas sem as dos blocos que a disposição não tem (um número a mais num
+ * ficheiro): essas não se referem a nada, e o que falta diz-se com o resto do que
+ * não passou. De uma célula que não existe não se sabe a área: conta a média das outras.
+ * @template {{cells: any[]|null, disabled?: Set<number>, map?: Record<string, string>,
+ *   lost?: number, missing?: number}} T
+ * @param {T} st
+ * @returns {T & {lost?: number, missing?: number}}
+ */
+export function dropUnknown(st) {
+  if (!st.cells?.length) return st
+  const have = new Set(st.cells.map((c) => String(c.id)))
+  if (st.disabled) {
+    const disabled = new Set([...st.disabled].filter((i) => have.has(String(i))))
+    const n = st.disabled.size - disabled.size
+    if (n === 0) return st
+    const meanM2 = st.cells.reduce((s, c) => s + ringAreaM2(c.ring), 0) / st.cells.length
+    return { ...st, disabled, missing: (st.missing ?? 0) + n * meanM2 }
+  }
+  const all = Object.entries(st.map ?? {})
+  const kept = all.filter(([id]) => have.has(id))
+  const n = all.length - kept.length
+  if (n === 0) return st
+  return {
+    ...st,
+    map: Object.fromEntries(kept),
+    lost: (st.lost ?? 0) + n,
+    missing: (st.missing ?? 0) + n,
+  }
+}
+
+/**
+ * As escolhas sem disposição, na primeira divisão que aparece: a que esse modo
+ * tinha quando se gravaram, se se soube refazer, e senão a de agora.
+ * @template {ChoiceLayout} T
+ * @param {T} st sem `key`
+ * @param {string} mode o modo da divisão (split.mode)
+ * @param {ChoiceLayout} now
+ * @returns {T}
+ */
+export function adoptLayout(st, mode, now) {
+  const { by, ...rest } = st
+  const { key, cells, ring } = by?.[mode] ?? now
+  const adopted = /** @type {T} */ ({ ...rest, key, cells, ring })
+  // num corte por linhas ficam: antes de o relevo chegar há voos a menos (manualFor
+  // conta as que faltam)
+  return mode === 'tiles' || mode === 'battery' ? dropUnknown(adopted) : adopted
+}
+
+/**
  * A disposição guardada a acompanhar a área, que se edita passo a passo: o
  * contorno passa a ser o de agora e, com a área deslocada inteira, as células
  * vão com ela. As células não se refazem. Devolve a mesma se não há nada a
@@ -43,6 +99,14 @@ export const NO_LAYOUT = Object.freeze({
  * @returns {T|null}
  */
 export function followArea(layout, ring) {
+  if (layout.key === null && layout.by && ring) {
+    // ainda por escolher: seguem a área todas as que podem vir a valer
+    const from = Object.entries(layout.by)
+    const to = from.map(([mode, l]) => [mode, followArea(l, ring)])
+    if (to.every(([, l], i) => l === from[i][1])) return layout
+    const kept = to.filter(([, l]) => l)
+    return kept.length ? { ...layout, by: Object.fromEntries(kept) } : null
+  }
   if (layout.key === null || !ring || layout.ring === ring) return layout
   const area = sameArea(layout.ring, ring)
   if (!area.same) return null
@@ -63,7 +127,12 @@ export function followArea(layout, ring) {
  * @returns {{map: Record<string, string>, lost: number}}
  */
 export function manualFor(st, now) {
-  if (st.key === null || st.key === now.key) return { map: st.map ?? {}, lost: st.lost ?? 0 }
+  if (st.key === null) return { map: st.map ?? {}, lost: st.lost ?? 0 }
+  if (st.key === now.key) {
+    const map = st.map ?? {}
+    const { lost } = dropUnknown({ cells: st.cells, map, lost: st.lost ?? 0 })
+    return { map, lost: st.seen === now.key ? 0 : lost }
+  }
   if (!now.key) return { map: {}, lost: st.lost ?? 0 }
   const res = carryOverCells({
     oldRing: st.ring,
@@ -72,7 +141,7 @@ export function manualFor(st, now) {
     newCells: now.cells,
     manual: st.map,
   })
-  return { map: res.manual, lost: st.seen === now.key ? 0 : res.lost }
+  return { map: res.manual, lost: st.seen === now.key ? 0 : res.lost + (st.missing ?? 0) }
 }
 
 /**
@@ -86,7 +155,11 @@ export function manualFor(st, now) {
  */
 export function disabledFor(st, now) {
   if (!now.key) return { disabled: st.disabled, gap: null }
-  if (st.key === null || st.key === now.key) return { disabled: st.disabled, gap: st.gap ?? null }
+  const missing = st.missing ?? 0
+  if (st.key === null || st.key === now.key) {
+    const gap = st.gap ?? (missing > 0 ? { backM2: missing, takenM2: 0 } : null)
+    return { disabled: st.disabled, gap }
+  }
   const { disabled, backM2, takenM2, whole } = carryDisabled({
     oldRing: st.ring,
     newRing: now.ring,
@@ -94,7 +167,27 @@ export function disabledFor(st, now) {
     newCells: now.cells,
     disabled: st.disabled,
   })
-  return { disabled, gap: whole || st.seen === now.key ? null : { backM2, takenM2 } }
+  const quiet = (whole && !missing) || st.seen === now.key
+  return { disabled, gap: quiet ? null : { backM2: backM2 + missing, takenM2 } }
+}
+
+/**
+ * O que da escolha das células não passou para a divisão nova, em ha, como o
+ * cartão da divisão o diz. Quem decide se há o que dizer é `disabledFor`: aqui
+ * uma área pequena ganha uma casa decimal, em vez de se calar.
+ * @param {OffGap} gap
+ * @returns {{back: string, taken: string, kind: 'both'|'back'|'taken'}}
+ */
+export function gapText({ backM2, takenM2 }) {
+  // (menos de 50 m² só se diz se não houver mais nada)
+  const least = Math.min(50, Math.max(backM2, takenM2))
+  const [b, k] = [backM2 >= least, takenM2 >= least]
+  const ha = (m2) => (m2 >= 500 ? (m2 / 1e4).toFixed(1) : Math.max(0.01, m2 / 1e4).toFixed(2))
+  return {
+    back: b ? ha(backM2) : '0.0',
+    taken: k ? ha(takenM2) : '0.0',
+    kind: b && k ? 'both' : b ? 'back' : 'taken',
+  }
 }
 
 /**
@@ -115,16 +208,22 @@ export function cellSplitError({ gridCells = null, mosaic = null, cells = null }
 
 /**
  * A disposição a gravar com as escolhas: a chave, o contorno e só as células
- * escolhidas (`ids`). undefined sem escolhas, ou com escolhas que ainda não
- * têm disposição.
+ * escolhidas (`ids`). Por escolher ainda (`by`), as de cada modo: os parâmetros
+ * podem mudar antes de se lá voltar, e com outros já não se refaziam. undefined
+ * sem escolhas, ou com escolhas de que não se sabe a disposição.
  * @param {ChoiceLayout|null|undefined} layout
  * @param {Iterable<string|number>} ids
  */
 export function layoutToSave(layout, ids) {
   const want = new Set([...ids].map(String))
+  if (layout && layout.key === null && layout.by) {
+    const by = Object.entries(layout.by).map(([m, l]) => [m, layoutToSave(l, ids)])
+    const known = by.filter(([, l]) => l)
+    return known.length ? { by: Object.fromEntries(known) } : undefined
+  }
   if (!layout?.key || !layout.ring || !layout.cells || want.size === 0) return undefined
   const cells = layout.cells.filter((c) => want.has(String(c.id)))
-  if (cells.length < want.size) return undefined
+  if (cells.length === 0) return undefined
   return {
     key: layout.key,
     ring: layout.ring,

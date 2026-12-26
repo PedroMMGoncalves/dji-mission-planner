@@ -172,6 +172,7 @@ export function useMissionTemplates({
       {
         custom: hw.custom,
         payloadTuning: hw.payloadTuning,
+        safety,
         params: rawParams,
         split,
         config: own?.config,
@@ -203,7 +204,7 @@ export function useMissionTemplates({
         setParams((p) => ({ ...p, ...before }))
         setTerrainFollow(terrainFollow)
       }
-      setSafety(safety)
+      setSafety((s) => ({ ...s, ...pickKeys(safety, Object.keys(tpl.safety)) }))
       // desfeito a partir de outro modo, volta-se a este com o que ele tinha
       setModeMemory(modeMemory)
       showMode(mode)

@@ -30,6 +30,7 @@ export function preflightFor(missionMode, s) {
     refBase,
     zones,
     vlosM,
+    zoneRadiusM,
     speed,
     batteryMin,
     reservePct,
@@ -112,6 +113,7 @@ export function preflightFor(missionMode, s) {
           ? { label: refBase.label, zone: zones[refBase.id] }
           : null,
       vlosM,
+      zoneRadiusM,
       speed,
       batteryMin,
       reservePct,

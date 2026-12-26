@@ -116,14 +116,18 @@ describe('«Linhas» com relevo', () => {
     }
   })
 
-  test('um projecto sem a disposicao gravada abre como antes: adopta a primeira', async () => {
+  test('um projecto sem a disposicao gravada adopta a primeira, e pede para as confirmar', async () => {
     const { s, mudar } = await comLinhasAtribuidas()
-    const { blockBaseLayout, ...antigo } = s.gravado()
+    const { blockBaseLayout, confirmChoices, ...antigo } = s.gravado()
+    expect(confirmChoices).toBe(false)
     expect(blockBaseLayout.cells.map((c) => c.id)).toEqual(mudar)
     await s.fechar()
     const r = await abrir(antigo)
     const primeira = r.area.layoutKey
     expect(r.area.blockBase).toEqual(antigo.blockBase)
+    // os voos de entao nao se refazem: podem nao ser estes
+    expect(r.project.choicesNote).toBe(true)
+    expect(s.project.choicesNote).toBe(false)
     await r.setTerrain(relevo)
     expect(r.basesState.blockBaseState.key).toBe(primeira)
   })
@@ -319,6 +323,11 @@ describe('o ficheiro', () => {
       expect(n.blockBase, que).toEqual({ 1: 'b' })
       expect([...n.disabledTiles], que).toEqual([3])
     }
+    // com ela, vai-se tambem a resposta do operador: pergunta-se outra vez
+    const respondido = { ...cheio, confirmChoices: false }
+    expect(normalizeProject(respondido).confirmChoices).toBe(false)
+    const mau = { ...boa, key: '' }
+    expect(normalizeProject({ ...respondido, blockBaseLayout: mau }).confirmChoices).toBeUndefined()
     // um voo de uma so linha tem por contorno um segmento
     const linha = { ...boa, cells: [{ id: 1, ring: [em(0, 0), em(900, 0)] }] }
     expect(normalizeProject({ ...cheio, blockBaseLayout: linha }).blockBaseLayout).toEqual(linha)

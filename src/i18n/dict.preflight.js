@@ -303,8 +303,12 @@ export default {
     en: 'A return to base midway through flight {flight} (signal loss or low battery) would pass {m} m above ground, from {lat}, {lon}, with a return height of {rth} m. With {need} m it stays above 15 m.',
   },
   'preflight.vlos-no-base': {
-    pt: '{n} de {total} voos não se vêem inteiros de nenhum ponto de descolagem: no voo {flight}, mesmo do centro, há pontos a {m} m (alcance visual de {vlos} m). Divida a área em blocos mais curtos ou marque bases.',
-    en: '{n} of {total} flights cannot be seen whole from any take-off point: in flight {flight}, even from its centre, some points are {m} m away (visual range {vlos} m). Split the area into shorter blocks or mark bases.',
+    pt: '{n} de {total} voos não cabem no alcance visual: no voo {flight}, mesmo do centro, há pontos a {m} m, e podiam estar a {r} m (alcance de {vlos} m menos a zona de descolagem de {zone} m). Divida em «Bateria» ou «Quadrícula» («Blocos» na Geofísica), que cortam as linhas; se já está dividida assim, reparta a área por vários projectos.',
+    en: '{n} of {total} flights do not fit within visual range: in flight {flight}, even from its centre, some points are {m} m away, and they could be {r} m away ({vlos} m of range minus the {zone} m take-off zone). Split by “Battery” or “Tiles” (“Blocks” in Geophysics), which cut the lines; if it is already split that way, divide the area into several projects.',
+  },
+  'preflight.vlos-zone-short': {
+    pt: 'Com {vlos} m de alcance visual e uma zona de descolagem de {zone} m, um voo só podia ir a {r} m do seu centro, e a divisão não corta abaixo de {min} m. {n} de {total} voos passam disso (o voo {flight} vai a {m} m) e não se vêem inteiros de toda a zona. Reduza o raio da zona para {need} m ou menos na «Configuração».',
+    en: 'With {vlos} m of visual range and a {zone} m take-off zone, a flight could only reach {r} m from its centre, and the split does not cut below {min} m. {n} of {total} flights go beyond that (flight {flight} reaches {m} m) and cannot be seen whole from all of the zone. Reduce the zone radius to {need} m or less in “Settings”.',
   },
   'preflight.base-zone-partial': {
     pt: 'A zona da base {base} tem {n} pontos sem relevo: a cota mínima e o desnível só contam a parte com dados. Carregue relevo que cubra a zona inteira.',

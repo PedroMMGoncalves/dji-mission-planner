@@ -372,7 +372,11 @@ para o lado do meio da área: o sentido depende só da régua global, por
 isso as duas células que partilham a aresta desviam-no para o mesmo lado e
 o troço fica numa só; onde a aresta é o limite da área (contorno côncavo,
 buraco) e o lado do meio fica fora dela, a célula voa o outro lado, só nos
-troços em que o lado do meio não é área (#118). O intervalo semi-aberto
+troços em que o lado do meio não é área (#118). As duas filas ficam a 1,2 m;
+quando a banda do bordo de cima ou de baixo chega a do meio a menos de 1 m da
+outra, a de fora fica só com o que a do meio não voa (eram duas linhas a 0,48 m,
+com waypoints repetidos, que bloqueiam a exportação). Uma fiada de amarração que
+comece onde a última linha acaba começa 1 m mais dentro. O intervalo semi-aberto
 que antes fazia esta atribuição perdia a faixa do bordo superior da área
 e, em células em L ou com rumo diferente do das células, deixava troços
 sem dono ou voados duas vezes. Uma
@@ -668,11 +672,23 @@ inteiro do pior ponto da zona.
 - *Fusão das tiras.* Só se funde se o conjunto couber na bateria (ou em
   `1,25 · L²`) e em `R`. Antes olhava só à área: em 1200 × 25 m, todos os
   quadrados são tiras, e fundiam-se num voo de 1192 m com o M3E (500 m).
-- *Lado.* Se uma célula não couber, o lado baixa pelo que falta (`√2` vezes o
-  excesso, no mínimo 10 m) e o mosaico refaz-se, até 50 m. Vale também para o
-  lado escrito à mão, e o cartão da divisão diz que lado ficou e porquê. Se
-  com o lado menor houver células a mais (400), fica a divisão anterior e o
-  preflight avisa.
+- *Lado.* Se uma célula não couber, fica o maior lado, à dezena e até 50 m, com
+  que todas cabem, têm plano e não passam de 400. Vale também para o lado escrito
+  à mão, e o cartão da divisão diz que lado ficou e porquê. Experimentam-se
+  lados cada um 10 % abaixo do anterior, os mesmos seja qual for o pedido,
+  saltando os que de certeza não cabem (um disco livre dentro da área garante
+  uma célula com um quadrado inteiro desse lado); entre o primeiro que serve e o
+  anterior (ou até mais um quarto, com 24 células ou menos) fica o maior que
+  serve, à dezena. O lado baixava por passos de `√2` vezes o excesso, sem voltar
+  atrás, que com margem saltavam por cima do que servia: 1500 × 1500 m com 250 m
+  de alcance e 20 % de margem davam 180 m e 86 voos a quem pedisse 1000 m, e 100
+  m e 238 voos a quem pedisse 800. Agora dão 180 m e 86 voos nos dois.
+- *Área grande demais.* Se nenhum lado couber antes das 400 células, fica um
+  perto do mais pequeno que esse limite deixa e que tenha plano, ou o pedido se
+  nenhum tiver, e o cartão e o preflight dizem quantos voos não cabem, por quanto,
+  e que a área se reparta por vários projectos. 9 × 9 km com 1000 m e 20 % de
+  margem ficava com voos de 807 m de raio para 400 m, sem aviso no cartão; fica com
+  490 m e 395 m.
 - *Medida.* `cellSight` (`src/mission/cellSight.js`) soma ao contorno da
   célula o que a rota passa dele (prolongamento, margem, linhas
   perpendiculares), por excesso. A fusão usa esta conta; o lado só baixa se o
@@ -685,8 +701,21 @@ inteiro do pior ponto da zona.
   (`cellWithMargin`), e a que não couber mede-se com o plano; se passar do tempo
   útil, o lado baixa 10 m de cada vez.
 
-Fora do critério ficam a grelha da âncora (as células são as do operador) e os
-desvios às zonas a não sobrevoar.
+- *Linhas inteiras.* «Linhas» e «Área» não cortam pelo tamanho, só avisam.
+  Experimentou-se acabar aí o voo na linha em que deixa de caber: com linhas quase
+  do comprimento de `2R` os voos ficam com uma a três linhas (1760 × 1500 m com o R3
+  e 1000 m de alcance: de 10 para 30 voos, para tirar 3 m de excesso; no
+  magnetómetro, sem linhas de controlo). As divisões que cortam as linhas fazem a
+  mesma área em poucos voos à vista, e é para elas que o aviso manda.
+- *O que não cabe diz-se (`flightsOutOfSight`).* O cartão da divisão e o
+  preflight medem os voos tal como ficaram contra `alcance − raio da zona`, sem
+  o mínimo de 150 m a que a divisão ainda corta. Com 200 m de alcance e 100 m de
+  zona só se vê até 100 m do centro do voo: o aviso diz a que raio a zona tem de
+  descer, se isso chegar e ficar em 10 m ou mais (`zoneRemedyM`); senão, manda
+  dividir.
+
+Fora do critério ficam a grelha da âncora (as células são as do operador; o
+cartão avisa das que não cabem) e os desvios às zonas a não sobrevoar.
 
 Blocos rectangulares por bateria (`src/mission/batteryBlocks.js`, #174). Os
 quadrados iguais sobram a meio, porque a área quase nunca é múltipla do
@@ -774,6 +803,33 @@ referem (até à 1.6.0), guardou só os números das células, e estes são os d
 divisão de então: ao abrir calcula-se essa divisão, sem o corte pelo alcance
 visual (`withChoiceLayouts`, `src/mission/planFromProject.js`), e as escolhas
 passam dela para as células de agora por sobreposição.
+
+Essa divisão faz-se com as contas da versão que gravou
+(`src/mission/squaresLegacy.js`): o «Lado máx.» valia tal e qual, e os 500 m de
+omissão mandavam em qualquer aeronave (hoje, sem `maxSideAuto`, vale o alcance
+visual); a margem em % era a de cada bloco na 1.6.0, a da área inteira na 1.5.0, e
+antes não contava, nem o prolongamento nem a fiada. Contra a aplicação de cada
+versão, corrida à parte em projectos ao acaso, as células saem iguais em 231 de
+231 (1.6.0) e em 225 de 225 (1.5.0). Até à 1.4.2 o grau media outra coisa em
+metros e os quadrados saem alguns metros ao lado. Quando não é certo que sejam as
+mesmas (`choicesInDoubt`: ficheiros sem versão ou sem `split.mosaic`, a margem na
+1.5.0, que mudou a meio dela, a bateria com o magnetómetro) ou quando uma escolha
+tem um número que a divisão não tem, pede-se ao operador que confirme, também num
+ficheiro gravado na «Quadrícula» ou na «Bateria».
+
+Gravado noutra divisão («Linhas», «Nenhuma»), um ficheiro assim não diz se as
+células se desligaram na «Quadrícula» ou na «Bateria». Guardam-se as células
+das duas, com os parâmetros do ficheiro (os do lado que tinha essa divisão, se
+se gravou na Geofísica), e valem as do modo a que o operador voltar primeiro
+(`adoptLayout`); até lá os quadrados (`split.mosaic` 2) mantêm-se. As bases à
+mão são então dos voos dessa divisão, cujo corte mudou e não se refaz: num
+rectângulo de 2500 × 2000 m por «Linhas» eram 14 voos e são 17, e em «Blocos»
+36 e são 33. Valem para os voos com o mesmo número, e o cartão da missão pede
+ao operador que as confirme (`choicesToConfirm`), como nos blocos rectangulares
+por bateria. A resposta grava-se no projecto (`confirmChoices`: true por
+confirmar, false respondido) e não se deduz outra vez ao reabrir. O pedido
+acompanha as escolhas: sem elas (outra área, bases retiradas) cala-se, e um
+Ctrl+Z que as repõe repõe-no.
 
 Ids dos blocos: o da célula no mosaico (`índice + 1`), estável ao
 desactivar outras células (a «célula N» do mapa e do preflight). Os
@@ -942,9 +998,12 @@ regra:
    | somadas, metade | 2367 | 1581 |
    | somadas, dois terços | 3631 | 680 |
 
-   O que não passa inteiro, a mais de 1 % da área desligada, diz-se no cartão
+   O que não passa inteiro, a mais de 1 % da mais pequena das células em causa
+   (`OFF_WHOLE_TOL`), diz-se no cartão
    4 nos dois sentidos («{x} ha voltam a ser voados e {y} ha deixam de o
-   ser»), até o operador o dispensar, mexer numa célula ou o mosaico mudar.
+   ser»), até o operador o dispensar, mexer numa célula ou o mosaico mudar. A
+   tolerância era de 1 % do total desligado: com 179 de 180 células de 200 m
+   desligadas, passar a 260 m voltava a voar duas (4,45 ha) sem o dizer.
 4. As atribuições manuais que nenhuma célula nova herdou contam-se, e o
    cartão 5 (Bases e segurança) diz «N atribuições manuais não passaram para o novo
    mosaico» até o operador o dispensar ou o mosaico mudar de novo.
@@ -988,10 +1047,14 @@ como estavam. Um Ctrl+Z repõe as escolhas com a sua disposição.
 O projecto grava as escolhas dessa disposição (`blockBase`,
 `disabledTiles`), e não as calculadas para a divisão de agora, com a
 disposição ao lado (`blockBaseLayout`, `disabledTilesLayout`: a chave, o
-contorno e só as células com escolhas). Um projecto anterior, sem estes
-campos, ou com eles estragados (falta a chave, o contorno, uma das células, ou
-há coordenadas que não são números) abre como antes: os números valem para a
-primeira disposição que aparecer. `planFromProject.js` faz a mesma passagem.
+contorno e só as células com escolhas). Enquanto não se sabe em qual das duas
+divisões em células se fizeram (§4), grava-se a de cada uma (`by`): refeitas ao
+reabrir, com os parâmetros entretanto mudados, já não eram as mesmas. Um número que
+a disposição não tem sai das escolhas, e as outras ficam (`dropUnknown`); conta no
+aviso do que não passou, um bloco pela área média dos outros. Um projecto
+anterior, sem estes campos, ou com eles estragados (falta a chave ou o contorno,
+não há nenhuma das células escolhidas, ou há coordenadas que não são números) abre com a disposição de então, quando se
+refaz, ou com a primeira que aparecer, a confirmar pelo operador (§4). `planFromProject.js` faz a mesma passagem.
 Em 80 áreas por linhas com relevo, uma atribuição gravada e reaberta ficava no
 seu voo em 56, passava para o vizinho em 18 e perdia-se em 6; agora fica nas
 80.
@@ -2430,24 +2493,34 @@ rótulo de um voo (A-1) muda quando se desliga um bloco, se muda uma base ou
 se refaz a divisão. Uma linha com «Hora fim» guarda por isso o campo
 `bloco`, que não aparece na tabela nem na impressão mas vai na gravação e no
 JSON exportado: o id, o rótulo de então (`voo`), o contorno e os buracos da
-célula ou, num voo por linhas, o invólucro da rota com a direcção e o
-comprimento das linhas. Um voo do plano está feito quando uma linha com hora
-é do mesmo bloco:
+célula ou, num voo por linhas, o invólucro da rota; o comprimento das linhas
+em cada direcção; e a missão (`missao`: a altura, o espaçamento e o sensor,
+que `withFlownMission` junta aos blocos). Um voo do plano está feito quando
+uma linha com hora é do mesmo bloco, voado com a mesma missão:
 
 1. A área comum é pelo menos 98 % da área de cada um dos dois. Um bloco
    refeito que o voado só cobre em parte, ou que é só parte do voado, fica
-   por fazer; dois blocos voados não se somam. Num voo por linhas, a
-   direcção (±5°), o comprimento total (±2 %) e ser ou não a grelha nadir
-   têm de coincidir. Dois voos iguais em tudo distinguem-se pelo id; sem
-   ele, nenhum fica feito. Uma área movida leva os blocos para outro sítio:
-   ficam por fazer.
-2. Uma linha só com o rótulo (registos antigos) não conta como feita até o
+   por fazer; dois blocos voados não se somam. Um voo de uma só linha
+   (invólucro com menos de 0,5 m de largura) não tem área: os extremos ficam
+   a menos de 0,5 m da linha voada, com 98 % do comprimento em comum. Dois
+   voos iguais em tudo distinguem-se pelo id; sem ele, nenhum fica feito.
+   Uma área movida leva os blocos para outro sítio: ficam por fazer.
+2. A direcção das linhas (±5°), o comprimento delas (±2 %), no total e em
+   cada direcção, ser ou não a grelha nadir, o espaçamento (±2 %), a altura
+   (a 0,1 m) e o sensor têm de coincidir: mudar a altura, a sobreposição
+   lateral ou o sensor, ou ligar a dupla grelha, deixa os voos por fazer, e
+   repor o que estava volta a dá-los por feitos. Uma linha gravada antes
+   desta regra não tem esses dados, e o que falta não se compara: uma célula
+   reconhece-se só pela área, um voo por linhas pela área e pelas linhas. A
+   velocidade, a sobreposição frontal, a inclinação da câmara e o seguimento
+   de terreno não contam.
+3. Uma linha só com o rótulo (registos antigos) não conta como feita até o
    operador a confirmar no painel do dia («Confirmar pelos rótulos»), que lhe
    grava o bloco do voo com esse rótulo.
-3. Escrita na checklist, a «Hora fim» grava o bloco do voo que tem o rótulo
+4. Escrita na checklist, a «Hora fim» grava o bloco do voo que tem o rótulo
    da linha nesse momento; corrigi-la não muda o bloco, e mudar o rótulo de
    uma linha feita passa-a para o voo desse rótulo.
-4. Uma linha sem hora é uma linha do plano e segue o rótulo. Uma linha feita
+5. Uma linha sem hora é uma linha do plano e segue o rótulo. Uma linha feita
    de outro bloco com o mesmo rótulo fica como está: «Marcar feito» e
    «Importar blocos do plano» juntam outra para o voo de agora.
 
@@ -2544,7 +2617,12 @@ de cada voo nem a sobreposição. Verificações novas:
   aeronave e a de regresso. Aviso, porque só acontece se algo falhar, com a
   altura de regresso que deixa 15 m de folga.
 - `vlos-no-base`: sem base, voos em que o menor círculo que contém a rota
-  passa do alcance visual (`enclosingRadiusM`). Aviso.
+  passa do alcance visual menos o raio da zona de descolagem, a medida com que
+  a divisão corta (`flightsOutOfSight`, 1 m de folga). Aviso. Era o alcance
+  inteiro mais 1 %: com 500 m e uma zona de 100 m, um voo de 400 a 505 m de raio
+  passava calado.
+- `vlos-zone-short`: o mesmo, quando o alcance menos a zona fica abaixo dos
+  150 m a que a divisão deixa de cortar e uma zona menor chega. Aviso.
 - `nofly-near`: rota a menos da distância pedida de uma zona a não
   sobrevoar, sem a cruzar (`routeTooClose`). Aviso.
 - `mag-cal-far`: ponto de calibração a mais de 500 m da área (aviso) ou
@@ -2954,11 +3032,11 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 | Trânsito de um voo por linhas sem bases | (d(primeiro, último) + 2·raio) / v (base junto do voo) | lineFlights.js |
 | Folga do corte por linhas com o relevo | 1 s (arredondamento das alturas na cota de cada base) | lineFlights.js |
 | Trânsito de dimensionamento do quadrado | (2·raio + (1+√2)·L) / v (base num canto) | baseLayout.js |
-| Célula no alcance visual: raio do voo / passo do lado / lado mínimo | ≤ VLOS − raio da zona (mín. 150 m) / √2·excesso, ≥ 10 m / 50 m | takeoffZones.js, cellDivision.js |
+| Célula no alcance visual: raio do voo / passo do lado / lado mínimo | ≤ VLOS − raio da zona (mín. 150 m) / 10 m / 50 m | takeoffZones.js, cellDivision.js |
 | Mosaico: tira / deslocamentos / fusão no mosaico manual | fillFrac < 0,25 / 4×4 (2×2 > 150, 1×1 > 600 células) / ≤ 1,25·L² | squareMosaic.js |
 | Blocos por bateria: limites candidatos / partes / desempate / voltas | 12 por tecto (≤ 90 na malha) / ≤ 10 reentrâncias, 1,5·10⁵ linhas percorridas / 0,5 % do tempo útil / 3 (até 8 sem solução) | batteryBlocks.js |
 | Mosaico antigo → novo: célula desactivada | ≥ 50 % da área nas células antigas desactivadas | mosaicLegacy.js |
-| Registo de voos: o mesmo bloco | ≥ 98 % da área de cada um em comum; por linhas, ±5° e ±2 % do comprimento | flownBlock.js |
+| Registo de voos: o mesmo bloco | ≥ 98 % da área de cada um em comum (uma só linha: 98 % do comprimento, a menos de 0,5 m); linhas a ±5° e ±2 % do comprimento e do espaçamento; a mesma altura e o mesmo sensor | flownBlock.js |
 | Mosaico refeito: base herdada / célula desactivada / mesma área / área movida | uma antiga ≥ 50 % da nova / desactivadas somadas ≥ 2/3 da nova / ≥ 50 % da menor em comum / translação ±1 m | cellCarryOver.js |
 | Proposta de bases: sítio utilizável | zona ≥ 50 % do raio pedido, com relevo (`SITE_MIN_ZONE_FRAC`) | baseSites.js |
 | Proposta de bases: bloco aceita o sítio | rádio livre em ≥ 95 % dos pontos (`SITE_RADIO_OK_FRAC`) | baseSites.js |

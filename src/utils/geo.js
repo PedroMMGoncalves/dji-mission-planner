@@ -1040,11 +1040,14 @@ function joinTouching(segments, overshootM, lengthM) {
  * @param {number[]|undefined} p o fim da linha anterior
  * @param {number[][]} seg pela ordem de voo
  * @param {number} overshootM
+ * @param {number} [minM] o comprimento útil mínimo; 0 numa fiada de amarração,
+ *   que assim nunca passa do contorno
  */
-function startAwayFrom(p, seg, overshootM) {
+function startAwayFrom(p, seg, overshootM, minM = CONTROL_MIN_M) {
   if (!p || shortDistM(p, seg[0]) >= SAME_POINT_M) return seg
   const len = shortDistM(seg[0], seg[1])
-  const by = len - 2 * overshootM >= CONTROL_MIN_M + 1 ? 1 / len : -1 / len
+  const inwards = !(minM > 0) || len - 2 * overshootM >= minM + 1
+  const by = inwards ? Math.min(1, len / 2) / len : -1 / len
   const [[x0, y0], [x1, y1]] = seg
   return [[x0 + (x1 - x0) * by, y0 + (y1 - y0) * by], seg[1]]
 }
@@ -1463,6 +1466,8 @@ function sweepArea(ring, options) {
   let ys
   // por fila, o filtro dos troços (só nas filas desviadas para o lado de fora)
   let rowKeep = null
+  // e a outra fila da mesma linha, do lado do meio
+  let rowTwin = null
   /** As linhas que faltam entre as da grelha: a altura e o filtro dos troços.
    * @type {Array<{y: number, clip: (xa: number, xb: number) => number[][]}>} */
   let between = []
@@ -1493,7 +1498,7 @@ function sweepArea(ring, options) {
     const kMin = Math.ceil((minY - tolDeg - align.yRef) / align.latStep)
     const kMax = Math.floor((maxY + tolDeg - align.yRef) / align.latStep)
     const within = (y) => y > minY && y < maxY
-    /** As filas de uma linha da régua nesta célula: [y, filtro dos troços]. */
+    /** As filas de uma linha da régua nesta célula: [y, filtro dos troços, a do lado do meio]. */
     const rowsAt = (yk) => {
       if (!edgeYs.some((v) => Math.abs(v - yk) <= tolDeg)) return within(yk) ? [[yk, null]] : []
       const inside = []
@@ -1509,6 +1514,7 @@ function sweepArea(ring, options) {
             taken ??= insideIntervals(align.area, yA)
             return subtractIntervals([xa, xb], taken)
           },
+          inside[0] ?? null,
         ])
       }
       return inside
@@ -1519,6 +1525,7 @@ function sweepArea(ring, options) {
     ).flatMap(rowsAt)
     inside.sort((a, b) => a[0] - b[0])
     rowKeep = inside.map((r) => r[1])
+    rowTwin = inside.map((r) => (r[2] ? inside.indexOf(r[2]) : -1))
     between = (align.extra ?? []).flatMap((g) =>
       rowsAt(g.y).map(([y, keep]) => ({
         y,
@@ -1631,6 +1638,19 @@ function sweepArea(ring, options) {
     .map((y, i) => rowAt(y, between[i].clip))
     .filter(([, segs]) => segs.length > 0)
   let grid = nudgeAway(ys, vertexYs).map((y, i) => rowAt(y, rowKeep?.[i] ?? null))
+  // As duas filas da mesma linha, uma de cada lado de uma aresta, ficam a 1,2 m;
+  // a banda de cima (3b) chegava a encostar a do meio à outra, e o mesmo troço
+  // voava-se duas vezes, com extremos a menos de meio metro. A de fora fica só
+  // com o que a do meio não voa, a 1 m dela
+  const aside = 1 / metersPerDegLon((minY + maxY) / 2)
+  grid.forEach((row, i) => {
+    const twin = grid[rowTwin?.[i] ?? -1]
+    if (!twin || Math.abs(twin[0] - row[0]) * M_PER_DEG_LAT >= 1) return
+    const flown = twin[1].map(([a, b]) => [a - aside, b + aside])
+    row[1] = row[1]
+      .flatMap((seg) => subtractIntervals(seg, flown))
+      .filter(([a, b]) => b - a >= MIN_SEGMENT_M * aside)
+  })
   // a linha ao bordo de uma célula sem nenhuma da régua só faz falta se ela não
   // tiver outra
   if (extras.length && onlyFallback) grid = []
@@ -2012,23 +2032,25 @@ function routePlan(sweep, route, options) {
       if (Math.abs(last[0] - cols[cols.length - 1].x) < Math.abs(last[0] - cols[0].x))
         columns.reverse()
       let down = Math.abs(last[1] - maxY) < Math.abs(last[1] - minY)
-      const add = (ext) =>
-        serpentine.push(
-          tieEveryM > 0
-            ? startAwayFrom(serpentine[serpentine.length - 1]?.[1], ext, overshootM)
-            : ext,
-        )
+      // O extremo pode calhar onde acaba a última linha (a fiada passa a meio da
+      // célula, e uma linha cortada por uma zona também pode acabar aí). O troço
+      // útil começa com ele: sem prolongamento, são o mesmo waypoint
+      const add = (ext, core) => {
+        const end = serpentine[serpentine.length - 1]?.[1]
+        const seg = startAwayFrom(end, ext, overshootM, tieEveryM > 0 ? CONTROL_MIN_M : 0)
+        const dy = seg[0][1] - ext[0][1]
+        serpentine.push(seg)
+        cores.push(dy === 0 ? core : [[core[0][0], core[0][1] + dy], core[1]])
+      }
       for (const tieSegs of columns) {
         if (tieSegs.length === 0) continue
         if (down) {
           ;[...tieSegs].reverse().forEach((s) => {
-            add([s.ext[1], s.ext[0]])
-            cores.push([s.core[1], s.core[0]])
+            add([s.ext[1], s.ext[0]], [s.core[1], s.core[0]])
           })
         } else {
           tieSegs.forEach((s) => {
-            add(s.ext)
-            cores.push(s.core)
+            add(s.ext, s.core)
           })
         }
         down = !down

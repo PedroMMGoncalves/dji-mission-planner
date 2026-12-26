@@ -7,6 +7,7 @@ import * as turf from '@turf/turf'
 import {
   CARRY_MIN_FRACTION,
   OFF_MIN_FRACTION,
+  OFF_WHOLE_TOL,
   SAME_AREA_MIN_FRACTION,
   areaShift,
   carryDisabled,
@@ -14,6 +15,7 @@ import {
   matchCells,
   sameArea,
 } from '../../src/mission/cellCarryOver.js'
+import { gapText } from '../../src/mission/splitChoices.js'
 import { buildSquareMosaic } from '../../src/mission/squareMosaic.js'
 import { ringToPolygon } from '../../src/utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
@@ -297,6 +299,76 @@ describe('células desactivadas: somadas, e dito o que não passou (#193)', () =
     expect([...passar(quase, grid(2, 500), [9]).disabled]).toEqual([1])
   })
 
+  test('dois terços certos desligam; uma unha abaixo, não', () => {
+    // uma antiga de 500 m de largo debaixo de uma nova de 500 x 600 m
+    const nova = [{ id: 1, ring: [em(0, 0), em(500, 0), em(500, 600), em(0, 600)] }]
+    const velha = (h) => [{ id: 9, ring: [em(0, 0), em(500, 0), em(500, h), em(0, h)] }]
+    expect(passar(velha(400), nova, [9]).disabled.size).toBe(1)
+    expect(passar(velha(399.9), nova, [9]).disabled.size).toBe(0)
+    expect(passar(velha(400.1), nova, [9]).disabled.size).toBe(1)
+  })
+
+  test('o que conta como inteiro é 1 % de uma célula, e não do total', () => {
+    expect(OFF_WHOLE_TOL).toBe(0.01)
+    // todas desligadas menos a faixa de cima, que cresce dy: 1000 x dy a mais
+    const faixas = (dy) => [
+      { id: 1, ring: [em(0, 0), em(1000, 0), em(1000, 500 + dy), em(0, 500 + dy)] },
+      { id: 2, ring: [em(0, 500 + dy), em(1000, 500 + dy), em(1000, 1000), em(0, 1000)] },
+    ]
+    expect(passar(faixas(0), faixas(4.9), [1])).toMatchObject({ whole: true })
+    expect(passar(faixas(0), faixas(5.2), [1])).toMatchObject({ whole: false })
+    expect(passar(faixas(0), faixas(-4.9), [1])).toMatchObject({ whole: true })
+    expect(passar(faixas(0), faixas(-5.2), [1])).toMatchObject({ whole: false })
+  })
+
+  test('179 de 180 desligadas e outro lado: as que voltam a ser voadas dizem-se', () => {
+    const ring = [em(0, 0), em(3000, 0), em(3000, 2400), em(0, 2400)]
+    const cells = (sideM) =>
+      buildSquareMosaic(ring, { sideM, orientationDeg: 0 }).cells.map((c, i) => ({
+        id: i,
+        ring: c.ring,
+      }))
+    const oldCells = cells(200)
+    expect(oldCells).toHaveLength(180)
+    const casos = []
+    for (let ligada = 0; ligada < 180; ligada += 5) {
+      const newCells = cells(260)
+      const r = carryDisabled({
+        oldRing: ring,
+        newRing: ring,
+        oldCells,
+        newCells,
+        disabled: oldCells.filter((c) => c.id !== ligada).map((c) => c.id),
+      })
+      casos.push([newCells.length - r.disabled.size, r.backM2])
+      if (r.backM2 > 500 || r.takenM2 > 500) expect(r.whole).toBe(false)
+    }
+    // tudo cabia em 1 % do total desligado (7,2 ha), a regra de antes: calava-se
+    const religadas = casos.filter(([n]) => n > 0).map(([, m2]) => m2 / 1e4)
+    expect(religadas.length).toBeGreaterThan(10)
+    expect(Math.max(...religadas)).toBeGreaterThan(4)
+    expect(Math.max(...religadas)).toBeLessThan((179 * 4) / 100)
+  })
+
+  test('gapText: uma célula pequena inteira nunca se cala', () => {
+    expect(gapText({ backM2: 44500, takenM2: 0 })).toEqual({
+      back: '4.5',
+      taken: '0.0',
+      kind: 'back',
+    })
+    expect(gapText({ backM2: 400, takenM2: 20000 })).toEqual({
+      back: '0.04',
+      taken: '2.0',
+      kind: 'both',
+    })
+    expect(gapText({ backM2: 3, takenM2: 20000 }).kind).toBe('taken')
+    expect(gapText({ backM2: 0, takenM2: 12 })).toEqual({
+      back: '0.0',
+      taken: '0.01',
+      kind: 'taken',
+    })
+  })
+
   test('blocos mais pequenos, ou a área movida: passa inteira', () => {
     const r = passar(grid(2, 500), grid(4, 250), [2])
     expect([...r.disabled]).toEqual([3, 4, 7, 8])
@@ -348,7 +420,10 @@ describe('células desactivadas: somadas, e dito o que não passou (#193)', () =
       const newCells = cells(lado, ang)
       const args = { oldRing: ring, newRing: ring, oldCells, newCells, disabled: off }
       const { disabled } = carryDisabled(args)
-      const um = matchCells(oldCells, newCells, { only: new Set(off.map(String)) })
+      const um = matchCells(
+        oldCells.filter((c) => off.includes(c.id)),
+        newCells,
+      )
       for (const c of newCells) {
         const A = turf.area(poly(c.ring))
         let f = 0

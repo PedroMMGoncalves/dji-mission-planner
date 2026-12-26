@@ -1,5 +1,8 @@
 // Cartão 4 do painel da área: divisão em voos (o modo, a bateria, os blocos e a tabela dos voos).
+import { useMemo } from 'react'
 import { rangeText } from '../../i18n/format.js'
+import { splitOutOfSight } from '../../mission/cellSight.js'
+import { MIN_FLIGHT_RADIUS_M } from '../../mission/takeoffZones.js'
 import { batteryLabel } from '../../mission/equipment.js'
 import { SelectChevron, selectInput } from '../Cards.jsx'
 import { IconGear } from '../Icons.jsx'
@@ -110,6 +113,19 @@ export default function SplitCard({
   blockMinutes,
   setAllFlights,
 }) {
+  // os voos que, com esta divisão, não se vêem inteiros
+  const vlosM = hw.vlosM
+  const out = useMemo(
+    () =>
+      splitOutOfSight(blocks, {
+        vlosM,
+        zoneRadiusM,
+        mode: split.mode,
+        grid: Boolean(gridActive),
+        short: geom.sideShort,
+      }),
+    [blocks, vlosM, zoneRadiusM, split.mode, gridActive, geom.sideShort],
+  )
   return (
     <Section
       n={4}
@@ -329,7 +345,9 @@ export default function SplitCard({
                 {blockSizes && ` ${t('cp.split.rectSides')}`}
                 {t(
                   !blockSizes && geom.sideCut
-                    ? 'cp.split.sideInSight'
+                    ? out
+                      ? 'cp.split.sideShort'
+                      : 'cp.split.sideInSight'
                     : !blockSizes && maxSideM != null && tileSide >= maxSideM
                       ? 'cp.split.sideCapped'
                       : 'cp.split.batteryUse',
@@ -354,6 +372,22 @@ export default function SplitCard({
           )}
           {tilesError === 'too-many-cells' && <Notice>{t('cp.split.tooManyCellsBattery')}</Notice>}
         </>
+      )}
+      {out && (
+        <Notice testId="split-out-of-sight">
+          <p data-out={out.n} data-cause={out.cause}>
+            {t('cp.split.outOfSight', {
+              n: out.n,
+              total: out.total,
+              m: Math.round(out.worstM),
+              r: Math.round(out.allowedM),
+            })}{' '}
+            {t(`cp.split.outOfSight.${out.cause}`, {
+              min: MIN_FLIGHT_RADIUS_M,
+              zone: out.zoneM,
+            })}
+          </p>
+        </Notice>
       )}
       {!gridActive && cellGap && (
         <Notice testId="cells-carry-gap">

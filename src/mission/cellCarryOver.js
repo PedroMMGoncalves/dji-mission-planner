@@ -48,7 +48,11 @@ export const CARRY_MIN_FRACTION = 0.5
  * ida ao campo; com dois terços desliga menos 40 % (METODOS §4.2).
  */
 export const OFF_MIN_FRACTION = 2 / 3
-/** O que passa até esta fracção das desactivadas conta como inteiro. */
+/**
+ * O que muda de estado até esta fracção da célula mais pequena conta como nada.
+ * Da célula e não do total: com 179 de 180 desactivadas, 1 % do total eram duas
+ * células que voltavam a ser voadas sem se dizer.
+ */
 export const OFF_WHOLE_TOL = 0.01
 /** Fracção da menor das duas áreas em comum para ser «a mesma área». */
 export const SAME_AREA_MIN_FRACTION = 0.5
@@ -121,6 +125,12 @@ function shoelace(pts) {
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++)
     s += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1])
   return Math.abs(s) / 2
+}
+
+/** Área (m²) de um contorno [lon, lat]. */
+export function ringAreaM2(ring) {
+  const r = openRing(ring)
+  return r.length < 3 ? 0 : shoelace(r.map(localFrame(r[0][1])))
 }
 
 /** Sinal da área (positivo = anti-horário). */
@@ -471,7 +481,8 @@ function matchLines(olds, news, shift) {
  * As células novas que ficam desactivadas (regra 3) e a área que muda de
  * estado: `backM2`, desactivada antes e que volta a ser voada; `takenM2`,
  * voada antes (ou área nova) e que deixa de o ser. `whole`: a escolha passou
- * inteira, a menos de OFF_WHOLE_TOL da área desactivada.
+ * inteira, a menos de OFF_WHOLE_TOL da célula mais pequena das que contam (as
+ * desactivadas antes e as novas por cima delas).
  * @param {object} args
  * @param {number[][]|null} args.oldRing contorno da área do mosaico antigo
  * @param {number[][]|null} args.newRing contorno da área do mosaico novo
@@ -487,26 +498,35 @@ export function carryDisabled({ oldRing, newRing, oldCells, newCells, disabled }
   if (olds.length === 0 || !newCells?.length) return out
   // noutra área nada passa, e o que as duas têm em comum volta a ser voado
   const { same, shift } = sameArea(oldRing, newRing)
-  const cover = coverOf(olds, newCells, shift)
+  const { cover, minOldM2 } = coverOf(olds, newCells, shift)
+  let cellM2 = minOldM2
   for (const { cell, areaM2, coveredM2 } of cover) {
     if (same && coveredM2 >= (OFF_MIN_FRACTION - 1e-9) * areaM2) {
       out.disabled.add(cell.id)
       out.takenM2 += areaM2 - coveredM2
     } else out.backM2 += coveredM2
+    // (as que só se tocam numa aresta não contam)
+    if (coveredM2 > OFF_WHOLE_TOL * areaM2) cellM2 = Math.min(cellM2, areaM2)
   }
-  const total = cover.reduce((s, c) => s + c.coveredM2, 0)
-  out.whole = Math.max(out.backM2, out.takenM2) <= OFF_WHOLE_TOL * total
+  out.whole = cover.length === 0 || Math.max(out.backM2, out.takenM2) <= OFF_WHOLE_TOL * cellM2
   return out
 }
 
-/** Quanto de cada célula nova está debaixo das antigas, todas somadas. */
+/**
+ * Quanto de cada célula nova está debaixo das antigas, todas somadas, e a área
+ * da mais pequena das antigas (Infinity sem nenhuma).
+ */
 function coverOf(oldCells, newCells, shift) {
   const olds = oldCells
     .map((c) => shiftRing(openRing(c.ring), shift))
     .filter((r) => r.length >= 3)
     .map((ring) => ({ ring, bbox: bboxOf(ring) }))
-  if (olds.length === 0) return []
+  if (olds.length === 0) return { cover: [], minOldM2: Infinity }
   const frame = localFrame(olds[0].ring[0][1])
+  const minOldM2 = olds.reduce((m, o) => {
+    const a = shoelace(o.ring.map(frame))
+    return a > 0 ? Math.min(m, a) : m
+  }, Infinity)
   const out = []
   for (const cell of newCells) {
     const ring = openRing(cell?.ring)
@@ -517,7 +537,7 @@ function coverOf(oldCells, newCells, shift) {
     for (const o of olds) if (bboxesMeet(bbox, o.bbox)) coveredM2 += overlapM2(ring, o.ring, frame)
     out.push({ cell, areaM2, coveredM2: Math.min(areaM2, coveredM2) })
   }
-  return out
+  return { cover: out, minOldM2 }
 }
 
 /**

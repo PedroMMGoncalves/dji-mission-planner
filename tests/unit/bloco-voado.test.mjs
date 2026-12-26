@@ -66,6 +66,8 @@ const feitos = (rows, p) => {
 }
 const rotulo = (p, id) => p.flights.find((f) => f.blockId === id)?.label
 const crescente = (a, b) => a - b
+const naOrigem = ([lon, lat]) => Math.abs(lon - LON) < 1e-6 && Math.abs(lat - LAT) < 1e-6
+const feito = (f, fim = '10:00') => ({ n: f.label, fim, bloco: f.bloco })
 
 describe('o feito segue o bloco quando os voos se renumeram', () => {
   const antes = planoDe(projecto)
@@ -102,12 +104,34 @@ describe('o feito segue o bloco quando os voos se renumeram', () => {
     expect(matchFlightLog(registo, p.flights).unmatched).toEqual([])
   })
 
-  test('outra área e outra divisão: feito só o que é o mesmo bloco, o resto no aviso', () => {
+  test('outra área: feito só o que é o mesmo bloco, o resto no aviso', () => {
+    // numa grelha de lado fixo, cortar um canto da área só muda a célula dele
+    const grelha = { ...projecto, split: { ...DEFAULT_SPLIT, mode: 'tiles' } }
+    const a = planoDe(grelha)
+    const canto = a.flights.find((f) => f.bloco.contorno.some((p) => naOrigem(p)))
+    const outros = a.flights.filter((f) => f !== canto).slice(0, 2)
+    const rows = [canto, ...outros].map((f) => feito(f))
+    expect(feitos(rows, a)).toHaveLength(3)
+    const cortada = [
+      [120, 0],
+      [2400, 0],
+      [2400, 1600],
+      [0, 1600],
+      [0, 120],
+    ].map(ll)
+    const p = planoDe({ ...grelha, ring: cortada })
+    const m = matchFlightLog(rows, p.flights)
+    expect(m.unmatched).toEqual([rows[0]])
+    expect([...m.flightOf.keys()]).toEqual(rows.slice(1))
+    for (const [r, f] of m.flightOf) expect(f.bloco.contorno).toEqual(r.bloco.contorno)
+    expect(m.done.size).toBe(2)
+  })
+
+  test('outra divisão: nenhum bloco é o mesmo, e ficam todos no aviso', () => {
     const p = planoDe({ ...projecto, ring: rect(-400, 0, 2400, 1600) })
     const m = matchFlightLog(registo, p.flights)
-    expect(m.flightOf.size + m.unmatched.length).toBe(3)
-    expect(m.done.size).toBe(m.flightOf.size)
-    expect(m.unmatched.length).toBeGreaterThan(0)
+    expect(m.done.size).toBe(0)
+    expect(m.unmatched).toHaveLength(3)
   })
 })
 
@@ -120,7 +144,6 @@ const B = celula(2, 400, 0, 800, 400)
 const C = celula(3, 800, 0, 1200, 400)
 const plano = voos([A, B, C], ['A-1', 'A-2', 'A-3'])
 const linhas = (p) => p.map((f) => ({ n: f.label, area: '10.0', previsto: '10', duracao: '' }))
-const feito = (f, fim = '10:00') => ({ n: f.label, fim, bloco: f.bloco })
 
 describe('o mesmo bloco', () => {
   const novo = (...blocks) => voos(blocks, ['Z-1', 'Z-2', 'Z-3'])
