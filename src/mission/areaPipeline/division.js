@@ -55,10 +55,7 @@ export const tileOrientationFor = (split, lineAngleDeg) =>
  *   gridCells: number[][][]|null, noFly: NoFlyPlan,
  *   split: ReturnType<typeof cellSplit>, orientationDeg: number,
  *   options: import('./options.js').DivisionOptions, batteryMin: number, reservePct: number,
- *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null,
- *   photoMode?: string}} o `photoMode`: o modo de foto do plano, também sem paragem em cada
- *   foto (planFromProject.js; o painel não o dá, para não refazer as células). As
- *   células são as mesmas; nos tempos delas (`timesS`) muda o arredondamento
+ *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null}} o
  * @returns {ReturnType<typeof cellDivision>|null}
  */
 export function areaCells({
@@ -75,7 +72,6 @@ export function areaCells({
   maxSideM,
   zoneRadiusM,
   flightRadiusM,
-  photoMode = options.planOpts.photoMode,
 }) {
   if (!planRing || !valid || gridCells) return null
   if (split.mode !== 'tiles' && split.mode !== 'battery') return null
@@ -90,7 +86,7 @@ export function areaCells({
     maxSideM,
     zoneRadiusM,
     flightRadiusM,
-    planOpts: { ...planOpts, photoMode, ...noFlyOptions(noFly) },
+    planOpts: { ...planOpts, ...noFlyOptions(noFly) },
   })
 }
 

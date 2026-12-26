@@ -6,6 +6,23 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (o painel e o motor sem interface dão o mesmo, #240)
+
+- **Uma área inválida diz-se como erro do plano.** Com o contorno a cruzar-se, ou
+  com menos de três vértices, o cartão 2 e o preflight mostram «Contorno
+  inválido», com o que fazer; o preflight dizia só que não havia plano. A
+  desenhar não aparece.
+- **Câmara ou LiDAR em «Blocos» com seguimento de terreno: o corte conta as
+  subidas.** O painel não oferece esta divisão a esses sensores; só chega por um
+  ficheiro de projecto. Havia voos acima do tempo útil da bateria.
+- **Um relevo que falha ao ler um ponto da rota dá o erro do seguimento de
+  terreno**, em vez de valer como ponto sem dados.
+- Motor sem interface: um relevo sem cota de referência ou que falha dá um erro
+  com nome em `terrainResult` e em `terrainError`, em vez de nulo ou de uma
+  excepção; seguir o terreno sem relevo dá `terrain-not-loaded`, e o relatório
+  planeado/medido escreve-o. Devolve também o comprimento dos blocos da câmara e
+  do LiDAR.
+
 ### Alterado (projectos de versões anteriores, #222)
 
 - **Um projecto antigo abre com a divisão de agora.** A divisão da versão que o

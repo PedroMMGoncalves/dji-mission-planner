@@ -158,6 +158,7 @@ describe('preflightAction', () => {
     expect(lugar('face', 'standoff-corner')).toBe('fachada-2')
     expect(lugar('orbit', 'invalid-levels')).toBe('orbita-3')
     expect(lugar('area', 'too-many-lines')).toBe('voo')
+    expect(lugar('area', 'invalid-ring')).toBe('area')
   })
 
   test('segurança: a caixa onde está a altura de regresso abre-se em todos os separadores', () => {

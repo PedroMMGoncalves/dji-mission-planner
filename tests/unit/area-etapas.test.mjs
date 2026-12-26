@@ -1,7 +1,7 @@
 /**
  * As etapas da missão de área (src/mission/areaPipeline), que o painel e
- * planFromProject.js partilham (#219): o que cada caminho pede de seu num relevo
- * estragado, e o que o preflight lê do plano, dos voos e do sensor.
+ * planFromProject.js partilham (#219, #240): o que dá um relevo estragado, quando
+ * o corte conta o relevo, e o que o preflight lê do plano, dos voos e do sensor.
  */
 import { describe, expect, it } from 'vitest'
 import {
@@ -20,6 +20,7 @@ import {
 } from '../../src/mission/areaPipeline/preflightInput.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { terrainFollowOptions } from '../../src/mission/terrainFollow.js'
+import { withSafeElevation } from '../../src/utils/terrain.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 
 const P = (x, y) => [-8 + x / metersPerDegLon(38), 38 + y / M_PER_DEG_LAT]
@@ -80,7 +81,6 @@ describe('um relevo estragado', () => {
   const route = {
     on: true,
     splitMode: 'lines',
-    lineChangeS: null,
     active: null,
     terrain: broken,
     plan: planOk,
@@ -98,37 +98,36 @@ describe('um relevo estragado', () => {
     reliefRoute: null,
   }
 
-  it('no painel dá um código de erro; no motor lança', () => {
-    expect(areaReliefRoute(route)).toBeNull()
-    expect(() => areaReliefRoute({ ...route, onError: 'throw' })).toThrow('relevo estragado')
-    expect(areaTerrainHeights(heights)).toEqual({
-      error: 'terrain-failed',
-      detail: 'relevo estragado',
+  it('dá sempre um código de erro, também com a leitura protegida do painel', () => {
+    const failed = { error: 'terrain-failed', detail: 'relevo estragado' }
+    for (const terrain of [broken, withSafeElevation(broken)]) {
+      expect(areaReliefRoute({ ...route, terrain })).toBeNull()
+      expect(areaTerrainHeights({ ...heights, terrain })).toEqual(failed)
+      // sem cota de referência, é a leitura que falha e não a falta de dados
+      expect(areaTerrainHeights({ ...heights, terrain, reference: null })).toEqual(failed)
+    }
+    const empty = { elevationAt: () => null }
+    expect(areaTerrainHeights({ ...heights, terrain: empty, reference: null })).toEqual({
+      error: 'ref-outside-terrain',
     })
-    expect(() => areaTerrainHeights({ ...heights, onError: 'throw' })).toThrow('relevo estragado')
   })
 
-  it('a rota antes do corte é só das linhas, salvo se se pedir', () => {
-    const cells = { ...route, terrain: hills, splitMode: 'tiles' }
-    expect(areaReliefRoute(cells)).toBeNull()
-    expect(areaReliefRoute({ ...cells, everyDivision: true })).toEqual(
-      areaReliefRoute({ ...route, terrain: hills }),
-    )
+  it('a rota antes do corte é só das linhas e dos «Blocos»', () => {
+    for (const splitMode of ['none', 'area', 'tiles', 'battery'])
+      expect(areaReliefRoute({ ...route, terrain: hills, splitMode })).toBeNull()
     expect(areaReliefRoute({ ...route, terrain: hills })).not.toBeNull()
     expect(areaReliefRoute({ ...route, terrain: hills, on: false })).toBeNull()
     expect(areaTerrainHeights({ ...heights, on: false })).toBeNull()
   })
 
-  it('no magnetómetro também a dos «Blocos», e o tempo de cada voo mede-se (#228)', () => {
-    const strips = { ...route, terrain: hills, splitMode: 'blocks' }
-    expect(areaReliefRoute(strips)).toBeNull()
-    const reliefRoute = areaReliefRoute({ ...strips, lineChangeS: 41 })
+  it('o tempo de cada voo com o relevo mede-se, em qualquer sensor (#228, #240)', () => {
+    const reliefRoute = areaReliefRoute({ ...route, terrain: hills, splitMode: 'blocks' })
     expect(reliefRoute).not.toBeNull()
     const times = { terrain: hills, plan: planOk, follow, reliefRoute, speed, lineChangeS: 41 }
     const flown = { lines: planOk.lines, waypoints: planOk.waypoints, timeS: 0 }
-    expect(areaReliefTimes(times)([flown])[0].timeS).toBeGreaterThan(0)
-    // a câmara tira-o da rota inteira; sem relevo não há o que medir
-    expect(areaReliefTimes({ ...times, lineChangeS: null })).toBeNull()
+    for (const lineChangeS of [41, null])
+      expect(areaReliefTimes({ ...times, lineChangeS })([flown])[0].timeS).toBeGreaterThan(0)
+    // sem a rota do relevo não há o que medir
     expect(areaReliefTimes({ ...times, reliefRoute: null })).toBeNull()
   })
 })

@@ -22,8 +22,8 @@ import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
  */
 
 /**
- * O corte do magnetómetro pelo tempo útil, com o que o relevo acrescenta a cada
- * voo (#228). Corta-se em planta; se algum voo passar do tempo útil com as
+ * O corte do magnetómetro e o dos «Blocos» de qualquer sensor pelo tempo útil, com
+ * o que o relevo acrescenta a cada voo (#228, #240). Corta-se em planta; se algum voo passar do tempo útil com as
  * subidas e o contorno das zonas, corta-se outra vez com menos tempo, o que
  * faltou ao pior. Um voo com uma só linha do levantamento não encurta, e não
  * conta. Se nenhum corte servir, fica o que menos passa, e o preflight avisa.
@@ -107,9 +107,9 @@ export function planBlocks(
     // (reliefRouteFor)
     baseZones = [],
     reliefRoute = null,
-    // no magnetómetro, o tempo dos voos de um corte com o relevo (reliefTimesFor)
+    // no magnetómetro e nos «Blocos», o tempo dos voos de um corte com o relevo (reliefTimesFor)
     reliefTimes = null,
-    // o raio que um voo dos blocos do magnetómetro pode ter (flightRadiusFor)
+    // o raio que um voo dos blocos pode ter (flightRadiusFor)
     flightRadiusM = null,
     // o contorno das zonas a não sobrevoar (detourFor), quando se voa: com
     // seguimento de terreno

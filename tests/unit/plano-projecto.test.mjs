@@ -10,6 +10,7 @@ import { MISSOES } from '../../tools/missoes-referencia.mjs'
 import { AIRCRAFT } from '../../src/data/drones.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { normalizeProject } from '../../src/mission/project.js'
+import { predictFromProject, renderMarkdown } from '../../tools/lib/planeado.mjs'
 
 const plano = (nome) => planMissionFromProject(normalizeProject(MISSOES[nome]))
 
@@ -60,6 +61,16 @@ describe('plano a partir do projecto', () => {
     expect(p.planError).toBeNull()
     expect(p.densityPerM2).toBeGreaterThan(0)
     expect(p.intervalM).toBeNull()
+  })
+
+  test('seguir o terreno sem relevo diz-se, no resultado e no relatório', () => {
+    const p = plano('R2-U-terreno-dupla-grelha')
+    expect(p.terrainResult).toBeNull()
+    expect(p.terrainError).toBe('terrain-not-loaded')
+    expect(plano('R1-rectangulo-nadir').terrainError).toBeNull()
+    const texto = (nome) => renderMarkdown(predictFromProject(MISSOES[nome]), [], [])
+    expect(texto('R2-U-terreno-dupla-grelha')).toContain('terrain-not-loaded')
+    expect(texto('R1-rectangulo-nadir')).not.toContain('Seguimento de terreno')
   })
 
   test('sem área: sem plano; anel inválido: erro explícito', () => {

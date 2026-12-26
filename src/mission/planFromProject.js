@@ -7,7 +7,11 @@
  * (docs/validacao/missoes/esperado.json) e a matriz de conformidade WPML;
  * as etapas são as funções de src/mission/areaPipeline, que o App chama em
  * useAreaParams, useAreaGeometry e useAreaMission, um memo por etapa (M3-T9,
- * #219). O que ainda difere entre os dois é uma opção com nome nelas.
+ * #219, #240): o mesmo projecto dá o mesmo plano nos dois.
+ *
+ * `planError` e `terrainError`: o código do erro do plano e o do seguimento de
+ * terreno. Com `terrainError` os voos e os tempos não contam o relevo, e a missão
+ * não se pode voar assim.
  *
  * `warnings`: o que a migração do ficheiro mudou (migrationWarnings), o mesmo que
  * o painel diz ao abri-lo.
@@ -50,6 +54,7 @@ import { migrationWarnings } from './projectMigration.js'
 import { detourFor, noFlyPlan } from './noFly.js'
 import { withReliefTimes } from './reliefTimes.js'
 import { terrainFollowOptions } from './terrainFollow.js'
+import { withSafeElevation } from '../utils/terrain.js'
 import {
   activeCellsOf,
   areaCells,
@@ -92,11 +97,13 @@ export function planMissionFromProject(
     zoneRadiusM = DEFAULT_ZONE_RADIUS_M,
     zoneMaxReliefM = DEFAULT_MAX_RELIEF_M,
     vlosM = null,
-    terrain = null,
+    terrain: loaded = null,
     zones: measured = null,
   } = {},
 ) {
   const bases = n.bases ?? []
+  // como no painel (useTerrain): um ponto que não se consegue ler fica sem dados
+  const terrain = loaded ? withSafeElevation(loaded) : null
   const elevationAt = typeof terrain?.elevationAt === 'function' ? terrain.elevationAt : null
   const zones =
     measured ??
@@ -180,7 +187,6 @@ export function planMissionFromProject(
     maxSideM: maxSideFor(split, sightM),
     zoneRadiusM,
     flightRadiusM,
-    photoMode,
   })
   const mosaic = division?.mosaic ?? null
   const tileSide = division?.side ?? null
@@ -201,18 +207,15 @@ export function planMissionFromProject(
   /* ------------------------------- plano -------------------------------- */
   // uma divisão em células sem nenhuma não se troca pela área inteira (#194)
   const cellsError = cellSplitError({ gridCells, mosaic, cells: activeCells })
-  // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
-  // comprimento dos blocos
-  const blockLengthM = lineSurvey
-    ? areaStripM({
-        split,
-        square: options.square,
-        batteryMin,
-        reservePct,
-        vlosM: sightM,
-        zoneRadiusM,
-      })
-    : null
+  // divisão em blocos: o comprimento deles ao longo das linhas
+  const blockLengthM = areaStripM({
+    split,
+    square: options.square,
+    batteryMin,
+    reservePct,
+    vlosM: sightM,
+    zoneRadiusM,
+  })
   const planned = areaPlan({
     valid,
     planRing,
@@ -234,14 +237,13 @@ export function planMissionFromProject(
       noFly,
     }),
     calibration: calibrationFor(options.calibration, sensor.type),
-    stripM: blockLengthM,
+    // as faixas são só dos blocos do magnetómetro (#134)
+    stripM: lineSurvey ? blockLengthM : null,
     maxStripM: longestStripFor(sightM, { zoneRadiusM, overshootM }),
     flightRadiusM,
     reciprocal: options.reciprocal,
   })
-  // sem interface que a mostre, a área inválida é um erro do plano (no painel, null)
-  const plannedCut = planned ?? (ring ? { error: 'invalid-ring' } : null)
-  const plannedOk = plannedCut && !plannedCut.error ? plannedCut : null
+  const plannedOk = planned && !planned.error ? planned : null
   // o seguimento de terreno: o corte por linhas usa o tempo de cada linha com o
   // relevo (#178)
   const follow =
@@ -259,14 +261,11 @@ export function planMissionFromProject(
   const reliefRoute = areaReliefRoute({
     on: Boolean(follow),
     splitMode: split.mode,
-    lineChangeS,
     active,
     terrain,
     plan: plannedOk,
     follow,
     zones,
-    everyDivision: true,
-    onError: 'throw',
   })
   const cut = plannedOk
     ? areaFlights({
@@ -314,8 +313,7 @@ export function planMissionFromProject(
     const reference = areaReference({ elevationAt, waypoints, blockRefs, refBase, zones })
     return { reference, blockRefs }
   }
-  // sem a rota do relevo (nenhuma cota que sirva) não há alturas, nem erro
-  const terrainResult = reliefRoute
+  const terrainResult = follow
     ? areaTerrainHeights({
         on: true,
         terrain,
@@ -324,7 +322,6 @@ export function planMissionFromProject(
         follow,
         ...heightsFrom(),
         reliefRoute,
-        onError: 'throw',
       })
     : null
   const blocks = withReliefTimes(cut, terrainResult, {
@@ -343,7 +340,10 @@ export function planMissionFromProject(
         lineChangeS,
       })
     : null
-  const plan = planOk ?? plannedCut
+  const plan = planOk ?? planned
+  // seguir o terreno sem nenhum relevo também se diz: os voos saem sem ele
+  const unfollowed = plannedOk && n.terrainFollow?.enabled && !terrain
+  const terrainError = terrainResult?.error ?? (unfollowed ? 'terrain-not-loaded' : null)
   // o voo mais longo (bloco, ou a rota inteira) em fracção do tempo útil:
   // acima de 1 não cabe numa bateria
   const usableS = usableBatteryMin(batteryMin, reservePct) * 60
@@ -391,6 +391,7 @@ export function planMissionFromProject(
     planError: plan?.error ?? null,
     blocks,
     terrainResult,
+    terrainError,
     longestS,
     worstRatio,
     densityPerM2: density?.single ?? null,
@@ -402,6 +403,8 @@ export function planMissionFromProject(
     maxPrr: activePayload.maxPrr ?? null,
     maxAglM: activePayload.maxAglM ?? null,
     tuning: n.payloadTuning?.[drone.payloadId] ?? null,
+    // as opções de cada etapa, para montar a exportação (exportInput.js)
+    options,
     warnings: migrationWarnings(n),
   }
 }

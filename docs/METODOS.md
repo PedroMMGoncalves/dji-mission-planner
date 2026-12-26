@@ -2544,7 +2544,8 @@ uma razão registada para não o ter (`src/mission/preflightActions.js`, #160;
 um código novo sem entrada falha no teste); nada muda sem o clique, e o
 rótulo diz o que muda. As notas vêm fechadas, com a contagem; o relatório
 imprime tudo.
-Bloqueios (desactivam o KMZ): sem plano; plano com erro; divisão em
+Bloqueios (desactivam o KMZ): sem plano; plano com erro (também a área
+inválida, `invalid-ring`, #240); divisão em
 células sem nenhuma para voar (`cellSplitError`, #194: `cells-all-off`,
 todas desligadas, com o botão que as reactiva; `cells-too-many`, mais de
 400; `cells-failed`, qualquer outro erro do mosaico), em que o plano não sai
@@ -2935,7 +2936,9 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   voo com o seguimento de terreno (as subidas e o contorno das zonas). Se algum
   passar do tempo útil, corta-se de novo com menos tempo, o que faltou ao pior
   mais 1 s, até seis vezes (`cutForRelief`, `src/mission/blocks.js`). Um voo com
-  uma só linha do levantamento não encurta, e o preflight avisa.
+  uma só linha do levantamento não encurta, e o preflight avisa. Os «Blocos» de uma
+  câmara ou de um LiDAR, que só um ficheiro de projecto traz, cortam-se da mesma
+  maneira (#240).
 - *Voos.* Em cada faixa, a divisão por tempo útil corre sobre o plano da
   faixa: os seus pedaços, as linhas de controlo que cruzam duas ou mais
   delas e, na primeira, o voo de calibração. A sobreposição entre voos

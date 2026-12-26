@@ -604,7 +604,6 @@ export default function ControlPanel({
           squareMinutes={squareMinutes}
           anchor={anchor}
           setAnchorParam={setAnchorParam}
-          validation={validation}
           planError={planError}
           planErrorCells={planErrorCells}
           terrainReady={terrainReady}

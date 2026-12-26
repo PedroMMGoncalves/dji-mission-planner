@@ -231,14 +231,13 @@ export function useAreaMission({
       areaReliefRoute({
         on: following,
         splitMode: split.mode,
-        lineChangeS,
         active,
         terrain: terrain.data,
         plan: planOk,
         follow: followOptions,
         zones,
       }),
-    [following, split.mode, lineChangeS, active, terrain.data, planOk, followOptions, zones],
+    [following, split.mode, active, terrain.data, planOk, followOptions, zones],
   )
   // no magnetómetro, o relevo de cada voo depois de cortado (#228)
   const reliefTimes = useMemo(

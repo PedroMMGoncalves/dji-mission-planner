@@ -1,7 +1,7 @@
 /**
  * Etapa 5 da missão de área: o que a montagem do KMZ recebe (buildAreaExport,
  * src/mission/areaExport.js) — o plano, os voos com as alturas e as opções de
- * exportação (options.js). planFromProject.js não exporta. Lógica pura.
+ * exportação (options.js; planFromProject.js dá-as em `options`). Lógica pura.
  */
 
 /**
