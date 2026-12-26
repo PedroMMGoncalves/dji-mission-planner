@@ -3603,7 +3603,7 @@ Esperas, fatias de cálculo, histórico e cena 3D.
 | Bacias de visão: passo do raio | min(`DEFAULT_LOS_STEP_M`, resolução do relevo), no mínimo `VIEW_MIN_STEP_M`; em cada ponta salta-se um `DEFAULT_LOS_STEP_M` | mission/viewshed.js, mission/viewshedPlan.js |
 | Bacias de visão no preflight | aviso a partir de `VIEWSHED_WARN_FRAC` do bloco; nota acima de 0 | mission/preflight.js |
 | Campos numéricos: confirmação do rascunho | blur, Enter ou 400 ms depois da última tecla | components/NumberInput.jsx |
-| Bases na caixa do relevo | a menos de 3 km da área, com 500 m à volta | App.jsx |
+| Bases na caixa do relevo | a menos de 3 km da área, com 500 m à volta | app/useModeTerrain.js |
 | Reserva de bateria aplicada pelo motor | 0 % (já no tempo útil; projectos antigos: 30 % convertidos ao abrir) | mission/equipment.js, mission/projectMigration.js |
 | Tempo útil por conjunto, M300 RTK | TB60 25 min / TB65 28 min | mission/equipment.js |
 | Quebra do disparo nas ligações | max(`TRIGGER_LINK_SPACINGS`·espaçamento, `TRIGGER_LINK_MIN_M`) (`triggerMaxLinkM`) | utils/geo/waypoints.js, mission/areaExport.js, mission/exportParams.js |

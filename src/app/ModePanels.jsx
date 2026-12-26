@@ -1,0 +1,356 @@
+import ControlPanel from '../components/ControlPanel.jsx'
+import CorridorPanel from '../components/CorridorPanel.jsx'
+import CircularPanel from '../components/CircularPanel.jsx'
+import FacePanel from '../components/FacePanel.jsx'
+import OrbitPanel from '../components/OrbitPanel.jsx'
+
+/** O painel do modo aberto, com o que o App lhe liga. */
+export default function ModePanels({
+  reveal,
+  t,
+  missionName,
+  setMissionName,
+  safety,
+  setSafety,
+  hw,
+  setShowSettings,
+  setShowReset,
+  obstacleM,
+  setObstacleM,
+  demMemory,
+  viewshedLayerOn,
+  setViewshedLayerOn,
+  mode,
+  setMode,
+  missionMode,
+  draftVertices,
+  setDraftVertices,
+  basesState,
+  setShowProfile,
+  setShowPreflight,
+  areaParams,
+  corridor,
+  orbit,
+  face,
+  inspect,
+  geom,
+  terrainState,
+  inspectTerrainOk,
+  inspectCrossesZone,
+  exportInspection,
+  dsmLoaded,
+  faceClearance,
+  corridorOnTerrain,
+  area,
+  lidar,
+  circular,
+  ops,
+  viewshedState,
+  baseActions,
+  mapActions,
+  areaTools,
+  routeView,
+  safetyChecks,
+  sheets,
+  panelShown,
+  showMode,
+  openPlace,
+  preflightState,
+  modeExportLabel,
+  modeExportTitle,
+  gated,
+  session,
+  templates,
+}) {
+  const { equipment, vlosM, activePayload, sensor, missionBatteryType } = hw
+  const { bases, selectedBaseId, setSelectedBaseId, baseProposal } = basesState
+  const { params, speed } = areaParams
+  const { corridorConfig, corridorSpeed } = corridor
+  const { handleExportOrbitSingle, handleExportOrbitPerLevel } = orbit
+  const { handleExportFace } = face
+  const { ring, gridCells, tiles, tileOrientation } = geom
+  const { terrain, demFileLabel } = terrainState
+  const { handleExportCorridor } = corridorOnTerrain
+  const {
+    plan,
+    planOk,
+    blocks,
+    manualLost,
+    canExportKMZ,
+    handleExportKMZ,
+    handleExportFlights,
+    flightFiles,
+    exportBaseName,
+  } = area
+  const {
+    circularConfig,
+    circularSpeed,
+    circularFlight,
+    removeCircular,
+    handleExportCircularSingle,
+    handleExportCircularBlocks,
+  } = circular
+  const { perBlockBases, setsCheck, circularSetsCheck, statsOps } = ops
+  const { viewTerrain, viewsheds, viewshedByBlock } = viewshedState
+  const {
+    baseRows,
+    removeBaseById,
+    setBaseRadiusById,
+    proposeBasesForBlocks,
+    cancelProposal,
+    proposing,
+    proposeProgress,
+    assignMode,
+    dismissManualLost,
+  } = baseActions
+  const { removeLastDraftVertex } = mapActions
+  const { faceTakeoff, orbitTakeoff } = routeView
+  const { rthInfo } = safetyChecks
+  const { fieldSheets, handleExportBasesKml, handleExportKmlAll, handleExportKmlByBase } = sheets
+  const { preflight, aglWarn, exportBlocked } = preflightState
+
+  return (
+    <div id="mode-panel" hidden={!panelShown} className="h-full min-h-0">
+      {missionMode === 'face' && (
+        <FacePanel
+          hw={hw}
+          face={face}
+          templates={templates}
+          // o resumo: os números das métricas, o preflight e o nome do ficheiro
+          ops={statsOps}
+          preflight={preflight}
+          onShowPreflight={() => setShowPreflight(true)}
+          missionName={missionName}
+          gimbalRange={activePayload.gimbalPitch ?? null}
+          safety={safety}
+          setSafety={setSafety}
+          rthInfo={rthInfo}
+          faceClearance={faceClearance}
+          dsmLoaded={dsmLoaded}
+          // «Importar um GeoTIFF em Área e relevo», no aviso do afastamento
+          onOpenArea={() => openPlace({ mode: 'area', card: 'area' })}
+          cameraOk={sensor.type === 'camera'}
+          mode={mode}
+          draftCount={draftVertices.length}
+          onUndoVertex={removeLastDraftVertex}
+          onExport={gated(() => handleExportFace(faceTakeoff))}
+          exportTitle={modeExportTitle}
+          exportLabel={modeExportLabel}
+          bases={bases}
+          takeoff={faceTakeoff}
+          exportBlocked={exportBlocked}
+        />
+      )}
+      {missionMode === 'orbit' && (
+        <OrbitPanel
+          hw={hw}
+          orbit={orbit}
+          templates={templates}
+          preflightState={preflightState}
+          ops={statsOps}
+          onShowPreflight={() => setShowPreflight(true)}
+          missionName={missionName}
+          gimbalRange={activePayload.gimbalPitch ?? null}
+          safety={safety}
+          setSafety={setSafety}
+          rthInfo={rthInfo}
+          cameraOk={sensor.type === 'camera'}
+          mode={mode}
+          onExportSingle={gated(() => handleExportOrbitSingle(orbitTakeoff))}
+          exportTitle={modeExportTitle}
+          exportLabel={modeExportLabel}
+          onExportPerLevel={gated(() => handleExportOrbitPerLevel(orbitTakeoff))}
+          bases={bases}
+          takeoff={orbitTakeoff}
+        />
+      )}
+      {missionMode === 'corridor' && (
+        <CorridorPanel
+          hw={hw}
+          corridor={corridor}
+          templates={templates}
+          // os números das métricas e cada voo com o seu trânsito
+          ops={statsOps}
+          flightOps={ops.corridorFlightOps}
+          preflight={preflight}
+          onShowPreflight={() => setShowPreflight(true)}
+          corridorOnTerrain={corridorOnTerrain}
+          terrainState={terrainState}
+          baseActions={baseActions}
+          safety={safety}
+          setSafety={setSafety}
+          rthInfo={rthInfo}
+          corridorConfig={
+            corridorConfig.speedMS === corridorSpeed
+              ? corridorConfig
+              : { ...corridorConfig, speedMS: corridorSpeed }
+          }
+          sensorType={sensor.type}
+          mode={mode}
+          onUndoAxisPoint={() => setDraftVertices((d) => d.slice(0, -1))}
+          draftCount={draftVertices.length}
+          onExport={gated(handleExportCorridor)}
+          exportTitle={modeExportTitle}
+          exportLabel={modeExportLabel}
+          exportBlocked={exportBlocked}
+          areaParams={{
+            altitude: params.altitude,
+            frontOverlap: params.frontOverlap,
+            sideOverlap: params.sideOverlap,
+          }}
+          onShowProfile={() => setShowProfile(true)}
+        />
+      )}
+      {missionMode === 'circular' && (
+        <CircularPanel
+          hw={hw}
+          circular={circular}
+          templates={templates}
+          ops={statsOps}
+          preflight={preflight}
+          onShowPreflight={() => setShowPreflight(true)}
+          terrainState={terrainState}
+          geom={geom}
+          safety={safety}
+          setSafety={setSafety}
+          rthInfo={rthInfo}
+          circularConfig={
+            circularConfig.speedMS === circularSpeed
+              ? circularConfig
+              : { ...circularConfig, speedMS: circularSpeed }
+          }
+          setsCheck={circularSetsCheck}
+          batteryLabel={missionBatteryType.label || missionBatteryType.id}
+          altitude={circularFlight.altitude}
+          frontOverlap={circularFlight.frontOverlap}
+          areaParams={{ altitude: params.altitude, frontOverlap: params.frontOverlap }}
+          areaStats={planOk?.stats ?? null}
+          areaKind={params.crosshatch ? 'crosshatch' : 'serpentine'}
+          terrainReady={terrain.status === 'ready'}
+          mode={mode}
+          draftCount={draftVertices.length}
+          hasRing={Boolean(ring)}
+          onUndoVertex={removeLastDraftVertex}
+          onExportSingle={gated(handleExportCircularSingle)}
+          exportTitle={modeExportTitle}
+          exportLabel={modeExportLabel}
+          onExportBlocks={gated(handleExportCircularBlocks)}
+          exportBlocked={exportBlocked}
+          onRemove={() => {
+            removeCircular()
+            showMode('area')
+          }}
+        />
+      )}
+      {missionMode === 'area' && (
+        <ControlPanel
+          reveal={reveal}
+          hw={hw}
+          areaParams={areaParams}
+          lidar={lidar}
+          geom={geom}
+          area={area}
+          terrainState={terrainState}
+          inspect={inspect}
+          session={session}
+          onProjectReset={() => setShowReset(true)}
+          templates={templates}
+          exportBlocked={exportBlocked}
+          areaTools={areaTools}
+          baseActions={baseActions}
+          safetyChecks={safetyChecks}
+          missionName={missionName}
+          setMissionName={setMissionName}
+          // o painel lê params.speed directamente; recebe-o já limitado aos
+          // limites da aeronave, sem que o estado guardado seja reescrito
+          params={params.speed === speed ? params : { ...params, speed }}
+          mode={mode}
+          onPickMagCal={() => setMode((m) => (m === 'magcal' ? 'idle' : 'magcal'))}
+          draftCount={draftVertices.length}
+          hasRing={Boolean(ring)}
+          planError={plan?.error ?? null}
+          planErrorCells={plan?.cells ?? null}
+          hasBase={bases.length > 0}
+          bases={bases}
+          setsCheck={setsCheck}
+          onOpenSettings={() => setShowSettings(true)}
+          gridActive={Boolean(gridCells)}
+          tilesTotal={tiles?.length ?? null}
+          aglWarn={aglWarn}
+          ops={statsOps}
+          preflightBlockers={preflight
+            .filter((i) => i.level === 'block')
+            .slice(0, 2)
+            .map((i) => t(`preflight.${i.code}`, i.params))}
+          onShowPreflight={() => setShowPreflight(true)}
+          rememberedDem={demFileLabel ? null : demMemory}
+          onShowProfile={() => setShowProfile(true)}
+          onExportInspection={exportInspection}
+          inspectTerrainOk={inspectTerrainOk}
+          inspectCrossesZone={inspectCrossesZone}
+          onUndoVertex={removeLastDraftVertex}
+          tileOrientation={tiles ? tileOrientation : null}
+          zoneRadiusM={equipment.zoneRadiusM}
+          safety={safety}
+          setSafety={setSafety}
+          // cartão «Resumo e exportar»: os números do painel de métricas
+          summary={{
+            flights: blocks?.length || (planOk ? 1 : 0),
+            timeS: planOk?.stats?.flightTimeS ?? null,
+            areaHa: planOk?.stats?.areaHa ?? null,
+            photos: planOk?.stats?.photoCount ?? null,
+          }}
+          onExportMission={gated(handleExportKMZ)}
+          canExportMission={canExportKMZ && !exportBlocked}
+          exportMissionTitle={modeExportTitle}
+          exportMissionLabel={modeExportLabel}
+          exportKml={sheets.kmlExport}
+          basesPanel={{
+            rows: baseRows,
+            selectedBaseId,
+            onSelect: setSelectedBaseId,
+            onRemove: removeBaseById,
+            onRadius: setBaseRadiusById,
+            onPropose: proposeBasesForBlocks,
+            // proposta em curso: progresso e cancelar
+            proposing: proposing ? { progress: proposeProgress, onCancel: cancelProposal } : null,
+            // atribuições manuais que não passaram para o mosaico refeito
+            carryLost: blocks?.length ? manualLost : 0,
+            onDismissCarry: dismissManualLost,
+            hasBlocks: Boolean(blocks?.length),
+            proposal: baseProposal,
+            assignMode,
+            vlosM,
+            defaultRadiusM: equipment.zoneRadiusM,
+            maxFlightsPerBase: equipment.maxFlightsPerBase ?? 0,
+            // exportação por voo / por base, atrás do preflight
+            exportFlights: {
+              files: flightFiles,
+              baseName: exportBaseName,
+              canExport: canExportKMZ,
+              blocked: exportBlocked,
+              onExport: (sel) => gated(() => handleExportFlights(sel))(),
+              onExportKml: fieldSheets.length ? handleExportBasesKml : null,
+              // os KML dos blocos, o par dos dois ZIP dos voos: todos
+              // soltos, e numa pasta por base (com bases)
+              onExportKmlAll: handleExportKmlAll,
+              onExportKmlByBase: fieldSheets.length ? handleExportKmlByBase : null,
+            },
+            // bacias de visão: por voo no painel, relevo usado e camada do mapa
+            viewshed: perBlockBases
+              ? {
+                  byBlock: viewshedByBlock,
+                  terrain: viewTerrain,
+                  running: viewsheds.running,
+                  layerOn: viewshedLayerOn,
+                  onLayer: setViewshedLayerOn,
+                  obstacleM,
+                  onObstacle: setObstacleM,
+                }
+              : null,
+          }}
+        />
+      )}
+    </div>
+  )
+}
