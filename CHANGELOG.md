@@ -17,6 +17,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   dobro do tempo.
 - **Um relevo que falha ao ler um ponto deixa de fechar o painel.** O ponto fica
   sem relevo, e o preflight bloqueia a rota que lá passe.
+- Testes E2E: `preflight-bloqueia-terreno-em-falta` espera pelo texto da falha do
+  relevo, em vez de o ler durante uma nova tentativa, e volta a correr em paralelo.
 
 ### Adicionado (matriz de missões)
 
