@@ -225,3 +225,20 @@ test('desfeito com outro modo aberto, volta ao do modelo e não mexe no outro', 
   expect(s.extra.orbit.orbitConfig.radiusM).toBe(88)
   expect(s.extra.safety).toEqual({ ...DE_ANTES, rthHeightM: 140 })
 })
+
+test('desfazer deixa na divisão o que é do local e o que o modelo não levava', async () => {
+  await s.act(() => s.geom.setSplitParam('noFlyMarginM', 10))
+  await aplicado('area', { rthHeightM: 60 })
+  await s.act(() => {
+    s.geom.setSplitParam('noFlyMarginM', 45)
+    s.geom.setSplitParam('slackPct', 20)
+    s.geom.setSplitParam('tileOrientation', 33)
+  })
+  await s.act(() => s.extra.templates.undo())
+  expect(s.geom.split).toMatchObject({
+    noFlyMarginM: 45,
+    slackPct: 20,
+    tileOrientation: 33,
+    maxAreaHa: 11,
+  })
+})
