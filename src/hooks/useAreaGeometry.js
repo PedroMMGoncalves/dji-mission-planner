@@ -873,7 +873,6 @@ export function useAreaGeometry({
     gridCells,
     areaOrigin,
     tileSel,
-    pendingLegacy,
     importParts,
     importState,
     importError,
@@ -889,7 +888,6 @@ export function useAreaGeometry({
     setGridCells(g.gridCells)
     setAreaOrigin(g.areaOrigin)
     setTileSel(g.tileSel)
-    setPendingLegacy(g.pendingLegacy)
     setImportParts(g.importParts)
     setImportState(g.importState)
     setImportError(g.importError)
