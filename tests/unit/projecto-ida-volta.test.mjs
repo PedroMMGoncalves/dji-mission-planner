@@ -83,6 +83,7 @@ const estadoCompleto = () => ({
     ],
   },
   confirmChoices: true,
+  divisionNote: 'dropped',
   terrainFollow: { enabled: true, tolerance: 7 },
   modeMemory: {
     drone: { aircraftId: 'M400', payloadId: 'R3', rtk: true },

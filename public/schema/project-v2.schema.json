@@ -533,7 +533,11 @@
           "maximum": 100
         },
         "triggerMode": {
-          "$ref": "#/$defs/photoMode"
+          "enum": [
+            "distance",
+            "time",
+            "waypoint"
+          ]
         },
         "waypointStops": {
           "$ref": "#/$defs/waypointStops"
@@ -732,7 +736,7 @@
           "$ref": "#/$defs/pct"
         },
         "maxSide": {
-          "description": "Tecto do lado das celulas por bateria (m), quando escrito a mao (maxSideAuto false). Sem maxSideAuto, 500 le-se como automatico. Um valor maior do que o maximo abre com o maximo.",
+          "description": "Tecto do lado das celulas por bateria (m), quando escrito a mao (maxSideAuto false). Sem maxSideAuto, 500 le-se como automatico. Um valor fora dos limites abre com a omissao.",
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 5000
@@ -775,7 +779,7 @@
           "type": "boolean"
         },
         "mosaic": {
-          "description": "Geracao do mosaico de quadrados a que se referem os indices de disabledTiles: 2 = quadrados recortados com procura de deslocamento e fusao de tiras; 3 = os mesmos e, no modo 'battery', blocos rectangulares quando dao menos voos. Um projecto 'battery' com 2 mantem os quadrados. 1, ou sem o campo: o mosaico antigo, e as celulas desactivadas sao traduzidas quando houver um mosaico.",
+          "description": "Geracao da divisao em celulas: 3 = quadrados recortados na 'tiles' e, no modo 'battery', blocos rectangulares quando dao menos voos. Um projecto com outra, ou sem o campo, e anterior e abre com esta.",
           "type": "integer",
           "minimum": 1
         }
@@ -918,7 +922,7 @@
       }
     },
     "blockBaseLayout": {
-      "description": "Os blocos a que os numeros de blockBase se referem: a divisao em que o operador fez as atribuicoes. Sem o campo (projectos anteriores), os do mosaico que a aplicacao dava entao; noutra divisao, os da primeira com que o projecto abre, a confirmar pelo operador.",
+      "description": "Os blocos a que os numeros de blockBase se referem: a divisao em que o operador fez as atribuicoes. Sem o campo (projectos anteriores), as atribuicoes nao passam, e o projecto abre com uma nota; numa area que ja vem em celulas (cells, ou a grelha da ancora) sao as dela.",
       "$ref": "#/$defs/choiceLayouts"
     },
     "disabledTiles": {
@@ -930,12 +934,19 @@
       }
     },
     "disabledTilesLayout": {
-      "description": "O mosaico a que os indices de disabledTiles se referem: aquele em que o operador desactivou as celulas. Sem o campo, o que a aplicacao dava entao, a confirmar pelo operador se o projecto foi gravado noutra divisao.",
+      "description": "O mosaico a que os indices de disabledTiles se referem: aquele em que o operador desactivou as celulas. Sem o campo (projectos anteriores), as celulas nao ficam desactivadas, e o projecto abre com uma nota.",
       "$ref": "#/$defs/choiceLayouts"
     },
     "confirmChoices": {
-      "description": "As celulas desactivadas ou as atribuicoes manuais vieram de um projecto sem a sua divisao: true enquanto o operador nao as confirmar; false, nada a perguntar. Sem o campo (projectos anteriores), decide-se ao abrir.",
+      "description": "As celulas desactivadas ou as atribuicoes manuais foram refeitas por uma versao intermedia a partir de um projecto sem a sua divisao: true enquanto o operador nao as confirmar. false, ou sem o campo: nada a perguntar.",
       "type": "boolean"
+    },
+    "divisionNote": {
+      "description": "O projecto veio de uma versao com outra divisao e abriu com a de agora, e o operador ainda nao dispensou a nota que o diz: dropped = as escolhas de blocos sem a sua divisao nao passaram; redone = so a divisao e outra.",
+      "enum": [
+        "dropped",
+        "redone"
+      ]
     },
     "modeMemory": {
       "description": "O que o outro lado (o modo Geofisica, ou os outros modos) tinha quando se saiu dele: aeronave e payload, bateria, parametros de voo, divisao e seguimento de terreno. Reposto ao voltar.",
@@ -1245,7 +1256,7 @@
       }
     },
     "choiceLayouts": {
-      "description": "A divisao das escolhas; ou, num projecto gravado noutra divisao antes de se saber em qual das duas divisoes em celulas elas foram feitas, a de cada uma (by). Vale a do modo em que as celulas voltarem a aparecer.",
+      "description": "A divisao das escolhas. A forma com by (uma por modo) e de versoes intermedias: ao abrir, as escolhas nao passam.",
       "oneOf": [
         {
           "$ref": "#/$defs/choiceLayout"

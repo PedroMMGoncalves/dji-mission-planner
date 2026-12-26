@@ -233,8 +233,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 time for the day’s conditions; it already includes the reserve you land with,
                 nothing more is deducted. Blocks are rectangular and follow the flight lines,
                 clipped to the area, in the fewest flights of similar duration; when equal squares
-                serve better, the squares are kept. A project saved earlier keeps the squares it
-                had, with a button to recompute them.
+                serve better, the squares are kept. A project saved by a version with another split
+                opens with today’s, and card 1 asks you to review the blocks.
               </p>
               <p>
                 <strong>Tiles</strong> — squares of manual size over the polygon, parallel to the

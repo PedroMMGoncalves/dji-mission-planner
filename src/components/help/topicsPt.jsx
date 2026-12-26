@@ -236,8 +236,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 condições do dia; já inclui a reserva com que aterra, nada é descontado por cima. Os
                 blocos são rectangulares e seguem as faixas, recortados pela área, no menor número
                 de voos de duração semelhante; se os quadrados iguais servirem melhor, ficam os
-                quadrados. Um projecto gravado antes mantém os quadrados que tinha, com um botão
-                para os refazer.
+                quadrados. Um projecto gravado por uma versão com outra divisão abre com a de agora,
+                e o cartão 1 pede para rever os blocos.
               </p>
               <p>
                 <strong>Quadrícula</strong> — quadrados de lado manual sobre o polígono, paralelos

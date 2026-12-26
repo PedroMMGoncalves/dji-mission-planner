@@ -1,7 +1,7 @@
 /**
  * Mosaico refeito: o que o operador escolheu célula a célula — a base
  * atribuída à mão e as células desactivadas — passa para as células novas
- * por sobreposição, como mosaicLegacy.js faz com os projectos antigos. O
+ * por sobreposição. O
  * mosaico refaz-se ao mudar o ângulo das faixas, o lado, a orientação, o
  * tempo útil ou a área; sem isto, cada uma destas mudanças deitava fora as
  * escolhas do operador em silêncio. Lógica pura.

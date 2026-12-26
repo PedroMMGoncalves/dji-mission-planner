@@ -77,10 +77,9 @@ function areaSize(ring, holes, avoid) {
  * @param {number[][]} ring contorno a planear
  * @param {{split: any, holes?: number[][][]|null, orientationDeg: number, batteryMin: number,
  *   reservePct?: number, maxSideM: number, passes?: number, stopEveryM?: number,
- *   zoneRadiusM: number, flightRadiusM: number|null, fixedS?: number, lineSurvey?: boolean, uncut?: boolean,
+ *   zoneRadiusM: number, flightRadiusM: number|null, fixedS?: number, lineSurvey?: boolean,
  *   planOpts: Record<string, any>}} o `flightRadiusM`: o raio que um voo pode
- *   ter (flightRadiusFor); `uncut`: a divisão de antes de cada célula ter
- *   de caber no alcance visual e, com a margem toda, na bateria (withChoiceLayouts);
+ *   ter (flightRadiusFor);
  *   `planOpts`: os parâmetros de planArea, sem as células
  * @returns {{mosaic: any, side: number, cut: boolean, short: boolean}} `cut`: o lado
  *   baixou para cada voo caber no alcance visual; `short`: e não baixou o preciso,
@@ -101,7 +100,6 @@ export function cellDivision(
     flightRadiusM,
     fixedS = 0,
     lineSurvey = false,
-    uncut = false,
     planOpts,
   },
 ) {
@@ -145,7 +143,7 @@ export function cellDivision(
   const pctM = (side) => (bufferPct / 100) * (side / 2)
   const contour = bufferM > 0 ? onContour(ring) : null
   const sightAt = (side) =>
-    flightRadiusM > 0 && !uncut
+    flightRadiusM > 0
       ? cellSight({
           flightRadiusM,
           lineAngleDeg: planOpts.angleDeg,
@@ -163,7 +161,7 @@ export function cellDivision(
   // bloco, tem-na dos dois, e voava-se acima do tempo útil. A conta com a margem
   // toda é por excesso; o que ela recusa mede-se com o plano
   const roomy =
-    battery && contour && usableS > 0 && !uncut
+    battery && contour && usableS > 0
       ? cellFitsBattery({
           ...timing,
           usableS,
@@ -177,11 +175,7 @@ export function cellDivision(
   // um lado ao outro dá a volta. Aí mede-se sempre (#228). Na câmara são os blocos
   // rectangulares que o confirmam (chooseBatteryMosaic)
   const broken =
-    battery &&
-    lineSurvey &&
-    usableS > 0 &&
-    !uncut &&
-    Boolean(holes?.length || planOpts.avoid?.length)
+    battery && lineSurvey && usableS > 0 && Boolean(holes?.length || planOpts.avoid?.length)
   const inBattery = (cell, areaM2) => {
     if (!broken && (!roomy || roomy(cell.ring, areaM2))) return true
     const flown = cellFlights(ring, [cell], { holes, planOpts, zoneRadiusM, fixedS })

@@ -488,7 +488,7 @@ export function comparableModes(sensorType, current) {
  * @param {any} n projecto normalizado (o de planMissionFromProject)
  * @param {string} mode
  * @param {{zoneRadiusM?: number, vlosM?: number|null, zones?: Record<string, any>|null,
- *   tileSel?: {cells: any[]|null, ring: number[][]|null, disabled: Set<number>, by?: any}|null,
+ *   tileSel?: {cells: any[]|null, ring: number[][]|null, disabled: Set<number>}|null,
  *   terrain?: any}} [ctx] `terrain`: o relevo, que com o seguimento de terreno
  *   ligado no projecto conta no corte e no tempo dos voos (#178)
  * @returns {{mode: string, error: string|null, use: ReturnType<typeof batteryUse>}}
@@ -508,14 +508,12 @@ export function planSplit(
   let r = planMissionFromProject(project, opts)
   const cells = r.mosaic?.cells
   if (Array.isArray(cells) && tileSel?.disabled?.size) {
-    // (sem as células antigas, um projecto acabado de abrir: as que este modo
-    // tinha então, ou, sem se saberem, as posições)
-    const then = tileSel.cells ? tileSel : tileSel.by?.[mode]
-    const { disabled } = then
+    // (sem a disposição, valem as posições)
+    const { disabled } = tileSel.cells
       ? carryOverCells({
-          oldRing: then.ring,
+          oldRing: tileSel.ring,
           newRing: r.ring,
-          oldCells: then.cells,
+          oldCells: tileSel.cells,
           newCells: cells.map((c, i) => ({ id: i, ring: c.ring })),
           disabled: tileSel.disabled,
         })

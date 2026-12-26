@@ -13,7 +13,7 @@ import { routeClearance } from '../../src/mission/clearance.js'
 import { routeChecks } from '../../src/mission/uncertainty.js'
 import { hasBlockers, preflightArea } from '../../src/mission/preflight.js'
 import { computeZones, layoutBlocks } from '../../src/mission/baseLayout.js'
-import { normalizeProject, serializeProject } from '../../src/mission/project.js'
+import { normalizeProject } from '../../src/mission/project.js'
 import { normalizeEquipment, defaultEquipment } from '../../src/mission/equipment.js'
 import { generateFlightPlan } from '../../src/utils/geo.js'
 import preflightDict from '../../src/i18n/dict.preflight.js'
@@ -319,49 +319,40 @@ describe('projecto: bases, atribuições e migrações', () => {
     expect(n.bases).toEqual([{ id: 'b1', label: 'A', point: em(5, 5), radiusM: null }])
     expect(n.blockBase).toEqual({})
     // e quando há bases, a base única antiga já não conta
+    const ring = [em(0, 0), em(9, 0), em(9, 9)]
     const both = normalizeProject({
       version: 2,
       basePoint: em(5, 5),
       bases: [{ id: 'k', label: 'B', point: em(9, 9) }],
       blockBase: { 2: 'k', 3: 'zz' },
+      blockBaseLayout: { key: 't', ring, cells: [{ id: 2, ring }] },
     })
     expect(both.bases).toEqual([{ id: 'k', label: 'B', point: em(9, 9), radiusM: null }])
     expect(both.blockBase).toEqual({ 2: 'k' })
   })
 
-  test('mosaico antigo com células desactivadas: traduzidas ao abrir; o novo guarda a geração', () => {
+  test('mosaico antigo: abre com o de agora, sem as células desactivadas de então (#222)', () => {
+    const ring = [em(0, 0), em(900, 0), em(900, 900), em(0, 900)]
     const old = normalizeProject({
       version: 2,
+      ring,
       split: { mode: 'tiles', tileSize: 250, tileOrientation: 30 },
       basePoint: em(1, 1),
       disabledTiles: [0, 3],
     })
     // índices da grelha antiga: não valem no mosaico novo
     expect(old.disabledTiles.size).toBe(0)
-    expect([...old.legacyMosaic.disabled]).toEqual([0, 3])
-    expect(old.legacyMosaic.basePoint).toEqual(em(1, 1))
-    expect(old.legacyMosaic.tileOrientation).toBe(30)
+    expect(old.divisionNote).toBe('dropped')
     // mosaico manual antigo: mantém a orientação guardada
-    expect(old.split).toMatchObject({ tileOrientationAuto: false, mosaic: 3 })
+    expect(old.split).toMatchObject({
+      tileOrientation: 30,
+      tileOrientationAuto: false,
+      mosaic: 3,
+    })
     // divisão por bateria antiga: sem orientação na interface, passa a seguir as faixas
-    const bat = normalizeProject({ version: 2, split: { mode: 'battery' }, disabledTiles: [] })
+    const bat = normalizeProject({ version: 2, ring, split: { mode: 'battery' } })
     expect(bat.split.tileOrientationAuto).toBe(true)
-    expect(bat.legacyMosaic).toBeUndefined()
-    // projecto novo: os índices valem tal como estão
-    const now = normalizeProject(
-      JSON.parse(
-        JSON.stringify(
-          serializeProject({
-            split: { mode: 'tiles', tileSize: 250, tileOrientationAuto: true },
-            disabledTiles: new Set([1]),
-            bases: [],
-            blockBase: {},
-          }),
-        ),
-      ),
-    )
-    expect([...now.disabledTiles]).toEqual([1])
-    expect(now.legacyMosaic).toBeUndefined()
+    expect(bat.divisionNote).toBe('redone')
   })
 
   test('equipamento: máximo de voos por base, 0 = sem limite, inteiro 0-50', () => {

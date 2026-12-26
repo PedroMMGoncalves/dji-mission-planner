@@ -32,7 +32,7 @@ import {
   clampParam,
 } from './defaults.js'
 import { aircraftEquipmentFor } from './equipment.js'
-import { MOSAIC_VERSION, PROJECT_VERSION, normalizeProject } from './project.js'
+import { PROJECT_VERSION, normalizeProject } from './project.js'
 import { normalizeSafety } from './safety.js'
 import { DEFAULT_CIRCULAR_CONFIG } from '../utils/circular.js'
 import { DEFAULT_CORRIDOR_CONFIG } from '../utils/corridor.js'
@@ -288,6 +288,10 @@ function uniquelyNamed(tpl, taken) {
   return out
 }
 
+/** Os números fora dos limites do painel ficam no limite, e não na omissão. */
+const inLimits = (params) =>
+  Object.fromEntries(Object.entries(params).map(([k, v]) => [k, clampParam(k, v)]))
+
 /** Os parâmetros lidos de `params`, com os limites e as escolhas do painel. */
 function readParams(params, aircraft, geo) {
   const full = { ...DEFAULT_PARAMS, ...params }
@@ -436,7 +440,7 @@ export function readTemplate(raw) {
       drone: raw.drone,
       custom: isObject(raw.custom) ? raw.custom : {},
       battery: { batteryId: battery.batteryId, usefulMin: battery.usefulMin },
-      params: mode ? {} : raw.params,
+      params: mode ? {} : inLimits(raw.params),
       terrainFollow: isObject(raw.terrainFollow) ? raw.terrainFollow : DEFAULT_TERRAIN_FOLLOW,
       safety: raw.safety,
     })
@@ -560,7 +564,7 @@ export function applyTemplate(tpl, now, equipment) {
       : {
           params: { ...now.params, ...tpl.params },
           // uma divisão escolhida agora usa os blocos de agora (project.js)
-          split: { ...now.split, ...tpl.split, mosaic: MOSAIC_VERSION },
+          split: { ...now.split, ...tpl.split },
           terrainFollow: { ...tpl.terrainFollow },
         }),
     // a bateria do modelo que não existe na Configuração deste browser

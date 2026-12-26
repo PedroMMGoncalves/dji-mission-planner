@@ -14,7 +14,7 @@ import {
   setBaseRadius,
 } from '../mission/bases.js'
 import { summarizeBases } from '../mission/baseLayout.js'
-import { NO_LAYOUT, adoptLayout, followArea } from '../mission/splitChoices.js'
+import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import { useBaseProposal } from './useBaseProposal.js'
 
@@ -95,7 +95,7 @@ export function useBaseActions({
     setSelectedBaseId,
     setBaseProposal,
   } = basesState
-  const { ring, validation, split, disabledTiles, toggleTile, pushHistory } = geom
+  const { ring, validation, disabledTiles, toggleTile, pushHistory } = geom
   const { terrain, terrainCovers, demSurface } = terrainState
   const {
     layoutKey,
@@ -111,33 +111,17 @@ export function useBaseActions({
 
   // As atribuições guardadas ficam na disposição em que foram feitas (#192):
   // com a divisão refeita, ou enquanto o relevo não chega, só muda o que se
-  // calcula delas (useAreaMission). As de um projecto sem disposição gravada
-  // adoptam a primeira, e o cartão da missão pede para as confirmar
-  // (choicesToConfirm); a área editada leva-as consigo, e substituída por
-  // outra deita-as fora, contadas.
+  // calcula delas (useAreaMission). A área editada leva-as consigo, e
+  // substituída por outra deita-as fora, contadas.
   useEffect(() => {
     if (Object.keys(blockBaseState.map).length === 0) return
-    if (blockBaseState.key === null && layoutKey) {
-      const now = { key: layoutKey, cells: layoutCells, ring }
-      setBlockBaseState((st) => adoptLayout(st, split.mode, now))
-      return
-    }
     if (!validation.valid) return
     const next = followArea(blockBaseState, ring)
     if (next === blockBaseState) return
     setBlockBaseState(
       next ?? { ...NO_LAYOUT, key: layoutKey || null, map: {}, lost: manualLost, seen: null },
     )
-  }, [
-    blockBaseState,
-    layoutKey,
-    layoutCells,
-    ring,
-    split.mode,
-    validation.valid,
-    manualLost,
-    setBlockBaseState,
-  ])
+  }, [blockBaseState, layoutKey, ring, validation.valid, manualLost, setBlockBaseState])
 
   // atribuições manuais novas, na disposição de blocos de agora
   const setManualBlockBase = useCallback(

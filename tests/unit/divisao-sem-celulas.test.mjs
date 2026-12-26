@@ -3,6 +3,7 @@
 // area inteira num so voo, sem bloqueio (#194). No motor sem interface e nos
 // hooks verdadeiros (tests/lib/sessao.mjs).
 import { afterEach, describe, expect, test } from 'vitest'
+import { comDisposicao } from '../lib/disposicao.mjs'
 import { abrirSessao } from '../lib/sessao.mjs'
 import { translate } from '../../src/i18n.jsx'
 import { planErrorText } from '../../src/mission/planError.js'
@@ -27,13 +28,19 @@ const projecto = (split, mais = {}) => ({
 })
 const quadricula = { mode: 'tiles', tileSize: 500 }
 const semVoos = [
-  ['todas desligadas', projecto(quadricula, { disabledTiles: [0, 1, 2, 3] }), 'cells-all-off'],
+  [
+    'todas desligadas',
+    comDisposicao(projecto(quadricula, { disabledTiles: [0, 1, 2, 3] })),
+    'cells-all-off',
+  ],
   [
     'a unica desligada',
     // (uma area que cabe inteira no alcance visual do M3E, 500 m)
-    projecto(
-      { mode: 'tiles', tileSize: 1000 },
-      { disabledTiles: [0], ring: [em(0, 0), em(500, 0), em(500, 500), em(0, 500)] },
+    comDisposicao(
+      projecto(
+        { mode: 'tiles', tileSize: 1000 },
+        { disabledTiles: [0], ring: [em(0, 0), em(500, 0), em(500, 500), em(0, 500)] },
+      ),
     ),
     'cells-all-off',
   ],
@@ -81,9 +88,11 @@ describe('sem nenhuma celula para voar', () => {
     sessao = await abrirSessao()
     const lado = 150
     await sessao.abrir(
-      projecto(
-        { mode: 'battery' },
-        { ring: [em(0, 0), em(lado, 0), em(lado, lado), em(0, lado)], disabledTiles: [0] },
+      comDisposicao(
+        projecto(
+          { mode: 'battery' },
+          { ring: [em(0, 0), em(lado, 0), em(lado, lado), em(0, lado)], disabledTiles: [0] },
+        ),
       ),
     )
     expect(sessao.geom.tiles).toHaveLength(1)
@@ -100,13 +109,16 @@ describe('sem nenhuma celula para voar', () => {
 
   test('com uma celula activa ou sem divisao em celulas, nada muda', () => {
     const uma = planMissionFromProject(
-      normalizeProject(projecto(quadricula, { disabledTiles: [0, 1, 2] })),
+      normalizeProject(comDisposicao(projecto(quadricula, { disabledTiles: [0, 1, 2] }))),
     )
     expect(uma.planError).toBeNull()
     expect(uma.blocks.map((b) => b.id)).toEqual([4])
     // as celulas desligadas da quadricula nao contam sem ela
     const inteira = planMissionFromProject(
-      normalizeProject(projecto({ mode: 'none' }, { disabledTiles: [0, 1, 2, 3] })),
+      normalizeProject({
+        ...comDisposicao(projecto(quadricula, { disabledTiles: [0, 1, 2, 3] })),
+        split: { mode: 'none', mosaic: 3 },
+      }),
     )
     expect(inteira.planOk).not.toBeNull()
     expect(cellSplitError({})).toBeNull()

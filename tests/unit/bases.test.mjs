@@ -2,8 +2,7 @@
 // ligação aos blocos (src/mission/baseLayout.js) — base de cada bloco, cota
 // de referência da zona, trânsito no pior caso, numeração dos voos por base,
 // proposta de bases que não mexe nas do operador e o lado do quadrado com o
-// trânsito de uma base no canto do bloco. Mais a tradução das células
-// desactivadas dos projectos com o mosaico antigo (mosaicLegacy.js).
+// trânsito de uma base no canto do bloco.
 import { describe, expect, test } from 'vitest'
 import {
   addBase,
@@ -36,14 +35,8 @@ import {
   squareSideWithBaseTransit,
   summarizeBases,
 } from '../../src/mission/baseLayout.js'
-import {
-  legacyDisabledForMosaic,
-  legacyTileSide,
-  translateLegacyDisabledTiles,
-} from '../../src/mission/mosaicLegacy.js'
-import { buildSquareMosaic } from '../../src/mission/squareMosaic.js'
 import { distanceM } from '../../src/mission/takeoffZones.js'
-import { squareSideForBattery, tilePolygonWithSquares } from '../../src/utils/geo.js'
+import { squareSideForBattery } from '../../src/utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 
 const lon0 = -8.0
@@ -415,63 +408,6 @@ describe('lado do quadrado com o trânsito de uma base no canto', () => {
     expect(fits(big, 1.25 * side * side)).toBe(false)
     // sem bateria não há limite
     expect(cellFitsBattery({ usableS: 0, spacingM: 60, speed: 10 })(big, 1e9)).toBe(true)
-  })
-})
-
-describe('mosaico antigo: células desactivadas traduzidas para o mosaico novo', () => {
-  const ring = [em(0, 0), em(1000, 0), em(1000, 700), em(0, 700)]
-
-  test('lado antigo: o manual, ou o da bateria com o trânsito da base única', () => {
-    expect(legacyTileSide({ split: { mode: 'tiles', tileSize: 250 } })).toBe(250)
-    const args = {
-      split: { mode: 'battery', maxSide: 2000 },
-      ring,
-      batteryMin: 20,
-      speed: 10,
-      spacingM: 40,
-    }
-    const noBase = legacyTileSide(args)
-    expect(noBase).toBe(
-      squareSideForBattery({ batteryMin: 20, speed: 10, spacingM: 40, maxSideM: 2000 }),
-    )
-    // base a 1 km da área: trânsito de 200 s descontado, como antes
-    expect(legacyTileSide({ ...args, basePoint: em(-1000, 350) })).toBe(
-      squareSideForBattery({
-        batteryMin: 20,
-        speed: 10,
-        spacingM: 40,
-        maxSideM: 2000,
-        transitS: 200,
-      }),
-    )
-  })
-
-  test('uma célula nova fica desactivada quando pelo menos metade dela estava desactivada', () => {
-    const old = tilePolygonWithSquares(ring, 250, 0)
-    // a coluna mais a oeste da grelha antiga, desactivada
-    const minX = Math.min(...old.map((c) => Math.min(...c.map((p) => xOf(p[0])))))
-    const west = old
-      .map((c, i) => ({ i, x: Math.min(...c.map((p) => xOf(p[0]))) }))
-      .filter((c) => c.x < minX + 1)
-      .map((c) => c.i)
-    expect(west.length).toBeGreaterThan(1)
-    const mosaic = buildSquareMosaic(ring, { sideM: 250, orientationDeg: 0 })
-    const off = translateLegacyDisabledTiles(old, west, mosaic.cells)
-    expect(off.size).toBeGreaterThan(0)
-    for (const i of off) {
-      const xs = mosaic.cells[i].ring.map((p) => xOf(p[0]))
-      expect(Math.min(...xs)).toBeLessThan(250)
-    }
-    // nada desactivado: nada a traduzir
-    expect(translateLegacyDisabledTiles(old, [], mosaic.cells).size).toBe(0)
-    // a função completa refaz a grelha antiga a partir do projecto
-    const full = legacyDisabledForMosaic({
-      ring,
-      split: { mode: 'tiles', tileSize: 250, tileOrientation: 0 },
-      disabled: west,
-      newCells: mosaic.cells,
-    })
-    expect([...full]).toEqual([...off])
   })
 })
 

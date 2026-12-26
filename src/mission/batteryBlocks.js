@@ -45,9 +45,6 @@ import {
   unionPieces,
 } from './squareMosaic.js'
 
-/** Geração da divisão por bateria: 3 = estes blocos; 2 = quadrados (project.js, MOSAIC_VERSION). */
-export const BATTERY_BLOCKS_VERSION = 3
-
 /** A maior folga por voo (%). */
 export const MAX_SLACK_PCT = 30
 
@@ -1144,21 +1141,15 @@ export function chooseBatteryMosaic(ring, squares, opts) {
 }
 
 /**
- * A divisão por bateria usa os blocos rectangulares? Não num projecto gravado
- * com os quadrados (`split.mosaic` 2), que mantém a divisão que tinha, nem
- * com a orientação escolhida à mão, nem no magnetómetro, em que cada bloco
+ * A divisão por bateria usa os blocos rectangulares? Não com a orientação
+ * escolhida à mão, nem no magnetómetro, em que cada bloco
  * leva as suas linhas de controlo (extraControlColumns) e o corte certo é o
  * modo «Blocos».
- * @param {{mode?: string, mosaic?: number, tileOrientationAuto?: boolean}} split
+ * @param {{mode?: string, tileOrientationAuto?: boolean}} split
  * @param {boolean} [lineSurvey]
  */
 export function usesBatteryBlocks(split, lineSurvey = false) {
-  return (
-    split?.mode === 'battery' &&
-    Number(split.mosaic) >= BATTERY_BLOCKS_VERSION &&
-    split.tileOrientationAuto !== false &&
-    !lineSurvey
-  )
+  return split?.mode === 'battery' && split.tileOrientationAuto !== false && !lineSurvey
 }
 
 /**

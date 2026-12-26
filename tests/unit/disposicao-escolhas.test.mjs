@@ -5,7 +5,7 @@
 // verdadeiros, com os seus efeitos (tests/lib/sessao.mjs).
 import { afterEach, describe, expect, test } from 'vitest'
 import { abrirSessao } from '../lib/sessao.mjs'
-import { choicesToConfirm, normalizeProject, serializeProject } from '../../src/mission/project.js'
+import { normalizeProject, serializeProject } from '../../src/mission/project.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { followArea, layoutToSave, manualFor } from '../../src/mission/splitChoices.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
@@ -116,20 +116,17 @@ describe('«Linhas» com relevo', () => {
     }
   })
 
-  test('um projecto sem a disposicao gravada adopta a primeira, e pede para as confirmar', async () => {
+  test('um projecto sem a disposicao gravada abre sem as bases a mao, e di-lo (#222)', async () => {
     const { s, mudar } = await comLinhasAtribuidas()
-    const { blockBaseLayout, confirmChoices, ...antigo } = s.gravado()
-    expect(confirmChoices).toBe(false)
+    const { blockBaseLayout, ...antigo } = s.gravado()
+    expect(antigo.divisionNote).toBeUndefined()
     expect(blockBaseLayout.cells.map((c) => c.id)).toEqual(mudar)
     await s.fechar()
     const r = await abrir(antigo)
-    const primeira = r.area.layoutKey
-    expect(r.area.blockBase).toEqual(antigo.blockBase)
     // os voos de entao nao se refazem: podem nao ser estes
-    expect(r.project.choicesNote).toBe(true)
-    expect(s.project.choicesNote).toBe(false)
-    await r.setTerrain(relevo)
-    expect(r.basesState.blockBaseState.key).toBe(primeira)
+    expect(r.area.blockBase).toEqual({})
+    expect(r.project.divisionNote).toBe('dropped')
+    expect(s.project.divisionNote).toBeNull()
   })
 })
 
@@ -292,7 +289,7 @@ describe('o ficheiro', () => {
     expect(layoutToSave(layout, [99])).toBeUndefined()
   })
 
-  test('uma disposicao estragada nao se aproveita: as escolhas ficam e o projecto abre como antes', () => {
+  test('uma disposicao estragada nao se aproveita: as escolhas saem, e o projecto di-lo', () => {
     const boa = cheio.blockBaseLayout
     const estragadas = [
       null,
@@ -320,14 +317,10 @@ describe('o ficheiro', () => {
       const que = JSON.stringify(mau)
       expect(n.blockBaseLayout, que).toBeUndefined()
       expect(n.disabledTilesLayout, que).toBeUndefined()
-      expect(n.blockBase, que).toEqual({ 1: 'b' })
-      expect([...n.disabledTiles], que).toEqual([3])
+      expect(n.blockBase, que).toEqual({})
+      expect([...n.disabledTiles], que).toEqual([])
+      expect(n.divisionNote, que).toBe('dropped')
     }
-    // com ela, vai-se tambem a resposta do operador: pergunta-se outra vez
-    const respondido = { ...cheio, confirmChoices: false }
-    expect(normalizeProject(respondido).confirmChoices).toBe(false)
-    const mau = { ...boa, key: '' }
-    expect(normalizeProject({ ...respondido, blockBaseLayout: mau }).confirmChoices).toBeUndefined()
     // um voo de uma so linha tem por contorno um segmento
     const linha = { ...boa, cells: [{ id: 1, ring: [em(0, 0), em(900, 0)] }] }
     expect(normalizeProject({ ...cheio, blockBaseLayout: linha }).blockBaseLayout).toEqual(linha)
@@ -370,28 +363,5 @@ describe('splitChoices', () => {
     expect(
       manualFor({ key: 'k', ring: null, cells: null, map: { 1: 'a' } }, { ...now, key: '' }),
     ).toEqual({ map: {}, lost: 0 })
-  })
-})
-
-describe('choicesToConfirm: escolhas gravadas sem a sua divisao (#201)', () => {
-  const layout = { key: 'k', ring: rect(10, 10), cells: [] }
-  const n = (o) => ({
-    split: { mode: 'battery', mosaic: 3 },
-    ring: rect(1000, 1000),
-    disabledTiles: new Set(),
-    blockBase: {},
-    ...o,
-  })
-  test('avisa so com blocos rectangulares e escolhas sem disposicao', () => {
-    expect(choicesToConfirm(n({ disabledTiles: new Set([1]) }))).toBe(true)
-    expect(choicesToConfirm(n({ blockBase: { 2: 'a' } }))).toBe(true)
-    expect(choicesToConfirm(n({}))).toBe(false)
-    expect(choicesToConfirm(n({ disabledTiles: new Set([1]), disabledTilesLayout: layout }))).toBe(
-      false,
-    )
-    expect(choicesToConfirm(n({ blockBase: { 2: 'a' }, blockBaseLayout: layout }))).toBe(false)
-    const quadrados = { mode: 'battery', mosaic: 2 }
-    expect(choicesToConfirm(n({ split: quadrados, blockBase: { 2: 'a' } }))).toBe(false)
-    expect(choicesToConfirm(null)).toBe(false)
   })
 })
