@@ -822,6 +822,10 @@ export default {
   'cp.split.cellsGenerated': { pt: '{n} células geradas', en: '{n} cells generated' },
   'cp.split.cells': { pt: '{n} células', en: '{n} cells' },
   'cp.split.cellsActive': { pt: ', {n} activas', en: ', {n} active' },
+  'cp.split.tileSideCut': {
+    pt: 'Quadrados de {side} m, e não de {asked} m: com esse lado, um voo passava do alcance visual, medido do pior ponto da zona de descolagem.',
+    en: 'Squares of {side} m, not {asked} m: with that side, a flight went beyond visual range, measured from the worst point of the takeoff zone.',
+  },
   'cp.split.tooManyCellsTile': {
     pt: 'Demasiadas células (>400). Aumente o lado do quadrado.',
     en: 'Too many cells (>400). Increase the square side.',
@@ -856,8 +860,8 @@ export default {
     en: '(along the lines × across them)',
   },
   'cp.split.batteryHelp': {
-    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)». Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Mover uma base não muda os blocos.',
-    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. Moving a base does not change the blocks.',
+    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e cada voo cabe no alcance visual. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Mover uma base não muda os blocos.',
+    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and each flight fits within visual range. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. Moving a base does not change the blocks.',
   },
   'cp.split.olderBlocks': {
     pt: 'Este projecto mantém os quadrados com que foi gravado. Os blocos rectangulares costumam dar menos voos. Ao refazer, os números dos blocos mudam: reveja as células desactivadas e as bases (Ctrl+Z repõe).',
@@ -870,6 +874,10 @@ export default {
   'cp.split.batteryUse': {
     pt: ', dimensionados para {min} min úteis por voo',
     en: ', sized for {min} usable min per flight',
+  },
+  'cp.split.sideInSight': {
+    pt: ', limitados pelo alcance visual (cada voo vê-se inteiro do pior ponto da zona de descolagem)',
+    en: ', limited by visual range (each flight is seen whole from the worst point of the takeoff zone)',
   },
   'cp.split.sideCapped': {
     pt: ', limitados pelo lado máximo de {m} m (os voos não enchem os {min} min úteis)',

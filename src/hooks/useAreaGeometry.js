@@ -9,16 +9,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { anchorArea, longestEdgeBearing, translateRing, validateRing } from '../utils/geo.js'
-import { buildSquareMosaic, mosaicOrientationForLines } from '../mission/squareMosaic.js'
-import {
-  blockLayoutKey,
-  cellFitsBattery,
-  squareSideWithBaseTransit,
-} from '../mission/baseLayout.js'
+import { mosaicOrientationForLines } from '../mission/squareMosaic.js'
+import { blockLayoutKey, squareSideWithBaseTransit } from '../mission/baseLayout.js'
 import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
-import { batteryMosaic, slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
-import { blockLengthFor, flightRadiusFor, longestStripFor } from '../mission/magBlocks.js'
+import { slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
+import { cellDivision } from '../mission/cellDivision.js'
+import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
 import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
+import { flightRadiusFor } from '../mission/takeoffZones.js'
 import { NO_LAYOUT, cellSplitError, disabledFor, followArea } from '../mission/splitChoices.js'
 import {
   parseAreaFile,
@@ -232,12 +230,14 @@ export function useAreaGeometry({
       ? split.tileOrientation
       : mosaicOrientationForLines(lineAngle)
 
-  // Mosaico de quadrados (buildSquareMosaic): manual ('tiles') ou com o lado
+  // Mosaico de quadrados (cellDivision): manual ('tiles') ou com o lado
   // dimensionado pela bateria ('battery'). Células recortadas pela área, com
   // procura do deslocamento da grelha e fusão das tiras; o lado por bateria
   // conta o trânsito de uma base num canto do bloco (squareSideWithBaseTransit)
   // e não depende de onde estão as bases: mover uma base não refaz o mosaico.
   const maxSideM = maxSideFor(split, vlosM)
+  // o raio que um voo pode ter: cada célula é um voo e tem de se ver inteira
+  const flightRadiusM = flightRadiusFor(vlosM, zoneRadiusM)
   // o que o plano de cada bloco usa além do contorno (useAreaMission): os
   // blocos rectangulares medem com ele o tempo verdadeiro de cada voo (#174)
   const crosshatch = Boolean(params?.crosshatch)
@@ -245,76 +245,32 @@ export function useAreaGeometry({
   const coreMarks = Boolean(params?.pcCoreMarks)
   const coreBreakM = params?.pcBreakM ?? null
   const waypointStops = params?.waypointStops
+  const tieCorners = params?.tieCorners !== false
   const batteryRects = usesBatteryBlocks(split, lineSurvey)
   const slackPct = slackPctOf(split)
   const tilesResult = useMemo(() => {
     if (!planRing || !validation.valid || gridCells) return null
     if (split.mode !== 'tiles' && split.mode !== 'battery') return null
-    let side = split.tileSize
-    let fits = null
-    if (split.mode === 'battery') {
-      const opts = {
-        batteryMin,
-        reservePct: split.reservePct,
-        speed,
-        spacingM: spacing,
-        maxSideM,
-        // O lado do quadrado dimensionado por bateria depende do número de
-        // passagens (cross-hatch e passagem nadir extra multiplicam o voo por
-        // célula). Sem esta dependência o lado ficava preso ao valor anterior
-        // ao ligar/desligar o cross-hatch, e a célula podia exceder o que uma
-        // bateria voa.
-        passes,
-        // com paragem em cada foto, cada faixa custa mais e o lado encolhe
-        stopEveryM,
-        overshootM,
-        tieLine,
-        // a margem em % do lado: cada lado alarga pct/100·L/2 (cellBuffersM)
-        bufferPct,
-        // a margem em metros (magnetómetro) alarga só as células do bordo,
-        // e de um lado: a do canto cresce bufferM em cada direcção, que é
-        // metade de cada lado no modelo do quadrado (cellsWithMargin)
-        ...(bufferM > 0 ? { bufferM: bufferM / 2 } : {}),
-        tieEveryM,
-        lineChangeS,
-        fixedS,
-      }
-      side = squareSideWithBaseTransit(opts, { zoneRadiusM }).side
-      // uma tira só se funde no vizinho se o conjunto ainda couber na bateria
-      fits = cellFitsBattery({
-        usableS: batteryMin > 0 ? batteryMin * 60 * (1 - split.reservePct / 100) : 0,
-        spacingM: spacing,
-        speed,
-        passes,
-        stopEveryM,
-        lineAngleDeg: lineAngle,
-        zoneRadiusM,
-        overshootM,
-        tieLine,
-        // a tira fundida leva a margem do quadrado, em metros (cellBuffersM)
-        bufferM: bufferM > 0 ? bufferM / 2 : bufferPct > 0 ? (bufferPct / 100) * (side / 2) : 0,
-        tieEveryM,
-        lineChangeS,
-        fixedS,
-      })
-    }
-    const mosaic = buildSquareMosaic(planRing, {
+    return cellDivision(planRing, {
+      // só os campos que decidem: o resto da divisão não refaz as células
+      split: {
+        mode: split.mode,
+        tileSize: split.tileSize,
+        mosaic: split.mosaic,
+        tileOrientationAuto: split.tileOrientationAuto,
+        slackPct,
+      },
       holes: planHoles,
-      sideM: side,
       orientationDeg: tileOrientation,
-      fits,
-    })
-    if (!batteryRects) return { mosaic, side }
-    const best = batteryMosaic(planRing, mosaic, {
-      // só os campos que decidem: o resto da divisão não refaz os blocos
-      split: { mode: 'battery', mosaic: MOSAIC_VERSION, slackPct },
-      lineSurvey,
-      holes: planHoles,
-      usableS: batteryMin * 60 * (1 - split.reservePct / 100),
+      batteryMin,
+      reservePct: split.reservePct,
       maxSideM,
+      passes,
+      stopEveryM,
       zoneRadiusM,
+      flightRadiusM,
       fixedS,
-      marginSideM: side,
+      lineSurvey,
       planOpts: {
         spacingM: spacing,
         angleDeg: lineAngle,
@@ -325,16 +281,22 @@ export function useAreaGeometry({
         includeNadir,
         overshootM,
         tieLine,
+        tieEveryM,
+        ...(tieCorners ? {} : { tieCorners: false }),
+        ...(bufferM > 0 ? { bufferM } : {}),
+        lineChangeS,
         // só conta para o tempo com paragem em cada foto
         photoMode: stopEveryM > 0 ? 'waypoint' : 'distance',
         waypointStops,
-        ...(noFly ? { avoid: noFly.strips } : {}),
+        ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFly.strips } : {}),
         ...(coreMarks ? { coreMarks: true, coreBreakM } : {}),
       },
     })
-    return { mosaic: best, side }
   }, [
-    batteryRects,
+    split.mosaic,
+    split.tileOrientationAuto,
+    flightRadiusM,
+    tieCorners,
     slackPct,
     lineSurvey,
     noFly,
@@ -374,6 +336,8 @@ export function useAreaGeometry({
   const tiles = useMemo(() => (mosaicCells ? mosaicCells.map((c) => c.ring) : null), [mosaicCells])
   const tilesError = tilesResult?.mosaic?.error ?? null
   const tileSide = tilesResult?.side ?? null
+  // o lado baixou do pedido para cada voo caber no alcance visual
+  const sideCut = Boolean(tilesResult?.cut)
   // no modo «Bateria»: 'rect' (blocos rectangulares) ou 'square'; as medidas
   // dos blocos rectangulares, ao longo das linhas e através delas
   const blockShape = tilesResult?.mosaic?.shape ?? 'square'
@@ -1091,13 +1055,14 @@ export function useAreaGeometry({
     tiles,
     tilesError,
     tileSide,
+    sideCut,
     blockSizes,
     olderBlocks,
     updateBlocks,
     batteryRects,
     blockLengthM,
     maxStripM: longestStripFor(vlosM, { zoneRadiusM, overshootM }),
-    flightRadiusM: flightRadiusFor(vlosM, zoneRadiusM),
+    flightRadiusM,
     maxSideM,
     tileOrientation,
     activeCells,

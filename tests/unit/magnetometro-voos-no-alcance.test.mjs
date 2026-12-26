@@ -7,17 +7,12 @@
  * O que NÃO se verifica: o desvio à volta de uma zona a não sobrevoar.
  */
 import { describe, expect, test } from 'vitest'
-import {
-  blockLengthFor,
-  cutIntoStrips,
-  flightRadiusFor,
-  longestStripFor,
-} from '../../src/mission/magBlocks.js'
+import { blockLengthFor, cutIntoStrips, longestStripFor } from '../../src/mission/magBlocks.js'
 import { lineTable, reciprocalState } from '../../src/mission/magnetometer.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { preflightArea } from '../../src/mission/preflight.js'
 import { planTerrainFollow } from '../../src/mission/terrainFollow.js'
-import { enclosingRadius } from '../../src/mission/takeoffZones.js'
+import { enclosingRadius, flightRadiusFor } from '../../src/mission/takeoffZones.js'
 
 const kx = 111320 * Math.cos((38.04 * Math.PI) / 180)
 const ky = 110950

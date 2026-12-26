@@ -660,6 +660,9 @@ export function cellFitsBattery({
   tieEveryM = null,
   lineChangeS = null,
   fixedS = 0,
+  // a célula com a margem só do lado do contorno (cellWithMargin), em vez da
+  // margem igual à volta de um quadrado
+  grown = null,
 }) {
   const v = speed > 0 ? speed : 10
   const q = cellTimeCoeffs({
@@ -682,8 +685,10 @@ export function cellFitsBattery({
     if (!Array.isArray(ring) || ring.length < 3) return false
     const lat0 = ring[0][1]
     const mLon = metersPerDegLonSafe(lat0)
+    // com `grown`, a célula com a margem que leva de facto
+    const own = grown?.(ring, areaM2) ?? null
     let [minU, maxU, minV, maxV] = [Infinity, -Infinity, Infinity, -Infinity]
-    for (const p of ring) {
+    for (const p of own?.points ?? ring) {
       const x = p[0] * mLon
       const y = p[1] * M_PER_DEG_LAT
       // u ao longo das faixas (azimute th), w através delas
@@ -694,13 +699,17 @@ export function cellFitsBattery({
       minV = Math.min(minV, w)
       maxV = Math.max(maxV, w)
     }
-    // com margem, a célula voada é a alargada
+    const time = (A, W) =>
+      k * (A * q.a + W * q.b + q.c) +
+      (A * q.ta + W * q.tb + q.tc) +
+      (2 * r + CORNER_TRANSIT_FACTOR * W) / v +
+      fixed
     const W0 = Math.max(maxU - minU, maxV - minV)
+    if (own) return time(own.areaM2, W0) <= usableS
+    // com margem, a célula voada é a alargada
     const W = bM != null ? W0 + 2 * bM : W0 * f
     const A = bM != null ? (Math.sqrt(areaM2) + 2 * bM) ** 2 : areaM2 * f * f
-    const flight = k * (A * q.a + W * q.b + q.c) + A * q.ta + W * q.tb + q.tc
-    const transit = (2 * r + CORNER_TRANSIT_FACTOR * W) / v
-    return flight + transit + fixed <= usableS
+    return time(A, W) <= usableS
   }
 }
 

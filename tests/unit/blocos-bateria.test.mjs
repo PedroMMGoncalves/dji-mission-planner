@@ -133,7 +133,9 @@ describe('blocos rectangulares por bateria', () => {
     // o caso medido do #174: 303 voos com quadrados nas 30 combinações
     const antes = squares(L_AREA)
     const p = plan(L_AREA)
-    expect(antes.blocks).toHaveLength(11)
+    // (12 desde que nenhuma célula passa do alcance visual: um dos 11 tinha
+    // 1005 m de raio)
+    expect(antes.blocks).toHaveLength(12)
     expect(p.mosaic.shape).toBe('rect')
     expect(p.blocks.length).toBeLessThanOrEqual(9)
     expect(p.blocks).toHaveLength(p.mosaic.cells.length)

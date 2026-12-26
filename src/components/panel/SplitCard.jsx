@@ -163,6 +163,11 @@ export default function SplitCard({
               onChange={(v) => setSplitParam('tileSize', v)}
             />
           </Field>
+          {geom.sideCut && tileSide != null && (
+            <Notice testId="tile-side-cut">
+              {t('cp.split.tileSideCut', { asked: split.tileSize, side: tileSide })}
+            </Notice>
+          )}
           {tilesError === 'too-many-cells' && <Notice>{t('cp.split.tooManyCellsTile')}</Notice>}
         </>
       )}
@@ -323,9 +328,11 @@ export default function SplitCard({
                 </strong>
                 {blockSizes && ` ${t('cp.split.rectSides')}`}
                 {t(
-                  !blockSizes && maxSideM != null && tileSide >= maxSideM
-                    ? 'cp.split.sideCapped'
-                    : 'cp.split.batteryUse',
+                  !blockSizes && geom.sideCut
+                    ? 'cp.split.sideInSight'
+                    : !blockSizes && maxSideM != null && tileSide >= maxSideM
+                      ? 'cp.split.sideCapped'
+                      : 'cp.split.batteryUse',
                   { min: usefulMin, m: maxSideM },
                 )}{' '}
                 {t('cp.split.transitCorner', { r: zoneRadiusM })}.

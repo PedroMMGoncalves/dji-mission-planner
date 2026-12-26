@@ -6,6 +6,29 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (mosaico e «bateria»: cada voo cabe no alcance visual)
+
+- **Os quadrados do mosaico e os blocos por «bateria» deixam de se juntar ou
+  de crescer para lá do alcance visual.** As tiras pequenas juntavam-se ao
+  vizinho só pela área, e os blocos por bateria só pelo tempo: numa área de
+  1200 × 25 m saía um só voo de 1192 m para 500 m de alcance. Uma junção só se
+  faz se o voo se vir inteiro (o menor círculo do voo cabe no alcance menos a
+  zona de descolagem); se um quadrado não couber, o lado baixa, e o painel diz
+  o lado usado e porquê.
+- **Com 1000 m de alcance (M300, M400) e sem margem nada muda.** Com 500 m há
+  mais voos onde algum passava do alcance, com o tempo total quase igual: num
+  octógono de 2 × 1,9 km com M3E, de 14 para 15 voos (221,8 para 223,4 min).
+  **Os projectos gravados abrem com as células novas; as células desligadas e
+  as bases passam para elas por sobreposição.**
+
+### Corrigido («bateria» com margem: um voo passava do tempo útil)
+
+- **A divisão por «bateria» conta a margem de todos os lados da célula que dão
+  para o contorno.** Contava só um lado em cada direcção: uma tira de 25 m com
+  100 m de margem estimava-se em 74 692 m² e voava-se em 305 657 m², e saía um
+  voo de 38,4 min para 35 úteis. O que a estimativa recusa mede-se com o plano
+  verdadeiro, e o lado baixa até caber.
+
 ### Alterado (magnetómetro: em «Blocos» cada voo cabe no alcance visual)
 
 - **Os voos de «Blocos» cortam-se também pelo tamanho**, e não só pela

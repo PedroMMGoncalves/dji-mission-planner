@@ -48,36 +48,36 @@ import {
   blockCells,
   blockLayoutKey,
   blockReferences,
-  cellFitsBattery,
   cellTransits,
   computeZones,
   layoutBlocks,
   measuredBases,
   squareSideWithBaseTransit,
 } from './baseLayout.js'
-import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M } from './takeoffZones.js'
+import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M, flightRadiusFor } from './takeoffZones.js'
 import { areaRouteStats, planBlocks } from './blocks.js'
-import { blockLengthFor, cutIntoStrips, flightRadiusFor, longestStripFor } from './magBlocks.js'
+import { blockLengthFor, cutIntoStrips, longestStripFor } from './magBlocks.js'
 import { triggerInterval } from './triggerInterval.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
 import { defaultAircraftEquipment } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
-import { buildSquareMosaic, mosaicOrientationForLines } from './squareMosaic.js'
+import { mosaicOrientationForLines } from './squareMosaic.js'
 import { detourFor, noFlyPlan } from './noFly.js'
 import { reliefRouteFor, withReliefTimes } from './reliefTimes.js'
 import { planTerrainFollow, terrainFollowOptions } from './terrainFollow.js'
-import { batteryMosaic } from './batteryBlocks.js'
+import { cellDivision } from './cellDivision.js'
 import { NO_LAYOUT, cellSplitError, disabledFor, manualFor } from './splitChoices.js'
 
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
  * @param {{zoneRadiusM?: number, zoneMaxReliefM?: number, vlosM?: number|null, terrain?: any,
- *   zones?: Record<string, any>|null}} [opts] raio da zona de descolagem do
+ *   zones?: Record<string, any>|null, uncut?: boolean}} [opts] raio da zona de descolagem do
  *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
  *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica); `terrain`, o relevo: com o seguimento de
  *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no; `zones`, as zonas das
  *   bases já medidas sobre ele (computeZones); sem elas, medem-se aqui, com
- *   `zoneRadiusM` e `zoneMaxReliefM`
+ *   `zoneRadiusM` e `zoneMaxReliefM`; `uncut`: as células de antes de caberem no
+ *   alcance visual (cellDivision)
  */
 export function planMissionFromProject(
   n,
@@ -87,6 +87,7 @@ export function planMissionFromProject(
     vlosM = null,
     terrain = null,
     zones: measured = null,
+    uncut = false,
   } = {},
 ) {
   const bases = n.bases ?? []
@@ -191,64 +192,34 @@ export function planMissionFromProject(
     lineChangeS,
     ...(params.pcCoreMarks ? { coreMarks: true, coreBreakM: params.pcBreakM ?? null } : {}),
   }
+  // o alcance visual, e o raio que um voo pode ter com ele
+  const sightM = vlosM ?? defaultAircraftEquipment(aircraft).vlosM
+  const flightRadiusM = flightRadiusFor(sightM, zoneRadiusM)
   let mosaic = null
   let tileSide = null
   if (valid && planRing && !gridCells && (split.mode === 'tiles' || split.mode === 'battery')) {
-    let side = split.tileSize
-    let fits = null
-    // a margem em metros alarga só as células do bordo (cellsWithMargin)
-    const bufferM = params.bufferM > 0 ? params.bufferM / 2 : 0
-    // magnetómetro: linhas de controlo e modelo de tempo medido (#117)
-    const mag = { tieEveryM: params.tieEveryM ?? null, lineChangeS, fixedS: overheadS }
-    if (split.mode === 'battery') {
-      const opts = {
-        batteryMin,
-        reservePct,
-        speed,
-        spacingM,
-        maxSideM: maxSideFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
-        passes,
-        stopEveryM,
-        overshootM,
-        tieLine,
-        bufferPct,
-        ...(bufferM > 0 ? { bufferM } : {}),
-        ...mag,
-      }
-      side = squareSideWithBaseTransit(opts, { zoneRadiusM }).side
-      fits = cellFitsBattery({
-        usableS: batteryMin > 0 ? batteryMin * 60 * (1 - reservePct / 100) : 0,
-        spacingM,
-        speed,
-        passes,
-        stopEveryM,
-        lineAngleDeg: params.angle,
-        zoneRadiusM,
-        overshootM,
-        tieLine,
-        // a tira fundida leva a margem do quadrado, em metros (cellBuffersM)
-        bufferM: bufferM > 0 ? bufferM : bufferPct > 0 ? (bufferPct / 100) * (side / 2) : 0,
-        ...mag,
-      })
-    }
-    const orientationDeg =
-      split.tileOrientationAuto === false
-        ? split.tileOrientation
-        : mosaicOrientationForLines(params.angle)
-    mosaic = buildSquareMosaic(planRing, { holes: planHoles, sideM: side, orientationDeg, fits })
-    tileSide = side
-    // blocos rectangulares, quando dão menos voos do que os quadrados (#174)
-    mosaic = batteryMosaic(planRing, mosaic, {
+    const division = cellDivision(planRing, {
       split,
-      lineSurvey: isLineSurvey(sensor.type),
       holes: planHoles,
-      usableS: batteryMin * 60 * (1 - reservePct / 100),
-      maxSideM: maxSideFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
+      orientationDeg:
+        split.tileOrientationAuto === false
+          ? split.tileOrientation
+          : mosaicOrientationForLines(params.angle),
+      batteryMin,
+      reservePct,
+      maxSideM: maxSideFor(split, sightM),
+      passes,
+      stopEveryM,
       zoneRadiusM,
+      flightRadiusM,
+      // magnetómetro: o modelo de tempo medido (#117)
       fixedS: overheadS,
-      marginSideM: side,
+      lineSurvey: isLineSurvey(sensor.type),
+      uncut,
       planOpts,
     })
+    mosaic = division.mosaic
+    tileSide = division.side
   }
   const mosaicCells = Array.isArray(mosaic?.cells) ? mosaic.cells : null
   // as células desligadas passam do mosaico em que foram escolhidas (#192)
@@ -299,7 +270,7 @@ export function planMissionFromProject(
                     bases,
                     zones,
                     manual: manualOn(layoutNow(1)),
-                    vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
+                    vlosM: sightM,
                     defaultRadiusM: zoneRadiusM,
                     speed,
                     cells: activeCells,
@@ -316,8 +287,6 @@ export function planMissionFromProject(
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas do
   // comprimento dos blocos, como no App (useAreaGeometry, useAreaMission)
   let blockLengthM = null
-  const sightM = vlosM ?? defaultAircraftEquipment(aircraft).vlosM
-  const flightRadiusM = flightRadiusFor(sightM, zoneRadiusM)
   if (split.mode === 'blocks' && isLineSurvey(sensor.type)) {
     const bufferM = params.bufferM > 0 ? params.bufferM / 2 : 0
     const side = squareSideWithBaseTransit(
@@ -326,7 +295,7 @@ export function planMissionFromProject(
         reservePct,
         speed,
         spacingM,
-        maxSideM: maxSideFor(split, vlosM ?? defaultAircraftEquipment(aircraft).vlosM),
+        maxSideM: maxSideFor(split, sightM),
         passes,
         stopEveryM,
         overshootM,
@@ -412,7 +381,7 @@ export function planMissionFromProject(
       manual: manualOn(
         cells ?? { key: blockLayoutKey({ blocks: cut }), cells: blockCells(cut), ring },
       ),
-      vlosM: vlosM ?? defaultAircraftEquipment(aircraft).vlosM,
+      vlosM: sightM,
       defaultRadiusM: zoneRadiusM,
       speed,
       elevationAt,
@@ -506,5 +475,36 @@ export function planMissionFromProject(
     maxPrr: activePayload.maxPrr ?? null,
     maxAglM: activePayload.maxAglM ?? null,
     tuning: n.payloadTuning?.[drone.payloadId] ?? null,
+  }
+}
+
+/**
+ * O projecto com a disposição das escolhas que a não trazem gravada: as células
+ * desligadas e as bases à mão de um ficheiro anterior ao #192, só com o número
+ * da célula. Referem-se à divisão que a aplicação dava então, em que uma célula
+ * podia passar do alcance visual; com ela, passam para as de agora por
+ * sobreposição (splitChoices.js), em vez de o mesmo número ser outra célula.
+ * Só para um projecto acabado de abrir: nos outros, sem disposição, os números
+ * são os das células de agora.
+ * @param {any} n projecto normalizado (normalizeProject)
+ * @param {{zoneRadiusM?: number, vlosM?: number|null}} [opts] os de planMissionFromProject
+ */
+export function withChoiceLayouts(n, opts = {}) {
+  const off = (n.disabledTiles?.size ?? 0) > 0 && !n.disabledTilesLayout
+  const manual = Object.keys(n.blockBase ?? {}).length > 0 && !n.blockBaseLayout
+  const cellMode = n.split?.mode === 'tiles' || n.split?.mode === 'battery'
+  if (!(off || manual) || !cellMode || !n.ring || n.cells?.length || n.legacyMosaic) return n
+  const plain = { ...n, disabledTiles: null, bases: [], blockBase: {}, terrainFollow: null }
+  const cells = planMissionFromProject(plain, { ...opts, uncut: true }).mosaic?.cells
+  if (!cells) return n
+  const layout = (id0) => ({
+    key: blockLayoutKey({ tiles: cells.map((c) => c.ring) }),
+    cells: cells.map((c, i) => ({ id: i + id0, ring: c.ring })),
+    ring: n.ring,
+  })
+  return {
+    ...n,
+    ...(off ? { disabledTilesLayout: layout(0) } : {}),
+    ...(manual ? { blockBaseLayout: layout(1) } : {}),
   }
 }
