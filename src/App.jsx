@@ -52,7 +52,6 @@ import { checkFaceClearance } from './utils/faceMode.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from './utils/units.js'
 import { DEFAULT_SAFETY } from './mission/safety.js'
 import { batteryLabel } from './mission/equipment.js'
-import { isLineSurvey, timeModelFor } from './mission/magnetometer.js'
 
 /** Camada «Bacias de visão» ligada neste aparelho ('1') ou não. */
 const VIEWSHED_LAYER_KEY = 'dji-mission-planner:viewshedLayer'
@@ -277,7 +276,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     missionName,
     setMissionName,
   })
-  const { params, rawParams, setParams, speed, trigger, interval } = areaParams
+  const { params, rawParams, setParams, speed, trigger } = areaParams
 
   /* ------------------------- Modo corredor ---------------------------- */
   // o eixo e o pé da face no Ctrl+Z e no enquadramento (src/hooks/useLineEdits.js)
@@ -353,8 +352,6 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const { inspectPoints, setInspectPoints, inspectSeqRef, handleExportInspection } = inspect
 
   /* ------------------ Modo área, parte 1: geometria ------------------- */
-  // magnetómetro: o lado das células por bateria conta o tempo medido
-  const cellTime = useMemo(() => timeModelFor(params, sensor.type), [params, sensor.type])
   const editHistory = useEditHistory({ basesHistory: basesState.basesHistory, corridor, face })
   const geom = useAreaGeometry({
     areaParams,
@@ -363,30 +360,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     mode,
     setMode,
     setDraftVertices,
-    // os quadrados seguem as faixas: o ângulo que o plano usa
-    lineAngle: params.angle,
     zoneRadiusM: equipment.zoneRadiusM,
     batteryMin,
-    passes: params.crosshatch ? (params.includeNadir ? 3 : 2) : 1,
-    // prolongamento, fiada e margem: o lado por bateria conta o que a
-    // célula voa além do quadrado
-    overshootM: Math.max(0, params.overshoot || 0),
-    tieLine: Boolean(params.tieLine),
-    bufferPct: Math.max(0, params.bufferPct || 0),
-    tieEveryM: params.tieEveryM ?? null,
-    bufferM: params.bufferM > 0 ? params.bufferM : null,
-    lineChangeS: cellTime.lineChangeS,
-    fixedS: cellTime.overheadS,
     vlosM,
-    lineSurvey: isLineSurvey(sensor.type),
-    // foto por waypoint com paragem em todos: uma paragem a cada intervalo
-    stopEveryM:
-      params.waypointStops === 'all' &&
-      sensor.type === 'camera' &&
-      params.triggerMode === 'waypoint' &&
-      interval > 0
-        ? interval
-        : 0,
     t,
   })
   const {

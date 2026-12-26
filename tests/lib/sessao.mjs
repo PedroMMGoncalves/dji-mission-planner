@@ -7,7 +7,6 @@
  */
 import { createElement, act, useState } from 'react'
 import { DEFAULT_TERRAIN_FOLLOW } from '../../src/mission/defaults.js'
-import { isLineSurvey, timeModelFor } from '../../src/mission/magnetometer.js'
 import { preflightFor } from '../../src/mission/preflightFor.js'
 import { serializeProject } from '../../src/mission/project.js'
 
@@ -86,34 +85,15 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
     })
     const { params } = areaParams
     const basesState = useBasesState()
-    const time = timeModelFor(params, sensor.type)
     const geom = useAreaGeometry({
       areaParams,
       history: basesState.basesHistory,
       mode: 'idle',
       setMode: noop,
       setDraftVertices: noop,
-      lineAngle: params.angle,
       zoneRadiusM: hw.equipment.zoneRadiusM,
       batteryMin: hw.batteryMin,
-      // o mesmo que App.jsx passa
-      passes: params.crosshatch ? (params.includeNadir ? 3 : 2) : 1,
-      overshootM: Math.max(0, params.overshoot || 0),
-      tieLine: Boolean(params.tieLine),
-      bufferPct: Math.max(0, params.bufferPct || 0),
-      tieEveryM: params.tieEveryM ?? null,
-      bufferM: params.bufferM > 0 ? params.bufferM : null,
-      stopEveryM:
-        params.waypointStops === 'all' &&
-        sensor.type === 'camera' &&
-        params.triggerMode === 'waypoint' &&
-        areaParams.interval > 0
-          ? areaParams.interval
-          : 0,
-      lineChangeS: time.lineChangeS,
-      fixedS: time.overheadS,
       vlosM: hw.vlosM,
-      lineSurvey: isLineSurvey(sensor.type),
       t,
     })
     const terrainState = {

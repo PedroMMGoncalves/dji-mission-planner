@@ -9,12 +9,18 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { anchorArea, longestEdgeBearing, translateRing, validateRing } from '../utils/geo.js'
-import { mosaicOrientationForLines } from '../mission/squareMosaic.js'
-import { blockLayoutKey, squareSideWithBaseTransit } from '../mission/baseLayout.js'
+import {
+  activeCellsOf,
+  areaCells,
+  areaStripM,
+  cellLayoutOf,
+  cellSplit,
+  mosaicCellsOf,
+  tileOrientationFor,
+} from '../mission/areaPipeline/division.js'
 import { legacySelection } from '../mission/mosaicLegacy.js'
-import { slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
-import { cellDivision } from '../mission/cellDivision.js'
-import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
+import { usesBatteryBlocks } from '../mission/batteryBlocks.js'
+import { longestStripFor } from '../mission/magBlocks.js'
 import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
 import { flightRadiusFor } from '../mission/takeoffZones.js'
 import {
@@ -35,6 +41,7 @@ import { DEFAULT_ANCHOR, DEFAULT_SPLIT, maxSideFor } from '../mission/defaults.j
 import { MOSAIC_VERSION } from '../mission/project.js'
 import { errorInfo } from '../utils/appError.js'
 import { finishDraft } from '../mission/draft.js'
+import { useSame } from './useSame.js'
 
 /** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
 const pickCalibration = (p) => ({
@@ -48,9 +55,8 @@ const pickCalibration = (p) => ({
  * @param {object} args.areaParams parâmetros de voo da área (useAreaParams)
  * @param {Record<string, any>} [args.areaParams.params]
  * @param {Function} [args.areaParams.setParams]
- * @param {number} args.areaParams.speed velocidade efectiva (m/s)
- * @param {number} args.areaParams.spacing espaçamento entre linhas (m)
- * @param {number|null} [args.areaParams.interval] intervalo de disparo (m)
+ * @param {import('../mission/areaPipeline/options.js').AreaOptions} args.areaParams.options as
+ *   opções de cada etapa do plano
  * @param {Function} args.areaParams.onImportedMission reimportação de um WPML: recebe {name, altitude, speed}
  * @param {{capture: () => any, restore: (snapshot: any) => void}} [args.history]
  *   estado de fora do hook que entra no mesmo histórico (as bases, as
@@ -60,20 +66,9 @@ const pickCalibration = (p) => ({
  * @param {Function} args.setMode
  * @param {Function} args.setDraftVertices
  * @param {number[][]} [args.draftVertices] os vértices do desenho em curso (concluir lê-os)
- * @param {number} args.lineAngle ângulo das faixas (°), que os quadrados seguem por omissão
  * @param {number} [args.zoneRadiusM] raio da zona de descolagem (trânsito de dimensionamento)
  * @param {number} args.batteryMin tempo útil por voo (min, já com a reserva de aterragem; split.reservePct é 0)
- * @param {number} args.passes número de passagens (1, 2 ou 3 com nadir extra)
- * @param {number} [args.stopEveryM] paragem a cada X m ao longo da faixa (0 = só nos cantos)
- * @param {number|null} [args.tieEveryM] linhas de controlo a cada X m (magnetómetro)
- * @param {number|null} [args.bufferM] margem em metros (magnetómetro)
- * @param {number|null} [args.lineChangeS] tempo medido por mudança de linha (s)
- * @param {number} [args.fixedS] tempo fixo de cada voo, descolagem e aterragem (s)
  * @param {number|null} [args.vlosM] distância VLOS da aeronave: o tecto do lado por omissão
- * @param {number} [args.overshootM] prolongamento das faixas (o lado por bateria conta-o)
- * @param {boolean} [args.tieLine] fiada de amarração (idem)
- * @param {number} [args.bufferPct] margem em % do lado do bloco (idem; cellBuffersM)
- * @param {boolean} [args.lineSurvey] sensor voado por linhas (magnetómetro)
  * @param {Function} args.t tradução
  */
 export function useAreaGeometry({
@@ -85,28 +80,15 @@ export function useAreaGeometry({
   // os vértices do desenho em curso (App): concluir lê-os em vez de os
   // mexer dentro do actualizador (M3-C12)
   draftVertices = [],
-  lineAngle = 0,
   zoneRadiusM = 100,
   batteryMin,
-  passes,
-  stopEveryM = 0,
-  // o que cada célula voa além do quadrado: o lado por bateria conta-o
-  overshootM = 0,
-  tieLine = false,
-  bufferPct = 0,
-  // magnetómetro: linhas de controlo, margem em metros e modelo de tempo
-  // medido (mudança de linha e tempo fixo por voo)
-  tieEveryM = null,
-  bufferM = null,
-  lineChangeS = null,
-  fixedS = 0,
   // distância VLOS da aeronave: o tecto do lado por omissão
   vlosM = null,
-  // levantamento por linhas (magnetómetro): os blocos por bateria são quadrados
-  lineSurvey = false,
   t,
 }) {
-  const { params, setParams, speed, spacing, interval = null, onImportedMission } = areaParams
+  const { params, setParams, options, onImportedMission } = areaParams
+  const { division: divisionOptions, square, lineSurvey } = options
+  const { overshootM, speed, spacingM: spacing, passes, stopEveryM } = square
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
   const [holes, setHoles] = useState([]) // anéis interiores importados (buracos), não editáveis
   const [importParts, setImportParts] = useState(null) // partes a mais de um MultiPolygon, para usar como células
@@ -236,12 +218,9 @@ export function useAreaGeometry({
     return [minX, minY, maxX, maxY]
   }, [ring])
 
-  // Orientação dos quadrados: arestas paralelas às faixas (o ângulo das
-  // linhas que o plano usa, também o "óptimo"), ou a manual do mosaico
-  const tileOrientation =
-    split.tileOrientationAuto === false
-      ? split.tileOrientation
-      : mosaicOrientationForLines(lineAngle)
+  // Orientação dos quadrados: a das faixas (o ângulo das linhas que o plano
+  // usa, também o "óptimo"), ou a manual do mosaico
+  const tileOrientation = tileOrientationFor(split, options.plan.angleDeg)
 
   // Mosaico de quadrados (cellDivision): manual ('tiles') ou com o lado
   // dimensionado pela bateria ('battery'). Células recortadas pela área, com
@@ -251,100 +230,44 @@ export function useAreaGeometry({
   const maxSideM = maxSideFor(split, vlosM)
   // o raio que um voo pode ter: cada célula é um voo e tem de se ver inteira
   const flightRadiusM = flightRadiusFor(vlosM, zoneRadiusM)
-  // o que o plano de cada bloco usa além do contorno (useAreaMission): os
-  // blocos rectangulares medem com ele o tempo verdadeiro de cada voo (#174)
-  const crosshatch = Boolean(params?.crosshatch)
-  const includeNadir = crosshatch && Boolean(params?.includeNadir)
-  const coreMarks = Boolean(params?.pcCoreMarks)
-  const coreBreakM = params?.pcBreakM ?? null
-  const waypointStops = params?.waypointStops
-  const tieCorners = params?.tieCorners !== false
   const batteryRects = usesBatteryBlocks(split, lineSurvey)
-  const slackPct = slackPctOf(split)
-  const tilesResult = useMemo(() => {
-    if (!planRing || !validation.valid || gridCells) return null
-    if (split.mode !== 'tiles' && split.mode !== 'battery') return null
-    return cellDivision(planRing, {
-      // só os campos que decidem: o resto da divisão não refaz as células
-      split: {
-        mode: split.mode,
-        tileSize: split.tileSize,
-        mosaic: split.mosaic,
-        tileOrientationAuto: split.tileOrientationAuto,
-        slackPct,
-      },
-      holes: planHoles,
-      orientationDeg: tileOrientation,
+  // só os campos que decidem: o resto da divisão não refaz as células
+  const splitOfCells = useSame(cellSplit(split))
+  const tilesResult = useMemo(
+    () =>
+      areaCells({
+        valid: validation.valid,
+        planRing,
+        planHoles,
+        gridCells,
+        noFly,
+        split: splitOfCells,
+        orientationDeg: tileOrientation,
+        options: divisionOptions,
+        batteryMin,
+        reservePct: split.reservePct,
+        maxSideM,
+        zoneRadiusM,
+        flightRadiusM,
+      }),
+    [
+      validation.valid,
+      planRing,
+      planHoles,
+      gridCells,
+      noFly,
+      splitOfCells,
+      tileOrientation,
+      divisionOptions,
       batteryMin,
-      reservePct: split.reservePct,
+      split.reservePct,
       maxSideM,
-      passes,
-      stopEveryM,
       zoneRadiusM,
       flightRadiusM,
-      fixedS,
-      lineSurvey,
-      planOpts: {
-        spacingM: spacing,
-        angleDeg: lineAngle,
-        bufferPct,
-        photoIntervalM: interval ?? 0,
-        speed,
-        crosshatch,
-        includeNadir,
-        overshootM,
-        tieLine,
-        tieEveryM,
-        ...(tieCorners ? {} : { tieCorners: false }),
-        ...(bufferM > 0 ? { bufferM } : {}),
-        lineChangeS,
-        // só conta para o tempo com paragem em cada foto
-        photoMode: stopEveryM > 0 ? 'waypoint' : 'distance',
-        waypointStops,
-        ...(noFly ? { keepOut: noFly.zones.map((z) => z.inner), avoid: noFly.strips } : {}),
-        ...(coreMarks ? { coreMarks: true, coreBreakM } : {}),
-      },
-    })
-  }, [
-    split.mosaic,
-    split.tileOrientationAuto,
-    flightRadiusM,
-    tieCorners,
-    slackPct,
-    lineSurvey,
-    noFly,
-    interval,
-    crosshatch,
-    includeNadir,
-    coreMarks,
-    coreBreakM,
-    waypointStops,
-    planRing,
-    planHoles,
-    validation.valid,
-    gridCells,
-    split.mode,
-    split.tileSize,
-    tileOrientation,
-    batteryMin,
-    split.reservePct,
-    maxSideM,
-    tieEveryM,
-    bufferM,
-    lineChangeS,
-    fixedS,
-    speed,
-    spacing,
-    passes,
-    stopEveryM,
-    lineAngle,
-    zoneRadiusM,
-    overshootM,
-    tieLine,
-    bufferPct,
-  ])
+    ],
+  )
 
-  const mosaicCells = Array.isArray(tilesResult?.mosaic?.cells) ? tilesResult.mosaic.cells : null
+  const mosaicCells = mosaicCellsOf(tilesResult)
   // anéis das células (mapa, células activas) e os buracos de cada uma
   const tiles = useMemo(() => (mosaicCells ? mosaicCells.map((c) => c.ring) : null), [mosaicCells])
   const tilesError = tilesResult?.mosaic?.error ?? null
@@ -372,55 +295,18 @@ export function useAreaGeometry({
     usesBatteryBlocks({ ...split, mosaic: MOSAIC_VERSION }, lineSurvey)
 
   // Divisão em blocos (magnetómetro, #134): o comprimento dos blocos ao
-  // longo das linhas, a partir do lado do quadrado que cabe numa bateria
-  // (o mesmo cálculo do mosaico por bateria), ou o escrito à mão
-  const blockLengthM = useMemo(() => {
-    if (split.mode !== 'blocks') return null
-    const side = squareSideWithBaseTransit(
-      {
-        batteryMin,
-        reservePct: split.reservePct,
-        speed,
-        spacingM: spacing,
-        maxSideM,
-        passes,
-        stopEveryM,
-        overshootM,
-        tieLine,
-        bufferPct,
-        ...(bufferM > 0 ? { bufferM: bufferM / 2 } : {}),
-        tieEveryM,
-        lineChangeS,
-        fixedS,
-      },
-      { zoneRadiusM },
-    ).side
-    return blockLengthFor(split, side, tieEveryM, vlosM, { zoneRadiusM, overshootM })
-  }, [
-    split,
-    batteryMin,
-    speed,
-    spacing,
-    maxSideM,
-    passes,
-    stopEveryM,
-    overshootM,
-    tieLine,
-    bufferPct,
-    bufferM,
-    tieEveryM,
-    lineChangeS,
-    fixedS,
-    zoneRadiusM,
-    vlosM,
-  ])
+  // longo das linhas
+  const blockLengthM = useMemo(
+    () =>
+      areaStripM({ split, square, batteryMin, reservePct: split.reservePct, vlosM, zoneRadiusM }),
+    [split, square, batteryMin, vlosM, zoneRadiusM],
+  )
 
   // Disposição do mosaico (a mesma chave das atribuições manuais) e as
   // células com o índice de cada uma, para a passagem por sobreposição
-  const mosaicKey = useMemo(() => (tiles ? blockLayoutKey({ tiles }) : ''), [tiles])
-  const mosaicCellRefs = useMemo(
-    () => (mosaicCells ? mosaicCells.map((c, i) => ({ id: i, ring: c.ring })) : null),
-    [mosaicCells],
+  const { key: mosaicKey, cells: mosaicCellRefs } = useMemo(
+    () => cellLayoutOf({ tiles, gridCells: null }, { firstId: 0 }),
+    [tiles],
   )
   // Células desactivadas no mosaico de agora: as guardadas, se são deste
   // mosaico; senão as que passam do mosaico em que foram escolhidas.
@@ -703,19 +589,10 @@ export function useAreaGeometry({
   // Células ativas: grelha da âncora, ou mosaico sem as células removidas,
   // com o id estável de cada uma (o do mosaico: desactivar uma célula não
   // muda o número das outras nem o nome dos ficheiros) e os seus buracos
-  const active = useMemo(() => {
-    if (gridCells) return { cells: gridCells, ids: null, holes: null }
-    if (mosaicCells) {
-      const kept = mosaicCells.map((c, i) => ({ c, i })).filter(({ i }) => !disabledTiles.has(i))
-      if (kept.length === 0) return null
-      return {
-        cells: kept.map(({ c }) => c.ring),
-        ids: kept.map(({ i }) => i + 1),
-        holes: kept.map(({ c }) => c.holes ?? []),
-      }
-    }
-    return null
-  }, [gridCells, mosaicCells, disabledTiles])
+  const active = useMemo(
+    () => activeCellsOf({ gridCells, mosaicCells, disabled: disabledTiles }),
+    [gridCells, mosaicCells, disabledTiles],
+  )
   const activeCells = active?.cells ?? null
   const activeCellIds = active?.ids ?? null
   const activeCellHoles = active?.holes ?? null

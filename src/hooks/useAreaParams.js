@@ -10,15 +10,16 @@ import { useCallback, useMemo, useState } from 'react'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { MISSION_PRESETS } from '../data/drones.js'
 import { DEFAULT_PARAMS, clampParam } from '../mission/defaults.js'
-import { triggerInterval } from '../mission/triggerInterval.js'
-import { sensorParams } from '../mission/magnetometer.js'
 import {
-  computeFootprint,
-  computeGSD,
-  lidarPasses,
-  lidarPointDensity,
-  lineSpacing,
-} from '../utils/geo.js'
+  areaGsdPitch,
+  areaOptions,
+  areaSpacingM,
+  areaTrigger,
+  speedWithin,
+} from '../mission/areaPipeline/options.js'
+import { sensorParams } from '../mission/magnetometer.js'
+import { computeFootprint, computeGSD, lidarPasses, lidarPointDensity } from '../utils/geo.js'
+import { useSame } from './useSame.js'
 
 export function useAreaParams({
   aircraftRef,
@@ -56,7 +57,7 @@ export function useAreaParams({
   // limita-se aqui, no render: é este o valor que o painel mostra e que entra
   // no plano, nas estatísticas e na exportação. A escrita já vinha limitada
   // por setParam, pelo que isto só actua quando a aeronave muda por baixo.
-  const speed = Math.min(speedRange.max, Math.max(speedRange.min, rawParams.speed))
+  const speed = speedWithin(rawParams.speed, speedRange)
   const params = useMemo(
     () => sensorParams(rawParams, sensor.type, speed, sensor),
     [rawParams, sensor, speed],
@@ -76,27 +77,29 @@ export function useAreaParams({
   // gimbal oblíquo — decisão deliberada (R2.4): a pegada oblíqua no chão é
   // maior do que a nadir, pelo que a sobreposição real fica sempre ≥ à
   // pedida (erro conservador). Só o GSD apresentado usa o alcance inclinado.
-  const spacing = useMemo(
-    () =>
-      params.spacingMode === 'manual'
-        ? Math.max(1, params.manualSpacing)
-        : lineSpacing(footprint.across, params.sideOverlap),
-    [footprint, params.sideOverlap, params.spacingMode, params.manualSpacing],
+  const spacing = areaSpacingM(
+    {
+      spacingMode: params.spacingMode,
+      manualSpacing: params.manualSpacing,
+      sideOverlap: params.sideOverlap,
+    },
+    footprint.across,
   )
   // intervalo de disparo: automático (pela sobreposição frontal) ou o que o
   // piloto escreve, em metros ou em segundos (src/mission/triggerInterval.js);
   // `interval` é o efectivo, em metros, que o plano, as fotos e os avisos usam
   const trigger = useMemo(
     () =>
-      triggerInterval({
-        footprintAlong: footprint.along,
-        frontOverlapPct: params.frontOverlap,
-        triggerMode: params.triggerMode,
-        intervalMode: sensor.type === 'camera' ? params.intervalMode : 'auto',
-        manualIntervalM: params.manualIntervalM,
-        manualIntervalS: params.manualIntervalS,
-        speed,
-      }),
+      areaTrigger(
+        {
+          frontOverlap: params.frontOverlap,
+          triggerMode: params.triggerMode,
+          intervalMode: params.intervalMode,
+          manualIntervalM: params.manualIntervalM,
+          manualIntervalS: params.manualIntervalS,
+        },
+        { alongM: footprint.along, sensorType: sensor.type, speed },
+      ),
     [
       footprint,
       params.frontOverlap,
@@ -109,9 +112,48 @@ export function useAreaParams({
     ],
   )
   const interval = trigger.intervalM
-  // com a passagem nadir extra (R2.10) o produto orto é governado pelo GSD
-  // nadir — é esse que se mostra e que serve de alvo
-  const gsdPitch = params.crosshatch && params.includeNadir ? -90 : params.gimbalPitch
+  // as opções de cada etapa do plano: cada grupo só muda com o que a sua etapa lê
+  const all = useMemo(
+    () => areaOptions(params, { sensor, spacingM: spacing, intervalM: interval, speed }),
+    [params, sensor, spacing, interval, speed],
+  )
+  const planOptions = useSame(all.plan)
+  const divisionOptions = useSame(all.division)
+  const squareOptions = useSame(all.square)
+  const calibrationOptions = useSame(all.calibration)
+  const repeats = useSame(all.repeats)
+  const exportOptions = useSame(all.export)
+  const { lineSurvey, reciprocal, overheadS } = all
+  const options = useMemo(
+    () => ({
+      plan: planOptions,
+      division: divisionOptions,
+      square: squareOptions,
+      calibration: calibrationOptions,
+      repeats,
+      export: exportOptions,
+      lineSurvey,
+      reciprocal,
+      overheadS,
+    }),
+    [
+      planOptions,
+      divisionOptions,
+      squareOptions,
+      calibrationOptions,
+      repeats,
+      exportOptions,
+      lineSurvey,
+      reciprocal,
+      overheadS,
+    ],
+  )
+  // com a passagem nadir extra é o GSD nadir que se mostra e que serve de alvo
+  const gsdPitch = areaGsdPitch({
+    crosshatch: params.crosshatch,
+    includeNadir: params.includeNadir,
+    gimbalPitch: params.gimbalPitch,
+  })
   const gsd = useMemo(
     () => computeGSD(sensor, params.altitude, gsdPitch),
     [sensor, params.altitude, gsdPitch],
@@ -232,6 +274,8 @@ export function useAreaParams({
     spacing,
     trigger,
     interval,
+    // as opções de cada etapa do plano (areaPipeline/options.js)
+    options,
     gsdPitch,
     gsd,
     pointDensity,
