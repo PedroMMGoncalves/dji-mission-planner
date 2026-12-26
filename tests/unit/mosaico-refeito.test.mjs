@@ -300,25 +300,60 @@ describe('células desactivadas: somadas, e dito o que não passou (#193)', () =
   })
 
   test('dois terços certos desligam; uma unha abaixo, não', () => {
-    // uma antiga de 500 m de largo debaixo de uma nova de 500 x 600 m
-    const nova = [{ id: 1, ring: [em(0, 0), em(500, 0), em(500, 600), em(0, 600)] }]
-    const velha = (h) => [{ id: 9, ring: [em(0, 0), em(500, 0), em(500, h), em(0, h)] }]
-    expect(passar(velha(400), nova, [9]).disabled.size).toBe(1)
-    expect(passar(velha(399.9), nova, [9]).disabled.size).toBe(0)
-    expect(passar(velha(400.1), nova, [9]).disabled.size).toBe(1)
+    // uma nova de 500 x 600 m por cima de três antigas empilhadas, que somadas
+    // chegam a h; e 70 iguais ao lado, desligadas e que não mudam
+    const bloco = (id, x, y, h) => ({
+      id,
+      ring: [em(x, y), em(x + 500, y), em(x + 500, y + h), em(x, y + h)],
+    })
+    const iguais = Array.from({ length: 70 }, (_, i) => bloco(10 + i, 500 * (i + 1), 0, 600))
+    const contorno = [em(0, 0), em(35500, 0), em(35500, 600), em(0, 600)]
+    const com = (h) => {
+      const oldCells = [bloco(1, 0, 0, 200), bloco(2, 0, 200, 100), bloco(3, 0, 300, h - 300)]
+      const args = {
+        oldRing: contorno,
+        newRing: contorno,
+        oldCells: [...oldCells, ...iguais],
+        newCells: [bloco(1, 0, 0, 600), ...iguais],
+        disabled: [1, 2, 3, ...iguais.map((c) => c.id)],
+      }
+      // o que o plano usa diz o mesmo que a conta das áreas
+      expect(carryOverCells(args).disabled).toEqual(carryDisabled(args).disabled)
+      return carryDisabled(args)
+    }
+    for (const h of [400, 400.1]) {
+      const r = com(h)
+      expect(r.disabled.has(1)).toBe(true)
+      expect(hectares(r.takenM2)).toBeCloseTo((600 - h) / 20, 3)
+      expect(r.backM2).toBe(0)
+      // (cabia em 1 % do total desligado, e calava-se)
+      expect(r.whole).toBe(false)
+    }
+    const abaixo = com(399.9)
+    expect(abaixo.disabled.has(1)).toBe(false)
+    expect(abaixo.disabled.size).toBe(70)
+    expect(hectares(abaixo.backM2)).toBeCloseTo(19.995, 3)
+    expect(abaixo.whole).toBe(false)
   })
 
   test('o que conta como inteiro é 1 % de uma célula, e não do total', () => {
     expect(OFF_WHOLE_TOL).toBe(0.01)
-    // todas desligadas menos a faixa de cima, que cresce dy: 1000 x dy a mais
+    // três faixas de 1000 x 250 m desligadas e a de cima ligada; a terceira
+    // cresce dy. 1 % de uma são 2,5 m; do total desligado, seriam 7,5 m
+    const faixa = (id, y0, y1) => ({
+      id,
+      ring: [em(0, y0), em(1000, y0), em(1000, y1), em(0, y1)],
+    })
     const faixas = (dy) => [
-      { id: 1, ring: [em(0, 0), em(1000, 0), em(1000, 500 + dy), em(0, 500 + dy)] },
-      { id: 2, ring: [em(0, 500 + dy), em(1000, 500 + dy), em(1000, 1000), em(0, 1000)] },
+      faixa(1, 0, 250),
+      faixa(2, 250, 500),
+      faixa(3, 500, 750 + dy),
+      faixa(4, 750 + dy, 1000),
     ]
-    expect(passar(faixas(0), faixas(4.9), [1])).toMatchObject({ whole: true })
-    expect(passar(faixas(0), faixas(5.2), [1])).toMatchObject({ whole: false })
-    expect(passar(faixas(0), faixas(-4.9), [1])).toMatchObject({ whole: true })
-    expect(passar(faixas(0), faixas(-5.2), [1])).toMatchObject({ whole: false })
+    const inteira = (dy) => passar(faixas(0), faixas(dy), [1, 2, 3]).whole
+    expect([2.45, 2.55, 7.4].map(inteira)).toEqual([true, false, false])
+    // (a encolher, a mais pequena é a nova)
+    expect([-2.45, -2.55, -7.4].map(inteira)).toEqual([true, false, false])
   })
 
   test('179 de 180 desligadas e outro lado: as que voltam a ser voadas dizem-se', () => {

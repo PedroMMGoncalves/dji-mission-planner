@@ -7,8 +7,10 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
-import DICT from '../../src/i18n.jsx'
+import DICT, { LangContext, translate } from '../../src/i18n.jsx'
 import * as dicts from '../../src/i18n/dict.bases.js'
 import cardsDict from '../../src/i18n/dict.cards.js'
 import errorsDict from '../../src/i18n/dict.errors.js'
@@ -20,8 +22,18 @@ import windowsDict from '../../src/i18n/dict.windows.js'
 import operationDict from '../../src/i18n/dict.operation.js'
 import templatesDict from '../../src/i18n/dict.templates.js'
 import guideDict from '../../src/i18n/dict.guide.js'
-import { PAYLOADS } from '../../src/data/drones.js'
-import { MODE_CONFIGS } from '../../src/mission/missionTemplates.js'
+import { shortHint, shortText } from '../../src/i18n/sets.js'
+import { BaseSheetPage } from '../../src/components/BaseFieldSheets.jsx'
+import FirstSteps from '../../src/components/FirstSteps.jsx'
+import MissionTemplates from '../../src/components/MissionTemplates.jsx'
+import { DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
+import { useMissionGuide } from '../../src/hooks/useMissionGuide.js'
+import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
+import { defaultEquipment, flightsVsSets } from '../../src/mission/equipment.js'
+import { zoneNotice } from '../../src/mission/fieldSheet.js'
+import { MODE_CONFIGS, captureTemplate } from '../../src/mission/missionTemplates.js'
+import { followErrorText, planErrorText } from '../../src/mission/planError.js'
+import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { PREFLIGHT_COLUMNS, PREFLIGHT_TABLES } from '../../src/mission/preflightGroups.js'
 import {
   FINISH_ACTIONS,
@@ -29,6 +41,11 @@ import {
   RC_LOST_MODES,
   WPML_VERSIONS,
 } from '../../src/utils/exporters.js'
+import { errorText } from '../../src/utils/appError.js'
+import { applyCircularTerrain, generateCircularPlan } from '../../src/utils/circular.js'
+import { composeCellPlans } from '../../src/utils/geo.js'
+import { pickLine } from '../../src/utils/importLine.js'
+import { terrainFollowLines } from '../../src/utils/terrain.js'
 import { itemUses, keyUses, literalsOf, propTexts, thrownTexts } from '../lib/i18n-uso.mjs'
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))
@@ -167,8 +184,8 @@ const UNUSED = ['safety.checklistLine']
 
 /**
  * As {variaveis} dos textos em que nenhuma chamada diz quais passa (vem de
- * outro ficheiro ou de um objecto espalhado). Quem mudar uma aqui confirma
- * quem a passa, indicado em cada grupo.
+ * outro ficheiro ou de um objecto espalhado). Quem as passa, indicado em cada
+ * grupo, e chamado a serio no fim (FORNECEDORES).
  */
 const PINNED = {
   // planError.js
@@ -357,4 +374,289 @@ describe('M3-T13: o dicionario contra o codigo', () => {
     expect(itemTexts.filter((x) => !DICT[x.key]).map((x) => `${x.line}: ${x.key}`)).toEqual([])
     for (const x of itemTexts) expect(x.vars, `${x.line}: ${x.key}`).not.toBeNull()
   })
+})
+
+/*
+ * Quem passa as variaveis dos textos de PINNED, chamado a serio: um campo com
+ * outro nome (o `r` da orbita em guide.js, um dos de flightsVsSets) deixava um
+ * {r} no ecra sem nenhum teste falhar.
+ */
+const P = ([x, y]) => [-8 + x / 87000, 39 + y / 111000]
+const QUADRADO = [
+  [0, 0],
+  [400, 0],
+  [400, 400],
+  [0, 400],
+].map(P)
+
+/** Um `t` a serio que guarda o que lhe passam. */
+function espia(lang) {
+  const calls = []
+  const t = (key, passed) => {
+    calls.push({ key, passed: passed ?? {} })
+    return translate(lang, key, passed)
+  }
+  return { t, calls }
+}
+/** O texto que um componente desenha, sem as etiquetas. */
+function desenhado(lang, element) {
+  const html = renderToStaticMarkup(createElement(LangContext.Provider, { value: lang }, element))
+  const chars = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'" }
+  return html.replace(/<[^>]*>/g, ' ').replace(/&(amp|lt|gt|quot|#x27);/g, (_, c) => chars[c])
+}
+/** O que `fn(t)` traduz: a chave, o que lhe passou e o texto que saiu. */
+const porT = (fn) => (lang) => {
+  const { t, calls } = espia(lang)
+  const text = fn(t)
+  expect(calls).toHaveLength(1)
+  return { ...calls[0], text }
+}
+
+const circulos = (over) =>
+  generateCircularPlan(QUADRADO, {
+    sensor: null,
+    radiusM: 40,
+    overlapPct: 30,
+    altitude: 60,
+    gimbalPitch: -45,
+    frontOverlapPct: 70,
+    speed: 5,
+    ...over,
+  })
+const conjuntos = (battery) => {
+  const eq = defaultEquipment()
+  eq.aircraft.M300RTK.batteries = [{ ...eq.aircraft.M300RTK.batteries[0], ...battery }]
+  return flightsVsSets(eq, 'M300RTK', eq.aircraft.M300RTK.batteries[0].id, 20)
+}
+const ficha = (radiusM, belowM) => ({
+  base: { id: 'a', label: 'A', point: P([0, 0]) },
+  flights: [],
+  reduced: true,
+  radiusM,
+  requestedRadiusM: 100,
+  cause: { atM: 20, reliefM: 11, belowM },
+})
+/** O aviso da folha A4 da base. */
+const aviso = (sheet) => (lang) => {
+  const el = createElement(BaseSheetPage, { sheet })
+  return { passed: zoneNotice(sheet), text: desenhado(lang, el), inPage: true }
+}
+/** O primeiro aviso do seguimento de terreno com o codigo dado. */
+const relevo = (code, elevationAt, opts) =>
+  porT((t) => {
+    const lines = [[P([0, 0]), P([300, 0])]]
+    const { warnings } = terrainFollowLines({ elevationAt, resolutionM: 10 }, lines, {
+      agl: 80,
+      refElev: 100,
+      ...opts,
+    })
+    return errorText(
+      warnings.find((w) => w.code === code),
+      t,
+    )
+  })
+
+/** A descricao de um modelo na lista de «Aplicar modelo». */
+const modelo = (mode) => (lang) => {
+  const tpl = captureTemplate('Modelo', {
+    drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' },
+    custom: DEFAULT_CUSTOM_SENSOR,
+    payloadTuning: {},
+    battery: defaultEquipment().aircraft.M3E.batteries[0],
+    usefulMin: null,
+    safety: DEFAULT_SAFETY,
+    mode,
+    config: MODE_CONFIGS[mode].defaults,
+  })
+  let text = ''
+  // a lista so se desenha aberta: le-se do que o cartao passa ao menu
+  const find = (node) => {
+    if (Array.isArray(node)) node.forEach(find)
+    else if (node?.props?.items) text = node.props.items[0].description
+    else if (node?.props) find(node.props.children)
+  }
+  const Cartao = () => {
+    find(MissionTemplates({ templates: { mode, list: [tpl], total: 1, unread: [] } }))
+    return null
+  }
+  desenhado(lang, createElement(Cartao))
+  return { passed: tpl.config, text, inPage: true }
+}
+
+const OK = { waypoints: [P([0, 0]), P([100, 0])] }
+/**
+ * O guia pelos hooks: o estado da missao que cada modo lhe da, com o que `over`
+ * mudar, desenhado aberto (a lista) ou na linha compacta. Os textos do passo
+ * `key`, com as palavras que o cartao traduz.
+ */
+const guia =
+  (missionMode, key, over = {}, { expanded = true, confirmed = {} } = {}) =>
+  (lang) => {
+    const off = { isExported: () => false }
+    const face = { ...MODE_CONFIGS.face.defaults, baseline: QUADRADO.slice(0, 2) }
+    const orbit = { ...MODE_CONFIGS.orbit.defaults, poi: P([0, 0]) }
+    const ui = { open: true, expanded, skipped: {}, confirmed }
+    let guide
+    const guarda = (g) => {
+      guide = g.guide
+    }
+    const Guia = () => {
+      const g = useMissionGuide({
+        ui,
+        missionMode,
+        hw: { sensor: { type: 'camera' } },
+        basesState: { bases: [{ id: 'a' }] },
+        areaParams: { params: DEFAULT_PARAMS },
+        geom: { ring: QUADRADO, validation: { valid: true } },
+        area: { planOk: OK, exported: false },
+        face: { ...off, faceConfig: face, facePlan: OK, sideConfirmed: false },
+        orbit: { ...off, orbitConfig: orbit, orbitPlan: OK },
+        corridor: { corridorConfig: {} },
+        corridorOnTerrain: off,
+        circular: { ...off, circularConfig: {}, circularPlan: null, circularCovers: true },
+        routeView: { faceTakeoff: { mode: 'foot' }, orbitTakeoff: { mode: 'poi' } },
+        terrainState: {
+          terrain: { status: 'ready', data: { source: 'file' } },
+          terrainCovers: true,
+          terrainFollow: { enabled: true },
+        },
+        faceClearance: { ok: true },
+        preflight: [],
+        ...over,
+      })
+      guarda(g)
+      return createElement(FirstSteps, { ...g, ui, mode: 'idle', missionMode })
+    }
+    const text = desenhado(lang, createElement(Guia))
+    const { vars: passed, note } = guide.steps.find((x) => x.key === key)
+    const words = { ...passed }
+    for (const [k, dict] of [
+      ['objective', 'obj'],
+      ['side', 'side'],
+    ])
+      if (words[k]) words[k] = translate(lang, `guide.${dict}.${words[k]}`)
+    return { passed, words, note, text, inPage: true }
+  }
+const mag = (over) => ({
+  hw: { sensor: { type: PAYLOADS.R3.type } },
+  areaParams: { params: { ...DEFAULT_PARAMS, altitude: 50, magObjective: 'map', ...over } },
+})
+const orbita = (poiHeightM) => ({
+  orbit: {
+    isExported: () => false,
+    orbitConfig: { ...MODE_CONFIGS.orbit.defaults, poi: P([0, 0]), poiHeightM },
+    orbitPlan: OK,
+  },
+})
+const circular = (circularPlan) => ({
+  circular: {
+    isExported: () => false,
+    circularConfig: {},
+    circularCovers: true,
+    circularPlan,
+  },
+})
+const BLOQUEIOS = { preflight: [{ level: 'block' }, { level: 'block' }, { level: 'warn' }] }
+const NA_BASE = { mode: 'base', base: { label: 'B' } }
+
+/**
+ * Cada texto de PINNED: quem o preenche, e o que passa a mais (um objecto que
+ * serve varios textos).
+ * @type {Record<string, [(lang: string) => any, string?]>}
+ */
+const FORNECEDORES = {
+  'cp.area.planError.cell-uncovered': [
+    porT((t) => planErrorText('area', composeCellPlans(QUADRADO, [null, null]), t)),
+    'max n',
+  ],
+  'ci.err.too-many-circles': [
+    porT((t) => planErrorText('circular', circulos({ radiusM: 2 }), t)),
+    'cells',
+  ],
+  'ci.terrain.err.terrain-nodata': [
+    porT((t) => {
+      const opts = { elevationAt: () => null, refElev: 100, agl: 60, speed: 5 }
+      return followErrorText('circular', applyCircularTerrain(circulos(), opts), t)
+    }),
+    'msg',
+  ],
+  'li.simplified': [
+    porT((t) => {
+      const line = Array.from({ length: 900 }, (_, i) => P([i, 5 * Math.sin(i / 40)]))
+      return t('li.simplified', pickLine([line]).simplified)
+    }),
+  ],
+  'sets.short': [porT((t) => shortText(t, conjuntos({ count: 8 }), 'TB60')), 'short'],
+  'sets.shortDays': [
+    porT((t) => shortText(t, conjuntos({ count: 8, recharged: 4 }), 'TB60')),
+    'short',
+  ],
+  'sets.shortDaysHint': [
+    porT((t) => shortHint(t, conjuntos({ count: 8, recharged: 4 }))),
+    'flights recharged sets short',
+  ],
+  'bases.a4.warnDrop': [aviso(ficha(10, 23)), 'kind r'],
+  'bases.a4.warnReduced': [aviso(ficha(10, 0)), 'drop kind r'],
+  'bases.a4.warnZero': [aviso(ficha(0, 23)), 'kind r'],
+  'err.tf.min-relative': [relevo('tf.min-relative', () => 30)],
+  'err.tf.no-data': [relevo('tf.no-data', () => null)],
+  'err.tf.capped': [
+    // um muro de 60 m a norte da linha
+    relevo('tf.capped', (_, lat) => (lat > 39.0001 ? 160 : 100), { agl: 100, aglCapM: 120 }),
+  ],
+  ...Object.fromEntries(
+    MODES.map((mode) => {
+      const used = PINNED[`tpl.figures.${mode}`].split(' ')
+      const rest = MODE_CONFIGS[mode].keys.filter((k) => !used.includes(k))
+      return [`tpl.figures.${mode}`, [modelo(mode), rest.join(' ')]]
+    }),
+  ),
+  'guide.objective.unfit': [guia('area', 'objective', mag({ manualSpacing: 400 }))],
+  'guide.objective.done': [guia('area', 'objective', mag({ manualSpacing: 50 }))],
+  'guide.export.blocked': [guia('area', 'export', BLOQUEIOS)],
+  'guide.export.blockers': [guia('area', 'export', BLOQUEIOS, { expanded: false })],
+  'guide.faceParams.confirm': [guia('face', 'faceParams')],
+  'guide.faceParams.done': [
+    guia('face', 'faceParams', {
+      face: {
+        isExported: () => false,
+        faceConfig: { ...MODE_CONFIGS.face.defaults, baseline: QUADRADO.slice(0, 2) },
+        facePlan: OK,
+        sideConfirmed: true,
+      },
+    }),
+  ],
+  'guide.clearance.short': [guia('face', 'clearance', { faceClearance: { ok: false } })],
+  'guide.clearance.done': [guia('face', 'clearance')],
+  'guide.takeoff.onBase': [
+    guia('face', 'takeoff', { routeView: { faceTakeoff: NA_BASE, orbitTakeoff: NA_BASE } }),
+  ],
+  'guide.orbitParams.confirm': [guia('orbit', 'orbitParams', orbita(0)), 'h'],
+  'guide.orbitParams.done': [guia('orbit', 'orbitParams', orbita(12))],
+  'guide.circles.tooMany': [guia('circular', 'circles', circular(circulos({ radiusM: 2 })))],
+  'guide.circles.done': [guia('circular', 'circles', circular(circulos())), 'max'],
+}
+
+describe('quem preenche os textos de PINNED passa as variaveis que eles pedem', () => {
+  test('todos tem quem os preencha, menos os que ninguem usa', () => {
+    expect([...Object.keys(FORNECEDORES), ...UNUSED].sort()).toEqual(Object.keys(PINNED).sort())
+  })
+
+  for (const [key, [fornece, amais = '']] of Object.entries(FORNECEDORES))
+    test.each(['pt', 'en'])(`${key} (%s)`, (lang) => {
+      const r = fornece(lang)
+      // o texto que se queria (e nao outro do mesmo sitio)
+      if (r.key) expect(r.key).toBe(key)
+      if (r.note) expect(key).toMatch(new RegExp(`^guide\\.\\w+\\.(${r.note}|blockers)$`))
+      const names = [...PINNED[key].split(' '), ...amais.split(' ')].filter(Boolean).sort()
+      expect(Object.keys(r.passed).sort()).toEqual(names)
+      for (const v of vars(DICT[key][lang]))
+        expect(String(r.passed[v]), v).not.toMatch(/^$|undef|NaN/)
+      // e o que se le: o texto inteiro, sem nada por preencher
+      const inteiro = translate(lang, key, r.words ?? r.passed)
+      expect(vars(inteiro)).toEqual([])
+      if (r.inPage) expect(r.text).toContain(inteiro)
+      else expect(r.text).toBe(inteiro)
+      expect(vars(r.text)).toEqual([])
+    })
 })
