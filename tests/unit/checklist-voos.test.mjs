@@ -6,7 +6,7 @@
  * planeados como se tivessem sido voados.
  */
 import { readdirSync, readFileSync } from 'node:fs'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { flightLogRows, mergeFlightLog, missingPlanRows } from '../../src/data/checklist.js'
 

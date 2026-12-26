@@ -6,7 +6,7 @@
  * missão de agora é a que se exportou.
  */
 import { describe, expect, test } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import DICT from '../../src/i18n.jsx'
 import { missionGuide } from '../../src/mission/guide.js'
 import { exportSignature } from '../../src/mission/areaExport.js'

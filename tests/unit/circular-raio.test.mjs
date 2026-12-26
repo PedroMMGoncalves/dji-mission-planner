@@ -4,7 +4,7 @@
  * plano, aplicado dá mesmo um plano, e quando nenhum serve diz porquê.
  */
 import { describe, expect, test } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
 import {
   MAX_CIRCLES,

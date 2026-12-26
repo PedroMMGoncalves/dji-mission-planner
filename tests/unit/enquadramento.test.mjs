@@ -7,7 +7,7 @@
  * espaço livre nunca fica abaixo de metade do mapa.
  */
 import { describe, expect, test } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { fitPadding } from '../../src/utils/mapFit.js'
 
 /** O mapa do E2E (janela de 1500 × 950): à direita do painel, sob o cabeçalho. */

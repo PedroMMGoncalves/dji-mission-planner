@@ -5,7 +5,7 @@
  * contra-exemplo encontrado passa a teste fixo. FC_NUM_RUNS multiplica as
  * corridas de cada propriedade.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 
 const seed = Number(process.env.FC_SEED ?? 20261019)
 fc.configureGlobal({ seed: Number.isFinite(seed) ? seed : 20261019 })

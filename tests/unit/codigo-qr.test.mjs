@@ -6,7 +6,7 @@
  * latitudes e longitudes de qualquer sinal. Se o codificador, a correcção
  * ou o desenho do caminho mudassem, o telemóvel abria outro sítio, ou nada.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import jsQR from 'jsqr'
 import { describe, expect, test } from 'vitest'
 import { QR_QUIET, qrSvg } from '../../src/utils/qrCode.js'

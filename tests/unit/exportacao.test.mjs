@@ -3,7 +3,7 @@
  * tem de sair como XML bem formado, sem lixo, com os rumos no intervalo do
  * WPML; o que está fora do domínio tem de ser recusado.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { XMLValidator } from 'fast-xml-parser'
 import { describe, expect, test } from 'vitest'
 import {

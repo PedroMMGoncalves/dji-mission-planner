@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { afterEach, describe, expect, test } from 'vitest'
 import { abrirSessao } from '../lib/sessao.mjs'
 import { predictFromProject, renderMarkdown } from '../../tools/lib/planeado.mjs'

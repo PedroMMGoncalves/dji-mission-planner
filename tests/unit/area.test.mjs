@@ -11,7 +11,7 @@
  * alternância fixa como propriedade.
  */
 import * as turf from '@turf/turf'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { generateFlightLines } from '../../src/utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'

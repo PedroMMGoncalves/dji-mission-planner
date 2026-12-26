@@ -6,7 +6,7 @@
  * ponto). Nenhuma das três altera a lista que recebe: o estado do hook só
  * muda com a lista nova.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import * as turf from '@turf/turf'
 import {

@@ -9,7 +9,7 @@
  * entradas inválidas, a fiada de amarração nos dois sentidos, as células e
  * as grelhas que falham na composição, e os agregados e blocos sem dados.
  */
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
 import { planArea } from '../../src/mission/areaPlan.js'

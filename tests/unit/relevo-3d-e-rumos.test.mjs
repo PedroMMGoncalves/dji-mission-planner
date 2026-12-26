@@ -9,7 +9,7 @@
  * rumo.
  */
 import * as turf from '@turf/turf'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { headingTicks } from '../../src/utils/preview.js'
 import { fillTerrainGaps } from '../../src/utils/terrainGrid.js'
