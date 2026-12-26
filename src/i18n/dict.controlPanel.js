@@ -860,8 +860,8 @@ export default {
     en: '(along the lines × across them)',
   },
   'cp.split.batteryHelp': {
-    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e cada voo cabe no alcance visual. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Mover uma base não muda os blocos.',
-    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and each flight fits within visual range. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. Moving a base does not change the blocks.',
+    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e os blocos cortam-se para cada voo caber no alcance visual: se algum não couber, o cartão di-lo. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Mover uma base não muda os blocos.',
+    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and the blocks are cut for each flight to fit within visual range: if one does not fit, this card says so. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. Moving a base does not change the blocks.',
   },
   'cp.split.olderBlocks': {
     pt: 'Este projecto mantém os quadrados com que foi gravado. Os blocos rectangulares costumam dar menos voos. Ao refazer, os números dos blocos mudam: reveja as células desactivadas e as bases (Ctrl+Z repõe).',
@@ -878,6 +878,30 @@ export default {
   'cp.split.sideInSight': {
     pt: ', limitados pelo alcance visual (cada voo vê-se inteiro do pior ponto da zona de descolagem)',
     en: ', limited by visual range (each flight is seen whole from the worst point of the takeoff zone)',
+  },
+  'cp.split.sideShort': {
+    pt: ', já perto do limite de 400 células, e não chegam para o alcance visual',
+    en: ', already close to the 400-cell limit, and still too large for visual range',
+  },
+  'cp.split.outOfSight': {
+    pt: '{n} de {total} voos não cabem no alcance visual: o maior tem {m} m de raio, e podia ter {r} m (o alcance menos a zona de descolagem).',
+    en: '{n} of {total} flights do not fit within visual range: the largest has a {m} m radius, and could have {r} m (the range minus the take-off zone).',
+  },
+  'cp.split.outOfSight.cells': {
+    pt: 'A divisão não faz mais de 400 células: reparta a área por vários projectos, com menos hectares cada um.',
+    en: 'The split makes no more than 400 cells: divide the area into several projects, with fewer hectares each.',
+  },
+  'cp.split.outOfSight.lines': {
+    pt: 'Nesta divisão as linhas voam-se inteiras. Escolha uma que as corta («Bateria» ou «Quadrícula»; «Blocos» na Geofísica) ou reparta a área por vários projectos.',
+    en: 'In this split the lines are flown whole. Choose one that cuts them (“Battery” or “Tiles”; “Blocks” in Geophysics) or divide the area into several projects.',
+  },
+  'cp.split.outOfSight.zone': {
+    pt: 'A divisão não corta voos abaixo de {min} m de raio: reduza o raio da zona de descolagem para {zone} m ou menos na «Configuração».',
+    en: 'The split does not cut flights below a {min} m radius: reduce the take-off zone radius to {zone} m or less in “Settings”.',
+  },
+  'cp.split.outOfSight.other': {
+    pt: 'Reparta a área por vários projectos ou, na grelha de blocos, faça células mais pequenas.',
+    en: 'Divide the area into several projects or, in the block grid, make the cells smaller.',
   },
   'cp.split.sideCapped': {
     pt: ', limitados pelo lado máximo de {m} m (os voos não enchem os {min} min úteis)',

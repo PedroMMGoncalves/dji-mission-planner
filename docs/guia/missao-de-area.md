@@ -39,7 +39,7 @@ Na mesma tabela escreva os «Conjuntos na equipa» e os «Recarregados por dia»
 
 «Gravar como modelo» guarda, com um nome, a aeronave, o sensor e a sua afinação, a bateria, os parâmetros de voo, a divisão, o seguimento de terreno e as acções de segurança. «Aplicar modelo» leva essa configuração para a missão aberta. O aviso que aparece tem um botão «Desfazer», e o Ctrl+Z faz o mesmo: um só passo repõe tudo o que estava.
 
-O que é do local não vai no modelo e fica como está: a área, as zonas de exclusão e a distância a elas, as bases, o relevo, os pontos, o nome da missão, o ângulo das linhas, a orientação dos quadrados, o rumo fixo da aeronave, a direcção das estruturas e o ponto de calibração. Depois de aplicar um modelo, confira o ângulo das linhas e o preflight. Se escreveu uma altura de regresso, ela vai no modelo com as acções de segurança: confirme que serve no relevo da área nova.
+O que é do local não vai no modelo e fica como está: a área, as zonas de exclusão e a distância a elas, as bases, o relevo, os pontos, o nome da missão, o ângulo das linhas, a orientação dos quadrados, o rumo fixo da aeronave, a direcção das estruturas, o ponto de calibração, a altura de regresso e a altura de segurança na descolagem. Depois de aplicar um modelo, confira o ângulo das linhas e o preflight. As duas alturas de segurança dependem dos obstáculos e do relevo: o modelo não as guarda nem as muda, em nenhum modo, mesmo que venha de uma versão que as guardava.
 
 Cada modo mostra os seus modelos: os da «Geofísica» só aparecem nesse modo.
 
@@ -100,7 +100,9 @@ As bases atribuídas à mão e as células desligadas gravam-se com a divisão e
 
 Em «Bateria», a aplicação procura o menor número de voos de duração parecida e confirma o tempo de cada um, com a deslocação de uma base num canto do bloco. Se os quadrados iguais servirem melhor, usa-os. O «Lado máx. (VLOS)» limita os dois lados de cada bloco. Por omissão é a distância VLOS da aeronave definida na «Configuração». Quando o cartão diz que os quadrados estão «limitados pelo lado máximo», os voos não enchem a bateria: é o preço de manter a aeronave à vista.
 
-Em «Bateria» e em «Quadrícula», cada voo cabe no alcance visual da aeronave, medido do pior ponto da zona de descolagem. Quando um quadrado, ou uma tira junta ao vizinho, daria um voo mais comprido do que isso, a divisão corta mais e saem mais voos. Se o lado que escreveu em «Quadrícula» não couber, os quadrados ficam mais pequenos e o cartão diz com que lado.
+Em «Bateria» e em «Quadrícula», cada voo cabe no alcance visual da aeronave, medido do pior ponto da zona de descolagem. Quando um quadrado, ou uma tira junta ao vizinho, daria um voo mais comprido do que isso, a divisão corta mais e saem mais voos. Se o lado que escreveu em «Quadrícula» não couber, os quadrados ficam mais pequenos e o cartão diz com que lado. A divisão não faz mais de 400 células: numa área muito grande para o alcance da aeronave (mais de uns 90 km² com 500 m), o cartão diz quantos voos não cabem; reparta a área por vários projectos.
+
+Em «Linhas», em «Faixas» e com «Nenhuma» a divisão não olha ao alcance visual, porque as linhas se voam inteiras. Se um voo não couber (com 500 m de alcance e uma zona de 100 m, mais de 400 m do centro ao ponto mais afastado), o preflight avisa, e havendo divisão também o cartão: escolha «Bateria» ou «Quadrícula», que cortam as linhas.
 
 Com bases marcadas, cada bloco começa e acaba do lado que dá menos deslocação à sua base. Se mover uma base depois de exportar, volte a exportar todos os voos: o sentido de um bloco pode ter mudado.
 

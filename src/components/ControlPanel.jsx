@@ -18,6 +18,7 @@ import { Button } from './ui/Button.jsx'
 import { Badge } from './ui/Pill.jsx'
 import { MoreButton } from './ui/Section.jsx'
 import { magAssessment, magDesign } from '../mission/magnetometer.js'
+import { gapText } from '../mission/splitChoices.js'
 import { rangeText, tCount } from '../i18n/format.js'
 import AreaCard from './panel/AreaCard.jsx'
 import AreaDrawer from './panel/AreaDrawer.jsx'
@@ -47,13 +48,6 @@ const SECTION_KEY = 'dji-mission-planner:areaPanel:open'
  * antes, nenhuma conta).
  */
 const SUBSECTIONS_KEY = 'dji-mission-planner:areaSections'
-
-/** O que da escolha das células não passou para a divisão nova, em ha; null se não se vê. */
-function gapText({ backM2, takenM2 }) {
-  const [back, taken] = [backM2, takenM2].map((m2) => (m2 / 1e4).toFixed(1))
-  const [b, k] = [back !== '0.0', taken !== '0.0']
-  return b || k ? { back, taken, kind: b && k ? 'both' : b ? 'back' : 'taken' } : null
-}
 
 /**
  * Painel da área: sete secções numeradas pela ordem do trabalho — Missão,

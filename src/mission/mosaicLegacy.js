@@ -96,11 +96,17 @@ export function translateLegacyDisabledTiles(oldCells, disabled, newCells) {
   return out
 }
 
+/** Só as células de legacySelection. */
+export const legacyDisabledForMosaic = (o) => legacySelection(o).disabled
+
 /**
  * Selecção antiga traduzida para o mosaico novo, com a grelha antiga refeita
- * a partir do projecto (mesmo anel, lado, orientação e buracos).
+ * a partir do projecto (mesmo anel, lado, orientação e buracos). `missing`: os
+ * m² desligados que se perderam, por o número não existir nessa grelha ou por
+ * nenhuma célula nova ter ficado desligada.
+ * @returns {{disabled: Set<number>, missing: number}}
  */
-export function legacyDisabledForMosaic({
+export function legacySelection({
   ring,
   holes = null,
   split,
@@ -124,6 +130,9 @@ export function legacyDisabledForMosaic({
     stopEveryM,
   })
   const old = tilePolygonWithSquares(ring, side, split?.tileOrientation ?? 0, holes)
-  if (!Array.isArray(old)) return new Set()
-  return translateLegacyDisabledTiles(old, disabled, newCells)
+  const ids = [...(disabled ?? [])]
+  const cells = Array.isArray(old) ? old : []
+  const now = translateLegacyDisabledTiles(cells, ids, newCells)
+  const lost = now.size === 0 ? ids.length : ids.filter((i) => !cells[i]).length
+  return { disabled: now, missing: lost * (side > 0 ? side * side : 0) }
 }

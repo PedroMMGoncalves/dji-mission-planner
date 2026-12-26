@@ -58,6 +58,8 @@ import {
 import { useExported } from './useExported.js'
 import { manualFor } from '../mission/splitChoices.js'
 import { nearestBase } from '../mission/bases.js'
+import { usableBatteryMin } from '../mission/preflight.js'
+import { withFlownMission } from '../mission/flownBlock.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
 import { DEFAULT_GCP_CONFIG } from '../mission/defaults.js'
 
@@ -252,7 +254,7 @@ export function useAreaMission({
       // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
       cellHoles: activeCellHoles,
       cellSideM: tileSide,
-      usefulS: batteryMin * 60 - overheadS,
+      usefulS: (usableBatteryMin(batteryMin, split.reservePct) ?? 0) * 60 - overheadS,
       towards,
       waypointStops: params.waypointStops,
       lineChangeS,
@@ -295,6 +297,7 @@ export function useAreaMission({
     maxStripM,
     flightRadiusM,
     split.mode,
+    split.reservePct,
     sensor.type,
     photoMode,
     planRing,
@@ -558,15 +561,30 @@ export function useAreaMission({
     ],
   )
   // os voos com o tempo que se voa, com o relevo (#178): os que o preflight,
-  // as métricas, as fichas, o dia e o relatório lêem
+  // as métricas, as fichas, o dia e o relatório lêem; com a altura, o
+  // espaçamento e o sensor, que o registo de voos guarda (flownBlock.js)
+  const payloadId = hw.drone.payloadId
   const flownBlocks = useMemo(
     () =>
-      withReliefTimes(blocks, terrainResult, {
-        speed,
-        waypointStops: params.waypointStops,
-        lineChangeS,
-      }),
-    [blocks, terrainResult, speed, params.waypointStops, lineChangeS],
+      withFlownMission(
+        withReliefTimes(blocks, terrainResult, {
+          speed,
+          waypointStops: params.waypointStops,
+          lineChangeS,
+        }),
+        { altitudeM: params.altitude, spacingM: spacing, payloadId, sensor },
+      ),
+    [
+      blocks,
+      terrainResult,
+      speed,
+      params.waypointStops,
+      params.altitude,
+      lineChangeS,
+      spacing,
+      payloadId,
+      sensor,
+    ],
   )
 
   // As estatísticas de rota que se mostram (src/mission/blocks.js): com

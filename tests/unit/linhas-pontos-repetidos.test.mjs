@@ -82,6 +82,72 @@ describe('uma linha que roça um canto', () => {
   })
 })
 
+describe('células encostadas a uma zona a não sobrevoar', () => {
+  const holes = [rect(120, 300, 400, 300), rect(300, 100, 900, 200)]
+  const cells = (angle, tieLine, drone = CAMERA, vlosM = 500) =>
+    planMissionFromProject(
+      {
+        drone,
+        ring: rect(1600, 900).map(P),
+        holes: holes.map((h) => h.map(P)),
+        params: { altitude: 80, speed: 10, angle, tieLine },
+        battery: { usefulMin: 30 },
+        split: { mode: 'tiles', noFlyZones: [0, 1] },
+      },
+      { vlosM, zoneRadiusM: 100 },
+    )
+  const P1 = { aircraftId: 'M300RTK', payloadId: 'P1' }
+  const clean = (m) => {
+    for (const b of m.blocks) {
+      expect(repeated(b.waypoints), `voo ${b.id}`).toBe(0)
+      for (const l of b.lines) {
+        expect(routeCrossings(l, m.noFly.zones).n).toBe(0)
+        expect(routeTooClose(l, m.noFly.zones, m.noFly.marginM)).toBe(null)
+      }
+    }
+  }
+
+  test('as duas filas de uma linha ao longo da aresta não se voam as duas', () => {
+    // a 88° ficavam a 0,48 m uma da outra, no voo 13
+    const m = cells(88, false)
+    clean(m)
+    // a que fica cobre a célula de lado a lado, e a linha a mais era de 20 m
+    const b = m.blocks.find((x) => x.id === 13)
+    expect(b.lines).toHaveLength(6)
+    const x = b.lines[5].map((p) => (p[0] + 8.42) * kx).sort((p, q) => p - q)
+    expect(x[0]).toBeLessThan(808)
+    expect(x[1]).toBeGreaterThan(1057)
+  })
+
+  test.each([85, 86])('a fiada de amarração não começa onde a última linha acaba (%i°)', (a) => {
+    const m = cells(a, true, P1, 1000)
+    clean(m)
+    clean(cells(a, false, P1, 1000))
+  })
+
+  test('foto por waypoint sem prolongamento: o troço útil da fiada começa com ela', () => {
+    // um triângulo em que a fiada e a última linha se tocam (30°)
+    const tri = [
+      [0, 0],
+      [1800, 0],
+      [200, 900],
+    ]
+    for (const triggerMode of ['distance', 'waypoint']) {
+      const params = { altitude: 50, angle: 30, tieLine: true, overshoot: 0, triggerMode }
+      expect(repeated(plan(tri, { params }).planOk.waypoints), triggerMode).toBe(0)
+    }
+  })
+
+  test('de grau em grau, com e sem fiada', () => {
+    const bad = []
+    for (let angle = 80; angle <= 100; angle += 1)
+      for (const tieLine of [false, true])
+        for (const b of cells(angle, tieLine).blocks)
+          if (repeated(b.waypoints)) bad.push(`${angle}° ${tieLine} voo ${b.id}`)
+    expect(bad).toEqual([])
+  })
+})
+
 test('nenhuma forma nem ângulo dá dois waypoints seguidos no mesmo ponto', () => {
   const bad = []
   const cases = [

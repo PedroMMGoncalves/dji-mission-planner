@@ -8,8 +8,9 @@
  */
 import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
+import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
+import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
 import { selfTransitM } from '../utils/geo.js'
-import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import {
   DEFAULT_WPML_VERSION,
   MAX_TRANSITIONAL_SPEED_MS,
@@ -285,56 +286,37 @@ function returnItems(c) {
   ]
 }
 
-/** Raio (m) do menor círculo, com ~1 % de folga, que contém os pontos (Bădoiu–Clarkson). */
-export function enclosingRadiusM(points) {
-  const pts = (points ?? []).filter((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]))
-  if (pts.length < 2) return 0
-  const kx = metersPerDegLon(pts[0][1])
-  const xy = pts.map((p) => [(p[0] - pts[0][0]) * kx, (p[1] - pts[0][1]) * M_PER_DEG_LAT])
-  let [cx, cy] = xy[0]
-  let best = Infinity
-  for (let i = 1; i <= 100; i++) {
-    let far = xy[0]
-    let d2 = -1
-    for (const p of xy) {
-      const d = (p[0] - cx) ** 2 + (p[1] - cy) ** 2
-      if (d > d2) {
-        d2 = d
-        far = p
-      }
-    }
-    best = Math.min(best, Math.sqrt(d2))
-    cx += (far[0] - cx) / (i + 1)
-    cy += (far[1] - cy) / (i + 1)
-  }
-  return best
-}
-
 /**
- * Alcance visual sem base (#139): com o operador no melhor sítio possível, o
- * centro de cada voo, há voos que não se vêem inteiros. Com bases, a
- * verificação é a da posição de cada uma (block-vlos, route-vlos).
+ * Alcance visual sem base (#139): com a base no melhor sítio possível, o centro
+ * de cada voo, há voos que não se vêem inteiros do pior ponto da zona de
+ * descolagem. É a medida com que a divisão corta (flightsOutOfSight). Com bases,
+ * a verificação é a da posição de cada uma, também do pior ponto da zona
+ * (block-vlos, route-vlos). Com o alcance quase todo gasto na zona o remédio
+ * pode ser outro (zoneRemedyM).
  */
 function vlosNoBaseItems(c, plan, blocks) {
   if (c.basePoint || c.baseLayout?.hasBases || !(c.vlosM > 0)) return []
   const routes = blocks
-    ? blocks.map((b) => ({ flight: c.blockFlightLabels?.[b.id] ?? String(b.id), w: b.waypoints }))
-    : [{ flight: '1', w: plan.waypoints }]
-  let n = 0
-  let worst = { flight: '1', m: 0 }
-  for (const r of routes) {
-    const m = enclosingRadiusM(r.w)
-    if (m > c.vlosM * 1.01) n += 1
-    if (m > worst.m) worst = { flight: r.flight, m }
-  }
-  if (n === 0) return []
+    ? blocks.map((b) => ({
+        flight: c.blockFlightLabels?.[b.id] ?? String(b.id),
+        waypoints: b.waypoints,
+      }))
+    : [{ flight: '1', waypoints: plan.waypoints }]
+  const zoneRadiusM = c.zoneRadiusM ?? DEFAULT_ZONE_RADIUS_M
+  const out = flightsOutOfSight(routes, { vlosM: c.vlosM, zoneRadiusM })
+  if (!out) return []
+  const zoneM = zoneRemedyM(out, c.vlosM)
   return [
-    item('warn', 'vlos-no-base', {
-      n,
-      total: routes.length,
-      flight: worst.flight,
-      m: Math.round(worst.m),
+    item('warn', zoneM != null ? 'vlos-zone-short' : 'vlos-no-base', {
+      n: out.n,
+      total: out.total,
+      flight: routes[out.index].flight,
+      m: Math.round(out.worstM),
+      r: Math.round(out.allowedM),
       vlos: Math.round(c.vlosM),
+      zone: Math.round(zoneRadiusM),
+      min: MIN_FLIGHT_RADIUS_M,
+      need: zoneM,
     }),
   ]
 }
@@ -606,7 +588,8 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number|null} [c.aglMaxM] maior altura acima do solo da rota (nota da categoria aberta)
  * @param {{covered: boolean, status: string, source: string|null, error: string|null, fromFile?: boolean}|null} [c.terrainRoute] o relevo cobre a rota exportada
  * @param {any} [c.baseLayout] bases múltiplas: layoutBlocks (src/mission/baseLayout.js)
- * @param {number} [c.vlosM] alcance visual da aeronave (m), para a mensagem
+ * @param {number} [c.vlosM] alcance visual da aeronave (m)
+ * @param {number} [c.zoneRadiusM] raio pedido da zona de descolagem (m)
  * @param {{label: string, zone: any}|null} [c.refZone] rota única com bases: a zona da base de referência
  * @param {Record<string, any>|null} [c.viewsheds] bacias de visão por bloco (viewshedsByBlock)
  * @param {string|null} [c.planErrorText] mensagem traduzida do erro do plano (M3-U8)

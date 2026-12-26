@@ -76,8 +76,8 @@ export default {
     en: 'Review the plan before re-exporting: the square or flight with the same label may no longer be the same one.',
   },
   'cards.choicesNote': {
-    pt: 'Este projecto foi gravado sem a divisão a que pertencem as bases atribuídas à mão e os blocos desligados, e os blocos podem ter mudado. Confirme-os no mapa e volte a guardar o projecto.',
-    en: 'This project was saved without the split that its hand-assigned bases and disabled blocks belong to, and the blocks may have changed. Check them on the map and save the project again.',
+    pt: 'Este projecto foi gravado sem a divisão a que pertencem as bases atribuídas à mão e os blocos desligados, e os voos podem ter mudado: a base ou o bloco desligado pode estar agora noutro sítio. Confirme-os no mapa e volte a guardar o projecto. Os blocos desligados só se vêem na «Quadrícula» e na «Bateria».',
+    en: 'This project was saved without the split that its hand-assigned bases and disabled blocks belong to, and the flights may have changed: a base or a disabled block may now be somewhere else. Check them on the map and save the project again. Disabled blocks are only shown in “Tiles” and “Battery”.',
   },
   'cards.versionNoteClose': { pt: 'Entendido', en: 'Got it' },
 

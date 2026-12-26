@@ -71,23 +71,47 @@ export function missingPlanRows(linhas, plano, voos = []) {
   return (Array.isArray(plano) ? plano : []).filter((p) => !tem.has(rotulo(p)))
 }
 
-/** A chave do bloco gravado numa linha ('' sem ele). */
+/**
+ * A chave do bloco gravado numa linha ('' sem ele), com a missão em que se
+ * voou: o mesmo bloco a duas alturas são dois voos.
+ */
 const chaveBloco = (l) =>
-  l?.bloco ? JSON.stringify([l.bloco.id, l.bloco.contorno, l.bloco.linhas ?? null]) : ''
+  l?.bloco
+    ? JSON.stringify([l.bloco.id, l.bloco.contorno, l.bloco.linhas ?? null, l.bloco.missao ?? null])
+    : ''
 
 /**
- * A linha de `linhas` que corresponde à linha gravada `g`: a do mesmo bloco;
- * senão a primeira do mesmo rótulo, a menos que as duas estejam feitas e
- * sejam de blocos diferentes (o rótulo repetiu-se: são dois voos).
+ * O mesmo bloco em duas linhas, uma delas gravada antes de se guardar a
+ * missão: o que essa não tem não as separa.
  */
-function par(linhas, g, usadas = null) {
+function mesmoBlocoAntigo(l, g) {
+  const [a, b] = [l?.bloco, g?.bloco]
+  if (!a || !b || Boolean(a.missao) === Boolean(b.missao)) return false
+  const linhas = (x) => JSON.stringify([x.linhas.rumo, x.linhas.m, x.linhas.nadir])
+  return (
+    JSON.stringify([a.id, a.contorno]) === JSON.stringify([b.id, b.contorno]) &&
+    (!a.linhas || !b.linhas || linhas(a) === linhas(b))
+  )
+}
+
+/**
+ * A linha de `linhas` que corresponde à linha gravada `g`: a do mesmo bloco
+ * e missão; senão a do mesmo bloco gravada antes de haver missão, se não for
+ * a de outra linha gravada (`feitas`: as chaves delas); senão a primeira do
+ * mesmo rótulo, a menos que as duas estejam feitas e sejam de blocos
+ * diferentes (o rótulo repetiu-se: são dois voos).
+ */
+function par(linhas, g, feitas, usadas = null) {
   const livres = (Array.isArray(linhas) ? linhas : []).filter((l) => !usadas?.has(l))
   const chave = chaveBloco(g)
   const n = rotulo(g)
+  const antiga = (l) => mesmoBlocoAntigo(l, g) && !feitas.has(chaveBloco(l))
   return (
     (chave &&
       (livres.find((l) => chaveBloco(l) === chave && rotulo(l) === n) ??
-        livres.find((l) => chaveBloco(l) === chave))) ||
+        livres.find((l) => chaveBloco(l) === chave) ??
+        livres.find((l) => antiga(l) && rotulo(l) === n) ??
+        livres.find(antiga))) ||
     livres.find((l) => rotulo(l) === n && !(horaFim(l) && horaFim(g) && chave && chaveBloco(l)))
   )
 }
@@ -103,10 +127,12 @@ function par(linhas, g, usadas = null) {
  * faltam, como «Importar blocos do plano»; desmarcar apaga a hora.
  *
  * - Uma «Hora fim» que mudou no gravado entra na linha local do voo que a
- *   tem vazia; apagada no gravado, sai da local só se esta ainda tem a da
- *   base (a página não lhe mexeu). Escrita dos dois lados e diferente, fica
- *   a local: foi escrita à mão. Com a hora vêm o bloco voado e o rótulo que
- *   o planeador gravou; um bloco confirmado lá (registos antigos) também.
+ *   tem vazia, ou que ainda tem a da base (a página não lhe mexeu: o voo foi
+ *   desmarcado e marcado outra vez); apagada no gravado, sai da local só
+ *   neste segundo caso. Escrita dos dois lados e diferente, fica a local: foi
+ *   escrita à mão. Com a hora vêm o bloco voado e o rótulo que o planeador
+ *   gravou; um bloco confirmado lá (registos antigos), ou que lá ganhou a
+ *   missão, também.
  * - A linha gravada de um voo que a página não tem junta-se ao fim (e saem
  *   as linhas vazias, como em «Importar blocos do plano») quando a base não
  *   a tinha (o planeador juntou-a) ou quando lhe escreveram uma hora nova;
@@ -127,16 +153,17 @@ export function mergeFlightLog(local, gravado, base, nova = (l) => ({ ...l })) {
   const usadas = new Set()
   const vistas = new Set()
   const novas = []
+  const feitas = new Set(gravado.filter((g) => horaFim(g)).map(chaveBloco))
   for (const g of gravado) {
     const n = rotulo(g)
     // a primeira linha de cada voo (as linhas sem rótulo ficam de fora)
     const id = `${n}|${horaFim(g) ? chaveBloco(g) : ''}`
     if (!n || vistas.has(id)) continue
     vistas.add(id)
-    const b = par(base, g)
+    const b = par(base, g, feitas)
     const hb = b ? horaFim(b) : ''
     const hg = horaFim(g)
-    const l = par(local, g, usadas)
+    const l = par(local, g, feitas, usadas)
     if (!l) {
       if (!b || (hg && hg !== hb)) novas.push(nova(g))
       continue
@@ -149,9 +176,10 @@ export function mergeFlightLog(local, gravado, base, nova = (l) => ({ ...l })) {
         ? { n: g.n, bloco: g.bloco }
         : {}
     if (hg === hb) {
-      if (hg && hl === hg && rowBlock(g) && !rowBlock(l) && rotulo(l) === n && !(b && rowBlock(b)))
-        mudadas.set(l, deLa)
-    } else if (hg && !hl) mudadas.set(l, { ...deLa, fim: g.fim })
+      const confirmado = rowBlock(g) && !rowBlock(l) && !(b && rowBlock(b))
+      const comMissao = g.bloco?.missao && l.bloco && !l.bloco.missao
+      if (hg && hl === hg && rotulo(l) === n && (confirmado || comMissao)) mudadas.set(l, deLa)
+    } else if (hg && (!hl || (hl === hb && deLa.bloco))) mudadas.set(l, { ...deLa, fim: g.fim })
     else if (!hg && hl && hl === hb) mudadas.set(l, { ...deLa, fim: '' })
   }
   if (mudadas.size === 0 && novas.length === 0) return local

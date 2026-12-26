@@ -15,8 +15,8 @@ export default {
   'tpl.manageHint': { pt: 'Exportar, importar e apagar', en: 'Export, import and delete' },
   'tpl.save': { pt: 'Gravar como modelo', en: 'Save as template' },
   'tpl.saveTitle': {
-    pt: 'Guarda neste browser a aeronave, o sensor, a bateria, os parâmetros de voo, a divisão, o seguimento de terreno e as acções de segurança. Não guarda nada do local.',
-    en: 'Keeps in this browser the aircraft, sensor, battery, flight parameters, split, terrain following and safety actions. Nothing about the site is kept.',
+    pt: 'Guarda neste browser a aeronave, o sensor, a bateria, os parâmetros de voo, a divisão, o seguimento de terreno e as acções de segurança (sem as alturas de regresso e de descolagem). Não guarda nada do local.',
+    en: 'Keeps in this browser the aircraft, sensor, battery, flight parameters, split, terrain following and safety actions (without the return and take-off heights). Nothing about the site is kept.',
   },
   'tpl.name': { pt: 'Nome do modelo', en: 'Template name' },
   'tpl.nameHint': {
@@ -25,8 +25,8 @@ export default {
   },
   // Face, Órbita, Corredor e Circular (#168)
   'tpl.saveTitle.mode': {
-    pt: 'Guarda neste browser a aeronave, o sensor, a bateria, as acções de segurança e os parâmetros deste modo. Não guarda nada do local.',
-    en: 'Keeps in this browser the aircraft, sensor, battery, safety actions and the parameters of this mode. Nothing about the site is kept.',
+    pt: 'Guarda neste browser a aeronave, o sensor, a bateria, as acções de segurança (sem as alturas de regresso e de descolagem) e os parâmetros deste modo. Não guarda nada do local.',
+    en: 'Keeps in this browser the aircraft, sensor, battery, safety actions (without the return and take-off heights) and the parameters of this mode. Nothing about the site is kept.',
   },
   'tpl.menuTitle.face': {
     pt: 'Aplica a esta missão a configuração de um modelo. O pé da face, o lado do voo e a base de descolagem ficam como estão.',

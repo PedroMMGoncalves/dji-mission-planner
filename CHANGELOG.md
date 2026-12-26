@@ -6,6 +6,64 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (projectos gravados: as escolhas seguem as células e os voos que tinham)
+
+- **As células desligadas de um projecto antigo ficam as que se desligaram**,
+  também quando o ficheiro foi gravado noutra divisão («Linhas», «Área»,
+  nenhuma). A divisão antiga refaz-se com as regras da versão que gravou o
+  ficheiro (o lado máximo escrito, a margem por bloco), e as escolhas passam
+  para a divisão de agora por sobreposição. Ao voltar à «Bateria» ficavam
+  desligadas outras células, e as escolhidas voavam-se, sem aviso.
+- **Bases atribuídas à mão em «Linhas», «Área», «Blocos» ou sem divisão: a
+  aplicação pede para as confirmar.** Os voos de versões anteriores não se
+  conseguem refazer, e as bases ficavam no mesmo número com outros voos, sem
+  nota. A nota não depende do número da versão, grava-se com o projecto e,
+  dispensada, não volta.
+- **Onde a divisão de agora é mesmo outra, o cartão diz quantos hectares
+  mudaram.** Uma célula inteira religada deixa de passar sem aviso (a tolerância
+  era 1 % do total desligado; é 1 % da célula mais pequena), e um número de
+  célula que já não existe deixa de deitar fora as outras escolhas.
+- Um ficheiro com `split.maxSide` fora dos limites do painel abre com 5000 m, e
+  o tempo útil escrito à mão na divisão por bateria grava-se e lê-se.
+
+### Corrigido (mosaico em áreas muito grandes e waypoints junto de zonas)
+
+- **O lado do mosaico é o maior que cabe no alcance visual.** A procura saltava
+  lados que cabiam, e pedir um lado menor podia dar muito mais voos (1500 × 1500 m
+  com 250 m de alcance: 86 ou 238 voos conforme o lado pedido; agora 86). Numa
+  área que só cabia com mais de 400 células ficava o lado pedido, com voos muito
+  para lá do alcance e sem nada no cartão (9 × 9 km: 807 m de raio para 400);
+  fica o menor lado que o limite deixa, e o cartão e o preflight dizem que voos
+  não cabem. **Com 500 m de alcance ou menos alguns mosaicos mudam de lado; com
+  1000 m e na «Bateria» com 500 m ou mais nada muda.**
+- **Deixa de haver waypoints a menos de 0,5 m junto de uma zona a não
+  sobrevoar no mosaico**, que bloqueavam a exportação: as duas filas da mesma
+  linha, uma de cada lado de uma aresta, voavam o mesmo troço; e a fiada de
+  amarração podia começar onde a última linha acabava.
+- **O preflight mede o alcance visual como a divisão**: o alcance menos a zona
+  de descolagem. Avisava só acima de 1,01 × o alcance. Nas divisões por
+  «Linhas» e por «Área», que voam as linhas inteiras, o aviso passa a recomendar
+  a divisão que as corta («Blocos», «Quadrícula» ou «Bateria»); e diz quando o
+  alcance é curto para a zona de descolagem escolhida.
+
+### Corrigido (operação do dia: o voo feito)
+
+- **Um voo de uma só linha já fica feito.** O registo comparava áreas, e uma
+  linha não tem área.
+- **Feito quer dizer a mesma missão voada.** Um bloco de células continuava
+  feito depois de mudar a altura, a sobreposição lateral, a dupla grelha ou o
+  sensor; agora o registo guarda as linhas, a altura, o espaçamento e o sensor,
+  e o voo volta a ficar por fazer se mudarem. **Os registos que já existem
+  continuam a valer pela área.**
+- Uma linha estragada no registo guardado no browser deixa de impedir a página
+  de abrir.
+
+### Corrigido (modelos de missão e textos)
+
+- **Um modelo de missão deixa de levar a altura de RTH e a altura de segurança
+  da descolagem**, que dependem do local: aplicá-lo mantém as do projecto.
+- No Corredor, dois erros do seguimento de terreno apareciam em código.
+
 ### Corrigido (linhas: área por cobrir, waypoints repetidos e contorno das zonas)
 
 - **Uma área estreita deixa de ficar com troços sem linha.** Com as linhas

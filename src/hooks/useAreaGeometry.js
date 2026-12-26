@@ -11,13 +11,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { anchorArea, longestEdgeBearing, translateRing, validateRing } from '../utils/geo.js'
 import { mosaicOrientationForLines } from '../mission/squareMosaic.js'
 import { blockLayoutKey, squareSideWithBaseTransit } from '../mission/baseLayout.js'
-import { legacyDisabledForMosaic } from '../mission/mosaicLegacy.js'
+import { legacySelection } from '../mission/mosaicLegacy.js'
 import { slackPctOf, usesBatteryBlocks } from '../mission/batteryBlocks.js'
 import { cellDivision } from '../mission/cellDivision.js'
 import { blockLengthFor, longestStripFor } from '../mission/magBlocks.js'
 import { noFlyMarginM, noFlyPlan } from '../mission/noFly.js'
 import { flightRadiusFor } from '../mission/takeoffZones.js'
-import { NO_LAYOUT, cellSplitError, disabledFor, followArea } from '../mission/splitChoices.js'
+import {
+  NO_LAYOUT,
+  adoptLayout,
+  cellSplitError,
+  disabledFor,
+  followArea,
+} from '../mission/splitChoices.js'
 import {
   parseAreaFile,
   reprojectParts,
@@ -111,16 +117,23 @@ export function useAreaGeometry({
   // Células desactivadas do mosaico, na disposição em que o operador as
   // escolheu (src/mission/splitChoices.js). Refeito o mosaico, passam dela
   // para as células novas por sobreposição.
-  const [tileSel, setTileSel] = useState(() => ({
-    key: /** @type {string|null} */ (null),
-    cells: /** @type {Array<{id: number, ring: number[][]}>|null} */ (null),
-    ring: /** @type {number[][]|null} */ (null),
-    disabled: new Set(),
-    // o aviso do que não passou inteiro (#193): o que ficou de uma área
-    // substituída, e o mosaico em que foi dispensado
-    gap: /** @type {import('../mission/splitChoices.js').OffGap|null} */ (null),
-    seen: /** @type {string|null} */ (null),
-  }))
+  /**
+   * @typedef {import('../mission/splitChoices.js').ChoiceLayout & {disabled: Set<number>,
+   *   gap?: import('../mission/splitChoices.js').OffGap|null, seen?: string|null,
+   *   confirm?: boolean}} TileSel
+   */
+  const [tileSel, setTileSel] = useState(
+    /** @returns {TileSel} */ () => ({
+      ...NO_LAYOUT,
+      disabled: new Set(),
+      // o aviso do que não passou inteiro (#193): o que ficou de uma área
+      // substituída, e o mosaico em que foi dispensado
+      gap: null,
+      seen: null,
+      // vieram de um projecto que não dizia a que mosaico se referem
+      confirm: false,
+    }),
+  )
   const [importState, setImportState] = useState(null) // {ring, filename} à espera de CRS
   const [importError, setImportError] = useState(null)
   // aviso brando da importação (ex.: MultiPolygon com partes ignoradas)
@@ -338,6 +351,8 @@ export function useAreaGeometry({
   const tileSide = tilesResult?.side ?? null
   // o lado baixou do pedido para cada voo caber no alcance visual
   const sideCut = Boolean(tilesResult?.cut)
+  // e o limite de células não o deixou baixar o preciso
+  const sideShort = Boolean(tilesResult?.short)
   // no modo «Bateria»: 'rect' (blocos rectangulares) ou 'square'; as medidas
   // dos blocos rectangulares, ao longo das linhas e através delas
   const blockShape = tilesResult?.mosaic?.shape ?? 'square'
@@ -561,14 +576,15 @@ export function useAreaGeometry({
 
   // A selecção fica guardada no mosaico em que foi feita (#192): refeito o
   // mosaico, só muda o que se calcula dela (disabledTiles, acima). A de um
-  // projecto sem disposição gravada adopta o primeiro mosaico; a área editada
-  // leva-a consigo, e substituída por outra deita-a fora.
+  // projecto sem disposição gravada adopta o primeiro mosaico, com as células
+  // que ele tinha então se se souberem; a área editada leva-a consigo, e
+  // substituída por outra deita-a fora.
   useEffect(() => {
     if (tileSel.disabled.size === 0) return
-    if (tileSel.key === null) {
-      if (mosaicKey)
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setTileSel((s) => ({ ...s, key: mosaicKey, cells: mosaicCellRefs, ring }))
+    if (tileSel.key === null && mosaicKey) {
+      const now = { key: mosaicKey, cells: mosaicCellRefs, ring }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTileSel((s) => adoptLayout(s, split.mode, now))
       return
     }
     if (!validation.valid) return
@@ -583,10 +599,10 @@ export function useAreaGeometry({
           seen: null,
         },
       )
-  }, [mosaicKey, tileSel, mosaicCellRefs, ring, validation.valid, disabledGap])
+  }, [mosaicKey, tileSel, mosaicCellRefs, ring, split.mode, validation.valid, disabledGap])
   // o aviso do que não passou inteiro, dispensado neste mosaico
   const dismissDisabledGap = useCallback(
-    () => setTileSel((s) => ({ ...s, gap: null, seen: mosaicKey })),
+    () => setTileSel((s) => ({ ...s, gap: null, missing: 0, seen: mosaicKey })),
     [mosaicKey],
   )
 
@@ -596,13 +612,14 @@ export function useAreaGeometry({
   useEffect(() => {
     if (!pendingLegacy || !mosaicCells || !ring) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTileSel({
+    setTileSel((s) => ({
       key: mosaicKey,
       cells: mosaicCellRefs,
       ring,
       gap: null,
       seen: null,
-      disabled: legacyDisabledForMosaic({
+      confirm: s.confirm,
+      ...legacySelection({
         ring,
         holes,
         split: { ...split, tileOrientation: pendingLegacy.tileOrientation },
@@ -615,7 +632,7 @@ export function useAreaGeometry({
         disabled: pendingLegacy.disabled,
         newCells: mosaicCells,
       }),
-    })
+    }))
     setPendingLegacy(null)
   }, [
     pendingLegacy,
@@ -639,14 +656,16 @@ export function useAreaGeometry({
       const next = new Set(disabledTiles)
       if (next.has(index)) next.delete(index)
       else next.add(index)
-      setTileSel({
+      setTileSel((s) => ({
         key: mosaicKey,
         cells: mosaicCellRefs,
         ring,
         disabled: next,
         gap: null,
         seen: null,
-      })
+        // as outras continuam por confirmar
+        confirm: s.confirm && s.disabled.size > 0,
+      }))
     },
     [pushHistory, mosaicKey, mosaicCellRefs, ring, disabledTiles],
   )
@@ -1025,6 +1044,7 @@ export function useAreaGeometry({
         disabled: n.disabledTiles ?? new Set(),
         gap: null,
         seen: null,
+        confirm: Boolean(n.confirmTiles),
       })
       setPendingLegacy(n.legacyMosaic ?? null)
     },
@@ -1056,6 +1076,7 @@ export function useAreaGeometry({
     tilesError,
     tileSide,
     sideCut,
+    sideShort,
     blockSizes,
     olderBlocks,
     updateBlocks,

@@ -558,7 +558,14 @@ describe('projectos gravados', () => {
     )
     const tiles = normalizeProject(gravado({ mode: 'tiles', mosaic: 2 }))
     expect([...tiles.disabledTiles]).toEqual([1, 4])
-    expect(normalizeProject(gravado({ mode: 'none' })).split.mosaic).toBe(MOSAIC_VERSION)
+    // com células desligadas noutra divisão, fica a geração em que se desligaram
+    // (a 1: a grelha anterior à marca), até se voltar a uma divisão em células
+    expect(normalizeProject(gravado({ mode: 'none' })).split.mosaic).toBe(1)
+    expect(normalizeProject(gravado({ mode: 'none', mosaic: 2 })).split.mosaic).toBe(2)
+    for (const mosaic of [undefined, 2]) {
+      const sem = gravado({ mode: 'none', mosaic }, { disabledTiles: [], blockBase: {} })
+      expect(normalizeProject(sem).split.mosaic).toBe(MOSAIC_VERSION)
+    }
     expect(normalizeProject(gravado({ mode: 'battery', mosaic: 3 })).split.mosaic).toBe(3)
     const lembrada = gravado(
       { mode: 'none', mosaic: 2 },

@@ -732,9 +732,10 @@
           "$ref": "#/$defs/pct"
         },
         "maxSide": {
-          "description": "Tecto do lado das celulas por bateria (m), quando escrito a mao (maxSideAuto false). Sem maxSideAuto, 500 le-se como automatico.",
+          "description": "Tecto do lado das celulas por bateria (m), quando escrito a mao (maxSideAuto false). Sem maxSideAuto, 500 le-se como automatico. Um valor maior do que o maximo abre com o maximo.",
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "maximum": 5000
         },
         "slackPct": {
           "description": "Blocos rectangulares por bateria: tempo a deixar livre em cada voo (subidas do relevo, base mais longe), em % do tempo do bloco em planta.",
@@ -774,7 +775,7 @@
           "type": "boolean"
         },
         "mosaic": {
-          "description": "Geracao do mosaico de quadrados a que se referem os indices de disabledTiles: 2 = quadrados recortados com procura de deslocamento e fusao de tiras; 3 = os mesmos e, no modo 'battery', blocos rectangulares quando dao menos voos. Um projecto 'battery' com 2 mantem os quadrados. Sem o campo, o mosaico antigo: as celulas desactivadas sao traduzidas ao abrir.",
+          "description": "Geracao do mosaico de quadrados a que se referem os indices de disabledTiles: 2 = quadrados recortados com procura de deslocamento e fusao de tiras; 3 = os mesmos e, no modo 'battery', blocos rectangulares quando dao menos voos. Um projecto 'battery' com 2 mantem os quadrados. 1, ou sem o campo: o mosaico antigo, e as celulas desactivadas sao traduzidas quando houver um mosaico.",
           "type": "integer",
           "minimum": 1
         }
@@ -917,8 +918,8 @@
       }
     },
     "blockBaseLayout": {
-      "description": "Os blocos a que os numeros de blockBase se referem: a divisao em que o operador fez as atribuicoes. Sem o campo (projectos anteriores), os da primeira divisao com que o projecto abre.",
-      "$ref": "#/$defs/choiceLayout"
+      "description": "Os blocos a que os numeros de blockBase se referem: a divisao em que o operador fez as atribuicoes. Sem o campo (projectos anteriores), os do mosaico que a aplicacao dava entao; noutra divisao, os da primeira com que o projecto abre, a confirmar pelo operador.",
+      "$ref": "#/$defs/choiceLayouts"
     },
     "disabledTiles": {
       "description": "Indices das celulas do mosaico desactivadas.",
@@ -929,11 +930,15 @@
       }
     },
     "disabledTilesLayout": {
-      "description": "O mosaico a que os indices de disabledTiles se referem: aquele em que o operador desactivou as celulas. Sem o campo, o mosaico com que o projecto abre.",
-      "$ref": "#/$defs/choiceLayout"
+      "description": "O mosaico a que os indices de disabledTiles se referem: aquele em que o operador desactivou as celulas. Sem o campo, o que a aplicacao dava entao, a confirmar pelo operador se o projecto foi gravado noutra divisao.",
+      "$ref": "#/$defs/choiceLayouts"
+    },
+    "confirmChoices": {
+      "description": "As celulas desactivadas ou as atribuicoes manuais vieram de um projecto sem a sua divisao: true enquanto o operador nao as confirmar; false, nada a perguntar. Sem o campo (projectos anteriores), decide-se ao abrir.",
+      "type": "boolean"
     },
     "modeMemory": {
-      "description": "O que o outro lado (o modo Geofisica, ou os outros modos) tinha quando se saiu dele: aeronave e payload, parametros de voo, divisao e seguimento de terreno. Reposto ao voltar.",
+      "description": "O que o outro lado (o modo Geofisica, ou os outros modos) tinha quando se saiu dele: aeronave e payload, bateria, parametros de voo, divisao e seguimento de terreno. Reposto ao voltar.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -949,6 +954,29 @@
         },
         "splitMode": {
           "$ref": "#/properties/split/properties/mode"
+        },
+        "battery": {
+          "description": "A bateria da missao desse lado. usefulMin null: segue o tempo util da bateria no equipamento.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "aircraftId": {
+              "type": "string"
+            },
+            "batteryId": {
+              "$ref": "#/properties/battery/properties/batteryId"
+            },
+            "usefulMin": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/properties/battery/properties/usefulMin"
+                }
+              ]
+            }
+          }
         },
         "areaRing": {
           "description": "O contorno [longitude, latitude] em que o angulo se escolheu. Vazio: sem area. Null: desconhecido.",
@@ -1215,6 +1243,36 @@
           ]
         }
       }
+    },
+    "choiceLayouts": {
+      "description": "A divisao das escolhas; ou, num projecto gravado noutra divisao antes de se saber em qual das duas divisoes em celulas elas foram feitas, a de cada uma (by). Vale a do modo em que as celulas voltarem a aparecer.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/choiceLayout"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by"
+          ],
+          "properties": {
+            "by": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "tiles": {
+                  "$ref": "#/$defs/choiceLayout"
+                },
+                "battery": {
+                  "$ref": "#/$defs/choiceLayout"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "choiceLayout": {
       "description": "Uma divisao em blocos: a chave, o contorno da area e so as celulas com escolhas. Se a divisao de agora for outra, as escolhas passam para ela por sobreposicao.",

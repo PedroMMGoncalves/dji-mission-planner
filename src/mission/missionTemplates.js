@@ -3,7 +3,8 @@
  * sua afinação, bateria, parâmetros de voo, divisão, seguimento de terreno e
  * acções de segurança) para repetir noutra área. O que é do local fica de
  * fora: área, zonas, bases, relevo, pontos, nome da missão, ângulo das
- * linhas, direcção das estruturas, rumo fixo e ponto de calibração.
+ * linhas, direcção das estruturas, rumo fixo, ponto de calibração e alturas de
+ * regresso e de descolagem (dependem dos obstáculos e do relevo).
  *
  * Na Face, na Órbita, no Corredor e no Circular (#168) o modelo diz o modo
  * (`mode`) e leva a configuração desse modo (`config`), em vez dos parâmetros
@@ -68,6 +69,14 @@ export const SITE_PARAMS = [
   'magCalLon',
   'magCalLat',
 ]
+
+/**
+ * As acções de segurança de um modelo. As alturas (SITE_SAFETY) são as que os
+ * obstáculos e o relevo do local pedem: não se gravam, e as que um modelo
+ * antigo ou um ficheiro tragam ignoram-se.
+ */
+export const TEMPLATE_SAFETY = ['finishAction', 'exitOnRCLost', 'executeRCLostAction']
+export const SITE_SAFETY = ['takeOffSecurityHeightM', 'rthHeightM']
 
 /** Os parâmetros de voo que os dois modos lêem. */
 const COMMON_PARAMS = ['altitude', 'speed', 'manualSpacing']
@@ -236,7 +245,7 @@ const TOLERANCE_LIMITS = [1, 20]
  * @property {Record<string, any>|null} custom o sensor próprio, só com «Personalizado»
  * @property {{batteryId: string|null, label: string|null, usefulMin: number|null}} battery
  *   `usefulMin` null: o tempo útil da bateria, tal como estiver na Configuração
- * @property {any} safety
+ * @property {Record<string, any>} safety só TEMPLATE_SAFETY, sem as alturas
  * @property {'face'|'orbit'|'corridor'|'circular'} [mode] em falta, o modelo é da
  *   Área ou da Geofísica, conforme o sensor
  * @property {Record<string, any>} [config] com `mode`: os `keys` de MODE_CONFIGS
@@ -446,7 +455,7 @@ export function readTemplate(raw) {
       label: text(battery.label, 80) || null,
       usefulMin: n.battery.usefulMin,
     },
-    safety: normalizeSafety(n.safety),
+    safety: pick(normalizeSafety(n.safety), TEMPLATE_SAFETY),
   }
   if (mode) return { ...common, mode, config: readConfig(mode, raw.config, aircraft) }
   const tolerance = n.terrainFollow.tolerance
@@ -532,8 +541,8 @@ function resolveBattery(tpl, equipment) {
  * tem, e o que é do local fica como está. O de um modo de MODE_CONFIGS só
  * devolve a configuração dele: os parâmetros da Área não mudam.
  * @param {MissionTemplate} tpl
- * @param {{custom: any, payloadTuning: Record<string, any>, params?: Record<string, any>,
- *   split?: Record<string, any>, config?: Record<string, any>}} now
+ * @param {{custom: any, payloadTuning: Record<string, any>, safety: any,
+ *   params?: Record<string, any>, split?: Record<string, any>, config?: Record<string, any>}} now
  * @param {any} equipment
  */
 export function applyTemplate(tpl, now, equipment) {
@@ -545,7 +554,7 @@ export function applyTemplate(tpl, now, equipment) {
     custom: tpl.custom ? { ...tpl.custom } : now.custom,
     payloadTuning: tpl.tuning ? { ...otherTuning, [payloadId]: { ...tpl.tuning } } : otherTuning,
     battery: choice,
-    safety: { ...tpl.safety },
+    safety: { ...now.safety, ...pick(tpl.safety, TEMPLATE_SAFETY) },
     ...(tpl.mode
       ? { config: { ...now.config, ...tpl.config } }
       : {

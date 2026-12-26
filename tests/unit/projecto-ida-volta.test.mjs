@@ -82,11 +82,13 @@ const estadoCompleto = () => ({
       { id: 5, ring: quad(200, 100, 100) },
     ],
   },
+  confirmChoices: true,
   terrainFollow: { enabled: true, tolerance: 7 },
   modeMemory: {
     drone: { aircraftId: 'M400', payloadId: 'R3', rtk: true },
     params: { altitude: 40, speed: 10, manualSpacing: 40 },
     splitMode: 'blocks',
+    battery: { aircraftId: 'M400', batteryId: null, usefulMin: 22 },
     terrainFollow: { enabled: true, tolerance: 3 },
     areaRing: [em(0, 0), em(400, 0), em(400, 400), em(0, 400)],
   },

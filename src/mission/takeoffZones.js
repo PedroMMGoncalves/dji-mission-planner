@@ -353,8 +353,9 @@ export function enclosingRadius(points) {
 
 /** O raio de voo mais pequeno a que se corta (m): duas linhas com 100 m úteis,
  * o seu prolongamento e o seu troço de controlo. Com um alcance visual mais
- * curto do que isto (mais a zona) o preflight avisa. */
-const MIN_FLIGHT_RADIUS_M = 150
+ * curto do que isto (mais a zona) há voos que não se vêem inteiros, e o cartão da
+ * divisão e o preflight dizem-no (flightsOutOfSight). */
+export const MIN_FLIGHT_RADIUS_M = 150
 
 /**
  * O raio (m) que um voo pode ter: o alcance visual menos o da zona de

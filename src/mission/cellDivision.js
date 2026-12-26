@@ -6,11 +6,72 @@
  */
 import { batteryMosaic, cellFlights } from './batteryBlocks.js'
 import { cellFitsBattery, squareSideWithBaseTransit } from './baseLayout.js'
-import { cellSight, cellWithMargin, onContour } from './cellSight.js'
-import { buildSquareMosaic } from './squareMosaic.js'
+import { cellSight, cellWithMargin, distToRing, onContour } from './cellSight.js'
+import { buildSquareMosaic, planarArea, pointInRings } from './squareMosaic.js'
+import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 
 /** O lado mais pequeno a que se chega à procura de células que caibam (m). */
 const MIN_SIDE_M = 50
+/** À dezena. */
+const down = (m) => Math.floor(m / 10) * 10
+/** Os lados que se experimentam (m), do maior para o mais pequeno: cada um 10 %
+ * abaixo do anterior, e uma dezena pelo menos. */
+const LADDER = [5000]
+while (LADDER[LADDER.length - 1] > MIN_SIDE_M)
+  LADDER.push(Math.max(MIN_SIDE_M, down(0.9 * LADDER[LADDER.length - 1])))
+/** O número de células a que uma divisão pára (o de buildSquareMosaic). */
+const MAX_CELLS = 400
+/** Quantas das células duvidosas se voam primeiro. */
+const FIRST_CELLS = 4
+/** Numa divisão até estas células procura-se também acima do lado que falhou. */
+const FEW_CELLS = 24
+/** Pontos por lado da grelha onde se procura o maior disco livre. */
+const DISC_STEPS = 24
+
+/** A largura (m) de um contorno através das linhas de voo. */
+function acrossOf(origin, angleDeg) {
+  const [lon0, lat0] = origin
+  const th = ((angleDeg || 0) * Math.PI) / 180
+  const [cx, cy] = [Math.cos(th) * metersPerDegLonSafe(lat0), -Math.sin(th) * M_PER_DEG_LAT]
+  return (points) => {
+    const w = points.map((p) => (p[0] - lon0) * cx + (p[1] - lat0) * cy)
+    return Math.max(...w) - Math.min(...w)
+  }
+}
+
+/**
+ * O tamanho da área, em metros: a área, o perímetro, a diagonal da caixa e o raio
+ * de um disco que cabe nela sem tocar em buracos nem em zonas a não sobrevoar
+ * (por defeito: o melhor de uma grelha de pontos).
+ */
+function areaSize(ring, holes, avoid) {
+  const [lon0, lat0] = ring[0]
+  const kx = metersPerDegLonSafe(lat0)
+  const flat = (r) => {
+    const out = r.map((p) => [(p[0] - lon0) * kx, (p[1] - lat0) * M_PER_DEG_LAT])
+    return [...out, out[0]]
+  }
+  const rings = [ring, ...(holes ?? [])].map(flat)
+  const zones = (avoid ?? []).map(flat)
+  const perimM = rings.reduce(
+    (sum, r) =>
+      sum + r.slice(1).reduce((d, p, i) => d + Math.hypot(p[0] - r[i][0], p[1] - r[i][1]), 0),
+    0,
+  )
+  const xs = rings[0].map((p) => p[0])
+  const ys = rings[0].map((p) => p[1])
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)]
+  const [w, h] = [Math.max(...xs) - x0, Math.max(...ys) - y0]
+  let discM = 0
+  for (let i = 1; i < DISC_STEPS; i++)
+    for (let j = 1; j < DISC_STEPS; j++) {
+      const p = [x0 + (w * i) / DISC_STEPS, y0 + (h * j) / DISC_STEPS]
+      if (!pointInRings(p[0], p[1], rings) || zones.some((z) => pointInRings(p[0], p[1], [z])))
+        continue
+      discM = Math.max(discM, Math.min(...[...rings, ...zones].map((r) => distToRing(p, r))))
+    }
+  return { areaM2: planarArea(rings), perimM, spanM: Math.hypot(w, h), discM }
+}
 
 /**
  * @param {number[][]} ring contorno a planear
@@ -21,8 +82,9 @@ const MIN_SIDE_M = 50
  *   ter (flightRadiusFor); `uncut`: a divisão de antes de cada célula ter
  *   de caber no alcance visual e, com a margem toda, na bateria (withChoiceLayouts);
  *   `planOpts`: os parâmetros de planArea, sem as células
- * @returns {{mosaic: any, side: number, cut: boolean}} `cut`: o lado baixou para
- *   cada voo caber no alcance visual
+ * @returns {{mosaic: any, side: number, cut: boolean, short: boolean}} `cut`: o lado
+ *   baixou para cada voo caber no alcance visual; `short`: e não baixou o preciso,
+ *   porque com um lado menor havia células a mais
  */
 export function cellDivision(
   ring,
@@ -125,8 +187,10 @@ export function cellDivision(
     })
     return (cellRing, areaM2) => square(cellRing, areaM2) && inBattery({ ring: cellRing }, areaM2)
   }
-  const squaresAt = (side, sight) =>
-    buildSquareMosaic(ring, {
+  /** Os quadrados de lado `side`, e a medida com que se fizeram. */
+  const divideAt = (side) => {
+    const sight = sightAt(side)
+    const squares = buildSquareMosaic(ring, {
       holes,
       sideM: side,
       orientationDeg,
@@ -135,37 +199,142 @@ export function cellDivision(
       // e no alcance visual
       inSight: sight?.fits ?? null,
     })
+    return { side, sight, squares }
+  }
 
-  let side = wanted
-  let sight = sightAt(side)
-  let squares = squaresAt(side, sight)
-  let cut = false
-  // quanto o lado tem de baixar (m): 0 quando cada célula se vê inteira e cabe
-  // numa bateria
-  const excessM = () => {
-    // a conta da célula é por excesso: as que não passam medem-se com o plano
-    const doubtful = sight ? squares.cells.filter((c) => !sight.fits(c.ring)) : []
-    const flights = doubtful.length
-      ? cellFlights(ring, doubtful, { holes, marginSideM: side, planOpts })
-      : null
-    const over = flights ? Math.max(...flights.map((f) => f.radiusM)) - flightRadiusM : 0
-    if (over > 0) return { bySight: true, m: Math.max(10, over * Math.SQRT2) }
-    return { bySight: false, m: squares.cells.every((c) => inBattery(c, c.areaM2)) ? 0 : 10 }
+  // Porque é que uma divisão não serve, ou null: 'sight', há um voo que não se
+  // vê inteiro; 'battery', ou que não cabe numa bateria; 'refused', uma célula
+  // fica sem plano (só se vê com `planned`); 'many', são células a mais
+  const verdict = ({ side, sight, squares }, planned) => {
+    if (!squares.cells) return squares.error === 'too-many-cells' ? 'many' : 'refused'
+    const fly = (cells) => cellFlights(ring, cells, { holes, marginSideM: side, planOpts })
+    // a conta da célula é por excesso: as que não passam medem-se com o plano,
+    // primeiro as maiores, que chegam quase sempre para a recusar
+    const doubtful = sight
+      ? squares.cells
+          .filter((c) => !sight.fits(c.ring))
+          .map((c) => ({ c, m: sight.radiusM(c.ring) }))
+          .sort((p, q) => q.m - p.m)
+          .map(({ c }) => c)
+      : []
+    let refused = false
+    for (const some of [doubtful.slice(0, FIRST_CELLS), doubtful.slice(FIRST_CELLS)]) {
+      if (!some.length) continue
+      const flights = fly(some)
+      if (flights?.some((f) => f.radiusM > flightRadiusM)) return 'sight'
+      refused ||= !flights
+    }
+    if (refused) return 'refused'
+    if (!squares.cells.every((c) => inBattery(c, c.areaM2))) return 'battery'
+    return planned && !plans({ side, squares }) ? 'refused' : null
   }
-  // Se com um lado menor houver células a mais, ficam as que se podiam fazer, e
-  // o preflight avisa
-  while (squares.cells && side > MIN_SIDE_M) {
-    const excess = excessM()
-    if (excess.m === 0) break
-    const next = Math.max(MIN_SIDE_M, Math.floor((side - excess.m) / 10) * 10)
-    const nextSight = sightAt(next)
-    const smaller = squaresAt(next, nextSight)
-    if (!smaller.cells) break
-    side = next
-    cut ||= excess.bySight
-    sight = nextSight
-    squares = smaller
+  // As células que podem ficar sem plano são as estreitas, por onde não passa
+  // linha nenhuma. A margem em metros depende das vizinhas: aí voam-se todas
+  const plans = ({ side, squares }) => {
+    const frame = acrossOf(ring[0], planOpts.angleDeg)
+    const narrow = contour
+      ? squares.cells
+      : squares.cells.filter((c) => c.fillFrac < 0.25 || frame(c.ring) < 2 * spacingM)
+    return (
+      !narrow.length || cellFlights(ring, narrow, { holes, marginSideM: side, planOpts }) != null
+    )
   }
+
+  // O maior lado até ao pedido, à dezena, com que tudo cabe. Experimentam-se por
+  // ordem uns poucos, sempre os mesmos seja qual for o pedido (LADDER), sem os que
+  // de certeza não cabem (hopeless); entre o primeiro que serve e o anterior (ou
+  // até mais um quarto, com poucas células) procura-se o maior. Assim, pedir mais
+  // não dá um lado menor
+  const search = () => {
+    const first = divideAt(wanted)
+    const why = verdict(first, false)
+    // (células a mais com o lado pedido é um erro que o operador resolve)
+    if (!why || !first.squares.cells || wanted <= MIN_SIDE_M) return { now: first, why }
+    const { areaM2, perimM, spanM, discM } = areaSize(ring, holes, planOpts.avoid)
+    const nearM = Math.SQRT2 * spacingM
+    const turn = Math.abs(orientationDeg - (planOpts.angleDeg || 0)) % 90
+    const along = Math.min(turn, 90 - turn) < 1e-6
+    const hopeless = (side) => {
+      if (!sightAt(side)) return false
+      // Um disco livre na área: a célula que lhe tem o centro contém um quadrado
+      // deste lado (até 2/√5 do raio) com dois cantos opostos dentro do disco, e
+      // a rota chega a √2 espaçamentos de cada um; com os lados ao longo das
+      // linhas, a um só, e através delas
+      const most = (2 / Math.sqrt(5)) * (discM - nearM)
+      // (a margem em % arredonda os cantos; dentro do disco não se corta)
+      const square = Math.min(side, most)
+      const grown = Math.min(pctM(side), (most - square) / Math.SQRT2)
+      return square / Math.SQRT2 + grown - (along ? nearM / 2 : nearM) - 2 > flightRadiusM
+    }
+    let bySight = why === 'sight'
+    let many = false
+    /** @type {Array<ReturnType<typeof divideAt>>} */
+    const possible = []
+    // acima do tamanho da área é sempre a mesma célula, salvo a margem em %
+    const largest = bufferPct > 0 ? wanted : Math.min(wanted, spanM)
+    let failed = wanted
+    const climb = (from) => {
+      // (numa área de poucas células um lado maior pode caber sem o do meio caber)
+      const few = from.squares.cells.length <= FEW_CELLS
+      const upTo = Math.min(few ? Math.max(failed, 1.25 * from.side) : failed, largest)
+      for (let side = down(upTo - 0.01); side > from.side; side -= 10) {
+        if (tried.has(side) || hopeless(side)) continue
+        const now = divideAt(side)
+        if (!verdict(now, true)) return { now, why: null, bySight }
+      }
+      return { now: from, why: null, bySight }
+    }
+    const tried = new Set()
+    let least = MIN_SIDE_M
+    for (const side of LADDER.filter((m) => m < largest)) {
+      if (hopeless(side)) {
+        bySight = true
+        failed = side
+        continue
+      }
+      tried.add(side)
+      many = areaM2 / side ** 2 > MAX_CELLS
+      const now = many ? null : divideAt(side)
+      const no = now && verdict(now, true)
+      if (now && !no) return climb(now)
+      many ||= no === 'many'
+      if (many) {
+        least = side + 10
+        break
+      }
+      bySight ||= no === 'sight'
+      if (no !== 'refused') possible.push(now)
+      failed = side
+    }
+    // entre o que não cabe e o que tem células a mais ainda pode haver um que sirva
+    for (let side = least; many && side < failed && !hopeless(side); side += 10) {
+      if (areaM2 / side ** 2 > MAX_CELLS) continue
+      const now = divideAt(side)
+      const no = verdict(now, true)
+      if (!no) return climb(now)
+      if (no === 'many' || no === 'refused') continue
+      possible.push(now)
+      break
+    }
+    // Nenhum serve. Fica o mais pequeno que se faz, e o cartão e o preflight
+    // avisam: dos experimentados, ou o que de certeza não dá células a mais (as
+    // da área e as do contorno). O pedido, se nenhum tiver plano
+    const sure = (perimM + Math.hypot(perimM, 2 * Math.sqrt(MAX_CELLS * areaM2))) / (2 * MAX_CELLS)
+    const sides = [0, 10, 20, 30, 50, 80, 120].map((m) => down(sure) + 10 + m)
+    const last = [
+      ...possible.reverse().map((d) => () => d),
+      ...sides.filter((side) => side < wanted).map((side) => () => divideAt(side)),
+    ]
+    for (const make of last) {
+      const now = make()
+      if (now.squares.cells && plans(now)) return { now, why: verdict(now, false), bySight, many }
+    }
+    return { now: first, why, bySight, many }
+  }
+  const { now, why, bySight = false, many = false } = search()
+  const cut = bySight && now.side < wanted
+  const short = why === 'sight' && many
+  const { side, sight, squares } = now
   // blocos rectangulares, quando dão menos voos do que os quadrados (#174)
   const mosaic = battery
     ? batteryMosaic(ring, squares, {
@@ -181,5 +350,5 @@ export function cellDivision(
         planOpts,
       })
     : squares
-  return { mosaic, side, cut }
+  return { mosaic, side, cut, short }
 }

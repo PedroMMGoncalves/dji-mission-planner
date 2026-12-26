@@ -83,7 +83,7 @@ export function usePreflight({
 }) {
   // o payload com a afinação do projecto: a taxa de impulsos de um LiDAR
   // com modos muda-lhe o tecto de altura
-  const { drone, aircraft, activePayload: payload, vlosM, sensor, batteryMin } = hw
+  const { drone, aircraft, activePayload: payload, vlosM, sensor, batteryMin, zoneConfig } = hw
   const { params, speed, spacing, interval, gsdPitch, gsd, triggerWarn, avisoIntervalo } =
     areaParams
   const { corridorConfig, corridorSpeed, corridorTriggerWarn } = corridor
@@ -596,6 +596,7 @@ export function usePreflight({
         refBase,
         zones,
         vlosM,
+        zoneRadiusM: zoneConfig.radiusM,
         speed,
         batteryMin,
         reservePct: split.reservePct,
@@ -679,6 +680,7 @@ export function usePreflight({
       refBase,
       zones,
       vlosM,
+      zoneConfig.radiusM,
       corridorBase,
       circularBase,
       circularBaseDistance,
