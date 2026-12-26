@@ -4,6 +4,14 @@ import { M_PER_DEG_LAT, metersPerDegLon } from '../units.js'
 import { CONTROL_PAD_M } from './controlLines.js'
 import { stopCostS, turnCostS } from './flightTime.js'
 import { ringToPolygon } from './polygon.js'
+import { MIN_USABLE_S } from '../../mission/limits/battery.js'
+import {
+  MIN_SIDE_M,
+  SIDE_STEP_M,
+  MIN_SIDE_CAP_M,
+  MIN_TILE_M,
+  MAX_CELLS,
+} from '../../mission/limits/division.js'
 
 /**
  * Modo Ponto Central (Âncora): gera um retângulo perfeito centrado em
@@ -82,8 +90,6 @@ export function anchorArea(anchor) {
   const grid = gridFromAnchor(center, length, width, orientation, cols, rows)
   return { ring: grid.outline, cells: grid.cells }
 }
-
-const MAX_TILES = 400 // trava contra mosaicos com células minúsculas
 
 /**
  * Coeficientes do tempo de voo de uma célula de área A e extensão W, com k
@@ -175,7 +181,10 @@ export function squareSideForBattery({
   const bM = Number.isFinite(bufferM) && bufferM > 0 ? bufferM : null
   const f = 1 + (Number.isFinite(bufferPct) && bufferPct > 0 ? bufferPct : 0) / 100
   const fixed = Number.isFinite(fixedS) && fixedS > 0 ? fixedS : 0
-  const useful = Math.max(60 * k, batteryMin * 60 * (1 - reservePct / 100) - transitS - fixed)
+  const useful = Math.max(
+    MIN_USABLE_S * k,
+    batteryMin * 60 * (1 - reservePct / 100) - transitS - fixed,
+  )
   // por passagem: L'/s faixas de L' + 2o com L'/e paragens cada (o termo em
   // L'²), as ligações e as viragens (L'), mais uma viragem; a fiada ou as
   // linhas de controlo, uma só vez (cellTimeCoeffs)
@@ -192,8 +201,8 @@ export function squareSideForBattery({
   const B = k * q.b + q.tb
   const C = k * q.c + q.tc - useful
   const Lp = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A)
-  const capped = Math.min(bM != null ? Lp - 2 * bM : Lp / f, Math.max(100, maxSideM))
-  return Math.max(50, Math.floor(capped / 10) * 10)
+  const capped = Math.min(bM != null ? Lp - 2 * bM : Lp / f, Math.max(MIN_SIDE_CAP_M, maxSideM))
+  return Math.max(MIN_SIDE_M, Math.floor(capped / SIDE_STEP_M) * SIDE_STEP_M)
 }
 
 /**
@@ -251,7 +260,7 @@ export function squareFlightTimeS(
  * Devolve [anéis] das células candidatas, ou { error: 'too-many-cells' }.
  */
 export function tilePolygonWithSquares(ring, sizeM, orientationDeg, holes = null) {
-  if (!ring || ring.length < 3 || !(sizeM >= 10)) return null
+  if (!ring || ring.length < 3 || !(sizeM >= MIN_TILE_M)) return null
   const poly = ringToPolygon(ring, holes)
   const pivot = turf.centroid(poly).geometry.coordinates
   const rotated = turf.transformRotate(poly, -orientationDeg, { pivot })
@@ -263,7 +272,7 @@ export function tilePolygonWithSquares(ring, sizeM, orientationDeg, holes = null
 
   const cols = Math.max(1, Math.ceil((maxX - minX) / dLon))
   const rows = Math.max(1, Math.ceil((maxY - minY) / dLat))
-  if (cols * rows > MAX_TILES) return { error: 'too-many-cells', count: cols * rows }
+  if (cols * rows > MAX_CELLS) return { error: 'too-many-cells', count: cols * rows }
 
   // malha centrada na bbox, para margens simétricas
   const x0 = (minX + maxX) / 2 - (cols * dLon) / 2

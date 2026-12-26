@@ -9,6 +9,14 @@
  * número vermelho num painel que ninguém abriu.
  */
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import {
+  TERRAIN_STEP_M,
+  ROUTE_MAX_SAMPLES,
+  CHECK_STEP_M,
+  CHECK_MAX_SAMPLES,
+  RETURN_STEP_M,
+  RETURN_RAYS_PER_FLIGHT,
+} from './limits/terrain.js'
 
 /**
  * Percorre a rota a passos de `stepM` (limitado a `maxSamples` no total) e
@@ -20,7 +28,7 @@ import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
  */
 export function forEachRouteSample(
   waypoints,
-  { stepM = 40, maxSamples = 20000, breaks = null } = {},
+  { stepM = TERRAIN_STEP_M, maxSamples = ROUTE_MAX_SAMPLES, breaks = null } = {},
   cb,
 ) {
   if (!Array.isArray(waypoints) || waypoints.length === 0) return
@@ -53,7 +61,10 @@ export function forEachRouteSample(
  * de referência conservadora quando não há base (referenceElevation).
  * @returns {{minM: number, maxM: number, samples: number, noData: number}|null}
  */
-export function terrainRangeAlong(waypoints, { elevationAt, stepM = 40, maxSamples = 20000 }) {
+export function terrainRangeAlong(
+  waypoints,
+  { elevationAt, stepM = TERRAIN_STEP_M, maxSamples = ROUTE_MAX_SAMPLES },
+) {
   if (typeof elevationAt !== 'function') return null
   let minM = Infinity
   let maxM = -Infinity
@@ -86,7 +97,7 @@ export function terrainRangeAlong(waypoints, { elevationAt, stepM = 40, maxSampl
  */
 export function terrainHolesAlong(
   waypoints,
-  { elevationAt, stepM = 10, maxSamples = 60000, breaks = null },
+  { elevationAt, stepM = CHECK_STEP_M, maxSamples = CHECK_MAX_SAMPLES, breaks = null },
 ) {
   if (typeof elevationAt !== 'function' || !Array.isArray(waypoints) || waypoints.length === 0)
     return null
@@ -114,7 +125,7 @@ export function terrainHolesAlong(
  */
 export function routeClearance(
   waypoints,
-  { elevationAt, refElev, stepM = 40, maxSamples = 20000, breaks = null },
+  { elevationAt, refElev, stepM = TERRAIN_STEP_M, maxSamples = ROUTE_MAX_SAMPLES, breaks = null },
 ) {
   if (!Array.isArray(waypoints) || waypoints.length === 0) return null
   if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return null
@@ -163,7 +174,7 @@ export function routeClearance(
 export function transitClearance(
   basePoint,
   waypoints,
-  { elevationAt, refElev, takeOffSecurityHeightM = 0, rthHeightM = 0, stepM = 10 },
+  { elevationAt, refElev, takeOffSecurityHeightM = 0, rthHeightM = 0, stepM = CHECK_STEP_M },
 ) {
   if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return null
   if (!Array.isArray(basePoint) || !Number.isFinite(basePoint[0]) || !Number.isFinite(basePoint[1]))
@@ -234,7 +245,7 @@ export function transitClearance(
 export function returnClearance(
   basePoint,
   waypoints,
-  { elevationAt, refElev, rthHeightM, stepM = 10, maxRays = 150 },
+  { elevationAt, refElev, rthHeightM, stepM = CHECK_STEP_M, maxRays = RETURN_RAYS_PER_FLIGHT[1] },
 ) {
   if (typeof elevationAt !== 'function' || !Number.isFinite(refElev)) return null
   if (!Number.isFinite(basePoint?.[0]) || !Number.isFinite(basePoint?.[1])) return null
@@ -245,7 +256,7 @@ export function returnClearance(
   let at = null
   let noData = 0
   const hOf = (w) => (Number.isFinite(w[2]) ? w[2] : 0)
-  forEachRouteSample(waypoints, { stepM: 50, maxSamples: maxRays }, (lon, lat, i, t) => {
+  forEachRouteSample(waypoints, { stepM: RETURN_STEP_M, maxSamples: maxRays }, (lon, lat, i, t) => {
     const a = hOf(waypoints[Math.max(0, i - 1)])
     const h = Math.max(rthHeightM, a + (hOf(waypoints[i]) - a) * t)
     const dx = basePoint[0] - lon

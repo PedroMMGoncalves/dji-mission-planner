@@ -38,26 +38,25 @@
  */
 import * as turf from '@turf/turf'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
+import {
+  CARRY_MIN_FRACTION,
+  OFF_MIN_FRACTION,
+  OFF_WHOLE_TOL,
+  SAME_AREA_MIN_FRACTION,
+  SHIFT_TOL_M,
+  SAME_GRID_COS,
+  TWO_GRIDS_FRACTION,
+  LONE_LINE_HALF_M,
+  PARALLEL_COS,
+  SAME_ROW_GAP_M,
+} from './limits/division.js'
 
-/** Fracção da área de uma célula nova coberta pela antiga para herdar dela. */
-export const CARRY_MIN_FRACTION = 0.5
-/**
- * Fracção da área de uma célula nova coberta pelas desactivadas, somadas, para
- * o ficar. Dois terços e não metade: somando, metade desligava 39 % mais área
- * voada do que a regra anterior (uma a uma, metade), e área por voar é outra
- * ida ao campo; com dois terços desliga menos 40 % (METODOS §4.2).
- */
-export const OFF_MIN_FRACTION = 2 / 3
-/**
- * O que muda de estado até esta fracção da célula mais pequena conta como nada.
- * Da célula e não do total: com 179 de 180 desactivadas, 1 % do total eram duas
- * células que voltavam a ser voadas sem se dizer.
- */
-export const OFF_WHOLE_TOL = 0.01
-/** Fracção da menor das duas áreas em comum para ser «a mesma área». */
-export const SAME_AREA_MIN_FRACTION = 0.5
-/** Tolerância (m) para reconhecer uma área deslocada inteira. */
-const SHIFT_TOL_M = 1
+export {
+  CARRY_MIN_FRACTION,
+  OFF_MIN_FRACTION,
+  OFF_WHOLE_TOL,
+  SAME_AREA_MIN_FRACTION,
+} from './limits/division.js'
 
 /**
  * @typedef {{id: any, ring: number[][], lines?: number[][][], nadirFrom?: number}} Cell
@@ -337,14 +336,6 @@ export function matchCells(oldCells, newCells, { shift = [0, 0] } = {}) {
   return out
 }
 
-/** Duas direcções a mais do que isto (45°) são de grelhas diferentes. */
-const SAME_GRID_COS = Math.SQRT1_2
-/** Fracção das linhas através das outras a partir da qual há duas grelhas (as
- * de controlo do magnetómetro ficam por um sexto; a segunda grelha por um terço). */
-const TWO_GRIDS_FRACTION = 0.25
-/** Meia faixa (m) quando nenhum voo tem duas linhas de onde tirar o espaçamento. */
-const LONE_LINE_HALF_M = 1
-
 /** As linhas de uma célula em metros: ponto de partida, direcção e comprimento. */
 function localLines(cell, frame) {
   const out = []
@@ -370,10 +361,10 @@ function halfSpacing(lines) {
   lines.forEach((p, i) => {
     let best = Infinity
     lines.forEach((q, j) => {
-      if (i === j || p.nadir !== q.nadir || cosOf(p, q) < 0.999) return
+      if (i === j || p.nadir !== q.nadir || cosOf(p, q) < PARALLEL_COS) return
       const d = Math.abs((q.a[0] - p.a[0]) * p.u[1] - (q.a[1] - p.a[1]) * p.u[0])
       // (os troços de uma linha partida estão na mesma recta)
-      if (d > 0.5 && d < best) best = d
+      if (d > SAME_ROW_GAP_M && d < best) best = d
     })
     if (Number.isFinite(best)) gaps.push(best)
   })

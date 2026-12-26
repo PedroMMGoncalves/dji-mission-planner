@@ -27,6 +27,16 @@
  */
 import * as turf from '@turf/turf'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import {
+  MIN_TILE_M,
+  MAX_CELLS,
+  BBOX_CELLS_FACTOR,
+  MIN_FILL_FRAC,
+  OFFSET_STEPS,
+  MANY_CELLS_2x2,
+  MANY_CELLS_1x1,
+  SPIKE_EPS_DEG,
+} from './limits/division.js'
 
 /**
  * @typedef {Object} MosaicCell
@@ -65,12 +75,6 @@ import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
  *   estes vértices cabe no alcance visual (cellSight.js)
  * @property {number} [maxCells]
  */
-
-// Acima desta estimativa de células a pesquisa de deslocamentos baixa para
-// 2×2, e acima de MANY_CELLS_1x1 para a grelha única: o custo cresce com o
-// nº de células de fronteira × nº de ensaios.
-const MANY_CELLS_2x2 = 150
-const MANY_CELLS_1x1 = 600
 
 /**
  * Orientação do mosaico (convenção de tilePolygonWithSquares) que deixa as
@@ -479,9 +483,6 @@ export function sharedBorder(a, b, eps) {
   return len
 }
 
-/** Afastamento máximo (graus, cerca de 1 cm) entre a ida e a volta de um espinho. */
-const SPIKE_EPS_DEG = 1e-7
-
 /**
  * O anel sem espinhos: vértices onde o contorno volta para trás pelo mesmo
  * sítio. Não têm área, mas as linhas que os cruzam perdiam um dos lados
@@ -624,18 +625,20 @@ export function buildSquareMosaic(
     holes = null,
     sideM,
     orientationDeg = 0,
-    minFillFrac = 0.25,
-    offsetSteps = 4,
+    minFillFrac = MIN_FILL_FRAC,
+    offsetSteps = OFFSET_STEPS,
     fits = null,
     inSight = null,
-    maxCells = 400,
+    maxCells = MAX_CELLS,
   } = /** @type {MosaicOptions} */ ({ sideM: NaN }),
 ) {
   const finitePt = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])
   if (!Array.isArray(ring) || ring.length < 3 || !ring.every(finitePt)) return { error: 'invalid' }
-  if (!(Number.isFinite(sideM) && sideM >= 10)) return { error: 'invalid' }
+  if (!(Number.isFinite(sideM) && sideM >= MIN_TILE_M)) return { error: 'invalid' }
   const orient = Number.isFinite(orientationDeg) ? orientationDeg : 0
-  const minFill = Number.isFinite(minFillFrac) ? Math.min(Math.max(minFillFrac, 0), 0.99) : 0.25
+  const minFill = Number.isFinite(minFillFrac)
+    ? Math.min(Math.max(minFillFrac, 0), 0.99)
+    : MIN_FILL_FRAC
   const side = sideM
   const side2 = side * side
   const eps = side * 1e-7 // tolerância geométrica (60 µm num lado de 600 m)
@@ -701,7 +704,8 @@ export function buildSquareMosaic(
   const bboxCount = (Math.ceil((maxU - minU) / side) + 1) * (Math.ceil((maxV - minV) / side) + 1)
   // trava de cálculo: uma grelha gigante de quadrados minúsculos à volta de
   // uma área fina e comprida (a contagem real é verificada no fim)
-  if (bboxCount > maxCells * 50) return { error: 'too-many-cells', count: Math.ceil(estimate) }
+  if (bboxCount > maxCells * BBOX_CELLS_FACTOR)
+    return { error: 'too-many-cells', count: Math.ceil(estimate) }
   let steps = Math.max(1, Math.min(8, Math.floor(Number(offsetSteps) || 1)))
   if (estimate > MANY_CELLS_1x1) steps = 1
   else if (estimate > MANY_CELLS_2x2) steps = Math.min(steps, 2)

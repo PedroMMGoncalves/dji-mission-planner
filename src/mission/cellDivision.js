@@ -9,24 +9,26 @@ import { cellFitsBattery, squareSideWithBaseTransit } from './baseLayout.js'
 import { cellSight, cellWithMargin, distToRing, onContour } from './cellSight.js'
 import { buildSquareMosaic, planarArea, pointInRings } from './squareMosaic.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
+import {
+  MIN_SIDE_M,
+  SIDE_STEP_M,
+  MAX_CELLS,
+  MIN_FILL_FRAC,
+  LADDER_TOP_M,
+  LADDER_RATIO,
+  CLIMB_FACTOR,
+  FIRST_CELLS,
+  FEW_CELLS,
+  DISC_STEPS,
+} from './limits/division.js'
 
-/** O lado mais pequeno a que se chega à procura de células que caibam (m). */
-const MIN_SIDE_M = 50
 /** À dezena. */
-const down = (m) => Math.floor(m / 10) * 10
+const down = (m) => Math.floor(m / SIDE_STEP_M) * SIDE_STEP_M
 /** Os lados que se experimentam (m), do maior para o mais pequeno: cada um 10 %
  * abaixo do anterior, e uma dezena pelo menos. */
-const LADDER = [5000]
+const LADDER = [LADDER_TOP_M]
 while (LADDER[LADDER.length - 1] > MIN_SIDE_M)
-  LADDER.push(Math.max(MIN_SIDE_M, down(0.9 * LADDER[LADDER.length - 1])))
-/** O número de células a que uma divisão pára (o de buildSquareMosaic). */
-const MAX_CELLS = 400
-/** Quantas das células duvidosas se voam primeiro. */
-const FIRST_CELLS = 4
-/** Numa divisão até estas células procura-se também acima do lado que falhou. */
-const FEW_CELLS = 24
-/** Pontos por lado da grelha onde se procura o maior disco livre. */
-const DISC_STEPS = 24
+  LADDER.push(Math.max(MIN_SIDE_M, down(LADDER_RATIO * LADDER[LADDER.length - 1])))
 
 /** A largura (m) de um contorno através das linhas de voo. */
 function acrossOf(origin, angleDeg) {
@@ -244,7 +246,7 @@ export function cellDivision(
     const frame = acrossOf(ring[0], planOpts.angleDeg)
     const narrow = contour
       ? squares.cells
-      : squares.cells.filter((c) => c.fillFrac < 0.25 || frame(c.ring) < 2 * spacingM)
+      : squares.cells.filter((c) => c.fillFrac < MIN_FILL_FRAC || frame(c.ring) < 2 * spacingM)
     return (
       !narrow.length || cellFlights(ring, narrow, { holes, marginSideM: side, planOpts }) != null
     )
@@ -286,8 +288,8 @@ export function cellDivision(
     const climb = (from) => {
       // (numa área de poucas células um lado maior pode caber sem o do meio caber)
       const few = from.squares.cells.length <= FEW_CELLS
-      const upTo = Math.min(few ? Math.max(failed, 1.25 * from.side) : failed, largest)
-      for (let side = down(upTo - 0.01); side > from.side; side -= 10) {
+      const upTo = Math.min(few ? Math.max(failed, CLIMB_FACTOR * from.side) : failed, largest)
+      for (let side = down(upTo - 0.01); side > from.side; side -= SIDE_STEP_M) {
         if (tried.has(side) || hopeless(side)) continue
         const now = divideAt(side)
         if (!verdict(now, true)) return { now, why: null, bySight }
@@ -309,7 +311,7 @@ export function cellDivision(
       if (now && !no) return climb(now)
       many ||= no === 'many'
       if (many) {
-        least = side + 10
+        least = side + SIDE_STEP_M
         break
       }
       bySight ||= no === 'sight'
@@ -317,7 +319,7 @@ export function cellDivision(
       failed = side
     }
     // entre o que não cabe e o que tem células a mais ainda pode haver um que sirva
-    for (let side = least; many && side < failed && !hopeless(side); side += 10) {
+    for (let side = least; many && side < failed && !hopeless(side); side += SIDE_STEP_M) {
       if (areaM2 / side ** 2 > MAX_CELLS) continue
       const now = divideAt(side)
       const no = verdict(now, true)
@@ -330,7 +332,7 @@ export function cellDivision(
     // avisam: dos experimentados, ou o que de certeza não dá células a mais (as
     // da área e as do contorno). O pedido, se nenhum tiver plano
     const sure = (perimM + Math.hypot(perimM, 2 * Math.sqrt(MAX_CELLS * areaM2))) / (2 * MAX_CELLS)
-    const sides = [0, 10, 20, 30, 50, 80, 120].map((m) => down(sure) + 10 + m)
+    const sides = [0, 10, 20, 30, 50, 80, 120].map((m) => down(sure) + SIDE_STEP_M + m)
     const last = [
       ...possible.reverse().map((d) => () => d),
       ...sides.filter((side) => side < wanted).map((side) => () => divideAt(side)),

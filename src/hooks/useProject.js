@@ -13,6 +13,7 @@ import {
   serializeProject,
 } from '../mission/project.js'
 import { downloadBlob } from '../utils/exporters.js'
+import { AUTOSAVE_DELAY_MS } from '../mission/limits/interface.js'
 
 /** Chave da cópia de um projecto gravado que não se conseguiu ler (M3-C7). */
 export function rejectedProjectKey(now = new Date()) {
@@ -92,7 +93,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
       } catch {
         setAutosaveFailed(true)
       }
-    }, 500)
+    }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(t)
   }, [state])
 

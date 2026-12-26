@@ -7,6 +7,25 @@ import {
   routeStats,
   turnCostS,
 } from './geo.js'
+import {
+  NO_CAMERA_POINTS,
+  CIRCULAR_LIMITS,
+  MIN_RADIUS_M,
+  MAX_RADIUS_M,
+  RADIUS_STEP_M,
+  MAX_CIRCLES,
+  MIN_POINTS_PER_CIRCLE,
+  MAX_POINTS_PER_CIRCLE,
+} from '../mission/limits/modes.js'
+
+export {
+  MIN_RADIUS_M,
+  MAX_RADIUS_M,
+  RADIUS_STEP_M,
+  MAX_CIRCLES,
+  MIN_POINTS_PER_CIRCLE,
+  MAX_POINTS_PER_CIRCLE,
+} from '../mission/limits/modes.js'
 
 /**
  * MODO CIRCULAR («circlegrammetry»): a área coberta por uma grelha de
@@ -48,32 +67,22 @@ export const DEFAULT_CIRCULAR_CONFIG = {
   frontOverlap: 80,
 }
 
-/** Tecto de círculos por missão: acima disto o KMZ fica enorme e o plano lento. */
-export const MAX_CIRCLES = 400
-/** Raio dos círculos: o intervalo e o passo do campo do painel (m). */
-export const MIN_RADIUS_M = 5
-export const MAX_RADIUS_M = 500
-export const RADIUS_STEP_M = 5
-/** Pontos por círculo: mínimo para a curva ficar redonda, máximo por sanidade. */
-export const MIN_POINTS_PER_CIRCLE = 12
-export const MAX_POINTS_PER_CIRCLE = 120
-
-const num = (v, lo, hi, dflt) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt)
+const num = (v, [lo, hi], dflt) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt)
 
 /** Normaliza uma configuração guardada num projecto: campos em falta e lixo caem nos defaults. */
 export function normalizeCircularConfig(stored) {
   const d = { ...DEFAULT_CIRCULAR_CONFIG }
   if (!stored || typeof stored !== 'object') return d
   return {
-    radiusM: num(stored.radiusM, MIN_RADIUS_M, MAX_RADIUS_M, d.radiusM),
-    overlapPct: num(stored.overlapPct, 0, 90, d.overlapPct),
-    gimbalPitch: num(stored.gimbalPitch, -90, -20, d.gimbalPitch),
-    speedMS: num(stored.speedMS, 1, 15, d.speedMS),
+    radiusM: num(stored.radiusM, [MIN_RADIUS_M, MAX_RADIUS_M], d.radiusM),
+    overlapPct: num(stored.overlapPct, CIRCULAR_LIMITS.overlapPct, d.overlapPct),
+    gimbalPitch: num(stored.gimbalPitch, CIRCULAR_LIMITS.gimbalPitch, d.gimbalPitch),
+    speedMS: num(stored.speedMS, CIRCULAR_LIMITS.speedMS, d.speedMS),
     angleDeg: Number.isFinite(stored.angleDeg) ? ((stored.angleDeg % 180) + 180) % 180 : null,
     enabled: stored.enabled === true,
     ownParams: stored.ownParams === true,
-    altitude: num(stored.altitude, 5, 1500, d.altitude),
-    frontOverlap: num(stored.frontOverlap, 10, 95, d.frontOverlap),
+    altitude: num(stored.altitude, CIRCULAR_LIMITS.altitude, d.altitude),
+    frontOverlap: num(stored.frontOverlap, CIRCULAR_LIMITS.frontOverlap, d.frontOverlap),
   }
 }
 
@@ -124,7 +133,7 @@ function localFrame(origin, angleDeg) {
 
 /** Passo entre centros vizinhos (m): s = 2R(1 - p). */
 export const circleStepM = (radiusM, overlapPct) =>
-  2 * radiusM * (1 - num(overlapPct, 0, 90, 0) / 100)
+  2 * radiusM * (1 - num(overlapPct, CIRCULAR_LIMITS.overlapPct, 0) / 100)
 
 /**
  * Grelha de centros para a área: passo s = 2R(1 - p), caixa alinhada com
@@ -295,10 +304,10 @@ export function generateCircularPlan(ring, opts) {
   // pegada: 12 pontos e 66 % reais para 80 % pedidos (P1 a 60 m, −45°, R
   // 30). Com |p| ≤ v o topo da imagem é céu: recusa-se. Sem câmara, 24 por
   // volta.
-  const pitchRad = (Math.abs(num(gimbalPitch, -90, -20, -45)) * Math.PI) / 180
+  const pitchRad = (Math.abs(num(gimbalPitch, CIRCULAR_LIMITS.gimbalPitch, -45)) * Math.PI) / 180
   const rangeM = altitude / Math.sin(pitchRad)
   const fp = sensor?.type === 'camera' ? computeFootprint(sensor, rangeM) : null
-  let nPts = 24
+  let nPts = NO_CAMERA_POINTS
   let reachM = 2 * radiusM
   if (fp) {
     const halfV = Math.atan(sensor.sensorHeight / (2 * sensor.focalLength))
@@ -328,7 +337,7 @@ export function generateCircularPlan(ring, opts) {
       turf.pointToLineDistance(turf.point(c.lonLat), outlineLine, { units: 'meters' }) <= reachM,
   )
   if (centres.length === 0) return { error: 'invalid-area' }
-  const pitch = Math.round(num(gimbalPitch, -90, -20, -45))
+  const pitch = Math.round(num(gimbalPitch, CIRCULAR_LIMITS.gimbalPitch, -45))
   const h = Math.round(altitude * 10) / 10
 
   const waypoints = []
@@ -397,7 +406,7 @@ export function generateCircularPlan(ring, opts) {
       // círculos da grelha que não viam a área, descartados
       discardedCount: grid.centres.length - circles.length,
       radiusM,
-      overlapPct: num(overlapPct, 0, 90, 0),
+      overlapPct: num(overlapPct, CIRCULAR_LIMITS.overlapPct, 0),
       stepM: grid.stepM,
       angleDeg: grid.angleDeg,
       extensionAlongM: grid.extensionAlongM,

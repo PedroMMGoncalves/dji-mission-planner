@@ -14,6 +14,13 @@ import {
 } from './importArea.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from './units.js'
 import { findAll, parseXml, textOf } from './xml.js'
+import {
+  MAX_LINE_VERTICES,
+  LINE_VERTICES_LIMIT,
+  LINE_TOLERANCES_M,
+} from '../mission/limits/imports.js'
+
+export { MAX_LINE_VERTICES, LINE_VERTICES_LIMIT } from '../mission/limits/imports.js'
 
 /**
  * Importação de uma linha (#170), o eixo do corredor ou o pé da face, dos
@@ -27,17 +34,6 @@ import { findAll, parseXml, textOf } from './xml.js'
  * e quem chama diz quantas ficaram de fora: juntá-las seria inventar um
  * traçado. Um ficheiro só com polígonos ou pontos recusa-se com a razão.
  */
-
-/** Acima disto a linha simplifica-se, como o contorno da área. */
-export const MAX_LINE_VERTICES = 400
-/**
- * O que os modos ainda aguentam: o plano do corredor cresce com o quadrado
- * dos vértices e recalcula-se a cada campo escrito (2 s com 1000, meio
- * minuto com 5000, num corredor de 400 m a 50 m de altura).
- */
-export const LINE_VERTICES_LIMIT = 1000
-/** Tolerâncias da simplificação (m): a primeira que chegue; a última é o tecto. */
-const TOLERANCES_M = [0.25, 0.5, 1]
 
 /** A linha em metros locais, cada ponto com o índice do vértice de onde veio. */
 function toMetres(line) {
@@ -159,7 +155,7 @@ export function pickLine(lines, projDef = null) {
   const metres = toMetres(clean)
   let kept = metres
   let m = 0
-  for (const tolerance of TOLERANCES_M) {
+  for (const tolerance of LINE_TOLERANCES_M) {
     m = tolerance
     kept = simplifyPolyline(metres, tolerance)
     if (kept.length <= MAX_LINE_VERTICES) break

@@ -18,19 +18,16 @@
 import * as turf from '@turf/turf'
 import { ringToPolygon } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import {
+  NO_FLY_DEFAULT_MARGIN_M,
+  NO_FLY_MARGIN_LIMITS_M,
+  OUTER_K,
+  INNER_K,
+  NO_FLY_NEAR_FRAC,
+  NO_FLY_WITHIN_M,
+} from './limits/controlLines.js'
 
-/** Margem por omissão entre a rota e uma zona a não sobrevoar (m). */
-export const NO_FLY_DEFAULT_MARGIN_M = 10
-
-/**
- * Por onde passam os extremos das linhas e o contorno, em múltiplos da
- * margem: a folga de 30 % deixa uma ligação ao longo da zona sem contorno
- * (não toca o anel da margem) e cobre o que o arco poligonal do alargamento
- * tira aos cantos.
- */
-const OUTER_K = 1.3
-/** O anel que nenhuma ligação cruza: a margem, mais 5 % pelos cantos em arco. */
-const INNER_K = 1.05
+export { NO_FLY_DEFAULT_MARGIN_M } from './limits/controlLines.js'
 
 /** Largura da faixa que fica por levantar à volta de uma zona a não sobrevoar (m). */
 export const noFlyStripM = (marginM, overshootM = 0) =>
@@ -39,7 +36,9 @@ export const noFlyStripM = (marginM, overshootM = 0) =>
 /** A margem em uso: a escrita, entre 1 e 500 m, ou a de omissão. */
 export function noFlyMarginM(split) {
   const v = Number(split?.noFlyMarginM)
-  return Number.isFinite(v) && v >= 1 ? Math.min(500, v) : NO_FLY_DEFAULT_MARGIN_M
+  return Number.isFinite(v) && v >= NO_FLY_MARGIN_LIMITS_M[0]
+    ? Math.min(NO_FLY_MARGIN_LIMITS_M[1], v)
+    : NO_FLY_DEFAULT_MARGIN_M
 }
 
 /** Índices (válidos, sem repetições) dos buracos marcados como «não sobrevoar». */
@@ -239,9 +238,6 @@ export function noFlyZones(holes, indices, marginM) {
   return out
 }
 
-/** Quanto o contorno pode passar do voo e ainda contar como dentro dele (m). */
-const WITHIN_M = 1
-
 /**
  * Função `(p, q, within) => pontos` que dá os pontos intermédios para a ligação
  * recta p→q contornar as zonas, ou [] quando não as cruza. O contorno segue
@@ -272,7 +268,7 @@ export function detourFor(zones) {
     path.some(
       (p) =>
         !pointInRing(p, ring) &&
-        ring.every((v, i) => pointGapM(p, v, ring[(i + 1) % ring.length], kx) > WITHIN_M),
+        ring.every((v, i) => pointGapM(p, v, ring[(i + 1) % ring.length], kx) > NO_FLY_WITHIN_M),
     )
   /** O contorno melhor: o que não toca a margem, o que fica no voo, o mais curto. */
   const better = (x, y) => {
@@ -366,7 +362,7 @@ function segmentGapM(p, q, a, b, kx) {
 export function routeTooClose(waypoints, zones, marginM) {
   if (!Array.isArray(waypoints) || !zones?.length || !(marginM > 0)) return null
   // o arredondamento do contorno em arco não é uma violação
-  const limit = marginM * 0.98
+  const limit = marginM * NO_FLY_NEAR_FRAC
   let best = null
   for (let k = 0; k + 1 < waypoints.length; k++) {
     const a = waypoints[k]

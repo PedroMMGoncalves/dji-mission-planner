@@ -2,6 +2,7 @@
 import * as turf from '@turf/turf'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../units.js'
 import { nudgeAway } from './polygon.js'
+import { DIRECTION_MAX_LINES } from '../../mission/limits/geometry.js'
 
 /**
  * Azimute (0–180°) da aresta mais longa do polígono — usado como direção de
@@ -54,7 +55,7 @@ export function findOptimalDirection(ring, spacingM) {
   const ys2 = pts.map((p) => p[1])
   const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys2) - Math.min(...ys2))
   if (!(diag > 0)) return null
-  const step = diag / spacing <= 200 ? spacing : diag / 200
+  const step = diag / spacing <= DIRECTION_MAX_LINES ? spacing : diag / DIRECTION_MAX_LINES
 
   const flightCost = (deg) => {
     // azimute CW a partir do Norte, num referencial x=Este / y=Norte:

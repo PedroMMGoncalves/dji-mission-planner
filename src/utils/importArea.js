@@ -4,6 +4,12 @@ import proj4 from 'proj4'
 import shp from 'shpjs'
 import { findAll, findFirst, parseXml, textOf } from './xml.js'
 import { AppError } from './appError.js'
+import {
+  MAX_VERTICES,
+  MAX_SPAN_DEG,
+  SIMPLIFY_FIRST_DEG,
+  SIMPLIFY_ROUNDS,
+} from '../mission/limits/imports.js'
 
 /**
  * Importação de áreas de levantamento a partir de ficheiros:
@@ -15,10 +21,6 @@ import { AppError } from './appError.js'
  *
  * Extrai o maior polígono do ficheiro e devolve o anel exterior aberto.
  */
-
-const MAX_VERTICES = 400
-/** extensão máxima plausível de uma área em graus (mais do que isto e projectada) */
-const MAX_SPAN_DEG = 2
 
 /** CRS comuns em Portugal para GeoJSON/dados projetados sem .prj. */
 export const CRS_OPTIONS = [
@@ -189,9 +191,9 @@ export function reprojectRing(ring, projDef) {
 /** Reduz anéis muito densos para manter a edição e o planeamento fluidos. */
 export function simplifyRingIfNeeded(ring) {
   if (ring.length <= MAX_VERTICES) return ring
-  let tolerance = 1e-5 // ~1 m
+  let tolerance = SIMPLIFY_FIRST_DEG // ~1 m
   let current = ring
-  for (let i = 0; i < 8 && current.length > MAX_VERTICES; i++) {
+  for (let i = 0; i < SIMPLIFY_ROUNDS && current.length > MAX_VERTICES; i++) {
     const poly = turf.polygon([[...ring, ring[0]]])
     const simplified = turf.simplify(poly, { tolerance, highQuality: true })
     current = simplified.geometry.coordinates[0].slice(0, -1)

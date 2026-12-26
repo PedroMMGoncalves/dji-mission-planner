@@ -35,16 +35,7 @@ import {
   turnCostS,
 } from '../utils/geo.js'
 import { distanceM } from './takeoffZones.js'
-
-/** Folga da vírgula flutuante no tempo de um voo (s). */
-const EPS_S = 1e-6
-
-/**
- * Folga do corte com os tempos do relevo (s): as alturas arredondam-se a
- * 0,1 m na cota de cada base, e o mesmo voo medido noutra cota muda
- * centésimas de segundo.
- */
-const RELIEF_MARGIN_S = 1
+import { MIN_USABLE_S, FLIGHT_EPS_S, RELIEF_MARGIN_S } from './limits/battery.js'
 
 /**
  * Uma rota linha a linha: a do plano, ou a do seguimento de terreno sobre
@@ -178,7 +169,7 @@ export function cutLines({ lines, times, speed, capS, zones = [], radiusM = 0 })
       longest[i] = Math.min(longest[i], Math.max(c, longest[i + k + 1]))
     })
   }
-  const top = longest[0] + EPS_S
+  const top = longest[0] + FLIGHT_EPS_S
   const squares = new Float64Array(n + 1)
   const next = new Int32Array(n + 1)
   for (let i = n - 1; i >= 0; i--) {
@@ -186,7 +177,7 @@ export function cutLines({ lines, times, speed, capS, zones = [], radiusM = 0 })
     costs[i].forEach((c, k) => {
       if (c > top || count[i + k + 1] !== count[i] - 1) return
       const s = c * c + squares[i + k + 1]
-      if (s < squares[i] - EPS_S) {
+      if (s < squares[i] - FLIGHT_EPS_S) {
         squares[i] = s
         next[i] = i + k + 1
       }
@@ -245,7 +236,8 @@ export function lineFlights(
   const v = speed > 0 ? speed : 10
   const fixedS = overheadS > 0 ? overheadS : 0
   const r = Math.max(0, radiusM || 0)
-  const capS = Math.max(60, (batteryMin || 0) * 60 * (1 - reservePct / 100) - fixedS) - EPS_S
+  const capS =
+    Math.max(MIN_USABLE_S, (batteryMin || 0) * 60 * (1 - reservePct / 100) - fixedS) - FLIGHT_EPS_S
   const cutWith = (times, cap) => cutLines({ lines, times, speed: v, capS: cap, zones, radiusM: r })
   const opts = { speed: v, waypointStops }
   let cuts = cutWith(lineTimes(plan, n, opts), capS)

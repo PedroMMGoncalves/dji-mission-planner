@@ -15,12 +15,19 @@ import {
   ringToPolygon,
   subtractIntervals,
 } from './polygon.js'
+import {
+  MAX_LINES,
+  MIN_SEGMENT_M,
+  MIN_STRIP_OVERLAP_M,
+  EDGE_BAND_DEG,
+  EDGE_NUDGE_DEG,
+  MIN_SPACING_M,
+  EDGE_INSET_M,
+  ON_EDGE_M,
+  BESIDE_M,
+} from '../../mission/limits/geometry.js'
 
-export const MAX_LINES = 2500 // trava de segurança contra espaçamentos minúsculos
-export const MIN_SEGMENT_M = 1 // segmentos mais curtos que isto são descartados
-
-/** Troços de linhas seguidas que se sobrepõem menos do que isto (m) não estão ligados (sweepRoute.js). */
-export const MIN_STRIP_OVERLAP_M = 1e-6
+export { MAX_LINES, MIN_SEGMENT_M, MIN_STRIP_OVERLAP_M } from '../../mission/limits/geometry.js'
 
 /**
  * Junta numa só linha os pedaços seguidos da mesma linha que se tocam: os que
@@ -50,7 +57,7 @@ function joinTouching(segments, overshootM, lengthM) {
  * colineares e têm continuidade visual e fotogramétrica.
  */
 export function computeAlignment(outlineRing, spacingM, angleDeg, holes = null) {
-  if (!outlineRing || outlineRing.length < 3 || !(spacingM > 0.05)) return null
+  if (!outlineRing || outlineRing.length < 3 || !(spacingM > MIN_SPACING_M)) return null
   const poly = ringToPolygon(outlineRing)
   const pivot = turf.centroid(poly).geometry.coordinates
   const delta = 90 - angleDeg
@@ -130,7 +137,7 @@ export function sweepArea(ring, options) {
     // os pedaços de uma linha que se tocam (joinTouching)
     overshootM = 0,
   } = options
-  if (!ring || ring.length < 3 || !(spacingM > 0.05)) return null
+  if (!ring || ring.length < 3 || !(spacingM > MIN_SPACING_M)) return null
 
   // Buracos (anéis interiores importados): entram no polígono, pelo que a
   // intersecção das linhas de varrimento e o teste do ponto médio os
@@ -180,7 +187,7 @@ export function sweepArea(ring, options) {
     // Recuo mínimo para uma passagem nunca coincidir com a aresta da célula
     // (intersecção degenerada, ponto médio na fronteira): 0.1 m ou 10% da
     // altura da célula, o que for menor.
-    const insetDeg = Math.min(0.1 / M_PER_DEG_LAT, (maxY - minY) * 0.1)
+    const insetDeg = Math.min(EDGE_INSET_M / M_PER_DEG_LAT, (maxY - minY) * 0.1)
     // Um múltiplo global que caia sobre uma aresta da célula (o topo, a
     // base, a aresta interior de uma célula em L ou de um buraco) é desviado
     // 0,6 m para o lado do meio da ÁREA. O sentido depende só da régua
@@ -193,8 +200,8 @@ export function sweepArea(ring, options) {
     // Quando a aresta é o limite da área (um contorno côncavo, um buraco) e
     // o lado do meio fica fora dela, a célula voa o outro lado: só os troços
     // cujo lado do meio não é área, que os restantes são da célula vizinha.
-    const tolDeg = Math.min(0.4 / M_PER_DEG_LAT, (maxY - minY) * 0.2)
-    const shiftDeg = Math.min(0.6 / M_PER_DEG_LAT, (maxY - minY) * 0.3)
+    const tolDeg = Math.min(ON_EDGE_M / M_PER_DEG_LAT, (maxY - minY) * 0.2)
+    const shiftDeg = Math.min(BESIDE_M / M_PER_DEG_LAT, (maxY - minY) * 0.3)
     const edgeYs = []
     turf.coordEach(rotated, (c) => edgeYs.push(c[1]))
     const yMid = Number.isFinite(align.yMid) ? align.yMid : (minY + maxY) / 2
@@ -280,15 +287,15 @@ export function sweepArea(ring, options) {
   //     meio: num quadrado de 200 m a 20 m, com as faixas paralelas às
   //     arestas, as duas faixas da borda saíam com 100 m em vez de 200 e
   //     deixavam meia faixa por cobrir em cada canto.
-  const EDGE_BAND_DEG = 1e-5
   const vertexAllYs = []
   turf.coordEach(rotated, (c) => vertexAllYs.push(c[1]))
   const topYs = vertexAllYs.filter((v) => v >= maxY - EDGE_BAND_DEG)
   const bottomYs = vertexAllYs.filter((v) => v <= minY + EDGE_BAND_DEG)
   ys = ys.map((y) => {
-    if (y >= maxY - EDGE_BAND_DEG && topYs.length) return Math.min(y, Math.min(...topYs) - 1e-8)
+    if (y >= maxY - EDGE_BAND_DEG && topYs.length)
+      return Math.min(y, Math.min(...topYs) - EDGE_NUDGE_DEG)
     if (y <= minY + EDGE_BAND_DEG && bottomYs.length)
-      return Math.max(y, Math.max(...bottomYs) + 1e-8)
+      return Math.max(y, Math.max(...bottomYs) + EDGE_NUDGE_DEG)
     return y
   })
 

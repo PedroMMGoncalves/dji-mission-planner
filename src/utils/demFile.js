@@ -4,6 +4,13 @@ import { CRS_OPTIONS } from './importArea.js'
 import { describeVerticalDatum } from './verticalDatum.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import { AppError } from './appError.js'
+import {
+  DEM_MARGIN_M,
+  MAX_MAX_DIM,
+  DEFAULT_MAX_DIM,
+  EDGE_SAMPLES,
+  HUGE_SENTINEL,
+} from '../mission/limits/terrain.js'
 
 /**
  * MDT LOCAL — lê um GeoTIFF de Modelo Digital de Terreno do disco do
@@ -48,13 +55,6 @@ const GEOGRAPHIC_CODES = new Set([
 
 /** Valor "indefinido" das GeoKeys do GeoTIFF (user-defined). */
 const GEOKEY_UNDEFINED = 32767
-
-const MAX_MAX_DIM = 8192 // trava superior para `maxDim` (8192² × 4 B ≈ 256 MB)
-const DEFAULT_MAX_DIM = 2048
-const EDGE_SAMPLES = 8 // pontos por aresta ao projectar bounding boxes
-
-/** Sentinela típico de "sem dados" em bandas float (−3.4e38 e afins). */
-const HUGE_SENTINEL = 1e30
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v
@@ -169,7 +169,7 @@ export function projectBox(box, project, steps = EDGE_SAMPLES) {
 export async function loadDemFromFile(
   file,
   areaBbox,
-  { maxDim = DEFAULT_MAX_DIM, marginM = 500 } = {},
+  { maxDim = DEFAULT_MAX_DIM, marginM = DEM_MARGIN_M } = {},
 ) {
   if (!file || typeof file.slice !== 'function') {
     throw new AppError('dem.file-invalid', {})

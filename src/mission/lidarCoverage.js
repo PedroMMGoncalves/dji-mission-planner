@@ -15,37 +15,26 @@
  */
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { computeFootprint } from '../utils/geo.js'
+import { GLOBAL_TERRAIN_RESOLUTION_M } from './limits/terrain.js'
+import {
+  MIN_LIDAR_SIDE_OVERLAP_PCT,
+  GAP_MIN_WIDTH_M,
+  GAP_MIN_AREA_M2,
+  EDGE_GAP_MAX_FRAC,
+  LIDAR_MAX_SAMPLES,
+  SAME_ROW_M,
+  END_SLACK_M,
+  CROSS_POINTS,
+  GRID_NODES,
+  GROUND_PAD_M,
+} from './limits/lidar.js'
 
-/**
- * Sobreposição lateral mínima do LiDAR (%): abaixo disto, no pior ponto,
- * avisa-se. É a omissão da DJI para o laser (manual da Zenmuse L2, que manda
- * aumentá-la com relevo ou para mais densidade): o que sobra para ajustar as
- * faixas umas às outras no processamento.
- */
-export const MIN_LIDAR_SIDE_OVERLAP_PCT = 20
-
-/** Falhas mais estreitas do que isto não contam (m): é a precisão com que se seguem as linhas. */
-export const GAP_MIN_WIDTH_M = 1
-/** Chão por varrer entre linhas que ainda não conta (m²): um quadrado de 10 m. */
-export const GAP_MIN_AREA_M2 = 100
-/**
- * O mesmo na orla, em fracção da área: onde o contorno corta as linhas de
- * viés, o canto entre o fim de uma linha e a seguinte fica por varrer com
- * menos de 50 % de sobreposição, também em terreno plano. Numa área pequena
- * vale antes metade de um quadrado com o lado do espaçamento: os bicos para
- * lá da primeira e da última linha existem com qualquer sobreposição (cada
- * um até um oitavo desse quadrado, a 45°), e não são uma falha do plano.
- */
-export const EDGE_GAP_MAX_FRAC = 0.001
-
-/** Tecto de amostras do relevo nos cortes: o custo é este, seja qual for a área. */
-const MAX_SAMPLES = 30000
-/** Linhas com menos do que isto entre si são a mesma passagem (a terceira grelha). */
-const SAME_ROW_M = 2
-/** Folga nas pontas das linhas: duas linhas seguidas de células vizinhas tocam-se. */
-const END_SLACK_M = 1
-/** Pontos de uma falha que se procuram nas outras grelhas. */
-const CROSS_POINTS = 12
+export {
+  MIN_LIDAR_SIDE_OVERLAP_PCT,
+  GAP_MIN_WIDTH_M,
+  GAP_MIN_AREA_M2,
+  EDGE_GAP_MAX_FRAC,
+} from './limits/lidar.js'
 
 /**
  * @typedef {object} CoveragePlan
@@ -72,9 +61,6 @@ const CROSS_POINTS = 12
  * @property {number} samples cotas lidas
  */
 
-/** Nós da malha de groundGrid: chegam para as amostras dos cortes. */
-const GRID_NODES = 40000
-
 /**
  * O relevo à volta da área numa malha regular, lida só onde se pergunta e uma
  * vez por nó. Um GeoTIFF em metros converte as coordenadas a cada leitura, e
@@ -91,10 +77,10 @@ export function groundGrid(terrain, ring) {
   const ys = ring.map((p) => p[1])
   const [south, north] = [Math.min(...ys), Math.max(...ys)]
   const kx = metersPerDegLon((south + north) / 2)
-  const padM = 200
+  const padM = GROUND_PAD_M
   const [x0, y0] = [Math.min(...xs) - padM / kx, south - padM / M_PER_DEG_LAT]
   const [wM, hM] = [(Math.max(...xs) - x0) * kx + padM, (north - y0) * M_PER_DEG_LAT + padM]
-  const res = terrain.resolutionM > 0 ? terrain.resolutionM : 30
+  const res = terrain.resolutionM > 0 ? terrain.resolutionM : GLOBAL_TERRAIN_RESOLUTION_M
   const step = Math.max(1, res / 2, Math.sqrt((wM * hM) / GRID_NODES))
   const [nx, ny] = [Math.ceil(wM / step) + 1, Math.ceil(hM / step) + 1]
   const nodes = new Float64Array(nx * ny)
@@ -280,10 +266,10 @@ export function lidarCoverage({
   // passos: meia resolução do relevo, com pelo menos 6 amostras por
   // espaçamento; acima do tecto alargam-se os dois, e na perpendicular nunca
   // para menos de 4 por espaçamento
-  const res = resolutionM > 0 ? resolutionM : 30
+  const res = resolutionM > 0 ? resolutionM : GLOBAL_TERRAIN_RESOLUTION_M
   let dw = Math.min(Math.max(1, res / 2), spacingM / 6)
   let du = Math.min(Math.max(2, res / 2), Math.max(2, (uMax - uMin) / 8))
-  const excess = (((uMax - uMin) / du) * ((wMax - wMin) / dw)) / MAX_SAMPLES
+  const excess = (((uMax - uMin) / du) * ((wMax - wMin) / dw)) / LIDAR_MAX_SAMPLES
   if (excess > 1) {
     const wider = Math.min(Math.sqrt(excess), Math.max(1, spacingM / 4 / dw))
     dw *= wider

@@ -39,6 +39,16 @@ import { DEFAULT_CORRIDOR_CONFIG } from '../utils/corridor.js'
 import { DEFAULT_FACE_CONFIG } from '../utils/faceMode.js'
 import { DEFAULT_ORBIT_CONFIG } from '../utils/orbit.js'
 import { AppError, errorInfo } from '../utils/appError.js'
+import {
+  SPLIT_LIMITS,
+  TOLERANCE_LIMITS,
+  FOV_LIMITS_DEG,
+  MAX_TEMPLATES_BYTES,
+  MAX_TEMPLATES,
+  MAX_NAME_LENGTH,
+} from './limits/params.js'
+
+export { MAX_TEMPLATES_BYTES, MAX_TEMPLATES, MAX_NAME_LENGTH } from './limits/params.js'
 
 export const TEMPLATES_KEY = 'dji-mission-planner:templates'
 /** Marcador do ficheiro exportado, e do que fica no browser. */
@@ -51,10 +61,6 @@ export const TEMPLATES_VERSION = 1
  */
 export const TEMPLATES_VERSION_MODES = 2
 const READABLE_VERSIONS = [TEMPLATES_VERSION, TEMPLATES_VERSION_MODES]
-/** Um modelo tem uns 2 kB: um ficheiro maior do que isto não é de modelos. */
-export const MAX_TEMPLATES_BYTES = 1024 * 1024
-export const MAX_TEMPLATES = 200
-export const MAX_NAME_LENGTH = 60
 
 /** Os parâmetros de voo que são do local e um modelo nunca leva nem mexe. */
 export const SITE_PARAMS = [
@@ -146,13 +152,6 @@ export const SITE_SPLIT = [
 ]
 
 const SPLIT_MODES = ['none', 'area', 'lines', 'blocks', 'battery', 'tiles']
-/** Os números da divisão que um modelo leva, com os limites dos campos do painel. */
-const SPLIT_LIMITS = {
-  blockLengthM: [200, 10000],
-  maxAreaHa: [0.5, 100000],
-  maxSide: [100, 5000],
-  tileSize: [50, 5000],
-}
 /** A divisão de um modelo (o resto é SITE_SPLIT); os blocos são só da Geofísica. */
 export const AREA_SPLIT = ['mode', 'maxAreaHa', 'maxSide', 'maxSideAuto', 'tileSize']
 export const GEO_SPLIT = [...AREA_SPLIT, 'blockShape', 'blockLengthAuto', 'blockLengthM']
@@ -232,9 +231,6 @@ export const MODE_CONFIGS = {
     ],
   },
 }
-
-/** @type {[number, number]} */
-const TOLERANCE_LIMITS = [1, 20]
 
 /**
  * @typedef {object} MissionTemplate
@@ -334,7 +330,8 @@ function readTuning(raw, payload) {
   if (!isObject(raw) || payload.type !== 'lidar') return null
   const out = {}
   const fov = raw.effectiveFov
-  if (typeof fov === 'number' && fov > 0 && fov < payload.fov) out.effectiveFov = Math.max(5, fov)
+  if (typeof fov === 'number' && fov > 0 && fov < payload.fov)
+    out.effectiveFov = Math.max(FOV_LIMITS_DEG[0], fov)
   const acq = lidarAcquisition(payload, raw)
   if (acq)
     Object.assign(out, pick(acq, ['rateKhz', 'returns', 'scanMode', 'photoSize', 'imuCalibration']))
@@ -347,7 +344,7 @@ function readCustom(custom) {
   for (const k of ['sensorWidth', 'sensorHeight', 'focalLength', 'imageWidth', 'fov'])
     if (typeof custom[k] === 'number' && Number.isFinite(custom[k]) && custom[k] > 0)
       out[k] = custom[k]
-  out.fov = Math.min(179, out.fov)
+  out.fov = Math.min(FOV_LIMITS_DEG[1], out.fov)
   if (custom.mode === 'lidar') out.mode = 'lidar'
   // normalizeProject já os leu (normalizeCustomEnums)
   return {

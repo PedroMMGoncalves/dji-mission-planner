@@ -7,6 +7,7 @@ import { flightBase, nadirLineLocalPerBlock, selfTransitM, splitIntoBlocks } fro
 import { stripBlocks } from './magBlocks.js'
 import { lineFlights } from './lineFlights.js'
 import { flownStats } from './reliefTimes.js'
+import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
 
 /**
  * Bloco de voo: a fatia da serpentina que cabe numa bateria ou numa área
@@ -19,11 +20,6 @@ import { flownStats } from './reliefTimes.js'
  *   calibration?: boolean, calibrationOnly?: boolean,
  *   cellRing?: number[][]|null, cellHoles?: number[][][]|null, nadirLineLocal?: number|null}} Block
  */
-
-/** A folga do corte com o relevo (s): as alturas arredondam-se na cota de cada base. */
-const RELIEF_MARGIN_S = 1
-/** Quantas vezes se corta de novo, no máximo, à procura de voos que caibam com o relevo. */
-const RELIEF_CUTS = 6
 
 /**
  * O corte do magnetómetro pelo tempo útil, com o que o relevo acrescenta a cada

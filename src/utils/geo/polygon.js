@@ -1,5 +1,6 @@
 // Polígonos: fechar, validar, medir, alargar e saber o que está dentro.
 import * as turf from '@turf/turf'
+import { EDGE_NUDGE_DEG } from '../../mission/limits/geometry.js'
 
 /**
  * Translada um anel (ou lista de anéis) por um deslocamento em graus.
@@ -103,7 +104,7 @@ export function insideTester(feature) {
 }
 
 /** Afasta cada valor de qualquer `avoid` a menos de `eps`, somando `delta`. */
-export function nudgeAway(values, avoid, eps = 1e-9, delta = 1e-8) {
+export function nudgeAway(values, avoid, eps = 1e-9, delta = EDGE_NUDGE_DEG) {
   if (!avoid.length) return values
   return values.map((v) => {
     let out = v

@@ -9,9 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { batteryUse, comparableModes, planSplit, projectMinimum } from '../mission/batteryPlan.js'
 import { isLineSurvey } from '../mission/magnetometer.js'
-
-/** Espera (ms) sem mexer nos parâmetros antes de calcular o mínimo. */
-const SETTLE_MS = 350
+import { SETTLE_MS } from '../mission/limits/interface.js'
 
 export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, bases, active }) {
   const { drone, payloadTuning, custom, batteryMin, vlosM, zoneConfig, sensor } = hw

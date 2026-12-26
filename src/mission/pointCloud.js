@@ -8,34 +8,24 @@
  * Lógica pura, sem React.
  */
 import { LINE_CALIBRATION_M, turnCostS } from '../utils/geo.js'
+import {
+  CALIBRATIONS_PER_FLIGHT,
+  PC_MAX_LINE_S,
+  PC_TURN_DAMPING_M,
+  PC_MIN_SHOOT_S,
+  PC_PHOTO_FOOTPRINT,
+  PC_SHORT_TOL_PCT,
+} from './limits/lidar.js'
 
-/** Calibrações do IMU em cada voo: no início da primeira linha e no fim da última. */
-export const CALIBRATIONS_PER_FLIGHT = 2
-
-/**
- * O maior troço de uma linha sem calibração do IMU (s). Nos dois ficheiros do
- * Pilot 2 com linhas longas num só troço (#156), uma linha de 256 s leva uma
- * calibração a meio e as de 549 a 665 s levam duas, a passos iguais: o maior
- * troço que ficou tem 222 s, e o limite está entre 222 e 256 s. Usa-se o lado
- * que calibra mais. Nas rotas que seguem um modelo do terreno (linhas até
- * 277 s, partidas em muitos waypoints) o Pilot 2 não calibra a meio.
- */
-export const PC_MAX_LINE_S = 225
+export {
+  CALIBRATIONS_PER_FLIGHT,
+  PC_MAX_LINE_S,
+  PC_TURN_DAMPING_M,
+  PC_MIN_SHOOT_S,
+} from './limits/lidar.js'
 
 /** A calibração a meio de uma linha: uma passagem, e não as três dos extremos. */
 export const PC_LINE_CALIBRATION = { times: 1, distanceM: LINE_CALIBRATION_M }
-
-/**
- * Amortecimento das curvas sem calibração do IMU (m), o dos ficheiros do
- * Pilot 2 (#150): a rota deixa de parar nos extremos das linhas.
- */
-export const PC_TURN_DAMPING_M = 10
-
-/** Intervalo mínimo entre fotos RGB da L3 (s), o mais curto visto nos ficheiros. */
-export const PC_MIN_SHOOT_S = 2.00099945068359
-
-/** Pegada de uma foto da L3 no sentido do voo, em alturas de voo. */
-const PC_PHOTO_FOOTPRINT = 0.82214
 
 /**
  * As fotos RGB da L3 como o Pilot 2 as programa: o intervalo que dá a
@@ -58,7 +48,7 @@ export function pointCloudPhotos({ altitudeM, speed, frontOverlapPct }) {
     overlapPct,
     maxSpeed: stepM / PC_MIN_SHOOT_S,
     // meio ponto de folga, para o arredondamento da velocidade
-    short: overlapPct < frontOverlapPct - 0.5,
+    short: overlapPct < frontOverlapPct - PC_SHORT_TOL_PCT,
   }
 }
 

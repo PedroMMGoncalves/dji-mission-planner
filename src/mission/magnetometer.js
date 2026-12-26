@@ -29,9 +29,25 @@ import {
 import { sensorCaps } from '../data/sensorTypes.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { pointCloudParams } from './pointCloud.js'
+import {
+  CLIP_TOL_M,
+  CONTROL_MAX_M,
+  SHARED_CONTROL_M,
+  MAG_MIN_SPACING_M,
+  MAG_TURN_DAMPING_M,
+  MAG_MIN_DAMPING_M,
+  MAG_OBJECTIVES,
+  MAG_MIN_ALTITUDE_M,
+  CAL_MIN_SIDE_M,
+} from './limits/controlLines.js'
 
-/** Amortecimento das curvas coordenadas (m), o do ficheiro de referência. */
-export const MAG_TURN_DAMPING_M = 20
+export {
+  CONTROL_MAX_M,
+  MAG_MIN_SPACING_M,
+  MAG_TURN_DAMPING_M,
+  MAG_VALIDATED_SPEED,
+  MAG_OBJECTIVES,
+} from './limits/controlLines.js'
 
 /**
  * Amortecimento das curvas nos extremos das linhas (m): um terço do
@@ -43,28 +59,17 @@ export const MAG_TURN_DAMPING_M = 20
  * @returns {number}
  */
 export function magCornerDampingM(overshootM) {
-  return Math.max(1, Math.min(MAG_TURN_DAMPING_M, (overshootM > 0 ? overshootM : 0) / 3))
+  return Math.max(
+    MAG_MIN_DAMPING_M,
+    Math.min(MAG_TURN_DAMPING_M, (overshootM > 0 ? overshootM : 0) / 3),
+  )
 }
-
-/** Espaçamento mínimo entre linhas (m): abaixo disto nem a aeronave o cumpre,
- * e o plano são milhares de linhas (#146). */
-export const MAG_MIN_SPACING_M = 5
-
-/** Distância máxima entre linhas de controlo (m). */
-export const CONTROL_MAX_M = 1000
 
 /** O sensor é um magnetómetro? */
 export const isMagnetometer = (sensorType) => sensorCaps(sensorType).magnetic
 
 /** O sensor levanta-se por linhas, com controlo, blocos e modelo de tempo? */
 export const isLineSurvey = (sensorType) => sensorCaps(sensorType).lineSurvey
-
-/**
- * Velocidade a que o MagDrone R3, fixo ao trem, foi voado (m/s): o único
- * levantamento de que há dados. Acima dela nem a montagem nem o modelo de
- * tempo foram confirmados, e o preflight avisa (#87).
- */
-export const MAG_VALIDATED_SPEED = 10
 
 /**
  * Prolongamento de cada linha (m): o tempo cortado no processamento vezes a
@@ -165,15 +170,6 @@ export function repeatsFor(params, sensorType) {
 }
 
 /**
- * DESENHO DO LEVANTAMENTO (Reid, 1980, «Aeromagnetic survey design»,
- * Geophysics 45(5), 973–976). Com h a altura sobre as fontes, o espaçamento
- * entre linhas não deve passar de 2h para o mapa do campo total, de h para
- * as derivadas e o ângulo de tilt, e de h/2 para a modelação. Aqui h é a
- * altura sobre o terreno: fontes à superfície, o caso mais exigente.
- */
-export const MAG_OBJECTIVES = { map: 2, derivatives: 1, modelling: 0.5 }
-
-/**
  * Altura e espaçamento propostos para um objectivo e para a fonte mais
  * pequena que interessa: voa-se à altura dessa fonte (abaixo dela não se
  * ganha detalhe que o espaçamento aproveite; acima perde-se a fonte), nunca
@@ -182,7 +178,7 @@ export const MAG_OBJECTIVES = { map: 2, derivatives: 1, modelling: 0.5 }
  * @returns {{altitudeM: number, spacingM: number, raised: boolean}|null}
  *   `raised`: a altura mínima de voo ficou acima da fonte pedida
  */
-export function magDesign({ objective, minSourceM, minAltitudeM = 15 }) {
+export function magDesign({ objective, minSourceM, minAltitudeM = MAG_MIN_ALTITUDE_M }) {
   const k = MAG_OBJECTIVES[objective]
   if (!k || !(minSourceM > 0)) return null
   const altitudeM = Math.max(minAltitudeM, Math.round(minSourceM))
@@ -238,7 +234,7 @@ export function angleToStrike(lineAngleDeg, strikeDeg) {
  * @returns {number[][][]} oito segmentos [[lon, lat], [lon, lat]]
  */
 export function calibrationLegs({ lon, lat, sideM, cutM = 20, angleDeg = 0 }) {
-  const S = Math.max(40, sideM)
+  const S = Math.max(CAL_MIN_SIDE_M, sideM)
   const r = Math.min(cutM, S / 4)
   const h = S / 2
   const kx = metersPerDegLon(lat)
@@ -650,8 +646,8 @@ export function flightGroups(rows) {
     const w = [c.a[0] - l.a[0], c.a[1] - l.a[1]]
     const s = cross(w, d) / den
     const t = cross(w, e) / den
-    const ms = (CONTROL_END_MARGIN_M - 0.05) / Math.hypot(...e)
-    const mt = (CONTROL_END_MARGIN_M - 0.05) / Math.hypot(...d)
+    const ms = (CONTROL_END_MARGIN_M - CLIP_TOL_M) / Math.hypot(...e)
+    const mt = (CONTROL_END_MARGIN_M - CLIP_TOL_M) / Math.hypot(...d)
     return s >= ms && s <= 1 - ms && t >= mt && t <= 1 - mt
   }
   // o mesmo troço de controlo voado pelos dois, em 50 m ou mais
@@ -662,7 +658,7 @@ export function flightGroups(rows) {
     const e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L]
     const at = (v) => (v[0] - p.a[0]) * e[0] + (v[1] - p.a[1]) * e[1]
     const t = [at(q.a), at(q.b)]
-    return Math.min(L, Math.max(...t)) - Math.max(0, Math.min(...t)) >= 50
+    return Math.min(L, Math.max(...t)) - Math.max(0, Math.min(...t)) >= SHARED_CONTROL_M
   }
   const linked = (f, g) =>
     [...f.lines].some((n) => g.lines.has(n)) ||
@@ -702,7 +698,6 @@ export function flightGroups(rows) {
  * @returns {{lines: number, under: number, byLine: Record<number, number>}}
  */
 export function controlCrossings(rows, endMarginM = CONTROL_END_MARGIN_M, sepM = CONTROL_SEP_M) {
-  const TOL = 0.05 // m
   const cross = (ax, ay, bx, by) => ax * by - ay * bx
   const survey = rows.filter((r) => r.type === 'line' || r.type === 'repeat')
   const origin = rows[0]
@@ -723,12 +718,12 @@ export function controlCrossings(rows, endMarginM = CONTROL_END_MARGIN_M, sepM =
     const w = [c.a[0] - l.a[0], c.a[1] - l.a[1]]
     const s = (cross(w[0], w[1], c.d[0], c.d[1]) / den) * l.len
     const t = (cross(w[0], w[1], l.d[0], l.d[1]) / den) * c.len
-    const m = endMarginM - TOL
+    const m = endMarginM - CLIP_TOL_M
     return s >= m && s <= l.len - m && t >= m && t <= c.len - m ? s : null
   }
   // as linhas de controlo que o processamento aceita
   const valid = controls.filter((c) => {
-    if (c.len < CONTROL_MIN_M - TOL) return false
+    if (c.len < CONTROL_MIN_M - CLIP_TOL_M) return false
     const crossed = new Set()
     for (const l of lines) if (meet(l, c) != null) crossed.add(l.r.planLine)
     return crossed.size >= 2
@@ -744,7 +739,7 @@ export function controlCrossings(rows, endMarginM = CONTROL_END_MARGIN_M, sepM =
       if (s != null) hit.set(c.r.planLine, s)
     }
     const at = [...hit.values()]
-    const ok = at.length >= 2 && Math.max(...at) - Math.min(...at) >= sepM - TOL
+    const ok = at.length >= 2 && Math.max(...at) - Math.min(...at) >= sepM - CLIP_TOL_M
     const k = l.r.planLine
     if ((byLine[k] ?? -1) < hit.size) byLine[k] = hit.size
     good[k] = good[k] || ok

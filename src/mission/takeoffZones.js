@@ -28,18 +28,25 @@
  * proposta de bases faz centenas de milhares delas.
  */
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
+import { MIN_FLIGHT_RADIUS_M, ZONE_EPS_M } from './limits/sight.js'
+import {
+  DEFAULT_ZONE_RADIUS_M,
+  DEFAULT_MAX_RELIEF_M,
+  ZONE_RING_STEP_M,
+  ZONE_BEARINGS,
+  SITE_FRAC_TOL,
+  SITE_ELEV_TOL_M,
+  SITE_RELIEF_TOL_M,
+} from './limits/bases.js'
 
-/** Raio por omissão da zona de descolagem (m). */
-export const DEFAULT_ZONE_RADIUS_M = 100
-/** Desnível máximo aceite dentro da zona antes de a reduzir (m). */
-export const DEFAULT_MAX_RELIEF_M = 10
+export { MIN_FLIGHT_RADIUS_M } from './limits/sight.js'
+export { DEFAULT_ZONE_RADIUS_M, DEFAULT_MAX_RELIEF_M } from './limits/bases.js'
+
 /** Alcance visual (VLOS) de referência por classe de aeronave (m). */
 
 /** Raio médio da Terra usado pelo turf (m): as distâncias coincidem com turf.distance. */
 const EARTH_RADIUS_M = 6371008.8
 const RAD = Math.PI / 180
-/** Tolerância numérica nas comparações de distância e desnível (m). */
-const EPS_M = 1e-6
 
 /**
  * @typedef {{point: number[], radiusM?: number}} ZoneLike
@@ -85,7 +92,7 @@ const zoneRadius = (zone, fallback = 0) => {
 function ringRadii(radiusM, stepM) {
   const out = []
   if (!(radiusM > 0)) return out
-  for (let r = stepM; r < radiusM - EPS_M; r += stepM) out.push(r)
+  for (let r = stepM; r < radiusM - ZONE_EPS_M; r += stepM) out.push(r)
   out.push(radiusM)
   return out
 }
@@ -114,16 +121,16 @@ export function computeTakeoffZone(
     elevationAt,
     radiusM = DEFAULT_ZONE_RADIUS_M,
     maxReliefM = DEFAULT_MAX_RELIEF_M,
-    ringStepM = 10,
-    bearings = 16,
+    ringStepM = ZONE_RING_STEP_M,
+    bearings = ZONE_BEARINGS,
   },
 ) {
   if (typeof elevationAt !== 'function' || !isPoint(point)) return { error: 'no-terrain' }
   const z0 = elevationAt(point[0], point[1])
   if (!Number.isFinite(z0)) return { error: 'no-terrain' }
   const requestedRadiusM = Number.isFinite(radiusM) && radiusM > 0 ? radiusM : 0
-  const step = Number.isFinite(ringStepM) && ringStepM > 0 ? ringStepM : 10
-  const nDir = Number.isFinite(bearings) && bearings >= 1 ? Math.round(bearings) : 16
+  const step = Number.isFinite(ringStepM) && ringStepM > 0 ? ringStepM : ZONE_RING_STEP_M
+  const nDir = Number.isFinite(bearings) && bearings >= 1 ? Math.round(bearings) : ZONE_BEARINGS
   const maxRelief = Number.isFinite(maxReliefM) && maxReliefM >= 0 ? maxReliefM : Infinity
 
   let minE = z0
@@ -145,7 +152,7 @@ export function computeTakeoffZone(
       if (z < ringMin) ringMin = z
       if (z > ringMax) ringMax = z
     }
-    if (ringMax - ringMin > maxRelief + EPS_M) {
+    if (ringMax - ringMin > maxRelief + ZONE_EPS_M) {
       cause = { atM: r, reliefM: ringMax - ringMin, belowM: 0 }
       break
     }
@@ -173,7 +180,7 @@ export function computeTakeoffZone(
     point: [point[0], point[1]],
     requestedRadiusM,
     radiusM: effR,
-    reduced: effR < requestedRadiusM - EPS_M,
+    reduced: effR < requestedRadiusM - ZONE_EPS_M,
     refElev: minE,
     maxElev: maxE,
     reliefM: maxE - minE,
@@ -351,12 +358,6 @@ export function enclosingRadius(points) {
   return blockWorstVlosM({ point: enclosingCenter(points), radiusM: 0 }, points)
 }
 
-/** O raio de voo mais pequeno a que se corta (m): duas linhas com 100 m úteis,
- * o seu prolongamento e o seu troço de controlo. Com um alcance visual mais
- * curto do que isto (mais a zona) há voos que não se vêem inteiros, e o cartão da
- * divisão e o preflight dizem-no (flightsOutOfSight). */
-export const MIN_FLIGHT_RADIUS_M = 150
-
 /**
  * O raio (m) que um voo pode ter: o alcance visual menos o da zona de
  * descolagem. Com ele há um sítio, o centro do menor círculo, de onde o voo se
@@ -393,7 +394,7 @@ function covers(p, blk, radiusM, vlosM) {
   const d = distanceM(p, blk.centroid)
   if (d + radiusM > vlosM + 1) return false
   if (d + blk.spanM + radiusM <= vlosM) return true
-  return blockWorstVlosM({ point: p, radiusM }, blk.ring) <= vlosM + EPS_M
+  return blockWorstVlosM({ point: p, radiusM }, blk.ring) <= vlosM + ZONE_EPS_M
 }
 
 /**
@@ -499,10 +500,6 @@ export function candidateCover(setup, point) {
   return cov
 }
 
-/** Tolerâncias dos desempates pelo sítio: fracções de rádio e vista, cota, desnível. */
-const SITE_FRAC_TOL = 0.005
-const SITE_ELEV_TOL_M = 0.5
-const SITE_RELIEF_TOL_M = 0.5
 /** 1 quando x é maior do que y para lá da tolerância, −1 quando menor, 0 iguais. */
 const cmpTol = (x, y, tol) => (x > y + tol ? 1 : y > x + tol ? -1 : 0)
 
@@ -842,7 +839,7 @@ export function assignBlocksToBases(
   const usable = (bases ?? []).filter((b) => b && isPoint(b.point))
   if (usable.length === 0) return out
   const zones = usable.map((b) => ({ id: b.id, point: b.point, radiusM: zoneRadius(b, radiusM) }))
-  const within = (d) => d <= vlosM + EPS_M
+  const within = (d) => d <= vlosM + ZONE_EPS_M
   for (const blk of blocks ?? []) {
     // um bloco de uma só faixa (a cauda do corte por área) tem 2 pontos (M2-T5)
     if (!Array.isArray(blk?.ring) || blk.ring.length < 2) continue

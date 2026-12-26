@@ -24,18 +24,14 @@
 import * as turf from '@turf/turf'
 import { metersPerDegLonSafe, M_PER_DEG_LAT } from '../utils/units.js'
 import { blockRing } from './baseLayout.js'
+import {
+  SAME_BLOCK_MIN_FRACTION,
+  SAME_BEARING_DEG,
+  SAME_LENGTH_FRACTION,
+  LINE_WIDTH_M,
+} from './limits/division.js'
 
-/** Parte comum mínima, da área de cada um, para dois blocos serem o mesmo. */
-export const SAME_BLOCK_MIN_FRACTION = 0.98
-/** Diferença máxima da direcção (°) das linhas, e do comprimento e do espaçamento. */
-const SAME_BEARING_DEG = 5
-const SAME_LENGTH_FRACTION = 0.02
-/**
- * Um voo mais estreito do que isto (m) é uma só linha, e a mesma linha não se
- * afasta mais do que isto: metade do menor espaçamento (1 m), para nunca se
- * tomar pela vizinha.
- */
-const LINE_WIDTH_M = 0.5
+export { SAME_BLOCK_MIN_FRACTION } from './limits/division.js'
 
 /**
  * @typedef {object} FlownBlock

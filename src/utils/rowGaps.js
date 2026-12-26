@@ -14,23 +14,16 @@
  *
  * Tudo em metros, no referencial em que as linhas são horizontais.
  */
-
-/** Mais longe do que isto de todas as linhas (× espaçamento) está por cobrir... */
-const FAR_K = 0.75
-/** ...salvo mais perto de uma linha do que da outra: aí é a distância à outra, com esta folga. */
-const OBLIQUE_K = 1.05
-/** Quantas vezes se parte um intervalo ao meio à procura de uma falha. */
-const LOOK_DEPTH = 2
-/** Um troço por cobrir mais curto do que isto (× espaçamento) não vale uma linha. */
-const MIN_GAP_K = 0.25
-/** O que a linha nova entra ao lado das vizinhas (× espaçamento). */
-const JOIN_K = 0.5
-/** E quantas se parte, no máximo, enquanto faltarem linhas. */
-const MAX_DEPTH = 5
-/** Uma linha a esta distância de um vértice corre ao longo de um lado (m). */
-const ON_EDGE_M = 0.4
-/** E voa-se ao lado dele, a esta distância (m), como em generateFlightLines. */
-const BESIDE_M = 0.6
+import {
+  ON_EDGE_M,
+  BESIDE_M,
+  FAR_K,
+  OBLIQUE_K,
+  MIN_GAP_K,
+  JOIN_K,
+  LOOK_DEPTH,
+  MAX_DEPTH,
+} from '../mission/limits/geometry.js'
 
 /** Intervalos [a, b] de x em que a horizontal `y` está dentro dos anéis (par-ímpar). */
 function insideAt(rings, y) {

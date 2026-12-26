@@ -1,21 +1,16 @@
 // Linhas de controlo e fiadas de amarração: os troços, as colunas a mais e o corte por voo.
 import { M_PER_DEG_LAT, metersPerDegLon } from '../units.js'
 import { SAME_POINT_M, shortDistM } from './distance.js'
+import { CONTROL_MIN_M, CLIP_TOL_M, CROSSING_SLACK_M } from '../../mission/limits/controlLines.js'
 
-/** Limites do processamento dos dados magnéticos para os cruzamentos (#91):
- * linhas com menos de 100 m úteis são recusadas, um troço de controlo tem de
- * ter 100 m, e o valor num cruzamento vem das leituras 10 m para cada lado. */
-export const CONTROL_MIN_M = 100
-export const CONTROL_END_MARGIN_M = 10
-
-/** Dois cruzamentos da mesma linha só dão a deriva se estiverem a esta
- * distância um do outro, ou mais (#99, #106). */
-export const CONTROL_SEP_M = 30
-
-/** Dois troços de controlo na mesma coluna (a menos de 1 m) que se sobrepõem,
- * ou cujas pontas ficam a esta distância ou menos, voam-se num só (#198). */
-export const CONTROL_JOIN_M = 10
-export const CONTROL_SAME_COLUMN_M = 1
+export {
+  CONTROL_MIN_M,
+  CONTROL_END_MARGIN_M,
+  CONTROL_PAD_M,
+  CONTROL_SEP_M,
+  CONTROL_JOIN_M,
+  CONTROL_SAME_COLUMN_M,
+} from '../../mission/limits/controlLines.js'
 
 /**
  * Junta os troços de controlo da mesma coluna que se tocam ou sobrepõem
@@ -71,12 +66,6 @@ export function startAwayFrom(p, seg, overshootM, minM = CONTROL_MIN_M) {
   const [[x0, y0], [x1, y1]] = seg
   return [[x0 + (x1 - x0) * by, y0 + (y1 - y0) * by], seg[1]]
 }
-
-/** Quanto o troço útil de um troço de controlo passa para lá da primeira e da
- * última linha que cruza (m): os 10 m do processamento e mais 1. À justa, a
- * passagem de graus a metros tirava-lhes centímetros, e a linha do bordo ficava
- * com menos de dois cruzamentos (#199). */
-export const CONTROL_PAD_M = CONTROL_END_MARGIN_M + 1
 
 /**
  * Troços de controlo adicionais (#91). As fiadas de controlo, centradas na
@@ -259,7 +248,7 @@ export function controlCutter(tie, overshootM) {
     // o troço útil da linha: sem o prolongamento (2 mm de folga)
     const len = Math.hypot(d[0], d[1])
     const m = len > 2 * o ? o / len : 0
-    const eps = len > 0 ? 0.002 / len : 0
+    const eps = len > 0 ? CROSSING_SLACK_M / len : 0
     return s >= m - eps && s <= 1 - m + eps && t >= -1 && t <= L + 1 ? t : null
   }
   return { P, kx, u, L, o, at }
@@ -268,9 +257,6 @@ export function controlCutter(tie, overshootM) {
 function controlClip(tie, lines, overshootM, marginM, minUsefulM) {
   return clipFrom(controlCuts(tie, lines, overshootM), marginM, minUsefulM)
 }
-
-/** Folga do comprimento mínimo de um troço de controlo (m), a do processamento. */
-const CLIP_TOL_M = 0.05
 
 /** O troço a voar, das posições dos cruzamentos (controlCuts). */
 export function clipFrom(c, marginM, minUsefulM) {

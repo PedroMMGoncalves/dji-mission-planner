@@ -12,13 +12,12 @@ import { DEFAULT_TERRAIN_FOLLOW } from '../mission/defaults.js'
 import { isOffline } from '../utils/tileCache.js'
 import { bboxIntersects } from '../mission/corridorTerrain.js'
 import { errorInfo } from '../utils/appError.js'
-
-/** Espera antes de voltar a descarregar quando se edita uma geometria já com relevo. */
-const EDIT_DEBOUNCE_MS = 800
-/** Espera antes de recortar de novo o MDT importado (junta mudanças seguidas). */
-const FILE_CROP_DELAY_MS = 300
-/** Novas tentativas automáticas depois de uma falha na mesma caixa. */
-const RETRY_DELAYS_MS = [3000, 10000, 30000]
+import { SLOPE_MIN_DEG, BASE_BOX_MARGIN_DEG } from '../mission/limits/terrain.js'
+import {
+  EDIT_DEBOUNCE_MS,
+  FILE_CROP_DELAY_MS,
+  RETRY_DELAYS_MS,
+} from '../mission/limits/interface.js'
 
 /** Chave de uma caixa para as tentativas automáticas (~10 m). */
 const boxKey = (b) => b.map((v) => v.toFixed(4)).join(',')
@@ -94,7 +93,7 @@ export function useTerrain({
     const req = ++requestRef.current
     setTerrain({ status: 'loading', data: null, error: null })
     try {
-      const m = 0.01 // ~1 km de margem para incluir a base
+      const m = BASE_BOX_MARGIN_DEG // ~1 km de margem para incluir a base
       const bbox = /** @type {[number, number, number, number]} */ ([
         ringBbox[0] - m,
         ringBbox[1] - m,
@@ -264,7 +263,7 @@ export function useTerrain({
   const slopeHint = useMemo(() => {
     if (terrain.status !== 'ready' || !terrainCovers || !ring || !ringValid) return null
     const fit = fitSlopePlane(terrain.data, ring)
-    if (!fit || fit.slopeDeg < 8) return null
+    if (!fit || fit.slopeDeg < SLOPE_MIN_DEG) return null
     return fit
   }, [terrain, terrainCovers, ring, ringValid])
 

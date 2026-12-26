@@ -48,33 +48,36 @@
  */
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { blockRing as hullOfBlock } from './baseLayout.js'
+import {
+  DEFAULT_EYE_HEIGHT_M,
+  DEFAULT_ANTENNA_HEIGHT_M,
+  DEFAULT_GRID_STEP_M,
+  DEFAULT_LOS_STEP_M,
+  VIEW_MIN_STEP_M,
+  VIEW_EPS_M,
+  REFRACTION_K,
+  RADIO_FREQ_GHZ,
+  FRESNEL_FRACTION,
+  DEFAULT_OBSTACLE_CLEAR_M,
+} from './limits/sight.js'
 
-/** Altura dos olhos do operador acima do relevo na base (m). */
-export const DEFAULT_EYE_HEIGHT_M = 1.7
-/** Passo da grelha de pontos do bloco (m). */
-export const DEFAULT_GRID_STEP_M = 25
-/** Passo de amostragem do relevo ao longo de cada linha de vista (m). */
-export const DEFAULT_LOS_STEP_M = 10
-/** Coeficiente de refracção atmosférica normal. */
-export const REFRACTION_K = 0.13
-/** Frequência do rádio para a zona de Fresnel (GHz): 2,4 GHz, a banda mais exigente do OcuSync. */
-export const RADIO_FREQ_GHZ = 2.4
-/** Fracção da primeira zona de Fresnel que tem de ficar livre (60 %, a regra habitual). */
-export const FRESNEL_FRACTION = 0.6
-/** Altura da antena do comando acima do chão na base (m). */
-export const DEFAULT_ANTENNA_HEIGHT_M = 1.5
-/** Raio à volta do olho sem vegetação somada (m): a clareira onde o operador está. */
-export const DEFAULT_OBSTACLE_CLEAR_M = 30
+export {
+  DEFAULT_EYE_HEIGHT_M,
+  DEFAULT_ANTENNA_HEIGHT_M,
+  DEFAULT_GRID_STEP_M,
+  DEFAULT_LOS_STEP_M,
+  REFRACTION_K,
+  RADIO_FREQ_GHZ,
+  FRESNEL_FRACTION,
+  DEFAULT_OBSTACLE_CLEAR_M,
+} from './limits/sight.js'
+
 /** Velocidade da luz (m/s), para λ = c / f. */
 const LIGHT_SPEED = 299792458
 /** Raio da Terra para a curvatura (m). */
 const EARTH_RADIUS_M = 6371000
 /** Descida da linha de vista por metro² de distância: (1 − k) / (2R). */
 const CURV_PER_M2 = (1 - REFRACTION_K) / (2 * EARTH_RADIUS_M)
-/** Passo mínimo de amostragem, mesmo com MDS muito finos (m). */
-const MIN_STEP_M = 1
-/** Tolerância nas comparações de distância (m). */
-const EPS_M = 1e-6
 
 /** @typedef {(lon: number, lat: number) => number|null} ElevationFn */
 
@@ -130,14 +133,14 @@ const positive = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback)
 
 /**
  * Passo efectivo e margem das pontas: o passo pedido baixa até à resolução
- * do MDT (sem passar de MIN_STEP_M); as pontas saltam sempre o passo
+ * do MDT (sem passar de VIEW_MIN_STEP_M); as pontas saltam sempre o passo
  * pedido, não o reduzido — com um MDS de 1 m não se quer o arbusto ao
  * lado do operador a tapar meio bloco.
  */
 function sampling(stepM, resolutionM) {
   const asked = positive(stepM, DEFAULT_LOS_STEP_M)
   const res = positive(resolutionM, Infinity)
-  return { step: Math.max(MIN_STEP_M, Math.min(asked, res)), skip: asked }
+  return { step: Math.max(VIEW_MIN_STEP_M, Math.min(asked, res)), skip: asked }
 }
 
 /**
@@ -161,7 +164,7 @@ function traceRay(lon0, lat0, mLon, zEye, x, y, zT, elevationAt, step, skip, cur
   let rWorstAt = null
   const dz = zT - zEye
   const dzA = radio ? zT - radio.zAnt : 0
-  for (let d = skip; d <= D - skip + EPS_M; d += step) {
+  for (let d = skip; d <= D - skip + VIEW_EPS_M; d += step) {
     const t = d / D
     let g = elevationAt(lon0 + (x * t) / mLon, lat0 + (y * t) / M_PER_DEG_LAT)
     if (!Number.isFinite(g)) {
@@ -292,7 +295,7 @@ function inRing(x, y, r) {
  * cima da orla de um bloco alinhado com a grelha.
  */
 function gridAxis(a, b, g) {
-  const n = Math.max(1, Math.ceil((b - a) / g - EPS_M))
+  const n = Math.max(1, Math.ceil((b - a) / g - VIEW_EPS_M))
   const start = a + (b - a - (n - 1) * g) / 2
   return Array.from({ length: n }, (_, i) => start + i * g)
 }

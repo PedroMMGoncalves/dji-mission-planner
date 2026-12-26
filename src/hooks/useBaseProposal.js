@@ -16,9 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createBaseProposalRun } from '../mission/baseSites.js'
 import { SLICE_MS } from './useViewsheds.js'
-
-/** Intervalo mínimo entre actualizações do progresso no painel (ms). */
-const PROGRESS_MS = 100
+import { PROGRESS_MS } from '../mission/limits/interface.js'
 
 const now = () =>
   typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()

@@ -7,6 +7,7 @@ import { insidePart, linksOutsideM, MIN_INSIDE_GAIN_M, nearArea } from './inside
 import { insideTester, ringToPolygon } from './polygon.js'
 import { otherRoutes, sweepArea } from './sweep.js'
 import { concatPerWaypoint } from './waypoints.js'
+import { SAME_POINT_M, MIN_LINK_M } from '../../mission/limits/geometry.js'
 
 /**
  * A1: composição dos planos por célula (grelha N×M / mosaico) num plano
@@ -83,7 +84,7 @@ function closerEnd(prev, part) {
   const dLast = turf.distance(end, last, { units: 'meters' })
   // (nunca a que começa no próprio ponto: dois waypoints a menos de 0,5 m são
   // recusados)
-  const near = (d) => (d < 0.5 ? Infinity : d)
+  const near = (d) => (d < SAME_POINT_M ? Infinity : d)
   return near(dLast) < near(dFirst) - 1e-6 ? reversePart(part) : part
 }
 
@@ -137,11 +138,6 @@ function gridParts(ring, options, generate) {
   const usual = grids.reduce((l, g) => [...l, closerEnd(l[l.length - 1], g.part)], [p1])
   return options.insideLinks ? insideGrids(ring, usual, grids, generate) : usual
 }
-
-/** Uma rota refeita não tem ligações mais curtas do que isto (m), a não ser que a
- * de sempre já as tenha: com o relevo, dois waypoints juntos a alturas diferentes
- * pedem uma descida que a aeronave não faz. */
-const MIN_LINK_M = 3
 
 /** A ligação mais curta entre linhas seguidas (m). */
 const shortestLinkM = (parts) => {
@@ -286,7 +282,7 @@ export function flightPlanWays(ring, options, area = null) {
       grid
         .map((p) => ({ p, m: link(parts[parts.length - 1], p) }))
         // (dois waypoints a menos de 0,5 m são recusados)
-        .filter(({ m }) => m >= 0.5)
+        .filter(({ m }) => m >= SAME_POINT_M)
         .map(({ p, m }) => ({ parts: [...parts, p], linkM: linkM + m })),
     )
   }

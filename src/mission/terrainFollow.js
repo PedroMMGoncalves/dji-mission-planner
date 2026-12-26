@@ -9,6 +9,12 @@ import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { flightVia } from './flightDetour.js'
 import { magToleranceM } from './magHeights.js'
 import { isMagnetometer } from './magnetometer.js'
+import {
+  TERRAIN_TOLERANCE_M,
+  MERGE_VERTEX_M,
+  CAL_DESCENT_FRAC,
+  CHECK_STEP_M,
+} from './limits/terrain.js'
 
 /**
  * Reagrupa por bloco os waypoints densificados (ordem preservada).
@@ -139,7 +145,7 @@ export function mergePhotoWaypoints(res, plan) {
       // calibrar o IMU da L3 (#156): só nas linhas de um troço só
       if (planPw[k]?.pointCloud === 'calibrate' && tf.length > 2) return
       const s = along(p)
-      const near = merged.find((m) => Math.abs(m.s - s) < 0.5)
+      const near = merged.find((m) => Math.abs(m.s - s) < MERGE_VERTEX_M)
       if (near) {
         if (planPw[k]) near.pw = planPw[k]
       } else merged.push({ p: [p[0], p[1], heightAt(s)], s, pw: planPw[k] })
@@ -165,7 +171,7 @@ function highestAglM(pts, terrain, refElev) {
   for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1], pts[i]]
     const d = Math.hypot((b[0] - a[0]) * metersPerDegLon(a[1]), (b[1] - a[1]) * M_PER_DEG_LAT)
-    const k = Math.max(1, Math.ceil(d / 10))
+    const k = Math.max(1, Math.ceil(d / CHECK_STEP_M))
     for (let j = 0; j <= k; j++) {
       const t = j / k
       const g = terrain.elevationAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
@@ -258,7 +264,7 @@ export function terrainFollowOptions({
       : { toleranceM }),
     linkVia,
     // a descida da figura de calibração até às linhas, com 10 % de folga
-    descentPerM: speed > 0 ? (0.9 * (maxDescentMS ?? 5)) / speed : Infinity,
+    descentPerM: speed > 0 ? (CAL_DESCENT_FRAC * (maxDescentMS ?? 5)) / speed : Infinity,
   }
 }
 
@@ -286,7 +292,7 @@ export function planTerrainFollow(
     refPt = null,
     refElev: refGiven = null,
     agl,
-    toleranceM = 5,
+    toleranceM = TERRAIN_TOLERANCE_M,
     blockRefs = null,
     // contorno das zonas a não sobrevoar nas ligações (noFly.js, detourFor)
     linkVia = null,

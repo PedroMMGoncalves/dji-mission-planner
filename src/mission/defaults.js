@@ -3,6 +3,10 @@
  * num módulo puro para o App, os hooks, o esquema JSON e os testes
  * partirem da mesma forma.
  */
+import { TERRAIN_TOLERANCE_M } from './limits/terrain.js'
+import { PARAM_LIMITS } from './limits/params.js'
+
+export { PARAM_LIMITS } from './limits/params.js'
 
 /** Nome da missão com que um projecto novo nasce. */
 export const DEFAULT_MISSION_NAME = 'missao-drone'
@@ -69,38 +73,6 @@ export const DEFAULT_PARAMS = {
   magCalLat: 0,
   magCalSideM: 150, // lado de cada quadrado do oito (m)
   magCalHeightM: 120, // altura sobre o terreno (m), nunca abaixo da do levantamento
-}
-
-/**
- * Limites dos parâmetros numéricos de voo (M3-C9): o campo recorta o que se
- * escreve e `setParam` é o guarda de fundo. A velocidade tem os limites da
- * aeronave (App).
- */
-export const PARAM_LIMITS = {
-  altitude: [5, 1500],
-  frontOverlap: [10, 95],
-  sideOverlap: [10, 95],
-  angle: [0, 359],
-  bufferPct: [0, 50],
-  manualSpacing: [1, 2000],
-  // a especificação só pede > 0 (actionTriggerParam); 0,5 m é o mínimo da
-  // DJI entre waypoints seguidos, que vale para a foto por waypoint
-  manualIntervalM: [0.5, 1000],
-  manualIntervalS: [0.1, 60],
-  overshoot: [0, 300],
-  gimbalPitch: [-90, 45],
-  headingDeg: [0, 359],
-  magCutS: [0, 30],
-  magLineChangeS: [0, 300],
-  magOverheadMin: [0, 30],
-  magGroundMin: [0, 30],
-  magMinSourceM: [1, 2000],
-  magStrikeDeg: [0, 179],
-  magControlEvery: [0, 50],
-  magOverlapLines: [0, 5],
-  magMarginM: [0, 1000],
-  magCalSideM: [40, 1000],
-  magCalHeightM: [5, 1500],
 }
 
 /** Os valores que cada parâmetro de escolha aceita; o primeiro é a omissão. */
@@ -192,7 +164,7 @@ export const DEFAULT_ANCHOR = {
   rows: 1, // grelha de blocos: linhas perpendiculares
 }
 
-export const DEFAULT_TERRAIN_FOLLOW = { enabled: false, tolerance: 5 }
+export const DEFAULT_TERRAIN_FOLLOW = { enabled: false, tolerance: TERRAIN_TOLERANCE_M }
 
 // count null = auto; manual: alvos arrastados no mapa, por id (lon, lat)
 export const DEFAULT_GCP_CONFIG = { enabled: false, count: null, manual: {} }

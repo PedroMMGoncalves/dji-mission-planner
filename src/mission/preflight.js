@@ -16,6 +16,32 @@ import {
   MAX_TRANSITIONAL_SPEED_MS,
   MAX_WAYPOINTS_PER_ROUTE,
 } from '../utils/exporters.js'
+import { VIEWSHED_WARN_FRAC } from './limits/sight.js'
+import { RESERVE_MAX_PCT } from './limits/battery.js'
+import {
+  MAG_MIN_ROWS,
+  CAL_FAR_M,
+  COARSE_TERRAIN_MIN_AGL_M,
+  NO_FLY_LOST_HA,
+} from './limits/controlLines.js'
+import {
+  WAYPOINT_SOFT_LIMIT,
+  BASE_FAR_M,
+  CLEARANCE_WARN_M,
+  NO_BASE_RELIEF_WARN_M,
+  SAME_CLEARANCE_M,
+  OPEN_CATEGORY_MAX_AGL_M,
+} from './limits/preflight.js'
+
+export { VIEWSHED_WARN_FRAC } from './limits/sight.js'
+export { MAG_MIN_ROWS, CAL_FAR_M, COARSE_TERRAIN_MIN_AGL_M } from './limits/controlLines.js'
+export {
+  WAYPOINT_SOFT_LIMIT,
+  BASE_FAR_M,
+  CLEARANCE_WARN_M,
+  NO_BASE_RELIEF_WARN_M,
+  OPEN_CATEGORY_MAX_AGL_M,
+} from './limits/preflight.js'
 
 /**
  * Limite duro do WPML: `wpml:index` em [0, 65535], logo 65536 waypoints por
@@ -23,26 +49,6 @@ import {
  * bloqueava 65536 waypoints que o ficheiro aceita.
  */
 export const WPML_MAX_WAYPOINTS = MAX_WAYPOINTS_PER_ROUTE
-/** Acima disto o Pilot 2 importa lentamente (aviso brando). */
-export const WAYPOINT_SOFT_LIMIT = 2000
-/** Base a mais do que isto da área: o trânsito passa a contar a sério (aviso). */
-export const BASE_FAR_M = 2000
-/** Folga ao solo abaixo disto avisa; abaixo de zero bloqueia (a rota entra no relevo). */
-export const CLEARANCE_WARN_M = 15
-/** Sem base, um desnível da área acima disto faz da cota assumida um aviso e não um lembrete. */
-export const NO_BASE_RELIEF_WARN_M = 10
-/** Menos linhas do que isto não dão uma malha para interpolar (regra prática, #147). */
-export const MAG_MIN_ROWS = 8
-/** Centro da calibração a mais do que isto da área: aviso (#139). */
-export const CAL_FAR_M = 500
-/** Abaixo desta altura o relevo global (~30 m de resolução) não chega (#139). */
-export const COARSE_TERRAIN_MIN_AGL_M = 50
-/**
- * Fracção de um bloco atrás do relevo, vista da base — ou à vista mas com o
- * rádio em risco (zona de Fresnel) — a partir da qual o preflight avisa
- * (abaixo dela, e acima de zero, é uma nota).
- */
-export const VIEWSHED_WARN_FRAC = 0.05
 
 const item = (level, code, params = {}) => ({ level, code, params })
 const wpCount = (x) => (Array.isArray(x?.waypoints) ? x.waypoints.length : 0)
@@ -272,7 +278,8 @@ function returnItems(c) {
       : []
   if (!Number.isFinite(r.minM) || !(r.minM < CLEARANCE_WARN_M)) return holes
   const t = c.transitClearance
-  if (t?.at?.leg === 'back' && Number.isFinite(t.minM) && t.minM <= r.minM + 0.5) return holes
+  if (t?.at?.leg === 'back' && Number.isFinite(t.minM) && t.minM <= r.minM + SAME_CLEARANCE_M)
+    return holes
   return [
     ...holes,
     item('warn', r.minM < 0 ? 'return-collision' : 'return-low', {
@@ -552,7 +559,7 @@ function viewshedItems(c) {
  */
 export function usableBatteryMin(batteryMin, reservePct = 0) {
   if (!(batteryMin > 0)) return null
-  return batteryMin * (1 - Math.min(95, Math.max(0, reservePct)) / 100)
+  return batteryMin * (1 - Math.min(RESERVE_MAX_PCT, Math.max(0, reservePct)) / 100)
 }
 
 /**
@@ -844,9 +851,6 @@ export function preflightPlan(c) {
   return out
 }
 
-/** Máximo acima do solo na categoria aberta (Reg. (UE) 2019/947, UAS.OPEN.010). */
-export const OPEN_CATEGORY_MAX_AGL_M = 120
-
 /**
  * Nota, e só nota, quando a rota passa os 120 m acima do solo: a altura é
  * decisão operacional (categoria específica, autorização), a aplicação não
@@ -959,7 +963,8 @@ function noFlyItems(c, tf) {
     out.push(item('info', 'nofly-zones-checked', { n: z.zones, margin: round1(z.marginM) }))
     return out
   }
-  if (z.lostHa > 0.005) out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
+  if (z.lostHa > NO_FLY_LOST_HA)
+    out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(
     item('info', 'nofly-zones', {
       n: z.zones,

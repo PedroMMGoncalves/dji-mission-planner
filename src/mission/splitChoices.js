@@ -18,6 +18,7 @@
  * referem, e o operador ainda as tem de confirmar. Lógica pura.
  */
 import { carryDisabled, carryOverCells, ringAreaM2, sameArea, shiftCell } from './cellCarryOver.js'
+import { GAP_TEXT_MIN_M2 } from './limits/division.js'
 import { isObject, isPoint, validRing } from './projectFields.js'
 
 /**
@@ -153,7 +154,7 @@ export function disabledFor(st, now) {
  */
 export function gapText({ backM2, takenM2 }) {
   // (menos de 50 m² só se diz se não houver mais nada)
-  const least = Math.min(50, Math.max(backM2, takenM2))
+  const least = Math.min(GAP_TEXT_MIN_M2, Math.max(backM2, takenM2))
   const [b, k] = [backM2 >= least, takenM2 >= least]
   const ha = (m2) => (m2 >= 500 ? (m2 / 1e4).toFixed(1) : Math.max(0.01, m2 / 1e4).toFixed(2))
   return {

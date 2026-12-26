@@ -27,9 +27,7 @@ import {
   pointCloudPhotos,
   pointCloudTurnM,
 } from '../pointCloud.js'
-
-/** Linhas até às quais se verificam os cruzamentos e a ligação entre voos. */
-const MAX_CHECKED_LINES = 8000
+import { MAX_CHECKED_LINES } from '../limits/controlLines.js'
 
 /**
  * O rótulo do voo de cada bloco (o do mapa e do ficheiro): um só identificador

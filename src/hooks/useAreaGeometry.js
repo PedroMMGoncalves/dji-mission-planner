@@ -34,6 +34,8 @@ import { DEFAULT_ANCHOR, DEFAULT_SPLIT, maxSideFor } from '../mission/defaults.j
 import { errorInfo } from '../utils/appError.js'
 import { finishDraft } from '../mission/draft.js'
 import { useSame } from './useSame.js'
+import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
+import { HISTORY_MAX } from '../mission/limits/interface.js'
 
 /** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
 const pickCalibration = (p) => ({
@@ -72,7 +74,7 @@ export function useAreaGeometry({
   // os vértices do desenho em curso (App): concluir lê-os em vez de os
   // mexer dentro do actualizador (M3-C12)
   draftVertices = [],
-  zoneRadiusM = 100,
+  zoneRadiusM = DEFAULT_ZONE_RADIUS_M,
   batteryMin,
   // distância VLOS da aeronave: o tecto do lado por omissão
   vlosM = null,
@@ -362,7 +364,7 @@ export function useAreaGeometry({
       extra: historyRef.current?.capture ? historyRef.current.capture() : null,
       coalesce: typeof coalesce === 'string' ? coalesce : null,
     })
-    if (stack.length > 100) stack.shift()
+    if (stack.length > HISTORY_MAX) stack.shift()
     setSettingsStep((s) => (s?.top ? { ...s, top: false } : s))
   }, [])
   /** Fecha uma sequência: a alteração seguinte com a mesma chave é outro passo. */

@@ -2,6 +2,9 @@
 import * as turf from '@turf/turf'
 import { shortDistM } from './distance.js'
 import { insideTester } from './polygon.js'
+import { LINK_STEP_M } from '../../mission/limits/geometry.js'
+
+export { MIN_INSIDE_GAIN_M } from '../../mission/limits/geometry.js'
 
 /**
  * O troço de uma linha entre o primeiro e o último ponto dentro da área: sem o
@@ -24,13 +27,12 @@ export function insidePart(seg, inside) {
  * @param {(x: number, y: number) => boolean} inside
  */
 export function linksOutsideM(lines, inside) {
-  const STEP_M = 5
   let out = 0
   for (let i = 1; i < lines.length; i++) {
     const a = insidePart(lines[i - 1], inside)[1]
     const b = insidePart(lines[i], inside)[0]
     const len = shortDistM(a, b)
-    const n = Math.max(2, Math.ceil(len / STEP_M))
+    const n = Math.max(2, Math.ceil(len / LINK_STEP_M))
     let far = 0
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n
@@ -43,9 +45,6 @@ export function linksOutsideM(lines, inside) {
 
 /** Dentro da área, com a folga de 1 m das ligações ao longo do contorno. */
 export const nearArea = (area) => insideTester(turf.buffer(area, 1, { units: 'meters' }) ?? area)
-
-/** Uma ligação que poupa menos do que isto fora da área não vale outra rota (m). */
-export const MIN_INSIDE_GAIN_M = 1
 
 /** Os metros que as ligações de uma célula fazem fora dela. */
 export const cellLinksOutsideM = (plan) => linksOutsideM(plan.lines, nearArea(plan.area))

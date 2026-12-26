@@ -26,17 +26,18 @@ import { vlosFor } from './equipment.js'
 import { isLineSurvey } from './magnetometer.js'
 import { MAX_SLACK_PCT, slackPctOf, usesBatteryBlocks } from './batteryBlocks.js'
 import { planMissionFromProject } from './planFromProject.js'
+import {
+  OVER_USABLE_TOL_S,
+  MIN_COUNTED_M,
+  LENGTH_TOLERANCE,
+  ROW_SHIFT_M,
+  HOPELESS_AT_MAX,
+  SLACK_TRIES_MAX,
+  SLACK_TRIES,
+  SLACK_FLIGHTS_MAX,
+} from './limits/battery.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
-
-/** Troços mais curtos do que isto não contam para o mínimo (m): uma divisão
- * pode partir um canto em dois pedaços abaixo do que se voa (1 m). */
-const MIN_COUNTED_M = 5
-/** Folga do comprimento das linhas: as filas que caem numa aresta de uma
- * célula desviam-se até 0,6 m, e o seu comprimento muda com a forma da área. */
-const LENGTH_TOLERANCE = 0.005
-/** O que duas filas vizinhas se podem aproximar por esses desvios (m). */
-const ROW_SHIFT_M = 1.5
 
 /* ------------------------------------------------------------------ */
 /* O mínimo teórico                                                     */
@@ -296,7 +297,7 @@ export function batteryUse(blocks, byBlock, usableS, areaHa = null) {
     totalS += s
     worst = Math.max(worst, s)
     // meio segundo de folga: o corte enche a bateria até ao limite
-    if (s > usableS + 0.5) over += 1
+    if (s > usableS + OVER_USABLE_TOL_S) over += 1
     ha += fin(b.areaHa) ? b.areaHa : 0
   }
   const flights = blocks.length
@@ -312,16 +313,6 @@ export function batteryUse(blocks, byBlock, usableS, areaHa = null) {
     haPerBattery: total / flights,
   }
 }
-
-/** Com o pior voo mais do que isto acima do tempo útil na folga maior, nenhuma o resolve. */
-const HOPELESS_AT_MAX = 1.1
-/** Folgas que se experimentam até haver uma que sirva, no máximo. */
-const SLACK_TRIES_MAX = 20
-/** E as que se experimentam à procura de menos voos, depois de haver uma que serve. */
-const SLACK_TRIES = 12
-/** E os voos planeados ao todo nas tentativas: numa área grande cada uma leva
- * décimas de segundo, e o ecrã parava enquanto se procurava (#201). */
-const SLACK_FLIGHTS_MAX = 300
 
 /**
  * A folga por voo com que todos os blocos da «Bateria» cabem no tempo útil

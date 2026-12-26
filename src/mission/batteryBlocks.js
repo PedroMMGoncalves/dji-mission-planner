@@ -44,35 +44,35 @@ import {
   signedArea,
   unionPieces,
 } from './squareMosaic.js'
+import { MAX_LINES, MIN_SEGMENT_M, MIN_SPACING_M, ON_EDGE_M, BESIDE_M } from './limits/geometry.js'
+import {
+  MAX_SLACK_PCT,
+  MIN_CAP_M,
+  BLOCK_EPS_M,
+  MIN_CLIP_M,
+  BLOCK_TOUCH_M,
+  BLOCK_MIN_PIECE_M2,
+  CAND_PER_CAP,
+  MAX_CANDS,
+  MIN_CANDS,
+  CAND_GAP_M,
+  MAX_WORK,
+  MAX_PART_CUTS,
+  MAX_CONFIRMED,
+  MERGE_TRY,
+  TIE_WEIGHT,
+  BLOCK_ROUNDS,
+  BLOCK_ROUNDS_FOUND,
+  SPLIT_LONG_ROUNDS,
+  EVEN_GAIN_FRAC,
+} from './limits/battery.js'
+import { SIDE_STEP_M, MAX_CELLS } from './limits/division.js'
 
-/** A maior folga por voo (%). */
-export const MAX_SLACK_PCT = 30
+export { MAX_SLACK_PCT } from './limits/battery.js'
 
 /** A folga por voo de uma divisão (split.slackPct), dentro dos limites. */
 export const slackPctOf = (split) =>
   Math.min(MAX_SLACK_PCT, Math.max(0, Number(split?.slackPct) || 0))
-
-/** Troços de linha mais curtos não se voam (geo.js, MIN_SEGMENT_M). */
-const MIN_SEG_M = 1
-/** O tecto do lado não desce abaixo disto para um bloco caber no alcance visual (m). */
-const MIN_CAP_M = 50
-/** Tolerância geométrica (m). */
-const EPS_M = 1e-4
-/** Um troço recortado pela faixa conta a partir daqui: uma faixa sem linhas mas com área não sai de graça. */
-const MIN_CLIP_M = 0.05
-/** Posições candidatas dos limites das faixas: o passo é o tecto / CAND_PER_CAP. */
-const CAND_PER_CAP = 12
-const MAX_CANDS = 90
-/** Linhas percorridas numa procura; acima disto não se experimentam mais partes. */
-const MAX_WORK = 1.5e5
-/** Alturas de reentrância experimentadas, no máximo. */
-const MAX_PART_CUTS = 10
-/** Uniões que se confirmam com o plano (mergeConfirmed), no máximo. */
-const MAX_CONFIRMED = 40
-/** E só as que a estimativa não põe mais do que isto acima do tempo útil. */
-const MERGE_TRY = 1.15
-/** Peso do equilíbrio na procura: só desempata o mesmo número de voos. */
-const TIE_WEIGHT = 1e-4
 
 /**
  * @typedef {object} BatteryBlockOptions
@@ -123,7 +123,7 @@ function insideAtW(rings, w) {
   xs.sort((a, b) => a - b)
   const out = []
   for (let i = 0; i + 1 < xs.length; i += 2)
-    if (xs[i + 1] - xs[i] >= MIN_SEG_M) out.push([xs[i], xs[i + 1]])
+    if (xs[i + 1] - xs[i] >= MIN_SEGMENT_M) out.push([xs[i], xs[i + 1]])
   return out
 }
 
@@ -196,7 +196,7 @@ function joinIntervals(list) {
   const out = []
   for (const [a, b] of sorted) {
     const last = out[out.length - 1]
-    if (last && a <= last[1] + 0.05) last[1] = Math.max(last[1], b)
+    if (last && a <= last[1] + BLOCK_TOUCH_M) last[1] = Math.max(last[1], b)
     else out.push([a, b])
   }
   return out
@@ -230,7 +230,7 @@ function cellFrom(coords, rows) {
     coords,
     rows,
     area: planarArea(coords),
-    edges: axisEdges(coords, EPS_M),
+    edges: axisEdges(coords, BLOCK_EPS_M),
     bbox,
     p: rowTotals(rows, bbox),
   }
@@ -245,7 +245,7 @@ function oriented(coords) {
 
 /** Recorte de um polígono por um rectângulo, em pedaços. */
 function clipTo(rings, boxes, inside, x0, y0, x1, y1) {
-  let parts = clipRingsToBox(rings, boxes, x0, y0, x1, y1, EPS_M, inside)
+  let parts = clipRingsToBox(rings, boxes, x0, y0, x1, y1, BLOCK_EPS_M, inside)
   if (!parts) {
     const sq = [
       [x0, y0],
@@ -259,7 +259,7 @@ function clipTo(rings, boxes, inside, x0, y0, x1, y1) {
     const g = res.geometry
     parts = /** @type {any} */ (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
   }
-  return parts.filter((c) => planarArea(c) > 0.01)
+  return parts.filter((c) => planarArea(c) > BLOCK_MIN_PIECE_M2)
 }
 
 /**
@@ -301,7 +301,7 @@ function sweepStrip(ctx, a, b, r0, r1, T, { collect = false, maxFlights = Infini
     j.u1 = Math.max(p.u1, c.u1)
     j.w0 = Math.min(p.w0, c.w0)
     j.w1 = c.w1
-    return j.w1 - j.w0 <= capW + EPS_M && estimate(j) <= T
+    return j.w1 - j.w0 <= capW + BLOCK_EPS_M && estimate(j) <= T
   }
   const close = (p, natural) => {
     const t = estimate(p)
@@ -310,7 +310,7 @@ function sweepStrip(ctx, a, b, r0, r1, T, { collect = false, maxFlights = Infini
     if (t > longest) longest = t
     if (collect) done.push({ segs: p.segs, cut: natural ? null : p.last })
   }
-  const touches = (p, ua, ub) => p.tb > ua + 0.05 && p.ta < ub - 0.05
+  const touches = (p, ua, ub) => p.tb > ua + BLOCK_TOUCH_M && p.ta < ub - BLOCK_TOUCH_M
   for (let r = r0; r < r1; r++) {
     const next = []
     const lo = Math.max(minW, rowW[r] - s / 2)
@@ -373,7 +373,7 @@ function sweepSimple(ctx, a, b, r0, r1, T, maxFlights) {
       found++
     }
     if (found > 1) return null
-    if (p.n > 0 && found === 1 && tb > ua + 0.05 && ta < ub - 0.05) {
+    if (p.n > 0 && found === 1 && tb > ua + BLOCK_TOUCH_M && ta < ub - BLOCK_TOUCH_M) {
       j.n = p.n + 1
       j.len = p.len + ub - ua
       j.link = p.link + (Math.abs(ta - ua) + Math.abs(tb - ub)) / 2
@@ -381,7 +381,7 @@ function sweepSimple(ctx, a, b, r0, r1, T, maxFlights) {
       j.u1 = p.u1 > ub ? p.u1 : ub
       j.w0 = p.w0
       j.w1 = Math.min(maxW, rowW[r] + s / 2)
-      const next = j.w1 - j.w0 <= capW + EPS_M ? estimate(j) : Infinity
+      const next = j.w1 - j.w0 <= capW + BLOCK_EPS_M ? estimate(j) : Infinity
       if (next <= T) {
         p.n = j.n
         p.len = j.len
@@ -465,7 +465,7 @@ function bestStrips(ctx, r0, r1, T) {
   const kMin = Math.max(1, Math.ceil(ext / capM - 1e-6))
   const set = new Set([lo, hi])
   for (let k = kMin; k <= kMin + 3; k++) for (let i = 1; i < k; i++) set.add(lo + (ext * i) / k)
-  const nGrid = Math.min(MAX_CANDS, Math.max(16, Math.ceil((ext / capM) * CAND_PER_CAP)))
+  const nGrid = Math.min(MAX_CANDS, Math.max(MIN_CANDS, Math.ceil((ext / capM) * CAND_PER_CAP)))
   for (let i = 1; i < nGrid; i++) set.add(lo + (ext * i) / nGrid)
   for (const [u, w] of corners)
     if (u > lo && u < hi && w >= ctx.cutW(r0) && w <= ctx.cutW(r1) && set.size < 2 * MAX_CANDS)
@@ -474,8 +474,8 @@ function bestStrips(ctx, r0, r1, T) {
   for (let u = lo + capM; u < hi && set.size < 2 * MAX_CANDS; u += capM) set.add(u)
   const c = [...set]
     .sort((x, y) => x - y)
-    .filter((x, i, arr) => i === 0 || i === arr.length - 1 || x - arr[i - 1] > 0.5)
-  if (c.length > 2 && c[c.length - 1] - c[c.length - 2] <= 0.5) c.splice(c.length - 2, 1)
+    .filter((x, i, arr) => i === 0 || i === arr.length - 1 || x - arr[i - 1] > CAND_GAP_M)
+  if (c.length > 2 && c[c.length - 1] - c[c.length - 2] <= CAND_GAP_M) c.splice(c.length - 2, 1)
   // voos que o comprimento das linhas pede só por si, entre dois limites: o
   // que já não pode ganhar não se percorre
   const upTo = c.map((u) => {
@@ -678,7 +678,7 @@ function mergeCells(ctx, cells, T) {
         ]
         if (box[2] - box[0] > cap || box[3] - box[1] > cap) continue
         const len = sharedBorder(c.edges, x.edges, 1e-3)
-        if (len > (bare ? EPS_M : MIN_SEG_M)) cands.push({ x, len, box })
+        if (len > (bare ? BLOCK_EPS_M : MIN_SEGMENT_M)) cands.push({ x, len, box })
       }
       cands.sort((p, q) => q.len - p.len || p.x.uid - q.x.uid)
       for (const { x, box } of cands) {
@@ -720,7 +720,7 @@ function mergeConfirmed(ctx, { cells, times }, usableS, timesOf) {
       Math.max(p[3], q[3]),
     ]
     if (Math.max(box[2] - box[0], box[3] - box[1]) > ctx.capM + 1e-3) return null
-    return sharedBorder(a.c.edges, b.c.edges, 1e-3) > MIN_SEG_M ? box : null
+    return sharedBorder(a.c.edges, b.c.edges, 1e-3) > MIN_SEGMENT_M ? box : null
   }
   let left = MAX_CONFIRMED
   const mergeOne = () => {
@@ -841,13 +841,13 @@ export function buildBatteryBlocks(ring, opts) {
     fixedS = 0,
     marginSideM = null,
     planOpts,
-    maxCells = 400,
+    maxCells = MAX_CELLS,
     squares = null,
     inSight = null,
   } = opts
   let { maxSideM } = opts
   const s = planOpts?.spacingM
-  if (!(usableS > 0) || !(maxSideM > 0) || !(s > 0.05)) return { error: 'invalid' }
+  if (!(usableS > 0) || !(maxSideM > 0) || !(s > MIN_SPACING_M)) return { error: 'invalid' }
   const align = computeAlignment(ring, s, planOpts.angleDeg, holes)
   if (!align) return { error: 'invalid' }
   const frame = lineFrame(align.pivot, planOpts.angleDeg)
@@ -859,7 +859,7 @@ export function buildBatteryBlocks(ring, opts) {
       [side, side],
       [0, side],
     ].map(frame.inv)
-  while (inSight && maxSideM > MIN_CAP_M && !inSight(seen(maxSideM))) maxSideM -= 10
+  while (inSight && maxSideM > MIN_CAP_M && !inSight(seen(maxSideM))) maxSideM -= SIDE_STEP_M
   const closed = (r) => {
     const out = r.map(frame.fwd)
     out.push(out[0])
@@ -874,16 +874,16 @@ export function buildBatteryBlocks(ring, opts) {
   // --- as linhas da régua global (computeAlignment), como generateFlightLines
   const wRef = (align.yRef - align.pivot[1]) * M_PER_DEG_LAT
   const wMid = (minW + maxW) / 2
-  const kMin = Math.ceil((minW - 0.4 - wRef) / s)
-  const kMax = Math.floor((maxW + 0.4 - wRef) / s)
+  const kMin = Math.ceil((minW - ON_EDGE_M - wRef) / s)
+  const kMax = Math.floor((maxW + ON_EDGE_M - wRef) / s)
   const nRows = kMax - kMin + 1
-  if (!(nRows >= 1) || nRows > 2500) return { error: 'invalid' }
+  if (!(nRows >= 1) || nRows > MAX_LINES) return { error: 'invalid' }
   const vertexW = rings.flatMap((r) => r.slice(0, -1).map((p) => p[1]))
   const rowW = []
   for (let k = kMin; k <= kMax; k++) {
     const w = wRef + k * s
-    const near = vertexW.some((x) => Math.abs(x - w) <= 0.4)
-    rowW.push(near ? w + (w >= wMid ? -0.6 : 0.6) : w)
+    const near = vertexW.some((x) => Math.abs(x - w) <= ON_EDGE_M)
+    rowW.push(near ? w + (w >= wMid ? -BESIDE_M : BESIDE_M) : w)
   }
   const marginM = planOpts.bufferPct > 0 ? (planOpts.bufferPct / 100) * ((marginSideM ?? 0) / 2) : 0
   // reentrâncias e buracos: onde pode compensar mudar de faixas
@@ -978,7 +978,7 @@ export function buildBatteryBlocks(ring, opts) {
     let best = null
     let factor = 1
     ctx.capW = maxSideM
-    for (let i = 0; i < (best ? 3 : 8); i++) {
+    for (let i = 0; i < (best ? BLOCK_ROUNDS_FOUND : BLOCK_ROUNDS); i++) {
       const cells = build(usableS * factor)
       if (!cells) break
       // um braço que acaba entre duas linhas pode passar do tecto
@@ -1045,7 +1045,7 @@ export function buildBatteryBlocks(ring, opts) {
 function splitLong(ctx, cells, times, usableS, limit, timesOf) {
   let list = cells
   let t = times
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < SPLIT_LONG_ROUNDS; i++) {
     const next = []
     let changed = false
     list.forEach((c, k) => {
@@ -1135,7 +1135,7 @@ export function chooseBatteryMosaic(ring, squares, opts) {
   const times = cellFlightTimes(ring, squares.cells, opts)
   if (!times || Math.max(...times) > opts.usableS) return rect.cells ? rect : same
   if (m > n) return same
-  return unevenness(rect.timesS, opts.usableS) < unevenness(times, opts.usableS) - 0.005
+  return unevenness(rect.timesS, opts.usableS) < unevenness(times, opts.usableS) - EVEN_GAIN_FRAC
     ? rect
     : same
 }
