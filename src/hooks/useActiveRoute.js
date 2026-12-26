@@ -221,12 +221,16 @@ export function useActiveRoute({
     if (blockRefs && blocks?.length) {
       return (tf3 || blocks).map((b, i) => {
         const info = baseLayout?.byBlock[b.id]
-        const r = blockRefs.refs[i] ?? blockRefs.common
+        const r = blockRefs.refs[i] ?? blockRefs.common ?? reference?.elev ?? null
         return {
           id: b.id,
           label: info?.flightLabel || `B${String(b.id).padStart(2, '0')}`,
           refElev: r,
-          reference: { elev: r, source: 'zone', base: info?.baseLabel ?? '' },
+          reference: info?.takeoff
+            ? { elev: r, source: 'calibration' }
+            : blockRefs.common == null
+              ? reference
+              : { elev: r, source: 'zone', base: info?.baseLabel ?? '' },
           waypoints: b.waypoints.map(([lon, lat, h]) => [
             lon,
             lat,
@@ -242,7 +246,7 @@ export function useActiveRoute({
         waypoints: b.waypoints.map(([lon, lat]) => [lon, lat, params.altitude]),
       })) ?? null
     )
-  }, [missionMode, terrainResult, blockRefs, blocks, baseLayout, params.altitude])
+  }, [missionMode, terrainResult, blockRefs, blocks, baseLayout, reference, params.altitude])
 
   return {
     faceTakeoff,

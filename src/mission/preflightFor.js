@@ -107,6 +107,7 @@ export function preflightFor(missionMode, s) {
       baseTransitS: areaRouteOps?.transitS ?? null,
       routeVlosM: areaRouteOps?.vlosWorstM ?? null,
       baseLayout: perBlockBases ? baseLayout : null,
+      layout: baseLayout,
       viewsheds: perBlockBases ? viewshedByBlock : null,
       refZone:
         !perBlockBases && refBase && zones[refBase.id] && !zones[refBase.id].error

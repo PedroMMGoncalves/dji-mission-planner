@@ -14,6 +14,7 @@
 import { Fragment } from 'react'
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
+import { placeBadge, placeName } from '../i18n/places.js'
 import { dayFlightsText, rechargedText, shortText } from '../i18n/sets.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
 import { inkFor } from './BasesPanel.jsx'
@@ -87,7 +88,7 @@ function BaseBadge({ base, done = false, className = 'h-[22px] w-[22px] text-[11
           : { background: base.color ?? '#27354F', color: inkFor(base.color) }
       }
     >
-      {base.label}
+      {placeBadge(base)}
     </span>
   )
 }
@@ -126,6 +127,11 @@ function LinkButton({ onClick, title, className = '', children }) {
 /** A zona de descolagem da base do voo, numa linha (âmbar quando foi reduzida). */
 function zoneLine(t, base) {
   const r = Math.round(base.radiusM ?? 0)
+  if (base.calibration)
+    return {
+      text: t(base.noTerrain ? 'bases.zoneNoTerrain' : 'bases.a4.beforeZero'),
+      tone: base.noTerrain ? 'text-red-300' : 'text-slate-300',
+    }
   if (base.noTerrain) return { text: t('day.zoneNoTerrain', { r }), tone: 'text-red-300' }
   if (base.reduced)
     return {
@@ -187,7 +193,7 @@ export default function DayPanel({
   const left = total - nDone
   const usefulS = usefulMin > 0 ? usefulMin * 60 : null
   const useful = usefulS ? fmtClock(usefulS) : '—'
-  const bases = new Set(flights.map((f) => f.base.id)).size
+  const bases = new Set(flights.filter((f) => !f.base.calibration).map((f) => f.base.id)).size
   const longest = ops?.longest ?? null
   const longestPct = ops?.longestFrac != null ? Math.round(ops.longestFrac * 100) : null
   const longestLevel = ops?.level ?? 'ok'
@@ -530,6 +536,7 @@ export default function DayPanel({
 function NextFlight({ flight: f, usefulS, onShow, onMark }) {
   const t = useT()
   const vars = { base: f.base.label, flight: f.label }
+  const show = f.base.calibration ? 'day.showFlightCal' : 'day.showFlight'
   const zone = zoneLine(t, f.base)
   const line = [
     t('day.minTransit', { min: minutes(f.totalS) }),
@@ -554,14 +561,14 @@ function NextFlight({ flight: f, usefulS, onShow, onMark }) {
           {t('day.next')}
         </div>
         <h3 id="day-next-title" className="m-0 mt-px text-[15px] font-semibold">
-          {t('day.nextFlight', vars)}
+          {t(f.base.calibration ? 'day.nextFlightCal' : 'day.nextFlight', vars)}
         </h3>
       </div>
       <button
         type="button"
         onClick={onShow}
-        aria-label={t('day.showFlight', vars)}
-        title={t('day.showFlight', vars)}
+        aria-label={t(show, vars)}
+        title={t(show, vars)}
         className={`${buttonClass('secondary', 'field')} border-[#2C4A68] ${FOCUS}`}
       >
         <Icon>
@@ -604,6 +611,7 @@ function FlightRow({
 }) {
   const t = useT()
   const vars = { flight: f.label, base: f.base.label }
+  const show = f.base.calibration ? 'day.showFlightCal' : 'day.showFlight'
   const pct = usefulS ? (100 * f.totalS) / usefulS : null
   const level = done ? 'done' : levelOf(usefulS ? f.totalS / usefulS : null)
   // a barra contra o tempo útil: acima dele, as duas partes em proporção
@@ -650,13 +658,13 @@ function FlightRow({
         <button
           type="button"
           onClick={onShow}
-          title={t('day.showFlight', vars)}
+          title={t(show, vars)}
           className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-1 text-left transition-colors hover:bg-raised ${FOCUS}`}
         >
           <BaseBadge base={f.base} done={done} />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="truncate font-medium">
-              {t('bases.label', { label: f.base.label })}
+              {f.base.calibration ? t('day.calibration') : placeName(t, f.base)}
             </span>
             <span className="truncate text-[11.5px] text-slate-400">
               {tCount(t, 'day.setsN', f.base.flights?.length ?? 1, {

@@ -15,7 +15,7 @@ import { shiftHeights } from './takeoffRef.js'
  *   corridorPlan?: any, corridorReference?: any,
  *   circularPlan?: any, circularReference?: any,
  *   planOk?: any, terrainResult?: any, reference?: any,
- *   blockRefs?: {refs: (number|null)[], common: number}|null, blocks?: any[]|null,
+ *   blockRefs?: {refs: (number|null)[], common: number|null}|null, blocks?: any[]|null,
  *   altitude: number, corridorAltitude?: number,
  *   faceTakeoff?: any, orbitTakeoff?: any}} c
  * @returns {{waypoints: number[][], refElev: number|null, refSource?: string|null,
@@ -111,20 +111,17 @@ export function activeRoute(c) {
   // outro, que é a que vai nos KMZ — não a do plano por dividir, que não tem
   // os troços de controlo de cada voo nem a sobreposição (#138). Os troços entre voos não se voam. Com bases, cada
   // bloco na cota da zona da sua, exprimido na comum (a mesma altitude
-  // absoluta); sem elas, todos na cota de referência única.
+  // absoluta); sem elas, todos na cota de referência única (o voo só com a figura
+  // de calibração tem a do seu ponto, também exprimida nela).
   if (blocks?.length) {
     const src = tfOk && terrainResult.blocks3 ? terrainResult.blocks3 : blocks
-    const common = blockRefs
-      ? blockRefs.common
-      : tfOk
-        ? terrainResult.refElev
-        : (reference?.elev ?? null)
-    const vr = blocksViewRoute(src, blockRefs ?? { refs: [], common }, altitude)
+    const common = blockRefs?.common ?? (tfOk ? terrainResult.refElev : (reference?.elev ?? null))
+    const vr = blocksViewRoute(src, { refs: blockRefs?.refs ?? [], common }, altitude)
     return {
       waypoints: vr.waypoints,
       breaks: vr.breaks,
       refElev: common,
-      refSource: blockRefs ? 'bases' : (reference?.source ?? null),
+      refSource: blockRefs?.common != null ? 'bases' : (reference?.source ?? null),
       perWaypoint: vr.perWaypoint ?? null,
     }
   }

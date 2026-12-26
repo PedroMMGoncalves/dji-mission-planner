@@ -14,9 +14,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   `-cal`, como em «Blocos». Os outros voos são os que a missão teria sem ela. Ao pé
   das linhas nada muda.
 - **O alcance do voo só de calibração mede-se do ponto de calibração**, em «Linhas» e
-  em «Blocos», e não de qualquer ponto da zona de descolagem. O preflight diz ao
-  piloto onde ficar e, com bases, em que zona a aeronave descola. Avisa se o alcance
+  em «Blocos», e não de qualquer ponto da zona de descolagem. Avisa se o alcance
   for menor do que o raio da figura.
+- **O voo só de calibração descola do ponto de calibração, e não de uma base.** As
+  alturas do ficheiro contam do chão desse ponto, e a deslocação deixa de incluir a
+  ida e volta à base. O preflight diz ao piloto para descolar e ficar lá, e bloqueia
+  se o ponto não tiver relevo. Com bases é o voo `CAL-1`: não conta para nenhuma, e
+  tem a sua ficha, o seu lugar na operação do dia e a pasta `calibracao/` no ZIP por
+  base. **Um KMZ de calibração já exportado tem alturas de outra descolagem:
+  exporte-o de novo.**
 - **Um voo que só se vê inteiro porque o relevo reduziu a zona da base tem aviso.**
   É maior do que o alcance deixa com a zona pedida, e o preflight não o dizia.
 

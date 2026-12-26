@@ -24,13 +24,15 @@ import { RETURN_RAYS, RETURN_RAYS_PER_FLIGHT } from './limits/terrain.js'
 
 /**
  * As pernas: uma por bloco com base (bases por bloco, cada uma na cota da sua
- * zona) ou uma só, da base de referência à rota inteira.
+ * zona) ou uma só, da base de referência à rota inteira. O voo só com a figura de
+ * calibração tem a sua, do ponto de calibração, também numa missão sem bases.
  * @param {object} a
  * @param {{waypoints: number[][], breaks?: number[]|null, refElev: number}|null} a.view3d
  *   rota de verificação na cota comum (blocksViewRoute) ou única
- * @param {boolean} a.perBlock bases por bloco com cotas próprias (view3d.refSource 'bases')
+ * @param {boolean} a.perBlock há voos com a sua cota de referência (blockRefs)
  * @param {any[]|null} [a.blocks] blocos pela ordem da rota (ou blocks3 do seguimento de terreno)
- * @param {{byBlock?: Record<string, {baseId: string|null, flightLabel: string}>}|null} [a.baseLayout]
+ * @param {{byBlock?: Record<string, {baseId: string|null, flightLabel: string,
+ *   takeoff?: number[]}>}|null} [a.baseLayout]
  * @param {Array<{id: string, point: number[]}>} [a.bases]
  * @param {{refs: (number|null)[]}|null} [a.blockRefs] cotas de referência por bloco (blockReferences)
  * @param {number[]|null} [a.basePoint] base da rota única
@@ -49,13 +51,13 @@ export function transitLegs({ view3d, perBlock, blocks, baseLayout, bases, block
       const end = starts[k + 1] ?? view3d.waypoints.length
       k += 1
       const info = baseLayout?.byBlock?.[b.id]
-      const base = (bases ?? []).find((x) => x.id === info?.baseId)
+      const from = info?.takeoff ?? (bases ?? []).find((x) => x.id === info?.baseId)?.point
       const refElev = blockRefs?.refs?.[i]
-      if (!base || !Number.isFinite(refElev)) return
+      if (!from || !Number.isFinite(refElev)) return
       // alturas na cota da zona deste voo, como no seu KMZ
       const dh = view3d.refElev - refElev
       legs.push({
-        basePoint: base.point,
+        basePoint: from,
         refElev,
         flight: info.flightLabel,
         waypoints: view3d.waypoints.slice(start, end).map((w) => [w[0], w[1], (w[2] ?? 0) + dh]),

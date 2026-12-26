@@ -167,6 +167,11 @@ export const UI = {
   // o número e a unidade juntos: no papel, se faltar largura, parte depois de «máx.»
   maxVlos: bi('máx. {m}\u00a0m', 'max. {m}\u00a0m'),
   sheetsShow: bi('Ver as fichas de campo das {n} bases', 'Show the field sheets of the {n} bases'),
+  sheetsShowCal: bi(
+    'Ver a ficha de campo do ponto de calibração',
+    'Show the field sheet of the calibration point',
+  ),
+  sheetsShowWithCal: bi('Ver as {n} fichas de campo', 'Show the {n} field sheets'),
   sheetsShowOne: bi('Ver a ficha de campo da base {label}', 'Show the field sheet of base {label}'),
   sheetsHide: bi('Esconder as fichas de campo', 'Hide the field sheets'),
   sheetsHideOne: bi('Esconder a ficha de campo', 'Hide the field sheet'),

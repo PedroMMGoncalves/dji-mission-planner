@@ -450,23 +450,26 @@ export default function SplitCard({
                           }
                         >
                           <span className="inline-flex items-center gap-2">
-                            {f?.baseId && (
+                            {f?.color && (
                               <span
                                 aria-hidden="true"
                                 className="inline-block h-[9px] w-[9px] rounded-full"
                                 style={{ backgroundColor: f.color }}
                               />
                             )}
-                            {f?.flightLabel || String(b.id)}
-                            {b.calibrationOnly && (
-                              <span
-                                data-testid="block-row-calibration"
-                                className="text-[11.5px] text-slate-400"
-                                title={t('cards.flightCalTitle')}
-                              >
-                                {t('cards.flightCal')}
-                              </span>
-                            )}
+                            {/* a marca por baixo do rótulo: ao lado não cabe na coluna */}
+                            <span className="flex flex-col whitespace-nowrap leading-tight">
+                              {f?.flightLabel || String(b.id)}
+                              {b.calibrationOnly && (
+                                <span
+                                  data-testid="block-row-calibration"
+                                  className="text-[11.5px] text-slate-400"
+                                  title={t('cards.flightCalTitle')}
+                                >
+                                  {t('cards.flightCal')}
+                                </span>
+                              )}
+                            </span>
                           </span>
                         </td>
                         <td className="px-1 text-right text-slate-200">{b.areaHa.toFixed(1)} ha</td>

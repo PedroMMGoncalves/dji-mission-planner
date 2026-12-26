@@ -6,12 +6,23 @@
  * relevo reduziu a zona da base tem aviso.
  *
  * O que NÃO se verifica: o relevo entre o ponto de calibração e a figura (as
- * bacias de visão partem da base).
+ * bacias de visão são só dos voos que descolam de uma base).
  */
 import { describe, expect, test } from 'vitest'
 import DICT from '../../src/i18n.jsx'
 import { buildAreaExport } from '../../src/mission/areaExport.js'
-import { computeZones, layoutBlocks } from '../../src/mission/baseLayout.js'
+import { activeRoute } from '../../src/mission/activeRoute.js'
+import { flightBasePoint } from '../../src/mission/areaPipeline/preflightInput.js'
+import {
+  basesOverLimit,
+  blockReferences,
+  computeZones,
+  layoutBlocks,
+  proposalTargets,
+  summarizeBases,
+} from '../../src/mission/baseLayout.js'
+import { buildBasesKML } from '../../src/mission/basesKml.js'
+import { blocksKmlByBase } from '../../src/mission/blocksKml.js'
 import {
   calibrationReachM,
   figureTooFar,
@@ -19,10 +30,16 @@ import {
   withoutFigure,
 } from '../../src/mission/calibrationFlight.js'
 import { flightsOutOfSight } from '../../src/mission/cellSight.js'
+import { dayFlights } from '../../src/mission/dayPlan.js'
+import { baseFieldSheets } from '../../src/mission/fieldSheet.js'
+import { flightFiles, flightFolder, selectFlights } from '../../src/mission/flightFiles.js'
 import { lineTable, reciprocalState } from '../../src/mission/magnetometer.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { preflightArea } from '../../src/mission/preflight.js'
+import { areaReference } from '../../src/mission/reference.js'
 import { distanceM, enclosingCenter, enclosingRadius } from '../../src/mission/takeoffZones.js'
+import { transitLegs } from '../../src/mission/transitLegs.js'
+import { viewshedJobs } from '../../src/mission/viewshedPlan.js'
 
 const kx = 111320 * Math.cos((38.04 * Math.PI) / 180)
 const ky = 110950
@@ -39,6 +56,12 @@ const elevationAt = (lon, lat) => {
 }
 const TERRAIN = { elevationAt, resolutionM: 10, bbox: [-9, 37.5, -8, 38.5] }
 
+/** O relevo sem dados a menos de 20 m de um ponto. */
+const hole = (elev, at) => (lon, lat) =>
+  at && Math.hypot((lon + 8.42) * kx - at[0], (lat - 38.04) * ky - at[1]) < 20
+    ? null
+    : elev(lon, lat)
+
 /** A missão, a disposição das bases e o preflight. `cal`: o ponto, ou null sem figura. */
 function fly({
   cal = null,
@@ -49,6 +72,8 @@ function fly({
   vlosM = 500,
   usefulMin = 35,
   relief = false,
+  // um ponto sem dados do relevo
+  noTerrainAt = null,
 }) {
   const marked = bases.map((p, i) => ({ id: `b${i}`, label: 'ABC'[i], point: P(p), radiusM: null }))
   const zones = computeZones(marked, { elevationAt: relief ? elevationAt : null, maxReliefM: 5 })
@@ -76,16 +101,25 @@ function fly({
     },
     { vlosM, terrain: relief ? TERRAIN : null, zones },
   )
-  const layout = layoutBlocks({ blocks: m.blocks, bases: marked, zones, vlosM, speed: m.speed })
+  const layout = layoutBlocks({
+    blocks: m.blocks,
+    bases: marked,
+    zones,
+    vlosM,
+    speed: m.speed,
+    elevationAt: relief ? hole(elevationAt, noTerrainAt) : null,
+  })
   const items = preflightArea({
     plan: m.planOk,
     blocks: m.blocks,
     baseLayout: marked.length ? layout : null,
+    layout,
     vlosM,
     zoneRadiusM: 100,
+    batteryMin: usefulMin,
     speed: m.speed,
   })
-  return { m, layout, items }
+  return { m, layout, items, bases: marked, zones }
 }
 const FAR = [-500, -300]
 const radii = (m) => m.blocks.map((b) => enclosingRadius(b.waypoints))
@@ -264,24 +298,246 @@ describe('o alcance do voo de calibração mede-se do centro da figura', () => {
       expect(items.some((i) => i.code === 'block-vlos' && i.params.id === 1)).toBe(false)
     }
   })
-  test('com bases, o voo não conta a distância à base; a nota diz de onde descola', () => {
+  test('com bases, o voo não conta a distância à base, e a nota é a mesma', () => {
     for (const { m, items, layout } of both({ bases: [[-50, -50]] })) {
-      expect(layout.byBlock[1]).toMatchObject({ baseId: 'b0', withinVlos: true })
+      expect(layout.byBlock[1]).toMatchObject({ baseId: null, withinVlos: true })
       expect(layout.byBlock[1].worstVlosM).toBeCloseTo(calibrationReachM(m.blocks[0]), 6)
-      // a deslocação é a da base ao ponto e volta
-      expect(layout.byBlock[1].transitS).toBeGreaterThan(200)
       expect(items.some((i) => i.code === 'block-vlos' && i.params.id === 1)).toBe(false)
-      expect(find(items, 'mag-cal-stand-base')).toMatchObject({
-        level: 'info',
-        params: { r: 160, base: 'A' },
-      })
+      expect(items.filter((i) => i.code.startsWith('mag-cal-stand'))).toEqual([
+        { level: 'info', code: 'mag-cal-stand', params: { r: 160 } },
+      ])
     }
   })
   test('os textos, em português e em inglês', () => {
-    expect(DICT['preflight.mag-cal-stand'].pt).toBe(
-      'Voo de calibração: fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
-    )
-    expect(DICT['preflight.mag-cal-stand'].en).toContain('stand at the calibration point')
+    expect(DICT['preflight.mag-cal-stand']).toEqual({
+      pt: 'Voo de calibração: descole e fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
+      en: 'Calibration flight: take off and stay at the calibration point; the figure ({r} m radius) can be seen from there.',
+    })
+    expect(DICT['preflight.mag-cal-stand-base']).toBeUndefined()
+  })
+})
+
+describe('o voo de calibração descola do ponto de calibração', () => {
+  const AT = [-900, -900]
+  const NEAR = [[-50, -50]]
+  const both = (o) =>
+    ['lines', 'blocks'].map((mode) => fly({ ring: rect(600, 1000), cal: AT, mode, ...o }))
+  const ground = elevationAt(...P(AT))
+  const [closest, farther] = [NEAR, [[-3000, 2500]]]
+
+  test('as alturas contam do chão do ponto, e não da zona da base nem da mínima da área', () => {
+    for (const bases of [[], NEAR]) {
+      for (const { m, layout } of both({ relief: true, bases })) {
+        const [cal, ...rest] = m.terrainResult.blocks3
+        // a base (e a mínima da área) está a outra cota, dezenas de metros acima
+        const other = bases.length ? layout.bases[0].zone.refElev : rest[0].refElev
+        expect(Math.abs(other - ground)).toBeGreaterThan(bases.length ? 20 : 0.5)
+        expect(cal.refElev).toBeCloseTo(ground, 1)
+        expect(layout.byBlock[1].refElev).toBeCloseTo(ground, 1)
+        // a altura no ficheiro, somada à cota do ponto, dá a altura pedida sobre o chão
+        const agl = cal.waypoints.map(([lon, lat, h]) => h + ground - elevationAt(lon, lat))
+        expect(Math.min(...agl)).toBeGreaterThan(90)
+        const file = buildAreaExport({
+          missionName: 'm',
+          plan: m.planOk,
+          terrainResult: m.terrainResult,
+          blocks: m.blocks,
+          spacingM: 50,
+          photoMode: 'distance',
+          sensorType: 'magnetometer',
+          altitude: 50,
+          speed: 10,
+          layout,
+        }).blocks[0]
+        expect(file.waypoints).toEqual(cal.waypoints)
+      }
+    }
+  })
+  test('as alturas dos voos do levantamento são as de sem figura, com e sem bases', () => {
+    for (const bases of [[], NEAR]) {
+      const c = { relief: true, ring: rect(600, 1000), bases }
+      const plain = fly(c).m.terrainResult.blocks3
+      const [, ...rest] = fly({ ...c, cal: AT }).m.terrainResult.blocks3
+      const flat = (list) =>
+        list.flatMap((b) =>
+          b.waypoints.map(([lon, lat, h]) => ({ at: [lon, lat], z: h + b.refElev })),
+        )
+      const [got, want] = [flat(rest), flat(plain)]
+      expect(got.map((w) => w.at)).toEqual(want.map((w) => w.at))
+      // (sem bases, a cota de referência muda com o chão da figura: só o arredondamento)
+      const off = got.map((w, i) => Math.abs(w.z - want[i].z))
+      expect(Math.max(...off)).toBeLessThanOrEqual(bases.length ? 0 : 1)
+      if (bases.length) expect(rest.map((b) => b.refElev)).toEqual(plain.map((b) => b.refElev))
+    }
+  })
+  test('sem bases, a cota de referência dos outros é a mínima da área, como antes', () => {
+    const { m, layout } = fly({ relief: true, ring: rect(600, 1000), cal: AT })
+    const refs = blockReferences(m.blocks, layout)
+    expect(refs).toEqual({
+      refs: [layout.byBlock[1].refElev, ...m.blocks.slice(1).map(() => null)],
+      common: null,
+    })
+    const reference = areaReference({ elevationAt, waypoints: m.planOk.waypoints, blockRefs: refs })
+    expect(reference.source).toBe('area-min')
+    for (const b of m.terrainResult.blocks3.slice(1)) expect(b.refElev).toBe(reference.elev)
+    // e a rota de verificação fica toda à mesma cota
+    const view = activeRoute({
+      missionMode: 'area',
+      planOk: m.planOk,
+      terrainResult: m.terrainResult,
+      reference,
+      blockRefs: refs,
+      blocks: m.blocks,
+      altitude: 50,
+    })
+    expect(view.refElev).toBe(reference.elev)
+    expect(view.refSource).toBe('area-min')
+    const cal = m.terrainResult.blocks3[0]
+    expect(view.waypoints[0][2] + view.refElev).toBeCloseTo(cal.waypoints[0][2] + cal.refElev, 6)
+  })
+  test('a deslocação e o tempo não dependem de onde está a base', () => {
+    const seen = [[], closest, farther].flatMap((bases) => both({ bases }))
+    for (const { m, layout } of seen) {
+      const [cal] = m.blocks
+      const [first, last] = [cal.waypoints[0], cal.waypoints.at(-1)]
+      const legs = distanceM(P(AT), first) + distanceM(last, P(AT))
+      expect(legs).toBeLessThan(320)
+      expect(layout.byBlock[1].transitS).toBeCloseTo(legs / 10, 1)
+      expect(cal.selfTransitS).toBeCloseTo(legs / 10, 1)
+      expect(cal.timeS).toBeCloseTo(seen[0].m.blocks[0].timeS, 6)
+    }
+  })
+  test('não é de nenhuma base: nem nos voos dela, nem no máximo, nem na proposta', () => {
+    for (const { m, layout, bases, zones } of both({ bases: NEAR, relief: true })) {
+      expect(layout.byBlock[1]).toMatchObject({
+        baseId: null,
+        baseLabel: null,
+        flight: 1,
+        flightLabel: 'CAL-1',
+      })
+      const [base] = layout.bases
+      expect(base.blockIds).toEqual(m.blocks.slice(1).map((b) => b.id))
+      expect(base.flights[0]).toBe('A-2')
+      expect(layout.order[0]).toBe(1)
+      const n = m.blocks.length
+      expect(basesOverLimit(layout, n - 1)).toBeNull()
+      expect(basesOverLimit(layout, n - 2)).not.toBeNull()
+      const o = { blocks: m.blocks, bases, zones, vlosM: 500 }
+      // nem uma atribuição antiga o leva para a base
+      expect(layoutBlocks({ ...o, manual: { 1: 'b0' } }).byBlock[1].baseId).toBeNull()
+      expect(proposalTargets(o).some((b) => b.id === 1)).toBe(false)
+      expect(proposalTargets({ ...o, bases: [], zones: {} }).some((b) => b.id === 1)).toBe(false)
+    }
+  })
+  test('o preflight não o dá por voo sem base, e conta-lhe a bateria', () => {
+    for (const bases of [[], NEAR]) {
+      for (const { items } of both({ bases }))
+        expect(items.some((i) => i.code === 'block-no-base')).toBe(false)
+      // a figura leva mais de 4 minutos
+      for (const { items } of both({ bases, usefulMin: 4 }))
+        expect(items.some((i) => i.code === 'battery-block' && i.params.id === 1)).toBe(true)
+    }
+  })
+  test('sem relevo no ponto é um bloqueio, como o de uma base sem relevo', () => {
+    for (const bases of [[], NEAR]) {
+      for (const { items, layout } of both({ relief: true, bases, noTerrainAt: AT })) {
+        expect(layout.byBlock[1].baseNoTerrain).toBe(true)
+        expect(find(items, 'mag-cal-no-terrain')).toMatchObject({ level: 'block' })
+      }
+      for (const { items } of both({ relief: true, bases }))
+        expect(find(items, 'mag-cal-no-terrain')).toBeUndefined()
+    }
+  })
+  test('os trânsitos e as zonas a não sobrevoar partem do ponto; as bacias não o vêem', () => {
+    for (const bases of [[], NEAR]) {
+      for (const { m, layout, bases: marked } of both({ relief: true, bases })) {
+        const blockRefs = blockReferences(m.blocks, layout)
+        const reference = { elev: blockRefs.common ?? m.terrainResult.refElev, source: 'x' }
+        const blocks = m.terrainResult.blocks3
+        const view3d = activeRoute({
+          missionMode: 'area',
+          planOk: m.planOk,
+          terrainResult: m.terrainResult,
+          reference,
+          blockRefs,
+          blocks: m.blocks,
+          altitude: 50,
+        })
+        const legs = transitLegs({
+          view3d,
+          perBlock: true,
+          blocks,
+          baseLayout: layout,
+          bases: marked,
+          blockRefs,
+        })
+        expect(legs).toHaveLength(bases.length ? blocks.length : 1)
+        expect(distanceM(legs[0].basePoint, P(AT))).toBeLessThan(0.1)
+        expect(legs[0].refElev).toBeCloseTo(ground, 1)
+        expect(legs[0].waypoints[0][2]).toBeCloseTo(blocks[0].waypoints[0][2], 6)
+        const at = flightBasePoint({ blocks, layout, basePoint: marked[0]?.point ?? null })
+        expect(distanceM(at(0), P(AT))).toBeLessThan(0.1)
+        expect(at(1)).toEqual(marked[0]?.point ?? null)
+        const jobs = viewshedJobs({
+          blocks: m.blocks,
+          layout,
+          bases: marked,
+          altitudeM: 50,
+          terrainFollow: true,
+        })
+        expect(jobs.map((j) => j.blockId)).toEqual(
+          bases.length ? m.blocks.slice(1).map((b) => b.id) : [],
+        )
+      }
+    }
+  })
+  test('tem a sua ficha, a sua pasta e o primeiro lugar do dia', () => {
+    const { m, layout, bases, zones } = fly({ cal: FAR, bases: NEAR, relief: true })
+    const files = flightFiles({
+      baseName: 'm',
+      blockIds: m.blocks.map((b) => b.id),
+      layout,
+    })
+    expect(files[0].file).toBe('m_CAL-1-cal.kmz')
+    expect(selectFlights(files, { kind: 'base', baseId: 'b0' })).toHaveLength(m.blocks.length - 1)
+    expect(flightFolder(files[0])).toBe('calibracao')
+    expect(flightFolder(files[1])).toBe('base-A')
+    const sheets = baseFieldSheets({
+      rows: summarizeBases({ bases, zones, layout }),
+      layout,
+      blocks: m.blocks,
+      files,
+      vlosM: 500,
+    })
+    expect(sheets.map((s) => s.label)).toEqual(['CAL', 'A'])
+    expect(sheets[0]).toMatchObject({ calibration: true, radiusM: null, reduced: false })
+    expect(distanceM(sheets[0].point, P(FAR))).toBeLessThan(0.1)
+    expect(sheets[0].flights.map((f) => f.flightLabel)).toEqual(['CAL-1'])
+    expect(sheets[1].flights).toHaveLength(m.blocks.length - 1)
+    const day = dayFlights(sheets, layout, m.blocks)
+    expect(day.map((f) => f.order)).toEqual(m.blocks.map((_, i) => i + 1))
+    expect(day[0].base.calibration).toBe(true)
+    // os KML por base: o voo na sua pasta, com o ponto de onde descola
+    const { entries } = blocksKmlByBase({
+      missionName: 'm',
+      blocks: m.blocks,
+      layout,
+      sheets,
+      files,
+    })
+    const paths = entries.map((e) => e.path)
+    expect(paths.some((p) => p.startsWith('sem-base/'))).toBe(false)
+    expect(paths.filter((p) => p.startsWith('calibracao/'))).toHaveLength(2)
+    const kml = buildBasesKML({ name: 'm', sheets, blocks: m.blocks, layout, files })
+    expect(kml).toContain('Ponto de calibração')
+    expect(kml).not.toContain('Base CAL')
+  })
+  test('com a figura e linhas no mesmo voo, vale a regra da base', () => {
+    const { m, layout } = fly({ cal: [300, 100], bases: NEAR, relief: true })
+    expect(m.blocks[0].calibration).toBe(true)
+    expect(layout.byBlock[1]).toMatchObject({ baseId: 'b0', flightLabel: 'A-1' })
+    expect(layout.byBlock[1].refElev).toBe(layout.bases[0].zone.refElev)
+    expect(layout.byBlock[1].takeoff).toBeUndefined()
   })
 })
 

@@ -1,5 +1,6 @@
 // Relatório da missão: os voos, por base quando as há, e as fichas das bases.
 import { rangeText } from '../../i18n/format.js'
+import { placeBadge, placeName } from '../../i18n/places.js'
 import { dayFlightsText } from '../../i18n/sets.js'
 import BaseFieldSheets, { viewCaveatText, viewTerrainText } from '../BaseFieldSheets.jsx'
 import { fmtClock, fmtTime } from '../StatsPanel.jsx'
@@ -164,6 +165,8 @@ export default function FlightsCard({
   const baseCells = (sh, span) => {
     const zone = sh.noTerrain ? (
       <span className="block text-amber-300">{t('bases.zoneNoTerrain')}</span>
+    ) : sh.calibration ? (
+      <span className="block">{t('bases.calZone')}</span>
     ) : sh.reduced ? (
       <>
         {/* «40 m, reduzida» numa linha (no papel parte, se faltar largura) */}
@@ -196,11 +199,9 @@ export default function FlightsCard({
           data-base-label={sh.label}
         >
           <span className="flex min-w-0 items-center gap-2.5">
-            <BaseDot label={sh.label} color={sh.color} />
+            <BaseDot label={placeBadge(sh)} color={sh.color} />
             <span className="min-w-0">
-              <span className="block text-[13.5px] font-semibold">
-                {t('bases.label', { label: sh.label })}
-              </span>
+              <span className="block text-[13.5px] font-semibold">{placeName(t, sh)}</span>
               {sh.links ? (
                 <a
                   href={sh.links.https}
@@ -571,10 +572,22 @@ export default function FlightsCard({
               onClick={() => setSheetsOpen((v) => !v)}
             >
               {sheets.length === 1
-                ? L(sheetsOpen ? UI.sheetsHideOne : UI.sheetsShowOne, {
-                    label: sheets[0].label,
-                  })
-                : L(sheetsOpen ? UI.sheetsHide : UI.sheetsShow, { n: sheets.length })}
+                ? L(
+                    sheetsOpen
+                      ? UI.sheetsHideOne
+                      : sheets[0].calibration
+                        ? UI.sheetsShowCal
+                        : UI.sheetsShowOne,
+                    { label: sheets[0].label },
+                  )
+                : L(
+                    sheetsOpen
+                      ? UI.sheetsHide
+                      : sheets.some((s) => s.calibration)
+                        ? UI.sheetsShowWithCal
+                        : UI.sheetsShow,
+                    { n: sheets.length },
+                  )}
             </Button>
             <span className="text-xs text-slate-400">{L(UI.sheetsHint)}</span>
           </div>

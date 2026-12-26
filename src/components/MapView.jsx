@@ -92,7 +92,7 @@ export default function MapView({
   // por cima do contorno da área
   bufferOn = true,
   // a operação do dia aberta (useDayOperation): o voo em foco ({blockIds,
-  // baseId, label, key}: o contorno do bloco, o anel na base e o rótulo;
+  // point, label, key}: o contorno do bloco, o anel onde descola e o rótulo;
   // `key` muda em «Ver no mapa», que o enquadra) e os blocos dos voos feitos
   day = null,
 }) {
@@ -371,8 +371,8 @@ export default function MapView({
   const dayFocus = day?.focus ?? null
   const dayDone = day?.done ?? null
   useEffect(
-    () => drawDay({ layersRef, blocks, dayDone, dayFocus, bases, mapRef }),
-    [dayFocus, dayDone, blocks, bases],
+    () => drawDay({ layersRef, blocks, dayDone, dayFocus, mapRef }),
+    [dayFocus, dayDone, blocks],
   )
   const dayKey = dayFocus?.key ?? 0
   useEffect(() => {
@@ -380,8 +380,7 @@ export default function MapView({
     if (!map || !dayKey || !dayFocus) return
     const byId = new Map((blocks ?? []).map((b) => [b.id, b]))
     const pts = (dayFocus.blockIds ?? []).flatMap((id) => blockRing(byId.get(id)))
-    const base = (bases ?? []).find((b) => b.id === dayFocus.baseId)
-    if (base?.point) pts.push(base.point)
+    if (dayFocus.point) pts.push(dayFocus.point)
     if (pts.length === 0) return
     const rect = (r) => r?.current?.getBoundingClientRect() ?? null
     const padding = fitPadding(containerRef.current.getBoundingClientRect(), {

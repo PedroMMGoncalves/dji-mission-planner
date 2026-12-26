@@ -104,6 +104,10 @@ export const UI = {
     'Ficha de campo da base {l}, {v}: zona {z} m, RTH {r} m, {m} min. Abre a folha para imprimir.',
     'Field sheet of base {l}, {v}: zone {z} m, RTH {r} m, {m} min. Opens the sheet to print.',
   ),
+  sheetCardCal: bi(
+    'Ficha de campo do ponto de calibração, {v}: RTH {r} m, {m} min. Abre a folha para imprimir.',
+    'Field sheet of the calibration point, {v}: RTH {r} m, {m} min. Opens the sheet to print.',
+  ),
   cardFlight: bi('voo {v}', 'flight {v}'),
   cardFlights: bi('voos {v}', 'flights {v}'),
   zonesReduced: bi(

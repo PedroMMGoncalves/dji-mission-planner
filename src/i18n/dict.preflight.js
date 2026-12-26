@@ -499,12 +499,12 @@ export default {
     en: 'The calibration flight point is far from the lines: the figure does not fit within visual range (or the battery) together with them and is flown as a flight of its own, the first one. To save that flight, pick a point closer to the lines.',
   },
   'preflight.mag-cal-stand': {
-    pt: 'Voo de calibração: fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
-    en: 'Calibration flight: stand at the calibration point; the figure ({r} m radius) can be seen from there.',
+    pt: 'Voo de calibração: descole e fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
+    en: 'Calibration flight: take off and stay at the calibration point; the figure ({r} m radius) can be seen from there.',
   },
-  'preflight.mag-cal-stand-base': {
-    pt: 'Voo de calibração: fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá. A aeronave descola na zona da base {base}, de onde contam as alturas do ficheiro.',
-    en: 'Calibration flight: stand at the calibration point; the figure ({r} m radius) can be seen from there. The aircraft takes off in the zone of base {base}, which the heights in the file refer to.',
+  'preflight.mag-cal-no-terrain': {
+    pt: 'O ponto de calibração está fora do relevo carregado: as alturas do voo {flight}, que descola de lá, não têm cota de referência conhecida (assumiu-se a mínima debaixo da figura). Mude o ponto ou carregue relevo que o cubra.',
+    en: 'The calibration point is outside the loaded elevation data: flight {flight}, which takes off there, has no known reference elevation for its heights (the lowest point under the figure was assumed). Move the point or load terrain that covers it.',
   },
   'preflight.mag-cal-vlos': {
     pt: 'Voo de calibração: a figura tem {r} m de raio e não se vê inteira, nem do ponto de calibração, com {vlos} m de alcance visual. Reduza o lado dos quadrados (gaveta do cartão 3, «Medidas da calibração»).',

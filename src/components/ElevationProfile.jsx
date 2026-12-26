@@ -70,6 +70,7 @@ const TXT = {
   refAreaMin: bi('mínima da área', 'lowest of the area'),
   refBases: bi('a mais baixa das zonas das bases', 'lowest of the base zones'),
   refZone: bi('zona da base', 'base zone'),
+  refCalibration: bi('ponto de calibração', 'calibration point'),
   length: bi('Percurso', 'Route length'),
   lengthNote: bi(
     'só o que se voa, sem as passagens entre voos',
@@ -340,13 +341,15 @@ export default function ElevationProfile({
     ? null
     : shownRef.source === 'zone'
       ? `${L(TXT.refZone)} ${shownRef.base ?? ''}`.trim()
-      : L(
-          shownRef.source === 'base'
-            ? TXT.refBase
-            : shownRef.source === 'bases'
-              ? TXT.refBases
-              : TXT.refAreaMin,
-        )
+      : shownRef.source === 'calibration'
+        ? L(TXT.refCalibration)
+        : L(
+            shownRef.source === 'base'
+              ? TXT.refBase
+              : shownRef.source === 'bases'
+                ? TXT.refBases
+                : TXT.refAreaMin,
+          )
   // o rótulo do valor da folga, junto do traço (à esquerda dele na ponta direita)
   const worstX = p.worst ? X(p.worst.d) : 0
   const labelLeft = worstX > PAD.left + PW * 0.82

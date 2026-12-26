@@ -247,15 +247,17 @@ export function noFlyInput(
 }
 
 /**
- * O ponto da base de cada voo da área: a do bloco, senão a de referência.
+ * De onde descola cada voo da área: da base do bloco, senão da de referência; o voo
+ * só com a figura de calibração, do ponto dela.
  * @param {{blocks: any[]|null, layout: any, basePoint: number[]|null}} o
  * @returns {(flight: number) => number[]|null}
  */
 export function flightBasePoint({ blocks, layout, basePoint }) {
   const own = blocks?.filter((b) => b.waypoints?.length > 0)
   return (k) => {
-    const baseId = own?.[k] ? layout?.byBlock?.[own[k].id]?.baseId : null
+    const info = own?.[k] ? layout?.byBlock?.[own[k].id] : null
+    const baseId = info?.baseId
     const point = baseId != null ? layout?.bases?.find((s) => s.id === baseId)?.point : null
-    return point ?? basePoint ?? null
+    return info?.takeoff ?? point ?? basePoint ?? null
   }
 }

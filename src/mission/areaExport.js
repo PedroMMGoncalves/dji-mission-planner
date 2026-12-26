@@ -253,6 +253,7 @@ function buildAreaExportBase({
       flightLabel: f.flightLabel,
       baseId: f.baseId,
       baseLabel: f.baseLabel,
+      ...(f.calibrationOnly ? { calibrationOnly: true } : {}),
     }))
   }
 

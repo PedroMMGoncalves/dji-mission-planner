@@ -64,12 +64,14 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
     const doneIds = flights.filter((f) => done.has(f.label)).map((f) => f.blockId)
     if (!focus) return { focus: null, done: doneIds }
     const vars = { base: focus.base.label, flight: focus.label }
-    const text = focus === next ? t('day.mapNext', vars) : t('day.mapFlight', vars)
+    const cal = focus.base.calibration ? 'Cal' : ''
+    const text = t(`day.${focus === next ? 'mapNext' : 'mapFlight'}${cal}`, vars)
     return {
       done: doneIds,
       focus: {
         blockIds: [focus.blockId],
-        baseId: focus.base.id,
+        // o anel no sítio de onde descola: a base, ou o ponto de calibração
+        point: focus.base.point,
         label: done.has(focus.label) ? t('day.mapDone', { text }) : text,
         // só «Ver no mapa» enquadra; o seguinte por omissão fica onde está
         key: shown.blockId == null ? 0 : shown.key,
