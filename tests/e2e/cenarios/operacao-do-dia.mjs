@@ -3,6 +3,8 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure } from '../apoio/painel.mjs'
+import { gravarProjecto, savedProject } from '../apoio/projecto.mjs'
+import { comDisposicao } from '../../lib/disposicao.mjs'
 
 // A operação do dia: com a área dividida em voos e as bases marcadas, o
 // botão «Operação do dia», por baixo das métricas, abre à direita do mapa o
@@ -208,20 +210,17 @@ scenario('operacao-do-dia', async () => {
   // rótulo passa a outro, que fica por fazer, e o painel avisa; um registo
   // antigo, só com o rótulo, não conta até se confirmar
   const reabrir = async (celulas, semBloco) => {
-    await page.evaluate(
-      ([off, k, limpa]) => {
-        const p = JSON.parse(localStorage.getItem(k))
-        localStorage.setItem(k, JSON.stringify({ ...p, disabledTiles: off }))
-        if (!limpa) return
-        for (const c of Object.keys(localStorage)) {
-          if (!c.startsWith('dji-mission-planner:checklist')) continue
-          const g = JSON.parse(localStorage.getItem(c))
-          for (const l of g.voos ?? []) delete l.bloco
-          localStorage.setItem(c, JSON.stringify(g))
-        }
-      },
-      [celulas, 'dji-mission-planner:project:v1', semBloco],
-    )
+    const p = await savedProject(page)
+    await gravarProjecto(page, comDisposicao({ ...p, disabledTiles: celulas }))
+    await page.evaluate((limpa) => {
+      if (!limpa) return
+      for (const c of Object.keys(localStorage)) {
+        if (!c.startsWith('dji-mission-planner:checklist')) continue
+        const g = JSON.parse(localStorage.getItem(c))
+        for (const l of g.voos ?? []) delete l.bloco
+        localStorage.setItem(c, JSON.stringify(g))
+      }
+    }, semBloco)
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
     await abre.waitFor({ timeout: 20000 })

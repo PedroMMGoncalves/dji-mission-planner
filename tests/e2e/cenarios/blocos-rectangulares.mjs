@@ -8,12 +8,12 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { exportKmz } from '../apoio/exportar.mjs'
 import { exportReady } from '../apoio/pagina.mjs'
-import { abrirNoPainel, closeDrawer, configure, openDrawer, undo } from '../apoio/painel.mjs'
+import { abrirNoPainel, closeDrawer, configure, openDrawer } from '../apoio/painel.mjs'
 import { BASE_A, comProjecto, savedProject } from '../apoio/projecto.mjs'
 
 // Blocos rectangulares por bateria (#174): uma missão nova divide-se com eles;
-// um projecto gravado com quadrados mantém-nos, com as células desligadas e as
-// bases, até se carregar no botão, e o Ctrl+Z volta atrás.
+// um projecto gravado com quadrados abre com eles também, e o cartão da missão
+// diz que as células desligadas e as bases de então não passaram (#222).
 scenario('blocos-rectangulares-bateria', async () => {
   const M300 = { drone: { aircraftId: 'M300RTK', payloadId: 'P1' } }
   const { page, errors } = await comProjecto({ area: fx.rect }, M300)
@@ -35,8 +35,7 @@ scenario('blocos-rectangulares-bateria', async () => {
     'blocos: uma missão nova divide-se em blocos rectangulares, com as medidas dentro do tecto',
     (await savedProject(page)).split.mosaic === 3 &&
       Boolean(lados) &&
-      lados.slice(1).every((m) => m === undefined || Number(m) <= 1000) &&
-      (await page.getByTestId('blocks-older').count()) === 0,
+      lados.slice(1).every((m) => m === undefined || Number(m) <= 1000),
     await texto(),
   )
   // o motor sem interface (ferramentas, testes unitários) dá os mesmos blocos
@@ -71,57 +70,22 @@ scenario('blocos-rectangulares-bateria', async () => {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
   await abrirNoPainel(page, 'divisao')
-  await espera('quadrados')
-  await page.waitForTimeout(1200)
-  const antigos = await voos()
-  const estado = async () => {
-    const p = await savedProject(page)
-    return JSON.stringify([p.split.mosaic, p.disabledTiles, p.blockBase])
-  }
-  const gravado = await estado()
-  check(
-    'blocos: um projecto gravado mantém os quadrados, as células desligadas e as bases, e di-lo',
-    gravado ===
-      JSON.stringify([2, [0, 1, 2, 3], { 7: 'imp-a', 8: 'imp-a', 9: 'imp-a', 10: 'imp-a' }]) &&
-      /mantém os quadrados/.test(await page.getByTestId('blocks-older').innerText()),
-    `${gravado}: ${antigos} voos`,
-  )
-  await page.screenshot({ path: join(OUT, 'blocos-antigos.png') })
-  await page.setViewportSize({ width: 1024, height: 768 })
-  await page.getByTestId('blocks-update').scrollIntoViewIfNeeded()
-  await page.waitForTimeout(600)
-  await page.screenshot({ path: join(OUT, 'blocos-antigos-1024.png') })
-  await page.setViewportSize({ width: 1500, height: 950 })
-
-  await page.getByTestId('blocks-update').click()
   await espera('rectangulares')
   await page.waitForTimeout(1200)
-  const refeito = await savedProject(page)
+  const aberto = await savedProject(page)
   check(
-    'blocos: refazer passa as células desligadas e as bases para os blocos novos',
-    refeito.split.mosaic === 3 &&
-      (await voos()) < novos &&
-      refeito.blockBaseLayout.cells.length === 4 &&
-      (await page.getByTestId('blocks-older').count()) === 0,
-    await estado(),
+    'blocos: um projecto gravado com quadrados abre com os de agora, sem as escolhas, e di-lo',
+    aberto.split.mosaic === 3 &&
+      aberto.disabledTiles.length === 0 &&
+      Object.keys(aberto.blockBase ?? {}).length === 0 &&
+      aberto.divisionNote === 'dropped' &&
+      (await page.getByTestId('project-division-note').count()) === 1,
+    JSON.stringify([aberto.split.mosaic, aberto.disabledTiles, aberto.blockBase]),
   )
-  await undo(page)
-  await espera('quadrados')
-  await page.waitForTimeout(1200)
-  check(
-    'blocos: o Ctrl+Z repõe os quadrados, as células desligadas e as bases',
-    (await estado()) === gravado && (await page.getByTestId('blocks-older').isVisible()),
-    await estado(),
-  )
-
-  // sem células desligadas, os blocos novos são menos, e saem no ZIP
-  await page.getByTestId('blocks-update').click()
-  await espera('rectangulares')
   await openDrawer(page, 'divisao')
   const paralelos = (await page.getByTestId('drawer-divisao').innerText()).includes(
     'Blocos paralelos às faixas',
   )
-  await page.getByRole('button', { name: /^Reactivar todas$/ }).click()
   await closeDrawer(page)
   await page.waitForTimeout(1200)
   await abrirNoPainel(page, 'divisao')
@@ -132,9 +96,9 @@ scenario('blocos-rectangulares-bateria', async () => {
   )
   const kmz = Object.keys(zip.files).filter((f) => f.endsWith('.kmz')).length
   check(
-    'blocos: menos voos do que os quadrados, e um KMZ por bloco',
-    paralelos && depois === novos && depois < antigos + 4 && kmz === depois,
-    `${depois} voos (${kmz} KMZ) para ${antigos + 4} quadrados`,
+    'blocos: os mesmos voos da missão nova, e um KMZ por bloco',
+    paralelos && depois === novos && kmz === depois,
+    `${depois} voos (${kmz} KMZ), ${novos} na missão nova`,
   )
   check('blocos: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()

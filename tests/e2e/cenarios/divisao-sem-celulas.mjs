@@ -15,7 +15,8 @@ scenario('divisao-sem-celulas', async () => {
     {
       split: { mode: 'tiles', tileSize: 1000, tileOrientationAuto: true, mosaic: 3 },
       bases: [BASE_A],
-      disabledTiles: [0, 1, 2, 3],
+      // as 18 células em que esta área se divide
+      disabledTiles: Array.from({ length: 18 }, (_, i) => i),
     },
   )
   const pastilha = page.getByTestId('preflight-pill')
@@ -40,7 +41,7 @@ scenario('divisao-sem-celulas', async () => {
     (await item('cells-all-off').count()) === 0 &&
       (await savedProject(page)) !== null &&
       // quadrados de 1000 m não cabem nos 500 m de alcance visual do M3E: o
-      // lado baixa e saem 18 células, todas activas (eram 4 de 1000 m)
+      // lado baixa e saem 18 células, todas activas
       (await page.getByTestId('block-row').count()) === 18,
     `${await page.getByTestId('block-row').count()} voos`,
   )
