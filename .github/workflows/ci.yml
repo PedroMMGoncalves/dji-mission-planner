@@ -66,11 +66,15 @@ jobs:
   # interface, liga modos, exporta o KMZ e mede o ficheiro (folga ao solo em
   # toda a rota, grupos de disparo, blocos). É a única rede que apanha
   # defeitos na ligação entre painel, estado e exportação.
-  e2e:
-    name: E2E (Chromium)
+  e2e-partes:
+    name: E2E parte ${{ matrix.parte }}/4
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -84,3 +88,19 @@ jobs:
       # capturas de uma falha; o registo diz que verificacao falhou e porque,
       # e as capturas obtem-se a correr os E2E localmente (tests/e2e/out/)
       - run: npm run test:e2e
+        env:
+          E2E_SHARD: ${{ matrix.parte }}/4
+          E2E_WORKERS: '1'
+
+  # O nome e o da verificacao obrigatoria do main. Corre sempre: um trabalho
+  # saltado contava como aprovado.
+  e2e:
+    name: E2E (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: e2e-partes
+    if: always()
+    steps:
+      - run: test "$RESULTADO" = success
+        env:
+          RESULTADO: ${{ needs.e2e-partes.result }}
