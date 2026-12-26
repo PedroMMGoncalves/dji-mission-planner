@@ -400,8 +400,9 @@ export function useAreaGeometry({
 
   /**
    * Uma configuração aplicada de uma vez (um modelo de missão, #163): muda os
-   * campos da divisão em `patch` e fica um só passo do histórico, que repõe a
-   * divisão inteira e chama `undoRest` para o que o App guarda. As células
+   * campos da divisão em `patch` e fica um só passo do histórico, que repõe
+   * esses campos (os outros, como a margem às zonas e a folga por voo, ficam
+   * como estiverem) e chama `undoRest` para o que o App guarda. As células
    * desactivadas passam para o mosaico novo por sobreposição, como em
    * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
    * Com `patch` null (um modelo da Face, da Órbita, do Corredor ou do
@@ -412,9 +413,10 @@ export function useAreaGeometry({
       pushHistory()
       const token = {}
       const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+      const before = Object.fromEntries(Object.keys(patch ?? {}).map((k) => [k, split[k]]))
       top.settings = token
       top.undoMission = () => {
-        if (patch) setSplit(split)
+        if (patch) setSplit((s) => ({ ...s, ...before }))
         undoRest()
       }
       if (patch) setSplit((s) => ({ ...s, ...patch }))

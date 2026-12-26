@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (desfazer um modelo, minutos do quadrado e relevo que falha)
+
+- **Desfazer um modelo de missão na Área ou na Geofísica repõe só os campos da
+  divisão que ele mudou.** A margem às zonas a não sobrevoar, a folga por voo e
+  a orientação dos quadrados, mudadas depois de o aplicar, voltavam ao valor de
+  antes sem aviso: a margem podia encolher de 45 para 10 m.
+
 ### Adicionado (matriz de missões)
 
 - **A matriz de missões passa para o repositório** (`tools/matriz-missoes/`):
