@@ -189,7 +189,8 @@ describe('propriedade: nenhum voo de mosaico ou «bateria» passa do alcance', (
                 expect(areaOf(m) / (ringM2 - holesM2), k).toBeCloseTo(1, 2)
               }
       },
-      120000,
+      // com a cobertura, no CI, o do magnetómetro leva 90 a 130 s
+      300000,
     )
 })
 
