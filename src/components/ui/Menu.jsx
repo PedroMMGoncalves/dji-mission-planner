@@ -62,6 +62,7 @@ export function useMenu({ onOpen } = {}) {
  *   (role menuitemradio, aria-checked): a marcada é a que está em uso
  * @property {boolean} [divider] um traço por cima do item (role separator), a
  *   separar o grupo dele do anterior; as setas passam por cima
+ * @property {boolean} [danger] apaga trabalho: o nome a vermelho, como o botão `danger`
  * @property {() => void} onSelect
  */
 
@@ -164,7 +165,7 @@ export function Menu({
           >
             {it.icon}
             <span className="min-w-0">
-              <span className="block">{it.label}</span>
+              <span className={`block ${it.danger ? 'text-red-300' : ''}`}>{it.label}</span>
               {it.description && (
                 <span className="mt-0.5 block text-xs font-normal leading-snug text-slate-400">
                   {it.description}

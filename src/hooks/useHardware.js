@@ -31,6 +31,13 @@ import { resolveSensor } from '../utils/geo.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { FOV_LIMITS_DEG } from '../mission/limits/params.js'
 
+/** Sem bateria escolhida para a missão: vale a da Configuração. */
+export const NO_MISSION_BATTERY = Object.freeze({
+  aircraftId: /** @type {string|null} */ (null),
+  batteryId: /** @type {string|null} */ (null),
+  usefulMin: /** @type {number|null} */ (null),
+})
+
 export function useHardware({ t }) {
   // seleção de hardware: aeronave + payload (T1.1)
   const [drone, setDroneState] = useState(
@@ -73,11 +80,7 @@ export function useHardware({ t }) {
   )
   // bateria da missão: tipo e tempo útil acertado para o dia (null = o da
   // bateria); só vale para a aeronave em que foi escolhida
-  const [missionBattery, setMissionBattery] = useState(() => ({
-    aircraftId: null,
-    batteryId: null,
-    usefulMin: null,
-  }))
+  const [missionBattery, setMissionBattery] = useState(NO_MISSION_BATTERY)
 
   const aircraftRef = useRef(null)
   const aircraft = AIRCRAFT[drone.aircraftId]

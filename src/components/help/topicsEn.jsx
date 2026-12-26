@@ -549,13 +549,24 @@ export function topicsEn({ onShowDisclaimer, t }) {
           id: 'projecto',
           title: 'Saving the project',
           body: (
-            <p>
-              The project auto-saves in the browser; use “Save/Open project” to archive it as a
-              file. They are in card 1 and in the <strong>project menu</strong>, the mission name in
-              the header, with “Rename”; next to the name, “saved”, or “not saved” when the browser
-              refuses the automatic save. A file that does not open says why in card 1 and, when
-              opened from the project menu, also below the header.
-            </p>
+            <>
+              <p>
+                The project auto-saves in the browser; use “Save/Open project” to archive it as a
+                file. They are in card 1 and in the <strong>project menu</strong>, the mission name
+                in the header, with “Rename”; next to the name, “saved”, or “not saved” when the
+                browser refuses the automatic save. A file that does not open says why in card 1
+                and, when opened from the project menu, also below the header.
+              </p>
+              <p>
+                <strong>Reset everything</strong>, in the same two places, starts over: the name,
+                the aircraft and sensor, the area, the GCPs, the bases, the parameters, the other
+                modes, the terrain, the flight log and the checklist of the mission go back to the
+                start. Settings, mission templates and the language stay. It asks first; “Undo”,
+                below the header, or <Kbd>Ctrl+Z</Kbd> bring everything back, as long as you do not
+                open another project or close or reload the page. “Clear area”, in card 2, only
+                deletes the area.
+              </p>
+            </>
           ),
         },
       ],

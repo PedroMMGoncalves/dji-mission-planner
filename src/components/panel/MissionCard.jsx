@@ -13,6 +13,7 @@ import { versionBefore } from '../../mission/project.js'
 import { errorText } from '../../utils/appError.js'
 import { droneForAircraft, payloadPositionOptions } from '../AircraftPicker.jsx'
 import { SelectChevron, selectInput } from '../Cards.jsx'
+import { IconReset } from '../Icons.jsx'
 import MissionTemplates from '../MissionTemplates.jsx'
 import NumberInput from '../NumberInput.jsx'
 import { Button, buttonClass } from '../ui/Button.jsx'
@@ -56,6 +57,7 @@ const shown = (v) => (typeof v === 'string' ? `«${v}»` : JSON.stringify(v)).sl
  *   onProjectExport: (...args: any[]) => any,
  *   projectFileRef: any,
  *   onProjectImport: (...args: any[]) => any,
+ *   onProjectReset: () => void,
  *   choicesNote: any,
  *   onDismissChoicesNote: (...args: any[]) => any,
  *   divisionNote: 'dropped'|'redone'|null,
@@ -95,6 +97,7 @@ export default function MissionCard({
   onProjectExport,
   projectFileRef,
   onProjectImport,
+  onProjectReset,
   choicesNote,
   onDismissChoicesNote,
   divisionNote,
@@ -176,6 +179,18 @@ export default function MissionCard({
               e.target.value = ''
             }}
           />
+          {/* o mesmo do menu do projecto, no cabeçalho: pergunta antes */}
+          <Button
+            variant="danger"
+            size="sm"
+            className="col-span-2 -ml-2.5 justify-self-start"
+            icon={<IconReset />}
+            onClick={onProjectReset}
+            title={t('reset.openHint')}
+            data-testid="project-reset"
+          >
+            {t('reset.open')}
+          </Button>
         </div>
       </Help>
       {choicesNote && (

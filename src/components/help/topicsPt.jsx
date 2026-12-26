@@ -557,13 +557,24 @@ export function topicsPt({ onShowDisclaimer, t }) {
           id: 'projecto',
           title: 'Guardar o projecto',
           body: (
-            <p>
-              O projecto grava-se automaticamente no browser; use «Guardar/Abrir projecto» para
-              arquivar em ficheiro. Estão no cartão 1 e no <strong>menu do projecto</strong>, o nome
-              da missão no cabeçalho, com «Mudar o nome»; ao lado do nome, «gravado», ou «não
-              gravado» quando o browser recusa a gravação automática. Um ficheiro que não abre diz
-              porquê no cartão 1 e, aberto pelo menu do projecto, também por baixo do cabeçalho.
-            </p>
+            <>
+              <p>
+                O projecto grava-se automaticamente no browser; use «Guardar/Abrir projecto» para
+                arquivar em ficheiro. Estão no cartão 1 e no <strong>menu do projecto</strong>, o
+                nome da missão no cabeçalho, com «Mudar o nome»; ao lado do nome, «gravado», ou «não
+                gravado» quando o browser recusa a gravação automática. Um ficheiro que não abre diz
+                porquê no cartão 1 e, aberto pelo menu do projecto, também por baixo do cabeçalho.
+              </p>
+              <p>
+                <strong>Repor tudo</strong>, nos mesmos dois sítios, recomeça do zero: o nome, a
+                aeronave e o sensor, a área, os GCP, as bases, os parâmetros, os outros modos, o
+                relevo, o registo de voos e a checklist da missão voltam ao início. Ficam a
+                Configuração, os modelos de missão e a língua. Pergunta antes; «Desfazer», por baixo
+                do cabeçalho, ou <Kbd>Ctrl+Z</Kbd> trazem tudo de volta, enquanto não se abrir outro
+                projecto nem se fechar ou recarregar a página. «Limpar área», no cartão 2, apaga só
+                a área.
+              </p>
+            </>
           ),
         },
       ],

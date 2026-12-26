@@ -62,6 +62,8 @@ export default function MapPane({
   dayOpener = null,
   // o centro da rota do separador, para a janela de sol; null sem rota
   sunAt = null,
+  // muda quando o projecto se repõe: os primeiros passos recomeçam
+  projectEpoch = 0,
 }) {
   const { sensor, payload } = hw
   const { bases, selectedBaseId } = basesState
@@ -194,7 +196,7 @@ export default function MapPane({
   )
   // os primeiros passos, até exportar (#162): o que está feito lê-se da missão
   // em todos os modos (#167)
-  const guideUi = useGuide()
+  const guideUi = useGuide(projectEpoch)
   const { compact: guideCompact, ...guide } = useMissionGuide({
     ui: guideUi,
     missionMode,

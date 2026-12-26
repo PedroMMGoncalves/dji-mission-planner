@@ -28,8 +28,10 @@ import {
   IconHelp,
   IconPencil,
   IconReport,
+  IconReset,
 } from './Icons.jsx'
 import { useMedia } from './MapOverlay.jsx'
+import { ResetNotice } from './ResetDialog.jsx'
 import { PreflightList, PreflightPill } from './PreflightBar.jsx'
 import { APP_BUILD } from '../mission/project.js'
 import { buttonClass } from './ui/Button.jsx'
@@ -176,9 +178,10 @@ function moreExports({
 /**
  * O botão do projecto e o seu menu. «Mudar o nome» troca o botão por um
  * campo (Enter ou sair do campo grava, Esc desiste); guardar e abrir são os
- * do cartão 1 (useProject), com um campo de ficheiro próprio.
+ * do cartão 1 (useProject), com um campo de ficheiro próprio; «Repor tudo»,
+ * no fim e à parte, pergunta antes (ResetDialog).
  */
-function ProjectButton({ missionName, setMissionName, session, onOpen, compact = false }) {
+function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, compact = false }) {
   const t = useT()
   const menu = useMenu({ onOpen })
   const fileRef = useRef(/** @type {HTMLInputElement|null} */ (null))
@@ -233,6 +236,7 @@ function ProjectButton({ missionName, setMissionName, session, onOpen, compact =
         <button
           type="button"
           {...menu.triggerProps}
+          id="project-button"
           aria-controls={menu.open ? 'project-menu' : undefined}
           aria-label={
             pending
@@ -290,6 +294,16 @@ function ProjectButton({ missionName, setMissionName, session, onOpen, compact =
             description: t('cp.mission.openTitle'),
             icon: menuIcon(IconFolder),
             onSelect: () => fileRef.current?.click(),
+          },
+          {
+            key: 'reset',
+            label: t('reset.open'),
+            description: t('reset.openHint'),
+            icon: <IconReset className="mt-0.5 h-4 w-4 flex-none text-red-300" />,
+            onSelect: onReset,
+            divider: true,
+            danger: true,
+            testId: 'header-reset',
           },
         ]}
       />
@@ -430,6 +444,9 @@ export default function AppHeader({
   circular,
   baseActions,
   session,
+  // «Repor tudo»: a pergunta, e o aviso com «Desfazer» (useProjectReset)
+  reset,
+  onReset,
   missionName,
   setMissionName,
   overlayOpen = false,
@@ -539,6 +556,7 @@ export default function AppHeader({
           missionName={missionName}
           setMissionName={setMissionName}
           session={session}
+          onReset={onReset}
           onOpen={closePreflight}
           compact={compact}
         />
@@ -679,6 +697,18 @@ export default function AppHeader({
           </button>
         </div>
       )}
+      <ResetNotice
+        shown={reset.notice}
+        // o aviso desaparece com o botão: o foco passa para o do projecto
+        onUndo={() => {
+          reset.undo()
+          document.getElementById('project-button')?.focus()
+        }}
+        onClose={() => {
+          reset.dismiss()
+          document.getElementById('project-button')?.focus()
+        }}
+      />
       {/* o projecto que o menu do projecto não abriu: o erro fica também
           aqui, porque fora do separador Área o do cartão 1 não se vê */}
       {session.projectAlert && session.projectError && (

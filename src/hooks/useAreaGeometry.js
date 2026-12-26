@@ -412,6 +412,12 @@ export function useAreaGeometry({
   )
 
   const undoEdit = useCallback(() => {
+    // o projecto inteiro reposto: desfazer traz tudo, e o histórico de antes
+    const whole = editHistoryRef.current[editHistoryRef.current.length - 1]?.undoAll
+    if (whole) {
+      whole()
+      return
+    }
     const prev = editHistoryRef.current.pop()
     if (!prev) return
     const next = editHistoryRef.current[editHistoryRef.current.length - 1]
@@ -855,6 +861,53 @@ export function useAreaGeometry({
     [setMode, setDraftVertices],
   )
 
+  /**
+   * A geometria inteira tal como está, com o histórico e o ficheiro por
+   * resolver, antes de «Repor tudo» (useProjectReset); restoreGeometry repõe-na.
+   */
+  const captureGeometry = () => ({
+    split,
+    anchor,
+    ring,
+    holes,
+    gridCells,
+    areaOrigin,
+    tileSel,
+    pendingLegacy,
+    importParts,
+    importState,
+    importError,
+    importWarning,
+    settingsStep,
+    stack: editHistoryRef.current,
+  })
+  const restoreGeometry = useCallback((g) => {
+    setSplit(g.split)
+    setAnchor(g.anchor)
+    setRing(g.ring)
+    setHoles(g.holes)
+    setGridCells(g.gridCells)
+    setAreaOrigin(g.areaOrigin)
+    setTileSel(g.tileSel)
+    setPendingLegacy(g.pendingLegacy)
+    setImportParts(g.importParts)
+    setImportState(g.importState)
+    setImportError(g.importError)
+    setImportWarning(g.importWarning)
+    setSettingsStep(g.settingsStep)
+    editHistoryRef.current = g.stack
+  }, [])
+  /**
+   * O histórico recomeça num só passo, que o Ctrl+Z desfaz com `undoAll`
+   * (useProjectReset). Devolve a marca do passo (settingsStep).
+   */
+  const startHistoryWith = useCallback((undoAll) => {
+    const token = {}
+    editHistoryRef.current = [{ settings: token, undoAll }]
+    setSettingsStep({ token, top: true })
+    return token
+  }, [])
+
   return {
     ring,
     holes,
@@ -917,5 +970,8 @@ export function useAreaGeometry({
     fitKey,
     setFitKey,
     applyProjectGeometry,
+    captureGeometry,
+    restoreGeometry,
+    startHistoryWith,
   }
 }

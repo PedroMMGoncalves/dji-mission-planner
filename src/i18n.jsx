@@ -72,8 +72,8 @@ const BASE_DICT = {
   // o projecto no cabeçalho: o nome da missão, se está gravado, e o menu
   'app.project.menu': { pt: 'Projecto', en: 'Project' },
   'app.project.title': {
-    pt: 'Projecto: mudar o nome, guardar, abrir',
-    en: 'Project: rename, save, open',
+    pt: 'Projecto: mudar o nome, guardar, abrir, repor tudo',
+    en: 'Project: rename, save, open, reset everything',
   },
   'app.project.label': { pt: 'Projecto {name}, {state}', en: 'Project {name}, {state}' },
   // antes da primeira gravação automática, sem o estado

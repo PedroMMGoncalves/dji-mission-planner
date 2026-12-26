@@ -73,6 +73,7 @@ export default function ControlPanel({
   terrainState,
   inspect,
   session,
+  onProjectReset,
   templates,
   areaTools,
   exportBlocked = false,
@@ -546,6 +547,7 @@ export default function ControlPanel({
           onProjectExport={onProjectExport}
           projectFileRef={projectFileRef}
           onProjectImport={onProjectImport}
+          onProjectReset={onProjectReset}
           choicesNote={choicesNote}
           onDismissChoicesNote={onDismissChoicesNote}
           divisionNote={divisionNote}

@@ -56,6 +56,52 @@ function subscribe(onChange) {
   }
 }
 
+/** Há checklist gravada com o nome desta missão? */
+export const hasChecklist = (missionName) => {
+  const key = checklistStorageKey(missionName)
+  return memory.has(key) || read(key) != null
+}
+
+/**
+ * Apaga a checklist de campo gravada das missões dadas — os itens, o registo
+ * de voos e as notas —, com a da chave antiga se for de alguma delas («Repor
+ * tudo», useProjectReset); as das outras missões ficam. Devolve o que a repõe:
+ * a que entretanto se tenha começado onde não havia nenhuma não se apaga.
+ * @param {string[]} missionNames
+ * @returns {() => void}
+ */
+export function clearChecklists(missionNames) {
+  const keys = new Set(missionNames.map(checklistStorageKey))
+  const legacy = parse(read(LEGACY_KEY))
+  if (missionNames.some((name) => savedChecklist(null, legacy, name))) keys.add(LEGACY_KEY)
+  const before = [...keys]
+    .map((key) => ({ key, stored: read(key), session: memory.get(key) ?? null }))
+    .filter((b) => b.stored != null || b.session != null)
+  for (const { key } of before) {
+    memory.delete(key)
+    try {
+      browserStorage()?.removeItem(key)
+    } catch {
+      /* armazenamento recusado: não há nada gravado */
+    }
+  }
+  window.dispatchEvent(new Event(CHANGED))
+  return () => {
+    for (const { key, stored, session } of before) {
+      if (session != null) memory.set(key, session)
+      else memory.delete(key)
+      if (stored == null) continue
+      try {
+        browserStorage()?.setItem(key, stored)
+      } catch {
+        // quota excedida: fica nesta sessão
+        memory.set(key, session ?? stored)
+      }
+    }
+    window.dispatchEvent(new Event(CHANGED))
+  }
+}
+
 /**
  * @param {{missionName: string, blocks: any[]|null, byBlock: Record<string, any>|null}} o
  *   os blocos e a disposição dão as linhas de «Importar blocos do plano»

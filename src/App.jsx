@@ -45,6 +45,7 @@ import { useEditHistory, useLineEdits } from './hooks/useLineEdits.js'
 import { useInspection } from './hooks/useInspection.js'
 import { useTerrain } from './hooks/useTerrain.js'
 import { useProjectSession } from './hooks/useProjectSession.js'
+import { useProjectReset } from './hooks/useProjectReset.js'
 import { useMissionTemplates } from './hooks/useMissionTemplates.js'
 import { DEFAULT_MISSION_NAME } from './mission/defaults.js'
 import { flightsArchiveName } from './mission/flightFiles.js'
@@ -183,6 +184,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     setWpmlVersion,
   } = hw
   const [showSettings, setShowSettings] = useState(false)
+  // a pergunta de «Repor tudo»
+  const [showReset, setShowReset] = useState(false)
   // bacias de visão: vegetação e obstáculos a somar a um MDT (por missão,
   // no projecto: dependem do sítio)
   const [obstacleM, setObstacleM] = useState(0)
@@ -628,7 +631,13 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   // bases: zonas no painel, arrasto, remoção, raio, «Propor bases» e
   // atribuição de blocos (src/hooks/useBases.js)
   const overlayOpen =
-    show3d || showProfile || showHelp || showReport || showSettings || Boolean(disclaimer)
+    show3d ||
+    showProfile ||
+    showHelp ||
+    showReport ||
+    showSettings ||
+    showReset ||
+    Boolean(disclaimer)
   const baseActions = useBaseActions({
     hw,
     basesState,
@@ -1027,6 +1036,41 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     },
   })
 
+  // «Repor tudo», no menu do projecto e no cartão 1 (src/hooks/useProjectReset.js, #249)
+  const reset = useProjectReset({
+    hw,
+    areaParams,
+    geom,
+    basesState,
+    terrainState,
+    area,
+    corridor,
+    orbit,
+    face,
+    circular,
+    inspect,
+    session,
+    missionName,
+    own: [
+      [missionName, setMissionName],
+      [safety, setSafety],
+      [obstacleM, setObstacleM],
+      [demMemory, setDemMemory],
+      [modeMemory, setModeMemory],
+      [missionMode, setMissionMode],
+      [mode, setMode],
+      [draftVertices, setDraftVertices],
+    ],
+    locked: view === 'checklist',
+    onReset: () => {
+      day.setOpen(false)
+      setExportError(null)
+      setShowPreflight(false)
+      templates.dismissApplied()
+      templates.clearMessages()
+    },
+  })
+
   // Os blocos sob demanda (vista 3D, relatório, perfil) pedem-se depois do
   // arranque, para ficarem na cache do browser antes de se ir para o campo
   // sem rede (M3-C4); uma falha aqui não é erro: a janela volta a pedi-los
@@ -1078,6 +1122,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
         circular={circular}
         baseActions={baseActions}
         session={session}
+        reset={reset}
+        onReset={() => setShowReset(true)}
         missionName={missionName}
         setMissionName={setMissionName}
         overlayOpen={overlayOpen}
@@ -1253,6 +1299,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
                 terrainState={terrainState}
                 inspect={inspect}
                 session={session}
+                onProjectReset={() => setShowReset(true)}
                 templates={templates}
                 exportBlocked={exportBlocked}
                 areaTools={areaTools}
@@ -1390,6 +1437,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           lineFit={lineFit}
           day={day}
           sunAt={sunAt}
+          projectEpoch={reset.epoch}
           dayOpener={
             day.available
               ? {
@@ -1458,6 +1506,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
         showHelp={showHelp}
         setShowHelp={setShowHelp}
         setDisclaimer={setDisclaimer}
+        showReset={showReset}
+        setShowReset={setShowReset}
+        onReset={reset.resetProject}
         showSettings={showSettings}
         setShowSettings={setShowSettings}
         disclaimer={disclaimer}
