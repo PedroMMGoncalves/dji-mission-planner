@@ -17,105 +17,114 @@ import {
 } from '../apoio/painel.mjs'
 import { analyseRoute, readRoutes } from '../kmz.mjs'
 
+/** Espera que o elemento fique à vista; false se não ficar a tempo. */
+const aparece = (locator) =>
+  locator.waitFor({ timeout: 10000 }).then(
+    () => true,
+    () => false,
+  )
+
 // Preflight: a pastilha do cabeçalho resume bloqueios e avisos da missão
 // activa e os bloqueios desactivam o botão do KMZ. Um projecto gravado com
 // seguir terreno ligado mas sem relevo (rede cortada) exportava antes um
 // KMZ com alturas planas, sem aviso.
-// Corre sozinho: a descarga que falha volta a tentar-se passados 3 s, e com a
-// máquina ocupada uma leitura caía em «A descarregar o relevo da rota».
-scenario(
-  'preflight-bloqueia-terreno-em-falta',
-  async () => {
-    // relevo global indisponível (rede cortada): a primeira descarga falha
-    const { page, errors } = await openMission({ area: fx.rect, dem: false, globalTerrain: false })
-    const pill = page.getByTestId('preflight-pill')
-    await page.waitForTimeout(1500)
-    const exportBtn = headerExport(page)
-    check(
-      'preflight: sem relevo sobre a rota é um bloqueio e o KMZ fica desactivado',
-      (await pill.count()) === 1 &&
-        /1 bloqueio|1 blocker/.test(await pill.innerText()) &&
-        !(await exportBtn.isEnabled()),
-      await pill.innerText(),
-    )
-    // o cartão 7 diz o bloqueio ao pé dos botões cinzentos, sem abrir a pastilha (M3-U6)
-    await abrirNoPainel(page, 'resumo')
-    const caixa7 = page.getByTestId('summary-blockers')
-    check(
-      'preflight: o cartão 7 diz o bloqueio do relevo e oferece a lista',
-      (await caixa7.count()) === 1 &&
-        /Não há relevo sob a rota|No terrain under the route/.test(await caixa7.innerText()) &&
-        (await caixa7.getByRole('button', { name: /Ver todos|See all/ }).count()) === 1,
-      (await caixa7.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160),
-    )
-    await pill.click()
-    const list = page.getByTestId('preflight-list')
-    check(
-      'preflight: a lista explica a falha e oferece a descarga do relevo global',
-      /descarga falhou|download failed/.test(await list.innerText()) &&
-        (await list.getByRole('button', { name: DOWNLOAD_GLOBAL }).count()) === 1,
-      (await list.innerText()).slice(0, 200),
-    )
+// A descarga que falha volta a tentar-se passados 3 s, e entretanto o texto é
+// «A descarregar o relevo da rota»: espera-se pelo da falha (aparece).
+scenario('preflight-bloqueia-terreno-em-falta', async () => {
+  // relevo global indisponível (rede cortada): a primeira descarga falha
+  const { page, errors } = await openMission({ area: fx.rect, dem: false, globalTerrain: false })
+  const pill = page.getByTestId('preflight-pill')
+  await page.waitForTimeout(1500)
+  const exportBtn = headerExport(page)
+  check(
+    'preflight: sem relevo sobre a rota é um bloqueio e o KMZ fica desactivado',
+    (await pill.count()) === 1 &&
+      /1 bloqueio|1 blocker/.test(await pill.innerText()) &&
+      !(await exportBtn.isEnabled()),
+    await pill.innerText(),
+  )
+  // o cartão 7 diz o bloqueio ao pé dos botões cinzentos, sem abrir a pastilha (M3-U6)
+  await abrirNoPainel(page, 'resumo')
+  const caixa7 = page.getByTestId('summary-blockers')
+  check(
+    'preflight: o cartão 7 diz o bloqueio do relevo e oferece a lista',
+    (await caixa7.count()) === 1 &&
+      (await aparece(
+        caixa7
+          .filter({ hasText: /Não há relevo sob a rota|No terrain under the route/ })
+          .filter({ has: page.getByRole('button', { name: /Ver todos|See all/ }) }),
+      )),
+    (await caixa7.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160),
+  )
+  await pill.click()
+  const list = page.getByTestId('preflight-list')
+  check(
+    'preflight: a lista explica a falha e oferece a descarga do relevo global',
+    await aparece(
+      list
+        .filter({ hasText: /descarga falhou|download failed/ })
+        .filter({ has: page.getByRole('button', { name: DOWNLOAD_GLOBAL }) }),
+    ),
+    (await list.innerText()).slice(0, 200),
+  )
 
-    // a rede volta: a descarga (do botão ou da nova tentativa automática)
-    // traz o relevo e a exportação fica disponível
-    await page.route(/elevation-tiles-prod\/terrarium\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'image/png', body: FLAT_TILE }),
-    )
-    // pelo botão, ou pela nova tentativa automática, se chegar antes
-    const dl = list.getByRole('button', { name: DOWNLOAD_GLOBAL })
-    if ((await dl.count()) > 0) await dl.click({ timeout: 5000 }).catch(() => {})
-    await exportReady(page)
-    check(
-      'preflight: com o relevo global o bloqueio desaparece',
-      semBloqueio(await pill.innerText()),
-      await pill.innerText(),
-    )
-    await abrirNotas(page)
-    check(
-      'preflight: a lista fica com o lembrete das alturas relativas',
-      /descolagem|take-off/.test(await page.getByTestId('preflight-list').innerText()),
-    )
+  // a rede volta: a descarga (do botão ou da nova tentativa automática)
+  // traz o relevo e a exportação fica disponível
+  await page.route(/elevation-tiles-prod\/terrarium\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: FLAT_TILE }),
+  )
+  // pelo botão, ou pela nova tentativa automática, se chegar antes
+  const dl = list.getByRole('button', { name: DOWNLOAD_GLOBAL })
+  if ((await dl.count()) > 0) await dl.click({ timeout: 5000 }).catch(() => {})
+  await exportReady(page)
+  check(
+    'preflight: com o relevo global o bloqueio desaparece',
+    semBloqueio(await pill.innerText()),
+    await pill.innerText(),
+  )
+  await abrirNotas(page)
+  check(
+    'preflight: a lista fica com o lembrete das alturas relativas',
+    /descolagem|take-off/.test(await page.getByTestId('preflight-list').innerText()),
+  )
 
-    // projecto gravado com seguir terreno ligado e sem relevo ao recarregar:
-    // um só bloqueio (o do relevo), não dois
-    await page.waitForTimeout(1200) // autosave com debounce de 500 ms
-    await page.evaluate(() => {
-      const raw = localStorage.getItem('dji-mission-planner:project:v1')
-      const p = JSON.parse(raw)
-      p.terrainFollow = { enabled: true, tolerance: 5 }
-      localStorage.setItem('dji-mission-planner:project:v1', JSON.stringify(p))
-    })
-    // rede outra vez cortada e cache de tiles vazia (senão o relevo vinha da
-    // cache persistente, como no campo sem rede)
-    await page.unroute(/elevation-tiles-prod\/terrarium\//)
-    await page.evaluate(async () => {
-      for (const k of await caches.keys()) await caches.delete(k)
-    })
-    await page.reload({ waitUntil: 'domcontentloaded' })
-    await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
-    await page.waitForTimeout(1500)
-    const pill2 = page.getByTestId('preflight-pill')
-    check(
-      'preflight: seguir terreno sem relevo continua a ser um só bloqueio',
-      /1 bloqueio|1 blocker/.test(await pill2.innerText()) && !(await exportBtn.isEnabled()),
-      await pill2.innerText(),
-    )
+  // projecto gravado com seguir terreno ligado e sem relevo ao recarregar:
+  // um só bloqueio (o do relevo), não dois
+  await page.waitForTimeout(1200) // autosave com debounce de 500 ms
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('dji-mission-planner:project:v1')
+    const p = JSON.parse(raw)
+    p.terrainFollow = { enabled: true, tolerance: 5 }
+    localStorage.setItem('dji-mission-planner:project:v1', JSON.stringify(p))
+  })
+  // rede outra vez cortada e cache de tiles vazia (senão o relevo vinha da
+  // cache persistente, como no campo sem rede)
+  await page.unroute(/elevation-tiles-prod\/terrarium\//)
+  await page.evaluate(async () => {
+    for (const k of await caches.keys()) await caches.delete(k)
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
+  await page.waitForTimeout(1500)
+  const pill2 = page.getByTestId('preflight-pill')
+  check(
+    'preflight: seguir terreno sem relevo continua a ser um só bloqueio',
+    /1 bloqueio|1 blocker/.test(await pill2.innerText()) && !(await exportBtn.isEnabled()),
+    await pill2.innerText(),
+  )
 
-    // com o MDT importado o bloqueio desaparece e a exportação volta
-    await page.locator('input[accept=".tif,.tiff"]').setInputFiles(fx.dem)
-    await exportReady(page)
-    check(
-      'preflight: com o MDT carregado o bloqueio desaparece',
-      !/bloqueio|blocker/.test(await page.getByTestId('preflight-pill').innerText()) ||
-        /0 bloqueios|0 blockers/.test(await page.getByTestId('preflight-pill').innerText()),
-    )
-    check('preflight: sem erros de página', errors.length === 0, errors.join(' | '))
-    await page.close()
-    return { page }
-  },
-  { sozinho: true },
-)
+  // com o MDT importado o bloqueio desaparece e a exportação volta
+  await page.locator('input[accept=".tif,.tiff"]').setInputFiles(fx.dem)
+  await exportReady(page)
+  check(
+    'preflight: com o MDT carregado o bloqueio desaparece',
+    !/bloqueio|blocker/.test(await page.getByTestId('preflight-pill').innerText()) ||
+      /0 bloqueios|0 blockers/.test(await page.getByTestId('preflight-pill').innerText()),
+  )
+  check('preflight: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
 
 scenario('inspeccao-sem-relevo-bloqueia', async () => {
   // pontos de inspecção: missão própria, fora do preflight da área, mas com
