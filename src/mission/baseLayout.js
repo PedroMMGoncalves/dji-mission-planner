@@ -220,6 +220,7 @@ export function cellTransits({
  * @property {boolean} baseNoTerrain a base está fora do relevo carregado
  * @property {number} flight         número do voo (1..n), base a base
  * @property {string} flightLabel    "A-1" (ou "1" sem bases)
+ * @property {boolean} [calibrationOnly] o voo só leva a figura de calibração
  */
 
 /**
@@ -282,6 +283,7 @@ export function layoutBlocks({
       baseNoTerrain: false,
       flight: 0,
       flightLabel: '',
+      ...(b.calibrationOnly ? { calibrationOnly: true } : {}),
     }
     if (base) {
       const wps = b.waypoints ?? []

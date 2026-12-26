@@ -238,6 +238,11 @@ export default {
   'cards.col.time': { pt: 'Tempo', en: 'Time' },
   'cards.flightsAll': { pt: 'Ver os {n} voos', en: 'See the {n} flights' },
   'cards.flightsFew': { pt: 'Ver menos voos', en: 'See fewer flights' },
+  'cards.flightCal': { pt: 'calibração', en: 'calibration' },
+  'cards.flightCalTitle': {
+    pt: 'Este voo só leva a figura de calibração, sem linhas do levantamento. O ficheiro acaba em «-cal».',
+    en: 'This flight only carries the calibration figure, with no survey lines. Its file name ends in “-cal”.',
+  },
   // por baixo dos interruptores da gaveta dos parâmetros de voo
   'cards.spacingAuto': {
     pt: 'Automático: {m} m, pela sobreposição lateral',

@@ -95,8 +95,6 @@
     "AVISO circular folga-abaixo-do-pedido": 3,
     "AVISO corredor subida-ou-descida-acima-do-limite": 1,
     "AVISO mag atravessa-zona-interdita:plano": 30,
-    "AVISO mag bateria-excedida:blocks:com-base+relevo": 1,
-    "AVISO mag bateria-excedida:lines:sem-base+relevo": 1,
     "AVISO mag calibracao-ou-reciproca-fora-do-bloco": 6,
     "AVISO mag fora-do-raio:area:evitavel": 15,
     "AVISO mag fora-do-raio:area:evitavel:cal": 2,

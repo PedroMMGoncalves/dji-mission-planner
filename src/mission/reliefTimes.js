@@ -79,6 +79,29 @@ export function withReliefTimes(blocks, terrainResult, opts) {
 }
 
 /**
+ * O mesmo antes de haver cotas de base: a função que dá aos voos de um corte o
+ * tempo com o relevo, na cota da rota inteira. A cota só muda o arredondamento
+ * das alturas. null quando algum voo não se consegue medir.
+ * @param {any} terrain
+ * @param {any} plan
+ * @param {ReturnType<typeof import("./terrainFollow.js").terrainFollowOptions>} followOptions
+ * @param {import('./terrainFollow.js').TerrainFollowResult} full reliefRouteFor
+ * @param {{speed: number, lineChangeS?: number|null}} opts
+ * @returns {(blocks: any[]) => any[]|null}
+ */
+export function reliefTimesFor(terrain, plan, followOptions, full, opts) {
+  return (blocks) => {
+    const res = planTerrainFollow(terrain, plan, {
+      ...followOptions,
+      refElev: full.refElev,
+      full,
+      blocks,
+    })
+    return res.error ? null : withReliefTimes(blocks, res, opts)
+  }
+}
+
+/**
  * A rota do plano inteiro com as alturas do relevo, antes de cortar: de onde
  * o corte por linhas tira o tempo de cada linha. Os pontos não dependem da
  * cota de referência, só o arredondamento das alturas; usa-se a que a missão

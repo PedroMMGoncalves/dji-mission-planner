@@ -3,7 +3,7 @@
  * mosaico (cada célula é um bloco) ou o corte da serpentina por faixas /
  * área. Lógica pura que vivia num useMemo do App.jsx.
  */
-import { nadirLineLocalPerBlock, selfTransitM, splitIntoBlocks } from '../utils/geo.js'
+import { flightBase, nadirLineLocalPerBlock, selfTransitM, splitIntoBlocks } from '../utils/geo.js'
 import { stripBlocks } from './magBlocks.js'
 import { lineFlights } from './lineFlights.js'
 import { flownStats } from './reliefTimes.js'
@@ -16,8 +16,58 @@ import { flownStats } from './reliefTimes.js'
  * aplicação).
  * @typedef {{id: number, lines: any[], waypoints: any[], areaHa: number, lengthM: number,
  *   transitS: number, timeS: number, selfTransitS?: number, overheadS?: number, perLine?: number[]|null, perWaypoint?: any[]|null,
+ *   calibration?: boolean, calibrationOnly?: boolean,
  *   cellRing?: number[][]|null, cellHoles?: number[][][]|null, nadirLineLocal?: number|null}} Block
  */
+
+/** A folga do corte com o relevo (s): as alturas arredondam-se na cota de cada base. */
+const RELIEF_MARGIN_S = 1
+/** Quantas vezes se corta de novo, no máximo, à procura de voos que caibam com o relevo. */
+const RELIEF_CUTS = 6
+
+/**
+ * O corte do magnetómetro pelo tempo útil, com o que o relevo acrescenta a cada
+ * voo (#228). Corta-se em planta; se algum voo passar do tempo útil com as
+ * subidas e o contorno das zonas, corta-se outra vez com menos tempo, o que
+ * faltou ao pior. Um voo com uma só linha do levantamento não encurta, e não
+ * conta. Se nenhum corte servir, fica o que menos passa, e o preflight avisa.
+ * @param {(batteryMin: number) => any[]|null} cutWith
+ * @param {((blocks: any[]) => any[]|null)|null} reliefTimes
+ * @param {{batteryMin?: number, reservePct?: number, speed?: number, calLines: number,
+ *   bases: Array<{point: number[], radiusM: number}>}} o
+ */
+function cutForRelief(cutWith, reliefTimes, o) {
+  const { batteryMin, reservePct = 0, speed, calLines, bases } = o
+  const first = cutWith(batteryMin)
+  if (!first || !reliefTimes || !(batteryMin > 0) || !(speed > 0)) return first
+  const share = 1 - reservePct / 100
+  const usableS = batteryMin * 60 * share
+  /** Quanto passa o pior voo que ainda se pode encurtar (s). */
+  const overS = (cut) => {
+    const timed = reliefTimes(cut)
+    if (!timed) return 0
+    return Math.max(
+      ...timed.map((b, i) => {
+        const survey = (b.controlFrom ?? b.lines.length) - (i === 0 ? calLines : 0)
+        if (survey <= 1) return -Infinity
+        // a deslocação do pior ponto da zona, como o corte a conta
+        const zoneS = (2 * (flightBase(b.lines, bases)?.radiusM ?? 0)) / speed
+        return b.timeS + (b.selfTransitS ?? 0) + zoneS + (b.overheadS ?? 0) - usableS
+      }),
+    )
+  }
+  let best = { cut: first, over: overS(first) }
+  let lessS = 0
+  let over = best.over
+  for (let i = 0; i < RELIEF_CUTS && best.over > 0; i++) {
+    lessS += Math.max(0, over) + RELIEF_MARGIN_S
+    const cut = cutWith(batteryMin - lessS / 60 / share)
+    if (!cut) break
+    over = overS(cut)
+    if (over < best.over) best = { cut, over }
+  }
+  return best.cut
+}
 
 /**
  * @param {any} plan plano de área válido (generateFlightPlan / composeCellPlans)
@@ -28,6 +78,7 @@ import { flownStats } from './reliefTimes.js'
  *   overheadS?: number, overlapLines?: number,
  *   tiePerBlock?: boolean, basePoints?: number[][]|null, baseRadiusM?: number,
  *   baseZones?: Array<{point: number[], radiusM: number}>, reliefRoute?: any,
+ *   reliefTimes?: ((blocks: any[]) => any[]|null)|null,
  *   flightRadiusM?: number|null, linkVia?: import('./flightDetour.js').LinkVia|null}} opts `lineChangeS` e `overheadS`: o modelo de tempo
  *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
@@ -60,6 +111,8 @@ export function planBlocks(
     // (reliefRouteFor)
     baseZones = [],
     reliefRoute = null,
+    // no magnetómetro, o tempo dos voos de um corte com o relevo (reliefTimesFor)
+    reliefTimes = null,
     // o raio que um voo dos blocos do magnetómetro pode ter (flightRadiusFor)
     flightRadiusM = null,
     // o contorno das zonas a não sobrevoar (detourFor), quando se voa: com
@@ -96,27 +149,36 @@ export function planBlocks(
       ...(Number.isInteger(p.tieStartLine) ? { controlFrom: p.tieStartLine } : {}),
     }))
   }
+  const relief = {
+    batteryMin,
+    reservePct: split.reservePct,
+    speed,
+    calLines: plan.calLines ?? 0,
+    bases: baseZones,
+  }
   // 'blocks' (magnetómetro, #134): o plano já vem cortado em faixas
   // (cutIntoStrips), e os voos cortam-se pelo tempo útil dentro de cada uma
   if (split.mode === 'blocks' && !plan.perLine) {
-    return stripBlocks(plan, {
-      lineChangeS,
-      overheadS,
-      batteryMin,
-      reservePct: split.reservePct,
-      speed,
-      spacingM,
-      basePoint,
-      waypointStops,
-      overshootM,
-      overlapLines,
-      tiePerBlock,
-      basePoints,
-      baseRadiusM,
-      baseZones,
-      flightRadiusM,
-      linkVia,
-    })
+    const cutWith = (minutes) =>
+      stripBlocks(plan, {
+        lineChangeS,
+        overheadS,
+        batteryMin: minutes,
+        reservePct: split.reservePct,
+        speed,
+        spacingM,
+        basePoint,
+        waypointStops,
+        overshootM,
+        overlapLines,
+        tiePerBlock,
+        basePoints,
+        baseRadiusM,
+        baseZones,
+        flightRadiusM,
+        linkVia,
+      })
+    return cutForRelief(cutWith, reliefTimes, relief)
   }
   // 'battery' e 'tiles' produzem células (acima); 'area' e 'lines' cortam a
   // serpentina no fim de uma linha — por área máxima, ou pelo tempo útil de
@@ -140,14 +202,20 @@ export function planBlocks(
   const cut =
     lines && !Number.isFinite(lineChangeS)
       ? lineFlights(plan, { ...common, zones: baseZones, radiusM: baseRadiusM, reliefRoute })
-      : splitIntoBlocks(plan, {
-          ...common,
-          mode: lines ? 'battery' : 'area',
-          lineChangeS,
-          maxAreaHa: split.maxAreaHa,
-          basePoint,
-          ...(lines ? { overlapLines, tiePerBlock, basePoints, baseRadiusM, baseZones } : {}),
-        })
+      : cutForRelief(
+          (minutes) =>
+            splitIntoBlocks(plan, {
+              ...common,
+              batteryMin: minutes,
+              mode: lines ? 'battery' : 'area',
+              lineChangeS,
+              maxAreaHa: split.maxAreaHa,
+              basePoint,
+              ...(lines ? { overlapLines, tiePerBlock, basePoints, baseRadiusM, baseZones } : {}),
+            }),
+          lines ? reliefTimes : null,
+          relief,
+        )
   if (!cut || plan.nadirStartLine == null) return cut
   // em que linha local de cada bloco começa a grelha nadir
   const locals = nadirLineLocalPerBlock(

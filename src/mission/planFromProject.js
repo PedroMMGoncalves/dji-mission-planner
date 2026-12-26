@@ -74,6 +74,7 @@ import { areaPlan, cellsTowardsBases, usefulFlightS } from './areaPipeline/plan.
 import {
   areaFlights,
   areaReliefRoute,
+  areaReliefTimes,
   areaTerrainHeights,
   referenceBase,
 } from './areaPipeline/flights.js'
@@ -227,7 +228,6 @@ export function planMissionFromProject(
     noFly,
     usefulS: usefulFlightS(batteryMin, reservePct, overheadS),
     towards: cellsTowardsBases({
-      lineSurvey,
       active,
       bases,
       zones,
@@ -284,6 +284,14 @@ export function planMissionFromProject(
         zones,
         zoneRadiusM,
         reliefRoute,
+        reliefTimes: areaReliefTimes({
+          terrain,
+          plan: plannedOk,
+          follow,
+          reliefRoute,
+          speed,
+          lineChangeS,
+        }),
         flightRadiusM,
         linkVia: follow?.linkVia ?? null,
         repeats: options.repeats,
