@@ -326,10 +326,19 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
   const dismissProjectAlert = useCallback(() => setProjectAlert(false), [])
   // as notas do projecto aberto, para «Repor tudo» as tirar e as trazer de
   // volta ao desfazer (useProjectReset); sem argumento, nenhuma
-  const captureNotes = () => ({ projectVersion, choicesAnswered, projectError, projectAlert })
+  const captureNotes = () => ({
+    projectVersion,
+    choicesAnswered,
+    openedNote,
+    corrected,
+    projectError,
+    projectAlert,
+  })
   const restoreNotes = useCallback((notes = null) => {
     setProjectVersion(notes?.projectVersion ?? null)
     setChoicesAnswered(notes?.choicesAnswered ?? false)
+    setOpenedNote(notes?.openedNote ?? null)
+    setCorrected(notes?.corrected ?? [])
     setProjectError(notes?.projectError ?? null)
     setProjectAlert(notes?.projectAlert ?? false)
   }, [])

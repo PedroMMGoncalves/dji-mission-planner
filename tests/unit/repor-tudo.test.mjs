@@ -45,6 +45,7 @@ import { EQUIPMENT_KEY } from '../../src/mission/equipment.js'
 import { PROJECT_KEYS, serializeProject } from '../../src/mission/project.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { loadTerrain } from '../../src/utils/terrain.js'
+import { comDisposicao } from '../lib/disposicao.mjs'
 import { abrirSessao } from '../lib/sessao.mjs'
 
 const t = (key) => key
@@ -337,7 +338,9 @@ async function encher() {
     app().hw.setEquipment((e) => ({ ...e, zoneRadiusM: 55 }))
   })
   await agir(async () => {
-    await app().session.importProject({ text: async () => JSON.stringify(CHEIO) })
+    await app().session.importProject({
+      text: async () => JSON.stringify({ ...comDisposicao(CHEIO), divisionNote: 'redone' }),
+    })
   })
   // o relevo de um ficheiro, uma base escolhida, um passo no histórico e um desenho a meio
   await agir(async () => {
@@ -371,8 +374,9 @@ describe('repor tudo', () => {
     const iguais = PROJECT_KEYS.filter(
       (k) => JSON.stringify(agora[k]) === JSON.stringify(gravado[k]),
     )
-    // as células são de uma importação em partes, que não tem mosaico (abaixo)
-    expect(iguais).toEqual(['cells'])
+    // as células são de uma importação em partes, que não tem mosaico (abaixo);
+    // a nota das escolhas por confirmar dispensa-se em encher()
+    expect(iguais).toEqual(['cells', 'confirmChoices'])
   })
 
   test('fica igual à aplicação acabada de abrir', async () => {
