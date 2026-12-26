@@ -16,33 +16,21 @@ import {
   payloadPair,
   positioningError,
 } from '../data/drones.js'
-import {
-  angleToStrike,
-  controlCrossings,
-  flightGroups,
-  MAG_TURN_DAMPING_M,
-  isLineSurvey,
-  isMagnetometer,
-  lineTable,
-  magCornerDampingM,
-  reciprocalState,
-  timeModelFor,
-} from '../mission/magnetometer.js'
-import * as turf from '@turf/turf'
-import { FOCUS_MAX_PITCH, coordinatedTurnAt } from '../utils/exporters.js'
-import { distanceToArea } from '../utils/geo.js'
+import { isMagnetometer } from '../mission/magnetometer.js'
+import { FOCUS_MAX_PITCH } from '../utils/exporters.js'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
 import {
-  CALIBRATIONS_PER_FLIGHT,
-  calibrationS,
-  pointCloudPhotos,
-  pointCloudTurnM,
-} from '../mission/pointCloud.js'
-import { crossingHeights, crossingLimitM, magToleranceM } from '../mission/magHeights.js'
-import { noFlyCheck, noFlyStripM } from '../mission/noFly.js'
+  flightAtIndex,
+  flightBasePoint,
+  flightLabelsOf,
+  lidarRangeInput,
+  magnetometerInput,
+  noFlyInput,
+  pointCloudInput,
+} from '../mission/areaPipeline/preflightInput.js'
 import { followErrorText, planErrorText } from '../mission/planError.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
@@ -52,9 +40,6 @@ import {
   uncertaintyIntervals,
 } from '../mission/uncertainty.js'
 import { terrainErrorText } from '../utils/appError.js'
-
-/** Linhas até às quais se verificam os cruzamentos e a ligação entre voos. */
-const MAX_CHECKED_LINES = 8000
 
 export function usePreflight({
   hw,
@@ -125,25 +110,13 @@ export function usePreflight({
     safetyChecks
   // Rótulo do voo de cada bloco (o do mapa e do ficheiro): um só
   // identificador visível no cartão, no preflight e nas fichas (M3-U4)
-  const blockFlightLabels = useMemo(() => {
-    const out = {}
-    for (const [id, info] of Object.entries(baseLayout?.byBlock ?? {}))
-      if (info?.flightLabel) out[id] = info.flightLabel
-    return out
-  }, [baseLayout])
+  const blockFlightLabels = useMemo(() => flightLabelsOf(baseLayout), [baseLayout])
   // o voo a que um índice da rota de verificação pertence (os blocos seguem-se
   // pela ordem da rota; os cortes em `breaks`)
-  const flightOfIndex = useMemo(() => {
-    if (!view3d?.breaks?.length || !blocks?.length) return null
-    const starts = [0, ...view3d.breaks]
-    const withWps = blocks.filter((b) => b.waypoints?.length > 0)
-    return (i) => {
-      let k = 0
-      while (k + 1 < starts.length && i >= starts[k + 1]) k += 1
-      const b = withWps[k]
-      return b ? (blockFlightLabels[b.id] ?? String(b.id)) : null
-    }
-  }, [view3d, blocks, blockFlightLabels])
+  const flightOfIndex = useMemo(
+    () => flightAtIndex(view3d, blocks, blockFlightLabels),
+    [view3d, blocks, blockFlightLabels],
+  )
 
   // A mensagem traduzida do erro do plano, para o preflight não mostrar o
   // código em bruto (M3-U8): a mesma que o painel do modo já mostra
@@ -385,177 +358,63 @@ export function usePreflight({
   // a nuvem de pontos da L3 (#77): o que falta confirmar, a calibração do
   // IMU e o seu tempo por voo, e a versão do WPML contra a do ficheiro
   const hwPc = hw.wpml?.pointCloud ?? null
-  const pointCloud = useMemo(() => {
-    if (!hwPc) return null
-    const photos = pointCloudPhotos({
-      altitudeM: params.altitude,
-      speed,
-      frontOverlapPct: params.frontOverlap,
-    })
-    const label = {
-      rate: 'cp.acq.rate',
-      returns: 'cp.acq.returns',
-      scan: 'cp.acq.scan',
-      photo: 'cp.acq.photo',
-    }
-    return {
-      missing: hwPc.missing.map((k) => t(label[k])),
-      imuCalibration: hwPc.imuCalibration,
-      calibrationS: hwPc.imuCalibration
-        ? CALIBRATIONS_PER_FLIGHT * calibrationS(hwPc.calibration, speed)
-        : 0,
-      wpmlVersion: hw.wpmlVersion,
-      wpmlReference: hwPc.wpmlVersion ?? null,
-      photos: photos ? { ...photos, askedPct: params.frontOverlap } : null,
-    }
-  }, [hwPc, speed, params.altitude, params.frontOverlap, hw.wpmlVersion, t])
+  const pointCloud = useMemo(
+    () =>
+      pointCloudInput(hwPc, {
+        altitudeM: params.altitude,
+        speed,
+        frontOverlapPct: params.frontOverlap,
+        wpmlVersion: hw.wpmlVersion,
+        t,
+      }),
+    [hwPc, speed, params.altitude, params.frontOverlap, hw.wpmlVersion, t],
+  )
   // levantamento com magnetómetro: o prolongamento que sai do corte, o
   // modelo de tempo e as linhas mais curtas do que dois prolongamentos
-  const magnetometer = useMemo(() => {
-    if (!isMagnetometer(sensor.type)) return null
-    const overshootM = Math.max(0, params.overshoot || 0)
-    const { lineChangeS, overheadS } = timeModelFor(params, sensor.type)
-    let shortLines = 0
-    // (os lados da manobra de calibração não são linhas do levantamento, #108)
-    for (const seg of (planOk?.lines ?? []).slice(planOk?.calLines > 0 ? planOk.calLines : 0)) {
-      const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
-      if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
-    }
-    // a diferença de altura entre linhas e controlo onde se cruzam (#140)
-    const cal = planOk?.calLines > 0 ? planOk.calLines : 0
-    const tf = terrainResult && !terrainResult.error ? terrainResult : null
-    const heights = tf
-      ? crossingHeights(
-          blocks?.length && tf.blocks3
-            ? tf.blocks3.map((b) => ({
-                tf: b,
-                controlFrom: b.controlFrom ?? null,
-                calLines: b.calibration ? cal : 0,
-              }))
-            : [{ tf, controlFrom: planOk?.tieStartLine ?? null, calLines: cal }],
-          crossingLimitM(params.altitude),
-        )
-      : null
-    const toleranceM = magToleranceM(terrainFollow.tolerance, {
-      altitudeM: params.altitude,
-      spacingM: spacing,
-    })
-    // acima disto a verificação par a par demora mais do que o plano (#146)
-    const table =
-      planOk && planOk.lines.length <= MAX_CHECKED_LINES
-        ? lineTable(planOk, { blocks, overshootM })
-        : []
-    const crossings = params.magControlEvery > 0 ? controlCrossings(table) : { lines: 0, under: 0 }
-    return {
-      overshootM,
+  const magnetometer = useMemo(
+    () =>
+      magnetometerInput({
+        sensorType: sensor.type,
+        params,
+        speed,
+        spacingM: spacing,
+        plan: planOk,
+        blocks,
+        terrainResult,
+        toleranceM: terrainFollow.tolerance,
+        ring: geom.ring,
+      }),
+    [
+      sensor.type,
+      params,
+      planOk,
+      spacing,
+      blocks,
       speed,
-      underCrossed: crossings.under,
-      surveyLines: crossings.lines,
-      surveyRows: planOk
-        ? (planOk.surveyRows ??
-          (Number.isInteger(planOk.tieStartLine) ? planOk.tieStartLine : planOk.lines.length) - cal)
-        : null,
-      crossingHeights: heights,
-      toleranceM: toleranceM < terrainFollow.tolerance ? toleranceM : null,
-      toleranceAskedM: terrainFollow.tolerance,
-      // o corte que o prolongamento dá de facto: o parâmetro está limitado
-      // em metros, e a velocidades altas dá menos segundos do que o pedido (#108)
-      cutS: speed > 0 && overshootM > 0 ? overshootM / speed : params.magCutS,
-      lineChangeS,
-      overheadMin: overheadS / 60,
-      shortLines,
-      // desenho do levantamento (magDesignItems)
-      altitudeM: params.altitude,
-      spacingM: spacing,
-      objective: params.magObjective,
-      minSourceM: params.magMinSourceM,
-      strikeOn: Boolean(params.magStrikeOn),
-      angleToStrike: angleToStrike(params.angle, params.magStrikeDeg || 0),
-      controlEvery: params.magControlEvery,
-      margin: Boolean(params.magMargin),
-      calibration: {
-        on: Boolean(params.magCalibration),
-        placed: Boolean(params.magCalPlaced),
-        applied: (planOk?.calFigure ?? planOk?.calLines ?? 0) > 0,
-        // o primeiro voo só leva a figura (splitIntoBlocks)
-        alone:
-          blocks?.length > 1 &&
-          blocks[0].calibration === true &&
-          blocks[0].lines.length === (planOk?.calFigure ?? planOk?.calLines),
-        // distância à área: um ponto esquecido de outra área ia no 1.º voo (#139)
-        distanceM:
-          params.magCalPlaced && geom.ring
-            ? distanceToArea([params.magCalLon, params.magCalLat], geom.ring)
-            : null,
-        sideM: params.magCalSideM,
-        heightM: Math.max(params.altitude, params.magCalHeightM),
-      },
-      reciprocal: params.magReciprocal ? reciprocalState(planOk, table) : null,
-      flights: blocks?.length ?? 1,
-      // voos que o nivelamento não consegue ligar entre si (#142)
-      flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,
-    }
-  }, [
-    sensor.type,
-    params,
-    planOk,
-    spacing,
-    blocks,
-    speed,
-    geom.ring,
-    terrainResult,
-    terrainFollow.tolerance,
-  ])
+      geom.ring,
+      terrainResult,
+      terrainFollow.tolerance,
+    ],
+  )
   // zonas a não sobrevoar (#86): o que a rota de verificação (a que se
   // exporta, voo a voo) e os trânsitos de e para a base ainda cruzam
   const noFly = useMemo(() => {
-    const z = geom.noFly
-    if (!z?.zones?.length) return null
-    // nos outros modos a rota não se desvia das zonas: só se verifica (#154)
     const isArea = missionMode === 'area'
-    const wps = view3d?.waypoints ?? (isArea ? planOk?.waypoints : null) ?? null
-    const own = blocks?.filter((b) => b.waypoints?.length > 0)
+    const areaBase = flightBasePoint({ blocks, layout: baseLayout, basePoint: areaBasePoint })
     const baseOf = (k) => {
       if (missionMode === 'corridor') return corridorBase?.point ?? null
       if (missionMode === 'circular') return circularBase?.point ?? null
-      if (!isArea) return null
-      const baseId = own?.[k] ? baseLayout?.byBlock?.[own[k].id]?.baseId : null
-      return (
-        (baseId != null ? baseLayout?.bases?.find((s) => s.id === baseId)?.point : null) ??
-        areaBasePoint ??
-        null
-      )
+      return isArea ? areaBase(k) : null
     }
-    // as curvas coordenadas cortam os cantos (as mesmas da exportação)
-    const line = isLineSurvey(sensor.type)
-    const maxM = !isArea ? null : line ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor)
-    const cornerM = line ? magCornerDampingM(params.overshoot) : null
-    const { crossings, curves, at, index, transit, near } = noFlyCheck(z, wps, {
+    return noFlyInput(geom.noFly, {
+      isArea,
+      waypoints: view3d?.waypoints ?? (isArea ? planOk?.waypoints : null) ?? null,
       breaks: view3d?.breaks ?? null,
       baseOf,
-      dampingAt: maxM
-        ? (flight, i) => coordinatedTurnAt(flight, i, maxM, cornerM)?.damping ?? 0
-        : null,
+      sensor,
+      overshootM: params.overshoot,
+      flightOfIndex,
     })
-    return {
-      checkOnly: !isArea,
-      curves,
-      zones: z.zones.length,
-      marginM: z.marginM,
-      stripM: noFlyStripM(z.marginM, params.overshoot),
-      lostHa: z.lostHa,
-      crossings,
-      at,
-      flight: index != null && flightOfIndex ? flightOfIndex(index) : null,
-      transit,
-      near: near
-        ? {
-            distM: near.distM,
-            at: near.at,
-            flight: flightOfIndex ? flightOfIndex(near.index) : null,
-          }
-        : null,
-    }
   }, [
     geom.noFly,
     missionMode,
@@ -571,10 +430,7 @@ export function usePreflight({
     flightOfIndex,
   ])
   const lidarRange = useMemo(
-    () =>
-      sensor.type === 'lidar' && payload.minRangeM > 0
-        ? { minRangeM: payload.minRangeM, altitudeM: params.altitude }
-        : null,
+    () => lidarRangeInput(sensor.type, payload, params.altitude),
     [sensor.type, payload, params.altitude],
   )
   const preflight = useMemo(

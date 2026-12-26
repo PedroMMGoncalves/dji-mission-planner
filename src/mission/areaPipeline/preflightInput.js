@@ -1,0 +1,266 @@
+/**
+ * Etapa 6 da missão de área: o que o preflight lê do plano, dos voos e do sensor —
+ * os rótulos dos voos, o levantamento do magnetómetro, a nuvem da L3, a distância
+ * mínima do LiDAR e as zonas a não sobrevoar. preflightFor.js junta-o ao resto do
+ * estado do separador. Lógica pura, chamada por usePreflight.
+ */
+import * as turf from '@turf/turf'
+import { coordinatedTurnAt } from '../../utils/exporters.js'
+import { distanceToArea } from '../../utils/geo.js'
+import { crossingHeights, crossingLimitM, magToleranceM } from '../magHeights.js'
+import {
+  MAG_TURN_DAMPING_M,
+  angleToStrike,
+  controlCrossings,
+  flightGroups,
+  isLineSurvey,
+  isMagnetometer,
+  lineTable,
+  magCornerDampingM,
+  reciprocalState,
+  timeModelFor,
+} from '../magnetometer.js'
+import { noFlyCheck, noFlyStripM } from '../noFly.js'
+import {
+  CALIBRATIONS_PER_FLIGHT,
+  calibrationS,
+  pointCloudPhotos,
+  pointCloudTurnM,
+} from '../pointCloud.js'
+
+/** Linhas até às quais se verificam os cruzamentos e a ligação entre voos. */
+const MAX_CHECKED_LINES = 8000
+
+/**
+ * O rótulo do voo de cada bloco (o do mapa e do ficheiro): um só identificador
+ * visível no cartão, no preflight e nas fichas (M3-U4).
+ * @param {any} layout layoutBlocks
+ * @returns {Record<string, string>}
+ */
+export function flightLabelsOf(layout) {
+  /** @type {Record<string, string>} */
+  const out = {}
+  for (const [id, info] of Object.entries(layout?.byBlock ?? {}))
+    if (info?.flightLabel) out[id] = info.flightLabel
+  return out
+}
+
+/**
+ * O voo a que um índice da rota de verificação pertence (os blocos seguem-se pela
+ * ordem da rota; os cortes em `breaks`), ou null sem divisão.
+ * @param {any} view a rota de verificação (activeRoute)
+ * @param {any[]|null} blocks
+ * @param {Record<string, string>} labels flightLabelsOf
+ * @returns {((i: number) => string|null)|null}
+ */
+export function flightAtIndex(view, blocks, labels) {
+  if (!view?.breaks?.length || !blocks?.length) return null
+  const starts = [0, ...view.breaks]
+  const withWps = blocks.filter((b) => b.waypoints?.length > 0)
+  return (i) => {
+    let k = 0
+    while (k + 1 < starts.length && i >= starts[k + 1]) k += 1
+    const b = withWps[k]
+    return b ? (labels[b.id] ?? String(b.id)) : null
+  }
+}
+
+/**
+ * A nuvem de pontos da L3 (#77): o que falta confirmar, a calibração do IMU e o
+ * seu tempo por voo, e a versão do WPML contra a do ficheiro. null sem ela.
+ * @param {any} pc a nuvem do WPML (missionWpml)
+ * @param {{altitudeM: number, speed: number, frontOverlapPct: number,
+ *   wpmlVersion: string, t: (key: string) => string}} o
+ */
+export function pointCloudInput(pc, { altitudeM, speed, frontOverlapPct, wpmlVersion, t }) {
+  if (!pc) return null
+  const photos = pointCloudPhotos({ altitudeM, speed, frontOverlapPct })
+  const label = {
+    rate: 'cp.acq.rate',
+    returns: 'cp.acq.returns',
+    scan: 'cp.acq.scan',
+    photo: 'cp.acq.photo',
+  }
+  return {
+    missing: pc.missing.map((k) => t(label[k])),
+    imuCalibration: pc.imuCalibration,
+    calibrationS: pc.imuCalibration
+      ? CALIBRATIONS_PER_FLIGHT * calibrationS(pc.calibration, speed)
+      : 0,
+    wpmlVersion,
+    wpmlReference: pc.wpmlVersion ?? null,
+    photos: photos ? { ...photos, askedPct: frontOverlapPct } : null,
+  }
+}
+
+/**
+ * A distância mínima a que o LiDAR mede, contra a altura; null com outro sensor.
+ * @param {string} sensorType
+ * @param {{minRangeM?: number}} payload
+ * @param {number} altitudeM
+ */
+export const lidarRangeInput = (sensorType, payload, altitudeM) =>
+  sensorType === 'lidar' && payload.minRangeM > 0
+    ? { minRangeM: payload.minRangeM, altitudeM }
+    : null
+
+/**
+ * O levantamento com magnetómetro: o prolongamento que sai do corte, o modelo de
+ * tempo, as linhas mais curtas do que dois prolongamentos, os cruzamentos com o
+ * controlo e o voo de calibração. null com outro sensor.
+ * @param {{sensorType: string, params: Record<string, any>, speed: number, spacingM: number,
+ *   plan: any, blocks: any[]|null, terrainResult: any, toleranceM: number,
+ *   ring: number[][]|null}} o `plan`: o plano válido, ou null; `toleranceM`: a do
+ *   seguimento de terreno, como se pediu
+ */
+export function magnetometerInput({
+  sensorType,
+  params,
+  speed,
+  spacingM,
+  plan,
+  blocks,
+  terrainResult,
+  toleranceM: askedM,
+  ring,
+}) {
+  if (!isMagnetometer(sensorType)) return null
+  const overshootM = Math.max(0, params.overshoot || 0)
+  const { lineChangeS, overheadS } = timeModelFor(params, sensorType)
+  const cal = plan?.calLines > 0 ? plan.calLines : 0
+  let shortLines = 0
+  // (os lados da manobra de calibração não são linhas do levantamento, #108)
+  for (const seg of (plan?.lines ?? []).slice(cal)) {
+    const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
+    if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
+  }
+  // a diferença de altura entre linhas e controlo onde se cruzam (#140)
+  const tf = terrainResult && !terrainResult.error ? terrainResult : null
+  const heights = tf
+    ? crossingHeights(
+        blocks?.length && tf.blocks3
+          ? tf.blocks3.map((b) => ({
+              tf: b,
+              controlFrom: b.controlFrom ?? null,
+              calLines: b.calibration ? cal : 0,
+            }))
+          : [{ tf, controlFrom: plan?.tieStartLine ?? null, calLines: cal }],
+        crossingLimitM(params.altitude),
+      )
+    : null
+  const toleranceM = magToleranceM(askedM, { altitudeM: params.altitude, spacingM })
+  // acima disto a verificação par a par demora mais do que o plano (#146)
+  const table =
+    plan && plan.lines.length <= MAX_CHECKED_LINES ? lineTable(plan, { blocks, overshootM }) : []
+  const crossings = params.magControlEvery > 0 ? controlCrossings(table) : { lines: 0, under: 0 }
+  return {
+    overshootM,
+    speed,
+    underCrossed: crossings.under,
+    surveyLines: crossings.lines,
+    surveyRows: plan
+      ? (plan.surveyRows ??
+        (Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length) - cal)
+      : null,
+    crossingHeights: heights,
+    toleranceM: toleranceM < askedM ? toleranceM : null,
+    toleranceAskedM: askedM,
+    // o corte que o prolongamento dá de facto: o parâmetro está limitado
+    // em metros, e a velocidades altas dá menos segundos do que o pedido (#108)
+    cutS: speed > 0 && overshootM > 0 ? overshootM / speed : params.magCutS,
+    lineChangeS,
+    overheadMin: overheadS / 60,
+    shortLines,
+    // desenho do levantamento (magDesignItems)
+    altitudeM: params.altitude,
+    spacingM,
+    objective: params.magObjective,
+    minSourceM: params.magMinSourceM,
+    strikeOn: Boolean(params.magStrikeOn),
+    angleToStrike: angleToStrike(params.angle, params.magStrikeDeg || 0),
+    controlEvery: params.magControlEvery,
+    margin: Boolean(params.magMargin),
+    calibration: {
+      on: Boolean(params.magCalibration),
+      placed: Boolean(params.magCalPlaced),
+      applied: (plan?.calFigure ?? plan?.calLines ?? 0) > 0,
+      // o primeiro voo só leva a figura (splitIntoBlocks)
+      alone:
+        blocks?.length > 1 &&
+        blocks[0].calibration === true &&
+        blocks[0].lines.length === (plan?.calFigure ?? plan?.calLines),
+      // distância à área: um ponto esquecido de outra área ia no 1.º voo (#139)
+      distanceM:
+        params.magCalPlaced && ring
+          ? distanceToArea([params.magCalLon, params.magCalLat], ring)
+          : null,
+      sideM: params.magCalSideM,
+      heightM: Math.max(params.altitude, params.magCalHeightM),
+    },
+    reciprocal: params.magReciprocal ? reciprocalState(plan, table) : null,
+    flights: blocks?.length ?? 1,
+    // voos que o nivelamento não consegue ligar entre si (#142)
+    flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,
+  }
+}
+
+/**
+ * As zonas a não sobrevoar (#86): o que a rota de verificação (a que se exporta,
+ * voo a voo) e os trânsitos de e para a base ainda cruzam. Nos outros modos a rota
+ * não se desvia das zonas: só se verifica (#154). null sem zonas.
+ * @param {import('./division.js').NoFlyPlan} zones
+ * @param {{isArea: boolean, waypoints: number[][]|null, breaks: number[]|null,
+ *   baseOf: (flight: number) => number[]|null, sensor: any, overshootM: number,
+ *   flightOfIndex: ((i: number) => string|null)|null}} o `baseOf`: o ponto da base
+ *   de cada voo
+ */
+export function noFlyInput(
+  zones,
+  { isArea, waypoints, breaks, baseOf, sensor, overshootM, flightOfIndex },
+) {
+  if (!zones?.zones?.length) return null
+  // as curvas coordenadas cortam os cantos (as mesmas da exportação)
+  const line = isLineSurvey(sensor.type)
+  const maxM = !isArea ? null : line ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor)
+  const cornerM = line ? magCornerDampingM(overshootM) : null
+  const { crossings, curves, at, index, transit, near } = noFlyCheck(zones, waypoints, {
+    breaks,
+    baseOf,
+    dampingAt: maxM
+      ? (flight, i) => coordinatedTurnAt(flight, i, maxM, cornerM)?.damping ?? 0
+      : null,
+  })
+  return {
+    checkOnly: !isArea,
+    curves,
+    zones: zones.zones.length,
+    marginM: zones.marginM,
+    stripM: noFlyStripM(zones.marginM, overshootM),
+    lostHa: zones.lostHa,
+    crossings,
+    at,
+    flight: index != null && flightOfIndex ? flightOfIndex(index) : null,
+    transit,
+    near: near
+      ? {
+          distM: near.distM,
+          at: near.at,
+          flight: flightOfIndex ? flightOfIndex(near.index) : null,
+        }
+      : null,
+  }
+}
+
+/**
+ * O ponto da base de cada voo da área: a do bloco, senão a de referência.
+ * @param {{blocks: any[]|null, layout: any, basePoint: number[]|null}} o
+ * @returns {(flight: number) => number[]|null}
+ */
+export function flightBasePoint({ blocks, layout, basePoint }) {
+  const own = blocks?.filter((b) => b.waypoints?.length > 0)
+  return (k) => {
+    const baseId = own?.[k] ? layout?.byBlock?.[own[k].id]?.baseId : null
+    const point = baseId != null ? layout?.bases?.find((s) => s.id === baseId)?.point : null
+    return point ?? basePoint ?? null
+  }
+}
