@@ -75,23 +75,28 @@ scenario('escolhas-com-a-divisao', async () => {
   return { page }
 })
 
-// Um projecto com blocos por bateria gravado antes de as escolhas guardarem a
-// sua divisão (#201): não há como saber se os blocos ainda são os mesmos.
+// Um projecto gravado antes de as escolhas guardarem a sua divisão (#201): não
+// há como saber a que blocos se referem, e saem, com uma nota (#222).
 scenario('escolhas-sem-divisao-gravada', async () => {
   const { page, errors } = await comProjecto(
     { area: fx.rect },
     { split: { mode: 'battery', mosaic: 3 }, bases: [BASE_A], disabledTiles: [0] },
+    { semDivisao: true },
   )
-  const aviso = page.getByTestId('project-choices-note')
+  const aviso = page.getByTestId('project-division-note')
   await aviso.waitFor({ timeout: 20000 })
   check(
-    'escolhas sem divisão: o cartão da missão pede para as confirmar',
-    /Confirme-os no mapa e volte a guardar/.test(await aviso.innerText()),
+    'escolhas sem divisão: o cartão da missão diz que saíram e pede para as refazer',
+    /Escolha outra vez os blocos e as bases, e guarde o projecto/.test(await aviso.innerText()),
   )
   await page.screenshot({ path: join(OUT, 'escolhas-sem-divisao.png') })
   await aviso.getByRole('button', { name: 'Entendido' }).click()
   check('escolhas sem divisão: o aviso dispensa-se', (await aviso.count()) === 0)
   await page.waitForTimeout(1500)
+  check(
+    'escolhas sem divisão: nenhum bloco fica desligado',
+    (await savedProject(page)).disabledTiles.length === 0,
+  )
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
   await page.waitForTimeout(800)
