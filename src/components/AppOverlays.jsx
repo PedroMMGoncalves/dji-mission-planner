@@ -9,6 +9,7 @@ import { payloadDesc } from '../data/drones.js'
 import { APP_BUILD, serializeProject } from '../mission/project.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
+import ResetDialog from './ResetDialog.jsx'
 import SettingsModal from './SettingsModal.jsx'
 import DisclaimerModal from './DisclaimerModal.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
@@ -40,6 +41,9 @@ export default function AppOverlays({
   showHelp,
   setShowHelp,
   setDisclaimer,
+  showReset,
+  setShowReset,
+  onReset,
   showSettings,
   setShowSettings,
   disclaimer,
@@ -85,6 +89,16 @@ export default function AppOverlays({
           onShowDisclaimer={() => {
             setShowHelp(false)
             setDisclaimer('review')
+          }}
+        />
+      )}
+      {showReset && (
+        <ResetDialog
+          missionName={missionName}
+          onCancel={() => setShowReset(false)}
+          onConfirm={() => {
+            setShowReset(false)
+            onReset()
           }}
         />
       )}

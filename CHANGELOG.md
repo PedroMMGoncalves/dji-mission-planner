@@ -29,6 +29,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - Esquema do projecto: aceita o disparo por tempo (`params.triggerMode: "time"`),
   que a aplicação já gravava, e o campo novo `divisionNote`.
 
+### Adicionado (repor tudo, #249)
+
+- **«Repor tudo…» recomeça o projecto do zero**, no menu do projecto (o nome da
+  missão no cabeçalho, em todos os modos) e no cartão 1, por baixo de «Guardar» e
+  «Abrir projecto». Voltam ao início o nome, a aeronave e o sensor, a área e as
+  suas zonas, os GCP, as bases, os parâmetros de voo e a divisão, os outros modos,
+  os pontos de inspecção, o relevo, o registo de voos e a checklist da missão.
+- **Ficam** a Configuração (alcance visual, baterias, zona de descolagem), os
+  modelos de missão, a língua e o relevo já descarregado em cache.
+- **Pergunta antes e pode desfazer-se:** «Desfazer», no aviso por baixo do
+  cabeçalho, ou Ctrl+Z trazem tudo de volta, com o MDT importado e a checklist,
+  enquanto não se abrir outro projecto nem se fechar ou recarregar a página.
+
 ### Corrigido (desfazer um modelo, minutos do quadrado e relevo que falha)
 
 - **Desfazer um modelo de missão na Área ou na Geofísica repõe só os campos da

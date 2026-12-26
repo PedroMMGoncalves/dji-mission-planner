@@ -324,6 +324,15 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     [importFile],
   )
   const dismissProjectAlert = useCallback(() => setProjectAlert(false), [])
+  // as notas do projecto aberto, para «Repor tudo» as tirar e as trazer de
+  // volta ao desfazer (useProjectReset); sem argumento, nenhuma
+  const captureNotes = () => ({ projectVersion, choicesAnswered, projectError, projectAlert })
+  const restoreNotes = useCallback((notes = null) => {
+    setProjectVersion(notes?.projectVersion ?? null)
+    setChoicesAnswered(notes?.choicesAnswered ?? false)
+    setProjectError(notes?.projectError ?? null)
+    setProjectAlert(notes?.projectAlert ?? false)
+  }, [])
 
   return {
     projectState,
@@ -342,6 +351,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     // o erro do projecto aberto pelo cabeçalho, por baixo dele, e o seu ✕
     projectAlert,
     dismissProjectAlert,
+    captureNotes,
+    restoreNotes,
     // o browser recusou a última gravação automática (o cabeçalho di-lo);
     // null antes da primeira
     autosaveFailed,

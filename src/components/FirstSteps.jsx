@@ -10,9 +10,11 @@ const HIDDEN_KEY = 'dji-mission-planner:firstSteps:hidden'
  * lista toda ou só o passo actual, os passos opcionais que se saltaram em
  * cada modo e os valores por omissão que o operador confirmou (guarda-se o
  * valor: a confirmação cai quando ele muda).
+ * O que se saltou e confirmou é do projecto (`epoch`, useProjectReset):
+ * reposto tudo, o guia recomeça, e desfazer trá-lo de volta.
  * Vive em quem o mostra, porque o guia muda de sítio quando a área entra.
  */
-export function useGuide() {
+export function useGuide(epoch = 0) {
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(HIDDEN_KEY) !== '1'
@@ -21,8 +23,13 @@ export function useGuide() {
     }
   })
   const [expanded, setExpanded] = useState(false)
-  const [skipped, setSkipped] = useState(/** @type {Record<string, string[]>} */ ({}))
-  const [confirmed, setConfirmed] = useState(/** @type {Record<string, string>} */ ({}))
+  const [skipped, setSkipped] = useState(
+    /** @type {Record<number, Record<string, string[]>>} */ ({}),
+  )
+  const [confirmed, setConfirmed] = useState(
+    /** @type {Record<number, Record<string, string>>} */ ({}),
+  )
+  const mine = skipped[epoch] ?? {}
   return {
     open,
     setOpen: (v) => {
@@ -35,10 +42,12 @@ export function useGuide() {
     },
     expanded,
     setExpanded,
-    skipped,
-    skip: (mode, key) => setSkipped((s) => ({ ...s, [mode]: [...(s[mode] ?? []), key] })),
-    confirmed,
-    confirm: (key, value) => setConfirmed((c) => ({ ...c, [key]: value })),
+    skipped: mine,
+    skip: (mode, key) =>
+      setSkipped((s) => ({ ...s, [epoch]: { ...mine, [mode]: [...(mine[mode] ?? []), key] } })),
+    confirmed: confirmed[epoch] ?? {},
+    confirm: (key, value) =>
+      setConfirmed((c) => ({ ...c, [epoch]: { ...c[epoch], [key]: value } })),
   }
 }
 

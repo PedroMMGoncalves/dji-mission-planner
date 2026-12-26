@@ -101,4 +101,61 @@ export default {
     pt: 'Ecrã táctil: um dedo roda, dois dedos aproximam e deslocam',
     en: 'Touch screen: one finger rotates, two fingers zoom and pan',
   },
+  /* ---- Repor tudo (#249) ---- */
+  'reset.open': { pt: 'Repor tudo…', en: 'Reset everything…' },
+  'reset.openHint': {
+    pt: 'Começar do zero: o projecto em curso volta ao início',
+    en: 'Start over: the current project goes back to the beginning',
+  },
+  'reset.ask': { pt: 'Repor todo o projecto?', en: 'Reset the whole project?' },
+  'reset.clears': { pt: 'Volta ao início', en: 'Goes back to the start' },
+  'reset.clears.hardware': {
+    pt: 'Nome da missão, aeronave, sensor e bateria escolhida',
+    en: 'Mission name, aircraft, sensor and selected battery',
+  },
+  'reset.clears.area': {
+    pt: 'Área, zonas a não sobrevoar, pontos de controlo (GCP) e bases',
+    en: 'Area, no-fly zones, ground control points (GCPs) and bases',
+  },
+  'reset.clears.flight': {
+    pt: 'Parâmetros de voo, divisão em voos e acções de segurança',
+    en: 'Flight parameters, split into flights and safety actions',
+  },
+  'reset.clears.modes': {
+    pt: 'Geofísica, face, órbita, corredor, circular e pontos de inspecção',
+    en: 'Geophysics, face, orbit, corridor, circular and inspection points',
+  },
+  'reset.clears.terrain': {
+    pt: 'Relevo importado ou descarregado',
+    en: 'Imported or downloaded terrain',
+  },
+  'reset.clears.log': {
+    pt: 'Registo de voos e checklist desta missão',
+    en: 'Flight log and checklist of this mission',
+  },
+  'reset.clears.logBoth': {
+    pt: 'Registo de voos e checklist desta missão e de «{name}», o nome a que o projecto volta',
+    en: 'Flight log and checklist of this mission and of “{name}”, the name the project goes back to',
+  },
+  'reset.keeps': { pt: 'Fica como está', en: 'Stays as it is' },
+  'reset.keeps.settings': {
+    pt: 'Configuração: alcance visual, conjuntos de baterias e zona de descolagem',
+    en: 'Settings: visual range, battery sets and take-off zone',
+  },
+  'reset.keeps.templates': {
+    pt: 'Modelos de missão, língua e projectos guardados em ficheiro',
+    en: 'Mission templates, language and projects saved to a file',
+  },
+  'reset.undoHint': {
+    pt: 'Pode desfazer a seguir, enquanto não abrir outro projecto nem fechar ou recarregar a página.',
+    en: 'You can undo it afterwards, as long as you do not open another project or close or reload the page.',
+  },
+  'reset.cancel': { pt: 'Cancelar', en: 'Cancel' },
+  'reset.confirm': { pt: 'Repor tudo', en: 'Reset everything' },
+  'reset.done': {
+    pt: 'O projecto voltou ao início.',
+    en: 'The project is back to the start.',
+  },
+  'reset.undo': { pt: 'Desfazer', en: 'Undo' },
+  'reset.close': { pt: 'Fechar', en: 'Close' },
 }
