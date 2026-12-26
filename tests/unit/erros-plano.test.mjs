@@ -23,7 +23,7 @@ const geo = readdirSync(new URL('../../src/utils/geo/', import.meta.url))
   .join('\n')
 const CODES = {
   // (too-many-cells é das células, com o seu aviso próprio)
-  area: codesIn(geo).filter((c) => c !== 'too-many-cells'),
+  area: codesIn(geo + read('mission/areaPipeline/plan.js')).filter((c) => c !== 'too-many-cells'),
   corridor: codesIn(read('utils/corridor.js')),
   // os do seguimento de terreno, depois do plano, são de followErrorText
   circular: codesIn(circular.slice(0, circular.indexOf('export function applyCircularTerrain'))),

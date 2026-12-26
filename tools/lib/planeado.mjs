@@ -33,6 +33,8 @@ export function predictFromProject(json) {
     aglM: p.aglM,
     plan: p.planOk,
     planError: p.planError,
+    // o seguimento de terreno que falhou, ou ligado sem relevo: os voos não o contam
+    terrainError: p.terrainError,
     // o que mudou ao abrir um ficheiro antigo ou com valores inválidos
     warnings: p.warnings,
     // blocos de voo (área, bateria ou mosaico) e o voo mais longo em fracção do tempo útil
@@ -160,6 +162,10 @@ export function renderMarkdown(pred, rows, sources) {
     `- Plano: ${pred.aglM} m AGL, ${pred.speed} m/s, ${pred.params.frontOverlap}/${pred.params.sideOverlap} % de sobreposicao, gimbal ${pred.params.gimbalPitch} deg${pred.params.crosshatch ? ', dupla grelha' : ''}`,
   )
   if (pred.planError) out.push(`- Plano de area com erro: ${pred.planError}`)
+  if (pred.terrainError)
+    out.push(
+      `- Seguimento de terreno por calcular (${pred.terrainError}): plano e tempos sem relevo`,
+    )
   for (const w of pred.warnings ?? []) out.push(`- Aviso ao abrir o projecto: ${warningText(w)}`)
   for (const s of sources) out.push(`- Fonte: ${s}`)
   out.push('')

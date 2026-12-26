@@ -443,10 +443,9 @@ export default {
   },
   'cp.area.editHintRemove': { pt: 'remover', en: 'remove it' },
   'cp.area.clear': { pt: 'Limpar área', en: 'Clear area' },
-  'cp.area.invalidTitle': { pt: 'Polígono inválido:', en: 'Invalid polygon:' },
-  'cp.area.invalidBody': {
-    pt: 'foram detectadas auto-intersecções (marcadas a vermelho no mapa). Arraste os vértices para corrigir a geometria antes de gerar as linhas de voo.',
-    en: 'self-intersections were detected (marked in red on the map). Drag the vertices to fix the geometry before generating the flight lines.',
+  'cp.area.planError.invalid-ring': {
+    pt: 'Contorno inválido: a área cruza-se a si própria ou a um dos seus buracos (os cruzamentos estão marcados no mapa), ou tem menos de três vértices. Arraste os vértices para a corrigir, ou desenhe-a de novo.',
+    en: 'Invalid outline: the area crosses itself or one of its holes (the crossings are marked on the map), or has fewer than three vertices. Drag the vertices to fix it, or draw it again.',
   },
   'cp.area.planError.cell-uncovered': {
     pt: 'As células {cells} da grelha ficaram sem faixas — a missão NÃO cobre toda a área desenhada. Ajuste o espaçamento, a orientação ou o tamanho das células.',

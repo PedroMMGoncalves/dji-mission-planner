@@ -133,7 +133,7 @@ const FAMILIES = {
   'takeoff.err.*': errorsIn('mission/takeoffRef.js'),
   'lidar.error.*': errorsIn('mission/lidarProposal.js'),
   'cp.area.planError.*': [
-    ...errorsIn(...GEO, 'mission/splitChoices.js').filter(
+    ...errorsIn(...GEO, 'mission/splitChoices.js', 'mission/areaPipeline/plan.js').filter(
       // com textos proprios: cp.area.tooManyLines e o aviso das celulas
       (c) => !['too-many-lines', 'too-many-cells'].includes(c),
     ),

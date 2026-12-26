@@ -43,7 +43,6 @@ import { GroupLabel } from './shared.jsx'
  *   squareMinutes: any,
  *   anchor: any,
  *   setAnchorParam: (...args: any[]) => any,
- *   validation: any,
  *   planError: any,
  *   planErrorCells: any,
  *   terrainReady: any,
@@ -87,7 +86,6 @@ export default function AreaCard({
   squareMinutes,
   anchor,
   setAnchorParam,
-  validation,
   planError,
   planErrorCells,
   terrainReady,
@@ -303,13 +301,6 @@ export default function AreaCard({
             </Field>
           </div>
         </div>
-      )}
-
-      {hasRing && !validation.valid && (
-        <Notice tone="error">
-          <strong className="font-semibold">{t('cp.area.invalidTitle')}</strong>{' '}
-          {t('cp.area.invalidBody')}
-        </Notice>
       )}
 
       {planError && (

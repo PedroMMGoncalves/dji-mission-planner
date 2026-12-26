@@ -475,17 +475,30 @@ export async function loadTerrain(bbox, opts = {}) {
  */
 export function withSafeElevation(data) {
   const { elevationAt } = data
-  if (typeof elevationAt !== 'function') return data
-  return {
-    ...data,
-    elevationAt: (lon, lat) => {
-      try {
-        return elevationAt(lon, lat)
-      } catch {
-        return null
-      }
-    },
+  if (typeof elevationAt !== 'function' || ORIGINAL_READ.has(elevationAt)) return data
+  const safe = (lon, lat) => {
+    try {
+      return elevationAt(lon, lat)
+    } catch {
+      return null
+    }
   }
+  ORIGINAL_READ.set(safe, elevationAt)
+  return { ...data, elevationAt: safe }
+}
+
+/** A leitura de origem de cada `elevationAt` de withSafeElevation. */
+const ORIGINAL_READ = new WeakMap()
+
+/**
+ * O relevo com a leitura de origem, que lança num ponto que não se consegue
+ * ler: para o seguimento de terreno distinguir um relevo estragado de um ponto
+ * sem dados.
+ * @param {any} terrain
+ */
+export function withOriginalElevation(terrain) {
+  const read = ORIGINAL_READ.get(terrain?.elevationAt)
+  return read ? { ...terrain, elevationAt: read } : terrain
 }
 
 /* ------------------------------------------------------------------ *

@@ -32,10 +32,10 @@ import {
 } from '../../src/utils/exporters.js'
 import { generateFacePlan } from '../../src/utils/faceMode.js'
 import { passThroughFor, resolveSensor } from '../../src/utils/geo.js'
-import { pointCloudTurnM } from '../../src/mission/pointCloud.js'
 import { generateOrbitPlan, orbitLevelsToBlocks } from '../../src/utils/orbit.js'
 import { shotPitches } from '../../src/mission/gimbal.js'
 import { buildAreaExport } from '../../src/mission/areaExport.js'
+import { areaExportInput } from '../../src/mission/areaPipeline/exportInput.js'
 import { missionWpml } from '../../src/mission/missionWpml.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { normalizeProject } from '../../src/mission/project.js'
@@ -454,27 +454,19 @@ export function casosMatriz() {
         })
       : null
     if (terrainResult?.error) throw new Error(`área ${tag}: terreno ${terrainResult.error}`)
-    const out = buildAreaExport({
-      missionName: 'm',
-      plan: p.planOk,
-      terrainResult,
-      blocks: p.blocks,
-      spacingM: p.spacingM,
-      photoMode: p.photoMode,
-      sensorType: p.sensor.type,
-      coordinatedTurnM: pointCloudTurnM(p.sensor),
-      altitude: p.params.altitude,
-      speed: p.speed,
-      wpml: wpmlOf(aircraftId, payloadId, opts),
-      photoIntervalM: p.intervalM,
-      triggerMode: p.params.triggerMode,
-      gimbalPitch: p.params.gimbalPitch,
-      crosshatch: p.params.crosshatch,
-      includeNadir: p.params.includeNadir,
-      tieLine: p.params.tieLine,
-      waypointStops: p.params.waypointStops,
-      frontOverlapPct: p.params.frontOverlap,
-    })
+    const out = buildAreaExport(
+      areaExportInput({
+        missionName: 'm',
+        plan: p.planOk,
+        terrainResult,
+        blocks: p.blocks,
+        layout: null,
+        options: p.options.export,
+        wpml: wpmlOf(aircraftId, payloadId, opts),
+        intervalS: null,
+        safety: null,
+      }),
+    )
     if (!out.blocks) {
       add(`area-${tag}`, out.params)
       return

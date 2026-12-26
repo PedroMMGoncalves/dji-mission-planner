@@ -57,7 +57,8 @@ export function cellsTowardsBases({
 }
 
 /**
- * O plano da área, ou `{error}`, ou null com a área inválida. Uma divisão em
+ * O plano da área, ou `{error}`, ou null sem área. Uma área inválida (o contorno
+ * cruza-se, ou tem menos de três vértices) é `invalid-ring`. Uma divisão em
  * células sem nenhuma para voar não se troca pela área inteira, num só voo
  * (`cellsError`, #194).
  * @param {{valid: boolean, planRing: number[][]|null, planHoles: number[][][]|null,
@@ -88,7 +89,8 @@ export function areaPlan({
   flightRadiusM,
   reciprocal,
 }) {
-  if (!planRing || !valid) return null
+  if (!planRing) return null
+  if (!valid) return { error: 'invalid-ring' }
   if (cellsError) return cellsError
   const { speed, lineChangeS } = options
   const time = { speed, lineChangeS }

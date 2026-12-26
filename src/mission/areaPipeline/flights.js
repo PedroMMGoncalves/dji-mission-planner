@@ -5,66 +5,54 @@
  * o que não tem função própria aqui (layoutBlocks, blockReferences, areaReference,
  * withReliefTimes, areaRouteStats) já é a mesma nos dois. Lógica pura.
  *
- * Os dois caminhos ainda diferem em dois pontos do relevo, cada um com a sua opção
- * (`everyDivision` e `onError`), para nenhum mudar sem se decidir.
+ * Um relevo que não serve é um erro com nome no resultado do seguimento de terreno
+ * (areaTerrainHeights), nunca uma excepção nem a falta de resultado.
  */
 import { nearestBase } from '../bases.js'
 import { measuredBases } from '../baseLayout.js'
 import { planBlocks } from '../blocks.js'
+import { terrainRangeAlong } from '../clearance.js'
 import { reliefRouteFor, reliefTimesFor } from '../reliefTimes.js'
 import { planTerrainFollow } from '../terrainFollow.js'
+import { withOriginalElevation } from '../../utils/terrain.js'
 
 /** @typedef {ReturnType<typeof import('../terrainFollow.js').terrainFollowOptions>} FollowOptions */
 /** @typedef {import('../terrainFollow.js').TerrainFollowResult} TerrainFollowResult */
 
 /**
- * Por linhas, e nos «Blocos» do magnetómetro: a rota do plano inteiro com o
- * relevo, antes de cortar (#178, #228). Não depende dos blocos nem das bases
- * deles: o corte sai dela e nada volta atrás.
- * @param {{on: boolean, splitMode: string, lineChangeS: number|null,
+ * Por linhas e nos «Blocos», com qualquer sensor: a rota do plano inteiro com o
+ * relevo, antes de cortar (#178, #228, #240). Não depende dos blocos nem das bases
+ * deles: o corte sai dela e nada volta atrás. As outras divisões não se cortam
+ * pelo tempo das linhas.
+ * @param {{on: boolean, splitMode: string,
  *   active: import('./division.js').ActiveCells|null, terrain: any, plan: any,
- *   follow: FollowOptions, zones: Record<string, any>, everyDivision?: boolean,
- *   onError?: 'null'|'throw'}} o `on`: segue-se o terreno, e há relevo;
- *   `everyDivision`: também nas outras divisões, onde só poupa contas a
- *   planTerrainFollow (salvo na câmara em «Blocos», que o painel não oferece: aí
- *   corta-se com o tempo do relevo); `onError`: um relevo estragado dá null (o
- *   seguimento de terreno falha a seguir da mesma maneira, e di-lo) ou lança
- * @returns {TerrainFollowResult|null}
+ *   follow: FollowOptions, zones: Record<string, any>}} o `on`: segue-se o
+ *   terreno, e há relevo
+ * @returns {TerrainFollowResult|null} null também com um relevo que não serve:
+ *   areaTerrainHeights falha a seguir da mesma maneira, e di-lo
  */
-export function areaReliefRoute({
-  on,
-  splitMode,
-  lineChangeS,
-  active,
-  terrain,
-  plan,
-  follow,
-  zones,
-  everyDivision = false,
-  onError = 'null',
-}) {
-  const byTime = splitMode === 'lines' || (splitMode === 'blocks' && Number.isFinite(lineChangeS))
-  const cutsByLines = byTime && !active
-  if (!on || !plan?.lines?.length || !(cutsByLines || everyDivision)) return null
+export function areaReliefRoute({ on, splitMode, active, terrain, plan, follow, zones }) {
+  const cutsByLines = (splitMode === 'lines' || splitMode === 'blocks') && !active
+  if (!on || !plan?.lines?.length || !cutsByLines) return null
   try {
-    return reliefRouteFor(terrain, plan, follow, zones)
-  } catch (err) {
-    if (onError === 'throw') throw err
+    return reliefRouteFor(withOriginalElevation(terrain), plan, follow, zones)
+  } catch {
     return null
   }
 }
 
 /**
- * O tempo dos voos do magnetómetro com o relevo, para os cortar (#228): repete
- * linhas e corta as de controlo voo a voo, e o relevo de cada voo só se mede depois
- * de cortado. A câmara e o LiDAR tiram-no da rota inteira (lineFlights.js): null.
+ * O tempo dos voos com o relevo, para os cortar: no magnetómetro (#228), que repete
+ * linhas e corta as de controlo voo a voo, e nos «Blocos» de qualquer sensor (#240),
+ * o relevo de cada voo só se mede depois de cortado. Por linhas, a câmara e o LiDAR
+ * tiram-no da rota inteira (lineFlights.js) e não o lêem.
  * @param {{terrain: any, plan: any, follow: FollowOptions,
  *   reliefRoute: TerrainFollowResult|null, speed: number, lineChangeS: number|null}} o
+ *   o `terrain` de withSafeElevation: um ponto que falha não interrompe o corte, e
+ *   areaTerrainHeights di-lo a seguir
  */
 export const areaReliefTimes = ({ terrain, plan, follow, reliefRoute, speed, lineChangeS }) =>
-  reliefRoute && Number.isFinite(lineChangeS)
-    ? reliefTimesFor(terrain, plan, follow, reliefRoute, { speed, lineChangeS })
-    : null
+  reliefRoute ? reliefTimesFor(terrain, plan, follow, reliefRoute, { speed, lineChangeS }) : null
 
 /**
  * Os voos numerados: as células, ou o corte da serpentina por área, por bateria
@@ -129,14 +117,14 @@ export const referenceBase = (bases, plan, ring) =>
 
 /**
  * As alturas do seguimento de terreno: a rota inteira e cada voo com a cota da
- * zona da sua base (#202). O erro é um código, não texto: o painel e o preflight
- * traduzem-no.
+ * zona da sua base (#202). Um relevo que não serve dá sempre um erro: sem cota de
+ * referência, `ref-outside-terrain`; se lê-lo falha, `terrain-failed`. É um código,
+ * não texto: o painel e o preflight traduzem-no.
  * @param {{on: boolean, terrain: any, plan: any, blocks: any[]|null,
  *   follow: FollowOptions, reference: {elev: number|null}|null,
- *   blockRefs: {refs: Array<number|null>}|null, reliefRoute: TerrainFollowResult|null,
- *   onError?: 'result'|'throw'}} o `on`: segue-se o terreno, e há relevo;
- *   `onError`: um relevo estragado dá `{error}` ou lança
- * @returns {TerrainFollowResult|null}
+ *   blockRefs: {refs: Array<number|null>}|null,
+ *   reliefRoute: TerrainFollowResult|null}} o `on`: segue-se o terreno, e há relevo
+ * @returns {TerrainFollowResult|null} null sem seguir o terreno, ou sem linhas
  */
 export function areaTerrainHeights({
   on,
@@ -147,20 +135,22 @@ export function areaTerrainHeights({
   reference,
   blockRefs,
   reliefRoute,
-  onError = 'result',
 }) {
   if (!on || !plan?.lines?.length) return null
   try {
-    return planTerrainFollow(terrain, plan, {
+    const relief = withOriginalElevation(terrain)
+    const refElev = reference?.elev ?? null
+    // sem cota: o relevo não tem dados na rota, ou é lê-lo que falha (e lança aqui)
+    if (refElev == null) terrainRangeAlong(plan.waypoints, relief)
+    return planTerrainFollow(relief, plan, {
       ...follow,
       blocks,
-      refElev: reference?.elev ?? null,
+      refElev,
       blockRefs: blockRefs?.refs ?? null,
       // só poupa contas: serve se a cota de referência for a mesma
       full: reliefRoute,
     })
   } catch (err) {
-    if (onError === 'throw') throw err
     return { error: 'terrain-failed', detail: err?.message ?? '' }
   }
 }

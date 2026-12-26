@@ -169,9 +169,7 @@ export function areaOptions(params, { sensor, spacingM, intervalM, speed }) {
       stopEveryM,
       fixedS: overheadS,
       lineSurvey,
-      // o modo de foto só conta para o tempo com paragem em cada uma: sem ela,
-      // mudá-lo não refaz as células
-      planOpts: { ...plan, photoMode: stopEveryM > 0 ? 'waypoint' : 'distance' },
+      planOpts: plan,
     },
     square: {
       speed,

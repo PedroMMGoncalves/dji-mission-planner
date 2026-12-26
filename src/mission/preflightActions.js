@@ -112,10 +112,15 @@ const FIELD = 'resolve-se no comando ou no campo, não na aplicação'
 /** @type {Record<string, PreflightRule>} */
 export const PREFLIGHT_ACTIONS = {
   'no-plan': open('draw'),
-  // os da inclinação e da altura do circular são do cartão do voo
+  // os da inclinação e da altura do circular são do cartão do voo; o contorno
+  // inválido corrige-se no da área
   'plan-error': {
     ...open('plan'),
-    byError: { 'pitch-too-shallow': 'flight', 'invalid-altitude': 'flight' },
+    byError: {
+      'pitch-too-shallow': 'flight',
+      'invalid-altitude': 'flight',
+      'invalid-ring': 'draw',
+    },
   },
 
   // a divisão em células sem nenhuma para voar

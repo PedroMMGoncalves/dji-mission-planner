@@ -2,10 +2,11 @@
  * O painel (os hooks verdadeiros, sem browser) e o motor a partir de um projecto
  * (planFromProject) dão os mesmos voos, em cada divisão, com e sem relevo.
  */
-import { describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { abrirSessao } from '../lib/sessao.mjs'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { normalizeProject } from '../../src/mission/project.js'
+import { withSafeElevation } from '../../src/utils/terrain.js'
 
 const kx = 111320 * Math.cos((38.04 * Math.PI) / 180)
 const ky = 110950
@@ -97,6 +98,133 @@ describe.each(CASES)('%s', (_, drone, params, modes) => {
     },
     60000,
   )
+})
+
+describe('o que era diferente nos dois caminhos (#240)', () => {
+  const LIDAR = { aircraftId: 'M300RTK', payloadId: 'MAPPER_PLUS' }
+  const project = (over = {}) => ({
+    app: 'dji-mission-planner',
+    version: 2,
+    drone: CAMERA,
+    ring: RING,
+    params: { altitude: 80, angle: 20 },
+    bases: [{ id: 'a', label: 'A', point: P([-50, -50]) }],
+    ...over,
+  })
+  /** O projecto aberto no painel, e o motor com o que o painel grava. */
+  const both = async (s, file, terrain = null) => {
+    await s.setTerrain(terrain && withSafeElevation(terrain))
+    await s.abrir(file)
+    return planMissionFromProject(normalizeProject(s.gravado()), {
+      vlosM: s.hw.vlosM,
+      zoneRadiusM: s.hw.equipment.zoneRadiusM,
+      zoneMaxReliefM: s.hw.equipment.zoneMaxReliefM,
+      terrain,
+    })
+  }
+  let s
+  beforeEach(async () => {
+    s = await abrirSessao({ useExtra: ({ areaParams }) => areaParams.options })
+  })
+  afterEach(() => s.fechar())
+
+  test.each(['tiles', 'battery'])('a divisão «%s» lê o disparo escolhido', async (mode) => {
+    for (const triggerMode of ['waypoint', 'distance']) {
+      const m = await both(
+        s,
+        project({
+          params: { altitude: 80, angle: 20, triggerMode, waypointStops: 'corners' },
+          split: { mode, tileSize: 400 },
+        }),
+      )
+      expect(s.extra.division.planOpts.photoMode).toBe(triggerMode)
+      expect(m.options.division).toEqual(s.extra.division)
+      expect(m.mosaic.cells.map((c) => c.ring)).toEqual(s.geom.tiles)
+    }
+  })
+
+  test.each([
+    ['câmara', CAMERA, 'distance'],
+    ['câmara com foto por waypoint', CAMERA, 'waypoint'],
+    ['LiDAR', LIDAR, 'distance'],
+  ])('%s em «Blocos» (só por ficheiro): o corte conta o relevo', async (_, drone, triggerMode) => {
+    const steep = {
+      resolutionM: 30,
+      elevationAt: (lon) => 300 + 90 * Math.sin((lon + 8.42) * 1500),
+    }
+    const file = project({
+      drone,
+      params: { altitude: 80, angle: 90, triggerMode },
+      battery: { usefulMin: 10 },
+      split: { mode: 'blocks' },
+      terrainFollow: { enabled: true, tolerance: 5 },
+    })
+    const m = await both(s, file, steep)
+    expect(m.terrainError).toBeNull()
+    expect(flights(m.blocks)).toEqual(flights(s.area.blocks))
+    expect(m.worstRatio).toBeLessThanOrEqual(1)
+    // sem o relevo, os voos levam outras linhas
+    const flat = await both(s, { ...file, terrainFollow: { enabled: false } }, steep)
+    expect(m.blocks.map((b) => b.lines.length)).not.toEqual(flat.blocks.map((b) => b.lines.length))
+    // e o comprimento automático dos blocos, que não corta as linhas
+    expect(m.blockLengthM).toBeGreaterThan(0)
+    expect(m.blockLengthM).toBe(s.geom.blockLengthM)
+  })
+
+  const fails = () => {
+    throw new Error('relevo estragado')
+  }
+  test.each([
+    ['sem dados', () => null, 'ref-outside-terrain'],
+    ['que lança', fails, 'terrain-failed'],
+    ['que lança numa parte', ([lon]) => (lon > -8.412 ? fails() : 200), 'terrain-failed'],
+  ])(
+    'um relevo %s: o mesmo erro, em todas as divisões',
+    async (_, at, error) => {
+      const terrain = { resolutionM: 30, elevationAt: (lon, lat) => at([lon, lat]) }
+      for (const [drone, mode] of [
+        [CAMERA, 'none'],
+        [CAMERA, 'lines'],
+        [CAMERA, 'blocks'],
+        [CAMERA, 'tiles'],
+        [MAG, 'lines'],
+        [MAG, 'blocks'],
+      ])
+        for (const bases of [[], project().bases]) {
+          const file = project({
+            drone,
+            bases,
+            params: { altitude: 80, angle: 20, manualSpacing: 50 },
+            split: { mode, tileSize: 400 },
+            terrainFollow: { enabled: true, tolerance: 5 },
+          })
+          const m = await both(s, file, terrain)
+          const which = `${drone.payloadId} ${mode} ${bases.length}`
+          expect(m.terrainResult, which).toMatchObject({ error })
+          expect(m.terrainResult, which).toEqual(s.area.terrainResult)
+          expect(m.terrainError, which).toBe(error)
+          expect(flights(m.blocks), which).toEqual(flights(s.area.blocks))
+        }
+    },
+    60000,
+  )
+
+  test('uma área inválida é o erro invalid-ring, e a desenhar não há erro', async () => {
+    const bowtie = [RING[0], RING[2], RING[1], RING[4]]
+    for (const ring of [bowtie, RING.slice(0, 2)])
+      for (const mode of ['none', 'tiles', 'lines']) {
+        const m = await both(s, project({ ring, split: { mode, tileSize: 400 } }))
+        expect(m.planError).toBe('invalid-ring')
+        expect(s.area.plan).toEqual(m.plan)
+        expect(s.area.planOk).toBeNull()
+        expect(s.area.canExportKMZ).toBe(false)
+      }
+    // o desenho novo larga a área: enquanto não se conclui, só não há plano
+    await s.act(() => s.geom.startDraw())
+    expect(s.area.plan).toBeNull()
+    await both(s, project())
+    expect(s.area.planOk).not.toBeNull()
+  })
 })
 
 describe('a reserva de aterragem (split.reservePct)', () => {
