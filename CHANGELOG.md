@@ -11,6 +11,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Os E2E que lêem o projecto gravado deixam de falhar com a máquina carregada.** Esperavam
   um tempo fixo pela gravação automática; a aplicação passa a marcar no documento
   (`data-autosave`) quando ela está pendente e quando acaba, e os testes esperam por isso.
+
 ### Adicionado (zonas de exclusão desenhadas no mapa, e vértices que se seleccionam, #274)
 
 - **«Desenhar zona», no cartão 2, e «Zona», na barra do mapa, abrem um buraco na área.**
