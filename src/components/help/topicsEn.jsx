@@ -603,14 +603,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
             <>
               <p>When the mission does not fit in one battery, choose in card 4 how to cut it.</p>
               <p>
-                <strong>Lines</strong> (the first with this name) — cuts the serpentine by maximum
-                area (long lines).
+                <strong>Strips</strong> — cuts the serpentine by maximum area (long strips).
               </p>
               <p>
-                <strong>Lines</strong> (the second) — cuts the route at the end of a line, with the
-                fewest flights that fit the usable time. The lines stay whole: it suits a narrow
-                area. It does not look at the visual range; if a flight does not fit in it, the card
-                and the preflight warn.
+                <strong>Lines</strong> — cuts the route at the end of a line, with the fewest
+                flights that fit the usable time. The lines stay whole: it suits a narrow area. It
+                does not look at the visual range; if a flight does not fit in it, the card and the
+                preflight warn.
               </p>
               <p>
                 <strong>Blocks</strong> — only in “Geophysics”, where it is the default: cuts the

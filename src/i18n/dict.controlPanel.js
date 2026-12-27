@@ -719,7 +719,7 @@ export default {
     en: 'Block grid active: each cell is a flight block. Splitting into flights (Lines, Battery or Tiles) applies only to areas without a block grid.',
   },
   'cp.split.modeNone': { pt: 'Nenhuma', en: 'None' },
-  'cp.split.modeArea': { pt: 'Faixas', en: 'Lines' },
+  'cp.split.modeArea': { pt: 'Faixas', en: 'Strips' },
   'cp.split.modeBattery': { pt: 'Bateria', en: 'Battery' },
   'cp.split.modeLines': { pt: 'Linhas', en: 'Lines' },
   'cp.split.modeBlocks': { pt: 'Blocos', en: 'Blocks' },

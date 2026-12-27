@@ -32,6 +32,8 @@ A web page that plans a drone survey from the outline of the area to the files t
 
 **Live app:** <https://pedrommgoncalves.github.io/dji-mission-planner/>
 
+![The Area mode: a demo area split into four flights, with a base, an exclusion zone and the metrics](docs/img/overview-en.jpg)
+
 ## Contents
 
 [Quick start](#quick-start) - [Features](#features) - [Exports](#exports) - [Limitations and notes](#limitations-and-notes) - [Validation status](#validation-status) - [DJI Pilot 2 notes](#dji-pilot-2-notes) - [Requirements](#requirements) - [Data sources](#data-sources) - [Method](#method) - [Documentation](#documentation) - [Development](#development) - [Deployment](#deployment) - [Contributing](#contributing) - [Third-party code](#third-party-code) - [Citation](#citation) - [License](#license)
