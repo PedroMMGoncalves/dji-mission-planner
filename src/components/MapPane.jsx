@@ -18,8 +18,10 @@ import MapView from './MapView.jsx'
 import SunCard from './SunCard.jsx'
 import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
+import ZoneNote from './ZoneNote.jsx'
 import FirstSteps, { useGuide } from './FirstSteps.jsx'
 import { useMissionGuide } from '../hooks/useMissionGuide.js'
+import { useVertexKeys } from '../hooks/useVertexKeys.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor } from '../mission/noFly.js'
 
@@ -62,6 +64,8 @@ export default function MapPane({
   dayOpener = null,
   // o centro da rota do separador, para a janela de sol; null sem rota
   sunAt = null,
+  // uma janela por cima do mapa: o teclado do vértice seleccionado é dela
+  overlayOpen = false,
   // muda quando o projecto se repõe: os primeiros passos recomeçam
   projectEpoch = 0,
 }) {
@@ -83,10 +87,8 @@ export default function MapPane({
     tiles,
     disabledTiles,
     fitKey,
-    split,
-    handleVertexDrag,
-    handleVertexInsert,
-    handleVertexDelete,
+    zones,
+    verticesEditable,
     handleAreaMove,
     startDraw,
     startAnchor,
@@ -174,6 +176,19 @@ export default function MapPane({
   const drawTools = missionMode === 'area' && !day?.open
   // os modos que têm o polígono da área como seu
   const areaOwn = missionMode === 'area' || missionMode === 'circular'
+  // os vértices: os da área, salvo com ela feita de células; os das zonas, sempre
+  // (um círculo a não sobrevoar acerta-se também com a área dividida). A meio do
+  // desenho de uma zona não se mostram: apanhavam os cliques
+  const { drawingZone, zoneTool, selectedVertex } = zones
+  const vertices = areaOwn && !drawingZone
+  const editable = vertices && verticesEditable
+  const selected = vertices && (editable || selectedVertex?.zone != null) ? selectedVertex : null
+  useVertexKeys({
+    active: Boolean(selected) && !overlayOpen,
+    onNudge: zones.nudgeVertex,
+    onDelete: zones.deleteSelectedVertex,
+    onDeselect: () => zones.selectVertex(null),
+  })
   // o enquadramento da área evita a barra (em cima) e o cartão das métricas
   // aberto (à direita), medidos na altura de enquadrar
   const toolsRef = useRef(null)
@@ -275,12 +290,17 @@ export default function MapPane({
           // polígono é o do modo, e só as células da divisão são da área
           areaBack={!areaOwn}
           cellsBack={missionMode !== 'area'}
-          editable={areaOwn && !gridCells && split.mode !== 'tiles' && split.mode !== 'battery'}
-          areaMovable={areaOwn}
+          editable={editable}
+          zonesEditable={vertices}
+          selectedVertex={selected}
+          refusedEdits={zones.refusedEdits}
+          zoneDraft={drawingZone ? zoneTool : null}
+          areaMovable={vertices}
           onMapClick={handleMapClick}
-          onVertexDrag={handleVertexDrag}
-          onVertexInsert={handleVertexInsert}
-          onVertexDelete={handleVertexDelete}
+          onVertexSelect={zones.selectVertex}
+          onVertexDrag={zones.moveVertex}
+          onVertexInsert={zones.insertVertex}
+          onVertexDelete={zones.deleteVertex}
           onAreaMove={handleAreaMove}
           onBaseDrag={handleBaseDrag}
           onFinishDraw={handleFinishAny}
@@ -298,9 +318,14 @@ export default function MapPane({
             hasArea={Boolean(ring)}
             onDraw={startDraw}
             onAnchor={startAnchor}
+            onZone={zones.startZone}
+            drawingZone={drawingZone}
             onBase={startBase}
             onInspect={startInspect}
           />
+        )}
+        {areaOwn && !day?.open && (
+          <ZoneNote note={zones.zoneNote} onClose={zones.dismissZoneNote} />
         )}
         {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as

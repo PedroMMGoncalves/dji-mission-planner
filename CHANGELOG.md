@@ -6,6 +6,32 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (zonas de exclusão desenhadas no mapa, e vértices que se seleccionam, #274)
+
+- **«Desenhar zona», no cartão 2, e «Zona», na barra do mapa, abrem um buraco na área.**
+  Um polígono, com os gestos do desenho da área; um círculo, com o centro e um segundo
+  clique ou o raio escrito; ou uma faixa ao longo de uma linha, com a largura escrita. Até
+  aqui um buraco só vinha num ficheiro importado.
+- **Um polígono nasce «não levantar»; um círculo e uma faixa, «não sobrevoar».** Muda-se no
+  cartão, como nas zonas importadas.
+- **As zonas editam-se no mapa, também as importadas**: arrastar um vértice, inserir outro
+  no ponto intermédio, remover com o clique direito. «Apagar a zona», no cartão, tira-a. A
+  marca «não sobrevoar» fica sempre na sua zona.
+- **Um clique num vértice, da área ou de uma zona, selecciona-o** (a âmbar e maior): as
+  setas movem-no 1 m, com Shift 10 m, Delete remove-o e Esc larga-o. Nunca ficam menos de
+  três vértices.
+- Uma zona fica toda dentro da área, sem se cruzar e sem tocar noutra; o que não puder ser
+  é recusado, e o aviso no mapa diz o que fazer. Um círculo ou uma faixa que saiam da área
+  cortam-se por ela: **a parte de fora não conta para a rota**.
+- O Ctrl+Z desfaz cada desenho, edição, marca ou zona apagada.
+- Uma zona numa área de «Rectângulo», «Quadrado» ou grelha deixa a área como desenhada, com
+  o contorno e as células, e o aviso di-lo.
+
+### Corrigido (marcas de uma área anterior, #274)
+
+- Desenhar uma área nova, ou «Limpar área», também tira as marcas «não sobrevoar» da
+  anterior. Ficavam no projecto e passavam para as zonas que a área nova viesse a ter.
+
 ### Corrigido (projecto gravado: as zonas de uma área da âncora e o resto das notas, #264)
 
 - **Um projecto com zonas de exclusão ao lado de uma área gerada por um ponto já não abre

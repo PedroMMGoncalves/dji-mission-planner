@@ -151,6 +151,7 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
   layersRef.current = {
     ...(layersRef.current ?? {}),
     draft: L.layerGroup().addTo(map),
+    zoneDraft: L.layerGroup().addTo(map),
     polygon: L.layerGroup().addTo(map),
     buffer: L.layerGroup().addTo(map),
     lines: L.layerGroup().addTo(map),
@@ -181,6 +182,8 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     const s = stateRef.current
     if (performance.now() - dragEndRef.current < 400) return
     if (MAP_CLICK_MODES.has(s.mode)) s.onMapClick([e.latlng.lng, e.latlng.lat])
+    // um clique no mapa larga o vértice seleccionado
+    else s.onVertexSelect?.(null)
   })
   map.on('dblclick', () => {
     const s = stateRef.current

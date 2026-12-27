@@ -416,10 +416,48 @@ usa, e serve só de termo de comparação nos testes.
 
 ### 3.1 Zonas de exclusão: não levantar e não sobrevoar
 
-Um anel interior do polígono importado é uma zona de exclusão. Por
-omissão é uma zona a **não levantar**: entra no polígono como buraco, as
-linhas partem-se à volta dela, o prolongamento de cada troço entra nela e
-a ligação entre troços atravessa-a.
+Uma zona de exclusão é um buraco da área: um anel interior do polígono
+importado, ou uma zona desenhada no mapa. Por omissão, a importada é uma zona a
+**não levantar**: entra no polígono como buraco, as linhas partem-se à
+volta dela, o prolongamento de cada troço entra nela e a ligação entre
+troços atravessa-a.
+
+**Desenhar** (`src/mission/zones.js`, `makeZones`). As três formas gravam-se
+como um anel de `holes`, sem mais nada no projecto:
+
+- *Polígono*: os vértices clicados. Nasce «não levantar».
+- *Círculo*: 32 lados, por fora do círculo (o meio de cada lado está à
+  distância do raio): a zona nunca é menor do que a pedida. Nasce «não
+  sobrevoar».
+- *Faixa*: a linha alargada de metade da largura para cada lado, com as pontas
+  redondas, também por fora. Uma linha que se fecha sobre si própria é
+  recusada. Nasce «não sobrevoar».
+
+Uma zona tem de ficar toda dentro da área, sem tocar no contorno, sem se
+cruzar a si própria e sem tocar noutra zona (`zoneProblems`). Um polígono que
+não o cumpra é recusado, e o desenho fica para se acertar. Um círculo ou uma faixa que
+saiam da área cortam-se por ela, a 0,5 m do contorno, e podem dar várias zonas,
+todas com a mesma marca; o mapa di-lo. **A parte de fora deixa de contar**: o
+prolongamento, a margem ou o trânsito podem passar por ela, e um obstáculo aí pede uma área
+maior. Os 0,5 m são menos do que o alargamento mínimo de uma zona a não
+sobrevoar (`1,3·m`, com `m` ≥ 1 m), e nenhuma faixa passa pelo intervalo. Duas zonas que se tocam
+não se juntam: podiam ter marcas diferentes, e a junção mudava uma delas.
+
+**Editar.** Os vértices de uma zona, desenhada ou importada, arrastam-se, inserem-se
+e removem-se como os da área, também com a área feita de células. Uma edição que
+deixe a zona fora das regras é recusada, salvo se o problema já lá estava (um
+ficheiro com a zona encostada ao contorno). Um contorno que atravesse uma zona
+continua a ver-se a vermelho e a bloquear o plano; um que a deixe toda de fora é
+recusado.
+
+**As marcas.** «Não sobrevoar» é o índice da zona em `split.noFlyZones`. Apagar
+uma zona desce as marcas das seguintes com elas (`marksAfterDelete`), acrescentar
+tira primeiro as que não são de nenhuma (`marksAfterAdd`), e uma área nova ou
+apagada sai sem marcas. Cada passo do Ctrl+Z repõe os buracos e as marcas juntos.
+
+**Numa área da âncora** (rectângulo, quadrado ou grelha), que não tem buracos, a
+primeira zona passa-a a desenhada, com o contorno e as células que tinha e a nota
+da leitura de um projecto (`correctAnchor`, secção 13.1).
 
 Marcada como zona a **não sobrevoar** (`src/mission/noFly.js`), com uma
 distância mínima `m` (10 m por omissão, de 1 a 500 m), a rota fica fora
@@ -3846,6 +3884,24 @@ Importação de áreas, linhas e missões; pontos de controlo.
 | `BOUNDARY_SAMPLES` | 64 | amostras | candidatos ao longo do perímetro |
 | `MAX_GRID_POINTS` | 2500 | pontos | candidatos na grelha interior, no máximo |
 | `GCP_GRID_MIN_M` | 50 | m | passo da grelha interior, no mínimo |
+
+#### `limits/zones.js`
+
+Zonas de exclusão desenhadas no mapa e edição de vértices (secção 3.1).
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `ZONE_INSET_M` | 0,5 | m | distância do contorno a que se corta um círculo ou uma faixa que saia da área |
+| `ZONE_MIN_AREA_M2` | 1 | m² | uma zona, ou um pedaço dela, mais pequena não conta |
+| `ZONE_CIRCLE_VERTICES` | 32 | vértices | lados do polígono com que se grava um círculo |
+| `ZONE_RADIUS_LIMITS_M` | 2 a 2000 | m | raio de uma zona circular, no campo |
+| `ZONE_RADIUS_DEFAULT_M` | 25 | m | raio de uma zona circular, por omissão |
+| `ZONE_WIDTH_LIMITS_M` | 2 a 500 | m | largura de uma faixa |
+| `ZONE_WIDTH_DEFAULT_M` | 30 | m | largura de uma faixa, por omissão |
+| `VERTEX_STEP_M` | 1 | m | quanto uma seta move o vértice seleccionado |
+| `VERTEX_STEP_BIG_M` | 10 | m | o mesmo, com Shift |
+| `VERTEX_GAP_PX` | 18 | px | dois vértices de uma zona mais perto do que isto no ecrã mostram um só |
+| `MIDPOINT_SIDE_PX` | 48 | px | lado de uma zona, no ecrã, a partir do qual se mostra o ponto intermédio |
 
 #### `limits/interface.js`
 

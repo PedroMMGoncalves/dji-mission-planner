@@ -86,7 +86,8 @@
 }
 
 /* Vértices editáveis do polígono */
-.vertex-handle {
+.vertex-handle,
+.zone-vertex-handle {
   /* alvo táctil de 24 px (M3-U23); o visual de 12 px fica no ::after */
   width: 24px;
   height: 24px;
@@ -96,7 +97,8 @@
   background: transparent;
   position: relative;
 }
-.vertex-handle::after {
+.vertex-handle::after,
+.zone-vertex-handle::after {
   content: '';
   position: absolute;
   left: 6px;
@@ -110,6 +112,33 @@
   box-sizing: border-box;
 }
 
+/* os das zonas de exclusão, na cor da zona: cinzento, ou vermelho a «não sobrevoar» */
+.zone-vertex-handle::after {
+  background: #cbd5e1;
+  box-shadow: 0 0 0 1px #cbd5e1;
+}
+.zone-midpoint-handle::after {
+  border-color: #cbd5e1;
+}
+.zone-vertex-handle.no-fly::after {
+  background: #f87171;
+  box-shadow: 0 0 0 1px #f87171;
+}
+.zone-midpoint-handle.no-fly::after {
+  border-color: #f87171;
+}
+/* o vértice seleccionado: maior, a âmbar (as setas movem-no, Delete remove-o) */
+.vertex-selected::after {
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  background: #fbbf24 !important;
+  box-shadow:
+    0 0 0 2px #fbbf24,
+    0 0 0 5px rgba(251, 191, 36, 0.35) !important;
+}
+
 .anchor-handle {
   width: 16px;
   height: 16px;
@@ -120,7 +149,8 @@
 }
 
 /* Pontos intermédios das arestas — arrastar insere um vértice */
-.midpoint-handle {
+.midpoint-handle,
+.zone-midpoint-handle {
   width: 18px;
   height: 18px;
   margin-left: -9px !important;
@@ -130,7 +160,8 @@
   position: relative;
   opacity: 0.75;
 }
-.midpoint-handle::after {
+.midpoint-handle::after,
+.zone-midpoint-handle::after {
   content: '';
   position: absolute;
   left: 4px;
@@ -141,6 +172,21 @@
   background: rgba(15, 23, 42, 0.75);
   border: 2px solid #38bdf8;
   box-sizing: border-box;
+}
+
+/* O raio de uma zona circular, enquanto se desenha */
+.zone-measure span {
+  display: inline-block;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 2px 7px;
+  border: 1px solid #fbbf24;
+  border-radius: 6px;
+  background: #0d1424;
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
 }
 
 /* Etiquetas dos municípios (CAOP), dependentes da escala */

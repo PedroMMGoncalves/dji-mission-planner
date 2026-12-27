@@ -209,8 +209,37 @@ export function topicsPt({ onShowDisclaimer, t }) {
             <li>
               <Kbd>Clique direito num vértice</Kbd> — remove-o (mínimo 3).
             </li>
+            <li>
+              <Kbd>Clique num vértice</Kbd> — selecciona-o (a âmbar). As <Kbd>setas</Kbd> movem-no 1
+              m, com <Kbd>Shift</Kbd> 10 m; <Kbd>Delete</Kbd> remove-o; <Kbd>Esc</Kbd> larga-o.
+            </li>
             <li>Vértices vermelhos com aviso = auto-intersecção; corrija antes de exportar.</li>
           </ul>
+          <h3>Zonas de exclusão</h3>
+          <p>
+            Com a área feita, <strong>Desenhar zona</strong> (cartão 2) ou <strong>Zona</strong>{' '}
+            (barra do mapa) abre um buraco nela.
+          </p>
+          <ul>
+            <li>
+              <strong>Polígono</strong> — os gestos do desenho da área. Nasce «Não levantar»: a
+              aeronave pode passar por cima.
+            </li>
+            <li>
+              <strong>Círculo</strong> — clique no centro e à distância do raio, ou escreva o raio.
+              Nasce «Não sobrevoar».
+            </li>
+            <li>
+              <strong>Faixa</strong> — clique ao longo de uma linha eléctrica ou de uma estrada, com
+              a largura escrita. Nasce «Não sobrevoar».
+            </li>
+          </ul>
+          <p>
+            As zonas, também as importadas, editam-se como a área; o caixote do lixo do cartão
+            apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona fica dentro da área e não toca noutra. Um
+            círculo ou uma faixa que saiam da área são cortados, e a parte de fora não conta para a
+            rota.
+          </p>
           <p>
             No modo ponto central, a <strong>grelha N×M</strong> replica a forma em colunas × filas.
           </p>

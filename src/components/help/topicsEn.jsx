@@ -205,8 +205,37 @@ export function topicsEn({ onShowDisclaimer, t }) {
             <li>
               <Kbd>Right-click a vertex</Kbd> — removes it (minimum 3).
             </li>
+            <li>
+              <Kbd>Click a vertex</Kbd> — selects it (amber). The <Kbd>arrow keys</Kbd> move it 1 m,
+              10 m with <Kbd>Shift</Kbd>; <Kbd>Delete</Kbd> removes it; <Kbd>Esc</Kbd> deselects it.
+            </li>
             <li>Red vertices with a warning = self-intersection; fix before exporting.</li>
           </ul>
+          <h3>Exclusion zones</h3>
+          <p>
+            Once there is an area, <strong>Draw zone</strong> (card 2) or <strong>Zone</strong> (map
+            toolbar) opens a hole in it.
+          </p>
+          <ul>
+            <li>
+              <strong>Polygon</strong> — the same gestures as the area. Starts as “No survey”: the
+              aircraft may fly over it.
+            </li>
+            <li>
+              <strong>Circle</strong> — click the centre and then at the radius distance, or type
+              the radius. Starts as “No overflight”.
+            </li>
+            <li>
+              <strong>Strip</strong> — click along a power line or a road, with the width typed.
+              Starts as “No overflight”.
+            </li>
+          </ul>
+          <p>
+            Zones, imported ones included, are edited like the area; the bin in the card deletes
+            them and <Kbd>Ctrl+Z</Kbd> undoes. A zone stays inside the area and does not touch
+            another one. A circle or strip that goes outside the area is clipped, and the outside
+            part does not count for the route.
+          </p>
           <p>
             In centre-point mode, the <strong>N×M grid</strong> replicates the shape in columns ×
             rows.

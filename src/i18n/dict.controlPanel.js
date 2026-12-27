@@ -334,13 +334,112 @@ export default {
   },
   'cp.area.import': { pt: 'Importar área', en: 'Import area' },
   'cp.area.importHoles': {
-    pt: 'O polígono tem {n} anel(is) interior(es): os buracos ficam fora do plano e não são editáveis.',
-    en: 'The polygon has {n} inner ring(s): holes are excluded from the plan and cannot be edited.',
+    pt: 'O polígono tem {n} anel(is) interior(es): são zonas de exclusão, em «Zonas de exclusão», e editam-se no mapa como a área.',
+    en: 'The polygon has {n} inner ring(s): they are exclusion zones, under “Exclusion zones”, and are edited on the map like the area.',
   },
   'cp.zones.title': { pt: 'Zonas de exclusão', en: 'Exclusion zones' },
   'cp.zones.help': {
-    pt: 'Cada anel interior do polígono é uma zona (Z1, Z2, … no mapa).',
-    en: 'Each inner ring of the polygon is a zone (Z1, Z2, … on the map).',
+    pt: 'Uma zona desenhada aqui, ou um buraco do polígono importado (Z1, Z2, … no mapa). Clique num dos seus vértices para o seleccionar e arraste-o, ou mova-o com as setas (1 m; 10 m com Shift). Clique direito ou Delete remove-o.',
+    en: 'A zone drawn here, or a hole of the imported polygon (Z1, Z2, … on the map). Click one of its vertices to select it and drag it, or move it with the arrow keys (1 m; 10 m with Shift). Right-click or Delete removes it.',
+  },
+  'cp.zones.draw': { pt: 'Desenhar zona', en: 'Draw zone' },
+  'cp.zones.drawTitle': {
+    pt: 'Desenhar uma zona de exclusão dentro da área: polígono, círculo ou faixa',
+    en: 'Draw an exclusion zone inside the area: polygon, circle or strip',
+  },
+  'cp.zones.drawNoArea': {
+    pt: 'Desenhar zona: desenhe ou importe primeiro a área',
+    en: 'Draw zone: draw or import the area first',
+  },
+  'cp.zones.cancel': { pt: 'Cancelar a zona (Esc)', en: 'Cancel the zone (Esc)' },
+  'cp.zones.delete': { pt: 'Apagar a zona {n}', en: 'Delete zone {n}' },
+  'cp.zones.shape': { pt: 'Forma da zona', en: 'Zone shape' },
+  'cp.zones.shape.polygon': { pt: 'Polígono', en: 'Polygon' },
+  'cp.zones.shape.circle': { pt: 'Círculo', en: 'Circle' },
+  'cp.zones.shape.strip': { pt: 'Faixa', en: 'Strip' },
+  'cp.zones.how.polygon': {
+    pt: 'Clique em cada vértice, dentro da área, e feche no primeiro, com duplo clique ou em «Concluir». Backspace tira o último; Esc cancela.',
+    en: 'Click each vertex, inside the area, and close on the first one, with a double-click or with “Finish”. Backspace removes the last one; Esc cancels.',
+  },
+  'cp.zones.how.circle': {
+    pt: 'Clique no centro e depois à distância do raio; ou escreva o raio e prima Enter. Esc cancela.',
+    en: 'Click the centre and then at the radius distance; or type the radius and press Enter. Esc cancels.',
+  },
+  'cp.zones.how.strip': {
+    pt: 'Clique ao longo da linha (uma linha eléctrica, uma estrada) e conclua com duplo clique ou em «Concluir». Backspace tira o último; Esc cancela.',
+    en: 'Click along the line (a power line, a road) and end with a double-click or with “Finish”. Backspace removes the last one; Esc cancels.',
+  },
+  'cp.zones.radius': { pt: 'Raio', en: 'Radius' },
+  'cp.zones.width': { pt: 'Largura da faixa', en: 'Strip width' },
+  'cp.zones.closeNote': { pt: 'Fechar o aviso', en: 'Close the message' },
+  // o que se diz por cima do mapa ao desenhar e ao editar (useZones.js)
+  'cp.zones.note.made-survey': {
+    pt: '{zones}: «Não levantar». A rota pode passar por cima; muda-se em «Zonas de exclusão».',
+    en: '{zones}: “No survey”. The route may fly over it; change it under “Exclusion zones”.',
+  },
+  'cp.zones.note.made-nofly': {
+    pt: '{zones}: «Não sobrevoar». Muda-se em «Zonas de exclusão».',
+    en: '{zones}: “No overflight”. Change it under “Exclusion zones”.',
+  },
+  'cp.zones.note.clipped': {
+    pt: 'Saía da área: ficou só a parte de dentro. A de fora não conta para a rota: se há aí um obstáculo, alargue a área e desenhe a zona outra vez.',
+    en: 'It went outside the area: only the inside part was kept. The outside part does not count for the route: if there is an obstacle there, enlarge the area and draw the zone again.',
+  },
+  'cp.zones.note.as-drawn': {
+    pt: 'A área deixa de ser a forma centrada num ponto e fica como desenhada, com o seu contorno e as suas zonas de exclusão.',
+    en: 'The area is no longer the shape centred on a point and is kept as drawn, with its outline and its exclusion zones.',
+  },
+  'cp.zones.note.few-polygon': {
+    pt: 'A zona precisa de três vértices diferentes: marque mais.',
+    en: 'The zone needs three different vertices: add more.',
+  },
+  'cp.zones.note.few-circle': {
+    pt: 'Clique primeiro no centro do círculo.',
+    en: 'Click the centre of the circle first.',
+  },
+  'cp.zones.note.few-strip': {
+    pt: 'A faixa precisa de dois pontos diferentes: marque mais.',
+    en: 'The strip needs two different points: add more.',
+  },
+  'cp.zones.note.loop': {
+    pt: 'A faixa fecha-se sobre si própria: tire pontos com Backspace, ou desenhe-a em duas.',
+    en: 'The strip closes on itself: remove points with Backspace, or draw it as two strips.',
+  },
+  'cp.zones.note.cross': {
+    pt: 'A zona cruzava-se a si própria: ponha os vértices pela ordem do contorno.',
+    en: 'The zone would cross itself: place the vertices in outline order.',
+  },
+  'cp.zones.note.small': {
+    pt: 'A zona ficava com menos de 1 m²: afaste os vértices.',
+    en: 'The zone would be smaller than 1 m²: move the vertices apart.',
+  },
+  'cp.zones.note.outside': {
+    pt: 'A zona ficava fora da área: desenhe-a dentro do contorno.',
+    en: 'The zone would be outside the area: draw it inside the outline.',
+  },
+  'cp.zones.note.partly': {
+    pt: 'A zona tem de ficar toda dentro da área, sem tocar no contorno: ponha dentro os vértices que saem.',
+    en: 'The zone must be entirely inside the area, without touching the outline: place the vertices that stick out inside it.',
+  },
+  'cp.zones.note.covers': {
+    pt: 'A zona cobria a área toda: use uma medida menor.',
+    en: 'The zone would cover the whole area: use a smaller size.',
+  },
+  'cp.zones.note.overlap': {
+    pt: 'A zona tocava na zona Z{n}: deixe espaço entre as duas, ou apague a Z{n} e desenhe uma só.',
+    en: 'The zone would touch zone Z{n}: leave room between them, or delete Z{n} and draw a single one.',
+  },
+  'cp.zones.note.left-out': {
+    pt: 'A zona Z{n} ficava fora da área: mova-a ou apague-a primeiro.',
+    en: 'Zone Z{n} would be left outside the area: move it or delete it first.',
+  },
+  'cp.zones.note.min-vertices': {
+    pt: 'Não pode ter menos de três vértices.',
+    en: 'It cannot have fewer than three vertices.',
+  },
+  'cp.zones.note.bad-area': {
+    pt: 'O contorno da área cruza-se: corrija-o antes de desenhar uma zona.',
+    en: 'The area outline crosses itself: fix it before drawing a zone.',
   },
   'cp.zones.hint': {
     pt: '«Não levantar»: as linhas partem-se, mas a aeronave passa por cima da zona. «Não sobrevoar»: a rota fica fora dela.',
@@ -442,6 +541,10 @@ export default {
     en: '· right-click a vertex to',
   },
   'cp.area.editHintRemove': { pt: 'remover', en: 'remove it' },
+  'cp.area.editHintSelect': {
+    pt: 'Um clique num vértice selecciona-o (a âmbar): as setas movem-no 1 m (10 m com Shift), Delete remove-o e Esc larga-o.',
+    en: 'Click a vertex to select it (amber): the arrow keys move it 1 m (10 m with Shift), Delete removes it and Esc releases it.',
+  },
   'cp.area.clear': { pt: 'Limpar área', en: 'Clear area' },
   'cp.area.planError.invalid-ring': {
     pt: 'Contorno inválido: a área cruza-se a si própria ou a um dos seus buracos (os cruzamentos estão marcados no mapa), ou tem menos de três vértices. Arraste os vértices para a corrigir, ou desenhe-a de novo.',

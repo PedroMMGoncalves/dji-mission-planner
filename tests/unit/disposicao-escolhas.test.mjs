@@ -191,7 +191,7 @@ describe('mosaico', () => {
     expect(s.area.blockBase).toEqual({ 1: 'b', 2: 'b' })
     // ja noutro sitio, um vertice arrastado
     const [lon, lat] = s.geom.ring[2]
-    await s.act(() => s.geom.handleVertexDrag(2, [lon + 0.002, lat + 0.002]))
+    await s.act(() => s.geom.zones.moveVertex(null, 2, [lon + 0.002, lat + 0.002]))
     expect(s.geom.disabledTiles.size).toBe(1)
     expect(new Set(Object.values(s.area.blockBase))).toEqual(new Set(['b']))
     expect(s.area.manualLost).toBe(0)

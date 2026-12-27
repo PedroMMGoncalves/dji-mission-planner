@@ -24,6 +24,7 @@ import {
 } from './areaGeometry/history.js'
 import { importAreaFile, importWithCrs } from './areaGeometry/importFile.js'
 import { openProjectGeometry } from './areaGeometry/project.js'
+import { useZones } from './areaGeometry/useZones.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
 
 /** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
@@ -75,7 +76,7 @@ export function useAreaGeometry({
   const { params, setParams, options, onImportedMission } = areaParams
   const { overshootM } = options.square
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
-  const [holes, setHoles] = useState([]) // anéis interiores importados (buracos), não editáveis
+  const [holes, setHoles] = useState([]) // zonas de exclusão (buracos), importadas ou desenhadas
   const [importParts, setImportParts] = useState(null) // partes a mais de um MultiPolygon, para usar como células
   const [areaOrigin, setAreaOrigin] = useState(null) // 'draw' | 'anchor' | null
   const [anchor, setAnchor] = useState(() => ({ ...DEFAULT_ANCHOR }))
@@ -376,20 +377,53 @@ export function useAreaGeometry({
     return longestEdgeBearing(ring)
   }, [ring, areaOrigin, anchor.orientation])
 
+  // Uma edição à mão solta a âncora (M3-C2): com o centro ainda posto, o
+  // efeito acima regenerava o rectângulo ao recarregar, ao mover a área ou
+  // ao abrir o projecto, e o vértice que o operador tinha acertado perdia-se
+  // em silêncio — e era o rectângulo puro que voava
+  const releaseAnchor = useCallback(() => {
+    setAnchor((a) => (a.center ? { ...a, center: null } : a))
+    setAreaOrigin('draw')
+  }, [])
+
+  // as zonas desenhadas no mapa, e os vértices da área e das zonas (#274)
+  const setMarks = useCallback((noFlyZones) => setSplit((s) => ({ ...s, noFlyZones })), [])
+  const zones = useZones({
+    ring,
+    holes,
+    gridCells,
+    marks: split.noFlyZones,
+    areaValid: validation.valid,
+    areaOrigin,
+    mode,
+    setMode,
+    draftVertices,
+    setDraftVertices,
+    setRing,
+    setHoles,
+    setMarks,
+    pushHistory,
+    closeStep,
+    releaseAnchor,
+  })
+  const { drawingZone, zoneTool, setZoneTool, zoneClick, finishZone, drawArea } = zones
+
   /* --------------------------- Desenho -------------------------------- */
   const startDraw = useCallback(() => {
     // o passo é o de antes de apagar a área (#153); concluir o desenho fecha-o
     pushHistory('desenho')
     dropCalibration()
+    drawArea()
     setMode('draw')
     setDraftVertices([])
     setRing(null)
     setHoles([])
+    setMarks([]) // as marcas saem com as zonas: passavam para as da área seguinte
     setImportParts(null)
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [pushHistory, setMode, setDraftVertices, dropCalibration])
+  }, [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, drawArea])
 
   const startAnchor = useCallback(
     (shape = 'rect') => {
@@ -399,6 +433,7 @@ export function useAreaGeometry({
       setDraftVertices([])
       setRing(null)
       setHoles([])
+      setMarks([])
       setImportParts(null)
       setAreaOrigin(null)
       setAnchor((a) => ({
@@ -408,7 +443,7 @@ export function useAreaGeometry({
         width: shape === 'square' ? a.length : a.width,
       }))
     },
-    [pushHistory, setMode, setDraftVertices, dropCalibration],
+    [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks],
   )
 
   const clearAll = useCallback(() => {
@@ -418,13 +453,14 @@ export function useAreaGeometry({
     setDraftVertices([])
     setRing(null)
     setHoles([])
+    setMarks([]) // as marcas saem com as zonas: passavam para as da área seguinte
     setImportParts(null)
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [pushHistory, setMode, setDraftVertices, dropCalibration])
+  }, [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks])
 
-  const handleFinishDraw = useCallback(() => {
+  const finishArea = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 3)
     if (!ok) return
     pushHistory('desenho')
@@ -437,9 +473,20 @@ export function useAreaGeometry({
     setDraftVertices([])
   }, [draftVertices, pushHistory, closeStep, setMode, setDraftVertices])
 
+  /** Concluir o desenho em curso: o da área ou o de uma zona. */
+  const handleFinishDraw = () => {
+    if (!drawingZone) finishArea()
+    // o duplo clique no centro de um círculo não o conclui: falta o raio
+    else if (zoneTool.shape !== 'circle') finishZone()
+  }
+
   /** Clique no mapa nos modos da área; devolve true se o consumiu. */
   const handleAreaClick = useCallback(
     (lonlat) => {
+      if (drawingZone) {
+        zoneClick(lonlat)
+        return true
+      }
       if (mode === 'draw') {
         setDraftVertices((d) => [...d, lonlat])
         return true
@@ -451,48 +498,7 @@ export function useAreaGeometry({
       }
       return false
     },
-    [mode, closeStep, setDraftVertices],
-  )
-
-  // Uma edição à mão solta a âncora (M3-C2): com o centro ainda posto, o
-  // efeito acima regenerava o rectângulo ao recarregar, ao mover a área ou
-  // ao abrir o projecto, e o vértice que o operador tinha acertado perdia-se
-  // em silêncio — e era o rectângulo puro que voava
-  const releaseAnchor = useCallback(() => {
-    setAnchor((a) => (a.center ? { ...a, center: null } : a))
-    setAreaOrigin('draw')
-  }, [])
-
-  const handleVertexDrag = useCallback(
-    (index, lonlat) => {
-      pushHistory()
-      setRing((r) => (r ? r.map((v, i) => (i === index ? lonlat : v)) : r))
-      releaseAnchor()
-    },
-    [pushHistory, releaseAnchor],
-  )
-
-  const handleVertexInsert = useCallback(
-    (index, lonlat) => {
-      pushHistory()
-      setRing((r) => {
-        if (!r) return r
-        const next = [...r]
-        next.splice(index, 0, lonlat)
-        return next
-      })
-      releaseAnchor() // deixou de ser um rectângulo perfeito
-    },
-    [pushHistory, releaseAnchor],
-  )
-
-  const handleVertexDelete = useCallback(
-    (index) => {
-      pushHistory()
-      setRing((r) => (r && r.length > 3 ? r.filter((_, i) => i !== index) : r))
-      releaseAnchor()
-    },
-    [pushHistory, releaseAnchor],
+    [mode, closeStep, setDraftVertices, drawingZone, zoneClick],
   )
 
   /**
@@ -639,23 +645,28 @@ export function useAreaGeometry({
     importError,
     importWarning,
     settingsStep,
+    zoneTool,
     stack: editHistoryRef.current,
   })
-  const restoreGeometry = useCallback((g) => {
-    setSplit(g.split)
-    setAnchor(g.anchor)
-    setRing(g.ring)
-    setHoles(g.holes)
-    setGridCells(g.gridCells)
-    setAreaOrigin(g.areaOrigin)
-    setTileSel(g.tileSel)
-    setImportParts(g.importParts)
-    setImportState(g.importState)
-    setImportError(g.importError)
-    setImportWarning(g.importWarning)
-    setSettingsStep(g.settingsStep)
-    editHistoryRef.current = g.stack
-  }, [])
+  const restoreGeometry = useCallback(
+    (g) => {
+      setSplit(g.split)
+      setAnchor(g.anchor)
+      setRing(g.ring)
+      setHoles(g.holes)
+      setGridCells(g.gridCells)
+      setAreaOrigin(g.areaOrigin)
+      setTileSel(g.tileSel)
+      setImportParts(g.importParts)
+      setImportState(g.importState)
+      setImportError(g.importError)
+      setImportWarning(g.importWarning)
+      setSettingsStep(g.settingsStep)
+      setZoneTool(g.zoneTool)
+      editHistoryRef.current = g.stack
+    },
+    [setZoneTool],
+  )
   /**
    * O histórico recomeça num só passo, que o Ctrl+Z desfaz com `undoAll`
    * (useProjectReset). Devolve a marca do passo (settingsStep).
@@ -723,9 +734,9 @@ export function useAreaGeometry({
     clearAll,
     handleFinishDraw,
     handleAreaClick,
-    handleVertexDrag,
-    handleVertexInsert,
-    handleVertexDelete,
+    zones,
+    // os vértices do contorno: não com a área feita de células
+    verticesEditable: !gridCells && split.mode !== 'tiles' && split.mode !== 'battery',
     handleAreaMove,
     importState,
     importError,

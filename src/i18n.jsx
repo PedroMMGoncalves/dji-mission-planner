@@ -465,7 +465,11 @@ const BASE_DICT = {
   'map.layers': { pt: 'Camadas do mapa', en: 'Map layers' },
   'map.drawTools': { pt: 'Desenhar no mapa', en: 'Draw on the map' },
   'map.toolBase': { pt: 'Base', en: 'Base' },
+  'map.toolZone': { pt: 'Zona', en: 'Zone' },
   'map.toolInspect': { pt: 'Inspecção', en: 'Inspection' },
+  'map.zoneRadius': { pt: 'raio {r} m', en: 'radius {r} m' },
+  'map.vertexArea': { pt: 'Vértice {i} da área', en: 'Area vertex {i}' },
+  'map.vertexZone': { pt: 'Vértice {i} da zona {n}', en: 'Zone {n} vertex {i}' },
   // a dica de uma forma só com o ícone (mapa estreito): o nome e a explicação
   'map.toolTip': { pt: '{label} · {tip}', en: '{label} · {tip}' },
 

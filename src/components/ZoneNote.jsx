@@ -1,0 +1,48 @@
+import { useT } from '../i18n.jsx'
+import { IconBlocked, IconClose, IconInfo } from './Icons.jsx'
+import { ICON_BUTTON } from './MapOverlay.jsx'
+
+/**
+ * O que aconteceu à zona ou ao vértice que se acabou de desenhar ou de mexer, por
+ * baixo da barra de desenho: é para o mapa que se está a olhar. A caixa está
+ * sempre montada, para o leitor de ecrã ouvir o texto quando chega.
+ * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void}} props
+ */
+export default function ZoneNote({ note, onClose }) {
+  const t = useT()
+  const Mark = note?.error ? IconBlocked : IconInfo
+  return (
+    <div
+      role="status"
+      data-testid="zone-note"
+      className="pointer-events-none absolute left-[72px] top-[70px] z-1001 w-80 max-w-[calc(100%-88px)]"
+    >
+      {note && (
+        <div
+          className={`pointer-events-auto flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${
+            note.error
+              ? 'border-[#7A2530] bg-[#2B1215] text-red-200'
+              : 'border-slate-700 bg-slate-900 text-slate-100'
+          }`}
+        >
+          <Mark
+            className={`mt-px h-4 w-4 flex-none ${note.error ? 'text-red-300' : 'text-sky-300'}`}
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            {note.items.map(({ code, vars }) => (
+              <p key={code}>{t(`cp.zones.note.${code}`, vars)}</p>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('cp.zones.closeNote')}
+            className={`-mr-1 -mt-1 h-7 w-7 flex-none ${ICON_BUTTON}`}
+          >
+            <IconClose className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

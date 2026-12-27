@@ -352,7 +352,7 @@ async function encher() {
     app().session.dismissChoicesNote()
     app().basesState.setBaseProposal({ added: 2 })
     app().basesState.setSelectedBaseId('b')
-    app().geom.handleVertexDrag(0, [-8.4201, 38.0401])
+    app().geom.zones.moveVertex(null, 0, [-8.4201, 38.0401])
   })
   await agir(() => {
     app().setMode('corridor')

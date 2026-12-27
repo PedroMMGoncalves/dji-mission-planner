@@ -1,0 +1,42 @@
+/**
+ * Zonas de exclusão desenhadas no mapa e edição de vértices.
+ * Entre parênteses rectos, a unidade. A tabela do METODOS (secção 15) tem de
+ * as ter a todas, com estes valores (tests/unit/metodos-limiares.test.mjs).
+ */
+
+/**
+ * [m] Distância do contorno da área a que se corta um círculo ou uma faixa que
+ * saia dela: encostada ao contorno, a zona dava um polígono inválido. Menor do
+ * que o alargamento da distância mínima de uma zona a não sobrevoar.
+ */
+export const ZONE_INSET_M = 0.5
+
+/** [m²] Uma zona, ou um pedaço dela, mais pequena do que isto não conta. */
+export const ZONE_MIN_AREA_M2 = 1
+
+/** [vértices] Lados do polígono com que se grava um círculo. */
+export const ZONE_CIRCLE_VERTICES = 32
+
+/** [m] Raio de uma zona circular, no campo. */
+export const ZONE_RADIUS_LIMITS_M = [2, 2000]
+
+/** [m] Raio de uma zona circular, por omissão. */
+export const ZONE_RADIUS_DEFAULT_M = 25
+
+/** [m] Largura de uma faixa. */
+export const ZONE_WIDTH_LIMITS_M = [2, 500]
+
+/** [m] Largura de uma faixa, por omissão. */
+export const ZONE_WIDTH_DEFAULT_M = 30
+
+/** [m] Quanto uma seta move o vértice seleccionado. */
+export const VERTEX_STEP_M = 1
+
+/** [m] E com Shift. */
+export const VERTEX_STEP_BIG_M = 10
+
+/** [px] No mapa, dois vértices de uma zona mais perto do que isto mostram um só. */
+export const VERTEX_GAP_PX = 18
+
+/** [px] Lado de uma zona a partir do qual se mostra o ponto intermédio. */
+export const MIDPOINT_SIDE_PX = 48

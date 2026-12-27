@@ -6,7 +6,8 @@ import { FOCUS, Icon, useMedia } from './MapOverlay.jsx'
  * Ferramentas de desenho do modo Área, numa barra por cima do mapa, ao lado
  * do zoom: as formas da área (polígono livre, rectângulo e quadrado
  * centrados num ponto, que estavam no cartão 2) e, depois do separador,
- * marcar uma base e os pontos de inspecção (os mesmos dos cartões 5 e 6).
+ * desenhar uma zona de exclusão (a do cartão 2, só com área), marcar uma base e
+ * os pontos de inspecção (os mesmos dos cartões 5 e 6).
  * Cada botão chama a mesma acção do painel; a ferramenta activa fica
  * premida. Sem área, as três formas ficam realçadas (o primeiro passo).
  * A mesma acção tem o mesmo nome em todo o lado: «Base» e «Inspecção» são
@@ -19,7 +20,8 @@ import { FOCUS, Icon, useMedia } from './MapOverlay.jsx'
 /**
  * @param {{mode: string, anchorShape: string, hasArea: boolean,
  *   onDraw: () => void, onAnchor: (shape: string) => void,
- *   onBase: () => void, onInspect: () => void,
+ *   onZone: () => void, onBase: () => void, onInspect: () => void,
+ *   drawingZone?: boolean,
  *   ref?: import('react').Ref<HTMLDivElement>}} props
  */
 export default function MapDrawTools({
@@ -29,8 +31,10 @@ export default function MapDrawTools({
   hasArea,
   onDraw,
   onAnchor,
+  onZone,
   onBase,
   onInspect,
+  drawingZone = false,
 }) {
   const t = useT()
   const refs = useRef([])
@@ -46,7 +50,7 @@ export default function MapDrawTools({
       key: 'polygon',
       label: t('cp.area.polygon'),
       title: t('cp.area.polygonTitle'),
-      on: mode === 'draw',
+      on: mode === 'draw' && !drawingZone,
       act: onDraw,
       shape: true,
       d: 'M12 2.5 21.5 9.4 17.9 20.5H6.1L2.5 9.4z',
@@ -68,6 +72,22 @@ export default function MapDrawTools({
       act: () => onAnchor('square'),
       shape: true,
       icon: <rect x="4" y="4" width="16" height="16" rx="1.5" />,
+    },
+    {
+      key: 'zone',
+      label: t('map.toolZone'),
+      name: t('cp.zones.draw'),
+      // sem área não há onde a pôr: fica inactiva, com o foco e a dica
+      off: !hasArea,
+      title: hasArea ? t('cp.zones.drawTitle') : t('cp.zones.drawNoArea'),
+      on: drawingZone,
+      act: onZone,
+      icon: (
+        <>
+          <path d="M12 2.5 21.5 9.4 17.9 20.5H6.1L2.5 9.4z" strokeDasharray="3 3" />
+          <path d="m9.5 10 5 5M14.5 10l-5 5" />
+        </>
+      ),
     },
     {
       key: 'base',
@@ -129,19 +149,22 @@ export default function MapDrawTools({
       type="button"
       tabIndex={i === focusIdx ? 0 : -1}
       onFocus={() => setFocusIdx(i)}
-      onClick={tool.act}
+      onClick={tool.off ? undefined : tool.act}
       aria-pressed={tool.on}
+      aria-disabled={tool.off || undefined}
       aria-label={tool.name}
       title={
-        tool.name ??
+        (tool.off ? tool.title : tool.name) ??
         (shapeLabels ? tool.title : t('map.toolTip', { label: tool.label, tip: tool.title }))
       }
       className={`flex h-9 items-center gap-[7px] rounded-[7px] px-2.5 text-[13px] font-medium transition-colors ${FOCUS} ${
-        tool.on
-          ? 'bg-sky-400/15 text-sky-300'
-          : !hasArea && tool.shape
-            ? 'text-sky-100 hover:bg-slate-800'
-            : 'text-slate-200 hover:bg-slate-800 hover:text-slate-100'
+        tool.off
+          ? 'cursor-not-allowed text-slate-400'
+          : tool.on
+            ? 'bg-sky-400/15 text-sky-300'
+            : !hasArea && tool.shape
+              ? 'text-sky-100 hover:bg-slate-800'
+              : 'text-slate-200 hover:bg-slate-800 hover:text-slate-100'
       }`}
     >
       <Icon d={tool.d} sw={1.8}>

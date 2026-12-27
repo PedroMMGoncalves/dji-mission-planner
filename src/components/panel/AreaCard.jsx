@@ -12,6 +12,7 @@ import { Section } from '../ui/Section.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 import { GroupLabel } from './shared.jsx'
+import ZonesBlock from './ZonesBlock.jsx'
 
 /**
  * Cartão 2 do painel: a área (importar, limpar, zonas, desenho, rectângulo) e o relevo.
@@ -23,8 +24,7 @@ import { GroupLabel } from './shared.jsx'
  *   more: (...args: any[]) => any,
  *   hasRing: boolean,
  *   mode: string,
- *   gridActive: any,
- *   split: any,
+ *   verticesEditable: boolean,
  *   onImportFile: (...args: any[]) => any,
  *   onClear: (...args: any[]) => any,
  *   importState: any,
@@ -34,6 +34,7 @@ import { GroupLabel } from './shared.jsx'
  *   importWarning: any,
  *   importParts: any,
  *   onImportUseAll: (...args: any[]) => any,
+ *   zones: any,
  *   holes: any,
  *   noFly: any,
  *   setSplitParam: (...args: any[]) => any,
@@ -66,8 +67,7 @@ export default function AreaCard({
   more,
   hasRing,
   mode,
-  gridActive,
-  split,
+  verticesEditable,
   onImportFile,
   onClear,
   importState,
@@ -77,6 +77,7 @@ export default function AreaCard({
   importWarning,
   importParts,
   onImportUseAll,
+  zones,
   holes,
   noFly,
   setSplitParam,
@@ -118,10 +119,11 @@ export default function AreaCard({
         text={
           <>
             <p>{t('cp.area.drawOnMap')}</p>
-            {hasRing && mode !== 'draw' && !gridActive && split.mode !== 'tiles' && (
+            {hasRing && mode !== 'draw' && verticesEditable && (
               <p>
                 {t('cp.area.editHintA')} <strong>{t('cp.area.editHintInsert')}</strong>{' '}
-                {t('cp.area.editHintB')} <strong>{t('cp.area.editHintRemove')}</strong>.
+                {t('cp.area.editHintB')} <strong>{t('cp.area.editHintRemove')}</strong>.{' '}
+                {t('cp.area.editHintSelect')}
               </p>
             )}
           </>
@@ -161,55 +163,18 @@ export default function AreaCard({
           )}
         </Notice>
       )}
-      {holes?.length > 0 && (
-        <div className="flex flex-col gap-2" data-testid="exclusion-zones">
-          <Help about={t('cp.zones.title')} text={t('cp.zones.help')}>
-            <GroupLabel>{t('cp.zones.title')}</GroupLabel>
-          </Help>
-          <p className={SMALL}>{t('cp.zones.hint')}</p>
-          {holes.map((_, i) => {
-            const on = noFly?.indices?.includes(i) ?? false
-            return (
-              <Segmented
-                key={i}
-                caption
-                label={t('cp.zones.zone', { n: i + 1 })}
-                testId={`zone-kind-${i + 1}`}
-                value={on ? 'nofly' : 'survey'}
-                onChange={(v) => {
-                  const cur = (split.noFlyZones ?? []).filter((k) => k !== i)
-                  setSplitParam('noFlyZones', v === 'nofly' ? [...cur, i].sort() : cur)
-                }}
-                options={[
-                  { value: 'survey', label: t('cp.zones.survey') },
-                  { value: 'nofly', label: t('cp.zones.nofly') },
-                ]}
-              />
-            )
-          })}
-          {noFly && (
-            <>
-              <Field
-                label={t('cp.zones.margin')}
-                unit="m"
-                help={t('cp.zones.noflyHelp')}
-                className="w-full [&_label]:w-40"
-              >
-                <NumberInput
-                  className={fieldInput}
-                  value={noFly.marginM}
-                  min={1}
-                  max={500}
-                  step={5}
-                  onChange={(v) => setSplitParam('noFlyMarginM', v)}
-                />
-              </Field>
-              <p className={SMALL}>{t('cp.zones.noflyHint')}</p>
-            </>
-          )}
-        </div>
+      {hasRing && (
+        <ZonesBlock
+          t={t}
+          zones={zones}
+          holes={holes}
+          noFly={noFly}
+          setSplitParam={setSplitParam}
+          draftCount={draftCount}
+          onUndoVertex={onUndoVertex}
+        />
       )}
-      {mode === 'draw' && (
+      {mode === 'draw' && !zones.drawingZone && (
         <div className={`flex flex-col gap-2 ${SMALL} ${BOX.plain}`}>
           <p>
             {t('cp.area.drawHintA', { n: draftCount })}{' '}
