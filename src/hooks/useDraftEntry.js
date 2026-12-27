@@ -19,10 +19,12 @@ import {
   eraseTyped,
   hasTyped,
   nextVertex,
+  sideOf,
   setTyped,
   typedRadius,
   typedValue,
 } from '../mission/drawMeasure.js'
+import { linkProblem } from '../mission/coordinates.js'
 import { DRAFT_SIDE_MAX_M } from '../mission/limits/interface.js'
 import { ZONE_RADIUS_LIMITS_M } from '../mission/limits/zones.js'
 
@@ -37,6 +39,10 @@ import { ZONE_RADIUS_LIMITS_M } from '../mission/limits/zones.js'
  * @property {number} widthM a largura da faixa
  * @property {boolean} shift a tecla Shift em baixo
  * @property {boolean} snapOn os ângulos de 45° ligados na barra
+ * @property {boolean} alt a tecla Alt em baixo: não se prende a vértices nem a lados
+ * @property {boolean} catchOn a prisão a vértices e lados ligada na barra
+ * @property {((at: number[]) => import('../mission/vertexSnap.js').SnapHit|null)|null} catchAt
+ *   o vértice ou o lado do mapa mais perto de um ponto (MapView); null sem mapa
  * @property {{key: string, vars?: Record<string, any>, fix?: boolean}|null} notice
  *   o que se anuncia; com `fix`, o que falta ou não serve, também à vista
  */
@@ -51,12 +57,19 @@ const EMPTY = {
   widthM: 0,
   shift: false,
   snapOn: false,
+  alt: false,
+  catchOn: true,
+  catchAt: null,
   notice: null,
 }
 
+/** O vértice ou o lado a que um ponto se prende, se a prisão está ligada. */
+export const catchOf = (/** @type {DraftState} */ s, at = s.cursor) =>
+  at && s.catchOn && !s.alt && s.catchAt ? s.catchAt(at) : null
+
 /** O vértice seguinte do estado, ou null (mission/drawMeasure.js, nextVertex). */
 export const nextOf = (/** @type {DraftState} */ s) =>
-  nextVertex({ ...s, snap: s.shift || s.snapOn })
+  nextVertex({ ...s, snap: s.shift || s.snapOn, hit: catchOf(s) })
 
 function createStore() {
   let state = EMPTY
@@ -139,8 +152,8 @@ export function useDraftEntry({
   // cada desenho começa do princípio; um vértice a mais ou a menos leva o que
   // estava escrito, que era do lado anterior
   useEffect(() => {
-    const { vertices, radiusM, widthM } = store.get()
-    store.set({ ...EMPTY, vertices, radiusM, widthM, shape })
+    const { vertices, radiusM, widthM, catchOn, catchAt } = store.get()
+    store.set({ ...EMPTY, vertices, radiusM, widthM, catchOn, catchAt, shape })
   }, [store, shape])
   useEffect(() => {
     const s = store.get()
@@ -184,8 +197,9 @@ export function useDraftEntry({
       if (s.shape.circle) {
         // o segundo clique dá o raio, a não ser que ele esteja escrito
         if (!hasTyped(s)) {
+          const centre = s.vertices.length ? lonlat : nextOf({ ...s, cursor: lonlat }).point
           store.set({ cursor: null, notice: { key: 'draw.placedCentre' } })
-          return lonlat
+          return centre
         }
         circleFromTyped()
         return null
@@ -219,6 +233,25 @@ export function useDraftEntry({
     setDraftVertices((d) => [...d, next.point])
     return true
   }, [store, setDraftVertices, circleFromTyped])
+
+  /**
+   * Põe o vértice seguinte (ou o primeiro) num ponto escrito em coordenadas.
+   * Devolve o que o impede (mission/coordinates.js, linkProblem), ou null.
+   */
+  const placeAt = useCallback(
+    (point) => {
+      const s = store.get()
+      const last = s.vertices[s.vertices.length - 1]
+      const problem = last ? linkProblem(point, [last]) : null
+      if (problem) return problem
+      const side = last ? sideOf(last, point) : { m: null, deg: null }
+      const notice = s.shape?.circle ? { key: 'draw.placedCentre' } : placed(s, side)
+      store.set({ ...NO_ENTRY, notice })
+      setDraftVertices((d) => [...d, point])
+      return null
+    },
+    [store, setDraftVertices],
+  )
 
   /** Conclui, ou diz quantos vértices faltam. */
   const finish = useCallback(() => {
@@ -279,8 +312,8 @@ export function useDraftEntry({
   }, [shape, store, write, type, place, finish])
 
   return useMemo(
-    () => ({ store, resolveClick, place, finish, type }),
-    [store, resolveClick, place, finish, type],
+    () => ({ store, resolveClick, place, placeAt, finish, type }),
+    [store, resolveClick, place, placeAt, finish, type],
   )
 }
 

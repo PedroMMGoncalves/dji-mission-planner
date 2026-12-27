@@ -1,0 +1,63 @@
+/**
+ * Uma barra ou caixa por cima do mapa, em baixo ao centro (#274): as medidas do desenho,
+ * a régua e o vértice seleccionado. Fica entre a margem esquerda e a coluna das métricas,
+ * quando ela chega lá abaixo, e com um `point` sai de cima dele (src/utils/mapFit.js).
+ */
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { barPlace } from '../utils/mapFit.js'
+
+/**
+ * @param {{map: any, columnRef: {current: HTMLElement|null}, point?: number[]|null,
+ *   label: string, testId: string, className?: string, onKeyDown?: (e: any) => void,
+ *   children?: any}} props `columnRef`: o que flutua à direita; `point` em [lon, lat]
+ */
+export default function MapBar({
+  map,
+  columnRef,
+  point = null,
+  label,
+  testId,
+  className = 'flex flex-col gap-1.5',
+  onKeyDown,
+  children,
+}) {
+  const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
+  const place = useCallback(() => {
+    const bar = ref.current
+    if (!map || !bar) return
+    const box = map.getContainer().getBoundingClientRect()
+    const col = columnRef.current?.getBoundingClientRect()
+    const column = col?.height ? { left: col.left - box.left, bottom: col.bottom - box.top } : null
+    const at = point ? map.latLngToContainerPoint([point[1], point[0]]) : null
+    // a altura depende da largura: mede-se com a largura toda e, se a coluna
+    // estreitar o espaço, outra vez
+    let width = box.width
+    for (let i = 0; i < 2; i += 1) {
+      bar.style.maxWidth = `${width - 32}px`
+      const size = { w: bar.offsetWidth, h: bar.offsetHeight }
+      const put = barPlace(size, { x: box.width, y: box.height }, { column, point: at })
+      bar.style.left = `${put.x}px`
+      bar.style.bottom = `${put.bottom}px`
+      if (put.width === width) return
+      width = put.width
+    }
+  }, [map, columnRef, point])
+  useLayoutEffect(place)
+  useEffect(() => {
+    if (!map) return
+    map.on('moveend zoomend resize', place)
+    return () => map.off('moveend zoomend resize', place)
+  }, [map, place])
+  return (
+    <div
+      ref={ref}
+      role="group"
+      aria-label={label}
+      data-testid={testId}
+      onKeyDown={onKeyDown}
+      className={`absolute bottom-[68px] left-1/2 z-1000 w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-[10px] border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-slate-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${className}`}
+    >
+      {children}
+    </div>
+  )
+}

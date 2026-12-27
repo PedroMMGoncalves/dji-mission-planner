@@ -9,6 +9,7 @@
 import * as fc from 'fast-check'
 import * as turf from '@turf/turf'
 import { describe, expect, test } from 'vitest'
+import { ZONE_MITRE_MAX, ZONE_TOUCH_M } from '../../src/mission/limits/precision.js'
 import {
   ZONE_CIRCLE_VERTICES,
   ZONE_INSET_M,
@@ -18,6 +19,7 @@ import { noFlyPlan } from '../../src/mission/noFly.js'
 import {
   circleRing,
   distanceM,
+  drawInside,
   editProblem,
   makeZones,
   marksAfterAdd,
@@ -30,7 +32,7 @@ import {
   zoneProblems,
 } from '../../src/mission/zones.js'
 import { ringToPolygon, validateRing } from '../../src/utils/geo.js'
-import { em, rect } from '../lib/limiares.mjs'
+import { em, paraM, rect } from '../lib/limiares.mjs'
 
 const AREA = rect(0, 0, 1000, 800)
 const Z1 = rect(100, 100, 100, 100)
@@ -93,10 +95,53 @@ describe('desenhar uma zona', () => {
     expect(erro(desenhar('circle', []))).toBe('few-circle')
   })
 
-  test('um poligono que saia da area ou lhe toque e recusado', () => {
+  test('um poligono que saia da area e recusado', () => {
     expect(erro(desenhar('polygon', rect(-50, 100, 200, 100)))).toBe('partly')
-    expect(erro(desenhar('polygon', rect(0, 100, 200, 100)))).toBe('partly')
     expect(erro(desenhar('polygon', rect(-300, 100, 200, 100)))).toBe('outside')
+  })
+
+  test('um poligono encostado ao contorno recua meio metro para dentro de si, e so ai', () => {
+    // no canto da area (a prisao a vertices), com dois lados em cima dos dela
+    const res = desenhar('polygon', rect(0, 0, 200, 100))
+    expect(res).toMatchObject({ clipped: false, inset: true })
+    const [r] = res.rings
+    const esperado = [
+      [ZONE_INSET_M, ZONE_INSET_M],
+      [200 - ZONE_INSET_M, ZONE_INSET_M],
+      [200, 100],
+      [ZONE_INSET_M, 100 - ZONE_INSET_M],
+    ]
+    r.forEach((p, i) => esperado[i].forEach((v, e) => expect(paraM(p)[e]).toBeCloseTo(v, 2)))
+    expect(validateRing(AREA, [r]).valid).toBe(true)
+    // desenhado ao contrario da o mesmo
+    const volta = desenhar('polygon', rect(0, 0, 200, 100).reverse()).rings[0].reverse()
+    volta.forEach((p, i) => expect(distanceM(p, r[i])).toBeLessThan(1e-6))
+    // dentro, nada muda; e um a mais de ZONE_TOUCH_M do contorno fica onde esta
+    const perto = rect(ZONE_TOUCH_M + 0.01, 100, 200, 100)
+    expect(desenhar('polygon', perto)).toEqual({ rings: [perto], clipped: false })
+    expect(desenhar('polygon', rect(ZONE_TOUCH_M - 0.01, 100, 200, 100)).inset).toBe(true)
+  })
+
+  test('a meio de um lado comprido tambem encosta: o lado e direito em graus', () => {
+    const grande = rect(0, 0, 20000, 8000)
+    const { rings, inset } = desenhar('polygon', rect(9000, 0, 500, 300), { ring: grande })
+    expect(inset).toBe(true)
+    expect(validateRing(grande, rings).valid).toBe(true)
+  })
+
+  test('num canto agudo o recuo tem um limite, e uma edicao so recua o vertice mexido', () => {
+    const agudo = [em(0, 400), em(300, 401), em(300, 399)]
+    const ctx = { ring: AREA, others: [] }
+    const { ring: r } = drawInside(agudo, ctx)
+    expect(distanceM(agudo[0], r[0])).toBeCloseTo(ZONE_MITRE_MAX * ZONE_INSET_M, 2)
+    const encostada = rect(0, 100, 200, 100)
+    const um = drawInside(encostada, ctx, 0)
+    expect(um.moved).toBe(true)
+    expect(um.ring.slice(1)).toEqual(encostada.slice(1))
+    expect(drawInside(encostada, ctx, 1)).toEqual({ ring: encostada, moved: false })
+    // dois vertices no mesmo sitio nao dao direccao: a conta nao rebenta
+    const repetido = [em(0, 100), em(0, 100), em(200, 100), em(200, 200)]
+    expect(drawInside(repetido, ctx).ring.flat().every(Number.isFinite)).toBe(true)
   })
 
   test('os vertices todos dentro e um lado por fora, numa area concava', () => {
@@ -147,7 +192,10 @@ describe('desenhar uma zona', () => {
     const holes = [Z1, Z2]
     const recusa = (r) => desenhar('polygon', r, { holes }).error
     expect(recusa(rect(450, 150, 100, 100))).toEqual({ code: 'overlap', n: 2 })
-    expect(recusa(rect(500, 100, 50, 100))).toEqual({ code: 'overlap', n: 2 })
+    // encostada a um lado da Z2 (a prisao aos lados): recua, e nao se tocam
+    const ao_lado = desenhar('polygon', rect(500, 100, 50, 100), { holes })
+    expect(ao_lado.inset).toBe(true)
+    expect(validateRing(AREA, [...holes, ...ao_lado.rings]).valid).toBe(true)
     expect(recusa(rect(50, 50, 200, 200))).toEqual({ code: 'overlap', n: 1 })
     expect(recusa(rect(120, 120, 20, 20))).toEqual({ code: 'overlap', n: 1 })
     // tambem uma cortada pela area

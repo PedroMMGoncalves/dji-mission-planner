@@ -22,6 +22,7 @@ export const MAP_CLICK_MODES = new Set([
   'corridor',
   'magcal',
   'takeoff',
+  'ruler',
 ])
 
 /** A zona de exclusão que se está a desenhar. */

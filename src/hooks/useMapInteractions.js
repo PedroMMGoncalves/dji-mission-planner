@@ -7,7 +7,9 @@
  */
 import { useCallback, useEffect } from 'react'
 import { addBase } from '../mission/bases.js'
-import { useDraftEntry } from './useDraftEntry.js'
+import { useAltKey } from './useAltKey.js'
+import { catchOf, useDraftEntry } from './useDraftEntry.js'
+import { useRuler } from './useRuler.js'
 
 export function useMapInteractions({
   basesState,
@@ -50,10 +52,18 @@ export function useMapInteractions({
     finishCircle: zones.finishCircle,
     onFinish: handleFinishAny,
   })
-  const { resolveClick } = draftEntry
+  const { resolveClick, store } = draftEntry
+  // a régua, e o Alt que solta o cursor dos vértices e lados
+  const ruler = useRuler({ mode, setMode })
+  const measure = ruler.click
+  useAltKey({ store, active: mode === 'draw' || ruler.active })
 
   const handleMapClick = useCallback(
     (clicked) => {
+      if (mode === 'ruler') {
+        measure(catchOf(store.get(), clicked)?.point ?? clicked)
+        return
+      }
       const lonlat = resolveClick(clicked)
       if (!lonlat) return
       if (handleAreaClick(lonlat)) return
@@ -93,6 +103,8 @@ export function useMapInteractions({
     [
       mode,
       resolveClick,
+      measure,
+      store,
       handleAreaClick,
       addInspectPoint,
       setOrbitConfig,
@@ -163,5 +175,6 @@ export function useMapInteractions({
     handleFinishAny,
     removeLastDraftVertex,
     draftEntry,
+    ruler,
   }
 }

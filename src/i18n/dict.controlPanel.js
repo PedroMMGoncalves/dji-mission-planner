@@ -385,6 +385,10 @@ export default {
     pt: 'Saía da área: ficou só a parte de dentro. A de fora não conta para a rota: se há aí um obstáculo, alargue a área e desenhe a zona outra vez.',
     en: 'It went outside the area: only the inside part was kept. The outside part does not count for the route: if there is an obstacle there, enlarge the area and draw the zone again.',
   },
+  'cp.zones.note.inset': {
+    pt: 'Um vértice encostado ao contorno da área ou a outra zona recuou, para deixar meio metro entre os dois: não se podem tocar.',
+    en: 'A vertex on the area outline or on another zone was moved back to leave half a metre between them: they cannot touch.',
+  },
   'cp.zones.note.as-drawn': {
     pt: 'A área deixa de ser a forma centrada num ponto e fica como desenhada, com o seu contorno e as suas zonas de exclusão.',
     en: 'The area is no longer the shape centred on a point and is kept as drawn, with its outline and its exclusion zones.',
@@ -418,8 +422,8 @@ export default {
     en: 'The zone would be outside the area: draw it inside the outline.',
   },
   'cp.zones.note.partly': {
-    pt: 'A zona tem de ficar toda dentro da área, sem tocar no contorno: ponha dentro os vértices que saem.',
-    en: 'The zone must be entirely inside the area, without touching the outline: place the vertices that stick out inside it.',
+    pt: 'A zona tem de ficar toda dentro da área: ponha dentro os vértices que saem.',
+    en: 'The zone must be entirely inside the area: place the vertices that stick out inside it.',
   },
   'cp.zones.note.covers': {
     pt: 'A zona cobria a área toda: use uma medida menor.',
@@ -542,8 +546,8 @@ export default {
   },
   'cp.area.editHintRemove': { pt: 'remover', en: 'remove it' },
   'cp.area.editHintSelect': {
-    pt: 'Um clique num vértice selecciona-o (a âmbar): as setas movem-no 1 m (10 m com Shift), Delete remove-o e Esc larga-o.',
-    en: 'Click a vertex to select it (amber): the arrow keys move it 1 m (10 m with Shift), Delete removes it and Esc releases it.',
+    pt: 'Um clique num vértice selecciona-o (a âmbar): as setas movem-no 1 m (10 m com Shift), Delete remove-o e Esc larga-o. A caixa no mapa tem as coordenadas dele e o lado que lá chega, para as escrever.',
+    en: 'Click a vertex to select it (amber): the arrow keys move it 1 m (10 m with Shift), Delete removes it and Esc releases it. The box on the map has its coordinates and the side leading to it, to type them.',
   },
   'cp.area.clear': { pt: 'Limpar área', en: 'Clear area' },
   'cp.area.planError.invalid-ring': {

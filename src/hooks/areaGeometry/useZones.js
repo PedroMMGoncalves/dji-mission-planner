@@ -5,6 +5,7 @@ import { finishDraft } from '../../mission/draft.js'
 import {
   ZONE_MIN_POINTS,
   distanceM,
+  drawInside,
   editProblem,
   madeNote,
   makeZones,
@@ -140,7 +141,7 @@ export function useZones({
       refuse(made.error.code, { n: made.error.n })
       return
     }
-    const { rings, clipped } = made
+    const { rings, clipped, inset } = made
     // um círculo ou uma faixa são em geral um obstáculo; um polígono, uma parte
     // que não interessa levantar
     const noFly = shape !== 'polygon'
@@ -151,6 +152,7 @@ export function useZones({
       items: [
         madeNote(noFly, holes.length, rings.length),
         ...(clipped ? [{ code: 'clipped' }] : []),
+        ...(inset ? [{ code: 'inset' }] : []),
         // uma área da âncora não tem buracos: fica como desenhada (correctAnchor)
         ...(areaOrigin === 'anchor' ? [{ code: 'as-drawn' }] : []),
       ],
@@ -210,7 +212,9 @@ export function useZones({
   }
 
   /** Aplica um anel novo à área ou a uma zona, se puder ser; `index` fica seleccionado. */
-  const applyRing = (zone, next, index, coalesce = null) => {
+  const applyRing = (zone, edited, index, coalesce = null) => {
+    let next = edited
+    let inset = false
     if (zone == null) {
       const left = zoneLeftOut(ring, next, holes)
       if (left >= 0) {
@@ -219,6 +223,8 @@ export function useZones({
       }
     } else {
       const ctx = { ring, cells: gridCells, others: numbered(holes, zone) }
+      // o vértice encostado ao contorno ou a outra zona recua para dentro da sua
+      if (index != null) ({ ring: next, moved: inset } = drawInside(edited, ctx, index))
       const problem = editProblem(holes[zone], next, ctx)
       if (problem) {
         refuse(problem.code, { n: problem.n })
@@ -228,7 +234,9 @@ export function useZones({
     pushHistory(coalesce)
     if (zone == null) setRing(next)
     else setHoles(holes.map((h, i) => (i === zone ? next : h)))
-    setNote(null)
+    setNote(
+      inset ? { items: [{ code: 'inset' }], error: false, draw: false, count: holes.length } : null,
+    )
     setPicked(index == null ? null : { zone, index, point: next[index] })
     releaseAnchor()
     leaveAnchor()
@@ -274,7 +282,10 @@ export function useZones({
     if (selectedVertex) deleteVertex(selectedVertex.zone, selectedVertex.index)
   }
 
+  // o anel de que se copiam as coordenadas: o do vértice seleccionado, ou a área
+  const focusZone = selectedVertex?.zone ?? null
   return {
+    focusRing: { zone: focusZone, ring: ringOf(focusZone) },
     drawingZone,
     zoneTool: tool,
     setZoneTool: setTool,

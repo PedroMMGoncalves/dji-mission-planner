@@ -161,9 +161,11 @@ const FAMILIES = {
   'cp.zones.note.*': [
     ...propTexts(read('mission/zones.js'), 'code'),
     ...ZONE_SHAPES.map((s) => `few-${s}`),
-    ...['made-survey', 'made-nofly', 'clipped', 'as-drawn'],
+    ...['made-survey', 'made-nofly', 'clipped', 'inset', 'as-drawn'],
     ...['left-out', 'min-vertices', 'bad-area'],
   ],
+  // o que impede um ponto escrito, em coordenadas ou pelo lado
+  'coord.err.*': [...propTexts(read('mission/coordinates.js'), 'error'), 'same', 'far'],
   'cp.drone.position.*': ['0', '1', '2'],
   'cp.drone.positionShort.*': ['0', '1', '2'],
   'cp.acq.scan.*': PAYLOADS.L3.acquisition.scanModes,

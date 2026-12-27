@@ -102,6 +102,24 @@ describe('desenhar', () => {
     expect(nota()).toBeNull()
   })
 
+  test('um poligono no canto da area: recua e di-lo, e um vertice arrastado para la tambem', async () => {
+    await s.abrir(projecto({ holes: [Z1] }))
+    await comecar('polygon')
+    await clicar(...rect(800, 600, 200, 200))
+    await s.act(() => s.geom.handleFinishDraw())
+    expect(nota()).toEqual(['made-survey', 'inset'])
+    expect(s.geom.validation.valid).toBe(true)
+    await faz((z) => z.moveVertex(0, 0, AREA[0]))
+    expect(nota()).toEqual(['inset'])
+    // os dois lados que la se juntam ficam a meio metro: num canto de 37 graus, 1,58 m
+    expect(distanceM(zonas()[0][0], AREA[0])).toBeCloseTo(1.58, 1)
+    expect(s.geom.zones.selectedVertex).toMatchObject({ zone: 0, index: 0 })
+    expect(s.geom.zones.focusRing).toEqual({ zone: 0, ring: zonas()[0] })
+    await undo()
+    expect(zonas()[0]).toEqual(Z1)
+    expect(s.geom.zones.focusRing).toEqual({ zone: null, ring: AREA })
+  })
+
   test('uma zona recusada deixa o desenho, sem passo no historico', async () => {
     await s.abrir(COM_ZONAS)
     await comecar('polygon')

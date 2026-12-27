@@ -33,6 +33,9 @@ import { flightRadiusFor } from '../../src/mission/takeoffZones.js'
 const O = [-8.2, 38.5]
 /** Diferença entre dois azimutes, com a volta dos 360°. */
 const volta = (a, b) => Math.abs(((a - b + 540) % 360) - 180)
+/** Preso a um vertice existente, `hit`. */
+const preso = (o) =>
+  nextVertex({ cursor: [-8.1, 38.6], hit: { point: [-8.15, 38.55], kind: 'vertex' }, ...o })
 const escreve = (vertices, d, a) => nextVertex({ vertices, cursor: null, typed: { d, a } })
 
 describe('comprimento e azimute de um lado', () => {
@@ -323,5 +326,22 @@ describe('as medidas de uma zona (#274)', () => {
     const next = pointAt(leste, 100, 180)
     const t = shapeTotals({ ...base, shape: polygon, vertices: v }, next)
     expect(t).toEqual(draftTotals([...v, next], true))
+  })
+})
+
+describe('preso a um vertice ou lado existente', () => {
+  test('o vertice seguinte, ou o primeiro, fica la, com as medidas do lado', () => {
+    expect(preso({ vertices: [] })).toMatchObject({ point: [-8.15, 38.55], on: 'vertex', m: null })
+    const next = preso({ vertices: [O] })
+    expect(next).toMatchObject({ point: [-8.15, 38.55], on: 'vertex', lockD: false })
+    expect(next.m).toBeCloseTo(sideOf(O, [-8.15, 38.55]).m, 6)
+  })
+
+  test('o que esta escrito e os 45 graus mandam mais, e sem cursor nao ha prisao', () => {
+    for (const o of [{ typed: { d: '100', a: '' } }, { typed: { d: '', a: '90' } }, { snap: true }])
+      expect(preso({ vertices: [O], ...o })).toMatchObject({ on: null })
+    expect(preso({ vertices: [O], typed: { d: '100', a: '' } }).m).toBe(100)
+    expect(preso({ vertices: [O], cursor: null })).toBeNull()
+    expect(preso({ vertices: [], cursor: null })).toBeNull()
   })
 })
