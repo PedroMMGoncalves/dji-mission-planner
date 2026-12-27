@@ -389,7 +389,12 @@ export default function MapPane({
           />
         )}
         {sidesOn && (mode === 'idle' || mode === 'anchor') && (
-          <SideBar sideAlign={sideAlign} overlayOpen={overlayOpen} map={map} columnRef={columnRef} />
+          <SideBar
+            sideAlign={sideAlign}
+            overlayOpen={overlayOpen}
+            map={map}
+            columnRef={columnRef}
+          />
         )}
         {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as

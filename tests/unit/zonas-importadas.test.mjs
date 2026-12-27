@@ -11,6 +11,7 @@ import * as turf from '@turf/turf'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { MAX_VERTICES } from '../../src/mission/limits/imports.js'
 import { coveringRing, importNote, importZones } from '../../src/mission/zoneImport.js'
+import { makeZones } from '../../src/mission/zones.js'
 import { ringToPolygon, validateRing } from '../../src/utils/geo.js'
 import { parseAreaFile } from '../../src/utils/importArea.js'
 import { em, rect } from '../lib/limiares.mjs'
@@ -58,6 +59,33 @@ describe('o que cada poligono da', () => {
   test('dois do ficheiro que se tocam: fica o primeiro', () => {
     const res = importar(partes(DENTRO, rect(150, 550, 100, 100)))
     expect([res.rings, contas(res)]).toEqual([[DENTRO], { overlap: 1 }])
+  })
+  test('encostado a outra zona ou ao contorno, recua meio metro, como um desenhado', () => {
+    // dois poligonos do SIG com um lado em comum, e um com um lado no contorno
+    const colado = rect(200, 500, 100, 100)
+    const noContorno = rect(900, 300, 100, 100)
+    const res = importar(partes(DENTRO, colado, noContorno))
+    expect(contas(res)).toEqual({ inset: 2 })
+    expect(res.rings.map((r) => r.length)).toEqual([4, 4, 4])
+    expect(validateRing(AREA, [Z1, Z2, ...res.rings]).valid).toBe(true)
+    const [oeste] = turf.bbox(ringToPolygon(res.rings[1]))
+    const leste = turf.bbox(ringToPolygon(res.rings[2]))[2]
+    const m = (a, b) => turf.distance([a, 39], [b, 39], { units: 'meters' })
+    expect(m(oeste, colado[0][0])).toBeCloseTo(0.5, 1)
+    expect(m(leste, AREA[1][0])).toBeCloseTo(0.5, 1)
+    // o mesmo que da o desenho a mao
+    const mao = makeZones({ shape: 'polygon', points: noContorno, ring: AREA, holes: [Z1, Z2] })
+    expect(mao.rings[0]).toEqual(res.rings[2])
+  })
+  test('encostado a uma zona e a sair da area: recua dela e corta-se pelo contorno', () => {
+    const vizinha = rect(800, 300, 100, 100)
+    const res = importar(partes(rect(900, 300, 300, 100)), { holes: [vizinha] })
+    expect(contas(res)).toEqual({ clipped: 1, inset: 1 })
+    expect(validateRing(AREA, [vizinha, ...res.rings]).valid).toBe(true)
+  })
+  test('sobreposto a uma zona e encostado ao contorno: recusado', () => {
+    const res = importar(partes(rect(900, 300, 100, 100)), { holes: [rect(850, 350, 100, 100)] })
+    expect([res.rings, contas(res)]).toEqual([[], { overlap: 1 }])
   })
   test('um poligono com um buraco entra inteiro, e conta-se', () => {
     const res = importar([{ ring: DENTRO, holes: [rect(120, 520, 20, 20)] }])
@@ -258,7 +286,8 @@ describe('na sessao', () => {
       rows: 1,
     }
     await s.abrir({ version: 2, missionName: 'a', areaOrigin: 'anchor', anchor })
-    await ler(ficheiro('z.geojson', geojson([poligono(DENTRO)])))
+    // a area vai de 100 a 900 m: a zona fica longe do contorno, para nao recuar
+    await ler(ficheiro('z.geojson', geojson([poligono(rect(300, 500, 100, 100))])))
     await add({ noFly: true })
     expect(nota()).toEqual(['imported-nofly', 'as-drawn'])
     expect([s.geom.areaOrigin, s.geom.holes.length]).toEqual(['draw', 1])

@@ -17,15 +17,18 @@ const ARROWS = {
   ArrowRight: [1, 0],
 }
 
-/** O foco está no mapa (mas não nos controlos dele, nem nas pegas da área), ou em lado nenhum. */
-export function mapHasKeys() {
+/**
+ * O foco está no mapa (mas não nos controlos dele), ou em lado nenhum. Numa pega da área
+ * as setas são dela, e o Delete não é de ninguém; só o Esc (`esc`) larga na mesma o que
+ * está escolhido no mapa.
+ */
+export function mapHasKeys(esc = false) {
   if (document.querySelector('[data-testid^="drawer-"]:not([hidden]), [aria-modal="true"]'))
     return false
   const el = document.activeElement
   if (!el || el === document.body) return true
-  return Boolean(
-    el.closest('.leaflet-container') && !el.closest('.leaflet-control-container, .area-handle'),
-  )
+  if (!el.closest('.leaflet-container') || el.closest('.leaflet-control-container')) return false
+  return esc || !el.closest('.area-handle')
 }
 
 /** @param {{active: boolean, onNudge: (east: number, north: number) => void, onDelete: () => void, onDeselect: () => void}} o */
@@ -33,7 +36,8 @@ export function useVertexKeys({ active, onNudge, onDelete, onDeselect }) {
   useEffect(() => {
     if (!active) return
     const onKey = (e) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !mapHasKeys()) return
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
+      if (!mapHasKeys(e.key === 'Escape')) return
       const arrow = ARROWS[e.key]
       if (arrow) {
         const m = e.shiftKey ? VERTEX_STEP_BIG_M : VERTEX_STEP_M

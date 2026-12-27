@@ -478,6 +478,10 @@ export default {
     pt: 'Cortadas pelo contorno da área: {n}. A parte de fora não conta para a rota: se há aí um obstáculo, alargue a área antes de importar.',
     en: 'Clipped by the area outline: {n}. The outside part does not count for the route: if there is an obstacle there, enlarge the area before importing.',
   },
+  'cp.zones.note.import-inset': {
+    pt: 'Encostadas ao contorno ou a outra zona: {n}. Os vértices que lhes tocavam recuaram, para deixar meio metro entre as duas.',
+    en: 'On the area outline or on another zone: {n}. The vertices touching them were moved back to leave half a metre in between.',
+  },
   'cp.zones.note.import-filled': {
     pt: 'Com um buraco dentro: {n}. A zona ficou inteira, com o buraco incluído.',
     en: 'With a hole inside: {n}. The zone was kept whole, hole included.',
@@ -487,8 +491,8 @@ export default {
     en: 'Outside the area, so left out: {n}.',
   },
   'cp.zones.note.import-overlap': {
-    pt: 'Recusadas por tocarem noutra zona: {n}. Junte-as no SIG, ou desenhe-as aqui com espaço entre elas.',
-    en: 'Refused because they touch another zone: {n}. Merge them in the GIS, or draw them here with room between them.',
+    pt: 'Recusadas por se sobreporem a outra zona: {n}. Junte-as no SIG, ou desenhe-as aqui com espaço entre elas.',
+    en: 'Refused because they overlap another zone: {n}. Merge them in the GIS, or draw them here with room between them.',
   },
   'cp.zones.note.import-covers': {
     pt: 'Recusadas por cobrirem a área toda: {n}.',

@@ -495,12 +495,15 @@ lê-se como o de uma área (secção 13), e cada polígono passa a zona, pelas r
 das desenhadas; a área não muda. Do maior para o menor:
 
 - dentro da área, entra tal como está;
+- encostado ao contorno ou a outra zona (dois polígonos do SIG com um lado em comum),
+  recuam primeiro os vértices que lá tocam, como num polígono desenhado (`drawInside`);
 - a sair dela, corta-se pelo contorno, a 0,5 m, como uma faixa (pode dar mais do
   que uma zona);
-- todo fora, não entra; a tocar noutra zona, já na área ou do mesmo ficheiro, a
+- todo fora, não entra; sobreposto a outra zona, já na área ou do mesmo ficheiro, a
   cobrir a área toda ou a cruzar-se a si próprio, é recusado;
-- com buracos, a zona fica inteira, buracos incluídos: nunca é menor do que a do
-  ficheiro;
+- com buracos, a zona fica inteira, buracos incluídos. Só o corte e o recuo, de
+  0,5 m a cada lado (num canto agudo a ponta recua até 2 m, `ZONE_MITRE_MAX`), a tornam
+  menor do que a do ficheiro;
 - com mais de 400 vértices, simplifica-se e alarga-se do maior desvio que a
   simplificação deixou, para cobrir sempre o contorno original (`coveringRing`).
 
@@ -532,6 +535,20 @@ vezes imposto pela geologia. Para o acertar com a área, «Alinhar com um lado»
 igual ao azimute do lado, ou a 90° dele (`lineAngleFor`), entre 0 e 180° e a 0,1°: em 500 m,
 um grau inteiro afastava as linhas do lado mais de 4 m (`500·sen 0,5°`). Vale também para o
 magnetómetro, que usa o mesmo parâmetro.
+
+**No mapa há uma escolha de cada vez**: um vértice, com a caixa dele, ou um lado, com a
+barra das linhas, no mesmo sítio; escolher um larga o outro, e um clique longe de ambos
+larga o que houver. As teclas são de quem tem o foco:
+
+| Foco | Setas | Delete | Enter | Esc |
+|---|---|---|---|---|
+| mapa, com um vértice escolhido | movem o vértice | remove-o | no vértice, passa à caixa | larga o vértice |
+| pega de mover ou de rodar | movem ou rodam a área | nada | nada | larga o vértice ou o lado |
+| campo da caixa do vértice | do campo | do campo | aplica | fecha a caixa |
+| barra do lado | nada | nada | o botão | larga o lado |
+
+A pega de mover não se prende a vértices nem a lados: é o centro da área, e não um ponto
+dela que se queira pôr em cima de outro.
 
 **Numa área da âncora** (rectângulo, quadrado ou grelha), que não tem buracos, a
 primeira zona passa-a a desenhada, com o contorno e as células que tinha e a nota

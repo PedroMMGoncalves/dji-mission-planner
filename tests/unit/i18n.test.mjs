@@ -167,7 +167,9 @@ const FAMILIES = {
     ...['left-out', 'min-vertices', 'bad-area'],
     // depois de importar (mission/zoneImport.js)
     ...['imported-survey', 'imported-nofly', 'import-none', 'import-ignored'],
-    ...['clipped', 'filled', 'outside', 'overlap', 'covers', 'bad'].map((k) => `import-${k}`),
+    ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'].map(
+      (k) => `import-${k}`,
+    ),
   ],
   // o que impede um ponto escrito, em coordenadas ou pelo lado
   'coord.err.*': [...propTexts(read('mission/coordinates.js'), 'error'), 'same', 'far'],
@@ -222,6 +224,7 @@ const PINNED = {
   'cp.zones.note.imported-survey': 'zones',
   'cp.zones.note.imported-nofly': 'zones',
   'cp.zones.note.import-clipped': 'n',
+  'cp.zones.note.import-inset': 'n',
   'cp.zones.note.import-filled': 'n',
   'cp.zones.note.import-outside': 'n',
   'cp.zones.note.import-overlap': 'n',
@@ -639,14 +642,17 @@ const FORNECEDORES = {
     [
       ['imported-survey', 'zones', false],
       ['imported-nofly', 'zones', true],
-      ...['clipped', 'filled', 'outside', 'overlap', 'covers', 'bad'].map((k) => [`import-${k}`]),
+      ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'].map((k) => [
+        `import-${k}`,
+      ]),
       ['import-ignored'],
     ].map(([code, , noFly = false]) => [
       `cp.zones.note.${code}`,
       [
         porT((t) => {
           const res = { rings: [quadradinho(100)] }
-          for (const k of ['clipped', 'filled', 'outside', 'overlap', 'covers', 'bad']) res[k] = 1
+          for (const k of ['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'])
+            res[k] = 1
           const { items } = importNote(res, { noFly, before: 0, lines: 1, points: 2 })
           return notaDaZona(
             t,
