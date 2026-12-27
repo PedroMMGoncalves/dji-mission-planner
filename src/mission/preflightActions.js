@@ -273,6 +273,13 @@ export const PREFLIGHT_ACTIONS = {
   'mag-cal-stand': why(NOTE),
   'mag-cal-no-terrain': { do: 'pick-calibration' },
   'mag-cal-vlos': open('magDesign'),
+  // o ficheiro avulso, onde a figura não está no plano
+  'mag-cal-file-point': { do: 'pick-calibration' },
+  'mag-cal-file-terrain': { do: 'pick-calibration' },
+  'mag-cal-file-nofly': { do: 'pick-calibration' },
+  'mag-cal-file-near': { do: 'pick-calibration' },
+  'mag-cal-file-collision': open('magDesign'),
+  'mag-cal-file-low': open('magDesign'),
   'mag-cal-cells': { do: 'split-blocks', else: 'split' },
   // o voo de calibração à parte exporta-se na gaveta
   'mag-cal': open('magDesign'),

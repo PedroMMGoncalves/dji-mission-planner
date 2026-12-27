@@ -832,7 +832,11 @@ function balanced(sub, opts) {
   const pairs = inFirst(cut)
   const keeps = (c) => {
     const q = levelling(c, opts.overshootM ?? 0)
-    return q.crossings >= base.crossings && q.repeats >= base.repeats && inFirst(c) >= pairs
+    // (nem um que separe a figura das linhas nos dois sentidos, com que cabia)
+    const split = sub.keepFirst && Boolean(c[0].calibrationOnly) !== Boolean(cut[0].calibrationOnly)
+    return (
+      !split && q.crossings >= base.crossings && q.repeats >= base.repeats && inFirst(c) >= pairs
+    )
   }
   let lo = 0.3
   let hi = 1

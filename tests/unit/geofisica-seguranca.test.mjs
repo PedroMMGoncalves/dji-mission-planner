@@ -167,16 +167,18 @@ describe('#139: o preflight diz o que antes calava', () => {
   })
   it('sem base, um voo que ninguém vê inteiro avisa', () => {
     const big = mission(rect(0, 0, 3000, 400), { split: { mode: 'none' } })
-    const it1 = preflightArea(c({ plan: big.planOk })).find((i) => i.code === 'vlos-no-base')
-    expect(it1.params.m).toBeGreaterThan(1500)
-    expect(codes(preflightArea(c({})))).not.toContain('warn:vlos-no-base')
-    expect(codes(preflightArea(c({ plan: big.planOk, basePoint: P(0, 0) })))).not.toContain(
-      'warn:vlos-no-base',
-    )
-    const lines = mission(rect(0, 0, 3000, 1500))
-    const n = preflightArea(c({ plan: lines.planOk, blocks: lines.blocks })).find(
+    const it1 = preflightArea(c({ plan: big.planOk, terrainResult: null })).find(
       (i) => i.code === 'vlos-no-base',
     )
+    expect(it1.params.m).toBeGreaterThan(1500)
+    expect(codes(preflightArea(c({})))).not.toContain('warn:vlos-no-base')
+    expect(
+      codes(preflightArea(c({ plan: big.planOk, terrainResult: null, basePoint: P(0, 0) }))),
+    ).not.toContain('warn:vlos-no-base')
+    const lines = mission(rect(0, 0, 3000, 1500))
+    const n = preflightArea(
+      c({ plan: lines.planOk, blocks: lines.blocks, terrainResult: null }),
+    ).find((i) => i.code === 'vlos-no-base')
     expect(n.params.n).toBe(lines.blocks.length)
   })
   it('calibração longe da área: aviso, e bloqueio além do alcance visual', () => {

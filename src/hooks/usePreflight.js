@@ -86,6 +86,7 @@ export function usePreflight({
   } = corridorOnTerrain
   const { photoMode, plan, planOk, blocks, terrainResult, reference, zones, baseLayout, refBase } =
     area
+  const { calibrationFile } = area
   const {
     circularConfig,
     circularSpeed,
@@ -447,6 +448,7 @@ export function usePreflight({
         perBlockBases,
         areaBaseDistance,
         areaRouteOps,
+        calibrationFile,
         baseLayout,
         viewshedByBlock,
         refBase,
@@ -575,6 +577,7 @@ export function usePreflight({
       returnClearanceInfo,
       orbitTriggerWarn,
       areaRouteOps,
+      calibrationFile,
       planError,
       blockFlightLabels,
       flightOfIndex,

@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import { rangeText } from '../../i18n/format.js'
 import { splitOutOfSight } from '../../mission/cellSight.js'
+import { flownRoutes } from '../../mission/reliefTimes.js'
 import { MAX_CELLS } from '../../mission/limits/division.js'
 import { MIN_FLIGHT_RADIUS_M } from '../../mission/takeoffZones.js'
 import { batteryLabel } from '../../mission/equipment.js'
@@ -112,16 +113,17 @@ export default function SplitCard({
 }) {
   // os voos que, com esta divisão, não se vêem inteiros
   const vlosM = hw.vlosM
+  const { terrainResult } = area
   const out = useMemo(
     () =>
-      splitOutOfSight(blocks, {
+      splitOutOfSight(flownRoutes(blocks, terrainResult), {
         vlosM,
         zoneRadiusM,
         mode: split.mode,
         grid: Boolean(gridActive),
         short: geom.sideShort,
       }),
-    [blocks, vlosM, zoneRadiusM, split.mode, gridActive, geom.sideShort],
+    [blocks, terrainResult, vlosM, zoneRadiusM, split.mode, gridActive, geom.sideShort],
   )
   return (
     <Section

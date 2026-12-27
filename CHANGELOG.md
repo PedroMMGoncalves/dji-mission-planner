@@ -54,6 +54,28 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   relevo global até se importar o dele.
 - Os passos do guia saltados ou confirmados e o aviso do modelo aplicado limpam-se ao
   abrir outro projecto.
+### Corrigido (magnetómetro: o ficheiro avulso de calibração, #261, e a figura na bateria, #264)
+
+- **«Exportar só o voo de calibração» recusa o ficheiro quando falta relevo debaixo de
+  parte da figura.** Só se via o ponto do centro: onde o relevo acabava, a figura
+  seguia à última cota conhecida, e numa encosta saía mais baixa do que o pedido, ou
+  mesmo dentro do terreno. Também não sai se a figura atravessar uma zona a não
+  sobrevoar ou entrar no relevo. A aplicação diz porquê. **Os ficheiros
+  `_calibracao.kmz` já exportados com o ponto perto do limite do relevo devem ser
+  exportados de novo.**
+- **O relevo a carregar inclui a figura de calibração em todas as divisões.** Em
+  «Bateria» e «Quadrícula» pedia-se só o das linhas.
+- **Em «Bateria» e «Quadrícula» o preflight verifica o voo de calibração avulso:**
+  relevo em falta, zonas a não sobrevoar, folga ao solo e alcance visual. São avisos,
+  porque a missão não leva a figura e continua a poder exportar-se.
+- **O alcance visual mede-se na rota que se exporta, com o contorno das zonas a não
+  sobrevoar.** Um voo que só passava do alcance no contorno não avisava. Vale para
+  todos os sensores: uma missão com zonas pode passar a ter avisos de alcance.
+- **A figura de calibração que não cabe na bateria com as linhas faz um voo só seu.**
+  O primeiro voo ficava acima do tempo útil com a figura e uma só linha, ou a figura
+  separava as duas passagens das linhas nos dois sentidos. Pode haver mais um voo; se
+  separar não encurtar nada, fica como estava. **Missões com pouca bateria podem ter
+  outra divisão:** confira os voos antes de voltar a exportar.
 
 ### Alterado (até 800 células numa divisão, #230)
 

@@ -239,14 +239,15 @@ describe('«Linhas»: a figura longe das linhas', () => {
     expect(figureTooFar(plan, null, 50)).toBe(false)
   })
   test('um voo só com as linhas de sentido contrário não é o da figura', () => {
-    // a bateria só dá para elas: o voo leva a figura e as linhas, ou só as linhas
+    // 4,5 min não chegam para as duas coisas, e a figura voa sozinha mesmo ao pé das
+    // linhas (#264): juntas davam 11,3 min; separadas, 7,6 e 7,4
     for (const cal of [null, [300, 100], FAR]) {
       const { m, items } = fly({ cal, usefulMin: 4.5, params: { magReciprocal: true } })
       const alone = m.blocks.filter((b) => b.calibrationOnly)
-      expect(alone.map((b) => b.lines.length)).toEqual(cal === FAR ? [8] : [])
+      expect(alone.map((b) => b.lines.length)).toEqual(cal ? [8] : [])
       const header = m.blocks.find((b) => b.lines.includes(m.planOk.lines[cal ? 8 : 0]))
-      expect(header.lines).toHaveLength(cal === null || cal === FAR ? 2 : 10)
-      expect(items.some((i) => i.code === 'mag-cal-stand')).toBe(cal === FAR)
+      expect(header.lines).toHaveLength(2)
+      expect(items.some((i) => i.code === 'mag-cal-stand')).toBe(cal !== null)
     }
   })
   test('o plano parte-se na figura e no resto', () => {

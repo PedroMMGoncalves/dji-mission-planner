@@ -61,6 +61,19 @@ export function flownStats(route, { speed, waypointStops = 'corners', lineChange
 }
 
 /**
+ * Os voos com a rota que se exporta: a do seguimento de terreno (`blocks3`), com o
+ * contorno das zonas a não sobrevoar, que sai para fora das linhas; sem ele, os
+ * mesmos voos. É sobre ela que se mede o alcance visual (#264).
+ * @param {any[]|null|undefined} blocks
+ * @param {any} terrainResult resultado de planTerrainFollow (ou null / com erro)
+ */
+export function flownRoutes(blocks, terrainResult) {
+  const flown = terrainResult && !terrainResult.error ? terrainResult.blocks3 : null
+  if (!blocks?.length || flown?.length !== blocks.length) return blocks
+  return blocks.map((b, i) => ({ ...b, waypoints: flown[i].waypoints }))
+}
+
+/**
  * Os blocos com o tempo da rota que se voa: a do seguimento de terreno
  * (`blocks3`), quando a há; senão os mesmos blocos. Só muda `timeS`: as
  * linhas, os waypoints e a base de cada voo são os do plano.

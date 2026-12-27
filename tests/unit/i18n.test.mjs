@@ -133,6 +133,7 @@ const FAMILIES = {
     'unknown',
     ...thrownTexts(read('utils/exporters.js'), 'MissionExportError'),
     ...thrownTexts(read('hooks/useAreaMission.js'), 'MissionExportError'),
+    ...errorsIn('mission/calibrationFile.js'),
   ],
   'takeoff.err.*': errorsIn('mission/takeoffRef.js'),
   'lidar.error.*': errorsIn('mission/lidarProposal.js'),

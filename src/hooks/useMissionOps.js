@@ -45,7 +45,7 @@ export function useMissionOps({
   const { facePlan } = face
   const { ring, split } = geom
   const { corridorRoute: corridorPlan } = corridorOnTerrain
-  const { planOk, blocks, zones, baseLayout, refBase } = area
+  const { planOk, blocks, zones, baseLayout, refBase, terrainResult } = area
   const { circularSpeed, circularPlan, circularBlocks } = circular
   // Base de referência da área numa rota única (a mais próxima dela) e a
   // sua distância; com blocos, cada bloco tem a sua (baseLayout)
@@ -75,8 +75,12 @@ export function useMissionOps({
     [zones, equipment.zoneRadiusM],
   )
   const areaRouteOps = useMemo(
-    () => (perBlockBases ? null : routeOpsFor(refBase, planOk?.waypoints, speed)),
-    [perBlockBases, routeOpsFor, refBase, planOk, speed],
+    () =>
+      perBlockBases || !planOk
+        ? null
+        : // a rota que se exporta, com o contorno das zonas (#264)
+          routeOpsFor(refBase, terrainResult?.waypoints ?? planOk.waypoints, speed),
+    [perBlockBases, routeOpsFor, refBase, planOk, terrainResult, speed],
   )
   // Corredor partido em voos: cada voo com a base mais próxima do seu troço
   // (src/mission/corridorFlights.js), o seu tempo e o seu trânsito

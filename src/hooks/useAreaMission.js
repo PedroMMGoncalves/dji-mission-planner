@@ -10,9 +10,10 @@ import { useCallback, useMemo, useState } from 'react'
 import { areaRouteStats } from '../mission/blocks.js'
 import { lineHeights } from '../mission/magHeights.js'
 import { terrainFollowOptions } from '../mission/terrainFollow.js'
-import { withReliefTimes } from '../mission/reliefTimes.js'
+import { flownRoutes, withReliefTimes } from '../mission/reliefTimes.js'
 import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
+import { calibrationFile } from '../mission/calibrationFile.js'
 import { lineTable, lineTableCsv, calibrationFor } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
@@ -23,7 +24,6 @@ import {
   selectFlights,
 } from '../mission/flightFiles.js'
 import {
-  MissionExportError,
   blockExportParams,
   downloadBlob,
   exportBlocksZip,
@@ -48,6 +48,7 @@ import {
   blockCells,
   computeZones,
   layoutBlocks,
+  withFlownSight,
 } from '../mission/baseLayout.js'
 import { useExported } from './useExported.js'
 import { useSame } from './useSame.js'
@@ -301,7 +302,7 @@ export function useAreaMission({
     [carryManual, layoutKey, layoutCells],
   )
   const blockBase = useSame(manualCarry.map)
-  const baseLayout = useMemo(
+  const plannedLayout = useMemo(
     () =>
       layoutBlocks({
         blocks,
@@ -316,7 +317,7 @@ export function useAreaMission({
     [blocks, bases, zones, blockBase, vlosM, zoneConfig.radiusM, speed, elevationAt],
   )
   // cotas de referência por bloco (null sem bases ou sem relevo)
-  const blockRefs = useMemo(() => blockReferences(blocks, baseLayout), [blocks, baseLayout])
+  const blockRefs = useMemo(() => blockReferences(blocks, plannedLayout), [blocks, plannedLayout])
   // base de referência quando a missão sai numa só rota: a mais próxima dela
   const refBase = useMemo(() => referenceBase(bases, planOk, ring), [bases, planOk, ring])
 
@@ -399,6 +400,11 @@ export function useAreaMission({
         reliefRoute,
       }),
     [following, terrain.data, planOk, blocks, followOptions, reference, blockRefs, reliefRoute],
+  )
+  // o alcance visual de cada voo, com o contorno das zonas (#264)
+  const baseLayout = useMemo(
+    () => withFlownSight(plannedLayout, flownRoutes(blocks, terrainResult), vlosM),
+    [plannedLayout, blocks, terrainResult, vlosM],
   )
   // os voos com o tempo que se voa, com o relevo (#178): os que o preflight,
   // as métricas, as fichas, o dia e o relatório lêem; com a altura, o
@@ -587,21 +593,60 @@ export function useAreaMission({
     ],
   )
 
-  // a figura de calibração sozinha (#155): descola sempre do ponto de calibração, e
-  // sem relevo ali não se exporta (#229)
+  // a figura de calibração sozinha (#155): descola sempre do ponto de calibração
+  // (#229). O que a impede de sair (relevo em falta, uma zona a não sobrevoar, #261)
+  // lê-o também o preflight, que em células não a tem no plano
+  const { coordinatedTurnM, coordinatedCornerM } = options.export
+  const calibrationCheck = useMemo(
+    () =>
+      calibration && terrainOk
+        ? calibrationFile({
+            calibration,
+            terrain: terrain.data,
+            tf: followOptions,
+            speed,
+            lineChangeS,
+            noFly,
+            coordinatedTurnM,
+            coordinatedCornerM,
+          })
+        : null,
+    [
+      calibration,
+      terrainOk,
+      terrain.data,
+      followOptions,
+      speed,
+      lineChangeS,
+      noFly,
+      coordinatedTurnM,
+      coordinatedCornerM,
+    ],
+  )
   const handleExportCalibration = useCallback(() => {
     if (!calibration || !terrainCovers) return
-    const kmz = buildCalibrationExport(exportArgs, {
-      calibration,
-      terrain: terrain.data,
-      name: `${safeName}_calibracao`,
-      tf: followOptions,
-    })
-    runExport(() => {
-      if (!kmz) throw new MissionExportError('calibration-no-terrain')
-      return exportWPMLKmz(kmz)
-    })
-  }, [calibration, terrainCovers, terrain.data, exportArgs, safeName, followOptions, runExport])
+    // (dentro de runExport: uma figura que não pode sair lança o erro que o diz)
+    runExport(() =>
+      exportWPMLKmz(
+        buildCalibrationExport(exportArgs, {
+          calibration,
+          terrain: terrain.data,
+          name: `${safeName}_calibracao`,
+          tf: followOptions,
+          noFly,
+        }),
+      ),
+    )
+  }, [
+    calibration,
+    terrainCovers,
+    terrain.data,
+    exportArgs,
+    safeName,
+    followOptions,
+    noFly,
+    runExport,
+  ])
 
   // a última exportação da missão inteira que saiu, para o guia (#162): vale
   // enquanto a missão der o mesmo ficheiro. As de uma só base, de um só voo
@@ -707,6 +752,9 @@ export function useAreaMission({
     // só com o seguimento de terreno, sem o qual a missão não se exporta e
     // as alturas da tabela não seriam as do KMZ (#108)
     exportLineTable: magLines && terrainOk ? handleExportLineTable : null,
+    // a figura e o seu ficheiro avulso, verificado (#261)
+    calibration,
+    calibrationFile: calibrationCheck,
     exportCalibration: calibration && terrainOk ? handleExportCalibration : null,
     handleExportKMZ,
     exportKind,

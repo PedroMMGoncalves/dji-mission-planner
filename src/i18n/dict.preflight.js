@@ -499,8 +499,8 @@ export default {
     en: 'The calibration flight point is {km} km from the area. If it was left over from another mission, pick it again on the map.',
   },
   'preflight.mag-cal-alone': {
-    pt: 'O ponto do voo de calibração está longe das linhas: a figura não cabe no alcance visual (ou na bateria) junto com elas e faz um voo só seu, o primeiro. Para poupar esse voo, escolha um ponto mais perto das linhas.',
-    en: 'The calibration flight point is far from the lines: the figure does not fit within visual range (or the battery) together with them and is flown as a flight of its own, the first one. To save that flight, pick a point closer to the lines.',
+    pt: 'A figura de calibração não cabe no alcance visual ou na bateria junto com as linhas, e faz um voo só seu, o primeiro. Para poupar esse voo, escolha um ponto mais perto das linhas ou, se o que falta é bateria, reduza o lado dos quadrados.',
+    en: 'The calibration figure does not fit within visual range or the battery together with the lines, and is flown as a flight of its own, the first one. To save that flight, pick a point closer to the lines or, if the battery is what falls short, reduce the side of the squares.',
   },
   'preflight.mag-cal-stand': {
     pt: 'Voo de calibração: descole e fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
@@ -513,6 +513,31 @@ export default {
   'preflight.mag-cal-vlos': {
     pt: 'Voo de calibração: a figura tem {r} m de raio e não se vê inteira, nem do ponto de calibração, com {vlos} m de alcance visual. Reduza o lado dos quadrados (gaveta do cartão 3, «Medidas da calibração»).',
     en: 'Calibration flight: the figure has a {r} m radius and cannot be seen whole, not even from the calibration point, with {vlos} m of visual range. Reduce the side of the squares (card 3 drawer, “Calibration figure size”).',
+  },
+  // o ficheiro avulso da figura, em células, onde ela não está no plano (#261)
+  'preflight.mag-cal-file-point': {
+    pt: 'Voo de calibração à parte: o ponto está fora do relevo carregado, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto ou carregue relevo que o cubra.',
+    en: 'Separate calibration flight: the point is outside the loaded elevation data, and the file is not exported. The mission is not affected. Move the point or load terrain that covers it.',
+  },
+  'preflight.mag-cal-file-terrain': {
+    pt: 'Voo de calibração à parte: falta relevo em {n} de {total} pontos da figura, o primeiro em {lat}, {lon}, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto, reduza o lado dos quadrados ou carregue relevo que cubra a figura.',
+    en: 'Separate calibration flight: no elevation data at {n} of {total} points of the figure, the first at {lat}, {lon}, and the file is not exported. The mission is not affected. Move the point, reduce the side of the squares or load terrain that covers the figure.',
+  },
+  'preflight.mag-cal-file-nofly': {
+    pt: 'Voo de calibração à parte: a figura atravessa uma zona a não sobrevoar, em {lat}, {lon}, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto ou reduza o lado dos quadrados.',
+    en: 'Separate calibration flight: the figure crosses a no-overflight zone, at {lat}, {lon}, and the file is not exported. The mission is not affected. Move the point or reduce the side of the squares.',
+  },
+  'preflight.mag-cal-file-near': {
+    pt: 'Voo de calibração à parte: a figura passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (em {lat}, {lon}). Mude o ponto ou reduza o lado dos quadrados.',
+    en: 'Separate calibration flight: the figure passes {m} m from a no-overflight zone, less than the requested {margin} m (at {lat}, {lon}). Move the point or reduce the side of the squares.',
+  },
+  'preflight.mag-cal-file-collision': {
+    pt: 'Voo de calibração à parte: a figura entra {m} m no relevo, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto ou suba a altura de calibração.',
+    en: 'Separate calibration flight: the figure goes {m} m into the terrain, and the file is not exported. The mission is not affected. Move the point or raise the calibration height.',
+  },
+  'preflight.mag-cal-file-low': {
+    pt: 'Voo de calibração à parte: folga mínima ao solo de {m} m, abaixo de 15 m. Suba a altura de calibração.',
+    en: 'Separate calibration flight: minimum ground clearance of {m} m, below 15 m. Raise the calibration height.',
   },
   'preflight.mag-crossing-height': {
     pt: 'Em {n} de {total} cruzamentos, a linha e a linha de controlo passam a alturas diferentes (até {m} m). O campo muda com a altura, e o nivelamento não corrige essa diferença: reduza a tolerância do seguimento de terreno ou voe mais alto.',
