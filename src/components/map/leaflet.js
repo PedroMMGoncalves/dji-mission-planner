@@ -24,6 +24,9 @@ export const MAP_CLICK_MODES = new Set([
   'takeoff',
 ])
 
+/** A zona de exclusão que se está a desenhar. */
+export const ZONE_DRAFT_COLOR = '#fbbf24'
+
 // Faixas de voo com divisão e sem bases: uma cor por bloco
 export const BLOCK_COLORS = [
   '#22d3ee',

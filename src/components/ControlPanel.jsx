@@ -162,6 +162,8 @@ export default function ControlPanel({
     spacing = null,
   } = areaParams
   const {
+    zones,
+    verticesEditable,
     holes = null,
     noFly = null,
     validation,
@@ -589,8 +591,7 @@ export default function ControlPanel({
           more={more}
           hasRing={hasRing}
           mode={mode}
-          gridActive={gridActive}
-          split={split}
+          verticesEditable={verticesEditable}
           onImportFile={onImportFile}
           onClear={onClear}
           importState={importState}
@@ -600,6 +601,7 @@ export default function ControlPanel({
           importWarning={importWarning}
           importParts={importParts}
           onImportUseAll={onImportUseAll}
+          zones={zones}
           holes={holes}
           noFly={noFly}
           setSplitParam={setSplitParam}

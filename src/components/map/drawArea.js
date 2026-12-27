@@ -1,6 +1,7 @@
 // Mapa: a área (rascunho, contorno, zonas, vértices, células e a pega que a move).
 import L from 'leaflet'
-import { BACK, MAP_CLICK_MODES, toLatLng } from './leaflet.js'
+import { drawVertices } from './drawVertices.js'
+import { BACK, MAP_CLICK_MODES, ZONE_DRAFT_COLOR, toLatLng } from './leaflet.js'
 
 /**
  * Os vértices e a linha do desenho por acabar.
@@ -10,18 +11,27 @@ import { BACK, MAP_CLICK_MODES, toLatLng } from './leaflet.js'
  *   draftVertices: any,
  *   closeHint: string,
  *   stateRef: any,
- * }} o
+ *   zoneShape?: string|null,
+ * }} o `zoneShape`: a forma da zona que se está a desenhar, ou null (a área)
  */
-export function drawDraft({ layersRef, mode, draftVertices, closeHint, stateRef }) {
+export function drawDraft({
+  layersRef,
+  mode,
+  draftVertices,
+  closeHint,
+  stateRef,
+  zoneShape = null,
+}) {
   const g = layersRef.current?.draft
   if (!g) return
   g.clearLayers()
   if ((mode !== 'draw' && mode !== 'face' && mode !== 'corridor') || draftVertices.length === 0)
     return
 
+  const color = zoneShape ? ZONE_DRAFT_COLOR : '#38bdf8'
   if (draftVertices.length > 1) {
     L.polyline(draftVertices.map(toLatLng), {
-      color: '#38bdf8',
+      color,
       weight: 2,
       dashArray: '6 4',
     }).addTo(g)
@@ -30,14 +40,15 @@ export function drawDraft({ layersRef, mode, draftVertices, closeHint, stateRef 
   // clique); a linha de base e o eixo do corredor não fecham. O clique nos
   // outros vértices não faz nada (não acrescenta um ponto em cima de outro):
   // o último ponto anula-se com Backspace, Ctrl+Z ou «Anular último»
-  const closable = mode === 'draw' && draftVertices.length >= 3
+  const closable =
+    mode === 'draw' && (zoneShape ?? 'polygon') === 'polygon' && draftVertices.length >= 3
   draftVertices.forEach((v, i) => {
     const closer = closable && i === 0
     const m = L.circleMarker(toLatLng(v), {
       radius: closer ? 9 : 6,
       color: '#0f172a',
       weight: 2,
-      fillColor: closer ? '#f8fafc' : '#38bdf8',
+      fillColor: closer ? '#f8fafc' : color,
       fillOpacity: 1,
       className: closer ? 'draft-vertex draft-close' : 'draft-vertex',
       bubblingMouseEvents: false, // o clique no vértice não chega ao mapa
@@ -69,7 +80,8 @@ export function drawDraft({ layersRef, mode, draftVertices, closeHint, stateRef 
  *   disabledTiles: any,
  *   baseLayout: any,
  *   kinks: any,
- * }} o
+ *   vertices: any,
+ * }} o `vertices`: o que é só dos vértices (drawVertices)
  */
 export function drawArea({
   layersRef,
@@ -88,6 +100,7 @@ export function drawArea({
   disabledTiles,
   baseLayout,
   kinks,
+  vertices,
 }) {
   const g = layersRef.current?.polygon
   if (!g) return
@@ -144,55 +157,7 @@ export function drawArea({
     }).addTo(g)
   })
 
-  if (editable) {
-    const icon = L.divIcon({ className: 'vertex-handle', iconSize: [12, 12] })
-    ring.forEach((v, i) => {
-      const m = L.marker(toLatLng(v), { icon, draggable: true }).addTo(g)
-      m.on('dragend', () => {
-        dragEndRef.current = performance.now()
-        const p = m.getLatLng()
-        stateRef.current.onVertexDrag(i, [p.lng, p.lat])
-      })
-      // toque longo (600 ms, sem arrastar) remove o vértice: a alternativa
-      // táctil ao clique direito (M3-U23)
-      const el = m.getElement()
-      if (el) {
-        let timer = null
-        const cancel = () => {
-          if (timer) clearTimeout(timer)
-          timer = null
-        }
-        L.DomEvent.on(el, 'touchstart', () => {
-          cancel()
-          timer = setTimeout(() => {
-            timer = null
-            stateRef.current.onVertexDelete?.(i)
-          }, 600)
-        })
-        L.DomEvent.on(el, 'touchend', cancel)
-        L.DomEvent.on(el, 'touchmove', cancel)
-        L.DomEvent.on(el, 'touchcancel', cancel)
-      }
-      // clique direito remove o vértice (mínimo 3)
-      m.on('contextmenu', (e) => {
-        e.originalEvent?.preventDefault()
-        stateRef.current.onVertexDelete(i)
-      })
-    })
-
-    // Pontos intermédios: arrastar insere um novo vértice nessa aresta
-    const midIcon = L.divIcon({ className: 'midpoint-handle', iconSize: [10, 10] })
-    ring.forEach((v, i) => {
-      const next = ring[(i + 1) % ring.length]
-      const mid = [(v[0] + next[0]) / 2, (v[1] + next[1]) / 2]
-      const mm = L.marker(toLatLng(mid), { icon: midIcon, draggable: true }).addTo(g)
-      mm.on('dragend', () => {
-        dragEndRef.current = performance.now()
-        const p = mm.getLatLng()
-        stateRef.current.onVertexInsert(i + 1, [p.lng, p.lat])
-      })
-    })
-  }
+  drawVertices({ group: g, ring, holes, noFlySet, editable, dragEndRef, stateRef, ...vertices })
 
   // Nos modos de marcar ou desenhar («Marcar base», pontos de inspecção,
   // POI da órbita, eixo do corredor, pé da fachada...) a célula apanha o

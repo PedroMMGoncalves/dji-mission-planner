@@ -90,12 +90,15 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       terrainFollow,
       setTerrainFollow,
     }
+    const [mode, setMode] = useState('idle')
+    const [draftVertices, setDraftVertices] = useState([])
     const geom = useAreaGeometry({
       areaParams,
       history: basesState.basesHistory,
-      mode: 'idle',
-      setMode: noop,
-      setDraftVertices: noop,
+      mode,
+      setMode,
+      draftVertices,
+      setDraftVertices,
       zoneRadiusM: hw.equipment.zoneRadiusM,
       batteryMin: hw.batteryMin,
       vlosM: hw.vlosM,
@@ -173,6 +176,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
     })
     const extra = useExtra({ hw, areaParams, geom, basesState, terrainState, area, t })
     Object.assign(s, { hw, geom, area, actions, basesState, project, setData, extra })
+    Object.assign(s, { mode, draftVertices })
     s.params = areaParams.rawParams
     s.setParams = areaParams.setParams
     return null

@@ -679,6 +679,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           day={day}
           sunAt={sunAt}
           projectEpoch={session.epoch}
+          overlayOpen={overlayOpen}
           dayOpener={
             day.available
               ? {

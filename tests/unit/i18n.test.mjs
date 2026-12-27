@@ -34,6 +34,7 @@ import { zoneNotice } from '../../src/mission/fieldSheet.js'
 import { MODE_CONFIGS, captureTemplate } from '../../src/mission/missionTemplates.js'
 import { followErrorText, planErrorText } from '../../src/mission/planError.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
+import { ZONE_SHAPES, madeNote, makeZones, zoneLeftOut } from '../../src/mission/zones.js'
 import { PREFLIGHT_COLUMNS, PREFLIGHT_TABLES } from '../../src/mission/preflightGroups.js'
 import {
   FINISH_ACTIONS,
@@ -153,6 +154,15 @@ const FAMILIES = {
   'ci.terrain.err.*': ['terrain-not-loaded', 'ref-outside-terrain', 'terrain-nodata'],
   'cp.split.cellGap.*': propTexts(read('mission/splitChoices.js'), 'kind'),
   'cp.split.outOfSight.*': ['cells', 'lines', 'zone', 'other'],
+  'cp.zones.shape.*': ZONE_SHAPES,
+  'cp.zones.how.*': ZONE_SHAPES,
+  // os problemas de uma zona, e o que useZones diz do que fez
+  'cp.zones.note.*': [
+    ...propTexts(read('mission/zones.js'), 'code'),
+    ...ZONE_SHAPES.map((s) => `few-${s}`),
+    ...['made-survey', 'made-nofly', 'clipped', 'as-drawn'],
+    ...['left-out', 'min-vertices', 'bad-area'],
+  ],
   'cp.drone.position.*': ['0', '1', '2'],
   'cp.drone.positionShort.*': ['0', '1', '2'],
   'cp.acq.scan.*': PAYLOADS.L3.acquisition.scanModes,
@@ -195,6 +205,11 @@ const UNUSED = ['safety.checklistLine']
  * grupo, e chamado a serio no fim (FORNECEDORES).
  */
 const PINNED = {
+  // o aviso por cima do mapa (useZones.js, em ZoneNote.jsx)
+  'cp.zones.note.made-survey': 'zones',
+  'cp.zones.note.made-nofly': 'zones',
+  'cp.zones.note.overlap': 'n',
+  'cp.zones.note.left-out': 'n',
   // planError.js
   'cp.area.planError.cell-uncovered': 'cells',
   'ci.err.too-many-circles': 'max n',
@@ -405,6 +420,16 @@ function espia(lang) {
   }
   return { t, calls }
 }
+/** Uma zona de 50 m com o canto em (d, d). */
+const quadradinho = (d) =>
+  [
+    [d, d],
+    [d + 50, d],
+    [d + 50, d + 50],
+    [d, d + 50],
+  ].map(P)
+/** Como o ZoneNote escreve uma nota. */
+const notaDaZona = (t, { code, vars }) => t(`cp.zones.note.${code}`, vars)
 /** O texto que um componente desenha, sem as etiquetas. */
 function desenhado(lang, element) {
   const html = renderToStaticMarkup(createElement(LangContext.Provider, { value: lang }, element))
@@ -572,6 +597,23 @@ const NA_BASE = { mode: 'base', base: { label: 'B' } }
  * @type {Record<string, [(lang: string) => any, string?]>}
  */
 const FORNECEDORES = {
+  'cp.zones.note.made-nofly': [porT((t) => notaDaZona(t, madeNote(true, 1, 2)))],
+  'cp.zones.note.made-survey': [porT((t) => notaDaZona(t, madeNote(false, 0, 1)))],
+  'cp.zones.note.overlap': [
+    porT((t) => {
+      const points = quadradinho(100)
+      const { error } = makeZones({ shape: 'polygon', points, ring: QUADRADO, holes: [points] })
+      return notaDaZona(t, { code: error.code, vars: { n: error.n } })
+    }),
+  ],
+  'cp.zones.note.left-out': [
+    porT((t) => {
+      // a area encolhe para sul da zona
+      const nova = QUADRADO.map(([x, y]) => [x, 39 + (y - 39) / 8])
+      const n = zoneLeftOut(QUADRADO, nova, [quadradinho(200)]) + 1
+      return notaDaZona(t, { code: 'left-out', vars: { n } })
+    }),
+  ],
   'cp.area.planError.cell-uncovered': [
     porT((t) => planErrorText('area', composeCellPlans(QUADRADO, [null, null]), t)),
     'max n',

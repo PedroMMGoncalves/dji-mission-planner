@@ -12,6 +12,7 @@ import { addAreaHandle, drawArea, drawDraft } from './map/drawArea.js'
 import { drawBases, drawViewsheds } from './map/drawBases.js'
 import { drawDay } from './map/drawDay.js'
 import { drawPlan } from './map/drawPlan.js'
+import { drawZoneDraft } from './map/drawZones.js'
 import { drawGcps, drawInspect, drawPhotos } from './map/drawPoints.js'
 import { drawCircular, drawCorridor, drawFace, drawOrbit } from './map/drawPreviews.js'
 import { BLOCK_COLORS, toLatLng } from './map/leaflet.js'
@@ -73,12 +74,20 @@ export default function MapView({
   // refs da barra de desenho e do cartão das métricas aberto
   fitAvoid = null,
   editable,
+  // os vértices das zonas; o seleccionado, da área ou de uma zona; e uma
+  // contagem das edições recusadas, para o marcador largado voltar ao sítio
+  zonesEditable = false,
+  selectedVertex = null,
+  refusedEdits = 0,
+  // a zona que se está a desenhar ({shape, radiusM, widthM}), ou null
+  zoneDraft = null,
   // o plano da área (contorno, faixas, GCP, pontos de inspecção) e as células da
   // divisão em segundo plano: o separador aberto é o de outra missão
   areaBack = false,
   cellsBack = false,
   areaMovable = false,
   onMapClick,
+  onVertexSelect,
   onVertexDrag,
   onVertexInsert,
   onVertexDelete,
@@ -127,6 +136,7 @@ export default function MapView({
       mode,
       onMapClick,
       onFinishDraw,
+      onVertexSelect,
       onVertexDrag,
       onVertexInsert,
       onVertexDelete,
@@ -228,10 +238,40 @@ export default function MapView({
   )
 
   // Rascunho durante o desenho livre
+  const zoneShape = zoneDraft?.shape ?? null
   useEffect(
-    () => drawDraft({ layersRef, mode, draftVertices, closeHint, stateRef }),
-    [draftVertices, mode, closeHint],
+    () => drawDraft({ layersRef, mode, draftVertices, closeHint, stateRef, zoneShape }),
+    [draftVertices, mode, closeHint, zoneShape],
   )
+  // e o círculo ou a faixa da zona que se está a desenhar
+  const radiusLabel = t('map.zoneRadius', { r: '{r}' })
+  const { radiusM = 0, widthM = 0 } = zoneDraft ?? {}
+  useEffect(
+    () =>
+      drawZoneDraft({
+        layersRef,
+        mapRef,
+        shape: zoneShape,
+        points: draftVertices,
+        radiusM,
+        widthM,
+        radiusLabel,
+      }),
+    [draftVertices, zoneShape, radiusM, widthM, radiusLabel],
+  )
+
+  // os vértices das zonas mostram-se conforme o espaço que têm no ecrã
+  const [zoom, setZoom] = useState(0)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const onZoom = () => setZoom(map.getZoom())
+    map.on('zoomend', onZoom)
+    return () => map.off('zoomend', onZoom)
+  }, [])
+  const zoneZoom = holes?.length && zonesEditable ? zoom : 0
+  const areaVertex = t('map.vertexArea', { i: '{i}' })
+  const zoneVertex = t('map.vertexZone', { i: '{i}', n: '{n}' })
 
   // Polígono da área + vértices editáveis + auto-intersecções (kinks)
   useEffect(
@@ -253,6 +293,13 @@ export default function MapView({
         disabledTiles,
         baseLayout,
         kinks,
+        vertices: {
+          map: mapRef.current,
+          zonesEditable,
+          selected: selectedVertex,
+          refocus: Boolean(document.activeElement?.matches('.vertex-handle, .zone-vertex-handle')),
+          titles: { area: areaVertex, zone: zoneVertex },
+        },
       }),
     [
       ring,
@@ -268,6 +315,12 @@ export default function MapView({
       assignMode,
       areaBack,
       cellsBack,
+      zonesEditable,
+      selectedVertex,
+      refusedEdits,
+      zoneZoom,
+      areaVertex,
+      zoneVertex,
     ],
   )
 
