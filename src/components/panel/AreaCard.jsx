@@ -184,6 +184,7 @@ export default function AreaCard({
             <strong className="text-slate-100">{t('cp.area.drawHintDblClick')}</strong>{' '}
             {t('cp.area.drawHintC')}
           </p>
+          <p>{t('draw.hint')}</p>
           <div className="grid grid-cols-2 gap-2">
             <Button onClick={onUndoVertex} disabled={draftCount === 0}>
               {t('cp.area.undoVertex')}

@@ -1,5 +1,5 @@
 /**
- * Esperas, fatias de cálculo, histórico e cena 3D.
+ * Esperas, fatias de cálculo, histórico, cena 3D e desenho no mapa.
  * Entre parênteses rectos, a unidade. A tabela do METODOS (secção 15) tem de
  * as ter a todas, com estes valores (tests/unit/metodos-limiares.test.mjs).
  */
@@ -65,3 +65,21 @@ export const FOCUS_MIN_MARGIN_M = 300
  * inteiro.
  */
 export const SNAP_FULL_FRAC = 0.6
+
+/** [°] Desenho com medidas: múltiplos a que o azimute de um lado se prende. */
+export const DRAFT_SNAP_DEG = 45
+
+/** [m] Desenho com medidas: o lado mais comprido que se pode escrever. */
+export const DRAFT_SIDE_MAX_M = 100000
+
+/** [px] Desenho com medidas: um lado mais curto no ecrã fica sem o rótulo. */
+export const DRAFT_LABEL_MIN_PX = 60
+
+/**
+ * [ms] Dois cliques no mesmo sítio até este intervalo são um duplo clique, que
+ * conclui o desenho: o segundo não põe outro vértice.
+ */
+export const SECOND_CLICK_MS = 300
+
+/** [px] Afastamento dos dois cliques de um duplo clique, no máximo. */
+export const SECOND_CLICK_PX = 10

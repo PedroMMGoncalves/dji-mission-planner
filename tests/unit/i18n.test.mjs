@@ -22,6 +22,7 @@ import windowsDict from '../../src/i18n/dict.windows.js'
 import operationDict from '../../src/i18n/dict.operation.js'
 import templatesDict from '../../src/i18n/dict.templates.js'
 import guideDict from '../../src/i18n/dict.guide.js'
+import drawDict from '../../src/i18n/dict.draw.js'
 import { shortHint, shortText } from '../../src/i18n/sets.js'
 import { BaseSheetPage } from '../../src/components/BaseFieldSheets.jsx'
 import FirstSteps from '../../src/components/FirstSteps.jsx'
@@ -360,6 +361,7 @@ describe('M3-T13: o dicionario contra o codigo', () => {
       ['dict.operation.js', Object.keys(operationDict)],
       ['dict.templates.js', Object.keys(templatesDict)],
       ['dict.guide.js', Object.keys(guideDict)],
+      ['dict.draw.js', Object.keys(drawDict)],
     ]
     const vistas = new Map()
     const duplicadas = []

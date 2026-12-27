@@ -19,11 +19,13 @@ import SunCard from './SunCard.jsx'
 import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import ZoneNote from './ZoneNote.jsx'
+import DrawMeasureBar from './DrawMeasureBar.jsx'
 import FirstSteps, { useGuide } from './FirstSteps.jsx'
 import { useMissionGuide } from '../hooks/useMissionGuide.js'
 import { useVertexKeys } from '../hooks/useVertexKeys.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor } from '../mission/noFly.js'
+import { sightReachM } from '../mission/drawMeasure.js'
 
 export default function MapPane({
   hw,
@@ -114,7 +116,19 @@ export default function MapPane({
     handleBaseDrag,
     startBase,
   } = baseActions
-  const { handleMapClick, handleFinishAny } = mapActions
+  const { handleMapClick, handleFinishAny, draftEntry } = mapActions
+  // enquanto se desenha: até onde se vê de cada base, com a zona dela
+  const { vlosM } = hw
+  const draftBases = useMemo(
+    () =>
+      baseRows.map(({ label, color, point, radiusM }) => ({
+        label,
+        color,
+        point,
+        reachM: sightReachM(vlosM, radiusM),
+      })),
+    [baseRows, vlosM],
+  )
   const { mapPhotoPoints } = routeView
   const { uncertainty, preflight } = preflightState
   // o grupo «Qualidade» das métricas é o do separador aberto: o corredor e
@@ -253,6 +267,8 @@ export default function MapPane({
         <MapView
           mode={mode}
           draftVertices={draftVertices}
+          draftEntry={draftEntry}
+          draftBases={draftBases}
           ring={ring}
           holes={holes}
           noFly={noFlyMap}
@@ -327,6 +343,7 @@ export default function MapPane({
         {areaOwn && !day?.open && (
           <ZoneNote note={zones.zoneNote} onClose={zones.dismissZoneNote} />
         )}
+        <DrawMeasureBar entry={draftEntry} bases={draftBases} />
         {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as
             métricas e a operação do dia, por baixo da barra de desenho

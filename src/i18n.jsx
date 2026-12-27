@@ -10,6 +10,7 @@ import windowsDict from './i18n/dict.windows.js'
 import operationDict from './i18n/dict.operation.js'
 import templatesDict from './i18n/dict.templates.js'
 import guideDict from './i18n/dict.guide.js'
+import drawDict from './i18n/dict.draw.js'
 
 /**
  * Internacionalização PT/EN.
@@ -590,6 +591,7 @@ const DICT = {
   ...operationDict,
   ...templatesDict,
   ...guideDict,
+  ...drawDict,
 }
 
 export default DICT

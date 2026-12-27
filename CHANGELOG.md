@@ -6,6 +6,22 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Acrescentado (medidas ao desenhar a área, #274)
+
+- **O polígono da área desenha-se com medidas.** Junto do cursor lêem-se o comprimento e
+  o azimute do lado em curso; cada lado já desenhado tem o seu comprimento, e uma barra em
+  baixo no mapa dá o perímetro e a área.
+- **A distância e o azimute escrevem-se no próprio desenho.** Com um vértice posto, os
+  algarismos prendem a distância e o rato só dá a direcção; o Tab passa ao azimute e o
+  Enter põe o vértice. Sem nada escrito, o Enter conclui. O Backspace apaga primeiro o que
+  se escreveu. A barra tem os mesmos campos e o botão «Pôr vértice», para quem está sem
+  rato.
+- **Com o Shift, ou com «Ângulos de 45°» na barra, o lado prende-se a múltiplos de 45°** do
+  lado anterior; o primeiro, a contar do norte.
+- **Com bases marcadas, o desenho mostra até onde se vê de cada uma** (o alcance visual da
+  aeronave menos a zona de descolagem) e a distância à mais próxima, a vermelho fora do
+  alcance.
+
 ### Corrigido (testes E2E: a gravação do projecto espera-se, não se conta)
 
 - **Os E2E que lêem o projecto gravado deixam de falhar com a máquina carregada.** Esperavam
