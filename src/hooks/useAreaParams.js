@@ -203,6 +203,17 @@ export function useAreaParams({
   )
   // Reimportar um WPML devolve nome, altitude e velocidade da missão antiga;
   // devolve o que os repõe, para o Ctrl+Z desfazer a importação inteira (#153)
+  /**
+   * O que ela muda além da área, para a pergunta dos voos feitos (useFlownGuard): a
+   * altura e, com outro nome, o registo de voos, que é o dessa missão.
+   */
+  const importedChange = useCallback(
+    ({ name, altitude }) =>
+      name && missionName != null && name !== missionName
+        ? { ring: null }
+        : { params: Number.isFinite(altitude) ? { altitude } : {} },
+    [missionName],
+  )
   const onImportedMission = useCallback(
     ({ name, altitude, speed: s }) => {
       if (name) setMissionName(name)
@@ -283,6 +294,7 @@ export function useAreaParams({
     triggerWarn,
     avisoIntervalo,
     onImportedMission,
+    importedChange,
     flightPresets,
     applyPreset,
     setAltitudeFromGsd,

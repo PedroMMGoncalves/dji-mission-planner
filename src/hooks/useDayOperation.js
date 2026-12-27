@@ -20,6 +20,7 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
     [missionMode, ops.perBlockBases, fieldSheets, baseLayout, blocks],
   )
   const {
+    log,
     done,
     unmatched,
     labelOnly,
@@ -84,6 +85,8 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
     setOpen,
     flights,
     done,
+    // o registo e o plano, para a pergunta antes de se perderem marcas (useFlownLoss)
+    log,
     // registos feitos que não contam: sem voo no plano, ou só com o rótulo
     unmatched,
     labelOnly,

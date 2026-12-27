@@ -2895,6 +2895,16 @@ uma linha com hora é do mesmo bloco, voado com a mesma missão:
 O painel do dia diz quantos registos feitos não têm voo no plano, e quais;
 nenhum se apaga.
 
+**A pergunta antes de perder marcas** (`src/mission/flownLoss.js`, #279). Com voos feitos, uma
+mudança da geometria — mover ou rodar a área, um vértice, uma zona, os campos da âncora, desenhar
+outra vez, importar, limpar, alinhar com um lado — calcula primeiro o plano que daria, com o motor
+do painel (`planMissionFromProject`, com o mesmo relevo, bases e divisão), e compara o registo com
+ele pelas regras de cima. Os voos feitos que deixam de o estar são os que a pergunta conta; nenhum,
+e a mudança faz-se logo. Cancelada, nem a área nem o histórico mudam. Um arrasto pergunta ao
+largar; setas seguidas, uma vez, até se mexer noutra coisa ou se marcar outro voo. Não pergunta: um
+parâmetro do voo (altura, espaçamento, divisão), uma base arrastada, uma célula desligada, nem o
+Ctrl+Z — os registos ficam, e repor o que estava volta a dá-los por feitos.
+
 ## 14. Preflight
 
 `src/mission/preflight.js`, calculado do mesmo estado que a exportação.

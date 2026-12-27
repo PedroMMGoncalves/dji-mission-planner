@@ -61,6 +61,8 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
   const { useAreaGeometry } = await import('../../src/hooks/useAreaGeometry.js')
   const { useAreaMission } = await import('../../src/hooks/useAreaMission.js')
   const { useBasesState, useBaseActions } = await import('../../src/hooks/useBases.js')
+  const { useFlightLog } = await import('../../src/hooks/useFlightLog.js')
+  const { useFlownGuard, useFlownLoss } = await import('../../src/hooks/useFlownGuard.js')
   const { useProjectSession } = await import('../../src/hooks/useProjectSession.js')
 
   /** @type {any} */
@@ -90,6 +92,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       terrainFollow,
       setTerrainFollow,
     }
+    const flown = useFlownGuard()
     const [mode, setMode] = useState('idle')
     const [draftVertices, setDraftVertices] = useState([])
     const geom = useAreaGeometry({
@@ -103,6 +106,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       batteryMin: hw.batteryMin,
       vlosM: hw.vlosM,
       flightInputs: { hw, basesState, terrainStore, covers: (r) => Boolean(r.data) },
+      guard: flown.guard,
       t,
     })
     const terrainState = {
@@ -118,6 +122,22 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       terrainState,
       missionName: 'sessao',
       runExport,
+    })
+    const dia = useFlightLog({
+      missionName: 'sessao',
+      blocks: area.blocks,
+      byBlock: area.baseLayout?.byBlock ?? null,
+    })
+    useFlownLoss({
+      connect: flown.connect,
+      log: dia.log,
+      hw,
+      areaParams,
+      geom,
+      basesState,
+      terrainState,
+      area,
+      covers: (r) => Boolean(r.data),
     })
     const actions = useBaseActions({
       hw,
@@ -175,7 +195,19 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       t,
     })
     const extra = useExtra({ hw, areaParams, geom, basesState, terrainState, area, t })
-    Object.assign(s, { hw, geom, area, actions, basesState, project, setData, extra })
+    Object.assign(s, {
+      hw,
+      geom,
+      area,
+      actions,
+      basesState,
+      project,
+      setData,
+      extra,
+      flown,
+      dia,
+      areaParams,
+    })
     Object.assign(s, { mode, draftVertices })
     s.params = areaParams.rawParams
     s.setParams = areaParams.setParams

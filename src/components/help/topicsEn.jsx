@@ -516,6 +516,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
             in this browser with the mission’s checklist: what is marked in one shows in the other.
           </p>
           <p>
+            Changing the area changes the lines, and a flight done with other lines is to be flown
+            again. Before that happens, the app says how many flights done would be lost and asks
+            whether to go on; <Kbd>Esc</Kbd> cancels, and the area stays as it was. The height, the
+            spacing and the split do not ask: setting the value back marks the flights as done
+            again.
+          </p>
+          <p>
             On a narrow screen (a tablet, up to 1179 px wide) the header fits on one line, with 44
             px buttons: the app name only as the icon, and the settings, help and language in the{' '}
             <strong>⋮</strong> menu (on an upright tablet, the views too). The parameters panel is a

@@ -48,8 +48,8 @@ const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, 
  *   draftVertices: number[][], setDraftVertices: Function,
  *   setRing: Function, setHoles: Function, setMarks: (marks: number[]) => void,
  *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
- *   releaseAnchor: () => void,
- * }} o
+ *   releaseAnchor: () => void, guard: any,
+ * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard)
  */
 export function useZones({
   ring,
@@ -68,6 +68,7 @@ export function useZones({
   pushHistory,
   closeStep,
   releaseAnchor,
+  guard,
 }) {
   // o desenho em curso no modo 'draw' é de uma zona (`on`) ou da área
   const [tool, setTool] = useState({
@@ -78,8 +79,10 @@ export function useZones({
   })
   const [note, setNote] = useState(/** @type {ZoneNote|null} */ (null))
   const [picked, setPicked] = useState(/** @type {VertexSel|null} */ (null))
-  // uma edição recusada deixa o marcador onde o largaram: muda, para o mapa o repor
+  // uma edição recusada, ou cancelada, deixa o marcador onde o largaram: muda, para
+  // o mapa o repor
   const [refused, setRefused] = useState(0)
+  const putBack = useCallback(() => setRefused((n) => n + 1), [])
 
   const drawingZone = mode === 'draw' && tool.on
   const ringOf = (zone) => (zone == null ? ring : holes[zone])
@@ -91,7 +94,7 @@ export function useZones({
   const noteNow = note?.count === holes.length && note.draw === drawingZone ? note : null
   const refuse = (code, vars) => {
     setNote({ items: [{ code, vars }], error: true, draw: mode === 'draw', count: holes.length })
-    setRefused((n) => n + 1)
+    putBack()
   }
 
   /* ------------------------------ desenhar ------------------------------ */
@@ -146,29 +149,54 @@ export function useZones({
     // um círculo ou uma faixa são em geral um obstáculo; um polígono, uma parte
     // que não interessa levantar
     const noFly = shape !== 'polygon'
-    addZones(rings, noFly, {
-      items: [
-        madeNote(noFly, holes.length, rings.length),
-        ...(clipped ? [{ code: 'clipped' }] : []),
-        ...(inset ? [{ code: 'inset' }] : []),
-      ],
-      error: false,
-    })
+    addZones(
+      rings,
+      noFly,
+      {
+        items: [
+          madeNote(noFly, holes.length, rings.length),
+          ...(clipped ? [{ code: 'clipped' }] : []),
+          ...(inset ? [{ code: 'inset' }] : []),
+        ],
+        error: false,
+      },
+      // cancelada, o desenho fica por acabar, sem o vértice a mais do duplo clique
+      { cancel: () => setDraftVertices(finishDraft(draftVertices, 1).clean) },
+    )
   }
 
-  /** Acrescenta zonas já verificadas, com a mesma marca, num só passo do Ctrl+Z. */
-  const addZones = (rings, noFly, { items, error }) => {
+  /**
+   * Acrescenta zonas já verificadas, com a mesma marca, num só passo do Ctrl+Z;
+   * `then`: o que se segue, se entrarem.
+   * @param {number[][][]} rings
+   * @param {boolean} noFly
+   * @param {{items: ZoneNote['items'], error: boolean}} said
+   * @param {{then?: () => void, cancel?: () => void}} [o]
+   */
+  const addZones = (rings, noFly, { items, error }, { then, cancel } = {}) => {
     const count = holes.length + rings.length
     // uma área da âncora não tem buracos: fica como desenhada (correctAnchor)
     const drawn = rings.length > 0 && areaOrigin === 'anchor' ? [{ code: 'as-drawn' }] : []
-    setNote({ items: [...items, ...drawn], error, draw: false, count })
-    if (rings.length === 0) return
-    pushHistory()
-    setHoles([...holes, ...rings])
-    setMarks(marksAfterAdd(marks, holes, rings.length, noFly))
-    releaseAnchor()
-    setMode('idle')
-    setDraftVertices([])
+    const say = () => {
+      setNote({ items: [...items, ...drawn], error, draw: false, count })
+      then?.()
+    }
+    if (rings.length === 0) {
+      say()
+      return
+    }
+    const next = [...holes, ...rings]
+    const noFlyZones = marksAfterAdd(marks, holes, rings.length, noFly)
+    const go = () => {
+      say()
+      pushHistory()
+      setHoles(next)
+      setMarks(noFlyZones)
+      releaseAnchor()
+      setMode('idle')
+      setDraftVertices([])
+    }
+    guard.ask({ holes: next, noFlyZones }, go, { cancel })
   }
   const zoneImport = useZoneImport({ ring, holes, gridCells, addZones, refuse, areaValid })
 
@@ -195,15 +223,22 @@ export function useZones({
 
   /* ------------------------------- editar ------------------------------- */
   const setZoneNoFly = (index, noFly) => {
-    pushHistory()
-    setMarks(withMark(marks, holes, index, noFly))
+    const noFlyZones = withMark(marks, holes, index, noFly)
+    guard.ask({ noFlyZones }, () => {
+      pushHistory()
+      setMarks(noFlyZones)
+    })
   }
   const deleteZone = (index) => {
-    pushHistory()
-    setHoles(holes.filter((_, i) => i !== index))
-    setMarks(marksAfterDelete(marks, holes, index))
-    setPicked(null)
-    setNote(null)
+    const next = holes.filter((_, i) => i !== index)
+    const noFlyZones = marksAfterDelete(marks, holes, index)
+    guard.ask({ holes: next, noFlyZones }, () => {
+      pushHistory()
+      setHoles(next)
+      setMarks(noFlyZones)
+      setPicked(null)
+      setNote(null)
+    })
   }
 
   // o rectângulo e o quadrado ficam no modo de pôr o centro: mexer num vértice
@@ -238,15 +273,22 @@ export function useZones({
         return
       }
     }
-    pushHistory(coalesce)
-    if (zone == null) setRing(next)
-    else setHoles(holes.map((h, i) => (i === zone ? next : h)))
-    setNote(
-      inset ? { items: [{ code: 'inset' }], error: false, draw: false, count: holes.length } : null,
-    )
-    setPicked(index == null ? null : { zone, index, point: next[index] })
-    releaseAnchor()
-    leaveAnchor()
+    const change =
+      zone == null ? { ring: next } : { holes: holes.map((h, i) => (i === zone ? next : h)) }
+    const go = () => {
+      pushHistory(coalesce)
+      if (change.ring) setRing(change.ring)
+      else setHoles(change.holes)
+      setNote(
+        inset
+          ? { items: [{ code: 'inset' }], error: false, draw: false, count: holes.length }
+          : null,
+      )
+      setPicked(index == null ? null : { zone, index, point: next[index] })
+      releaseAnchor()
+      leaveAnchor()
+    }
+    guard.ask(change, go, { run: coalesce, cancel: putBack })
   }
 
   const moveVertex = (zone, index, lonlat, coalesce = null) => {
@@ -317,5 +359,6 @@ export function useZones({
     nudgeVertex,
     deleteSelectedVertex,
     refusedEdits: refused,
+    putBack,
   }
 }

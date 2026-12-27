@@ -525,6 +525,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             vê-se no outro.
           </p>
           <p>
+            Mexer na área muda as linhas, e um voo feito com outras linhas fica por voar. Antes de
+            isso acontecer, a aplicação diz quantos voos feitos se perdem e pergunta se continua;{' '}
+            <Kbd>Esc</Kbd> cancela, e a área fica como estava. A altura, o espaçamento e a divisão
+            não perguntam: repor o valor volta a dar os voos como feitos.
+          </p>
+          <p>
             Num ecrã estreito (um tablet, até 1179 px de largura) o cabeçalho fica numa linha, com
             botões de 44 px: o nome da aplicação só no ícone, e a configuração, a ajuda e a língua
             no menu <strong>⋮</strong> (num tablet ao alto, também as vistas). O painel de

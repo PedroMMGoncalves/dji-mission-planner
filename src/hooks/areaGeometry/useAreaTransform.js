@@ -23,7 +23,9 @@ import { offsetPoint } from '../../mission/zones.js'
  *   setRing: Function, setHoles: Function, setGridCells: Function,
  *   setImportParts: Function, setAnchor: Function,
  *   pushHistory: (coalesce?: string|null) => void, editHistoryRef: {current: any[]},
- * }} o
+ *   guard: any, putBack: () => void,
+ * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard); com
+ *   «Cancelar», `putBack` põe a pega onde estava
  */
 export function useAreaTransform({
   ring,
@@ -38,24 +40,34 @@ export function useAreaTransform({
   setAnchor,
   pushHistory,
   editHistoryRef,
+  guard,
+  putBack,
 }) {
-  const apply = (move) => {
+  const apply = (move, coalesce) => {
     const next = moveShape({ ring, holes, gridCells, importParts }, move)
-    setRing(next.ring)
-    setHoles(next.holes)
-    setGridCells(next.gridCells)
-    setImportParts(next.importParts)
+    const change = { ring: next.ring, holes: next.holes, gridCells: next.gridCells }
+    const go = () => {
+      pushHistory(coalesce)
+      setRing(next.ring)
+      setHoles(next.holes)
+      setGridCells(next.gridCells)
+      setImportParts(next.importParts)
+    }
+    guard.ask(change, go, { run: coalesce, cancel: putBack })
   }
 
   /** Desloca a área: `to`, a função que dá o centro novo a partir do de agora. */
   const moveTo = (to, coalesce) => {
     if (anchor.center) {
-      pushHistory(coalesce)
-      setAnchor((a) => ({ ...a, center: to(a.center) }))
+      const next = { ...anchor, center: to(anchor.center) }
+      const go = () => {
+        pushHistory(coalesce)
+        setAnchor(next)
+      }
+      guard.ask({ anchor: next }, go, { run: coalesce, cancel: putBack })
     } else if (ring?.length) {
       const pivot = areaPivot(ring)
-      pushHistory(coalesce)
-      apply(mover({ pivot, to: to(pivot) }))
+      apply(mover({ pivot, to: to(pivot) }), coalesce)
     }
   }
   /** O arrasto da pega, em graus: o centro anda isso, e a forma não muda. */
@@ -74,18 +86,19 @@ export function useAreaTransform({
   const rotateArea = (deg, coalesce = null) => {
     if (!Number.isFinite(deg) || turnOf(deg) === 0) return
     if (anchor.center) {
-      pushHistory(coalesce)
-      // o passo repõe só o centro da âncora: a orientação fica também nele
-      const top = editHistoryRef.current[editHistoryRef.current.length - 1]
-      top.anchorTurn ??= anchor.orientation
-      setAnchor((a) => ({
-        ...a,
-        orientation: (((Math.round((a.orientation + deg) * 100) / 100) % 360) + 360) % 360,
-      }))
+      const orientation = (((Math.round((anchor.orientation + deg) * 100) / 100) % 360) + 360) % 360
+      const next = { ...anchor, orientation }
+      const go = () => {
+        pushHistory(coalesce)
+        // o passo repõe só o centro da âncora: a orientação fica também nele
+        const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+        top.anchorTurn ??= anchor.orientation
+        setAnchor(next)
+      }
+      guard.ask({ anchor: next }, go, { run: coalesce, cancel: putBack })
     } else if (ring?.length) {
       const pivot = areaPivot(ring)
-      pushHistory(coalesce)
-      apply(mover({ pivot, deg }))
+      apply(mover({ pivot, deg }), coalesce)
     }
   }
   const turnArea = (deg) => rotateArea(deg, 'area:rodar')
@@ -102,6 +115,7 @@ const same = (p, q) => p[0] === q[0] && p[1] === q[1]
  *   ring: number[][]|null, selectedVertex: {zone: number|null, index: number}|null,
  *   selectVertex: (sel: null) => void, angle: number|undefined, setParams?: Function,
  *   pushHistory: (coalesce?: string|null) => void, editHistoryRef: {current: any[]},
+ *   guard: any,
  * }} o
  */
 export function useSideAlign({
@@ -112,6 +126,7 @@ export function useSideAlign({
   setParams,
   pushHistory,
   editHistoryRef,
+  guard,
 }) {
   // com os dois extremos: se o contorno mudou, a escolha cai
   const [picked, setPicked] = useState(
@@ -145,13 +160,15 @@ export function useSideAlign({
     (/** @type {'parallel'|'perpendicular'} */ kind) => {
       if (!angles || angles[kind] === angle) return
       const given = angles[kind]
-      pushHistory()
-      editHistoryRef.current[editHistoryRef.current.length - 1].undoMission = () =>
-        // mudado entretanto à mão, fica como está
-        setParams?.((p) => (p.angle === given ? { ...p, angle } : p))
-      setParams?.((p) => ({ ...p, angle: given }))
+      guard.ask({ params: { angle: given } }, () => {
+        pushHistory()
+        editHistoryRef.current[editHistoryRef.current.length - 1].undoMission = () =>
+          // mudado entretanto à mão, fica como está
+          setParams?.((p) => (p.angle === given ? { ...p, angle } : p))
+        setParams?.((p) => ({ ...p, angle: given }))
+      })
     },
-    [angles, angle, pushHistory, editHistoryRef, setParams],
+    [angles, angle, pushHistory, editHistoryRef, setParams, guard],
   )
   /** A escolha premida: o ângulo de agora é o que ela daria (uma linha não tem sentido). */
   const isAligned = (kind) => Boolean(angles) && angle % 180 === angles[kind]

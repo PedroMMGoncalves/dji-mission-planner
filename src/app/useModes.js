@@ -24,6 +24,7 @@ export function useModes({
   runExport,
   areaParams,
   terrainStore,
+  guard,
 }) {
   const { equipment, vlosM, sensor, batteryMin } = hw
   const { bases } = basesState
@@ -98,6 +99,7 @@ export function useModes({
     batteryMin,
     vlosM,
     flightInputs: { hw, basesState, terrainStore, safety },
+    guard,
     t,
   })
   const { pushHistory } = geom

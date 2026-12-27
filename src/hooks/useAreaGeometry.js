@@ -30,6 +30,12 @@ import { useRect } from './areaGeometry/useRect.js'
 import { useZones } from './areaGeometry/useZones.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
 
+/** Sem quem conte os voos feitos (useFlownGuard), nada se pergunta. */
+const NO_GUARD = {
+  ask: (/** @type {any} */ _change, /** @type {() => void} */ go) => go(),
+  endRun: () => {},
+}
+
 /** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
 const pickCalibration = (p) => ({
   magCalPlaced: p.magCalPlaced,
@@ -45,6 +51,7 @@ const pickCalibration = (p) => ({
  * @param {import('../mission/areaPipeline/options.js').AreaOptions} args.areaParams.options as
  *   opções de cada etapa do plano
  * @param {Function} args.areaParams.onImportedMission reimportação de um WPML: recebe {name, altitude, speed}
+ * @param {Function} [args.areaParams.importedChange] o que essa muda além da área
  * @param {{capture: () => any, restore: (snapshot: any) => void}} [args.history]
  *   estado de fora do hook que entra no mesmo histórico (as bases, as
  *   atribuições manuais e as linhas do Corredor e da Face): `capture` dá o instantâneo antes de uma
@@ -58,10 +65,13 @@ const pickCalibration = (p) => ({
  * @param {number|null} [args.vlosM] distância VLOS da aeronave: o tecto do lado por omissão
  * @param {import('./areaGeometry/useAutoSlack.js').FlightInputs|null} [args.flightInputs] as
  *   bases, o relevo e o equipamento, de que a folga automática da «Bateria» depende
+ * @param {Pick<ReturnType<typeof import('./useFlownGuard.js').useFlownGuard>['guard'],
+ *   'ask'|'endRun'>} [args.guard] pergunta antes de uma mudança que ponha voos feitos por voar
  * @param {Function} args.t tradução
  */
 export function useAreaGeometry({
   areaParams,
+  guard = NO_GUARD,
   history = null,
   mode,
   setMode,
@@ -76,7 +86,7 @@ export function useAreaGeometry({
   flightInputs = null,
   t,
 }) {
-  const { params, setParams, options, onImportedMission } = areaParams
+  const { params, setParams, options, onImportedMission, importedChange } = areaParams
   const { overshootM } = options.square
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
   const [holes, setHoles] = useState([]) // zonas de exclusão (buracos), importadas ou desenhadas
@@ -227,7 +237,8 @@ export function useAreaGeometry({
   }, [split.noFlyZones, areaOrigin, importParts])
 
   const pushHistory = useCallback(
-    (coalesce = null) =>
+    (coalesce = null) => {
+      guard.endRun(coalesce)
       pushStep({
         coalesce,
         editHistoryRef,
@@ -240,37 +251,45 @@ export function useAreaGeometry({
         originSnapshotRef,
         historyRef,
         setSettingsStep,
-      }),
-    [],
+      })
+    },
+    [guard],
   )
   /** Fecha uma sequência: a alteração seguinte com a mesma chave é outro passo. */
   const closeStep = useCallback(() => {
+    guard.endRun()
     const top = editHistoryRef.current[editHistoryRef.current.length - 1]
     if (top) top.coalesce = null
-  }, [])
+  }, [guard])
 
-  /** Uma medida da âncora; com a área já posta, um passo do Ctrl+Z por campo (#280). */
+  /**
+   * Uma medida da âncora ('size': o comprimento e a largura, de uma vez); com a área já
+   * posta, um passo do Ctrl+Z por campo (#280).
+   */
   const setAnchorParam = useCallback(
     (key, value) => {
-      const stack = editHistoryRef.current
-      const now = anchorSnapshotRef.current
-      const top = stack[stack.length - 1]
-      // um tamanho rápido muda dois campos de uma vez: é um só passo
-      const same = top?.coalesce?.startsWith('forma:') && top.newArea === now
-      if (now.center && !same) {
-        pushHistory(`forma:${key}`)
-        // a âncora inteira, e não só o centro
-        stack[stack.length - 1].newArea ??= now
-      }
-      setAnchor((a) => {
+      const change = (a) => {
         // no modo quadrado, o lado único controla comprimento e largura
-        if (a.shape === 'square' && (key === 'length' || key === 'width')) {
-          return { ...a, length: value, width: value }
-        }
-        return { ...a, [key]: value }
-      })
+        const both = a.shape === 'square' && (key === 'length' || key === 'width')
+        return both || key === 'size'
+          ? { ...a, length: value, width: value }
+          : { ...a, [key]: value }
+      }
+      if (!anchor.center) {
+        setAnchor(change)
+        return
+      }
+      const run = `forma:${key}`
+      const go = () => {
+        pushHistory(run)
+        const stack = editHistoryRef.current
+        // a âncora inteira, e não só o centro
+        stack[stack.length - 1].newArea ??= anchorSnapshotRef.current
+        setAnchor(change)
+      }
+      guard.ask({ anchor: change(anchor) }, go, { run })
     },
-    [pushHistory],
+    [anchor, guard, pushHistory],
   )
 
   const setSplitParam = useCallback(
@@ -297,25 +316,24 @@ export function useAreaGeometry({
     [pushHistory, split],
   )
 
-  const undoEdit = useCallback(
-    () =>
-      undoStep({
-        editHistoryRef,
-        setSettingsStep,
-        setMode,
-        setAnchor,
-        setRing,
-        setHoles,
-        setGridCells,
-        setAreaOrigin,
-        setImportParts,
-        setSplit,
-        setTileSel,
-        setParams,
-        historyRef,
-      }),
-    [setMode, setParams],
-  )
+  const undoEdit = useCallback(() => {
+    guard.endRun()
+    undoStep({
+      editHistoryRef,
+      setSettingsStep,
+      setMode,
+      setAnchor,
+      setRing,
+      setHoles,
+      setGridCells,
+      setAreaOrigin,
+      setImportParts,
+      setSplit,
+      setTileSel,
+      setParams,
+      historyRef,
+    })
+  }, [setMode, setParams, guard])
 
   // A selecção fica guardada no mosaico em que foi feita (#192): refeito o
   // mosaico, só muda o que se calcula dela (disabledTiles, acima). A área
@@ -422,12 +440,14 @@ export function useAreaGeometry({
     pushHistory,
     closeStep,
     releaseAnchor,
+    guard,
   })
   const { drawingZone, zoneTool, setZoneTool, zoneClick, finishZone, drawArea, zoneImport } = zones
+  const { putBack } = zones
   const { cancel: cancelZoneImport } = zoneImport
 
   /* --------------------------- Desenho -------------------------------- */
-  const startDraw = useCallback(() => {
+  const redrawArea = useCallback(() => {
     // o passo é o de antes de apagar a área (#153); concluir o desenho fecha-o
     pushHistory('desenho')
     dropCalibration()
@@ -451,8 +471,9 @@ export function useAreaGeometry({
     drawArea,
     cancelZoneImport,
   ])
+  const startDraw = useCallback(() => guard.ask({ ring: null }, redrawArea), [guard, redrawArea])
 
-  const startAnchor = useCallback(
+  const placeAnchor = useCallback(
     (shape = 'rect') => {
       pushHistory('desenho')
       dropCalibration()
@@ -473,11 +494,16 @@ export function useAreaGeometry({
     },
     [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, cancelZoneImport],
   )
+  const startAnchor = useCallback(
+    (shape = 'rect') => guard.ask({ ring: null }, () => placeAnchor(shape)),
+    [guard, placeAnchor],
+  )
 
   const rect = useRect({
     draftVertices,
-    startDraw,
-    startAnchor,
+    redrawArea,
+    placeAnchor,
+    guard,
     setMode,
     setDraftVertices,
     setAnchor,
@@ -485,7 +511,7 @@ export function useAreaGeometry({
     closeStep,
   })
 
-  const clearAll = useCallback(() => {
+  const eraseAll = useCallback(() => {
     pushHistory()
     dropCalibration()
     cancelZoneImport()
@@ -499,6 +525,7 @@ export function useAreaGeometry({
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
   }, [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, cancelZoneImport])
+  const clearAll = useCallback(() => guard.ask({ ring: null }, eraseAll), [guard, eraseAll])
 
   const finishArea = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 3)
@@ -532,13 +559,15 @@ export function useAreaGeometry({
         return true
       }
       if (mode === 'anchor') {
-        closeStep()
-        setAnchor((a) => ({ ...a, center: lonlat }))
+        guard.ask({ anchor: { ...anchor, center: lonlat } }, () => {
+          closeStep()
+          setAnchor((a) => ({ ...a, center: lonlat }))
+        })
         return true
       }
       return false
     },
-    [mode, closeStep, setDraftVertices, drawingZone, zoneClick],
+    [mode, closeStep, setDraftVertices, drawingZone, zoneClick, anchor, guard],
   )
 
   /**
@@ -561,6 +590,8 @@ export function useAreaGeometry({
     setAnchor,
     pushHistory,
     editHistoryRef,
+    guard,
+    putBack,
   })
   const sideAlign = useSideAlign({
     ring,
@@ -570,21 +601,23 @@ export function useAreaGeometry({
     setParams,
     pushHistory,
     editHistoryRef,
+    guard,
   })
 
   /* ------------------------ Importação de áreas ----------------------- */
-  const applyImportedRing = useCallback(
-    (rawRing, rawHoles = [], parts = null) => {
+  // a área de um ficheiro toma o lugar da que lá está; `then`: o que se segue, se a
+  // importação se fizer
+  const replaceArea = useCallback(
+    (clean, cleanHoles, parts, then) => {
       pushHistory()
       dropCalibration()
       cancelZoneImport()
-      const clean = simplifyRingIfNeeded(rawRing)
       setMode('idle')
       setDraftVertices([])
       setGridCells(null)
       setAnchor((a) => ({ ...a, center: null }))
       setRing(clean)
-      setHoles((rawHoles ?? []).map(simplifyRingIfNeeded))
+      setHoles(cleanHoles)
       // as zonas a não sobrevoar eram as da área anterior
       setSplit((s) => (s.noFlyZones?.length ? { ...s, noFlyZones: [] } : s))
       // partes a mais ficam guardadas para o operador as usar como células
@@ -593,22 +626,36 @@ export function useAreaGeometry({
       setImportState(null)
       setImportError(null)
       setFitKey((k) => k + 1)
+      then?.()
     },
     [pushHistory, setMode, setDraftVertices, dropCalibration, cancelZoneImport],
+  )
+  const applyImportedRing = useCallback(
+    (rawRing, rawHoles = [], parts = null, then = null, more = {}) => {
+      const clean = simplifyRingIfNeeded(rawRing)
+      const cleanHoles = (rawHoles ?? []).map(simplifyRingIfNeeded)
+      guard.ask({ ring: clean, holes: cleanHoles, gridCells: null, noFlyZones: [], ...more }, () =>
+        replaceArea(clean, cleanHoles, parts, then),
+      )
+    },
+    [guard, replaceArea],
   )
 
   /** Todas as partes do ficheiro importado como células (a maior é o contorno). */
   const useAllImportedParts = useCallback(() => {
     if (!importParts) return
-    pushHistory()
-    setGridCells(importParts.map((p) => simplifyRingIfNeeded(p.ring)))
+    const cells = importParts.map((p) => simplifyRingIfNeeded(p.ring))
     // os buracos da primeira parte já cá estão; os das outras juntam-se-lhes
     // (as linhas passavam-lhes por cima, #153)
     const more = importParts.slice(1).flatMap((p) => (p.holes ?? []).map(simplifyRingIfNeeded))
-    if (more.length) setHoles((h) => [...h, ...more])
-    setImportParts(null)
-    setImportWarning(null)
-  }, [importParts, pushHistory])
+    guard.ask({ gridCells: cells, holes: [...holes, ...more] }, () => {
+      pushHistory()
+      setGridCells(cells)
+      if (more.length) setHoles((h) => [...h, ...more])
+      setImportParts(null)
+      setImportWarning(null)
+    })
+  }, [importParts, holes, pushHistory, guard])
 
   const handleImportFile = useCallback(
     (file) =>
@@ -618,11 +665,12 @@ export function useAreaGeometry({
         setImportWarning,
         applyImportedRing,
         onImportedMission,
+        importedChange,
         editHistoryRef,
         setImportState,
         t,
       }),
-    [applyImportedRing, onImportedMission, t],
+    [applyImportedRing, onImportedMission, importedChange, t],
   )
 
   const handleImportCrs = useCallback(

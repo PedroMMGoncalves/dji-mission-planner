@@ -11,6 +11,7 @@ import { errorInfo } from '../../utils/appError.js'
  *   setImportWarning: Function,
  *   applyImportedRing: Function,
  *   onImportedMission: any,
+ *   importedChange: any,
  *   editHistoryRef: {current: any[]},
  *   setImportState: Function,
  *   t: Function,
@@ -22,6 +23,7 @@ export async function importAreaFile({
   setImportWarning,
   applyImportedRing,
   onImportedMission,
+  importedChange,
   editHistoryRef,
   setImportState,
   t,
@@ -39,14 +41,16 @@ export async function importAreaFile({
         throw err
       })
       if (res) {
-        applyImportedRing(res.ring)
-        const undo = onImportedMission?.({
-          name: res.name,
-          altitude: res.altitude,
-          speed: res.speed,
-        })
-        const top = editHistoryRef.current[editHistoryRef.current.length - 1]
-        if (top && typeof undo === 'function') top.undoMission = undo
+        const then = () => {
+          const undo = onImportedMission?.({
+            name: res.name,
+            altitude: res.altitude,
+            speed: res.speed,
+          })
+          const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+          if (top && typeof undo === 'function') top.undoMission = undo
+        }
+        applyImportedRing(res.ring, [], null, then, importedChange?.(res))
         return
       }
     }
@@ -59,15 +63,16 @@ export async function importAreaFile({
         crsHint: result.crsHint ?? null,
       })
     } else {
-      applyImportedRing(result.ring, result.holes, result.parts)
-      // O import escolhe o maior polígono de um MultiPolygon e deitava os
-      // outros fora em silêncio — o operador ficava a planear uma parte
-      // da área convencido de que tinha a área toda.
-      if (result.discardedParts > 0) {
-        setImportWarning(t('cp.area.importDiscarded', { n: result.discardedParts }))
-      } else if (result.holes?.length > 0) {
-        setImportWarning(t('cp.area.importHoles', { n: result.holes.length }))
-      }
+      applyImportedRing(result.ring, result.holes, result.parts, () => {
+        // O import escolhe o maior polígono de um MultiPolygon e deitava os
+        // outros fora em silêncio — o operador ficava a planear uma parte
+        // da área convencido de que tinha a área toda.
+        if (result.discardedParts > 0) {
+          setImportWarning(t('cp.area.importDiscarded', { n: result.discardedParts }))
+        } else if (result.holes?.length > 0) {
+          setImportWarning(t('cp.area.importHoles', { n: result.holes.length }))
+        }
+      })
     }
   } catch (err) {
     // com código e variáveis, para o painel traduzir (M3-C11/U18)
@@ -105,10 +110,11 @@ export function importWithCrs({
   if (!crs) return
   try {
     const parts = reprojectParts(importState.parts, crs.def)
-    applyImportedRing(parts[0].ring, parts[0].holes, parts)
-    if (importState.discardedParts > 0) {
-      setImportWarning(t('cp.area.importDiscarded', { n: importState.discardedParts }))
-    }
+    applyImportedRing(parts[0].ring, parts[0].holes, parts, () => {
+      if (importState.discardedParts > 0) {
+        setImportWarning(t('cp.area.importDiscarded', { n: importState.discardedParts }))
+      }
+    })
   } catch {
     setImportError({
       code: 'import.crs-failed',

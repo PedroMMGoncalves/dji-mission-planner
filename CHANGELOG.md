@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Acrescentado (voos feitos, refazer, pegas e camada de referência, #279, #280)
+
+- **Mexer na área com voos marcados feitos pergunta antes de os pôr por voar**, com quantos
+  se perdem: ao arrastar ou rodar a área, num vértice, numa zona, nos campos da âncora, ao
+  desenhar outra vez, importar ou limpar. «Cancelar» deixa a área e as marcas como estavam. A
+  mudança que não perde nenhum faz-se sem pergunta.
+
 ### Alterado (trânsito entre a base e a rota, #279)
 
 - **A ida da base ao primeiro ponto e a volta do último contornam as zonas «não sobrevoar»**,
