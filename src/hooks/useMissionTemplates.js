@@ -3,10 +3,11 @@
  * gravar, aplicar, apagar, exportar e importar. O que um modelo leva e a sua
  * validação estão em src/mission/missionTemplates.js; aqui só se lê e escreve
  * o estado do App. Aplicar é um passo do Ctrl+Z (geom.applySettings), que
- * repõe também o que fica fora da geometria.
+ * repõe também o que fica fora da geometria: só os campos que o modelo mudou e
+ * que ainda têm o valor que ele lhes deu (undoFields, undoHardware, #263).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PAYLOADS, isGeophysical } from '../data/drones.js'
+import { withPayloadPosition } from '../data/drones.js'
 import {
   applyTemplate,
   captureTemplate,
@@ -22,9 +23,12 @@ import {
   templatesFromJson,
   templatesToJson,
 } from '../mission/missionTemplates.js'
+import { switchKind } from '../mission/modeMemory.js'
 import { errorInfo } from '../utils/appError.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { downloadBlob, safeFileStem } from '../utils/exporters.js'
+import { sameValue, undoFields } from './areaGeometry/history.js'
+import { wpmlVersionFor } from './useHardware.js'
 
 /** O que se diz junto dos botões do modo `mode`, e só nele. */
 const NOTES = {
@@ -37,6 +41,52 @@ const NOTES = {
   pending: /** @type {any} */ (null),
 }
 const pickKeys = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]))
+/** O que o KMZ de um sensor próprio declara: confirma-se em conjunto, e muda em conjunto. */
+const CUSTOM_ENUMS = [
+  'droneEnumValue',
+  'droneSubEnumValue',
+  'payloadEnumValue',
+  'payloadSubEnumValue',
+  'enumsConfirmed',
+]
+const pairOf = (d) => [d.aircraftId, d.payloadId]
+
+/**
+ * O hardware ao desfazer um modelo. A aeronave e o payload voltam juntos, e com
+ * eles o que deles depende (o suporte, a versão do WPML que a aeronave levou
+ * consigo); trocados depois de aplicar, ficam os de agora.
+ * @param {any} now
+ * @param {any} before
+ * @param {any} given o que o modelo deixou
+ */
+export function undoHardware(now, before, given) {
+  const out = { ...now }
+  if (sameValue(pairOf(now.drone), pairOf(given.drone))) {
+    const { payloadPositionIndex: at = 0, ...rest } = undoFields(
+      { payloadPositionIndex: 0, ...now.drone },
+      { payloadPositionIndex: 0, ...before.drone },
+      { payloadPositionIndex: 0, ...given.drone },
+    )
+    out.drone = withPayloadPosition(rest, at)
+    if (now.wpmlVersion === given.wpmlVersion) out.wpmlVersion = before.wpmlVersion
+  }
+  out.payloadTuning = undoFields(now.payloadTuning, before.payloadTuning, {
+    [given.drone.payloadId]: given.payloadTuning[given.drone.payloadId],
+  })
+  if (sameValue(now.missionBattery, given.missionBattery))
+    out.missionBattery = before.missionBattery
+  const { custom } = given
+  const enums = sameValue(pickKeys(now.custom, CUSTOM_ENUMS), pickKeys(custom, CUSTOM_ENUMS))
+  out.custom = undoFields(
+    now.custom,
+    before.custom,
+    pickKeys(
+      custom,
+      Object.keys(custom).filter((k) => enums || !CUSTOM_ENUMS.includes(k)),
+    ),
+  )
+  return out
+}
 /** Quantos dos modelos dados são de outros modos: [[modo, quantos], …]. */
 function countOthers(templates, mode) {
   const n = {}
@@ -63,6 +113,8 @@ function countOthers(templates, mode) {
  * @param {any} args.circular useCircularMission
  * @param {string} args.mode o modo aberto: 'geo' na Geofísica, senão o missionMode
  * @param {(mode: string) => void} args.showMode volta ao modo onde o modelo se aplicou
+ * @param {number} [args.projectEpoch] o projecto em curso (useProjectSession): o aviso do
+ *   modelo aplicado é dele, e não passa para outro que se abra
  */
 export function useMissionTemplates({
   hw,
@@ -79,13 +131,15 @@ export function useMissionTemplates({
   circular,
   mode,
   showMode,
+  projectEpoch = 0,
 }) {
   const { rawParams, setParams, speed } = areaParams
   const { split, applySettings, settingsStep, undoEdit } = geom
   const { terrainFollow, setTerrainFollow } = terrainState
   const [store, setStore] = useState(() => loadTemplates(browserStorage()))
-  // o último modelo aplicado: {token, mode, name, missingBattery}
-  const [applied, setApplied] = useState(/** @type {any} */ (null))
+  // o último modelo aplicado: {token, epoch, mode, name, missingBattery}
+  const [last, setApplied] = useState(/** @type {any} */ (null))
+  const applied = last?.epoch === projectEpoch ? last : null
   const [notes, setNotes] = useState(NOTES)
   const { error, imported, pending } = notes.mode === mode ? notes : NOTES
   const note = (what) => setNotes({ ...NOTES, mode, ...what })
@@ -94,8 +148,8 @@ export function useMissionTemplates({
   // o estado no momento de desfazer, que pode ser noutro modo e bem depois
   const live = useRef(/** @type {any} */ (null))
   useEffect(() => {
-    live.current = { drone: hw.drone, modeMemory }
-  }, [hw.drone, modeMemory])
+    live.current = { hw, modeMemory, rawParams, split, terrainFollow, ring: geom.ring }
+  })
 
   // o modo com configuração própria (null na Área e na Geofísica): a que está
   // escrita (`config`) e a que o plano usa (`inUse`)
@@ -178,34 +232,66 @@ export function useMissionTemplates({
       },
       hw.equipment,
     )
-    // o que o modelo muda, e só isso: o que se desenhou depois não se perde
-    const before = pickKeys(own?.config ?? rawParams, Object.keys(tpl.config ?? tpl.params))
-    const { drone, custom, payloadTuning, missionBattery, wpmlVersion } = hw
     const geo = mode === 'geo'
+    const hardware = (h) =>
+      pickKeys(h, ['drone', 'custom', 'payloadTuning', 'missionBattery', 'wpmlVersion'])
+    // o que o modelo encontrou e o que deixou: desfazer repõe a diferença, e só
+    // onde nada mudou depois
+    const before = { ...hardware(hw), terrainFollow, splitMode: split.mode }
+    const given = {
+      ...next,
+      missionBattery: next.battery,
+      wpmlVersion: wpmlVersionFor(hw.wpmlVersion, hw.drone.aircraftId, next.drone.aircraftId),
+    }
+    const config = own?.config ?? rawParams
     const token = applySettings(tpl.split ?? null, () => {
-      // desfeito do outro lado (a Geofísica, ou os outros modos), os
-      // parâmetros deste estão na memória dele, com o que mudou entretanto
       const now = live.current
-      const back = isGeophysical(PAYLOADS[now.drone.payloadId]) === geo ? null : now.modeMemory
-      hw.setDrone(drone)
-      hw.setWpmlVersion(wpmlVersion)
-      hw.setCustom(custom)
-      hw.setPayloadTuning(payloadTuning)
-      hw.setMissionBattery(missionBattery)
-      if (back) setParams((p) => ({ ...p, ...back.params }))
-      if (own) {
-        own.set((c) => ({ ...c, ...before }))
-        if (back) {
-          geom.setSplitParam('mode', back.splitMode)
-          setTerrainFollow(back.terrainFollow)
+      /** @type {Record<string, any>} */
+      let was = { ...hardware(now.hw), terrainFollow: now.terrainFollow }
+      // desfeito do outro lado (a Geofísica, ou os outros modos): volta-se a este
+      // como pelo menu, com o que ele tinha, e o outro fica na memória
+      const swap = switchKind(
+        {
+          drone: now.hw.drone,
+          params: now.rawParams,
+          splitMode: now.split.mode,
+          terrainFollow: now.terrainFollow,
+          battery: now.hw.missionBattery,
+          areaRing: now.ring ?? [],
+        },
+        geo,
+        now.modeMemory,
+      )
+      if (swap) {
+        const back = swap.next
+        was = {
+          ...was,
+          drone: back.drone,
+          terrainFollow: back.terrainFollow,
+          missionBattery: back.battery ?? was.missionBattery,
+          wpmlVersion: wpmlVersionFor(was.wpmlVersion, was.drone.aircraftId, back.drone.aircraftId),
         }
-      } else {
-        setParams((p) => ({ ...p, ...before }))
-        setTerrainFollow(terrainFollow)
+        setParams((p) => ({ ...p, ...back.params }))
+        // o modo da divisão é de cada lado: applySettings viu o do outro
+        const kept = tpl.split && back.splitMode === tpl.split.mode
+        geom.setSplitParam('mode', kept ? before.splitMode : back.splitMode)
+        setModeMemory(swap.memory)
       }
-      setSafety((s) => ({ ...s, ...pickKeys(safety, Object.keys(tpl.safety)) }))
-      // desfeito a partir de outro modo, volta-se a este com o que ele tinha
-      setModeMemory(modeMemory)
+      const hwBack = undoHardware(was, before, given)
+      now.hw.setDrone(hwBack.drone)
+      // depois da aeronave, que leva consigo a versão do WPML (setDrone)
+      now.hw.setWpmlVersion(hwBack.wpmlVersion)
+      now.hw.setCustom(hwBack.custom)
+      now.hw.setPayloadTuning(hwBack.payloadTuning)
+      now.hw.setMissionBattery(hwBack.missionBattery)
+      if (own) {
+        own.set((c) => undoFields(c, config, tpl.config))
+        if (swap) setTerrainFollow(was.terrainFollow)
+      } else {
+        setParams((p) => undoFields(p, config, tpl.params))
+        setTerrainFollow(undoFields(was.terrainFollow, before.terrainFollow, tpl.terrainFollow))
+      }
+      setSafety((s) => undoFields(s, safety, tpl.safety))
       showMode(mode)
       setApplied(null)
     })
@@ -220,7 +306,13 @@ export function useMissionTemplates({
       setTerrainFollow({ ...tpl.terrainFollow })
     }
     setSafety(next.safety)
-    setApplied({ token, mode, name: tpl.name, missingBattery: next.missingBattery })
+    setApplied({
+      token,
+      epoch: projectEpoch,
+      mode,
+      name: tpl.name,
+      missingBattery: next.missingBattery,
+    })
   }
 
   const remove = (tpl) => {
@@ -293,7 +385,7 @@ export function useMissionTemplates({
       clearMessages()
       if (onConflict) importList(added, rejected, onConflict)
     },
-    // só no modo em que se aplicou; o Ctrl+Z desfá-lo de qualquer um
+    // só no modo em que se aplicou, e neste projecto; o Ctrl+Z desfá-lo de qualquer um
     applied: applied?.mode === mode ? applied : null,
     // o Ctrl+Z desfaz agora este modelo: o botão «Desfazer» faz o mesmo
     canUndo: Boolean(applied && settingsStep?.top && settingsStep.token === applied.token),

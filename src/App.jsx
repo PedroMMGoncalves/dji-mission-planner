@@ -467,6 +467,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     corridor,
     circular,
     mode: geoActive ? 'geo' : missionMode,
+    projectEpoch: session.epoch,
     showMode: (m) => {
       const target = m === 'geo' ? 'area' : m
       setMissionMode(target)
@@ -676,7 +677,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           lineFit={lineFit}
           day={day}
           sunAt={sunAt}
-          projectEpoch={reset.epoch}
+          projectEpoch={session.epoch}
           dayOpener={
             day.available
               ? {

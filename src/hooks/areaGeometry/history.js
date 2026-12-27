@@ -3,6 +3,36 @@
 import { HISTORY_MAX } from '../../mission/limits/interface.js'
 
 /**
+ * O passo de «Repor tudo» (useProjectReset) sai do histórico: desfazê-lo
+ * apagava o que se fez depois. É sempre o mais antigo.
+ * @param {any[]} stack
+ */
+export function dropUndoAll(stack) {
+  if (stack[0]?.undoAll) stack.shift()
+}
+
+/**
+ * Os campos de `now` que ainda têm o valor que lhes foi dado (`given`) voltam ao
+ * de antes (`before`); os que se mudaram entretanto ficam como estão. Um campo
+ * que não existia antes sai.
+ * @template {Record<string, any>} T
+ * @param {T} now
+ * @param {Record<string, any>} before
+ * @param {Record<string, any>} given
+ * @returns {T}
+ */
+export function undoFields(now, before, given) {
+  const out = /** @type {Record<string, any>} */ ({ ...now })
+  for (const k of Object.keys(given)) {
+    if (!sameValue(now[k], given[k])) continue
+    if (before[k] === undefined) delete out[k]
+    else out[k] = before[k]
+  }
+  return /** @type {T} */ (out)
+}
+export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
+
+/**
  * Um passo do historico e a AREA INTEIRA e nao so o anel: mover a area
  * desloca tambem os buracos, as celulas e a ancora, e repor so o anel
  * deixava-os desalinhados. Uma area com origem na ancora e reposta pela
@@ -45,6 +75,7 @@ export function pushStep({
   const stack = editHistoryRef.current
   const top = stack[stack.length - 1]
   if (typeof coalesce === 'string' && top?.coalesce === coalesce) return
+  dropUndoAll(stack)
   stack.push({
     ring: ringSnapshotRef.current,
     holes: holesSnapshotRef.current,
@@ -67,8 +98,8 @@ export function pushStep({
 /**
  * Uma configuração aplicada de uma vez (um modelo de missão, #163): muda os
  * campos da divisão em `patch` e fica um só passo do histórico, que repõe
- * esses campos (os outros, como a margem às zonas e a folga por voo, ficam
- * como estiverem) e chama `undoRest` para o que o App guarda. As células
+ * esses campos, salvo os que se mudaram depois (undoFields; os outros, como a
+ * margem às zonas e a folga por voo, ficam como estiverem) e chama `undoRest` para o que o App guarda. As células
  * desactivadas passam para o mosaico novo por sobreposição, como em
  * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
  * Com `patch` null (um modelo da Face, da Órbita, do Corredor ou do
@@ -98,7 +129,7 @@ export function applySettingsStep({
   const before = Object.fromEntries(Object.keys(patch ?? {}).map((k) => [k, split[k]]))
   top.settings = token
   top.undoMission = () => {
-    if (patch) setSplit((s) => ({ ...s, ...before }))
+    if (patch) setSplit((s) => undoFields(s, before, patch))
     undoRest()
   }
   if (patch) setSplit((s) => ({ ...s, ...patch }))
@@ -188,10 +219,10 @@ export function listenUndoKey({ drawing, editHistoryRef, undoEdit }) {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
     const tag = e.target?.tagName
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
-    if (editHistoryRef.current.length > 0) {
-      e.preventDefault()
-      undoEdit()
-    }
+    // sem nada a desfazer também: o do browser ia ao último campo de texto e,
+    // mudado entretanto pela aplicação («Repor tudo»), escrevia-lhe por cima
+    e.preventDefault()
+    if (editHistoryRef.current.length > 0) undoEdit()
   }
   window.addEventListener('keydown', onKey)
   return () => window.removeEventListener('keydown', onKey)

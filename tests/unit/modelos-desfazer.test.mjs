@@ -7,11 +7,12 @@
 import { useEffect, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { PAYLOADS, isGeophysical } from '../../src/data/drones.js'
+import { switchMode } from '../../src/app/switchMode.js'
 import { useCircularMission } from '../../src/hooks/useCircularMission.js'
 import { useCorridorMission } from '../../src/hooks/useCorridorMission.js'
 import { useFaceMission } from '../../src/hooks/useFaceMission.js'
 import { useLineEdits } from '../../src/hooks/useLineEdits.js'
-import { useMissionTemplates } from '../../src/hooks/useMissionTemplates.js'
+import { undoHardware, useMissionTemplates } from '../../src/hooks/useMissionTemplates.js'
 import { useOrbitMission } from '../../src/hooks/useOrbitMission.js'
 import {
   AREA_PARAMS,
@@ -32,6 +33,7 @@ function useModos({ hw, areaParams, geom, terrainState }) {
   const [missionMode, setMissionMode] = useState('area')
   const [safety, setSafety] = useState({ ...DEFAULT_SAFETY })
   const [modeMemory, setModeMemory] = useState(null)
+  const [projectEpoch, setProjectEpoch] = useState(0)
   const { edits: lineEdits, connect } = useLineEdits()
   const { pushHistory } = geom
   useEffect(() => connect(pushHistory), [connect, pushHistory])
@@ -71,8 +73,28 @@ function useModos({ hw, areaParams, geom, terrainState }) {
     ...modes,
     mode: geo ? 'geo' : missionMode,
     showMode: (m) => setMissionMode(m === 'geo' ? 'area' : m),
+    projectEpoch,
   })
-  return { ...modes, templates, missionMode, setMissionMode, safety, setSafety }
+  /** Escolher um modo no menu, como em App.jsx. */
+  const abrirModo = (m) =>
+    switchMode({
+      m,
+      setPanelOpen: noop,
+      hw,
+      mode: 'idle',
+      missionMode,
+      modeMemory,
+      setModeMemory,
+      areaParams,
+      geom,
+      terrainState,
+      mapActions: { changeMissionMode: setMissionMode },
+      day: { setOpen: noop },
+    })
+  return {
+    ...{ ...modes, templates, missionMode, setMissionMode, safety, setSafety },
+    ...{ abrirModo, setProjectEpoch, terrainState },
+  }
 }
 
 let s
@@ -240,5 +262,176 @@ test('desfazer deixa na divisão o que é do local e o que o modelo não levava'
     slackPct: 20,
     tileOrientation: 33,
     maxAreaHa: 11,
+  })
+})
+
+// #263: o que se mudou depois de aplicar fica, mesmo que o modelo também o tenha mudado
+describe('desfazer deixa o que se mudou depois', () => {
+  const abrirModo = (m) => s.act(() => s.extra.abrirModo(m))
+  const altura = (altitude, mais = {}) =>
+    s.act(() => s.setParams((p) => ({ ...p, altitude, ...mais })))
+
+  test('na outra memória: a Geofísica fica como se deixou', async () => {
+    const { m, antes } = await aplicado('area', {})
+    await abrirModo('geo')
+    await altura(37, { manualSpacing: 33 })
+    await abrirModo('area')
+    await s.act(() => s.geom.undoEdit())
+    expect(pick(m.get(), m.keys)).toEqual(antes.config)
+    await abrirModo('geo')
+    expect(s.params).toMatchObject({ altitude: 37, manualSpacing: 33 })
+  })
+
+  test('desfeito na Geofísica, volta à Área e a Geofísica fica como estava', async () => {
+    const { m, antes } = await aplicado('area', {})
+    await altura(60, { sideOverlap: 50 })
+    await abrirModo('geo')
+    const geo = s.hw.drone
+    await altura(37, { manualSpacing: 33 })
+    await s.act(() => s.geom.setSplitParam('mode', 'lines'))
+    await s.act(() => s.extra.terrainState.setTerrainFollow({ enabled: true, tolerance: 8 }))
+    await s.act(() => s.geom.undoEdit())
+    expect(s.extra.missionMode).toBe('area')
+    expect(s.hw.drone).toEqual(m.drone)
+    expect(pick(m.get(), m.keys)).toEqual({ ...antes.config, sideOverlap: 50 })
+    expect(s.geom.split.mode).toBe(antes.split.mode)
+    expect(s.extra.terrainState.terrainFollow.enabled).toBe(false)
+    await abrirModo('geo')
+    expect(s.hw.drone).toEqual(geo)
+    expect(s.params).toMatchObject({ altitude: 37, manualSpacing: 33 })
+    expect(s.geom.split.mode).toBe('lines')
+    expect(s.extra.terrainState.terrainFollow).toEqual({ enabled: true, tolerance: 8 })
+  })
+
+  test('o modo da divisão, desfeito do outro lado: o de antes, ou o que se escolheu depois', async () => {
+    for (const [depois, fica] of [
+      [null, 'battery'],
+      ['area', 'area'],
+    ]) {
+      const modo = (v) => s.act(() => s.geom.setSplitParam('mode', v))
+      await s.act(() => s.hw.setDrone(M3E))
+      await modo('tiles')
+      await s.act(() => s.extra.templates.save('Quadrados', true))
+      await modo('battery')
+      await s.act(() => s.extra.templates.apply(s.extra.templates.list[0]))
+      expect(s.geom.split.mode).toBe('tiles')
+      if (depois) await modo(depois)
+      await abrirModo('geo')
+      await s.act(() => s.geom.undoEdit())
+      expect(s.geom.split.mode).toBe(fica)
+    }
+  })
+
+  test('o hardware que o modelo não leva: o WPML, a afinação de outro payload e o sensor próprio', async () => {
+    const { antes } = await aplicado('area', {})
+    await s.act(() => {
+      s.hw.setWpmlVersion('1.0.6')
+      s.hw.setPayloadTuning((m) => ({ ...m, L2: { effectiveFov: 50 } }))
+      s.hw.setCustom((c) => ({ ...c, focalLength: 21 }))
+      s.hw.setUsefulMin(17)
+    })
+    await altura(45)
+    await s.act(() => s.geom.undoEdit())
+    expect(s.hw.wpmlVersion).toBe('1.0.6')
+    expect(s.hw.payloadTuning).toEqual({ L2: { effectiveFov: 50 } })
+    expect(s.hw.custom.focalLength).toBe(21)
+    expect(s.hw.batteryMin).toBe(17)
+    // a altura é do modelo, mas já não é a dele; o resto volta
+    expect(s.params).toMatchObject({ ...antes.config, altitude: 45 })
+  })
+
+  test('cada campo que o modelo mudou, mudado depois', async () => {
+    const { antes } = await aplicado('area', { rthHeightM: 60 })
+    await s.act(() => {
+      s.geom.setSplitParam('maxAreaHa', 13)
+      s.extra.setSafety((x) => ({ ...x, finishAction: 'gotoFirstWaypoint' }))
+    })
+    await s.act(() => s.extra.templates.undo())
+    expect(s.geom.split.maxAreaHa).toBe(13)
+    expect(s.extra.safety).toEqual({
+      ...DE_ANTES,
+      finishAction: 'gotoFirstWaypoint',
+      rthHeightM: 60,
+    })
+    expect(pick(s.params, AREA_PARAMS)).toEqual(antes.config)
+  })
+
+  const M4 = { aircraftId: 'M400', payloadId: 'P1', rtk: true }
+  /** Um modelo com outra aeronave, aplicado sobre um M3E. */
+  const outraAeronave = async () => {
+    await s.act(() => s.hw.setDrone(M4))
+    await s.act(() => s.extra.templates.save('M400'))
+    await s.act(() => s.hw.setDrone(M3E))
+    expect(s.hw.wpmlVersion).toBe('1.0.2')
+    await s.act(() => s.extra.templates.apply(s.extra.templates.list[0]))
+    expect(s.hw).toMatchObject({ drone: M4, wpmlVersion: '1.0.6' })
+  }
+
+  test('a aeronave leva a versão do WPML, e as duas voltam juntas', async () => {
+    await outraAeronave()
+    await s.act(() => s.extra.templates.undo())
+    expect(s.hw).toMatchObject({ drone: M3E, wpmlVersion: '1.0.2' })
+    // escolhida uma versão depois, fica
+    await outraAeronave()
+    await s.act(() => s.hw.setWpmlVersion('1.0.3'))
+    await s.act(() => s.extra.templates.undo())
+    expect(s.hw).toMatchObject({ drone: M3E, wpmlVersion: '1.0.3' })
+  })
+
+  test('trocado o payload depois, ficam a aeronave de agora e o seu WPML', async () => {
+    await outraAeronave()
+    const l3 = { aircraftId: 'M400', payloadId: 'L3', rtk: true }
+    await s.act(() => s.hw.setDrone(l3))
+    await s.act(() => s.extra.templates.undo())
+    expect(s.hw).toMatchObject({ drone: l3, wpmlVersion: '1.0.6' })
+  })
+
+  test('outro projecto aberto: o aviso do modelo aplicado não passa para ele', async () => {
+    await aplicado('area', {})
+    expect(s.extra.templates.applied.name).toBe('Modelo')
+    await s.act(() => s.extra.setProjectEpoch(1))
+    expect(s.extra.templates.applied).toBeNull()
+    expect(s.extra.templates.canUndo).toBe(false)
+  })
+})
+
+describe('undoHardware', () => {
+  const base = {
+    drone: { aircraftId: 'M300RTK', payloadId: 'L2', rtk: false },
+    custom: { focalLength: 8, fov: 60, droneEnumValue: null, enumsConfirmed: false },
+    payloadTuning: { L2: { effectiveFov: 50 }, L1: { effectiveFov: 40 } },
+    missionBattery: { aircraftId: 'M300RTK', batteryId: 'TB65', usefulMin: null },
+    wpmlVersion: '1.0.2',
+  }
+  const dado = {
+    ...base,
+    custom: { focalLength: 24, fov: 70, droneEnumValue: 60, enumsConfirmed: true },
+    payloadTuning: { L1: { effectiveFov: 40 } },
+  }
+
+  test('sem mais nada mudado, volta tudo, com a afinação que o modelo tirou', () => {
+    expect(undoHardware(dado, base, dado)).toEqual(base)
+  })
+
+  test('o suporte e o RTK mudados depois ficam; o payload afinado depois também', () => {
+    const agora = {
+      ...dado,
+      drone: { ...dado.drone, rtk: true, payloadPositionIndex: 1 },
+      payloadTuning: { L2: { effectiveFov: 33 } },
+    }
+    expect(undoHardware(agora, base, dado)).toMatchObject({
+      drone: { rtk: true, payloadPositionIndex: 1 },
+      payloadTuning: { L2: { effectiveFov: 33 } },
+    })
+  })
+
+  test('o que o KMZ declara volta em conjunto, ou não volta', () => {
+    const agora = { ...dado, custom: { ...dado.custom, droneEnumValue: 77 } }
+    expect(undoHardware(agora, base, dado).custom).toEqual({
+      focalLength: 8,
+      fov: 60,
+      droneEnumValue: 77,
+      enumsConfirmed: true,
+    })
   })
 })

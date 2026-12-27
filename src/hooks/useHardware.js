@@ -38,6 +38,18 @@ export const NO_MISSION_BATTERY = Object.freeze({
   usefulMin: /** @type {number|null} */ (null),
 })
 
+/**
+ * A versão do WPML ao mudar de aeronave: vai para a que o Pilot 2 escreve na
+ * nova (a 1.0.6 no Matrice 400, #152), salvo se o piloto escolheu outra.
+ * @param {string} version
+ * @param {string} from aeronave de antes
+ * @param {string} to
+ */
+export function wpmlVersionFor(version, from, to) {
+  const usual = (id) => AIRCRAFT[id]?.wpmlReference ?? DEFAULT_WPML_VERSION
+  return from !== to && version === usual(from) ? usual(to) : version
+}
+
 export function useHardware({ t }) {
   // seleção de hardware: aeronave + payload (T1.1)
   const [drone, setDroneState] = useState(
@@ -51,13 +63,10 @@ export function useHardware({ t }) {
   // versão do namespace WPML dos dois ficheiros do KMZ (a 1.0.2 por omissão,
   // em todas as aeronaves: a documentada e a única com voo confirmado)
   const [wpmlVersion, setWpmlVersion] = useState(DEFAULT_WPML_VERSION)
-  // Mudar de aeronave leva a versão do WPML para a que o Pilot 2 escreve nela
-  // (a 1.0.6 no Matrice 400, #152), salvo se o piloto escolheu outra
+  // mudar de aeronave leva a versão do WPML (wpmlVersionFor)
   const setDrone = useCallback(
     (next) => {
-      const usual = (id) => AIRCRAFT[id]?.wpmlReference ?? DEFAULT_WPML_VERSION
-      if (next.aircraftId !== drone.aircraftId)
-        setWpmlVersion((v) => (v === usual(drone.aircraftId) ? usual(next.aircraftId) : v))
+      setWpmlVersion((v) => wpmlVersionFor(v, drone.aircraftId, next.aircraftId))
       setDroneState(next)
     },
     [drone.aircraftId],

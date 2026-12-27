@@ -6,7 +6,7 @@
  * setters; a correspondência entre os dois — um campo guardado, um campo
  * reposto — vive aqui, lado a lado, e não espalhada pelo App.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { DEFAULT_CUSTOM_SENSOR, DEFAULT_SELECTION } from '../data/drones.js'
 import {
   DEFAULT_GCP_CONFIG,
@@ -92,9 +92,16 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     setGcpConfig,
     setObstacleM,
     setDemMemory,
+    openProjectTerrain,
     setSafety,
     setWpmlVersion,
   } = setters
+  // o projecto em curso: outro número a cada projecto aberto ou reposto, para o
+  // que é dele mas não se grava (os passos do guia saltados e confirmados, o
+  // aviso do modelo aplicado) não passar para o seguinte. Desfeito «Repor
+  // tudo», volta o de antes (useProjectReset)
+  const [epoch, setEpoch] = useState(0)
+  const lastEpoch = useRef(0)
   // a versão que gravou o projecto aberto, quando é anterior à actual (M3-U17)
   const [projectVersion, setProjectVersion] = useState(null)
   const dismissVersionNote = useCallback(() => setProjectVersion(null), [])
@@ -130,6 +137,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
   // fiada, a margem e o seguir terreno que nunca teve
   const applyNormalized = useCallback(
     (n) => {
+      lastEpoch.current += 1
+      setEpoch(lastEpoch.current)
       // a versão que gravou: só interessa quando é anterior à actual (ou falta)
       setProjectVersion(
         APP_VERSION && (n.appVersion == null || versionBefore(n.appVersion, APP_VERSION))
@@ -177,6 +186,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       setGcpConfig({ ...DEFAULT_GCP_CONFIG, ...(n.gcpConfig ?? {}) })
       setObstacleM(n.obstacleHeightM ?? 0)
       setDemMemory(n.demFile ?? null)
+      // o ficheiro de relevo do projecto que estava aberto não é deste
+      openProjectTerrain(n.demFile ?? null)
       // projectos anteriores às acções de segurança abrem com as omissões
       setSafety(n.safety ?? { ...DEFAULT_SAFETY })
       // projectos anteriores à versão do WPML abrem com a 1.0.2
@@ -206,6 +217,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       setGcpConfig,
       setObstacleM,
       setDemMemory,
+      openProjectTerrain,
       setSafety,
       setWpmlVersion,
       equipment,
@@ -345,6 +357,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
 
   return {
     projectState,
+    epoch,
+    setEpoch,
     applyNormalized,
     exportProject,
     importProject,

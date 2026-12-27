@@ -147,8 +147,8 @@ export default {
     en: 'Mission templates, language and projects saved to a file',
   },
   'reset.undoHint': {
-    pt: 'Pode desfazer a seguir, enquanto não abrir outro projecto nem fechar ou recarregar a página.',
-    en: 'You can undo it afterwards, as long as you do not open another project or close or reload the page.',
+    pt: 'Pode desfazer logo a seguir, enquanto não mudar nada no projecto, não fechar o aviso nem recarregar a página.',
+    en: 'You can undo it right afterwards, as long as you do not change anything in the project, close the notice or reload the page.',
   },
   'reset.cancel': { pt: 'Cancelar', en: 'Cancel' },
   'reset.confirm': { pt: 'Repor tudo', en: 'Reset everything' },

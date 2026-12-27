@@ -215,10 +215,17 @@ scenario('modelos-de-missao', async () => {
   check('modelos: e um Ctrl+Z desfá-lo', igual(await guardado(), geoMudado))
   await undo(page)
   const doOutro = await guardado()
+  // a Geofísica fica na memória como se deixou (#263)
+  const { modeMemory } = doOutro
   check(
     'modelos: desfeito a partir da Geofísica, volta à Área com o que ela tinha',
-    igual(doOutro, antes) && (await id('area-payload').count()) === 0,
+    difere(doOutro, antes).join() === 'modeMemory' && (await id('area-payload').count()) === 0,
     difere(doOutro, antes).join(','),
+  )
+  check(
+    'modelos: e a Geofísica guarda a altura e a divisão que lá se escolheram',
+    modeMemory?.params.altitude === 90 && modeMemory.splitMode === 'lines',
+    JSON.stringify(modeMemory),
   )
 
   /* ---- exportar, apagar e importar ---- */
@@ -286,7 +293,7 @@ scenario('modelos-de-missao', async () => {
     /não é JSON/.test(lixo) && /Abrir projecto/.test(projecto) && /aeronave «M999»/.test(futuro),
     [lixo, projecto, futuro].join(' | '),
   )
-  check('modelos: e não mudam nada', igual(await guardado(), antes))
+  check('modelos: e não mudam nada', igual(await guardado(), doOutro))
 
   // o mesmo nome com outra configuração e uma bateria que não há aqui
   const outraBateria = {

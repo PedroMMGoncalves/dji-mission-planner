@@ -6,10 +6,11 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { exportKmz, headerKml, panelExport } from '../apoio/exportar.mjs'
 import { centro, kmlRing } from '../apoio/ficheiros.mjs'
+import { esperaPasso } from '../apoio/guia.mjs'
 import { dragMarker } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure } from '../apoio/painel.mjs'
-import { projectFile } from '../apoio/projecto.mjs'
+import { projectFile, savedProject } from '../apoio/projecto.mjs'
 import { toLL, toM } from '../fixtures.mjs'
 import { readRoutes } from '../kmz.mjs'
 
@@ -125,6 +126,57 @@ scenario('projecto-por-cima-da-sessao', async () => {
   check(
     'projecto por cima: Ctrl+Z não repõe a área da sessão anterior',
     turf.booleanPointInPolygon(turf.point(centro(kml)), poly),
+  )
+  check('projecto por cima: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+// #264: o que é da sessão e do projecto que estava aberto (um passo do guia
+// saltado, o aviso do modelo aplicado, o ficheiro de relevo) não passa para o que
+// se abre; e o que se corrigiu nele diz-se no cartão 1.
+scenario('projecto-por-cima-guia-e-modelo', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  const id = (x) => page.getByTestId(x)
+  await esperaPasso(page, 'base')
+  await id('first-steps-expand').click()
+  await id('first-steps-base-skip').click()
+  await id('first-steps-expand').click()
+  await esperaPasso(page, 'export')
+  await abrirNoPainel(page, 'missao')
+  await id('template-save').click()
+  await page.keyboard.press('Enter')
+  await id('template-menu').click()
+  await id('template-apply').first().click()
+  await id('template-applied').waitFor({ timeout: 5000 })
+  const anel = [toLL(3600, 3600), toLL(3900, 3600), toLL(3900, 3900), toLL(3600, 3900)]
+  const file = join(OUT, 'por-cima-guia.json')
+  writeFileSync(
+    file,
+    JSON.stringify({
+      version: 2,
+      missionName: 'outro',
+      ring: anel,
+      areaOrigin: 'draw',
+      bases: [{ id: 'b1', label: 'A', point: ['x', 'y'] }],
+      demFile: { label: 'outro.tif', surface: 'dsm' },
+    }),
+  )
+  await projectFile(page).setInputFiles(file)
+  await esperaPasso(page, 'base')
+  check('projecto por cima: o guia volta a pedir a base que se saltou no outro projecto', true)
+  check(
+    'projecto por cima: o aviso do modelo aplicado no outro projecto sai',
+    (await id('template-applied').count()) === 0,
+  )
+  const nota = await id('project-corrected-note').innerText()
+  check('projecto por cima: a base sem coordenadas diz-se', /bases\.0:.*retirado/.test(nota), nota)
+  await page.waitForTimeout(1200)
+  const { demFile } = await savedProject(page)
+  check(
+    'projecto por cima: o ficheiro de relevo gravado é o do projecto que se abriu',
+    demFile?.label === 'outro.tif' && demFile.surface === 'dsm',
+    JSON.stringify(demFile),
   )
   check('projecto por cima: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()

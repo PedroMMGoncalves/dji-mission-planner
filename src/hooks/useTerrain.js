@@ -215,6 +215,22 @@ export function useTerrain({
     [setTerrain],
   )
 
+  /**
+   * Abre-se outro projecto, com o ficheiro de relevo `dem` (nome e tipo) ou
+   * sem ele. O ficheiro carregado só fica se for esse, com o tipo que o projecto
+   * grava; senão sai: era o do projecto anterior, e gravava-se neste. O relevo
+   * global fica, se cobrir a área nova.
+   */
+  const openProjectTerrain = useCallback(
+    (dem = null) => {
+      const file = fileRef.current?.file
+      if (file && dem && (file.name || 'MDT') === dem.label) setDemSurface(dem.surface)
+      // um ficheiro, ou o erro de um que não se leu
+      else if (file || autoRef.current.attempts === Infinity) restoreTerrain()
+    },
+    [restoreTerrain],
+  )
+
   // A área está coberta pelo relevo carregado? Mede-se contra a caixa DA
   // ÁREA: um MDT importado para a área continua a cobri-la mesmo depois de
   // se desenhar um corredor ao lado (a caixa conjunta só serve para carregar).
@@ -320,5 +336,6 @@ export function useTerrain({
     demFileLabel,
     captureTerrain,
     restoreTerrain,
+    openProjectTerrain,
   }
 }

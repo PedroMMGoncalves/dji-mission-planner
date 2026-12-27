@@ -562,9 +562,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 the aircraft and sensor, the area, the GCPs, the bases, the parameters, the other
                 modes, the terrain, the flight log and the checklist of the mission go back to the
                 start. Settings, mission templates and the language stay. It asks first; “Undo”,
-                below the header, or <Kbd>Ctrl+Z</Kbd> bring everything back, as long as you do not
-                open another project or close or reload the page. “Clear area”, in card 2, only
-                deletes the area.
+                below the header, or <Kbd>Ctrl+Z</Kbd> bring everything back, as long as nothing in
+                the new project changes. At the first change, or when the notice is closed, the
+                reset is final: <Kbd>Ctrl+Z</Kbd> never deletes work done after it. Switching modes
+                does not count. “Clear area”, in card 2, only deletes the area.
               </p>
             </>
           ),

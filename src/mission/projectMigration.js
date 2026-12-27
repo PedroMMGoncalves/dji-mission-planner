@@ -29,15 +29,26 @@ import {
   PAYLOADS,
   batteryMinFor,
   isGeophysical,
+  isLegacyDroneId,
   migrateDroneSelection,
 } from '../data/drones.js'
 import { cellLayoutOf } from './areaPipeline/division.js'
-import { legacyBases, normalizeBases, normalizeBlockBase } from './bases.js'
+import {
+  isBase,
+  legacyBases,
+  normalizeBases,
+  normalizeBlockBase,
+  normalizeRadius,
+} from './bases.js'
 import { DEFAULT_ANCHOR } from './defaults.js'
 import { EQUIPMENT_LIMITS, legacyUsefulMin } from './equipment.js'
+import { MAX_CELLS } from './limits/division.js'
 import {
+  ANCHOR_RULES,
   BATTERY_RULES,
   FIELD_DEFAULTS,
+  INSPECT_DEFAULTS,
+  INSPECT_RULES,
   PARAM_RULES,
   SPLIT_RULES,
   TERRAIN_RULES,
@@ -45,6 +56,7 @@ import {
   isObject,
   isPoint,
   normalizeParams,
+  readNumber,
   validRing,
 } from './projectFields.js'
 import { anchorArea } from '../utils/geo.js'
@@ -67,7 +79,8 @@ export const DIVISION_NOTES = ['dropped', 'redone']
  * @typedef {object} CorrectedField
  * @property {string} field o caminho no ficheiro, «split.tileSize»
  * @property {any} from o valor que lá estava
- * @property {any} to o que ficou (null: o do equipamento)
+ * @property {any} to o que ficou (null: saiu do projecto, ou, com
+ *   followsEquipment, vale o do equipamento)
  */
 /**
  * @typedef {object} ProjectSource
@@ -102,6 +115,8 @@ export function migrateProject(p) {
     split: { ...project.split, reservePct: 0, mosaic: MOSAIC_VERSION },
   }
   const at = (o, path) => path.split('.').reduce((v, k) => v?.[k], o) ?? null
+  /** @returns {CorrectedField} */
+  const said = (b) => (typeof b === 'string' ? { field: b, from: at(p, b), to: at(project, b) } : b)
   return {
     project,
     from: {
@@ -112,9 +127,12 @@ export function migrateProject(p) {
           : null,
       format,
     },
-    corrected: bad.map((field) => ({ field, from: at(p, field), to: at(project, field) })),
+    corrected: bad.map(said),
   }
 }
+
+/** O campo corrigido, a null, segue o equipamento: a bateria e o raio da zona de uma base. */
+export const followsEquipment = (field) => /^battery(\.|$)|^bases\.\d+\.radiusM$/.test(field)
 
 /**
  * O que a migração tem a dizer, para quem não tem painel: os mesmos avisos.
@@ -130,9 +148,13 @@ export function migrationWarnings(n) {
   ]
 }
 
+/**
+ * Buracos ou células que não são uma lista recusam-se como os de coordenadas
+ * inválidas: abertos sem eles, voava-se por cima das zonas a não sobrevoar.
+ */
 function validGeometry(p) {
   if (p.ring != null && !validRing(p.ring)) return false
-  return [p.holes, p.cells].every((l) => !Array.isArray(l) || l.every(validRing))
+  return [p.holes, p.cells].every((l) => l == null || (Array.isArray(l) && l.every(validRing)))
 }
 
 /* ------------------------------ valores -------------------------------- */
@@ -152,9 +174,149 @@ const {
   ...SPLIT_DEFAULTS
 } = FIELD_DEFAULTS.split
 
-/** O projecto com os valores dos seus campos válidos, e os que não o eram. */
+/** @typedef {string|CorrectedField} Bad o caminho do campo, ou o que dizer dele */
+
+/**
+ * A aeronave e o payload do catálogo; o que não é de lá diz-se.
+ * @param {any} p
+ * @param {any} project o que fica, a escrever
+ * @param {Bad[]} bad
+ */
+function correctDrone(p, project, bad) {
+  const stored = p.drone ?? p.droneId
+  if (stored == null) return
+  const drone = { rtk: false, ...migrateDroneSelection(stored) }
+  project.drone = drone
+  const name = p.drone != null ? 'drone' : 'droneId'
+  if (!isObject(stored)) {
+    // um nome antigo diz a aeronave; outra coisa qualquer deu a omissão
+    if (!isLegacyDroneId(stored)) bad.push({ field: name, from: stored, to: drone.aircraftId })
+    return
+  }
+  for (const k of ['aircraftId', 'payloadId'])
+    if (stored[k] !== drone[k])
+      bad.push({ field: `drone.${k}`, from: stored[k] ?? null, to: drone[k] })
+  const [from, to] = [stored.payloadPositionIndex ?? 0, drone.payloadPositionIndex ?? 0]
+  if (from !== to) bad.push({ field: 'drone.payloadPositionIndex', from, to })
+}
+
+/**
+ * A âncora, a origem da área e as células, com uma só regra para o painel e o
+ * motor: uma área da âncora refaz-se dela, e as células que venham ao lado
+ * saem. Com um contorno gravado e uma âncora que não o sabe refazer, vale o
+ * contorno (com as suas células) e a área deixa de ser da âncora: refazê-la com
+ * as omissões mudava a área.
+ * @param {any} p
+ * @param {any} project
+ * @param {Bad[]} bad
+ */
+function correctAnchor(p, project, bad) {
+  const { anchor, bad: wrong } = readAnchor(p.anchor)
+  if (p.anchor != null && !isObject(p.anchor)) {
+    bad.push('anchor')
+    delete project.anchor
+  } else if (wrong.length) {
+    bad.push(...wrong.map((k) => `anchor.${k}`))
+    project.anchor = anchor
+  }
+  if (p.areaOrigin !== 'anchor') return
+  const broken = (p.anchor != null && !isObject(p.anchor)) || wrong.some((k) => k !== 'shape')
+  const hasCells = Array.isArray(p.cells) && p.cells.length > 0
+  const rebuilt = anchorArea(anchor)
+  if (p.ring && (broken || (hasCells && !rebuilt))) {
+    bad.push('areaOrigin')
+    project.areaOrigin = 'draw'
+    project.anchor = { ...anchor, center: null }
+  } else if (hasCells) {
+    bad.push('cells')
+    delete project.cells
+  }
+}
+
+/**
+ * As bases: as que não têm ponto saem, e um raio fora do intervalo fica nele.
+ * @param {any} p
+ * @param {any} project
+ * @param {Bad[]} bad
+ */
+function correctBases(p, project, bad) {
+  project.bases = Array.isArray(p.bases) ? normalizeBases(p.bases) : undefined
+  if (!Array.isArray(p.bases)) {
+    if (p.bases != null) bad.push({ field: 'bases', from: p.bases, to: null })
+    if (p.basePoint != null && !legacyBases(p.basePoint).length) {
+      bad.push({ field: 'basePoint', from: p.basePoint, to: null })
+      delete project.basePoint
+    }
+    return
+  }
+  for (const [i, b] of p.bases.entries()) {
+    const from = isBase(b) ? readNumber(b.radiusM) : null
+    if (!isBase(b)) bad.push({ field: `bases.${i}`, from: b ?? null, to: null })
+    else if (from != null && from !== '' && normalizeRadius(from) !== from)
+      bad.push({ field: `bases.${i}.radiusM`, from, to: normalizeRadius(from) })
+  }
+}
+
+/**
+ * Os pontos de inspecção: sem coordenadas saem, e a altura, o rumo ou a
+ * inclinação que não se lêem ficam na omissão.
+ * @param {any} p
+ * @param {any} project
+ * @param {Bad[]} bad
+ */
+function correctInspectPoints(p, project, bad) {
+  if (p.inspectPoints == null) return
+  if (!Array.isArray(p.inspectPoints)) {
+    bad.push('inspectPoints')
+    delete project.inspectPoints
+    return
+  }
+  project.inspectPoints = p.inspectPoints.flatMap((q, i) => {
+    if (!isObject(q) || !isPoint(q.point)) {
+      bad.push({ field: `inspectPoints.${i}`, from: q ?? null, to: null })
+      return []
+    }
+    const known = Object.keys(INSPECT_RULES).filter((k) => q[k] !== undefined)
+    const read = Object.fromEntries(known.map((k) => [k, readNumber(q[k])]))
+    const fixed = fixFields(read, INSPECT_RULES, INSPECT_DEFAULTS)
+    for (const k of fixed.bad)
+      bad.push({ field: `inspectPoints.${i}.${k}`, from: q[k], to: fixed.values[k] })
+    return [{ ...q, ...fixed.values }]
+  })
+}
+
+/**
+ * A duração nominal por combinação (formato 2), em número. Sem bateria no
+ * ficheiro é ela que dá o tempo útil: a da combinação do projecto, se não se lê,
+ * passa à do catálogo, e diz-se.
+ * @param {any} p
+ * @param {any} project
+ * @param {Bad[]} bad
+ */
+function correctBatteryByCombo(p, project, bad) {
+  if (p.batteryByCombo == null || project.battery || project.split?.batteryMin !== undefined) return
+  const { aircraftId, payloadId } = droneOf(project)
+  const to = AIRCRAFT[aircraftId].batteryMin
+  if (!isObject(p.batteryByCombo)) {
+    bad.push({ field: 'batteryByCombo', from: p.batteryByCombo, to })
+    return
+  }
+  project.batteryByCombo = Object.fromEntries(
+    Object.entries(p.batteryByCombo).map(([k, v]) => [k, readNumber(v)]),
+  )
+  const key = `${aircraftId}:${payloadId}`
+  const from = project.batteryByCombo[key]
+  if (from !== undefined && !(Number.isFinite(from) && from > 0))
+    bad.push({ field: `batteryByCombo.${key}`, from, to })
+}
+
+/**
+ * O projecto com os valores dos seus campos válidos, e os que não o eram.
+ * @returns {{project: any, bad: Bad[]}}
+ */
 function correctValues(p) {
   const project = { ...p }
+  /** @type {Bad[]} */
   const bad = []
   const part = (name, rules, defaults) => {
     if (p[name] == null) {
@@ -176,10 +338,12 @@ function correctValues(p) {
   part('battery', BATTERY_RULES, {})
   if (project.battery) project.battery.batteryId = project.battery.batteryId?.trim() || null
   part('terrainFollow', TERRAIN_RULES, FIELD_DEFAULTS.terrainFollow)
-  if (p.drone || p.droneId)
-    project.drone = { rtk: false, ...migrateDroneSelection(p.drone ?? p.droneId) }
+  correctDrone(p, project, bad)
+  correctBatteryByCombo(p, project, bad)
+  correctAnchor(p, project, bad)
+  correctBases(p, project, bad)
+  correctInspectPoints(p, project, bad)
   project.modeMemory = normalizeModeMemory(p.modeMemory)
-  project.bases = Array.isArray(p.bases) ? normalizeBases(p.bases) : undefined
   if (!DIVISION_NOTES.includes(p.divisionNote) || !hasArea(p)) delete project.divisionNote
   return { project, bad }
 }
@@ -367,19 +531,22 @@ const STEPS = [FROM_1, FROM_2, FROM_3]
 
 /**
  * Âncora lida de um ficheiro: o centro é um ponto ou null, as dimensões são
- * números positivos, a forma é conhecida, colunas e linhas são inteiros;
- * o que não cumprir cai para a omissão (não vale a pena recusar o projecto
- * por uma âncora mal escrita — o anel gravado é o que conta).
+ * números positivos, a forma é conhecida, colunas e linhas são inteiros, com
+ * MAX_CELLS células no máximo (3000 × 3000 esgotavam a memória); o que não
+ * cumprir cai para a omissão, em `bad` (não vale a pena recusar o projecto por
+ * uma âncora mal escrita — o anel gravado é o que conta, correctAnchor).
+ * @param {any} a
+ * @returns {{anchor: any, bad: string[]}}
  */
-export function normalizeAnchor(a) {
-  const out = { ...DEFAULT_ANCHOR }
-  if (!isObject(a)) return out
-  out.center = isPoint(a.center) ? a.center : null
-  for (const k of ['length', 'width'])
-    if (typeof a[k] === 'number' && Number.isFinite(a[k]) && a[k] > 0) out[k] = a[k]
-  if (typeof a.orientation === 'number' && Number.isFinite(a.orientation))
-    out.orientation = ((a.orientation % 360) + 360) % 360
-  if (a.shape === 'rect' || a.shape === 'square') out.shape = a.shape
-  for (const k of ['cols', 'rows']) if (Number.isInteger(a[k]) && a[k] >= 1) out[k] = a[k]
-  return out
+function readAnchor(a) {
+  const { values, bad } = fixFields(isObject(a) ? a : {}, ANCHOR_RULES, DEFAULT_ANCHOR)
+  const anchor = { ...DEFAULT_ANCHOR, ...values }
+  anchor.orientation = ((anchor.orientation % 360) + 360) % 360
+  if (anchor.cols * anchor.rows > MAX_CELLS) {
+    bad.push('cols', 'rows')
+    anchor.cols = DEFAULT_ANCHOR.cols
+    anchor.rows = DEFAULT_ANCHOR.rows
+  }
+  return { anchor, bad }
 }
+export const normalizeAnchor = (a) => readAnchor(a).anchor

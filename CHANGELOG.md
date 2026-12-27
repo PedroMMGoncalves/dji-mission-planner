@@ -15,6 +15,45 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   escondida fica no cimo da gaveta.
 - Os testes no browser falham quando a página fica a poder rolar, em qualquer cenário, e
   dizem que elemento a esticou. Era a causa de uma falha intermitente no CI.
+### Corrigido (desfazer não leva trabalho feito depois, #263)
+
+- **O Ctrl+Z depois de «Repor tudo» já não apaga o projecto novo.** A reposição
+  desfaz-se enquanto nada mudou desde ela. À primeira alteração (o nome, um parâmetro,
+  a aeronave, um ponto de inspecção, a área…), ou ao fechar o aviso, fica definitiva:
+  sai do histórico e o aviso «Desfazer» desaparece. Antes, o Ctrl+Z trazia o projecto
+  antigo inteiro por cima do novo, e a gravação automática guardava-o. Ver outro modo ou
+  mudar a Configuração não conta.
+- O Ctrl+Z fora de um campo de texto, sem nada a desfazer, já não mexe no último campo que
+  se escreveu (podia repetir o nome da missão).
+- **Desfazer um modelo de missão repõe só os campos que ele mudou e que ainda têm o
+  valor que ele lhes deu.** A Geofísica fica como se deixou, também quando se desfaz a
+  partir dela. Ficam a versão do WPML escolhida depois, a afinação de outro payload e o
+  sensor próprio. A versão do WPML podia voltar da 1.0.6 à 1.0.2 sem aviso, e mudava o
+  ficheiro exportado.
+- O mesmo vale para a divisão nos outros passos aplicados de uma vez (a folga do
+  preflight e «Usar», em «Comparar divisões»): um campo mudado à mão depois fica.
+
+### Corrigido (projecto gravado, #264)
+
+- **Mais valores inválidos entram na nota «valores corrigidos»** do cartão 1, e nos avisos
+  do motor sem interface: a âncora, as bases, os pontos de inspecção, a duração de
+  bateria por combinação e uma aeronave, um payload ou um suporte que não são do
+  catálogo. Só acontece com ficheiros mexidos à mão; mudavam ou desapareciam sem aviso.
+- **Uma âncora inválida já não muda a área.** Com um contorno gravado, vale o contorno, e
+  a área passa a contar como desenhada. Abria com um rectângulo de 500 m por cima.
+- **Um ficheiro com os buracos ou as células que não são uma lista recusa-se**, como os
+  de coordenadas inválidas. Abria sem as zonas a não sobrevoar.
+- A duração de bateria por combinação escrita em texto («24») lê-se como número; dava a do
+  catálogo, mais longa.
+- A grelha da âncora tem 800 células, no máximo; uma de 3000 × 3000 esgotava a memória.
+- Com uma área da âncora e células no mesmo ficheiro, o painel e o motor dão o mesmo
+  plano: as células refazem-se da âncora e as do ficheiro saem, com nota.
+- **O ficheiro de relevo de um projecto já não passa para outro aberto por cima.** Ficava
+  gravado no segundo, que perdia a memória de o seu ser um MDS. Se o projecto que se
+  abre grava um ficheiro com o mesmo nome, o que está carregado fica; senão, descarrega-se o
+  relevo global até se importar o dele.
+- Os passos do guia saltados ou confirmados e o aviso do modelo aplicado limpam-se ao
+  abrir outro projecto.
 
 ### Alterado (até 800 células numa divisão, #230)
 
@@ -119,7 +158,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   modelos de missão, a língua e o relevo já descarregado em cache.
 - **Pergunta antes e pode desfazer-se:** «Desfazer», no aviso por baixo do
   cabeçalho, ou Ctrl+Z trazem tudo de volta, com o MDT importado e a checklist,
-  enquanto não se abrir outro projecto nem se fechar ou recarregar a página.
+  enquanto não se mudar nada no projecto, nem se fechar o aviso ou recarregar a página.
 
 ### Corrigido (desfazer um modelo, minutos do quadrado e relevo que falha)
 

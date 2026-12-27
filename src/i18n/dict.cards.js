@@ -92,6 +92,7 @@ export default {
     en: 'The project file had invalid values, which were corrected. Check these fields before exporting:',
   },
   'cards.correctedEquipment': { pt: 'o do equipamento', en: 'the one in the equipment' },
+  'cards.correctedRemoved': { pt: 'retirado', en: 'removed' },
   'cards.versionNoteClose': { pt: 'Entendido', en: 'Got it' },
 
   // acções de segurança (src/mission/safety.js)

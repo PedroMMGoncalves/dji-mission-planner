@@ -168,6 +168,9 @@ export function blockClickTarget(selectedBaseId, currentBaseId) {
   return selectedBaseId
 }
 
+/** Uma base lida de um ficheiro que se aproveita: com um ponto válido. */
+export const isBase = (r) => Boolean(r && typeof r === 'object' && isPoint(r.point))
+
 /**
  * Bases lidas de um projecto: só entradas com ponto válido; ids repetidos ou
  * em falta são refeitos, rótulos repetidos ou em falta recebem o primeiro
@@ -177,7 +180,7 @@ export function blockClickTarget(selectedBaseId, currentBaseId) {
  */
 export function normalizeBases(raw) {
   if (!Array.isArray(raw)) return []
-  const valid = raw.filter((r) => r && typeof r === 'object' && isPoint(r.point))
+  const valid = raw.filter(isBase)
   const cleanId = (r) => (typeof r.id === 'string' ? r.id.trim() : '')
   const rawIds = new Set(valid.map(cleanId).filter(Boolean))
   const usedIds = new Set()

@@ -161,6 +161,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
             'setInspectPoints',
             'setObstacleM',
             'setDemMemory',
+            'openProjectTerrain',
             'setGcpConfig',
             'setSafety',
           ].map((k) => [k, noop]),

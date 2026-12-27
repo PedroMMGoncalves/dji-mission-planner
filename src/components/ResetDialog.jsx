@@ -114,7 +114,7 @@ export default function ResetDialog({ missionName, onConfirm, onCancel }) {
 
 /**
  * O aviso por baixo do cabeçalho, em todos os separadores: fica até se fechar,
- * se desfazer ou se fazer outra edição (e aí o Ctrl+Z continua a chegar lá).
+ * se desfazer ou se mudar alguma coisa no projecto, e com ele sai do Ctrl+Z.
  * @param {{shown: boolean, onUndo: () => void, onClose: () => void}} props
  */
 export function ResetNotice({ shown, onUndo, onClose }) {

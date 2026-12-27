@@ -8,7 +8,7 @@ import { savedProject } from '../apoio/projecto.mjs'
 // «Repor tudo» (#249), no menu do projecto e no cartão 1: pergunta antes, com
 // o foco em «Cancelar»; o projecto volta ao estado de um aparelho novo, as
 // definições pessoais ficam, e «Desfazer» ou Ctrl+Z trazem tudo de volta, com
-// o MDT importado e o voo marcado feito.
+// o MDT importado e o voo marcado feito, enquanto nada mudou depois (#263).
 const NOME = 'Pedreira do Vale'
 const guardado = (page, prefixo) =>
   page.evaluate(
@@ -147,11 +147,11 @@ scenario('repor-tudo', async () => {
   check('repor: o voo continua feito na operação do dia', (await feitos.count()) === 1)
   await dia.getByRole('button', { name: 'Fechar a operação do dia' }).click()
 
-  // fechado o aviso, o Ctrl+Z ainda desfaz; na checklist não
+  // com o aviso à vista, o Ctrl+Z também desfaz; na checklist não
   await projecto.click()
   await page.getByTestId('header-reset').click()
   await confirmar.click()
-  await aviso.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await aviso.waitFor({ timeout: 5000 })
   await page.getByRole('button', { name: 'Checklist de campo' }).click()
   await page.waitForTimeout(800)
   await page.keyboard.press('Control+z')
@@ -170,6 +170,64 @@ scenario('repor-tudo', async () => {
     JSON.stringify(await savedProject(page)) === antes &&
       JSON.stringify((await guardado(page, 'checklist')).filter(([k]) => /pedreira/.test(k))) ===
         registo,
+  )
+  check('repor: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+// O Ctrl+Z depois de «Repor tudo» não apaga o trabalho novo (#263): à primeira
+// alteração, ou ao fechar o aviso, a reposição fica definitiva.
+scenario('repor-tudo-trabalho-novo', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await abrirNoPainel(page, 'missao')
+  const nome = page.getByPlaceholder(/nome-da-missao/)
+  const fabrica = await nome.inputValue()
+  await nome.fill(NOME)
+  await page.waitForTimeout(1200)
+  const antes = JSON.stringify(await savedProject(page))
+  const aviso = page.getByTestId('reset-notice')
+  const repor = async () => {
+    await page.getByTestId('project-reset').click()
+    await page.getByTestId('reset-confirm').click()
+    await aviso.waitFor({ timeout: 5000 })
+  }
+  const ctrlZ = async () => {
+    await page.evaluate(() => document.activeElement?.blur?.())
+    await page.keyboard.press('Control+z')
+    await page.waitForTimeout(1200)
+  }
+
+  await repor()
+  await page
+    .locator('select')
+    .filter({ has: page.locator('option[value="M300RTK"]') })
+    .first()
+    .selectOption('M300RTK')
+  await aviso.waitFor({ state: 'detached', timeout: 5000 })
+  await ctrlZ()
+  const novo = await savedProject(page)
+  check(
+    'repor: com a aeronave mudada, o aviso sai e o Ctrl+Z não traz o projecto antigo nem o nome',
+    antes.includes(NOME) &&
+      !antes.includes('M300RTK') &&
+      novo.drone.aircraftId === 'M300RTK' &&
+      novo.missionName === fabrica &&
+      !novo.ring,
+    JSON.stringify(novo).slice(0, 300),
+  )
+
+  await repor()
+  await aviso.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await ctrlZ()
+  const fechado = await savedProject(page)
+  check(
+    'repor: fechado o aviso, o Ctrl+Z também não o traz',
+    fechado.missionName === fabrica &&
+      fechado.drone.aircraftId !== 'M300RTK' &&
+      !fechado.ring &&
+      (await aviso.count()) === 0,
+    fechado.missionName,
   )
   check('repor: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()

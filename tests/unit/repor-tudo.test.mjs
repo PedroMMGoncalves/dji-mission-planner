@@ -44,6 +44,7 @@ import { DEFAULT_MISSION_NAME } from '../../src/mission/defaults.js'
 import { EQUIPMENT_KEY } from '../../src/mission/equipment.js'
 import { PROJECT_KEYS, serializeProject } from '../../src/mission/project.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
+import { loadDemFromFile } from '../../src/utils/demFile.js'
 import { loadTerrain } from '../../src/utils/terrain.js'
 import { comDisposicao } from '../lib/disposicao.mjs'
 import { abrirSessao } from '../lib/sessao.mjs'
@@ -173,6 +174,7 @@ function useApp() {
       setGcpConfig: area.setGcpConfig,
       setObstacleM,
       setDemMemory,
+      openProjectTerrain: terrainState.openProjectTerrain,
       setSafety,
     },
     equipment,
@@ -240,7 +242,7 @@ function retrato(a) {
     relevo: { ...relevo, tentativas: relevo.auto.attempts, auto: null },
     seguir: a.terrainState.terrainFollow,
     notas: a.session.captureNotes(),
-    epoca: a.reset.epoch,
+    epoca: a.session.epoch,
     feitos: [...a.log.done],
   }
 }
@@ -325,11 +327,11 @@ const chave = checklistStorageKey(CHEIO.missionName)
 const agir = (fn) => act(async () => void (await fn()))
 const espera = (ms = 400) => agir(() => new Promise((r) => setTimeout(r, ms)))
 const repor = () => agir(() => app().reset.resetProject())
-const ctrlZ = () =>
-  agir(() => {
-    const e = Object.assign(new Event('keydown', { cancelable: true }), { ctrlKey: true, key: 'z' })
-    window.dispatchEvent(e)
-  })
+const ctrlZ = async () => {
+  const e = Object.assign(new Event('keydown', { cancelable: true }), { ctrlKey: true, key: 'z' })
+  await agir(() => void window.dispatchEvent(e))
+  return e
+}
 
 async function encher() {
   for (const [k, v] of Object.entries(PESSOAL)) if (v) localStorage.setItem(k, v)
@@ -450,15 +452,100 @@ describe('repor tudo', () => {
     expect(retrato(app())).toEqual(antes)
   })
 
-  test('outra edição esconde o aviso; desfeita, o Ctrl+Z seguinte traz o projecto', async () => {
-    const antes = retrato(app())
+  test('outra edição tira a reposição do histórico; desfeita, não volta', async () => {
     await repor()
     await agir(() => app().geom.startDraw())
     expect(app().reset.notice).toBe(false)
+    await ctrlZ()
     await agir(() => app().geom.undoEdit())
+    await agir(() => app().geom.undoEdit())
+    expect(app().reset.notice).toBe(false)
+    expect(app().geom.captureGeometry().stack).toEqual([])
+    expect(app().own[0][0]).toBe(DEFAULT_MISSION_NAME)
+  })
+
+  // o que se muda sem passar pelo histórico (#263): o Ctrl+Z repunha o projecto
+  // de antes por cima
+  test.each([
+    ['o nome', () => app().own[0][1]('Pedreira nova')],
+    ['um parâmetro', () => app().areaParams.setParam('altitude', 44)],
+    ['a aeronave', () => app().hw.setDrone({ aircraftId: 'M300RTK', payloadId: 'P1' })],
+    ['a bateria', () => app().hw.setUsefulMin(11)],
+    ['os pontos de inspecção', () => app().inspect.addInspectPoint([-8, 39])],
+    ['o centro da órbita', () => app().orbit.setOrbitConfig((c) => ({ ...c, poi: [-8, 39] }))],
+    ['os GCP', () => app().area.setGcpConfig((c) => ({ ...c, enabled: true, count: 6 }))],
+    ['as acções de segurança', () => app().own[1][1]((x) => ({ ...x, rthHeightM: 90 }))],
+    ['a vegetação', () => app().own[2][1](9)],
+    ['a divisão', () => app().geom.setSplitParam('mode', 'battery')],
+  ])('mudar %s torna a reposição definitiva', async (_, mudar) => {
+    await repor()
     expect(app().reset.notice).toBe(true)
-    await agir(() => app().geom.undoEdit())
+    await agir(mudar)
+    expect(app().reset.notice).toBe(false)
+    const novo = retrato(app())
+    expect(novo.passos).toBe(0)
+    await ctrlZ()
+    await agir(() => app().reset.undo())
+    expect(retrato(app())).toEqual(novo)
+    // desfeita à mão, a alteração não a traz de volta
+    expect(app().own[0][0]).not.toBe(CHEIO.missionName)
+  })
+
+  test('fechado o aviso, o Ctrl+Z já não traz o projecto', async () => {
+    await repor()
+    await agir(() => app().reset.dismiss())
+    expect(app().reset.notice).toBe(false)
+    const novo = retrato(app())
+    // o do browser também não corre: reescrevia o nome da missão
+    expect((await ctrlZ()).defaultPrevented).toBe(true)
+    expect(retrato(app())).toEqual(novo)
+    expect(novo.passos).toBe(0)
+    // e fechá-lo sem nada para desfazer não mexe no histórico
+    await agir(() => app().geom.startDraw())
+    await agir(() => app().reset.dismiss())
+    expect(app().geom.captureGeometry().stack).toHaveLength(1)
+  })
+
+  test('ver outro modo ou mudar a Configuração não impede de desfazer', async () => {
+    const antes = retrato(app())
+    await repor()
+    await agir(() => app().own[5][1]('orbit'))
+    await agir(() => app().hw.setEquipment((e) => ({ ...e, zoneRadiusM: 40 })))
+    expect(app().reset.notice).toBe(true)
+    await ctrlZ()
+    await espera()
     expect(retrato(app())).toEqual(antes)
+  })
+
+  test('repor duas vezes: cada reposição desfaz-se por si, enquanto nada muda', async () => {
+    const antes = retrato(app())
+    await repor()
+    await repor()
+    await ctrlZ()
+    expect(app().own[0][0]).toBe(DEFAULT_MISSION_NAME)
+    expect(app().reset.notice).toBe(true)
+    await ctrlZ()
+    await espera()
+    expect(retrato(app())).toEqual(antes)
+    // com trabalho entre as duas, a primeira já não se desfaz
+    await repor()
+    await agir(() => app().own[0][1]('Pedreira nova'))
+    await repor()
+    await ctrlZ()
+    expect(app().own[0][0]).toBe('Pedreira nova')
+    expect(app().reset.notice).toBe(false)
+    await ctrlZ()
+    expect(app().own[0][0]).toBe('Pedreira nova')
+  })
+
+  test('desfeita a segunda, o trabalho seguinte também tira a primeira', async () => {
+    await repor()
+    await repor()
+    await ctrlZ()
+    await agir(() => app().own[0][1]('Pedreira nova'))
+    expect(app().reset.notice).toBe(false)
+    await ctrlZ()
+    expect(app().own[0][0]).toBe('Pedreira nova')
   })
 
   test('com a checklist aberta o Ctrl+Z não desfaz; de volta ao planeador, sim', async () => {
@@ -485,6 +572,69 @@ describe('repor tudo', () => {
     await agir(() => app().reset.undo())
     await espera(100)
     expect(app().terrainState.terrain.status).toBe('ready')
+  })
+})
+
+// #264: o ficheiro de relevo e o que só vive na sessão são do projecto que estava aberto
+describe('abrir outro projecto', () => {
+  const B = {
+    version: 2,
+    missionName: 'B',
+    ring: RING.map(([x, y]) => [x + 0.05, y + 0.05]),
+    areaOrigin: 'draw',
+  }
+  const abrir = (p) =>
+    agir(() => app().session.importProject({ text: async () => JSON.stringify(p) }))
+  const gravado = () => serializeProject(app().session.projectState).demFile
+  const usado = () => app().terrainState.captureTerrain()
+
+  test('não leva o ficheiro de relevo do anterior', async () => {
+    expect(usado().demFileLabel).toBe('mdt.tif')
+    const dem = { label: 'b.tif', surface: 'dsm' }
+    await abrir({ ...B, demFile: dem })
+    expect(gravado()).toEqual(dem)
+    expect(usado()).toMatchObject({ demFileLabel: null, demSurface: 'dtm', file: null })
+    await espera()
+    // o relevo é o global, descarregado para a área nova
+    expect(app().terrainState.terrain.data.source).toBeUndefined()
+    expect(gravado()).toEqual(dem)
+    // e o ficheiro dele, importado, volta como MDS
+    await agir(() => app().terrainState.handleImportDem({ name: 'b.tif' }))
+    expect(gravado()).toEqual(dem)
+    await abrir(B)
+    expect(gravado()).toBeUndefined()
+  })
+
+  test('com o mesmo ficheiro de relevo, este fica, com o tipo que o projecto grava', async () => {
+    expect(usado().demSurface).toBe('dsm')
+    const { file } = usado()
+    await abrir({ ...B, demFile: { label: 'mdt.tif', surface: 'dtm' } })
+    expect(usado()).toMatchObject({ demFileLabel: 'mdt.tif', demSurface: 'dtm' })
+    expect(usado().file.file).toBe(file.file)
+  })
+
+  test('o erro de um ficheiro que não se leu também sai; o relevo global fica', async () => {
+    loadDemFromFile.mockRejectedValueOnce(new Error('x'))
+    await agir(() => app().terrainState.handleImportDem({ name: 'mau.tif' }))
+    expect(app().terrainState.terrain).toMatchObject({ status: 'error', fromFile: true })
+    await abrir(B)
+    expect(app().terrainState.terrain.status).not.toBe('error')
+    await espera()
+    const { loaded } = usado()
+    expect(loaded.status).toBe('ready')
+    await abrir({ ...B, missionName: 'C' })
+    expect(usado().loaded).toBe(loaded)
+  })
+
+  test('é outro projecto para o guia e o aviso do modelo; desfazer a reposição volta ao de antes', async () => {
+    const antes = app().session.epoch
+    await repor()
+    const reposto = app().session.epoch
+    expect(reposto).not.toBe(antes)
+    await agir(() => app().reset.undo())
+    expect(app().session.epoch).toBe(antes)
+    await abrir(B)
+    expect([antes, reposto]).not.toContain(app().session.epoch)
   })
 })
 

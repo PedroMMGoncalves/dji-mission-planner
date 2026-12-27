@@ -10,8 +10,8 @@ const HIDDEN_KEY = 'dji-mission-planner:firstSteps:hidden'
  * lista toda ou só o passo actual, os passos opcionais que se saltaram em
  * cada modo e os valores por omissão que o operador confirmou (guarda-se o
  * valor: a confirmação cai quando ele muda).
- * O que se saltou e confirmou é do projecto (`epoch`, useProjectReset):
- * reposto tudo, o guia recomeça, e desfazer trá-lo de volta.
+ * O que se saltou e confirmou é do projecto (`epoch`, useProjectSession):
+ * aberto outro, ou reposto tudo, o guia recomeça, e desfazer trá-lo de volta.
  * Vive em quem o mostra, porque o guia muda de sítio quando a área entra.
  */
 export function useGuide(epoch = 0) {

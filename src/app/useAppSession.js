@@ -60,7 +60,8 @@ export function useAppSession({
     setFitKey,
     applyProjectGeometry,
   } = geom
-  const { terrainFollow, setTerrainFollow, demSurface, demFileLabel } = terrainState
+  const { terrainFollow, setTerrainFollow, demSurface, demFileLabel, openProjectTerrain } =
+    terrainState
   const { gcpConfig, setGcpConfig } = area
   const { circularConfig, setCircularConfig } = circular
 
@@ -141,6 +142,7 @@ export function useAppSession({
       setGcpConfig,
       setObstacleM,
       setDemMemory,
+      openProjectTerrain,
       setSafety,
       setWpmlVersion,
     },

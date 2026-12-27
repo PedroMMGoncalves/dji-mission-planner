@@ -310,16 +310,16 @@ export function normalizeProject(file) {
   if (p.corridorConfig) out.corridorConfig = normalizeCorridorConfig(p.corridorConfig)
   if (p.circularConfig) out.circularConfig = normalizeCircularConfig(p.circularConfig)
   if (Array.isArray(p.inspectPoints)) {
-    // só pontos com coordenadas; um id que não seja inteiro é refeito
-    const pts = p.inspectPoints.filter((q) => isObject(q) && isPoint(q.point))
+    // um id que não seja inteiro é refeito
+    const pts = p.inspectPoints
     let next = pts.reduce((mx, q) => (Number.isInteger(q.id) ? Math.max(mx, q.id + 1) : mx), 1)
     out.inspectPoints = pts.map((q) => (Number.isInteger(q.id) ? q : { ...q, id: next++ }))
     out.nextInspectId = next
   }
-  if (isObject(p.anchor)) out.anchor = normalizeAnchor(p.anchor)
+  if (p.anchor) out.anchor = normalizeAnchor(p.anchor)
   if (p.ring) out.ring = p.ring
-  out.holes = Array.isArray(p.holes) ? p.holes : []
-  if (Array.isArray(p.cells) && p.cells.length) out.cells = p.cells
+  out.holes = p.holes ?? []
+  if (p.cells?.length) out.cells = p.cells
   out.areaOrigin = p.areaOrigin === 'draw' || p.areaOrigin === 'anchor' ? p.areaOrigin : null
   out.bases = p.bases
   out.blockBase = normalizeBlockBase(p.blockBase, p.bases)
