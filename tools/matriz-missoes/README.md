@@ -58,6 +58,14 @@ O subconjunto (`subconjunto.mjs`) é sempre o mesmo: todos os pares de valores
 de cada modo, os trios divisão × forma × ângulo na área e divisão × forma ×
 opção no magnetómetro, e uma lista de combinações no limite.
 
+## Waypoints a menos de 2 m
+
+A aeronave salta um waypoint a menos de 2 m do anterior (#283). Um par assim é um
+`ERRO`, `waypoints-a-menos-de-2m`: o motor não os produz. A excepção são os parâmetros
+que pedem fotografias mais perto do que isso (uma órbita de 5 m de raio com 80 % de
+sobreposição, uma fachada a 5 m com 70 %): são uma `RECUSA`,
+`preflight:fotos-a-menos-de-2m`, porque o preflight bloqueia a exportação.
+
 ## Casos-limite conhecidos
 
 Três casos que a matriz encontrou e que ficam como estão (#231).

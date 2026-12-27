@@ -222,6 +222,10 @@ const BASE_DICT = {
     pt: 'Não há caminho entre o sítio de onde o voo de calibração descola e a figura que respeite a distância às zonas a não sobrevoar. Mude o ponto de calibração.',
     en: 'No path between the place the calibration flight takes off from and the figure keeps the distance to the no-overflight zones. Move the calibration point.',
   },
+  'export.err.inspection-points-close': {
+    pt: 'Dois pontos de inspecção seguidos estão a menos de 2 m ({d}). A DJI pede mais de 2 m entre waypoints: a aeronave saltava um deles. Afaste-os, mude a ordem ou retire um.',
+    en: 'Two consecutive inspection points are closer than 2 m ({d}). DJI asks for more than 2 m between waypoints: the aircraft would skip one of them. Move them apart, change the order or remove one.',
+  },
   'export.err.calibration-collision': {
     pt: 'A figura de calibração entra no relevo. Mude o ponto ou suba a altura de calibração.',
     en: 'The calibration figure enters the terrain. Move the point or raise the calibration height.',

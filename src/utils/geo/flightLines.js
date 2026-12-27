@@ -14,10 +14,12 @@ import {
 } from './controlLines.js'
 import { stripRouteStats } from './flightTime.js'
 import { insidePart, linksOutsideM, MIN_INSIDE_GAIN_M, nearArea } from './insideLinks.js'
+import { longEnough, separatePlan } from './separate.js'
 import { extremeVertices, nudgeAway, ringToPolygon } from './polygon.js'
 import { MAX_LINES, MIN_SEGMENT_M, routeRows, sweepArea } from './sweep.js'
 import { passPoints, triggerMaxLinkM } from './waypoints.js'
 import { CONTROL_JOIN_EPS_M, TIE_EXTRA_FRAC } from '../../mission/limits/controlLines.js'
+import { MIN_WAYPOINT_DIST_M } from '../../mission/limits/terrain.js'
 
 /**
  * ALGORITMO DE GERAÇÃO DA GRELHA DE VOO
@@ -381,7 +383,7 @@ export function routePlan(sweep, route, options) {
   const rotatedBack = turf.transformRotate(turf.multiLineString(serpentine), -delta, {
     pivot,
   })
-  const lines = rotatedBack.geometry.coordinates
+  let lines = rotatedBack.geometry.coordinates
 
   // Waypoints: extremos de cada faixa, pela ordem de voo. No modo
   // foto-por-waypoint (B) o núcleo de cada passagem é densificado a passos
@@ -389,14 +391,18 @@ export function routePlan(sweep, route, options) {
   // os extremos do overshoot continuam a ser waypoints, mas sem foto. Os
   // pontos do núcleo são rodados de volta com o mesmo pivô/ângulo das linhas,
   // pelo que os extremos coincidem bit a bit com os de `lines`.
-  const waypoints = []
+  let waypoints = []
   let perLine = null
   let perWaypoint = null
   const marks = coreMarks && !perWaypointPhotos
+  // um núcleo mais curto do que a distância que a DJI pede entre waypoints cresce até ela,
+  // metade para cada lado; um prolongamento que não chegue para os dois não tem um ponto
+  // seu, e as fotos e a gravação começam logo na ponta da linha
+  const outside = overshootM >= 1.5 * MIN_WAYPOINT_DIST_M
   if ((perWaypointPhotos || marks) && lines.length > 0) {
     perLine = []
     perWaypoint = []
-    const coreRot = cores.map(([a, b]) =>
+    const coreRot = (outside ? cores.map(longEnough) : serpentine).map(([a, b]) =>
       marks ? passPoints(a, b, coreBreakM ?? 0) : passPoints(a, b, photoIntervalM),
     )
     const back = turf.transformRotate(turf.multiPoint(coreRot.flat()), -delta, { pivot })
@@ -406,14 +412,14 @@ export function routePlan(sweep, route, options) {
       const pts = corePts.slice(ci, ci + coreRot[i].length)
       ci += coreRot[i].length
       const start = waypoints.length
-      if (overshootM > 0) waypoints.push(seg[0])
+      if (outside) waypoints.push(seg[0])
       pts.forEach((p, k) => {
         perWaypoint[waypoints.length] = marks
           ? { pointCloud: k === 0 ? 'start' : k === pts.length - 1 ? 'end' : 'calibrate' }
           : { actions: ['takePhoto'] }
         waypoints.push(p)
       })
-      if (overshootM > 0) waypoints.push(seg[1])
+      if (outside) waypoints.push(seg[1])
       perLine.push(waypoints.length - start)
     })
   } else {
@@ -421,6 +427,7 @@ export function routePlan(sweep, route, options) {
       waypoints.push(seg[0], seg[1])
     })
   }
+  ;({ lines, waypoints } = separatePlan({ lines, waypoints, perLine }))
 
   // Estatísticas. O disparo por distância cobre a rota inteira, overshoot
   // incluído — photoCount é o total real; photoCountArea desconta o

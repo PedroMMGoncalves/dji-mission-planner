@@ -11,7 +11,12 @@
  */
 import { computeFootprint, computeGSD } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
-import { MAX_SEGMENT_M, MIN_WAYPOINT_DIST_M, CLIMB_MIN_RUN_M } from './limits/terrain.js'
+import {
+  MAX_SEGMENT_M,
+  MIN_WAYPOINT_DIST_M,
+  WAYPOINT_DIST_EPS_M,
+  CLIMB_MIN_RUN_M,
+} from './limits/terrain.js'
 import { MIN_FRONT_OVERLAP_PCT, MIN_SIDE_OVERLAP_PCT } from './limits/preflight.js'
 
 export { MIN_WAYPOINT_DIST_M } from './limits/terrain.js'
@@ -140,8 +145,8 @@ export function motionBlur({ speed, gsdCm, exposures = EXPOSURES_S }) {
 
 /**
  * Verificação segmento a segmento da rota exportada: waypoints demasiado
- * próximos (`duplicates`: a menos de MIN_WAYPOINT_DIST_M em 3D — antes só
- * os coincidentes a 5 cm, quando a DJI exige 0,5 m entre waypoints), troços
+ * próximos (`duplicates`: a menos de MIN_WAYPOINT_DIST_M em 3D, que a aeronave
+ * salta), troços
  * demasiado longos e taxa de subida acima da aeronave. Corre sobre a
  * geometria que sai no KMZ, em todos os modos.
  * @param {number[][]} waypoints [lon, lat, h?]
@@ -166,6 +171,7 @@ export function routeChecks(
   const out = { duplicates: [], longSegments: [], climb: [] }
   if (!Array.isArray(waypoints) || waypoints.length < 2) return out
   const mLat = M_PER_DEG_LAT
+  const shortestM = MIN_WAYPOINT_DIST_M - WAYPOINT_DIST_EPS_M
   // troços que não se voam: o início de cada bloco com base própria
   const skip = breaks ? new Set(breaks) : null
   for (let i = 1; i < waypoints.length; i++) {
@@ -174,7 +180,7 @@ export function routeChecks(
     const b = waypoints[i]
     const mLon = metersPerDegLon((a[1] + b[1]) / 2)
     const d = Math.hypot((b[0] - a[0]) * mLon, (b[1] - a[1]) * mLat)
-    if (Math.hypot(d, (b[2] ?? 0) - (a[2] ?? 0)) < MIN_WAYPOINT_DIST_M) out.duplicates.push(i)
+    if (Math.hypot(d, (b[2] ?? 0) - (a[2] ?? 0)) < shortestM) out.duplicates.push(i)
     if (d > maxSegmentM) out.longSegments.push({ at: i, lengthM: d })
     if (a[2] != null && b[2] != null && speed > 0 && d > CLIMB_MIN_RUN_M) {
       const dt = d / speed

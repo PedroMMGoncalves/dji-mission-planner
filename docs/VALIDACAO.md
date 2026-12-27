@@ -362,6 +362,13 @@ aeronave segue o contorno sem parar e com que raio corta os seus cantos. O trân
 entre a base e a rota (#279) está no mesmo caso: verificado na geometria e no KMZ, por voar.
 A distância é à rota planeada, não à trajectória voada.
 
+**Distância entre waypoints (#283).** A regra dos 2 m vem da página da DJI, e nenhum voo
+desta aplicação a pôs à prova: não se sabe o que cada aeronave faz a dois pontos mais
+perto. A aplicação mede-a em 3D. Numa fachada, a passagem seguinte começa na vertical da
+anterior, com 0 m entre os dois pontos em planta: no primeiro voo de fachada com
+várias passagens, confirmar que a aeronave não salta esse ponto e que a primeira foto de
+cada passagem existe.
+
 **Voo de calibração.** A geometria (oito lados, dois em cada rumo das linhas e do controlo,
 sem pontos repetidos nem inversões), a altura e a posição no primeiro voo
 estão verificadas nos testes; o KMZ passa o validador. Não foi voado: está
@@ -405,8 +412,8 @@ de excepções do validador com a prova respectiva. A matriz da secção 5
 continua a ser a única prova de que o comando aceita e voa o ficheiro.
 
 Desde Novembro de 2026 o dicionário vem das páginas vivas da documentação
-(template-kml, waylines-wpml e common-element actualizadas a 2026-11-05;
-suporte de produtos a 2026-10-14), já com o Matrice 4; até aí vinha do
+(template-kml e waylines-wpml actualizadas a 2026-12-10, common-element a 2026-11-05;
+suporte de produtos a 2026-12-01), já com o Matrice 4; até aí vinha do
 clone `dji-sdk/cloud-api-doc`, parado em 2024-11. As referências abaixo são
 à página viva, por secção (a âncora do URL) e linha do Markdown convertido
 que o dicionário guarda (`line`, `anchor`).

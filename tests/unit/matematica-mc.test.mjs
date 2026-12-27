@@ -296,12 +296,19 @@ describe('M2-E11: nos cantos a fachada roda o rumo em passos', () => {
     for (const defl of [90, 105, 135, 150, 170]) {
       const a = (defl * Math.PI) / 180
       const V = [em(0, 0), em(60, 0), em(60 + 60 * Math.cos(a), 60 * Math.sin(a))]
+      // a 5 m o passo pedido (1,6 m na vertical) já é menos do que os 2 m da DJI, e o
+      // preflight di-lo; a 15 m cabe, e o plano respeita-o
       for (const side of ['left', 'right'])
-        for (const ov of [50, 90]) {
+        for (const [standoffM, ov] of [
+          [5, 50],
+          [5, 90],
+          [15, 50],
+          [15, 90],
+        ]) {
           const r = generateFacePlan(V, {
             sensor: M3E,
             faceHeightM: 30,
-            standoffM: 5,
+            standoffM,
             side,
             verticalOverlapPct: 70,
             horizontalOverlapPct: ov,
@@ -310,7 +317,9 @@ describe('M2-E11: nos cantos a fachada roda o rumo em passos', () => {
             expect(r.error).toBe('standoff-corner')
             continue
           }
-          expect(routeChecks(r.waypoints, {}).duplicates).toEqual([])
+          const { duplicates } = routeChecks(r.waypoints, {})
+          if (standoffM === 15) expect(duplicates).toEqual([])
+          else expect(duplicates.length).toBeGreaterThan(0)
           const n = r.stats.pointsPerPass
           for (let i = 1; i < r.waypoints.length; i++) {
             if (i % n === 0) continue // mudanca de passagem, na vertical
@@ -323,7 +332,7 @@ describe('M2-E11: nos cantos a fachada roda o rumo em passos', () => {
           for (const w of r.waypoints)
             expect(
               turf.pointToLineDistance(turf.point([w[0], w[1]]), pe, { units: 'meters' }),
-            ).toBeGreaterThan(5 * 0.95)
+            ).toBeGreaterThan(standoffM * 0.95)
         }
     }
   })
@@ -339,7 +348,8 @@ describe('M2-E11: nos cantos a fachada roda o rumo em passos', () => {
     expect(r.error).toBeUndefined()
     expect(r.stats.hStepM).toBeGreaterThanOrEqual(MIN_SAMPLE_STEP_M - 1e-9)
     expect(r.stats.vStepM).toBeGreaterThanOrEqual(MIN_SAMPLE_STEP_M - 0.1)
-    expect(routeChecks(r.waypoints, {}).duplicates).toEqual([])
+    // fica a sobreposição que se pediu, e o preflight bloqueia a exportação
+    expect(routeChecks(r.waypoints, {}).duplicates.length).toBeGreaterThan(0)
   })
   test('spacePhotos: num V fechado fica a posicao do vertice, com o rumo do meio', () => {
     // tres posicoes a 0,3 m do vertice, com rumos 180, 105 e 30; as vizinhas

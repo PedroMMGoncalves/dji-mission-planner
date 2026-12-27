@@ -172,7 +172,7 @@ describe('seguimento de terreno', () => {
     expect(avisos(19.9)).toContain('tf.min-relative')
     expect(avisos(20)).not.toContain('tf.min-relative')
   })
-  test('MERGE_VERTEX_M: uma foto a menos de 0,5 m de um vértice do relevo é nele', () => {
+  test('MERGE_VERTEX_M: uma foto a menos de 0,5 m da ponta da linha é nela; um vértice do relevo a menos de 2,1 m de uma foto passa para ela', () => {
     const n = (x) =>
       mergePhotoWaypoints(
         { waypoints: [em(0, 0, 100), em(50, 0, 110), em(100, 0, 100)], perLine: [3], perLink: [0] },
@@ -183,8 +183,10 @@ describe('seguimento de terreno', () => {
           perWaypoint: [{}, {}, {}],
         },
       ).waypoints.length
-    expect(n(50.48)).toBe(3)
-    expect(n(50.52)).toBe(4)
+    expect(n(0.48)).toBe(3)
+    expect(n(0.52)).toBe(4)
+    expect(n(52.05)).toBe(3)
+    expect(n(52.15)).toBe(4)
   })
   test('CAL_DESCENT_FRAC: da calibração às linhas, 90 % do que a aeronave desce', () => {
     const o = { sensorType: 'rgb', altitudeM: 60, toleranceM: 5, spacingM: 20 }
@@ -267,10 +269,10 @@ describe('verificação da rota', () => {
     expect(n(4999)).toBe(0)
     expect(n(5001)).toBe(1)
   })
-  test('MIN_WAYPOINT_DIST_M: waypoints a menos de 0,5 m são repetidos', () => {
+  test('MIN_WAYPOINT_DIST_M: waypoints a menos de 2,1 m são repetidos', () => {
     const n = (m) => routeChecks(recta(m)).duplicates.length
-    expect(n(0.49)).toBe(1)
-    expect(n(0.51)).toBe(0)
+    expect(n(2.09)).toBe(1)
+    expect(n(2.11)).toBe(0)
   })
   test('CLIMB_MIN_RUN_M: um troço de menos de 5 cm não tem taxa de subida', () => {
     const n = (m) => routeChecks([em(0, 0, 50), em(m, 0, 80)], { speed: 5 }).climb.length

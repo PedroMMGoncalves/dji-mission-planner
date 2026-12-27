@@ -105,8 +105,8 @@ scenario('fachada-em-l', async () => {
   const r = analyseRoute(rota.wpml, plano)
   executavel(r)
   check(
-    'fachada em L: waypoints seguidos a 1 m ou mais, sem fotos sobrepostas no canto',
-    r.minStep3DM >= 0.9,
+    'fachada em L: waypoints seguidos a mais de 2 m, sem fotos sobrepostas no canto',
+    r.minStep3DM > 2,
     `passo mínimo ${r.minStep3DM.toFixed(2)} m`,
   )
   // os dois rumos mais frequentes são os das faces; os do canto ficam entre eles
@@ -165,7 +165,9 @@ scenario('fachada-em-l', async () => {
 // V muito fechado (deflexão de 150°, braços de 40 m), voado do lado de
 // dentro a 5 m com 90 % de sobreposição: ao longo da linha afastada as fotos
 // ficavam a um passo, mas através do vértice da esquadria duas seguidas
-// ficavam a menos de 0,5 m e o preflight bloqueava a exportação. A linha de
+// ficavam perto de mais e o preflight bloqueava a exportação. Com 90 % de
+// sobreposição a 5 m são os parâmetros que pedem fotos a menos dos 2 m que a DJI
+// aceita: aí fica bloqueada, e com 65 % sai (#283). A linha de
 // base entra pelo projecto gravado, em coordenadas exactas: a distância
 // através do vértice depende de onde as amostras caem, e um desenho à mão
 // podia cair num sítio bom.
@@ -176,40 +178,45 @@ scenario('fachada-v-fechado-por-dentro', async () => {
   const a = (150 * Math.PI) / 180
   const baseline = [LL(0, 0), LL(40, 0), LL(40 + 40 * Math.cos(a), 40 * Math.sin(a))]
   const { page, errors } = await openMission({ area: fx.rect, dem: false })
-  await page.waitForTimeout(1200) // autosave com debounce de 500 ms
-  await page.evaluate((b) => {
-    const p = JSON.parse(localStorage.getItem('dji-mission-planner:project:v1'))
-    p.missionMode = 'face'
-    p.faceConfig = {
-      ...p.faceConfig,
-      baseline: b,
-      heightM: 6,
-      standoffM: 5,
-      side: 'left',
-      verticalOverlapPct: 70,
-      horizontalOverlapPct: 90,
-    }
-    localStorage.setItem('dji-mission-planner:project:v1', JSON.stringify(p))
-  }, baseline)
-  await page.reload({ waitUntil: 'domcontentloaded' })
-  // a secção do resumo, com o botão de exportar, abre-se depois de o painel aparecer
-  await page.getByTestId('card-fachada-4').waitFor({ timeout: 20000 })
-  await abrirNoPainel(page, 'fachada-4')
-  const exportar = panelExportButton(page, 'fachada-4')
-  const botao = exportar
-  await botao.waitFor({ timeout: 20000 })
-  await page.waitForTimeout(1500)
+  const comSobreposicao = async (verticalOverlapPct, horizontalOverlapPct) => {
+    await page.waitForTimeout(1200) // autosave com debounce de 500 ms
+    await page.evaluate(
+      ([b, sobreposicoes]) => {
+        const p = JSON.parse(localStorage.getItem('dji-mission-planner:project:v1'))
+        p.missionMode = 'face'
+        const face = { baseline: b, heightM: 6, standoffM: 5, side: 'left' }
+        p.faceConfig = { ...p.faceConfig, ...face, ...sobreposicoes }
+        localStorage.setItem('dji-mission-planner:project:v1', JSON.stringify(p))
+      },
+      [baseline, { verticalOverlapPct, horizontalOverlapPct }],
+    )
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    // a secção do resumo, com o botão de exportar, abre-se depois de o painel aparecer
+    await page.getByTestId('card-fachada-4').waitFor({ timeout: 20000 })
+    await abrirNoPainel(page, 'fachada-4')
+    const exportar = panelExportButton(page, 'fachada-4')
+    await exportar.waitFor({ timeout: 20000 })
+    await page.waitForTimeout(1500)
+    return exportar
+  }
+  const bloqueado = await comSobreposicao(70, 90)
+  check(
+    'V fechado por dentro: fotos pedidas a menos de 2 m bloqueiam a exportação',
+    await bloqueado.isDisabled(),
+    (await pillText(page)).replace(/\s+/g, ' '),
+  )
+  const exportar = await comSobreposicao(40, 65)
   check(
     'V fechado por dentro: a exportação fica disponível',
-    await botao.isEnabled(),
+    await exportar.isEnabled(),
     (await pillText(page)).replace(/\s+/g, ' '),
   )
   const [rota] = await readRoutes(await panelExport(page, exportar, join(OUT, 'fachada-v.kmz')))
   const r = analyseRoute(rota.wpml, plano)
   executavel(r)
   check(
-    'V fechado por dentro: fotos seguidas a 0,55 m ou mais',
-    r.minStep3DM >= 0.54,
+    'V fechado por dentro: fotos seguidas a mais de 2 m',
+    r.minStep3DM > 2,
     `passo mínimo ${r.minStep3DM.toFixed(2)} m, ${r.n} waypoints`,
   )
   check('V fechado por dentro: sem erros de página', errors.length === 0, errors.join(' | '))

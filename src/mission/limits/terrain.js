@@ -136,10 +136,13 @@ export const RETURN_MIN_STEP_M = 5
 export const MAX_SEGMENT_M = 5000
 
 /**
- * [m] Distância mínima entre waypoints consecutivos que a DJI aceita (m, em
- * 3D).
+ * [m] Distância mínima, em 3D, entre waypoints consecutivos: a DJI pede mais de 2 m (a
+ * aeronave salta um waypoint mais perto), e 0,1 m de margem.
  */
-export const MIN_WAYPOINT_DIST_M = 0.5
+export const MIN_WAYPOINT_DIST_M = 2.1
+
+/** [m] O que falta à distância mínima por arredondamento não conta. */
+export const WAYPOINT_DIST_EPS_M = 1e-3
 
 /** [m] Troço mais curto não tem taxa de subida. */
 export const CLIMB_MIN_RUN_M = 0.05

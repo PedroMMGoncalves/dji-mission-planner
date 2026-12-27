@@ -46,8 +46,11 @@ const totals = (r, n) => {
 /** O mesmo plano sem saber das bases. */
 const blind = (n) => plan({ ...n, bases: [], blockBase: {} })
 const near = (p, q) => Math.hypot((p[0] - q[0]) * KX, (p[1] - q[1]) * 110950) < 0.05
+// a ponta de uma linha a menos de 2 m da linha seguinte recua ao longo dela (#283), e qual
+// recua depende da ordem: a mesma linha pode ter as pontas até 4,2 m mais para dentro
+const nearEnd = (p, q) => Math.hypot((p[0] - q[0]) * KX, (p[1] - q[1]) * 110950) < 4.2
 const sameLine = (a, b) =>
-  (near(a[0], b[0]) && near(a[1], b[1])) || (near(a[0], b[1]) && near(a[1], b[0]))
+  (nearEnd(a[0], b[0]) && nearEnd(a[1], b[1])) || (nearEnd(a[0], b[1]) && nearEnd(a[1], b[0]))
 
 describe('o sentido de cada bloco (#184)', () => {
   const cases = [

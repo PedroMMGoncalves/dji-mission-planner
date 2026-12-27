@@ -161,7 +161,12 @@ export const PREFLIGHT_ACTIONS = {
   blur: open('flight'),
   'overlap-uncertain': open('flight'),
   'gimbal-range': open('gimbal'),
-  'route-duplicate-waypoint': open('draw'),
+  // o intervalo entre fotos, a sobreposição, a distância à face ou o raio
+  'route-duplicate-waypoint': open('flight'),
+  'route-duplicate-waypoint-corridor': open('flight'),
+  'route-duplicate-waypoint-circular': open('plan'),
+  'route-duplicate-waypoint-face': open('flight'),
+  'route-duplicate-waypoint-orbit': open('flight'),
   'route-climb-rate': open('flight'),
   'route-descent-rate': open('flight'),
   'route-long-segment': why('pede uma confirmação do terreno nesse segmento, não uma mudança'),

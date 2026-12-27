@@ -4,7 +4,7 @@
  * useMemo em App.jsx, onde nenhum teste em Node lhe chegava, e foi aí que
  * um bloco podia arrancar num ponto de ligação em vez de numa linha.
  */
-import { terrainFollowLines } from '../utils/terrain.js'
+import { spacedProfile, terrainFollowLines } from '../utils/terrain.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { flightVia } from './flightDetour.js'
 import { magToleranceM } from './magHeights.js'
@@ -82,8 +82,9 @@ export function regroupTerrainBlocks(res, blocks) {
  * aos vértices que o relevo pede, ordenados pela distância ao longo da
  * faixa. Cada ponto de foto leva a altura interpolada no perfil voado — é
  * onde a aeronave está quando dispara — e a acção vai com o ponto, não com
- * o índice. Um ponto de foto a menos de meio metro de um vértice do relevo
- * funde-se nele. As ligações entre faixas ficam como o seguimento as deu
+ * o índice. Um ponto de foto a menos de meio metro de uma ponta da faixa funde-se
+ * nela; um vértice do relevo perto de mais de um ponto de foto sai, e a altura
+ * passa para ele (spacedProfile). As ligações entre faixas ficam como o seguimento as deu
  * (sem fotos). Devolve um resultado com a forma de terrainFollowLines e
  * `perWaypoint` alinhado com os waypoints novos; sem `perWaypoint` no plano
  * (disparo por distância ou por tempo) devolve `res` tal qual. Só faixas de
@@ -127,17 +128,23 @@ export function mergePhotoWaypoints(res, plan) {
     const dy = (b[1] - a[1]) * M_PER_DEG_LAT
     const len = Math.hypot(dx, dy) || 1
     const along = (p) => ((p[0] - a[0]) * mLon * dx + (p[1] - a[1]) * M_PER_DEG_LAT * dy) / len
-    const tf = linePts.map((p) => ({ p: [p[0], p[1], p[2]], s: along(p), pw: null }))
+    const tf = linePts.map((p, k) => ({
+      p,
+      h: p[2],
+      s: along(p),
+      pw: null,
+      fixed: k === 0 || k === linePts.length - 1,
+    }))
     // altura do perfil voado em s: linear entre os vértices do relevo que o cercam
     const heightAt = (s) => {
-      if (s <= tf[0].s) return tf[0].p[2]
+      if (s <= tf[0].s) return tf[0].h
       for (let k = 1; k < tf.length; k++) {
         if (s <= tf[k].s) {
           const t = (s - tf[k - 1].s) / (tf[k].s - tf[k - 1].s || 1)
-          return Math.round((tf[k - 1].p[2] + (tf[k].p[2] - tf[k - 1].p[2]) * t) * 10) / 10
+          return Math.round((tf[k - 1].h + (tf[k].h - tf[k - 1].h) * t) * 10) / 10
         }
       }
-      return tf[tf.length - 1].p[2]
+      return tf[tf.length - 1].h
     }
     const merged = [...tf]
     planPts.forEach((p, k) => {
@@ -145,16 +152,16 @@ export function mergePhotoWaypoints(res, plan) {
       // calibrar o IMU da L3 (#156): só nas linhas de um troço só
       if (planPw[k]?.pointCloud === 'calibrate' && tf.length > 2) return
       const s = along(p)
-      const near = merged.find((m) => Math.abs(m.s - s) < MERGE_VERTEX_M)
+      const near = merged.find((m) => m.fixed && Math.abs(m.s - s) < MERGE_VERTEX_M)
       if (near) {
         if (planPw[k]) near.pw = planPw[k]
-      } else merged.push({ p: [p[0], p[1], heightAt(s)], s, pw: planPw[k] })
+      } else merged.push({ p, h: heightAt(s), s, pw: planPw[k], fixed: true })
     })
     merged.sort((u, v) => u.s - v.s)
     const lineStart = waypoints.length
-    for (const m of merged) {
+    for (const m of spacedProfile(merged)) {
       if (m.pw) perWaypoint[waypoints.length] = m.pw
-      waypoints.push(m.p)
+      waypoints.push([m.p[0], m.p[1], m.h])
     }
     perLine.push(waypoints.length - start)
     vertexIndex.push([lineStart, waypoints.length - 1])

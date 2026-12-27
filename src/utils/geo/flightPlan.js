@@ -2,8 +2,9 @@
 import * as turf from '@turf/turf'
 import { shortDistM } from './distance.js'
 import { generateFlightLines, routePlan } from './flightLines.js'
-import { turnCostS } from './flightTime.js'
+import { routeLengthM, turnCostS } from './flightTime.js'
 import { insidePart, linksOutsideM, MIN_INSIDE_GAIN_M, nearArea } from './insideLinks.js'
+import { separatePlan } from './separate.js'
 import { insideTester, ringToPolygon } from './polygon.js'
 import { otherRoutes, sweepArea } from './sweep.js'
 import { concatPerWaypoint } from './waypoints.js'
@@ -82,8 +83,7 @@ function closerEnd(prev, part) {
   if (!end || !first || !last) return part
   const dFirst = turf.distance(end, first, { units: 'meters' })
   const dLast = turf.distance(end, last, { units: 'meters' })
-  // (nunca a que começa no próprio ponto: dois waypoints a menos de 0,5 m são
-  // recusados)
+  // (nunca a que começa no próprio ponto)
   const near = (d) => (d < SAME_POINT_M ? Infinity : d)
   return near(dLast) < near(dFirst) - 1e-6 ? reversePart(part) : part
 }
@@ -201,18 +201,27 @@ function joinGrids(parts, options) {
   }
   const sum = (f) => parts.reduce((acc, p) => acc + (f(p.stats) ?? 0), 0)
   const nadir = parts.length === 3
-  return {
-    area: parts[0].area,
+  // uma grelha pode começar ao lado de onde a anterior acaba
+  const joined = {
     lines: parts.flatMap((p) => p.lines),
     waypoints: parts.flatMap((p) => p.waypoints),
     ...concatPerWaypoint(parts),
+  }
+  const flown = separatePlan(joined)
+  const lengthOf = (lines) => lines.reduce((m, l) => m + shortDistM(l[0], l[l.length - 1]), 0)
+  const same = flown === joined
+  const moreM = same ? 0 : routeLengthM(flown.waypoints) - routeLengthM(joined.waypoints)
+  const moreLineM = same ? 0 : lengthOf(flown.lines) - lengthOf(joined.lines)
+  return {
+    area: parts[0].area,
+    ...flown,
     nadirStartLine: nadir ? parts[0].stats.lineCount + parts[1].stats.lineCount : null,
     nadirStartWaypoint: nadir ? parts[0].stats.waypointCount + parts[1].stats.waypointCount : null,
     stats: {
       lineCount: sum((s) => s.lineCount),
       waypointCount: sum((s) => s.waypointCount),
-      totalLineLengthM: sum((s) => s.totalLineLengthM),
-      pathLengthM: sum((s) => s.pathLengthM) + linkM,
+      totalLineLengthM: sum((s) => s.totalLineLengthM) + moreLineM,
+      pathLengthM: sum((s) => s.pathLengthM) + linkM + moreM,
       photoCount: parts.some((p) => p.stats.photoCount != null) ? sum((s) => s.photoCount) : null,
       photoCountArea: parts.some((p) => p.stats.photoCountArea != null)
         ? sum((s) => s.photoCountArea)
@@ -221,7 +230,7 @@ function joinGrids(parts, options) {
       // à seguinte é mais uma, que o KMZ já contava sobre a rota inteira e a
       // lista de voos não (#120)
       flightTimeS: parts.every((p) => p.stats.flightTimeS != null)
-        ? sum((s) => s.flightTimeS) + linkM / v + (parts.length - 1) * turnCostS(v)
+        ? sum((s) => s.flightTimeS) + (linkM + moreM) / v + (parts.length - 1) * turnCostS(v)
         : null,
       areaHa: parts[0].stats.areaHa,
       bufferedAreaHa: parts[0].stats.bufferedAreaHa,
@@ -281,7 +290,7 @@ export function flightPlanWays(ring, options, area = null) {
     ways = ways.flatMap(({ parts, linkM }) =>
       grid
         .map((p) => ({ p, m: link(parts[parts.length - 1], p) }))
-        // (dois waypoints a menos de 0,5 m são recusados)
+        // (a menos de SAME_POINT_M são o mesmo ponto)
         .filter(({ m }) => m >= SAME_POINT_M)
         .map(({ p, m }) => ({ parts: [...parts, p], linkM: linkM + m })),
     )

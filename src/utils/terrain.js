@@ -41,6 +41,7 @@ import {
   MAX_PROFILE_POINTS,
   CORRIDOR_HALF_WIDTH_M,
   MIN_SAFE_REL_M,
+  MIN_WAYPOINT_DIST_M,
   SLOPE_GRID,
   SLOPE_MIN_POINTS,
 } from '../mission/limits/terrain.js'
@@ -570,6 +571,39 @@ export function simplifyProfile(points, toleranceM) {
  * 5) Terrain follow sobre as linhas de voo
  * ------------------------------------------------------------------ */
 
+/**
+ * Um perfil sem pontos a menos de MIN_WAYPOINT_DIST_M uns dos outros, que a aeronave
+ * saltava. Só saem os que o relevo pediu: os `fixed` (pontas, dobras, fotografias) ficam
+ * sempre, no seu sítio. Dos outros ficam os mais altos, e os vizinhos de um que sai sobem
+ * o que faltar para a rota não passar em lado nenhum abaixo do perfil que lá estava.
+ * @template {{s: number, h: number, fixed?: boolean}} T
+ * @param {T[]} nodes por ordem de `s` (m ao longo do troço), com a altura `h`
+ * @returns {T[]} os próprios nós, com `h` mudado nos que subiram
+ */
+export function spacedProfile(nodes) {
+  const kept = new Set(nodes.filter((n) => n.fixed))
+  const crowded = (n) => {
+    for (const k of kept) if (Math.abs(k.s - n.s) < MIN_WAYPOINT_DIST_M) return true
+    return false
+  }
+  const free = nodes.filter((n) => !n.fixed).sort((a, b) => b.h - a.h)
+  for (const n of free) if (!crowded(n)) kept.add(n)
+  if (kept.size === nodes.length) return nodes
+  const out = nodes.filter((n) => kept.has(n))
+  for (const n of nodes) {
+    if (kept.has(n)) continue
+    const j = out.findIndex((k) => k.s >= n.s)
+    const [a, b] = [out[j - 1], out[j]]
+    if (!a || !b) continue
+    const t = (n.s - a.s) / (b.s - a.s || 1)
+    const lacks = n.h - (a.h + (b.h - a.h) * t)
+    if (!(lacks > 1e-9)) continue
+    const [up, share] = t < 0.5 ? [a, 1 - t] : [b, t]
+    up.h = Math.ceil((up.h + lacks / share) * 10 - 1e-6) / 10
+  }
+  return out
+}
+
 /** Comprimento aproximado de um segmento curto (metros por grau locais). */
 function segmentLengthM(a, b) {
   const midLat = (a[1] + b[1]) / 2
@@ -712,7 +746,7 @@ export function terrainFollowLines(
   let cappedCount = 0
 
   // Perfil de um troço recto a→b: densifica, amostra o relevo, simplifica e
-  // devolve os waypoints retidos [lon, lat, alturaRel], extremos incluídos.
+  // devolve os pontos retidos (spacedProfile), extremos incluídos.
   const profileWaypoints = (a, b) => {
     // 1) Densificação a cada `step` metros
     const lenM = segmentLengthM(a, b)
@@ -786,9 +820,22 @@ export function terrainFollowLines(
     for (const idx of simplifyProfile(profile, tol)) {
       const rel = Math.round((height + (profile[idx].value - ref)) * 10) / 10
       if (rel < minRel) minRel = rel
-      out.push([coords[idx][0], coords[idx][1], rel])
+      const fixed = idx === 0 || idx === nSteps
+      out.push({ s: profile[idx].distM, h: rel, fixed, at: coords[idx] })
     }
     return out
+  }
+
+  /**
+   * Junta um troço ao que vem antes: o ponto comum tem a altura que já tinha, e o fim a
+   * de `endH`, se a derem. Só sobem se for preciso, por um ponto que saia ao lado.
+   */
+  const addLeg = (to, leg, endH = null) => {
+    if (to.length) leg[0].h = to[to.length - 1][2]
+    if (endH != null) leg[leg.length - 1].h = endH
+    const points = spacedProfile(/** @type {any[]} */ (leg)).map(({ at, h }) => [at[0], at[1], h])
+    if (to.length) to[to.length - 1][2] = points.shift()[2]
+    to.push(...points)
   }
 
   const validPt = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])
@@ -818,32 +865,35 @@ export function terrainFollowLines(
     //    a linha a que conduzem, para `perLine` continuar a somar tudo, e
     //    ficam à parte em `perLink` para quem exporta por blocos os deitar
     //    fora: cada bloco arranca da base, não do fim do bloco anterior.
-    let linkCount = 0
+    /** @type {any[]} */
+    const linkLegs = []
     if (prevEnd) {
       // com contorno, a ligação é uma polilinha: cada troço é perfilado e os
       // pontos do contorno ficam todos, que são eles que a afastam da zona
       const via = typeof linkVia === 'function' ? (linkVia(prevEnd, a) ?? []) : []
       const pts = [prevEnd, ...via, a]
-      const link = []
-      for (let j = 0; j + 1 < pts.length; j++) {
-        const part = profileWaypoints(pts[j], pts[j + 1])
-        link.push(...(j === 0 ? part : part.slice(1)))
-      }
-      const inner = link.slice(1, -1)
-      waypoints.push(...inner)
-      linkCount = inner.length
+      for (let j = 0; j + 1 < pts.length; j++) linkLegs.push(profileWaypoints(pts[j], pts[j + 1]))
     }
 
     // troço a troço; o vértice partilhado por dois troços entra uma só vez
-    const idx = [waypoints.length]
-    let keptCount = 0
+    const line = []
+    const ends = [0]
     for (let j = 0; j + 1 < seg.length; j++) {
-      const part = profileWaypoints(seg[j], seg[j + 1])
-      const add = j === 0 ? part : part.slice(1)
-      waypoints.push(...add)
-      keptCount += add.length
-      idx.push(waypoints.length - 1)
+      addLeg(line, profileWaypoints(seg[j], seg[j + 1]))
+      ends.push(line.length - 1)
     }
+    // a ligação acaba à altura a que a linha começa
+    let linkCount = 0
+    if (linkLegs.length) {
+      const link = [waypoints.pop()]
+      linkLegs.forEach((leg, j) => addLeg(link, leg, j === linkLegs.length - 1 ? line[0][2] : null))
+      line[0][2] = link.pop()[2]
+      linkCount = link.length - 1
+      waypoints.push(...link)
+    }
+    const keptCount = line.length
+    const idx = ends.map((k) => waypoints.length + k)
+    waypoints.push(...line)
     vertexIndex.push(idx)
     perLine.push(linkCount + keptCount)
     perLink.push(linkCount)

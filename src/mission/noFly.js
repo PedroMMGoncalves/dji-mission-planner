@@ -17,23 +17,32 @@
  */
 import * as turf from '@turf/turf'
 import { ringToPolygon } from '../utils/geo.js'
+import { farApart } from '../utils/geo/separate.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import {
   NO_FLY_DEFAULT_MARGIN_M,
   NO_FLY_MARGIN_LIMITS_M,
   OUTER_K,
-  TRANSIT_GAP_M,
   INNER_K,
   NO_FLY_NEAR_FRAC,
   NO_FLY_WITHIN_M,
   NO_FLY_JOIN_K,
 } from './limits/controlLines.js'
+import { MIN_WAYPOINT_DIST_M } from './limits/terrain.js'
 
 export { NO_FLY_DEFAULT_MARGIN_M } from './limits/controlLines.js'
 
+/**
+ * A que distância de uma zona passam os extremos das linhas e o contorno (m): OUTER_K
+ * margens, e nunca menos de meia distância entre waypoints para lá da margem. É o que
+ * uma linha pode entrar neste anel ao crescer, ou ao juntar dois pedaços, para não ter
+ * waypoints perto de mais; com margens de 3,5 m para cima os 30 % já o cobrem.
+ */
+const contourM = (marginM) => Math.max(OUTER_K * marginM, marginM + MIN_WAYPOINT_DIST_M / 2)
+
 /** Largura da faixa que fica por levantar à volta de uma zona a não sobrevoar (m). */
 export const noFlyStripM = (marginM, overshootM = 0) =>
-  OUTER_K * marginM + Math.max(0, overshootM || 0)
+  contourM(marginM) + Math.max(0, overshootM || 0)
 
 /** A margem em uso: a escrita, entre 1 e 500 m, ou a de omissão. */
 export function noFlyMarginM(split) {
@@ -227,7 +236,7 @@ export function noFlyZones(holes, indices, marginM) {
     const ring = holes?.[i]
     if (!Array.isArray(ring) || ring.length < 3) continue
     const inner = grown(ring, INNER_K * marginM) ?? ring
-    const outer = grown(ring, OUTER_K * marginM) ?? ring
+    const outer = grown(ring, contourM(marginM)) ?? ring
     out.push({
       index: i,
       ring,
@@ -249,7 +258,9 @@ export function noFlyZones(holes, indices, marginM) {
  * comprido; se os dois saem, fica o mais curto.
  *
  * Com `marginM`, um contorno que não respeite a margem (entre duas casas próximas ia de
- * uma para a outra) dá lugar ao das zonas juntas, se esse a respeitar.
+ * uma para a outra) dá lugar ao das zonas juntas, se esse a respeitar. E um com
+ * waypoints mais perto do que a DJI aceita (um canto ao lado da ponta de uma linha)
+ * perde os que não fazem falta à margem; se não chega, segue o anel mais fora.
  * @param {ReturnType<typeof noFlyZones>} zones
  * @param {number} [marginM]
  * @returns {((p: number[], q: number[], within?: number[][]|null) => number[][])|null}
@@ -258,14 +269,34 @@ export function detourFor(zones, marginM = 0) {
   if (!zones?.length) return null
   if (marginM > 0) {
     const own = detourFor(zones)
+    const wider = () => {
+      const roomy = [1, 2].map((times) => roomyZones(zones, marginM, times))
+      return roomy
+        .flatMap((z) => [z, joinedZones(z, marginM)])
+        .filter(Boolean)
+        .map((z) => steppedVia(detourFor(z), z))
+    }
     const joined = joinedZones(zones, marginM)
     const all = joined && detourFor(joined)
-    if (!all) return own
-    return (p, q, within = null) => {
+    let outside = null
+    const usual = (p, q, within) => {
       const path = own(p, q, within)
-      if (pathClear([p, ...path, q], zones)) return path
+      if (!all || pathClear([p, ...path, q], zones)) return path
       const whole = steppedVia(all, joined)(p, q, within)
       return endsClear([p, ...whole, q], zones) ? whole : path
+    }
+    return (p, q, within = null) => {
+      const path = usual(p, q, within)
+      if (!path.length || allApart([p, ...path, q])) return path
+      const fewer = spaced(p, path, q, zones)
+      if (allApart([p, ...fewer, q])) return fewer
+      outside ??= wider()
+      for (const via of outside) {
+        const far = spaced(p, via(p, q, within), q, zones)
+        const flown = [p, ...far, q]
+        if (allApart(flown) && endsClear(flown, zones)) return far
+      }
+      return path
     }
   }
   const kx = metersPerDegLon(zones[0].ring[0][1])
@@ -358,13 +389,15 @@ export const pathClear = (points, zones) =>
   )
 
 /**
- * As zonas com o anel do contorno TRANSIT_GAP_M mais fora: as linhas acabam no de 1,3
- * margens, e um canto dele fica às vezes perto de mais da ponta de uma.
+ * As zonas com o anel do contorno MIN_WAYPOINT_DIST_M mais fora: as linhas acabam no de 1,3
+ * margens, e um canto dele fica às vezes perto de mais da ponta de uma. Uma ponta já fora
+ * desse anel pode ainda ficar perto do novo canto, e pede o dobro (`times`).
  * @param {ReturnType<typeof noFlyZones>} zones
  * @param {number} marginM
+ * @param {number} [times]
  */
-export function roomyZones(zones, marginM) {
-  const outerM = OUTER_K * marginM + TRANSIT_GAP_M
+export function roomyZones(zones, marginM, times = 1) {
+  const outerM = contourM(marginM) + times * MIN_WAYPOINT_DIST_M
   return zones.map((z) => ({ ...z, outer: grown(z.ring, outerM) ?? z.outer }))
 }
 
@@ -375,7 +408,7 @@ export const insideMargin = (p, zones) => zones.some((z) => pointInRing(p, z.inn
  * O ponto do anel do contorno mais perto de `p`, quando `p` está dentro do anel que o
  * caminho não pode cruzar: a ponta de uma linha fica às vezes entre a margem e esse
  * anel, 5 % mais largo. A direito para fora só se afasta da zona, e vai pelo menos a
- * `TRANSIT_GAP_M`. Senão, null.
+ * `MIN_WAYPOINT_DIST_M`. Senão, null.
  */
 function stepOut(p, zones) {
   const z = zones.find((x) => pointInRing(p, x.inner))
@@ -394,7 +427,7 @@ function stepOut(p, zones) {
       best = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
     }
   })
-  const k = Math.max(1, TRANSIT_GAP_M / bestM)
+  const k = Math.max(1, MIN_WAYPOINT_DIST_M / bestM)
   return [p[0] + k * (best[0] - p[0]), p[1] + k * (best[1] - p[1])]
 }
 
@@ -422,6 +455,26 @@ export function endsClear(points, zones) {
   const from = insideMargin(points[0], zones) ? 1 : 0
   const to = insideMargin(points[points.length - 1], zones) ? -1 : undefined
   return pathClear(points.slice(from, to), zones)
+}
+
+/** Os pontos seguidos de um caminho têm a distância que a DJI pede (farApart). */
+export const allApart = (path) => path.every((p, i) => i === 0 || farApart(path[i - 1], p))
+
+/**
+ * Os pontos de um caminho sem os que ficam perto de mais do anterior ou do fim. Um que
+ * faça falta para respeitar as zonas fica.
+ * @param {number[]} from
+ * @param {number[][]} points
+ * @param {number[]} to
+ * @param {ReturnType<typeof noFlyZones>} zones
+ */
+export function spaced(from, points, to, zones) {
+  const out = []
+  points.forEach((p, i) => {
+    const close = !farApart(out[out.length - 1] ?? from, p) || !farApart(p, to)
+    if (!close || !endsClear([from, ...out, ...points.slice(i + 1), to], zones)) out.push(p)
+  })
+  return out
 }
 
 /**

@@ -19,6 +19,8 @@ import {
   CORRIDOR_BAND_FRAC,
   CORRIDOR_STEP_M,
 } from '../mission/limits/modes.js'
+import { MIN_WAYPOINT_DIST_M } from '../mission/limits/terrain.js'
+import { stepsFor } from './geo/separate.js'
 
 export { MAX_PASSES } from '../mission/limits/modes.js'
 
@@ -422,12 +424,27 @@ export function simplifyPolyline(pts, toleranceM) {
   return pts.filter((_, i) => keep[i])
 }
 
+/**
+ * Uma passagem sem vértices a menos de MIN_WAYPOINT_DIST_M do anterior ou do fim, que a
+ * aeronave saltava: os de um arco apertado, ou duas fotografias de um lado e do outro
+ * de um canto. As pontas ficam.
+ * @param {number[][]} pts em metros
+ */
+export function apartVertices(pts) {
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < MIN_WAYPOINT_DIST_M
+  const end = pts[pts.length - 1]
+  const out = [pts[0]]
+  for (const p of pts.slice(1, -1)) if (!near(out[out.length - 1], p) && !near(p, end)) out.push(p)
+  out.push(end)
+  return out
+}
+
 /** Reamostra por comprimento de arco a passos iguais ≤ `interval`. */
 export function sampleByArcLength(pts, interval) {
   const step = Number(interval)
   if (!(step > 0) || pts.length < 2) return pts.slice()
   const total = polylineLength(pts)
-  const n = Math.max(1, Math.ceil(total / step))
+  const n = stepsFor(total, step)
   const target = total / n
   const out = [pts[0]]
   let carried = 0
@@ -598,7 +615,9 @@ export function generateCorridorPlan(centreline, options) {
     const shaped = perWaypointPhotos
       ? sampleByArcLength(run, photoIntervalM)
       : simplifyPolyline(run, simplifyM)
-    const ll = shaped.map(toLL)
+    // um intervalo de fotografias mais curto fica como se pediu: di-lo o preflight
+    const tooFine = perWaypointPhotos && photoIntervalM < MIN_WAYPOINT_DIST_M
+    const ll = (tooFine ? shaped : apartVertices(shaped)).map(toLL)
     lines.push(ll)
     const start = waypoints.length
     for (const p of ll) {

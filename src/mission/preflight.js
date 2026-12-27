@@ -561,9 +561,18 @@ function terrainRouteItems(c) {
   return [item('block', 'terrain-missing')]
 }
 
+/** O que fazer a dois waypoints perto de mais, por modo; a área não passa `mode`. */
+const DUPLICATE_CODES = {
+  corridor: 'route-duplicate-waypoint-corridor',
+  circular: 'route-duplicate-waypoint-circular',
+  face: 'route-duplicate-waypoint-face',
+  orbit: 'route-duplicate-waypoint-orbit',
+}
+
 /**
  * Rota exportada, segmento a segmento (routeChecks), em todos os modos:
- * waypoints a menos de 0,5 m (bloqueio — a DJI recusa-os), taxa de subida
+ * waypoints a menos de 2 m (bloqueio — a aeronave salta-os, e o ficheiro não faz o
+ * planeado; o que se muda depende do modo), taxa de subida
  * acima da aeronave e troços acima de 5 km (avisos).
  */
 function routeItems(c) {
@@ -575,7 +584,7 @@ function routeItems(c) {
   if (c.route) {
     if (c.route.duplicates.length > 0)
       out.push(
-        item('block', 'route-duplicate-waypoint', {
+        item('block', DUPLICATE_CODES[c.mode] ?? 'route-duplicate-waypoint', {
           n: c.route.duplicates.length,
           ...whereAt(c, c.route.duplicates[0]),
         }),
@@ -961,7 +970,7 @@ export function preflightArea(c) {
  * `basePoint` e `baseDistance` (verificações da base e da cota assumida).
  * A fachada passa `faceClearance` ({ok, passes, minClearanceM}, checkFaceClearance)
  * e `faceDsmLoaded`; o corredor `corridorDropped` (passagens sem cobertura). A
- * face e a órbita passam `mode`, para as mensagens que mudam com ele.
+ * modo vai em `mode`, para as mensagens que mudam com ele.
  * @param {any} c
  */
 export function preflightPlan(c) {

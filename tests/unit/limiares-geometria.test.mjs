@@ -148,11 +148,11 @@ describe('linhas em falta entre as da grelha (missingRows, em metros)', () => {
 })
 
 describe('ligações e tempos', () => {
-  test('SAME_POINT_M: um troço que começa a menos de 0,5 m do fim do anterior muda de ponta', () => {
+  test('MIN_WAYPOINT_DIST_M: um troço que começa a menos de 2,1 m do fim do anterior anda para dentro', () => {
     const troco = [em(0, 0), em(0, 200)]
-    expect(startAwayFrom(em(0.51, 0), troco, 0)).toBe(troco)
-    const mudou = startAwayFrom(em(0.49, 0), troco, 0)
-    expect(paraM(mudou[0])[1]).toBeCloseTo(1, 3)
+    expect(startAwayFrom(em(2.11, 0), troco, 0)).toBe(troco)
+    const mudou = startAwayFrom(em(1, 0), troco, 0)
+    expect(paraM(mudou[0])[1]).toBeCloseTo(Math.sqrt(2.1 ** 2 - 1), 3)
   })
   test('LINK_STEP_M: a ligação amostra-se de 5 em 5 metros', () => {
     // uma ligação de 20 m para norte, com uma falha entre `a` e `b`

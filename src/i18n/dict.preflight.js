@@ -242,8 +242,24 @@ export default {
     en: 'At this speed the motion blur at 1/500 s is {px} px ({cm} cm): use a shorter exposure or reduce speed.',
   },
   'preflight.route-duplicate-waypoint': {
-    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 0,5 m (o primeiro no voo {flight}, em {lat}, {lon}), o mínimo do SDK da DJI entre waypoints: afaste ou retire um dos pontos.',
-    en: 'The route has {n} pair(s) of consecutive waypoints closer than 0.5 m (the first on flight {flight}, at {lat}, {lon}), the DJI SDK minimum between waypoints: move or remove one of the points.',
+    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o intervalo entre fotos ou o espaçamento entre linhas, ou dispare por distância em vez de foto por waypoint.',
+    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the photo interval or the line spacing, or trigger by distance instead of a photo per waypoint.',
+  },
+  'preflight.route-duplicate-waypoint-corridor': {
+    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o intervalo entre fotos ou dispare por distância em vez de foto por waypoint; se for no eixo, afaste ou retire um dos vértices.',
+    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the photo interval or trigger by distance instead of a photo per waypoint; if it is on the axis, move or remove one of the vertices.',
+  },
+  'preflight.route-duplicate-waypoint-circular': {
+    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o raio ou baixe a sobreposição ao longo do círculo ou entre círculos.',
+    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the radius or lower the overlap along the circle or between circles.',
+  },
+  'preflight.route-duplicate-waypoint-face': {
+    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Baixe a sobreposição ou aumente a distância à face.',
+    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Lower the overlap or increase the distance to the face.',
+  },
+  'preflight.route-duplicate-waypoint-orbit': {
+    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o raio ou baixe a sobreposição entre fotos, ou grave em vídeo.',
+    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the radius or lower the overlap between photos, or record video.',
   },
   'preflight.route-climb-rate': {
     pt: 'Subida de {rate} m/s exigida no voo {flight}, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de subida da aeronave): a rota vai atrasar-se ou o Pilot 2 vai suavizá-la. Reduza a velocidade ou a tolerância do seguimento de terreno.',

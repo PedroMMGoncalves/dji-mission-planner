@@ -5,8 +5,8 @@
  */
 
 /**
- * [m] Dois waypoints seguidos mais próximos do que isto são um repetido, e o
- * preflight bloqueia a exportação (MIN_WAYPOINT_DIST_M).
+ * [m] Dois pontos mais próximos do que isto são o mesmo sítio: a ponta mais perto e o
+ * desenho das rotas. A distância entre waypoints é outra, MIN_WAYPOINT_DIST_M.
  */
 export const SAME_POINT_M = 0.5
 
