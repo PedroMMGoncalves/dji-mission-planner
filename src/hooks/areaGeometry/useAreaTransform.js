@@ -119,7 +119,9 @@ export function useSideAlign({
   )
   const sides = useMemo(() => (ring ?? []).map((_, i) => areaSide(ring, i)), [ring])
   const ofVertex = selectedVertex?.zone === null ? (sides[selectedVertex.index] ?? null) : null
-  const at = picked ? sides[picked.index] : null
+  // um vértice escolhido, também de uma zona, larga o lado: no mapa há uma escolha só
+  if (picked && selectedVertex) setPicked(null)
+  const at = picked && !selectedVertex ? sides[picked.index] : null
   const chosen = at && same(at.a, picked.a) && same(at.b, picked.b) ? at : null
 
   /** @param {number|null} index */
@@ -158,7 +160,7 @@ export function useSideAlign({
     sides,
     side,
     // escolhido por si (a barra do mapa), e não por haver um vértice seleccionado
-    picked: ofVertex ? null : chosen,
+    picked: chosen,
     pickSide,
     alignLines,
     isAligned,

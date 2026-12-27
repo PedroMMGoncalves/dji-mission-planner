@@ -249,3 +249,153 @@ scenario('area-inteira-alinhar-com-um-lado', async () => {
   await page.close()
   return { page }
 })
+
+// Um vértice, um lado, as pegas e a régua no mesmo mapa: uma escolha de cada vez, no
+// mesmo sítio, e cada tecla com um só dono.
+scenario('area-inteira-uma-escolha-de-cada-vez', async () => {
+  const { page, errors } = await openMission({ area: comZonas(), dem: false })
+  const caixa = page.getByTestId('vertex-box')
+  const barra = page.getByTestId('side-bar')
+  const quantas = async () => [await caixa.count(), await barra.count()]
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  // o lado oeste, que a caixa em baixo ao centro não tapa; fora do meio, onde está a
+  // pega do ponto intermédio
+  const lado = () => clickMap(page, 200, 1500)
+  await lado()
+  const comLado = await quantas()
+  await page.locator('.zone-vertex-handle.zone-of-1').first().click()
+  const comVertice = await quantas()
+  await lado()
+  const outra = await quantas()
+  await page.locator('.vertex-handle').nth(1).click()
+  const daArea = await quantas()
+  check(
+    'uma escolha: o lado e o vértice trocam de lugar, e nunca estão os dois',
+    igual(
+      [comLado, comVertice, outra, daArea],
+      [
+        [0, 1],
+        [1, 0],
+        [0, 1],
+        [1, 0],
+      ],
+    ),
+    JSON.stringify([comLado, comVertice, outra, daArea]),
+  )
+
+  // um clique longe de tudo larga o que está escolhido, vértice ou lado
+  await clickMap(page, 1200, 500)
+  const semVertice = await quantas()
+  await lado()
+  await clickMap(page, 1200, 500)
+  const semLado = await quantas()
+  check(
+    'uma escolha: um clique no mapa, longe dos lados, larga o vértice e larga o lado',
+    igual(
+      [semVertice, semLado],
+      [
+        [0, 0],
+        [0, 0],
+      ],
+    ),
+    JSON.stringify([semVertice, semLado]),
+  )
+
+  await page.locator('.vertex-handle').nth(1).click()
+  const comprimento = page.getByTestId('vertex-length')
+  await comprimento.fill('2000')
+  const a = await gravado(page)
+  await comprimento.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Enter')
+  const b = await gravado(page)
+  check(
+    'teclas: no campo da caixa são dele, e o Enter move só esse vértice',
+    b.ring.length === 4 &&
+      igual(
+        b.ring.map((p, i) => igual(p, a.ring[i])),
+        [true, false, true, true],
+      ) &&
+      igual(a.holes, b.holes),
+    `${b.ring.length} vértices`,
+  )
+  await undo(page)
+
+  // com um vértice escolhido e o foco na pega: o Delete não apaga, o Esc larga o
+  // vértice, e as setas movem a área toda
+  await page.locator('.vertex-handle').nth(1).click()
+  const pega = page.locator('.anchor-handle')
+  await pega.focus()
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Enter')
+  const c = await gravado(page)
+  const aberta = await caixa.count()
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(250)
+  const largada = await caixa.count()
+  await page.locator('.vertex-handle').nth(1).click()
+  await pega.focus()
+  await page.keyboard.press('Shift+ArrowUp')
+  const d = await gravado(page)
+  check(
+    'teclas: na pega, o Delete não apaga o vértice, o Esc larga-o e as setas movem tudo',
+    igual(c.ring, a.ring) &&
+      aberta === 1 &&
+      largada === 0 &&
+      [...d.ring, ...d.holes.flat()].every(
+        (p, i) => Math.abs(p[1] - [...a.ring, ...a.holes.flat()][i][1] - 10) < 0.1,
+      ),
+    `${c.ring.length} vértices, caixa ${aberta} e ${largada}`,
+  )
+  await undo(page)
+
+  // o Esc com o foco num botão da barra do lado
+  await lado()
+  await barra.getByRole('button').first().focus()
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(250)
+  check('teclas: o Esc na barra do lado larga-o', igual(await quantas(), [0, 0]))
+
+  // a régua mede por cima da pega, sem a arrastar, e a barra do lado dá-lhe o lugar
+  await lado()
+  await page
+    .getByTestId('map-draw-tools')
+    .getByRole('button', { name: /^Régua/ })
+    .click()
+  const naRegua = await quantas()
+  const centro = await pega.boundingBox()
+  await page.mouse.click(centro.x + 13, centro.y + 13)
+  await page.waitForTimeout(400)
+  await clickMap(page, 2000, 500)
+  const medida = await page.getByTestId('ruler-status').innerText()
+  const e = await gravado(page)
+  check(
+    'régua: um clique na pega é um ponto da medida, e a área não se mexe',
+    igual(naRegua, [0, 0]) &&
+      /^\d+[.,]\d m/.test(medida) &&
+      (await page.locator('.rotate-handle').count()) === 0 &&
+      igual(e.ring, a.ring),
+    medida,
+  )
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+
+  // «Por coordenadas…» numa zona, com a área e as pegas dela no mapa
+  await page
+    .getByTestId('map-draw-tools')
+    .getByRole('button', { name: 'Desenhar zona', exact: true })
+    .click()
+  await page.getByTestId('zone-shape').getByRole('button', { name: 'Polígono' }).click()
+  const inicio = page.getByTestId('draw-start')
+  await inicio.getByRole('button', { name: 'Por coordenadas…' }).click()
+  check(
+    'por coordenadas: os campos abrem, sem as pegas nem a barra do lado por cima',
+    (await inicio.locator('input').count()) >= 2 &&
+      igual(await quantas(), [0, 0]) &&
+      (await page.locator('.area-handle').count()) === 0,
+  )
+  check('uma escolha: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})

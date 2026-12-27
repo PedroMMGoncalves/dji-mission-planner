@@ -19,7 +19,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   nele no mapa; com um vértice seleccionado, é o que se lhe segue.
 - **«Importar zonas», no cartão 2, acrescenta os polígonos de um ficheiro a uma área que já
   existe**, sem a substituir. Os que saem da área cortam-se por ela, os de fora não entram, os
-  que tocam noutra zona são recusados, e o aviso conta-os. Entram «não levantar»; «Marcar
+  que se sobrepõem a outra zona são recusados, os que só encostam recuam meio metro, e o aviso
+  conta-os. Entram «não levantar»; «Marcar
   como não sobrevoar» é uma escolha feita em cada ficheiro.
 
 ### Corrigido (pegas dos vértices fora do sítio, #274)

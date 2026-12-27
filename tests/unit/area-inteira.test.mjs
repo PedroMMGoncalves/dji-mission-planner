@@ -271,6 +271,12 @@ describe('na sessao', () => {
     expect(align().side).toBeNull()
     await s.act(() => align().pickSide(3))
     expect([s.geom.zones.selectedVertex, align().picked.index]).toEqual([null, 3])
+    // e ao contrario: um vertice de uma zona larga o lado, que nao volta depois dele
+    await s.act(() => s.geom.zones.selectVertex({ zone: 0, index: 1 }))
+    expect([align().side, align().picked]).toEqual([null, null])
+    await s.act(() => s.geom.zones.selectVertex(null))
+    expect(align().picked).toBeNull()
+    await s.act(() => align().pickSide(3))
     await s.act(() => s.geom.rotateArea(10))
     expect(align().side).toBeNull()
   })

@@ -10,7 +10,7 @@ import * as turf from '@turf/turf'
 import { ringToPolygon } from '../utils/geo.js'
 import { simplifyRingIfNeeded } from '../utils/importArea.js'
 import { finishDraft } from './draft.js'
-import { distanceM, fitZone } from './zones.js'
+import { distanceM, drawInside, fitZone } from './zones.js'
 
 /**
  * Um contorno com vértices a mais, simplificado e alargado do que a simplificação
@@ -46,6 +46,7 @@ const COUNTED = { outside: 'outside', overlap: 'overlap', covers: 'covers' }
  * @typedef {object} ZoneImport
  * @property {number[][][]} rings as zonas a acrescentar, pela ordem
  * @property {number} clipped polígonos cortados pelo contorno da área
+ * @property {number} inset com vértices encostados ao contorno ou a outra zona, que recuaram
  * @property {number} filled com um buraco dentro: a zona fica inteira, sem ele
  * @property {number} outside todos fora da área
  * @property {number} overlap recusados por tocarem noutra zona
@@ -62,7 +63,16 @@ const COUNTED = { outside: 'outside', overlap: 'overlap', covers: 'covers' }
  */
 export function importZones(parts, { ring, cells = null, holes }) {
   /** @type {ZoneImport} */
-  const out = { rings: [], clipped: 0, filled: 0, outside: 0, overlap: 0, covers: 0, bad: 0 }
+  const out = {
+    rings: [],
+    clipped: 0,
+    inset: 0,
+    filled: 0,
+    outside: 0,
+    overlap: 0,
+    covers: 0,
+    bad: 0,
+  }
   const areaBoxes = [ring, ...(cells ?? [])].map(boxOf)
   const taken = holes.map((h, i) => ({ n: i + 1, ring: h, box: boxOf(h) }))
   for (const part of parts) {
@@ -78,7 +88,9 @@ export function importZones(parts, { ring, cells = null, holes }) {
     }
     const drawn = coveringRing(clean)
     const others = taken.filter((o) => meet(o.box, box))
-    const made = fitZone(drawn, { ring, cells, others })
+    // os vértices encostados ao contorno ou a outra zona recuam, como num polígono desenhado
+    const inside = drawInside(drawn, { ring, cells, others })
+    const made = fitZone(inside.ring, { ring, cells, others })
     if ('error' in made) {
       out[COUNTED[made.error.code] ?? 'bad'] += 1
       continue
@@ -88,6 +100,7 @@ export function importZones(parts, { ring, cells = null, holes }) {
       taken.push({ n: taken.length + 1, ring: r, box: boxOf(r) })
     }
     if (made.clipped) out.clipped += 1
+    if (inside.moved) out.inset += 1
     if (part.holes?.length) out.filled += 1
   }
   return out
@@ -107,7 +120,7 @@ export function importNote(res, { noFly, before, lines, points }) {
     n > 0
       ? { code: noFly ? 'imported-nofly' : 'imported-survey', vars: { zones } }
       : { code: 'import-none' },
-    ...['clipped', 'filled', 'outside', 'overlap', 'covers', 'bad']
+    ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad']
       .filter((k) => res[k] > 0)
       .map((k) => ({ code: `import-${k}`, vars: { n: res[k] } })),
     ...(lines + points > 0 ? [{ code: 'import-ignored', vars: { lines, points } }] : []),

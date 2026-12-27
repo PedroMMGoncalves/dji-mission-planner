@@ -5,9 +5,11 @@
  */
 import { useEffect } from 'react'
 import { useT } from '../i18n.jsx'
+import { focusMap } from '../hooks/useDraftEntry.js'
 import { mapHasKeys } from '../hooks/useVertexKeys.js'
 import { azimuthText } from '../mission/drawMeasure.js'
 import { IconClose } from './Icons.jsx'
+import MapBar from './MapBar.jsx'
 import { ICON_BUTTON } from './MapOverlay.jsx'
 import { SelectBox } from './Cards.jsx'
 import { Segmented } from './ui/Segmented.jsx'
@@ -74,15 +76,20 @@ export function SideAlignField({ sideAlign }) {
   )
 }
 
-/** No mapa, com um lado escolhido. @param {{sideAlign: Side, overlayOpen: boolean}} props */
-export default function SideBar({ sideAlign, overlayOpen }) {
+/**
+ * No mapa, com um lado escolhido: no sítio da caixa do vértice, que nunca está aberta ao
+ * mesmo tempo (escolher um larga o outro).
+ * @param {{sideAlign: Side, overlayOpen: boolean, map: any,
+ *   columnRef: {current: HTMLElement|null}}} props
+ */
+export default function SideBar({ sideAlign, overlayOpen, map, columnRef }) {
   const t = useT()
   const { picked, pickSide } = sideAlign
   const open = Boolean(picked) && !overlayOpen
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || !mapHasKeys()) return
+      if (e.key !== 'Escape' || e.defaultPrevented || !mapHasKeys(true)) return
       e.preventDefault()
       e.stopPropagation()
       pickSide(null)
@@ -91,12 +98,26 @@ export default function SideBar({ sideAlign, overlayOpen }) {
     return () => window.removeEventListener('keydown', onKey, true)
   })
   if (!picked) return null
+  const { a, b } = picked
+  const close = () => {
+    pickSide(null)
+    focusMap()
+  }
   return (
-    <div
-      role="group"
-      aria-label={t('side.title')}
-      data-testid="side-bar"
-      className="absolute bottom-[68px] left-1/2 z-1000 flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-slate-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+    <MapBar
+      map={map}
+      columnRef={columnRef}
+      point={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]}
+      label={t('side.title')}
+      testId="side-bar"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2"
+      onKeyDown={(e) => {
+        // com o foco nos botões dela; com ele no mapa, é o de cima
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        e.stopPropagation()
+        close()
+      }}
     >
       <span role="status" className="font-semibold tabular-nums text-[#fbbf24]">
         {sideText(t, picked)}
@@ -108,11 +129,11 @@ export default function SideBar({ sideAlign, overlayOpen }) {
         type="button"
         aria-label={t('side.close')}
         title={t('side.close')}
-        onClick={() => pickSide(null)}
+        onClick={close}
         className={`h-8 w-8 flex-none ${ICON_BUTTON}`}
       >
         <IconClose className="h-3.5 w-3.5" />
       </button>
-    </div>
+    </MapBar>
   )
 }

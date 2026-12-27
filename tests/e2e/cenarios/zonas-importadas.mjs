@@ -122,7 +122,7 @@ scenario('zonas-importar-para-a-area', async () => {
       JSON.stringify(b.marcas) === '[2]' &&
       perto(caixa(b.holes[2]), [1400, 1400, 1600, 1600]) &&
       /Importadas Z3: «Não sobrevoar»/.test(texto2) &&
-      /tocarem noutra zona: 1/.test(texto2),
+      /se sobreporem a outra zona: 1/.test(texto2),
     `${JSON.stringify(b.marcas)} ${texto2}`,
   )
   await escolher(page, outras)
