@@ -281,13 +281,19 @@ export default function FlightDrawer({
             </Field>
           </div>
           {onExportCalibration && (
-            <Button
-              onClick={onExportCalibration}
-              disabled={exportBlocked}
-              data-testid="mag-cal-export"
-            >
-              {t('cp.mag.calExport')}
-            </Button>
+            <>
+              <Button
+                onClick={onExportCalibration}
+                disabled={exportBlocked}
+                aria-describedby="mag-cal-export-hint"
+                data-testid="mag-cal-export"
+              >
+                {t('cp.mag.calExport')}
+              </Button>
+              <p id="mag-cal-export-hint" className="text-xs leading-relaxed text-slate-400">
+                {t('cp.mag.calExportHint')}
+              </p>
+            </>
           )}
         </DrawerGroup>
       )}

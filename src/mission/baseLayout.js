@@ -24,6 +24,7 @@ import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import {
   CALIBRATION_COLOR,
   CALIBRATION_LABEL,
+  calibrationGround,
   calibrationPoint,
   calibrationReachM,
 } from './calibrationFlight.js'
@@ -259,8 +260,8 @@ function calibrationTakeoff(b, { vlosM, v, elevationAt }) {
     transitS: transitM / v,
   }
   if (typeof elevationAt !== 'function') return out
-  const ground = elevationAt(point[0], point[1])
-  if (Number.isFinite(ground)) return { ...out, refElev: ground, refSource: 'calibration' }
+  const ground = calibrationGround(b, elevationAt)
+  if (ground != null) return { ...out, refElev: ground, refSource: 'calibration' }
   const r = terrainRangeAlong(wps, { elevationAt })
   return {
     ...out,

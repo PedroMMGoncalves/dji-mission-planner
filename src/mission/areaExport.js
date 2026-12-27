@@ -11,6 +11,8 @@ import {
   triggerMaxLinkM,
   triggerRangesForLines,
 } from '../utils/geo.js'
+import { calibrationGround } from './calibrationFlight.js'
+import { flightVia } from './flightDetour.js'
 import { areaExportName, flightFiles } from './flightFiles.js'
 import { calibrationPlan } from './magnetometer.js'
 import { safetyParams } from './safety.js'
@@ -83,16 +85,24 @@ export function exportSignature(args) {
 
 /**
  * O KMZ da figura de calibração sozinha (calibrationPlan), com os mesmos
- * parâmetros da missão. Precisa do relevo; null sem ele ou sem figura.
+ * parâmetros da missão. As alturas contam sempre do chão do ponto de calibração,
+ * como no voo só de calibração do plano (calibrationGround, #229), também quando no
+ * plano a figura partilha o voo com as linhas: o piloto descola do ponto e fica lá.
+ * Null sem figura, sem relevo ou sem cota no ponto.
  * @param {any} args os de buildAreaExport
  * @param {{calibration: any, terrain: any, name: string, tf: any}} o `tf`: as opções
- *   de planTerrainFollow, com a cota da base de onde se descola (`refElev`)
+ *   de planTerrainFollow (terrainFollowOptions); a cota de referência não se escolhe
  */
 export function buildCalibrationExport(args, { calibration, terrain, name, tf }) {
   if (!calibration || !terrain) return null
   const { speed, lineChangeS } = args
   const plan = calibrationPlan(calibration, { speed, lineChangeS })
-  const terrainResult = planTerrainFollow(terrain, plan, { ...tf, blocks: null })
+  const terrainResult = planTerrainFollow(terrain, plan, {
+    ...tf,
+    linkVia: flightVia(tf.linkVia, plan.lines),
+    refElev: calibrationGround(plan, terrain.elevationAt),
+    blocks: null,
+  })
   if (terrainResult.error) return null
   const { params } = buildAreaExport({ ...args, plan, terrainResult, blocks: null, layout: null })
   return { ...params, name }

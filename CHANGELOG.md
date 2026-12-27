@@ -23,6 +23,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   tem a sua ficha, o seu lugar na operação do dia e a pasta `calibracao/` no ZIP por
   base. **Um KMZ de calibração já exportado tem alturas de outra descolagem:
   exporte-o de novo.**
+- **«Exportar só o voo de calibração» conta sempre as alturas do ponto de
+  calibração**, também quando no plano a figura vai no voo das linhas; contava-as da
+  base mais próxima ou, sem bases, da cota mínima da área. O painel diz para descolar
+  lá, e sem relevo no ponto o ficheiro não sai. O voo do plano com a figura e as linhas
+  não muda. **Os ficheiros avulsos de calibração (`_calibracao.kmz`) já exportados em
+  missões com bases devem ser exportados de novo:** descolando do ponto, as alturas
+  ficam erradas na diferença de cota entre a base e o ponto. Sem bases, os antigos voam
+  mais alto do que o pedido.
 - **Um voo que só se vê inteiro porque o relevo reduziu a zona da base tem aviso.**
   É maior do que o alcance deixa com a zona pedida, e o preflight não o dizia.
 

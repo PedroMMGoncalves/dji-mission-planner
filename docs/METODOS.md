@@ -3025,8 +3025,15 @@ cota entre os dois sítios. Por isso:
   meio da figura. A folga dos trânsitos e do regresso mede-se do ponto.
 
 Sem bases, os outros voos continuam na cota mínima da área. Um voo com a figura e
-linhas segue a regra de todos: descola da sua base. «Exportar só o voo de calibração»
-dá as alturas deste voo quando ele existe; senão, as da base mais próxima.
+linhas segue a regra de todos: descola da sua base.
+
+«Exportar só o voo de calibração» (`<missão>_calibracao.kmz`) conta sempre as alturas
+do chão do ponto de calibração (`calibrationGround`, a mesma função do voo só seu),
+também quando no plano a figura vai no voo das linhas: com esse ficheiro o piloto
+descola do ponto e fica lá. Exemplo: base a 150 m de cota e ponto a 180 m. Um vértice
+da figura a 60 m acima do chão do ponto sai a 60 m; com a cota da base saía a 90 m, e
+descolando do ponto voava 30 m alto demais. Com o ponto a 120 m saía a 30 m, 30 m
+baixo demais. Sem relevo no ponto o ficheiro não sai, e a aplicação diz porquê.
 
 Com seguimento de terreno os pontos da figura sobem a diferença entre a altura de
 calibração e a do levantamento, e a descida reparte-se por toda a ligação até à
