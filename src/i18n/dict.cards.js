@@ -93,6 +93,32 @@ export default {
   },
   'cards.correctedEquipment': { pt: 'o do equipamento', en: 'the one in the equipment' },
   'cards.correctedRemoved': { pt: 'retirado', en: 'removed' },
+  'cards.correctedAuto': { pt: 'automático', en: 'automatic' },
+  // os campos que na interface não têm um nome só deles (correctedField.js)
+  'cards.correctedDrawn': {
+    pt: 'A área deixa de ser a forma centrada num ponto e fica como desenhada, com o seu contorno e as suas zonas de exclusão',
+    en: 'The area is no longer the shape centred on a point and is kept as drawn, with its outline and its exclusion zones',
+  },
+  'cards.correctedAltitude': { pt: 'Altura de voo', en: 'Flight height' },
+  'cards.correctedBase': { pt: 'Base n.º {n} do ficheiro', en: 'Base no. {n} in the file' },
+  'cards.correctedBaseName': { pt: 'nome', en: 'name' },
+  'cards.correctedInspect': {
+    pt: 'Ponto de inspecção n.º {n} do ficheiro',
+    en: 'Inspection point no. {n} in the file',
+  },
+  'cards.correctedBlockBase': {
+    pt: 'Base escolhida para o bloco {n}',
+    en: 'Base chosen for block {n}',
+  },
+  'cards.correctedBlockBases': {
+    pt: 'Bases escolhidas para os blocos',
+    en: 'Bases chosen for the blocks',
+  },
+  'cards.correctedGcp': { pt: 'Posição do GCP {id}', en: 'Position of GCP {id}' },
+  'cards.correctedMemory': {
+    pt: 'O que se lembrava do outro tipo de missão',
+    en: 'What was remembered from the other mission type',
+  },
   'cards.versionNoteClose': { pt: 'Entendido', en: 'Got it' },
 
   // acções de segurança (src/mission/safety.js)

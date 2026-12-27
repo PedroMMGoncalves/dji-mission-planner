@@ -21,7 +21,6 @@
  * Os valores inválidos (projectFields.js) corrigem-se antes dos passos, e
  * dizem-se em `corrected`. Migrar o resultado outra vez dá o mesmo ficheiro.
  */
-import { KIND_PARAMS } from './modeMemory.js'
 import { hasLayout, layoutToSave } from './splitChoices.js'
 import {
   AIRCRAFT,
@@ -55,10 +54,10 @@ import {
   fixFields,
   isObject,
   isPoint,
-  normalizeParams,
   readNumber,
   validRing,
 } from './projectFields.js'
+import { baseNameFixes, correctOtherParts, droneFixes, readModeMemory } from './projectValues.js'
 import { anchorArea } from '../utils/geo.js'
 
 export const PROJECT_VERSION = 2
@@ -132,7 +131,8 @@ export function migrateProject(p) {
 }
 
 /** O campo corrigido, a null, segue o equipamento: a bateria e o raio da zona de uma base. */
-export const followsEquipment = (field) => /^battery(\.|$)|^bases\.\d+\.radiusM$/.test(field)
+export const followsEquipment = (field) =>
+  /^(modeMemory\.)?battery(\.|$)|^bases\.\d+\.radiusM$/.test(field)
 
 /**
  * O que a migração tem a dizer, para quem não tem painel: os mesmos avisos.
@@ -193,19 +193,25 @@ function correctDrone(p, project, bad) {
     if (!isLegacyDroneId(stored)) bad.push({ field: name, from: stored, to: drone.aircraftId })
     return
   }
-  for (const k of ['aircraftId', 'payloadId'])
-    if (stored[k] !== drone[k])
-      bad.push({ field: `drone.${k}`, from: stored[k] ?? null, to: drone[k] })
-  const [from, to] = [stored.payloadPositionIndex ?? 0, drone.payloadPositionIndex ?? 0]
-  if (from !== to) bad.push({ field: 'drone.payloadPositionIndex', from, to })
+  bad.push(...droneFixes('drone', stored, drone))
 }
 
+/** O mesmo contorno, vértice a vértice (1e-9° são 0,1 mm). */
+const sameRing = (a, b) =>
+  a.length === b.length &&
+  a.every((q, i) => Math.abs(q[0] - b[i][0]) < 1e-9 && Math.abs(q[1] - b[i][1]) < 1e-9)
+
 /**
- * A âncora, a origem da área e as células, com uma só regra para o painel e o
- * motor: uma área da âncora refaz-se dela, e as células que venham ao lado
- * saem. Com um contorno gravado e uma âncora que não o sabe refazer, vale o
+ * A âncora, a origem da área, as células e os buracos, com uma só regra para o
+ * painel e o motor: uma área da âncora refaz-se dela, e as células que venham ao
+ * lado saem. Com um contorno gravado e uma âncora que não o sabe refazer, vale o
  * contorno (com as suas células) e a área deixa de ser da âncora: refazê-la com
  * as omissões mudava a área.
+ *
+ * Uma área da âncora não tem buracos (refazê-la tira-os): os que venham ao lado
+ * eram zonas de exclusão que se passavam a voar. A área fica como desenhada, com
+ * o contorno, as células e os buracos do ficheiro; o que ele não grava é o que a
+ * âncora dá. Sem área nenhuma, os buracos e as marcas saem, e diz-se (#264).
  * @param {any} p
  * @param {any} project
  * @param {Bad[]} bad
@@ -223,18 +229,43 @@ function correctAnchor(p, project, bad) {
   const broken = (p.anchor != null && !isObject(p.anchor)) || wrong.some((k) => k !== 'shape')
   const hasCells = Array.isArray(p.cells) && p.cells.length > 0
   const rebuilt = anchorArea(anchor)
-  if (p.ring && (broken || (hasCells && !rebuilt))) {
+  const hasHoles = p.holes?.length > 0
+  const area = p.ring ?? rebuilt?.ring
+  const asDrawn = p.ring ? broken || hasHoles || (hasCells && !rebuilt) : hasHoles && rebuilt
+  if (asDrawn) {
     bad.push('areaOrigin')
     project.areaOrigin = 'draw'
     project.anchor = { ...anchor, center: null }
-  } else if (hasCells) {
+    project.ring = area
+  }
+  if (hasCells && !(asDrawn && p.ring)) {
     bad.push('cells')
     delete project.cells
+  }
+  // as células da grelha não se gravam: sem isto, a área deixava de ser uma grelha
+  if (asDrawn && !project.cells?.length && rebuilt?.cells && !(p.ring && broken)) {
+    if (sameRing(area, rebuilt.ring)) project.cells = rebuilt.cells
+    else
+      for (const k of ['cols', 'rows'])
+        if (anchor[k] > 1) {
+          // a grelha é de outro contorno: sai
+          bad.push({ field: `anchor.${k}`, from: anchor[k], to: 1 })
+          project.anchor[k] = 1
+        }
+  }
+  if (hasHoles && !area) {
+    bad.push('holes')
+    delete project.holes
+    if (project.split?.noFlyZones?.length) {
+      bad.push({ field: 'split.noFlyZones', from: p.split.noFlyZones, to: [] })
+      project.split.noFlyZones = []
+    }
   }
 }
 
 /**
- * As bases: as que não têm ponto saem, e um raio fora do intervalo fica nele.
+ * As bases: as que não têm ponto saem, um raio fora do intervalo fica nele, e um
+ * id ou um nome vazio, repetido ou que não se lê refaz-se.
  * @param {any} p
  * @param {any} project
  * @param {Bad[]} bad
@@ -249,10 +280,16 @@ function correctBases(p, project, bad) {
     }
     return
   }
+  // as que ficam vêm pela ordem do ficheiro
+  let kept = 0
   for (const [i, b] of p.bases.entries()) {
-    const from = isBase(b) ? readNumber(b.radiusM) : null
-    if (!isBase(b)) bad.push({ field: `bases.${i}`, from: b ?? null, to: null })
-    else if (from != null && from !== '' && normalizeRadius(from) !== from)
+    if (!isBase(b)) {
+      bad.push({ field: `bases.${i}`, from: b ?? null, to: null })
+      continue
+    }
+    bad.push(...baseNameFixes(i, b, project.bases[kept++]))
+    const from = readNumber(b.radiusM)
+    if (from != null && from !== '' && normalizeRadius(from) !== from)
       bad.push({ field: `bases.${i}.radiusM`, from, to: normalizeRadius(from) })
   }
 }
@@ -343,46 +380,12 @@ function correctValues(p) {
   correctAnchor(p, project, bad)
   correctBases(p, project, bad)
   correctInspectPoints(p, project, bad)
-  project.modeMemory = normalizeModeMemory(p.modeMemory)
+  correctOtherParts(p, project, bad)
+  const { memory, bad: forgotten } = readModeMemory(p.modeMemory)
+  project.modeMemory = memory
+  bad.push(...forgotten)
   if (!DIVISION_NOTES.includes(p.divisionNote) || !hasArea(p)) delete project.divisionNote
   return { project, bad }
-}
-
-/**
- * A memória do outro lado (src/mission/modeMemory.js), ou null.
- * @param {any} v
- * @returns {import('./modeMemory.js').KindMemory|null}
- */
-function normalizeModeMemory(v) {
-  if (!isObject(v) || !isObject(v.drone) || !isObject(v.params)) return null
-  const drone = { rtk: false, ...migrateDroneSelection(v.drone) }
-  if (drone.payloadId !== v.drone.payloadId) return null
-  const params = normalizeParams(v.params)
-  const tol = Number(v.terrainFollow?.tolerance)
-  const battery = isObject(v.battery) ? fixFields(v.battery, BATTERY_RULES).values : null
-  return {
-    drone,
-    params: Object.fromEntries(KIND_PARAMS.filter((k) => k in params).map((k) => [k, params[k]])),
-    splitMode: SPLIT_RULES.mode.ok(v.splitMode) ? v.splitMode : 'none',
-    terrainFollow: {
-      enabled: v.terrainFollow?.enabled === true,
-      tolerance: tol >= 1 ? Math.min(20, tol) : 5,
-    },
-    // a bateria desse lado, com o tempo útil posto à mão (null segue o equipamento)
-    ...(battery
-      ? {
-          battery: {
-            aircraftId: drone.aircraftId,
-            batteryId: battery.batteryId?.trim() || null,
-            usefulMin: battery.usefulMin ?? null,
-          },
-        }
-      : {}),
-    areaRing:
-      Array.isArray(v.areaRing) && v.areaRing.every((q) => isPoint(q) && q.length === 2)
-        ? v.areaRing
-        : null,
-  }
 }
 
 /* ------------------------------- passos -------------------------------- */

@@ -2571,9 +2571,33 @@ tem `MAX_CELLS` células no máximo (secção 15.1). `holes` ou `cells` que não
 recusam o ficheiro, como as coordenadas inválidas: aberto sem os buracos, planeava-se
 por cima das zonas a não sobrevoar.
 
+O resto do ficheiro corrige-se em `src/mission/projectValues.js`, com as regras de quem lê
+cada parte, e entra na mesma lista:
+
+| Parte | O que fica de um valor inválido |
+|---|---|
+| `missionMode` | a Área |
+| `custom` | a omissão; um FOV acima de 180° fica em 179°; um enum ilegível fica por declarar, e a confirmação cai com o da câmara |
+| `payloadTuning` | nos modos de aquisição, o que o LiDAR voaria (`lidarAcquisition`); o resto sai |
+| `gcpConfig` | desligado; número automático, ou o inteiro abaixo se tinha casas decimais; os alvos ilegíveis saem |
+| `safety` | a acção de omissão; uma altura fora dos limites fica neles, e uma ilegível é a automática |
+| `wpmlVersion` | 1.0.2 |
+| `modeMemory` | campo a campo; sem um par de aeronave e payload do catálogo, sai inteira |
+| `bases` (id e nome) | refeitos os vazios, repetidos ou ilegíveis; minúsculas e espaços são o mesmo nome |
+| `blockBase` | sai a atribuição a uma base que não existe ou de uma chave que não é um número de bloco |
+
+Um campo em falta, ou a `null`, não é uma correcção, e um projecto gravado pela aplicação
+nunca dá nota (`tests/unit/projecto-ida-volta.test.mjs`). O cartão 1 diz cada campo pelo nome
+que tem na interface (`src/components/panel/correctedField.js`); o motor, pelo nome no ficheiro.
+
 A geometria de uma área com `areaOrigin 'anchor'` tem uma só regra, na migração, para o
 painel e o motor darem o mesmo plano: a área refaz-se da âncora, e as células que venham
-ao lado saem, com nota. Com um contorno gravado e uma âncora que não o sabe refazer (um
+ao lado saem, com nota. Uma área da âncora não tem buracos: se o ficheiro os traz, a área
+passa a `draw`, com nota, e ficam o contorno gravado (sem ele, o da âncora), os buracos e
+as marcas de `split.noFlyZones`. Refeita da âncora, perdia-os, e a rota passava por cima das
+zonas a não sobrevoar. As células são as do ficheiro ou, sem elas, as da grelha da âncora;
+se o contorno gravado não é o dela, a grelha sai e diz-se (`anchor.cols`, `anchor.rows`).
+Sem contorno e sem âncora que o dê não há área: saem os buracos e as marcas, com nota. Com um contorno gravado e uma âncora que não o sabe refazer (um
 campo inválido, ou sem centro e com células), vale o contorno com as suas células, e a
 área passa a `draw`; as omissões da âncora davam outra área.
 

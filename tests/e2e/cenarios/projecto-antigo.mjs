@@ -66,8 +66,8 @@ scenario('projecto-antigo-mosaico-e-base', async () => {
   )
   const valores = page.getByTestId('project-corrected-note')
   check(
-    'antigo: o cartão da missão lista os valores corrigidos',
-    /params\.speed: -3 → \d+/.test(await valores.innerText()),
+    'antigo: o cartão da missão lista os valores corrigidos, com o nome da interface',
+    /Velocidade: -3 → \d+/.test(await valores.innerText()),
     await valores.innerText(),
   )
   await page.screenshot({ path: join(OUT, 'projecto-antigo.png') })

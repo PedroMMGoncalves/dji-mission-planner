@@ -6,6 +6,27 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (projecto gravado: as zonas de uma área da âncora e o resto das notas, #264)
+
+- **Um projecto com zonas de exclusão ao lado de uma área gerada por um ponto já não abre
+  sem elas.** A área refazia-se do ponto, e as zonas, também as a não sobrevoar,
+  desapareciam sem aviso: a rota passava-lhes por cima. A área fica agora como desenhada,
+  com o contorno, a grelha e as zonas, e a nota di-lo. Só acontece com ficheiros mexidos à
+  mão. Se o ficheiro não tem área nenhuma, as zonas saem e a nota também o diz.
+- **A nota «valores corrigidos» e os avisos do motor sem interface passam a ter tudo o que
+  se corrige** no tipo de missão, no sensor próprio, nas afinações do payload, nos GCP, nas
+  acções de segurança, na versão do WPML, no que se lembra do outro tipo de missão, nos ids
+  e nomes das bases e nas bases escolhidas para os blocos. Um campo em falta não dá nota.
+- A óptica do sensor próprio e as afinações do LiDAR inválidas passam a corrigir-se;
+  chegavam ao plano tal como estavam no ficheiro.
+- **A nota diz o nome que o campo tem na interface** («Folga por voo: 90 → 30»), em
+  português e em inglês. O nome no ficheiro fica na dica, e à vista só nos campos sem outro.
+- O número de GCP e os números da aeronave e da câmara declaradas ficam inteiros ao
+  escrevê-los. Com casas decimais, o projecto reabria sem eles.
+- `npm run test:e2e` com outro `vite preview` do projecto aberto diz o que se passa, o
+  endereço e o PID desse processo e como o parar, logo que o servidor falha. Esperava 30 s e
+  dizia só «servidor não respondeu».
+
 ### Corrigido («Propor bases» e os voos com aviso, #269)
 
 - **Com relevo, «Propor bases» também procura base para os voos com aviso de visão ou

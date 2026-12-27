@@ -13,6 +13,8 @@ import { Button } from './ui/Button.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
 
 const isEnum = (v) => Number.isInteger(v) && v >= 0
+/** Um enum é inteiro: com casas decimais, o projecto reabria sem ele. */
+const whole = (v) => (v == null ? null : Math.round(v))
 
 /**
  * Uma escolha pelo nome (a lista da DJI) ou, em «Outra», pelos dois números
@@ -57,7 +59,7 @@ function DeclaredSelect({ label, list, value, sub, testId, enumLabel, subLabel, 
               value={value}
               min={0}
               allowEmpty
-              onChange={(v) => onPick({ value: v, sub: isEnum(sub) ? sub : 0 })}
+              onChange={(v) => onPick({ value: whole(v), sub: isEnum(sub) ? sub : 0 })}
             />
           </Field>
           <Field label={subLabel}>
@@ -65,7 +67,7 @@ function DeclaredSelect({ label, list, value, sub, testId, enumLabel, subLabel, 
               className={fieldInput}
               value={isEnum(sub) ? sub : 0}
               min={0}
-              onChange={(v) => onPick({ value, sub: v })}
+              onChange={(v) => onPick({ value, sub: whole(v) })}
             />
           </Field>
         </div>
