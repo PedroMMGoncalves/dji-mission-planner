@@ -17,13 +17,15 @@ const ARROWS = {
   ArrowRight: [1, 0],
 }
 
-/** O foco está no mapa (mas não nos controlos dele), ou em lado nenhum. */
-function mapHasKeys() {
+/** O foco está no mapa (mas não nos controlos dele, nem nas pegas da área), ou em lado nenhum. */
+export function mapHasKeys() {
   if (document.querySelector('[data-testid^="drawer-"]:not([hidden]), [aria-modal="true"]'))
     return false
   const el = document.activeElement
   if (!el || el === document.body) return true
-  return Boolean(el.closest('.leaflet-container') && !el.closest('.leaflet-control-container'))
+  return Boolean(
+    el.closest('.leaflet-container') && !el.closest('.leaflet-control-container, .area-handle'),
+  )
 }
 
 /** @param {{active: boolean, onNudge: (east: number, north: number) => void, onDelete: () => void, onDeselect: () => void}} o */

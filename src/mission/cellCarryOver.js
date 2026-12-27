@@ -82,7 +82,9 @@ function openRing(ring) {
 /**
  * Deslocamento [dLon, dLat] que leva o anel antigo ao novo quando a área foi
  * movida inteira (mesmos vértices, todos com o mesmo deslocamento, ±1 m);
- * null quando não é uma translação.
+ * null quando não é uma translação. Levada para longe ao norte ou ao sul sem
+ * mudar de tamanho em metros (areaTransform.js), a longitude estica: o
+ * deslocamento traz também o factor e a longitude a partir da qual se conta.
  */
 export function areaShift(oldRing, newRing) {
   const a = openRing(oldRing)
@@ -95,18 +97,27 @@ export function areaShift(oldRing, newRing) {
     d.reduce((s, v) => s + v[1], 0) / d.length,
   ]
   const off = (v) => Math.hypot((v[0] - mean[0]) * mLon, (v[1] - mean[1]) * M_PER_DEG_LAT)
-  return d.every((v) => off(v) <= SHIFT_TOL_M) ? mean : null
+  if (d.every((v) => off(v) <= SHIFT_TOL_M)) return mean
+  const mid = (r, k) => r.reduce((s, p) => s + p[k], 0) / r.length
+  const k = metersPerDegLonSafe(mid(a, 1)) / metersPerDegLonSafe(mid(b, 1))
+  const metric = [...mean, k, mid(a, 0)]
+  const at = shiftRing(a, metric)
+  const near = (p, q) =>
+    Math.hypot((p[0] - q[0]) * mLon, (p[1] - q[1]) * M_PER_DEG_LAT) <= SHIFT_TOL_M
+  return at.every((p, i) => near(p, b[i])) ? metric : null
 }
 
 /**
- * Anel deslocado de `shift` = [dLon, dLat].
+ * Anel deslocado de `shift` = [dLon, dLat], ou com [factor, longitude] a mais (areaShift).
  * @param {number[][]} ring
  * @param {number[]} shift
  */
 export function shiftRing(ring, shift) {
   const dx = shift?.[0] ?? 0
   const dy = shift?.[1] ?? 0
-  return dx === 0 && dy === 0 ? ring : ring.map((p) => [p[0] + dx, p[1] + dy])
+  if (dx === 0 && dy === 0) return ring
+  const [, , k = 1, x0 = 0] = shift
+  return ring.map((p) => [k === 1 ? p[0] + dx : x0 + (p[0] - x0) * k + dx, p[1] + dy])
 }
 
 /**

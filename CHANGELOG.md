@@ -6,6 +6,27 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Acrescentado (mover, rodar e alinhar a área inteira; importar zonas, #274)
+
+- **A área roda-se inteira, com as zonas e as células**: pela pega por cima dela, no mapa,
+  ou pelo ângulo escrito em «Rodar», no cartão 2. O azimute das faixas não muda.
+- **Mover a área mostra a tracejado onde ela fica**, e leva também as outras partes do
+  ficheiro importado. O deslocamento conta-se em metros: os lados mantêm o comprimento, também
+  longe. Com o foco numa das pegas, as setas movem 1 m ou rodam 1°, com Shift 10. Cada gesto é um
+  passo do Ctrl+Z.
+- **«Alinhar com um lado», nos parâmetros de voo, põe as linhas paralelas ou
+  perpendiculares a um lado da área**, a 0,1°. O lado escolhe-se na lista ou com um clique
+  nele no mapa; com um vértice seleccionado, é o que se lhe segue.
+- **«Importar zonas», no cartão 2, acrescenta os polígonos de um ficheiro a uma área que já
+  existe**, sem a substituir. Os que saem da área cortam-se por ela, os de fora não entram, os
+  que tocam noutra zona são recusados, e o aviso conta-os. Entram «não levantar»; «Marcar
+  como não sobrevoar» é uma escolha feita em cada ficheiro.
+
+### Corrigido (pegas dos vértices fora do sítio, #274)
+
+- Com zonas no mapa, as pegas dos vértices da área desenhavam-se abaixo do vértice, 1 px por cada
+  ponto intermédio de uma zona, e o vértice largado ficava acima do rato.
+
 ### Acrescentado (coordenadas, prisão a vértices e régua, #274)
 
 - **O vértice seleccionado, da área ou de uma zona, tem uma caixa no mapa** com as

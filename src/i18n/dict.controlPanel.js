@@ -351,6 +351,22 @@ export default {
     pt: 'Desenhar zona: desenhe ou importe primeiro a área',
     en: 'Draw zone: draw or import the area first',
   },
+  'cp.zones.import': { pt: 'Importar zonas', en: 'Import zones' },
+  'cp.zones.importTitle': {
+    pt: 'Acrescentar à área os polígonos de um ficheiro KML, KMZ, GeoJSON ou Shapefile (.zip), como zonas de exclusão. A área fica como está.',
+    en: 'Add the polygons of a KML, KMZ, GeoJSON or Shapefile (.zip) file to the area as exclusion zones. The area stays as it is.',
+  },
+  'cp.zones.import.found': { pt: 'polígonos no ficheiro: {n}.', en: 'polygons in the file: {n}.' },
+  'cp.zones.import.crs': {
+    pt: 'As coordenadas são projectadas. Escolha o sistema de origem:',
+    en: 'The coordinates are projected. Choose the source system:',
+  },
+  'cp.zones.import.nofly': { pt: 'Marcar como não sobrevoar', en: 'Mark as no overflight' },
+  'cp.zones.import.noflyHint': {
+    pt: 'Sem isto ficam «Não levantar»: a rota pode passar por cima.',
+    en: 'Without it they are “No survey”: the route may fly over them.',
+  },
+  'cp.zones.import.add': { pt: 'Acrescentar zonas', en: 'Add zones' },
   'cp.zones.cancel': { pt: 'Cancelar a zona (Esc)', en: 'Cancel the zone (Esc)' },
   'cp.zones.delete': { pt: 'Apagar a zona {n}', en: 'Delete zone {n}' },
   'cp.zones.shape': { pt: 'Forma da zona', en: 'Zone shape' },
@@ -442,8 +458,49 @@ export default {
     en: 'It cannot have fewer than three vertices.',
   },
   'cp.zones.note.bad-area': {
-    pt: 'O contorno da área cruza-se: corrija-o antes de desenhar uma zona.',
-    en: 'The area outline crosses itself: fix it before drawing a zone.',
+    pt: 'O contorno da área cruza-se: corrija-o antes de acrescentar uma zona.',
+    en: 'The area outline crosses itself: fix it before adding a zone.',
+  },
+  // depois de importar zonas (mission/zoneImport.js)
+  'cp.zones.note.imported-survey': {
+    pt: 'Importadas {zones}: «Não levantar». A rota pode passar por cima; muda-se em «Zonas de exclusão».',
+    en: 'Imported {zones}: “No survey”. The route may fly over; change it under “Exclusion zones”.',
+  },
+  'cp.zones.note.imported-nofly': {
+    pt: 'Importadas {zones}: «Não sobrevoar». Muda-se em «Zonas de exclusão».',
+    en: 'Imported {zones}: “No overflight”. Change it under “Exclusion zones”.',
+  },
+  'cp.zones.note.import-none': {
+    pt: 'Nenhuma zona importada: a área fica como estava.',
+    en: 'No zone imported: the area stays as it was.',
+  },
+  'cp.zones.note.import-clipped': {
+    pt: 'Cortadas pelo contorno da área: {n}. A parte de fora não conta para a rota: se há aí um obstáculo, alargue a área antes de importar.',
+    en: 'Clipped by the area outline: {n}. The outside part does not count for the route: if there is an obstacle there, enlarge the area before importing.',
+  },
+  'cp.zones.note.import-filled': {
+    pt: 'Com um buraco dentro: {n}. A zona ficou inteira, com o buraco incluído.',
+    en: 'With a hole inside: {n}. The zone was kept whole, hole included.',
+  },
+  'cp.zones.note.import-outside': {
+    pt: 'Fora da área, por isso de fora: {n}.',
+    en: 'Outside the area, so left out: {n}.',
+  },
+  'cp.zones.note.import-overlap': {
+    pt: 'Recusadas por tocarem noutra zona: {n}. Junte-as no SIG, ou desenhe-as aqui com espaço entre elas.',
+    en: 'Refused because they touch another zone: {n}. Merge them in the GIS, or draw them here with room between them.',
+  },
+  'cp.zones.note.import-covers': {
+    pt: 'Recusadas por cobrirem a área toda: {n}.',
+    en: 'Refused because they cover the whole area: {n}.',
+  },
+  'cp.zones.note.import-bad': {
+    pt: 'Recusadas por se cruzarem a si próprias ou terem menos de 1 m²: {n}.',
+    en: 'Refused because they cross themselves or are smaller than 1 m²: {n}.',
+  },
+  'cp.zones.note.import-ignored': {
+    pt: 'Ignorados: linhas, {lines}; pontos, {points}. Para uma linha eléctrica ou uma estrada, desenhe uma faixa, com a largura que ela pede.',
+    en: 'Ignored: lines, {lines}; points, {points}. For a power line or a road, draw a strip with the width it needs.',
   },
   'cp.zones.hint': {
     pt: '«Não levantar»: as linhas partem-se, mas a aeronave passa por cima da zona. «Não sobrevoar»: a rota fica fora dela.',
@@ -460,6 +517,12 @@ export default {
   'cp.zones.noflyHint': {
     pt: 'O contorno só entra na rota com o seguimento de terreno ligado; o trânsito de e para a base não é contornado.',
     en: 'The detour only goes into the route with terrain follow on; the transit to and from the base is not routed around it.',
+  },
+  'cp.area.turn': { pt: 'Rodar', en: 'Rotate' },
+  'cp.area.turnApply': { pt: 'Rodar a área', en: 'Rotate the area' },
+  'cp.area.turnHelp': {
+    pt: 'Roda a área à volta do seu centro, com as zonas e as células: positivo no sentido dos ponteiros do relógio. O azimute das faixas não muda. No mapa, a pega por cima da área faz o mesmo, e a do centro move-a; com o foco numa delas, use as setas.',
+    en: 'Rotates the area about its centre, with its zones and cells: positive is clockwise. The flight line azimuth does not change. On the map, the handle above the area does the same, and the one at the centre moves it; with the focus on either, use the arrow keys.',
   },
   'cp.area.importUseAll': { pt: 'Usar todas as partes como células', en: 'Use all parts as cells' },
   'cp.area.importCrsHint': {

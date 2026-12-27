@@ -13,6 +13,7 @@ import { Segmented } from '../ui/Segmented.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 import { GroupLabel } from './shared.jsx'
 import AreaCoordinates from './AreaCoordinates.jsx'
+import AreaTurn from './AreaTurn.jsx'
 import ZonesBlock from './ZonesBlock.jsx'
 
 /**
@@ -35,6 +36,7 @@ import ZonesBlock from './ZonesBlock.jsx'
  *   importWarning: any,
  *   importParts: any,
  *   onImportUseAll: (...args: any[]) => any,
+ *   onRotate: (deg: number) => void,
  *   zones: any,
  *   holes: any,
  *   noFly: any,
@@ -78,6 +80,7 @@ export default function AreaCard({
   importWarning,
   importParts,
   onImportUseAll,
+  onRotate,
   zones,
   holes,
   noFly,
@@ -164,6 +167,7 @@ export default function AreaCard({
           )}
         </Notice>
       )}
+      {hasRing && <AreaTurn t={t} onRotate={onRotate} />}
       {hasRing && (
         <ZonesBlock
           t={t}

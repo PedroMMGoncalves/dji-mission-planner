@@ -7,6 +7,7 @@ import { errorText } from '../../utils/appError.js'
 import { SelectChevron, selectInput } from '../Cards.jsx'
 import LidarDensity from '../LidarDensity.jsx'
 import NumberInput from '../NumberInput.jsx'
+import { SideAlignField } from '../SideAlign.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
@@ -50,6 +51,7 @@ function followErrorText(res, t) {
  *   refAzimuth: any,
  *   relPressed: (...args: any[]) => any,
  *   onSetAngleRelative: (...args: any[]) => any,
+ *   sideAlign: any,
  *   hasRing: boolean,
  *   validation: any,
  *   onSetAngleOptimal: (...args: any[]) => any,
@@ -87,6 +89,7 @@ export default function FlightCard({
   refAzimuth,
   relPressed,
   onSetAngleRelative,
+  sideAlign,
   hasRing,
   validation,
   onSetAngleOptimal,
@@ -411,6 +414,7 @@ export default function FlightCard({
             {t('cp.orientation.reference', { deg: Math.round(refAzimuth) })}
           </p>
         )}
+        <SideAlignField sideAlign={sideAlign} />
       </div>
       <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
         <Switch

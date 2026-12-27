@@ -1,0 +1,166 @@
+// Modo área, a geometria: mover e rodar a área inteira, e alinhar as linhas de voo
+// com um lado dela (#274). As contas estão em mission/areaTransform.js.
+import { useCallback, useMemo, useState } from 'react'
+import {
+  areaPivot,
+  areaSide,
+  lineAngleFor,
+  moveShape,
+  mover,
+  turnOf,
+} from '../../mission/areaTransform.js'
+import { offsetPoint } from '../../mission/zones.js'
+
+/**
+ * Mover e rodar. Uma área vinda da âncora muda-se pela âncora, que a regenera com
+ * as células; nos outros casos transforma-se a geometria toda. As escolhas por
+ * bloco (bases e células desligadas) seguem a regra de qualquer mudança da área
+ * (splitChoices.js), e um voo feito deixa de o estar quando o seu bloco já não está
+ * onde se voou (flownBlock.js).
+ * @param {{
+ *   ring: number[][]|null, holes: number[][][], gridCells: number[][][]|null,
+ *   importParts: any[]|null, anchor: Record<string, any>,
+ *   setRing: Function, setHoles: Function, setGridCells: Function,
+ *   setImportParts: Function, setAnchor: Function,
+ *   pushHistory: (coalesce?: string|null) => void, editHistoryRef: {current: any[]},
+ * }} o
+ */
+export function useAreaTransform({
+  ring,
+  holes,
+  gridCells,
+  importParts,
+  anchor,
+  setRing,
+  setHoles,
+  setGridCells,
+  setImportParts,
+  setAnchor,
+  pushHistory,
+  editHistoryRef,
+}) {
+  const apply = (move) => {
+    const next = moveShape({ ring, holes, gridCells, importParts }, move)
+    setRing(next.ring)
+    setHoles(next.holes)
+    setGridCells(next.gridCells)
+    setImportParts(next.importParts)
+  }
+
+  /** Desloca a área: `to`, a função que dá o centro novo a partir do de agora. */
+  const moveTo = (to, coalesce) => {
+    if (anchor.center) {
+      pushHistory(coalesce)
+      setAnchor((a) => ({ ...a, center: to(a.center) }))
+    } else if (ring?.length) {
+      const pivot = areaPivot(ring)
+      pushHistory(coalesce)
+      apply(mover({ pivot, to: to(pivot) }))
+    }
+  }
+  /** O arrasto da pega, em graus: o centro anda isso, e a forma não muda. */
+  const handleAreaMove = ([dLon, dLat]) => {
+    if (!Number.isFinite(dLon) || !Number.isFinite(dLat)) return
+    if (dLon === 0 && dLat === 0) return
+    moveTo(([lon, lat]) => [lon + dLon, lat + dLat], null)
+  }
+  /** As setas, com o foco na pega: seguidas, são um só passo do Ctrl+Z. */
+  const nudgeArea = (east, north) => moveTo((c) => offsetPoint(c, east, north), 'area:mover')
+
+  /**
+   * Roda a área `deg` graus, no sentido dos ponteiros do relógio, à volta do centro.
+   * O ângulo das linhas não muda: é um parâmetro do voo.
+   */
+  const rotateArea = (deg, coalesce = null) => {
+    if (!Number.isFinite(deg) || turnOf(deg) === 0) return
+    if (anchor.center) {
+      pushHistory(coalesce)
+      // o passo repõe só o centro da âncora: a orientação fica também nele
+      const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+      top.anchorTurn ??= anchor.orientation
+      setAnchor((a) => ({
+        ...a,
+        orientation: (((Math.round((a.orientation + deg) * 100) / 100) % 360) + 360) % 360,
+      }))
+    } else if (ring?.length) {
+      const pivot = areaPivot(ring)
+      pushHistory(coalesce)
+      apply(mover({ pivot, deg }))
+    }
+  }
+  const turnArea = (deg) => rotateArea(deg, 'area:rodar')
+
+  return { handleAreaMove, nudgeArea, rotateArea, turnArea }
+}
+
+const same = (p, q) => p[0] === q[0] && p[1] === q[1]
+
+/**
+ * O lado da área com que as linhas se alinham: o que se escolheu no mapa ou na
+ * lista, ou o que se segue ao vértice seleccionado.
+ * @param {{
+ *   ring: number[][]|null, selectedVertex: {zone: number|null, index: number}|null,
+ *   selectVertex: (sel: null) => void, angle: number|undefined, setParams?: Function,
+ *   pushHistory: (coalesce?: string|null) => void, editHistoryRef: {current: any[]},
+ * }} o
+ */
+export function useSideAlign({
+  ring,
+  selectedVertex,
+  selectVertex,
+  angle,
+  setParams,
+  pushHistory,
+  editHistoryRef,
+}) {
+  // com os dois extremos: se o contorno mudou, a escolha cai
+  const [picked, setPicked] = useState(
+    /** @type {{index: number, a: number[], b: number[]}|null} */ (null),
+  )
+  const sides = useMemo(() => (ring ?? []).map((_, i) => areaSide(ring, i)), [ring])
+  const ofVertex = selectedVertex?.zone === null ? (sides[selectedVertex.index] ?? null) : null
+  const at = picked ? sides[picked.index] : null
+  const chosen = at && same(at.a, picked.a) && same(at.b, picked.b) ? at : null
+
+  /** @param {number|null} index */
+  const pickSide = (index) => {
+    if (selectedVertex) selectVertex(null)
+    const s = index == null ? null : sides[index]
+    setPicked(s ? { index: s.index, a: s.a, b: s.b } : null)
+  }
+
+  const side = ofVertex ?? chosen
+  const angles = useMemo(
+    () =>
+      side && {
+        parallel: lineAngleFor(side.deg, 'parallel'),
+        perpendicular: lineAngleFor(side.deg, 'perpendicular'),
+      },
+    [side],
+  )
+  /** As linhas paralelas ou perpendiculares ao lado; o Ctrl+Z repõe o ângulo. */
+  const alignLines = useCallback(
+    (/** @type {'parallel'|'perpendicular'} */ kind) => {
+      if (!angles || angles[kind] === angle) return
+      const given = angles[kind]
+      pushHistory()
+      editHistoryRef.current[editHistoryRef.current.length - 1].undoMission = () =>
+        // mudado entretanto à mão, fica como está
+        setParams?.((p) => (p.angle === given ? { ...p, angle } : p))
+      setParams?.((p) => ({ ...p, angle: given }))
+    },
+    [angles, angle, pushHistory, editHistoryRef, setParams],
+  )
+  /** A escolha premida: o ângulo de agora é o que ela daria (uma linha não tem sentido). */
+  const isAligned = (kind) => Boolean(angles) && angle % 180 === angles[kind]
+
+  return {
+    sides,
+    side,
+    // escolhido por si (a barra do mapa), e não por haver um vértice seleccionado
+    picked: ofVertex ? null : chosen,
+    pickSide,
+    alignLines,
+    isAligned,
+  }
+}

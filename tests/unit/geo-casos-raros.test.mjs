@@ -29,7 +29,6 @@ import {
   splitIntoBlocks,
   squareFlightTimeS,
   squareSideForBattery,
-  translateRing,
   triggerRangesForLines,
   validateRing,
 } from '../../src/utils/geo.js'
@@ -146,8 +145,6 @@ describe('anéis e sensores', () => {
     })
     expect(validateRing([em(0, 0), em(1, 1)])).toEqual({ valid: false, kinks: [] })
     expect(validateRing(null)).toEqual({ valid: false, kinks: [] })
-    // translação de algo que não é anel: devolvido tal qual
-    expect(translateRing(null, 1, 1)).toBeNull()
   })
 
   test('payload próprio: a câmara ou o LiDAR do editor', () => {
@@ -197,15 +194,6 @@ describe('guardas e casos de bordo', () => {
     expect(longestEdgeBearing([em(0, 0), em(1, 1)])).toBeNull()
     // sem intervalo, só os extremos
     expect(passPoints(em(0, 0), em(100, 0), 0)).toEqual([em(0, 0), em(100, 0)])
-  })
-
-  test('mover a área: cada vértice desloca-se o mesmo', () => {
-    const r = rect(0, 0, 100, 50)
-    const movido = translateRing(r, 0.001, -0.002)
-    movido.forEach((p, i) => {
-      expect(p[0]).toBeCloseTo(r[i][0] + 0.001, 12)
-      expect(p[1]).toBeCloseTo(r[i][1] - 0.002, 12)
-    })
   })
 
   test('fiada de amarração: começa no lado onde acabou a última faixa, e só na parte cheia', () => {

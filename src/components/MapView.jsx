@@ -9,7 +9,8 @@ import { fitPadding } from '../utils/mapFit.js'
 import LayerLegend from './LayerLegend.jsx'
 import { addControls } from './map/controls.js'
 import { createMap } from './map/createMap.js'
-import { addAreaHandle, drawArea, drawDraft } from './map/drawArea.js'
+import { drawArea, drawDraft } from './map/drawArea.js'
+import { addAreaHandles, drawSide, listenSides } from './map/drawAreaHandles.js'
 import { drawBases, drawViewsheds } from './map/drawBases.js'
 import { drawDay } from './map/drawDay.js'
 import { addDraftMeasures } from './map/drawMeasures.js'
@@ -104,6 +105,14 @@ export default function MapView({
   onVertexInsert,
   onVertexDelete,
   onAreaMove,
+  // as setas nas pegas da área, e o ângulo da de rodar
+  onAreaNudge,
+  onAreaRotate,
+  onAreaTurn,
+  // o clique num lado da área escolhe-o (`sidesOn`), e o escolhido
+  sidesOn = false,
+  sideIndex = null,
+  onSidePick,
   onBaseDrag,
   onFinishDraw,
   viewsheds = null,
@@ -155,6 +164,10 @@ export default function MapView({
       onVertexInsert,
       onVertexDelete,
       onAreaMove,
+      onAreaNudge,
+      onAreaRotate,
+      onAreaTurn,
+      onSidePick,
       onBaseDrag,
       onBaseSelect,
       onBlockClick,
@@ -176,7 +189,6 @@ export default function MapView({
   // desligado preservam-se porque as camadas são as mesmas
   const t = useT()
   const lang = useLang()
-  const moveHint = t('map.moveArea')
   const closeHint = t('map.closePolygon')
   useEffect(
     () => addControls({ mapRef, layersRef, t }),
@@ -362,11 +374,38 @@ export default function MapView({
   // modos de mosaico e de blocos por bateria, mas é justamente aí que faz
   // falta arrastar o conjunto todo para o lado. Reporta o deslocamento, não o
   // destino, para a origem da área (âncora, ou anel desenhado/importado)
-  // decidir o que fazer com ele.
+  // decidir o que fazer com ele. A de rodar, por cima da área, não num modo de
+  // marcar: tapava o mapa (o de pôr a âncora acaba com a forma já posta).
+  const areaFocusRef = useRef(/** @type {string|null} */ (null))
+  const rotatable = mode === 'idle' || mode === 'anchor'
   useEffect(
-    () => addAreaHandle({ mapRef, areaMovable, anchorCenter, ring, moveHint, stateRef }),
-    [anchorCenter, ring, areaMovable, moveHint],
+    () =>
+      addAreaHandles({
+        map: mapRef.current,
+        movable: areaMovable,
+        rotatable,
+        anchorCenter,
+        ring,
+        holes,
+        labels: {
+          move: t('map.moveAreaName'),
+          moveTip: t('map.moveArea'),
+          turn: t('map.turnAreaName'),
+          turnTip: t('map.turnArea'),
+        },
+        stateRef,
+        dragEndRef,
+        focusRef: areaFocusRef,
+      }),
+    [anchorCenter, ring, holes, areaMovable, rotatable, t],
   )
+
+  // o lado da área com que as linhas se alinham
+  useEffect(
+    () => listenSides({ map: mapRef.current, ring, active: sidesOn, stateRef, dragEndRef }),
+    [ring, sidesOn],
+  )
+  useEffect(() => drawSide({ map: mapRef.current, ring, index: sideIndex }), [ring, sideIndex])
 
   // Plano de voo: área com buffer, linhas, ligações e waypoints
   useEffect(

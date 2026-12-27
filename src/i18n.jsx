@@ -239,8 +239,20 @@ const BASE_DICT = {
   // só o polígono da área inteira, na seta, quando o de cima é um ZIP
   'app.areaKml': { pt: 'Polígono da área (KML)', en: 'Area polygon (KML)' },
   'map.moveArea': {
-    pt: 'Arrastar para mover a área inteira (a base fica no sítio)',
-    en: 'Drag to move the whole area (the base stays)',
+    pt: 'Arrastar para mover a área inteira, com as zonas (as bases e o ponto de calibração ficam no sítio)',
+    en: 'Drag to move the whole area, with its zones (the bases and the calibration point stay)',
+  },
+  'map.moveAreaName': {
+    pt: 'Mover a área: arraste, ou use as setas (1 m; 10 m com Shift)',
+    en: 'Move the area: drag, or use the arrow keys (1 m; 10 m with Shift)',
+  },
+  'map.turnArea': {
+    pt: 'Arrastar para rodar a área à volta do centro (o azimute das faixas não muda)',
+    en: 'Drag to rotate the area about its centre (the line azimuth does not change)',
+  },
+  'map.turnAreaName': {
+    pt: 'Rodar a área: arraste, ou use as setas (1°; 10° com Shift)',
+    en: 'Rotate the area: drag, or use the arrow keys (1°; 10° with Shift)',
   },
   'map.closePolygon': {
     pt: 'Clique para fechar o polígono',

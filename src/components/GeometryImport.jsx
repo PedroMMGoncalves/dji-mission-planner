@@ -15,9 +15,16 @@ import { BOX, SMALL } from './ui/boxes.js'
 
 /**
  * O botão e o seu campo de ficheiro.
- * @param {{label: string, title: string, onFile: (file: File|undefined) => void}} props
+ * @param {{label: string, title: string, onFile: (file: File|undefined) => void,
+ *   accept?: string, testId?: string}} props
  */
-export function ImportButton({ label, title, onFile }) {
+export function ImportButton({
+  label,
+  title,
+  onFile,
+  accept = '.kml,.geojson,.json,.zip,.kmz',
+  testId,
+}) {
   const ref = useRef(/** @type {HTMLInputElement|null} */ (null))
   return (
     <>
@@ -27,7 +34,8 @@ export function ImportButton({ label, title, onFile }) {
       <input
         ref={ref}
         type="file"
-        accept=".kml,.geojson,.json,.zip,.kmz"
+        accept={accept}
+        data-testid={testId}
         className="hidden"
         onChange={(e) => {
           onFile(e.target.files?.[0])

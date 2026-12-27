@@ -1,5 +1,5 @@
 /**
- * Zonas de exclusão desenhadas no mapa e edição de vértices.
+ * Zonas de exclusão desenhadas no mapa, edição de vértices e da área inteira.
  * Entre parênteses rectos, a unidade. A tabela do METODOS (secção 15) tem de
  * as ter a todas, com estes valores (tests/unit/metodos-limiares.test.mjs).
  */
@@ -34,6 +34,18 @@ export const VERTEX_STEP_M = 1
 
 /** [m] E com Shift. */
 export const VERTEX_STEP_BIG_M = 10
+
+/** [°] Quanto uma seta roda a área, com o foco na pega de rodar. */
+export const AREA_TURN_DEG = 1
+
+/** [°] E com Shift. */
+export const AREA_TURN_BIG_DEG = 10
+
+/** [px] Altura da pega de rodar acima da área. */
+export const ROTATE_STEM_PX = 32
+
+/** [px] Um clique até esta distância de um lado da área escolhe-o. */
+export const SIDE_PICK_PX = 8
 
 /** [px] No mapa, dois vértices de uma zona mais perto do que isto mostram um só. */
 export const VERTEX_GAP_PX = 18
