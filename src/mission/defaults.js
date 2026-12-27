@@ -146,6 +146,9 @@ export const DEFAULT_SPLIT = {
   // zonas a não levantar) e a distância mínima da rota a elas (noFly.js)
   noFlyZones: [],
   noFlyMarginM: 10,
+  // e os anéis das que ficam fora da área ou atravessam o contorno (#279): não
+  // são buracos dela, e são sempre a não sobrevoar
+  outsideZones: [],
   tileSize: 250, // lado dos quadrados do mosaico (m)
   tileOrientation: 0, // azimute da malha do mosaico (quando não segue as faixas)
   // quadrados com as arestas paralelas às linhas de voo (mosaicOrientationForLines)

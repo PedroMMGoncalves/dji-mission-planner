@@ -12,7 +12,7 @@ import {
   tileOrientationFor,
 } from '../../mission/areaPipeline/division.js'
 import { usesBatteryBlocks } from '../../mission/batteryBlocks.js'
-import { noFlyMarginM, noFlyPlan } from '../../mission/noFly.js'
+import { noFlyMarginM, noFlyPlan, outsideZonesOf } from '../../mission/noFly.js'
 import { flightRadiusFor } from '../../mission/takeoffZones.js'
 import { cellSplitError, disabledFor } from '../../mission/splitChoices.js'
 import { maxSideFor } from '../../mission/defaults.js'
@@ -56,11 +56,18 @@ export function useAreaCells({
   // a que se tirou cada uma, alargada da margem e do prolongamento das
   // linhas (noFlyStripM); o mapa, os GCP e a validação continuam na área desenhada
   const noFlyZoneList = split.noFlyZones
+  const outsideZones = outsideZonesOf(split)
   const noFlyMargin = noFlyMarginM(split)
   const noFly = useMemo(
     () =>
-      noFlyPlan(ring, holes, { noFlyZones: noFlyZoneList, noFlyMarginM: noFlyMargin }, overshootM),
-    [ring, holes, noFlyZoneList, noFlyMargin, overshootM],
+      noFlyPlan(
+        ring,
+        holes,
+        { noFlyZones: noFlyZoneList, noFlyMarginM: noFlyMargin, outsideZones },
+        overshootM,
+        gridCells,
+      ),
+    [ring, holes, noFlyZoneList, outsideZones, noFlyMargin, overshootM, gridCells],
   )
   const planRing = noFly ? noFly.ring : ring
   const planHoles = noFly ? noFly.holes : holes

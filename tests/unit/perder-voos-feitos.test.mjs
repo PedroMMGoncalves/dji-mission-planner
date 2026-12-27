@@ -47,7 +47,15 @@ const marcar = async (...ls) => {
 const pergunta = () => s.flown.question && [s.flown.question.total, s.flown.question.lost]
 const responde = (sim) => s.act(() => s.flown.answer(sim))
 const passos = () => s.geom.captureGeometry().stack.length
-const area = () => [s.geom.ring, s.geom.holes, s.geom.gridCells, s.geom.anchor, s.params.angle]
+const area = () => [
+  s.geom.ring,
+  s.geom.holes,
+  s.geom.split.noFlyZones,
+  s.geom.split.outsideZones,
+  s.geom.gridCells,
+  s.geom.anchor,
+  s.params.angle,
+]
 /** Metros → graus, como o arrasto da pega os dá. */
 const passo = (dx, dy) => em(dx, dy).map((v, k) => v - em(0, 0)[k])
 const ficheiro = (ring) => ({
@@ -72,6 +80,93 @@ const MUDANCAS = [
     () => s.geom.handleAreaMove(passo(90, 0)),
   ],
 ]
+
+/** Zonas fora da área (#279), a atravessar o contorno: as linhas mudam. */
+const TORTA = rect(-50, 100, 150, 100)
+const comZona = (mais) => ({ split: { mode: 'tiles', tileSize: 400, ...mais } })
+const desenhar = async (pontos) => {
+  await s.act(() => s.geom.zones.startZone())
+  await s.act(() => s.geom.zones.setZoneShape('polygon'))
+  for (const p of pontos) await s.act(() => s.geom.handleAreaClick(p))
+  await s.act(() => s.geom.handleFinishDraw())
+}
+const importarZonas = async (ring) => {
+  await s.act(() => s.geom.zones.zoneImport.read(ficheiro(ring)))
+  await s.act(() => s.geom.zones.zoneImport.add({ noFly: true }))
+}
+const MUDANCAS_FORA = [
+  ['desenhar', {}, () => desenhar(TORTA)],
+  ['importar', {}, () => importarZonas(TORTA)],
+  [
+    'mexer num vértice',
+    comZona({ outsideZones: [TORTA] }),
+    () => s.act(() => s.geom.zones.moveVertex(0, 1, em(250, 100))),
+  ],
+  ['apagar', comZona({ outsideZones: [TORTA] }), () => s.act(() => s.geom.zones.deleteZone(0))],
+  [
+    'passar a «não levantar»',
+    comZona({ outsideZones: [TORTA] }),
+    () => s.act(() => s.geom.zones.setZoneNoFly(0, false)),
+  ],
+  [
+    'uma de dentro que sai',
+    { holes: [ZONA], ...comZona({ noFlyZones: [0] }) },
+    () => s.act(() => s.geom.zones.moveVertex(0, 0, em(-60, 100))),
+  ],
+  [
+    'o contorno que larga uma',
+    { holes: [ZONA], ...comZona({ noFlyZones: [0] }) },
+    () => s.act(() => s.geom.zones.moveVertex(null, 0, em(150, 150))),
+  ],
+]
+
+describe('zonas fora da área', () => {
+  test.each(MUDANCAS_FORA)('%s: pergunta, e o número é o que se perde', async (_, mais, mudar) => {
+    await s.abrir(projecto(mais))
+    const antes = voos()
+    await marcar(...antes)
+    const [geometria, n] = [area(), passos()]
+    await mudar()
+    const [total, lost] = pergunta()
+    expect(total).toBe(antes.length)
+    expect(lost).toBeGreaterThan(0)
+    await responde(false)
+    expect([area(), passos(), feitos()]).toEqual([geometria, n, antes])
+    // o que ficou por acabar (o desenho, o ficheiro) recomeça-se
+    await s.act(() => s.geom.zones.zoneImport.cancel())
+    if (s.mode === 'draw') await s.act(() => s.geom.zones.startZone())
+    await mudar()
+    await responde(true)
+    expect([pergunta(), passos()]).toEqual([null, n + 1])
+    expect(area()).not.toEqual(geometria)
+    expect(feitos()).toHaveLength(antes.length - lost)
+    await s.act(() => s.geom.undoEdit())
+    expect([area(), feitos()]).toEqual([geometria, antes])
+  })
+
+  test('longe das linhas não se perde nenhum, e nada se pergunta', async () => {
+    const LONGE = rect(500, -400, 100, 80)
+    await s.abrir(projecto())
+    await marcar(...voos())
+    const todos = feitos()
+    await desenhar(LONGE)
+    expect([pergunta(), s.geom.split.outsideZones]).toEqual([null, [LONGE]])
+    await s.act(() => s.geom.zones.moveVertex(0, 0, em(480, -420)))
+    await s.act(() => s.geom.zones.deleteZone(0))
+    await importarZonas(LONGE)
+    expect([pergunta(), s.geom.split.outsideZones]).toEqual([null, [LONGE]])
+    expect(feitos()).toEqual(todos)
+  })
+
+  test('cancelar o arrasto de um vértice manda o mapa repô-lo', async () => {
+    await s.abrir(projecto(comZona({ outsideZones: [TORTA] })))
+    await marcar(...voos())
+    const antes = s.geom.zones.refusedEdits
+    await s.act(() => s.geom.zones.moveVertex(0, 1, em(250, 100)))
+    await responde(false)
+    expect(s.geom.zones.refusedEdits).toBe(antes + 1)
+  })
+})
 
 describe('o número da pergunta', () => {
   test.each(MUDANCAS)('%s: é o que se perde', async (_, mais, mudar) => {
@@ -115,6 +210,11 @@ describe('o número da pergunta', () => {
   test.each([
     ['por área, com relevo', { mode: 'area' }, true],
     ['em quadrados, com zona', { mode: 'tiles', tileSize: 300, noFlyZones: [0] }, false],
+    [
+      'por bateria, com zona fora e relevo',
+      { mode: 'battery', battTargetMin: 8, outsideZones: [rect(-50, 400, 150, 100)] },
+      true,
+    ],
     ['por linhas, com relevo', { mode: 'lines' }, true],
     ['por bateria, com relevo', { mode: 'battery', battTargetMin: 8 }, true],
   ])('%s: o plano calculado à parte é o do painel', async (_, split, relevo) => {
@@ -290,6 +390,12 @@ describe('a conta', () => {
       mode: 'tiles',
       noFlyZones: [],
     })
+    expect(changedProject(agora, { noFlyZones: [], outsideZones: [ZONA] }).split).toEqual({
+      mode: 'tiles',
+      noFlyZones: [],
+      outsideZones: [ZONA],
+    })
+    expect(changedProject(agora, { outsideZones: [] }).split.noFlyZones).toEqual([0])
     expect(changedProject(agora, { gridCells: null }).cells).toBeNull()
     const semCentro = changedProject(agora, { anchor: { ...ancora, center: null } })
     expect(semCentro).toMatchObject({ ring: null, holes: [], cells: null })

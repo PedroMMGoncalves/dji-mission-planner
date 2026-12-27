@@ -34,6 +34,7 @@ afterEach(() => s.fechar())
 
 const zonas = () => s.geom.holes
 const marcas = () => s.geom.split.noFlyZones
+const fora = () => s.geom.split.outsideZones
 /** Os aneis marcados: a marca e da zona, nao do indice. */
 const marcadas = () => marcas().map((i) => zonas()[i])
 const nota = () => s.geom.zones.zoneNote?.items.map((x) => x.code) ?? null
@@ -88,15 +89,15 @@ describe('desenhar', () => {
     expect(s.geom.zones.zoneTool.radiusM).toBe(2)
   })
 
-  test('uma faixa a sair da area corta-se e di-lo', async () => {
+  test('uma faixa a sair da area fica inteira, e di-lo', async () => {
     await s.abrir(projecto())
     await comecar('strip')
     await faz((z) => z.setZoneSize({ widthM: 40 }))
     await clicar(em(500, 400), em(500, 900))
     expect(s.geom.zones.canFinishZone).toBe(true)
     await faz((z) => z.finishZone())
-    expect(zonas()).toHaveLength(1)
-    expect(nota()).toEqual(['made-nofly', 'clipped'])
+    expect([zonas(), fora().length]).toEqual([[], 1])
+    expect(nota()).toEqual(['made-outside'])
     expect(s.geom.validation.valid).toBe(true)
     await faz((z) => z.dismissZoneNote())
     expect(nota()).toBeNull()
@@ -123,10 +124,10 @@ describe('desenhar', () => {
   test('uma zona recusada deixa o desenho, sem passo no historico', async () => {
     await s.abrir(COM_ZONAS)
     await comecar('polygon')
-    const fora = rect(900, 500, 300, 100)
-    await clicar(...fora, fora[3])
+    const emCima = rect(150, 150, 300, 100)
+    await clicar(...emCima, emCima[3])
     await s.act(() => s.geom.handleFinishDraw())
-    expect([s.mode, s.draftVertices, nota()]).toEqual(['draw', fora, ['partly']])
+    expect([s.mode, s.draftVertices, nota()]).toEqual(['draw', emCima, ['overlap']])
     expect(s.geom.captureGeometry().stack).toHaveLength(0)
     // o botao outra vez cancela
     await faz((z) => z.startZone())
@@ -265,6 +266,135 @@ describe('vertices', () => {
     await faz((z) => z.deleteVertex(2, 0))
     await faz((z) => z.selectVertex({ zone: 2, index: 0 }))
     expect([s.geom.ring, zonas(), s.geom.zones.selectedVertex]).toEqual([null, [], null])
+  })
+})
+
+describe('zonas fora da area, ou a atravessar o contorno (#279)', () => {
+  const CASA = rect(300, -200, 100, 80)
+  const PORTAO = rect(-50, 300, 100, 100)
+  const COM_CASA = projecto({
+    holes: [Z1, Z2],
+    split: { noFlyZones: [1], outsideZones: [CASA] },
+  })
+  const lugares = () => s.geom.zones.zonePlaces.map((p) => p.place)
+
+  test('desenhar uma: nao mexe na area nem nos buracos, e e um passo do Ctrl+Z', async () => {
+    await s.abrir(projecto({ holes: [Z1] }))
+    await comecar('polygon')
+    await clicar(...CASA)
+    await s.act(() => s.geom.handleFinishDraw())
+    expect([s.geom.ring, zonas(), marcas(), fora()]).toEqual([AREA, [Z1], [], [CASA]])
+    expect([nota(), s.geom.zones.zoneNote.items[0].vars]).toEqual([
+      ['made-outside'],
+      { zones: 'Z2' },
+    ])
+    expect(lugares()).toEqual(['inside', 'outside'])
+    expect(s.geom.noFly.indices).toEqual([1])
+    await undo()
+    expect([zonas(), fora(), s.geom.noFly]).toEqual([[Z1], [], null])
+  })
+
+  test('os vertices dela editam-se: mover, inserir, tirar, as setas', async () => {
+    await s.abrir(COM_CASA)
+    await faz((z) => z.moveVertex(2, 0, em(280, -210)))
+    expect(fora()[0][0]).toEqual(em(280, -210))
+    expect(s.geom.zones.selectedVertex).toMatchObject({ zone: 2, index: 0 })
+    await faz((z) => z.nudgeVertex(1, 0))
+    expect(distanceM(em(280, -210), fora()[0][0])).toBeCloseTo(1, 2)
+    await faz((z) => z.insertVertex(2, 1, em(350, -220)))
+    expect(fora()[0]).toHaveLength(5)
+    await faz((z) => z.deleteSelectedVertex())
+    expect(fora()[0]).toHaveLength(4)
+    // a entrar na area, continua inteira e na lista
+    await faz((z) => z.moveVertex(2, 2, em(400, 50)))
+    expect([fora().length, lugares()[2], nota()]).toEqual([1, 'across', null])
+    expect([zonas(), marcas()]).toEqual([[Z1, Z2], [1]])
+    // por cima de outra zona, nao
+    await faz((z) => z.moveVertex(2, 2, em(450, 150)))
+    expect([nota(), s.geom.zones.zoneNote.items[0].vars.n]).toEqual([['overlap'], 2])
+  })
+
+  test('um vertice de uma «nao sobrevoar» puxado para fora: a zona sai com ele', async () => {
+    await s.abrir(COM_CASA)
+    await faz((z) => z.moveVertex(1, 0, em(400, -50)))
+    expect([zonas(), marcas(), fora().length]).toEqual([[Z1], [], 2])
+    expect(fora()[1]).toEqual([em(400, -50), ...Z2.slice(1)])
+    expect([nota(), s.geom.zones.zoneNote.items[0].vars.zones]).toEqual([['now-outside'], 'Z3'])
+    expect(s.geom.zones.selectedVertex).toMatchObject({ zone: 2, index: 0 })
+    await undo()
+    expect([zonas(), marcas(), fora()]).toEqual([[Z1, Z2], [1], [CASA]])
+  })
+
+  test('um contorno que deixa de conter uma «nao sobrevoar» larga-a para fora', async () => {
+    await s.abrir(COM_CASA)
+    const norte = [em(0, 250), em(1000, 250)]
+    await faz((z) => z.moveVertex(null, 1, norte[1]))
+    // (o lado de baixo passa por cima da Z1, que e «nao levantar»: bloqueia, como sempre)
+    expect([zonas(), marcas(), fora()]).toEqual([[Z1], [], [CASA, Z2]])
+    expect(nota()).toEqual(['now-outside'])
+    await faz((z) => z.moveVertex(null, 0, norte[0]))
+    expect([nota(), s.geom.zones.zoneNote.items[0].vars.n]).toEqual([['left-out'], 1])
+    await undo()
+    expect([s.geom.ring, zonas(), fora()]).toEqual([AREA, [Z1, Z2], [CASA]])
+  })
+
+  test('apagar, e passar a «nao levantar»: so a que entra na area, e cortada por ela', async () => {
+    await s.abrir(projecto({ split: { outsideZones: [CASA, PORTAO] } }))
+    expect(lugares()).toEqual(['outside', 'across'])
+    await faz((z) => z.setZoneNoFly(0, false))
+    expect([nota(), fora()]).toEqual([['outside'], [CASA, PORTAO]])
+    await faz((z) => z.setZoneNoFly(1, true))
+    expect(s.geom.captureGeometry().stack).toHaveLength(0)
+    await faz((z) => z.setZoneNoFly(1, false))
+    expect([nota(), fora(), zonas().length, marcas()]).toEqual([
+      ['made-survey', 'clipped'],
+      [CASA],
+      1,
+      [],
+    ])
+    expect(s.geom.validation.valid).toBe(true)
+    await faz((z) => z.deleteZone(1))
+    expect([zonas().length, fora()]).toEqual([1, []])
+    await undo()
+    await undo()
+    expect([zonas(), fora()]).toEqual([[], [CASA, PORTAO]])
+  })
+
+  test('outro contorno nao as leva; «Limpar» leva, e o Ctrl+Z tra-las', async () => {
+    await s.abrir(COM_CASA)
+    await s.act(() => s.geom.startDraw())
+    expect([zonas(), marcas(), fora()]).toEqual([[], [], [CASA]])
+    await clicar(...rect(0, 0, 300, 300))
+    await s.act(() => s.geom.handleFinishDraw())
+    expect([fora(), lugares()]).toEqual([[CASA], ['outside']])
+    await s.act(() => s.geom.clearAll())
+    expect(fora()).toEqual([])
+    await undo()
+    expect(fora()).toEqual([CASA])
+  })
+
+  test('mover e rodar a area: a casa fica no sitio dela', async () => {
+    await s.abrir(COM_CASA)
+    await s.act(() => s.geom.nudgeArea(100, 0))
+    await s.act(() => s.geom.rotateArea(20))
+    expect(fora()).toEqual([CASA])
+    expect(zonas()[0]).not.toEqual(Z1)
+  })
+
+  test('numa area da ancora, ela continua da ancora', async () => {
+    await s.abrir({
+      version: 2,
+      missionName: 'ancora',
+      areaOrigin: 'anchor',
+      anchor: { center: em(500, 400), length: 500, width: 300, orientation: 90 },
+    })
+    await comecar('circle')
+    await clicar(em(500, -100), em(540, -100))
+    expect([nota(), s.geom.areaOrigin, fora().length]).toEqual([['made-outside'], 'anchor', 1])
+    const g = s.gravado()
+    const antes = fora()
+    await s.abrir(g)
+    expect([fora(), s.geom.areaOrigin]).toEqual([antes, 'anchor'])
   })
 })
 

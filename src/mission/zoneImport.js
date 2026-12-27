@@ -1,8 +1,9 @@
 /**
  * Zonas de exclusão importadas para uma área que já existe (#274): cada polígono do
- * ficheiro passa a zona, pelas regras das desenhadas (zones.js). O que sai da área
- * corta-se por ela, o que está fora fica de fora, e o que toca noutra zona é
- * recusado; tudo contado, para o mapa o dizer.
+ * ficheiro passa a zona, pelas regras das desenhadas (zones.js). «Não levantar», o que
+ * sai da área corta-se por ela e o que está fora fica de fora; «não sobrevoar», entra
+ * inteiro, esteja onde estiver (#279). O que toca noutra zona é recusado. Tudo contado,
+ * para o mapa o dizer.
  *
  * Lógica pura, sem React. Os anéis são abertos, [[lon, lat], ...].
  */
@@ -10,7 +11,9 @@ import * as turf from '@turf/turf'
 import { ringToPolygon } from '../utils/geo.js'
 import { simplifyRingIfNeeded } from '../utils/importArea.js'
 import { finishDraft } from './draft.js'
-import { distanceM, drawInside, fitZone } from './zones.js'
+import { ZONE_IMPORT_OUTSIDE_MAX } from './limits/zones.js'
+import { zoneNames, zonePlace } from './outsideZones.js'
+import { distanceM, drawInside, fitZone, placeZone } from './zones.js'
 
 /**
  * Um contorno com vértices a mais, simplificado e alargado do que a simplificação
@@ -45,6 +48,8 @@ const COUNTED = { outside: 'outside', overlap: 'overlap', covers: 'covers' }
 /**
  * @typedef {object} ZoneImport
  * @property {number[][][]} rings as zonas a acrescentar, pela ordem
+ * @property {number[][][]} beyond as a não sobrevoar que saem da área ou ficam fora
+ * @property {number} far dessas, as mais longe, que passavam do limite e não entram
  * @property {number} clipped polígonos cortados pelo contorno da área
  * @property {number} inset com vértices encostados ao contorno ou a outra zona, que recuaram
  * @property {number} filled com um buraco dentro: a zona fica inteira, sem ele
@@ -58,13 +63,17 @@ const COUNTED = { outside: 'outside', overlap: 'overlap', covers: 'covers' }
  * Os polígonos de um ficheiro contra a área e as zonas que ela já tem. Contam
  * também uns contra os outros: dos que se tocam, fica o primeiro.
  * @param {Array<{ring: number[][], holes?: number[][][]}>} parts em WGS84
- * @param {{ring: number[][], cells?: number[][][]|null, holes: number[][][]}} area
+ * @param {{ring: number[][], cells?: number[][][]|null, holes: number[][][],
+ *   noFly?: boolean}} area `holes`: as zonas que já há, também as de fora; `noFly`: as do
+ *   ficheiro são a não sobrevoar
  * @returns {ZoneImport}
  */
-export function importZones(parts, { ring, cells = null, holes }) {
+export function importZones(parts, { ring, cells = null, holes, noFly = false }) {
   /** @type {ZoneImport} */
   const out = {
     rings: [],
+    beyond: [],
+    far: 0,
     clipped: 0,
     inset: 0,
     filled: 0,
@@ -75,6 +84,8 @@ export function importZones(parts, { ring, cells = null, holes }) {
   }
   const areaBoxes = [ring, ...(cells ?? [])].map(boxOf)
   const taken = holes.map((h, i) => ({ n: i + 1, ring: h, box: boxOf(h) }))
+  // as de fora só entram no fim, as mais perto primeiro
+  const beyond = []
   for (const part of parts) {
     const { ok, clean } = finishDraft(part.ring, 3)
     if (!ok) {
@@ -82,15 +93,17 @@ export function importZones(parts, { ring, cells = null, holes }) {
       continue
     }
     const box = boxOf(clean)
-    if (!areaBoxes.some((b) => meet(b, box))) {
+    if (!noFly && !areaBoxes.some((b) => meet(b, box))) {
       out.outside += 1
       continue
     }
     const drawn = coveringRing(clean)
     const others = taken.filter((o) => meet(o.box, box))
     // os vértices encostados ao contorno ou a outra zona recuam, como num polígono desenhado
-    const inside = drawInside(drawn, { ring, cells, others })
-    const made = fitZone(inside.ring, { ring, cells, others })
+    const inside = noFly ? null : drawInside(drawn, { ring, cells, others })
+    const made = inside
+      ? fitZone(inside.ring, { ring, cells, others })
+      : placeZone(drawn, { ring, cells, others })
     if ('error' in made) {
       out[COUNTED[made.error.code] ?? 'bad'] += 1
       continue
@@ -99,10 +112,26 @@ export function importZones(parts, { ring, cells = null, holes }) {
       out.rings.push(r)
       taken.push({ n: taken.length + 1, ring: r, box: boxOf(r) })
     }
+    const said = {
+      inset: Boolean(inside ? inside.moved : made.inset),
+      filled: Boolean(part.holes?.length),
+    }
+    for (const r of made.outside ?? []) {
+      beyond.push({ ring: r, awayM: zonePlace(r, ring, cells).awayM, said })
+      taken.push({ n: taken.length + 1, ring: r, box: boxOf(r) })
+    }
     if (made.clipped) out.clipped += 1
-    if (inside.moved) out.inset += 1
-    if (part.holes?.length) out.filled += 1
+    if (made.outside) continue
+    if (said.inset) out.inset += 1
+    if (said.filled) out.filled += 1
   }
+  beyond.sort((a, b) => a.awayM - b.awayM)
+  for (const { ring: r, said } of beyond.slice(0, ZONE_IMPORT_OUTSIDE_MAX)) {
+    out.beyond.push(r)
+    if (said.inset) out.inset += 1
+    if (said.filled) out.filled += 1
+  }
+  out.far = beyond.length - out.beyond.length
   return out
 }
 
@@ -110,20 +139,29 @@ export function importZones(parts, { ring, cells = null, holes }) {
  * O que se diz depois de importar (`cp.zones.note.*`), e se é um erro: nenhuma zona
  * acrescentada, ou alguma recusada que o operador conta ter.
  * @param {ZoneImport} res
- * @param {{noFly: boolean, before: number, lines: number, points: number}} o `before`:
- *   as zonas que já havia; `lines` e `points`, os do ficheiro
+ * @param {{noFly: boolean, before: number, outside?: number, lines: number, points: number}} o
+ *   `before`: os buracos que já havia; `outside`: as zonas de fora, que se contam a seguir
+ *   a eles; `lines` e `points`, os do ficheiro
  */
-export function importNote(res, { noFly, before, lines, points }) {
-  const n = res.rings.length
-  const zones = n === 1 ? `Z${before + 1}` : `Z${before + 1}–Z${before + n}`
+export function importNote(res, { noFly, before, outside = 0, lines, points }) {
+  const n = res.rings.length + res.beyond.length
+  const last = before + res.rings.length + outside
+  const added = [
+    ...res.rings.map((_, i) => before + i + 1),
+    ...res.beyond.map((_, i) => last + i + 1),
+  ]
+  const zones = zoneNames(added)
   const items = [
     n > 0
       ? { code: noFly ? 'imported-nofly' : 'imported-survey', vars: { zones } }
       : { code: 'import-none' },
-    ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad']
+    ...(res.beyond.length
+      ? [{ code: 'import-beyond', vars: { zones: zoneNames(added.slice(res.rings.length)) } }]
+      : []),
+    ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad', 'far']
       .filter((k) => res[k] > 0)
       .map((k) => ({ code: `import-${k}`, vars: { n: res[k] } })),
     ...(lines + points > 0 ? [{ code: 'import-ignored', vars: { lines, points } }] : []),
   ]
-  return { items, error: n === 0 || res.overlap + res.covers + res.bad > 0 }
+  return { items, error: n === 0 || res.overlap + res.covers + res.bad + res.far > 0 }
 }

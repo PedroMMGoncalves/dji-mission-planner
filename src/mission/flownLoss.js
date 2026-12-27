@@ -13,7 +13,7 @@ import { planMissionFromProject } from './planFromProject.js'
  * O que uma acção muda; o que falta fica como está. `anchor`: a âncora nova, que
  * refaz o contorno e as células. `params`: só os que mudam.
  * @typedef {{ring?: number[][]|null, holes?: number[][][], gridCells?: number[][][]|null,
- *   noFlyZones?: number[], anchor?: Record<string, any>, params?: Record<string, any>}} AreaChange
+ *   noFlyZones?: number[], outsideZones?: number[][][], anchor?: Record<string, any>, params?: Record<string, any>}} AreaChange
  */
 
 /**
@@ -22,7 +22,7 @@ import { planMissionFromProject } from './planFromProject.js'
  * @param {AreaChange} change
  */
 export function changedProject(now, change) {
-  const { anchor, noFlyZones, params, gridCells, ...rest } = change
+  const { anchor, noFlyZones, outsideZones, params, gridCells, ...rest } = change
   const out = /** @type {Record<string, any>} */ ({ ...now, ...rest })
   if (gridCells !== undefined) out.cells = gridCells
   if (anchor) {
@@ -30,6 +30,7 @@ export function changedProject(now, change) {
     Object.assign(out, { ring: area?.ring ?? null, holes: [], cells: area?.cells ?? null })
   }
   if (noFlyZones) out.split = { ...now.split, noFlyZones }
+  if (outsideZones) out.split = { ...out.split, outsideZones }
   if (params) out.params = { ...now.params, ...params }
   return out
 }

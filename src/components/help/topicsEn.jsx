@@ -264,7 +264,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
           <h3>Exclusion zones</h3>
           <p>
             Once there is an area, <strong>Draw zone</strong> (card 2) or <strong>Zone</strong> (map
-            toolbar) opens a hole in it.
+            toolbar) opens a hole in it, or marks an obstacle outside it.
           </p>
           <ul>
             <li>
@@ -282,22 +282,29 @@ export function topicsEn({ onShowDisclaimer, t }) {
           </ul>
           <p>
             Zones, imported ones included, are edited like the area; the bin in the card deletes
-            them and <Kbd>Ctrl+Z</Kbd> undoes. A zone stays inside the area and does not touch
-            another one: a vertex on the outline or on another zone moves back half a metre. A
-            circle or strip that goes outside the area is clipped, and the outside part does not
-            count for the route.
+            them and <Kbd>Ctrl+Z</Kbd> undoes. A zone does not touch another one: a vertex on
+            another zone, or on the outline from inside, moves back half a metre.
+          </p>
+          <p>
+            A house between the base and the block, or a power line across the area, is drawn where
+            it is. <strong>Outside the area</strong>, or across its outline, the zone is kept whole
+            and is always “No overflight”; the card says how far away it is. Draw the power line as
+            far as it goes: the route may go around the end of the zone. These zones do not move
+            with the area and stay when you draw another one; “Clear area” deletes them.
           </p>
           <p>
             <strong>Import zones</strong> (card 2) adds the polygons of a file to the existing area.
             They come in as “No survey”; to keep the route from flying over them, turn on{' '}
-            <strong>Mark as no overflight</strong> before adding them. The notice on the map counts
+            <strong>Mark as no overflight</strong> before adding them: only then do those outside
+            the area go in too, and those that stick out go in whole. The notice on the map counts
             the clipped, outside and refused ones. Lines and points give no zone: draw a strip.
           </p>
           <p>
             With <strong>Terrain follow</strong> on, the links between lines and the transit to and
-            from the base go around a “No overflight” zone. Take off next to the base mark: the
-            aircraft flies straight from where it takes off. A return in mid-flight (signal lost,
-            low battery) is also straight, and may go over the zone.
+            from the base go around a “No overflight” zone, inside or outside the area. This is for
+            the Area mode only: in the others, the route does not go around zones. Take off next to
+            the base mark: the aircraft flies straight from where it takes off. A return in
+            mid-flight (signal lost, low battery) is also straight, and may go over the zone.
           </p>
           <p>
             In centre-point mode, the <strong>N×M grid</strong> replicates the shape in columns ×

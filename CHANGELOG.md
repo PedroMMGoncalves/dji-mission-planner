@@ -41,6 +41,29 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   abrir, mas não se exporta sem o mudar.
 - **Dois pontos de inspecção seguidos a menos de 2 m não se exportam**, e a mensagem diz quais.
 
+### Acrescentado (zonas «não sobrevoar» fora da área, #279)
+
+- **Uma zona pode ficar fora da área, ou a atravessar o contorno**: uma casa entre a base e o
+  bloco, uma linha eléctrica que passa de um lado ao outro. Desenha-se com as mesmas três formas,
+  fica inteira e é sempre «Não sobrevoar». As linhas, as viragens, as linhas de controlo, a
+  calibração e o trânsito de e para a base respeitam a distância pedida, e o preflight conta-a
+  nos bloqueios e nos avisos que já havia.
+- **O cartão 2 diz «fora da área», com a distância, ou «atravessa o contorno»**, e o mapa
+  desenha-as com o contorno a tracejado. Os vértices editam-se como os das outras.
+- **«Importar zonas» com «Marcar como não sobrevoar» aceita também as de fora**, até 100, as mais
+  perto da área. Sem essa escolha continuam a cortar-se pelo contorno.
+- **As zonas de fora não se movem com a área** e ficam quando se desenha ou importa outra; saem
+  com «Limpar área».
+
+### Alterado (zonas «não sobrevoar» fora da área, #279)
+
+- **Um círculo, uma faixa ou um polígono que saia da área deixa de ser cortado ou recusado**: a
+  parte de fora passa a contar para a rota.
+- **Uma zona «não sobrevoar» que deixe de caber na área, por se mexer nela ou no contorno, passa
+  para as de fora**, em vez de a edição ser recusada ou bloquear o plano.
+- Nos outros modos nem a rota nem o trânsito contornam zonas: o preflight só avisa, e conta as
+  de fora. Nada disto foi voado.
+
 ### Alterado (trânsito entre a base e a rota, #279)
 
 - **A ida da base ao primeiro ponto e a volta do último contornam as zonas «não sobrevoar»**,

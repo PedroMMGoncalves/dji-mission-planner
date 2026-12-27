@@ -28,6 +28,7 @@ const gravadas = async (page) => {
   const { holes, split, ring } = await savedProject(page)
   return {
     zonas: (holes ?? []).map((h) => h.map((p) => toM(...p))),
+    fora: split.outsideZones.map((h) => h.map((p) => toM(...p))),
     marcas: split.noFlyZones,
     ring,
   }
@@ -123,22 +124,19 @@ scenario('zona-desenhada-poligono', async () => {
     `${antes.n} e ${depois.n} amostras dentro`,
   )
 
-  // um polígono a sair da área: recusado, com o desenho à espera (entre o
-  // contorno e a barra das medidas, que fica em baixo no mapa)
+  // um polígono por cima da primeira zona: recusado, com o desenho à espera
   await daBarra(page).click()
   for (const [x, y] of [
-    [300, 300],
-    [500, 300],
+    [1000, 900],
+    [1400, 900],
+    [1000, 1100],
   ])
     await clickMap(page, x, y)
-  const [fx0, fy0] = await noEcra(page, 400, 60)
-  await page.mouse.click(fx0, fy0)
-  await page.waitForTimeout(250)
   await page.getByTestId('zone-drawing').getByRole('button', { name: CONCLUIR }).click()
   const recusa = await nota(page)
   check(
-    'zona desenhada: uma que saia da área é recusada, e diz o que fazer',
-    /toda dentro da área/.test(recusa) && (await rascunho.count()) === 3,
+    'zona desenhada: uma que se sobreponha a outra é recusada, e diz com qual',
+    /\b(Z|zona )1\b/.test(recusa) && (await rascunho.count()) === 3,
     recusa,
   )
   await page.keyboard.press('Escape')
@@ -419,14 +417,15 @@ scenario('zona-faixa-de-lado-a-lado', async () => {
   }
   await page.getByTestId('zone-drawing').getByRole('button', { name: CONCLUIR }).click()
   const aviso = await nota(page)
-  const { zonas, marcas } = await gravadas(page)
+  const { zonas, marcas, fora } = await gravadas(page)
   check(
-    'faixa de lado a lado: corta-se pela área, e o aviso diz que a parte de fora não conta',
-    zonas.length === 1 &&
-      fmt(marcas) === '[0]' &&
-      perto(caixa(zonas[0]), [1485, 150, 1515, 1950], 5) &&
-      /A de fora não conta para a rota/.test(aviso),
-    `${fmt(zonas.map(caixa))} ${aviso}`,
+    'faixa de lado a lado: fica inteira, com as pontas fora da área, e o aviso di-lo',
+    zonas.length === 0 &&
+      marcas.length === 0 &&
+      fora.length === 1 &&
+      perto(caixa(fora[0]), [1485, 35, 1515, 2065], 5) &&
+      /a atravessar o contorno/.test(aviso),
+    `${fmt(fora.map(caixa))} ${aviso}`,
   )
   await exportReady(page)
   const { waylines } = await kmzTextos(await exportKmz(page, join(OUT, 'zd-lado-a-lado.kmz')))

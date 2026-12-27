@@ -5,11 +5,20 @@
  */
 
 /**
- * [m] Distância do contorno da área a que se corta um círculo ou uma faixa que
+ * [m] Distância do contorno da área a que se corta uma zona «não levantar» que
  * saia dela: encostada ao contorno, a zona dava um polígono inválido. Menor do
  * que o alargamento da distância mínima de uma zona a não sobrevoar.
  */
 export const ZONE_INSET_M = 0.5
+
+/**
+ * [m] Uma zona de fora a mais do que isto da área não entra no desenho das linhas: a
+ * margem mais larga (a do magnetómetro, 1000 m) já não lhe chega.
+ */
+export const ZONE_AREA_REACH_M = 1100
+
+/** [zonas] Zonas de fora que uma importação aceita: as mais perto da área. */
+export const ZONE_IMPORT_OUTSIDE_MAX = 100
 
 /** [m²] Uma zona, ou um pedaço dela, mais pequena do que isto não conta. */
 export const ZONE_MIN_AREA_M2 = 1

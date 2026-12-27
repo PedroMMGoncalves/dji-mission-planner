@@ -763,6 +763,13 @@
             "minimum": 0
           }
         },
+        "outsideZones": {
+          "description": "Aneis das zonas a nao sobrevoar que ficam fora da area ou atravessam o contorno: nao sao buracos dela.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ring"
+          }
+        },
         "noFlyMarginM": {
           "description": "Distancia minima (m) entre a rota e uma zona a nao sobrevoar.",
           "type": "number",
@@ -847,7 +854,7 @@
       ]
     },
     "holes": {
-      "description": "Aneis interiores (buracos) da area, importados com o ficheiro; nao editaveis.",
+      "description": "Aneis interiores (buracos) da area: as zonas de exclusao de dentro dela, importadas ou desenhadas. As de fora estao em split.outsideZones.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/ring"

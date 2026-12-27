@@ -150,7 +150,7 @@ export function planMissionFromProject(
   const gridCells = savedCells ?? anchored?.cells ?? null
   // zonas a não sobrevoar (#86): planeia-se sobre a área sem elas, alargadas
   // da margem mais o prolongamento das linhas (noFly.js)
-  const noFly = noFlyPlan(ring, holes, split, overshootM)
+  const noFly = noFlyPlan(ring, holes, split, overshootM, gridCells)
   const planRing = noFly ? noFly.ring : ring
   const planHoles = noFly ? noFly.holes : holes
   // o alcance visual, e o raio que um voo pode ter com ele

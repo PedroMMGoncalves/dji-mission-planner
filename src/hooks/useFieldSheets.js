@@ -15,6 +15,8 @@ import {
   heightsOfWaypoints,
   singleRouteSheet,
 } from '../mission/fieldSheet.js'
+import { outsideZonesOf } from '../mission/noFly.js'
+import { openArea } from '../mission/outsideZones.js'
 import {
   buildFilesZip,
   DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
@@ -46,6 +48,7 @@ export function useFieldSheets({
   const { params, speed, spacing, gsd } = areaParams
   const { corridorSpeed, corridorFlight } = corridor
   const { ring, holes, importParts, gridCells, disabledTiles } = geom
+  const outsideZones = outsideZonesOf(geom.split)
   const { corridorReference } = corridorOnTerrain
   const {
     planOk,
@@ -270,14 +273,20 @@ export function useFieldSheets({
     const notes = []
     const nHoles = holes?.length ?? 0
     if (nHoles) notes.push(t(nHoles === 1 ? 'app.kmlHoleNote' : 'app.kmlHolesNote', { n: nHoles }))
+    if (outsideZones.length) notes.push(t('app.kmlOutsideNote', { n: outsideZones.length }))
     const parts = gridCells?.length > 1 ? gridCells.length : (importParts?.length ?? 0)
     if (parts > 1) notes.push(t('app.kmlPartsNote', { n: parts }))
     const off = disabledTiles?.size ?? 0
     if (off) notes.push(t(off === 1 ? 'app.kmlCellNote' : 'app.kmlCellsNote', { n: off }))
     return notes
-  }, [holes, gridCells, importParts, disabledTiles, t])
+  }, [holes, outsideZones, gridCells, importParts, disabledTiles, t])
   const exportKmlTitle = [t('app.exportKmlTitle'), ...areaKmlNotes].join(' ')
 
+  // os contornos dos blocos, sem o que uma zona a atravessar a área lhes tapa
+  const open = useMemo(
+    () => (ring ? openArea(ring, holes ?? [], outsideZones) : null),
+    [ring, holes, outsideZones],
+  )
   const handleExportBasesKml = useCallback(() => {
     if (!fieldSheets.length) return
     runExport(() => {
@@ -290,7 +299,7 @@ export function useFieldSheets({
           files: flightFiles,
           // contornos exactos dos blocos de faixas: área ∩ faixa das linhas
           spacingM: spacing,
-          area: ring ? { ring, holes } : null,
+          area: open,
         },
         t,
       )
@@ -308,8 +317,7 @@ export function useFieldSheets({
     baseLayout,
     flightFiles,
     spacing,
-    ring,
-    holes,
+    open,
     t,
   ])
 
@@ -324,21 +332,11 @@ export function useFieldSheets({
         blocks,
         layout: baseLayout,
         spacingM: spacing,
-        area: ring ? { ring, holes } : null,
+        area: open,
       })
       downloadBlob(await buildFilesZip(entries), `${exportBaseName}_kml.zip`)
     })
-  }, [
-    blocks,
-    runExport,
-    missionName,
-    areaSafeName,
-    baseLayout,
-    spacing,
-    ring,
-    holes,
-    exportBaseName,
-  ])
+  }, [blocks, runExport, missionName, areaSafeName, baseLayout, spacing, open, exportBaseName])
 
   // KML por base (secção 7 da revisão da exportação): um ZIP com uma pasta
   // por base, um KML por bloco só com o polígono (a missão de mapeamento do
@@ -355,7 +353,7 @@ export function useFieldSheets({
           sheets: fieldSheets,
           files: flightFiles,
           spacingM: spacing,
-          area: ring ? { ring, holes } : null,
+          area: open,
         },
         t,
       )
@@ -370,8 +368,7 @@ export function useFieldSheets({
     baseLayout,
     flightFiles,
     spacing,
-    ring,
-    holes,
+    open,
     t,
     exportBaseName,
   ])

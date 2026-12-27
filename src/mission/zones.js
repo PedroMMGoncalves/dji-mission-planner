@@ -3,10 +3,11 @@
  * formas (polígono, círculo e faixa), o que uma zona tem de cumprir e as marcas
  * «não sobrevoar».
  *
- * Uma zona é um buraco da área (`holes`), qualquer que seja a forma com que se
- * desenhou, e a marca é o índice dela em `split.noFlyZones`. Tem de ficar toda
- * dentro da área, sem se cruzar a si própria nem tocar noutra: duas zonas não se
- * juntam, porque podiam ter marcas diferentes, e a junção mudava uma delas.
+ * Uma zona toda dentro da área é um buraco dela (`holes`), qualquer que seja a forma
+ * com que se desenhou, e a marca é o índice dela em `split.noFlyZones`. As que ficam
+ * fora, ou atravessam o contorno, são sempre «não sobrevoar» (outsideZones.js). Uma
+ * zona não se cruza a si própria nem toca noutra: duas não se juntam, porque podiam
+ * ter marcas diferentes, e a junção mudava uma delas.
  *
  * Lógica pura, sem React. Os anéis são abertos, [[lon, lat], ...].
  */
@@ -63,7 +64,7 @@ export function stripRing(line, widthM) {
  * Os contornos em que uma zona pode ficar: o da área e o das outras partes de um
  * ficheiro usadas como células. As células de uma grelha estão dentro da área.
  */
-function areasOf(ring, cells) {
+export function areasOf(ring, cells) {
   const main = ringToPolygon(ring)
   const parts = (cells ?? [])
     .map((c) => ringToPolygon(c))
@@ -74,7 +75,7 @@ function areasOf(ring, cells) {
 const outline = (poly) => /** @type {any} */ (turf.polygonToLine(poly))
 
 /** Toda dentro do contorno, sem lhe tocar. */
-const within = (zone, area) =>
+export const within = (zone, area) =>
   zone.geometry.coordinates[0].every((p) =>
     turf.booleanPointInPolygon(p, area, { ignoreBoundary: true }),
   ) && turf.lineIntersect(outline(zone), outline(area)).features.length === 0
@@ -83,8 +84,8 @@ const within = (zone, area) =>
  * O que uma zona não cumpre: `cross` (cruza-se a si própria), `small`, `outside`
  * (fora da área), `partly` (parte fora) e `overlap` (toca na zona `n`).
  * @param {number[][]} ring o anel da zona
- * @param {{ring: number[][], cells?: number[][][]|null, others: {n: number, ring: number[][]}[]}} o
- *   a área e as outras zonas, com o número de cada uma
+ * @param {{ring: number[][]|null, cells?: number[][][]|null, others: {n: number, ring: number[][]}[]}} o
+ *   a área (null: a zona pode sair dela) e as outras zonas, com o número de cada uma
  * @returns {{code: string, n?: number}[]}
  */
 export function zoneProblems(ring, { ring: area, cells = null, others }) {
@@ -92,8 +93,8 @@ export function zoneProblems(ring, { ring: area, cells = null, others }) {
   const out = []
   if (turf.kinks(zone).features.length > 0) out.push({ code: 'cross' })
   if (turf.area(zone) < ZONE_MIN_AREA_M2) out.push({ code: 'small' })
-  const areas = areasOf(area, cells)
-  if (!areas.some((a) => within(zone, a)))
+  const areas = area ? areasOf(area, cells) : []
+  if (area && !areas.some((a) => within(zone, a)))
     out.push({ code: areas.every((a) => turf.booleanDisjoint(zone, a)) ? 'outside' : 'partly' })
   for (const o of others)
     if (!turf.booleanDisjoint(zone, ringToPolygon(o.ring))) out.push({ code: 'overlap', n: o.n })
@@ -106,12 +107,13 @@ export const numbered = (holes, except = -1) =>
 
 /**
  * O problema que uma edição traz a uma zona, ou null. Um que ela já tivesse (um
- * ficheiro com a zona encostada ao contorno) não impede de a acertar.
+ * ficheiro com a zona encostada ao contorno) não impede de a acertar. `problems`:
+ * zoneProblems, ou outsideProblems numa zona que pode sair da área.
  */
-export function editProblem(before, after, ctx) {
+export function editProblem(before, after, ctx, problems = zoneProblems) {
   const key = (p) => `${p.code}${p.n ?? ''}`
-  const had = new Set(zoneProblems(before, ctx).map(key))
-  return zoneProblems(after, ctx).find((p) => !had.has(key(p))) ?? null
+  const had = new Set(problems(before, ctx).map(key))
+  return problems(after, ctx).find((p) => !had.has(key(p))) ?? null
 }
 
 /**
@@ -119,7 +121,7 @@ export function editProblem(before, after, ctx) {
  * os trata o teste de dentro e fora: a do Turf segue o círculo máximo, que num lado de
  * 2,5 km se afasta deles perto de 10 cm.
  */
-function planarDistanceM(v, line) {
+export function planarDistanceM(v, line) {
   const kx = metersPerDegLonSafe(v[1])
   const m = line.map((p) => [(p[0] - v[0]) * kx, (p[1] - v[1]) * M_PER_DEG_LAT])
   return Math.min(
@@ -139,14 +141,16 @@ function planarDistanceM(v, line) {
  * zona, na bissectriz do canto: os dois lados que lá se juntam afastam-se por igual,
  * e o número de vértices não muda.
  * @param {number[][]} ring
- * @param {{ring: number[][], cells?: number[][][]|null, others: {ring: number[][]}[]}} ctx
+ * @param {{ring: number[][]|null, cells?: number[][][]|null, others: {ring: number[][]}[]}} ctx
+ *   `ring` null: só contam as outras zonas
  * @param {number|null} [only] só este vértice (numa edição, o que se mexeu)
  * @returns {{ring: number[][], moved: boolean}}
  */
 export function drawInside(ring, { ring: area, cells = null, others }, only = null) {
-  const lines = [...areasOf(area, cells), ...others.map((o) => ringToPolygon(o.ring))].map(
-    (poly) => poly.geometry.coordinates[0],
-  )
+  const lines = [
+    ...(area ? areasOf(area, cells) : []),
+    ...others.map((o) => ringToPolygon(o.ring)),
+  ].map((poly) => poly.geometry.coordinates[0])
   const touches = (v) => lines.some((line) => planarDistanceM(v, line) <= ZONE_TOUCH_M)
   const kx = metersPerDegLonSafe(ring[0][1])
   const turn = Math.sign(
@@ -198,33 +202,63 @@ function clipped(ring, areas) {
 }
 
 /**
- * As zonas que um desenho dá. Um polígono tem de caber inteiro na área; um
- * círculo ou uma faixa que saiam dela cortam-se por ela, e podem ficar em mais
- * do que um pedaço, todos zonas.
+ * As zonas que um desenho dá: `rings`, os buracos da área, ou `outside`, a que sai dela
+ * ou fica fora, tal como se desenhou (placeZone).
  * @param {{shape: string, points: number[][], radiusM: number, widthM: number,
- *   ring: number[][], cells?: number[][][]|null, holes: number[][][]}} o
- * @returns {{rings: number[][][], clipped: boolean, inset?: boolean}|{error: {code: string, n?: number}}}
+ *   ring: number[][], cells?: number[][][]|null, holes: number[][][]}} o `holes`: as
+ *   zonas que já há, também as de fora
+ * @returns {PlacedZone|{error: {code: string, n?: number}}}
  */
 export function makeZones({ shape, points, radiusM, widthM, ring, cells = null, holes }) {
   const { ok, clean } = finishDraft(points, ZONE_MIN_POINTS[shape])
   if (!ok) return { error: { code: `few-${shape}` } }
   const others = numbered(holes)
-  if (shape === 'polygon') {
-    const { ring: inside, moved } = drawInside(clean, { ring, cells, others })
-    const [problem] = zoneProblems(inside, { ring, cells, others })
-    if (problem) return { error: problem }
-    return { rings: [inside], clipped: false, ...(moved ? { inset: true } : {}) }
-  }
+  if (shape === 'polygon') return placeZone(clean, { ring, cells, others })
   const drawn = shape === 'circle' ? circleRing(clean[0], radiusM) : stripRing(clean, widthM)
   if (!drawn) return { error: { code: 'loop' } }
-  return fitZone(drawn, { ring, cells, others })
+  return placeZone(drawn, { ring, cells, others }, { inset: false })
 }
 
 /**
- * Uma zona tal como fica na área: inteira, cortada pelo contorno ou recusada.
+ * @typedef {{rings: number[][][], outside?: number[][][], clipped: boolean,
+ *   inset?: boolean}} PlacedZone
+ */
+
+/**
+ * Uma zona a não sobrevoar no sítio em que está (#279): dentro da área é um buraco dela;
+ * fora, ou a atravessar o contorno, fica inteira, à parte. Com `inset`, os vértices
+ * encostados recuam (drawInside); no contorno, só os de uma que caiba na área.
  * @param {number[][]} drawn
  * @param {{ring: number[][], cells?: number[][][]|null, others: {n: number, ring: number[][]}[]}} ctx
- * @returns {{rings: number[][][], clipped: boolean}|{error: {code: string, n?: number}}}
+ * @param {{inset?: boolean}} [o]
+ * @returns {PlacedZone|{error: {code: string, n?: number}}}
+ */
+export function placeZone(drawn, { ring, cells = null, others }, { inset = true } = {}) {
+  const settle = (ctx) => (inset ? drawInside(drawn, ctx) : { ring: drawn, moved: false })
+  const inside = settle({ ring, cells, others })
+  const [problem] = zoneProblems(inside.ring, { ring, cells, others })
+  const said = (moved) => (moved ? { inset: true } : {})
+  if (!problem) return { rings: [inside.ring], clipped: false, ...said(inside.moved) }
+  if (problem.code !== 'outside' && problem.code !== 'partly') return { error: problem }
+  const free = settle({ ring: null, others })
+  const wrong = outsideProblems(free.ring, { ring, cells, others })[0]
+  if (wrong) return { error: wrong }
+  return { rings: [], outside: [free.ring], clipped: false, ...said(free.moved) }
+}
+
+/** O que uma zona que pode sair da área não cumpre: `covers`, se a tapa toda. */
+export function outsideProblems(ring, { ring: area, cells = null, others }) {
+  const zone = ringToPolygon(ring)
+  const covers = areasOf(area, cells).some((a) => within(a, zone))
+  return [...zoneProblems(ring, { ring: null, others }), ...(covers ? [{ code: 'covers' }] : [])]
+}
+
+/**
+ * Uma zona «não levantar» tal como fica na área: inteira, cortada pelo contorno ou
+ * recusada.
+ * @param {number[][]} drawn
+ * @param {{ring: number[][], cells?: number[][][]|null, others: {n: number, ring: number[][]}[]}} ctx
+ * @returns {PlacedZone|{error: {code: string, n?: number}}}
  */
 export function fitZone(drawn, { ring, cells = null, others }) {
   const problems = zoneProblems(drawn, { ring, cells, others })

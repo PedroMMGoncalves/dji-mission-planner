@@ -359,13 +359,13 @@ export default {
   },
   'cp.zones.title': { pt: 'Zonas de exclusão', en: 'Exclusion zones' },
   'cp.zones.help': {
-    pt: 'Uma zona desenhada aqui, ou um buraco do polígono importado (Z1, Z2, … no mapa). Clique num dos seus vértices para o seleccionar e arraste-o, ou mova-o com as setas (1 m; 10 m com Shift). Clique direito ou Delete remove-o.',
-    en: 'A zone drawn here, or a hole of the imported polygon (Z1, Z2, … on the map). Click one of its vertices to select it and drag it, or move it with the arrow keys (1 m; 10 m with Shift). Right-click or Delete removes it.',
+    pt: 'Uma zona desenhada aqui, ou um buraco do polígono importado (Z1, Z2, … no mapa). Um obstáculo fora da área, ou a atravessar o contorno, também se desenha aqui: fica sempre «Não sobrevoar», e conta para o trânsito e para as viragens. Clique num dos seus vértices para o seleccionar e arraste-o, ou mova-o com as setas (1 m; 10 m com Shift). Clique direito ou Delete remove-o.',
+    en: 'A zone drawn here, or a hole of the imported polygon (Z1, Z2, … on the map). An obstacle outside the area, or across its outline, is drawn here too: it is always “No overflight”, and counts for the transit and the turns. Click one of its vertices to select it and drag it, or move it with the arrow keys (1 m; 10 m with Shift). Right-click or Delete removes it.',
   },
   'cp.zones.draw': { pt: 'Desenhar zona', en: 'Draw zone' },
   'cp.zones.drawTitle': {
-    pt: 'Desenhar uma zona de exclusão dentro da área: polígono, círculo ou faixa',
-    en: 'Draw an exclusion zone inside the area: polygon, circle or strip',
+    pt: 'Desenhar uma zona de exclusão, dentro ou fora da área: polígono, círculo ou faixa',
+    en: 'Draw an exclusion zone, inside or outside the area: polygon, circle or strip',
   },
   'cp.zones.drawNoArea': {
     pt: 'Desenhar zona: desenhe ou importe primeiro a área',
@@ -383,8 +383,8 @@ export default {
   },
   'cp.zones.import.nofly': { pt: 'Marcar como não sobrevoar', en: 'Mark as no overflight' },
   'cp.zones.import.noflyHint': {
-    pt: 'Sem isto ficam «Não levantar»: a rota pode passar por cima.',
-    en: 'Without it they are “No survey”: the route may fly over them.',
+    pt: 'Sem isto ficam «Não levantar»: a rota pode passar por cima, e o que está fora da área não entra. Com isto entram todas, também as de fora.',
+    en: 'Without it they are “No survey”: the route may fly over them, and what is outside the area is left out. With it they all go in, also those outside.',
   },
   'cp.zones.import.add': { pt: 'Acrescentar zonas', en: 'Add zones' },
   'cp.ref.title': { pt: 'Camadas de referência', en: 'Reference layers' },
@@ -415,16 +415,16 @@ export default {
   'cp.zones.shape.circle': { pt: 'Círculo', en: 'Circle' },
   'cp.zones.shape.strip': { pt: 'Faixa', en: 'Strip' },
   'cp.zones.how.polygon': {
-    pt: 'Clique em cada vértice, dentro da área, e feche no primeiro, com duplo clique ou em «Concluir». Backspace tira o último; Esc cancela.',
-    en: 'Click each vertex, inside the area, and close on the first one, with a double-click or with “Finish”. Backspace removes the last one; Esc cancels.',
+    pt: 'Clique em cada vértice e feche no primeiro, com duplo clique ou em «Concluir». Backspace tira o último; Esc cancela.',
+    en: 'Click each vertex and close on the first one, with a double-click or with “Finish”. Backspace removes the last one; Esc cancels.',
   },
   'cp.zones.how.circle': {
     pt: 'Clique no centro e depois à distância do raio; ou escreva o raio e prima Enter. Esc cancela.',
     en: 'Click the centre and then at the radius distance; or type the radius and press Enter. Esc cancels.',
   },
   'cp.zones.how.strip': {
-    pt: 'Clique ao longo da linha (uma linha eléctrica, uma estrada) e conclua com duplo clique ou em «Concluir». Backspace tira o último; Esc cancela.',
-    en: 'Click along the line (a power line, a road) and end with a double-click or with “Finish”. Backspace removes the last one; Esc cancels.',
+    pt: 'Clique ao longo da linha (uma linha eléctrica, uma estrada), também para lá da área, e conclua com duplo clique ou em «Concluir». Backspace tira o último; Esc cancela.',
+    en: 'Click along the line (a power line, a road), also beyond the area, and end with a double-click or with “Finish”. Backspace removes the last one; Esc cancels.',
   },
   'cp.zones.radius': { pt: 'Raio', en: 'Radius' },
   'cp.zones.width': { pt: 'Largura da faixa', en: 'Strip width' },
@@ -438,9 +438,17 @@ export default {
     pt: '{zones}: «Não sobrevoar». Muda-se em «Zonas de exclusão».',
     en: '{zones}: “No overflight”. Change it under “Exclusion zones”.',
   },
+  'cp.zones.note.made-outside': {
+    pt: '{zones}: fora da área, ou a atravessar o contorno. Fica «Não sobrevoar»: a rota, as viragens e o trânsito de e para a base contornam-na.',
+    en: '{zones}: outside the area, or across its outline. It is “No overflight”: the route, the turns and the transit to and from the base go around it.',
+  },
+  'cp.zones.note.now-outside': {
+    pt: '{zones}: já não cabe na área. Fica inteira, «Não sobrevoar», e passa para o fim da lista.',
+    en: '{zones}: no longer inside the area. It is kept whole, “No overflight”, at the end of the list.',
+  },
   'cp.zones.note.clipped': {
-    pt: 'Saía da área: ficou só a parte de dentro. A de fora não conta para a rota: se há aí um obstáculo, alargue a área e desenhe a zona outra vez.',
-    en: 'It went outside the area: only the inside part was kept. The outside part does not count for the route: if there is an obstacle there, enlarge the area and draw the zone again.',
+    pt: 'Saía da área: ficou só a parte de dentro. A de fora deixou de contar para a rota: se há aí um obstáculo, desfaça com Ctrl+Z.',
+    en: 'It went outside the area: only the inside part was kept. The outside part no longer counts for the route: if there is an obstacle there, undo with Ctrl+Z.',
   },
   'cp.zones.note.inset': {
     pt: 'Um vértice encostado ao contorno da área ou a outra zona recuou, para deixar meio metro entre os dois: não se podem tocar.',
@@ -475,12 +483,12 @@ export default {
     en: 'The zone would be smaller than 1 m²: move the vertices apart.',
   },
   'cp.zones.note.outside': {
-    pt: 'A zona ficava fora da área: desenhe-a dentro do contorno.',
-    en: 'The zone would be outside the area: draw it inside the outline.',
+    pt: 'A zona ficava fora da área: aí só pode ser «Não sobrevoar».',
+    en: 'The zone would be outside the area: there it can only be “No overflight”.',
   },
   'cp.zones.note.partly': {
-    pt: 'A zona tem de ficar toda dentro da área: ponha dentro os vértices que saem.',
-    en: 'The zone must be entirely inside the area: place the vertices that stick out inside it.',
+    pt: 'A zona tem de ficar toda dentro da área: ponha dentro os vértices que saem. Se é um obstáculo, marque-a primeiro «Não sobrevoar»: essa pode sair.',
+    en: 'The zone must be entirely inside the area: place the vertices that stick out inside it. If it is an obstacle, mark it “No overflight” first: that one may go out.',
   },
   'cp.zones.note.covers': {
     pt: 'A zona cobria a área toda: use uma medida menor.',
@@ -516,8 +524,8 @@ export default {
     en: 'No zone imported: the area stays as it was.',
   },
   'cp.zones.note.import-clipped': {
-    pt: 'Cortadas pelo contorno da área: {n}. A parte de fora não conta para a rota: se há aí um obstáculo, alargue a área antes de importar.',
-    en: 'Clipped by the area outline: {n}. The outside part does not count for the route: if there is an obstacle there, enlarge the area before importing.',
+    pt: 'Cortadas pelo contorno da área: {n}. A parte de fora não conta para a rota: se há aí um obstáculo, importe-as como «Não sobrevoar».',
+    en: 'Clipped by the area outline: {n}. The outside part does not count for the route: if there is an obstacle there, import them as “No overflight”.',
   },
   'cp.zones.note.import-inset': {
     pt: 'Encostadas ao contorno ou a outra zona: {n}. Os vértices que lhes tocavam recuaram, para deixar meio metro entre as duas.',
@@ -528,8 +536,16 @@ export default {
     en: 'With a hole inside: {n}. The zone was kept whole, hole included.',
   },
   'cp.zones.note.import-outside': {
-    pt: 'Fora da área, por isso de fora: {n}.',
-    en: 'Outside the area, so left out: {n}.',
+    pt: 'Fora da área, por isso de fora: {n}. Se são obstáculos, importe-as como «Não sobrevoar».',
+    en: 'Outside the area, so left out: {n}. If they are obstacles, import them as “No overflight”.',
+  },
+  'cp.zones.note.import-beyond': {
+    pt: 'Fora da área, ou a atravessar o contorno: {zones}. A rota, as viragens e o trânsito contornam-nas.',
+    en: 'Outside the area, or across its outline: {zones}. The route, the turns and the transit go around them.',
+  },
+  'cp.zones.note.import-far': {
+    pt: 'As mais longe da área, para lá das 100 de fora que se aceitam, ficaram de fora: {n}.',
+    en: 'The farthest from the area, beyond the 100 outside ones accepted, were left out: {n}.',
   },
   'cp.zones.note.import-overlap': {
     pt: 'Recusadas por se sobreporem a outra zona: {n}. Junte-as no SIG, ou desenhe-as aqui com espaço entre elas.',
@@ -552,12 +568,18 @@ export default {
     en: '"No survey": lines are split, but the aircraft flies over the zone. "No overflight": the route stays out of it.',
   },
   'cp.zones.zone': { pt: 'Zona {n}', en: 'Zone {n}' },
+  'cp.zones.outside': { pt: 'fora da área, a {m} m', en: 'outside the area, {m} m away' },
+  'cp.zones.across': { pt: 'atravessa o contorno', en: 'across the outline' },
+  'cp.zones.outsideTitle': {
+    pt: 'Fora da área não há linhas a partir: é sempre «Não sobrevoar»',
+    en: 'Outside the area there are no lines to split: it is always “No overflight”',
+  },
   'cp.zones.survey': { pt: 'Não levantar', en: 'No survey' },
   'cp.zones.nofly': { pt: 'Não sobrevoar', en: 'No overflight' },
   'cp.zones.margin': { pt: 'Distância à zona', en: 'Distance to the zone' },
   'cp.zones.noflyHelp': {
-    pt: 'As linhas acabam a esta distância mais o prolongamento, e as ligações contornam a zona.',
-    en: 'Lines end at this distance plus the overshoot, and the links go around the zone.',
+    pt: 'As linhas acabam a esta distância mais o prolongamento, e as ligações contornam a zona. Vale para todas as zonas «Não sobrevoar», também as de fora da área.',
+    en: 'Lines end at this distance plus the overshoot, and the links go around the zone. It applies to every “No overflight” zone, also those outside the area.',
   },
   'cp.zones.noflyHint': {
     pt: 'O contorno, das ligações e do trânsito de e para a base, só entra na rota com o seguimento de terreno ligado. Um regresso a meio do voo é a direito.',

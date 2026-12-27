@@ -40,6 +40,7 @@ const estado = () => ({
   holes: s.geom.holes,
   cells: s.geom.gridCells,
   marcas: s.geom.split.noFlyZones,
+  fora: s.geom.split.outsideZones,
   origem: s.geom.areaOrigin,
   ancora: s.geom.anchor,
   desligadas: [...s.geom.disabledTiles],
@@ -103,6 +104,50 @@ describe('o que o Ctrl+Z desfaz, o Ctrl+Y refá-lo', () => {
     await redo()
     expect(estado()).toEqual(depois)
     expect(ha()).toBe(false)
+    await undo()
+    expect(estado()).toEqual(antes)
+  })
+
+  // zonas fora da área (#279): Z2 é «não sobrevoar», a CASA está fora
+  const CASA = rect(300, -200, 100, 80)
+  test.each([
+    [
+      'desenhar uma zona fora',
+      async () => {
+        await s.act(() => s.geom.zones.startZone())
+        await s.act(() => s.geom.zones.setZoneShape('polygon'))
+        for (const p of rect(600, -200, 80, 80)) await s.act(() => s.geom.handleAreaClick(p))
+        await s.act(() => s.geom.handleFinishDraw())
+      },
+      [2, 2],
+    ],
+    [
+      'mexer num vértice dela',
+      () => s.act(() => s.geom.zones.moveVertex(2, 0, em(280, -220))),
+      [2, 1],
+    ],
+    ['apagá-la', () => s.act(() => s.geom.zones.deleteZone(2)), [2, 0]],
+    [
+      'uma de dentro puxada para fora',
+      () => s.act(() => s.geom.zones.moveVertex(1, 0, em(400, -50))),
+      [1, 2],
+    ],
+    [
+      'o contorno que larga uma',
+      () => s.act(() => s.geom.zones.moveVertex(null, 1, em(1000, 250))),
+      [1, 2],
+    ],
+    ['limpar', () => s.act(() => s.geom.clearAll()), [0, 0]],
+  ])('zonas fora da área: %s', async (_, mudar, ficam) => {
+    await s.abrir(projecto({ split: { mode: 'tiles', noFlyZones: [1], outsideZones: [CASA] } }))
+    const antes = estado()
+    await mudar()
+    const depois = estado()
+    expect([depois.holes.length, depois.fora.length]).toEqual(ficam)
+    await undo()
+    expect(estado()).toEqual(antes)
+    await redo()
+    expect(estado()).toEqual(depois)
     await undo()
     expect(estado()).toEqual(antes)
   })

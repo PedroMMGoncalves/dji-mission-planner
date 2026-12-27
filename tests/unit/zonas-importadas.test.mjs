@@ -10,6 +10,7 @@ import { DOMParser as XmlDomParser } from '@xmldom/xmldom'
 import * as turf from '@turf/turf'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { MAX_VERTICES } from '../../src/mission/limits/imports.js'
+import { ZONE_IMPORT_OUTSIDE_MAX } from '../../src/mission/limits/zones.js'
 import { coveringRing, importNote, importZones } from '../../src/mission/zoneImport.js'
 import { makeZones } from '../../src/mission/zones.js'
 import { ringToPolygon, validateRing } from '../../src/utils/geo.js'
@@ -35,7 +36,8 @@ const SOBRE_Z1 = rect(150, 150, 100, 100)
 const LACO = [em(600, 500), em(700, 600), em(700, 500), em(600, 600)]
 const partes = (...rings) => rings.map((ring) => ({ ring, holes: [] }))
 const importar = (parts, mais = {}) => importZones(parts, { ring: AREA, holes: [Z1, Z2], ...mais })
-const contas = ({ rings: _r, ...c }) => Object.fromEntries(Object.entries(c).filter(([, v]) => v))
+const contas = ({ rings: _r, beyond: _b, ...c }) =>
+  Object.fromEntries(Object.entries(c).filter(([, v]) => v))
 
 describe('o que cada poligono da', () => {
   test('dentro entra tal como esta; a sair, corta-se; fora e a tocar noutra, nao', () => {
@@ -96,6 +98,39 @@ describe('o que cada poligono da', () => {
     const z = rect(2100, 100, 50, 50)
     expect(contas(importar(partes(z)))).toEqual({ outside: 1 })
     expect(importar(partes(z), { cells: [AREA, outra] }).rings).toEqual([z])
+  })
+  test('a nao sobrevoar: a que sai e a de fora entram inteiras', () => {
+    const buraco = { ring: FORA, holes: [rect(3020, 20, 20, 20)] }
+    const res = importar([...partes(DENTRO, MEIA, SOBRE_Z1), buraco], { noFly: true })
+    expect([res.rings, res.beyond]).toEqual([[DENTRO], [MEIA, FORA]])
+    expect(contas(res)).toEqual({ overlap: 1, filled: 1 })
+    // encostada a outra zona, recua so dela
+    const colada = importar(partes(rect(900, 300, 300, 100)), {
+      noFly: true,
+      holes: [rect(800, 300, 100, 100)],
+    })
+    expect([colada.beyond.length, contas(colada)]).toEqual([1, { inset: 1 }])
+    expect(
+      contas(importar(partes(rect(-100, -100, 1200, 1000)), { noFly: true, holes: [] })),
+    ).toEqual({ covers: 1 })
+  })
+  test('com muitas de fora, entram as mais perto da area, e as outras contam-se', () => {
+    const casas = Array.from({ length: ZONE_IMPORT_OUTSIDE_MAX + 5 }, (_, i) =>
+      rect(1100 + 30 * i, 0, 10, 10),
+    ).reverse()
+    const res = importar(partes(...casas), { noFly: true })
+    expect(res.beyond).toHaveLength(ZONE_IMPORT_OUTSIDE_MAX)
+    expect(res.beyond[0]).toEqual(rect(1100, 0, 10, 10))
+    expect(contas(res)).toEqual({ far: 5 })
+    const { items, error } = importNote(res, {
+      noFly: true,
+      before: 2,
+      outside: 1,
+      lines: 0,
+      points: 0,
+    })
+    expect(items.map((i) => i.code)).toEqual(['imported-nofly', 'import-beyond', 'import-far'])
+    expect([items[0].vars.zones, error]).toEqual(['Z4–Z103', true])
   })
   test('com vertices a mais, a zona simplificada cobre a do ficheiro', () => {
     const n = MAX_VERTICES * 2
@@ -206,19 +241,29 @@ describe('na sessao', () => {
     expect([s.geom.holes, marcadas(), nota()]).toEqual([[Z1, Z2], [Z2], null])
   })
 
-  test('com a marca: todas as do ficheiro, e apagar uma nao a passa a outra', async () => {
-    await ler(ficheiro('z.geojson', geojson([poligono(DENTRO), poligono(MEIA)])))
+  test('com a marca: todas as do ficheiro, as de fora inteiras; apagar uma nao a passa', async () => {
+    await ler(ficheiro('z.geojson', geojson([poligono(DENTRO), poligono(MEIA), poligono(FORA)])))
     await add({ noFly: true })
     const novas = s.geom.holes.slice(2)
-    expect(novas).toHaveLength(2)
-    expect(marcadas()).toEqual([Z2, ...novas])
+    expect(novas).toEqual([DENTRO])
+    expect(marcadas()).toEqual([Z2, DENTRO])
+    const fora = () => s.geom.split.outsideZones
+    expect(fora()).toEqual([MEIA, FORA])
+    expect(nota()).toEqual(['imported-nofly', 'import-beyond'])
+    expect(s.geom.zones.zoneNote.items.map((i) => i.vars.zones)).toEqual(['Z3–Z5', 'Z4–Z5'])
     await s.act(() => s.geom.zones.deleteZone(0))
-    expect(marcadas()).toEqual([Z2, ...novas])
+    expect([marcadas(), fora()]).toEqual([
+      [Z2, DENTRO],
+      [MEIA, FORA],
+    ])
+    await s.act(() => s.geom.undoEdit())
+    await s.act(() => s.geom.undoEdit())
+    expect([s.geom.holes, marcadas(), fora()]).toEqual([[Z1, Z2], [Z2], []])
   })
 
   test('nada que sirva: a area fica e nao ha passo', async () => {
     await ler(ficheiro('z.geojson', geojson([poligono(FORA)])))
-    await add({ noFly: true })
+    await add({ noFly: false })
     expect([s.geom.holes, marcadas(), passos()]).toEqual([[Z1, Z2], [Z2], 0])
     expect(s.geom.zones.zoneNote.error).toBe(true)
   })

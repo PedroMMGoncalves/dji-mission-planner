@@ -4,6 +4,17 @@ import { draftShapeOf } from '../../mission/drawMeasure.js'
 import { drawVertices } from './drawVertices.js'
 import { BACK, MAP_CLICK_MODES, ZONE_DRAFT_COLOR, toLatLng } from './leaflet.js'
 
+/** Uma zona a não sobrevoar. */
+const NO_FLY_STYLE = {
+  color: '#f87171',
+  weight: 2,
+  fillColor: '#ef4444',
+  fillOpacity: 0.25,
+  interactive: false,
+}
+/** E uma que fica fora da área, ou sai dela (#279): a mesma cor, com o traço partido. */
+const OUTSIDE_STYLE = { ...NO_FLY_STYLE, dashArray: '10 4', className: 'zone-outside' }
+
 /**
  * Os vértices e a linha do desenho por acabar.
  * @param {{
@@ -70,6 +81,7 @@ export function drawDraft({
  *   areaBack: boolean,
  *   cellsBack: boolean,
  *   holes: any,
+ *   outsideZones?: number[][][],
  *   noFly: any,
  *   editable: boolean,
  *   dragEndRef: any,
@@ -90,6 +102,7 @@ export function drawArea({
   areaBack,
   cellsBack,
   holes,
+  outsideZones = [],
   noFly,
   editable,
   dragEndRef,
@@ -105,7 +118,11 @@ export function drawArea({
   const g = layersRef.current?.polygon
   if (!g) return
   g.clearLayers()
-  if (!ring) return
+  if (!ring) {
+    // a redesenhar a área: as zonas de fora continuam lá, e vêem-se
+    for (const z of outsideZones) L.polygon(z.map(toLatLng), OUTSIDE_STYLE).addTo(g)
+    return
+  }
 
   const color = valid ? '#38bdf8' : '#ef4444'
   const back = areaBack ? BACK : null
@@ -125,16 +142,13 @@ export function drawArea({
   // se sobrevoam, o enchimento e o anel à distância da margem. Essas valem
   // para todos os modos: nunca passam a segundo plano
   const noFlySet = new Set(noFly?.indices ?? [])
-  ;(holes ?? []).forEach((h, i) => {
+  // as de fora da área (#279) seguem-se aos buracos: a mesma cor, com o traço partido
+  const own = holes?.length ?? 0
+  const zones = [...(holes ?? []), ...outsideZones]
+  zones.forEach((h, i) => {
     const no = noFlySet.has(i)
     if (no) {
-      L.polygon(h.map(toLatLng), {
-        color: '#f87171',
-        weight: 2,
-        fillColor: '#ef4444',
-        fillOpacity: 0.25,
-        interactive: false,
-      }).addTo(g)
+      L.polygon(h.map(toLatLng), i >= own ? OUTSIDE_STYLE : NO_FLY_STYLE).addTo(g)
       const z = noFly.zones?.find((q) => q.index === i)
       if (z?.outer)
         L.polygon(z.outer.map(toLatLng), {
@@ -157,7 +171,16 @@ export function drawArea({
     }).addTo(g)
   })
 
-  drawVertices({ group: g, ring, holes, noFlySet, editable, dragEndRef, stateRef, ...vertices })
+  drawVertices({
+    group: g,
+    ring,
+    holes: zones,
+    noFlySet,
+    editable,
+    dragEndRef,
+    stateRef,
+    ...vertices,
+  })
 
   // Nos modos de marcar ou desenhar («Marcar base», pontos de inspecção,
   // POI da órbita, eixo do corredor, pé da fachada...) a célula apanha o

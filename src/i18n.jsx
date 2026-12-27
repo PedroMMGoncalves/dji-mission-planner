@@ -287,6 +287,10 @@ const BASE_DICT = {
     pt: 'O buraco fica de fora do KML (o Pilot 2 não tem zonas de exclusão): a missão do Pilot 2 vai cobri-lo.',
     en: 'The hole is left out of the KML (Pilot 2 has no exclusion zones): the Pilot 2 mission will cover it.',
   },
+  'app.kmlOutsideNote': {
+    pt: 'As zonas fora da área também não vão no KML ({n}): a missão do Pilot 2 não as contorna.',
+    en: 'The zones outside the area are not in the KML either ({n}): the Pilot 2 mission does not go around them.',
+  },
   'app.kmlHolesNote': {
     pt: 'Os {n} buracos ficam de fora do KML (o Pilot 2 não tem zonas de exclusão): a missão do Pilot 2 vai cobri-los.',
     en: 'The {n} holes are left out of the KML (Pilot 2 has no exclusion zones): the Pilot 2 mission will cover them.',
