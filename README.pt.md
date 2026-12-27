@@ -32,6 +32,8 @@ Uma página que planeia um levantamento por drone, do contorno da área aos fich
 
 **App publicada:** <https://pedrommgoncalves.github.io/dji-mission-planner/>
 
+![O modo Área: uma área de demonstração dividida em quatro voos, com uma base, uma zona de exclusão e as métricas](docs/img/overview-pt.jpg)
+
 ## Índice
 
 [Começo rápido](#começo-rápido) - [Funcionalidades](#funcionalidades) - [Exportações](#exportações) - [Limitações e notas](#limitações-e-notas) - [Estado da validação](#estado-da-validação) - [Notas DJI Pilot 2](#notas-dji-pilot-2) - [Requisitos](#requisitos) - [Fontes de dados](#fontes-de-dados) - [Método](#método) - [Documentação](#documentação) - [Desenvolvimento](#desenvolvimento) - [Publicação](#publicação) - [Contribuir](#contribuir) - [Código de terceiros](#código-de-terceiros) - [Citação](#citação) - [Licença](#licença)
