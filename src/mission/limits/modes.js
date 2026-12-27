@@ -23,22 +23,23 @@ export const FACE_LIMITS = {
 export const STANDOFF_MIN_FRAC = 0.95
 
 /**
- * [m] Espaçamento mínimo entre as fotografias que rodam o rumo num canto: o
- * dobro dos 0,5 m que a DJI exige entre waypoints seguidos.
+ * [m] Fachada: passo mínimo entre fotografias ao longo da linha afastada, também nas
+ * que rodam o rumo num canto. É a distância que a DJI pede entre waypoints
+ * (MIN_WAYPOINT_DIST_M) e mais 5 cm, que a corda de um arco é mais curta do que ele.
  */
-export const CORNER_MIN_SPACING_M = 1
+export const CORNER_MIN_SPACING_M = 2.15
 
 /**
  * [m] Passo mínimo da amostragem, ao longo da linha afastada e entre
- * passagens: uma sobreposição de 95 % a 5 m pedia fotografias a 0,35 m, e uma
- * face baixa com imagens altas duas passagens quase à mesma altura, abaixo dos
- * 0,5 m que a DJI exige entre waypoints seguidos.
+ * passagens, quando a sobreposição pedida já dá um passo mais curto do que a
+ * DJI aceita (o preflight bloqueia-o): uma sobreposição de 95 % a 5 m pedia
+ * fotografias a 0,35 m.
  */
 export const MIN_SAMPLE_STEP_M = 0.6
 
 /**
- * [m] Distância mínima, em linha recta, entre fotografias seguidas (10 % acima
- * dos 0,5 m da DJI).
+ * [m] Distância mínima, em linha recta, entre fotografias seguidas, nessa
+ * mesma situação.
  */
 export const MIN_PHOTO_GAP_M = 0.55
 

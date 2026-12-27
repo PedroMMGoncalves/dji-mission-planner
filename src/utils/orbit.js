@@ -10,6 +10,8 @@ import {
   MAX_SHOTS,
 } from '../mission/limits/modes.js'
 import { WPML_PITCH_DEG } from '../mission/limits/exporting.js'
+import { MIN_WAYPOINT_DIST_M } from '../mission/limits/terrain.js'
+import { maxPointsPerTurn } from './geo/separate.js'
 
 /** Valores iniciais da configuração de órbita (E1.2). */
 export const DEFAULT_ORBIT_CONFIG = {
@@ -152,10 +154,14 @@ export function generateOrbitPlan(poi, options) {
   const chordM = fp
     ? Math.max(1, fp.across * (1 - horizontalOverlapPct / 100))
     : (2 * Math.PI * radiusM) / NO_CAMERA_POINTS
-  const nPts = Math.min(
-    ORBIT_POINTS[1],
-    Math.max(ORBIT_POINTS[0], Math.ceil((2 * Math.PI * radiusM) / chordM)),
-  )
+  const wanted = Math.ceil((2 * Math.PI * radiusM) / chordM)
+  // no vídeo os pontos só desenham a curva: nunca mais perto do que a DJI aceita. Com
+  // fotografias, só se a corda pedida já o respeita (senão, di-lo o preflight)
+  const capped =
+    capture === 'video' || chordM >= MIN_WAYPOINT_DIST_M
+      ? Math.min(wanted, maxPointsPerTurn(radiusM))
+      : wanted
+  const nPts = Math.min(ORBIT_POINTS[1], Math.max(ORBIT_POINTS[0], capped))
   // a corda VOADA entre pontos (com o mínimo de 8 pontos pode ser muito
   // menor do que a pedida: 46 m em vez de 85 m), que é o que o obturador e
   // a transição entre níveis vêem (M2-E14)

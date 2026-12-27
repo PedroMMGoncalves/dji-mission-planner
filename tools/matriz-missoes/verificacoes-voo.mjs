@@ -4,16 +4,25 @@
  */
 import { AIRCRAFT } from '../../src/data/drones.js'
 import { routeClearance } from '../../src/mission/clearance.js'
+import { MIN_WAYPOINT_DIST_M } from '../../src/mission/limits/terrain.js'
 import { WAYPOINT_SOFT_LIMIT } from '../../src/mission/preflight.js'
 import { routeChecks } from '../../src/mission/uncertainty.js'
 import { MAX_WAYPOINTS_PER_ROUTE } from '../../src/utils/exporters.js'
-import { aviso, erro, erroSe } from './achados.mjs'
+import { aviso, erro, erroSe, recusa } from './achados.mjs'
 import { elevationAt } from './formas.mjs'
 
-/** @param {number[][]} waypoints @param {string} rotulo @param {string} aeronave @param {number} speed */
-export function criarVoo(waypoints, rotulo, aeronave, speed) {
+/**
+ * @param {number[][]} waypoints
+ * @param {string} rotulo
+ * @param {string} aeronave
+ * @param {number} speed
+ * @param {number} [passoPedidoM] o passo entre fotos que os parâmetros pedem, quando cada
+ *   foto é um waypoint
+ */
+export function criarVoo(waypoints, rotulo, aeronave, speed, passoPedidoM = Infinity) {
   const { maxClimbMS, maxDescentMS } = AIRCRAFT[aeronave]
-  return { rotulo, waypoints, ritmo: routeChecks(waypoints, { speed, maxClimbMS, maxDescentMS }) }
+  const ritmo = routeChecks(waypoints, { speed, maxClimbMS, maxDescentMS })
+  return { rotulo, waypoints, ritmo, passoPedidoM }
 }
 
 /** Todas as coordenadas são números: um NaN na rota chega ao comando como 0. */
@@ -30,13 +39,17 @@ function* numeroDeWaypoints({ waypoints, rotulo }) {
   else if (n > WAYPOINT_SOFT_LIMIT) yield aviso('waypoints-muitos', `${rotulo}: ${n}`)
 }
 
-/** Dois waypoints seguidos a menos de 0,5 m: o comando recusa o ficheiro inteiro. */
-function* waypointsSeparados({ ritmo, rotulo }) {
+/**
+ * Dois waypoints seguidos a menos de 2 m: a aeronave salta um deles (#283). É um ERRO, a
+ * não ser que os parâmetros peçam fotos mais perto do que isso: aí o preflight bloqueia a
+ * exportação, e é o operador que muda o passo.
+ */
+function* waypointsSeparados({ ritmo, rotulo, passoPedidoM }) {
   const { duplicates } = ritmo
-  if (duplicates.length) {
-    const texto = `${rotulo}: ${duplicates.length} (1.º em ${duplicates[0]})`
-    yield erro('waypoints-a-menos-de-0.5m', texto)
-  }
+  if (duplicates.length === 0) return
+  const texto = `${rotulo}: ${duplicates.length} (1.º em ${duplicates[0]})`
+  if (passoPedidoM < MIN_WAYPOINT_DIST_M) yield recusa('preflight:fotos-a-menos-de-2m', texto)
+  else yield erro('waypoints-a-menos-de-2m', texto)
 }
 
 /** A subida e a descida que a rota pede à velocidade planeada cabem na aeronave. */

@@ -22,9 +22,9 @@
     },
     "corredor": {
       "n": 61,
-      "limpas": 48,
+      "limpas": 49,
       "aceites": 0,
-      "avisos": 1,
+      "avisos": 0,
       "recusas": 12,
       "erros": 0,
       "voos": 69,
@@ -42,20 +42,20 @@
     },
     "face": {
       "n": 60,
-      "limpas": 32,
+      "limpas": 29,
       "aceites": 0,
       "avisos": 0,
-      "recusas": 28,
+      "recusas": 31,
       "erros": 0,
       "voos": 32,
       "kmz": 32
     },
     "orbita": {
       "n": 75,
-      "limpas": 39,
+      "limpas": 33,
       "aceites": 0,
-      "avisos": 1,
-      "recusas": 35,
+      "avisos": 0,
+      "recusas": 42,
       "erros": 0,
       "voos": 156,
       "kmz": 156
@@ -91,7 +91,6 @@
     "AVISO area vlos-excedido:lines": 10,
     "AVISO area vlos-excedido:none": 13,
     "AVISO circular folga-abaixo-do-pedido": 3,
-    "AVISO corredor subida-ou-descida-acima-do-limite": 1,
     "AVISO mag atravessa-zona-interdita:plano": 30,
     "AVISO mag calibracao-ou-reciproca-fora-do-bloco": 5,
     "AVISO mag fora-do-raio:area:evitavel": 15,
@@ -122,12 +121,14 @@
     "RECUSA face plano:camera-required": 16,
     "RECUSA face preflight:L3-so-na-area": 4,
     "RECUSA face preflight:R3-so-na-area": 8,
+    "RECUSA face preflight:fotos-a-menos-de-2m": 3,
     "RECUSA inspeccao exportacao:too-few-waypoints": 8,
     "RECUSA inspeccao painel:pede-camara": 12,
     "RECUSA inspeccao preflight:L3-so-na-area": 3,
     "RECUSA inspeccao preflight:R3-so-na-area": 6,
     "RECUSA orbita painel:pede-camara": 20,
     "RECUSA orbita preflight:L3-so-na-area": 5,
-    "RECUSA orbita preflight:R3-so-na-area": 10
+    "RECUSA orbita preflight:R3-so-na-area": 10,
+    "RECUSA orbita preflight:fotos-a-menos-de-2m": 7
   }
 }

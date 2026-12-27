@@ -1,5 +1,6 @@
 // Os waypoints de uma rota: as fotos, as paragens e os intervalos de disparo.
 import * as turf from '@turf/turf'
+import { stepsFor } from './separate.js'
 import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from '../../mission/limits/exporting.js'
 
 /**
@@ -12,7 +13,7 @@ import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from '../../mission/limits/
  */
 export function passPoints(a, b, intervalM) {
   const lenM = turf.distance(a, b, { units: 'meters' })
-  const n = intervalM > 0 ? Math.max(1, Math.ceil(lenM / intervalM - 1e-9)) : 1
+  const n = intervalM > 0 ? stepsFor(lenM, intervalM) : 1
   const pts = []
   for (let i = 0; i <= n; i++) {
     const f = i / n

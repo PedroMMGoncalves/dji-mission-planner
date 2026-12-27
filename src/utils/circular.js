@@ -17,6 +17,8 @@ import {
   MIN_POINTS_PER_CIRCLE,
   MAX_POINTS_PER_CIRCLE,
 } from '../mission/limits/modes.js'
+import { MIN_WAYPOINT_DIST_M } from '../mission/limits/terrain.js'
+import { maxPointsPerTurn } from './geo/separate.js'
 
 export {
   MIN_RADIUS_M,
@@ -318,6 +320,9 @@ export function generateCircularPlan(ring, opts) {
     const rhoFar = Math.max(1, Math.abs(dFar - radiusM))
     const dTheta = Math.max(1e-6, ((1 - frontOverlapPct / 100) * wFar) / rhoFar)
     nPts = Math.ceil((2 * Math.PI) / dTheta)
+    // só por arredondar não ficam duas fotos mais perto do que a DJI aceita
+    if (2 * radiusM * Math.sin(Math.min(Math.PI, dTheta) / 2) >= MIN_WAYPOINT_DIST_M)
+      nPts = Math.min(nPts, maxPointsPerTurn(radiusM))
     // até onde a pegada chega, medido do centro do círculo
     reachM = Math.max(reachM, rhoFar + wFar / 2)
   }

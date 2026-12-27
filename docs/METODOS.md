@@ -346,10 +346,10 @@ Passos:
    médio dentro do polígono, o que trata polígonos côncavos (vários troços
    por linha). Troços com menos de `MIN_SEGMENT_M = 1 m` são descartados;
    as linhas vazias contam para a conectividade. Dois pedaços seguidos da
-   mesma linha a menos de 0,5 m um do outro (a linha roça o canto de uma
+   mesma linha a menos de `MIN_WAYPOINT_DIST_M` um do outro (a linha roça o canto de uma
    zona, de um buraco ou de uma reentrância), ou cujos prolongamentos acabam
-   no mesmo ponto, são uma linha só (`joinTouching`): os dois extremos eram
-   waypoints repetidos, que bloqueiam a exportação.
+   no mesmo ponto, são uma linha só (`joinTouching`): a aeronave saltava um
+   dos dois extremos (secção 11.2, «Distância entre waypoints»).
 5. Ordem das faixas por decomposição celular boustrophedon (Choset & Pignon,
    1998; `src/utils/sweepRoute.js`, escrito de raiz, #186): troços de linhas
    seguidas ligados um a um formam uma região, voada em zig-zag; onde a linha se
@@ -599,7 +599,9 @@ dela em três passos:
    fazem-se sobre a área desenhada menos a zona alargada de
    `1,3·m + prolongamento` (`noFlyStripM`). O troço útil de cada linha
    acaba nesse limite e o prolongamento, que avança no máximo o seu
-   comprimento, fica a `1,3·m` ou mais da zona. Uma zona alargada que
+   comprimento, fica a `1,3·m` ou mais da zona. Com uma margem abaixo de 3,5 m, em vez de
+   `1,3·m` conta `m` mais metade de `MIN_WAYPOINT_DIST_M`, aqui e no contorno: é o que uma
+   linha pode avançar ao separar waypoints (secção 11.2). Uma zona alargada que
    chegue ao contorno recorta-o; se a área ficar em pedaços, planeia-se o
    maior e o preflight diz quantos hectares ficaram de fora.
 2. **Linhas de controlo.** O prolongamento que lhes dá o comprimento
@@ -651,7 +653,7 @@ da última, de modo que as duas rectas que a aeronave faz sozinha respeitem a zo
    tentam-se também juntas (`joinedZones`): uma a uma, o contorno de duas casas
    próximas ia de uma para a outra. O caminho confirma-se no fim contra as zonas de
    origem (`endsClear`). Quando um canto do anel do contorno fica em
-   cima da ponta de uma linha, usa-se outro 2,5 m mais fora (`roomyZones`). As ligações entre linhas usam as zonas juntas quando o seu
+   cima da ponta de uma linha, usa-se outro mais fora, a `MIN_WAYPOINT_DIST_M` ou ao dobro (`roomyZones`). As ligações entre linhas usam as zonas juntas quando o seu
    contorno não respeita a margem. A ponta de uma linha fica às vezes entre `m` e
    `1,05·m`: daí o caminho sai primeiro a direito para fora (`stepOut`), e esse troço só
    se afasta da zona.
@@ -661,8 +663,8 @@ da última, de modo que as duas rectas que a aeronave faz sozinha respeitem a zo
 3. **Alturas.** As do seguimento de terreno, nunca abaixo da altura de segurança da
    descolagem (30 m por omissão), a que a recta se faria. Da linha até lá, uma rampa
    com a inclinação da saída da figura de calibração (`descentPerM`). Entre os pontos
-   acrescentados ficam pelo menos 2,5 m (`TRANSIT_GAP_M`): a documentação da DJI diz,
-   desde Dezembro de 2026, que a aeronave salta um waypoint a menos de 2 m do anterior.
+   acrescentados fica pelo menos `MIN_WAYPOINT_DIST_M` (secção 11.2, «Distância entre
+   waypoints»).
 4. **Contas.** Os pontos da ida são a ligação da primeira linha (`perLink[0]`) e os da
    volta ficam depois da última; não disparam, e passam-se sem paragem. O tempo do voo
    conta-os, e a deslocação é só a que fica fora da rota. O corte por linhas, por
@@ -1687,7 +1689,9 @@ edifícios modelados; a diferença de resolução entre fontes não é
 assinalada. Com foto por waypoint, os pontos de foto do plano entram na
 rota densificada (`mergePhotoWaypoints`: por faixa, pela distância ao
 longo da linha, com a altura interpolada entre as amostras vizinhas; um
-ponto a menos de 0,5 m de uma amostra funde-se com ela) e as acções de
+ponto a menos de 0,5 m da ponta da linha funde-se com ela, e uma amostra do
+relevo a menos de `MIN_WAYPOINT_DIST_M` de uma foto dá-lhe o lugar, com a rota nunca
+mais baixa do que estava, `spacedProfile`) e as acções de
 foto seguem esses pontos; os dois modos deixaram de ser exclusivos.
 
 Sugestão para encostas: plano `z = ax + by + c` ajustado por mínimos
@@ -1723,7 +1727,8 @@ prolongamento. O disparo por intervalo com `sequence` está **por
 confirmar em voo**.
 
 Modo foto por waypoint: cada faixa é densificada a passos iguais
-≤ `interval` (`n = ceil(len/interval)`, extremos incluídos) e cada ponto
+≤ `interval` (`n = ceil(len/interval)`, extremos incluídos; numa linha curta, os que
+cabem a `MIN_WAYPOINT_DIST_M` uns dos outros, `stepsFor`) e cada ponto
 leva `takePhoto`; com prolongamento os extremos estendidos não disparam.
 
 Paragem nos waypoints (`waypointStops`): **cantos** são o primeiro e o
@@ -1772,10 +1777,11 @@ de base (canto côncavo demasiado fechado, troço mais curto do que o
 afastamento permite, um U voado por dentro), o plano é recusado com
 `standoff-corner` (a mitra com bisel de antes punha o drone a 6–12 m de
 uma face a 25 m, M2-E3). Amostragem ao longo da linha desviada a passos ≤
-hStep, extremos incluídos, e nunca abaixo de `MIN_SAMPLE_STEP_M = 0,6 m`
-(nem de 0,7 m entre passagens, com o arredondamento das alturas a 0,1 m):
-95 % de sobreposição a 5 m pedia 0,35 m, e uma face baixa com imagens altas
-duas passagens quase à mesma altura, abaixo dos 0,5 m da DJI. Rumo por
+hStep, extremos incluídos, e nunca abaixo de `CORNER_MIN_SPACING_M = 2,15 m`
+(nem de 2,2 m entre passagens, com o arredondamento das alturas a 0,1 m), se o
+passo pedido o permitir. Uma sobreposição que peça menos do que os 2 m da DJI
+(70 % a 5 m com a P1 são 1,5 m na vertical) fica como se pediu, até
+`MIN_SAMPLE_STEP_M = 0,6 m`, e o preflight bloqueia a exportação (secção 11.2). Rumo por
 diferença central arredondado ao grau. Nos cantos (M2-E11): entre duas amostras cujo rumo salte mais do que
 `HFOV · (1 − hOverlap)` (`HFOV = 2·atan(sW/2f)`; mínimo 5°) inserem-se
 fotografias **entre** as duas amostras, ao longo da linha desviada, com o
@@ -1785,13 +1791,13 @@ ficar vista só de esguelha (`pointsPerPass` fotos por passagem,
 arco à volta da aresta, e as fotografias ficam nele, ao afastamento
 exacto; do lado de dentro, repartem-se pelo troço antes e depois do
 vértice da esquadria, cuja corda se afasta das duas faces. O número de
-passos é limitado para nunca ficarem a menos de `CORNER_MIN_SPACING_M =
-1 m` umas das outras ao longo da linha (o dobro do mínimo da DJI entre
-waypoints seguidos). Do lado de dentro de um canto agudo, a distância em
+passos é limitado para nunca ficarem a menos de `CORNER_MIN_SPACING_M`
+umas das outras ao longo da linha. Do lado de dentro de um canto agudo, a distância em
 linha recta através do vértice da esquadria é muito menor do que ao longo
 da linha (0,06–0,4 m com deflexões de 105° a 170° a 5 m de afastamento):
-`spacePhotos` passa cada grupo de posições seguidas a menos de `max(0,55,
-0,9 · min(1, passo))` m umas das outras a uma só — a ponta da passagem, se
+`spacePhotos` passa cada grupo de posições seguidas a menos de
+`MIN_WAYPOINT_DIST_M` umas das outras (com um passo pedido mais curto, de `max(0,55,
+0,9 · min(1, passo))` m) a uma só — a ponta da passagem, se
 o grupo a tiver, senão a de rumo mais perto da média dos rumos à volta, a
 que fica junto ao vértice a olhar para o fundo do canto. Só se tiram
 posições da linha desviada: nenhuma se aproxima da face. Até Outubro de
@@ -1831,7 +1837,7 @@ por volta a partir da sobreposição horizontal à distância `R`:
 
 ```
 corda = max(1 m, across(R) · (1 − hOverlap/100))    (sem câmara: 2πR/24)
-nPts  = clamp(ceil(2πR / corda), 8, 120)
+nPts  = clamp(ceil(2πR / corda), 8, 120)            (e nunca mais do que cabem a 2,1 m)
 chordM = 2R · sin(π / nPts)                          (a corda voada)
 ```
 
@@ -2388,9 +2394,46 @@ Documentado como obrigatório e omitido, tolerado nos voos reais do M3E
 aceite, E2 da revisão de Outubro); `payloadParam` nos payloads de uma
 só lente. Fica registado, não alterado, porque o ficheiro que voou é o que
 está validado. Sem uso: `coordinateTurn` global (amortecimento fixo sem
-verificação do troço) não é alcançável pela interface. A especificação não
-fixa uma distância mínima entre waypoints; os 0,5 m do preflight são o
-mínimo do SDK da DJI.
+verificação do troço) não é alcançável pela interface. 
+
+**Distância entre waypoints (Dezembro de 2026, #283).** A página da DJI
+(template-kml e waylines-wpml, `Point`, actualizada a 2026-12-10) diz: «The distance
+between two adjacent waypoints must be greater than 2 m. If it is less than 2 m, the
+aircraft will skip the waypoint and the task will not be executed as expected.» Até aí
+não fixava nenhuma, e o preflight usava os 0,5 m do SDK. A constante é uma só,
+`MIN_WAYPOINT_DIST_M = 2,1 m` (os 2 m e 0,1 de margem); a regra é da página, e nenhum
+voo a pôs à prova.
+
+A distância mede-se **em 3D**. A nota não diz se é em planta, e está num elemento só
+com longitude e latitude; mas em planta proibia subir na vertical, que é como a
+fachada muda de passagem e como se marca uma inspecção a duas alturas. Por prudência,
+onde é a aplicação que escolhe os pontos a distância respeita-se em planta, que também
+a garante em 3D. A subida da fachada entre passagens (0 m em planta) é a parte por
+confirmar no primeiro voo (`docs/VALIDACAO.md`).
+
+- **Pontas das linhas** (`separatePlan`, `utils/geo/separate.js`): o início de uma linha
+  a menos disso do fim da anterior anda para dentro dela, ao longo dela; sem
+  comprimento para isso, recua o fim da anterior, e só em último caso o início sai para
+  fora. Uma linha mais curta do que o mínimo cresce até ele. A mudança é menor do
+  que 4,2 m, as acções e o disparo acompanham a ponta, e o rumo é o mesmo.
+  Com um waypoint em cada foto (ou nas marcas da L3), um núcleo mais curto também cresce,
+  e um prolongamento abaixo de 3,15 m não tem waypoint próprio.
+- **Relevo** (`spacedProfile`): só saem pontos que o relevo pediu, os mais baixos, e os
+  vizinhos sobem o que faltar para a rota não passar em lado nenhum abaixo da que lá
+  estava. Pontas, dobras, contornos de zonas e fotografias ficam.
+- **Zonas a não sobrevoar** (`detourFor`): sai do contorno um canto perto de mais, se a
+  margem continuar respeitada; senão, contorna-se pelo anel mais fora.
+- **Fotografias por waypoint, corredor, fachada, órbita e circular**: o arredondamento do
+  número de passos não os encurta abaixo do mínimo. Numa linha curta o passo pode por
+  isso passar do intervalo pedido (5 m a 2,3 m são dois passos de 2,5 m, e não três
+  de 1,7 m). No corredor, de duas fotografias a menos disso à volta de um canto fica uma.
+- **Um passo pedido abaixo de 2,1 m não se alarga**: tirava sobreposição sem ninguém
+  saber. O preflight bloqueia, e diz por modo o que mudar.
+
+Bloqueia, e não avisa, porque a consequência que a DJI descreve é uma missão que não se
+voa como planeada, com fotografias ou linhas em falta, e há sempre maneira de o evitar.
+Os pontos de inspecção não passam pelo preflight: a exportação recusa-os com a mesma regra
+e diz quais são (`inspectionExportParams`).
 
 **Conformidade automática (Outubro de 2026; dicionário das páginas vivas
 desde Novembro).** `tools/wpml-spec.mjs` lê as tabelas da documentação
@@ -2401,8 +2444,8 @@ versão do namespace nos exemplos, e, da página de suporte de produtos, os
 enums das aeronaves (tipo e subtipo) e das câmaras (tipo, subtipo e
 `gimbalindex`). A fonte é a página viva
 (<https://developer.dji.com/doc/cloud-api-tutorial/en/api-reference/dji-wpml/>:
-template-kml, waylines-wpml e common-element, actualizadas a 2026-11-05; e
-`/en/overview/product-support.html`, de 2026-10-14), que o JSON regista com
+template-kml e waylines-wpml, actualizadas a 2026-12-10, common-element, de 2026-11-05, e
+`/en/overview/product-support.html`, de 2026-12-01), que o JSON regista com
 o URL, a data que cada página declara e a data do descarregamento. O
 repositório `dji-sdk/cloud-api-doc`, de onde o dicionário vinha até
 Novembro, parou em 2024-11, antes do Matrice 4.
@@ -2974,9 +3017,8 @@ o detalhe — que os painéis e o preflight traduzem, M3-C8; o bloqueio
 «seguir terreno com foto por waypoint» desapareceu quando os pontos de
 foto passaram a entrar na rota densificada); mais de 65536
 waypoints numa rota (a maior, com
-blocos); waypoints consecutivos a menos de 0,5 m em 3D na rota exportada (o mínimo
-que a DJI aceita), em todos os modos — as verificações de rota corriam só
-na área; é o mínimo do SDK da DJI, a especificação WPML não fixa um. Nota (não é aviso): rota acima de 120 m do solo, o máximo da categoria aberta. Avisos: rota acima de 2000 waypoints; velocidade acima de 15 m/s, fora do
+blocos); waypoints consecutivos a menos de `MIN_WAYPOINT_DIST_M` em 3D na rota exportada, em
+todos os modos (secção 11.2, «Distância entre waypoints»). Nota (não é aviso): rota acima de 120 m do solo, o máximo da categoria aberta. Avisos: rota acima de 2000 waypoints; velocidade acima de 15 m/s, fora do
 intervalo documentado de `globalTransitionalSpeed` e do de `autoFlightSpeed`
 na tabela CN (só a aeronave personalizada lá chega); tecto AGL do
 payload (`altitude + tolerância` com seguimento de terreno); obturador;
@@ -3567,7 +3609,7 @@ Geometria das faixas: folgas, comprimentos mínimos e tectos de contagem.
 
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
-| `SAME_POINT_M` | 0,5 | m | dois waypoints seguidos mais perto do que isto são um repetido |
+| `SAME_POINT_M` | 0,5 | m | dois pontos mais perto do que isto são o mesmo sítio |
 | `MAX_LINES` | 2500 | faixas | máximo de faixas de um plano |
 | `MIN_SEGMENT_M` | 1 | m | troço de faixa mais curto que se voa |
 | `MIN_STRIP_OVERLAP_M` | 1e-6 | m | troços de linhas seguidas que se sobrepõem menos não estão ligados |
@@ -3830,7 +3872,6 @@ Linhas de controlo, blocos e alturas do levantamento magnético; zonas a não so
 | `NO_FLY_JOIN_K` | 0,2 | margens | quanto o anel que o caminho não cruza fica para dentro do contorno de zonas juntas |
 | `TRANSIT_CIRCLE_SIDES` | 36 | lados | círculos da zona de descolagem e do alcance, no trânsito |
 | `TAKEOFF_RADIUS_TOL_M` | 1 | m | precisão do raio a que se pode descolar sem tocar uma zona |
-| `TRANSIT_GAP_M` | 2,5 | m | entre os pontos do trânsito (a aeronave salta os que estejam a menos de 2 m) |
 
 #### `limits/terrain.js`
 
@@ -3854,7 +3895,7 @@ Relevo: descarga, amostragem, seguimento de terreno e folga ao solo.
 | `MAX_PROFILE_POINTS` | 20 000 | pontos | pontos do perfil de um troço, no máximo |
 | `CORRIDOR_HALF_WIDTH_M` | 30 | m | corredor lateral do seguimento de terreno, para cada lado |
 | `MIN_SAFE_REL_M` | 20 | m | altura relativa mínima no seguimento de terreno (aviso) |
-| `MERGE_VERTEX_M` | 0,5 | m | um waypoint do plano mais perto de um vértice do relevo é o mesmo |
+| `MERGE_VERTEX_M` | 0,5 | m | uma foto mais perto da ponta da linha é nela |
 | `CAL_DESCENT_FRAC` | 0,9 | fracção | parte da descida da aeronave usada ao sair da figura de calibração |
 | `SLOPE_GRID` | 12 | nós/lado | plano de encosta: grelha na caixa da área |
 | `SLOPE_MIN_POINTS` | 8 | pontos | plano de encosta: pontos com relevo dentro da área |
@@ -3867,7 +3908,8 @@ Relevo: descarga, amostragem, seguimento de terreno e folga ao solo.
 | `RETURN_RAYS_PER_FLIGHT` | 20 a 150 | regressos | regresso à base: amostrados por voo |
 | `RETURN_MIN_STEP_M` | 5 | m | regresso à base: passo mais fino do relevo |
 | `MAX_SEGMENT_M` | 5000 | m | troço entre waypoints mais comprido sem aviso |
-| `MIN_WAYPOINT_DIST_M` | 0,5 | m | distância mínima entre waypoints seguidos que a DJI aceita |
+| `MIN_WAYPOINT_DIST_M` | 2,1 | m | distância mínima, em 3D, entre waypoints seguidos (a DJI pede mais de 2 m) |
+| `WAYPOINT_DIST_EPS_M` | 1e-3 | m | o que falta à distância mínima por arredondamento e não conta |
 | `CLIMB_MIN_RUN_M` | 0,05 | m | troço mais curto não tem taxa de subida |
 | `TERRAIN_UNION_MAX_KM` | 20 | km | acima disto as geometrias não partilham o relevo |
 | `BASE_BOX_MARGIN_DEG` | 0,01 | ° | margem da descarga à volta da área (~1 km) |
@@ -3925,8 +3967,8 @@ Fachada, órbita, corredor e circular.
 | `FACE_LIMITS.speedMS` | 1 a 10 | m/s | fachada: velocidade |
 | `FACE_LIMITS.hoverS` | 0 a 60 | s | fachada: espera por ponto |
 | `STANDOFF_MIN_FRAC` | 0,95 | fracção | fachada: afastamento abaixo do qual a linha é recusada |
-| `CORNER_MIN_SPACING_M` | 1 | m | fachada: espaçamento das fotografias que rodam num canto |
-| `MIN_SAMPLE_STEP_M` | 0,6 | m | fachada: passo mínimo das fotografias e das passagens |
+| `CORNER_MIN_SPACING_M` | 2,15 | m | fachada: espaçamento mínimo das fotografias ao longo da linha |
+| `MIN_SAMPLE_STEP_M` | 0,6 | m | fachada: o mesmo, com um passo pedido abaixo do que a DJI aceita |
 | `MIN_PHOTO_GAP_M` | 0,55 | m | fachada: distância em linha recta entre fotografias seguidas |
 | `FACE_MIN_STEP_M` | 0,1 | m | fachada: passo pedido abaixo do qual a sobreposição é recusada |
 | `FACE_MIN_TURN_DEG` | 5 | ° | fachada: passo de rumo nos cantos, no mínimo |

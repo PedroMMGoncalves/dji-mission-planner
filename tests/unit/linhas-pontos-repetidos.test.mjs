@@ -1,5 +1,5 @@
 /**
- * O plano não produz waypoints seguidos a menos de 0,5 m, que a DJI não aceita
+ * O plano não produz waypoints seguidos a menos de 2 m, que a aeronave salta
  * e o preflight bloqueia. Uma linha que passa ao milímetro do canto de uma zona
  * a não sobrevoar, de um buraco ou de uma reentrância partia-se em dois pedaços
  * com décimos de metro entre eles.
@@ -162,6 +162,6 @@ test('nenhuma forma nem ângulo dá dois waypoints seguidos no mesmo ponto', () 
         const m = plan(ring, { ...o, params })
         if (repeated(m.planOk.waypoints)) bad.push(`${name} ${angle}° ${spacing} m`)
       }
-  expect(MIN_WAYPOINT_DIST_M).toBe(0.5)
+  expect(MIN_WAYPOINT_DIST_M).toBe(2.1)
   expect(bad).toEqual([])
 })

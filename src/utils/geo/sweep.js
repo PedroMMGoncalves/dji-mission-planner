@@ -3,7 +3,7 @@ import * as turf from '@turf/turf'
 import { missingRows } from '../rowGaps.js'
 import { countLeaving, findRegions, routeRegions } from '../sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../units.js'
-import { SAME_POINT_M } from './distance.js'
+import { MIN_WAYPOINT_DIST_M } from '../../mission/limits/terrain.js'
 import {
   bufferDistanceMeters,
   extremeVertices,
@@ -31,7 +31,7 @@ export { MAX_LINES, MIN_SEGMENT_M, MIN_STRIP_OVERLAP_M } from '../../mission/lim
 
 /**
  * Junta numa só linha os pedaços seguidos da mesma linha que se tocam: os que
- * têm entre si menos de SAME_POINT_M (a linha roça o canto de uma zona, de um
+ * têm entre si menos de MIN_WAYPOINT_DIST_M (a linha roça o canto de uma zona, de um
  * buraco ou de uma reentrância), e aqueles cujos prolongamentos acabam no mesmo
  * ponto (#198). Os dois extremos eram waypoints repetidos, que bloqueiam a
  * exportação. O vão já se voava, na ligação ou nos prolongamentos: a linha
@@ -43,7 +43,7 @@ export { MAX_LINES, MIN_SEGMENT_M, MIN_STRIP_OVERLAP_M } from '../../mission/lim
 function joinTouching(segments, overshootM, lengthM) {
   for (let i = segments.length - 1; i > 0; i--) {
     const gapM = lengthM(segments[i - 1][1], segments[i][0])
-    if (gapM < SAME_POINT_M || Math.abs(gapM - 2 * overshootM) < SAME_POINT_M)
+    if (gapM < MIN_WAYPOINT_DIST_M || Math.abs(gapM - 2 * overshootM) < MIN_WAYPOINT_DIST_M)
       segments.splice(i - 1, 2, [segments[i - 1][0], segments[i][1]])
   }
 }

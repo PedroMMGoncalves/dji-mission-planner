@@ -38,11 +38,11 @@ export const check = (label, ok, detail = '') => {
   c.escreve(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  [${detail}]` : ''}`)
 }
 // Toda a rota exportada tem de ser executável pelo comando: waypoints
-// consecutivos a pelo menos 0,5 m (em 3D), o mínimo que a DJI aceita.
+// consecutivos a mais de 2 m (em 3D), que mais perto a aeronave salta um.
 export const executavel = (r) =>
   check(
-    'rota executável: waypoints consecutivos a >= 0,5 m',
-    Number.isFinite(r.minStep3DM) && r.minStep3DM >= 0.5,
+    'rota executável: waypoints consecutivos a mais de 2 m',
+    Number.isFinite(r.minStep3DM) && r.minStep3DM > 2,
     `passo mínimo ${Number.isFinite(r.minStep3DM) ? r.minStep3DM.toFixed(2) : '?'} m`,
   )
 

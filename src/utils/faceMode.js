@@ -17,6 +17,7 @@ import {
   MAX_SHOTS,
 } from '../mission/limits/modes.js'
 import { WPML_PITCH_DEG } from '../mission/limits/exporting.js'
+import { MIN_WAYPOINT_DIST_M } from '../mission/limits/terrain.js'
 
 export {
   STANDOFF_MIN_FRAC,
@@ -291,12 +292,16 @@ export function generateFacePlan(baseline, options) {
     const last = faceHeightM - bandTop
     // as alturas saem arredondadas a 0,1 m: o passo entre passagens fica
     // 0,1 m acima do mínimo, para o arredondamento não o levar abaixo
-    const minVStep = MIN_SAMPLE_STEP_M + 0.1
-    if (last - first < minVStep) {
+    const legalV = vStep >= MIN_WAYPOINT_DIST_M
+    const minVStep = (legalV ? MIN_WAYPOINT_DIST_M : MIN_SAMPLE_STEP_M) + 0.1
+    if (last - first < MIN_SAMPLE_STEP_M + 0.1) {
       // o piso já está acima do centro da passagem de topo (ou quase): uma
       // só passagem; duas mais perto faziam dois waypoints seguidos quase no
       // mesmo ponto, na viragem em altura
       heights = [first]
+    } else if (last - first < minVStep) {
+      // cabem duas passagens, mas mais perto do que a DJI aceita: a de cima sobe
+      heights = [first, first + minVStep]
     } else {
       const n = Math.max(
         2,
@@ -329,10 +334,14 @@ export function generateFacePlan(baseline, options) {
   if (offLenM < CORNER_MIN_SPACING_M) return { error: 'standoff-corner' }
 
   // amostragem ao longo da linha afastada, extremos incluídos, passo ≤ hStep
-  // e nunca abaixo de MIN_SAMPLE_STEP_M (offLenM ≥ 1 m: duas amostras, pelo menos)
+  // e nunca abaixo de minHStep (offLenM ≥ CORNER_MIN_SPACING_M: duas amostras, pelo menos)
+  // Com um passo pedido que a DJI aceita, o que se voa também o é; um pedido mais curto
+  // fica como está, e o preflight diz o que mudar
+  const legalH = hStep >= MIN_WAYPOINT_DIST_M
+  const minHStep = legalH ? CORNER_MIN_SPACING_M : MIN_SAMPLE_STEP_M
   const nPts = Math.max(
     2,
-    Math.min(Math.ceil(offLenM / hStep) + 1, Math.floor(offLenM / MIN_SAMPLE_STEP_M) + 1),
+    Math.min(Math.ceil(offLenM / hStep) + 1, Math.floor(offLenM / minHStep) + 1),
   )
   const stepM = offLenM / (nPts - 1)
   const pts = Array.from(
@@ -360,7 +369,7 @@ export function generateFacePlan(baseline, options) {
   // arco; do lado de dentro a rotação reparte-se pelo troço antes e depois
   // do vértice da esquadria, que corta o canto a afastar-se das duas faces.
   // Nunca no mesmo ponto: iam todas para o ponto da amostra seguinte, e
-  // waypoints seguidos a menos de 0,5 m (o mínimo da DJI) faziam o preflight
+  // waypoints seguidos a menos do mínimo da DJI faziam o preflight
   // bloquear a exportação de qualquer face com cantos. Quando o troço entre
   // as duas amostras não deixa CORNER_MIN_SPACING_M entre fotografias, faz-se
   // o número de passos que cabe (cada passo roda um pouco mais).
@@ -387,9 +396,9 @@ export function generateFacePlan(baseline, options) {
   // do lado de dentro de um canto agudo a distância em linha recta através
   // do vértice da esquadria é muito menor (num V de 150° a 5 m de
   // afastamento, 0,2 m): a DJI recusava a rota e o preflight bloqueava a
-  // exportação. Nunca a menos de 0,9 m (ou de 90 % do passo, se este for
-  // mais curto), e nunca abaixo de MIN_PHOTO_GAP_M.
-  const minGap = Math.max(MIN_PHOTO_GAP_M, 0.9 * Math.min(CORNER_MIN_SPACING_M, stepM))
+  // exportação. Nunca a menos de MIN_WAYPOINT_DIST_M; com um passo pedido mais
+  // curto do que isso, 90 % dele, e nunca abaixo de MIN_PHOTO_GAP_M.
+  const minGap = legalH ? MIN_WAYPOINT_DIST_M : Math.max(MIN_PHOTO_GAP_M, 0.9 * stepM)
   const spaced = spacePhotos(samplePts, sampleHeadings, minGap)
   if (spaced.pts.length < 2) return { error: 'standoff-corner' }
   const nPhotos = spaced.pts.length

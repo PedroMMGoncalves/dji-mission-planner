@@ -59,9 +59,9 @@ describe('fachada', () => {
     expect(baixa(9.8)).toBe(5)
     expect(baixa(10.2)).toBeCloseTo(5.1, 9)
   })
-  test('CORNER_MIN_SPACING_M: uma linha afastada de menos de 1 m não é face', () => {
-    expect(face(recta(0.95))).toEqual({ error: 'standoff-corner' })
-    expect(face(recta(1.05)).error).toBeUndefined()
+  test('CORNER_MIN_SPACING_M: uma linha afastada de menos de 2,15 m não é face', () => {
+    expect(face(recta(2.1))).toEqual({ error: 'standoff-corner' })
+    expect(face(recta(2.2)).error).toBeUndefined()
   })
   test('FACE_MIN_TURN_DEG: nos cantos, uma fotografia a mais por cada 5°', () => {
     // a viragem reparte-se pelos dois passos à volta do canto

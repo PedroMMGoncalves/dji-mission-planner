@@ -386,6 +386,8 @@ describe('zonas a não sobrevoar', () => {
   })
   test('OUTER_K: a faixa por levantar é 1,3 vezes a margem', () => {
     expect(noFlyStripM(10)).toBeCloseTo(13, 9)
+    // uma margem curta deixa meia distância entre waypoints para lá dela
+    expect(noFlyStripM(2)).toBeCloseTo(3.05, 9)
   })
   test('INNER_K: contorna-se a menos de 1,05 margens', () => {
     const via = (d) => detourFor(zonas)(em(-200, -d), em(300, -d)).length

@@ -182,6 +182,7 @@ export function preflightFor(missionMode, s) {
   if (missionMode === 'corridor')
     return preflightPlan({
       ...other,
+      mode: missionMode,
       plan: corridorPlan,
       aglWarn,
       triggerWarn: corridorTriggerWarn,
@@ -209,6 +210,7 @@ export function preflightFor(missionMode, s) {
   if (missionMode === 'circular')
     return preflightPlan({
       ...other,
+      mode: missionMode,
       plan: circularPlan,
       aglWarn,
       triggerWarn: circularTriggerWarn,

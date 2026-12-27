@@ -6,13 +6,13 @@
         "file": "20.template-kml.md",
         "url": "https://developer.dji.com/doc/cloud-api-tutorial/en/api-reference/dji-wpml/template-kml.html",
         "source": "en/60.api-reference/00.dji-wpml/20.template-kml.md",
-        "updated": "2026-11-05T11:58:13Z"
+        "updated": "2026-12-10T09:22:39Z"
       },
       {
         "file": "30.waylines-wpml.md",
         "url": "https://developer.dji.com/doc/cloud-api-tutorial/en/api-reference/dji-wpml/waylines-wpml.html",
         "source": "en/60.api-reference/00.dji-wpml/30.waylines-wpml.md",
-        "updated": "2026-11-05T11:58:13Z"
+        "updated": "2026-12-10T09:22:39Z"
       },
       {
         "file": "40.common-element.md",
@@ -24,10 +24,10 @@
         "file": "product-support",
         "url": "https://developer.dji.com/doc/cloud-api-tutorial/en/overview/product-support.html",
         "source": "en/10.overview/30.product-support.md",
-        "updated": "2026-10-14T11:49:18Z"
+        "updated": "2026-12-01T12:01:27Z"
       }
     ],
-    "downloaded": "2026-11-11"
+    "downloaded": "2026-12-27"
   },
   "elements": {
     "Document/author": {
@@ -2681,7 +2681,7 @@
         "20.template-kml.md": {
           "line": 264,
           "anchor": "waypoint-info-parent-element-placemark",
-          "description": "The format is as follows.` Longitude, Latitude `",
+          "description": "The format is as follows.` Longitude, Latitude `\nNote: The distance between two adjacent waypoints must be greater than 2 m. If it is less than 2 m, the aircraf",
           "type": "float",
           "unit": "°,°",
           "values": null,
@@ -2707,7 +2707,7 @@
         "30.waylines-wpml.md": {
           "line": 151,
           "anchor": "waypoint-info-placemark",
-          "description": "The format is as follows.` Longitude, Latitude `",
+          "description": "The format is as follows.` Longitude, Latitude `\nNote: The distance between two adjacent waypoints must be greater than 2 m. If it is less than 2 m, the aircraf",
           "type": "float",
           "unit": "°,°",
           "values": null,
@@ -7896,186 +7896,200 @@
   "productSupport": {
     "aircraft": [
       {
+        "name": "Matrice 5T",
+        "domain": 0,
+        "type": 139,
+        "subType": 0,
+        "line": 49
+      },
+      {
         "name": "Matrice 5TD",
         "domain": 0,
         "type": 130,
         "subType": 0,
-        "line": 48
+        "line": 50
       },
       {
         "name": "Matrice 400",
         "domain": 0,
         "type": 103,
         "subType": 0,
-        "line": 49
+        "line": 51
       },
       {
         "name": "Matrice 350 RTK",
         "domain": 0,
         "type": 89,
         "subType": 0,
-        "line": 50
+        "line": 52
       },
       {
         "name": "Matrice 300 RTK",
         "domain": 0,
         "type": 60,
         "subType": 0,
-        "line": 51
+        "line": 53
       },
       {
         "name": "Matrice 30",
         "domain": 0,
         "type": 67,
         "subType": 0,
-        "line": 52
+        "line": 54
       },
       {
         "name": "Matrice 30T",
         "domain": 0,
         "type": 67,
         "subType": 1,
-        "line": 53
+        "line": 55
       },
       {
         "name": "Mavic 3 Enterprise Series (M3E Camera)",
         "domain": 0,
         "type": 77,
         "subType": 0,
-        "line": 54
+        "line": 56
       },
       {
         "name": "Mavic 3 Enterprise Series (M3T Camera)",
         "domain": 0,
         "type": 77,
         "subType": 1,
-        "line": 55
+        "line": 57
       },
       {
         "name": "Mavic 3 Enterprise Series (M3TA Camera)",
         "domain": 0,
         "type": 77,
         "subType": 3,
-        "line": 56
+        "line": 58
       },
       {
         "name": "Matrice 3D",
         "domain": 0,
         "type": 91,
         "subType": 0,
-        "line": 57
+        "line": 59
       },
       {
         "name": "Matrice 3TD",
         "domain": 0,
         "type": 91,
         "subType": 1,
-        "line": 58
+        "line": 60
       },
       {
         "name": "Matrice 4D",
         "domain": 0,
         "type": 100,
         "subType": 0,
-        "line": 59
+        "line": 61
       },
       {
         "name": "Matrice 4TD",
         "domain": 0,
         "type": 100,
         "subType": 1,
-        "line": 60
+        "line": 62
       },
       {
         "name": "DJI Matrice 4 Series（M4E Camera）",
         "domain": 0,
         "type": 99,
         "subType": 0,
-        "line": 61
+        "line": 63
       },
       {
         "name": "DJI Matrice 4 Series（M4T Camera）",
         "domain": 0,
         "type": 99,
         "subType": 1,
-        "line": 62
+        "line": 64
       },
       {
         "name": "DJI Smart Controller Enterprise",
         "domain": 2,
         "type": 56,
         "subType": 0,
-        "line": 63
+        "line": 65
       },
       {
         "name": "DJI RC Plus",
         "domain": 2,
         "type": 119,
         "subType": 0,
-        "line": 64
+        "line": 66
       },
       {
         "name": "DJI RC Plus 2",
         "domain": 2,
         "type": 174,
         "subType": 0,
-        "line": 65
+        "line": 67
+      },
+      {
+        "name": "DJI RC Plus 3 Enterprise",
+        "domain": 2,
+        "type": 197,
+        "subType": 0,
+        "line": 68
       },
       {
         "name": "DJI RC Pro Enterprise",
         "domain": 2,
         "type": 144,
         "subType": 0,
-        "line": 66
+        "line": 69
       },
       {
         "name": "DJI Dock",
         "domain": 3,
         "type": 1,
         "subType": 0,
-        "line": 67
+        "line": 70
       },
       {
         "name": "DJI Dock 2",
         "domain": 3,
         "type": 2,
         "subType": 0,
-        "line": 68
+        "line": 71
       },
       {
         "name": "DJI Dock 3",
         "domain": 3,
         "type": 3,
         "subType": 0,
-        "line": 69
+        "line": 72
       },
       {
         "name": "DJI O4 Ground Station (relay mode)",
         "domain": 6,
         "type": 610,
         "subType": 0,
-        "line": 70
+        "line": 73
       },
       {
         "name": "DJI Power",
         "domain": 7,
         "type": 262,
         "subType": 1,
-        "line": 71
+        "line": 74
       },
       {
         "name": "DJI O4 Ground Station",
         "domain": 8,
         "type": 135,
         "subType": 0,
-        "line": 72
+        "line": 75
       },
       {
         "name": "DJI Dock 4",
         "domain": 9,
         "type": 131,
         "subType": 0,
-        "line": 73
+        "line": 76
       }
     ],
     "cameras": [
@@ -8087,7 +8101,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 79
+        "line": 82
       },
       {
         "name": "Matrice 350 RTK FPV",
@@ -8097,7 +8111,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 80
+        "line": 83
       },
       {
         "name": "Matrice 30 FPV",
@@ -8107,7 +8121,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 81
+        "line": 84
       },
       {
         "name": "Matrice 30T FPV",
@@ -8117,7 +8131,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 82
+        "line": 85
       },
       {
         "name": "Matrice 400 FPV",
@@ -8127,7 +8141,17 @@
         "gimbalIndex": [
           7
         ],
-        "line": 83
+        "line": 86
+      },
+      {
+        "name": "Matrice 5T FPV",
+        "domain": 1,
+        "type": 39,
+        "subType": 0,
+        "gimbalIndex": [
+          7
+        ],
+        "line": 87
       },
       {
         "name": "Matrice 3D Vision Assist",
@@ -8137,7 +8161,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 84
+        "line": 88
       },
       {
         "name": "Matrice 3TD Vision Assist",
@@ -8147,7 +8171,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 85
+        "line": 89
       },
       {
         "name": "Matrice 4D Vision Assist",
@@ -8157,7 +8181,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 86
+        "line": 90
       },
       {
         "name": "Matrice 4TD Vision Assist",
@@ -8167,7 +8191,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 87
+        "line": 91
       },
       {
         "name": "Matrice 5TD Vision Assist",
@@ -8177,7 +8201,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 88
+        "line": 92
       },
       {
         "name": "Zenmuse Z30",
@@ -8189,7 +8213,7 @@
           1,
           2
         ],
-        "line": 89
+        "line": 93
       },
       {
         "name": "Zenmuse XT2",
@@ -8201,7 +8225,7 @@
           1,
           2
         ],
-        "line": 90
+        "line": 94
       },
       {
         "name": "Zenmuse XTS",
@@ -8213,7 +8237,7 @@
           1,
           2
         ],
-        "line": 91
+        "line": 95
       },
       {
         "name": "Zenmuse H20",
@@ -8225,7 +8249,7 @@
           1,
           2
         ],
-        "line": 92
+        "line": 96
       },
       {
         "name": "Zenmuse H20T",
@@ -8237,7 +8261,7 @@
           1,
           2
         ],
-        "line": 93
+        "line": 97
       },
       {
         "name": "Zenmuse H20N",
@@ -8249,7 +8273,7 @@
           1,
           2
         ],
-        "line": 94
+        "line": 98
       },
       {
         "name": "Zenmuse H30",
@@ -8261,7 +8285,7 @@
           1,
           2
         ],
-        "line": 95
+        "line": 99
       },
       {
         "name": "Zenmuse H30T",
@@ -8273,7 +8297,7 @@
           1,
           2
         ],
-        "line": 96
+        "line": 100
       },
       {
         "name": "Matrice 30 Camera",
@@ -8283,7 +8307,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 97
+        "line": 101
       },
       {
         "name": "Matrice 30T Camera",
@@ -8293,7 +8317,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 98
+        "line": 102
       },
       {
         "name": "DJI Matrice 4E Camera",
@@ -8303,7 +8327,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 99
+        "line": 103
       },
       {
         "name": "DJI Matrice 4T Camera",
@@ -8313,7 +8337,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 100
+        "line": 104
       },
       {
         "name": "Mavic 3E Camera",
@@ -8323,7 +8347,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 101
+        "line": 105
       },
       {
         "name": "Mavic 3T Camera",
@@ -8333,7 +8357,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 102
+        "line": 106
       },
       {
         "name": "Mavic 3TA Camera",
@@ -8343,7 +8367,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 103
+        "line": 107
       },
       {
         "name": "Matrice 3D Camera",
@@ -8353,7 +8377,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 104
+        "line": 108
       },
       {
         "name": "Matrice 3TD Camera",
@@ -8363,7 +8387,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 105
+        "line": 109
       },
       {
         "name": "Matrice 4D Camera",
@@ -8373,7 +8397,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 106
+        "line": 110
       },
       {
         "name": "Matrice 4TD Camera",
@@ -8383,7 +8407,17 @@
         "gimbalIndex": [
           0
         ],
-        "line": 107
+        "line": 111
+      },
+      {
+        "name": "Matrice 5T Camera",
+        "domain": 1,
+        "type": 128,
+        "subType": 0,
+        "gimbalIndex": [
+          0
+        ],
+        "line": 112
       },
       {
         "name": "Matrice 5TD Camera",
@@ -8393,7 +8427,7 @@
         "gimbalIndex": [
           0
         ],
-        "line": 108
+        "line": 113
       },
       {
         "name": "DJI Dock inside camera",
@@ -8403,7 +8437,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 109
+        "line": 114
       },
       {
         "name": "DJI Dock 2 outside camera",
@@ -8413,7 +8447,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 110
+        "line": 115
       },
       {
         "name": "DJI Dock 2 outside camera",
@@ -8423,7 +8457,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 111
+        "line": 116
       },
       {
         "name": "DJI Dock 3 outside camera",
@@ -8433,7 +8467,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 112
+        "line": 117
       },
       {
         "name": "DJI Dock 3 outside camera",
@@ -8443,7 +8477,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 113
+        "line": 118
       },
       {
         "name": "DJI Dock 4 inside camera",
@@ -8453,7 +8487,7 @@
         "gimbalIndex": [
           7
         ],
-        "line": 114
+        "line": 119
       },
       {
         "name": "DJI Dock 4 outside camera",
@@ -8463,13 +8497,18 @@
         "gimbalIndex": [
           7
         ],
-        "line": 115
+        "line": 120
       }
     ],
     "models": [
       {
         "aircraft": "Matrice 5TD",
         "gateway": "DJI O4 Ground Station",
+        "payload": "--"
+      },
+      {
+        "aircraft": "Matrice 5T",
+        "gateway": "DJI RC Plus 3 Enterprise + DJI Pilot 2",
         "payload": "--"
       },
       {

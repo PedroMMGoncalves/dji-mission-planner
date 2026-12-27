@@ -6,10 +6,11 @@
  * porque junta terrain follow, blocos e grelha nadir. Todos levam as acções
  * de segurança escolhidas (`safety`, src/mission/safety.js).
  */
-import { buildExportName } from '../utils/exporters.js'
+import { buildExportName, MissionExportError } from '../utils/exporters.js'
 import { passThroughFor, triggerRangesForLines } from '../utils/geo.js'
 import { inspectionToWaypoints } from '../utils/inspect.js'
 import { safetyParams } from './safety.js'
+import { routeChecks } from './uncertainty.js'
 import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from './limits/exporting.js'
 
 /**
@@ -203,6 +204,10 @@ export function inspectionExportParams({
   safety = null,
 }) {
   const { waypoints, perWaypoint } = inspectionToWaypoints(points)
+  // este ficheiro não passa pelo preflight: os pontos marcam-se à mão, e a aeronave
+  // salta um que esteja a menos de 2 m do anterior
+  const close = routeChecks(waypoints).duplicates[0]
+  if (close) throw new MissionExportError('inspection-points-close', `${close}, ${close + 1}`)
   return {
     // acções de segurança (fim da missão, sinal perdido): src/mission/safety.js
     ...safetyParams(safety),

@@ -75,7 +75,7 @@ export function analyseRoute(wpml, { toM, ground, aglNominalM = null }) {
   let minAt = null
   let maxJump = 0
   let minStepM = Infinity // menor passo HORIZONTAL entre waypoints consecutivos
-  let minStep3DM = Infinity // menor passo 3D: a DJI exige >= 0,5 m
+  let minStep3DM = Infinity // menor passo 3D: a DJI pede mais de 2 m
   let linksWithoutTrigger = 0
   for (let i = 1; i < wps.length; i++) {
     const [x0, y0, h0] = wps[i - 1]

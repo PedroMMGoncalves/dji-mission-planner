@@ -1,6 +1,7 @@
 // Linhas de controlo e fiadas de amarração: os troços, as colunas a mais e o corte por voo.
 import { M_PER_DEG_LAT, metersPerDegLon } from '../units.js'
-import { SAME_POINT_M, shortDistM } from './distance.js'
+import { shortDistM } from './distance.js'
+import { farApart, movedEnd } from './separate.js'
 import { CONTROL_MIN_M, CLIP_TOL_M, CROSSING_SLACK_M } from '../../mission/limits/controlLines.js'
 
 export {
@@ -51,7 +52,8 @@ export function joinControls(items, { xTol, gap, eps, barrier = null }) {
 
 /**
  * Um troço de controlo que começa onde a linha anterior acaba (#198), com esse
- * extremo 1 m mais dentro; se já tem o mínimo à justa, 1 m mais fora.
+ * extremo mais dentro, a MIN_WAYPOINT_DIST_M dela; se já tem o mínimo à justa,
+ * mais fora.
  * @param {number[]|undefined} p o fim da linha anterior
  * @param {number[][]} seg pela ordem de voo
  * @param {number} overshootM
@@ -59,12 +61,11 @@ export function joinControls(items, { xTol, gap, eps, barrier = null }) {
  *   que assim nunca passa do contorno
  */
 export function startAwayFrom(p, seg, overshootM, minM = CONTROL_MIN_M) {
-  if (!p || shortDistM(p, seg[0]) >= SAME_POINT_M) return seg
-  const len = shortDistM(seg[0], seg[1])
-  const inwards = !(minM > 0) || len - 2 * overshootM >= minM + 1
-  const by = inwards ? Math.min(1, len / 2) / len : -1 / len
-  const [[x0, y0], [x1, y1]] = seg
-  return [[x0 + (x1 - x0) * by, y0 + (y1 - y0) * by], seg[1]]
+  if (!p || farApart(p, seg[0])) return seg
+  const inwards = movedEnd(seg, 0, p, false)
+  if (!(minM > 0)) return inwards && farApart(...inwards) ? inwards : seg
+  const usefulM = inwards ? shortDistM(inwards[0], inwards[1]) - 2 * overshootM : 0
+  return usefulM >= minM ? inwards : (movedEnd(seg, 0, p, true) ?? seg)
 }
 
 /**

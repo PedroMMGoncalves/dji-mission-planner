@@ -91,11 +91,16 @@ describe('matriz de missões: o que se aceita', () => {
 })
 
 describe('matriz de missões: as verificações', () => {
-  test('dois waypoints a menos de 0,5 m e uma coordenada não finita são erros', () => {
+  test('dois waypoints a menos de 2 m e uma coordenada não finita são erros', () => {
     const wp = (x, y) => [...lonLat([x, y]), 50]
     const classes = (wps) => [...verificarVoo(criarVoo(wps, 'v', 'M3E', 8))].map((a) => a[1])
     expect(classes([wp(0, 0), wp(100, 0), wp(200, 0)])).toEqual([])
-    expect(classes([wp(0, 0), wp(100, 0), wp(100.2, 0)])).toEqual(['waypoints-a-menos-de-0.5m'])
+    expect(classes([wp(0, 0), wp(100, 0), wp(101.9, 0)])).toEqual(['waypoints-a-menos-de-2m'])
+    // a menos que os parâmetros peçam fotos mais perto: aí é o preflight que bloqueia
+    const pedidas = criarVoo([wp(0, 0), wp(1.5, 0)], 'v', 'M3E', 8, 1.5)
+    expect([...verificarVoo(pedidas)].map((a) => a.slice(0, 2))).toEqual([
+      ['RECUSA', 'preflight:fotos-a-menos-de-2m'],
+    ])
     expect(classes([wp(0, 0), wp(NaN, 0), wp(200, 0)])).toContain('coordenada-nao-finita')
   })
 

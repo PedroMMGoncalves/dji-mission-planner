@@ -137,6 +137,18 @@ describe('corridorExportParams', () => {
 })
 
 describe('inspectionExportParams', () => {
+  test('dois pontos seguidos a menos de 2 m não se exportam, e a mensagem diz quais', () => {
+    const at = (lon, heightM) => ({ point: [lon, 38.7], heightM })
+    const write = (points) =>
+      inspectionExportParams({ ...comum, points, altitude: 60, speed: 5, gimbalPitch: -45 })
+    const far = at(-9.14, 40)
+    expect(() => write([far, at(-9.139, 40), at(-9.13901, 40)])).toThrow(
+      expect.objectContaining({ code: 'inspection-points-close', detail: '2, 3' }),
+    )
+    // no mesmo sítio, a alturas diferentes: a distância é em 3D
+    expect(() => write([far, at(-9.14, 41.5)])).toThrow()
+    expect(write([far, at(-9.14, 45)]).waypoints).toHaveLength(2)
+  })
   test('um waypoint por ponto, rumo e pitch por ponto, passa a validação', () => {
     const points = [
       { id: 'a', point: [-9.14, 38.7], heading: 45, gimbalPitch: -30, heightM: 40 },

@@ -237,9 +237,11 @@ function face(c, { sensor, wpml }) {
     shots,
   })
   if (!plan || plan.error) return semPlano(plan)
+  const { across, along } = computeFootprint(sensor, c.so)
+  const passoM = 0.3 * Math.min(across, along)
   const achados = [
     ...estatisticasDoPlano(plan),
-    ...verificarVoo(criarVoo(plan.waypoints, 'face', c.a, speed)),
+    ...verificarVoo(criarVoo(plan.waypoints, 'face', c.a, speed, passoM)),
   ]
   // a fiada de baixo nunca vai ao chão
   if (plan.waypoints.some((w) => !(w[2] > 0))) achados.push(erro('altura-nao-positiva'))
@@ -271,9 +273,11 @@ function orbita(c, { sensor, camara, wpml }) {
   })
   if (!plan || plan.error) return semPlano(plan)
   if (!camara) return pedeCamara()
+  // em vídeo os pontos só desenham o círculo, e nenhum parâmetro os aproxima
+  const passoM = c.cap === 'video' ? Infinity : 0.2 * computeFootprint(sensor, c.r).across
   const achados = [
     ...estatisticasDoPlano(plan),
-    ...verificarVoo(criarVoo(plan.waypoints, 'orbita', c.a, speed)),
+    ...verificarVoo(criarVoo(plan.waypoints, 'orbita', c.a, speed, passoM)),
   ]
   const inteira = orbitExportParams({
     missionName: 'm',

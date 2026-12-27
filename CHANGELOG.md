@@ -25,6 +25,22 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   recarregar a página, carregam-se outra vez. O limite é de 50 000 vértices em todas juntas e
   30 MB por ficheiro.
 
+### Corrigido (waypoints a menos de 2 m, #283)
+
+- **Dois waypoints seguidos ficam a mais de 2 m um do outro.** A documentação da DJI diz,
+  desde Dezembro de 2026, que a aeronave salta um ponto mais perto do que isso. A regra é
+  da página, não foi posta à prova em voo.
+- **O que muda nas rotas:** a ponta de uma linha colada à da seguinte recua até 4,2 m ao
+  longo dela; saem pontos que o relevo pedia perto de outros, com a rota nunca mais baixa do
+  que estava; e o contorno de uma zona perde os cantos perto de mais. Com menos de 3,5 m de
+  distância a uma zona, as linhas acabam até 0,75 m mais longe dela. Numa linha curta, o
+  passo entre fotos por waypoint pode passar um pouco do intervalo pedido.
+- **O preflight bloqueia, em todos os modos, uma rota que fique abaixo disso** (era 0,5 m),
+  e diz em que voo, onde e o que mudar. Acontece quando os parâmetros pedem fotografias tão
+  juntas, como numa fachada a 5 m com 70 % de sobreposição. Um projecto assim continua a
+  abrir, mas não se exporta sem o mudar.
+- **Dois pontos de inspecção seguidos a menos de 2 m não se exportam**, e a mensagem diz quais.
+
 ### Alterado (trânsito entre a base e a rota, #279)
 
 - **A ida da base ao primeiro ponto e a volta do último contornam as zonas «não sobrevoar»**,

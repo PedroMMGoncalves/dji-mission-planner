@@ -18,13 +18,15 @@
  * depois da última, fora de `perLine`. `transit` diz quantos são. Lógica pura.
  */
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M } from './limits/exporting.js'
-import { TAKEOFF_RADIUS_TOL_M, TRANSIT_CIRCLE_SIDES, TRANSIT_GAP_M } from './limits/controlLines.js'
+import { TAKEOFF_RADIUS_TOL_M, TRANSIT_CIRCLE_SIDES } from './limits/controlLines.js'
 import { MERGE_VERTEX_M, TERRAIN_TOLERANCE_M } from './limits/terrain.js'
 import { routeLengthM } from '../utils/geo.js'
+import { farApart } from '../utils/geo/separate.js'
 import { terrainFollowLines } from '../utils/terrain.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { convexHull } from './baseLayout.js'
 import {
+  allApart,
   detourFor,
   endsClear,
   hullMeets,
@@ -32,6 +34,7 @@ import {
   joinedZones,
   pathClear,
   roomyZones,
+  spaced,
   steppedVia,
 } from './noFly.js'
 import { DEFAULT_SAFETY } from './safety.js'
@@ -62,20 +65,6 @@ function circle(center, radiusM, around = false) {
 }
 
 /**
- * Os pontos de um caminho sem os que ficam a menos de TRANSIT_GAP_M do anterior ou do
- * fim. Um que faça falta para respeitar as zonas fica.
- */
-function spaced(from, points, to, zones) {
-  const out = []
-  points.forEach((p, i) => {
-    const prev = out[out.length - 1] ?? from
-    const close = distanceM(prev, p) < TRANSIT_GAP_M || distanceM(p, to) < TRANSIT_GAP_M
-    if (!close || !endsClear([from, ...out, ...points.slice(i + 1), to], zones)) out.push(p)
-  })
-  return out
-}
-
-/**
  * A função que dá o caminho entre a base e um ponto da rota (ou o inverso).
  * @param {Zones} noFly
  * @param {number} vlosM
@@ -83,8 +72,9 @@ function spaced(from, points, to, zones) {
  *   intermédios, [] se a recta serve; null sem caminho
  */
 function pathsAround({ zones, marginM }, vlosM) {
-  // o anel mais fora só serve quando com o outro os pontos ficam perto de mais
-  const rings = [zones, roomyZones(zones, marginM)].map((set) =>
+  // os anéis mais fora só servem quando com o outro os pontos ficam perto de mais
+  const sets = [zones, roomyZones(zones, marginM), roomyZones(zones, marginM, 2)]
+  const rings = sets.map((set) =>
     [set, joinedZones(set, marginM)].filter(Boolean).map((z) => steppedVia(detourFor(z), z)),
   )
   const better = (a, b) => {
@@ -104,7 +94,7 @@ function pathsAround({ zones, marginM }, vlosM) {
           if (!endsClear(path, zones)) continue
           const one = {
             pts,
-            apart: path.every((p, i) => i === 0 || distanceM(path[i - 1], p) >= TRANSIT_GAP_M),
+            apart: allApart(path),
             out: pts.some((p) => distanceM(base.point, p) > reachM),
             lengthM: routeLengthM(path),
           }
@@ -179,7 +169,7 @@ function flightTransit(around, { zones }, { base, first, last, finishAction }) {
  * As alturas de um lado do contorno, da linha para fora: as do seguimento de terreno,
  * e nunca abaixo da altura a que a aeronave faria a recta (a de segurança da
  * descolagem), com uma rampa que ela consegue voar a partir da linha. Um ponto a menos
- * de TRANSIT_GAP_M do anterior junta-se a ele, pelo mais alto dos dois.
+ * de MIN_WAYPOINT_DIST_M do anterior junta-se a ele, pelo mais alto dos dois.
  * @param {number[]} end o extremo da linha, com a sua altura
  * @param {number[][]} points o contorno, a partir dele
  * @param {{terrain: any, follow: any, refElev: number, floorM: number}} o
@@ -203,8 +193,7 @@ function withHeights(end, points, { terrain, follow, refElev, floorM }) {
     const h = Math.ceil(Math.max(height, d > 0 ? ramp(d) : height) * 10 - 1e-6) / 10
     const corner = corners.includes(`${lon},${lat}`)
     const last = out[out.length - 1]
-    if (distanceM(last ?? end, [lon, lat]) >= TRANSIT_GAP_M || (corner && !last))
-      out.push([lon, lat, h])
+    if (farApart(last ?? end, [lon, lat]) || (corner && !last)) out.push([lon, lat, h])
     else if (last) {
       last[2] = Math.max(last[2], h)
       if (corner) [last[0], last[1]] = [lon, lat]
