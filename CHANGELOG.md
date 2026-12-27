@@ -6,6 +6,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (a página deixa de poder rolar, #264)
+
+- **O cabeçalho já não sai do ecrã.** Um texto para leitores de ecrã no fundo do painel
+  e a seta escondida de uma gaveta ficavam fora da sua coluna e esticavam a página
+  (1457 px numa janela de 950). Um clique ou um foco podia então rolar a página inteira,
+  em vez de só o painel. As colunas do painel passam a conter o que têm dentro, e a seta
+  escondida fica no cimo da gaveta.
+- Os testes no browser falham quando a página fica a poder rolar, em qualquer cenário, e
+  dizem que elemento a esticou. Era a causa de uma falha intermitente no CI.
+
 ### Alterado (até 800 células numa divisão, #230)
 
 - **Uma divisão pode ter 800 células; eram 400.** Com 500 m de alcance visual, uma

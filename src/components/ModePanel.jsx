@@ -48,7 +48,7 @@ export function ModePanel({ title, description, label, children = null }) {
     <div
       role="region"
       aria-label={label}
-      className="flex h-full w-80 shrink-0 flex-col gap-2 overflow-y-auto border-r border-slate-800 bg-panel px-3 pb-6 pt-3.5 lg:w-[360px]"
+      className="relative flex h-full w-80 shrink-0 flex-col gap-2 overflow-y-auto border-r border-slate-800 bg-panel px-3 pb-6 pt-3.5 lg:w-[360px]"
     >
       <div className="flex items-start gap-2 px-1 pb-2 pt-0.5">
         <div className="min-w-0 flex-1">

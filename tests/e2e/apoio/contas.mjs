@@ -70,5 +70,9 @@ export async function correr({ nome, fn }, browser, escreve) {
       await page.close().catch(() => {})
     }
   }
+  if (c.rola) {
+    c.fails += 1
+    escreve(`FAIL  ${nome}: a página ficou a poder rolar  [${c.rola}]`)
+  }
   return { nome, passes: c.passes, fails: c.fails, s: (performance.now() - t0) / 1000 }
 }

@@ -52,6 +52,7 @@ export async function openMission({
     ? await (await contexto().browser.newContext({ viewport, acceptDownloads: true })).newPage()
     : await contexto().browser.newPage({ viewport, acceptDownloads: true })
   contexto().currentPage = page
+  await vigiarPagina(page, contexto())
   // antes da navegação; o page.close() passa a recolhê-la (cobertura.mjs)
   if (cobertura) await cobertura.iniciar(page)
   if (initScript) await page.addInitScript(initScript)
@@ -126,3 +127,49 @@ export async function exportReady(page) {
 }
 
 export const bodyText = (page) => page.evaluate(() => document.body.innerText)
+
+/**
+ * A página nunca rola: só rolam as colunas e as janelas. Um elemento que saia
+ * da sua coluna estica o documento, e a partir daí qualquer foco ou clique
+ * pode levar o cabeçalho para fora do ecrã. O cenário falha no fim, com o
+ * elemento que o esticou.
+ */
+async function vigiarPagina(page, c) {
+  await page.exposeBinding('__paginaRola', (_, texto) => {
+    c.rola ??= texto
+  })
+  await page.addInitScript(() => {
+    const ver = () => {
+      const d = document.scrollingElement
+      if (!d || !document.body || window.matchMedia('print').matches) return
+      // a checklist é uma página inteira, que rola como um documento
+      if (document.querySelector('.chk-root')) return
+      if (d.scrollTop === 0 && d.scrollHeight <= d.clientHeight + 1) return
+      // o que estica: chega ao fundo do documento sem que nada o corte (um
+      // elemento absoluto só é cortado por quem o posiciona e pelos de cima)
+      const corta = (e) => getComputedStyle(e).overflowY !== 'visible'
+      let pior = null
+      for (const e of document.querySelectorAll('body *')) {
+        const r = e.getBoundingClientRect()
+        if (r.height <= 0 || r.bottom + d.scrollTop < d.scrollHeight - 1) continue
+        // quem o contém: o pai, ou quem posiciona um elemento absoluto
+        let x = e
+        let cortado = false
+        while (x && x !== document.body && !cortado) {
+          const pos = getComputedStyle(x).position
+          if (pos === 'fixed') cortado = true
+          x = pos === 'absolute' ? x.offsetParent : x.parentElement
+          if (x && x !== document.body && corta(x)) cortado = true
+        }
+        if (!cortado) pior ??= e
+      }
+      clearInterval(id)
+      window.__paginaRola(
+        `documento ${d.scrollHeight} px para ${d.clientHeight}, rolado ${d.scrollTop}; ` +
+          `${pior?.tagName} ${pior?.dataset?.testid ?? pior?.className?.toString().slice(0, 60)} ` +
+          `«${(pior?.textContent ?? '').trim().slice(0, 50)}»`,
+      )
+    }
+    const id = setInterval(ver, 200)
+  })
+}

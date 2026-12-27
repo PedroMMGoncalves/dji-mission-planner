@@ -83,7 +83,7 @@ export default function MissionModeSelector({ mode, onChange, panelOpen = null, 
   const t = useT()
   // os modos são a navegação; «Painel», em baixo, fica fora dela
   return (
-    <div className="flex h-full w-16 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-slate-800 bg-slate-950 py-2.5">
+    <div className="relative flex h-full w-16 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-slate-800 bg-slate-950 py-2.5">
       <nav aria-label={t('mode.nav')} className="flex flex-col items-center gap-1">
         {MODES.map((m) => {
           const current = mode === m.id

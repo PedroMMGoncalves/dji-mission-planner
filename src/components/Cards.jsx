@@ -49,7 +49,7 @@ export function CardColumn({ children, label, title = null, subtitle = null, tes
       role="region"
       aria-label={label}
       data-testid={testId}
-      className={`flex h-full w-80 shrink-0 flex-col overflow-y-auto border-r border-slate-800 lg:w-[360px] ${
+      className={`relative flex h-full w-80 shrink-0 flex-col overflow-y-auto border-r border-slate-800 lg:w-[360px] ${
         title != null ? 'gap-2 bg-panel px-3 pb-6 pt-3.5' : 'gap-3 bg-slate-950 p-3'
       }`}
     >
@@ -281,8 +281,10 @@ export function Drawer({ id, n = null, title, open, onClose, part = null, reveal
       const a = aside.getBoundingClientRect()
       const b = btn?.getBoundingClientRect()
       const y = b && b.height > 0 ? b.top + b.height / 2 - a.top : -1
-      arrow.style.top = `${Math.round(y - 6)}px`
-      arrow.style.visibility = y >= 16 && y <= a.height - 16 ? 'visible' : 'hidden'
+      const shown = y >= 16 && y <= a.height - 16
+      // escondida, fica em cima: lá em baixo, fora da gaveta, esticava a página
+      arrow.style.top = `${shown ? Math.round(y - 6) : 0}px`
+      arrow.style.visibility = shown ? 'visible' : 'hidden'
     }
     place()
     window.addEventListener('resize', place)
