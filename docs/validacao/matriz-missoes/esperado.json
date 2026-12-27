@@ -2,13 +2,13 @@
   "modos": {
     "area": {
       "n": 117,
-      "limpas": 57,
+      "limpas": 59,
       "aceites": 2,
-      "avisos": 58,
+      "avisos": 56,
       "recusas": 0,
       "erros": 0,
-      "voos": 590,
-      "kmz": 590
+      "voos": 596,
+      "kmz": 596
     },
     "mag": {
       "n": 292,
@@ -73,8 +73,6 @@
   },
   "achados": {
     "ACEITE area area-por-cobrir": 2,
-    "AVISO area bateria-excedida:battery:com-base": 1,
-    "AVISO area bateria-excedida:battery:com-base+relevo": 1,
     "AVISO area fora-do-raio:area:evitavel": 10,
     "AVISO area fora-do-raio:area:evitavel:com-base": 4,
     "AVISO area fora-do-raio:area:linha-comprida": 5,
