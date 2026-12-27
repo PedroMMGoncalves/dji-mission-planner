@@ -320,7 +320,13 @@ da linha mais próxima, sempre menos do que um espaçamento: a 5°, 0,92 `s`, ta
 numa faixa de 1200 × 25 m como num rectângulo de 1200 × 600 m (P1, espaçamento
 de 25 m: 23 m nos dois). Com 50 % ou mais de sobreposição lateral a imagem de uma linha
 chega a um espaçamento, e esse ponto fica coberto; com menos, o bordo pede
-margem, como em qualquer área. As linhas da
+margem, como em qualquer área. Medido na faixa de 1200 × 25 m com a P1 a 80 m
+(#231, malha de 1 m): a 5° do lado comprido, nenhum ponto fica a mais de 22,1 m
+de uma linha, para 41 m de meia pegada ao través e 27 m ao longo, e nada fica por
+fotografar. Mas 67 % da faixa só se vê de uma linha, sem sobreposição lateral
+(43 % a 10°, 85 % a 2°); com as linhas ao longo da faixa, ou atravessadas, toda
+ela se vê de duas ou mais. Numa área mais estreita do que a pegada, as linhas
+quase ao comprido são a pior direcção. As linhas da
 grelha não mudam de sítio, e uma área sem falhas fica com as mesmas. Com células,
 as falhas vêem-se na área toda e cada célula voa a parte que lhe cabe. Na rota,
 cada troço acrescentado é uma região sua ou entra na serpentina, conforme a que
@@ -2543,8 +2549,15 @@ uma linha com hora é do mesmo bloco, voado com a mesma missão:
    repor o que estava volta a dá-los por feitos. Uma linha gravada antes
    desta regra não tem esses dados, e o que falta não se compara: uma célula
    reconhece-se só pela área, um voo por linhas pela área e pelas linhas. A
-   velocidade, a sobreposição frontal, a inclinação da câmara e o seguimento
-   de terreno não contam.
+   sobreposição frontal, a inclinação da câmara e o seguimento de terreno não
+   contam. A velocidade não se compara, mas pode mudar o voo (#231). Nas
+   divisões que contam o tempo («Bateria», «Linhas», «Blocos») cabem mais ou
+   menos linhas em cada voo, e os voos passam a ser outros. No magnetómetro,
+   o prolongamento de cada linha é o tempo cortado vezes a velocidade
+   (`magOvershootM`): com 2 s, mais 1 m/s são 2 m em cada extremo, e um voo
+   com linhas de menos de 200 m muda mais de 2 % de área e fica por fazer.
+   Repor a velocidade volta a dá-lo por feito. Na câmara e no LiDAR em
+   «Quadrícula» a velocidade não muda nada.
 3. Uma linha só com o rótulo (registos antigos) não conta como feita até o
    operador a confirmar no painel do dia («Confirmar pelos rótulos»), que lhe
    grava o bloco do voo com esse rótulo.

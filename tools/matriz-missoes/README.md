@@ -58,6 +58,31 @@ O subconjunto (`subconjunto.mjs`) é sempre o mesmo: todos os pares de valores
 de cada modo, os trios divisão × forma × ângulo na área e divisão × forma ×
 opção no magnetómetro, e uma lista de combinações no limite.
 
+## Casos-limite conhecidos
+
+Três casos que a matriz encontrou e que ficam como estão (#231).
+
+- **P1 com as linhas quase ao comprido de uma faixa estreita** (`ACEITE`,
+  `area-por-cobrir`). Na faixa de 1200 × 25 m a 85°, 2 dos 195 pontos da malha
+  ficam a 20,5 m de uma linha, para 20,46 m que a verificação admite. Não é
+  área por fotografar: numa malha de 1 m o pior ponto fica a 22,1 m, e a pegada
+  da P1 a 80 m chega a 41 m ao través e a 27 m ao longo. O método garante
+  `s/(1 + sen θ)`, 0,92 espaçamentos a 5° (`docs/METODOS.md`, secção 3). O que
+  se perde é a sobreposição lateral: 67 % da faixa só se vê de uma linha. A
+  regra de `aceites.mjs` cobre só estas combinações, até 2 pontos e 0,9
+  espaçamentos.
+- **Voo só de calibração no magnetómetro.** Quando a figura e as linhas não
+  cabem no mesmo alcance visual, a calibração faz um voo seu, sem linhas da
+  área. A verificação `bloco-sem-linhas-suas` aceita um voo em que todas as
+  linhas são da calibração; qualquer outro voo sem linhas suas continua a ser
+  um `ERRO`. Nas 2744 combinações com calibração não há nenhum.
+- **Mudar a velocidade pode tirar o «feito» a voos do registo.** A matriz não
+  o verifica. Nas divisões que contam o tempo, outra velocidade dá outros voos.
+  No magnetómetro, o prolongamento de cada linha é o tempo cortado vezes a
+  velocidade: 2 m em cada extremo por cada 1 m/s, o que muda mais de 2 % a área
+  de um voo com linhas de menos de 200 m. Repor a velocidade repõe o «feito»
+  (`docs/METODOS.md`, secção 13.1).
+
 ## Ficheiros
 
 | Ficheiro | O que tem |
