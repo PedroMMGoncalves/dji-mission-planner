@@ -424,7 +424,8 @@ export default function SplitCard({
         splitName={splitName}
         active={S.isOpen('divisao')}
       />
-      {(gridActive || split.mode !== 'none') && blocks && (
+      {/* (sem divisão, com bases e a figura de calibração, são dois voos) */}
+      {blocks && (
         <>
           <Help about={t('cards.flightsTable')} text={t('cp.split.exportHint')}>
             <GroupLabel>{t('cards.flightsTable')}</GroupLabel>

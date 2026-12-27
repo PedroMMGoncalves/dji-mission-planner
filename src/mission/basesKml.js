@@ -345,7 +345,7 @@ export function buildBasesKML(
               )
               .join('')}
           </Polygon>`
-    const place = info.calibrationOnly ? CALIBRATION_LABEL : info.baseLabel
+    const place = info.fromPoint ? CALIBRATION_LABEL : info.baseLabel
     const target = (place && perBase.get(place)?.items) || noBase
     pieces.forEach((piece, k) => {
       target.push(`

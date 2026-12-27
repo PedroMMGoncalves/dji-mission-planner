@@ -60,6 +60,8 @@ export function useMapInteractions({
           magCalPlaced: true,
           magCalLon: lonlat[0],
           magCalLat: lonlat[1],
+          // o primeiro ponto de uma área começa pela base; mudá-lo guarda a escolha
+          magCalFromPoint: Boolean(p.magCalPlaced && p.magCalFromPoint),
         }))
         setMode('idle')
       }

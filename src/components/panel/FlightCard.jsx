@@ -58,6 +58,8 @@ function followErrorText(res, t) {
  *   terrainResult: any,
  *   mode: string,
  *   onPickMagCal: any,
+ *   withBases: boolean,
+ *   calibrationFrom: import('../../mission/calibrationFile.js').TakeoffBase|null,
  * }} props
  */
 export default function FlightCard({
@@ -93,6 +95,8 @@ export default function FlightCard({
   terrainResult,
   mode,
   onPickMagCal,
+  withBases,
+  calibrationFrom,
 }) {
   return (
     <Section
@@ -474,6 +478,26 @@ export default function FlightCard({
                         : 'cp.mag.calPick',
                   )}
                 </Button>
+              )}
+              {/* com bases, o voo de calibração é um voo à parte (#268) */}
+              {withBases && params.magCalPlaced && (
+                <>
+                  <p
+                    className="text-xs leading-relaxed text-slate-300"
+                    data-testid="mag-cal-takeoff"
+                  >
+                    {calibrationFrom
+                      ? t('cp.mag.calWhereBase', { base: calibrationFrom.label })
+                      : t('cp.mag.calWherePoint')}
+                  </p>
+                  <Switch
+                    label={t('cp.mag.calFromPoint')}
+                    help={t('cp.mag.calFromPointHint')}
+                    checked={Boolean(params.magCalFromPoint)}
+                    onChange={(on) => setParam('magCalFromPoint', on)}
+                    testId="mag-cal-from-point"
+                  />
+                </>
               )}
             </>
           )}

@@ -16,14 +16,17 @@
  *  - Voos numerados base a base (rótulos por ordem), dentro de cada base
  *    pela ordem do mosaico (ids dos blocos, em serpentina): A-1, A-2, B-3.
  *    Os ids numéricos dos blocos não mudam (são os das exportações).
- *  - O voo só com a figura de calibração não é de nenhuma base: descola do ponto
- *    de calibração, com o chão dali por zero das alturas, e é o primeiro (CAL-1).
+ *  - O voo só com a figura de calibração é o primeiro. Descola da base que melhor a
+ *    vê (calibrationBase, #268), como os outros voos dela (A-1), e não se atribui à
+ *    mão; sem bases, ou com `fromPoint` no bloco, não é de nenhuma: descola do ponto
+ *    de calibração, com o chão dali por zero das alturas (CAL-1).
  */
 import { cellTimeCoeffs, squareSideForBattery } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import {
   CALIBRATION_COLOR,
   CALIBRATION_LABEL,
+  calibrationBase,
   calibrationGround,
   calibrationPoint,
   calibrationReachM,
@@ -236,26 +239,28 @@ export function cellTransits({
  * @property {number} flight         número do voo (1..n), base a base
  * @property {string} flightLabel    "A-1" (ou "1" sem bases)
  * @property {boolean} [calibrationOnly] o voo só leva a figura de calibração
+ * @property {boolean} [fromPoint] e descola do ponto de calibração
  * @property {number[]} [takeoff] de onde descola um voo que não é de nenhuma base:
  *   o ponto de calibração
  */
 
 /**
- * O voo só com a figura de calibração (#229): descola do ponto de calibração, com
- * ou sem bases. O chão dali é o zero das alturas, a deslocação é a do ponto à
+ * O voo só com a figura de calibração que descola do ponto de calibração (#229): sem
+ * bases, ou por escolha do operador (#268). O chão dali é o zero das alturas, a deslocação é a do ponto à
  * figura e volta, e o alcance mede-se dali, sem zona. Sem relevo no ponto, a mínima
  * debaixo da figura, como numa base sem relevo, e o preflight bloqueia.
  * @returns {Partial<BlockBaseInfo>}
  */
 function calibrationTakeoff(b, { vlosM, v, elevationAt }) {
   const point = calibrationPoint(b)
-  if (!point) return { calibrationOnly: true }
+  if (!point) return { calibrationOnly: true, fromPoint: true }
   const reachM = calibrationReachM(b)
   const wps = b.waypoints
   const transitM = blockWorstTransitM({ point, radiusM: 0 }, wps[0], wps[wps.length - 1])
   /** @type {Partial<BlockBaseInfo>} */
   const out = {
     calibrationOnly: true,
+    fromPoint: true,
     takeoff: point,
     worstVlosM: reachM,
     withinVlos: !(reachM > vlosM),
@@ -302,14 +307,22 @@ export function layoutBlocks({
   const v = speed > 0 ? speed : 10
   const radiusOf = (b) => effectiveRadiusM(b, zones, defaultRadiusM)
   const rings = new Map(blocks.map((b) => [b.id, blockRing(b)]))
+  const measured = order.map((b) => ({ id: b.id, point: b.point, radiusM: radiusOf(b) }))
+  /** @type {Record<string, ReturnType<typeof assignBlocksToBases>[string]>} */
   const assign = order.length
     ? assignBlocksToBases(
-        // o voo de calibração não é de nenhuma, nem por uma atribuição antiga
         blocks.filter((b) => !b.calibrationOnly).map((b) => ({ id: b.id, ring: rings.get(b.id) })),
-        order.map((b) => ({ id: b.id, point: b.point, radiusM: radiusOf(b) })),
+        measured,
         { vlosM, radiusM: defaultRadiusM, manual },
       )
     : {}
+  // o de calibração vai para a mais próxima, sem contar as atribuições à mão
+  const fromPoint = (b) => Boolean(b.calibrationOnly && (b.fromPoint || !order.length))
+  for (const b of blocks) {
+    if (!b.calibrationOnly || fromPoint(b)) continue
+    const near = calibrationBase(b.waypoints, measured, vlosM)
+    if (near) assign[b.id] = { ...near, manual: false }
+  }
 
   /** @type {Record<string, BlockBaseInfo>} */
   const byBlock = {}
@@ -334,10 +347,11 @@ export function layoutBlocks({
       baseNoTerrain: false,
       flight: 0,
       flightLabel: '',
-      ...(b.calibrationOnly ? calibrationTakeoff(b, { vlosM, v, elevationAt }) : {}),
+      ...(b.calibrationOnly ? { calibrationOnly: true } : {}),
+      ...(fromPoint(b) ? calibrationTakeoff(b, { vlosM, v, elevationAt }) : {}),
     }
     // (a cor distingue os voos por base: sem bases, cada um tem a sua no mapa)
-    if (b.calibrationOnly && order.length) info.color = CALIBRATION_COLOR
+    if (fromPoint(b) && order.length) info.color = CALIBRATION_COLOR
     if (base) {
       const wps = b.waypoints ?? []
       if (wps.length > 0) {
@@ -368,11 +382,11 @@ export function layoutBlocks({
 
   // numeração: base a base pela ordem dos rótulos, dentro de cada uma pela
   // ordem do mosaico (ids); os sem base (não acontece com bases) no fim. O voo só
-  // com a figura de calibração, que não é de nenhuma, é o primeiro
+  // com a figura de calibração que não é de nenhuma é o primeiro
   const ids = blocks.map((b) => b.id).sort((x, y) => x - y)
   const flightOrder = []
   let n = 0
-  for (const id of order.length ? ids.filter((x) => byBlock[x].calibrationOnly) : []) {
+  for (const id of order.length ? ids.filter((x) => byBlock[x].fromPoint) : []) {
     n += 1
     byBlock[id].flight = n
     byBlock[id].flightLabel = `${CALIBRATION_LABEL}-${n}`
@@ -542,8 +556,8 @@ export function blocksViewRoute(blocks, refs, altitude) {
  * veja inteiros (as bases do operador não se mexem, e um bloco atribuído à
  * mão fica com a sua). Um bloco que uma proposta anterior deu a uma base que já não o
  * vê, porque os blocos mudaram entretanto, conta como os que não têm nenhuma, se de
- * algum sítio se vir inteiro (#262). O voo só com a figura de calibração não precisa
- * de base.
+ * algum sítio se vir inteiro (#262). O voo só com a figura de calibração não conta:
+ * vai da base que houver, e o preflight avisa se nenhuma o vê.
  * @param {{blocks: any[]|null, bases?: any[], zones?: Record<string, any>,
  *   manual?: Record<string, string>, vlosM: number, defaultRadiusM?: number}} args
  * @returns {any[]}
@@ -652,7 +666,9 @@ export function applyProposal({
     }
     const before = at(bases ?? [], manual ?? {}, zones)
     const after = at(next, map, all)
-    for (const { id } of blocks) {
+    for (const { id, calibrationOnly } of blocks) {
+      // (o de calibração não se atribui à mão)
+      if (calibrationOnly) continue
       const was = before?.byBlock[id]
       if (!was?.baseId || !was.withinVlos || map[String(id)] != null) continue
       if (after?.byBlock[id].baseId !== was.baseId) map[String(id)] = was.baseId

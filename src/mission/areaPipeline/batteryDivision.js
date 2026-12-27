@@ -120,6 +120,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     maxStripM: longestStripFor(c.vlosM, { zoneRadiusM, overshootM }),
     flightRadiusM: c.flightRadiusM,
     reciprocal: options.reciprocal,
+    figureApart: bases.length > 0,
   })
   const plan = planned && !planned.error ? planned : null
   // o seguimento de terreno: o corte por linhas usa o tempo de cada linha com o

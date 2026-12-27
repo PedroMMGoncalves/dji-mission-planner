@@ -39,7 +39,7 @@ Na mesma tabela escreva os «Conjuntos na equipa» e os «Recarregados por dia»
 
 «Gravar como modelo» guarda, com um nome, a aeronave, o sensor e a sua afinação, a bateria, os parâmetros de voo, a divisão, o seguimento de terreno e as acções de segurança. «Aplicar modelo» leva essa configuração para a missão aberta. O aviso que aparece tem um botão «Desfazer», e o Ctrl+Z faz o mesmo: um só passo repõe tudo o que estava.
 
-O que é do local não vai no modelo e fica como está: a área, as zonas de exclusão e a distância a elas, as bases, o relevo, os pontos, o nome da missão, o ângulo das linhas, a orientação dos quadrados, o rumo fixo da aeronave, a direcção das estruturas, o ponto de calibração, a altura de regresso e a altura de segurança na descolagem. Depois de aplicar um modelo, confira o ângulo das linhas e o preflight. As duas alturas de segurança dependem dos obstáculos e do relevo: o modelo não as guarda nem as muda, em nenhum modo, mesmo que venha de uma versão que as guardava.
+O que é do local não vai no modelo e fica como está: a área, as zonas de exclusão e a distância a elas, as bases, o relevo, os pontos, o nome da missão, o ângulo das linhas, a orientação dos quadrados, o rumo fixo da aeronave, a direcção das estruturas, o ponto de calibração (e a escolha de descolar dele), a altura de regresso e a altura de segurança na descolagem. Depois de aplicar um modelo, confira o ângulo das linhas e o preflight. As duas alturas de segurança dependem dos obstáculos e do relevo: o modelo não as guarda nem as muda, em nenhum modo, mesmo que venha de uma versão que as guardava.
 
 Cada modo mostra os seus modelos: os da «Geofísica» só aparecem nesse modo.
 

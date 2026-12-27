@@ -10,7 +10,7 @@ import { BASE_A, comProjecto } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
 // #229: por «Linhas», o ponto de calibração longe das linhas dá um voo só com a
-// figura. A lista marca-o, o preflight diz de onde descolar, e o voo não é da base:
+// figura; com a base marcada, por escolha, a descolar do ponto (#268). A lista marca-o, o preflight diz de onde descolar, e o voo não é da base:
 // tem o seu lugar no dia, a sua ficha e a sua pasta no ZIP.
 const [magCalLon, magCalLat] = toLL(-300, -250)
 scenario('calibracao-longe-das-linhas', async () => {
@@ -26,6 +26,7 @@ scenario('calibracao-longe-das-linhas', async () => {
         magCalPlaced: true,
         magCalLon,
         magCalLat,
+        magCalFromPoint: true,
       },
       split: { mode: 'lines' },
       bases: [BASE_A],

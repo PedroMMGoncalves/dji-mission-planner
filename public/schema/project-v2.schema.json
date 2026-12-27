@@ -669,7 +669,7 @@
           "type": "boolean"
         },
         "magCalibration": {
-          "description": "Magnetometro: voo de calibracao a cabeca do primeiro voo.",
+          "description": "Magnetometro: voo de calibracao, a cabeca do primeiro voo ou, com bases marcadas, num voo so seu.",
           "type": "boolean"
         },
         "magCalPlaced": {
@@ -683,6 +683,10 @@
         "magCalLat": {
           "description": "Magnetometro: latitude do centro do voo de calibracao (graus, WGS84).",
           "type": "number"
+        },
+        "magCalFromPoint": {
+          "description": "Magnetometro: com bases marcadas, o voo de calibracao descola do ponto de calibracao, e nao da base mais proxima. Omissao: false.",
+          "type": "boolean"
         },
         "magCalSideM": {
           "description": "Magnetometro: lado de cada quadrado do oito de calibracao (m).",

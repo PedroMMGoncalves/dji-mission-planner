@@ -83,14 +83,17 @@ export function exportSignature(args) {
 
 /**
  * O KMZ da figura de calibração sozinha (calibrationFile), com os mesmos
- * parâmetros da missão. As alturas contam sempre do chão do ponto de calibração,
- * como no voo só de calibração do plano (calibrationGround, #229), também quando no
- * plano a figura partilha o voo com as linhas: o piloto descola do ponto e fica lá.
- * Null sem figura ou sem relevo; lança MissionExportError se alguma parte da figura
- * não tem relevo, se atravessa uma zona a não sobrevoar ou se entra no chão (#261).
+ * parâmetros da missão. Com `base` (calibrationTakeoffBase) as alturas contam da
+ * zona dela, e é o mesmo voo do plano (#268). Sem ela contam do chão do ponto de
+ * calibração (calibrationGround, #229), também quando no plano a figura partilha o voo
+ * com as linhas: o piloto descola do ponto e fica lá.
+ * Null sem figura ou sem relevo; lança MissionExportError se alguma parte da figura,
+ * ou do trânsito da base, não tem relevo ou entra no chão, ou se atravessa uma zona a
+ * não sobrevoar (#261).
  * @param {any} args os de buildAreaExport
  * @param {{calibration: any, terrain: any, name: string, tf: any,
- *   noFly?: {zones: any[], marginM: number}|null}} o `tf`: as opções de
+ *   noFly?: {zones: any[], marginM: number}|null,
+ *   base?: import('./calibrationFile.js').TakeoffBase|null}} o `tf`: as opções de
  *   planTerrainFollow (terrainFollowOptions); a cota de referência não se escolhe
  */
 export function buildCalibrationExport(args, { name, ...figure }) {
@@ -101,6 +104,7 @@ export function buildCalibrationExport(args, { name, ...figure }) {
     lineChangeS,
     coordinatedTurnM,
     coordinatedCornerM,
+    safety: args.safety ?? null,
   })
   if (!file) return null
   if (file.error) throw new MissionExportError(file.error)
@@ -265,6 +269,7 @@ function buildAreaExportBase({
       baseId: f.baseId,
       baseLabel: f.baseLabel,
       ...(f.calibrationOnly ? { calibrationOnly: true } : {}),
+      ...(f.fromPoint ? { fromPoint: true } : {}),
     }))
   }
 

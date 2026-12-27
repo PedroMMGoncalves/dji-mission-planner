@@ -743,8 +743,8 @@ export default {
     en: 'Calibration flight',
   },
   'cp.mag.calHint': {
-    pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo; longe das linhas, por «Linhas» ou por «Blocos», é um voo só seu. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Escolha no mapa um ponto onde o campo varie pouco.',
-    en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight; far from the lines, split by “Lines” or “Blocks”, it is a flight of its own. Fly it once per field day, and again if the sensor is remounted. Pick on the map a point where the field varies little.',
+    pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo. Com bases marcadas é um voo à parte, a partir da base mais próxima; sem bases e longe das linhas, por «Linhas» ou por «Blocos», também. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Escolha no mapa um ponto onde o campo varie pouco.',
+    en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight. With bases marked it is a separate flight, from the nearest base; also with no bases and far from the lines, split by “Lines” or “Blocks”. Fly it once per field day, and again if the sensor is remounted. Pick on the map a point where the field varies little.',
   },
   'cp.mag.calExport': {
     pt: 'Exportar só o voo de calibração (KMZ)',
@@ -753,6 +753,30 @@ export default {
   'cp.mag.calExportHint': {
     pt: 'O ficheiro conta as alturas do ponto de calibração: descole lá.',
     en: 'The file counts heights from the calibration point: take off there.',
+  },
+  'cp.mag.calExportHintBase': {
+    pt: 'O ficheiro conta as alturas da zona da base {base}: descole de lá.',
+    en: 'The file counts heights from the zone of base {base}: take off there.',
+  },
+  'cp.mag.calTransit': {
+    pt: 'A ida e a volta levam {min} min, além da figura.',
+    en: 'Going out and back takes {min} min, on top of the figure.',
+  },
+  'cp.mag.calWhereBase': {
+    pt: 'Voo à parte, a descolar da base {base}.',
+    en: 'Separate flight, taking off from base {base}.',
+  },
+  'cp.mag.calWherePoint': {
+    pt: 'Voo à parte, a descolar do ponto de calibração.',
+    en: 'Separate flight, taking off from the calibration point.',
+  },
+  'cp.mag.calFromPoint': {
+    pt: 'Descolar do ponto de calibração',
+    en: 'Take off from the calibration point',
+  },
+  'cp.mag.calFromPointHint': {
+    pt: 'Desligado, o voo de calibração descola da base mais próxima e volta a ela. Ligue-o se a figura não se vê bem de nenhuma base: leva-se a aeronave ao ponto de calibração, e as alturas contam do chão de lá.',
+    en: 'When off, the calibration flight takes off from the nearest base and returns to it. Turn it on if the figure cannot be seen well from any base: the aircraft is taken to the calibration point, and heights count from the ground there.',
   },
   'cp.mag.calPick': {
     pt: 'Escolher no mapa',

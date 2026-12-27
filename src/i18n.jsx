@@ -193,6 +193,18 @@ const BASE_DICT = {
     pt: 'O ponto de calibração está fora do relevo carregado, e é do chão dele que contam as alturas do ficheiro. Mude o ponto ou carregue relevo que o cubra.',
     en: 'The calibration point is outside the loaded elevation data, and the heights in the file count from the ground there. Move the point or load terrain that covers it.',
   },
+  'export.err.calibration-base-no-terrain': {
+    pt: 'A base de onde o voo de calibração descola está fora do relevo carregado, e é do chão dela que contam as alturas do ficheiro. Descole do ponto de calibração (cartão 3) ou carregue relevo que cubra a base.',
+    en: 'The base where the calibration flight takes off is outside the loaded elevation data, and the heights in the file count from the ground there. Take off from the calibration point (card 3) or load terrain that covers the base.',
+  },
+  'export.err.calibration-transit-no-terrain': {
+    pt: 'Falta relevo entre a base e a figura de calibração: ali não se sabe a que altura do chão se voa. Descole do ponto de calibração (cartão 3) ou carregue relevo que cubra o caminho.',
+    en: 'There is no elevation data between the base and the calibration figure, so the height above ground there is unknown. Take off from the calibration point (card 3) or load terrain that covers the way.',
+  },
+  'export.err.calibration-transit-collision': {
+    pt: 'Entre a base e a figura de calibração a aeronave entra no relevo. Descole do ponto de calibração (cartão 3) ou suba a altura de segurança na descolagem e a de regresso.',
+    en: 'Between the base and the calibration figure the aircraft goes into the terrain. Take off from the calibration point (card 3) or raise the take-off safety height and the return height.',
+  },
   'export.err.calibration-figure-no-terrain': {
     pt: 'Falta relevo debaixo de parte da figura de calibração: ali não se sabe a que altura do chão se voa. Mude o ponto, reduza o lado dos quadrados ou carregue relevo que cubra a figura.',
     en: 'Part of the calibration figure has no elevation data under it, so the height above ground there is unknown. Move the point, reduce the side of the squares or load terrain that covers the figure.',

@@ -1,42 +1,101 @@
 /**
- * O voo do ficheiro avulso de calibração (#261): a figura sozinha, com as alturas a
- * contar do chão do ponto de calibração, e o que se verifica nela antes de a
- * exportar. Em «Bateria» e «Quadrícula» a figura não entra no plano, e nenhuma
- * verificação da missão a vê. Lógica pura.
+ * O voo do ficheiro avulso de calibração (#261): a figura sozinha, e o que se
+ * verifica nela antes de a exportar. É o mesmo voo do plano (#268): com bases marcadas
+ * descola da mais próxima, com as alturas a contar da zona dela; sem elas, ou se o
+ * operador o escolheu, do ponto de calibração, com o chão dali. Em «Bateria» e
+ * «Quadrícula» a figura não entra no plano, e nenhuma verificação da missão a vê.
+ * Lógica pura.
  */
 import { coordinatedTurnAt } from '../utils/exporters.js'
-import { calibrationGround, calibrationPoint } from './calibrationFlight.js'
+import { measuredBases } from './baseLayout.js'
+import { sortedBases } from './bases.js'
+import {
+  calibrationBase,
+  calibrationGround,
+  calibrationPoint,
+  calibrationReachM,
+} from './calibrationFlight.js'
 import { checkStepM, routeClearance, terrainHolesAlong } from './clearance.js'
 import { flightVia } from './flightDetour.js'
 import { CHECK_MAX_SAMPLES } from './limits/terrain.js'
 import { calibrationPlan } from './magnetometer.js'
 import { noFlyCheck } from './noFly.js'
-import { blockWorstVlosM } from './takeoffZones.js'
+import { flownStats } from './reliefTimes.js'
+import { blockWorstTransitM, blockWorstVlosM } from './takeoffZones.js'
 import { planTerrainFollow } from './terrainFollow.js'
+import { worstTransit } from './transitLegs.js'
+
+/**
+ * A base de onde o voo de calibração descola, com a sua zona.
+ * @typedef {{id: string, label: string, point: number[], radiusM: number, zone: any,
+ *   refElev: number|null}} TakeoffBase `refElev`: a cota da zona, o zero das alturas;
+ *   null sem relevo na base
+ */
+
+/**
+ * De que base descola o voo de calibração, em qualquer divisão: a de
+ * calibrationBase, a mesma que layoutBlocks lhe dá no plano.
+ * @param {{legs: number[][][], fromPoint?: boolean}|null} calibration calibrationFor
+ * @param {{bases: any[], zones?: Record<string, any>, zoneRadiusM?: number,
+ *   vlosM: number}} o `zones`: computeZones
+ * @returns {TakeoffBase|null} null se descola do ponto de calibração
+ */
+export function calibrationTakeoffBase(calibration, { bases, zones = {}, zoneRadiusM, vlosM }) {
+  if (!calibration || calibration.fromPoint) return null
+  const order = sortedBases(bases ?? []).filter((b) => Array.isArray(b.point))
+  const measured = measuredBases(order, zones, zoneRadiusM)
+  const near = calibrationBase(
+    calibration.legs.flat(),
+    measured.map((m, i) => ({ id: order[i].id, ...m })),
+    vlosM,
+  )
+  if (!near) return null
+  const i = order.findIndex((b) => b.id === near.baseId)
+  const zone = zones?.[near.baseId]
+  const ok = zone && !zone.error ? zone : null
+  return {
+    id: near.baseId,
+    label: order[i].label,
+    point: order[i].point,
+    radiusM: measured[i].radiusM,
+    zone: ok,
+    refElev: ok?.refElev ?? null,
+  }
+}
 
 /**
  * @typedef {object} CalibrationFile
  * @property {any} plan a figura como um plano (calibrationPlan)
  * @property {import('./terrainFollow.js').TerrainFollowResult} terrainResult
  * @property {string|null} error porque não se exporta (MissionExportError):
- *   'calibration-no-terrain', o ponto sem relevo; 'calibration-figure-no-terrain',
+ *   'calibration-no-terrain', o ponto sem relevo; 'calibration-base-no-terrain', a base
+ *   sem ele; 'calibration-figure-no-terrain',
  *   parte da figura sem ele: o seguimento de terreno passava à cota do último ponto
  *   válido; 'calibration-nofly', uma zona a não sobrevoar; 'calibration-collision',
- *   a figura entra no chão
+ *   a figura entra no chão; 'calibration-transit-no-terrain' e
+ *   'calibration-transit-collision', o mesmo entre a base e a figura
+ * @property {TakeoffBase|null} [base] de onde descola; null do ponto de calibração
  * @property {{samples: number, noData: number,
  *   at: {lon: number, lat: number, index: number}|null}|null} [holes]
  * @property {{minM: number}|null} [clearance]
  * @property {{at: number[]|null, near: {distM: number, at: number[]}|null,
  *   marginM: number}|null} [noFly] null sem zonas
- * @property {number} [reachM] do ponto de calibração ao ponto mais afastado (m)
+ * @property {number} [reachM] de onde se descola (o pior ponto da zona da base, ou o
+ *   ponto de calibração) ao ponto mais afastado (m)
+ * @property {number} [pointReachM] o mesmo, do ponto de calibração
+ * @property {any} [transit] a folga entre a base e a figura (worstTransit)
+ * @property {number} [transitS] a ida e a volta, do pior ponto da zona
+ * @property {number} [timeS] a figura, sem o trânsito nem o tempo fixo
  */
 
 /**
  * @param {{calibration: any, terrain: any, tf: any, speed: number,
  *   lineChangeS?: number|null, noFly?: {zones: any[], marginM: number}|null,
- *   coordinatedTurnM?: number|null, coordinatedCornerM?: number|null}} o
+ *   coordinatedTurnM?: number|null, coordinatedCornerM?: number|null,
+ *   base?: TakeoffBase|null, safety?: any}} o
  *   `calibration`: calibrationFor; `tf`: as opções de planTerrainFollow
- *   (terrainFollowOptions), sem a cota de referência; as curvas são as da exportação
+ *   (terrainFollowOptions), sem a cota de referência; as curvas são as da exportação;
+ *   `base`: calibrationTakeoffBase; `safety`: as alturas de descolagem e de regresso
  * @returns {CalibrationFile|null} null sem figura ou sem relevo
  */
 export function calibrationFile({
@@ -48,20 +107,26 @@ export function calibrationFile({
   noFly = null,
   coordinatedTurnM = null,
   coordinatedCornerM = null,
+  base = null,
+  safety = null,
 }) {
   if (!calibration || !terrain) return null
   const { elevationAt } = terrain
   const plan = calibrationPlan(calibration, { speed, lineChangeS })
-  const refElev = calibrationGround(plan, elevationAt)
+  const refElev = base ? base.refElev : calibrationGround(plan, elevationAt)
   const terrainResult = planTerrainFollow(terrain, plan, {
     ...tf,
     linkVia: flightVia(tf.linkVia, plan.lines),
     refElev,
     blocks: null,
   })
-  if (terrainResult.error) return { plan, terrainResult, error: 'calibration-no-terrain' }
+  if (terrainResult.error) {
+    const error = base ? 'calibration-base-no-terrain' : 'calibration-no-terrain'
+    return { plan, terrainResult, base, error }
+  }
   const waypoints = terrainResult.waypoints ?? []
-  const point = /** @type {number[]} */ (calibrationPoint(plan))
+  const point = /** @type {number[]} */ (base?.point ?? calibrationPoint(plan))
+  const zone = { point, radiusM: base?.radiusM ?? 0 }
   const sampled = {
     elevationAt,
     stepM: checkStepM(terrain.resolutionM),
@@ -83,11 +148,29 @@ export function calibrationFile({
             : null,
       })
     : null
+  // de uma base a aeronave voa a direito até à figura e volta: as mesmas alturas e a
+  // mesma conta dos voos do plano (useRouteChecks)
+  const rthM = safety?.rthHeightM
+  const transit = base
+    ? worstTransit(
+        [{ basePoint: point, refElev: /** @type {number} */ (refElev), flight: null, waypoints }],
+        {
+          elevationAt,
+          stepM: sampled.stepM,
+          ...(Number.isFinite(safety?.takeOffSecurityHeightM)
+            ? { takeOffSecurityHeightM: safety.takeOffSecurityHeightM }
+            : {}),
+          ...(Number.isFinite(rthM) ? { rthHeightOf: () => rthM } : {}),
+        },
+      )
+    : null
   let error = null
   if (holes?.noData > 0) error = 'calibration-figure-no-terrain'
   else if (crossed && crossed.crossings + crossed.curves + crossed.transit > 0)
     error = 'calibration-nofly'
   else if (clearance?.minM < 0) error = 'calibration-collision'
+  else if (transit?.noData > 0) error = 'calibration-transit-no-terrain'
+  else if (transit?.minM < 0) error = 'calibration-transit-collision'
   return {
     plan,
     terrainResult,
@@ -95,6 +178,11 @@ export function calibrationFile({
     holes,
     clearance,
     noFly: crossed ? { at: crossed.at ?? point, near: crossed.near, marginM: noFly.marginM } : null,
-    reachM: blockWorstVlosM({ point, radiusM: 0 }, waypoints),
+    base,
+    reachM: blockWorstVlosM(zone, waypoints),
+    pointReachM: calibrationReachM(plan),
+    transit,
+    transitS: blockWorstTransitM(zone, waypoints[0], waypoints[waypoints.length - 1]) / speed,
+    timeS: flownStats({ ...terrainResult, lines: plan.lines }, { speed, lineChangeS }).flightTimeS,
   }
 }

@@ -1,10 +1,17 @@
 /**
  * O voo só com a figura de calibração do magnetómetro (#229): quando a figura
- * passa para um voo seu na divisão por «Linhas», e de onde esse voo descola e se
- * vê: do ponto de calibração, onde o piloto fica, e não de uma base. Lógica pura.
+ * passa para um voo seu, e de onde esse voo descola e se vê. Com bases marcadas é
+ * sempre um voo seu, e descola da base que melhor a vê (#268); sem bases, ou se o
+ * operador o escolheu, descola do ponto de calibração, onde o piloto fica. Lógica pura.
  */
 import { OUT_OF_SIGHT_TOL_M } from './limits/sight.js'
-import { blockWorstVlosM, enclosingCenter, enclosingRadius } from './takeoffZones.js'
+import { shiftLines } from './magnetometer.js'
+import {
+  assignBlocksToBases,
+  blockWorstVlosM,
+  enclosingCenter,
+  enclosingRadius,
+} from './takeoffZones.js'
 
 /** Quantas das primeiras linhas do plano são da figura (as outras de `calLines` são as de sentido contrário). */
 const figureLines = (plan) => plan?.calFigure ?? plan?.calLines ?? 0
@@ -25,22 +32,22 @@ export function figureTooFar(plan, blocks, flightRadiusM) {
   return enclosingRadius(first.lines.slice(n).flat()) < radiusM - OUT_OF_SIGHT_TOL_M
 }
 
-/** A figura sozinha, para o seu voo. */
+/** A figura sozinha, para o seu voo; `fromBase`: descola de uma base (#268). */
 export function figurePlan(plan) {
   const lines = plan.lines.slice(0, figureLines(plan))
-  return { lines, calLines: lines.length }
+  return { lines, calLines: lines.length, fromBase: Boolean(plan.calApart && !plan.calFromPoint) }
 }
 
 /** O plano como seria sem a figura: as mesmas linhas, com os índices a contar do zero. */
 export function withoutFigure(plan) {
   const n = figureLines(plan)
+  const { calApart: _, calFromPoint: _from, ...rest } = shiftLines(plan, -n)
   return {
-    ...plan,
+    ...rest,
     lines: plan.lines.slice(n),
     waypoints: plan.waypoints.slice(2 * n),
     calLines: plan.calLines - n,
     calFigure: 0,
-    ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: plan.tieStartLine - n } : {}),
   }
 }
 
@@ -65,8 +72,24 @@ export function figureFirst(plan, figure, survey) {
 }
 
 /**
- * O rótulo do sítio de onde o voo de calibração descola, numa missão com bases: o
- * dos voos dele («CAL-1») e o da sua ficha. Não é o de nenhuma base.
+ * A base de onde o voo de calibração descola (#268): a mais próxima da figura, com
+ * a medida dos outros voos (assignBlocksToBases: a distância ao ponto mais afastado,
+ * do pior ponto da zona). Se alguma base vê a figura inteira, esta vê.
+ * @param {number[][]} waypoints os da figura
+ * @param {Array<{id: string, point: number[], radiusM: number}>} bases pela ordem dos
+ *   rótulos, com o raio efectivo da zona
+ * @param {number} vlosM
+ * @returns {{baseId: string, worstVlosM: number, withinVlos: boolean}|null} null sem bases
+ */
+export function calibrationBase(waypoints, bases, vlosM) {
+  const near = assignBlocksToBases([{ id: 'cal', ring: waypoints }], bases, { vlosM }).cal
+  return near ?? null
+}
+
+/**
+ * O rótulo do sítio de onde o voo de calibração descola quando é do ponto de
+ * calibração, numa missão com bases: o dos voos dele («CAL-1») e o da sua ficha. Não
+ * é o de nenhuma base. O que descola de uma base tem o rótulo dela, como os outros.
  */
 export const CALIBRATION_LABEL = 'CAL'
 /** A cor dele no mapa e nas listas: um cinzento, que não é de nenhuma base. */
@@ -83,7 +106,7 @@ export const calibrationPoint = ({ waypoints }) =>
 
 /**
  * A cota do chão no ponto de calibração: o zero das alturas de um voo só com a
- * figura, seja o do plano (layoutBlocks) ou o do ficheiro avulso
+ * figura que descola dali, seja o do plano (layoutBlocks) ou o do ficheiro avulso
  * (buildCalibrationExport).
  * @param {{waypoints?: number[][]}} flight um voo só com a figura
  * @param {((lon: number, lat: number) => number|null)|null|undefined} elevationAt

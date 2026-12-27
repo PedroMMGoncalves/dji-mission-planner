@@ -12,13 +12,13 @@
     },
     "mag": {
       "n": 292,
-      "limpas": 163,
+      "limpas": 164,
       "aceites": 0,
-      "avisos": 129,
+      "avisos": 128,
       "recusas": 0,
       "erros": 0,
-      "voos": 1898,
-      "kmz": 1898
+      "voos": 1901,
+      "kmz": 1901
     },
     "corredor": {
       "n": 61,
@@ -93,7 +93,7 @@
     "AVISO circular folga-abaixo-do-pedido": 3,
     "AVISO corredor subida-ou-descida-acima-do-limite": 1,
     "AVISO mag atravessa-zona-interdita:plano": 30,
-    "AVISO mag calibracao-ou-reciproca-fora-do-bloco": 6,
+    "AVISO mag calibracao-ou-reciproca-fora-do-bloco": 5,
     "AVISO mag fora-do-raio:area:evitavel": 15,
     "AVISO mag fora-do-raio:area:evitavel:cal": 2,
     "AVISO mag fora-do-raio:area:linha-comprida": 20,

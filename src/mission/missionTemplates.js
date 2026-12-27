@@ -74,6 +74,7 @@ export const SITE_PARAMS = [
   'magCalPlaced',
   'magCalLon',
   'magCalLat',
+  'magCalFromPoint',
 ]
 
 /**

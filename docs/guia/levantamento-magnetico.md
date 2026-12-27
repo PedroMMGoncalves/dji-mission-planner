@@ -64,19 +64,21 @@ O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado lev
 
 ## 5. Voo de calibração
 
-Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o centro (Esc cancela); o cartão diz se o ponto já está escolhido. O lado e a altura do oito estão na gaveta, em «Medidas da calibração». É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves, voado à cabeça do primeiro voo.
+Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o centro (Esc cancela); o cartão diz se o ponto já está escolhido. O lado e a altura do oito estão na gaveta, em «Medidas da calibração». É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves.
+
+**De onde descola.** Com bases marcadas, é um voo à parte, o primeiro da lista: descola da base mais próxima da figura e volta a ela (`A-1`, com a marca «calibração»). Descole mesmo nessa base, porque as alturas do ficheiro contam do chão de lá. Se a figura não se vir inteira da base, o preflight avisa e propõe «Descolar do ponto de calibração»: o voo passa a `CAL-1`, leva a aeronave ao ponto de calibração e descola lá. O interruptor com o mesmo nome, no fim do cartão 3, desfaz a escolha; por cima dele, uma linha diz de onde o voo descola. Sem bases, a figura vai à cabeça do primeiro voo.
 
 - Faça-o uma vez por dia de campo, e de novo se desmontar o sensor.
-- Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)», em «Medidas da calibração», e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam. O ficheiro não sai se faltar relevo debaixo de parte da figura, ou se ela atravessar uma zona a não sobrevoar ou entrar no relevo: a aplicação diz qual é o caso.
-- Em «Bateria» e «Quadrícula» a figura não vai na missão: exporte-a à parte. O preflight avisa se esse voo tiver problemas de relevo, de zonas ou de alcance.
+- Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)», em «Medidas da calibração», e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam. O ficheiro não sai se faltar relevo debaixo de parte da figura, ou se ela atravessar uma zona a não sobrevoar ou entrar no relevo; com bases, nem se isso acontecer no caminho entre a base e a figura. A aplicação diz qual é o caso, e o texto debaixo do botão diz de onde descolar.
+- Em «Bateria» e «Quadrícula» a figura não vai na missão: exporte-a à parte. O preflight avisa se esse voo tiver problemas de relevo, de zonas, de alcance ou de bateria.
 - Com o ponto muito perto da primeira linha, os últimos lados do oito já descem para o levantamento. A 250 m ou mais ficam à altura pedida.
 - O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
 - Escolha um ponto onde o campo magnético varie pouco.
-- Em «Blocos», se a figura não couber no alcance visual com a primeira faixa, voa-se primeiro a faixa mais perto do ponto. Se o ponto ficar longe de todas as linhas, a figura faz um voo só seu e o preflight avisa: a aplicação não muda o ponto que marcou. O mesmo acontece se a figura e as linhas não couberem juntas na bateria.
+- Sem bases, em «Blocos», se a figura não couber no alcance visual com a primeira faixa, voa-se primeiro a faixa mais perto do ponto. Se o ponto ficar longe de todas as linhas, a figura faz um voo só seu e o preflight avisa: a aplicação não muda o ponto que marcou. O mesmo acontece se a figura e as linhas não couberem juntas na bateria.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
 - Sem ponto marcado, a missão sai sem o voo de calibração: o painel diz isso, e o aviso do preflight tem o botão «Escolher o ponto no mapa».
 
-**Linhas nos dois sentidos.** Este interruptor, no grupo «Desenho do levantamento» da gaveta, faz voar duas linhas também ao contrário no início do primeiro voo, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se nenhuma das duas se voar nos dois sentidos no mesmo voo: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
+**Linhas nos dois sentidos.** Este interruptor, no grupo «Desenho do levantamento» da gaveta, faz voar duas linhas também ao contrário no início do primeiro voo das linhas, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se nenhuma das duas se voar nos dois sentidos no mesmo voo: ligue-o no primeiro dia da campanha ou quando remontar o sensor.
 
 A aplicação não comanda a inclinação da aeronave: as inclinações do oito são só as das curvas.
 

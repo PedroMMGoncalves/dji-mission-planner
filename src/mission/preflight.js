@@ -18,7 +18,7 @@ import {
   MAX_TRANSITIONAL_SPEED_MS,
   MAX_WAYPOINTS_PER_ROUTE,
 } from '../utils/exporters.js'
-import { VIEWSHED_WARN_FRAC } from './limits/sight.js'
+import { VIEWSHED_WARN_FRAC, ZONE_EPS_M } from './limits/sight.js'
 import { RESERVE_MAX_PCT } from './limits/battery.js'
 import { MAX_CELLS } from './limits/division.js'
 import {
@@ -335,15 +335,43 @@ function vlosNoBaseItems(c, plan, blocks) {
 }
 
 /**
- * O voo só com a figura de calibração (#229), com ou sem bases: descola do ponto de
- * calibração, onde o piloto fica, e é de lá que contam as alturas do ficheiro e o
- * alcance, sem zona. Nota com o sítio; aviso se nem de lá a figura se vê inteira;
- * bloqueio se o ponto não tem relevo, como numa base (base-zone-no-terrain).
+ * O voo de calibração visto da base de onde descola (#268): nota com ela; aviso se a
+ * figura não se vê inteira do pior ponto da zona, com a acção que a passa a descolar
+ * do ponto de calibração; se nem de lá se vê, o remédio é uma figura menor.
+ * @param {any} c contexto das verificações
+ * @param {{base: string, reachM: number, pointReachM: number, seen: boolean}} o
+ */
+function calibrationFromBase(c, { base, reachM, pointReachM, seen }) {
+  const m = Math.round(reachM)
+  if (seen) return item('info', 'mag-cal-from-base', { base, m })
+  const vlos = Math.round(c.vlosM)
+  return pointReachM > c.vlosM
+    ? item('warn', 'mag-cal-vlos', { r: Math.round(pointReachM), vlos })
+    : item('warn', 'mag-cal-base-vlos', { base, m, vlos })
+}
+
+/**
+ * O voo só com a figura de calibração (#229). Se descola do ponto de calibração, onde o
+ * piloto fica, é de lá que contam as alturas do ficheiro e o alcance, sem zona: nota
+ * com o sítio; aviso se nem de lá a figura se vê inteira; bloqueio se o ponto não tem
+ * relevo, como numa base (base-zone-no-terrain). De uma base, calibrationFromBase.
  */
 function calibrationSightItems(c, blocks) {
   const out = []
   for (const b of (blocks ?? []).filter((x) => x.calibrationOnly)) {
-    const own = c.layout?.byBlock?.[b.id]
+    const own = (c.layout ?? c.baseLayout)?.byBlock?.[b.id]
+    if (own?.baseId) {
+      if (c.vlosM > 0)
+        out.push(
+          calibrationFromBase(c, {
+            base: own.baseLabel,
+            reachM: own.worstVlosM,
+            pointReachM: calibrationReachM(b),
+            seen: own.withinVlos,
+          }),
+        )
+      continue
+    }
     if (own?.baseNoTerrain)
       out.push(item('block', 'mag-cal-no-terrain', { flight: own.flightLabel, id: b.id }))
     if (!(c.vlosM > 0)) continue
@@ -362,9 +390,10 @@ function calibrationSightItems(c, blocks) {
  * O ficheiro avulso da figura de calibração (`c.calibrationFile`, #261) onde ela não
  * entra no plano, em «Bateria» e «Quadrícula»: nas outras divisões as verificações da
  * rota já a vêem. São avisos e não bloqueios, porque a missão não a leva: o que não
- * sai é esse ficheiro (buildCalibrationExport).
+ * sai é esse ficheiro (buildCalibrationExport). Com uma base, também a ida e a volta
+ * dela, e a zona se nenhum voo da missão a usa (#268).
  */
-function calibrationFileItems(c) {
+function calibrationFileItems(c, usable) {
   const f = c.calibrationFile
   const cal = c.magnetometer?.calibration
   if (!f || !cal?.on || cal.applied) return []
@@ -384,6 +413,16 @@ function calibrationFileItems(c) {
     out.push(item('warn', 'mag-cal-file-nofly', where(f.noFly.at)))
   else if (f.error === 'calibration-collision')
     out.push(item('warn', 'mag-cal-file-collision', { m: round1(-minM) }))
+  const base = f.base?.label
+  const transitM = f.transit?.minM
+  if (f.error === 'calibration-base-no-terrain')
+    out.push(item('warn', 'mag-cal-file-base', { base }))
+  else if (f.error === 'calibration-transit-no-terrain')
+    out.push(item('warn', 'mag-cal-file-transit-holes', { base, n: f.transit.noData }))
+  else if (f.error === 'calibration-transit-collision')
+    out.push(item('warn', 'mag-cal-file-transit', { base, m: round1(-transitM) }))
+  else if (!f.error && base && transitM < CLEARANCE_WARN_M)
+    out.push(item('warn', 'mag-cal-file-transit-low', { base, m: round1(transitM) }))
   if (!f.error && minM < CLEARANCE_WARN_M)
     out.push(item('warn', 'mag-cal-file-low', { m: round1(minM) }))
   if (!f.error && f.noFly?.near)
@@ -394,7 +433,16 @@ function calibrationFileItems(c) {
         ...where(f.noFly.near.at),
       }),
     )
-  if (c.vlosM > 0 && f.reachM > c.vlosM)
+  const min = (f.timeS + offRouteS(c, f.transitS)) / 60
+  if (usable != null && min > usable)
+    out.push(item('warn', 'mag-cal-file-battery', { min: round1(min), usable: round1(usable) }))
+  if (f.base?.zone && !c.layout?.bases?.some((b) => b.id === f.base.id && b.blockIds.length))
+    out.push(...zoneItems(base, f.base.zone))
+  if (!(c.vlosM > 0) || !Number.isFinite(f.reachM)) return out
+  const seen = f.reachM <= c.vlosM + (f.base ? ZONE_EPS_M : 0)
+  if (f.base)
+    out.push(calibrationFromBase(c, { base, reachM: f.reachM, pointReachM: f.pointReachM, seen }))
+  else if (!seen)
     out.push(item('warn', 'mag-cal-vlos', { r: Math.round(f.reachM), vlos: Math.round(c.vlosM) }))
   return out
 }
@@ -407,7 +455,10 @@ function calibrationFileItems(c) {
 function reducedZoneSight(c, e, b, L) {
   const base = L.bases.find((x) => x.id === e.baseId)
   if (!b || !base?.zone?.reduced) return []
-  const out = flightsOutOfSight([b], { vlosM: c.vlosM, zoneRadiusM: base.requestedRadiusM })
+  const out = flightsOutOfSight([{ waypoints: b.waypoints }], {
+    vlosM: c.vlosM,
+    zoneRadiusM: base.requestedRadiusM,
+  })
   if (!out) return []
   return [
     item('warn', 'block-vlos-zone', {
@@ -562,9 +613,9 @@ function blockBaseItems(c, usable) {
     const who = { flight: e.flightLabel, id }
     const b = blocks.find((x) => x.id === id)
     const route = flown.find((x) => x.id === id)
-    // o voo só com a figura de calibração descola do ponto dela, e não de uma base:
-    // só a bateria se vê aqui (o resto em calibrationSightItems)
-    if (e.calibrationOnly) {
+    // o voo de calibração que descola do ponto dela, e não de uma base: só a bateria
+    // se vê aqui (o resto em calibrationSightItems)
+    if (e.fromPoint) {
       const min = ((b?.timeS ?? 0) + offRouteS(c, e.transitS)) / 60
       if (usable != null && min > usable)
         out.push(
@@ -578,7 +629,8 @@ function blockBaseItems(c, usable) {
     }
     const base = e.baseLabel
     if (e.withinVlos) out.push(...reducedZoneSight(c, e, route, L))
-    else if (Number.isFinite(e.worstVlosM))
+    // (o alcance do voo de calibração, em calibrationSightItems)
+    else if (!e.calibrationOnly && Number.isFinite(e.worstVlosM))
       out.push(
         item('warn', 'block-vlos', {
           ...who,
@@ -856,7 +908,7 @@ export function preflightArea(c) {
   out.push(...noBaseItems(c))
   out.push(...vlosNoBaseItems(c, plan, flown))
   out.push(...calibrationSightItems(c, flown))
-  out.push(...calibrationFileItems(c))
+  out.push(...calibrationFileItems(c, usable))
   // a folga, ou o lado, que a divisão aplicou sozinha não é um problema: é uma nota
   // (#228, #262)
   if (c.autoSlack)
@@ -1216,7 +1268,8 @@ function magDesignItems(m) {
   if (cal?.on && !cal.placed) out.push(item('warn', 'mag-cal-unplaced'))
   else if (cal?.on && !cal.applied) out.push(item('warn', 'mag-cal-cells'))
   else if (cal?.on) {
-    out.push(item('info', 'mag-cal', { side: round1(cal.sideM), h: round1(cal.heightM) }))
+    const figure = { side: round1(cal.sideM), h: round1(cal.heightM) }
+    out.push(cal.apart ? item('info', 'mag-cal-apart', figure) : item('info', 'mag-cal', figure))
     // com o ponto longe das linhas, a figura não cabe à vista com nenhuma
     if (cal.alone) out.push(item('warn', 'mag-cal-alone'))
   }

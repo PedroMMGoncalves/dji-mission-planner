@@ -118,6 +118,24 @@ function* cabeNoRaio({ c, plan, voos, preflight, linhasCal }) {
 }
 
 /**
+ * Com bases, a figura de calibração é um voo só seu, a partir de uma base (#268): se
+ * dela não se vê inteira, há um aviso.
+ */
+function* calibracaoDaBase({ c, plan, voos, disposicao, preflight }) {
+  const figura = new Set(plan.lines.slice(0, plan.calFigure ?? plan.calLines ?? 0))
+  if (!disposicao?.hasBases || !figura.size) return
+  for (const { b, rotulo } of voos) {
+    if (!temCalibracao(b, figura)) continue
+    if (!b.calibrationOnly) yield erro(`calibracao-com-linhas:${c.split}:com-base`, rotulo)
+    const { baseId, withinVlos } = disposicao.byBlock[b.id]
+    if (!baseId) yield erro('calibracao-sem-base', rotulo)
+    const codigos = ['mag-cal-base-vlos', 'mag-cal-vlos']
+    if (!withinVlos && !preflight.avisos.some((x) => codigos.includes(x.code)))
+      yield erro('calibracao-fora-do-alcance-sem-aviso', rotulo)
+  }
+}
+
+/**
  * O voo não é maior do que o próprio alcance visual: aí nem a melhor posição
  * serve. Com 1 % de folga. ERRO nas divisões que limitam o tamanho do voo.
  */
@@ -285,6 +303,7 @@ const VERIFICACOES = [
   voosComTempo,
   bateria,
   cabeNoRaio,
+  calibracaoDaBase,
   cabeNoAlcanceVisual,
   folga,
   zonaInterdita,

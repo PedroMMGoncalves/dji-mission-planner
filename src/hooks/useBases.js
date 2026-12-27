@@ -313,8 +313,9 @@ export function useBaseActions({
     bases.some((b) => b.id === selectedBaseId)
   const assignBlock = useCallback(
     (blockId) => {
-      // (o voo só com a figura de calibração não é de nenhuma base)
-      if (!baseLayout?.byBlock[blockId] || baseLayout.byBlock[blockId].takeoff) return
+      // (o voo só com a figura de calibração não se atribui à mão: vai da base mais
+      // próxima, ou do ponto de calibração)
+      if (!baseLayout?.byBlock[blockId] || baseLayout.byBlock[blockId].calibrationOnly) return
       const target = blockClickTarget(selectedBaseId, baseLayout.byBlock[blockId].baseId)
       if (!target) return
       pushHistory()
