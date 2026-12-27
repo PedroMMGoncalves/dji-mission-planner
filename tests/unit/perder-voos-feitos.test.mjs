@@ -170,6 +170,41 @@ describe('o número da pergunta', () => {
     expect(s.geom.anchor).toMatchObject({ length: 500, width: 500 })
     expect(feitos()).toHaveLength(n - lost)
   })
+
+  test('um campo escrito tecla a tecla: uma pergunta e um só passo do Ctrl+Z', async () => {
+    await s.abrir(projecto({ ring: null, areaOrigin: 'anchor', anchor: ancora }))
+    await marcar(...voos())
+    const n = voos().length
+    await s.act(() => s.geom.setAnchorParam('orientation', 4))
+    await responde(true)
+    await s.act(() => s.geom.setAnchorParam('orientation', 40))
+    expect(pergunta()).toBeNull()
+    expect(s.geom.anchor.orientation).toBe(40)
+    await s.act(() => s.geom.undoEdit())
+    expect(s.geom.anchor).toMatchObject(ancora)
+    expect(feitos()).toHaveLength(n)
+  })
+
+  test('o rectângulo por um lado e pelo centro: perguntam antes de apagar a área', async () => {
+    await s.abrir(projecto())
+    await marcar(...voos())
+    const n = voos().length
+    for (const comeca of [() => s.geom.rect.start(), () => s.geom.rect.choose('centre')]) {
+      await s.act(comeca)
+      expect(pergunta()).toEqual([n, n])
+      await responde(false)
+      expect(s.geom.ring).toEqual(AREA)
+      expect(s.geom.rect.way).toBe('baseline')
+      expect(feitos()).toHaveLength(n)
+    }
+    await s.act(() => s.geom.rect.start())
+    await responde(true)
+    expect(s.geom.ring).toBeNull()
+    // com a área já apagada, mudar de maneira não pergunta
+    await s.act(() => s.geom.rect.choose('centre'))
+    expect(pergunta()).toBeNull()
+    expect(s.geom.rect.way).toBe('centre')
+  })
 })
 
 describe('uma pergunta por gesto', () => {

@@ -215,12 +215,61 @@ describe('a pilha', () => {
     expect(ha()).toBe(false)
   })
 
-  test('um campo da âncora, que não é um passo, também a deita fora', async () => {
+  test('um campo da âncora também a deita fora', async () => {
     await s.abrir(projecto({ ring: null, holes: [], areaOrigin: 'anchor', anchor: ancora }))
     await mover(10, 0)
     await undo()
     await s.act(() => s.geom.setAnchorParam('length', 900))
     expect(ha()).toBe(false)
+  })
+
+  test('os campos da âncora: cada um é um passo, com as teclas seguidas, e refaz-se', async () => {
+    await s.abrir(projecto({ ring: null, holes: [], areaOrigin: 'anchor', anchor: ancora }))
+    const campo = (k, v) => s.act(() => s.geom.setAnchorParam(k, v))
+    const medidas = () => {
+      const { length, width, orientation } = s.geom.anchor
+      return [length, width, orientation]
+    }
+    const passos = [estado()]
+    for (const [k, vs] of [
+      ['length', [9, 90, 900]],
+      ['orientation', [30]],
+      ['size', [500]],
+    ]) {
+      for (const v of vs) await campo(k, v)
+      passos.push(estado())
+    }
+    expect(medidas()).toEqual([500, 500, 30])
+    for (let i = 2; i >= 0; i--) {
+      await undo()
+      expect(estado()).toEqual(passos[i])
+    }
+    expect(medidas()).toEqual([1200, 800, 0])
+    for (let i = 1; i <= 3; i++) {
+      await redo()
+      expect(estado()).toEqual(passos[i])
+    }
+    expect(medidas()).toEqual([500, 500, 30])
+    // e desfaz-se outra vez, inteira
+    await undo()
+    expect(estado()).toEqual(passos[2])
+  })
+
+  test('o rectângulo por um lado: desfaz-se para a área de antes, e refaz-se', async () => {
+    await s.abrir(projecto())
+    // sem centro, as medidas da âncora são só as do rectângulo seguinte
+    const antes = { ...estado(), ancora: null }
+    await s.act(() => s.geom.rect.start())
+    await s.act(() => s.geom.handleAreaClick(em(0, 0)))
+    await s.act(() => s.geom.handleAreaClick(em(400, 0)))
+    await s.act(() => s.geom.rect.finish(300))
+    const feito = estado()
+    expect(feito.ring).toHaveLength(4)
+    await undo()
+    expect(s.geom.anchor.center).toBeNull()
+    expect({ ...estado(), ancora: null }).toEqual(antes)
+    await redo()
+    expect(estado()).toEqual(feito)
   })
 
   test('outro projecto aberto começa sem nada por refazer', async () => {
