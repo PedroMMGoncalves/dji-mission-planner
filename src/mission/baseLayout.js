@@ -37,6 +37,7 @@ import {
   blockWorstTransitM,
   blockWorstVlosM,
   computeTakeoffZone,
+  enclosingRadius,
   proposeBases,
 } from './takeoffZones.js'
 import { MIN_SIDE_M, SIDE_STEP_M } from './limits/division.js'
@@ -539,7 +540,10 @@ export function blocksViewRoute(blocks, refs, altitude) {
 /**
  * Blocos para a proposta de bases: os que ainda não têm uma base que os
  * veja inteiros (as bases do operador não se mexem, e um bloco atribuído à
- * mão fica com a sua). O voo só com a figura de calibração não precisa de base.
+ * mão fica com a sua). Um bloco que uma proposta anterior deu a uma base que já não o
+ * vê, porque os blocos mudaram entretanto, conta como os que não têm nenhuma, se de
+ * algum sítio se vir inteiro (#262). O voo só com a figura de calibração não precisa
+ * de base.
  * @param {{blocks: any[]|null, bases?: any[], zones?: Record<string, any>,
  *   manual?: Record<string, string>, vlosM: number, defaultRadiusM?: number}} args
  * @returns {any[]}
@@ -554,9 +558,14 @@ export function proposalTargets({
 }) {
   if (!Array.isArray(blocks) || blocks.length === 0 || !(vlosM > 0)) return []
   const current = layoutBlocks({ blocks, bases, zones, manual, vlosM, defaultRadiusM })
+  const proposed = new Set((bases ?? []).filter((b) => b.proposed).map((b) => b.id))
+  const visible = (b) => enclosingRadius(blockRing(b)) + defaultRadiusM <= vlosM
   return blocks.filter((b) => {
     const e = current?.byBlock[b.id]
-    return !b.calibrationOnly && !(e?.baseId && (e.manual || e.withinVlos))
+    if (b.calibrationOnly) return false
+    if (!e?.baseId) return true
+    if (e.withinVlos) return false
+    return !e.manual || (proposed.has(e.baseId) && visible(b))
   })
 }
 
@@ -618,7 +627,7 @@ export function applyProposal({
   for (const p of list) {
     const res = addBase(next, p.point)
     if (!res.base) continue
-    next = res.bases
+    next = res.bases.map((b) => (b === res.base ? { ...b, proposed: true } : b))
     for (const id of p.blockIds) map[String(id)] = res.base.id
   }
   let overLimit = null

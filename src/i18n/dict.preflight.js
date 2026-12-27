@@ -44,6 +44,10 @@ export default {
     pt: 'Refazer os blocos com {pct} % de folga por voo ({n} voos, agora {now})',
     en: 'Recompute the blocks with {pct} % slack per flight ({n} flights, now {now})',
   },
+  'preflight.act.blockSide': {
+    pt: 'Refazer os blocos com o lado máximo de {m} m ({n} voos, agora {now})',
+    en: 'Recompute the blocks with a maximum side of {m} m ({n} flights, now {now})',
+  },
   'preflight.act.tightenLines': {
     pt: 'Apertar as linhas para {s} m ({cost})',
     en: 'Tighten the lines to {s} m ({cost})',
@@ -164,6 +168,10 @@ export default {
   'preflight.battery-slack-auto': {
     pt: 'A divisão deixou {pct} % de folga por voo (automática): com {asked} %, a deslocação à base ou o relevo faziam passar voos do tempo útil. Voos na divisão: {n}; com {asked} %, {before}.',
     en: 'The split left {pct} % slack per flight (automatic): with {asked} %, transit to the base or relief put flights over the usable time. Flights in the split: {n}; with {asked} %, {before}.',
+  },
+  'preflight.battery-side-auto': {
+    pt: 'A divisão baixou o lado máximo dos blocos para {m} m (automático): a deslocação à base ou o relevo faziam passar voos do tempo útil, e com os blocos limitados pelo alcance visual a folga por voo não chega. Voos na divisão: {n}; sem isso, {before}.',
+    en: 'The split lowered the maximum side of the blocks to {m} m (automatic): transit to the base or relief put flights over the usable time, and with blocks limited by visual range the slack per flight is not enough. Flights in the split: {n}; without it, {before}.',
   },
   'preflight.block-base-unreachable': {
     pt: 'Voo {flight} (bloco {id}): só a deslocação de ida e volta da base {base} leva {min} min, acima dos {usable} min úteis de um conjunto de baterias. Mude a base deste bloco.',

@@ -3,15 +3,22 @@
  * com um caso logo aquém e outro logo além.
  */
 import { describe, expect, test } from 'vitest'
-import { slackSearch } from '../../src/mission/slackSearch.js'
+import { divisionNeeds, fitSearch, sideSearch, slackSearch } from '../../src/mission/slackSearch.js'
 import {
+  AUTO_SLACK_COST_MS,
   AUTO_SLACK_FLIGHTS_MAX,
+  AUTO_SLACK_NEED_MAX_PCT,
   AUTO_SLACK_TRIES,
   AUTO_SLACK_TRIES_MAX,
+  KEPT_DIVISIONS,
   MAX_SLACK_PCT,
+  SIDE_WORK_MIN,
+  SLACK_COST_MS,
 } from '../../src/mission/limits/battery.js'
 import { buildBatteryBlocks, slackPctOf } from '../../src/mission/batteryBlocks.js'
 import { batteryUse, minimumBatteries, surveyWork } from '../../src/mission/batteryPlan.js'
+import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
+import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { lineFlights } from '../../src/mission/lineFlights.js'
 import { squareSideForBattery } from '../../src/utils/geo/cells.js'
 import { generateFlightLines } from '../../src/utils/geo/flightLines.js'
@@ -146,16 +153,190 @@ describe('a procura da folga (slackSearch)', () => {
     expect(sobe(400)).toHaveLength(2)
     expect(sobe(399)).toHaveLength(3)
   })
-  test('AUTO_SLACK_TRIES_MAX: sete folgas além da pedida', () => {
-    expect(tries(() => false, { max: AUTO_SLACK_TRIES_MAX }).tried).toHaveLength(7)
+  test('AUTO_SLACK_TRIES_MAX: três folgas além da pedida, a última é a maior', () => {
+    const { tried } = tries(() => false, { max: AUTO_SLACK_TRIES_MAX })
+    expect(tried).toHaveLength(3)
+    expect(tried[2]).toBe(MAX_SLACK_PCT)
   })
-  test('AUTO_SLACK_TRIES: encontrada à primeira, mais três', () => {
+  test('AUTO_SLACK_TRIES: encontrada à primeira, mais duas', () => {
     const o = { worst: 1.2, max: AUTO_SLACK_TRIES_MAX, more: AUTO_SLACK_TRIES }
-    expect(tries((p) => p >= 20, o).tried).toHaveLength(4)
+    expect(tries((p) => p >= 20, o).tried).toHaveLength(3)
   })
   test('AUTO_SLACK_FLIGHTS_MAX: com 300 voos planeados não se procuram menos', () => {
     const o = { worst: 1.2, more: AUTO_SLACK_TRIES }
     expect(tries(() => true, { ...o, flights: 149 }).tried.length).toBeGreaterThan(1)
     expect(tries(() => true, { ...o, flights: 150 }).tried).toHaveLength(1)
+  })
+  /** As folgas que se experimentam com o que os voos de agora pedem. */
+  const asked = (needs, o = {}) => {
+    const tried = []
+    slackSearch({
+      from: 0,
+      now: { flights: 10, worstFrac: 1.01, ...needs },
+      at: (pct) => {
+        tried.push(pct)
+        return { flights: 10, worstFrac: 1.01, ...needs }
+      },
+      fits: () => false,
+      triesMax: 20,
+      tries: 12,
+      flightsMax: 5000,
+      ...o,
+    })
+    return tried
+  }
+  test('SLACK_NEED_MAX_PCT: a precisar de mais de 60 % não se procura', () => {
+    expect(asked({ needPct: 60 }).length).toBeGreaterThan(0)
+    expect(asked({ needPct: 60.1 })).toEqual([])
+  })
+  test('AUTO_SLACK_NEED_MAX_PCT: sozinha, com blocos cheios, até 36 %', () => {
+    const o = { needMax: AUTO_SLACK_NEED_MAX_PCT }
+    expect(asked({ full: true, needPct: 36 }, o).length).toBeGreaterThan(0)
+    expect(asked({ full: true, needPct: 36.1 }, o)).toEqual([])
+    // nos quadrados a estimativa é por excesso
+    expect(asked({ full: false, needPct: 36.1 }, o).length).toBeGreaterThan(0)
+  })
+  test('SLACK_NEED_FACTOR: a primeira folga é a estimada e mais 10 %', () => {
+    expect(asked({ needPct: 14.5 })[0]).toBe(16)
+    expect(asked({ needPct: 14.6 })[0]).toBe(17)
+  })
+  test('SLACK_STRIDE: sozinha, a segunda folga é o dobro da primeira', () => {
+    const o = { triesMax: AUTO_SLACK_TRIES_MAX, descend: false }
+    expect(asked({ needPct: 7 }, o)).toEqual([8, 16, MAX_SLACK_PCT])
+  })
+  test('SLACK_LIKELY_PCT: até 25 % estimados, o tempo não pára a procura antes de achar uma', () => {
+    const o = { triesMax: AUTO_SLACK_TRIES_MAX, descend: false, costMax: AUTO_SLACK_COST_MS }
+    expect(asked({ needPct: 25, costMs: 1400 }, o)).toEqual([28, MAX_SLACK_PCT])
+    expect(asked({ needPct: 25.1, costMs: 1400 }, o)).toEqual([28])
+  })
+  test('SLACK_COST_MS: a procura do botão pára aos 4 s estimados', () => {
+    expect(asked({ needPct: 26, costMs: 2000 }, { costMax: SLACK_COST_MS })).toHaveLength(2)
+    expect(asked({ needPct: 26, costMs: 2001 }, { costMax: SLACK_COST_MS })).toHaveLength(1)
+  })
+  test('as folgas que dão os mesmos blocos não se repetem', () => {
+    expect(asked({ actsPct: 31 })).toEqual([])
+    expect(asked({ actsPct: 25 }).every((p) => p >= 25)).toBe(true)
+  })
+})
+
+describe('a procura do lado máximo (sideSearch)', () => {
+  const now = { flights: 10, worstFrac: 1.1, workLeft: 1, sizeM: 500, costMs: 0 }
+  /** Os lados que se experimentam quando só servem os até `good`. */
+  const sides = (good, over = {}, o = {}) => {
+    const tried = []
+    const best = sideSearch({
+      now: { ...now, ...over },
+      at: (m) => {
+        tried.push(m)
+        return { flights: 10 + (500 - m) / 10, worstFrac: m <= good ? 0.99 : 1.01 }
+      },
+      fits: (d) => d.worstFrac <= 1,
+      triesMax: 50,
+      ...o,
+    })
+    return { tried, best }
+  }
+  test('SIDE_FIRST: o primeiro é 0,9 do que o trabalho pede', () => {
+    expect(sides(500).tried[0]).toBe(450)
+    expect(sides(500, { workLeft: 0.81 }).tried[0]).toBe(400)
+  })
+  test('SIDE_NEXT: cada um 0,9 do anterior, à dezena de metros', () => {
+    expect(sides(0).tried.slice(0, 3)).toEqual([450, 400, 360])
+  })
+  test('SIDE_LEAST_FRAC: até metade do lado de agora', () => {
+    // 450, 400, 360, 320, 280, 250
+    expect(sides(0).tried.at(-1)).toBe(250)
+    expect(sides(0, { sizeM: 560 }).tried.at(-1)).toBe(280)
+    expect(sides(0, { sizeM: 570 }).tried.at(-1)).toBe(320)
+  })
+  test('encontrado um, experimenta-se a meio dos que não servem', () => {
+    const { tried, best } = sides(430)
+    expect(tried).toEqual([450, 400, 420, 430, 440])
+    expect(best.sideM).toBe(430)
+  })
+  test('SIDE_WORK_MIN: sozinha, só se 65 % do trabalho do pior voo couber', () => {
+    const o = { workMin: SIDE_WORK_MIN }
+    expect(sides(0, { workLeft: 0.65 }, o).tried.length).toBeGreaterThan(0)
+    expect(sides(0, { workLeft: 0.649 }, o).tried).toEqual([])
+    expect(sides(0, { workLeft: 0.649 }).tried.length).toBeGreaterThan(0)
+    // só a deslocação já enche a bateria
+    expect(sides(0, { workLeft: 0 }).tried).toEqual([])
+  })
+  test('AUTO_SLACK_COST_MS: pára ao segundo e meio estimado', () => {
+    const o = { costMax: AUTO_SLACK_COST_MS }
+    expect(sides(0, { costMs: 750 }, o).tried).toHaveLength(2)
+    expect(sides(0, { costMs: 751 }, o).tried).toHaveLength(1)
+  })
+  /** Quantos lados se experimentam depois de as folgas não servirem. */
+  const afterSlack = (actsPct) => {
+    const tried = []
+    fitSearch({
+      from: 0,
+      now: { ...now, actsPct },
+      at: ({ sideM }) => {
+        if (sideM != null) tried.push(sideM)
+        return { ...now, actsPct }
+      },
+      fits: () => false,
+      limits: { triesMax: 3, tries: 4, flightsMax: 300, costMax: 1000 },
+    })
+    return tried
+  }
+  test('SIDE_SPARE_PCT: só quando aos blocos sobram 20 %', () => {
+    expect(afterSlack(20).length).toBeGreaterThan(0)
+    expect(afterSlack(19.9)).toEqual([])
+  })
+  test('SIDE_TRIES: quatro lados no máximo', () => {
+    expect(afterSlack(50)).toHaveLength(4)
+  })
+})
+
+describe('o custo estimado de uma divisão', () => {
+  const cost = (points, bufferPct = 0) =>
+    divisionNeeds({
+      blocks: [
+        {
+          id: 1,
+          waypoints: linhas(1, 100)
+            .flat()
+            .concat(Array(points - 2).fill(em(0, 0))),
+        },
+      ],
+      byBlock: { 1: { transitS: 0 } },
+      usableS: 1000,
+      speed: 10,
+      zoneRadiusM: 100,
+      mosaic: { shape: 'square', cells: [] },
+      sideM: 500,
+      ring: rect(0, 0, 100, 100),
+      bufferPct,
+    }).costMs / Math.sqrt(points * rect(0, 0, 100, 100).length)
+  test('DIVISION_COST_MS: 8 ms por raiz de pontos × vértices', () => {
+    expect(cost(25)).toBeCloseTo(8, 9)
+  })
+  test('DIVISION_COST_MARGIN: com margem, 1,6 vezes', () => {
+    expect(cost(25, 1) / cost(25)).toBeCloseTo(1.6, 9)
+  })
+})
+
+describe('as divisões que se guardam', () => {
+  /** O mosaico da mesma área pequena, a uma altitude. */
+  const mosaic = (altitude) =>
+    planMissionFromProject({
+      drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' },
+      battery: { usefulMin: 28 },
+      ring: rect(0, 0, 300, 200),
+      params: { ...DEFAULT_PARAMS, altitude },
+      split: { ...DEFAULT_SPLIT, mode: 'battery' },
+    }).mosaic
+  test('KEPT_DIVISIONS: com mais 31 pelo meio ainda serve, com mais 32 faz-se de novo', () => {
+    const others = (n) => Array.from({ length: n }, (_, i) => mosaic(50 + i / 10))
+    const first = mosaic(49)
+    others(KEPT_DIVISIONS - 1)
+    expect(mosaic(49)).toBe(first)
+    others(KEPT_DIVISIONS)
+    const again = mosaic(49)
+    expect(again).not.toBe(first)
+    expect(again).toEqual(first)
   })
 })

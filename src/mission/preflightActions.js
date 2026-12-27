@@ -181,6 +181,7 @@ export const PREFLIGHT_ACTIONS = {
   'battery-block': { do: 'block-slack', else: 'split' },
   'battery-block-base': { do: 'block-slack', else: 'bases' },
   'battery-slack-auto': why(NOTE),
+  'battery-side-auto': why(NOTE),
   'block-base-unreachable': open('bases'),
   'block-no-base': open('bases'),
   'block-vlos': open('bases'),

@@ -7,7 +7,7 @@
  * A missão guarda `battery` {batteryId, usefulMin}: o tempo útil por voo, já com
  * a reserva de aterragem, e a reserva `split.reservePct` fica a 0.
  *
- * Bases múltiplas: `bases` [{id, label, point, radiusM}] e as atribuições
+ * Bases múltiplas: `bases` [{id, label, point, radiusM, proposed}] e as atribuições
  * manuais `blockBase` {idDoBloco: idDaBase}. As atribuições e as células
  * desactivadas gravam-se com a disposição de blocos em que foram feitas
  * (`blockBaseLayout` e `disabledTilesLayout`, splitChoices.js, #192).
@@ -205,6 +205,7 @@ export function serializeProject(state) {
       label: b.label,
       point: b.point,
       radiusM: b.radiusM ?? null,
+      ...(b.proposed ? { proposed: true } : {}),
     })),
     blockBase: { ...(blockBase ?? {}) },
     // os blocos a que os números acima se referem (#192)
