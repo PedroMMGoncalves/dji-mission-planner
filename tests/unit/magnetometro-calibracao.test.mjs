@@ -122,6 +122,8 @@ function fly({
   return { m, layout, items, bases: marked, zones }
 }
 const FAR = [-500, -300]
+/** Com bases, a escolha de descolar do ponto de calibração (#268). */
+const POINT = { magCalFromPoint: true }
 const radii = (m) => m.blocks.map((b) => enclosingRadius(b.waypoints))
 const find = (items, code) => items.find((i) => i.code === code)
 /** O que se voa e mostra de um voo, sem o número; o tempo ao segundo (sem bases, a
@@ -289,7 +291,11 @@ describe('o alcance do voo de calibração mede-se do centro da figura', () => {
     }
   })
   test('com o alcance mais curto do que a figura é um aviso, e não uma nota', () => {
-    for (const { items, layout } of both({ vlosM: 150, bases: [[-50, -50]] })) {
+    for (const { items, layout } of both({
+      vlosM: 150,
+      bases: [[-50, -50]],
+      params: POINT,
+    })) {
       expect(find(items, 'mag-cal-vlos')).toMatchObject({
         level: 'warn',
         params: { r: 160, vlos: 150 },
@@ -299,8 +305,8 @@ describe('o alcance do voo de calibração mede-se do centro da figura', () => {
       expect(items.some((i) => i.code === 'block-vlos' && i.params.id === 1)).toBe(false)
     }
   })
-  test('com bases, o voo não conta a distância à base, e a nota é a mesma', () => {
-    for (const { m, items, layout } of both({ bases: [[-50, -50]] })) {
+  test('com bases e a descolar do ponto, não conta a distância à base, e a nota é a mesma', () => {
+    for (const { m, items, layout } of both({ bases: [[-50, -50]], params: POINT })) {
       expect(layout.byBlock[1]).toMatchObject({ baseId: null, withinVlos: true })
       expect(layout.byBlock[1].worstVlosM).toBeCloseTo(calibrationReachM(m.blocks[0]), 6)
       expect(items.some((i) => i.code === 'block-vlos' && i.params.id === 1)).toBe(false)
@@ -322,7 +328,9 @@ describe('o voo de calibração descola do ponto de calibração', () => {
   const AT = [-900, -900]
   const NEAR = [[-50, -50]]
   const both = (o) =>
-    ['lines', 'blocks'].map((mode) => fly({ ring: rect(600, 1000), cal: AT, mode, ...o }))
+    ['lines', 'blocks'].map((mode) =>
+      fly({ ring: rect(600, 1000), cal: AT, mode, params: POINT, ...o }),
+    )
   const ground = elevationAt(...P(AT))
   const [closest, farther] = [NEAR, [[-3000, 2500]]]
 
@@ -493,7 +501,7 @@ describe('o voo de calibração descola do ponto de calibração', () => {
     }
   })
   test('tem a sua ficha, a sua pasta e o primeiro lugar do dia', () => {
-    const { m, layout, bases, zones } = fly({ cal: FAR, bases: NEAR, relief: true })
+    const { m, layout, bases, zones } = fly({ cal: FAR, bases: NEAR, relief: true, params: POINT })
     const files = flightFiles({
       baseName: 'm',
       blockIds: m.blocks.map((b) => b.id),
@@ -533,9 +541,9 @@ describe('o voo de calibração descola do ponto de calibração', () => {
     expect(kml).toContain('Ponto de calibração')
     expect(kml).not.toContain('Base CAL')
   })
-  test('com a figura e linhas no mesmo voo, vale a regra da base', () => {
+  test('sem a escolha, vale a regra da base, também junto das linhas (#268)', () => {
     const { m, layout } = fly({ cal: [300, 100], bases: NEAR, relief: true })
-    expect(m.blocks[0].calibration).toBe(true)
+    expect(m.blocks[0].calibrationOnly).toBe(true)
     expect(layout.byBlock[1]).toMatchObject({ baseId: 'b0', flightLabel: 'A-1' })
     expect(layout.byBlock[1].refElev).toBe(layout.bases[0].zone.refElev)
     expect(layout.byBlock[1].takeoff).toBeUndefined()

@@ -111,17 +111,26 @@ describe('a figura de calibração longe das linhas (#229)', () => {
         const [magCalLon, magCalLat] = P([-1500, -1200])
         const cal = { magCalibration: true, magCalPlaced: true, magCalLon, magCalLat }
         const marked = [{ id: 'a', label: 'A', point: P([-50, -50]) }]
-        for (const [relief, bases] of [
-          [false, marked],
-          [true, marked],
-          [true, []],
+        for (const [relief, bases, magCalFromPoint] of [
+          [false, marked, true],
+          [true, marked, true],
+          [true, [], false],
+          [false, marked, false],
+          [true, marked, false],
         ]) {
           await s.abrir({
             app: 'dji-mission-planner',
             version: 2,
             drone: MAG,
             ring: RING,
-            params: { altitude: 50, manualSpacing: 50, angle: 20, magReciprocal: true, ...cal },
+            params: {
+              altitude: 50,
+              manualSpacing: 50,
+              angle: 20,
+              magReciprocal: true,
+              ...cal,
+              magCalFromPoint,
+            },
             split: { mode },
             bases,
             terrainFollow: { enabled: relief, tolerance: 5 },
@@ -137,14 +146,24 @@ describe('a figura de calibração longe das linhas (#229)', () => {
             m.blocks.map((_, i) => i === 0),
           )
           expect(flights(m.blocks)).toEqual(flights(s.area.blocks))
-          expect(s.area.baseLayout.byBlock[1]).toMatchObject({ flight: 1, withinVlos: true })
-          // descola do ponto de calibração, com e sem bases, nos dois caminhos
           const at = s.area.baseLayout.byBlock[1]
+          expect(at.flight).toBe(1)
+          if (relief) expect(m.terrainResult.blocks3).toEqual(s.area.terrainResult.blocks3)
+          // com bases, descola da base (#268)
+          if (bases.length && !magCalFromPoint) {
+            expect(at).toMatchObject({ baseId: 'a', flightLabel: 'A-1', withinVlos: false })
+            if (relief)
+              expect(m.terrainResult.blocks3[0].refElev).toBe(
+                s.area.baseLayout.bases[0].zone.refElev,
+              )
+            continue
+          }
+          // descola do ponto de calibração: sem bases, ou por escolha
+          expect(at.withinVlos).toBe(true)
+          expect(at.transitS).toBeCloseTo(m.blocks[0].selfTransitS, 6)
           expect(at.baseId).toBeNull()
           expect(distanceM(at.takeoff, [magCalLon, magCalLat])).toBeLessThan(0.1)
-          expect(at.transitS).toBeCloseTo(m.blocks[0].selfTransitS, 6)
           if (relief) {
-            expect(m.terrainResult.blocks3).toEqual(s.area.terrainResult.blocks3)
             const ground = hills.elevationAt(magCalLon, magCalLat)
             expect(m.terrainResult.blocks3[0].refElev).toBeCloseTo(ground, 1)
           }

@@ -481,7 +481,8 @@ export function splitIntoBlocks(plan, options) {
       b.lines.forEach((seg) => waypoints.push(seg[0], seg[1]))
     }
     // só com a figura, sem linhas (nem as de sentido contrário): o cartão e o nome do
-    // ficheiro dizem-no (#231). Descola do centro dela, e não de uma base (#229)
+    // ficheiro dizem-no (#231). Descola do centro dela (#229), ou da base mais
+    // próxima se `fromBase` (#268)
     const calibrationOnly = figure > 0 && b.lines.every((s) => figureSet.has(s))
     const { flightTimeS } = stripRouteStats(waypoints, {
       speed: v,
@@ -502,7 +503,11 @@ export function splitIntoBlocks(plan, options) {
       timeS: flightTimeS + b.transitS,
       // #94: o trânsito estimado na divisão e o tempo fixo de descolagem e
       // aterragem, para quem soma o que o voo gasta fora da rota
-      ...(exact ? { selfTransitS: selfTransitM(b.lines, calibrationOnly ? [] : zones) / v } : {}),
+      ...(exact
+        ? {
+            selfTransitS: selfTransitM(b.lines, calibrationOnly && !plan.fromBase ? [] : zones) / v,
+          }
+        : {}),
       // (também a calibração do IMU da L3, sem o modelo medido, #152)
       ...(exact || fixedS > 0 ? { overheadS: fixedS } : {}),
       ...extra,

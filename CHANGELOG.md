@@ -17,6 +17,24 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   ficam.
 - Uma base nova já não leva, só por estar mais perto, um voo que de lá passava a ter
   aviso.
+### Alterado (com bases, o voo de calibração é um voo à parte, #268)
+
+- **Com uma base marcada, a calibração do magnetómetro é um voo à parte, a partir
+  dela.** Descola da base mais próxima da figura, voa o oito e volta. As alturas contam
+  da zona dessa base, e a ida e a volta contam no tempo. É o primeiro voo da lista
+  (`A-1`, com a marca «calibração»), e está na ficha e na pasta da base. Antes ia à
+  cabeça do primeiro voo das linhas, ou saía do ponto de calibração. Vale em «Linhas»,
+  «Blocos», «Área» e sem divisão, onde a missão passa a dois voos.
+- Os voos das linhas são os que a missão teria sem a figura.
+- **Se a figura não se vê inteira da base, o preflight avisa e propõe «Descolar do ponto
+  de calibração».** O voo passa a `CAL-1`, com as alturas a contar do chão desse ponto.
+  A escolha grava-se no projecto (`magCalFromPoint`) e desfaz-se no cartão 3, que diz de
+  onde o voo descola.
+- **«Exportar só o voo de calibração» dá esse mesmo voo**, também em «Bateria» e
+  «Quadrícula». O painel diz de onde descolar. O ficheiro não sai se faltar relevo na
+  base ou no caminho até à figura, ou se a aeronave entrar no relevo nesse caminho.
+- **Um projecto gravado com bases e calibração abre com mais um voo.** Os números dos
+  voos mudam: os KMZ já exportados não são os da lista nova. Sem bases, nada muda.
 
 ### Corrigido (a página deixa de poder rolar, #264)
 

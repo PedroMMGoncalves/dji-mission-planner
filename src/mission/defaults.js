@@ -71,6 +71,9 @@ export const DEFAULT_PARAMS = {
   magCalPlaced: false, // o ponto já foi escolhido no mapa
   magCalLon: 0,
   magCalLat: 0,
+  // com bases, o voo de calibração descola da mais próxima (#268); ligado, descola
+  // do ponto de calibração
+  magCalFromPoint: false,
   magCalSideM: 150, // lado de cada quadrado do oito (m)
   magCalHeightM: 120, // altura sobre o terreno (m), nunca abaixo da do levantamento
 }

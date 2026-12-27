@@ -36,6 +36,10 @@ export default {
     pt: 'Escolher o ponto no mapa',
     en: 'Pick the point on the map',
   },
+  'preflight.act.calibrationFromPoint': {
+    pt: 'Descolar do ponto de calibração',
+    en: 'Take off from the calibration point',
+  },
   'preflight.act.followTerrain': {
     pt: 'Ligar «Seguir terreno»',
     en: 'Turn on “Follow terrain”',
@@ -514,6 +518,14 @@ export default {
     pt: 'Voo de calibração: descole e fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
     en: 'Calibration flight: take off and stay at the calibration point; the figure ({r} m radius) can be seen from there.',
   },
+  'preflight.mag-cal-from-base': {
+    pt: 'Voo de calibração: descola da base {base} e volta a ela; a figura fica a {m} m no máximo.',
+    en: 'Calibration flight: it takes off from base {base} and returns to it; the figure is at most {m} m away.',
+  },
+  'preflight.mag-cal-base-vlos': {
+    pt: 'Voo de calibração: a figura não se vê inteira da base {base}, a mais próxima: chega a {m} m, com {vlos} m de alcance visual. Descole do ponto de calibração, ou escolha um ponto mais perto de uma base.',
+    en: 'Calibration flight: the figure cannot be seen whole from base {base}, the nearest one: it reaches {m} m, with {vlos} m of visual range. Take off from the calibration point, or pick a point closer to a base.',
+  },
   'preflight.mag-cal-no-terrain': {
     pt: 'O ponto de calibração está fora do relevo carregado: as alturas do voo {flight}, que descola de lá, não têm cota de referência conhecida (assumiu-se a mínima debaixo da figura). Mude o ponto ou carregue relevo que o cubra.',
     en: 'The calibration point is outside the loaded elevation data: flight {flight}, which takes off there, has no known reference elevation for its heights (the lowest point under the figure was assumed). Move the point or load terrain that covers it.',
@@ -526,6 +538,26 @@ export default {
   'preflight.mag-cal-file-point': {
     pt: 'Voo de calibração à parte: o ponto está fora do relevo carregado, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto ou carregue relevo que o cubra.',
     en: 'Separate calibration flight: the point is outside the loaded elevation data, and the file is not exported. The mission is not affected. Move the point or load terrain that covers it.',
+  },
+  'preflight.mag-cal-file-base': {
+    pt: 'Voo de calibração à parte: a base {base}, de onde descola, está fora do relevo carregado, e o ficheiro não se exporta. A missão não é afectada. Descole do ponto de calibração ou carregue relevo que cubra a base.',
+    en: 'Separate calibration flight: base {base}, where it takes off, is outside the loaded elevation data, and the file is not exported. The mission is not affected. Take off from the calibration point or load terrain that covers the base.',
+  },
+  'preflight.mag-cal-file-transit-holes': {
+    pt: 'Voo de calibração à parte: falta relevo em {n} pontos entre a base {base} e a figura, e o ficheiro não se exporta. A missão não é afectada. Descole do ponto de calibração ou carregue relevo que cubra o caminho.',
+    en: 'Separate calibration flight: no elevation data at {n} points between base {base} and the figure, and the file is not exported. The mission is not affected. Take off from the calibration point or load terrain that covers the way.',
+  },
+  'preflight.mag-cal-file-transit': {
+    pt: 'Voo de calibração à parte: entre a base {base} e a figura a aeronave entra {m} m no relevo, e o ficheiro não se exporta. A missão não é afectada. Descole do ponto de calibração, ou suba a altura de segurança na descolagem e a de regresso.',
+    en: 'Separate calibration flight: between base {base} and the figure the aircraft goes {m} m into the terrain, and the file is not exported. The mission is not affected. Take off from the calibration point, or raise the take-off safety height and the return height.',
+  },
+  'preflight.mag-cal-file-transit-low': {
+    pt: 'Voo de calibração à parte: entre a base {base} e a figura a aeronave passa a {m} m do solo, abaixo de 15 m. Descole do ponto de calibração, ou suba a altura de segurança na descolagem e a de regresso.',
+    en: 'Separate calibration flight: between base {base} and the figure the aircraft passes {m} m above the ground, below 15 m. Take off from the calibration point, or raise the take-off safety height and the return height.',
+  },
+  'preflight.mag-cal-file-battery': {
+    pt: 'Voo de calibração à parte: {min} min com a ida e a volta, acima dos {usable} min úteis. Reduza o lado dos quadrados ou aproxime o ponto de onde descola.',
+    en: 'Separate calibration flight: {min} min including the way out and back, above the {usable} useful min. Reduce the side of the squares or bring the point closer to where it takes off.',
   },
   'preflight.mag-cal-file-terrain': {
     pt: 'Voo de calibração à parte: falta relevo em {n} de {total} pontos da figura, o primeiro em {lat}, {lon}, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto, reduza o lado dos quadrados ou carregue relevo que cubra a figura.',
@@ -626,6 +658,10 @@ export default {
   'preflight.mag-cal': {
     pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, exporte o voo de calibração à parte (gaveta do cartão 3, «Medidas da calibração»), sem o desligar no cartão: desligado, os voos mudam.',
     en: 'Calibration flight at the start of the first flight: a figure of eight with {side} m sides on the headings of the lines and the control lines, at most {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it. On other field days, export the calibration flight on its own (card 3 drawer, “Calibration figure size”) without turning it off in the card: turning it off changes the flights.',
+  },
+  'preflight.mag-cal-apart': {
+    pt: 'Voo de calibração, num voo só seu: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, repita este voo (o ficheiro que acaba em «-cal»).',
+    en: 'Calibration flight, as a flight of its own: a figure of eight with {side} m sides on the headings of the lines and the control lines, at most {h} m above the ground, with coordinated turns and no stops. The tilts are those of the turns; the KMZ does not command roll or pitch. Check on site that the field varies little at that point and that the airspace allows it. On other field days, repeat this flight (the file ending in “-cal”).',
   },
   'preflight.mag-short-lines': {
     pt: '{n} linha(s) com menos de {min} m úteis depois do corte de {over} m em cada extremo: sobra menos do que o que se corta. Veja a forma da área ou o azimute das linhas.',

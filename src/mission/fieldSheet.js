@@ -260,7 +260,8 @@ function calibrationRows(layout, blocks) {
 
 /**
  * Fichas das bases com voos, pela ordem dos rótulos. O voo só com a figura de
- * calibração tem a sua, a primeira (`calibration`): descola do ponto de calibração.
+ * calibração está na da base de onde descola (#268); se descola do ponto de
+ * calibração tem a sua, a primeira (`calibration`).
  * @param {object} args
  * @param {any[]} args.rows summarizeBases
  * @param {any} args.layout layoutBlocks
@@ -325,6 +326,7 @@ export function baseFieldSheets({
         return {
           blockId: id,
           flightLabel: info.flightLabel || String(id),
+          ...(info.calibrationOnly ? { calibrationOnly: true } : {}),
           // a posição no dia; um voo sem número fica no fim
           order: fin(info.flight) ? info.flight : Number.MAX_SAFE_INTEGER,
           file: fileOf.get(id) ?? null,

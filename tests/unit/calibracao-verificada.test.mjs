@@ -356,11 +356,6 @@ describe('a figura que não cabe na bateria com as linhas (#264)', () => {
       ring: rect(1500, 1600),
       holes: [rect(447.6, 893.2, 684.8, 110)],
       noFly: [0],
-      bases: [
-        [-50, -50],
-        [1550, 800],
-        [750, 1650],
-      ],
       params: { angle: 45, magControlEvery: 10, magOverlapLines: 1, ...calAt([750, 800], 100, 20) },
       mode: 'lines',
       vlosM: 1000,

@@ -13,7 +13,7 @@ import { terrainFollowOptions } from '../mission/terrainFollow.js'
 import { flownRoutes, withReliefTimes } from '../mission/reliefTimes.js'
 import { detourFor } from '../mission/noFly.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
-import { calibrationFile } from '../mission/calibrationFile.js'
+import { calibrationFile, calibrationTakeoffBase } from '../mission/calibrationFile.js'
 import { lineTable, lineTableCsv, calibrationFor } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
@@ -168,6 +168,8 @@ export function useAreaMission({
   const usefulS = usefulFlightS(batteryMin, split.reservePct, overheadS)
   // as faixas são só dos blocos do magnetómetro
   const stripM = lineSurvey ? blockLengthM : null
+  // com bases, a figura de calibração é um voo só seu (#268)
+  const figureApart = bases.length > 0
   const plan = useMemo(
     () =>
       areaPlan({
@@ -186,6 +188,7 @@ export function useAreaMission({
         maxStripM,
         flightRadiusM,
         reciprocal: options.reciprocal,
+        figureApart,
       }),
     [
       validation.valid,
@@ -203,6 +206,7 @@ export function useAreaMission({
       maxStripM,
       flightRadiusM,
       options.reciprocal,
+      figureApart,
     ],
   )
 
@@ -593,9 +597,20 @@ export function useAreaMission({
     ],
   )
 
-  // a figura de calibração sozinha (#155): descola sempre do ponto de calibração
-  // (#229). O que a impede de sair (relevo em falta, uma zona a não sobrevoar, #261)
-  // lê-o também o preflight, que em células não a tem no plano
+  // de onde o voo de calibração descola: a base mais próxima, ou o ponto (null)
+  const calibrationFrom = useMemo(
+    () =>
+      calibrationTakeoffBase(calibration, {
+        bases,
+        zones,
+        zoneRadiusM: zoneConfig.radiusM,
+        vlosM,
+      }),
+    [calibration, bases, zones, zoneConfig.radiusM, vlosM],
+  )
+  // a figura de calibração sozinha (#155): o mesmo voo do plano (#268). O que a impede
+  // de sair (relevo em falta, uma zona a não sobrevoar, #261) lê-o também o preflight,
+  // que em células não a tem no plano
   const { coordinatedTurnM, coordinatedCornerM } = options.export
   const calibrationCheck = useMemo(
     () =>
@@ -609,6 +624,8 @@ export function useAreaMission({
             noFly,
             coordinatedTurnM,
             coordinatedCornerM,
+            base: calibrationFrom,
+            safety,
           })
         : null,
     [
@@ -621,6 +638,8 @@ export function useAreaMission({
       noFly,
       coordinatedTurnM,
       coordinatedCornerM,
+      calibrationFrom,
+      safety,
     ],
   )
   const handleExportCalibration = useCallback(() => {
@@ -634,6 +653,7 @@ export function useAreaMission({
           name: `${safeName}_calibracao`,
           tf: followOptions,
           noFly,
+          base: calibrationFrom,
         }),
       ),
     )
@@ -645,6 +665,7 @@ export function useAreaMission({
     safeName,
     followOptions,
     noFly,
+    calibrationFrom,
     runExport,
   ])
 
@@ -755,6 +776,7 @@ export function useAreaMission({
     // a figura e o seu ficheiro avulso, verificado (#261)
     calibration,
     calibrationFile: calibrationCheck,
+    calibrationFrom,
     exportCalibration: calibration && terrainOk ? handleExportCalibration : null,
     handleExportKMZ,
     exportKind,

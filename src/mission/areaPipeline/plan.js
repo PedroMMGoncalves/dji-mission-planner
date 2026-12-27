@@ -67,7 +67,8 @@ export function cellsTowardsBases({
  *   usefulS: number, towards: ReturnType<typeof cellsTowardsBases>,
  *   calibration: ReturnType<typeof import('../magnetometer.js').calibrationFor>,
  *   stripM: number|null, maxStripM: number|null, flightRadiusM: number|null,
- *   reciprocal: boolean}} o `tileSideM`: o lado do mosaico (a margem de cada
+ *   reciprocal: boolean, figureApart?: boolean}} o `figureApart`: há bases marcadas, e
+ *   a figura de calibração é um voo só seu (#268); `tileSideM`: o lado do mosaico (a margem de cada
  *   célula é a do quadrado, cellBuffersM); `stripM`: o comprimento das faixas,
  *   null fora dos blocos do magnetómetro; `maxStripM`: o maior que se vê inteiro
  * @returns {any}
@@ -88,6 +89,7 @@ export function areaPlan({
   maxStripM,
   flightRadiusM,
   reciprocal,
+  figureApart = false,
 }) {
   if (!planRing) return null
   if (!valid) return { error: 'invalid-ring' }
@@ -95,20 +97,18 @@ export function areaPlan({
   const { speed, lineChangeS } = options
   const time = { speed, lineChangeS }
   const zones = noFlyOptions(noFly)
-  const planned = withCalibration(
-    planArea(planRing, active?.cells ?? null, {
-      ...options,
-      ...zones,
-      holes: planHoles,
-      // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
-      cellHoles: active?.holes ?? null,
-      cellSideM: tileSideM,
-      usefulS,
-      towards,
-    }),
-    calibration,
-    time,
-  )
+  const area = planArea(planRing, active?.cells ?? null, {
+    ...options,
+    ...zones,
+    holes: planHoles,
+    // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
+    cellHoles: active?.holes ?? null,
+    cellSideM: tileSideM,
+    usefulS,
+    towards,
+  })
+  // a figura num voo só seu não mexe nas linhas: junta-se ao plano no fim
+  const planned = figureApart ? area : withCalibration(area, calibration, time)
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas
   const cut =
     stripM == null
@@ -125,5 +125,6 @@ export function areaPlan({
           keepOut: zones.keepOut ?? null,
         })
   // e, à cabeça, duas linhas também ao contrário (#147)
-  return withReciprocal(cut, reciprocal, time)
+  const lines = withReciprocal(cut, reciprocal, time)
+  return figureApart ? withCalibration(lines, calibration, time, { apart: true }) : lines
 }

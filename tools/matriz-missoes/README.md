@@ -75,7 +75,9 @@ Três casos que a matriz encontrou e que ficam como estão (#231).
   cabem no mesmo alcance visual, a calibração faz um voo seu, sem linhas da
   área. A verificação `bloco-sem-linhas-suas` aceita um voo em que todas as
   linhas são da calibração; qualquer outro voo sem linhas suas continua a ser
-  um `ERRO`. Nas 2744 combinações com calibração não há nenhum.
+  um `ERRO`. Nas 2744 combinações com calibração não há nenhum. Com bases é
+  sempre um voo só seu (#268): `calibracaoDaBase` verifica que não leva linhas,
+  que tem base e que há aviso quando a figura não se vê de lá.
 - **Mudar a velocidade pode tirar o «feito» a voos do registo.** A matriz não
   o verifica. Nas divisões que contam o tempo, outra velocidade dá outros voos.
   No magnetómetro, o prolongamento de cada linha é o tempo cortado vezes a

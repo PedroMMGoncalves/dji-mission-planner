@@ -733,7 +733,7 @@ inteiro do pior ponto da zona.
 - *O que não cabe diz-se (`flightsOutOfSight`).* O cartão da divisão e o
   preflight medem os voos tal como ficaram contra `alcance − raio da zona`, sem
   o mínimo de 150 m a que a divisão ainda corta. O voo só com a figura de
-  calibração mede-se à parte, do centro dela (§14.1). Com 200 m de alcance e 100 m de
+  calibração mede-se à parte, da base de onde descola ou do centro dela (§14.1). Com 200 m de alcance e 100 m de
   zona só se vê até 100 m do centro do voo: o aviso diz a que raio a zona tem de
   descer, se isso chegar e ficar em 10 m ou mais (`zoneRemedyM`); senão, manda
   dividir.
@@ -2765,15 +2765,24 @@ de cada voo nem a sobreposição. Verificações novas:
 - `mag-cal-far`: ponto de calibração a mais de 500 m da área (aviso) ou
   além do alcance visual (bloqueio). O ponto larga-se ao limpar, desenhar
   ou importar uma área.
-- `mag-cal-alone`: a figura de calibração não cabe, no alcance ou na bateria, com
-  as linhas do seu voo e faz um voo só seu. Aviso.
+- `mag-cal-alone`: sem bases, a figura de calibração não cabe, no alcance ou na
+  bateria, com as linhas do seu voo e faz um voo só seu. Aviso. Com bases é sempre um
+  voo só seu (#268), e a nota é `mag-cal-apart`.
+- `mag-cal-from-base`: de que base descola o voo de calibração, e a que distância fica
+  o ponto mais afastado da figura. Nota.
+- `mag-cal-base-vlos`: a figura não se vê inteira do pior ponto da zona dessa base, a
+  mais próxima. Aviso, com a acção «Descolar do ponto de calibração».
 - `mag-cal-file-point`, `mag-cal-file-terrain`, `mag-cal-file-nofly` e
   `mag-cal-file-collision`: em «Bateria» e «Quadrícula», o que impede o ficheiro
   avulso da figura de sair (§14.1, #261). `mag-cal-file-near` e `mag-cal-file-low`:
   sai, mas a menos da distância pedida de uma zona, ou com menos de 15 m de folga.
+  `mag-cal-file-base`, `mag-cal-file-transit-holes` e `mag-cal-file-transit`: não sai,
+  por falta de relevo na base ou no caminho até à figura, ou por entrar no relevo nesse
+  caminho; `mag-cal-file-transit-low`: passa ali a menos de 15 m do solo;
+  `mag-cal-file-battery`: não cabe no tempo útil com a ida e a volta (#268).
   Avisos, porque a missão não leva a figura.
-- `mag-cal-stand`: no voo só com a figura, a aeronave descola do ponto de
-  calibração e o piloto fica lá, com ou sem bases (#229). Nota.
+- `mag-cal-stand`: no voo só com a figura, sem bases ou por escolha, a aeronave
+  descola do ponto de calibração e o piloto fica lá (#229). Nota.
 - `mag-cal-no-terrain`: o ponto de onde esse voo descola não tem relevo, e as
   alturas dele não têm cota de referência. Bloqueio, como numa base.
 - `mag-cal-vlos`: o alcance visual é menor do que o raio da figura, que não se vê
@@ -3122,7 +3131,32 @@ sobe outra vez pelo lado comum (N) e contorna o de oeste ao contrário
 (O, S, E). Cada canto é cortado 20 m de cada lado (ou um quarto do lado, se
 for menor), e a aeronave faz duas curvas coordenadas de 45° em vez de uma
 de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
-(`withCalibration`), ficam inteiros no primeiro voo. Em «Blocos», esse voo é
+(`withCalibration`), ficam inteiros no primeiro voo.
+
+**Com bases marcadas (#268)**, a figura é sempre um voo só seu, o primeiro, em
+«Linhas», «Blocos», «Área» e sem divisão (`calApart`, `figureApart` em
+`src/mission/blocks.js`). Os outros são os da missão sem a figura (`withoutFigure`):
+ela junta-se ao plano no fim, depois das faixas e das linhas nos dois sentidos. Sem
+divisão são dois voos, o dela e o das linhas.
+
+- Descola da base que deixa mais perto o ponto mais afastado da figura, com o raio da
+  zona (`calibrationBase`, a medida de `assignBlocksToBases`), e volta a ela. Não se
+  atribui à mão: para mudar de base, muda-se o ponto.
+- As alturas contam da cota da zona dessa base, como as de qualquer voo dela. A ida e a
+  volta contam no tempo, do pior ponto da zona.
+- É o primeiro número da base (`A-1`), com o ficheiro em `-cal`, a pasta e a ficha
+  dela. O rótulo `CAL-1` fica para o que descola do ponto: diz que não se descola na base.
+- Se do pior ponto da zona a figura não se vê inteira, o preflight avisa
+  (`mag-cal-base-vlos`) e propõe descolar do ponto de calibração. A escolha grava-se no
+  projecto (`magCalFromPoint`), desfaz-se no cartão 3 e volta a desligada no primeiro
+  ponto de outra área. Se nem do ponto se vê, o aviso é `mag-cal-vlos`: o remédio é uma
+  figura menor.
+
+Exemplo: base a 185 m de cota e ponto a 230 m. Um vértice da figura a 60 m acima do
+chão do ponto sai a 105 m no ficheiro que descola da base, e a 60 m no que descola do
+ponto. Trocar os dois sítios no campo punha a aeronave 45 m fora da altura pedida.
+
+**Sem bases**, a figura partilha o voo com as linhas quando cabe. Em «Blocos», esse voo é
 o da faixa a que a figura fica ao alcance: se não cabe no círculo de um voo
 com as primeiras linhas da primeira faixa, voa-se primeiro a que tem linhas
 mais perto do ponto, a começar por esse lado (`withFigure`). Se não cabe com
@@ -3140,16 +3174,13 @@ alcance, o ponto 500 m a oeste e 300 m a sul do canto: o primeiro voo tinha 766 
 de raio para 400; ficam a figura (160 m) e os quatro voos do plano sem ela. Em
 «Área» e sem divisão a figura fica no primeiro voo, e o preflight avisa.
 
-O alcance do voo só com a figura mede-se do centro dela, que é o ponto de
-calibração (`calibrationReachM`), sem descontar a zona de descolagem nem contar a
+**A descolar do ponto de calibração** (sem bases, ou por escolha), o alcance do voo só
+com a figura mede-se do centro dela, que é o ponto de calibração (`calibrationReachM`), sem descontar a zona de descolagem nem contar a
 distância a uma base: o piloto fica ali. Com lados de 150 m são 160 m. O preflight
 di-lo (`mag-cal-stand`), e avisa se o alcance for menor do que isso
 (`mag-cal-vlos`).
 
-Esse voo também descola do ponto de calibração, com ou sem bases marcadas
-(`takeoff` em `layoutBlocks`). Descolar de uma base punha a aeronave longe do piloto,
-ou, se ele descolasse do ponto, mudava todas as alturas do ficheiro na diferença de
-cota entre os dois sítios. Por isso:
+Nesse caso (`fromPoint` no voo, `takeoff` em `layoutBlocks`):
 
 - as alturas contam do chão do ponto (`refElev = cota(ponto)`), e não da cota da
   zona de uma base nem da mínima da área. Sem relevo no ponto, o preflight bloqueia
@@ -3162,27 +3193,26 @@ cota entre os dois sítios. Por isso:
 - as bacias de visão não o calculam: são a vista de uma base, e o piloto está no
   meio da figura. A folga dos trânsitos e do regresso mede-se do ponto.
 
-Sem bases, os outros voos continuam na cota mínima da área. Um voo com a figura e
-linhas segue a regra de todos: descola da sua base.
+Sem bases, os outros voos continuam na cota mínima da área.
 
-«Exportar só o voo de calibração» (`<missão>_calibracao.kmz`) conta sempre as alturas
-do chão do ponto de calibração (`calibrationGround`, a mesma função do voo só seu),
-também quando no plano a figura vai no voo das linhas: com esse ficheiro o piloto
-descola do ponto e fica lá. Exemplo: base a 150 m de cota e ponto a 180 m. Um vértice
-da figura a 60 m acima do chão do ponto sai a 60 m; com a cota da base saía a 90 m, e
-descolando do ponto voava 30 m alto demais. Com o ponto a 120 m saía a 30 m, 30 m
-baixo demais.
+«Exportar só o voo de calibração» (`<missão>_calibracao.kmz`) é o mesmo voo, em
+qualquer divisão. Com bases conta as alturas da zona da base mais próxima
+(`calibrationTakeoffBase`); sem elas, ou por escolha, do chão do ponto de calibração
+(`calibrationGround`), também quando no plano a figura vai no voo das linhas. O painel
+diz, ao lado do botão, onde se descola.
 
 Antes de sair, esse ficheiro verifica-se inteiro (`calibrationFile`,
 `src/mission/calibrationFile.js`, #261). Não sai, e a aplicação diz porquê, sem
 relevo no ponto, sem relevo em alguma amostra da rota da figura, se ela, as suas
 curvas ou a ida desde o ponto entrarem numa zona a não sobrevoar, ou se a figura
-entrar no chão. Só se via o ponto: onde o relevo acaba, o seguimento de terreno fica
+entrar no chão. De uma base também não sai sem relevo na zona dela ou no caminho até à
+figura, nem se a aeronave entrar no relevo na ida ou na volta (`worstTransit`, a conta
+dos voos do plano). Não se verifica o regresso a meio da figura. Só se via o ponto: onde o relevo acaba, o seguimento de terreno fica
 na última cota válida, e numa encosta de 30 % com o relevo cortado 70 m para lá da
 área, uma figura pedida a 30 m passava a 9 m do chão com lados de 150 m, e 36 m
 abaixo dele com 300 m. Em «Linhas» e «Blocos» a figura está na rota, e as verificações
 da missão já a vêem; em «Bateria» e «Quadrícula» o preflight mostra as do ficheiro
-(`mag-cal-file-*` e `mag-cal-vlos`). A caixa do relevo a carregar inclui a figura em
+(`mag-cal-file-*`, `mag-cal-vlos` e `mag-cal-base-vlos`). A caixa do relevo a carregar inclui a figura em
 todas as divisões.
 
 Com seguimento de terreno os pontos da figura sobem a diferença entre a altura de
@@ -3195,8 +3225,8 @@ do levantamento não mudam. A manobra dá os quatro rumos e as inclinações das
 nos dois sentidos; não dá inclinações comandadas, que o WPML não tem.
 
 **Linhas nos dois sentidos (#147).** Opcional (`withReciprocal`): a segunda
-e a terceira linhas do primeiro voo voam-se primeiro ao contrário, depois da
-figura e à altura do levantamento, e a seguir no seu sítio e sentido. A
+e a terceira linhas do primeiro voo (com bases, do primeiro voo das linhas) voam-se
+primeiro ao contrário, depois da figura e à altura do levantamento, e a seguir no seu sítio e sentido. A
 diferença entre as duas passagens mede o erro de rumo que a calibração
 deixou. São duas, e não uma, para a aeronave chegar à primeira linha pelo
 lado certo sem inverter sobre a própria linha. Na tabela têm o tipo

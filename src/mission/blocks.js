@@ -15,10 +15,11 @@ import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
  * máxima (splitIntoBlocks), ou uma célula do mosaico, com as suas
  * estatísticas. `selfTransitS` é o trânsito com que o voo se dimensionou, fora
  * de `timeS`; `transitS`, um trânsito já contado em `timeS` (0 nas divisões da
- * aplicação).
+ * aplicação). `fromPoint`: o voo só com a figura descola do ponto de calibração, e
+ * não de uma base (#268).
  * @typedef {{id: number, lines: any[], waypoints: any[], areaHa: number, lengthM: number,
  *   transitS: number, timeS: number, selfTransitS?: number, overheadS?: number, perLine?: number[]|null, perWaypoint?: any[]|null,
- *   calibration?: boolean, calibrationOnly?: boolean,
+ *   calibration?: boolean, calibrationOnly?: boolean, fromPoint?: boolean,
  *   cellRing?: number[][]|null, cellHoles?: number[][][]|null, nadirLineLocal?: number|null}} Block
  */
 
@@ -99,7 +100,32 @@ function cutForRelief(cutWith, reliefTimes, o) {
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
  * @returns {Block[]|null} lista de blocos ou null (sem divisão)
  */
-export function planBlocks(
+export function planBlocks(plan, opts) {
+  if (plan?.calApart) return figureApart(plan, opts)
+  return cutPlan(plan, opts)
+}
+
+/**
+ * Com bases marcadas (#268): a figura num voo só seu, à cabeça, e os outros como a
+ * missão os teria sem ela. Sem divisão, as linhas ficam todas no segundo voo.
+ * @param {any} plan
+ * @param {any} opts as de planBlocks
+ */
+function figureApart(plan, opts) {
+  const lines = withoutFigure(plan)
+  const whole = { ...opts, split: { ...opts.split, mode: 'area', maxAreaHa: Infinity } }
+  const survey = cutPlan(lines, opts) ?? cutPlan(lines, whole)
+  const [figure] = splitIntoBlocks(figurePlan(plan), { ...opts, mode: 'battery' })
+  const own = plan.calFromPoint ? { ...figure, fromPoint: true } : figure
+  return figureFirst(plan, [own], survey)
+}
+
+/**
+ * @param {any} plan
+ * @param {any} opts
+ * @returns {Block[]|null}
+ */
+function cutPlan(
   plan,
   {
     activeCells = null,

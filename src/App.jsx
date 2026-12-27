@@ -402,6 +402,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     slack,
     setMode,
     setWpmlVersion,
+    setParams: areaParams.setParams,
     onLeaveDay: () => day.setOpen(false),
     openPlace,
     // aberto sem tirar o foco nem mostrar um painel recolhido: o passo é no mapa

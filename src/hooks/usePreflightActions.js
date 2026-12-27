@@ -18,6 +18,7 @@ export function usePreflightActions({
   slack,
   setMode,
   setWpmlVersion,
+  setParams,
   onLeaveDay,
   openPlace,
   revealCard,
@@ -119,6 +120,12 @@ export function usePreflightActions({
             revealCard('voo')
           },
           leaves: 'map',
+        }
+      case 'calibration-from-point':
+        // desfaz-se no interruptor do cartão 3
+        return {
+          label: t('preflight.act.calibrationFromPoint'),
+          onClick: () => setParams((p) => ({ ...p, magCalFromPoint: true })),
         }
       default:
         return null

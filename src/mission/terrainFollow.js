@@ -348,12 +348,16 @@ export function planTerrainFollow(
     Array.isArray(blocks) &&
     (blocks.some((b) => b.ownLines) ||
       blocks.reduce((n, b) => n + (b.lines?.length ?? 0), 0) !== plan.lines.length)
-  if (blocks3 && (Array.isArray(blockRefs) || ownLines)) {
+  // a figura num voo só seu (#268) não desce para a primeira linha: não sai da rota
+  // do plano, onde essa descida pode começar nos seus últimos lados
+  const apart = Boolean(plan.calApart)
+  if (blocks3 && (Array.isArray(blockRefs) || ownLines || apart)) {
     const warnings = [...(res.warnings ?? [])]
     blocks3 = blocks3.map((b3, i) => {
       const own0 = blockRefs?.[i]
       const r = Number.isFinite(own0) ? own0 : refElev
-      if (!ownLines && r === refElev) return { ...b3, refElev }
+      const figureOwn = apart && blocks[i].calibrationOnly
+      if (!ownLines && !figureOwn && r === refElev) return { ...b3, refElev }
       const own = mergePhotoWaypoints(
         terrainFollowLines(terrain, blocks[i].lines, {
           agl,

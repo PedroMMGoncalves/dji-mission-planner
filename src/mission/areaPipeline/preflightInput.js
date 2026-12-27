@@ -182,8 +182,10 @@ export function magnetometerInput({
       on: Boolean(params.magCalibration),
       placed: Boolean(params.magCalPlaced),
       applied: (plan?.calFigure ?? plan?.calLines ?? 0) > 0,
-      // o primeiro voo só leva a figura (splitIntoBlocks)
-      alone: blocks?.length > 1 && blocks[0].calibrationOnly === true,
+      // com bases, um voo só seu por regra (#268)
+      apart: Boolean(plan?.calApart),
+      // sem elas, o primeiro voo só leva a figura porque não coube (splitIntoBlocks)
+      alone: !plan?.calApart && blocks?.length > 1 && blocks[0].calibrationOnly === true,
       // distância à área: um ponto esquecido de outra área ia no 1.º voo (#139)
       distanceM:
         params.magCalPlaced && ring

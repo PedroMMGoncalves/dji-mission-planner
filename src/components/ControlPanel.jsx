@@ -210,6 +210,9 @@ export default function ControlPanel({
     exportLineTable: onExportLineTable = null,
     // e a figura de calibração sozinha, para os outros dias de campo (#155)
     exportCalibration: onExportCalibration = null,
+    // a base de onde esse voo descola (null: do ponto de calibração), e o ficheiro
+    calibrationFrom = null,
+    calibrationFile = null,
   } = area
   const {
     terrain,
@@ -453,7 +456,9 @@ export default function ControlPanel({
   const splitSummary = gridActive
     ? [t('cards.sum.grid'), flightsText].filter(Boolean).join(' · ')
     : split.mode === 'none'
-      ? t('cards.sum.splitNone')
+      ? flightsText
+        ? [splitName.none, flightsText].join(' · ')
+        : t('cards.sum.splitNone')
       : [splitName[split.mode], flightsText].filter(Boolean).join(' · ')
   const safe = { finishAction: 'goHome', exitOnRCLost: 'executeLostAction', ...(safety ?? {}) }
   const finishShort = t(`safety.finishShort.${safe.finishAction}`)
@@ -653,6 +658,8 @@ export default function ControlPanel({
           terrainResult={terrainResult}
           mode={mode}
           onPickMagCal={onPickMagCal}
+          withBases={nBases > 0}
+          calibrationFrom={calibrationFrom}
         />
 
         {/* 4. Divisão em voos */}
@@ -794,6 +801,8 @@ export default function ControlPanel({
         buffer={buffer}
         blockSizes={blockSizes}
         onExportCalibration={onExportCalibration}
+        calibrationFrom={calibrationFrom}
+        calibrationFile={calibrationFile}
         exportBlocked={exportBlocked}
         onExportLineTable={onExportLineTable}
         triggerMode={triggerMode}

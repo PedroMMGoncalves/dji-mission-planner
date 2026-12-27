@@ -13,8 +13,8 @@
  *    (A-01 ... B-10), para a lista do Pilot 2, ordenada pelo nome, sair pela
  *    ordem de voo; o rótulo no mapa continua A-1.
  *  - O voo que só leva a figura de calibração do magnetómetro acaba em `-cal`
- *    (`..._CAL-1-cal.kmz`; sem bases, `..._1-cal.kmz`): não tem linhas do
- *    levantamento (#231) e descola do ponto de calibração, não de uma base (#229).
+ *    (`..._A-1-cal.kmz`; se descola do ponto de calibração, `..._CAL-1-cal.kmz`;
+ *    sem bases, `..._1-cal.kmz`): não tem linhas do levantamento (#231, #268).
  *  - Uma missão sem divisão continua a sair num só KMZ com o nome de sempre
  *    (buildExportName), sem sufixo de voo.
  */
@@ -76,6 +76,7 @@ export function flightToken(label, digits = 1) {
  * @property {string|null} baseId
  * @property {string|null} baseLabel
  * @property {boolean} [calibrationOnly] só leva a figura de calibração
+ * @property {boolean} [fromPoint] e descola do ponto de calibração, não de uma base
  * @property {string} name          nome sem extensão (também o título no KMZ)
  * @property {string} file          `${name}.kmz`
  */
@@ -101,6 +102,7 @@ export function flightFiles({ baseName, blockIds, layout = null }) {
       baseId: info?.baseId ?? null,
       baseLabel: info?.baseLabel ?? null,
       ...(info?.calibrationOnly ? { calibrationOnly: true } : {}),
+      ...(info?.fromPoint ? { fromPoint: true } : {}),
     }
   })
   rows.sort((a, b) => (a.flight ?? a.blockId) - (b.flight ?? b.blockId) || a.blockId - b.blockId)
@@ -177,12 +179,12 @@ export function baseFolder(label) {
 }
 
 /**
- * Pasta de um voo no ZIP por base: a da sua base; a do voo só com a figura de
- * calibração, que não é de nenhuma, é `calibracao`.
- * @param {{baseLabel?: string|null, calibrationOnly?: boolean}} flight
+ * Pasta de um voo no ZIP por base: a da sua base; a do voo de calibração que
+ * descola do ponto dele, e não é de nenhuma, é `calibracao`.
+ * @param {{baseLabel?: string|null, fromPoint?: boolean}} flight
  */
 export const flightFolder = (flight) =>
-  flight.calibrationOnly ? 'calibracao' : baseFolder(flight.baseLabel)
+  flight.fromPoint ? 'calibracao' : baseFolder(flight.baseLabel)
 
 /**
  * Opções de exportação para o painel das bases: as bases com voos (pela

@@ -8,9 +8,8 @@
  * blocos» dessa base (o ponto com a ficha, a zona, os contornos), para o
  * Google Earth ou o telemóvel. Lógica pura: o App só descarrega.
  *
- *  - Pastas por `flightFolder` (base-A/, …; o voo de calibração, calibracao/;
- *    sem base, sem-base/), como no ZIP
- *    dos voos por base.
+ *  - Pastas por `flightFolder` (base-A/, …; o voo que descola do ponto de
+ *    calibração, calibracao/; sem base, sem-base/), como no ZIP dos voos por base.
  *  - Nomes dos KML de bloco por `flightFiles` com o tipo `poligono`
  *    (`<missao>_poligono_A-1.kml`): a mesma ordem, os mesmos zeros e o mesmo
  *    desempate dos KMZ, e a missão de mapeamento nunca fica com o nome da
@@ -124,10 +123,12 @@ export function blocksKmlByBase(
   const stem = buildExportName(missionName, 'mapa')
   for (const s of sheets ?? []) {
     const mine = list.filter((b) =>
-      s.calibration ? b.calibrationOnly : layout?.byBlock?.[b.id]?.baseLabel === s.label,
+      s.calibration
+        ? layout?.byBlock?.[b.id]?.fromPoint
+        : layout?.byBlock?.[b.id]?.baseLabel === s.label,
     )
     if (mine.length === 0) continue
-    const folder = flightFolder({ baseLabel: s.label, calibrationOnly: s.calibration })
+    const folder = flightFolder({ baseLabel: s.label, fromPoint: s.calibration })
     entries.push({
       path: `${folder}/mapa/${stem}_${folder}.kml`,
       text: buildBasesKML(

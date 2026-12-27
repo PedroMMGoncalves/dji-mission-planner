@@ -90,7 +90,7 @@ export const areaGsdPitch = ({ crosshatch, includeNadir, gimbalPitch }) =>
 /**
  * O voo de calibração do magnetómetro (calibrationFor).
  * @typedef {{magCalibration: boolean, magCalPlaced: boolean, magCalLon: number,
- *   magCalLat: number, magCalSideM: number, magCalHeightM: number, altitude: number,
+ *   magCalLat: number, magCalFromPoint: boolean, magCalSideM: number, magCalHeightM: number, altitude: number,
  *   angle: number}} CalibrationOptions
  */
 
@@ -190,6 +190,7 @@ export function areaOptions(params, { sensor, spacingM, intervalM, speed }) {
       magCalPlaced: params.magCalPlaced,
       magCalLon: params.magCalLon,
       magCalLat: params.magCalLat,
+      magCalFromPoint: params.magCalFromPoint,
       magCalSideM: params.magCalSideM,
       magCalHeightM: params.magCalHeightM,
       altitude: params.altitude,

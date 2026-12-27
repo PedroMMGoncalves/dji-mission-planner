@@ -25,6 +25,8 @@ const signed = (v) => String(v).replace('-', '−')
  *   buffer: any,
  *   blockSizes: any,
  *   onExportCalibration: any,
+ *   calibrationFrom: import('../../mission/calibrationFile.js').TakeoffBase|null,
+ *   calibrationFile: import('../../mission/calibrationFile.js').CalibrationFile|null,
  *   exportBlocked: boolean,
  *   onExportLineTable: any,
  *   triggerMode: any,
@@ -46,6 +48,8 @@ export default function FlightDrawer({
   buffer,
   blockSizes,
   onExportCalibration,
+  calibrationFrom,
+  calibrationFile,
   exportBlocked,
   onExportLineTable,
   triggerMode,
@@ -291,7 +295,12 @@ export default function FlightDrawer({
                 {t('cp.mag.calExport')}
               </Button>
               <p id="mag-cal-export-hint" className="text-xs leading-relaxed text-slate-400">
-                {t('cp.mag.calExportHint')}
+                {t(calibrationFrom ? 'cp.mag.calExportHintBase' : 'cp.mag.calExportHint', {
+                  base: calibrationFrom?.label,
+                })}
+                {calibrationFrom &&
+                  Number.isFinite(calibrationFile?.transitS) &&
+                  ` ${t('cp.mag.calTransit', { min: (calibrationFile.transitS / 60).toFixed(1) })}`}
               </p>
             </>
           )}

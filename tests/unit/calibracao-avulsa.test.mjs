@@ -1,7 +1,8 @@
 /**
- * «Exportar só o voo de calibração» (#229): o ficheiro avulso conta sempre as
- * alturas do chão do ponto de calibração, também quando a figura partilha o voo com
- * as linhas, e são as do voo só de calibração. O hook verdadeiro, sem browser; só se
+ * «Exportar só o voo de calibração» (#229): sem bases, ou com a escolha de descolar
+ * do ponto, o ficheiro avulso conta as alturas do chão do ponto de calibração, também
+ * quando a figura partilha o voo com as linhas, e são as do voo só de calibração.
+ * Com bases, conta-as da base (calibracao-da-base.test.mjs). O hook verdadeiro, sem browser; só se
  * troca a escrita do KMZ, para lhe ler os parâmetros.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -65,7 +66,7 @@ beforeEach(async () => {
 afterEach(() => s.fechar())
 
 /** Abre a missão. O ponto é sempre o mesmo; a área está à volta dele ou longe. */
-async function open({ terrain, far = false, follow = true, bases = [[-200, 200]] }) {
+async function open({ terrain, far = false, follow = true, bases = [], fromPoint = false }) {
   const [magCalLon, magCalLat] = P(AT)
   await s.abrir({
     app: 'dji-mission-planner',
@@ -81,6 +82,7 @@ async function open({ terrain, far = false, follow = true, bases = [[-200, 200]]
       magCalLon,
       magCalLat,
       magCalHeightM: 60,
+      magCalFromPoint: fromPoint,
     },
     split: { mode: 'lines' },
     bases: bases.map((p, i) => ({ id: `b${i}`, label: 'AB'[i], point: P(p) })),
@@ -97,16 +99,15 @@ async function exported() {
 
 describe('o ficheiro avulso da figura de calibração', () => {
   test.each([
-    ['30 m acima da base', 0.1, 180],
-    ['30 m abaixo da base', -0.1, 120],
+    ['30 m acima da descolagem', 0.1, 180],
+    ['30 m abaixo da descolagem', -0.1, 120],
   ])('com o ponto %s, as alturas contam do chão do ponto', async (_, slope, ground) => {
     const terrain = ramp(slope)
     const area = await open({ terrain })
-    // a figura vai com as linhas, e esse voo continua na cota da base
+    // a figura vai com as linhas, e esse voo continua na cota mínima da área
     expect(area.blocks[0].calibration).toBe(true)
     expect(area.blocks[0].calibrationOnly).toBeUndefined()
-    expect(area.baseLayout.byBlock[1]).toMatchObject({ baseId: 'b0', refElev: BASE_GROUND })
-    expect(area.terrainResult.blocks3[0].refElev).toBe(BASE_GROUND)
+    expect(area.terrainResult.blocks3[0].refElev).not.toBeCloseTo(ground, 0)
 
     const kmz = await exported()
     expect(kmz.name).toBe('serra_calibracao')
@@ -122,7 +123,7 @@ describe('o ficheiro avulso da figura de calibração', () => {
     expect((await exported()).waypoints).toEqual(kmz.waypoints)
   })
 
-  test('não depende das bases: nenhuma, uma ou duas dão o mesmo ficheiro', async () => {
+  test('a descolar do ponto, não depende das bases: nenhuma, uma ou duas dão o mesmo ficheiro', async () => {
     const terrain = ramp(0.1)
     const files = []
     for (const bases of [
@@ -133,7 +134,7 @@ describe('o ficheiro avulso da figura de calibração', () => {
         [500, 500],
       ],
     ]) {
-      await open({ terrain, bases })
+      await open({ terrain, bases, fromPoint: true })
       files.push(await exported())
     }
     expect(files[0].waypoints.length).toBeGreaterThan(15)

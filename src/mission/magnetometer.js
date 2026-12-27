@@ -266,7 +266,8 @@ export function calibrationLegs({ lon, lat, sideM, cutM = 20, angleDeg = 0 }) {
  * quanto sobem acima da altura do levantamento.
  * @param {Record<string, any>} params
  * @param {string} sensorType
- * @returns {{legs: number[][][], heightM: number, raiseM: number}|null}
+ * @returns {{legs: number[][][], heightM: number, raiseM: number, fromPoint: boolean}|null}
+ *   `fromPoint`: com bases marcadas, descola na mesma do ponto de calibração (#268)
  */
 export function calibrationFor(params, sensorType) {
   if (!isMagnetometer(sensorType) || !params.magCalibration || !params.magCalPlaced) return null
@@ -281,6 +282,7 @@ export function calibrationFor(params, sensorType) {
     }),
     heightM,
     raiseM: Math.max(0, heightM - (Number(params.altitude) || 0)),
+    fromPoint: Boolean(params.magCalFromPoint),
   }
 }
 
@@ -289,11 +291,15 @@ export function calibrationFor(params, sensorType) {
  * primeiras linhas (`calLines`), pelo que ficam no primeiro voo quando a
  * missão se divide. Só num plano de uma peça, sem waypoints densificados;
  * num mosaico de células devolve o plano como veio.
+ *
+ * Com `apart` a figura é um voo só seu (#268): o plano já vem acabado, com as
+ * faixas e as linhas nos dois sentidos que teria sem ela, e só os índices sobem.
  * @param {any} plan plano de área válido, ou null / com erro
- * @param {{legs: number[][][], raiseM: number}|null} cal
+ * @param {{legs: number[][][], raiseM: number, fromPoint?: boolean}|null} cal
  * @param {{speed: number, lineChangeS: number|null}} time
+ * @param {{apart?: boolean}} [o]
  */
-export function withCalibration(plan, cal, { speed, lineChangeS }) {
+export function withCalibration(plan, cal, { speed, lineChangeS }, { apart = false } = {}) {
   if (!cal || !plan || plan.error || plan.cellPlans || plan.perLine) return plan
   const lines = [...cal.legs, ...plan.lines]
   const waypoints = [...cal.legs.flat(), ...plan.waypoints]
@@ -304,15 +310,17 @@ export function withCalibration(plan, cal, { speed, lineChangeS }) {
     lines,
   })
   const legsM = cal.legs.reduce((s, l) => s + turf.distance(l[0], l[1], { units: 'meters' }), 0)
+  const n = cal.legs.length
+  // as linhas de sentido contrário que o plano já tinha à cabeça
+  const back = plan.calLines > 0 ? plan.calLines : 0
   return {
-    ...plan,
+    ...shiftLines(plan, n),
     lines,
     waypoints,
-    calLines: cal.legs.length,
+    calLines: n + back,
+    ...(back ? { calFigure: n } : {}),
     calRaiseM: cal.raiseM,
-    ...(Number.isInteger(plan.tieStartLine)
-      ? { tieStartLine: plan.tieStartLine + cal.legs.length }
-      : {}),
+    ...(apart ? { calApart: true, calFromPoint: Boolean(cal.fromPoint) } : {}),
     stats: {
       ...plan.stats,
       lineCount: lines.length,
@@ -321,6 +329,24 @@ export function withCalibration(plan, cal, { speed, lineChangeS }) {
       pathLengthM,
       flightTimeS,
     },
+  }
+}
+
+/**
+ * O plano com os índices das suas linhas `n` lugares à frente (ou atrás): entraram,
+ * ou saíram, `n` linhas à cabeça.
+ * @param {any} plan
+ * @param {number} n
+ */
+export function shiftLines(plan, n) {
+  const by = (list) => list.map((i) => i + n)
+  return {
+    ...plan,
+    ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: plan.tieStartLine + n } : {}),
+    ...(plan.reciprocalOf ? { reciprocalOf: by(plan.reciprocalOf) } : {}),
+    ...(plan.strips
+      ? { strips: plan.strips.map((s) => ({ ...s, lines: by(s.lines), ties: by(s.ties) })) }
+      : {}),
   }
 }
 
@@ -369,7 +395,7 @@ export function withReciprocal(plan, on, { speed, lineChangeS }) {
     lines,
   })
   return {
-    ...plan,
+    ...shiftLines(plan, n),
     lines,
     waypoints,
     // vão com a cabeça do primeiro voo, que não se parte nem se repete; só a
@@ -377,16 +403,6 @@ export function withReciprocal(plan, on, { speed, lineChangeS }) {
     calLines: cal + n,
     calFigure: cal,
     reciprocalOf: of.map((i) => i + n),
-    ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: plan.tieStartLine + n } : {}),
-    ...(plan.strips
-      ? {
-          strips: plan.strips.map((s) => ({
-            ...s,
-            lines: s.lines.map((i) => i + n),
-            ties: s.ties.map((i) => i + n),
-          })),
-        }
-      : {}),
     stats: {
       ...plan.stats,
       lineCount: lines.length,

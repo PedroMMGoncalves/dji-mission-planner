@@ -255,6 +255,11 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                 <tr key={f.blockId} data-testid="base-sheet-flight" data-flight={f.flightLabel}>
                   <td className={`${cell} font-mono text-slate-100`}>
                     {f.flightLabel}
+                    {f.calibrationOnly && !s.calibration && (
+                      <span className="ml-1 font-sans text-slate-400">
+                        ({t('cards.flightCal')})
+                      </span>
+                    )}
                     {!f.withinVlos && (
                       <span className="ml-1 text-amber-300">({t('bases.sheet.outOfVlos')})</span>
                     )}
@@ -1009,6 +1014,11 @@ export function BaseSheetPage({
                 >
                   <td className="h-[34px] px-2 font-bold">
                     {f.flightLabel}
+                    {f.calibrationOnly && !s.calibration && (
+                      <span className="block text-[10.5px] font-semibold leading-tight">
+                        {t('cards.flightCal')}
+                      </span>
+                    )}
                     {!f.withinVlos && (
                       <span className="block text-[10.5px] font-semibold leading-tight text-[#B45309]">
                         {t('bases.sheet.outOfVlos')}
