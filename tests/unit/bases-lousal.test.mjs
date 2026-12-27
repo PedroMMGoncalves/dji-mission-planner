@@ -1,7 +1,8 @@
 /**
  * «Propor bases» no caso que deu origem ao #269: um projecto real de Geofísica (M300 RTK,
  * «Blocos», alcance visual de 1000 m) só com a base A, com o relevo global gravado à
- * volta dele. Quatro voos ficam fora do alcance; dos outros, três ou quatro têm aviso de
+ * volta dele. O voo 1 é o da calibração, que com bases voa à parte (#268) e a proposta
+ * não trata. Quatro voos de linhas ficam fora do alcance; dos outros, três ou quatro têm aviso de
  * rádio ou de vista, e ficavam com a A.
  */
 import { readFileSync } from 'node:fs'
@@ -81,7 +82,7 @@ function look(bases, manual, terrainFollow) {
   const run = createViewshedRun(jobs, { elevationAt, resolutionM: RESOLUTION_M })
   run.step(() => false)
   const { byBlock } = viewshedsByBlock(jobs, run.results)
-  const ids = blocks.map((b) => b.id)
+  const ids = blocks.filter((b) => !b.calibrationOnly).map((b) => b.id)
   return {
     warned: ids.filter((id) => sightWarned(sightOf(byBlock[id]?.summary))),
     far: ids.filter((id) => !layout.byBlock[id].withinVlos),
@@ -109,11 +110,12 @@ describe('projecto real, só com a base A', () => {
   const inReach = (view) => view.warned.filter((id) => !view.far.includes(id))
 
   test('pela distância, só os quatro voos fora do alcance pediam base', () => {
-    expect(blocks).toHaveLength(11)
+    expect(blocks).toHaveLength(12)
+    expect(blocks.filter((b) => b.calibrationOnly).map((b) => b.id)).toEqual([1])
     const targets = proposalTargets({ blocks, bases: [A], vlosM: VLOS_M, defaultRadiusM: ZONE_M })
-    expect(targets.map((b) => b.id)).toEqual([1, 2, 3, 4])
+    expect(targets.map((b) => b.id)).toEqual([2, 3, 4, 5])
     const flat = propose(true, null)
-    expect(Object.keys(flat.blockBase).map(Number)).toEqual([1, 2, 3, 4])
+    expect(Object.keys(flat.blockBase).map(Number)).toEqual([2, 3, 4, 5])
   })
 
   test.each([
@@ -121,8 +123,8 @@ describe('projecto real, só com a base A', () => {
     ['sem seguir terreno', false],
   ])('%s, os voos com aviso dentro do alcance mudam de base e o aviso acaba', (_, tf) => {
     const before = look([A], {}, tf)
-    expect(before.far).toEqual([1, 2, 3, 4])
-    expect(inReach(before)).toEqual(expect.arrayContaining([8, 11]))
+    expect(before.far).toEqual([2, 3, 4, 5])
+    expect(inReach(before)).toEqual(expect.arrayContaining([9, 12]))
     const res = propose(tf, { elevationAt, resolutionM: RESOLUTION_M })
     expect(res.added).toBeGreaterThan(1)
     expect(res.added).toBeLessThanOrEqual(3)
