@@ -93,6 +93,32 @@ export default {
     pt: 'São precisos pelo menos {n} vértices para concluir.',
     en: 'At least {n} vertices are needed to finish.',
   },
+  // o rectângulo: a linha de base e a profundidade
+  'draw.placedBaseline': {
+    pt: 'Linha de base: {m} m, {deg}°. Falta a profundidade.',
+    en: 'Baseline: {m} m, {deg}°. The depth is next.',
+  },
+  'draw.depth': { pt: 'Profundidade (m)', en: 'Depth (m)' },
+  'draw.depthName': { pt: 'Profundidade', en: 'Depth' },
+  'draw.depthShort': { pt: 'prof.', en: 'depth' },
+  'draw.typingDepth': { pt: 'Profundidade: {m} m.', en: 'Depth: {m} m.' },
+  'draw.flip': { pt: 'Outro lado', en: 'Other side' },
+  'draw.flipTitle': {
+    pt: 'Passa o rectângulo para o outro lado da linha de base',
+    en: 'Moves the rectangle to the other side of the baseline',
+  },
+  'draw.needDepth': {
+    pt: 'Falta a profundidade: escreva-a, ou clique no mapa a essa distância do lado.',
+    en: 'The depth is missing: type it, or click on the map at that distance from the side.',
+  },
+  'draw.smallRect': {
+    pt: 'Cada lado do rectângulo tem de ter pelo menos {min} m.',
+    en: 'Each side of the rectangle must be at least {min} m.',
+  },
+  // recolher a barra
+  'draw.details': { pt: 'Campos e totais do desenho', en: 'Drawing fields and totals' },
+  'draw.collapse': { pt: 'Recolher a barra', en: 'Collapse the bar' },
+  'draw.expand': { pt: 'Mostrar os campos e os totais', en: 'Show the fields and totals' },
   // prender a vértices e lados, e o vértice por coordenadas
   'draw.catch': { pt: 'Prender a vértices', en: 'Snap to vertices' },
   'draw.catchTitle': {

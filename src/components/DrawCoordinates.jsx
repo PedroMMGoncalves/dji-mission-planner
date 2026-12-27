@@ -8,6 +8,7 @@ import { focusMap } from '../hooks/useDraftEntry.js'
 import { useCoordSystem } from '../hooks/useCoordSystem.js'
 import { typedPoint } from '../mission/coordinates.js'
 import { DRAFT_SIDE_MAX_M } from '../mission/limits/interface.js'
+import { RECT_MIN_SIDE_M } from '../mission/limits/precision.js'
 import { useT } from '../i18n.jsx'
 import { CoordSystemSelect, PointFields } from './CoordControls.jsx'
 import { Button } from './ui/Button.jsx'
@@ -17,7 +18,7 @@ const focusFirst = () => document.getElementById(FIRST)?.focus()
 
 /**
  * @param {{near: number[]|null, onClose: () => void, onFinish: () => void,
- *   onPlace: (point: number[]) => 'same'|'far'|null}} props `near`: onde se desenha, para
+ *   onPlace: (point: number[]) => 'same'|'far'|'short'|null}} props `near`: onde se desenha, para
  *   o sistema; `onPlace` devolve o que impede o vértice, ou null; `onFinish` conclui
  */
 export default function DrawCoordinates({ near, onPlace, onFinish, onClose }) {
@@ -84,7 +85,10 @@ export default function DrawCoordinates({ near, onPlace, onFinish, onClose }) {
         data-testid="draw-coord-error"
         className={error ? 'font-medium text-red-300' : 'sr-only'}
       >
-        {error && t(`coord.err.${error}`, { max: DRAFT_SIDE_MAX_M / 1000 })}
+        {error &&
+          (error === 'short'
+            ? t('draw.smallRect', { min: RECT_MIN_SIDE_M })
+            : t(`coord.err.${error}`, { max: DRAFT_SIDE_MAX_M / 1000 }))}
       </p>
     </div>
   )

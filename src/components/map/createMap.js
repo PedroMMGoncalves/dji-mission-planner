@@ -1,6 +1,8 @@
 // Mapa: a criação do mapa Leaflet, das camadas de base e dos ouvintes.
 import L from 'leaflet'
+import { draftShapeOf } from '../../mission/drawMeasure.js'
 import { SECOND_CLICK_MS, SECOND_CLICK_PX } from '../../mission/limits/interface.js'
+import { pulling } from '../../hooks/useDraftEntry.js'
 import { BACK_PANE, MAP_CLICK_MODES } from './leaflet.js'
 
 // para o Leaflet o «6» é uma tecla de afastar (é a do «-» num teclado francês):
@@ -197,7 +199,10 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
   map.on('click', (e) => {
     const s = stateRef.current
     if (performance.now() - dragEndRef.current < 400) return
-    if (s.mode === 'draw' && secondClick(e)) return
+    if (draftShapeOf(s.mode) && secondClick(e)) return
+    // este clique conclui o rectângulo: o segundo de um duplo clique já não é do desenho,
+    // e escolhia um lado da área acabada de fazer
+    if (s.mode === 'rect' && pulling(s.draftStore.get())) dragEndRef.current = performance.now()
     if (MAP_CLICK_MODES.has(s.mode)) s.onMapClick([e.latlng.lng, e.latlng.lat])
     // um clique no mapa larga o vértice seleccionado
     else s.onVertexSelect?.(null)

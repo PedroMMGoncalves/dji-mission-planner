@@ -1,5 +1,6 @@
 // Mapa: a área (rascunho, contorno, zonas, vértices e células).
 import L from 'leaflet'
+import { draftShapeOf } from '../../mission/drawMeasure.js'
 import { drawVertices } from './drawVertices.js'
 import { BACK, MAP_CLICK_MODES, ZONE_DRAFT_COLOR, toLatLng } from './leaflet.js'
 
@@ -25,8 +26,7 @@ export function drawDraft({
   const g = layersRef.current?.draft
   if (!g) return
   g.clearLayers()
-  if ((mode !== 'draw' && mode !== 'face' && mode !== 'corridor') || draftVertices.length === 0)
-    return
+  if (!draftShapeOf(mode) || draftVertices.length === 0) return
 
   const color = zoneShape ? ZONE_DRAFT_COLOR : '#38bdf8'
   if (draftVertices.length > 1) {

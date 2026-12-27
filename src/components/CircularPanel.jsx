@@ -220,7 +220,7 @@ export default function CircularPanel({
           onClear={onClear}
           clearDisabled={!hasRing && draftCount === 0}
           count={draftCount}
-          hint={t('ci.area.hint')}
+          hint={`${t('ci.area.hint')} ${t('draw.hint')}`}
           help={t('ci.area.sharedHint')}
           onUndo={onUndoVertex}
           onFinish={onFinishDraw}

@@ -39,7 +39,7 @@ export default {
   'cards.lines': { pt: 'Linhas de voo', en: 'Flight lines' },
   'cards.capture': { pt: 'Disparo e câmara', en: 'Trigger and camera' },
   'cards.passes': { pt: 'Passagens extra', en: 'Extra passes' },
-  'cards.anchorShape': { pt: 'Forma centrada num ponto', en: 'Shape centred on a point' },
+  'cards.anchorShape': { pt: 'Rectângulo ou quadrado', en: 'Rectangle or square' },
   'cards.terrainSource': { pt: 'Fonte do relevo', en: 'Terrain source' },
   'cards.terrainReload': {
     pt: 'Reimportar o MDT ou voltar ao relevo global',

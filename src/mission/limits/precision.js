@@ -7,6 +7,15 @@
 /** [px] Distância no ecrã a que o cursor se prende a um vértice ou a um lado. */
 export const VERTEX_SNAP_PX = 12
 
+/** [m] Rectângulo pela linha de base: quanto os dois pontos podem ficar do lado dele. */
+export const RECT_FIT_M = 0.01
+
+/** [fracção] E, num rectângulo grande, a fracção do lado maior (5 cm em 1 km). */
+export const RECT_FIT_FRAC = 5e-5
+
+/** [m] Lado mais pequeno de um rectângulo ou quadrado desenhado, e dos campos dele. */
+export const RECT_MIN_SIDE_M = 10
+
 /** [°] Longitudes em que o PT-TM06 vale (Portugal continental, registo EPSG). */
 export const PT_TM06_LON_DEG = [-9.56, -6.19]
 

@@ -24,6 +24,21 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   perdido, a bateria baixa ou o botão de regresso, vai a direito à altura de regresso, por
   cima das zonas.
 
+### Alterado (rectângulo por um lado e medidas nos outros desenhos, #280)
+
+- **«Rectângulo» desenha-se agora por um lado**: dois cliques para a linha de base, por exemplo
+  ao longo de uma estrada, e um terceiro para a profundidade, do lado em que o rato estiver. A
+  distância, o azimute e a profundidade também se escrevem. Backspace volta um passo atrás.
+- **Pelo centro continua a haver**: «Pelo centro», no cartão 2, com a ferramenta aberta. A escolha
+  vale até se fechar a página. O quadrado não mudou.
+- **O comprimento, a largura, a orientação, os tamanhos rápidos e a grelha de blocos ficam no
+  cartão enquanto a área for um rectângulo ou um quadrado**; saíam com a ferramenta. Mudar um
+  deles passa a ser um passo do Ctrl+Z.
+- **O eixo do corredor e o pé da face desenham-se com as medidas do polígono**: o rótulo junto do
+  cursor, a distância e o azimute escritos, os ângulos de 45° e a prisão a vértices e lados.
+- **A barra das medidas recolhe-se** e fica só a distância e o azimute. O que se escreve continua a
+  valer.
+
 ### Acrescentado (mover, rodar e alinhar a área inteira; importar zonas, #274)
 
 - **A área roda-se inteira, com as zonas e as células**: pela pega por cima dela, no mapa,

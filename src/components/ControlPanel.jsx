@@ -338,7 +338,7 @@ export default function ControlPanel({
   useOnSignal(importState, () => S.show('area'))
   useOnSignal(importError, () => S.show('area'))
   useOnSignal(importWarning, () => S.show('area'))
-  useOnSignal(mode === 'draw' || mode === 'anchor' ? mode : null, () => S.show('area'))
+  useOnSignal(['draw', 'rect', 'anchor'].includes(mode) ? mode : null, () => S.show('area'))
   useOnSignal(mode === 'magcal' ? mode : null, () => S.show('voo'))
   useOnSignal(mode === 'base' ? mode : null, () => S.show('bases'))
   useOnSignal(basesPanel?.selectedBaseId, () => S.show('bases'))
@@ -612,6 +612,7 @@ export default function ControlPanel({
           squareMinutes={squareMinutes}
           anchor={anchor}
           setAnchorParam={setAnchorParam}
+          rect={geom.rect}
           planError={planError}
           planErrorCells={planErrorCells}
           terrainReady={terrainReady}

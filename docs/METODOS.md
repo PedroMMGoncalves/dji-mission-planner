@@ -66,6 +66,22 @@ grava, antes de cortado pelo contorno da área: o do círculo é um polígono de
 `ZONE_CIRCLE_VERTICES` lados por fora do raio pedido, e o da faixa a linha alargada de
 metade da largura para cada lado, com as pontas redondas.
 
+Os mesmos rótulos, campos e ângulos servem os desenhos por vértices de todos os modos: a
+área, as zonas, o eixo do corredor e o pé da face (`DRAFT_SHAPES`). Numa linha a barra dá o
+comprimento, sem área.
+
+**Rectângulo pela linha de base** (`mission/rectFromBaseline.js`). Dois pontos dão um lado e a
+profundidade é a distância do cursor à recta que passa por eles; o sinal é o lado em que o
+cursor está. Uma profundidade escrita fica do lado do cursor ou, com ele fora do mapa, do
+último em que esteve; se ainda não esteve em nenhum, à direita de quem vai do primeiro ponto
+para o segundo. O que se guarda é a âncora de sempre (centro, comprimento, largura e
+orientação): o meio da linha de base fica no meio dos dois pontos, e o centro a meia
+profundidade dele, no referencial local à latitude do centro. O comprimento e a orientação
+são os lidos ao desenhar, a 0,01 m e 0,01°, se os cantos ficarem a menos de `RECT_FIT_M` dos
+pontos (`RECT_FIT_FRAC` do lado maior, num rectângulo com mais de 200 m); senão são os do
+referencial do centro, com até cinco casas na orientação. Nenhum lado tem menos de
+`RECT_MIN_SIDE_M`. A grelha de blocos volta a 1 × 1, para a área ser a que se desenhou.
+
 **Coordenadas escritas** (`mission/coordinates.js`). Um vértice escreve-se em
 PT-TM06/ETRS89 (EPSG:3763, a mesma definição da importação) ou em graus WGS84; entre os
 dois não há mudança de datum, como na importação (secção 13). O PT-TM06 só se aceita na
@@ -4074,6 +4090,9 @@ Desenho e edição com precisão: coordenadas escritas e prisão a vértices e l
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
 | `VERTEX_SNAP_PX` | 12 | px | distância no ecrã a que o cursor se prende a um vértice ou a um lado |
+| `RECT_FIT_M` | 0,01 | m | rectângulo pela linha de base: quanto os dois pontos podem ficar do lado dele |
+| `RECT_FIT_FRAC` | 0,00005 | fracção | e, num rectângulo grande, a fracção do lado maior |
+| `RECT_MIN_SIDE_M` | 10 | m | lado mais pequeno de um rectângulo ou quadrado desenhado, e dos campos dele |
 | `PT_TM06_LON_DEG` | −9,56 a −6,19 | ° | longitudes em que o PT-TM06 vale (Portugal continental) |
 | `PT_TM06_LAT_DEG` | 36,95 a 42,16 | ° | latitudes em que o PT-TM06 vale (Portugal continental) |
 | `TYPED_LAT_MAX_DEG` | 85 | ° | latitude escrita, para norte ou para sul, no máximo |

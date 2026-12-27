@@ -80,7 +80,7 @@ function stepSay(t, step, suffix, vars = {}) {
   return text === own ? t(`guide.${step.key}.${suffix}`, vars) : text
 }
 
-/** O texto de um passo, pela nota que a missão lhe dá; sem área, as três formas de a fazer. */
+/** O texto de um passo, pela nota que a missão lhe dá; sem área, as maneiras de a fazer. */
 function StepText({ step }) {
   const t = useT()
   const { note, vars } = step
@@ -92,7 +92,10 @@ function StepText({ step }) {
           {lead(`${t('cp.area.polygon')}:`)} {t('guide.s1Polygon')}
         </div>
         <div>
-          {lead(t('guide.s1ShapesLead'))} {t('guide.s1Shapes')}
+          {lead(`${t('cp.area.rect')}:`)} {t('guide.s1Rect')}
+        </div>
+        <div>
+          {lead(`${t('cp.area.square')}:`)} {t('guide.s1Square')}
         </div>
         <div className="text-slate-300">{t('guide.s1Import')}</div>
       </div>
