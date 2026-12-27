@@ -175,11 +175,29 @@ export function minimumTransitS({
 }) {
   if (!ring || !bases?.length || !(speed > 0)) return 0
   const outlines = cells?.length ? cells : [ring]
+  // com muitas bases e células, só se medem os contornos que podem ser o mais
+  // próximo: um círculo à volta de cada um diz quais não podem (#230)
+  const kx = metersPerDegLon(ring[0][1])
+  const flat = ([lon, lat]) => [(lon - ring[0][0]) * kx, (lat - ring[0][1]) * M_PER_DEG_LAT]
+  const circles = outlines.map((o) => {
+    const pts = o.map(flat)
+    const [x, y] = [0, 1].map((k) => pts.reduce((s, p) => s + p[k], 0) / pts.length)
+    return { x, y, r: Math.max(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y))) }
+  })
+  const nearest = (point) => {
+    const [x, y] = flat(point)
+    // (por defeito: 1 % para a conta em planta)
+    const least = circles.map((c) => 0.99 * Math.hypot(x - c.x, y - c.y) - 1.01 * c.r)
+    let d = Infinity
+    for (const i of [least.indexOf(Math.min(...least)), ...outlines.keys()])
+      if (!(least[i] >= d)) d = Math.min(d, distanceToArea(point, outlines[i]) ?? 0)
+    return d
+  }
   let best = Infinity
   for (const b of bases) {
     const z = zones?.[b.id]
     const r = z && !z.error ? z.radiusM : fin(b.radiusM) ? b.radiusM : zoneRadiusM
-    const d = Math.min(...outlines.map((o) => distanceToArea(b.point, o) ?? 0))
+    const d = nearest(b.point)
     best = Math.min(best, Math.max(0, d - reachM) + Math.max(0, r ?? 0))
   }
   return (2 * best) / speed

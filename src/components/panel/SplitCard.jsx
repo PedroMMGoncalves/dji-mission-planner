@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import { rangeText } from '../../i18n/format.js'
 import { splitOutOfSight } from '../../mission/cellSight.js'
+import { MAX_CELLS } from '../../mission/limits/division.js'
 import { MIN_FLIGHT_RADIUS_M } from '../../mission/takeoffZones.js'
 import { batteryLabel } from '../../mission/equipment.js'
 import { SelectChevron, selectInput } from '../Cards.jsx'
@@ -180,7 +181,9 @@ export default function SplitCard({
               {t('cp.split.tileSideCut', { asked: split.tileSize, side: tileSide })}
             </Notice>
           )}
-          {tilesError === 'too-many-cells' && <Notice>{t('cp.split.tooManyCellsTile')}</Notice>}
+          {tilesError === 'too-many-cells' && (
+            <Notice>{t('cp.split.tooManyCellsTile', { max: MAX_CELLS })}</Notice>
+          )}
         </>
       )}
       {!gridActive && (
@@ -347,7 +350,7 @@ export default function SplitCard({
                     : !blockSizes && maxSideM != null && tileSide >= maxSideM
                       ? 'cp.split.sideCapped'
                       : 'cp.split.batteryUse',
-                  { min: usefulMin, m: maxSideM },
+                  { min: usefulMin, m: maxSideM, max: MAX_CELLS },
                 )}{' '}
                 {t('cp.split.transitCorner', { r: zoneRadiusM })}.
               </p>
@@ -367,7 +370,9 @@ export default function SplitCard({
               })}
             </p>
           )}
-          {tilesError === 'too-many-cells' && <Notice>{t('cp.split.tooManyCellsBattery')}</Notice>}
+          {tilesError === 'too-many-cells' && (
+            <Notice>{t('cp.split.tooManyCellsBattery', { max: MAX_CELLS })}</Notice>
+          )}
         </>
       )}
       {out && (
@@ -382,6 +387,7 @@ export default function SplitCard({
             {t(`cp.split.outOfSight.${out.cause}`, {
               min: MIN_FLIGHT_RADIUS_M,
               zone: out.zoneM,
+              max: MAX_CELLS,
             })}
           </p>
         </Notice>

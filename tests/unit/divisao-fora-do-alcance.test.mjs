@@ -67,10 +67,18 @@ describe('uma área muito grande em quadrícula', () => {
     expect(sightItem(m)).toBeUndefined()
   }, 20000)
 
-  test('10 × 10 km: não há, fica um perto do limite de células, e diz-se', () => {
+  test('10 × 10 km: há um lado que cabe, com mais de 400 células (#230)', () => {
     const m = big(10000, 700)
-    expect(m.mosaic.cells.length).toBeLessThanOrEqual(400)
-    // eram 700 m e 565 m de raio
+    expect(m.mosaic.cells.length).toBeGreaterThan(400)
+    expect(m.mosaic.cells.length).toBeLessThanOrEqual(800)
+    expect(m.blocks).toHaveLength(m.mosaic.cells.length)
+    expect(widest(m)).toBeLessThanOrEqual(400)
+    expect(sightItem(m)).toBeUndefined()
+  }, 20000)
+
+  test('14 × 14 km: não há, fica um perto do limite de células, e diz-se', () => {
+    const m = big(14000, 700)
+    expect(m.mosaic.cells.length).toBeLessThanOrEqual(800)
     expect(m.tileSide).toBeLessThan(600)
     expect(widest(m)).toBeLessThan(460)
     expect(widest(m)).toBeGreaterThan(400)
@@ -97,7 +105,7 @@ describe('uma área muito grande em quadrícula', () => {
           params: { altitude: 100, angle: 30, bufferPct: 20 },
           split: { mode: 'tiles', tileSize: 1000 },
         })
-      await open(10000)
+      await open(14000)
       expect(s.geom.sideCut).toBe(true)
       expect(s.geom.sideShort).toBe(true)
       await open(1500)
@@ -128,16 +136,16 @@ describe('o lado que se escolhe', () => {
     // com o lado mais pequeno possível ficava uma célula sem linha nenhuma, e um
     // plano que se fazia com o lado pedido era recusado
     for (const [pts, asked, angle] of [
-      [rect(15000, 15000), 1500, 30],
-      [rect(15000, 15000), 1000, 10],
-      [oct(15000), 1500, 75],
-      [oct(13000), 1000, 10],
+      [rect(21000, 21000), 1500, 30],
+      [rect(21000, 21000), 1000, 10],
+      [oct(21000), 1500, 75],
+      [oct(18500), 1000, 10],
     ]) {
       const m = tiles(pts, asked, { angle })
       expect(m.planError, `${asked} ${angle}`).toBeNull()
       expect(m.tileSide).toBeLessThan(asked)
       expect(m.blocks.length).toBe(m.mosaic.cells.length)
-      expect(m.blocks.length).toBeLessThanOrEqual(400)
+      expect(m.blocks.length).toBeLessThanOrEqual(800)
       expect(sightItem(m)).toBeDefined()
     }
   }, 60000)

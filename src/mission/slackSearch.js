@@ -9,7 +9,13 @@
  * isso não chegar, da maior para a mais pequena. Encontrada uma, procura-se abaixo
  * dela outra com menos voos ou, com os mesmos, mais pequena. Lógica pura.
  */
-import { HOPELESS_AT_MAX, HOPELESS_NOW, MAX_SLACK_PCT, SLACK_CLIMB } from './limits/battery.js'
+import {
+  HOPELESS_AT_MAX,
+  HOPELESS_NOW,
+  MAX_SLACK_PCT,
+  SLACK_CLIMB,
+  SLACK_CLIMB_FLIGHTS_MAX,
+} from './limits/battery.js'
 
 /**
  * @template {{flights: number, worstFrac: number}} T
@@ -20,7 +26,7 @@ import { HOPELESS_AT_MAX, HOPELESS_NOW, MAX_SLACK_PCT, SLACK_CLIMB } from './lim
  * @param {(tried: T) => boolean} o.fits a divisão serve
  * @param {number} o.triesMax folgas até haver uma que sirva
  * @param {number} o.tries e à procura de menos voos, depois de haver uma
- * @param {number} o.flightsMax voos planeados ao todo
+ * @param {number} o.flightsMax voos planeados ao todo (a subir, SLACK_CLIMB_FLIGHTS_MAX)
  * @returns {{pct: number, tried: T}|null} null quando nenhuma serve
  */
 export function slackSearch({ from, now, at, fits, triesMax, tries, flightsMax }) {
@@ -47,6 +53,7 @@ export function slackSearch({ from, now, at, fits, triesMax, tries, flightsMax }
   let over = now.worstFrac
   let pct = from
   for (let i = 0; i < Math.min(SLACK_CLIMB, triesMax - 1) && !best; i++) {
+    if (planned >= SLACK_CLIMB_FLIGHTS_MAX) break
     pct = Math.max(pct + 1, Math.ceil((100 + pct) * over - 100))
     if (pct > MAX_SLACK_PCT) break
     const tried = attempt(pct)

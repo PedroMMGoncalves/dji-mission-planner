@@ -90,8 +90,8 @@ export default {
     en: 'Every cell of the split is disabled: there is no flight to export. Re-enable the ones to fly on the map, or all of them.',
   },
   'preflight.cells-too-many': {
-    pt: 'A divisão dá demasiadas células ({n}, máximo 400) e não sai nenhum voo. Aumente o lado do quadrado ou, em «Bateria», o tempo útil por voo ou o «Lado máx. (VLOS)».',
-    en: 'The split gives too many cells ({n}, maximum 400) and no flight comes out. Increase the square side or, in “Battery”, the usable time per flight or the “Max. side (VLOS)”.',
+    pt: 'A divisão dá demasiadas células ({n}, máximo {max}) e não sai nenhum voo. Aumente o lado do quadrado ou, em «Bateria», o tempo útil por voo ou o «Lado máx. (VLOS)».',
+    en: 'The split gives too many cells ({n}, maximum {max}) and no flight comes out. Increase the square side or, in “Battery”, the usable time per flight or the “Max. side (VLOS)”.',
   },
   'preflight.cells-failed': {
     pt: 'A área não se conseguiu dividir em células e não sai nenhum voo. Mude o lado do quadrado, a orientação ou o tempo útil por voo, ou escolha outra divisão.',

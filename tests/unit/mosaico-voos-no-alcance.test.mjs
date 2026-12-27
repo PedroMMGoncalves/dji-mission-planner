@@ -144,7 +144,7 @@ describe('o lado do quadrado também cabe', () => {
   test('com células a mais fica o último mosaico que se podia fazer, e o preflight avisa', () => {
     const m = plan(rect(9000, 9000), { split: { tileSize: 1000 }, vlosM: 200 })
     expect(m.planError).toBeNull()
-    expect(m.mosaic.cells.length).toBeLessThanOrEqual(400)
+    expect(m.mosaic.cells.length).toBeLessThanOrEqual(800)
     expect(widest(m)).toBeGreaterThan(flightRadiusFor(200))
   })
 })

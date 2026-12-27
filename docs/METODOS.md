@@ -680,22 +680,27 @@ inteiro do pior ponto da zona.
   `1,25 · L²`) e em `R`. Antes olhava só à área: em 1200 × 25 m, todos os
   quadrados são tiras, e fundiam-se num voo de 1192 m com o M3E (500 m).
 - *Lado.* Se uma célula não couber, fica o maior lado, à dezena e até 50 m, com
-  que todas cabem, têm plano e não passam de 400. Vale também para o lado escrito
+  que todas cabem, têm plano e não passam de 800. Vale também para o lado escrito
   à mão, e o cartão da divisão diz que lado ficou e porquê. Experimentam-se
   lados cada um 10 % abaixo do anterior, os mesmos seja qual for o pedido,
-  saltando os que de certeza não cabem (um disco livre dentro da área garante
-  uma célula com um quadrado inteiro desse lado); entre o primeiro que serve e o
+  saltando os que de certeza não cabem, o pedido incluído (um disco livre dentro
+  da área garante uma célula com um quadrado inteiro desse lado); entre o primeiro que serve e o
   anterior (ou até mais um quarto, com 24 células ou menos) fica o maior que
   serve, à dezena. O lado baixava por passos de `√2` vezes o excesso, sem voltar
   atrás, que com margem saltavam por cima do que servia: 1500 × 1500 m com 250 m
   de alcance e 20 % de margem davam 180 m e 86 voos a quem pedisse 1000 m, e 100
   m e 238 voos a quem pedisse 800. Agora dão 180 m e 86 voos nos dois.
-- *Área grande demais.* Se nenhum lado couber antes das 400 células, fica um
+- *Área grande demais.* Se nenhum lado couber antes das 800 células, fica um
   perto do mais pequeno que esse limite deixa e que tenha plano, ou o pedido se
   nenhum tiver, e o cartão e o preflight dizem quantos voos não cabem, por quanto,
   e que a área se reparta por vários projectos. 9 × 9 km com 1000 m e 20 % de
   margem ficava com voos de 807 m de raio para 400 m, sem aviso no cartão; fica com
   490 m e 395 m.
+- *Limite de células (#230).* Eram 400, e com 500 m de alcance uma área de
+  10 × 10 km em «Bateria» recusava-se. Medido no browser com 400 e com 784 células:
+  mudar a altitude leva 1,0 e 1,2 s sem bases (1,8 e 3,2 s com uma base por km²),
+  desligar uma célula 0,9 e 1,1 s (1,6 e 3,4 s), exportar todos os voos 0,7 a 2,4 s
+  sem parar o ecrã, e a página ocupa 65 e 90 MB. Acima de 800 não se mediu.
 - *Medida.* `cellSight` (`src/mission/cellSight.js`) soma ao contorno da
   célula o que a rota passa dele (prolongamento, margem, linhas
   perpendiculares), por excesso. A fusão usa esta conta; o lado só baixa se o
@@ -2569,7 +2574,7 @@ Bloqueios (desactivam o KMZ): sem plano; plano com erro (também a área
 inválida, `invalid-ring`, #240); divisão em
 células sem nenhuma para voar (`cellSplitError`, #194: `cells-all-off`,
 todas desligadas, com o botão que as reactiva; `cells-too-many`, mais de
-400; `cells-failed`, qualquer outro erro do mosaico), em que o plano não sai
+800; `cells-failed`, qualquer outro erro do mosaico), em que o plano não sai
 — antes caía na área inteira, num só voo e sem bloqueio —, não há folhas de
 voo nem relatório, e `planFromProject.js` dá o mesmo erro; relevo que não
 cobre a rota exportada, em todos os modos (a descarregar, descarga
@@ -3243,6 +3248,7 @@ Bateria e tempo de voo: viragens, folgas do corte e procura dos blocos.
 | `ROW_SHIFT_M` | 1,5 | m | mínimo de baterias: quanto duas filas se podem aproximar |
 | `MAX_SLACK_PCT` | 30 | % | maior folga por voo |
 | `SLACK_CLIMB` | 6 | folgas | procura da folga: tentativas a subir pelo que falta ao pior voo |
+| `SLACK_CLIMB_FLIGHTS_MAX` | 1200 | voos | procura da folga: voos planeados a partir dos quais já não se sobe |
 | `HOPELESS_NOW` | 1,4 | factor | procura da folga: pior voo, na folga pedida, acima do qual não se procura |
 | `AUTO_SLACK_TRIES_MAX` | 8 | folgas | folga automática: divisões até haver uma que sirva, com a primeira |
 | `AUTO_SLACK_TRIES` | 5 | folgas | folga automática: divisões à procura de menos voos |
@@ -3280,7 +3286,7 @@ Divisão em células e passagem de escolhas entre divisões.
 | `SIDE_STEP_M` | 10 | m | arredondamento do lado das células |
 | `MIN_SIDE_CAP_M` | 100 | m | tecto mais pequeno que se aceita para o lado por bateria |
 | `MIN_TILE_M` | 10 | m | lado mínimo do mosaico |
-| `MAX_CELLS` | 400 | células | células de uma divisão, no máximo |
+| `MAX_CELLS` | 800 | células | células de uma divisão, no máximo |
 | `BBOX_CELLS_FACTOR` | 50 | factor | células da caixa envolvente, em múltiplos do máximo, antes de recusar sem calcular |
 | `MIN_FILL_FRAC` | 0,25 | fracção | preenchimento abaixo do qual uma célula é uma tira, que se funde na vizinha |
 | `OFFSET_STEPS` | 4 | por eixo | deslocamentos experimentados na grelha do mosaico |

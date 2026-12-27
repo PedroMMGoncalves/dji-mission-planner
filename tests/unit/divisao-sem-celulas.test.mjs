@@ -145,6 +145,6 @@ describe('as mensagens', () => {
         place: { card: 'divisao' },
       })
     // sem a contagem, a frase continua inteira
-    expect(preflightArea({ plan: { error: 'cells-too-many' } })[0].params.n).toBe('>400')
+    expect(preflightArea({ plan: { error: 'cells-too-many' } })[0].params.n).toBe('>800')
   })
 })

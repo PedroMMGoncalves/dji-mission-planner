@@ -99,14 +99,14 @@ describe('foto por waypoint com seguimento de terreno: a fusão faixa a faixa', 
 
 describe('mosaico quadrado: travas e opções inválidas', () => {
   test('faixa fina e comprida na diagonal: recusada pela caixa, antes de recortar', () => {
-    // 10 km × 10 m a 45°: pouca área, mas uma caixa de 7 × 7 km em quadrados de 50 m
-    const L = 10000
+    // 15 km × 10 m a 45°: pouca área, mas uma caixa de 10,6 × 10,6 km em quadrados de 50 m
+    const L = 15000
     const w = 10
     const d = Math.SQRT1_2
     const faixa = [em(0, 0), em(L * d, L * d), em(L * d - w * d, L * d + w * d), em(-w * d, w * d)]
     const r = buildSquareMosaic(faixa, { sideM: 50 })
     expect(r.error).toBe('too-many-cells')
-    expect(r.count).toBeLessThan(400 * 50)
+    expect(r.count).toBeLessThan(800 * 50)
   })
 
   test('contorno em laço, lado abaixo de 10 m ou área sem área: inválido', () => {

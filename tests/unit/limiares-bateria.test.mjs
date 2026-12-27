@@ -141,6 +141,11 @@ describe('a procura da folga (slackSearch)', () => {
     expect(Math.max(...tried.slice(0, 6))).toBeLessThan(MAX_SLACK_PCT)
     expect(tried[6]).toBe(MAX_SLACK_PCT)
   })
+  test('SLACK_CLIMB_FLIGHTS_MAX: com 1200 voos planeados já não se sobe', () => {
+    const sobe = (flights) => tries(() => false, { after: 1.001, flights }).tried
+    expect(sobe(400)).toHaveLength(2)
+    expect(sobe(399)).toHaveLength(3)
+  })
   test('AUTO_SLACK_TRIES_MAX: sete folgas além da pedida', () => {
     expect(tries(() => false, { max: AUTO_SLACK_TRIES_MAX }).tried).toHaveLength(7)
   })
