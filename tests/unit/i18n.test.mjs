@@ -112,7 +112,7 @@ const GUIDE_OWN = {
   terrainCorridor: 'todo failed outside done',
   parametersCorridor: 'todo failed done',
   baseCorridor: 'done',
-  areaCircular: 'todo pick',
+  areaCircular: 'todo done pick',
   terrainCircular: 'todo failed outside',
   baseCircular: 'done',
 }

@@ -60,16 +60,58 @@ Os modelos ficam neste browser. Para os passar a outro computador, abra «Aplica
 
 Desenhe a área na barra sobre o mapa («Polígono», «Rectângulo» ou «Quadrado»), ou importe um ficheiro KML ou KMZ (Google Earth), GeoJSON, Shapefile em ZIP ou o KMZ de uma missão WPML.
 
+### Desenhar com medidas
+
+No «Polígono», clique em cada vértice e feche no primeiro, ou com duplo clique. Para um lado certo, escreva a distância, aponte a direcção com o rato e carregue em Enter. Com Tab passa ao azimute. A barra em baixo no mapa tem os mesmos campos, o perímetro e a área.
+
+- Shift, ou «Ângulos de 45°» na barra, dá cantos rectos e lados paralelos.
+- «Por coordenadas…» escreve o vértice em PT-TM06 ou em graus WGS84.
+- Backspace apaga o que escreveu e, depois, o último vértice. Esc cancela.
+
 O «Rectângulo» desenha-se por um lado: clique em dois pontos, por exemplo ao longo de uma estrada, puxe para o lado que quer e clique outra vez. A distância, o azimute e a profundidade também se escrevem, com Enter no fim de cada passo; Backspace volta um passo atrás. Para o pôr à volta de um ponto, escolha «Pelo centro» no cartão. O comprimento, a largura e a orientação ficam no cartão, para acertar depois.
 
-O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo ou em terreno acidentado, importe um modelo local (GeoTIFF do levantamento LiDAR da DGT). Abaixo de 50 m use o MDS, que tem as árvores e as linhas eléctricas; acima, o MDT serve. O relevo global falha em taludes e encostas íngremes.
+### Seguir o que já existe
 
-Um polígono importado com um buraco fica com uma zona de exclusão, numerada no mapa (Z1, Z2, …). No grupo «Zonas de exclusão» escolhe o tipo de cada uma:
+Junto de um vértice ou de um lado, o cursor prende-se a ele. Alt solta-o.
 
-- «Não levantar» (por omissão): as linhas partem-se à volta da zona, mas a aeronave passa por cima dela ao ligar dois troços.
+Para seguir um cadastro, um caminho ou as linhas de um voo anterior, carregue o ficheiro em «Camadas de referência». Serve só para ver e prender o cursor: não entra na área, nas exportações nem no projecto gravado, e carrega-se outra vez se recarregar a página.
+
+A «Régua», na barra sobre o mapa, mede a distância e o azimute entre dois pontos.
+
+### Corrigir a área
+
+- **Um vértice:** arraste-o, ou clique nele e use as setas (1 m, com Shift 10 m). A caixa em baixo no mapa tem as coordenadas dele e as medidas do lado que lá chega, para as escrever.
+- **A área inteira:** arraste a pega do centro para a mover, ou a de cima para a rodar. As zonas de dentro vão com ela; as bases, o ponto de calibração e as zonas de fora ficam onde estão, e o ângulo das linhas não muda.
+- **As linhas:** «Alinhar com um lado», no cartão 3, ou um clique num lado no mapa, põe-nas paralelas ou perpendiculares a ele.
+
+Ctrl+Z desfaz e Ctrl+Y refaz. Se já há voos marcados feitos e a mudança os põe outra vez por voar, a aplicação diz quantos são e pergunta antes.
+
+### Zonas de exclusão
+
+Com a área feita, «Zona», na barra sobre o mapa, ou «Desenhar zona», no cartão, marca um sítio a evitar:
+
+| Forma | Como | Nasce como |
+| --- | --- | --- |
+| «Polígono» | Como a área | «Não levantar» |
+| «Círculo» | Clique no centro e à distância do raio, ou escreva o raio | «Não sobrevoar» |
+| «Faixa» | Clique ao longo de uma linha eléctrica ou de uma estrada, com a largura escrita | «Não sobrevoar» |
+
+«Importar zonas» junta à área os polígonos de um ficheiro. Entram «Não levantar»: se são obstáculos, ligue «Marcar como não sobrevoar» antes de as juntar; só assim entram também as de fora da área. Um polígono importado com um buraco também fica com uma zona.
+
+Um obstáculo fora da área desenha-se onde está: uma casa entre a base e o bloco, uma linha eléctrica que passa de um lado ao outro. Fora da área, ou a atravessar o contorno, a zona fica inteira e é sempre «Não sobrevoar». Desenhe a linha eléctrica até onde ela existe, porque a rota pode dar a volta à ponta da zona. As zonas de fora ficam quando desenha outra área; saem com «Limpar área». Duas zonas não se podem tocar.
+
+Cada zona tem um número no mapa (Z1, Z2, …). No grupo «Zonas de exclusão» escolhe o tipo de cada uma:
+
+- «Não levantar»: as linhas partem-se à volta da zona, mas a aeronave passa por cima dela ao ligar dois troços.
 - «Não sobrevoar»: as linhas acabam antes da zona e as ligações contornam-na. A «Distância à zona» (10 m por omissão) é a distância mínima da rota à zona. Na circular, no corredor e nos outros modos a rota não contorna as zonas: se cruzar uma, a exportação fica bloqueada.
 
-O contorno só entra na rota com «Seguir terreno» ligado. Sem ele, a ordem das faixas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação. O trânsito entre a base e a rota também contorna a zona, com pontos a mais no início e no fim do KMZ, tracejados no mapa. Se não houver caminho, a exportação fica bloqueada: mude a base ou reduza a distância à zona. Descole junto da marca, porque a aeronave vai a direito de onde descola; o preflight diz até que distância. Um regresso a meio do voo, com o sinal perdido, a bateria baixa ou o botão de regresso, vai a direito à altura de regresso e pode passar por cima da zona. Desenhe a zona com folga para a altura do obstáculo; a distância é à rota planeada, e a aeronave corta os cantos do contorno em curva.
+O contorno só entra na rota com «Seguir terreno» ligado. Sem ele, a ordem das faixas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação.
+
+Desenhe a zona com folga para a altura do obstáculo. A distância é à rota planeada, e a aeronave corta os cantos do contorno em curva. A ida e volta da base também contorna as zonas: ver [Bases e segurança](#5-bases-e-segurança).
+
+### Relevo
+
+O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo ou em terreno acidentado, importe um modelo local (GeoTIFF do levantamento LiDAR da DGT). Abaixo de 50 m use o MDS, que tem as árvores e as linhas eléctricas; acima, o MDT serve. O relevo global falha em taludes e encostas íngremes.
 
 ## 3. «Parâmetros de voo»
 
@@ -128,6 +170,14 @@ Marque no mapa de onde vai descolar («Marcar base»), ou peça uma proposta («
 
 Com relevo carregado, «Propor bases» também procura uma base melhor para os voos com aviso de visão ou de rádio: os que a base alcança, mas com o relevo pelo meio. As bases que marcou não se mexem, e um voo com a base já atribuída fica com ela. Se não houver sítio melhor, o voo fica como está e a proposta diz quantos continuam com aviso.
 
+Com uma zona «Não sobrevoar» entre a base e o bloco, a ida e a volta contornam-na: o KMZ leva pontos a mais no início e no fim, a tracejado no mapa. Tenha em conta:
+
+- Descole junto da marca. A aeronave vai a direito de onde descola até ao primeiro ponto; o preflight diz até que distância da marca pode descolar.
+- «Propor bases» não olha para as zonas. Se uma base proposta ficar dentro de uma, ou perto de mais, arraste-a.
+- Sem base marcada, a aplicação não sabe por onde a aeronave vai, e avisa.
+- Se não houver caminho, ou se a base estiver dentro da zona, a exportação fica bloqueada: mude a base ou reduza a «Distância à zona».
+- Um regresso a meio do voo, com o sinal perdido, a bateria baixa ou o botão de regresso, vai a direito, à altura de regresso, e pode passar por cima da zona.
+
 Neste cartão escolhe também o que a aeronave faz no fim da missão e quando perde o sinal do comando.
 
 ## 6. «Extras»
@@ -140,7 +190,7 @@ O cartão mostra o voo mais longo contra o tempo útil, a duração total e a li
 
 Antes de exportar, leia o «Preflight» no cabeçalho.
 
-- **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno, chão que o LiDAR deixa por varrer, divisão sem nenhuma célula para voar.
+- **Bloqueios** impedem a exportação: sem relevo sob a rota, rota que entra no terreno, magnetómetro sem seguimento de terreno, rota ou ida e volta da base por cima de uma zona a não sobrevoar, chão que o LiDAR deixa por varrer, waypoints seguidos a menos de 2 m (a DJI diz que a aeronave salta o ponto), divisão sem nenhuma célula para voar.
 - **Avisos** não impedem, mas dizem o que pode correr mal: voo acima do tempo útil, voo fora do VLOS, velocidade alta para a exposição.
 - **Notas** são informação e vêm fechadas, com a contagem à vista: carregue em «Notas» para as ler. O relatório da missão traz tudo.
 
@@ -157,7 +207,7 @@ Os itens com solução têm um botão. Uns resolvem ali («Descarregar relevo gl
 
 ## O que ainda não foi validado
 
-Nem todas as combinações de aeronave, payload e modo foram voadas com missões exportadas pela aplicação. O estado de cada uma está em [VALIDACAO.md](../VALIDACAO.md). Numa combinação por validar, faça primeiro um voo curto de teste num local sem obstáculos.
+Nem todas as combinações de aeronave, payload e modo foram voadas com missões exportadas pela aplicação. O estado de cada uma está em [VALIDACAO.md](../VALIDACAO.md). Numa combinação por validar, faça primeiro um voo curto de teste num local sem obstáculos. Os contornos das zonas a não sobrevoar, incluindo os da ida e volta da base, ainda não foram voados.
 
 ## Sol alto
 

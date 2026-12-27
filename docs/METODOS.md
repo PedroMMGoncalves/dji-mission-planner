@@ -527,6 +527,10 @@ recusado. Uma zona de fora que venha a caber na área fica onde está gravada: p
 mesma coisa. Passada a «não levantar», corta-se pelo contorno, a 0,5 m, e fica um buraco (ou
 mais); toda fora da área, não se pode passar.
 
+**Numa área da âncora** (rectângulo, quadrado ou grelha), que não tem buracos, a
+primeira zona dentro dela passa-a a desenhada, com o contorno e as células que tinha e a nota
+da leitura de um projecto (`correctAnchor`, secção 13.1).
+
 **As marcas.** «Não sobrevoar» é o índice da zona em `split.noFlyZones`. Apagar
 uma zona desce as marcas das seguintes com elas (`marksAfterDelete`), acrescentar
 tira primeiro as que não são de nenhuma (`marksAfterAdd`), e uma área nova ou
@@ -604,9 +608,7 @@ pegas da área e o vértice escolhido.
 A pega de mover não se prende a vértices nem a lados: é o centro da área, e não um ponto
 dela que se queira pôr em cima de outro.
 
-**Numa área da âncora** (rectângulo, quadrado ou grelha), que não tem buracos, a
-primeira zona dentro dela passa-a a desenhada, com o contorno e as células que tinha e a nota
-da leitura de um projecto (`correctAnchor`, secção 13.1).
+### 3.3 Zonas a não sobrevoar: as linhas, as ligações e o trânsito
 
 Marcada como zona a **não sobrevoar** (`src/mission/noFly.js`), com uma
 distância mínima `m` (10 m por omissão, de 1 a 500 m), a rota fica fora
@@ -2517,7 +2519,7 @@ sem prova faz o teste falhar, uma excepção que nenhum caso usa também, e
 as divergências sem prova de campo ficam marcadas como abertas, com a
 referência da documentação, e contadas no teste (VALIDACAO §7.1).
 
-A matriz (M3-T11, alargada em Novembro e em Dezembro de 2026) tem 291 casos: a área por
+A matriz (M3-T11, alargada em Novembro e em Dezembro de 2026) tem 302 casos: a área por
 distância, por tempo, por waypoint e com terreno, a fachada (uma e várias
 inclinações), a órbita (foto, por nível, vídeo, várias inclinações), a
 circular, o corredor (por distância e por waypoint) e os pontos de
@@ -3143,7 +3145,7 @@ de cada voo nem a sobreposição. Verificações novas:
   contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
   também não; aviso.
 - `nofly-transit-base`, `nofly-transit-path` e `nofly-transit-flat`: o trânsito de um
-  voo não se consegue contornar (§3.1, #279). Bloqueio.
+  voo não se consegue contornar (§3.3, #279). Bloqueio.
 - `nofly-transit-zone`: a que distância da marca se pode descolar; `nofly-no-base`:
   zonas sem base marcada. Avisos.
 - `nofly-rth`: um regresso a meio do voo passa a direito por uma zona. Nota: a

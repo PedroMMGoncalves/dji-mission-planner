@@ -372,6 +372,11 @@ anterior, com 0 m entre os dois pontos em planta: no primeiro voo de fachada com
 várias passagens, confirmar que a aeronave não salta esse ponto e que a primeira foto de
 cada passagem existe.
 
+**Desenho e edição no mapa.** As medidas escritas, a prisão do cursor, as zonas desenhadas, as
+pegas de mover e rodar e as áreas de toque maiores foram verificadas nos testes automáticos, num
+browser de secretária, com o toque simulado. Está por fazer num tablet ou telemóvel real, com
+luvas, e com um leitor de ecrã (QA_MANUAL, secção 21).
+
 **Voo de calibração.** A geometria (oito lados, dois em cada rumo das linhas e do controlo,
 sem pontos repetidos nem inversões), a altura e a posição no primeiro voo
 estão verificadas nos testes; o KMZ passa o validador. Não foi voado: está
@@ -422,7 +427,7 @@ clone `dji-sdk/cloud-api-doc`, parado em 2024-11. As referências abaixo são
 que o dicionário guarda (`line`, `anchor`).
 
 **Divergências conhecidas face à documentação de 2026-11-05.** A matriz de
-291 casos (todos os modos em cada aeronave e payload, a posição do payload
+302 casos (todos os modos em cada aeronave e payload, a posição do payload
 1 e 2, o namespace 1.0.3 e 1.0.6, e desde Dezembro de 2026 a área com o
 magnetómetro no M300 RTK e no Matrice 400) passa com estas excepções, e só com elas
 (o teste falha também se uma excepção deixar de ser usada):

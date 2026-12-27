@@ -1,4 +1,4 @@
-# Protocolo de QA manual (≈15 min por release)
+# Protocolo de QA manual (≈50 min por release, sem o campo)
 
 As suites automáticas (`npm test`, correm também no CI) cobrem a matemática, o
 WPML e a fronteira de leitura de ficheiros; **não** cobrem a integração de
@@ -631,7 +631,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   em «Análise» liga a mesma camada do controlo de camadas e do cartão 5.
 - ☐ **Primeiro ecrã e métricas**: abrir a app sem área (janela privada).
   **Esperado:** sobre o mapa, a barra de desenho (Polígono, Rectângulo e
-  Quadrado realçados; Base; Inspecção) e, por baixo, os «Primeiros passos»
+  Quadrado realçados; Zona, Base, Inspecção e Régua) e, por baixo, os «Primeiros passos»
   (5 passos; 6 na «Geofísica»); o ✕ esconde-os e fica o botão «Primeiros
   passos · 1 de 5» (lembrado neste aparelho); sem métricas até haver plano. Na barra, a dica
   de «Base» diz «Marcar base» e a de «Inspecção» «Marcar pontos de
@@ -780,7 +780,82 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   e percentagem do tempo útil), em duas tabelas lado a lado pela ordem de
   voo, e o total numa linha por baixo; impresso, também lado a lado.
 
-Registo de execução:
+## 21. Desenho, zonas e trânsito (~8 min)
+
+- ☐ **Polígono** na barra sobre o mapa: clicar um vértice, escrever `200`,
+  apontar para leste e Enter; Tab, escrever `0` e Enter; depois segurar Shift
+  e clicar; «Por coordenadas…» e escrever um ponto em PT-TM06; Backspace;
+  fechar com duplo clique.
+  **Esperado:** o lado sai com 200 m; com o azimute escrito, o seguinte vai
+  para norte; com Shift o lado prende a múltiplos de 45° do anterior; o
+  Backspace apaga primeiro o que se escreveu e só depois o vértice; a barra em
+  baixo mostra o perímetro e a área, e a seta recolhe-a.
+- ☐ **Rectângulo**: dois cliques ao longo de uma estrada, puxar e escrever a
+  profundidade, Enter. Repetir com **Pelo centro** (cartão 2).
+  **Esperado:** por omissão vai «Por um lado»; o lado fica sobre a estrada;
+  uma profundidade abaixo de 10 m não é aceite; «Pelo centro» põe-no à volta
+  do ponto clicado, com as medidas do cartão.
+- ☐ No **Corredor** e na **Face**, desenhar a linha com a distância escrita.
+  **Esperado:** a mesma barra de medidas; «Concluir» ou duplo clique acaba.
+- ☐ **Camadas de referência** (cartão 2): carregar um KML com caminhos;
+  desenhar outra área junto deles, com e sem Alt; escondê-la na legenda;
+  exportar o KML da área; recarregar a página.
+  **Esperado:** o cursor prende-se à linha (anel âmbar) e o Alt solta-o;
+  escondida, não prende; não vai no KML; ao recarregar já não está.
+- ☐ **Régua**: dois cliques; Esc duas vezes.
+  **Esperado:** a distância e o azimute no mapa; o primeiro Esc apaga a
+  medida, o segundo sai da régua; o projecto não muda.
+- ☐ Clicar num vértice; setas e Shift+setas; mudar o azimute na caixa em baixo
+  e **Aplicar**; **Copiar coordenadas**.
+  **Esperado:** 1 m e 10 m; só esse vértice se move; a lista cola numa folha
+  de cálculo.
+- ☐ **Zona**: um polígono e um círculo (raio escrito) dentro da área, uma
+  faixa que a atravesse e um círculo fora dela. **Importar zonas** com um
+  ficheiro de dois polígonos, um deles fora da área, com e sem **Marcar como
+  não sobrevoar**.
+  **Esperado:** Z1, Z2, … no mapa e no cartão 2; o polígono
+  «Não levantar», os círculos e a faixa «Não sobrevoar»; a faixa fica inteira
+  e o cartão diz «atravessa o contorno», e do círculo de fora «fora da área»,
+  com a distância; a tracejado no mapa. O polígono importado de fora só entra
+  com «Marcar como não sobrevoar».
+- ☐ Arrastar a pega do centro e a de rodar; **Rodar** 30 no cartão 2; clicar
+  num lado e escolher paralelas.
+  **Esperado:** as zonas de dentro vão com a área; as de fora, as bases e o
+  ponto de calibração ficam; o ângulo das linhas só muda ao alinhar.
+- ☐ Ctrl+Z várias vezes, Ctrl+Y e Ctrl+Shift+Z.
+  **Esperado:** cada passo desfaz-se e refaz-se pela ordem; dentro de um campo
+  de texto, as teclas são do campo; uma edição nova deita fora o que havia por
+  refazer.
+- ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
+  mover a área.
+  **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa
+  a área e a marca; «Continuar» muda a área e o voo volta a estar por voar.
+- ☐ Um círculo «Não sobrevoar» entre a base e o bloco, seguir terreno ligado;
+  exportar e abrir o KMZ no Pilot 2.
+  **Esperado:** a ida e a volta contornam a zona, a tracejado no mapa; o
+  preflight diz até que distância da marca se descola; no Pilot 2 vêem-se os
+  pontos a mais no início e no fim da rota.
+- ☐ Na mesma missão: pôr a base dentro da zona; depois fora dela, mas
+  desligar «Seguir terreno»; depois ligá-lo e remover a base.
+  **Esperado:** bloqueio nos dois primeiros casos, cada um com o que mudar;
+  sem base, um aviso.
+- ☐ Modo **Face** com a P1, afastamento de 5 m e 70 % de sobreposição; depois
+  subir o afastamento. No modo Área, dois pontos de inspecção a cerca de 1 m
+  um do outro e exportar os pontos.
+  **Esperado:** o preflight bloqueia os waypoints a menos de 2 m e diz o que
+  mudar; com o afastamento maior o bloqueio sai; os dois pontos não se
+  exportam, e a mensagem diz quais são.
+- ☐ **Num tablet real**: arrastar um vértice com o dedo; tocar num ponto
+  intermédio; mover e rodar a área; desenhar uma zona.
+  **Esperado:** apanha-se a pega certa à primeira, também com dois vértices
+  próximos, e o mapa não se desloca. (Nunca foi feito num aparelho real:
+  registar o modelo e o browser.)
+- ☐ **Com um leitor de ecrã** (NVDA ou Narrador): percorrer a barra de desenho
+  com as setas, pôr um vértice pela barra de medidas e ouvir o resultado.
+  **Esperado:** cada ferramenta diz o nome e se está activa; os campos dizem o
+  que são. (Nunca foi feito: registar o que não se percebe.)
+
+## Registo de execução
 
 | Data | Versão/commit | Executor | Resultado | Notas |
 | --- | --- | --- | --- | --- |

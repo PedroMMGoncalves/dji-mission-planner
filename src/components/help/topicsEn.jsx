@@ -26,10 +26,18 @@ export function topicsEn({ onShowDisclaimer, t }) {
             what is missing until the export.
           </li>
           <li>
+            If there are obstacles or places to avoid, mark the <strong>exclusion zones</strong>{' '}
+            (“Zone”, in the bar over the map, or “Draw zone”, in card 2).
+          </li>
+          <li>
             Check the <strong>terrain</strong> (card 2: the global terrain downloads on its own, or
             import a DTM; no terrain, no export) and, if you wish, set the <strong>base</strong>{' '}
             (“Set base”, in card 5 or in the bar over the map, where it reads “Base”), split into{' '}
             <strong>blocks</strong> and plan <strong>GCPs</strong>.
+          </li>
+          <li>
+            Read the <strong>preflight</strong>, in the header: blockers prevent the export,
+            warnings say what can go wrong.
           </li>
           <li>
             <strong>Export</strong>: WPML/KMZ (full mission for DJI Pilot 2) with the{' '}
@@ -43,37 +51,68 @@ export function topicsEn({ onShowDisclaimer, t }) {
       id: 'painel',
       title: 'Panel in cards',
       body: (
-        <p>
-          In the Area mode the panel is a column of seven cards numbered in work order:{' '}
-          <strong>1 Mission</strong> (name, project, aircraft, sensor, RTK, survey type),{' '}
-          <strong>2 Area and terrain</strong>, <strong>3 Flight parameters</strong>,{' '}
-          <strong>4 Split into flights</strong>, <strong>5 Bases and safety</strong>,{' '}
-          <strong>6 Extras</strong> (GCPs and inspection points) and{' '}
-          <strong>7 Summary and export</strong>. The cards open and close on their title, one at a
-          time: opening one closes the one that was open, and pressing the title of the open one
-          closes it (they can all be closed); closed, each shows the essentials on one line (e.g.
-          “451.96 ha · global terrain (~30 m)”). At first card 2 is open and, when the area arrives,
-          card 3, unless you have already opened another; the card you leave open (or none) is
-          remembered on this device. A closed card opens by itself when it has something to show — a
-          project that does not open or was saved by an earlier version (1); an error, a warning or
-          the coordinate question when importing the area, or drawing it (2); placing a base or
-          picking it on the map (5); placing inspection points (6) — and closes the one that was
-          open, without changing what is remembered. The rest of some cards opens in a drawer next
-          to the panel, over the map (one at a time; ✕ or <Kbd>Esc</Kbd> closes it), from the button
-          at the end of the card, which says what it holds: “More aircraft options” (1, with the
-          “Custom” aircraft: the custom sensor and the WPML enums); “Vertical datum and more
-          options” (2: the shape centred on a point, the slope suggestion and the terrain source);
-          “Flight lines, trigger and camera” (3: manual spacing, buffer, overshoot, trigger, gimbal,
-          heading, crosshatch, tie line); “Cells and block orientation” (4, with “Tiles” or
-          “Battery”); “Ground control points (GCP)” and “Inspection points” (6). In card 5 the bases
-          are in a table (base, flights, zone, elevation): a base’s row opens its detail (zone
-          radius, flights, view, “Assign blocks to this base” or, with no blocks yet, “Show the zone
-          on the map”, remove); the viewsheds and the safety actions are in the same card. The other
-          modes use the same look, also with one section open at a time. In all of them, the “?”
-          next to a field or a heading opens its explanation underneath; warnings, states and this
-          mission’s values are always in view. In Geophysics, card 3 starts with the objective and
-          ends with the calibration flight, with the rest under “Control lines, margin and times”.
-        </p>
+        <>
+          <p>
+            In “Area” and “Geophysics” the panel is a column of seven cards numbered in work order.
+            Some have more options in a drawer next to the panel, over the map, opened from the
+            button at the end of the card.
+          </p>
+          <ul>
+            <li>
+              <strong>1 Mission</strong> — name, project, aircraft, sensor, RTK, survey type. Drawer
+              “More aircraft options”, with the “Custom” aircraft: the custom sensor and the WPML
+              enums.
+            </li>
+            <li>
+              <strong>2 Area and terrain</strong> — import, rotate and clear the area, the exclusion
+              zones, the coordinates, the reference layers and the terrain. With a rectangle or a
+              square, also the shape size. Drawer “Vertical datum and more options”: the block grid
+              of the rectangle or square, the slope suggestion and the terrain source.
+            </li>
+            <li>
+              <strong>3 Flight parameters</strong> — height, speed, overlaps, line direction. Drawer
+              “Flight lines, trigger and camera”: manual spacing, buffer, overshoot, trigger,
+              gimbal, heading, crosshatch, tie line. In “Geophysics”, the card starts with the
+              objective and ends with the calibration flight, and the drawer is called “Control
+              lines, margin and times”.
+            </li>
+            <li>
+              <strong>4 Split into flights</strong> — how the mission is cut into batteries. Drawer
+              “Cells and block orientation”, with “Tiles” or “Battery”: it also has “Undo” and
+              “Redo”.
+            </li>
+            <li>
+              <strong>5 Bases and safety</strong> — the table of bases (base, flights, zone,
+              elevation), the viewsheds and the safety actions. A base’s row opens its detail: zone
+              radius, flights, view, “Assign blocks to this base” (or, with no blocks yet, “Show the
+              zone on the map”) and remove.
+            </li>
+            <li>
+              <strong>6 Extras</strong> — “Ground control points (GCP)” and “Inspection points”,
+              each under its own button.
+            </li>
+            <li>
+              <strong>7 Summary and export</strong> — the mission’s figures and the files.
+            </li>
+          </ul>
+          <h3>Opening and closing</h3>
+          <p>
+            The cards open and close on their title, one at a time; closed, each shows the
+            essentials on one line (e.g. “451.96 ha · global terrain (~30 m)”). At first card 2 is
+            open and, when the area arrives, card 3, unless you have already opened another; the one
+            you leave open (or none) is remembered on this device. A closed card opens by itself
+            when it has something to show — a project that does not open or was saved by an earlier
+            version (1); an error, a warning or the coordinate question when importing the area, or
+            drawing it (2); placing a base or picking it on the map (5); placing inspection points
+            (6) —, without changing what is remembered. Only one drawer is open at a time; ✕ or{' '}
+            <Kbd>Esc</Kbd> closes it.
+          </p>
+          <p>
+            The other modes use the same look, also with one section open at a time. In all of them,
+            the “?” next to a field or a heading opens its explanation underneath; warnings, states
+            and this mission’s values are always in view.
+          </p>
+        </>
       ),
     },
     {
@@ -95,24 +134,69 @@ export function topicsEn({ onShowDisclaimer, t }) {
           ),
         },
         {
+          id: 'tipo-geofisica',
+          title: 'Geophysics',
+          body: (
+            <>
+              <p>
+                <strong>Geophysics</strong> — the survey with the MagDrone R3 magnetometer, on the
+                Matrice 300 RTK or the Matrice 400. It uses the cards of “Area” and picks the sensor
+                and the “Blocks” split by itself. “Follow terrain” is mandatory: without it, the
+                export is blocked.
+              </p>
+              <ul>
+                <li>
+                  <strong>Objective</strong> (card 3) — choose it and give the “Smallest source”:
+                  the app proposes the height and the spacing, and only the “Apply height and
+                  spacing” button applies them.
+                </li>
+                <li>
+                  <strong>Control lines</strong> — perpendicular to the survey lines, to level the
+                  data. They are in the “Control lines, margin and times” drawer.
+                </li>
+                <li>
+                  <strong>Calibration flight</strong> — a figure of eight on the headings of the
+                  lines and the control lines. Mark the centre with “Pick on the map”, at a point
+                  where the magnetic field varies little; with no point, the mission is exported
+                  without it.
+                </li>
+              </ul>
+              <p>
+                With bases marked, the calibration is a <strong>separate flight</strong>, the first
+                in the list: it takes off from the base nearest to the figure and returns to it. Do
+                take off from that base, because the heights count from the ground there. If the
+                figure cannot be seen whole from the base, the preflight warns and offers{' '}
+                <strong>Take off from the calibration point</strong>: you take the aircraft to that
+                point and take off there. With no bases, the figure goes at the start of the first
+                flight. For the other field days, “Export only the calibration flight (KMZ)” gives
+                it on its own.
+              </p>
+              <p>
+                No magnetometer mission exported by the app has been flown yet: make a short test
+                flight first.
+              </p>
+            </>
+          ),
+        },
+        {
           id: 'tipo-face',
           title: 'Face',
           body: (
             <p>
               <strong>Face</strong> — in the “Foot of the face” section, click “Draw” and mark the
               foot of the face on the map (the drawing direction defines left/right, and the “Flight
-              side” is chosen there); end with “Finish” or a double click. In “Face parameters” set
-              height, standoff, overlaps and minimum clearance: the blue box below gives the passes,
-              the vertical step and the GSD on the face, and the preview shows the offset flight
-              line and the headings. No pass drops below the 5 m safety floor — at short standoffs
-              the image is narrow and the panel warns about the part left uncovered at the foot of
-              the face. Exports with a fixed heading and one photo per waypoint. On a face with
-              corners, the extra photos sit on an arc around the edge (outside) or spread before and
-              after the vertex (inside). It can wait at each photo (hover action) and take several
-              pitches at each point (“Capture”), extend the ends by half an image (“Face
-              parameters”) and take off from a base (“Take-off and safety”): heights then become
-              relative to it. In every mode, the aircraft and sensor are chosen in the panel’s
-              section 1, “Aircraft and sensor”.
+              side” is chosen there), or import it from a file and confirm the flight side; end with
+              “Finish” or a double click. In “Face parameters” set height, standoff, overlaps and
+              minimum clearance: the blue box below gives the passes, the vertical step and the GSD
+              on the face, and the preview shows the offset flight line and the headings. No pass
+              drops below the 5 m safety floor — at short standoffs the image is narrow and the
+              panel warns about the part left uncovered at the foot of the face. Exports with a
+              fixed heading and one photo per waypoint. On a face with corners, the extra photos sit
+              on an arc around the edge (outside) or spread before and after the vertex (inside). It
+              can wait at each photo (hover action) and take several pitches at each point
+              (“Capture”), extend the ends by half an image (“Face parameters”) and take off from a
+              base (“Take-off and safety”): heights then become relative to it. In every mode, the
+              aircraft and sensor are chosen in the panel’s section 1, “Aircraft and sensor”.
             </p>
           ),
         },
@@ -141,7 +225,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
             <p>
               <strong>Circular</strong> — a grid of overlapping circles over the same polygon as the
               Area mode (“Area to cover”: the polygon is shared; changing it here also changes the
-              area mission, and it is imported in the Area tab), camera tilted and aimed at each
+              area mission, and it is imported here or there), camera tilted and aimed at each
               circle centre, one photo per point (circlegrammetry). In “Circles”, radius and circle
               overlap set the circle count; the blue box suggests the largest overlap that does not
               add a circle (“Use …”) and the “?” next to the fields explains the sum. With too many
@@ -159,157 +243,352 @@ export function topicsEn({ onShowDisclaimer, t }) {
             <p>
               <strong>Corridor</strong> — for linear infrastructure (roads, pipelines, watercourses,
               power lines). In the “Centreline and width” section, click “Draw the centreline” and
-              mark the <em>centreline</em> on the map; end with “Finish” or a double click. Set the{' '}
-              <strong>half-width</strong> (distance covered on each side of the centreline — the
-              total width is twice that) and the number of parallel passes follows from it, the
-              flight height and the side overlap: the blue box below says it. In “Flight parameters”
-              choose distance or per-waypoint triggering. It is <strong>nadir only</strong>; height
-              and overlaps are the area’s, or its own. In “Flights and bases”, “Split into flights:
-              By battery” cuts the centreline into stretches that fit the battery; the table gives
-              each flight with its base, the time on the stretch and with transit; each flight takes
-              off from the nearest base and goes into its own KMZ (ZIP). With terrain loaded,
-              “Follow terrain” (“Terrain” section) puts each pass over its own ground; the area and
-              the corridor share one DTM.
+              mark the <em>centreline</em> on the map (end with “Finish” or a double click), or
+              import it from KML, KMZ, GeoJSON or SHP (.zip): with several lines, the longest one is
+              used. Set the <strong>half-width</strong> (distance covered on each side of the
+              centreline — the total width is twice that) and the number of parallel passes follows
+              from it, the flight height and the side overlap: the blue box below says it. In
+              “Flight parameters” choose distance or per-waypoint triggering. It is{' '}
+              <strong>nadir only</strong>; height and overlaps are the area’s, or its own. In
+              “Flights and bases”, “Split into flights: By battery” cuts the centreline into
+              stretches that fit the battery; the table gives each flight with its base, the time on
+              the stretch and with transit; each flight takes off from the nearest base and goes
+              into its own KMZ (ZIP). With terrain loaded, “Follow terrain” (“Terrain” section) puts
+              each pass over its own ground; the area and the corridor share one DTM.
             </p>
           ),
         },
       ],
     },
     {
-      id: 'desenhar',
-      title: 'Drawing and editing the area',
+      id: 'desenho',
+      title: 'Drawing the area and the zones',
+      children: [
+        {
+          id: 'desenhar',
+          title: 'Drawing the area',
+          body: (
+            <>
+              <p>
+                The shapes are in the bar over the map: <strong>Polygon</strong>,{' '}
+                <strong>Rectangle</strong> and <strong>Square</strong>. An area can also be
+                imported, in card 2.
+              </p>
+              <h3>Polygon</h3>
+              <ul>
+                <li>
+                  <Kbd>Click</Kbd> — places a vertex.
+                </li>
+                <li>
+                  <Kbd>Click the first vertex</Kbd> (with 3 or more), <Kbd>Double click</Kbd> (left
+                  or right) or “Finish” — closes the polygon.
+                </li>
+                <li>
+                  <Kbd>Backspace</Kbd> or <Kbd>Ctrl+Z</Kbd> — removes the last vertex.
+                </li>
+                <li>
+                  <Kbd>Esc</Kbd> — cancels the drawing.
+                </li>
+              </ul>
+              <h3>Rectangle by one side</h3>
+              <ol>
+                <li>
+                  Click two points for the first side, the baseline: along a road or a structure,
+                  for example.
+                </li>
+                <li>
+                  Pull it to the side you want and click: that is the depth. It can also be typed,
+                  with <Kbd>Enter</Kbd> at the end; “Other side”, in the measures bar, swaps the
+                  side.
+                </li>
+              </ol>
+              <p>
+                <Kbd>Backspace</Kbd> goes one step back. Each side is at least 10 m.
+              </p>
+              <h3>By the centre</h3>
+              <p>
+                With the “Rectangle” tool open, <strong>By the centre</strong>, in card 2, places it
+                around a point: click the centre and set the size in the card. The choice lasts
+                until you close the page. The square is always placed by its centre.
+              </p>
+              <p>
+                While the area is a rectangle or a square, card 2 has the length, the width (or the
+                side), the orientation and the quick sizes. The drawer has the{' '}
+                <strong>block grid</strong>, which repeats the shape in columns × rows.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'medidas',
+          title: 'Exact measures while drawing',
+          body: (
+            <>
+              <p>
+                While you draw, the distance and azimuth of the current side are shown next to the
+                cursor. The measures bar, at the bottom of the map, gives the perimeter and the
+                area. With bases marked, you also see how far the aircraft stays in sight of each
+                one, and the distance to the nearest.
+              </p>
+              <ul>
+                <li>
+                  <strong>Typing the distance</strong> — with a vertex placed, type the metres and
+                  point the direction with the mouse; <Kbd>Enter</Kbd> places the vertex.
+                </li>
+                <li>
+                  <strong>Typing the azimuth</strong> — <Kbd>Tab</Kbd> switches between the distance
+                  and the azimuth. Both fields are also in the bar, with “Place vertex”, for working
+                  without a mouse.
+                </li>
+                <li>
+                  <strong>45° angles</strong> — with <Kbd>Shift</Kbd> held, or with the button in
+                  the bar, the side snaps to multiples of 45° from the previous one: that gives
+                  right angles and parallel sides. The first side counts from north.
+                </li>
+                <li>
+                  <strong>By coordinates…</strong> — types the next vertex, or the first one, in
+                  PT-TM06 or WGS84 degrees. It stays open, for a list.
+                </li>
+                <li>
+                  <Kbd>Backspace</Kbd> first deletes what you typed; then, the last vertex.{' '}
+                  <Kbd>Enter</Kbd> with nothing typed finishes the drawing.
+                </li>
+              </ul>
+              <p>
+                The same measures serve the exclusion zones, the corridor centreline and the foot of
+                the face. For a circle, the number typed is the radius. The arrow in the bar
+                collapses it to the distance and the azimuth; what you type still counts.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'prender',
+          title: 'Snapping, reference layers and ruler',
+          body: (
+            <>
+              <h3>Snap to vertices</h3>
+              <p>
+                Near an existing vertex or side, the cursor snaps to it (amber ring), both while
+                drawing and while dragging a vertex. <Kbd>Alt</Kbd> releases it while held; “Snap to
+                vertices”, in the measures bar, turns it off for drawing. Typed values and 45°
+                angles take precedence.
+              </p>
+              <h3>Reference layers</h3>
+              <p>
+                In card 2, they show a file on the map only to look at and to snap to: a cadastre,
+                tracks, the lines of an earlier flight (KML, KMZ, GeoJSON or shapefile .zip). There
+                can be several, and they are hidden in the legend or in the card; hidden ones do not
+                snap. They are not part of the area, the zones, the plan or the exports, and are not
+                saved in the project: after reloading the page, load them again.
+              </p>
+              <h3>Ruler</h3>
+              <p>
+                In the bar over the map: two clicks give the distance and the azimuth, without
+                changing the project. <Kbd>Esc</Kbd> clears the measurement and, with none, leaves
+                the ruler.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'editar',
+          title: 'Editing, moving and rotating the area',
+          body: (
+            <>
+              <h3>Vertices</h3>
+              <ul>
+                <li>
+                  <Kbd>Drag a vertex</Kbd> — moves it; <Kbd>drag a midpoint</Kbd> — inserts a new
+                  vertex; <Kbd>right-click a vertex</Kbd> — removes it (at least 3 always stay).
+                </li>
+                <li>
+                  <Kbd>Click a vertex</Kbd> — selects it (amber). The <Kbd>arrow keys</Kbd> move it
+                  1 m, 10 m with <Kbd>Shift</Kbd>; <Kbd>Delete</Kbd> removes it; <Kbd>Esc</Kbd>{' '}
+                  deselects it.
+                </li>
+                <li>
+                  The <strong>vertex box</strong>, at the bottom of the map, has its coordinates, in
+                  PT-TM06 or WGS84 degrees, and the length and azimuth of the side leading to it.
+                  Type and press <Kbd>Enter</Kbd> or <strong>Apply</strong>: only this vertex moves.{' '}
+                  <Kbd>Enter</Kbd> on a selected vertex goes to the fields.
+                </li>
+                <li>
+                  <strong>Copy coordinates</strong> (in the box and in card 2) — the list of
+                  vertices, to paste into a spreadsheet.
+                </li>
+                <li>
+                  Red vertices with a warning = the outline crosses itself; fix it before exporting.
+                </li>
+              </ul>
+              <h3>The whole area</h3>
+              <ul>
+                <li>
+                  <Kbd>Drag the centre handle</Kbd> — moves the area with the zones inside it;{' '}
+                  <Kbd>drag the handle above it</Kbd> — rotates it. With the focus on either, the{' '}
+                  <Kbd>arrow keys</Kbd> move it 1 m or rotate it 1° (10 with <Kbd>Shift</Kbd>).
+                </li>
+                <li>
+                  <strong>Rotate</strong> (card 2) — takes the angle typed, positive clockwise.
+                </li>
+                <li>
+                  The bases, the calibration point and the zones outside the area stay where they
+                  are, and the flight line azimuth does not change.
+                </li>
+                <li>
+                  <strong>Align with a side</strong> (card 3, or a <Kbd>click on a side</Kbd> on the
+                  map) — makes the flight lines parallel or perpendicular to that side.
+                </li>
+              </ul>
+              <h3>Undo and redo</h3>
+              <p>
+                <Kbd>Ctrl+Z</Kbd> undoes the last edit of the area, the zones, the cells or the
+                bases; <Kbd>Ctrl+Y</Kbd> or <Kbd>Ctrl+Shift+Z</Kbd> redoes it, as long as you do not
+                edit anything else. “Undo” and “Redo” are also in the drawer of card 4. Flight
+                parameters typed in the fields are not included.
+              </p>
+              <p>
+                If there are <strong>flights marked as done</strong> and the change to the area puts
+                them back to be flown, the app says how many and asks before going on.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'zonas',
+          title: 'Exclusion zones',
+          body: (
+            <>
+              <p>
+                Once there is an area, <strong>Draw zone</strong> (card 2) or <strong>Zone</strong>{' '}
+                (bar over the map) opens a hole in it, or marks an obstacle outside it. Each zone
+                has a number on the map (Z1, Z2, …) and, in the card, its type:
+              </p>
+              <ul>
+                <li>
+                  <strong>No survey</strong> — the lines are split, but the aircraft may fly over
+                  it.
+                </li>
+                <li>
+                  <strong>No overflight</strong> — the route stays out of it, at the “Distance to
+                  the zone” (10 m by default). Use it for an obstacle.
+                </li>
+              </ul>
+              <h3>Drawing</h3>
+              <ul>
+                <li>
+                  <strong>Polygon</strong> — the same gestures as the area. Starts as “No survey”.
+                </li>
+                <li>
+                  <strong>Circle</strong> — click the centre and then at the radius distance, or
+                  type the radius. Starts as “No overflight”.
+                </li>
+                <li>
+                  <strong>Strip</strong> — click along a power line or a road, with the width typed.
+                  Starts as “No overflight”.
+                </li>
+              </ul>
+              <p>
+                Zones, imported ones included, are edited like the area; the bin in the card deletes
+                them and <Kbd>Ctrl+Z</Kbd> undoes. A zone does not touch another one: a vertex on
+                another zone, or on the outline from inside, moves back half a metre.
+              </p>
+              <h3>Outside the area</h3>
+              <p>
+                A house between the base and the block, or a power line across the area, is drawn
+                where it is. Outside the area, or across its outline, the zone is kept whole and is
+                always “No overflight”; the card says how far away it is, and its outline on the map
+                is dashed. Draw the power line as far as it goes: the route may go around the end of
+                the zone.
+              </p>
+              <p>
+                These zones do not move or rotate with the area, and stay when you draw another one.
+                “Clear area” deletes them. A “No overflight” zone that no longer fits in the area
+                becomes one of these.
+              </p>
+              <h3>Importing</h3>
+              <p>
+                <strong>Import zones</strong> (card 2) adds the polygons of a file to the existing
+                area. They come in as “No survey”; to keep the route from flying over them, turn on{' '}
+                <strong>Mark as no overflight</strong> before adding them: only then do those
+                outside the area go in too, and those that stick out go in whole. The notice on the
+                map counts the clipped, outside and refused ones. Lines and points give no zone:
+                draw a strip.
+              </p>
+              <h3>What the route does</h3>
+              <p>
+                With <strong>Follow terrain</strong> on, the links between lines and the way to and
+                from the base go around a “No overflight” zone, inside or outside the area. In the
+                Face, Orbit, Corridor and Circular modes the route does not go around zones: if it
+                crosses one, the export is blocked. A return in mid-flight goes straight and may
+                pass over the zone.
+              </p>
+            </>
+          ),
+        },
+      ],
+    },
+    {
+      id: 'teclas',
+      title: 'Keys and gestures',
       body: (
         <>
-          <h3>Polygon drawing</h3>
+          <h3>While drawing</h3>
           <ul>
             <li>
-              <Kbd>Click</Kbd> — adds a vertex.
+              <Kbd>0–9</Kbd> — the distance of the side in metres (for a circle, the radius; for a
+              rectangle with its first side placed, the depth).
             </li>
             <li>
-              <Kbd>Backspace</Kbd> or <Kbd>Ctrl+Z</Kbd> — removes the last vertex (also on the face
-              foot and the corridor centreline).
+              <Kbd>Tab</Kbd> — switches between the distance and the azimuth.
             </li>
             <li>
-              <Kbd>Click the first vertex</Kbd> (with 3 or more) or <Kbd>Double click</Kbd> (left or
-              right) — closes the polygon.
+              <Kbd>Enter</Kbd> — places the vertex; with nothing typed, finishes.
             </li>
             <li>
-              <Kbd>Esc</Kbd> — cancels drawing.
+              <Kbd>Shift</Kbd> — snaps to 45° angles; <Kbd>Alt</Kbd> — releases the cursor from
+              vertices and sides.
+            </li>
+            <li>
+              <Kbd>Backspace</Kbd> — deletes what you typed; then, the last vertex.{' '}
+              <Kbd>Ctrl+Z</Kbd> also removes the last vertex.
+            </li>
+            <li>
+              <Kbd>Esc</Kbd> — cancels the drawing.
             </li>
           </ul>
-          <h3>Exact measures</h3>
+          <h3>With a vertex selected</h3>
           <ul>
             <li>
-              <strong>By coordinates…</strong> (bar at the bottom of the map) — types the next
-              vertex, or the first one, in PT-TM06 or degrees. It stays open, for a list.
+              <Kbd>Arrow keys</Kbd> — move it 1 m; with <Kbd>Shift</Kbd>, 10 m.
             </li>
             <li>
-              <strong>Snap to vertices</strong> — near an existing vertex or side, the cursor snaps
-              to it (amber ring). <Kbd>Alt</Kbd> releases it, also while dragging a vertex; the
-              button in the bar turns it off for drawing. Typed values and 45° angles take
-              precedence.
+              <Kbd>Delete</Kbd> or <Kbd>right-click</Kbd> — removes it.
             </li>
             <li>
-              <strong>Reference layers</strong> (card 2) — show a cadastre, tracks or the lines of
-              an earlier flight (KML, KMZ, GeoJSON or shapefile .zip), only to look at and to snap
-              to. They can be hidden in the legend. They are not part of the plan or the exports,
-              and are not saved: after reloading the page, load them again.
-            </li>
-            <li>
-              <strong>Ruler</strong> (map toolbar) — two clicks give the distance and the azimuth,
-              without changing the project. <Kbd>Esc</Kbd> clears the measurement.
+              <Kbd>Enter</Kbd> — goes to its coordinates; <Kbd>Esc</Kbd> — deselects it.
             </li>
           </ul>
-          <h3>Area editing</h3>
+          <h3>With the focus on an area handle</h3>
           <ul>
             <li>
-              <Kbd>Drag a vertex</Kbd> — moves it; <Kbd>drag a midpoint</Kbd> — inserts a new
-              vertex.
+              <Kbd>Arrow keys</Kbd> — move the area 1 m or rotate it 1°; with <Kbd>Shift</Kbd>, 10.
             </li>
-            <li>
-              <Kbd>Right-click a vertex</Kbd> — removes it (minimum 3).
-            </li>
-            <li>
-              <Kbd>Click a vertex</Kbd> — selects it (amber). The <Kbd>arrow keys</Kbd> move it 1 m,
-              10 m with <Kbd>Shift</Kbd>; <Kbd>Delete</Kbd> removes it; <Kbd>Esc</Kbd> deselects it.
-            </li>
-            <li>
-              The <strong>vertex box</strong>, at the bottom of the map, has its coordinates, in
-              PT-TM06 or WGS84 degrees, and the length and azimuth of the side leading to it. Type
-              and press <Kbd>Enter</Kbd> or <strong>Apply</strong>: only this vertex moves.{' '}
-              <Kbd>Enter</Kbd> on a selected vertex goes to the fields.
-            </li>
-            <li>
-              <strong>Copy coordinates</strong> (in the box and in card 2) — the list of vertices,
-              to paste into a spreadsheet.
-            </li>
-            <li>
-              <Kbd>Drag the centre handle</Kbd> — moves the whole area with its zones;{' '}
-              <Kbd>drag the handle above it</Kbd> — rotates it. With the focus on either, the{' '}
-              <Kbd>arrow keys</Kbd> move it 1 m or rotate it 1° (10 with <Kbd>Shift</Kbd>).
-              “Rotate”, in card 2, takes the angle typed. The bases stay, and the flight line
-              azimuth does not change.
-            </li>
-            <li>
-              <Kbd>Click a side</Kbd> — selects it, to make the flight lines parallel or
-              perpendicular to it. Also under “Align with a side”, in card 3.
-            </li>
-            <li>
-              <Kbd>Ctrl+Z</Kbd> — undoes the last edit of the area, the zones, the cells or the
-              bases; <Kbd>Ctrl+Y</Kbd> or <Kbd>Ctrl+Shift+Z</Kbd> — redoes it, as long as you do not
-              edit anything else. Flight parameters typed in the fields are not included.
-            </li>
-            <li>Red vertices with a warning = self-intersection; fix before exporting.</li>
           </ul>
-          <h3>Exclusion zones</h3>
-          <p>
-            Once there is an area, <strong>Draw zone</strong> (card 2) or <strong>Zone</strong> (map
-            toolbar) opens a hole in it, or marks an obstacle outside it.
-          </p>
+          <h3>At any time</h3>
           <ul>
             <li>
-              <strong>Polygon</strong> — the same gestures as the area. Starts as “No survey”: the
-              aircraft may fly over it.
+              <Kbd>Ctrl+Z</Kbd> — undoes the last edit; <Kbd>Ctrl+Y</Kbd> or <Kbd>Ctrl+Shift+Z</Kbd>{' '}
+              — redoes it. Inside a text field, they belong to the field.
             </li>
             <li>
-              <strong>Circle</strong> — click the centre and then at the radius distance, or type
-              the radius. Starts as “No overflight”.
+              <Kbd>Click a cell</Kbd> (“Battery” or “Tiles” split) — turns it off or on again.
             </li>
             <li>
-              <strong>Strip</strong> — click along a power line or a road, with the width typed.
-              Starts as “No overflight”.
+              <Kbd>Esc</Kbd> — deselects what is selected on the map, or closes the open drawer or
+              window.
             </li>
           </ul>
-          <p>
-            Zones, imported ones included, are edited like the area; the bin in the card deletes
-            them and <Kbd>Ctrl+Z</Kbd> undoes. A zone does not touch another one: a vertex on
-            another zone, or on the outline from inside, moves back half a metre.
-          </p>
-          <p>
-            A house between the base and the block, or a power line across the area, is drawn where
-            it is. <strong>Outside the area</strong>, or across its outline, the zone is kept whole
-            and is always “No overflight”; the card says how far away it is. Draw the power line as
-            far as it goes: the route may go around the end of the zone. These zones do not move
-            with the area and stay when you draw another one; “Clear area” deletes them.
-          </p>
-          <p>
-            <strong>Import zones</strong> (card 2) adds the polygons of a file to the existing area.
-            They come in as “No survey”; to keep the route from flying over them, turn on{' '}
-            <strong>Mark as no overflight</strong> before adding them: only then do those outside
-            the area go in too, and those that stick out go in whole. The notice on the map counts
-            the clipped, outside and refused ones. Lines and points give no zone: draw a strip.
-          </p>
-          <p>
-            With <strong>Terrain follow</strong> on, the links between lines and the transit to and
-            from the base go around a “No overflight” zone, inside or outside the area. This is for
-            the Area mode only: in the others, the route does not go around zones. Take off next to
-            the base mark: the aircraft flies straight from where it takes off. A return in
-            mid-flight (signal lost, low battery) is also straight, and may go over the zone.
-          </p>
-          <p>
-            In centre-point mode, the <strong>N×M grid</strong> replicates the shape in columns ×
-            rows.
-          </p>
         </>
       ),
     },
@@ -322,8 +601,21 @@ export function topicsEn({ onShowDisclaimer, t }) {
           title: 'Split into flights',
           body: (
             <>
+              <p>When the mission does not fit in one battery, choose in card 4 how to cut it.</p>
               <p>
-                <strong>Lines</strong> — cuts the serpentine by maximum area (long lines).
+                <strong>Lines</strong> (the first with this name) — cuts the serpentine by maximum
+                area (long lines).
+              </p>
+              <p>
+                <strong>Lines</strong> (the second) — cuts the route at the end of a line, with the
+                fewest flights that fit the usable time. The lines stay whole: it suits a narrow
+                area. It does not look at the visual range; if a flight does not fit in it, the card
+                and the preflight warn.
+              </p>
+              <p>
+                <strong>Blocks</strong> — only in “Geophysics”, where it is the default: cuts the
+                area into strips across the lines and each strip into flights, by the usable time
+                and the visual range.
               </p>
               <p>
                 <strong>Battery</strong> — blocks sized by the{' '}
@@ -340,6 +632,14 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 flight lines or at the chosen orientation.
               </p>
               <p>
+                <strong>Batteries</strong> — below, the flights of the split, the minimum number of
+                batteries for the area, the hectares per battery and the days.{' '}
+                <strong>Compare splits</strong> plans the area with each one and says how many
+                batteries it takes; <strong>Use</strong> picks it and <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd>{' '}
+                undoes. The days need the sets the team has and those recharged per day, in
+                Settings.
+              </p>
+              <p>
                 <strong>Buffer</strong> (under “Flight lines, trigger and camera”, 0 to 30 %) — with
                 the area split, it is read per block and never on the whole area: each block grows
                 by half the percentage of its side on each side, and two neighbouring blocks fly
@@ -350,7 +650,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <p>
                 <Kbd>Click a cell</Kbd> — disables/enables it · <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> —
                 undoes the last edit of the area, the cells or the bases (add, drag, remove, radius,
-                assign, propose), in order.
+                assign, propose), in order; <Kbd>Ctrl</Kbd>+<Kbd>Y</Kbd> redoes it.
               </p>
             </>
           ),
@@ -366,26 +666,87 @@ export function topicsEn({ onShowDisclaimer, t }) {
               </p>
               <p>
                 <strong>Bases</strong> — “Set base” adds A, B, C... (drag to move; remove it in its
-                detail, in the table of card 5). “Propose bases” covers the blocks no base sees
-                within VLOS range, without touching yours. With terrain it prefers{' '}
-                <strong>flat or high</strong> sites with a clear radio link: the take-off zone must
-                keep at least half its radius, each block needs a clear radio link (Fresnel zone,
-                with the mission’s vegetation) over 95 % of its points, and among the sites that
-                qualify the best radio, the best view, the highest and the flattest win; it also
-                looks at the terrain high points around the blocks. It never picks a low site: a
-                small relative height from a high base is left to the preflight warning. It runs in
-                slices (“Proposing bases… N %”, with “Cancel”). Each base is a <strong>zone</strong>{' '}
-                (100 m in Settings): its blocks’ heights refer to the zone’s lowest elevation, and
-                taking off anywhere in it you fly between 0 and +X m above plan. Flights are
-                numbered by base: A-1, A-2, B-3. To move a block to a base, select it (its marker on
-                the map, or “Assign blocks to this base” in its detail, in the table of card 5) and
-                click the block (its label or its cell); a second click leaves it there, Esc or
-                another click on the marker deselects. With no base selected, a click enables or
-                disables the cell. When the split is redone (angle, size, battery, edited area),
-                each new block inherits the hand-picked base of the old block covering at least half
-                of it, and is disabled if the disabled ones cover two thirds; what does not carry
-                over is reported in cards 5 (Bases and safety) and 4 (Split into flights). If the
-                area is replaced by another (less than half in common), nothing carries over.
+                detail, in the table of card 5).
+              </p>
+              <p>
+                <strong>Propose bases</strong> covers the blocks no base sees within VLOS range,
+                without touching yours. With terrain it prefers <strong>flat or high</strong> sites
+                with a clear radio link: the take-off zone must keep at least half its radius, each
+                block needs a clear radio link (Fresnel zone, with the mission’s vegetation) over 95
+                % of its points, and among the sites that qualify the best radio, the best view, the
+                highest and the flattest win; it also looks at the terrain high points around the
+                blocks. It never picks a low site: a small relative height from a high base is left
+                to the preflight warning. It runs in slices (“Proposing bases… N %”, with “Cancel”).
+              </p>
+              <p>
+                Each base is a <strong>zone</strong> (100 m in Settings): its blocks’ heights refer
+                to the zone’s lowest elevation, and taking off anywhere in it you fly between 0 and
+                +X m above plan. Flights are numbered by base: A-1, A-2, B-3.
+              </p>
+              <p>
+                To move a block to a base, select it (its marker on the map, or “Assign blocks to
+                this base” in its detail, in the table of card 5) and click the block (its label or
+                its cell); a second click leaves it there, Esc or another click on the marker
+                deselects. With no base selected, a click enables or disables the cell.
+              </p>
+              <p>
+                When the split is redone (angle, size, battery, edited area), each new block
+                inherits the hand-picked base of the old block covering at least half of it, and is
+                disabled if the disabled ones cover two thirds; what does not carry over is reported
+                in cards 5 (Bases and safety) and 4 (Split into flights). If the area is replaced by
+                another (less than half in common), nothing carries over.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'transito',
+          title: 'To and from the base',
+          body: (
+            <>
+              <p>
+                The preflight and the time of each flight count the way from the base to the first
+                point of the route and from the last one back to the base. Mark the base where you
+                will really take off.
+              </p>
+              <p>
+                If that way, in a straight line, passes over a <strong>“No overflight”</strong> zone
+                or too close to it, the app goes around it: it adds points at the start and the end
+                of the route in the KMZ. The detour is shown on the map as a dashed line, and counts
+                for the time, the battery and the visual range.
+              </p>
+              <h3>When the export is blocked</h3>
+              <ul>
+                <li>
+                  The base is inside a zone, or closer to it than requested (“Propose bases” does
+                  not look at the zones): move the base or reduce the “Distance to the zone”.
+                </li>
+                <li>
+                  There is no way that keeps the distance to the zones: move the base or reduce that
+                  distance.
+                </li>
+                <li>“Follow terrain” is off: it is what gives the detour its heights.</li>
+              </ul>
+              <h3>What the app does not control</h3>
+              <ul>
+                <li>
+                  <strong>A return in mid-flight</strong> (signal lost, low battery or the return
+                  button) is decided by the aircraft: it goes straight, at the return height, and
+                  may pass over the zone. The same goes for resuming the mission midway.
+                </li>
+                <li>
+                  <strong>Taking off away from the mark.</strong> The aircraft goes straight from
+                  where it takes off. With zones nearby, the preflight says how far from the mark
+                  you can take off.
+                </li>
+                <li>
+                  <strong>Flights with no base marked.</strong> The app does not know which way the
+                  aircraft goes, and warns.
+                </li>
+              </ul>
+              <p>
+                In the Face, Orbit, Corridor and Circular modes there is no detour on this way: the
+                preflight warns. None of this has been flown yet.
               </p>
             </>
           ),
@@ -602,28 +963,38 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 KMZ and KML. KMZ: “All flights (KMZ, ZIP)” (…_voos.zip, all loose), “Flights by base
                 (KMZ, ZIP)” (…_voos-por-base.zip, one folder per base: with several pilots, each
                 takes the folders of their bases) or “One flight (KMZ)”; KML: each block’s polygon,
-                all or by base (above). The header export button is a split button: its main part is
-                the one at the end of card 7, the same button (with bases it downloads the ZIP by
-                base, without bases the one with all flights, and the tooltip says which); the{' '}
-                <strong>arrow</strong> next to it opens “Export area KML” (and, with the area in
-                several flights, “Area polygon (KML)”), in every tab, and the other exports of the
-                open tab, with the panel’s names, tooltips and actions — in the area, with the area
-                split into flights, those of “Export flights” (except “One flight”, which needs the
-                flight to be chosen); in the orbit, the KMZ per level; in the circular mode, the KMZ
-                per block. The field checklist carries, under “Sheets by base”, an A4 sheet per
-                base: coordinates with a QR code that opens the point in the phone’s maps, zone,
+                all or by base (above).
+              </p>
+              <p>
+                The header export button is a split button: its main part is the one at the end of
+                card 7, the same button (with bases it downloads the ZIP by base, without bases the
+                one with all flights, and the tooltip says which); the <strong>arrow</strong> next
+                to it opens “Export area KML” (and, with the area in several flights, “Area polygon
+                (KML)”), in every tab, and the other exports of the open tab, with the panel’s
+                names, tooltips and actions — in the area, with the area split into flights, those
+                of “Export flights” (except “One flight”, which needs the flight to be chosen); in
+                the orbit, the KMZ per level; in the circular mode, the KMZ per block.
+              </p>
+              <p>
+                The <strong>field checklist</strong> carries, under “Sheets by base”, an A4 sheet
+                per base: coordinates with a QR code that opens the point in the phone’s maps, zone,
                 reference elevation, flights with their files, batteries, the critical take-off
                 items and the flight log to fill in by hand; it opens from the base’s card and
                 prints one by one or all at once (“Print the N sheets”, one page per base; a base
                 with many flights, which does not fit on a page even in smaller type, prints on
-                several, numbered in the footer, with the flights table split between rows). The
-                checklist’s flight log takes the times the planner marks, even with the checklist
-                open in another browser tab; keep a single checklist open at a time: two open ones
-                overwrite each other’s other entries. The report carries a sheet per base; “Bases
-                and blocks (KML)” takes the bases, zones and blocks labelled with their flight to
-                Google Earth or a phone. In the report, each base takes one line of the “Flights by
-                base” table, with what every flight shares above it, and the full sheets open from
-                the button below it; the report prints on A4, on white, without the top bar.
+                several, numbered in the footer, with the flights table split between rows).
+              </p>
+              <p>
+                The checklist’s flight log takes the times the planner marks, even with the
+                checklist open in another browser tab; keep a single checklist open at a time: two
+                open ones overwrite each other’s other entries.
+              </p>
+              <p>
+                The <strong>report</strong> carries a sheet per base; “Bases and blocks (KML)” takes
+                the bases, zones and blocks labelled with their flight to Google Earth or a phone.
+                In the report, each base takes one line of the “Flights by base” table, with what
+                every flight shares above it, and the full sheets open from the button below it; the
+                report prints on A4, on white, without the top bar.
               </p>
             </>
           ),
@@ -739,6 +1110,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
             conservative (real overlap ≥ requested).
           </p>
           <p>
+            <strong>Waypoints closer than 2 m</strong> — DJI’s documentation says the aircraft skips
+            a point that close to the previous one, and the preflight blocks the export, in every
+            mode. It happens when photos are asked for very close together, as on a face at 5 m with
+            a high overlap: lower the overlap, or increase the standoff or the radius. Two
+            consecutive inspection points that close are not exported either.
+          </p>
+          <p>
             <strong>LiDAR over terrain</strong> — where the ground rises the swath narrows. The
             preflight blocks when ground is left unscanned and warns below 20% side overlap at the
             worst point; the buttons follow the terrain or tighten the lines. This is not checked in
@@ -754,9 +1132,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
         <p>
           <strong>Settings</strong> (gear in the header), in four sections with an index (aircraft
           and batteries, take-off zone, pilot, file and data) — per aircraft, the VLOS range and the
-          battery types with the usable time per set and how many sets the team has (to flag
-          missions that need more flights); the eye (1.7 m) and controller (1.5 m) heights for the
-          viewsheds; stored in the browser, exported and imported as a file.
+          battery types with the usable time per set, how many sets the team has and how many it
+          recharges per day (to say when the mission needs more flights and more days); the eye (1.7
+          m) and controller (1.5 m) heights for the viewsheds; stored in the browser, exported and
+          imported as a file.
         </p>
       ),
     },
@@ -783,9 +1162,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
           title: 'The application',
           body: (
             <p>
-              Drone mapping mission planner: photogrammetry and LiDAR grids, battery-based block
-              splitting, terrain following, GCP planning and KML/WPML export optimised for DJI Pilot
-              2 (Mavic 3E, Matrice 4T, M300 RTK + P1 and custom profiles).
+              Drone mapping mission planner: photogrammetry and LiDAR grids, magnetic surveys,
+              battery-based block splitting, terrain following, GCP planning and KML/WPML export
+              optimised for DJI Pilot 2 (Mavic 3E, Matrice 4T, Matrice 300 RTK, Matrice 400 and
+              custom profiles).
             </p>
           ),
         },

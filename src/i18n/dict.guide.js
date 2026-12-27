@@ -24,8 +24,8 @@ export default {
   'guide.area': { pt: 'Área', en: 'Area' },
   'guide.area.first': { pt: 'Desenhe ou importe a área', en: 'Draw or import the area' },
   'guide.s1Polygon': {
-    pt: 'clique em cada vértice e feche no primeiro, ou com duplo clique. Esc cancela.',
-    en: 'click each vertex and close on the first one, or with a double-click. Esc cancels.',
+    pt: 'clique em cada vértice e feche no primeiro, ou com duplo clique. As medidas também se escrevem. Esc cancela.',
+    en: 'click each vertex and close on the first one, or with a double-click. The sizes can also be typed. Esc cancels.',
   },
   'guide.s1Rect': {
     pt: 'clique em dois pontos para um lado, puxe para o lado que quer e clique. As medidas também se escrevem.',
@@ -44,8 +44,8 @@ export default {
     en: 'The outline crosses itself: drag the vertices until it no longer does.',
   },
   'guide.area.done': {
-    pt: 'Arraste os vértices para a corrigir.',
-    en: 'Drag the vertices to adjust it.',
+    pt: 'Arraste os vértices para a corrigir. Há sítios a evitar? Desenhe-os com «Zona», na barra sobre o mapa.',
+    en: 'Drag the vertices to adjust it. Places to avoid? Draw them with “Zone”, in the bar over the map.',
   },
 
   /* ---- Relevo ---- */
@@ -349,6 +349,10 @@ export default {
   'guide.areaCircular.todo': {
     pt: 'Clique em cada vértice e feche no primeiro, ou com duplo clique. É a mesma área do modo Área. Esc cancela.',
     en: 'Click each vertex and close on the first one, or with a double-click. It is the same area as in the Area mode. Esc cancels.',
+  },
+  'guide.areaCircular.done': {
+    pt: 'Arraste os vértices para a corrigir.',
+    en: 'Drag the vertices to adjust it.',
   },
   'guide.areaCircular.pick': { pt: 'Desenhar no mapa', en: 'Draw on the map' },
   'guide.terrainCircular.todo': {

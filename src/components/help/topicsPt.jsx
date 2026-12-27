@@ -7,8 +7,7 @@ import { DISCLAIMER_LINK, Kbd, whatChanged } from './shared.jsx'
  */
 
 /**
- * Os tópicos em português, pela ordem do índice. Cada parágrafo é um dos da
- * ajuda de sempre, com o mesmo texto.
+ * Os tópicos em português, pela ordem do índice.
  * @param {{onShowDisclaimer: (() => void)|null, t: (key: string) => string}} o
  * @returns {Topic[]}
  */
@@ -30,10 +29,18 @@ export function topicsPt({ onShowDisclaimer, t }) {
             o que falta até exportar.
           </li>
           <li>
+            Se há obstáculos ou sítios a evitar, marque as <strong>zonas de exclusão</strong>{' '}
+            («Zona», na barra sobre o mapa, ou «Desenhar zona», no cartão 2).
+          </li>
+          <li>
             Confirme o <strong>relevo</strong> (cartão 2: o global descarrega-se sozinho, ou importe
             um MDT; sem relevo não há exportação) e, se quiser, marque a <strong>base</strong>{' '}
             («Marcar base», no cartão 5 ou na barra sobre o mapa, onde se lê «Base»), divida em{' '}
             <strong>blocos</strong> e planeie <strong>GCPs</strong>.
+          </li>
+          <li>
+            Leia o <strong>preflight</strong>, no cabeçalho: os bloqueios impedem a exportação, os
+            avisos dizem o que pode correr mal.
           </li>
           <li>
             <strong>Exporte</strong>: WPML/KMZ (missão completa para o DJI Pilot 2) no botão{' '}
@@ -46,38 +53,68 @@ export function topicsPt({ onShowDisclaimer, t }) {
       id: 'painel',
       title: 'Painel em cartões',
       body: (
-        <p>
-          No modo Área o painel é uma coluna de sete cartões numerados pela ordem do trabalho:{' '}
-          <strong>1 Missão</strong> (nome, projecto, aeronave, sensor, RTK, tipo de levantamento),{' '}
-          <strong>2 Área e relevo</strong>, <strong>3 Parâmetros de voo</strong>,{' '}
-          <strong>4 Divisão em voos</strong>, <strong>5 Bases e segurança</strong>,{' '}
-          <strong>6 Extras</strong> (GCPs e pontos de inspecção) e{' '}
-          <strong>7 Resumo e exportar</strong>. Os cartões abrem e fecham no título, um de cada vez:
-          abrir um fecha o que estava aberto, e carregar no título do que está aberto fecha-o (podem
-          ficar todos fechados); fechado, cada um mostra o essencial numa linha (ex.: «451.96 ha ·
-          relevo global (~30 m)»). À partida está aberto o 2 e, quando a área chega, o 3, a menos
-          que já tenha aberto outro; o cartão que deixar aberto (ou nenhum) fica lembrado neste
-          aparelho. Um cartão fechado abre-se sozinho quando passa a ter o que mostrar — um projecto
-          que não abre ou que foi gravado por uma versão anterior (1); um erro, um aviso ou a
-          pergunta das coordenadas ao importar a área, ou desenhá-la (2); marcar uma base ou
-          escolhê-la no mapa (5); marcar pontos de inspecção (6) — e fecha o que estava aberto, sem
-          mudar o que fica lembrado. O resto de alguns cartões abre numa gaveta ao lado do painel,
-          por cima do mapa (só uma de cada vez; fecha no ✕ ou com <Kbd>Esc</Kbd>), no botão do fim
-          do cartão, que diz o que ela tem: «Mais opções da aeronave» (1, com a aeronave
-          «Personalizada»: o sensor próprio e os enums WPML); «Datum vertical e mais opções» (2: a
-          forma centrada num ponto, a sugestão para o declive e a fonte do relevo); «Linhas de voo,
-          disparo e câmara» (3: espaçamento manual, margem, prolongamento, disparo, gimbal, rumo,
-          dupla grelha, faixa de amarração); «Células e orientação dos blocos» (4, com «Quadrícula»
-          ou «Bateria»); «Pontos de apoio (GCP)» e «Pontos de inspecção» (6). No cartão 5 as bases
-          estão numa tabela (base, voos, zona, cota): a linha de uma base abre o detalhe dela (raio
-          da zona, voos, vista, «Atribuir blocos a esta base» ou, ainda sem blocos, «Mostrar a zona
-          no mapa», retirar); as bacias de visão e as acções de segurança estão no mesmo cartão. Os
-          outros modos usam o mesmo aspecto, também com uma secção aberta de cada vez. Em todos, o
-          «?» ao lado de um campo ou de um título abre a explicação dele por baixo; os avisos, os
-          estados e os valores desta missão estão sempre à vista. Na Geofísica, o cartão 3 começa
-          pelo objectivo e acaba no voo de calibração, com o resto em «Linhas de controlo, margem e
-          tempos».
-        </p>
+        <>
+          <p>
+            Na «Área» e na «Geofísica» o painel é uma coluna de sete cartões numerados pela ordem do
+            trabalho. Alguns têm mais opções numa gaveta ao lado do painel, por cima do mapa, que se
+            abre no botão do fim do cartão.
+          </p>
+          <ul>
+            <li>
+              <strong>1 Missão</strong> — nome, projecto, aeronave, sensor, RTK, tipo de
+              levantamento. Gaveta «Mais opções da aeronave», com a aeronave «Personalizada»: o
+              sensor próprio e os enums WPML.
+            </li>
+            <li>
+              <strong>2 Área e relevo</strong> — importar, rodar e limpar a área, as zonas de
+              exclusão, as coordenadas, as camadas de referência e o relevo. Com um rectângulo ou um
+              quadrado, também as medidas da forma. Gaveta «Datum vertical e mais opções»: a grelha
+              de blocos do rectângulo ou do quadrado, a sugestão para o declive e a fonte do relevo.
+            </li>
+            <li>
+              <strong>3 Parâmetros de voo</strong> — altura, velocidade, sobreposições, orientação
+              das linhas. Gaveta «Linhas de voo, disparo e câmara»: espaçamento manual, margem,
+              prolongamento, disparo, gimbal, rumo, dupla grelha, faixa de amarração. Na
+              «Geofísica», o cartão começa pelo objectivo e acaba no voo de calibração, e a gaveta
+              chama-se «Linhas de controlo, margem e tempos».
+            </li>
+            <li>
+              <strong>4 Divisão em voos</strong> — como a missão se parte por baterias. Gaveta
+              «Células e orientação dos blocos», com «Quadrícula» ou «Bateria»: tem também «Anular»
+              e «Refazer».
+            </li>
+            <li>
+              <strong>5 Bases e segurança</strong> — a tabela das bases (base, voos, zona, cota), as
+              bacias de visão e as acções de segurança. A linha de uma base abre o detalhe dela:
+              raio da zona, voos, vista, «Atribuir blocos a esta base» (ou, ainda sem blocos,
+              «Mostrar a zona no mapa») e retirar.
+            </li>
+            <li>
+              <strong>6 Extras</strong> — «Pontos de apoio (GCP)» e «Pontos de inspecção», cada um
+              no seu botão.
+            </li>
+            <li>
+              <strong>7 Resumo e exportar</strong> — os números da missão e os ficheiros.
+            </li>
+          </ul>
+          <h3>Abrir e fechar</h3>
+          <p>
+            Os cartões abrem e fecham no título, um de cada vez; fechado, cada um mostra o essencial
+            numa linha (ex.: «451.96 ha · relevo global (~30 m)»). À partida está aberto o 2 e,
+            quando a área chega, o 3, a menos que já tenha aberto outro; o que deixar aberto (ou
+            nenhum) fica lembrado neste aparelho. Um cartão fechado abre-se sozinho quando passa a
+            ter o que mostrar — um projecto que não abre ou que foi gravado por uma versão anterior
+            (1); um erro, um aviso ou a pergunta das coordenadas ao importar a área, ou desenhá-la
+            (2); marcar uma base ou escolhê-la no mapa (5); marcar pontos de inspecção (6) —, sem
+            mudar o que fica lembrado. Só há uma gaveta aberta de cada vez; fecha no ✕ ou com{' '}
+            <Kbd>Esc</Kbd>.
+          </p>
+          <p>
+            Os outros modos usam o mesmo aspecto, também com uma secção aberta de cada vez. Em
+            todos, o «?» ao lado de um campo ou de um título abre a explicação dele por baixo; os
+            avisos, os estados e os valores desta missão estão sempre à vista.
+          </p>
+        </>
       ),
     },
     {
@@ -96,6 +133,49 @@ export function topicsPt({ onShowDisclaimer, t }) {
               na barra sobre o mapa, onde se lê «Inspecção»), edite etiqueta/rumo/pitch/foto,
               reordene por arrasto ou «Sugerir ordem», e exporte como missão própria.
             </p>
+          ),
+        },
+        {
+          id: 'tipo-geofisica',
+          title: 'Geofísica',
+          body: (
+            <>
+              <p>
+                <strong>Geofísica</strong> — o levantamento com o magnetómetro MagDrone R3, no
+                Matrice 300 RTK ou no Matrice 400. Usa os cartões da «Área» e escolhe sozinha o
+                sensor e a divisão em «Blocos». «Seguir terreno» é obrigatório: sem ele, a
+                exportação fica bloqueada.
+              </p>
+              <ul>
+                <li>
+                  <strong>Objectivo</strong> (cartão 3) — escolha-o e indique a «Fonte mais
+                  pequena»: a aplicação propõe a altura e o espaçamento, que só o botão «Aplicar
+                  altura e espaçamento» aplica.
+                </li>
+                <li>
+                  <strong>Linhas de controlo</strong> — perpendiculares às do levantamento, para
+                  nivelar os dados. Estão na gaveta «Linhas de controlo, margem e tempos».
+                </li>
+                <li>
+                  <strong>Voo de calibração</strong> — um oito nos rumos das linhas e do controlo.
+                  Marque o centro com «Escolher no mapa», num ponto onde o campo magnético varie
+                  pouco; sem ponto, a missão sai sem ele.
+                </li>
+              </ul>
+              <p>
+                Com bases marcadas, a calibração é um <strong>voo à parte</strong>, o primeiro da
+                lista: descola da base mais próxima da figura e volta a ela. Descole mesmo nessa
+                base, porque as alturas contam do chão de lá. Se a figura não se vê inteira da base,
+                o preflight avisa e propõe <strong>Descolar do ponto de calibração</strong>: leva a
+                aeronave a esse ponto e descola lá. Sem bases, a figura vai à cabeça do primeiro
+                voo. Para os outros dias de campo, «Exportar só o voo de calibração (KMZ)» dá-a
+                sozinha.
+              </p>
+              <p>
+                Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada: faça
+                primeiro um voo de teste curto.
+              </p>
+            </>
           ),
         },
         {
@@ -180,138 +260,335 @@ export function topicsPt({ onShowDisclaimer, t }) {
       ],
     },
     {
-      id: 'desenhar',
-      title: 'Desenhar e editar a área',
+      id: 'desenho',
+      title: 'Desenhar a área e as zonas',
+      children: [
+        {
+          id: 'desenhar',
+          title: 'Desenhar a área',
+          body: (
+            <>
+              <p>
+                As formas estão na barra sobre o mapa: <strong>Polígono</strong>,{' '}
+                <strong>Rectângulo</strong> e <strong>Quadrado</strong>. Uma área também se importa,
+                no cartão 2.
+              </p>
+              <h3>Polígono</h3>
+              <ul>
+                <li>
+                  <Kbd>Clique</Kbd> — põe um vértice.
+                </li>
+                <li>
+                  <Kbd>Clique no primeiro vértice</Kbd> (com 3 ou mais), <Kbd>Duplo clique</Kbd>{' '}
+                  (esquerdo ou direito) ou «Concluir» — fecha o polígono.
+                </li>
+                <li>
+                  <Kbd>Backspace</Kbd> ou <Kbd>Ctrl+Z</Kbd> — tira o último vértice.
+                </li>
+                <li>
+                  <Kbd>Esc</Kbd> — cancela o desenho.
+                </li>
+              </ul>
+              <h3>Rectângulo por um lado</h3>
+              <ol>
+                <li>
+                  Clique em dois pontos para o primeiro lado, a linha de base: ao longo de uma
+                  estrada ou de uma estrutura, por exemplo.
+                </li>
+                <li>
+                  Puxe para o lado que quer e clique: é a profundidade. Também se escreve, com{' '}
+                  <Kbd>Enter</Kbd> no fim; «Outro lado», na barra das medidas, troca o lado.
+                </li>
+              </ol>
+              <p>
+                <Kbd>Backspace</Kbd> volta um passo atrás. Cada lado tem pelo menos 10 m.
+              </p>
+              <h3>Pelo centro</h3>
+              <p>
+                Com a ferramenta «Rectângulo» aberta, <strong>Pelo centro</strong>, no cartão 2,
+                põe-no à volta de um ponto: clique no centro e acerte as medidas no cartão. A
+                escolha vale até fechar a página. O quadrado é sempre pelo centro.
+              </p>
+              <p>
+                Enquanto a área for um rectângulo ou um quadrado, o cartão 2 tem o comprimento, a
+                largura (ou o lado), a orientação e os tamanhos rápidos. A gaveta tem a{' '}
+                <strong>grelha de blocos</strong>, que repete a forma em colunas × filas.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'medidas',
+          title: 'Medidas certas ao desenhar',
+          body: (
+            <>
+              <p>
+                Ao desenhar, junto do cursor lêem-se a distância e o azimute do lado em curso. A
+                barra das medidas, em baixo no mapa, dá o perímetro e a área. Com bases marcadas,
+                vê-se também até onde a aeronave fica à vista de cada uma, e a distância à mais
+                próxima.
+              </p>
+              <ul>
+                <li>
+                  <strong>Escrever a distância</strong> — com um vértice posto, escreva os metros e
+                  aponte a direcção com o rato; <Kbd>Enter</Kbd> põe o vértice.
+                </li>
+                <li>
+                  <strong>Escrever o azimute</strong> — <Kbd>Tab</Kbd> passa da distância ao
+                  azimute, e volta. Os dois campos estão também na barra, com «Pôr vértice», para
+                  quem está sem rato.
+                </li>
+                <li>
+                  <strong>Ângulos de 45°</strong> — com <Kbd>Shift</Kbd> em baixo, ou com o botão da
+                  barra, o lado prende-se a múltiplos de 45° do anterior: assim saem ângulos rectos
+                  e lados paralelos. O primeiro lado conta do norte.
+                </li>
+                <li>
+                  <strong>Por coordenadas…</strong> — escreve o vértice seguinte, ou o primeiro, em
+                  PT-TM06 ou em graus WGS84. Fica aberto, para uma lista.
+                </li>
+                <li>
+                  <Kbd>Backspace</Kbd> apaga primeiro o que escreveu; depois, o último vértice.{' '}
+                  <Kbd>Enter</Kbd> sem nada escrito conclui o desenho.
+                </li>
+              </ul>
+              <p>
+                As mesmas medidas servem as zonas de exclusão, o eixo do corredor e o pé da face.
+                Num círculo, o que se escreve é o raio. A seta da barra recolhe-a e fica só a
+                distância e o azimute; o que se escreve continua a valer.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'prender',
+          title: 'Prender, camadas de referência e régua',
+          body: (
+            <>
+              <h3>Prender a vértices</h3>
+              <p>
+                Junto de um vértice ou de um lado que já existe, o cursor prende-se a ele (anel a
+                âmbar), a desenhar e a arrastar um vértice. <Kbd>Alt</Kbd> solta-o enquanto estiver
+                em baixo; «Prender a vértices», na barra das medidas, desliga-o no desenho. O que se
+                escreve e os ângulos de 45° mandam mais.
+              </p>
+              <h3>Camadas de referência</h3>
+              <p>
+                No cartão 2, mostram no mapa um ficheiro só para ver e prender o cursor: um
+                cadastro, caminhos, as linhas de um voo anterior (KML, KMZ, GeoJSON ou shapefile
+                .zip). Podem ser várias, e escondem-se na legenda ou no cartão; escondidas não
+                prendem. Não entram na área, nas zonas, no plano nem nas exportações, e não se
+                gravam no projecto: ao recarregar a página, carregue-as outra vez.
+              </p>
+              <h3>Régua</h3>
+              <p>
+                Na barra sobre o mapa: dois cliques dão a distância e o azimute, sem mexer no
+                projecto. <Kbd>Esc</Kbd> limpa a medida e, sem medida, sai da régua.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'editar',
+          title: 'Editar, mover e rodar a área',
+          body: (
+            <>
+              <h3>Vértices</h3>
+              <ul>
+                <li>
+                  <Kbd>Arrastar um vértice</Kbd> — move-o; <Kbd>arrastar um ponto intermédio</Kbd> —
+                  insere um vértice novo; <Kbd>clique direito num vértice</Kbd> — remove-o (ficam
+                  sempre pelo menos 3).
+                </li>
+                <li>
+                  <Kbd>Clique num vértice</Kbd> — selecciona-o (a âmbar). As <Kbd>setas</Kbd>{' '}
+                  movem-no 1 m, com <Kbd>Shift</Kbd> 10 m; <Kbd>Delete</Kbd> remove-o;{' '}
+                  <Kbd>Esc</Kbd> larga-o.
+                </li>
+                <li>
+                  A <strong>caixa do vértice</strong>, em baixo no mapa, tem as coordenadas dele, em
+                  PT-TM06 ou em graus WGS84, e o comprimento e o azimute do lado que lá chega.
+                  Escreva e prima <Kbd>Enter</Kbd> ou <strong>Aplicar</strong>: só este vértice se
+                  move. <Kbd>Enter</Kbd> num vértice seleccionado leva aos campos.
+                </li>
+                <li>
+                  <strong>Copiar coordenadas</strong> (na caixa e no cartão 2) — a lista dos
+                  vértices, para colar numa folha de cálculo.
+                </li>
+                <li>
+                  Vértices vermelhos com aviso = o contorno cruza-se; corrija-o antes de exportar.
+                </li>
+              </ul>
+              <h3>A área inteira</h3>
+              <ul>
+                <li>
+                  <Kbd>Arrastar a pega do centro</Kbd> — move a área com as zonas de dentro;{' '}
+                  <Kbd>arrastar a pega de cima</Kbd> — roda-a. Com o foco numa delas, as{' '}
+                  <Kbd>setas</Kbd> movem 1 m ou rodam 1° (com <Kbd>Shift</Kbd>, 10).
+                </li>
+                <li>
+                  <strong>Rodar</strong> (cartão 2) — recebe o ângulo escrito, positivo no sentido
+                  dos ponteiros do relógio.
+                </li>
+                <li>
+                  As bases, o ponto de calibração e as zonas de fora da área ficam no sítio, e o
+                  azimute das linhas de voo não muda.
+                </li>
+                <li>
+                  <strong>Alinhar com um lado</strong> (cartão 3, ou um <Kbd>clique num lado</Kbd>{' '}
+                  no mapa) — põe as linhas de voo paralelas ou perpendiculares a esse lado.
+                </li>
+              </ul>
+              <h3>Desfazer e refazer</h3>
+              <p>
+                <Kbd>Ctrl+Z</Kbd> desfaz a última edição da área, das zonas, das células ou das
+                bases; <Kbd>Ctrl+Y</Kbd> ou <Kbd>Ctrl+Shift+Z</Kbd> refá-la, enquanto não editar
+                mais nada. «Anular» e «Refazer» estão também na gaveta do cartão 4. Os parâmetros de
+                voo escritos nos campos não entram.
+              </p>
+              <p>
+                Se há <strong>voos marcados feitos</strong> e a mudança da área os põe por voar, a
+                aplicação diz quantos são e pergunta antes de continuar.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'zonas',
+          title: 'Zonas de exclusão',
+          body: (
+            <>
+              <p>
+                Com a área feita, <strong>Desenhar zona</strong> (cartão 2) ou <strong>Zona</strong>{' '}
+                (barra sobre o mapa) abre um buraco nela, ou marca um obstáculo fora dela. Cada zona
+                tem um número no mapa (Z1, Z2, …) e, no cartão, o seu tipo:
+              </p>
+              <ul>
+                <li>
+                  <strong>Não levantar</strong> — as linhas partem-se, mas a aeronave pode passar
+                  por cima.
+                </li>
+                <li>
+                  <strong>Não sobrevoar</strong> — a rota fica fora dela, à «Distância à zona» (10 m
+                  por omissão). Use-a para um obstáculo.
+                </li>
+              </ul>
+              <h3>Desenhar</h3>
+              <ul>
+                <li>
+                  <strong>Polígono</strong> — os gestos do desenho da área. Nasce «Não levantar».
+                </li>
+                <li>
+                  <strong>Círculo</strong> — clique no centro e à distância do raio, ou escreva o
+                  raio. Nasce «Não sobrevoar».
+                </li>
+                <li>
+                  <strong>Faixa</strong> — clique ao longo de uma linha eléctrica ou de uma estrada,
+                  com a largura escrita. Nasce «Não sobrevoar».
+                </li>
+              </ul>
+              <p>
+                As zonas, também as importadas, editam-se como a área; o caixote do lixo do cartão
+                apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona não toca noutra: um vértice encostado
+                a outra zona, ou por dentro ao contorno, recua meio metro.
+              </p>
+              <h3>Fora da área</h3>
+              <p>
+                Uma casa entre a base e o bloco, ou uma linha eléctrica que atravessa a área,
+                desenha-se onde está. Fora da área, ou a atravessar o contorno, a zona fica inteira
+                e é sempre «Não sobrevoar»; o cartão diz a que distância está, e no mapa o contorno
+                é tracejado. Desenhe a linha eléctrica até onde ela existe: a rota pode dar a volta
+                à ponta da zona.
+              </p>
+              <p>
+                Estas zonas não se movem nem rodam com a área, e ficam quando desenha outra. «Limpar
+                área» apaga-as. Uma zona «Não sobrevoar» que deixe de caber na área passa para as de
+                fora.
+              </p>
+              <h3>Importar</h3>
+              <p>
+                <strong>Importar zonas</strong> (cartão 2) acrescenta os polígonos de um ficheiro à
+                área que já existe. Entram «Não levantar»; para a rota não passar por cima, ligue{' '}
+                <strong>Marcar como não sobrevoar</strong> antes de as acrescentar: só assim entram
+                também as de fora da área, e inteiras as que saem dela. O aviso no mapa conta as
+                cortadas, as de fora e as recusadas. Linhas e pontos não dão zona: desenhe uma
+                faixa.
+              </p>
+              <h3>O que a rota faz</h3>
+              <p>
+                Com <strong>Seguir terreno</strong> ligado, as ligações entre linhas e a ida e a
+                volta da base contornam uma zona «Não sobrevoar», dentro ou fora da área. Nos modos
+                Face, Órbita, Corredor e Circular a rota não contorna zonas: se cruzar uma, a
+                exportação fica bloqueada. Um regresso a meio do voo vai a direito e pode passar por
+                cima.
+              </p>
+            </>
+          ),
+        },
+      ],
+    },
+    {
+      id: 'teclas',
+      title: 'Teclas e gestos',
       body: (
         <>
-          <h3>Desenho do polígono</h3>
+          <h3>A desenhar</h3>
           <ul>
             <li>
-              <Kbd>Clique</Kbd> — adiciona um vértice.
+              <Kbd>0–9</Kbd> — a distância do lado em metros (num círculo, o raio; num rectângulo já
+              com o primeiro lado, a profundidade).
             </li>
             <li>
-              <Kbd>Backspace</Kbd> ou <Kbd>Ctrl+Z</Kbd> — remove o último vértice (também no pé da
-              face e no eixo do corredor).
+              <Kbd>Tab</Kbd> — passa da distância ao azimute, e volta.
             </li>
             <li>
-              <Kbd>Clique no primeiro vértice</Kbd> (com 3 ou mais) ou <Kbd>Duplo clique</Kbd>{' '}
-              (esquerdo ou direito) — fecha o polígono.
+              <Kbd>Enter</Kbd> — põe o vértice; sem nada escrito, conclui.
+            </li>
+            <li>
+              <Kbd>Shift</Kbd> — prende a ângulos de 45°; <Kbd>Alt</Kbd> — solta o cursor dos
+              vértices e lados.
+            </li>
+            <li>
+              <Kbd>Backspace</Kbd> — apaga o que escreveu; depois, o último vértice.{' '}
+              <Kbd>Ctrl+Z</Kbd> também tira o último vértice.
             </li>
             <li>
               <Kbd>Esc</Kbd> — cancela o desenho.
             </li>
           </ul>
-          <h3>Medidas certas</h3>
+          <h3>Com um vértice seleccionado</h3>
           <ul>
             <li>
-              <strong>Por coordenadas…</strong> (barra em baixo no mapa) — escreve o vértice
-              seguinte, ou o primeiro, em PT-TM06 ou em graus. Fica aberto, para uma lista.
+              <Kbd>Setas</Kbd> — movem-no 1 m; com <Kbd>Shift</Kbd>, 10 m.
             </li>
             <li>
-              <strong>Prender a vértices</strong> — junto de um vértice ou de um lado que já existe,
-              o cursor prende-se a ele (anel a âmbar). <Kbd>Alt</Kbd> solta-o, também ao arrastar um
-              vértice; o botão na barra desliga-o no desenho. O que se escreve e os ângulos de 45°
-              mandam mais.
+              <Kbd>Delete</Kbd> ou <Kbd>clique direito</Kbd> — remove-o.
             </li>
             <li>
-              <strong>Camadas de referência</strong> (cartão 2) — mostram um cadastro, caminhos ou
-              as linhas de um voo anterior (KML, KMZ, GeoJSON ou shapefile .zip), só para ver e
-              prender o cursor. Escondem-se na legenda. Não entram no plano nem nas exportações, e
-              não se gravam: ao recarregar a página, carregue-as outra vez.
-            </li>
-            <li>
-              <strong>Régua</strong> (barra do mapa) — dois cliques dão a distância e o azimute, sem
-              mexer no projecto. <Kbd>Esc</Kbd> limpa a medida.
+              <Kbd>Enter</Kbd> — leva às coordenadas dele; <Kbd>Esc</Kbd> — larga-o.
             </li>
           </ul>
-          <h3>Edição da área</h3>
+          <h3>Com o foco numa pega da área</h3>
           <ul>
             <li>
-              <Kbd>Arrastar vértice</Kbd> — move-o; <Kbd>arrastar ponto intermédio</Kbd> — insere um
-              vértice novo.
+              <Kbd>Setas</Kbd> — movem a área 1 m ou rodam-na 1°; com <Kbd>Shift</Kbd>, 10.
             </li>
-            <li>
-              <Kbd>Clique direito num vértice</Kbd> — remove-o (mínimo 3).
-            </li>
-            <li>
-              <Kbd>Clique num vértice</Kbd> — selecciona-o (a âmbar). As <Kbd>setas</Kbd> movem-no 1
-              m, com <Kbd>Shift</Kbd> 10 m; <Kbd>Delete</Kbd> remove-o; <Kbd>Esc</Kbd> larga-o.
-            </li>
-            <li>
-              A <strong>caixa do vértice</strong>, em baixo no mapa, tem as coordenadas dele, em
-              PT-TM06 ou em graus WGS84, e o comprimento e o azimute do lado que lá chega. Escreva e
-              prima <Kbd>Enter</Kbd> ou <strong>Aplicar</strong>: só este vértice se move.{' '}
-              <Kbd>Enter</Kbd> num vértice seleccionado leva aos campos.
-            </li>
-            <li>
-              <strong>Copiar coordenadas</strong> (na caixa e no cartão 2) — a lista dos vértices,
-              para colar numa folha de cálculo.
-            </li>
-            <li>
-              <Kbd>Arrastar a pega do centro</Kbd> — move a área inteira, com as zonas;{' '}
-              <Kbd>arrastar a pega de cima</Kbd> — roda-a. Com o foco numa delas, as{' '}
-              <Kbd>setas</Kbd> movem 1 m ou rodam 1° (com <Kbd>Shift</Kbd>, 10). «Rodar», no cartão
-              2, recebe o ângulo escrito. As bases ficam no sítio, e o azimute das faixas não muda.
-            </li>
-            <li>
-              <Kbd>Clique num lado</Kbd> — escolhe-o, para pôr as linhas de voo paralelas ou
-              perpendiculares a ele. Também em «Alinhar com um lado», no cartão 3.
-            </li>
-            <li>
-              <Kbd>Ctrl+Z</Kbd> — desfaz a última edição da área, das zonas, das células ou das
-              bases; <Kbd>Ctrl+Y</Kbd> ou <Kbd>Ctrl+Shift+Z</Kbd> — refá-la, enquanto não editar
-              mais nada. Os parâmetros de voo escritos nos campos não entram.
-            </li>
-            <li>Vértices vermelhos com aviso = auto-intersecção; corrija antes de exportar.</li>
           </ul>
-          <h3>Zonas de exclusão</h3>
-          <p>
-            Com a área feita, <strong>Desenhar zona</strong> (cartão 2) ou <strong>Zona</strong>{' '}
-            (barra do mapa) abre um buraco nela, ou marca um obstáculo fora dela.
-          </p>
+          <h3>Em qualquer altura</h3>
           <ul>
             <li>
-              <strong>Polígono</strong> — os gestos do desenho da área. Nasce «Não levantar»: a
-              aeronave pode passar por cima.
+              <Kbd>Ctrl+Z</Kbd> — desfaz a última edição; <Kbd>Ctrl+Y</Kbd> ou{' '}
+              <Kbd>Ctrl+Shift+Z</Kbd> — refá-la. Dentro de um campo de texto, são do campo.
             </li>
             <li>
-              <strong>Círculo</strong> — clique no centro e à distância do raio, ou escreva o raio.
-              Nasce «Não sobrevoar».
+              <Kbd>Clique numa célula</Kbd> (divisão «Bateria» ou «Quadrícula») — desliga-a ou volta
+              a ligá-la.
             </li>
             <li>
-              <strong>Faixa</strong> — clique ao longo de uma linha eléctrica ou de uma estrada, com
-              a largura escrita. Nasce «Não sobrevoar».
+              <Kbd>Esc</Kbd> — larga o que está escolhido no mapa, ou fecha a gaveta ou a janela
+              aberta.
             </li>
           </ul>
-          <p>
-            As zonas, também as importadas, editam-se como a área; o caixote do lixo do cartão
-            apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona não toca noutra: um vértice encostado a
-            outra zona, ou por dentro ao contorno, recua meio metro.
-          </p>
-          <p>
-            Uma casa entre a base e o bloco, ou uma linha eléctrica que atravessa a área, desenha-se
-            onde está. <strong>Fora da área</strong>, ou a atravessar o contorno, a zona fica
-            inteira e é sempre «Não sobrevoar»; o cartão diz a que distância está. Desenhe a linha
-            eléctrica até onde ela existe: a rota pode dar a volta à ponta da zona. Estas zonas não
-            se movem com a área e ficam quando desenha outra; «Limpar área» apaga-as.
-          </p>
-          <p>
-            <strong>Importar zonas</strong> (cartão 2) acrescenta os polígonos de um ficheiro à área
-            que já existe. Entram «Não levantar»; para a rota não passar por cima, ligue{' '}
-            <strong>Marcar como não sobrevoar</strong> antes de as acrescentar: só assim entram
-            também as de fora da área, e inteiras as que saem dela. O aviso no mapa conta as
-            cortadas, as de fora e as recusadas. Linhas e pontos não dão zona: desenhe uma faixa.
-          </p>
-          <p>
-            Com <strong>Seguir terreno</strong> ligado, as ligações entre linhas e o trânsito de e
-            para a base contornam uma zona «Não sobrevoar», dentro ou fora da área. Isto é só no
-            modo Área: nos outros, a rota não contorna zonas. Descole junto da marca da base: a
-            aeronave vai a direito de onde descola. Um regresso a meio do voo (sinal perdido,
-            bateria baixa) também é a direito, e pode passar por cima da zona.
-          </p>
-          <p>
-            No modo ponto central, a <strong>grelha N×M</strong> replica a forma em colunas × filas.
-          </p>
         </>
       ),
     },
@@ -324,8 +601,19 @@ export function topicsPt({ onShowDisclaimer, t }) {
           title: 'Divisão em voos',
           body: (
             <>
+              <p>Quando a missão não cabe numa bateria, escolha no cartão 4 como a partir.</p>
               <p>
                 <strong>Faixas</strong> — corta a serpentina por área máxima (faixas longas).
+              </p>
+              <p>
+                <strong>Linhas</strong> — corta a rota no fim de uma linha, com o menor número de
+                voos que cabem no tempo útil. As linhas ficam inteiras: serve uma área estreita. Não
+                olha ao alcance visual; se um voo não couber nele, o cartão e o preflight avisam.
+              </p>
+              <p>
+                <strong>Blocos</strong> — só na «Geofísica», onde vem escolhida: corta a área em
+                faixas na perpendicular às linhas e cada faixa em voos, pelo tempo útil e pelo
+                alcance visual.
               </p>
               <p>
                 <strong>Bateria</strong> — blocos dimensionados pelo{' '}
@@ -359,7 +647,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <Kbd>Clique numa célula</Kbd> — desactiva/reactiva · <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> —
                 anula a última edição, da área, das células ou das bases (marcar, arrastar, retirar,
-                raio, atribuir, propor), pela ordem.
+                raio, atribuir, propor), pela ordem; <Kbd>Ctrl</Kbd>+<Kbd>Y</Kbd> refá-la.
               </p>
             </>
           ),
@@ -375,26 +663,87 @@ export function topicsPt({ onShowDisclaimer, t }) {
               </p>
               <p>
                 <strong>Bases</strong> — «Marcar base» acrescenta A, B, C... (arraste para mover;
-                retire-a no detalhe dela, na tabela do cartão 5). «Propor bases» cobre os blocos que
-                nenhuma base vê dentro da distância VLOS, sem mexer nas suas. Com relevo, prefere
-                sítios <strong>planos ou altos</strong> com o rádio livre: a zona de descolagem não
-                pode ficar reduzida a menos de metade, cada bloco tem de ter o rádio livre (zona de
+                retire-a no detalhe dela, na tabela do cartão 5).
+              </p>
+              <p>
+                <strong>Propor bases</strong> cobre os blocos que nenhuma base vê dentro da
+                distância VLOS, sem mexer nas suas. Com relevo, prefere sítios{' '}
+                <strong>planos ou altos</strong> com o rádio livre: a zona de descolagem não pode
+                ficar reduzida a menos de metade, cada bloco tem de ter o rádio livre (zona de
                 Fresnel, com a vegetação da missão) em 95 % dos pontos, e entre os que servem ganha
                 o melhor rádio, a melhor vista, o mais alto e o mais plano; procura também nos altos
                 do relevo à volta dos blocos. Nunca escolhe um sítio baixo: uma altura relativa
                 pequena a partir de uma base alta fica para o aviso do preflight. Corre em fatias
-                («A propor bases… N %», com «Cancelar»). Cada base é uma <strong>zona</strong> (100
-                m na Configuração): as alturas dos seus blocos referem-se à cota mais baixa da zona,
-                e descolando em qualquer ponto dela voa-se entre 0 e +X m acima do planeado. Voos
-                numerados por base: A-1, A-2, B-3. Para passar um bloco a uma base, seleccione-a (o
-                marcador no mapa, ou «Atribuir blocos a esta base» no detalhe dela, na tabela do
-                cartão 5) e clique no bloco (o rótulo ou a célula); um segundo clique deixa-o lá,
-                Esc ou um novo clique no marcador desselecciona. Sem base seleccionada, o clique
-                activa ou desactiva a célula. Refeita a divisão (ângulo, lado, bateria, área
-                editada), cada bloco novo herda a base escolhida à mão do bloco antigo que cobre
-                pelo menos metade dele, e fica desactivado se os desactivados cobrirem dois terços;
-                o que não passa é dito nos cartões 5 (Bases e segurança) e 4 (Divisão em voos). Com
-                a área substituída por outra (menos de metade em comum) nada passa.
+                («A propor bases… N %», com «Cancelar»).
+              </p>
+              <p>
+                Cada base é uma <strong>zona</strong> (100 m na Configuração): as alturas dos seus
+                blocos referem-se à cota mais baixa da zona, e descolando em qualquer ponto dela
+                voa-se entre 0 e +X m acima do planeado. Voos numerados por base: A-1, A-2, B-3.
+              </p>
+              <p>
+                Para passar um bloco a uma base, seleccione-a (o marcador no mapa, ou «Atribuir
+                blocos a esta base» no detalhe dela, na tabela do cartão 5) e clique no bloco (o
+                rótulo ou a célula); um segundo clique deixa-o lá, Esc ou um novo clique no marcador
+                desselecciona. Sem base seleccionada, o clique activa ou desactiva a célula.
+              </p>
+              <p>
+                Refeita a divisão (ângulo, lado, bateria, área editada), cada bloco novo herda a
+                base escolhida à mão do bloco antigo que cobre pelo menos metade dele, e fica
+                desactivado se os desactivados cobrirem dois terços; o que não passa é dito nos
+                cartões 5 (Bases e segurança) e 4 (Divisão em voos). Com a área substituída por
+                outra (menos de metade em comum) nada passa.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'transito',
+          title: 'Ida e volta da base',
+          body: (
+            <>
+              <p>
+                O preflight e o tempo de cada voo contam com o caminho da base ao primeiro ponto da
+                rota e do último de volta à base. Marque a base onde vai mesmo descolar.
+              </p>
+              <p>
+                Se esse caminho, a direito, passar por uma zona <strong>«Não sobrevoar»</strong> ou
+                perto de mais dela, a aplicação contorna-a: põe pontos a mais no início e no fim da
+                rota do KMZ. O contorno vê-se no mapa, a tracejado, e conta no tempo, na bateria e
+                no alcance visual.
+              </p>
+              <h3>Quando a exportação fica bloqueada</h3>
+              <ul>
+                <li>
+                  A base está dentro de uma zona, ou a menos da distância pedida («Propor bases» não
+                  olha para as zonas): mude a base ou reduza a «Distância à zona».
+                </li>
+                <li>
+                  Não há caminho que respeite a distância às zonas: mude a base ou reduza essa
+                  distância.
+                </li>
+                <li>«Seguir terreno» está desligado: é ele que dá as alturas do contorno.</li>
+              </ul>
+              <h3>O que a aplicação não controla</h3>
+              <ul>
+                <li>
+                  <strong>Um regresso a meio do voo</strong> (sinal perdido, bateria baixa ou o
+                  botão de regresso) é a aeronave que o decide: vai a direito, à altura de regresso,
+                  e pode passar por cima da zona. O mesmo ao retomar a missão a meio.
+                </li>
+                <li>
+                  <strong>Descolar longe da marca.</strong> A aeronave vai a direito de onde
+                  descola. Com zonas por perto, o preflight diz até que distância da marca pode
+                  descolar.
+                </li>
+                <li>
+                  <strong>Voos sem base marcada.</strong> A aplicação não sabe por onde a aeronave
+                  vai, e avisa.
+                </li>
+              </ul>
+              <p>
+                Nos modos Face, Órbita, Corredor e Circular este caminho não se contorna: o
+                preflight avisa. Nada disto foi ainda voado.
               </p>
             </>
           ),
@@ -608,28 +957,37 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 KMZ e KML. KMZ: «Todos os voos (KMZ, ZIP)» (…_voos.zip, todos soltos), «Voos por
                 base (KMZ, ZIP)» (…_voos-por-base.zip, uma pasta por base: com vários pilotos, cada
                 um leva as pastas das suas bases) ou «Um voo (KMZ)»; KML: o polígono de cada bloco,
-                todos ou por base (acima). O botão de exportar do cabeçalho é partido: a parte
-                principal é a do fim do cartão 7, o mesmo botão (com bases descarrega o ZIP por
-                base, sem bases o de todos, e a dica diz qual); a <strong>seta</strong> ao lado abre
-                «Exportar KML da área» (e, com a área em vários voos, «Polígono da área (KML)»), em
-                todos os separadores, e as outras exportações do separador aberto, com os nomes, as
-                dicas e as acções do painel — na área, com a área em vários voos, as de «Exportar
-                voos» (menos «Um voo», que pede a escolha do voo); na órbita, o KMZ por nível; no
-                circular, o KMZ por bloco. A checklist de campo traz, em «Fichas por base», a folha
-                A4 de cada base: coordenadas com um código QR que abre o ponto nos mapas do
-                telemóvel, zona, cota, voos com os ficheiros, baterias, os críticos da descolagem e
-                o registo do voo para preencher à mão; abre-se no cartão da base e imprime-se uma a
-                uma ou todas («Imprimir as N fichas», uma página por base; uma base com muitos voos,
-                que não cabe numa página nem com a letra reduzida, sai em várias, numeradas no
-                rodapé, com a tabela dos voos partida entre linhas). O registo de voos da checklist
-                recebe as horas que o planeador marca, mesmo com a checklist aberta noutro separador
-                do browser; tenha uma só checklist aberta de cada vez: duas abertas gravam por cima
-                uma da outra o resto do que se escreve. O relatório traz a ficha de cada base;
-                «Bases e blocos (KML)» leva as bases, as zonas e os blocos com o rótulo do voo para
-                o Google Earth ou o telemóvel. No relatório, cada base fica numa linha da tabela
-                «Voos por base», com o que é comum a todos os voos por cima, e as fichas inteiras
-                abrem-se no botão por baixo dela; o relatório imprime-se em A4, em branco, sem a
-                barra de cima.
+                todos ou por base (acima).
+              </p>
+              <p>
+                O botão de exportar do cabeçalho é partido: a parte principal é a do fim do cartão
+                7, o mesmo botão (com bases descarrega o ZIP por base, sem bases o de todos, e a
+                dica diz qual); a <strong>seta</strong> ao lado abre «Exportar KML da área» (e, com
+                a área em vários voos, «Polígono da área (KML)»), em todos os separadores, e as
+                outras exportações do separador aberto, com os nomes, as dicas e as acções do painel
+                — na área, com a área em vários voos, as de «Exportar voos» (menos «Um voo», que
+                pede a escolha do voo); na órbita, o KMZ por nível; no circular, o KMZ por bloco.
+              </p>
+              <p>
+                A <strong>checklist de campo</strong> traz, em «Fichas por base», a folha A4 de cada
+                base: coordenadas com um código QR que abre o ponto nos mapas do telemóvel, zona,
+                cota, voos com os ficheiros, baterias, os críticos da descolagem e o registo do voo
+                para preencher à mão; abre-se no cartão da base e imprime-se uma a uma ou todas
+                («Imprimir as N fichas», uma página por base; uma base com muitos voos, que não cabe
+                numa página nem com a letra reduzida, sai em várias, numeradas no rodapé, com a
+                tabela dos voos partida entre linhas).
+              </p>
+              <p>
+                O registo de voos da checklist recebe as horas que o planeador marca, mesmo com a
+                checklist aberta noutro separador do browser; tenha uma só checklist aberta de cada
+                vez: duas abertas gravam por cima uma da outra o resto do que se escreve.
+              </p>
+              <p>
+                O <strong>relatório</strong> traz a ficha de cada base; «Bases e blocos (KML)» leva
+                as bases, as zonas e os blocos com o rótulo do voo para o Google Earth ou o
+                telemóvel. No relatório, cada base fica numa linha da tabela «Voos por base», com o
+                que é comum a todos os voos por cima, e as fichas inteiras abrem-se no botão por
+                baixo dela; o relatório imprime-se em A4, em branco, sem a barra de cima.
               </p>
             </>
           ),
@@ -745,6 +1103,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
             a nadir, de propósito — o erro é conservador (sobreposição real ≥ pedida).
           </p>
           <p>
+            <strong>Waypoints a menos de 2 m</strong> — a documentação da DJI diz que a aeronave
+            salta um ponto tão perto do anterior, e o preflight bloqueia a exportação, em todos os
+            modos. Acontece quando se pedem fotografias muito juntas, como numa face a 5 m com muita
+            sobreposição: baixe a sobreposição, ou aumente o afastamento ou o raio. Dois pontos de
+            inspecção seguidos tão perto também não se exportam.
+          </p>
+          <p>
             <strong>LiDAR sobre o relevo</strong> — onde o terreno sobe a faixa estreita. O
             preflight bloqueia quando fica chão por varrer e avisa abaixo de 20 % de sobreposição
             lateral no pior ponto; os botões seguem o terreno ou apertam as linhas. No corredor isto
@@ -791,9 +1156,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
           body: (
             <p>
               Planeador de missões de mapeamento com drones: grelhas fotogramétricas e LiDAR,
-              divisão em blocos por bateria, seguimento de terreno, planeamento de GCPs e exportação
-              KML/WPML optimizada para o DJI Pilot 2 (Mavic 3E, Matrice 4T, M300 RTK + P1 e perfis
-              personalizados).
+              levantamentos magnéticos, divisão em blocos por bateria, seguimento de terreno,
+              planeamento de GCPs e exportação KML/WPML optimizada para o DJI Pilot 2 (Mavic 3E,
+              Matrice 4T, Matrice 300 RTK, Matrice 400 e perfis personalizados).
             </p>
           ),
         },
