@@ -10,6 +10,7 @@ import { terrainCoversBox } from '../useTerrain.js'
  * @property {any} hw useHardware
  * @property {{bases?: any[]}} basesState useBasesState
  * @property {{terrain: any, terrainFollow: any}} terrainStore useTerrainStore
+ * @property {any} [safety] as acções de segurança (src/mission/safety.js)
  * @property {(terrain: any, box: number[]|null) => boolean} [covers] o relevo cobre a área
  */
 
@@ -28,7 +29,8 @@ export function useAutoSlack(
   cellsInput,
   { on, ring, ringBbox, options, vlosM, flightInputs },
 ) {
-  const { hw, basesState, terrainStore, covers = terrainCoversBox } = flightInputs ?? {}
+  const { hw, basesState, terrainStore, safety = null } = flightInputs ?? {}
+  const covers = flightInputs?.covers ?? terrainCoversBox
   const active = Boolean(on && flightInputs)
   const { plan, calibration, repeats, lineSurvey, reciprocal, overheadS } = options
   const altitudeM = options.export.altitude
@@ -63,6 +65,7 @@ export function useAutoSlack(
       blockBase: null,
       terrain,
       terrainFollow: { enabled: following, tolerance },
+      safety,
     })
   }, [
     active,
@@ -84,5 +87,6 @@ export function useAutoSlack(
     terrain,
     following,
     tolerance,
+    safety,
   ])
 }

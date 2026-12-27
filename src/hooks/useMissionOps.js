@@ -60,12 +60,13 @@ export function useMissionOps({
   // vértice mais afastado da rota — a régua dos blocos; a distância à
   // fronteira da área dava 0 com a base dentro e o VLOS não era verificado
   const routeOpsFor = useCallback(
-    (base, waypoints, v) => {
+    (base, waypoints, v, transit = null) => {
       if (!base || !Array.isArray(waypoints) || waypoints.length === 0) return null
       const z = zones[base.id]
       const zone =
         z && !z.error ? z : { point: base.point, radiusM: base.radiusM ?? equipment.zoneRadiusM }
-      const transitM = blockWorstTransitM(zone, waypoints[0], waypoints[waypoints.length - 1])
+      const transitM =
+        transit?.transitM ?? blockWorstTransitM(zone, waypoints[0], waypoints[waypoints.length - 1])
       return {
         transitM,
         transitS: v > 0 ? transitM / v : 0,
@@ -79,7 +80,13 @@ export function useMissionOps({
       perBlockBases || !planOk
         ? null
         : // a rota que se exporta, com o contorno das zonas (#264)
-          routeOpsFor(refBase, terrainResult?.waypoints ?? planOk.waypoints, speed),
+          // e do trânsito (#279)
+          routeOpsFor(
+            refBase,
+            terrainResult?.waypoints ?? planOk.waypoints,
+            speed,
+            terrainResult?.transit,
+          ),
     [perBlockBases, routeOpsFor, refBase, planOk, terrainResult, speed],
   )
   // Corredor partido em voos: cada voo com a base mais próxima do seu troço

@@ -180,7 +180,9 @@ export function contextoDaArea(c, r) {
     const rotulo = `voo ${b.id}/${lista.length}`
     if (!(voado.waypoints?.length >= 2)) return semRota.push(rotulo)
     const voo = criarVoo(voado.waypoints, rotulo, c.a, r.speed)
-    voos.push({ ...voo, b, refElev: voado.refElev })
+    // os pontos do trânsito à volta de uma zona, e de onde se descola (#279)
+    const transito = r.transits?.[i] ?? null
+    voos.push({ ...voo, b, refElev: voado.refElev, transit: voado.transit ?? null, transito })
   })
   const ctx = {
     c,

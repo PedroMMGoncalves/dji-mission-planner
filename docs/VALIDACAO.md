@@ -358,7 +358,8 @@ missão está por confirmar.
 (18 combinações de forma, rumo e divisão) nenhum troço da rota cruza a
 zona e a rota fica à distância pedida; no E2E, o KMZ exportado não tem
 nenhum troço sobre a zona. Não foram voadas: está por confirmar que a
-aeronave segue o contorno sem parar e com que raio corta os seus cantos.
+aeronave segue o contorno sem parar e com que raio corta os seus cantos. O trânsito
+entre a base e a rota (#279) está no mesmo caso: verificado na geometria e no KMZ, por voar.
 A distância é à rota planeada, não à trajectória voada.
 
 **Voo de calibração.** A geometria (oito lados, dois em cada rumo das linhas e do controlo,

@@ -10,7 +10,14 @@
  */
 import { calibrationFor } from '../magnetometer.js'
 import { areaReference } from '../reference.js'
-import { blockCells, blockLayoutKey, blockReferences, layoutBlocks } from '../baseLayout.js'
+import {
+  blockCells,
+  blockLayoutKey,
+  blockReferences,
+  layoutBlocks,
+  measuredBases,
+  withFlownSight,
+} from '../baseLayout.js'
 import { countedBases } from '../bases.js'
 import { slackPctOf, usesBatteryBlocks } from '../batteryBlocks.js'
 import { batteryUse } from '../batteryUse.js'
@@ -25,10 +32,11 @@ import {
 import { longestStripFor } from '../magBlocks.js'
 import { detourFor } from '../noFly.js'
 import { usableBatteryMin } from '../preflight.js'
-import { withReliefTimes } from '../reliefTimes.js'
+import { flownRoutes, withReliefTimes } from '../reliefTimes.js'
 import { divisionNeeds, fitSearch } from '../slackSearch.js'
 import { NO_LAYOUT, cellSplitError, manualFor } from '../splitChoices.js'
 import { enclosingRadius } from '../takeoffZones.js'
+import { transitLength, withTransits } from '../transitDetour.js'
 import { terrainFollowOptions } from '../terrainFollow.js'
 import { activeCellsOf, areaCells, cellLayoutOf, mosaicCellsOf } from './division.js'
 import { areaPlan, cellsTowardsBases, usefulFlightS } from './plan.js'
@@ -72,6 +80,7 @@ import {
  *   blockBase as bases à mão, com a disposição em que se escolheram
  * @property {any} terrain o relevo (withSafeElevation), ou null
  * @property {{enabled: boolean, tolerance?: number}|null} terrainFollow
+ * @property {any} [safety] as acções de segurança, que o contorno do trânsito lê
  */
 
 /**
@@ -134,7 +143,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
           spacingM,
           speed,
           maxDescentMS: c.maxDescentMS,
-          linkVia: detourFor(noFly?.zones ?? null),
+          linkVia: detourFor(noFly?.zones ?? null, noFly?.marginM),
         })
       : null
   const reliefRoute = areaReliefRoute({
@@ -161,11 +170,12 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
         reliefTimes: areaReliefTimes({ terrain, plan, follow, reliefRoute, speed, lineChangeS }),
         flightRadiusM: c.flightRadiusM,
         linkVia: follow?.linkVia ?? null,
+        transitWayM: follow ? transitLength(noFly, c.vlosM) : null,
         repeats: options.repeats,
       })
     : null
   // a base de cada voo
-  const layoutOf = (blocks) => {
+  const plannedLayout = (blocks) => {
     const cells = tiles || gridCells ? cellLayout : null
     return layoutBlocks({
       blocks,
@@ -180,17 +190,18 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
       elevationAt,
     })
   }
+  const layout = cut ? plannedLayout(cut) : null
+  const refBase = referenceBase(bases, plan, ring)
   // as alturas de cada voo são relativas à zona da sua base (#202)
   const heightsFrom = () => {
-    const blockRefs = blockReferences(cut, layoutOf(cut))
-    const refBase = referenceBase(bases, plan, ring)
+    const blockRefs = blockReferences(cut, layout)
     const { waypoints } = plan
     return {
       reference: areaReference({ elevationAt, waypoints, blockRefs, refBase, zones }),
       blockRefs,
     }
   }
-  const terrainResult = follow
+  const heights = follow
     ? areaTerrainHeights({
         on: true,
         terrain,
@@ -201,8 +212,26 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
         reliefRoute,
       })
     : null
+  // a ida da base e a volta, à volta das zonas a não sobrevoar (#279)
+  const { terrainResult, transits } = withTransits(heights, {
+    noFly,
+    terrain,
+    plan,
+    blocks: cut,
+    layout,
+    single: refBase
+      ? { ...measuredBases([refBase], zones, zoneRadiusM)[0], label: refBase.label }
+      : null,
+    follow,
+    speed,
+    vlosM: c.vlosM,
+    safety: c.safety,
+  })
   const blocks = withReliefTimes(cut, terrainResult, { speed, waypointStops, lineChangeS })
-  return { activeCells, planned, plan, terrainResult, blocks, layoutOf }
+  /** A base de cada voo, com o alcance e a deslocação da rota que se exporta. */
+  const layoutOf = (list) =>
+    withFlownSight(plannedLayout(list), flownRoutes(list, terrainResult), c.vlosM)
+  return { activeCells, planned, plan, terrainResult, transits, blocks, layoutOf }
 }
 
 /**

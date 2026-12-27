@@ -67,7 +67,7 @@ Um polígono importado com um buraco fica com uma zona de exclusão, numerada no
 - «Não levantar» (por omissão): as linhas partem-se à volta da zona, mas a aeronave passa por cima dela ao ligar dois troços.
 - «Não sobrevoar»: as linhas acabam antes da zona e as ligações contornam-na. A «Distância à zona» (10 m por omissão) é a distância mínima da rota à zona. Na circular, no corredor e nos outros modos a rota não contorna as zonas: se cruzar uma, a exportação fica bloqueada.
 
-O contorno só entra na rota com «Seguir terreno» ligado. Sem ele, a ordem das faixas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação. O trânsito entre a base e a rota não é contornado: se cruzar a zona, o preflight avisa, e cabe-lhe mudar a base ou voar esse troço à mão. Desenhe a zona com folga para a altura do obstáculo; a distância é à rota planeada, e a aeronave corta os cantos do contorno em curva.
+O contorno só entra na rota com «Seguir terreno» ligado. Sem ele, a ordem das faixas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação. O trânsito entre a base e a rota também contorna a zona, com pontos a mais no início e no fim do KMZ, tracejados no mapa. Se não houver caminho, a exportação fica bloqueada: mude a base ou reduza a distância à zona. Descole junto da marca, porque a aeronave vai a direito de onde descola; o preflight diz até que distância. Um regresso a meio do voo, com o sinal perdido, a bateria baixa ou o botão de regresso, vai a direito à altura de regresso e pode passar por cima da zona. Desenhe a zona com folga para a altura do obstáculo; a distância é à rota planeada, e a aeronave corta os cantos do contorno em curva.
 
 ## 3. «Parâmetros de voo»
 

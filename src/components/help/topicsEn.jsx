@@ -282,6 +282,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
             the clipped, outside and refused ones. Lines and points give no zone: draw a strip.
           </p>
           <p>
+            With <strong>Terrain follow</strong> on, the links between lines and the transit to and
+            from the base go around a “No overflight” zone. Take off next to the base mark: the
+            aircraft flies straight from where it takes off. A return in mid-flight (signal lost,
+            low battery) is also straight, and may go over the zone.
+          </p>
+          <p>
             In centre-point mode, the <strong>N×M grid</strong> replicates the shape in columns ×
             rows.
           </p>

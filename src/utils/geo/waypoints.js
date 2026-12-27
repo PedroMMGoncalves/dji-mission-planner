@@ -65,9 +65,16 @@ export function normalizeWaypointStops(value) {
  * da faixa vem a seguir. Devolve null com 'all' ou sem pontos intermédios —
  * e a exportação fica então igual à de sempre. Com 'marks' (a L3, #77), os
  * waypoints com um marcador da nuvem de pontos em `perWaypoint` também
- * param; sem `perWaypoint`, todos param.
+ * param; sem `perWaypoint`, todos param. `exitCount`: os pontos depois da última
+ * linha, por onde o voo contorna uma zona a caminho da base; só o último pára.
  */
-export function passThroughFor(perLine, perLink = null, policy = 'corners', perWaypoint = null) {
+export function passThroughFor(
+  perLine,
+  perLink = null,
+  policy = 'corners',
+  perWaypoint = null,
+  exitCount = 0,
+) {
   const marks = policy === 'marks' && Array.isArray(perWaypoint)
   if ((policy !== 'corners' && !marks) || !Array.isArray(perLine)) return null
   const out = []
@@ -82,6 +89,10 @@ export function passThroughFor(perLine, perLink = null, policy = 'corners', perW
     }
     offset += n
   })
+  for (let k = 0; k < exitCount; k++) {
+    out[offset + k] = k < exitCount - 1
+    if (out[offset + k]) any = true
+  }
   return any ? out : null
 }
 
@@ -129,7 +140,9 @@ export function triggerRangesForLines(
     const link = perLink?.[i] ?? 0
     const a = seg[0]
     const b = seg[seg.length - 1]
-    if (prevEnd && turf.distance(prevEnd, a, { units: 'meters' }) > limit) {
+    // os pontos antes da primeira linha contornam uma zona: não disparam
+    if (!prevEnd) start = idx + link
+    else if (turf.distance(prevEnd, a, { units: 'meters' }) > limit) {
       if (idx - 1 >= start) ranges.push([start, idx - 1])
       start = idx + link
     }

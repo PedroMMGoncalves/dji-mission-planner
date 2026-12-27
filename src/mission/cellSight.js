@@ -7,6 +7,7 @@
 import { CONTROL_MIN_M, CONTROL_PAD_M } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { convexHull } from './baseLayout.js'
+import { surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M, enclosingRadius } from './takeoffZones.js'
 import {
   SIGHT_EPS_M,
@@ -29,7 +30,9 @@ const radiusOf = (points) => enclosingRadius(convexHull(points))
  * (flightRadiusFor), sem o mínimo a que ela ainda corta. O cartão da divisão e
  * o preflight dizem-no com a mesma conta. O voo só com a figura de calibração não
  * entra: não é a divisão que o corta, e o preflight mede-o de onde descola (#229, #268).
- * @param {Array<{id?: number, waypoints: number[][], calibrationOnly?: boolean}>|null|undefined} flights
+ * Nem o contorno do trânsito (#279), que se mede da base do voo (withFlownSight).
+ * @param {Array<{id?: number, waypoints: number[][], calibrationOnly?: boolean,
+ *   transit?: {entry: number, exit: number}|null}>|null|undefined} flights
  * @param {{vlosM?: number|null, zoneRadiusM?: number}} equipment
  * @returns {{n: number, total: number, index: number, worstM: number, allowedM: number}|null}
  *   quantos, o pior deles (`index` e o seu raio) e o raio que podia ter; null se
@@ -41,7 +44,7 @@ export function flightsOutOfSight(flights, { vlosM = null, zoneRadiusM = DEFAULT
   const out = { n: 0, total: flights.length, index: 0, worstM: 0, allowedM }
   flights.forEach((f, index) => {
     if (!f.waypoints?.length || f.calibrationOnly) return
-    const m = radiusOf(f.waypoints)
+    const m = radiusOf(surveyWaypoints(f))
     // (1 m de folga: a mensagem é ao metro)
     if (m <= allowedM + OUT_OF_SIGHT_TOL_M) return
     out.n += 1

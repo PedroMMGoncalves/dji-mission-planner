@@ -227,3 +227,21 @@ export const NO_FLY_WITHIN_M = 1
 
 /** [ha] Área perdida para as zonas que se avisa. */
 export const NO_FLY_LOST_HA = 0.005
+
+/**
+ * [margens] Zonas que se tocam contornam-se juntas: o anel que o caminho não pode
+ * cruzar fica esta parte da margem para dentro do contorno das duas.
+ */
+export const NO_FLY_JOIN_K = 0.2
+
+/** [lados] Os círculos do trânsito (zona de descolagem e alcance visual). */
+export const TRANSIT_CIRCLE_SIDES = 36
+
+/** [m] Precisão do raio a que se pode descolar sem o trânsito tocar uma zona. */
+export const TAKEOFF_RADIUS_TOL_M = 1
+
+/**
+ * [m] Entre os pontos do trânsito: a DJI diz que a aeronave salta um waypoint a menos
+ * de 2 m do anterior.
+ */
+export const TRANSIT_GAP_M = 2.5

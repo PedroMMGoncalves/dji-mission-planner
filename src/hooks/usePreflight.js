@@ -86,7 +86,7 @@ export function usePreflight({
   } = corridorOnTerrain
   const { photoMode, plan, planOk, blocks, terrainResult, reference, zones, baseLayout, refBase } =
     area
-  const { calibrationFile } = area
+  const { calibrationFile, transits } = area
   const {
     circularConfig,
     circularSpeed,
@@ -415,6 +415,8 @@ export function usePreflight({
       sensor,
       overshootM: params.overshoot,
       flightOfIndex,
+      transits: isArea ? transits : null,
+      labels: blockFlightLabels,
     })
   }, [
     geom.noFly,
@@ -429,6 +431,8 @@ export function usePreflight({
     areaBasePoint,
     params.overshoot,
     flightOfIndex,
+    transits,
+    blockFlightLabels,
   ])
   const lidarRange = useMemo(
     () => lidarRangeInput(sensor.type, payload, params.altitude),

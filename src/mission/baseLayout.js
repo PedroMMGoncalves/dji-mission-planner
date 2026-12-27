@@ -438,22 +438,30 @@ export function layoutBlocks({
 /**
  * A disposição com o alcance visual medido também na rota que se exporta
  * (flownRoutes): o contorno de uma zona a não sobrevoar afasta o voo da sua base, e a
- * disposição faz-se antes de haver alturas (#264). A base de cada voo não muda.
+ * disposição faz-se antes de haver alturas (#264). Com o contorno do trânsito na rota
+ * (transitDetour.js), a deslocação é só a que fica fora dela. A base de cada voo não muda.
  * @template {ReturnType<typeof layoutBlocks>} T
  * @param {T} layout
- * @param {Array<{id: number, waypoints: number[][]}>|null|undefined} flights
+ * @param {Array<{id: number, waypoints: number[][],
+ *   transit?: {transitM: number, transitS: number}|null}>|null|undefined} flights
  * @param {number} vlosM
  * @returns {T} a mesma, se nenhum voo sai do que já se tinha medido
  */
 export function withFlownSight(layout, flights, vlosM) {
-  if (!layout?.hasBases || !flights) return layout
+  if (!layout || !flights) return layout
   const zones = new Map(layout.bases.map((b) => [b.id, { point: b.point, radiusM: b.radiusM }]))
   /** @type {Record<string, BlockBaseInfo>} */
   const wider = {}
-  for (const { id, waypoints } of flights) {
-    const info = layout.byBlock[id]
-    const zone = zones.get(info?.baseId)
+  for (const { id, waypoints, transit } of flights) {
+    let info = layout.byBlock[id]
+    // (o de calibração que descola do seu ponto só muda com o contorno do trânsito)
+    const own = transit && info?.takeoff ? { point: info.takeoff, radiusM: 0 } : null
+    const zone = zones.get(info?.baseId) ?? own
     if (!zone) continue
+    if (transit) {
+      info = { ...info, transitM: transit.transitM, transitS: transit.transitS }
+      wider[id] = info
+    }
     const worstVlosM = blockWorstVlosM(zone, waypoints)
     if (worstVlosM > info.worstVlosM + ZONE_EPS_M)
       wider[id] = { ...info, worstVlosM, withinVlos: worstVlosM <= vlosM + ZONE_EPS_M }

@@ -166,14 +166,23 @@ function* folga({ r, voos, comRelevo }) {
 /**
  * A rota não passa por cima de uma zona a não sobrevoar. Com relevo as ligações
  * contornam a zona e um atravessamento é um ERRO; em plano a aplicação só avisa.
+ * O mesmo na ida da base e na volta, a direito até à rota (#279): se atravessam uma
+ * zona, o preflight tem de bloquear.
  */
 function* zonaInterdita({ c, r, voos }) {
   if (!r.noFly) return
   const zonas = noFlyZones(r.holes, [0], MARGEM_ZONA_M)
-  for (const { waypoints, rotulo } of voos) {
+  for (const { waypoints, rotulo, transito } of voos) {
     const { n } = routeCrossings(waypoints, zonas)
     const classe = `atravessa-zona-interdita:${c.tf ? 'com-relevo' : 'plano'}`
     if (n) yield erroSe(c.tf, classe, `${rotulo}: ${n}`)
+    if (!transito?.base || transito.problem) continue
+    const pernas = [
+      [transito.base, waypoints[0]],
+      [waypoints[waypoints.length - 1], transito.base],
+    ]
+    const k = pernas.reduce((s, p) => s + routeCrossings(p, zonas).n, 0)
+    if (k) yield erro('transito-atravessa-zona-interdita', `${rotulo}: ${k}`)
   }
 }
 

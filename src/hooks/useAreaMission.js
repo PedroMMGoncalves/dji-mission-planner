@@ -48,8 +48,10 @@ import {
   blockCells,
   computeZones,
   layoutBlocks,
+  measuredBases,
   withFlownSight,
 } from '../mission/baseLayout.js'
+import { transitLength, withTransits } from '../mission/transitDetour.js'
 import { useExported } from './useExported.js'
 import { useSame } from './useSame.js'
 import { manualFor } from '../mission/splitChoices.js'
@@ -164,7 +166,7 @@ export function useAreaMission({
   )
 
   // o contorno das zonas a não sobrevoar nas ligações entre linhas
-  const linkVia = useMemo(() => detourFor(noFly?.zones ?? null), [noFly])
+  const linkVia = useMemo(() => detourFor(noFly?.zones ?? null, noFly?.marginM), [noFly])
   const usefulS = usefulFlightS(batteryMin, split.reservePct, overheadS)
   // as faixas são só dos blocos do magnetómetro
   const stripM = lineSurvey ? blockLengthM : null
@@ -261,6 +263,10 @@ export function useAreaMission({
   // serpentina por área/bateria
   // (o trânsito de cada bloco vem da sua base, em layoutBlocks)
   const flownVia = following ? linkVia : null
+  const transitWayM = useMemo(
+    () => (following ? transitLength(noFly, vlosM) : null),
+    [following, noFly, vlosM],
+  )
   const blocks = useMemo(
     () =>
       areaFlights({
@@ -277,6 +283,7 @@ export function useAreaMission({
         reliefTimes,
         flightRadiusM,
         linkVia: flownVia,
+        transitWayM,
         repeats,
       }),
     [
@@ -293,6 +300,7 @@ export function useAreaMission({
       reliefTimes,
       flightRadiusM,
       flownVia,
+      transitWayM,
       repeats,
     ],
   )
@@ -391,7 +399,7 @@ export function useAreaMission({
   /* ------------- Terrain follow: alturas por waypoint ----------------- */
   // (com foto por waypoint os pontos de foto entram na rota do relevo, com a
   // acção a seguir o ponto: mergePhotoWaypoints)
-  const terrainResult = useMemo(
+  const terrainHeights = useMemo(
     () =>
       areaTerrainHeights({
         on: following,
@@ -404,6 +412,39 @@ export function useAreaMission({
         reliefRoute,
       }),
     [following, terrain.data, planOk, blocks, followOptions, reference, blockRefs, reliefRoute],
+  )
+  // a ida da base e a volta de cada voo, à volta das zonas a não sobrevoar (#279)
+  const { terrainResult, transits } = useMemo(
+    () =>
+      withTransits(terrainHeights, {
+        noFly,
+        terrain: terrain.data,
+        plan: planOk,
+        blocks,
+        layout: plannedLayout,
+        single: refBase
+          ? { ...measuredBases([refBase], zones, zoneConfig.radiusM)[0], label: refBase.label }
+          : null,
+        follow: followOptions,
+        speed,
+        vlosM,
+        safety,
+      }),
+    [
+      terrainHeights,
+      noFly,
+      terrain.data,
+      planOk,
+      blocks,
+      plannedLayout,
+      refBase,
+      zones,
+      zoneConfig.radiusM,
+      followOptions,
+      speed,
+      vlosM,
+      safety,
+    ],
   )
   // o alcance visual de cada voo, com o contorno das zonas (#264)
   const baseLayout = useMemo(
@@ -626,6 +667,7 @@ export function useAreaMission({
             coordinatedCornerM,
             base: calibrationFrom,
             safety,
+            vlosM,
           })
         : null,
     [
@@ -640,6 +682,7 @@ export function useAreaMission({
       coordinatedCornerM,
       calibrationFrom,
       safety,
+      vlosM,
     ],
   )
   const handleExportCalibration = useCallback(() => {
@@ -654,6 +697,7 @@ export function useAreaMission({
           tf: followOptions,
           noFly,
           base: calibrationFrom,
+          vlosM,
         }),
       ),
     )
@@ -666,6 +710,7 @@ export function useAreaMission({
     followOptions,
     noFly,
     calibrationFrom,
+    vlosM,
     runExport,
   ])
 
@@ -756,6 +801,8 @@ export function useAreaMission({
     gcpInfo,
     photoPoints,
     terrainResult,
+    // por onde vai o trânsito de cada voo, com zonas a não sobrevoar (#279)
+    transits,
     reference,
     zones,
     baseLayout,

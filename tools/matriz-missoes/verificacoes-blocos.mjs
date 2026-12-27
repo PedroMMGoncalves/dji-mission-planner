@@ -3,6 +3,7 @@
  * u ao longo das linhas, w na perpendicular, em metros. A regra: um voo não
  * sai do seu bloco.
  */
+import { surveyWaypoints } from '../../src/mission/reliefTimes.js'
 import { enclosingRadius } from '../../src/mission/takeoffZones.js'
 import { aviso, erro, erroSe } from './achados.mjs'
 import { metros } from './formas.mjs'
@@ -24,7 +25,7 @@ function medirBlocos(ctx) {
   const w = (p) => -p[0] * e[1] + p[1] * e[0]
   const { strips } = plan
   const daFaixa = strips?.map((s) => new Set(s.lines.map((i) => plan.lines[i])))
-  const out = voos.map(({ b, waypoints }) => {
+  const out = voos.map(({ b, waypoints, transit }) => {
     const rotulo = `voo ${b.id}/${blocos.length} faixa ${b.strip}`
     const deControlo = b.controlFrom ?? b.lines.length
     const linhas = b.lines.slice(0, deControlo).filter((s) => !linhasCal.has(s))
@@ -45,6 +46,7 @@ function medirBlocos(ctx) {
     return {
       b,
       waypoints,
+      transit,
       rotulo,
       suas,
       repetidas: linhas.filter((s) => !suas.includes(s)),
@@ -114,14 +116,16 @@ function* controloNoBloco(ctx) {
 }
 
 /**
- * A rota inteira, ligações incluídas, fica no bloco. Com uma zona a não
+ * A rota inteira, ligações incluídas, fica no bloco; o contorno do trânsito, que vem da
+ * base (#279), não conta. Com uma zona a não
  * sobrevoar o contorno pode ter de sair (AVISO).
  */
 function* rotaNoBloco(ctx) {
   const { noFly } = ctx.r
-  for (const { rotulo, repetidas, calibracao, unico, waypoints, sai } of comLinhas(ctx)) {
+  for (const v of comLinhas(ctx)) {
+    const { rotulo, repetidas, calibracao, unico, sai } = v
     if (unico || repetidas.length || calibracao.length) continue
-    const x = sai(rotaAmostrada(waypoints))
+    const x = sai(rotaAmostrada(surveyWaypoints(v)))
     const classe = noFly ? 'contorno-da-zona-sai-do-bloco' : 'rota-sai-do-bloco'
     if (x > 0) yield erroSe(!noFly, classe, `${rotulo}: ${x.toFixed(0)} m`)
   }

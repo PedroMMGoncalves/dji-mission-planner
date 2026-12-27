@@ -179,6 +179,7 @@ export function planMissionFromProject(
     blockBase: { ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} },
     terrain,
     terrainFollow: n.terrainFollow ?? null,
+    safety: n.safety ?? null,
   }
   const cells = {
     valid,
@@ -225,6 +226,7 @@ export function planMissionFromProject(
     planned,
     plan: plannedOk,
     terrainResult,
+    transits,
     blocks,
   } = flown && !disabled.size
     ? flown
@@ -293,6 +295,8 @@ export function planMissionFromProject(
     planError: plan?.error ?? null,
     blocks,
     terrainResult,
+    // o trânsito de cada voo à volta das zonas a não sobrevoar (transitDetour.js)
+    transits,
     terrainError,
     longestS,
     worstRatio,

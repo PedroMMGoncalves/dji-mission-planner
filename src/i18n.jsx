@@ -214,6 +214,14 @@ const BASE_DICT = {
     pt: 'A figura de calibração atravessa uma zona a não sobrevoar. Mude o ponto ou reduza o lado dos quadrados.',
     en: 'The calibration figure crosses a no-overflight zone. Move the point or reduce the side of the squares.',
   },
+  'export.err.calibration-nofly-base': {
+    pt: 'A base de onde o voo de calibração descola está dentro de uma zona a não sobrevoar, ou perto de mais dela. Mude a base ou descole do ponto de calibração (cartão 3).',
+    en: 'The base the calibration flight takes off from is inside a no-overflight zone, or too close to it. Move the base or take off from the calibration point (card 3).',
+  },
+  'export.err.calibration-nofly-path': {
+    pt: 'Não há caminho entre o sítio de onde o voo de calibração descola e a figura que respeite a distância às zonas a não sobrevoar. Mude o ponto de calibração.',
+    en: 'No path between the place the calibration flight takes off from and the figure keeps the distance to the no-overflight zones. Move the calibration point.',
+  },
   'export.err.calibration-collision': {
     pt: 'A figura de calibração entra no relevo. Mude o ponto ou suba a altura de calibração.',
     en: 'The calibration figure enters the terrain. Move the point or raise the calibration height.',

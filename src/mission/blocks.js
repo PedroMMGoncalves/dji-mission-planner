@@ -8,6 +8,7 @@ import { figureFirst, figurePlan, figureTooFar, withoutFigure } from './calibrat
 import { stripBlocks } from './magBlocks.js'
 import { lineFlights } from './lineFlights.js'
 import { flownStats } from './reliefTimes.js'
+import { distanceM } from './takeoffZones.js'
 import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
 
 /**
@@ -36,20 +37,30 @@ import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
  * @param {(batteryMin: number, figureAlone: boolean) => any[]|null} cutWith
  * @param {((blocks: any[]) => any[]|null)|null} reliefTimes
  * @param {{batteryMin?: number, reservePct?: number, speed?: number, calLines: number,
- *   bases: Array<{point: number[], radiusM: number}>}} o
+ *   bases: Array<{point: number[], radiusM: number}>,
+ *   wayM?: import('./transitDetour.js').TransitLength|null}} o `wayM`: o caminho do
+ *   trânsito com o contorno das zonas a não sobrevoar
  */
 function cutForRelief(cutWith, reliefTimes, o) {
-  const { batteryMin, reservePct = 0, speed, calLines, bases } = o
+  const { batteryMin, reservePct = 0, speed, calLines, bases, wayM = null } = o
   const first = cutWith(batteryMin, false)
   if (!first || !reliefTimes || !(batteryMin > 0) || !(speed > 0)) return first
   const share = 1 - reservePct / 100
   const usableS = batteryMin * 60 * share
+  /** O que o contorno das zonas acrescenta à ida e à volta (s). */
+  const aroundS = (lines, base) => {
+    if (!wayM || !base) return 0
+    const last = lines[lines.length - 1]
+    const ends = [lines[0][0], last[last.length - 1]]
+    return ends.reduce((m, p) => m + wayM(base, p) - distanceM(base.point, p), 0) / speed
+  }
   /** Quanto passa cada voo do tempo útil (s), e as linhas do levantamento que leva. */
   const flightsOver = (cut) =>
     (reliefTimes(cut) ?? []).map((b, i) => {
       // a deslocação do pior ponto da zona, como o corte a conta; a figura sozinha
       // descola do seu ponto
-      const zoneS = b.calibrationOnly ? 0 : (2 * (flightBase(b.lines, bases)?.radiusM ?? 0)) / speed
+      const base = b.calibrationOnly ? null : flightBase(b.lines, bases)
+      const zoneS = (2 * (base?.radiusM ?? 0)) / speed + aroundS(b.lines, base)
       return {
         survey: (b.controlFrom ?? b.lines.length) - (i === 0 ? calLines : 0),
         overS: b.timeS + (b.selfTransitS ?? 0) + zoneS + (b.overheadS ?? 0) - usableS,
@@ -95,7 +106,8 @@ function cutForRelief(cutWith, reliefTimes, o) {
  *   tiePerBlock?: boolean, basePoints?: number[][]|null, baseRadiusM?: number,
  *   baseZones?: Array<{point: number[], radiusM: number}>, reliefRoute?: any,
  *   reliefTimes?: ((blocks: any[]) => any[]|null)|null,
- *   flightRadiusM?: number|null, linkVia?: import('./flightDetour.js').LinkVia|null}} opts `lineChangeS` e `overheadS`: o modelo de tempo
+ *   flightRadiusM?: number|null, linkVia?: import('./flightDetour.js').LinkVia|null,
+ *   transitWayM?: import('./transitDetour.js').TransitLength|null}} opts `lineChangeS` e `overheadS`: o modelo de tempo
  *   medido e o tempo fixo por voo (splitIntoBlocks); `cellIds`: id estável de cada célula activa (o
  *   do mosaico, que não muda ao desactivar outra); sem ele, a posição + 1
  * @returns {Block[]|null} lista de blocos ou null (sem divisão)
@@ -159,6 +171,8 @@ function cutPlan(
     // o contorno das zonas a não sobrevoar (detourFor), quando se voa: com
     // seguimento de terreno
     linkVia = null,
+    // e o do trânsito de cada voo (transitLength)
+    transitWayM = null,
   },
 ) {
   if (!plan) return null
@@ -196,6 +210,7 @@ function cutPlan(
     speed,
     calLines: plan.calLines ?? 0,
     bases: baseZones,
+    wayM: transitWayM,
   }
   // 'blocks' (magnetómetro, #134): o plano já vem cortado em faixas
   // (cutIntoStrips), e os voos cortam-se pelo tempo útil dentro de cada uma
@@ -259,7 +274,13 @@ function cutPlan(
     )
   let cut =
     lines && !Number.isFinite(lineChangeS)
-      ? lineFlights(plan, { ...common, zones: baseZones, radiusM: baseRadiusM, reliefRoute })
+      ? lineFlights(plan, {
+          ...common,
+          zones: baseZones,
+          radiusM: baseRadiusM,
+          reliefRoute,
+          transitWayM,
+        })
       : cutWhole(plan)
   // por linhas, uma figura de calibração que leva o primeiro voo para fora do
   // alcance visual faz um voo só seu, e os outros são os do plano sem ela (#229)
