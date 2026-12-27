@@ -24,21 +24,24 @@
  *     cartão da divisão o dizer.
  *     Num corte por linhas os contornos dos voos sobrepõem-se (a segunda grelha
  *     passa por cima da primeira) e contam as linhas em comum: a célula nova
- *     herda da antiga que voa pelo menos metade do comprimento das suas linhas
+ *     herda da antiga que voa mais de metade do comprimento das suas linhas
  *     (matchLines, #202). Os ficheiros anteriores, sem linhas, comparam-se
- *     pelos contornos.
+ *     pelos contornos. A figura de calibração não conta: a base é das linhas, e o
+ *     voo que só a leva a ela não dá nem herda nenhuma (#268).
  *  4. Uma atribuição manual que nenhuma célula nova herdou perdeu-se e é
  *     contada (`lost`), para o painel das bases o dizer.
  *
  * Células `{ id, ring }` em [lon, lat], anéis abertos ou fechados, e num corte
  * por linhas também `lines`, os extremos de cada uma, e `nadirFrom`, o índice
- * da primeira linha da passagem nadir (blockCells, baseLayout.js). Os ids
+ * da primeira linha da passagem nadir, e `controlFrom`, o da primeira de controlo do
+ * magnetómetro (blockCells, baseLayout.js). Os ids
  * são os de quem chama: índice da célula para as desactivadas, id do bloco
  * para as atribuições (chaves em texto no mapa `manual`).
  */
 import * as turf from '@turf/turf'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import {
+  CARRY_LEAD_M,
   CARRY_MIN_FRACTION,
   OFF_MIN_FRACTION,
   OFF_WHOLE_TOL,
@@ -59,7 +62,8 @@ export {
 } from './limits/division.js'
 
 /**
- * @typedef {{id: any, ring: number[][], lines?: number[][][], nadirFrom?: number}} Cell
+ * @typedef {{id: any, ring: number[][], lines?: number[][][], nadirFrom?: number,
+ *   controlFrom?: number}} Cell
  */
 
 const isPoint = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])
@@ -413,9 +417,68 @@ function unionM(parts) {
 
 const hasLines = (c) => Array.isArray(c?.lines) && c.lines.length > 0
 
+/** Os lados da figura de calibração do magnetómetro (calibrationLegs). */
+const FIGURE_LEGS = 8
+
+/**
+ * As linhas do voo começam pela figura de calibração? O oito voa duas vezes o lado
+ * comum, o primeiro e o quinto, no mesmo sentido, e vira para lados opostos depois
+ * dele (calibrationLegs). Nenhum voo de linhas começa assim. Vê-se pela geometria
+ * porque uma disposição gravada antes do #268 não o diz.
+ */
+function startsWithFigure(lines) {
+  if (lines.length < FIGURE_LEGS) return false
+  const same = (p, q) => p[0] === q[0] && p[1] === q[1]
+  if (!same(lines[0][0], lines[4][0]) || !same(lines[0][1], lines[4][1])) return false
+  const frame = localFrame(lines[0][0][1])
+  const [common, right, left] = [0, 1, 5].map((i) => {
+    const [a, b] = lines[i].map(frame)
+    return [b[0] - a[0], b[1] - a[1]]
+  })
+  const cos = (u, v) => (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))
+  return cos(right, left) < -PARALLEL_COS && Math.abs(cos(common, right)) < SAME_GRID_COS
+}
+
+/**
+ * As células sem a figura de calibração, e sem o voo que só a leva a ela: uma base à
+ * mão é das linhas do levantamento (#268). Com ela, a base do antigo primeiro voo
+ * passava também para o da figura, ou para um voo pequeno por baixo dela.
+ * @template {Cell} T
+ * @param {T[]} cells
+ * @returns {T[]}
+ */
+function withoutFigure(cells) {
+  return cells.flatMap((c) => {
+    if (!hasLines(c) || !startsWithFigure(c.lines)) return [c]
+    const lines = c.lines.slice(FIGURE_LEGS)
+    const rest = { ...c, lines }
+    if (Number.isInteger(c.controlFrom)) rest.controlFrom = c.controlFrom - FIGURE_LEGS
+    return lines.length ? [rest] : []
+  })
+}
+
+/**
+ * Dos voos do magnetómetro, só as linhas do levantamento. As de controlo cortam-se ao
+ * tamanho de cada voo e não dizem de quem ele é; e estão muito mais longe umas das
+ * outras: num voo de duas ou três linhas o espaçamento era o delas, a faixa de cada
+ * linha tapava os voos ao lado, e eles herdavam a base (#268). Vêm no fim de cada voo
+ * (`controlFrom`), e numa disposição gravada, que não o diz, são as atravessadas.
+ * @param {Array<{id: string, lines: any[], controlFrom?: number}>} flights
+ */
+function surveyOnly(flights) {
+  const all = flights.flatMap((c) => c.lines)
+  const longest = all.reduce((m, l) => (l.len > m.len ? l : m), all[0])
+  return flights.map((c) => {
+    const lines = Number.isInteger(c.controlFrom)
+      ? c.lines.slice(0, c.controlFrom)
+      : c.lines.filter((l) => cosOf(l, longest) >= SAME_GRID_COS)
+    return lines.length ? { ...c, lines } : c
+  })
+}
+
 /**
  * Voo antigo de que cada voo novo herda, pelas linhas (regra 2): o que voava
- * pelo menos metade do comprimento das suas. Uma linha antiga vale pela faixa
+ * mais de metade do comprimento das suas. Uma linha antiga vale pela faixa
  * de um espaçamento à volta dela, para o espaçamento e o ângulo poderem mudar.
  * Com duas grelhas no corte novo só contam as linhas da mesma direcção, e a
  * passagem nadir, que repete as linhas da primeira, só conta consigo.
@@ -427,11 +490,17 @@ const hasLines = (c) => Array.isArray(c?.lines) && c.lines.length > 0
 function matchLines(olds, news, shift) {
   const out = new Map()
   const frame = localFrame(news[0].lines[0][0][1])
-  const from = olds.map((c) => ({
-    id: String(c.id),
-    lines: localLines(shiftCell(c, shift), frame),
-  }))
-  const to = news.map((c) => ({ id: String(c.id), lines: localLines(c, frame) }))
+  const control = news.some((c) => Number.isInteger(c.controlFrom))
+  const read = (cells) => {
+    const flights = cells.map((c) => ({
+      id: String(c.id),
+      lines: localLines(c, frame),
+      controlFrom: c.controlFrom,
+    }))
+    return control ? surveyOnly(flights) : flights
+  }
+  const from = read(olds.map((c) => shiftCell(c, shift)))
+  const to = read(news)
   const halves = from.map((c) => halfSpacing(c.lines))
   const known = [...halves, ...to.map((c) => halfSpacing(c.lines))].find((h) => h !== null)
 
@@ -441,14 +510,16 @@ function matchLines(olds, news, shift) {
   const twoGrids =
     sum(all.filter((l) => cosOf(l, longest) < SAME_GRID_COS)) >= TWO_GRIDS_FRACTION * sum(all)
 
-  for (const cell of to) {
-    const total = sum(cell.lines)
+  for (const { id, lines } of to) {
+    const total = sum(lines)
     let best = null
-    let bestM = (CARRY_MIN_FRACTION - 1e-9) * total
+    // (mais de metade: com metade certa e linhas repetidas entre voos, o outro voo
+    // antigo tinha tantas ou mais, e um ficheiro só traz os que têm base à mão)
+    let bestM = CARRY_MIN_FRACTION * total + CARRY_LEAD_M
     from.forEach((o, k) => {
       const h = halves[k] ?? known ?? LONE_LINE_HALF_M
       let m = 0
-      for (const p of cell.lines) {
+      for (const p of lines) {
         const parts = []
         for (const q of o.lines) {
           if (p.nadir !== q.nadir) continue
@@ -463,7 +534,7 @@ function matchLines(olds, news, shift) {
         best = o.id
       }
     })
-    if (best !== null) out.set(cell.id, best)
+    if (best !== null) out.set(id, best)
   }
   return out
 }
@@ -546,18 +617,20 @@ function coverOf(oldCells, newCells, shift) {
 export function carryOverCells({
   oldRing,
   newRing,
-  oldCells,
-  newCells,
+  oldCells: savedCells,
+  newCells: cellsNow,
   disabled = [],
   manual = {},
 }) {
+  const oldCells = Array.isArray(savedCells) ? withoutFigure(savedCells) : null
+  const newCells = Array.isArray(cellsNow) ? withoutFigure(cellsNow) : null
   const oldIds = new Set((oldCells ?? []).map((c) => String(c.id)))
   const manualOld = Object.entries(manual ?? {}).filter(([k]) => oldIds.has(String(k)))
   const off = [...(disabled ?? [])].filter((k) => oldIds.has(String(k)))
   /** @type {Record<string, string>} */
   const map = {}
   const none = { disabled: new Set(), manual: map, lost: manualOld.length, sameArea: false }
-  if (!Array.isArray(oldCells) || !Array.isArray(newCells)) return none
+  if (!oldCells || !newCells) return none
   if (manualOld.length === 0 && off.length === 0) return { ...none, sameArea: true }
   const area = sameArea(oldRing, newRing)
   if (!area.same) return none

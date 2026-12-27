@@ -1091,8 +1091,8 @@ regra:
 
 Entre dois cortes por linhas («Linhas», por área ou em blocos do
 magnetómetro) a regra 2 conta as linhas em comum e não a área (#202,
-`matchLines`): o voo novo herda do antigo que voava pelo menos metade do
-comprimento das suas linhas. Os contornos destes voos sobrepõem-se, e na dupla
+`matchLines`): o voo novo herda do antigo que voava mais de metade do
+comprimento das suas linhas (1 m a mais, `CARRY_LEAD_M`). Os contornos destes voos sobrepõem-se, e na dupla
 grelha a atribuição alastrava a voos da outra grelha. Uma linha antiga vale
 pela faixa de um espaçamento à volta dela, para o espaçamento e o ângulo
 poderem mudar; com duas grelhas no corte novo só contam as linhas da mesma
@@ -1103,6 +1103,15 @@ de 40 % das linhas do voo de partida passaram de 6 708 a zero, e as certas de
 5 853 a 6 655. Perdem-se mais quando o ângulo muda 30° (1 149 em 1 761, eram
 1 056), que antes passavam para voos de outras linhas; contam-se como as outras
 (regra 4).
+
+No magnetómetro só contam as linhas do levantamento (#268). A figura de calibração
+sai das duas disposições antes de se compararem: um projecto gravado quando ela ia à
+cabeça do primeiro voo abre com ela num voo seu e os outros um número acima, e cada
+base fica no voo que faz as mesmas linhas. O voo da figura não dá nem herda nenhuma.
+As linhas de controlo também não contam, nem no espaçamento: estão várias vezes mais
+longe umas das outras, e num voo de duas ou três linhas a faixa de cada uma tapava os
+voos ao lado, que herdavam a base dele. A chave da disposição marca o voo só com a
+figura (`blockLayoutKey`).
 
 Os contornos valem para o mosaico e a grelha da âncora (células), entre um
 mosaico e um corte por linhas, e para os projectos gravados sem as linhas. Sobreposições por
@@ -3476,6 +3485,7 @@ Divisão em células e passagem de escolhas entre divisões.
 | `SAME_LENGTH_FRACTION` | 0,02 | fracção | registo de voos: diferença do comprimento e do espaçamento |
 | `LINE_WIDTH_M` | 0,5 | m | registo de voos: voo mais estreito é uma só linha, e desvio dessa linha |
 | `CARRY_MIN_FRACTION` | 0,5 | fracção | base herdada: parte da célula nova coberta por uma antiga |
+| `CARRY_LEAD_M` | 1 | m | base herdada pelas linhas: o que tem de passar de metade |
 | `OFF_MIN_FRACTION` | ≈ 0,6667 | fracção | célula desactivada: parte da nova coberta pelas desactivadas, somadas |
 | `OFF_WHOLE_TOL` | 0,01 | fracção | escolha inteira: o que muda, em partes da célula mais pequena, sem se dizer |
 | `SAME_AREA_MIN_FRACTION` | 0,5 | fracção | a mesma área: parte da menor em comum |

@@ -104,6 +104,13 @@ export const LINE_WIDTH_M = 0.5
 export const CARRY_MIN_FRACTION = 0.5
 
 /**
+ * [m] Num corte por linhas, quanto o voo antigo tem de voar a mais do que metade das
+ * linhas do novo: com metade certa (voos de duas linhas, uma repetida) o voo ao lado
+ * tem tantas ou mais, e os extremos gravam-se a 0,1 m.
+ */
+export const CARRY_LEAD_M = 1
+
+/**
  * [fracção] Fracção da área de uma célula nova coberta pelas desactivadas,
  * somadas, para o ficar. Dois terços e não metade: somando, metade desligava
  * 39 % mais área voada do que a regra anterior (uma a uma, metade), e área por

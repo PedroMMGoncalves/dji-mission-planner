@@ -35,6 +35,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   base ou no caminho até à figura, ou se a aeronave entrar no relevo nesse caminho.
 - **Um projecto gravado com bases e calibração abre com mais um voo.** Os números dos
   voos mudam: os KMZ já exportados não são os da lista nova. Sem bases, nada muda.
+- **As bases postas à mão ficam nos voos que fazem as mesmas linhas**, ao abrir esse
+  projecto e ao ligar ou desligar a calibração. O voo da figura não herda nenhuma. No
+  registo, um voo de linhas feito continua feito se as linhas forem as mesmas. O antigo
+  primeiro voo, que levava a figura, fica por fazer, e também os que ganharam ou
+  perderam linhas com a bateria que ela gastava.
+- **No magnetómetro, com voos de duas ou três linhas, uma base posta à mão já não passa
+  para os voos ao lado** quando a divisão se refaz.
 
 ### Corrigido (a página deixa de poder rolar, #264)
 
