@@ -5,11 +5,38 @@
  * também, pela rota do plano inteiro (reliefRouteFor, lineFlights.js).
  * Lógica pura, sem React.
  */
-import { routeLengthM, stripRouteStats } from '../utils/geo.js'
+import { routeLengthM, stopCostS, stripRouteStats } from '../utils/geo.js'
 import { referenceElevation } from './reference.js'
 import { planTerrainFollow } from './terrainFollow.js'
 
 const flat = (pts) => pts.map((p) => [p[0], p[1]])
+
+/**
+ * O que os pontos do trânsito que vão na rota (transitDetour.js) acrescentam ao tempo
+ * dela (s). O modelo medido só conta as linhas: junta-se-lhe o caminho antes da
+ * primeira e depois da última. O outro já conta a rota toda: faltam-lhe as paragens
+ * depois da última linha, quando se pára em todos os pontos.
+ * @param {{waypoints?: number[][], perLink?: number[]|null,
+ *   transit?: {entry: number, exit: number}|null}} route
+ * @param {{speed: number, waypointStops?: string, lineChangeS?: number|null}} opts
+ */
+export function transitPointsS(route, { speed, waypointStops = 'corners', lineChangeS = null }) {
+  const t = route.transit
+  if (!(t?.entry + t?.exit > 0) || !(speed > 0)) return 0
+  if (!Number.isFinite(lineChangeS)) return stopCostS(waypointStops === 'all' ? t.exit : 0, speed)
+  const { waypoints } = route
+  const way = [
+    waypoints.slice(0, t.entry + 1),
+    waypoints.slice(waypoints.length - t.exit - (t.exit > 0 ? 1 : 0)),
+  ]
+  return way.reduce((m, pts) => m + routeLengthM(pts), 0) / speed
+}
+
+/** Os waypoints de um voo sem os do trânsito: os do levantamento. */
+export function surveyWaypoints({ waypoints, transit = null }) {
+  if (!transit || !waypoints) return waypoints
+  return waypoints.slice(transit.entry, waypoints.length - transit.exit)
+}
 
 /**
  * O que o relevo acrescenta a um voo no modelo de tempo medido (s). Esse
@@ -42,7 +69,8 @@ function measuredReliefS(route, { speed, lineChangeS }) {
  * Comprimento e tempo de uma rota com ou sem alturas: stripRouteStats e, no
  * modelo medido, o relevo por cima.
  * @param {{waypoints?: number[][], lines?: any[], perLine?: number[]|null,
- *   perLink?: number[]|null, perWaypoint?: any[]|null}} route
+ *   perLink?: number[]|null, perWaypoint?: any[]|null,
+ *   transit?: {entry: number, exit: number}|null}} route
  * @param {{speed: number, waypointStops?: string, lineChangeS?: number|null}} opts
  * @returns {{pathLengthM: number, flightTimeS: number|null}}
  */
@@ -56,8 +84,12 @@ export function flownStats(route, { speed, waypointStops = 'corners', lineChange
     lines: route.lines ?? null,
     perWaypoint: route.perWaypoint ?? null,
   })
-  if (!Number.isFinite(lineChangeS) || st.flightTimeS == null) return st
-  return { ...st, flightTimeS: st.flightTimeS + measuredReliefS(route, { speed, lineChangeS }) }
+  if (st.flightTimeS == null) return st
+  const wayS = transitPointsS(route, { speed, waypointStops, lineChangeS })
+  if (!Number.isFinite(lineChangeS))
+    return wayS > 0 ? { ...st, flightTimeS: st.flightTimeS + wayS } : st
+  const reliefS = measuredReliefS(route, { speed, lineChangeS })
+  return { ...st, flightTimeS: st.flightTimeS + reliefS + wayS }
 }
 
 /**
@@ -70,7 +102,11 @@ export function flownStats(route, { speed, waypointStops = 'corners', lineChange
 export function flownRoutes(blocks, terrainResult) {
   const flown = terrainResult && !terrainResult.error ? terrainResult.blocks3 : null
   if (!blocks?.length || flown?.length !== blocks.length) return blocks
-  return blocks.map((b, i) => ({ ...b, waypoints: flown[i].waypoints }))
+  return blocks.map((b, i) => ({
+    ...b,
+    waypoints: flown[i].waypoints,
+    ...(flown[i].transit ? { transit: flown[i].transit } : {}),
+  }))
 }
 
 /**

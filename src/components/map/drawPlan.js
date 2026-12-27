@@ -43,6 +43,7 @@ export function drawPlan({
   layers.lines.clearLayers()
   // quantos troços às riscas o mapa desenha (os testes lêem-no)
   containerRef.current?.setAttribute('data-overlap-stretches', '0')
+  containerRef.current?.setAttribute('data-transit-detours', '0')
   if (!plan || plan.error) return
 
   const back = areaBack ? BACK : null
@@ -157,6 +158,22 @@ export function drawPlan({
       }).addTo(layers.lines)
     })
   }
+
+  // O trânsito que contorna uma zona: da base à primeira linha e da última de volta,
+  // como vai no KMZ. O que vai a direito não se desenha
+  const detours = (noFly?.transits ?? []).filter((t) => t.way || t.back)
+  containerRef.current?.setAttribute('data-transit-detours', String(detours.length))
+  for (const t of detours)
+    for (const points of [t.way, t.back])
+      if (points)
+        L.polyline(points.map(toLatLng), {
+          color: baseLayout?.byBlock?.[t.id]?.color ?? '#22d3ee',
+          weight: 2,
+          dashArray: '6 5',
+          opacity: 0.9,
+          interactive: false,
+          renderer,
+        }).addTo(layers.lines)
 
   // Waypoints + início (verde) / fim (vermelho)
   flown.waypoints.forEach((w, i) => {

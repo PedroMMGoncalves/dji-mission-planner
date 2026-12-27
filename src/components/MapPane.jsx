@@ -103,7 +103,7 @@ export default function MapPane({
     startDraw,
     startAnchor,
   } = geom
-  const { baseLayout, planOk, blocks, gcps, terrainResult = null } = area
+  const { baseLayout, planOk, blocks, gcps, terrainResult = null, transits = null } = area
   const tfOn = Boolean(terrainResult && !terrainResult.error)
   const {
     circularPreview,
@@ -269,10 +269,11 @@ export default function MapPane({
         ? {
             indices: noFly.indices,
             zones: noFly.zones,
-            detour: tfOn ? detourFor(noFly.zones) : null,
+            detour: tfOn ? detourFor(noFly.zones, noFly.marginM) : null,
+            transits: tfOn ? transits : null,
           }
         : null,
-    [noFly, tfOn],
+    [noFly, tfOn, transits],
   )
   return (
     <>

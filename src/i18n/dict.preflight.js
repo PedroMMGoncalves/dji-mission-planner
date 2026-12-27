@@ -567,6 +567,18 @@ export default {
     pt: 'Voo de calibração à parte: a figura atravessa uma zona a não sobrevoar, em {lat}, {lon}, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto ou reduza o lado dos quadrados.',
     en: 'Separate calibration flight: the figure crosses a no-overflight zone, at {lat}, {lon}, and the file is not exported. The mission is not affected. Move the point or reduce the side of the squares.',
   },
+  'preflight.mag-cal-file-nofly-base': {
+    pt: 'Voo de calibração à parte: a base {base}, de onde descola, está dentro de uma zona a não sobrevoar ou perto de mais dela, e o ficheiro não se exporta. A missão não é afectada. Mude a base ou descole do ponto de calibração.',
+    en: 'Separate calibration flight: base {base}, where it takes off, is inside a no-overflight zone or too close to it, and the file is not exported. The mission is not affected. Move the base or take off from the calibration point.',
+  },
+  'preflight.mag-cal-file-nofly-path': {
+    pt: 'Voo de calibração à parte: não há caminho entre o sítio de onde descola e a figura que respeite a distância às zonas a não sobrevoar, e o ficheiro não se exporta. A missão não é afectada. Mude o ponto de calibração.',
+    en: 'Separate calibration flight: no path between the take-off place and the figure keeps the distance to the no-overflight zones, and the file is not exported. The mission is not affected. Move the calibration point.',
+  },
+  'preflight.mag-cal-file-nofly-zone': {
+    pt: 'Voo de calibração à parte: na base {base}, descole a menos de {r} m da marca, e não dos {req} m da zona de descolagem. De mais longe, a recta até à figura pode passar a menos de {margin} m de uma zona a não sobrevoar.',
+    en: 'Separate calibration flight: at base {base}, take off less than {r} m from the mark, not the {req} m of the take-off zone. From farther away, the straight line to the figure can pass less than {margin} m from a no-overflight zone.',
+  },
   'preflight.mag-cal-file-near': {
     pt: 'Voo de calibração à parte: a figura passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (em {lat}, {lon}). Mude o ponto ou reduza o lado dos quadrados.',
     en: 'Separate calibration flight: the figure passes {m} m from a no-overflight zone, less than the requested {margin} m (at {lat}, {lon}). Move the point or reduce the side of the squares.',
@@ -635,17 +647,41 @@ export default {
     pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Se for a figura de calibração, mude-lhe o ponto; se não, mude a orientação das linhas ou desligue a margem da área.',
     en: 'The route passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}). If it is the calibration figure, move its point; otherwise change the line direction or turn the area margin off.',
   },
-  'preflight.nofly-transit': {
-    pt: 'O trânsito em linha recta entre a base e a rota cruza uma zona a não sobrevoar em {n} troço(s). A aplicação não o contorna: mude a base ou voe esse troço à mão.',
-    en: 'The straight transit between the base and the route crosses a no-overflight zone on {n} leg(s). The app does not route around it: move the base or fly that leg manually.',
+  'preflight.nofly-transit-mode': {
+    pt: 'O trânsito em linha recta entre a base e a rota cruza uma zona a não sobrevoar em {n} troço(s). Neste modo a aplicação não o contorna: mude a base ou voe esse troço à mão.',
+    en: 'The straight transit between the base and the route crosses a no-overflight zone on {n} leg(s). In this mode the app does not route around it: move the base or fly that leg manually.',
+  },
+  'preflight.nofly-transit-base': {
+    pt: 'A base {base} está dentro de uma zona a não sobrevoar, ou a menos dos {margin} m pedidos dela (voo(s) {flights}). A aeronave descola e aterra ali: mude a base ou reduza a distância à zona.',
+    en: 'Base {base} is inside a no-overflight zone, or closer than the requested {margin} m to it (flight(s) {flights}). The aircraft takes off and lands there: move the base or reduce the distance to the zone.',
+  },
+  'preflight.nofly-transit-path': {
+    pt: 'Não há caminho entre a base e a rota a {margin} m ou mais das zonas a não sobrevoar (voo(s) {flights}). Mude a base ou o ponto de calibração, ou reduza a distância à zona.',
+    en: 'There is no path between the base and the route that stays {margin} m or more from the no-overflight zones (flight(s) {flights}). Move the base or the calibration point, or reduce the distance to the zone.',
+  },
+  'preflight.nofly-transit-flat': {
+    pt: 'A linha recta entre a base e a rota passa por uma zona a não sobrevoar, ou perto de mais dela (voo(s) {flights}). O trânsito só a contorna com o seguimento de terreno: carregue o relevo e ligue-o, ou mude a base.',
+    en: 'The straight line between the base and the route goes over a no-overflight zone, or too close to it (flight(s) {flights}). The transit only goes around it with terrain follow: load the terrain and turn it on, or move the base.',
+  },
+  'preflight.nofly-transit-zone': {
+    pt: 'Base {base}: descole a menos de {r} m da marca, e não dos {req} m da zona de descolagem. A aeronave vai a direito de onde descola até ao primeiro ponto, e de mais longe pode passar a menos de {margin} m de uma zona a não sobrevoar.',
+    en: 'Base {base}: take off less than {r} m from the mark, not the {req} m of the take-off zone. The aircraft flies straight from where it takes off to the first point, and from farther away it can pass less than {margin} m from a no-overflight zone.',
+  },
+  'preflight.nofly-no-base': {
+    pt: 'Há zonas a não sobrevoar e voos sem base marcada: a aeronave vai a direito de onde descola até ao primeiro ponto, e a aplicação não sabe se passa por uma delas. Marque a base.',
+    en: 'There are no-overflight zones and flights with no base marked: the aircraft flies straight from where it takes off to the first point, and the app does not know whether it goes over one of them. Mark the base.',
+  },
+  'preflight.nofly-rth': {
+    pt: 'Um regresso a meio do voo (sinal perdido, bateria baixa ou o botão de regresso) é decidido pela aeronave e não contorna as zonas a não sobrevoar: de parte da rota vai a direito, à altura de regresso (até {rth} m), por cima ou a menos da distância pedida de uma (voo(s) {flights}). O mesmo ao retomar a missão a meio.',
+    en: 'A return in mid-flight (signal lost, low battery or the return button) is decided by the aircraft and does not go around the no-overflight zones: from part of the route it flies straight, at the return height (up to {rth} m), over one or closer to it than requested (flight(s) {flights}). The same goes for resuming the mission midway.',
   },
   'preflight.nofly-area-lost': {
     pt: 'Uma zona a não sobrevoar separa {ha} ha do resto da área: essa parte fica por levantar.',
     en: 'A no-overflight zone cuts {ha} ha off the rest of the area: that part is left unsurveyed.',
   },
   'preflight.nofly-zones': {
-    pt: '{n} zona(s) a não sobrevoar: a rota fica a {margin} m ou mais, e fica por levantar uma faixa de {strip} m à volta de cada uma. O tempo de cada voo não conta o contorno das ligações.',
-    en: '{n} no-overflight zone(s): the route stays {margin} m or more away, and a {strip} m strip around each is left unsurveyed. The time of each flight does not count the link detours.',
+    pt: '{n} zona(s) a não sobrevoar: a rota fica a {margin} m ou mais, e fica por levantar uma faixa de {strip} m à volta de cada uma. O tempo de cada voo conta o contorno.',
+    en: '{n} no-overflight zone(s): the route stays {margin} m or more away, and a {strip} m strip around each is left unsurveyed. The time of each flight counts the detours.',
   },
   'preflight.mag-cal-unplaced': {
     pt: 'Voo de calibração ligado, mas sem ponto: escolha-o no mapa (cartão 3, «Parâmetros de voo»). Enquanto não o escolher, a missão sai sem ele.',

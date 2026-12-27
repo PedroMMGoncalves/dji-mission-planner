@@ -6,6 +6,24 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (trânsito entre a base e a rota, #279)
+
+- **A ida da base ao primeiro ponto e a volta do último contornam as zonas «não sobrevoar»**,
+  à distância pedida, com pontos a mais no início e no fim da rota de cada KMZ. Antes iam a
+  direito, e o preflight só avisava. Vale também para o voo de calibração. O contorno
+  vê-se no mapa, a tracejado, e conta no tempo, na bateria e no alcance visual.
+- **Sem caminho, a exportação fica bloqueada**, e a mensagem diz o que mudar: a base está
+  dentro de uma zona ou perto de mais dela, nenhum contorno serve, ou falta ligar o
+  seguimento de terreno.
+- **Entre duas zonas «não sobrevoar» muito próximas, a ligação entre linhas passa por fora
+  das duas.** Ia e vinha dezenas de vezes de uma para a outra, e podia passar mais perto do
+  que a distância pedida.
+- **O preflight diz a que distância da marca se pode descolar** e avisa quando há zonas sem
+  base marcada.
+- **O que a aplicação não controla fica escrito:** um regresso a meio do voo, com o sinal
+  perdido, a bateria baixa ou o botão de regresso, vai a direito à altura de regresso, por
+  cima das zonas.
+
 ### Acrescentado (mover, rodar e alinhar a área inteira; importar zonas, #274)
 
 - **A área roda-se inteira, com as zonas e as células**: pela pega por cima dela, no mapa,

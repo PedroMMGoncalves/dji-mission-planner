@@ -97,7 +97,7 @@ export function useModes({
     zoneRadiusM: equipment.zoneRadiusM,
     batteryMin,
     vlosM,
-    flightInputs: { hw, basesState, terrainStore },
+    flightInputs: { hw, basesState, terrainStore, safety },
     t,
   })
   const { pushHistory } = geom

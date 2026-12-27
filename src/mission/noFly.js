@@ -9,7 +9,7 @@
  *     1,3 × a margem;
  *  2. a ligação entre duas linhas que passe a menos da margem contorna a
  *     zona pelo anel a 1,3 × a margem (detourFor), com os pontos a mais que
- *     isso pede;
+ *     isso pede; o trânsito entre a base e a rota também (transitDetour.js);
  *  3. o que ainda assim a cruze é contado (routeCrossings) e bloqueia a
  *     exportação no preflight.
  *
@@ -22,9 +22,11 @@ import {
   NO_FLY_DEFAULT_MARGIN_M,
   NO_FLY_MARGIN_LIMITS_M,
   OUTER_K,
+  TRANSIT_GAP_M,
   INNER_K,
   NO_FLY_NEAR_FRAC,
   NO_FLY_WITHIN_M,
+  NO_FLY_JOIN_K,
 } from './limits/controlLines.js'
 
 export { NO_FLY_DEFAULT_MARGIN_M } from './limits/controlLines.js'
@@ -245,11 +247,27 @@ export function noFlyZones(holes, indices, marginM) {
  * são precisos para nenhum troço cruzar o anel da margem. Com `within` (o anel
  * convexo que contém o voo), prefere o lado que fica dentro dele, mesmo mais
  * comprido; se os dois saem, fica o mais curto.
+ *
+ * Com `marginM`, um contorno que não respeite a margem (entre duas casas próximas ia de
+ * uma para a outra) dá lugar ao das zonas juntas, se esse a respeitar.
  * @param {ReturnType<typeof noFlyZones>} zones
+ * @param {number} [marginM]
  * @returns {((p: number[], q: number[], within?: number[][]|null) => number[][])|null}
  */
-export function detourFor(zones) {
+export function detourFor(zones, marginM = 0) {
   if (!zones?.length) return null
+  if (marginM > 0) {
+    const own = detourFor(zones)
+    const joined = joinedZones(zones, marginM)
+    const all = joined && detourFor(joined)
+    if (!all) return own
+    return (p, q, within = null) => {
+      const path = own(p, q, within)
+      if (pathClear([p, ...path, q], zones)) return path
+      const whole = steppedVia(all, joined)(p, q, within)
+      return endsClear([p, ...whole, q], zones) ? whole : path
+    }
+  }
   const kx = metersPerDegLon(zones[0].ring[0][1])
   const dist = (a, b) => Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * M_PER_DEG_LAT)
   const nearest = (p, ring) => {
@@ -330,6 +348,115 @@ export function detourFor(zones) {
       if (!changed) break
     }
     return path.slice(1, -1).map((v) => [v[0], v[1]])
+  }
+}
+
+/** Nenhum troço de um caminho passa a menos da distância pedida de uma zona. */
+export const pathClear = (points, zones) =>
+  points.every(
+    (p, i) => i === 0 || !zones.some((z) => segmentHitsRing(points[i - 1], p, z.inner, z.innerBox)),
+  )
+
+/**
+ * As zonas com o anel do contorno TRANSIT_GAP_M mais fora: as linhas acabam no de 1,3
+ * margens, e um canto dele fica às vezes perto de mais da ponta de uma.
+ * @param {ReturnType<typeof noFlyZones>} zones
+ * @param {number} marginM
+ */
+export function roomyZones(zones, marginM) {
+  const outerM = OUTER_K * marginM + TRANSIT_GAP_M
+  return zones.map((z) => ({ ...z, outer: grown(z.ring, outerM) ?? z.outer }))
+}
+
+/** O ponto está dentro de uma zona, ou a menos da distância pedida dela. */
+export const insideMargin = (p, zones) => zones.some((z) => pointInRing(p, z.inner))
+
+/**
+ * O ponto do anel do contorno mais perto de `p`, quando `p` está dentro do anel que o
+ * caminho não pode cruzar: a ponta de uma linha fica às vezes entre a margem e esse
+ * anel, 5 % mais largo. A direito para fora só se afasta da zona, e vai pelo menos a
+ * `TRANSIT_GAP_M`. Senão, null.
+ */
+function stepOut(p, zones) {
+  const z = zones.find((x) => pointInRing(p, x.inner))
+  if (!z) return null
+  const kx = metersPerDegLon(p[1])
+  let best = null
+  let bestM = Infinity
+  z.outer.forEach((a, i) => {
+    const b = z.outer[(i + 1) % z.outer.length]
+    const [ux, uy] = [(b[0] - a[0]) * kx, (b[1] - a[1]) * M_PER_DEG_LAT]
+    const [vx, vy] = [(p[0] - a[0]) * kx, (p[1] - a[1]) * M_PER_DEG_LAT]
+    const t = Math.min(1, Math.max(0, (vx * ux + vy * uy) / (ux * ux + uy * uy || 1)))
+    const m = Math.hypot(vx - t * ux, vy - t * uy)
+    if (m < bestM) {
+      bestM = m
+      best = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+    }
+  })
+  const k = Math.max(1, TRANSIT_GAP_M / bestM)
+  return [p[0] + k * (best[0] - p[0]), p[1] + k * (best[1] - p[1])]
+}
+
+/**
+ * O contorno `via` das zonas, a sair primeiro do anel delas (stepOut) quando um dos
+ * extremos lá está dentro.
+ * @param {(p: number[], q: number[], within?: number[][]|null) => number[][]} via
+ * @param {ReturnType<typeof noFlyZones>} zones
+ * @returns {(p: number[], q: number[], within?: number[][]|null) => number[][]}
+ */
+export function steppedVia(via, zones) {
+  return (p, q, within = null) => {
+    const a = stepOut(p, zones)
+    const b = stepOut(q, zones)
+    return [...(a ? [a] : []), ...via(a ?? p, b ?? q, within), ...(b ? [b] : [])]
+  }
+}
+
+/**
+ * pathClear, sem contar o troço que sai de um extremo já dentro do anel: quem mede a
+ * linha é noFlyCheck. A recta entre os dois conta sempre.
+ */
+export function endsClear(points, zones) {
+  if (points.length < 3) return pathClear(points, zones)
+  const from = insideMargin(points[0], zones) ? 1 : 0
+  const to = insideMargin(points[points.length - 1], zones) ? -1 : undefined
+  return pathClear(points.slice(from, to), zones)
+}
+
+/**
+ * Um polígono convexo (anel aberto) toca uma zona, ou passa a menos da distância
+ * pedida dela.
+ */
+export const hullMeets = (hull, zones) =>
+  zones.some(
+    (z) =>
+      hull.some((p, i) => segmentHitsRing(p, hull[(i + 1) % hull.length], z.inner, z.innerBox)) ||
+      (hull.length > 2 && z.inner.some((p) => pointInRing(p, hull))),
+  )
+
+/**
+ * As zonas com as que se tocam juntas numa só, para o contorno passar por fora de
+ * todas: uma a uma, o contorno de duas casas próximas ia de uma para a outra. Quem
+ * chama confirma o caminho com as zonas de origem (pathClear).
+ * @param {ReturnType<typeof noFlyZones>} zones
+ * @param {number} marginM
+ * @returns {ReturnType<typeof noFlyZones>|null} null se não há nenhumas que se toquem
+ */
+export function joinedZones(zones, marginM) {
+  if (!(zones?.length > 1)) return null
+  try {
+    const all = turf.union(turf.featureCollection(zones.map((z) => ringToPolygon(z.outer))))
+    const parts =
+      all.geometry.type === 'Polygon' ? [all.geometry.coordinates] : all.geometry.coordinates
+    if (parts.length === zones.length) return null
+    return parts.map(([shell], index) => {
+      const outer = /** @type {number[][]} */ (shell.slice(0, -1))
+      const inner = grown(outer, -NO_FLY_JOIN_K * marginM) ?? outer
+      return { index, ring: outer, box: bboxOf(outer), inner, innerBox: bboxOf(inner), outer }
+    })
+  } catch {
+    return null
   }
 }
 

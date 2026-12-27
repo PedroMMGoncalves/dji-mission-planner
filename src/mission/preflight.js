@@ -10,7 +10,7 @@ import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
 import { calibrationReachM } from './calibrationFlight.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
-import { flownRoutes } from './reliefTimes.js'
+import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
 import { selfTransitM } from '../utils/geo.js'
 import {
@@ -26,6 +26,7 @@ import {
   CAL_FAR_M,
   COARSE_TERRAIN_MIN_AGL_M,
   NO_FLY_LOST_HA,
+  TAKEOFF_RADIUS_TOL_M,
 } from './limits/controlLines.js'
 import {
   WAYPOINT_SOFT_LIMIT,
@@ -366,7 +367,7 @@ function calibrationSightItems(c, blocks) {
           calibrationFromBase(c, {
             base: own.baseLabel,
             reachM: own.worstVlosM,
-            pointReachM: calibrationReachM(b),
+            pointReachM: calibrationReachM({ waypoints: surveyWaypoints(b) }),
             seen: own.withinVlos,
           }),
         )
@@ -375,7 +376,8 @@ function calibrationSightItems(c, blocks) {
     if (own?.baseNoTerrain)
       out.push(item('block', 'mag-cal-no-terrain', { flight: own.flightLabel, id: b.id }))
     if (!(c.vlosM > 0)) continue
-    const reachM = calibrationReachM(b)
+    // (o contorno do trânsito mede-se do ponto, que não muda com ele)
+    const reachM = b.transit ? own.worstVlosM : calibrationReachM({ waypoints: surveyWaypoints(b) })
     const r = Math.round(reachM)
     out.push(
       reachM > c.vlosM
@@ -411,6 +413,10 @@ function calibrationFileItems(c, usable) {
     )
   else if (f.error === 'calibration-nofly')
     out.push(item('warn', 'mag-cal-file-nofly', where(f.noFly.at)))
+  else if (f.error === 'calibration-nofly-base' && f.base)
+    out.push(item('warn', 'mag-cal-file-nofly-base', { base: f.base.label }))
+  else if (f.error === 'calibration-nofly-base' || f.error === 'calibration-nofly-path')
+    out.push(item('warn', 'mag-cal-file-nofly-path'))
   else if (f.error === 'calibration-collision')
     out.push(item('warn', 'mag-cal-file-collision', { m: round1(-minM) }))
   const base = f.base?.label
@@ -433,6 +439,17 @@ function calibrationFileItems(c, usable) {
         ...where(f.noFly.near.at),
       }),
     )
+  // a figura pode pedir que se descole mais perto da marca do que os voos da missão
+  const others = (c.noFly?.transits ?? []).filter((t) => t.baseLabel === base && !t.problem)
+  if (!f.error && f.way && takeoffNear(f.way))
+    if (others.every((t) => t.clearM > f.way.clearM + TAKEOFF_RADIUS_TOL_M))
+      out.push(
+        item(
+          'warn',
+          'mag-cal-file-nofly-zone',
+          takeoffParams(base, [f.way], round1(f.noFly.marginM)),
+        ),
+      )
   const min = (f.timeS + offRouteS(c, f.transitS)) / 60
   if (usable != null && min > usable)
     out.push(item('warn', 'mag-cal-file-battery', { min: round1(min), usable: round1(usable) }))
@@ -455,7 +472,7 @@ function calibrationFileItems(c, usable) {
 function reducedZoneSight(c, e, b, L) {
   const base = L.bases.find((x) => x.id === e.baseId)
   if (!b || !base?.zone?.reduced) return []
-  const out = flightsOutOfSight([{ waypoints: b.waypoints }], {
+  const out = flightsOutOfSight([{ waypoints: b.waypoints, transit: b.transit }], {
     vlosM: c.vlosM,
     zoneRadiusM: base.requestedRadiusM,
   })
@@ -1106,8 +1123,9 @@ function pairItems(c) {
  */
 /**
  * Zonas a não sobrevoar (#86): a rota que ainda cruza uma zona bloqueia a
- * exportação (sem seguimento de terreno as ligações não a contornam); o
- * trânsito de e para a base não é da rota e fica como aviso.
+ * exportação (sem seguimento de terreno as ligações não a contornam). O
+ * trânsito de e para a base, na área, em noFlyTransitItems; nos outros modos
+ * ninguém o contorna, e fica como aviso.
  */
 function noFlyItems(c, tf) {
   const z = c.noFly
@@ -1138,11 +1156,12 @@ function noFlyItems(c, tf) {
         flight: z.near.flight ?? '1',
       }),
     )
-  if (z.transit > 0) out.push(item('warn', 'nofly-transit', { n: z.transit }))
   if (z.checkOnly) {
+    if (z.transit > 0) out.push(item('warn', 'nofly-transit-mode', { n: z.transit }))
     out.push(item('info', 'nofly-zones-checked', { n: z.zones, margin: round1(z.marginM) }))
     return out
   }
+  out.push(...noFlyTransitItems(c, tf))
   if (z.lostHa > NO_FLY_LOST_HA)
     out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(
@@ -1154,6 +1173,60 @@ function noFlyItems(c, tf) {
   )
   return out
 }
+
+/**
+ * O trânsito entre a base e a rota e as zonas a não sobrevoar (#279, transitDetour.js):
+ *  - bloqueio quando não há por onde contornar: a base está dentro de uma zona
+ *    alargada, nenhum caminho serve, ou falta o seguimento de terreno, que dá as
+ *    alturas aos pontos do contorno;
+ *  - aviso com o raio a que se pode descolar da marca (a aeronave vai a direito de onde
+ *    descola), e sem base marcada, quando não se sabe por onde vai;
+ *  - nota com o que nenhuma rota garante: o regresso a meio do voo é a direito.
+ */
+function noFlyTransitItems(c, tf) {
+  const all = c.noFly.transits ?? []
+  const out = []
+  const margin = round1(c.noFly.marginM)
+  const flights = (list) => [...new Set(list.map((t) => t.flight))].join(', ')
+  const byBase = (list) =>
+    [...new Set(list.map((t) => t.baseLabel))].map(
+      (base) => /** @type {const} */ ([base, list.filter((t) => t.baseLabel === base)]),
+    )
+  // (o ponto de calibração não é uma base: o que o tira da zona é mudá-lo)
+  const inside = all.filter((t) => t.problem === 'base' && t.baseLabel)
+  for (const [base, list] of byBase(inside))
+    out.push(item('block', 'nofly-transit-base', { base, margin, flights: flights(list) }))
+  const stuck = all.filter((t) => t.problem === 'path' || (t.problem === 'base' && !t.baseLabel))
+  if (stuck.length)
+    out.push(item('block', 'nofly-transit-path', { margin, flights: flights(stuck) }))
+  // com o seguimento ligado e sem relevo, o que falta já bloqueia
+  const flat = tf ? [] : all.filter((t) => t.problem === 'flat')
+  if (flat.length) out.push(item('block', 'nofly-transit-flat', { flights: flights(flat) }))
+  const near = all.filter((t) => !t.problem && takeoffNear(t))
+  for (const [base, list] of byBase(near))
+    out.push(item('warn', 'nofly-transit-zone', takeoffParams(base, list, margin)))
+  if (all.some((t) => t.problem === 'no-base')) out.push(item('warn', 'nofly-no-base'))
+  const back = all.filter((t) => t.returnCrosses && t.problem !== 'base')
+  if (back.length)
+    out.push(
+      item('info', 'nofly-rth', {
+        flights: flights(back),
+        rth: Number.isFinite(c.rthHeightM) ? Math.round(c.rthHeightM) : '—',
+      }),
+    )
+  return out
+}
+
+/** Só se pode descolar mais perto da marca do que a zona de descolagem deixa. */
+const takeoffNear = (t) => t.clearM < t.radiusM - TAKEOFF_RADIUS_TOL_M
+
+const takeoffParams = (base, list, margin) => ({
+  base,
+  margin,
+  // (a recta da própria marca respeita sempre a distância)
+  r: Math.max(1, Math.floor(Math.min(...list.map((t) => t.clearM)))),
+  req: Math.round(list[0].radiusM),
+})
 
 function magnetometerItems(c, tf) {
   const m = c.magnetometer

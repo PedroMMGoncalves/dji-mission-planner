@@ -4,7 +4,7 @@
  * seguimento de terreno, limite das linhas de controlo e itens do preflight.
  *
  * O que NAO se verifica aqui: a interface, o desenho no mapa e o transito
- * entre a base e a rota, que a aplicacao nao contorna.
+ * entre a base e a rota (transito-zonas.test.mjs).
  */
 import { describe, expect, test } from 'vitest'
 import * as turf from '@turf/turf'
@@ -354,12 +354,12 @@ describe('preflight', () => {
     expect(bare.params).toMatchObject({ lat: '', lon: '', flight: '1' })
   })
 
-  test('transito sobre a zona e area perdida avisam', () => {
-    expect(only({ ...ctx, noFly: { ...zone, transit: 2, lostHa: 1.234 } })).toEqual([
-      'warn:nofly-transit',
-      'warn:nofly-area-lost',
-      'info:nofly-zones',
-    ])
+  test('area perdida avisa; o transito dos outros modos tambem', () => {
+    const noFly = { ...zone, transit: 2, lostHa: 1.234 }
+    expect(only({ ...ctx, noFly: { ...noFly, checkOnly: true } })).toContain(
+      'warn:nofly-transit-mode',
+    )
+    expect(only({ ...ctx, noFly })).toEqual(['warn:nofly-area-lost', 'info:nofly-zones'])
   })
 
   test('magnetometro acima de 10 m/s avisa (#87)', () => {

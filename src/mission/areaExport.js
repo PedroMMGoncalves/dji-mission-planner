@@ -12,6 +12,7 @@ import {
   triggerRangesForLines,
 } from '../utils/geo.js'
 import { MissionExportError } from '../utils/exporters.js'
+import { transitPointsS } from './reliefTimes.js'
 import { calibrationFile } from './calibrationFile.js'
 import { areaExportName, flightFiles } from './flightFiles.js'
 import { safetyParams } from './safety.js'
@@ -88,12 +89,12 @@ export function exportSignature(args) {
  * calibração (calibrationGround, #229), também quando no plano a figura partilha o voo
  * com as linhas: o piloto descola do ponto e fica lá.
  * Null sem figura ou sem relevo; lança MissionExportError se alguma parte da figura,
- * ou do trânsito da base, não tem relevo ou entra no chão, ou se atravessa uma zona a
- * não sobrevoar (#261).
+ * ou do trânsito da base, não tem relevo ou entra no chão, se a figura atravessa uma zona
+ * a não sobrevoar (#261), ou se o trânsito não a consegue contornar (#279).
  * @param {any} args os de buildAreaExport
  * @param {{calibration: any, terrain: any, name: string, tf: any,
  *   noFly?: {zones: any[], marginM: number}|null,
- *   base?: import('./calibrationFile.js').TakeoffBase|null}} o `tf`: as opções de
+ *   base?: import('./calibrationFile.js').TakeoffBase|null, vlosM?: number}} o `tf`: as opções de
  *   planTerrainFollow (terrainFollowOptions); a cota de referência não se escolhe
  */
 export function buildCalibrationExport(args, { name, ...figure }) {
@@ -168,8 +169,8 @@ function buildAreaExportBase({
   // inversões, e as paragens intermédias com 'all'), sobre a rota 3D quando
   // há seguimento de terreno, e sem o trânsito até à base, que o Pilot 2 não
   // conta na rota.
-  const durationFor = (wps, lines, perLine, perWaypoint = null) =>
-    stripRouteStats(wps, {
+  const durationFor = (wps, lines, perLine, perWaypoint = null, transit = null) => {
+    const { flightTimeS } = stripRouteStats(wps, {
       speed,
       lineCount: lines.length,
       perLine: groups(lines, perLine),
@@ -177,10 +178,15 @@ function buildAreaExportBase({
       lineChangeS,
       lines,
       perWaypoint,
-    }).flightTimeS
+    })
+    const wayS = transitPointsS({ waypoints: wps, transit }, { speed, waypointStops, lineChangeS })
+    return flightTimeS == null ? null : flightTimeS + wayS
+  }
   const routeWps = terrainOk ? terrainResult.waypoints : plan.waypoints
   const routePerLine = terrainOk ? terrainResult.perLine : (plan.perLine ?? null)
   const routePerLink = terrainOk ? (terrainResult.perLink ?? null) : null
+  // os pontos do contorno das zonas entre a base e as linhas (transitDetour.js)
+  const routeTransit = (terrainOk && terrainResult.transit) || null
   // as acções por waypoint da rota (fotos por waypoint, marcadores da L3)
   const routePw = (terrainOk ? terrainResult.perWaypoint : plan.perWaypoint) ?? null
   // E3.1: tipo e variantes codificados no nome do ficheiro
@@ -212,13 +218,14 @@ function buildAreaExportBase({
     durationS:
       !terrainOk && Number.isFinite(plan.stats?.flightTimeS)
         ? plan.stats.flightTimeS
-        : durationFor(routeWps, plan.lines, routePerLine, routePw),
+        : durationFor(routeWps, plan.lines, routePerLine, routePw, routeTransit),
     // pontos intermédios sem paragem (null = todos param, como sempre)
     passThrough: passThroughFor(
       groups(plan.lines, routePerLine),
       routePerLink,
       waypointStops,
       routePw,
+      routeTransit?.exit,
     ),
   }
 
@@ -240,12 +247,19 @@ function buildAreaExportBase({
       triggerRanges: triggerRangesForLines(b.lines, b.perLine ?? null, b.perLink ?? null, {
         maxLinkM,
       }),
-      durationS: durationFor(b.waypoints, b.lines, b.perLine ?? null, b.perWaypoint ?? null),
+      durationS: durationFor(
+        b.waypoints,
+        b.lines,
+        b.perLine ?? null,
+        b.perWaypoint ?? null,
+        b.transit ?? null,
+      ),
       passThrough: passThroughFor(
         groups(b.lines, b.perLine ?? null),
         b.perLink ?? null,
         waypointStops,
         b.perWaypoint ?? null,
+        b.transit?.exit,
       ),
     })) ?? null
   const multiBlock = Boolean(exportBlocks && exportBlocks.length > 1)

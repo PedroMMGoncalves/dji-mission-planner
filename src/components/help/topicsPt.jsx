@@ -285,6 +285,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             faixa.
           </p>
           <p>
+            Com <strong>Seguir terreno</strong> ligado, as ligações entre linhas e o trânsito de e
+            para a base contornam uma zona «Não sobrevoar». Descole junto da marca da base: a
+            aeronave vai a direito de onde descola. Um regresso a meio do voo (sinal perdido,
+            bateria baixa) também é a direito, e pode passar por cima da zona.
+          </p>
+          <p>
             No modo ponto central, a <strong>grelha N×M</strong> replica a forma em colunas × filas.
           </p>
         </>

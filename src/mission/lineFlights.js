@@ -86,8 +86,10 @@ export function lineTimes(route, n, { speed, waypointStops = 'corners' }) {
  * @param {Array<{point: number[], radiusM: number}>} zones bases com o raio
  *   efectivo da zona, pela ordem dos rótulos
  * @param {number} radiusM raio da zona sem bases marcadas
+ * @param {import('./transitDetour.js').TransitLength|null} [wayM] o caminho com o
+ *   contorno das zonas a não sobrevoar; a base escolhe-se na mesma pela distância
  */
-function transitScan(lines, zones, radiusM) {
+function transitScan(lines, zones, radiusM, wayM = null) {
   const first = lines.map((s) => s[0])
   const last = lines.map((s) => s[s.length - 1])
   if (zones.length === 0) {
@@ -102,6 +104,10 @@ function transitScan(lines, zones, radiusM) {
   }
   const out = zones.map((z) => first.map((p) => distanceM(z.point, p)))
   const back = zones.map((z) => last.map((p) => distanceM(z.point, p)))
+  const way = (straight, points) =>
+    wayM ? zones.map((z) => points.map((p) => wayM(z, p))) : straight
+  const outM = way(out, first)
+  const backM = way(back, last)
   const far = new Float64Array(zones.length)
   let i = 0
   return {
@@ -116,7 +122,7 @@ function transitScan(lines, zones, radiusM) {
         far[b] = Math.max(far[b], out[b][j], back[b][j])
         if (far[b] + zones[b].radiusM < far[at] + zones[at].radiusM) at = b
       }
-      return out[at][i] + back[at][j] + 2 * zones[at].radiusM
+      return outM[at][i] + backM[at][j] + 2 * zones[at].radiusM
     },
   }
 }
@@ -131,11 +137,12 @@ function transitScan(lines, zones, radiusM) {
  * @param {number} o.capS tempo útil de um voo, já sem o tempo fixo
  * @param {Array<{point: number[], radiusM: number}>} [o.zones]
  * @param {number} [o.radiusM]
+ * @param {import('./transitDetour.js').TransitLength|null} [o.wayM]
  * @returns {number[]}
  */
-export function cutLines({ lines, times, speed, capS, zones = [], radiusM = 0 }) {
+export function cutLines({ lines, times, speed, capS, zones = [], radiusM = 0, wayM = null }) {
   const n = lines.length
-  const transit = transitScan(lines, zones, radiusM)
+  const transit = transitScan(lines, zones, radiusM, wayM)
   const minS = transit.minM / speed
   // custos dos voos que cabem, por primeira linha: costs[i][k] é o das
   // linhas i a i + k (Infinity se não cabe). Uma linha que não cabe sozinha
@@ -189,8 +196,8 @@ export function cutLines({ lines, times, speed, capS, zones = [], radiusM = 0 })
 }
 
 /** O trânsito (m) do voo das linhas `from` a `to` − 1, como o corte o conta. */
-function flightTransitM(lines, from, to, zones, radiusM) {
-  const scan = transitScan(lines.slice(from, to), zones, radiusM)
+function flightTransitM(lines, from, to, zones, radiusM, wayM) {
+  const scan = transitScan(lines.slice(from, to), zones, radiusM, wayM)
   scan.open(0)
   let m = 0
   for (let j = 0; j < to - from; j++) m = scan.add(j)
@@ -212,7 +219,8 @@ function flightTransitM(lines, from, to, zones, radiusM) {
  * @param {{batteryMin: number, reservePct?: number, speed: number, spacingM: number,
  *   waypointStops?: string, overshootM?: number, overheadS?: number,
  *   zones?: Array<{point: number[], radiusM: number}>, radiusM?: number,
- *   reliefRoute?: LineRoute|null}} opts
+ *   reliefRoute?: LineRoute|null,
+ *   transitWayM?: import('./transitDetour.js').TransitLength|null}} opts
  * @returns {any[]|null}
  */
 export function lineFlights(
@@ -228,6 +236,7 @@ export function lineFlights(
     zones = [],
     radiusM = 0,
     reliefRoute = null,
+    transitWayM: wayM = null,
   },
 ) {
   const lines = plan?.lines
@@ -238,7 +247,8 @@ export function lineFlights(
   const r = Math.max(0, radiusM || 0)
   const capS =
     Math.max(MIN_USABLE_S, (batteryMin || 0) * 60 * (1 - reservePct / 100) - fixedS) - FLIGHT_EPS_S
-  const cutWith = (times, cap) => cutLines({ lines, times, speed: v, capS: cap, zones, radiusM: r })
+  const cutWith = (times, cap) =>
+    cutLines({ lines, times, speed: v, capS: cap, zones, radiusM: r, wayM })
   const opts = { speed: v, waypointStops }
   let cuts = cutWith(lineTimes(plan, n, opts), capS)
   if (reliefRoute) {
@@ -247,7 +257,7 @@ export function lineFlights(
     const over = cuts.slice(0, -1).some((from, k) => {
       const to = cuts[k + 1]
       if (to - from < 2) return false
-      let t = flightTransitM(lines, from, to, zones, r) / v
+      let t = flightTransitM(lines, from, to, zones, r, wayM) / v
       for (let i = from; i < to; i++) t += times.own[i] + (i > from ? times.join[i] : 0)
       return t > cap
     })
@@ -288,7 +298,7 @@ export function lineFlights(
         waypointStops,
         perWaypoint: extra?.perWaypoint ?? null,
       }).flightTimeS,
-      selfTransitS: flightTransitM(lines, from, to, zones, r) / v,
+      selfTransitS: flightTransitM(lines, from, to, zones, r, wayM) / v,
       ...(fixedS > 0 ? { overheadS: fixedS } : {}),
       ...extra,
     }

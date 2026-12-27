@@ -208,12 +208,24 @@ export function magnetometerInput({
  * @param {import('./division.js').NoFlyPlan} zones
  * @param {{isArea: boolean, waypoints: number[][]|null, breaks: number[]|null,
  *   baseOf: (flight: number) => number[]|null, sensor: any, overshootM: number,
- *   flightOfIndex: ((i: number) => string|null)|null}} o `baseOf`: o ponto da base
- *   de cada voo
+ *   flightOfIndex: ((i: number) => string|null)|null,
+ *   transits?: import('../transitDetour.js').TransitReport[]|null,
+ *   labels?: Record<string, string>}} o `baseOf`: o ponto da base de cada voo;
+ *   `transits`: na área, por onde vai o trânsito de cada um; `labels`: flightLabelsOf
  */
 export function noFlyInput(
   zones,
-  { isArea, waypoints, breaks, baseOf, sensor, overshootM, flightOfIndex },
+  {
+    isArea,
+    waypoints,
+    breaks,
+    baseOf,
+    sensor,
+    overshootM,
+    flightOfIndex,
+    transits = null,
+    labels = {},
+  },
 ) {
   if (!zones?.zones?.length) return null
   // as curvas coordenadas cortam os cantos (as mesmas da exportação)
@@ -238,6 +250,13 @@ export function noFlyInput(
     at,
     flight: index != null && flightOfIndex ? flightOfIndex(index) : null,
     transit,
+    transits:
+      transits?.map(({ id, way: _way, back: _back, ...t }) => ({
+        ...t,
+        // o que ainda cruza uma zona, visto na rota que se exporta
+        problem: t.problem ?? (transit > 0 && transits.every((x) => x.returns) ? 'path' : null),
+        flight: id == null ? '1' : (labels[id] ?? String(id)),
+      })) ?? null,
     near: near
       ? {
           distM: near.distM,

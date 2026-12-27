@@ -63,8 +63,10 @@ export const areaReliefTimes = ({ terrain, plan, follow, reliefRoute, speed, lin
  *   reliefRoute: TerrainFollowResult|null,
  *   reliefTimes: ReturnType<typeof areaReliefTimes>, flightRadiusM: number|null,
  *   linkVia: import('../flightDetour.js').LinkVia|null,
+ *   transitWayM: import('../transitDetour.js').TransitLength|null,
  *   repeats: {overlapLines: number, tiePerBlock: boolean}}} o `linkVia`: o contorno
- *   das zonas, que só se voa com o seguimento de terreno
+ *   das zonas, que só se voa com o seguimento de terreno; `transitWayM`: e o do
+ *   trânsito (transitLength), também só então
  */
 export function areaFlights({
   plan,
@@ -80,6 +82,7 @@ export function areaFlights({
   reliefTimes,
   flightRadiusM,
   linkVia,
+  transitWayM,
   repeats,
 }) {
   return planBlocks(plan, {
@@ -101,6 +104,7 @@ export function areaFlights({
     reliefTimes,
     flightRadiusM,
     linkVia,
+    transitWayM,
     ...repeats,
   })
 }

@@ -592,8 +592,7 @@ Limites, todos ditos no preflight:
   ligações são amostradas. Sem ele as ligações são rectas, e a rota que
   cruze a zona **bloqueia** a exportação (`routeCrossings` sobre a rota
   de cada voo, contra a zona sem margem).
-- O trânsito entre a base e o primeiro e o último ponto de cada voo não é
-  contornado: é um aviso.
+- Um regresso a meio do voo não contorna nada: nota (`nofly-rth`, abaixo).
 - O tempo de cada voo conta o contorno, e a divisão por linhas da câmara e
   do LiDAR também (§4). O corte do magnetómetro conta o contorno no tamanho do
   voo, em «Blocos», mas no tempo conta as ligações rectas: o contorno (até cerca
@@ -601,6 +600,57 @@ Limites, todos ditos no preflight:
   aviso da bateria.
 - Com a grelha da âncora ou as partes importadas usadas como células, a
   zona que chegue ao contorno não recorta as células.
+
+**Trânsito entre a base e a rota** (#279, `src/mission/transitDetour.js`). O KMZ
+não o descreve. Com `flyToWaylineMode` `safely`, a aeronave sobe na descolagem à
+altura de segurança ou à do primeiro waypoint, a maior, e vai a direito até ele; com
+`goHome`, regressa a direito do último (secção 11; vem da especificação, não de um
+voo). Para o contornar, escrevem-se pontos na rota, antes da primeira linha e depois
+da última, de modo que as duas rectas que a aeronave faz sozinha respeitem a zona:
+
+1. **Caminho.** O das ligações (`detourFor`), com os mesmos anéis, e só quando a
+   recta entra no anel a `1,05·m`. Entre os dois lados, o que fica dentro do alcance
+   visual da base; depois, o mais curto. As zonas cujos anéis a `1,3·m` se tocam
+   tentam-se também juntas (`joinedZones`): uma a uma, o contorno de duas casas
+   próximas ia de uma para a outra. O caminho confirma-se no fim contra as zonas de
+   origem (`endsClear`). Quando um canto do anel do contorno fica em
+   cima da ponta de uma linha, usa-se outro 2,5 m mais fora (`roomyZones`). As ligações entre linhas usam as zonas juntas quando o seu
+   contorno não respeita a margem. A ponta de uma linha fica às vezes entre `m` e
+   `1,05·m`: daí o caminho sai primeiro a direito para fora (`stepOut`), e esse troço só
+   se afasta da zona.
+2. **Volta.** Conforme `finishAction`: com `goHome` e `noAction`, em direcção à base
+   (com `noAction` a aeronave paira no último desses pontos); com
+   `gotoFirstWaypoint`, até ao primeiro ponto; com `autoLand` não há.
+3. **Alturas.** As do seguimento de terreno, nunca abaixo da altura de segurança da
+   descolagem (30 m por omissão), a que a recta se faria. Da linha até lá, uma rampa
+   com a inclinação da saída da figura de calibração (`descentPerM`). Entre os pontos
+   acrescentados ficam pelo menos 2,5 m (`TRANSIT_GAP_M`): a documentação da DJI diz,
+   desde Dezembro de 2026, que a aeronave salta um waypoint a menos de 2 m do anterior.
+4. **Contas.** Os pontos da ida são a ligação da primeira linha (`perLink[0]`) e os da
+   volta ficam depois da última; não disparam, e passam-se sem paragem. O tempo do voo
+   conta-os, e a deslocação é só a que fica fora da rota. O corte por linhas, por
+   blocos e a folga automática da «Bateria» contam o caminho (`transitLength`), e o
+   alcance visual mede-se com eles (`withFlownSight`).
+
+Sem caminho, a exportação **bloqueia**: a base está dentro do anel a `1,05·m`
+(`nofly-transit-base`), nenhum contorno serve (`nofly-transit-path`), ou falta o
+seguimento de terreno, que dá as alturas (`nofly-transit-flat`). O voo de calibração
+segue as mesmas regras, também no ficheiro avulso.
+
+O que a aplicação **não garante**:
+
+- *O regresso a meio do voo.* Com o sinal perdido, a bateria baixa ou o botão de
+  regresso, a aeronave vai a direito de onde estiver, à altura de regresso, por cima
+  das zonas; ao retomar ou começar a missão a meio, também vai a direito. O KMZ não
+  tem como o impedir. O preflight di-lo quando a recta de algum ponto da rota até à
+  base entra no anel a `1,05·m` (`nofly-rth`). Escolher pairar com o sinal perdido
+  evita só esse caso.
+- *O sítio exacto da descolagem.* A primeira recta parte de onde a aeronave descola, e
+  não da marca. O preflight diz o raio em que ainda serve (`nofly-transit-zone`),
+  calculado com o invólucro do círculo e do ponto da rota.
+- *Sem base marcada* não se sabe por onde vai: aviso (`nofly-no-base`).
+- *Nos outros modos* o trânsito não se contorna: aviso (`nofly-transit-mode`).
+- As zonas são só as de dentro da área desenhada. Nada disto foi voado.
 
 ## 4. Tempo de voo, baterias e blocos
 
@@ -2942,6 +2992,9 @@ de cada voo nem a sobreposição. Verificações novas:
   `mag-cal-file-collision`: em «Bateria» e «Quadrícula», o que impede o ficheiro
   avulso da figura de sair (§14.1, #261). `mag-cal-file-near` e `mag-cal-file-low`:
   sai, mas a menos da distância pedida de uma zona, ou com menos de 15 m de folga.
+  `mag-cal-file-nofly-base` e `mag-cal-file-nofly-path`: não sai, porque o trânsito não
+  se consegue contornar; `mag-cal-file-nofly-zone`: a que distância da marca se pode
+  descolar para ele (#279).
   `mag-cal-file-base`, `mag-cal-file-transit-holes` e `mag-cal-file-transit`: não sai,
   por falta de relevo na base ou no caminho até à figura, ou por entrar no relevo nesse
   caminho; `mag-cal-file-transit-low`: passa ali a menos de 15 m do solo;
@@ -2961,7 +3014,14 @@ de cada voo nem a sobreposição. Verificações novas:
   dela (`curvedRoute`: uma parábola tangente aos dois troços, à distância do
   amortecimento). Bloqueio.
 - `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
-  contorna as zonas; cruzá-las bloqueia (#154).
+  contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
+  também não; aviso.
+- `nofly-transit-base`, `nofly-transit-path` e `nofly-transit-flat`: o trânsito de um
+  voo não se consegue contornar (§3.1, #279). Bloqueio.
+- `nofly-transit-zone`: a que distância da marca se pode descolar; `nofly-no-base`:
+  zonas sem base marcada. Avisos.
+- `nofly-rth`: um regresso a meio do voo passa a direito por uma zona. Nota: a
+  aplicação não o pode impedir.
 - `route-descent-rate`: descida acima do que a aeronave faz, à parte das
   subidas. Aviso.
 - `mag-coarse-terrain` e `mag-bare-terrain`: magnetómetro abaixo de 50 m
@@ -3710,6 +3770,10 @@ Linhas de controlo, blocos e alturas do levantamento magnético; zonas a não so
 | `NO_FLY_NEAR_FRAC` | 0,98 | margens | rota mais perto de uma zona do que isto está perto de mais |
 | `NO_FLY_WITHIN_M` | 1 | m | quanto o contorno pode passar do voo e contar como dentro dele |
 | `NO_FLY_LOST_HA` | 0,005 | ha | área perdida para as zonas que se avisa |
+| `NO_FLY_JOIN_K` | 0,2 | margens | quanto o anel que o caminho não cruza fica para dentro do contorno de zonas juntas |
+| `TRANSIT_CIRCLE_SIDES` | 36 | lados | círculos da zona de descolagem e do alcance, no trânsito |
+| `TAKEOFF_RADIUS_TOL_M` | 1 | m | precisão do raio a que se pode descolar sem tocar uma zona |
+| `TRANSIT_GAP_M` | 2,5 | m | entre os pontos do trânsito (a aeronave salta os que estejam a menos de 2 m) |
 
 #### `limits/terrain.js`
 

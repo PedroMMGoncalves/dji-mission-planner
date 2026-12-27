@@ -60,7 +60,7 @@ O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado lev
 
 - «Margem à volta da área», na gaveta do cartão 3, alarga o levantamento para fora do contorno (100 m por omissão). Ligue-a só se a área desenhada ainda não inclui a margem.
 - Uma zona de exclusão (um buraco no polígono importado) parte as linhas. Por omissão é «Não levantar»: o prolongamento de cada troço entra na zona e a aeronave atravessa-a ao ligar dois troços.
-- Para um obstáculo ou um sítio onde não pode voar, marque a zona como «Não sobrevoar» no cartão 2. As linhas acabam antes dela e as ligações contornam-na. Fica por levantar à volta da zona uma faixa de 1,3 vezes a distância escolhida mais o prolongamento: 33 m com 10 m de distância a 10 m/s.
+- Para um obstáculo ou um sítio onde não pode voar, marque a zona como «Não sobrevoar» no cartão 2. As linhas acabam antes dela, e as ligações e o trânsito de e para a base contornam-na. Descole junto da marca da base: a aeronave vai a direito de onde descola. Fica por levantar à volta da zona uma faixa de 1,3 vezes a distância escolhida mais o prolongamento: 33 m com 10 m de distância a 10 m/s.
 
 ## 5. Voo de calibração
 
@@ -69,7 +69,7 @@ Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o 
 **De onde descola.** Com bases marcadas, é um voo à parte, o primeiro da lista: descola da base mais próxima da figura e volta a ela (`A-1`, com a marca «calibração»). Descole mesmo nessa base, porque as alturas do ficheiro contam do chão de lá. Se a figura não se vir inteira da base, o preflight avisa e propõe «Descolar do ponto de calibração»: o voo passa a `CAL-1`, leva a aeronave ao ponto de calibração e descola lá. O interruptor com o mesmo nome, no fim do cartão 3, desfaz a escolha; por cima dele, uma linha diz de onde o voo descola. Sem bases, a figura vai à cabeça do primeiro voo.
 
 - Faça-o uma vez por dia de campo, e de novo se desmontar o sensor.
-- Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)», em «Medidas da calibração», e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam. O ficheiro não sai se faltar relevo debaixo de parte da figura, ou se ela atravessar uma zona a não sobrevoar ou entrar no relevo; com bases, nem se isso acontecer no caminho entre a base e a figura. A aplicação diz qual é o caso, e o texto debaixo do botão diz de onde descolar.
+- Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)», em «Medidas da calibração», e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam. O ficheiro não sai se faltar relevo debaixo de parte da figura, ou se ela atravessar uma zona a não sobrevoar ou entrar no relevo; com bases, nem se faltar relevo no caminho entre a base e a figura, se ele entrar no relevo ou se não conseguir contornar uma zona. A aplicação diz qual é o caso, e o texto debaixo do botão diz de onde descolar.
 - Em «Bateria» e «Quadrícula» a figura não vai na missão: exporte-a à parte. O preflight avisa se esse voo tiver problemas de relevo, de zonas, de alcance ou de bateria.
 - Com o ponto muito perto da primeira linha, os últimos lados do oito já descem para o levantamento. A 250 m ou mais ficam à altura pedida.
 - O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
@@ -120,4 +120,4 @@ A «Checklist de campo» tem um grupo para o magnetómetro. O essencial:
 
 - A velocidade com o R3 montado só foi voada a 10 m/s. A aplicação deixa escolher até 15 m/s, mas nem a montagem nem o modelo de tempo foram confirmados acima de 10 m/s, e o preflight avisa.
 - Uma linha muito comprida pode ficar sozinha num voo, sem troços de controlo.
-- As zonas a não sobrevoar não foram voadas, o corte em voos não conta o tempo do contorno (o tempo mostrado e o aviso da bateria contam-no), e o trânsito entre a base e a rota não é contornado.
+- As zonas a não sobrevoar não foram voadas, o corte em voos não conta o tempo do contorno das ligações (o tempo mostrado e o aviso da bateria contam-no), e um regresso a meio do voo (sinal perdido, bateria baixa) vai a direito, por cima da zona.
