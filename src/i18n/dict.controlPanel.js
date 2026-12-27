@@ -387,6 +387,27 @@ export default {
     en: 'Without it they are “No survey”: the route may fly over them.',
   },
   'cp.zones.import.add': { pt: 'Acrescentar zonas', en: 'Add zones' },
+  'cp.ref.title': { pt: 'Camadas de referência', en: 'Reference layers' },
+  'cp.ref.help': {
+    pt: 'Um ficheiro só para ver no mapa e prender o cursor: cadastro, caminhos, linhas de um voo anterior. Não entra na área, nas zonas, no plano nem nas exportações.',
+    en: 'A file only to look at on the map and to snap to: cadastre, tracks, lines of an earlier flight. It is not part of the area, the zones, the plan or the exports.',
+  },
+  'cp.ref.load': { pt: 'Carregar camada de referência', en: 'Load a reference layer' },
+  'cp.ref.loadTitle': {
+    pt: 'Mostrar no mapa as linhas, os contornos e os pontos de um ficheiro KML, KMZ, GeoJSON ou Shapefile (.zip), sem mexer na área.',
+    en: 'Show the lines, outlines and points of a KML, KMZ, GeoJSON or Shapefile (.zip) file on the map, without changing the area.',
+  },
+  'cp.ref.reading': { pt: 'A ler o ficheiro…', en: 'Reading the file…' },
+  'cp.ref.counts': {
+    pt: 'Linhas e contornos: {lines} · pontos: {points}',
+    en: 'Lines and outlines: {lines} · points: {points}',
+  },
+  'cp.ref.show': { pt: 'Ver no mapa', en: 'Show on the map' },
+  'cp.ref.remove': { pt: 'Tirar a camada {name}', en: 'Remove the layer {name}' },
+  'cp.ref.session': {
+    pt: 'Não se grava no projecto: depois de fechar ou recarregar a página, carregue o ficheiro outra vez.',
+    en: 'Not saved in the project: after closing or reloading the page, load the file again.',
+  },
   'cp.zones.cancel': { pt: 'Cancelar a zona (Esc)', en: 'Cancel the zone (Esc)' },
   'cp.zones.delete': { pt: 'Apagar a zona {n}', en: 'Delete zone {n}' },
   'cp.zones.shape': { pt: 'Forma da zona', en: 'Zone shape' },

@@ -37,6 +37,18 @@ export const LINE_VERTICES_LIMIT = 1000
  */
 export const LINE_TOLERANCES_M = [0.25, 0.5, 1]
 
+/**
+ * [vértices] Camadas de referência: o que aguentam todas juntas (cada ponto conta
+ * um). O desenho e a prisão fazem-se a cada movimento do mapa ou do rato.
+ */
+export const REFERENCE_VERTICES_LIMIT = 50000
+
+/** [MB] Camada de referência: tamanho do ficheiro, antes de o ler. */
+export const REFERENCE_FILE_MB = 30
+
+/** [vértices] Camada de referência: troço com caixa própria, para a prisão só ver os próximos. */
+export const REFERENCE_CHUNK_VERTICES = 64
+
 /** [m] Folga do retângulo de recurso (pontos colineares) */
 export const RECT_MARGIN_M = 20
 

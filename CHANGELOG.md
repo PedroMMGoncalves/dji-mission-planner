@@ -18,6 +18,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **As pegas dos vértices, dos pontos intermédios e da área apanham o toque à volta do centro**:
   24 a 28 px com o rato, 32 a 44 px com o dedo. Antes, a zona sensível tinha 12 px e ficava acima e
   à esquerda do vértice. Duas pegas próximas não apanham o toque uma da outra.
+- **«Camadas de referência», no cartão 2, mostra no mapa um ficheiro só para ver e prender o
+  cursor**: cadastro, caminhos, linhas de um voo anterior, em KML, KMZ, GeoJSON ou shapefile
+  (.zip). Podem ser vários; cada um esconde-se na legenda ou no cartão, e escondido não prende.
+  Não entram na área, nas zonas, no plano, nas exportações nem no projecto gravado: ao
+  recarregar a página, carregam-se outra vez. O limite é de 50 000 vértices em todas juntas e
+  30 MB por ficheiro.
 
 ### Alterado (trânsito entre a base e a rota, #279)
 

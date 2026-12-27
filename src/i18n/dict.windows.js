@@ -126,8 +126,8 @@ export default {
     en: 'Geophysics, face, orbit, corridor, circular and inspection points',
   },
   'reset.clears.terrain': {
-    pt: 'Relevo importado ou descarregado',
-    en: 'Imported or downloaded terrain',
+    pt: 'Relevo importado ou descarregado, e camadas de referência',
+    en: 'Imported or downloaded terrain, and reference layers',
   },
   'reset.clears.log': {
     pt: 'Registo de voos e checklist desta missão',

@@ -20,6 +20,7 @@ import { useFlownGuard, useFlownLoss } from './hooks/useFlownGuard.js'
 import { usePreflight } from './hooks/usePreflight.js'
 import { usePreflightActions } from './hooks/usePreflightActions.js'
 import { useProjectReset } from './hooks/useProjectReset.js'
+import { useReferenceLayers } from './hooks/useReferenceLayers.js'
 import { useMissionTemplates } from './hooks/useMissionTemplates.js'
 import { exportSafely } from './app/runExport.js'
 import { useAppView, useViewshedLayer, useRevealedCard, useIdlePrefetch } from './app/shell.js'
@@ -127,6 +128,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const [draftVertices, setDraftVertices] = useState([])
   // bases de descolagem: estado, Ctrl+Z e a última proposta (src/hooks/useBases.js)
   const basesState = useBasesState()
+
+  // ficheiros só para ver e prender o cursor: fora do projecto (#280)
+  const reference = useReferenceLayers()
 
   const [exportError, setExportError] = useState(null)
   // o que o outro lado (a Geofísica, ou os outros modos) tinha quando se saiu dele
@@ -516,11 +520,14 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
       [missionMode, setMissionMode],
       [mode, setMode],
       [draftVertices, setDraftVertices],
+      [reference.layers, reference.setLayers],
     ],
     locked: view === 'checklist',
     onReset: () => {
       day.setOpen(false)
       mapActions.ruler.clear()
+      reference.cancel()
+      reference.setLayers([])
       setExportError(null)
       setShowPreflight(false)
       templates.dismissApplied()
@@ -645,6 +652,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
             baseActions={baseActions}
             mapActions={mapActions}
             areaTools={areaTools}
+            reference={reference}
             routeView={routeView}
             safetyChecks={safetyChecks}
             sheets={sheets}
@@ -671,6 +679,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           geom={geom}
           area={area}
           pointDensity={lidar.pointDensity}
+          reference={reference}
           circular={circular}
           ops={ops}
           viewshedState={viewshedState}

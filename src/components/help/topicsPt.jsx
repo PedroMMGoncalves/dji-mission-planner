@@ -214,6 +214,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
               mandam mais.
             </li>
             <li>
+              <strong>Camadas de referência</strong> (cartão 2) — mostram um cadastro, caminhos ou
+              as linhas de um voo anterior (KML, KMZ, GeoJSON ou shapefile .zip), só para ver e
+              prender o cursor. Escondem-se na legenda. Não entram no plano nem nas exportações, e
+              não se gravam: ao recarregar a página, carregue-as outra vez.
+            </li>
+            <li>
               <strong>Régua</strong> (barra do mapa) — dois cliques dão a distância e o azimute, sem
               mexer no projecto. <Kbd>Esc</Kbd> limpa a medida.
             </li>

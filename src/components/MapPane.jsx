@@ -46,6 +46,7 @@ export default function MapPane({
   viewshedState,
   baseActions,
   mapActions,
+  reference,
   // a densidade LiDAR da área, com o intervalo sobre o relevo
   pointDensity = null,
   routeView,
@@ -286,6 +287,7 @@ export default function MapPane({
           draftEntry={draftEntry}
           draftBases={draftBases}
           ruler={missionMode === 'area' ? ruler : null}
+          reference={reference}
           ring={ring}
           holes={holes}
           noFly={noFlyMap}

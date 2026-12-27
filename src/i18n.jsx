@@ -516,6 +516,11 @@ const BASE_DICT = {
   'legend.collapse': { pt: 'Recolher a legenda', en: 'Collapse the legend' },
   'legend.groupMission': { pt: 'Missão', en: 'Mission' },
   'legend.groupAnalysis': { pt: 'Análise', en: 'Analysis' },
+  'legend.groupReference': { pt: 'Camadas de referência', en: 'Reference layers' },
+  'legend.referenceDesc': {
+    pt: 'Só para ver e prender o cursor',
+    en: 'Only to look at and to snap to',
+  },
   'legend.areaBlocks': { pt: 'Área e blocos', en: 'Area and blocks' },
   'legend.blocksBase': {
     pt: 'Cada bloco na cor da sua base',

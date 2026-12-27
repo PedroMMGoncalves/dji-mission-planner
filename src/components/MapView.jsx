@@ -19,6 +19,7 @@ import { offerSnap } from './map/drawSnap.js'
 import { drawPlan } from './map/drawPlan.js'
 import { drawZoneDraft } from './map/drawZones.js'
 import { drawGcps, drawInspect, drawPhotos } from './map/drawPoints.js'
+import { drawReference, REFERENCE_COLOR } from './map/drawReference.js'
 import { drawCircular, drawCorridor, drawFace, drawOrbit } from './map/drawPreviews.js'
 import { BLOCK_COLORS, toLatLng } from './map/leaflet.js'
 import { AREA_LAYERS, LEGEND_LAYERS } from './map/legendLayers.js'
@@ -48,6 +49,8 @@ export default function MapView({
   draftBases,
   // a régua ({active, a, b}, useRuler), ou null fora do modo Área
   ruler = null,
+  // as camadas de referência (useReferenceLayers)
+  reference,
   ring,
   holes = null,
   // zonas a não sobrevoar (#86): { indices, zones, detour } (MapPane)
@@ -234,6 +237,25 @@ export default function MapView({
     if (fitKey && ring?.length >= 3) fitTo(ring)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
+  // «Ver no mapa» numa camada de referência; ao carregá-la, só sem área, para não
+  // tirar da vista o que se está a planear
+  const { visible: referenceOn, fit: referenceFit } = reference
+  // ao voltar da checklist o mapa monta-se de novo, e sem área volta à camada; com
+  // área, um pedido já cumprido não lhe tira a vista
+  const fitted = useRef(referenceFit)
+  useEffect(() => {
+    if (!referenceFit) return
+    const asked = referenceFit.asked && fitted.current !== referenceFit
+    fitted.current = referenceFit
+    if (ring && !asked) return
+    const [w, s, e, n] = referenceFit.box
+    fitTo([
+      [w, s],
+      [e, n],
+    ])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [referenceFit])
+  useEffect(() => drawReference({ mapRef, layersRef, layers: referenceOn }), [referenceOn])
   // só no separador dela: ao voltar da checklist na Área, o mapa é o da área
   useEffect(() => {
     if (lineFit && lineFit.mode === missionMode) fitTo(lineFit.line)
@@ -309,8 +331,16 @@ export default function MapView({
 
   // a que o cursor se prende (vértices e lados à vista), e a régua
   useEffect(
-    () => offerSnap({ mapRef, store: draftEntry.store, ring, holes, cells: gridCells }),
-    [draftEntry, ring, holes, gridCells],
+    () =>
+      offerSnap({
+        mapRef,
+        store: draftEntry.store,
+        ring,
+        holes,
+        cells: gridCells,
+        reference: referenceOn,
+      }),
+    [draftEntry, ring, holes, gridCells, referenceOn],
   )
   const { active: ruling = false, a: rulerA = null, b: rulerB = null } = ruler ?? {}
   useEffect(
@@ -615,6 +645,17 @@ export default function MapView({
         { kind: 'radio', text: t('legend.viewshedRadio') },
         { kind: 'pct', text: t('legend.viewshedPct') },
       ],
+    })
+  for (const l of reference.layers)
+    legendItems.push({
+      key: l.id,
+      label: l.name,
+      kind: 'dashed',
+      color: REFERENCE_COLOR,
+      group: 'reference',
+      checked: l.visible,
+      onToggle: () => reference.toggle(l.id),
+      desc: t('legend.referenceDesc'),
     })
   const toggleLayer = (key) =>
     setHiddenLayers((prev) => {
