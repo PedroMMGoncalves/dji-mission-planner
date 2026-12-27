@@ -268,7 +268,7 @@ export default function CorridorPanel({
           onClear={onClearAxis}
           clearDisabled={!axis && draftCount === 0}
           count={draftCount}
-          hint={t('co.axis.hint')}
+          hint={`${t('co.axis.hint')} ${t('draw.hint')}`}
           help={t('co.axis.hint')}
           onUndo={onUndoAxisPoint}
           onFinish={onFinishAxis}

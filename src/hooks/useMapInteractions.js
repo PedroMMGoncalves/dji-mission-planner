@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect } from 'react'
 import { addBase } from '../mission/bases.js'
+import { draftShapeOf } from '../mission/drawMeasure.js'
 import { useAltKey } from './useAltKey.js'
 import { catchOf, useDraftEntry } from './useDraftEntry.js'
 import { useRuler } from './useRuler.js'
@@ -42,6 +43,7 @@ export function useMapInteractions({
     else handleFinishDraw()
   }, [mode, handleFinishFace, handleFinishCorridor, handleFinishDraw])
 
+  const drawing = draftShapeOf(mode) != null
   // as medidas do desenho: a distância e o azimute escritos, os ângulos de 45°
   const draftEntry = useDraftEntry({
     mode,
@@ -50,13 +52,14 @@ export function useMapInteractions({
     setDraftVertices,
     setRadius: (radiusM) => zones.setZoneSize({ radiusM }),
     finishCircle: zones.finishCircle,
+    finishRect: geom.rect.finish,
     onFinish: handleFinishAny,
   })
   const { resolveClick, store } = draftEntry
   // a régua, e o Alt que solta o cursor dos vértices e lados
   const ruler = useRuler({ mode, setMode })
   const measure = ruler.click
-  useAltKey({ store, active: mode === 'draw' || ruler.active })
+  useAltKey({ store, active: drawing || ruler.active })
 
   const handleMapClick = useCallback(
     (clicked) => {
@@ -137,12 +140,12 @@ export function useMapInteractions({
     setDraftVertices((d) => d.slice(0, -1))
   }, [setDraftVertices])
 
-  // Teclado nos desenhos (polígono, linha de base, eixo): Backspace/Delete
+  // Teclado nos desenhos (polígono, rectângulo, linha de base, eixo): Backspace/Delete
   // ou Ctrl+Z anulam o último ponto (o Ctrl+Z das edições da área fica de
   // fora enquanto se desenha), Escape cancela o desenho (ignorado quando o
   // foco está num input)
   useEffect(() => {
-    if (mode !== 'draw' && mode !== 'face' && mode !== 'corridor') return
+    if (!drawing) return
     const onKey = (e) => {
       const tag = e.target?.tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
@@ -157,7 +160,7 @@ export function useMapInteractions({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [mode, removeLastDraftVertex, setMode, setDraftVertices])
+  }, [drawing, removeLastDraftVertex, setMode, setDraftVertices])
 
   // Esc cancela a escolha de um ponto: calibração (#145), base, descolagem, POI (#167)
   useEffect(() => {

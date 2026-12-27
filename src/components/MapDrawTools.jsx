@@ -4,8 +4,8 @@ import { FOCUS, Icon, useMedia } from './MapOverlay.jsx'
 
 /**
  * Ferramentas de desenho do modo Área, numa barra por cima do mapa, ao lado
- * do zoom: as formas da área (polígono livre, rectângulo e quadrado
- * centrados num ponto, que estavam no cartão 2) e, depois do separador,
+ * do zoom: as formas da área (polígono livre, rectângulo por um
+ * lado ou pelo centro, conforme a escolha no cartão 2, e quadrado centrado num ponto) e, depois do separador,
  * desenhar uma zona de exclusão (a do cartão 2, só com área), marcar uma base e
  * os pontos de inspecção (os mesmos dos cartões 5 e 6), e a régua, que só mede.
  * Cada botão chama a mesma acção do painel; a ferramenta activa fica
@@ -19,7 +19,7 @@ import { FOCUS, Icon, useMedia } from './MapOverlay.jsx'
 
 /**
  * @param {{mode: string, anchorShape: string, hasArea: boolean,
- *   onDraw: () => void, onAnchor: (shape: string) => void,
+ *   rectWay: 'baseline'|'centre', onDraw: () => void, onRect: () => void, onSquare: () => void,
  *   onZone: () => void, onBase: () => void, onInspect: () => void,
  *   onRuler: () => void, drawingZone?: boolean,
  *   ref?: import('react').Ref<HTMLDivElement>}} props
@@ -30,7 +30,9 @@ export default function MapDrawTools({
   anchorShape,
   hasArea,
   onDraw,
-  onAnchor,
+  rectWay,
+  onRect,
+  onSquare,
   onZone,
   onBase,
   onInspect,
@@ -59,9 +61,9 @@ export default function MapDrawTools({
     {
       key: 'rect',
       label: t('cp.area.rect'),
-      title: t('cp.area.rectTitle'),
-      on: mode === 'anchor' && anchorShape === 'rect',
-      act: () => onAnchor('rect'),
+      title: t(rectWay === 'baseline' ? 'cp.area.rectBaseTitle' : 'cp.area.rectTitle'),
+      on: mode === 'rect' || (mode === 'anchor' && anchorShape === 'rect'),
+      act: onRect,
       shape: true,
       icon: <rect x="3" y="6" width="18" height="12" rx="1.5" />,
     },
@@ -70,7 +72,7 @@ export default function MapDrawTools({
       label: t('cp.area.square'),
       title: t('cp.area.squareTitle'),
       on: mode === 'anchor' && anchorShape === 'square',
-      act: () => onAnchor('square'),
+      act: onSquare,
       shape: true,
       icon: <rect x="4" y="4" width="16" height="16" rx="1.5" />,
     },

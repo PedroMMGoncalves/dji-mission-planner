@@ -229,7 +229,7 @@ export default function FacePanel({
           onClear={onClearBaseline}
           clearDisabled={!faceConfig.baseline && draftCount === 0}
           count={draftCount}
-          hint={t('fp.baseline.hint')}
+          hint={`${t('fp.baseline.hint')} ${t('draw.hint')}`}
           help={t('fp.baseline.direction')}
           onUndo={onUndoVertex}
           onFinish={onFinishDraw}

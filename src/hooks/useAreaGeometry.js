@@ -14,6 +14,7 @@ import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
 import { simplifyRingIfNeeded } from '../utils/importArea.js'
 import { DEFAULT_ANCHOR, DEFAULT_SPLIT } from '../mission/defaults.js'
 import { finishDraft } from '../mission/draft.js'
+import { draftShapeOf } from '../mission/drawMeasure.js'
 import { useActiveCells, useAreaCells } from './areaGeometry/useAreaCells.js'
 import {
   applySettingsStep,
@@ -25,6 +26,7 @@ import {
 import { importAreaFile, importWithCrs } from './areaGeometry/importFile.js'
 import { openProjectGeometry } from './areaGeometry/project.js'
 import { useAreaTransform, useSideAlign } from './areaGeometry/useAreaTransform.js'
+import { useRect } from './areaGeometry/useRect.js'
 import { useZones } from './areaGeometry/useZones.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
 
@@ -145,16 +147,6 @@ export function useAreaGeometry({
     historyRef.current = history
   }, [history])
 
-  const setAnchorParam = useCallback((key, value) => {
-    setAnchor((a) => {
-      // no modo quadrado, o lado único controla comprimento e largura
-      if (a.shape === 'square' && (key === 'length' || key === 'width')) {
-        return { ...a, length: value, width: value }
-      }
-      return { ...a, [key]: value }
-    })
-  }, [])
-
   /* ------- Modo âncora → retângulo perfeito ou grelha de células ------- */
   // O anel é estado com várias origens — desenho no mapa, importação de
   // ficheiro, âncora. Derivá-lo do render exigiria uma só fonte de verdade
@@ -256,6 +248,30 @@ export function useAreaGeometry({
     const top = editHistoryRef.current[editHistoryRef.current.length - 1]
     if (top) top.coalesce = null
   }, [])
+
+  /** Uma medida da âncora; com a área já posta, um passo do Ctrl+Z por campo (#280). */
+  const setAnchorParam = useCallback(
+    (key, value) => {
+      const stack = editHistoryRef.current
+      const now = anchorSnapshotRef.current
+      const top = stack[stack.length - 1]
+      // um tamanho rápido muda dois campos de uma vez: é um só passo
+      const same = top?.coalesce?.startsWith('forma:') && top.newArea === now
+      if (now.center && !same) {
+        pushHistory(`forma:${key}`)
+        // a âncora inteira, e não só o centro
+        stack[stack.length - 1].newArea ??= now
+      }
+      setAnchor((a) => {
+        // no modo quadrado, o lado único controla comprimento e largura
+        if (a.shape === 'square' && (key === 'length' || key === 'width')) {
+          return { ...a, length: value, width: value }
+        }
+        return { ...a, [key]: value }
+      })
+    },
+    [pushHistory],
+  )
 
   const setSplitParam = useCallback(
     (key, value) => {
@@ -361,7 +377,7 @@ export function useAreaGeometry({
 
   // Ctrl+Z desfaz a última edição (vértices, área ou células); durante um
   // desenho anula antes o último ponto do rascunho (o teclado do desenho)
-  const drawing = mode === 'draw' || mode === 'face' || mode === 'corridor'
+  const drawing = draftShapeOf(mode) != null
   useEffect(() => listenUndoKey({ drawing, editHistoryRef, undoEdit }), [undoEdit, drawing])
 
   const { active, activeCells, cellsError } = useActiveCells({
@@ -458,6 +474,17 @@ export function useAreaGeometry({
     [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, cancelZoneImport],
   )
 
+  const rect = useRect({
+    draftVertices,
+    startDraw,
+    startAnchor,
+    setMode,
+    setDraftVertices,
+    setAnchor,
+    pushHistory,
+    closeStep,
+  })
+
   const clearAll = useCallback(() => {
     pushHistory()
     dropCalibration()
@@ -500,7 +527,7 @@ export function useAreaGeometry({
         zoneClick(lonlat)
         return true
       }
-      if (mode === 'draw') {
+      if (mode === 'draw' || mode === 'rect') {
         setDraftVertices((d) => [...d, lonlat])
         return true
       }
@@ -746,6 +773,7 @@ export function useAreaGeometry({
     restoreAllTiles,
     startDraw,
     startAnchor,
+    rect,
     clearAll,
     handleFinishDraw,
     handleAreaClick,

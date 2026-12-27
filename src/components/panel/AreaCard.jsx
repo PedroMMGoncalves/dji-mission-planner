@@ -1,6 +1,7 @@
 // Cartão 2 do painel da área: área e relevo (importar, zonas de exclusão, desenho e terreno).
 import { planErrorText } from '../../mission/planError.js'
 import { terrainErrorText } from '../../utils/appError.js'
+import { RECT_MIN_SIDE_M } from '../../mission/limits/precision.js'
 import { ImportButton, ImportFeedback } from '../GeometryImport.jsx'
 import { IconChart, IconCheck, IconMountain, IconTrash } from '../Icons.jsx'
 import NumberInput from '../NumberInput.jsx'
@@ -47,6 +48,7 @@ import ZonesBlock from './ZonesBlock.jsx'
  *   squareMinutes: any,
  *   anchor: any,
  *   setAnchorParam: (...args: any[]) => any,
+ *   rect: ReturnType<typeof import('../../hooks/areaGeometry/useRect.js').useRect>,
  *   planError: any,
  *   planErrorCells: any,
  *   terrainReady: any,
@@ -91,6 +93,7 @@ export default function AreaCard({
   squareMinutes,
   anchor,
   setAnchorParam,
+  rect,
   planError,
   planErrorCells,
   terrainReady,
@@ -105,6 +108,9 @@ export default function AreaCard({
   rememberedDem,
   slopeHint,
 }) {
+  // as medidas da âncora ficam à vista enquanto a área for a dela (#280)
+  const placing = mode === 'anchor'
+  const sized = placing || (Boolean(anchor.center) && mode !== 'draw')
   return (
     <Section
       n={2}
@@ -207,9 +213,36 @@ export default function AreaCard({
         </div>
       )}
 
-      {mode === 'anchor' && (
-        <div className={`flex flex-col gap-3 ${SMALL} ${BOX.plain}`}>
-          <p>{t('cp.area.anchorHint')}</p>
+      {(mode === 'rect' || (placing && anchor.shape === 'rect' && !hasRing)) && (
+        <Segmented
+          caption
+          label={t('cp.area.rectWay')}
+          testId="rect-way"
+          value={rect.way}
+          onChange={rect.choose}
+          options={[
+            { value: 'baseline', label: t('cp.area.rectBaseline') },
+            { value: 'centre', label: t('cp.area.rectCentre') },
+          ]}
+        />
+      )}
+      {mode === 'rect' && (
+        <div className={`flex flex-col gap-2 ${SMALL} ${BOX.plain}`} data-testid="rect-drawing">
+          <p>{t(draftCount < 2 ? 'cp.area.rectHintBase' : 'cp.area.rectHintDepth')}</p>
+          <p>{t('cp.area.rectHintKeys')}</p>
+          <Button onClick={onUndoVertex} disabled={draftCount === 0}>
+            {t('cp.area.undoVertex')}
+          </Button>
+        </div>
+      )}
+
+      {sized && (
+        <div className={`flex flex-col gap-3 ${SMALL} ${BOX.plain}`} data-testid="anchor-sizes">
+          {placing ? (
+            <p>{t('cp.area.anchorHint')}</p>
+          ) : (
+            <GroupLabel>{t('cp.area.anchorSizes')}</GroupLabel>
+          )}
           <div className="flex flex-col gap-1.5">
             <GroupLabel>{t('cp.area.quickSizes')}</GroupLabel>
             <Segmented
@@ -238,7 +271,7 @@ export default function AreaCard({
                 <NumberInput
                   className={fieldInput}
                   value={anchor.length}
-                  min={10}
+                  min={RECT_MIN_SIDE_M}
                   onChange={(v) => setAnchorParam('length', v)}
                 />
               </Field>
@@ -248,7 +281,7 @@ export default function AreaCard({
                   <NumberInput
                     className={fieldInput}
                     value={anchor.length}
-                    min={10}
+                    min={RECT_MIN_SIDE_M}
                     onChange={(v) => setAnchorParam('length', v)}
                   />
                 </Field>
@@ -256,7 +289,7 @@ export default function AreaCard({
                   <NumberInput
                     className={fieldInput}
                     value={anchor.width}
-                    min={10}
+                    min={RECT_MIN_SIDE_M}
                     onChange={(v) => setAnchorParam('width', v)}
                   />
                 </Field>

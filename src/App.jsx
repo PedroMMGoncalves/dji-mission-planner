@@ -37,7 +37,7 @@ import { LANGS, LangContext, useT } from './i18n.jsx'
 
 /** As ferramentas do mapa de cada modo: as outras desligam-se ao voltar a ele. */
 const MODE_TOOLS = {
-  area: ['draw', 'anchor', 'base', 'inspect', 'magcal', 'ruler'],
+  area: ['draw', 'rect', 'anchor', 'base', 'inspect', 'magcal', 'ruler'],
   face: ['face'],
   orbit: ['orbit'],
   corridor: ['corridor', 'base'],

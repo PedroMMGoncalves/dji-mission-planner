@@ -203,6 +203,7 @@ export default function MapView({
       el.classList.toggle(
         'cursor-crosshair',
         mode === 'draw' ||
+          mode === 'rect' ||
           mode === 'anchor' ||
           mode === 'base' ||
           mode === 'takeoff' ||

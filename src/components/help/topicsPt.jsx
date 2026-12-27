@@ -24,9 +24,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
             a velocidade e as sobreposições.
           </li>
           <li>
-            Defina a <strong>área</strong>: desenhe-a na barra sobre o mapa (polígono, ou
-            rectângulo/quadrado no ponto central), ou importe KML/GeoJSON/Shapefile (cartão 2). Os
-            «Primeiros passos», sobre o mapa, dizem o que falta até exportar.
+            Defina a <strong>área</strong>: desenhe-a na barra sobre o mapa (polígono; rectângulo,
+            por dois pontos de um lado e a profundidade, ou pelo centro; ou quadrado, pelo centro),
+            ou importe KML/GeoJSON/Shapefile (cartão 2). Os «Primeiros passos», sobre o mapa, dizem
+            o que falta até exportar.
           </li>
           <li>
             Confirme o <strong>relevo</strong> (cartão 2: o global descarrega-se sozinho, ou importe

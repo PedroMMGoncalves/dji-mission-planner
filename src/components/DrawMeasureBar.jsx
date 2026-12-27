@@ -6,20 +6,28 @@
  * Num círculo, o raio só se lê: o campo dele é o do cartão da área.
  * Com os campos o desenho faz-se também sem rato. Os valores presos ficam a âmbar.
  * «Por coordenadas…» escreve o vértice seguinte, e é só o que há antes do primeiro.
+ * Num rectângulo com a linha de base posta, o campo é o da profundidade.
+ *
+ * Recolhida (#280), fica só a distância e o azimute, e o que se escreve com o foco no mapa
+ * continua a valer; a escolha fica até se fechar a página.
  */
 import { useRef, useState, useSyncExternalStore } from 'react'
-import { focusMap, nextOf } from '../hooks/useDraftEntry.js'
+import { focusMap, nextOf, pulling, rectOf } from '../hooks/useDraftEntry.js'
 import {
+  areaText,
   azimuthText,
+  draftTotals,
   hasTyped,
   nearestBase,
   radiusOf,
   shapeTotals,
   typedValue,
+  worstBase,
 } from '../mission/drawMeasure.js'
 import { useT } from '../i18n.jsx'
 import DrawCoordinates from './DrawCoordinates.jsx'
-import { FOCUS } from './MapOverlay.jsx'
+import { IconChevronDown } from './Icons.jsx'
+import { FOCUS, ICON_BUTTON } from './MapOverlay.jsx'
 import MapBar from './MapBar.jsx'
 import SnapToggle from './SnapToggle.jsx'
 import { Button } from './ui/Button.jsx'
@@ -41,13 +49,84 @@ export default function DrawMeasureBar(props) {
 }
 
 /**
+ * Recolhe ou mostra a barra: sempre no mesmo sítio dela, para o foco não se perder.
+ * Com `corner` fica ao canto, na linha dos totais, e não tira largura aos campos.
+ */
+function CollapseToggle({ store, collapsed, corner = false }) {
+  const t = useT()
+  return (
+    <button
+      type="button"
+      data-testid="draw-collapse"
+      aria-expanded={!collapsed}
+      aria-label={t('draw.details')}
+      title={t(collapsed ? 'draw.expand' : 'draw.collapse')}
+      onClick={(e) => {
+        store.set({ collapsed: !collapsed })
+        // com o rato, o teclado volta ao desenho; com o teclado, o foco fica no botão
+        if (e.detail > 0) focusMap()
+      }}
+      className={`h-7 w-7 flex-none ${
+        collapsed ? '-my-0.5' : corner ? 'absolute right-2 bottom-2' : 'my-1'
+      } ${ICON_BUTTON}`}
+    >
+      <IconChevronDown className={`h-4 w-4 ${collapsed ? 'rotate-180' : ''}`} />
+    </button>
+  )
+}
+
+/** O que fica à vista com a barra recolhida: as medidas de agora e o que as prende. */
+function Pill({ s, next, rect, radiusM }) {
+  const t = useT()
+  const bit = (text, held = false) => (
+    <b className={`font-semibold ${held ? LOCKED : 'text-slate-100'}`}>{text}</b>
+  )
+  const caught = (on) =>
+    on && <> · {bit(t(on === 'vertex' ? 'draw.onVertex' : 'draw.onSide'), true)}</>
+  const { d, a } = s.typed
+  let body
+  if (!s.vertices.length) body = t('draw.bar')
+  else if (s.shape.circle)
+    body = (
+      <>
+        {t('draw.radius')} {bit(d ? `${d} m` : `${radiusM.toFixed(1)} m`, d !== '')}
+      </>
+    )
+  else if (pulling(s))
+    body = (
+      <>
+        {t('draw.depthName')}{' '}
+        {bit(d ? `${d} m` : rect ? `${rect.m.toFixed(1)} m` : '— m', d !== '')}
+        {caught(rect?.on)}
+      </>
+    )
+  else
+    body = (
+      <>
+        {bit(d ? `${d} m` : next ? `${next.m.toFixed(1)} m` : '— m', d !== '')} ·{' '}
+        {bit(a ? `${a}°` : next ? `${azimuthText(next.deg)}°` : '—°', a !== '' || next?.snapped)}
+        {next?.snapped && <> · {bit(t('draw.snapped'), true)}</>}
+        {caught(next?.on)}
+      </>
+    )
+  return (
+    <span data-testid="draw-pill" className="whitespace-nowrap text-[13px] tabular-nums">
+      {body}
+    </span>
+  )
+}
+
+const FRAME = 'flex items-start gap-2'
+const PILL_FRAME = 'flex items-center gap-2 py-1!'
+
+/**
  * @param {Parameters<typeof DrawMeasureBar>[0] & {
  *   s: import('../hooks/useDraftEntry.js').DraftState,
  *   shape: import('../mission/drawMeasure.js').DraftShape}} props
  */
 function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
   const t = useT()
-  const { store, place, placeAt, finish, type } = entry
+  const { store, place, placeAt, finish, flip, type } = entry
   const distanceRef = useRef(/** @type {HTMLInputElement|null} */ (null))
   const [byCoords, setByCoords] = useState(false)
   const last = s.vertices[s.vertices.length - 1] ?? null
@@ -66,46 +145,78 @@ function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
         if (problem) return problem
         onTyped(point)
         // num círculo só o centro é um vértice: o raio escreve-se no mapa
-        if (shape.circle) focusMap()
+        // e num rectângulo, com a linha de base posta, falta só a profundidade
+        if (shape.circle || (shape.rect && last)) focusMap()
         return null
       }}
     />
   )
+  const { collapsed } = s
+  const toggle = <CollapseToggle store={store} collapsed={collapsed} corner={last != null} />
   if (!last)
     return (
-      <MapBar map={map} columnRef={columnRef} label={t('draw.bar')} testId="draw-start">
-        <div className="flex flex-wrap items-center gap-3">
-          {coordsButton}
-          <SnapToggle store={store} />
+      <MapBar
+        map={map}
+        columnRef={columnRef}
+        label={t('draw.bar')}
+        testId="draw-start"
+        className={collapsed ? PILL_FRAME : FRAME}
+      >
+        <div className="flex min-w-0 flex-col gap-1.5">
+          {collapsed ? (
+            <Pill s={s} next={null} rect={null} radiusM={null} />
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                {coordsButton}
+                <SnapToggle store={store} />
+              </div>
+              {coords}
+            </>
+          )}
+          {s.notice && (
+            <p
+              role="status"
+              data-testid="draw-status"
+              className={s.notice.fix ? LOCKED : 'sr-only'}
+            >
+              {t(s.notice.key, s.notice.vars)}
+            </p>
+          )}
         </div>
-        {coords}
-        {s.notice && (
-          <p role="status" data-testid="draw-status" className={s.notice.fix ? LOCKED : 'sr-only'}>
-            {t(s.notice.key, s.notice.vars)}
-          </p>
-        )}
+        {toggle}
       </MapBar>
     )
 
   const next = nextOf(s)
   const { circle, strip } = shape
+  const pull = pulling(s)
+  const rect = rectOf(s)
   const radiusM = circle ? radiusOf(s) : null
-  const totals = shapeTotals({ ...s, shape, radiusM }, next?.point)
-  const near = nearestBase((!circle && next?.point) || last, bases)
+  const totals = rect
+    ? draftTotals(rect.ring, true)
+    : shapeTotals({ ...s, shape, radiusM }, next?.point)
+  const near = rect
+    ? worstBase(rect.far, bases)
+    : nearestBase((!circle && next?.point) || last, bases)
   const unit = { d: 'm', a: '°' }
   const status = s.notice ? t(s.notice.key, s.notice.vars) : ''
   const said = (f) => (s.typed[f] === '' ? t('draw.free') : `${s.typed[f]} ${unit[f]}`)
-  const typing = circle
+  const typing = pull
     ? hasTyped(s)
-      ? t('draw.typingRadius', { r: s.typed.d })
+      ? t('draw.typingDepth', { m: s.typed.d })
       : ''
-    : hasTyped(s) || s.field === 'a'
-      ? t('draw.typing', {
-          d: said('d'),
-          a: said('a'),
-          field: t(s.field === 'd' ? 'draw.fieldD' : 'draw.fieldA'),
-        })
-      : ''
+    : circle
+      ? hasTyped(s)
+        ? t('draw.typingRadius', { r: s.typed.d })
+        : ''
+      : hasTyped(s) || s.field === 'a'
+        ? t('draw.typing', {
+            d: said('d'),
+            a: said('a'),
+            field: t(s.field === 'd' ? 'draw.fieldD' : 'draw.fieldA'),
+          })
+        : ''
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
@@ -146,7 +257,6 @@ function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
       </label>
     )
   }
-  const areaText = (m2) => (m2 < 10000 ? `${Math.round(m2)} m²` : `${(m2 / 10000).toFixed(2)} ha`)
   const total = (label, value, testId, held = false) => (
     <span className="whitespace-nowrap">
       {label}{' '}
@@ -160,72 +270,106 @@ function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
   )
   const snapping = s.shift || s.snapOn
   return (
-    <MapBar map={map} columnRef={columnRef} label={t('draw.bar')} testId="draw-measures">
-      {!circle && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {field('d', t('draw.distance'), next?.m?.toFixed(1))}
-          {field('a', t('draw.azimuth'), next?.deg == null ? undefined : azimuthText(next.deg))}
-          <Button onClick={place}>{t('draw.place')}</Button>
-          <button
-            type="button"
-            aria-pressed={s.snapOn}
-            title={t('draw.snapTitle')}
-            onClick={() => store.set({ snapOn: !s.snapOn })}
-            className={`h-9 rounded-lg border px-2.5 text-xs font-medium transition-colors ${FOCUS} ${
-              snapping
-                ? `border-[#fbbf24]/60 bg-[#fbbf24]/10 ${LOCKED}`
-                : 'border-slate-700 text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            {t('draw.snap')}
-          </button>
-          <SnapToggle store={store} />
-          {coordsButton}
-        </div>
-      )}
-      {!circle && coords}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span
-          className="flex flex-wrap gap-x-4 gap-y-1"
-          title={
-            circle || strip
-              ? t('draw.zoneTotalsTitle')
-              : shape.closed
-                ? t('draw.totalsTitle')
-                : undefined
-          }
-        >
-          {circle &&
-            total(
-              t('draw.radius'),
-              `${hasTyped(s) ? s.typed.d : radiusM.toFixed(1)} m`,
-              'draw-radius',
-              hasTyped(s),
+    <MapBar
+      map={map}
+      columnRef={columnRef}
+      label={t('draw.bar')}
+      testId="draw-measures"
+      className={collapsed ? PILL_FRAME : ''}
+    >
+      <div className="flex min-w-0 flex-col gap-1.5">
+        {collapsed ? (
+          <Pill s={s} next={next} rect={rect} radiusM={radiusM} />
+        ) : (
+          <>
+            {pull && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {field('d', t('draw.depth'), rect?.m.toFixed(1))}
+                <Button onClick={finish}>{t('cp.area.finish')}</Button>
+                <Button onClick={flip} title={t('draw.flipTitle')}>
+                  {t('draw.flip')}
+                </Button>
+                <SnapToggle store={store} />
+              </div>
             )}
-          {totals &&
-            total(
-              t(totals.areaM2 == null || strip ? 'draw.length' : 'draw.perimeter'),
-              `${totals.lengthM.toFixed(1)} m`,
-              'draw-length',
+            {!circle && !pull && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {field('d', t('draw.distance'), next?.m?.toFixed(1))}
+                {field(
+                  'a',
+                  t('draw.azimuth'),
+                  next?.deg == null ? undefined : azimuthText(next.deg),
+                )}
+                <Button onClick={place}>{t('draw.place')}</Button>
+                <button
+                  type="button"
+                  aria-pressed={s.snapOn}
+                  title={t('draw.snapTitle')}
+                  onClick={() => store.set({ snapOn: !s.snapOn })}
+                  className={`h-9 rounded-lg border px-2.5 text-xs font-medium transition-colors ${FOCUS} ${
+                    snapping
+                      ? `border-[#fbbf24]/60 bg-[#fbbf24]/10 ${LOCKED}`
+                      : 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  {t('draw.snap')}
+                </button>
+                <SnapToggle store={store} />
+                {coordsButton}
+              </div>
             )}
-          {totals?.areaM2 != null && total(t('draw.area'), areaText(totals.areaM2), 'draw-area')}
-        </span>
-        {near && (
-          <span
-            data-testid="draw-base"
-            data-beyond={near.beyond}
-            className={near.beyond ? 'font-semibold text-red-300' : ''}
-          >
-            {t(near.beyond ? 'draw.baseBeyond' : 'draw.base', {
-              label: near.base.label,
-              m: Math.round(near.m),
-            })}
-          </span>
+            {!circle && !pull && coords}
+            <div className="flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 pr-9">
+              <span
+                className="flex flex-wrap gap-x-4 gap-y-1"
+                title={
+                  circle || strip
+                    ? t('draw.zoneTotalsTitle')
+                    : shape.closed
+                      ? t('draw.totalsTitle')
+                      : undefined
+                }
+              >
+                {circle &&
+                  total(
+                    t('draw.radius'),
+                    `${hasTyped(s) ? s.typed.d : radiusM.toFixed(1)} m`,
+                    'draw-radius',
+                    hasTyped(s),
+                  )}
+                {totals &&
+                  total(
+                    t(totals.areaM2 == null || strip ? 'draw.length' : 'draw.perimeter'),
+                    `${totals.lengthM.toFixed(1)} m`,
+                    'draw-length',
+                  )}
+                {totals?.areaM2 != null &&
+                  total(t('draw.area'), areaText(totals.areaM2), 'draw-area')}
+              </span>
+              {near && (
+                <span
+                  data-testid="draw-base"
+                  data-beyond={near.beyond}
+                  className={near.beyond ? 'font-semibold text-red-300' : ''}
+                >
+                  {t(near.beyond ? 'draw.baseBeyond' : 'draw.base', {
+                    label: near.base.label,
+                    m: Math.round(near.m),
+                  })}
+                </span>
+              )}
+            </div>
+          </>
         )}
+        <p
+          role="status"
+          data-testid="draw-status"
+          className={s.notice?.fix ? `pr-9 ${LOCKED}` : 'sr-only'}
+        >
+          {status || typing}
+        </p>
       </div>
-      <p role="status" data-testid="draw-status" className={s.notice?.fix ? LOCKED : 'sr-only'}>
-        {status || typing}
-      </p>
+      {toggle}
     </MapBar>
   )
 }

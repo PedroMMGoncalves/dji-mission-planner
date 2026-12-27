@@ -46,6 +46,6 @@ export function switchMode({
   }
   // entre a Área e a Geofísica o contorno a meio do desenho fica (#145)
   const target = geo ? 'area' : m
-  const drawingArea = mode === 'draw' || mode === 'anchor'
+  const drawingArea = mode === 'draw' || mode === 'rect' || mode === 'anchor'
   if (!(swap && target === missionMode && drawingArea)) changeMissionMode(target)
 }

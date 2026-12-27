@@ -20,9 +20,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
             speed and overlaps.
           </li>
           <li>
-            Define the <strong>area</strong>: draw it with the bar over the map (polygon, or
-            centre-point rectangle/square), or import KML/GeoJSON/Shapefile (card 2). The “First
-            steps”, over the map, say what is missing until the export.
+            Define the <strong>area</strong>: draw it with the bar over the map (polygon; rectangle,
+            from two points on one side plus the depth, or from the centre; or square, from the
+            centre), or import KML/GeoJSON/Shapefile (card 2). The “First steps”, over the map, say
+            what is missing until the export.
           </li>
           <li>
             Check the <strong>terrain</strong> (card 2: the global terrain downloads on its own, or

@@ -215,7 +215,10 @@ export function listenSides({ map, ring, active, stateRef, dragEndRef }) {
   if (!map || !active || !(ring?.length >= 3)) return
   const onClick = (e) => {
     const s = stateRef.current
-    if (MAP_CLICK_MODES.has(s.mode) || performance.now() - dragEndRef.current < 400) return
+    // a hora do clique, e não a de o tratar: num computador lento o segundo clique de um
+    // duplo clique espera que a área se faça, e passava dos 400 ms
+    const at = e.originalEvent?.timeStamp ?? performance.now()
+    if (MAP_CLICK_MODES.has(s.mode) || at - dragEndRef.current < 400) return
     const pts = ring.map((p) => map.latLngToLayerPoint(toLatLng(p)))
     let best = null
     let near = SIDE_PICK_PX

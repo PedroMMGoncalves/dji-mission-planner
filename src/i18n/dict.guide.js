@@ -27,8 +27,11 @@ export default {
     pt: 'clique em cada vértice e feche no primeiro, ou com duplo clique. Esc cancela.',
     en: 'click each vertex and close on the first one, or with a double-click. Esc cancels.',
   },
-  'guide.s1ShapesLead': { pt: 'Rectângulo e Quadrado:', en: 'Rectangle and Square:' },
-  'guide.s1Shapes': {
+  'guide.s1Rect': {
+    pt: 'clique em dois pontos para um lado, puxe para o lado que quer e clique. As medidas também se escrevem.',
+    en: 'click two points for one side, pull it to the side you want and click. The sizes can also be typed.',
+  },
+  'guide.s1Square': {
     pt: 'clique no centro e acerte as medidas no painel.',
     en: 'click the centre and set the size in the panel.',
   },

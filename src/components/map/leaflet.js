@@ -14,6 +14,7 @@ export const BACK = { pane: BACK_PANE, interactive: false }
 /** Modos em que um clique no mapa marca ou desenha (vértice, base, ponto, POI). */
 export const MAP_CLICK_MODES = new Set([
   'draw',
+  'rect',
   'anchor',
   'base',
   'inspect',

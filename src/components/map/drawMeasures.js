@@ -1,8 +1,15 @@
 // Mapa: as medidas de um desenho por acabar (#274): o comprimento de cada lado, o
 // lado que se está a desenhar com o rótulo junto do cursor, e o alcance visual das bases.
 import L from 'leaflet'
-import { nextOf } from '../../hooks/useDraftEntry.js'
-import { azimuthText, draftSides, nearestBase } from '../../mission/drawMeasure.js'
+import { nextOf, pulling, rectOf } from '../../hooks/useDraftEntry.js'
+import {
+  areaText,
+  azimuthText,
+  draftSides,
+  draftTotals,
+  nearestBase,
+  worstBase,
+} from '../../mission/drawMeasure.js'
 import { DRAFT_LABEL_MIN_PX } from '../../mission/limits/interface.js'
 import { followCursor, snapMark } from './drawSnap.js'
 import { toLatLng } from './leaflet.js'
@@ -81,9 +88,66 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
   }
   drawSides()
 
+  /** A distância a uma base, por baixo das medidas. */
+  const baseRow = (near) =>
+    el(
+      `draft-tag-row small${near.beyond ? ' beyond' : ''}`,
+      t(near.beyond ? 'draw.baseBeyond' : 'draw.base', {
+        label: near.base.label,
+        m: Math.round(near.m),
+      }),
+    )
+  const caughtText = (on) => el('held', t(on === 'vertex' ? 'draw.onVertex' : 'draw.onSide'))
+  /** O rótulo ao lado de `at`, do lado em que cabe no mapa. */
+  const putTag = (at, box) => {
+    const p = map.latLngToContainerPoint(toLatLng(at))
+    const size = map.getSize()
+    const tag = label(at, 'draft-tag-anchor', box).addTo(live)
+    const w = box.offsetWidth
+    const h = box.offsetHeight
+    const x = p.x + 18 + w > size.x ? -18 - w : 18
+    const y = p.y + 18 + h > size.y ? -18 - h : 18
+    tag.getElement().firstElementChild.style.transform = `translate(${x}px, ${y}px)`
+  }
+
+  /** O rectângulo a ser puxado da linha de base. */
+  const drawRect = (s) => {
+    const rect = rectOf(s)
+    if (!rect) return
+    const { lock, on, m, ring, far } = rect
+    if (on) snapMark({ point: rect.point, kind: on }).addTo(live)
+    const color = lock || on ? AMBER : SKY
+    L.polygon(ring.map(toLatLng), {
+      color,
+      weight: 2,
+      dashArray: '8 6',
+      fillColor: color,
+      fillOpacity: 0.1,
+      interactive: false,
+      className: 'rect-preview',
+    }).addTo(live)
+    const box = el('draft-tag')
+    const row = el(
+      'draft-tag-row',
+      t('draw.depthShort'),
+      ' ',
+      el(lock ? 'held' : '', `${m.toFixed(1)} m`),
+      ` · ${areaText(draftTotals(ring, true).areaM2)}`,
+    )
+    if (on) row.append(' · ', caughtText(on))
+    box.append(row)
+    const near = worstBase(far, bases)
+    if (near) box.append(baseRow(near))
+    putTag(s.cursor ?? [(far[0][0] + far[1][0]) / 2, (far[0][1] + far[1][1]) / 2], box)
+  }
+
   const drawLive = () => {
     live.clearLayers()
     const s = store.get()
+    if (pulling(s)) {
+      drawRect(s)
+      return
+    }
     const next = nextOf(s)
     const { vertices } = s
     const last = vertices[vertices.length - 1]
@@ -115,30 +179,11 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
       const deg = el(next.lockA || next.snapped ? 'held' : '', `${azimuthText(next.deg)}°`)
       const row = el('draft-tag-row', m, ' · ', deg)
       if (next.snapped) row.append(' · ', el('held', t('draw.snapped')))
-      if (next.on)
-        row.append(' · ', el('held', t(next.on === 'vertex' ? 'draw.onVertex' : 'draw.onSide')))
+      if (next.on) row.append(' · ', caughtText(next.on))
       box.append(row)
     }
-    if (near)
-      box.append(
-        el(
-          `draft-tag-row small${near.beyond ? ' beyond' : ''}`,
-          t(near.beyond ? 'draw.baseBeyond' : 'draw.base', {
-            label: near.base.label,
-            m: Math.round(near.m),
-          }),
-        ),
-      )
-    // ao lado do cursor, do lado em que cabe no mapa
-    const at = s.cursor ?? next.point
-    const p = map.latLngToContainerPoint(toLatLng(at))
-    const size = map.getSize()
-    const tag = label(at, 'draft-tag-anchor', box).addTo(live)
-    const w = box.offsetWidth
-    const h = box.offsetHeight
-    const x = p.x + 18 + w > size.x ? -18 - w : 18
-    const y = p.y + 18 + h > size.y ? -18 - h : 18
-    tag.getElement().firstElementChild.style.transform = `translate(${x}px, ${y}px)`
+    if (near) box.append(baseRow(near))
+    putTag(s.cursor ?? next.point, box)
   }
   drawLive()
   const stop = store.subscribe(drawLive)

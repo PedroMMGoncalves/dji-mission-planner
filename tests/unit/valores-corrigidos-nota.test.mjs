@@ -31,7 +31,7 @@ describe('a nota dos valores corrigidos', () => {
     expect(diz('split.slackPct', 90, 30)).toBe('Folga por voo: 90 → 30')
     expect(diz('split.slackPct', 90, 30, en)).toBe(`${en('cp.split.slackPct')}: 90 → 30`)
     expect(diz('safety.finishAction', 'x', 'goHome')).toBe('No fim da missão: «x» → «goHome»')
-    expect(diz('anchor.width', 'x', 300)).toBe('Forma centrada num ponto · Largura: «x» → 300')
+    expect(diz('anchor.width', 'x', 300)).toBe('Rectângulo ou quadrado · Largura: «x» → 300')
     expect(diz('modeMemory.params.speed', -1, 10)).toBe(
       'O que se lembrava do outro tipo de missão · Velocidade: -1 → 10',
     )

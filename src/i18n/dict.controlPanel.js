@@ -327,6 +327,26 @@ export default {
     pt: 'Centrado num ponto (comprimento × largura)',
     en: 'Centred on a point (length × width)',
   },
+  'cp.area.rectBaseTitle': {
+    pt: 'Dois pontos para um lado e a profundidade',
+    en: 'Two points for one side, then the depth',
+  },
+  'cp.area.rectWay': { pt: 'Desenhar o rectângulo', en: 'Draw the rectangle' },
+  'cp.area.rectBaseline': { pt: 'Por um lado', en: 'By one side' },
+  'cp.area.rectCentre': { pt: 'Pelo centro', en: 'By the centre' },
+  'cp.area.rectHintBase': {
+    pt: 'Clique em dois pontos do mapa para o primeiro lado, a linha de base: ao longo de uma estrada ou de uma estrutura, por exemplo.',
+    en: 'Click two points on the map for the first side, the baseline: along a road or a structure, for example.',
+  },
+  'cp.area.rectHintDepth': {
+    pt: 'Puxe o rectângulo para um dos lados e clique, ou escreva a profundidade em metros e prima Enter.',
+    en: 'Pull the rectangle to one side and click, or type the depth in metres and press Enter.',
+  },
+  'cp.area.rectHintKeys': {
+    pt: 'A distância e o azimute do lado também se escrevem (Tab passa de um ao outro, Enter põe o ponto) e o Shift prende a 45°. Backspace volta um passo atrás; Esc cancela.',
+    en: 'The distance and azimuth of the side can also be typed (Tab switches between them, Enter places the point) and Shift snaps to 45°. Backspace goes one step back; Esc cancels.',
+  },
+  'cp.area.anchorSizes': { pt: 'Medidas da forma', en: 'Shape size' },
   'cp.area.square': { pt: 'Quadrado', en: 'Square' },
   'cp.area.squareTitle': {
     pt: 'Centrado num ponto (lado único)',

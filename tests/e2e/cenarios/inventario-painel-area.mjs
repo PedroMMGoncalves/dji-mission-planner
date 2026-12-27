@@ -104,6 +104,11 @@ const INVENTARIO_DESENHO = [
   ['area', 'Anular último', inv.btn(/Anular último/)],
   ['area', 'Concluir', inv.exact('Concluir')],
 ]
+const INVENTARIO_RECTANGULO = [
+  ['area', 'rectângulo: por um lado', inv.exact('Por um lado')],
+  ['area', 'rectângulo: pelo centro', inv.exact('Pelo centro')],
+  ['area', 'rectângulo por um lado: Anular último', inv.btn(/Anular último/)],
+]
 const INVENTARIO_ANCORA = [
   ['area', 'tamanho rápido 250²', inv.exact('250²')],
   ['area', 'tamanho rápido 500²', inv.exact('500²')],
@@ -272,6 +277,9 @@ scenario('inventario-painel-area', async () => {
   )
   await verifica(page, INVENTARIO_DESENHO)
   await (await usa(page, 'mapa', inv.btn(/Rectângulo/))).click()
+  // por omissão desenha-se por um lado; os tamanhos são os de «Pelo centro»
+  await verifica(page, INVENTARIO_RECTANGULO)
+  await (await usa(page, 'area', inv.exact('Pelo centro'))).click()
   await verifica(page, INVENTARIO_ANCORA)
   await (await usa(page, 'mapa', inv.btn(/^Quadrado/))).click()
   await verifica(page, [['area', 'lado do quadrado', inv.field(/^Lado°?m?$/)]])

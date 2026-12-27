@@ -60,6 +60,8 @@ Os modelos ficam neste browser. Para os passar a outro computador, abra «Aplica
 
 Desenhe a área na barra sobre o mapa («Polígono», «Rectângulo» ou «Quadrado»), ou importe um ficheiro KML ou KMZ (Google Earth), GeoJSON, Shapefile em ZIP ou o KMZ de uma missão WPML.
 
+O «Rectângulo» desenha-se por um lado: clique em dois pontos, por exemplo ao longo de uma estrada, puxe para o lado que quer e clique outra vez. A distância, o azimute e a profundidade também se escrevem, com Enter no fim de cada passo; Backspace volta um passo atrás. Para o pôr à volta de um ponto, escolha «Pelo centro» no cartão. O comprimento, a largura e a orientação ficam no cartão, para acertar depois.
+
 O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo ou em terreno acidentado, importe um modelo local (GeoTIFF do levantamento LiDAR da DGT). Abaixo de 50 m use o MDS, que tem as árvores e as linhas eléctricas; acima, o MDT serve. O relevo global falha em taludes e encostas íngremes.
 
 Um polígono importado com um buraco fica com uma zona de exclusão, numerada no mapa (Z1, Z2, …). No grupo «Zonas de exclusão» escolhe o tipo de cada uma:

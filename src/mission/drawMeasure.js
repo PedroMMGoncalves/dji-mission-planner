@@ -23,6 +23,8 @@ import { ZONE_MIN_POINTS, circleRing, distanceM, stripRing } from './zones.js'
  * @property {number} min os vértices que precisa para se concluir
  * @property {boolean} [strip] uma faixa ao longo da linha, com largura
  * @property {boolean} [circle] um círculo: o vértice é o centro e a medida, o raio
+ * @property {boolean} [rect] um rectângulo: os dois vértices são a linha de base, e
+ *   depois a medida é a profundidade (rectFromBaseline.js)
  */
 
 /**
@@ -31,6 +33,9 @@ import { ZONE_MIN_POINTS, circleRing, distanceM, stripRing } from './zones.js'
  */
 const DRAFT_SHAPES = {
   draw: { closed: true, min: 3 },
+  rect: { closed: false, min: 2, rect: true },
+  corridor: { closed: false, min: 2 },
+  face: { closed: false, min: 2 },
   'zone-polygon': { closed: true, min: ZONE_MIN_POINTS.polygon },
   'zone-strip': { closed: false, min: ZONE_MIN_POINTS.strip, strip: true },
   'zone-circle': { closed: true, min: ZONE_MIN_POINTS.circle, circle: true },
@@ -111,6 +116,10 @@ export function radiusOf({ vertices, cursor, typed, radiusM }) {
   if (Number.isNaN(r)) return null
   return r ?? (cursor ? distanceM(vertices[0], cursor) : radiusM)
 }
+
+/** Uma área em m² ou, a partir de um hectare, em ha. */
+export const areaText = (m2) =>
+  m2 < 10000 ? `${Math.round(m2)} m²` : `${(m2 / 10000).toFixed(2)} ha`
 
 /** Se há alguma coisa escrita. */
 export const hasTyped = ({ typed }) => typed.d !== '' || typed.a !== ''
@@ -270,5 +279,12 @@ export function nearestBase(point, bases) {
     return { base, m, beyond: base.reachM != null && m > base.reachM + OUT_OF_SIGHT_TOL_M }
   })
   all.sort((p, q) => Number(p.beyond) - Number(q.beyond) || p.m - q.m)
+  return all[0] ?? null
+}
+
+/** De vários pontos, o que fica pior: fora do alcance, ou mais longe da base mais próxima. */
+export function worstBase(points, bases) {
+  const all = points.map((p) => nearestBase(p, bases)).filter((n) => n != null)
+  all.sort((p, q) => Number(q.beyond) - Number(p.beyond) || q.m - p.m)
   return all[0] ?? null
 }

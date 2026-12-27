@@ -38,7 +38,7 @@ export default function AreaDrawer({
 }) {
   return (
     <Drawer id="area" n={2} title={t('cards.area')} {...d.drawer('area')}>
-      {mode === 'anchor' && (
+      {(mode === 'anchor' || (anchor.center && mode !== 'draw')) && (
         <DrawerGroup
           title={t('cards.anchorShape')}
           summary={`${t('cp.area.blockGrid')} · ${anchor.cols} × ${anchor.rows}`}

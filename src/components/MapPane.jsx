@@ -102,6 +102,7 @@ export default function MapPane({
     sideAlign,
     startDraw,
     startAnchor,
+    rect,
   } = geom
   const { baseLayout, planOk, blocks, gcps, terrainResult = null, transits = null } = area
   const tfOn = Boolean(terrainResult && !terrainResult.error)
@@ -356,7 +357,9 @@ export default function MapPane({
             anchorShape={anchor.shape}
             hasArea={Boolean(ring)}
             onDraw={startDraw}
-            onAnchor={startAnchor}
+            rectWay={rect.way}
+            onRect={rect.start}
+            onSquare={() => startAnchor('square')}
             onZone={zones.startZone}
             drawingZone={drawingZone}
             onBase={startBase}
