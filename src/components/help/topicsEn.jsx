@@ -196,6 +196,23 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <Kbd>Esc</Kbd> — cancels drawing.
             </li>
           </ul>
+          <h3>Exact measures</h3>
+          <ul>
+            <li>
+              <strong>By coordinates…</strong> (bar at the bottom of the map) — types the next
+              vertex, or the first one, in PT-TM06 or degrees. It stays open, for a list.
+            </li>
+            <li>
+              <strong>Snap to vertices</strong> — near an existing vertex or side, the cursor snaps
+              to it (amber ring). <Kbd>Alt</Kbd> releases it, also while dragging a vertex; the
+              button in the bar turns it off for drawing. Typed values and 45° angles take
+              precedence.
+            </li>
+            <li>
+              <strong>Ruler</strong> (map toolbar) — two clicks give the distance and the azimuth,
+              without changing the project. <Kbd>Esc</Kbd> clears the measurement.
+            </li>
+          </ul>
           <h3>Area editing</h3>
           <ul>
             <li>
@@ -208,6 +225,16 @@ export function topicsEn({ onShowDisclaimer, t }) {
             <li>
               <Kbd>Click a vertex</Kbd> — selects it (amber). The <Kbd>arrow keys</Kbd> move it 1 m,
               10 m with <Kbd>Shift</Kbd>; <Kbd>Delete</Kbd> removes it; <Kbd>Esc</Kbd> deselects it.
+            </li>
+            <li>
+              The <strong>vertex box</strong>, at the bottom of the map, has its coordinates, in
+              PT-TM06 or WGS84 degrees, and the length and azimuth of the side leading to it. Type
+              and press <Kbd>Enter</Kbd> or <strong>Apply</strong>: only this vertex moves.{' '}
+              <Kbd>Enter</Kbd> on a selected vertex goes to the fields.
+            </li>
+            <li>
+              <strong>Copy coordinates</strong> (in the box and in card 2) — the list of vertices,
+              to paste into a spreadsheet.
             </li>
             <li>Red vertices with a warning = self-intersection; fix before exporting.</li>
           </ul>
@@ -233,8 +260,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
           <p>
             Zones, imported ones included, are edited like the area; the bin in the card deletes
             them and <Kbd>Ctrl+Z</Kbd> undoes. A zone stays inside the area and does not touch
-            another one. A circle or strip that goes outside the area is clipped, and the outside
-            part does not count for the route.
+            another one: a vertex on the outline or on another zone moves back half a metre. A
+            circle or strip that goes outside the area is clipped, and the outside part does not
+            count for the route.
           </p>
           <p>
             In centre-point mode, the <strong>N×M grid</strong> replicates the shape in columns ×

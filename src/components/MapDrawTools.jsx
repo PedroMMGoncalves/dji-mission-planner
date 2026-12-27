@@ -7,7 +7,7 @@ import { FOCUS, Icon, useMedia } from './MapOverlay.jsx'
  * do zoom: as formas da área (polígono livre, rectângulo e quadrado
  * centrados num ponto, que estavam no cartão 2) e, depois do separador,
  * desenhar uma zona de exclusão (a do cartão 2, só com área), marcar uma base e
- * os pontos de inspecção (os mesmos dos cartões 5 e 6).
+ * os pontos de inspecção (os mesmos dos cartões 5 e 6), e a régua, que só mede.
  * Cada botão chama a mesma acção do painel; a ferramenta activa fica
  * premida. Sem área, as três formas ficam realçadas (o primeiro passo).
  * A mesma acção tem o mesmo nome em todo o lado: «Base» e «Inspecção» são
@@ -21,7 +21,7 @@ import { FOCUS, Icon, useMedia } from './MapOverlay.jsx'
  * @param {{mode: string, anchorShape: string, hasArea: boolean,
  *   onDraw: () => void, onAnchor: (shape: string) => void,
  *   onZone: () => void, onBase: () => void, onInspect: () => void,
- *   drawingZone?: boolean,
+ *   onRuler: () => void, drawingZone?: boolean,
  *   ref?: import('react').Ref<HTMLDivElement>}} props
  */
 export default function MapDrawTools({
@@ -34,13 +34,14 @@ export default function MapDrawTools({
   onZone,
   onBase,
   onInspect,
+  onRuler,
   drawingZone = false,
 }) {
   const t = useT()
   const refs = useRef([])
   const [focusIdx, setFocusIdx] = useState(0)
   // num mapa estreito a barra inteira não cabe: abaixo de 1024 px fica só o
-  // ícone das formas, e abaixo de 1180 px o da base e o da inspecção. O nome
+  // ícone das formas, e abaixo de 1200 px o da base, o da inspecção e o da régua. O nome
   // continua no botão, para o leitor de ecrã, e na dica: a de uma forma só
   // com o ícone começa pelo nome dela; a da base e a da inspecção é o nome
   // da acção, que já contém o rótulo
@@ -116,6 +117,19 @@ export default function MapDrawTools({
         </>
       ),
     },
+    {
+      key: 'ruler',
+      label: t('ruler.tool'),
+      name: t('ruler.name'),
+      on: mode === 'ruler',
+      act: onRuler,
+      icon: (
+        <>
+          <path d="M16.5 2.5 21.5 7.5 7.5 21.5 2.5 16.5z" />
+          <path d="m13 6 2 2M9.5 9.5l3 3M6 13l2 2" />
+        </>
+      ),
+    },
   ]
   const move = (i) => {
     const n = tools.length
@@ -170,7 +184,7 @@ export default function MapDrawTools({
       <Icon d={tool.d} sw={1.8}>
         {tool.icon}
       </Icon>
-      <span className={tool.shape ? 'sr-only lg:not-sr-only' : 'sr-only min-[1180px]:not-sr-only'}>
+      <span className={tool.shape ? 'sr-only lg:not-sr-only' : 'sr-only min-[1200px]:not-sr-only'}>
         {tool.label}
       </span>
     </button>

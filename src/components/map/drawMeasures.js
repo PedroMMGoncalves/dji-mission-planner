@@ -4,6 +4,7 @@ import L from 'leaflet'
 import { nextOf } from '../../hooks/useDraftEntry.js'
 import { azimuthText, draftSides, nearestBase } from '../../mission/drawMeasure.js'
 import { DRAFT_LABEL_MIN_PX } from '../../mission/limits/interface.js'
+import { followCursor, snapMark } from './drawSnap.js'
 import { toLatLng } from './leaflet.js'
 
 const SKY = '#38bdf8'
@@ -86,6 +87,7 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
     const next = nextOf(s)
     const { vertices } = s
     const last = vertices[vertices.length - 1]
+    if (next?.on) snapMark({ point: next.point, kind: next.on }).addTo(live)
     // no círculo a medida é o raio, que está no rótulo dele (drawZones.js)
     if (!next || (s.shape?.circle && last)) return
     const held = next.lockD || next.lockA || next.snapped
@@ -113,6 +115,8 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
       const deg = el(next.lockA || next.snapped ? 'held' : '', `${azimuthText(next.deg)}°`)
       const row = el('draft-tag-row', m, ' · ', deg)
       if (next.snapped) row.append(' · ', el('held', t('draw.snapped')))
+      if (next.on)
+        row.append(' · ', el('held', t(next.on === 'vertex' ? 'draw.onVertex' : 'draw.onSide')))
       box.append(row)
     }
     if (near)
@@ -139,24 +143,17 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
   drawLive()
   const stop = store.subscribe(drawLive)
 
-  const onMove = (e) =>
-    store.set({ cursor: [e.latlng.lng, e.latlng.lat], shift: e.originalEvent.shiftKey })
-  const onOut = () => store.set({ cursor: null })
   const onZoom = () => {
     drawSides()
     drawLive()
   }
-  map.on('mousemove', onMove)
-  // o do contentor: o «mouseout» do Leaflet nem sempre chega ao mapa quando o rato sai
-  const box = map.getContainer()
-  box.addEventListener('mouseleave', onOut)
+  const unfollow = followCursor(map, store)
   map.on('zoomend', onZoom)
   // o Shift é dos ângulos: arrastar com ele não aproxima o mapa
   map.boxZoom.disable()
   return () => {
     stop()
-    map.off('mousemove', onMove)
-    box.removeEventListener('mouseleave', onOut)
+    unfollow()
     map.off('zoomend', onZoom)
     map.boxZoom.enable()
     sides.remove()

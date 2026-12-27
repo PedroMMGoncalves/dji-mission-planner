@@ -10,7 +10,7 @@
  * aberta (o painel à direita do mapa, DayPanel), o lado direito é dela: o
  * resumo e as métricas saem, e o mapa marca o voo em foco e os feitos.
  */
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { DayOpener } from './DayPanel.jsx'
 import ProjectSummary from './ProjectSummary.jsx'
@@ -20,6 +20,9 @@ import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import ZoneNote from './ZoneNote.jsx'
 import DrawMeasureBar from './DrawMeasureBar.jsx'
+import RulerBar from './RulerBar.jsx'
+import VertexBox, { focusVertexBox } from './VertexBox.jsx'
+import { centreOf, showTypedPoint } from './map/showPoint.js'
 import FirstSteps, { useGuide } from './FirstSteps.jsx'
 import { useMissionGuide } from '../hooks/useMissionGuide.js'
 import { useVertexKeys } from '../hooks/useVertexKeys.js'
@@ -116,7 +119,9 @@ export default function MapPane({
     handleBaseDrag,
     startBase,
   } = baseActions
-  const { handleMapClick, handleFinishAny, draftEntry } = mapActions
+  const { handleMapClick, handleFinishAny, draftEntry, ruler } = mapActions
+  // o mapa Leaflet, quando existir: a caixa do vértice foge do vértice
+  const [map, setMap] = useState(/** @type {any} */ (null))
   // enquanto se desenha: até onde se vê de cada base, com a zona dela
   const { vlosM } = hw
   const draftBases = useMemo(
@@ -265,10 +270,12 @@ export default function MapPane({
     <>
       <main className="relative min-w-0 flex-1">
         <MapView
+          onMap={setMap}
           mode={mode}
           draftVertices={draftVertices}
           draftEntry={draftEntry}
           draftBases={draftBases}
+          ruler={missionMode === 'area' ? ruler : null}
           ring={ring}
           holes={holes}
           noFly={noFlyMap}
@@ -314,6 +321,7 @@ export default function MapPane({
           areaMovable={vertices}
           onMapClick={handleMapClick}
           onVertexSelect={zones.selectVertex}
+          onVertexEdit={focusVertexBox}
           onVertexDrag={zones.moveVertex}
           onVertexInsert={zones.insertVertex}
           onVertexDelete={zones.deleteVertex}
@@ -338,12 +346,34 @@ export default function MapPane({
             drawingZone={drawingZone}
             onBase={startBase}
             onInspect={startInspect}
+            onRuler={ruler.toggle}
           />
         )}
         {areaOwn && !day?.open && (
           <ZoneNote note={zones.zoneNote} onClose={zones.dismissZoneNote} />
         )}
-        <DrawMeasureBar entry={draftEntry} bases={draftBases} />
+        <DrawMeasureBar
+          entry={draftEntry}
+          bases={draftBases}
+          map={map}
+          columnRef={columnRef}
+          near={ring?.[0] ?? centreOf(map)}
+          onTyped={(point) => showTypedPoint(map, point, draftVertices, Boolean(ring))}
+        />
+        {drawTools && (
+          <RulerBar ruler={ruler} store={draftEntry.store} map={map} columnRef={columnRef} />
+        )}
+        {selected && !day?.open && (
+          <VertexBox
+            map={map}
+            columnRef={columnRef}
+            ring={zones.focusRing.ring}
+            selected={selected}
+            onMove={zones.moveVertex}
+            onDelete={zones.deleteSelectedVertex}
+            onClose={() => zones.selectVertex(null)}
+          />
+        )}
         {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as
             métricas e a operação do dia, por baixo da barra de desenho
@@ -355,7 +385,7 @@ export default function MapPane({
             ref={columnRef}
             className={`pointer-events-none absolute right-4 z-1000 flex flex-col items-end gap-2 ${
               drawTools
-                ? 'top-[70px] max-h-[calc(100%-110px)] min-[1360px]:top-4 min-[1360px]:max-h-[calc(100%-56px)]'
+                ? 'top-[70px] max-h-[calc(100%-110px)] min-[1500px]:top-4 min-[1500px]:max-h-[calc(100%-56px)]'
                 : 'top-4 max-h-[calc(100%-56px)]'
             }`}
           >

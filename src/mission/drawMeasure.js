@@ -55,6 +55,7 @@ export const draftShapeOf = (mode, zoneShape = null) =>
  * @property {boolean} lockD distância escrita
  * @property {boolean} lockA azimute escrito
  * @property {boolean} snapped preso a um múltiplo de 45°
+ * @property {'vertex'|'side'|null} on preso a um vértice ou a um lado que já existe
  */
 
 /** @type {Entry} */
@@ -149,17 +150,27 @@ export function eraseTyped(entry) {
 /**
  * O vértice seguinte. O que está escrito manda; o resto vem do cursor. Preso aos
  * 45°, o lado fica no múltiplo mais próximo a contar do lado anterior (do norte,
- * no primeiro lado), com o comprimento até onde o cursor se projecta nele.
+ * no primeiro lado), com o comprimento até onde o cursor se projecta nele. Sem nada
+ * disto, fica no vértice ou no lado existente a que o cursor se prende (`hit`).
  * @param {{vertices: number[][], cursor: number[]|null, typed?: {d: string, a: string},
- *   snap?: boolean}} o
+ *   snap?: boolean, hit?: import('./vertexSnap.js').SnapHit|null}} o
  * @returns {NextVertex|null} null se falta a direcção ou a distância, ou se o
  *   que está escrito não serve
  */
-export function nextVertex({ vertices, cursor, typed = NO_ENTRY.typed, snap = false }) {
+export function nextVertex({
+  vertices,
+  cursor: at,
+  typed = NO_ENTRY.typed,
+  snap = false,
+  hit = null,
+}) {
   const last = vertices[vertices.length - 1]
+  const caught = at && hit && (!last || (!snap && !hasTyped({ typed }))) ? hit : null
+  const cursor = caught?.point ?? at
+  const on = caught?.kind ?? null
   if (!last)
     return cursor
-      ? { point: cursor, m: null, deg: null, lockD: false, lockA: false, snapped: false }
+      ? { point: cursor, m: null, deg: null, lockD: false, lockA: false, snapped: false, on }
       : null
   const d = typedValue('d', typed.d)
   const a = typedValue('a', typed.a)
@@ -184,6 +195,7 @@ export function nextVertex({ vertices, cursor, typed = NO_ENTRY.typed, snap = fa
     lockD: d != null,
     lockA: a != null,
     snapped,
+    on,
   }
 }
 

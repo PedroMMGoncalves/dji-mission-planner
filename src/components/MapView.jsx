@@ -13,6 +13,8 @@ import { addAreaHandle, drawArea, drawDraft } from './map/drawArea.js'
 import { drawBases, drawViewsheds } from './map/drawBases.js'
 import { drawDay } from './map/drawDay.js'
 import { addDraftMeasures } from './map/drawMeasures.js'
+import { addRuler } from './map/drawRuler.js'
+import { offerSnap } from './map/drawSnap.js'
 import { drawPlan } from './map/drawPlan.js'
 import { drawZoneDraft } from './map/drawZones.js'
 import { drawGcps, drawInspect, drawPhotos } from './map/drawPoints.js'
@@ -36,11 +38,15 @@ import './MapView.css'
  */
 
 export default function MapView({
+  // recebe o mapa Leaflet, de que a caixa do vértice também precisa (MapPane)
+  onMap = null,
   mode,
   draftVertices,
   // as medidas do desenho (useDraftEntry) e as bases com o alcance visual de cada uma
   draftEntry,
   draftBases,
+  // a régua ({active, a, b}, useRuler), ou null fora do modo Área
+  ruler = null,
   ring,
   holes = null,
   // zonas a não sobrevoar (#86): { indices, zones, detour } (MapPane)
@@ -93,6 +99,7 @@ export default function MapView({
   areaMovable = false,
   onMapClick,
   onVertexSelect,
+  onVertexEdit,
   onVertexDrag,
   onVertexInsert,
   onVertexDelete,
@@ -142,6 +149,8 @@ export default function MapView({
       onMapClick,
       onFinishDraw,
       onVertexSelect,
+      onVertexEdit,
+      draftStore: draftEntry.store,
       onVertexDrag,
       onVertexInsert,
       onVertexDelete,
@@ -159,6 +168,7 @@ export default function MapView({
 
   // Inicialização única do mapa
   useEffect(() => createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRef }), [])
+  useEffect(() => onMap?.(mapRef.current), [onMap])
 
   // Zoom e controlo de camadas com labels na língua activa, um por baixo do
   // outro no canto de cima à esquerda (à direita fica o cartão das
@@ -188,7 +198,8 @@ export default function MapView({
           mode === 'face' ||
           mode === 'orbit' ||
           mode === 'corridor' ||
-          mode === 'magcal',
+          mode === 'magcal' ||
+          mode === 'ruler',
       )
   }, [mode])
 
@@ -281,6 +292,17 @@ export default function MapView({
         t,
       }),
     [draftEntry, drawing, draftVertices, draftBases, t],
+  )
+
+  // a que o cursor se prende (vértices e lados à vista), e a régua
+  useEffect(
+    () => offerSnap({ mapRef, store: draftEntry.store, ring, holes, cells: gridCells }),
+    [draftEntry, ring, holes, gridCells],
+  )
+  const { active: ruling = false, a: rulerA = null, b: rulerB = null } = ruler ?? {}
+  useEffect(
+    () => addRuler({ mapRef, store: draftEntry.store, active: ruling, a: rulerA, b: rulerB }),
+    [draftEntry, ruling, rulerA, rulerB],
   )
 
   // Polígono da área + vértices editáveis + auto-intersecções (kinks)

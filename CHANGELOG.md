@@ -6,6 +6,29 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Acrescentado (coordenadas, prisão a vértices e régua, #274)
+
+- **O vértice seleccionado, da área ou de uma zona, tem uma caixa no mapa** com as
+  coordenadas dele, em PT-TM06/ETRS89 ou em graus WGS84, e o comprimento e o azimute do
+  lado que lá chega. O que se escreve move só esse vértice, com as recusas de um arrasto, e
+  o Ctrl+Z desfaz.
+- **«Por coordenadas…», na barra do desenho**, escreve o vértice seguinte, ou o primeiro. O
+  mapa vai até ele.
+- **«Copiar coordenadas»**, na caixa do vértice e no cartão 2, põe na área de transferência
+  a lista dos vértices, para colar numa folha de cálculo.
+- **Ao desenhar e ao arrastar um vértice, o cursor prende-se aos vértices e lados que já
+  existem**, com um anel a âmbar. O Alt solta-o, e «Prender a vértices», na barra, desliga-o
+  no desenho.
+- **«Régua», na barra do mapa**, dá a distância e o azimute entre dois cliques. Não mexe no
+  projecto.
+
+### Alterado (zonas encostadas ao contorno, #274)
+
+- **Um vértice de uma zona encostado ao contorno da área, ou a outra zona, recua meio metro**
+  em vez de a zona ser recusada, e o aviso no mapa di-lo.
+- As métricas passam para baixo da barra do mapa em ecrãs com menos de 1500 px de largura
+  (eram 1360 px): a barra tem mais um botão.
+
 ### Acrescentado (medidas ao desenhar a área e as zonas, #274)
 
 - **O polígono da área desenha-se com medidas.** Junto do cursor lêem-se o comprimento e

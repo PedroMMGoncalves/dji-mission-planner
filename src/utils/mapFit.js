@@ -31,3 +31,27 @@ export function fitPadding(map, avoid = {}, { margin = 60, gap = 16 } = {}) {
   const right = Math.max(margin, Math.min(beside, width / 2 - margin))
   return { paddingTopLeft: [margin, top], paddingBottomRight: [right, margin] }
 }
+
+/**
+ * Onde fica uma barra em baixo no mapa: o centro dela, a altura do fundo e a largura do
+ * espaço que tem. Fica ao centro; se a coluna da direita chega à altura dela, ao centro do
+ * que sobra à esquerda. Com `point`, se o tapava sobe para logo por cima dele, salvo num
+ * mapa tão baixo que não caiba aí.
+ * @param {{w: number, h: number}} bar
+ * @param {{x: number, y: number}} map largura e altura
+ * @param {{column?: {left: number, bottom: number}|null, point?: {x: number, y: number}|null,
+ *   rest?: number, gap?: number}} [o] `rest`: a altura do fundo, se nada a desvia
+ */
+export function barPlace(bar, map, { column = null, point = null, rest = 68, gap = 24 } = {}) {
+  const at = (bottom) => {
+    const width = column && column.bottom > map.y - bottom - bar.h ? column.left : map.x
+    return { x: width / 2, bottom, width }
+  }
+  const usual = at(rest)
+  if (!point) return usual
+  const fromFloor = map.y - point.y
+  const beside = Math.abs(point.x - usual.x) >= bar.w / 2 + gap
+  if (beside || fromFloor <= rest - gap || fromFloor >= rest + bar.h + gap) return usual
+  const above = fromFloor + gap
+  return above + bar.h <= map.y ? at(above) : usual
+}

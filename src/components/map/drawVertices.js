@@ -2,6 +2,7 @@
 // arrastam, inserem (pontos intermédios) e removem.
 import L from 'leaflet'
 import { MIDPOINT_SIDE_PX, VERTEX_GAP_PX } from '../../mission/limits/zones.js'
+import { snapWhileDragging } from './drawSnap.js'
 import { MAP_CLICK_MODES, toLatLng } from './leaflet.js'
 
 /** Um ponto do ecrã, no mapa. */
@@ -63,6 +64,7 @@ function drawRing({ group, map, ring, zone, noFly, selected, title, dragEndRef, 
       if (MAP_CLICK_MODES.has(s.mode) && s.mode !== 'anchor') s.onMapClick(pointerLonLat(map, e))
       else select()
     })
+    snapWhileDragging({ marker: m, map, zone, stateRef })
     m.on('dragend', () => {
       dragEndRef.current = performance.now()
       const p = m.getLatLng()
@@ -75,7 +77,9 @@ function drawRing({ group, map, ring, zone, noFly, selected, title, dragEndRef, 
       L.DomEvent.on(el, 'keydown', (/** @type {any} */ e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return
         L.DomEvent.stop(e)
-        select()
+        // já escolhido, o Enter passa às coordenadas dele (VertexBox)
+        if (on && e.key === 'Enter') stateRef.current.onVertexEdit?.()
+        else select()
       })
       // toque longo (600 ms, sem arrastar) remove o vértice: a alternativa
       // táctil ao clique direito (M3-U23)
@@ -114,6 +118,7 @@ function drawRing({ group, map, ring, zone, noFly, selected, title, dragEndRef, 
     const mid = [(v[0] + next[0]) / 2, (v[1] + next[1]) / 2]
     const mm = L.marker(toLatLng(mid), { icon: midIcon, draggable: true, keyboard: false })
     mm.addTo(group)
+    snapWhileDragging({ marker: mm, map, zone, stateRef })
     mm.on('dragend', () => {
       dragEndRef.current = performance.now()
       const p = mm.getLatLng()

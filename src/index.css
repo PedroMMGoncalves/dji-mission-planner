@@ -85,6 +85,15 @@
   cursor: crosshair;
 }
 
+/* Com a régua ligada (drawRuler.js) os marcadores e as células deixam passar o clique */
+.leaflet-container.ruling .leaflet-marker-icon,
+.leaflet-container.ruling .leaflet-interactive {
+  pointer-events: none !important;
+}
+.ruler-label span {
+  border: 1px solid #f0abfc;
+}
+
 /* Medidas do desenho (drawMeasures.js): o comprimento de cada lado e o rótulo do
    lado em curso, junto do cursor; fundo opaco, para se lerem sobre a imagem */
 .draft-side-label span,

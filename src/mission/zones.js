@@ -16,6 +16,7 @@ import { polyIntersect } from '../utils/polyOps.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import { finishDraft } from './draft.js'
 import { noFlyIndices } from './noFly.js'
+import { ZONE_MITRE_MAX, ZONE_TOUCH_M } from './limits/precision.js'
 import { ZONE_CIRCLE_VERTICES, ZONE_INSET_M, ZONE_MIN_AREA_M2 } from './limits/zones.js'
 
 /** As formas com que se desenha uma zona. */
@@ -113,6 +114,74 @@ export function editProblem(before, after, ctx) {
   return zoneProblems(after, ctx).find((p) => !had.has(key(p))) ?? null
 }
 
+/**
+ * A distância de um ponto a um contorno fechado, com os lados direitos em graus, como
+ * os trata o teste de dentro e fora: a do Turf segue o círculo máximo, que num lado de
+ * 2,5 km se afasta deles perto de 10 cm.
+ */
+function planarDistanceM(v, line) {
+  const kx = metersPerDegLonSafe(v[1])
+  const m = line.map((p) => [(p[0] - v[0]) * kx, (p[1] - v[1]) * M_PER_DEG_LAT])
+  return Math.min(
+    ...m.slice(1).map((b, i) => {
+      const a = m[i]
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+      const k = -(a[0] * dx + a[1] * dy) / Math.max(dx * dx + dy * dy, 1e-12)
+      const t = Math.min(1, Math.max(0, k))
+      return Math.hypot(a[0] + t * dx, a[1] + t * dy)
+    }),
+  )
+}
+
+/**
+ * Os vértices de uma zona encostados ao contorno da área ou a outra zona (a prisão a
+ * vértices e lados deixa-os lá em cima) recuam `ZONE_INSET_M` para dentro da própria
+ * zona, na bissectriz do canto: os dois lados que lá se juntam afastam-se por igual,
+ * e o número de vértices não muda.
+ * @param {number[][]} ring
+ * @param {{ring: number[][], cells?: number[][][]|null, others: {ring: number[][]}[]}} ctx
+ * @param {number|null} [only] só este vértice (numa edição, o que se mexeu)
+ * @returns {{ring: number[][], moved: boolean}}
+ */
+export function drawInside(ring, { ring: area, cells = null, others }, only = null) {
+  const lines = [...areasOf(area, cells), ...others.map((o) => ringToPolygon(o.ring))].map(
+    (poly) => poly.geometry.coordinates[0],
+  )
+  const touches = (v) => lines.some((line) => planarDistanceM(v, line) <= ZONE_TOUCH_M)
+  const kx = metersPerDegLonSafe(ring[0][1])
+  const turn = Math.sign(
+    ring.reduce((s, a, i) => {
+      const b = ring[(i + 1) % ring.length]
+      return (
+        s + (a[0] - ring[0][0]) * (b[1] - ring[0][1]) - (b[0] - ring[0][0]) * (a[1] - ring[0][1])
+      )
+    }, 0),
+  )
+  // a normal de um lado, para dentro da zona
+  const normal = (a, b) => {
+    const [x, y] = [(b[0] - a[0]) * kx, (b[1] - a[1]) * M_PER_DEG_LAT]
+    const len = Math.hypot(x, y)
+    return len > 0 ? [(-y / len) * turn, (x / len) * turn] : [0, 0]
+  }
+  let moved = false
+  const out = ring.map((v, i) => {
+    if ((only != null && i !== only) || !touches(v)) return v
+    const n1 = normal(ring[(i - 1 + ring.length) % ring.length], v)
+    const n2 = normal(v, ring[(i + 1) % ring.length])
+    const k = Math.min(
+      ZONE_MITRE_MAX / Math.max(Math.hypot(n1[0] + n2[0], n1[1] + n2[1]), 1e-9),
+      1 / Math.max(1 + n1[0] * n2[0] + n1[1] * n2[1], 1e-9),
+    )
+    moved = true
+    return offsetPoint(
+      [v[0], v[1]],
+      (n1[0] + n2[0]) * k * ZONE_INSET_M,
+      (n1[1] + n2[1]) * k * ZONE_INSET_M,
+    )
+  })
+  return { ring: moved ? out : ring, moved }
+}
+
 /** O que de uma zona fica dentro da área, afastado do contorno; um pedaço por anel. */
 function clipped(ring, areas) {
   const zone = ringToPolygon(ring)
@@ -134,22 +203,23 @@ function clipped(ring, areas) {
  * do que um pedaço, todos zonas.
  * @param {{shape: string, points: number[][], radiusM: number, widthM: number,
  *   ring: number[][], cells?: number[][][]|null, holes: number[][][]}} o
- * @returns {{rings: number[][][], clipped: boolean}|{error: {code: string, n?: number}}}
+ * @returns {{rings: number[][][], clipped: boolean, inset?: boolean}|{error: {code: string, n?: number}}}
  */
 export function makeZones({ shape, points, radiusM, widthM, ring, cells = null, holes }) {
   const { ok, clean } = finishDraft(points, ZONE_MIN_POINTS[shape])
   if (!ok) return { error: { code: `few-${shape}` } }
-  const drawn =
-    shape === 'circle'
-      ? circleRing(clean[0], radiusM)
-      : shape === 'strip'
-        ? stripRing(clean, widthM)
-        : clean
-  if (!drawn) return { error: { code: 'loop' } }
   const others = numbered(holes)
+  if (shape === 'polygon') {
+    const { ring: inside, moved } = drawInside(clean, { ring, cells, others })
+    const [problem] = zoneProblems(inside, { ring, cells, others })
+    if (problem) return { error: problem }
+    return { rings: [inside], clipped: false, ...(moved ? { inset: true } : {}) }
+  }
+  const drawn = shape === 'circle' ? circleRing(clean[0], radiusM) : stripRing(clean, widthM)
+  if (!drawn) return { error: { code: 'loop' } }
   const problems = zoneProblems(drawn, { ring, cells, others })
   if (problems.length === 0) return { rings: [drawn], clipped: false }
-  if (shape === 'polygon' || problems[0].code !== 'partly') return { error: problems[0] }
+  if (problems[0].code !== 'partly') return { error: problems[0] }
   const areas = areasOf(ring, cells)
   const zone = ringToPolygon(drawn)
   if (areas.some((a) => within(a, zone))) return { error: { code: 'covers' } }

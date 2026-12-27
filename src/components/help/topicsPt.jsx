@@ -200,6 +200,23 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <Kbd>Esc</Kbd> — cancela o desenho.
             </li>
           </ul>
+          <h3>Medidas certas</h3>
+          <ul>
+            <li>
+              <strong>Por coordenadas…</strong> (barra em baixo no mapa) — escreve o vértice
+              seguinte, ou o primeiro, em PT-TM06 ou em graus. Fica aberto, para uma lista.
+            </li>
+            <li>
+              <strong>Prender a vértices</strong> — junto de um vértice ou de um lado que já existe,
+              o cursor prende-se a ele (anel a âmbar). <Kbd>Alt</Kbd> solta-o, também ao arrastar um
+              vértice; o botão na barra desliga-o no desenho. O que se escreve e os ângulos de 45°
+              mandam mais.
+            </li>
+            <li>
+              <strong>Régua</strong> (barra do mapa) — dois cliques dão a distância e o azimute, sem
+              mexer no projecto. <Kbd>Esc</Kbd> limpa a medida.
+            </li>
+          </ul>
           <h3>Edição da área</h3>
           <ul>
             <li>
@@ -212,6 +229,16 @@ export function topicsPt({ onShowDisclaimer, t }) {
             <li>
               <Kbd>Clique num vértice</Kbd> — selecciona-o (a âmbar). As <Kbd>setas</Kbd> movem-no 1
               m, com <Kbd>Shift</Kbd> 10 m; <Kbd>Delete</Kbd> remove-o; <Kbd>Esc</Kbd> larga-o.
+            </li>
+            <li>
+              A <strong>caixa do vértice</strong>, em baixo no mapa, tem as coordenadas dele, em
+              PT-TM06 ou em graus WGS84, e o comprimento e o azimute do lado que lá chega. Escreva e
+              prima <Kbd>Enter</Kbd> ou <strong>Aplicar</strong>: só este vértice se move.{' '}
+              <Kbd>Enter</Kbd> num vértice seleccionado leva aos campos.
+            </li>
+            <li>
+              <strong>Copiar coordenadas</strong> (na caixa e no cartão 2) — a lista dos vértices,
+              para colar numa folha de cálculo.
             </li>
             <li>Vértices vermelhos com aviso = auto-intersecção; corrija antes de exportar.</li>
           </ul>
@@ -236,9 +263,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
           </ul>
           <p>
             As zonas, também as importadas, editam-se como a área; o caixote do lixo do cartão
-            apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona fica dentro da área e não toca noutra. Um
-            círculo ou uma faixa que saiam da área são cortados, e a parte de fora não conta para a
-            rota.
+            apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona fica dentro da área e não toca noutra: um
+            vértice encostado ao contorno ou a outra zona recua meio metro. Um círculo ou uma faixa
+            que saiam da área são cortados, e a parte de fora não conta para a rota.
           </p>
           <p>
             No modo ponto central, a <strong>grelha N×M</strong> replica a forma em colunas × filas.

@@ -37,7 +37,7 @@ import { LANGS, LangContext, useT } from './i18n.jsx'
 
 /** As ferramentas do mapa de cada modo: as outras desligam-se ao voltar a ele. */
 const MODE_TOOLS = {
-  area: ['draw', 'anchor', 'base', 'inspect', 'magcal'],
+  area: ['draw', 'anchor', 'base', 'inspect', 'magcal', 'ruler'],
   face: ['face'],
   orbit: ['orbit'],
   corridor: ['corridor', 'base'],
@@ -505,6 +505,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     locked: view === 'checklist',
     onReset: () => {
       day.setOpen(false)
+      mapActions.ruler.clear()
       setExportError(null)
       setShowPreflight(false)
       templates.dismissApplied()

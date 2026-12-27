@@ -12,6 +12,7 @@ import { Section } from '../ui/Section.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 import { GroupLabel } from './shared.jsx'
+import AreaCoordinates from './AreaCoordinates.jsx'
 import ZonesBlock from './ZonesBlock.jsx'
 
 /**
@@ -174,6 +175,7 @@ export default function AreaCard({
           onUndoVertex={onUndoVertex}
         />
       )}
+      {hasRing && mode !== 'draw' && <AreaCoordinates t={t} target={zones.focusRing} />}
       {mode === 'draw' && !zones.drawingZone && (
         <div className={`flex flex-col gap-2 ${SMALL} ${BOX.plain}`}>
           <p>

@@ -5,8 +5,9 @@
  * de 45°, o perímetro e a área até ao cursor e a distância à base mais próxima.
  * Num círculo, o raio só se lê: o campo dele é o do cartão da área.
  * Com os campos o desenho faz-se também sem rato. Os valores presos ficam a âmbar.
+ * «Por coordenadas…» escreve o vértice seguinte, e é só o que há antes do primeiro.
  */
-import { useRef, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { focusMap, nextOf } from '../hooks/useDraftEntry.js'
 import {
   azimuthText,
@@ -17,27 +18,80 @@ import {
   typedValue,
 } from '../mission/drawMeasure.js'
 import { useT } from '../i18n.jsx'
+import DrawCoordinates from './DrawCoordinates.jsx'
 import { FOCUS } from './MapOverlay.jsx'
+import MapBar from './MapBar.jsx'
+import SnapToggle from './SnapToggle.jsx'
 import { Button } from './ui/Button.jsx'
 
 const LOCKED = 'text-[#fbbf24]'
 
 /**
  * @param {{entry: ReturnType<typeof import('../hooks/useDraftEntry.js').useDraftEntry>,
- *   bases: Array<{label: string, color: string, point: number[], reachM: number|null}>}} props
+ *   bases: Array<{label: string, color: string, point: number[], reachM: number|null}>,
+ *   map: any,
+ *   columnRef: {current: HTMLElement|null}, near: number[]|null, onTyped: (point: number[]) => void}} props `near`: onde se
+ *   desenha, antes do primeiro vértice; `onTyped`: um vértice posto por coordenadas
  */
-export default function DrawMeasureBar({ entry, bases }) {
-  const t = useT()
-  const { store, place, finish, type } = entry
+export default function DrawMeasureBar(props) {
+  const { store } = props.entry
   const s = useSyncExternalStore(store.subscribe, store.get)
+  // cada desenho começa com os campos das coordenadas fechados
+  return s.shape ? <Bar {...props} s={s} shape={s.shape} /> : null
+}
+
+/**
+ * @param {Parameters<typeof DrawMeasureBar>[0] & {
+ *   s: import('../hooks/useDraftEntry.js').DraftState,
+ *   shape: import('../mission/drawMeasure.js').DraftShape}} props
+ */
+function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
+  const t = useT()
+  const { store, place, placeAt, finish, type } = entry
   const distanceRef = useRef(/** @type {HTMLInputElement|null} */ (null))
-  if (!s.shape || s.vertices.length === 0) return null
+  const [byCoords, setByCoords] = useState(false)
+  const last = s.vertices[s.vertices.length - 1] ?? null
+  const coordsButton = (
+    <Button aria-expanded={byCoords} onClick={() => setByCoords((v) => !v)}>
+      {t('draw.coords')}
+    </Button>
+  )
+  const coords = byCoords && (
+    <DrawCoordinates
+      near={last ?? site}
+      onFinish={finish}
+      onClose={() => setByCoords(false)}
+      onPlace={(point) => {
+        const problem = placeAt(point)
+        if (problem) return problem
+        onTyped(point)
+        // num círculo só o centro é um vértice: o raio escreve-se no mapa
+        if (shape.circle) focusMap()
+        return null
+      }}
+    />
+  )
+  if (!last)
+    return (
+      <MapBar map={map} columnRef={columnRef} label={t('draw.bar')} testId="draw-start">
+        <div className="flex flex-wrap items-center gap-3">
+          {coordsButton}
+          <SnapToggle store={store} />
+        </div>
+        {coords}
+        {s.notice && (
+          <p role="status" data-testid="draw-status" className={s.notice.fix ? LOCKED : 'sr-only'}>
+            {t(s.notice.key, s.notice.vars)}
+          </p>
+        )}
+      </MapBar>
+    )
 
   const next = nextOf(s)
-  const { circle, strip } = s.shape
+  const { circle, strip } = shape
   const radiusM = circle ? radiusOf(s) : null
-  const totals = shapeTotals({ ...s, shape: s.shape, radiusM }, next?.point)
-  const near = nearestBase((!circle && next?.point) || s.vertices[s.vertices.length - 1], bases)
+  const totals = shapeTotals({ ...s, shape, radiusM }, next?.point)
+  const near = nearestBase((!circle && next?.point) || last, bases)
   const unit = { d: 'm', a: '°' }
   const status = s.notice ? t(s.notice.key, s.notice.vars) : ''
   const said = (f) => (s.typed[f] === '' ? t('draw.free') : `${s.typed[f]} ${unit[f]}`)
@@ -106,12 +160,7 @@ export default function DrawMeasureBar({ entry, bases }) {
   )
   const snapping = s.shift || s.snapOn
   return (
-    <div
-      role="group"
-      aria-label={t('draw.bar')}
-      data-testid="draw-measures"
-      className="absolute bottom-[68px] left-1/2 z-1000 flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 flex-col gap-1.5 rounded-[10px] border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-slate-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
-    >
+    <MapBar map={map} columnRef={columnRef} label={t('draw.bar')} testId="draw-measures">
       {!circle && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {field('d', t('draw.distance'), next?.m?.toFixed(1))}
@@ -130,15 +179,18 @@ export default function DrawMeasureBar({ entry, bases }) {
           >
             {t('draw.snap')}
           </button>
+          <SnapToggle store={store} />
+          {coordsButton}
         </div>
       )}
+      {!circle && coords}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span
           className="flex flex-wrap gap-x-4 gap-y-1"
           title={
             circle || strip
               ? t('draw.zoneTotalsTitle')
-              : s.shape.closed
+              : shape.closed
                 ? t('draw.totalsTitle')
                 : undefined
           }
@@ -174,6 +226,6 @@ export default function DrawMeasureBar({ entry, bases }) {
       <p role="status" data-testid="draw-status" className={s.notice?.fix ? LOCKED : 'sr-only'}>
         {status || typing}
       </p>
-    </div>
+    </MapBar>
   )
 }

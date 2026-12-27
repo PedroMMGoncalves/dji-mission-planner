@@ -66,6 +66,23 @@ grava, antes de cortado pelo contorno da área: o do círculo é um polígono de
 `ZONE_CIRCLE_VERTICES` lados por fora do raio pedido, e o da faixa a linha alargada de
 metade da largura para cada lado, com as pontas redondas.
 
+**Coordenadas escritas** (`mission/coordinates.js`). Um vértice escreve-se em
+PT-TM06/ETRS89 (EPSG:3763, a mesma definição da importação) ou em graus WGS84; entre os
+dois não há mudança de datum, como na importação (secção 13). O PT-TM06 só se aceita na
+caixa do continente (`PT_TM06_LON_DEG`, `PT_TM06_LAT_DEG`), porque longe do meridiano
+central a projecção devolve um valor sem sentido. Os textos têm 2 casas em metros e 7 em
+graus (cerca de 1 cm), e a coordenada em que não se mexeu fica a que estava, sem o
+arredondamento. Recusa-se um ponto a menos de `SAME_POINT_M` de um vértice vizinho, ou a mais de
+`DRAFT_SIDE_MAX_M` dele (longitude e latitude trocadas). O lado que chega a um vértice
+escreve-se com o `destination` acima, a partir do vértice anterior, e só move este.
+
+**Prender a vértices e lados** (`mission/vertexSnap.js`). A distância é a do ecrã
+(`VERTEX_SNAP_PX`): vale o vértice mais próximo e, sem nenhum, o ponto mais próximo de um
+lado. As referências são a área, as zonas e as partes ou células à vista. Um vértice que
+se arrasta não se prende ao próprio anel, nem um da área a uma zona: dava uma forma
+recusada. A distância e o azimute escritos, e os ângulos de 45°, mandam mais. A régua usa a
+mesma prisão e as mesmas contas (`distance`, `bearing`) e não toca no projecto.
+
 ## 2. Sensor: pegada, GSD, espaçamento, intervalo, densidade LiDAR
 
 Módulo `src/utils/geo/sensor.js`. Modelo pin-hole, câmara a nadir, solo plano e
@@ -448,7 +465,12 @@ como um anel de `holes`, sem mais nada no projecto:
 
 Uma zona tem de ficar toda dentro da área, sem tocar no contorno, sem se
 cruzar a si própria e sem tocar noutra zona (`zoneProblems`). Um polígono que
-não o cumpra é recusado, e o desenho fica para se acertar. Um círculo ou uma faixa que
+não o cumpra é recusado, e o desenho fica para se acertar. **Os vértices encostados**
+(a `ZONE_TOUCH_M` ou menos do contorno ou de outra zona, como os que se prendem a eles)
+recuam antes disso `ZONE_INSET_M` para dentro da zona (`drawInside`), e o mapa di-lo; num
+canto agudo o recuo ao longo da bissectriz não passa de `ZONE_MITRE_MAX` vezes isso. A
+distância a um lado mede-se no plano local (`planarDistanceM`): a do Turf segue o círculo
+máximo, que num lado de 2,5 km se afasta 10 cm da linha que se grava. Um círculo ou uma faixa que
 saiam da área cortam-se por ela, a 0,5 m do contorno, e podem dar várias zonas,
 todas com a mesma marca; o mapa di-lo. **A parte de fora deixa de contar**: o
 prolongamento, a margem ou o trânsito podem passar por ela, e um obstáculo aí pede uma área
@@ -3915,6 +3937,21 @@ Zonas de exclusão desenhadas no mapa e edição de vértices (secção 3.1).
 | `VERTEX_STEP_BIG_M` | 10 | m | o mesmo, com Shift |
 | `VERTEX_GAP_PX` | 18 | px | dois vértices de uma zona mais perto do que isto no ecrã mostram um só |
 | `MIDPOINT_SIDE_PX` | 48 | px | lado de uma zona, no ecrã, a partir do qual se mostra o ponto intermédio |
+
+#### `limits/precision.js`
+
+Desenho e edição com precisão: coordenadas escritas e prisão a vértices e lados
+(secções 1 e 3.1).
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `VERTEX_SNAP_PX` | 12 | px | distância no ecrã a que o cursor se prende a um vértice ou a um lado |
+| `PT_TM06_LON_DEG` | −9,56 a −6,19 | ° | longitudes em que o PT-TM06 vale (Portugal continental) |
+| `PT_TM06_LAT_DEG` | 36,95 a 42,16 | ° | latitudes em que o PT-TM06 vale (Portugal continental) |
+| `TYPED_LAT_MAX_DEG` | 85 | ° | latitude escrita, para norte ou para sul, no máximo |
+| `ZONE_TOUCH_M` | 0,05 | m | um vértice de uma zona a esta distância do contorno da área ou de outra zona está encostado e recua `ZONE_INSET_M` |
+| `ZONE_MITRE_MAX` | 4 | × recuo | quanto um vértice encostado recua num canto agudo, no máximo |
+| `TYPED_POINT_ZOOM` | 16 | nível | zoom do mapa num primeiro vértice escrito, se estava mais afastado |
 
 #### `limits/interface.js`
 

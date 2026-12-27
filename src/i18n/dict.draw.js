@@ -1,4 +1,4 @@
-/** As medidas de um desenho por acabar, no mapa e na barra por cima dele (#274). */
+/** O desenho e a edição com medidas e coordenadas, no mapa e nas barras por cima dele (#274). */
 export default {
   'draw.bar': { pt: 'Medidas do desenho', en: 'Drawing measures' },
   'draw.distance': { pt: 'Distância (m)', en: 'Distance (m)' },
@@ -89,5 +89,97 @@ export default {
   'draw.needVertices': {
     pt: 'São precisos pelo menos {n} vértices para concluir.',
     en: 'At least {n} vertices are needed to finish.',
+  },
+  // prender a vértices e lados, e o vértice por coordenadas
+  'draw.catch': { pt: 'Prender a vértices', en: 'Snap to vertices' },
+  'draw.catchTitle': {
+    pt: 'Prende o cursor aos vértices e lados que já existem (área, zonas e partes importadas). O Alt solta-o enquanto estiver em baixo.',
+    en: 'Snaps the cursor to existing vertices and sides (area, zones and imported parts). Hold Alt to release it.',
+  },
+  'draw.onVertex': { pt: 'num vértice', en: 'on a vertex' },
+  'draw.onSide': { pt: 'num lado', en: 'on a side' },
+  'draw.coords': { pt: 'Por coordenadas…', en: 'By coordinates…' },
+  'draw.coordsPlace': { pt: 'Pôr aqui', en: 'Place here' },
+  'coord.title': { pt: 'Coordenadas dos vértices', en: 'Vertex coordinates' },
+  'coord.system': { pt: 'Sistema de coordenadas', en: 'Coordinate system' },
+  'coord.x': { pt: 'X/M (m)', en: 'X/M (m)' },
+  'coord.y': { pt: 'Y/P (m)', en: 'Y/P (m)' },
+  'coord.lon': { pt: 'Longitude (°)', en: 'Longitude (°)' },
+  'coord.lat': { pt: 'Latitude (°)', en: 'Latitude (°)' },
+  'coord.number': { pt: 'N.º', en: 'No.' },
+  'coord.copy': { pt: 'Copiar coordenadas', en: 'Copy coordinates' },
+  'coord.copyArea': { pt: 'Copiar coordenadas da área', en: 'Copy area coordinates' },
+  'coord.copyZone': { pt: 'Copiar coordenadas da zona {n}', en: 'Copy zone {n} coordinates' },
+  'coord.copyAreaTitle': {
+    pt: 'Copia os vértices da área, para colar numa folha de cálculo',
+    en: 'Copies the area vertices, to paste into a spreadsheet',
+  },
+  'coord.copyZoneTitle': {
+    pt: 'Copia os vértices da zona {n}, para colar numa folha de cálculo',
+    en: 'Copies the vertices of zone {n}, to paste into a spreadsheet',
+  },
+  'coord.copied': {
+    pt: '{n} vértices copiados em {system}.',
+    en: '{n} vertices copied in {system}.',
+  },
+  'coord.copyFailed': {
+    pt: 'Não se copiou nada: o browser recusou o acesso à área de transferência. Dê-lhe essa permissão e tente outra vez.',
+    en: 'Nothing was copied: the browser refused access to the clipboard. Grant that permission and try again.',
+  },
+  // o que impede um ponto escrito
+  'coord.err.number': {
+    pt: 'Escreva as duas coordenadas em algarismos, com vírgula ou ponto decimal.',
+    en: 'Type both coordinates as numbers, with a decimal comma or point.',
+  },
+  'coord.err.degrees': {
+    pt: 'A longitude vai de −180 a 180° e a latitude de −85 a 85°.',
+    en: 'The longitude goes from −180 to 180° and the latitude from −85 to 85°.',
+  },
+  'coord.err.pttm06': {
+    pt: 'Fica fora de Portugal continental, onde o PT-TM06 vale: verifique os valores ou escolha WGS84.',
+    en: 'It is outside mainland Portugal, where PT-TM06 is valid: check the values or choose WGS84.',
+  },
+  'coord.err.same': {
+    pt: 'Fica em cima de um vértice vizinho: afaste-o pelo menos meio metro.',
+    en: 'It falls on a neighbouring vertex: move it at least half a metre away.',
+  },
+  'coord.err.far': {
+    pt: 'Fica a mais de {max} km do vértice vizinho: verifique se as coordenadas não estão trocadas.',
+    en: 'It is more than {max} km from the neighbouring vertex: check that the coordinates are not swapped.',
+  },
+  'coord.err.distance': {
+    pt: 'A distância tem de ser maior do que 0 e até {max} km.',
+    en: 'The distance must be more than 0 and up to {max} km.',
+  },
+  'coord.err.azimuth': {
+    pt: 'O azimute vai de 0 a 360°.',
+    en: 'The azimuth goes from 0 to 360°.',
+  },
+  // a caixa do vértice seleccionado
+  'vertex.box': { pt: 'Vértice seleccionado', en: 'Selected vertex' },
+  'vertex.close': {
+    pt: 'Fechar e largar o vértice (Esc)',
+    en: 'Close and deselect the vertex (Esc)',
+  },
+  'vertex.side': { pt: 'Lado que chega ao vértice', en: 'Side arriving at the vertex' },
+  'vertex.sideTitle': {
+    pt: 'O lado que vem do vértice anterior. Mudá-lo move só este vértice.',
+    en: 'The side coming from the previous vertex. Changing it moves only this vertex.',
+  },
+  'vertex.length': { pt: 'Lado (m)', en: 'Side (m)' },
+  'vertex.apply': { pt: 'Aplicar', en: 'Apply' },
+  'vertex.remove': { pt: 'Remover vértice', en: 'Remove vertex' },
+  // a régua
+  'ruler.tool': { pt: 'Régua', en: 'Ruler' },
+  'ruler.name': { pt: 'Régua: medir no mapa', en: 'Ruler: measure on the map' },
+  'ruler.first': {
+    pt: 'Régua: clique no primeiro ponto. Esc sai.',
+    en: 'Ruler: click the first point. Esc exits.',
+  },
+  'ruler.second': { pt: 'Clique no segundo ponto.', en: 'Click the second point.' },
+  'ruler.result': { pt: '{m} m · {deg}°', en: '{m} m · {deg}°' },
+  'ruler.again': {
+    pt: 'Clique para medir outra vez; Esc limpa.',
+    en: 'Click to measure again; Esc clears.',
   },
 }
