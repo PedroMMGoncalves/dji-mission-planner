@@ -1,6 +1,6 @@
 /** A página da aplicação: abri-la, com a área e o relevo, e esperar por ela. */
 import zlib from 'node:zlib'
-import { cobertura, PORT, URL } from './ambiente.mjs'
+import { cobertura, CPU_LENTA, PORT, URL } from './ambiente.mjs'
 import { contexto } from './contas.mjs'
 import { fx } from './dados.mjs'
 
@@ -52,6 +52,10 @@ export async function openMission({
     ? await (await contexto().browser.newContext({ viewport, acceptDownloads: true })).newPage()
     : await contexto().browser.newPage({ viewport, acceptDownloads: true })
   contexto().currentPage = page
+  if (CPU_LENTA > 1) {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_LENTA })
+  }
   await vigiarPagina(page, contexto())
   // antes da navegação; o page.close() passa a recolhê-la (cobertura.mjs)
   if (cobertura) await cobertura.iniciar(page)
@@ -85,6 +89,14 @@ export async function openMission({
   const areaInput = page.locator('input[accept=".kml,.geojson,.json,.zip,.kmz"]')
   await areaInput.waitFor({ state: 'attached', timeout: 20000 })
   await areaInput.setInputFiles(area)
+  // a área lê-se depois, e quando chega o painel passa sozinho da secção da área
+  // para a dos parâmetros de voo. Sem esperar, numa máquina lenta o cenário via a
+  // secção da área ainda aberta, não a abria, e ela fechava-se-lhe a meio.
+  // Um ficheiro sem sistema de coordenadas pára antes, a perguntar qual é.
+  await page
+    .locator('path.area-ring, #crs-select')
+    .first()
+    .waitFor({ state: 'attached', timeout: 20000 })
   if (dem) {
     await page.waitForFunction(
       () => {

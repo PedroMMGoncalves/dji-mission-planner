@@ -19,7 +19,8 @@
  * 6), E2E_SHARD (a parte i de n dos cenários, «1/4»), E2E_PORT (4173),
  * E2E_CHROMIUM (caminho de um Chromium local em vez do que o Playwright
  * instala), E2E_OUT (pasta das capturas em falha e do tempos.json, os segundos
- * de cada cenário), E2E_COBERTURA=1 (cobertura do código do ecrã sobre a build
+ * de cada cenário), E2E_CPU (abranda o processador das páginas tantas vezes, «6»,
+ * para repetir aqui o que só falha numa máquina lenta), E2E_COBERTURA=1 (cobertura do código do ecrã sobre a build
  * com mapas de fontes: `npm run test:e2e:cobertura`, ver cobertura.mjs).
  */
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
