@@ -8,8 +8,21 @@ import { openMission } from './pagina.mjs'
 export const projectFile = (page) =>
   page.getByTestId('card-missao').locator('input[accept=".json"]')
 
-export const savedProject = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('dji-mission-planner:project:v1') ?? 'null'))
+/**
+ * O projecto gravado no browser, depois de a gravação pendente acabar: a
+ * aplicação marca-a no documento (`data-autosave`), e com a máquina carregada
+ * ela pode demorar mais do que qualquer espera fixa.
+ */
+export const savedProject = async (page) => {
+  await page
+    .waitForFunction(() => document.documentElement.dataset.autosave !== 'pending', null, {
+      timeout: 15000,
+    })
+    .catch(() => {})
+  return page.evaluate(() =>
+    JSON.parse(localStorage.getItem('dji-mission-planner:project:v1') ?? 'null'),
+  )
+}
 
 export const gravarProjecto = (page, p) =>
   page.evaluate(

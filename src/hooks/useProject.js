@@ -86,12 +86,20 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   const [autosaveFailed, setAutosaveFailed] = useState(/** @type {boolean|null} */ (null))
   useEffect(() => {
     if (!hydratedRef.current) return
+    // o estado da gravação fica no documento, sem redesenhar nada: quem espera
+    // por ela (os E2E) sabe quando acabou, em vez de contar o tempo
+    const mark = (v) => {
+      if (typeof document !== 'undefined') document.documentElement.dataset.autosave = v
+    }
+    mark('pending')
     const t = setTimeout(() => {
       try {
         localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(serializeProject(state)))
         setAutosaveFailed(false)
+        mark('saved')
       } catch {
         setAutosaveFailed(true)
+        mark('failed')
       }
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(t)
