@@ -99,6 +99,20 @@ se arrasta não se prende ao próprio anel, nem um da área a uma zona: dava uma
 recusada. A distância e o azimute escritos, e os ângulos de 45°, mandam mais. A régua usa a
 mesma prisão e as mesmas contas (`distance`, `bearing`) e não toca no projecto.
 
+**Camadas de referência** (`utils/importReference.js`, `mission/referenceLayer.js`). Um
+ficheiro que só se vê e a que se prende: os contornos (também os furos), as linhas, os
+percursos `gx:Track` e os pontos, tal como lá estão. Tudo se prende aos vértices, aos lados e
+aos pontos das camadas à vista, também um vértice da área. Os sistemas de coordenadas são os da
+importação (secção 13), mas só se perguntam quando há valores que não cabem em graus: uma extensão
+acima de `MAX_SPAN_DEG` é normal numa rede de caminhos. A prisão usa os vértices do ficheiro, sem
+simplificação; só o traço no mapa se simplifica, pelo Leaflet, conforme o zoom. Para não projectar
+dezenas de milhares de vértices a cada movimento do rato, cada linha parte-se em troços de
+`REFERENCE_CHUNK_VERTICES` lados, com o vértice comum nos dois, e só se vêem os que têm a caixa
+junto do cursor: o resultado é o de os ver todos. O limite é `REFERENCE_VERTICES_LIMIT` para todas
+as camadas juntas e `REFERENCE_FILE_MB` por ficheiro. Nenhum cálculo, exportação ou verificação as
+lê, e o projecto não as guarda nem ao nome delas: ao contrário do relevo, a falta de uma não muda
+nada no plano.
+
 ## 2. Sensor: pegada, GSD, espaçamento, intervalo, densidade LiDAR
 
 Módulo `src/utils/geo/sensor.js`. Modelo pin-hole, câmara a nadir, solo plano e
@@ -4075,6 +4089,9 @@ Importação de áreas, linhas e missões; pontos de controlo.
 | `MAX_LINE_VERTICES` | 400 | vértices | linha importada: acima disto simplifica-se |
 | `LINE_VERTICES_LIMIT` | 1000 | vértices | linha importada: vértices que ficam, no máximo |
 | `LINE_TOLERANCES_M` | 0,25 / 0,5 / 1 | m | linha importada: tolerâncias experimentadas |
+| `REFERENCE_VERTICES_LIMIT` | 50000 | vértices | camadas de referência: vértices e pontos de todas juntas, no máximo |
+| `REFERENCE_FILE_MB` | 30 | MB | camada de referência: tamanho do ficheiro, no máximo |
+| `REFERENCE_CHUNK_VERTICES` | 64 | vértices | camada de referência: troço com caixa própria, na procura do vértice próximo |
 | `RECT_MARGIN_M` | 20 | m | missão importada: folga do rectângulo de recurso |
 | `MIN_HULL_BBOX_RATIO` | 0,05 | fracção | missão importada: invólucro, face à caixa, abaixo do qual é degenerado |
 | `GCP_COUNT` | 5 a 25 | pontos | pontos de controlo sugeridos |

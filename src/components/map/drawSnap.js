@@ -1,20 +1,27 @@
 // Mapa: a prisão do cursor a vértices e lados existentes (#274), ao desenhar, ao medir
 // e ao arrastar um vértice. As contas estão em mission/vertexSnap.js.
 import L from 'leaflet'
+import { nearbyLines } from '../../mission/referenceLayer.js'
+import { VERTEX_SNAP_PX } from '../../mission/limits/precision.js'
 import { snapRings, snapTo } from '../../mission/vertexSnap.js'
 import { toLatLng } from './leaflet.js'
 
 /**
  * Diz ao estado do desenho a que se prende um ponto, com o mapa como está.
- * @param {{mapRef: any, store: any, ring: any, holes: any, cells: any}} o
+ * @param {{mapRef: any, store: any, ring: any, holes: any, cells: any, reference?: any[]}} o
+ *   `reference`: as camadas de referência à vista, a que tudo se prende
  */
-export function offerSnap({ mapRef, store, ring, holes, cells }) {
+export function offerSnap({ mapRef, store, ring, holes, cells, reference = [] }) {
   const map = mapRef.current
   if (!map) return
   const project = (p) => map.latLngToContainerPoint(toLatLng(p))
   store.set({
     catchAt: (at, dragged = null) =>
-      snapTo(at, { rings: snapRings({ ring, holes, cells }, dragged), project }),
+      snapTo(at, {
+        rings: snapRings({ ring, holes, cells }, dragged),
+        lines: nearbyLines(reference, at, { project, tolPx: VERTEX_SNAP_PX }),
+        project,
+      }),
   })
   return () => store.set({ catchAt: null })
 }

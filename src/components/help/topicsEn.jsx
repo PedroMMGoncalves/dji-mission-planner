@@ -210,6 +210,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
               precedence.
             </li>
             <li>
+              <strong>Reference layers</strong> (card 2) — show a cadastre, tracks or the lines of
+              an earlier flight (KML, KMZ, GeoJSON or shapefile .zip), only to look at and to snap
+              to. They can be hidden in the legend. They are not part of the plan or the exports,
+              and are not saved: after reloading the page, load them again.
+            </li>
+            <li>
               <strong>Ruler</strong> (map toolbar) — two clicks give the distance and the azimuth,
               without changing the project. <Kbd>Esc</Kbd> clears the measurement.
             </li>

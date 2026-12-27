@@ -29,6 +29,13 @@
   pointer-events: none;
 }
 
+/* As camadas de referência (#280): por cima das faixas, que de perto umas das outras as
+   tapavam, e por baixo das pegas e dos marcadores; os cliques passam para o mapa */
+.mapa.leaflet-container .leaflet-reference-pane {
+  z-index: 450;
+  pointer-events: none;
+}
+
 /* Zoom: dois botões de 44 px numa caixa, com uma linha entre eles */
 .mapa.leaflet-container .leaflet-control-zoom.leaflet-bar {
   overflow: hidden;

@@ -129,6 +129,8 @@ export default function ControlPanel({
   // avisos do KML da área (buracos, partes e células desactivadas que ficam
   // de fora ou dentro do polígono: K-B1, K-E1, K-M8 da revisão)
   exportKml = null,
+  // as camadas de referência (useReferenceLayers), no cartão 2
+  reference,
 }) {
   const {
     drone,
@@ -628,6 +630,7 @@ export default function ControlPanel({
           terrainCovers={terrainCovers}
           rememberedDem={rememberedDem}
           slopeHint={slopeHint}
+          reference={reference}
         />
 
         {/* 3. Parâmetros de voo */}

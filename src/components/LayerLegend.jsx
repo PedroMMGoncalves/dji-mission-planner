@@ -3,9 +3,10 @@
  * fecha num botão, com o símbolo de cada camada desenhado como no mapa, o
  * nome, uma linha que o explica e um interruptor para a mostrar ou
  * esconder. Só lista as camadas com conteúdo no modo aberto, em grupos
- * (missão; análise, com as bacias de visão); o estado (aberta, camadas
+ * (missão; análise, com as bacias de visão; camadas de referência); o estado (aberta, camadas
  * escondidas) é de quem a usa.
  */
+import { Fragment } from 'react'
 import { useT } from '../i18n.jsx'
 import { BASE_COLORS } from '../mission/bases.js'
 import { CARD, FOCUS, ICON_BUTTON, Icon, PILL, useToggleFocus } from './MapOverlay.jsx'
@@ -244,7 +245,7 @@ const chevron = (up) => <Icon d={up ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'} />
 
 /**
  * @param {{items: Array<{key: string, label: string, kind: string, color?: string,
- *     colors?: string[], desc?: any, group?: 'mission'|'analysis', checked?: boolean,
+ *     colors?: string[], desc?: any, group?: 'mission'|'analysis'|'reference', checked?: boolean,
  *     onToggle?: () => void, details?: Array<{kind: string, text: string}>}>,
  *   hidden: Set<string>, onToggle: (key: string) => void, open: boolean,
  *   onOpenChange: (open: boolean) => void, className?: string, testId?: string,
@@ -306,7 +307,7 @@ export default function LayerLegend({
         </span>
         <div className={`min-w-0 ${it.details ? '' : dim(it)}`}>
           <div
-            className={`text-[13.5px] font-medium leading-tight text-slate-100 ${it.details ? dim(it) : ''}`}
+            className={`wrap-anywhere text-[13.5px] font-medium leading-tight text-slate-100 ${it.details ? dim(it) : ''}`}
           >
             {it.label}
           </div>
@@ -371,8 +372,11 @@ export default function LayerLegend({
       )}
     </div>
   )
-  const mission = items.filter((it) => it.group !== 'analysis')
-  const analysis = items.filter((it) => it.group === 'analysis')
+  const mission = items.filter((it) => !it.group || it.group === 'mission')
+  const others = [
+    { title: 'legend.groupAnalysis', rows: items.filter((it) => it.group === 'analysis') },
+    { title: 'legend.groupReference', rows: items.filter((it) => it.group === 'reference') },
+  ].filter((g) => g.rows.length > 0)
   // com grupos (o mapa) cada um tem o seu título; sem eles (a vista 3D), só a lista
   const grouped = items.some((it) => it.group)
   const groupTitle = (text, first) => (
@@ -410,14 +414,14 @@ export default function LayerLegend({
         </button>
       </div>
       <div id={`${testId}-body`} className="min-h-0 overflow-y-auto">
-        {grouped && groupTitle(t('legend.groupMission'), true)}
+        {grouped && mission.length > 0 && groupTitle(t('legend.groupMission'), true)}
         {mission.map(row)}
-        {analysis.length > 0 && (
-          <>
-            {groupTitle(t('legend.groupAnalysis'), false)}
-            {analysis.map(row)}
-          </>
-        )}
+        {others.map((g, i) => (
+          <Fragment key={g.title}>
+            {groupTitle(t(g.title), i === 0 && mission.length === 0)}
+            {g.rows.map(row)}
+          </Fragment>
+        ))}
         {note && (
           <div className="border-t border-slate-800 bg-slate-950/50 px-3.5 pb-3 pt-2.5 text-xs leading-normal text-slate-400">
             {note}

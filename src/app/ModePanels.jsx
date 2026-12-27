@@ -61,6 +61,7 @@ export default function ModePanels({
   gated,
   session,
   templates,
+  reference,
 }) {
   const { equipment, vlosM, activePayload, sensor, missionBatteryType } = hw
   const { bases, selectedBaseId, setSelectedBaseId, baseProposal } = basesState
@@ -257,6 +258,7 @@ export default function ModePanels({
           templates={templates}
           exportBlocked={exportBlocked}
           areaTools={areaTools}
+          reference={reference}
           baseActions={baseActions}
           safetyChecks={safetyChecks}
           missionName={missionName}

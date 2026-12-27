@@ -15,6 +15,7 @@ import { BOX, SMALL } from '../ui/boxes.js'
 import { GroupLabel } from './shared.jsx'
 import AreaCoordinates from './AreaCoordinates.jsx'
 import AreaTurn from './AreaTurn.jsx'
+import ReferenceBlock from './ReferenceBlock.jsx'
 import ZonesBlock from './ZonesBlock.jsx'
 
 /**
@@ -62,6 +63,7 @@ import ZonesBlock from './ZonesBlock.jsx'
  *   terrainCovers: any,
  *   rememberedDem: any,
  *   slopeHint: any,
+ *   reference: any,
  * }} props
  */
 export default function AreaCard({
@@ -107,6 +109,7 @@ export default function AreaCard({
   terrainCovers,
   rememberedDem,
   slopeHint,
+  reference,
 }) {
   // as medidas da âncora ficam à vista enquanto a área for a dela (#280)
   const placing = mode === 'anchor'
@@ -304,6 +307,8 @@ export default function AreaCard({
           </div>
         </div>
       )}
+
+      <ReferenceBlock t={t} reference={reference} />
 
       {planError && (
         <Notice tone="error">

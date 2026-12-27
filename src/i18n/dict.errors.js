@@ -76,6 +76,27 @@ export default {
     pt: 'Este KMZ é uma missão WPML, com waypoints e sem polígonos: não tem zonas para importar.',
     en: 'This KMZ is a WPML mission, with waypoints and no polygons: it has no zones to import.',
   },
+  // camadas de referência (useReferenceLayers.js)
+  'err.import.reference-size': {
+    pt: 'O ficheiro tem {mb} MB; uma camada de referência vai até {max} MB. Recorte-o no SIG à zona do levantamento.',
+    en: 'The file is {mb} MB; a reference layer can be up to {max} MB. Clip it to the survey zone in the GIS.',
+  },
+  'err.import.reference-vertices': {
+    pt: 'O ficheiro tem {n} vértices; uma camada de referência vai até {max}. Recorte-o no SIG à zona do levantamento.',
+    en: 'The file has {n} vertices; a reference layer can have up to {max}. Clip it to the survey zone in the GIS.',
+  },
+  'err.import.reference-vertices-all': {
+    pt: 'O ficheiro tem {n} vértices, e as outras camadas de referência já têm {used}; todas juntas vão até {max}. Tire uma, ou recorte o ficheiro no SIG.',
+    en: 'The file has {n} vertices, and the other reference layers already have {used}; together they can have up to {max}. Remove one, or clip the file in the GIS.',
+  },
+  'err.import.reference-empty': {
+    pt: 'O ficheiro não tem linhas, contornos nem pontos para mostrar.',
+    en: 'The file has no lines, outlines or points to show.',
+  },
+  'err.import.reference-mission': {
+    pt: 'Este KMZ é uma missão WPML. Para ver as linhas de um voo anterior, exporte-as em KML ou GeoJSON.',
+    en: 'This KMZ is a WPML mission. To see the lines of an earlier flight, export them as KML or GeoJSON.',
+  },
   // missões WPML reimportadas
   'err.wpml.unreadable': {
     pt: 'KMZ ilegível: o ficheiro está corrompido ou não é um .kmz.',
