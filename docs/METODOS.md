@@ -1268,9 +1268,10 @@ Ctrl+Y ou Ctrl+Shift+Z (#280): cada passo desfeito fica guardado com o estado qu
 repõe esse estado e devolve o passo ao histórico. Uma edição nova esvazia essa pilha, e abrir outro
 projecto também. O que um passo mudou fora da geometria (um modelo de missão, a proposta de uma
 densidade, a altura de uma missão importada, o azimute alinhado com um lado) refaz-se campo a campo:
-o que se mudou depois de desfazer fica. «Repor tudo» desfaz-se, mas não se refaz. Os parâmetros
-escritos nos campos (altura, sobreposição, divisão, e o tamanho e a orientação do ponto central) não
-são passos do histórico: nem se desfazem nem se refazem. Durante um desenho as duas teclas não fazem
+o que se mudou depois de desfazer fica. Cada medida de um rectângulo já posto (comprimento, largura,
+orientação, filas e colunas) é um passo, com as teclas seguidas no mesmo campo. «Repor tudo»
+desfaz-se, mas não se refaz. Os parâmetros escritos nos outros campos (altura, sobreposição,
+divisão) não são passos do histórico: nem se desfazem nem se refazem. Durante um desenho as duas teclas não fazem
 nada, e num campo de texto são do browser.
 
 ### 4.2 Mosaico refeito: atribuições e células desactivadas
@@ -2926,8 +2927,8 @@ O painel do dia diz quantos registos feitos não têm voo no plano, e quais;
 nenhum se apaga.
 
 **A pergunta antes de perder marcas** (`src/mission/flownLoss.js`, #279). Com voos feitos, uma
-mudança da geometria — mover ou rodar a área, um vértice, uma zona, os campos da âncora, desenhar
-outra vez, importar, limpar, alinhar com um lado — calcula primeiro o plano que daria, com o motor
+mudança da geometria — mover ou rodar a área, um vértice, uma zona, os campos do rectângulo,
+desenhar outra vez (também o rectângulo), importar, limpar, alinhar com um lado — calcula primeiro o plano que daria, com o motor
 do painel (`planMissionFromProject`, com o mesmo relevo, bases e divisão), e compara o registo com
 ele pelas regras de cima. Os voos feitos que deixam de o estar são os que a pergunta conta; nenhum,
 e a mudança faz-se logo. Cancelada, nem a área nem o histórico mudam. Um arrasto pergunta ao
