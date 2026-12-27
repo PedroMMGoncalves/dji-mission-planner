@@ -31,6 +31,9 @@
  *    regra): mais blocos; melhor rádio; melhor vista; blocos mais difíceis;
  *    o sítio mais alto; o mais plano; o mais perto. Um bloco sem candidato
  *    aceite recebe o melhor que há (assinalado), e o preflight avisa.
+ *  - Voos com aviso (#269): os que a sua base alcança mas vê mal (a bacia fina e o
+ *    limiar do preflight, baseSight.js) também pedem base, se não foi escolhida à mão.
+ *    Só mudam para um sítio que, com a mesma bacia fina, seja melhor.
  *  - createBaseProposalRun faz tudo em passos pequenos (um ponto da grelha
  *    de cada vez nas bacias), para o hook useBaseProposal o correr em
  *    fatias sem prender o browser; o resultado não depende das fatias.
@@ -38,10 +41,18 @@
  * Coordenadas [lon, lat] (WGS84), cotas absolutas em metros.
  */
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
-import { applyProposal, blockRing, proposalTargets } from './baseLayout.js'
+import {
+  applyProposal,
+  blockRing,
+  computeZones,
+  layoutBlocks,
+  proposalTargets,
+} from './baseLayout.js'
+import { createSightCheck, sightBetter, sightWarned } from './baseSight.js'
 import {
   DEFAULT_MAX_RELIEF_M,
   DEFAULT_ZONE_RADIUS_M,
+  blockWorstVlosM,
   candidateCover,
   computeTakeoffZone,
   greedyBases,
@@ -54,6 +65,7 @@ import {
   blockVisibilityStepper,
 } from './viewshed.js'
 import { RADIO_CHECK, droneElevation, zoneEyePoints } from './viewshedPlan.js'
+import { ZONE_EPS_M } from './limits/sight.js'
 import {
   SITE_MIN_ZONE_FRAC,
   SITE_RADIO_OK_FRAC,
@@ -63,6 +75,7 @@ import {
   SITE_VIEW_GRID_M,
   SITE_VIEW_STEP_M,
   SITE_EYE_DIRS,
+  SITE_FINE_TRIES,
 } from './limits/bases.js'
 
 export {
@@ -74,6 +87,7 @@ export {
   SITE_VIEW_GRID_M,
   SITE_VIEW_STEP_M,
   SITE_EYE_DIRS,
+  SITE_FINE_TRIES,
 } from './limits/bases.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
@@ -414,6 +428,14 @@ export function goodSiteRule(ctx) {
   }
 }
 
+/** Uma vista grosseira como os avisos a contam (os pontos tapados também falham o rádio). */
+const coarseSight = (v) =>
+  v && {
+    hidden: 1 - v.visible,
+    radioOnly: Math.max(0, v.visible - v.radio),
+    fail: 1 - v.radio,
+  }
+
 /**
  * @typedef {object} BaseProposalRun
  * @property {(shouldYield: () => boolean) => boolean} step avança até `shouldYield()` dar true
@@ -425,12 +447,16 @@ export function goodSiteRule(ctx) {
 
 /**
  * «Propor bases» em passos pequenos. Fases: os blocos sem base que os veja
- * (proposalTargets); com relevo, os altos à volta deles (uma linha da grelha
+ * (proposalTargets) e, com relevo e bases, os que a sua base vê com aviso (#269: um
+ * ponto da bacia fina por passo) e as outras bases marcadas que os vejam sem ele; com
+ * relevo, os altos à volta deles (uma linha da grelha
  * ou um bloco por passo); os candidatos (proposalSetup) e o que cada um vê
  * dentro do VLOS (um candidato por passo); com relevo, o sítio de cada um
  * (uma zona por passo) e as bacias grosseiras de cada par candidato/bloco
- * (um ponto da grelha por passo); por fim a gulosa (greedyBases) e as bases
- * juntas às do operador (applyProposal). Sem relevo é a proposta de sempre.
+ * (um ponto da grelha por passo); a gulosa (greedyBases), que se repete sem os
+ * sítios que a bacia fina diz não serem melhores para um voo com aviso; e as bases
+ * juntas às do operador (applyProposal), sem passar para elas um voo que ficava a ver
+ * pior. Sem relevo é a proposta de sempre.
  *
  * @param {object} args
  * @param {any[]|null} args.blocks blocos do plano (id, waypoints, cellRing?)
@@ -441,14 +467,16 @@ export function goodSiteRule(ctx) {
  * @param {number} [args.defaultRadiusM] raio da zona do equipamento
  * @param {number} [args.maxBlocksPerBase] 0 = sem limite
  * @param {number} [args.maxReliefM] desnível máximo da zona
- * @param {{elevationAt: (lon: number, lat: number) => number|null, obstacleM?: number}|null}
- *   [args.terrain] relevo (null: sem regra de sítio)
+ * @param {{elevationAt: (lon: number, lat: number) => number|null, obstacleM?: number,
+ *   resolutionM?: number}|null} [args.terrain] relevo (null: sem regra de sítio); a
+ *   resolução é a das bacias do painel
  * @param {number} [args.altitudeM]
  * @param {boolean} [args.terrainFollow]
  * @param {number} [args.eyeHeightM]
  * @param {number} [args.antennaHeightM]
  * @param {number} [args.gridStepM]
  * @param {number} [args.stepM]
+ * @param {typeof createSightCheck} [args.sightCheck] as bacias finas (os testes trocam-nas)
  * @returns {BaseProposalRun}
  */
 export function createBaseProposalRun({
@@ -467,6 +495,7 @@ export function createBaseProposalRun({
   antennaHeightM = DEFAULT_ANTENNA_HEIGHT_M,
   gridStepM = SITE_VIEW_GRID_M,
   stepM = SITE_VIEW_STEP_M,
+  sightCheck = createSightCheck,
 }) {
   const elevationAt = typeof terrain?.elevationAt === 'function' ? terrain.elevationAt : null
   const useSite = Boolean(elevationAt) && fin(altitudeM)
@@ -483,10 +512,37 @@ export function createBaseProposalRun({
     gridStepM,
     stepM,
   }
+  // os voos que uma base serve (o de calibração não entra na proposta)
+  const flights = (blocks ?? []).filter((b) => !b.calibrationOnly)
+  const sight =
+    useSite && bases?.length && flights.length
+      ? sightCheck({
+          elevationAt,
+          altitudeM,
+          terrainFollow,
+          eyeHeightM,
+          antennaHeightM,
+          obstacleM: ctx.obstacleM,
+          resolutionM: fin(terrain?.resolutionM) ? terrain.resolutionM : 0,
+        })
+      : null
+  const layoutOf = (list, zonesOf, own) =>
+    layoutBlocks({
+      blocks: flights,
+      bases: list,
+      zones: zonesOf,
+      manual: own,
+      vlosM,
+      defaultRadiusM,
+      elevationAt,
+    })
+  // atribuições: as que já havia e os voos passados para outra base marcada
+  /** @type {Record<string, string>} */
+  const moved = {}
   const apply = (proposal) =>
     applyProposal({
       bases,
-      manual,
+      manual: { ...manual, ...moved },
       proposal,
       blocks,
       zones,
@@ -496,8 +552,8 @@ export function createBaseProposalRun({
       elevationAt,
       maxReliefM,
     })
-  /** @type {'targets'|'high'|'setup'|'cover'|'zones'|'views'|'greedy'|'done'} */
-  let phase = 'targets'
+  /** @type {'start'|'sight'|'marked'|'targets'|'high'|'setup'|'cover'|'zones'|'views'|'greedy'|'verify'|'settle'|'done'} */
+  let phase = sight ? 'start' : 'targets'
   /** @type {import('./baseLayout.js').ProposalOutcome|null} */
   let outcome = null
   let rings = []
@@ -518,17 +574,137 @@ export function createBaseProposalRun({
   let eyeBest = null
   let pairs = 0
   let pairsDone = 0
+  // disposição de agora, e os voos com aviso que podem mudar de base
+  /** @type {any} */
+  let current = null
+  /** @type {any[]} */
+  let currentJobs = []
+  /** @type {Map<any, import('./baseSight.js').Sight|null>} */
+  const seen = new Map()
+  /** @type {Array<{block: any, others: any[], k: number, job: any}>} */
+  const weak = []
+  let wi = 0
+  /** @type {Map<string, number>} */
+  const load = new Map()
+  // os mesmos, pelo índice em setup.prepared, e os sítios já recusados a cada um
+  /** @type {Map<number, any>} */
+  const optional = new Map()
+  /** @type {Map<number, number>} */
+  const refused = new Map()
+  /** @type {Array<{c: any, bi: number, id: any, job: any}>} */
+  let picks = []
+  /** @type {import('./takeoffZones.js').ProposedBase[]} */
+  let proposal = []
+  /** @type {import('./baseLayout.js').ProposalOutcome|null} */
+  let applied = null
+  /** @type {any} */
+  let after = null
+  /** @type {any[]} */
+  let afterJobs = []
 
   const finish = (res) => {
     outcome = res
     phase = 'done'
   }
+  // as outras bases que alcançam o voo, da mais perto à mais longe
+  const othersFor = (block) => {
+    const ring = blockRing(block)
+    const mine = current.byBlock[block.id].baseId
+    return current.bases
+      .filter((b) => b.id !== mine && !b.noTerrain)
+      .map((b) => ({ base: b, d: blockWorstVlosM(b, ring) }))
+      .filter((o) => o.d <= vlosM + ZONE_EPS_M)
+      .sort((a, b) => a.d - b.d)
+      .map((o) => o.base)
+  }
+  // um voo com aviso só fica com os candidatos que o vêem melhor do que a sua base
+  const keepBetter = () => {
+    if (!setup) return
+    setup.prepared.forEach((p, bi) => {
+      if (weak.some((w) => w.block.id === p.id)) optional.set(bi, p.id)
+    })
+    for (const c of cands)
+      c.all = c.all.filter(
+        (e) =>
+          !optional.has(e.bi) || sightBetter(coarseSight(e.view), seen.get(optional.get(e.bi))),
+      )
+  }
+  // as bases novas (ou nenhuma) juntam-se às outras; com bacias, falta ver os voos
+  // que a disposição nova mudou
+  const settle = (list) => {
+    const res = apply(list)
+    if (!sight) return finish(res)
+    applied = res
+    const had = new Set(bases.map((b) => b.id))
+    const added = res.bases.filter((b) => !had.has(b.id))
+    const all = {
+      ...zones,
+      ...computeZones(added, { elevationAt, radiusM: defaultRadiusM, maxReliefM }),
+    }
+    after = layoutOf(res.bases, all, res.blockBase)
+    afterJobs = sight.jobs(flights, res.bases, all, after)
+    sight.ask(afterJobs)
+    phase = 'settle'
+  }
   // um passo pequeno da fase em curso
   const work = () => {
     switch (phase) {
+      case 'start':
+        current = layoutOf(bases, zones, manual)
+        currentJobs = sight.jobs(flights, bases, zones, current)
+        sight.ask(currentJobs)
+        phase = 'sight'
+        return
+      case 'sight':
+        if (!sight.step()) return
+        for (const j of currentJobs) seen.set(j.blockId, sight.of(j))
+        for (const b of current.bases) load.set(b.id, b.blockIds.length)
+        for (const block of flights) {
+          const e = current.byBlock[block.id]
+          if (!e.manual && e.withinVlos && sightWarned(seen.get(block.id)))
+            weak.push({ block, others: othersFor(block), k: 0, job: null })
+        }
+        phase = 'marked'
+        return
+      case 'marked': {
+        const w = weak[wi]
+        if (!w) {
+          phase = 'targets'
+          return
+        }
+        if (w.job) {
+          if (!sight.step()) return
+          const s = sight.of(w.job)
+          w.job = null
+          const to = w.others[w.k++]
+          if (s && !sightWarned(s)) {
+            const from = current.byBlock[w.block.id].baseId
+            moved[String(w.block.id)] = to.id
+            load.set(from, load.get(from) - 1)
+            load.set(to.id, load.get(to.id) + 1)
+            weak.splice(wi, 1)
+          }
+          return
+        }
+        const full = (b) => maxBlocksPerBase > 0 && load.get(b.id) >= maxBlocksPerBase
+        while (w.k < w.others.length && full(w.others[w.k])) w.k++
+        if (w.k >= w.others.length) {
+          wi++
+          return
+        }
+        const to = w.others[w.k]
+        w.job = sight.jobAt(w.block, to.point, zones?.[to.id])
+        if (w.job) sight.ask([w.job])
+        else w.k++
+        return
+      }
       case 'targets': {
-        const targets = proposalTargets({ blocks, bases, zones, manual, vlosM, defaultRadiusM })
-        if (targets.length === 0) return finish(apply([]))
+        const far = new Set(
+          proposalTargets({ blocks, bases, zones, manual, vlosM, defaultRadiusM }).map((b) => b.id),
+        )
+        for (const w of weak) far.add(w.block.id)
+        const targets = (blocks ?? []).filter((b) => far.has(b.id))
+        if (targets.length === 0) return settle([])
         rings = targets.map((b) => ({ id: b.id, ring: blockRing(b) }))
         if (useSite) {
           high = highPointsStepper({
@@ -554,18 +730,23 @@ export function createBaseProposalRun({
           maxBlocksPerBase: maxBlocksPerBase > 0 ? maxBlocksPerBase : Infinity,
           extraPoints: high ? high.result() : [],
         })
-        if (!setup) return finish(apply([]))
+        if (!setup) return settle([])
         phase = 'cover'
         return
       case 'cover': {
-        if (!setup) return finish(apply([]))
+        if (!setup) return settle([])
         if (pi < setup.points.length) {
           const point = setup.points[pi++]
           const all = candidateCover(setup, point)
           // candidatos que não cobrem nada não entram na gulosa
           if (all.length > 0) cands.push({ point, all, info: null })
         }
-        if (pi >= setup.points.length) phase = useSite && cands.length > 0 ? 'zones' : 'greedy'
+        if (pi < setup.points.length) return
+        if (useSite && cands.length > 0) phase = 'zones'
+        else {
+          if (weak.length) keepBetter()
+          phase = 'greedy'
+        }
         return
       }
       case 'zones': {
@@ -589,6 +770,7 @@ export function createBaseProposalRun({
           ei = 0
         }
         if (ci >= cands.length || !setup) {
+          if (weak.length) keepBetter()
           phase = 'greedy'
           return
         }
@@ -620,8 +802,64 @@ export function createBaseProposalRun({
         }
         return
       }
-      case 'greedy':
-        return finish(apply(setup ? greedyBases(setup, cands, { withSite: useSite }) : []))
+      case 'greedy': {
+        if (!setup) return settle([])
+        proposal = greedyBases(setup, cands, {
+          withSite: useSite,
+          optional: new Set(optional.keys()),
+        })
+        if (!optional.size) return settle(proposal)
+        // os voos com aviso, vistos do sítio escolhido com a bacia fina
+        picks = []
+        for (const p of proposal) {
+          const c = cands.find((x) => x.point[0] === p.point[0] && x.point[1] === p.point[1])
+          for (const [bi, id] of optional)
+            if (p.blockIds.includes(id)) {
+              const block = flights.find((b) => b.id === id)
+              picks.push({ c, bi, id, job: c && sight.jobAt(block, c.point, c.info) })
+            }
+        }
+        sight.ask(picks.flatMap((p) => (p.job ? [p.job] : [])))
+        phase = 'verify'
+        return
+      }
+      case 'verify': {
+        if (!sight.step()) return
+        const worse = picks.filter((p) => !sightBetter(sight.of(p.job), seen.get(p.id)))
+        if (!worse.length) return settle(proposal)
+        for (const { c, bi } of worse) {
+          refused.set(bi, (refused.get(bi) ?? 0) + 1)
+          const out = refused.get(bi) >= SITE_FINE_TRIES
+          for (const x of out ? cands : [c]) if (x) x.all = x.all.filter((e) => e.bi !== bi)
+        }
+        phase = 'greedy'
+        return
+      }
+      case 'settle': {
+        if (!sight.step() || !applied) return
+        const blockBase = { ...applied.blockBase }
+        const now = new Map(afterJobs.map((j) => [j.blockId, sight.of(j)]))
+        let stillWarned = 0
+        for (const { id } of flights) {
+          const was = current.byBlock[id]
+          const is = after.byBlock[id]
+          let s = now.get(id)
+          // sem atribuição, a base nova mais perto levava-o mesmo a ver pior
+          if (!is.manual && is.baseId !== was.baseId && sightWarned(s)) {
+            if (!sightBetter(s, seen.get(id))) {
+              blockBase[String(id)] = was.baseId
+              s = seen.get(id)
+            }
+          }
+          if (sightWarned(s)) stillWarned++
+        }
+        return finish({
+          ...applied,
+          blockBase,
+          reassigned: Object.keys(moved).length,
+          stillWarned,
+        })
+      }
       default:
         return
     }
@@ -637,17 +875,26 @@ export function createBaseProposalRun({
       return true
     },
     progress() {
+      // com bacias finas, o princípio da barra é delas
+      const lead = sight ? 0.4 : 0
+      const rest = (x) => lead + (1 - lead) * x
       switch (phase) {
+        case 'start':
+          return 0
+        case 'sight':
+          return lead * sight.progress()
         case 'done':
           return 1
         case 'greedy':
-          return 0.98
+        case 'verify':
+        case 'settle':
+          return rest(0.98)
         case 'views':
-          return 0.1 + 0.88 * (pairs > 0 ? pairsDone / pairs : 1)
+          return rest(0.1 + 0.88 * (pairs > 0 ? pairsDone / pairs : 1))
         case 'zones':
-          return 0.05 + (0.05 * ci) / Math.max(1, cands.length)
+          return rest(0.05 + (0.05 * ci) / Math.max(1, cands.length))
         default:
-          return 0.02
+          return rest(0.02)
       }
     },
     result: () => outcome,

@@ -26,8 +26,9 @@ import { MESAS, toLL, toM } from '../fixtures.mjs'
 // o drone atrás de um monte com árvores). Relevo MESAS: o alto de oeste é o
 // mais alto e vê os dois blocos dentro do VLOS, mas a cumeada entre ele e a
 // área corta o rádio; o de leste, mais baixo e plano, tem o rádio livre.
-// Uma base do operador no alto de oeste nunca é mexida (a proposta diz que
-// todos os blocos têm base; o preflight avisa do rádio). Sem ela, a proposta
+// Uma base do operador no alto de oeste nunca é mexida, mas os voos que ela vê com
+// aviso de rádio passam para uma base proposta no alto de leste (#269); dados à
+// mão à do operador, ficam com ela, e a proposta diz quantos têm aviso. Sem ela, a proposta
 // vai para o alto de leste, com e sem seguir terreno, e o preflight não tem
 // aviso de rádio nem de relevo para essa disposição.
 scenario('propor-bases-sitio-alto', async () => {
@@ -82,18 +83,7 @@ scenario('propor-bases-sitio-alto', async () => {
     Math.hypot(mx - MESAS.west.x, my - MESAS.west.y) < 70,
     `(${mx.toFixed(0)}, ${my.toFixed(0)}) m`,
   )
-  await proposeAndWait(page)
-  let rows = await baseRows(page)
-  const said = await page.getByTestId('bases-proposal').innerText()
-  check(
-    'alto: a proposta nunca mexe na base do operador (todos os blocos já têm base)',
-    rows.length === 1 &&
-      rows[0].label === 'A' &&
-      rows[0].blocks.length === 2 &&
-      (await savedBase(page, 'A')).point.join() === mine.join() &&
-      /já têm uma base/.test(said),
-    `${rows.map((r) => `${r.label}:${r.blocks.join('.')}`).join(' ')}; ${said}`,
-  )
+  await zonesReady(page)
   await viewsReady()
   let lista = await preflightText()
   check(
@@ -105,6 +95,66 @@ scenario('propor-bases-sitio-alto', async () => {
       .join(' | ')
       .slice(0, 300),
   )
+  // a A alcança os dois voos, mas com aviso: a proposta dá-lhes uma base que os vê (#269)
+  await proposeAndWait(page)
+  await zonesReady(page)
+  let rows = await baseRows(page)
+  const b = await savedBase(page, 'B')
+  const [bx, by] = b ? toM(...b.point) : [0, 0]
+  check(
+    'alto: com relevo, os voos com aviso passam para uma base nova no alto de leste, e a A não se mexe',
+    rows.length === 2 &&
+      rows[0].blocks.length === 0 &&
+      rows[1].blocks.length === 2 &&
+      Math.hypot(bx - MESAS.east.x, by - MESAS.east.y) <= 100 &&
+      (await savedBase(page, 'A')).point.join() === mine.join(),
+    `${rows.map((r) => `${r.label}:${r.blocks.join('.')}`).join(' ')}; B em (${bx.toFixed(0)}, ${by.toFixed(0)}) m`,
+  )
+  check(
+    'alto: a proposta não diz que ficaram voos com aviso',
+    /1 base\(s\) proposta/.test(await page.getByTestId('bases-proposal').innerText()) &&
+      (await page.getByTestId('bases-proposal-warned').count()) === 0,
+  )
+  await page.waitForTimeout(1500)
+  lista = await preflightText()
+  check(
+    'alto: com a base B, o preflight já não avisa do rádio nem do relevo',
+    !/rádio em risco/.test(lista) && !/atrás do relevo/i.test(lista),
+  )
+  // os dois voos dados à mão à A: outra proposta deixa-os lá, e conta-os
+  const blocks = rows[1]?.blocks ?? []
+  const gather = page
+    .locator('[data-testid="base-row"][data-base-label="A"]')
+    .getByTestId('base-gather')
+  // (arrastada há pouco, a A pode já estar seleccionada)
+  if (await gather.count()) await gather.click()
+  await page.waitForTimeout(400)
+  for (const id of blocks) {
+    await page.locator(`.block-label [data-block-id="${id}"]`).click()
+    await page.waitForTimeout(500)
+  }
+  await page.keyboard.press('Escape')
+  await zonesReady(page)
+  await proposeAndWait(page)
+  rows = await baseRows(page)
+  const warned = page.getByTestId('bases-proposal-warned')
+  check(
+    'alto: as atribuições à mão ficam, e a proposta diz quantos voos continuam com aviso',
+    rows.length === 2 &&
+      rows[0].blocks.length === 2 &&
+      (await warned.count()) === 1 &&
+      /2 voos continuam com aviso/.test(await warned.innerText()),
+    `${rows.map((r) => `${r.label}:${r.blocks.join('.')}`).join(' ')}; ${await page.getByTestId('bases-proposal').innerText()}`,
+  )
+  // tantos como no preflight, que os junta numa tabela
+  lista = await preflightText()
+  check(
+    'alto: são os dois voos com aviso no preflight',
+    /atrás do relevo em 2 voos/.test(lista),
+    lista.split('\n').find((l) => /atrás do relevo/.test(l)) ?? '',
+  )
+  for (const _ of [...blocks, 'proposta']) await undo(page)
+  check('alto: Ctrl+Z desfaz tudo até à base A', (await baseRows(page)).length === 1)
 
   // 2) sem a base do operador: a proposta vai para o alto plano de leste
   await page.getByRole('button', { name: /Retirar a base A|Remove base A/ }).click()

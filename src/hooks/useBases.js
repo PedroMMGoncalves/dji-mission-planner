@@ -53,7 +53,8 @@ export function useBasesState() {
     }),
     [],
   )
-  // a última proposta: {added, outOfVlos, poorSites, overLimit} ou {cancelled: true}
+  // a última proposta: {added, outOfVlos, poorSites, overLimit, reassigned,
+  // stillWarned} ou {cancelled: true}
   const [baseProposal, setBaseProposal] = useState(null)
 
   return {
@@ -215,9 +216,10 @@ export function useBaseActions({
     [pushHistory, setBases],
   )
 
-  // "Propor bases": bases novas só para os blocos que nenhuma base vê
-  // inteiros; as do operador ficam onde estão. Com relevo, sítios planos e
-  // altos com o rádio livre para os blocos que servem (src/mission/baseSites.js),
+  // "Propor bases": bases novas para os blocos que nenhuma base vê
+  // inteiros e, com relevo, para os que a sua vê com aviso (#269); as do
+  // operador ficam onde estão. Com relevo, sítios planos e altos com o rádio
+  // livre para os blocos que servem (src/mission/baseSites.js),
   // em fatias (useBaseProposal): o painel diz «A propor bases…» e deixa
   // cancelar. Sem relevo, a cobertura de sempre.
   const {
@@ -247,7 +249,11 @@ export function useBaseActions({
         maxBlocksPerBase: equipment.maxFlightsPerBase ?? 0,
         maxReliefM: equipment.zoneMaxReliefM,
         terrain: model
-          ? { elevationAt: terrain.data.elevationAt, obstacleM: model.obstacleM }
+          ? {
+              elevationAt: terrain.data.elevationAt,
+              obstacleM: model.obstacleM,
+              resolutionM: model.resolutionM,
+            }
           : null,
         altitudeM: altitudeM,
         terrainFollow: viewshedTf,
@@ -255,7 +261,7 @@ export function useBaseActions({
         antennaHeightM: equipment.antennaHeightM,
       },
       (res) => {
-        if (res.added > 0) {
+        if (res.added > 0 || res.reassigned > 0) {
           pushHistory()
           setBases(res.bases)
           setManualBlockBase(res.blockBase)
@@ -265,6 +271,8 @@ export function useBaseActions({
           outOfVlos: res.outOfVlos,
           poorSites: res.poorSites,
           overLimit: res.overLimit,
+          reassigned: res.reassigned ?? 0,
+          stillWarned: res.stillWarned ?? 0,
         })
       },
     )

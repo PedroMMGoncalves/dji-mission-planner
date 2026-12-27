@@ -920,8 +920,9 @@ projecto; refeito o mosaico, passam dela para os blocos novos por
 sobreposição (§4.2). «Propor bases»
 (`proposalTargets`, `proposeBases`, `applyProposal`; de uma vez em
 `proposeMoreBases`, em fatias em `createBaseProposalRun`) corre a cobertura
-gulosa de `proposeBases` só sobre os blocos que nenhuma base vê inteiros
-(as bases do operador não se mexem), com o máximo de voos por base da
+gulosa de `proposeBases` só sobre os blocos que nenhuma base vê inteiros e,
+com relevo, os que a sua vê com aviso (abaixo; as bases do operador não se
+mexem), com o máximo de voos por base da
 Configuração (0 = sem limite); as bases novas recebem os rótulos livres
 pela ordem do primeiro bloco que servem, e os seus blocos ficam-lhes
 atribuídos. Com um máximo, os blocos que uma base do operador já via ficam
@@ -1001,7 +1002,26 @@ solo já falam, e a proposta não troca o rádio nem a vista por elas.
   `siteOk: false`, contado no painel («sem sítio com o rádio livre em 95 %
   …»): as bacias de visão e o preflight avisam. Sem relevo não há regra e a
   proposta é a de sempre.
-- **Agendamento** (`createBaseProposalRun`, hook `useBaseProposal`): os
+- **Voos com aviso (#269,** `src/mission/baseSight.js`**).** Um voo que a sua base
+  alcança mas vê com aviso de vista ou de rádio também pede base, se a base não
+  lhe foi atribuída (à mão ou por outra proposta). O critério é o do preflight: a
+  bacia fina do painel (§4.3: a mesma grelha, o mesmo passo e resolução do relevo,
+  a mesma procura do olho na zona) com uma fracção ≥ `VIEWSHED_WARN_FRAC` tapada,
+  ou à vista com o rádio em risco. Por ordem:
+  1. se outra base já marcada o alcança e o vê sem aviso, passa para ela (a mais
+     perto, dentro do máximo de voos), sem base nova;
+  2. senão entra na cobertura, só com os candidatos que na bacia grosseira o vêem
+     melhor do que a base que tem. Melhor é o aviso acabar, ou melhorar a vista ou
+     o rádio (mais de `SITE_FRAC_TOL`) sem piorar o outro;
+  3. o sítio escolhido confirma-se com a bacia fina. Se afinal não for melhor, sai, e
+     a gulosa repete-se; ao fim de `SITE_FINE_TRIES` = 3 sítios o voo fica onde está.
+
+  Um voo sem atribuição que passava para uma base nova só por ela ficar mais perto,
+  e a via pior e com aviso, fica atribuído à base que tinha. O painel diz quantos
+  voos passaram para outra base marcada (`reassigned`) e quantos continuam com aviso
+  (`stillWarned`). Sem relevo, ou sem bases marcadas, nada disto corre.
+- **Agendamento** (`createBaseProposalRun`, hook `useBaseProposal`): com bases, as
+  bacias finas dos voos (um ponto por passo); os
   blocos sem base que os veja, a grelha dos altos (uma linha por passo), a
   escolha dos altos (um bloco por passo), a cobertura (um candidato por
   passo), as zonas (uma por passo), as bacias grosseiras (um ponto da
@@ -1013,7 +1033,8 @@ solo já falam, e a proposta não troca o rádio nem a vista por elas.
   analítico: 9 blocos de 660 m em ~35 ms, 150 blocos de 300 m em ~270 ms,
   passo indivisível mais longo ≤ 10 ms; no browser, MDT importado: 9 blocos
   em ~0,1 s e 163 blocos de 175 m em ~0,75 s, fatias até 20 ms (a última
-  com a gulosa).
+  com a gulosa). Com bases marcadas somam-se as bacias finas: 150 blocos de 300 m
+  com duas bases, em Node, passam de ~190 para ~480 ms, com as mesmas fatias.
 
 Ctrl+Z: as edições das bases (marcar, arrastar, retirar, raio da zona,
 atribuir um bloco, propor) entram no mesmo histórico das edições da área e
@@ -1196,7 +1217,8 @@ bases e relevo sobre a área, cada bloco é visto da base que o serve.
   fracção tapada do bloco é ≥ 5 % (`VIEWSHED_WARN_FRAC`), nota abaixo e acima
   de 0; «sinal de rádio em risco» com a mesma regra sobre a fracção à vista
   com o rádio em risco. Só pontos desconhecidos: nada. Nunca bloqueia: a
-  decisão é do operador, que pode confirmar no campo.
+  decisão é do operador, que pode confirmar no campo. «Propor bases» usa o mesmo
+  critério para procurar uma base melhor para estes voos (§4.1).
 - **Agendamento.** Os trabalhos têm uma chave com tudo o que muda o
   resultado (ponto da base, anel, cota do drone, alturas, vegetação, relevo,
   resolução): mover uma base só refaz os blocos dela, e um Ctrl+Z reaproveita
@@ -3326,6 +3348,7 @@ Zonas de descolagem e proposta de bases.
 | `SITE_VIEW_GRID_M` | 60 | m | bacia grosseira: passo da grelha |
 | `SITE_VIEW_STEP_M` | 20 | m | bacia grosseira: passo do relevo ao longo do raio |
 | `SITE_EYE_DIRS` | 8 | olhos | olhos na beira da zona de cada candidato, além do ponto |
+| `SITE_FINE_TRIES` | 3 | tentativas | voo com aviso: sítios verificados com a bacia fina antes de ficar com a base que tem |
 | `SITE_FRAC_TOL` | 0,005 | fracção | desempate entre sítios: diferença de rádio ou de vista que não conta |
 | `SITE_ELEV_TOL_M` | 0,5 | m | desempate entre sítios: diferença de cota que não conta |
 | `SITE_RELIEF_TOL_M` | 0,5 | m | desempate entre sítios: diferença de desnível que não conta |

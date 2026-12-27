@@ -137,7 +137,15 @@ export default function BasesPanel({
             ? t('bases.proposeCancelled')
             : proposal.added > 0
               ? t('bases.proposed', { n: proposal.added })
-              : t('bases.proposedNone')}
+              : proposal.reassigned > 0
+                ? null
+                : t('bases.proposedNone')}
+          {proposal.reassigned > 0 && (
+            <span data-testid="bases-proposal-moved">
+              {' '}
+              {tCount(t, 'bases.proposedMoved', proposal.reassigned, { n: proposal.reassigned })}
+            </span>
+          )}
           {proposal.outOfVlos > 0 && (
             <span className="text-amber-300">
               {' '}
@@ -148,6 +156,14 @@ export default function BasesPanel({
             <span data-testid="bases-proposal-radio" className="text-amber-300">
               {' '}
               {t('bases.proposedRadio', { n: proposal.poorSites })}
+            </span>
+          )}
+          {proposal.stillWarned > 0 && (
+            <span data-testid="bases-proposal-warned" className="text-amber-300">
+              {' '}
+              {tCount(t, 'bases.proposedWarned', proposal.stillWarned, {
+                n: proposal.stillWarned,
+              })}
             </span>
           )}
           {proposal.overLimit && (

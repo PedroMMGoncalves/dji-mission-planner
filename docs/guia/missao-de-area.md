@@ -124,6 +124,8 @@ Quando a missão não cabe num dia, a «Operação do dia» e o relatório dizem
 
 Marque no mapa de onde vai descolar («Marcar base»), ou peça uma proposta («Propor bases»). Com bases marcadas, cada voo fica atribuído a uma base, o trânsito entra no tempo do voo e a aplicação avisa quando um voo sai da distância VLOS.
 
+Com relevo carregado, «Propor bases» também procura uma base melhor para os voos com aviso de visão ou de rádio: os que a base alcança, mas com o relevo pelo meio. As bases que marcou não se mexem, e um voo com a base já atribuída fica com ela. Se não houver sítio melhor, o voo fica como está e a proposta diz quantos continuam com aviso.
+
 Neste cartão escolhe também o que a aeronave faz no fim da missão e quando perde o sinal do comando.
 
 ## 6. «Extras»
