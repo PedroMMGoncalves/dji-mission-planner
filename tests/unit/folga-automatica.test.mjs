@@ -5,6 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { abrirSessao } from '../lib/sessao.mjs'
+import { useBlockSlack } from '../../src/hooks/useBlockSlack.js'
+import { usePreflightActions } from '../../src/hooks/usePreflightActions.js'
 import { translate } from '../../src/i18n.jsx'
 import { blockSlack, planSplit } from '../../src/mission/batteryPlan.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
@@ -183,6 +185,59 @@ describe('a divisão por bateria com a base longe ou com relevo', () => {
   })
 })
 
+/** Uma área w × h com 500 m de alcance, e a base do operador `d` metros a poente. */
+const SIGHT = { vlosM: 500, zoneRadiusM: ZONE_M }
+const M3E = { drone: { aircraftId: 'M3E', payloadId: 'M3E_WIDE' } }
+const sight = ([w, h], d, crosshatch = false) =>
+  project(M3E, 28, [w, h], [base('a', [-d, h / 2])], {
+    params: { altitude: 80, angle: 0, frontOverlap: 80, sideOverlap: 70, crosshatch },
+  })
+const BY_SIDE = sight([1000, 1000], 2500)
+
+describe('blocos limitados pelo alcance visual (#262)', () => {
+  test('a folga não os muda: baixa-se o lado até caberem todos', () => {
+    // com qualquer folga saem os mesmos voos, acima do tempo útil
+    const asked = useOf(BY_SIDE, { ...SIGHT, autoSlack: false })
+    const most = { ...BY_SIDE, split: { ...BY_SIDE.split, slackPct: MAX_SLACK_PCT } }
+    expect(useOf(most, { ...SIGHT, autoSlack: false })).toEqual(asked)
+    expect(asked.over).toBeGreaterThan(0)
+    const m = planMissionFromProject(BY_SIDE, SIGHT)
+    expect(m.autoSlack).toMatchObject({ pct: 0, askedPct: 0, flightsBefore: asked.flights })
+    expect(m.autoSlack.sideM).toBeLessThan(500)
+    expect(m.autoSlack.flights).toBe(m.blocks.length)
+    const use = useOf(BY_SIDE, SIGHT)
+    expect(use.over).toBe(0)
+    for (const b of m.blocks)
+      expect(enclosingRadius(b.waypoints)).toBeLessThanOrEqual(flightRadiusFor(500, ZONE_M) + 1)
+    // é a divisão desse lado escrito à mão, e o projecto fica como estava
+    const { sideM } = m.autoSlack
+    const split = { ...BY_SIDE.split, maxSide: sideM, maxSideAuto: false }
+    const written = planMissionFromProject({ ...BY_SIDE, split }, SIGHT)
+    expect(written.autoSlack).toBeNull()
+    expect(written.mosaic).toEqual(m.mosaic)
+    expect(m.split).toEqual(planMissionFromProject(BY_SIDE, { ...SIGHT, autoSlack: false }).split)
+  })
+
+  test('o botão procura mais longe, e o que propõe cabe', () => {
+    const n = sight([3000, 3000], 200)
+    n.bases = [base('a', [-50, -50])]
+    const auto = planMissionFromProject(n, SIGHT)
+    expect(auto.autoSlack).toBeNull()
+    const s = blockSlack(n, SIGHT)
+    expect(s.sideM).toBeGreaterThan(0)
+    const split = { ...n.split, slackPct: s.pct, maxSide: s.sideM, maxSideAuto: false }
+    const use = useOf({ ...n, split }, { ...SIGHT, autoSlack: false })
+    expect(use).toMatchObject({ over: 0, flights: s.flights })
+    expect(s.flightsNow).toBe(auto.blocks.length)
+  })
+
+  test('sem voos acima do tempo útil não se procura nada', () => {
+    const m = planMissionFromProject(sight([1000, 1000], 100), SIGHT)
+    expect(m.autoSlack).toBeNull()
+    expect(blockSlack(sight([1000, 1000], 100), SIGHT)).toBeNull()
+  })
+})
+
 describe('a procura é curta', () => {
   test('nunca passa das divisões nem dos voos combinados', () => {
     for (const flights of [5, 90, 5000])
@@ -200,7 +255,7 @@ describe('a procura é curta', () => {
           tries: AUTO_SLACK_TRIES,
           flightsMax: AUTO_SLACK_FLIGHTS_MAX,
         })
-        expect(tried.length).toBeLessThan(AUTO_SLACK_TRIES_MAX)
+        expect(tried.length).toBeLessThan(AUTO_SLACK_TRIES)
         expect(new Set(tried).size).toBe(tried.length)
         if (best) expect(good).toContain(best.pct)
       }
@@ -275,5 +330,54 @@ describe('a nota do preflight', () => {
       expect(text).toContain(String(m.autoSlack.flights))
       expect(text).not.toMatch(/[{}]/)
     }
+  })
+  test('com o lado, diz o lado e os voos', () => {
+    const side = planMissionFromProject(BY_SIDE, SIGHT)
+    const found = preflightArea({
+      plan: side.planOk,
+      blocks: side.blocks,
+      autoSlack: side.autoSlack,
+    }).filter((x) => /^battery-(slack|side)-auto$/.test(x.code))
+    expect(found.map((x) => [x.level, x.code])).toEqual([['info', 'battery-side-auto']])
+    for (const lang of ['pt', 'en'])
+      for (const key of ['preflight.battery-side-auto', 'cp.split.autoSide']) {
+        const { sideM: m, flights: n, flightsBefore: before } = side.autoSlack
+        const text = translate(lang, key, { ...found[0].params, m, n, before })
+        expect(text).toContain(`${m} m`)
+        expect(text).toContain(String(n))
+        expect(text).not.toMatch(/[{}]/)
+      }
+  })
+})
+
+describe('o botão do preflight', () => {
+  let s
+  afterEach(() => s.fechar())
+  test('aplica o lado proposto, e depois não há aviso', async () => {
+    s = await abrirSessao({
+      useExtra: ({ hw, areaParams, geom, basesState, terrainState, area, t }) => {
+        const slack = useBlockSlack({ hw, areaParams, geom, terrainState, area, basesState })
+        const action = usePreflightActions({
+          t: (k, p) => translate('pt', k, p) ?? t(k),
+          missionMode: 'area',
+          terrainState,
+          geom,
+          slack,
+          lidar: {},
+        })
+        return { slack, action }
+      },
+    })
+    const n = sight([3000, 3000], 0)
+    n.bases = [base('a', [-50, -50])]
+    await s.abrir({ app: 'dji-mission-planner', version: 2, ...n })
+    const p = s.extra.slack()
+    expect(p.sideM).toBeGreaterThan(0)
+    const [button] = s.extra.action({ code: 'battery-block-base', params: {} })
+    expect(button.label).toContain(`${p.sideM} m`)
+    await s.act(() => button.onClick())
+    expect(s.gravado().split).toMatchObject({ maxSide: p.sideM, maxSideAuto: false, slackPct: 0 })
+    expect(s.area.blocks).toHaveLength(p.flights)
+    expect(s.extra.slack()).toBeNull()
   })
 })

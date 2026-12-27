@@ -11,18 +11,22 @@
 import { calibrationFor } from '../magnetometer.js'
 import { areaReference } from '../reference.js'
 import { blockCells, blockLayoutKey, blockReferences, layoutBlocks } from '../baseLayout.js'
+import { countedBases } from '../bases.js'
 import { slackPctOf, usesBatteryBlocks } from '../batteryBlocks.js'
 import { batteryUse } from '../batteryUse.js'
 import {
+  AUTO_SLACK_COST_MS,
   AUTO_SLACK_FLIGHTS_MAX,
+  AUTO_SLACK_NEED_MAX_PCT,
   AUTO_SLACK_TRIES,
   AUTO_SLACK_TRIES_MAX,
+  SIDE_WORK_MIN,
 } from '../limits/battery.js'
 import { longestStripFor } from '../magBlocks.js'
 import { detourFor } from '../noFly.js'
 import { usableBatteryMin } from '../preflight.js'
 import { withReliefTimes } from '../reliefTimes.js'
-import { slackSearch } from '../slackSearch.js'
+import { divisionNeeds, fitSearch } from '../slackSearch.js'
 import { NO_LAYOUT, cellSplitError, manualFor } from '../splitChoices.js'
 import { enclosingRadius } from '../takeoffZones.js'
 import { terrainFollowOptions } from '../terrainFollow.js'
@@ -201,31 +205,56 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
 }
 
 /**
- * A divisão, com a folga automática quando faz falta.
+ * O que a divisão aplicou sozinha.
+ * @typedef {object} AutoSlack
+ * @property {number} pct a folga por voo
+ * @property {number} askedPct e a pedida (split.slackPct)
+ * @property {number|null} sideM o lado máximo dos blocos, ou null se só mudou a folga
+ * @property {number} flights os voos da divisão
+ * @property {number} flightsBefore e com o pedido
+ */
+
+/**
+ * A divisão, com a folga automática quando faz falta; onde a folga não muda os blocos,
+ * porque é o alcance visual que os limita, com um lado máximo menor (#262).
  *
  * As células desligadas e as bases à mão não contam: clicar num bloco não refaz os
  * outros debaixo do rato. Cada bloco conta com a base que lhe calha, e o que uma
  * escolha à mão fizer passar do tempo útil fica no aviso. Uma divisão que já se via inteira das bases não se troca por
  * outra que não se vê.
+ *
+ * As bases que «Propor bases» marcou também não contam (countedBases): a proposta fez-se
+ * para estes blocos, e com ela aceite a divisão tem de ser a mesma.
  * @param {ReturnType<typeof areaCells>} division a divisão com a folga pedida
  * @param {Parameters<typeof areaCells>[0]} cells os argumentos de areaCells com que se fez
  * @param {FlightContext|null} context null: sem folga automática
- * @returns {{division: ReturnType<typeof areaCells>, autoSlack: {pct: number,
- *   askedPct: number, flights: number, flightsBefore: number}|null,
- *   flown: ReturnType<typeof flightsOnDivision>|null}} `autoSlack`: a folga
- *   aplicada, a pedida (split.slackPct) e os voos com cada uma, ou null; `flown`: os
- *   voos da divisão com todas as células, se foi preciso contá-los e não há bases à mão
+ * @returns {{division: ReturnType<typeof areaCells>, autoSlack: AutoSlack|null,
+ *   flown: ReturnType<typeof flightsOnDivision>|null}} `flown`: os voos da divisão com
+ *   todas as células, se foi preciso contá-los e são os da missão (sem bases à mão nem
+ *   propostas)
  */
 export function withAutoSlack(division, cells, context) {
   const none = { division, autoSlack: null, flown: null }
   if (!context || !mosaicCellsOf(division)) return none
   if (!usesBatteryBlocks(cells.split, context.options.lineSurvey)) return none
   const usableS = (usableBatteryMin(context.batteryMin, context.reservePct) ?? 0) * 60
-  const nearest = { ...context, blockBase: null }
-  const byHand = Object.keys(context.blockBase?.map ?? {}).length > 0
+  const bases = countedBases(context.bases)
+  const nearest = { ...context, bases, blockBase: null }
+  const others =
+    bases.length !== context.bases.length || Object.keys(context.blockBase?.map ?? {}).length > 0
+  // a mesma divisão com outra folga, ou outro lado, não se voa outra vez
+  /** @type {Map<string, any>} */
+  const known = new Map()
   const fly = (d) => {
-    const flown = mosaicCellsOf(d) ? flightsOnDivision(nearest, { division: d }) : null
-    const byBlock = flown?.blocks?.length ? flown.layoutOf(flown.blocks)?.byBlock : null
+    const key = blockLayoutKey({ tiles: mosaicCellsOf(d)?.map((c) => c.ring) ?? null })
+    if (!key) return null
+    if (!known.has(key)) known.set(key, flightsUse(d))
+    const use = known.get(key)
+    return use && { ...use, division: d }
+  }
+  const flightsUse = (d) => {
+    const flown = flightsOnDivision(nearest, { division: d })
+    const byBlock = flown.blocks?.length ? flown.layoutOf(flown.blocks)?.byBlock : null
     const use = byBlock ? batteryUse(flown.blocks, byBlock, usableS) : null
     if (!use) return null
     const seen = flown.blocks.every(
@@ -233,28 +262,53 @@ export function withAutoSlack(division, cells, context) {
         byBlock[b.id].withinVlos &&
         !(context.flightRadiusM > 0 && enclosingRadius(b.waypoints) > context.flightRadiusM + 1),
     )
-    return { division: d, flown, flights: use.flights, worstFrac: use.worstFrac, seen }
+    return {
+      flown,
+      flights: use.flights,
+      worstFrac: use.worstFrac,
+      seen,
+      ...divisionNeeds({
+        blocks: flown.blocks,
+        byBlock,
+        usableS,
+        speed: context.options.plan.speed,
+        zoneRadiusM: context.zoneRadiusM,
+        mosaic: d.mosaic,
+        sideM: d.side,
+        ring: context.planRing,
+        holes: context.planHoles,
+        bufferPct: context.options.plan.bufferPct,
+      }),
+    }
   }
   const now = fly(division)
   if (!now) return none
-  const asked = { division, autoSlack: null, flown: byHand ? null : now.flown }
+  const asked = { division, autoSlack: null, flown: others ? null : now.flown }
   if (!(now.worstFrac > 1)) return asked
   const from = slackPctOf(cells.split)
-  const best = slackSearch({
+  const fits = (d) => d.worstFrac <= 1 && (d.seen || !now.seen)
+  const best = fitSearch({
     from,
     now,
-    at: (pct) =>
+    // (com outro lado, os quadrados são outros)
+    at: ({ pct, sideM }) =>
       fly(
         areaCells({
           ...cells,
           split: { ...cells.split, slackPct: pct },
-          squared: division.squared,
+          ...(sideM == null ? { squared: division.squared } : { maxSideM: sideM }),
         }),
       ),
-    fits: (d) => d.worstFrac <= 1 && (d.seen || !now.seen),
-    triesMax: AUTO_SLACK_TRIES_MAX,
-    tries: AUTO_SLACK_TRIES,
-    flightsMax: AUTO_SLACK_FLIGHTS_MAX,
+    fits,
+    limits: {
+      triesMax: AUTO_SLACK_TRIES_MAX,
+      tries: AUTO_SLACK_TRIES,
+      flightsMax: AUTO_SLACK_FLIGHTS_MAX,
+      costMax: AUTO_SLACK_COST_MS,
+      needMax: AUTO_SLACK_NEED_MAX_PCT,
+      descend: false,
+      workMin: SIDE_WORK_MIN,
+    },
   })
   if (!best) return asked
   return {
@@ -262,9 +316,10 @@ export function withAutoSlack(division, cells, context) {
     autoSlack: {
       pct: best.pct,
       askedPct: from,
+      sideM: best.sideM,
       flights: best.tried.flights,
       flightsBefore: now.flights,
     },
-    flown: byHand ? null : best.tried.flown,
+    flown: others ? null : best.tried.flown,
   }
 }

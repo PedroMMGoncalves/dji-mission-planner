@@ -97,14 +97,78 @@ export const SLACK_CLIMB_FLIGHTS_MAX = 1200
 export const HOPELESS_NOW = 1.4
 
 /**
- * [folgas] A folga automática da divisão (#228): divisões que se fazem até haver uma
- * que sirva, com a primeira. Corre a cada alteração da missão, por isso são poucas:
- * chegam para as 244 combinações da matriz que passavam do tempo útil.
+ * [%] Folga que se estima precisa acima da qual não se procura: das divisões ao acaso
+ * que uma folga resolveu, nenhuma pedia mais (a conta é por excesso).
  */
-export const AUTO_SLACK_TRIES_MAX = 8
+export const SLACK_NEED_MAX_PCT = 60
+
+/**
+ * [%] O mesmo na procura automática, com blocos cheios até ao tempo útil: acima disto
+ * quase nunca há uma que sirva, e cada divisão à procura custa tanto como a missão.
+ */
+export const AUTO_SLACK_NEED_MAX_PCT = 36
+
+/** [factor] A folga que se experimenta primeiro, face à que se estima precisa. */
+export const SLACK_NEED_FACTOR = 1.1
+
+/**
+ * [%] Folga que se estima precisa até à qual quase sempre há uma que serve: até a achar,
+ * a procura não pára pelo tempo estimado.
+ */
+export const SLACK_LIKELY_PCT = 25
+
+/** [factor] Na procura automática, a segunda folga face à primeira, que não chegou. */
+export const SLACK_STRIDE = 2
+
+/**
+ * [ms] Tempo estimado de uma divisão e dos seus voos, por raiz de (pontos das rotas ×
+ * vértices da área). Uma estimativa e não o relógio: os blocos não podem depender do
+ * computador.
+ */
+export const DIVISION_COST_MS = 8
+
+/** [factor] E o que a margem em % lhe acrescenta: cada célula alarga-se. */
+export const DIVISION_COST_MARGIN = 1.6
+
+/** [ms] Tempo estimado das divisões da procura automática, em cada parte dela. */
+export const AUTO_SLACK_COST_MS = 1500
+
+/** [ms] O mesmo, no botão do preflight. */
+export const SLACK_COST_MS = 4000
+
+/**
+ * [fracção] O lado máximo automático (#262): do trabalho do pior voo, o que tem de
+ * caber com a deslocação dele para se procurar um lado menor.
+ */
+export const SIDE_WORK_MIN = 0.65
+
+/**
+ * [%] E a folga que os blocos já têm com uma base ao pé, para se dizer que é o alcance
+ * visual que os limita e não a bateria.
+ */
+export const SIDE_SPARE_PCT = 20
+
+/** [factor] O primeiro lado, face ao que o trabalho do pior voo pede. */
+export const SIDE_FIRST = 0.9
+
+/** [factor] Cada lado seguinte, face ao anterior. */
+export const SIDE_NEXT = 0.9
+
+/** [fracção] O lado mais pequeno, face ao dos blocos pedidos. */
+export const SIDE_LEAST_FRAC = 0.5
+
+/** [divisões] Lados que se experimentam, no máximo. */
+export const SIDE_TRIES = 4
+
+/**
+ * [folgas] A folga automática da divisão (#228): divisões que se fazem até haver uma
+ * que sirva, com a primeira. Corre a cada alteração da missão, por isso são poucas: a
+ * que se estima precisa, o dobro e a maior.
+ */
+export const AUTO_SLACK_TRIES_MAX = 4
 
 /** [folgas] E à procura de menos voos, depois de haver uma. */
-export const AUTO_SLACK_TRIES = 5
+export const AUTO_SLACK_TRIES = 4
 
 /** [voos] E os voos planeados ao todo nelas. */
 export const AUTO_SLACK_FLIGHTS_MAX = 300
@@ -123,6 +187,9 @@ export const SLACK_TRIES = 12
  * leva décimas de segundo, e o ecrã parava enquanto se procurava (#201).
  */
 export const SLACK_FLIGHTS_MAX = 300
+
+/** [divisões] Divisões por bateria já feitas que se guardam para não as repetir. */
+export const KEPT_DIVISIONS = 32
 
 /**
  * [m] O tecto do lado não desce abaixo disto para um bloco caber no alcance

@@ -1134,10 +1134,11 @@ export function chooseBatteryMosaic(ring, squares, opts) {
   // o lado dos quadrados sai de uma fórmula: só contam se couberem de facto
   const times = cellFlightTimes(ring, squares.cells, opts)
   if (!times || Math.max(...times) > opts.usableS) return rect.cells ? rect : same
-  if (m > n) return same
-  return unevenness(rect.timesS, opts.usableS) < unevenness(times, opts.usableS) - EVEN_GAIN_FRAC
-    ? rect
-    : same
+  if (m === n) {
+    const even = unevenness(times, opts.usableS) - EVEN_GAIN_FRAC
+    if (unevenness(rect.timesS, opts.usableS) < even) return rect
+  }
+  return { ...same, timesS: times }
 }
 
 /**

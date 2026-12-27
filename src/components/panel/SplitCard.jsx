@@ -363,8 +363,10 @@ export default function SplitCard({
               className={`text-[12.5px] leading-relaxed ${BOX.info}`}
               data-testid="split-auto-slack"
               data-pct={geom.autoSlack.pct}
+              data-side={geom.autoSlack.sideM ?? undefined}
             >
-              {t('cp.split.autoSlack', {
+              {t(geom.autoSlack.sideM == null ? 'cp.split.autoSlack' : 'cp.split.autoSide', {
+                m: geom.autoSlack.sideM,
                 pct: geom.autoSlack.pct,
                 asked: geom.autoSlack.askedPct,
                 n: geom.autoSlack.flights,

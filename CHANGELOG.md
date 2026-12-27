@@ -76,6 +76,25 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   separava as duas passagens das linhas nos dois sentidos. Pode haver mais um voo; se
   separar não encurtar nada, fica como estava. **Missões com pouca bateria podem ter
   outra divisão:** confira os voos antes de voltar a exportar.
+### Corrigido (folga automática da «Bateria», #262)
+
+- **Aceitar «Propor bases» já não muda os blocos.** As bases novas encurtavam a
+  deslocação, a folga automática diminuía, os blocos cresciam, e ficavam voos fora do
+  alcance visual das bases acabadas de propor. A divisão passa a escolher a folga só com
+  as bases que o operador marcou. As propostas gravam-se marcadas no projecto
+  (`proposed`), também depois de arrastadas. Num projecto gravado antes, as bases contam
+  todas, como até aqui.
+- **Quando é o alcance visual que limita os blocos, a divisão baixa o lado máximo.** A
+  folga por voo não mudava esses blocos, e os voos ficavam acima do tempo útil. O cartão
+  e uma nota do preflight dizem o lado aplicado, que não se grava no projecto. Se isso
+  pedir muitos mais voos, fica o aviso, com um botão que o faz.
+- **O botão do aviso da bateria propõe a folga ou o lado máximo**, e só aparece quando
+  com isso cabem todos os voos.
+- **A procura da folga é mais curta.** Não se fazem as divisões que não podem servir nem
+  as repetidas: numa área em L de 1,5 km, com a base a 1,5 km, a folga automática
+  acrescentava 1,1 s a cada alteração e deixa de acrescentar tempo que se note. Em
+  alguns casos a folga escolhida não é a mesma de antes, e os blocos de um projecto
+  gravado podem mudar.
 
 ### Alterado (até 800 células numa divisão, #230)
 

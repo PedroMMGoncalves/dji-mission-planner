@@ -70,9 +70,22 @@ export function usePreflightActions({
       }
       case 'block-slack': {
         const p = slack()
+        const counts = { n: p.flights, now: p.flightsNow }
+        // (o lado que a divisão já baixou sozinha é parte do que se propõe)
+        const side = p.sideM ?? geom.autoSlack?.sideM ?? null
         return {
-          label: t('preflight.act.blockSlack', { pct: p.pct, n: p.flights, now: p.flightsNow }),
-          onClick: () => geom.applySettings({ slackPct: p.pct }, () => {}),
+          label:
+            p.sideM == null
+              ? t('preflight.act.blockSlack', { pct: p.pct, ...counts })
+              : t('preflight.act.blockSide', { m: p.sideM, ...counts }),
+          onClick: () =>
+            geom.applySettings(
+              {
+                slackPct: p.pct,
+                ...(side == null ? {} : { maxSide: side, maxSideAuto: false }),
+              },
+              () => {},
+            ),
         }
       }
       case 'restore-cells':

@@ -11,6 +11,7 @@ import { cellDivision } from '../cellDivision.js'
 import { maxSideFor } from '../defaults.js'
 import { blockLengthFor } from '../magBlocks.js'
 import { mosaicOrientationForLines } from '../squareMosaic.js'
+import { KEPT_DIVISIONS } from '../limits/battery.js'
 
 /** @typedef {ReturnType<typeof import('../noFly.js').noFlyPlan>} NoFlyPlan */
 
@@ -48,6 +49,14 @@ export const tileOrientationFor = (split, lineAngleDeg) =>
     : mosaicOrientationForLines(lineAngleDeg)
 
 /**
+ * As últimas divisões por bateria, pelo que as decide. A procura da folga, a comparação
+ * das divisões e o botão do preflight pedem as mesmas, e cada uma pode custar um segundo.
+ * Ninguém muda uma divisão feita.
+ * @type {Map<string, ReturnType<typeof cellDivision>>}
+ */
+const lately = new Map()
+
+/**
  * O mosaico de quadrados ('tiles') ou com o lado dimensionado pela bateria
  * ('battery'), ou null nas outras divisões, numa área inválida e numa área que já
  * vem em células. Não depende de onde estão as bases: só a folga automática da
@@ -56,26 +65,46 @@ export const tileOrientationFor = (split, lineAngleDeg) =>
  *   gridCells: number[][][]|null, noFly: NoFlyPlan,
  *   split: ReturnType<typeof cellSplit>, orientationDeg: number,
  *   options: import('./options.js').DivisionOptions, batteryMin: number, reservePct: number,
- *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null, squared?: any}} o
+ *   maxSideM: number, zoneRadiusM: number, flightRadiusM: number|null, squared?: any}} args
  *   `squared`: o da mesma divisão com outra folga (cellDivision)
  * @returns {ReturnType<typeof cellDivision>|null}
  */
-export function areaCells({
-  valid,
-  planRing,
-  planHoles,
-  gridCells,
-  noFly,
-  split,
-  orientationDeg,
-  options,
-  batteryMin,
-  reservePct,
-  maxSideM,
-  zoneRadiusM,
-  flightRadiusM,
-  squared = null,
-}) {
+export function areaCells(args) {
+  const { squared = null, ...rest } = args
+  if (args.split.mode !== 'battery') return divided(rest, squared)
+  const key = JSON.stringify(rest)
+  const known = lately.get(key)
+  const division = known ?? divided(rest, squared)
+  // a mais antiga sai primeiro
+  lately.delete(key)
+  if (division) lately.set(key, division)
+  if (lately.size > KEPT_DIVISIONS) lately.delete(lately.keys().next().value)
+  return division
+}
+
+/**
+ * @param {Omit<Parameters<typeof areaCells>[0], 'squared'>} o
+ * @param {any} squared
+ * @returns {ReturnType<typeof cellDivision>|null}
+ */
+function divided(
+  {
+    valid,
+    planRing,
+    planHoles,
+    gridCells,
+    noFly,
+    split,
+    orientationDeg,
+    options,
+    batteryMin,
+    reservePct,
+    maxSideM,
+    zoneRadiusM,
+    flightRadiusM,
+  },
+  squared,
+) {
   if (!planRing || !valid || gridCells) return null
   if (split.mode !== 'tiles' && split.mode !== 'battery') return null
   const { planOpts, ...timing } = options

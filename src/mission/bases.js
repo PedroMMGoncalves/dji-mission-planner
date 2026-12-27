@@ -7,8 +7,9 @@
  *
  * Uma base é `{ id, label, point: [lon, lat], radiusM }`: `id` é estável
  * (as atribuições apontam para ele), `label` é o que aparece no mapa e no
- * campo, `radiusM` null usa o raio da zona do equipamento. A aplicação
- * propõe, nunca move uma base que o operador marcou.
+ * campo, `radiusM` null usa o raio da zona do equipamento. `proposed`: veio de
+ * «Propor bases» (countedBases). A aplicação propõe, nunca move uma base que o
+ * operador marcou.
  */
 import { baseLabel, distanceM } from './takeoffZones.js'
 import { BASE_RADIUS_MAX_M } from './limits/bases.js'
@@ -37,7 +38,8 @@ export function baseColor(index) {
 }
 
 /**
- * @typedef {{id: string, label: string, point: number[], radiusM: number|null, color?: string|null}} Base
+ * @typedef {{id: string, label: string, point: number[], radiusM: number|null, color?: string|null,
+ *   proposed?: boolean}} Base
  *   `color`: cor atribuída pela disposição (baseLayout); ausente nas bases guardadas
  */
 
@@ -105,6 +107,17 @@ export function addBase(bases, point) {
   }
   return { bases: [...(bases ?? []), base], base }
 }
+
+/**
+ * As bases com que a divisão em «Bateria» conta: as que o operador marcou. As de
+ * «Propor bases» fizeram-se para os blocos que havia; se contassem, a deslocação mais
+ * curta deixava-os crescer, e as bases acabadas de propor já não os viam inteiros
+ * (#262). Uma base proposta continua proposta depois de arrastada: acertá-la uns metros
+ * não pode mudar os blocos das outras.
+ * @param {Base[]|null|undefined} bases
+ * @returns {Base[]}
+ */
+export const countedBases = (bases) => (bases ?? []).filter((b) => !b.proposed)
 
 /** Move a base `id` para `point` (só por acção do operador). */
 export function moveBase(bases, id, point) {
@@ -204,6 +217,7 @@ export function normalizeBases(raw) {
       label: labelOk ? label : '',
       point: [r.point[0], r.point[1]],
       radiusM: normalizeRadius(r.radiusM),
+      ...(r.proposed === true ? { proposed: true } : {}),
     })
   }
   // rótulos em falta ou repetidos: o primeiro livre, depois de lidos os bons

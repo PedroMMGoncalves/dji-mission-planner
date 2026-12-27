@@ -28,12 +28,13 @@ import { isLineSurvey } from './magnetometer.js'
 import { slackPctOf, usesBatteryBlocks } from './batteryBlocks.js'
 import { batteryUse } from './batteryUse.js'
 import { planMissionFromProject } from './planFromProject.js'
-import { slackSearch } from './slackSearch.js'
+import { divisionNeeds, fitSearch } from './slackSearch.js'
 import { NO_LAYOUT, manualFor } from './splitChoices.js'
 import {
   MIN_COUNTED_M,
   LENGTH_TOLERANCE,
   ROW_SHIFT_M,
+  SLACK_COST_MS,
   SLACK_TRIES_MAX,
   SLACK_TRIES,
   SLACK_FLIGHTS_MAX,
@@ -288,34 +289,50 @@ export function projectMinimum(
  * A folga por voo com que todos os blocos da «Bateria» cabem no tempo útil
  * (split.slackPct). Os blocos medem-se em planta, com uma base num canto do
  * próprio bloco; as subidas do relevo (#178) e uma base mais longe podem passar
- * do que lá sobra (#174). Experimenta-se com o motor, com o relevo do contexto
- * quando a missão o segue; null quando não há nada a resolver, ou quando nem a
- * maior folga o resolve (uma base longe de mais).
+ * do que lá sobra (#174). Onde a folga não muda os blocos, porque é o alcance visual
+ * que os limita, o lado máximo com que cabem (#262). Experimenta-se com o motor, com o
+ * relevo do contexto quando a missão o segue; null quando não há nada a resolver, ou
+ * quando nada o resolve (uma base longe de mais).
  * @param {any} n projecto normalizado, com `terrainFollow` e as células desligadas
  *   no `tileSel` do contexto
  * @param {Parameters<typeof planSplit>[2]} ctx
- * @returns {{pct: number, flights: number, flightsNow: number}|null}
+ * @returns {{pct: number, sideM: number|null, flights: number, flightsNow: number}|null}
+ *   `sideM`: o lado máximo, ou null se basta a folga
  */
 export function blockSlack(n, ctx) {
   if (!usesBatteryBlocks(n?.split)) return null
-  const at = (pct) =>
-    planSplit({ ...n, split: { ...n.split, slackPct: pct } }, 'battery', {
+  const at = (patch) => {
+    const { use, needs } = planSplit({ ...n, split: { ...n.split, ...patch } }, 'battery', {
       ...ctx,
       autoSlack: false,
-    }).use
+    })
+    return use && { ...use, ...needs }
+  }
   const from = slackPctOf(n.split)
-  const now = at(from)
+  const now = at({ slackPct: from })
   if (!now?.over) return null
-  const best = slackSearch({
+  const fits = (use) => use.over === 0 && use.worstFrac <= 1
+  const best = fitSearch({
     from,
     now,
-    at,
-    fits: (use) => use.over === 0 && use.worstFrac <= 1,
-    triesMax: SLACK_TRIES_MAX,
-    tries: SLACK_TRIES,
-    flightsMax: SLACK_FLIGHTS_MAX,
+    at: ({ pct, sideM }) =>
+      at({ slackPct: pct, ...(sideM == null ? {} : { maxSide: sideM, maxSideAuto: false }) }),
+    fits,
+    limits: {
+      triesMax: SLACK_TRIES_MAX,
+      tries: SLACK_TRIES,
+      flightsMax: SLACK_FLIGHTS_MAX,
+      costMax: SLACK_COST_MS,
+    },
   })
-  return best && { pct: best.pct, flights: best.tried.flights, flightsNow: now.flights }
+  return (
+    best && {
+      pct: best.pct,
+      sideM: best.sideM,
+      flights: best.tried.flights,
+      flightsNow: now.flights,
+    }
+  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -418,7 +435,9 @@ export function comparableModes(sensorType, current) {
  *   terrain?: any, autoSlack?: boolean}} [ctx] `terrain`: o relevo, que com o
  *   seguimento de terreno ligado no projecto conta no corte e no tempo dos voos
  *   (#178); `autoSlack` false: só a folga do projecto
- * @returns {{mode: string, error: string|null, use: ReturnType<typeof batteryUse>}}
+ * @returns {{mode: string, error: string|null, use: ReturnType<typeof batteryUse>,
+ *   needs?: import('./slackSearch.js').DivisionNeeds|null}} `needs`: numa divisão em
+ *   mosaico, o que os voos dizem do que falta
  */
 export function planSplit(
   n,
@@ -478,5 +497,20 @@ export function planSplit(
     mode,
     error: null,
     use: batteryUse(r.blocks, layout?.byBlock, r.usableS, r.planOk?.stats?.areaHa),
+    needs:
+      layout && r.mosaic?.cells
+        ? divisionNeeds({
+            blocks: r.blocks,
+            byBlock: layout.byBlock,
+            usableS: r.usableS,
+            speed: r.speed,
+            zoneRadiusM,
+            mosaic: r.mosaic,
+            sideM: r.tileSide,
+            ring: r.noFly?.ring ?? r.ring,
+            holes: r.noFly?.holes ?? r.holes,
+            bufferPct: r.params.bufferPct,
+          })
+        : null,
   }
 }

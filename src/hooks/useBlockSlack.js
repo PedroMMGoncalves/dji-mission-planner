@@ -1,5 +1,5 @@
 /**
- * A folga por voo que faz os blocos da «Bateria» caber no tempo útil
+ * A folga por voo, ou o lado máximo, que faz os blocos da «Bateria» caber no tempo útil
  * (blockSlack, src/mission/batteryPlan.js), para o botão do preflight. São
  * vários planos, mais do que a divisão experimenta sozinha (withAutoSlack), e com
  * as bases à mão: só se calcula quando a lista mostra o aviso, e uma só vez por
@@ -14,12 +14,13 @@ export function useBlockSlack({ hw, areaParams, geom, terrainState, area, basesS
   const { drone, payloadTuning, custom, batteryMin, vlosM, zoneConfig } = hw
   const { rawParams } = areaParams
   const { ring, holes, batteryRects, tileSel, autoSlack } = geom
-  // a partir da folga que a divisão já leva, a pedida ou a automática (#228)
-  const autoPct = autoSlack?.pct ?? null
-  const split = useMemo(
-    () => (autoPct == null ? geom.split : { ...geom.split, slackPct: autoPct }),
-    [geom.split, autoPct],
-  )
+  // a partir do que a divisão já leva, pedido ou automático (#228, #262)
+  const split = useMemo(() => {
+    if (!autoSlack) return geom.split
+    const { pct, sideM } = autoSlack
+    const side = sideM == null ? {} : { maxSide: sideM, maxSideAuto: false }
+    return { ...geom.split, slackPct: pct, ...side }
+  }, [geom.split, autoSlack])
   const { terrainFollow, terrainCovers } = terrainState
   const { zones } = area
   const terrain =

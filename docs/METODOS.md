@@ -791,33 +791,66 @@ dimensionam-se com `útil / (1 + folga)`.
 *Folga automática (#228, `withAutoSlack`, `src/mission/areaPipeline/batteryDivision.js`).*
 A divisão feita com a folga pedida voa-se até ao fim, com as bases, as zonas de
 descolagem e o relevo (`flightsOnDivision`, a mesma cadeia do plano). Se um voo
-passar do tempo útil, refaz-se com mais folga até caberem todos. O valor pedido é o
-mínimo, e o aplicado é um resultado: o cartão da divisão e uma nota do preflight
-dizem-no, e não se grava no projecto. Quando nenhuma folga o resolve, fica a divisão
+passar do tempo útil, refaz-se com mais folga até caberem todos ou, quando é o alcance
+visual que limita os blocos, com um lado máximo menor. O valor pedido é o mínimo, e o
+aplicado é um resultado: o cartão da divisão e uma nota do preflight dizem-no, e não se
+grava no projecto. Quando a procura não encontra nenhuma que sirva, fica a divisão
 pedida, com o aviso da bateria.
 
 - *Procura (`slackSearch`, `src/mission/slackSearch.js`).* Uma folga pode servir
-  entre duas que não servem, porque os blocos mudam de forma. Sobe-se pelo que falta
-  ao pior voo e, se não chegar, desce-se desde os 30 %; das que servem fica a de menos
-  voos e, em empate, a menor. Fazem-se no máximo 8 divisões até haver uma que sirva,
-  5 à procura de menos voos e 300 voos ao todo. Com o pior voo mais de 40 % acima do
-  tempo útil não se procura, e com mais de 10 % aos 30 % de folga desiste-se. Os
-  quadrados não dependem da folga e calculam-se uma só vez.
-- *Alcance visual.* Mais folga só faz blocos menores, cortados com o mesmo critério.
-  Uma divisão que se via toda das bases não se troca por outra que não se vê.
+  entre duas que não servem, porque os blocos mudam de forma. Experimenta-se a que se
+  estima precisa, depois o dobro e a de 30 %; achada uma, procura-se a meio, abaixo dela,
+  outra com menos voos (em empate, menos folga). São no máximo quatro divisões, com a
+  pedida, e 300 voos ao todo. Com o pior voo mais de 40 % acima do tempo útil não se procura.
+- *O que os voos já feitos dizem (`divisionNeeds`, #262).* Do pior voo, com a
+  deslocação `t` e o trabalho `W`, cabe a parte `q = (útil − t) / W`. A divisão conta
+  com a deslocação de um canto do bloco, `c`, que diminui com o lado: os blocos têm de
+  ter `(útil − t) + c·√q` planeados, e a folga precisa é `útil / isso − 1`. Experimenta-se
+  1,1 vezes esse valor, e não se procura se for maior do que 60 % (36 % na procura
+  automática, com blocos rectangulares, que enchem o tempo útil). E o voo planeado
+  mais comprido diz até que folga cabem todos: as folgas abaixo dela contam como a
+  mesma divisão e não se fazem. É uma aproximação: em 4898 pares de folgas
+  seguidas ensaiados, 404 mudavam o número de voos onde ela dizia que não.
+- *Lado máximo (`sideSearch`, #262).* Se aos blocos da maior folga experimentada ainda
+  sobra 20 % do tempo com uma base ao pé, não é a bateria que os limita, e a folga
+  não os muda. Baixa-se então o lado máximo: o primeiro é `0,9·√q` do lado de agora,
+  porque o trabalho vai com o quadrado do lado, e cada um 0,9 do anterior, até metade do
+  lado de agora e quatro divisões; achado um, experimenta-se a meio do anterior. A
+  procura automática só o faz com `q ≥ 0,65`: abaixo disso são muitos mais voos, e quem
+  decide é o operador, no botão do preflight.
+- *Tempo.* Cada divisão custa entre centésimos e segundos, e a procura corre a cada
+  alteração. O tecto (1,5 s em cada parte da procura automática, 4 s no botão) é sobre
+  uma estimativa, `8 ms·√(pontos × vértices)`, e não sobre o relógio: o mesmo projecto
+  tem de dar os mesmos blocos em qualquer computador, no painel e no motor. As
+  últimas 32 divisões por bateria guardam-se (`areaCells`), e o botão, a comparação das
+  divisões e o desfazer aproveitam-nas. Quando a folga que se estima precisa não passa
+  de 25 %, há quase sempre uma que serve: até a achar, o tecto do tempo não conta, e o
+  dos voos planeados é 1200.
+- *Alcance visual.* Mais folga, ou um lado menor, só faz blocos menores, cortados com o
+  mesmo critério. Uma divisão que se via toda das bases não se troca por outra que não se
+  vê.
 - *Mover uma base pode mudar os blocos*, e carregar o relevo também, quando muda a
   folga. As células desligadas e as bases à mão guardam a divisão em que se
   escolheram e passam para a nova por sobreposição (§4.2). Nem umas nem outras contam
   na folga, que supõe em cada bloco a base que lhe calha: clicar num bloco não refaz os
   outros. Se uma base à mão fizer um voo passar do tempo útil, fica o aviso, com o
   botão da folga.
+- *Bases propostas (#262).* As bases que «Propor bases» acrescenta gravam-se com
+  `proposed: true` e não contam na folga (`countedBases`): fizeram-se para os blocos que
+  havia e, se contassem, a deslocação mais curta dava blocos maiores, que elas já não
+  viam inteiros. Aceitar a proposta não muda os blocos, e arrastar uma base proposta
+  também não. Uma base proposta pode ficar longe do seu bloco e o voo passar do tempo
+  útil: fica o aviso, com o botão da folga. Mudar as bases do operador muda os blocos como
+  antes; os que uma base proposta deixe de ver voltam a entrar na proposta seguinte.
 - *Efeito.* Nas 7450 combinações de câmara e LiDAR em «Bateria» da matriz de missões,
   244 tinham voos acima do tempo útil, todas pela deslocação à base (numa delas só
-  com o relevo somado). Nenhuma fica com eles: 40 041 voos passam a 40 802.
+  com o relevo somado). Nenhuma fica com eles: 40 041 voos passam a 41 016.
 - *Botão do aviso.* Quando fica um voo acima do tempo útil, o preflight faz a
   procura comprida (`blockSlack`, `src/mission/batteryPlan.js`: até 20 divisões, e 12
-  à procura de menos voos), com as bases à mão, e só propõe uma folga se todos os voos
-  couberem com ela.
+  à procura de menos voos), com todas as bases e as escolhas à mão, e a mesma procura do
+  lado. Só aparece se houver uma folga, ou um lado, com que todos os voos cabem. Aqui
+  sobe-se até seis folgas pelo que falta ao pior voo; se a de 30 % não servir por
+  mais de 10 %, desiste-se da folga, e senão experimentam-se as abaixo dela.
 
 O tecto («Lado máx. (VLOS)») vale nas duas direcções, e baixa até o voo de um
 quadrado com esse lado caber em `R`. Se ainda assim algum bloco não couber,
@@ -3320,13 +3353,29 @@ Bateria e tempo de voo: viragens, folgas do corte e procura dos blocos.
 | `SLACK_CLIMB` | 6 | folgas | procura da folga: tentativas a subir pelo que falta ao pior voo |
 | `SLACK_CLIMB_FLIGHTS_MAX` | 1200 | voos | procura da folga: voos planeados a partir dos quais já não se sobe |
 | `HOPELESS_NOW` | 1,4 | factor | procura da folga: pior voo, na folga pedida, acima do qual não se procura |
-| `AUTO_SLACK_TRIES_MAX` | 8 | folgas | folga automática: divisões até haver uma que sirva, com a primeira |
-| `AUTO_SLACK_TRIES` | 5 | folgas | folga automática: divisões à procura de menos voos |
+| `SLACK_NEED_MAX_PCT` | 60 | % | procura da folga: folga estimada acima da qual não se procura |
+| `AUTO_SLACK_NEED_MAX_PCT` | 36 | % | folga automática: o mesmo, com blocos cheios até ao tempo útil |
+| `SLACK_NEED_FACTOR` | 1,1 | factor | procura da folga: primeira folga, face à estimada |
+| `SLACK_LIKELY_PCT` | 25 | % | procura da folga: folga estimada até à qual o tempo não a pára antes de achar uma |
+| `SLACK_STRIDE` | 2 | factor | folga automática: a segunda folga, face à primeira |
+| `DIVISION_COST_MS` | 8 | ms | tempo estimado de uma divisão, por raiz de (pontos × vértices) |
+| `DIVISION_COST_MARGIN` | 1,6 | factor | tempo estimado de uma divisão: com margem em % |
+| `AUTO_SLACK_COST_MS` | 1500 | ms | folga automática: tempo estimado das divisões, em cada parte da procura |
+| `SLACK_COST_MS` | 4000 | ms | botão do preflight: o mesmo |
+| `SIDE_WORK_MIN` | 0,65 | fracção | lado automático: trabalho do pior voo que cabe, no mínimo, para se procurar |
+| `SIDE_SPARE_PCT` | 20 | % | lado máximo: folga que os blocos já têm, a partir da qual é o alcance que os limita |
+| `SIDE_FIRST` | 0,9 | factor | lado máximo: o primeiro, face ao que o trabalho pede |
+| `SIDE_NEXT` | 0,9 | factor | lado máximo: cada um, face ao anterior |
+| `SIDE_LEAST_FRAC` | 0,5 | fracção | lado máximo: o mais pequeno, face ao dos blocos pedidos |
+| `SIDE_TRIES` | 4 | divisões | lado máximo: lados que se experimentam, no máximo |
+| `AUTO_SLACK_TRIES_MAX` | 4 | folgas | folga automática: divisões até haver uma que sirva, com a primeira |
+| `AUTO_SLACK_TRIES` | 4 | folgas | folga automática: divisões à procura de menos voos |
 | `AUTO_SLACK_FLIGHTS_MAX` | 300 | voos | folga automática: voos planeados ao todo |
 | `HOPELESS_AT_MAX` | 1,1 | factor | procura da folga: pior voo, na folga maior, acima do qual nenhuma o resolve |
 | `SLACK_TRIES_MAX` | 20 | folgas | procura da folga: tentativas até haver uma que sirva |
 | `SLACK_TRIES` | 12 | folgas | procura da folga: tentativas à procura de menos voos |
 | `SLACK_FLIGHTS_MAX` | 300 | voos | procura da folga: voos planeados ao todo |
+| `KEPT_DIVISIONS` | 32 | divisões | divisões por bateria já feitas que se guardam |
 | `MIN_CAP_M` | 50 | m | blocos: o tecto do lado não desce abaixo disto para caber no alcance |
 | `BLOCK_EPS_M` | 0,0001 | m | blocos: tolerância geométrica |
 | `MIN_CLIP_M` | 0,05 | m | blocos: troço recortado pela faixa a partir do qual conta |
