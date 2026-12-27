@@ -77,9 +77,17 @@ Os cenários do E2E estão em `tests/e2e/cenarios/`, um ficheiro por cenário ou
 por pequena família (a pasta é lida inteira: um ficheiro novo corre sem mais
 nada), e o que partilham em `tests/e2e/apoio/`. Correm vários ao mesmo tempo,
 cada um numa página com o seu armazenamento, e escrevem todos em `E2E_OUT`: os
-ficheiros que um cenário lá deixa têm de ter nomes só dele. `E2E_ONLY` escolhe
-cenários, `E2E_WORKERS` diz quantos correm ao mesmo tempo (1: um a um, com o
-registo à medida que sai) e `E2E_SHARD=1/4` corre uma parte deles.
+ficheiros que um cenário lá deixa têm de ter nomes só dele.
+
+| Variável | O que faz |
+|---|---|
+| `E2E_ONLY=a,b` | corre só estes cenários, pelos nomes que os ficheiros dão a `scenario('nome', …)` (o nome do ficheiro não serve), separados por vírgulas |
+| `E2E_WORKERS=3` | quantos correm ao mesmo tempo (1: um a um, com o registo à medida que sai) |
+| `E2E_SHARD=1/4` | corre uma parte deles |
+| `E2E_CPU=6` | abranda o processador de cada página tantas vezes: repete aqui o que só falha numa máquina lenta, como a do CI |
+| `E2E_CHROMIUM=<caminho>` | usa um Chromium ou um Edge já instalado, em vez do que o Playwright descarrega |
+| `E2E_PORT` | a porta do servidor da build |
+| `E2E_OUT` | a pasta das capturas em falha e do `tempos.json` |
 
 Uma alteração intencional ao que a interface mostra ou exporta muda as
 impressões digitais: corra `E2E_IMPRESSOES=gravar npm run test:e2e` (ou só

@@ -27,7 +27,7 @@ O cartão 3 começa pelo objectivo e propõe a altura e o espaçamento. Uma miss
 1. Escolha o «Objectivo»: «Mapa», «Derivadas e tilt» ou «Modelação». Cada um pede linhas mais apertadas do que o anterior.
 2. Indique a «Fonte mais pequena» que quer detectar, em metros.
 3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. A proposta nunca se aplica sozinha. A linha «Em uso», por baixo do botão, e o preflight dizem o que o par altura e espaçamento permite.
-4. Se conhece a direcção das estruturas geológicas, ligue «Direcção das estruturas conhecida» na gaveta, escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção.
+4. Se conhece a direcção das estruturas geológicas, ligue «Direcção das estruturas conhecida» na gaveta, escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção. Para seguir antes um lado da área, use «Alinhar com um lado», no cartão 3.
 
 O espaçamento segue uma regra publicada (Reid, 1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, escolha «Derivadas e tilt» ou «Modelação». Para cobrir mais área com o mesmo tempo, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas.
 
@@ -47,7 +47,7 @@ Ao entrar na «Geofísica», o cartão 4 passa para o modo «Blocos». A área �
 - «Comprimento pela bateria»: o comprimento sai do tempo útil, arredondado a um múltiplo do intervalo das linhas de controlo. Desligue-o para escrever o seu. O cartão diz o comprimento com que as faixas saíram.
 - Os limites das faixas ficam sobre linhas de controlo, e essa linha voa-se nas duas faixas: é ela que liga as faixas no nivelamento. Quando as linhas de controlo que já existem não servem, cada limite leva uma sua. As faixas das pontas podem sair diferentes das do meio.
 - Os voos de cada faixa saem parecidos: o último não fica com o que sobra.
-- Cada voo cabe no alcance visual das Definições, medido do pior ponto da zona de descolagem. Com um alcance curto (500 m), é o tamanho e não a bateria que corta os voos, e saem mais. Um comprimento escrito à mão também não passa do que se vê.
+- Cada voo cabe no alcance visual da «Configuração», medido do pior ponto da zona de descolagem. Com um alcance curto (500 m), é o tamanho e não a bateria que corta os voos, e saem mais. Um comprimento escrito à mão também não passa do que se vê.
 
 O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. Não corta pelo alcance visual: se algum voo não couber nele, o cartão e o preflight avisam, e o remédio é «Blocos». As duas opções seguintes funcionam nos modos «Blocos» e «Linhas».
 
@@ -59,7 +59,7 @@ O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado lev
 ## 4. Margem e zonas de exclusão
 
 - «Margem à volta da área», na gaveta do cartão 3, alarga o levantamento para fora do contorno (100 m por omissão). Ligue-a só se a área desenhada ainda não inclui a margem.
-- Uma zona de exclusão (um buraco no polígono importado) parte as linhas. Por omissão é «Não levantar»: o prolongamento de cada troço entra na zona e a aeronave atravessa-a ao ligar dois troços.
+- Uma zona de exclusão, desenhada no mapa ou importada, também fora da área ([Zonas de exclusão](missao-de-area.md#zonas-de-exclusão)), parte as linhas. Por omissão é «Não levantar»: o prolongamento de cada troço entra na zona e a aeronave atravessa-a ao ligar dois troços.
 - Para um obstáculo ou um sítio onde não pode voar, marque a zona como «Não sobrevoar» no cartão 2. As linhas acabam antes dela, e as ligações e o trânsito de e para a base contornam-na. Descole junto da marca da base: a aeronave vai a direito de onde descola. Fica por levantar à volta da zona uma faixa de 1,3 vezes a distância escolhida mais o prolongamento: 33 m com 10 m de distância a 10 m/s.
 
 ## 5. Voo de calibração

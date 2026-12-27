@@ -6,6 +6,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (README, ajuda e guias, #274, #279, #280, #283)
+
+- **A ajuda da aplicação tem tópicos novos**: medidas certas ao desenhar, prender o cursor,
+  camadas de referência e régua, corrigir, mover e rodar a área, zonas de exclusão, ida e volta
+  da base, Geofísica e uma lista das teclas. A pesquisa encontra-os.
+- **Os dois README seguem a ordem do trabalho e têm as mesmas secções**: área, zonas, parâmetros,
+  bases e voos, preflight, exportação e dia de voo. Uma parte nova diz o que ainda não foi voado
+  nem testado, e o que a aplicação não controla. Dizia-se que o corredor não se divide por
+  bateria: divide-se.
+- **O guia da missão de área e o protocolo de QA cobrem o desenho, as zonas e o trânsito.**
+
 ### Acrescentado (voos feitos, refazer, pegas e camada de referência, #279, #280)
 
 - **Mexer na área com voos marcados feitos pergunta antes de os pôr por voar**, com quantos
@@ -61,8 +72,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   parte de fora passa a contar para a rota.
 - **Uma zona «não sobrevoar» que deixe de caber na área, por se mexer nela ou no contorno, passa
   para as de fora**, em vez de a edição ser recusada ou bloquear o plano.
-- Nos outros modos nem a rota nem o trânsito contornam zonas: o preflight só avisa, e conta as
-  de fora. Nada disto foi voado.
+- Nos outros modos nem a rota nem o trânsito contornam zonas: uma rota que atravesse uma zona
+  bloqueia a exportação, um trânsito que a atravesse dá aviso, e as de fora contam. Nada disto
+  foi voado.
 
 ### Alterado (trânsito entre a base e a rota, #279)
 
