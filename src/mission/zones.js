@@ -217,6 +217,16 @@ export function makeZones({ shape, points, radiusM, widthM, ring, cells = null, 
   }
   const drawn = shape === 'circle' ? circleRing(clean[0], radiusM) : stripRing(clean, widthM)
   if (!drawn) return { error: { code: 'loop' } }
+  return fitZone(drawn, { ring, cells, others })
+}
+
+/**
+ * Uma zona tal como fica na área: inteira, cortada pelo contorno ou recusada.
+ * @param {number[][]} drawn
+ * @param {{ring: number[][], cells?: number[][][]|null, others: {n: number, ring: number[][]}[]}} ctx
+ * @returns {{rings: number[][][], clipped: boolean}|{error: {code: string, n?: number}}}
+ */
+export function fitZone(drawn, { ring, cells = null, others }) {
   const problems = zoneProblems(drawn, { ring, cells, others })
   if (problems.length === 0) return { rings: [drawn], clipped: false }
   if (problems[0].code !== 'partly') return { error: problems[0] }

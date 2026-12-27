@@ -9,13 +9,7 @@
  */
 
 export { shortDistM } from './geo/distance.js'
-export {
-  translateRing,
-  ringToPolygon,
-  validateRing,
-  distanceToArea,
-  bufferDistanceMeters,
-} from './geo/polygon.js'
+export { ringToPolygon, validateRing, distanceToArea, bufferDistanceMeters } from './geo/polygon.js'
 export {
   resolveSensor,
   computeFootprint,

@@ -9,6 +9,7 @@ import { BOX, SMALL } from '../ui/boxes.js'
 import { ZONE_RADIUS_LIMITS_M, ZONE_WIDTH_LIMITS_M } from '../../mission/limits/zones.js'
 import { ZONE_SHAPES } from '../../mission/zones.js'
 import { GroupLabel } from './shared.jsx'
+import ZoneImport from './ZoneImport.jsx'
 
 /** O desenho de uma zona: a forma, a medida dela e os gestos. */
 function ZoneDrawing({ t, zones, draftCount, onUndoVertex }) {
@@ -104,9 +105,12 @@ export default function ZonesBlock({
       {zones.drawingZone ? (
         <ZoneDrawing t={t} zones={zones} draftCount={draftCount} onUndoVertex={onUndoVertex} />
       ) : (
-        <Button onClick={zones.startZone} title={t('cp.zones.drawTitle')}>
-          {t('cp.zones.draw')}
-        </Button>
+        <>
+          <Button onClick={zones.startZone} title={t('cp.zones.drawTitle')}>
+            {t('cp.zones.draw')}
+          </Button>
+          <ZoneImport t={t} zoneImport={zones.zoneImport} />
+        </>
       )}
       {some && <p className={SMALL}>{t('cp.zones.hint')}</p>}
       {holes?.map((_, i) => {

@@ -601,6 +601,7 @@ export default function ControlPanel({
           importWarning={importWarning}
           importParts={importParts}
           onImportUseAll={onImportUseAll}
+          onRotate={geom.rotateArea}
           zones={zones}
           holes={holes}
           noFly={noFly}
@@ -652,6 +653,7 @@ export default function ControlPanel({
           refAzimuth={refAzimuth}
           relPressed={relPressed}
           onSetAngleRelative={onSetAngleRelative}
+          sideAlign={geom.sideAlign}
           hasRing={hasRing}
           validation={validation}
           onSetAngleOptimal={onSetAngleOptimal}

@@ -1,0 +1,86 @@
+// Modo área, a geometria: importar zonas de exclusão para a área que já existe
+// (#274). O ficheiro lê-se como o da área; o que cada polígono dá está em
+// mission/zoneImport.js.
+import { useCallback, useRef, useState } from 'react'
+import { importNote, importZones } from '../../mission/zoneImport.js'
+import { errorInfo } from '../../utils/appError.js'
+import { CRS_OPTIONS, parseAreaFile, reprojectParts } from '../../utils/importArea.js'
+
+/** Os erros da leitura de uma área que aqui se dizem de outra maneira. */
+const ZONE_ERRORS = {
+  'import.no-polygon': 'import.zones-no-polygon',
+  'import.no-polygon-lines': 'import.zones-no-polygon',
+  'import.line-mission': 'import.zones-mission',
+  'import.unsupported-format': 'import.line-format',
+}
+
+/**
+ * @typedef {object} ZoneFile um ficheiro lido, à espera de se confirmar
+ * @property {string} filename
+ * @property {any[]} parts
+ * @property {number} lines
+ * @property {number} points
+ * @property {boolean} needsCrs
+ * @property {string|null} crsHint
+ */
+
+/**
+ * @param {{ring: number[][]|null, holes: number[][][], gridCells: number[][][]|null,
+ *   addZones: Function, refuse: Function, areaValid: boolean}} o
+ */
+export function useZoneImport({ ring, holes, gridCells, addZones, refuse, areaValid }) {
+  const [file, setFile] = useState(/** @type {ZoneFile|null} */ (null))
+  const [error, setError] = useState(/** @type {any} */ (null))
+  // a leitura mais recente: uma anterior que acabe depois, ou cancelada, não conta
+  const turn = useRef(0)
+
+  const cancel = useCallback(() => {
+    turn.current += 1
+    setFile(null)
+    setError(null)
+  }, [])
+
+  const read = async (/** @type {File|undefined} */ f) => {
+    if (!f) return
+    cancel()
+    const mine = turn.current
+    try {
+      const { parts, lines, points, needsCrs = false, crsHint = null } = await parseAreaFile(f)
+      if (turn.current === mine)
+        setFile({ filename: f.name, parts, lines, points, needsCrs, crsHint })
+    } catch (err) {
+      if (turn.current !== mine) return
+      const info = errorInfo(err)
+      setError(
+        info.code
+          ? { ...info, code: ZONE_ERRORS[info.code] ?? info.code }
+          : { ...info, code: 'import.read-failed', params: { d: info.message } },
+      )
+    }
+  }
+
+  /** Acrescenta as zonas do ficheiro: `noFly` é a escolha do operador para todas. */
+  const add = ({ noFly, crs }) => {
+    if (!file || !ring) return
+    if (!areaValid) {
+      refuse('bad-area')
+      return
+    }
+    let { parts } = file
+    if (file.needsCrs) {
+      try {
+        parts = reprojectParts(parts, CRS_OPTIONS.find((c) => c.code === crs)?.def)
+        if (!parts.every((p) => p.ring.flat().every(Number.isFinite))) throw new Error(crs)
+      } catch {
+        setError({ code: 'import.crs-failed', params: {} })
+        return
+      }
+    }
+    const res = importZones(parts, { ring, cells: gridCells, holes })
+    const { lines, points } = file
+    addZones(res.rings, noFly, importNote(res, { noFly, before: holes.length, lines, points }))
+    cancel()
+  }
+
+  return { file: ring ? file : null, error: ring ? error : null, read, add, cancel }
+}

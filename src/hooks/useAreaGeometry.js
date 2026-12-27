@@ -8,7 +8,7 @@
  * (useTerrain) depende do anel daqui — geometria → terreno → plano.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { anchorArea, longestEdgeBearing, translateRing } from '../utils/geo.js'
+import { anchorArea, longestEdgeBearing } from '../utils/geo.js'
 import { longestStripFor } from '../mission/magBlocks.js'
 import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
 import { simplifyRingIfNeeded } from '../utils/importArea.js'
@@ -24,6 +24,7 @@ import {
 } from './areaGeometry/history.js'
 import { importAreaFile, importWithCrs } from './areaGeometry/importFile.js'
 import { openProjectGeometry } from './areaGeometry/project.js'
+import { useAreaTransform, useSideAlign } from './areaGeometry/useAreaTransform.js'
 import { useZones } from './areaGeometry/useZones.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
 
@@ -406,7 +407,8 @@ export function useAreaGeometry({
     closeStep,
     releaseAnchor,
   })
-  const { drawingZone, zoneTool, setZoneTool, zoneClick, finishZone, drawArea } = zones
+  const { drawingZone, zoneTool, setZoneTool, zoneClick, finishZone, drawArea, zoneImport } = zones
+  const { cancel: cancelZoneImport } = zoneImport
 
   /* --------------------------- Desenho -------------------------------- */
   const startDraw = useCallback(() => {
@@ -414,6 +416,7 @@ export function useAreaGeometry({
     pushHistory('desenho')
     dropCalibration()
     drawArea()
+    cancelZoneImport()
     setMode('draw')
     setDraftVertices([])
     setRing(null)
@@ -423,12 +426,21 @@ export function useAreaGeometry({
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, drawArea])
+  }, [
+    pushHistory,
+    setMode,
+    setDraftVertices,
+    dropCalibration,
+    setMarks,
+    drawArea,
+    cancelZoneImport,
+  ])
 
   const startAnchor = useCallback(
     (shape = 'rect') => {
       pushHistory('desenho')
       dropCalibration()
+      cancelZoneImport()
       setMode('anchor')
       setDraftVertices([])
       setRing(null)
@@ -443,12 +455,13 @@ export function useAreaGeometry({
         width: shape === 'square' ? a.length : a.width,
       }))
     },
-    [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks],
+    [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, cancelZoneImport],
   )
 
   const clearAll = useCallback(() => {
     pushHistory()
     dropCalibration()
+    cancelZoneImport()
     setMode('idle')
     setDraftVertices([])
     setRing(null)
@@ -458,7 +471,7 @@ export function useAreaGeometry({
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks])
+  }, [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, cancelZoneImport])
 
   const finishArea = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 3)
@@ -502,42 +515,42 @@ export function useAreaGeometry({
   )
 
   /**
-   * Move a AREA INTEIRA — anel, buracos e celulas da grelha — por um
-   * deslocamento em graus. E a unica forma de reposicionar globalmente uma
-   * area desenhada a mao ou importada de ficheiro: antes so existia pega
-   * quando a area vinha da ancora, pelo que a capacidade parecia aparecer e
-   * desaparecer.
-   *
-   * Com a area vinda da ancora desloca-se a ancora, que regenera o
-   * rectangulo ou a grelha; nos restantes casos translada-se a geometria.
-   * As celulas desactivadas e as atribuicoes manuais mantem-se: uma area
-   * deslocada inteira e a mesma area (cellCarryOver.js), e as celulas
-   * antigas acompanham o deslocamento antes da comparacao.
+   * Mover e rodar a ÁREA INTEIRA — anel, buracos, células e partes por usar —, e
+   * alinhar as linhas com um lado dela. A pega existe em qualquer área, e não só na
+   * que vem da âncora. As células desactivadas e as atribuições manuais mantêm-se:
+   * uma área deslocada inteira é a mesma área (cellCarryOver.js), e as células
+   * antigas acompanham o deslocamento antes da comparação.
    */
-  const handleAreaMove = useCallback(
-    ([dLon, dLat]) => {
-      if (!Number.isFinite(dLon) || !Number.isFinite(dLat)) return
-      if (dLon === 0 && dLat === 0) return
-      if (anchor.center) {
-        pushHistory()
-        setAnchor((a) => ({ ...a, center: [a.center[0] + dLon, a.center[1] + dLat] }))
-        return
-      }
-      if (!ring?.length) return
-      const shift = (r) => translateRing(r, dLon, dLat)
-      pushHistory()
-      setRing(shift(ring))
-      setHoles((hs) => (hs?.length ? hs.map(shift) : hs))
-      setGridCells((cells) => (cells?.length ? cells.map(shift) : cells))
-    },
-    [anchor.center, ring, pushHistory],
-  )
+  const { handleAreaMove, nudgeArea, rotateArea, turnArea } = useAreaTransform({
+    ring,
+    holes,
+    gridCells,
+    importParts,
+    anchor,
+    setRing,
+    setHoles,
+    setGridCells,
+    setImportParts,
+    setAnchor,
+    pushHistory,
+    editHistoryRef,
+  })
+  const sideAlign = useSideAlign({
+    ring,
+    selectedVertex: zones.selectedVertex,
+    selectVertex: zones.selectVertex,
+    angle: params?.angle,
+    setParams,
+    pushHistory,
+    editHistoryRef,
+  })
 
   /* ------------------------ Importação de áreas ----------------------- */
   const applyImportedRing = useCallback(
     (rawRing, rawHoles = [], parts = null) => {
       pushHistory()
       dropCalibration()
+      cancelZoneImport()
       const clean = simplifyRingIfNeeded(rawRing)
       setMode('idle')
       setDraftVertices([])
@@ -554,7 +567,7 @@ export function useAreaGeometry({
       setImportError(null)
       setFitKey((k) => k + 1)
     },
-    [pushHistory, setMode, setDraftVertices, dropCalibration],
+    [pushHistory, setMode, setDraftVertices, dropCalibration, cancelZoneImport],
   )
 
   /** Todas as partes do ficheiro importado como células (a maior é o contorno). */
@@ -606,7 +619,8 @@ export function useAreaGeometry({
   }, [])
 
   const applyProjectGeometry = useCallback(
-    (n) =>
+    (n) => {
+      cancelZoneImport()
       openProjectGeometry({
         n,
         setMode,
@@ -624,8 +638,9 @@ export function useAreaGeometry({
         setGridCells,
         setAreaOrigin,
         setTileSel,
-      }),
-    [setMode, setDraftVertices],
+      })
+    },
+    [setMode, setDraftVertices, cancelZoneImport],
   )
 
   /**
@@ -738,6 +753,10 @@ export function useAreaGeometry({
     // os vértices do contorno: não com a área feita de células
     verticesEditable: !gridCells && split.mode !== 'tiles' && split.mode !== 'battery',
     handleAreaMove,
+    nudgeArea,
+    rotateArea,
+    turnArea,
+    sideAlign,
     importState,
     importError,
     setImportError,

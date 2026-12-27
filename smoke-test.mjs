@@ -26,10 +26,10 @@ import {
   routeLengthM,
   routeStats,
   tilePolygonWithSquares,
-  translateRing,
   turnCostS,
   validateRing,
 } from './src/utils/geo.js'
+import { areaPivot, moveShape, mover } from './src/mission/areaTransform.js'
 import {
   MAX_RTH_HEIGHT_M,
   TURN_MODES,
@@ -1879,24 +1879,31 @@ check('espaçamento minúsculo → erro controlado', planTiny?.error === 'too-ma
 
 /* 9-ter. Mover a area inteira (anel, buracos e celulas) */
 {
-  const moved = translateRing(rectNS, 0.001, -0.002)
+  const pivot = areaPivot(rectNS)
+  const to = [pivot[0] + 0.001, pivot[1] - 0.002]
+  const moved = moveShape({ ring: rectNS }, mover({ pivot, to })).ring
   check('mover: mesmo numero de vertices', moved.length === rectNS.length)
   check(
     'mover: todos os vertices deslocados do mesmo valor',
     moved.every(
       (p, i) =>
-        Math.abs(p[0] - rectNS[i][0] - 0.001) < 1e-12 &&
-        Math.abs(p[1] - rectNS[i][1] + 0.002) < 1e-12,
+        Math.abs(p[0] - rectNS[i][0] - 0.001) < 1e-6 &&
+        Math.abs(p[1] - rectNS[i][1] + 0.002) < 1e-6,
     ),
   )
   const d0 = turf.distance(rectNS[0], rectNS[1], { units: 'meters' })
   const d1 = turf.distance(moved[0], moved[1], { units: 'meters' })
-  check('mover: a forma nao muda', Math.abs(d0 - d1) < 0.5, `${d0.toFixed(1)} vs ${d1.toFixed(1)}`)
+  check(
+    'mover: a forma nao muda',
+    Math.abs(d0 - d1) < 0.001,
+    `${d0.toFixed(3)} vs ${d1.toFixed(3)}`,
+  )
   check(
     'mover: deslocamento nulo devolve o mesmo anel',
-    translateRing(rectNS, 0, 0).every((p, i) => p[0] === rectNS[i][0] && p[1] === rectNS[i][1]),
+    rectNS
+      .map(mover({ pivot }))
+      .every((p, i) => Math.hypot(p[0] - rectNS[i][0], p[1] - rectNS[i][1]) < 1e-11),
   )
-  check('mover: entrada invalida passa intacta', translateRing(null, 1, 1) === null)
   // o mosaico acompanha o anel, pelo que os indices das celulas continuam a valer
   const tilesA = tilePolygonWithSquares(rectNS, 150, 0)
   const tilesB = tilePolygonWithSquares(moved, 150, 0)

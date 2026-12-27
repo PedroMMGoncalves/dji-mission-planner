@@ -1,4 +1,4 @@
-// Mapa: a área (rascunho, contorno, zonas, vértices, células e a pega que a move).
+// Mapa: a área (rascunho, contorno, zonas, vértices e células).
 import L from 'leaflet'
 import { drawVertices } from './drawVertices.js'
 import { BACK, MAP_CLICK_MODES, ZONE_DRAFT_COLOR, toLatLng } from './leaflet.js'
@@ -236,44 +236,4 @@ export function drawArea({
       ...back,
     }).addTo(g)
   })
-}
-
-/**
- * A pega que move a área inteira; devolve a limpeza.
- * @param {{
- *   mapRef: any,
- *   areaMovable: boolean,
- *   anchorCenter: any,
- *   ring: any,
- *   moveHint: string,
- *   stateRef: any,
- * }} o
- */
-export function addAreaHandle({ mapRef, areaMovable, anchorCenter, ring, moveHint, stateRef }) {
-  const map = mapRef.current
-  if (!map) return
-  // só no modo de área: nos outros modos a pega ficaria no meio do mapa a
-  // apanhar os cliques que marcam o corredor, a fachada ou a órbita
-  if (!areaMovable) return
-  const at = anchorCenter
-    ? toLatLng(anchorCenter)
-    : ring && ring.length >= 3
-      ? L.latLngBounds(ring.map(toLatLng)).getCenter()
-      : null
-  if (!at) return
-  const icon = L.divIcon({ className: 'anchor-handle', iconSize: [16, 16] })
-  const marker = L.marker(at, { icon, draggable: true, zIndexOffset: 400 }).addTo(map)
-  marker.bindTooltip(moveHint, { direction: 'top', offset: [0, -10] })
-  // a pega fica no centro da área: num modo de marcar (base, ponto de
-  // inspecção, POI) o clique nela é um clique no mapa nesse ponto
-  marker.on('click', (e) => {
-    const s = stateRef.current
-    if (MAP_CLICK_MODES.has(s.mode)) s.onMapClick([e.latlng.lng, e.latlng.lat])
-  })
-  const origin = L.latLng(at)
-  marker.on('dragend', () => {
-    const p = marker.getLatLng()
-    stateRef.current.onAreaMove([p.lng - origin.lng, p.lat - origin.lat])
-  })
-  return () => marker.remove()
 }

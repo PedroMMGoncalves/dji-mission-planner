@@ -36,6 +36,7 @@ import { MODE_CONFIGS, captureTemplate } from '../../src/mission/missionTemplate
 import { followErrorText, planErrorText } from '../../src/mission/planError.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { ZONE_SHAPES, madeNote, makeZones, zoneLeftOut } from '../../src/mission/zones.js'
+import { importNote } from '../../src/mission/zoneImport.js'
 import { PREFLIGHT_COLUMNS, PREFLIGHT_TABLES } from '../../src/mission/preflightGroups.js'
 import {
   FINISH_ACTIONS,
@@ -46,6 +47,7 @@ import {
 import { errorText } from '../../src/utils/appError.js'
 import { applyCircularTerrain, generateCircularPlan } from '../../src/utils/circular.js'
 import { composeCellPlans } from '../../src/utils/geo.js'
+import { parseAreaFile } from '../../src/utils/importArea.js'
 import { pickLine } from '../../src/utils/importLine.js'
 import { terrainFollowLines } from '../../src/utils/terrain.js'
 import { itemUses, keyUses, literalsOf, propTexts, thrownTexts } from '../lib/i18n-uso.mjs'
@@ -163,6 +165,9 @@ const FAMILIES = {
     ...ZONE_SHAPES.map((s) => `few-${s}`),
     ...['made-survey', 'made-nofly', 'clipped', 'inset', 'as-drawn'],
     ...['left-out', 'min-vertices', 'bad-area'],
+    // depois de importar (mission/zoneImport.js)
+    ...['imported-survey', 'imported-nofly', 'import-none', 'import-ignored'],
+    ...['clipped', 'filled', 'outside', 'overlap', 'covers', 'bad'].map((k) => `import-${k}`),
   ],
   // o que impede um ponto escrito, em coordenadas ou pelo lado
   'coord.err.*': [...propTexts(read('mission/coordinates.js'), 'error'), 'same', 'far'],
@@ -213,6 +218,18 @@ const PINNED = {
   'cp.zones.note.made-nofly': 'zones',
   'cp.zones.note.overlap': 'n',
   'cp.zones.note.left-out': 'n',
+  // importNote (mission/zoneImport.js)
+  'cp.zones.note.imported-survey': 'zones',
+  'cp.zones.note.imported-nofly': 'zones',
+  'cp.zones.note.import-clipped': 'n',
+  'cp.zones.note.import-filled': 'n',
+  'cp.zones.note.import-outside': 'n',
+  'cp.zones.note.import-overlap': 'n',
+  'cp.zones.note.import-covers': 'n',
+  'cp.zones.note.import-bad': 'n',
+  'cp.zones.note.import-ignored': 'lines points',
+  // o erro de parseAreaFile, com outro texto (useZoneImport.js)
+  'err.import.zones-no-polygon': 'n points what',
   // planError.js
   'cp.area.planError.cell-uncovered': 'cells',
   'ci.err.too-many-circles': 'max n',
@@ -618,6 +635,34 @@ const FORNECEDORES = {
       return notaDaZona(t, { code: 'left-out', vars: { n } })
     }),
   ],
+  ...Object.fromEntries(
+    [
+      ['imported-survey', 'zones', false],
+      ['imported-nofly', 'zones', true],
+      ...['clipped', 'filled', 'outside', 'overlap', 'covers', 'bad'].map((k) => [`import-${k}`]),
+      ['import-ignored'],
+    ].map(([code, , noFly = false]) => [
+      `cp.zones.note.${code}`,
+      [
+        porT((t) => {
+          const res = { rings: [quadradinho(100)] }
+          for (const k of ['clipped', 'filled', 'outside', 'overlap', 'covers', 'bad']) res[k] = 1
+          const { items } = importNote(res, { noFly, before: 0, lines: 1, points: 2 })
+          return notaDaZona(
+            t,
+            items.find((i) => i.code === code),
+          )
+        }),
+      ],
+    ]),
+  ),
+  'err.import.zones-no-polygon': [
+    async (lang) => {
+      const file = new File(['{"type":"Point","coordinates":[1,1]}'], 'z.geojson')
+      const { params } = await parseAreaFile(file).catch((e) => e)
+      return porT((t) => errorText({ code: 'import.zones-no-polygon', params }, t))(lang)
+    },
+  ],
   'cp.area.planError.cell-uncovered': [
     porT((t) => planErrorText('area', composeCellPlans(QUADRADO, [null, null]), t)),
     'max n',
@@ -696,8 +741,8 @@ describe('quem preenche os textos de PINNED passa as variaveis que eles pedem', 
   })
 
   for (const [key, [fornece, amais = '']] of Object.entries(FORNECEDORES))
-    test.each(['pt', 'en'])(`${key} (%s)`, (lang) => {
-      const r = fornece(lang)
+    test.each(['pt', 'en'])(`${key} (%s)`, async (lang) => {
+      const r = await fornece(lang)
       // o texto que se queria (e nao outro do mesmo sitio)
       if (r.key) expect(r.key).toBe(key)
       if (r.note) expect(key).toMatch(new RegExp(`^guide\\.\\w+\\.(${r.note}|blockers)$`))
