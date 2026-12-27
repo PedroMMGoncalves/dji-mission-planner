@@ -7,7 +7,7 @@
  */
 import { AIRCRAFT, PAYLOADS, lidarAcquisition } from '../../src/data/drones.js'
 import { buildAreaExport } from '../../src/mission/areaExport.js'
-import { computeZones, layoutBlocks } from '../../src/mission/baseLayout.js'
+import { computeZones, layoutBlocks, withFlownSight } from '../../src/mission/baseLayout.js'
 import { defaultAircraftEquipment } from '../../src/mission/equipment.js'
 import {
   MAG_TURN_DAMPING_M,
@@ -19,6 +19,7 @@ import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { pointCloudTurnM } from '../../src/mission/pointCloud.js'
 import { preflightArea } from '../../src/mission/preflight.js'
 import { normalizeProject } from '../../src/mission/project.js'
+import { flownRoutes } from '../../src/mission/reliefTimes.js'
 import { blockExportParams } from '../../src/utils/exporters.js'
 import { CUSTOM_DECLARED, wpmlOf } from '../../tests/lib/wpml-matriz.mjs'
 import { OPCOES_AREA, eLidar } from './combinacoes.mjs'
@@ -155,14 +156,18 @@ export function contextoDaArea(c, r) {
     maxReliefM: DESNIVEL_ZONA_M,
   })
   const disposicao = blocos
-    ? layoutBlocks({
-        blocks: blocos,
-        bases,
-        zones,
-        vlosM: c.vlos,
-        speed: r.speed,
-        elevationAt: elevacao,
-      })
+    ? withFlownSight(
+        layoutBlocks({
+          blocks: blocos,
+          bases,
+          zones,
+          vlosM: c.vlos,
+          speed: r.speed,
+          elevationAt: elevacao,
+        }),
+        flownRoutes(blocos, relevo),
+        c.vlos,
+      )
     : null
   const { overheadS, lineChangeS } = timeModelFor(r.params, r.sensor.type)
   const lista = blocos ?? [

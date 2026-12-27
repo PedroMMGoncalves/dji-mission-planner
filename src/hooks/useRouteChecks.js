@@ -6,16 +6,10 @@
  * preflight (usePreflight) bloqueia com elas.
  */
 import { useMemo } from 'react'
-import { routeClearance, terrainHolesAlong } from '../mission/clearance.js'
+import { checkStepM, routeClearance, terrainHolesAlong } from '../mission/clearance.js'
 import { rthByFlight, transitLegs, worstReturn, worstTransit } from '../mission/transitLegs.js'
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M, defaultRthHeightM } from '../utils/exporters.js'
-import {
-  GLOBAL_TERRAIN_RESOLUTION_M,
-  TERRAIN_MIN_STEP_M,
-  CHECK_STEP_M,
-  CHECK_MAX_SAMPLES,
-  RETURN_MIN_STEP_M,
-} from '../mission/limits/terrain.js'
+import { CHECK_MAX_SAMPLES, RETURN_MIN_STEP_M } from '../mission/limits/terrain.js'
 
 /** A rota de cada voo (view3d.breaks), com o seu rótulo; sem divisão, uma só. */
 function flightRoutes(view3d, blocks, baseLayout) {
@@ -49,17 +43,8 @@ export function useRouteChecks({
   const { view3d } = routeView
   // Pior folga ao solo da rota que sairia no KMZ, sobre o relevo carregado.
   // E daqui que o preflight bloqueia uma rota que entra no terreno.
-  // a amostragem à resolução do relevo (≤ 10 m), não aos 40 m do perfil, que
-  // a folga validava contra si próprio (M2-T2); os buracos com o mesmo passo,
-  // ou os de menos de 40 m passavam entre duas amostras (#139)
-  const res = terrain.data?.resolutionM
-  const stepM = Math.min(
-    CHECK_STEP_M,
-    Math.max(
-      TERRAIN_MIN_STEP_M,
-      (Number.isFinite(res) && res > 0 ? res : GLOBAL_TERRAIN_RESOLUTION_M) / 2,
-    ),
-  )
+  // a amostragem à resolução do relevo; os buracos com o mesmo passo
+  const stepM = checkStepM(terrain.data?.resolutionM)
   const clearance = useMemo(() => {
     const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
     if (!elevationAt || !view3d?.waypoints?.length || !Number.isFinite(view3d.refElev)) return null

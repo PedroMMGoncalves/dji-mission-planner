@@ -739,7 +739,11 @@ inteiro do pior ponto da zona.
   dividir.
 
 Fora do critério ficam a grelha da âncora (as células são as do operador; o
-cartão avisa das que não cabem) e os desvios às zonas a não sobrevoar.
+cartão avisa das que não cabem) e, no corte, os desvios às zonas a não
+sobrevoar. Os avisos contam-nos: o alcance mede-se na rota que se exporta
+(`flownRoutes`, `src/mission/reliefTimes.js`), com e sem bases (`withFlownSight`,
+#264), e um voo que só no contorno passa do alcance avisa. As bases
+atribuem-se pela rota em planta.
 
 Blocos rectangulares por bateria (`src/mission/batteryBlocks.js`, #174). Os
 quadrados iguais sobram a meio, porque a área quase nunca é múltipla do
@@ -2706,8 +2710,13 @@ de cada voo nem a sobreposição. Verificações novas:
 - `mag-cal-far`: ponto de calibração a mais de 500 m da área (aviso) ou
   além do alcance visual (bloqueio). O ponto larga-se ao limpar, desenhar
   ou importar uma área.
-- `mag-cal-alone`: a figura de calibração não cabe num voo com nenhuma linha
-  (em «Linhas», com as do primeiro voo) e faz um voo só seu. Aviso.
+- `mag-cal-alone`: a figura de calibração não cabe, no alcance ou na bateria, com
+  as linhas do seu voo e faz um voo só seu. Aviso.
+- `mag-cal-file-point`, `mag-cal-file-terrain`, `mag-cal-file-nofly` e
+  `mag-cal-file-collision`: em «Bateria» e «Quadrícula», o que impede o ficheiro
+  avulso da figura de sair (§14.1, #261). `mag-cal-file-near` e `mag-cal-file-low`:
+  sai, mas a menos da distância pedida de uma zona, ou com menos de 15 m de folga.
+  Avisos, porque a missão não leva a figura.
 - `mag-cal-stand`: no voo só com a figura, a aeronave descola do ponto de
   calibração e o piloto fica lá, com ou sem bases (#229). Nota.
 - `mag-cal-no-terrain`: o ponto de onde esse voo descola não tem relevo, e as
@@ -3018,7 +3027,10 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   voo com o seguimento de terreno (as subidas e o contorno das zonas). Se algum
   passar do tempo útil, corta-se de novo com menos tempo, o que faltou ao pior
   mais 1 s, até seis vezes (`cutForRelief`, `src/mission/blocks.js`). Um voo com
-  uma só linha do levantamento não encurta, e o preflight avisa. Os «Blocos» de uma
+  uma só linha do levantamento não encurta, e o preflight avisa. O da figura de
+  calibração ainda encurta (#264): se leva uma linha ou nenhuma e passa do tempo
+  útil, corta-se outra vez com a figura num voo só seu, e fica esse corte se os voos,
+  somados, passarem menos. Os «Blocos» de uma
   câmara ou de um LiDAR, que só um ficheiro de projecto traz, cortam-se da mesma
   maneira (#240).
 - *Voos.* Em cada faixa, a divisão por tempo útil corre sobre o plano da
@@ -3104,7 +3116,19 @@ também quando no plano a figura vai no voo das linhas: com esse ficheiro o pilo
 descola do ponto e fica lá. Exemplo: base a 150 m de cota e ponto a 180 m. Um vértice
 da figura a 60 m acima do chão do ponto sai a 60 m; com a cota da base saía a 90 m, e
 descolando do ponto voava 30 m alto demais. Com o ponto a 120 m saía a 30 m, 30 m
-baixo demais. Sem relevo no ponto o ficheiro não sai, e a aplicação diz porquê.
+baixo demais.
+
+Antes de sair, esse ficheiro verifica-se inteiro (`calibrationFile`,
+`src/mission/calibrationFile.js`, #261). Não sai, e a aplicação diz porquê, sem
+relevo no ponto, sem relevo em alguma amostra da rota da figura, se ela, as suas
+curvas ou a ida desde o ponto entrarem numa zona a não sobrevoar, ou se a figura
+entrar no chão. Só se via o ponto: onde o relevo acaba, o seguimento de terreno fica
+na última cota válida, e numa encosta de 30 % com o relevo cortado 70 m para lá da
+área, uma figura pedida a 30 m passava a 9 m do chão com lados de 150 m, e 36 m
+abaixo dele com 300 m. Em «Linhas» e «Blocos» a figura está na rota, e as verificações
+da missão já a vêem; em «Bateria» e «Quadrícula» o preflight mostra as do ficheiro
+(`mag-cal-file-*` e `mag-cal-vlos`). A caixa do relevo a carregar inclui a figura em
+todas as divisões.
 
 Com seguimento de terreno os pontos da figura sobem a diferença entre a altura de
 calibração e a do levantamento, e a descida reparte-se por toda a ligação até à

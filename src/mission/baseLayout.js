@@ -35,10 +35,12 @@ import {
   DEFAULT_ZONE_RADIUS_M,
   assignBlocksToBases,
   blockWorstTransitM,
+  blockWorstVlosM,
   computeTakeoffZone,
   proposeBases,
 } from './takeoffZones.js'
 import { MIN_SIDE_M, SIDE_STEP_M } from './limits/division.js'
+import { ZONE_EPS_M } from './limits/sight.js'
 
 /**
  * Factor do trânsito de dimensionamento do quadrado: com a base num canto
@@ -414,6 +416,33 @@ export function layoutBlocks({
     flightOrder.push(id)
   }
   return { byBlock, bases: summaries, order: flightOrder, hasBases: order.length > 0 }
+}
+
+/**
+ * A disposição com o alcance visual medido também na rota que se exporta
+ * (flownRoutes): o contorno de uma zona a não sobrevoar afasta o voo da sua base, e a
+ * disposição faz-se antes de haver alturas (#264). A base de cada voo não muda.
+ * @template {ReturnType<typeof layoutBlocks>} T
+ * @param {T} layout
+ * @param {Array<{id: number, waypoints: number[][]}>|null|undefined} flights
+ * @param {number} vlosM
+ * @returns {T} a mesma, se nenhum voo sai do que já se tinha medido
+ */
+export function withFlownSight(layout, flights, vlosM) {
+  if (!layout?.hasBases || !flights) return layout
+  const zones = new Map(layout.bases.map((b) => [b.id, { point: b.point, radiusM: b.radiusM }]))
+  /** @type {Record<string, BlockBaseInfo>} */
+  const wider = {}
+  for (const { id, waypoints } of flights) {
+    const info = layout.byBlock[id]
+    const zone = zones.get(info?.baseId)
+    if (!zone) continue
+    const worstVlosM = blockWorstVlosM(zone, waypoints)
+    if (worstVlosM > info.worstVlosM + ZONE_EPS_M)
+      wider[id] = { ...info, worstVlosM, withinVlos: worstVlosM <= vlosM + ZONE_EPS_M }
+  }
+  if (!Object.keys(wider).length) return layout
+  return { ...layout, byBlock: { ...layout.byBlock, ...wider } }
 }
 
 /**

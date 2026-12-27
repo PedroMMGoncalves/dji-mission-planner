@@ -35,6 +35,7 @@ export function useActiveRoute({
   const { terrain } = terrainState
   const { corridorRoute: corridorPlan, corridorReference } = corridorOnTerrain
   const { planOk, terrainResult, reference, blockRefs, blocks, baseLayout, photoPoints } = area
+  const { calibration } = area
   const { circularPlan, circularReference } = circular
 
   // E1.4: a vista 3D cobre o modo activo — grelha (com terrain follow),
@@ -203,9 +204,12 @@ export function useActiveRoute({
   // tem de cobrir. É o único ciclo entre o relevo e a rota; arredondada a
   // ~10 m, não muda com as alturas do terreno e o ciclo pára.
   const view3dBoxKey = useMemo(() => {
-    const b = bboxOfPoints(view3d?.waypoints)
+    // com a figura de calibração, que em células não está na rota e tem o seu
+    // ficheiro (#261)
+    const figure = missionMode === 'area' ? (calibration?.legs.flat() ?? []) : []
+    const b = view3d ? bboxOfPoints([...view3d.waypoints, ...figure]) : null
     return b ? b.map((v) => v.toFixed(4)).join(',') : ''
-  }, [view3d])
+  }, [view3d, missionMode, calibration])
   useEffect(() => {
     const box = view3dBoxKey ? view3dBoxKey.split(',').map(Number) : null
     setRouteBox((r) =>

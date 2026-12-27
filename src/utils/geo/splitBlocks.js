@@ -128,6 +128,9 @@ export function splitIntoBlocks(plan, options) {
     // o voo com estas linhas cabe no alcance visual? (stripBlocks). O corte por
     // tempo passa a ser também um corte por tamanho; só com o modelo medido
     inSight = null,
+    // a figura de calibração faz um voo só seu, caiba ou não com as linhas
+    // (planBlocks: com o relevo, o voo dela passava do tempo útil, #264)
+    figureAlone = false,
   } = options
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
   const repeats = !plan.perLine
@@ -302,11 +305,22 @@ export function splitIntoBlocks(plan, options) {
   }
   // a figura de calibração longe das linhas faz um voo só seu. As linhas nos
   // dois sentidos vão com as normais, que são as três primeiras: ou cabem
-  // todas com a figura, ou ficam todas no voo a seguir
+  // todas com a figura, ou ficam todas no voo a seguir. Pela bateria basta que
+  // caibam com as duas primeiras, que já dão um par no mesmo voo (#264); se nem
+  // sem a figura cabem, só se separa quando ela e as contrárias já passam sozinhas
   const figure = plan.calFigure ?? calSet.size
   const figureSet = new Set(plan.lines.slice(0, figure))
+  const nCal = calSet.size
+  const fitsTime = (from, to) => {
+    const lines = plan.lines.slice(from, to)
+    return room(lines, transitFor(lines[0][0]), true) != null
+  }
+  const pairsLost = () =>
+    !fitsTime(0, nCal + 2) && (fitsTime(figure, nCal + 2) || !fitsTime(0, nCal))
   const alone =
-    exact && figure > 0 && figure < calSet.size && tooWide(plan.lines.slice(0, calSet.size + 3))
+    exact &&
+    figure > 0 &&
+    (figureAlone || (figure < nCal && (tooWide(plan.lines.slice(0, nCal + 3)) || pairsLost())))
   plan.lines.forEach((seg, li) => {
     if (ownTies && li >= tieFrom) return
     const lenM = turf.distance(seg[0], seg[1], { units: 'meters' })

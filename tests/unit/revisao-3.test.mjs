@@ -243,7 +243,10 @@ describe('#155: figura de calibração', () => {
     expect(xml.match(/coordinateTurn/g)).toHaveLength(14)
     expect(kmz.durationS).toBeGreaterThan(90)
     expect(buildCalibrationExport(args, { ...o, calibration: null })).toBeNull()
-    expect(buildCalibrationExport(args, { ...o, terrain: { elevationAt: () => null } })).toBeNull()
+    // sem relevo no ponto recusa-se, com o motivo (#261)
+    expect(() =>
+      buildCalibrationExport(args, { ...o, terrain: { ...ground(), elevationAt: () => null } }),
+    ).toThrow('calibration-no-terrain')
   })
   it('uma tolerância para cada linha: a soma das duas cabe no limite dos cruzamentos', () => {
     for (let h = 10; h <= 200; h += 5) {

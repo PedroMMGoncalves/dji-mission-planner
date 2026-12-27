@@ -28,42 +28,60 @@ import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
  * subidas e o contorno das zonas, corta-se outra vez com menos tempo, o que
  * faltou ao pior. Um voo com uma só linha do levantamento não encurta, e não
  * conta. Se nenhum corte servir, fica o que menos passa, e o preflight avisa.
- * @param {(batteryMin: number) => any[]|null} cutWith
+ *
+ * O voo da figura de calibração com uma só linha sua ainda encurta: a linha passa ao
+ * voo seguinte, e a figura fica sozinha (#264). Só se faz quando os voos, todos
+ * juntos, passam menos do tempo útil assim.
+ * @param {(batteryMin: number, figureAlone: boolean) => any[]|null} cutWith
  * @param {((blocks: any[]) => any[]|null)|null} reliefTimes
  * @param {{batteryMin?: number, reservePct?: number, speed?: number, calLines: number,
  *   bases: Array<{point: number[], radiusM: number}>}} o
  */
 function cutForRelief(cutWith, reliefTimes, o) {
   const { batteryMin, reservePct = 0, speed, calLines, bases } = o
-  const first = cutWith(batteryMin)
+  const first = cutWith(batteryMin, false)
   if (!first || !reliefTimes || !(batteryMin > 0) || !(speed > 0)) return first
   const share = 1 - reservePct / 100
   const usableS = batteryMin * 60 * share
-  /** Quanto passa o pior voo que ainda se pode encurtar (s). */
-  const overS = (cut) => {
-    const timed = reliefTimes(cut)
-    if (!timed) return 0
-    return Math.max(
-      ...timed.map((b, i) => {
-        const survey = (b.controlFrom ?? b.lines.length) - (i === 0 ? calLines : 0)
-        if (survey <= 1) return -Infinity
-        // a deslocação do pior ponto da zona, como o corte a conta
-        const zoneS = (2 * (flightBase(b.lines, bases)?.radiusM ?? 0)) / speed
-        return b.timeS + (b.selfTransitS ?? 0) + zoneS + (b.overheadS ?? 0) - usableS
-      }),
-    )
+  /** Quanto passa cada voo do tempo útil (s), e as linhas do levantamento que leva. */
+  const flightsOver = (cut) =>
+    (reliefTimes(cut) ?? []).map((b, i) => {
+      // a deslocação do pior ponto da zona, como o corte a conta; a figura sozinha
+      // descola do seu ponto
+      const zoneS = b.calibrationOnly ? 0 : (2 * (flightBase(b.lines, bases)?.radiusM ?? 0)) / speed
+      return {
+        survey: (b.controlFrom ?? b.lines.length) - (i === 0 ? calLines : 0),
+        overS: b.timeS + (b.selfTransitS ?? 0) + zoneS + (b.overheadS ?? 0) - usableS,
+      }
+    })
+  /** O corte em que passa menos o pior voo que ainda se pode encurtar. */
+  const shortened = (start, figureAlone) => {
+    const tried = (cut) => {
+      const flights = flightsOver(cut)
+      const worst = Math.max(...flights.map((f) => (f.survey <= 1 ? -Infinity : f.overS)))
+      return { cut, flights, over: flights.length ? worst : 0 }
+    }
+    let now = tried(start)
+    let best = now
+    let lessS = 0
+    for (let i = 0; i < RELIEF_CUTS && best.over > 0; i++) {
+      lessS += Math.max(0, now.over) + RELIEF_MARGIN_S
+      const cut = cutWith(batteryMin - lessS / 60 / share, figureAlone)
+      if (!cut) break
+      now = tried(cut)
+      if (now.over < best.over) best = now
+    }
+    return best
   }
-  let best = { cut: first, over: overS(first) }
-  let lessS = 0
-  let over = best.over
-  for (let i = 0; i < RELIEF_CUTS && best.over > 0; i++) {
-    lessS += Math.max(0, over) + RELIEF_MARGIN_S
-    const cut = cutWith(batteryMin - lessS / 60 / share)
-    if (!cut) break
-    over = overS(cut)
-    if (over < best.over) best = { cut, over }
-  }
-  return best.cut
+  const best = shortened(first, false)
+  const head = best.flights[0]
+  const figure = best.cut[0].calibration && !best.cut[0].calibrationOnly
+  if (!figure || !head || head.survey > 1 || !(head.overS > 0)) return best.cut
+  const start = cutWith(batteryMin, true)
+  if (!start?.[0].calibrationOnly) return best.cut
+  const apart = shortened(start, true)
+  const total = ({ flights }) => flights.reduce((s, f) => s + Math.max(0, f.overS), 0)
+  return total(apart) < total(best) ? apart.cut : best.cut
 }
 
 /**
@@ -156,8 +174,9 @@ export function planBlocks(
   // 'blocks' (magnetómetro, #134): o plano já vem cortado em faixas
   // (cutIntoStrips), e os voos cortam-se pelo tempo útil dentro de cada uma
   if (split.mode === 'blocks' && !plan.perLine) {
-    const cutWith = (minutes) =>
+    const cutWith = (minutes, figureAlone) =>
       stripBlocks(plan, {
+        figureAlone,
         lineChangeS,
         overheadS,
         batteryMin: minutes,
@@ -198,9 +217,10 @@ export function planBlocks(
   // reparte as linhas (#173); o magnetómetro tem o seu
   const cutWhole = (p) =>
     cutForRelief(
-      (minutes) =>
+      (minutes, figureAlone) =>
         splitIntoBlocks(p, {
           ...common,
+          figureAlone,
           batteryMin: minutes,
           mode: lines ? 'battery' : 'area',
           lineChangeS,

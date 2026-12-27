@@ -11,12 +11,10 @@ import {
   triggerMaxLinkM,
   triggerRangesForLines,
 } from '../utils/geo.js'
-import { calibrationGround } from './calibrationFlight.js'
-import { flightVia } from './flightDetour.js'
+import { MissionExportError } from '../utils/exporters.js'
+import { calibrationFile } from './calibrationFile.js'
 import { areaExportName, flightFiles } from './flightFiles.js'
-import { calibrationPlan } from './magnetometer.js'
 import { safetyParams } from './safety.js'
-import { planTerrainFollow } from './terrainFollow.js'
 
 /** Copia `pw` com o gimbal a −90° no waypoint `at` (fundindo a entrada existente). */
 export function withNadirPitch(pw, at) {
@@ -84,26 +82,29 @@ export function exportSignature(args) {
 }
 
 /**
- * O KMZ da figura de calibração sozinha (calibrationPlan), com os mesmos
+ * O KMZ da figura de calibração sozinha (calibrationFile), com os mesmos
  * parâmetros da missão. As alturas contam sempre do chão do ponto de calibração,
  * como no voo só de calibração do plano (calibrationGround, #229), também quando no
  * plano a figura partilha o voo com as linhas: o piloto descola do ponto e fica lá.
- * Null sem figura, sem relevo ou sem cota no ponto.
+ * Null sem figura ou sem relevo; lança MissionExportError se alguma parte da figura
+ * não tem relevo, se atravessa uma zona a não sobrevoar ou se entra no chão (#261).
  * @param {any} args os de buildAreaExport
- * @param {{calibration: any, terrain: any, name: string, tf: any}} o `tf`: as opções
- *   de planTerrainFollow (terrainFollowOptions); a cota de referência não se escolhe
+ * @param {{calibration: any, terrain: any, name: string, tf: any,
+ *   noFly?: {zones: any[], marginM: number}|null}} o `tf`: as opções de
+ *   planTerrainFollow (terrainFollowOptions); a cota de referência não se escolhe
  */
-export function buildCalibrationExport(args, { calibration, terrain, name, tf }) {
-  if (!calibration || !terrain) return null
-  const { speed, lineChangeS } = args
-  const plan = calibrationPlan(calibration, { speed, lineChangeS })
-  const terrainResult = planTerrainFollow(terrain, plan, {
-    ...tf,
-    linkVia: flightVia(tf.linkVia, plan.lines),
-    refElev: calibrationGround(plan, terrain.elevationAt),
-    blocks: null,
+export function buildCalibrationExport(args, { name, ...figure }) {
+  const { speed, lineChangeS, coordinatedTurnM, coordinatedCornerM } = args
+  const file = calibrationFile({
+    ...figure,
+    speed,
+    lineChangeS,
+    coordinatedTurnM,
+    coordinatedCornerM,
   })
-  if (terrainResult.error) return null
+  if (!file) return null
+  if (file.error) throw new MissionExportError(file.error)
+  const { plan, terrainResult } = file
   const { params } = buildAreaExport({ ...args, plan, terrainResult, blocks: null, layout: null })
   return { ...params, name }
 }

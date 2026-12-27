@@ -14,9 +14,28 @@ import {
   ROUTE_MAX_SAMPLES,
   CHECK_STEP_M,
   CHECK_MAX_SAMPLES,
+  GLOBAL_TERRAIN_RESOLUTION_M,
+  TERRAIN_MIN_STEP_M,
   RETURN_STEP_M,
   RETURN_RAYS_PER_FLIGHT,
 } from './limits/terrain.js'
+
+/**
+ * O passo (m) com que se verifica a rota que se exporta: metade da resolução do
+ * relevo, até CHECK_STEP_M; aos 40 m do perfil a folga validava-se contra si própria
+ * (M2-T2), e os buracos de menos de 40 m passavam entre duas amostras (#139).
+ * @param {number|null|undefined} resolutionM
+ */
+export const checkStepM = (resolutionM) =>
+  Math.min(
+    CHECK_STEP_M,
+    Math.max(
+      TERRAIN_MIN_STEP_M,
+      (Number.isFinite(resolutionM) && resolutionM > 0
+        ? resolutionM
+        : GLOBAL_TERRAIN_RESOLUTION_M) / 2,
+    ),
+  )
 
 /**
  * Percorre a rota a passos de `stepM` (limitado a `maxSamples` no total) e

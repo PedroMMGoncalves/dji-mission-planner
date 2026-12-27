@@ -193,6 +193,18 @@ const BASE_DICT = {
     pt: 'O ponto de calibração está fora do relevo carregado, e é do chão dele que contam as alturas do ficheiro. Mude o ponto ou carregue relevo que o cubra.',
     en: 'The calibration point is outside the loaded elevation data, and the heights in the file count from the ground there. Move the point or load terrain that covers it.',
   },
+  'export.err.calibration-figure-no-terrain': {
+    pt: 'Falta relevo debaixo de parte da figura de calibração: ali não se sabe a que altura do chão se voa. Mude o ponto, reduza o lado dos quadrados ou carregue relevo que cubra a figura.',
+    en: 'Part of the calibration figure has no elevation data under it, so the height above ground there is unknown. Move the point, reduce the side of the squares or load terrain that covers the figure.',
+  },
+  'export.err.calibration-nofly': {
+    pt: 'A figura de calibração atravessa uma zona a não sobrevoar. Mude o ponto ou reduza o lado dos quadrados.',
+    en: 'The calibration figure crosses a no-overflight zone. Move the point or reduce the side of the squares.',
+  },
+  'export.err.calibration-collision': {
+    pt: 'A figura de calibração entra no relevo. Mude o ponto ou suba a altura de calibração.',
+    en: 'The calibration figure enters the terrain. Move the point or raise the calibration height.',
+  },
   'app.view3d': { pt: 'Vista 3D', en: '3D View' },
   'app.view3dReady': {
     pt: 'Ver as linhas de voo em 3D sobre o relevo',
