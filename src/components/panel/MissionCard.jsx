@@ -10,6 +10,7 @@ import {
 } from '../../data/drones.js'
 import { notesSince } from '../../data/versionNotes.js'
 import { versionBefore } from '../../mission/project.js'
+import { followsEquipment } from '../../mission/projectMigration.js'
 import { errorText } from '../../utils/appError.js'
 import { droneForAircraft, payloadPositionOptions } from '../AircraftPicker.jsx'
 import { SelectChevron, selectInput } from '../Cards.jsx'
@@ -212,7 +213,11 @@ export default function MissionCard({
             {corrected.map(({ field, from, to }) => (
               <li key={field}>
                 <span className="font-mono">{field}</span>: {shown(from)} →{' '}
-                {to === null ? t('cards.correctedEquipment') : shown(to)}
+                {to !== null
+                  ? shown(to)
+                  : followsEquipment(field)
+                    ? t('cards.correctedEquipment')
+                    : t('cards.correctedRemoved')}
               </li>
             ))}
           </ul>

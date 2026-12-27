@@ -164,7 +164,8 @@ scenario('modelos-dos-outros-modos', async () => {
     check(
       `modelos, ${nome}: desfeito no modo e a partir de outro, repõe tudo e volta ao modo`,
       igual(botao, antesModo) &&
-        igual(doOutro, antesModo) &&
+        // a Geofísica, visitada, fica na memória
+        difere(doOutro, antesModo).every((k) => k === 'modeMemory' && nome === 'Face') &&
         (await id(`card-${cartao}`).isVisible()),
       `${difere(botao, antesModo)} | ${difere(doOutro, antesModo)}`,
     )

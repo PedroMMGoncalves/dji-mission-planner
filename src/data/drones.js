@@ -606,6 +606,9 @@ const LEGACY_DRONE_IDS = {
   CUSTOM: { aircraftId: 'CUSTOM', payloadId: 'CUSTOM' },
 }
 
+/** Um dos nomes por que a aeronave se gravava antes do par aeronave e payload. */
+export const isLegacyDroneId = (v) => typeof v === 'string' && Object.hasOwn(LEGACY_DRONE_IDS, v)
+
 /**
  * Normalises any stored hardware selection to a valid pair:
  *  - legacy `droneId` strings (projects saved before T1.1) map to their

@@ -3,6 +3,11 @@
  * aplicação abre, e um só passo do Ctrl+Z (ou «Desfazer», no aviso) traz tudo
  * de volta, com o relevo carregado, o histórico de edição e a checklist.
  *
+ * Só enquanto nada mudou desde a reposição (#263): desfazê-la troca o projecto
+ * inteiro, e levava o que se fez depois dela. À primeira alteração do que o
+ * projecto grava, ou quando se fecha o aviso, o passo sai do histórico. O modo
+ * aberto não conta: ir ver outro separador não é trabalho que se perca.
+ *
  * Repor é abrir um projecto sem nada (session.applyNormalized): cada campo
  * fica na omissão que o próprio projecto usa, a mesma do arranque, e um campo
  * novo do projecto repõe-se sem mexer aqui. O que o projecto não guarda (a
@@ -13,9 +18,9 @@
  * As definições pessoais (Configuração, modelos de missão, língua, camadas e
  * secções abertas) não são do projecto e ficam.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_MISSION_NAME } from '../mission/defaults.js'
-import { APP_VERSION } from '../mission/project.js'
+import { APP_VERSION, serializeProject } from '../mission/project.js'
 import { clearChecklists } from './useFlightLog.js'
 import { NO_MISSION_BATTERY } from './useHardware.js'
 
@@ -58,15 +63,42 @@ export function useProjectReset({
   locked = false,
   onReset = () => {},
 }) {
-  // o projecto em curso: muda ao repor e volta ao de antes ao desfazer
-  const [epoch, setEpoch] = useState(0)
-  const lastEpoch = useRef(0)
   // a marca do passo da reposição, até se fechar o aviso ou se desfazer
   const [token, setToken] = useState(/** @type {object|null} */ (null))
   const lockedRef = useRef(locked)
   useEffect(() => {
     lockedRef.current = locked
   }, [locked])
+  // o aviso, enquanto «Desfazer» for o passo seguinte do Ctrl+Z
+  const notice = Boolean(token && geom.settingsStep?.top && geom.settingsStep.token === token)
+
+  // o projecto como se grava, só enquanto há reposição a desfazer. A bateria é a
+  // escolha da missão: o tempo útil também muda na Configuração, que não é do
+  // projecto
+  const { projectState } = session
+  const { missionBattery } = hw
+  const saved = useMemo(
+    () =>
+      token
+        ? JSON.stringify([
+            serializeProject({ ...projectState, missionMode: null, battery: null }),
+            missionBattery,
+          ])
+        : null,
+    [token, projectState, missionBattery],
+  )
+  const { forgetUndoAll } = geom
+  const forget = useCallback(() => {
+    forgetUndoAll()
+    setToken(null)
+  }, [forgetUndoAll])
+  // o projecto logo depois da reposição que `token` marca
+  const base = useRef({ token: /** @type {object|null} */ (null), saved: '' })
+  useEffect(() => {
+    if (!token || !saved) return
+    if (base.current.token !== token) base.current = { token, saved }
+    else if (base.current.saved !== saved) forget()
+  }, [token, saved, forget])
 
   const resetProject = () => {
     // tudo o que a reposição muda, cada valor com quem o repõe
@@ -100,7 +132,9 @@ export function useProjectReset({
         },
       ],
       [session.captureNotes(), session.restoreNotes],
-      [epoch, setEpoch],
+      [session.epoch, session.setEpoch],
+      // outra reposição por desfazer, por baixo desta
+      [notice ? token : null, setToken],
     ]
     session.applyNormalized({ appVersion: APP_VERSION })
     session.restoreNotes()
@@ -108,25 +142,20 @@ export function useProjectReset({
     terrainState.restoreTerrain()
     // a desta missão e a do nome com que se fica, para a checklist abrir em branco
     const restoreChecklists = clearChecklists([missionName, DEFAULT_MISSION_NAME])
-    lastEpoch.current += 1
-    setEpoch(lastEpoch.current)
     onReset()
     setToken(
       geom.startHistoryWith(() => {
         if (lockedRef.current) return
         for (const [value, set] of before) set(value)
         restoreChecklists()
-        setToken(null)
       }),
     )
   }
 
   return {
     resetProject,
-    epoch,
-    // o aviso, enquanto «Desfazer» for o passo seguinte do Ctrl+Z
-    notice: Boolean(token && geom.settingsStep?.top && geom.settingsStep.token === token),
+    notice,
     undo: geom.undoEdit,
-    dismiss: useCallback(() => setToken(null), []),
+    dismiss: forget,
   }
 }

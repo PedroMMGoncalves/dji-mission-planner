@@ -2493,6 +2493,22 @@ do que pedia: uma margem às zonas a não sobrevoar ou uma folga por voo acima d
 máximo ficam no máximo, e das marcas das zonas saem só as que não se lêem.
 Migrar o resultado outra vez não muda nada.
 
+A mesma lista leva o que se corrige fora dessas quatro partes (#264): os campos da
+âncora; as bases e os pontos de inspecção sem coordenadas, que saem, e o raio, a
+altura, o rumo e a inclinação deles; a aeronave, o payload ou o suporte que não são
+do catálogo; e a duração por combinação do formato 2 (`batteryByCombo`) que não se
+lê, quando é ela que dá o tempo útil. Um número escrito em texto lê-se como número em
+`batteryByCombo`, no raio de uma base e nos pontos de inspecção. A grelha da âncora
+tem `MAX_CELLS` células no máximo (secção 15.1). `holes` ou `cells` que não são uma lista
+recusam o ficheiro, como as coordenadas inválidas: aberto sem os buracos, planeava-se
+por cima das zonas a não sobrevoar.
+
+A geometria de uma área com `areaOrigin 'anchor'` tem uma só regra, na migração, para o
+painel e o motor darem o mesmo plano: a área refaz-se da âncora, e as células que venham
+ao lado saem, com nota. Com um contorno gravado e uma âncora que não o sabe refazer (um
+campo inválido, ou sem centro e com células), vale o contorno com as suas células, e a
+área passa a `draw`; as omissões da âncora davam outra área.
+
 Abrir um projecto substitui a **sessão inteira**: o anel, os buracos, as
 células, as partes importadas, os avisos e o histórico de desfazer partem
 do ficheiro ou do nada, e os parâmetros, o sensor próprio, o seguimento de
@@ -2509,6 +2525,23 @@ pelo operador perdia-se em silêncio (M3-C2). O «click» que o browser
 dispara a seguir ao arrasto de um marcador cai no mapa (o marcador foi
 redesenhado entretanto) e é ignorado durante 400 ms, para num modo de
 clique (âncora, base, pontos) não contar como um clique do operador.
+
+O ficheiro de relevo carregado é do projecto que estava aberto (#264): ao abrir outro só
+fica se este gravar um com o mesmo nome (`demFile`), com o tipo, MDT ou MDS, que ele
+grava; senão sai, e descarrega-se o relevo global. O que é do projecto e não se grava
+(os passos do guia saltados ou confirmados, o aviso do modelo aplicado) segue o número
+do projecto em curso (`epoch`, `useProjectSession`), que muda a cada abertura.
+
+**Desfazer nunca apaga o que se fez depois** (#263). «Repor tudo» (`useProjectReset`) é
+um passo que troca o projecto inteiro: só vale enquanto o projecto, tal como se grava,
+for o de logo a seguir à reposição, sem contar o modo aberto nem o tempo útil da
+Configuração. À primeira diferença, a outro passo do histórico ou ao fechar o aviso, o
+passo sai do histórico. Um modelo de missão (`useMissionTemplates`) e os outros passos que
+mudam vários campos da divisão de uma vez repõem, campo a campo, só os que ainda têm o
+valor que o passo lhes deu (`undoFields`). A aeronave e o payload voltam juntos, com a
+versão do WPML que levaram consigo, e o que o KMZ de um sensor próprio declara volta em
+conjunto ou não volta. Desfeito do outro lado (a Geofísica, ou os outros modos), o lado
+em que se está passa para a memória (`modeMemory`) como ao mudar de modo pelo menu.
 
 Robustez do arranque e das janelas (M3-C4, M3-C6): a língua gravada lê-se
 com guarda (um browser que recusa o armazenamento deixava a página em

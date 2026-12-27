@@ -570,9 +570,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 aeronave e o sensor, a área, os GCP, as bases, os parâmetros, os outros modos, o
                 relevo, o registo de voos e a checklist da missão voltam ao início. Ficam a
                 Configuração, os modelos de missão e a língua. Pergunta antes; «Desfazer», por baixo
-                do cabeçalho, ou <Kbd>Ctrl+Z</Kbd> trazem tudo de volta, enquanto não se abrir outro
-                projecto nem se fechar ou recarregar a página. «Limpar área», no cartão 2, apaga só
-                a área.
+                do cabeçalho, ou <Kbd>Ctrl+Z</Kbd> trazem tudo de volta, enquanto não se mudar nada
+                no projecto novo. À primeira alteração, ou ao fechar o aviso, a reposição fica
+                definitiva: o <Kbd>Ctrl+Z</Kbd> nunca apaga o trabalho feito depois dela. Mudar de
+                modo não conta. «Limpar área», no cartão 2, apaga só a área.
               </p>
             </>
           ),

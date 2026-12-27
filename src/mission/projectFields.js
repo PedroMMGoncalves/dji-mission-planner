@@ -1,6 +1,6 @@
 /**
- * Os valores que cada campo de `split`, `battery`, `params` e `terrainFollow`
- * aceita num ficheiro de projecto, os mesmos do esquema publicado
+ * Os valores que cada campo de `split`, `battery`, `params`, `terrainFollow`,
+ * `anchor` e dos pontos de inspecção aceita num ficheiro de projecto, os mesmos do esquema publicado
  * (public/schema/project-v2.schema.json; tests/unit/migracao-projecto.test.mjs
  * compara-os campo a campo). Um valor inválido passa à omissão e fica na lista
  * do que se corrigiu. Lógica pura.
@@ -8,6 +8,7 @@
 import { DEFAULT_PARAMS, DEFAULT_SPLIT, DEFAULT_TERRAIN_FOLLOW, PARAM_CHOICES } from './defaults.js'
 import { MAX_SLACK_PCT } from './batteryBlocks.js'
 import { EQUIPMENT_LIMITS } from './equipment.js'
+import { MAX_CELLS } from './limits/division.js'
 
 /** O maior «Lado máx. (VLOS)» que o painel aceita (m): acima dele, só um ficheiro mexido à mão. */
 export const MAX_SIDE_M = 5000
@@ -115,6 +116,48 @@ export const BATTERY_RULES = {
 }
 
 export const TERRAIN_RULES = { enabled: BOOL, tolerance: within(0) }
+
+/** Colunas e linhas da grelha da âncora: juntas também não passam das células de uma divisão. */
+const GRID_COUNT = { ok: (v) => Number.isInteger(v) && v >= 1 && v <= MAX_CELLS }
+/** @type {Record<string, Rule>} */
+export const ANCHOR_RULES = {
+  center: { ok: (v) => v === null || isPoint(v), fix: () => null },
+  length: POSITIVE,
+  width: POSITIVE,
+  // lê-se módulo 360 (normalizeAnchor)
+  orientation: within(-Infinity),
+  shape: oneOf(['rect', 'square']),
+  cols: GRID_COUNT,
+  rows: GRID_COUNT,
+}
+
+const orNull = (rule) => ({ ok: (v) => v === null || rule.ok(v) })
+/** Os campos de um ponto de inspecção que vão para o voo, além das coordenadas. */
+export const INSPECT_RULES = {
+  heightM: within(-Infinity),
+  heading: orNull(within(-180, 360)),
+  gimbalPitch: orNull(within(-90, 90)),
+  photo: BOOL,
+  hoverS: orNull(within(0)),
+}
+/** Os valores com que um ponto sem eles se voa (utils/inspect.js). */
+export const INSPECT_DEFAULTS = {
+  heightM: 30,
+  heading: null,
+  gimbalPitch: null,
+  photo: true,
+  hoverS: null,
+}
+
+/**
+ * Um número escrito em texto («24») lido como número; o resto como veio.
+ * @param {any} v
+ */
+export function readNumber(v) {
+  if (typeof v !== 'string' || !v.trim()) return v
+  const n = Number(v)
+  return Number.isFinite(n) ? n : v
+}
 
 /**
  * Os campos conhecidos de `raw`, cada um válido ou na omissão.

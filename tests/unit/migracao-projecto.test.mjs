@@ -19,7 +19,11 @@ import {
   SPLIT_RULES,
   TERRAIN_RULES,
 } from '../../src/mission/projectFields.js'
-import { PROJECT_FORMAT, migrateProject } from '../../src/mission/projectMigration.js'
+import {
+  PROJECT_FORMAT,
+  followsEquipment,
+  migrateProject,
+} from '../../src/mission/projectMigration.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 
 const em = (x, y) => [-8 + x / metersPerDegLon(38.7), 38.7 + y / M_PER_DEG_LAT]
@@ -172,6 +176,191 @@ describe('valores inválidos: passam à omissão, e dizem-se', () => {
     expect(baixa.project.split.noFlyMarginM).toBe(DEFAULT_SPLIT.noFlyMarginM)
   })
 
+  // #264: fora de `params`, `split`, `battery` e `terrainFollow`
+  describe('a âncora, as bases, os pontos e a aeronave', () => {
+    const anchor = { center: em(450, 350), length: 1500, width: 900, orientation: 90 }
+    const daAncora = (a, mais = {}) => hoje({ areaOrigin: 'anchor', anchor: a, ...mais })
+    const corrigidos = (p) => migrateProject(p).corrected
+    const campo = (p) => corrigidos(p).map((c) => c.field)
+    const avisado = (p) => planMissionFromProject(normalizeProject(p)).warnings.map((w) => w.code)
+
+    test('com contorno gravado, uma âncora inválida não muda a área, e diz-se', async () => {
+      for (const [k, v] of [
+        ['length', '1500'],
+        ['width', -1],
+        ['orientation', 'norte'],
+        ['center', ['-8', '38.7']],
+        ['cols', '2'],
+        ['rows', 0],
+      ]) {
+        const p = daAncora({ ...anchor, [k]: v })
+        const n = normalizeProject(p)
+        expect(campo(p), k).toEqual([`anchor.${k}`, 'areaOrigin'])
+        expect(n.areaOrigin).toBe('draw')
+        expect(n.anchor.center).toBeNull()
+        expect(planMissionFromProject(n).ring).toEqual(ring)
+        expect(avisado(p)).toEqual(['values-corrected'])
+      }
+      expect(campo(daAncora('x'))).toEqual(['anchor', 'areaOrigin'])
+      expect(campo(daAncora([]))).toEqual(['anchor', 'areaOrigin'])
+      sessao = await abrirSessao()
+      await sessao.abrir(daAncora({ ...anchor, length: '1500' }))
+      expect(sessao.geom.ring).toEqual(ring)
+      expect(sessao.project.corrected.map((c) => c.field)).toEqual(['anchor.length', 'areaOrigin'])
+      const f = sessao.gravado()
+      expect(erros(f)).toEqual([])
+      expect(normalizeProject(f).migration.corrected).toEqual([])
+    })
+
+    test('só a forma inválida, ou sem contorno gravado: a área é a da âncora', () => {
+      const forma = daAncora({ ...anchor, shape: 'tri' })
+      expect(campo(forma)).toEqual(['anchor.shape'])
+      expect(normalizeProject(forma).areaOrigin).toBe('anchor')
+      const sem = daAncora({ ...anchor, width: 'x' }, { ring: null })
+      expect(corrigidos(sem)).toEqual([{ field: 'anchor.width', from: 'x', to: 300 }])
+      expect(planMissionFromProject(normalizeProject(sem)).ring).toHaveLength(4)
+      // sem área da âncora, a âncora inválida também se diz
+      expect(campo(hoje({ anchor: { center: null, cols: 1.5 } }))).toEqual(['anchor.cols'])
+      expect(campo(daAncora(anchor))).toEqual([])
+    })
+
+    test('a grelha tem as células de uma divisão, no máximo', () => {
+      const grelha = (cols, rows) => daAncora({ ...anchor, cols, rows })
+      expect(campo(grelha(40, 20))).toEqual([])
+      expect(planMissionFromProject(normalizeProject(grelha(4, 2))).activeCells).toHaveLength(8)
+      expect(campo(grelha(800, 1))).toEqual([])
+      expect(campo(grelha(801, 1))).toEqual(['anchor.cols', 'areaOrigin'])
+      expect(campo(grelha(41, 20))).toEqual(['anchor.cols', 'anchor.rows', 'areaOrigin'])
+      expect(campo(grelha(3000, 3000))).toEqual(['anchor.cols', 'anchor.rows', 'areaOrigin'])
+      expect(normalizeProject(grelha(3000, 3000)).anchor).toMatchObject({ cols: 1, rows: 1 })
+      expect(erros(grelha(801, 1))).toHaveLength(1)
+    })
+
+    test('células ao lado de uma área da âncora: uma só regra, no painel e no motor', async () => {
+      const cells = [
+        [em(0, 0), em(450, 0), em(450, 700), em(0, 700)],
+        [em(450, 0), em(900, 0), em(900, 700), em(450, 700)],
+      ]
+      const split = { ...DEFAULT_SPLIT, mode: 'none' }
+      for (const [p, campos, n] of [
+        // a âncora refaz a área: as células são as dela
+        [daAncora({ ...anchor, cols: 2, rows: 2 }, { cells, split }), ['cells'], 4],
+        // sem centro não a refaz: vale o que está gravado
+        [daAncora({ ...anchor, center: null }, { cells, split }), ['areaOrigin'], 2],
+        [daAncora({ ...anchor, cols: 'x' }, { cells, split }), ['anchor.cols', 'areaOrigin'], 2],
+      ]) {
+        expect(campo(p)).toEqual(campos)
+        const motor = planMissionFromProject(normalizeProject(p))
+        expect(motor.activeCells).toHaveLength(n)
+        sessao = await abrirSessao()
+        await sessao.abrir(p)
+        expect(sessao.geom.activeCells).toEqual(motor.activeCells)
+        expect(sessao.geom.ring).toEqual(motor.ring)
+        expect(sessao.area.blocks?.length).toBe(motor.blocks?.length)
+        await sessao.fechar()
+        sessao = null
+      }
+    })
+
+    test('buracos ou células que não são uma lista: o ficheiro recusa-se', () => {
+      for (const v of [{ 0: ring }, 'x', 5, false]) {
+        expect(normalizeProject(hoje({ holes: v }))).toBeNull()
+        expect(normalizeProject(hoje({ cells: v }))).toBeNull()
+      }
+      expect(normalizeProject(hoje({ holes: null, cells: null })).holes).toEqual([])
+    })
+
+    test('bases sem ponto e raios fora do intervalo', () => {
+      const base = { id: 'b1', label: 'A', point: em(0, 0) }
+      const texto = { id: 'b2', label: 'B', point: ['-8', '38.7'] }
+      const p = hoje({
+        bases: [
+          texto,
+          { ...base, radiusM: 900 },
+          { ...base, id: 'c', label: 'C', radiusM: '40' },
+          { ...base, id: 'd', label: 'D', radiusM: 'x' },
+          null,
+        ],
+      })
+      expect(corrigidos(p)).toEqual([
+        { field: 'bases.0', from: texto, to: null },
+        { field: 'bases.1.radiusM', from: 900, to: 500 },
+        { field: 'bases.3.radiusM', from: 'x', to: null },
+        { field: 'bases.4', from: null, to: null },
+      ])
+      expect(normalizeProject(p).bases.map((b) => b.radiusM)).toEqual([500, 40, null])
+      expect(campo(hoje({ bases: 'x' }))).toEqual(['bases'])
+      expect(campo(hoje({ bases: undefined, basePoint: ['a', 1] }))).toEqual(['basePoint'])
+      expect(campo(hoje({ bases: undefined, basePoint: em(1, 1) }))).toEqual([])
+      expect(['bases.3.radiusM', 'battery.usefulMin'].every(followsEquipment)).toBe(true)
+      expect(['bases.0', 'cells', 'batteryByCombo'].some(followsEquipment)).toBe(false)
+    })
+
+    test('pontos de inspecção: sem coordenadas saem; altura, rumo e inclinação na omissão', () => {
+      const ok = { id: 1, label: 'P01', point: em(1, 1), heightM: 40, heading: null, photo: true }
+      const p = hoje({
+        inspectPoints: [
+          ok,
+          { id: 2, point: ['-8', '38'] },
+          { id: 3, point: em(2, 2), heightM: '55', heading: 'n', gimbalPitch: -120, hoverS: 2 },
+          { id: 4, point: em(3, 3), heightM: 'x' },
+        ],
+      })
+      expect(corrigidos(p)).toEqual([
+        { field: 'inspectPoints.1', from: { id: 2, point: ['-8', '38'] }, to: null },
+        { field: 'inspectPoints.2.heading', from: 'n', to: null },
+        { field: 'inspectPoints.2.gimbalPitch', from: -120, to: null },
+        { field: 'inspectPoints.3.heightM', from: 'x', to: 30 },
+      ])
+      const { inspectPoints } = normalizeProject(p)
+      expect(inspectPoints[0]).toEqual(ok)
+      expect(inspectPoints.map((q) => q.heightM)).toEqual([40, 55, 30])
+      expect(campo(hoje({ inspectPoints: {} }))).toEqual(['inspectPoints'])
+      expect(normalizeProject(hoje({ inspectPoints: {} })).inspectPoints).toBeUndefined()
+    })
+
+    test('a duração por combinação: em texto lê-se como número; ilegível, a do catálogo, e diz-se', () => {
+      const p = (v, key = 'M3E:M3E_WIDE') =>
+        hoje({
+          battery: undefined,
+          batteryByCombo: key ? { [key]: v } : v,
+          split: { ...DEFAULT_SPLIT, reservePct: 20 },
+        })
+      const util = (q) => normalizeProject(q).battery.usefulMin
+      expect(util(p('30'))).toBe(24)
+      expect(util(p(30))).toBe(24)
+      expect(campo(p('30'))).toEqual([])
+      expect(util(p('trinta'))).toBe(36)
+      expect(corrigidos(p('trinta'))).toEqual([
+        { field: 'batteryByCombo.M3E:M3E_WIDE', from: 'trinta', to: 45 },
+      ])
+      expect(campo(p(' '))).toEqual(['batteryByCombo.M3E:M3E_WIDE'])
+      expect(campo(p('x', null))).toEqual(['batteryByCombo'])
+      // a de outra combinação, ou ao lado de `battery`, não conta para nada
+      expect(campo(p('x', 'M300RTK:P1'))).toEqual([])
+      expect(campo(hoje({ batteryByCombo: 'x' }))).toEqual([])
+    })
+
+    test('uma aeronave ou um payload que não são do catálogo', () => {
+      expect(corrigidos(hoje({ drone: { aircraftId: 'M4X', payloadId: 'M3E_WIDE' } }))).toEqual([
+        { field: 'drone.aircraftId', from: 'M4X', to: 'M3E' },
+      ])
+      expect(campo(hoje({ drone: { aircraftId: 'M300RTK', payloadId: 'L9' } }))).toEqual([
+        'drone.payloadId',
+      ])
+      const suporte = { aircraftId: 'M3E', payloadId: 'M3E_WIDE', payloadPositionIndex: 2 }
+      expect(corrigidos(hoje({ drone: suporte }))).toEqual([
+        { field: 'drone.payloadPositionIndex', from: 2, to: 0 },
+      ])
+      expect(campo(hoje({ drone: 7 }))).toEqual(['drone'])
+      expect(corrigidos({ version: 1, droneId: 'X9', ring })).toEqual([
+        { field: 'droneId', from: 'X9', to: 'M3E' },
+      ])
+      expect(campo({ version: 1, droneId: 'M300RTK', ring })).toEqual([])
+      expect(avisado(hoje({ drone: 7 }))).toEqual(['values-corrected'])
+    })
+  })
+
   // os valores de fronteira de cada campo, e lixo
   const VALORES = [
     -1e9,
@@ -272,6 +461,7 @@ describe('migrar duas vezes é o mesmo que uma', () => {
   const modos = fc.constantFrom('none', 'area', 'lines', 'blocks', 'battery', 'tiles', 'x')
   const drones = fc.constantFrom(
     { aircraftId: 'M3E', payloadId: 'M3E_WIDE' },
+    { aircraftId: 'M4X', payloadId: 'M3E_WIDE' },
     { aircraftId: 'M400', payloadId: 'R3', rtk: true },
     { aircraftId: 'M300RTK', payloadId: 'P1', payloadPositionIndex: 1 },
   )
@@ -293,7 +483,7 @@ describe('migrar duas vezes é o mesmo que uma', () => {
         batteryMin: valor,
       }),
       battery,
-      batteryByCombo: fc.constantFrom({ 'M3E:M3E_WIDE': 30 }, 'x'),
+      batteryByCombo: fc.constantFrom({ 'M3E:M3E_WIDE': 30 }, { 'M3E:M3E_WIDE': 'z' }, 'x'),
       terrainFollow,
       modeMemory: fc.oneof(
         valor,
@@ -311,9 +501,24 @@ describe('migrar duas vezes é o mesmo que uma', () => {
       ),
       ring: fc.constantFrom(ring, null),
       areaOrigin: fc.constantFrom('draw', 'anchor', 'x'),
-      anchor: fc.constantFrom({ center: em(0, 0), cols: 2, rows: 1 }, { center: null }, 'x'),
+      anchor: fc.constantFrom(
+        { center: em(0, 0), cols: 2, rows: 1 },
+        { center: em(0, 0), length: '500', cols: 3000, rows: 3000 },
+        { center: null },
+        'x',
+      ),
+      cells: fc.constantFrom([ring], [], undefined),
+      inspectPoints: fc.constantFrom(
+        [{ id: 1, point: em(1, 1), heightM: '40', heading: 'x' }, { id: 2 }, null],
+        'x',
+      ),
       basePoint: fc.constantFrom(em(1, 1), 'x'),
-      bases: fc.constantFrom([{ id: 'a', label: 'A', point: em(1, 1) }], undefined),
+      bases: fc.constantFrom(
+        [{ id: 'a', label: 'A', point: em(1, 1) }],
+        [{ id: 'a', label: 'A', point: em(1, 1), radiusM: 900 }, { point: ['x', 1] }],
+        'x',
+        undefined,
+      ),
       blockBase: fc.constantFrom({ 1: 'a' }, { 1: 'b1', 7: 'b1' }, 'x'),
       blockBaseLayout: fc.constantFrom(layout, { by: { tiles: layout } }, 'x'),
       disabledTiles: fc.constantFrom([1], [1, 9], [-1, 'x'], 'x'),

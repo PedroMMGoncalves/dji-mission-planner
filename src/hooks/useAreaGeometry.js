@@ -15,7 +15,13 @@ import { simplifyRingIfNeeded } from '../utils/importArea.js'
 import { DEFAULT_ANCHOR, DEFAULT_SPLIT } from '../mission/defaults.js'
 import { finishDraft } from '../mission/draft.js'
 import { useActiveCells, useAreaCells } from './areaGeometry/useAreaCells.js'
-import { applySettingsStep, listenUndoKey, pushStep, undoStep } from './areaGeometry/history.js'
+import {
+  applySettingsStep,
+  dropUndoAll,
+  listenUndoKey,
+  pushStep,
+  undoStep,
+} from './areaGeometry/history.js'
 import { importAreaFile, importWithCrs } from './areaGeometry/importFile.js'
 import { openProjectGeometry } from './areaGeometry/project.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
@@ -660,6 +666,12 @@ export function useAreaGeometry({
     setSettingsStep({ token, top: true })
     return token
   }, [])
+  /** O passo de startHistoryWith deixa de se poder desfazer. */
+  const forgetUndoAll = useCallback(() => {
+    if (!editHistoryRef.current[0]?.undoAll) return
+    dropUndoAll(editHistoryRef.current)
+    setSettingsStep(null)
+  }, [])
 
   return {
     ring,
@@ -728,5 +740,6 @@ export function useAreaGeometry({
     captureGeometry,
     restoreGeometry,
     startHistoryWith,
+    forgetUndoAll,
   }
 }

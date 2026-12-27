@@ -821,11 +821,13 @@
         },
         "cols": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 800
         },
         "rows": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 800
         }
       }
     },
