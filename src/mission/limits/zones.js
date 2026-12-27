@@ -52,3 +52,9 @@ export const VERTEX_GAP_PX = 18
 
 /** [px] Lado de uma zona a partir do qual se mostra o ponto intermédio. */
 export const MIDPOINT_SIDE_PX = 48
+
+/** [px] Zona sensível de uma pega, no mínimo: o raio do ponto que se vê. */
+export const HANDLE_HIT_MIN_PX = 6
+
+/** [px] Raio de um ponto intermédio no mapa: a zona sensível de um vértice não o tapa. */
+export const MIDPOINT_DOT_PX = 5

@@ -15,6 +15,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Ctrl+Y e Ctrl+Shift+Z refazem o que o Ctrl+Z desfez**: área, zonas e marcas, células, bases,
   linhas da face e do corredor, propostas e modelos de missão. Também em «Refazer», ao lado de
   «Anular» e no aviso de um modelo desfeito. Uma alteração nova deita fora o que havia por refazer.
+- **As pegas dos vértices, dos pontos intermédios e da área apanham o toque à volta do centro**:
+  24 a 28 px com o rato, 32 a 44 px com o dedo. Antes, a zona sensível tinha 12 px e ficava acima e
+  à esquerda do vértice. Duas pegas próximas não apanham o toque uma da outra.
 
 ### Alterado (trânsito entre a base e a rota, #279)
 

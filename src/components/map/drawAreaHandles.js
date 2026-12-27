@@ -10,9 +10,12 @@ import {
   VERTEX_STEP_BIG_M,
   VERTEX_STEP_M,
 } from '../../mission/limits/zones.js'
+import { shareAreaHit } from './handleHits.js'
 import { MAP_CLICK_MODES, toLatLng } from './leaflet.js'
 
 const ACTIVE = '#fbbf24'
+/** O lado da pega, no ecrã; ao toque, a zona sensível é maior (index.css). */
+const HANDLE_PX = 26
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
 const MOVE_ICON = svg('M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3')
@@ -88,7 +91,11 @@ export function addAreaHandles({
 
   const handle = (key, point, icon, name, tip, onKey, side = 'top') => {
     const marker = L.marker(point, {
-      icon: L.divIcon({ className: `area-handle ${key}`, html: icon, iconSize: [26, 26] }),
+      icon: L.divIcon({
+        className: `area-handle ${key}`,
+        html: icon,
+        iconSize: [HANDLE_PX, HANDLE_PX],
+      }),
       draggable: true,
       zIndexOffset: 400,
     }).addTo(group)
@@ -138,7 +145,13 @@ export function addAreaHandles({
     stateRef.current.onAreaMove(shiftNow())
   })
 
-  let onZoom = null
+  /** A zona sensível de uma pega não chega aos vértices do lado dela. */
+  const share = (/** @type {any[]} */ ...handles) => {
+    const px = (/** @type {any} */ p) => map.latLngToLayerPoint(p)
+    const vertices = [...(ring ?? []), ...(holes ?? []).flat()].map((v) => px(toLatLng(v)))
+    for (const h of handles) shareAreaHit(h, vertices, px(h.getLatLng()), HANDLE_PX / 2)
+  }
+  let onZoom = () => share(move)
   if (has && rotatable) {
     // por cima do lado norte, com uma haste, à mesma distância em qualquer zoom
     const home = () => {
@@ -165,8 +178,8 @@ export function addAreaHandles({
     onZoom = () => {
       stem.setLatLngs(home())
       turn.setLatLng(home()[1])
+      share(move, turn)
     }
-    map.on('zoomend', onZoom)
     /** O rumo do centro da área à pega, no ecrã (o mapa conserva os ângulos). */
     const aim = () => {
       const c = map.latLngToLayerPoint(toLatLng(pivot))
@@ -195,13 +208,15 @@ export function addAreaHandles({
       stateRef.current.onAreaRotate(deg)
     })
   }
+  onZoom()
+  map.on('zoomend', onZoom)
   focusRef.current = null
 
   return () => {
     const el = document.activeElement
     for (const key of ['anchor-handle', 'rotate-handle'])
       if (el?.classList.contains(key) && map.getContainer().contains(el)) focusRef.current = key
-    if (onZoom) map.off('zoomend', onZoom)
+    map.off('zoomend', onZoom)
     group.remove()
   }
 }

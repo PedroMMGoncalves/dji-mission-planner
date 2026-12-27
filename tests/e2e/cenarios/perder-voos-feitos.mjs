@@ -1,11 +1,11 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { OUT } from '../apoio/ambiente.mjs'
-import { proposeAndWait, zonesReady } from '../apoio/bases.mjs'
+import { zonesReady } from '../apoio/bases.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
-import { dragMarker } from '../apoio/mapa.mjs'
+import { clickMap, dragMarker } from '../apoio/mapa.mjs'
 import { openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, configure, undo } from '../apoio/painel.mjs'
+import { abrirNoPainel, configure, marcarBase, undo } from '../apoio/painel.mjs'
 import { savedProject } from '../apoio/projecto.mjs'
 import { rectRing, toLL } from '../fixtures.mjs'
 
@@ -43,16 +43,27 @@ scenario('perder-voos-feitos', async () => {
     .first()
     .selectOption('M300RTK')
   await configure(page, { split: 'Quadrícula' })
-  await proposeAndWait(page)
+  // uma base só, posta à mão: propor bases para 70 voos demora numa máquina lenta
+  await abrirNoPainel(page, 'bases')
+  await marcarBase(page).click()
+  await clickMap(page, 1000, 1500)
+  await page.keyboard.press('Escape')
   await zonesReady(page)
   await page.getByTestId('day-open').click()
   const painel = page.getByTestId('day-panel')
   await painel.waitFor({ timeout: 5000 })
   const feitos = () => painel.locator('[data-testid="day-row"][data-done="true"]').count()
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 2; i += 1) {
     await painel.getByTestId('day-mark-next').click()
     await page.waitForTimeout(250)
   }
+  // e o voo que tem a zona 3, no canto noroeste
+  await painel
+    .locator('[data-testid="day-row"][data-flight="A-14"]')
+    .getByRole('button')
+    .first()
+    .click()
+  await page.waitForTimeout(250)
   const pega = page.locator('.anchor-handle')
   const janela = page.getByTestId('flown-marks-dialog')
   const antes = await gravado(page)

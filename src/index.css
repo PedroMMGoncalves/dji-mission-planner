@@ -142,15 +142,35 @@
 /* Vértices editáveis do polígono */
 .vertex-handle,
 .zone-vertex-handle {
-  /* alvo táctil de 24 px (M3-U23); o visual de 12 px fica no ::after */
-  width: 24px;
-  height: 24px;
-  margin-left: -12px !important;
-  margin-top: -12px !important;
+  /* a caixa de 24 px centrada no vértice é a do divIcon (drawVertices.js): o tamanho em
+     linha do Leaflet manda, e um menor deixava a zona sensível fora do centro (#280).
+     Sem `position`: a do Leaflet é absoluta, e `relative` empurrava as pegas seguintes */
+  --hit: 14px;
   border-radius: 9999px;
   background: transparent;
-  /* não `relative`: no fluxo, cada pega empurrava as seguintes 1 px para baixo */
+}
+/* a zona sensível das pegas: um círculo de raio `--hit` à volta do centro, ou o espaço
+   que há até à pega do lado (`--room`, handleHits.js); o que se vê fica no ::after */
+.leaflet-marker-icon.leaflet-interactive.vertex-handle,
+.leaflet-marker-icon.leaflet-interactive.zone-vertex-handle,
+.leaflet-marker-icon.leaflet-interactive.midpoint-handle,
+.leaflet-marker-icon.leaflet-interactive.zone-midpoint-handle {
+  pointer-events: none;
+}
+.vertex-handle::before,
+.zone-vertex-handle::before,
+.midpoint-handle::before,
+.zone-midpoint-handle::before,
+.area-handle::before {
+  content: '';
   position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(2 * min(var(--hit), var(--room, 99px)));
+  height: calc(2 * min(var(--hit), var(--room, 99px)));
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  pointer-events: auto;
 }
 .vertex-handle::after,
 .zone-vertex-handle::after {
@@ -196,6 +216,7 @@
 
 /* As pegas da área inteira: mover, no centro, e rodar, por cima dela */
 .area-handle {
+  --hit: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -231,14 +252,24 @@
 /* Pontos intermédios das arestas — arrastar insere um vértice */
 .midpoint-handle,
 .zone-midpoint-handle {
-  width: 18px;
-  height: 18px;
-  margin-left: -9px !important;
-  margin-top: -9px !important;
+  --hit: 12px;
   border-radius: 9999px;
   background: transparent;
-  position: absolute;
   opacity: 0.75;
+}
+/* com o dedo, a zona sensível cresce; o que se vê fica igual */
+@media (pointer: coarse) {
+  .vertex-handle,
+  .zone-vertex-handle {
+    --hit: 20px;
+  }
+  .midpoint-handle,
+  .zone-midpoint-handle {
+    --hit: 16px;
+  }
+  .area-handle {
+    --hit: 22px;
+  }
 }
 .midpoint-handle::after,
 .zone-midpoint-handle::after {
