@@ -39,21 +39,21 @@ describe('lado das células', () => {
     expect(buildSquareMosaic(ring, { sideM: 9.9 })).toEqual({ error: 'invalid' })
     expect(buildSquareMosaic(ring, { sideM: 10 }).cells.length).toBeGreaterThan(1)
   })
-  test('MAX_CELLS: 400 células passam, 401 recusam-se', () => {
+  test('MAX_CELLS: 800 células passam, 801 recusam-se', () => {
     const fila = (n) => rect(0, 0, 10 * n - 4, 9)
-    expect(tilePolygonWithSquares(fila(400), 10, 0).error).toBeUndefined()
-    expect(tilePolygonWithSquares(fila(401), 10, 0)).toEqual({
+    expect(tilePolygonWithSquares(fila(800), 10, 0).error).toBeUndefined()
+    expect(tilePolygonWithSquares(fila(801), 10, 0)).toEqual({
       error: 'too-many-cells',
-      count: 401,
+      count: 801,
     })
-    expect(buildSquareMosaic(fila(400), { sideM: 10 }).cells).toHaveLength(400)
-    expect(buildSquareMosaic(fila(401), { sideM: 10 }).error).toBe('too-many-cells')
+    expect(buildSquareMosaic(fila(800), { sideM: 10 }).cells).toHaveLength(800)
+    expect(buildSquareMosaic(fila(801), { sideM: 10 }).error).toBe('too-many-cells')
   })
-  test('BBOX_CELLS_FACTOR: uma tira enviesada cuja caixa passa de 20 000 células', () => {
+  test('BBOX_CELLS_FACTOR: uma tira enviesada cuja caixa passa de 40 000 células', () => {
     // 2 m de largura a 45°: poucas células, mas uma caixa de (n + 1)²
     const tira = (x) => [em(0, 0), em(2, 0), em(x, x - 2), em(x, x), em(x - 2, x), em(0, 2)]
-    expect(buildSquareMosaic(tira(1395), { sideM: 10 }).error).toBeUndefined()
-    expect(buildSquareMosaic(tira(1405), { sideM: 10 }).error).toBe('too-many-cells')
+    expect(buildSquareMosaic(tira(1985), { sideM: 10 }).error).toBeUndefined()
+    expect(buildSquareMosaic(tira(1995), { sideM: 10 }).error).toBe('too-many-cells')
   })
   test('MIN_FILL_FRAC: abaixo de um quarto do quadrado, a tira funde-se na vizinha', () => {
     const n = (largura) => buildSquareMosaic(rect(0, 0, largura, 100), { sideM: 100 }).cells.length

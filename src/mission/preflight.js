@@ -19,6 +19,7 @@ import {
 } from '../utils/exporters.js'
 import { VIEWSHED_WARN_FRAC } from './limits/sight.js'
 import { RESERVE_MAX_PCT } from './limits/battery.js'
+import { MAX_CELLS } from './limits/division.js'
 import {
   MAG_MIN_ROWS,
   CAL_FAR_M,
@@ -72,7 +73,8 @@ const planErrorItem = (c, plan) =>
  */
 const CELL_ERRORS = {
   'cells-all-off': () => item('block', 'cells-all-off'),
-  'cells-too-many': (plan) => item('block', 'cells-too-many', { n: plan.count ?? '>400' }),
+  'cells-too-many': (plan) =>
+    item('block', 'cells-too-many', { n: plan.count ?? `>${MAX_CELLS}`, max: MAX_CELLS }),
   'cells-failed': () => item('block', 'cells-failed'),
 }
 

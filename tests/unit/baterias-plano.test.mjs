@@ -17,6 +17,7 @@ import {
   splitIntoDays,
   surveyWork,
 } from '../../src/mission/batteryPlan.js'
+import { distanceToArea } from '../../src/utils/geo.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
 import {
   addBattery,
@@ -274,6 +275,28 @@ describe('mínimo de baterias', () => {
       20,
       6,
     )
+  })
+
+  it('com muitas células, o trânsito mínimo é o da célula mais próxima, sem as medir todas', () => {
+    const at = (x, y, w, h) =>
+      [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
+      ].map(ll)
+    // células de tamanhos diferentes, com falhas
+    const cells = Array.from({ length: 100 }, (_, i) => i)
+      .filter((i) => i % 7)
+      .map((i) =>
+        at(600 * (i % 10), 600 * Math.floor(i / 10), 100 + 97 * (i % 5), 80 + 61 * (i % 8)),
+      )
+    for (let k = 0; k < 40; k++) {
+      const point = ll([((k * 1373) % 9000) - 1500, ((k * 2221) % 9000) - 1500])
+      const all = Math.min(...cells.map((c) => distanceToArea(point, c)))
+      const o = { ring: cells[0], cells, speed: 2, bases: [{ id: 'b', point, radiusM: 0 }] }
+      expect(minimumTransitS(o)).toBe(all)
+    }
   })
 })
 

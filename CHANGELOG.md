@@ -6,6 +6,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (até 800 células numa divisão, #230)
+
+- **Uma divisão pode ter 800 células; eram 400.** Com 500 m de alcance visual, uma
+  área de 10 × 10 km já se divide em voos que se vêem inteiros. Antes ficava um lado
+  maior, com voos fora do alcance, ou a divisão era recusada.
+- As divisões em que o lado tem de baixar para caber no alcance visual calculam-se mais
+  depressa, e desligar uma célula numa área com muitas bases leva cerca de metade do
+  tempo.
+
 ### Alterado (magnetómetro: o voo de calibração e o alcance visual, #229)
 
 - **Por «Linhas», uma figura de calibração longe das linhas faz um voo só seu.**

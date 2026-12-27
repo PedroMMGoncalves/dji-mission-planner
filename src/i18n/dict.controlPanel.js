@@ -830,12 +830,12 @@ export default {
     en: 'Squares of {side} m, not {asked} m: with that side, a flight went beyond visual range, measured from the worst point of the takeoff zone.',
   },
   'cp.split.tooManyCellsTile': {
-    pt: 'Demasiadas células (>400). Aumente o lado do quadrado.',
-    en: 'Too many cells (>400). Increase the square side.',
+    pt: 'Demasiadas células (mais de {max}). Aumente o lado do quadrado.',
+    en: 'Too many cells (over {max}). Increase the square side.',
   },
   'cp.split.tooManyCellsBattery': {
-    pt: 'Demasiadas células (>400). Aumente o tempo útil por voo ou o «Lado máx. (VLOS)».',
-    en: 'Too many cells (>400). Increase the usable time per flight or the “Max. side (VLOS)”.',
+    pt: 'Demasiadas células (mais de {max}). Aumente o tempo útil por voo ou o «Lado máx. (VLOS)».',
+    en: 'Too many cells (over {max}). Increase the usable time per flight or the “Max. side (VLOS)”.',
   },
   'cp.split.cellGap.both': {
     pt: 'As células desligadas não passaram inteiras para a nova divisão: {back} ha voltam a ser voados e {taken} ha deixam de o ser. Confirme-as no mapa.',
@@ -879,16 +879,16 @@ export default {
     en: ', limited by visual range (each flight is seen whole from the worst point of the takeoff zone)',
   },
   'cp.split.sideShort': {
-    pt: ', já perto do limite de 400 células, e não chegam para o alcance visual',
-    en: ', already close to the 400-cell limit, and still too large for visual range',
+    pt: ', já perto do limite de {max} células, e não chegam para o alcance visual',
+    en: ', already close to the {max}-cell limit, and still too large for visual range',
   },
   'cp.split.outOfSight': {
     pt: '{n} de {total} voos não cabem no alcance visual: o maior tem {m} m de raio, e podia ter {r} m (o alcance menos a zona de descolagem).',
     en: '{n} of {total} flights do not fit within visual range: the largest has a {m} m radius, and could have {r} m (the range minus the take-off zone).',
   },
   'cp.split.outOfSight.cells': {
-    pt: 'A divisão não faz mais de 400 células: reparta a área por vários projectos, com menos hectares cada um.',
-    en: 'The split makes no more than 400 cells: divide the area into several projects, with fewer hectares each.',
+    pt: 'A divisão não faz mais de {max} células: reparta a área por vários projectos, com menos hectares cada um.',
+    en: 'The split makes no more than {max} cells: divide the area into several projects, with fewer hectares each.',
   },
   'cp.split.outOfSight.lines': {
     pt: 'Nesta divisão as linhas voam-se inteiras. Escolha uma que as corta («Bateria» ou «Quadrícula»; «Blocos» na Geofísica) ou reparta a área por vários projectos.',

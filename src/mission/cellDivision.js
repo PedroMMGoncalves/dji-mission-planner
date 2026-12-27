@@ -218,7 +218,8 @@ export function cellDivision(
     if (!squares.cells) return squares.error === 'too-many-cells' ? 'many' : 'refused'
     const fly = (cells) => cellFlights(ring, cells, { holes, marginSideM: side, planOpts })
     // a conta da célula é por excesso: as que não passam medem-se com o plano,
-    // primeiro as maiores, que chegam quase sempre para a recusar
+    // primeiro as maiores, que chegam quase sempre para a recusar, e as outras em
+    // grupos cada vez maiores: uma que não passe poupa os seguintes
     const doubtful = sight
       ? squares.cells
           .filter((c) => !sight.fits(c.ring))
@@ -227,9 +228,8 @@ export function cellDivision(
           .map(({ c }) => c)
       : []
     let refused = false
-    for (const some of [doubtful.slice(0, FIRST_CELLS), doubtful.slice(FIRST_CELLS)]) {
-      if (!some.length) continue
-      const flights = fly(some)
+    for (let from = 0, n = FIRST_CELLS; from < doubtful.length; from += n, n *= FIRST_CELLS) {
+      const flights = fly(doubtful.slice(from, from + n))
       if (flights?.some((f) => f.radiusM > flightRadiusM)) return 'sight'
       refused ||= !flights
     }
@@ -261,26 +261,34 @@ export function cellDivision(
   // até mais um quarto, com poucas células) procura-se o maior. Assim, pedir mais
   // não dá um lado menor
   const search = () => {
-    const first = divideAt(wanted)
-    const why = verdict(first, false)
-    // (células a mais com o lado pedido é um erro que o operador resolve)
-    if (!why || !first.squares.cells || wanted <= MIN_SIDE_M) return { now: first, why }
-    const { areaM2, perimM, spanM, discM } = areaSize(ring, holes, planOpts.avoid)
+    // (medir a área custa com muitos vértices: só quando o pedido não cabe)
+    let measured = null
+    const size = () => (measured ??= areaSize(ring, holes, planOpts.avoid))
     const nearM = Math.SQRT2 * spacingM
     const turn = Math.abs(orientationDeg - (planOpts.angleDeg || 0)) % 90
     const along = Math.min(turn, 90 - turn) < 1e-6
     const hopeless = (side) => {
-      if (!sightAt(side)) return false
+      if (!sightAt(side) || side / Math.SQRT2 + pctM(side) <= flightRadiusM) return false
       // Um disco livre na área: a célula que lhe tem o centro contém um quadrado
       // deste lado (até 2/√5 do raio) com dois cantos opostos dentro do disco, e
       // a rota chega a √2 espaçamentos de cada um; com os lados ao longo das
       // linhas, a um só, e através delas
-      const most = (2 / Math.sqrt(5)) * (discM - nearM)
+      const most = (2 / Math.sqrt(5)) * (size().discM - nearM)
       // (a margem em % arredonda os cantos; dentro do disco não se corta)
       const square = Math.min(side, most)
       const grown = Math.min(pctM(side), (most - square) / Math.SQRT2)
       return square / Math.SQRT2 + grown - (along ? nearM / 2 : nearM) - 2 > flightRadiusM
     }
+    // (o pedido que de certeza não cabe, com poucas células, não se chega a fazer)
+    const skip =
+      hopeless(wanted) &&
+      size().areaM2 / wanted ** 2 + size().perimM / wanted < MAX_CELLS / 2 &&
+      wanted > MIN_SIDE_M
+    const first = skip ? null : divideAt(wanted)
+    const why = first ? verdict(first, false) : 'sight'
+    // (células a mais com o lado pedido é um erro que o operador resolve)
+    if (first && (!why || !first.squares.cells || wanted <= MIN_SIDE_M)) return { now: first, why }
+    const { areaM2, perimM, spanM } = size()
     let bySight = why === 'sight'
     let many = false
     /** @type {Array<ReturnType<typeof divideAt>>} */
@@ -344,7 +352,7 @@ export function cellDivision(
       const now = make()
       if (now.squares.cells && plans(now)) return { now, why: verdict(now, false), bySight, many }
     }
-    return { now: first, why, bySight, many }
+    return { now: first ?? divideAt(wanted), why, bySight, many }
   }
   const found = squared ?? search()
   const { now, why, bySight = false, many = false } = found

@@ -85,6 +85,12 @@ export const HOPELESS_AT_MAX = 1.1
 export const SLACK_CLIMB = 6
 
 /**
+ * [voos] Voos planeados a partir dos quais já não se sobe: numa divisão de 800 voos
+ * cada folga leva um segundo ou mais (#230).
+ */
+export const SLACK_CLIMB_FLIGHTS_MAX = 1200
+
+/**
  * [factor] Com o pior voo mais do que isto acima do tempo útil, não se procura folga:
  * a maior que uma resolveu, em 290 missões com a base até 4 km, foi 1,31.
  */

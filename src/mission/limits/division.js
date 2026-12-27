@@ -17,7 +17,7 @@ export const MIN_SIDE_CAP_M = 100
 export const MIN_TILE_M = 10
 
 /** [células] Células de uma divisão, no máximo. */
-export const MAX_CELLS = 400
+export const MAX_CELLS = 800
 
 /**
  * [factor] Células da caixa envolvente, em múltiplos do máximo, antes de
