@@ -16,6 +16,7 @@ import { useBaseActions, useBasesState } from './hooks/useBases.js'
 import { useAreaTools } from './hooks/useAreaTools.js'
 import { useMapInteractions } from './hooks/useMapInteractions.js'
 import { useDayOperation } from './hooks/useDayOperation.js'
+import { useFlownGuard, useFlownLoss } from './hooks/useFlownGuard.js'
 import { usePreflight } from './hooks/usePreflight.js'
 import { usePreflightActions } from './hooks/usePreflightActions.js'
 import { useProjectReset } from './hooks/useProjectReset.js'
@@ -167,6 +168,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   // o que se desenha em cada modo, com um só Ctrl+Z (src/app/useModes.js)
   // (o relevo guarda-se aqui: a divisão da área também o lê)
   const terrainStore = useTerrainStore()
+  // a pergunta antes de uma mudança da área que ponha voos feitos por voar (#279)
+  const flown = useFlownGuard()
   const { lineFit, corridor, orbit, face, inspect, geom } = useModes({
     t,
     missionName,
@@ -181,6 +184,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     runExport,
     areaParams,
     terrainStore,
+    guard: flown.guard,
   })
   const { corridorConfig } = corridor
   const { faceConfig } = face
@@ -246,6 +250,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     showReport ||
     showSettings ||
     showReset ||
+    Boolean(flown.question) ||
     Boolean(disclaimer)
   const baseActions = useBaseActions({
     hw,
@@ -321,6 +326,16 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   // no registo de voos da checklist (src/hooks/useDayOperation.js); aberta,
   // fica com o lado direito e o painel de parâmetros recolhe-se
   const day = useDayOperation({ missionName, missionMode, area, sheets, ops, t })
+  useFlownLoss({
+    connect: flown.connect,
+    log: day.log,
+    hw,
+    areaParams,
+    geom,
+    basesState,
+    terrainState,
+    area,
+  })
   const dayToggleFocus = useToggleFocus(day.open)
   const panelShown = panelOpen && !day.open
   const togglePanel = () => {
@@ -736,6 +751,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
         showReset={showReset}
         setShowReset={setShowReset}
         onReset={reset.resetProject}
+        flown={flown}
         showSettings={showSettings}
         setShowSettings={setShowSettings}
         disclaimer={disclaimer}

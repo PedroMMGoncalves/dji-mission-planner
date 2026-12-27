@@ -158,4 +158,29 @@ export default {
   },
   'reset.undo': { pt: 'Desfazer', en: 'Undo' },
   'reset.close': { pt: 'Fechar', en: 'Close' },
+  /* ---- Voos feitos que uma mudança da área põe por voar (#279) ---- */
+  'flownMarks.ask': { pt: 'Perder voos marcados feitos?', en: 'Lose flights marked as done?' },
+  'flownMarks.done': {
+    pt: 'Há {n} voos marcados como feitos;',
+    en: '{n} flights are marked as done;',
+  },
+  'flownMarks.doneOne': {
+    pt: 'Há 1 voo marcado como feito;',
+    en: '1 flight is marked as done;',
+  },
+  'flownMarks.loses': {
+    pt: 'esta alteração põe {m} por voar.',
+    en: 'this change puts {m} back to be flown.',
+  },
+  'flownMarks.losesOne': {
+    pt: 'esta alteração põe 1 por voar.',
+    en: 'this change puts 1 back to be flown.',
+  },
+  'flownMarks.continue': { pt: 'Continuar?', en: 'Continue?' },
+  'flownMarks.hint': {
+    pt: 'As linhas desses voos mudam. O registo de voos fica guardado, e desfazer a alteração (Ctrl+Z) volta a dá-los como feitos.',
+    en: 'The lines of those flights change. The flight log is kept, and undoing the change (Ctrl+Z) marks them as done again.',
+  },
+  'flownMarks.confirm': { pt: 'Continuar', en: 'Continue' },
+  'flownMarks.cancel': { pt: 'Cancelar', en: 'Cancel' },
 }

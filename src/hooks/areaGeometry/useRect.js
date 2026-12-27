@@ -7,15 +7,17 @@ import { rectFromBaseline } from '../../mission/rectFromBaseline.js'
 
 /**
  * @param {{
- *   draftVertices: number[][], startDraw: () => void, startAnchor: (shape: string) => void,
+ *   draftVertices: number[][], redrawArea: () => void, placeAnchor: (shape: string) => void,
+ *   guard: {ask: (change: any, go: () => void) => void},
  *   setMode: Function, setDraftVertices: Function, setAnchor: Function,
  *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
  * }} o
  */
 export function useRect({
   draftVertices,
-  startDraw,
-  startAnchor,
+  redrawArea,
+  placeAnchor,
+  guard,
   setMode,
   setDraftVertices,
   setAnchor,
@@ -25,25 +27,20 @@ export function useRect({
   // a maneira escolhida vale até se fechar a página
   const [way, setWay] = useState(/** @type {RectWay} */ ('baseline'))
 
-  const begin = useCallback(
-    (/** @type {RectWay} */ by) => {
-      if (by === 'centre') {
-        startAnchor('rect')
-        return
-      }
-      // o que se apaga e o passo do Ctrl+Z são os de um desenho novo
-      startDraw()
-      setMode('rect')
-    },
-    [startAnchor, startDraw, setMode],
-  )
-  /** Muda a maneira, e recomeça com ela. */
+  /** Começa com esta maneira; com voos feitos na área de agora, pergunta antes (#279). */
   const choose = useCallback(
-    (/** @type {RectWay} */ by) => {
-      setWay(by)
-      begin(by)
-    },
-    [begin],
+    (/** @type {RectWay} */ by) =>
+      guard.ask({ ring: null }, () => {
+        setWay(by)
+        if (by === 'centre') {
+          placeAnchor('rect')
+          return
+        }
+        // o que se apaga e o passo do Ctrl+Z são os de um desenho novo
+        redrawArea()
+        setMode('rect')
+      }),
+    [guard, placeAnchor, redrawArea, setMode],
   )
 
   /** Conclui: a área fica a da âncora, com uma só célula, para ser a que se desenhou. */
@@ -60,5 +57,5 @@ export function useRect({
     [draftVertices, pushHistory, closeStep, setAnchor, setMode, setDraftVertices],
   )
 
-  return { way, start: () => begin(way), choose, finish }
+  return { way, start: () => choose(way), choose, finish }
 }

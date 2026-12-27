@@ -398,7 +398,8 @@ export default function MapView({
         dragEndRef,
         focusRef: areaFocusRef,
       }),
-    [anchorCenter, ring, holes, areaMovable, rotatable, t],
+    // `refusedEdits`: largada, e cancelada a mudança, a pega volta ao sítio
+    [anchorCenter, ring, holes, areaMovable, rotatable, refusedEdits, t],
   )
 
   // o lado da área com que as linhas se alinham

@@ -258,10 +258,7 @@ export default function AreaCard({
                       })
                     : t('cp.area.sizeTitle', { s }),
                 pressed: anchor.length === s && anchor.width === s,
-                onClick: () => {
-                  setAnchorParam('length', s)
-                  if (anchor.shape !== 'square') setAnchorParam('width', s)
-                },
+                onClick: () => setAnchorParam('size', s),
               }))}
             />
           </div>

@@ -78,8 +78,8 @@ export function useZoneImport({ ring, holes, gridCells, addZones, refuse, areaVa
     }
     const res = importZones(parts, { ring, cells: gridCells, holes })
     const { lines, points } = file
-    addZones(res.rings, noFly, importNote(res, { noFly, before: holes.length, lines, points }))
-    cancel()
+    const note = importNote(res, { noFly, before: holes.length, lines, points })
+    addZones(res.rings, noFly, note, { then: cancel })
   }
 
   return { file: ring ? file : null, error: ring ? error : null, read, add, cancel }

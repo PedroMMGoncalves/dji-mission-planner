@@ -9,6 +9,7 @@ import { payloadDesc } from '../data/drones.js'
 import { APP_BUILD, serializeProject } from '../mission/project.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
+import FlownMarksDialog from './FlownMarksDialog.jsx'
 import ResetDialog from './ResetDialog.jsx'
 import SettingsModal from './SettingsModal.jsx'
 import DisclaimerModal from './DisclaimerModal.jsx'
@@ -44,6 +45,7 @@ export default function AppOverlays({
   showReset,
   setShowReset,
   onReset,
+  flown,
   showSettings,
   setShowSettings,
   disclaimer,
@@ -102,6 +104,7 @@ export default function AppOverlays({
           }}
         />
       )}
+      {flown.question && <FlownMarksDialog question={flown.question} onAnswer={flown.answer} />}
       {showSettings && (
         <SettingsModal
           equipment={equipment}
