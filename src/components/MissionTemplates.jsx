@@ -409,6 +409,15 @@ export default function MissionTemplates({ templates }) {
             <Rejected title={t('tpl.rejected')} errors={imported.rejected} t={t} />
           </Box>
         )}
+        {templates.undone && (
+          <Box
+            tone="info"
+            testId="template-undone"
+            actions={<Button onClick={templates.redo}>{t('tpl.redo')}</Button>}
+          >
+            <p className="break-words">{t('tpl.undone', { name: templates.undone.name })}</p>
+          </Box>
+        )}
         {applied && (
           <Box
             tone={applied.missingBattery ? 'warn' : 'info'}

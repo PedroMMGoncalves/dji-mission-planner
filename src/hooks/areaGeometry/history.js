@@ -1,4 +1,4 @@
-// Modo área, a geometria: o histórico de edição (Ctrl+Z). O estado e as
+// Modo área, a geometria: o histórico de edição (Ctrl+Z e Ctrl+Y). O estado e as
 // referências ficam em useAreaGeometry; aqui o que cada passo guarda e repõe.
 import { HISTORY_MAX } from '../../mission/limits/interface.js'
 
@@ -29,6 +29,20 @@ export function undoFields(now, before, given) {
     else out[k] = before[k]
   }
   return /** @type {T} */ (out)
+}
+/**
+ * O contrário: os campos que desfazer mudou de `was` para `after` voltam a `was`; os
+ * que se mudaram depois ficam como estão.
+ * @template {Record<string, any>} T
+ * @param {T} now
+ * @param {Record<string, any>} was
+ * @param {Record<string, any>} after
+ * @returns {T}
+ */
+export function redoFields(now, was, after) {
+  // um campo que desfazer tirou também conta
+  const gone = Object.fromEntries(Object.keys(was).map((k) => [k, undefined]))
+  return undoFields(now, was, { ...gone, ...after })
 }
 export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
@@ -99,7 +113,8 @@ export function pushStep({
  * Uma configuração aplicada de uma vez (um modelo de missão, #163): muda os
  * campos da divisão em `patch` e fica um só passo do histórico, que repõe
  * esses campos, salvo os que se mudaram depois (undoFields; os outros, como a
- * margem às zonas e a folga por voo, ficam como estiverem) e chama `undoRest` para o que o App guarda. As células
+ * margem às zonas e a folga por voo, ficam como estiverem) e chama `undoRest` para o que o App guarda
+ * (o que ela devolver refá-lo). As células
  * desactivadas passam para o mosaico novo por sobreposição, como em
  * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
  * Com `patch` null (um modelo da Face, da Órbita, do Corredor ou do
@@ -130,7 +145,11 @@ export function applySettingsStep({
   top.settings = token
   top.undoMission = () => {
     if (patch) setSplit((s) => undoFields(s, before, patch))
-    undoRest()
+    const redoRest = undoRest()
+    return () => {
+      if (patch) setSplit((s) => undoFields(s, patch, before))
+      redoRest?.()
+    }
   }
   if (patch) setSplit((s) => ({ ...s, ...patch }))
   setSettingsStep({ token, top: true })
@@ -138,9 +157,12 @@ export function applySettingsStep({
 }
 
 /**
- * Desfaz o último passo do histórico.
+ * Desfaz o último passo do histórico, e guarda-o para o Ctrl+Y com o estado de agora
+ * (`capture`). «Repor tudo» não se refaz: tem a sua pergunta.
  * @param {{
  *   editHistoryRef: {current: any[]},
+ *   redoRef: {current: any[]},
+ *   capture: () => any,
  *   setSettingsStep: Function,
  *   setMode: Function,
  *   setAnchor: Function,
@@ -157,6 +179,8 @@ export function applySettingsStep({
  */
 export function undoStep({
   editHistoryRef,
+  redoRef,
+  capture,
   setSettingsStep,
   setMode,
   setAnchor,
@@ -178,6 +202,7 @@ export function undoStep({
   }
   const prev = editHistoryRef.current.pop()
   if (!prev) return
+  const after = capture()
   const next = editHistoryRef.current[editHistoryRef.current.length - 1]
   setSettingsStep((s) =>
     !s || prev.settings === s.token ? null : { ...s, top: next?.settings === s.token },
@@ -202,7 +227,9 @@ export function undoStep({
   setAreaOrigin(prev.areaOrigin)
   setImportParts(prev.importParts)
   setSplit((s) => ({ ...s, noFlyZones: prev.noFlyZones }))
-  prev.undoMission?.()
+  // o que se mudou fora daqui: desfazê-lo devolve como se refaz
+  const redoMission = prev.undoMission?.()
+  redoRef.current.push({ step: prev, after, redoMission })
   // as celulas desactivadas voltam com a disposicao a que se referem: se o
   // mosaico de agora for outro, passam para ele por sobreposicao
   setTileSel(prev.tileSel)
@@ -211,23 +238,87 @@ export function undoStep({
 }
 
 /**
- * O teclado do Ctrl+Z; devolve a limpeza do efeito.
+ * Refaz o último passo desfeito: a geometria volta ao estado de antes de se desfazer, e
+ * o passo ao histórico.
+ * @param {{
+ *   editHistoryRef: {current: any[]},
+ *   redoRef: {current: any[]},
+ *   setSettingsStep: Function,
+ *   setMode: Function,
+ *   setAnchor: Function,
+ *   setRing: Function,
+ *   setHoles: Function,
+ *   setGridCells: Function,
+ *   setAreaOrigin: Function,
+ *   setImportParts: Function,
+ *   setSplit: Function,
+ *   setTileSel: Function,
+ *   setParams: Function,
+ *   historyRef: any,
+ * }} o
+ */
+export function redoStep({
+  editHistoryRef,
+  redoRef,
+  setSettingsStep,
+  setMode,
+  setAnchor,
+  setRing,
+  setHoles,
+  setGridCells,
+  setAreaOrigin,
+  setImportParts,
+  setSplit,
+  setTileSel,
+  setParams,
+  historyRef,
+}) {
+  const last = redoRef.current.pop()
+  if (!last) return
+  const { step, after, redoMission } = last
+  // a alteração seguinte é outro passo, também com a mesma chave
+  editHistoryRef.current.push({ ...step, coalesce: null })
+  setSettingsStep((s) =>
+    step.settings ? { token: step.settings, top: true } : s?.top ? { ...s, top: false } : s,
+  )
+  if (step.newArea) setMode('idle')
+  // com o centro posto, a âncora regenera o anel e as células
+  setAnchor((a) => (sameValue(a, after.anchor) ? a : after.anchor))
+  if (!after.anchor.center) {
+    setRing(after.ring)
+    setHoles(after.holes ?? [])
+    setGridCells(after.gridCells ?? null)
+  }
+  setAreaOrigin(after.areaOrigin)
+  setImportParts(after.importParts)
+  setSplit((s) => ({ ...s, noFlyZones: after.noFlyZones }))
+  redoMission?.()
+  setTileSel(after.tileSel)
+  if (after.cal) setParams?.((p) => ({ ...p, ...after.cal }))
+  if (after.extra != null) historyRef.current?.restore?.(after.extra)
+}
+
+/**
+ * O teclado do Ctrl+Z, e do Ctrl+Y ou Ctrl+Shift+Z; devolve a limpeza do efeito.
  * @param {{
  *   drawing: boolean,
  *   editHistoryRef: {current: any[]},
  *   undoEdit: Function,
+ *   redoEdit: Function,
  * }} o
  */
-export function listenUndoKey({ drawing, editHistoryRef, undoEdit }) {
+export function listenUndoKey({ drawing, editHistoryRef, undoEdit, redoEdit }) {
   if (drawing) return
   const onKey = (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
+    const key = e.key.toLowerCase()
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== 'z' && key !== 'y')) return
     const tag = e.target?.tagName
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
     // sem nada a desfazer também: o do browser ia ao último campo de texto e,
     // mudado entretanto pela aplicação («Repor tudo»), escrevia-lhe por cima
     e.preventDefault()
-    if (editHistoryRef.current.length > 0) undoEdit()
+    if (key === 'y' || e.shiftKey) redoEdit()
+    else if (editHistoryRef.current.length > 0) undoEdit()
   }
   window.addEventListener('keydown', onKey)
   return () => window.removeEventListener('keydown', onKey)

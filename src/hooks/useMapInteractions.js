@@ -149,7 +149,7 @@ export function useMapInteractions({
     const onKey = (e) => {
       const tag = e.target?.tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
-      const undo = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'
+      const undo = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey
       if (e.key === 'Backspace' || e.key === 'Delete' || undo) {
         e.preventDefault()
         removeLastDraftVertex()

@@ -140,8 +140,12 @@ export function useLidarPlanning({ hw, areaParams, geom, terrainState, area, bas
   const apply = useCallback(
     (patch) => {
       const before = Object.fromEntries(Object.keys(patch).map((k) => [k, rawParams[k]]))
-      applySettings(null, () => setParams((p) => ({ ...p, ...before })))
-      setParams((p) => ({ ...p, ...patch }))
+      const change = () => setParams((p) => ({ ...p, ...patch }))
+      applySettings(null, () => {
+        setParams((p) => ({ ...p, ...before }))
+        return change // Ctrl+Y
+      })
+      change()
     },
     [applySettings, rawParams, setParams],
   )

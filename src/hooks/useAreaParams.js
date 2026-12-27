@@ -216,20 +216,24 @@ export function useAreaParams({
   )
   const onImportedMission = useCallback(
     ({ name, altitude, speed: s }) => {
-      if (name) setMissionName(name)
-      setParams((p) => {
-        const next = { ...p }
-        if (Number.isFinite(altitude)) next.altitude = altitude
-        if (Number.isFinite(s)) {
-          const r = aircraftRef.current?.speedRange ?? { min: 1, max: 20 }
-          next.speed = Math.min(r.max, Math.max(r.min, s))
-        }
-        return next
-      })
+      const change = () => {
+        if (name) setMissionName(name)
+        setParams((p) => {
+          const next = { ...p }
+          if (Number.isFinite(altitude)) next.altitude = altitude
+          if (Number.isFinite(s)) {
+            const r = aircraftRef.current?.speedRange ?? { min: 1, max: 20 }
+            next.speed = Math.min(r.max, Math.max(r.min, s))
+          }
+          return next
+        })
+      }
+      change()
       const before = { altitude: rawParams.altitude, speed: rawParams.speed }
       return () => {
         if (name && missionName != null) setMissionName(missionName)
         setParams((p) => ({ ...p, ...before }))
+        return change // Ctrl+Y
       }
     },
     [aircraftRef, missionName, setMissionName, rawParams.altitude, rawParams.speed],

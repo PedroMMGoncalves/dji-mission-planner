@@ -146,6 +146,7 @@ const INVENTARIO_MOSAICO = [
   ['divisao', 'lado personalizado', inv.field(/Lado personalizado/)],
   ['divisao', 'orientação: segue as faixas', inv.id('tile-orientation-auto')],
   ['divisao', 'Anular (Ctrl+Z)', inv.btn(/Anular \(Ctrl\+Z\)/)],
+  ['divisao', 'Refazer (Ctrl+Y)', inv.btn(/Refazer \(Ctrl\+Y\)/)],
   ['divisao', 'Reactivar todas', inv.btn(/Reactivar todas/)],
 ]
 const INVENTARIO_BATERIA = [

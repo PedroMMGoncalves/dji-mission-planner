@@ -178,8 +178,8 @@ export default {
   },
   'flownMarks.continue': { pt: 'Continuar?', en: 'Continue?' },
   'flownMarks.hint': {
-    pt: 'As linhas desses voos mudam. O registo de voos fica guardado, e desfazer a alteração (Ctrl+Z) volta a dá-los como feitos.',
-    en: 'The lines of those flights change. The flight log is kept, and undoing the change (Ctrl+Z) marks them as done again.',
+    pt: 'As linhas desses voos mudam. O registo de voos fica guardado: se a área voltar ao que estava, voltam a contar como feitos.',
+    en: 'The lines of those flights change. The flight log is kept: if the area goes back to what it was, they count as done again.',
   },
   'flownMarks.confirm': { pt: 'Continuar', en: 'Continue' },
   'flownMarks.cancel': { pt: 'Cancelar', en: 'Cancel' },

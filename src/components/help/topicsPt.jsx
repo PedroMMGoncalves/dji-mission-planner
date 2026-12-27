@@ -251,6 +251,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <Kbd>Clique num lado</Kbd> — escolhe-o, para pôr as linhas de voo paralelas ou
               perpendiculares a ele. Também em «Alinhar com um lado», no cartão 3.
             </li>
+            <li>
+              <Kbd>Ctrl+Z</Kbd> — desfaz a última edição da área, das zonas, das células ou das
+              bases; <Kbd>Ctrl+Y</Kbd> ou <Kbd>Ctrl+Shift+Z</Kbd> — refá-la, enquanto não editar
+              mais nada. Os parâmetros de voo escritos nos campos não entram.
+            </li>
             <li>Vértices vermelhos com aviso = auto-intersecção; corrija antes de exportar.</li>
           </ul>
           <h3>Zonas de exclusão</h3>

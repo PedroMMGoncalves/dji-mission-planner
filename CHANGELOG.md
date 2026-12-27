@@ -12,6 +12,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   se perdem: ao arrastar ou rodar a área, num vértice, numa zona, nos campos da âncora, ao
   desenhar outra vez, importar ou limpar. «Cancelar» deixa a área e as marcas como estavam. A
   mudança que não perde nenhum faz-se sem pergunta.
+- **Ctrl+Y e Ctrl+Shift+Z refazem o que o Ctrl+Z desfez**: área, zonas e marcas, células, bases,
+  linhas da face e do corredor, propostas e modelos de missão. Também em «Refazer», ao lado de
+  «Anular» e no aviso de um modelo desfeito. Uma alteração nova deita fora o que havia por refazer.
 
 ### Alterado (trânsito entre a base e a rota, #279)
 

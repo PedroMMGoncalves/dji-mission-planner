@@ -1023,6 +1023,11 @@ export default {
   'cp.split.customSide': { pt: 'Lado personalizado', en: 'Custom side' },
   'cp.split.meshOrientation': { pt: 'Orientação da quadrícula', en: 'Tile orientation' },
   'cp.split.undo': { pt: 'Anular (Ctrl+Z)', en: 'Undo (Ctrl+Z)' },
+  'cp.split.redo': { pt: 'Refazer (Ctrl+Y)', en: 'Redo (Ctrl+Y)' },
+  'cp.split.redoTitle': {
+    pt: 'Refaz a última alteração anulada, enquanto não mudar mais nada (também Ctrl+Shift+Z)',
+    en: 'Redoes the last change undone, as long as nothing else has changed (also Ctrl+Shift+Z)',
+  },
   'cp.split.undoTitle': {
     pt: 'Anular a última edição: área, células ou bases (Ctrl+Z)',
     en: 'Undo the last edit: area, cells or bases (Ctrl+Z)',

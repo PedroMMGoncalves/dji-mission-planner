@@ -188,6 +188,8 @@ export default function ControlPanel({
     handleImportCrs: onImportCrs,
     cancelImport: onImportCancel,
     undoEdit: onTilesUndo,
+    redoEdit: onTilesRedo,
+    redoNext,
     restoreAllTiles: onTilesRestoreAll,
     disabledGap = null,
     dismissDisabledGap: onDismissCellGap = null,
@@ -830,6 +832,7 @@ export default function ControlPanel({
         batteryRects={batteryRects}
         tileOrientation={tileOrientation}
         onTilesUndo={onTilesUndo}
+        onTilesRedo={redoNext ? onTilesRedo : null}
         onTilesRestoreAll={onTilesRestoreAll}
         hasBase={hasBase}
       />
