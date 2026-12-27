@@ -129,7 +129,11 @@ const FAMILIES = {
   'preflight.cell.*': Object.keys(PREFLIGHT_COLUMNS),
   // os codigos dos erros sao usos por inteiro (`new AppError('x')`)
   'err.*': [],
-  'export.err.*': ['unknown', ...thrownTexts(read('utils/exporters.js'), 'MissionExportError')],
+  'export.err.*': [
+    'unknown',
+    ...thrownTexts(read('utils/exporters.js'), 'MissionExportError'),
+    ...thrownTexts(read('hooks/useAreaMission.js'), 'MissionExportError'),
+  ],
   'takeoff.err.*': errorsIn('mission/takeoffRef.js'),
   'lidar.error.*': errorsIn('mission/lidarProposal.js'),
   'cp.area.planError.*': [

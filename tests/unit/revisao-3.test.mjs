@@ -231,7 +231,7 @@ describe('#155: figura de calibração', () => {
       coordinatedTurnM: 20,
       coordinatedCornerM: 6.67,
     }
-    const tf = { agl: 50, refElev: 100, toleranceM: 2, disc: true }
+    const tf = { agl: 50, toleranceM: 2, disc: true }
     const o = { calibration, terrain: ground(), name: 'x_calibracao', tf }
     const kmz = buildCalibrationExport(args, o)
     expect(kmz.name).toBe('x_calibracao')
@@ -243,7 +243,7 @@ describe('#155: figura de calibração', () => {
     expect(xml.match(/coordinateTurn/g)).toHaveLength(14)
     expect(kmz.durationS).toBeGreaterThan(90)
     expect(buildCalibrationExport(args, { ...o, calibration: null })).toBeNull()
-    expect(buildCalibrationExport(args, { ...o, tf: { ...tf, refElev: null } })).toBeNull()
+    expect(buildCalibrationExport(args, { ...o, terrain: { elevationAt: () => null } })).toBeNull()
   })
   it('uma tolerância para cada linha: a soma das duas cabe no limite dos cruzamentos', () => {
     for (let h = 10; h <= 200; h += 5) {

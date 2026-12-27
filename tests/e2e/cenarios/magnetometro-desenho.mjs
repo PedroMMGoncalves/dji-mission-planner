@@ -214,6 +214,23 @@ scenario('magnetometro-desenho', async () => {
       .map((h) => h.toFixed(0))
       .join(',')} m`,
   )
+  // #229: o ficheiro avulso da figura, e o painel a dizer de onde se descola com ele
+  await openDrawer(page, 'voo')
+  const avulso = page.getByTestId('mag-cal-export')
+  await avulso.scrollIntoViewIfNeeded()
+  const dica = await page.locator('#mag-cal-export-hint').innerText()
+  await page.screenshot({ path: join(OUT, 'desenho-cal-avulso.png') })
+  const ficheiroCal = join(OUT, 'desenho-cal-avulso.kmz')
+  await download(page, avulso, ficheiroCal)
+  const [rotaCal] = await readRoutes(ficheiroCal)
+  check(
+    'calibração: o ficheiro avulso leva só a figura, e o painel diz para descolar no ponto',
+    alturas(rotaCal.wpml).length >= 16 &&
+      alturas(rotaCal.wpml).length < h0.length &&
+      /descole lá|take off there/.test(dica),
+    `${alturas(rotaCal.wpml).length} waypoints; ${dica}`,
+  )
+  await closeDrawer(page)
   // #147: duas linhas também ao contrário, no primeiro voo
   const doisSentidos = /Linhas nos dois sentidos|Lines in both directions/
   await openDrawer(page, 'voo')

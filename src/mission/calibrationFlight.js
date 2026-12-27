@@ -82,6 +82,20 @@ export const calibrationPoint = ({ waypoints }) =>
   waypoints?.length ? enclosingCenter(waypoints) : null
 
 /**
+ * A cota do chão no ponto de calibração: o zero das alturas de um voo só com a
+ * figura, seja o do plano (layoutBlocks) ou o do ficheiro avulso
+ * (buildCalibrationExport).
+ * @param {{waypoints?: number[][]}} flight um voo só com a figura
+ * @param {((lon: number, lat: number) => number|null)|null|undefined} elevationAt
+ * @returns {number|null} null sem relevo no ponto
+ */
+export function calibrationGround(flight, elevationAt) {
+  const point = calibrationPoint(flight)
+  const ground = point && typeof elevationAt === 'function' ? elevationAt(point[0], point[1]) : null
+  return Number.isFinite(ground) ? ground : null
+}
+
+/**
  * A que distância (m) fica o ponto mais afastado do voo de calibração, visto do
  * centro da figura, que é o ponto de calibração. Não leva o raio da zona: o piloto
  * está ali, e não num ponto qualquer dela.

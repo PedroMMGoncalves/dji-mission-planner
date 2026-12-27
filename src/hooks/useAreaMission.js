@@ -23,6 +23,7 @@ import {
   selectFlights,
 } from '../mission/flightFiles.js'
 import {
+  MissionExportError,
   blockExportParams,
   downloadBlob,
   exportBlocksZip,
@@ -51,7 +52,6 @@ import {
 import { useExported } from './useExported.js'
 import { useSame } from './useSame.js'
 import { manualFor } from '../mission/splitChoices.js'
-import { nearestBase } from '../mission/bases.js'
 import { withFlownMission } from '../mission/flownBlock.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
 import { DEFAULT_GCP_CONFIG } from '../mission/defaults.js'
@@ -587,36 +587,21 @@ export function useAreaMission({
     ],
   )
 
-  // a figura de calibração sozinha (#155), da base mais próxima dela; quando já é um
-  // voo só seu, com as alturas dele, do ponto de calibração (#229)
+  // a figura de calibração sozinha (#155): descola sempre do ponto de calibração, e
+  // sem relevo ali não se exporta (#229)
   const handleExportCalibration = useCallback(() => {
     if (!calibration || !terrainCovers) return
-    const near = bases.length ? nearestBase(bases, calibration.legs.flat()) : null
-    const zone = near ? zones[near.id] : null
-    const own = Object.values(baseLayout?.byBlock ?? {}).find((e) => e.takeoff)
     const kmz = buildCalibrationExport(exportArgs, {
       calibration,
       terrain: terrain.data,
       name: `${safeName}_calibracao`,
-      tf: {
-        ...followOptions,
-        refElev: own?.refElev ?? (zone && !zone.error ? zone.refElev : (reference?.elev ?? null)),
-      },
+      tf: followOptions,
     })
-    if (kmz) runExport(() => exportWPMLKmz(kmz))
-  }, [
-    calibration,
-    terrainCovers,
-    terrain.data,
-    bases,
-    zones,
-    baseLayout,
-    exportArgs,
-    safeName,
-    followOptions,
-    reference,
-    runExport,
-  ])
+    runExport(() => {
+      if (!kmz) throw new MissionExportError('calibration-no-terrain')
+      return exportWPMLKmz(kmz)
+    })
+  }, [calibration, terrainCovers, terrain.data, exportArgs, safeName, followOptions, runExport])
 
   // a última exportação da missão inteira que saiu, para o guia (#162): vale
   // enquanto a missão der o mesmo ficheiro. As de uma só base, de um só voo

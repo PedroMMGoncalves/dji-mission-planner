@@ -189,6 +189,10 @@ const BASE_DICT = {
     pt: 'A área precisa de pelo menos três vértices.',
     en: 'The area needs at least three vertices.',
   },
+  'export.err.calibration-no-terrain': {
+    pt: 'O ponto de calibração está fora do relevo carregado, e é do chão dele que contam as alturas do ficheiro. Mude o ponto ou carregue relevo que o cubra.',
+    en: 'The calibration point is outside the loaded elevation data, and the heights in the file count from the ground there. Move the point or load terrain that covers it.',
+  },
   'app.view3d': { pt: 'Vista 3D', en: '3D View' },
   'app.view3dReady': {
     pt: 'Ver as linhas de voo em 3D sobre o relevo',

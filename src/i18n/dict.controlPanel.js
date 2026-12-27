@@ -750,6 +750,10 @@ export default {
     pt: 'Exportar só o voo de calibração (KMZ)',
     en: 'Export only the calibration flight (KMZ)',
   },
+  'cp.mag.calExportHint': {
+    pt: 'O ficheiro conta as alturas do ponto de calibração: descole lá.',
+    en: 'The file counts heights from the calibration point: take off there.',
+  },
   'cp.mag.calPick': {
     pt: 'Escolher no mapa',
     en: 'Pick on the map',
