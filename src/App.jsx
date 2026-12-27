@@ -339,6 +339,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     basesState,
     terrainState,
     area,
+    safety,
   })
   const dayToggleFocus = useToggleFocus(day.open)
   const panelShown = panelOpen && !day.open
