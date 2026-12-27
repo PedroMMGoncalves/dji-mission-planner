@@ -276,6 +276,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     circular,
     mode,
     setMode,
+    draftVertices,
     setDraftVertices,
     missionMode,
     setMissionMode,

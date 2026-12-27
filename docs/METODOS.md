@@ -53,6 +53,16 @@ mas o passo em latitude entre faixas sai de uma escala linear da altura da
 caixa envolvente (`latStep = Δlat · spacing / heightM`), uma hipótese de
 linearidade local.
 
+As medidas de um desenho por acabar (`mission/drawMeasure.js`) são as do Turf:
+`distance` e `bearing` para o rótulo de cada lado, `destination` para o vértice de
+uma distância e de um azimute escritos (inversas uma da outra, a menos de 1 mm até
+`DRAFT_SIDE_MAX_M`) e `area` para a área, a mesma do cartão. Com os ângulos presos,
+o azimute é o do lado anterior mais o múltiplo de `DRAFT_SNAP_DEG` mais próximo (do
+norte, no primeiro lado) e o comprimento a projecção do cursor nesse lado. O círculo
+à volta de cada base tem de raio o alcance visual da aeronave menos o raio da zona,
+a conta do preflight, e a distância à base mais próxima avisa com mais de
+`OUT_OF_SIGHT_TOL_M` acima dele.
+
 ## 2. Sensor: pegada, GSD, espaçamento, intervalo, densidade LiDAR
 
 Módulo `src/utils/geo/sensor.js`. Modelo pin-hole, câmara a nadir, solo plano e
@@ -3905,7 +3915,7 @@ Zonas de exclusão desenhadas no mapa e edição de vértices (secção 3.1).
 
 #### `limits/interface.js`
 
-Esperas, fatias de cálculo, histórico e cena 3D.
+Esperas, fatias de cálculo, histórico, cena 3D e desenho no mapa.
 
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
@@ -3926,6 +3936,11 @@ Esperas, fatias de cálculo, histórico e cena 3D.
 | `FOCUS_MARGIN_FRAC` | 0,35 | fracção | 3D: margem da caixa de pormenor, face ao lado maior |
 | `FOCUS_MIN_MARGIN_M` | 300 | m | 3D: margem da caixa de pormenor, no mínimo |
 | `SNAP_FULL_FRAC` | 0,6 | fracção | 3D: pormenor face ao relevo, a partir do qual a cena é o relevo inteiro |
+| `DRAFT_SNAP_DEG` | 45 | ° | desenho: múltiplos a que o azimute de um lado se prende |
+| `DRAFT_SIDE_MAX_M` | 100 000 | m | desenho: lado mais comprido que se pode escrever |
+| `DRAFT_LABEL_MIN_PX` | 60 | px | desenho: um lado mais curto no ecrã fica sem o rótulo |
+| `SECOND_CLICK_MS` | 300 | ms | desenho: intervalo entre os dois cliques de um duplo clique, no máximo |
+| `SECOND_CLICK_PX` | 10 | px | desenho: afastamento dos dois cliques de um duplo clique, no máximo |
 
 ### 15.2 Regras, fórmulas e dados
 

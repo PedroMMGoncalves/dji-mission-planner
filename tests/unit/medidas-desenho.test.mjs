@@ -1,0 +1,261 @@
+/**
+ * Medidas de um desenho por acabar (#274, src/mission/drawMeasure.js): o vértice
+ * seguinte a partir do cursor, do que se escreveu e dos ângulos de 45°, os
+ * totais e a distância às bases.
+ */
+import * as turf from '@turf/turf'
+import * as fc from 'fast-check'
+import { describe, expect, test } from 'vitest'
+import {
+  NO_ENTRY,
+  azimuthText,
+  canPlace,
+  draftSides,
+  draftTotals,
+  eraseTyped,
+  hasTyped,
+  nearestBase,
+  nextVertex,
+  pointAt,
+  setTyped,
+  sideOf,
+  sightReachM,
+  typedValue,
+} from '../../src/mission/drawMeasure.js'
+import { flightRadiusFor } from '../../src/mission/takeoffZones.js'
+
+const O = [-8.2, 38.5]
+/** Diferença entre dois azimutes, com a volta dos 360°. */
+const volta = (a, b) => Math.abs(((a - b + 540) % 360) - 180)
+const escreve = (vertices, d, a) => nextVertex({ vertices, cursor: null, typed: { d, a } })
+
+describe('comprimento e azimute de um lado', () => {
+  test('os quatro pontos cardeais, no sentido dos ponteiros a partir do norte', () => {
+    for (const deg of [0, 90, 180, 270]) {
+      const s = sideOf(O, pointAt(O, 250, deg))
+      expect(s.m).toBeCloseTo(250, 5)
+      expect(volta(s.deg, deg)).toBeLessThan(1e-6)
+    }
+    expect(sideOf(O, [O[0], O[1] + 0.01]).m).toBeCloseTo(1111.95, 1)
+  })
+
+  test('ida e volta: o que se escreve é o que se mede, de 0,5 m a 100 km', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0.5, max: 100000, noNaN: true }),
+        fc.double({ min: 0, max: 359.999, noNaN: true }),
+        (m, deg) => {
+          const s = sideOf(O, pointAt(O, m, deg))
+          expect(Math.abs(s.m - m)).toBeLessThan(1e-3)
+          expect(volta(s.deg, deg)).toBeLessThan(0.001)
+        },
+      ),
+    )
+  })
+
+  test('o azimute escreve-se com uma casa, sem 360.0', () => {
+    expect([0, 90, 359.94, 359.97, 360].map(azimuthText)).toEqual([
+      '0.0',
+      '90.0',
+      '359.9',
+      '0.0',
+      '0.0',
+    ])
+  })
+})
+
+describe('o que se escreve', () => {
+  test('vírgula ou ponto; vazio é null e o que não serve é NaN', () => {
+    expect(typedValue('d', '12,5')).toBe(12.5)
+    expect(typedValue('d', '12.5')).toBe(12.5)
+    expect(typedValue('d', '400.')).toBe(400)
+    expect(typedValue('d', ',5')).toBe(0.5)
+    expect(typedValue('d', '')).toBeNull()
+    expect(typedValue('a', '')).toBeNull()
+    for (const t of ['0', ',', '1,2,3', 'abc']) expect(typedValue('d', t)).toBeNaN()
+  })
+
+  test('DRAFT_SIDE_MAX_M: até 100 km; o azimute de 0 a 360°, e 360 é 0', () => {
+    expect(typedValue('d', '100000')).toBe(100000)
+    expect(typedValue('d', '100000,1')).toBeNaN()
+    expect(typedValue('a', '0')).toBe(0)
+    expect(typedValue('a', '360')).toBe(0)
+    expect(typedValue('a', '360,1')).toBeNaN()
+  })
+
+  test('o campo fica só com algarismos e um separador, e passa a activo', () => {
+    const e = setTyped(NO_ENTRY, 'a', '4x5,2.7 m')
+    expect(e).toEqual({ typed: { d: '', a: '45,27' }, field: 'a' })
+    expect(setTyped(e, 'd', '10').typed).toEqual({ d: '10', a: '45,27' })
+    expect([hasTyped(NO_ENTRY), hasTyped(e)]).toEqual([false, true])
+  })
+
+  test('apagar: o campo activo, depois o outro, e null sem nada escrito', () => {
+    let e = { typed: { d: '40', a: '9' }, field: 'a' }
+    const passos = []
+    while ((e = eraseTyped(e))) passos.push(`${e.typed.d}|${e.typed.a}|${e.field}`)
+    expect(passos).toEqual(['40||a', '4||d', '||d'])
+    expect(eraseTyped({ typed: { d: '', a: '12' }, field: 'd' })).toEqual({
+      typed: { d: '', a: '1' },
+      field: 'a',
+    })
+  })
+})
+
+describe('o vértice seguinte', () => {
+  const cursor = pointAt(O, 200, 30)
+
+  test('o primeiro é o cursor; sem ele não há', () => {
+    expect(nextVertex({ vertices: [], cursor })).toMatchObject({ point: cursor, m: null })
+    expect(canPlace(nextVertex({ vertices: [], cursor }))).toBe(true)
+    expect(nextVertex({ vertices: [], cursor: null })).toBeNull()
+  })
+
+  test('sem nada escrito é o próprio cursor', () => {
+    const n = nextVertex({ vertices: [O], cursor })
+    expect(n.point).toBe(cursor)
+    expect(n.m).toBeCloseTo(200, 5)
+    expect(n).toMatchObject({ lockD: false, lockA: false, snapped: false })
+  })
+
+  test('a distância escrita fica e o rato só dá a direcção; e ao contrário', () => {
+    const d = nextVertex({ vertices: [O], cursor, typed: { d: '400', a: '' } })
+    expect(sideOf(O, d.point).m).toBeCloseTo(400, 5)
+    expect(sideOf(O, d.point).deg).toBeCloseTo(30, 5)
+    expect(d).toMatchObject({ lockD: true, lockA: false })
+    const a = nextVertex({ vertices: [O], cursor, typed: { d: '', a: '90' } })
+    expect(a.m).toBeCloseTo(200, 5)
+    expect(a.deg).toBe(90)
+    expect(a).toMatchObject({ lockD: false, lockA: true })
+  })
+
+  test('sem direcção (sem rato, ou o rato no último vértice) ou com um valor que não serve', () => {
+    for (const c of [null, O]) {
+      expect(nextVertex({ vertices: [O], cursor: c })).toBeNull()
+      expect(nextVertex({ vertices: [O], cursor: c, typed: { d: '400', a: '' } })).toBeNull()
+      expect(nextVertex({ vertices: [O], cursor: c, typed: { d: '', a: '90' } })).toBeNull()
+      expect(nextVertex({ vertices: [O], cursor: c, typed: { d: '400', a: '90' } })).not.toBeNull()
+    }
+    expect(nextVertex({ vertices: [O], cursor, typed: { d: '0', a: '' } })).toBeNull()
+    expect(nextVertex({ vertices: [O], cursor, typed: { d: '', a: '400' } })).toBeNull()
+  })
+
+  test('SAME_POINT_M: a menos de 0,5 m do anterior não se põe', () => {
+    expect(canPlace(escreve([O], '0,49', '0'))).toBe(false)
+    expect(canPlace(escreve([O], '0,5', '0'))).toBe(true)
+    expect(canPlace(null)).toBe(false)
+  })
+
+  test('400 m a 90°, 300 m a 180° e 400 m a 270° dão um rectângulo de 12,00 ha', () => {
+    const v = [O]
+    for (const [d, a] of [
+      ['400', '90'],
+      ['300', '180'],
+      ['400', '270'],
+    ])
+      v.push(escreve(v, d, a).point)
+    const { areaM2, lengthM } = draftTotals(v, true)
+    expect(areaM2 / 10000).toBeCloseTo(12, 2)
+    expect(lengthM).toBeCloseTo(1400, 1)
+    // o lado que o fecha
+    expect(sideOf(v[3], v[0]).m).toBeCloseTo(300, 1)
+    expect(volta(sideOf(v[3], v[0]).deg, 0)).toBeLessThan(0.05)
+  })
+})
+
+describe('ângulos de 45°', () => {
+  const preso = (vertices, cursor, typed) => nextVertex({ vertices, cursor, typed, snap: true })
+
+  test('DRAFT_SNAP_DEG: o primeiro lado fica num múltiplo de 45° a contar do norte', () => {
+    for (const [deg, para] of [
+      [2, 0],
+      [22, 0],
+      [23, 45],
+      [100, 90],
+      [350, 0],
+    ]) {
+      const n = preso([O], pointAt(O, 200, deg))
+      expect(volta(n.deg, para)).toBeLessThan(1e-6)
+      expect(n.snapped).toBe(true)
+      // o comprimento é a projecção do cursor no lado
+      expect(n.m).toBeCloseTo(200 * Math.cos(((deg - para) * Math.PI) / 180), 5)
+      expect(volta(sideOf(O, n.point).deg, para)).toBeLessThan(1e-6)
+    }
+  })
+
+  test('os seguintes contam do lado anterior', () => {
+    const b = pointAt(O, 300, 20)
+    const n = preso([O, b], pointAt(b, 150, 105))
+    expect(volta(n.deg, 110)).toBeLessThan(0.01)
+    const volta180 = preso([O, b], pointAt(b, 150, 198))
+    expect(volta(volta180.deg, 200)).toBeLessThan(0.01)
+  })
+
+  test('com a distância escrita fica essa; o azimute escrito manda no ângulo', () => {
+    const d = preso([O], pointAt(O, 200, 80), { d: '55', a: '' })
+    expect(d.m).toBe(55)
+    expect(volta(d.deg, 90)).toBeLessThan(1e-6)
+    const a = preso([O], pointAt(O, 200, 80), { d: '', a: '77' })
+    expect(a).toMatchObject({ deg: 77, snapped: false, lockA: true })
+  })
+})
+
+describe('lados e totais', () => {
+  const v = [O, pointAt(O, 100, 0), pointAt(pointAt(O, 100, 0), 50, 90)]
+
+  test('um rótulo por lado, a meio dele', () => {
+    const lados = draftSides(v)
+    expect(lados.map((s) => Math.round(s.m))).toEqual([100, 50])
+    expect(sideOf(O, lados[0].mid).m).toBeCloseTo(50, 3)
+    expect(draftSides([O])).toEqual([])
+  })
+
+  test('uma linha não fecha nem tem área; um polígono, a partir de três pontos', () => {
+    expect(draftTotals(v, false)).toEqual({ lengthM: expect.closeTo(150, 3), areaM2: null })
+    expect(draftTotals(v.slice(0, 2), true)).toEqual({
+      lengthM: expect.closeTo(100, 3),
+      areaM2: null,
+    })
+    const t = draftTotals(v, true)
+    expect(t.lengthM).toBeCloseTo(150 + Math.hypot(100, 50), 2)
+    expect(t.areaM2).toBeCloseTo(2500, 0)
+    expect(t.areaM2).toBeCloseTo(turf.area(turf.polygon([[...v, O]])), 6)
+  })
+})
+
+describe('alcance visual das bases', () => {
+  test('o alcance é o da aeronave menos a zona, como flightRadiusFor mas sem o mínimo', () => {
+    expect(sightReachM(500, 100)).toBe(flightRadiusFor(500, 100))
+    expect(sightReachM(500, 100)).toBe(400)
+    // com pouco alcance, o mínimo de 150 m daria por visível o que não se vê
+    expect(sightReachM(200, 100)).toBe(100)
+    expect(sightReachM(80, 100)).toBe(0)
+    expect(sightReachM(null, 100)).toBeNull()
+  })
+
+  const base = (label, dist, reachM) => ({ label, point: pointAt(O, dist, 200), reachM })
+
+  test('OUT_OF_SIGHT_TOL_M: fora do alcance com mais de 1 m a mais', () => {
+    expect(nearestBase(O, [base('A', 400.9, 400)])).toMatchObject({ beyond: false })
+    expect(nearestBase(O, [base('A', 401.1, 400)])).toMatchObject({ beyond: true })
+    // sem alcance conhecido não se diz que está fora
+    expect(nearestBase(O, [base('A', 9000, null)])).toMatchObject({ beyond: false })
+    expect(nearestBase(O, [])).toBeNull()
+  })
+
+  test('a mais próxima; se essa não alcança e outra sim, a que alcança', () => {
+    const perto = base('A', 300, 400)
+    const longe = base('B', 350, 400)
+    expect(nearestBase(O, [longe, perto]).base.label).toBe('A')
+    expect(nearestBase(O, [{ ...perto, reachM: 200 }, longe])).toMatchObject({
+      base: { label: 'B' },
+      beyond: false,
+    })
+    expect(
+      nearestBase(O, [
+        { ...perto, reachM: 200 },
+        { ...longe, reachM: 200 },
+      ]).base.label,
+    ).toBe('A')
+  })
+})

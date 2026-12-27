@@ -2,10 +2,12 @@
  * O que o mapa faz com cada clique, conforme a ferramenta activa (área,
  * base, linha de base da face, eixo do corredor, POI da órbita, pontos de
  * inspecção), o duplo clique que conclui o desenho, o teclado nos desenhos
- * (Backspace, Delete, Ctrl+Z e Esc) e a troca de separador.
+ * (Backspace, Delete, Ctrl+Z e Esc) e a troca de separador. As medidas do
+ * desenho e o que nele se escreve estão em useDraftEntry.
  */
 import { useCallback, useEffect } from 'react'
 import { addBase } from '../mission/bases.js'
+import { useDraftEntry } from './useDraftEntry.js'
 
 export function useMapInteractions({
   basesState,
@@ -17,6 +19,7 @@ export function useMapInteractions({
   circular,
   mode,
   setMode,
+  draftVertices,
   setDraftVertices,
   missionMode,
   setMissionMode,
@@ -30,8 +33,26 @@ export function useMapInteractions({
   const { handleAreaClick, pushHistory, handleFinishDraw } = geom
   const { enableCircular } = circular
 
+  // o duplo clique no mapa conclui o desenho activo (área, baseline ou eixo)
+  const handleFinishAny = useCallback(() => {
+    if (mode === 'face') handleFinishFace()
+    else if (mode === 'corridor') handleFinishCorridor()
+    else handleFinishDraw()
+  }, [mode, handleFinishFace, handleFinishCorridor, handleFinishDraw])
+
+  // as medidas do desenho: a distância e o azimute escritos, os ângulos de 45°
+  const draftEntry = useDraftEntry({
+    mode,
+    draftVertices,
+    setDraftVertices,
+    onFinish: handleFinishAny,
+  })
+  const { resolveClick } = draftEntry
+
   const handleMapClick = useCallback(
-    (lonlat) => {
+    (clicked) => {
+      const lonlat = resolveClick(clicked)
+      if (!lonlat) return
       if (handleAreaClick(lonlat)) return
       if (mode === 'base' || mode === 'takeoff') {
         // "Marcar base" acrescenta uma base (A, B, C...) e selecciona-a; a
@@ -68,6 +89,7 @@ export function useMapInteractions({
     },
     [
       mode,
+      resolveClick,
       handleAreaClick,
       addInspectPoint,
       setOrbitConfig,
@@ -95,13 +117,6 @@ export function useMapInteractions({
     },
     [enableCircular, setMissionMode, setMode, setDraftVertices],
   )
-
-  // o duplo clique no mapa conclui o desenho activo (área, baseline ou eixo)
-  const handleFinishAny = useCallback(() => {
-    if (mode === 'face') handleFinishFace()
-    else if (mode === 'corridor') handleFinishCorridor()
-    else handleFinishDraw()
-  }, [mode, handleFinishFace, handleFinishCorridor, handleFinishDraw])
 
   const removeLastDraftVertex = useCallback(() => {
     setDraftVertices((d) => d.slice(0, -1))
@@ -144,5 +159,6 @@ export function useMapInteractions({
     changeMissionMode,
     handleFinishAny,
     removeLastDraftVertex,
+    draftEntry,
   }
 }

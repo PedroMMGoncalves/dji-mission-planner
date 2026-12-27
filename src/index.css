@@ -85,6 +85,51 @@
   cursor: crosshair;
 }
 
+/* Medidas do desenho (drawMeasures.js): o comprimento de cada lado e o rótulo do
+   lado em curso, junto do cursor; fundo opaco, para se lerem sobre a imagem */
+.draft-side-label span,
+.draft-tag {
+  white-space: nowrap;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f1f5f9;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.draft-side-label span {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  padding: 1px 6px;
+  font-size: 11.5px;
+}
+.draft-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  padding: 4px 9px;
+  border: 1px solid #38bdf8;
+  font-size: 13px;
+}
+.draft-tag:has(.held) {
+  border-color: #fbbf24;
+}
+.draft-tag-row {
+  display: block;
+}
+.draft-tag-row.small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+.draft-tag-row.beyond {
+  font-weight: 700;
+  color: #fca5a5;
+}
+.draft-tag .held {
+  color: #fbbf24;
+}
+
 /* Vértices editáveis do polígono */
 .vertex-handle,
 .zone-vertex-handle {

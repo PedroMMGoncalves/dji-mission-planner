@@ -4,6 +4,7 @@ import { useLang, useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { blockRing } from '../mission/baseLayout.js'
 import { sharedStretches } from '../mission/blockOverlap.js'
+import { DRAFT_SHAPES } from '../mission/drawMeasure.js'
 import { fitPadding } from '../utils/mapFit.js'
 import LayerLegend from './LayerLegend.jsx'
 import { addControls } from './map/controls.js'
@@ -11,6 +12,7 @@ import { createMap } from './map/createMap.js'
 import { addAreaHandle, drawArea, drawDraft } from './map/drawArea.js'
 import { drawBases, drawViewsheds } from './map/drawBases.js'
 import { drawDay } from './map/drawDay.js'
+import { addDraftMeasures } from './map/drawMeasures.js'
 import { drawPlan } from './map/drawPlan.js'
 import { drawZoneDraft } from './map/drawZones.js'
 import { drawGcps, drawInspect, drawPhotos } from './map/drawPoints.js'
@@ -36,6 +38,9 @@ import './MapView.css'
 export default function MapView({
   mode,
   draftVertices,
+  // as medidas do desenho (useDraftEntry) e as bases com o alcance visual de cada uma
+  draftEntry,
+  draftBases,
   ring,
   holes = null,
   // zonas a não sobrevoar (#86): { indices, zones, detour } (MapPane)
@@ -272,6 +277,21 @@ export default function MapView({
   const zoneZoom = holes?.length && zonesEditable ? zoom : 0
   const areaVertex = t('map.vertexArea', { i: '{i}' })
   const zoneVertex = t('map.vertexZone', { i: '{i}', n: '{n}' })
+
+  // As medidas do desenho: os lados, o rótulo junto do cursor, o alcance das bases
+  const drawing = mode in DRAFT_SHAPES
+  useEffect(
+    () =>
+      addDraftMeasures({
+        mapRef,
+        entry: draftEntry,
+        drawing,
+        draftVertices,
+        bases: draftBases,
+        t,
+      }),
+    [draftEntry, drawing, draftVertices, draftBases, t],
+  )
 
   // Polígono da área + vértices editáveis + auto-intersecções (kinks)
   useEffect(

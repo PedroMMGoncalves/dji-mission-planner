@@ -1,5 +1,6 @@
 // Mapa: a criação do mapa Leaflet, das camadas de base e dos ouvintes.
 import L from 'leaflet'
+import { SECOND_CLICK_MS, SECOND_CLICK_PX } from '../../mission/limits/interface.js'
 import { BACK_PANE, MAP_CLICK_MODES } from './leaflet.js'
 
 /**
@@ -178,9 +179,20 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     if (e.layer === viewshedLayer) stateRef.current.onViewshedLayer?.(false)
   })
 
+  // o segundo clique de um duplo clique conclui e não põe outro vértice: com a
+  // distância presa, o primeiro já o pôs longe do rato (#274). O `detail` é o do
+  // sistema; o tempo e o afastamento servem o toque, em que ele fica em 1
+  let lastClick = { at: -Infinity, p: L.point(0, 0) }
+  const secondClick = (e) => {
+    const { at, p } = lastClick
+    lastClick = { at: performance.now(), p: e.containerPoint }
+    const near = p.distanceTo(e.containerPoint) <= SECOND_CLICK_PX
+    return near && (e.originalEvent?.detail > 1 || lastClick.at - at < SECOND_CLICK_MS)
+  }
   map.on('click', (e) => {
     const s = stateRef.current
     if (performance.now() - dragEndRef.current < 400) return
+    if (s.mode === 'draw' && secondClick(e)) return
     if (MAP_CLICK_MODES.has(s.mode)) s.onMapClick([e.latlng.lng, e.latlng.lat])
     // um clique no mapa larga o vértice seleccionado
     else s.onVertexSelect?.(null)
