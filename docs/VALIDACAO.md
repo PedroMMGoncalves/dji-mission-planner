@@ -360,6 +360,9 @@ zona e a rota fica à distância pedida; no E2E, o KMZ exportado não tem
 nenhum troço sobre a zona. Não foram voadas: está por confirmar que a
 aeronave segue o contorno sem parar e com que raio corta os seus cantos. O trânsito
 entre a base e a rota (#279) está no mesmo caso: verificado na geometria e no KMZ, por voar.
+As zonas fora da área, ou a atravessar o contorno (#279), também: em nove divisões e modos de
+cobertura, com a zona em cinco sítios, e em casos ao acaso, a rota inteira, da base à base, fica
+à distância pedida ou a exportação fica bloqueada; no E2E mede-se nos KMZ. Nenhuma foi voada.
 A distância é à rota planeada, não à trajectória voada.
 
 **Distância entre waypoints (#283).** A regra dos 2 m vem da página da DJI, e nenhum voo

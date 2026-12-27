@@ -267,7 +267,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <h3>Zonas de exclusão</h3>
           <p>
             Com a área feita, <strong>Desenhar zona</strong> (cartão 2) ou <strong>Zona</strong>{' '}
-            (barra do mapa) abre um buraco nela.
+            (barra do mapa) abre um buraco nela, ou marca um obstáculo fora dela.
           </p>
           <ul>
             <li>
@@ -285,20 +285,27 @@ export function topicsPt({ onShowDisclaimer, t }) {
           </ul>
           <p>
             As zonas, também as importadas, editam-se como a área; o caixote do lixo do cartão
-            apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona fica dentro da área e não toca noutra: um
-            vértice encostado ao contorno ou a outra zona recua meio metro. Um círculo ou uma faixa
-            que saiam da área são cortados, e a parte de fora não conta para a rota.
+            apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona não toca noutra: um vértice encostado a
+            outra zona, ou por dentro ao contorno, recua meio metro.
+          </p>
+          <p>
+            Uma casa entre a base e o bloco, ou uma linha eléctrica que atravessa a área, desenha-se
+            onde está. <strong>Fora da área</strong>, ou a atravessar o contorno, a zona fica
+            inteira e é sempre «Não sobrevoar»; o cartão diz a que distância está. Desenhe a linha
+            eléctrica até onde ela existe: a rota pode dar a volta à ponta da zona. Estas zonas não
+            se movem com a área e ficam quando desenha outra; «Limpar área» apaga-as.
           </p>
           <p>
             <strong>Importar zonas</strong> (cartão 2) acrescenta os polígonos de um ficheiro à área
             que já existe. Entram «Não levantar»; para a rota não passar por cima, ligue{' '}
-            <strong>Marcar como não sobrevoar</strong> antes de as acrescentar. O aviso no mapa
-            conta as cortadas, as de fora e as recusadas. Linhas e pontos não dão zona: desenhe uma
-            faixa.
+            <strong>Marcar como não sobrevoar</strong> antes de as acrescentar: só assim entram
+            também as de fora da área, e inteiras as que saem dela. O aviso no mapa conta as
+            cortadas, as de fora e as recusadas. Linhas e pontos não dão zona: desenhe uma faixa.
           </p>
           <p>
             Com <strong>Seguir terreno</strong> ligado, as ligações entre linhas e o trânsito de e
-            para a base contornam uma zona «Não sobrevoar». Descole junto da marca da base: a
+            para a base contornam uma zona «Não sobrevoar», dentro ou fora da área. Isto é só no
+            modo Área: nos outros, a rota não contorna zonas. Descole junto da marca da base: a
             aeronave vai a direito de onde descola. Um regresso a meio do voo (sinal perdido,
             bateria baixa) também é a direito, e pode passar por cima da zona.
           </p>

@@ -21,6 +21,7 @@ import {
   distanceM,
   drawInside,
   editProblem,
+  fitZone,
   makeZones,
   marksAfterAdd,
   marksAfterDelete,
@@ -95,9 +96,12 @@ describe('desenhar uma zona', () => {
     expect(erro(desenhar('circle', []))).toBe('few-circle')
   })
 
-  test('um poligono que saia da area e recusado', () => {
-    expect(erro(desenhar('polygon', rect(-50, 100, 200, 100)))).toBe('partly')
-    expect(erro(desenhar('polygon', rect(-300, 100, 200, 100)))).toBe('outside')
+  test('um poligono a sair da area, ou fora dela, fica inteiro, a parte', () => {
+    for (const z of [rect(-50, 100, 200, 100), rect(-300, 100, 200, 100)])
+      expect(desenhar('polygon', z)).toEqual({ rings: [], outside: [z], clipped: false })
+    // encostado ao contorno por fora: nao tem de lhe fugir
+    const colado = rect(-200, 100, 200, 100)
+    expect(desenhar('polygon', colado).outside).toEqual([colado])
   })
 
   test('um poligono encostado ao contorno recua meio metro para dentro de si, e so ai', () => {
@@ -148,9 +152,10 @@ describe('desenhar uma zona', () => {
     const emU = [em(0, 0), em(1000, 0), em(1000, 800), em(600, 800), em(600, 200), em(400, 200)]
     emU.push(em(400, 800), em(0, 800))
     const z = [em(200, 600), em(800, 600), em(800, 700), em(200, 700)]
-    expect(erro(desenhar('polygon', z, { ring: emU }))).toBe('partly')
-    // e uma faixa que a atravessa da duas zonas, nenhuma perdida
-    const faixa = desenhar('strip', [em(-50, 600), em(1050, 600)], { ring: emU })
+    expect(desenhar('polygon', z, { ring: emU }).outside).toEqual([z])
+    // e uma faixa «nao levantar» que a atravessa da duas zonas, nenhuma perdida
+    const [inteira] = desenhar('strip', [em(-50, 600), em(1050, 600)], { ring: emU }).outside
+    const faixa = fitZone(inteira, { ring: emU, others: [] })
     expect(faixa.clipped).toBe(true)
     expect(faixa.rings).toHaveLength(2)
     expect(validateRing(emU, faixa.rings).valid).toBe(true)
@@ -164,11 +169,16 @@ describe('desenhar uma zona', () => {
     expect(desenhar('polygon', rect(100, 100, 1.1, 1.1)).rings).toHaveLength(1)
   })
 
-  test('um circulo ou uma faixa a sair da area cortam-se por ela, sem lhe tocar', () => {
-    for (const res of [
+  test('um circulo ou uma faixa a sair da area ficam inteiros; «nao levantar», cortam-se', () => {
+    const zonas = [
       desenhar('circle', [em(0, 400)]),
       desenhar('strip', [em(500, -100), em(500, 900)]),
-    ]) {
+    ].map((r) => {
+      expect([r.rings, r.outside.length, r.clipped]).toEqual([[], 1, false])
+      return r.outside[0]
+    })
+    const cortadas = zonas.map((z) => fitZone(z, { ring: AREA, others: [] }))
+    for (const res of cortadas) {
       expect(res.clipped).toBe(true)
       expect(res.rings).toHaveLength(1)
       expect(validateRing(AREA, res.rings).valid).toBe(true)
@@ -176,15 +186,13 @@ describe('desenhar uma zona', () => {
       const ds = res.rings[0].map((p) => turf.pointToLineDistance(p, borda, { units: 'meters' }))
       expect(Math.min(...ds)).toBeCloseTo(ZONE_INSET_M, 1)
     }
-    expect(areaM2(desenhar('circle', [em(0, 400)]).rings[0]) / (Math.PI * 50 ** 2)).toBeCloseTo(
-      0.5,
-      1,
-    )
+    expect(areaM2(cortadas[0].rings[0]) / (Math.PI * 50 ** 2)).toBeCloseTo(0.5, 1)
   })
 
-  test('fora da area, so a rocar nela, ou por cima dela toda: recusada', () => {
-    expect(erro(desenhar('circle', [em(-200, 400)]))).toBe('outside')
-    expect(erro(desenhar('circle', [em(-49.9, 400)]))).toBe('outside')
+  test('«nao levantar» fora da area, ou so a rocar nela: recusada; por cima dela toda, sempre', () => {
+    const corta = (x) => fitZone(circleRing(em(x, 400), 50), { ring: AREA, others: [] })
+    expect(erro(corta(-200))).toBe('outside')
+    expect(erro(corta(-49.9))).toBe('outside')
     expect(erro(desenhar('circle', [em(500, 400)], { radiusM: 900 }))).toBe('covers')
   })
 
@@ -198,7 +206,8 @@ describe('desenhar uma zona', () => {
     expect(validateRing(AREA, [...holes, ...ao_lado.rings]).valid).toBe(true)
     expect(recusa(rect(50, 50, 200, 200))).toEqual({ code: 'overlap', n: 1 })
     expect(recusa(rect(120, 120, 20, 20))).toEqual({ code: 'overlap', n: 1 })
-    // tambem uma cortada pela area
+    // tambem uma a sair da area, ou fora dela
+    expect(recusa([em(-50, 150), em(150, 150), em(-50, 160)])).toEqual({ code: 'overlap', n: 1 })
     const cortada = desenhar('strip', [em(150, -50), em(150, 150)], { holes })
     expect(cortada.error).toEqual({ code: 'overlap', n: 1 })
     expect(desenhar('polygon', rect(250, 100, 100, 100), { holes }).rings).toHaveLength(1)
@@ -207,7 +216,7 @@ describe('desenhar uma zona', () => {
   test('nas outras partes de um ficheiro usadas como celulas tambem ha zonas', () => {
     const outra = rect(2000, 0, 500, 500)
     const zona = rect(2100, 100, 100, 100)
-    expect(erro(desenhar('polygon', zona))).toBe('outside')
+    expect(desenhar('polygon', zona).outside).toEqual([zona])
     expect(desenhar('polygon', zona, { cells: [AREA, outra] }).rings).toEqual([zona])
     // as celulas de uma grelha estao dentro da area: uma zona passa de uma para a outra
     const grelha = [rect(0, 0, 500, 800), rect(500, 0, 500, 800)]
@@ -215,10 +224,10 @@ describe('desenhar uma zona', () => {
   })
 
   test('uma faixa a nao sobrevoar cortada pela area parte-a mesmo: nao fica passagem', () => {
-    const { rings } = desenhar('strip', [em(500, -100), em(500, 900)])
-    const plano = noFlyPlan(AREA, rings, { noFlyZones: [0], noFlyMarginM: 1 }, 0)
+    const { outside } = desenhar('strip', [em(500, -100), em(500, 900)])
+    const plano = noFlyPlan(AREA, [], { outsideZones: outside, noFlyMarginM: 1 }, 0)
     expect(plano.lostHa).toBeGreaterThan(30)
-    expect(turf.booleanIntersects(ringToPolygon(plano.ring), ringToPolygon(rings[0]))).toBe(false)
+    expect(turf.booleanIntersects(ringToPolygon(plano.ring), ringToPolygon(outside[0]))).toBe(false)
   })
 })
 

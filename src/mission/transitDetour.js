@@ -36,6 +36,7 @@ import {
   roomyZones,
   spaced,
   steppedVia,
+  zonesInReach,
 } from './noFly.js'
 import { DEFAULT_SAFETY } from './safety.js'
 import { blockWorstTransitM, distanceM } from './takeoffZones.js'
@@ -297,6 +298,8 @@ export function withTransits(
   const finishAction = safety?.finishAction ?? DEFAULT_SAFETY.finishAction
   const floorM = safety?.takeOffSecurityHeightM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M
   const around = pathsAround(noFly, vlosM)
+  // sem base marcada, só se pede uma se alguma zona puder estar no caminho
+  const reached = zonesInReach(zones, plan.waypoints, vlosM)
   const bases = new Map((layout?.bases ?? []).map((b) => [b.id, b]))
   const takeoffOf = (id) => {
     const info = layout?.byBlock?.[id]
@@ -310,6 +313,7 @@ export function withTransits(
     if (!pts?.length) return { route, report: null }
     const back = finishAction === 'goHome' || finishAction === 'noAction'
     if (!base) {
+      if (!reached) return { route, report: null }
       const none = { base: null, baseLabel: null, radiusM: 0, clearM: 0, returnCrosses: false }
       const report = { id, problem: /** @type {const} */ ('no-base'), returns: back }
       return { route, report: { ...none, ...report, way: null, back: null } }

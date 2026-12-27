@@ -11,7 +11,8 @@ import { areaRouteStats } from '../mission/blocks.js'
 import { lineHeights } from '../mission/magHeights.js'
 import { terrainFollowOptions } from '../mission/terrainFollow.js'
 import { flownRoutes, withReliefTimes } from '../mission/reliefTimes.js'
-import { detourFor } from '../mission/noFly.js'
+import { detourFor, outsideZonesOf } from '../mission/noFly.js'
+import { openArea } from '../mission/outsideZones.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
 import { calibrationFile, calibrationTakeoffBase } from '../mission/calibrationFile.js'
 import { lineTable, lineTableCsv, calibrationFor } from '../mission/magnetometer.js'
@@ -349,22 +350,30 @@ export function useAreaMission({
     return areaHa ? suggestedGcpCount(areaHa) : GCP_COUNT[0]
   }, [planOk])
 
+  // sem alvos debaixo de uma zona a não sobrevoar que atravesse o contorno
+  const outsideZones = outsideZonesOf(geom.split)
+  const open = useMemo(
+    () => openArea(ring, holes ?? [], validation.valid ? outsideZones : []),
+    [ring, holes, outsideZones, validation.valid],
+  )
   const gcps = useMemo(() => {
     if (!gcpConfig.enabled || !ring || !validation.valid) return null
     try {
       // os alvos arrastados no mapa ficam onde o operador os pôs
       return applyGcpManual(
-        planGcps(ring, gcpConfig.count ?? gcpAutoCount, { holes }),
+        planGcps(/** @type {any} */ (open.ring), gcpConfig.count ?? gcpAutoCount, {
+          holes: /** @type {any} */ (open.holes),
+        }),
         gcpConfig.manual,
       )
     } catch {
       return null
     }
-  }, [gcpConfig, ring, holes, validation.valid, gcpAutoCount])
+  }, [gcpConfig, ring, open, validation.valid, gcpAutoCount])
 
   const gcpInfo = useMemo(
-    () => (gcps && gcps.length > 0 ? gcpStats(ring, gcps, holes) : null),
-    [gcps, ring, holes],
+    () => (gcps && gcps.length > 0 ? gcpStats(open.ring, gcps, open.holes) : null),
+    [gcps, open],
   )
 
   // onde as fotos saem com disparo por distância ou por tempo (com foto por

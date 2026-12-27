@@ -156,6 +156,9 @@ export function applySettingsStep({
   return token
 }
 
+/** O que um estado guardado tem das zonas na divisão: as marcas e as de fora da área. */
+const zonesOf = ({ noFlyZones, outsideZones = [] }) => ({ noFlyZones, outsideZones })
+
 /**
  * Desfaz o último passo do histórico, e guarda-o para o Ctrl+Y com o estado de agora
  * (`capture`). «Repor tudo» não se refaz: tem a sua pergunta.
@@ -226,7 +229,7 @@ export function undoStep({
   }
   setAreaOrigin(prev.areaOrigin)
   setImportParts(prev.importParts)
-  setSplit((s) => ({ ...s, noFlyZones: prev.noFlyZones }))
+  setSplit((s) => ({ ...s, ...zonesOf(prev) }))
   // o que se mudou fora daqui: desfazê-lo devolve como se refaz
   const redoMission = prev.undoMission?.()
   redoRef.current.push({ step: prev, after, redoMission })
@@ -291,7 +294,7 @@ export function redoStep({
   }
   setAreaOrigin(after.areaOrigin)
   setImportParts(after.importParts)
-  setSplit((s) => ({ ...s, noFlyZones: after.noFlyZones }))
+  setSplit((s) => ({ ...s, ...zonesOf(after) }))
   redoMission?.()
   setTileSel(after.tileSel)
   if (after.cal) setParams?.((p) => ({ ...p, ...after.cal }))

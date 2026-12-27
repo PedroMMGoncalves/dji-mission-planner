@@ -8,44 +8,13 @@ import { clickMap } from '../apoio/mapa.mjs'
 import { bodyText, exportReady } from '../apoio/pagina.mjs'
 import { naBarra } from '../apoio/painel.mjs'
 import { BASE_A, comProjecto, gravarProjecto, savedProject } from '../apoio/projecto.mjs'
+import { distanciaAZona, voosDoKmz } from '../apoio/zonas.mjs'
 import { toLL, toM } from '../fixtures.mjs'
-import { readRoutes } from '../kmz.mjs'
 
 // O trânsito à volta de uma zona «não sobrevoar» (#279): um círculo desenhado
 // entre a base e um voo, e o que cada KMZ voa da base ao fim e de volta.
 
 const BASE = toM(...BASE_A.point)
-
-/** Os waypoints de cada KMZ, em metros. */
-const voos = async (file) =>
-  (await readRoutes(file)).map(({ wpml }) =>
-    [...wpml.matchAll(/<coordinates>\s*([-\d.]+),([-\d.]+)/g)].map((m) => toM(+m[1], +m[2])),
-  )
-
-/** A menor distância do voo inteiro (base, rota, base) à zona; negativa lá dentro. */
-function distancia(rota, zona) {
-  const pts = [BASE, ...rota, BASE]
-  let min = Infinity
-  for (let k = 0; k + 1 < pts.length; k++) {
-    const [a, b] = [pts[k], pts[k + 1]]
-    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])))
-    for (let j = 0; j <= n; j++) {
-      const [x, y] = [0, 1].map((e) => a[e] + ((b[e] - a[e]) * j) / n)
-      let dentro = false
-      let d = Infinity
-      zona.forEach(([x0, y0], i) => {
-        const [x1, y1] = zona[(i + 1) % zona.length]
-        const [dx, dy] = [x1 - x0, y1 - y0]
-        const t = ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)
-        const c = Math.min(1, Math.max(0, t))
-        d = Math.min(d, Math.hypot(x - x0 - c * dx, y - y0 - c * dy))
-        if (y0 > y !== y1 > y && x < x0 + ((y - y0) * dx) / dy) dentro = !dentro
-      })
-      min = Math.min(min, dentro ? -d : d)
-    }
-  }
-  return min
-}
 
 scenario('transito-contorna-zona', async () => {
   const { page, errors } = await comProjecto(
@@ -59,7 +28,7 @@ scenario('transito-contorna-zona', async () => {
   )
   await zonesReady(page)
   await exportReady(page)
-  const antes = await voos(await exportKmz(page, join(OUT, 'transito-sem-zona.zip')))
+  const antes = await voosDoKmz(await exportKmz(page, join(OUT, 'transito-sem-zona.zip')))
   // a meio do caminho da base ao voo que começa mais longe dela
   const longe = (p) => Math.hypot(p[0] - BASE[0], p[1] - BASE[1])
   const [x, y] = antes
@@ -80,12 +49,13 @@ scenario('transito-contorna-zona', async () => {
   const margem = split.noFlyMarginM
   check(
     'trânsito: sem a zona, um voo passava-lhe por cima entre a base e a rota',
-    Math.min(...antes.map((r) => distancia(r, zona))) < 0 && semDesvio === '0',
+    Math.min(...antes.map((r) => distanciaAZona([BASE, ...r, BASE], zona))) < 0 &&
+      semDesvio === '0',
   )
   await zonesReady(page)
   await exportReady(page)
-  const depois = await voos(await exportKmz(page, join(OUT, 'transito-com-zona.zip')))
-  const perto = Math.min(...depois.map((r) => distancia(r, zona)))
+  const depois = await voosDoKmz(await exportKmz(page, join(OUT, 'transito-com-zona.zip')))
+  const perto = Math.min(...depois.map((r) => distanciaAZona([BASE, ...r, BASE], zona)))
   check(
     'trânsito: nos KMZ, da base à base, nenhum voo passa a menos da distância pedida da zona',
     split.noFlyZones.length === 1 && margem > 0 && perto >= margem - 0.05,

@@ -80,23 +80,15 @@ function ZoneDrawing({ t, zones, draftCount, onUndoVertex }) {
  * @param {{
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   zones: any,
- *   holes: any,
  *   noFly: any,
  *   setSplitParam: (...args: any[]) => any,
  *   draftCount: number,
  *   onUndoVertex: (...args: any[]) => any,
  * }} props `zones`: o que useZones dá
  */
-export default function ZonesBlock({
-  t,
-  zones,
-  holes,
-  noFly,
-  setSplitParam,
-  draftCount,
-  onUndoVertex,
-}) {
-  const some = holes?.length > 0
+export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount, onUndoVertex }) {
+  const rings = zones.zoneRings
+  const some = rings.length > 0
   return (
     <div className="flex flex-col gap-2" data-testid="exclusion-zones">
       <Help about={t('cp.zones.title')} text={t('cp.zones.help')}>
@@ -113,18 +105,30 @@ export default function ZonesBlock({
         </>
       )}
       {some && <p className={SMALL}>{t('cp.zones.hint')}</p>}
-      {holes?.map((_, i) => {
+      {rings.map((_, i) => {
         const on = noFly?.indices?.includes(i) ?? false
+        const { place = 'inside', awayM = 0 } = zones.zonePlaces?.[i] ?? {}
+        const where = {
+          inside: '',
+          across: ` · ${t('cp.zones.across')}`,
+          outside: ` · ${t('cp.zones.outside', { m: Math.round(awayM) })}`,
+        }[place]
         return (
           <Segmented
             key={i}
             caption
-            label={t('cp.zones.zone', { n: i + 1 })}
+            label={`${t('cp.zones.zone', { n: i + 1 })}${where}`}
             testId={`zone-kind-${i + 1}`}
             value={on ? 'nofly' : 'survey'}
             onChange={(v) => zones.setZoneNoFly(i, v === 'nofly')}
             options={[
-              { value: 'survey', label: t('cp.zones.survey') },
+              {
+                value: 'survey',
+                label: t('cp.zones.survey'),
+                // fora da área não há linhas a partir
+                disabled: place === 'outside',
+                title: place === 'outside' ? t('cp.zones.outsideTitle') : undefined,
+              },
               { value: 'nofly', label: t('cp.zones.nofly') },
             ]}
             after={

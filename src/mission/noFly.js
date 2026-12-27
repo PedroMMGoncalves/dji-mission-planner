@@ -13,6 +13,9 @@
  *  3. o que ainda assim a cruze é contado (routeCrossings) e bloqueia a
  *     exportação no preflight.
  *
+ * Uma zona fora da área, ou a atravessar o contorno, não é um buraco dela: vive em
+ * `split.outsideZones` (#279) e é sempre «não sobrevoar». A rota trata-a como as outras.
+ *
  * Lógica pura, sem React. Os anéis são abertos, [[lon, lat], ...].
  */
 import * as turf from '@turf/turf'
@@ -29,6 +32,7 @@ import {
   NO_FLY_JOIN_K,
 } from './limits/controlLines.js'
 import { MIN_WAYPOINT_DIST_M } from './limits/terrain.js'
+import { ZONE_AREA_REACH_M } from './limits/zones.js'
 
 export { NO_FLY_DEFAULT_MARGIN_M } from './limits/controlLines.js'
 
@@ -60,6 +64,12 @@ export function noFlyIndices(split, holes) {
     (a, b) => a - b,
   )
 }
+
+/** @type {number[][][]} */
+const NONE = []
+/** As zonas que não são buracos da área: fora dela, ou a atravessar o contorno (#279). */
+export const outsideZonesOf = (split) =>
+  Array.isArray(split?.outsideZones) ? split.outsideZones : NONE
 
 /** Anel exterior (aberto) do maior polígono de uma feature, ou null. */
 function outerRing(feature) {
@@ -146,6 +156,37 @@ export function planningArea(ring, holes, indices, inflateM) {
 }
 
 /**
+ * A área de planningArea sem o que as zonas de fora, alargadas, lhe tiram. Uma que não
+ * chegue a ela não lhe mexe em nada: nem a área nem as linhas mudam. As que ficam perto
+ * entram em `strips`, por causa da margem, que sai do contorno.
+ * @param {ReturnType<typeof planningArea>} area
+ * @param {number[][][]} outside
+ * @param {number} inflateM
+ * @param {number[][][]} rings o contorno e as células: as partes de um ficheiro
+ */
+function cutByOutside(area, outside, inflateM, rings) {
+  const boxes = rings.map((r) => reachBox(r, ZONE_AREA_REACH_M))
+  const near = outside.flatMap((ring) => {
+    const strip = grown(ring, inflateM) ?? ring
+    const box = bboxOf(strip)
+    return boxes.some((b) => boxesMeet(b, box)) ? [{ ring, strip }] : []
+  })
+  if (!near.length) return area
+  const strips = [...(area.strips ?? []), ...near.map((z) => z.strip)]
+  const whole = area.ring && ringToPolygon(area.ring)
+  const cut = near.filter((z) => whole && turf.booleanIntersects(whole, ringToPolygon(z.strip)))
+  if (!cut.length) return { ...area, strips }
+  const own = area.holes.length
+  const left = planningArea(
+    area.ring,
+    [...area.holes, ...cut.map((z) => z.ring)],
+    cut.map((_, k) => own + k),
+    inflateM,
+  )
+  return { ...left, strips, lostHa: area.lostHa + left.lostHa }
+}
+
+/**
  * O que o plano precisa de saber das zonas a não sobrevoar de um projecto:
  * a área sem elas, as zonas para os contornos e as verificações, e as
  * alargadas que a margem não pode cobrir (`strips`). Um só sítio para a
@@ -153,18 +194,33 @@ export function planningArea(ring, holes, indices, inflateM) {
  * a cobrir as zonas só na aplicação, sem nenhum teste o ver (#152).
  * @param {number[][]|null} ring
  * @param {number[][][]} holes
- * @param {{noFlyZones?: number[], noFlyMarginM?: number}} split
+ * @param {{noFlyZones?: number[], noFlyMarginM?: number, outsideZones?: number[][][]}} split
  * @param {number} overshootM
+ * @param {number[][][]|null} [cells] as células da grelha ou das partes de um ficheiro
+ * @returns `indices` e o `index` de cada zona contam os buracos e, a seguir, as de fora
  */
-export function noFlyPlan(ring, holes, split, overshootM) {
-  const indices = noFlyIndices(split, holes)
-  if (!ring || indices.length === 0) return null
+export function noFlyPlan(ring, holes, split, overshootM, cells = null) {
+  const marked = noFlyIndices(split, holes)
+  const outside = outsideZonesOf(split)
+  if (!ring || marked.length + outside.length === 0) return null
   const marginM = noFlyMarginM(split)
-  const area = planningArea(ring, holes, indices, noFlyStripM(marginM, overshootM))
+  const stripM = noFlyStripM(marginM, overshootM)
+  const inside = planningArea(ring, holes, marked, stripM)
+  const area = outside.length
+    ? cutByOutside(inside, outside, stripM, [ring, ...(cells ?? [])])
+    : inside
+  const first = holes?.length ?? 0
+  const beyond = outside.map((_, k) => first + k)
   return {
-    indices,
+    indices: [...marked, ...beyond],
     marginM,
-    zones: noFlyZones(holes, indices, marginM),
+    zones: [
+      ...noFlyZones(holes, marked, marginM),
+      ...noFlyZones([...(holes ?? []), ...outside], beyond, marginM).map((z) => ({
+        ...z,
+        outside: true,
+      })),
+    ],
     ring: area.ring,
     holes: area.holes,
     strips: area.strips ?? null,
@@ -186,6 +242,30 @@ const bboxOf = (ring) => {
     if (y > y1) y1 = y
   }
   return [x0, y0, x1, y1]
+}
+
+const boxesMeet = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
+
+/** A caixa de uns pontos, alargada de `reachM` metros. */
+function reachBox(points, reachM) {
+  const [x0, y0, x1, y1] = bboxOf(points)
+  const dx = reachM / metersPerDegLon((y0 + y1) / 2)
+  const dy = reachM / M_PER_DEG_LAT
+  return [x0 - dx, y0 - dy, x1 + dx, y1 + dy]
+}
+
+/**
+ * Alguma zona onde um voo por estes pontos possa chegar. Um buraco da área conta sempre;
+ * uma zona de fora, só a `reachM` (o alcance visual) da rota ou menos: mais longe, nem o
+ * trânsito de uma base à vista lhe toca.
+ * @param {ReturnType<typeof noFlyZones>} zones
+ * @param {number[][]} points
+ * @param {number} reachM
+ */
+export function zonesInReach(zones, points, reachM) {
+  if (!points.length) return false
+  const box = reachBox(points, reachM > 0 ? reachM : Infinity)
+  return zones.some((z) => !z.outside || boxesMeet(box, z.innerBox))
 }
 
 function pointInRing(p, ring) {
@@ -229,6 +309,8 @@ function segmentHitsRing(p, q, ring, box) {
  * @param {number[][][]|null} holes
  * @param {number[]} indices
  * @param {number} marginM
+ * @returns {Array<{index: number, ring: number[][], box: number[], inner: number[][],
+ *   innerBox: number[], outer: number[][], outside?: boolean}>} `outside`: não é um buraco
  */
 export function noFlyZones(holes, indices, marginM) {
   const out = []

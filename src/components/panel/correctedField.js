@@ -73,6 +73,7 @@ export const FIELD_NAMES = {
     slackPct: 'cp.split.slackPct',
     noFlyZones: 'cp.zones.nofly',
     noFlyMarginM: 'cp.zones.margin',
+    outsideZones: 'cp.zones.title',
     tileSize: 'cp.split.tileSideLabel',
     tileOrientation: 'cp.split.meshOrientation',
     tileOrientationAuto: 'cp.split.orientationAuto',

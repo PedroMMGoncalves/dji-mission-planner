@@ -166,7 +166,6 @@ export default function ControlPanel({
   const {
     zones,
     verticesEditable,
-    holes = null,
     noFly = null,
     validation,
     anchor,
@@ -607,7 +606,6 @@ export default function ControlPanel({
           onImportUseAll={onImportUseAll}
           onRotate={geom.rotateArea}
           zones={zones}
-          holes={holes}
           noFly={noFly}
           setSplitParam={setSplitParam}
           draftCount={draftCount}

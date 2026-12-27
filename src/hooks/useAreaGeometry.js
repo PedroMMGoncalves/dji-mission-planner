@@ -37,6 +37,9 @@ const NO_GUARD = {
   endRun: () => {},
 }
 
+/** @type {number[][][]} */
+const NO_ZONES = []
+
 /** Os parâmetros do ponto de calibração que o Ctrl+Z repõe. */
 const pickCalibration = (p) => ({
   magCalPlaced: p.magCalPlaced,
@@ -151,8 +154,10 @@ export function useAreaGeometry({
   // as marcas «não sobrevoar», a origem da área e as partes por usar: tudo o
   // que uma importação ou um desenho novo apagam (#153)
   const originSnapshotRef = useRef(
-    /** @type {{noFlyZones: number[], areaOrigin: string|null, importParts: any[]|null}} */ ({
+    /** @type {{noFlyZones: number[], outsideZones: number[][][], areaOrigin: string|null,
+     *   importParts: any[]|null}} */ ({
       noFlyZones: [],
+      outsideZones: [],
       areaOrigin: null,
       importParts: null,
     }),
@@ -227,6 +232,10 @@ export function useAreaGeometry({
     flightInputs,
   })
 
+  // as zonas que não são buracos da área; uma área nova não as leva (só «Limpar»):
+  // uma casa entre a base e o bloco continua lá com outro contorno (#279)
+  const outsideZones = split.outsideZones ?? NO_ZONES
+
   // espelhos do estado atual, para os snapshots do histórico
   // Os instantaneos vivem em refs actualizados por efeito: pushHistory e
   // chamado ANTES do setState da edicao, pelo que apanha o estado anterior
@@ -247,8 +256,13 @@ export function useAreaGeometry({
     tileSelSnapshotRef.current = tileSel
   }, [tileSel])
   useEffect(() => {
-    originSnapshotRef.current = { noFlyZones: split.noFlyZones ?? [], areaOrigin, importParts }
-  }, [split.noFlyZones, areaOrigin, importParts])
+    originSnapshotRef.current = {
+      noFlyZones: split.noFlyZones ?? [],
+      outsideZones,
+      areaOrigin,
+      importParts,
+    }
+  }, [split.noFlyZones, outsideZones, areaOrigin, importParts])
 
   const pushHistory = useCallback(
     (coalesce = null) => {
@@ -462,10 +476,15 @@ export function useAreaGeometry({
   }, [])
 
   // as zonas desenhadas no mapa, e os vértices da área e das zonas (#274)
-  const setMarks = useCallback((noFlyZones) => setSplit((s) => ({ ...s, noFlyZones })), [])
+  const setMarks = useCallback(
+    (noFlyZones, outside = null) =>
+      setSplit((s) => ({ ...s, noFlyZones, ...(outside ? { outsideZones: outside } : {}) })),
+    [],
+  )
   const zones = useZones({
     ring,
     holes,
+    outside: outsideZones,
     gridCells,
     marks: split.noFlyZones,
     areaValid: validation.valid,
@@ -559,7 +578,7 @@ export function useAreaGeometry({
     setDraftVertices([])
     setRing(null)
     setHoles([])
-    setMarks([]) // as marcas saem com as zonas: passavam para as da área seguinte
+    setMarks([], []) // as marcas saem com as zonas: passavam para as da área seguinte
     setImportParts(null)
     setAreaOrigin(null)
     setGridCells(null)

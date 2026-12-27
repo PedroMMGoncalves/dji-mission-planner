@@ -842,6 +842,8 @@ describe('migrar duas vezes é o mesmo que uma', () => {
       params,
       split: parte(comLixo(SPLIT_RULES), {
         mode: modos,
+        // uma lista que nao se le recusa o ficheiro, como a dos buracos
+        outsideZones: fc.constantFrom([ring], [], undefined),
         mosaic: fc.constantFrom(undefined, 1, 2, 3, 'x'),
         batteryMin: valor,
       }),

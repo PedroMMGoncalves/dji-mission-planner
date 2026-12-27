@@ -480,10 +480,11 @@ Uma zona de exclusão é um buraco da área: um anel interior do polígono
 importado, ou uma zona desenhada no mapa. Por omissão, a importada é uma zona a
 **não levantar**: entra no polígono como buraco, as linhas partem-se à
 volta dela, o prolongamento de cada troço entra nela e a ligação entre
-troços atravessa-a.
+troços atravessa-a. Uma zona a **não sobrevoar** pode também ficar **fora da área, ou a
+atravessar o contorno** (abaixo).
 
 **Desenhar** (`src/mission/zones.js`, `makeZones`). As três formas gravam-se
-como um anel de `holes`, sem mais nada no projecto:
+como um anel, sem mais nada no projecto; dentro da área, em `holes`:
 
 - *Polígono*: os vértices clicados. Nasce «não levantar».
 - *Círculo*: 32 lados, por fora do círculo (o meio de cada lado está à
@@ -493,32 +494,45 @@ como um anel de `holes`, sem mais nada no projecto:
   redondas, também por fora. Uma linha que se fecha sobre si própria é
   recusada. Nasce «não sobrevoar».
 
-Uma zona tem de ficar toda dentro da área, sem tocar no contorno, sem se
-cruzar a si própria e sem tocar noutra zona (`zoneProblems`). Um polígono que
-não o cumpra é recusado, e o desenho fica para se acertar. **Os vértices encostados**
+Uma zona não se cruza a si própria, não toca noutra e não cobre a área toda; uma da área
+fica toda dentro dela, sem tocar no contorno (`zoneProblems`). Uma forma que
+não o cumpra é recusada, e o desenho fica para se acertar. **Os vértices encostados**
 (a `ZONE_TOUCH_M` ou menos do contorno ou de outra zona, como os que se prendem a eles)
 recuam antes disso `ZONE_INSET_M` para dentro da zona (`drawInside`), e o mapa di-lo; num
 canto agudo o recuo ao longo da bissectriz não passa de `ZONE_MITRE_MAX` vezes isso. A
 distância a um lado mede-se no plano local (`planarDistanceM`): a do Turf segue o círculo
-máximo, que num lado de 2,5 km se afasta 10 cm da linha que se grava. Um círculo ou uma faixa que
-saiam da área cortam-se por ela, a 0,5 m do contorno, e podem dar várias zonas,
-todas com a mesma marca; o mapa di-lo. **A parte de fora deixa de contar**: o
-prolongamento, a margem ou o trânsito podem passar por ela, e um obstáculo aí pede uma área
-maior. Os 0,5 m são menos do que o alargamento mínimo de uma zona a não
-sobrevoar (`1,3·m`, com `m` ≥ 1 m), e nenhuma faixa passa pelo intervalo. Duas zonas que se tocam
+máximo, que num lado de 2,5 km se afasta 10 cm da linha que se grava. Duas zonas que se tocam
 não se juntam: podiam ter marcas diferentes, e a junção mudava uma delas.
+
+**Fora da área, ou a atravessar o contorno** (#279, `src/mission/outsideZones.js`). O que se
+desenha aí, com qualquer das três formas, é sempre «não sobrevoar», também a parte que fica
+dentro da área: uma zona a não levantar só parte linhas, e fora não há nenhuma. Grava-se
+**inteira, como se desenhou**, em `split.outsideZones`, ao pé das marcas e da distância das
+outras, e não em `holes`, que são os anéis de dentro da área. O plano tira-lhe a parte de
+dentro (passo 1, abaixo). No mapa e no painel as zonas são uma só lista, os buracos primeiro e
+as de fora a seguir (Z1, Z2, …), e o painel diz a que distância do contorno cada uma está, ou
+que o atravessa (`zonePlace`).
+
+A zona acaba onde se desenhou, e o contorno pode dar a volta à ponta dela: uma linha
+eléctrica desenha-se até onde ela existe, ou para lá do alcance visual da base.
 
 **Editar.** Os vértices de uma zona, desenhada ou importada, arrastam-se, inserem-se
 e removem-se como os da área, também com a área feita de células. Uma edição que
 deixe a zona fora das regras é recusada, salvo se o problema já lá estava (um
-ficheiro com a zona encostada ao contorno). Um contorno que atravesse uma zona
-continua a ver-se a vermelho e a bloquear o plano; um que a deixe toda de fora é
-recusado.
+ficheiro com a zona encostada ao contorno). Uma «não sobrevoar» que deixe de caber na área,
+porque se puxou um vértice dela ou porque o contorno mudou, passa inteira para as de fora
+(`releaseZones`), e o mapa di-lo. Com uma «não levantar», um contorno que a atravesse
+continua a ver-se a vermelho e a bloquear o plano, e um que a deixe toda de fora é
+recusado. Uma zona de fora que venha a caber na área fica onde está gravada: para a rota é a
+mesma coisa. Passada a «não levantar», corta-se pelo contorno, a 0,5 m, e fica um buraco (ou
+mais); toda fora da área, não se pode passar.
 
 **As marcas.** «Não sobrevoar» é o índice da zona em `split.noFlyZones`. Apagar
 uma zona desce as marcas das seguintes com elas (`marksAfterDelete`), acrescentar
 tira primeiro as que não são de nenhuma (`marksAfterAdd`), e uma área nova ou
-apagada sai sem marcas. Cada passo do Ctrl+Z repõe os buracos e as marcas juntos.
+apagada sai sem marcas. Cada passo do Ctrl+Z repõe os buracos, as marcas e as zonas de fora
+juntos. **As zonas de fora ficam** quando se desenha, se gera ou se importa outro contorno: são
+sítios no terreno. Saem com «Limpar área» e ao abrir outro projecto.
 
 **Importar para uma área que já existe** (`src/mission/zoneImport.js`). O ficheiro
 lê-se como o de uma área (secção 13), e cada polígono passa a zona, pelas regras
@@ -527,9 +541,12 @@ das desenhadas; a área não muda. Do maior para o menor:
 - dentro da área, entra tal como está;
 - encostado ao contorno ou a outra zona (dois polígonos do SIG com um lado em comum),
   recuam primeiro os vértices que lá tocam, como num polígono desenhado (`drawInside`);
-- a sair dela, corta-se pelo contorno, a 0,5 m, como uma faixa (pode dar mais do
-  que uma zona);
-- todo fora, não entra; sobreposto a outra zona, já na área ou do mesmo ficheiro, a
+- a sair dela, corta-se pelo contorno, a 0,5 m (pode dar mais do que uma zona), e a parte de
+  fora não conta para a rota; todo fora, não entra;
+- com «Marcar como não sobrevoar», nem uma coisa nem outra: entra inteiro, como zona de fora.
+  De um ficheiro de um concelho inteiro ficam as `ZONE_IMPORT_OUTSIDE_MAX` (100) mais perto da
+  área, e as outras contam-se no aviso;
+- sobreposto a outra zona, já no projecto ou do mesmo ficheiro, a
   cobrir a área toda ou a cruzar-se a si próprio, é recusado;
 - com buracos, a zona fica inteira, buracos incluídos. Só o corte e o recuo, de
   0,5 m a cada lado (num canto agudo a ponta recua até 2 m, `ZONE_MITRE_MAX`), a tornam
@@ -554,8 +571,8 @@ com a latitude; assim os lados e a área mantêm-se (testes: menos de 0,01 % em 
 gerada por um ponto muda pelo ponto e pela orientação dela.
 
 O que não vai com a área: as bases, o ponto de calibração e os GCP arrastados à mão,
-que são sítios no terreno. As marcas «não sobrevoar» são índices das zonas, que não
-mudam de ordem. As bases escolhidas para os blocos e as células desactivadas
+que são sítios no terreno, e as zonas de fora da área, pela mesma razão. As marcas «não
+sobrevoar» são índices das zonas de dentro, que não mudam de ordem. As bases escolhidas para os blocos e as células desactivadas
 seguem a secção 4.2: ao mover, acompanham a área; ao rodar, passam pela área em
 comum, e o que se perde diz-se. Um voo marcado feito é do bloco voado, com as linhas dele: num
 bloco que se moveu ou rodou, fica por fazer.
@@ -588,7 +605,7 @@ A pega de mover não se prende a vértices nem a lados: é o centro da área, e 
 dela que se queira pôr em cima de outro.
 
 **Numa área da âncora** (rectângulo, quadrado ou grelha), que não tem buracos, a
-primeira zona passa-a a desenhada, com o contorno e as células que tinha e a nota
+primeira zona dentro dela passa-a a desenhada, com o contorno e as células que tinha e a nota
 da leitura de um projecto (`correctAnchor`, secção 13.1).
 
 Marcada como zona a **não sobrevoar** (`src/mission/noFly.js`), com uma
@@ -603,7 +620,10 @@ dela em três passos:
    `1,3·m` conta `m` mais metade de `MIN_WAYPOINT_DIST_M`, aqui e no contorno: é o que uma
    linha pode avançar ao separar waypoints (secção 11.2). Uma zona alargada que
    chegue ao contorno recorta-o; se a área ficar em pedaços, planeia-se o
-   maior e o preflight diz quantos hectares ficaram de fora.
+   maior e o preflight diz quantos hectares ficaram de fora. Com as zonas de fora
+   repete-se a conta sobre o que sobrou (`cutByOutside`): só tiram área as que, alargadas,
+   lhe tocam, e as que estão a mais de `ZONE_AREA_REACH_M` (1100 m) não entram em conta
+   nenhuma das linhas. Uma zona longe dá o mesmo plano, ponto por ponto, que não a ter.
 2. **Linhas de controlo.** O prolongamento que lhes dá o comprimento
    mínimo (secção 14.1) pára no anel a `1,05·m` da zona, e o troço útil
    recua com ele (`keepOut` em `generateFlightLines`).
@@ -637,8 +657,9 @@ Limites, todos ditos no preflight:
   voo, em «Blocos», mas no tempo conta as ligações rectas: o contorno (até cerca
   de 330 m numa rota única nos casos de teste) só entra no tempo mostrado e no
   aviso da bateria.
-- Com a grelha da âncora ou as partes importadas usadas como células, a
-  zona que chegue ao contorno não recorta as células.
+- Com a grelha da âncora ou as partes importadas usadas como células, a zona que chegue ao
+  contorno não muda o desenho das células; as linhas de cada uma fazem-se sem ela
+  (`withoutZones`).
 
 **Trânsito entre a base e a rota** (#279, `src/mission/transitDetour.js`). O KMZ
 não o descreve. Com `flyToWaylineMode` `safely`, a aeronave sobe na descolagem à
@@ -687,9 +708,14 @@ O que a aplicação **não garante**:
 - *O sítio exacto da descolagem.* A primeira recta parte de onde a aeronave descola, e
   não da marca. O preflight diz o raio em que ainda serve (`nofly-transit-zone`),
   calculado com o invólucro do círculo e do ponto da rota.
-- *Sem base marcada* não se sabe por onde vai: aviso (`nofly-no-base`).
-- *Nos outros modos* o trânsito não se contorna: aviso (`nofly-transit-mode`).
-- As zonas são só as de dentro da área desenhada. Nada disto foi voado.
+- *Sem base marcada* não se sabe por onde vai: aviso (`nofly-no-base`), calado quando só há
+  zonas de fora e estão todas mais longe da rota do que o alcance visual (`zonesInReach`).
+- *Nos outros modos* nem a rota nem o trânsito contornam nada: aviso (`nofly-transit-mode`),
+  que conta também as zonas de fora da área.
+- *O que não se marcou.* As zonas são as que o operador desenhou ou importou, com o contorno
+  que lhes deu. Um contorno que leve um voo para fora do alcance visual dá o aviso do alcance,
+  como qualquer rota. A «Propor bases» não olha para as zonas: uma base proposta dentro de uma
+  delas, ou perto de mais, bloqueia a exportação, e arrasta-se. Nada disto foi voado.
 
 ## 4. Tempo de voo, baterias e blocos
 
@@ -1266,8 +1292,8 @@ que se referem, bases e atribuições —, e um Ctrl+Z desfaz a última edição
 de qualquer tipo, pela ordem. O raio escrito tecla a tecla num campo é um
 só passo (até o campo perder o foco).
 
-Ctrl+Y ou Ctrl+Shift+Z (#280): cada passo desfeito fica guardado com o estado que havia, e refazê-lo
-repõe esse estado e devolve o passo ao histórico. Uma edição nova esvazia essa pilha, e abrir outro
+Ctrl+Y ou Ctrl+Shift+Z (#280): cada passo desfeito fica guardado com o estado que havia, zonas de
+fora da área incluídas, e refazê-lo repõe esse estado e devolve o passo ao histórico. Uma edição nova esvazia essa pilha, e abrir outro
 projecto também. O que um passo mudou fora da geometria (um modelo de missão, a proposta de uma
 densidade, a altura de uma missão importada, o azimute alinhado com um lado) refaz-se campo a campo:
 o que se mudou depois de desfazer fica. Cada medida de um rectângulo já posto (comprimento, largura,
@@ -2831,7 +2857,8 @@ geração e as escolhas sem os seus blocos (3). Antes deles, cada valor de
 omissão e fica na lista `migration.corrected`, que o cartão 1 mostra e o motor
 devolve em `warnings`. Há três excepções, para o ficheiro não ficar menos seguro
 do que pedia: uma margem às zonas a não sobrevoar ou uma folga por voo acima do
-máximo ficam no máximo, e das marcas das zonas saem só as que não se lêem.
+máximo ficam no máximo, e das marcas das zonas saem só as que não se lêem. Um projecto sem
+`split.outsideZones`, como todos os de antes, abre sem zonas de fora e dá o mesmo plano.
 Migrar o resultado outra vez não muda nada.
 
 A mesma lista leva o que se corrige fora dessas quatro partes (#264): os campos da
@@ -2840,9 +2867,9 @@ altura, o rumo e a inclinação deles; a aeronave, o payload ou o suporte que n�
 do catálogo; e a duração por combinação do formato 2 (`batteryByCombo`) que não se
 lê, quando é ela que dá o tempo útil. Um número escrito em texto lê-se como número em
 `batteryByCombo`, no raio de uma base e nos pontos de inspecção. A grelha da âncora
-tem `MAX_CELLS` células no máximo (secção 15.1). `holes` ou `cells` que não são uma lista
-recusam o ficheiro, como as coordenadas inválidas: aberto sem os buracos, planeava-se
-por cima das zonas a não sobrevoar.
+tem `MAX_CELLS` células no máximo (secção 15.1). `holes`, `cells` ou `split.outsideZones` que
+não são uma lista de anéis recusam o ficheiro, como as coordenadas inválidas: aberto sem eles,
+planeava-se por cima das zonas a não sobrevoar.
 
 O resto do ficheiro corrige-se em `src/mission/projectValues.js`, com as regras de quem lê
 cada parte, e entra na mesma lista:
@@ -2970,7 +2997,7 @@ O painel do dia diz quantos registos feitos não têm voo no plano, e quais;
 nenhum se apaga.
 
 **A pergunta antes de perder marcas** (`src/mission/flownLoss.js`, #279). Com voos feitos, uma
-mudança da geometria — mover ou rodar a área, um vértice, uma zona, os campos do rectângulo,
+mudança da geometria — mover ou rodar a área, um vértice, uma zona (também as de fora da área), os campos do rectângulo,
 desenhar outra vez (também o rectângulo), importar, limpar, alinhar com um lado — calcula primeiro o plano que daria, com o motor
 do painel (`planMissionFromProject`, com o mesmo relevo, bases e divisão), e compara o registo com
 ele pelas regras de cima. Os voos feitos que deixam de o estar são os que a pergunta conta; nenhum,
@@ -4152,7 +4179,9 @@ Zonas de exclusão desenhadas no mapa, edição de vértices e da área inteira 
 
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
-| `ZONE_INSET_M` | 0,5 | m | distância do contorno a que se corta um círculo ou uma faixa que saia da área |
+| `ZONE_INSET_M` | 0,5 | m | distância do contorno a que se corta uma zona «não levantar» que saia da área |
+| `ZONE_AREA_REACH_M` | 1100 | m | uma zona de fora mais longe da área não entra no desenho das linhas |
+| `ZONE_IMPORT_OUTSIDE_MAX` | 100 | zonas | zonas de fora que uma importação aceita, as mais perto da área |
 | `ZONE_MIN_AREA_M2` | 1 | m² | uma zona, ou um pedaço dela, mais pequena não conta |
 | `ZONE_CIRCLE_VERTICES` | 32 | vértices | lados do polígono com que se grava um círculo |
 | `ZONE_RADIUS_LIMITS_M` | 2 a 2000 | m | raio de uma zona circular, no campo |

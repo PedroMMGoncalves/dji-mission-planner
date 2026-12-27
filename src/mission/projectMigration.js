@@ -149,12 +149,14 @@ export function migrationWarnings(n) {
 }
 
 /**
- * Buracos ou células que não são uma lista recusam-se como os de coordenadas
+ * Buracos, células ou zonas de fora que não são uma lista recusam-se como os de coordenadas
  * inválidas: abertos sem eles, voava-se por cima das zonas a não sobrevoar.
  */
 function validGeometry(p) {
   if (p.ring != null && !validRing(p.ring)) return false
-  return [p.holes, p.cells].every((l) => l == null || (Array.isArray(l) && l.every(validRing)))
+  return [p.holes, p.cells, p.split?.outsideZones].every(
+    (l) => l == null || (Array.isArray(l) && l.every(validRing)),
+  )
 }
 
 /* ------------------------------ valores -------------------------------- */

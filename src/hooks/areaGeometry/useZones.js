@@ -1,21 +1,25 @@
 // Modo área, a geometria: as zonas de exclusão desenhadas no mapa (#274) e a
 // edição por vértices, da área e das zonas. As contas estão em mission/zones.js.
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { finishDraft } from '../../mission/draft.js'
 import {
   ZONE_MIN_POINTS,
   distanceM,
   drawInside,
   editProblem,
+  fitZone,
   madeNote,
   makeZones,
   marksAfterAdd,
   marksAfterDelete,
   numbered,
   offsetPoint,
+  outsideProblems,
   withMark,
   zoneLeftOut,
 } from '../../mission/zones.js'
+import { noFlyIndices } from '../../mission/noFly.js'
+import { releaseZones, zoneNames, zonePlace } from '../../mission/outsideZones.js'
 import {
   ZONE_RADIUS_DEFAULT_M,
   ZONE_RADIUS_LIMITS_M,
@@ -24,7 +28,8 @@ import {
 import { useZoneImport } from './useZoneImport.js'
 
 /**
- * Um vértice da área (`zone` null) ou da zona `zone`. Com o ponto em que estava:
+ * Um vértice da área (`zone` null) ou da zona `zone`: os buracos e, a seguir, as de
+ * fora (outsideZones.js). Com o ponto em que estava:
  * se a geometria mudou por outro lado (Ctrl+Z, outra área), a selecção cai.
  * @typedef {{zone: number|null, index: number, point: number[]}} VertexSel
  */
@@ -42,11 +47,12 @@ const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, 
 
 /**
  * @param {{
- *   ring: number[][]|null, holes: number[][][], gridCells: number[][][]|null,
- *   marks: number[]|undefined, areaValid: boolean, areaOrigin: string|null,
+ *   ring: number[][]|null, holes: number[][][], outside: number[][][],
+ *   gridCells: number[][][]|null, marks: number[]|undefined, areaValid: boolean, areaOrigin: string|null,
  *   mode: string, setMode: Function,
  *   draftVertices: number[][], setDraftVertices: Function,
- *   setRing: Function, setHoles: Function, setMarks: (marks: number[]) => void,
+ *   setRing: Function, setHoles: Function,
+ *   setMarks: (marks: number[], outside?: number[][][]) => void,
  *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
  *   releaseAnchor: () => void, guard: any,
  * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard)
@@ -54,6 +60,7 @@ const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, 
 export function useZones({
   ring,
   holes,
+  outside,
   gridCells,
   marks,
   areaValid,
@@ -85,16 +92,28 @@ export function useZones({
   const putBack = useCallback(() => setRefused((n) => n + 1), [])
 
   const drawingZone = mode === 'draw' && tool.on
-  const ringOf = (zone) => (zone == null ? ring : holes[zone])
+  const all = useMemo(() => [...holes, ...outside], [holes, outside])
+  const isOutside = (zone) => zone >= holes.length
+  const ringOf = (zone) => (zone == null ? ring : all[zone])
   const selectedVertex =
     mode === 'idle' && picked && samePoint(ringOf(picked.zone)?.[picked.index], picked.point)
       ? picked
       : null
 
-  const noteNow = note?.count === holes.length && note.draw === drawingZone ? note : null
+  const noteNow = note?.count === all.length && note.draw === drawingZone ? note : null
   const refuse = (code, vars) => {
-    setNote({ items: [{ code, vars }], error: true, draw: mode === 'draw', count: holes.length })
+    setNote({ items: [{ code, vars }], error: true, draw: mode === 'draw', count: all.length })
     putBack()
+  }
+
+  /**
+   * Faz uma mudança: a mesma que se deu à pergunta, para a conta ser a do que acontece.
+   * @param {import('../../mission/flownLoss.js').AreaChange} change
+   */
+  const put = ({ ring: outline, holes: inside, noFlyZones, outsideZones }) => {
+    if (outline) setRing(outline)
+    if (inside) setHoles(inside)
+    if (noFlyZones || outsideZones) setMarks(noFlyZones ?? marks ?? [], outsideZones)
   }
 
   /* ------------------------------ desenhar ------------------------------ */
@@ -137,7 +156,7 @@ export function useZones({
       widthM,
       ring,
       cells: gridCells,
-      holes,
+      holes: all,
     })
     if ('error' in made) {
       // o desenho fica, para se acertar (sem o vértice a mais do duplo clique)
@@ -145,60 +164,63 @@ export function useZones({
       refuse(made.error.code, { n: made.error.n })
       return
     }
-    const { rings, clipped, inset } = made
+    const { rings, outside: beyond = [], inset } = made
     // um círculo ou uma faixa são em geral um obstáculo; um polígono, uma parte
     // que não interessa levantar
     const noFly = shape !== 'polygon'
-    addZones(
-      rings,
-      noFly,
-      {
-        items: [
-          madeNote(noFly, holes.length, rings.length),
-          ...(clipped ? [{ code: 'clipped' }] : []),
-          ...(inset ? [{ code: 'inset' }] : []),
-        ],
-        error: false,
-      },
-      // cancelada, o desenho fica por acabar, sem o vértice a mais do duplo clique
-      { cancel: () => setDraftVertices(finishDraft(draftVertices, 1).clean) },
-    )
+    const said = beyond.length
+      ? { code: 'made-outside', vars: { zones: `Z${all.length + 1}` } }
+      : madeNote(noFly, holes.length, rings.length)
+    const items = [said, ...(inset ? [{ code: 'inset' }] : [])]
+    // cancelada, o desenho fica por acabar, sem o vértice a mais do duplo clique
+    const cancel = () => setDraftVertices(finishDraft(draftVertices, 1).clean)
+    addZones(rings, noFly, { items, error: false }, { beyond, cancel })
   }
 
   /**
    * Acrescenta zonas já verificadas, com a mesma marca, num só passo do Ctrl+Z;
-   * `then`: o que se segue, se entrarem.
+   * `beyond`: as de fora da área; `then`: o que se segue, se entrarem.
    * @param {number[][][]} rings
    * @param {boolean} noFly
    * @param {{items: ZoneNote['items'], error: boolean}} said
-   * @param {{then?: () => void, cancel?: () => void}} [o]
+   * @param {{beyond?: number[][][], then?: () => void, cancel?: () => void}} [o]
    */
-  const addZones = (rings, noFly, { items, error }, { then, cancel } = {}) => {
-    const count = holes.length + rings.length
+  const addZones = (rings, noFly, { items, error }, { beyond = [], then, cancel } = {}) => {
+    const count = all.length + rings.length + beyond.length
     // uma área da âncora não tem buracos: fica como desenhada (correctAnchor)
     const drawn = rings.length > 0 && areaOrigin === 'anchor' ? [{ code: 'as-drawn' }] : []
     const say = () => {
       setNote({ items: [...items, ...drawn], error, draw: false, count })
       then?.()
     }
-    if (rings.length === 0) {
+    if (rings.length + beyond.length === 0) {
       say()
       return
     }
-    const next = [...holes, ...rings]
-    const noFlyZones = marksAfterAdd(marks, holes, rings.length, noFly)
+    const change = {
+      ...(rings.length > 0 ? { holes: [...holes, ...rings] } : {}),
+      noFlyZones: marksAfterAdd(marks, holes, rings.length, noFly),
+      ...(beyond.length > 0 ? { outsideZones: [...outside, ...beyond] } : {}),
+    }
     const go = () => {
       say()
       pushHistory()
-      setHoles(next)
-      setMarks(noFlyZones)
-      releaseAnchor()
+      put(change)
+      if (rings.length > 0) releaseAnchor()
       setMode('idle')
       setDraftVertices([])
     }
-    guard.ask({ holes: next, noFlyZones }, go, { cancel })
+    guard.ask(change, go, { cancel })
   }
-  const zoneImport = useZoneImport({ ring, holes, gridCells, addZones, refuse, areaValid })
+  const zoneImport = useZoneImport({
+    ring,
+    holes,
+    outside,
+    gridCells,
+    addZones,
+    refuse,
+    areaValid,
+  })
 
   /** O raio escrito no campo, aplicado já (Enter). */
   const finishCircle = (typed) => {
@@ -223,19 +245,55 @@ export function useZones({
 
   /* ------------------------------- editar ------------------------------- */
   const setZoneNoFly = (index, noFly) => {
-    const noFlyZones = withMark(marks, holes, index, noFly)
-    guard.ask({ noFlyZones }, () => {
+    if (isOutside(index)) {
+      if (!noFly) surveyOutside(index)
+      return
+    }
+    const change = { noFlyZones: withMark(marks, holes, index, noFly) }
+    guard.ask(change, () => {
       pushHistory()
-      setMarks(noFlyZones)
+      put(change)
+    })
+  }
+  /** Uma zona de fora a «não levantar»: fica um buraco, com o que dela está na área. */
+  const surveyOutside = (index) => {
+    const others = numbered(all, index)
+    const fit = fitZone(all[index], { ring, cells: gridCells, others })
+    if ('error' in fit) {
+      refuse(fit.error.code, { n: fit.error.n })
+      return
+    }
+    const change = {
+      holes: [...holes, ...fit.rings],
+      noFlyZones: marksAfterAdd(marks, holes, fit.rings.length, false),
+      outsideZones: outside.filter((_, i) => i !== index - holes.length),
+    }
+    guard.ask(change, () => {
+      pushHistory()
+      put(change)
+      releaseAnchor()
+      setPicked(null)
+      setNote({
+        items: [
+          madeNote(false, holes.length, fit.rings.length),
+          ...(fit.clipped ? [{ code: 'clipped' }] : []),
+        ],
+        error: false,
+        draw: false,
+        count: all.length - 1 + fit.rings.length,
+      })
     })
   }
   const deleteZone = (index) => {
-    const next = holes.filter((_, i) => i !== index)
-    const noFlyZones = marksAfterDelete(marks, holes, index)
-    guard.ask({ holes: next, noFlyZones }, () => {
+    const change = isOutside(index)
+      ? { outsideZones: outside.filter((_, i) => i !== index - holes.length) }
+      : {
+          holes: holes.filter((_, i) => i !== index),
+          noFlyZones: marksAfterDelete(marks, holes, index),
+        }
+    guard.ask(change, () => {
       pushHistory()
-      setHoles(next)
-      setMarks(noFlyZones)
+      put(change)
       setPicked(null)
       setNote(null)
     })
@@ -253,43 +311,86 @@ export function useZones({
     setPicked(sel ? { ...sel, point: ringOf(sel.zone)?.[sel.index] } : null)
   }
 
+  /** O contorno `edited`: as «não sobrevoar» que deixa de conter passam para fora. */
+  const newOutline = (edited) => {
+    const freed = releaseZones({ ring: edited, cells: gridCells, holes, marks, outside })
+    const left = zoneLeftOut(ring, edited, freed.holes)
+    if (left >= 0) return { error: { code: 'left-out', n: holes.indexOf(freed.holes[left]) + 1 } }
+    if (!freed.moved) return { change: { ring: edited }, next: edited }
+    const now = Array.from({ length: freed.moved }, (_, i) => all.length - freed.moved + i + 1)
+    return {
+      change: {
+        ring: edited,
+        holes: freed.holes,
+        noFlyZones: freed.marks,
+        outsideZones: freed.outside,
+      },
+      next: edited,
+      items: [{ code: 'now-outside', vars: { zones: zoneNames(now) } }],
+    }
+  }
+  /** A zona `zone` com o anel `edited`, mexido no vértice `index`. */
+  const newZone = (zone, edited, index) => {
+    const others = numbered(all, zone)
+    const ctx = { ring, cells: gridCells, others }
+    const beyond = isOutside(zone)
+    const marked = !beyond && noFlyIndices({ noFlyZones: marks }, holes).includes(zone)
+    const place = (free) => {
+      // o vértice encostado ao contorno ou a outra zona recua para dentro da sua
+      const at = free ? { ring: null, others } : ctx
+      const { ring: r, moved } =
+        index == null ? { ring: edited, moved: false } : drawInside(edited, at, index)
+      const problem = editProblem(all[zone], r, ctx, free ? outsideProblems : undefined)
+      return { ring: r, moved, problem }
+    }
+    let made = place(beyond)
+    // uma «não sobrevoar» que sai da área passa para fora, inteira
+    const leaves = marked && ['outside', 'partly'].includes(made.problem?.code)
+    if (leaves) made = place(true)
+    if (made.problem) return { error: made.problem }
+    const next = made.ring
+    const items = made.moved ? [{ code: 'inset' }] : []
+    const swap = (list, k) => list.map((z, i) => (i === k ? next : z))
+    if (beyond) return { change: { outsideZones: swap(outside, zone - holes.length) }, next, items }
+    if (!leaves) return { change: { holes: swap(holes, zone) }, next, items }
+    return {
+      change: {
+        holes: holes.filter((_, i) => i !== zone),
+        noFlyZones: marksAfterDelete(marks, holes, zone),
+        outsideZones: [...outside, next],
+      },
+      next,
+      items: [{ code: 'now-outside', vars: { zones: `Z${all.length}` } }, ...items],
+      at: all.length - 1,
+    }
+  }
+
   /** Aplica um anel novo à área ou a uma zona, se puder ser; `index` fica seleccionado. */
   const applyRing = (zone, edited, index, coalesce = null) => {
-    let next = edited
-    let inset = false
-    if (zone == null) {
-      const left = zoneLeftOut(ring, next, holes)
-      if (left >= 0) {
-        refuse('left-out', { n: left + 1 })
-        return
-      }
-    } else {
-      const ctx = { ring, cells: gridCells, others: numbered(holes, zone) }
-      // o vértice encostado ao contorno ou a outra zona recua para dentro da sua
-      if (index != null) ({ ring: next, moved: inset } = drawInside(edited, ctx, index))
-      const problem = editProblem(holes[zone], next, ctx)
-      if (problem) {
-        refuse(problem.code, { n: problem.n })
-        return
-      }
+    const made = zone == null ? newOutline(edited) : newZone(zone, edited, index)
+    if ('error' in made) {
+      refuse(made.error.code, { n: made.error.n })
+      return
     }
-    const change =
-      zone == null ? { ring: next } : { holes: holes.map((h, i) => (i === zone ? next : h)) }
+    // `at`: a zona fica noutro número da lista, se passou para fora
+    const { change, next, items = [], at = zone } = made
     const go = () => {
       pushHistory(coalesce)
-      if (change.ring) setRing(change.ring)
-      else setHoles(change.holes)
-      setNote(
-        inset
-          ? { items: [{ code: 'inset' }], error: false, draw: false, count: holes.length }
-          : null,
-      )
-      setPicked(index == null ? null : { zone, index, point: next[index] })
-      releaseAnchor()
+      put(change)
+      setNote(items.length ? { items, error: false, draw: false, count: all.length } : null)
+      setPicked(index == null ? null : { zone: at, index, point: next[index] })
+      // uma zona de fora não é da área: a âncora continua a fazê-la
+      if (change.ring || change.holes) releaseAnchor()
       leaveAnchor()
     }
     guard.ask(change, go, { run: coalesce, cancel: putBack })
   }
+
+  // cada zona da lista do painel, com o sítio em que está
+  const places = useMemo(
+    () => (ring && areaValid ? all.map((z) => zonePlace(z, ring, gridCells)) : null),
+    [ring, areaValid, all, gridCells],
+  )
 
   const moveVertex = (zone, index, lonlat, coalesce = null) => {
     const now = ringOf(zone)
@@ -347,6 +448,8 @@ export function useZones({
     zoneClick,
     canFinishZone,
     zoneImport,
+    zoneRings: all,
+    zonePlaces: places,
     setZoneNoFly,
     deleteZone,
     zoneNote: noteNow,

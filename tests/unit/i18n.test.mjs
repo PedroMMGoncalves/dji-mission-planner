@@ -35,6 +35,7 @@ import { zoneNotice } from '../../src/mission/fieldSheet.js'
 import { MODE_CONFIGS, captureTemplate } from '../../src/mission/missionTemplates.js'
 import { followErrorText, planErrorText } from '../../src/mission/planError.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
+import { zoneNames } from '../../src/mission/outsideZones.js'
 import { ZONE_SHAPES, madeNote, makeZones, zoneLeftOut } from '../../src/mission/zones.js'
 import { importNote } from '../../src/mission/zoneImport.js'
 import { PREFLIGHT_COLUMNS, PREFLIGHT_TABLES } from '../../src/mission/preflightGroups.js'
@@ -165,6 +166,7 @@ const FAMILIES = {
     ...propTexts(read('mission/zones.js'), 'code'),
     ...ZONE_SHAPES.map((s) => `few-${s}`),
     ...['made-survey', 'made-nofly', 'clipped', 'inset', 'as-drawn'],
+    ...['made-outside', 'now-outside', 'import-beyond', 'import-far'],
     ...['left-out', 'min-vertices', 'bad-area'],
     // depois de importar (mission/zoneImport.js)
     ...['imported-survey', 'imported-nofly', 'import-none', 'import-ignored'],
@@ -219,6 +221,8 @@ const PINNED = {
   // o aviso por cima do mapa (useZones.js, em ZoneNote.jsx)
   'cp.zones.note.made-survey': 'zones',
   'cp.zones.note.made-nofly': 'zones',
+  'cp.zones.note.made-outside': 'zones',
+  'cp.zones.note.now-outside': 'zones',
   'cp.zones.note.overlap': 'n',
   'cp.zones.note.left-out': 'n',
   // importNote (mission/zoneImport.js)
@@ -231,6 +235,8 @@ const PINNED = {
   'cp.zones.note.import-overlap': 'n',
   'cp.zones.note.import-covers': 'n',
   'cp.zones.note.import-bad': 'n',
+  'cp.zones.note.import-far': 'n',
+  'cp.zones.note.import-beyond': 'zones',
   'cp.zones.note.import-ignored': 'lines points',
   // o erro de parseAreaFile, com outro texto (useZoneImport.js)
   'err.import.zones-no-polygon': 'n points what',
@@ -623,6 +629,13 @@ const NA_BASE = { mode: 'base', base: { label: 'B' } }
  */
 const FORNECEDORES = {
   'cp.zones.note.made-nofly': [porT((t) => notaDaZona(t, madeNote(true, 1, 2)))],
+  // como o useZones as diz, com os nomes de zoneNames
+  ...Object.fromEntries(
+    ['made-outside', 'now-outside'].map((code) => [
+      `cp.zones.note.${code}`,
+      [porT((t) => notaDaZona(t, { code, vars: { zones: zoneNames([2, 3]) } }))],
+    ]),
+  ),
   'cp.zones.note.made-survey': [porT((t) => notaDaZona(t, madeNote(false, 0, 1)))],
   'cp.zones.note.overlap': [
     porT((t) => {
@@ -643,15 +656,16 @@ const FORNECEDORES = {
     [
       ['imported-survey', 'zones', false],
       ['imported-nofly', 'zones', true],
-      ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'].map((k) => [
+      ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad', 'far'].map((k) => [
         `import-${k}`,
       ]),
+      ['import-beyond'],
       ['import-ignored'],
     ].map(([code, , noFly = false]) => [
       `cp.zones.note.${code}`,
       [
         porT((t) => {
-          const res = { rings: [quadradinho(100)] }
+          const res = { rings: [quadradinho(100)], beyond: [quadradinho(-900)], far: 1 }
           for (const k of ['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'])
             res[k] = 1
           const { items } = importNote(res, { noFly, before: 0, lines: 1, points: 2 })

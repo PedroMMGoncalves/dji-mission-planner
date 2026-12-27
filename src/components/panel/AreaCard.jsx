@@ -40,7 +40,6 @@ import ZonesBlock from './ZonesBlock.jsx'
  *   onImportUseAll: (...args: any[]) => any,
  *   onRotate: (deg: number) => void,
  *   zones: any,
- *   holes: any,
  *   noFly: any,
  *   setSplitParam: (...args: any[]) => any,
  *   draftCount: number,
@@ -86,7 +85,6 @@ export default function AreaCard({
   onImportUseAll,
   onRotate,
   zones,
-  holes,
   noFly,
   setSplitParam,
   draftCount,
@@ -181,7 +179,6 @@ export default function AreaCard({
         <ZonesBlock
           t={t}
           zones={zones}
-          holes={holes}
           noFly={noFly}
           setSplitParam={setSplitParam}
           draftCount={draftCount}

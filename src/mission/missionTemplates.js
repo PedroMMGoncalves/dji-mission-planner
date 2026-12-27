@@ -145,6 +145,7 @@ const paramKeys = (geo) => (geo ? GEO_PARAMS : AREA_PARAMS)
 export const SITE_SPLIT = [
   'noFlyZones',
   'noFlyMarginM',
+  'outsideZones',
   'slackPct',
   'tileOrientation',
   'tileOrientationAuto',

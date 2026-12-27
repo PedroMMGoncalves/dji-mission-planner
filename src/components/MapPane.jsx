@@ -28,7 +28,7 @@ import FirstSteps, { useGuide } from './FirstSteps.jsx'
 import { useMissionGuide } from '../hooks/useMissionGuide.js'
 import { useVertexKeys } from '../hooks/useVertexKeys.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
-import { detourFor } from '../mission/noFly.js'
+import { detourFor, outsideZonesOf } from '../mission/noFly.js'
 import { sightReachM } from '../mission/drawMeasure.js'
 
 export default function MapPane({
@@ -290,6 +290,7 @@ export default function MapPane({
           reference={reference}
           ring={ring}
           holes={holes}
+          outsideZones={outsideZonesOf(geom.split)}
           noFly={noFlyMap}
           valid={validation.valid}
           kinks={validation.kinks}

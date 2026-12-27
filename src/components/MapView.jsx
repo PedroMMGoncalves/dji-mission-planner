@@ -25,6 +25,9 @@ import { BLOCK_COLORS, toLatLng } from './map/leaflet.js'
 import { AREA_LAYERS, LEGEND_LAYERS } from './map/legendLayers.js'
 import './MapView.css'
 
+/** @type {number[][][]} */
+const NO_ZONES = []
+
 /**
  * Mapa Leaflet com camadas imperativas sincronizadas com o estado React:
  *  - desenho livre de polígonos (clique adiciona vértice, duplo-clique conclui)
@@ -53,6 +56,7 @@ export default function MapView({
   reference,
   ring,
   holes = null,
+  outsideZones = NO_ZONES,
   // zonas a não sobrevoar (#86): { indices, zones, detour } (MapPane)
   noFly = null,
   valid,
@@ -310,7 +314,7 @@ export default function MapView({
     map.on('zoomend', onZoom)
     return () => map.off('zoomend', onZoom)
   }, [])
-  const zoneZoom = holes?.length && zonesEditable ? zoom : 0
+  const zoneZoom = (holes?.length || outsideZones.length) && zonesEditable ? zoom : 0
   const areaVertex = t('map.vertexArea', { i: '{i}' })
   const zoneVertex = t('map.vertexZone', { i: '{i}', n: '{n}' })
 
@@ -336,11 +340,11 @@ export default function MapView({
         mapRef,
         store: draftEntry.store,
         ring,
-        holes,
+        holes: [...(holes ?? []), ...outsideZones],
         cells: gridCells,
         reference: referenceOn,
       }),
-    [draftEntry, ring, holes, gridCells, referenceOn],
+    [draftEntry, ring, holes, outsideZones, gridCells, referenceOn],
   )
   const { active: ruling = false, a: rulerA = null, b: rulerB = null } = ruler ?? {}
   useEffect(
@@ -358,6 +362,7 @@ export default function MapView({
         areaBack,
         cellsBack,
         holes,
+        outsideZones,
         noFly,
         editable,
         dragEndRef,
@@ -379,6 +384,7 @@ export default function MapView({
     [
       ring,
       holes,
+      outsideZones,
       noFly,
       valid,
       kinks,

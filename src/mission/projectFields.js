@@ -102,6 +102,8 @@ export const SPLIT_RULES = {
     ok: (v) => Array.isArray(v) && v.every(isIndex),
     fix: (v) => (Array.isArray(v) ? v.filter(isIndex) : []),
   },
+  // uma que não se lê recusa o ficheiro (validGeometry, projectMigration.js)
+  outsideZones: { ok: (v) => Array.isArray(v) && v.every(validRing) },
   tileSize: POSITIVE,
   tileOrientation: DEGREES,
   tileOrientationAuto: BOOL,
