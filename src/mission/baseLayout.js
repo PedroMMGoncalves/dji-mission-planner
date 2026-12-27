@@ -111,6 +111,8 @@ export function blockCells(blocks) {
     ...(b.lines?.length && Number.isInteger(b.nadirLineLocal)
       ? { nadirFrom: b.nadirLineLocal }
       : {}),
+    // as linhas de controlo não contam para saber que voo é este (matchLines)
+    ...(b.lines?.length && Number.isInteger(b.controlFrom) ? { controlFrom: b.controlFrom } : {}),
   }))
 }
 
@@ -837,6 +839,8 @@ export function cellFitsBattery({
  * Chave da disposição dos blocos: muda quando o mosaico, a grelha ou o corte
  * mudam (as atribuições manuais deixam de valer), e não muda ao desactivar
  * uma célula. Mover uma base só a muda quando muda a folga automática da «Bateria».
+ * O voo só com a figura leva um «c»: com ela a passar a um voo seu, os números dos
+ * outros mudam, e podiam começar todos nos mesmos pontos de antes (#268).
  * @param {{tiles?: number[][][]|null, gridCells?: number[][][]|null, blocks?: any[]|null}} src
  */
 export function blockLayoutKey({ tiles = null, gridCells = null, blocks = null }) {
@@ -846,6 +850,6 @@ export function blockLayoutKey({ tiles = null, gridCells = null, blocks = null }
   if (Array.isArray(gridCells) && gridCells.length)
     return `g${gridCells.length}:${gridCells.map((r) => pt(r[0])).join(';')}`
   if (Array.isArray(blocks) && blocks.length)
-    return `s${blocks.length}:${blocks.map((b) => pt(b.lines?.[0]?.[0])).join(';')}`
+    return `s${blocks.length}:${blocks.map((b) => pt(b.lines?.[0]?.[0]) + (b.calibrationOnly ? 'c' : '')).join(';')}`
   return ''
 }

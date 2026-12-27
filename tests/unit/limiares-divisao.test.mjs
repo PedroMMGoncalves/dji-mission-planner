@@ -162,6 +162,11 @@ describe('escolhas que passam para a divisão nova', () => {
       manual: { a: 'b1' },
     }).manual
   const deitada = (y, x0 = 0, x1 = 200) => [em(x0, y), em(x1, y)]
+  test('CARRY_LEAD_M: herda-se com mais de 1 m além de metade das linhas', () => {
+    const com = (m) => herdaLinhas([deitada(0)], [deitada(0), deitada(500, 0, m)])
+    expect(com(197)).toBe(true)
+    expect(com(199)).toBe(false)
+  })
   test('LONE_LINE_HALF_M: uma linha só vale 1 m para cada lado', () => {
     expect(herdaLinhas([deitada(0)], [deitada(0.95)])).toBe(true)
     expect(herdaLinhas([deitada(0)], [deitada(1.05)])).toBe(false)
