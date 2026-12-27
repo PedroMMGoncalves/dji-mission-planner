@@ -209,6 +209,17 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <Kbd>Click a vertex</Kbd> — selects it (amber). The <Kbd>arrow keys</Kbd> move it 1 m,
               10 m with <Kbd>Shift</Kbd>; <Kbd>Delete</Kbd> removes it; <Kbd>Esc</Kbd> deselects it.
             </li>
+            <li>
+              <Kbd>Drag the centre handle</Kbd> — moves the whole area with its zones;{' '}
+              <Kbd>drag the handle above it</Kbd> — rotates it. With the focus on either, the{' '}
+              <Kbd>arrow keys</Kbd> move it 1 m or rotate it 1° (10 with <Kbd>Shift</Kbd>).
+              “Rotate”, in card 2, takes the angle typed. The bases stay, and the flight line
+              azimuth does not change.
+            </li>
+            <li>
+              <Kbd>Click a side</Kbd> — selects it, to make the flight lines parallel or
+              perpendicular to it. Also under “Align with a side”, in card 3.
+            </li>
             <li>Red vertices with a warning = self-intersection; fix before exporting.</li>
           </ul>
           <h3>Exclusion zones</h3>
@@ -235,6 +246,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
             them and <Kbd>Ctrl+Z</Kbd> undoes. A zone stays inside the area and does not touch
             another one. A circle or strip that goes outside the area is clipped, and the outside
             part does not count for the route.
+          </p>
+          <p>
+            <strong>Import zones</strong> (card 2) adds the polygons of a file to the existing area.
+            They come in as “No survey”; to keep the route from flying over them, turn on{' '}
+            <strong>Mark as no overflight</strong> before adding them. The notice on the map counts
+            the clipped, outside and refused ones. Lines and points give no zone: draw a strip.
           </p>
           <p>
             In centre-point mode, the <strong>N×M grid</strong> replicates the shape in columns ×

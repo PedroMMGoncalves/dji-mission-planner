@@ -1,4 +1,7 @@
-/** As medidas de um desenho por acabar, no mapa e na barra por cima dele (#274). */
+/**
+ * As medidas de um desenho por acabar, no mapa e na barra por cima dele, e as linhas
+ * alinhadas com um lado da área (#274).
+ */
 export default {
   'draw.bar': { pt: 'Medidas do desenho', en: 'Drawing measures' },
   'draw.distance': { pt: 'Distância (m)', en: 'Distance (m)' },
@@ -90,4 +93,25 @@ export default {
     pt: 'São precisos pelo menos {n} vértices para concluir.',
     en: 'At least {n} vertices are needed to finish.',
   },
+  // alinhar as linhas com um lado da área (SideAlign.jsx)
+  'side.title': { pt: 'Alinhar com um lado', en: 'Align with a side' },
+  'side.help': {
+    pt: 'Escolha um lado na lista, ou clique nele no mapa. Com um vértice seleccionado, é o lado a seguir a ele. As linhas ficam paralelas ou perpendiculares ao lado, a 0,1°.',
+    en: 'Choose a side in the list, or click it on the map. With a vertex selected, it is the side that follows it. The lines become parallel or perpendicular to the side, to 0.1°.',
+  },
+  'side.choose': { pt: 'Lado da área', en: 'Side of the area' },
+  'side.none': { pt: 'Escolher um lado', en: 'Choose a side' },
+  'side.name': { pt: 'Lado {n}: {m} m, {deg}°', en: 'Side {n}: {m} m, {deg}°' },
+  'side.actions': { pt: 'Linhas em relação ao lado', en: 'Lines relative to the side' },
+  'side.parallel': { pt: 'Linhas paralelas', en: 'Lines parallel' },
+  'side.perpendicular': { pt: 'Linhas perpendiculares', en: 'Lines perpendicular' },
+  'side.parallelTitle': {
+    pt: 'Linhas paralelas a este lado',
+    en: 'Lines parallel to this side',
+  },
+  'side.perpendicularTitle': {
+    pt: 'Linhas perpendiculares a este lado',
+    en: 'Lines perpendicular to this side',
+  },
+  'side.close': { pt: 'Largar o lado (Esc)', en: 'Deselect the side (Esc)' },
 }

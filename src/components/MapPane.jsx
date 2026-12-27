@@ -19,6 +19,7 @@ import SunCard from './SunCard.jsx'
 import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import ZoneNote from './ZoneNote.jsx'
+import SideBar from './SideAlign.jsx'
 import DrawMeasureBar from './DrawMeasureBar.jsx'
 import FirstSteps, { useGuide } from './FirstSteps.jsx'
 import { useMissionGuide } from '../hooks/useMissionGuide.js'
@@ -92,6 +93,10 @@ export default function MapPane({
     zones,
     verticesEditable,
     handleAreaMove,
+    nudgeArea,
+    rotateArea,
+    turnArea,
+    sideAlign,
     startDraw,
     startAnchor,
   } = geom
@@ -203,6 +208,9 @@ export default function MapPane({
     onDelete: zones.deleteSelectedVertex,
     onDeselect: () => zones.selectVertex(null),
   })
+  // o lado com que as linhas se alinham: só na Área, que é de quem o ângulo é, e não
+  // com um bloco à espera de base (o clique é dele)
+  const sidesOn = missionMode === 'area' && !assignMode && !day?.open
   // o enquadramento da área evita a barra (em cima) e o cartão das métricas
   // aberto (à direita), medidos na altura de enquadrar
   const toolsRef = useRef(null)
@@ -318,6 +326,12 @@ export default function MapPane({
           onVertexInsert={zones.insertVertex}
           onVertexDelete={zones.deleteVertex}
           onAreaMove={handleAreaMove}
+          onAreaNudge={nudgeArea}
+          onAreaRotate={rotateArea}
+          onAreaTurn={turnArea}
+          sidesOn={sidesOn}
+          sideIndex={sidesOn ? (sideAlign.side?.index ?? null) : null}
+          onSidePick={sideAlign.pickSide}
           onBaseDrag={handleBaseDrag}
           onFinishDraw={handleFinishAny}
           viewsheds={missionMode === 'area' ? viewshedByBlock : null}
@@ -343,6 +357,7 @@ export default function MapPane({
         {areaOwn && !day?.open && (
           <ZoneNote note={zones.zoneNote} onClose={zones.dismissZoneNote} />
         )}
+        {sidesOn && <SideBar sideAlign={sideAlign} overlayOpen={overlayOpen} />}
         <DrawMeasureBar entry={draftEntry} bases={draftBases} />
         {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as

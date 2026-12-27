@@ -468,6 +468,49 @@ uma zona desce as marcas das seguintes com elas (`marksAfterDelete`), acrescenta
 tira primeiro as que não são de nenhuma (`marksAfterAdd`), e uma área nova ou
 apagada sai sem marcas. Cada passo do Ctrl+Z repõe os buracos e as marcas juntos.
 
+**Importar para uma área que já existe** (`src/mission/zoneImport.js`). O ficheiro
+lê-se como o de uma área (secção 13), e cada polígono passa a zona, pelas regras
+das desenhadas; a área não muda. Do maior para o menor:
+
+- dentro da área, entra tal como está;
+- a sair dela, corta-se pelo contorno, a 0,5 m, como uma faixa (pode dar mais do
+  que uma zona);
+- todo fora, não entra; a tocar noutra zona, já na área ou do mesmo ficheiro, a
+  cobrir a área toda ou a cruzar-se a si próprio, é recusado;
+- com buracos, a zona fica inteira, buracos incluídos: nunca é menor do que a do
+  ficheiro;
+- com mais de 400 vértices, simplifica-se e alarga-se do maior desvio que a
+  simplificação deixou, para cobrir sempre o contorno original (`coveringRing`).
+
+O aviso no mapa conta cada caso. As linhas e os pontos não dão zona e contam-se: a
+largura de um obstáculo não se adivinha, e pede uma faixa. As zonas entram «não
+levantar», salvo se o operador escolher «Marcar como não sobrevoar» nesse
+ficheiro; os nomes e os atributos do ficheiro nunca decidem isso. As marcas das
+zonas que já lá estavam ficam nelas, e cada importação é um passo do Ctrl+Z.
+
+### 3.2 Mover e rodar a área inteira, e alinhar as linhas com um lado
+
+Módulo `src/mission/areaTransform.js`. O contorno, as zonas, as células da grelha
+e as outras partes importadas mudam juntos (`moveShape`). Cada vértice guarda a
+**distância e o azimute** ao centro de massa do contorno, na esfera do
+Turf: mover põe-nos à volta do centro novo, rodar soma o ângulo ao azimute,
+positivo no sentido dos ponteiros. Deslocar em graus encolhia ou alargava a área
+com a latitude; assim os lados e a área mantêm-se (testes: menos de 0,01 % em 4 km). Uma área
+gerada por um ponto muda pelo ponto e pela orientação dela.
+
+O que não vai com a área: as bases, o ponto de calibração e os GCP arrastados à mão,
+que são sítios no terreno. As marcas «não sobrevoar» são índices das zonas, que não
+mudam de ordem. As bases escolhidas para os blocos e as células desactivadas
+seguem a secção 4.2: ao mover, acompanham a área; ao rodar, passam pela área em
+comum, e o que se perde diz-se. Um voo marcado feito é do bloco voado, com as linhas dele: num
+bloco que se moveu ou rodou, fica por fazer.
+
+**As linhas não rodam com a área**: o azimute das faixas é um parâmetro de voo, muitas
+vezes imposto pela geologia. Para o acertar com a área, «Alinhar com um lado» põe-no
+igual ao azimute do lado, ou a 90° dele (`lineAngleFor`), entre 0 e 180° e a 0,1°: em 500 m,
+um grau inteiro afastava as linhas do lado mais de 4 m (`500·sen 0,5°`). Vale também para o
+magnetómetro, que usa o mesmo parâmetro.
+
 **Numa área da âncora** (rectângulo, quadrado ou grelha), que não tem buracos, a
 primeira zona passa-a a desenhada, com o contorno e as células que tinha e a nota
 da leitura de um projecto (`correctAnchor`, secção 13.1).
@@ -1105,10 +1148,10 @@ regra:
 1. Mesma área? A área nova e a antiga têm de ter em comum pelo menos metade
    da MENOR das duas (contornos exteriores). Abaixo disso a área foi
    substituída — um desenho ou uma importação noutro sítio — e nada passa.
-   Uma área deslocada inteira (todos os vértices com o mesmo deslocamento,
-   ±1 m: a pega de mover; também uma cópia exacta noutro sítio) é a mesma
-   área, e as células antigas acompanham o deslocamento antes da
-   comparação.
+   Uma área deslocada inteira (todos os vértices com o mesmo deslocamento em
+   metros, ±1 m: a pega de mover; também uma cópia exacta noutro sítio) é a
+   mesma área, e as células antigas acompanham o deslocamento antes da
+   comparação. Uma área rodada (secção 3.2) compara-se como está.
 2. Cada célula nova herda a base escolhida à mão da célula antiga que cobre
    pelo menos metade da sua área (no máximo uma, as antigas não se
    sobrepõem). Sem essa célula fica com a atribuição automática.
@@ -2538,7 +2581,7 @@ zipado (reprojectado pelo `.prj` quando existe). Todos os polígonos do
 ficheiro são devolvidos com os seus buracos, por ordem decrescente de área
 (fórmula do cadarço); o maior é o contorno e os buracos dele entram no
 polígono do plano (as faixas partem-se à volta deles; nenhum GCP cai
-dentro; o KML exporta-os como `innerBoundaryIs`; não são editáveis). As
+dentro; o KML exporta-os como `innerBoundaryIs`; editam-se no mapa, secção 3.1). As
 partes restantes ficam disponíveis para voar como células, com a maior
 como contorno. Anéis com mais de 400 vértices são simplificados
 (Douglas-Peucker do Turf, tolerância de 1e-5 graus ≈ 1 m, dobrada até 8
@@ -3900,7 +3943,7 @@ Importação de áreas, linhas e missões; pontos de controlo.
 
 #### `limits/zones.js`
 
-Zonas de exclusão desenhadas no mapa e edição de vértices (secção 3.1).
+Zonas de exclusão desenhadas no mapa, edição de vértices e da área inteira (secções 3.1 e 3.2).
 
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
@@ -3913,6 +3956,10 @@ Zonas de exclusão desenhadas no mapa e edição de vértices (secção 3.1).
 | `ZONE_WIDTH_DEFAULT_M` | 30 | m | largura de uma faixa, por omissão |
 | `VERTEX_STEP_M` | 1 | m | quanto uma seta move o vértice seleccionado |
 | `VERTEX_STEP_BIG_M` | 10 | m | o mesmo, com Shift |
+| `AREA_TURN_DEG` | 1 | ° | quanto uma seta roda a área, com o foco na pega de rodar |
+| `AREA_TURN_BIG_DEG` | 10 | ° | o mesmo, com Shift |
+| `ROTATE_STEM_PX` | 32 | px | altura da pega de rodar acima da área, no ecrã |
+| `SIDE_PICK_PX` | 8 | px | um clique até esta distância de um lado da área escolhe-o |
 | `VERTEX_GAP_PX` | 18 | px | dois vértices de uma zona mais perto do que isto no ecrã mostram um só |
 | `MIDPOINT_SIDE_PX` | 48 | px | lado de uma zona, no ecrã, a partir do qual se mostra o ponto intermédio |
 

@@ -140,7 +140,8 @@
   margin-top: -12px !important;
   border-radius: 9999px;
   background: transparent;
-  position: relative;
+  /* não `relative`: no fluxo, cada pega empurrava as seguintes 1 px para baixo */
+  position: absolute;
 }
 .vertex-handle::after,
 .zone-vertex-handle::after {
@@ -184,7 +185,32 @@
     0 0 0 5px rgba(251, 191, 36, 0.35) !important;
 }
 
-.anchor-handle {
+/* As pegas da área inteira: mover, no centro, e rodar, por cima dela */
+.area-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #0f172a;
+  color: #38bdf8;
+  border: 2px solid #38bdf8;
+  box-shadow:
+    0 0 0 1px #0f172a,
+    0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.area-handle:hover {
+  background: #1e293b;
+}
+.area-handle:focus-visible,
+.area-handle.leaflet-drag-target {
+  color: #fbbf24;
+  border-color: #fbbf24;
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+/* O alvo da órbita */
+.anchor-handle:not(.area-handle) {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
@@ -202,7 +228,7 @@
   margin-top: -9px !important;
   border-radius: 9999px;
   background: transparent;
-  position: relative;
+  position: absolute;
   opacity: 0.75;
 }
 .midpoint-handle::after,

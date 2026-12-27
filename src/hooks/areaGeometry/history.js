@@ -187,7 +187,12 @@ export function undoStep({
   else if (prev.anchorCenter) {
     // a ancora regenera o anel: nao o repor aqui (mudaria duas vezes); a
     // mesma ancora nao se repoe, para nao refazer o anel sem necessidade
-    setAnchor((a) => (a.center === prev.anchorCenter ? a : { ...a, center: prev.anchorCenter }))
+    // (e a orientação, só no passo que rodou a área: useAreaTransform)
+    setAnchor((a) =>
+      a.center === prev.anchorCenter && prev.anchorTurn == null
+        ? a
+        : { ...a, center: prev.anchorCenter, orientation: prev.anchorTurn ?? a.orientation },
+    )
   } else {
     setAnchor((a) => (a.center ? { ...a, center: null } : a))
     setRing(prev.ring)

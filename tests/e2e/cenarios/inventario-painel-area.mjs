@@ -117,6 +117,11 @@ const INVENTARIO_ANCORA = [
 ]
 const INVENTARIO_AREA = [
   ['area', 'Limpar área', inv.btn(/Limpar área/)],
+  ['area', 'rodar a área (graus)', (r) => r.getByTestId('area-turn').locator('input')],
+  ['area', 'Rodar a área', inv.exact('Rodar a área')],
+  ['area', 'Importar zonas', inv.exact('Importar zonas')],
+  ['voo', 'alinhar com um lado', inv.id('side-select')],
+  ['voo', 'linhas paralelas a um lado', inv.exact('Linhas paralelas a este lado')],
   ['area', 'o ficheiro é MDT', inv.id('dem-surface-dtm')],
   ['area', 'o ficheiro é MDS', inv.id('dem-surface-dsm')],
   ['area', 'reimportar MDT', inv.btn(/Importar MDT/)],

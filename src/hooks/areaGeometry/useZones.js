@@ -20,6 +20,7 @@ import {
   ZONE_RADIUS_LIMITS_M,
   ZONE_WIDTH_DEFAULT_M,
 } from '../../mission/limits/zones.js'
+import { useZoneImport } from './useZoneImport.js'
 
 /**
  * Um vértice da área (`zone` null) ou da zona `zone`. Com o ponto em que estava:
@@ -144,24 +145,30 @@ export function useZones({
     // um círculo ou uma faixa são em geral um obstáculo; um polígono, uma parte
     // que não interessa levantar
     const noFly = shape !== 'polygon'
-    pushHistory()
-    setHoles([...holes, ...rings])
-    setMarks(marksAfterAdd(marks, holes, rings.length, noFly))
-    setNote({
+    addZones(rings, noFly, {
       items: [
         madeNote(noFly, holes.length, rings.length),
         ...(clipped ? [{ code: 'clipped' }] : []),
-        // uma área da âncora não tem buracos: fica como desenhada (correctAnchor)
-        ...(areaOrigin === 'anchor' ? [{ code: 'as-drawn' }] : []),
       ],
       error: false,
-      draw: false,
-      count: holes.length + rings.length,
     })
+  }
+
+  /** Acrescenta zonas já verificadas, com a mesma marca, num só passo do Ctrl+Z. */
+  const addZones = (rings, noFly, { items, error }) => {
+    const count = holes.length + rings.length
+    // uma área da âncora não tem buracos: fica como desenhada (correctAnchor)
+    const drawn = rings.length > 0 && areaOrigin === 'anchor' ? [{ code: 'as-drawn' }] : []
+    setNote({ items: [...items, ...drawn], error, draw: false, count })
+    if (rings.length === 0) return
+    pushHistory()
+    setHoles([...holes, ...rings])
+    setMarks(marksAfterAdd(marks, holes, rings.length, noFly))
     releaseAnchor()
     setMode('idle')
     setDraftVertices([])
   }
+  const zoneImport = useZoneImport({ ring, holes, gridCells, addZones, refuse, areaValid })
 
   /** O raio escrito no campo, aplicado já (Enter). */
   const finishCircle = (typed) => {
@@ -286,6 +293,7 @@ export function useZones({
     finishCircle,
     zoneClick,
     canFinishZone,
+    zoneImport,
     setZoneNoFly,
     deleteZone,
     zoneNote: noteNow,

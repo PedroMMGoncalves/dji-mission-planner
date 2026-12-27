@@ -213,6 +213,16 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <Kbd>Clique num vértice</Kbd> — selecciona-o (a âmbar). As <Kbd>setas</Kbd> movem-no 1
               m, com <Kbd>Shift</Kbd> 10 m; <Kbd>Delete</Kbd> remove-o; <Kbd>Esc</Kbd> larga-o.
             </li>
+            <li>
+              <Kbd>Arrastar a pega do centro</Kbd> — move a área inteira, com as zonas;{' '}
+              <Kbd>arrastar a pega de cima</Kbd> — roda-a. Com o foco numa delas, as{' '}
+              <Kbd>setas</Kbd> movem 1 m ou rodam 1° (com <Kbd>Shift</Kbd>, 10). «Rodar», no cartão
+              2, recebe o ângulo escrito. As bases ficam no sítio, e o azimute das faixas não muda.
+            </li>
+            <li>
+              <Kbd>Clique num lado</Kbd> — escolhe-o, para pôr as linhas de voo paralelas ou
+              perpendiculares a ele. Também em «Alinhar com um lado», no cartão 3.
+            </li>
             <li>Vértices vermelhos com aviso = auto-intersecção; corrija antes de exportar.</li>
           </ul>
           <h3>Zonas de exclusão</h3>
@@ -239,6 +249,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
             apaga-as e <Kbd>Ctrl+Z</Kbd> desfaz. Uma zona fica dentro da área e não toca noutra. Um
             círculo ou uma faixa que saiam da área são cortados, e a parte de fora não conta para a
             rota.
+          </p>
+          <p>
+            <strong>Importar zonas</strong> (cartão 2) acrescenta os polígonos de um ficheiro à área
+            que já existe. Entram «Não levantar»; para a rota não passar por cima, ligue{' '}
+            <strong>Marcar como não sobrevoar</strong> antes de as acrescentar. O aviso no mapa
+            conta as cortadas, as de fora e as recusadas. Linhas e pontos não dão zona: desenhe uma
+            faixa.
           </p>
           <p>
             No modo ponto central, a <strong>grelha N×M</strong> replica a forma em colunas × filas.

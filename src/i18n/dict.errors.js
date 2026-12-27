@@ -67,6 +67,15 @@ export default {
     pt: 'Formato não suportado: use .kml, .kmz, .geojson/.json ou .zip (shapefile).',
     en: 'Unsupported format: use .kml, .kmz, .geojson/.json or .zip (shapefile).',
   },
+  // importação de zonas para uma área que já existe (useZoneImport.js)
+  'err.import.zones-no-polygon': {
+    pt: 'O {what} não tem nenhum polígono (linhas: {n}; pontos: {points}). Uma zona importa-se de um polígono; para uma linha eléctrica ou uma estrada, desenhe uma faixa, com a largura que ela pede.',
+    en: 'The {what} has no polygon (lines: {n}; points: {points}). A zone is imported from a polygon; for a power line or a road, draw a strip with the width it needs.',
+  },
+  'err.import.zones-mission': {
+    pt: 'Este KMZ é uma missão WPML, com waypoints e sem polígonos: não tem zonas para importar.',
+    en: 'This KMZ is a WPML mission, with waypoints and no polygons: it has no zones to import.',
+  },
   // missões WPML reimportadas
   'err.wpml.unreadable': {
     pt: 'KMZ ilegível: o ficheiro está corrompido ou não é um .kmz.',

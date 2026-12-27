@@ -242,7 +242,10 @@ function parseKml(text) {
     polys.push({ ring, holes })
   }
   // linhas sem polígonos: o ficheiro é um eixo (M3-U18), e a mensagem di-lo
-  return Object.assign(polys, { lines: findAll(doc.documentElement, 'LineString').length })
+  return Object.assign(polys, {
+    lines: findAll(doc.documentElement, 'LineString').length,
+    points: findAll(doc.documentElement, 'Point').length,
+  })
 }
 
 /** As geometrias simples de um GeoJSON, ou de vários (um ZIP com mais de um shapefile). */
@@ -260,10 +263,12 @@ export function geometriesOf(geojson) {
   return geoms
 }
 
-/** Linhas de um GeoJSON (LineString/MultiLineString), para a mensagem do eixo. */
-const countLines = (geojson) =>
-  geometriesOf(geojson).filter((g) => g.type === 'LineString' || g.type === 'MultiLineString')
-    .length
+/** As linhas e os pontos de um GeoJSON, que uma área não usa: dizem-se nas mensagens. */
+function countOthers(geojson) {
+  const types = geometriesOf(geojson).map((g) => g.type)
+  const count = (kind) => types.filter((x) => x === kind || x === `Multi${kind}`).length
+  return { lines: count('LineString'), points: count('Point') }
+}
 
 /** O texto de um .geojson, lido; ou o erro para o ecrã. */
 export function parseGeojson(text) {
@@ -302,19 +307,29 @@ export async function kmlOfKmz(file) {
  *  { ..., needsCrs: true }        → coordenadas projectadas sem CRS conhecido;
  *                                   escolher CRS e chamar reprojectParts
  *  crsCode                        → CRS lido do ficheiro e já aplicado
+ *  lines, points                  → as outras geometrias, que não se usam
  * Lança Error com mensagem legível em caso de falha.
  * @returns {Promise<any>}
  */
 export async function parseAreaFile(file) {
   const name = file.name.toLowerCase()
-  const finish = (parts, what, extra = {}, lines = 0) => {
+  const finish = (parts, what, extra, { lines, points }) => {
     if (parts.length === 0)
       throw new AppError(lines > 0 ? 'import.no-polygon-lines' : 'import.no-polygon', {
         what,
         n: lines,
+        points,
       })
     const [main] = parts
-    return { ring: main.ring, holes: main.holes, parts, discardedParts: parts.length - 1, ...extra }
+    return {
+      ring: main.ring,
+      holes: main.holes,
+      parts,
+      discardedParts: parts.length - 1,
+      lines,
+      points,
+      ...extra,
+    }
   }
 
   if (name.endsWith('.zip')) {
@@ -325,29 +340,35 @@ export async function parseAreaFile(file) {
       parts,
       'shapefile',
       looksProjected(parts[0]?.ring) ? { needsCrs: true } : {},
-      countLines(geojson),
+      countOthers(geojson),
     )
   }
 
   if (name.endsWith('.kml') || name.endsWith('.kmz')) {
     const kmz = name.endsWith('.kmz')
     const polys = parseKml(kmz ? await kmlOfKmz(file) : await file.text())
-    return finish(toParts(polys), kmz ? 'KMZ' : 'KML', {}, polys.lines)
+    return finish(toParts(polys), kmz ? 'KMZ' : 'KML', {}, polys)
   }
 
   if (name.endsWith('.geojson') || name.endsWith('.json')) {
     const geojson = parseGeojson(await file.text())
     let parts = toParts(collectPolygons(geojson))
-    if (parts.length === 0) return finish(parts, 'GeoJSON', {}, countLines(geojson))
+    const others = countOthers(geojson)
+    if (parts.length === 0) return finish(parts, 'GeoJSON', {}, others)
     // CRS declarado no ficheiro: aplica-se se for conhecido; WGS84 nao muda nada
     const code = crsCodeFromGeojson(geojson)
     if (code && code !== 4326) {
       const option = CRS_OPTIONS.find((o) => o.code === `EPSG:${code}`)
       if (option)
-        return finish(reprojectParts(parts, option.def), 'GeoJSON', { crsCode: option.code })
-      return finish(parts, 'GeoJSON', { needsCrs: true, crsHint: `EPSG:${code}` })
+        return finish(
+          reprojectParts(parts, option.def),
+          'GeoJSON',
+          { crsCode: option.code },
+          others,
+        )
+      return finish(parts, 'GeoJSON', { needsCrs: true, crsHint: `EPSG:${code}` }, others)
     }
-    return finish(parts, 'GeoJSON', looksProjected(parts[0].ring) ? { needsCrs: true } : {})
+    return finish(parts, 'GeoJSON', looksProjected(parts[0].ring) ? { needsCrs: true } : {}, others)
   }
 
   throw new AppError('import.unsupported-format', {})

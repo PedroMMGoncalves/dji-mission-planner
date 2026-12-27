@@ -90,13 +90,13 @@ describe('recusas: o código e o que a mensagem leva', () => {
     }
     expect(await recusa(parseAreaFile(ficheiro('eixo.geojson', soLinhas)))).toEqual({
       code: 'import.no-polygon-lines',
-      params: { what: 'GeoJSON', n: 2 },
+      params: { what: 'GeoJSON', n: 2, points: 1 },
     })
     // colecções sem o membro das partes
     for (const vazio of [{ type: 'FeatureCollection' }, { type: 'GeometryCollection' }, null])
       expect(await recusa(parseAreaFile(ficheiro('nada.geojson', vazio)))).toEqual({
         code: 'import.no-polygon',
-        params: { what: 'GeoJSON', n: 0 },
+        params: { what: 'GeoJSON', n: 0, points: 0 },
       })
   })
 
@@ -106,7 +106,7 @@ describe('recusas: o código e o que a mensagem leva', () => {
     )
     expect(await recusa(parseAreaFile(ficheiro('eixo.kml', eixo)))).toEqual({
       code: 'import.no-polygon-lines',
-      params: { what: 'KML', n: 1 },
+      params: { what: 'KML', n: 1, points: 0 },
     })
     const fracos = kml(
       '<Placemark><Polygon/></Placemark>' +
@@ -115,7 +115,7 @@ describe('recusas: o código e o que a mensagem leva', () => {
     )
     expect(await recusa(parseAreaFile(ficheiro('fracos.kml', fracos)))).toEqual({
       code: 'import.no-polygon',
-      params: { what: 'KML', n: 0 },
+      params: { what: 'KML', n: 0, points: 0 },
     })
   })
 })

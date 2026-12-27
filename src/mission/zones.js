@@ -147,9 +147,21 @@ export function makeZones({ shape, points, radiusM, widthM, ring, cells = null, 
         : clean
   if (!drawn) return { error: { code: 'loop' } }
   const others = numbered(holes)
+  return fitZone(drawn, { ring, cells, others }, shape !== 'polygon')
+}
+
+/**
+ * Uma zona tal como fica na área: inteira, cortada pelo contorno (com `clip`) ou
+ * recusada.
+ * @param {number[][]} drawn
+ * @param {{ring: number[][], cells?: number[][][]|null, others: {n: number, ring: number[][]}[]}} ctx
+ * @param {boolean} [clip]
+ * @returns {{rings: number[][][], clipped: boolean}|{error: {code: string, n?: number}}}
+ */
+export function fitZone(drawn, { ring, cells = null, others }, clip = true) {
   const problems = zoneProblems(drawn, { ring, cells, others })
   if (problems.length === 0) return { rings: [drawn], clipped: false }
-  if (shape === 'polygon' || problems[0].code !== 'partly') return { error: problems[0] }
+  if (!clip || problems[0].code !== 'partly') return { error: problems[0] }
   const areas = areasOf(ring, cells)
   const zone = ringToPolygon(drawn)
   if (areas.some((a) => within(a, zone))) return { error: { code: 'covers' } }
