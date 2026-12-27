@@ -89,7 +89,7 @@ const boxOf = (/** @type {number[][]|null} */ ring) => {
  * Fora do relevo carregado conta-se sem ele, como o painel enquanto não chega outro.
  * @param {{connect: (c: Counter|null) => void, log: {rows: any, plan: any[]}, hw: any,
  *   areaParams: any, geom: any, basesState: any, terrainState: any, area: any,
- *   covers?: typeof terrainCoversBox}} o `log`: o registo de voos e os do plano (useFlightLog)
+ *   safety?: any, covers?: typeof terrainCoversBox}} o `log`: o registo de voos e os do plano (useFlightLog)
  */
 export function useFlownLoss({
   connect,
@@ -100,6 +100,7 @@ export function useFlownLoss({
   basesState,
   terrainState,
   area,
+  safety = null,
   covers = terrainCoversBox,
 }) {
   useEffect(() => {
@@ -128,6 +129,8 @@ export function useFlownLoss({
               disabledTiles: [...tileSel.disabled],
               disabledTilesLayout: tileSel,
               terrainFollow,
+              // a volta à base conta na divisão por bateria, com zonas a contornar
+              safety,
             },
             optsFor: (next) => ({
               zoneRadiusM: hw.zoneConfig.radiusM,
@@ -141,5 +144,5 @@ export function useFlownLoss({
         ),
     })
     return () => connect(null)
-  }, [connect, log, hw, areaParams, geom, basesState, terrainState, area, covers])
+  }, [connect, log, hw, areaParams, geom, basesState, terrainState, area, safety, covers])
 }
