@@ -30,8 +30,8 @@ export default {
   },
   'bases.propose': { pt: 'Propor bases', en: 'Propose bases' },
   'bases.proposeTitle': {
-    pt: 'Propõe bases para os blocos que nenhuma base vê inteiros dentro da distância VLOS; as suas bases ficam onde estão. Com relevo, prefere sítios planos e altos com o rádio livre (zona de Fresnel) para os blocos que servem, nunca um sítio baixo. Depois arraste, retire ou acrescente.',
-    en: 'Proposes bases for the blocks that no base sees entirely within VLOS range; your bases stay where they are. With terrain it prefers flat, high sites with a clear radio link (Fresnel zone) to the blocks they serve, never a low one. Then drag, remove or add.',
+    pt: 'Propõe bases para os blocos que nenhuma base vê inteiros dentro da distância VLOS; as suas bases ficam onde estão. Com relevo, também para os voos com aviso de visão ou de rádio, se houver um sítio melhor, e prefere sítios planos e altos com o rádio livre (zona de Fresnel) para os blocos que servem, nunca um sítio baixo. Depois arraste, retire ou acrescente.',
+    en: 'Proposes bases for the blocks that no base sees entirely within VLOS range; your bases stay where they are. With terrain, also for the flights with a sight or radio warning, if there is a better site, and it prefers flat, high sites with a clear radio link (Fresnel zone) to the blocks they serve, never a low one. Then drag, remove or add.',
   },
   'bases.proposing': { pt: 'A propor bases… {pct} %', en: 'Proposing bases… {pct} %' },
   'bases.proposeCancel': { pt: 'Cancelar', en: 'Cancel' },
@@ -67,6 +67,22 @@ export default {
   'bases.proposedRadio': {
     pt: '{n} base(s) sem sítio com o rádio livre em 95 % de cada um dos seus blocos: ficou o melhor que havia (ver as bacias de visão e o preflight).',
     en: '{n} base(s) without a site with a clear radio link over 95 % of each of their blocks: the best available was used (see the viewsheds and the preflight).',
+  },
+  'bases.proposedMoved': {
+    pt: '{n} voos com aviso de visão ou de rádio passam para outra base já marcada, que os vê sem ele.',
+    en: '{n} flights with a sight or radio warning move to another base already marked, which sees them without it.',
+  },
+  'bases.proposedMovedOne': {
+    pt: '1 voo com aviso de visão ou de rádio passa para outra base já marcada, que o vê sem ele.',
+    en: '1 flight with a sight or radio warning moves to another base already marked, which sees it without it.',
+  },
+  'bases.proposedWarned': {
+    pt: '{n} voos continuam com aviso de visão ou de rádio: não se encontrou um sítio melhor, ou a base já lhes estava atribuída (ver o preflight).',
+    en: '{n} flights still have a sight or radio warning: no better site was found, or their base was already assigned (see the preflight).',
+  },
+  'bases.proposedWarnedOne': {
+    pt: '1 voo continua com aviso de visão ou de rádio: não se encontrou um sítio melhor, ou a base já lhe estava atribuída (ver o preflight).',
+    en: '1 flight still has a sight or radio warning: no better site was found, or its base was already assigned (see the preflight).',
   },
   'bases.proposedLimit': {
     pt: 'Com mais de {max} voos por base: {bases}. A proposta não tira blocos às bases marcadas; atribua-os à mão a outra base ou marque mais uma.',

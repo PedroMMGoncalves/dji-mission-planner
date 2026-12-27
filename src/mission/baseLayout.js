@@ -579,6 +579,9 @@ export function proposalTargets({
  *   (rádio livre em menos de SITE_RADIO_OK_FRAC do bloco): o melhor que havia
  * @property {{max: number, labels: string[]}|null} overLimit bases que ficam com mais voos do
  *   que o máximo: as do operador que já os tinham, porque a proposta não lhes tira blocos
+ * @property {number} [reassigned]    com relevo e bases (baseSites.js): voos com aviso de vista
+ *   ou de rádio que passaram para outra base já marcada, que os vê sem ele (#269)
+ * @property {number} [stillWarned]   idem: voos que continuam com esse aviso
  */
 
 /**

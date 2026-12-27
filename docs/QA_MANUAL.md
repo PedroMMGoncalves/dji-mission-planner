@@ -312,6 +312,10 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   Marcar **duas bases** (A e B) nos dois extremos e **Propor bases**.
   **Esperado:** cada bloco com uma base; voos numerados A-1, A-2, B-3...;
   na lista, a zona e «voo entre 0 e +X m acima do planeado» de cada base.
+- ☐ Com relevo, uma só base atrás de uma crista e voos com aviso de visão ou de
+  rádio: **Propor bases**.
+  **Esperado:** esses voos passam para uma base que os vê melhor; a base marcada não
+  se mexe; se algum continuar com aviso, o resumo da proposta di-lo.
 - ☐ No cartão 7 **Resumo e exportar**, em **Exportar voos**, dois pares:
   KMZ e KML, cada um com «todos» e «por base». **Voos por base (KMZ, ZIP)**.
   **Esperado:** `<missão>_area[-variantes]_voos-por-base.zip` com uma pasta

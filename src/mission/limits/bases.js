@@ -56,6 +56,12 @@ export const SITE_VIEW_STEP_M = 20
 export const SITE_EYE_DIRS = 8
 
 /**
+ * [tentativas] Sítios que se verificam com a bacia fina para um voo com aviso,
+ * no máximo: se nenhum for melhor do que a base que tem, fica com ela.
+ */
+export const SITE_FINE_TRIES = 3
+
+/**
  * [fracção] Tolerâncias dos desempates pelo sítio: fracções de rádio e vista,
  * cota, desnível.
  */

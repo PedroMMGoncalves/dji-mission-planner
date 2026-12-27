@@ -530,10 +530,11 @@ function cmpTerrain(a, b) {
  * regra de sítio, com `info` e `view`/`ok` em cada bloco). Ver proposeBases.
  * @param {ProposalSetup} setup
  * @param {ProposalCandidate[]} candidates
- * @param {{withSite?: boolean}} [opts]
+ * @param {{withSite?: boolean, optional?: Set<number>|null}} [opts] `optional`: índices dos
+ *   blocos que já têm uma base que os alcança; sem candidato, ficam com ela
  * @returns {ProposedBase[]}
  */
-export function greedyBases(setup, candidates, { withSite = false } = {}) {
+export function greedyBases(setup, candidates, { withSite = false, optional = null } = {}) {
   const { prepared, cap } = setup
   const nB = prepared.length
   const cands = candidates
@@ -729,7 +730,7 @@ export function greedyBases(setup, candidates, { withSite = false } = {}) {
 
   // blocos que nenhum candidato vê inteiros: base própria, assinalada
   for (let bi = 0; bi < nB; bi++) {
-    if (visible[bi]) continue
+    if (visible[bi] || optional?.has(bi)) continue
     bases.push({
       id: baseLabel(bases.length),
       point: prepared[bi].center.slice(),

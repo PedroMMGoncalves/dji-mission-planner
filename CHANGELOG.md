@@ -6,6 +6,18 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido («Propor bases» e os voos com aviso, #269)
+
+- **Com relevo, «Propor bases» também procura base para os voos com aviso de visão ou
+  de rádio.** Só contava a distância: um voo que a base alcançava, mas com o relevo pelo
+  meio, ficava com ela e com o aviso. O critério é o do preflight.
+- Se outra base já marcada vê o voo sem aviso, o voo passa para ela, sem base nova.
+- Um voo só muda para um sítio que o veja melhor; senão fica onde está, e a proposta diz
+  quantos voos continuam com aviso. As bases marcadas não se mexem e as atribuições
+  ficam.
+- Uma base nova já não leva, só por estar mais perto, um voo que de lá passava a ter
+  aviso.
+
 ### Corrigido (a página deixa de poder rolar, #264)
 
 - **O cabeçalho já não sai do ecrã.** Um texto para leitores de ecrã no fundo do painel
