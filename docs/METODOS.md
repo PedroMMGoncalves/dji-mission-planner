@@ -61,7 +61,10 @@ o azimute é o do lado anterior mais o múltiplo de `DRAFT_SNAP_DEG` mais próxi
 norte, no primeiro lado) e o comprimento a projecção do cursor nesse lado. O círculo
 à volta de cada base tem de raio o alcance visual da aeronave menos o raio da zona,
 a conta do preflight, e a distância à base mais próxima avisa com mais de
-`OUT_OF_SIGHT_TOL_M` acima dele.
+`OUT_OF_SIGHT_TOL_M` acima dele. Numa zona de exclusão as medidas são as do anel que se
+grava, antes de cortado pelo contorno da área: o do círculo é um polígono de
+`ZONE_CIRCLE_VERTICES` lados por fora do raio pedido, e o da faixa a linha alargada de
+metade da largura para cada lado, com as pontas redondas.
 
 ## 2. Sensor: pegada, GSD, espaçamento, intervalo, densidade LiDAR
 

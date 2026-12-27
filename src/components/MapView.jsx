@@ -4,7 +4,7 @@ import { useLang, useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { blockRing } from '../mission/baseLayout.js'
 import { sharedStretches } from '../mission/blockOverlap.js'
-import { DRAFT_SHAPES } from '../mission/drawMeasure.js'
+import { draftShapeOf } from '../mission/drawMeasure.js'
 import { fitPadding } from '../utils/mapFit.js'
 import LayerLegend from './LayerLegend.jsx'
 import { addControls } from './map/controls.js'
@@ -250,19 +250,9 @@ export default function MapView({
   )
   // e o círculo ou a faixa da zona que se está a desenhar
   const radiusLabel = t('map.zoneRadius', { r: '{r}' })
-  const { radiusM = 0, widthM = 0 } = zoneDraft ?? {}
   useEffect(
-    () =>
-      drawZoneDraft({
-        layersRef,
-        mapRef,
-        shape: zoneShape,
-        points: draftVertices,
-        radiusM,
-        widthM,
-        radiusLabel,
-      }),
-    [draftVertices, zoneShape, radiusM, widthM, radiusLabel],
+    () => drawZoneDraft({ layersRef, store: draftEntry.store, shape: zoneShape, radiusLabel }),
+    [draftEntry, zoneShape, radiusLabel],
   )
 
   // os vértices das zonas mostram-se conforme o espaço que têm no ecrã
@@ -279,7 +269,7 @@ export default function MapView({
   const zoneVertex = t('map.vertexZone', { i: '{i}', n: '{n}' })
 
   // As medidas do desenho: os lados, o rótulo junto do cursor, o alcance das bases
-  const drawing = mode in DRAFT_SHAPES
+  const drawing = draftShapeOf(mode, zoneShape) != null
   useEffect(
     () =>
       addDraftMeasures({

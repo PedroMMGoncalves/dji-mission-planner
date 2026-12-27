@@ -86,7 +86,8 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
     const next = nextOf(s)
     const { vertices } = s
     const last = vertices[vertices.length - 1]
-    if (!next) return
+    // no círculo a medida é o raio, que está no rótulo dele (drawZones.js)
+    if (!next || (s.shape?.circle && last)) return
     const held = next.lockD || next.lockA || next.snapped
     const color = held ? AMBER : SKY
     const line = (points, style) =>

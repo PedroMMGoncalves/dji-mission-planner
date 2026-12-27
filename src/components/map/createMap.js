@@ -3,6 +3,11 @@ import L from 'leaflet'
 import { SECOND_CLICK_MS, SECOND_CLICK_PX } from '../../mission/limits/interface.js'
 import { BACK_PANE, MAP_CLICK_MODES } from './leaflet.js'
 
+// para o Leaflet o «6» é uma tecla de afastar (é a do «-» num teclado francês):
+// aqui os algarismos são medidas, ou nada
+const { keyCodes } = L.Map['Keyboard'].prototype
+keyCodes.zoomOut = keyCodes.zoomOut.filter((code) => code !== '6'.charCodeAt(0))
+
 /**
  * Cria o mapa em `containerRef`, guarda-o em `mapRef` e as camadas em `layersRef`; devolve a limpeza.
  * @param {{

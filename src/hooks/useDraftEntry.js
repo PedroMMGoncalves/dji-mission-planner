@@ -6,30 +6,35 @@
  *
  * O teclado: algarismos, vírgula e ponto escrevem no campo activo, o Tab passa ao
  * outro, o Enter põe o vértice (ou conclui, sem nada escrito) e o Backspace apaga
- * primeiro o que se escreveu. O resto (tirar o último vértice, Ctrl+Z, Esc) é de
+ * primeiro o que se escreveu. Num círculo o que se escreve é o raio, que é o do
+ * campo do cartão: há um só valor. O resto (tirar o último vértice, Ctrl+Z, Esc) é de
  * useMapInteractions, onde já estava.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  DRAFT_SHAPES,
   NO_ENTRY,
   azimuthText,
   canPlace,
+  draftShapeOf,
   eraseTyped,
   hasTyped,
   nextVertex,
   setTyped,
+  typedRadius,
   typedValue,
 } from '../mission/drawMeasure.js'
 import { DRAFT_SIDE_MAX_M } from '../mission/limits/interface.js'
+import { ZONE_RADIUS_LIMITS_M } from '../mission/limits/zones.js'
 
 /**
  * @typedef {object} DraftState
- * @property {{closed: boolean, min: number}|null} shape o desenho em curso; null sem ele
+ * @property {import('../mission/drawMeasure.js').DraftShape|null} shape null sem desenho
  * @property {number[][]} vertices
  * @property {number[]|null} cursor [lon, lat]; null com o rato fora do mapa
  * @property {{d: string, a: string}} typed
  * @property {import('../mission/drawMeasure.js').EntryField} field
+ * @property {number} radiusM o raio do campo do cartão, num círculo
+ * @property {number} widthM a largura da faixa
  * @property {boolean} shift a tecla Shift em baixo
  * @property {boolean} snapOn os ângulos de 45° ligados na barra
  * @property {{key: string, vars?: Record<string, any>, fix?: boolean}|null} notice
@@ -42,6 +47,8 @@ const EMPTY = {
   vertices: [],
   cursor: null,
   ...NO_ENTRY,
+  radiusM: 0,
+  widthM: 0,
   shift: false,
   snapOn: false,
   notice: null,
@@ -69,6 +76,12 @@ function createStore() {
 
 /** O que falta, ou não serve, para pôr o vértice. */
 function missing(s) {
+  if (s.shape.circle) {
+    const [min, max] = ZONE_RADIUS_LIMITS_M
+    return hasTyped(s)
+      ? { key: 'draw.badRadius', vars: { min, max }, fix: true }
+      : { key: 'draw.needRadius', fix: true }
+  }
   if (Number.isNaN(typedValue('d', s.typed.d)))
     return { key: 'draw.badDistance', vars: { max: DRAFT_SIDE_MAX_M / 1000 }, fix: true }
   if (Number.isNaN(typedValue('a', s.typed.a))) return { key: 'draw.badAzimuth', fix: true }
@@ -92,19 +105,42 @@ export const focusMap = () => mapElement()?.focus({ preventScroll: true })
 
 /**
  * @param {object} args
- * @param {string} args.mode modo de interacção (as formas com medidas: DRAFT_SHAPES)
+ * @param {string} args.mode modo de interacção (as formas com medidas: draftShapeOf)
+ * @param {{shape: string, radiusM: number, widthM: number}|null} args.zone a zona que se
+ *   está a desenhar; null se não é uma zona
+ * @param {(radiusM: number) => void} args.setRadius muda o raio do campo do cartão
+ * @param {(radiusM: number) => void} args.finishCircle cria o círculo com esse raio
  * @param {number[][]} args.draftVertices
  * @param {(update: (d: number[][]) => number[][]) => void} args.setDraftVertices
  * @param {() => void} args.onFinish concluir o desenho
  */
-export function useDraftEntry({ mode, draftVertices, setDraftVertices, onFinish }) {
+export function useDraftEntry({
+  mode,
+  zone,
+  draftVertices,
+  setDraftVertices,
+  setRadius,
+  finishCircle,
+  onFinish,
+}) {
   const [store] = useState(createStore)
-  const shape = DRAFT_SHAPES[mode] ?? null
+  const shape = draftShapeOf(mode, zone?.shape)
+  const { radiusM = 0, widthM = 0 } = zone ?? {}
+
+  // as acções mudam a cada render: por aqui, o que se devolve fica sempre o mesmo
+  // e o mapa não refaz as medidas por isso
+  const actions = useRef({ setRadius, finishCircle, onFinish })
+  useEffect(() => {
+    actions.current = { setRadius, finishCircle, onFinish }
+  })
+  // o raio que o campo tinha antes de se escrever: volta se se apagar tudo
+  const fieldRadius = useRef(0)
 
   // cada desenho começa do princípio; um vértice a mais ou a menos leva o que
   // estava escrito, que era do lado anterior
   useEffect(() => {
-    store.set({ ...EMPTY, vertices: store.get().vertices, shape })
+    const { vertices, radiusM, widthM } = store.get()
+    store.set({ ...EMPTY, vertices, radiusM, widthM, shape })
   }, [store, shape])
   useEffect(() => {
     const s = store.get()
@@ -113,11 +149,47 @@ export function useDraftEntry({ mode, draftVertices, setDraftVertices, onFinish 
     store.set({ vertices: draftVertices, ...NO_ENTRY, notice })
   }, [store, draftVertices])
 
+  useEffect(() => {
+    // mudado no cartão, o raio que estava escrito no mapa deixa de valer
+    const stale = shape?.circle && typedRadius(store.get().typed.d) !== radiusM
+    store.set({ radiusM, widthM, ...(stale ? NO_ENTRY : {}) })
+  }, [store, shape, radiusM, widthM])
+
+  /** Muda o que está escrito; num círculo, também o raio do cartão. */
+  const write = useCallback(
+    (entry) => {
+      const s = store.get()
+      store.set({ ...entry, notice: null })
+      if (!s.shape?.circle) return
+      if (!hasTyped(s)) fieldRadius.current = s.radiusM
+      const r = typedRadius(entry.typed.d) ?? fieldRadius.current
+      if (r > 0) actions.current.setRadius(r)
+    },
+    [store],
+  )
+
+  /** Cria o círculo com o raio escrito, ou diz os limites dele. */
+  const circleFromTyped = useCallback(() => {
+    const s = store.get()
+    const r = typedRadius(s.typed.d)
+    if (r > 0) actions.current.finishCircle(r)
+    else store.set({ notice: missing(s) })
+  }, [store])
+
   /** Onde fica um clique em `lonlat`; null se não põe vértice nenhum. */
   const resolveClick = useCallback(
     (lonlat) => {
       const s = store.get()
       if (!s.shape) return lonlat
+      if (s.shape.circle) {
+        // o segundo clique dá o raio, a não ser que ele esteja escrito
+        if (!hasTyped(s)) {
+          store.set({ cursor: null, notice: { key: 'draw.placedCentre' } })
+          return lonlat
+        }
+        circleFromTyped()
+        return null
+      }
       const at = { ...s, cursor: lonlat }
       const next = nextOf(at)
       if (!canPlace(next)) {
@@ -128,12 +200,16 @@ export function useDraftEntry({ mode, draftVertices, setDraftVertices, onFinish 
       store.set({ cursor: null, notice: placed(s, next) })
       return next.point
     },
-    [store],
+    [store, circleFromTyped],
   )
 
   /** Põe o vértice do que está escrito; false (com o que falta) se não dá. */
   const place = useCallback(() => {
     const s = store.get()
+    if (s.shape?.circle) {
+      circleFromTyped()
+      return false
+    }
     const next = nextOf(s)
     if (!hasTyped(s) || !canPlace(next)) {
       store.set({ notice: hasTyped(s) ? missing(s) : { key: 'draw.needBoth', fix: true } })
@@ -142,23 +218,24 @@ export function useDraftEntry({ mode, draftVertices, setDraftVertices, onFinish 
     store.set({ ...NO_ENTRY, notice: placed(s, next) })
     setDraftVertices((d) => [...d, next.point])
     return true
-  }, [store, setDraftVertices])
+  }, [store, setDraftVertices, circleFromTyped])
 
   /** Conclui, ou diz quantos vértices faltam. */
   const finish = useCallback(() => {
     const s = store.get()
-    if (s.shape && s.vertices.length < s.shape.min)
+    if (s.shape?.circle) store.set({ notice: missing(s) })
+    else if (s.shape && s.vertices.length < s.shape.min)
       store.set({ notice: { key: 'draw.needVertices', vars: { n: s.shape.min }, fix: true } })
     else {
       focusMap()
-      onFinish()
+      actions.current.onFinish()
     }
-  }, [store, onFinish])
+  }, [store])
 
   /** Escreve num campo (a barra). */
   const type = useCallback(
-    (field, text) => store.set({ ...setTyped(store.get(), field, text), notice: null }),
-    [store],
+    (field, text) => write(setTyped(store.get(), field, text)),
+    [store, write],
   )
 
   useEffect(() => {
@@ -177,8 +254,8 @@ export function useDraftEntry({ mode, draftVertices, setDraftVertices, onFinish 
       } else if (e.key === 'Backspace' || e.key === 'Delete') {
         const entry = eraseTyped(s)
         if (!entry) return
-        store.set({ ...entry, notice: null })
-      } else if (e.key === 'Tab' && !e.shiftKey && onMap) {
+        write(entry)
+      } else if (e.key === 'Tab' && !e.shiftKey && onMap && !shape.circle) {
         store.set({ field: s.field === 'd' ? 'a' : 'd', notice: null })
       } else if (e.key === 'Enter' && onMap) {
         // a tecla que ficou em baixo punha o vértice e concluía logo a seguir
@@ -199,7 +276,7 @@ export function useDraftEntry({ mode, draftVertices, setDraftVertices, onFinish 
       window.removeEventListener('keyup', onKeyUp, true)
       window.removeEventListener('blur', onBlur)
     }
-  }, [shape, store, type, place, finish])
+  }, [shape, store, write, type, place, finish])
 
   return useMemo(
     () => ({ store, resolveClick, place, finish, type }),

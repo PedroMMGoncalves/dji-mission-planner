@@ -1,8 +1,10 @@
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
-import { clickMapCentro } from '../apoio/mapa.mjs'
+import { clickMap, clickMapCentro, noEcra } from '../apoio/mapa.mjs'
 import { openMission } from '../apoio/pagina.mjs'
-import { marcarBase } from '../apoio/painel.mjs'
+import { abrirNoPainel, marcarBase, naBarra } from '../apoio/painel.mjs'
+import { savedProject } from '../apoio/projecto.mjs'
+import { toM } from '../fixtures.mjs'
 
 const POLIGONO = /^Polígono$|^Polygon$/
 const desenhar = (page) => page.getByRole('button', { name: POLIGONO }).click()
@@ -325,5 +327,182 @@ scenario('desenho-medidas-campos-e-alcance', async () => {
     (await page.locator('.base-pin').count()) === 1 && errors.length === 0,
     errors.join(' | '),
   )
+  await page.close()
+})
+
+const zona = (page) =>
+  naBarra(page)
+    .getByRole('button', { name: /^(Desenhar zona|Draw zone)$/ })
+    .click()
+const forma = (page, nome) =>
+  page.getByTestId('zone-shape').getByRole('button', { name: nome, exact: true }).click()
+/** As zonas do projecto gravado, em metros. */
+const zonas = async (page) => {
+  await page.waitForTimeout(300)
+  return ((await savedProject(page)).holes ?? []).map((h) => h.map((p) => toM(...p)))
+}
+/** Largura e altura de uma zona, em metros. */
+const lados = (z) =>
+  [0, 1].map((e) => Math.max(...z.map((p) => p[e])) - Math.min(...z.map((p) => p[e])))
+const mede = (z, w, h, tol = 3) =>
+  Boolean(z) && Math.abs(lados(z)[0] - w) < tol && Math.abs(lados(z)[1] - h) < tol
+const lado = async (page, d, a) => {
+  await teclas(page, d)
+  await page.keyboard.press('Tab')
+  await teclas(page, a)
+  await page.keyboard.press('Enter')
+}
+const lido = (page, qual) => page.getByTestId(`draw-${qual}`).innerText()
+const raioDoMapa = (page) => page.locator('.zone-measure').innerText()
+
+// As zonas de exclusão com as mesmas medidas (#274): o polígono e a faixa escritos,
+// e o círculo, em que o número é o raio, um só com o do campo do cartão.
+scenario('desenho-medidas-zonas', async () => {
+  const { page, errors } = await openMission({ area: fx.rect, dem: false })
+  await zona(page)
+  await clickMap(page, 600, 1600)
+  await page.mouse.move(...(await noEcra(page, 900, 1500)))
+  await page.waitForTimeout(80)
+  const vivo = medidas(await rotulo(page))
+  await lado(page, '400', '90')
+  await lado(page, '300', '180')
+  await page.keyboard.down('Shift')
+  await page.mouse.move(...(await noEcra(page, 700, 1320)))
+  await page.waitForTimeout(80)
+  const preso = medidas(await rotulo(page))
+  await page.keyboard.up('Shift')
+  await lado(page, '400', '270')
+  await page.mouse.move(5, 5)
+  await page.waitForTimeout(100)
+  const totais = [await lido(page, 'length'), await lido(page, 'area')]
+  check(
+    'zona em polígono: o rótulo segue o rato, o Shift prende, e a barra mede a zona',
+    vivo?.m > 250 &&
+      vivo.deg > 90 &&
+      vivo.deg < 125 &&
+      preso?.deg === 270 &&
+      totais.join() === '1400.0 m,12.00 ha',
+    `${JSON.stringify([vivo, preso])} ${totais}`,
+  )
+  await page.keyboard.press('Enter')
+  const z1 = await zonas(page)
+  check(
+    'zona em polígono: 400 × 300 m escritos dão uma zona de 400 × 300 m',
+    z1.length === 1 && z1[0].length === 4 && mede(z1[0], 400, 300),
+    JSON.stringify(z1.map(lados)),
+  )
+
+  await zona(page)
+  await forma(page, 'Faixa')
+  await page.getByTestId('zone-drawing').locator('input[type=number]').fill('40')
+  await clickMap(page, 1300, 1000)
+  await page.keyboard.press('Enter')
+  const falta = await lido(page, 'status')
+  await lado(page, '500', '90')
+  await page.mouse.move(5, 5)
+  await page.waitForTimeout(100)
+  const faixa = [await lido(page, 'length'), await lido(page, 'area')]
+  await page.keyboard.press('Enter')
+  const z2 = await zonas(page)
+  check(
+    'faixa: com um ponto diz que precisa de 2; o lado escrito e a área dela na barra',
+    /pelo menos 2 vértices/.test(falta) && /^500\.0 m,2\.1[34] ha$/.test(faixa.join()),
+    `${falta} ${faixa}`,
+  )
+  check(
+    'faixa: 500 m escritos, com 40 m de largura e as pontas redondas',
+    z2.length === 2 && mede(z2[1], 540, 40),
+    JSON.stringify(z2.map(lados)),
+  )
+
+  // círculo: um só raio, o do cartão
+  await zona(page)
+  await forma(page, 'Círculo')
+  await abrirNoPainel(page, 'area')
+  const campoRaio = page.getByTestId('zone-drawing').locator('input[type=number]')
+  await clickMap(page, 800, 600)
+  await page.mouse.move(...(await noEcra(page, 1000, 600)))
+  await page.waitForTimeout(80)
+  await page.keyboard.press('Enter')
+  const semRaio = await lido(page, 'status')
+  await teclas(page, '60')
+  const escritoNoMapa = [
+    await campoRaio.inputValue(),
+    await raioDoMapa(page),
+    await lido(page, 'radius'),
+    await lido(page, 'area'),
+  ]
+  check(
+    'círculo: o raio escrito é o do campo do cartão, sem outro campo, e o rato não o muda',
+    /Falta o raio/.test(semRaio) &&
+      escritoNoMapa.slice(0, 3).join() === '60,raio 60 m,60 m' &&
+      /^1\.1[34] ha$/.test(escritoNoMapa[3]) &&
+      (await page.getByTestId('draw-measures').locator('input').count()) === 0 &&
+      (await page.locator('.draft-tag').count()) === 0,
+    `${semRaio} ${escritoNoMapa}`,
+  )
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Backspace')
+  const reposto = await campoRaio.inputValue()
+  await teclas(page, '1')
+  await page.keyboard.press('Enter')
+  const limites = await lido(page, 'status')
+  check(
+    'círculo: apagado o raio volta o do campo, e um fora dos limites não o cria',
+    reposto === '25' && /de 2 a 2000 m/.test(limites) && (await vertices(page)) === 1,
+    `${reposto} ${limites}`,
+  )
+  // mudado no cartão, o que estava escrito no mapa deixa de valer
+  await teclas(page, '50')
+  await campoRaio.hover()
+  await campoRaio.fill('80')
+  await campoRaio.blur()
+  await page.waitForTimeout(150)
+  const doCartao = await lido(page, 'radius')
+  await page.mouse.move(...(await noEcra(page, 1000, 600)))
+  await teclas(page, '70')
+  await clickMap(page, 1000, 600)
+  const z3 = await zonas(page)
+  check(
+    'círculo: o último raio é o que vale, e com ele escrito o clique cria-o assim',
+    doCartao === '80.0 m' && z3.length === 3 && mede(z3[2], 140, 140, 4),
+    `${doCartao} ${JSON.stringify(z3.map(lados))}`,
+  )
+
+  // sem desenho nenhum, com um vértice seleccionado: os algarismos nada, as setas movem-no
+  await page.locator('.zone-vertex-handle.zone-of-1').first().click()
+  await page.waitForTimeout(250)
+  const zoom = () =>
+    page.evaluate(
+      () => document.querySelector('.leaflet-tile-pane .leaflet-tile-container')?.style.transform,
+    )
+  const zoom0 = await zoom()
+  await page.locator('.leaflet-container').evaluate((e) => e.focus({ preventScroll: true }))
+  await teclas(page, '60,5')
+  await page.waitForTimeout(400)
+  const igual = await zonas(page)
+  const escolhido = await page.locator('.vertex-selected').count()
+  const zoom1 = await zoom()
+  check(
+    'vértice seleccionado: os algarismos não fazem nada, nem afastam o mapa',
+    escolhido === 1 &&
+      zoom0 === zoom1 &&
+      JSON.stringify(igual) === JSON.stringify(z3) &&
+      (await page.getByTestId('draw-measures').count()) === 0,
+    `${escolhido}, ${zoom0} → ${zoom1}`,
+  )
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Shift+ArrowUp')
+  const movida = await zonas(page)
+  const mexidos = movida[0].filter((p, i) => {
+    const [dx, dy] = [p[0] - z3[0][i][0], p[1] - z3[0][i][1]]
+    return Math.abs(dx - 1) < 0.1 && Math.abs(dy - 10) < 0.2
+  })
+  check(
+    'vértice seleccionado: as setas continuam a movê-lo, 1 m e 10 m com Shift',
+    mexidos.length === 1,
+    `${mexidos.length} vértices`,
+  )
+  check('zonas com medidas: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
 })

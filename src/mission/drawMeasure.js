@@ -2,7 +2,8 @@
  * Medidas de um desenho por acabar (#274): o comprimento e o azimute de cada
  * lado, e o vértice seguinte a partir do cursor, do que se escreveu (a
  * distância e o azimute presos) e dos ângulos de 45°. Serve qualquer desenho por
- * vértices: um modo passa a ter medidas com uma linha em `DRAFT_SHAPES`. Lógica
+ * vértices: um modo passa a ter medidas com uma linha em `DRAFT_SHAPES`. Numa zona
+ * em círculo o que se escreve é o raio. Lógica
  * pura; o estado e o teclado estão em hooks/useDraftEntry.js, os rótulos em
  * components/map/drawMeasures.js.
  *
@@ -13,15 +14,36 @@ import * as turf from '@turf/turf'
 import { SAME_POINT_M } from './limits/geometry.js'
 import { DRAFT_SIDE_MAX_M, DRAFT_SNAP_DEG } from './limits/interface.js'
 import { OUT_OF_SIGHT_TOL_M } from './limits/sight.js'
+import { ZONE_RADIUS_LIMITS_M } from './limits/zones.js'
+import { ZONE_MIN_POINTS, circleRing, distanceM, stripRing } from './zones.js'
 
 /**
- * Os modos de desenho com medidas: se a linha fecha num polígono e os vértices
- * que precisa para se concluir.
- * @type {Record<string, {closed: boolean, min: number}>}
+ * @typedef {object} DraftShape
+ * @property {boolean} closed a linha fecha num polígono
+ * @property {number} min os vértices que precisa para se concluir
+ * @property {boolean} [strip] uma faixa ao longo da linha, com largura
+ * @property {boolean} [circle] um círculo: o vértice é o centro e a medida, o raio
  */
-export const DRAFT_SHAPES = {
+
+/**
+ * Os desenhos com medidas: por modo de interacção e, numa zona, pela forma dela.
+ * @type {Record<string, DraftShape>}
+ */
+const DRAFT_SHAPES = {
   draw: { closed: true, min: 3 },
+  'zone-polygon': { closed: true, min: ZONE_MIN_POINTS.polygon },
+  'zone-strip': { closed: false, min: ZONE_MIN_POINTS.strip, strip: true },
+  'zone-circle': { closed: true, min: ZONE_MIN_POINTS.circle, circle: true },
 }
+
+/**
+ * A forma do desenho em curso (sempre o mesmo objecto); null se não tem medidas.
+ * @param {string} mode
+ * @param {string|null} [zoneShape] a forma da zona, se é uma zona que se desenha
+ * @returns {DraftShape|null}
+ */
+export const draftShapeOf = (mode, zoneShape = null) =>
+  DRAFT_SHAPES[zoneShape ? `zone-${zoneShape}` : mode] ?? null
 
 /** @typedef {'d'|'a'} EntryField a distância ou o azimute */
 /** @typedef {{typed: {d: string, a: string}, field: EntryField}} Entry */
@@ -66,6 +88,27 @@ export function typedValue(field, text) {
   const n = /^(\d+[.,]?\d*|[.,]\d+)$/.test(text) ? Number(text.replace(',', '.')) : NaN
   if (field === 'a') return n <= 360 ? n % 360 : NaN
   return n > 0 && n <= DRAFT_SIDE_MAX_M ? n : NaN
+}
+
+/**
+ * O raio escrito para um círculo, com os limites do campo do cartão.
+ * @param {string} text
+ */
+export function typedRadius(text) {
+  const r = typedValue('d', text)
+  return r == null || (r >= ZONE_RADIUS_LIMITS_M[0] && r <= ZONE_RADIUS_LIMITS_M[1]) ? r : NaN
+}
+
+/**
+ * O raio do círculo em desenho: o que se escreveu; senão até ao cursor; senão (o
+ * rato fora do mapa) o do campo do cartão. Null se o que está escrito não serve.
+ * @param {{vertices: number[][], cursor: number[]|null, typed: {d: string}, radiusM: number}} o
+ * @returns {number|null}
+ */
+export function radiusOf({ vertices, cursor, typed, radiusM }) {
+  const r = typedRadius(typed.d)
+  if (Number.isNaN(r)) return null
+  return r ?? (cursor ? distanceM(vertices[0], cursor) : radiusM)
 }
 
 /** Se há alguma coisa escrita. */
@@ -167,6 +210,25 @@ export function draftTotals(points, closed) {
   const line = ring ? [...points, points[0]] : points
   const lengthM = draftSides(line).reduce((s, x) => s + x.m, 0)
   return { lengthM, areaM2: ring ? turf.area(turf.polygon([line])) : null }
+}
+
+/**
+ * As medidas do desenho até ao vértice seguinte. As de uma zona são as da própria
+ * zona: o círculo com o raio dele, a faixa com o comprimento da linha e a área que
+ * ocupa (null se a linha se fecha sobre si própria).
+ * @param {{shape: DraftShape, vertices: number[][], radiusM: number|null, widthM: number}} o
+ *   `radiusM`: null se o raio escrito não serve
+ * @param {number[]|null} [next] o vértice seguinte, se há
+ * @returns {{lengthM: number, areaM2: number|null}|null}
+ */
+export function shapeTotals({ shape, vertices, radiusM, widthM }, next = null) {
+  if (shape.circle)
+    return radiusM == null ? null : draftTotals(circleRing(vertices[0], radiusM), true)
+  const points = next ? [...vertices, next] : vertices
+  const totals = draftTotals(points, shape.closed)
+  if (!shape.strip || points.length < 2) return totals
+  const ring = stripRing(points, widthM)
+  return { ...totals, areaM2: ring && draftTotals(ring, true).areaM2 }
 }
 
 /**
