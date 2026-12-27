@@ -3,6 +3,7 @@
 import L from 'leaflet'
 import { MIDPOINT_SIDE_PX, VERTEX_GAP_PX } from '../../mission/limits/zones.js'
 import { snapWhileDragging } from './drawSnap.js'
+import { shareHits } from './handleHits.js'
 import { MAP_CLICK_MODES, toLatLng } from './leaflet.js'
 
 /** Um ponto do ecrã, no mapa. */
@@ -36,9 +37,21 @@ function spaced(points, keep) {
  *   title: string,
  *   dragEndRef: any,
  *   stateRef: any,
- * }} o `zone`: null nos da área
+ *   handles: import('./handleHits.js').Handle[],
+ * }} o `zone`: null nos da área; `handles`: junta-lhe as pegas desenhadas
  */
-function drawRing({ group, map, ring, zone, noFly, selected, title, dragEndRef, stateRef }) {
+function drawRing({
+  group,
+  map,
+  ring,
+  zone,
+  noFly,
+  selected,
+  title,
+  dragEndRef,
+  stateRef,
+  handles,
+}) {
   const ofZone = zone != null
   const kind = ofZone ? ` zone-of-${zone + 1}${noFly ? ' no-fly' : ''}` : ''
   const px = ofZone ? ring.map((v) => map.latLngToLayerPoint(toLatLng(v))) : null
@@ -49,14 +62,17 @@ function drawRing({ group, map, ring, zone, noFly, selected, title, dragEndRef, 
     const name = title.replace('{i}', String(i + 1))
     const icon = L.divIcon({
       className: `${ofZone ? 'zone-vertex-handle' : 'vertex-handle'}${kind}${on ? ' vertex-selected' : ''}`,
-      iconSize: [12, 12],
+      // a caixa, centrada no vértice; a zona sensível e o ponto são do index.css
+      iconSize: [24, 24],
     })
     const m = L.marker(toLatLng(v), {
       icon,
       draggable: true,
       title: name,
-      zIndexOffset: on ? 300 : 0,
+      // por cima dos pontos intermédios; o escolhido, por cima de todas as pegas
+      zIndexOffset: on ? 450 : 100,
     }).addTo(group)
+    handles.push({ marker: m, mid: false })
     const select = () => stateRef.current.onVertexSelect({ zone, index: i })
     m.on('click', (e) => {
       const s = stateRef.current
@@ -109,7 +125,7 @@ function drawRing({ group, map, ring, zone, noFly, selected, title, dragEndRef, 
   // Pontos intermédios: arrastar insere um novo vértice nessa aresta
   const midIcon = L.divIcon({
     className: `${ofZone ? 'zone-midpoint-handle' : 'midpoint-handle'}${kind}`,
-    iconSize: [10, 10],
+    iconSize: [18, 18],
   })
   ring.forEach((v, i) => {
     const j = (i + 1) % ring.length
@@ -118,6 +134,7 @@ function drawRing({ group, map, ring, zone, noFly, selected, title, dragEndRef, 
     const mid = [(v[0] + next[0]) / 2, (v[1] + next[1]) / 2]
     const mm = L.marker(toLatLng(mid), { icon: midIcon, draggable: true, keyboard: false })
     mm.addTo(group)
+    handles.push({ marker: mm, mid: true })
     snapWhileDragging({ marker: mm, map, zone, stateRef })
     mm.on('dragend', () => {
       dragEndRef.current = performance.now()
@@ -160,7 +177,9 @@ export function drawVertices({
   stateRef,
 }) {
   const at = (zone) => (selected && selected.zone === zone ? selected.index : null)
-  const common = { group, map, dragEndRef, stateRef }
+  /** @type {import('./handleHits.js').Handle[]} */
+  const handles = []
+  const common = { group, map, dragEndRef, stateRef, handles }
   if (zonesEditable)
     (holes ?? []).forEach((h, k) =>
       drawRing({
@@ -174,6 +193,7 @@ export function drawVertices({
     )
   if (editable)
     drawRing({ ...common, ring, zone: null, noFly: false, selected: at(null), title: titles.area })
+  shareHits(map, handles)
   // o marcador que tinha o foco foi redesenhado: o foco fica no vértice escolhido
   if (refocus && selected) {
     const all = map.getContainer().getElementsByClassName('vertex-selected')

@@ -563,6 +563,13 @@ larga o que houver. As teclas são de quem tem o foco:
 | campo da caixa do vértice | do campo | do campo | aplica | fecha a caixa |
 | barra do lado | nada | nada | o botão | larga o lado |
 
+A zona sensível de cada pega é um círculo centrado nela (#280): 28 px de diâmetro nos vértices e nas
+pegas da área, 24 px nos pontos intermédios; com o dedo (`pointer: coarse`), 40, 44 e 32 px. O que
+se vê não muda. Dois vértices próximos dividem ao meio o espaço entre eles, um vértice não tapa o
+ponto intermédio de um lado curto, e as pegas da área param antes dos vértices
+(`src/components/map/handleHits.js`). De baixo para cima: os pontos intermédios, os vértices, as
+pegas da área e o vértice escolhido.
+
 A pega de mover não se prende a vértices nem a lados: é o centro da área, e não um ponto
 dela que se queira pôr em cima de outro.
 
@@ -4100,6 +4107,8 @@ Zonas de exclusão desenhadas no mapa, edição de vértices e da área inteira 
 | `SIDE_PICK_PX` | 8 | px | um clique até esta distância de um lado da área escolhe-o |
 | `VERTEX_GAP_PX` | 18 | px | dois vértices de uma zona mais perto do que isto no ecrã mostram um só |
 | `MIDPOINT_SIDE_PX` | 48 | px | lado de uma zona, no ecrã, a partir do qual se mostra o ponto intermédio |
+| `HANDLE_HIT_MIN_PX` | 6 | px | raio mínimo da zona sensível de uma pega |
+| `MIDPOINT_DOT_PX` | 5 | px | raio de um ponto intermédio, que a zona sensível de um vértice não tapa |
 
 #### `limits/precision.js`
 

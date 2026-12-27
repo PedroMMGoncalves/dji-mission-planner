@@ -437,8 +437,7 @@ scenario('prender-a-vertices', async () => {
   const arrastar = async (alt) => {
     const b = await page.locator('.zone-vertex-handle.zone-of-1').nth(2).boundingBox()
     const [fx0, fy0] = await noEcra(page, ...oposto)
-    // o vértice fica no canto de baixo à direita da caixa do marcador
-    await page.mouse.move(b.x + b.width - 1, b.y + b.height - 1)
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
     if (alt) await page.keyboard.down('Alt')
     await page.mouse.down()
     await page.mouse.move(fx0 - 60, fy0 + 60, { steps: 6 })
