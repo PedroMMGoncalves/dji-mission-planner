@@ -9,6 +9,8 @@ import { DEFAULT_PARAMS, DEFAULT_SPLIT, DEFAULT_TERRAIN_FOLLOW, PARAM_CHOICES } 
 import { MAX_SLACK_PCT } from './batteryBlocks.js'
 import { EQUIPMENT_LIMITS } from './equipment.js'
 import { MAX_CELLS } from './limits/division.js'
+import { FOV_LIMITS_DEG } from './limits/params.js'
+import { DEFAULT_CUSTOM_SENSOR } from '../data/drones.js'
 
 /** O maior «Lado máx. (VLOS)» que o painel aceita (m): acima dele, só um ficheiro mexido à mão. */
 export const MAX_SIDE_M = 5000
@@ -147,6 +149,35 @@ export const INSPECT_DEFAULTS = {
   gimbalPitch: null,
   photo: true,
   hoverS: null,
+}
+
+const ENUM = orNull({ ok: isIndex })
+/** O sensor próprio (`custom`); um enum que não se lê fica por declarar. */
+export const CUSTOM_RULES = {
+  mode: oneOf(['camera', 'lidar']),
+  sensorWidth: POSITIVE,
+  sensorHeight: POSITIVE,
+  focalLength: POSITIVE,
+  imageWidth: POSITIVE,
+  // acima do máximo, o máximo do painel, como num modelo de missão
+  fov: {
+    ok: (v) => POSITIVE.ok(v) && v <= 180,
+    fix: (v) => (POSITIVE.ok(v) ? FOV_LIMITS_DEG[1] : DEFAULT_CUSTOM_SENSOR.fov),
+  },
+  droneEnumValue: ENUM,
+  droneSubEnumValue: ENUM,
+  payloadEnumValue: ENUM,
+  payloadSubEnumValue: ENUM,
+  enumsConfirmed: BOOL,
+}
+/** A afinação de um payload (`payloadTuning`); os modos que o LiDAR tem são os do catálogo. */
+export const TUNING_RULES = {
+  effectiveFov: { ok: (v) => POSITIVE.ok(v) && v <= 180 },
+  rateKhz: POSITIVE,
+  returns: { ok: (v) => Number.isInteger(v) && v >= 1 },
+  scanMode: oneOf(['linear', 'star', 'nonRepetitive']),
+  photoSize: oneOf(['25mp', '100mp']),
+  imuCalibration: BOOL,
 }
 
 /**

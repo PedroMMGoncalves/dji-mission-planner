@@ -6,10 +6,10 @@
  * e a copia de um projecto gravado que nao se le tem uma chave datada
  * (M3-C7).
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
-import { DEFAULT_CUSTOM_SENSOR } from '../../src/data/drones.js'
+import { DEFAULT_CUSTOM_SENSOR, declareEnums } from '../../src/data/drones.js'
 import {
   DEFAULT_ANCHOR,
   DEFAULT_GCP_CONFIG,
@@ -26,7 +26,7 @@ import {
   serializeProject,
   validRing,
 } from '../../src/mission/project.js'
-import { normalizeSafety } from '../../src/mission/safety.js'
+import { DEFAULT_SAFETY, normalizeSafety } from '../../src/mission/safety.js'
 import { rejectedProjectKey } from '../../src/hooks/useProject.js'
 import { DEFAULT_CIRCULAR_CONFIG } from '../../src/utils/circular.js'
 import { DEFAULT_CORRIDOR_CONFIG } from '../../src/utils/corridor.js'
@@ -137,6 +137,47 @@ describe('M3-T4: o projecto vai e volta campo a campo', () => {
         default:
           expect(n[k], k).toEqual(s[k])
       }
+    }
+  })
+
+  // #264: a nota «valores corrigidos» só aparece com um ficheiro mexido
+  test('um projecto gravado pela aplicacao nunca da correccoes', () => {
+    const s = estadoCompleto()
+    const outros = {
+      ...s,
+      payloadTuning: {
+        L3: {
+          effectiveFov: 60,
+          rateKhz: 1000,
+          returns: 8,
+          scanMode: 'star',
+          photoSize: '25mp',
+          imuCalibration: false,
+        },
+      },
+      custom: declareEnums(
+        { ...DEFAULT_CUSTOM_SENSOR, mode: 'lidar', fov: 179 },
+        { droneEnumValue: 60, droneSubEnumValue: 0, payloadEnumValue: 50, payloadSubEnumValue: 1 },
+        true,
+      ),
+      gcpConfig: { enabled: true, count: null, manual: { GCP1: em(3, 3) } },
+      safety: DEFAULT_SAFETY,
+      modeMemory: null,
+      // as marcas de uma area que ja nao ha, ao lado de uma area da ancora
+      areaOrigin: 'anchor',
+      anchor: { ...s.anchor, center: em(0, 0), cols: 2 },
+      split: { ...s.split, noFlyZones: [0] },
+      holes: [],
+    }
+    for (const estado of [s, outros])
+      expect(normalizeProject(roundTrip(estado)).migration.corrected).toEqual([])
+    const pasta = new URL('../fixtures/', import.meta.url)
+    const ficheiros = readdirSync(pasta).filter((f) => /^projecto-.*\.json$/.test(f))
+    expect(ficheiros.length).toBeGreaterThanOrEqual(4)
+    for (const f of ficheiros) {
+      const n = normalizeProject(JSON.parse(readFileSync(new URL(f, pasta), 'utf8')))
+      expect(n.migration.corrected, f).toEqual([])
+      expect(normalizeProject(roundTrip(n)).migration.corrected, f).toEqual([])
     }
   })
 

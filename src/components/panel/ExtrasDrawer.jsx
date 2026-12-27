@@ -83,7 +83,7 @@ export default function ExtrasDrawer({
                     value={gcpConfig.count ?? gcpAutoCount}
                     min={1}
                     max={25}
-                    onChange={(v) => setGcpConfig({ ...gcpConfig, count: v })}
+                    onChange={(v) => setGcpConfig({ ...gcpConfig, count: Math.round(v) })}
                   />
                 </Field>
                 <button

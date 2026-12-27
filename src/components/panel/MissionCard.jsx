@@ -10,7 +10,6 @@ import {
 } from '../../data/drones.js'
 import { notesSince } from '../../data/versionNotes.js'
 import { versionBefore } from '../../mission/project.js'
-import { followsEquipment } from '../../mission/projectMigration.js'
 import { errorText } from '../../utils/appError.js'
 import { droneForAircraft, payloadPositionOptions } from '../AircraftPicker.jsx'
 import { SelectChevron, selectInput } from '../Cards.jsx'
@@ -24,6 +23,7 @@ import { Notice } from '../ui/Notice.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
+import { correctedField } from './correctedField.js'
 
 /** Uma nota sobre o projecto que se abriu, até ser dispensada. */
 function OpenedNote({ t, testId, onDismiss, children }) {
@@ -40,9 +40,6 @@ function OpenedNote({ t, testId, onDismiss, children }) {
     </div>
   )
 }
-
-/** Um valor lido do ficheiro, curto e tal como lá está. */
-const shown = (v) => (typeof v === 'string' ? `«${v}»` : JSON.stringify(v)).slice(0, 40)
 
 /**
  * Cartão 1 do painel: o nome e o projecto da missão, os modelos, a aeronave e o sensor.
@@ -210,16 +207,15 @@ export default function MissionCard({
         <OpenedNote t={t} testId="project-corrected-note" onDismiss={onDismissCorrected}>
           <p>{t('cards.corrected')}</p>
           <ul className="mt-1 list-disc pl-4 break-words">
-            {corrected.map(({ field, from, to }) => (
-              <li key={field}>
-                <span className="font-mono">{field}</span>: {shown(from)} →{' '}
-                {to !== null
-                  ? shown(to)
-                  : followsEquipment(field)
-                    ? t('cards.correctedEquipment')
-                    : t('cards.correctedRemoved')}
-              </li>
-            ))}
+            {corrected.map((c) => {
+              const { name, change } = correctedField(c, t)
+              return (
+                <li key={c.field} title={c.field}>
+                  {name ?? <span className="font-mono">{c.field}</span>}
+                  {change && `: ${change}`}
+                </li>
+              )
+            })}
           </ul>
         </OpenedNote>
       )}

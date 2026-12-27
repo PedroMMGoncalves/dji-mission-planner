@@ -1,6 +1,7 @@
 /** O servidor da build (`vite preview`), um só para todos os cenários. */
 import { spawn } from 'node:child_process'
 import { DIST, PORT, URL, cobertura } from './ambiente.mjs'
+import { falhaDoServidor } from './falha-do-servidor.mjs'
 
 const responde = async () => {
   try {
@@ -51,10 +52,18 @@ export async function servir() {
   let serverLog = ''
   server.stdout.on('data', (d) => (serverLog += d))
   server.stderr.on('data', (d) => (serverLog += d))
-  for (let i = 0; i < 60; i++) {
+  // com a saída já toda lida ('close'), e não só o processo acabado ('exit')
+  let fechou = false
+  server.on('close', () => (fechou = true))
+  server.on('error', (e) => {
+    serverLog += e.message
+    fechou = true
+  })
+  // um preview que terminou já não vai responder: não se espera os 30 s
+  for (let i = 0; i < 60 && !fechou; i++) {
     if (await responde()) return parar
     await new Promise((r) => setTimeout(r, 500))
   }
-  console.error(`servidor não respondeu em ${URL}\n${serverLog}`)
+  console.error(falhaDoServidor(serverLog, { url: URL, codigo: server.exitCode }))
   process.exit(2)
 }

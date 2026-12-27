@@ -35,6 +35,7 @@ import { normalizeBlockBase } from './bases.js'
 import { normalizeObstacleM } from './viewshedPlan.js'
 import { normalizeSafety } from './safety.js'
 import { isObject, isPoint } from './projectFields.js'
+import { MISSION_MODES } from './projectValues.js'
 import {
   MOSAIC_VERSION,
   PROJECT_VERSION,
@@ -45,6 +46,7 @@ import { DEFAULT_WPML_VERSION, WPML_VERSIONS, safeFileStem } from '../utils/expo
 
 export { MOSAIC_VERSION, PROJECT_VERSION, normalizeAnchor } from './projectMigration.js'
 export { MAX_SIDE_M, isPoint, normalizeParams, validRing } from './projectFields.js'
+export { MISSION_MODES } from './projectValues.js'
 
 /**
  * Os campos do estado que o projecto guarda (serializeProject) e devolve
@@ -91,7 +93,6 @@ export const PROJECT_KEYS = [
 export const PROJECT_SCHEMA_URL =
   'https://pedrommgoncalves.github.io/dji-mission-planner/schema/project-v2.schema.json'
 export const PROJECT_STORAGE_KEY = 'dji-mission-planner:project:v1'
-export const MISSION_MODES = ['area', 'face', 'orbit', 'corridor', 'circular']
 /** Versão da aplicação (vite.config.js); nos testes em Node não há (null). */
 export const APP_VERSION = (() => {
   // `import.meta.env.APP_VERSION` é definido pelo Vite (define); em Node não há

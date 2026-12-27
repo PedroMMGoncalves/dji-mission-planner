@@ -170,7 +170,11 @@ scenario('projecto-por-cima-guia-e-modelo', async () => {
     (await id('template-applied').count()) === 0,
   )
   const nota = await id('project-corrected-note').innerText()
-  check('projecto por cima: a base sem coordenadas diz-se', /bases\.0:.*retirado/.test(nota), nota)
+  check(
+    'projecto por cima: a base sem coordenadas diz-se',
+    /Base n\.º 1 do ficheiro:.*retirado/.test(nota),
+    nota,
+  )
   await page.waitForTimeout(1200)
   const { demFile } = await savedProject(page)
   check(
@@ -179,6 +183,50 @@ scenario('projecto-por-cima-guia-e-modelo', async () => {
     JSON.stringify(demFile),
   )
   check('projecto por cima: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
+// #264: refeita da âncora, a área perdia os buracos do ficheiro, e com eles as
+// zonas a não sobrevoar.
+scenario('ancora-com-zonas', async () => {
+  const { page, errors } = await openMission({ dem: false })
+  const file = join(OUT, 'ancora-com-zonas.json')
+  const hole = [toLL(950, 950), toLL(1050, 950), toLL(1050, 1050), toLL(950, 1050)]
+  writeFileSync(
+    file,
+    JSON.stringify({
+      version: 2,
+      missionName: 'ancora-com-zonas',
+      anchor: { center: toLL(1000, 1000), length: 500, width: 300, orientation: 90 },
+      ring: [toLL(750, 850), toLL(1250, 850), toLL(1250, 1150), toLL(750, 1150)],
+      holes: [hole],
+      split: { noFlyZones: [0], noFlyMarginM: 20 },
+      areaOrigin: 'anchor',
+      safety: { rthHeightM: 5 },
+    }),
+  )
+  await projectFile(page).setInputFiles(file)
+  await abrirNoPainel(page, 'missao')
+  const nota = await page.getByTestId('project-corrected-note').innerText()
+  check(
+    'âncora com zonas: a nota diz que a área fica como desenhada, com as zonas',
+    /fica como desenhada, com o seu contorno e as suas zonas de exclusão/.test(nota),
+    nota,
+  )
+  check(
+    'âncora com zonas: a altura de regresso corrigida tem o nome da interface',
+    /Altura de regresso \(RTH\): 5 → 20/.test(nota),
+    nota,
+  )
+  await page.waitForTimeout(1200)
+  const { areaOrigin, holes, split } = await savedProject(page)
+  check(
+    'âncora com zonas: o projecto grava-se com o buraco e a marca de não sobrevoar',
+    areaOrigin === 'draw' && holes.length === 1 && split.noFlyZones.join() === '0',
+    JSON.stringify([areaOrigin, holes.length, split.noFlyZones]),
+  )
+  check('âncora com zonas: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }
 })
