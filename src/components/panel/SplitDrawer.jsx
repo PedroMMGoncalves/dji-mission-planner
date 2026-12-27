@@ -65,6 +65,7 @@ function MosaicOrientation({ split, setSplitParam, tileOrientation }) {
  *   batteryRects: any,
  *   tileOrientation: any,
  *   onTilesUndo: (...args: any[]) => any,
+ *   onTilesRedo: (() => void)|null,
  *   onTilesRestoreAll: (...args: any[]) => any,
  *   hasBase: any,
  * }} props
@@ -81,6 +82,7 @@ export default function SplitDrawer({
   batteryRects,
   tileOrientation,
   onTilesUndo,
+  onTilesRedo,
   onTilesRestoreAll,
   hasBase,
 }) {
@@ -138,7 +140,16 @@ export default function SplitDrawer({
             <Button onClick={onTilesUndo} title={t('cp.split.undoTitle')}>
               {t('cp.split.undo')}
             </Button>
-            <Button onClick={onTilesRestoreAll}>{t('cp.split.restoreAll')}</Button>
+            <Button
+              onClick={() => onTilesRedo?.()}
+              disabled={!onTilesRedo}
+              title={t('cp.split.redoTitle')}
+            >
+              {t('cp.split.redo')}
+            </Button>
+            <Button className="col-span-2" onClick={onTilesRestoreAll}>
+              {t('cp.split.restoreAll')}
+            </Button>
           </div>
           <Help
             about={t('cards.cells')}

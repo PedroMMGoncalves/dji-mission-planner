@@ -1,0 +1,302 @@
+/**
+ * Refazer (Ctrl+Y e Ctrl+Shift+Z, #280), pelos hooks verdadeiros: o que o Ctrl+Z
+ * desfaz volta como estava, pela ordem, e uma alteração nova deita fora o que havia
+ * por refazer. Os modelos de missão estão em modelos-desfazer.test.mjs.
+ *
+ * O que NÃO se verifica aqui: o botão e o mapa (tests/e2e/cenarios/refazer.mjs).
+ */
+import JSZip from 'jszip'
+import { DOMParser as XmlDomParser } from '@xmldom/xmldom'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { listenUndoKey, redoFields } from '../../src/hooks/areaGeometry/history.js'
+import { em, rect } from '../lib/limiares.mjs'
+import { abrirSessao } from '../lib/sessao.mjs'
+
+const AREA = rect(0, 0, 1000, 800)
+const Z1 = rect(100, 100, 100, 100)
+const Z2 = rect(400, 100, 100, 100)
+const projecto = (mais = {}) => ({
+  version: 2,
+  missionName: 'refazer',
+  ring: AREA,
+  holes: [Z1, Z2],
+  areaOrigin: 'draw',
+  split: { mode: 'tiles', tileSize: 300, noFlyZones: [1] },
+  bases: [{ id: 'a', label: 'A', point: em(500, 400) }],
+  ...mais,
+})
+const ancora = { shape: 'rect', center: em(600, 400), length: 1200, width: 800, orientation: 0 }
+
+let s
+beforeEach(async () => {
+  s = await abrirSessao()
+})
+afterEach(() => s.fechar())
+
+const undo = () => s.act(() => s.geom.undoEdit())
+const redo = () => s.act(() => s.geom.redoEdit())
+const estado = () => ({
+  ring: s.geom.ring,
+  holes: s.geom.holes,
+  cells: s.geom.gridCells,
+  marcas: s.geom.split.noFlyZones,
+  origem: s.geom.areaOrigin,
+  ancora: s.geom.anchor,
+  desligadas: [...s.geom.disabledTiles],
+  bases: s.basesState.bases,
+  params: s.params,
+  modo: s.mode,
+})
+const ha = () => s.geom.redoNext !== null
+const mover = (x, y) => s.act(() => s.geom.handleAreaMove(em(x, y).map((v, k) => v - em(0, 0)[k])))
+const marcarBase = () =>
+  s.act(() => {
+    s.geom.pushHistory()
+    s.basesState.setBases((b) => [...b, { id: 'b', label: 'B', point: em(100, 700) }])
+  })
+const ficheiro = (ring) => ({
+  name: 'area.geojson',
+  text: async () => JSON.stringify({ type: 'Polygon', coordinates: [[...ring, ring[0]]] }),
+})
+
+/** Uma missão WPML em quadrado, com a altura e a velocidade dadas. */
+const missao = (h, v) => {
+  const pms = rect(0, 0, 200, 200).map(
+    ([lon, lat], i) =>
+      `<Placemark><Point><coordinates>${lon},${lat}</coordinates></Point><wpml:index>${i}</wpml:index>` +
+      `<wpml:executeHeight>${h}</wpml:executeHeight><wpml:waypointSpeed>${v}</wpml:waypointSpeed></Placemark>`,
+  )
+  return (
+    '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.2">' +
+    `<Document><Folder>${pms.join('')}</Folder></Document></kml>`
+  )
+}
+
+describe('o que o Ctrl+Z desfaz, o Ctrl+Y refá-lo', () => {
+  test.each([
+    ['mover a área', () => mover(50, 20)],
+    ['rodar a área', () => s.act(() => s.geom.rotateArea(25))],
+    ['mover um vértice', () => s.act(() => s.geom.zones.moveVertex(null, 1, em(900, 10)))],
+    ['apagar uma zona marcada', () => s.act(() => s.geom.zones.deleteZone(1))],
+    ['marcar uma zona', () => s.act(() => s.geom.zones.setZoneNoFly(0, true))],
+    ['desligar uma célula', () => s.act(() => s.geom.toggleTile(2))],
+    ['uma base nova', marcarBase],
+    ['limpar', () => s.act(() => s.geom.clearAll())],
+    ['importar', () => s.act(() => s.geom.handleImportFile(ficheiro(rect(0, 0, 300, 300))))],
+    [
+      'alinhar com um lado',
+      async () => {
+        await s.act(() => s.geom.sideAlign.pickSide(1))
+        await s.act(() => s.geom.sideAlign.alignLines('parallel'))
+      },
+    ],
+  ])('%s', async (_, mudar) => {
+    await s.abrir(projecto())
+    const antes = estado()
+    await mudar()
+    const depois = estado()
+    expect(depois).not.toEqual(antes)
+    expect(ha()).toBe(false)
+    await undo()
+    expect(estado()).toEqual(antes)
+    expect(ha()).toBe(true)
+    await redo()
+    expect(estado()).toEqual(depois)
+    expect(ha()).toBe(false)
+    await undo()
+    expect(estado()).toEqual(antes)
+  })
+
+  test('uma divisão aplicada de uma vez, com o que se mudou depois', async () => {
+    await s.abrir(projecto())
+    const { tileSize, slackPct } = s.geom.split
+    await s.act(() => s.geom.applySettings({ tileSize: 450, slackPct: 20 }, () => {}))
+    await undo()
+    expect(s.geom.split).toMatchObject({ tileSize, slackPct })
+    await s.act(() => s.geom.setSplitParam('slackPct', 5))
+    await redo()
+    expect(s.geom.split).toMatchObject({ tileSize: 450, slackPct: 5 })
+    expect(s.geom.settingsStep.top).toBe(true)
+  })
+
+  test('uma missão importada: a altura e a velocidade voltam com a área', async () => {
+    await s.abrir(projecto())
+    vi.stubGlobal('DOMParser', XmlDomParser)
+    const zip = new JSZip()
+    zip.file('wpmz/waylines.wpml', missao(80, 7))
+    const kmz = await zip.generateAsync({ type: 'uint8array' })
+    await s.act(() => s.geom.handleImportFile(Object.assign(kmz, { name: 'm.kmz' })))
+    await vi.waitFor(async () => {
+      await s.act(() => {})
+      expect(s.params.altitude).toBe(80)
+    })
+    vi.unstubAllGlobals()
+    const depois = estado()
+    expect(depois.params).toMatchObject({ altitude: 80, speed: 7 })
+    expect(depois.ring).not.toEqual(AREA)
+    await undo()
+    expect(s.geom.ring).toEqual(AREA)
+    expect(s.params.altitude).not.toBe(80)
+    await redo()
+    expect(estado()).toEqual(depois)
+  })
+
+  test('a área desenhada outra vez volta como se desenhou', async () => {
+    await s.abrir(projecto())
+    await s.act(() => s.geom.startDraw())
+    for (const p of rect(200, 200, 300, 300)) await s.act(() => s.geom.handleAreaClick(p))
+    await s.act(() => s.geom.handleFinishDraw())
+    const nova = estado()
+    await undo()
+    expect(s.geom.ring).toEqual(AREA)
+    await redo()
+    expect(estado()).toEqual(nova)
+  })
+
+  test('a âncora: o centro e a orientação', async () => {
+    await s.abrir(projecto({ ring: null, holes: [], areaOrigin: 'anchor', anchor: ancora }))
+    await s.act(() => s.geom.rotateArea(30))
+    await mover(100, 0)
+    const depois = estado()
+    await undo()
+    await undo()
+    expect(s.geom.anchor).toMatchObject(ancora)
+    await redo()
+    expect(s.geom.anchor.orientation).toBe(30)
+    expect(s.geom.anchor.center).toEqual(ancora.center)
+    await redo()
+    expect(estado()).toEqual(depois)
+  })
+})
+
+describe('a pilha', () => {
+  test('três passos desfeitos refazem-se pela ordem, e sem nada por refazer nada muda', async () => {
+    await s.abrir(projecto())
+    const vistos = [estado()]
+    for (const f of [() => mover(30, 0), marcarBase, () => s.act(() => s.geom.rotateArea(10))]) {
+      await f()
+      vistos.push(estado())
+    }
+    await redo()
+    expect(estado()).toEqual(vistos[3])
+    for (const i of [2, 1, 0]) {
+      await undo()
+      expect(estado()).toEqual(vistos[i])
+    }
+    for (const i of [1, 2, 3, 3]) {
+      await redo()
+      expect(estado()).toEqual(vistos[i])
+    }
+  })
+
+  test('uma alteração nova deita fora o que havia por refazer', async () => {
+    await s.abrir(projecto({ holes: [] }))
+    for (const nova of [
+      () => mover(5, 5),
+      () => s.act(() => s.geom.zones.moveVertex(null, 0, em(5, 5))),
+    ]) {
+      await mover(30, 0)
+      await undo()
+      await nova()
+      expect(ha()).toBe(false)
+      const agora = estado()
+      await redo()
+      expect(estado()).toEqual(agora)
+    }
+  })
+
+  test('setas depois de desfazer: também numa sequência que continua', async () => {
+    await s.abrir(projecto())
+    const seta = () => s.act(() => s.geom.nudgeArea(1, 0))
+    await seta()
+    await marcarBase()
+    await undo()
+    await seta() // a mesma chave do passo de cima
+    expect(ha()).toBe(false)
+  })
+
+  test('um campo da âncora, que não é um passo, também a deita fora', async () => {
+    await s.abrir(projecto({ ring: null, holes: [], areaOrigin: 'anchor', anchor: ancora }))
+    await mover(10, 0)
+    await undo()
+    await s.act(() => s.geom.setAnchorParam('length', 900))
+    expect(ha()).toBe(false)
+  })
+
+  test('outro projecto aberto começa sem nada por refazer', async () => {
+    await s.abrir(projecto())
+    await mover(10, 0)
+    await undo()
+    await s.abrir(projecto({ ring: rect(0, 0, 500, 500), holes: [], split: {} }))
+    expect(ha()).toBe(false)
+  })
+
+  test('um parâmetro mudado depois de desfazer fica, e o passo refaz-se', async () => {
+    await s.abrir(projecto())
+    await mover(30, 0)
+    const { ring } = s.geom
+    await undo()
+    await s.act(() => s.setParams((p) => ({ ...p, altitude: 77 })))
+    await redo()
+    expect(s.geom.ring).toEqual(ring)
+    expect(s.params.altitude).toBe(77)
+  })
+
+  test('o relevo por refazer não pergunta pelos voos feitos', async () => {
+    await s.abrir(projecto())
+    await s.act(() => s.dia.mark(s.dia.log.plan[0].label))
+    await mover(200, 0)
+    await s.act(() => s.flown.answer(true))
+    await undo()
+    await redo()
+    expect(s.flown.question).toBeNull()
+    await undo()
+    expect(s.dia.done.size).toBe(1)
+  })
+})
+
+test('redoFields: só o que desfazer mudou, e o que ainda está como ficou', () => {
+  const was = { a: 1, b: 2, c: 3, novo: 9 }
+  const after = { a: 0, b: 2, c: 0, saiu: 5 }
+  expect(redoFields({ a: 0, b: 7, c: 4, saiu: 5 }, was, after)).toEqual({
+    a: 1,
+    b: 7,
+    c: 4,
+    novo: 9,
+  })
+})
+
+describe('as teclas', () => {
+  const tecla = (key, mais = {}) => {
+    const e = { key, ctrlKey: true, preventDefault: vi.fn(), target: { tagName: 'DIV' }, ...mais }
+    const feito = []
+    const ouvintes = {}
+    const { addEventListener, removeEventListener } = globalThis.window
+    Object.assign(globalThis.window, {
+      addEventListener: (n, f) => (ouvintes[n] = f),
+      removeEventListener: (n) => delete ouvintes[n],
+    })
+    const fim = listenUndoKey({
+      drawing: false,
+      editHistoryRef: { current: [{}] },
+      undoEdit: () => feito.push('desfazer'),
+      redoEdit: () => feito.push('refazer'),
+    })
+    ouvintes.keydown(e)
+    fim()
+    expect(ouvintes).toEqual({})
+    Object.assign(globalThis.window, { addEventListener, removeEventListener })
+    return [...feito, e.preventDefault.mock.calls.length]
+  }
+  test.each([
+    ['Ctrl+Z', 'z', {}, ['desfazer', 1]],
+    ['Ctrl+Y', 'y', {}, ['refazer', 1]],
+    ['Ctrl+Shift+Z', 'Z', { shiftKey: true }, ['refazer', 1]],
+    ['Cmd+Shift+Z', 'z', { ctrlKey: false, metaKey: true, shiftKey: true }, ['refazer', 1]],
+    ['Y sozinho', 'y', { ctrlKey: false }, [0]],
+    ['Ctrl+Y num campo de texto', 'y', { target: { tagName: 'INPUT' } }, [0]],
+    ['Ctrl+Shift+Z num campo', 'Z', { shiftKey: true, target: { tagName: 'TEXTAREA' } }, [0]],
+  ])('%s', (_, key, mais, quer) => {
+    expect(tecla(key, mais)).toEqual(quer)
+  })
+})

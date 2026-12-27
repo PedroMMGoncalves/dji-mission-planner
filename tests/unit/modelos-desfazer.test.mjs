@@ -93,7 +93,7 @@ function useModos({ hw, areaParams, geom, terrainState }) {
     })
   return {
     ...{ ...modes, templates, missionMode, setMissionMode, safety, setSafety },
-    ...{ abrirModo, setProjectEpoch, terrainState },
+    ...{ abrirModo, setProjectEpoch, terrainState, modeMemory },
   }
 }
 
@@ -231,6 +231,58 @@ describe.each(Object.keys(MODOS))('modo %s', (mode) => {
     await s.act(() => s.extra.setSafety((x) => pick(x, TEMPLATE_SAFETY)))
     await s.act(() => s.extra.templates.undo())
     expect(s.extra.safety).toEqual(DE_ANTES)
+  })
+})
+
+// #280: o Ctrl+Y traz o modelo de volta, com o que se tinha mudado depois dele
+describe('refazer um modelo desfeito', () => {
+  /** O que um modelo muda, em todos os modos. */
+  const tudo = () => ({
+    hw: pick(s.hw, ['drone', 'custom', 'payloadTuning', 'missionBattery', 'wpmlVersion']),
+    params: s.params,
+    split: s.geom.split,
+    safety: s.extra.safety,
+    missionMode: s.extra.missionMode,
+    terrainFollow: s.extra.terrainState.terrainFollow,
+    memoria: s.extra.modeMemory,
+    modos: Object.values(MODOS).map((m) => m.get()),
+    aplicado: s.extra.templates.applied?.name ?? null,
+  })
+  const templates = () => s.extra.templates
+
+  test.each(Object.keys(MODOS))('modo %s: volta tudo, e desfaz-se outra vez', async (mode) => {
+    const { m } = await aplicado(mode, { rthHeightM: 60 })
+    await s.act(() => m.set(m.local))
+    const com = tudo()
+    await s.act(() => templates().undo())
+    const sem = tudo()
+    expect(sem).not.toEqual(com)
+    expect(templates().undone).toMatchObject({ name: 'Modelo' })
+    await s.act(() => templates().redo())
+    expect(tudo()).toEqual(com)
+    expect([templates().canUndo, templates().undone]).toEqual([true, null])
+    await s.act(() => s.geom.undoEdit())
+    expect(tudo()).toEqual(sem)
+  })
+
+  test('desfeito na Geofísica, refazer volta à Geofísica como estava', async () => {
+    await aplicado('area', {})
+    await s.act(() => s.extra.abrirModo('geo'))
+    await s.act(() => s.geom.setSplitParam('mode', 'lines'))
+    await s.act(() => s.setParams((p) => ({ ...p, altitude: 37 })))
+    const com = tudo()
+    await s.act(() => s.geom.undoEdit())
+    expect(s.geom.split.mode).not.toBe('lines')
+    await s.act(() => s.geom.redoEdit())
+    expect(tudo()).toEqual(com)
+  })
+
+  test('um campo mudado depois de desfazer fica como se deixou', async () => {
+    const { m } = await aplicado('area', {})
+    await s.act(() => s.geom.undoEdit())
+    await s.act(() => s.setParams((p) => ({ ...p, altitude: 41 })))
+    await s.act(() => s.geom.redoEdit())
+    expect(m.get()).toEqual({ ...m.get(), ...m.modelo, altitude: 41 })
   })
 })
 

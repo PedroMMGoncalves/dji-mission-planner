@@ -162,9 +162,11 @@ export function useSideAlign({
       const given = angles[kind]
       guard.ask({ params: { angle: given } }, () => {
         pushHistory()
-        editHistoryRef.current[editHistoryRef.current.length - 1].undoMission = () =>
+        editHistoryRef.current[editHistoryRef.current.length - 1].undoMission = () => {
           // mudado entretanto à mão, fica como está
           setParams?.((p) => (p.angle === given ? { ...p, angle } : p))
+          return () => setParams?.((p) => (p.angle === angle ? { ...p, angle: given } : p))
+        }
         setParams?.((p) => ({ ...p, angle: given }))
       })
     },

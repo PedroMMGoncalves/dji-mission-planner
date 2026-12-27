@@ -1243,6 +1243,15 @@ que se referem, bases e atribuições —, e um Ctrl+Z desfaz a última edição
 de qualquer tipo, pela ordem. O raio escrito tecla a tecla num campo é um
 só passo (até o campo perder o foco).
 
+Ctrl+Y ou Ctrl+Shift+Z (#280): cada passo desfeito fica guardado com o estado que havia, e refazê-lo
+repõe esse estado e devolve o passo ao histórico. Uma edição nova esvazia essa pilha, e abrir outro
+projecto também. O que um passo mudou fora da geometria (um modelo de missão, a proposta de uma
+densidade, a altura de uma missão importada, o azimute alinhado com um lado) refaz-se campo a campo:
+o que se mudou depois de desfazer fica. «Repor tudo» desfaz-se, mas não se refaz. Os parâmetros
+escritos nos campos (altura, sobreposição, divisão, e o tamanho e a orientação do ponto central) não
+são passos do histórico: nem se desfazem nem se refazem. Durante um desenho as duas teclas não fazem
+nada, e num campo de texto são do browser.
+
 ### 4.2 Mosaico refeito: atribuições e células desactivadas
 
 Módulo `src/mission/cellCarryOver.js`. O mosaico refaz-se ao mudar o

@@ -248,6 +248,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <Kbd>Click a side</Kbd> — selects it, to make the flight lines parallel or
               perpendicular to it. Also under “Align with a side”, in card 3.
             </li>
+            <li>
+              <Kbd>Ctrl+Z</Kbd> — undoes the last edit of the area, the zones, the cells or the
+              bases; <Kbd>Ctrl+Y</Kbd> or <Kbd>Ctrl+Shift+Z</Kbd> — redoes it, as long as you do not
+              edit anything else. Flight parameters typed in the fields are not included.
+            </li>
             <li>Red vertices with a warning = self-intersection; fix before exporting.</li>
           </ul>
           <h3>Exclusion zones</h3>

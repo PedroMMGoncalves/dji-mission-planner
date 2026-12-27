@@ -110,6 +110,11 @@ export default {
     en: 'The template’s battery, “{battery}”, is not in this browser’s Settings. The aircraft’s default battery is now used: check the battery and useful time in card 4.',
   },
   'tpl.undo': { pt: 'Desfazer', en: 'Undo' },
+  'tpl.redo': { pt: 'Refazer', en: 'Redo' },
+  'tpl.undone': {
+    pt: 'Modelo «{name}» desfeito: a missão voltou ao que estava.',
+    en: 'Template “{name}” undone: the mission is back to what it was.',
+  },
   'tpl.close': { pt: 'Fechar', en: 'Close' },
   'tpl.export': { pt: 'Exportar', en: 'Export' },
   'tpl.exportName': { pt: 'Exportar o modelo {name}', en: 'Export template {name}' },

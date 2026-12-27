@@ -20,6 +20,7 @@ import {
   applySettingsStep,
   dropUndoAll,
   listenUndoKey,
+  redoStep,
   pushStep,
   undoStep,
 } from './areaGeometry/history.js'
@@ -129,6 +130,19 @@ export function useAreaGeometry({
   // Histórico de edição unificado (Ctrl+Z): geometria da área, selecção de
   // células e, por `history`, as bases e as atribuições manuais
   const editHistoryRef = useRef([])
+  // os passos desfeitos, para o Ctrl+Y; `redoNext`: há um, e a marca da configuração dele
+  const redoRef = useRef(/** @type {any[]} */ ([]))
+  const [redoNext, setRedoNext] = useState(/** @type {{token: object|null}|null} */ (null))
+  const showRedo = useCallback(() => {
+    const last = redoRef.current[redoRef.current.length - 1]
+    setRedoNext(last ? { token: last.step.settings ?? null } : null)
+  }, [])
+  /** Uma alteração nova: o que se desfez já não se refaz. */
+  const dropRedo = useCallback(() => {
+    if (redoRef.current.length === 0) return
+    redoRef.current = []
+    setRedoNext(null)
+  }, [])
   const ringSnapshotRef = useRef(null)
   const holesSnapshotRef = useRef([])
   const cellsSnapshotRef = useRef(null)
@@ -239,6 +253,7 @@ export function useAreaGeometry({
   const pushHistory = useCallback(
     (coalesce = null) => {
       guard.endRun(coalesce)
+      dropRedo()
       pushStep({
         coalesce,
         editHistoryRef,
@@ -253,7 +268,7 @@ export function useAreaGeometry({
         setSettingsStep,
       })
     },
-    [guard],
+    [guard, dropRedo],
   )
   /** Fecha uma sequência: a alteração seguinte com a mesma chave é outro passo. */
   const closeStep = useCallback(() => {
@@ -316,10 +331,10 @@ export function useAreaGeometry({
     [pushHistory, split],
   )
 
-  const undoEdit = useCallback(() => {
-    guard.endRun()
-    undoStep({
+  const restorers = useMemo(
+    () => ({
       editHistoryRef,
+      redoRef,
       setSettingsStep,
       setMode,
       setAnchor,
@@ -332,8 +347,30 @@ export function useAreaGeometry({
       setTileSel,
       setParams,
       historyRef,
+    }),
+    [setMode, setParams],
+  )
+  const undoEdit = useCallback(() => {
+    guard.endRun()
+    const capture = () => ({
+      ring: ringSnapshotRef.current,
+      holes: holesSnapshotRef.current,
+      gridCells: cellsSnapshotRef.current,
+      anchor: anchorSnapshotRef.current,
+      tileSel: tileSelSnapshotRef.current,
+      cal: calSnapshotRef.current,
+      ...originSnapshotRef.current,
+      extra: historyRef.current?.capture ? historyRef.current.capture() : null,
     })
-  }, [setMode, setParams, guard])
+    undoStep({ ...restorers, capture })
+    showRedo()
+  }, [restorers, guard, showRedo])
+  /** Refaz o que o Ctrl+Z desfez (Ctrl+Y ou Ctrl+Shift+Z), enquanto não se mudar nada. */
+  const redoEdit = useCallback(() => {
+    guard.endRun()
+    redoStep(restorers)
+    showRedo()
+  }, [restorers, guard, showRedo])
 
   // A selecção fica guardada no mosaico em que foi feita (#192): refeito o
   // mosaico, só muda o que se calcula dela (disabledTiles, acima). A área
@@ -393,10 +430,13 @@ export function useAreaGeometry({
     })
   }, [pushHistory, mosaicKey, mosaicCellRefs, ring])
 
-  // Ctrl+Z desfaz a última edição (vértices, área ou células); durante um
+  // Ctrl+Z desfaz a última edição (vértices, área ou células) e Ctrl+Y refá-la; durante um
   // desenho anula antes o último ponto do rascunho (o teclado do desenho)
   const drawing = draftShapeOf(mode) != null
-  useEffect(() => listenUndoKey({ drawing, editHistoryRef, undoEdit }), [undoEdit, drawing])
+  useEffect(
+    () => listenUndoKey({ drawing, editHistoryRef, undoEdit, redoEdit }),
+    [undoEdit, redoEdit, drawing],
+  )
 
   const { active, activeCells, cellsError } = useActiveCells({
     gridCells,
@@ -696,6 +736,7 @@ export function useAreaGeometry({
   const applyProjectGeometry = useCallback(
     (n) => {
       cancelZoneImport()
+      dropRedo()
       openProjectGeometry({
         n,
         setMode,
@@ -715,7 +756,7 @@ export function useAreaGeometry({
         setTileSel,
       })
     },
-    [setMode, setDraftVertices, cancelZoneImport],
+    [setMode, setDraftVertices, cancelZoneImport, dropRedo],
   )
 
   /**
@@ -737,6 +778,7 @@ export function useAreaGeometry({
     settingsStep,
     zoneTool,
     stack: editHistoryRef.current,
+    redo: redoRef.current,
   })
   const restoreGeometry = useCallback(
     (g) => {
@@ -754,19 +796,25 @@ export function useAreaGeometry({
       setSettingsStep(g.settingsStep)
       setZoneTool(g.zoneTool)
       editHistoryRef.current = g.stack
+      redoRef.current = g.redo
+      showRedo()
     },
-    [setZoneTool],
+    [setZoneTool, showRedo],
   )
   /**
    * O histórico recomeça num só passo, que o Ctrl+Z desfaz com `undoAll`
    * (useProjectReset). Devolve a marca do passo (settingsStep).
    */
-  const startHistoryWith = useCallback((undoAll) => {
-    const token = {}
-    editHistoryRef.current = [{ settings: token, undoAll }]
-    setSettingsStep({ token, top: true })
-    return token
-  }, [])
+  const startHistoryWith = useCallback(
+    (undoAll) => {
+      const token = {}
+      dropRedo()
+      editHistoryRef.current = [{ settings: token, undoAll }]
+      setSettingsStep({ token, top: true })
+      return token
+    },
+    [dropRedo],
+  )
   /** O passo de startHistoryWith deixa de se poder desfazer. */
   const forgetUndoAll = useCallback(() => {
     if (!editHistoryRef.current[0]?.undoAll) return
@@ -814,6 +862,8 @@ export function useAreaGeometry({
     cellsError,
     refAzimuth,
     undoEdit,
+    redoEdit,
+    redoNext,
     applySettings,
     settingsStep,
     pushHistory,

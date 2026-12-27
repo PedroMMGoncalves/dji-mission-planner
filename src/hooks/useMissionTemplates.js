@@ -27,7 +27,7 @@ import { switchKind } from '../mission/modeMemory.js'
 import { errorInfo } from '../utils/appError.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { downloadBlob, safeFileStem } from '../utils/exporters.js'
-import { sameValue, undoFields } from './areaGeometry/history.js'
+import { redoFields, sameValue, undoFields } from './areaGeometry/history.js'
 import { wpmlVersionFor } from './useHardware.js'
 
 /** O que se diz junto dos botões do modo `mode`, e só nele. */
@@ -134,12 +134,14 @@ export function useMissionTemplates({
   projectEpoch = 0,
 }) {
   const { rawParams, setParams, speed } = areaParams
-  const { split, applySettings, settingsStep, undoEdit } = geom
+  const { split, applySettings, settingsStep, undoEdit, redoEdit, redoNext } = geom
   const { terrainFollow, setTerrainFollow } = terrainState
   const [store, setStore] = useState(() => loadTemplates(browserStorage()))
   // o último modelo aplicado: {token, epoch, mode, name, missingBattery}
   const [last, setApplied] = useState(/** @type {any} */ (null))
   const applied = last?.epoch === projectEpoch ? last : null
+  // o último desfeito, enquanto for o passo que o Ctrl+Y refaz
+  const [undone, setUndone] = useState(/** @type {any} */ (null))
   const [notes, setNotes] = useState(NOTES)
   const { error, imported, pending } = notes.mode === mode ? notes : NOTES
   const note = (what) => setNotes({ ...NOTES, mode, ...what })
@@ -147,8 +149,28 @@ export function useMissionTemplates({
 
   // o estado no momento de desfazer, que pode ser noutro modo e bem depois
   const live = useRef(/** @type {any} */ (null))
+  // o que se acabou de desfazer: {was, after}, o estado de antes e, no efeito, o de depois
+  const undoing = useRef(/** @type {any} */ (null))
   useEffect(() => {
-    live.current = { hw, modeMemory, rawParams, split, terrainFollow, ring: geom.ring }
+    live.current = {
+      hw,
+      modeMemory,
+      rawParams,
+      split,
+      terrainFollow,
+      ring: geom.ring,
+      safety,
+      mode,
+      last,
+      configs: {
+        face: face.faceConfig,
+        orbit: orbit.orbitConfig,
+        corridor: corridor.corridorConfig,
+        circular: circular.circularConfig,
+      },
+    }
+    if (undoing.current) undoing.current.after = live.current
+    undoing.current = null
   })
 
   // o modo com configuração própria (null na Área e na Geofísica): a que está
@@ -216,6 +238,29 @@ export function useMissionTemplates({
       setStore(next)
       return next.conflicts.length ? 'exists' : 'saved'
     })
+  }
+
+  /** Refaz um modelo desfeito: o que desfazê-lo mudou volta, salvo o que se mudou depois. */
+  const redo = ({ was, after }) => {
+    const now = live.current
+    /** O valor de antes de desfazer, se o de agora ainda for o de depois. */
+    const back = (key) => (sameValue(now.hw[key], after.hw[key]) ? was.hw[key] : now.hw[key])
+    const { setSplitParam } = geom
+    now.hw.setDrone(back('drone'))
+    now.hw.setWpmlVersion(back('wpmlVersion'))
+    now.hw.setCustom(redoFields(now.hw.custom, was.hw.custom, after.hw.custom))
+    now.hw.setPayloadTuning(
+      redoFields(now.hw.payloadTuning, was.hw.payloadTuning, after.hw.payloadTuning),
+    )
+    now.hw.setMissionBattery(back('missionBattery'))
+    if (own) own.set((c) => redoFields(c, was.configs[mode], after.configs[mode]))
+    setParams((p) => redoFields(p, was.rawParams, after.rawParams))
+    setTerrainFollow(redoFields(now.terrainFollow, was.terrainFollow, after.terrainFollow))
+    if (now.split.mode === after.split.mode) setSplitParam('mode', was.split.mode)
+    if (sameValue(now.modeMemory, after.modeMemory)) setModeMemory(was.modeMemory)
+    setSafety((s) => redoFields(s, was.safety, after.safety))
+    showMode(was.mode)
+    setApplied(was.last)
   }
 
   const apply = (tpl) => {
@@ -294,6 +339,10 @@ export function useMissionTemplates({
       setSafety((s) => undoFields(s, safety, tpl.safety))
       showMode(mode)
       setApplied(null)
+      setUndone(now.last)
+      const change = { was: now, after: now }
+      undoing.current = change
+      return () => redo(change)
     })
     // como escolhido à mão: a aeronave leva a versão do WPML dela (setDrone)
     hw.setDrone(next.drone)
@@ -390,6 +439,12 @@ export function useMissionTemplates({
     // o Ctrl+Z desfaz agora este modelo: o botão «Desfazer» faz o mesmo
     canUndo: Boolean(applied && settingsStep?.top && settingsStep.token === applied.token),
     undo: undoEdit,
+    // e, desfeito, o Ctrl+Y refá-lo, com o botão «Refazer»
+    undone:
+      undone?.epoch === projectEpoch && undone.mode === mode && redoNext?.token === undone.token
+        ? undone
+        : null,
+    redo: redoEdit,
     dismissApplied: () => setApplied(null),
     error,
     imported,
