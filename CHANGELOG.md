@@ -6,7 +6,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
-### Acrescentado (medidas ao desenhar a área, #274)
+### Acrescentado (medidas ao desenhar a área e as zonas, #274)
 
 - **O polígono da área desenha-se com medidas.** Junto do cursor lêem-se o comprimento e
   o azimute do lado em curso; cada lado já desenhado tem o seu comprimento, e uma barra em
@@ -21,6 +21,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Com bases marcadas, o desenho mostra até onde se vê de cada uma** (o alcance visual da
   aeronave menos a zona de descolagem) e a distância à mais próxima, a vermelho fora do
   alcance.
+- **As zonas de exclusão desenham-se com as mesmas medidas.** Um polígono e uma faixa, com
+  a distância e o azimute escritos e os ângulos de 45°; num círculo, os algarismos escrevem
+  o raio, que é o do campo do cartão, e o Enter cria-o. O perímetro, o comprimento e a área
+  na barra são os da zona, antes de cortada pelo contorno.
+- A tecla «6» deixa de afastar o mapa.
 
 ### Corrigido (testes E2E: a gravação do projecto espera-se, não se conta)
 

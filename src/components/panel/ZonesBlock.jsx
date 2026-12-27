@@ -24,6 +24,7 @@ function ZoneDrawing({ t, zones, draftCount, onUndoVertex }) {
         options={ZONE_SHAPES.map((s) => ({ value: s, label: t(`cp.zones.shape.${s}`) }))}
       />
       <p>{t(`cp.zones.how.${shape}`)}</p>
+      {shape !== 'circle' && <p>{t('draw.hint')}</p>}
       {shape === 'circle' && (
         <div
           onKeyDown={(e) => {

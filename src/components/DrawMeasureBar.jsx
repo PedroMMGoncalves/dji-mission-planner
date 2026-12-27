@@ -3,15 +3,17 @@
  * mapa, a partir do primeiro vértice: os campos da distância e do azimute (os
  * mesmos valores que se escrevem com o foco no mapa), «Pôr vértice», os ângulos
  * de 45°, o perímetro e a área até ao cursor e a distância à base mais próxima.
+ * Num círculo, o raio só se lê: o campo dele é o do cartão da área.
  * Com os campos o desenho faz-se também sem rato. Os valores presos ficam a âmbar.
  */
 import { useRef, useSyncExternalStore } from 'react'
 import { focusMap, nextOf } from '../hooks/useDraftEntry.js'
 import {
   azimuthText,
-  draftTotals,
   hasTyped,
   nearestBase,
+  radiusOf,
+  shapeTotals,
   typedValue,
 } from '../mission/drawMeasure.js'
 import { useT } from '../i18n.jsx'
@@ -32,13 +34,18 @@ export default function DrawMeasureBar({ entry, bases }) {
   if (!s.shape || s.vertices.length === 0) return null
 
   const next = nextOf(s)
-  const totals = draftTotals(next ? [...s.vertices, next.point] : s.vertices, s.shape.closed)
-  const near = nearestBase(next?.point ?? s.vertices[s.vertices.length - 1], bases)
+  const { circle, strip } = s.shape
+  const radiusM = circle ? radiusOf(s) : null
+  const totals = shapeTotals({ ...s, shape: s.shape, radiusM }, next?.point)
+  const near = nearestBase((!circle && next?.point) || s.vertices[s.vertices.length - 1], bases)
   const unit = { d: 'm', a: '°' }
   const status = s.notice ? t(s.notice.key, s.notice.vars) : ''
   const said = (f) => (s.typed[f] === '' ? t('draw.free') : `${s.typed[f]} ${unit[f]}`)
-  const typing =
-    hasTyped(s) || s.field === 'a'
+  const typing = circle
+    ? hasTyped(s)
+      ? t('draw.typingRadius', { r: s.typed.d })
+      : ''
+    : hasTyped(s) || s.field === 'a'
       ? t('draw.typing', {
           d: said('d'),
           a: said('a'),
@@ -85,10 +92,14 @@ export default function DrawMeasureBar({ entry, bases }) {
       </label>
     )
   }
-  const total = (label, value, testId) => (
+  const areaText = (m2) => (m2 < 10000 ? `${Math.round(m2)} m²` : `${(m2 / 10000).toFixed(2)} ha`)
+  const total = (label, value, testId, held = false) => (
     <span className="whitespace-nowrap">
       {label}{' '}
-      <b data-testid={testId} className="font-semibold tabular-nums text-slate-100">
+      <b
+        data-testid={testId}
+        className={`font-semibold tabular-nums ${held ? LOCKED : 'text-slate-100'}`}
+      >
         {value}
       </b>
     </span>
@@ -101,36 +112,51 @@ export default function DrawMeasureBar({ entry, bases }) {
       data-testid="draw-measures"
       className="absolute bottom-[68px] left-1/2 z-1000 flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 flex-col gap-1.5 rounded-[10px] border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-slate-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {field('d', t('draw.distance'), next?.m?.toFixed(1))}
-        {field('a', t('draw.azimuth'), next?.deg == null ? undefined : azimuthText(next.deg))}
-        <Button onClick={place}>{t('draw.place')}</Button>
-        <button
-          type="button"
-          aria-pressed={s.snapOn}
-          title={t('draw.snapTitle')}
-          onClick={() => store.set({ snapOn: !s.snapOn })}
-          className={`h-9 rounded-lg border px-2.5 text-xs font-medium transition-colors ${FOCUS} ${
-            snapping
-              ? `border-[#fbbf24]/60 bg-[#fbbf24]/10 ${LOCKED}`
-              : 'border-slate-700 text-slate-200 hover:bg-slate-800'
-          }`}
-        >
-          {t('draw.snap')}
-        </button>
-      </div>
+      {!circle && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {field('d', t('draw.distance'), next?.m?.toFixed(1))}
+          {field('a', t('draw.azimuth'), next?.deg == null ? undefined : azimuthText(next.deg))}
+          <Button onClick={place}>{t('draw.place')}</Button>
+          <button
+            type="button"
+            aria-pressed={s.snapOn}
+            title={t('draw.snapTitle')}
+            onClick={() => store.set({ snapOn: !s.snapOn })}
+            className={`h-9 rounded-lg border px-2.5 text-xs font-medium transition-colors ${FOCUS} ${
+              snapping
+                ? `border-[#fbbf24]/60 bg-[#fbbf24]/10 ${LOCKED}`
+                : 'border-slate-700 text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            {t('draw.snap')}
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span
           className="flex flex-wrap gap-x-4 gap-y-1"
-          title={s.shape.closed ? t('draw.totalsTitle') : undefined}
+          title={
+            circle || strip
+              ? t('draw.zoneTotalsTitle')
+              : s.shape.closed
+                ? t('draw.totalsTitle')
+                : undefined
+          }
         >
-          {total(
-            t(totals.areaM2 == null ? 'draw.length' : 'draw.perimeter'),
-            `${totals.lengthM.toFixed(1)} m`,
-            'draw-length',
-          )}
-          {totals.areaM2 != null &&
-            total(t('draw.area'), `${(totals.areaM2 / 10000).toFixed(2)} ha`, 'draw-area')}
+          {circle &&
+            total(
+              t('draw.radius'),
+              `${hasTyped(s) ? s.typed.d : radiusM.toFixed(1)} m`,
+              'draw-radius',
+              hasTyped(s),
+            )}
+          {totals &&
+            total(
+              t(totals.areaM2 == null || strip ? 'draw.length' : 'draw.perimeter'),
+              `${totals.lengthM.toFixed(1)} m`,
+              'draw-length',
+            )}
+          {totals?.areaM2 != null && total(t('draw.area'), areaText(totals.areaM2), 'draw-area')}
         </span>
         {near && (
           <span

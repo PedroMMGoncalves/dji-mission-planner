@@ -30,7 +30,7 @@ export function useMapInteractions({
   const { setOrbitConfig, setOrbitParam } = orbit
   const { handleFinishFace, setFaceParam } = face
   const { addInspectPoint } = inspect
-  const { handleAreaClick, pushHistory, handleFinishDraw } = geom
+  const { handleAreaClick, pushHistory, handleFinishDraw, zones } = geom
   const { enableCircular } = circular
 
   // o duplo clique no mapa conclui o desenho activo (área, baseline ou eixo)
@@ -43,8 +43,11 @@ export function useMapInteractions({
   // as medidas do desenho: a distância e o azimute escritos, os ângulos de 45°
   const draftEntry = useDraftEntry({
     mode,
+    zone: zones.drawingZone ? zones.zoneTool : null,
     draftVertices,
     setDraftVertices,
+    setRadius: (radiusM) => zones.setZoneSize({ radiusM }),
+    finishCircle: zones.finishCircle,
     onFinish: handleFinishAny,
   })
   const { resolveClick } = draftEntry

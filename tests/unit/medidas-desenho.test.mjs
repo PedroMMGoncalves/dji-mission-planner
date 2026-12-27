@@ -10,6 +10,7 @@ import {
   NO_ENTRY,
   azimuthText,
   canPlace,
+  draftShapeOf,
   draftSides,
   draftTotals,
   eraseTyped,
@@ -17,11 +18,16 @@ import {
   nearestBase,
   nextVertex,
   pointAt,
+  radiusOf,
   setTyped,
+  shapeTotals,
   sideOf,
   sightReachM,
+  typedRadius,
   typedValue,
 } from '../../src/mission/drawMeasure.js'
+import { ZONE_RADIUS_LIMITS_M } from '../../src/mission/limits/zones.js'
+import { ZONE_SHAPES } from '../../src/mission/zones.js'
 import { flightRadiusFor } from '../../src/mission/takeoffZones.js'
 
 const O = [-8.2, 38.5]
@@ -257,5 +263,65 @@ describe('alcance visual das bases', () => {
         { ...longe, reachM: 200 },
       ]).base.label,
     ).toBe('A')
+  })
+})
+
+describe('as medidas de uma zona (#274)', () => {
+  const area = draftShapeOf('draw')
+  const [polygon, circle, strip] = ZONE_SHAPES.map((s) => draftShapeOf('draw', s))
+  const base = { cursor: null, typed: { d: '', a: '' }, radiusM: 25, widthM: 40 }
+  const leste = pointAt(O, 500, 90)
+
+  test('cada desenho tem a sua forma, sempre o mesmo objecto; os outros modos, nenhuma', () => {
+    expect(polygon).toMatchObject({ closed: true, min: 3 })
+    expect(strip).toMatchObject({ closed: false, min: 2, strip: true })
+    expect(circle).toMatchObject({ min: 1, circle: true })
+    // passar da área para uma zona em polígono é outro desenho
+    expect(polygon).not.toBe(area)
+    expect(draftShapeOf('draw', 'strip')).toBe(strip)
+    expect(draftShapeOf('idle')).toBeNull()
+  })
+
+  test('ZONE_RADIUS_LIMITS_M: o raio escrito tem os limites do campo do cartão', () => {
+    const [min, max] = ZONE_RADIUS_LIMITS_M
+    expect(typedRadius('')).toBeNull()
+    expect(typedRadius(String(min))).toBe(min)
+    expect(typedRadius('12,5')).toBe(12.5)
+    expect(typedRadius(String(max))).toBe(max)
+    for (const mau of [min - 1, max + 1]) expect(typedRadius(String(mau))).toBeNaN()
+  })
+
+  test('o raio: o escrito, senão até ao cursor, senão o do campo', () => {
+    const s = { ...base, vertices: [O] }
+    expect(radiusOf(s)).toBe(25)
+    expect(radiusOf({ ...s, cursor: leste })).toBeCloseTo(500, 3)
+    expect(radiusOf({ ...s, cursor: leste, typed: { d: '60', a: '' } })).toBe(60)
+    expect(radiusOf({ ...s, cursor: leste, typed: { d: '1', a: '' } })).toBeNull()
+  })
+
+  test('círculo: o perímetro e a área são os dele, e nenhum com um raio que não serve', () => {
+    const t = shapeTotals({ ...base, shape: circle, vertices: [O], radiusM: 100 }, leste)
+    // o polígono de 32 lados por fora do círculo: mais 0,3 %
+    expect(t.lengthM / (2 * Math.PI * 100)).toBeCloseTo(1.003, 2)
+    expect(t.areaM2 / (Math.PI * 100 ** 2)).toBeCloseTo(1.003, 2)
+    expect(shapeTotals({ ...base, shape: circle, vertices: [O], radiusM: null })).toBeNull()
+  })
+
+  test('faixa: o comprimento da linha e a área que ocupa, com as pontas redondas', () => {
+    const s = { ...base, shape: strip, vertices: [O] }
+    expect(shapeTotals(s)).toEqual({ lengthM: 0, areaM2: null })
+    const t = shapeTotals(s, leste)
+    expect(t.lengthM).toBeCloseTo(500, 3)
+    expect(t.areaM2 / (500 * 40 + Math.PI * 20 ** 2)).toBeCloseTo(1, 2)
+    // uma linha que se fecha sobre si própria não dá faixa nenhuma
+    const volta4 = [O, leste, pointAt(leste, 500, 180), pointAt(O, 500, 180), O]
+    expect(shapeTotals({ ...s, vertices: volta4 }).areaM2).toBeNull()
+  })
+
+  test('polígono: até ao vértice seguinte, como a área', () => {
+    const v = [O, leste]
+    const next = pointAt(leste, 100, 180)
+    const t = shapeTotals({ ...base, shape: polygon, vertices: v }, next)
+    expect(t).toEqual(draftTotals([...v, next], true))
   })
 })

@@ -123,14 +123,15 @@ scenario('zona-desenhada-poligono', async () => {
     `${antes.n} e ${depois.n} amostras dentro`,
   )
 
-  // um polígono a sair da área: recusado, com o desenho à espera
+  // um polígono a sair da área: recusado, com o desenho à espera (à esquerda da
+  // barra das medidas, que fica em baixo ao centro do mapa)
   await daBarra(page).click()
   for (const [x, y] of [
-    [1700, 300],
-    [1900, 300],
+    [300, 300],
+    [500, 300],
   ])
     await clickMap(page, x, y)
-  const [fx0, fy0] = await noEcra(page, 1800, -60)
+  const [fx0, fy0] = await noEcra(page, 400, -60)
   await page.mouse.click(fx0, fy0)
   await page.waitForTimeout(250)
   await page.getByTestId('zone-drawing').getByRole('button', { name: CONCLUIR }).click()

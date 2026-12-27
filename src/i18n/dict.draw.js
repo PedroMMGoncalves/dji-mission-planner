@@ -17,6 +17,11 @@ export default {
     pt: 'Do desenho como está, fechado no primeiro vértice',
     en: 'Of the drawing as it stands, closed at the first vertex',
   },
+  'draw.radius': { pt: 'Raio', en: 'Radius' },
+  'draw.zoneTotalsTitle': {
+    pt: 'Da zona como está desenhada, antes de cortada pelo contorno da área',
+    en: 'Of the zone as drawn, before it is clipped by the area outline',
+  },
   'draw.base': { pt: 'Base {label}: {m} m', en: 'Base {label}: {m} m' },
   'draw.baseBeyond': {
     pt: 'Base {label}: {m} m · fora do alcance visual',
@@ -29,6 +34,18 @@ export default {
   },
   // o que se anuncia e aparece na barra
   'draw.placedFirst': { pt: 'Primeiro vértice posto.', en: 'First vertex placed.' },
+  'draw.placedCentre': {
+    pt: 'Centro marcado: escreva o raio e prima Enter, ou clique à distância dele.',
+    en: 'Centre placed: type the radius and press Enter, or click at that distance.',
+  },
+  'draw.badRadius': {
+    pt: 'O raio vai de {min} a {max} m.',
+    en: 'The radius goes from {min} to {max} m.',
+  },
+  'draw.needRadius': {
+    pt: 'Falta o raio: escreva-o, ou clique no mapa à distância dele.',
+    en: 'The radius is missing: type it, or click on the map at that distance.',
+  },
   'draw.placed': {
     pt: 'Vértice {n} posto: {m} m, {deg}°.',
     en: 'Vertex {n} placed: {m} m, {deg}°.',
@@ -41,6 +58,7 @@ export default {
     pt: 'Distância: {d}. Azimute: {a}. A escrever: {field}.',
     en: 'Distance: {d}. Azimuth: {a}. Typing: {field}.',
   },
+  'draw.typingRadius': { pt: 'Raio: {r} m.', en: 'Radius: {r} m.' },
   'draw.free': { pt: 'livre', en: 'free' },
   'draw.fieldD': { pt: 'distância', en: 'distance' },
   'draw.fieldA': { pt: 'azimute', en: 'azimuth' },
