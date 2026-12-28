@@ -19,6 +19,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Nos quatro modos, a ida ou a volta que passa a menos da distância pedida de uma zona, sem a
   cruzar, avisa com a distância medida.** Num corredor partido em voos, cada um conta com a sua
   base; no Circular e na Órbita contam também os ficheiros por bloco e por nível.
+- **Com distâncias pequenas (1 a 5 m), a curva deixa de cortar o canto para dentro da distância
+  pedida.** Num levantamento com magnetómetro a aeronave começa a virar antes do ponto. O contorno
+  só se verificava a direito: com 2 m pedidos, passava a 0,7 m, com um aviso que dava o conselho
+  errado. Os pontos do contorno vão agora mais fora quando a curva o pede; as curvas do KMZ não
+  mudam. Se nenhum contorno servir, a exportação fica bloqueada e a mensagem diz porquê.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)

@@ -167,7 +167,7 @@ export function useAreaMission({
   )
 
   // o contorno das zonas a não sobrevoar nas ligações entre linhas
-  const linkVia = useMemo(() => detourFor(noFly?.zones ?? null, noFly?.marginM), [noFly])
+  const linkVia = useMemo(() => detourFor(noFly?.zones ?? null, noFly?.marginM, noFly?.turns), [noFly])
   const usefulS = usefulFlightS(batteryMin, split.reservePct, overheadS)
   // as faixas são só dos blocos do magnetómetro
   const stripM = lineSurvey ? blockLengthM : null

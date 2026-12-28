@@ -267,6 +267,7 @@ export function noFlyInput(
       ? {
           distM: near.distM,
           at: near.at,
+          curve: near.curve,
           flight: flightOfIndex ? flightOfIndex(near.index) : null,
         }
       : null,

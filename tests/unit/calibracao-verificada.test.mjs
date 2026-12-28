@@ -363,12 +363,12 @@ describe('a figura que não cabe na bateria com as linhas (#264)', () => {
       params: { angle: 45, magControlEvery: 10, magOverlapLines: 1, ...calAt([750, 800], 100, 20) },
       mode: 'lines',
       vlosM: 1000,
-      usefulMin: 12,
+      usefulMin: 11.8,
       ground: hills,
     })
     expect(m.blocks[0].calibrationOnly).toBe(true)
     expect(m.blocks.filter((b) => b.calibration)).toHaveLength(1)
-    expect(minutes[0]).toBeLessThan(12)
+    expect(minutes[0]).toBeLessThan(11.8)
     expect(surveyed(m)).toBe(true)
   })
 
