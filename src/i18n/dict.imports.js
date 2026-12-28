@@ -9,6 +9,10 @@ export default {
     pt: 'Convertido de {name} com a transformação que o próprio ficheiro traz, de exactidão desconhecida. Confirme a posição no mapa.',
     en: 'Converted from {name} with the transformation the file itself carries, of unknown accuracy. Check the position on the map.',
   },
+  'imp.skipped': {
+    pt: 'Ficheiros do ZIP que não se leram: {names}.',
+    en: 'Files in the ZIP that were not read: {names}.',
+  },
   'imp.simplified': {
     pt: 'O contorno tinha {from} vértices e ficou com {to}: desvia-se até {m} m do que está no ficheiro.',
     en: 'The outline had {from} vertices and kept {to}: it departs by up to {m} m from the one in the file.',

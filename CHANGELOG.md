@@ -15,6 +15,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A checklist gravada pela 1.6.0 já não aparece numa missão de nome parecido.** «Serra Évora 1» e
   «serra-evora-1» partilhavam a mesma chave, e a segunda recebia os voos feitos da primeira e
   escrevia-lhe por cima. Vale o nome gravado na checklist.
+- **Um GeoJSON dentro de um ZIP usa o sistema de coordenadas que declara.** O sistema não se lia:
+  uma área em Datum Lisboa caía 203 m ao lado, sem aviso, quando o mesmo ficheiro solto ficava
+  certo. Vale para a área, as zonas, as linhas e as camadas de referência.
+- **De um ZIP ou KMZ lê-se tudo.** Só se lia o primeiro KML, e os outros, com as zonas que
+  trouxessem, perdiam-se sem se dizer. Lêem-se agora todos os KML, GeoJSON e shapefiles, também os
+  de um KMZ dentro do ZIP, e o cartão diz o que ficou por ler. Os ZIP de KML da própria aplicação
+  voltam a entrar bloco a bloco; um só com missões diz que são missões.
+- **Uma coordenada que não é um número recusa o ficheiro, a dizer qual é.** Deitava a aplicação
+  abaixo. Coordenadas escritas como texto lêem-se.
+- **Um sistema declarado com a versão do registo (`EPSG:9.9:3763`) reconhece-se**, e um em graus sem
+  código EPSG conhecido recusa-se em vez de se ler como WGS84.
 
 ### Corrigido (zonas a não sobrevoar)
 

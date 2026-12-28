@@ -1,6 +1,7 @@
 // Modo área, a geometria: importação de ficheiros de área e de missões WPML.
 import { CRS_OPTIONS, crsNote, crsOfCode } from '../../utils/crs.js'
 import { parseAreaFile, reprojectParts } from '../../utils/importArea.js'
+import { skippedNote } from '../../utils/archive.js'
 import { parseWpmlKmz } from '../../utils/importWpml.js'
 import { AppError, errorInfo } from '../../utils/appError.js'
 import { validateRing } from '../../utils/geo.js'
@@ -17,7 +18,8 @@ function checkSize(ring) {
 /**
  * O que o operador tem de saber do ficheiro importado, cada coisa com a sua frase
  * (`imp.*`, e `cp.area.import*`); null sem nada a dizer.
- * @param {{discardedParts?: number, holes?: any[], crs?: any, flat?: number, simplified?: any}} read
+ * @param {{discardedParts?: number, holes?: any[], crs?: any, flat?: number, simplified?: any,
+ *   skipped?: string[]}} read
  */
 export function importNotes({
   discardedParts = 0,
@@ -25,6 +27,7 @@ export function importNotes({
   crs = null,
   flat = 0,
   simplified = null,
+  skipped = [],
 }) {
   const notes = [
     // O import escolhe o maior polígono de um MultiPolygon e deitava os outros
@@ -43,6 +46,7 @@ export function importNotes({
         }
       : null,
     crsNote(crs),
+    skippedNote(skipped),
   ].filter(Boolean)
   return notes.length ? notes : null
 }
@@ -124,9 +128,10 @@ export async function importAreaFile({
         filename: file.name,
         discardedParts: result.discardedParts,
         crsHint: result.crsHint ?? null,
+        skipped: result.skipped,
       })
     } else {
-      const read = { crs: result.crs, ...withArea(result.parts) }
+      const read = { crs: result.crs, skipped: result.skipped, ...withArea(result.parts) }
       applyImportedRing(read, (simplified) =>
         setImportWarning(importNotes({ ...read, simplified })),
       )
@@ -166,6 +171,7 @@ export function importWithCrs({
   try {
     const read = {
       crs: crsOfCode(Number(code.replace('EPSG:', ''))),
+      skipped: importState.skipped,
       ...withArea(reprojectParts(importState.parts, crs.def)),
     }
     applyImportedRing(read, (simplified) => setImportWarning(importNotes({ ...read, simplified })))

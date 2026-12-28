@@ -1,18 +1,10 @@
 import { finishDraft } from '../mission/draft.js'
 import { AppError } from './appError.js'
 import { simplifyPolyline } from './corridor.js'
-import { crsOfCode } from './crs.js'
+import { readArchive } from './archive.js'
 import { fileKind } from './fileKind.js'
-import {
-  crsCodeFromGeojson,
-  geometriesOf,
-  kmlCoordinates,
-  kmlOfKmz,
-  looksProjected,
-  parseGeojson,
-  reprojectRing,
-  shapefileOrKml,
-} from './importArea.js'
+import { geojsonCrs, geometriesOf, parseGeojson, refuseUnknownDegrees } from './geojsonFile.js'
+import { kmlCoordinates, looksProjected, reprojectRing } from './importArea.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from './units.js'
 import { findAll, parseXml, textOf } from './xml.js'
 import {
@@ -29,7 +21,7 @@ export { MAX_LINE_VERTICES, LINE_VERTICES_LIMIT } from '../mission/limits/import
  * coordenadas:
  *  - .kml, .kmz      → LineString (também dentro de MultiGeometry) e gx:Track
  *  - .geojson/.json  → LineString, MultiLineString, GeometryCollection
- *  - .zip (shapefile) → linhas, reprojectadas pelo .prj quando existe
+ *  - .zip            → tudo o que traz: shapefiles, KML e GeoJSON (archive.js)
  *
  * A altitude do ficheiro ignora-se. Com várias linhas usa-se a mais comprida,
  * e quem chama diz quantas ficaram de fora: juntá-las seria inventar um
@@ -103,37 +95,43 @@ function usableLines({ lines, polygons, points }, what) {
  *                                  um de CRS_OPTIONS e passá-lo a pickLine
  * Lança AppError com a razão quando não há linha que sirva.
  * @returns {Promise<{lines: number[][][], needsCrs?: boolean, crsHint?: string|null,
- *   crs?: import('./crs.js').FileCrs|null}>} `crs`: o sistema do .prj, já aplicado
+ *   crs?: import('./crs.js').FileCrs|null, skipped?: string[]}>} `crs`: o sistema do ficheiro,
+ *   já aplicado; `skipped`: os ficheiros de um ZIP que não se leram
  */
 export async function parseLineFile(file) {
   const kind = await fileKind(file)
   let lines
-  let code = null
-  if (kind === 'zip') {
-    const inside = await shapefileOrKml(file)
-    if (inside.kml != null) return { lines: usableLines(contentsOfKml(inside.kml), 'KMZ') }
-    const { geojson, crs, needsCrs, crsHint } = inside
-    lines = usableLines(contentsOfGeojson(geojson), 'shapefile')
+  let declared = null
+  if (kind === 'zip' || kind === 'kmz') {
+    const { kmls, geojson, crs, needsCrs, crsHint, skipped, what } = await readArchive(file, {
+      kmz: kind === 'kmz',
+    })
+    const read = [...kmls.map(contentsOfKml), contentsOfGeojson(geojson)]
+    lines = usableLines(
+      {
+        lines: read.flatMap((r) => r.lines),
+        polygons: read.reduce((n, r) => n + r.polygons, 0),
+        points: read.reduce((n, r) => n + r.points, 0),
+      },
+      what,
+    )
     return needsCrs || looksProjected(lines[0])
-      ? { lines, needsCrs: true, crsHint }
-      : { lines, crs }
+      ? { lines, needsCrs: true, crsHint, skipped }
+      : { lines, crs, skipped }
   } else if (kind === 'kml') {
     lines = usableLines(contentsOfKml(await file.text()), 'KML')
-  } else if (kind === 'kmz') {
-    lines = usableLines(contentsOfKml(await kmlOfKmz(file)), 'KMZ')
   } else if (kind === 'geojson') {
     const geojson = parseGeojson(await file.text())
     lines = usableLines(contentsOfGeojson(geojson), 'GeoJSON')
-    code = crsCodeFromGeojson(geojson)
+    declared = geojsonCrs(geojson)
+    refuseUnknownDegrees(declared.unknown, geojson)
   } else {
     throw new AppError('import.line-format', {})
   }
-  if (code && code !== 4326) {
-    const crs = crsOfCode(code)
-    return crs
-      ? { lines: crs.def ? lines.map((l) => reprojectRing(l, crs.def)) : lines, crs }
-      : { lines, needsCrs: true, crsHint: `EPSG:${code}` }
-  }
+  if (declared?.unknown) return { lines, needsCrs: true, crsHint: declared.unknown }
+  const crs = declared?.crs
+  if (crs && crs.name !== 'EPSG:4326')
+    return { lines: crs.def ? lines.map((l) => reprojectRing(l, crs.def)) : lines, crs }
   return looksProjected(lines[0]) ? { lines, needsCrs: true } : { lines }
 }
 

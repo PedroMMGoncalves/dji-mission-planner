@@ -1,11 +1,10 @@
 import * as turf from '@turf/turf'
-import JSZip from 'jszip'
 import proj4 from 'proj4'
 import { findAll, findFirst, parseXml, textOf } from './xml.js'
 import { AppError } from './appError.js'
-import { crsOfCode } from './crs.js'
 import { fileKind } from './fileKind.js'
-import { readShapefile } from './shapefile.js'
+import { readArchive } from './archive.js'
+import { geojsonCrs, geometriesOf, parseGeojson, refuseUnknownDegrees } from './geojsonFile.js'
 import { distToRing } from '../mission/cellSight.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from './units.js'
 import {
@@ -16,6 +15,7 @@ import {
 } from '../mission/limits/imports.js'
 
 export { CRS_OPTIONS } from './crs.js'
+export { crsCodeFromGeojson, geometriesOf, parseGeojson } from './geojsonFile.js'
 
 /**
  * Importação de áreas de levantamento a partir de ficheiros:
@@ -23,7 +23,7 @@ export { CRS_OPTIONS } from './crs.js'
  *                      lê-se com parseWpmlKmz)
  *  - .geojson/.json  → WGS84 por especificação; se as coordenadas parecerem
  *                      projetadas, o utilizador escolhe o CRS de origem
- *  - .zip (shapefile) → o sistema do .prj, pelas definições da aplicação (shapefile.js)
+ *  - .zip            → tudo o que traz: shapefiles, KML e GeoJSON (archive.js)
  *
  * Extrai o maior polígono do ficheiro e devolve o anel exterior aberto.
  */
@@ -86,7 +86,20 @@ function collectPolygons(geojson, out = []) {
   return out
 }
 
-const cleanRing = (r) => dropClosingVertex(r.map((c) => [c[0], c[1]]))
+/**
+ * Um vértice que não é um par de números não se tira: o contorno ficava outro. Recusa-se o
+ * ficheiro, que com ele deitava a aplicação abaixo.
+ */
+const cleanRing = (r) =>
+  dropClosingVertex(
+    r.map((c) => {
+      if (!Number.isFinite(c?.[0]) || !Number.isFinite(c?.[1]))
+        throw new AppError('import.bad-coordinates', {
+          c: JSON.stringify(c ?? null).slice(0, 60),
+        })
+      return [c[0], c[1]]
+    }),
+  )
 
 /** O anel `hole` está dentro de `ring` (fronteira incluída)? */
 function holeWithin(hole, ring) {
@@ -96,6 +109,17 @@ function holeWithin(hole, ring) {
   } catch {
     return false
   }
+}
+
+/** Sem os polígonos iguais: o mesmo contorno em dois ficheiros de um ZIP é um só. */
+function withoutRepeated(polys) {
+  const seen = new Set()
+  return polys.filter((p) => {
+    const key = JSON.stringify([p.ring, p.holes])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 /** Polígonos em bruto → partes limpas ({ring, holes}), por ordem decrescente de área. */
@@ -135,19 +159,6 @@ export function looksProjected(ring) {
     if (y > maxY) maxY = y
   }
   return maxX - minX > MAX_SPAN_DEG || maxY - minY > MAX_SPAN_DEG
-}
-
-/**
- * Membro `crs` (GeoJSON 2008) → código EPSG, ou null. A RFC 7946 aboliu o
- * membro, mas o QGIS e outros continuam a escreve-lo, e é a única pista
- * fiável sobre dados projectados.
- */
-export function crsCodeFromGeojson(geojson) {
-  const name = geojson?.crs?.properties?.name
-  if (typeof name !== 'string') return null
-  if (/CRS84/i.test(name)) return 4326
-  const m = name.match(/EPSG:{1,2}(\d+)/i)
-  return m ? Number(m[1]) : null
 }
 
 /** Partes de um ficheiro projectado → WGS84 com a definição dada. */
@@ -235,61 +246,11 @@ function parseKml(text) {
   })
 }
 
-/** As geometrias simples de um GeoJSON, ou de vários (um ZIP com mais de um shapefile). */
-export function geometriesOf(geojson) {
-  const geoms = []
-  const walk = (g) => {
-    if (!g || typeof g !== 'object') return
-    if (Array.isArray(g)) g.forEach(walk)
-    else if (g.type === 'FeatureCollection') (g.features ?? []).forEach(walk)
-    else if (g.type === 'Feature') walk(g.geometry)
-    else if (g.type === 'GeometryCollection') (g.geometries ?? []).forEach(walk)
-    else geoms.push(g)
-  }
-  walk(geojson)
-  return geoms
-}
-
 /** As linhas e os pontos de um GeoJSON, que uma área não usa: dizem-se nas mensagens. */
 function countOthers(geojson) {
   const types = geometriesOf(geojson).map((g) => g.type)
   const count = (kind) => types.filter((x) => x === kind || x === `Multi${kind}`).length
   return { lines: count('LineString'), points: count('Point') }
-}
-
-/** O texto de um .geojson, lido; ou o erro para o ecrã. */
-export function parseGeojson(text) {
-  try {
-    return JSON.parse(text.replace(/^\uFEFF/, ''))
-  } catch {
-    throw new AppError('import.geojson-invalid', {})
-  }
-}
-
-/** O KML principal de um KMZ (doc.kml, senão o primeiro); uma missão WPML não é uma linha. */
-export async function kmlOfKmz(file) {
-  let zip
-  try {
-    zip = await JSZip.loadAsync(await file.arrayBuffer())
-  } catch {
-    throw new AppError('wpml.unreadable', {})
-  }
-  const files = Object.values(zip.files).filter((f) => !f.dir)
-  if (files.some((f) => /(^|\/)(waylines\.wpml|template\.kml)$/i.test(f.name)))
-    throw new AppError('import.line-mission', {})
-  const kmls = files.filter((f) => /\.kml$/i.test(f.name))
-  const main = kmls.find((f) => /^doc\.kml$/i.test(f.name)) ?? kmls[0]
-  if (!main) throw new AppError('import.kmz-no-kml', {})
-  return main.async('string')
-}
-
-/**
- * Um ZIP: o shapefile, ou, se é um KML que lá está, o texto dele.
- * @returns {Promise<any>}
- */
-export async function shapefileOrKml(file) {
-  const read = await readShapefile(file)
-  return read.onlyKml ? { kml: await kmlOfKmz(file) } : read
 }
 
 /**
@@ -305,6 +266,7 @@ export async function shapefileOrKml(file) {
  *  crsCode                        → CRS lido do ficheiro e já aplicado
  *  crs                            → o do .prj de um shapefile (FileCrs, crs.js), idem
  *  lines, points                  → as outras geometrias, que não se usam
+ *  skipped                        → os ficheiros de um ZIP que não se leram
  * Lança Error com mensagem legível em caso de falha.
  * @returns {Promise<any>}
  */
@@ -329,26 +291,31 @@ export async function parseAreaFile(file) {
     }
   }
 
-  if (kind === 'zip') {
-    const inside = await shapefileOrKml(file)
-    if (inside.kml != null) {
-      const polys = parseKml(inside.kml)
-      return finish(toParts(polys), 'KMZ', {}, polys)
-    }
-    const { geojson, crs, needsCrs, crsHint } = inside
-    const parts = toParts(collectPolygons(geojson))
+  if (kind === 'zip' || kind === 'kmz') {
+    const { kmls, geojson, crs, needsCrs, crsHint, skipped, what } = await readArchive(file, {
+      kmz: kind === 'kmz',
+    })
+    const read = kmls.map(parseKml)
+    const polys = withoutRepeated([...read.flat(), ...collectPolygons(geojson)])
+    const others = [...read, countOthers(geojson)]
+    const parts = toParts(polys)
     return finish(
       parts,
-      'shapefile',
-      needsCrs || looksProjected(parts[0]?.ring) ? { needsCrs: true, crsHint } : { crs },
-      countOthers(geojson),
+      what,
+      {
+        ...(needsCrs || looksProjected(parts[0]?.ring) ? { needsCrs: true, crsHint } : { crs }),
+        skipped,
+      },
+      {
+        lines: others.reduce((n, o) => n + o.lines, 0),
+        points: others.reduce((n, o) => n + o.points, 0),
+      },
     )
   }
 
-  if (kind === 'kml' || kind === 'kmz') {
-    const kmz = kind === 'kmz'
-    const polys = parseKml(kmz ? await kmlOfKmz(file) : await file.text())
-    return finish(toParts(polys), kmz ? 'KMZ' : 'KML', {}, polys)
+  if (kind === 'kml') {
+    const polys = parseKml(await file.text())
+    return finish(toParts(polys), 'KML', {}, polys)
   }
 
   if (kind === 'geojson') {
@@ -357,18 +324,16 @@ export async function parseAreaFile(file) {
     const others = countOthers(geojson)
     if (parts.length === 0) return finish(parts, 'GeoJSON', {}, others)
     // CRS declarado no ficheiro: aplica-se se for conhecido; WGS84 nao muda nada
-    const code = crsCodeFromGeojson(geojson)
-    if (code && code !== 4326) {
-      const crs = crsOfCode(code)
-      if (crs)
-        return finish(
-          crs.def ? reprojectParts(parts, crs.def) : parts,
-          'GeoJSON',
-          { crsCode: crs.name, crs },
-          others,
-        )
-      return finish(parts, 'GeoJSON', { needsCrs: true, crsHint: `EPSG:${code}` }, others)
-    }
+    const { crs, unknown } = geojsonCrs(geojson)
+    refuseUnknownDegrees(unknown, geojson)
+    if (unknown) return finish(parts, 'GeoJSON', { needsCrs: true, crsHint: unknown }, others)
+    if (crs && crs.name !== 'EPSG:4326')
+      return finish(
+        crs.def ? reprojectParts(parts, crs.def) : parts,
+        'GeoJSON',
+        { crsCode: crs.name, crs },
+        others,
+      )
     return finish(parts, 'GeoJSON', looksProjected(parts[0].ring) ? { needsCrs: true } : {}, others)
   }
 

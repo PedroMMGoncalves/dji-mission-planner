@@ -5,17 +5,11 @@
  */
 import { REFERENCE_FILE_MB } from '../mission/limits/imports.js'
 import { AppError } from './appError.js'
-import { CRS_OPTIONS, crsOfCode } from './crs.js'
+import { readArchive } from './archive.js'
+import { CRS_OPTIONS } from './crs.js'
 import { fileKind } from './fileKind.js'
-import {
-  crsCodeFromGeojson,
-  geometriesOf,
-  kmlCoordinates,
-  kmlOfKmz,
-  parseGeojson,
-  reprojectRing,
-  shapefileOrKml,
-} from './importArea.js'
+import { geojsonCrs, geometriesOf, parseGeojson, refuseUnknownDegrees } from './geojsonFile.js'
+import { kmlCoordinates, reprojectRing } from './importArea.js'
 import { findAll, parseXml, textOf } from './xml.js'
 
 /** @typedef {import('../mission/referenceLayer.js').ReferenceShapes} ReferenceShapes */
@@ -93,7 +87,8 @@ function convertShapes({ lines, points }, def) {
 /**
  * @param {File} file
  * @returns {Promise<{shapes: ReferenceShapes, needsCrs?: boolean, crsHint?: string|null,
- *   crs?: import('./crs.js').FileCrs|null}>} `crs`: o sistema do .prj, já aplicado;
+ *   crs?: import('./crs.js').FileCrs|null, skipped?: string[]}>} `crs`: o sistema do ficheiro,
+ *   já aplicado; `skipped`: os ficheiros de um ZIP que não se leram;
  *   `needsCrs`: coordenadas projectadas, sem se saber em que sistema
  */
 export async function parseReferenceFile(file) {
@@ -108,26 +103,30 @@ export async function parseReferenceFile(file) {
     return shapes
   }
   const kind = await fileKind(file)
-  if (kind === 'kml' || kind === 'kmz') {
-    const text = kind === 'kmz' ? await kmlOfKmz(file) : await file.text()
-    return { shapes: full(shapesOfKml(text)) }
-  }
+  if (kind === 'kml') return { shapes: full(shapesOfKml(await file.text())) }
   if (!kind) throw new AppError('import.line-format', {})
 
-  if (kind === 'zip') {
-    const inside = await shapefileOrKml(file)
-    if (inside.kml != null) return { shapes: full(shapesOfKml(inside.kml)) }
-    const { geojson, crs, needsCrs, crsHint } = inside
-    const shapes = full(shapesOfGeojson(geojson))
-    return needsCrs || notDegrees(shapes) ? { shapes, needsCrs: true, crsHint } : { shapes, crs }
+  if (kind === 'zip' || kind === 'kmz') {
+    const { kmls, geojson, crs, needsCrs, crsHint, skipped } = await readArchive(file, {
+      kmz: kind === 'kmz',
+      trustDegrees: true,
+    })
+    const read = [...kmls.map(shapesOfKml), shapesOfGeojson(geojson)]
+    const shapes = full({
+      lines: read.flatMap((r) => r.lines),
+      points: read.flatMap((r) => r.points),
+    })
+    return needsCrs || notDegrees(shapes)
+      ? { shapes, needsCrs: true, crsHint, skipped }
+      : { shapes, crs, skipped }
   }
   const geojson = parseGeojson(await file.text())
   const shapes = full(shapesOfGeojson(geojson))
-  const code = crsCodeFromGeojson(geojson)
-  const known = code ? crsOfCode(code) : null
+  const { crs: known, unknown } = geojsonCrs(geojson)
+  refuseUnknownDegrees(unknown, geojson)
   // um sistema em metros com coordenadas que cabem em graus: o membro `crs` enganou-se
   if (known?.def && (notDegrees(shapes) || /longlat/.test(known.def)))
     return { shapes: convertShapes(shapes, known.def), crs: known }
   if (!notDegrees(shapes)) return { shapes }
-  return { shapes, needsCrs: true, crsHint: code ? `EPSG:${code}` : null }
+  return { shapes, needsCrs: true, crsHint: unknown }
 }

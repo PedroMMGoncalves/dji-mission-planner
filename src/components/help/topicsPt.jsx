@@ -406,7 +406,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 Um shapefile com <code>.prj</code> converte-se sozinho, também do Datum Lisboa, do
                 Datum 73 e do ED50; o cartão diz o sistema e o erro que sobra (até 6, 3 e 5 m). Sem{' '}
                 <code>.prj</code>, ou com um sistema que a aplicação não conhece, pergunta qual é.
-                Se a área cai fora de Portugal, longe do que está no mapa ou com a latitude e a
+                De um ZIP lêem-se todos os KML, GeoJSON e shapefiles; o cartão diz o que ficou por
+                ler. Se a área cai fora de Portugal, longe do que está no mapa ou com a latitude e a
                 longitude trocadas, pergunta antes de a aceitar, e também o que fazer às bases e às
                 zonas que ficavam longe. De uma missão KMZ vêm o contorno, o nome, a altura e a
                 velocidade; a aeronave e o sensor, não.

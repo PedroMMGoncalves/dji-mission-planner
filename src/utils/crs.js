@@ -247,8 +247,16 @@ export function crsFromPrj(text) {
   return { crs: { ...crs, label: option?.label ?? null, def: option?.def ?? def } }
 }
 
-/** Os sistemas em graus com código EPSG que não são o WGS84, e o datum de cada um. */
-const GEOGRAPHIC = { 4258: 'etrs89', 5013: 'etrs89', 4274: 'd73', 4207: 'lisboa', 4230: 'ed50' }
+/** Os sistemas em graus com código EPSG além do 4326 (o 4979 e o 4937 com altitude), e o datum de cada um. */
+const GEOGRAPHIC = {
+  4258: 'etrs89',
+  4937: 'etrs89',
+  5013: 'etrs89',
+  4979: 'wgs84',
+  4274: 'd73',
+  4207: 'lisboa',
+  4230: 'ed50',
+}
 
 /**
  * O sistema de um código EPSG; null se não é dos que se convertem.
