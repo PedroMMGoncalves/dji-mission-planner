@@ -6,7 +6,8 @@
  * do datum é sempre a desta tabela. Lógica pura.
  *
  * As passagens são de Helmert, de três parâmetros e a mesma em todo o país; o erro
- * (`errorM`) é o maior no continente contra as grelhas NTv2 da DGT
+ * (`errorM`) é o maior no continente contra as grelhas NTv2 da DGT, e no ED50 contra a do
+ * IGN espanhol, que cobre a península
  * (tests/unit/crs-prj.test.mjs e METODOS, secção 13).
  */
 import proj4 from 'proj4'
@@ -39,6 +40,8 @@ export const DATUMS = {
   ed50: {
     name: 'ED50',
     match: /^(d)?(european(datum)?1950|ed50)$/,
+    // EPSG:5040 (e 1985). Não os sete parâmetros da EPSG:1989, que o PROJ escolhe por omissão:
+    // ficam a 8 m destes e da grelha espanhola (METODOS, secção 13)
     def: '+ellps=intl +towgs84=-87.987,-108.639,-121.593',
     a: 6378388,
     errorM: 5,
