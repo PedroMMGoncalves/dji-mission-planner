@@ -6,10 +6,32 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (guião de QA manual, secção 21)
+
+- **A pergunta dos voos marcados feitos abre por cima da Configuração.** Abria por trás dela, e a
+  janela parecia presa. Diz o campo pelo nome que ele tem no painel: «Mudar «Altura acima da
+  descolagem» põe 12 dos 30 voos feitos por voar.»
+- **Com um vértice seleccionado, o lado a âmbar no mapa é o que a caixa muda**, e a caixa diz qual
+  («Lado 2→3»). Estava marcado o lado seguinte. O «Alinhar com um lado» usa o mesmo.
+- **O Ctrl+Z num campo em que não se escreveu desfaz a última alteração da aplicação.** Logo a
+  seguir a «Continuar» não fazia nada. A meio da escrita continua a ser o do campo.
+- **O Esc larga qualquer ferramenta da barra, e um clique no botão dela também**, sem apagar a área.
+  Com o rectângulo ou o quadrado pelo centro já posto, uma linha em baixo diz que outro clique lhe
+  muda o centro.
+- **Um desenho novo cancelado a meio devolve a área que lá estava**, com as zonas e as marcas, e não
+  fica no histórico.
+- **Sem área, o cartão 2 já não diz que ela sai fora do relevo.**
+- **A legenda aberta e a mensagem das zonas não tapam** os campos das medidas nem a coluna das
+  métricas, também a 1024 × 768. O tipo de bateria lê-se inteiro no cartão 4.
+- **Com a base dentro de uma zona, o preflight só diz para mudar a base**: reduzir a distância à
+  zona não resolvia. O mesmo para o ponto de calibração.
+- **A recusa de pontos de inspecção a menos de 2 m usa os nomes da lista** (P01, P02).
+- **A dica da pega de mover diz que zonas ficam no sítio**: as de fora e as que atravessam o contorno.
+
 ### Alterado (voos feitos e parâmetros, #279)
 
 - **Mudar um parâmetro com voos marcados feitos também pergunta antes de os pôr por voar**, com o
-  que se muda e quantos se perdem: «Mudar a altitude põe 12 dos 30 voos feitos por voar.» Vale para
+  que se muda e quantos se perdem. Vale para
   os parâmetros de voo, a aeronave e o sensor, a bateria, a divisão e as células, as bases, o voo
   de calibração, o seguimento de terreno, a segurança, a Configuração, os modelos de missão, a
   passagem entre Área e Geofísica e o nome da missão. A mudança que não perde nenhum faz-se logo.

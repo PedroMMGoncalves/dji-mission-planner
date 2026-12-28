@@ -784,8 +784,9 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 
 - ☐ **Polígono** na barra sobre o mapa: clicar um vértice, escrever `200`,
   apontar para leste e Enter; Tab, escrever `0` e Enter; depois segurar Shift
-  e clicar; «Por coordenadas…» e escrever um ponto em PT-TM06; Backspace;
-  fechar com duplo clique.
+  e clicar; «Por coordenadas…» e escrever um ponto em PT-TM06; fechar
+  «Por coordenadas…» (com o cursor num campo, o Backspace é do campo) e carregar em
+  Backspace; fechar com duplo clique.
   **Esperado:** o lado sai com 200 m; com o azimute escrito, o seguinte vai
   para norte; com Shift o lado prende a múltiplos de 45° do anterior; o
   Backspace apaga primeiro o que se escreveu e só depois o vértice; a barra em
@@ -807,7 +808,8 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   medida, o segundo sai da régua; o projecto não muda.
 - ☐ Clicar num vértice; setas e Shift+setas; mudar o azimute na caixa em baixo
   e **Aplicar**; **Copiar coordenadas**.
-  **Esperado:** 1 m e 10 m; só esse vértice se move; a lista cola numa folha
+  **Esperado:** 1 m e 10 m; o lado que a caixa diz («Lado 2→3») é o que está a
+  âmbar no mapa; só esse vértice se move; a lista cola numa folha
   de cálculo.
 - ☐ **Zona**: um polígono e um círculo (raio escrito) dentro da área, uma
   faixa que a atravesse e um círculo fora dela. **Importar zonas** com um
@@ -818,14 +820,21 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   e o cartão diz «atravessa o contorno», e do círculo de fora «fora da área»,
   com a distância; a tracejado no mapa. O polígono importado de fora só entra
   com «Marcar como não sobrevoar».
-- ☐ Arrastar a pega do centro e a de rodar; **Rodar** 30 no cartão 2; clicar
-  num lado e escolher paralelas.
-  **Esperado:** as zonas de dentro vão com a área; as de fora, as bases e o
-  ponto de calibração ficam; o ângulo das linhas só muda ao alinhar.
+- ☐ Com uma base marcada e, na **Geofísica**, o ponto de calibração: arrastar a
+  pega do centro e a de rodar; **Rodar** 30 no cartão 2; clicar num lado e
+  escolher paralelas.
+  **Esperado:** as zonas de dentro vão com a área; as de fora, as que
+  atravessam o contorno, as bases e o ponto de calibração ficam; o ângulo das linhas só muda ao alinhar.
 - ☐ Ctrl+Z várias vezes, Ctrl+Y e Ctrl+Shift+Z.
-  **Esperado:** cada passo desfaz-se e refaz-se pela ordem; dentro de um campo
-  de texto, as teclas são do campo; uma edição nova deita fora o que havia por
+  **Esperado:** cada passo desfaz-se e refaz-se pela ordem; num campo em que se
+  está a escrever, as teclas são do campo; uma edição nova deita fora o que havia por
   refazer.
+- ☐ Cada ferramenta da barra: activá-la e carregar em Esc; outra vez, e clicar no
+  botão dela. Com área, **Polígono**, um clique no mapa e Esc. **Pelo centro**:
+  pôr o rectângulo, clicar noutro sítio, Esc.
+  **Esperado:** a ferramenta larga-se e a área fica; o desenho por acabar
+  devolve a área que lá estava; o segundo clique muda o centro, e uma linha em
+  baixo di-lo enquanto a ferramenta está activa.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa
@@ -837,26 +846,30 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   um **modelo**.
   **Esperado:** uma pergunta por gesto, com o que se muda e quantos voos se
   perdem, nunca a meio da escrita; cancelada, o campo, o cursor, a lista ou a
-  base voltam ao que eram e o foco volta ao campo; o Ctrl+Z repõe o valor e as
-  marcas.
-- ☐ Com voos feitos, mudar uma coisa que não muda as linhas (a inclinação da
-  câmara, ou o tempo útil em «Quadrícula»).
+  base voltam ao que eram e o foco volta ao campo; o Ctrl+Z, também com o foco no campo, repõe o valor e as marcas. Na
+  Configuração, a pergunta abre por cima da janela.
+- ☐ Com voos feitos, mudar uma coisa que não muda as linhas (a **Inclinação
+  do gimbal**, no cartão 3 → «Linhas de voo, disparo e câmara», ou o tempo útil
+  em «Quadrícula»).
   **Esperado:** muda logo, sem pergunta.
-- ☐ Um círculo «Não sobrevoar» entre a base e o bloco, seguir terreno ligado;
-  exportar e abrir o KMZ no Pilot 2.
+- ☐ Um círculo «Não sobrevoar» entre a base e o bloco, grande bastante para
+  cortar as duas rectas (da base ao primeiro ponto e do último à base; 80 m de
+  raio, por exemplo), seguir terreno ligado; exportar e abrir o KMZ no Pilot 2.
   **Esperado:** a ida e a volta contornam a zona, a tracejado no mapa; o
   preflight diz até que distância da marca se descola; no Pilot 2 vêem-se os
   pontos a mais no início e no fim da rota.
 - ☐ Na mesma missão: pôr a base dentro da zona; depois fora dela, mas
   desligar «Seguir terreno»; depois ligá-lo e remover a base.
-  **Esperado:** bloqueio nos dois primeiros casos, cada um com o que mudar;
+  **Esperado:** bloqueio nos dois primeiros casos, cada um com o que mudar
+  (dentro da zona, só a base);
   sem base, um aviso.
-- ☐ Modo **Face** com a P1, afastamento de 5 m e 70 % de sobreposição; depois
-  subir o afastamento. No modo Área, dois pontos de inspecção a cerca de 1 m
-  um do outro e exportar os pontos.
+- ☐ Modo **Face** com a P1 (aeronave M300 ou M400), afastamento de 5 m e 70 % de
+  sobreposição; depois subir o afastamento para 15 m. No modo Área, com o mapa
+  no zoom máximo, dois pontos de inspecção a cerca de 1 m um do outro e exportar os pontos.
   **Esperado:** o preflight bloqueia os waypoints a menos de 2 m e diz o que
-  mudar; com o afastamento maior o bloqueio sai; os dois pontos não se
-  exportam, e a mensagem diz quais são.
+  mudar; com o afastamento maior esse bloqueio sai (pode ficar «A rota
+  entra no relevo», conforme o terreno); os dois pontos não se exportam, e a
+  mensagem diz quais são, pelos nomes da lista.
 - ☐ **Num tablet real**: arrastar um vértice com o dedo; tocar num ponto
   intermédio; mover e rodar a área; desenhar uma zona.
   **Esperado:** apanha-se a pega certa à primeira, também com dois vértices

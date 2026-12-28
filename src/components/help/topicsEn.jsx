@@ -287,7 +287,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                   <Kbd>Backspace</Kbd> or <Kbd>Ctrl+Z</Kbd> — removes the last vertex.
                 </li>
                 <li>
-                  <Kbd>Esc</Kbd> — cancels the drawing.
+                  <Kbd>Esc</Kbd> — cancels the drawing; if there was an area before, it comes back.
                 </li>
               </ul>
               <h3>Rectangle by one side</h3>
@@ -582,14 +582,14 @@ export function topicsEn({ onShowDisclaimer, t }) {
           <ul>
             <li>
               <Kbd>Ctrl+Z</Kbd> — undoes the last edit; <Kbd>Ctrl+Y</Kbd> or <Kbd>Ctrl+Shift+Z</Kbd>{' '}
-              — redoes it. Inside a text field, they belong to the field.
+              — redoes it. In a field you are typing in, they belong to the field.
             </li>
             <li>
               <Kbd>Click a cell</Kbd> (“Battery” or “Tiles” split) — turns it off or on again.
             </li>
             <li>
-              <Kbd>Esc</Kbd> — deselects what is selected on the map, or closes the open drawer or
-              window.
+              <Kbd>Esc</Kbd> — leaves the toolbar tool or deselects what is selected on the map, or
+              closes the open drawer or window. Clicking the tool's button also leaves it.
             </li>
           </ul>
         </>
