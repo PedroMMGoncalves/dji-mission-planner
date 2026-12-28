@@ -839,11 +839,11 @@ export default {
   },
   'ci.tile.circlesSub': { pt: '× {pts} pontos', en: '× {pts} points' },
   'ci.tile.blocks': { pt: '{n} blocos', en: '{n} blocks' },
-  'ci.exportSingle': {
+  'ci.exportWhole': {
     pt: 'Exportar a rota num só KMZ',
     en: 'Export the route in a single KMZ',
   },
-  'ci.exportSingle.desc': {
+  'ci.exportWhole.desc': {
     pt: 'Atenção: {min} min num ficheiro, com {usable} min úteis por bateria. A missão interrompe-se a meio e retoma-se no comando.',
     en: 'Warning: {min} min in one file, with {usable} usable min per battery. The mission stops midway and is resumed on the remote controller.',
   },

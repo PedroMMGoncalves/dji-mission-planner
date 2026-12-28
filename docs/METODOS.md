@@ -2746,7 +2746,11 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   `startRecord` no primeiro waypoint a `stopRecord` no último, com um
   grupo de fotos e um de gimbal a cobrir a rota. Um prolongamento escrito
   no painel mantém-se, e a gravação vai do primeiro ao último waypoint,
-  onde a aeronave pára (#156). O preflight avisa.
+  onde a aeronave pára (#156). Com o contorno de uma zona a não sobrevoar
+  entre a base e as linhas (§3.3), os pontos dele ficam fora da gravação: ela
+  começa no primeiro ponto da primeira linha e acaba no último da última, e
+  a aeronave pára nos dois (`surveyRangeOf`). As ligações entre linhas
+  gravam-se. O preflight avisa.
 - **Calibrações a meio das linhas (#156).** Uma linha num só troço, com mais
   de 225 s entre o início e o fim útil, parte-se em troços iguais, com uma
   paragem e uma calibração de uma passagem em cada divisão, sem interromper
