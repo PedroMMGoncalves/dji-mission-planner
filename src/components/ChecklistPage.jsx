@@ -74,6 +74,9 @@ const SAVE_DELAY_MS = 400
 /** O texto gravado numa chave, ou só nesta sessão (null: nada). */
 const lerTexto = checklistText
 
+/** Sempre o mesmo: o registo acerta-se com o plano quando os blocos mudam de identidade. */
+const SEM_BLOCOS = []
+
 /** Sem o que é só da página, para o ficheiro exportado. */
 const semId = (linhas) => linhas.map(({ _id, ...resto }) => resto)
 
@@ -85,7 +88,7 @@ export default function ChecklistPage({
   sensorType = 'camera',
   faceMode = false, // liga o grupo 'face' quando houver missão de fachada
   corridorMode = false, // idem para o grupo 'corridor'
-  blocks = [],
+  blocks = SEM_BLOCOS,
   // voo de cada bloco (layoutBlocks: byBlock), para numerar o registo de voos
   flightLabels = null,
   // ficha de campo por base (baseFieldSheets), com a área dividida e bases
