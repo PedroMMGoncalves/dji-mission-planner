@@ -109,6 +109,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **As coordenadas do vértice seleccionado lêem-se inteiras num ecrã pequeno** (1000 × 600, ou o
   browser com zoom de 150 %). Os rótulos passam para cima dos campos, e se não houver sítio para a
   caixa sem tapar o vértice ou a barra de desenho, o mapa sobe.
+- **Um vértice arrastado não fica em cima do vizinho.** A 0,46 m aceitava-se, e escrito não. Agora
+  são 0,5 m para os dois, na área e nas zonas.
+- **Pormenores do mapa ao desenhar.** Shift+clique já não selecciona o texto da página; o comprimento
+  da linha de base não tapa a profundidade; a legenda não tapa os «Primeiros passos»; a dica da pega
+  de mover lê-se inteira; em inglês, a atribuição das imagens e «WGS84 (degrees)» estão em inglês; um
+  .zip que não se lê diz o que fazer, em vez de «but-unzip~2».
 
 ### Alterado (mapa, zonas e voos feitos)
 

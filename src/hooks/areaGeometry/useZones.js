@@ -21,7 +21,8 @@ import {
 } from '../../mission/zones.js'
 import { cutOf, keptCuts, wholeZone } from '../../mission/cutZones.js'
 import { validateRing } from '../../utils/geo.js'
-import { AREA_MIN_M2, AREA_MIN_WIDTH_M } from '../../mission/limits/geometry.js'
+import { linkProblem, previousOf } from '../../mission/coordinates.js'
+import { AREA_MIN_M2, AREA_MIN_WIDTH_M, SAME_POINT_M } from '../../mission/limits/geometry.js'
 import { noFlyIndices } from '../../mission/noFly.js'
 import { releaseZones, zoneNames, zonePlace } from '../../mission/outsideZones.js'
 import {
@@ -56,6 +57,9 @@ import { useZoneImport } from './useZoneImport.js'
  *   draw: boolean, count: number, draft?: number[][]|null}} ZoneNote
  */
 
+/** Se o vértice `index` está em cima do anterior ou do seguinte. */
+const crowded = (ring, index) =>
+  linkProblem(ring[index], [previousOf(ring, index), ring[(index + 1) % ring.length]]) === 'same'
 const samePoint = (a, b) => Boolean(a && b) && a[0] === b[0] && a[1] === b[1]
 const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, v))
 
@@ -496,6 +500,15 @@ export function useZones({
 
   /** Aplica um anel novo à área ou a uma zona, se puder ser; `index` fica seleccionado. */
   const applyRing = (zone, edited, index, coalesce = null) => {
+    // a mesma regra das coordenadas escritas: nunca em cima do vértice do lado
+    if (index != null && crowded(edited, index)) {
+      const now = ringOf(zone)
+      // um que já lá estava (um círculo pequeno, um projecto antigo) pode mexer-se
+      if (edited.length !== now.length || !crowded(now, index)) {
+        refuse('same-point', { m: SAME_POINT_M })
+        return
+      }
+    }
     // uma que já não o tinha (um projecto antigo) corrige-se vértice a vértice
     if (zone == null && validateRing(edited).small && !validateRing(ring).small) {
       refuseSmall()

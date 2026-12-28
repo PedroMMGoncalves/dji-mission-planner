@@ -13,10 +13,10 @@ import { PT_TM06_LAT_DEG, PT_TM06_LON_DEG, TYPED_LAT_MAX_DEG } from './limits/pr
 
 /** @typedef {'pttm06'|'wgs84'} CoordSystem */
 
-/** Os sistemas em que se escreve, com o nome, o código e as casas decimais (~1 cm). */
+/** Os sistemas em que se escreve, com a chave do nome, o código e as casas decimais (~1 cm). */
 export const COORD_SYSTEMS = {
-  pttm06: { label: 'PT-TM06 / ETRS89', epsg: 'EPSG:3763', decimals: 2 },
-  wgs84: { label: 'WGS84 (graus)', epsg: 'EPSG:4326', decimals: 7 },
+  pttm06: { label: 'coord.pttm06', epsg: 'EPSG:3763', decimals: 2 },
+  wgs84: { label: 'coord.wgs84', epsg: 'EPSG:4326', decimals: 7 },
 }
 
 const PT_TM06 = CRS_OPTIONS.find((o) => o.code === COORD_SYSTEMS.pttm06.epsg).def

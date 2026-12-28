@@ -3,7 +3,6 @@
  * coordenadas da área (importArea.js), com tudo o que o ficheiro tem: contornos,
  * linhas, percursos de GPS (`gx:Track`) e pontos. Nada se simplifica nem se escolhe.
  */
-import shp from 'shpjs'
 import { REFERENCE_FILE_MB } from '../mission/limits/imports.js'
 import { AppError } from './appError.js'
 import {
@@ -14,6 +13,7 @@ import {
   kmlOfKmz,
   parseGeojson,
   reprojectRing,
+  shapefileOfZip,
 } from './importArea.js'
 import { findAll, parseXml, textOf } from './xml.js'
 
@@ -111,8 +111,7 @@ export async function parseReferenceFile(file) {
   if (!/\.(geojson|json|zip)$/.test(name)) throw new AppError('import.line-format', {})
 
   const zip = name.endsWith('.zip')
-  // o shpjs aplica o .prj, quando o ZIP o tem
-  const geojson = zip ? await shp(await file.arrayBuffer()) : parseGeojson(await file.text())
+  const geojson = zip ? await shapefileOfZip(file) : parseGeojson(await file.text())
   const shapes = full(shapesOfGeojson(geojson))
   if (!notDegrees(shapes)) return { shapes }
   const code = zip ? null : crsCodeFromGeojson(geojson)

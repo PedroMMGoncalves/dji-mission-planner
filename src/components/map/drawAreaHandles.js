@@ -101,7 +101,11 @@ export function addAreaHandles({
       draggable: true,
       zIndexOffset: 400,
     }).addTo(group)
-    marker.bindTooltip(tip, { direction: side, offset: side === 'top' ? [0, -14] : [16, 0] })
+    marker.bindTooltip(tip, {
+      className: 'handle-tip',
+      direction: side,
+      offset: side === 'top' ? [0, -14] : [16, 0],
+    })
     // a pega fica no centro da área: num modo de marcar (base, ponto de
     // inspecção, POI) o clique nela é um clique no mapa nesse ponto
     marker.on('click', (e) => {

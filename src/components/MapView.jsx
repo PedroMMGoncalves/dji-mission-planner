@@ -691,7 +691,7 @@ export default function MapView({
         onToggle={toggleLayer}
         open={legendOpen}
         onOpenChange={setLegendOpen}
-        className={`absolute left-4 z-1010 max-w-[calc(100%-32px)] ${
+        className={`map-legend absolute left-4 z-1010 max-w-[calc(100%-32px)] ${
           // aberta, entre os botões e os cartões de cima (até 216 px) e a barra que lhe
           // chegue em baixo (MapBar, `--bar-top`)
           legendOpen

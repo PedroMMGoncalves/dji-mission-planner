@@ -297,6 +297,21 @@ export async function kmlOfKmz(file) {
 }
 
 /**
+ * O shapefile de um .zip, em GeoJSON (o shpjs aplica o .prj, quando o ZIP o tem). O que o
+ * shpjs diz de um ficheiro estragado («but-unzip~2») não se percebe: diz-se o que fazer.
+ * @param {File} file
+ * @returns {Promise<any>}
+ */
+export async function shapefileOfZip(file) {
+  const buffer = await file.arrayBuffer()
+  try {
+    return await shp(buffer)
+  } catch {
+    throw new AppError('import.bad-shapefile', {})
+  }
+}
+
+/**
  * Lê um ficheiro de área. Devolve sempre `parts` (todos os polígonos do
  * ficheiro, cada um com anel exterior e buracos, por ordem decrescente de
  * área) e o maior deles como `ring` + `holes`:
@@ -333,8 +348,7 @@ export async function parseAreaFile(file) {
   }
 
   if (name.endsWith('.zip')) {
-    const buffer = await file.arrayBuffer()
-    const geojson = await shp(buffer) // reprojeta via .prj quando presente
+    const geojson = await shapefileOfZip(file)
     const parts = toParts(collectPolygons(geojson))
     return finish(
       parts,

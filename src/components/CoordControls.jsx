@@ -55,7 +55,7 @@ export function CoordSystemSelect({ system, onChange }) {
     >
       {Object.entries(COORD_SYSTEMS).map(([key, { label, epsg }]) => (
         <option key={key} value={key} title={epsg}>
-          {label}
+          {t(label)}
         </option>
       ))}
     </select>
@@ -129,7 +129,7 @@ export function CopyCoordinates({ ring, zoneNumber, system, short = false }) {
       >
         {said &&
           (said.ok
-            ? t('coord.copied', { n: ring.length, system: COORD_SYSTEMS[system].label })
+            ? t('coord.copied', { n: ring.length, system: t(COORD_SYSTEMS[system].label) })
             : t('coord.copyFailed'))}
       </span>
     </>

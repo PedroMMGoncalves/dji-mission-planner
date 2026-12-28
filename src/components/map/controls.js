@@ -12,6 +12,17 @@ const ICON_LAYERS = svgIcon(
   '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
 )
 
+/** A atribuição de cada camada na língua activa; o Leaflet só a lê ao juntar a camada. */
+function creditIn(map, credits, t) {
+  for (const [layer, key] of credits ?? []) {
+    const shown = map.hasLayer(layer)
+    if (shown && layer.options.attribution)
+      map.attributionControl.removeAttribution(layer.options.attribution)
+    layer.options.attribution = t(key)
+    if (shown) map.attributionControl.addAttribution(layer.options.attribution)
+  }
+}
+
 /**
  * Refaz o zoom e o controlo de camadas com os nomes na língua activa.
  * @param {{
@@ -24,6 +35,7 @@ export function addControls({ mapRef, layersRef, t }) {
   const map = mapRef.current
   const refs = layersRef.current
   if (!map || !refs?.baseLayers) return
+  creditIn(map, refs.credits, t)
   if (refs.zoomControl) map.removeControl(refs.zoomControl)
   if (refs.layersControl) map.removeControl(refs.layersControl)
   refs.zoomControl = L.control

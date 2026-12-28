@@ -865,6 +865,13 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   baixo da área; na caixa, trocar entre PT-TM06 e WGS84.
   **Esperado:** as coordenadas lêem-se inteiras; a caixa não tapa o vértice nem a barra de
   desenho.
+- ☐ Com um .zip estragado: importá-lo como área, como camada de referência e, no
+  **Corredor**, como eixo.
+  **Esperado:** a mensagem diz que o shapefile não se lê e como o exportar outra vez.
+- ☐ Arrastar um vértice para cima do vizinho.
+  **Esperado:** volta ao sítio, e a mensagem pede 0,5 m entre eles.
+- ☐ Mudar para **EN** com o mapa à vista.
+  **Esperado:** no canto, «Imagery © Esri, Labels © Esri»; na caixa do vértice, «WGS84 (degrees)».
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

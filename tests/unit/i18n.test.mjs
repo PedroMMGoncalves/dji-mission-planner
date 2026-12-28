@@ -179,7 +179,7 @@ const FAMILIES = {
     ...['made-survey', 'made-nofly', 'clipped', 'inset', 'as-drawn'],
     ...['whole-again', 'whole-merged', 'cut-unknown'],
     ...['made-outside', 'now-outside', 'import-beyond', 'import-far'],
-    ...['left-out', 'min-vertices', 'bad-area', 'small-area'],
+    ...['left-out', 'min-vertices', 'bad-area', 'small-area', 'same-point'],
     // depois de importar (mission/zoneImport.js)
     ...['imported-survey', 'imported-nofly', 'import-none', 'import-ignored'],
     ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'].map(
@@ -247,6 +247,7 @@ const PINNED = {
   'cp.zones.note.overlap': 'n',
   'cp.zones.note.left-out': 'n',
   'cp.zones.note.small-area': 'minM2 minWidthM',
+  'cp.zones.note.same-point': 'm',
   // importNote (mission/zoneImport.js)
   'cp.zones.note.imported-survey': 'zones',
   'cp.zones.note.imported-nofly': 'zones',
@@ -739,6 +740,9 @@ const FORNECEDORES = {
   'cp.area.planError.small-area': [
     porT((t) => planErrorText('area', { error: 'small-area' }, t)),
     'cells max n',
+  ],
+  'cp.zones.note.same-point': [
+    porT((t) => notaDaZona(t, { code: 'same-point', vars: { m: 0.5 } })),
   ],
   'cp.zones.note.small-area': [
     porT((t) =>

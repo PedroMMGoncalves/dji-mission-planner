@@ -30,20 +30,22 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     zoomControl: false,
   })
 
+  // as atribuições da Esri põem-se no efeito de idioma (addControls), traduzidas
   const esriImagery = () =>
     L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, attribution: 'Imagens © Esri' },
+      { maxZoom: 19 },
     )
   const esriLabels = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-    { maxZoom: 19, maxNativeZoom: 18, zIndex: 3, attribution: 'Etiquetas © Esri' },
+    { maxZoom: 19, maxNativeZoom: 18, zIndex: 3 },
   )
-  const hybrid = L.layerGroup([esriImagery(), esriLabels]).addTo(map)
+  const hybridImagery = esriImagery()
+  const hybrid = L.layerGroup([hybridImagery, esriLabels]).addTo(map)
   const sat = esriImagery()
   const topo = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-    { maxZoom: 19, maxNativeZoom: 19, attribution: 'Topográfico © Esri' },
+    { maxZoom: 19, maxNativeZoom: 19 },
   )
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -149,6 +151,12 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
   layersRef.current = {
     ...(layersRef.current ?? {}),
     baseLayers: { hybrid, sat, topo, osm },
+    credits: [
+      [hybridImagery, 'map.creditImagery'],
+      [sat, 'map.creditImagery'],
+      [esriLabels, 'map.creditLabels'],
+      [topo, 'map.creditTopo'],
+    ],
     caopOverlays: { municipios, freguesias },
     geologia,
     layersControl: null,

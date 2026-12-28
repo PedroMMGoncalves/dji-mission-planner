@@ -136,6 +136,8 @@ export default {
   'draw.coordsPlace': { pt: 'Pôr aqui', en: 'Place here' },
   'coord.title': { pt: 'Coordenadas dos vértices', en: 'Vertex coordinates' },
   'coord.system': { pt: 'Sistema de coordenadas', en: 'Coordinate system' },
+  'coord.pttm06': { pt: 'PT-TM06 / ETRS89', en: 'PT-TM06 / ETRS89' },
+  'coord.wgs84': { pt: 'WGS84 (graus)', en: 'WGS84 (degrees)' },
   'coord.x': { pt: 'X/M (m)', en: 'X/M (m)' },
   'coord.y': { pt: 'Y/P (m)', en: 'Y/P (m)' },
   'coord.lon': { pt: 'Longitude (°)', en: 'Longitude (°)' },
