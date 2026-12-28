@@ -195,6 +195,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Uma zona chama-se Z1 em todo o lado**; no cartão 2 e nas coordenadas era «Zona 1».
 - **A barra «Linhas paralelas a este lado» sai do mapa depois de usada**, e não se abre quando o lado se
   escolhe na lista do cartão 3.
+- **A ficha de campo já não sai cortada no papel.** Uma ficha que precisava da letra reduzida para caber numa
+  página perdia a redução ao imprimir: faltavam os críticos antes de descolar, o registo dos voos e o rodapé.
+  A do magnetómetro deixa de pedir o número de imagens.
 - **A operação do dia cabe num ecrã de 1366 × 768**: a missão volta a caber no mapa que sobra, o voo seguinte
   fica à vista dele, e com vários avisos o painel rola inteiro em vez de deixar a lista sem altura.
 
