@@ -14,7 +14,8 @@ import * as turf from '@turf/turf'
  * @param {object} o
  * @param {number[][][]} o.rings os buracos e, a seguir, as de fora
  * @param {number[]} o.numbers
- * @param {Array<{place?: 'inside'|'across'|'outside', awayM?: number}>} [o.places]
+ * @param {Array<{place?: 'inside'|'across'|'outside', awayM?: number}>|null} [o.places] null com
+ *   o contorno inválido (useZones)
  * @param {any} [o.noFly] noFlyPlan
  * @param {any[]|null} [o.transits] TransitReport de cada voo
  * @param {(id: any) => string} [o.labelOf] o rótulo do voo
@@ -25,7 +26,7 @@ import * as turf from '@turf/turf'
 export function reportZones({
   rings,
   numbers,
-  places = [],
+  places = null,
   noFly = null,
   transits = null,
   labelOf = String,
@@ -35,8 +36,8 @@ export function reportZones({
     .map((ring, i) => ({
       n: numbers?.[i] ?? i + 1,
       noFly: Boolean(noFly?.indices?.includes(i)),
-      place: places[i]?.place ?? 'inside',
-      awayM: places[i]?.awayM ?? 0,
+      place: places?.[i]?.place ?? 'inside',
+      awayM: places?.[i]?.awayM ?? 0,
       ha: turf.area(turf.polygon([[...ring, ring[0]]])) / 10000,
       ring,
       outer: noFly?.zones?.find((z) => z.index === i)?.outer ?? null,
