@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useEditGesture } from './ui/editGesture.js'
 
 const INPUT_CLASS =
   'rounded-sm border border-slate-700 bg-slate-900 px-2 py-1 text-right text-sm text-slate-100 focus:border-sky-500 focus:outline-hidden'
@@ -10,6 +11,8 @@ const INPUT_CLASS =
  * [min, max]. Levar cada tecla ao limite estragava a escrita: num campo com
  * mínimo 20, o «1» de «150» passava logo a 20 e o campo acabava em 205; e um
  * «2.» por acabar (vazio para o browser) não pode apagar o valor.
+ * Com voos marcados feitos, um campo que os pode mudar espera sempre pelo fim: a
+ * pergunta é uma só, e com o número inteiro (ui/editGesture.js, #279).
  * `allowEmpty`: o campo vazio devolve null (p. ex. «automática»).
  *
  * `holdBelow`: a meio da escrita, um número abaixo deste espera pelo fim do
@@ -40,19 +43,21 @@ export default function NumberInput({
   const [draft, setDraft] = useState(/** @type {string | null} */ (null))
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined))
   const inRange = (n) => (!Number.isFinite(min) || n >= min) && (!Number.isFinite(max) || n <= max)
-  const commit = (raw) => {
-    clearTimeout(timer.current)
-    setDraft(null)
-    if (raw === '' || raw == null) {
-      if (allowEmpty && value != null) onChange(null)
-      return
-    }
+  const fields = useEditGesture()
+  /** O que o texto muda no estado, ou null se nada. */
+  const changeOf = (raw) => {
+    if (raw === '' || raw == null) return allowEmpty && value != null ? () => onChange(null) : null
     const n = Number(raw)
-    if (!Number.isFinite(n)) return
+    if (!Number.isFinite(n)) return null
     let v = n
     if (Number.isFinite(min)) v = Math.max(min, v)
     if (Number.isFinite(max)) v = Math.min(max, v)
-    if (v !== value) onChange(v)
+    return v !== value ? () => onChange(v) : null
+  }
+  /** A meio da escrita: o rascunho fica se a mudança tiver de esperar pelo fim. */
+  const applyNow = (raw) => {
+    const change = changeOf(raw)
+    if (!change || !fields.hold(change)) setDraft(null)
   }
   /** Fim da escrita: aplica o rascunho, ou volta ao valor se ficou por acabar. */
   const finish = (el) => {
@@ -62,7 +67,10 @@ export default function NumberInput({
       setDraft(null)
       return
     }
-    commit(draft)
+    clearTimeout(timer.current)
+    setDraft(null)
+    const change = changeOf(draft)
+    if (change) fields.commit(el, change)
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
@@ -74,7 +82,10 @@ export default function NumberInput({
       placeholder={placeholder}
       onBlur={(e) => finish(e.currentTarget)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') finish(e.currentTarget)
+        if (e.key !== 'Enter') return
+        // não chega à pergunta que isto pode abrir (AskDialog)
+        e.preventDefault()
+        finish(e.currentTarget)
       }}
       className={className ?? `${wide ? 'w-28' : 'w-20'} ${INPUT_CLASS}`}
       value={draft ?? value ?? ''}
@@ -89,7 +100,7 @@ export default function NumberInput({
         // o resto (vazio, por acabar, abaixo do mínimo) espera pelo fim
         const n = Number(raw)
         if (raw !== '' && Number.isFinite(n) && inRange(n) && !(n < holdBelow))
-          timer.current = setTimeout(() => commit(raw), 400)
+          timer.current = setTimeout(() => applyNow(raw), 400)
       }}
     />
   )

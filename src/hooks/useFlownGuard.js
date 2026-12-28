@@ -1,19 +1,34 @@
 /**
- * A pergunta antes de uma mudança da geometria que ponha por voar voos marcados
- * feitos (#279): um toque numa pega da área, a meio da campanha, apagava as marcas
- * sem se dar por isso.
+ * A pergunta antes de uma mudança que ponha por voar voos marcados feitos (#279): um
+ * toque numa pega da área, ou num parâmetro, a meio da campanha, apagava as marcas sem
+ * se dar por isso. Os parâmetros passam por useGuardedSettings.
  *
  * A geometria (useAreaGeometry) vem antes do plano e do registo de voos, que é quem
  * sabe quantos se perdem: `useFlownGuard` tem a pergunta e passa-se a ela;
  * `useFlownLoss`, depois do plano, liga-lhe a conta.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { flownLoss } from '../mission/flownLoss.js'
+import { computeZones } from '../mission/baseLayout.js'
+import { flightLimits, flownLoss } from '../mission/flownLoss.js'
 import { terrainCoversBox } from './useTerrain.js'
+import { flightRowsOf } from './useFlightLog.js'
+
+/** Sem quem conte os voos feitos, nada se pergunta. */
+export const NO_GUARD = {
+  ask: (
+    /** @type {any} */ _change,
+    /** @type {(asked: boolean) => void} */ go,
+    /** @type {AskOptions} */ _options = {},
+  ) => go(false),
+  endRun: () => {},
+}
 
 /**
- * @typedef {{total: number, lost: number, go: () => void, cancel?: () => void}} Question
- * @typedef {{rows: any, loss: (change: import('../mission/flownLoss.js').AreaChange) =>
+ * @typedef {{total: number, lost: number, what: string|null, from: HTMLElement|null,
+ *   go: () => void, cancel?: () => void}} Question `what`: o que se muda, para a frase
+ *   (`flownMarks.what.…`); `from`: o campo a que o foco volta
+ * @typedef {{run?: string|null, what?: string|null, cancel?: () => void}} AskOptions
+ * @typedef {{rows: any, marked: number, loss: (change: import('../mission/flownLoss.js').AreaChange) =>
  *   {total: number, lost: number}}} Counter
  */
 
@@ -25,6 +40,13 @@ export function useFlownGuard() {
   // perguntar
   const agreed = useRef(/** @type {{run: string, rows: any}|null} */ (null))
 
+  // o campo que está a dar a mudança (`from`), e se ainda se está a escrever nele
+  const gesture = useRef({
+    typing: false,
+    held: false,
+    from: /** @type {HTMLElement|null} */ (null),
+  })
+
   const connect = useCallback((/** @type {Counter|null} */ c) => {
     counter.current = c
   }, [])
@@ -35,32 +57,41 @@ export function useFlownGuard() {
 
   /**
    * Faz `go` já, se a mudança não põe nenhum voo feito por voar; senão pergunta, e só
-   * o faz com «Continuar». `cancel`: o que repõe o mapa.
+   * o faz com «Continuar». `cancel`: o que repõe o mapa. `go` recebe se houve
+   * pergunta (também a da mesma sequência): só então a mudança perde marcas. A meio da
+   * escrita, com voos feitos, nem se conta nem se faz: fica para o fim (`hold`).
    */
   const ask = useCallback(
     (
       /** @type {import('../mission/flownLoss.js').AreaChange} */ change,
-      /** @type {() => void} */ go,
-      /** @type {{run?: string|null, cancel?: () => void}} */ { run = null, cancel } = {},
+      /** @type {(asked: boolean) => void} */ go,
+      /** @type {AskOptions} */ { run = null, what = null, cancel } = {},
     ) => {
       endRun(run)
       const c = counter.current
-      if (!c || (agreed.current && agreed.current.rows === c.rows)) {
-        go()
+      const again = Boolean(c && agreed.current && agreed.current.rows === c.rows)
+      if (!c || c.marked === 0 || again) {
+        go(again)
+        return
+      }
+      if (gesture.current.typing) {
+        gesture.current.held = true
         return
       }
       const { total, lost } = c.loss(change)
       if (lost === 0) {
-        go()
+        go(false)
         return
       }
       setQuestion({
         total,
         lost,
+        what,
+        from: gesture.current.from,
         cancel,
         go: () => {
           if (run) agreed.current = { run, rows: c.rows }
-          go()
+          go(true)
         },
       })
     },
@@ -74,7 +105,33 @@ export function useFlownGuard() {
   }
   // estável, para a geometria não se refazer com cada pergunta
   const guard = useMemo(() => ({ ask, endRun }), [ask, endRun])
-  return { guard, connect, question, answer }
+  // o que os campos de escrever e o cursor usam (ui/editGesture.js)
+  const fields = useMemo(
+    () => ({
+      /** Aplica a meio da escrita; true se ficou à espera do fim, por haver voos feitos. */
+      hold: (/** @type {() => void} */ apply) => {
+        const g = gesture.current
+        Object.assign(g, { typing: true, held: false })
+        try {
+          apply()
+        } finally {
+          g.typing = false
+        }
+        return g.held
+      },
+      /** Aplica no fim: respondida a pergunta, o foco volta a `el`. */
+      commit: (/** @type {HTMLElement|null} */ el, /** @type {() => void} */ apply) => {
+        gesture.current.from = el
+        try {
+          apply()
+        } finally {
+          gesture.current.from = null
+        }
+      },
+    }),
+    [],
+  )
+  return { guard, fields, connect, question, answer }
 }
 
 const boxOf = (/** @type {number[][]|null} */ ring) => {
@@ -87,7 +144,7 @@ const boxOf = (/** @type {number[][]|null} */ ring) => {
  * Liga à pergunta a conta dos voos feitos que uma mudança perde, com a missão de
  * agora: a mesma que o painel planeia (useAreaMission), pelo motor a partir do projecto.
  * Fora do relevo carregado conta-se sem ele, como o painel enquanto não chega outro.
- * @param {{connect: (c: Counter|null) => void, log: {rows: any, plan: any[]}, hw: any,
+ * @param {{connect: (c: Counter|null) => void, log: {rows: any, plan: any[], marked: number}, hw: any,
  *   areaParams: any, geom: any, basesState: any, terrainState: any, area: any,
  *   safety?: any, covers?: typeof terrainCoversBox}} o `log`: o registo de voos e os do plano (useFlightLog)
  */
@@ -109,6 +166,7 @@ export function useFlownLoss({
     const { split, tileSel, ring, holes, gridCells } = geom
     connect({
       rows: log.rows,
+      marked: log.marked,
       loss: (change) =>
         flownLoss(
           {
@@ -117,6 +175,8 @@ export function useFlownLoss({
               drone: hw.drone,
               payloadTuning: hw.payloadTuning,
               custom: hw.custom,
+              missionBattery: hw.missionBattery,
+              equipment: hw.equipment,
               params: areaParams.rawParams,
               battery: { usefulMin: hw.batteryMin },
               ring,
@@ -132,13 +192,31 @@ export function useFlownLoss({
               // a volta à base conta na divisão por bateria, com zonas a contornar
               safety,
             },
-            optsFor: (next) => ({
-              zoneRadiusM: hw.zoneConfig.radiusM,
-              zoneMaxReliefM: hw.zoneConfig.maxReliefM,
-              vlosM: hw.vlosM,
-              zones: area.zones,
-              terrain: terrainFollow.enabled && covers(terrain, boxOf(next)) ? terrain.data : null,
-            }),
+            rowsOf: flightRowsOf,
+            optsFor: (ringThen, next) => {
+              const { zoneRadiusM, zoneMaxReliefM, vlosM } = flightLimits(next)
+              // as zonas de descolagem medem-se de novo só se o que as dá mudar
+              const measured =
+                next.bases === bases &&
+                zoneRadiusM === hw.zoneConfig.radiusM &&
+                zoneMaxReliefM === hw.zoneConfig.maxReliefM
+              return {
+                zoneRadiusM,
+                zoneMaxReliefM,
+                vlosM,
+                zones: measured
+                  ? area.zones
+                  : computeZones(next.bases, {
+                      elevationAt: terrain.data?.elevationAt ?? null,
+                      radiusM: zoneRadiusM,
+                      maxReliefM: zoneMaxReliefM,
+                    }),
+                terrain:
+                  next.terrainFollow.enabled && covers(terrain, boxOf(ringThen))
+                    ? terrain.data
+                    : null,
+              }
+            },
           },
           change,
         ),

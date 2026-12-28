@@ -130,10 +130,12 @@ export function useHardware({ t }) {
   const tuning = payloadTuning[drone.payloadId] ?? null
   const activePayload = useMemo(() => withAcquisition(payload, tuning), [payload, tuning])
   const acquisition = useMemo(() => lidarAcquisition(payload, tuning), [payload, tuning])
+  // `set`, aqui e em baixo: por onde o valor entra (os painéis passam o que pergunta antes
+  // de perder voos feitos, useGuardedSettings)
   const setAcquisition = useCallback(
-    (patch) => {
+    (patch, set = setPayloadTuning) => {
       const pid = drone.payloadId
-      setPayloadTuning((m) => {
+      set((m) => {
         const next = lidarAcquisition(PAYLOADS[pid], { ...m[pid], ...patch })
         if (!next) return m
         const { maxAglM: _cap, returnsAllowed: _allowed, ...kept } = next
@@ -145,8 +147,8 @@ export function useHardware({ t }) {
   const sensor = useMemo(() => resolveSensor(activePayload, custom), [activePayload, custom])
 
   const setEffectiveFov = useCallback(
-    (value) => {
-      setPayloadTuning((m) => {
+    (value, set = setPayloadTuning) => {
+      set((m) => {
         const pid = drone.payloadId
         const nominal = PAYLOADS[pid]?.fov
         // clamp to ]5, nominal]; at (or above) nominal the override is removed
@@ -170,15 +172,16 @@ export function useHardware({ t }) {
     overridden: batteryOverridden,
   } = resolveMissionBattery(equipment, drone.aircraftId, missionBattery)
   const setMissionBatteryId = useCallback(
-    (batteryId) => setMissionBattery({ aircraftId: drone.aircraftId, batteryId, usefulMin: null }),
+    (batteryId, set = setMissionBattery) =>
+      set({ aircraftId: drone.aircraftId, batteryId, usefulMin: null }),
     [drone.aircraftId],
   )
   // editar para o valor da bateria (ou um valor inválido) volta a segui-la
   const setUsefulMin = useCallback(
-    (value) => {
+    (value, set = setMissionBattery) => {
       const id = missionBatteryType.id
       const own = missionBatteryType.usefulMin
-      setMissionBattery({
+      set({
         aircraftId: drone.aircraftId,
         batteryId: id,
         usefulMin:

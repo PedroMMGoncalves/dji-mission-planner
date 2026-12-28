@@ -31,9 +31,12 @@ function MosaicOrientation({ split, setSplitParam, tileOrientation }) {
         testId="tile-orientation-auto"
         onChange={(on) => {
           // ao passar a manual parte-se da orientação que estava a ser usada
-          if (!on && Number.isFinite(tileOrientation))
-            setSplitParam('tileOrientation', Math.round(tileOrientation))
-          setSplitParam('tileOrientationAuto', on)
+          setSplitParam({
+            tileOrientationAuto: on,
+            ...(!on && Number.isFinite(tileOrientation)
+              ? { tileOrientation: Math.round(tileOrientation) }
+              : {}),
+          })
         }}
       />
       {!auto && (
@@ -109,8 +112,7 @@ export default function SplitDrawer({
                 step={50}
                 onChange={(v) => {
                   // escrito à mão, deixa de seguir o VLOS da aeronave
-                  setSplitParam('maxSideAuto', false)
-                  setSplitParam('maxSide', v)
+                  setSplitParam({ maxSideAuto: false, maxSide: v })
                 }}
               />
             </Field>

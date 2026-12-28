@@ -10,8 +10,18 @@ import { positioningError } from '../data/drones.js'
 import { areaLidarCoverage, groundGrid } from '../mission/lidarCoverage.js'
 import { coverageAdvice, densityProposalAsync } from '../mission/lidarProposal.js'
 import { lidarMinimumRange } from '../utils/geo.js'
+import { NO_GUARD } from './useFlownGuard.js'
 
-export function useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases }) {
+export function useLidarPlanning({
+  hw,
+  areaParams,
+  geom,
+  terrainState,
+  area,
+  bases,
+  // a pergunta antes de pôr voos feitos por voar (useFlownGuard)
+  guard = NO_GUARD,
+}) {
   const { sensor, drone, aircraft, activePayload, custom, payloadTuning, batteryMin, vlosM } = hw
   const { params, rawParams, setParams, spacing, speed, pointDensity: nominal } = areaParams
   const {
@@ -141,13 +151,16 @@ export function useLidarPlanning({ hw, areaParams, geom, terrainState, area, bas
     (patch) => {
       const before = Object.fromEntries(Object.keys(patch).map((k) => [k, rawParams[k]]))
       const change = () => setParams((p) => ({ ...p, ...patch }))
-      applySettings(null, () => {
-        setParams((p) => ({ ...p, ...before }))
-        return change // Ctrl+Y
-      })
-      change()
+      const go = () => {
+        applySettings(null, () => {
+          setParams((p) => ({ ...p, ...before }))
+          return change // Ctrl+Y
+        })
+        change()
+      }
+      guard.ask({ params: patch }, go, { what: 'lidar' })
     },
-    [applySettings, rawParams, setParams],
+    [guard, applySettings, rawParams, setParams],
   )
 
   // a densidade com o intervalo do mínimo sobre o relevo (sem ele, o nominal)

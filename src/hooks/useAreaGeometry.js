@@ -29,13 +29,8 @@ import { openProjectGeometry } from './areaGeometry/project.js'
 import { useAreaTransform, useSideAlign } from './areaGeometry/useAreaTransform.js'
 import { useRect } from './areaGeometry/useRect.js'
 import { useZones } from './areaGeometry/useZones.js'
+import { NO_GUARD } from './useFlownGuard.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
-
-/** Sem quem conte os voos feitos (useFlownGuard), nada se pergunta. */
-const NO_GUARD = {
-  ask: (/** @type {any} */ _change, /** @type {() => void} */ go) => go(),
-  endRun: () => {},
-}
 
 /** @type {number[][][]} */
 const NO_ZONES = []
@@ -331,6 +326,32 @@ export function useAreaGeometry({
     [pushHistory],
   )
 
+  /** Os campos da divisão tal como vêm, sem pergunta nem histórico (useGuardedSettings). */
+  const setSplitFields = setSplit
+
+  /**
+   * Parâmetros mudados com voos feitos a perderem-se: um passo do Ctrl+Z. `undo` repõe-nos
+   * e devolve o que os refaz; numa sequência (`run`), o passo é um só.
+   */
+  const pushSettings = useCallback(
+    (undo, run = null) => {
+      pushHistory(run)
+      const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+      const earlier = top.undoMission
+      top.undoMission = earlier
+        ? () => {
+            const redo = undo()
+            const redoEarlier = earlier()
+            return () => {
+              redoEarlier?.()
+              redo?.()
+            }
+          }
+        : undo
+    },
+    [pushHistory],
+  )
+
   const applySettings = useCallback(
     (patch, undoRest) =>
       applySettingsStep({
@@ -343,6 +364,12 @@ export function useAreaGeometry({
         setSettingsStep,
       }),
     [pushHistory, split],
+  )
+
+  /** Uma divisão escolhida de uma vez, com a pergunta antes: sempre um passo do Ctrl+Z. */
+  const chooseSplit = useCallback(
+    (patch) => guard.ask({ split: patch }, () => applySettings(patch, () => {}), { what: 'split' }),
+    [guard, applySettings],
   )
 
   const restorers = useMemo(
@@ -414,35 +441,35 @@ export function useAreaGeometry({
   const toggleTile = useCallback(
     (index) => {
       if (!mosaicKey) return
-      pushHistory()
-      const next = new Set(disabledTiles)
-      if (next.has(index)) next.delete(index)
-      else next.add(index)
-      setTileSel((s) => ({
-        key: mosaicKey,
-        cells: mosaicCellRefs,
-        ring,
-        disabled: next,
-        gap: null,
-        seen: null,
+      const disabled = new Set(disabledTiles)
+      if (disabled.has(index)) disabled.delete(index)
+      else disabled.add(index)
+      const next = { key: mosaicKey, cells: mosaicCellRefs, ring, disabled, gap: null, seen: null }
+      const go = () => {
+        pushHistory()
         // as outras continuam por confirmar
-        confirm: s.confirm && s.disabled.size > 0,
-      }))
+        setTileSel((s) => ({ ...next, confirm: s.confirm && s.disabled.size > 0 }))
+      }
+      guard.ask({ tileSel: next }, go, { what: 'cells' })
     },
-    [pushHistory, mosaicKey, mosaicCellRefs, ring, disabledTiles],
+    [guard, pushHistory, mosaicKey, mosaicCellRefs, ring, disabledTiles],
   )
 
   const restoreAllTiles = useCallback(() => {
-    pushHistory()
-    setTileSel({
+    const next = {
       key: mosaicKey || null,
       cells: mosaicCellRefs,
       ring,
       disabled: new Set(),
       gap: null,
       seen: null,
-    })
-  }, [pushHistory, mosaicKey, mosaicCellRefs, ring])
+    }
+    const go = () => {
+      pushHistory()
+      setTileSel(next)
+    }
+    guard.ask({ tileSel: next }, go, { what: 'cells' })
+  }, [guard, pushHistory, mosaicKey, mosaicCellRefs, ring])
 
   // Ctrl+Z desfaz a última edição (vértices, área ou células) e Ctrl+Y refá-la; durante um
   // desenho anula antes o último ponto do rascunho (o teclado do desenho)
@@ -855,6 +882,8 @@ export function useAreaGeometry({
     gridCells,
     split,
     setSplitParam,
+    setSplitFields,
+    pushSettings,
     disabledTiles,
     disabledGap,
     dismissDisabledGap,
@@ -884,6 +913,7 @@ export function useAreaGeometry({
     redoEdit,
     redoNext,
     applySettings,
+    chooseSplit,
     settingsStep,
     pushHistory,
     toggleTile,

@@ -272,7 +272,8 @@ export default function MapView({
   const baseTitle = t('bases.markerTitle', { label: '{label}' })
   useEffect(
     () => drawBases({ layersRef, bases, selectedBaseId, baseTitle, stateRef }),
-    [bases, selectedBaseId, baseTitle],
+    // `refusedEdits`: cancelada a mudança, a base largada volta ao sítio
+    [bases, selectedBaseId, baseTitle, refusedEdits],
   )
 
   // Bacias de visão: a camada segue o estado (painel ou controlo de camadas)

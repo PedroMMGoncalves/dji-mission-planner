@@ -31,7 +31,10 @@ function ZoneDrawing({ t, zones, draftCount, onUndoVertex }) {
           onKeyDown={(e) => {
             // Enter no campo, com o centro marcado, cria o círculo com esse raio
             const el = /** @type {HTMLInputElement} */ (e.target)
-            if (e.key === 'Enter' && draftCount > 0) finishCircle(Number(el.value))
+            if (e.key !== 'Enter' || draftCount === 0) return
+            // não chega à pergunta que isto pode abrir (AskDialog)
+            e.preventDefault()
+            finishCircle(Number(el.value))
           }}
         >
           <Field label={t('cp.zones.radius')} unit="m">

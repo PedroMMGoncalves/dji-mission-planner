@@ -830,6 +830,18 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa
   a área e a marca; «Continuar» muda a área e o voo volta a estar por voar.
+- ☐ Com voos feitos, mudar a **altitude** (Enter): Cancelar; outra vez,
+  Continuar; Ctrl+Z. Arrastar o cursor do **ângulo** e largar; carregar três
+  vezes na seta. Mudar o **sensor**, a **divisão**, uma **base** (arrastar) e
+  o **nome da missão**; na Configuração, o tempo útil de uma bateria. Aplicar
+  um **modelo**.
+  **Esperado:** uma pergunta por gesto, com o que se muda e quantos voos se
+  perdem, nunca a meio da escrita; cancelada, o campo, o cursor, a lista ou a
+  base voltam ao que eram e o foco volta ao campo; o Ctrl+Z repõe o valor e as
+  marcas.
+- ☐ Com voos feitos, mudar uma coisa que não muda as linhas (a inclinação da
+  câmara, ou o tempo útil em «Quadrícula»).
+  **Esperado:** muda logo, sem pergunta.
 - ☐ Um círculo «Não sobrevoar» entre a base e o bloco, seguir terreno ligado;
   exportar e abrir o KMZ no Pilot 2.
   **Esperado:** a ida e a volta contornam a zona, a tracejado no mapa; o

@@ -7,6 +7,7 @@ import { errorText } from '../../utils/appError.js'
 import { SelectChevron, selectInput } from '../Cards.jsx'
 import LidarDensity from '../LidarDensity.jsx'
 import NumberInput from '../NumberInput.jsx'
+import { RangeInput } from '../RangeInput.jsx'
 import { SideAlignField } from '../SideAlign.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from '../ui/Field.jsx'
@@ -160,8 +161,10 @@ export default function FlightCard({
                 params.manualSpacing === magProposal.spacingM
               }
               onClick={() => {
-                setParam('altitude', magProposal.altitudeM)
-                setParam('manualSpacing', magProposal.spacingM)
+                setParam({
+                  altitude: magProposal.altitudeM,
+                  manualSpacing: magProposal.spacingM,
+                })
               }}
             >
               {t('cp.mag.applyDesign')}
@@ -359,14 +362,12 @@ export default function FlightCard({
             </span>
           </div>
         </Help>
-        <input
-          type="range"
-          aria-label={t('cards.lineAzimuth')}
+        <RangeInput
+          label={t('cards.lineAzimuth')}
           min={0}
           max={360}
-          step={1}
           value={params.angle}
-          onChange={(e) => setParam('angle', Number(e.target.value))}
+          onChange={(v, keys) => setParam('angle', v, keys ? { run: 'params:angle' } : {})}
           className="w-full accent-sky-400"
         />
         <Segmented

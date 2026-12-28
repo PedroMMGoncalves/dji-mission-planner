@@ -150,7 +150,7 @@ export default function SplitBatteries({
                         disabled={!on && !u}
                         aria-label={t(on ? 'bat.inUseAria' : 'bat.chooseAria', { name })}
                         onClick={() => {
-                          if (!on) geom.applySettings({ mode: r.mode }, () => {})
+                          if (!on) geom.chooseSplit({ mode: r.mode })
                         }}
                         className={`${buttonClass('secondary', 'field')} px-2.5! ${
                           on ? 'border-sky-400/40! bg-sky-400/15 text-sky-300' : ''

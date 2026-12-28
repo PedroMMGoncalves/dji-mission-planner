@@ -10,6 +10,7 @@ import { addBase } from '../mission/bases.js'
 import { draftShapeOf } from '../mission/drawMeasure.js'
 import { useAltKey } from './useAltKey.js'
 import { catchOf, useDraftEntry } from './useDraftEntry.js'
+import { NO_GUARD } from './useFlownGuard.js'
 import { useRuler } from './useRuler.js'
 
 export function useMapInteractions({
@@ -26,8 +27,11 @@ export function useMapInteractions({
   setDraftVertices,
   missionMode,
   setMissionMode,
-  setParams,
+  areaParams,
+  // a pergunta antes de pôr voos feitos por voar (useFlownGuard)
+  guard = NO_GUARD,
 }) {
+  const { rawParams, setParams } = areaParams
   const { bases, setBases, setSelectedBaseId } = basesState
   const { handleFinishCorridor } = corridor
   const { setOrbitConfig, setOrbitParam } = orbit
@@ -74,12 +78,15 @@ export function useMapInteractions({
         // "Marcar base" acrescenta uma base (A, B, C...) e selecciona-a; a
         // descolagem marcada pelo guia (Face e Órbita, #167) é logo a escolhida
         const res = addBase(bases, lonlat)
-        if (res.base) pushHistory()
-        setBases(res.bases)
-        if (res.base) setSelectedBaseId(res.base.id)
-        if (res.base && mode === 'takeoff')
-          (missionMode === 'face' ? setFaceParam : setOrbitParam)('takeoffBaseId', res.base.id)
-        setMode('idle')
+        const go = () => {
+          if (res.base) pushHistory()
+          setBases(res.bases)
+          if (res.base) setSelectedBaseId(res.base.id)
+          if (res.base && mode === 'takeoff')
+            (missionMode === 'face' ? setFaceParam : setOrbitParam)('takeoffBaseId', res.base.id)
+          setMode('idle')
+        }
+        guard.ask({ bases: res.bases }, go, { what: 'baseAdd' })
       } else if (mode === 'face' || mode === 'corridor') {
         setDraftVertices((d) => [...d, lonlat])
       } else if (mode === 'orbit') {
@@ -90,17 +97,20 @@ export function useMapInteractions({
       } else if (mode === 'magcal') {
         // o centro do voo de calibração do magnetómetro (um passo do Ctrl+Z,
         // que sem ele desfazia a área, #145)
-        pushHistory()
-        setParams((p) => ({
-          ...p,
+        const params = {
           magCalibration: true,
           magCalPlaced: true,
           magCalLon: lonlat[0],
           magCalLat: lonlat[1],
           // o primeiro ponto de uma área começa pela base; mudá-lo guarda a escolha
-          magCalFromPoint: Boolean(p.magCalPlaced && p.magCalFromPoint),
-        }))
-        setMode('idle')
+          magCalFromPoint: Boolean(rawParams.magCalPlaced && rawParams.magCalFromPoint),
+        }
+        const go = () => {
+          pushHistory()
+          setParams((p) => ({ ...p, ...params }))
+          setMode('idle')
+        }
+        guard.ask({ params }, go, { what: 'calibration' })
       }
     },
     [
@@ -121,6 +131,9 @@ export function useMapInteractions({
       setMode,
       setDraftVertices,
       setParams,
+      rawParams.magCalPlaced,
+      rawParams.magCalFromPoint,
+      guard,
     ],
   )
 

@@ -206,6 +206,13 @@ const FAMILIES = {
   'guide.*.skip': [],
   'guide.obj.*': ['map', 'derivatives', 'modelling'],
   'guide.side.*': ['left', 'right'],
+  // o que se muda, na pergunta dos voos feitos (useGuardedSettings e os que perguntam por si)
+  'flownMarks.what.*': [
+    ...['altitude', 'speed', 'angle', 'spacing', 'overlap', 'margin', 'crosshatch', 'control'],
+    ...['calibration', 'zoneMargin', 'params', 'split', 'cells', 'drone', 'battery', 'equipment'],
+    ...['terrain', 'safety', 'name', 'template', 'lidar', 'mode', 'baseMove', 'baseAdd'],
+    ...['baseRemove', 'baseRadius', 'basesPropose', 'assign'],
+  ],
 }
 const keysOf = (family) => FAMILIES[family].map((v) => family.split('*').join(v))
 

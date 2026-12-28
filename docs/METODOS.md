@@ -3004,9 +3004,34 @@ desenhar outra vez (também o rectângulo), importar, limpar, alinhar com um lad
 do painel (`planMissionFromProject`, com o mesmo relevo, bases e divisão), e compara o registo com
 ele pelas regras de cima. Os voos feitos que deixam de o estar são os que a pergunta conta; nenhum,
 e a mudança faz-se logo. Cancelada, nem a área nem o histórico mudam. Um arrasto pergunta ao
-largar; setas seguidas, uma vez, até se mexer noutra coisa ou se marcar outro voo. Não pergunta: um
-parâmetro do voo (altura, espaçamento, divisão), uma base arrastada, uma célula desligada, nem o
-Ctrl+Z — os registos ficam, e repor o que estava volta a dá-los por feitos.
+largar; setas seguidas, uma vez, até se mexer noutra coisa ou se marcar outro voo.
+
+Tudo o mais que muda os voos do plano pergunta da mesma maneira, com a mesma conta, e a frase diz o
+que se muda («Mudar a altitude põe 12 dos 30 voos feitos por voar»):
+
+- os parâmetros do voo, a proposta do LiDAR e a do magnetómetro; a aeronave e o sensor;
+  a bateria e o tempo útil; a divisão; o seguimento de terreno; as acções de segurança (a
+  volta à base conta no tempo de cada voo, com zonas a contornar);
+- na Configuração, só o que chega ao plano (`flightLimits`): as baterias, a zona da base, o alcance
+  visual. Um nome ou o número de conjuntos não se conta;
+- as bases (marcar, arrastar, retirar, o raio, «Propor bases», passar um voo para outra), uma
+  célula ligada ou desligada e o ponto do voo de calibração;
+- um modelo de missão e a passagem entre Área e Geofísica, que mudam vários campos e perguntam uma
+  vez, com o total;
+- o nome da missão: o registo de voos guarda-se por nome, e com outro nome conta outro registo.
+
+Os painéis recebem os setters de `useGuardedSettings` (`src/hooks/useGuardedSettings.js`), o único
+sítio por onde os parâmetros passam pela pergunta; as bases e as células perguntam onde se mudam.
+Com voos feitos, um campo ou um cursor não conta nem aplica nada a meio: espera pelo Enter, por se
+sair dele ou por se largar (`src/components/ui/editGesture.js`), e a pergunta é uma só. Cancelada, o
+campo volta ao valor que tinha e ao foco. O que se confirma num parâmetro fica num passo do Ctrl+Z,
+para as marcas poderem voltar; uma mudança que não perde voos não entra no histórico.
+
+Não perguntam o Ctrl+Z e o Ctrl+Y (são a maneira de voltar atrás, e a outra tecla repõe), abrir um
+projecto, «Repor tudo» (tem a sua pergunta), nem o relevo carregado. O corredor, a face, a órbita, o
+circular e a inspecção não têm voos marcados; o que partilham com a área (a aeronave, a bateria, as
+bases, a segurança) pergunta também nos painéis deles. Os registos ficam sempre, e repor o que
+estava volta a dá-los por feitos.
 
 ## 14. Preflight
 

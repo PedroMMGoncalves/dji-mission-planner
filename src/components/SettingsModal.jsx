@@ -42,7 +42,15 @@ import {
 import { Icon } from './MapOverlay.jsx'
 import { buttonClass } from './ui/Button.jsx'
 import { fieldBox, fieldInput } from './ui/Field.jsx'
-import { BACKDROP, CloseIconButton, WINDOW, WindowHeader, useDialogFocus } from './ui/Window.jsx'
+import { useHeldEdit } from './ui/editGesture.js'
+import {
+  BACKDROP,
+  CloseIconButton,
+  WINDOW,
+  WindowHeader,
+  isTopWindow,
+  useDialogFocus,
+} from './ui/Window.jsx'
 
 export const EQUIPMENT_FILE_NAME = 'equipamento-dji-mission-planner.json'
 
@@ -108,7 +116,8 @@ function tabKeys(ids, current, pick, el) {
  * Campo numérico com rascunho enquanto tem o foco: o valor só é gravado
  * quando é válido (dentro de `limits`), e ao sair do campo volta ao valor
  * gravado. Assim escrever "1000" não passa por "1" recortado a 50.
- * `allowEmpty`: vazio grava null (ex.: conjuntos desconhecidos).
+ * `allowEmpty`: vazio grava null (ex.: conjuntos desconhecidos). Com voos feitos que
+ * o valor possa mudar, só se grava ao sair do campo ou com Enter (ui/editGesture.js).
  */
 function NumField({
   id,
@@ -121,6 +130,7 @@ function NumField({
   ...rest
 }) {
   const [draft, setDraft] = useState(null)
+  const held = useHeldEdit()
   const shown = draft ?? (value == null ? '' : String(value))
   return (
     <input
@@ -133,17 +143,27 @@ function NumField({
       max={limits.max}
       step={step}
       onFocus={() => setDraft(shown)}
-      onBlur={() => setDraft(null)}
+      onBlur={(e) => {
+        setDraft(null)
+        held.end(e.currentTarget)
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return
+        // não chega à pergunta que isto pode abrir (AskDialog)
+        e.preventDefault()
+        held.end(e.currentTarget)
+      }}
       onChange={(e) => {
         const text = e.target.value
         setDraft(text)
+        held.drop()
         if (text.trim() === '') {
-          if (allowEmpty) onCommit(null)
+          if (allowEmpty) held.during(() => onCommit(null))
           return
         }
         const n = Number(text)
         if (!Number.isFinite(n) || n < limits.min || n > limits.max) return
-        onCommit(integer ? Math.round(n) : n)
+        held.during(() => onCommit(integer ? Math.round(n) : n))
       }}
       {...rest}
     />
@@ -327,7 +347,8 @@ function KeyLine({ symbol, children }) {
 
 /**
  * @param {{equipment: import('../mission/equipment.js').Equipment,
- *   setEquipment: (fn: any) => void, initialAircraftId: string, onClose: () => void}} props
+ *   setEquipment: (fn: any, then?: () => void) => void, initialAircraftId: string,
+ *   onClose: () => void}} props `then`: o que se segue, se a mudança se fizer
  */
 export default function SettingsModal({ equipment, setEquipment, initialAircraftId, onClose }) {
   const t = useT()
@@ -358,8 +379,12 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
   // Esc fecha (na captura, antes das gavetas e da base seleccionada)
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // uma pergunta por cima fica com o Esc
+      if (e.key !== 'Escape' || e.defaultPrevented || !isTopWindow(boxRef.current)) return
       e.preventDefault()
+      // o que se escreveu e está à espera do fim conta como ao sair do campo
+      const field = document.activeElement
+      if (field instanceof HTMLInputElement) field.blur()
       closeRef.current()
     }
     window.addEventListener('keydown', onKey, true)
@@ -383,9 +408,10 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
     if (!file) return
     try {
       const eq = equipmentFromJson(await file.text())
-      setEquipment(eq)
-      setConfirmRestore(false)
-      setStatus({ kind: 'ok', text: t('set.imported'), where: 'file' })
+      setEquipment(eq, () => {
+        setConfirmRestore(false)
+        setStatus({ kind: 'ok', text: t('set.imported'), where: 'file' })
+      })
     } catch (err) {
       setStatus({ kind: 'error', text: errorText(errorInfo(err), t), where: 'file' })
     }
@@ -1049,9 +1075,10 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
                         <button
                           type="button"
                           onClick={() => {
-                            setEquipment(defaultEquipment())
-                            setConfirmRestore(false)
-                            setStatus({ kind: 'ok', text: t('set.restored'), where: 'restore' })
+                            setEquipment(defaultEquipment(), () => {
+                              setConfirmRestore(false)
+                              setStatus({ kind: 'ok', text: t('set.restored'), where: 'restore' })
+                            })
                           }}
                           className={`${buttonClass('dangerSolid', 'field')} px-4`}
                         >

@@ -76,7 +76,7 @@ Aeronaves no catálogo: Mavic 3 Enterprise, Matrice 4T, Matrice 300 RTK (Zenmuse
 - **Medidas certas**: durante o desenho escrevem-se a distância e o azimute de cada lado, ou as coordenadas do vértice, em PT-TM06 ou WGS84. O <kbd>Shift</kbd> dá ângulos de 45°. O perímetro, a área e a distância às bases ficam à vista.
 - **Prender o cursor** aos vértices e lados que já existem, e às **camadas de referência**: ficheiros (um cadastro, caminhos, linhas anteriores) só para ver e prender o cursor, que nunca entram no projecto nem nas exportações.
 - **Corrigir** um vértice ao arrastá-lo, com as setas ou a escrever as coordenadas; **mover ou rodar** a área inteira com as zonas de dentro; **alinhar** as linhas de voo com um dos lados.
-- **Desfazer e refazer** as edições da área, das zonas, das células e das bases. Uma alteração que fizesse voltar a «por voar» voos já feitos pergunta primeiro.
+- **Desfazer e refazer** as edições da área, das zonas, das células e das bases. Uma alteração que fizesse voltar a «por voar» voos já feitos pergunta primeiro, também num parâmetro de voo, na divisão ou num modelo; se se confirmar, o Ctrl+Z repõe-na.
 - Uma **régua** dá a distância e o azimute entre dois pontos.
 
 ### 2. Zonas de exclusão

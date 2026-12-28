@@ -292,8 +292,10 @@ export default function SplitCard({
             checked={split.blockLengthAuto !== false}
             onChange={(on) => {
               // ao passar a mão, o campo começa no comprimento de agora
-              if (!on && blockLengthM > 0) setSplitParam('blockLengthM', blockLengthM)
-              setSplitParam('blockLengthAuto', on)
+              setSplitParam({
+                blockLengthAuto: on,
+                ...(!on && blockLengthM > 0 ? { blockLengthM } : {}),
+              })
             }}
           />
           {split.blockLengthAuto === false && (

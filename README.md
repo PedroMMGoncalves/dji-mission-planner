@@ -76,7 +76,7 @@ Aircraft in the catalogue: Mavic 3 Enterprise, Matrice 4T, Matrice 300 RTK (Zenm
 - **Exact measures**: while drawing, type the distance and the azimuth of each side, or the coordinates of the vertex in PT-TM06 or WGS84. <kbd>Shift</kbd> gives 45° angles. The perimeter, the area and the distance to the bases stay in view.
 - **Snapping** to existing vertices and sides, and to **reference layers**: files (a cadastre, tracks, earlier lines) shown only to look at and to snap to, which never enter the project or the exports.
 - **Edit** a vertex by dragging it, with the arrow keys or by typing its coordinates; **move or rotate** the whole area with the zones inside it; **align** the flight lines with one of its sides.
-- **Undo and redo** the edits of the area, the zones, the cells and the bases. A change that would put flights already done back to be flown asks first.
+- **Undo and redo** the edits of the area, the zones, the cells and the bases. A change that would put flights already done back to be flown asks first, also in a flight parameter, the split or a template; once confirmed, Ctrl+Z reverts it.
 - A **ruler** gives the distance and azimuth between two points.
 
 ### 2. Exclusion zones

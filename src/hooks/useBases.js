@@ -17,6 +17,7 @@ import { summarizeBases } from '../mission/baseLayout.js'
 import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import { useBaseProposal } from './useBaseProposal.js'
+import { NO_GUARD } from './useFlownGuard.js'
 
 export function useBasesState() {
   // Bases de descolagem (A, B, ...): pontos do operador, cada um com a sua
@@ -85,6 +86,8 @@ export function useBaseActions({
   obstacleM,
   altitudeM,
   overlayOpen,
+  // a pergunta antes de pôr voos feitos por voar (useFlownGuard)
+  guard = NO_GUARD,
 }) {
   const { equipment, vlosM } = hw
   const {
@@ -96,7 +99,8 @@ export function useBaseActions({
     setSelectedBaseId,
     setBaseProposal,
   } = basesState
-  const { ring, validation, disabledTiles, toggleTile, pushHistory } = geom
+  const { ring, validation, disabledTiles, toggleTile, pushHistory, zones: areaZones } = geom
+  const putBack = areaZones?.putBack
   const { terrain, terrainCovers, demSurface } = terrainState
   const {
     layoutKey,
@@ -125,19 +129,18 @@ export function useBaseActions({
   }, [blockBaseState, layoutKey, ring, validation.valid, manualLost, setBlockBaseState])
 
   // atribuições manuais novas, na disposição de blocos de agora
+  const manualState = useCallback(
+    (map) => ({ key: layoutKey, map, cells: layoutCells, ring, lost: manualLost, seen: null }),
+    [layoutKey, layoutCells, ring, manualLost],
+  )
   const setManualBlockBase = useCallback(
     (map) =>
       setBlockBaseState((st) => ({
-        key: layoutKey,
-        map,
-        cells: layoutCells,
-        ring,
-        lost: manualLost,
-        seen: null,
+        ...manualState(map),
         // as outras continuam por confirmar
         confirm: st.confirm && Object.keys(st.map).length > 0,
       })),
-    [layoutKey, layoutCells, ring, manualLost, setBlockBaseState],
+    [manualState, setBlockBaseState],
   )
   // o aviso das que não passaram, dispensado nesta disposição
   const dismissManualLost = useCallback(
@@ -160,11 +163,14 @@ export function useBaseActions({
   // arrastar uma base: só o operador a move (um passo do Ctrl+Z por arrasto)
   const handleBaseDrag = useCallback(
     (id, lonlat) => {
-      pushHistory()
-      setBases((bs) => moveBase(bs, id, lonlat))
-      setSelectedBaseId(id)
+      const go = () => {
+        pushHistory()
+        setBases((bs) => moveBase(bs, id, lonlat))
+        setSelectedBaseId(id)
+      }
+      guard.ask({ bases: moveBase(bases, id, lonlat) }, go, { what: 'baseMove', cancel: putBack })
     },
-    [pushHistory, setBases, setSelectedBaseId],
+    [guard, putBack, bases, pushHistory, setBases, setSelectedBaseId],
   )
 
   const startBase = useCallback(() => {
@@ -175,16 +181,21 @@ export function useBaseActions({
   // (as atribuições guardadas, que podem ser de outra disposição de blocos)
   const removeBaseById = useCallback(
     (id) => {
-      pushHistory()
       const res = removeBaseFrom(bases, blockBaseState.map, id)
-      setBases(res.bases)
-      setBlockBaseState((st) => ({ ...st, map: res.blockBase }))
-      setSelectedBaseId((sel) => (sel === id ? null : sel))
-      setMode((m) => (m === 'base' ? 'idle' : m))
+      const go = () => {
+        pushHistory()
+        setBases(res.bases)
+        setBlockBaseState((st) => ({ ...st, map: res.blockBase }))
+        setSelectedBaseId((sel) => (sel === id ? null : sel))
+        setMode((m) => (m === 'base' ? 'idle' : m))
+      }
+      const next = { ...blockBaseState, map: res.blockBase }
+      guard.ask({ bases: res.bases, blockBaseState: next }, go, { what: 'baseRemove' })
     },
     [
+      guard,
       bases,
-      blockBaseState.map,
+      blockBaseState,
       pushHistory,
       setBases,
       setBlockBaseState,
@@ -210,10 +221,14 @@ export function useBaseActions({
   // do Ctrl+Z (`edit` muda a cada vez que o campo ganha o foco)
   const setBaseRadiusById = useCallback(
     (id, r, edit = null) => {
-      pushHistory(edit ? `radius:${id}:${edit}` : null)
-      setBases((bs) => setBaseRadius(bs, id, r))
+      const run = edit ? `radius:${id}:${edit}` : null
+      const go = () => {
+        pushHistory(run)
+        setBases((bs) => setBaseRadius(bs, id, r))
+      }
+      guard.ask({ bases: setBaseRadius(bases, id, r) }, go, { run, what: 'baseRadius' })
     },
-    [pushHistory, setBases],
+    [guard, bases, pushHistory, setBases],
   )
 
   // "Propor bases": bases novas para os blocos que nenhuma base vê
@@ -261,18 +276,28 @@ export function useBaseActions({
         antennaHeightM: equipment.antennaHeightM,
       },
       (res) => {
-        if (res.added > 0 || res.reassigned > 0) {
+        const done = () =>
+          setBaseProposal({
+            added: res.added,
+            outOfVlos: res.outOfVlos,
+            poorSites: res.poorSites,
+            overLimit: res.overLimit,
+            reassigned: res.reassigned ?? 0,
+            stillWarned: res.stillWarned ?? 0,
+          })
+        if (!(res.added > 0 || res.reassigned > 0)) {
+          done()
+          return
+        }
+        const go = () => {
           pushHistory()
           setBases(res.bases)
           setManualBlockBase(res.blockBase)
+          done()
         }
-        setBaseProposal({
-          added: res.added,
-          outOfVlos: res.outOfVlos,
-          poorSites: res.poorSites,
-          overLimit: res.overLimit,
-          reassigned: res.reassigned ?? 0,
-          stillWarned: res.stillWarned ?? 0,
+        guard.ask({ bases: res.bases, blockBaseState: manualState(res.blockBase) }, go, {
+          what: 'basesPropose',
+          cancel: () => setBaseProposal({ cancelled: true }),
         })
       },
     )
@@ -283,7 +308,9 @@ export function useBaseActions({
     blockBaseEffective,
     vlosM,
     equipment,
+    guard,
     pushHistory,
+    manualState,
     setManualBlockBase,
     terrain,
     terrainCovers,
@@ -318,10 +345,23 @@ export function useBaseActions({
       if (!baseLayout?.byBlock[blockId] || baseLayout.byBlock[blockId].calibrationOnly) return
       const target = blockClickTarget(selectedBaseId, baseLayout.byBlock[blockId].baseId)
       if (!target) return
-      pushHistory()
-      setManualBlockBase(assignBlockBase(blockBaseEffective, blockId, bases, { baseId: target }))
+      const map = assignBlockBase(blockBaseEffective, blockId, bases, { baseId: target })
+      const go = () => {
+        pushHistory()
+        setManualBlockBase(map)
+      }
+      guard.ask({ blockBaseState: manualState(map) }, go, { what: 'assign' })
     },
-    [bases, baseLayout, selectedBaseId, blockBaseEffective, pushHistory, setManualBlockBase],
+    [
+      guard,
+      bases,
+      baseLayout,
+      selectedBaseId,
+      blockBaseEffective,
+      pushHistory,
+      manualState,
+      setManualBlockBase,
+    ],
   )
 
   // clique numa célula do mosaico: passar o bloco para a base seleccionada,

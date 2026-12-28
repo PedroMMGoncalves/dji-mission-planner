@@ -158,7 +158,7 @@ export default {
   },
   'reset.undo': { pt: 'Desfazer', en: 'Undo' },
   'reset.close': { pt: 'Fechar', en: 'Close' },
-  /* ---- Voos feitos que uma mudança da área põe por voar (#279) ---- */
+  /* ---- Voos feitos que uma mudança põe por voar (#279) ---- */
   'flownMarks.ask': { pt: 'Perder voos marcados feitos?', en: 'Lose flights marked as done?' },
   'flownMarks.done': {
     pt: 'Há {n} voos marcados como feitos;',
@@ -175,6 +175,104 @@ export default {
   'flownMarks.losesOne': {
     pt: 'esta alteração põe 1 por voar.',
     en: 'this change puts 1 back to be flown.',
+  },
+  /* com o que se muda à frente: um parâmetro, a divisão, uma base… */
+  'flownMarks.named': {
+    pt: '{what} põe {m} dos {n} voos feitos por voar.',
+    en: '{what} puts {m} of the {n} flights marked as done back to be flown.',
+  },
+  'flownMarks.namedOne': {
+    pt: '{what} põe o voo feito por voar.',
+    en: '{what} puts the flight marked as done back to be flown.',
+  },
+  'flownMarks.what.altitude': { pt: 'Mudar a altitude', en: 'Changing the altitude' },
+  'flownMarks.what.speed': { pt: 'Mudar a velocidade', en: 'Changing the speed' },
+  'flownMarks.what.angle': {
+    pt: 'Mudar a direcção das linhas',
+    en: 'Changing the line direction',
+  },
+  'flownMarks.what.spacing': {
+    pt: 'Mudar o espaçamento das linhas',
+    en: 'Changing the line spacing',
+  },
+  'flownMarks.what.overlap': { pt: 'Mudar a sobreposição', en: 'Changing the overlap' },
+  'flownMarks.what.margin': {
+    pt: 'Mudar a margem ou o prolongamento das linhas',
+    en: 'Changing the margin or the line extension',
+  },
+  'flownMarks.what.crosshatch': {
+    pt: 'Mudar a dupla grelha',
+    en: 'Changing the double grid',
+  },
+  'flownMarks.what.control': {
+    pt: 'Mudar as linhas de controlo',
+    en: 'Changing the control lines',
+  },
+  'flownMarks.what.calibration': {
+    pt: 'Mudar o voo de calibração',
+    en: 'Changing the calibration flight',
+  },
+  'flownMarks.what.zoneMargin': {
+    pt: 'Mudar a margem às zonas',
+    en: 'Changing the margin to the zones',
+  },
+  'flownMarks.what.params': {
+    pt: 'Mudar os parâmetros do voo',
+    en: 'Changing the flight parameters',
+  },
+  'flownMarks.what.split': {
+    pt: 'Mudar a divisão em voos',
+    en: 'Changing the split into flights',
+  },
+  'flownMarks.what.cells': {
+    pt: 'Mudar as células a voar',
+    en: 'Changing the cells to fly',
+  },
+  'flownMarks.what.drone': {
+    pt: 'Mudar a aeronave ou o sensor',
+    en: 'Changing the aircraft or the sensor',
+  },
+  'flownMarks.what.battery': {
+    pt: 'Mudar a bateria ou o tempo útil',
+    en: 'Changing the battery or its usable time',
+  },
+  'flownMarks.what.equipment': {
+    pt: 'Mudar a Configuração',
+    en: 'Changing the Settings',
+  },
+  'flownMarks.what.terrain': {
+    pt: 'Mudar o seguimento de terreno',
+    en: 'Changing the terrain following',
+  },
+  'flownMarks.what.safety': {
+    pt: 'Mudar as acções de segurança',
+    en: 'Changing the safety actions',
+  },
+  'flownMarks.what.name': {
+    pt: 'Mudar o nome da missão, que passa a outro registo de voos,',
+    en: 'Changing the mission name, which moves to another flight log,',
+  },
+  'flownMarks.what.template': { pt: 'Aplicar o modelo', en: 'Applying the template' },
+  'flownMarks.what.lidar': { pt: 'Aplicar a proposta', en: 'Applying the proposal' },
+  'flownMarks.what.mode': { pt: 'Mudar de modo', en: 'Changing the mode' },
+  'flownMarks.what.baseMove': { pt: 'Mover a base', en: 'Moving the base' },
+  'flownMarks.what.baseAdd': { pt: 'Marcar outra base', en: 'Setting another base' },
+  'flownMarks.what.baseRemove': { pt: 'Retirar a base', en: 'Removing the base' },
+  'flownMarks.what.baseRadius': {
+    pt: 'Mudar o raio da zona da base',
+    en: 'Changing the radius of the base zone',
+  },
+  'flownMarks.what.basesPropose': {
+    pt: 'Ficar com as bases propostas',
+    en: 'Taking the proposed bases',
+  },
+  'flownMarks.what.assign': {
+    pt: 'Passar o voo para outra base',
+    en: 'Moving the flight to another base',
+  },
+  'flownMarks.hintSettings': {
+    pt: 'O registo de voos fica guardado: se voltar ao que estava, à mão ou com Ctrl+Z, esses voos voltam a contar como feitos.',
+    en: 'The flight log is kept: if you go back to what it was, by hand or with Ctrl+Z, those flights count as done again.',
   },
   'flownMarks.continue': { pt: 'Continuar?', en: 'Continue?' },
   'flownMarks.hint': {
