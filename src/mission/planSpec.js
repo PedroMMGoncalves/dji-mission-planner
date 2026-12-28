@@ -40,7 +40,7 @@ function photoTrigger(params, trigger, pace, speed) {
 /**
  * @param {object} o
  * @param {any} o.sensor resolveSensor
- * @param {any} [o.payload] o do catálogo (a cadência do registador)
+ * @param {any} [o.payload] o do catálogo (a cadência do registador, o FOV do LiDAR)
  * @param {any} [o.acquisition] lidarAcquisition, com a L3
  * @param {Record<string, any>} o.params os parâmetros que se voam (effectiveParams)
  * @param {number} o.speed velocidade efectiva (m/s)
@@ -116,6 +116,11 @@ export function planSpec({
       ...common,
       sidePct: overlap(common.spacingM, footprint?.across) ?? params.sideOverlap ?? null,
       gimbalDeg,
+      // só quando não é o do sensor: o KMZ não o leva, e sem ele a faixa não se percebe
+      fov:
+        fin(payload?.fov) && sensor.fov < payload.fov
+          ? { workDeg: sensor.fov, fullDeg: payload.fov }
+          : null,
       acquisition:
         acquisition && sensor.pointCloud
           ? {

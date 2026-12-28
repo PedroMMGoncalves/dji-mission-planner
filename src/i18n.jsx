@@ -498,8 +498,8 @@ const BASE_DICT = {
   },
   'stats.density': { pt: 'Densidade LiDAR', en: 'LiDAR density' },
   'stats.densityHint': {
-    pt: 'Média na área, PRR ÷ (velocidade × espaçamento), com as grelhas todas somadas e o PRR (taxa de repetição de impulsos) de retorno único — conservador; com retornos múltiplos aumenta. Não muda com a altura.',
-    en: 'Area mean, PRR ÷ (speed × line spacing), with every grid added up and the single-return PRR (pulse repetition rate) — conservative; multiple returns raise it. It does not change with height.',
+    pt: 'Média na área, PRR ÷ (velocidade × espaçamento), com as grelhas todas somadas e o PRR (taxa de repetição de impulsos) de retorno único — conservador; com retornos múltiplos aumenta. Com um FOV de trabalho mais estreito, só contam os impulsos que caem dentro dele. Não muda com a altura.',
+    en: 'Area mean, PRR ÷ (speed × line spacing), with every grid added up and the single-return PRR (pulse repetition rate) — conservative; multiple returns raise it. With a narrower working FOV, only the pulses inside it count. It does not change with height.',
   },
   'stats.densityMin': { pt: 'Densidade mínima', en: 'Minimum density' },
   'stats.densityMinHint': {

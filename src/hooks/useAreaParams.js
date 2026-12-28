@@ -19,7 +19,13 @@ import {
   speedWithin,
 } from '../mission/areaPipeline/options.js'
 import { effectiveParams } from '../mission/effectiveParams.js'
-import { computeFootprint, computeGSD, lidarPasses, lidarPointDensity } from '../utils/geo.js'
+import {
+  computeFootprint,
+  computeGSD,
+  lidarPasses,
+  lidarPointDensity,
+  workingPrr,
+} from '../utils/geo.js'
 import { useSame } from './useSame.js'
 import { GSD_MIN_PITCH_DEG } from '../mission/limits/preflight.js'
 
@@ -189,7 +195,7 @@ export function useAreaParams({
     () =>
       sensor.type === 'lidar' && payload.maxPrr
         ? lidarPointDensity({
-            prr: payload.maxPrr,
+            prr: workingPrr(payload),
             speed: speed,
             swathM: footprint.across,
             spacingM: spacing,

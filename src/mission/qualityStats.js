@@ -7,7 +7,13 @@
  * fotos ao longo do círculo; a face e a órbita têm o GSD no próprio plano
  * (stats.gsdCm) e nenhuma das outras. Lógica pura.
  */
-import { computeFootprint, computeGSD, lidarPointDensity, lineSpacing } from '../utils/geo.js'
+import {
+  computeFootprint,
+  computeGSD,
+  lidarPointDensity,
+  lineSpacing,
+  workingPrr,
+} from '../utils/geo.js'
 
 /**
  * @typedef {object} QualityStats
@@ -122,7 +128,7 @@ export function qualityStatsFor(
       pointDensity:
         lidar && payload?.maxPrr
           ? lidarPointDensity({
-              prr: payload.maxPrr,
+              prr: workingPrr(payload),
               speed: corridorSpeed,
               swathM: footprint.across,
               spacingM: spacing,

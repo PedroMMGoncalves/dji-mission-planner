@@ -320,7 +320,7 @@ function topSpeed(p) {
 function* steps(context, wanted) {
   if (!(wanted > 0)) return null
   const base = withSwath(context)
-  const prr = base?.now.plan.maxPrr
+  const prr = base?.now.plan.workingPrr
   if (!(prr > 0)) return null
   const { now, ctx } = base
   const p = now.plan
@@ -461,10 +461,12 @@ function fasterRate(p, wanted, vMax, widestM, tightM) {
   if (!rates) return null
   const nowKhz = lidarAcquisition(p.payload, p.tuning).rateKhz
   const vMin = p.aircraft.speedRange.min
+  // a parte dos impulsos que cai na faixa de trabalho é a mesma a qualquer taxa
+  const share = p.workingPrr / p.maxPrr
   const options = rates
     .filter((r) => r.khz > nowKhz && r.maxAglM >= p.params.altitude)
     .map((r) => {
-      const reach = (p.passes * r.khz * 1000) / wanted
+      const reach = (p.passes * r.khz * 1000 * share) / wanted
       const spacingM = Math.min(widestM, reach / vMin)
       return {
         khz: r.khz,

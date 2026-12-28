@@ -93,8 +93,23 @@ export function lineSpacing(footprintAcross, sideOverlapPct) {
 }
 
 /**
+ * Os impulsos por segundo que caem na faixa de trabalho. O sensor varre sempre o seu
+ * ângulo todo: um FOV de trabalho mais estreito aproveita só a parte da faixa que fica
+ * dentro dele, tan(trabalho/2) / tan(FOV/2), e os pontos de fora não contam. null sem taxa.
+ * @param {{maxPrr?: number, fov?: number, effectiveFov?: number}|null|undefined} payload
+ * @returns {number|null}
+ */
+export function workingPrr(payload) {
+  if (!(payload?.maxPrr > 0)) return null
+  const { maxPrr, fov, effectiveFov } = payload
+  if (!(effectiveFov > 0) || !(effectiveFov < fov)) return maxPrr
+  const tanHalf = (deg) => Math.tan((deg * Math.PI) / 360)
+  return (maxPrr * tanHalf(effectiveFov)) / tanHalf(fov)
+}
+
+/**
  * LiDAR ground point density (T2.1), pts/m2:
- *   density = PRR / (speed x swath)
+ *   density = PRR / (speed x swath), PRR being the pulses inside the swath (workingPrr)
  * Use the single-return PRR as a conservative figure — multi-echo returns
  * raise it. In the side-overlap band two adjacent passes cover the same
  * ground, doubling the density. Returns { single, overlap } or null when

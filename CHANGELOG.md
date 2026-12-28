@@ -46,6 +46,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   que há em Portugal. Se se usar mesmo assim, fica um aviso no preflight.
 - **Um sistema declarado com a versão do registo (`EPSG:9.9:3763`) reconhece-se**, e um em graus sem
   código EPSG conhecido recusa-se em vez de se ler como WGS84.
+### Corrigido (LiDAR e rotas)
+
+- **Estreitar o «FOV de trabalho» deixa de fazer subir a densidade.** O sensor varre sempre o ângulo
+  todo, e a aplicação punha os impulsos todos na faixa estreita: 40° na L3 mostravam 2,3 vezes os
+  pontos que se obtinham. Contam agora só os que caem dentro do ângulo de trabalho, também na
+  «densidade pretendida». O relatório e a ficha de campo dizem o ângulo quando não é o do sensor.
 
 ### Corrigido (zonas a não sobrevoar)
 

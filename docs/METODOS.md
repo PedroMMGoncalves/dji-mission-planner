@@ -263,6 +263,26 @@ overlap = 2 · single             banda de duas passagens (só coincide
 n = 1; 2 em dupla grelha; 3 com a passagem nadir
 ```
 
+A `PRR` é a dos impulsos que caem na faixa de trabalho. O sensor varre sempre
+o seu ângulo todo (na L3, 80° na horizontal em todos os modos de varrimento), e
+o FOV de trabalho só diz que parte da faixa se aproveita:
+
+```
+PRR = PRR_sensor · tan(FOV_trabalho/2) / tan(FOV_sensor/2)      (nunca acima de PRR_sensor)
+```
+
+É a fracção da largura varrida, com a mesma distribuição uniforme no chão. Num
+varrimento uniforme em ângulo a parte de dentro seria um pouco maior
+(FOV_trabalho/FOV_sensor: 50 % em vez de 43 % para 40° de 80°), e por isso o
+valor é conservador; a DJI não publica a distribuição ao longo da faixa. Os
+pontos fora do ângulo de trabalho não contam, na média nem no mínimo: quem o
+estreita vai cortá-los. Daqui sai que estreitar o ângulo não muda o que uma
+passagem dá por metro quadrado (`single`), nem a média à mesma sobreposição, e
+que à mesma distância entre linhas a média desce. A densidade pretendida usa a
+mesma conta. Até Dezembro de 2026 a PRR inteira era posta na faixa estreita, e
+40° na L3 mostravam 2,3 vezes a densidade que se obtinha. O ângulo de trabalho
+vai no relatório e na ficha de campo quando não é o do sensor; o KMZ não o leva.
+
 O feixe do LiDAR aponta sempre a pique: a passagem nadir repete a primeira
 grelha e conta como mais uma. A fiada de amarração não entra (é uma linha).
 Até Dezembro de 2026 a média contava uma só grelha, e em dupla grelha saía

@@ -153,8 +153,8 @@ export default {
     en: 'The {payload} payload is rated to {cap} m AGL and the route reaches ~{worst} m above ground. Lower the flight height.',
   },
   'cp.drone.effectiveFovHint': {
-    pt: 'Ângulo útil do feixe: a largura de varrimento e o espaçamento usam este ângulo. Os bordos do feixe têm mais ruído — é comum voar com um ângulo mais estreito do que o nominal.',
-    en: 'Working beam angle: swath and spacing use this angle. Beam edges are noisier — flying a narrower angle than nominal is common practice.',
+    pt: 'Ângulo útil do feixe: a largura de varrimento e o espaçamento usam este ângulo. Os bordos do feixe têm mais ruído — é comum voar com um ângulo mais estreito do que o nominal. O sensor varre sempre o ângulo todo: os pontos de fora não contam para a densidade.',
+    en: 'Working beam angle: swath and spacing use this angle. Beam edges are noisier — flying a narrower angle than nominal is common practice. The sensor always scans its full angle: the points outside do not count towards the density.',
   },
   'cp.drone.specs': {
     pt: '{camera} · sensor {w}×{h} mm · focal {focal} mm · payload {payload}',
