@@ -510,15 +510,16 @@ describe('o que o contorno custa', () => {
 describe('sem caminho, a exportacao fica bloqueada', () => {
   const find = (r, code) => r.items.find((i) => i.code === code)
   test('a base dentro da zona, ou a menos da distancia', () => {
-    for (const at of [
-      [450, 150],
-      [450, 92],
-    ]) {
-      const r = mission({ bases: [at] })
-      expect(codes(r.items)).toContain('block:nofly-transit-base')
-      expect(find(r, 'nofly-transit-base').params).toMatchObject({ base: 'A', margin: MARGIN })
-      expect(detoured(r)).toEqual([])
-    }
+    const near = mission({ bases: [[450, 92]] })
+    expect(codes(near.items)).toContain('block:nofly-transit-base')
+    expect(find(near, 'nofly-transit-base').params).toMatchObject({ base: 'A', margin: MARGIN })
+    expect(detoured(near)).toEqual([])
+    // dentro dela, reduzir a distancia nao serve: diz so para mudar a base
+    const inside = mission({ bases: [[450, 150]] })
+    expect(codes(inside.items)).toContain('block:nofly-transit-inside')
+    expect(codes(inside.items)).not.toContain('block:nofly-transit-base')
+    expect(find(inside, 'nofly-transit-inside').params.base).toBe('A')
+    expect(detoured(inside)).toEqual([])
   })
 
   test('uma zona em volta da base: nenhum contorno serve', () => {

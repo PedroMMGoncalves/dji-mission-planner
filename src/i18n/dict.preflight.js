@@ -667,9 +667,17 @@ export default {
     pt: 'O trânsito em linha recta entre a base e a rota cruza uma zona a não sobrevoar em {n} troço(s). Neste modo a aplicação não o contorna: mude a base ou voe esse troço à mão.',
     en: 'The straight transit between the base and the route crosses a no-overflight zone on {n} leg(s). In this mode the app does not route around it: move the base or fly that leg manually.',
   },
+  'preflight.nofly-transit-inside': {
+    pt: 'A base {base} está dentro de uma zona a não sobrevoar (voo(s) {flights}). A aeronave descola e aterra ali: mude a base para fora da zona.',
+    en: 'Base {base} is inside a no-overflight zone (flight(s) {flights}). The aircraft takes off and lands there: move the base out of the zone.',
+  },
+  'preflight.nofly-transit-cal': {
+    pt: 'O ponto de calibração está dentro de uma zona a não sobrevoar, e a aeronave descola dele: mude-o para fora da zona.',
+    en: 'The calibration point is inside a no-overflight zone, and the aircraft takes off from it: move it out of the zone.',
+  },
   'preflight.nofly-transit-base': {
-    pt: 'A base {base} está dentro de uma zona a não sobrevoar, ou a menos dos {margin} m pedidos dela (voo(s) {flights}). A aeronave descola e aterra ali: mude a base ou reduza a distância à zona.',
-    en: 'Base {base} is inside a no-overflight zone, or closer than the requested {margin} m to it (flight(s) {flights}). The aircraft takes off and lands there: move the base or reduce the distance to the zone.',
+    pt: 'A base {base} está a menos dos {margin} m pedidos de uma zona a não sobrevoar (voo(s) {flights}). A aeronave descola e aterra ali: mude a base ou reduza a distância à zona.',
+    en: 'Base {base} is closer than the requested {margin} m to a no-overflight zone (flight(s) {flights}). The aircraft takes off and lands there: move the base or reduce the distance to the zone.',
   },
   'preflight.nofly-transit-path': {
     pt: 'Não há caminho entre a base e a rota a {margin} m ou mais das zonas a não sobrevoar (voo(s) {flights}). Mude a base ou o ponto de calibração, ou reduza a distância à zona.',
