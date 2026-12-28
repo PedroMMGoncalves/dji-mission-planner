@@ -54,6 +54,7 @@ export default function ModePanels({
   safetyChecks,
   sheets,
   flownOut = 0,
+  done = null,
   panelShown,
   showMode,
   openPlace,
@@ -253,6 +254,7 @@ export default function ModePanels({
           hw={hw}
           areaParams={areaParams}
           flownOut={flownOut}
+          done={done}
           lidar={lidar}
           geom={geom}
           area={area}

@@ -22,7 +22,7 @@ const O = [-7.6, 39.95]
 const KX = RAD * R * Math.cos(O[1] * RAD)
 const KY = RAD * R
 export const P = ([x, y]) => [O[0] + x / KX, O[1] + y / KY]
-const M = ([lon, lat]) => [(lon - O[0]) * KX, (lat - O[1]) * KY]
+export const metros = ([lon, lat]) => [(lon - O[0]) * KX, (lat - O[1]) * KY]
 export const quadrado = (x, y, a, b = a) => [
   [x, y],
   [x + a, y],
@@ -121,7 +121,7 @@ export async function ficheiros({ m, layout }) {
     const kmz = await JSZip.loadAsync(await zip.file(nome).async('arraybuffer'))
     const xml = await kmz.file('wpmz/waylines.wpml').async('string')
     const pts = [...xml.matchAll(/<coordinates>\s*([-\d.]+),([-\d.]+)/g)].map((c) =>
-      M([Number(c[1]), Number(c[2])]),
+      metros([Number(c[1]), Number(c[2])]),
     )
     voos.push({
       rotulo: /_([A-Z?]+-\d+)[^_]*\.kmz$/.exec(nome)[1].replace(/-0+/, '-'),
@@ -136,7 +136,8 @@ export async function ficheiros({ m, layout }) {
 /** As linhas do levantamento e as de controlo de uma rota. */
 export function trocos(pts, minimoM = 60) {
   const segs = pts.slice(1).map((b, i) => [pts[i], b])
-  const alto = (s) => Boolean(s) && Math.abs(s[1][1] - s[0][1]) >= 45
+  const alto = (s) =>
+    Boolean(s) && Math.abs(s[1][1] - s[0][1]) >= 45 && Math.abs(s[1][0] - s[0][0]) < 1.5
   const linhas = segs
     // (de uma linha de controlo para a seguinte vai-se a direito, sem levantar)
     .filter((_, i) => !(alto(segs[i - 1]) && alto(segs[i + 1])))

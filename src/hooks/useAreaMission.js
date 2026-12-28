@@ -6,7 +6,7 @@
  * as alturas dependem do relevo carregado. Toda a matemática está em
  * src/mission e src/utils; aqui só se liga estado a funções puras.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { areaRouteStats, withPhotoCounts } from '../mission/blocks.js'
 import { marginAreaHa } from '../mission/marginArea.js'
 import { lineHeights } from '../mission/magHeights.js'
@@ -32,17 +32,21 @@ import {
   exportBlocksZip,
   exportAreaKML,
   exportWPMLKmz,
+  MissionExportError,
   safeFileStem,
 } from '../utils/exporters.js'
 import { areaReference } from '../mission/reference.js'
 import { cellLayoutOf } from '../mission/areaPipeline/division.js'
 import { areaPlan, cellsTowardsBases, usefulFlightS } from '../mission/areaPipeline/plan.js'
+import { activeFixed, freezeFlights } from '../mission/fixedFlights.js'
 import {
+  areaFixedFlights,
   areaFlights,
   areaReliefRoute,
   areaReliefTimes,
   areaTerrainHeights,
   areaFlightsTurned,
+  areaWithFixed,
 } from '../mission/areaPipeline/flights.js'
 import { referenceBase } from '../mission/bases.js'
 import { areaExportInput } from '../mission/areaPipeline/exportInput.js'
@@ -60,7 +64,7 @@ import { transitLength, withTransits } from '../mission/transitDetour.js'
 import { useExported } from './useExported.js'
 import { useSame } from './useSame.js'
 import { manualFor } from '../mission/splitChoices.js'
-import { withFlownMission } from '../mission/flownBlock.js'
+import { flownMissionOf, withFlownMission } from '../mission/flownBlock.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
 import { DEFAULT_GCP_CONFIG } from '../mission/defaults.js'
 import { DEFAULT_ZONE_RADIUS_M, DEFAULT_MAX_RELIEF_M } from '../mission/limits/bases.js'
@@ -181,6 +185,25 @@ export function useAreaMission({
   const stripM = lineSurvey ? blockLengthM : null
   // com bases, a figura de calibração é um voo só seu (#268)
   const figureApart = bases.length > 0
+  // a missão em que se voa, que o registo guarda com cada voo (flownBlock.js)
+  const payloadId = hw.drone.payloadId
+  const tuning = hw.payloadTuning?.[payloadId] ?? null
+  const mission = useMemo(
+    () => ({
+      altitudeM: params.altitude,
+      spacingM: spacing,
+      payloadId,
+      sensor,
+      payload: hw.payload,
+      tuning,
+    }),
+    [params.altitude, spacing, payloadId, sensor, hw.payload, tuning],
+  )
+  // os voos feitos que ficam como se voaram: planeia-se o resto (fixedFlights.js)
+  const fixed = useMemo(
+    () => activeFixed({ split, ring, gridCells, options, mission: flownMissionOf(mission) }),
+    [split, ring, gridCells, options, mission],
+  )
   const plan = useMemo(
     () =>
       areaPlan({
@@ -201,6 +224,7 @@ export function useAreaMission({
         flightRadiusM,
         reciprocal: options.reciprocal,
         figureApart,
+        fixed,
       }),
     [
       validation.valid,
@@ -220,6 +244,7 @@ export function useAreaMission({
       flightRadiusM,
       options.reciprocal,
       figureApart,
+      fixed,
     ],
   )
 
@@ -296,6 +321,7 @@ export function useAreaMission({
         linkVia: flownVia,
         transitWayM,
         repeats,
+        fixed,
       }),
     [
       cutFrom,
@@ -313,13 +339,23 @@ export function useAreaMission({
       flownVia,
       transitWayM,
       repeats,
+      fixed,
     ],
+  )
+  // com os voos fixos, de que a disposição por bases também conta
+  const { own: fixedOwn, all: allCut } = useMemo(
+    () =>
+      areaFixedFlights({
+        ...{ cut, fixed, options: options.plan, overheadS },
+        ...{ bases, zones, zoneRadiusM: zoneConfig.radiusM },
+      }),
+    [cut, fixed, options.plan, overheadS, bases, zones, zoneConfig.radiusM],
   )
 
   /* ---------------- Bases: atribuição, voos -------------------- */
-  const layoutKey = blockLayoutKey({ tiles, gridCells, blocks: cut })
+  const layoutKey = blockLayoutKey({ tiles, gridCells, blocks: allCut })
   // as células da disposição, ou o contorno de cada bloco do corte da serpentina
-  const layoutCells = useMemo(() => cellLayout.cells ?? blockCells(cut), [cellLayout, cut])
+  const layoutCells = useMemo(() => cellLayout.cells ?? blockCells(allCut), [cellLayout, allCut])
   const manualCarry = useMemo(
     () => carryManual(layoutKey, layoutCells),
     [carryManual, layoutKey, layoutCells],
@@ -327,7 +363,7 @@ export function useAreaMission({
   const blockBase = useSame(manualCarry.map)
   // por linhas, cada voo do lado da sua base, e o plano pela mesma ordem; as
   // atribuições à mão referem-se ao corte, que não muda
-  const { plan: planOk, blocks } = useMemo(
+  const turned = useMemo(
     () =>
       areaFlightsTurned({
         ...{ plan: cutFrom, blocks: cut, active, split, options: options.plan },
@@ -352,6 +388,10 @@ export function useAreaMission({
       reliefTimes,
       transitWayM,
     ],
+  )
+  const { plan: planOk, blocks } = useMemo(
+    () => areaWithFixed(turned, { fixed, own: fixedOwn, options: options.plan, calibration }),
+    [turned, fixed, fixedOwn, options.plan, calibration],
   )
   const plannedLayout = useMemo(
     () =>
@@ -502,8 +542,6 @@ export function useAreaMission({
   // os voos com o tempo e a distância que se voam, com o relevo (#178): os que o preflight,
   // as métricas, as fichas, o dia e o relatório lêem; com as fotos de cada um, a altura, o
   // espaçamento e o sensor, que o registo de voos guarda (flownBlock.js)
-  const payloadId = hw.drone.payloadId
-  const tuning = hw.payloadTuning?.[payloadId] ?? null
   const flownBlocks = useMemo(
     () =>
       withFlownMission(
@@ -519,29 +557,19 @@ export function useAreaMission({
           terrainResult,
           photoCount,
         ),
-        {
-          altitudeM: params.altitude,
-          spacingM: spacing,
-          payloadId,
-          sensor,
-          payload: hw.payload,
-          tuning,
-        },
+        mission,
       ),
-    [
-      blocks,
-      terrainResult,
-      speed,
-      params.waypointStops,
-      params.altitude,
-      lineChangeS,
-      spacing,
-      payloadId,
-      sensor,
-      hw.payload,
-      tuning,
-      photoCount,
-    ],
+    [blocks, terrainResult, speed, params.waypointStops, lineChangeS, mission, photoCount],
+  )
+  /** Os voos feitos do plano de agora (os rótulos), para ficarem fixos; null onde não podem. */
+  const freeze = useCallback(
+    (/** @type {Set<string>} */ done) =>
+      freezeFlights({
+        ...{ plan: planOk, blocks, byBlock: baseLayout?.byBlock ?? null, done },
+        ...{ split, gridCells, planRing, planHoles, noFly, options },
+        mission: flownMissionOf(mission),
+      }),
+    [planOk, blocks, baseLayout, split, gridCells, planRing, planHoles, noFly, options, mission],
   )
 
   // onde as fotos saem com disparo por distância ou por tempo (com foto por
@@ -832,6 +860,11 @@ export function useAreaMission({
   const { isExported, markExported: markMission } = useExported(signatureOf)
   const exported = useMemo(() => isExported(), [isExported])
 
+  // os voos já feitos que uma zona marcada depois não deixa voar (flownNow, no preflight)
+  const leftOut = useRef(/** @type {Set<any>|null} */ (null))
+  const leaveOut = useCallback((/** @type {Set<any>|null} */ ids) => {
+    leftOut.current = ids
+  }, [])
   /**
    * Exporta a missão: um KMZ sem divisão; com blocos, a escolha `sel` —
    * todos os voos (ZIP `_voos`), os de uma base (ZIP `_base-B`) ou um voo
@@ -853,8 +886,19 @@ export function useAreaMission({
         runExport(() => exportWPMLKmz(exportParams)).then(markExported)
         return
       }
-      const chosen = selectFlights(exportBlocks, sel)
+      const idOf = (b) => b.blockId ?? b.id
+      const goes = (b) => !leftOut.current?.has(idOf(b))
+      const asked = selectFlights(exportBlocks, sel)
+      const chosen = asked.filter(goes)
+      if (asked.length > 0 && chosen.length === 0) {
+        const names = asked.map((b) => baseLayout?.byBlock?.[idOf(b)]?.flightLabel ?? idOf(b))
+        runExport(async () => {
+          throw new MissionExportError('flight-over-zone', names.join(', '))
+        })
+        return
+      }
       if (chosen.length === 0) return
+      const whole = exportBlocks.filter(goes).length
       if (sel?.kind === 'flight') {
         runExport(() => exportWPMLKmz(blockExportParams(exportParams, chosen[0])))
         return
@@ -878,9 +922,9 @@ export function useAreaMission({
       const zipName = flightsArchiveName(exportParams.name, sel, chosen[0].baseLabel)
       runExport(() =>
         exportBlocksZip(exportParams, chosen, zipName, sel?.kind === 'byBase' ? byBase : {}),
-      ).then((ok) => markExported(ok && chosen.length === exportBlocks.length))
+      ).then((ok) => markExported(ok && chosen.length === whole))
     },
-    [canExportKMZ, exportArgs, runExport, markMission],
+    [canExportKMZ, exportArgs, runExport, markMission, baseLayout],
   )
 
   // o botão do cabeçalho: a missão inteira (todos os voos); com bases, os
@@ -906,6 +950,10 @@ export function useAreaMission({
     plan: planRoute,
     planOk: planRouteOk,
     blocks: flownBlocks,
+    // os voos feitos que ficam como se voaram, e como se fixam os de agora
+    fixed,
+    freeze,
+    leaveOut,
     waypointWarn,
     gcpAutoCount,
     gcps,

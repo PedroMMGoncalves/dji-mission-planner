@@ -6,6 +6,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Acrescentado (voos feitos fixos)
+
+- **Uma zona nova a meio da campanha já não põe por voar os voos feitos.** Marcar, mudar ou tirar
+  uma zona, aumentar o contorno, mexer numa base ou mudar a bateria voltava a cortar todos os
+  blocos: num ensaio, 3 de 4 voos feitos deixavam de contar e repetia-se 38 % do chão. Os voos feitos
+  ficam agora como se voaram, com as linhas, o rótulo e a base, e só o resto da área se divide de
+  novo, na mesma grelha de linhas e com as suas linhas de controlo. O painel e o mapa dizem quantos
+  ficaram fixos, e «Dividir tudo de novo» desfaz isso, com a pergunta de sempre.
+- **Um voo feito que toque numa zona marcada depois continua feito.** O preflight di-lo, e a
+  exportação deixa-o de fora.
+- Vale nas divisões em blocos, por linhas e por área máxima (esta sem linhas de controlo). Nas
+  outras, e ao mudar a altura, o espaçamento, a direcção ou o sensor, a aplicação pergunta como
+  antes.
+
 ### Corrigido (projectos, checklist e ficheiros importados)
 
 - **«Começar uma nova» já não apaga a checklist e os voos feitos de outra missão.** A checklist

@@ -472,7 +472,10 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     safety,
     dsmLoaded,
     faceClearance,
+    done: day.done,
   })
+  const { leaveOut } = area
+  useEffect(() => leaveOut(preflightState.leftOut), [leaveOut, preflightState.leftOut])
 
   const preflightAction = usePreflightActions({
     t,
@@ -738,6 +741,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
               sheets={sheets}
               // voos marcados feitos que o plano de agora não tem
               flownOut={day.unmatched.length}
+              done={day.done}
               panelShown={panelShown}
               showMode={showMode}
               openPlace={openPlace}
@@ -788,6 +792,8 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
             sunAt={sunAt}
             projectEpoch={session.epoch}
             overlayOpen={overlayOpen}
+            fixedNote={flown.note}
+            onCloseFixedNote={flown.dismissNote}
             dayOpener={
               day.available
                 ? {

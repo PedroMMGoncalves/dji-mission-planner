@@ -11,7 +11,7 @@ import { MAX_SLACK_PCT } from './batteryBlocks.js'
 import { EQUIPMENT_LIMITS } from './equipment.js'
 import { MAX_CELLS } from './limits/division.js'
 import { FOV_LIMITS_DEG, PARAM_LIMITS, SPLIT_LIMITS, TOLERANCE_LIMITS } from './limits/params.js'
-import { PROJECT_ANCHOR_SIDE_M } from './limits/projectFile.js'
+import { FIXED_LABEL_CHARS, PROJECT_ANCHOR_SIDE_M } from './limits/projectFile.js'
 import { DEFAULT_CUSTOM_SENSOR } from '../data/drones.js'
 
 /** O maior «Lado máx. (VLOS)» que o painel aceita (m): acima dele, só um ficheiro mexido à mão. */
@@ -46,6 +46,44 @@ const validCut = (c) =>
   c.zones.length > 0 &&
   c.zones.every((n) => Number.isInteger(n) && n >= 1) &&
   (c.ring === null || validRing(c.ring))
+
+/** Um troço de linha com duas pontas em graus. */
+const validLine = (l) => Array.isArray(l) && l.length === 2 && l.every(isPoint)
+const isCount = (v, max) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= max)
+const isAmount = (v) => v === undefined || (Number.isFinite(v) && v >= 0)
+/** Um voo feito fixo (fixedFlights.js). */
+const validFixedFlight = (f) => {
+  if (!isObject(f) || !Number.isInteger(f.n) || f.n < 1) return false
+  if (typeof f.label !== 'string' || !f.label || f.label.length > FIXED_LABEL_CHARS) return false
+  if (f.base !== null && typeof f.base !== 'string') return false
+  if (f.calibrationOnly !== undefined) return f.calibrationOnly === true
+  if (!Array.isArray(f.lines) || !f.lines.length || !f.lines.every(validLine)) return false
+  const n = f.lines.length
+  const head = (f.figure ?? 0) + (f.back ?? 0)
+  return (
+    isCount(f.figure, n) &&
+    isCount(f.back, n) &&
+    (f.controlFrom == null || isCount(f.controlFrom, n)) &&
+    head < (f.controlFrom ?? n) &&
+    isAmount(f.overshootM) &&
+    isAmount(f.areaHa) &&
+    (f.ties === undefined || (Array.isArray(f.ties) && f.ties.every(validLine)))
+  )
+}
+/** Os voos fixos inteiros, ou nenhum: meia grelha punha linhas fora do sítio. */
+const validFixed = (v) =>
+  isObject(v) &&
+  isObject(v.frame) &&
+  isPoint(v.frame.pivot) &&
+  ['yRef', 'midLat', 'xRef'].every((k) => Number.isFinite(v.frame[k])) &&
+  Number.isFinite(v.frame.latStep) &&
+  v.frame.latStep > 0 &&
+  (v.frame.cuts === undefined || (Array.isArray(v.frame.cuts) && v.frame.cuts.every(isPoint))) &&
+  isObject(v.mission) &&
+  Array.isArray(v.flights) &&
+  v.flights.length > 0 &&
+  v.flights.every(validFixedFlight) &&
+  new Set(v.flights.map((f) => f.n)).size === v.flights.length
 
 /**
  * `fix`: em vez da omissão; undefined, a omissão.
@@ -140,6 +178,8 @@ export const SPLIT_RULES = {
             .map((c) => (validCut(c) ? c : { ...c, ring: null }))
         : undefined,
   },
+  // sem eles, a área divide-se inteira, e o registo de voos diz o que se voou
+  fixedFlights: { ok: validFixed, fix: () => undefined },
   tileSize: field(SPLIT_LIMITS.tileSize),
   tileOrientation: DEGREES,
   tileOrientationAuto: BOOL,

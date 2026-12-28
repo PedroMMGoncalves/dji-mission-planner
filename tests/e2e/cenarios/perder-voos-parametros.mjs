@@ -356,7 +356,7 @@ scenario('perder-voos-parametros', async () => {
 scenario('perder-voos-base', async () => {
   const { page, errors } = await abrir({
     holes: [caixa(300, 100, 700, 600)],
-    split: { mode: 'lines', noFlyZones: [0] },
+    split: { mode: 'battery', noFlyZones: [0] },
   })
   const { janela, feitos, marcar, gravado, perguntas, frase, cancelar, continuar } =
     await preparar(page)

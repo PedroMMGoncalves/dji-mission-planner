@@ -247,6 +247,7 @@ export default {
   'undo.what.terrain': { pt: 'seguimento de terreno', en: 'terrain following' },
   'undo.what.safety': { pt: 'acções de segurança', en: 'safety actions' },
   'undo.what.name': { pt: 'nome da missão', en: 'mission name' },
+  'undo.what.redivide': { pt: 'dividir tudo de novo', en: 'dividing everything again' },
   'undo.what.split': { pt: 'divisão em voos', en: 'split into flights' },
   'undo.what.lidar': { pt: 'proposta de altura e velocidade', en: 'height and speed proposal' },
   'undo.what.settings': { pt: 'modelo de missão', en: 'mission template' },
@@ -301,6 +302,7 @@ export default {
     pt: 'Mudar a divisão em voos',
     en: 'Changing the split into flights',
   },
+  'flownMarks.what.redivide': { pt: 'Dividir tudo de novo', en: 'Dividing everything again' },
   'flownMarks.what.cells': {
     pt: 'Mudar as células a voar',
     en: 'Changing the cells to fly',

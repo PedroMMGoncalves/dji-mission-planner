@@ -78,7 +78,7 @@ export function changedProject(now, change) {
 }
 
 /**
- * Os voos do plano de um projecto, como o registo os compara.
+ * Os voos do plano de um projecto, como o registo os compara, com o rótulo de cada um.
  * @param {Record<string, any>} project
  * @param {Parameters<typeof planMissionFromProject>[1]} opts
  */
@@ -94,6 +94,7 @@ function flightsOf(project, opts) {
       payload: m.payload,
       tuning: m.tuning,
     }),
+    m.blocks ? m.layoutOf(m.blocks)?.byBlock : null,
   )
 }
 
@@ -120,6 +121,74 @@ export function flightsLost(rows, plan, next) {
 function lossOf(done, kept) {
   const labels = [...done].filter((label) => !kept.has(label))
   return { total: done.size, lost: labels.length, labels }
+}
+
+/** O contorno de cada voo: os planos com os mesmos dividem o chão da mesma maneira. */
+const cutOf = (/** @type {import('./flownBlock.js').PlanFlight[]} */ plan) =>
+  JSON.stringify(plan.map((f) => JSON.stringify(f.bloco.contorno)).sort())
+
+/** O contorno e as linhas de um voo. */
+const routeOf = (/** @type {import('./flownBlock.js').PlanFlight|undefined} */ f) =>
+  JSON.stringify([f?.bloco.contorno, f?.bloco.linhas])
+
+/**
+ * O que uma mudança faz aos voos feitos: os que se perdem (flightsLost), quantos mudam de
+ * rótulo (`renamed`) ou de linhas (`moved`) e se o chão fica dividido de outra maneira (`recut`).
+ * @param {Parameters<typeof flownLoss>[0]} now
+ * @param {AreaChange} change
+ */
+function flownOutcome({ rows, plan, project, optsFor }, change) {
+  const next = changedProject(project, change)
+  const after = flightsOf(next, optsFor(next.ring, next))
+  const { flightOf } = matchFlightLog(rows, plan)
+  const there = matchFlightLog(rows, after).flightOf
+  const renamed = [...flightOf].filter(
+    ([row, f]) => there.has(row) && there.get(row)?.label !== f.label,
+  ).length
+  // um voo feito que ficava com outras linhas, ainda que o registo o reconheça
+  const moved = [...flightOf].filter(
+    ([row, f]) => there.has(row) && routeOf(there.get(row)) !== routeOf(f),
+  ).length
+  return {
+    ...flightsLost(rows, plan, () => after),
+    renamed,
+    moved,
+    recut: cutOf(after) !== cutOf(plan),
+  }
+}
+
+/**
+ * Os voos feitos que uma mudança perde, e os que ficam fixos para não se perderem
+ * (fixedFlights.js): se a mudança refaz o corte, os feitos ficam como se voaram e só o
+ * resto se divide de novo. Fixa-se só quando a mudança os perdia ou lhes dava outro rótulo
+ * ou outras linhas; um
+ * voo fixo que se deixou de marcar volta a ser chão por dividir na primeira que o refaça.
+ * Uma base escolhida à mão para um voo, e «Dividir tudo de novo», fazem o que se pediu.
+ * @param {Parameters<typeof flownLoss>[0] & {frozen?: string[]|null,
+ *   freeze?: () => import('./fixedFlights.js').FixedFlights|null}} now `frozen`: os rótulos
+ *   dos voos fixos de agora; `freeze`: os voos feitos do plano de agora, para se fixarem
+ * @param {AreaChange} change
+ * @returns {{total: number, lost: number, labels: string[],
+ *   fixed?: import('./fixedFlights.js').FixedFlights|null}} `fixed`: os voos fixos com a
+ *   mudança (null: nenhum); falta quando ficam como estão
+ */
+export function flownDecision(now, change) {
+  const byHand = 'blockBaseState' in change && !('bases' in change)
+  if (change.missionName != null || byHand || (change.split && 'fixedFlights' in change.split))
+    return flownLoss(now, change)
+  const { renamed, moved, recut, ...plain } = flownOutcome(now, change)
+  const { done } = matchFlightLog(now.rows, now.plan)
+  const stale = recut && (now.frozen ?? []).some((label) => !done.has(label))
+  if (plain.lost === 0 && renamed === 0 && moved === 0 && !stale) return plain
+  const fixed = now.freeze?.() ?? null
+  const none = done.size === 0 && stale ? { fixed: null } : {}
+  if (!fixed) return { ...plain, ...none }
+  const split = { ...change.split, fixedFlights: fixed }
+  const kept = flownLoss(now, { ...change, split })
+  if (kept.lost < plain.lost || (plain.lost === 0 && kept.lost === 0)) return { ...kept, fixed }
+  // outra área, sem nenhum dos voos feitos: também não ficam à espera dela
+  const gone = 'ring' in change || 'anchor' in change
+  return gone && plain.lost === plain.total ? { ...plain, fixed: null } : plain
 }
 
 /**

@@ -865,6 +865,21 @@ export default {
     pt: 'Com a área desenhada, divide-a em faixas ao longo das linhas e, em cada faixa, em voos com as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
     en: 'Once the area is drawn, it is split into strips along the lines and, in each strip, into flights with the lines that fit the useful time ({min} min, minus the fixed time) and visual range.',
   },
+  'cp.split.fixed': { pt: 'Voos feitos fixos', en: 'Flown flights kept' },
+  'cp.split.fixedNote': {
+    pt: '{n} voos feitos fixos; o resto foi dividido de novo.',
+    en: '{n} flown flights kept as flown; the rest was divided again.',
+  },
+  'cp.split.fixedNoteOne': {
+    pt: '1 voo feito fixo; o resto foi dividido de novo.',
+    en: '1 flown flight kept as flown; the rest was divided again.',
+  },
+  'cp.split.fixedUndone': {
+    pt: 'Sem a marca de feito: {list}. Mantém o bloco até à próxima mudança que refaça a divisão.',
+    en: 'No longer marked as done: {list}. The block stays until the next change that divides again.',
+  },
+  'cp.split.redivideRest': { pt: 'Dividir o resto de novo', en: 'Divide the rest again' },
+  'cp.split.redivide': { pt: 'Dividir tudo de novo', en: 'Divide everything again' },
   'cp.split.blocksOne': {
     pt: 'A área cabe numa só faixa (blocos de {len} m ao longo das linhas): as linhas ficam inteiras e cada voo leva as que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
     en: 'The area fits in a single strip (blocks of {len} m along the lines): lines stay whole and each flight takes those that fit the useful time ({min} min, minus the fixed time) and visual range.',

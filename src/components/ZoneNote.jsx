@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
+import { tCount } from '../i18n/format.js'
 import { NO_FLY_LOST_HA } from '../mission/limits/controlLines.js'
 import { IconBlocked, IconClose, IconInfo } from './Icons.jsx'
 import { ICON_BUTTON } from './MapOverlay.jsx'
@@ -20,9 +21,10 @@ const GAP = 8
  * sozinha (o que diz lê-se também no cartão das zonas). A caixa está
  * sempre montada, para o leitor de ecrã ouvir o texto quando chega. Num mapa estreito
  * chega à coluna da direita, que então desce para baixo dela (`--note-bottom`).
+ * Os voos feitos que a mudança deixou fixos (`fixed`, useFlownGuard) dizem-se com ela.
  * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void,
  *   undo?: {undone: boolean, code: string, vars?: Record<string, any>}|null,
- *   onCloseUndo?: () => void,
+ *   onCloseUndo?: () => void, fixed?: {n: number}|null, onCloseFixed?: () => void,
  *   lostHa?: number, gone?: boolean, columnRef: {current: HTMLElement|null}}} props `lostHa`: o que as zonas
  *   cortam da área e o plano não voa
  */
@@ -33,6 +35,8 @@ export default function ZoneNote({
   gone = false,
   onClose: onCloseZone,
   onCloseUndo,
+  fixed = null,
+  onCloseFixed,
   columnRef,
 }) {
   const t = useT()
@@ -40,9 +44,14 @@ export default function ZoneNote({
   // com o rato por cima, ou o foco lá dentro, fica enquanto se lê
   const [held, setHeld] = useState(false)
   const undoShown = undo && !zoneNote?.error ? undo : null
-  const note = undoShown ?? zoneNote
+  const fixedShown = fixed && !undoShown && !zoneNote?.error ? fixed : null
+  const note = undoShown ?? zoneNote ?? fixedShown
   const error = !undoShown && Boolean(zoneNote?.error)
-  const onClose = undoShown ? onCloseUndo : onCloseZone
+  const onClose = () => {
+    if (undoShown) onCloseUndo?.()
+    else if (zoneNote) onCloseZone()
+    if (fixedShown) onCloseFixed?.()
+  }
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
@@ -115,7 +124,12 @@ export default function ZoneNote({
                 <p key={code}>{t(`cp.zones.note.${code}`, vars)}</p>
               ))
             )}
-            {!undoShown && !error && lostHa > NO_FLY_LOST_HA && (
+            {fixedShown && (
+              <p data-testid="fixed-note">
+                {tCount(t, 'cp.split.fixedNote', fixedShown.n, { n: fixedShown.n })}
+              </p>
+            )}
+            {!undoShown && !error && zoneNote && lostHa > NO_FLY_LOST_HA && (
               <p className="text-amber-200">
                 {gone ? t('cp.zones.gone') : t('cp.zones.lost', { ha: lostHa.toFixed(2) })}
               </p>

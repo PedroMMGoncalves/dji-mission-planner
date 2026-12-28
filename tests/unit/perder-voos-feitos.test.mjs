@@ -72,11 +72,6 @@ const MUDANCAS = [
   ['importar uma área', {}, () => s.geom.handleImportFile(ficheiro(rect(0, 0, 500, 500)))],
   ['apagar uma zona', { holes: [ZONA] }, () => s.geom.zones.deleteZone(0)],
   ['mover a zona', { holes: [ZONA] }, () => s.geom.zones.moveVertex(0, 0, em(60, 60))],
-  [
-    'mover a área em linhas',
-    { split: { mode: 'lines' } },
-    () => s.geom.handleAreaMove(passo(90, 0)),
-  ],
 ]
 
 /** Zonas fora da área (#279), a atravessar o contorno: as linhas mudam. */
@@ -192,6 +187,16 @@ describe('o número da pergunta', () => {
     await s.act(() => s.geom.undoEdit())
     expect(s.geom.ring).toEqual(AREA)
     expect(feitos()).toEqual(antes)
+  })
+
+  test('mover a área em linhas: os voos feitos ficam fixos, e não se pergunta', async () => {
+    await s.abrir(projecto({ split: { mode: 'lines' } }))
+    const [primeiro] = voos()
+    await marcar(primeiro)
+    await s.act(() => s.geom.handleAreaMove(passo(90, 0)))
+    expect([pergunta(), feitos(), s.flown.note]).toEqual([null, [primeiro], { n: 1 }])
+    await s.act(() => s.geom.undoEdit())
+    expect([s.geom.ring, feitos(), s.area.fixed]).toEqual([AREA, [primeiro], null])
   })
 
   test('uma mudança que não toca nos voos feitos não pergunta', async () => {

@@ -31,6 +31,7 @@ import {
   flightAtIndex,
   flightBasePoint,
   flightLabelsOf,
+  flownNow,
   lidarRangeInput,
   magnetometerInput,
   noFlyInput,
@@ -78,6 +79,8 @@ export function usePreflight({
   safety = null,
   dsmLoaded,
   faceClearance,
+  // os rótulos dos voos marcados feitos
+  done = null,
 }) {
   // o payload com a afinação do projecto: a taxa de impulsos de um LiDAR
   // com modos muda-lhe o tecto de altura
@@ -479,6 +482,19 @@ export function usePreflight({
       terrainFollow.tolerance,
     ],
   )
+  // os voos feitos que ficaram fixos: os que uma zona nova já não deixava voar
+  const flown = useMemo(
+    () =>
+      missionMode === 'area'
+        ? flownNow({
+            ...{ blocks, done, transits, labels: blockFlightLabels },
+            ...{ ring: geom.ring, zones: geom.noFly },
+            waypoints: view3d?.waypoints ?? null,
+            breaks: view3d?.breaks ?? null,
+          })
+        : null,
+    [missionMode, blocks, done, transits, blockFlightLabels, geom.ring, geom.noFly, view3d],
+  )
   // zonas a não sobrevoar (#86): o que a rota de verificação (a que se
   // exporta, voo a voo) e os trânsitos de e para a base ainda cruzam
   const noFly = useMemo(() => {
@@ -518,6 +534,7 @@ export function usePreflight({
       figure: isArea ? figureOf(planOk) : null,
       flightOfIndex,
       transits: isArea ? transits : null,
+      flown,
       labels: blockFlightLabels,
     })
   }, [
@@ -541,6 +558,7 @@ export function usePreflight({
     params.overshoot,
     flightOfIndex,
     transits,
+    flown,
     blockFlightLabels,
   ])
   // com várias bases e uma rota só: de qual se descola, e as outras de onde a mesma rota
@@ -583,7 +601,9 @@ export function usePreflight({
     () =>
       preflightFor(missionMode, {
         plan,
-        blocks,
+        // (o que já se voou não se verifica outra vez)
+        blocks: flown?.blocks ?? blocks,
+        flownOutside: flown?.outside,
         photoMode,
         waypointStops: params.waypointStops,
         terrainFollow,
@@ -752,6 +772,7 @@ export function usePreflight({
       pair,
       magnetometer,
       noFly,
+      flown,
       takeoff,
       pointCloud,
       lidarRange,
@@ -772,5 +793,7 @@ export function usePreflight({
     blur,
     orbitTriggerWarn,
     exportBlocked,
+    // os blocos que a exportação deixa de fora
+    leftOut: flown?.ids ?? null,
   }
 }

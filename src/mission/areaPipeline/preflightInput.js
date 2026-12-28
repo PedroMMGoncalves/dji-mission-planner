@@ -7,6 +7,7 @@
 import * as turf from '@turf/turf'
 import { coordinatedTurnAt } from '../../utils/exporters.js'
 import { distanceToArea } from '../../utils/geo.js'
+import { insideTester, ringToPolygon } from '../../utils/geo/polygon.js'
 import { crossingHeights, crossingLimitM, magToleranceM } from '../magHeights.js'
 import {
   MAG_TURN_DAMPING_M,
@@ -20,14 +21,14 @@ import {
   reciprocalState,
   timeModelFor,
 } from '../magnetometer.js'
-import { noFlyCheck, noFlyStripM } from '../noFly.js'
+import { noFlyCheck, noFlyStripM, routeCrossings, routeTooClose } from '../noFly.js'
 import {
   CALIBRATIONS_PER_FLIGHT,
   calibrationS,
   pointCloudPhotos,
   pointCloudTurnM,
 } from '../pointCloud.js'
-import { MAX_CHECKED_LINES } from '../limits/controlLines.js'
+import { MAX_CHECKED_LINES, NO_FLY_NEAR_FRAC } from '../limits/controlLines.js'
 
 /**
  * O rótulo do voo de cada bloco (o do mapa e do ficheiro): um só identificador
@@ -225,9 +226,11 @@ export function figureOf(plan) {
  *   transits?: import('../transitDetour.js').TransitReport[]|null,
  *   labels?: Record<string, string>,
  *   figure?: number[][]|null,
+ *   flown?: ReturnType<typeof flownNow>,
  *   legs?: ReturnType<typeof import('../modeTransit.js').modeTransit>|null}} o `baseOf`: o
  *   ponto da base de cada voo; `legs`: nos outros modos, o que o trânsito faz às zonas;
- *   `figure`: figureOf(plano); `transits`: na área, por onde vai o trânsito de cada um; `labels`: flightLabelsOf
+ *   `figure`: figureOf(plano); `transits`: na área, por onde vai o trânsito de cada um; `labels`: flightLabelsOf;
+ *   `flown`: os voos já feitos que não se verificam (flownNow)
  */
 export function noFlyInput(
   zones,
@@ -243,6 +246,7 @@ export function noFlyInput(
     labels = {},
     legs = null,
     figure = null,
+    flown = null,
   },
 ) {
   if (!zones?.zones?.length) return null
@@ -250,6 +254,7 @@ export function noFlyInput(
   const line = isLineSurvey(sensor.type)
   const maxM = !isArea ? null : line ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor)
   const cornerM = line ? magCornerDampingM(overshootM) : null
+  const legsNow = transits?.filter((t) => !flown?.ids.has(t.id)) ?? null
   const {
     crossings,
     curves,
@@ -262,6 +267,7 @@ export function noFlyInput(
     breaks,
     figure,
     baseOf,
+    skip: flown?.skip ?? null,
     dampingAt: maxM
       ? (flight, i) => coordinatedTurnAt(flight, i, maxM, cornerM)?.damping ?? 0
       : null,
@@ -274,6 +280,7 @@ export function noFlyInput(
     marginM: zones.marginM,
     stripM: noFlyStripM(zones.marginM, overshootM),
     lostHa: zones.lostHa,
+    flown: flown?.overZone ?? [],
     cutUnknown: zones.cutUnknown ?? [],
     goneBy: zones.goneBy ?? [],
     crossings,
@@ -284,10 +291,10 @@ export function noFlyInput(
     transitNear: legs?.near ?? null,
     transitUnknown: legs?.unknown ?? false,
     transits:
-      transits?.map(({ id, way: _way, back: _back, ...t }) => ({
+      legsNow?.map(({ id, way: _way, back: _back, ...t }) => ({
         ...t,
         // o que ainda cruza uma zona, visto na rota que se exporta
-        problem: t.problem ?? (transit > 0 && transits.every((x) => x.returns) ? 'path' : null),
+        problem: t.problem ?? (transit > 0 && legsNow?.every((x) => x.returns) ? 'path' : null),
         flight: id == null ? '1' : (labels[id] ?? String(id)),
       })) ?? null,
     near: near
@@ -299,6 +306,50 @@ export function noFlyInput(
         }
       : null,
   }
+}
+
+/**
+ * Os voos feitos fixos (fixedFlights.js) que a área ou as zonas de agora já não deixavam
+ * voar assim: voaram-se antes. Não se verificam nem se voltam a exportar, e diz-se quais.
+ * @param {{blocks: any[]|null, waypoints: number[][]|null, breaks: number[]|null,
+ *   ring: number[][]|null, zones: import('./division.js').NoFlyPlan, done: Set<string>|null,
+ *   labels: Record<string, string>,
+ *   transits: import('../transitDetour.js').TransitReport[]|null}} o `waypoints` e `breaks`:
+ *   a rota que se exporta, voo a voo; `done`: os rótulos dos voos marcados feitos
+ * @returns {{ids: Set<any>, skip: Set<number>, overZone: string[], outside: string[],
+ *   blocks: any[]}|null} `ids` e `skip`: os que tocam numa zona, ou passam a menos da
+ *   distância pedida, pelo bloco e pela ordem na rota; `outside`: os que têm linhas fora do
+ *   contorno; `blocks`: os voos por fazer (todos, se não faltar nenhum); null sem voos
+ *   fixos feitos
+ */
+export function flownNow({ blocks, waypoints, breaks, ring, zones, done, labels, transits }) {
+  const label = (b) => labels[b.id] ?? String(b.id)
+  const kept = (b) => Boolean(b.fixed && done?.has(label(b)))
+  if (!blocks?.some(kept)) return null
+  const starts = [0, ...(breaks ?? [])]
+  const inside = ring ? insideTester(ringToPolygon(ring)) : () => true
+  /** @type {{ids: Set<any>, skip: Set<number>, overZone: string[], outside: string[]}} */
+  const out = { ids: new Set(), skip: new Set(), overZone: [], outside: [] }
+  blocks
+    .filter((b) => b.waypoints?.length > 0)
+    .forEach((b, k) => {
+      if (!kept(b)) return
+      const { lines = [], figure = 0 } = b.fixed
+      const mids = lines.slice(figure).map(([p, q]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])
+      if (mids.some(([x, y]) => !inside(x, y))) out.outside.push(label(b))
+      if (!zones?.zones?.length) return
+      const route = waypoints?.slice(starts[k], starts[k + 1] ?? waypoints.length) ?? b.waypoints
+      const hit =
+        routeCrossings(route, zones.zones).n > 0 ||
+        routeTooClose(route, zones.zones, zones.marginM, NO_FLY_NEAR_FRAC) ||
+        transits?.some((t) => t.id === b.id && t.problem)
+      if (!hit) return
+      out.ids.add(b.id)
+      out.skip.add(k)
+      out.overZone.push(label(b))
+    })
+  const left = blocks.filter((b) => !kept(b))
+  return { ...out, blocks: left.length ? left : blocks }
 }
 
 /**

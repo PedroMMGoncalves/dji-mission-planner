@@ -1769,7 +1769,7 @@ bateria) já não põe por voar os voos feitos (`src/mission/fixedFlights.js`). 
 voaram, com as linhas, o rótulo, a base e a marca, e só o resto da área se divide de novo.
 
 - **O que fica fixo.** Os voos feitos no momento da mudança, quando algum deixaria de contar ou
-  mudaria de rótulo. Gravam-se no projecto (`split.fixedFlights`) com a grelha em que se voaram:
+  mudaria de rótulo ou de linhas. Gravam-se no projecto (`split.fixedFlights`) com a grelha em que se voaram:
   o pivô, a primeira linha, o passo, a primeira linha de controlo e os limites das faixas.
 - **As linhas do resto.** As passagens da área fazem-se na grelha gravada, e a cada uma tira-se o
   troço voado. Uma linha a menos de `FLOWN_ROW_FRAC` do espaçamento de uma voada é a mesma. Onde
@@ -1786,7 +1786,8 @@ voaram, com as linhas, o rótulo, a base e a marca, e só o resto da área se di
   mosaico, em grelha e por partes de um ficheiro, na dupla grelha, na foto por waypoint, na
   gravação linha a linha da L3 e nas divisões por área com linhas de controlo.
 - **Por marcar.** Um voo fixo a que se tira a marca continua com o mesmo bloco, por voar, até à
-  mudança seguinte que refaça o corte: aí volta a ser chão por dividir.
+  mudança seguinte que refaça o corte, ou até «Dividir o resto de novo»: aí volta a ser chão por
+  dividir.
 - **Zonas sobre chão voado.** Um voo já feito que cruze uma zona nova continua feito, porque se
   voou antes dela; o preflight di-lo e a exportação deixa-o de fora.
 
@@ -3514,7 +3515,7 @@ mudança da geometria — mover ou rodar a área, um vértice, uma zona (também
 desenhar outra vez (também o rectângulo), importar, limpar, alinhar com um lado — calcula primeiro o plano que daria, com o motor
 do painel (`planMissionFromProject`, com o mesmo relevo, bases e divisão), e compara o registo com
 ele pelas regras de cima. Os voos feitos que deixam de o estar são os que a pergunta conta; nenhum,
-e a mudança faz-se logo. Cancelada, nem a área nem o histórico mudam. Um arrasto pergunta ao
+e a mudança faz-se logo. Antes de perguntar, a aplicação vê se fixar os voos feitos (§4.5) os salva. Cancelada, nem a área nem o histórico mudam. Um arrasto pergunta ao
 largar; setas seguidas, uma vez, até se mexer noutra coisa ou se marcar outro voo.
 
 Tudo o mais que muda os voos do plano pergunta da mesma maneira, com a mesma conta, e a frase diz o
@@ -4840,6 +4841,7 @@ O que se abre de um ficheiro de projecto (secção 13.1).
 | `PROJECT_RING_VERTICES` | 5000 | vértices | um contorno, buraco ou célula, no máximo |
 | `PROJECT_VERTICES` | 50 000 | vértices | todos os contornos juntos, no máximo |
 | `PROJECT_ANCHOR_SIDE_M` | 50 000 | m | lado de uma área da âncora, no máximo |
+| `FIXED_LABEL_CHARS` | 40 | caracteres | rótulo de um voo feito fixo |
 
 #### `limits/planSize.js`
 

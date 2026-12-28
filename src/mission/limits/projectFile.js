@@ -15,3 +15,6 @@ export const PROJECT_VERTICES = 50000
 
 /** [m] Lado de uma área da âncora lida de um ficheiro, no máximo. */
 export const PROJECT_ANCHOR_SIDE_M = 50000
+
+/** [caracteres] O rótulo de um voo feito fixo, no máximo. */
+export const FIXED_LABEL_CHARS = 40

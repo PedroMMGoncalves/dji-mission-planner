@@ -802,6 +802,14 @@ export default {
     pt: 'Sem plano de voo: as zonas a não sobrevoar ({zones}), com a faixa sem linhas à volta de cada uma ({strip} m, com a distância pedida de {margin} m, a folga e o prolongamento), tapam a área toda. Reduza a distância ou o prolongamento, ou mude a zona ou a área.',
     en: 'No flight plan: the no-overflight zones ({zones}), with the strip without lines around each ({strip} m, with the requested distance of {margin} m, the slack and the overshoot), cover the whole area. Reduce the distance or the overshoot, or change the zone or the area.',
   },
+  'preflight.nofly-flown': {
+    pt: 'Já feitos, tocam numa zona a não sobrevoar ou passam a menos da distância pedida: {flights}. Continuam feitos, e a exportação deixa-os de fora.',
+    en: 'Already flown, they touch a no-overflight zone or pass closer than the distance asked for: {flights}. They stay done, and the export leaves them out.',
+  },
+  'preflight.flown-outside': {
+    pt: 'Já feitos, têm linhas fora do contorno de agora: {flights}. Continuam feitos.',
+    en: 'Already flown, they have lines outside the current outline: {flights}. They stay done.',
+  },
   'preflight.nofly-area-lost': {
     pt: 'Uma zona a não sobrevoar separa {ha} ha do resto da área: essa parte fica por levantar.',
     en: 'A no-overflight zone cuts {ha} ha off the rest of the area: that part is left unsurveyed.',

@@ -1,6 +1,6 @@
 // Cartão 4 do painel da área: divisão em voos (o modo, a bateria, os blocos e a tabela dos voos).
 import { useMemo } from 'react'
-import { rangeText } from '../../i18n/format.js'
+import { rangeText, tCount } from '../../i18n/format.js'
 import { splitOutOfSight } from '../../mission/cellSight.js'
 import { flownRoutes } from '../../mission/reliefTimes.js'
 import { MAX_CELLS } from '../../mission/limits/division.js'
@@ -68,6 +68,7 @@ const sizeText = ([a, b]) => rangeText(a, b, (m) => String(Math.round(m / 10) * 
  *   baseLayout: any,
  *   blockMinutes: any,
  *   setAllFlights: (...args: any[]) => any,
+ *   done?: Set<string>|null,
  * }} props
  */
 export default function SplitCard({
@@ -110,6 +111,7 @@ export default function SplitCard({
   baseLayout,
   blockMinutes,
   setAllFlights,
+  done = null,
 }) {
   // os voos que, com esta divisão, não se vêem inteiros
   const vlosM = hw.vlosM
@@ -125,6 +127,15 @@ export default function SplitCard({
       }),
     [blocks, terrainResult, vlosM, zoneRadiusM, split.mode, gridActive, geom.sideShort],
   )
+  // os voos fixos a que se tirou a marca
+  const unmarked = (area.fixed?.flights ?? [])
+    .map((/** @type {{label: string}} */ f) => f.label)
+    .filter((/** @type {string} */ l) => done && !done.has(l))
+  const divideRest = () => {
+    const fixed = area.freeze(done)
+    if (fixed) geom.divideRest(fixed)
+    else geom.divideAgain()
+  }
   return (
     <Section
       n={4}
@@ -429,6 +440,34 @@ export default function SplitCard({
         splitName={splitName}
         active={S.isOpen('divisao')}
       />
+      {area.fixed && (
+        <div className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="fixed-flights">
+          <p>
+            {tCount(t, 'cp.split.fixedNote', area.fixed.flights.length, {
+              n: area.fixed.flights.length,
+            })}
+          </p>
+          {unmarked.length > 0 && <p>{t('cp.split.fixedUndone', { list: unmarked.join(', ') })}</p>}
+          {unmarked.length > 0 && unmarked.length < area.fixed.flights.length && (
+            <button
+              type="button"
+              data-testid="divide-rest"
+              onClick={divideRest}
+              className={`${buttonClass('secondary', 'sm')} mt-2 mr-2`}
+            >
+              {t('cp.split.redivideRest')}
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="divide-again"
+            onClick={geom.divideAgain}
+            className={`${buttonClass('secondary', 'sm')} mt-2`}
+          >
+            {t('cp.split.redivide')}
+          </button>
+        </div>
+      )}
       {/* (sem divisão, com bases e a figura de calibração, são dois voos) */}
       {blocks && (
         <>

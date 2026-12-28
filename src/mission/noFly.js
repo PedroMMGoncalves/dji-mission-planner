@@ -868,10 +868,11 @@ export function turnsClear(flight, { zones, marginM, turns = null }) {
  * @param {{zones: ReturnType<typeof noFlyZones>, marginM: number}} z
  * @param {number[][]|null} waypoints a rota de verificação, os voos seguidos
  * @param {{breaks?: number[]|null, baseOf?: (k: number) => number[]|null,
- *   dampingAt?: ((flight: number[][], i: number) => number)|null, figure?: number[][]|null}} [o] `breaks`: onde
+ *   dampingAt?: ((flight: number[][], i: number) => number)|null, figure?: number[][]|null,
+ *   skip?: Set<number>|null}} [o] `breaks`: onde
  *   começa cada voo; `baseOf`: a base do voo k; `dampingAt`: o amortecimento da
  *   curva em cada waypoint, com curvas coordenadas; `figure`: os pontos da figura de
- *   calibração, se a rota a leva
+ *   calibração, se a rota a leva; `skip`: os voos que não se vêem, por já se terem voado
  * @returns {{crossings: number, curves: number, at: number[]|null, index: number|null,
  *   transit: number, figure: {crosses: boolean, at: number[]|null,
  *   near: {distM: number, at: number[]}|null}, near: {distM: number, at: number[], index: number, curve: boolean}|null}}
@@ -882,7 +883,7 @@ export function turnsClear(flight, { zones, marginM, turns = null }) {
 export function noFlyCheck(
   z,
   waypoints,
-  { breaks = null, baseOf = null, dampingAt = null, figure = null } = {},
+  { breaks = null, baseOf = null, dampingAt = null, figure = null, skip = null } = {},
 ) {
   const starts = [0, ...(breaks ?? [])]
   let crossings = 0
@@ -904,6 +905,7 @@ export function noFlyCheck(
     if (c && (!cal.near || c.distM < cal.near.distM)) cal.near = { distM: c.distM, at: c.at }
   }
   starts.forEach((start, k) => {
+    if (skip?.has(k)) return
     const flight = waypoints ? waypoints.slice(start, starts[k + 1] ?? waypoints.length) : []
     const r = routeCrossings(flight, z.zones, elsewhere)
     checkFigure(flight)

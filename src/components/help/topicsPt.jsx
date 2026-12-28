@@ -977,7 +977,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
             agora («agora A-2»).
           </p>
           <p>
-            Mexer na área, num parâmetro de voo, na divisão ou nas bases muda os voos, e um voo
+            Nas divisões em blocos, por linhas e por área máxima, uma zona nova, um contorno maior,
+            uma base movida ou outra bateria deixam os <strong>voos feitos fixos</strong>: ficam
+            como se voaram, com o mesmo rótulo, e só o resto da área se divide de novo. O cartão da
+            divisão diz quantos são, e <strong>Dividir tudo de novo</strong> refaz a área inteira.
+          </p>
+          <p>
+            Fora disso, mexer na área, num parâmetro de voo ou na divisão muda os voos, e um voo
             feito com outras linhas fica por voar. Antes de isso acontecer, a aplicação diz quantos
             e quais os voos feitos que se perdem e pergunta se continua; <Kbd>Esc</Kbd> cancela, e
             tudo fica como estava, com o valor antigo no campo. Mudar o nome da missão também
