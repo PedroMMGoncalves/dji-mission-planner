@@ -408,3 +408,10 @@ function normalizeGcpConfig(g) {
   }
   return out
 }
+
+/**
+ * O ficheiro do projecto, letra a letra: o que «Guardar projecto» grava e o de que o
+ * relatório dá a impressão (SHA-256).
+ * @param {any} state o estado do projecto
+ */
+export const projectFileText = (state) => JSON.stringify(serializeProject(state), null, 2)
