@@ -276,7 +276,7 @@ scenario('copiar-coordenadas', async () => {
   await page.locator('.zone-vertex-handle.zone-of-1').first().click()
   await caixa(page).waitFor()
   await campo(page, 'coord-system').selectOption('wgs84')
-  await caixa(page).getByRole('button', { name: 'Copiar coordenadas da zona 1' }).click()
+  await caixa(page).getByRole('button', { name: 'Copiar coordenadas da zona Z1' }).click()
   await page.waitForTimeout(100)
   const daZona = (await page.evaluate(() => window.__copiado)).split('\n').slice(1)
   const { holes } = await doProjecto(page)

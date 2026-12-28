@@ -64,7 +64,7 @@ scenario('lado-do-vertice', async () => {
     /Lado 4→1/.test(await caixaV.innerText()) && (await lista.inputValue()) === '3',
     await lista.inputValue(),
   )
-  await page.getByRole('button', { name: 'Vértice 3 da zona 1' }).click()
+  await page.getByRole('button', { name: 'Vértice 3 da zona Z1' }).click()
   await page.waitForTimeout(300)
   check(
     'vértice de uma zona: o lado dela que a caixa muda também fica a âmbar',

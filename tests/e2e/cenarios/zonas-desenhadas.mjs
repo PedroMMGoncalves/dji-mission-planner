@@ -373,7 +373,7 @@ scenario('zona-e-vertices-editar', async () => {
   )
   // apagar a zona 1: a marca desce com a zona dela
   const antesDeApagar = (await gravadas(page)).zonas
-  await page.getByRole('button', { name: 'Apagar a zona 1', exact: true }).click()
+  await page.getByRole('button', { name: 'Apagar a zona Z1', exact: true }).click()
   const apagada = await gravadas(page)
   check(
     'apagar a zona 1: ficam as outras com o seu número, e «não sobrevoar» na mesma zona',
