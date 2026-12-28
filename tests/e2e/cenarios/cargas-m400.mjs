@@ -363,3 +363,41 @@ scenario('p1-lentes', async () => {
   await propria.page.close()
   return { page }
 })
+
+/* ---- o magnetómetro no M400: o que o KMZ declara, dito no papel --------- */
+scenario('m400-magnetometro-declarado', async () => {
+  const { page, errors } = await comProjecto(
+    { area: fx.rect },
+    p1(
+      { altitude: 50, speed: 10 },
+      {
+        drone: { aircraftId: 'M400', payloadId: 'R3' },
+        bases: [{ id: 'a', label: 'A', point: toLL(1250, 960), radiusM: null }],
+      },
+    ),
+  )
+  const DITO =
+    /declara a câmara Zenmuse H30 \(82\/0\) no lugar do magnetómetro\. A rota só abre se o Pilot 2 a aceitar sem essa câmara montada/
+  await page.getByRole('button', { name: /^Relatório$/ }).click()
+  const noRelatorio = page.getByTestId('rep-declared')
+  await noRelatorio.waitFor({ timeout: 10000 })
+  check(
+    'M400 + R3: o relatório diz a câmara que o KMZ declara e o que está por verificar',
+    DITO.test(await noRelatorio.innerText()),
+    await noRelatorio.innerText(),
+  )
+  await page.screenshot({ path: join(OUT, 'm400-r3-relatorio.png') })
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /Checklist de campo/ }).click()
+  await page.getByTestId('base-sheet-card').first().click()
+  const folha = page.getByTestId('sheet-view').getByTestId('base-sheet')
+  await folha.waitFor({ timeout: 10000 })
+  await folha.screenshot({ path: join(OUT, 'm400-r3-ficha.png') })
+  check(
+    'M400 + R3: a ficha de campo também',
+    DITO.test((await folha.innerText()).replace(/\s+/g, ' ')),
+  )
+  check('M400 + R3: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})

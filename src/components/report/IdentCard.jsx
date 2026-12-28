@@ -13,6 +13,7 @@ import { UI } from './texts.js'
  *   missionName: string,
  *   dateText: string,
  *   droneLabel: string,
+ *   declared?: {standIn: string, enums: string, flown: boolean}|null,
  *   camera: any,
  *   sensor: any,
  *   withBases: boolean,
@@ -31,6 +32,7 @@ export default function IdentCard({
   missionName,
   dateText,
   droneLabel,
+  declared = null,
   camera,
   sensor,
   withBases,
@@ -101,6 +103,11 @@ export default function IdentCard({
           </div>
         ))}
       </dl>
+      {declared && (
+        <p className="m-0 mt-3 text-xs leading-relaxed" data-testid="rep-declared">
+          {t(declared.flown ? 'bases.a4.standInFlown' : 'bases.a4.standInUnflown', declared)}
+        </p>
+      )}
     </section>
   )
 }

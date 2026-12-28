@@ -23,6 +23,7 @@ import {
   downloadBlob,
 } from '../utils/exporters.js'
 import { computeGSD } from '../utils/geo.js'
+import { declaredStandIn } from '../data/drones.js'
 
 export function useFieldSheets({
   hw,
@@ -44,7 +45,7 @@ export function useFieldSheets({
   runExport,
   missionName,
 }) {
-  const { drone, equipment, vlosM, sensor, missionBatteryType, batteryMin } = hw
+  const { drone, aircraft, payload, equipment, vlosM, sensor, missionBatteryType, batteryMin } = hw
   const { params, speed, spacing, gsd } = areaParams
   const { corridorSpeed, corridorFlight } = corridor
   const { ring, holes, importParts, gridCells, disabledTiles } = geom
@@ -97,6 +98,7 @@ export function useFieldSheets({
               frontPct: params.frontOverlap,
               sidePct: params.sideOverlap,
               gsdCm: Number.isFinite(gsd) ? gsd : null,
+              declared: declaredStandIn(aircraft, payload),
             },
     [
       missionMode,
@@ -112,6 +114,8 @@ export function useFieldSheets({
       params.sideOverlap,
       speed,
       gsd,
+      aircraft,
+      payload,
     ],
   )
   // o tempo fixo de descolagem e aterragem (magnetómetro, #144)

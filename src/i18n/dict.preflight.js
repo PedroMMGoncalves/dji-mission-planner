@@ -490,8 +490,8 @@ export default {
     en: 'The KMZ declares the camera {standIn} to Pilot 2 in place of {payload}, which DJI does not list. It writes no camera or gimbal action. A mission with these values has already flown on {aircraft}.',
   },
   'preflight.standin-unflown': {
-    pt: 'Primeiro voo: o KMZ declara ao Pilot 2 a câmara {standIn} no lugar de {payload}, que a DJI não lista, e ainda nenhum {aircraft} voou assim. Antes do levantamento, carregue o KMZ no comando e confirme que a missão abre e se carrega para a aeronave.',
-    en: 'First flight: the KMZ declares the camera {standIn} to Pilot 2 in place of {payload}, which DJI does not list, and no {aircraft} has flown this way yet. Before the survey, load the KMZ on the controller and confirm that the mission opens and uploads to the aircraft.',
+    pt: 'Primeiro voo: o KMZ declara ao Pilot 2 a câmara {standIn} no lugar de {payload}, que a DJI não lista, e ainda nenhum {aircraft} voou assim. A rota só abre se o Pilot 2 a aceitar sem essa câmara montada, o que está por verificar. Antes do levantamento, carregue o KMZ no comando e confirme que a missão abre e se carrega para a aeronave.',
+    en: 'First flight: the KMZ declares the camera {standIn} to Pilot 2 in place of {payload}, which DJI does not list, and no {aircraft} has flown this way yet. The route opens only if Pilot 2 accepts it without that camera fitted, which has not been verified. Before the survey, load the KMZ on the controller and confirm that the mission opens and uploads to the aircraft.',
   },
   'preflight.mag-mode-unsupported': {
     pt: 'O magnetómetro só se planeia no modo Área (linhas paralelas com seguimento de terreno). Os outros modos são da câmara.',
