@@ -555,6 +555,10 @@ export default {
     pt: 'A área ficava sem tamanho: precisa de pelo menos {minM2} m² e {minWidthM} m de largura. Afaste os vértices.',
     en: 'The area would be too small: it needs at least {minM2} m² and a width of {minWidthM} m. Move the vertices apart.',
   },
+  'cp.zones.note.same-point': {
+    pt: 'Ficava em cima do vértice do lado: deixe pelo menos {m} m entre eles.',
+    en: 'It would fall on the vertex next to it: leave at least {m} m between them.',
+  },
   'cp.zones.note.min-vertices': {
     pt: 'Não pode ter menos de três vértices.',
     en: 'It cannot have fewer than three vertices.',

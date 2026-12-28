@@ -1,4 +1,3 @@
-import shp from 'shpjs'
 import { finishDraft } from '../mission/draft.js'
 import { AppError } from './appError.js'
 import { simplifyPolyline } from './corridor.js'
@@ -8,6 +7,7 @@ import {
   geometriesOf,
   kmlCoordinates,
   kmlOfKmz,
+  shapefileOfZip,
   looksProjected,
   parseGeojson,
   reprojectRing,
@@ -108,7 +108,7 @@ export async function parseLineFile(file) {
   let lines
   let code = null
   if (name.endsWith('.zip')) {
-    lines = usableLines(contentsOfGeojson(await shp(await file.arrayBuffer())), 'shapefile')
+    lines = usableLines(contentsOfGeojson(await shapefileOfZip(file)), 'shapefile')
   } else if (name.endsWith('.kml')) {
     lines = usableLines(contentsOfKml(await file.text()), 'KML')
   } else if (name.endsWith('.kmz')) {

@@ -427,7 +427,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                   vértices, para colar numa folha de cálculo.
                 </li>
                 <li>
-                  Vértices vermelhos com aviso = o contorno cruza-se; corrija-o antes de exportar.
+                  O contorno a <strong>vermelho</strong>, com um círculo em cada cruzamento, quer
+                  dizer que os lados se cruzam: corrija-o antes de exportar. Um vértice não fica a
+                  menos de 0,5 m do vértice do lado, arrastado ou escrito.
                 </li>
               </ul>
               <h3>A área inteira</h3>

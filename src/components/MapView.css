@@ -9,6 +9,19 @@
  * passarem à frente das do leaflet.css e das gerais do index.css.
  */
 
+/* clicar no mapa não selecciona texto: com Shift (os 45° do desenho), a selecção ia do
+   último texto tocado até ao clique e pintava a barra e os cartões */
+.mapa.leaflet-container {
+  user-select: none;
+}
+
+/* A dica de uma pega: em linhas curtas, para caber ao lado dos cartões */
+.mapa.leaflet-container .leaflet-tooltip.handle-tip {
+  width: max-content;
+  max-width: 230px;
+  white-space: normal;
+}
+
 /* por cima dos cartões do mapa (a lista das camadas abre ao lado), mas
    por baixo das gavetas do painel (z-index 1100) */
 .mapa.leaflet-container .leaflet-top.leaflet-left {

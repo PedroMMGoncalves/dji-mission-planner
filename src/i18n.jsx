@@ -260,9 +260,12 @@ const BASE_DICT = {
   'app.exportKmlZip': { pt: 'Exportar KML da área (ZIP)', en: 'Export area KML (ZIP)' },
   // só o polígono da área inteira, na seta, quando o de cima é um ZIP
   'app.areaKml': { pt: 'Polígono da área (KML)', en: 'Area polygon (KML)' },
+  'map.creditImagery': { pt: 'Imagens © Esri', en: 'Imagery © Esri' },
+  'map.creditLabels': { pt: 'Etiquetas © Esri', en: 'Labels © Esri' },
+  'map.creditTopo': { pt: 'Topográfico © Esri', en: 'Topographic © Esri' },
   'map.moveArea': {
-    pt: 'Arrastar para mover a área inteira, com as zonas de dentro (as de fora, as que atravessam o contorno, as bases e o ponto de calibração ficam no sítio)',
-    en: 'Drag to move the whole area, with the zones inside it (those outside or crossing the outline, the bases and the calibration point stay)',
+    pt: 'Arraste para mover a área, com as zonas de dentro. As bases e as outras zonas ficam.',
+    en: 'Drag to move the area, with the zones inside it. The bases and the other zones stay.',
   },
   'map.moveAreaName': {
     pt: 'Mover a área: arraste, ou use as setas (1 m; 10 m com Shift)',

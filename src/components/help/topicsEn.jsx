@@ -431,7 +431,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                   vertices, to paste into a spreadsheet.
                 </li>
                 <li>
-                  Red vertices with a warning = the outline crosses itself; fix it before exporting.
+                  A <strong>red</strong> outline, with a circle at each crossing, means the sides
+                  cross: fix it before exporting. A vertex cannot be less than 0.5 m from the one
+                  next to it, dragged or typed.
                 </li>
               </ul>
               <h3>The whole area</h3>

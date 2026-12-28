@@ -34,6 +34,10 @@ export default {
     pt: 'Falha na conversão de coordenadas: confirme o sistema escolhido ou exporte o ficheiro em WGS84.',
     en: 'Coordinate conversion failed: confirm the chosen system or export the file in WGS84.',
   },
+  'err.import.bad-shapefile': {
+    pt: 'Não foi possível ler o shapefile do .zip: está estragado, incompleto ou não tem um .shp. Volte a exportá-lo do SIG, com o .shp, o .dbf e o .prj no mesmo .zip.',
+    en: 'The shapefile in the .zip could not be read: it is damaged, incomplete or has no .shp. Export it again from the GIS, with the .shp, .dbf and .prj in the same .zip.',
+  },
   'err.import.read-failed': {
     pt: 'Falha ao ler o ficheiro: {d}',
     en: 'Could not read the file: {d}',

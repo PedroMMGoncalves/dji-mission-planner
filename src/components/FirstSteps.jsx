@@ -385,7 +385,7 @@ export default function FirstSteps({
     <section
       aria-labelledby="first-steps-title"
       data-testid="first-steps"
-      className={`flex max-h-[calc(100%-88px)] w-[404px] max-w-[calc(100%-88px)] flex-col ${place} ${CARD}`}
+      className={`flex max-h-[calc(100%-88px)] [main:has(.map-legend)_&]:max-h-[calc(100%-140px)] w-[404px] max-w-[calc(100%-88px)] flex-col ${place} ${CARD}`}
     >
       {/* a seta aponta para as formas, na barra de desenho por cima */}
       {inArea && (

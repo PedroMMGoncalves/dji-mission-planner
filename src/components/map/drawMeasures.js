@@ -98,15 +98,20 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
       }),
     )
   const caughtText = (on) => el('held', t(on === 'vertex' ? 'draw.onVertex' : 'draw.onSide'))
-  /** O rótulo ao lado de `at`, do lado em que cabe no mapa. */
-  const putTag = (at, box) => {
+  /** O rótulo ao lado de `at`, do lado em que cabe no mapa; de preferência, longe de `from`. */
+  const putTag = (at, box, from = null) => {
     const p = map.latLngToContainerPoint(toLatLng(at))
     const size = map.getSize()
     const tag = label(at, 'draft-tag-anchor', box).addTo(live)
     const w = box.offsetWidth
     const h = box.offsetHeight
-    const x = p.x + 18 + w > size.x ? -18 - w : 18
-    const y = p.y + 18 + h > size.y ? -18 - h : 18
+    const back = from ? map.latLngToContainerPoint(toLatLng(from)) : p
+    const side = (v, b, len, max) => {
+      const [after, before] = [v + 18 + len <= max, v - 18 - len >= 0]
+      return (v < b ? before : !after) ? -18 - len : 18
+    }
+    const x = side(p.x, back.x, w, size.x)
+    const y = side(p.y, back.y, h, size.y)
     tag.getElement().firstElementChild.style.transform = `translate(${x}px, ${y}px)`
   }
 
@@ -138,7 +143,9 @@ export function addDraftMeasures({ mapRef, entry, drawing, draftVertices, bases,
     box.append(row)
     const near = worstBase(far, bases)
     if (near) box.append(baseRow(near))
-    putTag(s.cursor ?? [(far[0][0] + far[1][0]) / 2, (far[0][1] + far[1][1]) / 2], box)
+    // sem o rato no mapa, ao lado do lado de lá, e não por cima do comprimento da linha de base
+    const mid = (/** @type {number[][]} */ [p, q]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+    putTag(s.cursor ?? mid(far), box, s.cursor ? null : mid(s.vertices))
   }
 
   const drawLive = () => {

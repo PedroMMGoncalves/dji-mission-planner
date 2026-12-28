@@ -66,7 +66,7 @@ describe('recusa-se à entrada', () => {
   test('ao mexer ou tirar um vértice: a área fica como estava', async () => {
     const triangulo = [em(0, 0), em(300, 0), em(300, 200), em(150, 0.2)]
     await s.abrir({ version: 2, ring: triangulo, areaOrigin: 'draw' })
-    await s.act(() => s.geom.zones.moveVertex(null, 2, em(300, 0.4)))
+    await s.act(() => s.geom.zones.moveVertex(null, 2, em(300, 0.6)))
     expect(nota().items[0].code).toBe('small-area')
     await s.act(() => s.geom.zones.deleteVertex(null, 2))
     expect(nota().items[0].code).toBe('small-area')
