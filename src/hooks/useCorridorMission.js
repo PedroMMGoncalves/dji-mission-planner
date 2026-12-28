@@ -323,6 +323,8 @@ export function useCorridorRoute({
   hw,
   basePoint,
   baseRadiusM = null,
+  // a base da rota num só voo, para o nome do ficheiro com várias marcadas
+  base = null,
   altitude,
   interval,
   missionName,
@@ -522,6 +524,8 @@ export function useCorridorRoute({
           missionName: `${missionName}_${r.label}`,
           plan: r.plan,
           terrainResult: r.terrain && !r.terrain.error ? r.terrain : null,
+          // C-1 é o voo, e não uma base C: a dele vai no fim do nome
+          from: { bases, base: r.base, several: true },
         }),
       )
       const blocks = perFlight.map((p, i) => ({
@@ -539,7 +543,13 @@ export function useCorridorRoute({
     // aqui também não sai nada com alturas planas
     if (terrainFollow?.enabled && !tfOk) return null
     return {
-      params: corridorExportParams({ ...common, missionName, plan: planOk, terrainResult: tfOk }),
+      params: corridorExportParams({
+        ...common,
+        missionName,
+        plan: planOk,
+        terrainResult: tfOk,
+        from: { bases, base },
+      }),
       blocks: null,
     }
   }, [
@@ -556,6 +566,8 @@ export function useCorridorRoute({
     interval,
     sensorType,
     safety,
+    bases,
+    base,
   ])
   // exportada, tal como está agora (o guia, #167)
   const signatureOf = useCallback(() => {

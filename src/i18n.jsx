@@ -550,6 +550,7 @@ const BASE_DICT = {
   'stats.show': { pt: 'Mostrar as métricas', en: 'Show the metrics' },
   'stats.basesN': { pt: '{b} bases', en: '{b} bases' },
   'stats.basesNOne': { pt: '1 base', en: '1 base' },
+  'stats.fromBase': { pt: 'base {b}', en: 'base {b}' },
   'stats.flightsN': { pt: '{n} voos', en: '{n} flights' },
   'stats.flightsNOne': { pt: '1 voo', en: '1 flight' },
   'stats.batteries': { pt: 'Conjuntos de baterias', en: 'Battery sets' },

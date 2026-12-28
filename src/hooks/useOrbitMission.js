@@ -128,7 +128,7 @@ export function useOrbitMission({
   // `takeoff` (takeoffReference): com a descolagem numa base, as alturas
   // saem relativas a ela; sem, como sempre (descolagem no chão do POI)
   const orbitParams = useCallback(
-    (takeoff = null) =>
+    (takeoff = null, several = false) =>
       orbitExportParams({
         missionName,
         plan: planForTakeoff(orbitPlan, takeoff),
@@ -136,8 +136,10 @@ export function useOrbitMission({
         wpml,
         sensorType: sensor.type,
         safety,
+        // um ficheiro por nível são vários voos da mesma base
+        from: { bases, base: takeoff?.base, several },
       }),
-    [orbitPlan, missionName, orbitSpeed, wpml, sensor.type, safety],
+    [orbitPlan, missionName, orbitSpeed, wpml, sensor.type, safety, bases],
   )
 
   // exportada, tal como está agora, com a descolagem dada (o guia, #167); os
@@ -164,7 +166,7 @@ export function useOrbitMission({
       if (orbitPlan.stats.capture === 'video') return
       runExport(() =>
         exportBlocksZip(
-          orbitParams(takeoff),
+          orbitParams(takeoff, true),
           orbitLevelsToBlocks(planForTakeoff(orbitPlan, takeoff)),
         ),
       ).then((ok) => ok && markExported(takeoff))

@@ -170,7 +170,9 @@ export default function FacePanel({
     : ''
 
   const shots = stats ? (facePlan.perWaypoint?.[0]?.shots ?? null) : null
-  const fileName = stats ? `${faceExportName(missionName, facePlan)}.kmz` : null
+  const fileName = stats
+    ? `${faceExportName(missionName, facePlan, { bases, base: takeoff?.base })}.kmz`
+    : null
 
   return (
     <ModePanel

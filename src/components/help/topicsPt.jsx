@@ -1038,7 +1038,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>WPML (KMZ)</strong> — missão executável com waypoints e disparo automático;
                 com blocos activos gera um ZIP com um KMZ por voo, cada um com o nome do voo
-                (missao_area-tf_A-1.kmz, que é o que o Pilot 2 mostra), pela ordem de voo.
+                (missao_area-tf_A-1.kmz, que é o que o Pilot 2 mostra), pela ordem de voo. Com
+                várias bases marcadas e uma rota só, o nome também o leva: descole dessa base, que
+                as alturas e a rota do ficheiro só valem dali.
               </p>
               <p>
                 <strong>Exportar voos</strong> (cartão 7, Resumo e exportar) — dois pares iguais,

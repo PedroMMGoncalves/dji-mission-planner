@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { nearestBase } from '../mission/bases.js'
+import { chosenBase, takeoffFlights } from '../mission/takeoffBases.js'
 import { useBaseViewsheds } from '../hooks/useBaseViewsheds.js'
 import { useMissionOps } from '../hooks/useMissionOps.js'
 import { useLidarPlanning } from '../hooks/useLidarPlanning.js'
@@ -54,6 +55,7 @@ export function useModeRoutes({
     hw,
     basePoint: corridorBase?.point ?? null,
     baseRadiusM: corridorBase?.radiusM ?? null,
+    base: corridorBase,
     altitude: corridorFlight.altitude,
     interval: corridorFlight.interval,
     bases,
@@ -93,10 +95,58 @@ export function useModeRoutes({
     safety,
     basePoint: circularBase?.point ?? null,
     baseRadiusM: circularBase?.radiusM ?? null,
+    bases,
+    base: circularBase,
     reservePct: split.reservePct,
     missionMode,
     runExport,
   })
+
+  // de que base sai cada voo do separador aberto (src/mission/takeoffBases.js): o painel
+  // das bases, o mapa, as métricas e o preflight dizem a mesma
+  const { planOk, blocks, baseLayout, refBase } = area
+  const { corridorRoute } = corridorOnTerrain
+  const { circularPlan, circularBlocks } = circular
+  const { facePlan } = face
+  const { orbitPlan } = orbit
+  const faceBaseId = face.faceConfig.takeoffBaseId
+  const orbitBaseId = orbit.orbitConfig.takeoffBaseId
+  const takeoffs = useMemo(
+    () =>
+      takeoffFlights(missionMode, {
+        plan: {
+          area: planOk,
+          corridor: corridorRoute,
+          circular: circularPlan,
+          face: facePlan,
+          orbit: orbitPlan,
+        }[missionMode],
+        blocks,
+        byBlock: baseLayout?.byBlock ?? null,
+        refBase,
+        corridorBase,
+        circularBase,
+        circularBlocks,
+        takeoffBase: chosenBase(bases, missionMode === 'face' ? faceBaseId : orbitBaseId),
+      }),
+    [
+      missionMode,
+      planOk,
+      corridorRoute,
+      circularPlan,
+      facePlan,
+      orbitPlan,
+      blocks,
+      baseLayout,
+      refBase,
+      corridorBase,
+      circularBase,
+      circularBlocks,
+      bases,
+      faceBaseId,
+      orbitBaseId,
+    ],
+  )
 
   // trânsitos, alcance visual, voos contra as baterias, métricas e resumo do
   // projecto (src/hooks/useMissionOps.js)
@@ -114,6 +164,7 @@ export function useModeRoutes({
     corridorBase,
     circularBase,
     missionMode,
+    takeoffs,
   })
 
   // bacias de visão dos blocos com bases (src/hooks/useBaseViewsheds.js)
@@ -129,6 +180,7 @@ export function useModeRoutes({
   })
 
   return {
+    takeoffs,
     corridorBase,
     circularBase,
     corridorOnTerrain,

@@ -1553,6 +1553,19 @@ desnível do equipamento): o corredor e o circular usavam a cota do PONTO
 da base, e descolar na mínima da zona baixava o voo até ao desnível da
 zona (M2-T6).
 
+Com várias bases marcadas, uma rota só sai de uma delas, e as alturas e o
+contorno das zonas do ficheiro só valem dali. `takeoffBases.js` diz de qual
+sai cada voo do separador aberto (`takeoffFlights`): é o que mostram o
+painel das bases, o mapa (o rótulo `A-1`, e esbatidos os pinos sem voos), as
+métricas, que contam as bases de onde se descola e não as marcadas, e o
+nome do ficheiro (§11). O preflight di-lo numa nota (`takeoff-base`), e mede de
+cada uma das outras a recta ao primeiro waypoint do ficheiro e a do último
+de volta (`takeoffAmong`): se cruza uma zona a não sobrevoar, avisa
+(`takeoff-other-crosses`); se passa a menos da distância pedida, também, com
+a medida (`takeoff-other-near`). Na área a volta só conta quando a missão
+acaba a regressar ou parada no fim. Na face e na órbita com a descolagem no
+chão do alvo não se diz nenhuma.
+
 ### 4.3 Bacias de visão e ligação rádio
 
 Módulos `src/mission/viewshed.js` (linha de vista, grelha do bloco),
@@ -2749,6 +2762,10 @@ missão dentro do KMZ (`<name>` da pasta do `template.kml`). Por isso:
   §4.1), qualquer que seja a escolha: exportar só a base B dá exactamente
   os mesmos ficheiros de B que exportar tudo.
 - Uma missão sem divisão continua a sair num só KMZ, `<missão>_<tipo>[-variantes].kmz`.
+  Com várias bases marcadas leva o voo, `..._A-1.kmz`, para se saber de qual se descola
+  (`onlyFlightName`), em todos os modos; os ficheiros que partilham a base (um por bloco de
+  círculos, por nível da órbita ou por voo do corredor) levam `_base-A` (`nameWithBase`). Os
+  pontos de inspecção não têm base escolhida, e o nome não a diz.
 - Antes (até à 1.3.0) os ficheiros dos blocos da área chamavam-se
   `..._bNN.kmz` pelo id do bloco e o ZIP `..._blocos.zip`; nenhum ficheiro
   nem teste dependia desses nomes, e o id do bloco continua na descrição do

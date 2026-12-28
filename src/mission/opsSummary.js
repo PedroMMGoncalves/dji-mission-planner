@@ -22,10 +22,11 @@ export { OPS_NEAR_FRAC } from './limits/preflight.js'
  *   sem divisão (modelo de tempo medido); nos voos da divisão vem em cada bloco
  * @param {number|null} [o.groundS] tempo no chão por voo, só para o total
  * @param {number|null} [o.usefulMin] tempo útil de uma bateria (min)
- * @param {number} [o.bases] número de bases
+ * @param {number} [o.bases] número de bases de onde se descola
+ * @param {string|null} [o.base] a base do único voo, com várias marcadas
  * @param {import('./equipment.js').SetsCheck|{sets: number|null, short: boolean}|null} [o.sets]
  *   flightsVsSets
- * @returns {null | {flights: number, bases: number, sets: number|null, short: boolean,
+ * @returns {null | {flights: number, bases: number, base: string|null, sets: number|null, short: boolean,
  *   needed: number, setsCheck: any,
  *   longest: {label: string|null, timeS: number, routeS: number, transitS: number}, totalS: number,
  *   flownS: number, groundPerFlightS: number, transit: 'bases'|'estimated'|'none', offRoute: boolean,
@@ -66,6 +67,7 @@ export function opsSummary({
   groundS = null,
   usefulMin = null,
   bases = 0,
+  base = null,
   sets = null,
 }) {
   const flights = []
@@ -121,6 +123,7 @@ export function opsSummary({
   return {
     flights: flights.length,
     bases: Math.max(0, bases | 0),
+    base,
     sets: sets?.sets ?? null,
     short: Boolean(sets?.short),
     // os conjuntos que a missão pede (uma rota acima do tempo útil pede vários)

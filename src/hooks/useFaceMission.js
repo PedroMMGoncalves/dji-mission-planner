@@ -19,6 +19,8 @@ export function useFaceMission({
   hw,
   missionMode,
   missionName,
+  // as do projecto: com várias, o nome do ficheiro diz de qual se descola
+  bases = [],
   // acções de segurança da missão (src/mission/safety.js)
   safety = null,
   setMode,
@@ -165,9 +167,19 @@ export function useFaceMission({
             gimbalPitch: faceConfig.gimbalPitch,
             sensorType: sensor.type,
             safety,
+            from: { bases, base: takeoff?.base },
           })
         : null,
-    [facePlan, missionName, faceConfig.speedMS, wpml, faceConfig.gimbalPitch, sensor.type, safety],
+    [
+      facePlan,
+      missionName,
+      faceConfig.speedMS,
+      wpml,
+      faceConfig.gimbalPitch,
+      sensor.type,
+      safety,
+      bases,
+    ],
   )
   // exportada, tal como está agora, com a descolagem dada (o guia, #167)
   const signatureOf = useCallback((takeoff) => missionSignature(faceParams(takeoff)), [faceParams])

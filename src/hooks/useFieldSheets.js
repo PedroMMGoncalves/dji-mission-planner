@@ -18,6 +18,7 @@ import {
 import { outsideZonesOf } from '../mission/noFly.js'
 import { openArea } from '../mission/outsideZones.js'
 import { planSpec } from '../mission/planSpec.js'
+import { labelAmong } from '../mission/takeoffBases.js'
 import {
   buildFilesZip,
   DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
@@ -28,6 +29,7 @@ import { declaredStandIn } from '../data/drones.js'
 
 export function useFieldSheets({
   hw,
+  basesState,
   areaParams,
   corridor,
   geom,
@@ -59,6 +61,7 @@ export function useFieldSheets({
     batteryMin,
   } = hw
   const { params, speed, spacing, gsd, footprint, trigger, pace } = areaParams
+  const { bases } = basesState
   const { terrainFollow } = terrainState
   const { corridorSpeed, corridorFlight } = corridor
   const { ring, holes, importParts, gridCells, disabledTiles } = geom
@@ -73,6 +76,7 @@ export function useFieldSheets({
     refBase,
     flightFiles,
     exportBaseName,
+    onlyName,
     safeName: areaSafeName,
     handleExportKML,
     canExportKML,
@@ -169,7 +173,7 @@ export function useFieldSheets({
             timeS: Number.isFinite(planOk?.stats?.flightTimeS)
               ? planOk.stats.flightTimeS + overheadS
               : null,
-            file: `${exportBaseName}.kmz`,
+            file: `${onlyName}.kmz`,
           }
         : missionMode === 'corridor'
           ? {
@@ -201,7 +205,7 @@ export function useFieldSheets({
       noTerrain: Boolean(pick.zone?.error),
       refElev: z?.refElev ?? view3d?.refElev ?? null,
       gainM: z?.gainM ?? null,
-      flightLabel: '1',
+      flightLabel: labelAmong(bases, pick.base) ?? '1',
       file: pick.file,
       flightS: pick.timeS,
       transitS: pick.ops?.transitS ?? 0,
@@ -225,7 +229,8 @@ export function useFieldSheets({
     areaRouteOps,
     planOk,
     overheadS,
-    exportBaseName,
+    onlyName,
+    bases,
     corridorBase,
     corridorReference,
     corridorRouteOps,

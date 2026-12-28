@@ -38,6 +38,7 @@ import {
 } from '../mission/areaPipeline/preflightInput.js'
 import { followErrorText, planErrorText } from '../mission/planError.js'
 import { modeFlights, modeTransit } from '../mission/modeTransit.js'
+import { takeoffAmong } from '../mission/takeoffBases.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
   aglAlongLines,
@@ -72,6 +73,9 @@ export function usePreflight({
   missionMode,
   corridorBase,
   circularBase,
+  // de que base sai cada voo (src/mission/takeoffBases.js)
+  takeoffs = [],
+  safety = null,
   dsmLoaded,
   faceClearance,
 }) {
@@ -537,6 +541,38 @@ export function usePreflight({
     transits,
     blockFlightLabels,
   ])
+  // com várias bases e uma rota só: de qual se descola, e as outras de onde a mesma rota
+  // não se pode voar por causa das zonas
+  const finishAction = safety?.finishAction
+  const takeoff = useMemo(
+    () =>
+      takeoffAmong(missionMode, {
+        flights: takeoffs,
+        bases: basesState.bases,
+        waypoints: view3d?.waypoints ?? (missionMode === 'area' ? planOk?.waypoints : null) ?? null,
+        noFly: geom.noFly,
+        vlosM,
+        files:
+          missionMode === 'circular'
+            ? circularBlocks
+            : missionMode === 'orbit'
+              ? orbitLevelsToBlocks(orbitPlan)
+              : null,
+        finishAction,
+      }),
+    [
+      missionMode,
+      takeoffs,
+      basesState.bases,
+      view3d,
+      planOk,
+      geom.noFly,
+      vlosM,
+      circularBlocks,
+      orbitPlan,
+      finishAction,
+    ],
+  )
   const lidarRange = useMemo(
     () => lidarRangeInput(sensor.type, payload, params.altitude),
     [sensor.type, payload, params.altitude],
@@ -596,6 +632,7 @@ export function usePreflight({
         pair,
         magnetometer,
         noFly,
+        takeoff,
         flightOverheadS: magnetometer ? magnetometer.overheadMin * 60 : null,
         pointCloud,
         lidarRange,
@@ -711,6 +748,7 @@ export function usePreflight({
       pair,
       magnetometer,
       noFly,
+      takeoff,
       pointCloud,
       lidarRange,
       lidarCoverage,

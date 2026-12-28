@@ -9,6 +9,7 @@ import { createElement, act, useState } from 'react'
 import { DEFAULT_TERRAIN_FOLLOW } from '../../src/mission/defaults.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { preflightFor } from '../../src/mission/preflightFor.js'
+import { takeoffFlights } from '../../src/mission/takeoffBases.js'
 import { serializeProject } from '../../src/mission/project.js'
 
 const noop = () => {}
@@ -176,6 +177,12 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
       setMode: noop,
       corridorBase: null,
       circularBase: null,
+      takeoffs: takeoffFlights('area', {
+        plan: area.planOk,
+        blocks: area.blocks,
+        byBlock: area.baseLayout?.byBlock ?? null,
+        refBase: area.refBase,
+      }),
       obstacleM: 0,
       altitudeM: params.altitude,
       overlayOpen: true,

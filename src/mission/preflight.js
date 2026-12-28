@@ -862,6 +862,8 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   checkOnly?: boolean, curves?: number, goneBy?: number[],
  *   at: number[]|null, flight: string|null, transit: number}|null} [c.noFly] zonas a não
  *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86)
+ * @param {ReturnType<typeof import('./takeoffBases.js').takeoffAmong>} [c.takeoff] de que base
+ *   se descola, com várias marcadas e uma rota só
  * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
  * @param {{missing: string[], imuCalibration: boolean, calibrationS: number,
  *   wpmlVersion: string|null, wpmlReference: string|null}|null} [c.pointCloud] a nuvem de
@@ -1006,6 +1008,7 @@ export function preflightArea(c) {
   // não é um problema do plano, e o bloqueio do relevo já diz o que falta
   const relief =
     noTerrain.length === 0 && (!tf || Boolean(c.terrainCovers && !c.terrainResult?.error))
+  out.push(...takeoffItems(c))
   out.push(...noFlyItems(c, tf, relief))
   out.push(...magnetometerItems(c, tf))
   out.push(...lidarRangeItems(c))
@@ -1102,6 +1105,7 @@ export function preflightPlan(c) {
   out.push(...customEnumItems(c))
   out.push(...pairItems(c))
   out.push(...pointCloudItems(c))
+  out.push(...takeoffItems(c))
   out.push(...noFlyItems(c, true))
   out.push(...magnetometerItems(c, true))
   out.push(heightsItem(c))
@@ -1258,6 +1262,29 @@ function noFlyItems(c, tf, relief = true) {
     }),
   )
   return out
+}
+
+/**
+ * Uma rota só com várias bases marcadas (takeoffAmong): de qual se descola, e um aviso por
+ * cada uma das outras de onde a ida ou a volta não respeita as zonas a não sobrevoar.
+ */
+function takeoffItems(c) {
+  const t = c.takeoff
+  if (!t) return []
+  const said = { base: t.base, others: t.others.join(', ') }
+  return [
+    ...t.unsafe.map((u) =>
+      u.crosses
+        ? item('warn', 'takeoff-other-crosses', { base: t.base, other: u.base })
+        : item('warn', 'takeoff-other-near', {
+            base: t.base,
+            other: u.base,
+            m: round1(u.m),
+            margin: round1(c.noFly?.marginM ?? 0),
+          }),
+    ),
+    item('info', t.others.length > 1 ? 'takeoff-base' : 'takeoff-base-one', said),
+  ]
 }
 
 const nearCode = (z, cut) =>

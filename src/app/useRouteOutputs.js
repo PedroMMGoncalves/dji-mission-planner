@@ -65,6 +65,7 @@ export function useRouteOutputs({
   // fichas de campo, linha do dia e KML das bases (src/hooks/useFieldSheets.js)
   const sheets = useFieldSheets({
     hw,
+    basesState,
     areaParams,
     corridor,
     geom,

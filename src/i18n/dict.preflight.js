@@ -910,6 +910,24 @@ export default {
     en: 'Take-off at base {base}: the loaded terrain does not cover both the base and the target.',
   },
 
+  /* ---- várias bases marcadas e uma rota só ---- */
+  'preflight.takeoff-base': {
+    pt: 'Descola-se da base {base}: as alturas e a rota do ficheiro só valem dali. As outras bases ({others}) não têm voos.',
+    en: 'Take-off is from base {base}: the heights and the route in the file only hold from there. The other bases ({others}) have no flights.',
+  },
+  'preflight.takeoff-base-one': {
+    pt: 'Descola-se da base {base}: as alturas e a rota do ficheiro só valem dali. A base {others} não tem voos.',
+    en: 'Take-off is from base {base}: the heights and the route in the file only hold from there. Base {others} has no flights.',
+  },
+  'preflight.takeoff-other-crosses': {
+    pt: 'Não descole da base {other}: dali, a linha recta até à rota cruza uma zona a não sobrevoar. Este voo é da base {base}.',
+    en: 'Do not take off from base {other}: from there the straight line to the route crosses a no-overflight zone. This flight belongs to base {base}.',
+  },
+  'preflight.takeoff-other-near': {
+    pt: 'Não descole da base {other}: dali, a linha recta até à rota passa a {m} m de uma zona a não sobrevoar, menos do que os {margin} m pedidos. Este voo é da base {base}.',
+    en: 'Do not take off from base {other}: from there the straight line to the route passes {m} m from a no-overflight zone, less than the requested {margin} m. This flight belongs to base {base}.',
+  },
+
   /* ---- Itens do mesmo código numa tabela (src/mission/preflightGroups.js) ---- */
   // o título ({count} itens), a parte comum das frases e uma coluna por
   // número: nenhum número das frases fica de fora

@@ -518,6 +518,10 @@ input[type='range'] {
   font-weight: 800;
   cursor: grab;
 }
+/* com várias bases, a que não tem voos no separador aberto */
+.base-pin.idle:not(.selected) {
+  opacity: 0.55;
+}
 .base-pin.selected {
   box-shadow:
     0 0 0 3px #38bdf8,

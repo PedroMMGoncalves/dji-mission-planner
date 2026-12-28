@@ -35,6 +35,9 @@ export function useCircularMission({
   safety = null,
   basePoint,
   baseRadiusM = null,
+  // as do projecto e a do circular: com várias, o nome do ficheiro di-la
+  bases = [],
+  base = null,
   reservePct,
   missionMode,
   runExport,
@@ -231,6 +234,8 @@ export function useCircularMission({
     }
   }, [missionMode, circularPlanOk])
 
+  // em vários voos, todos da mesma base, o ficheiro leva a base; num só, o voo
+  const several = blocks.length > 1
   const exportParams = useCallback(
     () =>
       circularExportParams({
@@ -243,8 +248,21 @@ export function useCircularMission({
         wpml,
         sensorType: sensor.type,
         safety,
+        from: { bases, base, several },
       }),
-    [missionName, circularPlanOk, tfOk, altitude, circularSpeed, wpml, sensor.type, safety],
+    [
+      missionName,
+      circularPlanOk,
+      tfOk,
+      altitude,
+      circularSpeed,
+      wpml,
+      sensor.type,
+      safety,
+      bases,
+      base,
+      several,
+    ],
   )
 
   // seguimento de terreno pedido e sem resultado: não sai nada com alturas planas

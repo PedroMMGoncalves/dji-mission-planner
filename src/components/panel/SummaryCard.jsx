@@ -73,8 +73,11 @@ export default function SummaryCard({
           {
             k: t('cards.summary.flights'),
             v: summary?.flights ? String(summary.flights) : '—',
-            sub:
-              ops?.bases > 0 ? tCount(t, 'cards.tile.inBases', ops.bases, { n: ops.bases }) : null,
+            sub: ops?.base
+              ? t('cards.tile.fromBase', { b: ops.base })
+              : ops?.bases > 0
+                ? tCount(t, 'cards.tile.inBases', ops.bases, { n: ops.bases })
+                : null,
           },
           {
             k: t('cards.tile.total'),

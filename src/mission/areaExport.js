@@ -14,7 +14,7 @@ import {
 import { MissionExportError } from '../utils/exporters.js'
 import { transitPointsS } from './reliefTimes.js'
 import { calibrationFile } from './calibrationFile.js'
-import { areaExportName, flightFiles } from './flightFiles.js'
+import { areaExportName, flightFiles, onlyFlightName } from './flightFiles.js'
 import { safetyParams } from './safety.js'
 
 /** Copia `pw` com o gimbal a −90° no waypoint `at` (fundindo a entrada existente). */
@@ -170,6 +170,8 @@ function buildAreaExportBase({
   coordinatedTurnM = null,
   coordinatedCornerM = null,
   lineChangeS = null,
+  // o voo de uma missão que sai num só KMZ, com várias bases marcadas (labelAmong)
+  onlyLabel = null,
   // a L3: a sobreposição frontal das fotos RGB, de onde sai o intervalo delas
   frontOverlapPct = null,
 }) {
@@ -279,6 +281,7 @@ function buildAreaExportBase({
       surveyRange: surveyRangeOf(b.waypoints, b.transit),
     })) ?? null
   const multiBlock = Boolean(exportBlocks && exportBlocks.length > 1)
+  if (!multiBlock) params.name = onlyFlightName(name, onlyLabel)
   // um só voo com o controlo cortado para caber na bateria: o KMZ é o do
   // voo, e não o do plano (splitIntoBlocks, #152)
   if (exportBlocks?.length === 1 && exportBlocks[0].clipped) {

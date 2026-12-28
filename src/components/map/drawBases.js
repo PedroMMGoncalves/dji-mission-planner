@@ -9,11 +9,12 @@ import { toLatLng } from './leaflet.js'
  *   layersRef: any,
  *   bases: any,
  *   selectedBaseId: any,
- *   baseTitle: string,
+ *   baseTitle: (base: any) => string,
+ *   idle: (base: any) => boolean,
  *   stateRef: any,
- * }} o
+ * }} o `idle`: nenhum voo do separador aberto sai desta base, e há outra de onde saem
  */
-export function drawBases({ layersRef, bases, selectedBaseId, baseTitle, stateRef }) {
+export function drawBases({ layersRef, bases, selectedBaseId, baseTitle, idle, stateRef }) {
   const g = layersRef.current?.bases
   if (!g) return
   g.clearLayers()
@@ -41,7 +42,7 @@ export function drawBases({ layersRef, bases, selectedBaseId, baseTitle, stateRe
     }
     const icon = L.divIcon({
       className: 'base-marker-multi',
-      html: `<div class="base-pin${sel ? ' selected' : ''}" data-base-label="${b.label}" style="background:${b.color}">${b.label}</div>`,
+      html: `<div class="base-pin${sel ? ' selected' : ''}${idle(b) ? ' idle' : ''}" data-base-label="${b.label}" style="background:${b.color}">${b.label}</div>`,
       iconSize: [30, 30],
       iconAnchor: [15, 15],
     })
@@ -49,7 +50,7 @@ export function drawBases({ layersRef, bases, selectedBaseId, baseTitle, stateRe
       icon,
       draggable: true,
       zIndexOffset: sel ? 700 : 500,
-      title: baseTitle.replace('{label}', b.label),
+      title: baseTitle(b),
       bubblingMouseEvents: false,
     }).addTo(g)
     marker.on('click', () => stateRef.current.onBaseSelect?.(b.id))

@@ -249,6 +249,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
 
   // as rotas sobre o relevo e as contas da missão (src/app/useModeRoutes.js)
   const {
+    takeoffs,
     corridorBase,
     circularBase,
     corridorOnTerrain,
@@ -302,6 +303,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     setMode,
     corridorBase,
     circularBase,
+    takeoffs,
     obstacleM,
     altitudeM: params.altitude,
     overlayOpen,
@@ -458,6 +460,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     missionMode,
     corridorBase,
     circularBase,
+    takeoffs,
+    safety,
     dsmLoaded,
     faceClearance,
   })
