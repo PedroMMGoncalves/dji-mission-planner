@@ -1,4 +1,5 @@
 // Cartão 1 do painel da área: missão (nome, projecto, aeronave e sensor).
+import { useState } from 'react'
 import {
   PAYLOADS,
   aircraftLabel,
@@ -23,7 +24,38 @@ import { Notice } from '../ui/Notice.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
+import { useHeldEdit } from '../ui/editGesture.js'
 import { correctedField } from './correctedField.js'
+
+/** O nome da missão: com voos feitos só muda ao sair do campo ou com Enter. */
+function MissionName({ t, name, onChange }) {
+  const [draft, setDraft] = useState(/** @type {string|null} */ (null))
+  const held = useHeldEdit()
+  const finish = (/** @type {HTMLInputElement} */ el) => {
+    setDraft(null)
+    held.end(el)
+  }
+  return (
+    <input
+      type="text"
+      className={fieldInput}
+      value={draft ?? name}
+      onChange={(e) => {
+        const text = e.target.value
+        setDraft(text)
+        held.during(() => onChange(text))
+      }}
+      onBlur={(e) => finish(e.currentTarget)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return
+        // não chega à pergunta que isto pode abrir (AskDialog)
+        e.preventDefault()
+        finish(e.currentTarget)
+      }}
+      placeholder={t('cp.mission.namePlaceholder')}
+    />
+  )
+}
 
 /** Uma nota sobre o projecto que se abriu, até ser dispensada. */
 function OpenedNote({ t, testId, onDismiss, children }) {
@@ -141,13 +173,7 @@ export default function MissionCard({
           </>
         }
       >
-        <input
-          type="text"
-          className={fieldInput}
-          value={missionName}
-          onChange={(e) => setMissionName(e.target.value)}
-          placeholder={t('cp.mission.namePlaceholder')}
-        />
+        <MissionName t={t} name={missionName} onChange={setMissionName} />
       </Field>
       <Help about={t('cards.project')} text={t('cp.mission.autosave')}>
         <div className="grid grid-cols-2 gap-2">

@@ -23,20 +23,27 @@ export const ICON_BOX =
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** As janelas abertas, a de cima no fim. */
+const open = /** @type {(HTMLElement|null)[]} */ ([])
+/** Nenhuma janela por cima desta: uma pergunta sobre a Configuração fica com o teclado. */
+export const isTopWindow = (/** @type {HTMLElement|null} */ box) => open[open.length - 1] === box
+
 /**
  * O foco de uma janela modal: ao abrir vai para `initial` (ou para a
  * janela, que leva tabIndex -1), o Tab e o Shift+Tab dão a volta dentro
  * dela, e ao fechar volta ao elemento que o tinha (o botão que a abriu).
  * @param {{current: HTMLElement|null}} ref a janela
  * @param {{current: HTMLElement|null}} [initial]
+ * @param {HTMLElement|null} [back] a quem o foco volta, se já não o tinha ao abrir
  */
-export function useDialogFocus(ref, initial) {
+export function useDialogFocus(ref, initial, back = null) {
   useEffect(() => {
-    const before = document.activeElement
+    const before = back ?? document.activeElement
     const box = ref.current
+    open.push(box)
     ;(initial?.current ?? box)?.focus({ preventScroll: true })
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      if (e.key !== 'Tab' || !box) return
+      if (e.key !== 'Tab' || !box || !isTopWindow(box)) return
       // só os que se vêem: as secções escondidas não entram na volta
       const items = [...box.querySelectorAll(FOCUSABLE)].filter(
         (el) => el.getClientRects().length > 0,
@@ -53,6 +60,7 @@ export function useDialogFocus(ref, initial) {
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
+      open.splice(open.lastIndexOf(box), 1)
       if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true })
     }
     // só ao abrir e ao fechar a janela

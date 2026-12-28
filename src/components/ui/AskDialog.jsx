@@ -16,7 +16,8 @@ const ICON = {
 /**
  * @param {{id: string, title: any, tone?: 'danger'|'warning', width?: string,
  *   confirmLabel: string, cancelLabel: string, onConfirm: () => void,
- *   onCancel: () => void, children: any}} props `id`: prefixo dos ids e dos `data-testid`
+ *   onCancel: () => void, back?: HTMLElement|null, children: any}} props `id`: prefixo dos
+ *   ids e dos `data-testid`; `back`: o campo a que o foco volta, se já saiu dele
  */
 export function AskDialog({
   id,
@@ -27,11 +28,12 @@ export function AskDialog({
   cancelLabel,
   onConfirm,
   onCancel,
+  back = null,
   children,
 }) {
   const boxRef = useRef(/** @type {HTMLDivElement|null} */ (null))
   const cancelRef = useRef(/** @type {HTMLButtonElement|null} */ (null))
-  useDialogFocus(boxRef, cancelRef)
+  useDialogFocus(boxRef, cancelRef, back)
   useEffect(() => {
     // na captura, antes das gavetas, do mapa e da base seleccionada, que ficam por baixo
     const onKey = (/** @type {KeyboardEvent} */ e) => {
@@ -40,6 +42,8 @@ export function AskDialog({
       e.stopPropagation()
       const key = e.key.toLowerCase()
       if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) e.preventDefault()
+      // o Enter que ficou em baixo no campo não responde por si
+      if (key === 'enter' && e.repeat) e.preventDefault()
       if (e.key !== 'Escape' || e.defaultPrevented) return
       e.preventDefault()
       onCancel()

@@ -6,6 +6,18 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (voos feitos e parâmetros, #279)
+
+- **Mudar um parâmetro com voos marcados feitos também pergunta antes de os pôr por voar**, com o
+  que se muda e quantos se perdem: «Mudar a altitude põe 12 dos 30 voos feitos por voar.» Vale para
+  os parâmetros de voo, a aeronave e o sensor, a bateria, a divisão e as células, as bases, o voo
+  de calibração, o seguimento de terreno, a segurança, a Configuração, os modelos de missão, a
+  passagem entre Área e Geofísica e o nome da missão. A mudança que não perde nenhum faz-se logo.
+- **A pergunta é uma por gesto**: num campo, ao sair dele ou com Enter; num cursor, ao largar; num
+  modelo, uma com o total. «Cancelar» repõe o valor no campo e o foco.
+- **Ctrl+Z repõe um parâmetro que se confirmou na pergunta**, e com ele as marcas. O Ctrl+Z e o
+  Ctrl+Y não perguntam. Os outros parâmetros continuam fora do histórico.
+
 ### Alterado (README, ajuda e guias, #274, #279, #280, #283)
 
 - **A ajuda da aplicação tem tópicos novos**: medidas certas ao desenhar, prender o cursor,

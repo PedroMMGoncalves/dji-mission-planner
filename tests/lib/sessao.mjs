@@ -7,6 +7,7 @@
  */
 import { createElement, act, useState } from 'react'
 import { DEFAULT_TERRAIN_FOLLOW } from '../../src/mission/defaults.js'
+import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { preflightFor } from '../../src/mission/preflightFor.js'
 import { serializeProject } from '../../src/mission/project.js'
 
@@ -63,6 +64,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
   const { useBasesState, useBaseActions } = await import('../../src/hooks/useBases.js')
   const { useFlightLog } = await import('../../src/hooks/useFlightLog.js')
   const { useFlownGuard, useFlownLoss } = await import('../../src/hooks/useFlownGuard.js')
+  const { useGuardedSettings } = await import('../../src/hooks/useGuardedSettings.js')
   const { useProjectSession } = await import('../../src/hooks/useProjectSession.js')
 
   /** @type {any} */
@@ -74,6 +76,8 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
   function App() {
     const [data, setData] = useState(terrain)
     const [terrainFollow, setTerrainFollow] = useState({ ...DEFAULT_TERRAIN_FOLLOW })
+    const [safety, setSafety] = useState({ ...DEFAULT_SAFETY })
+    const [missionName, setMissionName] = useState('sessao')
     const hw = useHardware({ t })
     const { sensor } = hw
     const areaParams = useAreaParams({
@@ -105,7 +109,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       zoneRadiusM: hw.equipment.zoneRadiusM,
       batteryMin: hw.batteryMin,
       vlosM: hw.vlosM,
-      flightInputs: { hw, basesState, terrainStore, covers: (r) => Boolean(r.data) },
+      flightInputs: { hw, basesState, terrainStore, safety, covers: (r) => Boolean(r.data) },
       guard: flown.guard,
       t,
     })
@@ -120,11 +124,12 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       hw,
       areaParams,
       terrainState,
+      safety,
       missionName: 'sessao',
       runExport,
     })
     const dia = useFlightLog({
-      missionName: 'sessao',
+      missionName,
       blocks: area.blocks,
       byBlock: area.baseLayout?.byBlock ?? null,
     })
@@ -137,7 +142,20 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       basesState,
       terrainState,
       area,
+      safety,
       covers: (r) => Boolean(r.data),
+    })
+    // os parâmetros como os painéis os mudam, com a pergunta antes
+    const painel = useGuardedSettings({
+      guard: flown.guard,
+      hw,
+      areaParams,
+      geom,
+      terrainState,
+      safety,
+      setSafety,
+      missionName,
+      setMissionName,
     })
     const actions = useBaseActions({
       hw,
@@ -154,6 +172,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       obstacleM: 0,
       altitudeM: params.altitude,
       overlayOpen: true,
+      guard: flown.guard,
     })
     const project = useProjectSession({
       values: {
@@ -194,7 +213,18 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       onLoaded: noop,
       t,
     })
-    const extra = useExtra({ hw, areaParams, geom, basesState, terrainState, area, t })
+    const extra = useExtra({
+      hw,
+      areaParams,
+      geom,
+      basesState,
+      terrainState,
+      area,
+      safety,
+      setSafety,
+      guard: flown.guard,
+      t,
+    })
     Object.assign(s, {
       hw,
       geom,
@@ -206,6 +236,10 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       extra,
       flown,
       dia,
+      painel,
+      safety,
+      terrainFollow,
+      missionName,
       areaParams,
     })
     Object.assign(s, { mode, draftVertices })

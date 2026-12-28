@@ -56,6 +56,19 @@ function subscribe(onChange) {
   }
 }
 
+/** O texto gravado para uma missão, com a origem à frente: a chave dela, ou a antiga. */
+function rawOf(key) {
+  if (memory.has(key)) return `m${memory.get(key)}`
+  const own = read(key)
+  if (own != null) return `o${own}`
+  const legacy = read(LEGACY_KEY)
+  return legacy != null ? `l${legacy}` : ''
+}
+
+/** O registo de voos gravado de outra missão: mudar o nome passa para ele. */
+export const flightRowsOf = (/** @type {string} */ missionName) =>
+  savedOf(rawOf(checklistStorageKey(missionName)), missionName)?.voos
+
 /** Há checklist gravada com o nome desta missão? */
 export const hasChecklist = (missionName) => {
   const key = checklistStorageKey(missionName)
@@ -105,23 +118,18 @@ export function clearChecklists(missionNames) {
 /**
  * @param {{missionName: string, blocks: any[]|null, byBlock: Record<string, any>|null}} o
  *   os blocos e a disposição dão as linhas de «Importar blocos do plano»
- * @returns {{log: {rows: any[]|undefined, plan: import('../mission/flownBlock.js').PlanFlight[]},
+ * @returns {{log: {rows: any[]|undefined, plan: import('../mission/flownBlock.js').PlanFlight[],
+ *   marked: number},
  *   done: Set<string>, unmatched: any[], labelOnly: any[],
  *   toggle: (label: string) => void, mark: (label: string) => void, confirm: () => void}}
  *   `unmatched` e `labelOnly`: as linhas feitas que não contam (matchFlightLog);
- *   `log`: o registo gravado e os voos do plano, de que o resto sai
+ *   `log`: o registo gravado e os voos do plano, de que o resto sai, e quantos estão feitos
  */
 export function useFlightLog({ missionName, blocks, byBlock }) {
   const key = checklistStorageKey(missionName)
   // o texto gravado (a chave da missão, ou a antiga): uma string, que o
   // React compara pelo valor
-  const snapshot = useCallback(() => {
-    if (memory.has(key)) return `m${memory.get(key)}`
-    const own = read(key)
-    if (own != null) return `o${own}`
-    const legacy = read(LEGACY_KEY)
-    return legacy != null ? `l${legacy}` : ''
-  }, [key])
+  const snapshot = useCallback(() => rawOf(key), [key])
   const raw = useSyncExternalStore(subscribe, snapshot, () => '')
   const saved = useMemo(() => savedOf(raw, missionName), [raw, missionName])
   const flights = useMemo(() => planFlights(blocks, byBlock), [blocks, byBlock])
@@ -171,6 +179,9 @@ export function useFlightLog({ missionName, blocks, byBlock }) {
     () => write((rows) => (rows ? confirmByLabel(rows, flights) : rows)),
     [write, flights],
   )
-  const log = useMemo(() => ({ rows: saved?.voos, plan: flights }), [saved, flights])
+  const log = useMemo(
+    () => ({ rows: saved?.voos, plan: flights, marked: done.size }),
+    [saved, flights, done],
+  )
   return { log, done, unmatched, labelOnly, toggle, mark, confirm }
 }

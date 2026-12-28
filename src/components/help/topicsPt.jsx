@@ -444,11 +444,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 <Kbd>Ctrl+Z</Kbd> desfaz a última edição da área, das zonas, das células ou das
                 bases; <Kbd>Ctrl+Y</Kbd> ou <Kbd>Ctrl+Shift+Z</Kbd> refá-la, enquanto não editar
                 mais nada. «Anular» e «Refazer» estão também na gaveta do cartão 4. Os parâmetros de
-                voo escritos nos campos não entram.
+                voo só entram quando a mudança pôs por voar voos marcados feitos.
               </p>
               <p>
-                Se há <strong>voos marcados feitos</strong> e a mudança da área os põe por voar, a
-                aplicação diz quantos são e pergunta antes de continuar.
+                Se há <strong>voos marcados feitos</strong> e a mudança os põe por voar, a aplicação
+                diz quantos são e pergunta antes de continuar: na área e nas zonas, mas também num
+                parâmetro (a altitude, o espaçamento, o sensor), na divisão, numa base ou ao aplicar
+                um modelo.
               </p>
             </>
           ),
@@ -892,10 +894,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             vê-se no outro.
           </p>
           <p>
-            Mexer na área muda as linhas, e um voo feito com outras linhas fica por voar. Antes de
-            isso acontecer, a aplicação diz quantos voos feitos se perdem e pergunta se continua;{' '}
-            <Kbd>Esc</Kbd> cancela, e a área fica como estava. A altura, o espaçamento e a divisão
-            não perguntam: repor o valor volta a dar os voos como feitos.
+            Mexer na área, num parâmetro de voo, na divisão ou nas bases muda os voos, e um voo
+            feito com outras linhas fica por voar. Antes de isso acontecer, a aplicação diz quantos
+            voos feitos se perdem e pergunta se continua; <Kbd>Esc</Kbd> cancela, e tudo fica como
+            estava, com o valor antigo no campo. Mudar o nome da missão também pergunta: cada nome
+            tem o seu registo. Se continuar, <Kbd>Ctrl+Z</Kbd> repõe o que estava e os voos voltam a
+            contar como feitos.
           </p>
           <p>
             Num ecrã estreito (um tablet, até 1179 px de largura) o cabeçalho fica numa linha, com

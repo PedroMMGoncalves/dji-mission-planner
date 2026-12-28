@@ -26,6 +26,7 @@ export function useModeRoutes({
   face,
   geom,
   terrainState,
+  guard,
 }) {
   const { sensor } = hw
   const { bases } = basesState
@@ -76,7 +77,7 @@ export function useModeRoutes({
   })
 
   // LiDAR sobre o relevo: a cobertura, a densidade e as propostas
-  const lidar = useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases })
+  const lidar = useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases, guard })
   const slack = useBlockSlack({ hw, areaParams, geom, terrainState, area, basesState })
 
   /* --------------- Modo circular (circlegrammetry) -------------------- */

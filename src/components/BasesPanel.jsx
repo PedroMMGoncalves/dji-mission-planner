@@ -8,6 +8,7 @@ import { SelectBox } from './Cards.jsx'
 import { buttonClass } from './ui/Button.jsx'
 import { fieldBox, fieldInput } from './ui/Field.jsx'
 import { Help } from './ui/Help.jsx'
+import { useHeldEdit } from './ui/editGesture.js'
 import { Switch } from './ui/Switch.jsx'
 
 /**
@@ -602,6 +603,7 @@ function BaseRow({
   // cada vez que o campo ganha o foco é uma edição: tudo o que se escreve
   // até sair dele é um só passo do Ctrl+Z
   const editRef = useRef(0)
+  const held = useHeldEdit()
   const shown = draft ?? (b.customRadius ? String(b.requestedRadiusM) : '')
   const zoneText = b.noTerrain
     ? t('bases.zoneNoTerrain')
@@ -699,13 +701,23 @@ function BaseRow({
                     radiusEdits += 1
                     editRef.current = radiusEdits
                   }}
-                  onBlur={() => setDraft(null)}
+                  onBlur={(e) => {
+                    setDraft(null)
+                    held.end(e.currentTarget)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return
+                    // não chega à pergunta que isto pode abrir (AskDialog)
+                    e.preventDefault()
+                    held.end(e.currentTarget)
+                  }}
                   onChange={(e) => {
                     const text = e.target.value
                     setDraft(text)
                     const edit = String(editRef.current || ++radiusEdits)
-                    if (text.trim() === '') onRadius(b.id, null, edit)
-                    else if (Number.isFinite(Number(text))) onRadius(b.id, Number(text), edit)
+                    const r = text.trim() === '' ? null : Number(text)
+                    if (r == null || Number.isFinite(r)) held.during(() => onRadius(b.id, r, edit))
+                    else held.drop()
                   }}
                   className={fieldInput}
                 />

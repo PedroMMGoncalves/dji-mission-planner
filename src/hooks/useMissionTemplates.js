@@ -28,6 +28,7 @@ import { errorInfo } from '../utils/appError.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { downloadBlob, safeFileStem } from '../utils/exporters.js'
 import { redoFields, sameValue, undoFields } from './areaGeometry/history.js'
+import { NO_GUARD } from './useFlownGuard.js'
 import { wpmlVersionFor } from './useHardware.js'
 
 /** O que se diz junto dos botões do modo `mode`, e só nele. */
@@ -115,6 +116,7 @@ function countOthers(templates, mode) {
  * @param {(mode: string) => void} args.showMode volta ao modo onde o modelo se aplicou
  * @param {number} [args.projectEpoch] o projecto em curso (useProjectSession): o aviso do
  *   modelo aplicado é dele, e não passa para outro que se abra
+ * @param {any} [args.guard] a pergunta antes de pôr voos feitos por voar (useFlownGuard)
  */
 export function useMissionTemplates({
   hw,
@@ -132,6 +134,7 @@ export function useMissionTemplates({
   mode,
   showMode,
   projectEpoch = 0,
+  guard = NO_GUARD,
 }) {
   const { rawParams, setParams, speed } = areaParams
   const { split, applySettings, settingsStep, undoEdit, redoEdit, redoNext } = geom
@@ -263,6 +266,7 @@ export function useMissionTemplates({
     setApplied(was.last)
   }
 
+  /** Aplica um modelo; o que ele muda de uma vez pergunta-se de uma vez. */
   const apply = (tpl) => {
     clearMessages()
     const next = applyTemplate(
@@ -277,6 +281,17 @@ export function useMissionTemplates({
       },
       hw.equipment,
     )
+    const { drone, custom, payloadTuning, battery } = next
+    const change = {
+      ...{ drone, custom, payloadTuning, missionBattery: battery, safety: next.safety },
+      // o de um modo com configuração própria não mexe nos parâmetros da área
+      ...(own
+        ? {}
+        : { params: tpl.params, split: tpl.split, terrainFollow: { ...tpl.terrainFollow } }),
+    }
+    guard.ask(change, () => applyNow(tpl, next), { what: 'template' })
+  }
+  const applyNow = (tpl, next) => {
     const geo = mode === 'geo'
     const hardware = (h) =>
       pickKeys(h, ['drone', 'custom', 'payloadTuning', 'missionBattery', 'wpmlVersion'])

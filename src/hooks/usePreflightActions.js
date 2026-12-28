@@ -80,13 +80,10 @@ export function usePreflightActions({
               ? t('preflight.act.blockSlack', { pct: p.pct, ...counts })
               : t('preflight.act.blockSide', { m: p.sideM, ...counts }),
           onClick: () =>
-            geom.applySettings(
-              {
-                slackPct: p.pct,
-                ...(side == null ? {} : { maxSide: side, maxSideAuto: false }),
-              },
-              () => {},
-            ),
+            geom.chooseSplit({
+              slackPct: p.pct,
+              ...(side == null ? {} : { maxSide: side, maxSideAuto: false }),
+            }),
         }
       }
       case 'restore-cells':

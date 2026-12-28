@@ -36,17 +36,22 @@ export function useAreaParams({
   // prolongamento do corte do processamento)
   const [rawParams, setParams] = useState(() => ({ ...DEFAULT_PARAMS }))
 
+  // `set`, aqui e nos outros que escolhem o valor: por onde ele entra (os painéis passam
+  // o que pergunta antes de perder voos feitos, useGuardedSettings)
+  /** Um parâmetro, ou vários de uma vez (`key` um objecto). */
   const setParam = useCallback(
-    (key, value) => {
-      setParams((p) => {
-        if (!Number.isFinite(value) && typeof value === 'number') return p
-        // a velocidade é sempre limitada aos limites da aeronave selecionada
-        if (key === 'speed') {
-          const r = aircraftRef.current?.speedRange ?? { min: 1, max: 20 }
-          value = Math.min(r.max, Math.max(r.min, value))
+    (key, value, set = setParams) => {
+      const patch = typeof key === 'string' ? { [key]: value } : key
+      const speedLimits = aircraftRef.current?.speedRange ?? { min: 1, max: 20 }
+      set((p) => {
+        const next = { ...p }
+        for (const [k, v] of Object.entries(patch)) {
+          if (!Number.isFinite(v) && typeof v === 'number') continue
+          // a velocidade é sempre limitada aos limites da aeronave selecionada, e os
+          // outros parâmetros numéricos aos seus (M3-C9)
+          next[k] = clampParam(k, k === 'speed' ? speedWithin(v, speedLimits) : v)
         }
-        // os outros parâmetros numéricos dentro dos seus limites (M3-C9)
-        return { ...p, [key]: clampParam(key, value) }
+        return next
       })
     },
     [aircraftRef],
@@ -256,9 +261,9 @@ export function useAreaParams({
   }, [sensor.type, aircraftId])
 
   const applyPreset = useCallback(
-    (presetId) => {
+    (presetId, set = setParams) => {
       const preset = flightPresets.find((p) => p.id === presetId)
-      if (preset) setParams((prev) => ({ ...prev, ...preset.values }))
+      if (preset) set((prev) => ({ ...prev, ...preset.values }))
     },
     [flightPresets],
   )
@@ -266,14 +271,14 @@ export function useAreaParams({
   // GSD alvo → altitude (inverso do cálculo do GSD, com o mesmo alcance
   // inclinado do gimbal oblíquo)
   const setAltitudeFromGsd = useCallback(
-    (gsdTarget) => {
+    (gsdTarget, set = setParams) => {
       if (sensor.type !== 'camera' || !sensor.imageWidth || !(gsdTarget > 0)) return
       const absPitch = Math.max(GSD_MIN_PITCH_DEG, Math.min(90, Math.abs(gsdPitch)))
       const slantToAlt = Math.sin((absPitch * Math.PI) / 180)
       const alt =
         ((gsdTarget * sensor.focalLength * sensor.imageWidth) / (sensor.sensorWidth * 100)) *
         slantToAlt
-      setParams((p) => ({ ...p, altitude: Math.round(alt * 10) / 10 }))
+      set((p) => ({ ...p, altitude: Math.round(alt * 10) / 10 }))
     },
     [sensor, gsdPitch],
   )

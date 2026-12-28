@@ -445,11 +445,14 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 <Kbd>Ctrl+Z</Kbd> undoes the last edit of the area, the zones, the cells or the
                 bases; <Kbd>Ctrl+Y</Kbd> or <Kbd>Ctrl+Shift+Z</Kbd> redoes it, as long as you do not
                 edit anything else. “Undo” and “Redo” are also in the drawer of card 4. Flight
-                parameters typed in the fields are not included.
+                parameters are only included when the change put flights marked as done back to be
+                flown.
               </p>
               <p>
-                If there are <strong>flights marked as done</strong> and the change to the area puts
-                them back to be flown, the app says how many and asks before going on.
+                If there are <strong>flights marked as done</strong> and the change puts them back
+                to be flown, the app says how many and asks before going on: in the area and the
+                zones, but also in a parameter (the altitude, the spacing, the sensor), the split, a
+                base, or when applying a template.
               </p>
             </>
           ),
@@ -894,11 +897,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
             in this browser with the mission’s checklist: what is marked in one shows in the other.
           </p>
           <p>
-            Changing the area changes the lines, and a flight done with other lines is to be flown
-            again. Before that happens, the app says how many flights done would be lost and asks
-            whether to go on; <Kbd>Esc</Kbd> cancels, and the area stays as it was. The height, the
-            spacing and the split do not ask: setting the value back marks the flights as done
-            again.
+            Changing the area, a flight parameter, the split or the bases changes the flights, and a
+            flight done with other lines is to be flown again. Before that happens, the app says how
+            many flights done would be lost and asks whether to go on; <Kbd>Esc</Kbd> cancels, and
+            everything stays as it was, with the old value in the field. Changing the mission name
+            asks too: each name has its own log. If you go on, <Kbd>Ctrl+Z</Kbd> brings back what
+            was there and the flights count as done again.
           </p>
           <p>
             On a narrow screen (a tablet, up to 1179 px wide) the header fits on one line, with 44
