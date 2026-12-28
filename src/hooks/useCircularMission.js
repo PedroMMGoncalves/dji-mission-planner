@@ -15,6 +15,7 @@ import {
   suggestCircleRadius,
 } from '../utils/circular.js'
 import { circularExportParams, missionSignature } from '../mission/exportParams.js'
+import { measuredBases } from '../mission/baseLayout.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { baseZoneFor, referenceElevation } from '../mission/reference.js'
 import { pacedCircular } from '../mission/modePace.js'
@@ -38,6 +39,8 @@ export function useCircularMission({
   // as do projecto e a do circular: com várias, o nome do ficheiro di-la
   bases = [],
   base = null,
+  // as zonas de descolagem (computeZones): o raio que o relatório conta na ida e na volta
+  zones = null,
   reservePct,
   missionMode,
   runExport,
@@ -212,6 +215,9 @@ export function useCircularMission({
   const circularPlanOk = circularPlan && !circularPlan.error ? circularPlan : null
 
   const usableMin = usableBatteryMin(batteryMin, reservePct)
+  const zoneRadiusM = base
+    ? (measuredBases([base], zones, zoneConfig?.radiusM)[0]?.radiusM ?? 0)
+    : 0
   const blocks = useMemo(
     () =>
       circularPlanOk
@@ -220,9 +226,10 @@ export function useCircularMission({
             speed: circularSpeed,
             // o trânsito de cada bloco conta para o encaixe na bateria
             basePoint,
+            zoneRadiusM,
           })
         : [],
-    [circularPlanOk, usableMin, circularSpeed, basePoint],
+    [circularPlanOk, usableMin, circularSpeed, basePoint, zoneRadiusM],
   )
 
   const circularPreview = useMemo(() => {

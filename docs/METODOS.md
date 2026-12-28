@@ -2366,10 +2366,20 @@ os próprios círculos, que saem da área até um raio, e não sobre a área.
 Blocos por círculos inteiros (`circularBlocks`): o bloco fecha quando o
 círculo seguinte não cabe no tempo útil da bateria, contando o
 deslocamento, duas inversões (`v/1,7`) por círculo que se junta — o fim do
-anterior e a entrada neste — e o trânsito de ida e volta entre a base e o
-primeiro ponto do bloco (`transitS`, que o resumo de operação usa). Só com
-o deslocamento cada bloco passava o tempo útil em 11–77 % consoante a
-velocidade (M2-E1).
+anterior e a entrada neste — e o trânsito. Só com o deslocamento cada bloco
+passava o tempo útil em 11–77 % consoante a velocidade (M2-E1).
+
+O trânsito do bloco (`transitS`) é o do relatório e do preflight
+(`blockWorstTransitM`): `((d(centro, 1.º) + r) + (d(centro, último) + r)) / v`,
+com `r` o raio efectivo da zona da base. Contava-se `2 · d(centro, 1.º) / v`,
+e um bloco que acabava longe da base chegava a 104 % do tempo útil. O bloco
+fecha quando não cabe com a maior das duas contas: juntar um círculo nunca
+encurta a rota mais a volta, e por isso uma divisão em que todos os voos já
+cabiam fica igual, ficheiro a ficheiro. Não há outros tempos fixos neste modo
+(as calibrações do IMU e o modelo medido do magnetómetro são só da área). Um
+círculo que sozinho não cabe fica num voo seu, e o preflight avisa
+(`battery-circular`). O corredor divide-se sem a deslocação, de propósito (o
+piloto muda de sítio ao longo do eixo), e a órbita não se divide pela bateria.
 
 Obturador: a distância entre fotos ao longo do círculo é a corda
 `2R · sin(π / nPts)`; compara-se, a dividir pela velocidade, com o
