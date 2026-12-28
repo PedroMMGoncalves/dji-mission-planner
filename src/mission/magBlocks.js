@@ -190,10 +190,11 @@ export function stripBounds(U0, U1, n, cands, minPiece) {
  * @param {{stripM: number|null, maxM?: number|null, flightRadiusM?: number|null, overshootM?: number, tieEveryM?: number|null,
  *   tieCorners?: boolean,
  *   speed: number, lineChangeS?: number|null, waypointStops?: string,
- *   keepOut?: number[][][]|null}} o `maxM`: a faixa mais comprida admitida
+ *   keepOut?: number[][][]|null, cuts?: number[][]|null}} o `maxM`: a faixa mais comprida admitida
  *   (longestStripFor); `flightRadiusM`: o raio de um voo (flightRadiusFor), para
  *   a faixa que leva a figura de calibração; `keepOut`: anéis [lon, lat] em
- *   que nenhuma linha de controlo nova pode entrar
+ *   que nenhuma linha de controlo nova pode entrar; `cuts`: os limites, em [lon, lat], de
+ *   uma divisão que já se começou a voar, que se mantêm onde dão faixas do comprimento pedido
  */
 export function cutIntoStrips(
   plan,
@@ -208,6 +209,7 @@ export function cutIntoStrips(
     lineChangeS = null,
     waypointStops,
     keepOut = null,
+    cuts = null,
   },
 ) {
   if (!plan || plan.error || plan.perLine || plan.cellPlans || !(stripM > 0)) return plan
@@ -484,7 +486,11 @@ export function cutIntoStrips(
     return byStrip
   }
   const widest = () => Math.max(...reachOf.map(([lo, hi]) => hi - lo))
-  let byStrip = cutAt(boundsFrom(n0))
+  const kept = (cuts ?? [])
+    .map((p) => uOf(xy(p)))
+    .filter((u) => u >= U0 + minPiece && u <= U1 - minPiece)
+    .sort((a, b) => a - b)
+  let byStrip = cutAt(kept.length && longestOf(kept) <= limit ? kept : boundsFrom(n0))
   // uma faixa ainda para lá do máximo corta-se: o mesmo número de faixas mas
   // iguais, que deixam folga para os pedaços que lhes juntam, ou mais uma
   const over = () => maxM > 0 && widest() > maxM + STRIP_EPS_M
@@ -636,6 +642,7 @@ export function cutIntoStrips(
     ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: tieStart } : {}),
     strips,
     stripM,
+    stripCuts: bounds.map((u) => at(u, 0)),
     // linhas do levantamento, antes de partidas
     surveyRows: survey.length,
     stats: {

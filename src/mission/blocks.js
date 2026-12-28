@@ -131,7 +131,8 @@ function figureApart(plan, opts) {
   const survey = cutPlan(lines, opts) ?? cutPlan(lines, whole)
   const [figure] = splitIntoBlocks(figurePlan(plan), { ...opts, mode: 'battery' })
   const own = plan.calFromPoint ? { ...figure, fromPoint: true } : figure
-  return figureFirst(plan, [own], survey)
+  // (sem nada por voar além dela, com os outros voos fixos)
+  return figureFirst(plan, [own], survey ?? [])
 }
 
 /**

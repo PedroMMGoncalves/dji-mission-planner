@@ -41,11 +41,13 @@ import { terrainFollowOptions } from '../terrainFollow.js'
 import { activeCellsOf, areaCells, cellLayoutOf, mosaicCellsOf } from './division.js'
 import { areaPlan, cellsTowardsBases, usefulFlightS } from './plan.js'
 import {
+  areaFixedFlights,
   areaFlights,
   areaReliefRoute,
   areaReliefTimes,
   areaFlightsTurned,
   areaTerrainHeights,
+  areaWithFixed,
 } from './flights.js'
 
 /**
@@ -81,6 +83,8 @@ import {
  *   blockBase as bases à mão, com a disposição em que se escolheram
  * @property {any} terrain o relevo (withSafeElevation), ou null
  * @property {{enabled: boolean, tolerance?: number}|null} terrainFollow
+ * @property {import('../fixedFlights.js').ActiveFixed|null} [fixed] os voos feitos que
+ *   ficam como estão (activeFixed)
  * @property {any} [safety] as acções de segurança, que o contorno do trânsito lê
  */
 
@@ -94,6 +98,7 @@ import {
  */
 export function flightsOnDivision(c, { division, disabled = new Set(), blockLengthM = null }) {
   const { ring, gridCells, noFly, split, options, bases, zones, terrain, zoneRadiusM } = c
+  const { fixed = null } = c
   const { speed, lineChangeS, overshootM, waypointStops, spacingM } = options.plan
   const elevationAt = typeof terrain?.elevationAt === 'function' ? terrain.elevationAt : null
   const mosaicCells = mosaicCellsOf(division)
@@ -103,6 +108,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
   const cellLayout = { ...cellLayoutOf({ tiles, gridCells }), ring }
   const active = activeCellsOf({ gridCells, mosaicCells, disabled })
   const activeCells = active?.cells ?? null
+  const calibration = calibrationFor(options.calibration, c.sensorType)
   const usefulS = usefulFlightS(c.batteryMin, c.reservePct, options.overheadS)
   const planned = areaPlan({
     valid: c.valid,
@@ -127,13 +133,14 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
       speed,
       noFly,
     }),
-    calibration: calibrationFor(options.calibration, c.sensorType),
+    calibration,
     // as faixas são só dos blocos do magnetómetro (#134)
     stripM: options.lineSurvey ? blockLengthM : null,
     maxStripM: longestStripFor(c.vlosM, { zoneRadiusM, overshootM }),
     flightRadiusM: c.flightRadiusM,
     reciprocal: options.reciprocal,
     figureApart: bases.length > 0,
+    fixed,
   })
   const cutFrom = planned && !planned.error ? planned : null
   // o seguimento de terreno: o corte por linhas usa o tempo de cada linha com o
@@ -180,19 +187,29 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
         linkVia: follow?.linkVia ?? null,
         transitWayM,
         repeats: options.repeats,
+        fixed,
       })
     : null
+  // com os voos fixos, que ficam como se voaram
+  const { own, all } = areaFixedFlights({
+    ...{ cut, fixed, options: options.plan, overheadS: options.overheadS },
+    ...{ bases, zones, zoneRadiusM },
+  })
   // a base de cada voo; as escolhas à mão referem-se à disposição do corte
   const choiceLayout =
     tiles || gridCells
       ? cellLayout
-      : { key: blockLayoutKey({ blocks: cut }), cells: blockCells(cut), ring }
+      : { key: blockLayoutKey({ blocks: all }), cells: blockCells(all), ring }
   const manual = manualOn(choiceLayout)
   // e, por linhas, cada voo do lado da sua
-  const { plan, blocks: flights } = areaFlightsTurned({
+  const turned = areaFlightsTurned({
     ...{ plan: cutFrom, blocks: cut, active, split, options: options.plan },
     ...{ bases, zones, manual, vlosM: c.vlosM, zoneRadiusM, noFly },
     ...{ planRing: c.planRing, planHoles: c.planHoles, usefulS, reliefTimes, transitWayM },
+  })
+  const { plan, blocks: flights } = areaWithFixed(turned, {
+    ...{ fixed, own, calibration },
+    options: options.plan,
   })
   const plannedLayout = (blocks) =>
     layoutBlocks({

@@ -346,19 +346,29 @@ export function layoutBlocks({
   const radiusOf = (b) => effectiveRadiusM(b, zones, defaultRadiusM)
   const rings = new Map(blocks.map((b) => [b.id, blockRing(b)]))
   const measured = order.map((b) => ({ id: b.id, point: b.point, radiusM: radiusOf(b) }))
+  // os voos fixos (fixedFlights.js) ficam na base de onde se voaram, enquanto a houver
+  const pinned = Object.fromEntries(
+    blocks
+      .filter((b) => b.fixed && measured.some((m) => m.id === b.fixed.base))
+      .map((b) => [b.id, b.fixed.base]),
+  )
+  const free = Object.fromEntries(
+    Object.entries(manual ?? {}).filter(([id]) => !blocks.some((b) => b.fixed && `${b.id}` === id)),
+  )
   /** @type {Record<string, ReturnType<typeof assignBlocksToBases>[string]>} */
   const assign = order.length
     ? assignBlocksToBases(
         blocks.filter((b) => !b.calibrationOnly).map((b) => ({ id: b.id, ring: rings.get(b.id) })),
         measured,
-        { vlosM, radiusM: defaultRadiusM, manual },
+        { vlosM, radiusM: defaultRadiusM, manual: { ...free, ...pinned } },
       )
     : {}
   // o de calibração vai para a mais próxima, sem contar as atribuições à mão
   const fromPoint = (b) => Boolean(b.calibrationOnly && (b.fromPoint || !order.length))
   for (const b of blocks) {
     if (!b.calibrationOnly || fromPoint(b)) continue
-    const near = calibrationBase(b.waypoints, measured, vlosM)
+    const own = measured.filter((m) => m.id === pinned[b.id])
+    const near = calibrationBase(b.waypoints, own.length ? own : measured, vlosM)
     if (near) assign[b.id] = { ...near, manual: false }
   }
 
@@ -374,7 +384,7 @@ export function layoutBlocks({
       baseLabel: base?.label ?? null,
       baseIndex: bi,
       color: base ? baseColor(bi) : null,
-      manual: Boolean(a?.manual),
+      manual: Boolean(a?.manual) && !b.fixed,
       worstVlosM: a ? a.worstVlosM : null,
       withinVlos: a ? a.withinVlos : true,
       transitM: null,
@@ -423,13 +433,22 @@ export function layoutBlocks({
   // com a figura de calibração que não é de nenhuma é o primeiro
   const ids = blocks.map((b) => b.id).sort((x, y) => x - y)
   const flightOrder = []
-  let n = 0
-  for (const id of order.length ? ids.filter((x) => byBlock[x].fromPoint) : []) {
-    n += 1
-    byBlock[id].flight = n
-    byBlock[id].flightLabel = `${CALIBRATION_LABEL}-${n}`
+  // um voo fixo tem o seu número e o seu rótulo, que os outros saltam
+  const fixed = new Map(blocks.filter((b) => b.fixed).map((b) => [b.id, b.fixed]))
+  const taken = new Set([...fixed.values()].map((f) => f.n))
+  let last = 0
+  /** @param {number} id @param {string} prefix */
+  const number = (id, prefix) => {
+    const own = fixed.get(id)
+    if (!own)
+      do last += 1
+      while (taken.has(last))
+    byBlock[id].flight = own?.n ?? last
+    byBlock[id].flightLabel = own?.label ?? `${prefix}${last}`
     flightOrder.push(id)
   }
+  for (const id of order.length ? ids.filter((x) => byBlock[x].fromPoint) : [])
+    number(id, `${CALIBRATION_LABEL}-`)
   // #105: a base do voo que leva a manobra de calibração é a primeira, para
   // a manobra ficar à cabeça do primeiro voo que se voa
   const calBaseId = byBlock[blocks.find((b) => b.calibration)?.id]?.baseId ?? null
@@ -437,12 +456,7 @@ export function layoutBlocks({
     (a, b) => Number(b.id === calBaseId) - Number(a.id === calBaseId),
   )
   for (const base of numbering) {
-    for (const id of ids.filter((x) => byBlock[x].baseId === base.id)) {
-      n += 1
-      byBlock[id].flight = n
-      byBlock[id].flightLabel = `${base.label}-${n}`
-      flightOrder.push(id)
-    }
+    for (const id of ids.filter((x) => byBlock[x].baseId === base.id)) number(id, `${base.label}-`)
   }
   const summaries = order.map((base, i) => {
     const mine = ids.filter((id) => byBlock[id].baseId === base.id)
@@ -463,11 +477,9 @@ export function layoutBlocks({
   })
   for (const id of ids) {
     if (byBlock[id].flight > 0) continue
-    n += 1
-    byBlock[id].flight = n
-    byBlock[id].flightLabel = order.length ? `?-${n}` : String(n)
-    flightOrder.push(id)
+    number(id, order.length ? '?-' : '')
   }
+  if (fixed.size) flightOrder.sort((a, b) => byBlock[a].flight - byBlock[b].flight)
   return { byBlock, bases: summaries, order: flightOrder, hasBases: order.length > 0 }
 }
 

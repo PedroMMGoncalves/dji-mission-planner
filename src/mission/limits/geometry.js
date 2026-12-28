@@ -215,3 +215,25 @@ export const KML_STRIP_EXTRA_FRAC = 0.01
 
 /** [m²] KML dos blocos: peças até esta área são fendas numéricas. */
 export const KML_MIN_PIECE_M2 = 1
+
+/**
+ * [espaçamentos] Uma linha da área é uma linha voada (rowsLeft) quando as duas ficam a
+ * menos disto...
+ */
+export const FLOWN_ROW_FRAC = 0.1
+/** [m] ...e nunca com menos folga do que a de uma linha desviada de um lado da área... */
+export const FLOWN_ROW_MIN_M = 1.5
+/** [espaçamentos] ...nem mais do que isto. */
+export const FLOWN_ROW_MAX_FRAC = 0.2
+/**
+ * [espaçamentos] Na grelha dos voos fixos, a margem até ao contorno acima da qual se
+ * acrescenta uma linha: a maior de uma grelha centrada.
+ */
+export const GRID_MARGIN_MAX_K = 0.5
+/**
+ * [m] O que falta na ponta de uma linha voada, abaixo do qual não se voa outra vez: não
+ * vale uma linha de 100 m por meia dúzia de metros de chão...
+ */
+export const FLOWN_END_M = 10
+/** [espaçamentos] ...e nunca mais do que isto, metade do que fica entre a linha e a do lado. */
+export const FLOWN_END_FRAC = 0.25

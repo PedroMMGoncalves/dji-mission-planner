@@ -166,3 +166,9 @@ export const SAME_ROW_GAP_M = 0.5
 
 /** [m²] Área que mudou de estado e que só se diz se não houver mais nada. */
 export const GAP_TEXT_MIN_M2 = 50
+
+/**
+ * [fracção] Uma linha do que falta voar que os voos fixos já cobrem em mais do que isto só
+ * os repete (a sobreposição entre voos): não conta como área nova.
+ */
+export const FLOWN_AGAIN_FRAC = 0.99

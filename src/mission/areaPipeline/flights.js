@@ -12,6 +12,7 @@ import { flightsTowardsBases } from '../flightSide.js'
 import { noFlyOptions } from './division.js'
 import { measuredBases } from '../baseLayout.js'
 import { planBlocks } from '../blocks.js'
+import { allFlights, fixedBlocks, freeIds, withFixed } from '../fixedFlights.js'
 import { terrainRangeAlong } from '../clearance.js'
 import { reliefRouteFor, reliefTimesFor } from '../reliefTimes.js'
 import { planTerrainFollow } from '../terrainFollow.js'
@@ -65,7 +66,9 @@ export const areaReliefTimes = ({ terrain, plan, follow, reliefRoute, speed, lin
  *   reliefTimes: ReturnType<typeof areaReliefTimes>, flightRadiusM: number|null,
  *   linkVia: import('../flightDetour.js').LinkVia|null,
  *   transitWayM: import('../transitDetour.js').TransitLength|null,
- *   repeats: {overlapLines: number, tiePerBlock: boolean}}} o `linkVia`: o contorno
+ *   repeats: {overlapLines: number, tiePerBlock: boolean},
+ *   fixed?: import('../fixedFlights.js').ActiveFixed|null}} o `fixed`: os voos fixos, que
+ *   os do que falta não numeram; `linkVia`: o contorno
  *   das zonas, que só se voa com o seguimento de terreno; `transitWayM`: e o do
  *   trânsito (transitLength), também só então
  */
@@ -85,8 +88,9 @@ export function areaFlights({
   linkVia,
   transitWayM,
   repeats,
+  fixed = null,
 }) {
-  return planBlocks(plan, {
+  const blocks = planBlocks(plan, {
     activeCells: active?.cells ?? null,
     cellIds: active?.ids ?? null,
     cellHoles: active?.holes ?? null,
@@ -108,7 +112,33 @@ export function areaFlights({
     transitWayM,
     ...repeats,
   })
+  return freeIds(blocks, fixed, options)
 }
+
+/**
+ * Os voos fixos como blocos, e o corte com eles: o de que a disposição por bases sai.
+ * @param {{cut: any[]|null, fixed: import('../fixedFlights.js').ActiveFixed|null,
+ *   options: import('./options.js').PlanOptions, overheadS: number, bases: any[],
+ *   zones: Record<string, any>, zoneRadiusM: number}} o
+ * @returns {{own: any[]|null, all: any[]|null}} `own` null sem voos fixos
+ */
+export function areaFixedFlights({ cut, fixed, options, overheadS, bases, zones, zoneRadiusM }) {
+  if (!fixed) return { own: null, all: cut }
+  const baseZones = measuredBases(bases, zones, zoneRadiusM)
+  const own = fixedBlocks(fixed, { ...options, overheadS, baseZones })
+  return { own, all: allFlights(cut, own) }
+}
+
+/**
+ * O plano e os voos do que falta (areaFlightsTurned) com os voos fixos.
+ * @param {{plan: any, blocks: any[]|null}} left
+ * @param {{fixed: import('../fixedFlights.js').ActiveFixed|null, own: any[]|null,
+ *   options: import('./options.js').PlanOptions, calibration: any}} o
+ */
+export const areaWithFixed = (left, { fixed, own, options, calibration }) =>
+  fixed && own && left.plan
+    ? withFixed(left, fixed, own, { ...options, calRaiseM: calibration?.raiseM ?? 0 })
+    : left
 
 /**
  * Os voos de um corte por linhas ou por área, e a rota só do magnetómetro, do lado da base
