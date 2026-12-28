@@ -7,7 +7,7 @@ import { comProjecto } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
 // Um contorno que se cruza é um erro do plano, dito uma só vez no cartão 2 e no
-// preflight, com o botão que leva ao cartão (#240); ao desenhar outra vez sai.
+// preflight, com o botão que leva ao cartão (#240); ao desenhar outra vez sai do cartão.
 scenario('area-invalida', async () => {
   const { page, errors } = await comProjecto(
     { area: fx.rect },
@@ -33,9 +33,10 @@ scenario('area-invalida', async () => {
   await page.screenshot({ path: join(OUT, 'area-invalida.png') })
   await page.getByRole('button', { name: /^Polígono$|^Polygon$/ }).click()
   await page.waitForTimeout(500)
+  // a área de antes fica no projecto até concluir, e o resumo continua a dizer o que a bloqueia
   check(
-    'área inválida: a desenhar outra vez não há erro',
-    (await page.getByText(dito).count()) === 0,
+    'área inválida: a desenhar outra vez o cartão 2 já não o diz',
+    (await cartao.getByText(dito).count()) === 0,
   )
   check('área inválida: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()

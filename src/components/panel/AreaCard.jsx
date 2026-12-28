@@ -317,7 +317,7 @@ export default function AreaCard({
 
       <ReferenceBlock t={t} reference={reference} />
 
-      {planError && (
+      {planError && !redrawing && (
         <Notice tone="error">
           {planErrorText('area', { error: planError, cells: planErrorCells }, t)}
         </Notice>

@@ -407,8 +407,9 @@ export default function ControlPanel({
         : terrainReady
           ? t('cards.sum.terrainGlobal')
           : t('cards.sum.noTerrain')
-  const areaProblem =
-    hasRing && !validation.valid
+  const areaProblem = redrawing
+    ? null
+    : hasRing && !validation.valid
       ? t('cards.sum.invalid')
       : planError
         ? t('cards.sum.planError')
