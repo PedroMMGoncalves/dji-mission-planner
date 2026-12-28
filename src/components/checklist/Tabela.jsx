@@ -16,6 +16,8 @@ export default function Tabela({
   corDe = null,
   // uma nota por baixo da primeira coluna de uma linha: {text, title} ou null
   notaDe = null,
+  // impressa em branco: o que vem do plano fica escrito
+  emBranco = false,
   L,
 }) {
   return (
@@ -76,7 +78,7 @@ export default function Tabela({
                         onChange={(e) => onCell(li, c.key, e.target.value)}
                         onFocus={onEnter && (() => onEnter(linha))}
                         onBlur={onLeave && (() => onLeave(li, c.key))}
-                        className={`chk-fill h-11 w-full min-w-0 bg-transparent text-[13.5px] tabular-nums placeholder:text-slate-500 focus:bg-raised focus:shadow-[inset_0_0_0_2px_#38BDF8] focus:outline-hidden ${
+                        className={`${emBranco && linha[c.key] ? '' : 'chk-fill'} h-11 w-full min-w-0 bg-transparent text-[13.5px] tabular-nums placeholder:text-slate-500 focus:bg-raised focus:shadow-[inset_0_0_0_2px_#38BDF8] focus:outline-hidden ${
                           cor ? 'pl-2 pr-3' : 'px-3'
                         } ${
                           c.key === 'n'

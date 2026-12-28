@@ -21,6 +21,8 @@ import { fmt, UI } from './textos.js'
  *   corDoVoo: (...args: any[]) => any,
  *   notaDoVoo: (row: any) => {text: string, title: string}|null,
  *   entrarCelulaVoo: (...args: any[]) => any,
+ *   emBranco?: boolean,
+ *   escondidas?: string[],
  * }} props
  */
 export default function RegistoVoosCard({
@@ -35,7 +37,13 @@ export default function RegistoVoosCard({
   corDoVoo,
   notaDoVoo,
   entrarCelulaVoo,
+  emBranco = false,
+  escondidas = [],
 }) {
+  // uma coluna que não se aplica só fica se alguém já lá escreveu
+  const colunas = ORDEM_VOO.filter(
+    (k) => !escondidas.includes(k) || voos.some((l) => String(l[k] ?? '').trim() !== ''),
+  )
   return (
     <section
       aria-labelledby={`${prefixo}-voos`}
@@ -46,7 +54,7 @@ export default function RegistoVoosCard({
           <h2 id={`${prefixo}-voos`} className={H2}>
             {L(UI.flightsSection)}
           </h2>
-          <p className="m-0 mt-0.5 text-[12.5px] text-slate-400">{L(UI.flightsHint)}</p>
+          <p className="no-print m-0 mt-0.5 text-[12.5px] text-slate-400">{L(UI.flightsHint)}</p>
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
           {blocks && blocks.length > 0 && (
@@ -81,7 +89,8 @@ export default function RegistoVoosCard({
       </div>
       <Tabela
         label={L(UI.flightsSection)}
-        cols={ORDEM_VOO.map((k) => COLS_VOO.find((c) => c.key === k))}
+        emBranco={emBranco}
+        cols={colunas.map((k) => COLS_VOO.find((c) => c.key === k))}
         linhas={voos}
         onCell={setCelulaVoo}
         onEnter={entrarCelulaVoo}
