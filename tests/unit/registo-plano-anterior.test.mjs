@@ -96,6 +96,27 @@ describe('o plano muda depois de haver voos feitos', () => {
     expect([...matchFlightLog(depois, NOVO.voos).done]).toEqual(['A-1'])
   })
 
+  test('outra altura, com os mesmos blocos: cada voo a repetir ganha a sua linha', () => {
+    // os outros voos já tinham linha, com a área e o tempo de sempre
+    const outra = {
+      ...VELHO,
+      voos: VELHO.voos.map((v) => ({
+        ...v,
+        bloco: { ...v.bloco, missao: { ...v.bloco.missao, altura: 60 } },
+      })),
+    }
+    const depois = syncFlightLog(rows, outra.linhas, outra.voos)
+    expect(depois.map((l) => [l.n, l.fim ?? ''])).toEqual([
+      ['A-1', '09:00'],
+      ['A-2', '09:00'],
+      ...VELHO.linhas.map((l) => [l.n, '']),
+    ])
+    expect(syncFlightLog(depois, outra.linhas, outra.voos)).toBe(depois)
+    // e com todos feitos, também
+    const todos = marcar(null, VELHO, ...VELHO.linhas.map((l) => l.n))
+    expect(syncFlightLog(todos, outra.linhas, outra.voos)).toHaveLength(12)
+  })
+
   test('uma linha que o piloto tirou não volta sozinha; «Importar blocos» repõe-na', () => {
     const sem = rows.filter((l) => l.n !== 'A-5')
     expect(syncFlightLog(sem, VELHO.linhas, VELHO.voos)).toBe(sem)
