@@ -4,23 +4,28 @@ import { blockRing } from '../../mission/baseLayout.js'
 import { toLatLng } from './leaflet.js'
 
 /**
- * O contorno do bloco, o anel de onde descola e o rótulo do voo em foco, e os vistos dos feitos; devolve a limpeza.
- * @param {{
- *   layersRef: any,
- *   blocks: any,
- *   dayDone: any,
- *   dayFocus: any,
- *   mapRef: any,
- * }} o
+ * Os voos feitos: as linhas de cada bloco esbatidas por um véu escuro, e um visto ao lado do
+ * rótulo do voo — a forma, e não só a cor, em cima do fundo escuro ou das imagens.
+ * @param {{layersRef: any, blocks: any, dayDone: any}} o
  */
-export function drawDay({ layersRef, blocks, dayDone, dayFocus, mapRef }) {
-  const g = layersRef.current?.day
+export function drawDone({ layersRef, blocks, dayDone }) {
+  const g = layersRef.current?.done
   if (!g) return
   g.clearLayers()
   const byId = new Map((blocks ?? []).map((b) => [b.id, b]))
   for (const id of dayDone ?? []) {
-    const first = byId.get(id)?.lines?.[0]
+    const block = byId.get(id)
+    const first = block?.lines?.[0]
     if (!first) continue
+    const ring = blockRing(block)
+    if (ring.length >= 3)
+      L.polygon(ring.map(toLatLng), {
+        stroke: false,
+        fillColor: '#0A0F1C',
+        fillOpacity: 0.6,
+        interactive: false,
+        className: 'day-done-veil',
+      }).addTo(g)
     // no sítio do rótulo do voo (o meio da primeira faixa), ao canto dele
     const mid = [(first[0][0] + first[1][0]) / 2, (first[0][1] + first[1][1]) / 2]
     L.marker(toLatLng(mid), {
@@ -33,6 +38,22 @@ export function drawDay({ layersRef, blocks, dayDone, dayFocus, mapRef }) {
       zIndexOffset: 800,
     }).addTo(g)
   }
+}
+
+/**
+ * O contorno do bloco, o anel de onde descola e o rótulo do voo em foco; devolve a limpeza.
+ * @param {{
+ *   layersRef: any,
+ *   blocks: any,
+ *   dayFocus: any,
+ *   mapRef: any,
+ * }} o
+ */
+export function drawDay({ layersRef, blocks, dayFocus, mapRef }) {
+  const g = layersRef.current?.day
+  if (!g) return
+  g.clearLayers()
+  const byId = new Map((blocks ?? []).map((b) => [b.id, b]))
   if (!dayFocus) return
   for (const id of dayFocus.blockIds ?? []) {
     const ring = blockRing(byId.get(id))

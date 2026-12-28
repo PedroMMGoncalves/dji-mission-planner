@@ -58,12 +58,15 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
     },
     [markLog],
   )
-  // o que o mapa desenha com o painel aberto: o voo em foco (o contorno do
-  // bloco, o anel na base e o rótulo) e um visto em cada voo feito
+  // os voos feitos, para o mapa: os que o painel conta, esteja ele aberto ou não
+  const doneIds = useMemo(
+    () => flights.filter((f) => done.has(f.label)).map((f) => f.blockId),
+    [flights, done],
+  )
+  // o que o mapa desenha: os voos feitos e, com o painel aberto, o voo em foco (o
+  // contorno do bloco, o anel na base e o rótulo)
   const map = useMemo(() => {
-    if (!open) return null
-    const doneIds = flights.filter((f) => done.has(f.label)).map((f) => f.blockId)
-    if (!focus) return { focus: null, done: doneIds }
+    if (!open || !focus) return doneIds.length || open ? { focus: null, done: doneIds } : null
     const vars = { base: focus.base.label, flight: focus.label }
     const cal = focus.base.calibration ? 'Cal' : ''
     const text = t(`day.${focus === next ? 'mapNext' : 'mapFlight'}${cal}`, vars)
@@ -78,7 +81,7 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
         key: shown.blockId == null ? 0 : shown.key,
       },
     }
-  }, [open, flights, done, focus, next, shown, t])
+  }, [open, doneIds, done, focus, next, shown, t])
   return {
     available,
     open,
