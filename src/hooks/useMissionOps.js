@@ -29,6 +29,8 @@ export function useMissionOps({
   corridorBase,
   circularBase,
   missionMode,
+  // de que base sai cada voo (src/mission/takeoffBases.js)
+  takeoffs = [],
 }) {
   const { drone, equipment, missionBatteryType, batteryMin } = hw
   const { bases } = basesState
@@ -174,6 +176,14 @@ export function useMissionOps({
           : 0),
     [areaRouteOps, measured, areaBaseDistance, speed, planOk],
   )
+  // as bases de onde se descola, e não as marcadas; com várias marcadas e um voo só, qual
+  const from = useMemo(
+    () => ({
+      bases: new Set(takeoffs.map((f) => f.baseId)).size,
+      base: bases.length > 1 && takeoffs.length === 1 ? takeoffs[0].baseLabel : null,
+    }),
+    [takeoffs, bases.length],
+  )
   const statsOps = useMemo(() => {
     const transit = (d, v) => (d > 0 && v > 0 ? (2 * d) / v : 0)
     const flightsOf = (n) =>
@@ -194,7 +204,7 @@ export function useMissionOps({
         singleOverheadS: fixedS,
         groundS,
         usefulMin: batteryMin,
-        bases: bases.length,
+        ...from,
         sets: flightsOf(nFlights),
       })
     }
@@ -209,7 +219,7 @@ export function useMissionOps({
         singleTimeS: modeStats?.flightTimeS ?? null,
         singleTransitS: transitS,
         usefulMin: batteryMin,
-        bases: bases.length,
+        ...from,
         sets: flightsOf(
           flights
             ? batteriesFor(flights, batteryMin)
@@ -230,7 +240,7 @@ export function useMissionOps({
           corridorFlightOps.map((f, i) => [i + 1, { flightLabel: f.label }]),
         ),
         usefulMin: batteryMin,
-        bases: bases.length,
+        ...from,
         sets: flightsOf(batteriesFor(flights, batteryMin)),
       })
     }
@@ -239,7 +249,7 @@ export function useMissionOps({
       singleTimeS: modeStats?.flightTimeS ?? null,
       singleTransitS: transitS,
       usefulMin: batteryMin,
-      bases: bases.length,
+      ...from,
       sets: flightsOf(singleFlights(modeStats?.flightTimeS, transitS)),
     })
   }, [
@@ -253,7 +263,7 @@ export function useMissionOps({
     fixedS,
     groundS,
     batteryMin,
-    bases.length,
+    from,
     circularBlocks,
     modeStats,
     circularBaseDistance,

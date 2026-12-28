@@ -126,12 +126,12 @@
     "bases": [],
     "blocos": [],
     "kmz": {
-      "missao-drone_C-1_corridor_n10.kmz/wpmz/template.kml": "ab3d129db3ee44b4",
-      "missao-drone_C-1_corridor_n10.kmz/wpmz/waylines.wpml": "801fac2702aa5f4e",
-      "missao-drone_C-2_corridor_n10.kmz/wpmz/template.kml": "64c8249f8fed231b",
-      "missao-drone_C-2_corridor_n10.kmz/wpmz/waylines.wpml": "94f9fec0505d29f0",
-      "missao-drone_C-3_corridor_n10.kmz/wpmz/template.kml": "f081b4b52bfc8a02",
-      "missao-drone_C-3_corridor_n10.kmz/wpmz/waylines.wpml": "a10bc2702552cf7f"
+      "missao-drone_C-1_corridor_n10_base-A.kmz/wpmz/template.kml": "0e87585ecb782cc4",
+      "missao-drone_C-1_corridor_n10_base-A.kmz/wpmz/waylines.wpml": "801fac2702aa5f4e",
+      "missao-drone_C-2_corridor_n10_base-A.kmz/wpmz/template.kml": "4d2875c8bc908e20",
+      "missao-drone_C-2_corridor_n10_base-A.kmz/wpmz/waylines.wpml": "94f9fec0505d29f0",
+      "missao-drone_C-3_corridor_n10_base-B.kmz/wpmz/template.kml": "9f0d92e53c5e2072",
+      "missao-drone_C-3_corridor_n10_base-B.kmz/wpmz/waylines.wpml": "a10bc2702552cf7f"
     }
   },
   "face": {
@@ -162,7 +162,7 @@
   },
   "orbita-video": {
     "preflight": "Preflight 0 bloqueios 0 avisos 2 notas Sem bloqueios nem avisos: pode exportar. NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Órbita): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem: descole à cota do chão do ponto de interesse. Descolar mais alto sobe a rota; mais baixo, desce-a. Para descolar de outro sítio, escolha uma base em «Descolagem e segurança».",
-    "metricas": "Métricas Duração do voo 1:03 de 30:00 3 % do tempo útil da bateria QUALIDADE GSD 1.34 cm/px VOO Níveis 2 Waypoints 24 Distância total 313.5 m Fotos 0 Tempo na missão 1 min 03 s OPERAÇÃO Voos 1 · 1 base Conjuntos de baterias 1 necessário",
+    "metricas": "Métricas Duração do voo 1:03 de 30:00 3 % do tempo útil da bateria QUALIDADE GSD 1.34 cm/px VOO Níveis 2 Waypoints 24 Distância total 313.5 m Fotos 0 Tempo na missão 1 min 03 s OPERAÇÃO Voos 1 Conjuntos de baterias 1 necessário",
     "bases": [],
     "blocos": [],
     "kmz": {

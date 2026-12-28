@@ -72,6 +72,9 @@ export function useBasesState() {
   }
 }
 
+/** @type {import('../mission/takeoffBases.js').TakeoffFlight[]} */
+const NO_FLIGHTS = []
+
 export function useBaseActions({
   hw,
   basesState,
@@ -84,6 +87,8 @@ export function useBaseActions({
   setMode,
   corridorBase,
   circularBase,
+  // de que base sai cada voo do separador aberto (src/mission/takeoffBases.js)
+  takeoffs = NO_FLIGHTS,
   obstacleM,
   altitudeM,
   overlayOpen,
@@ -157,8 +162,9 @@ export function useBaseActions({
         zones,
         layout: baseLayout,
         defaultRadiusM: equipment.zoneRadiusM,
+        takeoffs,
       }),
-    [bases, zones, baseLayout, equipment.zoneRadiusM],
+    [bases, zones, baseLayout, equipment.zoneRadiusM, takeoffs],
   )
 
   // arrastar uma base: só o operador a move (um passo do Ctrl+Z por arrasto)

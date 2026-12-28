@@ -236,6 +236,11 @@ export const PREFLIGHT_ACTIONS = {
   'takeoff-base-missing': open('bases'),
   'takeoff-terrain-missing': { do: 'load-terrain' },
   'takeoff-ref-outside-terrain': open('bases'),
+  // com várias bases e uma rota só: de qual se descola
+  'takeoff-base': why(NOTE),
+  'takeoff-base-one': why(NOTE),
+  'takeoff-other-crosses': open('bases'),
+  'takeoff-other-near': open('bases'),
 
   /* ---- zonas a não sobrevoar ---- */
   'nofly-crossed': open('flight'),

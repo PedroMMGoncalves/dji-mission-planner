@@ -679,8 +679,10 @@ function BaseRow({
           })
         : t('bases.zone', { r: Math.round(b.radiusM) })
   const zoneTone = b.noTerrain ? 'text-red-300' : b.reduced ? 'text-amber-300' : 'text-slate-300'
-  const flights = b.flights.length
-    ? tCount(t, 'bases.flights', b.flights.length, { list: b.flights.join(', ') })
+  // os voos que saem dela: os da divisão, ou o da rota única
+  const own = b.leaves ?? b.flights
+  const flights = own.length
+    ? tCount(t, 'bases.flights', own.length, { list: own.join(', ') })
     : t('bases.noFlights')
   const lit = open || selected
   // escolhida no mapa, ou aberta aqui: a linha, com o detalhe, fica à
@@ -727,8 +729,8 @@ function BaseRow({
             <span className="truncate">{t('bases.label', { label: b.label })}</span>
           </button>
         </th>
-        <td className="truncate px-1 text-slate-200" title={b.flights.join(', ')}>
-          {b.flights.length ? b.flights.join(', ') : '—'}
+        <td className="truncate px-1 text-slate-200" title={own.join(', ')}>
+          {own.length ? own.join(', ') : '—'}
         </td>
         <td className={`px-1 text-right ${b.reduced || b.noTerrain ? zoneTone : 'text-slate-200'}`}>
           {b.noTerrain ? '—' : `${Math.round(b.radiusM)} m`}

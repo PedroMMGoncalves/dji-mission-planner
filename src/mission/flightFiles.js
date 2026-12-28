@@ -16,7 +16,8 @@
  *    (`..._A-1-cal.kmz`; se descola do ponto de calibração, `..._CAL-1-cal.kmz`;
  *    sem bases, `..._1-cal.kmz`): não tem linhas do levantamento (#231, #268).
  *  - Uma missão sem divisão continua a sair num só KMZ com o nome de sempre
- *    (buildExportName), sem sufixo de voo.
+ *    (buildExportName), sem sufixo de voo; com várias bases marcadas leva-o
+ *    (`..._A-1.kmz`), para se saber de qual se descola (onlyFlightName).
  */
 import { buildExportName } from '../utils/exporters.js'
 
@@ -118,16 +119,37 @@ export function flightFiles({ baseName, blockIds, layout = null }) {
 }
 
 /**
+ * O nome de um ficheiro que leva a missão num só voo: o da missão, e com várias bases
+ * marcadas também o voo (`_A-1`), que diz de qual se descola. `label` null: uma só base
+ * (labelAmong, takeoffBases.js), e o nome é o de sempre.
+ * @param {string} baseName
+ * @param {string|null} [label]
+ */
+export const onlyFlightName = (baseName, label = null) =>
+  label ? `${baseName}_${flightToken(label)}` : baseName
+
+/**
+ * O nome de um ficheiro, ou de vários, que saem todos de uma base, com várias marcadas:
+ * `_base-A`; com uma só (`label` null), o de sempre.
+ * @param {string} baseName
+ * @param {string|null} [label] o rótulo da base
+ */
+export const nameFromBase = (baseName, label = null) =>
+  label ? flightsArchiveName(baseName, { kind: 'base' }, label) : baseName
+
+/**
  * Os ficheiros que a exportação da missão escreve: um por voo (flightFiles);
  * quando a divisão dá um só voo, sai num KMZ com o nome da missão, sem o do
- * voo (buildAreaExport), e é esse o nome da ficha de campo (#202).
- * @param {Parameters<typeof flightFiles>[0]} args
+ * voo (buildAreaExport), e é esse o nome da ficha de campo (#202). Com várias bases
+ * marcadas leva-o (`onlyLabel`, onlyFlightName).
+ * @param {Parameters<typeof flightFiles>[0] & {onlyLabel?: string|null}} args
  * @returns {FlightFile[]}
  */
 export function exportedFlightFiles(args) {
   const files = flightFiles(args)
   if (files.length !== 1) return files
-  return [{ ...files[0], name: args.baseName, file: `${args.baseName}.kmz` }]
+  const name = onlyFlightName(args.baseName, args.onlyLabel)
+  return [{ ...files[0], name, file: `${name}.kmz` }]
 }
 
 /**

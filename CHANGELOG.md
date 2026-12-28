@@ -139,6 +139,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   (82/0), que está por verificar no Pilot 2 sem ela montada. O ficheiro não muda.
 ### Corrigido (desenhar e editar no mapa, abrir projectos)
 
+- **Com várias bases e uma rota só, a aplicação diz de qual se descola.** O ficheiro só vale da base
+  mais próxima, e o painel dizia «sem voos» em todas. O voo `A-1` aparece agora no painel das bases,
+  no mapa, nas métricas, no preflight e no nome do ficheiro (`…_A-1.kmz`). Se de outra base marcada a
+  recta até à rota cruza uma zona «Não sobrevoar», ou passa perto de mais, o preflight avisa para não
+  descolar dela. O mesmo no Corredor, no Circular, na Face e na Órbita (nestas duas, com a descolagem
+  numa base); os ficheiros de vários voos levam `_base-A`. Com uma só base os nomes não mudam.
 - **O botão direito num vértice já não o remove com outra ferramenta na mão** (marcar base, pontos,
   régua). Sem ferramenta, continua a remover.
 - **A pega de mover a área deixa de tapar um vértice**: com uma zona no centro da área, o arrasto do

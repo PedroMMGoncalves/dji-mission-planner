@@ -483,13 +483,15 @@ export function withFlownSight(layout, flights, vlosM) {
  * Lista das bases para o painel e o mapa, pela ordem dos rótulos: zona
  * (raio efectivo e pedido, reduzida e porquê, cota de referência, ganho
  * máximo "voo entre 0 e +ganho m acima do planeado") e os voos de cada uma
- * (de layoutBlocks, quando há blocos).
+ * (de layoutBlocks, quando há blocos). `leaves`: os voos do separador aberto que saem
+ * dela (`takeoffs`, takeoffBases.js), também os de uma rota só.
  */
 export function summarizeBases({
   bases,
   zones = {},
   layout = null,
   defaultRadiusM = DEFAULT_ZONE_RADIUS_M,
+  takeoffs = [],
 }) {
   return sortedBases(bases).map((b, i) => {
     const z = zones?.[b.id]
@@ -512,6 +514,7 @@ export function summarizeBases({
       noTerrain: Boolean(z?.error),
       blockIds: fromLayout?.blockIds ?? [],
       flights: fromLayout?.flights ?? [],
+      leaves: takeoffs.filter((f) => f.baseId === b.id).map((f) => f.label),
     }
   })
 }

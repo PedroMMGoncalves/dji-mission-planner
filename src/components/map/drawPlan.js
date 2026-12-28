@@ -26,7 +26,8 @@ const stripeColors = (colors) =>
  *   stretches: any,
  *   stateRef: any,
  *   flightStyle: {patterns: Map<any, number>, labels: Map<any, number[]>},
- * }} o `flightStyle`: o traço e o sítio do rótulo de cada voo (flightStyle.js)
+ *   only?: {label: string, color: string, at: number[]|undefined}|null,
+ * }} o `only`: o voo de uma rota só com várias bases marcadas; `flightStyle`: o traço e o sítio do rótulo de cada voo (flightStyle.js)
  */
 export function drawPlan({
   layersRef,
@@ -43,6 +44,7 @@ export function drawPlan({
   stretches,
   stateRef,
   flightStyle,
+  only = null,
 }) {
   const layers = layersRef.current
   if (!layers) return
@@ -163,12 +165,23 @@ export function drawPlan({
   } else {
     flown.lines.forEach((seg) => {
       L.polyline(seg.map(toLatLng), {
-        color: '#22d3ee',
+        color: only?.color ?? '#22d3ee',
         weight: 2.5,
         interactive: false,
         renderer,
       }).addTo(layers.lines)
     })
+    if (only?.at)
+      L.marker(toLatLng(only.at), {
+        icon: L.divIcon({
+          className: 'block-label',
+          html: `<span data-only-flight style="border-color:${only.color}">${only.label.replace(/[<>&]/g, '')}</span>`,
+          iconSize: null,
+        }),
+        interactive: false,
+        keyboard: false,
+        ...back,
+      }).addTo(layers.lines)
   }
 
   // O trânsito que contorna uma zona: da base à primeira linha e da última de volta,
@@ -179,7 +192,7 @@ export function drawPlan({
     for (const points of [t.way, t.back])
       if (points)
         L.polyline(points.map(toLatLng), {
-          color: baseLayout?.byBlock?.[t.id]?.color ?? '#22d3ee',
+          color: baseLayout?.byBlock?.[t.id]?.color ?? only?.color ?? '#22d3ee',
           weight: 2,
           dashArray: '6 5',
           opacity: 0.9,

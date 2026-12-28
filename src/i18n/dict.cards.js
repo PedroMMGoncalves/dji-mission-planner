@@ -374,6 +374,7 @@ export default {
   /* ---- os números da secção «Resumo e exportar» ---- */
   'cards.tile.inBases': { pt: 'em {n} bases', en: 'from {n} bases' },
   'cards.tile.inBasesOne': { pt: 'em 1 base', en: 'from 1 base' },
+  'cards.tile.fromBase': { pt: 'da base {b}', en: 'from base {b}' },
   'cards.tile.total': { pt: 'Tempo total', en: 'Total time' },
   'cards.tile.inMission': { pt: '{time} na missão', en: '{time} on the mission' },
   'cards.tile.needed': { pt: 'necessários · {s} na equipa', en: 'needed · {s} in the team' },

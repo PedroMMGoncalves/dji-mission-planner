@@ -208,7 +208,12 @@ export default function OrbitPanel({
             })
           : null
   const perLevelOff = !stats || stats.levelCount < 2 || video || exportBlocked
-  const fileStem = stats ? orbitExportName(missionName, orbitPlan) : ''
+  // num ficheiro só, e num por nível: com várias bases, os nomes dizem a da descolagem
+  const from = { bases, base: takeoff?.base }
+  const fileStem = stats ? orbitExportName(missionName, orbitPlan, from) : ''
+  const levelsStem = stats
+    ? orbitExportName(missionName, orbitPlan, { ...from, several: true })
+    : ''
   // «O que vai no KMZ»: uma frase por modo de captura, com os nomes do WPML
   const kmzMultiNoWait = codeText(t('op.kmz.multiNoWait'), [
     'toPointAndStopWithDiscontinuityCurvature',
@@ -637,7 +642,7 @@ export default function OrbitPanel({
               <>. {t('mp.sameAsHeader')}</>
             ) : (
               <>
-                ; {t('op.perLevelFile')} <Code>{`${fileStem}_blocos.zip`}</Code>.{' '}
+                ; {t('op.perLevelFile')} <Code>{`${levelsStem}_blocos.zip`}</Code>.{' '}
                 {t('op.sameAsHeader')}
               </>
             )}

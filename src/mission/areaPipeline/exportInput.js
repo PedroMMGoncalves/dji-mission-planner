@@ -7,9 +7,10 @@
 /**
  * @param {{missionName: string, plan: any, terrainResult: any, blocks: any[]|null,
  *   layout: any, options: import('./options.js').ExportOptions, wpml: any,
- *   intervalS: number|null, safety: any}} o `intervalS`: os segundos do disparo por
+ *   intervalS: number|null, safety: any, onlyLabel?: string|null}} o `intervalS`: os segundos do disparo por
  *   tempo que vão para o ficheiro (triggerInterval); `layout`: a base de cada voo
- *   (layoutBlocks), null sem elas; `safety`: as acções de segurança (safety.js)
+ *   (layoutBlocks), null sem elas; `safety`: as acções de segurança (safety.js);
+ *   `onlyLabel`: o voo no nome de um só KMZ, com várias bases (labelAmong)
  */
 export const areaExportInput = ({
   missionName,
@@ -21,6 +22,7 @@ export const areaExportInput = ({
   wpml,
   intervalS,
   safety,
+  onlyLabel = null,
 }) => ({
   ...options,
   missionName,
@@ -31,4 +33,5 @@ export const areaExportInput = ({
   photoIntervalS: intervalS,
   layout,
   safety,
+  onlyLabel,
 })

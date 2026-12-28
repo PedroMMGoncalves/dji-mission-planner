@@ -150,6 +150,23 @@ export default function MapView({
   // cada linha, cheio; e se há algum, para a legenda o dizer
   const stretches = useMemo(() => sharedStretches(blocks), [blocks])
   const hasOverlap = stretches.shared.length > 0
+  // uma rota só com várias bases marcadas: o voo e a cor da base de onde sai
+  const only = useMemo(() => {
+    const base = !blocks?.length && bases?.length > 1 && bases.find((b) => b.leaves?.length)
+    const lines = plan && !plan.error ? plan.lines : null
+    if (!base || !lines?.length || missionMode !== 'area') return null
+    // (e do centro, onde está a pega de mover a área)
+    const [xs, ys] = [0, 1].map((k) => (ring ?? []).map((p) => p[k]))
+    const centre = [xs, ys].map((v) => (Math.min(...v) + Math.max(...v)) / 2)
+    const avoid = [
+      ...(ring ?? []),
+      ...(holes ?? []).flat(),
+      ...bases.map((b) => b.point),
+      ...(ring?.length ? [centre] : []),
+    ]
+    const at = flightLabelPoints([{ id: 0, lines }], avoid).get(0)
+    return { label: base.leaves[0], color: base.color, at }
+  }, [blocks, bases, plan, missionMode, ring, holes])
   // o traço de cada voo, que os distingue com a mesma cor, e o sítio do rótulo dele
   const flightStyle = useMemo(
     () => ({
@@ -296,11 +313,27 @@ export default function MapView({
   // Bases de descolagem: rótulo na cor da base, arrastável (só o operador
   // as move); a seleccionada mostra a zona, com o raio pedido a tracejado
   // quando foi reduzido junto a um desnível
-  const baseTitle = t('bases.markerTitle', { label: '{label}' })
   useEffect(
-    () => drawBases({ layersRef, bases, selectedBaseId, baseTitle, stateRef }),
+    () => {
+      // com várias bases, o pino diz os voos que saem dela, e as que não têm nenhum ficam
+      // esbatidas
+      const several = bases?.length > 1 && bases.some((b) => b.leaves?.length)
+      const said = (b) =>
+        b.leaves.length
+          ? tCount(t, 'bases.flights', b.leaves.length, { list: b.leaves.join(', ') })
+          : t('bases.noFlights')
+      drawBases({
+        layersRef,
+        bases,
+        selectedBaseId,
+        baseTitle: (b) =>
+          t('bases.markerTitle', { label: b.label }) + (several ? ` (${said(b)})` : ''),
+        idle: (b) => several && !b.leaves.length,
+        stateRef,
+      })
+    },
     // `refusedEdits`: cancelada a mudança, a base largada volta ao sítio
-    [bases, selectedBaseId, baseTitle, refusedEdits],
+    [bases, selectedBaseId, refusedEdits, t],
   )
 
   // Bacias de visão: a camada segue o estado (painel ou controlo de camadas)
@@ -498,12 +531,14 @@ export default function MapView({
         stretches,
         stateRef,
         flightStyle,
+        only,
       }),
     [
       plan,
       blocks,
       stretches,
       flightStyle,
+      only,
       baseLayout,
       assignMode,
       tiles,

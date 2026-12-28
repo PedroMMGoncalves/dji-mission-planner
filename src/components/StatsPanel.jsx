@@ -466,7 +466,7 @@ export default function StatsPanel({
               value={String(ops.flights)}
               extra={
                 ops.bases > 0
-                  ? ` · ${tCount(t, 'stats.basesN', ops.bases, { b: ops.bases })}`
+                  ? ` · ${ops.base ? t('stats.fromBase', { b: ops.base }) : tCount(t, 'stats.basesN', ops.bases, { b: ops.bases })}`
                   : null
               }
             />

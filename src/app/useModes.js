@@ -68,6 +68,7 @@ export function useModes({
     missionMode,
     missionName,
     safety,
+    bases,
     setMode,
     setDraftVertices,
     runExport,

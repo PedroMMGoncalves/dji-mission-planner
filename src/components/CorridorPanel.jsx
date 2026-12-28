@@ -752,7 +752,7 @@ export default function CorridorPanel({
           {baseRows.length > 0 && (
             <ul className="m-0 list-none overflow-hidden rounded-[9px] border border-slate-800 p-0">
               {baseRows.map((b, i) => {
-                const own = flights?.filter((f) => f.base?.id === b.id).map((f) => f.label) ?? []
+                const own = b.leaves ?? []
                 return (
                   <li
                     key={b.id}
@@ -844,9 +844,11 @@ export default function CorridorPanel({
                 {
                   label: t('cards.summary.flights'),
                   value: ops?.flights ?? (flights ? flights.length : 1),
-                  sub: ops?.bases
-                    ? tCount(t, 'co.tile.flightsSub', ops.bases, { n: ops.bases })
-                    : t('co.bases.none'),
+                  sub: ops?.base
+                    ? t('cards.tile.fromBase', { b: ops.base })
+                    : ops?.bases
+                      ? tCount(t, 'co.tile.flightsSub', ops.bases, { n: ops.bases })
+                      : t('co.bases.none'),
                 },
                 {
                   label: t('mp.tile.totalTime'),

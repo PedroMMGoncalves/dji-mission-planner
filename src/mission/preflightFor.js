@@ -64,6 +64,7 @@ export function preflightFor(missionMode, s) {
     pair = null,
     magnetometer = null,
     noFly = null,
+    takeoff = null,
     flightOverheadS = null,
     pointCloud = null,
     lidarRange = null,
@@ -156,6 +157,7 @@ export function preflightFor(missionMode, s) {
       pair,
       magnetometer,
       noFly,
+      takeoff,
       flightOverheadS,
       pointCloud,
       lidarRange,
@@ -184,6 +186,7 @@ export function preflightFor(missionMode, s) {
     customEnums,
     pair,
     noFly,
+    takeoff,
     // e a L3 também só grava nas linhas da área (#152)
     pointCloud: pointCloud ? { unsupportedMode: true } : null,
     // o magnetómetro só se planeia na área (os perfis ficam para depois)

@@ -8,19 +8,38 @@
  */
 import { buildExportName, MissionExportError } from '../utils/exporters.js'
 import { passThroughFor, triggerRangesForLines } from '../utils/geo.js'
+import { nameFromBase, onlyFlightName } from './flightFiles.js'
+import { labelAmong } from './takeoffBases.js'
 import { inspectionToWaypoints } from '../utils/inspect.js'
 import { safetyParams } from './safety.js'
 import { routeChecks } from './uncertainty.js'
 import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from './limits/exporting.js'
 
 /**
+ * O nome com a base de onde se descola, quando há várias marcadas: o voo (`_A-1`) num
+ * ficheiro que leva a missão num voo, a base (`_base-A`) num que faz parte de vários.
+ * @param {string} name
+ * @param {{bases?: any[], base?: any, several?: boolean}|null|undefined} from `bases`: as do
+ *   projecto; `base`: a deste ficheiro (null: não se sabe, e o nome não a diz)
+ */
+export function nameWithBase(name, from) {
+  const label = labelAmong(from?.bases ?? [], from?.base)
+  if (!label) return name
+  return from?.several ? nameFromBase(name, from.base.label) : onlyFlightName(name, label)
+}
+
+/**
  * Nome do KMZ da face (sem extensão): o tipo e as passagens. O painel
  * mostra-o antes de exportar.
  * @param {string} missionName
  * @param {{stats: {passCount: number}}} plan
+ * @param {Parameters<typeof nameWithBase>[1]} [from]
  */
-export function faceExportName(missionName, plan) {
-  return buildExportName(missionName, 'face', { part: `p1-${plan.stats.passCount}` })
+export function faceExportName(missionName, plan, from = null) {
+  return nameWithBase(
+    buildExportName(missionName, 'face', { part: `p1-${plan.stats.passCount}` }),
+    from,
+  )
 }
 
 /**
@@ -28,12 +47,16 @@ export function faceExportName(missionName, plan) {
  * (`_orbit-video_n5`), e os níveis. O painel mostra-o antes de exportar.
  * @param {string} missionName
  * @param {{stats: {capture: string, levelCount: number}}} plan
+ * @param {Parameters<typeof nameWithBase>[1]} [from]
  */
-export function orbitExportName(missionName, plan) {
-  return buildExportName(missionName, 'orbit', {
-    variant: plan.stats.capture === 'video' ? 'video' : null,
-    part: `n${plan.stats.levelCount}`,
-  })
+export function orbitExportName(missionName, plan, from = null) {
+  return nameWithBase(
+    buildExportName(missionName, 'orbit', {
+      variant: plan.stats.capture === 'video' ? 'video' : null,
+      part: `n${plan.stats.levelCount}`,
+    }),
+    from,
+  )
 }
 
 /**
@@ -57,11 +80,13 @@ export function faceExportParams({
   gimbalPitch,
   sensorType,
   safety = null,
+  // a base de onde se descola, no nome (nameWithBase)
+  from = null,
 }) {
   return {
     // acções de segurança (fim da missão, sinal perdido): src/mission/safety.js
     ...safetyParams(safety),
-    name: faceExportName(missionName, plan),
+    name: faceExportName(missionName, plan, from),
     waypoints: plan.waypoints,
     perWaypoint: plan.perWaypoint,
     altitude: Math.round(plan.stats.heights[plan.stats.heights.length - 1]),
@@ -80,11 +105,19 @@ export function faceExportParams({
  * Em vídeo o nome leva a variante (`_orbit-video_n5`): o KMZ grava uma
  * espiral, não tira fotografias, e convém distingui-lo à vista.
  */
-export function orbitExportParams({ missionName, plan, speed, wpml, sensorType, safety = null }) {
+export function orbitExportParams({
+  missionName,
+  plan,
+  speed,
+  wpml,
+  sensorType,
+  safety = null,
+  from = null,
+}) {
   return {
     // acções de segurança (fim da missão, sinal perdido): src/mission/safety.js
     ...safetyParams(safety),
-    name: orbitExportName(missionName, plan),
+    name: orbitExportName(missionName, plan, from),
     waypoints: plan.waypoints,
     perWaypoint: plan.perWaypoint,
     turnMode: plan.turnMode,
@@ -115,14 +148,18 @@ export function circularExportParams({
   sensorType,
   durationS = null,
   safety = null,
+  from = null,
 }) {
   return {
     // acções de segurança (fim da missão, sinal perdido): src/mission/safety.js
     ...safetyParams(safety),
-    name: buildExportName(missionName, 'circular', {
-      variant: terrainOk ? 'tf' : null,
-      part: `n${plan.stats.circleCount}`,
-    }),
+    name: nameWithBase(
+      buildExportName(missionName, 'circular', {
+        variant: terrainOk ? 'tf' : null,
+        part: `n${plan.stats.circleCount}`,
+      }),
+      from,
+    ),
     waypoints: waypoints ?? plan.waypoints,
     perWaypoint: plan.perWaypoint,
     turnMode: plan.turnMode,
@@ -157,6 +194,7 @@ export function corridorExportParams({
   // resultado de planCorridorTerrain; null = alturas planas, como sempre
   terrainResult = null,
   safety = null,
+  from = null,
 }) {
   const perWaypointPhotos = photoMode === 'waypoint'
   const tf = terrainResult && !terrainResult.error ? terrainResult : null
@@ -167,10 +205,13 @@ export function corridorExportParams({
   return {
     // acções de segurança (fim da missão, sinal perdido): src/mission/safety.js
     ...safetyParams(safety),
-    name: buildExportName(missionName, 'corridor', {
-      variant: tf ? 'tf' : null,
-      part: `n${plan.stats.passCount}`,
-    }),
+    name: nameWithBase(
+      buildExportName(missionName, 'corridor', {
+        variant: tf ? 'tf' : null,
+        part: `n${plan.stats.passCount}`,
+      }),
+      from,
+    ),
     waypoints: tf ? tf.waypoints : plan.waypoints,
     ...(perWaypoint ? { perWaypoint } : {}),
     altitude,

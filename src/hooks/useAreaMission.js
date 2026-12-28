@@ -23,6 +23,7 @@ import {
   exportedFlightFiles,
   flightFolder,
   flightsArchiveName,
+  onlyFlightName,
   selectFlights,
 } from '../mission/flightFiles.js'
 import {
@@ -53,6 +54,7 @@ import {
   measuredBases,
   withFlownSight,
 } from '../mission/baseLayout.js'
+import { labelAmong } from '../mission/takeoffBases.js'
 import { transitLength, withTransits } from '../mission/transitDetour.js'
 import { useExported } from './useExported.js'
 import { useSame } from './useSame.js'
@@ -582,6 +584,14 @@ export function useAreaMission({
     tieLine: params.tieLine,
     terrainOk,
   })
+  // o voo no nome de uma missão que sai num só KMZ, com várias bases marcadas: a rota
+  // única sai da de referência, e o único voo de uma divisão da sua
+  const onlyBlock = blocks?.length === 1 ? baseLayout?.byBlock?.[blocks[0].id] : null
+  const onlyLabel =
+    blocks?.length > 1
+      ? null
+      : labelAmong(bases, onlyBlock?.baseId ? { label: onlyBlock.baseLabel } : refBase)
+  const onlyName = onlyFlightName(exportBaseName, onlyLabel)
   const flightFileList = useMemo(
     () =>
       blocks?.length
@@ -589,9 +599,10 @@ export function useAreaMission({
             baseName: exportBaseName,
             blockIds: blocks.map((b) => b.id),
             layout: baseLayout,
+            onlyLabel,
           })
         : [],
-    [blocks, exportBaseName, baseLayout],
+    [blocks, exportBaseName, baseLayout, onlyLabel],
   )
   const handleExportLineTable = useCallback(() => {
     if (!planOk) return
@@ -627,7 +638,7 @@ export function useAreaMission({
       overshootM: params.overshoot,
       // identificação e condições planeadas, para o processamento (#88)
       mission: safeName,
-      kmz: `${exportBaseName}.kmz`,
+      kmz: `${onlyName}.kmz`,
       kmzByBlock: Object.fromEntries(flightFileList.map((x) => [x.blockId, x.file])),
       heightM: params.altitude,
       calHeightM: calibration?.heightM ?? null,
@@ -644,7 +655,7 @@ export function useAreaMission({
     params.overshoot,
     params.altitude,
     safeName,
-    exportBaseName,
+    onlyName,
     flightFileList,
     calibration,
     speed,
@@ -665,6 +676,7 @@ export function useAreaMission({
         wpml,
         intervalS,
         safety,
+        onlyLabel,
       }),
     [
       missionName,
@@ -676,6 +688,7 @@ export function useAreaMission({
       wpml,
       intervalS,
       safety,
+      onlyLabel,
     ],
   )
 
@@ -872,6 +885,9 @@ export function useAreaMission({
     handleExportFlights,
     flightFiles: flightFileList,
     exportBaseName,
+    // o nome da missão num só KMZ, e o voo que leva com várias bases
+    onlyName,
+    onlyLabel,
     safeName,
   }
 }

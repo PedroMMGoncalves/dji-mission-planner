@@ -1048,7 +1048,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 <strong>WPML (KMZ)</strong> — executable mission with waypoints and automatic camera
                 triggering; with blocks active it generates a ZIP with one KMZ per flight, each
                 named after its flight (mission_area-tf_A-1.kmz, which is what Pilot 2 shows), in
-                flight order.
+                flight order. With several bases marked and a single route, the name carries it too:
+                take off from that base, as the heights and the route in the file only hold from
+                there.
               </p>
               <p>
                 <strong>Export flights</strong> (card 7, Summary and export) — two matching pairs,
