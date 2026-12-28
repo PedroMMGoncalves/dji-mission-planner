@@ -23,7 +23,7 @@ import {
   PAYLOADS,
   isGeophysical,
   lensOf,
-  lidarAcquisition,
+  keptAcquisition,
 } from '../data/drones.js'
 import {
   DEFAULT_PARAMS,
@@ -340,9 +340,7 @@ function readTuning(raw, payload) {
   const fov = raw.effectiveFov
   if (typeof fov === 'number' && fov > 0 && fov < payload.fov)
     out.effectiveFov = Math.max(FOV_LIMITS_DEG[0], fov)
-  const acq = lidarAcquisition(payload, raw)
-  if (acq)
-    Object.assign(out, pick(acq, ['rateKhz', 'returns', 'scanMode', 'photoSize', 'imuCalibration']))
+  Object.assign(out, keptAcquisition(payload, raw))
   return Object.keys(out).length ? out : null
 }
 

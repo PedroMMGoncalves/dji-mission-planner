@@ -12,7 +12,7 @@ import {
   AIRCRAFT,
   DEFAULT_CUSTOM_SENSOR,
   PAYLOADS,
-  lidarAcquisition,
+  keptAcquisition,
   migrateDroneSelection,
   normalizeCustomEnums,
 } from '../data/drones.js'
@@ -102,7 +102,8 @@ function fixCustom(v) {
 
 /**
  * As afinações por payload: um modo de aquisição que o LiDAR não tem fica no
- * que ele voaria (lidarAcquisition), e o resto que não se lê sai.
+ * que ele voaria (keptAcquisition: os retornos pedidos que outra taxa de impulsos
+ * dá ficam, sem correcção), e o resto que não se lê sai.
  * @returns {Fixed}
  */
 function fixPayloadTuning(v) {
@@ -121,7 +122,7 @@ function fixPayloadTuning(v) {
     for (const k of ['effectiveFov', 'lensMm']) if (k in entry) entry[k] = readNumber(entry[k])
     const wrong = fixFields(entry, TUNING_RULES).bad
     /** @type {Record<string, any>} */
-    const flown = lidarAcquisition(PAYLOADS[pid], entry) ?? {}
+    const flown = keptAcquisition(PAYLOADS[pid], entry) ?? {}
     for (const k of Object.keys(TUNING_RULES)) {
       if (!(k in entry)) continue
       const to = k in flown ? flown[k] : wrong.includes(k) ? null : entry[k]
