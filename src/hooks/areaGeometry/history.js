@@ -15,6 +15,15 @@ export function dropUndoAll(stack) {
 }
 
 /**
+ * O passo do topo fica fechado: a alteração seguinte, também com a mesma chave, é outro.
+ * @param {any[]} stack
+ */
+export function closeTop(stack) {
+  const top = stack[stack.length - 1]
+  if (top) top.coalesce = null
+}
+
+/**
  * Os campos de `now` que ainda têm o valor que lhes foi dado (`given`) voltam ao
  * de antes (`before`); os que se mudaram entretanto ficam como estão. Um campo
  * que não existia antes sai.
@@ -61,9 +70,11 @@ export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringi
  *
  * `coalesce`: uma sequencia de alteracoes com a mesma chave seguidas (o
  * raio de uma base escrito tecla a tecla) e um so passo — o instantaneo
- * e o de antes da primeira.
+ * e o de antes da primeira. `imported`: veio de um ficheiro, para o Ctrl+Z nao dizer que
+ * se desenhou.
  * @param {{
  *   coalesce: any,
+ *   imported?: 'area'|'zones'|'parts'|null,
  *   editHistoryRef: {current: any[]},
  *   ringSnapshotRef: any,
  *   holesSnapshotRef: any,
@@ -78,6 +89,7 @@ export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringi
  */
 export function pushStep({
   coalesce,
+  imported = null,
   editHistoryRef,
   ringSnapshotRef,
   holesSnapshotRef,
@@ -107,6 +119,7 @@ export function pushStep({
     undoMission: null,
     extra: historyRef.current?.capture ? historyRef.current.capture() : null,
     coalesce: typeof coalesce === 'string' ? coalesce : null,
+    imported,
   })
   if (stack.length > HISTORY_MAX) stack.shift()
   setSettingsStep((s) => (s?.top ? { ...s, top: false } : s))
@@ -219,6 +232,8 @@ export function undoStep({
   const prev = editHistoryRef.current.pop()
   if (!prev) return null
   const after = capture()
+  // senão as setas, dadas outra vez, juntavam-se ao passo que ficou à vista
+  closeTop(editHistoryRef.current)
   const next = editHistoryRef.current[editHistoryRef.current.length - 1]
   setSettingsStep((s) =>
     !s || prev.settings === s.token ? null : { ...s, top: next?.settings === s.token },

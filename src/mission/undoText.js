@@ -54,14 +54,14 @@ function basesText(before, after) {
 }
 
 /** @returns {EditText|null} */
-function zonesText(before, after) {
+function zonesText(before, after, imported) {
   const [from, to] = [zonesOf(before), zonesOf(after)]
   const d = diff(from, to)
   const names = (/** @type {number[]} */ l) => l.map((n) => `Z${n}`)
   // a marca primeiro: numa zona cortada pelo contorno, muda também a forma (cutZones.js)
   const marked = d.changed.filter((k) => from.get(k)?.noFly !== to.get(k)?.noFly)
   if (marked.length > 0) return said('zoneKind', names(marked))
-  if (d.added.length > 0) return said('zoneAdded', names(d.added))
+  if (d.added.length > 0) return said(imported ? 'zoneImported' : 'zoneAdded', names(d.added))
   if (d.removed.length > 0) return said('zoneRemoved', names(d.removed))
   const shaped = d.changed.filter((k) => !same(from.get(k)?.ring, to.get(k)?.ring))
   if (shaped.length > 0) return said('zoneEdited', names(shaped))
@@ -80,8 +80,11 @@ const differ = (a, b) => a !== undefined && b !== undefined && !same(a ?? null, 
 export function editText(before, after) {
   // parâmetros, um modelo ou uma divisão escolhida: o próprio passo di-lo
   if (before.what) return before.what
+  // de um ficheiro: não se desenhou
+  if (before.imported === 'area') return { code: 'areaImported' }
+  if (before.imported === 'parts') return { code: 'partsImported' }
   if (!before.ring !== !after.ring) return { code: after.ring ? 'areaDrawn' : 'areaCleared' }
-  const zones = zonesText(before, after)
+  const zones = zonesText(before, after, before.imported === 'zones')
   // uma área que se move leva as zonas consigo: o que mudou foi ela
   if (differ(before.ring, after.ring)) return { code: 'areaEdited' }
   if (zones) return zones

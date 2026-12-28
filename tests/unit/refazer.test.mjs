@@ -361,6 +361,59 @@ test('redoFields: só o que desfazer mudou, e o que ainda está como ficou', () 
   })
 })
 
+describe('setas seguidas num só passo do Ctrl+Z', () => {
+  const quatro = [
+    ['mover a área', () => s.geom.nudgeArea(10, 0)],
+    ['rodar a área', () => s.geom.turnArea(5)],
+    [
+      'mover um vértice de uma zona',
+      () => s.geom.zones.nudgeVertex(5, 0),
+      () => s.geom.zones.selectVertex({ zone: 0, index: 0 }),
+    ],
+    ['escrever uma medida da forma', () => s.geom.setAnchorParam('length', 900), null, ancora],
+  ]
+  test.each(quatro)('%s: depois de um Ctrl+Z, começa outro', async (_, mexer, antes, anchor) => {
+    await s.abrir(
+      anchor
+        ? { ...projecto({ holes: [], split: {} }), areaOrigin: 'anchor', anchor, ring: null }
+        : projecto(),
+    )
+    if (antes) await s.act(antes)
+    const zero = estado()
+    await s.act(mexer)
+    const um = estado()
+    expect(um).not.toEqual(zero)
+    // outro passo por cima, que se desfaz
+    await marcarBase()
+    await undo()
+    expect(estado()).toEqual(um)
+    if (anchor) await s.act(() => s.geom.setAnchorParam('length', 700))
+    else {
+      if (antes) await s.act(() => s.geom.zones.nudgeVertex(5, 0))
+      else await s.act(mexer)
+    }
+    expect(estado()).not.toEqual(um)
+    await undo()
+    expect(estado()).toEqual(um)
+    await undo()
+    expect(estado()).toEqual(zero)
+  })
+})
+
+test('o Ctrl+Z diz que a área se importou, e não que se desenhou', async () => {
+  await s.abrir({ version: 2, missionName: 'refazer' })
+  await s.act(() => s.geom.handleImportFile(ficheiro(AREA)))
+  await undo()
+  expect(s.geom.undoNote).toMatchObject({ undone: true, code: 'areaImported' })
+  await redo()
+  expect(s.geom.undoNote).toMatchObject({ undone: false, code: 'areaImported' })
+  await s.act(() => s.geom.zones.zoneImport.read(ficheiro(Z1)))
+  await s.act(() => s.geom.zones.zoneImport.add({ noFly: true }))
+  expect(s.geom.holes).toHaveLength(1)
+  await undo()
+  expect(s.geom.undoNote).toMatchObject({ code: 'zoneImportedOne', vars: { names: 'Z1' } })
+})
+
 describe('as teclas', () => {
   const tecla = (key, mais = {}) => {
     const e = { key, ctrlKey: true, preventDefault: vi.fn(), target: { tagName: 'DIV' }, ...mais }
