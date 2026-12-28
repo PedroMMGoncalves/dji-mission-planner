@@ -195,6 +195,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Uma zona chama-se Z1 em todo o lado**; no cartão 2 e nas coordenadas era «Zona 1».
 - **A barra «Linhas paralelas a este lado» sai do mapa depois de usada**, e não se abre quando o lado se
   escolhe na lista do cartão 3.
+- **A checklist impressa leva as três fases** e os grupos recolhidos. Só saía a fase aberta no ecrã: o
+  «Durante» e o «Pós-campo» ficavam de fora do papel.
 - **A ficha de campo já não sai cortada no papel.** Uma ficha que precisava da letra reduzida para caber numa
   página perdia a redução ao imprimir: faltavam os críticos antes de descolar, o registo dos voos e o rodapé.
   A do magnetómetro deixa de pedir o número de imagens.
