@@ -431,3 +431,86 @@ scenario('perder-voos-base', async () => {
   await page.close()
   return { page }
 })
+
+// Depois de «Continuar» o foco volta ao campo, e o Ctrl+Z é o da aplicação enquanto não se
+// escreve nele; a meio da escrita é o do campo.
+scenario('desfazer-no-campo', async () => {
+  const { page, errors } = await abrir()
+  const { janela, feitos, marcar, gravado, continuar } = await preparar(page)
+  await abrirNoPainel(page, 'voo')
+  const cartao = page.getByTestId('card-voo')
+  const altitude = cartao
+    .locator('label', { hasText: /Altura acima da descolagem|Altura AGL/ })
+    .locator('input')
+    .first()
+  await marcar(4)
+  const antes = await gravado()
+  await altitude.click()
+  await altitude.press('Control+a')
+  await page.keyboard.type('120')
+  await page.keyboard.press('Enter')
+  await janela.waitFor({ timeout: 5000 })
+  await continuar()
+  const mudou = [await altitude.inputValue(), await comFoco(altitude)]
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(1200)
+  check(
+    'altitude: logo a seguir a «Continuar», o Ctrl+Z no campo repõe o valor e as marcas',
+    String(mudou) === '120,true' &&
+      (await altitude.inputValue()) === '100' &&
+      (await gravado()) === antes &&
+      (await feitos()) === 4,
+    `${mudou} → ${await altitude.inputValue()}`,
+  )
+  await altitude.focus()
+  await page.keyboard.press('Control+y')
+  await page.waitForTimeout(1200)
+  const refeito = await altitude.inputValue()
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(1200)
+  check(
+    'altitude: e o Ctrl+Y no campo refá-lo',
+    refeito === '120' && (await altitude.inputValue()) === '100',
+    refeito,
+  )
+  // a meio da escrita, as teclas são do campo: a área não muda
+  await altitude.press('End')
+  await page.keyboard.type('5')
+  const escrito = await altitude.inputValue()
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(400)
+  const desfeito = await altitude.inputValue()
+  await altitude.press('Escape')
+  await altitude.fill('100')
+  await altitude.press('Tab')
+  check(
+    'altitude: a meio da escrita, o Ctrl+Z só desfaz o que se escreveu',
+    escrito === '1005' && desfeito === '100' && (await gravado()) === antes,
+    `${escrito} → ${desfeito}`,
+  )
+
+  const cursor = cartao.locator('input[type=range]').first()
+  await cursor.scrollIntoViewIfNeeded()
+  const b = await cursor.boundingBox()
+  await page.mouse.move(b.x + b.width / 4, b.y + b.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 })
+  await page.mouse.up()
+  await janela.waitFor({ timeout: 5000 })
+  await continuar()
+  const angulo = [Number(await cursor.inputValue()), await comFoco(cursor)]
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(1200)
+  check(
+    'cursor do ângulo: logo a seguir a «Continuar», o Ctrl+Z repõe-no com as marcas',
+    Math.abs(angulo[0] - 180) < 10 &&
+      angulo[1] &&
+      (await cursor.inputValue()) === '90' &&
+      (await gravado()) === antes &&
+      (await feitos()) === 4,
+    `${angulo} → ${await cursor.inputValue()}`,
+  )
+  check('desfazer no campo: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})

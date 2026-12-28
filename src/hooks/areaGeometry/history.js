@@ -1,6 +1,7 @@
 // Modo área, a geometria: o histórico de edição (Ctrl+Z e Ctrl+Y). O estado e as
 // referências ficam em useAreaGeometry; aqui o que cada passo guarda e repõe.
 import { HISTORY_MAX } from '../../mission/limits/interface.js'
+import { fieldOwnsUndo } from './typedField.js'
 
 /**
  * O passo de «Repor tudo» (useProjectReset) sai do histórico: desfazê-lo
@@ -302,7 +303,8 @@ export function redoStep({
 }
 
 /**
- * O teclado do Ctrl+Z, e do Ctrl+Y ou Ctrl+Shift+Z; devolve a limpeza do efeito.
+ * O teclado do Ctrl+Z, e do Ctrl+Y ou Ctrl+Shift+Z; devolve a limpeza do efeito. A meio da
+ * escrita num campo são as do campo (typedField.js).
  * @param {{
  *   drawing: boolean,
  *   editHistoryRef: {current: any[]},
@@ -315,8 +317,7 @@ export function listenUndoKey({ drawing, editHistoryRef, undoEdit, redoEdit }) {
   const onKey = (e) => {
     const key = e.key.toLowerCase()
     if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== 'z' && key !== 'y')) return
-    const tag = e.target?.tagName
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+    if (fieldOwnsUndo(e.target)) return
     // sem nada a desfazer também: o do browser ia ao último campo de texto e,
     // mudado entretanto pela aplicação («Repor tudo»), escrevia-lhe por cima
     e.preventDefault()
