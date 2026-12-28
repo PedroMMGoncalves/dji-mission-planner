@@ -440,7 +440,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <ul>
                 <li>
                   <Kbd>Drag the centre handle</Kbd> — moves the area with the zones inside it;{' '}
-                  <Kbd>drag the handle above it</Kbd> — rotates it. With the focus on either, the{' '}
+                  <Kbd>drag the rotate handle</Kbd>, above it — rotates it. If a card or a base
+                  covered them, they move to one side. With the focus on either, the{' '}
                   <Kbd>arrow keys</Kbd> move it 1 m or rotate it 1° (10 with <Kbd>Shift</Kbd>).
                 </li>
                 <li>

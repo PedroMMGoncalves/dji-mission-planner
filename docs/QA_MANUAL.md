@@ -872,6 +872,13 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** volta ao sítio, e a mensagem pede 0,5 m entre eles.
 - ☐ Mudar para **EN** com o mapa à vista.
   **Esperado:** no canto, «Imagery © Esri, Labels © Esri»; na caixa do vértice, «WGS84 (degrees)».
+- ☐ Com uma base dentro da área, afastar o mapa até a área ficar mais pequena do que o pino, e
+  arrastar a pega de mover. A 1024 px de largura, arrastar o mapa até o lado norte da área
+  ficar por baixo das métricas.
+  **Esperado:** a pega está ao lado do pino, e move a área e não a base; a de rodar passa para
+  outro lado da área.
+- ☐ **Polígono**, um vértice, e clicar na escala do mapa e na atribuição.
+  **Esperado:** nenhum põe um vértice.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

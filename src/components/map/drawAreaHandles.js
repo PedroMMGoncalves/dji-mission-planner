@@ -18,6 +18,28 @@ import { toLatLng } from './leaflet.js'
 const ACTIVE = '#fbbf24'
 /** O lado da pega, no ecrã; ao toque, a zona sensível é maior (index.css). */
 const HANDLE_PX = 26
+/** A distância a que uma pega e o pino de uma base não se tocam (o pino tem 30 px). */
+const APART_PX = HANDLE_PX / 2 + 16
+/** O desvio da pega de mover, quando uma base está no centro da área. */
+const ASIDE_PX = 40
+
+/** Se a pega em `p` (píxeis do mapa) ficava, toda ou em parte, fora dele ou por baixo do que flutua por cima. */
+function hidden(map, p) {
+  const box = map.getContainer()
+  const { left, top } = box.getBoundingClientRect()
+  const r = HANDLE_PX / 2
+  return [
+    [0, 0],
+    [r, 0],
+    [-r, 0],
+    [0, r],
+    [0, -r],
+  ].some(([x, y]) => {
+    const at = document.elementFromPoint?.(left + p.x + x, top + p.y + y)
+    // sem ecrã (os testes) não há o que tape
+    return document.elementFromPoint && (!box.contains(at) || at?.closest('.leaflet-control'))
+  })
+}
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
 const MOVE_ICON = svg('M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3')
@@ -46,8 +68,12 @@ const ARROWS = {
  *   stateRef: any,
  *   dragEndRef: any,
  *   focusRef: {current: string|null},
+ *   pins?: number[][],
+ *   column?: HTMLElement|null,
  * }} o `rotatable`: não num modo de marcar, em que a pega tapava o mapa; `focusRef`:
- *   a pega que tinha o foco quando a área mudou, para ele voltar à nova
+ *   a pega que tinha o foco quando a área mudou, para ele voltar à nova; `pins`: as bases,
+ *   que as pegas não tapam nem ficam por baixo; `column`: os cartões à direita, que mudam de
+ *   tamanho
  */
 export function addAreaHandles({
   map,
@@ -60,6 +86,8 @@ export function addAreaHandles({
   stateRef,
   dragEndRef,
   focusRef,
+  pins = [],
+  column = null,
 }) {
   // só no modo de área: nos outros modos a pega ficaria no meio do mapa a
   // apanhar os cliques que marcam o corredor, a fachada ou a órbita
@@ -136,16 +164,42 @@ export function addAreaHandles({
       stateRef.current.onAreaNudge(east * m, north * m)
     },
   )
-  const origin = L.latLng(at)
+  // a meio de um arrasto as pegas são do rato
+  let held = false
+  const px = (/** @type {any} */ p) => map.latLngToContainerPoint(p)
+  /** Longe dos pinos das bases, e de `other`. */
+  const apart = (p, other = null) =>
+    [...pins.map((b) => px(toLatLng(b))), ...(other ? [other] : [])].every(
+      (q) => p.distanceTo(q) >= APART_PX,
+    )
+  // onde a pega está em repouso: no centro ou, com uma base lá (ao longe caem no mesmo
+  // sítio, e o arrasto levava a base), ao lado
+  let origin = L.latLng(at)
+  const homeMove = () => {
+    const c = px(at)
+    const spots = [
+      [0, 0],
+      [ASIDE_PX, 0],
+      [-ASIDE_PX, 0],
+      [0, ASIDE_PX],
+    ].map((d) => c.add(d))
+    const spot = spots.find((p) => apart(p)) ?? c
+    origin = spot === spots[0] ? L.latLng(at) : map.containerPointToLatLng(spot)
+    move.setLatLng(origin)
+  }
   const shiftNow = () => {
     const p = move.getLatLng()
     return [p.lng - origin.lng, p.lat - origin.lat]
   }
+  move.on('dragstart', () => {
+    held = true
+  })
   move.on('drag', () => {
     const [dLon, dLat] = shiftNow()
     showGhost({ to: [pivot[0] + dLon, pivot[1] + dLat] })
   })
   move.on('dragend', () => {
+    held = false
     dragEndRef.current = performance.now()
     ghost.clearLayers()
     stateRef.current.onAreaMove(shiftNow())
@@ -153,17 +207,29 @@ export function addAreaHandles({
 
   /** A zona sensível de uma pega não chega aos vértices do lado dela. */
   const share = (/** @type {any[]} */ ...handles) => {
-    const px = (/** @type {any} */ p) => map.latLngToLayerPoint(p)
     const vertices = [...(ring ?? []), ...(holes ?? []).flat()].map((v) => px(toLatLng(v)))
     for (const h of handles) shareAreaHit(h, vertices, px(h.getLatLng()), HANDLE_PX / 2)
   }
-  let onZoom = () => share(move)
+  let settle = () => {
+    homeMove()
+    share(move)
+  }
   if (has && rotatable) {
-    // por cima do lado norte, com uma haste, à mesma distância em qualquer zoom
+    // por cima do lado norte, com uma haste, à mesma distância em qualquer zoom; se um cartão
+    // ou uma base a tapava aí, noutro lado
+    const bounds = L.latLngBounds(ring.map(toLatLng))
     const home = () => {
-      const b = L.latLngBounds(ring.map(toLatLng))
-      const top = map.latLngToLayerPoint([b.getNorth(), b.getCenter().lng])
-      return [top, top.subtract([0, ROTATE_STEM_PX])].map((p) => map.layerPointToLatLng(p))
+      const [nw, se] = [px(bounds.getNorthWest()), px(bounds.getSouthEast())]
+      const [x, y] = [(nw.x + se.x) / 2, (nw.y + se.y) / 2]
+      const sides = [
+        { foot: L.point(x, nw.y), out: [0, -ROTATE_STEM_PX] },
+        { foot: L.point(x, se.y), out: [0, ROTATE_STEM_PX] },
+        { foot: L.point(se.x, y), out: [ROTATE_STEM_PX, 0] },
+        { foot: L.point(nw.x, y), out: [-ROTATE_STEM_PX, 0] },
+      ].map(({ foot, out }) => [foot, foot.add(out)])
+      const moving = px(move.getLatLng())
+      const free = sides.find(([, p]) => apart(p, moving) && !hidden(map, p)) ?? sides[0]
+      return free.map((p) => map.containerPointToLatLng(p))
     }
     const stem = L.polyline(home(), {
       color: '#38bdf8',
@@ -173,7 +239,7 @@ export function addAreaHandles({
     }).addTo(group)
     const turn = handle(
       'rotate-handle',
-      home()[1],
+      stem.getLatLngs()[1],
       TURN_ICON,
       labels.turn,
       labels.turnTip,
@@ -181,9 +247,11 @@ export function addAreaHandles({
         stateRef.current.onAreaTurn((east + north) * (big ? AREA_TURN_BIG_DEG : AREA_TURN_DEG)),
       'right', // por cima dela está a barra do mapa
     )
-    onZoom = () => {
-      stem.setLatLngs(home())
-      turn.setLatLng(home()[1])
+    settle = () => {
+      homeMove()
+      const [foot, tip] = home()
+      stem.setLatLngs([foot, tip])
+      turn.setLatLng(tip)
       share(move, turn)
     }
     /** O rumo do centro da área à pega, no ecrã (o mapa conserva os ângulos). */
@@ -196,6 +264,7 @@ export function addAreaHandles({
     // a graus certos; mais fino, no campo do cartão
     const turned = () => turnOf(Math.round(aim() - from))
     turn.on('dragstart', () => {
+      held = true
       from = aim()
     })
     turn.on('drag', () => {
@@ -206,23 +275,31 @@ export function addAreaHandles({
       turn.openTooltip()
     })
     turn.on('dragend', () => {
+      held = false
       dragEndRef.current = performance.now()
       const deg = turned()
       ghost.clearLayers()
       turn.setTooltipContent(labels.turnTip)
-      onZoom() // sem rotação, a pega volta ao sítio
+      settle() // sem rotação, a pega volta ao sítio
       stateRef.current.onAreaRotate(deg)
     })
   }
-  onZoom()
-  map.on('zoomend', onZoom)
+  const onView = () => {
+    if (!held) settle()
+  }
+  onView()
+  map.on('zoomend moveend', onView)
+  // os cartões da direita abrem-se e fecham-se por cima da pega
+  const watch = column && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onView) : null
+  if (column) watch?.observe(column)
   focusRef.current = null
 
   return () => {
     const el = document.activeElement
     for (const key of ['anchor-handle', 'rotate-handle'])
       if (el?.classList.contains(key) && map.getContainer().contains(el)) focusRef.current = key
-    map.off('zoomend', onZoom)
+    map.off('zoomend moveend', onView)
+    watch?.disconnect()
     group.remove()
   }
 }
