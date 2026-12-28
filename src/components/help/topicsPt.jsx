@@ -435,7 +435,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   <strong>Rodar</strong> (cartão 2) — recebe o ângulo escrito, positivo no sentido
-                  dos ponteiros do relógio.
+                  dos ponteiros do relógio. Para lá de meia volta fica o mesmo ângulo pelo outro
+                  lado: 270 é −90.
                 </li>
                 <li>
                   As bases, o ponto de calibração e as zonas de fora da área ficam no sítio, e o
@@ -608,8 +609,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
           </ul>
           <p>
             Com uma janela, a checklist ou uma gaveta por cima, as teclas são dela: o que está a
-            meio no mapa fica como estava. Com uma gaveta, <Kbd>Ctrl+Z</Kbd> desfaz na mesma as
-            edições, que também se fazem nela.
+            meio no mapa fica como estava. Com uma gaveta ou a lista do preflight, <Kbd>Ctrl+Z</Kbd>{' '}
+            desfaz na mesma as edições, que também se fazem lá.
           </p>
         </>
       ),

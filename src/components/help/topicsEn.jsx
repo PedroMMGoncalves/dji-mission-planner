@@ -439,6 +439,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   <strong>Rotate</strong> (card 2) — takes the angle typed, positive clockwise.
+                  Beyond half a turn it becomes the same angle the other way: 270 is −90.
                 </li>
                 <li>
                   The bases, the calibration point and the zones outside the area stay where they
@@ -612,8 +613,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
           </ul>
           <p>
             With a window, the checklist or a drawer on top, the keys belong to it: whatever is half
-            done on the map stays as it was. With a drawer, <Kbd>Ctrl+Z</Kbd> still undoes edits,
-            which are also made in it.
+            done on the map stays as it was. With a drawer or the preflight list, <Kbd>Ctrl+Z</Kbd>{' '}
+            still undoes edits, which are also made there.
           </p>
         </>
       ),

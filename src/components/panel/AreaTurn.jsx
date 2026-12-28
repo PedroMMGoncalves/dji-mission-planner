@@ -1,5 +1,6 @@
 // Cartão 2 do painel da área: rodar a área inteira por um ângulo escrito (#274).
 import { useState } from 'react'
+import { turnOf } from '../../mission/angles.js'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
@@ -21,11 +22,18 @@ export default function AreaTurn({ t, onRotate }) {
         // Enter no campo roda por ele, sem esperar que o valor chegue ao estado
         if (e.key !== 'Enter' || el.type !== 'number' || el.value === '') return
         e.preventDefault()
-        onRotate(Math.min(180, Math.max(-180, Number(el.value))))
+        onRotate(turnOf(Number(el.value)))
       }}
     >
       <Field label={t('cp.area.turn')} unit="°" help={t('cp.area.turnHelp')}>
-        <NumberInput className={fieldInput} value={deg} min={-180} max={180} onChange={setDeg} />
+        <NumberInput
+          className={fieldInput}
+          value={deg}
+          min={-180}
+          max={180}
+          wrap={turnOf}
+          onChange={setDeg}
+        />
       </Field>
       <Button size="field" disabled={deg === 0} onClick={() => onRotate(deg)}>
         {t('cp.area.turnApply')}

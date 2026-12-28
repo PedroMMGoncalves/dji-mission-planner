@@ -2,6 +2,7 @@
 import { useT } from '../../i18n.jsx'
 import { MAX_SLACK_PCT } from '../../mission/batteryBlocks.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
+import { wrapAngle } from '../../mission/angles.js'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
@@ -46,6 +47,7 @@ function MosaicOrientation({ split, setSplitParam, tileOrientation }) {
             value={split.tileOrientation}
             min={0}
             max={180}
+            wrap={(v) => wrapAngle(v, 180)}
             onChange={(v) => setSplitParam('tileOrientation', v)}
           />
         </Field>

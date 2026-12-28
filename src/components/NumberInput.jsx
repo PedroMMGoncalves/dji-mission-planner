@@ -18,10 +18,13 @@ const INPUT_CLASS =
  * `holdBelow`: a meio da escrita, um número abaixo deste espera pelo fim do
  * campo (o «1» de «150» num espaçamento dava milhares de linhas, #146).
  *
+ * `wrap`: o que se escreve não vai ao limite, dá a volta (um ângulo, mission/angles.js);
+ * `min` e `max` são só a volta em que o campo o mostra, e as setas passam por cima deles.
+ *
  * `aria-describedby` passa ao campo (a dica de um Field, ui/Field.jsx).
  *
  * @param {{value: any, onChange: (v: any) => void, min?: number, max?: number,
- *   step?: number, holdBelow?: number, wide?: boolean, testId?: string, label?: string,
+ *   step?: number, wrap?: (n: number) => number, holdBelow?: number, wide?: boolean, testId?: string, label?: string,
  *   allowEmpty?: boolean, placeholder?: string, className?: string,
  *   'aria-describedby'?: string}} props
  */
@@ -31,6 +34,7 @@ export default function NumberInput({
   min,
   max,
   step = 1,
+  wrap,
   holdBelow,
   wide = false,
   testId,
@@ -49,9 +53,9 @@ export default function NumberInput({
     if (raw === '' || raw == null) return allowEmpty && value != null ? () => onChange(null) : null
     const n = Number(raw)
     if (!Number.isFinite(n)) return null
-    let v = n
-    if (Number.isFinite(min)) v = Math.max(min, v)
-    if (Number.isFinite(max)) v = Math.min(max, v)
+    let v = wrap ? wrap(n) : n
+    if (!wrap && Number.isFinite(min)) v = Math.max(min, v)
+    if (!wrap && Number.isFinite(max)) v = Math.min(max, v)
     return v !== value ? () => onChange(v) : null
   }
   /** A meio da escrita: o rascunho fica se a mudança tiver de esperar pelo fim. */
@@ -89,8 +93,8 @@ export default function NumberInput({
       }}
       className={className ?? `${wide ? 'w-28' : 'w-20'} ${INPUT_CLASS}`}
       value={draft ?? value ?? ''}
-      min={min}
-      max={max}
+      min={wrap ? undefined : min}
+      max={wrap ? undefined : max}
       step={step}
       onChange={(e) => {
         const raw = e.target.value
