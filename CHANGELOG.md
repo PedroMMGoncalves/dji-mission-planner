@@ -26,6 +26,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   outras, e ao mudar a altura, o espaçamento, a direcção ou o sensor, a aplicação pergunta como
   antes.
 
+### Corrigido (órbita com um KMZ por nível)
+
+- **Cada ficheiro diz a duração do seu voo.** Com várias inclinações da câmara, dizia só a distância
+  a dividir pela velocidade, sem as paragens, a espera e as fotos, e o Pilot 2 mostrava tempo a
+  menos. A rota e as fotografias são as mesmas.
+
 ### Corrigido (projectos, checklist e ficheiros importados)
 
 - **«Começar uma nova» já não apaga a checklist e os voos feitos de outra missão.** A checklist

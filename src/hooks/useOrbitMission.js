@@ -167,11 +167,11 @@ export function useOrbitMission({
       runExport(() =>
         exportBlocksZip(
           orbitParams(takeoff, true),
-          orbitLevelsToBlocks(planForTakeoff(orbitPlan, takeoff)),
+          orbitLevelsToBlocks(planForTakeoff(orbitPlan, takeoff), orbitSpeed),
         ),
       ).then((ok) => ok && markExported(takeoff))
     },
-    [orbitPlan, orbitParams, runExport, markExported],
+    [orbitPlan, orbitParams, orbitSpeed, runExport, markExported],
   )
 
   return {
