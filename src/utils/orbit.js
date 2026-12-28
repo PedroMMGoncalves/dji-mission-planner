@@ -86,15 +86,20 @@ export function normalizeOrbitConfig(stored) {
  * E1.2: divide um plano de órbita em blocos por nível — cada nível vira uma
  * missão independente (um KMZ por bateria/nível), com o perWaypoint fatiado
  * em sincronia. Serve exportBlocksZip directamente.
+ * @param {any} plan
+ * @param {number|null} [speed] com ela, cada bloco leva o seu tempo (orbitLevelTimes): sem ele
+ *   o ficheiro diz distância / velocidade, que não conta as paragens das várias inclinações
  */
-export function orbitLevelsToBlocks(plan) {
+export function orbitLevelsToBlocks(plan, speed = null) {
   if (!plan?.waypoints?.length || !plan.stats) return []
-  return plan.perLevel.map((lvl) => ({
+  const times = speed ? orbitLevelTimes(plan, speed) : null
+  return plan.perLevel.map((lvl, i) => ({
     id: lvl.level,
     waypoints: plan.waypoints.slice(lvl.start, lvl.start + lvl.count),
     perWaypoint: plan.perWaypoint.slice(lvl.start, lvl.start + lvl.count),
     // a do nível, e não a do primeiro: cada ficheiro começa por rodar o gimbal
     gimbalPitch: lvl.gimbalPitch,
+    ...(times ? { durationS: times[i].timeS } : {}),
   }))
 }
 

@@ -9,10 +9,13 @@ import { useOrbitMission } from '../../src/hooks/useOrbitMission.js'
 
 const noop = () => {}
 const lineEdits = { record: noop, undo: noop, redo: noop }
-const runExport = async () => true
+const semExportar = async () => true
 
-/** @param {string} missionMode o separador aberto */
-export const rotasDoModo = (missionMode) =>
+/**
+ * @param {string} missionMode o separador aberto
+ * @param {{runExport?: (run: () => Promise<any>) => Promise<boolean>}} [o] sem ele nada se exporta
+ */
+export const rotasDoModo = (missionMode, { runExport = semExportar } = {}) =>
   function useRotas({ hw, areaParams, geom, basesState, terrainState, safety, guard }) {
     const comum = {
       ...{ hw, areaParams, safety, lineEdits, missionMode, missionName: 'ensaio', runExport },
