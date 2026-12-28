@@ -409,8 +409,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <ul>
                 <li>
                   <Kbd>Arrastar um vértice</Kbd> — move-o; <Kbd>arrastar um ponto intermédio</Kbd> —
-                  insere um vértice novo; <Kbd>clique direito num vértice</Kbd> — remove-o (ficam
-                  sempre pelo menos 3).
+                  insere um vértice novo; <Kbd>clique direito num vértice</Kbd> — remove-o; com o
+                  dedo, toque nele e em «Remover vértice», na caixa (ficam sempre pelo menos 3).
                 </li>
                 <li>
                   <Kbd>Clique num vértice</Kbd> — selecciona-o (a âmbar). As <Kbd>setas</Kbd>{' '}
@@ -588,7 +588,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <Kbd>Setas</Kbd> — movem-no 1 m; com <Kbd>Shift</Kbd>, 10 m.
             </li>
             <li>
-              <Kbd>Delete</Kbd> ou <Kbd>clique direito</Kbd> — remove-o.
+              <Kbd>Delete</Kbd> ou <Kbd>clique direito</Kbd> — remove-o. Com o dedo, «Remover
+              vértice», na caixa: um toque longo só o selecciona.
             </li>
             <li>
               <Kbd>Enter</Kbd> — leva às coordenadas dele; <Kbd>Esc</Kbd> — larga-o.

@@ -122,6 +122,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   métricas, o mapa enquadra-a; se já se vê, não se mexe. Um vértice escrito em coordenadas também
   não fica por baixo da barra das medidas, que num ecrã estreito tapa metade do que tapava.
 - **O cabeçalho fica numa linha** entre 1200 e 1440 px de largura.
+- **Um dedo parado num vértice já não o remove.** Ao fim de 0,6 s o vértice saía, também quando a
+  seguir se arrastava. Agora um toque longo selecciona-o e abre a caixa dele, onde está «Remover
+  vértice». Com o rato, o clique direito continua a remover.
 
 ### Alterado (mapa, zonas e voos feitos)
 
