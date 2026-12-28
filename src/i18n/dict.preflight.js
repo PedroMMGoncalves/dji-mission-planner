@@ -150,8 +150,8 @@ export default {
     en: 'Speed of {v} m/s above the {max} m/s the WPML specification documents: the transition to the route is capped at {max} m/s, and Pilot 2 may cap the route. Check the speed on the remote controller before flying.',
   },
   'preflight.agl-cap': {
-    pt: 'Altura de {worst} m acima do tecto AGL do payload ({cap} m): baixe a altura de voo ou escolha outro payload.',
-    en: 'Height of {worst} m above the payload AGL ceiling ({cap} m): lower the flight height or choose another payload.',
+    pt: 'A rota passa a {worst} m do terreno, mais do que o tecto AGL do payload ({cap} m): baixe a altura de voo ou escolha outro payload.',
+    en: 'The route is {worst} m above the ground at its highest, more than the payload AGL ceiling ({cap} m): lower the flight height or choose another payload.',
   },
   'preflight.shutter': {
     pt: 'Intervalo de disparo de {s} s, abaixo do intervalo mínimo da câmara ({min} s): reduza a velocidade para ≤ {vmax} m/s ou baixe a sobreposição frontal.',
@@ -795,6 +795,10 @@ export default {
   'preflight.lidar-gap-edge': {
     pt: 'Fica chão por varrer na orla da área: {area}. Uma linha acaba no contorno e a faixa da vizinha não chega ao canto; a maior falha tem {w} m de largura, em {lat}, {lon}, com a rota a {agl} m do terreno.',
     en: 'Ground is left unscanned along the edge of the area: {area}. A line ends at the outline and the swath of the next one does not reach the corner; the widest gap is {w} m, at {lat}, {lon}, with the route {agl} m above the terrain.',
+  },
+  'preflight.lidar-gap-edge-no-line': {
+    pt: 'Fica chão por varrer na orla da área: {area}. As linhas acabam antes do contorno; a maior falha tem {w} m de largura, em {lat}, {lon}, onde nenhuma linha passa.',
+    en: 'Ground is left unscanned along the edge of the area: {area}. The lines end before the outline; the widest gap is {w} m, at {lat}, {lon}, where no line passes.',
   },
   'preflight.lidar-overlap-low': {
     pt: 'Sobreposição lateral do LiDAR de {pct} % no pior ponto, em {lat}, {lon}, onde a rota passa a {agl} m do terreno; o mínimo é {min} %.',

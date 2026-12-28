@@ -10,6 +10,7 @@ import {
   payloadPair,
   payloadsOfKind,
 } from '../data/drones.js'
+import { sensorControls } from '../data/sensorTypes.js'
 import { useLang, useT } from '../i18n.jsx'
 import { IconBlocked, IconCheck, IconFolder, IconMountain, IconWarning } from './Icons.jsx'
 import { CardColumn, useDrawers, useOnSignal, useSubSections } from './Cards.jsx'
@@ -525,11 +526,10 @@ export default function ControlPanel({
   ) : null
 
   // as escolhas do disparo, tal como o plano as lê
-  const triggerMode =
-    payload.type === 'camera' || params.triggerMode !== 'waypoint' ? params.triggerMode : 'distance'
+  const { triggerMode } = params
+  const uses = sensorControls(hw.sensor)
   // (a L3 pára onde o Pilot 2 pára, sem escolha: pointCloudParams)
-  const stopsShown =
-    !payload.pointCloud && ((payload.type === 'camera' && params.triggerMode === 'waypoint') || tf)
+  const stopsShown = uses.stops && ((uses.trigger && triggerMode === 'waypoint') || tf)
   const stops = params.waypointStops === 'all' ? 'all' : 'corners'
   const headingFixed = params.headingMode === 'fixed'
   // «Paralelas», «Perpend.» e «45°» premidas quando o ângulo é o que dariam
@@ -814,7 +814,7 @@ export default function ControlPanel({
         exportBlocked={exportBlocked}
         onExportLineTable={onExportLineTable}
         triggerMode={triggerMode}
-        payload={payload}
+        sensor={hw.sensor}
         headingFixed={headingFixed}
         trigger={trigger}
         stopsShown={stopsShown}
@@ -861,6 +861,7 @@ export default function ControlPanel({
         onExportInspection={onExportInspection}
         inspectTerrainOk={inspectTerrainOk}
         inspectCrossesZone={inspectCrossesZone}
+        pointCloud={Boolean(payload.pointCloud)}
         gimbalRange={hw.activePayload?.gimbalPitch ?? null}
       />
     </div>

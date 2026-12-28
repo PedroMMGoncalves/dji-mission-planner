@@ -1028,6 +1028,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 um leva a altura do perfil nesse sítio. Em «Paragem nos waypoints» escolhe-se parar
                 só nos cantos das faixas (por omissão) ou em cada ponto.
               </p>
+              <p>
+                <strong>Só aparece o que o sensor usa</strong> — com a Zenmuse L3 o ficheiro leva o
+                gimbal a −90°, as fotos por tempo e o rumo da rota, como o Pilot 2 os escreve, e
+                prolonga cada linha pelo menos 30 m com a calibração do IMU ligada. Um LiDAR que
+                grava por comando próprio não leva disparo nem gimbal.
+              </p>
             </>
           ),
         },

@@ -423,8 +423,9 @@ describe('preflight da cobertura', () => {
       },
     ])
     const orla = items({ ...base, gap: true, edgeM2: 640, gapAt: { ...gapAt, aglM: null } })
-    expect(orla[0]).toMatchObject({ level: 'block', code: 'lidar-gap-edge' })
-    expect(orla[0].params).toMatchObject({ area: '640 m²', agl: '—' })
+    expect(orla[0]).toMatchObject({ level: 'block', code: 'lidar-gap-edge-no-line' })
+    expect(orla[0].params).toMatchObject({ area: '640 m²' })
+    expect(orla[0].params).not.toHaveProperty('agl')
     const baixa = items({ ...base, low: true, worst: { pct: 12.7, aglM: 30, at: [-8, 39] } })
     expect(baixa).toMatchObject([{ level: 'warn', code: 'lidar-overlap-low' }])
     expect(baixa[0].params).toMatchObject({ pct: 12, min: MIN_LIDAR_SIDE_OVERLAP_PCT })

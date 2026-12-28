@@ -707,7 +707,19 @@ export function aglCapWarning(
   const nominal = terrainFollowActive ? altitudeM + Math.max(0, toleranceM) : altitudeM
   const route = Number.isFinite(routeMaxAglM) ? routeMaxAglM : 0
   const worstAgl = Math.max(nominal, route) + Math.max(0, Number.isFinite(gainM) ? gainM : 0)
-  return worstAgl > cap ? { cap, worstAgl } : null
+  // meio decímetro é o arredondamento das cotas da rota, não altura a mais
+  return worstAgl > cap + 0.05 ? { cap, worstAgl } : null
+}
+
+/**
+ * A altura do aviso do tecto como se escreve: em metros inteiros, ou à décima
+ * quando o arredondamento a punha igual ao tecto («300 m, acima de 300 m»).
+ * @param {{cap: number, worstAgl: number}} w aglCapWarning
+ * @returns {number}
+ */
+export function worstAglShown({ cap, worstAgl }) {
+  const whole = Math.round(worstAgl)
+  return whole > cap ? whole : Math.ceil(worstAgl * 10 - 1e-6) / 10
 }
 
 /**

@@ -19,6 +19,7 @@ import {
   MAX_TRANSITIONAL_SPEED_MS,
   MAX_WAYPOINTS_PER_ROUTE,
 } from '../utils/exporters.js'
+import { worstAglShown } from '../data/drones.js'
 import { VIEWSHED_WARN_FRAC, ZONE_EPS_M } from './limits/sight.js'
 import { RESERVE_MAX_PCT } from './limits/battery.js'
 import { MAX_CELLS } from './limits/division.js'
@@ -878,7 +879,7 @@ export function preflightArea(c) {
   out.push(...speedItems(c))
 
   if (c.aglWarn)
-    out.push(item('warn', 'agl-cap', { cap: c.aglWarn.cap, worst: Math.round(c.aglWarn.worstAgl) }))
+    out.push(item('warn', 'agl-cap', { cap: c.aglWarn.cap, worst: worstAglShown(c.aglWarn) }))
   if (c.triggerWarn) {
     out.push(
       item('warn', 'shutter', {
@@ -1035,7 +1036,7 @@ export function preflightPlan(c) {
   else if (n > WAYPOINT_SOFT_LIMIT) out.push(item('warn', 'waypoints-many', { n }))
   out.push(...speedItems(c))
   if (c.aglWarn)
-    out.push(item('warn', 'agl-cap', { cap: c.aglWarn.cap, worst: Math.round(c.aglWarn.worstAgl) }))
+    out.push(item('warn', 'agl-cap', { cap: c.aglWarn.cap, worst: worstAglShown(c.aglWarn) }))
   if (c.triggerWarn) {
     out.push(
       item('warn', 'shutter', {
@@ -1452,14 +1453,15 @@ function lidarCoverageItems(c) {
   if (!v?.gap && !v?.low) return []
   const spot = v.gap ? v.gapAt : v.worst
   const where = {
-    agl: spot.aglM == null ? '—' : Math.round(spot.aglM),
     lat: spot.at[1].toFixed(5),
     lon: spot.at[0].toFixed(5),
   }
+  const agl = Math.round(spot.aglM)
   if (v.low)
     return [
       item('warn', 'lidar-overlap-low', {
         ...where,
+        agl,
         pct: Math.max(0, Math.floor(v.worst.pct)),
         min: MIN_LIDAR_SIDE_OVERLAP_PCT,
       }),
@@ -1470,7 +1472,13 @@ function lidarCoverageItems(c) {
     area: m2 < 1000 ? `${Math.round(m2)} m²` : `${(m2 / 10000).toFixed(1)} ha`,
     w: Math.round(v.gapAt.widthM),
   }
-  return [v.inner ? item('block', 'lidar-gap', gap) : item('block', 'lidar-gap-edge', gap)]
+  if (v.inner) return [item('block', 'lidar-gap', { ...gap, agl })]
+  // num corte por onde nenhuma linha passa não há altura da rota a dizer
+  return [
+    spot.aglM == null
+      ? item('block', 'lidar-gap-edge-no-line', gap)
+      : item('block', 'lidar-gap-edge', { ...gap, agl }),
+  ]
 }
 
 /** LiDAR com distância mínima de detecção: aviso quando se voa abaixo dela. */

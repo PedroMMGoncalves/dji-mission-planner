@@ -59,6 +59,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   seguimento de terreno, o ficheiro começava no fim dela. Valia para todas as câmaras.
 - **A inclinação na face e nos pontos de inspecção vai até onde o gimbal do sensor chega** (na P1, −120° a
   +30°), e o painel di-lo.
+- **A gaveta do voo mostra só o que o sensor usa.** Com a L3 deixam de aparecer a inclinação do gimbal,
+  o disparo e o rumo: o ficheiro leva sempre os do Pilot 2, e o painel diz quais. O relatório imprimia
+  os valores escritos para outra câmara. O prolongamento não desce dos 30 m que a L3 voa.
+- **Mudar a taxa de impulsos, os retornos ou o varrimento da L3 com voos feitos pergunta antes.** Os
+  registos anteriores, que não os guardavam, continuam a valer.
+- **A densidade pedida abaixo do que se consegue diz o que a limita**, a velocidade das fotos da L3 ou a
+  da aeronave. O aviso de chão por varrer já não traz «a — m do terreno», nem o do tecto «300 m acima
+  de 300 m». A inspecção com a L3 tem o botão desligado e a razão ao lado.
 
 ### Alterado (mapa, zonas e voos feitos)
 

@@ -26,3 +26,62 @@ export const SENSOR_CAPS = {
 export function sensorCaps(type) {
   return SENSOR_CAPS[type ?? ''] ?? NONE
 }
+
+/**
+ * Os controlos do voo que cada sensor usa. O que ele não usa não se mostra no
+ * painel, que diz em vez disso o que se voa (`why`: a chave da explicação,
+ * cp.flight.fixed.*), e passa ao valor que se voa nos parâmetros que o plano,
+ * o ficheiro e o relatório lêem (effectiveParams, src/mission/effectiveParams.js).
+ *
+ *  - trigger: o disparo (distância, tempo, waypoint) e o intervalo à mão;
+ *  - gimbal: a inclinação do gimbal;
+ *  - heading: o rumo fixo da aeronave;
+ *  - stops: a escolha da paragem nos waypoints;
+ *  - hasGimbal: há uma inclinação do gimbal a dizer, mesmo que não se escolha.
+ *
+ * @typedef {{trigger: boolean, gimbal: boolean, heading: boolean, stops: boolean,
+ *   hasGimbal: boolean, why: 'pointCloud'|'lidar'|null}} SensorControls
+ */
+/** @type {Record<'camera'|'pointCloud'|'lidar'|'noOptics', SensorControls>} */
+const CONTROLS = {
+  camera: { trigger: true, gimbal: true, heading: true, stops: true, hasGimbal: true, why: null },
+  // a L3 no M400: o Pilot 2 aponta-a para baixo, dispara as fotos por tempo e
+  // pára onde a gravação pede (pointCloudParams)
+  pointCloud: {
+    trigger: false,
+    gimbal: false,
+    heading: false,
+    stops: false,
+    hasGimbal: true,
+    why: 'pointCloud',
+  },
+  // um LiDAR que se comanda a si próprio (o Mapper+): nada no ficheiro o
+  // acciona nem o roda, mas o rumo e as paragens são da aeronave
+  lidar: {
+    trigger: false,
+    gimbal: false,
+    heading: true,
+    stops: true,
+    hasGimbal: false,
+    why: 'lidar',
+  },
+  noOptics: {
+    trigger: false,
+    gimbal: false,
+    heading: false,
+    stops: false,
+    hasGimbal: false,
+    why: null,
+  },
+}
+
+/**
+ * @param {{type?: string, pointCloud?: any}|null|undefined} sensor o sensor
+ *   resolvido (resolveSensor): o personalizado já é uma câmara ou um LiDAR
+ * @returns {SensorControls}
+ */
+export function sensorControls(sensor) {
+  if (sensorCaps(sensor?.type).noOptics) return CONTROLS.noOptics
+  if (sensor?.type !== 'lidar') return CONTROLS.camera
+  return sensor.pointCloud ? CONTROLS.pointCloud : CONTROLS.lidar
+}

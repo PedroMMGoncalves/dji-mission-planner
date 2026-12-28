@@ -1,6 +1,6 @@
 // Cartão 3 do painel da área: parâmetros de voo (altura, velocidade, sobreposições, orientação e terreno).
 import { useState } from 'react'
-import { payloadLabel } from '../../data/drones.js'
+import { payloadLabel, worstAglShown } from '../../data/drones.js'
 import { rangeText } from '../../i18n/format.js'
 import { terrainWaypointCount } from '../../mission/blocks.js'
 import { MAG_MIN_SPACING_M } from '../../mission/magnetometer.js'
@@ -269,9 +269,7 @@ export default function FlightCard({
           <Field
             label={t('cp.flight.frontOverlap')}
             unit="%"
-            className={
-              params.intervalMode === 'manual' && payload.type === 'camera' ? 'opacity-40' : ''
-            }
+            className={params.intervalMode === 'manual' ? 'opacity-40' : ''}
           >
             <NumberInput
               className={fieldInput}
@@ -334,7 +332,7 @@ export default function FlightCard({
           {t('cp.flight.aglCapWarn', {
             payload: payloadLabel(payload, t),
             cap: aglWarn.cap,
-            worst: Math.round(aglWarn.worstAgl),
+            worst: worstAglShown(aglWarn),
           })}
         </Notice>
       )}

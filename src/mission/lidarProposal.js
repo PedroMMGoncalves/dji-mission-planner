@@ -26,6 +26,7 @@ import {
   TRIES_LINES,
   TRIES_CELLS,
   FASTER_RATE_FRAC,
+  DENSITY_OVER_FRAC,
 } from './limits/lidar.js'
 
 export { MAX_PROPOSED_OVERLAP_PCT } from './limits/lidar.js'
@@ -309,6 +310,8 @@ function topSpeed(p) {
  * `error`: 'above-cap' (a altura passa o máximo do sensor a esta taxa de
  * impulsos), 'uncovered' (nenhum espaçamento cobre o relevo), 'unreachable'
  * (nem à velocidade mínima; `maxDensity` diz até onde vai).
+ * `limit`: sai mais densidade do que a pedida porque a velocidade já é a máxima, e o
+ * que a limita — o intervalo das fotos da L3 ('photos') ou a aeronave ('aircraft').
  * `faster`: outra taxa de impulsos, dentro do seu máximo de altura, com que a
  * mesma densidade se dá com linhas mais largas ou mais depressa.
  * @param {LidarContext} context
@@ -388,17 +391,24 @@ function* steps(context, wanted) {
     break
   }
   if (!best) return { error: 'uncovered' }
+  const density = lidarPointDensity({
+    prr,
+    speed: best.speed,
+    swathM: ctx.swathM,
+    spacingM: best.spacingM,
+    passes: p.passes,
+  }).mean
   return {
     patch: best.patch,
     speed: best.speed,
     spacingM: best.spacingM,
-    density: lidarPointDensity({
-      prr,
-      speed: best.speed,
-      swathM: ctx.swathM,
-      spacingM: best.spacingM,
-      passes: p.passes,
-    }).mean,
+    density,
+    limit:
+      best.speed >= vMax - 1e-6 && density > wanted * DENSITY_OVER_FRAC
+        ? vMax < p.aircraft.speedRange.max
+          ? 'photos'
+          : 'aircraft'
+        : null,
     flights: best.flights,
     timeS: best.timeS,
     flightsNow: now.flights,

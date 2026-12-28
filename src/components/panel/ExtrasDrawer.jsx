@@ -36,6 +36,7 @@ import { signedText } from '../ModePanel.jsx'
  *   onExportInspection: (...args: any[]) => any,
  *   inspectTerrainOk: any,
  *   inspectCrossesZone: any,
+ *   pointCloud: boolean,
  * }} props
  */
 export default function ExtrasDrawer({
@@ -61,6 +62,7 @@ export default function ExtrasDrawer({
   onExportInspection,
   inspectTerrainOk,
   inspectCrossesZone,
+  pointCloud,
   gimbalRange = null,
 }) {
   const pitchRange = pitchFieldRange(gimbalRange)
@@ -340,12 +342,19 @@ export default function ExtrasDrawer({
               <Button
                 variant="primary"
                 onClick={onExportInspection}
-                disabled={!inspectTerrainOk || inspectCrossesZone || inspectPoints.length < 2}
+                disabled={
+                  pointCloud || !inspectTerrainOk || inspectCrossesZone || inspectPoints.length < 2
+                }
                 icon={<IconDownload />}
               >
                 {t('cp.inspect.export')}
               </Button>
             </div>
+            {pointCloud && (
+              <p data-testid="inspect-no-cloud" className="text-xs leading-relaxed text-amber-300">
+                {t('cp.inspect.noCloud')}
+              </p>
+            )}
             {!inspectTerrainOk && (
               <p className="text-xs leading-relaxed text-amber-300">{t('cp.inspect.noTerrain')}</p>
             )}

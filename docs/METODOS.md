@@ -249,7 +249,7 @@ grava. As células desligadas do mosaico não contam.
 | Resultado | Preflight |
 | --- | --- |
 | 100 m² ou mais por varrer entre linhas | bloqueio `lidar-gap` |
-| Por varrer só na orla, acima de max(0,1 % da área, espaçamento²/2) | bloqueio `lidar-gap-edge` |
+| Por varrer só na orla, acima de max(0,1 % da área, espaçamento²/2) | bloqueio `lidar-gap-edge` (`lidar-gap-edge-no-line` onde nenhuma linha passa: não há altura da rota a dizer) |
 | Sem falhas, sobreposição abaixo de 20 % no pior ponto | aviso `lidar-overlap-low` |
 
 As tolerâncias:
@@ -2734,7 +2734,11 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   sobreposição frontal pedida, e nunca menos de 2,001 s
   (`pointCloudPhotos`, #152): reproduz os 21 ficheiros. Quando o mínimo
   manda, a sobreposição sai menor e o preflight diz quanto e a que
-  velocidade chegava. O gimbal vai sempre a −90° e o rumo segue a rota. No fim útil: `pauseRecord`
+  velocidade chegava. O gimbal vai sempre a −90° e o rumo segue a rota, seja
+  qual for o valor escrito para outra câmara: o painel não mostra esses
+  controlos (`sensorControls`, `src/data/sensorTypes.js`) e o plano, o
+  ficheiro e o relatório lêem os parâmetros que se voam (`effectiveParams`,
+  `src/mission/effectiveParams.js`). No fim útil: `pauseRecord`
   (`stopRecord` na última linha, seguido da calibração), `stopTimeLapse`
   e `gimbalAngleUnlock`. Cada voo de uma missão dividida é uma gravação
   completa, com as duas calibrações.
@@ -3018,7 +3022,8 @@ uma linha com hora é do mesmo bloco, voado com a mesma missão:
    Uma área movida leva os blocos para outro sítio: ficam por fazer.
 2. A direcção das linhas (±5°), o comprimento delas (±2 %), no total e em
    cada direcção, ser ou não a grelha nadir, o espaçamento (±2 %), a altura
-   (a 0,1 m) e o sensor têm de coincidir: mudar a altura, a sobreposição
+   (a 0,1 m), o sensor e, na L3, a aquisição (taxa de impulsos, retornos,
+   varrimento, resolução das fotos e calibração do IMU) têm de coincidir: mudar a altura, a sobreposição
    lateral ou o sensor, ou ligar a dupla grelha, deixa os voos por fazer, e
    repor o que estava volta a dá-los por feitos. Uma linha gravada antes
    desta regra não tem esses dados, e o que falta não se compara: uma célula
@@ -4062,6 +4067,7 @@ LiDAR: cobertura, propostas e gravação da nuvem de pontos.
 | `TRIES_LINES` | 24 | espaçamentos | densidade pedida: espaçamentos experimentados sem células |
 | `TRIES_CELLS` | 8 | espaçamentos | densidade pedida: espaçamentos experimentados com um mosaico |
 | `FASTER_RATE_FRAC` | 0,95 | fracção | alcance da taxa de impulsos abaixo do qual se propõe outra |
+| `DENSITY_OVER_FRAC` | 1,03 | fracção | densidade que sai acima da pedida a partir da qual se diz o que a limita |
 | `CALIBRATIONS_PER_FLIGHT` | 2 | por voo | L3: calibrações do IMU |
 | `LINE_CALIBRATION_M` | 30 | m | L3: ida e volta de uma calibração a meio de uma linha |
 | `PC_MAX_LINE_S` | 225 | s | L3: maior troço de linha sem calibração |
