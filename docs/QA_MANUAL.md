@@ -751,7 +751,9 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   cena (a rota e os waypoints nas cores das bases, o início a verde e o fim
   a vermelho); o relevo com a escala das cotas enquanto as imagens não
   chegam (sem imagens, a escala fica, com a nota) e o exagero vertical
-  escolhido no cabeçalho; em baixo, à esquerda, como mexer na vista.
+  escolhido no cabeçalho; em baixo, à esquerda, como mexer na vista. Com zonas de
+  exclusão, a camada «Zonas de exclusão»: contorno e número de cada uma, e um muro até à
+  altura do voo nas de «Não sobrevoar».
 
 ## 20. Relatório da missão (~2 min)
 

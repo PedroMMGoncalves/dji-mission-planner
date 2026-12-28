@@ -18,7 +18,7 @@ import {
   IMAGERY_PX_OUTER,
   paintBlocks,
 } from './imagery.js'
-import { LEGEND_3D } from './options.js'
+import { LEGEND_3D, ZONE_3D } from './options.js'
 
 const DEFAULT_REL_HEIGHT = 100 // altura relativa assumida quando não vem no waypoint
 const MAX_WP_SPHERES = 2000 // acima disto desenha-se apenas a polilinha
@@ -97,6 +97,7 @@ export function buildScene({
     pieceColors,
     blocks3d,
     bases3d,
+    zones3d,
     gcps,
     photos,
   } = propsRef.current
@@ -441,8 +442,8 @@ export function buildScene({
   /* --- linhas drapejadas no terreno (área, blocos, zonas) ------------- */
   // { geo, z }: cotas SEM exagero, reescaladas em applyExaggeration
   const draped = []
-  const drape = (lonlats, color, opacity, liftM = 2, target = layer3d.area) => {
-    if (!Array.isArray(lonlats) || lonlats.length < 3) return
+  // [x, y, cota do chão] ao longo de um contorno
+  const drapedLine = (lonlats) => {
     // densifica cada aresta para a linha acompanhar o relevo
     const closed = [...lonlats, lonlats[0]]
     const pts = []
@@ -456,12 +457,17 @@ export function buildScene({
         pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t])
       }
     }
+    return pts.map(([x, y]) => [x, y, elevAt(lon0 + x / mLon, lat0 + y / M_PER_DEG_LAT)])
+  }
+  const drape = (lonlats, color, opacity, liftM = 2, target = layer3d.area) => {
+    if (!Array.isArray(lonlats) || lonlats.length < 3) return
+    const pts = drapedLine(lonlats)
     const z = new Float32Array(pts.length)
     const pos = new Float32Array(pts.length * 3)
-    pts.forEach(([x, y], i) => {
+    pts.forEach(([x, y, ground], i) => {
       pos[i * 3] = x
       pos[i * 3 + 1] = y
-      z[i] = elevAt(lon0 + x / mLon, lat0 + y / M_PER_DEG_LAT) + liftM
+      z[i] = ground + liftM
     })
     const geo = track(new THREE.BufferGeometry())
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
@@ -478,6 +484,41 @@ export function buildScene({
     (b) => Array.isArray(b?.ring) && b.ring.length >= 3,
   )
   for (const b of blockList) drape(b.ring, b.color || '#22d3ee', 0.95, 3, layer3d.blocks)
+
+  // as zonas de exclusão: o contorno no chão e o número; as de «Não sobrevoar» também com um
+  // muro até à altura do voo, que é o que a rota não pode atravessar
+  const flownM = pathZ.reduce((m, z, i) => Math.max(m, z - elevAt(wps[i][0], wps[i][1])), 20)
+  const zoneList = (Array.isArray(zones3d) ? zones3d : []).filter((z) => z?.ring?.length >= 3)
+  for (const { ring: zone, noFly } of zoneList) {
+    const color = noFly ? ZONE_3D.noFly : ZONE_3D.survey
+    drape(zone, color, 1, 2, layer3d.zones)
+    if (!noFly) continue
+    const foot = drapedLine(zone)
+    const n = foot.length
+    const pos = new Float32Array(n * 6)
+    const z = new Float32Array(n * 2)
+    const index = []
+    foot.forEach(([x, y, ground], i) => {
+      pos.set([x, y, 0, x, y, 0], i * 6)
+      z.set([ground, ground + flownM], i * 2)
+      const [a, b] = [i * 2, ((i + 1) % n) * 2]
+      index.push(a, b, a + 1, b, b + 1, a + 1)
+    })
+    const geo = track(new THREE.BufferGeometry())
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    geo.setIndex(index)
+    const mat = track(
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.3,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    )
+    layer3d.zones.add(new THREE.Mesh(geo, mat))
+    draped.push({ geo, z })
+  }
 
   /* --- objetos ao nível do solo (base, GCPs, etiquetas) ---------------- */
   // { obj, groundZ, lift }: z = groundZ × exagero + lift
@@ -535,6 +576,27 @@ export function buildScene({
       }
       drape(circle, color, 0.9, 2, layer3d.bases)
     }
+  }
+
+  // o número de cada zona, por cima do muro
+  for (const { ring: zone, label, noFly } of zoneList) {
+    const sprite = makeLabelSprite(
+      String(label),
+      unit * 3.4,
+      noFly ? ZONE_3D.noFly : ZONE_3D.survey,
+    )
+    if (!sprite) continue
+    const xy = zone.map(toLocal)
+    const [x, y] = [0, 1].map((k) => xy.reduce((s, p) => s + p[k], 0) / xy.length)
+    sprite.position.set(x, y, 0)
+    layer3d.zones.add(sprite)
+    track(sprite.material.map)
+    track(sprite.material)
+    groundObjects.push({
+      obj: sprite,
+      groundZ: elevAt(lon0 + x / mLon, lat0 + y / M_PER_DEG_LAT),
+      lift: (noFly ? flownM : 0) + unit * 2.6,
+    })
   }
 
   // rótulo de cada voo no centro do bloco (até 120 blocos)

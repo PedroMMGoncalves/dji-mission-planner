@@ -871,7 +871,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
           </p>
           <p>
             A <strong>Vista 3D</strong> mostra as linhas de voo à altura real sobre o relevo (órbita
-            com o rato, exagero vertical).
+            com o rato, exagero vertical) e as zonas de exclusão: as de «Não sobrevoar» com um muro
+            até à altura do voo.
           </p>
           <p>
             O <strong>perfil de elevação</strong> mostra o terreno sob a rota e a altitude de voo,

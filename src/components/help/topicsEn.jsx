@@ -878,7 +878,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
           </p>
           <p>
             The <strong>3D view</strong> shows the flight lines at their true height over the
-            terrain (mouse orbit, vertical exaggeration).
+            terrain (mouse orbit, vertical exaggeration), and the exclusion zones: the “No
+            overflight” ones with a wall up to the flight height.
           </p>
           <p>
             The <strong>elevation profile</strong> shows the terrain under the route and the flight

@@ -576,6 +576,7 @@ const BASE_DICT = {
   'legend.orbit': { pt: 'Órbita', en: 'Orbit' },
   'legend.circular': { pt: 'Circular', en: 'Circular' },
   'legend.terrain': { pt: 'Relevo', en: 'Terrain' },
+  'legend.zones': { pt: 'Zonas de exclusão', en: 'Exclusion zones' },
   'legend.blocks': { pt: 'Blocos', en: 'Blocks' },
   'legend.route': { pt: 'Rota', en: 'Route' },
   'legend.waypoints': { pt: 'Waypoints', en: 'Waypoints' },

@@ -73,6 +73,11 @@ export default {
     en: 'Flat terrain, at an elevation of {v} m.',
   },
   'map3d.exag': { pt: 'Exagero vertical {k}', en: 'Vertical exaggeration {k}' },
+  'map3d.zonesNoFly': {
+    pt: 'A não sobrevoar: muro até à altura do voo',
+    en: 'No overflight: wall up to the flight height',
+  },
+  'map3d.zonesSurvey': { pt: 'Sem levantamento: contorno', en: 'No survey: outline' },
   'map3d.areaDesc': { pt: 'Contorno, sobre o relevo', en: 'Outline, on the terrain' },
   'map3d.blocksDesc': {
     pt: 'Contorno e rótulo de cada voo',
