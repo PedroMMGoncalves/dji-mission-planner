@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
-import { IconChevronDown, IconDownload, IconSparkle, IconTrash, IconWarning } from './Icons.jsx'
+import { IconChevronDown, IconDownload, IconHelipad, IconTrash, IconWarning } from './Icons.jsx'
 import { exportChoices, flightsArchiveName } from '../mission/flightFiles.js'
 import { eyeText, viewCaveatText, viewTerrainText } from './BaseFieldSheets.jsx'
 import { SelectBox } from './Cards.jsx'
@@ -112,7 +112,7 @@ export default function BasesPanel({
           data-state={proposing ? 'running' : 'idle'}
           className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#2C4A68] bg-[#0F2438] px-2 py-1 text-[13px] font-semibold leading-tight text-sky-200 transition-colors hover:bg-[#13304A] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#0F2438]"
         >
-          <IconSparkle className="h-4 w-4 flex-none" />
+          <IconHelipad className="h-4 w-4 flex-none" />
           <span>
             {proposing
               ? t('bases.proposing', { pct: Math.round((proposing.progress ?? 0) * 100) })

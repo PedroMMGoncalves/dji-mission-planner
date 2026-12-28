@@ -67,23 +67,13 @@ export function IconTarget({ className }) {
   )
 }
 
-/** Plataforma de aterragem (H) — base do operador. */
+/** Plataforma de aterragem (H) — propor bases. */
 /** @param {{className?: string}} props */
 export function IconHelipad({ className }) {
   return (
     <Svg className={className}>
       <circle cx="12" cy="12" r="9" />
       <path d="M8.8 7.5v9M15.2 7.5v9M8.8 12h6.4" />
-    </Svg>
-  )
-}
-
-/** Raios à volta de um centro — propor (sugerir) bases. */
-/** @param {{className?: string}} props */
-export function IconSparkle({ className }) {
-  return (
-    <Svg className={className}>
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
     </Svg>
   )
 }
