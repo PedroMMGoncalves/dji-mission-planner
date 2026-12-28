@@ -31,6 +31,7 @@ import { useMissionGuide } from '../hooks/useMissionGuide.js'
 import { useVertexKeys } from '../hooks/useVertexKeys.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor, outsideZonesOf } from '../mission/noFly.js'
+import { areaMarks, lostLabelAt } from '../mission/lostLabel.js'
 import { sightReachM } from '../mission/drawMeasure.js'
 import { areaSide, sideInto } from '../mission/areaTransform.js'
 
@@ -285,13 +286,21 @@ export default function MapPane({
             zones: noFly.zones,
             lost: noFly.lost.map((p) => ({
               ...p,
+              at: lostLabelAt(
+                p.rings,
+                p.at,
+                areaMarks(
+                  ring,
+                  noFly.zones.map((z) => z.ring),
+                ),
+              ),
               text: t('cp.zones.lostLabel', { ha: p.ha.toFixed(2) }),
             })),
             detour: tfOn ? detourFor(noFly.zones, noFly.marginM, noFly.turns) : null,
             transits: tfOn ? transits : null,
           }
         : null,
-    [noFly, tfOn, transits, t],
+    [noFly, ring, tfOn, transits, t],
   )
   return (
     <>
