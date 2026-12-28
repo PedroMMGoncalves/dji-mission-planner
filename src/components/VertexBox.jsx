@@ -38,7 +38,8 @@ export const focusVertexBox = () => document.getElementById(FIRST)?.focus()
  */
 
 /**
- * @param {{map: any, columnRef: {current: HTMLElement|null}, ring: number[][], zoneNumber?: number|null,
+ * @param {{map: any, columnRef: {current: HTMLElement|null},
+ *   topRef?: {current: HTMLElement|null}, ring: number[][], zoneNumber?: number|null,
  *   selected: {zone: number|null, index: number, point: number[]},
  *   onMove: (zone: number|null, index: number, point: number[]) => void,
  *   onDelete: () => void, onClose: () => void}} props `ring`: o anel do vértice;
@@ -47,6 +48,7 @@ export const focusVertexBox = () => document.getElementById(FIRST)?.focus()
 export default function VertexBox({
   map,
   columnRef,
+  topRef,
   ring,
   zoneNumber = null,
   selected,
@@ -105,10 +107,11 @@ export default function VertexBox({
     <MapBar
       map={map}
       columnRef={columnRef}
+      topRef={topRef}
       point={point}
       label={t('vertex.box')}
       testId="vertex-box"
-      className="flex flex-col gap-2 w-[430px]!"
+      className="@container flex flex-col gap-2 w-[430px]!"
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
         e.preventDefault()
@@ -116,7 +119,7 @@ export default function VertexBox({
         close()
       }}
     >
-      <div className="flex items-center gap-x-3">
+      <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1.5 pr-9">
         <b
           className="whitespace-nowrap text-[13px] font-semibold text-[#fbbf24]"
           data-testid="vertex-name"
@@ -131,7 +134,7 @@ export default function VertexBox({
           onClick={close}
           aria-label={t('vertex.close')}
           title={t('vertex.close')}
-          className={`-mr-1 ml-auto h-8 w-8 flex-none ${ICON_BUTTON}`}
+          className={`absolute -right-1 -top-0.5 h-8 w-8 ${ICON_BUTTON}`}
         >
           <IconClose className="h-4 w-4" />
         </button>

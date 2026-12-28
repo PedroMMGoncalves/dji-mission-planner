@@ -15,13 +15,14 @@ const FIELD =
 const axes = (system) => (system === 'pttm06' ? ['coord.x', 'coord.y'] : ['coord.lon', 'coord.lat'])
 
 /**
- * Um campo pequeno por cima do mapa, com o rótulo. `edited`: mexido e por aplicar, a âmbar.
+ * Um campo pequeno por cima do mapa, com o rótulo ao lado; numa caixa estreita (a do
+ * vértice), por cima. `edited`: mexido e por aplicar, a âmbar.
  * @param {{label: string, value: string, bad?: boolean, edited?: boolean,
  *   onChange: (text: string) => void} & Record<string, any>} props
  */
 export function MapField({ label, value, bad = false, edited = false, onChange, ...rest }) {
   return (
-    <label className="flex items-center gap-1.5 text-xs text-slate-300">
+    <label className="flex items-center gap-1.5 text-xs text-slate-300 @max-[380px]:flex-col @max-[380px]:items-stretch @max-[380px]:gap-0.5">
       <span className="whitespace-nowrap">{label}</span>
       <input
         type="text"
@@ -30,7 +31,7 @@ export function MapField({ label, value, bad = false, edited = false, onChange, 
         aria-invalid={bad}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`${FIELD} w-[96px] min-w-0 flex-1 text-right text-sm ${
+        className={`${FIELD} w-[96px] min-w-0 flex-1 text-right text-sm @max-[380px]:w-full @max-[380px]:flex-none ${
           bad
             ? 'border-red-400 text-red-300'
             : `border-slate-700 ${edited ? 'text-[#fbbf24]' : 'text-slate-100'}`
@@ -50,7 +51,7 @@ export function CoordSystemSelect({ system, onChange }) {
       data-testid="coord-system"
       value={system}
       onChange={(e) => onChange(e.target.value)}
-      className={`${FIELD} min-w-0 border-slate-700 text-xs text-slate-100`}
+      className={`${FIELD} max-w-full border-slate-700 text-xs text-slate-100`}
     >
       {Object.entries(COORD_SYSTEMS).map(([key, { label, epsg }]) => (
         <option key={key} value={key} title={epsg}>

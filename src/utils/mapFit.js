@@ -35,17 +35,24 @@ export function fitPadding(map, avoid = {}, { margin = 60, gap = 16 } = {}) {
 /**
  * Onde fica uma barra em baixo no mapa: o centro dela, a altura do fundo e a largura do
  * espaço que tem. Fica ao centro; se a coluna da direita chega à altura dela, ao centro do
- * que sobra à esquerda. Com `point`, se o tapava sobe para logo por cima dele, salvo num
- * mapa tão baixo que não caiba aí.
+ * que sobra à esquerda. Com `point`, se o tapava sobe para logo por cima dele; se aí tapava
+ * a barra de desenho, fica em baixo, e `lift` diz quanto o mapa tem de subir para se ver o
+ * ponto por cima dela.
  * @param {{w: number, h: number}} bar
  * @param {{x: number, y: number}} map largura e altura
  * @param {{column?: {left: number, bottom: number}|null, point?: {x: number, y: number}|null,
- *   rest?: number, gap?: number}} [o] `rest`: a altura do fundo, se nada a desvia
+ *   rest?: number, gap?: number, top?: number}} [o] `rest`: a altura do fundo, se nada a
+ *   desvia; `top`: o que está ocupado em cima do mapa
+ * @returns {{x: number, bottom: number, width: number, lift: number}}
  */
-export function barPlace(bar, map, { column = null, point = null, rest = 68, gap = 24 } = {}) {
+export function barPlace(
+  bar,
+  map,
+  { column = null, point = null, rest = 68, gap = 24, top = 0 } = {},
+) {
   const at = (bottom) => {
     const width = column && column.bottom > map.y - bottom - bar.h ? column.left : map.x
-    return { x: width / 2, bottom, width }
+    return { x: width / 2, bottom, width, lift: 0 }
   }
   const usual = at(rest)
   if (!point) return usual
@@ -53,5 +60,7 @@ export function barPlace(bar, map, { column = null, point = null, rest = 68, gap
   const beside = Math.abs(point.x - usual.x) >= bar.w / 2 + gap
   if (beside || fromFloor <= rest - gap || fromFloor >= rest + bar.h + gap) return usual
   const above = fromFloor + gap
-  return above + bar.h <= map.y ? at(above) : usual
+  if (above + bar.h <= map.y - top) return at(above)
+  const clear = rest + bar.h + gap
+  return clear <= map.y - top ? { ...usual, lift: clear - fromFloor } : usual
 }

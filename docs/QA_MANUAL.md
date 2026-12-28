@@ -861,6 +861,10 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   concluir. Num triângulo, arrastar um vértice até ao lado oposto.
   **Esperado:** a primeira vez não se conclui e a mensagem diz o mínimo (25 m² e 1 m); os
   vértices ficam; a segunda conclui-se. O vértice arrastado volta ao sítio.
+- ☐ Janela a 1000 × 600 (ou zoom do browser a 150 %), métricas abertas; clicar num vértice de
+  baixo da área; na caixa, trocar entre PT-TM06 e WGS84.
+  **Esperado:** as coordenadas lêem-se inteiras; a caixa não tapa o vértice nem a barra de
+  desenho.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa
