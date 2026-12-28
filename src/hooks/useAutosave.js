@@ -12,6 +12,8 @@ import { PROJECT_STORAGE_KEY, serializeProject } from '../mission/project.js'
  * @typedef {null|'pending'|'saved'|'failed'|'conflict'} Saving
  */
 
+/** O documento; nos testes sem browser não há. */
+const page = () => (typeof document === 'undefined' ? null : document)
 const stored = () => readSaved(localStorage.getItem(PROJECT_STORAGE_KEY))
 
 /**
@@ -29,7 +31,13 @@ export function useAutosave({ state, hydrated, onLoad }) {
     /** @type {{at: string|null, name: string}|null} */ (null),
   )
   // os mesmos, para quem grava fora de um render
-  const now = useRef({ state, saved: /** @type {any} */ (null), stopped: false })
+  // (`waiting`: há uma gravação à espera)
+  const now = useRef({
+    state,
+    saved: /** @type {any} */ (null),
+    stopped: false,
+    waiting: false,
+  })
   useEffect(() => {
     now.current.state = state
   }, [state])
@@ -37,7 +45,7 @@ export function useAutosave({ state, hydrated, onLoad }) {
   // o estado da gravação fica no documento, sem redesenhar nada: quem espera
   // por ela (os E2E) sabe quando acabou, em vez de contar o tempo
   const mark = (/** @type {string} */ v) => {
-    if (typeof document !== 'undefined') document.documentElement.dataset.autosave = v
+    if (page()) page().documentElement.dataset.autosave = v
   }
   const stop = useCallback((/** @type {import('../mission/autosave.js').Saved} */ there) => {
     now.current.stopped = true
@@ -49,6 +57,7 @@ export function useAutosave({ state, hydrated, onLoad }) {
   const save = useCallback(
     (over = false) => {
       const { current } = now
+      current.waiting = false
       if (current.stopped && !over) return
       const what = current.state
       const done = (/** @type {'saved'|'failed'} */ status) => {
@@ -81,9 +90,27 @@ export function useAutosave({ state, hydrated, onLoad }) {
     if (!hydrated || now.current.stopped) return
     if (now.current.saved === state) return
     mark('pending')
+    now.current.waiting = true
     const timer = setTimeout(() => save(), AUTOSAVE_DELAY_MS)
     return () => clearTimeout(timer)
   }, [state, hydrated, save])
+
+  // ao fechar, recarregar ou esconder a página, sem esperar: a última alteração perdia-se se
+  // viesse a menos de meio segundo disso
+  useEffect(() => {
+    const flush = () => {
+      if (now.current.waiting) save()
+    }
+    const hidden = () => {
+      if (page()?.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    page()?.addEventListener('visibilitychange', hidden)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      page()?.removeEventListener('visibilitychange', hidden)
+    }
+  }, [save])
 
   // o que outro separador grava vê-se logo, e não só na alteração seguinte
   useEffect(() => {

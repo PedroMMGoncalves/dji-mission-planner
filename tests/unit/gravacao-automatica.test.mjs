@@ -46,7 +46,7 @@ describe('o que se grava', () => {
   })
 })
 
-describe('dois separadores', () => {
+describe('na sessão', () => {
   const gravado = () => readSaved(localStorage.getItem(KEY))
   const nome = () => JSON.parse(localStorage.getItem(KEY)).missionName
   let raiz
@@ -90,10 +90,14 @@ describe('dois separadores', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     browserVazio()
+    globalThis.document = /** @type {any} */ (
+      Object.assign(new EventTarget(), { documentElement: { dataset: {} } })
+    )
     localStorage.setItem(KEY, body('inicial'))
   })
   afterEach(async () => {
     await act(async () => raiz.unmount())
+    delete globalThis.document
     vi.useRealTimers()
   })
 
@@ -136,6 +140,44 @@ describe('dois separadores', () => {
     expect(nome()).toBe('esta')
     expect(gravado().rev).toBe(rev + 1)
     expect(s.autosave.saving).toBe('saved')
+  })
+
+  test.each(['pagehide', 'visibilitychange'])(
+    'a última alteração grava-se logo com %s, uma só vez',
+    async (evento) => {
+      const s = await abrir()
+      await espera()
+      expect(s.autosave.saving).toBe('saved')
+      await muda(s, 'à última hora')
+      expect(s.autosave.saving).toBe('pending')
+      const sair = () =>
+        act(async () => {
+          document.visibilityState = 'hidden'
+          ;(evento === 'pagehide' ? window : document).dispatchEvent(new Event(evento))
+        })
+      await sair()
+      expect(nome()).toBe('à última hora')
+      expect(s.autosave.saving).toBe('saved')
+      const { rev } = gravado()
+      await sair()
+      await espera()
+      expect(gravado().rev).toBe(rev)
+      // a página à vista não grava antes do tempo
+      await muda(s, 'com tempo')
+      document.visibilityState = 'visible'
+      await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+      expect(nome()).toBe('à última hora')
+    },
+  )
+
+  test('fechar com a gravação parada não escreve por cima do outro', async () => {
+    const s = await abrir()
+    await espera()
+    await outroGrava('do outro', false)
+    await muda(s, 'velha')
+    await act(async () => window.dispatchEvent(new Event('pagehide')))
+    expect(nome()).toBe('do outro')
+    expect(s.autosave.saving).toBe('conflict')
   })
 
   test('o outro grava o mesmo, ou apaga: não há nada a perguntar', async () => {

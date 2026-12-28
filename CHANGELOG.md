@@ -235,6 +235,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Com o mesmo projecto em dois separadores, o mais antigo desfazia o que se mudava no outro**, sem
   aviso. A gravação automática pára nesse, e um aviso por baixo do cabeçalho pergunta qual fica:
   «Carregar a versão mais recente» ou «Ficar com esta (substitui a outra)».
+- **Fechar ou recarregar a página logo a seguir a uma alteração já não a perde.** A gravação esperava
+  meio segundo e o cabeçalho dizia «gravado» entretanto; agora grava ao sair, e até lá diz «a gravar…».
 - **O que a importação faz diz-se no cartão:** quantos vértices ficaram e o desvio máximo, os
   polígonos sem área, e que uma missão KMZ não traz a aeronave nem o sensor. Um ficheiro com a
   extensão errada lê-se pelo que traz dentro.
