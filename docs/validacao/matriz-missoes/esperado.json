@@ -22,13 +22,13 @@
     },
     "corredor": {
       "n": 61,
-      "limpas": 49,
-      "aceites": 0,
+      "limpas": 48,
+      "aceites": 1,
       "avisos": 0,
       "recusas": 12,
       "erros": 0,
-      "voos": 70,
-      "kmz": 70
+      "voos": 87,
+      "kmz": 87
     },
     "circular": {
       "n": 90,
@@ -73,6 +73,7 @@
   },
   "achados": {
     "ACEITE area area-por-cobrir": 2,
+    "ACEITE corredor bateria-excedida:corredor": 1,
     "AVISO area fora-do-raio:area:evitavel": 10,
     "AVISO area fora-do-raio:area:evitavel:com-base": 4,
     "AVISO area fora-do-raio:area:linha-comprida": 5,

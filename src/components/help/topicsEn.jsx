@@ -254,10 +254,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
               “Flight parameters” choose distance or per-waypoint triggering. It is{' '}
               <strong>nadir only</strong>; height and overlaps are the area’s, or its own. In
               “Flights and bases”, “Split into flights: By battery” cuts the centreline into
-              stretches that fit the battery; the table gives each flight with its base, the time on
-              the stretch and with transit; each flight takes off from the nearest base and goes
-              into its own KMZ (ZIP). With terrain loaded, “Follow terrain” (“Terrain” section) puts
-              each pass over its own ground; the area and the corridor share one DTM.
+              stretches that fit the battery, counting the way out and back to the base if any is
+              marked; the table gives each flight with its base, the time on the stretch and with
+              transit; each flight takes off from the nearest base and goes into its own KMZ (ZIP).
+              With terrain loaded, “Follow terrain” (“Terrain” section) puts each pass over its own
+              ground; the area and the corridor share one DTM.
             </p>
           ),
         },

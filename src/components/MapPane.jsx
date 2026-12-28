@@ -96,7 +96,8 @@ export default function MapPane({
     speed,
     triggerWarn,
   } = areaParams
-  const { corridorPreview, corridorTriggerWarn, corridorFlight, corridorSpeed } = corridor
+  const { corridorTriggerWarn, corridorFlight, corridorSpeed } = corridor
+  const { corridorPreview } = corridorOnTerrain
   const { orbitPreview, handleOrbitPoiDrag } = orbit
   const { facePreview } = face
   const { inspectPoints, handleInspectDrag, startInspect } = inspect

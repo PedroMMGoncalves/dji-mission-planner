@@ -21,6 +21,19 @@ export const ACEITES = [
       ['simples', 'waypoint'].includes(c.opt),
     ate: (m) => m.falhas <= 2 && m.piorM < 0.9 * m.espacamentoM,
   },
+  {
+    classe: 'bateria-excedida:corredor',
+    // 9 km de eixo com paragens em todas as fotos e uma só base, numa ponta: na
+    // outra, a ida e a volta levam mais de 60 % do tempo útil, e nem um quarto do
+    // troço cabe. O voo fica inteiro, com o aviso da bateria no preflight.
+    combinacoes: (c) =>
+      c.kind === 'corredor' &&
+      c.p === 'P1' &&
+      c.axis === 'longa' &&
+      c.buf === 200 &&
+      c.stops === 'all',
+    ate: (m) => m.deslocacao > 0.6,
+  },
 ]
 
 /** O achado, com a gravidade ACEITE se alguma regra o cobre. */

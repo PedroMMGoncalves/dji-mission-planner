@@ -3,7 +3,7 @@
  * cada limiar com um caso logo aquém e outro logo além.
  */
 import { describe, expect, test } from 'vitest'
-import { planCorridorFlights } from '../../src/mission/corridorFlights.js'
+import { corridorFlightsForBases, planCorridorFlights } from '../../src/mission/corridorFlights.js'
 import { shotPitches } from '../../src/mission/gimbal.js'
 import {
   circularGrid,
@@ -261,5 +261,15 @@ describe('corredor', () => {
       planCorridorFlights(eixo(6000), opts, { usableS: (k * tempo(100)) / 0.95 })
     expect(divide(1.001).flights).toHaveLength(60)
     expect(divide(0.999).error).toBe('too-many-flights')
+  })
+  test('CORRIDOR_BASE_HALVINGS: com base, um troço corta-se até um quarto, e não mais', () => {
+    const voos = [{ label: 'C-1', axis: eixo(3000), plan: corredor(3000) }]
+    const divide = (k) =>
+      corridorFlightsForBases(eixo(3000), voos, opts, {
+        usableS: (tempo(3000 / 4) * k + 1000) / 0.95,
+        transitOf: () => 1000,
+      })
+    expect(divide(1.001)).toHaveLength(4)
+    expect(divide(0.999)).toBe(voos)
   })
 })

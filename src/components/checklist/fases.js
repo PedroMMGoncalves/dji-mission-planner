@@ -322,8 +322,8 @@ export const fasesDe = (ctx) => [
               'Take-off and recovery points along the route, with road access',
             ),
             bi(
-              'Dividido por bateria, o corredor tem um voo por troço do eixo: um ponto para cada',
-              'Split by battery, the corridor has one flight per stretch of the centreline: one point for each',
+              'Dividido por bateria, o corredor tem um voo por troço do eixo: um ponto para cada. Com bases marcadas, a ida e a volta contam na divisão',
+              'Split by battery, the corridor has one flight per stretch of the centreline: one point for each. With bases marked, the way out and back counts in the split',
             ),
           ),
           ...(ctx.terrainFollowOn

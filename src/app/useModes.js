@@ -43,7 +43,6 @@ export function useModes({
     altitude: params.altitude,
     frontOverlap: params.frontOverlap,
     sideOverlap: params.sideOverlap,
-    missionMode,
     setMode,
     setDraftVertices,
   })

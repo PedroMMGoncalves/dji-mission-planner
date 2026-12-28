@@ -4,7 +4,12 @@
  */
 import { PAYLOADS, withAcquisition } from '../../src/data/drones.js'
 import { measuredBases } from '../../src/mission/baseLayout.js'
-import { corridorFlightRoutes, planCorridorFlights } from '../../src/mission/corridorFlights.js'
+import { nearestBase } from '../../src/mission/bases.js'
+import {
+  corridorFlightRoutes,
+  corridorFlightsForBases,
+  planCorridorFlights,
+} from '../../src/mission/corridorFlights.js'
 import {
   circularExportParams,
   corridorExportParams,
@@ -16,6 +21,7 @@ import { shotPitches } from '../../src/mission/gimbal.js'
 import { pacedCircular, pacedCorridor, pacedOrbit } from '../../src/mission/modePace.js'
 import { preflightPlan } from '../../src/mission/preflight.js'
 import { referenceElevation } from '../../src/mission/reference.js'
+import { blockWorstTransitM } from '../../src/mission/takeoffZones.js'
 import { applyCircularTerrain, circularBlocks } from '../../src/utils/circular.js'
 import { generateCorridorPlan } from '../../src/utils/corridor.js'
 import { blockExportParams } from '../../src/utils/exporters.js'
@@ -126,8 +132,12 @@ function corredor(c, { sensor, wpml, usavelS }) {
     if (divisao.error) return recusada(`divisao:${divisao.error}`)
     voos = divisao.flights
   }
-  const { routes } = corridorFlightRoutes(voos, {
-    bases: basesDe('U', 1),
+  const bases = basesDe('U', 1)
+  const transitoS = (w) =>
+    blockWorstTransitM(measuredBases([nearestBase(bases, w)], null, null)[0], w[0], w.at(-1)) /
+    speed
+  const contexto = {
+    bases,
     elevationAt: c.tf ? elevationAt : null,
     zoneConfig: null,
     terrainFollow: { enabled: Boolean(c.tf), tolerance: 5 },
@@ -135,15 +145,29 @@ function corredor(c, { sensor, wpml, usavelS }) {
     altitude: c.alt,
     speed,
     waypointStops: c.stops,
-  })
+  }
+  let { routes } = corridorFlightRoutes(voos, contexto)
+  if (c.split === 'battery') {
+    const timesS = routes.map((f) => f.route.stats.flightTimeS)
+    const comBase = corridorFlightsForBases(eixo, voos, opcoes, {
+      usableS: usavelS,
+      transitOf: transitoS,
+      timesS,
+    })
+    if (comBase !== voos) ({ routes } = corridorFlightRoutes((voos = comBase), contexto))
+  }
   const params = routes.map((f) => {
     if (f.terrain?.error) achados.push(erro(`terreno:${f.terrain.error}`, f.label))
     const voo = criarVoo(f.route.waypoints, f.label, c.a, speed)
     achados.push(...verificarVoo(voo))
-    // a divisão por bateria faz-se para isto: nenhum voo passa o tempo útil
-    const tempoS = f.route.stats.flightTimeS
+    // a divisão por bateria faz-se para isto: nenhum voo passa o tempo útil, com a ida e a volta
+    const tempoS = f.route.stats.flightTimeS + transitoS(f.route.waypoints)
     if (c.split === 'battery' && tempoS > usavelS + 1) {
-      achados.push(erro('bateria-excedida:corredor', `${f.label}: ${(tempoS / 60).toFixed(1)} min`))
+      achados.push(
+        erro('bateria-excedida:corredor', `${f.label}: ${(tempoS / 60).toFixed(1)} min`, {
+          deslocacao: transitoS(f.route.waypoints) / usavelS,
+        }),
+      )
     }
     if (c.tf && Number.isFinite(f.reference?.elev)) {
       achados.push(...folgaAoSolo(voo, f.reference.elev, c.alt))

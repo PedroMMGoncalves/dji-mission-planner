@@ -913,8 +913,8 @@ export default {
   'co.split.none': { pt: 'Nenhuma', en: 'None' },
   'co.split.battery': { pt: 'Por bateria', en: 'By battery' },
   'co.split.hint': {
-    pt: 'Troços iguais do eixo, cada um num voo que cabe nos {usable} min úteis (com 5 % de margem); os troços sobrepõem-se uma pegada no corte. Cada voo descola da base mais próxima, ou à cota mínima do seu troço.',
-    en: 'Equal stretches of the centreline, each one a flight that fits the {usable} usable min (with a 5 % margin); stretches overlap by one footprint at each cut. Each flight takes off from the nearest base, or at the lowest elevation of its stretch.',
+    pt: 'Troços iguais do eixo, cada um num voo que cabe nos {usable} min úteis (com 5 % de margem); os troços sobrepõem-se uma pegada no corte. Cada voo descola da base mais próxima, e a ida e a volta contam no tempo; sem bases, conta só o troço, e descola-se à cota mínima dele.',
+    en: 'Equal stretches of the centreline, each one a flight that fits the {usable} usable min (with a 5 % margin); stretches overlap by one footprint at each cut. Each flight takes off from the nearest base, and the time out and back counts; with no bases only the stretch counts, and take-off is at its lowest elevation.',
   },
   'co.tile.flightsSub': {
     pt: 'em {n} bases',
