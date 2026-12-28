@@ -1,4 +1,5 @@
 // Cartão 2 do painel da área: as zonas de exclusão (desenhar, marcar e apagar).
+import { useEffect, useRef } from 'react'
 import { IconCheck, IconTrash } from '../Icons.jsx'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -94,8 +95,17 @@ export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount,
   // pela ordem dos números, que as de fora também têm
   const listed = zones.zoneNumbers.map((n, i) => ({ n, i })).sort((a, b) => a.n - b.n)
   const some = rings.length > 0
+  // «Zona» na barra do mapa, com o painel rolado para outro sítio: as opções do desenho
+  // vêm à vista; o foco fica onde estava, que é no mapa que se desenha
+  const block = useRef(/** @type {HTMLDivElement|null} */ (null))
+  const { drawingZone } = zones
+  useEffect(() => {
+    if (!drawingZone) return
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    block.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
+  }, [drawingZone])
   return (
-    <div className="flex flex-col gap-2" data-testid="exclusion-zones">
+    <div ref={block} className="flex flex-col gap-2" data-testid="exclusion-zones">
       <Help about={t('cp.zones.title')} text={t('cp.zones.help')}>
         <GroupLabel>{t('cp.zones.title')}</GroupLabel>
       </Help>
