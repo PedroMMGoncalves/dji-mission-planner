@@ -865,28 +865,34 @@ function payloadParamXml(params) {
     </wpml:payloadParam>`
 }
 
+/**
+ * `wpml:globalRTHHeight` é obrigatório em waylines.wpml. O regresso é
+ * planeado acima do tecto da missão (mínimo 100 m, o valor por omissão do
+ * Pilot 2) para o trajecto de regresso não descer para dentro da área.
+ *
+ * O tecto é o ponto MAIS ALTO da rota, não a altitude nominal. Com
+ * seguimento de terreno cada waypoint leva a sua própria altura
+ * (agl + relevo − cota de descolagem): numa missão sobre um planalto 250 m
+ * acima do ponto de descolagem, os waypoints ficam a ~350 m enquanto a
+ * altitude pedida continua a ser 100. Derivar só de `altitude` dava um
+ * regresso a 120 m — 230 m abaixo da própria rota, e abaixo do relevo que
+ * ela acompanha. O valor derivado é limitado ao mesmo tecto que a validação
+ * na fronteira exige de um valor vindo do chamador.
+ * @param {any} params os da exportação
+ * @returns {number}
+ */
+function rthHeightOf({ waypoints, altitude, rthHeightM = null }) {
+  const alturasRota = (waypoints ?? []).map((w) => Number(w?.[2])).filter((h) => Number.isFinite(h))
+  const tectoM = Math.max(Number(altitude) || 0, ...(alturasRota.length ? alturasRota : [0]))
+  return rthHeightM ?? defaultRthHeightM(tectoM)
+}
+
 function missionConfigXml({ wpml, speed, altitude, ...opts }) {
   const finishAction = pick(opts.finishAction, FINISH_ACTIONS, 'finishAction')
   const exitOnRCLost = pick(opts.exitOnRCLost, RC_LOST_MODES, 'exitOnRCLost')
   const rcLostAction = pick(opts.executeRCLostAction, RC_LOST_ACTIONS, 'executeRCLostAction')
   const takeOffSecurityHeight = opts.takeOffSecurityHeightM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M
-  // `wpml:globalRTHHeight` é obrigatório em waylines.wpml. O regresso é
-  // planeado acima do tecto da missão (mínimo 100 m, o valor por omissão do
-  // Pilot 2) para o trajecto de regresso não descer para dentro da área.
-  //
-  // O tecto é o ponto MAIS ALTO da rota, não a altitude nominal. Com
-  // seguimento de terreno cada waypoint leva a sua própria altura
-  // (agl + relevo − cota de descolagem): numa missão sobre um planalto 250 m
-  // acima do ponto de descolagem, os waypoints ficam a ~350 m enquanto a
-  // altitude pedida continua a ser 100. Derivar só de `altitude` dava um
-  // regresso a 120 m — 230 m abaixo da própria rota, e abaixo do relevo que
-  // ela acompanha. O valor derivado é limitado ao mesmo tecto que a validação
-  // na fronteira exige de um valor vindo do chamador.
-  const alturasRota = (opts.waypoints ?? [])
-    .map((w) => Number(w?.[2]))
-    .filter((h) => Number.isFinite(h))
-  const tectoM = Math.max(Number(altitude) || 0, ...(alturasRota.length ? alturasRota : [0]))
-  const rthHeight = opts.rthHeightM ?? defaultRthHeightM(tectoM)
+  const rthHeight = rthHeightOf({ ...opts, altitude })
   return `  <wpml:missionConfig>
     <wpml:flyToWaylineMode>safely</wpml:flyToWaylineMode>
     <wpml:finishAction>${finishAction}</wpml:finishAction>
@@ -1528,6 +1534,36 @@ function headingParamXml(pw, { template = false } = {}) {
 }
 
 /**
+ * O que o ficheiro diz da rota: a distância, a duração, a altura de regresso, a de segurança
+ * na descolagem e as alturas dos waypoints. É daqui que buildWaylinesWPML escreve, e que o
+ * relatório e as fichas lêem: o papel não faz contas suas. (À duração da L3, na área,
+ * somam-se as calibrações do IMU.)
+ * @param {any} params os de exportWPMLKmz (ou blockExportParams); `durationS`, a duração
+ *   prevista (s), a que o painel mostra
+ * @returns {{distanceM: number, routeS: number, rthM: number, takeoffM: number,
+ *   h1M: number, hminM: number, hmaxM: number}}
+ */
+export function routeFacts(params) {
+  const { waypoints, altitude, speed, durationS = null } = params
+  const distanceM = routeLengthM(waypoints)
+  // Uma duração de 0 (um plano sem previsão, ou um bloco de tempo nulo)
+  // devolvia o 100 % e 00:00 do primeiro voo: só uma duração positiva vai tal
+  // qual; o resto cai em distância / velocidade, que só é 0 numa rota de
+  // comprimento nulo (a velocidade é > 0 na fronteira, logo nunca NaN).
+  const routeS = isNum(durationS) && durationS > 0 ? durationS : distanceM / speed
+  const heights = waypoints.map((w) => w[2] ?? altitude)
+  return {
+    distanceM,
+    routeS,
+    rthM: rthHeightOf(params),
+    takeoffM: params.takeOffSecurityHeightM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
+    h1M: heights[0],
+    hminM: heights.reduce((a, b) => Math.min(a, b), Infinity),
+    hmaxM: heights.reduce((a, b) => Math.max(a, b), -Infinity),
+  }
+}
+
+/**
  * waylines.wpml — a rota executável: waypoints 3D + ações de câmara.
  * O disparo automático usa um actionGroup que cobre toda a rota (ou cada
  * intervalo de `triggerRanges`) com trigger multipleDistance (disparo a
@@ -1564,9 +1600,6 @@ export function buildWaylinesWPML(params) {
     // Distância de amortecimento da viragem (m). Só é escrita quando a
     // especificação a exige — ver turnParams().
     turnDampingDistM = 0,
-    // Duração prevista da rota (s), a mesma que o painel mostra. Sem ela,
-    // ou com ela a 0, distância / velocidade: por baixo, mas nunca zero.
-    durationS = null,
     // Waypoints que passam sem parar (lista paralela); null = todos param
     passThrough = null,
   } = params
@@ -1600,12 +1633,7 @@ ${headingParamXml(pw)}
   // 00:00 com a missão na foto 114 de 139. Os 81 KMZ escritos pelo comando
   // trazem-nos aqui, entre waylineId e autoFlightSpeed, e o template.kml
   // nunca (docs/VALIDACAO.md, 5.1). A distância é a 3D, como a do comando.
-  const distanceM = routeLengthM(waypoints)
-  // Uma duração de 0 (um plano sem previsão, ou um bloco de tempo nulo)
-  // devolvia o 100 % e 00:00 do primeiro voo: só uma duração positiva vai tal
-  // qual; o resto cai em distância / velocidade, que só é 0 numa rota de
-  // comprimento nulo (a velocidade é > 0 na fronteira, logo nunca NaN).
-  const routeS = isNum(durationS) && durationS > 0 ? durationS : distanceM / speed
+  const { distanceM, routeS } = routeFacts(params)
   // a L3: as duas calibrações do IMU, que o Pilot 2 conta na duração
   // (só numa rota com os marcadores da gravação: a da área)
   const pc =

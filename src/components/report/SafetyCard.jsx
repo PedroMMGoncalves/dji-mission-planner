@@ -13,10 +13,20 @@ import { UI } from './texts.js'
  *   rthInfo: any,
  *   rthRange: any,
  *   withBases: boolean,
+ *   onlyTarget?: boolean,
  *   nFlights: number,
  * }} props
  */
-export default function SafetyCard({ L, t, s, rthInfo, rthRange, withBases, nFlights }) {
+export default function SafetyCard({
+  L,
+  t,
+  s,
+  rthInfo,
+  rthRange,
+  withBases,
+  onlyTarget = false,
+  nFlights,
+}) {
   return (
     <Card
       id="rep-seguranca"
@@ -46,7 +56,10 @@ export default function SafetyCard({ L, t, s, rthInfo, rthRange, withBases, nFli
               : DASH,
           ],
           [L(UI.sTakeoff), rthInfo ? L(UI.takeoffValue, { m: rthInfo.takeoffM }) : DASH],
-          [L(UI.sHeights), L(withBases ? UI.heightsBases : UI.heightsTakeoff)],
+          [
+            L(UI.sHeights),
+            L(onlyTarget ? UI.heightsTarget : withBases ? UI.heightsBases : UI.heightsTakeoff),
+          ],
         ].map(([k, v]) => (
           <div
             key={k}

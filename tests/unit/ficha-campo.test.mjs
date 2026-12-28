@@ -45,7 +45,7 @@ const corridorArgs = (extra = {}) => ({
   worstVlosM: 430,
   rthM: 80,
   takeoffM: 20,
-  heights: { h1M: 100, hmaxM: 112 },
+  heights: { h1M: 100, hminM: 84, hmaxM: 112 },
   usefulS: 1800,
   params: { altitudeM: 100, speedMS: 8, frontPct: 80, sidePct: 70, gsdCm: 2.7 },
   equipment: withSets(3),
@@ -124,6 +124,7 @@ describe('ficha da rota única com base (área sem blocos, corredor, circular)',
         flightLabel: '1',
         file: 'corta_corredor.kmz',
         flightS: 1140,
+        routeS: null,
         transitS: 60,
         totalS: 1200,
         worstVlosM: 430,
@@ -131,7 +132,12 @@ describe('ficha da rota única com base (área sem blocos, corredor, circular)',
         view: null,
         rthM: 80,
         h1M: 100,
+        hminM: 84,
         hmaxM: 112,
+        // sem a rota não se diz para que lado parte
+        route: null,
+        first: null,
+        lineDeg: null,
         // 1200 s de 1800 s úteis
         pctUseful: 67,
       },
@@ -292,7 +298,7 @@ describe('alturas do KMZ de um voo', () => {
       [-9.13, 38.7, 131.4],
       [-9.12, 38.7, 118],
     ]
-    expect(heightsOfWaypoints(wps)).toEqual({ h1M: 100, hmaxM: 131.4 })
+    expect(heightsOfWaypoints(wps)).toEqual({ h1M: 100, hminM: 100, hmaxM: 131.4 })
   })
 
   test('waypoints sem altura (rota 2D) levam a altura do plano', () => {
@@ -301,10 +307,10 @@ describe('alturas do KMZ de um voo', () => {
       [-9.13, 38.7, 110],
       [-9.12, 38.7, Number.NaN],
     ]
-    expect(heightsOfWaypoints(wps, 90)).toEqual({ h1M: 90, hmaxM: 110 })
-    expect(heightsOfWaypoints(wps.slice(0, 1), 90)).toEqual({ h1M: 90, hmaxM: 90 })
+    expect(heightsOfWaypoints(wps, 90)).toEqual({ h1M: 90, hminM: 90, hmaxM: 110 })
+    expect(heightsOfWaypoints(wps.slice(0, 1), 90)).toEqual({ h1M: 90, hminM: 90, hmaxM: 90 })
     // sem a altura do plano, os que não a têm não contam
-    expect(heightsOfWaypoints(wps)).toEqual({ h1M: 110, hmaxM: 110 })
+    expect(heightsOfWaypoints(wps)).toEqual({ h1M: 110, hminM: 110, hmaxM: 110 })
   })
 
   test('sem alturas nenhumas: null (a ficha mostra «—»)', () => {
@@ -536,5 +542,68 @@ describe('folha A4 da base: ordem do dia, aviso da zona e alturas', () => {
     expect(sheetHeights({ flights: [{ h1M: null }] })).toBeNull()
     expect(sheetHeights({})).toBeNull()
     expect(sheetHeights(null)).toBeNull()
+  })
+})
+
+describe('o que o papel diz de cada voo da base', () => {
+  const linha = (y, inverter) => {
+    const l = [em(0, y), em(600, y)]
+    return inverter ? l.reverse() : l
+  }
+  const way = {
+    lines: [linha(0, false), linha(60, true)],
+    waypoints: [...linha(0, false), ...linha(60, true)].map((p) => [...p, 80]),
+  }
+
+  test('onde fica o 1.º waypoint visto da base, e o azimute das linhas', () => {
+    const [f] = singleRouteSheet(corridorArgs({ point: em(0, -100), way })).flights
+    expect(f.first.deg).toBe(0)
+    expect(f.first.m).toBeCloseTo(100, -1)
+    expect(f.lineDeg).toBe(90)
+    expect(f.route).toBe(way.waypoints)
+  })
+
+  test('uma passagem que dobra não tem azimute; com pontos intermédios em linha, tem', () => {
+    const de = (l) =>
+      singleRouteSheet(corridorArgs({ way: { waypoints: l, lines: [l] } })).flights[0].lineDeg
+    expect(de([em(0, 0), em(300, 0), em(600, 200)])).toBeNull()
+    expect(de([em(0, 0), em(200, 0.5), em(400, -0.5), em(600, 0)])).toBe(90)
+  })
+
+  test('a mínima abaixo da descolagem é negativa, na ficha e no voo', () => {
+    const s = singleRouteSheet(corridorArgs({ heights: { h1M: 20, hminM: -5, hmaxM: 109 } }))
+    expect(sheetHeights(s)).toEqual({ minM: -5, maxM: 109 })
+  })
+
+  test('as bases com voos de RTH diferente dizem o menor e o maior', () => {
+    const [s] = baseFieldSheets({
+      ...baseFixture(),
+      vlosM: 500,
+      rthByFlight: [
+        { flight: 'A-1', rthM: 105 },
+        { flight: 'A-2', rthM: 142 },
+      ],
+    })
+    expect([s.rthMinM, s.rthM]).toEqual([105, 142])
+  })
+
+  test('as zonas: que voos as contornam, e quais regressam por cima delas', () => {
+    const zones = {
+      names: ['Z1'],
+      rings: [],
+      marginM: 30,
+      of: (id) => ({ 1: { way: [1], returnCrosses: true }, 2: { problem: 'path' } })[id] ?? null,
+    }
+    const [a, c] = baseFieldSheets({ ...baseFixture(), vlosM: 500, zones })
+    expect(a.zones).toMatchObject({
+      names: ['Z1'],
+      detours: ['A-2'],
+      crossed: ['A-2'],
+      problems: ['A-1'],
+      noBase: [],
+    })
+    expect(c.zones).toMatchObject({ detours: [], crossed: [], problems: [] })
+    // sem zonas não há nada a dizer
+    expect(baseFieldSheets({ ...baseFixture(), vlosM: 500 })[0].zones).toBeNull()
   })
 })

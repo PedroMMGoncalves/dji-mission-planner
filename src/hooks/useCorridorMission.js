@@ -603,6 +603,7 @@ export function useCorridorRoute({
     corridorReference: split ? splitReference : corridorReference,
     corridorCovers,
     corridorBaseDistance,
+    buildExport,
     handleExportCorridor,
     isExported,
     // o que handleExportCorridor escreve, para o rótulo do botão: partido em

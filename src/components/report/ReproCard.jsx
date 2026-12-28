@@ -30,7 +30,14 @@ export default function ReproCard({ L, reproducibility, unc, t, counts, counted,
           ...(unc
             ? [
                 // um só valor quando as duas pontas, arredondadas, coincidem
-                [L(UI.rAgl), `${rangeText(unc.agl[0], unc.agl[1], (v) => fmt(v, 1), ' – ')} m`],
+                ...(unc.agl
+                  ? [
+                      [
+                        L(UI.rAgl),
+                        `${rangeText(unc.agl[0], unc.agl[1], (v) => fmt(v, 1), ' – ')} m`,
+                      ],
+                    ]
+                  : []),
                 [
                   L(UI.rPositioning),
                   `${unc.inputs.mode === 'rtk' ? 'RTK' : 'GNSS'} · ±${unc.inputs.verticalM} m V · ±${unc.inputs.horizontalM} m H`,

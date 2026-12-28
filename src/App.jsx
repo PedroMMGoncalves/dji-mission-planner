@@ -342,7 +342,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   })
 
   // a rota que sairia no KMZ, as verificações dela e as fichas (src/app/useRouteOutputs.js)
-  const { routeView, safetyChecks, sheets } = useRouteOutputs({
+  const { routeView, safetyChecks, sheets, modeFlown } = useRouteOutputs({
     t,
     missionName,
     safety,
@@ -367,7 +367,6 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     baseActions,
   })
   const { rthInfo } = safetyChecks
-  const { fieldSheets, fieldSheetsDay } = sheets
 
   // a operação do dia: os voos com as bases pela ordem de voo e os feitos,
   // no registo de voos da checklist (src/hooks/useDayOperation.js); aberta,
@@ -606,17 +605,21 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
         sensorType={sensor.type}
         faceMode={missionMode === 'face' && Boolean(faceConfig.baseline)}
         corridorMode={missionMode === 'corridor' && Boolean(corridorConfig.centreline)}
-        blocks={blocks ?? []}
-        flightLabels={baseLayout?.byBlock ?? null}
-        baseSheets={missionMode === 'area' ? fieldSheets : []}
+        missionMode={missionMode}
+        // os voos do separador aberto: os blocos da área, ou os ficheiros que ele exporta
+        blocks={(missionMode === 'area' ? blocks : modeFlown?.blocks) ?? undefined}
+        flightLabels={
+          (missionMode === 'area' ? baseLayout?.byBlock : modeFlown?.layout.byBlock) ?? null
+        }
+        baseSheets={sheets.paperSheets}
         plannedGcps={gcps ?? []}
         pointCloud={Boolean(sensor.pointCloud)}
         own={drone.payloadId === 'CUSTOM'}
         spec={sheets.missionSpec}
         terrainFollowOn={Boolean(terrainFollow?.enabled)}
-        daySheets={missionMode === 'area' ? fieldSheetsDay : null}
+        daySheets={sheets.paperDay}
         safety={safety}
-        rthInfo={rthInfo}
+        rthInfo={modeFlown?.rthInfo ?? rthInfo}
         onBack={() => setView('planner')}
       />
     )
@@ -655,6 +658,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           preflightAction={preflightAction}
           modeExportTitle={modeExportTitle}
           modePlanOk={modePlanOk}
+          reportOk={missionMode === 'area' ? Boolean(area.planOk) : Boolean(modeFlown)}
           setShowSettings={setShowSettings}
           setShowHelp={setShowHelp}
           setLang={setLang}
@@ -819,6 +823,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           routeView={routeView}
           safetyChecks={safetyChecks}
           sheets={sheets}
+          modeFlown={modeFlown}
           statsOps={statsOps}
           days={ops.days}
           day={day}

@@ -18,6 +18,10 @@
  *    conta como feito enquanto o operador não a confirmar (confirmByLabel).
  *  - Linha sem «Hora fim»: uma linha do plano, que segue o rótulo.
  *
+ * Cada voo é de um modo (`missao.modo`; sem ele, da Área): a Área, o corredor, a órbita, a
+ * face e o circular partilham o registo, e os voos de um nunca contam nem se perdem com o
+ * plano de outro. Uma linha do plano de outro modo, ainda sem bloco, di-lo em `modo`.
+ *
  * O bloco gravado vale enquanto a coluna «#» for a de quando se gravou
  * (`voo`): com outro rótulo escrito à mão, a linha passa a ser só o rótulo.
  * Lógica pura.
@@ -49,9 +53,9 @@ export { SAME_BLOCK_MIN_FRACTION } from './limits/division.js'
  */
 /**
  * @typedef {{altura: number|null, espaco: number|null, sensor: string|null,
- *   aquisicao?: string}} FlownMission
+ *   aquisicao?: string, modo?: string, rota?: number}} FlownMission
  *   a altura de voo e o espaçamento das linhas (m), o sensor e, num LiDAR com modos
- *   de aquisição (a L3), os que se voaram
+ *   de aquisição (a L3), os que se voaram; fora da Área, o modo e o comprimento da rota (m)
  */
 /** @typedef {{blockId: number, label: string, bloco: FlownBlock}} PlanFlight */
 
@@ -62,7 +66,12 @@ export const rowLabel = (row) => text(row?.n)
 /** A «Hora fim» de uma linha, aparada: vazia, o voo não está feito. */
 export const rowEnd = (row) => text(row?.fim)
 /** As chaves de uma linha que não são colunas da tabela. */
-const HIDDEN = new Set(['_id', 'bloco'])
+const HIDDEN = new Set(['_id', 'bloco', 'modo'])
+/** O modo de uma linha: o do bloco voado ou do plano de onde veio; por omissão, a Área. */
+export const rowMode = (row) => row?.modo || row?.bloco?.missao?.modo || 'area'
+/** O modo dos voos de um plano (planFlights). */
+const flightMode = (f) => f?.bloco?.missao?.modo ?? 'area'
+export const planMode = (flights) => flightMode(flights?.[0])
 /** Uma linha com alguma coisa escrita nas colunas. */
 export const rowFilled = (row) =>
   Object.entries(row ?? {}).some(([k, v]) => !HIDDEN.has(k) && text(v) !== '')
@@ -217,7 +226,9 @@ const isMission = (m) =>
   isNumberOrNull(m.altura) &&
   isNumberOrNull(m.espaco) &&
   (m.sensor === null || typeof m.sensor === 'string') &&
-  (m.aquisicao === undefined || typeof m.aquisicao === 'string')
+  (m.aquisicao === undefined || typeof m.aquisicao === 'string') &&
+  (m.modo === undefined || typeof m.modo === 'string') &&
+  (m.rota === undefined || Number.isFinite(m.rota))
 /**
  * O bloco tem a forma que o registo grava? Um campo pode faltar (os registos
  * anteriores), mas não ter outra coisa: o registo lê-se a cada desenho do
@@ -291,10 +302,12 @@ function sameLines(a, b) {
     : turnBetween(la.rumo, lb.rumo) <= SAME_BEARING_DEG
 }
 
-/** A mesma altura, espaçamento, sensor e aquisição? O que um dos dois não sabe não conta. */
+/** O mesmo modo, altura, espaçamento, sensor e aquisição? O que um dos dois não sabe não conta. */
 function sameMission(a, b) {
   const known = (k) => a?.[k] != null && b?.[k] != null
   return (
+    (a?.modo ?? 'area') === (b?.modo ?? 'area') &&
+    (!known('rota') || within(a.rota, b.rota)) &&
     (!known('altura') || a.altura === b.altura) &&
     (!known('espaco') || within(a.espaco, b.espaco)) &&
     (!known('sensor') || a.sensor === b.sensor) &&
@@ -344,13 +357,16 @@ export const rowBlock = (row) =>
  * @param {any[]|null|undefined} rows o registo de voos
  * @param {PlanFlight[]|null|undefined} flights
  * @returns {{done: Set<string>, flightOf: Map<any, PlanFlight>, unmatched: any[],
- *   labelOnly: any[]}} `done`: os rótulos ACTUAIS dos voos feitos; `flightOf`:
+ *   labelOnly: any[]}} só as linhas do modo do plano; `done`: os rótulos ACTUAIS dos voos feitos; `flightOf`:
  *   o voo de cada linha feita; `unmatched`: linhas feitas sem voo no plano;
  *   `labelOnly`: linhas feitas só com o rótulo de um voo do plano por fazer
  */
 export function matchFlightLog(rows, flights) {
   const plan = (flights ?? []).map((f) => ({ f, shape: flownShape(f.bloco) }))
-  const flown = (Array.isArray(rows) ? rows : []).filter((r) => rowLabel(r) && rowEnd(r))
+  const modes = new Set(plan.length ? plan.map((p) => flightMode(p.f)) : ['area'])
+  const flown = (Array.isArray(rows) ? rows : []).filter(
+    (r) => rowLabel(r) && rowEnd(r) && modes.has(rowMode(r)),
+  )
   /** @type {Map<any, PlanFlight>} */
   const flightOf = new Map()
   const done = new Set()
@@ -384,12 +400,13 @@ export function matchFlightLog(rows, flights) {
 
 /**
  * A linha com o bloco do voo que hoje tem o seu rótulo; sem esse voo no
- * plano, a mesma linha.
+ * plano, ou numa linha de outro modo, a mesma linha.
  * @param {any} row
  * @param {PlanFlight[]} flights
  */
 export function stampRow(row, flights) {
-  const f = flights.find((x) => x.label === rowLabel(row))
+  const own = !(row?.modo || row?.bloco) || rowMode(row) === planMode(flights)
+  const f = own && flights.find((x) => x.label === rowLabel(row))
   return f ? { ...row, bloco: f.bloco } : row
 }
 

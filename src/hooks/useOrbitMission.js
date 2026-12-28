@@ -188,6 +188,8 @@ export function useOrbitMission({
     gsdAtRadius,
     setRadiusFromGsd,
     orbitPreview,
+    // o que handleExportOrbitSingle escreve
+    exportParams: orbitParams,
     handleExportOrbitSingle,
     handleExportOrbitPerLevel,
     isExported,

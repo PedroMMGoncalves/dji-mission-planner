@@ -24,7 +24,9 @@ import {
   drawFallback,
   drawFlightLines,
   drawGcps,
+  drawScale,
   drawTakeoffZone,
+  drawTarget,
   drawTiles,
   drawTransits,
   drawZoneLabels,
@@ -74,6 +76,11 @@ import { useDialogFocus, useEscape } from './ui/Window.jsx'
 
 export default function MissionReport({
   missionName,
+  // o separador aberto; fora do da Área, `spec` tem a forma do que se voa (modeSpec), os
+  // blocos são os ficheiros que ele exporta (modeMission) e `target` são os pontos da face
+  // ou do alvo da órbita, para o mapa
+  mode = 'area',
+  target = null,
   droneLabel,
   // a câmara que o KMZ declara no lugar do sensor (declaredStandIn)
   declared = null,
@@ -170,7 +177,10 @@ export default function MissionReport({
     let cancelled = false
     const pending = new Set()
 
-    const view = buildView(ring, mapPoints({ ring, groups, bases, zones }))
+    const marks = target ?? []
+    const outline = ring?.length >= 3 ? ring : null
+    const points = mapPoints({ ring: outline, marks, groups, bases, zones })
+    const view = outline || marks.length || mode !== 'area' ? buildView(points) : null
     const placed = (bases ?? []).filter(
       (b) => Array.isArray(b?.point) && Number.isFinite(b.point[0]) && Number.isFinite(b.point[1]),
     )
@@ -178,12 +188,13 @@ export default function MissionReport({
 
     const paintOverlay = () => {
       if (!view) return
-      drawArea(ctx, view, ring)
+      if (outline) drawArea(ctx, view, outline)
       if (groups.length > 0) drawFlightLines(ctx, view, groups)
       if (zones) {
         drawZones(ctx, view, zones)
         drawTransits(ctx, view, zones.paths, colorOf)
       }
+      if (marks.length) drawTarget(ctx, view, marks)
       for (const b of placed) drawTakeoffZone(ctx, view, b)
       if (groups.length > 0)
         drawBlockBadges(ctx, view, groups, [
@@ -195,6 +206,7 @@ export default function MissionReport({
       if (zones)
         drawZoneLabels(ctx, view, zones, (ha) => t('cp.zones.lostLabel', { ha: ha.toFixed(2) }))
       if (Array.isArray(gcps) && gcps.length > 0) drawGcps(ctx, view, gcps)
+      drawScale(ctx, view, points[0][1])
     }
 
     // 1) desenho imediato sobre fundo neutro — o relatório nunca fica vazio
@@ -233,7 +245,7 @@ export default function MissionReport({
       })
       pending.clear()
     }
-  }, [ring, groups, bases, gcps, zones, t])
+  }, [ring, target, mode, groups, bases, gcps, zones, t])
 
   /* ---------------------------- Dados derivados ---------------------------- */
   const p = params || {}
@@ -267,9 +279,12 @@ export default function MissionReport({
   const withBases = rows.some((r) => r.sheet)
   const nFlights = rows.length || (stats ? 1 : 0)
   const flightsText = nFlights === 1 ? L(UI.flightsOne) : L(UI.flightsN, { n: nFlights })
-  // (a ficha do ponto de calibração não é de uma base)
-  const baseOnly = sheets.filter((x) => !x.calibration)
-  const basesText = tCount(t, 'bases.count', baseOnly.length, { n: baseOnly.length })
+  // (a ficha do ponto de calibração não é de uma base, nem a do alvo sem base marcada)
+  const baseOnly = sheets.filter((x) => !x.calibration && !x.target)
+  const onlyTarget = sheets.some((x) => x.target)
+  const basesText = onlyTarget
+    ? L(UI.noBase)
+    : tCount(t, 'bases.count', baseOnly.length, { n: baseOnly.length })
   // o tempo útil de cada voo: o da ficha (com bases) ou o da missão
   const usefulOf = (r) => r.sheet?.usefulS ?? (fin(usefulS) && usefulS > 0 ? usefulS : null)
   const useful = rows.length ? usefulOf(rows[0]) : fin(usefulS) && usefulS > 0 ? usefulS : null
@@ -347,8 +362,10 @@ export default function MissionReport({
 
   const dateText = longDate(now, lang)
   const hasRing = Array.isArray(ring) && ring.length >= 3
+  const outlineKey =
+    { corridor: 'mapCorridor', face: 'mapFace', orbit: 'mapPoi' }[mode] ?? 'mapArea'
   const mapParts = [
-    L(UI.mapArea),
+    ...(hasRing || target ? [L(UI[outlineKey])] : []),
     L(groups.length > 1 ? UI.mapLinesByFlight : UI.mapLines),
     ...((bases ?? []).length > 0 ? [L(UI.mapBases)] : []),
     ...(zones ? [L(UI.mapZones)] : []),
@@ -356,11 +373,12 @@ export default function MissionReport({
   ]
   const mapWhat = joinAnd(mapParts, L(UI.and))
   const mapWhatCap = mapWhat.charAt(0).toUpperCase() + mapWhat.slice(1)
-  const caption = !hasRing
-    ? L(UI.mapMissing)
-    : imagery === null
-      ? L(UI.mapLoading)
-      : `${mapWhatCap} · ${L(imagery ? UI.mapImagery : UI.mapOffline)}`
+  const caption =
+    !hasRing && mode === 'area'
+      ? L(UI.mapMissing)
+      : imagery === null
+        ? L(UI.mapLoading)
+        : `${mapWhatCap} · ${L(imagery ? UI.mapImagery : UI.mapOffline)}`
 
   // as cores das bases, para as tabelas do preflight
   const baseColors = useMemo(
@@ -418,6 +436,7 @@ export default function MissionReport({
           {/* --------------------------- Identificação --------------------------- */}
           <IdentCard
             L={L}
+            mode={mode}
             counts={counts}
             t={t}
             countBadges={countBadges}
@@ -427,7 +446,7 @@ export default function MissionReport({
             declared={declared}
             camera={camera}
             sensor={sensor}
-            withBases={withBases}
+            withBases={withBases && !onlyTarget}
             flightsText={flightsText}
             basesText={basesText}
             stats={stats}
@@ -437,7 +456,8 @@ export default function MissionReport({
 
           {/* --------------------- Mapa, operação e legenda --------------------- */}
           <MapCard
-            withBases={withBases}
+            outline={hasRing || target ? L(UI[`${outlineKey}Legend`]) : null}
+            withBases={withBases && !onlyTarget}
             nFlights={nFlights}
             rows={rows}
             L={L}
@@ -483,7 +503,7 @@ export default function MissionReport({
           />
 
           {/* ------------------------- Zonas de exclusão ------------------------- */}
-          {zones && <ZonesCard L={L} t={t} data={zones} nFlights={nFlights} />}
+          {zones && <ZonesCard L={L} t={t} data={zones} nFlights={nFlights} mode={mode} />}
 
           {/* -------------------------- Voos (por base) -------------------------- */}
           {rows.length > 0 && (
@@ -515,7 +535,7 @@ export default function MissionReport({
               setSheetsOpen={setSheetsOpen}
               daySheets={daySheets}
               done={done}
-              lineSurvey={sensorCaps(sensor?.type).lineSurvey}
+              lineSurvey={mode === 'area' && sensorCaps(sensor?.type).lineSurvey}
               areaHa={stats?.areaHa}
             />
           )}
@@ -535,6 +555,7 @@ export default function MissionReport({
               rthInfo={rthInfo}
               rthRange={rthRange}
               withBases={withBases}
+              onlyTarget={onlyTarget}
               nFlights={nFlights}
             />
 

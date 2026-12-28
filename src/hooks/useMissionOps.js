@@ -130,6 +130,28 @@ export function useMissionOps({
       ),
     [routeOpsFor, circularBase, circularPlan, circularSpeed],
   )
+  // Circular partido em blocos: um voo por ficheiro, com o seu tempo e o trânsito da base ao
+  // seu 1.º ponto, como o relatório e a ficha de campo
+  const circularFlights = useMemo(
+    () =>
+      circularBlocks?.length > 1
+        ? circularBlocks.map((b, i) => ({
+            id: i + 1,
+            timeS: b.timeS,
+            transitS:
+              routeOpsFor(circularBase, b.waypoints, circularSpeed)?.transitS ?? b.transitS ?? 0,
+          }))
+        : null,
+    [circularBlocks, routeOpsFor, circularBase, circularSpeed],
+  )
+  // e os números são a soma dos ficheiros: a rota inteira contava as ligações entre blocos, que
+  // ninguém voa, e dava mais «tempo na missão» do que o total com o trânsito
+  const circularStats = useMemo(() => {
+    const s = circularPlan && !circularPlan.error ? (circularPlan.stats ?? null) : null
+    if (!s || !circularFlights) return s
+    const sum = (k) => circularBlocks.reduce((n, b) => n + (b[k] ?? 0), 0)
+    return { ...s, flightTimeS: sum('timeS'), pathLengthM: sum('lengthM') }
+  }, [circularPlan, circularFlights, circularBlocks])
   const circularBaseDistance = useMemo(
     () => (circularBase && ring ? distanceToArea(circularBase.point, ring) : null),
     [circularBase, ring],
@@ -158,12 +180,12 @@ export function useMissionOps({
   // operacional — voos, bases, baterias, voo mais longo e tempo total
   const modeStats = useMemo(() => {
     const ok = (p) => (p && !p.error ? (p.stats ?? null) : null)
-    if (missionMode === 'circular') return ok(circularPlan)
+    if (missionMode === 'circular') return circularStats
     if (missionMode === 'corridor') return ok(corridorPlan)
     if (missionMode === 'face') return ok(facePlan)
     if (missionMode === 'orbit') return ok(orbitPlan)
     return planOk?.stats ?? null
-  }, [missionMode, circularPlan, corridorPlan, facePlan, orbitPlan, planOk])
+  }, [missionMode, circularStats, corridorPlan, facePlan, orbitPlan, planOk])
   // o trânsito da área numa só rota: da base ou, sem ela, com o magnetómetro,
   // do centro do voo
   const singleAreaTransitS = useMemo(
@@ -210,10 +232,7 @@ export function useMissionOps({
     }
     if (missionMode === 'circular') {
       const transitS = circularRouteOps?.transitS ?? transit(circularBaseDistance, circularSpeed)
-      const flights =
-        circularBlocks?.length > 1
-          ? circularBlocks.map((b, i) => ({ id: i + 1, timeS: b.timeS, transitS: b.transitS ?? 0 }))
-          : null
+      const flights = circularFlights
       return opsSummary({
         blocks: flights,
         singleTimeS: modeStats?.flightTimeS ?? null,
@@ -264,7 +283,7 @@ export function useMissionOps({
     groundS,
     batteryMin,
     from,
-    circularBlocks,
+    circularFlights,
     modeStats,
     circularBaseDistance,
     circularSpeed,
@@ -316,14 +335,11 @@ export function useMissionOps({
                   : null,
               }
             : null,
-          circularPlan && !circularPlan.error
+          circularStats
             ? {
-                ...circularPlan.stats,
+                ...circularStats,
                 transitS: circularRouteOps?.transitS ?? 0,
-                blocks:
-                  circularBlocks?.length > 1
-                    ? circularBlocks.map((b) => ({ timeS: b.timeS, transitS: b.transitS ?? 0 }))
-                    : null,
+                blocks: circularFlights,
               }
             : null,
         ],
@@ -338,9 +354,9 @@ export function useMissionOps({
       corridorPlan,
       corridorRouteOps,
       corridorFlightOps,
-      circularPlan,
+      circularStats,
       circularRouteOps,
-      circularBlocks,
+      circularFlights,
       batteryMin,
       split.reservePct,
       fixedS,

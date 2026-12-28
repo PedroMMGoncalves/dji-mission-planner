@@ -187,7 +187,7 @@ function clearRadiusM(base, ends, zones) {
 }
 
 /** De algum ponto da rota, a recta até à base passa a menos da distância pedida de uma zona. */
-const returnCrosses = (point, waypoints, zones) =>
+export const returnCrosses = (point, waypoints, zones) =>
   waypoints.some((p, i) => i > 0 && hullMeets(convexHull([waypoints[i - 1], p, point]), zones))
 
 /**

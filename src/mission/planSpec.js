@@ -47,7 +47,7 @@ function photoTrigger(params, trigger, pace, speed) {
  * @param {number|null} [o.spacingM]
  * @param {{across: number|null, along: number|null}|null} [o.footprint]
  * @param {{writtenM: number|null, seconds?: number|null}|null} [o.trigger] triggerInterval
- * @param {import('./photoPace.js').PhotoPace|null} [o.pace] o passo que a câmara dá (areaPace)
+ * @param {{stepM: number, limited: boolean}|null} [o.pace] o passo que a câmara dá (areaPace)
  * @param {number|null} [o.gsdCm]
  * @param {{enabled?: boolean, tolerance?: number}|null} [o.terrainFollow]
  * @param {number} [o.midCalibrations] as do IMU a meio das linhas (midLineCalibrations)
@@ -150,4 +150,96 @@ export function planSpec({
     crosshatch: Boolean(params.crosshatch),
     nadirPass: Boolean(params.crosshatch && params.includeNadir),
   }
+}
+
+/**
+ * O mesmo, para o ficheiro de um separador que não é o da Área: a altura, as sobreposições e
+ * o passo entre fotos dele, e a forma do que se voa (`shape`).
+ * @param {object} o
+ * @param {'face'|'orbit'|'corridor'|'circular'} o.mode
+ * @param {any} o.sensor
+ * @param {any} [o.payload]
+ * @param {any} [o.acquisition]
+ * @param {Record<string, any>} o.params os da área, para o que o modo não tem
+ * @param {any} o.stats os números do plano do modo
+ * @param {any} o.config a configuração do modo
+ * @param {any} [o.flight] a altura e as sobreposições (corredor e circular)
+ * @param {number} o.speed
+ * @param {any} [o.footprint] a pegada a essa altura (corredor)
+ * @param {{enabled?: boolean, tolerance?: number}|null} [o.terrainFollow]
+ */
+export function modeSpec({
+  mode,
+  sensor,
+  payload = null,
+  acquisition = null,
+  params,
+  stats,
+  config,
+  flight = null,
+  speed,
+  footprint = null,
+  terrainFollow = null,
+}) {
+  const heights = stats.heights ?? []
+  const target = mode === 'face' || mode === 'orbit'
+  const shape = {
+    face: () => ({
+      standoffM: stats.standoffM,
+      count: stats.passCount,
+      minM: heights[0],
+      maxM: heights[heights.length - 1],
+      shots: stats.shotsPerPoint,
+    }),
+    orbit: () => ({
+      radiusM: stats.radiusM,
+      count: stats.levelCount,
+      minM: heights[0],
+      maxM: heights[heights.length - 1],
+      shots: stats.shotsPerPoint,
+      video: stats.capture === 'video',
+    }),
+    corridor: () => ({ count: stats.passCount, widthM: stats.coveredWidthM }),
+    circular: () => ({ count: stats.circleCount, radiusM: stats.radiusM }),
+  }[mode]()
+  const step = {
+    face: stats.hStepM,
+    orbit: stats.chordM,
+    corridor: flight?.photoStepM,
+    circular: stats.chordM,
+  }[mode]
+  const video = mode === 'orbit' && stats.capture === 'video'
+  const spec = planSpec({
+    sensor,
+    payload,
+    acquisition,
+    params: {
+      ...params,
+      altitude: target ? heights[heights.length - 1] : flight.altitude,
+      frontOverlap: target ? config.horizontalOverlapPct : flight.frontOverlap,
+      sideOverlap: {
+        face: config.verticalOverlapPct,
+        orbit: null,
+        corridor: flight?.sideOverlap,
+        circular: config.overlapPct,
+      }[mode],
+      // com várias inclinações, ou uma por nível, não há uma só a conferir
+      gimbalPitch:
+        mode === 'orbit' || stats.shotsPerPoint
+          ? null
+          : mode === 'corridor'
+            ? -90
+            : config.gimbalPitch,
+      crosshatch: false,
+      triggerMode: mode === 'corridor' && !flight.byPoint ? 'distance' : 'waypoint',
+    },
+    speed,
+    spacingM: mode === 'corridor' ? stats.spacingM : null,
+    footprint,
+    pace: step > 0 && !video ? { stepM: step, limited: Boolean(flight?.photoLimited) } : null,
+    gsdCm: stats.gsdCm ?? null,
+    // a face e a órbita não seguem o terreno
+    terrainFollow: target ? null : terrainFollow,
+  })
+  return { ...spec, shape: { mode, ...shape } }
 }

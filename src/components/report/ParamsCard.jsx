@@ -1,5 +1,5 @@
 // Relatório da missão: os parâmetros de voo e as estatísticas.
-import { rangeText } from '../../i18n/format.js'
+import { heightRange, rangeText } from '../../i18n/format.js'
 import {
   calibrationSpecText,
   controlSpecText,
@@ -7,6 +7,7 @@ import {
   imuText,
   overlapSpecText,
   pcPhotoText,
+  shapeSpecText,
   triggerSpecText,
 } from '../../i18n/spec.js'
 import { missionTimeOf } from '../../mission/blocks.js'
@@ -185,14 +186,59 @@ export default function ParamsCard({
       splitRow,
     ],
   }
+  // nos outros separadores, o que o ficheiro deles leva (modeSpec): a divisão, a margem e o
+  // azimute são da área
+  const shapeRows = (s) => [
+    [L(UI.pShape), shapeSpecText(t, s.shape), null, true],
+    ...(s.spacingM != null ? [[L(UI.pSpacing), fmt(s.spacingM, 1, 'm')]] : []),
+    ...{
+      lines: () => [
+        [
+          L(UI.pSample),
+          s.sampleM != null
+            ? L(UI.sample, { m: s.sampleM.toFixed(3), hz: s.sampleHz })
+            : L(UI.sampleUnknown),
+        ],
+      ],
+      lidar: () => [
+        [L(UI.pSide), pct(s.sidePct)],
+        ...(s.acquisition
+          ? [
+              [t('cp.acq.rate'), t('cp.acq.rateOption', { khz: s.acquisition.rateKhz })],
+              [t('cp.acq.returns'), String(s.acquisition.returns)],
+              [t('cp.acq.scan'), t(`cp.acq.scan.${s.acquisition.scanMode}`)],
+              [L(UI.pPcPhotos), pcPhotoText(t, s.acquisition), null, true],
+              [t('cp.acq.imu'), imuText(t, s.acquisition), null, true],
+            ]
+          : []),
+      ],
+      photo: () =>
+        s.shape.video
+          ? [[L(UI.pCapture), t('spec.shape.video')]]
+          : [
+              [L(UI.pGsd), fmt(s.gsdCm, 2, 'cm/px')],
+              s.sidePct == null
+                ? [L(UI.pOverlapH), pct(s.frontPct)]
+                : [L(UI.pOverlap), `${fmt(s.frontPct, 0)} / ${pct(s.sidePct)}`],
+              [L(UI.pTrigger), triggerSpecText(t, s.trigger)],
+              ...(s.shape.shots > 1
+                ? [[L(UI.pCapture), t('spec.shots', { n: s.shape.shots })]]
+                : []),
+              ...(fin(s.gimbalDeg) ? [[L(UI.pGimbal), `${s.gimbalDeg.toFixed(0)}°`]] : []),
+            ],
+    }[s.kind](),
+  ]
+  const { shape } = spec
   const paramRows = [
-    [
-      L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel),
-      fmt(p.altitude, 0, 'm'),
-      spec.followM != null ? ` ±${spec.followM} m` : null,
-    ],
-    [L(UI.pSpeed), fmt(p.speed, 1, 'm/s')],
-    ...ofKind[spec.kind](spec),
+    shape && fin(shape.minM)
+      ? [L(UI.pHeights), `${heightRange(t, shape.minM, shape.maxM)} m`]
+      : [
+          L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel),
+          fmt(shape ? spec.altitudeM : p.altitude, 0, 'm'),
+          spec.followM != null ? ` ±${spec.followM} m` : null,
+        ],
+    [L(UI.pSpeed), fmt(shape ? spec.speedMS : p.speed, 1, 'm/s')],
+    ...(shape ? shapeRows(spec) : ofKind[spec.kind](spec)),
   ]
   // os textos compridos ocupam a largura toda, por baixo das duas colunas
   const short = paramRows.filter((r) => !r[3])
@@ -213,17 +259,23 @@ export default function ParamsCard({
       {stats ? (
         <dl className="rep-tiles m-0 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {[
-            [
-              t(fin(stats.marginHa) ? 'stats.areaDrawn' : 'stats.area'),
-              `${fmt(stats.areaHa, 2)} ha`,
-            ],
+            ...(!shape || fin(stats.areaHa)
+              ? [
+                  [
+                    t(fin(stats.marginHa) ? 'stats.areaDrawn' : 'stats.area'),
+                    `${fmt(stats.areaHa, 2)} ha`,
+                  ],
+                ]
+              : []),
             ...(fin(stats.marginHa)
               ? [[t('stats.areaMargin'), `${fmt(stats.marginHa, 2)} ha`]]
               : []),
-            [t('stats.lines'), fmtInt(stats.lineCount)],
+            ...(shape ? [] : [[t('stats.lines'), fmtInt(stats.lineCount)]]),
             [t('stats.waypoints'), fmtInt(stats.waypointCount)],
             [t('stats.totalDist'), `${fmtKm(stats.pathLengthM)} km`],
-            ...(spec.kind === 'photo' ? [[t('stats.photos'), fmtInt(stats.photoCount)]] : []),
+            ...(spec.kind === 'photo' && !shape?.video
+              ? [[t('stats.photos'), fmtInt(stats.photoCount)]]
+              : []),
             [t('stats.missionTime'), fmtTime(missionTimeOf(stats))],
           ].map(([k, v]) => (
             <div

@@ -56,10 +56,10 @@ function lonLatToPixel(lon, lat, z) {
  * Tudo o que o mapa tem de mostrar inteiro: a área, as linhas (a figura de calibração
  * também), as bases com a zona de descolagem, as zonas de exclusão com a distância, o que
  * ficou fora do plano e o trânsito que as contorna.
- * @param {{ring: number[][]|null, groups?: any[], bases?: any[]|null, zones?: any}} o
+ * @param {{ring?: number[][]|null, marks?: number[][], groups?: any[], bases?: any[]|null, zones?: any}} o
  * @returns {number[][]}
  */
-export function mapPoints({ ring, groups = [], bases = null, zones = null }) {
+export function mapPoints({ ring, marks = [], groups = [], bases = null, zones = null }) {
   const aroundBase = (b) => {
     if (!Array.isArray(b?.point)) return []
     const [lon, lat] = b.point
@@ -72,6 +72,7 @@ export function mapPoints({ ring, groups = [], bases = null, zones = null }) {
   }
   return [
     ...(ring ?? []),
+    ...marks,
     ...groups.flatMap((g) => g.lines.flat()),
     ...(bases ?? []).flatMap(aroundBase),
     ...(zones?.zones ?? []).flatMap((z) => z.outer ?? z.ring),
@@ -117,11 +118,10 @@ function pickZoom(bbox) {
 /**
  * Vista do mapa: zoom, escala e função de projecção lon/lat → píxel do canvas.
  * A bbox é ajustada ao canvas preservando a proporção (letterbox centrado).
- * @param {number[][]|null} ring o contorno da área: sem ele não há mapa
- * @param {number[][]} [points] o que tem de caber (mapPoints)
+ * @param {number[][]} points o que tem de caber (mapPoints)
  */
-export function buildView(ring, points = ring ?? []) {
-  if (!ring || ring.length < 3) return null
+export function buildView(points) {
+  if (points.length < 2) return null
   const bbox = paddedBBox(points)
   if (!bbox) return null
 
@@ -256,6 +256,15 @@ function tracePath(ctx, points, view, close) {
   if (close) ctx.closePath()
 }
 
+/** Uma linha de voo com todos os vértices, no caminho já aberto. */
+function traceLine(ctx, view, points) {
+  points.forEach((pt, i) => {
+    const [x, y] = view.project(pt)
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  })
+}
+
 /** Texto com halo escuro, para se ler sobre qualquer fundo. */
 function labelText(ctx, text, x, y, color, size = 13, align = 'left') {
   ctx.save()
@@ -286,6 +295,68 @@ export function drawArea(ctx, view, ring) {
   ctx.restore()
 }
 
+/** A face (a linha de base) ou o alvo da órbita, a branco como o contorno da área. */
+export function drawTarget(ctx, view, points) {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  if (points.length > 1) tracePath(ctx, points, view, false)
+  else {
+    const [x, y] = view.project(points[0])
+    ctx.beginPath()
+    ctx.arc(x, y, 9, 0, Math.PI * 2)
+    ctx.moveTo(x - 15, y)
+    ctx.lineTo(x + 15, y)
+    ctx.moveTo(x, y - 15)
+    ctx.lineTo(x, y + 15)
+  }
+  for (const [color, width] of /** @type {Array<[string, number]>} */ ([
+    [HALO, 7],
+    ['#ffffff', 3],
+  ])) {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** Comprimentos redondos para a escala de um mapa. */
+const SCALE_STEPS = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
+/** O maior comprimento redondo (m) que cabe em `maxM`. */
+export const scaleLengthM = (maxM) => SCALE_STEPS.filter((m) => m <= maxM).pop() ?? maxM
+
+/** A escala e o norte (o mapa tem o norte em cima), no canto de baixo. */
+export function drawScale(ctx, view, lat) {
+  const y0 = view.project([0, lat])[1]
+  const pxPerM = Math.abs(view.project([0, lat + 100 / M_PER_DEG_LAT])[1] - y0) / 100
+  if (!(pxPerM > 0)) return
+  const m = scaleLengthM(260 / pxPerM)
+  const [x, y, w] = [24, CANVAS_H - 24, m * pxPerM]
+  ctx.save()
+  roundedRect(ctx, x - 12, y - 42, w + 72, 54, 8)
+  ctx.fillStyle = BADGE_BG
+  ctx.fill()
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(x, y - 8)
+  ctx.lineTo(x, y)
+  ctx.lineTo(x + w, y)
+  ctx.lineTo(x + w, y - 8)
+  ctx.stroke()
+  const n = x + w + 34
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.moveTo(n, y - 18)
+  ctx.lineTo(n + 9, y + 4)
+  ctx.lineTo(n, y - 2)
+  ctx.lineTo(n - 9, y + 4)
+  ctx.fill()
+  ctx.restore()
+  labelText(ctx, m >= 1000 ? `${m / 1000} km` : `${m} m`, x, y - 25, '#ffffff', 16)
+  labelText(ctx, 'N', n, y - 28, '#ffffff', 16, 'center')
+}
+
 export function drawFlightLines(ctx, view, groups) {
   ctx.save()
   ctx.lineCap = 'round'
@@ -295,12 +366,7 @@ export function drawFlightLines(ctx, view, groups) {
   ctx.lineWidth = 4.5
   ctx.beginPath()
   for (const g of groups) {
-    for (const seg of g.lines) {
-      const a = view.project(seg[0])
-      const b = view.project(seg[1])
-      ctx.moveTo(a[0], a[1])
-      ctx.lineTo(b[0], b[1])
-    }
+    for (const seg of g.lines) traceLine(ctx, view, seg)
   }
   ctx.stroke()
 
@@ -313,12 +379,7 @@ export function drawFlightLines(ctx, view, groups) {
     ctx.lineCap = dash.length ? 'butt' : 'round'
     ctx.setLineDash(dash)
     ctx.beginPath()
-    for (const seg of g.lines) {
-      const a = view.project(seg[0])
-      const b = view.project(seg[1])
-      ctx.moveTo(a[0], a[1])
-      ctx.lineTo(b[0], b[1])
-    }
+    for (const seg of g.lines) traceLine(ctx, view, seg)
     ctx.stroke()
   }
   ctx.restore()
@@ -471,7 +532,12 @@ function roundedRect(ctx, x, y, w, h, r) {
  */
 export function drawBlockBadges(ctx, view, groups, avoid = []) {
   if (groups.length < 2) return
-  const points = flightLabelPoints(groups, avoid)
+  // uma rota inteira numa só linha: o rótulo fica num troço dela
+  const legs = (g) => g.lines.flatMap((l) => l.slice(1).map((p, i) => [l[i], p]))
+  const points = flightLabelPoints(
+    groups.map((g) => (Number.isInteger(g.controlFrom) ? g : { ...g, lines: legs(g) })),
+    avoid,
+  )
   ctx.save()
   ctx.font = 'bold 16px system-ui, -apple-system, "Segoe UI", sans-serif'
   ctx.textAlign = 'center'

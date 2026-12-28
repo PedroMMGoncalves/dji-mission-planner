@@ -1,14 +1,15 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
-import { rangeText, tCount } from '../i18n/format.js'
+import { heightRange, rangeText, tCount } from '../i18n/format.js'
 import { placeBadge, placeName } from '../i18n/places.js'
 import { rechargedText, sheetsDayText, shortHint } from '../i18n/sets.js'
-import { specLine } from '../i18n/spec.js'
+import { calibrationSpecText, specLine } from '../i18n/spec.js'
 import { sheetHeights, zoneNotice } from '../mission/fieldSheet.js'
 import { APP_BUILD } from '../mission/project.js'
 import { qrSvg } from '../utils/qrCode.js'
 import { paginateSheet } from '../utils/sheetPages.js'
 import { IconWarning } from './Icons.jsx'
+import SheetMap, { SHEET_MAP_H } from './SheetMap.jsx'
 
 /**
  * Modelo de relevo das bacias de visão em texto: «relevo global ~30 m»,
@@ -79,6 +80,65 @@ export function flightViewText(t, view) {
   return parts.join(' — ')
 }
 
+/** As alturas de um voo no comando: «80–120 m», «−5 a 109 m»; «—» sem elas. */
+const flightHeights = (t, f) =>
+  f.h1M != null ? `${heightRange(t, f.hminM ?? f.h1M, f.hmaxM ?? f.h1M)} m` : '—'
+
+/** As alturas de regresso de uma base: uma, ou da menor à maior dos voos dela. */
+const rthText = (s) => (s.rthM != null ? rangeText(s.rthMinM ?? s.rthM, s.rthM, Math.round) : '—')
+
+/**
+ * Para que lado parte o voo: onde fica o 1.º waypoint e o azimute das linhas, para o piloto
+ * conferir a direcção no comando antes de descolar.
+ */
+function wayText(t, s, f) {
+  const h = f.h1M != null ? heightRange(t, f.h1M, f.h1M) : '—'
+  // sem base não se sabe de onde se vê
+  const first =
+    f.first && !s.target
+      ? t('bases.sheet.first', {
+          m: Math.round(f.first.m),
+          dir: t(`bases.dir.${DIRS[Math.round(f.first.deg / 45) % 8]}`),
+          deg: f.first.deg,
+          h,
+        })
+      : f.h1M != null
+        ? t('bases.sheet.firstAt', { h })
+        : null
+  const lines =
+    f.lineDeg != null && !f.calibrationOnly
+      ? t('bases.sheet.lines', { a: f.lineDeg, b: f.lineDeg + 180 })
+      : null
+  return [first, lines].filter(Boolean).join(' · ')
+}
+
+/** O que a ficha diz das zonas a não sobrevoar, uma frase cada coisa. */
+function zoneLines(t, z) {
+  const named = (list) => ({ flights: list.join(', ') })
+  return [
+    t('bases.a4.zonesNames', { names: z.names.join(', '), m: z.marginM }),
+    z.problems.length ? t('bases.a4.zonesProblem', named(z.problems)) : null,
+    z.detours.length ? t('bases.a4.zonesDetour', named(z.detours)) : null,
+    z.crossed.length ? t('bases.a4.zonesCrossed', named(z.crossed)) : null,
+    z.noBase.length ? t('bases.a4.zonesNoBase') : null,
+  ].filter(Boolean)
+}
+
+/** O que conferir no voo que só leva a figura de calibração: a figura, e não o levantamento. */
+const calText = (t, s, f) =>
+  t('bases.a4.checkCal', {
+    flight: f.flightLabel,
+    x: [
+      calibrationSpecText(t, s.params),
+      t('spec.speed', { v: String(Number(s.params.speedMS.toFixed(1))) }),
+    ].join(' · '),
+  })
+/** Os voos do levantamento, e os que só levam a figura (com os parâmetros dela). */
+const splitCal = (s) => {
+  const cal = s.params?.calibration ? s.flights.filter((f) => f.calibrationOnly) : []
+  return { cal, survey: s.flights.filter((f) => !cal.includes(f)) }
+}
+
 /**
  * Ficha de campo por base (baseFieldSheets, src/mission/fieldSheet.js),
  * comum à checklist de campo e ao relatório da missão: rótulo, coordenadas
@@ -93,19 +153,22 @@ export function flightViewText(t, view) {
 export default function BaseFieldSheets({ sheets, day = null, cardClass = '', tableClass = '' }) {
   const t = useT()
   const min = (s) => (Number.isFinite(s) ? Math.round(s / 60) : '—')
+  const refText = (s) => (s.refElev != null ? Math.round(s.refElev) : '—')
   const zoneText = (s) =>
     s.noTerrain
       ? t('bases.zoneNoTerrain')
-      : s.calibration
-        ? t('bases.a4.beforeZero')
-        : s.reduced
-          ? t('bases.kml.zoneReduced', {
-              r: Math.round(s.radiusM),
-              req: Math.round(s.requestedRadiusM),
-              relief: Math.round(s.cause?.reliefM ?? 0),
-              at: Math.round(s.cause?.atM ?? 0),
-            })
-          : t('bases.kml.zone', { r: Math.round(s.radiusM) })
+      : s.target
+        ? `${t('bases.a4.warnTargetTitle')} ${t('bases.a4.warnTarget', { ref: refText(s) })}`
+        : s.calibration
+          ? t('bases.a4.beforeZero')
+          : s.reduced
+            ? t('bases.kml.zoneReduced', {
+                r: Math.round(s.radiusM),
+                req: Math.round(s.requestedRadiusM),
+                relief: Math.round(s.cause?.reliefM ?? 0),
+                at: Math.round(s.cause?.atM ?? 0),
+              })
+            : t('bases.kml.zone', { r: Math.round(s.radiusM) })
   const cell = 'border border-slate-800 px-2 py-[3px] text-xs'
   const head =
     'border border-slate-800 bg-slate-950 px-2 py-[3px] text-left text-[9px] font-semibold uppercase tracking-wider text-slate-400'
@@ -160,26 +223,47 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
             <tbody>
               <tr>
                 <th className={`${head} w-40`}>{t('bases.sheet.zone')}</th>
-                <td className={`${cell} ${s.reduced || s.noTerrain ? 'text-amber-300' : ''}`}>
+                <td
+                  className={`${cell} ${s.reduced || s.noTerrain || s.target ? 'text-amber-300' : ''}`}
+                >
                   {zoneText(s)}
                 </td>
               </tr>
               <tr>
                 <th className={head}>{t('bases.sheet.ref')}</th>
                 <td className={cell}>
-                  {s.refElev != null
-                    ? t('bases.sheet.refValue', {
-                        ref: Math.round(s.refElev),
-                        gain: Math.round(s.gainM ?? 0),
-                      })
-                    : '—'}
+                  {s.target && s.refElev != null
+                    ? `${refText(s)} m`
+                    : s.refElev != null
+                      ? t('bases.sheet.refValue', {
+                          ref: Math.round(s.refElev),
+                          gain: Math.round(s.gainM ?? 0),
+                        })
+                      : '—'}
                 </td>
               </tr>
               {s.params && (
                 <tr>
                   <th className={head}>{t('bases.sheet.params')}</th>
                   <td className={cell} data-testid="base-sheet-params">
-                    {specLine(t, s.params)}
+                    {[
+                      splitCal(s).survey.length ? specLine(t, s.params) : null,
+                      ...splitCal(s).cal.map((f) => calText(t, s, f)),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </td>
+                </tr>
+              )}
+              {s.zones && (
+                <tr data-testid="base-sheet-zones">
+                  <th className={head}>{t('bases.sheet.zones')}</th>
+                  <td
+                    className={`${cell} ${
+                      s.zones.problems.length || s.zones.crossed.length ? 'text-amber-300' : ''
+                    }`}
+                  >
+                    {zoneLines(t, s.zones).join(' ')}
                   </td>
                 </tr>
               )}
@@ -187,10 +271,12 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                 <th className={head}>{t('bases.sheet.rth')}</th>
                 <td className={cell} data-testid="base-sheet-rth">
                   {s.rthM != null
-                    ? t('bases.sheet.rthValue', {
-                        rth: Math.round(s.rthM),
-                        takeoff: s.takeoffM ?? '—',
-                      })
+                    ? t(
+                        rthText(s).includes('–')
+                          ? 'bases.sheet.rthValueMany'
+                          : 'bases.sheet.rthValue',
+                        { rth: rthText(s), takeoff: s.takeoffM ?? '—' },
+                      )
                     : '—'}
                 </td>
               </tr>
@@ -240,6 +326,7 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                 <th className={`${head} w-24`}>{t('bases.sheet.time')}</th>
                 <th className={`${head} w-28`}>{t('bases.sheet.transit')}</th>
                 <th className={`${head} w-32`}>{t('bases.sheet.heights')}</th>
+                <th className={`${head} w-16`}>{t('bases.a4.rthCol')}</th>
                 <th className={`${head} w-20`}>{t('bases.sheet.pctUseful')}</th>
                 <th className={`${head} w-40`}>{t('bases.sheet.view')}</th>
                 <th className={head}>{t('bases.sheet.file')}</th>
@@ -262,13 +349,10 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                   <td className={`${cell} font-mono`}>{min(f.totalS)}</td>
                   <td className={`${cell} font-mono text-slate-400`}>{min(f.transitS)}</td>
                   <td className={`${cell} font-mono`} data-testid="base-sheet-heights">
-                    {f.h1M != null
-                      ? t('bases.sheet.heightsValue', {
-                          // um só valor quando a do 1.º waypoint e a máxima
-                          // coincidem (antes «150–150 m»)
-                          range: rangeText(f.h1M, f.hmaxM ?? f.h1M, Math.round),
-                        })
-                      : '—'}
+                    {flightHeights(t, f)}
+                  </td>
+                  <td className={`${cell} font-mono`} data-testid="base-sheet-flight-rth">
+                    {f.rthM != null ? `${Math.round(f.rthM)} m` : '—'}
                   </td>
                   <td
                     className={`${cell} font-mono ${f.pctUseful > 90 ? 'text-amber-300' : ''}`}
@@ -285,7 +369,10 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                   >
                     {flightViewText(t, f.view)}
                   </td>
-                  <td className={`${cell} break-all font-mono text-slate-300`}>{f.file ?? '—'}</td>
+                  <td className={`${cell} font-mono text-slate-300`}>
+                    <span className="block break-all">{f.file ?? '—'}</span>
+                    <span className="block font-sans text-slate-400">{wayText(t, s, f)}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -293,7 +380,7 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
               <tr>
                 <td className={`${head} normal-case`}>{t('bases.sheet.total')}</td>
                 <td className={`${cell} font-mono text-sky-300`}>{min(s.totalS)}</td>
-                <td className={cell} colSpan={3} />
+                <td className={cell} colSpan={6} />
               </tr>
             </tfoot>
           </table>
@@ -336,6 +423,9 @@ const A4_USEFUL_PX = 1036
 
 /** A linha de continuação no topo das páginas seguintes de uma folha paginada (h-7). */
 const CONT_PX = 28
+
+/** Até onde a letra pode encolher para o mapa caber na folha. */
+const MAP_MIN_ZOOM = 0.88
 
 /** A altura de um elemento no ecrã. */
 const alturaDe = (el) => el.getBoundingClientRect().height
@@ -408,7 +498,7 @@ function ZoneDiagram({ s, t }) {
   const full = req > 0 ? req : s.radiusM
   if (!(full > 0)) return null
   const notice = zoneNotice(s)
-  const cut = notice && notice.kind !== 'noTerrain' ? notice : null
+  const cut = notice && !['noTerrain', 'target'].includes(notice.kind) ? notice : null
   const r = Math.max(0, Math.round(s.radiusM ?? 0))
   const x0 = 6
   const x1 = 317
@@ -644,6 +734,13 @@ export function BaseSheetPage({
   const usefulMin = Number.isFinite(s.usefulS) && s.usefulS > 0 ? Math.round(s.usefulS / 60) : null
   const pcts = flights.map((f) => f.pctUseful).filter((p) => Number.isFinite(p))
 
+  // o mapa só entra se a folha continuar a caber numa página, sem a letra encolher mais
+  const mapId = useId()
+  const temMapa = flights.some((f) => f.route?.length > 1)
+  const [mapaCabe, setMapaCabe] = useState('')
+  const chaveMapa = `${s.id}|${labels}`
+  const comMapa = temMapa && mapaCabe === chaveMapa
+
   // «10.º voo de 20 · antes I-9, depois K-11»: a posição no dia e os vizinhos
   const first = order?.get(flights[0]?.flightLabel)
   const last = order?.get(flights[flights.length - 1]?.flightLabel)
@@ -665,22 +762,29 @@ export function BaseSheetPage({
       : ''
 
   const warning =
-    notice?.kind === 'noTerrain'
-      ? { title: '', body: t('bases.a4.warnNoTerrain') }
-      : notice?.kind === 'zero'
-        ? {
-            title: t('bases.a4.warnZeroTitle'),
-            body: t(notice.drop > 0 ? 'bases.a4.warnZero' : 'bases.a4.warnReduced', notice),
-          }
-        : notice
+    notice?.kind === 'target'
+      ? {
+          title: t('bases.a4.warnTargetTitle'),
+          body: t('bases.a4.warnTarget', {
+            ref: s.refElev != null ? Math.round(s.refElev) : '—',
+          }),
+        }
+      : notice?.kind === 'noTerrain'
+        ? { title: '', body: t('bases.a4.warnNoTerrain') }
+        : notice?.kind === 'zero'
           ? {
-              title: t('bases.a4.warnDropTitle', { r: notice.r }),
-              body: t(
-                notice.kind === 'drop' ? 'bases.a4.warnDrop' : 'bases.a4.warnReduced',
-                notice,
-              ),
+              title: t('bases.a4.warnZeroTitle'),
+              body: t(notice.drop > 0 ? 'bases.a4.warnZero' : 'bases.a4.warnReduced', notice),
             }
-          : null
+          : notice
+            ? {
+                title: t('bases.a4.warnDropTitle', { r: notice.r }),
+                body: t(
+                  notice.kind === 'drop' ? 'bases.a4.warnDrop' : 'bases.a4.warnReduced',
+                  notice,
+                ),
+              }
+            : null
 
   // as acções de segurança com os nomes curtos do resumo dos painéis dos
   // modos («RTH», «interromper e RTH»): os mesmos valores, numa linha
@@ -693,7 +797,18 @@ export function BaseSheetPage({
             : t('mp.safety.continue'),
       })
     : ''
-  const paramsText = specLine(t, s.params)
+  // o voo só com a figura confere-se por ela: a altura e as linhas são do levantamento
+  const { cal, survey } = splitCal(s)
+  const paramsText = survey.length ? specLine(t, s.params) : ''
+  const calTexts = cal.map((f) => calText(t, s, f))
+  // o tempo do comando, que não tem o tempo fixo do magnetómetro nem a deslocação
+  const routeMin = flights.map((f) => f.routeS).filter((v) => Number.isFinite(v) && v > 0)
+  const routeOnly =
+    s.params?.kind === 'lines' && routeMin.length
+      ? t('bases.a4.routeOnly', {
+          min: rangeText(Math.min(...routeMin), Math.max(...routeMin), (v) => Math.round(v / 60)),
+        })
+      : ''
   const version = APP_BUILD
   // a mesma vista em todos os voos (ou um só) numa linha; diferentes, uma por voo
   const views = flights.map((f) => flightViewText(t, f.view))
@@ -722,11 +837,16 @@ export function BaseSheetPage({
     <section data-bloco={bloco} className="rounded-lg border border-[#CBD5E1] px-3.5 pb-2 pt-2.5">
       <h3 className={`${SHEET_H3} mb-1`}>{t('bases.a4.before')}</h3>
       <div className={wide ? 'grid grid-cols-2 gap-x-6' : ''}>
-        {notice?.kind !== 'noTerrain' && (r != null || s.calibration) && (
+        {notice?.kind !== 'noTerrain' && !s.target && (r != null || s.calibration) && (
           <PaperCheck strong>
             {notice?.kind === 'zero' || s.calibration
               ? t('bases.a4.beforeZero')
               : t('bases.a4.beforeZone', { r })}
+          </PaperCheck>
+        )}
+        {s.target && (
+          <PaperCheck strong>
+            {t('bases.a4.beforeTarget', { ref: s.refElev != null ? Math.round(s.refElev) : '—' })}
           </PaperCheck>
         )}
         {criticalItems.map((txt) => (
@@ -813,27 +933,29 @@ export function BaseSheetPage({
         <Tile
           warn={Boolean(notice)}
           label={t('bases.a4.zone')}
-          value={s.calibration ? t('bases.calZone') : r != null ? `${r} m` : '—'}
+          value={s.target ? '—' : s.calibration ? t('bases.calZone') : r != null ? `${r} m` : '—'}
           sub={
-            s.calibration
-              ? t('bases.calPoint')
-              : s.noTerrain
-                ? t('bases.a4.zoneSubNoTerrain')
-                : s.reduced
-                  ? t('bases.a4.zoneSub', { req: notice?.req ?? r })
-                  : t('bases.a4.zoneSubFull')
+            s.target
+              ? t('bases.targetZone')
+              : s.calibration
+                ? t('bases.calPoint')
+                : s.noTerrain
+                  ? t('bases.a4.zoneSubNoTerrain')
+                  : s.reduced
+                    ? t('bases.a4.zoneSub', { req: notice?.req ?? r })
+                    : t('bases.a4.zoneSubFull')
           }
         />
         <Tile
           label={t('bases.sheet.heights')}
-          value={heights ? `${rangeText(heights.minM, heights.maxM, Math.round)} m` : '—'}
-          sub={t('bases.a4.relTakeoff')}
+          value={heights ? `${heightRange(t, heights.minM, heights.maxM)} m` : '—'}
+          sub={t('bases.a4.heightsSub')}
         />
         <Tile
           testId="base-sheet-rth"
           label={t('bases.sheet.rth')}
-          value={s.rthM != null ? `${Math.round(s.rthM)} m` : '—'}
-          sub={t('bases.a4.aboveTakeoff')}
+          value={s.rthM != null ? `${rthText(s)} m` : '—'}
+          sub={t(rthText(s).includes('–') ? 'bases.a4.rthEach' : 'bases.a4.aboveTakeoff')}
         />
         <Tile
           label={t(one ? 'bases.a4.time' : 'bases.a4.timeMany')}
@@ -859,14 +981,25 @@ export function BaseSheetPage({
             <QrCode
               text={s.links?.https}
               testId="base-sheet-qr"
-              label={t(s.calibration ? 'bases.a4.calQrLabel' : 'bases.a4.qrLabel', {
-                label: s.label,
-                coords: s.coords,
-              })}
+              label={t(
+                s.target
+                  ? 'bases.a4.targetQrLabel'
+                  : s.calibration
+                    ? 'bases.a4.calQrLabel'
+                    : 'bases.a4.qrLabel',
+                {
+                  label: s.label,
+                  coords: s.coords,
+                },
+              )}
             />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] text-[#475569]">
-                {s.calibration ? `${t('bases.calPoint')} (WGS84)` : t('bases.a4.point')}
+                {s.target
+                  ? t('bases.a4.targetPoint')
+                  : s.calibration
+                    ? `${t('bases.calPoint')} (WGS84)`
+                    : t('bases.a4.point')}
               </div>
               <div className="mt-px whitespace-nowrap text-[15.5px] font-semibold tracking-[-0.01em]">
                 {s.links ? (
@@ -898,7 +1031,7 @@ export function BaseSheetPage({
               )}
             </div>
           </div>
-          {!s.noTerrain && <ZoneDiagram s={s} t={t} />}
+          {!s.noTerrain && !s.target && <ZoneDiagram s={s} t={t} />}
         </section>
 
         <section className="rounded-lg border border-[#CBD5E1] px-3.5 py-2.5">
@@ -919,7 +1052,7 @@ export function BaseSheetPage({
             })}
           </SheetRow>
           {/* (o voo de calibração não se vê de uma base) */}
-          {!s.calibration && (
+          {!s.calibration && !s.target && !s.params?.shape && (
             <SheetRow label={t('bases.sheet.view')}>
               {(sameView ? flights.slice(0, 1) : flights).map((f) => (
                 <span
@@ -974,10 +1107,11 @@ export function BaseSheetPage({
             <colgroup>
               <col className="w-[60px]" />
               <col />
-              <col className="w-[88px]" />
-              <col className="w-[84px]" />
-              <col className="w-[124px]" />
-              <col className="w-[120px]" />
+              <col className="w-[62px]" />
+              <col className="w-[80px]" />
+              <col className="w-[96px]" />
+              <col className="w-[60px]" />
+              <col className="w-[58px]" />
             </colgroup>
             <thead>
               <tr className="bg-[#F1F5F9] text-[11px] text-[#334155]">
@@ -989,7 +1123,8 @@ export function BaseSheetPage({
                   'bases.a4.total',
                   'bases.a4.transit',
                   'bases.sheet.heights',
-                  'bases.sheet.pctUseful',
+                  'bases.a4.rthCol',
+                  'bases.a4.pctCol',
                 ].map((k) => (
                   <th
                     key={k}
@@ -1023,8 +1158,14 @@ export function BaseSheetPage({
                       </span>
                     )}
                   </td>
-                  <td className="break-all border-l border-[#CBD5E1] px-2 font-mono text-[11.5px]">
-                    {f.file ?? '—'}
+                  <td className="border-l border-[#CBD5E1] px-2 py-1 leading-tight">
+                    <span className="block break-all font-mono text-[11.5px]">{f.file ?? '—'}</span>
+                    <span
+                      data-testid="base-sheet-way"
+                      className="mt-0.5 block text-[10.5px] text-[#334155]"
+                    >
+                      {wayText(t, s, f)}
+                    </span>
                   </td>
                   <td className="border-l border-[#CBD5E1] px-2 font-semibold">
                     {minText(f.totalS)}
@@ -1034,7 +1175,13 @@ export function BaseSheetPage({
                     data-testid="base-sheet-heights"
                     className="border-l border-[#CBD5E1] px-2 font-semibold"
                   >
-                    {f.h1M != null ? `${rangeText(f.h1M, f.hmaxM ?? f.h1M, Math.round)} m` : '—'}
+                    {flightHeights(t, f)}
+                  </td>
+                  <td
+                    data-testid="base-sheet-flight-rth"
+                    className="border-l border-[#CBD5E1] px-2 font-semibold"
+                  >
+                    {f.rthM != null ? `${Math.round(f.rthM)} m` : '—'}
                   </td>
                   <td
                     data-testid="base-sheet-pct"
@@ -1049,11 +1196,46 @@ export function BaseSheetPage({
             </tbody>
           </table>
         </div>
+        {routeOnly && ate === flights.length && (
+          <p data-testid="base-sheet-route-only" className="m-0 mt-1 text-[11px] text-[#334155]">
+            {routeOnly}
+          </p>
+        )}
       </section>
     ),
 
+    mapa: comMapa
+      ? () => (
+          <div data-bloco="mapa">
+            <SheetMap
+              sheet={s}
+              label={t('bases.a4.map')}
+              legend={t('bases.a4.mapKey')}
+              id={mapId}
+            />
+          </div>
+        )
+      : null,
+
+    zonas: s.zones
+      ? () => (
+          <section
+            data-bloco="zonas"
+            data-testid="base-sheet-zones"
+            className={`rounded-lg px-3 py-2 text-xs leading-[1.45] ${
+              s.zones.problems.length || s.zones.crossed.length
+                ? 'border-[1.5px] border-[#B45309] bg-[#FFF7ED] text-[#431407]'
+                : 'border border-[#CBD5E1]'
+            }`}
+          >
+            <strong className="font-bold">{t('bases.sheet.zones')}:</strong>{' '}
+            {zoneLines(t, s.zones).join(' ')}
+          </section>
+        )
+      : null,
+
     confira:
-      paramsText || safetyText
+      paramsText || calTexts.length || safetyText
         ? () => (
             <div
               data-bloco="confira"
@@ -1077,6 +1259,12 @@ export function BaseSheetPage({
                 className="m-0 text-xs leading-[1.45] text-[#1E293B]"
               >
                 <strong className="font-bold">{t('bases.a4.check', { flights: labels })}</strong>{' '}
+                {calTexts.map((x) => (
+                  <span key={x}>{x} </span>
+                ))}
+                {calTexts.length > 0 &&
+                  paramsText &&
+                  `${survey.map((f) => f.flightLabel).join(', ')}: `}
                 {[paramsText, safetyText].filter(Boolean).join(' · ')}.
               </p>
             </div>
@@ -1234,12 +1422,21 @@ export function BaseSheetPage({
     // mede-se o ecrã. Ao imprimir, o browser muda a largura e a página volta a desenhar-se
     // já com os estilos do papel: essa medida dava «cabe», e a folha saía cortada no fundo
     if (!el || globalThis.matchMedia?.('print').matches) return
-    const novo = paginateSheet(medirFolha(el), {
+    const medida = medirFolha(el)
+    const opts = {
       cap: A4_USEFUL_PX,
       gap: parseFloat(getComputedStyle(el.firstElementChild ?? el).rowGap) || 0,
       footer: Math.max(0, ...[...el.querySelectorAll('[data-rodape]')].map(alturaDe)),
       cont: CONT_PX,
-    })
+    }
+    const semMapa = medida.filter((b) => b.id !== 'mapa')
+    const comEle = paginateSheet([...semMapa, { id: 'mapa', h: SHEET_MAP_H }], opts)
+    const cabe = temMapa && !comEle.pages && comEle.zoom >= MAP_MIN_ZOOM
+    if (cabe !== comMapa) {
+      setMapaCabe(cabe ? chaveMapa : '')
+      return
+    }
+    const novo = paginateSheet(medida, opts)
     el.style.setProperty('--print-zoom', String(novo.zoom))
     if (guarda.current.chave !== chave) guarda.current = { chave, n: 0 }
     const muda = plano.chave !== chave || JSON.stringify(novo.pages) !== JSON.stringify(plano.pages)
@@ -1247,7 +1444,21 @@ export function BaseSheetPage({
       guarda.current.n += 1
       setPlano({ chave, pages: novo.pages })
     }
-  }, [chave, plano, t, date, pilot, missionName, droneLabel, safety, criticalItems])
+  }, [
+    chave,
+    plano,
+    s,
+    temMapa,
+    comMapa,
+    chaveMapa,
+    t,
+    date,
+    pilot,
+    missionName,
+    droneLabel,
+    safety,
+    criticalItems,
+  ])
   /** @type {import('../utils/sheetPages.js').SheetPiece[][]} */
   const paginas = (plano.chave === chave && plano.pages) || [ordem.map((id) => ({ id }))]
   const P = paginas.length
@@ -1257,7 +1468,10 @@ export function BaseSheetPage({
       data-testid="base-sheet"
       data-base-label={s.label}
       data-pages={P}
-      aria-label={t(s.calibration ? 'bases.a4.calTitle' : 'bases.a4.title', { label: s.label })}
+      aria-label={t(
+        s.target ? 'bases.a4.targetTitle' : s.calibration ? 'bases.a4.calTitle' : 'bases.a4.title',
+        { label: s.label },
+      )}
       className={`chk-ficha flex w-[794px] flex-none flex-col gap-6 ${className}`}
     >
       {paginas.map((pagina, k) => (
@@ -1298,11 +1512,14 @@ export function BaseSheetPage({
                 {[
                   `DJI Mission Planner${version ? ` v${version}` : ''}`,
                   missionName,
-                  t(s.calibration ? 'bases.a4.calFooter' : 'bases.a4.footer', {
-                    label: s.label,
-                    n: index + 1,
-                    total,
-                  }),
+                  t(
+                    s.target
+                      ? 'bases.a4.targetFooter'
+                      : s.calibration
+                        ? 'bases.a4.calFooter'
+                        : 'bases.a4.footer',
+                    { label: s.label, n: index + 1, total },
+                  ),
                   P > 1 ? t('bases.a4.page', { n: k + 1, total: P }) : '',
                 ]
                   .filter(Boolean)

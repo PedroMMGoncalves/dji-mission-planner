@@ -21,6 +21,20 @@ export function rangeText(a, b, fmt = (v) => String(v), sep = '–') {
 }
 
 /**
+ * As alturas de um voo: «80–120», ou «−5 a 109» quando desce abaixo do ponto de descolagem
+ * («-5–109» lia-se mal).
+ * @param {(key: string, vars?: Record<string, any>) => string} t
+ * @param {number} lo
+ * @param {number} hi
+ */
+export function heightRange(t, lo, hi) {
+  const n = (v) => String(Math.round(v)).replace(/^-/, '−').replace(/^−0$/, '0')
+  return Math.round(lo) < 0 && Math.round(lo) !== Math.round(hi)
+    ? t('spec.range', { a: n(lo), b: n(hi) })
+    : rangeText(lo, hi, n)
+}
+
+/**
  * A chave do singular (`${key}One`) com n = 1, a do plural (`key`) com o
  * resto: «1 necessário» / «{n} necessários». As variáveis são as de quem
  * chama (a chave do singular pode usar menos).
