@@ -613,6 +613,15 @@ function segmentLengthM(a, b) {
 }
 
 /**
+ * A altura relativa abaixo da qual se avisa: MIN_SAFE_REL_M, ou, com o magnetómetro
+ * (`disc`), que voa a 10–15 m por norma, a altura pedida menos a tolerância — o voo desce
+ * abaixo do que faria em terreno plano à cota de onde descola.
+ * @param {{agl: number, toleranceM: number, disc?: boolean}} o
+ */
+export const minSafeRelM = ({ agl, toleranceM, disc = false }) =>
+  disc ? Math.min(MIN_SAFE_REL_M, Math.max(0, agl - toleranceM)) : MIN_SAFE_REL_M
+
+/**
  * TERRAIN FOLLOW — converte linhas de voo planas em waypoints com altura
  * relativa ao ponto de descolagem, seguindo o relevo.
  *
@@ -908,8 +917,9 @@ export function terrainFollowLines(
   // com código e variáveis (M3-C11): os painéis traduzem-nos; a mensagem em
   // português fica para o registo e os testes
   const warn = (code, params) => warnings.push({ code, params, message: ptMessage(code, params) })
-  if (Number.isFinite(minRel) && minRel < MIN_SAFE_REL_M) {
-    warn('tf.min-relative', { min: minRel.toFixed(1), rec: MIN_SAFE_REL_M })
+  const safeRelM = minSafeRelM({ agl: height, toleranceM: tol, disc })
+  if (Number.isFinite(minRel) && minRel < safeRelM) {
+    warn('tf.min-relative', { min: minRel.toFixed(1), rec: safeRelM })
   }
   if (noDataCount > 0) {
     warn('tf.no-data', { n: noDataCount, total: sampleCount })

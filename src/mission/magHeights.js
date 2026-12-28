@@ -12,6 +12,7 @@ import {
   MAG_TOLERANCE_DIVISOR,
   MAG_MIN_TOLERANCE_M,
 } from './limits/controlLines.js'
+import { CLEARANCE_WARN_M, LOW_FLIGHT_SLACK_M } from './limits/preflight.js'
 import { CHECK_STEP_M } from './limits/terrain.js'
 
 /** Diferença de altura nos cruzamentos que se avisa: 10 % da altura, 2 m no mínimo. */
@@ -34,6 +35,17 @@ export function magToleranceM(toleranceM, { altitudeM, spacingM }) {
   if (spacingM > 0) caps.push(spacingM / (2 * Math.PI))
   return Math.max(MAG_MIN_TOLERANCE_M, Math.round(Math.min(...caps) * 10) / 10)
 }
+
+/**
+ * A folga ao solo abaixo da qual se avisa num levantamento magnético que segue o terreno:
+ * a que a altura pedida e a tolerância já deixam, com LOW_FLIGHT_SLACK_M para o que a
+ * amostragem do relevo não apanha, e nunca acima da de sempre (CLEARANCE_WARN_M). Voa-se
+ * a 10–15 m por norma, e o aviso dos 15 m saía em todos; o que interessa é o voo passar
+ * mais baixo do que se pediu.
+ * @param {{altitudeM: number, toleranceM: number}} o a tolerância com que a rota se fez
+ */
+export const magClearanceFloorM = ({ altitudeM, toleranceM }) =>
+  Math.min(CLEARANCE_WARN_M, Math.max(0, altitudeM - toleranceM - LOW_FLIGHT_SLACK_M))
 
 /**
  * Os waypoints de cada linha de um voo (sem os da ligação que a antecede).

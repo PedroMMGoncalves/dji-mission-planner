@@ -828,9 +828,10 @@ export function ExportButton({ label, onClick, disabled, title }) {
 /**
  * Outra exportação do separador (por nível, por bloco), numa linha com o
  * que sai por baixo do nome; o nome é o do menu da seta do cabeçalho.
- * @param {{label: any, description?: any, onClick: () => void, disabled: boolean}} props
+ * `title`: a dica, ou porque está apagado.
+ * @param {{label: any, description?: any, onClick: () => void, disabled: boolean, title?: string}} props
  */
-export function ExportRow({ label, description = null, onClick, disabled }) {
+export function ExportRow({ label, description = null, onClick, disabled, title }) {
   const id = useId()
   return (
     <div className="overflow-hidden rounded-[9px] border border-slate-800">
@@ -838,6 +839,7 @@ export function ExportRow({ label, description = null, onClick, disabled }) {
         type="button"
         onClick={onClick}
         disabled={disabled}
+        title={title}
         aria-labelledby={`${id}-l`}
         aria-describedby={description != null ? `${id}-d` : undefined}
         className="flex min-h-[52px] w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-slate-100 transition-colors hover:bg-raised focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"

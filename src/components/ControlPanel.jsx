@@ -671,6 +671,7 @@ export default function ControlPanel({
           terrainReady={terrainReady}
           terrainCovers={terrainCovers}
           terrainResult={terrainResult}
+          flightLabelOf={(id) => baseLayout?.byBlock?.[id]?.flightLabel ?? String(id)}
           mode={mode}
           onPickMagCal={onPickMagCal}
           withBases={nBases > 0}

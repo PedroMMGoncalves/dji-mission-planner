@@ -1,7 +1,7 @@
 // Cartão 3 do painel da área: parâmetros de voo (altura, velocidade, sobreposições, orientação e terreno).
 import { useState } from 'react'
 import { payloadLabel, worstAglShown } from '../../data/drones.js'
-import { rangeText } from '../../i18n/format.js'
+import { flightNames, rangeText } from '../../i18n/format.js'
 import { wrapAngle } from '../../mission/angles.js'
 import { paceText } from '../../mission/photoPace.js'
 import { terrainWaypointCount } from '../../mission/blocks.js'
@@ -49,6 +49,7 @@ function followErrorText(res, t) {
  *   payload: any,
  *   lidar: any,
  *   routeClearance: any,
+ *   flightLabelOf?: (id: any) => string,
  *   aglWarn: any,
  *   triggerWarn: any,
  *   waypointWarn: any,
@@ -100,6 +101,8 @@ export default function FlightCard({
   terrainReady,
   terrainCovers,
   terrainResult,
+  // o rótulo de um voo pelo id
+  flightLabelOf = String,
   mode,
   onPickMagCal,
   withBases,
@@ -443,7 +446,18 @@ export default function FlightCard({
             })}
             {terrainResult.warnings?.map((w, i) => (
               <p key={i} className="mt-1 text-amber-300">
-                {errorText(w, t)}
+                {errorText(
+                  w.params?.flights
+                    ? {
+                        ...w,
+                        params: {
+                          ...w.params,
+                          flights: flightNames(t, w.params.flights.map(flightLabelOf)),
+                        },
+                      }
+                    : w,
+                  t,
+                )}
               </p>
             ))}
           </div>

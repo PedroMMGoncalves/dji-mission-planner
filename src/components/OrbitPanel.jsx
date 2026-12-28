@@ -623,6 +623,7 @@ export default function OrbitPanel({
           }
           onClick={onExportPerLevel}
           disabled={perLevelOff}
+          title={exportBlocked ? t('bases.export.blocked') : undefined}
         />
         {stats && (
           <Hint className="wrap-anywhere">

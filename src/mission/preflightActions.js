@@ -149,6 +149,8 @@ export const PREFLIGHT_ACTIONS = {
   'terrain-collision-face': open('flight'),
   'terrain-collision-orbit': open('flight'),
   'clearance-low': open('flight'),
+  'clearance-low-follow': open('flight'),
+  'clearance-low-mag': open('flight'),
   'clearance-low-face': open('flight'),
   'clearance-low-orbit': open('flight'),
 
@@ -295,6 +297,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-no-control': open('magDesign'),
   'mag-control-few': open('magDesign'),
   'mag-flights-unlinked': open('magDesign'),
+  'mag-flights-unlinked-cells': open('magDesign'),
   'mag-reciprocal-missing': open('split'),
   'mag-reciprocal-split': open('split'),
   'mag-coarse-terrain': open('terrain'),

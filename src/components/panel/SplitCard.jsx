@@ -313,20 +313,23 @@ export default function SplitCard({
           )}
           <Help about={splitName.blocks} text={t('cp.split.blocksHelp')}>
             <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-blocks">
-              {plan?.strips?.length > 1
-                ? t('cp.split.blocksHint', {
-                    // as faixas como saíram, e não o comprimento pedido (#141)
-                    len: rangeText(
-                      Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
-                      Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
-                    ),
-                    strips: plan.strips.length,
-                    min: usefulMin,
-                  })
-                : t('cp.split.blocksOne', {
-                    len: Math.round(blockLengthM ?? 0),
-                    min: usefulMin,
-                  })}
+              {!(plan?.lines?.length > 0)
+                ? // sem área, ou sem plano dela, não há nada que caiba numa faixa
+                  t('cp.split.blocksIdle', { min: usefulMin })
+                : plan?.strips?.length > 1
+                  ? t('cp.split.blocksHint', {
+                      // as faixas como saíram, e não o comprimento pedido (#141)
+                      len: rangeText(
+                        Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
+                        Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
+                      ),
+                      strips: plan.strips.length,
+                      min: usefulMin,
+                    })
+                  : t('cp.split.blocksOne', {
+                      len: Math.round(blockLengthM ?? 0),
+                      min: usefulMin,
+                    })}
             </p>
           </Help>
         </>

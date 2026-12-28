@@ -1400,7 +1400,11 @@ das células (`useAreaGeometry`, até 100 passos). Cada passo é o estado
 inteiro de antes da edição — área, células desactivadas com a disposição a
 que se referem, bases e atribuições —, e um Ctrl+Z desfaz a última edição
 de qualquer tipo, pela ordem. O raio escrito tecla a tecla num campo é um
-só passo (até o campo perder o foco).
+só passo (até o campo perder o foco). O mapa diz o que cada Ctrl+Z desfez e cada Ctrl+Y refez
+(`editText`, em `src/mission/undoText.js`): compara o que o passo guardou com o que lá estava, ou,
+num parâmetro, num modelo ou numa divisão, usa o nome que o passo leva. A mudança de um parâmetro
+que não perde voos feitos não é um passo, e sem isto o Ctrl+Z a seguir tirava outra coisa em
+silêncio.
 
 Ctrl+Y ou Ctrl+Shift+Z (#280): cada passo desfeito fica guardado com o estado que havia, zonas de
 fora da área incluídas, e refazê-lo repõe esse estado e devolve o passo ao histórico. Uma edição nova esvazia essa pilha, e abrir outro
@@ -1813,7 +1817,10 @@ media-se só pela caixa dos tiles, e um tile falhado dentro dela — até 20 %
 são tolerados — era um buraco de ~7,5 km de lado que passava sem aviso;
 um tile falhado é agora pedido outra vez antes de o relevo ficar pronto).
 Aviso no painel do relevo (não no preflight; não bloqueia) se a altura
-relativa mínima for inferior a 20 m (`MIN_SAFE_REL_M`).
+relativa mínima for inferior a 20 m (`MIN_SAFE_REL_M`), ou, com o magnetómetro a menos
+de 20 m, à altura pedida menos a tolerância (`minSafeRelM`). Um só aviso, com os voos a
+que se refere, cada um da cota de onde descola; a rota inteira, na cota comum, não conta
+(saía um aviso igual por voo, sem dizer de qual).
 
 Limites: a garantia da tolerância vale nos pontos amostrados, a meia
 resolução do relevo; um acidente mais estreito do que o píxel é invisível
@@ -3236,7 +3243,9 @@ volta, ou por bloco com `timeS + transitS`); foto por waypoint sem paragem
 («Só nos cantos»), por validar em voo (área e corredor); base a mais de
 2 km da área; base fora do relevo carregado (assumida a cota mínima da
 área); sem base numa área com mais de 10 m de desnível (cota assumida e
-desnível na mensagem); folga mínima ao solo abaixo de 15 m; folga do
+desnível na mensagem); folga mínima ao solo abaixo de 15 m, ou, com o magnetómetro a
+seguir o terreno, que voa a 10–15 m por norma, abaixo da altura pedida menos a tolerância
+e 1 m (`magClearanceFloorM`: só o que passa mais baixo do que se pediu); folga do
 trânsito base ↔ rota abaixo de 15 m (`transit-low`); zona de descolagem
 com pontos sem relevo (`base-zone-partial`: a cota mínima só conta a parte
 com dados). Bloqueios
@@ -3316,6 +3325,14 @@ de cada voo nem a sobreposição. Verificações novas:
 - `block-vlos-detour`: as linhas estão ao alcance visual da base, e é o contorno de uma
   zona a não sobrevoar que o passa. Aviso, em vez de `block-vlos`, que mandava aproximar
   a base sem dizer a causa.
+- `nofly-crossed-cal`: é a figura de calibração que entra na zona. Bloqueio à parte de
+  `nofly-crossed`, porque o remédio é outro: a figura não se desvia, e só sai dali mudando o
+  ponto ou o lado dos quadrados. Conta-se pelos troços e curvas que ficam em cima das linhas
+  dela (`noFlyInput`); os do levantamento continuam em `nofly-crossed`.
+- Sem relevo que cubra a rota (`terrain-missing`, `terrain-loading`…), na Área, não se dizem os
+  cruzamentos da rota, os trânsitos sem caminho nem as distâncias curtas: as ligações só
+  contornam uma zona com o seguimento de terreno, e o que falta é o relevo. Ficam a base dentro
+  de uma zona e a figura de calibração, que o relevo não muda.
 - `nofly-curve`: só a curva coordenada entra na zona, com os waypoints fora
   dela (`curvedRoute`: o arco de círculo tangente aos dois troços, à distância do
   amortecimento). Bloqueio. `nofly-curve-near`: os troços a direito respeitam a distância
@@ -3653,7 +3670,9 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
 - *Faixas sem nada em comum (#155).* Numa área estreita com as linhas em
   diagonal, cada linha cabe inteira numa faixa e o limite não corta nenhuma.
   Nenhum controlo é comum às duas, e as faixas ficam por ligar no
-  nivelamento: o preflight avisa (`mag-flights-unlinked`). Antes, a faixa de
+  nivelamento: o preflight avisa (`mag-flights-unlinked`; em «Bateria» e na
+  quadrícula, onde nenhum voo repete linhas de outro, o aviso é
+  `mag-flights-unlinked-cells` e não manda ligar a sobreposição). Antes, a faixa de
   depois repetia uma linha da outra, que podia estar a centenas de metros
   (até 812 m para fora do bloco, numa área em U): cada voo fica no seu
   bloco, mesmo à custa da ligação.
@@ -4278,6 +4297,7 @@ Avisos do preflight, sobreposições, sol e operação.
 | `WAYPOINT_SOFT_LIMIT` | 2000 | waypoints | acima disto o Pilot 2 importa devagar (aviso) |
 | `BASE_FAR_M` | 2000 | m | base longe da área (aviso) |
 | `CLEARANCE_WARN_M` | 15 | m | folga ao solo (aviso; abaixo de zero bloqueia) |
+| `LOW_FLIGHT_SLACK_M` | 1 | m | magnetómetro a seguir o terreno: desconto à altura pedida menos a tolerância, no aviso de folga |
 | `NO_BASE_RELIEF_WARN_M` | 10 | m | desnível da área sem base (aviso) |
 | `SAME_CLEARANCE_M` | 0,5 | m | regresso a meio do voo que não é pior do que o do fim |
 | `OPEN_CATEGORY_MAX_AGL_M` | 120 | m | altura acima do solo na categoria aberta (nota) |

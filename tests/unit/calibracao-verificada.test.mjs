@@ -332,7 +332,11 @@ describe('o alcance visual mede-se na rota que se exporta (#264)', () => {
     // a ida e a volta contornam a zona dentro da rota (#279): fora dela voa-se menos
     const { transitM, transitS } = flown[0].transit
     expect(transitM).toBeLessThan(a.transitM)
-    const sight = { worstVlosM: b.worstVlosM, withinVlos: b.worstVlosM <= 250 }
+    const sight = {
+      worstVlosM: b.worstVlosM,
+      withinVlos: b.worstVlosM <= 250,
+      detourOnly: b.detourOnly,
+    }
     expect(b).toEqual({ ...a, ...sight, transitM, transitS })
     // sem nada a corrigir, a mesma disposição
     expect(withFlownSight(layout, m.blocks, 250)).toBe(layout)

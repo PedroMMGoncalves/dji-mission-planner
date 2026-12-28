@@ -757,6 +757,7 @@ export default function CircularPanel({
             })}
             onClick={onExportSingle}
             disabled={exportBlocked}
+            title={exportBlocked ? t('bases.export.blocked') : undefined}
           />
         )}
         <Help about={t('cards.summary')} text={t('ci.exportHelp')}>

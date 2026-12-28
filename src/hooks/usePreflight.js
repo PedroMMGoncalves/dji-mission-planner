@@ -439,6 +439,7 @@ export function usePreflight({
         terrainResult,
         toleranceM: terrainFollow.tolerance,
         ring: geom.ring,
+        splitMode: geom.gridCells ? 'tiles' : split.mode,
       }),
     [
       sensor.type,
@@ -448,6 +449,8 @@ export function usePreflight({
       blocks,
       speed,
       geom.ring,
+      geom.gridCells,
+      split.mode,
       terrainResult,
       terrainFollow.tolerance,
     ],

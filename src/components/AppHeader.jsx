@@ -88,12 +88,14 @@ function moreExports({
       onSelect: area.handleExportKML,
       testId: 'header-export-area-polygon',
     })
+  const why = exportBlocked ? t('bases.export.blocked') : undefined
   if (missionMode === 'orbit') {
     const { orbitPlan, orbitConfig, handleExportOrbitPerLevel } = orbit
     const stats = orbitPlan && !orbitPlan.error ? orbitPlan.stats : null
     items.push({
       key: 'per-level',
       label: t('op.exportPerLevel'),
+      title: why,
       icon,
       disabled: !stats || stats.levelCount < 2 || orbitConfig.capture === 'video' || exportBlocked,
       onSelect: gated(() => handleExportOrbitPerLevel(routeView.orbitTakeoff)),
@@ -112,6 +114,7 @@ function moreExports({
           min: Math.round(stats.flightTimeS / 60),
           usable: Math.round(circularUsableMin),
         }),
+        title: why,
         icon,
         disabled: exportBlocked,
         onSelect: gated(handleExportCircularSingle),
@@ -123,7 +126,6 @@ function moreExports({
   if (files.length < 2) return items
   const { bases } = exportChoices(files, baseRows)
   // os KMZ seguem o preflight, os KML não (como no cartão 7)
-  const why = exportBlocked ? t('bases.export.blocked') : undefined
   const blocked = !area.canExportKMZ || exportBlocked
   const zip = (kind) => `${flightsArchiveName(area.exportBaseName, { kind })}.zip`
   const flights = (kind) => () => gated(() => area.handleExportFlights({ kind }))()

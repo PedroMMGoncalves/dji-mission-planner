@@ -337,6 +337,14 @@ export default {
     pt: 'A rota entra no relevo: {m} m abaixo do solo no pior ponto. Suba o «Primeiro nível» da órbita: os outros sobem com ele.',
     en: 'The route goes into the terrain: {m} m below ground at the worst point. Raise the “First level” of the orbit: the others rise with it.',
   },
+  'preflight.clearance-low-follow': {
+    pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m, já com «Seguir terreno». Suba a altura de voo.',
+    en: 'Minimum ground clearance of {m} m, below 15 m, already with “Follow terrain”. Raise the flight height.',
+  },
+  'preflight.clearance-low-mag': {
+    pt: 'Folga mínima ao solo de {m} m: mais baixo do que os {h} m pedidos com {tol} m de tolerância. Veja onde no perfil de elevação; se o relevo o pedir, suba a altura de voo.',
+    en: 'Minimum ground clearance of {m} m: lower than the requested {h} m with {tol} m of tolerance. See where in the elevation profile; if the terrain calls for it, raise the flight height.',
+  },
   'preflight.clearance-low-face': {
     pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face».',
     en: 'Minimum ground clearance of {m} m, below 15 m. With several passes, the lowest one rises with a larger “Standoff”; with a single pass, with a larger “Face height”.',
@@ -549,6 +557,10 @@ export default {
     pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Ligue a sobreposição de uma linha entre voos. Se já estiver ligada, há faixas sem nenhuma linha de controlo em comum (cada voo só repete linhas da sua faixa): acrescente linhas de controlo ou mude a direcção das linhas.',
     en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. Turn on a one-line overlap between flights. If it is already on, some strips share no control line (each flight only repeats lines of its own strip): add control lines or change the line direction.',
   },
+  'preflight.mag-flights-unlinked-cells': {
+    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Nesta divisão nenhum voo repete linhas de outro: divida por «Blocos» ou por «Linhas», ou acrescente linhas de controlo.',
+    en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. In this split no flight repeats lines of another: split by “Blocks” or by “Lines”, or add control lines.',
+  },
   'preflight.mag-coarse-terrain': {
     pt: 'Voo a {h} m com o relevo global, de cerca de 30 m de resolução: abaixo de {min} m, o erro do modelo e o que ele não tem (árvores, postes, linhas eléctricas) são da ordem da altura de voo. Importe um MDS local, que tem o que está acima do chão.',
     en: 'Flying at {h} m on the global elevation model, about 30 m in resolution: below {min} m, the model error and what it leaves out (trees, poles, power lines) are of the order of the flight height. Import a local DSM, which has what stands above the ground.',
@@ -679,12 +691,12 @@ export default {
     en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. Links only go around the zone with terrain follow: load the terrain and turn it on.',
   },
   'preflight.nofly-crossed-cal': {
-    pt: 'A figura de calibração cruza uma zona a não sobrevoar, em {lat}, {lon}. Mude o ponto de calibração, ou reduza o lado dos quadrados.',
-    en: 'The calibration figure crosses a no-overflight zone, at {lat}, {lon}. Move the calibration point, or reduce the side of the squares.',
+    pt: 'A figura de calibração cruza uma zona a não sobrevoar, em {lat}, {lon}. Mude o ponto de calibração para longe da zona, ou reduza o lado dos quadrados.',
+    en: 'The calibration figure crosses a no-overflight zone, at {lat}, {lon}. Move the calibration point away from the zone, or reduce the side of the squares.',
   },
   'preflight.nofly-near-cal': {
-    pt: 'A figura de calibração passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (em {lat}, {lon}). Mude o ponto de calibração, ou reduza o lado dos quadrados.',
-    en: 'The calibration figure passes {m} m from a no-overflight zone, less than the requested {margin} m (at {lat}, {lon}). Move the calibration point, or reduce the side of the squares.',
+    pt: 'A figura de calibração passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (em {lat}, {lon}). Mude o ponto de calibração para longe da zona, ou reduza o lado dos quadrados.',
+    en: 'The calibration figure passes {m} m from a no-overflight zone, less than the requested {margin} m (at {lat}, {lon}). Move the calibration point away from the zone, or reduce the side of the squares.',
   },
   'preflight.nofly-crossed-mode': {
     pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. Neste modo a rota não contorna as zonas: mude-a, ou use o separador «Área».',
