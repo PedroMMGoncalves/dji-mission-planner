@@ -73,14 +73,16 @@ export function textOf(component, props, lang = 'pt') {
   const html = renderToStaticMarkup(
     createElement(LangContext.Provider, { value: lang }, createElement(component, props)),
   )
-  return html
-    .replace(/<style>.*?<\/style>/gs, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;|\u00a0/g, ' ')
-    .replace(/&#x27;/g, "'")
-    // por fim, para um «&amp;#x27;» não se descodificar duas vezes
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
+  return (
+    html
+      .replace(/<style>.*?<\/style>/gs, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;|\u00a0/g, ' ')
+      .replace(/&#x27;/g, "'")
+      // por fim, para um «&amp;#x27;» não se descodificar duas vezes
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+  )
 }
 
 /** O texto do relatório. */
