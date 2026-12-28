@@ -77,8 +77,9 @@ export function textOf(component, props, lang = 'pt') {
     .replace(/<style>.*?<\/style>/gs, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|\u00a0/g, ' ')
-    .replace(/&amp;/g, '&')
     .replace(/&#x27;/g, "'")
+    // por fim, para um «&amp;#x27;» não se descodificar duas vezes
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
 }
 
