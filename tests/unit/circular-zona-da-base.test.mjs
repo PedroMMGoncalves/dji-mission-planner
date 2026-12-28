@@ -4,42 +4,12 @@
  * relevo que reduz a zona.
  */
 import { afterEach, expect, test, vi } from 'vitest'
-import { useModeRoutes } from '../../src/app/useModeRoutes.js'
-import { useCorridorMission } from '../../src/hooks/useCorridorMission.js'
-import { useFaceMission } from '../../src/hooks/useFaceMission.js'
-import { useOrbitMission } from '../../src/hooks/useOrbitMission.js'
 import { DEFAULT_CIRCULAR_CONFIG } from '../../src/utils/circular.js'
 import { em, rect } from '../lib/limiares.mjs'
+import { rotasDoModo } from '../lib/rotas.mjs'
 import { abrirSessao } from '../lib/sessao.mjs'
 
 vi.setConfig({ testTimeout: 60000 })
-const noop = () => {}
-const lineEdits = { record: noop, undo: noop, redo: noop }
-
-function useRotas({ hw, areaParams, geom, basesState, terrainState, safety, guard }) {
-  const comum = {
-    ...{ hw, areaParams, safety, lineEdits, missionMode: 'circular', missionName: 'ensaio' },
-    ...{ setMode: noop, setDraftVertices: noop, draftVertices: [], runExport: async () => true },
-    ...{ altitude: 60, frontOverlap: 80, sideOverlap: 70, bases: basesState.bases },
-  }
-  const corridor = useCorridorMission(comum)
-  const orbit = useOrbitMission(comum)
-  const face = useFaceMission(comum)
-  return useModeRoutes({
-    ...{ missionName: 'ensaio', safety, hw, obstacleM: 0, missionMode: 'circular', basesState },
-    ...{
-      runExport: async () => true,
-      areaParams,
-      corridor,
-      orbit,
-      face,
-      geom,
-      terrainState,
-      guard,
-    },
-  })
-}
-
 let s
 afterEach(() => s.fechar())
 
@@ -55,7 +25,7 @@ test.each([
   ['sem relevo', null],
   ['com a zona reduzida pelo relevo', comCorta],
 ])('%s: cada voo do circular cabe, com a conta das métricas', async (_, terrain) => {
-  s = await abrirSessao({ terrain, useExtra: useRotas })
+  s = await abrirSessao({ terrain, useExtra: rotasDoModo('circular') })
   await s.abrir({
     app: 'dji-mission-planner',
     version: 2,

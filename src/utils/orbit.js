@@ -1,5 +1,5 @@
 import * as turf from '@turf/turf'
-import { computeFootprint, computeGSD } from './geo.js'
+import { computeFootprint, computeGSD, routeStats } from './geo.js'
 import { SHOT_TIME_S } from '../mission/gimbal.js'
 import {
   ORBIT_LIMITS,
@@ -96,6 +96,27 @@ export function orbitLevelsToBlocks(plan) {
     // a do nível, e não a do primeiro: cada ficheiro começa por rodar o gimbal
     gimbalPitch: lvl.gimbalPitch,
   }))
+}
+
+/**
+ * O tempo de cada nível (s) voado do seu próprio ficheiro, com a conta de
+ * `flightTimeS`: a deslocação e, com várias inclinações, a paragem, a espera e as fotos.
+ * @param {any} plan generateOrbitPlan
+ * @param {number} speed
+ * @returns {Array<{level: number, timeS: number}>}
+ */
+export function orbitLevelTimes(plan, speed) {
+  return plan.perLevel.map(({ level, start, count }) => {
+    const stopsS = plan.perWaypoint
+      .slice(start, start + count)
+      .reduce(
+        (sum, w) =>
+          sum + (w.shots ? STOP_TIME_S + (w.hoverS ?? 0) + SHOT_TIME_S * w.shots.length : 0),
+        0,
+      )
+    const route = routeStats(plan.waypoints.slice(start, start + count), { speed })
+    return { level, timeS: (route.flightTimeS ?? 0) + stopsS }
+  })
 }
 
 /**

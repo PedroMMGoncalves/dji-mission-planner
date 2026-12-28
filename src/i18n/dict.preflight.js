@@ -189,12 +189,16 @@ export default {
     en: 'A flight of {min} min exceeds the usable time ({usable} min, landing reserve included): a single circle, with the transit, does not fit one battery. Reduce the radius, raise the speed or move the base closer.',
   },
   'preflight.battery-face': {
-    pt: 'A face demora {min} min e cabem {usable} min numa bateria (já com a reserva de aterragem). A face não se divide em voos: trace-a em troços mais curtos, uma missão cada, ou aumente o afastamento ou a velocidade.',
-    en: 'The face takes {min} min and one battery gives {usable} min (landing reserve included). The face is not split into flights: draw it in shorter stretches, one mission each, or raise the stand-off or the speed.',
+    pt: 'A face demora {min} min (com a ida e a volta, se descola de uma base) e cabem {usable} min numa bateria (já com a reserva de aterragem). A face não se divide em voos: trace-a em troços mais curtos, uma missão cada, ou aumente o afastamento ou a velocidade.',
+    en: 'The face takes {min} min (out and back included, if it takes off from a base) and one battery gives {usable} min (landing reserve included). The face is not split into flights: draw it in shorter stretches, one mission each, or raise the stand-off or the speed.',
   },
   'preflight.battery-orbit': {
-    pt: 'A órbita demora {min} min e cabem {usable} min numa bateria (já com a reserva de aterragem). Com fotografias e dois níveis ou mais, «Exportar um KMZ por nível (ZIP)» faz um voo por nível; senão, reduza os níveis ou aumente a velocidade.',
-    en: 'The orbit takes {min} min and one battery gives {usable} min (landing reserve included). With photos and two levels or more, “Export one KMZ per level (ZIP)” makes one flight per level; otherwise reduce the levels or raise the speed.',
+    pt: 'A órbita demora {min} min (com a ida e a volta, se descola de uma base) e cabem {usable} min numa bateria (já com a reserva de aterragem). Com fotografias e dois níveis ou mais, «Exportar um KMZ por nível (ZIP)» faz um voo por nível; senão, reduza os níveis ou aumente a velocidade.',
+    en: 'The orbit takes {min} min (out and back included, if it takes off from a base) and one battery gives {usable} min (landing reserve included). With photos and two levels or more, “Export one KMZ per level (ZIP)” makes one flight per level; otherwise reduce the levels or raise the speed.',
+  },
+  'preflight.battery-orbit-level': {
+    pt: 'A órbita demora {min} min com a ida e a volta à base, e cabem {usable} min numa bateria (já com a reserva de aterragem). Um KMZ por nível também não chega: o nível {level} leva {levelMin} min. Aproxime a base, reduza o raio ou aumente a velocidade.',
+    en: 'The orbit takes {min} min, out and back to the base included, and one battery gives {usable} min (landing reserve included). One KMZ per level is not enough either: level {level} takes {levelMin} min. Move the base closer, reduce the radius or raise the speed.',
   },
   'preflight.battery-block': {
     pt: 'Voo {flight}: {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado das células (no mosaico, o lado; por bateria, o «Lado máx. (VLOS)»), divida mais ou aumente a velocidade.',

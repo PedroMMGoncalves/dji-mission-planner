@@ -14,6 +14,7 @@ import { batteriesFor, opsSummary } from '../mission/opsSummary.js'
 import { blockWorstTransitM, blockWorstVlosM } from '../mission/takeoffZones.js'
 import { timeModelFor } from '../mission/magnetometer.js'
 import { aggregatePlans, distanceToArea, selfTransitM } from '../utils/geo.js'
+import { orbitLevelTimes, orbitLevelsToBlocks } from '../utils/orbit.js'
 
 export function useMissionOps({
   hw,
@@ -28,6 +29,9 @@ export function useMissionOps({
   circular,
   corridorBase,
   circularBase,
+  // a base de descolagem escolhida na face e na órbita; null: descola-se no chão do alvo
+  faceBase = null,
+  orbitBase = null,
   missionMode,
   // de que base sai cada voo (src/mission/takeoffBases.js)
   takeoffs = [],
@@ -43,8 +47,9 @@ export function useMissionOps({
   )
   const measured = sensorCaps(hw.sensor?.type).lineSurvey
   const { corridorSpeed } = corridor
-  const { orbitPlan } = orbit
+  const { orbitPlan, orbitSpeed } = orbit
   const { facePlan } = face
+  const faceSpeed = face.faceConfig.speedMS
   const { ring, split } = geom
   const { corridorRoute: corridorPlan } = corridorOnTerrain
   const { planOk, blocks, zones, baseLayout, refBase, terrainResult } = area
@@ -158,6 +163,29 @@ export function useMissionOps({
     [circularBase, ring],
   )
 
+  // Face e órbita com a base de descolagem escolhida: a ida e a volta, como nos outros
+  // modos. Sem ela não se sabe de onde se vem, e conta só a rota
+  const faceRouteOps = useMemo(
+    () => routeOpsFor(faceBase, facePlan && !facePlan.error ? facePlan.waypoints : null, faceSpeed),
+    [routeOpsFor, faceBase, facePlan, faceSpeed],
+  )
+  const orbitRouteOps = useMemo(() => {
+    const plan = orbitPlan && !orbitPlan.error ? orbitPlan : null
+    const ops = routeOpsFor(orbitBase, plan?.waypoints, orbitSpeed)
+    if (!ops) return null
+    // um KMZ por nível: cada ficheiro é um voo, com a sua ida e a sua volta
+    if (plan.stats.capture === 'video' || plan.perLevel.length < 2)
+      return { ...ops, worstLevel: null }
+    const times = orbitLevelTimes(plan, orbitSpeed)
+    const worstLevel = orbitLevelsToBlocks(plan)
+      .map((b, i) => ({
+        level: b.id,
+        timeS: times[i].timeS + routeOpsFor(orbitBase, b.waypoints, orbitSpeed).transitS,
+      }))
+      .reduce((m, l) => (l.timeS > m.timeS ? l : m))
+    return { ...ops, worstLevel }
+  }, [routeOpsFor, orbitBase, orbitPlan, orbitSpeed])
+
   // voos contra os conjuntos de baterias que a equipa tem — o aviso só
   // aparece com a contagem conhecida
   const setsCheck = blocks?.length
@@ -264,14 +292,19 @@ export function useMissionOps({
         sets: flightsOf(batteriesFor(flights, batteryMin)),
       })
     }
-    const transitS = missionMode === 'corridor' ? (corridorRouteOps?.transitS ?? 0) : 0
-    return opsSummary({
+    const own = { corridor: corridorRouteOps, face: faceRouteOps, orbit: orbitRouteOps }
+    const transitS = own[missionMode]?.transitS ?? 0
+    const summary = opsSummary({
       singleTimeS: modeStats?.flightTimeS ?? null,
       singleTransitS: transitS,
       usefulMin: batteryMin,
       ...from,
       sets: flightsOf(singleFlights(modeStats?.flightTimeS, transitS)),
     })
+    // o nível mais longo, para a exportação de um KMZ por nível
+    return summary && missionMode === 'orbit'
+      ? { ...summary, perLevel: orbitRouteOps?.worstLevel ?? null }
+      : summary
   }, [
     missionMode,
     blocks,
@@ -280,6 +313,8 @@ export function useMissionOps({
     corridorRouteOps,
     corridorFlightOps,
     circularRouteOps,
+    faceRouteOps,
+    orbitRouteOps,
     fixedS,
     groundS,
     batteryMin,
@@ -318,8 +353,12 @@ export function useMissionOps({
                   : null,
               }
             : null,
-          facePlan && !facePlan.error ? facePlan.stats : null,
-          orbitPlan && !orbitPlan.error ? orbitPlan.stats : null,
+          facePlan && !facePlan.error
+            ? { ...facePlan.stats, transitS: faceRouteOps?.transitS ?? 0 }
+            : null,
+          orbitPlan && !orbitPlan.error
+            ? { ...orbitPlan.stats, transitS: orbitRouteOps?.transitS ?? 0 }
+            : null,
           // O corredor entrou depois e ficou de fora desta lista: um projecto
           // com corredor mostrava menos planos, menos tempo e menos baterias
           // do que tem, e e daqui que sai o pack que vai para o campo.
@@ -352,6 +391,8 @@ export function useMissionOps({
       baseLayout,
       facePlan,
       orbitPlan,
+      faceRouteOps,
+      orbitRouteOps,
       corridorPlan,
       corridorRouteOps,
       corridorFlightOps,
@@ -375,6 +416,8 @@ export function useMissionOps({
     corridorFlightOps,
     circularRouteOps,
     circularBaseDistance,
+    faceRouteOps,
+    orbitRouteOps,
     setsCheck,
     days,
     circularSetsCheck,

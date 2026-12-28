@@ -94,6 +94,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   104 % da bateria. Conta agora o mesmo que o relatório e o preflight. **Só mudam as rotas das
   divisões em que algum voo passava**, que podem ter mais um voo: exporte-as de novo. Um círculo que
   sozinho não cabe continua a ter o aviso.
+- **Face e Órbita com base de descolagem: a bateria conta a ida e a volta.** O aviso do preflight, as
+  métricas e o resumo do projecto contavam só a rota, menos do que o relatório e a ficha de campo. Na
+  órbita, o painel diz o tempo do nível mais longo, e o aviso diz quando nem um KMZ por nível cabe
+  na bateria. Sem base escolhida nada muda, e os ficheiros são os mesmos.
 - **A 200 % de zoom, e num telemóvel, a página não transborda**: exportar e desenhar ficam à vista.
 - O mapa do relatório tem escala e norte; o cabeçalho da tabela dos voos não fica sozinho no fundo
   da folha; a régua da zona de descolagem não sai cortada; a página diz a língua escolhida.

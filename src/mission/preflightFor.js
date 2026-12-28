@@ -102,6 +102,9 @@ export function preflightFor(missionMode, s) {
     orbitSpeedLowered = null,
     faceTakeoff = null,
     orbitTakeoff = null,
+    // com a base de descolagem escolhida: a ida e a volta, e na órbita o nível mais longo
+    faceRouteOps = null,
+    orbitRouteOps = null,
   } = s
   if (missionMode === 'area') {
     return preflightArea({
@@ -261,6 +264,7 @@ export function preflightFor(missionMode, s) {
       faceUnseenM: facePlan?.stats?.uncoveredCornerM ?? 0,
       faceDsmLoaded: facePlan && !facePlan.error ? dsmLoaded : null,
       takeoffRef: faceTakeoff,
+      baseTransitS: faceRouteOps?.transitS ?? null,
     })
   return preflightPlan({
     ...other,
@@ -269,5 +273,7 @@ export function preflightFor(missionMode, s) {
     triggerWarn: orbitTriggerWarn,
     speedLowered: orbitSpeedLowered,
     takeoffRef: orbitTakeoff,
+    baseTransitS: orbitRouteOps?.transitS ?? null,
+    worstLevel: orbitRouteOps?.worstLevel ?? null,
   })
 }

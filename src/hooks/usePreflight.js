@@ -124,6 +124,8 @@ export function usePreflight({
     corridorRouteOps,
     circularRouteOps,
     circularBaseDistance,
+    faceRouteOps,
+    orbitRouteOps,
   } = ops
   const { viewshedByBlock } = viewshedState
   const { faceTakeoff, orbitTakeoff, view3d } = routeView
@@ -669,6 +671,8 @@ export function usePreflight({
         orbitSpeedLowered,
         faceTakeoff,
         orbitTakeoff,
+        faceRouteOps,
+        orbitRouteOps,
       }),
     [
       missionMode,
@@ -755,6 +759,8 @@ export function usePreflight({
       geom.autoSlack,
       corridorRouteOps,
       circularRouteOps,
+      faceRouteOps,
+      orbitRouteOps,
     ],
   )
   const exportBlocked = hasBlockers(preflight)

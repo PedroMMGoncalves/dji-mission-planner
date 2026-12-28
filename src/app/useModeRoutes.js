@@ -112,6 +112,8 @@ export function useModeRoutes({
   const { orbitPlan } = orbit
   const faceBaseId = face.faceConfig.takeoffBaseId
   const orbitBaseId = orbit.orbitConfig.takeoffBaseId
+  const faceBase = useMemo(() => chosenBase(bases, faceBaseId), [bases, faceBaseId])
+  const orbitBase = useMemo(() => chosenBase(bases, orbitBaseId), [bases, orbitBaseId])
   const takeoffs = useMemo(
     () =>
       takeoffFlights(missionMode, {
@@ -128,7 +130,7 @@ export function useModeRoutes({
         corridorBase,
         circularBase,
         circularBlocks,
-        takeoffBase: chosenBase(bases, missionMode === 'face' ? faceBaseId : orbitBaseId),
+        takeoffBase: missionMode === 'face' ? faceBase : orbitBase,
       }),
     [
       missionMode,
@@ -143,9 +145,8 @@ export function useModeRoutes({
       corridorBase,
       circularBase,
       circularBlocks,
-      bases,
-      faceBaseId,
-      orbitBaseId,
+      faceBase,
+      orbitBase,
     ],
   )
 
@@ -164,6 +165,8 @@ export function useModeRoutes({
     circular,
     corridorBase,
     circularBase,
+    faceBase,
+    orbitBase,
     missionMode,
     takeoffs,
   })
