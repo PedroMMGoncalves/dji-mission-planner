@@ -46,3 +46,19 @@ export function missionExportLabel(t, flights = null) {
   if (!(flights > 0)) return t('app.exportMission')
   return tCount(t, 'app.exportMissionN', flights, { n: flights })
 }
+
+/** Quantos voos se dizem pelo nome antes de «e mais N». */
+const NAMED_FLIGHTS = 6
+
+/**
+ * «voos A-1, A-2, B-3 e mais 5»: os rótulos dos voos numa frase.
+ * @param {(key: string, vars?: Record<string, any>) => string} t
+ * @param {Array<string|number>} labels
+ */
+export function flightNames(t, labels) {
+  const more = labels.length > NAMED_FLIGHTS ? labels.length - NAMED_FLIGHTS + 1 : 0
+  const list = labels.slice(0, more ? NAMED_FLIGHTS - 1 : NAMED_FLIGHTS).join(', ')
+  return more
+    ? t('flights.namedMore', { list, n: more })
+    : tCount(t, 'flights.named', labels.length, { list })
+}

@@ -10,6 +10,7 @@ import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
 import { calibrationReachM } from './calibrationFlight.js'
 import { zoneNames } from './outsideZones.js'
+import { magClearanceFloorM } from './magHeights.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
 import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
@@ -193,6 +194,31 @@ function heightsItem(c) {
   return item('info', groundCodes(c).heights)
 }
 
+/**
+ * A folga ao solo abaixo do limite, com o que resolve: subir ou seguir o terreno; se já o
+ * segue, só subir; e no magnetómetro, que voa baixo de propósito, só o que passa abaixo
+ * da altura pedida (magClearanceFloorM).
+ */
+function lowClearance(c, minM) {
+  const code = groundCodes(c).low
+  const follows = code === 'clearance-low' && c.terrainFollow?.enabled
+  const mag = follows && c.magnetometer && !c.magnetometer.unsupportedMode ? c.magnetometer : null
+  const toleranceM = mag?.toleranceM ?? mag?.toleranceAskedM ?? 0
+  const floorM = mag
+    ? magClearanceFloorM({ altitudeM: mag.altitudeM, toleranceM })
+    : CLEARANCE_WARN_M
+  if (minM >= floorM) return []
+  if (mag)
+    return [
+      item('warn', 'clearance-low-mag', {
+        m: round1(minM),
+        h: round1(mag.altitudeM),
+        tol: round1(toleranceM),
+      }),
+    ]
+  return [item('warn', follows ? 'clearance-low-follow' : code, { m: round1(minM) })]
+}
+
 function groundItems(c, usable) {
   const out = []
   if (c.basePoint) {
@@ -209,8 +235,7 @@ function groundItems(c, usable) {
   const minM = c.clearance?.minM
   if (Number.isFinite(minM)) {
     if (minM < 0) out.push(item('block', groundCodes(c).collision, { m: round1(-minM) }))
-    else if (minM < CLEARANCE_WARN_M)
-      out.push(item('warn', groundCodes(c).low, { m: round1(minM) }))
+    else out.push(...lowClearance(c, minM))
   }
   // buracos do relevo debaixo da rota (tile em falta, zona sem dados do
   // MDT) dentro da caixa que se dava como coberta: bloqueio (M2-T1)
@@ -962,7 +987,11 @@ export function preflightArea(c) {
   out.push(...customEnumItems(c))
   out.push(...pairItems(c))
   out.push(...pointCloudItems(c))
-  out.push(...noFlyItems(c, tf))
+  // sem relevo as ligações e os trânsitos ainda não contornam nada: que cruzem uma zona
+  // não é um problema do plano, e o bloqueio do relevo já diz o que falta
+  const relief =
+    noTerrain.length === 0 && (!tf || Boolean(c.terrainCovers && !c.terrainResult?.error))
+  out.push(...noFlyItems(c, tf, relief))
   out.push(...magnetometerItems(c, tf))
   out.push(...lidarRangeItems(c))
   out.push(heightsItem(c))
@@ -1143,12 +1172,15 @@ function pairItems(c) {
  * trânsito de e para a base, na área, em noFlyTransitItems; nos outros modos
  * ninguém o contorna, e fica como aviso.
  */
-function noFlyItems(c, tf) {
+function noFlyItems(c, tf, relief = true) {
   const z = c.noFly
   if (!z || !(z.zones > 0)) return []
   const out = []
   const where = (p) => (p ? { lat: p[1].toFixed(5), lon: p[0].toFixed(5) } : { lat: '', lon: '' })
-  if (z.crossings > 0)
+  const waiting = !z.checkOnly && !relief
+  if (waiting) {
+    // (só com o relevo se sabe por onde a rota vai)
+  } else if (z.crossings > 0)
     out.push(
       item(
         'block',
@@ -1175,7 +1207,7 @@ function noFlyItems(c, tf) {
   // a menos da distância pedida, sem a cruzar (#139). Só por causa de uma curva, é porque
   // nenhum contorno a evita: bloqueia
   const cut = Boolean(z.near?.curve) && !z.checkOnly && !(z.crossings > 0)
-  if (z.near && !(cut && z.curves > 0))
+  if (z.near && !waiting && !(cut && z.curves > 0))
     out.push(
       item(cut ? 'block' : 'warn', nearCode(z, cut), {
         m: round1(z.near.distM),
@@ -1200,7 +1232,7 @@ function noFlyItems(c, tf) {
     out.push(item('info', 'nofly-zones-checked', { n: z.zones, margin: round1(z.marginM) }))
     return out
   }
-  out.push(...noFlyTransitItems(c, tf))
+  out.push(...noFlyTransitItems(c, tf, relief))
   if (z.lostHa > NO_FLY_LOST_HA)
     out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(
@@ -1236,7 +1268,7 @@ const distanceHeld = (z) =>
  *    descola), e sem base marcada, quando não se sabe por onde vai;
  *  - nota com o que nenhuma rota garante: o regresso a meio do voo é a direito.
  */
-function noFlyTransitItems(c, tf) {
+function noFlyTransitItems(c, tf, relief) {
   const all = c.noFly.transits ?? []
   const out = []
   const margin = round1(c.noFly.marginM)
@@ -1268,11 +1300,12 @@ function noFlyTransitItems(c, tf) {
   const stuck = all.filter(
     (t) => t.problem === 'path' || (['base', 'closed'].includes(t.problem) && !t.baseLabel),
   )
-  if (stuck.length)
+  if (stuck.length && relief)
     out.push(item('block', 'nofly-transit-path', { margin, flights: flights(stuck) }))
   // com o seguimento ligado e sem relevo, o que falta já bloqueia
   const flat = tf ? [] : all.filter((t) => t.problem === 'flat')
-  if (flat.length) out.push(item('block', 'nofly-transit-flat', { flights: flights(flat) }))
+  if (flat.length && relief)
+    out.push(item('block', 'nofly-transit-flat', { flights: flights(flat) }))
   const close = all.filter((t) => !t.problem && takeoffNear(t))
   for (const [base, list] of byBase(close))
     out.push(item('warn', 'nofly-transit-zone', takeoffParams(base, list, margin)))
@@ -1404,7 +1437,12 @@ function magDesignItems(m) {
   else if (m.underCrossed > 0)
     out.push(item('warn', 'mag-control-few', { n: m.underCrossed, total: m.surveyLines }))
   if (m.flightGroups > 1)
-    out.push(item('warn', 'mag-flights-unlinked', { n: m.flights, groups: m.flightGroups }))
+    out.push(
+      item('warn', m.cells ? 'mag-flights-unlinked-cells' : 'mag-flights-unlinked', {
+        n: m.flights,
+        groups: m.flightGroups,
+      }),
+    )
   if (m.reciprocal === 'missing') out.push(item('warn', 'mag-reciprocal-missing'))
   if (m.reciprocal === 'split') out.push(item('warn', 'mag-reciprocal-split'))
   if (!m.margin) out.push(item('info', 'mag-edge'))

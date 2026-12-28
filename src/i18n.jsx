@@ -576,6 +576,10 @@ const BASE_DICT = {
   'legend.orbit': { pt: 'Órbita', en: 'Orbit' },
   'legend.circular': { pt: 'Circular', en: 'Circular' },
   'legend.terrain': { pt: 'Relevo', en: 'Terrain' },
+  // os voos de que um aviso fala (flightNames)
+  'flights.named': { pt: 'voos {list}', en: 'flights {list}' },
+  'flights.namedOne': { pt: 'voo {list}', en: 'flight {list}' },
+  'flights.namedMore': { pt: 'voos {list} e mais {n}', en: 'flights {list} and {n} more' },
   'legend.zones': { pt: 'Zonas de exclusão', en: 'Exclusion zones' },
   'legend.blocks': { pt: 'Blocos', en: 'Blocks' },
   'legend.route': { pt: 'Rota', en: 'Route' },

@@ -857,6 +857,10 @@ export default {
     pt: 'Ligue o seguimento de terreno.',
     en: 'Turn terrain follow on.',
   },
+  'cp.split.blocksIdle': {
+    pt: 'Com a área desenhada, divide-a em faixas ao longo das linhas e, em cada faixa, em voos com as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
+    en: 'Once the area is drawn, it is split into strips along the lines and, in each strip, into flights with the lines that fit the useful time ({min} min, minus the fixed time) and visual range.',
+  },
   'cp.split.blocksOne': {
     pt: 'A área cabe numa só faixa (blocos de {len} m ao longo das linhas): as linhas ficam inteiras e cada voo leva as que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
     en: 'The area fits in a single strip (blocks of {len} m along the lines): lines stay whole and each flight takes those that fit the useful time ({min} min, minus the fixed time) and visual range.',

@@ -71,6 +71,10 @@ const TXT = {
     'Onde o voo passa mais perto do relevo. Verde a partir de {ok} m, âmbar de {warn} a {ok} m, vermelho abaixo de {warn} m.',
     'Where the flight passes closest to the terrain. Green from {ok} m, amber from {warn} to {ok} m, red below {warn} m.',
   ),
+  limitsLow: bi(
+    'Onde o voo passa mais perto do relevo. Vermelho abaixo de {floor} m: mais baixo do que a altura pedida e a tolerância deixam.',
+    'Where the flight passes closest to the terrain. Red below {floor} m: lower than the requested height and the tolerance allow.',
+  ),
   summary: bi('Resumo do perfil', 'Profile summary'),
   reference: bi('Referência (descolagem)', 'Reference (take-off)'),
   refBase: bi('base', 'base'),
@@ -152,9 +156,10 @@ function fmtDist(m, totalM) {
 
 /**
  * Cores da folga mínima: verde ≥ 30 m, âmbar 15–30 m, vermelho < 15 m (o
- * cartão em destaque e o traço no gráfico).
+ * cartão em destaque e o traço no gráfico). Num levantamento magnético baixo, `floorM`: a
+ * folga que a altura pedida deixa (magClearanceFloorM), verde daí para cima.
  */
-function clearanceTone(v) {
+function clearanceTone(v, floorM = null) {
   if (v == null || !Number.isFinite(v)) {
     return {
       key: 'none',
@@ -166,7 +171,7 @@ function clearanceTone(v) {
       icon: IconChart,
     }
   }
-  if (v >= CLEAR_OK_M) {
+  if (v >= (floorM ?? CLEAR_OK_M)) {
     return {
       key: 'ok',
       box: 'border-[#1F5C47] bg-[#0D2A21]',
@@ -177,7 +182,7 @@ function clearanceTone(v) {
       icon: IconCheckCircle,
     }
   }
-  if (v >= CLEAR_WARN_M) {
+  if (floorM == null && v >= CLEAR_WARN_M) {
     return {
       key: 'warn',
       box: 'border-[#6B4A12] bg-[#1F170A]',
@@ -243,6 +248,7 @@ export default function ElevationProfile({
   reference = null,
   blocks,
   colorOf = null,
+  floorM = null,
   onClose,
 }) {
   const L = useL()
@@ -306,7 +312,7 @@ export default function ElevationProfile({
     return out.filter((b) => b.length >= 2)
   }, [p.samples])
 
-  const tone = clearanceTone(p.aglMin)
+  const tone = clearanceTone(p.aglMin, floorM)
   // um troço por voo: os saltos entre blocos não se desenham
   const flightPieces = []
   for (const n of p.nodes) {
@@ -641,7 +647,9 @@ export default function ElevationProfile({
                     data-testid="profile-limits"
                     className={`m-0 mt-1.5 text-xs leading-snug ${tone.note}`}
                   >
-                    {L(TXT.limits, { ok: CLEAR_OK_M, warn: CLEAR_WARN_M })}
+                    {floorM == null
+                      ? L(TXT.limits, { ok: CLEAR_OK_M, warn: CLEAR_WARN_M })
+                      : L(TXT.limitsLow, { floor: Math.round(floorM) })}
                   </p>
                 </div>
                 <dl className="m-0 rounded-[10px] border border-slate-800 bg-surface px-3.5 py-0.5">

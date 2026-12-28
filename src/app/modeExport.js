@@ -86,13 +86,15 @@ export function modeExportOf({
   const modeExportLabel = missionExportLabel(t, modePlanOk ? exportedFlights : null)
   // a dica do mesmo botão, no cabeçalho e no fim do painel do separador: em
   // vários voos diz o ZIP que sai (na área, qual dos de «Exportar voos»)
+  // (com o preflight a bloquear, a dica diz porque é que o botão está apagado)
   const zipName = {
     area: () => `${flightsArchiveName(exportBaseName, { kind: areaExportSelection })}.zip`,
     corridor: () => corridorZipName,
     circular: () => circularZipName,
   }[missionMode]
-  const modeExportTitle =
-    modeExportKind === 'zip'
+  const modeExportTitle = exportBlocked
+    ? t('bases.export.blocked')
+    : modeExportKind === 'zip'
       ? t(
           missionMode === 'area' && areaExportSelection === 'byBase'
             ? 'app.exportWpmlByBaseTitle'

@@ -20,6 +20,12 @@ export const BASE_FAR_M = 2000
 export const CLEARANCE_WARN_M = 15
 
 /**
+ * [m] O que se desconta à altura pedida menos a tolerância, no aviso de folga de um
+ * levantamento magnético baixo (magClearanceFloorM).
+ */
+export const LOW_FLIGHT_SLACK_M = 1
+
+/**
  * [m] Sem base, um desnível da área acima disto faz da cota assumida um aviso
  * e não um lembrete.
  */

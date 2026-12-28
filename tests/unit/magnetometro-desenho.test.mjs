@@ -415,6 +415,10 @@ describe('preflight: desenho do levantamento', () => {
     // pela ligação real entre os voos, e não pelas definições (#142)
     expect(run({ flights: 3, flightGroups: 3 })).toContain('warn:mag-flights-unlinked')
     expect(run({ flights: 3, flightGroups: 1 })).not.toContain('warn:mag-flights-unlinked')
+    // em celulas a sobreposicao de linhas nao existe: nao se manda ligar
+    const cells = run({ flights: 3, flightGroups: 3, cells: true })
+    expect(cells).toContain('warn:mag-flights-unlinked-cells')
+    expect(cells).not.toContain('warn:mag-flights-unlinked')
     // poucas linhas, e linhas mais afastadas do que a fonte (#147)
     expect(run({ surveyRows: 2 })).toContain('warn:mag-few-lines')
     expect(run({ surveyRows: 20 })).not.toContain('warn:mag-few-lines')

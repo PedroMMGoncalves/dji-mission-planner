@@ -474,7 +474,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 bases; <Kbd>Ctrl+Y</Kbd> or <Kbd>Ctrl+Shift+Z</Kbd> redoes it, as long as you do not
                 edit anything else. “Undo” and “Redo” are also in the drawer of card 4. Flight
                 parameters are only included when the change put flights marked as done back to be
-                flown.
+                flown; so the map says what each <Kbd>Ctrl+Z</Kbd> undid (“Undone: base B set”).
               </p>
               <p>
                 If there are <strong>flights marked as done</strong> and the change puts them back
@@ -885,7 +885,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
             The <strong>elevation profile</strong> shows the terrain under the route and the flight
             altitude, for the whole route or one flight at a time; the{' '}
             <strong>minimum clearance</strong>, where the flight passes closest to the terrain, is
-            highlighted: green from 30 m, amber from 15 to 30 m and red below 15 m.
+            highlighted: green from 30 m, amber from 15 to 30 m and red below 15 m. With the
+            magnetometer following the terrain, which flies lower than that, red only for what goes
+            below the requested height minus the tolerance.
           </p>
         </>
       ),

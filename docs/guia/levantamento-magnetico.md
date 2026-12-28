@@ -76,6 +76,7 @@ Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o 
 - Escolha um ponto onde o campo magnético varie pouco.
 - Sem bases, em «Blocos», se a figura não couber no alcance visual com a primeira faixa, voa-se primeiro a faixa mais perto do ponto. Se o ponto ficar longe de todas as linhas, a figura faz um voo só seu e o preflight avisa: a aplicação não muda o ponto que marcou. O mesmo acontece se a figura e as linhas não couberem juntas na bateria.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
+- Se a figura ficar em cima de uma zona «Não sobrevoar», a missão não se exporta: mude o ponto de calibração (ou reduza o lado). A figura não contorna zonas.
 - Sem ponto marcado, a missão sai sem o voo de calibração: o painel diz isso, e o aviso do preflight tem o botão «Escolher o ponto no mapa».
 
 **Linhas nos dois sentidos.** Este interruptor, no grupo «Desenho do levantamento» da gaveta, faz voar duas linhas também ao contrário no início do primeiro voo das linhas, à altura do levantamento. A diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Custa duas passagens, e o preflight avisa se nenhuma das duas se voar nos dois sentidos no mesmo voo: ligue-o no primeiro dia da campanha ou quando remontar o sensor.

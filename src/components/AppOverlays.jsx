@@ -7,6 +7,7 @@ import { useT } from '../i18n.jsx'
 import { lazy, Suspense, useMemo } from 'react'
 import { declaredStandIn, payloadDesc } from '../data/drones.js'
 import { splitNames } from '../i18n/spec.js'
+import { magClearanceFloorM } from '../mission/magHeights.js'
 import { APP_BUILD, projectFileText } from '../mission/project.js'
 import { reportZones } from '../mission/reportZones.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
@@ -167,6 +168,17 @@ export default function AppOverlays({
               // com bases, cada voo na cor da sua, como no mapa
               colorOf={(id) =>
                 baseLayout?.hasBases ? (baseLayout.byBlock?.[id]?.color ?? null) : null
+              }
+              // um levantamento magnético baixo mede-se pela altura que se pediu
+              floorM={
+                missionMode === 'area' &&
+                sheets.areaSpec?.kind === 'lines' &&
+                sheets.areaSpec.followM
+                  ? magClearanceFloorM({
+                      altitudeM: sheets.areaSpec.altitudeM,
+                      toleranceM: sheets.areaSpec.followM,
+                    })
+                  : null
               }
               onClose={() => setShowProfile(false)}
             />

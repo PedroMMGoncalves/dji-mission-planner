@@ -746,6 +746,15 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   marcada no gráfico com o valor; os números do resumo iguais aos de antes;
   com bases, cada voo no selector com a cor da sua base. A 30 m sem seguir
   terreno: a folga negativa, a vermelho.
+- ☐ «Geofísica» a 12 m com relevo e seguir terreno; o preflight e o **perfil**.
+  **Esperado:** não sai «Folga mínima ao solo» só por se voar baixo, nem se manda ligar «Seguir
+  terreno»; se a rota passar abaixo dos 12 m menos a tolerância, o aviso di-lo e o perfil também.
+  «Altura relativa mínima» sai uma vez, com os voos.
+- ☐ Ponto de calibração em cima de uma zona «Não sobrevoar».
+  **Esperado:** o preflight manda mudar o ponto de calibração, com o botão que o escolhe no mapa;
+  «Exportar só o voo de calibração» fica apagado e diz porquê, por baixo e na dica.
+- ☐ Uma zona «Não sobrevoar» com bases, sem relevo carregado; depois carregar o relevo.
+  **Esperado:** primeiro só falta o relevo; depois, nada das zonas a bloquear.
 - ☐ Abrir a **vista 3D** com bases.
   **Esperado:** a legenda aberta no canto de cima, à direita, nas cores da
   cena (a rota e os waypoints nas cores das bases, o início a verde e o fim
@@ -847,8 +856,9 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   escolher paralelas.
   **Esperado:** as zonas de dentro vão com a área; as de fora, as que
   atravessam o contorno, as bases e o ponto de calibração ficam; o ângulo das linhas só muda ao alinhar.
-- ☐ Ctrl+Z várias vezes, Ctrl+Y e Ctrl+Shift+Z.
-  **Esperado:** cada passo desfaz-se e refaz-se pela ordem; num campo em que se
+- ☐ Ctrl+Z várias vezes, Ctrl+Y e Ctrl+Shift+Z; e um Ctrl+Z logo a seguir a mudar a altura.
+  **Esperado:** cada passo desfaz-se e refaz-se pela ordem, e o mapa diz qual foi («Anulado: base B
+  posta»); a altura não volta atrás; num campo em que se
   está a escrever, as teclas são do campo; uma edição nova deita fora o que havia por
   refazer.
 - ☐ Cada ferramenta da barra: activá-la e carregar em Esc; outra vez, e clicar no

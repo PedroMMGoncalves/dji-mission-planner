@@ -158,7 +158,7 @@ describe('seguimento de terreno com a cota de cada bloco', () => {
       blockRefs: [100, 400],
     })
     expect(r.warnings.some((w) => /Altura relativa mínima/.test(w.message))).toBe(true)
-    expect(r.warnings.find((w) => w.code === 'tf.min-relative')).toBeTruthy()
+    expect(r.warnings.find((w) => w.code === 'tf.min-relative-flights').params.flights).toEqual([2])
   })
 })
 

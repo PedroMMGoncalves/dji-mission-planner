@@ -469,7 +469,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 <Kbd>Ctrl+Z</Kbd> desfaz a última edição da área, das zonas, das células ou das
                 bases; <Kbd>Ctrl+Y</Kbd> ou <Kbd>Ctrl+Shift+Z</Kbd> refá-la, enquanto não editar
                 mais nada. «Anular» e «Refazer» estão também na gaveta do cartão 4. Os parâmetros de
-                voo só entram quando a mudança pôs por voar voos marcados feitos.
+                voo só entram quando a mudança pôs por voar voos marcados feitos; por isso o mapa
+                diz o que cada <Kbd>Ctrl+Z</Kbd> desfez («Anulado: base B posta»).
               </p>
               <p>
                 Se há <strong>voos marcados feitos</strong> e a mudança os põe por voar, a aplicação
@@ -878,7 +879,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
             O <strong>perfil de elevação</strong> mostra o terreno sob a rota e a altitude de voo,
             da rota toda ou de um voo de cada vez; a <strong>folga mínima</strong>, onde o voo passa
             mais perto do relevo, fica em destaque: a verde a partir de 30 m, a âmbar de 15 a 30 m e
-            a vermelho abaixo de 15 m.
+            a vermelho abaixo de 15 m. Com o magnetómetro a seguir o terreno, que voa mais baixo do
+            que isso, a vermelho só o que passa abaixo da altura pedida menos a tolerância.
           </p>
         </>
       ),

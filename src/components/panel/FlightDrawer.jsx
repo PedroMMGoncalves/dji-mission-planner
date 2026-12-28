@@ -69,6 +69,13 @@ export default function FlightDrawer({
   // a L3 prolonga as linhas como o Pilot 2, com a calibração do IMU
   const overshootMinM =
     sensor?.pointCloud?.imuCalibration === true ? sensor.pointCloud.lineExtensionM : 0
+  // o botão apagado diz porquê: o erro da própria figura, se o tem, ou o preflight da missão
+  const whyNot = !exportBlocked
+    ? null
+    : calibrationFile?.error
+      ? // (nenhum dos erros da figura tem {d}, a distância entre pontos)
+        t(`export.err.${calibrationFile.error}`, { d: '' })
+      : t('bases.export.blocked')
   return (
     <Drawer id="voo" n={3} title={t('cards.flight')} {...d.drawer('voo')}>
       {!isMag && (
@@ -306,11 +313,17 @@ export default function FlightDrawer({
               <Button
                 onClick={onExportCalibration}
                 disabled={exportBlocked}
-                aria-describedby="mag-cal-export-hint"
+                title={whyNot ?? undefined}
+                aria-describedby={`${whyNot ? 'mag-cal-export-why ' : ''}mag-cal-export-hint`}
                 data-testid="mag-cal-export"
               >
                 {t('cp.mag.calExport')}
               </Button>
+              {whyNot && (
+                <p id="mag-cal-export-why" className="text-xs leading-relaxed text-red-200">
+                  {whyNot}
+                </p>
+              )}
               <p id="mag-cal-export-hint" className="text-xs leading-relaxed text-slate-400">
                 {t(calibrationFrom ? 'cp.mag.calExportHintBase' : 'cp.mag.calExportHint', {
                   base: calibrationFrom?.label,

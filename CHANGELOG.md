@@ -170,6 +170,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   tracejado e ponteado, à vez. Os rótulos fogem dos vértices e das bases.
 - **Fora do alcance visual por causa do contorno de uma zona, o aviso di-lo.** Mandava aproximar a base
   sem dizer a causa.
+- **O aviso de folga deixa de sair em todas as missões baixas do magnetómetro.** A 10–15 m por norma, conta
+  agora a altura pedida menos a tolerância, também no perfil de elevação. Com «Seguir terreno» ligado,
+  já não manda ligá-lo.
+- **«Altura relativa mínima» é um aviso só, com os voos a que se refere.** Saía um por voo, sem dizer qual.
+- **Um botão de exportar apagado diz porquê**, na dica e ao leitor de ecrã, também o de «Exportar só o
+  voo de calibração».
+- **Sem relevo, o preflight só diz que falta o relevo.** Bloqueava com «A rota cruza uma zona» e «Não há
+  caminho», que saíam assim que ele chegava: é ele que deixa contornar as zonas.
+- **Em «Bateria» e na quadrícula, o aviso dos voos por ligar não manda ligar a sobreposição**, que ali não
+  existe.
+- **O cartão 4 não diz que a área cabe numa só faixa quando ainda não há área.**
+- **O Ctrl+Z e o Ctrl+Y dizem o que desfizeram ou refizeram**, por cima do mapa: «Anulado: base B posta».
+  Depois de mudar um parâmetro, que só entra no histórico quando põe voos feitos por voar, saía uma base
+  sem uma palavra.
 
 ### Alterado (mapa, zonas e voos feitos)
 

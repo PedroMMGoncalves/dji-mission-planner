@@ -4,7 +4,8 @@
  * useMemo em App.jsx, onde nenhum teste em Node lhe chegava, e foi aí que
  * um bloco podia arrancar num ponto de ligação em vez de numa linha.
  */
-import { spacedProfile, terrainFollowLines } from '../utils/terrain.js'
+import { ptMessage } from '../utils/appError.js'
+import { minSafeRelM, spacedProfile, terrainFollowLines } from '../utils/terrain.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { flightVia } from './flightDetour.js'
 import { magToleranceM } from './magHeights.js'
@@ -276,6 +277,31 @@ export function terrainFollowOptions({
 }
 
 /**
+ * Os avisos do plano com a divisão em voos: a altura relativa mínima é a dos voos, cada
+ * um da sua cota de referência, num só aviso com os números deles (`flights`: os ids). A
+ * da rota inteira refere-se a uma cota comum de que nenhum descola, e saía um aviso igual
+ * por voo, sem dizer de qual. Os outros já são os do plano inteiro.
+ * @param {any[]|undefined} warnings
+ * @param {any[]} blocks
+ * @param {any[]} blocks3
+ * @param {number} recM
+ */
+function flightWarnings(warnings, blocks, blocks3, recM) {
+  const rest = (warnings ?? []).filter((w) => w.code !== 'tf.min-relative')
+  const low = blocks3
+    .map((b3, i) => ({
+      id: blocks[i].id,
+      min: b3.waypoints.reduce((m, p) => Math.min(m, p[2]), Infinity),
+    }))
+    .filter((f) => Number(f.min.toFixed(1)) < recM)
+  if (!low.length) return rest
+  const min = Math.min(...low.map((f) => f.min)).toFixed(1)
+  const params = { min, rec: recM, flights: low.map((f) => f.id) }
+  const code = 'tf.min-relative-flights'
+  return [{ code, params, message: ptMessage(code, params) }, ...rest]
+}
+
+/**
  * Alturas por waypoint para um plano de área.
  *
  * A cota de referência é o zero das alturas relativas que o WPML escreve:
@@ -359,7 +385,6 @@ export function planTerrainFollow(
   // do plano, onde essa descida pode começar nos seus últimos lados
   const apart = Boolean(plan.calApart)
   if (blocks3 && (Array.isArray(blockRefs) || ownLines || apart)) {
-    const warnings = [...(res.warnings ?? [])]
     blocks3 = blocks3.map((b3, i) => {
       const own0 = blockRefs?.[i]
       const r = Number.isFinite(own0) ? own0 : refElev
@@ -377,10 +402,14 @@ export function planTerrainFollow(
         blocks[i],
       )
       if (cal && blocks[i].lines[0] === plan.lines[0]) raise(own, r)
-      for (const w of own.warnings ?? []) if (!warnings.includes(w)) warnings.push(w)
       return { ...regroupTerrainBlocks(own, [blocks[i]])[0], refElev: r }
     })
-    return { ...res, warnings, refElev, blocks3 }
   }
-  return { ...res, refElev, blocks3 }
+  if (!blocks3) return { ...res, refElev, blocks3 }
+  return {
+    ...res,
+    warnings: flightWarnings(res.warnings, blocks, blocks3, minSafeRelM({ agl, toleranceM, disc })),
+    refElev,
+    blocks3,
+  }
 }
