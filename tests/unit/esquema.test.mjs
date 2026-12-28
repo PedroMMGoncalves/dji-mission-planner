@@ -1,5 +1,5 @@
 /**
- * O ficheiro de projecto tem um contrato publico: public/schema/project-v2.schema.json.
+ * O ficheiro de projecto tem um contrato publico: public/schema/project-v3.schema.json.
  * O que a aplicação escreve (serializeProject a partir dos defaults reais e
  * de um estado completo) tem de validar contra ele, e lixo tem de falhar.
  */
@@ -25,7 +25,7 @@ import { DEFAULT_CIRCULAR_CONFIG } from '../../src/utils/circular.js'
 import { DEFAULT_FACE_CONFIG } from '../../src/utils/faceMode.js'
 
 const schema = JSON.parse(
-  readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
 )
 const ajv = new Ajv2020({ allErrors: true, strict: true })
 const validate = ajv.compile(schema)

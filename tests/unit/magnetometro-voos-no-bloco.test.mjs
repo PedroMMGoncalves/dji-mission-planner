@@ -118,7 +118,7 @@ describe('a linha de referência deixou de existir', () => {
     expect(DEFAULT_PARAMS).not.toHaveProperty('magReferenceLine')
     // o ficheiro antigo continua conforme com o esquema publicado
     const schema = JSON.parse(
-      readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
     )
     const params = { $schema: schema.$schema, $defs: schema.$defs, ...schema.properties.params }
     expect(new Ajv2020({ strict: false }).compile(params)(p.params)).toBe(true)

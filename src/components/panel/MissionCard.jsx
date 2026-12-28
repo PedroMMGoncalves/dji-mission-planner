@@ -12,6 +12,7 @@ import {
 import { notesSince } from '../../data/versionNotes.js'
 import { versionBefore } from '../../mission/project.js'
 import { errorText } from '../../utils/appError.js'
+import { tCount } from '../../i18n/format.js'
 import { droneForAircraft, payloadPositionOptions } from '../AircraftPicker.jsx'
 import { SelectChevron, selectInput } from '../Cards.jsx'
 import { IconReset } from '../Icons.jsx'
@@ -94,6 +95,7 @@ function OpenedNote({ t, testId, onDismiss, children }) {
  *   onDismissDivisionNote: (...args: any[]) => any,
  *   corrected: import('../../mission/projectMigration.js').CorrectedField[],
  *   onDismissCorrected: (...args: any[]) => any,
+ *   fileLog?: any,
  *   projectVersion: any,
  *   onDismissVersionNote: (...args: any[]) => any,
  *   projectError: any,
@@ -136,6 +138,7 @@ export default function MissionCard({
   onDismissDivisionNote,
   corrected,
   onDismissCorrected,
+  fileLog = null,
   projectVersion,
   onDismissVersionNote,
   projectError,
@@ -247,6 +250,13 @@ export default function MissionCard({
               )
             })}
           </ul>
+        </OpenedNote>
+      )}
+      {fileLog?.brought && (
+        <OpenedNote t={t} testId="project-log-note" onDismiss={fileLog.dismiss}>
+          <p>
+            {tCount(t, 'fileLog.brought', fileLog.brought.flights, { n: fileLog.brought.flights })}
+          </p>
         </OpenedNote>
       )}
       {projectVersion && (

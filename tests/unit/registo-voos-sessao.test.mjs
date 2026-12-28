@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { useDayOperation } from '../../src/hooks/useDayOperation.js'
-import { checklistStorageKey } from '../../src/components/ChecklistPage.jsx'
+import { checklistStorageKey } from '../../src/data/checklistStore.js'
 import { abrirSessao } from '../lib/sessao.mjs'
 
 const kx = 111320 * Math.cos((38.04 * Math.PI) / 180)

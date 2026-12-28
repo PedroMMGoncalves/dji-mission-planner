@@ -179,7 +179,7 @@ scenario('bases-multiplas', async () => {
   const saved = await savedProject(page)
   const ajv = new Ajv2020({ allErrors: true })
   const valid = ajv.compile(
-    JSON.parse(readFileSync('public/schema/project-v2.schema.json', 'utf8')),
+    JSON.parse(readFileSync('public/schema/project-v3.schema.json', 'utf8')),
   )
   check(
     'bases: o projecto gravado leva as bases e valida contra o esquema',

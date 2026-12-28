@@ -13,7 +13,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import proj4 from 'proj4'
 import { CRS_OPTIONS } from '../../src/utils/importArea.js'
-import { PROJECT_SCHEMA_URL } from '../../src/mission/project.js'
+/** O esquema das versões que gravaram estes ficheiros. */
+const ESQUEMA_V2 =
+  'https://pedrommgoncalves.github.io/dji-mission-planner/schema/project-v2.schema.json'
 import { makeFloatTiff } from './geotiff.mjs'
 import { PRJ_PT_TM06, shapefileZip } from './shapefile.mjs'
 
@@ -287,7 +289,7 @@ function projecto101() {
 /** Como a 1.3.0 gravava: $schema, buracos, circular, mosaico manual com células desligadas. */
 function projecto130() {
   return {
-    $schema: PROJECT_SCHEMA_URL,
+    $schema: ESQUEMA_V2,
     version: 2,
     missionName: 'Olival da Herdade',
     drone: { aircraftId: 'M4T', payloadId: 'M4T_WIDE' },
@@ -325,7 +327,7 @@ function projecto130() {
 /** Como a 1.4.2 gravava: bateria da missão, bases e atribuições, relevo lembrado, segurança. */
 function projecto142() {
   return {
-    $schema: PROJECT_SCHEMA_URL,
+    $schema: ESQUEMA_V2,
     version: 2,
     missionName: 'Olival da Herdade',
     drone: { aircraftId: 'M4T', payloadId: 'M4T_WIDE', rtk: true },

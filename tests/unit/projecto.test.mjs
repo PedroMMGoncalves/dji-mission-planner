@@ -54,7 +54,7 @@ describe('projecto: serializar e ler', () => {
 
   test('ida e volta: o que se grava lê-se igual', () => {
     const json = JSON.parse(JSON.stringify(serializeProject(estado)))
-    expect(json.version).toBe(2)
+    expect(json.version).toBe(3)
     expect(json.disabledTiles).toEqual([2, 5])
     const n = normalizeProject(json)
     expect(n.missionName).toBe('Quinta')
@@ -107,7 +107,7 @@ describe('projecto: serializar e ler', () => {
 
   test('lixo: versão desconhecida é recusada; modo inválido e pontos sem coordenadas são ignorados', () => {
     expect(normalizeProject(null)).toBeNull()
-    expect(normalizeProject({ version: 3 })).toBeNull()
+    expect(normalizeProject({ version: 4 })).toBeNull()
     expect(normalizeProject('x')).toBeNull()
     const n = normalizeProject({
       version: 2,

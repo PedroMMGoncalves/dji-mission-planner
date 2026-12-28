@@ -26,15 +26,30 @@ import { DEFAULT_ORBIT_CONFIG } from '../utils/orbit.js'
 import { followBatteryIfEqual } from '../mission/equipment.js'
 import { useProject } from './useProject.js'
 
+/** Sem quem leia a checklist de um ficheiro, abre-se só o projecto. */
+const NO_FILE_LOG = {
+  onFile: async () => () => () => {},
+  brought: null,
+  setBrought: () => {},
+}
+
 /**
  * @param {object} args
  * @param {Record<string, any>} args.values o estado que o projecto guarda
  * @param {Record<string, any>} args.setters quem o repõe (e os refs/callbacks do App)
  * @param {any} args.equipment equipamento configurado (a bateria do projecto segue-o se for igual)
  * @param {() => void} args.onLoaded chamado quando um projecto com área foi carregado
+ * @param {any} [args.fileLog] a checklist do ficheiro que se abre (useFileChecklist)
  * @param {(key: string, vars?: object) => string} args.t
  */
-export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
+export function useProjectSession({
+  values,
+  setters,
+  equipment,
+  onLoaded,
+  fileLog = NO_FILE_LOG,
+  t,
+}) {
   const {
     missionName,
     drone,
@@ -315,6 +330,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     ],
   )
 
+  const { onFile, brought, setBrought } = fileLog
   const {
     exportProject,
     readProject,
@@ -340,7 +356,24 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
   // Com trabalho que não está em nenhum ficheiro, o projecto lido espera pela resposta
   // (`opening`), e a seguir «Desfazer» traz o de antes (useProjectReset, que põe aqui o seu)
   const [opening, setOpening] = useState(/** @type {any} */ (null))
-  const replaceWithRef = useRef(applyNormalized)
+  const replaceWithRef = useRef(
+    /** @type {(n: any, keepLog: () => (() => void)) => void} */ (
+      (n, keepLog) => {
+        keepLog()
+        applyNormalized(n)
+      }
+    ),
+  )
+  /** Abre `n`, se a pergunta da checklist que o ficheiro traz não o parar. */
+  const open = useCallback(
+    async (n, apply) => {
+      const keepLog = await onFile(n)
+      if (!keepLog) return
+      openProject(n, () => apply(keepLog))
+      setProjectAlert(false)
+    },
+    [onFile, openProject],
+  )
   const importProject = useCallback(
     async (file, { fromHeader = false } = {}) => {
       const n = await readProject(file)
@@ -348,19 +381,20 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       if (!n) {
         if (fromHeader) setProjectAlert(true)
       } else if (checkFile() === 'changed') setOpening(n)
-      else {
-        openProject(n, applyNormalized)
-        setProjectAlert(false)
-      }
+      else
+        await open(n, (keepLog) => {
+          keepLog()
+          applyNormalized(n)
+        })
     },
-    [readProject, checkFile, openProject, applyNormalized],
+    [readProject, checkFile, open, applyNormalized],
   )
   /** @param {'save'|'open'|null} answer guardar primeiro, abrir sem guardar, ou ficar */
-  const answerOpening = (answer) => {
+  const answerOpening = async (answer) => {
     setOpening(null)
     if (!answer) return
     if (answer === 'save') exportProject()
-    openProject(opening, replaceWithRef.current)
+    await open(opening, (keepLog) => replaceWithRef.current(opening, keepLog))
   }
   const dismissProjectAlert = useCallback(() => setProjectAlert(false), [])
   // as notas do projecto aberto, para «Repor tudo» as tirar e as trazer de
@@ -373,6 +407,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     projectError,
     projectAlert,
     fileMark: fileMark(),
+    brought,
   })
   const restoreNotes = useCallback(
     (notes = null) => {
@@ -383,12 +418,14 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       setProjectError(notes?.projectError ?? null)
       setProjectAlert(notes?.projectAlert ?? false)
       setFileMark(notes?.fileMark ?? null)
+      setBrought(notes?.brought ?? null)
     },
-    [setFileMark],
+    [setFileMark, setBrought],
   )
 
   return {
     projectState,
+    fileLog,
     epoch,
     setEpoch,
     applyNormalized,

@@ -424,8 +424,21 @@ export function clearedRow(row, flight) {
 }
 
 /**
+ * O bloco gravado numa linha por fazer (a hora apagou-se) não é o do voo que
+ * hoje tem o rótulo dela: é a linha de um voo de outro plano.
+ * @param {any} row
+ * @param {PlanFlight[]} flights
+ */
+export function staleBlock(row, flights) {
+  if (rowEnd(row) || !rowBlock(row)) return false
+  const asFlown = { ...row, fim: '—' }
+  return matchFlightLog([asFlown], flights).flightOf.get(asFlown)?.label !== rowLabel(row)
+}
+
+/**
  * Uma célula do registo escrita à mão na checklist. A hora escrita numa
- * linha por fazer grava o bloco do voo com esse rótulo; corrigir uma hora na
+ * linha por fazer grava o bloco do voo com esse rótulo, salvo se a linha é a
+ * de um voo de outro plano (staleBlock); corrigir uma hora na
  * mesma visita à célula (`before`: a linha quando se entrou nela) mantém o
  * bloco, mesmo que o rótulo já seja de outro voo.
  * @param {any} row
@@ -437,6 +450,7 @@ export function clearedRow(row, flight) {
 export function editedRow(row, key, value, flights, before = row) {
   const next = { ...row, [key]: value }
   if (key !== 'fim' || !text(value) || rowEnd(row) || rowEnd(before)) return next
+  if (staleBlock(row, flights)) return next
   const { bloco: _old, ...bare } = next
   return stampRow(bare, flights)
 }

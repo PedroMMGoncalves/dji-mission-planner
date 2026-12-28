@@ -216,6 +216,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Recarregar a página na «Checklist de campo» apagava a checklist e o registo de voos da missão.**
   O mesmo ao abrir a ligação `#checklist` num separador novo. A checklist só abre depois de o
   projecto gravado voltar, só grava o que se mexeu e, com duas abertas, junta o que cada uma mudou.
+- **O ficheiro de «Guardar projecto» leva a checklist de campo e o registo dos voos feitos.** Aberto
+  noutro computador, abria sem nenhum voo feito e sem o dizer. Ao abrir, junta-se ao que o browser
+  tem para a mesma missão; se os dois disserem coisas diferentes, pergunta com qual ficar. O formato
+  passa à versão 3; os ficheiros das versões 1 e 2 abrem como abriam.
+- **O registo de voos acompanha o plano.** Depois de uma mudança ficavam as linhas do plano velho e as
+  do novo, com dois A-1, e uma hora escrita numa das velhas dava por feito um voo do novo. As linhas
+  voadas ficam, com «plano anterior»; as por voar do plano velho saem.
+- **Duas missões com nomes sem letras latinas partilhavam a checklist.** O mesmo entre «Évora» e
+  «evora». Cada nome tem agora a sua; as gravadas continuam a abrir-se.
 
 ### Alterado (mapa, zonas e voos feitos)
 

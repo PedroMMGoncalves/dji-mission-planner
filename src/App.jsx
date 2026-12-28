@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { checklistStorageKey } from './data/checklistStore.js'
 import { PAYLOADS, isGeophysical } from './data/drones.js'
 import MissionModeSelector from './components/MissionModeSelector.jsx'
-import ChecklistPage, { checklistStorageKey } from './components/ChecklistPage.jsx'
+import ChecklistPage from './components/ChecklistPage.jsx'
 import AppOverlays from './components/AppOverlays.jsx'
 import MapPane from './components/MapPane.jsx'
 import AppHeader from './components/AppHeader.jsx'
@@ -17,6 +18,7 @@ import { useBaseActions, useBasesState } from './hooks/useBases.js'
 import { useAreaTools } from './hooks/useAreaTools.js'
 import { useMapInteractions } from './hooks/useMapInteractions.js'
 import { useDayOperation } from './hooks/useDayOperation.js'
+import { useFileChecklist } from './hooks/useFileChecklist.js'
 import { useFlownGuard, useFlownLoss } from './hooks/useFlownGuard.js'
 import { useGuardedSettings } from './hooks/useGuardedSettings.js'
 import { usePreflight } from './hooks/usePreflight.js'
@@ -177,6 +179,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const terrainStore = useTerrainStore()
   // a pergunta antes de uma mudança que ponha voos feitos por voar (#279)
   const flown = useFlownGuard()
+  // a checklist e o registo de voos do ficheiro que se abre
+  const fileLog = useFileChecklist()
   const { lineFit, corridor, orbit, face, inspect, geom } = useModes({
     t,
     missionName,
@@ -274,6 +278,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     showSettings ||
     showReset ||
     Boolean(flown.question) ||
+    Boolean(fileLog.question) ||
     Boolean(disclaimer)
   const baseActions = useBaseActions({
     hw,
@@ -504,6 +509,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     terrainState,
     area,
     circular,
+    fileLog,
   })
 
   // modelos de missão, no cartão da aeronave de cada modo

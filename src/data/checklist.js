@@ -15,6 +15,7 @@ import {
   rowEnd as horaFim,
   rowFilled as escrita,
   rowLabel as rotulo,
+  staleBlock,
 } from '../mission/flownBlock.js'
 import { flightOwnS } from '../mission/opsSummary.js'
 
@@ -53,24 +54,86 @@ export function flightLogRows(blocks, flightLabels = null) {
   }))
 }
 
+/** As colunas que vêm do plano; as outras são o que o piloto escreveu. */
+const DO_PLANO = ['area', 'previsto']
+const doPlano = (l) => DO_PLANO.some((k) => String(l?.[k] ?? '').trim() !== '')
+/** Uma linha do plano em que ninguém escreveu nada. */
+const porEscrever = (l) =>
+  !horaFim(l) &&
+  doPlano(l) &&
+  !escrita({ ...l, n: '', ...Object.fromEntries(DO_PLANO.map((k) => [k, ''])) })
+
 /**
- * As linhas do plano que «Importar blocos do plano» junta ao registo: as dos
- * voos que ainda não têm linha. Um voo marcado feito no planeador («Operação
- * do dia») já tem a sua, com as do plano que faltavam, e importar depois
- * repetia-as todas. A linha de um voo feito é a do seu bloco, com o rótulo
- * que tiver (#191); as outras são as do rótulo.
+ * As linhas de um plano anterior: as feitas cujo bloco já não é o de nenhum
+ * voo (matchFlightLog) e as por fazer em que se escreveu alguma coisa, de um
+ * voo que o plano já não tem. O rótulo sozinho não as põe num voo de agora.
+ * @param {any[]|null|undefined} linhas
+ * @param {import('../mission/flownBlock.js').PlanFlight[]} voos planFlights; sem voos não há com que comparar
+ * @returns {Set<any>}
+ */
+export function previousPlanRows(linhas, voos) {
+  const list = Array.isArray(linhas) ? linhas : []
+  if (!voos?.length) return new Set()
+  const antes = new Set(matchFlightLog(list, voos).unmatched)
+  const labels = new Set(voos.map((v) => v.label))
+  for (const l of list) {
+    if (horaFim(l) || !rotulo(l)) continue
+    if (staleBlock(l, voos) || (!labels.has(rotulo(l)) && doPlano(l))) antes.add(l)
+  }
+  return antes
+}
+
+/**
+ * O registo de voos em dia com o plano, sem perder o que se voou nem o que se
+ * escreveu (matchFlightLog diz de que voo é cada linha feita):
+ *  - as linhas de um plano anterior (previousPlanRows) ficam, à frente, tal
+ *    como estão; as que ninguém escreveu saem;
+ *  - cada voo do plano tem a sua linha, uma só, pela ordem de voo: a feita, ou
+ *    a por fazer com o rótulo dele, com a área e o tempo previsto de agora;
+ *  - as linhas escritas à mão sem voo ficam.
+ * Os voos sem linha só ganham uma com `add` («Importar blocos do plano») ou
+ * quando o plano mudou desde que as outras se importaram: uma linha que o
+ * piloto tirou não volta sozinha.
  * @param {any[]|null|undefined} linhas o registo de voos
  * @param {any[]|null|undefined} plano as linhas do plano (flightLogRows)
  * @param {import('../mission/flownBlock.js').PlanFlight[]} [voos] planFlights
- * @returns {any[]}
+ * @param {{add?: boolean}} [opts]
+ * @returns {any[]} o mesmo array quando nada muda
  */
-export function missingPlanRows(linhas, plano, voos = []) {
-  const { done } = matchFlightLog(linhas, voos)
-  const tem = new Set(done)
-  for (const l of Array.isArray(linhas) ? linhas : [])
-    // feita e com bloco: conta pelo bloco (já em `done`), não pelo rótulo
-    if (!(horaFim(l) && rowBlock(l))) tem.add(rotulo(l))
-  return (Array.isArray(plano) ? plano : []).filter((p) => !tem.has(rotulo(p)))
+export function syncFlightLog(linhas, plano, voos = [], { add = false } = {}) {
+  const list = Array.isArray(linhas) ? linhas : []
+  if (!Array.isArray(plano) || plano.length === 0) return list
+  const { done, flightOf, labelOnly } = matchFlightLog(list, voos)
+  const antes = previousPlanRows(list, voos)
+  const doVoo = new Map(plano.map((p) => [rotulo(p), { p, rows: [] }]))
+  const historico = []
+  const outras = []
+  let mudou = false
+  for (const l of list) {
+    const voo = doVoo.get(flightOf.get(l)?.label ?? rotulo(l))
+    if (antes.has(l)) {
+      if (porEscrever(l)) mudou = true
+      else historico.push(l)
+    } else if (!voo) outras.push(l)
+    else if (horaFim(l)) {
+      // feita: a do seu bloco, ou só com o rótulo (por confirmar; sem blocos, só há ele)
+      if (!voos.length || flightOf.has(l) || labelOnly.includes(l)) voo.rows.push(l)
+      else historico.push(l)
+    } else if (porEscrever(l) && (done.has(rotulo(l)) || voo.rows.length > 0)) mudou = true
+    else {
+      const velha = doPlano(l) && DO_PLANO.some((k) => (l[k] ?? '') !== (voo.p[k] ?? ''))
+      if (velha) mudou = true
+      voo.rows.push(velha ? { ...l, ...Object.fromEntries(DO_PLANO.map((k) => [k, voo.p[k]])) } : l)
+    }
+  }
+  const juntar = add || mudou
+  const falta = [...doVoo.values()].some((v) => v.rows.length === 0)
+  if (!mudou && !(add && falta)) return list
+  return [
+    ...historico,
+    ...outras.filter(escrita),
+    ...[...doVoo.values()].flatMap(({ p, rows }) => (rows.length ? rows : juntar ? [p] : [])),
+  ]
 }
 
 /**

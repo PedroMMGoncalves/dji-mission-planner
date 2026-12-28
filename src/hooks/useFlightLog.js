@@ -8,20 +8,17 @@
  * armazenamento (modo privado, quota), as marcas ficam só nesta sessão.
  */
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
-import { STORAGE_KEY as LEGACY_KEY, checklistStorageKey } from '../components/ChecklistPage.jsx'
 import { flightLogRows } from '../data/checklist.js'
 import {
-  clockText,
-  markFlightDone,
-  savedChecklist,
-  unmarkFlight,
-  withFlightLog,
-} from '../mission/dayPlan.js'
+  checklistKeys,
+  checklistStorageKey,
+  parseStored,
+  storedChecklist,
+} from '../data/checklistStore.js'
+import { clockText, markFlightDone, unmarkFlight, withFlightLog } from '../mission/dayPlan.js'
 import { confirmByLabel, matchFlightLog, planFlights } from '../mission/flownBlock.js'
 import { browserStorage } from '../utils/browserStorage.js'
 
-// LEGACY_KEY: a chave antiga da checklist, sem missão, que a checklist ainda
-// lê quando a missão não tem a sua.
 /** O evento com que esta página avisa que escreveu o registo. */
 const CHANGED = 'dmp:flight-log'
 /** O registo escrito quando o browser recusou o armazenamento, por chave. */
@@ -34,19 +31,6 @@ function read(key) {
     return null
   }
 }
-function parse(raw) {
-  try {
-    const v = raw ? JSON.parse(raw) : null
-    return v && typeof v === 'object' ? v : null
-  } catch {
-    return null
-  }
-}
-/** A checklist gravada a partir do texto lido (`l…`: a da chave antiga, se for desta missão). */
-function savedOf(raw, missionName) {
-  const v = parse(raw.slice(1))
-  return raw.charAt(0) === 'l' ? savedChecklist(null, v, missionName) : v
-}
 function subscribe(onChange) {
   window.addEventListener('storage', onChange)
   window.addEventListener(CHANGED, onChange)
@@ -56,37 +40,90 @@ function subscribe(onChange) {
   }
 }
 
-/** O texto gravado para uma missão, com a origem à frente: a chave dela, ou a antiga. */
-function rawOf(key) {
-  if (memory.has(key)) return `m${memory.get(key)}`
-  const own = read(key)
-  if (own != null) return `o${own}`
-  const legacy = read(LEGACY_KEY)
-  return legacy != null ? `l${legacy}` : ''
+/** O que está gravado numa chave, ou só nesta sessão. */
+const readSession = (key) => memory.get(key) ?? read(key)
+
+/**
+ * O texto da checklist de uma missão ('' sem ela): o da chave dela, ou o de
+ * uma chave de versões anteriores (storedChecklist). Uma string, que o React
+ * compara pelo valor.
+ */
+function rawOf(missionName) {
+  const own = readSession(checklistStorageKey(missionName))
+  if (own != null) return own
+  const { data } = storedChecklist(missionName, readSession)
+  return data ? JSON.stringify(data) : ''
+}
+/** A checklist gravada de uma missão, ou null. */
+export const checklistOf = (/** @type {string} */ missionName) => parseStored(rawOf(missionName))
+
+/** O mesmo, a acompanhar o que se grava. @param {string} missionName */
+export function useChecklist(missionName) {
+  const snapshot = useCallback(() => rawOf(missionName), [missionName])
+  const raw = useSyncExternalStore(subscribe, snapshot, () => '')
+  return useMemo(() => parseStored(raw), [raw])
 }
 
 /** O registo de voos gravado de outra missão: mudar o nome passa para ele. */
-export const flightRowsOf = (/** @type {string} */ missionName) =>
-  savedOf(rawOf(checklistStorageKey(missionName)), missionName)?.voos
+export const flightRowsOf = (/** @type {string} */ missionName) => checklistOf(missionName)?.voos
 
 /** Há checklist gravada com o nome desta missão? */
-export const hasChecklist = (missionName) => {
+export const hasChecklist = (missionName) => rawOf(missionName) !== ''
+
+/** Grava a checklist de uma missão; sem armazenamento, fica só nesta sessão. */
+export function storeChecklist(missionName, data) {
   const key = checklistStorageKey(missionName)
-  return memory.has(key) || read(key) != null
+  const text = JSON.stringify(data)
+  let stored = false
+  try {
+    const st = browserStorage()
+    if (st) {
+      st.setItem(key, text)
+      stored = true
+    }
+  } catch {
+    /* quota excedida: fica só nesta sessão */
+  }
+  if (stored) memory.delete(key)
+  else memory.set(key, text)
+  window.dispatchEvent(new Event(CHANGED))
+}
+
+/**
+ * O mesmo, e devolve o que o desfaz: volta o que lá estava, se entretanto ninguém escreveu
+ * mais nada.
+ * @param {string} missionName @param {any} data
+ */
+export function replaceChecklist(missionName, data) {
+  const key = checklistStorageKey(missionName)
+  const before = readSession(key)
+  storeChecklist(missionName, data)
+  const after = readSession(key)
+  return () => {
+    if (readSession(key) !== after) return
+    if (before != null) storeChecklist(missionName, JSON.parse(before))
+    else {
+      memory.delete(key)
+      try {
+        browserStorage()?.removeItem(key)
+      } catch {
+        /* armazenamento recusado: não há nada gravado */
+      }
+      window.dispatchEvent(new Event(CHANGED))
+    }
+  }
 }
 
 /**
  * Apaga a checklist de campo gravada das missões dadas — os itens, o registo
- * de voos e as notas —, com a da chave antiga se for de alguma delas («Repor
+ * de voos e as notas —, com a de uma chave antiga se for de alguma delas («Repor
  * tudo», useProjectReset); as das outras missões ficam. Devolve o que a repõe:
  * a que entretanto se tenha começado onde não havia nenhuma não se apaga.
  * @param {string[]} missionNames
  * @returns {() => void}
  */
 export function clearChecklists(missionNames) {
-  const keys = new Set(missionNames.map(checklistStorageKey))
-  const legacy = parse(read(LEGACY_KEY))
-  if (missionNames.some((name) => savedChecklist(null, legacy, name))) keys.add(LEGACY_KEY)
+  const keys = new Set(missionNames.flatMap((name) => checklistKeys(name, read)))
   const before = [...keys]
     .map((key) => ({ key, stored: read(key), session: memory.get(key) ?? null }))
     .filter((b) => b.stored != null || b.session != null)
@@ -126,12 +163,7 @@ export function clearChecklists(missionNames) {
  *   `log`: o registo gravado e os voos do plano, de que o resto sai, e quantos estão feitos
  */
 export function useFlightLog({ missionName, blocks, byBlock }) {
-  const key = checklistStorageKey(missionName)
-  // o texto gravado (a chave da missão, ou a antiga): uma string, que o
-  // React compara pelo valor
-  const snapshot = useCallback(() => rawOf(key), [key])
-  const raw = useSyncExternalStore(subscribe, snapshot, () => '')
-  const saved = useMemo(() => savedOf(raw, missionName), [raw, missionName])
+  const saved = useChecklist(missionName)
   const flights = useMemo(() => planFlights(blocks, byBlock), [blocks, byBlock])
   const { done, unmatched, labelOnly } = useMemo(
     () => matchFlightLog(saved?.voos, flights),
@@ -141,28 +173,16 @@ export function useFlightLog({ missionName, blocks, byBlock }) {
   /** Escreve o registo devolvido por `change` (a partir do que está gravado agora). */
   const write = useCallback(
     (change) => {
-      const current = savedOf(snapshot(), missionName)
+      const current = checklistOf(missionName)
       const rows = change(current?.voos)
       if (rows === current?.voos) return
       // a data como a checklist a grava (savedAt)
-      const text = JSON.stringify(
+      storeChecklist(
+        missionName,
         withFlightLog(current, missionName, rows, new Date().toISOString().slice(0, 10)),
       )
-      let stored = false
-      try {
-        const st = browserStorage()
-        if (st) {
-          st.setItem(key, text)
-          stored = true
-        }
-      } catch {
-        /* quota excedida: fica só nesta sessão */
-      }
-      if (stored) memory.delete(key)
-      else memory.set(key, text)
-      window.dispatchEvent(new Event(CHANGED))
     },
-    [snapshot, key, missionName],
+    [missionName],
   )
   const planRows = useMemo(() => flightLogRows(blocks ?? [], byBlock), [blocks, byBlock])
   const mark = useCallback(

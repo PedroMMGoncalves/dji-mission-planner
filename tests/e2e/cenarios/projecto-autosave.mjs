@@ -24,8 +24,8 @@ scenario('projecto-autosave-ficheiro', async () => {
   const stored = await page.evaluate(() => localStorage.getItem('dji-mission-planner:project:v1'))
   const saved = stored ? JSON.parse(stored) : null
   check(
-    'projecto: autosave em localStorage com versão 2 e área',
-    saved?.version === 2 &&
+    'projecto: autosave em localStorage com versão 3 e área',
+    saved?.version === 3 &&
       saved.missionName === 'projecto-e2e' &&
       Array.isArray(saved.ring) &&
       saved.ring.length >= 3,
@@ -62,16 +62,16 @@ scenario('projecto-autosave-ficheiro', async () => {
   // o ficheiro que a aplicação escreve tem de cumprir o contrato publicado
   const ajv = new Ajv2020({ allErrors: true })
   const valid = ajv.compile(
-    JSON.parse(readFileSync('public/schema/project-v2.schema.json', 'utf8')),
+    JSON.parse(readFileSync('public/schema/project-v3.schema.json', 'utf8')),
   )
   check(
-    'projecto: o ficheiro guardado valida contra public/schema/project-v2.schema.json',
+    'projecto: o ficheiro guardado valida contra public/schema/project-v3.schema.json',
     valid(onDisk) === true,
     (valid.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join('; '),
   )
   check(
     'projecto: ficheiro guardado com o mesmo conteúdo do autosave',
-    onDisk.version === 2 &&
+    onDisk.version === 3 &&
       onDisk.missionName === 'projecto-e2e' &&
       onDisk.params?.crosshatch === true &&
       JSON.stringify(onDisk.ring) === JSON.stringify(saved.ring),

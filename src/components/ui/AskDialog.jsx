@@ -20,9 +20,10 @@ const ICON = {
 /**
  * @param {{id: string, title: any, tone?: 'danger'|'warning', width?: string,
  *   confirmLabel: string, cancelLabel: string, onConfirm: () => void,
- *   other?: {label: string, onClick: () => void}|null, onCancel: () => void, back?: HTMLElement|null, children: any}} props `id`: prefixo dos
+ *   other?: {label: string, onClick: () => void, variant?: 'primary'|'secondary'}|null,
+ *   onCancel: () => void, back?: HTMLElement|null, children: any}} props `id`: prefixo dos
  *   ids e dos `data-testid`; `back`: o campo a que o foco volta, se já saiu dele;
- *   `other`: a saída que não perde nada, entre as duas
+ *   `other`: outra resposta, entre as duas, a que não perde nada se `primary` (de origem)
  */
 export function AskDialog({
   id,
@@ -89,7 +90,12 @@ export function AskDialog({
             {cancelLabel}
           </button>
           {other && (
-            <Button size="field" variant="primary" onClick={other.onClick}>
+            <Button
+              size="field"
+              variant={other.variant ?? 'primary'}
+              onClick={other.onClick}
+              data-testid={`${id}-alt`}
+            >
               {other.label}
             </Button>
           )}

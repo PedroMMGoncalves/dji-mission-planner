@@ -183,7 +183,7 @@ describe('a posicao no projecto', () => {
 
   test('o esquema publicado aceita 0, 1 e 2 e recusa o resto', () => {
     const schema = JSON.parse(
-      readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
     )
     const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
     const ficheiro = (payloadPositionIndex) => ({

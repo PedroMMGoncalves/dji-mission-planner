@@ -22,17 +22,17 @@ export default {
   },
   'cp.mission.save': { pt: 'Guardar projecto', en: 'Save project' },
   'cp.mission.saveTitle': {
-    pt: 'Descarregar o projecto completo (.json)',
-    en: 'Download the complete project (.json)',
+    pt: 'Descarregar o projecto completo (.json): o plano, a checklist de campo e o registo dos voos feitos',
+    en: 'Download the complete project (.json): the plan, the field checklist and the log of the flights done',
   },
   'cp.mission.open': { pt: 'Abrir projecto', en: 'Open project' },
   'cp.mission.openTitle': {
-    pt: 'Abrir um projecto guardado (.json)',
-    en: 'Open a saved project (.json)',
+    pt: 'Abrir um projecto guardado (.json), com a checklist e os voos feitos que trouxer',
+    en: 'Open a saved project (.json), with the checklist and the flights done it carries',
   },
   'cp.mission.autosave': {
-    pt: 'O trabalho é gravado automaticamente neste browser.',
-    en: 'Your work is saved automatically in this browser.',
+    pt: 'O trabalho é gravado automaticamente neste browser. O ficheiro de «Guardar projecto» leva o plano, a checklist de campo e o registo dos voos feitos; o relevo importado não vai nele.',
+    en: 'Your work is saved automatically in this browser. The “Save project” file carries the plan, the field checklist and the log of the flights done; imported terrain is not in it.',
   },
 
   /* ---- Drone / Sensor ---- */

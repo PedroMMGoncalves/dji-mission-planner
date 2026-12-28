@@ -27,6 +27,7 @@ export function useAppSession({
   terrainState,
   area,
   circular,
+  fileLog,
 }) {
   const {
     drone,
@@ -84,6 +85,7 @@ export function useAppSession({
     [setGcpConfig],
   )
   const session = useProjectSession({
+    fileLog,
     values: {
       missionName,
       drone,

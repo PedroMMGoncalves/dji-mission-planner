@@ -214,7 +214,7 @@ describe('acções de segurança: exportação de todos os modos', () => {
 
 describe('acções de segurança: projecto', () => {
   const schema = JSON.parse(
-    readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
   )
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
 
@@ -274,7 +274,7 @@ describe('alturas de segurança: descolagem e regresso escritas pelo piloto', ()
 
   test('o esquema aceita-as e recusa valores fora dos limites', () => {
     const schema = JSON.parse(
-      readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
     )
     const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
     const v = (s) => validate({ version: 2, safety: { ...escolha, ...s } })

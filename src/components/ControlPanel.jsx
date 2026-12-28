@@ -262,6 +262,8 @@ export default function ControlPanel({
     dismissDivisionNote: onDismissDivisionNote = null,
     corrected = [],
     dismissCorrected: onDismissCorrected = null,
+    // a checklist e os voos feitos que o ficheiro trouxe
+    fileLog = null,
     exportProject: onProjectExport,
     importProject: onProjectImport,
   } = session
@@ -350,6 +352,7 @@ export default function ControlPanel({
   const speedLowered = areaParams.pace?.lowered ?? null
   useOnSignal(speedLowered && flownOut > 0, () => S.show('voo'))
   useOnSignal(corrected.length > 0, () => S.show('missao'))
+  useOnSignal(fileLog?.brought, () => S.show('missao'))
   useOnSignal(importState, () => S.show('area'))
   useOnSignal(importError, () => S.show('area'))
   useOnSignal(importWarning, () => S.show('area'))
@@ -573,6 +576,7 @@ export default function ControlPanel({
           onDismissDivisionNote={onDismissDivisionNote}
           corrected={corrected}
           onDismissCorrected={onDismissCorrected}
+          fileLog={fileLog}
           projectVersion={projectVersion}
           onDismissVersionNote={onDismissVersionNote}
           projectError={projectError}

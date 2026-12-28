@@ -19,6 +19,7 @@ import { fmt, UI } from './textos.js'
  *   setCelulaVoo: (...args: any[]) => any,
  *   sairCelulaVoo: (...args: any[]) => any,
  *   corDoVoo: (...args: any[]) => any,
+ *   notaDoVoo: (row: any) => {text: string, title: string}|null,
  *   entrarCelulaVoo: (...args: any[]) => any,
  * }} props
  */
@@ -32,6 +33,7 @@ export default function RegistoVoosCard({
   setCelulaVoo,
   sairCelulaVoo,
   corDoVoo,
+  notaDoVoo,
   entrarCelulaVoo,
 }) {
   return (
@@ -88,6 +90,7 @@ export default function RegistoVoosCard({
         separador="inicio"
         plano={new Set(['n', 'area', 'previsto'])}
         corDe={corDoVoo}
+        notaDe={notaDoVoo}
         nomeCelula={(col, linha, i) =>
           String(linha.n ?? '').trim()
             ? fmt(L(UI.cellFlight), { col, v: String(linha.n).trim() })

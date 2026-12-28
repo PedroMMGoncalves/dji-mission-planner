@@ -957,6 +957,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
             in this browser with the mission’s checklist: what is marked in one shows in the other.
           </p>
           <p>
+            If the plan changes after some flights are done, their rows stay in the log with{' '}
+            <strong>earlier plan</strong> below the number: they are history, and do not count for
+            the flight that has the same label today. Rows still to fly in which nobody wrote are
+            removed, and each flight of the current plan appears once. A flight done whose label
+            changed shows the current one (“now A-2”).
+          </p>
+          <p>
             Changing the area, a flight parameter, the split or the bases changes the flights, and a
             flight done with other lines is to be flown again. Before that happens, the app says how
             many flights done would be lost, and which, and asks whether to go on; <Kbd>Esc</Kbd>{' '}
@@ -1051,8 +1058,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               </p>
               <p>
                 The checklist’s flight log takes the times the planner marks, even with the
-                checklist open in another browser tab; keep a single checklist open at a time: two
-                open ones overwrite each other’s other entries.
+                checklist open in another browser tab; with two checklists open, each one brings in
+                what the other saved.
               </p>
               <p>
                 The <strong>report</strong> carries the parameters of the sensor in use, the
@@ -1128,6 +1135,15 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 not in any file, it asks first: “Save first”, “Open without saving” or “Cancel”.
                 Right afterwards, “Undo”, below the header, or <Kbd>Ctrl+Z</Kbd> bring the previous
                 one back, as long as you change nothing in the one you opened.
+              </p>
+              <p>
+                The file carries the plan, the <strong>field checklist</strong> and the{' '}
+                <strong>log of the flights done</strong> for the mission; imported terrain is not in
+                it (the file name is, so that it can be imported again). On opening, the file’s
+                checklist joins the one this browser has for the same mission: flights done on two
+                computers are all kept. If the two disagree about the same flight, item or note, the
+                app asks which to keep before opening. A file from an earlier version, without a
+                checklist, leaves the one here alone.
               </p>
               <p>
                 <strong>Reset everything</strong>, in the same two places, starts over: the name,

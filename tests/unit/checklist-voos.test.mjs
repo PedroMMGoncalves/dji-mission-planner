@@ -8,7 +8,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
-import { flightLogRows, mergeFlightLog, missingPlanRows } from '../../src/data/checklist.js'
+import { STORAGE_KEY } from '../../src/data/checklistStore.js'
+import { flightLogRows, mergeFlightLog, syncFlightLog } from '../../src/data/checklist.js'
 
 // a página e as secções que saíram dela para ficheiros próprios
 const readChecklist = () => {
@@ -313,24 +314,24 @@ describe('registo de voos: o que o planeador gravou entra na checklist aberta', 
 describe('registo de voos: importar depois de marcar no planeador', () => {
   test('so as linhas do plano dos voos que ainda nao tem linha', () => {
     const marcado = marcarNoPlaneador([linha(), linha(), linha()], 'A-2', '09:15', plano)
-    expect(missingPlanRows(marcado, plano)).toEqual([])
-    expect(missingPlanRows([linha('A-1', { fim: '10:00' })], plano).map((l) => l.n)).toEqual([
+    const importar = (rows, p = plano) => syncFlightLog(rows, p, [], { add: true })
+    expect(importar(marcado)).toBe(marcado)
+    expect(importar([linha('A-1', { fim: '10:00' })]).map((l) => l.n)).toEqual([
+      'A-1',
       'A-2',
       'B-3',
     ])
     // o rótulo conta aparado; um registo vazio recebe o plano todo
-    expect(missingPlanRows([linha(' B-3 ')], plano).map((l) => l.n)).toEqual(['A-1', 'A-2'])
-    expect(missingPlanRows([], plano)).toEqual(plano)
-    expect(missingPlanRows(null, plano)).toEqual(plano)
-    expect(missingPlanRows([linha('A-1')], null)).toEqual([])
+    expect(importar([linha(' B-3 ')]).map((l) => l.n)).toEqual(['A-1', 'A-2', ' B-3 '])
+    expect(importar([])).toEqual(plano)
+    expect(importar(null)).toEqual(plano)
+    const so = [linha('A-1')]
+    expect(importar(so, null)).toBe(so)
   })
 
   test('ChecklistPage: o botao junta so as linhas que faltam, e o planeador le a chave exportada', () => {
     const src = readChecklist()
-    expect(src).toMatch(
-      /return \[\.\.\.preenchidas, \.\.\.missingPlanRows\(preenchidas, novas, voosBloco\)\]/,
-    )
-    expect(src).toMatch(/^export const STORAGE_KEY = 'dji-mission-planner:checklist:v1'$/m)
-    expect(src).toMatch(/^export function checklistStorageKey\(missionName\)/m)
+    expect(src).toMatch(/syncFlightLog\([^;]*\{ add: true \}/)
+    expect(STORAGE_KEY).toBe('dji-mission-planner:checklist:v1')
   })
 })

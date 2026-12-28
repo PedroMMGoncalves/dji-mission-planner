@@ -950,6 +950,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
             vê-se no outro.
           </p>
           <p>
+            Se o plano mudar depois de haver voos feitos, as linhas deles ficam no registo com{' '}
+            <strong>plano anterior</strong> por baixo do número: são história, e não contam para o
+            voo que hoje tem o mesmo rótulo. As linhas por fazer em que ninguém escreveu saem, e
+            cada voo do plano de agora aparece uma vez. Um voo feito que mudou de rótulo diz o de
+            agora («agora A-2»).
+          </p>
+          <p>
             Mexer na área, num parâmetro de voo, na divisão ou nas bases muda os voos, e um voo
             feito com outras linhas fica por voar. Antes de isso acontecer, a aplicação diz quantos
             e quais os voos feitos que se perdem e pergunta se continua; <Kbd>Esc</Kbd> cancela, e
@@ -1041,8 +1048,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
               </p>
               <p>
                 O registo de voos da checklist recebe as horas que o planeador marca, mesmo com a
-                checklist aberta noutro separador do browser; tenha uma só checklist aberta de cada
-                vez: duas abertas gravam por cima uma da outra o resto do que se escreve.
+                checklist aberta noutro separador do browser; com duas checklists abertas, cada uma
+                junta o que a outra gravou.
               </p>
               <p>
                 O <strong>relatório</strong> traz os parâmetros do sensor em uso, as zonas de
@@ -1119,6 +1126,15 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 que não estão em nenhum ficheiro, pergunta antes: «Guardar primeiro», «Abrir sem
                 guardar» ou «Cancelar». Logo a seguir, «Desfazer», por baixo do cabeçalho, ou{' '}
                 <Kbd>Ctrl+Z</Kbd> trazem o de antes, enquanto não mudar nada no que abriu.
+              </p>
+              <p>
+                O ficheiro leva o plano, a <strong>checklist de campo</strong> e o{' '}
+                <strong>registo dos voos feitos</strong> da missão; o relevo importado não vai nele
+                (fica o nome do ficheiro, para o importar outra vez). Ao abrir, a checklist do
+                ficheiro junta-se à que este browser tem para a mesma missão: os voos feitos em dois
+                computadores ficam todos. Se as duas disserem coisas diferentes do mesmo voo, item
+                ou nota, a aplicação pergunta com qual ficar antes de abrir. Um ficheiro de uma
+                versão anterior, sem checklist, não mexe na que cá está.
               </p>
               <p>
                 <strong>Repor tudo</strong>, nos mesmos dois sítios, recomeça do zero: o nome, a

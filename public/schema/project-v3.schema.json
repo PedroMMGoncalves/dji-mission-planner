@@ -1,0 +1,1441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pedrommgoncalves.github.io/dji-mission-planner/schema/project-v3.schema.json",
+  "title": "DJI Mission Planner - ficheiro de projecto (v3)",
+  "description": "Projecto guardado pela aplicacao (botao Guardar projecto) e pela gravacao automatica. Coordenadas em WGS84 (EPSG:4326), [longitude, latitude] em graus; distancias em metros; alturas relativas ao ponto de descolagem. Todos os campos alem de version sao opcionais: um campo em falta carrega com o valor por omissao.",
+  "type": "object",
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "enum": [2, 3]
+    },
+    "appVersion": {
+      "description": "Versao da aplicacao que gravou o projecto (x.y.z). Ausente nos projectos anteriores a 1.4.3.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+"
+    },
+    "missionName": {
+      "type": "string"
+    },
+    "drone": {
+      "description": "Aeronave e payload do catalogo (src/data/drones.js).",
+      "type": "object",
+      "required": [
+        "aircraftId",
+        "payloadId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "aircraftId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payloadId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rtk": {
+          "type": "boolean"
+        },
+        "payloadPositionIndex": {
+          "description": "Suporte onde o payload esta montado (wpml:payloadPositionIndex; gimbalindex da DJI): 0 = principal (no M300 RTK, em baixo a esquerda), 1 = em baixo a direita, 2 = em cima. So nas aeronaves com varios suportes (M300 RTK, aeronave propria). Ausente = 0; um valor que a aeronave nao tem abre em 0.",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "custom": {
+      "description": "Sensor personalizado (payload CUSTOM).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "camera",
+            "lidar"
+          ]
+        },
+        "sensorWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sensorHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "focalLength": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "imageWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fov": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 180
+        },
+        "droneEnumValue": {
+          "description": "Aeronave que o KMZ declara (aeronave CUSTOM); null = por declarar.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "droneSubEnumValue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "payloadEnumValue": {
+          "description": "Camara que o KMZ declara (payload CUSTOM); null = por declarar.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "payloadSubEnumValue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "enumsConfirmed": {
+          "description": "O operador escolheu o que o KMZ declara; sem isto a exportacao recusa.",
+          "type": "boolean"
+        }
+      }
+    },
+    "payloadTuning": {
+      "description": "Afinacoes por payload: { payloadId: { lensMm, effectiveFov, e os modos de aquisicao de um LiDAR que os tenha } }.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lensMm": {
+            "description": "Lente montada (mm), nos payloads que aceitam varias (P1); sem o campo, 35.",
+            "enum": [
+              24,
+              35,
+              50
+            ]
+          },
+          "effectiveFov": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 180
+          },
+          "rateKhz": {
+            "description": "Taxa de impulsos do LiDAR (kHz).",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "returns": {
+            "description": "Numero de retornos por impulso.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "scanMode": {
+            "enum": [
+              "linear",
+              "star",
+              "nonRepetitive"
+            ]
+          },
+          "photoSize": {
+            "enum": [
+              "25mp",
+              "100mp"
+            ]
+          },
+          "imuCalibration": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "battery": {
+      "description": "Bateria da missao: o tipo (id de uma bateria da aeronave no equipamento, Configuracao) e o tempo util por voo em minutos, ja descontada a reserva com que se aterra. Sem este campo o projecto e anterior ao equipamento: abre com o tempo util equivalente a batteryByCombo e split.reservePct.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "batteryId": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "usefulMin": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 120
+        }
+      }
+    },
+    "batteryByCombo": {
+      "description": "Legado (projectos anteriores ao equipamento): duracao NOMINAL de bateria em minutos por combinacao 'aircraftId:payloadId'. Ao abrir, converte-se em battery.usefulMin com split.reservePct.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "inspectPoints": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/inspectPoint"
+      }
+    },
+    "missionMode": {
+      "enum": [
+        "area",
+        "face",
+        "orbit",
+        "corridor",
+        "circular"
+      ]
+    },
+    "faceConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/polyline"
+            }
+          ]
+        },
+        "heightM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "standoffM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "sideToConfirm": {
+          "description": "A linha veio de um ficheiro e o lado do voo ainda nao foi confirmado; so um lembrete, nao muda o plano.",
+          "type": "boolean"
+        },
+        "verticalOverlapPct": {
+          "$ref": "#/$defs/pct"
+        },
+        "horizontalOverlapPct": {
+          "$ref": "#/$defs/pct"
+        },
+        "gimbalPitch": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "minClearanceM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "speedMS": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "extendEnds": {
+          "type": "boolean"
+        },
+        "hoverS": {
+          "type": "number",
+          "minimum": 0
+        },
+        "capture": {
+          "type": "string",
+          "enum": [
+            "single",
+            "multi"
+          ]
+        },
+        "multiPitches": {
+          "description": "Varias inclinacoes (com paragem): os angulos do gimbal em cada ponto, 1 a 5; null ou ausente = por omissao (-45, 0 e o limite de cima do gimbal menos 5).",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "number",
+                "minimum": -120,
+                "maximum": 60
+              }
+            }
+          ]
+        },
+        "takeoffBaseId": {
+          "description": "Descolagem: null ou ausente = no chao do alvo (pe da face, chao no POI); o id de uma base do projecto = alturas convertidas pela diferenca de cotas.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        }
+      }
+    },
+    "corridorConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "centreline": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/polyline"
+            }
+          ]
+        },
+        "bufferM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "speedMS": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "photoMode": {
+          "$ref": "#/$defs/photoMode"
+        },
+        "waypointStops": {
+          "$ref": "#/$defs/waypointStops"
+        },
+        "simplifyM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ownParams": {
+          "type": "boolean",
+          "description": "Altura e sobreposicoes proprias (true) ou as do separador Area (false ou ausente)."
+        },
+        "altitude": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 1500
+        },
+        "frontOverlap": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 95
+        },
+        "sideOverlap": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 95
+        },
+        "split": {
+          "enum": [
+            "none",
+            "battery"
+          ],
+          "description": "Divisao em voos: um so voo, ou trocos do eixo que cabem na bateria (um KMZ por voo, num ZIP)."
+        }
+      }
+    },
+    "circularConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "radiusM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "overlapPct": {
+          "$ref": "#/$defs/pct"
+        },
+        "gimbalPitch": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": -20
+        },
+        "speedMS": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "angleDeg": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
+            }
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "ownParams": {
+          "type": "boolean",
+          "description": "Altura e sobreposicoes proprias (true) ou as do separador Area (false ou ausente)."
+        },
+        "altitude": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 1500
+        },
+        "frontOverlap": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 95
+        }
+      }
+    },
+    "orbitConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "poi": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/lonLat"
+            }
+          ]
+        },
+        "radiusM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "levelCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "levelStartM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "levelStepM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "horizontalOverlapPct": {
+          "$ref": "#/$defs/pct"
+        },
+        "poiHeightM": {
+          "type": "number"
+        },
+        "clockwise": {
+          "type": "boolean"
+        },
+        "speedMS": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "capture": {
+          "type": "string",
+          "enum": [
+            "photo",
+            "video",
+            "multi"
+          ]
+        },
+        "multiPitches": {
+          "description": "Varias inclinacoes (com paragem): os angulos do gimbal em cada ponto, 1 a 5; null ou ausente = por omissao (-45, 0 e o limite de cima do gimbal menos 5).",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "number",
+                "minimum": -120,
+                "maximum": 60
+              }
+            }
+          ]
+        },
+        "hoverS": {
+          "type": "number",
+          "minimum": 0
+        },
+        "takeoffBaseId": {
+          "description": "Descolagem: null ou ausente = no chao do alvo (pe da face, chao no POI); o id de uma base do projecto = alturas convertidas pela diferenca de cotas.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        }
+      }
+    },
+    "params": {
+      "description": "Parametros de voo da missao de area.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "altitude": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "frontOverlap": {
+          "$ref": "#/$defs/pct"
+        },
+        "sideOverlap": {
+          "$ref": "#/$defs/pct"
+        },
+        "angle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "bufferPct": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 100
+        },
+        "triggerMode": {
+          "enum": [
+            "distance",
+            "time",
+            "waypoint"
+          ]
+        },
+        "waypointStops": {
+          "$ref": "#/$defs/waypointStops"
+        },
+        "spacingMode": {
+          "enum": [
+            "auto",
+            "manual"
+          ]
+        },
+        "manualSpacing": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "intervalMode": {
+          "enum": [
+            "auto",
+            "manual"
+          ]
+        },
+        "manualIntervalM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "manualIntervalS": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "crosshatch": {
+          "type": "boolean"
+        },
+        "includeNadir": {
+          "type": "boolean"
+        },
+        "gimbalPitch": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 0
+        },
+        "overshoot": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tieLine": {
+          "type": "boolean"
+        },
+        "headingMode": {
+          "enum": [
+            "route",
+            "fixed"
+          ]
+        },
+        "headingDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "magCutS": {
+          "description": "Magnetometro: segundos cortados no processamento em cada extremo da linha; o prolongamento e este tempo vezes a velocidade.",
+          "type": "number",
+          "minimum": 0
+        },
+        "magLineChangeS": {
+          "description": "Magnetometro: tempo medido entre o fim de uma linha e o inicio da seguinte (s), ligacao incluida.",
+          "type": "number",
+          "minimum": 0
+        },
+        "magOverheadMin": {
+          "description": "Magnetometro: tempo de descolagem e aterragem por voo (min), descontado ao tempo util da bateria; o transito a base conta a parte.",
+          "type": "number",
+          "minimum": 0
+        },
+        "magGroundMin": {
+          "description": "Magnetometro: tempo no chao por voo (min), a gravar antes de descolar; conta para o dia de campo, nao para a bateria.",
+          "type": "number",
+          "minimum": 0
+        },
+        "magObjective": {
+          "description": "Magnetometro: objectivo do levantamento, para os criterios de Reid (1980).",
+          "enum": [
+            "map",
+            "derivatives",
+            "modelling"
+          ]
+        },
+        "magMinSourceM": {
+          "description": "Magnetometro: a fonte mais pequena que interessa (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magStrikeOn": {
+          "description": "Magnetometro: a direccao das estruturas geologicas e conhecida.",
+          "type": "boolean"
+        },
+        "magStrikeDeg": {
+          "description": "Magnetometro: direccao das estruturas geologicas (graus, 0-179).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
+        },
+        "magControlEvery": {
+          "description": "Magnetometro: linhas de controlo perpendiculares a cada N espacamentos (0 = sem elas; 5 por omissao).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magCornerControl": {
+          "description": "Magnetometro: trocos de controlo a mais, fora da malha, para as linhas curtas dos cantos terem dois cruzamentos (desligado por omissao).",
+          "type": "boolean"
+        },
+        "magOverlapLines": {
+          "description": "Magnetometro: linhas repetidas entre voos vizinhos (divisao por linhas).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magReferenceLine": {
+          "description": "Legado (projectos anteriores): linha de referencia voada em todos os voos. Ja nao se voa; ao abrir, ignora-se.",
+          "type": "boolean"
+        },
+        "magMargin": {
+          "description": "Magnetometro: margem a volta da area de interesse.",
+          "type": "boolean"
+        },
+        "magMarginM": {
+          "description": "Magnetometro: largura da margem (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magReciprocal": {
+          "type": "boolean"
+        },
+        "magCalibration": {
+          "description": "Magnetometro: voo de calibracao, a cabeca do primeiro voo ou, com bases marcadas, num voo so seu.",
+          "type": "boolean"
+        },
+        "magCalPlaced": {
+          "description": "Magnetometro: o ponto do voo de calibracao ja foi escolhido.",
+          "type": "boolean"
+        },
+        "magCalLon": {
+          "description": "Magnetometro: longitude do centro do voo de calibracao (graus, WGS84).",
+          "type": "number"
+        },
+        "magCalLat": {
+          "description": "Magnetometro: latitude do centro do voo de calibracao (graus, WGS84).",
+          "type": "number"
+        },
+        "magCalFromPoint": {
+          "description": "Magnetometro: com bases marcadas, o voo de calibracao descola do ponto de calibracao, e nao da base mais proxima. Omissao: false.",
+          "type": "boolean"
+        },
+        "magCalSideM": {
+          "description": "Magnetometro: lado de cada quadrado do oito de calibracao (m).",
+          "type": "number",
+          "minimum": 0
+        },
+        "magCalHeightM": {
+          "description": "Magnetometro: altura do voo de calibracao sobre o terreno (m).",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "split": {
+      "description": "Divisao da missao em blocos.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "area",
+            "lines",
+            "blocks",
+            "battery",
+            "tiles"
+          ]
+        },
+        "blockShape": {
+          "description": "Divisao em blocos (magnetometro): blocos rectangulares, 2:1 ao longo das linhas, ou quadrados.",
+          "enum": [
+            "rect",
+            "square"
+          ]
+        },
+        "blockLengthAuto": {
+          "description": "true: o comprimento dos blocos ao longo das linhas sai da bateria; false: e o de blockLengthM.",
+          "type": "boolean"
+        },
+        "blockLengthM": {
+          "description": "Comprimento dos blocos ao longo das linhas (m), quando escrito a mao.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxAreaHa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reservePct": {
+          "description": "Reserva sobre a bateria (%). 0 nos projectos de hoje: a reserva ja esta em battery.usefulMin. Nos antigos (sem battery; 30 quando falta) entra no tempo util ao abrir.",
+          "$ref": "#/$defs/pct"
+        },
+        "maxSide": {
+          "description": "Tecto do lado das celulas por bateria (m), quando escrito a mao (maxSideAuto false). Sem maxSideAuto, 500 le-se como automatico. Um valor fora dos limites abre com a omissao.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 5000
+        },
+        "slackPct": {
+          "description": "Blocos rectangulares por bateria: tempo a deixar livre em cada voo (subidas do relevo, base mais longe), em % do tempo do bloco em planta.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "maxSideAuto": {
+          "description": "true: o tecto do lado e a distancia VLOS da aeronave (equipamento).",
+          "type": "boolean"
+        },
+        "noFlyZones": {
+          "description": "Indices (em holes) das zonas de exclusao a nao sobrevoar; as restantes sao zonas a nao levantar.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "outsideZones": {
+          "description": "Aneis das zonas a nao sobrevoar que ficam fora da area ou atravessam o contorno: nao sao buracos dela.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ring"
+          }
+        },
+        "zoneNumbers": {
+          "description": "Numero de cada zona de exclusao (Z1, Z2...), que nao muda com as outras nem se repete: inside pela ordem de holes, outside pela de outsideZones, last o ultimo que se deu. null (ou sem o campo): os da ordem.",
+          "type": ["object", "null"],
+          "required": ["inside", "outside", "last"],
+          "properties": {
+            "inside": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 }
+            },
+            "outside": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 }
+            },
+            "last": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "cutZones": {
+          "description": "Forma inteira das zonas a nao levantar que o contorno cortou: zones, os numeros (zoneNumbers) dos pedacos que ficaram em holes; ring, o anel de origem, que volta se a zona passar a nao sobrevoar, ou null se nao se sabe.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["zones", "ring"],
+            "properties": {
+              "zones": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "integer", "minimum": 1 }
+              },
+              "ring": { "anyOf": [{ "$ref": "#/$defs/ring" }, { "type": "null" }] }
+            }
+          }
+        },
+        "noFlyMarginM": {
+          "description": "Distancia minima (m) entre a rota e uma zona a nao sobrevoar.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "tileSize": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tileOrientation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "tileOrientationAuto": {
+          "description": "Celulas com as arestas paralelas as linhas de voo (true) ou na orientacao tileOrientation (false). Sem o campo: false num mosaico manual, true na divisao por bateria.",
+          "type": "boolean"
+        },
+        "mosaic": {
+          "description": "Geracao da divisao em celulas: 3 = quadrados recortados na 'tiles' e, no modo 'battery', blocos rectangulares quando dao menos voos. Um projecto com outra, ou sem o campo, e anterior e abre com esta.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "anchor": {
+      "description": "Rectangulo ou grelha gerados a partir de um ponto-ancora.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "center": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/lonLat"
+            }
+          ]
+        },
+        "length": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "orientation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "shape": {
+          "enum": [
+            "rect",
+            "square"
+          ]
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 800
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 800
+        }
+      }
+    },
+    "ring": {
+      "description": "Anel aberto da area (o ultimo vertice nao repete o primeiro).",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/ring"
+        }
+      ]
+    },
+    "holes": {
+      "description": "Aneis interiores (buracos) da area: as zonas de exclusao de dentro dela, importadas ou desenhadas. As de fora estao em split.outsideZones.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ring"
+      }
+    },
+    "cells": {
+      "description": "Aneis das celulas de uma area importada em partes (Usar todas as partes como celulas); ausente numa area da ancora, cujas celulas se regeneram dela.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ring"
+      }
+    },
+    "areaOrigin": {
+      "enum": [
+        "draw",
+        "anchor",
+        null
+      ]
+    },
+    "basePoint": {
+      "description": "Legado (projectos anteriores as bases multiplas): a base unica. Ao abrir passa a base A de bases.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/lonLat"
+        }
+      ]
+    },
+    "bases": {
+      "description": "Bases de descolagem marcadas pelo operador. Cada uma e uma zona de raio radiusM (null = o raio do equipamento): as alturas dos seus blocos referem-se a cota minima da zona.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "point"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,3}$"
+          },
+          "point": {
+            "$ref": "#/$defs/lonLat"
+          },
+          "radiusM": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 500
+              }
+            ]
+          },
+          "proposed": {
+            "description": "Base marcada por Propor bases: a divisao em Bateria nao conta com ela ao escolher a folga, porque a proposta se fez para os blocos que ja havia.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "blockBase": {
+      "description": "Atribuicoes manuais de blocos a bases: id do bloco (o da exportacao) -> id da base. Os blocos sem entrada vao para a base de menor alcance visual no pior caso.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "blockBaseLayout": {
+      "description": "Os blocos a que os numeros de blockBase se referem: a divisao em que o operador fez as atribuicoes. Sem o campo (projectos anteriores), as atribuicoes nao passam, e o projecto abre com uma nota; numa area que ja vem em celulas (cells, ou a grelha da ancora) sao as dela.",
+      "$ref": "#/$defs/choiceLayouts"
+    },
+    "disabledTiles": {
+      "description": "Indices das celulas do mosaico desactivadas.",
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "disabledTilesLayout": {
+      "description": "O mosaico a que os indices de disabledTiles se referem: aquele em que o operador desactivou as celulas. Sem o campo (projectos anteriores), as celulas nao ficam desactivadas, e o projecto abre com uma nota.",
+      "$ref": "#/$defs/choiceLayouts"
+    },
+    "confirmChoices": {
+      "description": "As celulas desactivadas ou as atribuicoes manuais foram refeitas por uma versao intermedia a partir de um projecto sem a sua divisao: true enquanto o operador nao as confirmar. false, ou sem o campo: nada a perguntar.",
+      "type": "boolean"
+    },
+    "divisionNote": {
+      "description": "O projecto veio de uma versao com outra divisao e abriu com a de agora, e o operador ainda nao dispensou a nota que o diz: dropped = as escolhas de blocos sem a sua divisao nao passaram; redone = so a divisao e outra.",
+      "enum": [
+        "dropped",
+        "redone"
+      ]
+    },
+    "modeMemory": {
+      "description": "O que o outro lado (o modo Geofisica, ou os outros modos) tinha quando se saiu dele: aeronave e payload, bateria, parametros de voo, divisao e seguimento de terreno. Reposto ao voltar.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drone",
+        "params"
+      ],
+      "properties": {
+        "drone": {
+          "$ref": "#/properties/drone"
+        },
+        "params": {
+          "type": "object"
+        },
+        "splitMode": {
+          "$ref": "#/properties/split/properties/mode"
+        },
+        "battery": {
+          "description": "A bateria da missao desse lado. usefulMin null: segue o tempo util da bateria no equipamento.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "aircraftId": {
+              "type": "string"
+            },
+            "batteryId": {
+              "$ref": "#/properties/battery/properties/batteryId"
+            },
+            "usefulMin": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/properties/battery/properties/usefulMin"
+                }
+              ]
+            }
+          }
+        },
+        "areaRing": {
+          "description": "O contorno [longitude, latitude] em que o angulo se escolheu. Vazio: sem area. Null: desconhecido.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "terrainFollow": {
+          "$ref": "#/properties/terrainFollow"
+        }
+      }
+    },
+    "terrainFollow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "demFile": {
+      "description": "Ficheiro de relevo importado: so o nome e se e um MDT (so o chao) ou um MDS (com vegetacao e construcoes). O ficheiro nao vai no projecto; a escolha volta quando um ficheiro com o mesmo nome for reimportado.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "surface"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "surface": {
+          "enum": [
+            "dtm",
+            "dsm"
+          ]
+        }
+      }
+    },
+    "wpmlVersion": {
+      "description": "Versao do namespace WPML (xmlns:wpml) dos dois ficheiros do KMZ, em todos os modos. 1.0.2 e a da especificacao e a unica com voo confirmado; 1.0.3 e a que o Pilot 2 escreve num M300 RTK e 1.0.6 a dos ficheiros reais do Matrice 4. So muda o atributo: os elementos sao os da 1.0.2. Sem o campo (projectos anteriores): 1.0.2, ou 1.0.6 com o Matrice 400.",
+      "enum": [
+        "1.0.2",
+        "1.0.3",
+        "1.0.6"
+      ]
+    },
+    "safety": {
+      "description": "Accoes de seguranca escritas no missionConfig do WPML de todos os modos: o que a aeronave faz no fim da missao e quando perde o sinal do comando. Sem o campo (projectos anteriores): goHome, executeLostAction e goBack.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "finishAction": {
+          "enum": [
+            "goHome",
+            "noAction",
+            "autoLand",
+            "gotoFirstWaypoint"
+          ]
+        },
+        "exitOnRCLost": {
+          "enum": [
+            "executeLostAction",
+            "goContinue"
+          ]
+        },
+        "executeRCLostAction": {
+          "enum": [
+            "goBack",
+            "landing",
+            "hover"
+          ]
+        },
+        "takeOffSecurityHeightM": {
+          "description": "Subida vertical antes da deslocacao (takeOffSecurityHeight, 1,2 a 1500 m); null ou ausente = 30 m.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 1.2,
+              "maximum": 1500
+            }
+          ]
+        },
+        "rthHeightM": {
+          "description": "Altura de regresso (globalRTHHeight, 20 a 1500 m); null ou ausente = automatica, acima do ponto mais alto de cada voo.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 1500
+            }
+          ]
+        }
+      }
+    },
+    "obstacleHeightM": {
+      "description": "Bacias de visao: altura de vegetacao e obstaculos (m) a somar ao relevo nas linhas de vista e no radio, so com um MDT ou o relevo global (nunca com um MDS importado). 0 por omissao.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "gcpConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "count": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ]
+        },
+        "manual": {
+          "description": "Alvos arrastados no mapa: id do GCP -> [lon, lat]; os outros ficam onde a heuristica os poe.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_-]{1,20}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/lonLat"
+          }
+        }
+      },
+      "description": "GCPs planeados: ligado, numero (null = automatico) e os alvos movidos a mao no mapa, por id."
+    },
+    "checklist": {
+      "description": "A checklist de campo e o registo de voos da missao (v3). O registo e a historia do que se voou: uma linha com hora de fim e um voo feito. Ao abrir, junta-se ao que o browser tem para a mesma missao.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "savedAt": { "description": "Dia da ultima gravacao, AAAA-MM-DD.", "type": "string" },
+        "checked": {
+          "description": "Itens da lista, por fase-grupo-item.",
+          "type": "object",
+          "additionalProperties": { "type": "boolean" }
+        },
+        "missao": {
+          "description": "Operador, local, data, plataforma e nome da missao.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "voos": {
+          "description": "Registo de voos: as colunas da tabela, em texto, e em bloco o bloco voado (contorno, linhas e missao), com que se reconhece o voo.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "bloco": { "type": "object" } },
+            "additionalProperties": { "type": "string" }
+          }
+        },
+        "gcps": {
+          "description": "Pontos de controlo medidos no campo: as colunas da tabela, em texto.",
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": { "type": "string" } }
+        },
+        "notas": {
+          "description": "Notas do fim do dia.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "lonLat": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      ],
+      "items": false
+    },
+    "polyline": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/lonLat"
+      }
+    },
+    "ring": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/lonLat"
+      }
+    },
+    "pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "photoMode": {
+      "enum": [
+        "distance",
+        "waypoint"
+      ]
+    },
+    "waypointStops": {
+      "enum": [
+        "corners",
+        "all"
+      ]
+    },
+    "inspectPoint": {
+      "type": "object",
+      "required": [
+        "id",
+        "point"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "point": {
+          "$ref": "#/$defs/lonLat"
+        },
+        "heightM": {
+          "type": "number"
+        },
+        "heading": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 360
+            }
+          ]
+        },
+        "gimbalPitch": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          ]
+        },
+        "photo": {
+          "type": "boolean"
+        },
+        "hoverS": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 0
+            }
+          ]
+        }
+      }
+    },
+    "choiceLayouts": {
+      "description": "A divisao das escolhas. A forma com by (uma por modo) e de versoes intermedias: ao abrir, as escolhas nao passam.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/choiceLayout"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by"
+          ],
+          "properties": {
+            "by": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "tiles": {
+                  "$ref": "#/$defs/choiceLayout"
+                },
+                "battery": {
+                  "$ref": "#/$defs/choiceLayout"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "choiceLayout": {
+      "description": "Uma divisao em blocos: a chave, o contorno da area e so as celulas com escolhas. Se a divisao de agora for outra, as escolhas passam para ela por sobreposicao.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "ring",
+        "cells"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ring": {
+          "$ref": "#/$defs/ring"
+        },
+        "cells": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "ring"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ring": {
+                "$ref": "#/$defs/polyline"
+              },
+              "lines": {
+                "description": "Num corte por linhas, os extremos de cada linha do voo: as atribuicoes passam entre dois cortes pelas linhas em comum. Sem o campo (projectos anteriores), pelo contorno.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "$ref": "#/$defs/lonLat"
+                  }
+                }
+              },
+              "nadirFrom": {
+                "description": "Indice da primeira linha da passagem nadir, quando o voo a tem.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

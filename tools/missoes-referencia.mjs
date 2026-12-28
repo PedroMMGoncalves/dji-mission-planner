@@ -14,7 +14,6 @@ import { writeFile, mkdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { predictFromProject } from './lib/planeado.mjs'
 import { planTerrainFollow } from '../src/mission/terrainFollow.js'
-import { PROJECT_SCHEMA_URL } from '../src/mission/project.js'
 
 const lat0 = 38.55
 const lon0 = -7.9
@@ -56,7 +55,8 @@ const RELEVO = {
   },
 }
 const base = {
-  $schema: PROJECT_SCHEMA_URL,
+  // a versão com que as missões de referência se gravaram
+  $schema: 'https://pedrommgoncalves.github.io/dji-mission-planner/schema/project-v2.schema.json',
   version: 2,
   basePoint: em(-40, -40),
   terrainFollow: { enabled: false, tolerance: 5 },
