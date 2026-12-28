@@ -3035,6 +3035,13 @@ A gravação que esteja à espera faz-se logo ao sair da página ou ao escondê-
 (`pagehide`, `visibilitychange`), e o cabeçalho diz «a gravar…» enquanto o estado
 não é o que está gravado.
 
+O que está num ficheiro sabe-se por um resumo ao lado do projecto gravado (`PROJECT_FILE_KEY`):
+o do projecto (`projectFingerprint`) e o do que se escreveu ou marcou na checklist
+(`fieldLogMark`; as linhas do plano por voar não contam). O cabeçalho diz «em ficheiro» só com
+os dois iguais. «Abrir projecto» pergunta só pelo do projecto, porque a checklist é de cada
+missão e fica no browser; se a do ficheiro diz outra coisa, pergunta-se a seguir com qual ficar.
+Desfazer a abertura repõe também a checklist, salvo se entretanto se escreveu nela.
+
 **Dois separadores** (`src/mission/autosave.js`, `src/hooks/useAutosave.js`): há
 um só projecto gravado por browser. Cada gravação leva `autosave: {rev, at}`
 (número e hora; não vai no ficheiro) e, antes de escrever, compara o texto que lá

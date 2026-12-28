@@ -41,6 +41,9 @@ scenario('ficheiro-com-registo', async () => {
   await abrirNoPainel(page, 'missao')
   const f = await guardar('pers-fr-guardado.json')
   const json = JSON.parse(readFileSync(f, 'utf8'))
+  const cabecalho = () => page.locator('#project-button').innerText()
+  await page.waitForTimeout(700)
+  check('guardado: o cabeçalho diz «em ficheiro»', /em ficheiro/.test(await cabecalho()))
   check(
     'o ficheiro guardado é da versão 3 e leva os dois voos feitos e a checklist',
     json.version === 3 &&
@@ -98,6 +101,17 @@ scenario('ficheiro-com-registo', async () => {
   check(
     'um ficheiro da versão 2 abre sem pergunta e não apaga os voos feitos',
     (await janela.count()) === 0 && (await voosFeitos(page)) === 2,
+  )
+  // um voo marcado depois de guardar não está em nenhum ficheiro
+  await guardar('pers-fr-outra-vez.json')
+  await page.waitForTimeout(700)
+  const antes = await cabecalho()
+  await marcarVoos(page, 1)
+  await page.waitForTimeout(700)
+  check(
+    'mais um voo feito: o cabeçalho passa de «em ficheiro» a «só no browser»',
+    /em ficheiro/.test(antes) && /só no browser/.test(await cabecalho()),
+    `${antes} | ${await cabecalho()}`,
   )
   check('ficheiro: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()

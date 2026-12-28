@@ -3,7 +3,8 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { toLL } from '../fixtures.mjs'
 import { OUT } from './ambiente.mjs'
-import { projectFile } from './projecto.mjs'
+
+export { abrirProjecto } from './projecto.mjs'
 
 /** 1000 × 600 m em quadrados, com uma base: uns poucos voos, sempre os mesmos. */
 export const projectoComVoos = (missionName, extra = {}) => ({
@@ -23,11 +24,6 @@ export function ficheiro(nome, conteudo) {
   const f = join(OUT, nome)
   writeFileSync(f, typeof conteudo === 'string' ? conteudo : JSON.stringify(conteudo))
   return f
-}
-
-/** Abre o ficheiro pelo cartão 1. */
-export async function abrirProjecto(page, f) {
-  await projectFile(page).setInputFiles(f)
 }
 
 export const lerChave = (page, k) =>

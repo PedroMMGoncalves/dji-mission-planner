@@ -27,10 +27,10 @@ scenario('fechar-logo', async () => {
   await page.reload({ waitUntil: 'domcontentloaded' })
   const recarregado = (await lerChave(depois, CHAVE)).missionName
   check('F5 logo a seguir: a alteração ficou', recarregado === 'mudado-e-recarregado', recarregado)
-  check('o cabeçalho não diz «gravado» com ela por gravar', /a gravar/.test(jaMudado), jaMudado)
+  check('o cabeçalho diz «a gravar…» com ela por gravar', /a gravar/.test(jaMudado), jaMudado)
   await nome.waitFor({ state: 'attached', timeout: 20000 })
   await page.waitForTimeout(1500)
-  check('e diz «gravado» depois', /gravado/.test(await estado()), await estado())
+  check('e diz «só no browser» depois', /só no browser/.test(await estado()), await estado())
   await nome.fill('mudado-e-fechado')
   await nome.press('Tab')
   await page.close({ runBeforeUnload: false })
