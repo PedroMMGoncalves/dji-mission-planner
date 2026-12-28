@@ -1,15 +1,22 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { NO_FLY_LOST_HA } from '../mission/limits/controlLines.js'
 import { IconBlocked, IconClose, IconInfo } from './Icons.jsx'
 import { ICON_BUTTON } from './MapOverlay.jsx'
+
+/**
+ * Quanto fica uma mensagem que só informa (ms): 6 s, e 50 ms por letra, para se ler sem
+ * pressa. Uma recusa fica até se fechar, ou até ao gesto seguinte.
+ */
+export const noteMs = (/** @type {string} */ text) => 6000 + 50 * text.length
 
 /** A folga entre a mensagem e a coluna (px). */
 const GAP = 8
 
 /**
  * O que aconteceu à zona ou ao vértice que se acabou de desenhar ou de mexer, por
- * baixo da barra de desenho: é para o mapa que se está a olhar. A caixa está
+ * baixo da barra de desenho: é para o mapa que se está a olhar. A que só informa sai
+ * sozinha (o que diz lê-se também no cartão das zonas). A caixa está
  * sempre montada, para o leitor de ecrã ouvir o texto quando chega. Num mapa estreito
  * chega à coluna da direita, que então desce para baixo dela (`--note-bottom`).
  * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void,
@@ -19,6 +26,23 @@ const GAP = 8
 export default function ZoneNote({ note, lostHa = 0, onClose, columnRef }) {
   const t = useT()
   const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
+  // com o rato por cima, ou o foco lá dentro, fica enquanto se lê
+  const [held, setHeld] = useState(false)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useEffect(() => {
+    if (!note || note.error || held) return
+    const wait = setTimeout(
+      () => {
+        setHeld(false)
+        close.current()
+      },
+      noteMs(ref.current?.textContent ?? ''),
+    )
+    return () => clearTimeout(wait)
+  }, [note, held])
   useLayoutEffect(() => {
     const box = ref.current
     const over = box?.parentElement
@@ -49,6 +73,10 @@ export default function ZoneNote({ note, lostHa = 0, onClose, columnRef }) {
     >
       {note && (
         <div
+          onPointerEnter={() => setHeld(true)}
+          onPointerLeave={() => setHeld(false)}
+          onFocus={() => setHeld(true)}
+          onBlur={() => setHeld(false)}
           className={`pointer-events-auto flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${
             note.error
               ? 'border-[#7A2530] bg-[#2B1215] text-red-200'
@@ -68,7 +96,10 @@ export default function ZoneNote({ note, lostHa = 0, onClose, columnRef }) {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              setHeld(false)
+              onClose()
+            }}
             aria-label={t('cp.zones.closeNote')}
             className={`-mr-1 -mt-1 h-7 w-7 flex-none ${ICON_BUTTON}`}
           >
