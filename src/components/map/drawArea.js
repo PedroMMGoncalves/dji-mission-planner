@@ -83,6 +83,7 @@ export function drawDraft({
  *   cellsBack: boolean,
  *   holes: any,
  *   outsideZones?: number[][][],
+ *   zoneNumbers?: number[],
  *   noFly: any,
  *   editable: boolean,
  *   dragEndRef: any,
@@ -104,6 +105,7 @@ export function drawArea({
   cellsBack,
   holes,
   outsideZones = [],
+  zoneNumbers = [],
   noFly,
   editable,
   dragEndRef,
@@ -147,6 +149,7 @@ export function drawArea({
   const own = holes?.length ?? 0
   const zones = [...(holes ?? []), ...outsideZones]
   zones.forEach((h, i) => {
+    const n = zoneNumbers[i] ?? i + 1
     const no = noFlySet.has(i)
     if (no) {
       L.polygon(h.map(toLatLng), i >= own ? OUTSIDE_STYLE : NO_FLY_STYLE).addTo(g)
@@ -164,7 +167,7 @@ export function drawArea({
     L.marker(toLatLng(c), {
       icon: L.divIcon({
         className: 'block-label',
-        html: `<span data-zone-id="${i + 1}" style="border-color:${no ? '#f87171' : '#94a3b8'}">Z${i + 1}</span>`,
+        html: `<span data-zone-id="${n}" style="border-color:${no ? '#f87171' : '#94a3b8'}">Z${n}</span>`,
         iconSize: null,
       }),
       interactive: false,
@@ -176,6 +179,7 @@ export function drawArea({
     group: g,
     ring,
     holes: zones,
+    zoneNumbers,
     noFlySet,
     editable,
     dragEndRef,

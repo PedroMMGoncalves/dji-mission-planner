@@ -157,8 +157,12 @@ export function applySettingsStep({
   return token
 }
 
-/** O que um estado guardado tem das zonas na divisão: as marcas e as de fora da área. */
-const zonesOf = ({ noFlyZones, outsideZones = [] }) => ({ noFlyZones, outsideZones })
+/** O que um estado guardado tem das zonas na divisão: as marcas, as de fora e os números. */
+const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null }) => ({
+  noFlyZones,
+  outsideZones,
+  zoneNumbers,
+})
 
 /**
  * Desfaz o último passo do histórico, e guarda-o para o Ctrl+Y com o estado de agora

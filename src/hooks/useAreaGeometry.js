@@ -7,6 +7,7 @@
  * geometria fica em useAreaMission, porque depende do terreno, e o terreno
  * (useTerrain) depende do anel daqui — geometria → terreno → plano.
  */
+import { addNumbers, freshNumbers, savedNumbers, zoneNumbersOf } from '../mission/zoneNumbers.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { anchorArea, longestEdgeBearing } from '../utils/geo.js'
 import { longestStripFor } from '../mission/magBlocks.js'
@@ -43,6 +44,10 @@ const pickCalibration = (p) => ({
   magCalLon: p.magCalLon,
   magCalLat: p.magCalLat,
 })
+
+/** Os números das zonas de uma divisão, com `holes` buracos na área. */
+const numbersIn = (split, holes) =>
+  zoneNumbersOf(split.zoneNumbers, holes, (split.outsideZones ?? NO_ZONES).length)
 
 /**
  * @param {object} args
@@ -151,10 +156,12 @@ export function useAreaGeometry({
   // as marcas «não sobrevoar», a origem da área e as partes por usar: tudo o
   // que uma importação ou um desenho novo apagam (#153)
   const originSnapshotRef = useRef(
-    /** @type {{noFlyZones: number[], outsideZones: number[][][], areaOrigin: string|null,
+    /** @type {{noFlyZones: number[], outsideZones: number[][][],
+     *   zoneNumbers: import('../mission/zoneNumbers.js').ZoneNumbers|null, areaOrigin: string|null,
      *   importParts: any[]|null}} */ ({
       noFlyZones: [],
       outsideZones: [],
+      zoneNumbers: null,
       areaOrigin: null,
       importParts: null,
     }),
@@ -256,10 +263,11 @@ export function useAreaGeometry({
     originSnapshotRef.current = {
       noFlyZones: split.noFlyZones ?? [],
       outsideZones,
+      zoneNumbers: split.zoneNumbers ?? null,
       areaOrigin,
       importParts,
     }
-  }, [split.noFlyZones, outsideZones, areaOrigin, importParts])
+  }, [split.noFlyZones, outsideZones, split.zoneNumbers, areaOrigin, importParts])
 
   const pushHistory = useCallback(
     (coalesce = null) => {
@@ -507,8 +515,19 @@ export function useAreaGeometry({
 
   // as zonas desenhadas no mapa, e os vértices da área e das zonas (#274)
   const setMarks = useCallback(
-    (noFlyZones, outside = null) =>
-      setSplit((s) => ({ ...s, noFlyZones, ...(outside ? { outsideZones: outside } : {}) })),
+    // sem os números, é a área que sai com os buracos dela: os das de fora ficam
+    (noFlyZones, outside = null, numbers = undefined) => {
+      const inside = holesSnapshotRef.current.length
+      setSplit((s) => ({
+        ...s,
+        noFlyZones,
+        ...(outside ? { outsideZones: outside } : {}),
+        zoneNumbers:
+          numbers === undefined
+            ? savedNumbers(freshNumbers(numbersIn(s, inside), !outside))
+            : numbers,
+      }))
+    },
     [],
   )
   const zones = useZones({
@@ -517,6 +536,7 @@ export function useAreaGeometry({
     outside: outsideZones,
     gridCells,
     marks: split.noFlyZones,
+    zoneNumbers: split.zoneNumbers,
     areaValid: validation.valid,
     areaOrigin,
     mode,
@@ -769,7 +789,13 @@ export function useAreaGeometry({
       setRing(clean)
       setHoles(cleanHoles)
       // as zonas a não sobrevoar eram as da área anterior
-      setSplit((s) => (s.noFlyZones?.length ? { ...s, noFlyZones: [] } : s))
+      // e as do ficheiro levam os números seguintes
+      const was = holesSnapshotRef.current.length
+      setSplit((s) => ({
+        ...s,
+        noFlyZones: [],
+        zoneNumbers: savedNumbers(addNumbers(freshNumbers(numbersIn(s, was)), cleanHoles.length)),
+      }))
       // partes a mais ficam guardadas para o operador as usar como células
       setImportParts(parts && parts.length > 1 ? parts : null)
       setAreaOrigin('draw')
@@ -801,7 +827,13 @@ export function useAreaGeometry({
     guard.ask({ gridCells: cells, holes: [...holes, ...more] }, () => {
       pushHistory()
       setGridCells(cells)
-      if (more.length) setHoles((h) => [...h, ...more])
+      if (more.length) {
+        setHoles((h) => [...h, ...more])
+        setSplit((s) => ({
+          ...s,
+          zoneNumbers: savedNumbers(addNumbers(numbersIn(s, holes.length), more.length)),
+        }))
+      }
       setImportParts(null)
       setImportWarning(null)
     })

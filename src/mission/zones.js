@@ -101,9 +101,9 @@ export function zoneProblems(ring, { ring: area, cells = null, others }) {
   return out
 }
 
-/** As zonas com o seu número (o do mapa e do painel), menos a `except`. */
-export const numbered = (holes, except = -1) =>
-  holes.map((ring, i) => ({ n: i + 1, ring })).filter((_, i) => i !== except)
+/** As zonas com o seu número (o do mapa e do painel, zoneNumbers.js), menos a `except`. */
+export const numbered = (holes, except = -1, numbers = null) =>
+  holes.map((ring, i) => ({ n: numbers?.[i] ?? i + 1, ring })).filter((_, i) => i !== except)
 
 /**
  * O problema que uma edição traz a uma zona, ou null. Um que ela já tivesse (um
@@ -311,7 +311,7 @@ export const marksAfterDelete = (marks, holes, index) =>
     .map((i) => (i > index ? i - 1 : i))
 
 /** A nota das zonas acabadas de criar, com os nomes que o cartão lhes dá (Z1, Z2…). */
-export const madeNote = (noFly, before, added) => ({
+export const madeNote = (noFly, numbers) => ({
   code: noFly ? 'made-nofly' : 'made-survey',
-  vars: { zones: Array.from({ length: added }, (_, i) => `Z${before + i + 1}`).join(', ') },
+  vars: { zones: numbers.map((n) => `Z${n}`).join(', ') },
 })

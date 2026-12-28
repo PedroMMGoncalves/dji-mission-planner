@@ -26,9 +26,19 @@ const ZONE_ERRORS = {
 
 /**
  * @param {{ring: number[][]|null, holes: number[][][], outside: number[][][],
+ *   numbers: import('../../mission/zoneNumbers.js').ZoneNumbers,
  *   gridCells: number[][][]|null, addZones: Function, refuse: Function, areaValid: boolean}} o
  */
-export function useZoneImport({ ring, holes, outside, gridCells, addZones, refuse, areaValid }) {
+export function useZoneImport({
+  ring,
+  holes,
+  outside,
+  numbers,
+  gridCells,
+  addZones,
+  refuse,
+  areaValid,
+}) {
   const [file, setFile] = useState(/** @type {ZoneFile|null} */ (null))
   const [error, setError] = useState(/** @type {any} */ (null))
   // a leitura mais recente: uma anterior que acabe depois, ou cancelada, não conta
@@ -79,8 +89,7 @@ export function useZoneImport({ ring, holes, outside, gridCells, addZones, refus
     const all = [...holes, ...outside]
     const res = importZones(parts, { ring, cells: gridCells, holes: all, noFly })
     const { lines, points } = file
-    const counts = { before: holes.length, outside: outside.length, lines, points }
-    const note = importNote(res, { noFly, ...counts })
+    const note = importNote(res, { noFly, last: numbers.last, lines, points })
     addZones(res.rings, noFly, note, { beyond: res.beyond, then: cancel })
   }
 

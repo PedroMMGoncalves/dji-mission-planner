@@ -38,12 +38,22 @@ export const focusVertexBox = () => document.getElementById(FIRST)?.focus()
  */
 
 /**
- * @param {{map: any, columnRef: {current: HTMLElement|null}, ring: number[][],
+ * @param {{map: any, columnRef: {current: HTMLElement|null}, ring: number[][], zoneNumber?: number|null,
  *   selected: {zone: number|null, index: number, point: number[]},
  *   onMove: (zone: number|null, index: number, point: number[]) => void,
- *   onDelete: () => void, onClose: () => void}} props `ring`: o anel do vértice
+ *   onDelete: () => void, onClose: () => void}} props `ring`: o anel do vértice;
+ *   `zoneNumber`: o número da zona, null na área
  */
-export default function VertexBox({ map, columnRef, ring, selected, onMove, onDelete, onClose }) {
+export default function VertexBox({
+  map,
+  columnRef,
+  ring,
+  zoneNumber = null,
+  selected,
+  onMove,
+  onDelete,
+  onClose,
+}) {
   const t = useT()
   const { zone, index, point } = selected
   // o lado que se edita é o que está a âmbar no mapa: diz-se de que vértice a que vértice
@@ -113,7 +123,7 @@ export default function VertexBox({ map, columnRef, ring, selected, onMove, onDe
         >
           {zone == null
             ? t('map.vertexArea', { i: index + 1 })
-            : t('map.vertexZone', { i: index + 1, n: zone + 1 })}
+            : t('map.vertexZone', { i: index + 1, n: zoneNumber })}
         </b>
         <CoordSystemSelect system={system} onChange={choose} />
         <button
@@ -174,7 +184,7 @@ export default function VertexBox({ map, columnRef, ring, selected, onMove, onDe
         >
           {t('vertex.remove')}
         </Button>
-        <CopyCoordinates ring={ring} zone={zone} system={system} short />
+        <CopyCoordinates ring={ring} zoneNumber={zoneNumber} system={system} short />
       </div>
       <p
         role="status"

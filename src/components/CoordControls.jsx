@@ -86,10 +86,10 @@ export function PointFields({ system, texts, edited = false, idFirst, onChange, 
 /**
  * Copia os vértices de um anel, separados por tabulações; a confirmação (ou a falha)
  * fica ao lado enquanto o anel e o sistema forem os mesmos.
- * @param {{ring: number[][], zone: number|null, system: any, short?: boolean}} props
+ * @param {{ring: number[][], zoneNumber: number|null, system: any, short?: boolean}} props
  *   `short`: com o anel já dito ao lado, o botão só diz a acção
  */
-export function CopyCoordinates({ ring, zone, system, short = false }) {
+export function CopyCoordinates({ ring, zoneNumber, system, short = false }) {
   const t = useT()
   const [done, setDone] = useState(
     /** @type {{ring: number[][], system: string, ok: boolean}|null} */ (null),
@@ -105,7 +105,7 @@ export function CopyCoordinates({ ring, zone, system, short = false }) {
     }
     setDone({ ring, system, ok })
   }
-  const name = zone == null ? t('coord.copyArea') : t('coord.copyZone', { n: zone + 1 })
+  const name = zoneNumber == null ? t('coord.copyArea') : t('coord.copyZone', { n: zoneNumber })
   const said = done && done.ring === ring && done.system === system ? done : null
   return (
     <>
@@ -113,7 +113,11 @@ export function CopyCoordinates({ ring, zone, system, short = false }) {
         onClick={copy}
         aria-label={name}
         data-testid="copy-coordinates"
-        title={zone == null ? t('coord.copyAreaTitle') : t('coord.copyZoneTitle', { n: zone + 1 })}
+        title={
+          zoneNumber == null
+            ? t('coord.copyAreaTitle')
+            : t('coord.copyZoneTitle', { n: zoneNumber })
+        }
       >
         {short ? t('coord.copy') : name}
       </Button>

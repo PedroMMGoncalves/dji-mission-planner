@@ -301,6 +301,7 @@ export default function MapPane({
           ring={ring}
           holes={holes}
           outsideZones={outsideZonesOf(geom.split)}
+          zoneNumbers={zones.zoneNumbers}
           noFly={noFlyMap}
           valid={validation.valid}
           kinks={validation.kinks}
@@ -399,6 +400,7 @@ export default function MapPane({
             map={map}
             columnRef={columnRef}
             ring={focusRing}
+            zoneNumber={zones.focusRing.n}
             selected={selected}
             onMove={zones.moveVertex}
             onDelete={zones.deleteSelectedVertex}

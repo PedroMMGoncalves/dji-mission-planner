@@ -25,6 +25,15 @@ import {
   ZONE_RADIUS_LIMITS_M,
   ZONE_WIDTH_DEFAULT_M,
 } from '../../mission/limits/zones.js'
+import {
+  addNumbers,
+  dropNumber,
+  nextNumbers,
+  numberIn,
+  numbersOut,
+  savedNumbers,
+  zoneNumbersOf,
+} from '../../mission/zoneNumbers.js'
 import { useZoneImport } from './useZoneImport.js'
 
 /**
@@ -52,7 +61,9 @@ const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, 
  *   mode: string, setMode: Function,
  *   draftVertices: number[][], setDraftVertices: Function,
  *   setRing: Function, setHoles: Function,
- *   setMarks: (marks: number[], outside?: number[][][]) => void,
+ *   zoneNumbers: import('../../mission/zoneNumbers.js').ZoneNumbers|null|undefined,
+ *   setMarks: (marks: number[], outside: number[][][]|undefined,
+ *     numbers: import('../../mission/zoneNumbers.js').ZoneNumbers|null) => void,
  *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
  *   releaseAnchor: () => void, guard: any,
  * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard)
@@ -63,6 +74,7 @@ export function useZones({
   outside,
   gridCells,
   marks,
+  zoneNumbers,
   areaValid,
   areaOrigin,
   mode,
@@ -93,6 +105,12 @@ export function useZones({
 
   const drawingZone = mode === 'draw' && tool.on
   const all = useMemo(() => [...holes, ...outside], [holes, outside])
+  // o número de cada uma, que não muda com as outras
+  const numbers = useMemo(
+    () => zoneNumbersOf(zoneNumbers, holes.length, outside.length),
+    [zoneNumbers, holes, outside],
+  )
+  const names = useMemo(() => [...numbers.inside, ...numbers.outside], [numbers])
   const isOutside = (zone) => zone >= holes.length
   const ringOf = (zone) => (zone == null ? ring : all[zone])
   const selectedVertex =
@@ -110,10 +128,11 @@ export function useZones({
    * Faz uma mudança: a mesma que se deu à pergunta, para a conta ser a do que acontece.
    * @param {import('../../mission/flownLoss.js').AreaChange} change
    */
-  const put = ({ ring: outline, holes: inside, noFlyZones, outsideZones }) => {
+  const put = ({ ring: outline, holes: inside, noFlyZones, outsideZones, zoneNumbers: given }) => {
     if (outline) setRing(outline)
     if (inside) setHoles(inside)
-    if (noFlyZones || outsideZones) setMarks(noFlyZones ?? marks ?? [], outsideZones)
+    if (noFlyZones || outsideZones)
+      setMarks(noFlyZones ?? marks ?? [], outsideZones, savedNumbers(given ?? numbers))
   }
 
   /* ------------------------------ desenhar ------------------------------ */
@@ -169,8 +188,8 @@ export function useZones({
     // que não interessa levantar
     const noFly = shape !== 'polygon'
     const said = beyond.length
-      ? { code: 'made-outside', vars: { zones: `Z${all.length + 1}` } }
-      : madeNote(noFly, holes.length, rings.length)
+      ? { code: 'made-outside', vars: { zones: `Z${numbers.last + 1}` } }
+      : madeNote(noFly, nextNumbers(numbers, rings.length))
     const items = [said, ...(inset ? [{ code: 'inset' }] : [])]
     // cancelada, o desenho fica por acabar, sem o vértice a mais do duplo clique
     const cancel = () => setDraftVertices(finishDraft(draftVertices, 1).clean)
@@ -201,6 +220,7 @@ export function useZones({
       ...(rings.length > 0 ? { holes: [...holes, ...rings] } : {}),
       noFlyZones: marksAfterAdd(marks, holes, rings.length, noFly),
       ...(beyond.length > 0 ? { outsideZones: [...outside, ...beyond] } : {}),
+      zoneNumbers: addNumbers(numbers, rings.length, beyond.length),
     }
     const go = () => {
       say()
@@ -216,6 +236,7 @@ export function useZones({
     ring,
     holes,
     outside,
+    numbers,
     gridCells,
     addZones,
     refuse,
@@ -257,7 +278,7 @@ export function useZones({
   }
   /** Uma zona de fora a «não levantar»: fica um buraco, com o que dela está na área. */
   const surveyOutside = (index) => {
-    const others = numbered(all, index)
+    const others = numbered(all, index, names)
     const fit = fitZone(all[index], { ring, cells: gridCells, others })
     if ('error' in fit) {
       refuse(fit.error.code, { n: fit.error.n })
@@ -267,6 +288,7 @@ export function useZones({
       holes: [...holes, ...fit.rings],
       noFlyZones: marksAfterAdd(marks, holes, fit.rings.length, false),
       outsideZones: outside.filter((_, i) => i !== index - holes.length),
+      zoneNumbers: numberIn(numbers, index, fit.rings.length),
     }
     guard.ask(change, () => {
       pushHistory()
@@ -275,7 +297,7 @@ export function useZones({
       setPicked(null)
       setNote({
         items: [
-          madeNote(false, holes.length, fit.rings.length),
+          madeNote(false, change.zoneNumbers.inside.slice(holes.length)),
           ...(fit.clipped ? [{ code: 'clipped' }] : []),
         ],
         error: false,
@@ -285,12 +307,15 @@ export function useZones({
     })
   }
   const deleteZone = (index) => {
-    const change = isOutside(index)
-      ? { outsideZones: outside.filter((_, i) => i !== index - holes.length) }
-      : {
-          holes: holes.filter((_, i) => i !== index),
-          noFlyZones: marksAfterDelete(marks, holes, index),
-        }
+    const change = {
+      ...(isOutside(index)
+        ? { outsideZones: outside.filter((_, i) => i !== index - holes.length) }
+        : {
+            holes: holes.filter((_, i) => i !== index),
+            noFlyZones: marksAfterDelete(marks, holes, index),
+          }),
+      zoneNumbers: dropNumber(numbers, index),
+    }
     guard.ask(change, () => {
       pushHistory()
       put(change)
@@ -315,15 +340,17 @@ export function useZones({
   const newOutline = (edited) => {
     const freed = releaseZones({ ring: edited, cells: gridCells, holes, marks, outside })
     const left = zoneLeftOut(ring, edited, freed.holes)
-    if (left >= 0) return { error: { code: 'left-out', n: holes.indexOf(freed.holes[left]) + 1 } }
-    if (!freed.moved) return { change: { ring: edited }, next: edited }
-    const now = Array.from({ length: freed.moved }, (_, i) => all.length - freed.moved + i + 1)
+    if (left >= 0)
+      return { error: { code: 'left-out', n: names[holes.indexOf(freed.holes[left])] } }
+    if (!freed.moved.length) return { change: { ring: edited }, next: edited }
+    const now = freed.moved.map((i) => names[i]).sort((a, b) => a - b)
     return {
       change: {
         ring: edited,
         holes: freed.holes,
         noFlyZones: freed.marks,
         outsideZones: freed.outside,
+        zoneNumbers: numbersOut(numbers, freed.moved),
       },
       next: edited,
       items: [{ code: 'now-outside', vars: { zones: zoneNames(now) } }],
@@ -331,7 +358,7 @@ export function useZones({
   }
   /** A zona `zone` com o anel `edited`, mexido no vértice `index`. */
   const newZone = (zone, edited, index) => {
-    const others = numbered(all, zone)
+    const others = numbered(all, zone, names)
     const ctx = { ring, cells: gridCells, others }
     const beyond = isOutside(zone)
     const marked = !beyond && noFlyIndices({ noFlyZones: marks }, holes).includes(zone)
@@ -358,9 +385,10 @@ export function useZones({
         holes: holes.filter((_, i) => i !== zone),
         noFlyZones: marksAfterDelete(marks, holes, zone),
         outsideZones: [...outside, next],
+        zoneNumbers: numbersOut(numbers, [zone]),
       },
       next,
-      items: [{ code: 'now-outside', vars: { zones: `Z${all.length}` } }, ...items],
+      items: [{ code: 'now-outside', vars: { zones: `Z${names[zone]}` } }, ...items],
       at: all.length - 1,
     }
   }
@@ -435,7 +463,12 @@ export function useZones({
   // o anel de que se copiam as coordenadas: o do vértice seleccionado, ou a área
   const focusZone = selectedVertex?.zone ?? null
   return {
-    focusRing: { zone: focusZone, ring: ringOf(focusZone) },
+    focusRing: {
+      zone: focusZone,
+      ring: ringOf(focusZone),
+      n: focusZone == null ? null : names[focusZone],
+    },
+    zoneNumbers: names,
     drawingZone,
     zoneTool: tool,
     setZoneTool: setTool,

@@ -91,6 +91,8 @@ function ZoneDrawing({ t, zones, draftCount, onUndoVertex }) {
  */
 export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount, onUndoVertex }) {
   const rings = zones.zoneRings
+  // pela ordem dos números, que as de fora também têm
+  const listed = zones.zoneNumbers.map((n, i) => ({ n, i })).sort((a, b) => a.n - b.n)
   const some = rings.length > 0
   return (
     <div className="flex flex-col gap-2" data-testid="exclusion-zones">
@@ -108,7 +110,7 @@ export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount,
         </>
       )}
       {some && <p className={SMALL}>{t('cp.zones.hint')}</p>}
-      {rings.map((_, i) => {
+      {listed.map(({ n, i }) => {
         const on = noFly?.indices?.includes(i) ?? false
         const { place = 'inside', awayM = 0 } = zones.zonePlaces?.[i] ?? {}
         const where = {
@@ -118,10 +120,10 @@ export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount,
         }[place]
         return (
           <Segmented
-            key={i}
+            key={n}
             caption
-            label={`${t('cp.zones.zone', { n: i + 1 })}${where}`}
-            testId={`zone-kind-${i + 1}`}
+            label={`${t('cp.zones.zone', { n })}${where}`}
+            testId={`zone-kind-${n}`}
             value={on ? 'nofly' : 'survey'}
             onChange={(v) => zones.setZoneNoFly(i, v === 'nofly')}
             options={[
@@ -140,9 +142,9 @@ export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount,
                 size="icon"
                 className="flex-none"
                 icon={<IconTrash />}
-                aria-label={t('cp.zones.delete', { n: i + 1 })}
-                title={t('cp.zones.delete', { n: i + 1 })}
-                data-testid={`zone-delete-${i + 1}`}
+                aria-label={t('cp.zones.delete', { n })}
+                title={t('cp.zones.delete', { n })}
+                data-testid={`zone-delete-${n}`}
                 onClick={() => zones.deleteZone(i)}
               />
             }

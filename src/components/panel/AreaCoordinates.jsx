@@ -5,14 +5,14 @@ import { useCoordSystem } from '../../hooks/useCoordSystem.js'
 import { CoordSystemSelect, CopyCoordinates } from '../CoordControls.jsx'
 import { GroupLabel } from './shared.jsx'
 
-/** @param {{t: (key: string) => string, target: {zone: number|null, ring: number[][]}}} props */
+/** @param {{t: (key: string) => string, target: {n: number|null, ring: number[][]}}} props */
 export default function AreaCoordinates({ t, target }) {
   const { system, choose } = useCoordSystem(target.ring[0])
   return (
     <div className="flex flex-col gap-2" data-testid="area-coordinates">
       <GroupLabel>{t('coord.title')}</GroupLabel>
       <CoordSystemSelect system={system} onChange={choose} />
-      <CopyCoordinates ring={target.ring} zone={target.zone} system={system} />
+      <CopyCoordinates ring={target.ring} zoneNumber={target.n} system={system} />
     </div>
   )
 }

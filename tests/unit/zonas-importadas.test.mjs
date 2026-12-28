@@ -124,8 +124,7 @@ describe('o que cada poligono da', () => {
     expect(contas(res)).toEqual({ far: 5 })
     const { items, error } = importNote(res, {
       noFly: true,
-      before: 2,
-      outside: 1,
+      last: 3,
       lines: 0,
       points: 0,
     })
@@ -151,7 +150,7 @@ describe('o que cada poligono da', () => {
     expect(coveringRing(quadrado).length).toBeLessThan(10)
   })
   test('a nota: as zonas pelo nome, o que ficou de fora, e quando e um erro', () => {
-    const o = { noFly: true, before: 2, lines: 0, points: 0 }
+    const o = { noFly: true, last: 2, lines: 0, points: 0 }
     const codigos = (res, mais = {}) => {
       const { items, error } = importNote(res, { ...o, ...mais })
       return [items.map((i) => i.code), error]
