@@ -1069,10 +1069,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
               </p>
               <p>
                 <strong>Limite da câmara</strong> — cada câmara tem um intervalo mínimo entre fotos
-                (0,7 s na P1). Se a altura, a sobreposição e a velocidade pedirem mais, o painel, o
-                mapa e o relatório mostram a sobreposição e as fotos que ela consegue, com «limite
-                da câmara», e o aviso diz a velocidade máxima para o que pediu. O ficheiro leva o
-                intervalo pedido. Com paragem em cada ponto não há esse limite.
+                (0,7 s na P1). Se o que pediu não couber nele, a aplicação voa mais devagar e di-lo
+                por baixo da velocidade. A que escreveu fica guardada e volta a valer quando a
+                altura ou a sobreposição a deixarem. Se nem a velocidade mínima chegar, ou se a
+                câmara for «Personalizada», vê a sobreposição e as fotos que ela consegue, com
+                «limite da câmara» e um aviso. Com paragem em cada ponto não há esse limite.
               </p>
               <p>
                 <strong>Lente da P1</strong> — a P1 aceita lentes de 24, 35 e 50 mm. Escolha a

@@ -68,10 +68,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A densidade pedida abaixo do que se consegue diz o que a limita**, a velocidade das fotos da L3 ou a
   da aeronave. O aviso de chão por varrer já não traz «a — m do terreno», nem o do tecto «300 m acima
   de 300 m». A inspecção com a L3 tem o botão desligado e a razão ao lado.
-- **As fotos e a sobreposição são as que a câmara consegue tirar.** A P1 a 50 m, 85/70 e 15 m/s pede uma
-  foto a cada 0,34 s e só faz uma a cada 0,7 s: o painel avisava e mostrava «79–90 %» e 1611 fotos;
-  mostra 69 % e metade das fotos, com «limite da câmara». O aviso diz as duas saídas: a velocidade
-  máxima, ou a sobreposição que se obtém à escolhida. O KMZ não muda.
+- **Quando a câmara não acompanha o disparo, a aplicação baixa a velocidade e di-lo.** A P1 a 50 m,
+  85/70 e 15 m/s pede uma foto a cada 0,34 s e só faz uma a cada 0,7 s: saía metade das fotos. Voa
+  agora a 7,2 m/s, com a sobreposição pedida, e o painel diz «Voa a 7.2 m/s (pedidos 15)». O KMZ, os
+  tempos, a divisão por baterias, as fotos, o relatório e as fichas contam com essa velocidade. A
+  escrita fica guardada, e volta a valer se a altura ou a sobreposição a deixarem. Vale na área, no
+  corredor, no circular e na órbita.
+- **Um projecto antigo que pedia mais do que a câmara dá pode abrir com outra divisão em voos.** Um voo
+  feito que já não corresponda a nenhum bloco fica guardado, em «Operação do dia», e o painel avisa.
+- **Quando nem a velocidade mínima chega, ou numa câmara «Personalizada»**, cujo intervalo não se
+  conhece, as fotos e a sobreposição mostradas são as que a câmara consegue tirar, com «limite da
+  câmara» e um aviso que diz o que mudar.
 - **A parar em todos os waypoints já não há avisos de intervalo nem de arrastamento**, e o corredor, o
   circular e a órbita passam a ter o de arrastamento.
 - **O número de fotos é o do ficheiro**: conta-se na rota 3D e com o intervalo arredondado que se escreve.

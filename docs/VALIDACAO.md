@@ -411,7 +411,8 @@ e o que se viu quando não bater certo.
       encosta com seguimento de terreno, se o passo se mede em 3D (o que a contagem supõe) ou em planta.
 - [ ] Disparo por tempo: o mesmo número, e o que faz nas viragens.
 - [ ] Foto por waypoint sem parar: uma foto por ponto, sem falhas.
-- [ ] Um voo mais depressa do que 0,7 s por foto: o passo real contra o que o painel mostra.
+- [ ] Um voo à velocidade que a aplicação baixou (0,7 s por foto): o número de fotos contra o do plano, e se
+      falta alguma.
 - [ ] Dupla grelha: o gimbal muda de inclinação entre as grelhas, e em que ponto.
 
 **A voar, com a L3**
