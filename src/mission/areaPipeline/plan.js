@@ -7,6 +7,7 @@
 import { planArea } from '../areaPlan.js'
 import { referenceBase } from '../bases.js'
 import { baseTransit, cellTransits } from '../baseLayout.js'
+import { nothingLeft } from '../fixedFlights.js'
 import { cutIntoStrips } from '../magBlocks.js'
 import { withCalibration, withReciprocal } from '../magnetometer.js'
 import { usableBatteryMin } from '../preflight.js'
@@ -80,7 +81,9 @@ export function cellsTowardsBases({
  *   usefulS: number, towards: ReturnType<typeof cellsTowardsBases>,
  *   calibration: ReturnType<typeof import('../magnetometer.js').calibrationFor>,
  *   stripM: number|null, maxStripM: number|null, flightRadiusM: number|null,
- *   reciprocal: boolean, figureApart?: boolean}} o `figureApart`: há bases marcadas, e
+ *   reciprocal: boolean, figureApart?: boolean,
+ *   fixed?: import('../fixedFlights.js').ActiveFixed|null}} o `fixed`: os voos fixos, e o
+ *   plano é o do que falta; `figureApart`: há bases marcadas, e
  *   a figura de calibração é um voo só seu (#268); `tileSideM`: o lado do mosaico (a margem de cada
  *   célula é a do quadrado, cellBuffersM); `stripM`: o comprimento das faixas,
  *   null fora dos blocos do magnetómetro; `maxStripM`: o maior que se vê inteiro
@@ -104,6 +107,7 @@ export function areaPlan({
   flightRadiusM,
   reciprocal,
   figureApart = false,
+  fixed = null,
 }) {
   if (!planRing) return null
   if (!valid) return { error: small ? 'small-area' : 'invalid-ring' }
@@ -111,9 +115,11 @@ export function areaPlan({
   const { speed, lineChangeS } = options
   const time = { speed, lineChangeS }
   const zones = noFlyOptions(noFly)
-  const area = planArea(planRing, active?.cells ?? null, {
+  const flown = fixed?.flown ?? null
+  const whole = planArea(planRing, active?.cells ?? null, {
     ...options,
     ...zones,
+    ...(flown ? { flown } : {}),
     holes: planHoles,
     // buracos de cada célula do mosaico, já recortados (buildSquareMosaic)
     cellHoles: active?.holes ?? null,
@@ -122,8 +128,11 @@ export function areaPlan({
     // (uma rota só do magnetómetro vira-se com o controlo e a figura, flightSide.js)
     towards: active || !Number.isFinite(lineChangeS) ? towards : null,
   })
+  const area = whole ?? (flown ? nothingLeft(planRing, planHoles, options) : null)
+  // um voo fixo que já levou a figura com as linhas não a volta a pedir
+  const figure = fixed?.figure ? null : calibration
   // a figura num voo só seu não mexe nas linhas: junta-se ao plano no fim
-  const planned = figureApart ? area : withCalibration(area, calibration, time)
+  const planned = figureApart ? area : withCalibration(area, figure, time)
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas
   const cut =
     stripM == null
@@ -138,8 +147,9 @@ export function areaPlan({
           tieCorners: options.tieCorners !== false,
           waypointStops: options.waypointStops,
           keepOut: zones.keepOut ?? null,
+          cuts: flown?.frame.cuts ?? null,
         })
   // e, à cabeça, duas linhas também ao contrário (#147)
-  const lines = withReciprocal(cut, reciprocal, time)
-  return figureApart ? withCalibration(lines, calibration, time, { apart: true }) : lines
+  const lines = withReciprocal(cut, reciprocal && !fixed?.back, time)
+  return figureApart ? withCalibration(lines, figure, time, { apart: true }) : lines
 }

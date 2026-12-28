@@ -125,24 +125,17 @@ function linesOf(block) {
 }
 
 /**
- * Os blocos com a missão em que se voam, que cada um não sabe: o registo
- * guarda-a com o bloco (flownBlock).
- * @param {any[]|null|undefined} blocks
+ * A missão em que um bloco se voa, que ele não sabe.
  * @param {{altitudeM?: number, spacingM?: number, payloadId?: string, sensor?: any,
  *   payload?: any, tuning?: any}} mission `sensor` (resolveSensor) distingue dois
  *   sensores personalizados; `payload` e `tuning` (payloadTuning) dão a aquisição
- * @returns {any[]|null}
+ * @returns {FlownMission}
  */
-export function withFlownMission(
-  blocks,
-  { altitudeM, spacingM, payloadId, sensor, payload, tuning },
-) {
-  if (!blocks) return null
+export function flownMissionOf({ altitudeM, spacingM, payloadId, sensor, payload, tuning }) {
   const num = (v, k) => (Number.isFinite(v) ? Math.round(v * k) / k : null)
   const acq = lidarAcquisition(payload, tuning)
   const lens = lensOf(payload, tuning)
-  /** @type {FlownMission} */
-  const flownMission = {
+  return {
     altura: num(altitudeM, 10),
     espaco: num(spacingM, 100),
     // outra lente é outra pegada; a de fábrica fica como nos registos de sempre
@@ -164,6 +157,17 @@ export function withFlownMission(
         }
       : {}),
   }
+}
+
+/**
+ * Os blocos com a missão em que se voam: o registo guarda-a com o bloco (flownBlock).
+ * @param {any[]|null|undefined} blocks
+ * @param {Parameters<typeof flownMissionOf>[0]} mission
+ * @returns {any[]|null}
+ */
+export function withFlownMission(blocks, mission) {
+  if (!blocks) return null
+  const flownMission = flownMissionOf(mission)
   return blocks.map((b) => ({ ...b, flownMission }))
 }
 

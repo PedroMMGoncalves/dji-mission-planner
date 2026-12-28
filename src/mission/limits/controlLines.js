@@ -57,6 +57,11 @@ export const CONTROL_TOL_M = 0.1
 
 /** [intervalos] Largura a mais que não pede outra linha de controlo. */
 export const TIE_EXTRA_FRAC = 0.1
+/**
+ * [intervalos] Na malha dos voos fixos, a distância da primeira ou da última linha de
+ * controlo à ponta da área acima da qual se acrescenta outra: a maior da malha centrada.
+ */
+export const TIE_MARGIN_MAX_K = 0.55
 
 /** [m] Distância máxima entre linhas de controlo. */
 export const CONTROL_MAX_M = 1000

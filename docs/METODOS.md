@@ -1762,6 +1762,34 @@ sobre dias. Os voos repartem-se pela ordem de voo no menor número de dias,
 programação dinâmica, a que parte menos bases por dois dias e, em empate, a que
 enche mais os primeiros.
 
+### 4.5 Voos feitos fixos
+
+Uma mudança que refaz o corte (uma zona nova, um contorno que cresce, uma base movida, outra
+bateria) já não põe por voar os voos feitos (`src/mission/fixedFlights.js`). Ficam como se
+voaram, com as linhas, o rótulo, a base e a marca, e só o resto da área se divide de novo.
+
+- **O que fica fixo.** Os voos feitos no momento da mudança, quando algum deixaria de contar ou
+  mudaria de rótulo. Gravam-se no projecto (`split.fixedFlights`) com a grelha em que se voaram:
+  o pivô, a primeira linha, o passo, a primeira linha de controlo e os limites das faixas.
+- **As linhas do resto.** As passagens da área fazem-se na grelha gravada, e a cada uma tira-se o
+  troço voado. Uma linha a menos de `FLOWN_ROW_FRAC` do espaçamento de uma voada é a mesma. Onde
+  uma passagem toca um troço voado entra nele o dobro de `STRIP_OVERLAP_M`, o que duas faixas
+  vizinhas partilham. Ao lado de linhas voadas repetem-se as que cada voo repete do anterior. O
+  que falta na ponta de uma linha voada, abaixo de `FLOWN_END_M`, não se volta a voar.
+- **O controlo do resto.** Fica na malha gravada e só cruza as linhas que faltam. Cada junta com
+  um troço voado leva uma linha de controlo que cruza as linhas dos dois lados.
+- **As faixas.** Mantêm os limites da divisão que se começou a voar, enquanto derem faixas do
+  comprimento pedido.
+- **Os rótulos.** Os voos novos levam os números que os fixos deixam livres.
+- **Quando não se aplica.** Outra altura, outro espaçamento, outro rumo ou outro sensor não juntam
+  linhas com as voadas: a pergunta de sempre mantém-se. O mesmo nas divisões por bateria, em
+  mosaico, em grelha e por partes de um ficheiro, na dupla grelha, na foto por waypoint, na
+  gravação linha a linha da L3 e nas divisões por área com linhas de controlo.
+- **Por marcar.** Um voo fixo a que se tira a marca continua com o mesmo bloco, por voar, até à
+  mudança seguinte que refaça o corte: aí volta a ser chão por dividir.
+- **Zonas sobre chão voado.** Um voo já feito que cruze uma zona nova continua feito, porque se
+  voou antes dela; o preflight di-lo e a exportação deixa-o de fora.
+
 ## 5. Terreno
 
 Módulos `src/utils/terrain.js`, `src/utils/demFile.js`,
@@ -4222,6 +4250,12 @@ Geometria das faixas: folgas, comprimentos mínimos e tectos de contagem.
 | `KML_STRIP_EXTRA_M` | 0,05 | m | KML dos blocos: folga mínima de cada faixa, para as vizinhas se tocarem |
 | `KML_STRIP_EXTRA_FRAC` | 0,01 | espaçamentos | KML dos blocos: folga de cada faixa, em fracção do espaçamento |
 | `KML_MIN_PIECE_M2` | 1 | m² | KML dos blocos: peças até esta área são fendas numéricas |
+| `FLOWN_ROW_FRAC` | 0,1 | espaçamentos | voos fixos: uma linha da área a menos disto de uma voada é a mesma |
+| `FLOWN_ROW_MIN_M` | 1,5 | m | voos fixos: a folga mínima dessa comparação |
+| `FLOWN_ROW_MAX_FRAC` | 0,2 | espaçamentos | voos fixos: a folga máxima dessa comparação |
+| `GRID_MARGIN_MAX_K` | 0,5 | espaçamentos | voos fixos: margem até ao contorno acima da qual se acrescenta uma linha |
+| `FLOWN_END_M` | 10 | m | voos fixos: ponta por voar, junto de uma linha voada, que não se volta a voar |
+| `FLOWN_END_FRAC` | 0,25 | espaçamentos | voos fixos: o máximo dessa ponta, em fracção do espaçamento |
 
 #### `limits/sight.js`
 
@@ -4382,6 +4416,7 @@ Divisão em células e passagem de escolhas entre divisões.
 | `PARALLEL_COS` | 0,999 | co-seno | duas linhas do mesmo voo contam como paralelas |
 | `SAME_ROW_GAP_M` | 0,5 | m | linhas paralelas mais perto são pedaços da mesma |
 | `GAP_TEXT_MIN_M2` | 50 | m² | área que mudou de estado e que só se diz se não houver mais nada |
+| `FLOWN_AGAIN_FRAC` | 0,99 | fracção | linha nova que os voos fixos já cobrem: repetida, e não conta como área |
 
 #### `limits/controlLines.js`
 
@@ -4400,6 +4435,7 @@ Linhas de controlo, blocos e alturas do levantamento magnético; zonas a não so
 | `CROSSING_SLACK_M` | 0,002 | m | folga nas pontas do troço útil de uma linha cruzada |
 | `CONTROL_TOL_M` | 0,1 | m | folga ao decidir se uma coluna de controlo cruza uma linha, ao cortar as faixas |
 | `TIE_EXTRA_FRAC` | 0,1 | intervalos | largura a mais que não pede outra linha de controlo |
+| `TIE_MARGIN_MAX_K` | 0,55 | intervalos | voos fixos: distância da última linha de controlo à ponta da área acima da qual se acrescenta outra |
 | `CONTROL_MAX_M` | 1000 | m | distância máxima entre linhas de controlo |
 | `SHARED_CONTROL_M` | 50 | m | troço de controlo voado por dois voos que os liga |
 | `MAG_MIN_SPACING_M` | 5 | m | espaçamento mínimo entre linhas do magnetómetro |

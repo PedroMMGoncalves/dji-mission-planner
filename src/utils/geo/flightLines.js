@@ -13,13 +13,18 @@ import {
   startAwayFrom,
 } from './controlLines.js'
 import { stripRouteStats } from './flightTime.js'
+import { anchoredPositions, columnsLeft } from './flownRows.js'
 import { insidePart, linksOutsideM, MIN_INSIDE_GAIN_M, nearArea } from './insideLinks.js'
 import { insideAny, photoPass } from './photoSteps.js'
 import { longEnough, separatePlan } from './separate.js'
 import { extremeVertices, nudgeAway, ringToPolygon } from './polygon.js'
 import { MAX_LINES, MIN_SEGMENT_M, routeRows, sweepArea } from './sweep.js'
 import { passPoints, triggerMaxLinkM } from './waypoints.js'
-import { CONTROL_JOIN_EPS_M, TIE_EXTRA_FRAC } from '../../mission/limits/controlLines.js'
+import {
+  CONTROL_JOIN_EPS_M,
+  TIE_EXTRA_FRAC,
+  TIE_MARGIN_MAX_K,
+} from '../../mission/limits/controlLines.js'
 import { MIN_WAYPOINT_DIST_M } from '../../mission/limits/terrain.js'
 
 /**
@@ -117,6 +122,8 @@ export function routePlan(sweep, route, options) {
     coreBreakM = null,
     // foto por waypoint: o menor passo que a câmara acompanha sem parar (photoPass)
     minPhotoStepM = 0,
+    // os voos fixos: o controlo fica na malha deles e só cruza o que falta voar
+    flown = null,
   } = options
   // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
   // de distância (sem densificação, sem acções por waypoint)
@@ -172,9 +179,11 @@ export function routePlan(sweep, route, options) {
       // ponta da área não cruzava nada
       const nTie = Math.max(1, Math.ceil(widthM / tieEveryM - TIE_EXTRA_FRAC))
       if (nTie > MAX_LINES) return { error: 'too-many-lines', nLines: nTie }
-      const stepX = tieEveryM / metersPerDegLon(midLatRot)
-      xsTie = Array.from({ length: nTie }, (_, i) => xC + (i - (nTie - 1) / 2) * stepX)
-      tieGrid = { x0: xsTie[0], step: stepX }
+      const stepX = tieEveryM / metersPerDegLon(flown?.frame.midLat ?? midLatRot)
+      xsTie = flown
+        ? anchoredPositions(minX, maxX, flown.frame.xRef, stepX, TIE_MARGIN_MAX_K)
+        : Array.from({ length: nTie }, (_, i) => xC + (i - (nTie - 1) / 2) * stepX)
+      tieGrid = { x0: flown?.frame.xRef ?? xsTie[0], step: stepX }
     }
     xsTie = nudgeAway(
       xsTie,
@@ -279,7 +288,17 @@ export function routePlan(sweep, route, options) {
       }
       const kept = []
       const regular = []
-      for (const c of cols) {
+      if (flown) {
+        const left = { ...{ flown, seams: sweep.seams, pivot, delta, latStep } }
+        for (const { x, runs } of columnsLeft(rows, xsTie, {
+          ...left,
+          midLat: flown.frame.midLat,
+        })) {
+          kept.push({ x, segs: runs.map(([y0, y1]) => seg(x, y0 - dyM, y1 + dyM, y0, y1)) })
+          for (const [ya, yb] of runs) regular.push({ x, ya, yb })
+        }
+      }
+      for (const c of flown ? [] : cols) {
         const segs = []
         for (const t of c.segs) {
           const ya = t.core[0][1]

@@ -38,6 +38,8 @@ import {
   validateRing,
 } from '../utils/geo.js'
 import { computeZones } from './baseLayout.js'
+import { activeFixed } from './fixedFlights.js'
+import { flownMissionOf } from './flownBlock.js'
 import { DEFAULT_MAX_RELIEF_M, DEFAULT_ZONE_RADIUS_M, flightRadiusFor } from './takeoffZones.js'
 import { areaRouteStats } from './blocks.js'
 import { DEFAULT_ANCHOR, DEFAULT_PARAMS, DEFAULT_SPLIT, maxSideFor } from './defaults.js'
@@ -219,6 +221,18 @@ export function planMissionFromProject(
     terrain,
     terrainFollow: n.terrainFollow ?? null,
     safety: n.safety ?? null,
+    // os voos feitos que ficam como estão: planeia-se o resto
+    fixed: activeFixed({
+      ...{ split, ring, gridCells, options },
+      mission: flownMissionOf({
+        altitudeM: params.altitude,
+        spacingM,
+        payloadId: drone.payloadId,
+        sensor,
+        payload,
+        tuning: n.payloadTuning?.[drone.payloadId] ?? null,
+      }),
+    }),
   }
   const cells = {
     valid: divisible,
@@ -259,6 +273,7 @@ export function planMissionFromProject(
     transits,
     blocks,
     choiceLayout,
+    layoutOf,
   } = flown && !disabled.size
     ? flown
     : flightsOnDivision(context, { division, disabled, blockLengthM })
@@ -331,6 +346,8 @@ export function planMissionFromProject(
     blocks,
     // a disposição a que as bases à mão se referem: a do corte, antes de virar os voos
     choiceLayout,
+    // a base e o rótulo de cada voo
+    layoutOf,
     terrainResult,
     // o trânsito de cada voo à volta das zonas a não sobrevoar (transitDetour.js)
     transits,

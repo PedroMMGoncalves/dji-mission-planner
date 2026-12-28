@@ -3,6 +3,7 @@ import * as turf from '@turf/turf'
 import { missingRows } from '../rowGaps.js'
 import { countLeaving, findRegions, routeRegions } from '../sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../units.js'
+import { anchoredRows, rowsLeft } from './flownRows.js'
 import { MIN_WAYPOINT_DIST_M } from '../../mission/limits/terrain.js'
 import {
   bufferDistanceMeters,
@@ -136,6 +137,8 @@ export function sweepArea(ring, options) {
     avoid = null,
     // os pedaços de uma linha que se tocam (joinTouching)
     overshootM = 0,
+    // os voos fixos (fixedFlights.js): só se planeia o que falta, na grelha deles
+    flown = null,
   } = options
   if (!ring || ring.length < 3 || !(spacingM > MIN_SPACING_M)) return null
 
@@ -163,7 +166,7 @@ export function sweepArea(ring, options) {
 
   // 2) Rodar a área para o referencial das linhas. Com `align`, o pivô é
   //    partilhado por todas as células para garantir faixas colineares.
-  const pivot = align?.pivot ?? turf.centroid(area).geometry.coordinates
+  const pivot = align?.pivot ?? flown?.frame.pivot ?? turf.centroid(area).geometry.coordinates
   const delta = 90 - angleDeg
   const rotated = turf.transformRotate(area, delta, { pivot })
 
@@ -182,7 +185,7 @@ export function sweepArea(ring, options) {
    * @type {Array<{y: number, clip: (xa: number, xb: number) => number[][]}>} */
   let between = []
   let onlyFallback = false
-  const latStep = align?.latStep ?? ((maxY - minY) * spacingM) / heightM
+  const latStep = align?.latStep ?? flown?.frame.latStep ?? ((maxY - minY) * spacingM) / heightM
   if (align) {
     // Recuo mínimo para uma passagem nunca coincidir com a aresta da célula
     // (intersecção degenerada, ponto médio na fronteira): 0.1 m ou 10% da
@@ -269,13 +272,17 @@ export function sweepArea(ring, options) {
     const nLines = Math.max(1, Math.floor(heightM / spacingM) + 1)
     if (nLines > MAX_LINES) return { error: 'too-many-lines', nLines }
     const y0 = (minY + maxY) / 2 - ((nLines - 1) / 2) * latStep
-    ys = Array.from({ length: nLines }, (_, i) => y0 + i * latStep)
+    ys = flown
+      ? anchoredRows(minY, maxY, flown.frame)
+      : Array.from({ length: nLines }, (_, i) => y0 + i * latStep)
     between = rowsBetween(rotated, ys, latStep).map(({ y, x0, x1 }) => ({
       y,
       clip: (xa, xb) =>
         Math.min(xb, x1) > Math.max(xa, x0) ? [[Math.max(xa, x0), Math.min(xb, x1)]] : [],
     }))
   }
+  // a altura da primeira linha, antes de se desviar de um vértice
+  const yRef = ys[0]
   const nRows = ys.length + between.length
   if (nRows > MAX_LINES) return { error: 'too-many-lines', nLines: nRows }
 
@@ -341,7 +348,7 @@ export function sweepArea(ring, options) {
     joinTouching(segments, overshootM, (a, b) => turf.distance([a, y], [b, y], { units: 'meters' }))
     return /** @type {[number, any[]]} */ ([y, segments])
   }
-  const extras = nudgeAway(
+  let extras = nudgeAway(
     between.map((g) => g.y),
     vertexYs,
   )
@@ -364,6 +371,13 @@ export function sweepArea(ring, options) {
   // a linha ao bordo de uma célula sem nenhuma da régua só faz falta se ela não
   // tiver outra
   if (extras.length && onlyFallback) grid = []
+
+  let seams = null
+  if (flown)
+    ({ grid, extras, seams } = rowsLeft({ grid, extras }, flown, {
+      ...{ pivot, delta, latStep },
+      midLat: flown.frame.midLat,
+    }))
 
   if (!extras.length && grid.every(([, segs]) => segs.length === 0)) return null
 
@@ -399,6 +413,9 @@ export function sweepArea(ring, options) {
     route,
     routing,
     regionCount,
+    // o que se partilha com os voos fixos, para o controlo (columnsLeft)
+    seams,
+    yRef,
   }
 }
 

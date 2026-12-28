@@ -444,14 +444,14 @@ function bearingDeg(a, b) {
  * comprimentos voado e útil. As linhas são as do plano (ou as dos blocos,
  * quando a missão está dividida em voos), que já trazem o prolongamento.
  * @param {{lines: number[][][], tieStartLine?: number, calLines?: number,
- *   calFigure?: number, reciprocalOf?: number[]}|null} plan
+ *   calFigure?: number, reciprocalOf?: number[], repeatOf?: Record<number, number>}|null} plan
  * Cada entrada traz ainda a linha do plano a que corresponde (`planLine`,
  * a mesma nas repetições) e o tipo: `line`, `control` (linha de
  * controlo), `repeat` (uma linha já voada num voo anterior — a
  * sobreposição entre voos), `calibration` (os lados do oito) ou `reciprocal`
  * (uma linha voada antes ao contrário, #147).
  * @param {{blocks?: Array<{id: number, lines: number[][][], controlFrom?: number|null,
- *   controlPlanLines?: number[]|null}>|null,
+ *   controlPlanLines?: number[]|null, fixed?: any}>|null,
  *   flightLabels?: Record<string, string>|null, overshootM?: number, mission?: string,
  *   kmz?: string, kmzByBlock?: Record<string, string>|null, heightM?: number|null,
  *   calHeightM?: number|null, speed?: number|null,
@@ -492,6 +492,7 @@ export function lineTable(
           lines: b.lines ?? [],
           controlFrom: b.controlFrom ?? null,
           controlPlanLines: b.controlPlanLines ?? null,
+          overshootM: b.fixed?.overshootM ?? null,
         }))
       : [
           {
@@ -501,6 +502,7 @@ export function lineTable(
             lines: plan?.lines ?? [],
             controlFrom: null,
             controlPlanLines: null,
+            overshootM: null,
           },
         ]
   const o = Number.isFinite(overshootM) && overshootM > 0 ? overshootM : 0
@@ -525,7 +527,8 @@ export function lineTable(
       const planLine = back
         ? plan.reciprocalOf[at - figure] + 1
         : at >= 0
-          ? at + 1
+          ? // (a que o plano do que falta repete de um voo fixo é a linha dele)
+            (plan?.repeatOf?.[at] ?? at) + 1
           : rows.length + 1
       const type = back
         ? 'reciprocal'
@@ -542,7 +545,8 @@ export function lineTable(
       const flownM = turf.distance(a, b, { units: 'meters' })
       // o núcleo: a linha encurtada do prolongamento nos dois extremos (os
       // lados do voo de calibração não têm prolongamento)
-      const cut = type !== 'calibration' && flownM > 2 * o ? o : 0
+      const own0 = g.overshootM ?? o
+      const cut = type !== 'calibration' && flownM > 2 * own0 ? own0 : 0
       const f = flownM > 0 ? cut / flownM : 0
       const start = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
       const end = [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f]
