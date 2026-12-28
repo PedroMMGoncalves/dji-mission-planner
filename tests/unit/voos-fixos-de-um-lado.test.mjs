@@ -20,3 +20,9 @@ describe('um voo novo não atravessa o chão voado', () => {
     }
   })
 })
+
+test.each([57, 229])('semente %i: com ligações compridas cabe no tempo útil', async (semente) => {
+  const { m } = (await aMeioDaCampanha(semente, { modo: 'blocks', camara: true })).depois
+  for (const b of m.blocks.filter((q) => !q.fixed))
+    expect(b.timeS, `voo ${b.id}`).toBeLessThanOrEqual(m.usableS)
+})

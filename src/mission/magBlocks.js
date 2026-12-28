@@ -903,6 +903,7 @@ export function stripBlocks(plan, { flightRadiusM = null, linkVia = null, ...opt
       // uma faixa de um só voo não é a missão inteira: leva o controlo
       // cortado, como as outras
       clipSingle: strips.length > 1,
+      countLinks: Boolean(plan.pieces),
     })?.map((b) => ({ ...b, strip: k + 1 })),
   )
   return out.length ? out : null
