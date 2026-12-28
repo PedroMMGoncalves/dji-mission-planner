@@ -85,6 +85,35 @@ for (const lingua of ['pt', 'en'])
       estreita < 320 && falta.length === 0,
       `${estreita} px ${falta.join(' | ')}`,
     )
+    // o «?»: quanto as distâncias diferem das coordenadas que estão ao lado
+    await page.getByTestId('vertex-model').click()
+    await page.waitForTimeout(500)
+    const nota = page.getByText(lingua === 'pt' ? /^As distâncias medem-se/ : /^Distances are/)
+    // aqui a nota aberta só pode tapar o zoom e as camadas, nunca o contrário
+    const cobertos = (await tapados(page)).filter(
+      (c) => !/^(Aproximar|Afastar|Zoom|Camadas|Map layers)/.test(c),
+    )
+    const porBaixo = await nota.evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      return !e.contains(document.elementFromPoint(r.left + 8, r.top + 12))
+    })
+    if (porBaixo) cobertos.push('a nota está por baixo de outra coisa')
+    await page.screenshot({ path: `tests/e2e/out/caixa-vertice-${lingua}-nota.png` })
+    check(
+      `caixa do vértice (${lingua}): o «?» abre a nota das distâncias, inteira`,
+      (await nota.isVisible()) && (await cortados(page)).length === 0 && cobertos.length === 0,
+      [...(await cortados(page)), ...cobertos].join(' | '),
+    )
+    await page.keyboard.press('Escape')
+
+    // e na barra das medidas, com o foco a voltar ao desenho
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.getByTestId('map-draw-tools').getByRole('button').first().click()
+    const mapa = await page.locator('.leaflet-container').boundingBox()
+    await page.mouse.click(mapa.x + 300, mapa.y + 300)
+    await page.getByTestId('draw-model').click()
+    await page.screenshot({ path: `tests/e2e/out/barra-medidas-${lingua}-nota.png` })
+    check(`barra das medidas (${lingua}): o «?» abre a mesma nota`, await nota.isVisible())
     check(`caixa do vértice (${lingua}): sem erros`, errors.length === 0, errors.join(' | '))
     await page.close()
     return { page }

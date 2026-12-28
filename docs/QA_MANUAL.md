@@ -883,6 +883,8 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   500 m entre eles; concluir. Desenhar outra área pequena, a meio do mapa.
   **Esperado:** cada vértice fica à vista, por cima da barra; a área acabada vê-se toda, ao lado
   dos cartões; com a segunda, que já se via, o mapa não se mexe.
+- ☐ Seleccionar um vértice e abrir o «?» ao lado do sistema de coordenadas; com um desenho a meio, abrir o da barra
+  das medidas: os dois dizem quanto as distâncias diferem das coordenadas PT-TM06.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

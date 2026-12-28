@@ -64,6 +64,12 @@ export default function MapBar({
     }
   }, [map, columnRef, topRef, point])
   useLayoutEffect(place)
+  // o que se abre dentro dela (a nota do «?») muda-lhe a altura sem passar por aqui
+  useEffect(() => {
+    const seen = new ResizeObserver(place)
+    if (ref.current) seen.observe(ref.current)
+    return () => seen.disconnect()
+  }, [place])
   useLayoutEffect(() => {
     const over = ref.current?.parentElement
     return () => void over?.style.removeProperty('--bar-top')

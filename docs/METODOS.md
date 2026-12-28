@@ -56,7 +56,10 @@ linearidade local.
 As medidas de um desenho por acabar (`mission/drawMeasure.js`) são as do Turf:
 `distance` e `bearing` para o rótulo de cada lado, `destination` para o vértice de
 uma distância e de um azimute escritos (inversas uma da outra, a menos de 1 mm até
-`DRAFT_SIDE_MAX_M`) e `area` para a área, a mesma do cartão. Com os ângulos presos,
+`DRAFT_SIDE_MAX_M`) e `area` para a área, a mesma do cartão. Face às coordenadas
+PT-TM06 que se lêem ao lado (elipsóide projectado), em Portugal continental uma
+distância escrita dá 0,09 a 0,20 % a menos para norte e 0,23 a 0,29 % a mais para
+leste (5000 m para norte são cerca de 4991 m); o ecrã e a ajuda dizem-no. Com os ângulos presos,
 o azimute é o do lado anterior mais o múltiplo de `DRAFT_SNAP_DEG` mais próximo (do
 norte, no primeiro lado) e o comprimento a projecção do cursor nesse lado. O círculo
 à volta de cada base tem de raio o alcance visual da aeronave menos o raio da zona,

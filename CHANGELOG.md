@@ -128,6 +128,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O mapa pelo teclado e com leitor de ecrã.** O primeiro Tab da página é «Saltar para o mapa», que
   leva à barra de desenho (chegar a «Polígono» pedia 34 Tabs). Anunciam-se a área concluída, com os
   vértices e os hectares, e o sítio a que as setas levam um vértice ou a área.
+- **O ecrã diz quanto as distâncias diferem das coordenadas PT-TM06.** O «?» da caixa do vértice e da
+  barra das medidas, e a Ajuda: 1000 m escritos são 998 a 999 m para norte e 1002 a 1003 m para leste.
 
 ### Alterado (mapa, zonas e voos feitos)
 

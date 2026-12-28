@@ -20,6 +20,13 @@ export default {
     pt: 'Do desenho como está, fechado no primeiro vértice',
     en: 'Of the drawing as it stands, closed at the first vertex',
   },
+  // a esfera das medidas face às coordenadas PT-TM06: o tamanho está medido em
+  // tests/unit/coordenadas-vertice.test.mjs
+  'draw.modelNote': {
+    pt: 'As distâncias medem-se numa esfera, como as do plano de voo. Nas coordenadas PT-TM06, 1000 m são 998 a 999 m para norte e 1002 a 1003 m para leste.',
+    en: 'Distances are measured on a sphere, like those of the flight plan. In PT-TM06 coordinates, 1000 m are 998 to 999 m to the north and 1002 to 1003 m to the east.',
+  },
+  'draw.modelAbout': { pt: 'Distâncias e coordenadas', en: 'Distances and coordinates' },
   'draw.radius': { pt: 'Raio', en: 'Radius' },
   'draw.zoneTotalsTitle': {
     pt: 'Da zona como está desenhada, antes de cortada pelo contorno da área',

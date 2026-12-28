@@ -369,6 +369,15 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 Num círculo, o que se escreve é o raio. A seta da barra recolhe-a e fica só a
                 distância e o azimute; o que se escreve continua a valer.
               </p>
+              <h3>Distâncias e coordenadas</h3>
+              <p>
+                As distâncias, as setas, as medidas do rectângulo e as áreas contam-se numa esfera,
+                como as do plano de voo. As coordenadas PT-TM06 são de um elipsóide projectado. Por
+                isso, em Portugal continental, 1000 m escritos para norte são 998 a 999 m nas
+                coordenadas, e para leste 1002 a 1003 m. O azimute conta-se do norte geográfico, que
+                chega a afastar-se 1,3° do norte da quadrícula PT-TM06. Para uma medida exacta,
+                escreva as coordenadas.
+              </p>
             </>
           ),
         },

@@ -220,3 +220,25 @@ test('a regua: dois pontos, e o terceiro clique comeca outra medida', () => {
   expect(m).toEqual({ a: O, b: p })
   expect(rulerClick(m, O)).toEqual({ a: O, b: null })
 })
+
+describe('a nota das distâncias (draw.modelNote) diz o tamanho certo', () => {
+  /** Uma distância escrita, medida pelas coordenadas PT-TM06 das pontas. */
+  const pelasCoordenadas = (o, deg) => {
+    const [a, b] = [o, pointAt(o, 1000, deg)].map((p) => toCoords(p, 'pttm06'))
+    return Math.hypot(b[0] - a[0], b[1] - a[1])
+  }
+
+  test('1000 m para norte são 998 a 999 m, e para leste 1002 a 1003 m', () => {
+    for (const lat of [37, 38, 39, 40, 41, 42])
+      for (const lon of [-9.4, -8.13, -7, -6.3]) {
+        for (const deg of [0, 180]) {
+          expect(pelasCoordenadas([lon, lat], deg)).toBeGreaterThan(998)
+          expect(pelasCoordenadas([lon, lat], deg)).toBeLessThan(999.2)
+        }
+        for (const deg of [90, 270]) {
+          expect(pelasCoordenadas([lon, lat], deg)).toBeGreaterThan(1002)
+          expect(pelasCoordenadas([lon, lat], deg)).toBeLessThan(1003)
+        }
+      }
+  })
+})
