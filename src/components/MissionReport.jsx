@@ -65,6 +65,8 @@ import { useDialogFocus } from './ui/Window.jsx'
 export default function MissionReport({
   missionName,
   droneLabel,
+  // a câmara que o KMZ declara no lugar do sensor (declaredStandIn)
+  declared = null,
   // a descrição do payload (payloadDesc) e o sensor resolvido (focal)
   camera = null,
   sensor = null,
@@ -393,6 +395,7 @@ export default function MissionReport({
             missionName={missionName}
             dateText={dateText}
             droneLabel={droneLabel}
+            declared={declared}
             camera={camera}
             sensor={sensor}
             withBases={withBases}

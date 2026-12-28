@@ -383,6 +383,48 @@ estão verificadas nos testes; o KMZ passa o validador. Não foi voado: está
 por confirmar que o comando aceita o salto de altura entre o oito e a
 primeira linha, e que os dados servem para a compensação.
 
+### 5.6 M400 com P1 e L3: o que só o Pilot 2 e um voo decidem (por fazer)
+
+Nada disto se confirma no computador. Marcar com a data, a versão do Pilot 2 e o firmware,
+e o que se viu quando não bater certo.
+
+**Ao importar no comando** (sem voar)
+
+- [ ] M400 + P1: `103/0` + `50/1`, namespace 1.0.6. Abre, sem aviso, e reconhece a P1.
+- [ ] M400 + L3: `103/0` + `117/1`, namespace 1.0.6. Abre, sem aviso, e reconhece a L3.
+- [ ] P1 com a lente de 24 e com a de 50 mm montada: o ficheiro é o mesmo da de 35 mm. Ver se o Pilot 2
+      a aceita, e que `payloadSubEnumValue` escreve ele próprio numa rota gravada com cada lente
+      (temos 50/1, sem saber com que lente).
+- [ ] L3: 4, 8 e 16 retornos, 1000 e 2000 kHz e o varrimento `repetitivePro` ficam como no plano depois de
+      importar. Um KMZ por combinação; reexportar do Pilot 2 e comparar o `payloadParam`.
+- [ ] P1: o formato da imagem que o Pilot 2 assume, porque o ficheiro não leva `imageFormat`.
+- [ ] Correcção da distorção (dewarping) desligada na P1.
+- [ ] Número de waypoints: um ficheiro com mais de 2 000 e um com mais de 10 000 abrem, e em quanto
+      tempo. A aplicação avisa a partir de 2 000 e só recusa acima de 65 536, o limite da especificação.
+- [ ] Magnetómetro: a rota declarada com a H30 (`82/0`) abre e carrega-se sem H30 montada.
+
+**A voar, com a P1**
+
+- [ ] Gimbal a −90° desde a primeira linha.
+- [ ] O foco no arranque corre antes da primeira foto, e as primeiras fotos estão nítidas.
+- [ ] Disparo por distância: número de fotos contra o do plano; se dispara nas viragens curtas; numa
+      encosta com seguimento de terreno, se o passo se mede em 3D (o que a contagem supõe) ou em planta.
+- [ ] Disparo por tempo: o mesmo número, e o que faz nas viragens.
+- [ ] Foto por waypoint sem parar: uma foto por ponto, sem falhas.
+- [ ] Um voo mais depressa do que 0,7 s por foto: o passo real contra o que o painel mostra.
+- [ ] Dupla grelha: o gimbal muda de inclinação entre as grelhas, e em que ponto.
+
+**A voar, com a L3**
+
+- [ ] Calibração do IMU nas duas pontas de cada linha, e gravação em pausa nas viragens.
+- [ ] Sem calibração do IMU: grava de seguida, sem parar nos waypoints, e só nas linhas (com uma zona «Não
+      sobrevoar» entre a base e a área, a ida e a volta não se gravam).
+
+**Com as duas**
+
+- [ ] Seguimento de terreno: a altura sobre o solo nos logs, contra o intervalo do relatório.
+- [ ] Tempo útil real das TB100 com a P1 e com a L3, para o equipamento da Configuração.
+
 ## 6. Round-trip semântico
 
 Exportar da aplicação → importar no Pilot 2 → exportar do comando (ou

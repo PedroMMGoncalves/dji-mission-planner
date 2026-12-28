@@ -86,6 +86,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Dupla grelha com passagem nadir: mostra-se também o GSD das passagens oblíquas.**
 - **O resumo e as Métricas dizem os mesmos conjuntos de baterias**; sem divisão em voos o resumo mostrava
   «—». «Sem trocas de bateria…» passa a «O tempo não conta as trocas de bateria…».
+- **O relatório e a ficha de campo dizem que câmara o KMZ declara no lugar do magnetómetro**: no M400, a H30
+  (82/0), que está por verificar no Pilot 2 sem ela montada. O ficheiro não muda.
 
 ### Alterado (mapa, zonas e voos feitos)
 

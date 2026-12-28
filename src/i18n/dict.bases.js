@@ -403,6 +403,15 @@ export default {
     en: '{vlos} m · worst case {worst} m',
   },
   'bases.a4.sets': { pt: '{n} necessários', en: '{n} needed' },
+  // a câmara declarada no lugar do magnetómetro (declaredStandIn): ficha, relatório
+  'bases.a4.standInUnflown': {
+    pt: 'O KMZ declara a câmara {standIn} ({enums}) no lugar do magnetómetro. A rota só abre se o Pilot 2 a aceitar sem essa câmara montada, o que está por verificar: experimente antes do dia de campo.',
+    en: 'The KMZ declares the camera {standIn} ({enums}) in place of the magnetometer. The route opens only if Pilot 2 accepts it without that camera fitted, which has not been verified: try it before the field day.',
+  },
+  'bases.a4.standInFlown': {
+    pt: 'O KMZ declara a câmara {standIn} ({enums}) no lugar do magnetómetro. Uma missão com estes valores já voou.',
+    en: 'The KMZ declares the camera {standIn} ({enums}) in place of the magnetometer. A mission with these values has already flown.',
+  },
   'bases.a4.setsOne': { pt: '1 necessário', en: '1 needed' },
   'bases.a4.setsTeam': { pt: '{sets} na equipa', en: '{sets} in the team' },
   'bases.a4.setsUnknown': {

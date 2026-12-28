@@ -27,7 +27,12 @@ import { shortHint, shortText } from '../../src/i18n/sets.js'
 import { BaseSheetPage } from '../../src/components/BaseFieldSheets.jsx'
 import FirstSteps from '../../src/components/FirstSteps.jsx'
 import MissionTemplates from '../../src/components/MissionTemplates.jsx'
-import { DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
+import {
+  AIRCRAFT,
+  DEFAULT_CUSTOM_SENSOR,
+  PAYLOADS,
+  declaredStandIn,
+} from '../../src/data/drones.js'
 import { useMissionGuide } from '../../src/hooks/useMissionGuide.js'
 import { paceText, photoPace } from '../../src/mission/photoPace.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
@@ -270,6 +275,9 @@ const PINNED = {
   'sets.shortDaysHint': 'capacity days',
   // o aviso da zona da base (fieldSheet.js)
   'bases.a4.warnDrop': 'at drop relief req',
+  // declaredStandIn (drones.js), na ficha e no relatorio
+  'bases.a4.standInFlown': 'enums standIn',
+  'bases.a4.standInUnflown': 'enums standIn',
   'bases.a4.warnReduced': 'at relief req',
   'bases.a4.warnZero': 'at drop relief req',
   // warn(...) de terrain.js
@@ -648,6 +656,14 @@ const RAPIDO = photoPace({ askedM: 5, speed: 15, minS: 0.7, alongM: 34 }).warn
  * @type {Record<string, [(lang: string) => any, string?]>}
  */
 const FORNECEDORES = {
+  'bases.a4.standInFlown': [
+    porT((t) => t('bases.a4.standInFlown', declaredStandIn(AIRCRAFT.M300RTK, PAYLOADS.R3))),
+    'flown',
+  ],
+  'bases.a4.standInUnflown': [
+    porT((t) => t('bases.a4.standInUnflown', declaredStandIn(AIRCRAFT.M400, PAYLOADS.R3))),
+    'flown',
+  ],
   // o texto do circular e da orbita serve-se dos mesmos valores, sem a percentagem
   'cp.flight.triggerFast': [porT((t) => t('cp.flight.triggerFast', paceText(RAPIDO)))],
   'cp.flight.triggerFastStep': [

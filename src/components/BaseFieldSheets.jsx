@@ -777,6 +777,14 @@ export function BaseSheetPage({
           <div className="mt-[3px] text-xs text-[#334155]">
             {[t('bases.a4.sub'), missionName, droneLabel].filter(Boolean).join(' · ')}
           </div>
+          {s.params?.declared && (
+            <div className="mt-[3px] text-xs text-[#334155]" data-testid="sheet-declared">
+              {t(
+                s.params.declared.flown ? 'bases.a4.standInFlown' : 'bases.a4.standInUnflown',
+                s.params.declared,
+              )}
+            </div>
+          )}
         </div>
         <div className="grid flex-none grid-cols-[auto_118px] items-end gap-2 text-[11.5px] text-[#334155]">
           <span>{t('bases.a4.date')}</span>

@@ -833,8 +833,8 @@ export default {
     en: 'The KMZ declares the camera {standIn} in place of the magnetometer (as already flown) and writes no camera actions.',
   },
   'cp.mag.standInUnflown': {
-    pt: 'O KMZ declara a câmara {standIn} no lugar do magnetómetro e não escreve acções de câmara. Por confirmar em voo.',
-    en: 'The KMZ declares the camera {standIn} in place of the magnetometer and writes no camera actions. Not yet confirmed in flight.',
+    pt: 'O KMZ declara a câmara {standIn} no lugar do magnetómetro e não escreve acções de câmara. A rota só abre se o Pilot 2 a aceitar sem essa câmara montada: por verificar.',
+    en: 'The KMZ declares the camera {standIn} in place of the magnetometer and writes no camera actions. The route opens only if Pilot 2 accepts it without that camera fitted: not yet verified.',
   },
   'cp.mag.cut': { pt: 'Corte nos extremos', en: 'Cut at line ends' },
   'cp.mag.overshoot': {

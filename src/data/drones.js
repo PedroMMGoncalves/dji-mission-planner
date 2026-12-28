@@ -617,6 +617,24 @@ export function withAcquisition(payload, tuning) {
   }
 }
 
+/**
+ * A câmara que o KMZ declara no lugar de um payload que a DJI não lista, para
+ * se escrever onde a missão se confere: o nome, o par de enums e se uma
+ * missão assim já voou. null quando o ficheiro declara o próprio payload.
+ * @param {any} aircraft
+ * @param {any} payload
+ * @returns {{standIn: string, enums: string, flown: boolean}|null}
+ */
+export function declaredStandIn(aircraft, payload) {
+  const { standIn, wpml, flown } = payloadPair(aircraft, payload)
+  if (!standIn || !wpml) return null
+  return {
+    standIn,
+    enums: enumPairText(wpml.payloadEnumValue, wpml.payloadSubEnumValue),
+    flown: Boolean(flown),
+  }
+}
+
 /** Default hardware selection for new projects and failed migrations. */
 export const DEFAULT_SELECTION = { aircraftId: 'M3E', payloadId: 'M3E_WIDE' }
 

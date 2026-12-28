@@ -5,7 +5,7 @@
  */
 import { useT } from '../i18n.jsx'
 import { lazy, Suspense, useMemo } from 'react'
-import { payloadDesc } from '../data/drones.js'
+import { declaredStandIn, payloadDesc } from '../data/drones.js'
 import { APP_BUILD, serializeProject } from '../mission/project.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
@@ -61,7 +61,8 @@ export default function AppOverlays({
   show3d,
   setShow3d,
 }) {
-  const { equipment, setEquipment, drone, hardwareLabel, payload, sensor, batteryMin } = hw
+  const { equipment, setEquipment, drone, aircraft, hardwareLabel, payload, sensor, batteryMin } =
+    hw
   const { params, speed, spacing, pace, gsd, gsdOblique, footprint } = areaParams
   const { corridorPreview } = corridor
   const { inspectPoints } = inspect
@@ -163,6 +164,7 @@ export default function AppOverlays({
               missionName={missionName}
               droneLabel={hardwareLabel}
               camera={payloadDesc(payload, t)}
+              declared={declaredStandIn(aircraft, payload)}
               sensor={sensor}
               inspectPoints={inspectPoints}
               // a mesma velocidade limitada que entra no plano e no ficheiro
