@@ -165,8 +165,10 @@ export default function AreaCard({
         onCancel={onImportCancel}
       />
       {importWarning && (
-        <Notice>
-          <p>{importWarning}</p>
+        <Notice testId="import-warning">
+          {importWarning.map((n) => (
+            <p key={n.key}>{t(n.key, n.vars)}</p>
+          ))}
           {importParts && onImportUseAll && (
             <button
               type="button"

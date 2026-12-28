@@ -1779,7 +1779,7 @@ os pesos renormalizados.
 MDT local (GeoTIFF): só rasters north-up (rotação recusada); CRS lido das
 GeoKeys, aceites os geográficos (4326, 4258, 4979, 4937, usados como
 lon/lat sem reprojecção) e os projectados de `CRS_OPTIONS` (3763, 25829,
-32629, 27493, 20790); janela = área + margem de 500 m, lida do primeiro IFD
+32629, 27493, 20790, 20791, 23029); janela = área + margem de 500 m, lida do primeiro IFD
 (sem overviews), reamostrada por vizinho mais próximo (para não contaminar
 o sem-dados) até 2048 píxeis de lado; sem-dados = valor GDAL (com
 tolerância relativa 1e-6), não finito ou |v| ≥ 1e30; amostragem bilinear
@@ -2950,7 +2950,8 @@ misturam num mesmo cálculo.
 
 `src/utils/importArea.js`: KML (tags por nome local, `outerBoundaryIs`
 preferido, `innerBoundaryIs` lidos como buracos), GeoJSON e Shapefile
-zipado (reprojectado pelo `.prj` quando existe). Todos os polígonos do
+zipado (reprojectado pelo `.prj` quando existe, abaixo). O formato é o do
+conteúdo (`src/utils/fileKind.js`); a extensão só decide quando ele não o diz. Todos os polígonos do
 ficheiro são devolvidos com os seus buracos, por ordem decrescente de área
 (fórmula do cadarço); o maior é o contorno e os buracos dele entram no
 polígono do plano (as faixas partem-se à volta deles; nenhum GCP cai
@@ -2958,12 +2959,50 @@ dentro; o KML exporta-os como `innerBoundaryIs`; editam-se no mapa, secção 3.1
 partes restantes ficam disponíveis para voar como células, com a maior
 como contorno. Anéis com mais de 400 vértices são simplificados
 (Douglas-Peucker do Turf, tolerância de 1e-5 graus ≈ 1 m, dobrada até 8
-vezes). Coordenadas projectadas detectadas por magnitude (|x| > 180 ou
+vezes), e o cartão diz quantos havia, quantos ficaram e o maior desvio de um
+vértice do ficheiro ao contorno. Um polígono cujo invólucro convexo tem menos
+de 1 m² não se usa. Coordenadas projectadas detectadas por magnitude (|x| > 180 ou
 |y| > 90) **ou por extensão** (mais de 2° em qualquer eixo: um polígono em
 metros locais 0–5000 passava por WGS84) pedem um CRS de `CRS_OPTIONS`; o
 membro `crs` de um GeoJSON, quando declara um EPSG da lista, é aplicado
 sem perguntar, e quando declara outro fica como pista no pedido de CRS.
-`+towgs84` de 3 ou 7 parâmetros, sem grelhas de transformação. As
+
+**Sistemas de coordenadas** (`src/utils/crs.js`, o mesmo para áreas, zonas,
+linhas, camadas de referência e MDT). Um `.prj` da ESRI ou do QGIS diz a
+projecção e o nome do datum, mas não como passar dele para o WGS84; lido tal
+como está, um shapefile em Lisboa Hayford-Gauss entrava 201 m ao lado (E +103,
+N −172 m) sem aviso, e um em Datum 73 cerca de 115 m. A aplicação lê do `.prj`
+(WKT 1 ou 2) os parâmetros da projecção, o elipsóide e o nome do datum, e
+aplica a transformação **de três parâmetros** que tem para ele (`+towgs84`).
+Não usa grelhas NTv2: as da DGT são mais exactas (0,1 m) mas pesam megabytes e
+teriam de ir com a aplicação. O erro, medido contra essas grelhas (PROJ 9.5) em
+3937 pontos do continente:
+
+| Datum | Δx, Δy, Δz (m) | médio | percentil 95 | máximo | o que se diz |
+|---|---|---|---|---|---|
+| Lisboa (Hayford 1924) | −304,046; −60,576; 103,640 | 2,2 m | 3,9 m | 5,8 m | 6 m |
+| Datum 73 | −223,237; 110,193; 36,649 | 1,0 m | 2,0 m | 2,5 m | 3 m |
+| ED50 | −87,987; −108,639; −121,593 | — | — | 5 m (EPSG, sem grelha) | 5 m |
+| ETRS89, PTRA08 | 0; 0; 0 | — | — | < 1 m (deriva das placas) | nada |
+
+Os sete parâmetros da DGT baixariam o máximo para 5,0 m e 1,4 m: ficaram os três,
+que são os que o MDT importado já usava, para a área e o relevo não se
+desencontrarem. O cartão diz o sistema e o erro sempre que passa de 1 m. Um
+`.prj` com outro datum (Porto Santo, Açores, Lisboa 1890) não se converte às
+cegas: em metros, pergunta-se o sistema com o nome do que o ficheiro declara; em
+graus, recusa-se. Se o próprio `.prj` traz os parâmetros (`TOWGS84`), usam-se e
+diz-se que a exactidão não se conhece. Pontos de controlo calculados com o PROJ,
+e não com estas definições: `tests/unit/crs-prj.test.mjs`.
+
+**Antes de aceitar** (`src/mission/importCheck.js`): pergunta-se se a área ou a
+linha é essa quando o meio dela cai fora de Portugal (contorno a traço grosso,
+com 10 km de folga; se com a latitude e a longitude trocadas cai dentro,
+propõe-se trocá-las), quando fica a mais de 50 km da área e das bases do mapa, ou
+quando tem mais de 10 000 ha. Ao pé do trabalho que lá está não se pergunta pelo
+país. As bases e as zonas de fora a mais de 5 km da área nova ficam ou saem,
+conforme a resposta, no mesmo passo do Ctrl+Z.
+
+As
 definições são as do registo EPSG e têm pontos de controlo em teste
 (`tests/unit/crs-controlo.test.mjs`: Militar = Hayford-Gauss 73 +
 (200 000, 300 000) a menos de 1 m em quatro cidades; as origens das grelhas
@@ -4421,6 +4460,11 @@ Importação de áreas, linhas e missões; pontos de controlo.
 | `MAX_SPAN_DEG` | 2 | ° | extensão a partir da qual as coordenadas são projectadas |
 | `SIMPLIFY_FIRST_DEG` | 1e-5 | ° | contorno importado: primeira tolerância (~1 m), que duplica em cada volta |
 | `SIMPLIFY_ROUNDS` | 8 | voltas | contorno importado: voltas de simplificação, no máximo |
+| `FLAT_AREA_M2` | 1 | m² | polígono importado sem área: não se usa |
+| `IMPORT_HUGE_HA` | 10000 | ha | área importada: acima disto pergunta-se se é essa |
+| `IMPORT_FAR_KM` | 50 | km | importação longe da área e das bases do mapa: pergunta-se |
+| `IMPORT_LEFT_KM` | 5 | km | bases e zonas de fora longe da área nova: pergunta-se se ficam |
+| `PORTUGAL_MARGIN_KM` | 10 | km | folga do contorno de Portugal, a traço grosso, nessa pergunta |
 | `MAX_LINE_VERTICES` | 400 | vértices | linha importada: acima disto simplifica-se |
 | `LINE_VERTICES_LIMIT` | 1000 | vértices | linha importada: vértices que ficam, no máximo |
 | `LINE_TOLERANCES_M` | 0,25 / 0,5 / 1 | m | linha importada: tolerâncias experimentadas |

@@ -117,7 +117,6 @@ function useApp() {
     zoneRadiusM: equipment.zoneRadiusM,
     batteryMin,
     vlosM,
-    t,
   })
   const terrainState = useTerrain({
     geom,

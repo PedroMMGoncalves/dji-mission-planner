@@ -64,6 +64,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
   const { useBasesState, useBaseActions } = await import('../../src/hooks/useBases.js')
   const { useFlightLog } = await import('../../src/hooks/useFlightLog.js')
   const { useFlownGuard, useFlownLoss } = await import('../../src/hooks/useFlownGuard.js')
+  const { useImportCheck } = await import('../../src/hooks/useImportCheck.js')
   const { useGuardedSettings } = await import('../../src/hooks/useGuardedSettings.js')
   const { useProjectSession } = await import('../../src/hooks/useProjectSession.js')
 
@@ -97,6 +98,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
       setTerrainFollow,
     }
     const flown = useFlownGuard()
+    const importCheck = useImportCheck({ basesState })
     const [mode, setMode] = useState('idle')
     const [draftVertices, setDraftVertices] = useState([])
     const geom = useAreaGeometry({
@@ -111,7 +113,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
       vlosM: hw.vlosM,
       flightInputs: { hw, basesState, terrainStore, safety, covers: (r) => Boolean(r.data) },
       guard: flown.guard,
-      t,
+      importCheck: importCheck.check,
     })
     const terrainState = {
       ...terrainStore,
@@ -235,6 +237,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
       setData,
       extra,
       flown,
+      importCheck,
       dia,
       painel,
       safety,

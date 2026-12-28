@@ -74,6 +74,7 @@ export default function ReferenceBlock({ t, reference }) {
             checked={l.visible}
             onChange={() => toggle(l.id)}
           />
+          {l.note && <p className={SMALL}>{t(l.note.key, l.note.vars)}</p>}
           <div className="flex items-center justify-between gap-2">
             <Button size="sm" onClick={() => show(l.box)} disabled={!l.visible}>
               {t('cp.ref.show')}

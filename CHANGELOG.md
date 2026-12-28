@@ -225,6 +225,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   voadas ficam, com «plano anterior»; as por voar do plano velho saem.
 - **Duas missões com nomes sem letras latinas partilhavam a checklist.** O mesmo entre «Évora» e
   «evora». Cada nome tem agora a sua; as gravadas continuam a abrir-se.
+- **Um shapefile em Lisboa Hayford-Gauss entrava 201 m ao lado, e um em Datum 73 cerca de 115 m, sem
+  aviso.** O `.prj` não diz como passar do datum antigo para o WGS84; a aplicação passa a usar os seus
+  parâmetros, e o cartão diz o sistema e o erro que sobra (até 6 m e 3 m). Vale para áreas, zonas,
+  linhas e camadas de referência. Um datum que não se sabe converter pergunta-se.
+- **Uma área importada com ar de estar no sítio errado pergunta-se antes de entrar**: latitude e
+  longitude trocadas (propõe trocá-las), fora de Portugal, a mais de 50 km do que está no mapa, ou
+  com mais de 10 000 ha. As bases e as zonas a mais de 5 km da área nova ficam ou saem, à escolha.
+- **O que a importação faz diz-se no cartão:** quantos vértices ficaram e o desvio máximo, os
+  polígonos sem área, e que uma missão KMZ não traz a aeronave nem o sensor. Um ficheiro com a
+  extensão errada lê-se pelo que traz dentro.
 
 ### Alterado (mapa, zonas e voos feitos)
 

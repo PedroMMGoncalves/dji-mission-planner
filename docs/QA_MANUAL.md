@@ -1009,6 +1009,14 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 - ☐ Com voos feitos, mudar o lado dos quadrados, **Continuar**, e abrir a checklist.
   **Esperado:** no registo, os voos feitos em cima com «plano anterior» e cada voo
   do plano de agora uma vez; «Importar blocos do plano» não acrescenta linhas.
+- ☐ Importar como área um shapefile em Lisboa Hayford-Gauss com `.prj` (ArcGIS ou
+  QGIS), e uma camada do mesmo sítio em PT-TM06 como camada de referência.
+  **Esperado:** coincidem a menos de 6 m; o cartão diz «EPSG:20790» e o erro.
+- ☐ Importar um GeoJSON com a latitude e a longitude trocadas; **Trocar latitude e
+  longitude**. **Esperado:** a área no sítio certo.
+- ☐ Com uma área e uma base, importar uma área noutro concelho, a mais de 50 km;
+  **Importar e retirá-las**; Ctrl+Z. **Esperado:** diz os quilómetros e o nome da
+  base; a base sai com a área e volta com ela.
 
 ## Registo de execução
 

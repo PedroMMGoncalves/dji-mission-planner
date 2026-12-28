@@ -7,12 +7,18 @@
  * geometria fica em useAreaMission, porque depende do terreno, e o terreno
  * (useTerrain) depende do anel daqui — geometria → terreno → plano.
  */
-import { addNumbers, freshNumbers, savedNumbers, zoneNumbersOf } from '../mission/zoneNumbers.js'
+import {
+  addNumbers,
+  dropNumber,
+  freshNumbers,
+  savedNumbers,
+  zoneNumbersOf,
+} from '../mission/zoneNumbers.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { anchorArea, longestEdgeBearing, validateRing } from '../utils/geo.js'
 import { longestStripFor } from '../mission/magBlocks.js'
 import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
-import { simplifyRingIfNeeded } from '../utils/importArea.js'
+import { simplifyRing, simplifyRingIfNeeded } from '../utils/importArea.js'
 import { DEFAULT_ANCHOR, DEFAULT_SPLIT } from '../mission/defaults.js'
 import { finishDraft } from '../mission/draft.js'
 import { draftShapeOf } from '../mission/drawMeasure.js'
@@ -33,6 +39,8 @@ import { useRedraw } from './areaGeometry/useRedraw.js'
 import { followTyping } from './areaGeometry/typedField.js'
 import { useZones } from './areaGeometry/useZones.js'
 import { NO_GUARD } from './useFlownGuard.js'
+import { NO_IMPORT_CHECK } from './useImportCheck.js'
+import { swapLonLat } from '../mission/importCheck.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
 
 /** @type {number[][][]} */
@@ -80,11 +88,13 @@ const numbersIn = (split, holes) =>
  *   bases, o relevo e o equipamento, de que a folga automática da «Bateria» depende
  * @param {Pick<ReturnType<typeof import('./useFlownGuard.js').useFlownGuard>['guard'],
  *   'ask'|'endRun'>} [args.guard] pergunta antes de uma mudança que ponha voos feitos por voar
- * @param {Function} args.t tradução
+ * @param {Pick<ReturnType<typeof import('./useImportCheck.js').useImportCheck>['check'],
+ *   'ask'|'withoutBases'|'dropBases'>} [args.importCheck] pergunta antes de uma importação que não pareça certa
  */
 export function useAreaGeometry({
   areaParams,
   guard = NO_GUARD,
+  importCheck = NO_IMPORT_CHECK,
   history = null,
   mode,
   setMode,
@@ -97,7 +107,6 @@ export function useAreaGeometry({
   // distância VLOS da aeronave: o tecto do lado por omissão
   vlosM = null,
   flightInputs = null,
-  t,
 }) {
   const { params, setParams, options, onImportedMission, importedChange } = areaParams
   const { overshootM } = options.square
@@ -130,13 +139,15 @@ export function useAreaGeometry({
   )
   const [importState, setImportState] = useState(null) // {ring, filename} à espera de CRS
   const [importError, setImportError] = useState(null)
-  // aviso brando da importação (ex.: MultiPolygon com partes ignoradas)
-  const [importWarning, setImportWarning] = useState(null)
   // a última edição no mapa, para se anunciar (useMapStatus)
   const [lastEdit, setLastEdit] = useState(
     /** @type {import('./useMapStatus.js').MapEdit|null} */ (null),
   )
   const onEdit = useCallback((kind) => setLastEdit({ kind }), [])
+  // o que se diz da importação (ex.: MultiPolygon com partes ignoradas)
+  const [importWarning, setImportWarning] = useState(
+    /** @type {Array<{key: string, vars: Record<string, any>}>|null} */ (null),
+  )
   const [fitKey, setFitKey] = useState(0) // sinal para enquadrar o mapa na área
   // a última configuração aplicada de uma vez (um modelo de missão, #163):
   // `top` enquanto for o passo que o Ctrl+Z desfaz a seguir
@@ -798,7 +809,7 @@ export function useAreaGeometry({
   // a área de um ficheiro toma o lugar da que lá está; `then`: o que se segue, se a
   // importação se fizer
   const replaceArea = useCallback(
-    (clean, cleanHoles, parts, then) => {
+    (clean, cleanHoles, parts, then, drop) => {
       pushHistory()
       dropCalibration()
       cancelZoneImport()
@@ -811,12 +822,21 @@ export function useAreaGeometry({
       // as zonas a não sobrevoar eram as da área anterior
       // e as do ficheiro levam os números seguintes
       const was = holesSnapshotRef.current.length
-      setSplit((s) => ({
-        ...s,
-        noFlyZones: [],
-        cutZones: [],
-        zoneNumbers: savedNumbers(addNumbers(freshNumbers(numbersIn(s, was)), cleanHoles.length)),
-      }))
+      importCheck.dropBases(drop.bases)
+      setSplit((s) => {
+        // e as de fora que ficavam longe de mais, se foi o que se respondeu
+        const kept = (s.outsideZones ?? NO_ZONES).filter((_, i) => !drop.zones.includes(i))
+        const numbers = [...drop.zones]
+          .sort((a, b) => b - a)
+          .reduce((n, i) => dropNumber(n, was + i), numbersIn(s, was))
+        return {
+          ...s,
+          noFlyZones: [],
+          cutZones: [],
+          ...(drop.zones.length ? { outsideZones: kept } : {}),
+          zoneNumbers: savedNumbers(addNumbers(freshNumbers(numbers), cleanHoles.length)),
+        }
+      })
       // partes a mais ficam guardadas para o operador as usar como células
       setImportParts(parts && parts.length > 1 ? parts : null)
       setAreaOrigin('draw')
@@ -825,17 +845,34 @@ export function useAreaGeometry({
       setFitKey((k) => k + 1)
       then?.()
     },
-    [pushHistory, setMode, setDraftVertices, dropCalibration, cancelZoneImport],
+    [pushHistory, setMode, setDraftVertices, dropCalibration, cancelZoneImport, importCheck],
   )
+  /**
+   * `read`: o anel, os buracos e as partes, em WGS84; `then` recebe o que se simplificou.
+   * Pergunta primeiro se o sítio é esse, e só depois pelos voos feitos que se perdem.
+   */
   const applyImportedRing = useCallback(
-    (rawRing, rawHoles = [], parts = null, then = null, more = {}) => {
-      const clean = simplifyRingIfNeeded(rawRing)
-      const cleanHoles = (rawHoles ?? []).map(simplifyRingIfNeeded)
-      guard.ask({ ring: clean, holes: cleanHoles, gridCells: null, noFlyZones: [], ...more }, () =>
-        replaceArea(clean, cleanHoles, parts, then),
-      )
+    (read, then = null, more = {}) => {
+      const was = {
+        ring,
+        zones: outsideZones,
+        numbers: numbersIn(split, holes.length).outside,
+      }
+      importCheck.ask(read.ring, was, (swap, drop) => {
+        const right = swap ? swapLonLat : (c) => c
+        const parts = (read.parts ?? [{ ring: read.ring, holes: [] }]).map((p) => ({
+          ring: right(p.ring),
+          holes: p.holes.map(right),
+        }))
+        const { ring: clean, simplified } = simplifyRing(parts[0].ring)
+        const cleanHoles = parts[0].holes.map(simplifyRingIfNeeded)
+        const change = { ring: clean, holes: cleanHoles, gridCells: null, noFlyZones: [] }
+        guard.ask({ ...change, ...importCheck.withoutBases(drop.bases), ...more }, () =>
+          replaceArea(clean, cleanHoles, parts, () => then?.(simplified), drop),
+        )
+      })
     },
-    [guard, replaceArea],
+    [guard, replaceArea, importCheck, ring, outsideZones, split, holes],
   )
 
   /** Todas as partes do ficheiro importado como células (a maior é o contorno). */
@@ -871,9 +908,8 @@ export function useAreaGeometry({
         importedChange,
         editHistoryRef,
         setImportState,
-        t,
       }),
-    [applyImportedRing, onImportedMission, importedChange, t],
+    [applyImportedRing, onImportedMission, importedChange],
   )
 
   const handleImportCrs = useCallback(
@@ -883,11 +919,10 @@ export function useAreaGeometry({
         importState,
         applyImportedRing,
         setImportWarning,
-        t,
         setImportError,
         setImportState,
       }),
-    [importState, applyImportedRing, t],
+    [importState, applyImportedRing],
   )
 
   const cancelImport = useCallback(() => {

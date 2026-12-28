@@ -34,9 +34,25 @@ export default {
     pt: 'Falha na conversão de coordenadas: confirme o sistema escolhido ou exporte o ficheiro em WGS84.',
     en: 'Coordinate conversion failed: confirm the chosen system or export the file in WGS84.',
   },
-  'err.import.bad-shapefile': {
-    pt: 'Não foi possível ler o shapefile do .zip: está estragado, incompleto ou não tem um .shp. Volte a exportá-lo do SIG, com o .shp, o .dbf e o .prj no mesmo .zip.',
-    en: 'The shapefile in the .zip could not be read: it is damaged, incomplete or has no .shp. Export it again from the GIS, with the .shp, .dbf and .prj in the same .zip.',
+  'err.import.crs-unknown-datum': {
+    pt: 'O ficheiro está em graus de {crs}, um sistema que a aplicação não sabe converter: usado como WGS84, a área podia cair centenas de metros ao lado. Exporte-o do SIG em WGS84 ou em PT-TM06/ETRS89.',
+    en: 'The file is in degrees of {crs}, a system the app cannot convert: read as WGS84, the area could land hundreds of metres away. Export it from the GIS in WGS84 or in PT-TM06/ETRS89.',
+  },
+  'err.import.zip-unreadable': {
+    pt: 'O ZIP não se consegue abrir: está estragado ou não é um ZIP. Volte a exportá-lo do SIG.',
+    en: 'The ZIP cannot be opened: it is damaged or is not a ZIP. Export it again from the GIS.',
+  },
+  'err.import.zip-no-shapefile': {
+    pt: 'O ZIP não tem nenhum shapefile: junte nele o .shp, o .shx, o .dbf e o .prj.',
+    en: 'There is no shapefile in the ZIP: put the .shp, .shx, .dbf and .prj in it.',
+  },
+  'err.import.shapefile-invalid': {
+    pt: 'O shapefile {name} não se consegue ler. Volte a exportá-lo do SIG.',
+    en: 'The shapefile {name} cannot be read. Export it again from the GIS.',
+  },
+  'err.import.zip-mixed-crs': {
+    pt: 'O ZIP tem camadas com sistema de coordenadas e outras sem ele ({names}). Ponha cada uma no seu ZIP, com o .prj.',
+    en: 'The ZIP has layers with a coordinate system and others without one ({names}). Put each one in its own ZIP, with its .prj.',
   },
   'err.import.read-failed': {
     pt: 'Falha ao ler o ficheiro: {d}',

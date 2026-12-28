@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { REFERENCE_VERTICES_LIMIT } from '../mission/limits/imports.js'
 import { boxOf, chunksOf, vertexCount } from '../mission/referenceLayer.js'
 import { AppError, errorInfo } from '../utils/appError.js'
+import { crsNote, crsOfCode } from '../utils/crs.js'
 import { parseReferenceFile, reprojectShapes } from '../utils/importReference.js'
 
 /**
@@ -19,6 +20,7 @@ import { parseReferenceFile, reprojectShapes } from '../utils/importReference.js
  * @property {import('../mission/referenceLayer.js').Chunk[]} chunks para a prisão
  * @property {import('../mission/referenceLayer.js').Box} box
  * @property {boolean} visible
+ * @property {ReturnType<typeof crsNote>} [note] o erro da conversão, se é de metros
  */
 
 /** Os erros da leitura de uma área que aqui se dizem de outra maneira. */
@@ -31,8 +33,10 @@ const ERRORS = { 'import.line-mission': 'import.reference-mission' }
  * @param {string} name
  * @param {import('../mission/referenceLayer.js').ReferenceShapes} shapes
  * @param {string} id
+ * @param {import('../utils/crs.js').FileCrs|null} [crs]
+ * @returns {ReferenceLayer[]}
  */
-export function withLayer(layers, name, shapes, id) {
+export function withLayer(layers, name, shapes, id, crs = null) {
   const others = layers.filter((l) => l.name !== name)
   const used = others.reduce((n, l) => n + l.count, 0)
   const count = vertexCount(shapes)
@@ -44,7 +48,8 @@ export function withLayer(layers, name, shapes, id) {
     })
   const chunks = chunksOf(shapes)
   const box = boxOf(chunks.flatMap((c) => [c.box.slice(0, 2), c.box.slice(2)]))
-  return [...others, { id, name, ...shapes, count, chunks, box, visible: true }]
+  const note = crsNote(crs)
+  return [...others, { id, name, ...shapes, count, chunks, box, visible: true, note }]
 }
 
 export function useReferenceLayers() {
@@ -83,9 +88,9 @@ export function useReferenceLayers() {
     seq.current += 1
     setFit({ key: seq.current, box, asked })
   }
-  const add = (name, shapes) => {
+  const add = (name, shapes, crs = null) => {
     seq.current += 1
-    const next = withLayer(now.current, name, shapes, `reference-${seq.current}`)
+    const next = withLayer(now.current, name, shapes, `reference-${seq.current}`, crs)
     setLayers(next)
     show(next[next.length - 1].box, false)
   }
@@ -96,10 +101,10 @@ export function useReferenceLayers() {
     const mine = turn.current
     setReading(true)
     try {
-      const { shapes, needsCrs, crsHint } = await parseReferenceFile(file)
+      const { shapes, needsCrs, crsHint, crs } = await parseReferenceFile(file)
       if (turn.current !== mine) return
       if (needsCrs) setPending({ filename: file.name, shapes, crsHint })
-      else add(file.name, shapes)
+      else add(file.name, shapes, crs)
     } catch (err) {
       if (turn.current === mine) fail(err)
     } finally {
@@ -111,7 +116,8 @@ export function useReferenceLayers() {
   const chooseCrs = (code) => {
     setError(null)
     try {
-      add(pending.filename, reprojectShapes(pending.shapes, code))
+      const crs = crsOfCode(Number(code.replace('EPSG:', '')))
+      add(pending.filename, reprojectShapes(pending.shapes, code), crs)
       setPending(null)
     } catch (err) {
       fail(err)

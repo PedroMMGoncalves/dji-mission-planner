@@ -6,8 +6,10 @@
  */
 import { useCallback, useRef, useState } from 'react'
 import { errorInfo } from '../utils/appError.js'
-import { CRS_OPTIONS } from '../utils/importArea.js'
+import { CRS_OPTIONS, crsNote, crsOfCode } from '../utils/crs.js'
 import { parseLineFile, pickLine } from '../utils/importLine.js'
+import { swapLonLat } from '../mission/importCheck.js'
+import { NO_IMPORT_CHECK } from './useImportCheck.js'
 
 /** @typedef {{key: string, vars: Record<string, any>}} LineNote */
 
@@ -18,8 +20,11 @@ import { parseLineFile, pickLine } from '../utils/importLine.js'
  */
 const EMPTY = { pending: null, error: null, notes: [] }
 
-/** @param {(line: number[][]) => void} onLine recebe a linha, em WGS84 */
-export function useLineImport(onLine) {
+/**
+ * @param {(line: number[][]) => void} onLine recebe a linha, em WGS84
+ * @param {{ask: Function}} [importCheck] a pergunta antes de uma linha que não pareça certa
+ */
+export function useLineImport(onLine, importCheck = NO_IMPORT_CHECK) {
   const [status, setStatus] = useState(EMPTY)
   // só conta o último pedido: um desenho, uma limpeza ou um projecto aberto
   // a meio de uma leitura ficam por cima dela
@@ -41,15 +46,19 @@ export function useLineImport(onLine) {
   }, [])
 
   const take = useCallback(
-    (lines, projDef = null) => {
+    (lines, crs = null, projDef = null) => {
       const { line, discarded, simplified } = pickLine(lines, projDef)
-      onLine(line)
       const notes = []
       if (discarded > 0) notes.push({ key: 'li.discarded', vars: { n: discarded } })
       if (simplified) notes.push({ key: 'li.simplified', vars: simplified })
-      setStatus({ ...EMPTY, notes })
+      const from = crsNote(crs)
+      if (from) notes.push(from)
+      importCheck.ask(line, { line: true }, (/** @type {boolean} */ swap) => {
+        onLine(swap ? swapLonLat(line) : line)
+        setStatus({ ...EMPTY, notes })
+      })
     },
-    [onLine],
+    [onLine, importCheck],
   )
 
   const importFile = useCallback(
@@ -58,11 +67,11 @@ export function useLineImport(onLine) {
       reset()
       const mine = request.current
       try {
-        const { lines, needsCrs, crsHint } = await parseLineFile(file)
+        const { lines, needsCrs, crsHint, crs } = await parseLineFile(file)
         if (mine !== request.current) return
         if (needsCrs)
           setStatus({ ...EMPTY, pending: { lines, filename: file.name, crsHint: crsHint ?? null } })
-        else take(lines)
+        else take(lines, crs)
       } catch (err) {
         if (mine === request.current) fail(err)
       }
@@ -75,7 +84,7 @@ export function useLineImport(onLine) {
       const crs = CRS_OPTIONS.find((c) => c.code === code)
       if (!status.pending || !crs) return
       try {
-        take(status.pending.lines, crs.def)
+        take(status.pending.lines, crsOfCode(Number(code.replace('EPSG:', ''))), crs.def)
       } catch (err) {
         fail(err)
       }

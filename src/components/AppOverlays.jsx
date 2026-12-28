@@ -14,6 +14,7 @@ import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
 import FlownMarksDialog from './FlownMarksDialog.jsx'
 import FieldLogDialog from './FieldLogDialog.jsx'
+import ImportCheckDialog from './ImportCheckDialog.jsx'
 import ResetDialog, { OpenDialog } from './ResetDialog.jsx'
 import SettingsModal from './SettingsModal.jsx'
 import DisclaimerModal from './DisclaimerModal.jsx'
@@ -51,6 +52,7 @@ export default function AppOverlays({
   setShowReset,
   onReset,
   flown,
+  importQuestion,
   showSettings,
   setShowSettings,
   disclaimer,
@@ -131,6 +133,7 @@ export default function AppOverlays({
       )}
       {session.opening && <OpenDialog onAnswer={session.answerOpening} />}
       {session.fileLog.question && <FieldLogDialog question={session.fileLog.question} />}
+      {importQuestion && <ImportCheckDialog question={importQuestion} />}
       {flown.question && <FlownMarksDialog question={flown.question} onAnswer={flown.answer} />}
       {showSettings && (
         <SettingsModal

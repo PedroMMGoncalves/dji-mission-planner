@@ -11,7 +11,6 @@ import { useInspection } from '../hooks/useInspection.js'
  * a Face, os pontos de inspecção e a área, ligados pelo mesmo Ctrl+Z.
  */
 export function useModes({
-  t,
   missionName,
   safety,
   hw,
@@ -25,6 +24,7 @@ export function useModes({
   areaParams,
   terrainStore,
   guard,
+  importCheck,
 }) {
   const { equipment, vlosM, sensor, batteryMin } = hw
   const { bases } = basesState
@@ -36,6 +36,7 @@ export function useModes({
   const corridor = useCorridorMission({
     hw,
     lineEdits,
+    importCheck,
     draftVertices,
     // a altura e as sobreposições da área valem quando o corredor não tem as
     // suas; o intervalo do corredor é sempre o automático (o manual é da área)
@@ -62,6 +63,7 @@ export function useModes({
   const face = useFaceMission({
     hw,
     lineEdits,
+    importCheck,
     draftVertices,
     missionMode,
     missionName,
@@ -100,7 +102,7 @@ export function useModes({
     vlosM,
     flightInputs: { hw, basesState, terrainStore, safety },
     guard,
-    t,
+    importCheck,
   })
   const { pushHistory } = geom
   useEffect(() => connectHistory(pushHistory), [connectHistory, pushHistory])

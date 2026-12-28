@@ -138,7 +138,6 @@ export default function CircularPanel({
     importState = null,
     importError = null,
     importWarning = null,
-    importParts = null,
   } = geom
   const t = useT()
   const demFileRef = useRef(null)
@@ -254,9 +253,11 @@ export default function CircularPanel({
           {importWarning && (
             // os círculos cobrem só o contorno: «usar todas como células» é da Área
             <Notice testId="import-warning">
-              {importParts
-                ? t('ci.area.importParts', { n: importParts.length - 1 })
-                : importWarning}
+              {importWarning.map(({ key, vars }) => (
+                <p key={key}>
+                  {t(key === 'cp.area.importDiscarded' ? 'ci.area.importParts' : key, vars)}
+                </p>
+              ))}
             </Notice>
           )}
         </ImportFeedback>

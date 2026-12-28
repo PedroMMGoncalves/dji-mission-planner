@@ -1,6 +1,6 @@
 import { fromBlob } from 'geotiff'
 import proj4 from 'proj4'
-import { CRS_OPTIONS } from './importArea.js'
+import { CRS_OPTIONS } from './crs.js'
 import { describeVerticalDatum } from './verticalDatum.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import { AppError } from './appError.js'

@@ -401,6 +401,16 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 prendem. Não entram na área, nas zonas, no plano nem nas exportações, e não se
                 gravam no projecto: ao recarregar a página, carregue-as outra vez.
               </p>
+              <h3>Importar uma área</h3>
+              <p>
+                Um shapefile com <code>.prj</code> converte-se sozinho, também do Datum Lisboa, do
+                Datum 73 e do ED50; o cartão diz o sistema e o erro que sobra (até 6, 3 e 5 m). Sem{' '}
+                <code>.prj</code>, ou com um sistema que a aplicação não conhece, pergunta qual é.
+                Se a área cai fora de Portugal, longe do que está no mapa ou com a latitude e a
+                longitude trocadas, pergunta antes de a aceitar, e também o que fazer às bases e às
+                zonas que ficavam longe. De uma missão KMZ vêm o contorno, o nome, a altura e a
+                velocidade; a aeronave e o sensor, não.
+              </p>
               <h3>Régua</h3>
               <p>
                 Na barra sobre o mapa: dois cliques dão a distância e o azimute, sem mexer no

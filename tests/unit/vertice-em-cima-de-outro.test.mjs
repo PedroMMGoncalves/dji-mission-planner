@@ -62,7 +62,7 @@ describe('um .zip que nao se le', () => {
   ])('%s: diz o que fazer, e nao o erro do shpjs', async (_, ler) => {
     for (const f of [estragado, semShp])
       await expect(ler(f)).rejects.toMatchObject({
-        code: 'import.bad-shapefile',
+        code: 'import.zip-unreadable',
         message: expect.stringContaining('Volte a exportá-lo do SIG'),
       })
   })
