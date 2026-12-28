@@ -84,7 +84,7 @@ A «Régua», na barra sobre o mapa, mede a distância e o azimute entre dois po
 - **A área inteira:** arraste a pega do centro para a mover, ou a de cima para a rodar. As zonas de dentro vão com ela; as bases, o ponto de calibração e as zonas de fora ficam onde estão, e o ângulo das linhas não muda.
 - **As linhas:** «Alinhar com um lado», no cartão 3, ou um clique num lado no mapa, põe-nas paralelas ou perpendiculares a ele.
 
-Ctrl+Z desfaz e Ctrl+Y refaz. Se já há voos marcados feitos e a mudança os põe outra vez por voar, a aplicação diz quantos são e pergunta antes.
+Ctrl+Z desfaz e Ctrl+Y refaz. Se já há voos marcados feitos e a mudança os põe outra vez por voar, a aplicação diz quais são e pergunta antes. O que já se voou fica no mapa às riscas verdes, e cada voo novo diz que parte dele já está voada.
 
 ### Zonas de exclusão
 

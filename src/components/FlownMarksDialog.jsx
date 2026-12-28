@@ -1,10 +1,11 @@
 /**
  * A pergunta antes de uma mudança que ponha por voar voos marcados feitos
- * (#279, useFlownGuard): quantos estão feitos e quantos deixam de contar. Com `what`, a
+ * (#279, useFlownGuard): quantos estão feitos, e quantos e quais deixam de contar. Com `what`, a
  * frase diz o que se está a mudar.
  */
+import { useState } from 'react'
 import { useT } from '../i18n.jsx'
-import { tCount } from '../i18n/format.js'
+import { flightNames, tCount } from '../i18n/format.js'
 import { AskDialog } from './ui/AskDialog.jsx'
 
 /**
@@ -12,7 +13,10 @@ import { AskDialog } from './ui/AskDialog.jsx'
  */
 export default function FlownMarksDialog({ question, onAnswer }) {
   const t = useT()
-  const { total, lost, what, label, from } = question
+  const { total, lost, labels, what, label, from } = question
+  const [all, setAll] = useState(false)
+  const short = flightNames(t, labels)
+  const whole = tCount(t, 'flights.named', labels.length, { list: labels.join(', ') })
   return (
     <AskDialog
       id="flown-marks"
@@ -34,6 +38,23 @@ export default function FlownMarksDialog({ question, onAnswer }) {
             })
           : `${tCount(t, 'flownMarks.done', total, { n: total })} ${tCount(t, 'flownMarks.loses', lost, { m: lost })}`}{' '}
         {t('flownMarks.continue')}
+      </p>
+      {/* quais: numa campanha grande, os primeiros, e o resto a pedido */}
+      <p
+        data-testid="flown-marks-list"
+        className="m-0 max-h-40 overflow-y-auto text-[13px] leading-normal text-slate-100"
+      >
+        {t('flownMarks.which', { list: all ? whole : short })}{' '}
+        {short !== whole && (
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+            className="rounded-sm font-medium text-sky-300 underline underline-offset-2 hover:text-sky-200"
+          >
+            {t(all ? 'flownMarks.fewer' : 'flownMarks.all', { n: labels.length })}
+          </button>
+        )}
       </p>
       <p className="m-0 text-[13px] leading-normal text-slate-300">
         {t(what ? 'flownMarks.hintSettings' : 'flownMarks.hint')}

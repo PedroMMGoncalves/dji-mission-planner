@@ -40,6 +40,59 @@ export function drawDone({ layersRef, blocks, dayDone, labels }) {
   }
 }
 
+/** O padrão das riscas do chão já voado (MapView). */
+export const FLOWN_HATCH = 'ja-voado'
+
+const plain = (/** @type {any} */ s) => String(s ?? '').replace(/[<>&"]/g, '')
+
+/**
+ * O chão já voado com outro plano: o contorno de cada voo do registo, às riscas, com o
+ * rótulo que tinha; e, ao pé do rótulo de cada voo novo que lhe fica por cima, quanto dele
+ * já se voou.
+ * @param {{layersRef: any, flown: {ground: import('../../mission/flownGround.js').FlownGround[],
+ *   over: Map<number, import('../../mission/flownGround.js').FlownUnder>}|null,
+ *   labels: Map<any, number[]>, t: (key: string, vars?: Record<string, any>) => string}} o
+ *   `labels`: o sítio do rótulo de cada voo do plano (flightStyle.js)
+ */
+export function drawFlown({ layersRef, flown, labels, t }) {
+  const g = layersRef.current?.flown
+  if (!g) return
+  g.clearLayers()
+  for (const f of flown?.ground ?? []) {
+    const style = { color: '#34d399', weight: 2, dashArray: '2 5', interactive: false }
+    const line = f.shape.line
+    if (line) L.polyline([line.p, line.q].map(toLatLng), style).addTo(g)
+    else
+      L.polygon(
+        [f.ring, ...f.holes].map((r) => r.map(toLatLng)),
+        { ...style, fillColor: `url(#${FLOWN_HATCH})`, fillOpacity: 1, className: 'flown-ground' },
+      ).addTo(g)
+    // ao canto de cima, para não ficar por baixo dos rótulos do plano
+    const top = f.ring.reduce((a, p) => (p[1] - p[0] > a[1] - a[0] ? p : a))
+    L.marker(toLatLng(top), {
+      icon: L.divIcon({
+        className: 'flown-label',
+        html: `<span data-flown="${plain(f.label)}">${plain(t('legend.flownTag', { flight: f.label }))}</span>`,
+        iconSize: null,
+      }),
+      interactive: false,
+    }).addTo(g)
+  }
+  for (const [id, o] of flown?.over ?? []) {
+    const at = labels.get(id)
+    if (!at) continue
+    L.marker(toLatLng(at), {
+      icon: L.divIcon({
+        className: 'flown-over-label',
+        html: `<span data-block-id="${id}">${plain(t('day.flownShare', { p: Math.round(o.fraction * 100) }))}</span>`,
+        iconSize: null,
+      }),
+      interactive: false,
+      zIndexOffset: 700,
+    }).addTo(g)
+  }
+}
+
 /**
  * O contorno do bloco, o anel de onde descola e o rótulo do voo em foco; devolve a limpeza.
  * @param {{

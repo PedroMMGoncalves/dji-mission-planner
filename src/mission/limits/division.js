@@ -82,6 +82,12 @@ export const DISC_STEPS = 24
 export const SAME_BLOCK_MIN_FRACTION = 0.98
 
 /**
+ * [fracção] Parte da área de um voo por fazer a partir da qual se diz que já se voou ali:
+ * abaixo, é só a orla de dois contornos que se tocam.
+ */
+export const FLOWN_PART_FRACTION = 0.02
+
+/**
  * [°] Diferença máxima da direcção das linhas, e do comprimento e do
  * espaçamento.
  */

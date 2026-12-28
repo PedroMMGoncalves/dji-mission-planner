@@ -13,7 +13,7 @@
  */
 import { Fragment } from 'react'
 import { useT } from '../i18n.jsx'
-import { tCount } from '../i18n/format.js'
+import { flightNames, tCount } from '../i18n/format.js'
 import { placeBadge, placeName } from '../i18n/places.js'
 import { dayFlightsText, rechargedText, shortText, totalTimeNote } from '../i18n/sets.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
@@ -154,6 +154,7 @@ function labelsOf(rows) {
 /**
  * @param {{flights: import('../mission/dayPlan.js').DayFlight[], done: Set<string>,
  *   unmatched?: any[], labelOnly?: any[], onConfirm?: () => void,
+ *   over?: Map<number, import('../mission/flownGround.js').FlownUnder>|null,
  *   next: import('../mission/dayPlan.js').DayFlight|null, focusId: number|null,
  *   ops: any, daySheets: import('../mission/equipment.js').SetsCheck|null,
  *   days?: import('../mission/batteryPlan.js').MissionDay[]|null,
@@ -169,6 +170,7 @@ export default function DayPanel({
   unmatched = [],
   labelOnly = [],
   onConfirm,
+  over = null,
   next,
   focusId,
   ops,
@@ -250,257 +252,263 @@ export default function DayPanel({
         </button>
       </div>
 
-      {/* os três números do dia */}
-      <div className="grid flex-none grid-cols-3 gap-2 px-5 pt-3.5">
-        <Tile
-          icon="M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM22 11v2"
-          label={t('stats.batteries')}
-          testId="day-sets"
-        >
-          <span className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-[22px] font-semibold tabular-nums tracking-[-0.01em]">
-              {day?.flights ?? total}
-            </span>
-            <span className="text-[12.5px] text-slate-300">
-              {tCount(t, 'day.needed', day?.flights ?? total)}
-            </span>
-          </span>
-          <span className={`mt-px text-xs ${day?.short ? 'text-amber-300' : 'text-slate-400'}`}>
-            {sets == null
-              ? t('day.teamUnknown')
-              : `${t('day.team', { s: sets })}${rechargedText(t, day)}`}
-          </span>
-          <LinkButton
-            onClick={onOpenSettings}
-            title={t('day.setInSettingsTitle')}
-            className="mt-auto self-start pt-1.5 text-xs"
+      {/* num ecrã baixo (1366 × 768) os avisos e o voo seguinte deixavam a lista sem
+          altura: rola tudo junto. Com altura, só a lista rola e o voo seguinte fica à vista */}
+      <div data-testid="day-scroll" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {/* os três números do dia */}
+        <div className="grid flex-none grid-cols-3 gap-2 px-5 pt-3.5">
+          <Tile
+            icon="M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM22 11v2"
+            label={t('stats.batteries')}
+            testId="day-sets"
           >
-            {t('day.setInSettings')}
-          </LinkButton>
-        </Tile>
-        <Tile
-          icon="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"
-          label={t('day.totalTime')}
-          testId="day-total"
-        >
-          <span className="mt-1 text-[22px] font-semibold tabular-nums tracking-[-0.01em]">
-            {fmtTime(ops?.totalS)}
-          </span>
-          <span className="mt-px text-xs text-slate-400">{totalTimeNote(t, ops)}</span>
-          {Number.isFinite(missionTimeS) && (
-            <span className="mt-auto pt-1.5 text-xs tabular-nums text-slate-300">
-              {t('day.inMission', { t: fmtTime(missionTimeS) })}
+            <span className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-[22px] font-semibold tabular-nums tracking-[-0.01em]">
+                {day?.flights ?? total}
+              </span>
+              <span className="text-[12.5px] text-slate-300">
+                {tCount(t, 'day.needed', day?.flights ?? total)}
+              </span>
             </span>
-          )}
-        </Tile>
-        <Tile icon="M3 12h4l3-8 4 16 3-8h4" label={t('stats.longest')} testId="day-longest">
-          <span className="mt-1 flex items-baseline gap-1.5 tabular-nums">
-            <span
-              data-tone={longestLevel}
-              className={`text-[22px] font-semibold tracking-[-0.01em] ${
-                longestLevel === 'over'
-                  ? 'text-red-300'
-                  : longestLevel === 'near'
-                    ? 'text-amber-300'
-                    : ''
-              }`}
+            <span className={`mt-px text-xs ${day?.short ? 'text-amber-300' : 'text-slate-400'}`}>
+              {sets == null
+                ? t('day.teamUnknown')
+                : `${t('day.team', { s: sets })}${rechargedText(t, day)}`}
+            </span>
+            <LinkButton
+              onClick={onOpenSettings}
+              title={t('day.setInSettingsTitle')}
+              className="mt-auto self-start pt-1.5 text-xs"
             >
-              {longest ? fmtClock(longest.timeS) : '—'}
-            </span>
-            {longest?.label && (
-              <span className="text-[12.5px] text-slate-300">{longest.label}</span>
-            )}
-          </span>
-          {longestPct != null && (
-            <>
-              <span className="mt-px text-xs tabular-nums text-slate-400">
-                {t('day.ofUseful', { u: useful, p: longestPct })}
-              </span>
-              <span
-                role="img"
-                aria-label={t('day.longestBar', { flight: longest?.label ?? '', p: longestPct })}
-                className="mt-auto block h-1.5 overflow-hidden rounded-full bg-slate-800"
-              >
-                <span
-                  className={`block h-full rounded-full ${BAR[longestLevel]?.[0] ?? BAR.ok[0]}`}
-                  style={{ width: `${Math.min(100, longestPct)}%` }}
-                />
-              </span>
-            </>
-          )}
-        </Tile>
-      </div>
-
-      {day?.short && (
-        <Note
-          tone="warn"
-          lead={t(day.days ? 'day.moreDays' : 'day.setsShort')}
-          testId="day-sets-short"
-          className="mx-5 mt-2.5"
-        >
-          {shortText(t, day, battery)}
-        </Note>
-      )}
-
-      {/* os registos feitos que não contam para o plano actual (#191) */}
-      {unmatched.length > 0 && (
-        <Note
-          tone="warn"
-          lead={tCount(t, 'day.logUnmatched', unmatched.length, { n: unmatched.length })}
-          testId="day-log-unmatched"
-          className="mx-5 mt-2.5"
-        >
-          {t('day.logUnmatchedNote', { list: labelsOf(unmatched) })}
-        </Note>
-      )}
-      {labelOnly.length > 0 && (
-        <Note
-          tone="warn"
-          lead={tCount(t, 'day.logLabelOnly', labelOnly.length, { n: labelOnly.length })}
-          testId="day-log-label-only"
-          className="mx-5 mt-2.5"
-        >
-          {t('day.logLabelOnlyNote', { list: labelsOf(labelOnly) })}
-          <Button
-            size="sm"
-            data-testid="day-log-confirm"
-            onClick={onConfirm}
-            title={t('day.logConfirmTitle')}
-            className="mt-2 flex"
+              {t('day.setInSettings')}
+            </LinkButton>
+          </Tile>
+          <Tile
+            icon="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"
+            label={t('day.totalTime')}
+            testId="day-total"
           >
-            {t('day.logConfirm')}
-          </Button>
-        </Note>
-      )}
+            <span className="mt-1 text-[22px] font-semibold tabular-nums tracking-[-0.01em]">
+              {fmtTime(ops?.totalS)}
+            </span>
+            <span className="mt-px text-xs text-slate-400">{totalTimeNote(t, ops)}</span>
+            {Number.isFinite(missionTimeS) && (
+              <span className="mt-auto pt-1.5 text-xs tabular-nums text-slate-300">
+                {t('day.inMission', { t: fmtTime(missionTimeS) })}
+              </span>
+            )}
+          </Tile>
+          <Tile icon="M3 12h4l3-8 4 16 3-8h4" label={t('stats.longest')} testId="day-longest">
+            <span className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+              <span
+                data-tone={longestLevel}
+                className={`text-[22px] font-semibold tracking-[-0.01em] ${
+                  longestLevel === 'over'
+                    ? 'text-red-300'
+                    : longestLevel === 'near'
+                      ? 'text-amber-300'
+                      : ''
+                }`}
+              >
+                {longest ? fmtClock(longest.timeS) : '—'}
+              </span>
+              {longest?.label && (
+                <span className="text-[12.5px] text-slate-300">{longest.label}</span>
+              )}
+            </span>
+            {longestPct != null && (
+              <>
+                <span className="mt-px text-xs tabular-nums text-slate-400">
+                  {t('day.ofUseful', { u: useful, p: longestPct })}
+                </span>
+                <span
+                  role="img"
+                  aria-label={t('day.longestBar', { flight: longest?.label ?? '', p: longestPct })}
+                  className="mt-auto block h-1.5 overflow-hidden rounded-full bg-slate-800"
+                >
+                  <span
+                    className={`block h-full rounded-full ${BAR[longestLevel]?.[0] ?? BAR.ok[0]}`}
+                    style={{ width: `${Math.min(100, longestPct)}%` }}
+                  />
+                </span>
+              </>
+            )}
+          </Tile>
+        </div>
 
-      {/* o voo seguinte, ou todos feitos */}
-      {next ? (
-        <NextFlight
-          flight={next}
-          usefulS={usefulS}
-          onShow={() => onShow(next.blockId)}
-          onMark={() => onMark(next.label)}
-        />
-      ) : (
-        <div
-          data-testid="day-all-done"
-          role="status"
-          className="mx-5 mt-2.5 flex flex-none items-center gap-2.5 rounded-[10px] border border-[#1F5C47] bg-[#0D2A21] p-3.5 text-[13px] text-emerald-200"
-        >
-          <Icon size={18} className="text-emerald-400">
-            <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" />
-            <path d="M22 4 12 14l-3-3" />
-          </Icon>
-          {tCount(t, 'day.allDone', total, { n: total })}
-        </div>
-      )}
+        {day?.short && (
+          <Note
+            tone="warn"
+            lead={t(day.days ? 'day.moreDays' : 'day.setsShort')}
+            testId="day-sets-short"
+            className="mx-5 mt-2.5"
+          >
+            {shortText(t, day, battery)}
+          </Note>
+        )}
 
-      {/* a ordem do dia */}
-      <Help about={t('day.order')} text={t('day.logNote')} className="flex-none px-5 pb-1 pt-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="m-0 text-sm font-semibold">{t('day.order')}</h3>
-          <span data-testid="day-progress" className="text-xs tabular-nums text-slate-400">
-            {[
-              t('day.doneOf', { done: nDone, total }),
-              left > 0 ? tCount(t, 'day.left', left, { n: left }) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
+        {/* os registos feitos que não contam para o plano actual (#191) */}
+        {unmatched.length > 0 && (
+          <Note
+            tone="warn"
+            lead={tCount(t, 'day.logUnmatched', unmatched.length, { n: unmatched.length })}
+            testId="day-log-unmatched"
+            className="mx-5 mt-2.5"
+          >
+            {t('day.logUnmatchedNote', { list: labelsOf(unmatched) })}
+          </Note>
+        )}
+        {labelOnly.length > 0 && (
+          <Note
+            tone="warn"
+            lead={tCount(t, 'day.logLabelOnly', labelOnly.length, { n: labelOnly.length })}
+            testId="day-log-label-only"
+            className="mx-5 mt-2.5"
+          >
+            {t('day.logLabelOnlyNote', { list: labelsOf(labelOnly) })}
+            <Button
+              size="sm"
+              data-testid="day-log-confirm"
+              onClick={onConfirm}
+              title={t('day.logConfirmTitle')}
+              className="mt-2 flex"
+            >
+              {t('day.logConfirm')}
+            </Button>
+          </Note>
+        )}
+
+        {/* o voo seguinte, ou todos feitos */}
+        {next ? (
+          <NextFlight
+            flight={next}
+            usefulS={usefulS}
+            flown={over?.get(next.blockId) ?? null}
+            onShow={() => onShow(next.blockId)}
+            onMark={() => onMark(next.label)}
+          />
+        ) : (
+          <div
+            data-testid="day-all-done"
+            role="status"
+            className="mx-5 mt-2.5 flex flex-none items-center gap-2.5 rounded-[10px] border border-[#1F5C47] bg-[#0D2A21] p-3.5 text-[13px] text-emerald-200"
+          >
+            <Icon size={18} className="text-emerald-400">
+              <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" />
+              <path d="M22 4 12 14l-3-3" />
+            </Icon>
+            {tCount(t, 'day.allDone', total, { n: total })}
+          </div>
+        )}
+
+        {/* a ordem do dia */}
+        <Help about={t('day.order')} text={t('day.logNote')} className="flex-none px-5 pb-1 pt-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="m-0 text-sm font-semibold">{t('day.order')}</h3>
+            <span data-testid="day-progress" className="text-xs tabular-nums text-slate-400">
+              {[
+                t('day.doneOf', { done: nDone, total }),
+                left > 0 ? tCount(t, 'day.left', left, { n: left }) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
+        </Help>
+        {usefulS && (
+          <div className="flex flex-none flex-wrap items-center gap-x-3.5 gap-y-1 px-5 pb-2 text-xs text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-sky-400" />
+              {t('day.legendBlock')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-sky-200" />
+              {t('day.legendTransit')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-3 w-0.5 rounded-xs bg-[#B7791F]" />
+              {t('day.legendLimit', { p: Math.round(OPS_NEAR_FRAC * 100) })}
+            </span>
+            <span>
+              {t('day.legendScale', { u: useful })}
+              {estimated ? ` ${t('day.estimated')}` : ''}
+            </span>
+          </div>
+        )}
+        <div className="min-h-48 flex-1 overflow-y-auto border-t border-slate-800 [@media(max-height:820px)]:flex-none [@media(max-height:820px)]:overflow-visible">
+          <table
+            aria-label={t('day.list')}
+            className="w-full table-fixed border-collapse text-[13px] tabular-nums"
+          >
+            <colgroup>
+              <col className="w-[54px]" />
+              <col className="w-[112px]" />
+              <col className="w-[54px]" />
+              <col />
+              <col className="w-[90px]" />
+              <col className="w-[52px]" />
+              <col className="w-[80px]" />
+            </colgroup>
+            <thead className="sticky top-0 z-1 bg-sunken text-[11.5px] text-slate-400">
+              <tr className="h-[30px]">
+                <th scope="col" className="pl-2.5 text-center font-normal">
+                  {t('day.col.done')}
+                </th>
+                <th scope="col" className="pl-3 text-left font-normal">
+                  {t('day.col.base')}
+                </th>
+                <th scope="col" className="pl-2 text-left font-normal">
+                  {t('day.col.flight')}
+                </th>
+                <th scope="col" className="truncate pl-2 text-left font-normal">
+                  {t('day.col.bar', { u: useful })}
+                </th>
+                <th scope="col" className="pr-1 text-right font-normal">
+                  {t('day.col.time')}
+                </th>
+                <th scope="col" className="pr-1 text-right font-normal">
+                  {t('day.col.pct')}
+                </th>
+                <th scope="col" className="pr-5 text-right font-normal">
+                  {t('day.col.vlos')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {flights.map((f) => (
+                <Fragment key={f.blockId}>
+                  {dayOf.has(f.blockId) && (
+                    <tr data-testid="day-heading" className="h-8 border-b border-raised bg-sunken">
+                      <th
+                        scope="colgroup"
+                        colSpan={7}
+                        className="px-5 text-left text-[12.5px] font-semibold text-slate-100"
+                      >
+                        {t('days.day', { d: dayOf.get(f.blockId).day })}{' '}
+                        <span className="font-normal text-slate-400">
+                          · {dayFlightsText(t, dayOf.get(f.blockId))}
+                        </span>
+                      </th>
+                    </tr>
+                  )}
+                  <FlightRow
+                    flight={f}
+                    done={done.has(f.label)}
+                    flown={over?.get(f.blockId) ?? null}
+                    isNext={next?.blockId === f.blockId}
+                    focused={focusId === f.blockId}
+                    longest={ops?.flights > 1 && f.label === longest?.label}
+                    worst={f.worstVlosM != null && f.worstVlosM === worstVlos && worstVlos > 0}
+                    usefulS={usefulS}
+                    vlosM={vlosM}
+                    onToggle={() => onToggle(f.label)}
+                    onShow={() => onShow(f.blockId)}
+                  />
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </Help>
-      {usefulS && (
-        <div className="flex flex-none flex-wrap items-center gap-x-3.5 gap-y-1 px-5 pb-2 text-xs text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-sky-400" />
-            {t('day.legendBlock')}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-sky-200" />
-            {t('day.legendTransit')}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-0.5 rounded-xs bg-[#B7791F]" />
-            {t('day.legendLimit', { p: Math.round(OPS_NEAR_FRAC * 100) })}
-          </span>
-          <span>
-            {t('day.legendScale', { u: useful })}
-            {estimated ? ` ${t('day.estimated')}` : ''}
-          </span>
-        </div>
-      )}
-      <div className="min-h-0 flex-1 overflow-y-auto border-t border-slate-800">
-        <table
-          aria-label={t('day.list')}
-          className="w-full table-fixed border-collapse text-[13px] tabular-nums"
-        >
-          <colgroup>
-            <col className="w-[54px]" />
-            <col className="w-[112px]" />
-            <col className="w-[54px]" />
-            <col />
-            <col className="w-[90px]" />
-            <col className="w-[52px]" />
-            <col className="w-[80px]" />
-          </colgroup>
-          <thead className="sticky top-0 z-1 bg-sunken text-[11.5px] text-slate-400">
-            <tr className="h-[30px]">
-              <th scope="col" className="pl-2.5 text-center font-normal">
-                {t('day.col.done')}
-              </th>
-              <th scope="col" className="pl-3 text-left font-normal">
-                {t('day.col.base')}
-              </th>
-              <th scope="col" className="pl-2 text-left font-normal">
-                {t('day.col.flight')}
-              </th>
-              <th scope="col" className="truncate pl-2 text-left font-normal">
-                {t('day.col.bar', { u: useful })}
-              </th>
-              <th scope="col" className="pr-1 text-right font-normal">
-                {t('day.col.time')}
-              </th>
-              <th scope="col" className="pr-1 text-right font-normal">
-                {t('day.col.pct')}
-              </th>
-              <th scope="col" className="pr-5 text-right font-normal">
-                {t('day.col.vlos')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {flights.map((f) => (
-              <Fragment key={f.blockId}>
-                {dayOf.has(f.blockId) && (
-                  <tr data-testid="day-heading" className="h-8 border-b border-raised bg-sunken">
-                    <th
-                      scope="colgroup"
-                      colSpan={7}
-                      className="px-5 text-left text-[12.5px] font-semibold text-slate-100"
-                    >
-                      {t('days.day', { d: dayOf.get(f.blockId).day })}{' '}
-                      <span className="font-normal text-slate-400">
-                        · {dayFlightsText(t, dayOf.get(f.blockId))}
-                      </span>
-                    </th>
-                  </tr>
-                )}
-                <FlightRow
-                  flight={f}
-                  done={done.has(f.label)}
-                  isNext={next?.blockId === f.blockId}
-                  focused={focusId === f.blockId}
-                  longest={ops?.flights > 1 && f.label === longest?.label}
-                  worst={f.worstVlosM != null && f.worstVlosM === worstVlos && worstVlos > 0}
-                  usefulS={usefulS}
-                  vlosM={vlosM}
-                  onToggle={() => onToggle(f.label)}
-                  onShow={() => onShow(f.blockId)}
-                />
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
       </div>
 
       {/* o total do dia */}
@@ -533,7 +541,7 @@ export default function DayPanel({
 }
 
 /** O voo seguinte: a base, o voo, o tempo, a zona, e «Ver no mapa» e «Marcar feito». */
-function NextFlight({ flight: f, usefulS, onShow, onMark }) {
+function NextFlight({ flight: f, usefulS, flown, onShow, onMark }) {
   const t = useT()
   const vars = { base: f.base.label, flight: f.label }
   const show = f.base.calibration ? 'day.showFlightCal' : 'day.showFlight'
@@ -591,6 +599,14 @@ function NextFlight({ flight: f, usefulS, onShow, onMark }) {
       <div className="col-[2/5] min-w-0">
         <div className="text-[12.5px] tabular-nums text-slate-200">{line}</div>
         <div className={`mt-px text-xs ${zone.tone}`}>{zone.text}</div>
+        {flown && (
+          <div data-testid="day-next-flown" className="mt-px text-xs text-amber-300">
+            {t(flown.whole ? 'day.flownWhole' : 'day.flownPart', {
+              p: Math.round(flown.fraction * 100),
+              list: flightNames(t, flown.labels),
+            })}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -600,6 +616,7 @@ function NextFlight({ flight: f, usefulS, onShow, onMark }) {
 function FlightRow({
   flight: f,
   done,
+  flown,
   isNext,
   focused,
   longest,
@@ -700,6 +717,11 @@ function FlightRow({
                 className="absolute top-[-3px] h-3.5 w-0.5 rounded-xs bg-[#B7791F]"
                 style={{ left: `${Math.round(OPS_NEAR_FRAC * 100)}%` }}
               />
+            </span>
+          )}
+          {flown && (
+            <span className="truncate whitespace-nowrap text-[11.5px] text-amber-300">
+              {t('day.flownShare', { p: Math.round(flown.fraction * 100) })}
             </span>
           )}
           <span className="truncate whitespace-nowrap text-[11.5px] text-slate-400">

@@ -189,6 +189,8 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     bases: L.layerGroup().addTo(map),
     // bacias de visão: só no mapa quando ligada (controlo de camadas ou painel)
     viewshed: L.layerGroup(),
+    // o chão já voado com outro plano
+    flown: L.layerGroup().addTo(map),
     // a operação do dia: o voo em foco e os vistos dos feitos, por cima de tudo
     done: L.layerGroup().addTo(map),
     day: L.layerGroup().addTo(map),

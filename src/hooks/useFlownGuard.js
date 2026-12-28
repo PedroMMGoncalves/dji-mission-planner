@@ -24,13 +24,13 @@ export const NO_GUARD = {
 }
 
 /**
- * @typedef {{total: number, lost: number, what: string|null, label: string|null, from: HTMLElement|null,
+ * @typedef {{total: number, lost: number, labels: string[], what: string|null, label: string|null, from: HTMLElement|null,
  *   go: () => void, cancel?: () => void, done?: (() => void)|null}} Question `what`: o que se muda, para a frase
- *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `from`: o campo a que o foco volta;
+ *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `labels`: os voos que se perdem; `from`: o campo a que o foco volta;
  *   `done`: chamado com qualquer das respostas
  * @typedef {{run?: string|null, what?: string|null, label?: string|null, cancel?: () => void}} AskOptions
  * @typedef {{rows: any, marked: number, loss: (change: import('../mission/flownLoss.js').AreaChange) =>
- *   {total: number, lost: number}}} Counter
+ *   {total: number, lost: number, labels: string[]}}} Counter
  */
 
 export function useFlownGuard() {
@@ -80,7 +80,7 @@ export function useFlownGuard() {
         gesture.current.held = true
         return
       }
-      const { total, lost } = c.loss(change)
+      const { total, lost, labels } = c.loss(change)
       if (lost === 0) {
         go(false)
         return
@@ -88,6 +88,7 @@ export function useFlownGuard() {
       setQuestion({
         total,
         lost,
+        labels,
         what,
         label,
         from: gesture.current.from,

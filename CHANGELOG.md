@@ -184,6 +184,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O Ctrl+Z e o Ctrl+Y dizem o que desfizeram ou refizeram**, por cima do mapa: «Anulado: base B posta».
   Depois de mudar um parâmetro, que só entra no histórico quando põe voos feitos por voar, saía uma base
   sem uma palavra.
+- **O que já se voou fica no mapa quando os voos mudam**, às riscas verdes, com o nome do voo («A-1 já
+  voado»). Depois de «Continuar» desaparecia, e podia voar-se outra vez ou deixar um buraco. Cada voo novo
+  em cima desse chão diz quanto («já voado 40 %»), no mapa e na operação do dia. A legenda esconde-o.
+- **A pergunta dos voos feitos diz quais são**, e não só quantos.
+- **«Faixas» é só a divisão em faixas.** As linhas de voo chamam-se «linhas» nas métricas, no relatório, nos
+  campos e na ajuda; «Faixas 70» eram 70 linhas.
+- **Com margem, dão-se as duas áreas**: «Área desenhada» e «Área com margem», nas métricas, no cartão 7 e no
+  relatório. Entre blocos vizinhos, a margem que se voa duas vezes conta uma.
+- **Uma zona chama-se Z1 em todo o lado**; no cartão 2 e nas coordenadas era «Zona 1».
+- **A barra «Linhas paralelas a este lado» sai do mapa depois de usada**, e não se abre quando o lado se
+  escolhe na lista do cartão 3.
+- **A operação do dia cabe num ecrã de 1366 × 768**: a missão volta a caber no mapa que sobra, o voo seguinte
+  fica à vista dele, e com vários avisos o painel rola inteiro em vez de deixar a lista sem altura.
 
 ### Alterado (mapa, zonas e voos feitos)
 

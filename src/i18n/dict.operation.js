@@ -182,6 +182,16 @@ export default {
     en: '{flight}: {min} min incl. transit, {p} % of usable time',
   },
   'day.areaKm': { pt: '{ha} ha · {km} km', en: '{ha} ha · {km} km' },
+  // chão já voado com outro plano (flownGround.js)
+  'day.flownShare': { pt: 'já voado {p} %', en: 'flown {p}%' },
+  'day.flownWhole': {
+    pt: 'Este chão já se voou, com outro plano: {list}. Veja no mapa se é para voar outra vez.',
+    en: 'This ground was already flown, with another plan: {list}. Check on the map whether it is to be flown again.',
+  },
+  'day.flownPart': {
+    pt: '{p} % deste voo já se voou, com outro plano: {list}.',
+    en: '{p}% of this flight was already flown, with another plan: {list}.',
+  },
   'day.longestNote': { pt: 'o mais longo', en: 'the longest' },
   'day.transit': { pt: 'desloc. {min} min', en: 'transit {min} min' },
   'day.vlosOver': {

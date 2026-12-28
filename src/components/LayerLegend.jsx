@@ -94,6 +94,22 @@ function Swatch({ item }) {
         <path d="m18.5 8.5-4.6 5-2.4-2.4" fill="none" stroke="#04241a" strokeWidth="2" />
       </Box>
     )
+  if (kind === 'flown')
+    return (
+      <Box>
+        <rect
+          x="2"
+          y="2"
+          width="26"
+          height="18"
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+          strokeDasharray="2 3"
+        />
+        <path d="M4 10 11 19M8 4l13 15M17 4l10 12" stroke={color} strokeWidth="1.5" />
+      </Box>
+    )
   if (kind === 'photos')
     return (
       <Box>

@@ -562,5 +562,5 @@ test('no projecto do Lousal conta-se a mudança de um parâmetro', async () => {
 test('sem registo da outra missão, perdem-se todos', () => {
   expect(
     flownLoss({ rows: [], plan: [], project: {}, optsFor: noop }, { missionName: 'x' }),
-  ).toEqual({ total: 0, lost: 0 })
+  ).toEqual({ total: 0, lost: 0, labels: [] })
 })

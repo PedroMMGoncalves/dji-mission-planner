@@ -200,7 +200,7 @@ const closed = (ring) => {
 /** @type {WeakMap<object, any>} o polígono de cada bloco: calcula-se uma vez */
 const shapes = new WeakMap()
 /** O polígono de um bloco gravado, ou o traço de uma só linha; null se não o tem. */
-function shapeOf(bloco) {
+export function flownShape(bloco) {
   if (!shapes.has(bloco)) shapes.set(bloco, makeShape(bloco))
   return shapes.get(bloco)
 }
@@ -349,14 +349,14 @@ export const rowBlock = (row) =>
  *   `labelOnly`: linhas feitas só com o rótulo de um voo do plano por fazer
  */
 export function matchFlightLog(rows, flights) {
-  const plan = (flights ?? []).map((f) => ({ f, shape: shapeOf(f.bloco) }))
+  const plan = (flights ?? []).map((f) => ({ f, shape: flownShape(f.bloco) }))
   const flown = (Array.isArray(rows) ? rows : []).filter((r) => rowLabel(r) && rowEnd(r))
   /** @type {Map<any, PlanFlight>} */
   const flightOf = new Map()
   const done = new Set()
   for (const r of flown) {
     const bloco = rowBlock(r)
-    const shape = bloco && shapeOf(bloco)
+    const shape = bloco && flownShape(bloco)
     if (!shape) continue
     const same = plan.filter(
       (p) =>
