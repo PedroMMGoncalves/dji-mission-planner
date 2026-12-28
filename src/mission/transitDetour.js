@@ -18,7 +18,12 @@
  * depois da última, fora de `perLine`. `transit` diz quantos são. Lógica pura.
  */
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M } from './limits/exporting.js'
-import { INNER_K, TAKEOFF_RADIUS_TOL_M, TRANSIT_CIRCLE_SIDES } from './limits/controlLines.js'
+import {
+  INNER_K,
+  TAKEOFF_RADIUS_TOL_M,
+  TAKEOFF_ROOM_M,
+  TRANSIT_CIRCLE_SIDES,
+} from './limits/controlLines.js'
 import { MERGE_VERTEX_M, TERRAIN_TOLERANCE_M } from './limits/terrain.js'
 import { routeLengthM } from '../utils/geo.js'
 import { farApart } from '../utils/geo/separate.js'
@@ -83,8 +88,8 @@ function circle(center, radiusM, around = false) {
  *   caminho. `flight`: o troço da rota com eles, para as curvas; por omissão, uma ida
  */
 function pathsAround({ zones, marginM, turns = null }, vlosM) {
-  // os anéis mais fora só servem quando com o outro os pontos ficam perto de mais, ou uma
-  // curva corta o canto para dentro da distância pedida
+  // os anéis mais fora só servem quando com o outro os pontos ficam perto de mais, uma
+  // curva corta o canto para dentro da distância pedida, ou só se pode descolar da marca
   const viasOf = (set) =>
     [set, joinedZones(set, marginM)].filter(Boolean).map((z) => steppedVia(detourFor(z), z))
   const times = [0, ...roomyTimes(turns)]
@@ -95,12 +100,20 @@ function pathsAround({ zones, marginM, turns = null }, vlosM) {
     const [x, y] = [a, b].map((o) => Number(o.held) + Number(o.apart))
     if (x !== y) return x > y
     if (a.apart !== b.apart) return a.apart
-    return a.out === b.out ? a.lengthM < b.lengthM : b.out
+    if (a.out !== b.out) return b.out
+    return a.room === b.room ? a.lengthM < b.lengthM : a.room
   }
   return (base, from, to, flight = (pts) => [...pts, to]) => {
     if (pathClear([from, to], zones)) return []
     const reachM = vlosM - base.radiusM
     const reach = reachM > 0 ? circle(base.point, reachM) : null
+    // o ponto que se vê da base: com ele em cima do anel, só se podia descolar da marca
+    const roomM = Math.min(TAKEOFF_ROOM_M, base.radiusM)
+    const start = roomM > 0 ? circle(base.point, roomM, true) : null
+    const roomFor = (pts) => {
+      const p = from === base.point ? pts[0] : pts[pts.length - 1]
+      return !start || !p || !hullMeets(convexHull([...start, p]), zones)
+    }
     let best = null
     for (let k = 0; k < times.length; k++) {
       for (const via of viasAt(k))
@@ -113,11 +126,12 @@ function pathsAround({ zones, marginM, turns = null }, vlosM) {
             apart: allApart(path),
             held: turnsClear(flight(pts), { zones, marginM, turns }),
             out: pts.some((p) => distanceM(base.point, p) > reachM),
+            room: from !== base.point && to !== base.point ? true : roomFor(pts),
             lengthM: routeLengthM(path),
           }
           if (!best || better(one, best)) best = one
         }
-      if (best?.apart && best.held) break
+      if (best?.apart && best.held && best.room) break
     }
     return best?.pts ?? null
   }

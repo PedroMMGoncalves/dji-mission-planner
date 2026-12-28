@@ -239,3 +239,9 @@ export const TRANSIT_CIRCLE_SIDES = 36
 
 /** [m] Precisão do raio a que se pode descolar sem o trânsito tocar uma zona. */
 export const TAKEOFF_RADIUS_TOL_M = 1
+
+/**
+ * [m] A que distância da marca se deve poder descolar, no contorno de uma zona: o que um GPS
+ * de mão ou o olho erram no campo.
+ */
+export const TAKEOFF_ROOM_M = 3
