@@ -203,6 +203,7 @@ export const PREFLIGHT_ACTIONS = {
   'battery-circular': open('plan'),
   'battery-face': open('split'),
   'battery-orbit': open('split'),
+  'battery-orbit-level': open('split'),
   'battery-block': { do: 'block-slack', else: 'split' },
   'battery-block-base': { do: 'block-slack', else: 'bases' },
   'battery-slack-auto': why(NOTE),

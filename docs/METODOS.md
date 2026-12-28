@@ -878,7 +878,12 @@ base a mais de 2 km. O alcance visual da rota única é o vértice mais
 afastado do invólucro da rota, do pior ponto da zona (`blockWorstVlosM`),
 contra o VLOS da aeronave (`route-vlos`). Com blocos e bases, cada bloco conta o da SUA base
 no pior caso da zona: `(d(centro, 1.º waypoint) + r) + (d(centro, último
-waypoint) + r)`, a dividir por `v` (`blockWorstTransitM`). Entre células do
+waypoint) + r)`, a dividir por `v` (`blockWorstTransitM`). Na face e na órbita com uma
+base de descolagem escolhida conta-se o mesmo, no preflight, nas métricas, no resumo do
+projecto, no relatório e na ficha; sem ela não se sabe de onde se vem, e conta só a rota. Um
+KMZ por nível da órbita é um voo, com a sua ida e a sua volta (`orbitLevelTimes`, que leva a
+paragem, a espera e as fotos de cada ponto): se o nível mais longo não couber, o preflight
+di-lo (`battery-orbit-level`) em vez de aconselhar a exportação por nível. Entre células do
 mosaico o trânsito não é contado; entre as grelhas da dupla grelha é.
 
 Totais de uma missão dividida em voos (`areaRouteStats`,

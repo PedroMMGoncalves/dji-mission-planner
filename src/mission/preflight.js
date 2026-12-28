@@ -814,6 +814,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number|null} [c.baseDistance] distância base → área (m)
  * @param {number|null} [c.baseTransitS] trânsito de ida e volta da rota única, do pior ponto da zona (s)
  * @param {number|null} [c.worstFlightS] corredor ou circular em vários voos: o pior voo com o trânsito da sua base (s)
+ * @param {{level: number, timeS: number}|null} [c.worstLevel] órbita com base: o nível mais longo, no seu ficheiro, com a ida e a volta (s)
  * @param {Array<{waypoints: any[]}>|null} [c.flightRoutes] os voos exportados, um por ficheiro
  * @param {number|null} [c.routeVlosM] vértice mais afastado da rota única, do pior ponto da zona (m)
  * @param {import('./calibrationFile.js').CalibrationFile|null} [c.calibrationFile] a figura
@@ -1089,7 +1090,18 @@ export function preflightPlan(c) {
     const min = Number.isFinite(c.worstFlightS)
       ? c.worstFlightS / 60
       : (flightS + routeTransitS(c)) / 60
-    if (min > usable)
+    // um KMZ por nível só resolve se o nível mais longo couber no seu
+    const levelMin = (c.worstLevel?.timeS ?? 0) / 60
+    if (levelMin > usable)
+      out.push(
+        item('warn', 'battery-orbit-level', {
+          min: round1(min),
+          usable: round1(usable),
+          level: c.worstLevel.level,
+          levelMin: round1(levelMin),
+        }),
+      )
+    else if (min > usable)
       out.push(
         item('warn', BATTERY_CODES[c.mode] ?? 'battery', {
           min: round1(min),

@@ -630,6 +630,10 @@ export default {
     pt: '{n} KMZ, um por nível; não existe em vídeo',
     en: '{n} KMZ, one per level; not available in video',
   },
+  'op.perLevel.longest': {
+    pt: '{n} KMZ, um por nível; o mais longo leva {time} de {usable}, com a ida e a volta',
+    en: '{n} KMZ, one per level; the longest takes {time} of {usable}, out and back included',
+  },
   'op.perLevelFile': { pt: 'por nível,', en: 'per level,' },
   'op.sameAsHeader': {
     pt: 'O KMZ é o mesmo do botão do cabeçalho.',

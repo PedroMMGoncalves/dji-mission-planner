@@ -6,7 +6,7 @@ import { planErrorText } from '../mission/planError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
 import ShotPitches from './ShotPitches.jsx'
 import NumberInput from './NumberInput.jsx'
-import { fmtDist, fmtTime } from './StatsPanel.jsx'
+import { fmtClock, fmtDist, fmtTime } from './StatsPanel.jsx'
 import { Icon } from './MapOverlay.jsx'
 import { IconTarget, IconTrash, IconWarning } from './Icons.jsx'
 import { Section } from './ui/Section.jsx'
@@ -628,7 +628,13 @@ export default function OrbitPanel({
             video
               ? t('op.perLevel.video')
               : stats && stats.levelCount > 1
-                ? t('op.perLevel.desc', { n: stats.levelCount })
+                ? ops?.perLevel && ops.usefulS
+                  ? t('op.perLevel.longest', {
+                      n: stats.levelCount,
+                      time: fmtClock(ops.perLevel.timeS),
+                      usable: fmtClock(ops.usefulS),
+                    })
+                  : t('op.perLevel.desc', { n: stats.levelCount })
                 : t('op.perLevel.one')
           }
           onClick={onExportPerLevel}
