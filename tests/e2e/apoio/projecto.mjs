@@ -24,7 +24,8 @@ export async function abrirProjecto(page, ficheiro, campo = projectFile(page)) {
 /**
  * O projecto gravado no browser, depois de a gravação pendente acabar: a
  * aplicação marca-a no documento (`data-autosave`), e com a máquina carregada
- * ela pode demorar mais do que qualquer espera fixa.
+ * ela pode demorar mais do que qualquer espera fixa. Vem sem o número da revisão e a hora
+ * (`autosave`), que são da gravação e não do projecto.
  */
 export const savedProject = async (page) => {
   await page
@@ -32,9 +33,11 @@ export const savedProject = async (page) => {
       timeout: 15000,
     })
     .catch(() => {})
-  return page.evaluate(() =>
+  const p = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('dji-mission-planner:project:v1') ?? 'null'),
   )
+  delete p?.autosave
+  return p
 }
 
 export const gravarProjecto = (page, p) =>

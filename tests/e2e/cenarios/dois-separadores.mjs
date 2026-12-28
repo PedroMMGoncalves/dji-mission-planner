@@ -10,6 +10,12 @@ const CHAVE = 'dji-mission-planner:project:v1'
 scenario('dois-separadores', async () => {
   const { page: a, errors } = await openMission({ separadores: true, dem: false })
   await abrirProjecto(a, ficheiro('separadores.json', projectoComVoos('dois-separadores')))
+  // o segundo separador abre o que o primeiro já gravou
+  await a.waitForFunction(
+    (k) => Boolean(JSON.parse(localStorage.getItem(k) ?? 'null')?.ring),
+    CHAVE,
+    { timeout: 60000 },
+  )
   await a.waitForTimeout(1500)
   const b = await a.context().newPage()
   await b.goto(URL, { waitUntil: 'domcontentloaded' })
@@ -26,6 +32,8 @@ scenario('dois-separadores', async () => {
     await nome(p).fill(texto)
     await nome(p).press('Tab')
     await p.waitForTimeout(1200)
+    await p.evaluate(() => new Promise((r) => requestIdleCallback(r, { timeout: 10000 })))
+    await p.waitForTimeout(600)
   }
   const gravado = async () => (await lerChave(a, CHAVE)).missionName
   await mudar(b, 'mudado-no-b')

@@ -66,12 +66,18 @@ export const panelExport = async (page, btn, file) => {
   return file
 }
 
+/** Quando acabou o último download de cada página. */
+const ultimo = new WeakMap()
+
 /** Carrega num botão e devolve [nome sugerido, caminho gravado] do download. */
 export async function download(page, locator, file) {
+  // dentro de um segundo, o mesmo ficheiro é um duplo toque e não sai (EXPORT_PAUSE_MS)
+  await page.waitForTimeout(Math.max(0, (ultimo.get(page) ?? 0) + 1100 - Date.now()))
   const [dl] = await Promise.all([
     page.waitForEvent('download', { timeout: 30000 }),
     locator.click(),
   ])
   await dl.saveAs(file)
+  ultimo.set(page, Date.now())
   return [dl.suggestedFilename(), file]
 }

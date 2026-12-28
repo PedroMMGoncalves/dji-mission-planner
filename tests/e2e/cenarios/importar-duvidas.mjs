@@ -2,7 +2,8 @@ import { join } from 'node:path'
 import { OUT } from '../apoio/ambiente.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { openMission } from '../apoio/pagina.mjs'
-import { abrirProjecto, ficheiro, lerChave, projectoComVoos } from '../apoio/persistencia.mjs'
+import { savedProject } from '../apoio/projecto.mjs'
+import { abrirProjecto, ficheiro, projectoComVoos } from '../apoio/persistencia.mjs'
 
 // Uma área com a latitude e a longitude trocadas, ou a 75 km das bases, importava-se com um
 // visto; as bases ficavam lá. E 5000 vértices passavam a 400 sem se dizer.
@@ -18,10 +19,12 @@ const area = (nome, ring) => ficheiro(nome, { type: 'Polygon', coordinates: [rin
 scenario('importar-duvidas', async () => {
   const { page, errors } = await openMission({ dem: false })
   await abrirProjecto(page, ficheiro('duvidas.json', projectoComVoos('duvidas')))
-  await page.waitForTimeout(1200)
+  await page.getByTestId('day-open').waitFor({ timeout: 30000 })
   const projecto = async () => {
     await page.waitForTimeout(900)
-    return lerChave(page, 'dji-mission-planner:project:v1')
+    // numa máquina lenta, a alteração ainda se está a desenhar: só depois há o que gravar
+    await page.evaluate(() => new Promise((r) => requestIdleCallback(r, { timeout: 10000 })))
+    return savedProject(page)
   }
   const importar = page.locator('input[accept=".kml,.geojson,.json,.zip,.kmz"]').first()
   const janela = page.getByTestId('import-check-dialog')

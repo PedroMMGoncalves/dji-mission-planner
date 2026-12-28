@@ -1,6 +1,6 @@
+import { CPU_LENTA } from '../apoio/ambiente.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel } from '../apoio/painel.mjs'
 import { abrirProjecto, ficheiro, projectoComVoos } from '../apoio/persistencia.mjs'
 
 // Um projecto mexido à mão ou de outro programa: uma altitude de 9999 m abria e exportava sem
@@ -10,7 +10,7 @@ scenario('projecto-limites', async () => {
   const p = projectoComVoos('limites')
   const mau = { ...p, params: { ...p.params, altitude: 9999, speed: 500 }, outroPrograma: 1 }
   await abrirProjecto(page, ficheiro('lim-valores.json', mau))
-  await abrirNoPainel(page, 'missao')
+  // com correcções, o cartão 1 abre-se sozinho
   const nota = page.getByTestId('project-corrected-note')
   await nota.waitFor({ timeout: 10000 })
   const texto = await nota.innerText()
@@ -39,7 +39,7 @@ scenario('projecto-limites', async () => {
     // a página responde: a nota do projecto que lá estava continua
     check(
       `${nome}: recusa-se depressa e diz porquê, e o que estava aberto fica`,
-      ms < 5000 && (await nota.count()) === 1 && (await erro.boundingBox()).y < 600,
+      ms < 5000 * CPU_LENTA && (await nota.count()) === 1 && (await erro.boundingBox()).y < 600,
       `${ms} ms: ${msg}`,
     )
   }

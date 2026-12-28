@@ -1,3 +1,4 @@
+import { CPU_LENTA } from '../apoio/ambiente.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { openMission } from '../apoio/pagina.mjs'
 import { toLL } from '../fixtures.mjs'
@@ -26,31 +27,32 @@ scenario('plano-denso', async () => {
   const voos = Number(/cerca de ([\d\s]+) voos/.exec(texto)?.[1].replace(/\D/g, ''))
   check(
     'o aviso diz quantos voos daria, sem a página parar',
-    voos > 1000 && ms < 5000,
+    voos > 1000 && ms < 5000 * CPU_LENTA,
     `${ms} ms: ${texto.replace(/\s+/g, ' ')}`,
   )
   await page.screenshot({ path: ficheiro('denso.png', '') })
   check('sem plano não se exporta', (await page.getByTestId('export-main').isDisabled()) === true)
 
-  // um que ainda se faz depressa, para o botão
+  // um que se faz depressa, para o botão: cortado por linhas, sem bases
   await abrirProjecto(
     page,
     ficheiro('denso-b.json', {
-      ...mag,
-      params: { ...mag.params, manualSpacing: 10 },
-      ring: [toLL(0, 0), toLL(3500, 0), toLL(3500, 3500), toLL(0, 3500)],
+      ...p,
+      params: { ...p.params, speed: 8, manualSpacing: 8 },
+      split: { mode: 'lines' },
+      ring: [toLL(0, 0), toLL(7000, 0), toLL(7000, 7000), toLL(0, 7000)],
+      bases: [],
     }),
   )
-  await page.waitForTimeout(800)
+  await aviso.filter({ hasNotText: `${texto.match(/cerca de [\d\s]+voos/)?.[0]}` }).waitFor()
   const pedidos = Number(
     /cerca de ([\d\s]+) voos/.exec(await aviso.innerText())?.[1].replace(/\D/g, ''),
   )
   await page.getByTestId('dense-go').click()
   await aviso.waitFor({ state: 'detached', timeout: 60000 })
-  await page.getByTestId('day-open').waitFor({ timeout: 60000 })
-  const saem = Number(
-    /([\d\s]+) voos/.exec(await page.getByTestId('day-open').innerText())?.[1].replace(/\D/g, ''),
-  )
+  const botao = page.getByTestId('export-main').filter({ hasText: /\d voos/ })
+  await botao.waitFor({ timeout: 60000 })
+  const saem = Number(/\(([\d\s]+) voos/.exec(await botao.innerText())?.[1].replace(/\D/g, ''))
   check(
     '«Calcular mesmo assim» calcula-o, com os voos da ordem dos que disse',
     saem > pedidos / 2 && saem < pedidos * 2,

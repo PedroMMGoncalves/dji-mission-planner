@@ -53,6 +53,11 @@ describe('a estimativa, sem calcular', () => {
     expect(estima({ mode: 'area', maxAreaHa: 100 }).flights).toBe(4)
     expect(estima({ mode: 'lines' }).flights).toBeGreaterThan(10)
     expect(estima({ mode: 'battery' }).flights).toBeGreaterThan(10)
+    // sem tempo útil quase nenhum, um voo por linha
+    const o = { areaM2: 4e6, options: /** @type {any} */ ({ spacingM: 20, speed: 8 }), usefulS: 5 }
+    expect(planSize({ ...o, split: { mode: 'lines' }, stripM: null, maxSideM: 1000 }).flights).toBe(
+      100,
+    )
   })
   test('a dupla grelha, o nadir e as linhas de controlo contam', () => {
     const { lines } = estima({ mode: 'none' })
