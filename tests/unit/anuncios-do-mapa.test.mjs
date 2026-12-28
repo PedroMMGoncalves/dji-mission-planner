@@ -33,7 +33,7 @@ describe('o que se anuncia', () => {
         zoneNumber: 3,
         system: 'wgs84',
       }),
-    ).toBe(`Zone 3 vertex 2: longitude ${lon}°, latitude ${lat}°.`)
+    ).toBe(`Zone Z3 vertex 2: longitude ${lon}°, latitude ${lat}°.`)
   })
 
   test('a area movida e rodada', () => {

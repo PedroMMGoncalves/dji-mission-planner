@@ -1,10 +1,23 @@
 import { describe, expect, test } from 'vitest'
 import { PAYLOADS, lidarAcquisition } from '../../src/data/drones.js'
+import { triggerSpecText } from '../../src/i18n/spec.js'
+import { photoPace } from '../../src/mission/photoPace.js'
 import { planSpec } from '../../src/mission/planSpec.js'
+import { triggerInterval } from '../../src/mission/triggerInterval.js'
 
 // O que o relatório, a ficha e a checklist dizem é o que o ficheiro leva.
 const camera = { sensor: { type: 'camera' }, speed: 10 }
 const pegada = { across: 100, along: 50 }
+/** O disparo como o ficheiro o escreve, com 10,09 m pedidos pela sobreposição. */
+const escrito = ({ triggerMode, manualIntervalS = null }) =>
+  triggerInterval({
+    footprintAlong: 50,
+    frontOverlapPct: 100 * (1 - 10.09 / 50),
+    triggerMode,
+    intervalMode: manualIntervalS == null ? 'auto' : 'manual',
+    manualIntervalS,
+    speed: 10,
+  })
 
 describe('fotografia', () => {
   test('por distância, a sobreposição é a do intervalo cortado à décima', () => {
@@ -19,7 +32,7 @@ describe('fotografia', () => {
       },
       spacingM: 30,
       footprint: pegada,
-      trigger: { intervalM: 10.09 },
+      trigger: escrito({ triggerMode: 'distance' }),
       gsdCm: 1.2,
       terrainFollow: { enabled: true, tolerance: 5 },
     })
@@ -31,20 +44,30 @@ describe('fotografia', () => {
       gimbalDeg: -90,
       crosshatch: true,
       nadirPass: true,
-      trigger: { mode: 'distance', stepM: 10, seconds: null },
+      trigger: { mode: 'distance', stepM: 10, seconds: null, limited: false },
     })
     expect(s.frontPct).toBeCloseTo(80, 6)
   })
   test('por tempo, o passo é o dos segundos do ficheiro; por waypoint, o pedido', () => {
-    const de = (params, trigger) =>
-      planSpec({ ...camera, params: { altitude: 100, ...params }, footprint: pegada, trigger })
-    expect(de({ triggerMode: 'time' }, { intervalM: 21, seconds: 2 }).trigger).toEqual({
-      mode: 'time',
-      stepM: 20,
-      seconds: 2,
-    })
-    expect(de({ triggerMode: 'time' }, { intervalM: 21.9 }).trigger.seconds).toBe(2.1)
-    expect(de({ triggerMode: 'waypoint' }, { intervalM: 12.34 }).trigger.stepM).toBe(12.34)
+    const de = (params, manualIntervalS) =>
+      planSpec({
+        ...camera,
+        params: { altitude: 100, ...params },
+        footprint: pegada,
+        trigger: escrito({ ...params, manualIntervalS }),
+      }).trigger
+    expect(de({ triggerMode: 'time' }, 2)).toMatchObject({ mode: 'time', stepM: 20, seconds: 2 })
+    expect(de({ triggerMode: 'time' }).seconds).toBe(1)
+    expect(de({ triggerMode: 'waypoint' }).stepM).toBeCloseTo(10.09, 9)
+  })
+  test('com a câmara a mandar, o passo e a sobreposição que ela dá', () => {
+    const params = { altitude: 100, frontOverlap: 80, triggerMode: 'time' }
+    const trigger = escrito(params)
+    const pace = photoPace({ askedM: trigger.writtenM, speed: 10, minS: 2, alongM: 50 })
+    const s = planSpec({ ...camera, params, footprint: pegada, trigger, pace })
+    expect(s.trigger).toEqual({ mode: 'time', stepM: 20, seconds: 2, limited: true })
+    expect(s.frontPct).toBeCloseTo(60, 6)
+    expect(triggerSpecText((k) => k, s.trigger)).toBe('spec.trigger.time (stats.intervalLimited)')
   })
   test('sem intervalo nem pegada, as sobreposições pedidas ou nada', () => {
     const s = planSpec({ ...camera, params: { altitude: 100, frontOverlap: 80, sideOverlap: 70 } })
@@ -60,7 +83,7 @@ describe('fotografia', () => {
       sidePct: null,
       gimbalDeg: null,
     })
-    expect(planSpec({ ...camera, params: {}, trigger: { intervalM: 0 } }).trigger).toBeNull()
+    expect(planSpec({ ...camera, params: {}, trigger: { writtenM: 0 } }).trigger).toBeNull()
   })
 })
 

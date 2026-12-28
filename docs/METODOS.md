@@ -3337,10 +3337,6 @@ de cada voo nem a sobreposição. Verificações novas:
 - `block-vlos-detour`: as linhas estão ao alcance visual da base, e é o contorno de uma
   zona a não sobrevoar que o passa. Aviso, em vez de `block-vlos`, que mandava aproximar
   a base sem dizer a causa.
-- `nofly-crossed-cal`: é a figura de calibração que entra na zona. Bloqueio à parte de
-  `nofly-crossed`, porque o remédio é outro: a figura não se desvia, e só sai dali mudando o
-  ponto ou o lado dos quadrados. Conta-se pelos troços e curvas que ficam em cima das linhas
-  dela (`noFlyInput`); os do levantamento continuam em `nofly-crossed`.
 - Sem relevo que cubra a rota (`terrain-missing`, `terrain-loading`…), na Área, não se dizem os
   cruzamentos da rota, os trânsitos sem caminho nem as distâncias curtas: as ligações só
   contornam uma zona com o seguimento de terreno, e o que falta é o relevo. Ficam a base dentro

@@ -108,8 +108,8 @@ export const lidarRangeInput = (sensorType, payload, altitudeM) =>
  * controlo e o voo de calibração. null com outro sensor.
  * @param {{sensorType: string, params: Record<string, any>, speed: number, spacingM: number,
  *   plan: any, blocks: any[]|null, terrainResult: any, toleranceM: number,
- *   ring: number[][]|null}} o `plan`: o plano válido, ou null; `toleranceM`: a do
- *   seguimento de terreno, como se pediu
+ *   ring: number[][]|null, splitMode?: string|null}} o `plan`: o plano válido, ou null;
+ *   `toleranceM`: a do seguimento de terreno, como se pediu; `splitMode`: a divisão em voos
  */
 export function magnetometerInput({
   sensorType,
@@ -121,6 +121,7 @@ export function magnetometerInput({
   terrainResult,
   toleranceM: askedM,
   ring,
+  splitMode = null,
 }) {
   if (!isMagnetometer(sensorType)) return null
   const overshootM = Math.max(0, params.overshoot || 0)
@@ -198,6 +199,8 @@ export function magnetometerInput({
     flights: blocks?.length ?? 1,
     // voos que o nivelamento não consegue ligar entre si (#142)
     flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,
+    // em células («Bateria», quadrícula) nenhum voo repete linhas de outro
+    cells: splitMode === 'battery' || splitMode === 'tiles',
   }
 }
 
