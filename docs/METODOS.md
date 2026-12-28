@@ -3203,12 +3203,19 @@ teriam de ir com a aplicação. O erro, medido contra essas grelhas (PROJ 9.5) e
 |---|---|---|---|---|---|
 | Lisboa (Hayford 1924) | −304,046; −60,576; 103,640 | 2,2 m | 3,9 m | 5,8 m | 6 m |
 | Datum 73 | −223,237; 110,193; 36,649 | 1,0 m | 2,0 m | 2,5 m | 3 m |
-| ED50 | −87,987; −108,639; −121,593 | — | — | 5 m (EPSG, sem grelha) | 5 m |
+| ED50 | −87,987; −108,639; −121,593 | 2,1 m | 3,7 m | 4,4 m (grelha espanhola) | 5 m |
 | ETRS89, PTRA08 | 0; 0; 0 | — | — | < 1 m (deriva das placas) | nada |
 
 Os sete parâmetros da DGT baixariam o máximo para 5,0 m e 1,4 m: ficaram os três,
 que são os que o MDT importado já usava, para a área e o relevo não se
-desencontrarem. O cartão diz o sistema e o erro sempre que passa de 1 m. Um
+desencontrarem. No ED50 a DGT não tem grelha: o erro mede-se contra a do
+IGN espanhol (`SPED2ETV2`), que cobre a península, em 3869 pontos do continente. Os três
+parâmetros são os da EPSG:5040. O PROJ escolhe por omissão os sete da EPSG:1989, que se
+dizem exactos a 1 m, e o mesmo ficheiro cai lá até 9,4 m ao lado do que se vê aqui; mas esses
+sete ficam a 7,8 m em média da grelha espanhola (11,2 m no máximo; 6,8 m junto à fronteira
+leste), e com o sinal da rotação em Y trocado passam a concordar com os três parâmetros a 0,6 m
+em média: é o que se espera de um sinal errado no registo. O cartão diz o sistema e o erro
+sempre que passa de 1 m. Um
 `.prj` com outro datum (Porto Santo, Açores, Lisboa 1890) não se converte às
 cegas: em metros, pergunta-se o sistema com o nome do que o ficheiro declara; em
 graus, recusa-se. Se o próprio `.prj` traz os parâmetros (`TOWGS84`), usam-se e

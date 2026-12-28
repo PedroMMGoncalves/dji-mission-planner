@@ -286,6 +286,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Corrigido (geofísica: números, relatório, checklist e bases)
 
+- **ED50: os «até 5 m» do cartão estão medidos.** Contra a grelha do IGN espanhol, o erro no
+  continente é de 2,1 m em média e 4,4 m no máximo. O PROJ usa por omissão outros parâmetros e
+  põe o mesmo ficheiro até 9,4 m ao lado; são esses que não batem certo com a grelha (METODOS,
+  secção 13). As coordenadas importadas não mudam.
 - **Foto por waypoint, linhas curtas entre zonas a não sobrevoar.** Com uma zona em cada ponta,
   as fotografias não podiam passar das pontas da linha e ficavam mais juntas do que a câmara
   dispara, sem nada o dizer. O preflight avisa: quantas linhas são, o tempo entre fotografias e

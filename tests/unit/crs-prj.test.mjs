@@ -2,7 +2,7 @@
  * O sistema de coordenadas de um ficheiro (src/utils/crs.js e archive.js) contra pontos de
  * controlo calculados fora da aplicação: PROJ 9.5 com as grelhas NTv2 da DGT
  * (pt_dgt_DLx_ETRS89_geo.tif e pt_dgt_D73_ETRS89_geo.tif, exactas a 0,1 m), e no ED50 a
- * passagem EPSG:5039 (5 m). Nada do que está aqui vem das definições que se testam.
+ * passagem EPSG:5040 (5 m) e a grelha do IGN espanhol (es_ign_SPED2ETV2.tif). Nada do que está aqui vem das definições que se testam.
  */
 import JSZip from 'jszip'
 import { describe, expect, test } from 'vitest'
@@ -132,6 +132,15 @@ const PRJ = {
     ),
   ],
 }
+/** Os do ED50 pela grelha do IGN espanhol, que cobre a península (PROJ, SPED2ETV2). */
+const ED50_GRELHA = [
+  [488004.853, 4285249.415],
+  [532765.577, 4555650.96],
+  [595271.418, 4097769.711],
+  [686477.338, 4630895.598],
+  [550408.703, 4210064.62],
+  [629281.6, 4409414.996],
+]
 const EXACTIDAO = { 'EPSG:3763': 0.02, 'EPSG:25829': 0.02 }
 
 describe('cada sistema da lista contra os pontos de controlo', () => {
@@ -149,6 +158,14 @@ describe('cada sistema da lista contra os pontos de controlo', () => {
       }
     })
   }
+
+  test('o ED50 contra a grelha espanhola: a menos do que o cartão diz', () => {
+    const { def } = CRS_OPTIONS.find((o) => o.code === 'EPSG:23029')
+    const erros = reprojectRing(ED50_GRELHA, def).map((p, i) => metros(Object.values(PONTOS)[i], p))
+    expect(Math.max(...erros)).toBeLessThan(DATUMS.ed50.errorM)
+    // e em média bem abaixo: os sete parâmetros da EPSG:1989 davam 8 m
+    expect(erros.reduce((s, e) => s + e, 0) / erros.length).toBeLessThan(3)
+  })
 
   test('a grelha militar do Datum 73 (sem código na lista) lê-se pelos seus parâmetros', () => {
     const { crs } = crsFromPrj(
