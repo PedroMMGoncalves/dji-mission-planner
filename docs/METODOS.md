@@ -731,7 +731,8 @@ da última, de modo que as duas rectas que a aeronave faz sozinha respeitem a zo
 
 Sem caminho, a exportação **bloqueia**: a base está dentro da zona
 (`nofly-transit-inside`: só mudar a base resolve; o ponto de calibração, `nofly-transit-cal`)
-ou fora dela mas dentro do anel a `1,05·m` (`nofly-transit-base`), nenhum contorno serve (`nofly-transit-path`), ou falta o
+fora dela mas a menos de `m` (`nofly-transit-base`), ou numa reentrância cuja boca o anel a
+`1,05·m` fecha (`nofly-transit-closed`, com a maior distância inteira em que não fecha), nenhum contorno serve (`nofly-transit-path`), ou falta o
 seguimento de terreno, que dá as alturas (`nofly-transit-flat`). O voo de calibração
 segue as mesmas regras, também no ficheiro avulso.
 
@@ -3221,7 +3222,7 @@ de cada voo nem a sobreposição. Verificações novas:
   também não; `nofly-transit-near-mode`: passa a menos da distância pedida. Avisos.
 - `nofly-zone-cut`: zona a não sobrevoar que parece cortada pelo contorno num projecto que não
   guardou a forma inteira (§3.1). Aviso.
-- `nofly-transit-inside`, `nofly-transit-cal`, `nofly-transit-base`, `nofly-transit-path` e
+- `nofly-transit-inside`, `nofly-transit-cal`, `nofly-transit-base`, `nofly-transit-closed`, `nofly-transit-path` e
   `nofly-transit-flat`: o trânsito de um voo não se consegue contornar (§3.3, #279). Bloqueio.
 - `nofly-transit-zone`: a que distância da marca se pode descolar; `nofly-no-base`:
   zonas sem base marcada. Avisos.

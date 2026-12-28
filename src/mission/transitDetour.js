@@ -18,7 +18,7 @@
  * depois da última, fora de `perLine`. `transit` diz quantos são. Lógica pura.
  */
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M } from './limits/exporting.js'
-import { TAKEOFF_RADIUS_TOL_M, TRANSIT_CIRCLE_SIDES } from './limits/controlLines.js'
+import { INNER_K, TAKEOFF_RADIUS_TOL_M, TRANSIT_CIRCLE_SIDES } from './limits/controlLines.js'
 import { MERGE_VERTEX_M, TERRAIN_TOLERANCE_M } from './limits/terrain.js'
 import { routeLengthM } from '../utils/geo.js'
 import { farApart } from '../utils/geo/separate.js'
@@ -33,12 +33,16 @@ import {
   insideMargin,
   insideZone,
   joinedZones,
+  openMarginM,
   pathClear,
   roomyTimes,
   roomyZones,
+  routeCrossings,
+  routeTooClose,
   spaced,
   steppedVia,
   turnsClear,
+  zoneGapM,
   zonesInReach,
 } from './noFly.js'
 import { DEFAULT_SAFETY } from './safety.js'
@@ -53,9 +57,10 @@ import { blockWorstTransitM, distanceM } from './takeoffZones.js'
  * @typedef {object} FlightTransit
  * @property {number[][]} entry os pontos entre a base e o primeiro waypoint
  * @property {number[][]} exit e depois do último
- * @property {'inside'|'base'|'path'|null} problem 'inside': descola-se dentro de uma
- *   zona; 'base': fora dela, a menos da distância pedida; 'path': nenhum contorno a
- *   respeita
+ * @property {number} [maxM] com 'closed', a maior distância pedida com que há saída
+ * @property {'inside'|'base'|'closed'|'path'|null} problem 'inside': descola-se dentro de uma
+ *   zona; 'base': fora dela, a menos da distância pedida; 'closed': numa reentrância de
+ *   uma zona que essa distância fecha; 'path': nenhum contorno a respeita
  */
 
 /** Um círculo como polígono: por dentro dele, ou, com `around`, por fora. */
@@ -102,7 +107,7 @@ function pathsAround({ zones, marginM, turns = null }, vlosM) {
         for (const within of reach ? [reach, null] : [null]) {
           const pts = spaced(from, via(from, to, within), to, zones)
           const path = [from, ...pts, to]
-          if (!endsClear(path, zones)) continue
+          if (!endsClear(path, zones) || !stepsClear(path, zones, marginM)) continue
           const one = {
             pts,
             apart: allApart(path),
@@ -117,6 +122,21 @@ function pathsAround({ zones, marginM, turns = null }, vlosM) {
     return best?.pts ?? null
   }
 }
+
+/**
+ * O primeiro troço e o último, medidos à zona quando saem de dentro do anel (endsClear não
+ * os vê): numa reentrância, a direito para fora pode ser através dela. Uma ponta da rota ja
+ * a menos da distância pedida só não a pode atravessar, e uma já dentro da zona não conta:
+ * a rota mede-a noFlyCheck, que a diz.
+ */
+const stepsClear = (path, zones, marginM) =>
+  [path.slice(0, 2), path.slice(-2)].every((leg) => {
+    if (!leg.some((p) => insideMargin(p, zones))) return true
+    const gapM = Math.min(...leg.map((p) => zoneGapM(p, zones)))
+    if (gapM === 0) return true
+    if (routeCrossings(leg, zones).n > 0) return false
+    return gapM < marginM || !routeTooClose(leg, zones, marginM)
+  })
 
 /**
  * O caminho de um trânsito (m), com o contorno das zonas, para o corte em voos o
@@ -169,19 +189,28 @@ const returnCrosses = (point, waypoints, zones) =>
  */
 function flightTransit(
   around,
-  { zones },
+  { zones, marginM },
   { base, first, last, second = null, beforeLast = null, finishAction },
 ) {
   const none = { entry: [], exit: [] }
   if (insideZone(base.point, zones)) return { ...none, problem: 'inside' }
-  if (insideMargin(base.point, zones)) return { ...none, problem: 'base' }
+  const gapM = zoneGapM(base.point, zones)
+  if (gapM < marginM) return { ...none, problem: 'base' }
+  // sem caminho: numa reentrância que esta distância fecha, diz-se a maior que não a fecha
+  /** @returns {FlightTransit} */
+  const stuck = () => {
+    const maxM = openMarginM(base.point, zones, marginM)
+    return maxM > 0 ? { ...none, problem: 'closed', maxM } : { ...none, problem: 'path' }
+  }
+  // (até 5 % acima da distância pedida, sai-se a direito para fora: stepOut)
+  if (insideMargin(base.point, zones) && gapM > INNER_K * marginM) return stuck()
   // a rota pára no primeiro ponto e no último: as curvas são nos outros
   const entry = around(base, base.point, first, (pts) => [
     ...pts,
     first,
     ...(second ? [second] : []),
   ])
-  if (!entry) return { ...none, problem: 'path' }
+  if (!entry) return stuck()
   if (finishAction === 'autoLand') return { entry, exit: [], problem: null }
   const back = finishAction === 'gotoFirstWaypoint' ? (entry[0] ?? first) : base.point
   const exit = around(base, last, back, (pts) => [
@@ -189,7 +218,7 @@ function flightTransit(
     last,
     ...pts,
   ])
-  if (!exit) return { ...none, problem: 'path' }
+  if (!exit) return stuck()
   return { entry, exit, problem: null }
 }
 
@@ -285,9 +314,10 @@ function offRouteM(base, waypoints, finishAction) {
  * O que o preflight e o mapa lêem do trânsito de um voo.
  * @typedef {object} TransitReport
  * @property {number|null} id o bloco; null na rota única
- * @property {'no-base'|'inside'|'base'|'path'|'flat'|null} problem os de FlightTransit;
+ * @property {'no-base'|'inside'|'base'|'closed'|'path'|'flat'|null} problem os de FlightTransit;
  *   'no-base': não há base marcada, e não se sabe por onde vai; 'flat': a recta
  *   atravessa uma zona, e sem o seguimento de terreno não se contorna
+ * @property {number} [maxM] com 'closed', a maior distância pedida com que há saída
  * @property {number[]|null} base
  * @property {string|null} baseLabel null no ponto de calibração
  * @property {boolean} returns regressa a direito do último ponto
@@ -370,6 +400,7 @@ export function withTransits(
       report: {
         id,
         problem,
+        ...(t.maxM ? { maxM: t.maxM } : {}),
         base: base.point,
         baseLabel: base.label ?? null,
         returns: back,

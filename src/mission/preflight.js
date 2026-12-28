@@ -1158,7 +1158,7 @@ function noFlyItems(c, tf) {
     out.push(item('block', 'nofly-curve', { ...where(z.at), flight: z.flight ?? '1' }))
   // a menos da distância pedida, sem a cruzar (#139). Só por causa de uma curva, é porque
   // nenhum contorno a evita: bloqueia
-  const cut = Boolean(z.near?.curve) && !z.checkOnly
+  const cut = Boolean(z.near?.curve) && !z.checkOnly && !(z.crossings > 0)
   if (z.near && !(cut && z.curves > 0))
     out.push(
       item(cut ? 'block' : 'warn', nearCode(z, cut), {
@@ -1211,8 +1211,8 @@ const distanceHeld = (z) =>
 
 /**
  * O trânsito entre a base e a rota e as zonas a não sobrevoar (#279, transitDetour.js):
- *  - bloqueio quando não há por onde contornar: a base está dentro de uma zona, ou a
- *    menos da distância pedida dela, nenhum caminho serve, ou falta o seguimento de terreno, que dá as
+ *  - bloqueio quando não há por onde contornar: a base está dentro de uma zona, a menos da
+ *    distância pedida dela ou numa reentrância sem saída, nenhum caminho serve, ou falta o seguimento de terreno, que dá as
  *    alturas aos pontos do contorno;
  *  - aviso com o raio a que se pode descolar da marca (a aeronave vai a direito de onde
  *    descola), e sem base marcada, quando não se sabe por onde vai;
@@ -1236,7 +1236,20 @@ function noFlyTransitItems(c, tf) {
   if (inside.some((t) => !t.baseLabel)) out.push(item('block', 'nofly-transit-cal'))
   for (const [base, list] of byBase(near))
     out.push(item('block', 'nofly-transit-base', { base, margin, flights: flights(list) }))
-  const stuck = all.filter((t) => t.problem === 'path' || (t.problem === 'base' && !t.baseLabel))
+  // numa reentrância que a distância pedida fecha: a maior com que há saída
+  const closed = all.filter((t) => t.problem === 'closed' && t.baseLabel)
+  for (const [base, list] of byBase(closed))
+    out.push(
+      item('block', 'nofly-transit-closed', {
+        base,
+        margin,
+        max: Math.min(...list.map((t) => t.maxM)),
+        flights: flights(list),
+      }),
+    )
+  const stuck = all.filter(
+    (t) => t.problem === 'path' || (['base', 'closed'].includes(t.problem) && !t.baseLabel),
+  )
   if (stuck.length)
     out.push(item('block', 'nofly-transit-path', { margin, flights: flights(stuck) }))
   // com o seguimento ligado e sem relevo, o que falta já bloqueia
@@ -1246,7 +1259,9 @@ function noFlyTransitItems(c, tf) {
   for (const [base, list] of byBase(close))
     out.push(item('warn', 'nofly-transit-zone', takeoffParams(base, list, margin)))
   if (all.some((t) => t.problem === 'no-base')) out.push(item('warn', 'nofly-no-base'))
-  const back = all.filter((t) => t.returnCrosses && !['inside', 'base'].includes(t.problem))
+  const back = all.filter(
+    (t) => t.returnCrosses && !['inside', 'base', 'closed'].includes(t.problem),
+  )
   if (back.length)
     out.push(
       item('info', 'nofly-rth', {

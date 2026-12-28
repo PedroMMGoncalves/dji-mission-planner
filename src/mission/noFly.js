@@ -555,7 +555,52 @@ export const roomyTimes = (turns) =>
 /** O ponto está dentro de uma zona, tal como está marcada. */
 export const insideZone = (p, zones) => zones.some((z) => pointInRing(p, z.ring))
 
-/** O ponto está dentro de uma zona, ou a menos da distância pedida dela. */
+/** A distância (m) de um ponto à zona mais próxima, medida ao que está marcado. */
+export function zoneGapM(p, zones) {
+  const kx = metersPerDegLon(p[1])
+  return Math.min(
+    ...zones.map(({ ring }) =>
+      pointInRing(p, ring)
+        ? 0
+        : Math.min(...ring.map((v, i) => pointGapM(p, v, ring[(i + 1) % ring.length], kx))),
+    ),
+  )
+}
+
+/**
+ * A maior distância pedida (m, inteira) com que um ponto numa reentrância de uma zona ainda
+ * tem saída: com mais, as duas margens fecham a boca. 0 se nenhuma serve, ou se o ponto não
+ * está numa.
+ * @param {number[]} p
+ * @param {ReturnType<typeof noFlyZones>} zones
+ * @param {number} marginM a pedida, com que não tem
+ */
+export function openMarginM(p, zones, marginM) {
+  // dentro de um anel e mais longe da zona do que ele: está numa reentrância que ele fecha
+  const around = zones.filter((z) => {
+    const gapM = zoneGapM(p, [z])
+    return (
+      (gapM > INNER_K * marginM && pointInRing(p, z.inner)) ||
+      (gapM > contourM(marginM) && pointInRing(p, z.outer))
+    )
+  })
+  if (!around.length) return 0
+  const open = (m) =>
+    zoneGapM(p, around) >= m &&
+    around.every((z) => !pointInRing(p, grown(z.ring, INNER_K * m) ?? z.ring))
+  let [lo, hi] = [0, Math.ceil(marginM)]
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (open(mid)) lo = mid
+    else hi = mid
+  }
+  return lo
+}
+
+/**
+ * O ponto está dentro do anel que o caminho não pode cruzar: a menos da distância pedida e
+ * 5 %, ou numa reentrância da zona que essa distância fecha.
+ */
 export const insideMargin = (p, zones) => zones.some((z) => pointInRing(p, z.inner))
 
 /**

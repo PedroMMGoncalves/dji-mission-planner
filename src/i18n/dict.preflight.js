@@ -687,6 +687,10 @@ export default {
     pt: 'A base {base} está a menos dos {margin} m pedidos de uma zona a não sobrevoar (voo(s) {flights}). A aeronave descola e aterra ali: mude a base ou reduza a distância à zona.',
     en: 'Base {base} is closer than the requested {margin} m to a no-overflight zone (flight(s) {flights}). The aircraft takes off and lands there: move the base or reduce the distance to the zone.',
   },
+  'preflight.nofly-transit-closed': {
+    pt: 'A base {base} está numa reentrância de uma zona a não sobrevoar, sem saída a {margin} m (voo(s) {flights}). Mude a base para fora dela, ou reduza a distância à zona: a abertura só dá para {max} m.',
+    en: 'Base {base} is in a recess of a no-overflight zone with no way out at {margin} m (flight(s) {flights}). Move the base out of it, or reduce the distance to the zone: the opening only allows {max} m.',
+  },
   'preflight.nofly-transit-path': {
     pt: 'Não há caminho entre a base e a rota a {margin} m ou mais das zonas a não sobrevoar (voo(s) {flights}). Mude a base ou o ponto de calibração, ou reduza a distância à zona.',
     en: 'There is no path between the base and the route that stays {margin} m or more from the no-overflight zones (flight(s) {flights}). Move the base or the calibration point, or reduce the distance to the zone.',
