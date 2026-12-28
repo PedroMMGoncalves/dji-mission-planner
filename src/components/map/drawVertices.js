@@ -4,7 +4,8 @@ import L from 'leaflet'
 import { MIDPOINT_SIDE_PX, VERTEX_GAP_PX } from '../../mission/limits/zones.js'
 import { snapWhileDragging } from './drawSnap.js'
 import { shareHits } from './handleHits.js'
-import { MAP_CLICK_MODES, toLatLng } from './leaflet.js'
+import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
+import { toLatLng } from './leaflet.js'
 
 /** Um ponto do ecrã, no mapa. */
 const pointerLonLat = (map, e) => {

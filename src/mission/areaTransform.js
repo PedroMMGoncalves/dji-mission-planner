@@ -75,6 +75,9 @@ export function areaSide(ring, index) {
   return { index, a, b, ...sideOf(a, b) }
 }
 
+/** O lado que chega ao vértice `index` num contorno de `n` lados: o que sai do anterior. */
+export const sideInto = (index, n) => (index - 1 + n) % n
+
 /**
  * O ângulo das linhas de voo que segue um lado: o azimute dele de 0 a 180° (uma
  * linha não tem sentido), a 0,1°. A um grau certo, as linhas de 500 m afastavam-se

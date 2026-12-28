@@ -195,7 +195,7 @@ export default {
     pt: 'O lado que vem do vértice anterior. Mudá-lo move só este vértice.',
     en: 'The side coming from the previous vertex. Changing it moves only this vertex.',
   },
-  'vertex.length': { pt: 'Lado (m)', en: 'Side (m)' },
+  'vertex.length': { pt: 'Lado {a}→{b} (m)', en: 'Side {a}→{b} (m)' },
   'vertex.apply': { pt: 'Aplicar', en: 'Apply' },
   'vertex.remove': { pt: 'Remover vértice', en: 'Remove vertex' },
   // a régua
@@ -214,8 +214,8 @@ export default {
   // alinhar as linhas com um lado da área (SideAlign.jsx)
   'side.title': { pt: 'Alinhar com um lado', en: 'Align with a side' },
   'side.help': {
-    pt: 'Escolha um lado na lista, ou clique nele no mapa. Com um vértice seleccionado, é o lado a seguir a ele. As linhas ficam paralelas ou perpendiculares ao lado, a 0,1°.',
-    en: 'Choose a side in the list, or click it on the map. With a vertex selected, it is the side that follows it. The lines become parallel or perpendicular to the side, to 0.1°.',
+    pt: 'Escolha um lado na lista, ou clique nele no mapa. Com um vértice seleccionado, é o lado que lhe chega, a âmbar no mapa. As linhas ficam paralelas ou perpendiculares ao lado, a 0,1°.',
+    en: 'Choose a side in the list, or click it on the map. With a vertex selected, it is the side arriving at it, in amber on the map. The lines become parallel or perpendicular to the side, to 0.1°.',
   },
   'side.choose': { pt: 'Lado da área', en: 'Side of the area' },
   'side.none': { pt: 'Escolher um lado', en: 'Choose a side' },

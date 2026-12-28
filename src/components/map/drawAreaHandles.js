@@ -1,7 +1,7 @@
 // Mapa: as pegas da área inteira (mover, no centro; rodar, por cima dela) e o lado
-// escolhido para alinhar as linhas (#274).
+// a âmbar: o de alinhar as linhas ou o do vértice seleccionado (#274).
 import L from 'leaflet'
-import { areaPivot, areaSide, moveShape, mover, turnOf } from '../../mission/areaTransform.js'
+import { areaPivot, moveShape, mover, turnOf } from '../../mission/areaTransform.js'
 import {
   AREA_TURN_BIG_DEG,
   AREA_TURN_DEG,
@@ -11,7 +11,8 @@ import {
   VERTEX_STEP_M,
 } from '../../mission/limits/zones.js'
 import { shareAreaHit } from './handleHits.js'
-import { MAP_CLICK_MODES, toLatLng } from './leaflet.js'
+import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
+import { toLatLng } from './leaflet.js'
 
 const ACTIVE = '#fbbf24'
 /** O lado da pega, no ecrã; ao toque, a zona sensível é maior (index.css). */
@@ -247,11 +248,14 @@ export function listenSides({ map, ring, active, stateRef, dragEndRef }) {
   return () => map.off('click', onClick)
 }
 
-/** O lado escolhido, a âmbar por cima do contorno. Devolve a limpeza. */
-export function drawSide({ map, ring, index }) {
-  if (!map || index == null || !ring?.[index]) return
-  const { a, b } = areaSide(ring, index)
-  const line = L.polyline([toLatLng(a), toLatLng(b)], {
+/**
+ * Um lado a âmbar por cima do contorno: o escolhido para alinhar as linhas ou, com um
+ * vértice seleccionado, o que lhe chega. Há só um. Devolve a limpeza.
+ * @param {{map: any, side: {a: number[], b: number[]}|null}} o
+ */
+export function drawSide({ map, side }) {
+  if (!map || !side) return
+  const line = L.polyline([toLatLng(side.a), toLatLng(side.b)], {
     color: ACTIVE,
     weight: 5,
     opacity: 0.95,
