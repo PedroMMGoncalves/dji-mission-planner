@@ -7,8 +7,7 @@
  * O mapa mostra estes pontos como já mostrava as fotos por waypoint, em que
  * cada foto é um ponto da rota.
  */
-import * as turf from '@turf/turf'
-import { triggerMaxLinkM, triggerRangesForLines } from '../utils/geo.js'
+import { legM, photosInRanges, triggerMaxLinkM, triggerRangesForLines } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from './limits/exporting.js'
 
@@ -31,7 +30,7 @@ export function photoPointsAlong(waypoints, ranges, intervalM, { limit = 20000 }
     for (let i = i0; i < i1; i++) {
       const a = waypoints[i]
       const b = waypoints[i + 1]
-      const len = turf.distance([a[0], a[1]], [b[0], b[1]], { units: 'meters' })
+      const len = legM(a, b)
       // um milímetro de tolerância: a foto no fim exacto do troço não se perde por ruído
       while (next <= s + len + 1e-3) {
         const t = len > 0 ? (next - s) / len : 0
@@ -65,6 +64,46 @@ export function areaPhotoPoints(plan, blocks, { intervalM, spacingM }) {
     if (out.length >= 20000) break
   }
   return out
+}
+
+/**
+ * Quantas fotografias saem numa missão de área, na rota que cada ficheiro
+ * leva: por distância ou por tempo, uma a cada `stepM` dentro dos grupos de
+ * disparo; por waypoint, uma por acção de foto, menos as que a câmara não
+ * acompanha (`share`, photoPace). `inArea` deixa de fora o prolongamento das
+ * linhas (null sem ele).
+ * @param {any[]} routes os voos, ou o plano inteiro: `{waypoints, lines, perLine, perLink,
+ *   perWaypoint}`
+ * @param {{stepM: number, spacingM: number, byPoint?: boolean, share?: number,
+ *   overshootM?: number}} o
+ * @returns {{total: number, inArea: number|null}}
+ */
+export function areaPhotoCount(
+  routes,
+  { stepM, spacingM, byPoint = false, share = 1, overshootM = 0 },
+) {
+  const maxLinkM = triggerMaxLinkM(spacingM)
+  let total = 0
+  let inArea = 0
+  for (const r of routes) {
+    if (byPoint) {
+      total += Math.ceil(photosAtWaypoints(r.waypoints, r.perWaypoint).length * share - 1e-9)
+      continue
+    }
+    const perLine = r.perLine ?? r.lines.map((l) => l.length)
+    const ranges = triggerRangesForLines(r.lines, perLine, r.perLink ?? null, { maxLinkM })
+    total += photosInRanges(r.waypoints, ranges, stepM)
+    if (!(overshootM > 0)) continue
+    let at = 0
+    perLine.forEach((n, i) => {
+      let m = 0
+      for (let k = at + (r.perLink?.[i] ?? 0); k < at + n - 1; k++)
+        m += legM(r.waypoints[k], r.waypoints[k + 1])
+      at += n
+      inArea += Math.floor((Math.max(0, m - 2 * overshootM) + 1e-3) / stepM) + 1
+    })
+  }
+  return { total, inArea: !byPoint && overshootM > 0 ? inArea : null }
 }
 
 /**

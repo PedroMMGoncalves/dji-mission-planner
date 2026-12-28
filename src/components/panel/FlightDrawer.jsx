@@ -34,6 +34,7 @@ const signed = (v) => String(v).replace('-', '−')
  *   sensor: any,
  *   headingFixed: boolean,
  *   trigger: any,
+ *   pace: import('../../mission/photoPace.js').PhotoPace|null,
  *   stopsShown: boolean,
  *   stops: string,
  * }} props
@@ -57,6 +58,7 @@ export default function FlightDrawer({
   sensor,
   headingFixed,
   trigger,
+  pace,
   stopsShown,
   stops,
 }) {
@@ -449,18 +451,18 @@ export default function FlightDrawer({
                     />
                   </Field>
                 ))}
-              {params.intervalMode === 'manual' && trigger?.frontOverlapPct != null && (
+              {params.intervalMode === 'manual' && pace?.overlapPct != null && (
                 <p
                   data-testid="interval-overlap"
                   className={`-mt-1 text-xs leading-relaxed ${
-                    trigger.frontOverlapPct < 60 ? 'text-amber-300' : 'text-slate-400'
+                    pace.overlapPct < 60 ? 'text-amber-300' : 'text-slate-400'
                   }`}
                 >
                   {t('cp.flight.intervalOverlap', {
-                    pct: Math.round(trigger.frontOverlapPct),
-                    m: trigger.intervalM.toFixed(1),
+                    pct: Math.round(pace.overlapPct),
+                    m: pace.stepM.toFixed(1),
                   })}
-                  {trigger.frontOverlapPct < 60 && ` ${t('cp.flight.intervalOverlapLow')}`}
+                  {pace.overlapPct < 60 && ` ${t('cp.flight.intervalOverlapLow')}`}
                 </p>
               )}
             </>

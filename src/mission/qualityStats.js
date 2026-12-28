@@ -18,6 +18,8 @@ import { computeFootprint, computeGSD, lidarPointDensity, lineSpacing } from '..
  * @property {number|null} spacing espaçamento entre faixas ou passagens (m)
  * @property {number|null} interval intervalo de disparo (m)
  * @property {number|null} intervalS segundos do disparo por tempo (só na área)
+ * @property {boolean} intervalLimited o intervalo é o que a câmara dá, e não o pedido
+ *   (photoPace.js)
  * @property {boolean} intervalManual intervalo escrito pelo piloto (só na área)
  * @property {string|null} triggerMode 'distance' | 'time' | 'waypoint'
  * @property {number|null} speed m/s
@@ -34,6 +36,7 @@ const NONE = Object.freeze({
   interval: null,
   intervalS: null,
   intervalManual: false,
+  intervalLimited: false,
   triggerMode: null,
   speed: null,
   pointDensity: null,
@@ -43,18 +46,20 @@ const NONE = Object.freeze({
  * @param {string} missionMode separador aberto
  * @param {object} c
  * @param {{gsd?: number|null, gsdPitch?: number, uncertainty?: any, footprint?: any,
- *   spacing?: number|null, interval?: number|null, intervalS?: number|null,
- *   intervalManual?: boolean, triggerMode?: string|null, speed?: number|null,
+ *   spacing?: number|null, intervalS?: number|null, intervalManual?: boolean,
+ *   pace?: import('./photoPace.js').PhotoPace|null, triggerMode?: string|null, speed?: number|null,
  *   pointDensity?: any}} c.area as métricas da grelha da área (useAreaParams), tal como
  *   estavam, com os intervalos da incerteza (usePreflight)
  * @param {any} c.sensor sensor resolvido (resolveSensor)
  * @param {any} [c.payload] payload activo (maxPrr para a densidade LiDAR)
- * @param {{altitude: number, sideOverlap: number, interval: number|null}|null} [c.corridorFlight]
+ * @param {{altitude: number, sideOverlap: number, photoStepM: number|null,
+ *   photoLimited?: boolean}|null} [c.corridorFlight]
  *   altura, sobreposição lateral e intervalo que o corredor usa (useCorridorMission)
  * @param {number|null} [c.corridorSpeed]
  * @param {{altitude: number}|null} [c.circularFlight] altura que o circular usa
  * @param {number} [c.circularPitch] inclinação do gimbal do circular
  * @param {any} [c.circularStats] stats do plano circular (gsdCm, gimbalPitch, chordM)
+ * @param {any} [c.circularPace] o passo entre fotos no círculo (photoPace)
  * @param {number|null} [c.circularSpeed]
  * @returns {QualityStats}
  */
@@ -69,6 +74,7 @@ export function qualityStatsFor(
     circularFlight = null,
     circularPitch = -45,
     circularStats = null,
+    circularPace = null,
     circularSpeed = null,
   },
 ) {
@@ -79,9 +85,11 @@ export function qualityStatsFor(
       uncertainty: area.uncertainty ?? null,
       footprint: area.footprint ?? null,
       spacing: area.spacing ?? null,
-      interval: area.interval ?? null,
-      intervalS: area.intervalS ?? null,
+      // o que a câmara dá: com o pedido, um aviso de 0,3 s ao lado de 85 %
+      interval: area.pace?.stepM ?? null,
+      intervalS: area.pace?.limited ? area.pace.stepM / area.speed : (area.intervalS ?? null),
       intervalManual: Boolean(area.intervalManual),
+      intervalLimited: Boolean(area.pace?.limited),
       triggerMode: area.triggerMode ?? null,
       speed: area.speed ?? null,
       pointDensity: area.pointDensity ?? null,
@@ -101,9 +109,10 @@ export function qualityStatsFor(
       uncertainty: null,
       footprint,
       spacing,
-      interval: lidar ? null : (corridorFlight.interval ?? null),
+      interval: lidar ? null : (corridorFlight.photoStepM ?? null),
       intervalS: null,
       intervalManual: false,
+      intervalLimited: Boolean(corridorFlight.photoLimited),
       triggerMode: 'distance',
       speed: corridorSpeed,
       pointDensity:
@@ -132,7 +141,8 @@ export function qualityStatsFor(
       ...NONE,
       gsd: camera ? gsd : null,
       gimbalPitch: pitch,
-      interval: camera ? (circularStats?.chordM ?? null) : null,
+      interval: camera ? (circularPace?.stepM ?? circularStats?.chordM ?? null) : null,
+      intervalLimited: Boolean(circularPace?.limited),
       triggerMode: 'distance',
       speed: circularSpeed,
     }

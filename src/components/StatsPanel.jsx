@@ -137,6 +137,8 @@ export default function StatsPanel({
   intervalS = null,
   // intervalo escrito pelo piloto, e não calculado pela sobreposição
   intervalManual = false,
+  // o intervalo e as fotos são o que a câmara dá, e não o que se pediu
+  intervalLimited = false,
   triggerMode,
   speed,
   stats,
@@ -379,7 +381,13 @@ export default function StatsPanel({
                       : '—'
                   }
                   extra={
-                    interval != null && intervalManual ? ` · ${t('stats.intervalManual')}` : null
+                    interval == null
+                      ? null
+                      : intervalLimited
+                        ? ` · ${t('stats.intervalLimited')}`
+                        : intervalManual
+                          ? ` · ${t('stats.intervalManual')}`
+                          : null
                   }
                   tone={shutterWarn ? 'near' : 'ok'}
                   hint={shutterWarn ? t('stats.intervalWarnHint') : undefined}

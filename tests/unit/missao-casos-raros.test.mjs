@@ -388,6 +388,7 @@ describe('métricas de qualidade sem plano', () => {
       interval: null,
       intervalS: null,
       intervalManual: false,
+      intervalLimited: false,
       triggerMode: null,
       speed: null,
       pointDensity: null,

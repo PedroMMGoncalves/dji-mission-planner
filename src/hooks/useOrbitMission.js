@@ -6,6 +6,7 @@ import * as turf from '@turf/turf'
 import { shotPitches } from '../mission/gimbal.js'
 import { useCallback, useMemo, useState } from 'react'
 import { nearestBase } from '../mission/bases.js'
+import { minTriggerOf, photoPace, withPhotoPace } from '../mission/photoPace.js'
 import { DEFAULT_ORBIT_CONFIG, generateOrbitPlan, orbitLevelsToBlocks } from '../utils/orbit.js'
 import { computeGSD } from '../utils/geo.js'
 import { headingTicks } from '../utils/preview.js'
@@ -26,7 +27,7 @@ export function useOrbitMission({
   setMode,
   runExport,
 }) {
-  const { sensor, wpml } = hw
+  const { sensor, wpml, activePayload } = hw
   const [orbitConfig, setOrbitConfig] = useState(() => ({ ...DEFAULT_ORBIT_CONFIG }))
 
   // A órbita começa no rumo do POI para a base mais próxima (M2-E13): com a
@@ -56,7 +57,7 @@ export function useOrbitMission({
     setOrbitConfig((c) => ({ ...c, poi: lonlat }))
   }, [])
 
-  const orbitPlan = useMemo(() => {
+  const planAsked = useMemo(() => {
     if (!orbitConfig.poi) return null
     return generateOrbitPlan(orbitConfig.poi, {
       sensor: sensor.type === 'camera' ? sensor : null,
@@ -80,6 +81,19 @@ export function useOrbitMission({
       startBearingDeg,
     })
   }, [orbitConfig, sensor, startBearingDeg, wpml])
+  // Obturador na órbita (M2-E6): a corda voada entre fotos contra o intervalo
+  // mínimo do payload. Com várias inclinações a aeronave pára em cada ponto, e
+  // em vídeo não há fotos
+  const orbitPace = useMemo(() => {
+    const s = planAsked && !planAsked.error ? planAsked.stats : null
+    if (sensor.type !== 'camera' || s?.capture !== 'photo' || !(s.pointsPerOrbit > 0)) return null
+    return photoPace({
+      askedM: 2 * s.radiusM * Math.sin(Math.PI / s.pointsPerOrbit),
+      speed: orbitConfig.speedMS,
+      minS: minTriggerOf(activePayload),
+    })
+  }, [planAsked, sensor.type, orbitConfig.speedMS, activePayload])
+  const orbitPlan = useMemo(() => withPhotoPace(planAsked, orbitPace), [planAsked, orbitPace])
 
   const gsdAtRadius = useMemo(
     () => (sensor.type === 'camera' ? computeGSD(sensor, orbitConfig.radiusM) : null),
@@ -172,6 +186,7 @@ export function useOrbitMission({
     clearOrbitPoi,
     handleOrbitPoiDrag,
     orbitPlan,
+    orbitPace,
     gsdAtRadius,
     setRadiusFromGsd,
     orbitPreview,

@@ -82,7 +82,7 @@ export default function MapPane({
 }) {
   const { sensor, payload } = hw
   const { bases, selectedBaseId } = basesState
-  const { gsd, gsdPitch, footprint, spacing, interval, trigger, params, speed, triggerWarn } =
+  const { gsd, gsdPitch, footprint, spacing, pace, trigger, params, speed, triggerWarn } =
     areaParams
   const { corridorPreview, corridorTriggerWarn, corridorFlight, corridorSpeed } = corridor
   const { orbitPreview, handleOrbitPoiDrag } = orbit
@@ -114,6 +114,7 @@ export default function MapPane({
   const {
     circularPreview,
     circularTriggerWarn,
+    circularPace,
     circularFlight,
     circularSpeed,
     circularPlan,
@@ -162,7 +163,7 @@ export default function MapPane({
           uncertainty,
           footprint,
           spacing,
-          interval,
+          pace,
           intervalS: trigger.seconds,
           intervalManual: trigger.manual,
           triggerMode: params.triggerMode,
@@ -176,6 +177,7 @@ export default function MapPane({
         circularFlight: { altitude: circularAltitude },
         circularPitch,
         circularStats: circularPlan && !circularPlan.error ? circularPlan.stats : null,
+        circularPace,
         circularSpeed,
       }),
     [
@@ -185,7 +187,7 @@ export default function MapPane({
       uncertainty,
       footprint,
       spacing,
-      interval,
+      pace,
       trigger,
       params.triggerMode,
       speed,
@@ -197,6 +199,7 @@ export default function MapPane({
       circularAltitude,
       circularPitch,
       circularPlan,
+      circularPace,
       circularSpeed,
     ],
   )
@@ -466,6 +469,7 @@ export default function MapPane({
               interval={quality.interval}
               intervalS={quality.intervalS}
               intervalManual={quality.intervalManual}
+              intervalLimited={quality.intervalLimited}
               triggerMode={quality.triggerMode}
               speed={quality.speed}
               missionMode={missionMode}

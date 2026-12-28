@@ -817,6 +817,7 @@ export default function ControlPanel({
         sensor={hw.sensor}
         headingFixed={headingFixed}
         trigger={trigger}
+        pace={areaParams.pace}
         stopsShown={stopsShown}
         stops={stops}
       />

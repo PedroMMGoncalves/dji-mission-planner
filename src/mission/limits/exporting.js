@@ -87,6 +87,9 @@ export const TRIGGER_PARAM_SCALE = 10
 /** [s ou m] Disparo: valor escrito mais pequeno. */
 export const MIN_TRIGGER_PARAM = 0.1
 
+/** [s] Intervalo mínimo entre fotos de um payload que não o declara. */
+export const DEFAULT_MIN_TRIGGER_S = 0.7
+
 /** [espaçamentos] Ligação entre faixas que quebra o disparo. */
 export const TRIGGER_LINK_SPACINGS = 2.5
 

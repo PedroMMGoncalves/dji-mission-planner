@@ -66,6 +66,8 @@ export {
   passThroughFor,
   triggerMaxLinkM,
   triggerRangesForLines,
+  photosInRanges,
+  legM,
   nadirLineLocalPerBlock,
 } from './geo/waypoints.js'
 export { MIN_STRIP_OVERLAP_M, computeAlignment } from './geo/sweep.js'

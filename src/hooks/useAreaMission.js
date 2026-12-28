@@ -113,7 +113,7 @@ export function useAreaMission({
     sensor,
     wpml,
   } = hw
-  const { params, spacing, interval, speed, options } = areaParams
+  const { params, spacing, speed, options, pace, photoCount } = areaParams
   const { photoMode, lineChangeS } = options.plan
   const { lineSurvey, overheadS, repeats } = options
   const { terrain, terrainFollow, terrainCovers } = terrainState
@@ -379,16 +379,6 @@ export function useAreaMission({
     [gcps, open],
   )
 
-  // onde as fotos saem com disparo por distância ou por tempo (com foto por
-  // waypoint cada foto já é um ponto da rota): os mesmos grupos da exportação
-  const photoPoints = useMemo(
-    () =>
-      photoMode === 'waypoint' || !planOk || !(interval > 0) || sensor.type !== 'camera'
-        ? null
-        : areaPhotoPoints(planOk, blocks, { intervalM: interval, spacingM: spacing }),
-    [photoMode, planOk, blocks, interval, spacing, sensor.type],
-  )
-
   /* ------------- Cota de referencia das alturas relativas ------------- */
   // Uma so, para o perfil, o 3D, a folga ao solo e o seguimento de terreno:
   // base com relevo, senao a minima do relevo debaixo da rota (nunca 0, nunca
@@ -500,6 +490,19 @@ export function useAreaMission({
     ],
   )
 
+  // onde as fotos saem com disparo por distância ou por tempo (com foto por
+  // waypoint cada foto já é um ponto da rota): os mesmos grupos da exportação,
+  // na rota do ficheiro, para o mapa mostrar tantas quantas se contam
+  const photoPoints = useMemo(() => {
+    if (photoMode === 'waypoint' || !planOk || !pace) return null
+    const tf = terrainResult && !terrainResult.error ? terrainResult : null
+    return areaPhotoPoints(
+      tf ? { ...tf, lines: planOk.lines } : planOk,
+      blocks?.length ? (tf?.blocks3 ?? blocks) : null,
+      { intervalM: pace.stepM, spacingM: spacing },
+    )
+  }, [photoMode, planOk, blocks, terrainResult, pace, spacing])
+
   // As estatísticas de rota que se mostram (src/mission/blocks.js): com
   // blocos, a soma dos voos — cada bloco com a sua rota, sem os troços entre
   // blocos, que não se voam —, e com seguimento de terreno a rota 3D, a que
@@ -515,9 +518,10 @@ export function useAreaMission({
             speed,
             waypointStops: params.waypointStops,
             lineChangeS,
+            photos: photoCount,
           })
         : plan,
-    [plan, planOk, blocks, terrainResult, speed, params.waypointStops, lineChangeS],
+    [plan, planOk, blocks, terrainResult, speed, params.waypointStops, lineChangeS, photoCount],
   )
   const planRouteOk = planRoute && !planRoute.error ? planRoute : null
 

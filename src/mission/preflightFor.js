@@ -40,6 +40,8 @@ export function preflightFor(missionMode, s) {
     terrainDatum,
     uncertainty,
     blur,
+    // o arrastamento do modo aberto, fora da área (usePreflight)
+    modeBlur = null,
     route,
     clearance,
     terrainHoles,
@@ -157,6 +159,7 @@ export function preflightFor(missionMode, s) {
     })
   }
   const other = {
+    blur: modeBlur,
     batteryMin,
     reservePct,
     clearance,

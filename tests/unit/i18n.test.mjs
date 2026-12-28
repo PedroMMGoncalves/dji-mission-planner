@@ -29,6 +29,7 @@ import FirstSteps from '../../src/components/FirstSteps.jsx'
 import MissionTemplates from '../../src/components/MissionTemplates.jsx'
 import { DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
 import { useMissionGuide } from '../../src/hooks/useMissionGuide.js'
+import { paceText, photoPace } from '../../src/mission/photoPace.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
 import { defaultEquipment, flightsVsSets } from '../../src/mission/equipment.js'
 import { zoneNotice } from '../../src/mission/fieldSheet.js'
@@ -254,6 +255,9 @@ const PINNED = {
   'cp.zones.note.import-ignored': 'lines points',
   // o erro de parseAreaFile, com outro texto (useZoneImport.js)
   'err.import.zones-no-polygon': 'n points what',
+  // paceText (photoPace.js), nos quatro paineis com disparo
+  'cp.flight.triggerFast': 'm min pct s v vmax',
+  'cp.flight.triggerFastStep': 'm min s v vmax',
   // planError.js
   'cp.area.planError.cell-uncovered': 'cells',
   'ci.err.too-many-circles': 'max n',
@@ -636,12 +640,20 @@ const circular = (circularPlan) => ({
 const BLOQUEIOS = { preflight: [{ level: 'block' }, { level: 'block' }, { level: 'warn' }] }
 const NA_BASE = { mode: 'base', base: { label: 'B' } }
 
+const RAPIDO = photoPace({ askedM: 5, speed: 15, minS: 0.7, alongM: 34 }).warn
+
 /**
  * Cada texto de PINNED: quem o preenche, e o que passa a mais (um objecto que
  * serve varios textos).
  * @type {Record<string, [(lang: string) => any, string?]>}
  */
 const FORNECEDORES = {
+  // o texto do circular e da orbita serve-se dos mesmos valores, sem a percentagem
+  'cp.flight.triggerFast': [porT((t) => t('cp.flight.triggerFast', paceText(RAPIDO)))],
+  'cp.flight.triggerFastStep': [
+    porT((t) => t('cp.flight.triggerFastStep', paceText(RAPIDO))),
+    'pct',
+  ],
   'cp.zones.note.made-nofly': [porT((t) => notaDaZona(t, madeNote(true, [2, 3])))],
   // como o useZones as diz, com os nomes de zoneNames
   ...Object.fromEntries(

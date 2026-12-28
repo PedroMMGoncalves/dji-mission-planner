@@ -72,6 +72,8 @@ export default function MissionReport({
   params,
   spacing,
   interval,
+  // o intervalo é o que a câmara dá, e não o pedido (photoPace.js)
+  intervalLimited = false,
   gsd,
   // pegada no solo (computeFootprint), como no cartão de métricas
   footprint = null,
@@ -430,6 +432,7 @@ export default function MissionReport({
           {/* --------------------- Parâmetros e estatísticas --------------------- */}
           <ParamsCard
             interval={interval}
+            intervalLimited={intervalLimited}
             p={p}
             speed={speed}
             gsd={gsd}

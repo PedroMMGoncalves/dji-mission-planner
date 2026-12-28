@@ -10,8 +10,10 @@
  * Puro; ver docs/METODOS.md, secção 2.
  */
 import { computeFootprint, computeGSD } from '../utils/geo.js'
+import { routeClearance } from './clearance.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import {
+  CHECK_MAX_SAMPLES,
   MAX_SEGMENT_M,
   MIN_WAYPOINT_DIST_M,
   WAYPOINT_DIST_EPS_M,
@@ -55,6 +57,31 @@ export function terrainReliefRange(waypoints, elevationAt, refPt, { maxSamples =
 }
 
 /**
+ * A menor e a maior altura sobre o terreno ao longo das linhas, como se voam.
+ * @param {number[][][]} tracks linhas [[lon, lat, cota absoluta], ...] (flownTracks)
+ * @param {(lon: number, lat: number) => number|null} elevationAt
+ * @param {number} stepM
+ * @returns {{minM: number, maxM: number}|null} null sem relevo debaixo de nenhuma
+ */
+export function aglAlongLines(tracks, elevationAt, stepM) {
+  // uma só rota, sem os troços entre linhas
+  const breaks = []
+  let n = 0
+  for (const l of tracks) {
+    breaks.push(n)
+    n += l.length
+  }
+  const c = routeClearance(tracks.flat(), {
+    elevationAt,
+    refElev: 0,
+    breaks,
+    stepM,
+    maxSamples: CHECK_MAX_SAMPLES,
+  })
+  return c && { minM: c.minM, maxM: c.maxM }
+}
+
+/**
  * Intervalos de AGL, GSD, pegada e sobreposições.
  * @param {object} c
  * @param {object} c.sensor sensor resolvido (resolveSensor)
@@ -64,6 +91,8 @@ export function terrainReliefRange(waypoints, elevationAt, refPt, { maxSamples =
  * @param {number|null} c.interval intervalo entre fotos (m)
  * @param {{verticalM: number, horizontalM: number, mode?: string}} c.posError erro de posicionamento
  * @param {{minM: number, maxM: number}|null} [c.relief] relevo relativo à referência (sem seguimento)
+ * @param {{minM: number, maxM: number}|null} [c.agl] altura sobre o terreno medida ao longo
+ *   das linhas (aglAlongLines): com ela, o relevo e a tolerância já lá estão
  * @param {boolean} [c.terrainFollow] seguimento de terreno activo
  * @param {number} [c.toleranceM] tolerância vertical do seguimento
  */
@@ -74,7 +103,11 @@ export function uncertaintyIntervals(c) {
   let aglLo
   let aglHi
   let reliefTerm = 0
-  if (c.terrainFollow) {
+  if (c.agl) {
+    reliefTerm = c.terrainFollow ? 0 : c.agl.maxM - c.agl.minM
+    aglLo = c.agl.minM - sv
+    aglHi = c.agl.maxM + sv
+  } else if (c.terrainFollow) {
     const tol = Math.max(0, c.toleranceM ?? 0)
     aglLo = H - tol - sv
     aglHi = H + tol + sv

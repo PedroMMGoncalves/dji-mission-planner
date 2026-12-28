@@ -24,7 +24,7 @@ import { useLineImport } from './useLineImport.js'
 import { corridorPhotoPoints, photoPositions2d, photosAtWaypoints } from '../mission/photoPoints.js'
 import { computeFootprint, photoInterval } from '../utils/geo.js'
 import { corridorFlightRoutes, planCorridorFlights } from '../mission/corridorFlights.js'
-import { exportBlocksZip } from '../utils/exporters.js'
+import { exportBlocksZip, triggerParamValue } from '../utils/exporters.js'
 import { useExported } from './useExported.js'
 import { COVER_MARGIN_DEG } from '../mission/limits/terrain.js'
 
@@ -52,8 +52,8 @@ export function useCorridorMission({
     // tempo útil por voo (min), para a divisão em voos por bateria
     batteryMin: usableMin = null,
   } = hw
-  // (intervaloM, velocidade) → aviso do obturador ou null
-  const { avisoIntervalo } = areaParams
+  // o passo entre fotos que a câmara dá (photoPace.js)
+  const { paceOf } = areaParams
   const [corridorConfig, setCorridorConfig] = useState(DEFAULT_CORRIDOR_CONFIG)
 
   // A velocidade guardada pode exceder a aeronave (o painel aceita até
@@ -65,18 +65,34 @@ export function useCorridorMission({
   const altitude = own ? corridorConfig.altitude : areaAltitude
   const frontOverlap = own ? corridorConfig.frontOverlap : areaFrontOverlap
   const sideOverlap = own ? corridorConfig.sideOverlap : areaSideOverlap
-  const interval = useMemo(
-    () => photoInterval(computeFootprint(sensor, altitude).along, frontOverlap),
-    [sensor, altitude, frontOverlap],
+  const alongM = useMemo(() => computeFootprint(sensor, altitude).along, [sensor, altitude])
+  const interval = useMemo(() => photoInterval(alongM, frontOverlap), [alongM, frontOverlap])
+  // parado em cada foto, a câmara tem o tempo que precisar
+  const byPoint = corridorConfig.photoMode === 'waypoint'
+  const stopsAtPhotos = byPoint && corridorConfig.waypointStops === 'all'
+  const corridorPace = useMemo(
+    () =>
+      paceOf(byPoint || !interval ? interval : triggerParamValue(interval), corridorSpeed, {
+        alongM,
+        stops: stopsAtPhotos,
+      }),
+    [paceOf, byPoint, stopsAtPhotos, interval, corridorSpeed, alongM],
   )
+  const photoStepM = corridorPace?.stepM ?? null
   const corridorFlight = useMemo(
-    () => ({ own, altitude, frontOverlap, sideOverlap, interval }),
-    [own, altitude, frontOverlap, sideOverlap, interval],
+    () => ({
+      own,
+      altitude,
+      frontOverlap,
+      sideOverlap,
+      interval,
+      photoStepM,
+      photoLimited: Boolean(corridorPace?.limited),
+      stopsAtPhotos,
+    }),
+    [own, altitude, frontOverlap, sideOverlap, interval, photoStepM, corridorPace, stopsAtPhotos],
   )
-  const corridorTriggerWarn = useMemo(
-    () => avisoIntervalo(interval, corridorSpeed),
-    [avisoIntervalo, interval, corridorSpeed],
-  )
+  const corridorTriggerWarn = corridorPace?.warn ?? null
 
   const setCorridorParam = useCallback((key, value) => {
     setCorridorConfig((c) => ({ ...c, [key]: value }))
@@ -147,12 +163,13 @@ export function useCorridorMission({
       bufferM: corridorConfig.bufferM,
       sideOverlapPct: sideOverlap,
       photoIntervalM: interval ?? 0,
+      photoStepM: photoStepM ?? undefined,
       speed: corridorSpeed,
       photoMode: corridorConfig.photoMode,
       simplifyM: corridorConfig.simplifyM,
       waypointStops: corridorConfig.waypointStops,
     })
-  }, [corridorConfig, corridorSpeed, sensor, altitude, sideOverlap, interval])
+  }, [corridorConfig, corridorSpeed, sensor, altitude, sideOverlap, interval, photoStepM])
 
   // Divisão em voos por bateria: troços do eixo, cada um com o seu plano;
   // `flights` só com mais de um voo, `error` quando não cabe
@@ -166,6 +183,7 @@ export function useCorridorMission({
         bufferM: corridorConfig.bufferM,
         sideOverlapPct: sideOverlap,
         photoIntervalM: interval ?? 0,
+        photoStepM: photoStepM ?? undefined,
         speed: corridorSpeed,
         photoMode: corridorConfig.photoMode,
         simplifyM: corridorConfig.simplifyM,
@@ -175,7 +193,16 @@ export function useCorridorMission({
     )
     if (r.error) return { flights: null, error: r.error }
     return { flights: r.flights.length > 1 ? r.flights : null, error: null }
-  }, [corridorConfig, corridorSpeed, sensor, altitude, sideOverlap, interval, usableMin])
+  }, [
+    corridorConfig,
+    corridorSpeed,
+    sensor,
+    altitude,
+    sideOverlap,
+    interval,
+    photoStepM,
+    usableMin,
+  ])
 
   const corridorPreview = useMemo(() => {
     if (missionMode !== 'corridor') return null
@@ -198,8 +225,8 @@ export function useCorridorMission({
         photos: flights.flatMap((f) =>
           corridorConfig.photoMode === 'waypoint'
             ? photoPositions2d(photosAtWaypoints(f.plan.waypoints, f.plan.perWaypoint))
-            : interval > 0
-              ? corridorPhotoPoints(f.plan, interval)
+            : photoStepM > 0
+              ? corridorPhotoPoints(f.plan, photoStepM)
               : [],
         ),
       }
@@ -214,8 +241,8 @@ export function useCorridorMission({
         ? null
         : corridorConfig.photoMode === 'waypoint'
           ? photoPositions2d(photosAtWaypoints(planOk.waypoints, planOk.perWaypoint))
-          : interval > 0
-            ? corridorPhotoPoints(planOk, interval)
+          : photoStepM > 0
+            ? corridorPhotoPoints(planOk, photoStepM)
             : null,
     }
   }, [
@@ -225,7 +252,7 @@ export function useCorridorMission({
     corridorConfig.photoMode,
     corridorPlan,
     corridorSplit,
-    interval,
+    photoStepM,
   ])
 
   // caixa do corredor para o relevo: a faixa coberta, antes de haver plano

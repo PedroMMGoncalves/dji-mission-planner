@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useT } from '../i18n.jsx'
+import { paceText } from '../mission/photoPace.js'
 import { tCount } from '../i18n/format.js'
 import { followErrorText, planErrorText } from '../mission/planError.js'
 import {
@@ -465,13 +466,7 @@ export default function CircularPanel({
           )}
         </Part>
         {triggerWarn && (
-          <Note tone="warn">
-            {t('cp.flight.triggerFast', {
-              s: triggerWarn.actualS.toFixed(2),
-              min: triggerWarn.minS.toFixed(1),
-              vmax: triggerWarn.maxSpeed.toFixed(1),
-            })}
-          </Note>
+          <Note tone="warn">{t('cp.flight.triggerFastStep', paceText(triggerWarn))}</Note>
         )}
         {/* altura e sobreposição frontal próprias, ou as do separador Área */}
         <OwnParams

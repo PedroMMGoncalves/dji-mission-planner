@@ -1379,8 +1379,12 @@ export default {
     en: 'Flight elevation profile',
   },
   'cp.flight.triggerFast': {
-    pt: 'Disparo a cada {s} s — abaixo do intervalo mínimo da câmara (~{min} s). Reduza a velocidade para ≤ {vmax} m/s ou baixe a sobreposição frontal.',
-    en: 'Shot every {s} s — below the camera’s minimum interval (~{min} s). Reduce speed to ≤ {vmax} m/s or lower the forward overlap.',
+    pt: 'Pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s. Para a sobreposição pedida, voe a {vmax} m/s ou menos; a {v} m/s obtém {pct} % ({m} m entre fotos).',
+    en: 'This asks for a photo every {s} s and the camera only takes one every {min} s. For the wanted overlap, fly at {vmax} m/s or less; at {v} m/s you get {pct} % ({m} m between photos).',
+  },
+  'cp.flight.triggerFastStep': {
+    pt: 'Pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s. Para as fotos todas, voe a {vmax} m/s ou menos; a {v} m/s sai uma a cada {m} m.',
+    en: 'This asks for a photo every {s} s and the camera only takes one every {min} s. For all the photos, fly at {vmax} m/s or less; at {v} m/s you get one every {m} m.',
   },
 
   /* ---- Presets de missão ---- */

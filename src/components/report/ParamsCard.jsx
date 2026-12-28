@@ -30,6 +30,7 @@ function KeyRows({ rows }) {
  * Os parâmetros de voo em duas colunas e as estatísticas.
  * @param {{
  *   interval: any,
+ *   intervalLimited?: boolean,
  *   p: any,
  *   speed: any,
  *   gsd: any,
@@ -47,6 +48,7 @@ function KeyRows({ rows }) {
  */
 export default function ParamsCard({
   interval,
+  intervalLimited = false,
   p,
   speed,
   gsd,
@@ -61,6 +63,11 @@ export default function ParamsCard({
   nFlights,
   stats,
 }) {
+  // com a câmara a mandar, a frontal é a que se obtém, com a pedida ao lado
+  const overlapText =
+    intervalLimited && footprint?.along > 0
+      ? `${fmt(Math.max(0, 100 * (1 - interval / footprint.along)), 0)} / ${fmt(p.sideOverlap, 0)} % (${t('stats.overlapAsked', { pct: fmt(p.frontOverlap, 0) })})`
+      : `${fmt(p.frontOverlap, 0)} / ${fmt(p.sideOverlap, 0)} %`
   const intervalText = !fin(interval)
     ? DASH
     : p.triggerMode === 'time'
@@ -86,7 +93,7 @@ export default function ParamsCard({
     [L(UI.pSpeed), fmt(p.speed, 1, 'm/s')],
     ...(p.spacingMode === 'manual'
       ? [[L(UI.pManualSpacing), fmt(p.manualSpacing, 1, 'm')]]
-      : [[L(UI.pOverlap), `${fmt(p.frontOverlap, 0)} / ${fmt(p.sideOverlap, 0)} %`]]),
+      : [[L(UI.pOverlap), overlapText]]),
     ...(unc?.front && unc?.side
       ? [
           [
@@ -106,7 +113,10 @@ export default function ParamsCard({
         ]
       : []),
     [L(UI.pSpacing), fmt(spacing, 1, 'm')],
-    [L(UI.pInterval), intervalText],
+    [
+      L(UI.pInterval),
+      intervalLimited ? `${intervalText} (${t('stats.intervalLimited')})` : intervalText,
+    ],
     [L(UI.pAngle), fin(p.angle) ? `${p.angle.toFixed(0)}°` : DASH],
     [L(UI.pBuffer), fmt(p.bufferPct, 0, '%')],
     // sem gimbal que o ficheiro rode (Mapper+, magnetómetro) não há inclinação a dizer
