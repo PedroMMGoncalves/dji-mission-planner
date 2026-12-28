@@ -103,6 +103,8 @@ scenario('ficheiro-com-registo', async () => {
     (await janela.count()) === 0 && (await voosFeitos(page)) === 2,
   )
   // um voo marcado depois de guardar não está em nenhum ficheiro
+  await page.keyboard.press('Escape')
+  await abrirNoPainel(page, 'missao')
   await guardar('pers-fr-outra-vez.json')
   await page.waitForTimeout(700)
   const antes = await cabecalho()

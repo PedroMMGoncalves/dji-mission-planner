@@ -416,18 +416,30 @@ export function safeFileStem(s) {
 }
 
 /** O último ficheiro descarregado. */
-let lastDownload = { name: '', size: 0, at: 0 }
+let lastDownload = { name: '', blob: /** @type {any} */ (null), at: 0 }
 
 /** @param {any} blob @param {string} filename */
 export function downloadBlob(blob, filename) {
   // o mesmo ficheiro logo a seguir é um duplo toque
   const now = Date.now()
+  const last = lastDownload
   const again =
-    lastDownload.name === filename &&
-    lastDownload.size === blob.size &&
-    now - lastDownload.at < EXPORT_PAUSE_MS
-  if (again) return
-  lastDownload = { name: filename, size: blob.size, at: now }
+    last.name === filename && last.blob?.size === blob.size && now - last.at < EXPORT_PAUSE_MS
+  if (!again) {
+    saveBlob(blob, filename, now)
+    return
+  }
+  // um ZIP leva a hora em que se fez: o tamanho igual chega. Num texto, uma área movida dá um
+  // ficheiro do mesmo tamanho, e esse tem de sair
+  if (/zip|kmz/.test(blob.type) || /\.(zip|kmz)$/i.test(filename)) return
+  Promise.all([last.blob.text(), blob.text()]).then(([a, b]) => {
+    if (a !== b) saveBlob(blob, filename, now)
+  })
+}
+
+/** @param {any} blob @param {string} filename @param {number} now */
+function saveBlob(blob, filename, now) {
+  lastDownload = { name: filename, blob, at: now }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

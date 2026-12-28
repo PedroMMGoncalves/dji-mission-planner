@@ -89,6 +89,8 @@ scenario('desenho-por-acabar-gravado', async () => {
     await comeca(page)
     for (let i = 0; i < vertices; i += 1) await clickMapCentro(page, -160 + 90 * i, 150)
     await abrirNoPainel(page, 'missao')
+    // o projecto é o mesmo: dentro de um segundo era um duplo toque (EXPORT_PAUSE_MS)
+    await page.waitForTimeout(1100)
     const [dl] = await Promise.all([
       page.waitForEvent('download', { timeout: 30000 }),
       page.getByRole('button', { name: /Guardar projecto/ }).click(),
