@@ -55,8 +55,8 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   const stateRef = useRef(state)
   // a checklist do ficheiro acabado de abrir, até o projecto dele estar aplicado
   const openedRef = useRef(/** @type {{log: string}|null} */ (null))
-  // um voo marcado depois de guardar também não está em nenhum ficheiro. Abrir outro
-  // projecto não o perde (a checklist é de cada missão), e por isso só o cabeçalho o diz
+  // um voo marcado depois de guardar também não está em nenhum ficheiro: o cabeçalho di-lo,
+  // e «Abrir projecto» pergunta, mesmo sem trabalho nenhum no projecto
   const [logInFile, setLogInFile] = useState('')
   const checklist = useChecklist(missionName)
   const logNow = useMemo(() => fieldLogMark(checklist), [checklist])
@@ -70,12 +70,18 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
       /* armazenamento recusado: ao recarregar pergunta-se a mais */
     }
   }, [])
-  /** Sem trabalho nenhum, com trabalho que não está em nenhum ficheiro, ou todo num. */
-  const checkFile = useCallback(() => {
+  /** O projecto: sem trabalho nenhum, com trabalho que não está em nenhum ficheiro, ou todo num. */
+  const checkProject = useCallback(() => {
     const now = projectFingerprint(stateRef.current)
     if (now === marks.current.file?.split(' ')[0]) return 'saved'
     return now === marks.current.blank ? 'blank' : 'changed'
   }, [])
+  /** O que se perde de vista ao abrir outro: o projecto, ou só a checklist e os voos feitos. */
+  const unsaved = useCallback(() => {
+    if (checkProject() === 'changed') return 'project'
+    const log = marks.current.file?.split(' ')[1] ?? ''
+    return fieldLogMark(checklistOf(missionName)) === log ? null : 'log'
+  }, [checkProject, missionName])
 
   /** Lê e aplica um projecto (v1 ou v2); devolve false se não for um projecto. */
   const applyProject = useCallback(
@@ -97,9 +103,9 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
       setFileMark(fileMarkOf(state, openedRef.current.log))
       openedRef.current = null
     }
-    const timer = setTimeout(() => setInFile(checkFile()), AUTOSAVE_DELAY_MS)
+    const timer = setTimeout(() => setInFile(checkProject()), AUTOSAVE_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [state, hydrated, setFileMark, checkFile])
+  }, [state, hydrated, setFileMark, checkProject])
 
   // a gravação automática; o cabeçalho diz em que está
   const autosave = useAutosave({
@@ -199,8 +205,8 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     readProject,
     openProject,
     autosave,
-    inFile: inFile === 'saved' && logNow !== logInFile ? 'changed' : inFile,
-    checkFile,
+    inFile: logNow !== logInFile ? 'changed' : inFile,
+    unsaved,
     fileMark: () => marks.current.file,
     setFileMark,
     hydrated,

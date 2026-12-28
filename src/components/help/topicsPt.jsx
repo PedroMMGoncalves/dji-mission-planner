@@ -1138,10 +1138,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 aberto pelo menu do projecto, também por baixo do cabeçalho.
               </p>
               <p>
-                <strong>Abrir projecto</strong> substitui o que está aberto. Se houver alterações
-                que não estão em nenhum ficheiro, pergunta antes: «Guardar primeiro», «Abrir sem
-                guardar» ou «Cancelar». Logo a seguir, «Desfazer», por baixo do cabeçalho, ou{' '}
-                <Kbd>Ctrl+Z</Kbd> trazem o de antes, enquanto não mudar nada no que abriu.
+                <strong>Abrir projecto</strong> substitui o que está aberto. Se houver alterações,
+                ou voos marcados como feitos, que não estão em nenhum ficheiro, pergunta antes:
+                «Guardar primeiro», «Abrir sem guardar» ou «Cancelar». Logo a seguir, «Desfazer»,
+                por baixo do cabeçalho, ou <Kbd>Ctrl+Z</Kbd> trazem o de antes, enquanto não mudar
+                nada no que abriu.
               </p>
               <p>
                 O browser guarda um só projecto. Com a aplicação em dois separadores, o que se muda

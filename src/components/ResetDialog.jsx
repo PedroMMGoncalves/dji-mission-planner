@@ -68,9 +68,10 @@ export default function ResetDialog({ missionName, onConfirm, onCancel }) {
 
 /**
  * «Abrir projecto» por cima de trabalho que não está em nenhum ficheiro.
- * @param {{onAnswer: (answer: 'save'|'open'|null) => void}} props
+ * @param {{unsaved?: 'project'|'log', onAnswer: (answer: 'save'|'open'|null) => void}} props
+ *   `unsaved`: o que não está em ficheiro, o projecto ou só a checklist e os voos feitos
  */
-export function OpenDialog({ onAnswer }) {
+export function OpenDialog({ unsaved = 'project', onAnswer }) {
   const t = useT()
   return (
     <AskDialog
@@ -84,7 +85,9 @@ export function OpenDialog({ onAnswer }) {
       onConfirm={() => onAnswer('open')}
       onCancel={() => onAnswer(null)}
     >
-      <p className="m-0 text-[13px] leading-normal text-slate-200">{t('open.body')}</p>
+      <p className="m-0 text-[13px] leading-normal text-slate-200">
+        {t(unsaved === 'log' ? 'open.bodyLog' : 'open.body')}
+      </p>
       <p className="m-0 text-[13px] leading-normal text-slate-300">{t('reset.undoHint')}</p>
     </AskDialog>
   )

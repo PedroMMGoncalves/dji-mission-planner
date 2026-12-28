@@ -108,7 +108,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **«Abrir projecto» pergunta antes de substituir trabalho que não está em nenhum ficheiro**, com
   «Guardar primeiro», «Abrir sem guardar» e «Cancelar». Depois de abrir, «Desfazer» ou Ctrl+Z trazem
   o de antes, com a checklist que lá estava. O cabeçalho passa a dizer «só no browser» ou «em
-  ficheiro», em vez de «gravado»; um voo marcado depois de guardar também conta.
+  ficheiro», em vez de «gravado»; um voo marcado depois de guardar também conta, para os dois.
 - **Um ângulo para lá do fim do campo dá a volta ao círculo, e não pára no limite.** «Rodar» 270
   rodava 180°. Agora são −90°, e o campo mostra-o. O mesmo na orientação do rectângulo e da
   quadrícula, no azimute das faixas, no rumo fixo e na direcção das estruturas.

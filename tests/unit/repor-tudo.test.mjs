@@ -679,7 +679,7 @@ describe('abrir um projecto por cima de trabalho por guardar', () => {
   test('pergunta antes, e cancelar deixa tudo como estava', async () => {
     const antes = retrato(app())
     await escolher(B)
-    expect(session().opening).toMatchObject({ missionName: 'B' })
+    expect(session().opening).toMatchObject({ unsaved: 'project', n: { missionName: 'B' } })
     expect(retrato(app())).toEqual(antes)
     await agir(() => session().answerOpening(null))
     expect(session().opening).toBeNull()
@@ -755,6 +755,19 @@ describe('abrir um projecto por cima de trabalho por guardar', () => {
     expect([session().opening, aberto()]).toEqual([null, 'B'])
   })
 
+  test('sem projecto nenhum, a checklist escrita também pergunta; guardar primeiro leva-a', async () => {
+    await repor()
+    await espera(700)
+    await agir(() => storeChecklist(DEFAULT_MISSION_NAME, { notas: { q: 'só a checklist' } }))
+    expect(session().inFile).toBe('changed')
+    await escolher(B)
+    expect(session().opening).toMatchObject({ unsaved: 'log' })
+    await agir(() => session().answerOpening('save'))
+    expect(guardados).toHaveLength(1)
+    expect(aberto()).toBe('B')
+    expect(checklistOf(DEFAULT_MISSION_NAME).notas).toEqual({ q: 'só a checklist' })
+  })
+
   test('ao recarregar, o que estava num ficheiro continua a estar', async () => {
     await agir(() => session().exportProject())
     await espera(700)
@@ -786,8 +799,16 @@ describe('abrir um projecto que traz a checklist, por cima de trabalho por guard
     expect(session().inFile).toBe('saved')
     await agir(() => storeChecklist('B', { ...checklistOf('B'), notas: { q: 'x', r: 'y' } }))
     expect(session().inFile).toBe('changed')
+    // «Abrir projecto» pergunta também, e diz que é só a checklist
+    await escolher({ version: 3, missionName: 'C', ring: RING })
+    expect(session().opening).toMatchObject({ unsaved: 'log', n: { missionName: 'C' } })
+    await agir(() => session().answerOpening(null))
+    expect(session().projectState.missionName).toBe('B')
     await agir(() => storeChecklist('B', { ...checklistOf('B'), notas: { q: 'x' } }))
     expect(session().inFile).toBe('saved')
+    // tudo em ficheiro outra vez: abre sem perguntar
+    await escolher({ version: 3, missionName: 'C', ring: RING })
+    expect([session().opening, session().projectState.missionName]).toEqual([null, 'C'])
   })
 
   test('primeiro se se abre, depois com que checklist se fica; desistir não mexe em nada', async () => {
