@@ -402,7 +402,7 @@ describe('métricas de qualidade sem plano', () => {
       gsd: null,
       gimbalPitch: -45,
       interval: null,
-      triggerMode: 'distance',
+      triggerMode: 'waypoint',
     })
     const corr = qualityStatsFor('corridor', {
       area: {},
