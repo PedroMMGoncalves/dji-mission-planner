@@ -152,14 +152,14 @@ export default {
   'coord.number': { pt: 'N.º', en: 'No.' },
   'coord.copy': { pt: 'Copiar coordenadas', en: 'Copy coordinates' },
   'coord.copyArea': { pt: 'Copiar coordenadas da área', en: 'Copy area coordinates' },
-  'coord.copyZone': { pt: 'Copiar coordenadas da zona {n}', en: 'Copy zone {n} coordinates' },
+  'coord.copyZone': { pt: 'Copiar coordenadas da zona Z{n}', en: 'Copy zone Z{n} coordinates' },
   'coord.copyAreaTitle': {
     pt: 'Copia os vértices da área, para colar numa folha de cálculo',
     en: 'Copies the area vertices, to paste into a spreadsheet',
   },
   'coord.copyZoneTitle': {
-    pt: 'Copia os vértices da zona {n}, para colar numa folha de cálculo',
-    en: 'Copies the vertices of zone {n}, to paste into a spreadsheet',
+    pt: 'Copia os vértices da zona Z{n}, para colar numa folha de cálculo',
+    en: 'Copies the vertices of zone Z{n}, to paste into a spreadsheet',
   },
   'coord.copied': {
     pt: '{n} vértices copiados em {system}.',

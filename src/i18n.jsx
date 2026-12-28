@@ -560,7 +560,7 @@ const BASE_DICT = {
   'map.toolInspect': { pt: 'Inspecção', en: 'Inspection' },
   'map.zoneRadius': { pt: 'raio {r} m', en: 'radius {r} m' },
   'map.vertexArea': { pt: 'Vértice {i} da área', en: 'Area vertex {i}' },
-  'map.vertexZone': { pt: 'Vértice {i} da zona {n}', en: 'Zone {n} vertex {i}' },
+  'map.vertexZone': { pt: 'Vértice {i} da zona Z{n}', en: 'Zone Z{n} vertex {i}' },
   // a dica de uma forma só com o ícone (mapa estreito): o nome e a explicação
   'map.toolTip': { pt: '{label} · {tip}', en: '{label} · {tip}' },
 

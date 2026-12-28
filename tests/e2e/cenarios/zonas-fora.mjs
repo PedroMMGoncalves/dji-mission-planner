@@ -80,7 +80,7 @@ scenario('zona-fora-entre-a-base-e-o-bloco', async () => {
   const cartao = await page.getByTestId('exclusion-zones').innerText()
   check(
     'zona fora: o cartão diz «fora da área», a distância a que está e a distância pedida',
-    /Zona 1 · fora da área, a \d+ m/.test(cartao) &&
+    /Zona Z1 · fora da área, a \d+ m/.test(cartao) &&
       (await page.locator('path.zone-outside').count()) === 1,
     cartao,
   )
@@ -125,7 +125,7 @@ scenario('zonas-fora-importar-e-editar', async () => {
   const cartao = await page.getByTestId('exclusion-zones').innerText()
   check(
     'importar «não sobrevoar»: o cartão distingue a que atravessa o contorno da que está fora',
-    /Zona 2 · atravessa o contorno/.test(cartao) && /Zona 3 · fora da área, a 50 m/.test(cartao),
+    /Zona Z2 · atravessa o contorno/.test(cartao) && /Zona Z3 · fora da área, a 50 m/.test(cartao),
     cartao,
   )
   // um vértice da de fora, com o rato e com as setas
@@ -158,7 +158,7 @@ scenario('zonas-fora-importar-e-editar', async () => {
   const json = join(OUT, 'zf-projecto.json')
   writeFileSync(json, JSON.stringify(p))
   await abrirNoPainel(page, 'area')
-  await page.getByRole('button', { name: 'Apagar a zona 3', exact: true }).click()
+  await page.getByRole('button', { name: 'Apagar a zona Z3', exact: true }).click()
   const semA3 = (await gravado(page)).fora.length
   await abrirNoPainel(page, 'missao')
   await abrirProjecto(page, json)

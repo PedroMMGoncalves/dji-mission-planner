@@ -433,7 +433,7 @@ export default {
     en: 'Not saved in the project: after closing or reloading the page, load the file again.',
   },
   'cp.zones.cancel': { pt: 'Cancelar a zona (Esc)', en: 'Cancel the zone (Esc)' },
-  'cp.zones.delete': { pt: 'Apagar a zona {n}', en: 'Delete zone {n}' },
+  'cp.zones.delete': { pt: 'Apagar a zona Z{n}', en: 'Delete zone Z{n}' },
   'cp.zones.shape': { pt: 'Forma da zona', en: 'Zone shape' },
   'cp.zones.shape.polygon': { pt: 'Polígono', en: 'Polygon' },
   'cp.zones.shape.circle': { pt: 'Círculo', en: 'Circle' },
@@ -624,7 +624,7 @@ export default {
     pt: '«Não levantar»: as linhas partem-se, mas a aeronave passa por cima da zona. «Não sobrevoar»: a rota fica fora dela.',
     en: '"No survey": lines are split, but the aircraft flies over the zone. "No overflight": the route stays out of it.',
   },
-  'cp.zones.zone': { pt: 'Zona {n}', en: 'Zone {n}' },
+  'cp.zones.zone': { pt: 'Zona Z{n}', en: 'Zone Z{n}' },
   'cp.zones.outside': { pt: 'fora da área, a {m} m', en: 'outside the area, {m} m away' },
   'cp.zones.across': { pt: 'atravessa o contorno', en: 'across the outline' },
   'cp.zones.outsideTitle': {
