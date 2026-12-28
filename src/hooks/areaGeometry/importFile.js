@@ -1,6 +1,6 @@
 // Modo área, a geometria: importação de ficheiros de área e de missões WPML.
 import { CRS_OPTIONS, crsNote, crsOfCode } from '../../utils/crs.js'
-import { parseAreaFile, reprojectParts } from '../../utils/importArea.js'
+import { parseAreaFile, reprojectParts, simplifyRingIfNeeded } from '../../utils/importArea.js'
 import { skippedNote } from '../../utils/archive.js'
 import { parseWpmlKmz } from '../../utils/importWpml.js'
 import { AppError, errorInfo } from '../../utils/appError.js'
@@ -11,7 +11,8 @@ import { AREA_MIN_M2, AREA_MIN_WIDTH_M } from '../../mission/limits/geometry.js'
 
 /** Recusa uma área sem tamanho para se levantar: a de antes fica. */
 function checkSize(ring) {
-  if (!ring || validateRing(ring).small)
+  // o contorno que se vai usar: num com 100 000 vértices, procurar cruzamentos levava 20 s
+  if (!ring || validateRing(simplifyRingIfNeeded(ring)).small)
     throw new AppError('import.small-area', { minM2: AREA_MIN_M2, minWidthM: AREA_MIN_WIDTH_M })
 }
 

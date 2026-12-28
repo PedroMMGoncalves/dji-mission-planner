@@ -10,6 +10,7 @@ import {
   withPayloadPosition,
 } from '../../data/drones.js'
 import { notesSince } from '../../data/versionNotes.js'
+import { MISSION_NAME_MAX } from '../../mission/missionName.js'
 import { versionBefore } from '../../mission/project.js'
 import { errorText } from '../../utils/appError.js'
 import { tCount } from '../../i18n/format.js'
@@ -41,6 +42,7 @@ function MissionName({ t, name, onChange }) {
       type="text"
       className={fieldInput}
       value={draft ?? name}
+      maxLength={MISSION_NAME_MAX}
       onChange={(e) => {
         const text = e.target.value
         setDraft(text)

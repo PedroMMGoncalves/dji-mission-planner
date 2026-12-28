@@ -46,6 +46,7 @@ import {
   migrateProject,
   normalizeAnchor,
 } from './projectMigration.js'
+import { limitName } from './missionName.js'
 import { readFieldLog } from './fieldLog.js'
 import { textMark } from '../utils/textMark.js'
 import { DEFAULT_WPML_VERSION, WPML_VERSIONS, safeFileStem } from '../utils/exporters.js'
@@ -330,7 +331,7 @@ export function normalizeProject(file) {
   const out = {}
   out.migration = { from, corrected }
   if (from.appVersion) out.appVersion = from.appVersion
-  if (typeof p.missionName === 'string') out.missionName = p.missionName.trim().slice(0, 200)
+  if (typeof p.missionName === 'string') out.missionName = limitName(p.missionName.trim())
   if (p.drone) out.drone = p.drone
   // os enums do sensor próprio: só inteiros, e a escolha só quando confirmada
   // (um projecto anterior traz 60 e 50 sem confirmação: fica por confirmar)

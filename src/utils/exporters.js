@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { routeLengthM } from './geo.js'
 import { clampGimbalPitch } from '../mission/gimbal.js'
+import { textMark } from './textMark.js'
 import { EXPORT_PAUSE_MS } from '../mission/limits/interface.js'
 import {
   CALIBRATIONS_PER_FLIGHT,
@@ -399,21 +400,39 @@ export function buildExportName(missionName, type, { variant = null, part = null
  * traços colapsados e aparados; vazio dá `missao`. Uma só regra para o KML
  * da área, o dos GCPs e os KMZ — havia duas, e «Évora» dava `-vora.kml`
  * ao lado de `vora_area.kmz`.
+ *
+ * Um nome noutro alfabeto perdia as letras todas, e «日本» e «Χίος» davam o mesmo `missao`; dois
+ * nomes compridos com o mesmo começo também. Esses levam no fim uma marca do nome inteiro.
  */
 export function safeFileStem(s) {
-  return (
-    String(s ?? '')
-      .normalize('NFD')
-      .replace(/\p{M}+/gu, '')
-      .trim()
-      .replace(/[^\w-]+/g, '-')
-      .replace(/-{2,}/g, '-')
-      .replace(/^-+|-+$/g, '')
-      // o Windows não aceita nomes de ficheiro acima de 255 caracteres
-      .slice(0, 100)
-      .replace(/-+$/, '') || 'missao'
-  )
+  const name = String(s ?? '')
+    .trim()
+    .normalize('NFC')
+  const latin = name
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[ßæœøłđðþıÆŒØŁĐÐÞẞ]/g, (c) => LATIN[c])
+  const mark = textMark(name).slice(0, 6)
+  const stem = stemOf(latin)
+  // o que sobra é letra ou algarismo que o nome do ficheiro não pode levar (menos o ª e o º)
+  if (/[^\p{ASCII}ªº]/u.test(latin.replace(/[^\p{L}\p{N}]/gu, '')))
+    return `${stem.slice(0, STEM_MAX - 7).replace(/-+$/, '')}-${mark}`.replace(/^-/, 'missao-')
+  if (stem.length > STEM_MAX) return `${stem.slice(0, STEM_MAX - 7).replace(/-+$/, '')}-${mark}`
+  return stem || 'missao'
 }
+
+/** O Windows não aceita nomes de ficheiro acima de 255 caracteres. */
+const STEM_MAX = 100
+/** As letras latinas que não se desfazem numa base com acento. */
+const LATIN = {
+  ...{ ß: 'ss', ẞ: 'SS', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ø: 'o', Ø: 'O' },
+  ...{ ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ð: 'd', Ð: 'D', þ: 'th', Þ: 'Th', ı: 'i' },
+}
+const stemOf = (/** @type {string} */ latin) =>
+  latin
+    .replace(/[^\w-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
 
 /** O último ficheiro descarregado. */
 let lastDownload = { name: '', blob: /** @type {any} */ (null), at: 0 }

@@ -35,6 +35,7 @@ import {
 import { useMedia } from './MapOverlay.jsx'
 import { ResetNotice } from './ResetDialog.jsx'
 import { PreflightList, PreflightPill } from './PreflightBar.jsx'
+import { MISSION_NAME_MAX } from '../mission/missionName.js'
 import { APP_BUILD } from '../mission/project.js'
 import { buttonClass } from './ui/Button.jsx'
 import { Menu, useMenu } from './ui/Menu.jsx'
@@ -242,6 +243,7 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
           type="text"
           autoFocus
           defaultValue={missionName}
+          maxLength={MISSION_NAME_MAX}
           aria-label={t('cards.missionName')}
           onFocus={(e) => e.currentTarget.select()}
           onBlur={(e) => finish(e.currentTarget.value, false)}
