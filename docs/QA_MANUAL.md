@@ -881,7 +881,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** ao lado do nome, «em ficheiro» depois de guardar e «só no browser»
   depois de arrastar; cancelar não muda nada; o Ctrl+Z traz o vértice arrastado;
   «Guardar primeiro» descarrega o ficheiro e abre o outro. Com tudo guardado, abre
-  sem perguntar.
+  sem perguntar. Com tudo guardado, marcar um voo feito passa também a «só no browser».
 - ☐ **Rodar** (cartão 2) 270 e Enter; 360 e Enter. Num rectângulo, **Orientação** 400
   e −20.
   **Esperado:** roda −90° e o campo mostra −90; 360 não roda; a orientação fica em 40
@@ -1022,7 +1022,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   e o nome; mudar o que for nele não se grava até se escolher; «Carregar a versão
   mais recente» traz a altura nova.
 - ☐ Mudar o nome da missão e fechar o separador de imediato; abrir outra vez.
-  **Esperado:** o nome novo. O cabeçalho passa por «a gravar…» antes de «gravado».
+  **Esperado:** o nome novo. O cabeçalho passa por «a gravar…» antes de «só no browser».
 - ☐ Num editor de texto, pôr `"altitude": 9999` num ficheiro de projecto e abri-lo.
   **Esperado:** abre com 1500 m, e a nota de valores corrigidos do cartão 1 di-lo.
   Trocar a longitude de um vértice por 361. **Esperado:** não abre, e diz qual é o vértice.

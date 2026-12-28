@@ -2,6 +2,7 @@ import { CPU_LENTA } from '../apoio/ambiente.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { openMission } from '../apoio/pagina.mjs'
 import { abrirProjecto, ficheiro, projectoComVoos } from '../apoio/persistencia.mjs'
+import { projectFile } from '../apoio/projecto.mjs'
 
 // Um projecto mexido à mão ou de outro programa: uma altitude de 9999 m abria e exportava sem
 // uma palavra, e um buraco com 250 000 vértices ou um ponto em 1e300 deixavam o separador parado.
@@ -31,7 +32,8 @@ scenario('projecto-limites', async () => {
   ]) {
     const f = ficheiro('lim-pesado.json', { ...p, missionName: 'pesado', ...extra })
     const t0 = Date.now()
-    await abrirProjecto(page, f)
+    // sem esperar pela pergunta de abrir por cima: aqui mede-se o tempo
+    await projectFile(page).setInputFiles(f)
     const erro = page.getByTestId('project-error').filter({ hasText: diz })
     await erro.waitFor({ timeout: 10000 })
     const msg = await erro.innerText()
