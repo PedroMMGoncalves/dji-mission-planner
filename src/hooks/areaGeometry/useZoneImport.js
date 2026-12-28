@@ -24,6 +24,9 @@ const ZONE_ERRORS = {
  * @property {string|null} crsHint
  */
 
+/** As notas da importação que dizem o que o ficheiro trazia e não entrou. */
+const LEFT_OUT = ['outside', 'overlap', 'covers', 'bad', 'far', 'ignored'].map((k) => `import-${k}`)
+
 /**
  * @param {{ring: number[][]|null, holes: number[][][], outside: number[][][],
  *   numbers: import('../../mission/zoneNumbers.js').ZoneNumbers,
@@ -41,6 +44,8 @@ export function useZoneImport({
 }) {
   const [file, setFile] = useState(/** @type {ZoneFile|null} */ (null))
   const [error, setError] = useState(/** @type {any} */ (null))
+  // o que ficou de fora do último ficheiro: a mensagem do mapa sai, e isto fica no cartão
+  const [left, setLeft] = useState(/** @type {{code: string, vars?: any}[]} */ ([]))
   // a leitura mais recente: uma anterior que acabe depois, ou cancelada, não conta
   const turn = useRef(0)
 
@@ -53,6 +58,7 @@ export function useZoneImport({
   const read = async (/** @type {File|undefined} */ f) => {
     if (!f) return
     cancel()
+    setLeft([])
     const mine = turn.current
     try {
       const { parts, lines, points, needsCrs = false, crsHint = null } = await parseAreaFile(f)
@@ -90,8 +96,23 @@ export function useZoneImport({
     const res = importZones(parts, { ring, cells: gridCells, holes: all, noFly })
     const { lines, points } = file
     const note = importNote(res, { noFly, last: numbers.last, lines, points })
-    addZones(res.rings, noFly, note, { beyond: res.beyond, cuts: res.cuts, then: cancel })
+    addZones(res.rings, noFly, note, {
+      beyond: res.beyond,
+      cuts: res.cuts,
+      then: () => {
+        cancel()
+        setLeft(note.items.filter((i) => LEFT_OUT.includes(i.code)))
+      },
+    })
   }
 
-  return { file: ring ? file : null, error: ring ? error : null, read, add, cancel }
+  return {
+    file: ring ? file : null,
+    error: ring ? error : null,
+    left: ring ? left : [],
+    dismissLeft: () => setLeft([]),
+    read,
+    add,
+    cancel,
+  }
 }

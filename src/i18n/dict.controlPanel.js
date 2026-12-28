@@ -608,8 +608,8 @@ export default {
     en: 'Lines end at this distance plus the overshoot, and the links go around the zone. It applies to every “No overflight” zone, also those outside the area.',
   },
   'cp.zones.noflyHint': {
-    pt: 'O contorno, das ligações e do trânsito de e para a base, só entra na rota com o seguimento de terreno ligado. Um regresso a meio do voo é a direito.',
-    en: 'The detour, of the links and of the transit to and from the base, only goes into the route with terrain follow on. A return in mid-flight is straight.',
+    pt: 'O contorno, das ligações e do trânsito de e para a base, só entra na rota com o seguimento de terreno ligado. Um regresso a meio do voo é a direito. A distância mínima é 1 m: um valor abaixo passa a 1.',
+    en: 'The detour, of the links and of the transit to and from the base, only goes into the route with terrain follow on. A return in mid-flight is straight. The minimum distance is 1 m: a lower value becomes 1.',
   },
   'cp.area.turn': { pt: 'Rodar', en: 'Rotate' },
   'cp.area.turnApply': { pt: 'Rodar a área', en: 'Rotate the area' },

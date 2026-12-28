@@ -240,6 +240,23 @@ describe('na sessao', () => {
     expect([s.geom.holes, marcadas(), nota()]).toEqual([[Z1, Z2], [Z2], null])
   })
 
+  test('o que nao entrou fica dito ate se fechar ou se ler outro ficheiro', async () => {
+    const z = ficheiro('z.geojson', geojson([poligono(DENTRO), poligono(MEIA), poligono(FORA)]))
+    const ficou = () => imp().left.map((x) => [x.code, x.vars.n])
+    await ler(z)
+    expect(ficou()).toEqual([])
+    await add({ noFly: false })
+    expect(ficou()).toEqual([['import-outside', 1]])
+    await s.act(() => imp().dismissLeft())
+    expect(ficou()).toEqual([])
+    await s.act(() => s.geom.undoEdit())
+    await ler(z)
+    await add({ noFly: false })
+    expect(ficou()).toHaveLength(1)
+    await ler(z)
+    expect(ficou()).toEqual([])
+  })
+
   test('com a marca: todas as do ficheiro, as de fora inteiras; apagar uma nao a passa', async () => {
     await ler(ficheiro('z.geojson', geojson([poligono(DENTRO), poligono(MEIA), poligono(FORA)])))
     await add({ noFly: true })

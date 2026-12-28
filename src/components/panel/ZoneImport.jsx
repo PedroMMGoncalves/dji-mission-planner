@@ -62,7 +62,7 @@ function ZoneFileBox({ t, zoneImport }) {
 
 /** @param {{t: (key: string, vars?: Record<string, any>) => string, zoneImport: any}} props */
 export default function ZoneImport({ t, zoneImport }) {
-  const { file, error, read } = zoneImport
+  const { file, error, left, dismissLeft, read } = zoneImport
   return (
     <>
       {file ? (
@@ -75,6 +75,18 @@ export default function ZoneImport({ t, zoneImport }) {
           accept=".kml,.kmz,.geojson,.json,.zip"
           testId="zone-import-file"
         />
+      )}
+      {left.length > 0 && (
+        <Notice testId="zone-import-left">
+          <div className="flex flex-col items-start gap-1">
+            {left.map(({ code, vars }) => (
+              <p key={code}>{t(`cp.zones.note.${code}`, vars)}</p>
+            ))}
+            <Button variant="ghost" size="sm" onClick={dismissLeft}>
+              {t('cp.zones.closeNote')}
+            </Button>
+          </div>
+        </Notice>
       )}
       {error && (
         <Notice tone="error" testId="zone-import-error">

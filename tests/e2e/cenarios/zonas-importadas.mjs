@@ -82,6 +82,22 @@ scenario('zonas-importar-para-a-area', async () => {
       /linhas, 1; pontos, 0.*desenhe uma faixa/.test(texto),
     texto,
   )
+  const cartao = page.getByTestId('zone-import-left')
+  const ficou = await cartao.innerText()
+  await page.getByTestId('zone-note').getByRole('button').first().click()
+  await page.waitForFunction(
+    () => !document.querySelector('[data-testid="zone-note"]')?.textContent,
+  )
+  check(
+    'importar zonas: o que não entrou fica no cartão depois de a mensagem do mapa sair',
+    /Fora da área[^:]*: 1/.test(ficou) &&
+      /linhas, 1; pontos, 0/.test(ficou) &&
+      !/Importadas/.test(ficou) &&
+      (await cartao.isVisible()),
+    ficou,
+  )
+  await cartao.getByRole('button', { name: 'Fechar o aviso' }).click()
+  check('importar zonas: o do cartão fecha-se', (await cartao.count()) === 0)
 
   // as pegas da área continuam em cima dos cantos, com as das zonas no mapa
   const anel = await caixaAnel(page)
