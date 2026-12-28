@@ -373,6 +373,15 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 the face. For a circle, the number typed is the radius. The arrow in the bar
                 collapses it to the distance and the azimuth; what you type still counts.
               </p>
+              <h3>Distances and coordinates</h3>
+              <p>
+                Distances, arrow steps, rectangle measures and areas are worked out on a sphere,
+                like those of the flight plan. PT-TM06 coordinates come from a projected ellipsoid.
+                So in mainland Portugal, 1000 m typed to the north are 998 to 999 m in the
+                coordinates, and to the east 1002 to 1003 m. The azimuth counts from true north,
+                which is up to 1.3° away from the PT-TM06 grid north. For an exact measure, type the
+                coordinates.
+              </p>
             </>
           ),
         },

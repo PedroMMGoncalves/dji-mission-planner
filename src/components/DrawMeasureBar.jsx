@@ -31,6 +31,7 @@ import { FOCUS, ICON_BUTTON } from './MapOverlay.jsx'
 import MapBar from './MapBar.jsx'
 import SnapToggle from './SnapToggle.jsx'
 import { Button } from './ui/Button.jsx'
+import { Help } from './ui/Help.jsx'
 
 const LOCKED = 'text-[#fbbf24]'
 
@@ -322,59 +323,66 @@ function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
               </div>
             )}
             {!circle && !pull && coords}
-            <div className="flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 pr-9">
-              {!circle && !pull && byCoords && (
-                <button
-                  type="button"
-                  aria-expanded="true"
-                  onClick={() => {
-                    setByCoords(false)
-                    focusMap()
-                  }}
-                  className={`h-7 rounded-lg border border-slate-700 px-2 text-xs font-medium text-slate-200 hover:bg-slate-800 min-[1101px]:hidden ${FOCUS}`}
-                >
-                  {t('draw.coords')}
-                </button>
-              )}
-              <span
-                className="flex flex-wrap gap-x-4 gap-y-1"
-                title={
-                  circle || strip
-                    ? t('draw.zoneTotalsTitle')
-                    : shape.closed
-                      ? t('draw.totalsTitle')
-                      : undefined
-                }
-              >
-                {circle &&
-                  total(
-                    t('draw.radius'),
-                    `${hasTyped(s) ? s.typed.d : radiusM.toFixed(1)} m`,
-                    'draw-radius',
-                    hasTyped(s),
-                  )}
-                {totals &&
-                  total(
-                    t(totals.areaM2 == null || strip ? 'draw.length' : 'draw.perimeter'),
-                    `${totals.lengthM.toFixed(1)} m`,
-                    'draw-length',
-                  )}
-                {totals?.areaM2 != null &&
-                  total(t('draw.area'), areaText(totals.areaM2), 'draw-area')}
-              </span>
-              {near && (
+            <Help
+              about={t('draw.modelAbout')}
+              text={t('draw.modelNote')}
+              testId="draw-model"
+              className="pr-9"
+            >
+              <div className="flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1">
+                {!circle && !pull && byCoords && (
+                  <button
+                    type="button"
+                    aria-expanded="true"
+                    onClick={() => {
+                      setByCoords(false)
+                      focusMap()
+                    }}
+                    className={`h-7 rounded-lg border border-slate-700 px-2 text-xs font-medium text-slate-200 hover:bg-slate-800 min-[1101px]:hidden ${FOCUS}`}
+                  >
+                    {t('draw.coords')}
+                  </button>
+                )}
                 <span
-                  data-testid="draw-base"
-                  data-beyond={near.beyond}
-                  className={near.beyond ? 'font-semibold text-red-300' : ''}
+                  className="flex flex-wrap gap-x-4 gap-y-1"
+                  title={
+                    circle || strip
+                      ? t('draw.zoneTotalsTitle')
+                      : shape.closed
+                        ? t('draw.totalsTitle')
+                        : undefined
+                  }
                 >
-                  {t(near.beyond ? 'draw.baseBeyond' : 'draw.base', {
-                    label: near.base.label,
-                    m: Math.round(near.m),
-                  })}
+                  {circle &&
+                    total(
+                      t('draw.radius'),
+                      `${hasTyped(s) ? s.typed.d : radiusM.toFixed(1)} m`,
+                      'draw-radius',
+                      hasTyped(s),
+                    )}
+                  {totals &&
+                    total(
+                      t(totals.areaM2 == null || strip ? 'draw.length' : 'draw.perimeter'),
+                      `${totals.lengthM.toFixed(1)} m`,
+                      'draw-length',
+                    )}
+                  {totals?.areaM2 != null &&
+                    total(t('draw.area'), areaText(totals.areaM2), 'draw-area')}
                 </span>
-              )}
-            </div>
+                {near && (
+                  <span
+                    data-testid="draw-base"
+                    data-beyond={near.beyond}
+                    className={near.beyond ? 'font-semibold text-red-300' : ''}
+                  >
+                    {t(near.beyond ? 'draw.baseBeyond' : 'draw.base', {
+                      label: near.base.label,
+                      m: Math.round(near.m),
+                    })}
+                  </span>
+                )}
+              </div>
+            </Help>
           </>
         )}
         <p

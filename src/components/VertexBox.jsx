@@ -24,6 +24,7 @@ import { IconClose, IconTrash } from './Icons.jsx'
 import MapBar from './MapBar.jsx'
 import { ICON_BUTTON } from './MapOverlay.jsx'
 import { Button } from './ui/Button.jsx'
+import { Help } from './ui/Help.jsx'
 
 /** O primeiro campo, para onde passa o Enter num vértice já escolhido. */
 const FIRST = 'vertex-box-first'
@@ -111,7 +112,8 @@ export default function VertexBox({
       point={point}
       label={t('vertex.box')}
       testId="vertex-box"
-      className="@container flex flex-col gap-2 w-[430px]!"
+      // num ecrã pequeno, a nota aberta fica por cima dos botões do zoom, e não por baixo
+      className="@container flex flex-col gap-2 w-[430px]! has-[[data-testid=vertex-model][aria-expanded=true]]:z-1021"
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
         e.preventDefault()
@@ -119,16 +121,25 @@ export default function VertexBox({
         close()
       }}
     >
-      <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1.5 pr-9">
-        <b
-          className="whitespace-nowrap text-[13px] font-semibold text-[#fbbf24]"
-          data-testid="vertex-name"
+      <div className="relative">
+        <Help
+          about={t('draw.modelAbout')}
+          text={t('draw.modelNote')}
+          testId="vertex-model"
+          className="pr-9"
         >
-          {zone == null
-            ? t('map.vertexArea', { i: index + 1 })
-            : t('map.vertexZone', { i: index + 1, n: zoneNumber })}
-        </b>
-        <CoordSystemSelect system={system} onChange={choose} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <b
+              className="whitespace-nowrap text-[13px] font-semibold text-[#fbbf24]"
+              data-testid="vertex-name"
+            >
+              {zone == null
+                ? t('map.vertexArea', { i: index + 1 })
+                : t('map.vertexZone', { i: index + 1, n: zoneNumber })}
+            </b>
+            <CoordSystemSelect system={system} onChange={choose} />
+          </div>
+        </Help>
         <button
           type="button"
           onClick={close}
