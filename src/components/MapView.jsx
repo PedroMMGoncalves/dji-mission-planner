@@ -596,6 +596,32 @@ export default function MapView({
   const dayFocus = day?.focus ?? null
   useEffect(() => drawDay({ layersRef, blocks, dayFocus, mapRef }), [dayFocus, blocks])
   const dayKey = dayFocus?.key ?? 0
+  // O painel do dia tira meio mapa num ecrã de 1366 px: ao abrir, a missão que deixou de
+  // caber volta a caber; depois, só o voo seguinte que caia fora da vista é trazido para
+  // dentro. Nunca aproxima: o zoom é o de quem está a ver.
+  const daySeen = useRef(false)
+  const dayTarget = dayFocus ? `${dayFocus.blockIds?.join()}|${dayFocus.point?.join() ?? ''}` : null
+  useEffect(() => {
+    const map = mapRef.current
+    const opening = !daySeen.current
+    daySeen.current = Boolean(dayTarget)
+    if (!map || !dayTarget) return
+    const shown = new Set(dayFocus.blockIds)
+    const pts = (blocks ?? []).filter((b) => opening || shown.has(b.id)).flatMap(blockRing)
+    if (opening) pts.push(...(bases ?? []).map((b) => b.point).filter(Boolean))
+    if (dayFocus.point) pts.push(dayFocus.point)
+    if (pts.length === 0) return
+    // o painel acabou de mudar a largura, e o Leaflet ainda não a mediu
+    map.invalidateSize({ animate: false })
+    const box = L.latLngBounds(pts.map(toLatLng))
+    if (map.getBounds().contains(box)) return
+    map.fitBounds(box, {
+      ...fitPadding(containerRef.current.getBoundingClientRect()),
+      maxZoom: map.getZoom(),
+    })
+    // quando o voo em foco muda, não a cada mudança do plano
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayTarget])
   useEffect(() => {
     const map = mapRef.current
     if (!map || !dayKey || !dayFocus) return
