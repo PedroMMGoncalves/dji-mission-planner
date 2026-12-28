@@ -23,7 +23,7 @@
  * Lógica pura.
  */
 import * as turf from '@turf/turf'
-import { lidarAcquisition } from '../data/drones.js'
+import { lensOf, lidarAcquisition } from '../data/drones.js'
 import { metersPerDegLonSafe, M_PER_DEG_LAT } from '../utils/units.js'
 import { blockRing } from './baseLayout.js'
 import {
@@ -131,11 +131,18 @@ export function withFlownMission(
   if (!blocks) return null
   const num = (v, k) => (Number.isFinite(v) ? Math.round(v * k) / k : null)
   const acq = lidarAcquisition(payload, tuning)
+  const lens = lensOf(payload, tuning)
   /** @type {FlownMission} */
   const flownMission = {
     altura: num(altitudeM, 10),
     espaco: num(spacingM, 100),
-    sensor: payloadId === 'CUSTOM' ? `CUSTOM ${JSON.stringify(sensor)}` : (payloadId ?? null),
+    // outra lente é outra pegada; a de fábrica fica como nos registos de sempre
+    sensor:
+      payloadId === 'CUSTOM'
+        ? `CUSTOM ${JSON.stringify(sensor)}`
+        : lens && lens !== payload.focalLength
+          ? `${payloadId} ${lens} mm`
+          : (payloadId ?? null),
     ...(acq
       ? {
           aquisicao: [

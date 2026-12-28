@@ -34,6 +34,7 @@ function KeyRows({ rows }) {
  *   p: any,
  *   speed: any,
  *   gsd: any,
+ *   gsdOblique?: number|null,
  *   unc: any,
  *   L: (v: any, vars?: any) => string,
  *   terrainFollowOn: boolean,
@@ -52,6 +53,7 @@ export default function ParamsCard({
   p,
   speed,
   gsd,
+  gsdOblique = null,
   unc,
   L,
   terrainFollowOn,
@@ -79,11 +81,16 @@ export default function ParamsCard({
   // o intervalo [pior, melhor] do GSD só quando, a 2 casas, ainda é um intervalo
   const f2 = (v) => v.toFixed(2)
   const gsdRange = fin(gsd) && unc?.gsd ? rangeText(unc.gsd[0], unc.gsd[1], f2) : null
+  // com a passagem nadir extra, as outras duas são oblíquas
+  const gsdText =
+    fin(gsd) && fin(gsdOblique)
+      ? t('stats.gsdBoth', { nadir: f2(gsd), oblique: f2(gsdOblique) })
+      : fmt(gsd, 2, 'cm/px')
   const gsdExtra = gsdRange != null && gsdRange !== f2(gsd) ? ` (${gsdRange})` : null
   const paramRows = [
     [L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel), fmt(p.altitude, 0, 'm')],
     // um magnetómetro não tem GSD (#108)
-    ...(sensorCaps(sensor?.type).noOptics ? [] : [[L(UI.pGsd), fmt(gsd, 2, 'cm/px'), gsdExtra]]),
+    ...(sensorCaps(sensor?.type).noOptics ? [] : [[L(UI.pGsd), gsdText, gsdExtra]]),
     ...(pointDensity
       ? [
           [t('stats.density'), `${Math.round(pointDensity.mean)} pts/m²`],

@@ -164,6 +164,11 @@ export default {
   'cp.drone.lidar': { pt: 'LiDAR (FOV)', en: 'LiDAR (FOV)' },
   'cp.drone.sensorWidth': { pt: 'Largura sensor', en: 'Sensor width' },
   'cp.drone.sensorHeight': { pt: 'Altura sensor', en: 'Sensor height' },
+  'cp.drone.lens': { pt: 'Lente montada', en: 'Lens mounted' },
+  'cp.drone.lensHint': {
+    pt: 'Muda o GSD, a pegada, as linhas e o intervalo entre fotos. O KMZ não diz a lente ao Pilot 2: confirme a que está montada.',
+    en: 'Changes the GSD, footprint, lines and photo interval. The KMZ does not tell Pilot 2 the lens: check which one is mounted.',
+  },
   'cp.drone.focalLength': { pt: 'Distância focal', en: 'Focal length' },
   'cp.drone.imageWidth': { pt: 'Largura imagem', en: 'Image width' },
   'cp.drone.fov': { pt: 'FOV do feixe', en: 'Beam FOV' },

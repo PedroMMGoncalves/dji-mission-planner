@@ -181,7 +181,14 @@ export default function CircularPanel({
           summary={aircraftSummary(t, drone, sensor, 'focal')}
           {...section('circular-aeronave')}
         >
-          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} templates={templates} />
+          <AircraftPicker
+            drone={drone}
+            setDrone={setDrone}
+            sensor={sensor}
+            lensMm={hw.lensMm}
+            setLens={hw.setLens}
+            templates={templates}
+          />
         </Section>
       )}
 

@@ -82,8 +82,18 @@ export default function MapPane({
 }) {
   const { sensor, payload } = hw
   const { bases, selectedBaseId } = basesState
-  const { gsd, gsdPitch, footprint, spacing, pace, trigger, params, speed, triggerWarn } =
-    areaParams
+  const {
+    gsd,
+    gsdOblique,
+    gsdPitch,
+    footprint,
+    spacing,
+    pace,
+    trigger,
+    params,
+    speed,
+    triggerWarn,
+  } = areaParams
   const { corridorPreview, corridorTriggerWarn, corridorFlight, corridorSpeed } = corridor
   const { orbitPreview, handleOrbitPoiDrag } = orbit
   const { facePreview } = face
@@ -159,6 +169,7 @@ export default function MapPane({
       qualityStatsFor(missionMode, {
         area: {
           gsd,
+          gsdOblique,
           gsdPitch,
           uncertainty,
           footprint,
@@ -183,6 +194,7 @@ export default function MapPane({
     [
       missionMode,
       gsd,
+      gsdOblique,
       gsdPitch,
       uncertainty,
       footprint,
@@ -462,6 +474,7 @@ export default function MapPane({
               cardRef={statsRef}
               uncertainty={quality.uncertainty}
               gsd={quality.gsd}
+              gsdOblique={quality.gsdOblique}
               gimbalPitch={quality.gimbalPitch}
               footprint={quality.footprint}
               spacing={quality.spacing}

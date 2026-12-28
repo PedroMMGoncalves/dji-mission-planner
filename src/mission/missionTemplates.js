@@ -22,6 +22,7 @@ import {
   DEFAULT_CUSTOM_SENSOR,
   PAYLOADS,
   isGeophysical,
+  lensOf,
   lidarAcquisition,
 } from '../data/drones.js'
 import {
@@ -329,9 +330,12 @@ function readSplit(split, geo) {
   return pick(read, geo ? GEO_SPLIT : AREA_SPLIT)
 }
 
-/** A afinação do LiDAR (corte do feixe e modos de aquisição), ou null. */
+/** A afinação do payload (a lente, ou o corte do feixe e a aquisição do LiDAR), ou null. */
 function readTuning(raw, payload) {
-  if (!isObject(raw) || payload.type !== 'lidar') return null
+  if (!isObject(raw)) return null
+  const lens = lensOf(payload, raw)
+  if (lens) return lens === payload.focalLength ? null : { lensMm: lens }
+  if (payload.type !== 'lidar') return null
   const out = {}
   const fov = raw.effectiveFov
   if (typeof fov === 'number' && fov > 0 && fov < payload.fov)

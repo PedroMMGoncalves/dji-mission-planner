@@ -127,6 +127,8 @@ export default function StatsPanel({
   // fotos não existem, e as linhas respectivas não aparecem
   noOptics = false,
   gsd,
+  // o das passagens oblíquas, quando `gsd` é o da passagem nadir extra
+  gsdOblique = null,
   gimbalPitch = -90,
   footprint,
   spacing,
@@ -329,14 +331,22 @@ export default function StatsPanel({
             !omit(gsd) && (
               <Row
                 label={t(gimbalPitch === -90 ? 'stats.gsd' : 'stats.gsdCentre')}
-                value={gsd != null ? `${f2(gsd)} cm/px` : t('stats.gsdOblique')}
+                value={
+                  gsd == null
+                    ? t('stats.gsdOblique')
+                    : gsdOblique != null
+                      ? t('stats.gsdBoth', { nadir: f2(gsd), oblique: f2(gsdOblique) })
+                      : `${f2(gsd)} cm/px`
+                }
                 extra={gsd != null && gsdRangeShown ? ` (${gsdRangeShown})` : null}
                 hint={
-                  gimbalPitch === -90
-                    ? gsdRangeShown
-                      ? t('stats.gsdRangeHint')
-                      : undefined
-                    : t('stats.gsdCentreHint')
+                  gsdOblique != null
+                    ? t('stats.gsdBothHint')
+                    : gimbalPitch === -90
+                      ? gsdRangeShown
+                        ? t('stats.gsdRangeHint')
+                        : undefined
+                      : t('stats.gsdCentreHint')
                 }
               />
             )
@@ -415,7 +425,12 @@ export default function StatsPanel({
               label={t('stats.photos')}
               value={stats.photoCount ?? '—'}
               extra={stats.photoCountArea != null ? ` (${stats.photoCountArea})` : null}
-              hint={stats.photoCountArea != null ? t('stats.photosHint') : undefined}
+              hint={[
+                stats.photoCountArea != null ? t('stats.photosHint') : null,
+                t('stats.storageHint'),
+              ]
+                .filter(Boolean)
+                .join(' ')}
             />
           )}
           <Row

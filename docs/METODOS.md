@@ -159,6 +159,18 @@ rotas de waypoints guardam. A sobreposição lateral não entra no intervalo
 (é o espaçamento), e a velocidade só entra na conversão para segundos e no
 aviso do obturador.
 
+Lente (`lensOf`, `src/data/drones.js`): a P1 aceita as DJI DL de 24, 35 e 50 mm (ficha
+da P1), e a montada guarda-se no projecto (`payloadTuning.P1.lensMm`; sem ela, 35 mm, a de
+todos os projectos anteriores). `focalLength` segue-a em toda a parte: a 80 m, 1,46, 1,00 e
+0,70 cm/px (a ficha dá `H/55`, `H/80` e `H/114`). O KMZ não leva a lente: nem o
+`payloadParam` nem o arranque das rotas do Pilot 2 que temos a trazem, e os ficheiros das três
+diferem só nas linhas, no intervalo e nas contas que saem deles. Se o `payloadSubEnumValue` 1
+dos ficheiros reais depende da lente não se sabe (docs/VALIDACAO.md).
+
+Com a dupla grelha e a passagem nadir extra, duas das três passagens são oblíquas: mostram-se
+o GSD da nadir, que decide o ortomosaico e o «GSD alvo», e o das oblíquas. O espaço no cartão
+não se estima: nem o catálogo nem a ficha da P1 têm o tamanho por ficheiro.
+
 Limite da câmara (`src/mission/photoPace.js`): entre duas fotos passa pelo menos
 `minTriggerS` (0,7 s por omissão). O KMZ leva sempre o que se pediu; o que se mostra é o
 que se obtém:
@@ -2453,6 +2465,10 @@ waylines.wpml, common-element), campo a campo. Corrigido nesta auditoria:
   confirmar): a fachada aceitava até +45°. Cada payload declara o intervalo
   (`src/data/drones.js`), a exportação recorta o pitch e o preflight avisa
   do valor pedido.
+- uma câmara «Personalizada» que declara o par de um payload com `payloadParam` próprio (a P1
+  no M400: 103/0 + 50/1) leva o mesmo `payloadParam` e a mesma sequência de foco no arranque
+  (`declaredPayloadParam`, `src/mission/missionWpml.js`): para o comando é a mesma câmara, e
+  sem eles perdia o foco sem aviso. Com outro par não há nada confirmado para escrever.
 - `payloadParam.imageFormat` nomeia a lente nos payloads multi-lente: sem
   ele um levantamento térmico no M4T dispararia a grande-angular, que o
   Pilot 2 assume por omissão. O par do M4T escreve `visable` / `ir`, no
@@ -2956,7 +2972,7 @@ cada parte, e entra na mesma lista:
 |---|---|
 | `missionMode` | a Área |
 | `custom` | a omissão; um FOV acima de 180° fica em 179°; um enum ilegível fica por declarar, e a confirmação cai com o da câmara |
-| `payloadTuning` | nos modos de aquisição, o que o LiDAR voaria (`lidarAcquisition`); o resto sai |
+| `payloadTuning` | uma lente que a P1 não aceita sai (fica a de 35 mm); nos modos de aquisição, o que o LiDAR voaria (`lidarAcquisition`); o resto sai |
 | `gcpConfig` | desligado; número automático, ou o inteiro abaixo se tinha casas decimais; os alvos ilegíveis saem |
 | `safety` | a acção de omissão; uma altura fora dos limites fica neles, e uma ilegível é a automática |
 | `wpmlVersion` | 1.0.2 |

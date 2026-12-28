@@ -106,7 +106,7 @@ function fixPayloadTuning(v) {
       continue
     }
     const entry = Object.fromEntries(Object.entries(raw).filter(([, x]) => x != null))
-    if ('effectiveFov' in entry) entry.effectiveFov = readNumber(entry.effectiveFov)
+    for (const k of ['effectiveFov', 'lensMm']) if (k in entry) entry[k] = readNumber(entry[k])
     const wrong = fixFields(entry, TUNING_RULES).bad
     /** @type {Record<string, any>} */
     const flown = lidarAcquisition(PAYLOADS[pid], entry) ?? {}

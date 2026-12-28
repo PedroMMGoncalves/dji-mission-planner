@@ -104,6 +104,8 @@ function OpenedNote({ t, testId, onDismiss, children }) {
  *   kindPayloads: any,
  *   aircraft: any,
  *   payload: any,
+ *   lensMm: number|null,
+ *   onLens: (mm: number) => any,
  *   effectiveFov: any,
  *   onEffectiveFov: (...args: any[]) => any,
  *   acquisition: any,
@@ -144,6 +146,8 @@ export default function MissionCard({
   kindPayloads,
   aircraft,
   payload,
+  lensMm,
+  onLens,
   effectiveFov,
   onEffectiveFov,
   acquisition,
@@ -309,6 +313,22 @@ export default function MissionCard({
           </select>
         </Field>
       )}
+      {payload.lenses && onLens && (
+        <Field label={t('cp.drone.lens')} unit={<SelectChevron />} hint={t('cp.drone.lensHint')}>
+          <select
+            className={selectInput}
+            data-testid="payload-lens"
+            value={String(lensMm)}
+            onChange={(e) => onLens(Number(e.target.value))}
+          >
+            {payload.lenses.map((mm) => (
+              <option key={mm} value={mm}>
+                {`${mm} mm`}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       {/* o suporte onde o payload está montado: só com mais do que um (M300, própria) */}
       {aircraft.payloadPositions.length > 1 && (
         <Field
@@ -332,7 +352,7 @@ export default function MissionCard({
             camera: payloadDesc(payload, t),
             w: payload.sensorWidth,
             h: payload.sensorHeight,
-            focal: payload.focalLength,
+            focal: lensMm ?? payload.focalLength,
             payload: payload.payloadLabel,
           })}
         </p>

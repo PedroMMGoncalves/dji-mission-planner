@@ -19,7 +19,12 @@ async function validado(name, bytes) {
     throw new Error(`${name} fora da especificação WPML: ${describeErrors(errors)}`)
 }
 
-/** Devolve [{ name, wpml }] para cada rota dentro do ficheiro, cada KMZ validado. */
+const ficheiros = async (zip) => ({
+  wpml: await zip.file('wpmz/waylines.wpml').async('string'),
+  template: await zip.file('wpmz/template.kml').async('string'),
+})
+
+/** Devolve [{ name, wpml, template }] para cada rota dentro do ficheiro, cada KMZ validado. */
 export async function readRoutes(file) {
   const bytes = readFileSync(file)
   const zip = await JSZip.loadAsync(bytes)
@@ -27,14 +32,14 @@ export async function readRoutes(file) {
   if (inner.length === 0) {
     const name = file.split('/').pop()
     await validado(name, bytes)
-    return [{ name, wpml: await zip.file('wpmz/waylines.wpml').async('string') }]
+    return [{ name, ...(await ficheiros(zip)) }]
   }
   const out = []
   for (const name of inner.sort()) {
     const inner = await zip.file(name).async('nodebuffer')
     await validado(name, inner)
     const kmz = await JSZip.loadAsync(inner)
-    out.push({ name, wpml: await kmz.file('wpmz/waylines.wpml').async('string') })
+    out.push({ name, ...(await ficheiros(kmz)) })
   }
   return out
 }

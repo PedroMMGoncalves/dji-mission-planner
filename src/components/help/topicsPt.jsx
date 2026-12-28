@@ -1028,6 +1028,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 da câmara», e o aviso diz a velocidade máxima para o que pediu. O ficheiro leva o
                 intervalo pedido. Com paragem em cada ponto não há esse limite.
               </p>
+              <p>
+                <strong>Lente da P1</strong> — a P1 aceita lentes de 24, 35 e 50 mm. Escolha a
+                montada em «Lente montada», no cartão da missão: o GSD, a pegada, as linhas e o
+                intervalo entre fotos seguem-na. O KMZ não diz a lente ao Pilot 2, por isso
+                confirme-a antes de voar; o nome dela vai na checklist e na ficha de campo.
+              </p>
 
               <p>
                 <strong>Disparo por waypoint</strong> — em «Disparo por: Waypoint», cada faixa é
