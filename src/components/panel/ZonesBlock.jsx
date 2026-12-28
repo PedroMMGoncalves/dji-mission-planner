@@ -5,8 +5,10 @@ import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
+import { Notice } from '../ui/Notice.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
+import { NO_FLY_LOST_HA } from '../../mission/limits/controlLines.js'
 import { ZONE_RADIUS_LIMITS_M, ZONE_WIDTH_LIMITS_M } from '../../mission/limits/zones.js'
 import { ZONE_SHAPES } from '../../mission/zones.js'
 import { GroupLabel } from './shared.jsx'
@@ -163,6 +165,11 @@ export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount,
       })}
       {noFly && (
         <>
+          {noFly.lostHa > NO_FLY_LOST_HA && (
+            <Notice testId="zones-lost">
+              {t('cp.zones.lost', { ha: noFly.lostHa.toFixed(2) })}
+            </Notice>
+          )}
           <Field
             label={t('cp.zones.margin')}
             unit="m"

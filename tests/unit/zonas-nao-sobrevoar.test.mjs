@@ -15,6 +15,7 @@ import {
   detourFor,
   noFlyIndices,
   noFlyMarginM,
+  noFlyPlan,
   noFlyStripM,
   noFlyZones,
   planningArea,
@@ -165,8 +166,26 @@ describe('zonas a nao sobrevoar: escolha e area de planeamento', () => {
     const a = planningArea(ring, [wall], [0], 33)
     expect(a.lostHa).toBeGreaterThan(25)
     expect(a.lostHa).toBeLessThan(30)
+    // o pedaço que fica de fora, para o mapa o mostrar: a leste da parede
+    expect(a.lost).toHaveLength(1)
+    expect(a.lost[0].ha).toBeCloseTo(a.lostHa, 6)
+    expect(a.lost[0].rings).toHaveLength(1)
+    const leste = a.lost[0].rings[0].map((p) => (p[0] - lon0) * kx)
+    expect(Math.min(...leste)).toBeGreaterThan(650)
+    expect(turf.booleanPointInPolygon(a.lost[0].at, turf.polygon(a.lost[0].rings))).toBe(true)
     const xs = a.ring.map((p) => (p[0] - lon0) * kx)
     expect(Math.max(...xs)).toBeLessThan(570)
+  })
+
+  test('uma de fora que atravessa a area de lado a lado conta o mesmo, com a perdida de dentro', () => {
+    const dentro = [P(780, -5), P(800, -5), P(800, 805), P(780, 805)]
+    const fora = [P(300, -50), P(320, -50), P(320, 850), P(300, 850)]
+    const split = { noFlyZones: [0], outsideZones: [fora], noFlyMarginM: 10 }
+    const plano = noFlyPlan(ring, [dentro], split, 0)
+    expect(plano.lost).toHaveLength(2)
+    const soma = plano.lost.reduce((n, p) => n + p.ha, 0)
+    expect(soma).toBeCloseTo(plano.lostHa, 2)
+    expect(noFlyPlan(ring, [ZONES.quadrado], { noFlyZones: [0] }, 0).lost).toEqual([])
   })
 
   test('uma zona que cobre a area toda deixa-a sem plano', () => {
@@ -174,6 +193,7 @@ describe('zonas a nao sobrevoar: escolha e area de planeamento', () => {
     const a = planningArea(ring, [all], [0], 10)
     expect(a.ring).toBeNull()
     expect(a.lostHa).toBeGreaterThan(79)
+    expect(a.lost.map((p) => p.ha)).toEqual([a.lostHa])
   })
 })
 

@@ -429,6 +429,11 @@ export default {
   },
   'cp.zones.radius': { pt: 'Raio', en: 'Radius' },
   'cp.zones.width': { pt: 'Largura da faixa', en: 'Strip width' },
+  'cp.zones.lost': {
+    pt: '{ha} ha da área ficam fora do plano: as zonas «Não sobrevoar» partem-na, e só o pedaço maior tem linhas. Vêem-se às riscas no mapa.',
+    en: '{ha} ha of the area are left out of the plan: the “No overflight” zones split it, and only the largest part has lines. They are hatched on the map.',
+  },
+  'cp.zones.lostLabel': { pt: 'fora do plano · {ha} ha', en: 'not planned · {ha} ha' },
   'cp.zones.closeNote': { pt: 'Fechar o aviso', en: 'Close the message' },
   // o que se diz por cima do mapa ao desenhar e ao editar (useZones.js)
   'cp.zones.note.made-survey': {

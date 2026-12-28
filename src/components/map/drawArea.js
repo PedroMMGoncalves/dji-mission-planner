@@ -14,6 +14,8 @@ const NO_FLY_STYLE = {
   interactive: false,
 }
 /** E uma que fica fora da área, ou sai dela (#279): a mesma cor, com o traço partido. */
+/** O padrão às riscas (MapView.jsx) do que fica fora do plano. */
+export const LOST_HATCH = 'fora-do-plano'
 const OUTSIDE_STYLE = { ...NO_FLY_STYLE, dashArray: '10 4', className: 'zone-outside' }
 
 /**
@@ -145,6 +147,31 @@ export function drawArea({
   // se sobrevoam, o enchimento e o anel à distância da margem. Essas valem
   // para todos os modos: nunca passam a segundo plano
   const noFlySet = new Set(noFly?.indices ?? [])
+  // o que elas cortaram da área e o plano não voa: às riscas, com o que lá falta
+  for (const part of noFly?.lost ?? []) {
+    L.polygon(
+      part.rings.map((r) => r.map(toLatLng)),
+      {
+        color: '#cbd5e1',
+        weight: 1.5,
+        dashArray: '3 4',
+        fillColor: `url(#${LOST_HATCH})`,
+        fillOpacity: 1,
+        interactive: false,
+        className: 'area-lost',
+        ...back,
+      },
+    ).addTo(g)
+    L.marker(toLatLng(part.at), {
+      icon: L.divIcon({
+        className: 'area-lost-label',
+        html: `<span>${part.text}</span>`,
+        iconSize: null,
+      }),
+      interactive: false,
+      ...back,
+    }).addTo(g)
+  }
   // as de fora da área (#279) seguem-se aos buracos: a mesma cor, com o traço partido
   const own = holes?.length ?? 0
   const zones = [...(holes ?? []), ...outsideZones]
