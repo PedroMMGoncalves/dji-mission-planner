@@ -63,6 +63,7 @@ function OpItem({ label, value, sub = null, tone = 'ok', children = null }) {
 /**
  * O mapa em <canvas> (que o relatório desenha por `canvasRef`), a operação e a legenda.
  * @param {{
+ *   outline: string|null,
  *   withBases: boolean,
  *   nFlights: number,
  *   rows: any,
@@ -89,6 +90,7 @@ function OpItem({ label, value, sub = null, tone = 'ok', children = null }) {
  * }} props
  */
 export default function MapCard({
+  outline,
   withBases,
   nFlights,
   rows,
@@ -255,13 +257,15 @@ export default function MapCard({
                   {L(UI.legendLines)}
                 </li>
               )}
-              <li className="flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="rep-swatch rep-outline h-0.5 w-[34px] flex-none bg-slate-100"
-                />
-                {L(UI.legendArea)}
-              </li>
+              {outline && (
+                <li className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="rep-swatch rep-outline h-0.5 w-[34px] flex-none bg-slate-100"
+                  />
+                  {outline}
+                </li>
+              )}
               {groups.some((g) => g.pattern > 0) && (
                 <Swatch text={L(UI.legendPatterns)}>
                   {['', '9 3', '2 3'].map((dash, i) => (

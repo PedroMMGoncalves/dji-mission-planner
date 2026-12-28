@@ -42,6 +42,7 @@ export default function AppOverlays({
   routeView,
   safetyChecks,
   sheets,
+  modeFlown = null,
   statsOps,
   days = null,
   day = null,
@@ -106,9 +107,46 @@ export default function AppOverlays({
       }),
     [zoneRings, zoneNumbers, zonePlaces, geom.noFly, area.transits, baseLayout],
   )
+  // a missão do relatório: a da área, ou a que o separador aberto exporta (useModeMission)
+  const isArea = missionMode === 'area'
+  const modeReport = useMemo(() => {
+    if (!modeFlown) return null
+    const used = new Set(modeFlown.rows.map((r) => r.id))
+    const { byBlock } = modeFlown.layout
+    const zones = reportZones({
+      rings: zoneRings,
+      numbers: zoneNumbers,
+      places: zonePlaces,
+      noFly: modeFlown.noFly,
+      transits: modeFlown.transits,
+      labelOf: (id) => byBlock[id]?.flightLabel ?? String(id),
+    })
+    // «Não levantar» só corta as linhas da área
+    const noFlyZones = zones?.zones.filter((z) => z.noFly) ?? []
+    const { ring: outline = null, line = null, point = null } = modeFlown.outline
+    return {
+      mode: missionMode,
+      gcps: null,
+      inspectPoints: null,
+      gsd: null,
+      spacing: null,
+      stats: modeFlown.stats,
+      blocks: modeFlown.blocks,
+      lines: modeFlown.lines,
+      ring: outline,
+      target: line ?? (point ? [point] : null),
+      baseLayout: modeFlown.layout,
+      bases: baseRows
+        .filter((b) => used.has(b.id))
+        .map(({ point: at, label, color, radiusM }) => ({ point: at, label, color, radiusM })),
+      zones: noFlyZones.length ? { ...zones, zones: noFlyZones } : null,
+      rthInfo: modeFlown.rthInfo,
+      ops: modeFlown.ops,
+      spec: modeFlown.spec,
+    }
+  }, [modeFlown, missionMode, baseRows, zoneRings, zoneNumbers, zonePlaces])
   const { view3d, profileBlocks, view3dColors, photos3d } = routeView
   const { rthInfo } = safetyChecks
-  const { fieldSheets, fieldSheetsDay } = sheets
   const { uncertainty, blur, preflight } = preflightState
   const { projectState } = session
   const t = useT()
@@ -198,7 +236,7 @@ export default function AppOverlays({
         </ErrorBoundary>
       )}
 
-      {showReport && planOk && (
+      {showReport && (isArea ? planOk : modeReport) && (
         <ErrorBoundary onClose={() => setShowReport(false)}>
           <Suspense
             fallback={
@@ -217,37 +255,43 @@ export default function AppOverlays({
               camera={payloadDesc(payload, t)}
               declared={declaredStandIn(aircraft, payload)}
               sensor={sensor}
-              spec={sheets.areaSpec}
-              // com uma grelha importada, as células são as do ficheiro
-              splitText={geom.gridCells ? t('cards.sum.grid') : splitNames(t)[geom.split.mode]}
-              controlLines={
-                Number.isInteger(planOk.tieStartLine)
-                  ? planOk.lines.length - planOk.tieStartLine
-                  : null
-              }
-              zones={reportZonesData}
-              done={missionMode === 'area' && day?.available ? day.done : null}
-              inspectPoints={inspectPoints}
               // a mesma velocidade limitada que entra no plano e no ficheiro
               params={params.speed === speed ? params : { ...params, speed }}
-              spacing={spacing}
-              gsd={gsd}
-              gsdOblique={gsdOblique}
-              footprint={footprint}
-              pointDensity={pointDensity}
-              stats={planOk.stats}
-              blocks={blocks}
-              ring={ring}
-              bases={reportBases}
-              baseLayout={baseLayout}
-              baseSheets={missionMode === 'area' ? fieldSheets : []}
+              {...(isArea
+                ? {
+                    spec: sheets.areaSpec,
+                    // com uma grelha importada, as células são as do ficheiro
+                    splitText: geom.gridCells
+                      ? t('cards.sum.grid')
+                      : splitNames(t)[geom.split.mode],
+                    controlLines: Number.isInteger(planOk.tieStartLine)
+                      ? planOk.lines.length - planOk.tieStartLine
+                      : null,
+                    zones: reportZonesData,
+                    done: day?.available ? day.done : null,
+                    inspectPoints,
+                    spacing,
+                    gsd,
+                    gsdOblique,
+                    footprint,
+                    pointDensity,
+                    stats: planOk.stats,
+                    blocks,
+                    ring,
+                    bases: reportBases,
+                    baseLayout,
+                    rthInfo,
+                    days,
+                    // os totais das métricas (e o voo da área sem divisão nem base, sem ficha)
+                    ops: statsOps,
+                    gcps,
+                    lines: planOk.lines,
+                  }
+                : modeReport)}
+              baseSheets={sheets.paperSheets}
               terrainFollowOn={Boolean(terrainFollow?.enabled)}
-              rthInfo={rthInfo}
-              daySheets={missionMode === 'area' ? fieldSheetsDay : null}
-              days={missionMode === 'area' ? days : null}
+              daySheets={sheets.paperDay}
               usefulS={batteryMin > 0 ? batteryMin * 60 : null}
-              // os totais das métricas (e o voo da área sem divisão nem base, sem ficha)
-              ops={missionMode === 'area' ? statsOps : null}
               // o relevo carregado, como o das bacias de visão (MDT ou MDS, ou o global)
               terrainModel={
                 terrain.status === 'ready'
@@ -257,13 +301,12 @@ export default function AppOverlays({
                   : null
               }
               safety={projectState.safety}
-              gcps={gcps}
-              lines={planOk.lines}
               reproducibility={{
                 version: APP_BUILD,
                 projectJson: projectFileText(projectState, checklist),
-                uncertainty,
-                blur,
+                // as contas do pior caso são as da área; do posicionamento, valem em todos
+                uncertainty: isArea || !uncertainty ? uncertainty : { inputs: uncertainty.inputs },
+                blur: isArea ? blur : null,
                 terrainDatum: terrain.data?.verticalDatum ?? null,
                 preflight,
               }}

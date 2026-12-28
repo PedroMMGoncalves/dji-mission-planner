@@ -1,6 +1,6 @@
 // O que o ficheiro leva, em texto (planSpec): a linha dos parâmetros da ficha de campo,
 // do relatório e da checklist, e cada valor dela.
-import { tCount } from './format.js'
+import { heightRange, tCount } from './format.js'
 
 /** @typedef {(key: string, vars?: Record<string, any>) => string} T */
 
@@ -29,6 +29,25 @@ export const heightSpecText = (t, spec) =>
   spec.followM != null
     ? t('spec.heightFollow', { m: Math.round(spec.altitudeM), tol: spec.followM })
     : t('spec.height', { m: Math.round(spec.altitudeM) })
+
+/**
+ * O que se voa num separador que não é o da Área: passagens, níveis, linhas ou círculos.
+ * @param {T} t
+ */
+export function shapeSpecText(t, shape) {
+  const vars = {
+    n: shape.count,
+    d: Number.isFinite(shape.standoffM) ? trim(shape.standoffM, 1) : DASH,
+    r: Number.isFinite(shape.radiusM) ? trim(shape.radiusM, 1) : DASH,
+    range: Number.isFinite(shape.minM) ? heightRange(t, shape.minM, shape.maxM) : DASH,
+  }
+  return {
+    face: () => tCount(t, 'spec.shape.face', shape.count, vars),
+    orbit: () => tCount(t, 'spec.shape.orbit', shape.count, vars),
+    corridor: () => tCount(t, 'spec.shape.corridor', shape.count, vars),
+    circular: () => tCount(t, 'spec.shape.circular', shape.count, vars),
+  }[shape.mode]()
+}
 
 /** As fotos RGB da L3. @param {T} t */
 export const pcPhotoText = (t, a) =>
@@ -73,14 +92,18 @@ export const overlapSpecText = (t, spec) =>
  */
 export function specLine(t, spec) {
   if (!spec) return ''
+  // na face e na órbita as alturas são as das passagens, contadas do chão do alvo
+  const target = spec.shape && Number.isFinite(spec.shape.minM)
   const parts = [
-    heightSpecText(t, spec),
+    spec.shape ? shapeSpecText(t, spec.shape) : null,
+    target ? null : heightSpecText(t, spec),
     t('spec.speed', { v: trim(spec.speedMS, 1) }),
     spec.spacingM != null ? t('spec.spacing', { m: spec.spacingM.toFixed(1) }) : null,
   ]
   // (o controlo é das linhas da área: um corredor não o tem)
   if (spec.kind === 'lines') {
-    if (spec.spacingM != null) parts.push(t('spec.control', { x: controlSpecText(t, spec) }))
+    if (spec.spacingM != null && !spec.shape)
+      parts.push(t('spec.control', { x: controlSpecText(t, spec) }))
   } else if (spec.kind === 'lidar') {
     parts.push(
       t('spec.side', { p: pct(spec.sidePct) }),
@@ -97,9 +120,14 @@ export function specLine(t, spec) {
       )
   } else
     parts.push(
-      t('spec.overlap', { f: pct(spec.frontPct), s: pct(spec.sidePct) }),
+      spec.shape?.video
+        ? t('spec.shape.video')
+        : spec.sidePct == null && spec.shape
+          ? t('spec.overlapFront', { f: pct(spec.frontPct) })
+          : t('spec.overlap', { f: pct(spec.frontPct), s: pct(spec.sidePct) }),
       spec.gsdCm != null ? t('spec.gsd', { v: spec.gsdCm.toFixed(2) }) : null,
       spec.trigger ? triggerSpecText(t, spec.trigger) : null,
+      spec.shape?.shots > 1 ? t('spec.shots', { n: spec.shape.shots }) : null,
       spec.gimbalDeg != null ? t('spec.gimbal', { d: Math.round(spec.gimbalDeg) }) : null,
       spec.crosshatch ? t(spec.nadirPass ? 'spec.crossNadir' : 'spec.cross') : null,
     )

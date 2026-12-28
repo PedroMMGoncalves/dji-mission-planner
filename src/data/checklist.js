@@ -11,10 +11,12 @@
  */
 import {
   matchFlightLog,
+  planMode,
   rowBlock,
   rowEnd as horaFim,
   rowFilled as escrita,
   rowLabel as rotulo,
+  rowMode,
   staleBlock,
 } from '../mission/flownBlock.js'
 import { flightOwnS } from '../mission/opsSummary.js'
@@ -35,10 +37,11 @@ export function groupApplies(group, sensorType, opts = {}) {
  * (min)». «Duração (min)» é o tempo realmente voado e fica em branco para
  * o piloto: o previsto escrito aí saía no registo como se tivesse sido
  * voado. Só as colunas preenchidas; quem chama junta as restantes.
- * @param {Array<{id?: number, areaHa?: number, timeS?: number}>} blocks
+ * @param {Array<{id?: number, areaHa?: number, timeS?: number, flownMission?: any}>} blocks
  * @param {Record<string, {flight?: number, flightLabel?: string, transitS?: number}>|null} [flightLabels]
  *   voo de cada bloco (layoutBlocks: byBlock)
- * @returns {Array<{n: string, area: string, previsto: string, duracao: string}>}
+ * @returns {Array<{n: string, area: string, previsto: string, duracao: string, modo?: string}>}
+ *   `modo`: fora da Área, o do plano de que a linha é
  */
 export function flightLogRows(blocks, flightLabels = null) {
   if (!Array.isArray(blocks) || blocks.length === 0) return []
@@ -51,6 +54,7 @@ export function flightLogRows(blocks, flightLabels = null) {
       ? String(Math.round((flightOwnS(b) + (voo(b)?.transitS ?? 0)) / 60))
       : '',
     duracao: '',
+    ...(b.flownMission?.modo ? { modo: b.flownMission.modo } : {}),
   }))
 }
 
@@ -76,8 +80,9 @@ export function previousPlanRows(linhas, voos) {
   if (!voos?.length) return new Set()
   const antes = new Set(matchFlightLog(list, voos).unmatched)
   const labels = new Set(voos.map((v) => v.label))
+  const modo = planMode(voos)
   for (const l of list) {
-    if (horaFim(l) || !rotulo(l)) continue
+    if (horaFim(l) || !rotulo(l) || rowMode(l) !== modo) continue
     if (staleBlock(l, voos) || (!labels.has(rotulo(l)) && doPlano(l))) antes.add(l)
   }
   return antes
@@ -90,7 +95,8 @@ export function previousPlanRows(linhas, voos) {
  *    como estão; as que ninguém escreveu saem;
  *  - cada voo do plano tem a sua linha, uma só, pela ordem de voo: a feita, ou
  *    a por fazer com o rótulo dele, com a área e o tempo previsto de agora;
- *  - as linhas escritas à mão sem voo ficam.
+ *  - as linhas escritas à mão sem voo ficam, e as feitas ou escritas de outro modo também,
+ *    à frente; as do plano dele que ninguém escreveu dão o lugar às deste.
  * Os voos sem linha só ganham uma com `add` («Importar blocos do plano») ou
  * quando o plano mudou desde que as outras se importaram: uma linha que o
  * piloto tirou não volta sozinha.
@@ -105,11 +111,17 @@ export function syncFlightLog(linhas, plano, voos = [], { add = false } = {}) {
   if (!Array.isArray(plano) || plano.length === 0) return list
   const { done, flightOf, labelOnly } = matchFlightLog(list, voos)
   const antes = previousPlanRows(list, voos)
+  const modo = voos.length ? planMode(voos) : (plano[0].modo ?? 'area')
   const doVoo = new Map(plano.map((p) => [rotulo(p), { p, rows: [] }]))
   const historico = []
   const outras = []
   let mudou = false
   for (const l of list) {
+    if (escrita(l) && rowMode(l) !== modo) {
+      if (porEscrever(l)) mudou = true
+      else historico.push(l)
+      continue
+    }
     const voo = doVoo.get(flightOf.get(l)?.label ?? rotulo(l))
     if (antes.has(l)) {
       if (porEscrever(l)) mudou = true
@@ -167,7 +179,9 @@ function mesmoBlocoAntigo(l, g) {
  * diferentes (o rótulo repetiu-se: são dois voos).
  */
 function par(linhas, g, feitas, usadas = null) {
-  const livres = (Array.isArray(linhas) ? linhas : []).filter((l) => !usadas?.has(l))
+  const livres = (Array.isArray(linhas) ? linhas : []).filter(
+    (l) => !usadas?.has(l) && (rowMode(l) === rowMode(g) || !(l.modo || l.bloco)),
+  )
   const chave = chaveBloco(g)
   const n = rotulo(g)
   const antiga = (l) => mesmoBlocoAntigo(l, g) && !feitas.has(chaveBloco(l))
@@ -222,7 +236,7 @@ export function mergeFlightLog(local, gravado, base, nova = (l) => ({ ...l })) {
   for (const g of gravado) {
     const n = rotulo(g)
     // a primeira linha de cada voo (as linhas sem rótulo ficam de fora)
-    const id = `${n}|${horaFim(g) ? chaveBloco(g) : ''}`
+    const id = `${rowMode(g)}|${n}|${horaFim(g) ? chaveBloco(g) : ''}`
     if (!n || vistas.has(id)) continue
     vistas.add(id)
     const b = par(base, g, feitas)

@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import DICT, { translate } from '../../src/i18n.jsx'
-import { missionExportLabel, rangeText, tCount } from '../../src/i18n/format.js'
+import { heightRange, missionExportLabel, rangeText, tCount } from '../../src/i18n/format.js'
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))
 function sources(dir = SRC, out = []) {
@@ -45,13 +45,12 @@ describe('intervalos «a–b»', () => {
     expect(rangeText(100.01, 100.04, (v) => v.toFixed(1), ' – ')).toBe('100.0')
   })
 
-  test('as alturas da ficha: um só valor com a do 1.º waypoint igual à máxima', () => {
-    expect(t('bases.sheet.heightsValue', { range: rangeText(150, 150, Math.round) })).toBe(
-      '150 m (rel. à descolagem)',
-    )
-    expect(t('bases.sheet.heightsValue', { range: rangeText(150, 183.6, Math.round) })).toBe(
-      '150–184 m (rel. à descolagem)',
-    )
+  test('as alturas de um voo: um só valor quando iguais, e «a» quando desce abaixo de zero', () => {
+    expect(heightRange(t, 150, 150)).toBe('150')
+    expect(heightRange(t, 150, 183.6)).toBe('150–184')
+    expect(heightRange(t, -5, 109)).toBe('−5 a 109')
+    expect(heightRange(t, -0.3, 109)).toBe('0–109')
+    expect(heightRange(t, -12, -12)).toBe('−12')
   })
 
   test('nenhum texto do dicionário leva um intervalo {a}–{b} fixo', () => {

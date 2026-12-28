@@ -277,6 +277,16 @@ export function useCircularMission({
     () => (circularPlanOk && !tfBlocked ? missionSignature(exportParams(), blocks) : null),
     [circularPlanOk, tfBlocked, exportParams, blocks],
   )
+  // o que o botão principal escreve: os voos que o painel conta, um KMZ cada
+  // num ZIP; com um só voo, o KMZ
+  const circularExportKind = blocks.length > 1 ? 'zip' : 'kmz'
+  const buildExport = useCallback(
+    () =>
+      circularPlanOk && !tfBlocked
+        ? { params: exportParams(), blocks: blocks.length > 1 ? blocks : null }
+        : null,
+    [circularPlanOk, tfBlocked, exportParams, blocks],
+  )
   const { isExported: singleOut, markExported: markSingle } = useExported(singleSignature)
   const { isExported: blocksOut, markExported: markBlocks } = useExported(blocksSignature)
   const isExported = useCallback(() => singleOut() || blocksOut(), [singleOut, blocksOut])
@@ -287,13 +297,11 @@ export function useCircularMission({
   }, [circularPlanOk, tfBlocked, exportParams, runExport, markSingle])
 
   const handleExportCircularBlocks = useCallback(() => {
-    if (!circularPlanOk || tfBlocked || blocks.length < 2) return
-    runExport(() => exportBlocksZip(exportParams(), blocks)).then((ok) => ok && markBlocks())
-  }, [circularPlanOk, tfBlocked, blocks, exportParams, runExport, markBlocks])
+    const out = buildExport()
+    if (!out?.blocks) return
+    runExport(() => exportBlocksZip(out.params, out.blocks)).then((ok) => ok && markBlocks())
+  }, [buildExport, runExport, markBlocks])
 
-  // o que o botão principal escreve: os voos que o painel conta, um KMZ cada
-  // num ZIP; com um só voo, o KMZ
-  const circularExportKind = blocks.length > 1 ? 'zip' : 'kmz'
   const handleExportCircular =
     circularExportKind === 'zip' ? handleExportCircularBlocks : handleExportCircularSingle
 
@@ -328,6 +336,7 @@ export function useCircularMission({
     circularUsableMin: usableMin,
     circularPreview,
     circularMaxCircles: MAX_CIRCLES,
+    buildExport,
     circularExportKind,
     circularZipName: circularPlanOk ? `${exportParams().name}_blocos.zip` : null,
     handleExportCircular,

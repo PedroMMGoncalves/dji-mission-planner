@@ -206,6 +206,8 @@ export function useFaceMission({
     clearFaceBaseline,
     facePlan,
     facePreview,
+    // o que handleExportFace escreve
+    exportParams: faceParams,
     handleExportFace,
     isExported,
   }

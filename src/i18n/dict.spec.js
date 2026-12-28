@@ -11,6 +11,44 @@ export default {
     pt: 'altura {m} m sobre o terreno (±{tol} m)',
     en: 'height {m} m above the ground (±{tol} m)',
   },
+  // um intervalo de alturas que começa abaixo da descolagem
+  'spec.range': { pt: '{a} a {b}', en: '{a} to {b}' },
+  // a forma do que se voa nos separadores que não são o da Área
+  'spec.shape.face': {
+    pt: '{n} passagens a {d} m da face, de {range} m acima do chão dela',
+    en: '{n} passes {d} m from the face, {range} m above its foot',
+  },
+  'spec.shape.faceOne': {
+    pt: '1 passagem a {d} m da face, a {range} m do chão dela',
+    en: '1 pass {d} m from the face, {range} m above its foot',
+  },
+  'spec.shape.orbit': {
+    pt: '{n} níveis a {r} m do alvo, de {range} m acima do chão dele',
+    en: '{n} levels {r} m from the target, {range} m above its ground',
+  },
+  'spec.shape.orbitOne': {
+    pt: '1 nível a {r} m do alvo, a {range} m do chão dele',
+    en: '1 level {r} m from the target, {range} m above its ground',
+  },
+  'spec.shape.corridor': {
+    pt: '{n} linhas ao longo do eixo',
+    en: '{n} lines along the centreline',
+  },
+  'spec.shape.corridorOne': {
+    pt: '1 linha ao longo do eixo',
+    en: '1 line along the centreline',
+  },
+  'spec.shape.circular': {
+    pt: '{n} círculos de {r} m de raio',
+    en: '{n} circles of {r} m radius',
+  },
+  'spec.shape.circularOne': {
+    pt: '1 círculo de {r} m de raio',
+    en: '1 circle of {r} m radius',
+  },
+  'spec.shape.video': { pt: 'vídeo', en: 'video' },
+  'spec.shots': { pt: '{n} fotos por ponto', en: '{n} photos per point' },
+  'spec.overlapFront': { pt: 'sobreposição horizontal {f} %', en: 'horizontal overlap {f} %' },
   'spec.speed': { pt: '{v} m/s', en: '{v} m/s' },
   'spec.spacing': { pt: 'linhas a {m} m', en: 'lines {m} m apart' },
   'spec.overlap': { pt: 'sobreposição {f}/{s} %', en: 'overlap {f}/{s} %' },

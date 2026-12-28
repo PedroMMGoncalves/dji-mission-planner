@@ -495,6 +495,7 @@ export default function AppHeader({
   // a sua dica, a mesma no botão do fim do painel do separador
   modeExportTitle = null,
   modePlanOk,
+  reportOk,
   setShowSettings,
   setShowHelp,
   setLang,
@@ -552,7 +553,7 @@ export default function AppHeader({
       label: t('app.report'),
       icon: IconReport,
       onSelect: () => setShowReport(true),
-      disabled: !planOk,
+      disabled: !reportOk,
       title: t('app.reportTitle'),
     },
     {

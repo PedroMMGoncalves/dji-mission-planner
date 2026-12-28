@@ -6,7 +6,7 @@
  * dúvida; quando os dois dizem coisas diferentes do mesmo voo, do mesmo item ou
  * da mesma nota, `conflict` manda perguntar. Lógica pura.
  */
-import { matchFlightLog, rowBlock, rowEnd, rowFilled, rowLabel } from './flownBlock.js'
+import { matchFlightLog, rowBlock, rowEnd, rowFilled, rowLabel, rowMode } from './flownBlock.js'
 import { textMark } from '../utils/textMark.js'
 import { MAX_LOG_KEYS, MAX_LOG_ROWS, MAX_LOG_TEXT } from './limits/fieldLog.js'
 
@@ -63,7 +63,7 @@ export function fieldLogCounts(log) {
 /** O que a checklist preenche sozinha: não é diferença entre as duas. */
 const AUTOMATIC = new Set(['missao', 'plataforma', 'data'])
 /** As colunas de um voo que vêm do plano. */
-const FROM_PLAN = new Set(['n', 'area', 'previsto', 'bloco'])
+const FROM_PLAN = new Set(['n', 'area', 'previsto', 'bloco', 'modo'])
 const unwritten = (row) =>
   !rowFilled(Object.fromEntries(Object.entries(row ?? {}).filter(([k]) => !FROM_PLAN.has(k))))
 
@@ -146,7 +146,7 @@ function mergeRows(here, file) {
       put(twin, row)
       continue
     }
-    const sameLabel = free.filter((r) => rowLabel(r) === rowLabel(g))
+    const sameLabel = free.filter((r) => rowLabel(r) === rowLabel(g) && rowMode(r) === rowMode(g))
     const both = sameLabel.find((r) => rowEnd(r) && rowEnd(g) && !(rowBlock(r) && rowBlock(g)))
     if (both) {
       // sem o bloco num dos lados só há o rótulo: a mesma hora é o mesmo voo

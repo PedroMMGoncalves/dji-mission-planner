@@ -18,6 +18,7 @@ import {
 import { outsideZonesOf } from '../mission/noFly.js'
 import { openArea } from '../mission/outsideZones.js'
 import { planSpec } from '../mission/planSpec.js'
+import { missionTimeOf } from '../mission/blocks.js'
 import { labelAmong } from '../mission/takeoffBases.js'
 import { midLineCalibrations } from '../mission/pointCloud.js'
 import {
@@ -27,6 +28,20 @@ import {
 } from '../utils/exporters.js'
 import { computeGSD } from '../utils/geo.js'
 import { declaredStandIn } from '../data/drones.js'
+
+/** As zonas a não sobrevoar como as fichas as dizem (SheetZones); null sem nenhuma. */
+const sheetZones = (noFly, zoneNumbers, transits) =>
+  noFly?.indices?.length
+    ? {
+        names: noFly.indices.map((i) => `Z${zoneNumbers?.[i] ?? i + 1}`),
+        rings: noFly.indices
+          .map((i) => noFly.zones?.find((z) => z.index === i)?.ring)
+          .filter(Boolean),
+        marginM: noFly.marginM,
+        of: (id) =>
+          transits?.length === 1 ? transits[0] : (transits?.find((r) => r?.id === id) ?? null),
+      }
+    : null
 
 export function useFieldSheets({
   hw,
@@ -49,6 +64,8 @@ export function useFieldSheets({
   t,
   runExport,
   missionName,
+  // a missão do separador, quando não é o da Área (useModeMission)
+  modeFlown = null,
 }) {
   const {
     drone,
@@ -165,6 +182,14 @@ export function useFieldSheets({
   ])
   // o tempo fixo de descolagem e aterragem (magnetómetro, #144)
   const { overheadS } = useMemo(() => timeModelFor(params, sensor.type), [params, sensor.type])
+  // as zonas a não sobrevoar, e o que o trânsito de cada voo da área faz por elas
+  const { noFly } = geom
+  const { zoneNumbers } = geom.zones
+  const { transits } = area
+  const areaZones = useMemo(
+    () => sheetZones(noFly, zoneNumbers, transits),
+    [noFly, zoneNumbers, transits],
+  )
   // a ficha de uma rota única com a base marcada (área sem blocos, corredor,
   // circular): a mesma forma das fichas por base, com um só voo (M3-U10)
   const singleSheet = useMemo(() => {
@@ -178,6 +203,7 @@ export function useFieldSheets({
             timeS: Number.isFinite(planOk?.stats?.flightTimeS)
               ? planOk.stats.flightTimeS + overheadS
               : null,
+            routeS: missionTimeOf(planOk?.stats),
             file: `${onlyName}.kmz`,
           }
         : missionMode === 'corridor'
@@ -213,12 +239,15 @@ export function useFieldSheets({
       flightLabel: labelAmong(bases, pick.base) ?? '1',
       file: pick.file,
       flightS: pick.timeS,
+      routeS: pick.routeS,
       transitS: pick.ops?.transitS ?? 0,
       vlosM,
       worstVlosM: pick.ops?.vlosWorstM ?? null,
       rthM: rthInfo?.maxM ?? null,
       takeoffM: rthInfo?.takeoffM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
       heights: heightsOfWaypoints(view3d?.waypoints, params.altitude),
+      way: missionMode === 'area' ? { waypoints: view3d?.waypoints, lines: planOk?.lines } : null,
+      zones: missionMode === 'area' ? areaZones : null,
       usefulS: batteryMin > 0 ? batteryMin * 60 : null,
       params: sheetParams,
       equipment,
@@ -252,6 +281,7 @@ export function useFieldSheets({
     sheetParams,
     drone.aircraftId,
     missionBatteryType.id,
+    areaZones,
     t,
   ])
   // ficha de campo por base (checklist, relatório e KML «Bases e blocos»):
@@ -279,6 +309,12 @@ export function useFieldSheets({
               const src = tfOk && terrainResult.blocks3 ? terrainResult.blocks3 : blocks
               return heightsOfWaypoints(src?.find((b) => b.id === id)?.waypoints, params.altitude)
             },
+            wayOf: (id) => {
+              const src = (!terrainResult?.error && terrainResult?.blocks3) || blocks
+              const lines = blocks?.find((b) => b.id === id)?.lines
+              return { waypoints: src?.find((b) => b.id === id)?.waypoints ?? [], lines }
+            },
+            zones: areaZones,
             usefulS: batteryMin > 0 ? batteryMin * 60 : null,
             params: sheetParams,
           })
@@ -304,17 +340,48 @@ export function useFieldSheets({
       batteryMin,
       sheetParams,
       singleSheet,
+      areaZones,
     ],
   )
-  // a linha do dia por cima das fichas: todos os voos contra os conjuntos da equipa
-  const fieldSheetsDay = useMemo(
+  // as fichas de papel da missão do separador aberto: na Área as de cima, nos outros as dos
+  // voos que ele exporta (os KML das bases são só da Área)
+  const modeSheets = useMemo(
     () =>
-      daySummary(fieldSheets, {
+      modeFlown
+        ? baseFieldSheets({
+            rows: modeFlown.rows,
+            layout: modeFlown.layout,
+            blocks: modeFlown.blocks,
+            files: modeFlown.files,
+            vlosM,
+            equipment,
+            aircraftId: drone.aircraftId,
+            batteryId: missionBatteryType.id,
+            baseWord: t('bases.label', { label: '' }).trim(),
+            rthByFlight: modeFlown.rthInfo.byFlight,
+            takeoffM: modeFlown.rthInfo.takeoffM,
+            heightsOf: (id) => modeFlown.blocks.find((b) => b.id === id)?.facts ?? null,
+            wayOf: (id) => {
+              const b = modeFlown.blocks.find((x) => x.id === id)
+              return b ? { waypoints: b.waypoints, lines: b.passes } : null
+            },
+            zones: sheetZones(modeFlown.noFly, modeFlown.zoneNumbers, modeFlown.transits),
+            usefulS: batteryMin > 0 ? batteryMin * 60 : null,
+            params: modeFlown.spec,
+          })
+        : [],
+    [modeFlown, vlosM, equipment, drone.aircraftId, missionBatteryType.id, batteryMin, t],
+  )
+  const paperSheets = missionMode === 'area' ? fieldSheets : modeSheets
+  // a linha do dia por cima das fichas: todos os voos contra os conjuntos da equipa
+  const paperDay = useMemo(
+    () =>
+      daySummary(paperSheets, {
         equipment,
         aircraftId: drone.aircraftId,
         batteryId: missionBatteryType.id,
       }),
-    [fieldSheets, equipment, drone.aircraftId, missionBatteryType.id],
+    [paperSheets, equipment, drone.aircraftId, missionBatteryType.id],
   )
   // avisos do KML da área (K-B1, K-E1 e K-M8 da revisão da exportação): o
   // ficheiro para o Pilot 2 leva só o anel exterior da maior parte, com as
@@ -469,9 +536,10 @@ export function useFieldSheets({
     // o que o ficheiro da área leva, para o relatório e a checklist (planSpec)
     areaSpec,
     // e o da missão do separador aberto, o das fichas
-    missionSpec: sheetParams,
+    missionSpec: modeFlown?.spec ?? sheetParams,
     fieldSheets,
-    fieldSheetsDay,
+    paperSheets,
+    paperDay,
     areaKmlNotes,
     exportKmlTitle,
     kmlExport,

@@ -9,9 +9,10 @@ import { UI } from './texts.js'
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   data: NonNullable<ReturnType<typeof import('../../mission/reportZones.js').reportZones>>,
  *   nFlights: number,
+ *   mode?: string,
  * }} props
  */
-export default function ZonesCard({ L, t, data, nFlights }) {
+export default function ZonesCard({ L, t, data, nFlights, mode = 'area' }) {
   const { zones, marginM, lostHa, detours, problems, noBase } = data
   const noFly = zones.some((z) => z.noFly)
   const survey = zones.some((z) => !z.noFly)
@@ -22,7 +23,15 @@ export default function ZonesCard({ L, t, data, nFlights }) {
       across: L(UI.zAcross),
       outside: L(UI.zOutside, { m: Math.round(z.awayM) }),
     })[z.place]
-  const notes = [
+  const isArea = mode === 'area'
+  const modeNotes = [
+    L(UI.zNoFlyMode),
+    noBase && L(UI.zTransitNoBase),
+    problems.length > 0
+      ? L(UI.zModeProblem, { flights: named(problems) })
+      : !noBase && L(UI.zModeClear),
+  ]
+  const areaNotes = [
     noFly && L(UI.zNoFlyWhat),
     survey && L(UI.zSurveyWhat),
     lostHa >= 0.01 && L(UI.zLost, { ha: fmt(lostHa, 2) }),
@@ -37,7 +46,10 @@ export default function ZonesCard({ L, t, data, nFlights }) {
             : !noBase && problems.length === 0 && L(UI.zTransitStraight),
         ]
       : []),
-  ].filter(Boolean)
+  ]
+  const notes = (isArea ? areaNotes : modeNotes).filter(Boolean)
+  // «dentro da área» só diz alguma coisa quando a área é a da missão
+  const withPlace = isArea || mode === 'circular'
   const cell = 'px-2.5 py-1.5 align-middle'
   return (
     <Card
@@ -50,11 +62,13 @@ export default function ZonesCard({ L, t, data, nFlights }) {
         <table className="rep-table w-full border-collapse text-left text-[13px] tabular-nums">
           <thead className="bg-sunken text-xs text-slate-300">
             <tr>
-              {[L(UI.zNumber), L(UI.zKind), L(UI.zWhere), L(UI.cArea)].map((h) => (
-                <th key={h} scope="col" className="px-2.5 py-1.5 font-semibold">
-                  {h}
-                </th>
-              ))}
+              {[L(UI.zNumber), L(UI.zKind), withPlace && L(UI.zWhere), L(UI.cArea)]
+                .filter(Boolean)
+                .map((h) => (
+                  <th key={h} scope="col" className="px-2.5 py-1.5 font-semibold">
+                    {h}
+                  </th>
+                ))}
             </tr>
           </thead>
           <tbody>
@@ -66,7 +80,7 @@ export default function ZonesCard({ L, t, data, nFlights }) {
               >
                 <th scope="row" className={`${cell} font-semibold`}>{`Z${z.n}`}</th>
                 <td className={cell}>{t(z.noFly ? 'cp.zones.nofly' : 'cp.zones.survey')}</td>
-                <td className={cell}>{where(z)}</td>
+                {withPlace && <td className={cell}>{where(z)}</td>}
                 <td className={cell}>{fmt(z.ha, 2, 'ha')}</td>
               </tr>
             ))}

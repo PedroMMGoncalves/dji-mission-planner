@@ -1,6 +1,7 @@
 import { useFieldSheets } from '../hooks/useFieldSheets.js'
 import { useRouteChecks } from '../hooks/useRouteChecks.js'
 import { useActiveRoute } from '../hooks/useActiveRoute.js'
+import { useModeMission } from '../hooks/useModeMission.js'
 
 /**
  * O que sai da rota do separador aberto: a rota do KMZ e a vista 3D, as
@@ -62,6 +63,25 @@ export function useRouteOutputs({
     safety,
   })
 
+  // a missão que o separador exporta, quando não é o da Área (src/hooks/useModeMission.js)
+  const modeFlown = useModeMission({
+    hw,
+    basesState,
+    areaParams,
+    corridor,
+    orbit,
+    face,
+    geom,
+    terrainState,
+    corridorBase,
+    circularBase,
+    corridorOnTerrain,
+    circular,
+    baseActions,
+    routeView,
+    missionMode,
+  })
+
   // fichas de campo, linha do dia e KML das bases (src/hooks/useFieldSheets.js)
   const sheets = useFieldSheets({
     hw,
@@ -84,7 +104,8 @@ export function useRouteOutputs({
     t,
     runExport,
     missionName,
+    modeFlown,
   })
 
-  return { routeView, safetyChecks, sheets }
+  return { routeView, safetyChecks, sheets, modeFlown }
 }

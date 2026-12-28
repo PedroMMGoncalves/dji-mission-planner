@@ -17,7 +17,7 @@ export default function DayPane({
   const { vlosM, missionBatteryType, batteryMin } = hw
   const { planOk } = area
   const { statsOps } = ops
-  const { fieldSheetsDay } = sheets
+  const { paperDay } = sheets
 
   return (
     <DayPanel
@@ -30,7 +30,7 @@ export default function DayPane({
       next={day.next}
       focusId={day.focusId}
       ops={statsOps}
-      daySheets={fieldSheetsDay}
+      daySheets={paperDay}
       days={ops.days}
       missionTimeS={missionTimeOf(planOk?.stats)}
       battery={batteryLabel(missionBatteryType, t)}

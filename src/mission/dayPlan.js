@@ -13,9 +13,11 @@ import { syncFlightLog } from '../data/checklist.js'
 import {
   clearedRow,
   matchFlightLog,
+  planMode,
   rowEnd,
   rowFilled,
   rowLabel,
+  rowMode,
   staleBlock,
   stampRow,
 } from './flownBlock.js'
@@ -105,7 +107,11 @@ export function doneLabels(rows, flights) {
 export function markFlightDone(rows, label, time, planRows = [], flights = []) {
   const list = Array.isArray(rows) ? rows : []
   if (doneLabels(list, flights).has(label)) return list
-  const open = (r) => rowLabel(r) === label && !rowEnd(r) && !staleBlock(r, flights)
+  const open = (r) =>
+    rowLabel(r) === label &&
+    !rowEnd(r) &&
+    rowMode(r) === planMode(flights) &&
+    !staleBlock(r, flights)
   let next = syncFlightLog(list, planRows, flights)
   if (!next.some(open)) {
     next = syncFlightLog(next, planRows, flights, { add: true }).filter(rowFilled)

@@ -1,5 +1,5 @@
 // Relatório da missão: os voos, por base quando as há, e as fichas das bases.
-import { rangeText } from '../../i18n/format.js'
+import { heightRange, rangeText } from '../../i18n/format.js'
 import { placeBadge, placeName } from '../../i18n/places.js'
 import { dayFlightsText, totalTimeNote } from '../../i18n/sets.js'
 import { specLine } from '../../i18n/spec.js'
@@ -75,6 +75,8 @@ export default function FlightsCard({
   lineSurvey,
   areaHa,
 }) {
+  // só a missão de Área tem uma área por voo
+  const hasArea = rows.some((r) => fin(r.areaHa))
   // os feitos no registo de voos; sem nenhum, só a contagem
   const nDone = rows.filter((r) => done?.has(r.label)).length
   const flownText = done && L(UI.flownOf, { done: nDone, n: rows.length })
@@ -172,8 +174,8 @@ export default function FlightsCard({
   const baseCells = (sh, span) => {
     const zone = sh.noTerrain ? (
       <span className="block text-amber-300">{t('bases.zoneNoTerrain')}</span>
-    ) : sh.calibration ? (
-      <span className="block">{t('bases.calZone')}</span>
+    ) : sh.calibration || sh.target ? (
+      <span className="block">{t(sh.target ? 'bases.targetZone' : 'bases.calZone')}</span>
     ) : sh.reduced ? (
       <>
         {/* «40 m, reduzida» numa linha (no papel parte, se faltar largura) */}
@@ -232,7 +234,9 @@ export default function FlightsCard({
           {sh.refElev != null ? (
             <>
               <span className="block">{`${Math.round(sh.refElev)} m`}</span>
-              <span className={sub}>{L(UI.gainUpTo, { gain: Math.round(sh.gainM ?? 0) })}</span>
+              {!sh.target && (
+                <span className={sub}>{L(UI.gainUpTo, { gain: Math.round(sh.gainM ?? 0) })}</span>
+              )}
             </>
           ) : (
             DASH
@@ -287,7 +291,8 @@ export default function FlightsCard({
                   </span>
                 )}
                 <span className={`rep-wrap xl:whitespace-nowrap ${sub}`}>
-                  {fmt(r.areaHa, 2, 'ha')} · {fmtKm(r.routeM)} km
+                  {hasArea && `${fmt(r.areaHa, 2, 'ha')} · `}
+                  {fmtKm(r.routeM)} km
                 </span>
                 {lineSurvey && (
                   <span className={`rep-wrap xl:whitespace-nowrap ${sub}`}>
@@ -298,7 +303,7 @@ export default function FlightsCard({
               <td className={`${cell} ${line}`}>{timeCell(r)}</td>
               <td className={`${cell} whitespace-nowrap ${line}`}>
                 {r.f?.h1M != null
-                  ? `${rangeText(r.f.h1M, r.f.hmaxM ?? r.f.h1M, Math.round)} m`
+                  ? `${heightRange(t, r.f.hminM ?? r.f.h1M, r.f.hmaxM ?? r.f.h1M)} m`
                   : DASH}
               </td>
               <td
@@ -333,7 +338,7 @@ export default function FlightsCard({
 
   const refs = sheets.map((x) => x.refElev).filter(fin)
   const rths = sheetRows.map((r) => r.f.rthM).filter(fin)
-  const h1s = sheetRows.map((r) => r.f.h1M).filter(fin)
+  const hmins = sheetRows.map((r) => r.f.hminM ?? r.f.h1M).filter(fin)
   const hmaxs = sheetRows.map((r) => r.f.hmaxM ?? r.f.h1M).filter(fin)
   const nReduced = sheets.filter((x) => x.reduced).length
   const range = (list, unit = ' m') =>
@@ -359,7 +364,7 @@ export default function FlightsCard({
         <td className={`${cell} whitespace-nowrap`}>{range(refs)}</td>
         <td className={`${cell} whitespace-nowrap`}>{range(rths)}</td>
         <td className={cell}>
-          <span className="block whitespace-nowrap">{areaSum}</span>
+          {hasArea && <span className="block whitespace-nowrap">{areaSum}</span>}
           <span className={`whitespace-nowrap ${sub}`}>{kmSum}</span>
           {linesSum && <span className={`whitespace-nowrap ${sub}`}>{linesSum}</span>}
         </td>
@@ -375,7 +380,7 @@ export default function FlightsCard({
           )}
         </td>
         <td className={`${cell} whitespace-nowrap text-slate-400`}>
-          {h1s.length ? `${rangeText(Math.min(...h1s), Math.max(...hmaxs), Math.round)} m` : DASH}
+          {hmins.length ? `${heightRange(t, Math.min(...hmins), Math.max(...hmaxs))} m` : DASH}
         </td>
         <td className={`${cell} whitespace-nowrap text-right`}>
           {worst ? L(UI.maxVlos, { m: Math.round(worst.f.worstVlosM) }) : DASH}
@@ -400,14 +405,20 @@ export default function FlightsCard({
             : L(UI.flights)}
         </caption>
         <colgroup>
-          {['flight', 'area', 'dist', ...(lineSurvey ? ['dist'] : []), 'time'].map((c, i) => (
+          {[
+            'flight',
+            ...(hasArea ? ['area'] : []),
+            'dist',
+            ...(lineSurvey ? ['dist'] : []),
+            'time',
+          ].map((c, i) => (
             <col key={i} className={`rep-c-${c}`} />
           ))}
         </colgroup>
         <thead className="bg-sunken">
           <tr>
             {colHead(t('bases.sheet.flight'))}
-            {colHead(L(UI.cArea))}
+            {hasArea && colHead(L(UI.cArea))}
             {colHead(L(UI.cDistance), L(UI.cDistanceSub))}
             {lineSurvey && colHead(L(UI.cLines), L(UI.cLinesSub))}
             {colHead(timeHead, useful ? L(UI.cTimeSubPct) : null)}
@@ -436,7 +447,9 @@ export default function FlightsCard({
                   )}
                 </span>
               </th>
-              <td className={`${nbCell} whitespace-nowrap`}>{fmt(r.areaHa, 2, 'ha')}</td>
+              {hasArea && (
+                <td className={`${nbCell} whitespace-nowrap`}>{fmt(r.areaHa, 2, 'ha')}</td>
+              )}
               <td className={`${nbCell} whitespace-nowrap`}>{fmtKm(r.routeM)} km</td>
               {lineSurvey && (
                 <td className={`${nbCell} whitespace-nowrap`}>{fmtKm(r.linesM)} km</td>
@@ -449,7 +462,7 @@ export default function FlightsCard({
     </div>
   )
   // a área de cada voo é a das suas linhas, e a soma não é a do contorno
-  const areaNote = fin(areaHa) && Math.abs(areaSumHa - areaHa) >= 0.05 && (
+  const areaNote = hasArea && fin(areaHa) && Math.abs(areaSumHa - areaHa) >= 0.05 && (
     <p data-testid="report-area-note" className="rep-muted m-0 mt-2 text-xs text-slate-400">
       {L(UI.areaNote, { sum: fmt(areaSumHa, 2), area: fmt(areaHa, 2) })}
     </p>
@@ -458,7 +471,7 @@ export default function FlightsCard({
     <p className="rep-total rep-box m-0 mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-[9px] border border-slate-700 bg-sunken px-3 py-2 text-[13px] tabular-nums">
       <span className="font-semibold">{L(UI.total)}</span>
       <span>{flightsText}</span>
-      <span>{areaSum}</span>
+      {hasArea && <span>{areaSum}</span>}
       <span>{kmSum}</span>
       {linesSum && <span>{linesSum}</span>}
       {ops && (
@@ -558,7 +571,7 @@ export default function FlightsCard({
                 {colHead(L(UI.cZone), L(UI.cZoneSub))}
                 {colHead(t('bases.sheet.ref'), L(UI.cRefSub))}
                 {colHead(L(UI.cRth), L(UI.cRthSub))}
-                {colHead(t('bases.sheet.flight'), L(UI.cFlightSub))}
+                {colHead(t('bases.sheet.flight'), L(hasArea ? UI.cFlightSub : UI.cFlightSubRoute))}
                 {colHead(
                   timeHead,
                   useful
@@ -604,9 +617,11 @@ export default function FlightsCard({
                 ? L(
                     sheetsOpen
                       ? UI.sheetsHideOne
-                      : sheets[0].calibration
-                        ? UI.sheetsShowCal
-                        : UI.sheetsShowOne,
+                      : sheets[0].target
+                        ? UI.sheetsShowTarget
+                        : sheets[0].calibration
+                          ? UI.sheetsShowCal
+                          : UI.sheetsShowOne,
                     { label: sheets[0].label },
                   )
                 : L(

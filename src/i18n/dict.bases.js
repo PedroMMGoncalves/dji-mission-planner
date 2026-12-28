@@ -139,6 +139,9 @@ export default {
   'bases.label': { pt: 'Base {label}', en: 'Base {label}' },
   // de onde descola o voo só com a figura de calibração, que não é de nenhuma base
   'bases.calPoint': { pt: 'Ponto de calibração', en: 'Calibration point' },
+  // a face e a órbita sem base escolhida: as alturas contam do chão do alvo
+  'bases.noBase': { pt: 'Sem base marcada', en: 'No base set' },
+  'bases.targetZone': { pt: 'à cota do alvo', en: 'level with the target' },
   'bases.calZone': { pt: 'no ponto', en: 'at the point' },
   'bases.noFlights': { pt: 'sem voos', en: 'no flights' },
   'bases.gather': { pt: 'Atribuir blocos a esta base', en: 'Assign blocks to this base' },
@@ -271,10 +274,6 @@ export default {
   },
   'bases.sheet.rth': { pt: 'Regresso (RTH)', en: 'Return (RTH)' },
   'bases.sheet.heights': { pt: 'Altura no comando', en: 'Height on the controller' },
-  'bases.sheet.heightsValue': {
-    pt: '{range} m (rel. à descolagem)',
-    en: '{range} m (rel. to take-off)',
-  },
   'bases.sheet.pctUseful': { pt: '% do tempo útil', en: '% of usable time' },
   'bases.sheet.params': { pt: 'Parâmetros', en: 'Parameters' },
   'bases.sheet.day': {
@@ -298,9 +297,24 @@ export default {
     en: 'Day: 1 flight · battery sets: 1 needed (team’s sets not set in Settings)',
   },
   'bases.sheet.rthValue': {
-    pt: '{rth} m acima da descolagem (a maior entre os voos desta base) · altura de segurança na descolagem: {takeoff} m',
-    en: '{rth} m above take-off (the highest among this base’s flights) · take-off safety height: {takeoff} m',
+    pt: '{rth} m acima da descolagem · altura de segurança na descolagem: {takeoff} m',
+    en: '{rth} m above take-off · take-off safety height: {takeoff} m',
   },
+  'bases.sheet.rthValueMany': {
+    pt: '{rth} m acima da descolagem, a de cada voo na tabela · altura de segurança na descolagem: {takeoff} m',
+    en: '{rth} m above take-off, each flight’s in the table · take-off safety height: {takeoff} m',
+  },
+  'bases.sheet.zones': { pt: 'Zonas a não sobrevoar', en: 'No-overflight zones' },
+  // onde começa o voo e para que lado vão as linhas
+  'bases.sheet.first': {
+    pt: '1.º waypoint a {m} m da base, para {dir} ({deg}°), a {h} m de altura',
+    en: '1st waypoint {m} m from the base, to the {dir} ({deg}°), {h} m high',
+  },
+  'bases.sheet.firstAt': {
+    pt: '1.º waypoint a {h} m de altura',
+    en: '1st waypoint {h} m high',
+  },
+  'bases.sheet.lines': { pt: 'linhas a {a}°/{b}°', en: 'lines at {a}°/{b}°' },
   'bases.sheet.batteries': { pt: 'Conjuntos de baterias', en: 'Battery sets' },
   'bases.sheet.setsKnown': {
     pt: '{flights} necessários · {sets} na equipa',
@@ -389,7 +403,61 @@ export default {
     pt: 'raio pedido, por medir',
     en: 'requested radius, not measured',
   },
-  'bases.a4.relTakeoff': { pt: 'rel. à descolagem', en: 'rel. to take-off' },
+  'bases.a4.warnTargetTitle': { pt: 'Sem base marcada.', en: 'No base set.' },
+  'bases.a4.warnTarget': {
+    pt: 'As alturas do ficheiro contam do chão do alvo ({ref} m): descole a essa cota. De outra cota, marque a base e exporte de novo.',
+    en: 'The heights in the file count from the target’s ground ({ref} m): take off at that elevation. From another one, set the base and export again.',
+  },
+  'bases.a4.targetPoint': { pt: 'Ponto do alvo (WGS84)', en: 'Target point (WGS84)' },
+  'bases.a4.targetQrLabel': {
+    pt: 'Código QR com a ligação do Google Maps para o alvo, {coords}',
+    en: 'QR code with the Google Maps link to the target, {coords}',
+  },
+  'bases.a4.targetFooter': {
+    pt: 'ficha do voo sem base marcada ({n} de {total})',
+    en: 'sheet of the flight with no base set ({n} of {total})',
+  },
+  'bases.a4.targetTitle': {
+    pt: 'Ficha de campo do voo sem base marcada',
+    en: 'Field sheet of the flight with no base set',
+  },
+  'bases.a4.rthEach': { pt: 'a de cada voo na tabela', en: 'each flight’s in the table' },
+  'bases.a4.heightsSub': { pt: 'mín.–máx., da descolagem', en: 'min–max, from take-off' },
+  'bases.a4.rthCol': { pt: 'RTH', en: 'RTH' },
+  'bases.a4.pctCol': { pt: '% útil', en: '% usable' },
+  'bases.a4.routeOnly': {
+    pt: 'O comando mostra só o tempo da rota ({min} min): aqui juntam-se a descolagem, a aterragem e a deslocação.',
+    en: 'The controller shows only the route time ({min} min): here take-off, landing and transit are added.',
+  },
+  'bases.a4.zonesNames': {
+    pt: '{names}, com {m} m de distância pedida.',
+    en: '{names}, with {m} m of requested distance.',
+  },
+  'bases.a4.zonesDetour': {
+    pt: 'O trânsito da base contorna-as nos voos: {flights}.',
+    en: 'The transit from the base goes around them on flights: {flights}.',
+  },
+  'bases.a4.zonesProblem': {
+    pt: 'Passam por uma zona, ou perto de mais, os voos: {flights}.',
+    en: 'These flights go over a zone, or too close to one: {flights}.',
+  },
+  'bases.a4.zonesCrossed': {
+    pt: 'Um regresso a meio do voo (RTH, sinal perdido, bateria) vai a direito e pode passar por cima de uma zona nos voos: {flights}.',
+    en: 'A return in mid-flight (RTH, signal lost, battery) is straight and may pass over a zone on flights: {flights}.',
+  },
+  'bases.a4.zonesNoBase': {
+    pt: 'Sem base marcada não se sabe por onde vão a ida e o regresso: podem atravessar uma zona.',
+    en: 'With no base set the way out and the return are not known: they may cross a zone.',
+  },
+  'bases.a4.map': { pt: 'Mapa', en: 'Map' },
+  'bases.a4.mapKey': {
+    pt: '● 1.º waypoint · às riscas: zona a não sobrevoar',
+    en: '● 1st waypoint · hatched: no-overflight zone',
+  },
+  'bases.a4.checkCal': {
+    pt: '{flight}, só a calibração: {x}.',
+    en: '{flight}, calibration only: {x}.',
+  },
   'bases.a4.aboveTakeoff': { pt: 'acima da descolagem', en: 'above take-off' },
   'bases.a4.time': { pt: 'Tempo do voo', en: 'Flight time' },
   'bases.a4.timeMany': { pt: 'Tempo dos voos', en: 'Time of the flights' },
@@ -467,6 +535,10 @@ export default {
   'bases.a4.beforeZone': {
     pt: 'Descolar a menos de {r} m do ponto',
     en: 'Take off within {r} m of the point',
+  },
+  'bases.a4.beforeTarget': {
+    pt: 'Descolar à cota do alvo ({ref} m)',
+    en: 'Take off level with the target ({ref} m)',
   },
   'bases.a4.beforeZero': { pt: 'Descolar no ponto marcado', en: 'Take off at the marked point' },
   'bases.a4.log': { pt: 'Registo do voo {flight}', en: 'Log of flight {flight}' },
