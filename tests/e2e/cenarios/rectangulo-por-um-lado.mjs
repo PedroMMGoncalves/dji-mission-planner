@@ -214,13 +214,9 @@ scenario('rectangulo-por-um-lado-teclas', async () => {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(150)
   check(
-    'Esc: cancela o rectângulo',
-    (await vertices(page)) === 0 && (await page.locator('path.area-ring').count()) === 0,
+    'Esc: cancela o rectângulo, e a área de antes volta',
+    (await vertices(page)) === 0 && (await page.locator('path.area-ring').count()) >= 1,
   )
-  await page.evaluate(() => /** @type {any} */ (document.activeElement)?.blur())
-  await page.keyboard.press('Control+z')
-  await page.waitForTimeout(400)
-  check('Esc: o Ctrl+Z traz a área de antes', (await page.locator('path.area-ring').count()) >= 1)
   check('teclas: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
 })
