@@ -3,6 +3,7 @@ import { tCount } from '../i18n/format.js'
 import { pitchFieldRange } from '../mission/gimbal.js'
 import { faceExportName } from '../mission/exportParams.js'
 import { planErrorText } from '../mission/planError.js'
+import { FACE_UNSEEN_WARN_M } from '../mission/limits/modes.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
 import ShotPitches from './ShotPitches.jsx'
 import { ImportButton, LineImportFeedback } from './GeometryImport.jsx'
@@ -159,6 +160,8 @@ export default function FacePanel({
   // tem os mesmos): o pé por cobrir, a folga por verificar ou curta
   const warnings = []
   if (stats && stats.uncoveredBottomM > 0.5) warnings.push(['warn', 'bottom'])
+  const unseenM = stats?.uncoveredCornerM ?? 0
+  if (unseenM >= FACE_UNSEEN_WARN_M) warnings.push(['warn', 'corner'])
   if (stats && !dsmLoaded) warnings.push(['warn', 'unverified'])
   if (stats && dsmLoaded && faceClearance && !faceClearance.ok)
     warnings.push(['block', 'clearance'])
@@ -399,6 +402,9 @@ export default function FacePanel({
               img: stats.imageHeightM.toFixed(1),
             })}
           </Note>
+        )}
+        {unseenM >= FACE_UNSEEN_WARN_M && (
+          <Note tone="warn">{t('preflight.face-uncovered', { m: Math.ceil(unseenM) })}</Note>
         )}
         {stats && !dsmLoaded && (
           <Note tone="warn" lead={t('fp.warn.unverifiedLead')}>

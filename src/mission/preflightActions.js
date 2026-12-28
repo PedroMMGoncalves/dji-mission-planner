@@ -195,6 +195,7 @@ export const PREFLIGHT_ACTIONS = {
   'p1-focus-unset': why(FIELD),
   'face-unverified': open('areaCard'),
   'face-clearance': open('flight'),
+  'face-uncovered': open('flight'),
   'corridor-uncovered': open('draw'),
 
   /* ---- baterias, bases e regresso ---- */

@@ -157,6 +157,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   «—». «Sem trocas de bateria…» passa a «O tempo não conta as trocas de bateria…».
 - **O relatório e a ficha de campo dizem que câmara o KMZ declara no lugar do magnetómetro**: no M400, a H30
   (82/0), que está por verificar no Pilot 2 sem ela montada. O ficheiro não muda.
+- **Face: um canto para dentro fica fotografado com qualquer lente e sobreposição.** Com 50 mm a 25 m
+  ficavam 6 m de parede sem nenhuma fotografia a 70 %, e 14 m a 80 %, sem aviso. A câmara roda agora
+  por passos à volta do canto, com mais umas fotografias por passagem. Se não houver espaço para
+  rodar, o painel e o preflight dizem quantos metros de parede faltam.
 ### Corrigido (desenhar e editar no mapa, abrir projectos)
 
 - **Com várias bases e uma rota só, a aplicação diz de qual se descola.** O ficheiro só vale da base

@@ -257,6 +257,7 @@ export function preflightFor(missionMode, s) {
       mode: missionMode,
       plan: facePlan,
       faceClearance: facePlan && !facePlan.error && dsmLoaded ? faceClearance : null,
+      faceUnseenM: facePlan?.stats?.uncoveredCornerM ?? 0,
       faceDsmLoaded: facePlan && !facePlan.error ? dsmLoaded : null,
       takeoffRef: faceTakeoff,
     })

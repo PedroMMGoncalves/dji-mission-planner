@@ -1,5 +1,6 @@
 import * as turf from '@turf/turf'
 import { offsetPolylineMiter, pointPolylineDistance, resamplePolyline } from './corridor.js'
+import { innerCornerTurns, unseenFaceM } from './faceCorners.js'
 import { computeFootprint, computeGSD } from './geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import { SHOT_TIME_S } from '../mission/gimbal.js'
@@ -121,6 +122,14 @@ function extendPolylineEnds(pts, d) {
   }).geometry.coordinates
   return out
 }
+
+/** Num canto para dentro, o rumo salta mais de `maxStepDeg` entre duas fotografias. */
+const turnsTooFar = (headings, maxStepDeg, left) =>
+  headings.some((h, i) => {
+    const d = i > 0 ? ((h - headings[i - 1] + 540) % 360) - 180 : 0
+    // (o rumo escreve-se ao grau)
+    return (left ? -d : d) > maxStepDeg + 1
+  })
 
 /** Valores iniciais da configuração de fachada (E1.1). */
 export const DEFAULT_FACE_CONFIG = {
@@ -339,59 +348,62 @@ export function generateFacePlan(baseline, options) {
   // fica como está, e o preflight diz o que mudar
   const legalH = hStep >= MIN_WAYPOINT_DIST_M
   const minHStep = legalH ? CORNER_MIN_SPACING_M : MIN_SAMPLE_STEP_M
-  const nPts = Math.max(
-    2,
-    Math.min(Math.ceil(offLenM / hStep) + 1, Math.floor(offLenM / minHStep) + 1),
-  )
-  const stepM = offLenM / (nPts - 1)
-  const pts = Array.from(
-    { length: nPts },
-    (_, i) => turf.along(offset, i * stepM, { units: 'meters' }).geometry.coordinates,
-  )
-
-  // rumo por amostra: perpendicular à tangente local, a apontar à face
-  // (lado oposto ao do afastamento)
-  const headings = pts.map((p, i) => {
-    const a = pts[Math.max(0, i - 1)]
-    const b = pts[Math.min(nPts - 1, i + 1)]
-    const tangent = turf.bearing(a, b)
-    const toFace = side === 'left' ? tangent + 90 : tangent - 90
-    return ((Math.round(toFace) % 360) + 360) % 360
-  })
-
-  // Cantos (M2-E11): entre duas amostras cujo rumo salta mais do que a
-  // abertura horizontal útil, HFOV · (1 − sobreposição) — um canto da face,
-  // ou um arco apertado —, inserem-se fotografias ENTRE as duas amostras, ao
-  // longo da linha afastada, com o rumo a rodar em passos até esse limite,
-  // para a face junto ao vértice não ficar vista só de esguelha. Do lado de
-  // fora de um canto a linha afastada já é um arco à volta da aresta, ao
-  // afastamento exacto (offsetPolylineMiter), e as fotografias ficam nesse
-  // arco; do lado de dentro a rotação reparte-se pelo troço antes e depois
-  // do vértice da esquadria, que corta o canto a afastar-se das duas faces.
-  // Nunca no mesmo ponto: iam todas para o ponto da amostra seguinte, e
-  // waypoints seguidos a menos do mínimo da DJI faziam o preflight
-  // bloquear a exportação de qualquer face com cantos. Quando o troço entre
-  // as duas amostras não deixa CORNER_MIN_SPACING_M entre fotografias, faz-se
-  // o número de passos que cabe (cada passo roda um pouco mais).
   const hfovDeg = (2 * Math.atan(sensor.sensorWidth / (2 * sensor.focalLength)) * 180) / Math.PI
   const maxStepDeg = Math.max(FACE_MIN_TURN_DEG, hfovDeg * (1 - horizontalOverlapPct / 100))
-  const maxStepsBySpacing = Math.max(1, Math.floor(stepM / CORNER_MIN_SPACING_M))
-  const samplePts = []
-  const sampleHeadings = []
-  for (let i = 0; i < nPts; i++) {
-    samplePts.push(pts[i])
-    sampleHeadings.push(headings[i])
-    if (i + 1 >= nPts) break
-    let delta = headings[i + 1] - headings[i]
-    while (delta > 180) delta -= 360
-    while (delta < -180) delta += 360
-    const steps = Math.min(Math.ceil(Math.abs(delta) / maxStepDeg), maxStepsBySpacing)
-    for (let k = 1; k < steps; k++) {
-      const s = (i + k / steps) * stepM
-      samplePts.push(turf.along(offset, s, { units: 'meters' }).geometry.coordinates)
-      sampleHeadings.push(((Math.round(headings[i] + (delta * k) / steps) % 360) + 360) % 360)
+  /** As fotografias ao longo de um pedaço da linha afastada, com o rumo de cada uma. */
+  const sampled = (line) => {
+    const lenM = turf.length(line, { units: 'meters' })
+    const nPts = Math.max(2, Math.min(Math.ceil(lenM / hStep) + 1, Math.floor(lenM / minHStep) + 1))
+    const stepM = lenM / (nPts - 1)
+    const pts = Array.from(
+      { length: nPts },
+      (_, i) => turf.along(line, i * stepM, { units: 'meters' }).geometry.coordinates,
+    )
+
+    // rumo por amostra: perpendicular à tangente local, a apontar à face
+    // (lado oposto ao do afastamento)
+    const headings = pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)]
+      const b = pts[Math.min(nPts - 1, i + 1)]
+      const tangent = turf.bearing(a, b)
+      const toFace = side === 'left' ? tangent + 90 : tangent - 90
+      return ((Math.round(toFace) % 360) + 360) % 360
+    })
+
+    // Cantos (M2-E11): entre duas amostras cujo rumo salta mais do que a
+    // abertura horizontal útil, HFOV · (1 − sobreposição) — um canto da face,
+    // ou um arco apertado —, inserem-se fotografias ENTRE as duas amostras, ao
+    // longo da linha afastada, com o rumo a rodar em passos até esse limite,
+    // para a face junto ao vértice não ficar vista só de esguelha. Do lado de
+    // fora de um canto a linha afastada já é um arco à volta da aresta, ao
+    // afastamento exacto (offsetPolylineMiter), e as fotografias ficam nesse
+    // arco; do lado de dentro a rotação reparte-se pelo troço antes e depois
+    // do vértice da esquadria, que corta o canto a afastar-se das duas faces.
+    // Nunca no mesmo ponto: iam todas para o ponto da amostra seguinte, e
+    // waypoints seguidos a menos do mínimo da DJI faziam o preflight
+    // bloquear a exportação de qualquer face com cantos. Quando o troço entre
+    // as duas amostras não deixa CORNER_MIN_SPACING_M entre fotografias, faz-se
+    // o número de passos que cabe (cada passo roda um pouco mais).
+    const maxStepsBySpacing = Math.max(1, Math.floor(stepM / CORNER_MIN_SPACING_M))
+    const samplePts = []
+    const sampleHeadings = []
+    for (let i = 0; i < nPts; i++) {
+      samplePts.push(pts[i])
+      sampleHeadings.push(headings[i])
+      if (i + 1 >= nPts) break
+      let delta = headings[i + 1] - headings[i]
+      while (delta > 180) delta -= 360
+      while (delta < -180) delta += 360
+      const steps = Math.min(Math.ceil(Math.abs(delta) / maxStepDeg), maxStepsBySpacing)
+      for (let k = 1; k < steps; k++) {
+        const s = (i + k / steps) * stepM
+        samplePts.push(turf.along(line, s, { units: 'meters' }).geometry.coordinates)
+        sampleHeadings.push(((Math.round(headings[i] + (delta * k) / steps) % 360) + 360) % 360)
+      }
     }
+    return { nPts, stepM, pts, samplePts, sampleHeadings }
   }
+  const { nPts, stepM, pts, samplePts, sampleHeadings } = sampled(offset)
   // Ao longo da linha as fotografias ficam a um passo umas das outras, mas
   // do lado de dentro de um canto agudo a distância em linha recta através
   // do vértice da esquadria é muito menor (num V de 150° a 5 m de
@@ -399,7 +411,66 @@ export function generateFacePlan(baseline, options) {
   // exportação. Nunca a menos de MIN_WAYPOINT_DIST_M; com um passo pedido mais
   // curto do que isso, 90 % dele, e nunca abaixo de MIN_PHOTO_GAP_M.
   const minGap = legalH ? MIN_WAYPOINT_DIST_M : Math.max(MIN_PHOTO_GAP_M, 0.9 * stepM)
-  const spaced = spacePhotos(samplePts, sampleHeadings, minGap)
+  // Do lado de dentro de um canto a parede só se vê a rodar, e a rotação toda entre duas
+  // amostras não chega: com uma lente comprida saltava-se de uma parede para a outra e ficava
+  // o canto por fotografar, tanto mais quanto maior a sobreposição (as amostras aproximam-se,
+  // e entre elas cabem menos passos). Aí a câmara roda ao longo do que for preciso da linha,
+  // antes e depois do vértice (innerCornerTurns); o resto da face fica como está.
+  const left = side === 'left'
+  const lat0 = baseline.reduce((s, c) => s + c[1], 0) / baseline.length
+  const mLon = metersPerDegLon(lat0)
+  const toM = ([lon, lat]) => [lon * mLon, lat * M_PER_DEG_LAT]
+  const toLL = ([x, y]) => [x / mLon, y / M_PER_DEG_LAT]
+  const base = baseline.map(toM)
+  const unseenOf = (photos) =>
+    unseenFaceM(
+      base,
+      photos.pts.map((p, i) => ({ at: toM(p), heading: photos.headings[i] })),
+      { halfFovDeg: hfovDeg / 2, standoffM, left },
+    )
+  let spaced = spacePhotos(samplePts, sampleHeadings, minGap)
+  let uncoveredCornerM = unseenOf(spaced)
+  // a aeronave anda enquanto roda, e na parede os dois passos somam-se: roda-se menos de cada
+  // vez onde, somados, cada ponto ficava em menos de duas fotografias
+  const turnGapM = Math.max(minHStep, 1.02 * minGap)
+  const free = 1 - horizontalOverlapPct / 100
+  const share = Math.min(free, Math.max(0.5, free) - turnGapM / imgW)
+  const { turns, length, part } = innerCornerTurns(offsetPts.map(toM), {
+    left,
+    stepM: turnGapM,
+    maxStepDeg: Math.max(FACE_MIN_TURN_DEG, hfovDeg * share),
+  })
+  if (turns.length && (uncoveredCornerM > 0 || turnsTooFar(spaced.headings, maxStepDeg, left))) {
+    const all = { pts: [], headings: [] }
+    const add = (p, h) => {
+      all.pts.push(...p)
+      all.headings.push(...h)
+    }
+    const between = (from, to) => {
+      if (to - from < turnGapM) return
+      const own = sampled(turf.lineString(part(from, to).map(toLL)))
+      // as pontas que são de uma rotação já lá estão
+      const inner = (_, i) =>
+        (i > 0 || from === 0) && (i < own.samplePts.length - 1 || to === length)
+      add(own.samplePts.filter(inner), own.sampleHeadings.filter(inner))
+    }
+    let from = 0
+    for (const t of turns) {
+      between(from, t.from)
+      add(
+        t.pts.map(toLL),
+        t.headings.map((h) => ((Math.round(h) % 360) + 360) % 360),
+      )
+      from = t.to
+    }
+    between(from, length)
+    const rotated = spacePhotos(all.pts, all.headings, minGap)
+    const unseen = unseenOf(rotated)
+    if (unseen <= uncoveredCornerM) {
+      spaced = rotated
+      uncoveredCornerM = unseen
+    }
+  }
   if (spaced.pts.length < 2) return { error: 'standoff-corner' }
   const nPhotos = spaced.pts.length
 
@@ -450,6 +521,8 @@ export function generateFacePlan(baseline, options) {
       bandTopM: bandTop,
       minHeightM: floorM,
       uncoveredBottomM,
+      // e a parede que nenhuma fotografia vê, num canto
+      uncoveredCornerM,
       // GSD no centro da imagem: a distância ao longo do eixo óptico
       gsdCm: computeGSD(sensor, standoffM / Math.cos(pitchRad)),
       standoffM,
