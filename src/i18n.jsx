@@ -13,6 +13,7 @@ import templatesDict from './i18n/dict.templates.js'
 import guideDict from './i18n/dict.guide.js'
 import specDict from './i18n/dict.spec.js'
 import drawDict from './i18n/dict.draw.js'
+import importsDict from './i18n/dict.imports.js'
 
 /**
  * Internacionalização PT/EN.
@@ -713,6 +714,7 @@ const DICT = {
   ...guideDict,
   ...specDict,
   ...drawDict,
+  ...importsDict,
 }
 
 export default DICT

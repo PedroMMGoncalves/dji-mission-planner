@@ -75,7 +75,8 @@ export function parseXml(text, errorMessage, code = null) {
   const fail = () => (code ? new AppError(code) : new Error(errorMessage))
   let doc
   try {
-    doc = new DOMParser().parseFromString(text, 'application/xml')
+    // dentro de um ZIP, a marca de ordem dos bytes vem com o texto
+    doc = new DOMParser().parseFromString(text.replace(/^\uFEFF\s*/, ''), 'application/xml')
   } catch {
     throw fail()
   }

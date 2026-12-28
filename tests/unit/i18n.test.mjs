@@ -24,6 +24,7 @@ import templatesDict from '../../src/i18n/dict.templates.js'
 import guideDict from '../../src/i18n/dict.guide.js'
 import drawDict from '../../src/i18n/dict.draw.js'
 import specDict from '../../src/i18n/dict.spec.js'
+import importsDict from '../../src/i18n/dict.imports.js'
 import { shortHint, shortText } from '../../src/i18n/sets.js'
 import { BaseSheetPage } from '../../src/components/BaseFieldSheets.jsx'
 import FirstSteps from '../../src/components/FirstSteps.jsx'
@@ -59,6 +60,8 @@ import { applyCircularTerrain, generateCircularPlan } from '../../src/utils/circ
 import { composeCellPlans } from '../../src/utils/geo.js'
 import { parseAreaFile } from '../../src/utils/importArea.js'
 import { pickLine } from '../../src/utils/importLine.js'
+import { simplifyRing } from '../../src/utils/importArea.js'
+import { importNotes } from '../../src/hooks/areaGeometry/importFile.js'
 import { terrainFollowLines } from '../../src/utils/terrain.js'
 import { itemUses, keyUses, literalsOf, propTexts, thrownTexts } from '../lib/i18n-uso.mjs'
 
@@ -145,6 +148,9 @@ const FAMILIES = {
   'preflight.groupNote.*': Object.keys(PREFLIGHT_TABLES).filter((c) => PREFLIGHT_TABLES[c].note),
   'preflight.col.*': Object.keys(PREFLIGHT_COLUMNS),
   'preflight.cell.*': Object.keys(PREFLIGHT_COLUMNS),
+  // as duvidas de uma importacao (importCheck.js), as que nao se escrevem por inteiro
+  'imp.ask.*': ['swapped', 'outside'],
+  'imp.ask.far.*': ['area', 'base'],
   // os codigos dos erros sao usos por inteiro (`new AppError('x')`)
   'err.*': [],
   'export.err.*': [
@@ -290,6 +296,9 @@ const PINNED = {
   'ci.terrain.err.terrain-nodata': 'n',
   // pickLine (useLineImport.js)
   'li.simplified': 'from m to',
+  // importNotes (areaGeometry/importFile.js)
+  'ci.area.importParts': 'n',
+  'imp.simplified': 'from m to',
   // flightsVsSets (equipment.js), por sets.js
   'sets.short': 'battery flights sets',
   'sets.shortDays': 'battery capacity days flights recharged sets',
@@ -439,6 +448,7 @@ describe('M3-T13: o dicionario contra o codigo', () => {
       ['dict.guide.js', Object.keys(guideDict)],
       ['dict.draw.js', Object.keys(drawDict)],
       ['dict.spec.js', Object.keys(specDict)],
+      ['dict.imports.js', Object.keys(importsDict)],
     ]
     const vistas = new Map()
     const duplicadas = []
@@ -509,6 +519,8 @@ const quadradinho = (d) =>
   ].map(P)
 /** Como o ZoneNote escreve uma nota. */
 const notaDaZona = (t, { code, vars }) => t(`cp.zones.note.${code}`, vars)
+/** Como os paineis escrevem uma nota de importacao. */
+const notaDaImportacao = (t, { key, vars }) => t(key, vars)
 /** O texto que um componente desenha, sem as etiquetas. */
 function desenhado(lang, element) {
   const html = renderToStaticMarkup(createElement(LangContext.Provider, { value: lang }, element))
@@ -794,6 +806,19 @@ const FORNECEDORES = {
       const line = Array.from({ length: 900 }, (_, i) => P([i, 5 * Math.sin(i / 40)]))
       return t('li.simplified', pickLine([line]).simplified)
     }),
+  ],
+  'imp.simplified': [
+    porT((t) => {
+      const volta = Array.from({ length: 900 }, (_, i) => {
+        const a = (i * Math.PI) / 450
+        return P([400 * Math.cos(a), 400 * Math.sin(a)])
+      })
+      return notaDaImportacao(t, importNotes(simplifyRing(volta))[0])
+    }),
+  ],
+  // o CircularPanel troca a nota das partes pela sua
+  'ci.area.importParts': [
+    porT((t) => t('ci.area.importParts', importNotes({ discardedParts: 2 })[0].vars)),
   ],
   'sets.short': [porT((t) => shortText(t, conjuntos({ count: 8 }), 'TB60')), 'short'],
   'sets.shortDays': [

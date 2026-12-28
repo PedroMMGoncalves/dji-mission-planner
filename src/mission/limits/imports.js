@@ -22,6 +22,21 @@ export const SIMPLIFY_FIRST_DEG = 1e-5
 /** [voltas] Contorno importado: voltas de simplificação, no máximo. */
 export const SIMPLIFY_ROUNDS = 8
 
+/** [m²] Um polígono importado com menos do que isto não tem área: não se usa. */
+export const FLAT_AREA_M2 = 1
+
+/** [ha] Área importada: acima disto pergunta-se se é mesmo esta. */
+export const IMPORT_HUGE_HA = 10000
+
+/** [km] Importação mais longe do que isto da área e das bases do mapa: pergunta-se. */
+export const IMPORT_FAR_KM = 50
+
+/** [km] Bases e zonas de fora mais longe do que isto da área nova: pergunta-se se ficam. */
+export const IMPORT_LEFT_KM = 5
+
+/** [km] Folga do contorno de Portugal, que é a traço grosso. */
+export const PORTUGAL_MARGIN_KM = 10
+
 /** [vértices] Acima disto a linha simplifica-se, como o contorno da área. */
 export const MAX_LINE_VERTICES = 400
 

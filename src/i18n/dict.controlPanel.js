@@ -650,8 +650,8 @@ export default {
   },
   'cp.area.importUseAll': { pt: 'Usar todas as partes como células', en: 'Use all parts as cells' },
   'cp.area.importCrsHint': {
-    pt: 'O ficheiro declara {crs}, que não está na lista; escolha o SRC equivalente ou reexporte em PT-TM06.',
-    en: 'The file declares {crs}, which is not in the list; pick the equivalent CRS or re-export in PT-TM06.',
+    pt: 'O ficheiro declara {crs}, que a aplicação não sabe converter; com outro sistema a posição pode ficar centenas de metros ao lado. Escolha o equivalente, se o conhece, ou volte a exportar em PT-TM06.',
+    en: 'The file declares {crs}, which the app cannot convert; with another system the position can be hundreds of metres off. Pick the equivalent one, if you know it, or export again in PT-TM06.',
   },
   'cp.area.importDiscarded': {
     pt: 'O ficheiro traz {n} polígono(s) a mais: usou-se o maior. Para os voar todos, use-os como células (botão abaixo) ou importe-os como projectos separados.',

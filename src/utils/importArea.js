@@ -1,9 +1,13 @@
 import * as turf from '@turf/turf'
 import JSZip from 'jszip'
 import proj4 from 'proj4'
-import shp from 'shpjs'
 import { findAll, findFirst, parseXml, textOf } from './xml.js'
 import { AppError } from './appError.js'
+import { crsOfCode } from './crs.js'
+import { fileKind } from './fileKind.js'
+import { readShapefile } from './shapefile.js'
+import { distToRing } from '../mission/cellSight.js'
+import { M_PER_DEG_LAT, metersPerDegLonSafe } from './units.js'
 import {
   MAX_VERTICES,
   MAX_SPAN_DEG,
@@ -11,47 +15,18 @@ import {
   SIMPLIFY_ROUNDS,
 } from '../mission/limits/imports.js'
 
+export { CRS_OPTIONS } from './crs.js'
+
 /**
  * Importação de áreas de levantamento a partir de ficheiros:
  *  - .kml, .kmz      → sempre WGS84 (o .kmz do Google Earth; uma missão WPML
  *                      lê-se com parseWpmlKmz)
  *  - .geojson/.json  → WGS84 por especificação; se as coordenadas parecerem
  *                      projetadas, o utilizador escolhe o CRS de origem
- *  - .zip (shapefile) → reprojetado automaticamente pelo shpjs via .prj
+ *  - .zip (shapefile) → o sistema do .prj, pelas definições da aplicação (shapefile.js)
  *
  * Extrai o maior polígono do ficheiro e devolve o anel exterior aberto.
  */
-
-/** CRS comuns em Portugal para GeoJSON/dados projetados sem .prj. */
-export const CRS_OPTIONS = [
-  {
-    code: 'EPSG:3763',
-    label: 'PT-TM06 / ETRS89 (EPSG:3763)',
-    def: '+proj=tmerc +lat_0=39.6682583333333 +lon_0=-8.13310833333333 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs',
-  },
-  {
-    code: 'EPSG:25829',
-    label: 'ETRS89 / UTM 29N (EPSG:25829)',
-    def: '+proj=utm +zone=29 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs',
-  },
-  {
-    code: 'EPSG:32629',
-    label: 'WGS84 / UTM 29N (EPSG:32629)',
-    def: '+proj=utm +zone=29 +datum=WGS84 +units=m +no_defs',
-  },
-  {
-    code: 'EPSG:27493',
-    label: 'Datum 73 / Hayford-Gauss (EPSG:27493)',
-    def: '+proj=tmerc +lat_0=39.6666666666667 +lon_0=-8.13190611111111 +k=1 +x_0=180.598 +y_0=-86.99 +ellps=intl +towgs84=-223.237,110.193,36.649 +units=m +no_defs',
-  },
-  {
-    code: 'EPSG:20790',
-    label: 'Lisboa / Hayford-Gauss Militar (EPSG:20790)',
-    // +lon_0=1 a leste do meridiano de Lisboa (−9,131 906°), como no registo
-    // EPSG: com 1,065 417 (M3-T1) a área ou o MDT entravam 5,4–5,8 km a leste
-    def: '+proj=tmerc +lat_0=39.6666666666667 +lon_0=1 +k=1 +x_0=200000 +y_0=300000 +ellps=intl +pm=lisbon +towgs84=-304.046,-60.576,103.64 +units=m +no_defs',
-  },
-]
 
 /** Área planar (shoelace) — serve para comparar tamanhos em qualquer CRS. */
 function planarArea(ring) {
@@ -189,8 +164,15 @@ export function reprojectRing(ring, projDef) {
 }
 
 /** Reduz anéis muito densos para manter a edição e o planeamento fluidos. */
-export function simplifyRingIfNeeded(ring) {
-  if (ring.length <= MAX_VERTICES) return ring
+export const simplifyRingIfNeeded = (ring) => simplifyRing(ring).ring
+
+/**
+ * O mesmo, com o que se perdeu: quantos vértices havia, quantos ficaram e o maior desvio
+ * (m) entre um vértice do ficheiro e o contorno que fica; `simplified` null se nada mudou.
+ * @returns {{ring: number[][], simplified: {from: number, to: number, m: number}|null}}
+ */
+export function simplifyRing(ring) {
+  if (ring.length <= MAX_VERTICES) return { ring, simplified: null }
   let tolerance = SIMPLIFY_FIRST_DEG // ~1 m
   let current = ring
   for (let i = 0; i < SIMPLIFY_ROUNDS && current.length > MAX_VERTICES; i++) {
@@ -199,7 +181,12 @@ export function simplifyRingIfNeeded(ring) {
     current = simplified.geometry.coordinates[0].slice(0, -1)
     tolerance *= 2
   }
-  return current
+  const [lon0, lat0] = ring[0]
+  const kx = metersPerDegLonSafe(lat0)
+  const flat = (p) => [(p[0] - lon0) * kx, (p[1] - lat0) * M_PER_DEG_LAT]
+  const kept = current.map(flat)
+  const m = ring.reduce((w, p) => Math.max(w, distToRing(flat(p), kept)), 0)
+  return { ring: current, simplified: { from: ring.length, to: current.length, m } }
 }
 
 /**
@@ -273,7 +260,7 @@ function countOthers(geojson) {
 /** O texto de um .geojson, lido; ou o erro para o ecrã. */
 export function parseGeojson(text) {
   try {
-    return JSON.parse(text)
+    return JSON.parse(text.replace(/^\uFEFF/, ''))
   } catch {
     throw new AppError('import.geojson-invalid', {})
   }
@@ -297,18 +284,12 @@ export async function kmlOfKmz(file) {
 }
 
 /**
- * O shapefile de um .zip, em GeoJSON (o shpjs aplica o .prj, quando o ZIP o tem). O que o
- * shpjs diz de um ficheiro estragado («but-unzip~2») não se percebe: diz-se o que fazer.
- * @param {File} file
+ * Um ZIP: o shapefile, ou, se é um KML que lá está, o texto dele.
  * @returns {Promise<any>}
  */
-export async function shapefileOfZip(file) {
-  const buffer = await file.arrayBuffer()
-  try {
-    return await shp(buffer)
-  } catch {
-    throw new AppError('import.bad-shapefile', {})
-  }
+export async function shapefileOrKml(file) {
+  const read = await readShapefile(file)
+  return read.onlyKml ? { kml: await kmlOfKmz(file) } : read
 }
 
 /**
@@ -322,12 +303,13 @@ export async function shapefileOfZip(file) {
  *  { ..., needsCrs: true }        → coordenadas projectadas sem CRS conhecido;
  *                                   escolher CRS e chamar reprojectParts
  *  crsCode                        → CRS lido do ficheiro e já aplicado
+ *  crs                            → o do .prj de um shapefile (FileCrs, crs.js), idem
  *  lines, points                  → as outras geometrias, que não se usam
  * Lança Error com mensagem legível em caso de falha.
  * @returns {Promise<any>}
  */
 export async function parseAreaFile(file) {
-  const name = file.name.toLowerCase()
+  const kind = await fileKind(file)
   const finish = (parts, what, extra, { lines, points }) => {
     if (parts.length === 0)
       throw new AppError(lines > 0 ? 'import.no-polygon-lines' : 'import.no-polygon', {
@@ -347,24 +329,29 @@ export async function parseAreaFile(file) {
     }
   }
 
-  if (name.endsWith('.zip')) {
-    const geojson = await shapefileOfZip(file)
+  if (kind === 'zip') {
+    const inside = await shapefileOrKml(file)
+    if (inside.kml != null) {
+      const polys = parseKml(inside.kml)
+      return finish(toParts(polys), 'KMZ', {}, polys)
+    }
+    const { geojson, crs, needsCrs, crsHint } = inside
     const parts = toParts(collectPolygons(geojson))
     return finish(
       parts,
       'shapefile',
-      looksProjected(parts[0]?.ring) ? { needsCrs: true } : {},
+      needsCrs || looksProjected(parts[0]?.ring) ? { needsCrs: true, crsHint } : { crs },
       countOthers(geojson),
     )
   }
 
-  if (name.endsWith('.kml') || name.endsWith('.kmz')) {
-    const kmz = name.endsWith('.kmz')
+  if (kind === 'kml' || kind === 'kmz') {
+    const kmz = kind === 'kmz'
     const polys = parseKml(kmz ? await kmlOfKmz(file) : await file.text())
     return finish(toParts(polys), kmz ? 'KMZ' : 'KML', {}, polys)
   }
 
-  if (name.endsWith('.geojson') || name.endsWith('.json')) {
+  if (kind === 'geojson') {
     const geojson = parseGeojson(await file.text())
     let parts = toParts(collectPolygons(geojson))
     const others = countOthers(geojson)
@@ -372,12 +359,12 @@ export async function parseAreaFile(file) {
     // CRS declarado no ficheiro: aplica-se se for conhecido; WGS84 nao muda nada
     const code = crsCodeFromGeojson(geojson)
     if (code && code !== 4326) {
-      const option = CRS_OPTIONS.find((o) => o.code === `EPSG:${code}`)
-      if (option)
+      const crs = crsOfCode(code)
+      if (crs)
         return finish(
-          reprojectParts(parts, option.def),
+          crs.def ? reprojectParts(parts, crs.def) : parts,
           'GeoJSON',
-          { crsCode: option.code },
+          { crsCode: crs.name, crs },
           others,
         )
       return finish(parts, 'GeoJSON', { needsCrs: true, crsHint: `EPSG:${code}` }, others)

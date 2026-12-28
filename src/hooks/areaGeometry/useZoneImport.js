@@ -22,6 +22,7 @@ const ZONE_ERRORS = {
  * @property {number} points
  * @property {boolean} needsCrs
  * @property {string|null} crsHint
+ * @property {import('../../utils/crs.js').FileCrs|null} crs o do ficheiro, já aplicado
  */
 
 /** As notas da importação que dizem o que o ficheiro trazia e não entrou. */
@@ -61,9 +62,10 @@ export function useZoneImport({
     setLeft([])
     const mine = turn.current
     try {
-      const { parts, lines, points, needsCrs = false, crsHint = null } = await parseAreaFile(f)
+      const read = await parseAreaFile(f)
+      const { parts, lines, points, needsCrs = false, crsHint = null, crs = null } = read
       if (turn.current === mine)
-        setFile({ filename: f.name, parts, lines, points, needsCrs, crsHint })
+        setFile({ filename: f.name, parts, lines, points, needsCrs, crsHint, crs })
     } catch (err) {
       if (turn.current !== mine) return
       const info = errorInfo(err)

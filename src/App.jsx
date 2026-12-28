@@ -20,6 +20,7 @@ import { useMapInteractions } from './hooks/useMapInteractions.js'
 import { useDayOperation } from './hooks/useDayOperation.js'
 import { useFileChecklist } from './hooks/useFileChecklist.js'
 import { useFlownGuard, useFlownLoss } from './hooks/useFlownGuard.js'
+import { useImportCheck } from './hooks/useImportCheck.js'
 import { useGuardedSettings } from './hooks/useGuardedSettings.js'
 import { usePreflight } from './hooks/usePreflight.js'
 import { usePreflightActions } from './hooks/usePreflightActions.js'
@@ -179,10 +180,11 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const terrainStore = useTerrainStore()
   // a pergunta antes de uma mudança que ponha voos feitos por voar (#279)
   const flown = useFlownGuard()
+  // a pergunta antes de uma importação que não pareça certa
+  const importCheck = useImportCheck({ basesState })
   // a checklist e o registo de voos do ficheiro que se abre
   const fileLog = useFileChecklist()
   const { lineFit, corridor, orbit, face, inspect, geom } = useModes({
-    t,
     missionName,
     safety,
     hw,
@@ -196,6 +198,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     areaParams,
     terrainStore,
     guard: flown.guard,
+    importCheck: importCheck.check,
   })
   const { corridorConfig } = corridor
   const { faceConfig } = face
@@ -279,6 +282,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
     showReset ||
     Boolean(flown.question) ||
     Boolean(fileLog.question) ||
+    Boolean(importCheck.question) ||
     Boolean(disclaimer)
   const baseActions = useBaseActions({
     hw,
@@ -814,6 +818,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           setShowReset={setShowReset}
           onReset={reset.resetProject}
           flown={flown}
+          importQuestion={importCheck.question}
           showSettings={showSettings}
           setShowSettings={setShowSettings}
           disclaimer={disclaimer}

@@ -1,16 +1,17 @@
 import { finishDraft } from '../mission/draft.js'
 import { AppError } from './appError.js'
 import { simplifyPolyline } from './corridor.js'
+import { crsOfCode } from './crs.js'
+import { fileKind } from './fileKind.js'
 import {
-  CRS_OPTIONS,
   crsCodeFromGeojson,
   geometriesOf,
   kmlCoordinates,
   kmlOfKmz,
-  shapefileOfZip,
   looksProjected,
   parseGeojson,
   reprojectRing,
+  shapefileOrKml,
 } from './importArea.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from './units.js'
 import { findAll, parseXml, textOf } from './xml.js'
@@ -101,19 +102,26 @@ function usableLines({ lines, polygons, points }, what) {
  *  { lines, needsCrs, crsHint }  → projectadas sem sistema conhecido: escolher
  *                                  um de CRS_OPTIONS e passá-lo a pickLine
  * Lança AppError com a razão quando não há linha que sirva.
- * @returns {Promise<{lines: number[][][], needsCrs?: boolean, crsHint?: string}>}
+ * @returns {Promise<{lines: number[][][], needsCrs?: boolean, crsHint?: string|null,
+ *   crs?: import('./crs.js').FileCrs|null}>} `crs`: o sistema do .prj, já aplicado
  */
 export async function parseLineFile(file) {
-  const name = file.name.toLowerCase()
+  const kind = await fileKind(file)
   let lines
   let code = null
-  if (name.endsWith('.zip')) {
-    lines = usableLines(contentsOfGeojson(await shapefileOfZip(file)), 'shapefile')
-  } else if (name.endsWith('.kml')) {
+  if (kind === 'zip') {
+    const inside = await shapefileOrKml(file)
+    if (inside.kml != null) return { lines: usableLines(contentsOfKml(inside.kml), 'KMZ') }
+    const { geojson, crs, needsCrs, crsHint } = inside
+    lines = usableLines(contentsOfGeojson(geojson), 'shapefile')
+    return needsCrs || looksProjected(lines[0])
+      ? { lines, needsCrs: true, crsHint }
+      : { lines, crs }
+  } else if (kind === 'kml') {
     lines = usableLines(contentsOfKml(await file.text()), 'KML')
-  } else if (name.endsWith('.kmz')) {
+  } else if (kind === 'kmz') {
     lines = usableLines(contentsOfKml(await kmlOfKmz(file)), 'KMZ')
-  } else if (name.endsWith('.geojson') || name.endsWith('.json')) {
+  } else if (kind === 'geojson') {
     const geojson = parseGeojson(await file.text())
     lines = usableLines(contentsOfGeojson(geojson), 'GeoJSON')
     code = crsCodeFromGeojson(geojson)
@@ -121,9 +129,9 @@ export async function parseLineFile(file) {
     throw new AppError('import.line-format', {})
   }
   if (code && code !== 4326) {
-    const crs = CRS_OPTIONS.find((o) => o.code === `EPSG:${code}`)
+    const crs = crsOfCode(code)
     return crs
-      ? { lines: lines.map((l) => reprojectRing(l, crs.def)) }
+      ? { lines: crs.def ? lines.map((l) => reprojectRing(l, crs.def)) : lines, crs }
       : { lines, needsCrs: true, crsHint: `EPSG:${code}` }
   }
   return looksProjected(lines[0]) ? { lines, needsCrs: true } : { lines }

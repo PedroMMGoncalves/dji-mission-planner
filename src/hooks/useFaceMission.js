@@ -26,6 +26,8 @@ export function useFaceMission({
   draftVertices = [],
   // o Ctrl+Z e o enquadramento do pé importado (useLineEdits)
   lineEdits,
+  // a pergunta antes de uma linha importada que não pareça certa (useImportCheck)
+  importCheck,
   runExport,
 }) {
   const { sensor, wpml } = hw
@@ -68,7 +70,7 @@ export function useFaceMission({
     },
     [pushHistory, fitLine, setMode, setDraftVertices],
   )
-  const baselineImport = useLineImport(importedBaseline)
+  const baselineImport = useLineImport(importedBaseline, importCheck)
   const { reset: resetImport } = baselineImport
   /** Um projecto aberto: a pergunta ou o aviso da importação eram do outro. */
   const openFaceConfig = useCallback(

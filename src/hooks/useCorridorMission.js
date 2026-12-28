@@ -45,6 +45,8 @@ export function useCorridorMission({
   draftVertices = [],
   // o Ctrl+Z e o enquadramento do eixo importado (useLineEdits)
   lineEdits,
+  // a pergunta antes de uma linha importada que não pareça certa (useImportCheck)
+  importCheck,
 }) {
   const {
     sensor,
@@ -136,7 +138,7 @@ export function useCorridorMission({
     },
     [pushHistory, fitLine, setMode, setDraftVertices],
   )
-  const axisImport = useLineImport(importedAxis)
+  const axisImport = useLineImport(importedAxis, importCheck)
   const { reset: resetImport } = axisImport
   /** Um projecto aberto: a pergunta ou o aviso da importação eram do outro. */
   const openCorridorConfig = useCallback(

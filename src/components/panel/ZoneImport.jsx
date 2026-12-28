@@ -1,7 +1,7 @@
 // Cartão 2 do painel da área: importar zonas de exclusão para a área que já existe (#274).
 import { useState } from 'react'
 import { errorText } from '../../utils/appError.js'
-import { CRS_OPTIONS } from '../../utils/importArea.js'
+import { CRS_OPTIONS, crsNote, crsOfCode } from '../../utils/crs.js'
 import { SelectBox } from '../Cards.jsx'
 import { ImportButton } from '../GeometryImport.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -17,6 +17,7 @@ function ZoneFileBox({ t, zoneImport }) {
   const { file, add, cancel } = zoneImport
   const [crs, setCrs] = useState(CRS_OPTIONS[0].code)
   const [noFly, setNoFly] = useState(false)
+  const note = crsNote(file.needsCrs ? crsOfCode(Number(crs.replace('EPSG:', ''))) : file.crs)
   return (
     <div className={`flex flex-col gap-2.5 ${SMALL} ${BOX.info}`} data-testid="zone-import">
       <p>
@@ -43,6 +44,7 @@ function ZoneFileBox({ t, zoneImport }) {
           </SelectBox>
         </>
       )}
+      {note && <p>{t(note.key, note.vars)}</p>}
       <Switch
         label={t('cp.zones.import.nofly')}
         description={t('cp.zones.import.noflyHint')}

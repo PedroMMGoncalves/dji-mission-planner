@@ -1,14 +1,68 @@
 // Modo área, a geometria: importação de ficheiros de área e de missões WPML.
-import { parseAreaFile, reprojectParts, CRS_OPTIONS } from '../../utils/importArea.js'
+import { CRS_OPTIONS, crsNote, crsOfCode } from '../../utils/crs.js'
+import { parseAreaFile, reprojectParts } from '../../utils/importArea.js'
 import { parseWpmlKmz } from '../../utils/importWpml.js'
 import { AppError, errorInfo } from '../../utils/appError.js'
 import { validateRing } from '../../utils/geo.js'
+import { fileKind } from '../../utils/fileKind.js'
+import { isFlat } from '../../mission/importCheck.js'
 import { AREA_MIN_M2, AREA_MIN_WIDTH_M } from '../../mission/limits/geometry.js'
 
 /** Recusa uma área sem tamanho para se levantar: a de antes fica. */
 function checkSize(ring) {
-  if (validateRing(ring).small)
+  if (!ring || validateRing(ring).small)
     throw new AppError('import.small-area', { minM2: AREA_MIN_M2, minWidthM: AREA_MIN_WIDTH_M })
+}
+
+/**
+ * O que o operador tem de saber do ficheiro importado, cada coisa com a sua frase
+ * (`imp.*`, e `cp.area.import*`); null sem nada a dizer.
+ * @param {{discardedParts?: number, holes?: any[], crs?: any, flat?: number, simplified?: any}} read
+ */
+export function importNotes({
+  discardedParts = 0,
+  holes = [],
+  crs = null,
+  flat = 0,
+  simplified = null,
+}) {
+  const notes = [
+    // O import escolhe o maior polígono de um MultiPolygon e deitava os outros
+    // fora em silêncio — o operador ficava a planear uma parte da área
+    // convencido de que tinha a área toda.
+    discardedParts > 0
+      ? { key: 'cp.area.importDiscarded', vars: { n: discardedParts } }
+      : holes.length > 0
+        ? { key: 'cp.area.importHoles', vars: { n: holes.length } }
+        : null,
+    flat > 0 ? { key: 'imp.flat', vars: { n: flat } } : null,
+    simplified
+      ? {
+          key: 'imp.simplified',
+          vars: { ...simplified, m: Math.max(0.1, simplified.m).toFixed(1) },
+        }
+      : null,
+    crsNote(crs),
+  ].filter(Boolean)
+  return notes.length ? notes : null
+}
+
+/**
+ * O que foi lido (em WGS84) sem os polígonos que não têm área, e quantos eram; um erro se
+ * não sobra nenhum: importavam-se com um visto e ficava uma área que não se via.
+ */
+function withArea(parts) {
+  const solid = parts
+    .filter((p) => !isFlat(p.ring))
+    .map((p) => ({ ...p, holes: p.holes.filter((h) => !isFlat(h)) }))
+  checkSize(solid[0]?.ring)
+  return {
+    parts: solid,
+    ring: solid[0].ring,
+    holes: solid[0].holes,
+    discardedParts: solid.length - 1,
+    flat: parts.length - solid.length,
+  }
 }
 
 /**
@@ -22,7 +76,6 @@ function checkSize(ring) {
  *   importedChange: any,
  *   editHistoryRef: {current: any[]},
  *   setImportState: Function,
- *   t: Function,
  * }} o
  */
 export async function importAreaFile({
@@ -34,7 +87,6 @@ export async function importAreaFile({
   importedChange,
   editHistoryRef,
   setImportState,
-  t,
 }) {
   if (!file) return
   setImportError(null)
@@ -42,10 +94,11 @@ export async function importAreaFile({
   try {
     // Reimportar uma missão WPML existente: reconstrói a área a partir
     // dos waypoints e recupera altitude/velocidade/nome
-    if (file.name.toLowerCase().endsWith('.kmz')) {
+    const kind = await fileKind(file)
+    if (kind === 'kmz' || kind === 'zip') {
       // sem missão lá dentro, é um KMZ do Google Earth: lê-se como um KML
       const res = await parseWpmlKmz(file).catch((err) => {
-        if (err?.code === 'wpml.not-mission') return null
+        if (err?.code === 'wpml.not-mission' || kind === 'zip') return null
         throw err
       })
       if (res) {
@@ -57,9 +110,10 @@ export async function importAreaFile({
           })
           const top = editHistoryRef.current[editHistoryRef.current.length - 1]
           if (top && typeof undo === 'function') top.undoMission = undo
+          setImportWarning([{ key: 'imp.mission', vars: {} }])
         }
         checkSize(res.ring)
-        applyImportedRing(res.ring, [], null, then, importedChange?.(res))
+        applyImportedRing({ ring: res.ring }, then, importedChange?.(res))
         return
       }
     }
@@ -72,17 +126,10 @@ export async function importAreaFile({
         crsHint: result.crsHint ?? null,
       })
     } else {
-      checkSize(result.ring)
-      applyImportedRing(result.ring, result.holes, result.parts, () => {
-        // O import escolhe o maior polígono de um MultiPolygon e deitava os
-        // outros fora em silêncio — o operador ficava a planear uma parte
-        // da área convencido de que tinha a área toda.
-        if (result.discardedParts > 0) {
-          setImportWarning(t('cp.area.importDiscarded', { n: result.discardedParts }))
-        } else if (result.holes?.length > 0) {
-          setImportWarning(t('cp.area.importHoles', { n: result.holes.length }))
-        }
-      })
+      const read = { crs: result.crs, ...withArea(result.parts) }
+      applyImportedRing(read, (simplified) =>
+        setImportWarning(importNotes({ ...read, simplified })),
+      )
     }
   } catch (err) {
     // com código e variáveis, para o painel traduzir (M3-C11/U18)
@@ -101,7 +148,6 @@ export async function importAreaFile({
  *   importState: any,
  *   applyImportedRing: Function,
  *   setImportWarning: Function,
- *   t: Function,
  *   setImportError: Function,
  *   setImportState: Function,
  * }} o
@@ -111,7 +157,6 @@ export function importWithCrs({
   importState,
   applyImportedRing,
   setImportWarning,
-  t,
   setImportError,
   setImportState,
 }) {
@@ -119,24 +164,23 @@ export function importWithCrs({
   const crs = CRS_OPTIONS.find((c) => c.code === code)
   if (!crs) return
   try {
-    const parts = reprojectParts(importState.parts, crs.def)
-    checkSize(parts[0].ring)
-    applyImportedRing(parts[0].ring, parts[0].holes, parts, () => {
-      if (importState.discardedParts > 0) {
-        setImportWarning(t('cp.area.importDiscarded', { n: importState.discardedParts }))
-      }
-    })
+    const read = {
+      crs: crsOfCode(Number(code.replace('EPSG:', ''))),
+      ...withArea(reprojectParts(importState.parts, crs.def)),
+    }
+    applyImportedRing(read, (simplified) => setImportWarning(importNotes({ ...read, simplified })))
   } catch (err) {
     const info = errorInfo(err)
-    setImportError(
-      info.code
-        ? info
-        : {
-            code: 'import.crs-failed',
-            params: {},
-            message: 'Falha na conversão de coordenadas',
-          },
-    )
+    if (info.code) {
+      setImportError(info)
+      setImportState(null)
+      return
+    }
+    setImportError({
+      code: 'import.crs-failed',
+      params: {},
+      message: 'Falha na conversão de coordenadas',
+    })
     setImportState(null)
   }
 }
