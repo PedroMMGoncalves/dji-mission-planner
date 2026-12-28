@@ -2033,7 +2033,25 @@ arco à volta da aresta, e as fotografias ficam nele, ao afastamento
 exacto; do lado de dentro, repartem-se pelo troço antes e depois do
 vértice da esquadria, cuja corda se afasta das duas faces. O número de
 passos é limitado para nunca ficarem a menos de `CORNER_MIN_SPACING_M`
-umas das outras ao longo da linha. Do lado de dentro de um canto agudo, a distância em
+umas das outras ao longo da linha.
+
+Quando o rumo, do lado de dentro de um canto, ainda salta mais do que isso, ou fica parede sem
+fotografias, a rotação faz-se à volta do vértice e não entre duas amostras (`innerCornerTurns`,
+`src/utils/faceCorners.js`). Põe-se uma fotografia no vértice da linha desviada e outras para os
+dois lados, a 2,15 m em linha recta umas das outras, tantas quantas `rotação / passo`, com o rumo a
+rodar por igual. A aeronave anda enquanto roda, e na parede os dois passos somam-se: o passo de
+rumo é `HFOV · min(1 − o, max(0,5, 1 − o) − 2,15/imgW)` (mínimo 5°), para cada ponto ficar em duas
+fotografias. Dois cantos cujas rotações se tocam fazem uma só, e onde a linha não chega fazem-se os
+passos que cabem. Antes, os passos eram os que cabiam entre duas amostras, que se aproximam com a
+sobreposição: com 50 mm a 25 m ficavam 6 m de parede sem fotografias a 70 %, e 14 m a 80 %. As faces
+direitas, os cantos para fora e os cantos que já estavam cobertos não mudam.
+
+A parede por fotografar mede-se de meio em meio metro ao longo do pé da face (`unseenFaceM`): um
+ponto conta como visto se estiver no campo horizontal de uma fotografia, sem outra parede pelo meio
+e a menos de `FACE_COVER_REACH` vezes o afastamento (ou a distância da fotografia mais próxima). A
+partir de `FACE_UNSEEN_WARN_M` o painel e o preflight dizem quantos metros faltam (`face-uncovered`).
+
+Do lado de dentro de um canto agudo, a distância em
 linha recta através do vértice da esquadria é muito menor do que ao longo
 da linha (0,06–0,4 m com deflexões de 105° a 170° a 5 m de afastamento):
 `spacePhotos` passa cada grupo de posições seguidas a menos de
@@ -3499,7 +3517,7 @@ base em terreno plano; alturas relativas à descolagem.
 
 Pacote R-B da revisão do código: a fachada bloqueia quando o corredor de
 voo corta a superfície do DSM (`face-clearance`, com as passagens e a folga
-mínima, de `checkFaceClearance`) e avisa sem DSM local (`face-unverified`);
+mínima, de `checkFaceClearance`) e avisa sem DSM local (`face-unverified`) e com parede por fotografar num canto (`face-uncovered`);
 o corredor avisa das passagens sem cobertura (`corridor-uncovered`); a
 altura de regresso que o KMZ escreve (`rthByFlight`, por voo com bases: o
 tecto da rota desse voo + 20 m, mínimo 100 m) está no cartão 5, na ficha,
@@ -4462,6 +4480,10 @@ Fachada, órbita, corredor e circular.
 | `MIN_PHOTO_GAP_M` | 0,55 | m | fachada: distância em linha recta entre fotografias seguidas |
 | `FACE_MIN_STEP_M` | 0,1 | m | fachada: passo pedido abaixo do qual a sobreposição é recusada |
 | `FACE_MIN_TURN_DEG` | 5 | ° | fachada: passo de rumo nos cantos, no mínimo |
+| `FACE_COVER_STEP_M` | 0,5 | m | fachada: passo com que se procura parede por fotografar |
+| `FACE_COVER_SAMPLES` | 4000 | pontos | fachada: pontos em que se procura, no máximo |
+| `FACE_COVER_REACH` | 1,5 | × | fachada: até quantas vezes o afastamento uma fotografia conta como cobertura |
+| `FACE_UNSEEN_WARN_M` | 1 | m | fachada: parede por fotografar a partir da qual se avisa |
 | `FACE_CLEARANCE_M` | 15 | m | fachada: folga ao relevo que se avisa, por omissão |
 | `FACE_FOOT_RISE_M` | 0,5 | m | fachada: quanto o solo sobe acima do pé da face antes de se avisar |
 | `FACE_FLOOR_M` | 5 | m | fachada: altura mínima de uma passagem |

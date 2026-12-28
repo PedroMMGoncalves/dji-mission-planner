@@ -50,6 +50,21 @@ export const FACE_MIN_STEP_M = 0.1
 /** [°] Fachada: passo de rumo nos cantos, no mínimo. */
 export const FACE_MIN_TURN_DEG = 5
 
+/** [m] Fachada: passo com que se procura parede por fotografar. */
+export const FACE_COVER_STEP_M = 0.5
+
+/** [pontos] Fachada: pontos em que se procura, no máximo. */
+export const FACE_COVER_SAMPLES = 4000
+
+/**
+ * [×] Fachada: até quantas vezes o afastamento (ou a distância da fotografia mais próxima)
+ * uma fotografia conta como cobertura.
+ */
+export const FACE_COVER_REACH = 1.5
+
+/** [m] Fachada: parede por fotografar a partir da qual se avisa. */
+export const FACE_UNSEEN_WARN_M = 1
+
 /** [m] Fachada: folga ao relevo que se avisa, por omissão. */
 export const FACE_CLEARANCE_M = 15
 

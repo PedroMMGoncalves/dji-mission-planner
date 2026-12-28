@@ -436,6 +436,10 @@ export default {
   },
   // os avisos da secção, em poucas palavras (a dica da etiqueta)
   'fp.short.bottom': { pt: 'pé da face por cobrir', en: 'foot of the face not covered' },
+  'fp.short.corner': {
+    pt: 'parede por fotografar num canto',
+    en: 'wall not photographed in a corner',
+  },
   'fp.short.unverified': { pt: 'afastamento não verificado', en: 'standoff not verified' },
   'fp.short.clearance': { pt: 'folga abaixo do mínimo', en: 'clearance below the minimum' },
   'fp.short.noData': { pt: 'face fora do modelo local', en: 'face outside the local model' },

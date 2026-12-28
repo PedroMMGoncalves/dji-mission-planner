@@ -218,7 +218,7 @@ const FAMILIES = {
   'tpl.menuTitle.*': MODES,
   'tpl.nameHint.*': MODES,
   'tpl.check.*': MODES,
-  'fp.short.*': ['bottom', 'unverified', 'clearance', 'noData'],
+  'fp.short.*': ['bottom', 'corner', 'unverified', 'clearance', 'noData'],
   'op.capture.*': ['photo', 'video', 'multi'],
   'op.capture.*Desc': ['photo', 'video', 'multi'],
   'safety.finish.*': FINISH_ACTIONS,

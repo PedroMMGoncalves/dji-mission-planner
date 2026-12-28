@@ -874,6 +874,10 @@ export default {
     pt: 'O corredor de voo junto à face corta a superfície do modelo local (MDT/MDS) nas passagens {passes} (folga mínima {min} m): aumente o afastamento ou, conscientemente, reduza a «Folga mínima».',
     en: 'The face flight corridor clips the local model surface (DTM/DSM) on passes {passes} (minimum clearance {min} m): raise the standoff or knowingly lower the “Minimum clearance”.',
   },
+  'preflight.face-uncovered': {
+    pt: 'Ficam {m} m de parede sem fotografias, num canto para dentro: não há espaço para a câmara rodar. Use uma lente mais curta, mude o afastamento ou voe cada parede à parte.',
+    en: '{m} m of wall are left without photos in an inward corner: there is no room for the camera to turn. Use a shorter lens, change the standoff or fly each wall separately.',
+  },
   'preflight.corridor-uncovered': {
     pt: '{n} passagem(ns) do corredor sem cobertura: a curvatura do eixo é mais apertada do que a distância ao eixo e o KMZ não cobre a largura pedida aí. Reduza a meia-largura, suavize a curva ou voe essa passagem à parte.',
     en: '{n} corridor pass(es) without coverage: the centreline curves tighter than the pass distance and the KMZ leaves the requested width uncovered there. Reduce the half-width, ease the bend, or fly that pass separately.',

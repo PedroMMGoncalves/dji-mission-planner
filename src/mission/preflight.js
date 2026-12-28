@@ -27,6 +27,7 @@ import { worstAglShown } from '../data/drones.js'
 import { VIEWSHED_WARN_FRAC, ZONE_EPS_M } from './limits/sight.js'
 import { RESERVE_MAX_PCT } from './limits/battery.js'
 import { MAX_CELLS } from './limits/division.js'
+import { FACE_UNSEEN_WARN_M } from './limits/modes.js'
 import { roughly } from './planSize.js'
 import {
   MAG_MIN_ROWS,
@@ -1053,6 +1054,10 @@ export function preflightPlan(c) {
         min: c.faceClearance.minClearanceM,
       }),
     )
+  // parede que nenhuma fotografia vê, num canto para dentro
+  const unseenM = c.faceUnseenM
+  if (unseenM >= FACE_UNSEEN_WARN_M)
+    out.push(item('warn', 'face-uncovered', { m: Math.ceil(unseenM) }))
   if (c.corridorDropped > 0) out.push(item('warn', 'corridor-uncovered', { n: c.corridorDropped }))
   // Seguimento de terreno pedido (corredor, circular) sem relevo que cubra a
   // rota: o KMZ sairia com alturas planas, sem nenhum aviso. Os modos que não
