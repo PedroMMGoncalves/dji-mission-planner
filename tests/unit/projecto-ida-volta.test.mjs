@@ -69,6 +69,7 @@ const estadoCompleto = () => ({
   holes: [quad(100, 100, 100)],
   cells: [quad(0, 0, 200), quad(200, 0, 200)],
   areaOrigin: 'draw',
+  partsLeftOut: 2,
   bases: [
     { id: 'b1', label: 'A', point: em(-50, -50), radiusM: null },
     { id: 'b2', label: 'B', point: em(900, 5), radiusM: 60 },

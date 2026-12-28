@@ -43,6 +43,7 @@ import { NO_GUARD } from './useFlownGuard.js'
 import { NO_IMPORT_CHECK } from './useImportCheck.js'
 import { swapLonLat } from '../mission/importCheck.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
+import { partsLeft } from '../mission/areaTransform.js'
 
 /** @type {number[][][]} */
 const NO_ZONES = []
@@ -113,7 +114,9 @@ export function useAreaGeometry({
   const { overshootM } = options.square
   const [ring, setRing] = useState(null) // anel aberto [[lon,lat], ...]
   const [holes, setHoles] = useState([]) // zonas de exclusão (buracos), importadas ou desenhadas
-  const [importParts, setImportParts] = useState(null) // partes a mais de um MultiPolygon, para usar como células
+  // as partes de um MultiPolygon, para usar como células; de um projecto aberto, só quantas
+  // ficaram de fora ({leftOut})
+  const [importParts, setImportParts] = useState(null)
   const [areaOrigin, setAreaOrigin] = useState(null) // 'draw' | 'anchor' | null
   const [anchor, setAnchor] = useState(() => ({ ...DEFAULT_ANCHOR }))
   const [gridCells, setGridCells] = useState(null) // anéis das células da grelha
@@ -921,7 +924,7 @@ export function useAreaGeometry({
 
   /** Todas as partes do ficheiro importado como células (a maior é o contorno). */
   const useAllImportedParts = useCallback(() => {
-    if (!importParts) return
+    if (!Array.isArray(importParts)) return
     const cells = importParts.map((p) => simplifyRingIfNeeded(p.ring))
     // os buracos da primeira parte já cá estão; os das outras juntam-se-lhes
     // (as linhas passavam-lhes por cima, #153)
@@ -1073,7 +1076,8 @@ export function useAreaGeometry({
     planRing,
     planHoles,
     noFly,
-    importParts,
+    importParts: Array.isArray(importParts) ? importParts : null,
+    partsLeftOut: partsLeft(importParts),
     useAllImportedParts,
     areaOrigin,
     anchor,

@@ -621,6 +621,7 @@ export default function ControlPanel({
           onImportCancel={onImportCancel}
           importWarning={importWarning}
           importParts={importParts}
+          partsLeftOut={geom.partsLeftOut}
           onImportUseAll={onImportUseAll}
           onRotate={geom.rotateArea}
           zones={zones}

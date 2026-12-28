@@ -53,7 +53,7 @@ export function openProjectGeometry({
   setImportState(null)
   setImportError(null)
   setImportWarning(null)
-  setImportParts(null)
+  setImportParts(n.partsLeftOut ? { leftOut: n.partsLeftOut } : null)
   setSplit({ ...DEFAULT_SPLIT, ...(n.split ?? {}) })
   // a âncora só manda numa área que veio dela (M3-C2): noutra origem o
   // centro fica nulo e vale o anel gravado, que o operador pode ter editado

@@ -1014,6 +1014,11 @@
         null
       ]
     },
+    "partsLeftOut": {
+      "description": "Quantos poligonos do ficheiro de que veio a area ficaram de fora: usou-se o maior. Ausente sem nenhum.",
+      "type": "integer",
+      "minimum": 1
+    },
     "basePoint": {
       "description": "Legado (projectos anteriores as bases multiplas): a base unica. Ao abrir passa a base A de bases.",
       "oneOf": [

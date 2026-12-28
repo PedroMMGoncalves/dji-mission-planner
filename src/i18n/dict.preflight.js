@@ -806,6 +806,10 @@ export default {
     pt: 'Já feitos, tocam numa zona a não sobrevoar ou passam a menos da distância pedida: {flights}. Continuam feitos, e a exportação deixa-os de fora.',
     en: 'Already flown, they touch a no-overflight zone or pass closer than the distance asked for: {flights}. They stay done, and the export leaves them out.',
   },
+  'preflight.area-parts-left': {
+    pt: 'O ficheiro da área trazia {n} polígono(s) a mais, que esta missão não voa: usou-se o maior.',
+    en: 'The area file had {n} extra polygon(s), which this mission does not fly: the largest one was used.',
+  },
   'preflight.flown-outside': {
     pt: 'Já feitos, têm linhas fora do contorno de agora: {flights}. Continuam feitos.',
     en: 'Already flown, they have lines outside the current outline: {flights}. They stay done.',
