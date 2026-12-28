@@ -10,6 +10,12 @@
  */
 export const SAME_POINT_M = 0.5
 
+/** [m²] Uma área mais pequena do que isto não se levanta: são vértices quase em linha. */
+export const AREA_MIN_M2 = 25
+
+/** [m] E uma tira mais estreita do que isto, em média, também não. */
+export const AREA_MIN_WIDTH_M = 1
+
 /** [faixas] Trava de segurança contra espaçamentos minúsculos */
 export const MAX_LINES = 2500
 

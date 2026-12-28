@@ -92,6 +92,13 @@ arredondamento. Recusa-se um ponto a menos de `SAME_POINT_M` de um vértice vizi
 `DRAFT_SIDE_MAX_M` dele (longitude e latitude trocadas). O lado que chega a um vértice
 escreve-se com o `destination` acima, a partir do vértice anterior, e só move este.
 
+**Área sem tamanho** (`mission/areaSize.js`). Recusa-se uma área com menos de `AREA_MIN_M2`,
+ou com uma largura média abaixo de `AREA_MIN_WIDTH_M`: duas vezes a área pelo perímetro, que
+numa tira comprida é a largura dela e num quadrado metade do lado. Vale ao concluir o desenho,
+ao mexer ou tirar um vértice e ao importar; num projecto gravado com uma assim o plano é o
+erro `small-area`, que bloqueia a exportação. Num contorno que se cruza mede-se o contorno
+convexo à volta dele, porque as partes se descontam na área.
+
 **Prender a vértices e lados** (`mission/vertexSnap.js`). A distância é a do ecrã
 (`VERTEX_SNAP_PX`): vale o vértice mais próximo e, sem nenhum, o ponto mais próximo de um
 lado. As referências são a área, as zonas e as partes ou células à vista. Um vértice que
@@ -3773,6 +3780,8 @@ Geometria das faixas: folgas, comprimentos mínimos e tectos de contagem.
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
 | `SAME_POINT_M` | 0,5 | m | dois pontos mais perto do que isto são o mesmo sítio |
+| `AREA_MIN_M2` | 25 | m² | uma área mais pequena não se levanta |
+| `AREA_MIN_WIDTH_M` | 1 | m | nem uma tira mais estreita, em média (duas vezes a área pelo perímetro) |
 | `MAX_LINES` | 2500 | faixas | máximo de faixas de um plano |
 | `MIN_SEGMENT_M` | 1 | m | troço de faixa mais curto que se voa |
 | `MIN_STRIP_OVERLAP_M` | 1e-6 | m | troços de linhas seguidas que se sobrepõem menos não estão ligados |

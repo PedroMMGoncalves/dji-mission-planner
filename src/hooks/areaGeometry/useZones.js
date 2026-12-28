@@ -20,6 +20,8 @@ import {
   zoneLeftOut,
 } from '../../mission/zones.js'
 import { cutOf, keptCuts, wholeZone } from '../../mission/cutZones.js'
+import { validateRing } from '../../utils/geo.js'
+import { AREA_MIN_M2, AREA_MIN_WIDTH_M } from '../../mission/limits/geometry.js'
 import { noFlyIndices } from '../../mission/noFly.js'
 import { releaseZones, zoneNames, zonePlace } from '../../mission/outsideZones.js'
 import {
@@ -49,9 +51,9 @@ import { useZoneImport } from './useZoneImport.js'
 /**
  * O que se diz por cima do mapa: `code` é a chave em `cp.zones.note.*`. Vale
  * enquanto se desenha a zona (`draw`) ou fora do desenho, e com as mesmas zonas:
- * o Ctrl+Z de uma zona leva o aviso dela.
+ * o Ctrl+Z de uma zona leva o aviso dela. `draft`: o desenho recusado, até se mexer nele.
  * @typedef {{items: {code: string, vars?: Record<string, any>}[], error: boolean,
- *   draw: boolean, count: number}} ZoneNote
+ *   draw: boolean, count: number, draft?: number[][]|null}} ZoneNote
  */
 
 const samePoint = (a, b) => Boolean(a && b) && a[0] === b[0] && a[1] === b[1]
@@ -126,9 +128,15 @@ export function useZones({
       ? picked
       : null
 
-  const noteNow = note?.count === all.length && note.draw === drawingZone ? note : null
-  const refuse = (code, vars) => {
-    setNote({ items: [{ code, vars }], error: true, draw: mode === 'draw', count: all.length })
+  const noteNow =
+    note?.count === all.length &&
+    note.draw === drawingZone &&
+    (!note.draft || note.draft === draftVertices)
+      ? note
+      : null
+  const refuse = (code, vars, draft = null) => {
+    const items = [{ code, vars }]
+    setNote({ items, error: true, draw: drawingZone, count: all.length, draft })
     putBack()
   }
 
@@ -425,6 +433,10 @@ export function useZones({
     setPicked(sel ? { ...sel, point: ringOf(sel.zone)?.[sel.index] } : null)
   }
 
+  /** A área sem tamanho para se levantar (areaSize.js); `draft`: a do desenho por acabar. */
+  const refuseSmall = (draft = null) =>
+    refuse('small-area', { minM2: AREA_MIN_M2, minWidthM: AREA_MIN_WIDTH_M }, draft)
+
   /** O contorno `edited`: as «não sobrevoar» que deixa de conter passam para fora. */
   const newOutline = (edited) => {
     const freed = releaseZones({ ring: edited, cells: gridCells, holes, marks, outside })
@@ -484,6 +496,11 @@ export function useZones({
 
   /** Aplica um anel novo à área ou a uma zona, se puder ser; `index` fica seleccionado. */
   const applyRing = (zone, edited, index, coalesce = null) => {
+    // uma que já não o tinha (um projecto antigo) corrige-se vértice a vértice
+    if (zone == null && validateRing(edited).small && !validateRing(ring).small) {
+      refuseSmall()
+      return
+    }
     const made = zone == null ? newOutline(edited) : newZone(zone, edited, index)
     if ('error' in made) {
       refuse(made.error.code, { n: made.error.n })
@@ -575,6 +592,7 @@ export function useZones({
     setZoneNoFly,
     deleteZone,
     zoneNote: noteNow,
+    refuseSmall,
     dismissZoneNote: () => setNote(null),
     selectedVertex,
     selectVertex,

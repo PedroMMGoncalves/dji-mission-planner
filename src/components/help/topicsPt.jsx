@@ -296,6 +296,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 se grava ou se exporta entretanto é a de antes. Cancelar deixa-a como estava;
                 concluir põe a nova no lugar dela, e um <Kbd>Ctrl+Z</Kbd> traz a de antes.
               </p>
+              <p>
+                Uma área precisa de pelo menos 25 m² e 1 m de largura. Com os vértices quase em
+                linha não se conclui, e o desenho fica para o acertar.
+              </p>
               <h3>Rectângulo por um lado</h3>
               <ol>
                 <li>

@@ -1,7 +1,15 @@
 // Modo área, a geometria: importação de ficheiros de área e de missões WPML.
 import { parseAreaFile, reprojectParts, CRS_OPTIONS } from '../../utils/importArea.js'
 import { parseWpmlKmz } from '../../utils/importWpml.js'
-import { errorInfo } from '../../utils/appError.js'
+import { AppError, errorInfo } from '../../utils/appError.js'
+import { validateRing } from '../../utils/geo.js'
+import { AREA_MIN_M2, AREA_MIN_WIDTH_M } from '../../mission/limits/geometry.js'
+
+/** Recusa uma área sem tamanho para se levantar: a de antes fica. */
+function checkSize(ring) {
+  if (validateRing(ring).small)
+    throw new AppError('import.small-area', { minM2: AREA_MIN_M2, minWidthM: AREA_MIN_WIDTH_M })
+}
 
 /**
  * Lê um ficheiro de área ou uma missão WPML e aplica-o.
@@ -50,6 +58,7 @@ export async function importAreaFile({
           const top = editHistoryRef.current[editHistoryRef.current.length - 1]
           if (top && typeof undo === 'function') top.undoMission = undo
         }
+        checkSize(res.ring)
         applyImportedRing(res.ring, [], null, then, importedChange?.(res))
         return
       }
@@ -63,6 +72,7 @@ export async function importAreaFile({
         crsHint: result.crsHint ?? null,
       })
     } else {
+      checkSize(result.ring)
       applyImportedRing(result.ring, result.holes, result.parts, () => {
         // O import escolhe o maior polígono de um MultiPolygon e deitava os
         // outros fora em silêncio — o operador ficava a planear uma parte
@@ -110,17 +120,23 @@ export function importWithCrs({
   if (!crs) return
   try {
     const parts = reprojectParts(importState.parts, crs.def)
+    checkSize(parts[0].ring)
     applyImportedRing(parts[0].ring, parts[0].holes, parts, () => {
       if (importState.discardedParts > 0) {
         setImportWarning(t('cp.area.importDiscarded', { n: importState.discardedParts }))
       }
     })
-  } catch {
-    setImportError({
-      code: 'import.crs-failed',
-      params: {},
-      message: 'Falha na conversão de coordenadas',
-    })
+  } catch (err) {
+    const info = errorInfo(err)
+    setImportError(
+      info.code
+        ? info
+        : {
+            code: 'import.crs-failed',
+            params: {},
+            message: 'Falha na conversão de coordenadas',
+          },
+    )
     setImportState(null)
   }
 }

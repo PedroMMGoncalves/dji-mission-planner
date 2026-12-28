@@ -551,13 +551,17 @@ export default {
     pt: 'A zona Z{n} ficava fora da área: mova-a ou apague-a primeiro.',
     en: 'Zone Z{n} would be left outside the area: move it or delete it first.',
   },
+  'cp.zones.note.small-area': {
+    pt: 'A área ficava sem tamanho: precisa de pelo menos {minM2} m² e {minWidthM} m de largura. Afaste os vértices.',
+    en: 'The area would be too small: it needs at least {minM2} m² and a width of {minWidthM} m. Move the vertices apart.',
+  },
   'cp.zones.note.min-vertices': {
     pt: 'Não pode ter menos de três vértices.',
     en: 'It cannot have fewer than three vertices.',
   },
   'cp.zones.note.bad-area': {
-    pt: 'O contorno da área cruza-se: corrija-o antes de acrescentar uma zona.',
-    en: 'The area outline crosses itself: fix it before adding a zone.',
+    pt: 'O contorno da área cruza-se, ou não tem tamanho: corrija-o antes de acrescentar uma zona.',
+    en: 'The area outline crosses itself, or is too small: fix it before adding a zone.',
   },
   // depois de importar zonas (mission/zoneImport.js)
   'cp.zones.note.imported-survey': {
@@ -732,6 +736,10 @@ export default {
   'cp.area.planError.invalid-ring': {
     pt: 'Contorno inválido: a área cruza-se a si própria ou a um dos seus buracos (os cruzamentos estão marcados no mapa), ou tem menos de três vértices. Arraste os vértices para a corrigir, ou desenhe-a de novo.',
     en: 'Invalid outline: the area crosses itself or one of its holes (the crossings are marked on the map), or has fewer than three vertices. Drag the vertices to fix it, or draw it again.',
+  },
+  'cp.area.planError.small-area': {
+    pt: 'A área não tem tamanho para se levantar: precisa de pelo menos {minM2} m² e {minWidthM} m de largura. Os vértices estão quase em linha: afaste-os, ou desenhe-a de novo.',
+    en: 'The area is too small to survey: it needs at least {minM2} m² and a width of {minWidthM} m. Its vertices are almost in line: move them apart, or draw it again.',
   },
   'cp.area.planError.cell-uncovered': {
     pt: 'As células {cells} da grelha ficaram sem faixas — a missão NÃO cobre toda a área desenhada. Ajuste o espaçamento, a orientação ou o tamanho das células.',

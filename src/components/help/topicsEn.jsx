@@ -299,6 +299,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 leaves it as it was; finishing replaces it, and one <Kbd>Ctrl+Z</Kbd> brings the
                 previous one back.
               </p>
+              <p>
+                An area needs at least 25 m² and a width of 1 m. With the vertices almost in line it
+                is not finished, and the drawing stays for you to fix.
+              </p>
               <h3>Rectangle by one side</h3>
               <ol>
                 <li>

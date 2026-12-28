@@ -58,10 +58,10 @@ export function cellsTowardsBases({
 
 /**
  * O plano da área, ou `{error}`, ou null sem área. Uma área inválida (o contorno
- * cruza-se, ou tem menos de três vértices) é `invalid-ring`. Uma divisão em
- * células sem nenhuma para voar não se troca pela área inteira, num só voo
+ * cruza-se, ou tem menos de três vértices) é `invalid-ring`, ou `small-area` sem tamanho
+ * para se levantar (`small`). Uma divisão em células sem nenhuma para voar não se troca pela área inteira, num só voo
  * (`cellsError`, #194).
- * @param {{valid: boolean, planRing: number[][]|null, planHoles: number[][][]|null,
+ * @param {{valid: boolean, small?: boolean, planRing: number[][]|null, planHoles: number[][][]|null,
  *   cellsError: any, active: ActiveCells|null, tileSideM: number|null,
  *   options: import('./options.js').PlanOptions, noFly: import('./division.js').NoFlyPlan,
  *   usefulS: number, towards: ReturnType<typeof cellsTowardsBases>,
@@ -75,6 +75,7 @@ export function cellsTowardsBases({
  */
 export function areaPlan({
   valid,
+  small = false,
   planRing,
   planHoles,
   cellsError,
@@ -92,7 +93,7 @@ export function areaPlan({
   figureApart = false,
 }) {
   if (!planRing) return null
-  if (!valid) return { error: 'invalid-ring' }
+  if (!valid) return { error: small ? 'small-area' : 'invalid-ring' }
   if (cellsError) return cellsError
   const { speed, lineChangeS } = options
   const time = { speed, lineChangeS }
