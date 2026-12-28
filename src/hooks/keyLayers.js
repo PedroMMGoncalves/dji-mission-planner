@@ -29,14 +29,15 @@ export const layerOpen = () => pageOpen() || has(DRAWER)
  * Se a tecla é dos atalhos do mapa. Com a lista do preflight ou um menu aberto, só com o
  * foco no mapa.
  * @param {KeyboardEvent} e
- * @param {{drawer?: boolean, field?: boolean}} [o] `drawer`: também com uma gaveta aberta (o
- *   Ctrl+Z das edições, que também se fazem nas gavetas); `field`: também com o foco num campo
+ * @param {{beside?: boolean, field?: boolean}} [o] `beside`: também com uma gaveta ou a lista
+ *   do preflight ao lado do mapa (o Ctrl+Z das edições, que também se fazem lá); `field`:
+ *   também com o foco num campo
  */
-export function mapOwnsKey(e, { drawer = false, field = false } = {}) {
-  if (e.defaultPrevented || (drawer ? pageOpen() : layerOpen())) return false
+export function mapOwnsKey(e, { beside = false, field = false } = {}) {
+  if (e.defaultPrevented || (beside ? pageOpen() : layerOpen())) return false
   const el = /** @type {HTMLElement|null} */ (e.target)
   // a janela e o documento também recebem teclas, e não são elementos
   if (!el?.closest) return true
   if (!field && el.closest(FIELD)) return false
-  return !has(POPOVER) || Boolean(el.closest(MAP))
+  return beside || !has(POPOVER) || Boolean(el.closest(MAP))
 }

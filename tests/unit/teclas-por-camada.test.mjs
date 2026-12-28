@@ -46,20 +46,22 @@ describe('de quem é uma tecla', () => {
     comCamadas(camada)
     expect(pageOpen()).toBe(true)
     expect(mapOwnsKey(tecla())).toBe(false)
-    expect(mapOwnsKey(tecla(), { drawer: true, field: true })).toBe(false)
+    expect(mapOwnsKey(tecla(), { beside: true, field: true })).toBe(false)
   })
 
   test('com uma gaveta aberta só o Ctrl+Z das edições', () => {
     comCamadas(GAVETA)
     expect([pageOpen(), layerOpen()]).toEqual([false, true])
     expect(mapOwnsKey(tecla())).toBe(false)
-    expect(mapOwnsKey(tecla(), { drawer: true })).toBe(true)
+    expect(mapOwnsKey(tecla(), { beside: true })).toBe(true)
   })
 
   test.each([MENU, PREFLIGHT])('com %s aberto, só com o foco no mapa', (camada) => {
     comCamadas(camada)
     expect(mapOwnsKey(tecla())).toBe(false)
     expect(mapOwnsKey(tecla(['.leaflet-container']))).toBe(true)
+    // o Ctrl+Z desfaz o que um botão do preflight mudou
+    expect(mapOwnsKey(tecla(), { beside: true })).toBe(true)
   })
 
   test('num campo escreve-se', () => {
