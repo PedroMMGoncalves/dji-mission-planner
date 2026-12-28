@@ -19,6 +19,7 @@ import {
   matchFlightLog,
   planFlights,
   rowFilled,
+  rowMode,
 } from '../mission/flownBlock.js'
 import { checklistText, keepOtherChecklist, storeChecklistText } from '../hooks/useFlightLog.js'
 import { flightOwnS } from '../mission/opsSummary.js'
@@ -72,6 +73,8 @@ const lerTexto = checklistText
 /** Sempre o mesmo: o registo acerta-se com o plano quando os blocos mudam de identidade. */
 const SEM_BLOCOS = []
 
+const linhasVazias = (cols, n) => Array.from({ length: n }, () => linhaVazia(cols))
+
 /** Sem o que é só da página, para o ficheiro exportado. */
 const semId = (linhas) => linhas.map(({ _id, ...resto }) => resto)
 
@@ -83,6 +86,7 @@ export default function ChecklistPage({
   sensorType = 'camera',
   faceMode = false, // liga o grupo 'face' quando houver missão de fachada
   corridorMode = false, // idem para o grupo 'corridor'
+  missionMode = 'area',
   blocks = SEM_BLOCOS,
   // voo de cada bloco (layoutBlocks: byBlock), para numerar o registo de voos
   flightLabels = null,
@@ -188,6 +192,8 @@ export default function ChecklistPage({
   const [ultimaFicha, setUltimaFicha] = useState(/** @type {string|null} */ (null))
   // 'fichas' enquanto se imprimem as folhas de todas as bases
   const [imprimir, setImprimir] = useState(/** @type {string|null} */ (null))
+  // as linhas dos registos enquanto se imprime em branco
+  const [branco, setBranco] = useState(/** @type {{voos: any[], gcps: any[]}|null} */ (null))
   const cardRefs = useRef(/** @type {Record<string, HTMLButtonElement|null>} */ ({}))
   const prefixo = useId()
 
@@ -446,9 +452,8 @@ export default function ChecklistPage({
       syncFlightLog(prev.filter(rowFilled), linhasDoPlano, voosBloco, { add: true }),
     )
 
-  const importarGcps = () => {
-    if (!plannedGcps || plannedGcps.length === 0) return
-    const novas = plannedGcps.map((g, i) => ({
+  const gcpsDoPlano = () =>
+    (plannedGcps ?? []).map((g, i) => ({
       ...linhaVazia(COLS_GCP),
       n: String(i + 1),
       ident: g.id ?? `GCP-${String(i + 1).padStart(2, '0')}`,
@@ -456,6 +461,9 @@ export default function ChecklistPage({
       lon: Number.isFinite(g.point?.[0]) ? g.point[0].toFixed(6) : '',
       crs: 'WGS84',
     }))
+  const importarGcps = () => {
+    if (!plannedGcps || plannedGcps.length === 0) return
+    const novas = gcpsDoPlano()
     setGcps((prev) => {
       const preenchidas = prev.filter((l) =>
         COLS_GCP.some((c) => String(l[c.key] ?? '').trim() !== ''),
@@ -518,9 +526,17 @@ export default function ChecklistPage({
   const imprimirPreenchido = () => window.print()
 
   const imprimirEmBranco = () => {
+    // as linhas em branco são as do plano: uma por voo, e uma por GCP planeado
+    flushSync(() =>
+      setBranco({
+        voos: linhasDoPlano.length > 0 ? linhasDoPlano : linhasVazias(COLS_VOO, 3),
+        gcps: nGcps > 0 ? gcpsDoPlano() : linhasVazias(COLS_GCP, 5),
+      }),
+    )
     document.body.classList.add('print-blank')
     window.print()
     document.body.classList.remove('print-blank')
+    setBranco(null)
   }
 
   /* ---------------------- Voos do plano e fichas ---------------------- */
@@ -552,6 +568,11 @@ export default function ChecklistPage({
   }
   /** O que se diz por baixo do rótulo: o plano a que a linha pertence, ou o rótulo de hoje. */
   const notaDoVoo = (l) => {
+    const modo = rowMode(l)
+    if ((l?.modo || l?.bloco) && modo !== missionMode) {
+      const nome = t(`mode.${modo}`)
+      return { text: nome, title: fmt(L(UI.otherMode), { m: nome }) }
+    }
     if (deAntes.has(l)) {
       const { altura, espaco } = l.bloco?.missao ?? {}
       const partes = [
@@ -637,7 +658,7 @@ export default function ChecklistPage({
   }
 
   /* ---------------------------- Cabeçalho ---------------------------- */
-  const nBases = baseSheets.filter((s) => !s.calibration).length
+  const nBases = baseSheets.filter((s) => !s.calibration && !s.target).length
   const nVoos = voosPlano.length
   const voosTxt =
     nVoos === 0
@@ -769,7 +790,13 @@ export default function ChecklistPage({
             blocks={blocks}
             importarBlocos={importarBlocos}
             setVoos={setVoos}
-            voos={voos}
+            voos={branco?.voos ?? voos}
+            emBranco={Boolean(branco)}
+            // sem câmara não há imagens que contar, e só a Área tem uma área por voo
+            escondidas={[
+              sensorType === 'magnetometer' && 'imagens',
+              missionMode !== 'area' && 'area',
+            ].filter(Boolean)}
             setCelulaVoo={setCelulaVoo}
             sairCelulaVoo={sairCelulaVoo}
             corDoVoo={corDoVoo}
@@ -778,15 +805,21 @@ export default function ChecklistPage({
           />
 
           {/* --------------------------- GCPs ----------------------------- */}
-          <RegistoGcpsCard
-            prefixo={prefixo}
-            L={L}
-            plannedGcps={plannedGcps}
-            importarGcps={importarGcps}
-            setGcps={setGcps}
-            gcps={gcps}
-            setCelulaGcp={setCelulaGcp}
-          />
+          {/* (um levantamento magnético não os usa: só se os houver) */}
+          {(sensorType !== 'magnetometer' ||
+            nGcps > 0 ||
+            gcps.some((l) => COLS_GCP.some((c) => String(l[c.key] ?? '').trim() !== ''))) && (
+            <RegistoGcpsCard
+              prefixo={prefixo}
+              L={L}
+              plannedGcps={plannedGcps}
+              importarGcps={importarGcps}
+              setGcps={setGcps}
+              gcps={branco?.gcps ?? gcps}
+              emBranco={Boolean(branco)}
+              setCelulaGcp={setCelulaGcp}
+            />
+          )}
 
           {/* --------------------------- Notas ---------------------------- */}
           <NotasCard prefixo={prefixo} L={L} notas={notas} setNota={setNota} />

@@ -234,8 +234,12 @@ export const fasesDe = (ctx) => [
           ),
           it(
             bi(
-              'Autonomia estimada com margem de retorno ≥ 30%',
-              'Estimated endurance with ≥ 30% return margin',
+              'Autonomia: cada voo cabe no tempo útil do plano',
+              'Endurance: every flight fits in the plan’s usable time',
+            ),
+            bi(
+              'O tempo útil já desconta a reserva com que foi medido (15–20 %)',
+              'The usable time already deducts the reserve it was measured with (15–20 %)',
             ),
           ),
           it(
@@ -318,8 +322,8 @@ export const fasesDe = (ctx) => [
               'Take-off and recovery points along the route, with road access',
             ),
             bi(
-              'O corredor não se divide por bateria — os pontos são planeados à mão',
-              'The corridor does not split by battery — the points are planned by hand',
+              'Dividido por bateria, o corredor tem um voo por troço do eixo: um ponto para cada',
+              'Split by battery, the corridor has one flight per stretch of the centreline: one point for each',
             ),
           ),
           ...(ctx.terrainFollowOn
@@ -965,8 +969,8 @@ export const fasesDe = (ctx) => [
               'Runs flown in separate sorties checked end to end',
             ),
             bi(
-              'Sem divisão automática, as junções entre troços são manuais',
-              'With no automatic splitting, the joins between runs are manual',
+              'Dividido por bateria, os voos seguidos sobrepõem-se uma pegada no corte: conferir a junção',
+              'Split by battery, consecutive flights overlap by one footprint at the cut: check the join',
             ),
           ),
         ],

@@ -67,6 +67,10 @@ export const UI = {
     'Voo de um plano anterior ({p}): não conta para nenhum voo do plano de agora, mesmo com o mesmo rótulo',
     'Flight from an earlier plan ({p}): it counts for no flight in the current plan, even with the same label',
   ),
+  otherMode: bi(
+    'Voo de outro separador ({m}): não conta para os voos deste',
+    'Flight from another tab ({m}): it does not count for the flights of this one',
+  ),
   planHeight: bi('{m} m de altura', '{m} m high'),
   planSpacing: bi('{m} m entre linhas', '{m} m between lines'),
   nowFlight: bi('agora {v}', 'now {v}'),

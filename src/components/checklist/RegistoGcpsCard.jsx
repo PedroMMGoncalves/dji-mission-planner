@@ -17,6 +17,7 @@ import { fmt, UI } from './textos.js'
  *   setGcps: (...args: any[]) => any,
  *   gcps: any,
  *   setCelulaGcp: (...args: any[]) => any,
+ *   emBranco?: boolean,
  * }} props
  */
 export default function RegistoGcpsCard({
@@ -27,6 +28,7 @@ export default function RegistoGcpsCard({
   setGcps,
   gcps,
   setCelulaGcp,
+  emBranco = false,
 }) {
   return (
     <section
@@ -38,7 +40,7 @@ export default function RegistoGcpsCard({
           <h2 id={`${prefixo}-gcps`} className={H2}>
             {L(UI.gcpSection)}
           </h2>
-          <p className="m-0 mt-0.5 text-[12.5px] text-slate-400">
+          <p className="no-print m-0 mt-0.5 text-[12.5px] text-slate-400">
             {plannedGcps && plannedGcps.length > 0
               ? fmt(L(UI.gcpsHintPlanned), { n: plannedGcps.length })
               : L(UI.gcpsHint)}
@@ -76,6 +78,7 @@ export default function RegistoGcpsCard({
         </div>
       </div>
       <Tabela
+        emBranco={emBranco}
         label={L(UI.gcpSection)}
         cols={COLS_GCP}
         linhas={gcps}
