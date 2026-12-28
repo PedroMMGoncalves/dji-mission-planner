@@ -173,6 +173,12 @@ describe('zonas de exclusão', () => {
     expect(reportZones({ rings: [], numbers: [] })).toBeNull()
   })
 
+  test('com o contorno da área inválido, os lugares das zonas são nulos, e não pára', () => {
+    const ring = rect(0, 0, 100, 100).map(([a, b]) => [-8 + a / 1e5, 38 + b / 1e5])
+    const z = reportZones({ rings: [ring], numbers: [1], places: null })
+    expect(z.zones[0]).toMatchObject({ n: 1, place: 'inside', awayM: 0 })
+  })
+
   test('sem base não se sabe por onde vai; uma zona «Não levantar» deixa-se sobrevoar', () => {
     const ring = rect(0, 0, 100, 100).map(([a, b]) => [-8 + a / 1e5, 38 + b / 1e5])
     const z = reportZones({
