@@ -52,6 +52,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   primeiro o gimbal para a do primeiro.
 - **A face e a órbita acima do tempo útil dizem o que se pode fazer nelas**; mandavam dividir em blocos,
   e não há essa divisão. O aviso de subida da órbita e da face deixa de falar da tolerância do terreno.
+- **A L3 sem a calibração do IMU grava só as linhas.** Com o contorno de uma zona «Não sobrevoar» no
+  caminho da base, gravava também a ida e a volta. A nota do preflight deixa de falar em «0 min de
+  calibração» e diz o que se grava.
+- **Um voo do mosaico que começa onde o anterior acaba já não perde a primeira linha.** Com
+  seguimento de terreno, o ficheiro começava no fim dela. Valia para todas as câmaras.
 - **A inclinação na face e nos pontos de inspecção vai até onde o gimbal do sensor chega** (na P1, −120° a
   +30°), e o painel di-lo.
 

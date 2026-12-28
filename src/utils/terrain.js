@@ -887,7 +887,11 @@ export function terrainFollowLines(
     if (linkLegs.length) {
       const link = [waypoints.pop()]
       linkLegs.forEach((leg, j) => addLeg(link, leg, j === linkLegs.length - 1 ? line[0][2] : null))
-      line[0][2] = link.pop()[2]
+      line[0][2] = link[link.length - 1][2]
+      // o fim da ligação já é o início da linha. Sem comprimento nenhum (um voo a
+      // começar no ponto onde o anterior acaba) a ligação é só o fim da linha
+      // anterior, que fica: contada a menos um, o bloco perdia o primeiro ponto
+      if (link.length > 1) link.pop()
       linkCount = link.length - 1
       waypoints.push(...link)
     }

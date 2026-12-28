@@ -268,6 +268,7 @@ export const PREFLIGHT_ACTIONS = {
   'pointcloud-photo-overlap': open('flight'),
   'pointcloud-imu-off': open('aircraft'),
   'pointcloud-reference': why(NOTE),
+  'pointcloud-reference-continuous': why(NOTE),
   'pair-blocked': open('aircraft'),
   'standin-flown': why(NOTE),
   'standin-unflown': why(FIELD),

@@ -362,7 +362,8 @@ describe('L3: so os valores confirmados se exportam', () => {
     expect(codes({ ...pc, missing: ['Taxa'] })).toEqual(['block:pointcloud-unconfirmed'])
     expect(codes({ ...pc, imuCalibration: false })).toEqual([
       'warn:pointcloud-imu-off',
-      'info:pointcloud-reference',
+      // sem minutos de calibracao, que nao ha
+      'info:pointcloud-reference-continuous',
     ])
     expect(codes({ ...pc, wpmlVersion: '1.0.2' })).toEqual([
       'warn:pointcloud-wpml-version',

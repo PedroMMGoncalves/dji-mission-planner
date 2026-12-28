@@ -1547,9 +1547,9 @@ function pointCloudItems(c) {
   if (p.wpmlReference && p.wpmlVersion && p.wpmlVersion !== p.wpmlReference)
     out.push(item('warn', 'pointcloud-wpml-version', { v: p.wpmlVersion, ref: p.wpmlReference }))
   out.push(
-    item('info', 'pointcloud-reference', {
-      min: round1((p.imuCalibration ? p.calibrationS : 0) / 60),
-    }),
+    p.imuCalibration
+      ? item('info', 'pointcloud-reference', { min: round1(p.calibrationS / 60) })
+      : item('info', 'pointcloud-reference-continuous'),
   )
   return out
 }

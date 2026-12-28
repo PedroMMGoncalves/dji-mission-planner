@@ -107,8 +107,8 @@ function moreExports({
     if (stats && circularBlocks?.length > 1)
       items.push({
         key: 'single',
-        label: t('ci.exportSingle'),
-        description: t('ci.exportSingle.desc', {
+        label: t('ci.exportWhole'),
+        description: t('ci.exportWhole.desc', {
           min: Math.round(stats.flightTimeS / 60),
           usable: Math.round(circularUsableMin),
         }),

@@ -931,10 +931,13 @@ export function coordinatedTurnAt(waypoints, i, maxDampingM, cornerM = null) {
 const coordinatedOf = (params) => ({
   maxM: params.coordinatedTurnM,
   cornerM: params.coordinatedCornerM,
+  // onde a gravação da L3 começa e acaba pára-se, como no primeiro e no último ponto
+  stopAt: pointCloudOf(params.wpml) ? params.surveyRange : null,
 })
 
 /** Viragem do waypoint i quando passa sem parar; null = a da missão. */
 function passTurnAt(waypoints, passThrough, i, wpml = null, coordinated = null) {
+  if (coordinated?.stopAt?.includes(i)) return null
   if (isNum(coordinated?.maxM) && coordinated.maxM > 0)
     return coordinatedTurnAt(waypoints, i, coordinated.maxM, coordinated.cornerM)
   if (!passThrough?.[i] || i === 0 || i === waypoints.length - 1) return null
@@ -1331,11 +1334,12 @@ ${actions.join('\n')}
     // sem calibração do IMU o Pilot 2 grava de uma vez, do início da primeira
     // linha ao fim da última, com um só grupo de fotos (#150)
     if (!pc.imuCalibration && pcLast > pcFirst) {
-      // (com prolongamento, do primeiro ao último waypoint: nos extremos úteis
-      // a aeronave passa sem parar, #156)
+      // (com prolongamento, do primeiro ao último waypoint das linhas: nos extremos
+      // úteis a aeronave passa sem parar, #156). O contorno das zonas entre a base e
+      // as linhas fica de fora
       pcEndOf.clear()
-      pcFirst = 0
-      pcLast = waypoints.length - 1
+      pcFirst = params.surveyRange?.[0] ?? 0
+      pcLast = params.surveyRange?.[1] ?? waypoints.length - 1
       pcEndOf.set(pcFirst, pcLast)
     }
   }
@@ -1632,6 +1636,8 @@ export function blockExportParams(params, block) {
     durationS: block.durationS ?? null,
     // idem para os pontos de passagem
     passThrough: block.passThrough ?? null,
+    // e para o troço do levantamento, entre o trânsito de ida e o de volta
+    surveyRange: block.surveyRange ?? null,
     // a inclinação do grupo global do waypoint 0, se o bloco tiver a sua (órbita por nível)
     gimbalPitch: block.gimbalPitch ?? params.gimbalPitch,
   }

@@ -124,6 +124,20 @@ function withFixedHeading(perWaypoint, n, h) {
   return out
 }
 
+/**
+ * O primeiro e o último waypoint do levantamento, quando a rota traz o contorno das
+ * zonas entre a base e as linhas (transitDetour.js); null sem ele. É entre os dois que
+ * a L3 sem calibração do IMU grava: gravava do primeiro ao último ponto do ficheiro, e
+ * a nuvem levava a ida e a volta à base.
+ * @param {any[]|null|undefined} waypoints
+ * @param {{entry: number, exit: number}|null|undefined} transit
+ * @returns {[number, number]|null}
+ */
+export function surveyRangeOf(waypoints, transit) {
+  if (!(transit?.entry > 0 || transit?.exit > 0)) return null
+  return [transit.entry, waypoints.length - 1 - transit.exit]
+}
+
 function buildAreaExportBase({
   missionName,
   plan,
@@ -227,6 +241,7 @@ function buildAreaExportBase({
       routePw,
       routeTransit?.exit,
     ),
+    surveyRange: surveyRangeOf(routeWps, routeTransit),
   }
 
   // Disparo suspenso nas ligações longas (mais de 2,5 espaçamentos): as
@@ -261,14 +276,15 @@ function buildAreaExportBase({
         b.perWaypoint ?? null,
         b.transit?.exit,
       ),
+      surveyRange: surveyRangeOf(b.waypoints, b.transit),
     })) ?? null
   const multiBlock = Boolean(exportBlocks && exportBlocks.length > 1)
   // um só voo com o controlo cortado para caber na bateria: o KMZ é o do
   // voo, e não o do plano (splitIntoBlocks, #152)
   if (exportBlocks?.length === 1 && exportBlocks[0].clipped) {
-    const { waypoints, triggerRanges, durationS, passThrough } = exportBlocks[0]
+    const { waypoints, triggerRanges, durationS, passThrough, surveyRange } = exportBlocks[0]
     return {
-      params: { ...params, waypoints, triggerRanges, durationS, passThrough },
+      params: { ...params, waypoints, triggerRanges, durationS, passThrough, surveyRange },
       blocks: null,
     }
   }

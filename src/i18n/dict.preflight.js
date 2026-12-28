@@ -468,8 +468,12 @@ export default {
     en: 'The KMZ declares WPML {v}, and the Matrice 400 + L3 reference route was written by Pilot 2 with {ref}. Choose {ref} in “WPML version”.',
   },
   'preflight.pointcloud-reference': {
-    pt: 'L3: as acções seguem as rotas do Pilot 2. Com a calibração do IMU: gravação e fotos no troço útil de cada linha, paragem nos extremos e {min} min de calibração por voo, contados nos tempos. Sem ela: gravação contínua e curvas sem paragem. A linha de optimização de elevação que o Pilot 2 acrescenta não é incluída.',
-    en: 'L3: the actions follow the Pilot 2 routes. With IMU calibration: recording and photos on the useful stretch of each line, a stop at the ends and {min} min of calibration per flight, counted in the times. Without it: continuous recording and turns without stopping. The elevation optimisation line that Pilot 2 adds is not included.',
+    pt: 'L3: as acções seguem as rotas do Pilot 2. Com a calibração do IMU: gravação e fotos no troço útil de cada linha, paragem nos extremos e {min} min de calibração por voo, contados nos tempos. A linha de optimização de elevação que o Pilot 2 acrescenta não é incluída.',
+    en: 'L3: the actions follow the Pilot 2 routes. With IMU calibration: recording and photos on the useful stretch of each line, a stop at the ends and {min} min of calibration per flight, counted in the times. The elevation optimisation line that Pilot 2 adds is not included.',
+  },
+  'preflight.pointcloud-reference-continuous': {
+    pt: 'L3 sem a calibração do IMU na rota: grava de uma vez, do início da primeira linha ao fim da última, com as mudanças de linha incluídas e curvas sem paragem. A ida e a volta à base não se gravam. Calibre o IMU à mão antes e depois do levantamento. A linha de optimização de elevação que o Pilot 2 acrescenta não é incluída.',
+    en: 'L3 without the IMU calibration on the route: it records in one go, from the start of the first line to the end of the last, line changes included, with turns without stopping. The way from and to the base is not recorded. Calibrate the IMU by hand before and after the survey. The elevation optimisation line that Pilot 2 adds is not included.',
   },
   'preflight.pair-blocked': {
     pt: 'Exportação por confirmar: não se conhecem os valores WPML de {payload} em {aircraft}.',

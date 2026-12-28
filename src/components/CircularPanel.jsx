@@ -748,8 +748,8 @@ export default function CircularPanel({
         />
         {stats && nBlocks > 1 && (
           <ExportRow
-            label={t('ci.exportSingle')}
-            description={t('ci.exportSingle.desc', {
+            label={t('ci.exportWhole')}
+            description={t('ci.exportWhole.desc', {
               min: Math.round(stats.flightTimeS / 60),
               usable,
             })}

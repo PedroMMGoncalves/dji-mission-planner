@@ -305,14 +305,14 @@ describe('valores inválidos: passam à omissão, e dizem-se', () => {
         inspectPoints: [
           ok,
           { id: 2, point: ['-8', '38'] },
-          { id: 3, point: em(2, 2), heightM: '55', heading: 'n', gimbalPitch: -120, hoverS: 2 },
+          { id: 3, point: em(2, 2), heightM: '55', heading: 'n', gimbalPitch: -130, hoverS: 2 },
           { id: 4, point: em(3, 3), heightM: 'x' },
         ],
       })
       expect(corrigidos(p)).toEqual([
         { field: 'inspectPoints.1', from: { id: 2, point: ['-8', '38'] }, to: null },
         { field: 'inspectPoints.2.heading', from: 'n', to: null },
-        { field: 'inspectPoints.2.gimbalPitch', from: -120, to: null },
+        { field: 'inspectPoints.2.gimbalPitch', from: -130, to: null },
         { field: 'inspectPoints.3.heightM', from: 'x', to: 30 },
       ])
       const { inspectPoints } = normalizeProject(p)
