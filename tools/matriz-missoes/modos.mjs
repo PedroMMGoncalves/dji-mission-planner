@@ -12,18 +12,15 @@ import {
   orbitExportParams,
 } from '../../src/mission/exportParams.js'
 import { shotPitches } from '../../src/mission/gimbal.js'
+import { pacedCircular, pacedCorridor, pacedOrbit } from '../../src/mission/modePace.js'
 import { preflightPlan } from '../../src/mission/preflight.js'
 import { referenceElevation } from '../../src/mission/reference.js'
-import {
-  applyCircularTerrain,
-  circularBlocks,
-  generateCircularPlan,
-} from '../../src/utils/circular.js'
+import { applyCircularTerrain, circularBlocks } from '../../src/utils/circular.js'
 import { generateCorridorPlan } from '../../src/utils/corridor.js'
 import { blockExportParams } from '../../src/utils/exporters.js'
 import { generateFacePlan } from '../../src/utils/faceMode.js'
 import { computeFootprint, photoInterval, resolveSensor } from '../../src/utils/geo.js'
-import { generateOrbitPlan, orbitLevelsToBlocks } from '../../src/utils/orbit.js'
+import { orbitLevelsToBlocks } from '../../src/utils/orbit.js'
 import { erro, erroSe, recusada } from './achados.mjs'
 import { aceitar } from './aceites.mjs'
 import { EIXOS, FACHADAS, FORMAS, RELEVO, basesDe, elevationAt, lonLat } from './formas.mjs'
@@ -94,8 +91,18 @@ function soNaArea(c) {
 }
 
 function corredor(c, { sensor, wpml, usavelS }) {
-  const speed = 8
-  const intervalo = photoInterval(computeFootprint(sensor, c.alt).along, 80)
+  const { along } = computeFootprint(sensor, c.alt)
+  const intervalo = photoInterval(along, 80)
+  const byPoint = c.photoMode === 'waypoint'
+  const { speed } = pacedCorridor({
+    intervalM: intervalo,
+    alongM: along,
+    speed: 8,
+    sensorType: sensor.type,
+    byPoint,
+    stops: byPoint && c.stops === 'all',
+    payload: PAYLOADS[c.p],
+  })
   const opcoes = {
     sensor,
     altitude: c.alt,
@@ -160,18 +167,20 @@ function corredor(c, { sensor, wpml, usavelS }) {
 
 function circular(c, { sensor, camara, wpml, usavelS }) {
   const forma = FORMAS[c.shape]
-  const speed = 8
   const altitude = 60
-  const plan = generateCircularPlan(forma.ring.map(lonLat), {
+  const pedido = {
     sensor: camara ? sensor : null,
     radiusM: c.r,
     overlapPct: c.ov,
     altitude,
     gimbalPitch: c.pitch,
     frontOverlapPct: 80,
-    speed,
+    speed: 8,
     angleDeg: null,
     holes: (forma.holes ?? []).map((h) => h.map(lonLat)),
+  }
+  const { plan, speed } = pacedCircular(forma.ring.map(lonLat), pedido, {
+    payload: PAYLOADS[c.p],
   })
   if (!plan || plan.error) return semPlano(plan)
   if (!camara) return pedeCamara()
@@ -257,20 +266,20 @@ function face(c, { sensor, wpml }) {
 }
 
 function orbita(c, { sensor, camara, wpml }) {
-  const speed = 3
   const shots = c.cap === 'multi' ? shotPitches(null, wpml.gimbalPitchRange) : null
-  const plan = generateOrbitPlan(lonLat([0, 0]), {
+  const pedido = {
     sensor: camara ? sensor : null,
     radiusM: c.r,
     levels: { count: c.count, startM: c.start, stepM: c.step },
     horizontalOverlapPct: 80,
     poiHeightM: c.poi,
     clockwise: c.cw,
-    speed,
+    speed: 3,
     capture: c.cap,
     shots,
     hoverS: shots ? 2 : 0,
-  })
+  }
+  const { plan, speed } = pacedOrbit(lonLat([0, 0]), pedido, { payload: PAYLOADS[c.p] })
   if (!plan || plan.error) return semPlano(plan)
   if (!camara) return pedeCamara()
   // em vídeo os pontos só desenham o círculo, e nenhum parâmetro os aproxima

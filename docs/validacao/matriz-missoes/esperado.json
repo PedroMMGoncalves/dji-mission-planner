@@ -7,8 +7,8 @@
       "avisos": 56,
       "recusas": 0,
       "erros": 0,
-      "voos": 596,
-      "kmz": 596
+      "voos": 601,
+      "kmz": 601
     },
     "mag": {
       "n": 292,
@@ -27,8 +27,8 @@
       "avisos": 0,
       "recusas": 12,
       "erros": 0,
-      "voos": 69,
-      "kmz": 69
+      "voos": 70,
+      "kmz": 70
     },
     "circular": {
       "n": 90,
@@ -37,8 +37,8 @@
       "avisos": 3,
       "recusas": 69,
       "erros": 0,
-      "voos": 34,
-      "kmz": 34
+      "voos": 35,
+      "kmz": 35
     },
     "face": {
       "n": 60,
@@ -111,7 +111,6 @@
     "AVISO mag vlos-excedido:area": 24,
     "AVISO mag vlos-excedido:lines": 23,
     "AVISO mag vlos-excedido:none": 26,
-    "AVISO orbita subida-ou-descida-acima-do-limite": 1,
     "RECUSA circular painel:pede-camara": 10,
     "RECUSA circular plano:too-many-circles": 41,
     "RECUSA circular preflight:L3-so-na-area": 6,
