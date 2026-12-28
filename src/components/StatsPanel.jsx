@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
 import { totalTimeNote } from '../i18n/sets.js'
+import { missionTimeOf } from '../mission/blocks.js'
 import { triggerText } from '../mission/triggerInterval.js'
 import { CARD, ICON_BUTTON, Icon, PILL, useMedia, useToggleFocus } from './MapOverlay.jsx'
 
@@ -447,8 +448,8 @@ export default function StatsPanel({
           )}
           <Row
             label={t('stats.missionTime')}
-            value={fmtTime(stats.flightTimeS)}
-            hint={t('stats.time')}
+            value={fmtTime(missionTimeOf(stats))}
+            hint={t(stats.missionTimeS ? 'stats.timeImu' : 'stats.time')}
           />
           {baseDistance != null && (
             <Row

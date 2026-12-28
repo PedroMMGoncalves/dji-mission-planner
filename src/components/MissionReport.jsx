@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { useLang, useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
+import { missionTimeOf } from '../mission/blocks.js'
 import { preflightCounts } from '../mission/preflight.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { rthRangeLabel } from '../mission/transitLegs.js'
@@ -282,7 +283,7 @@ export default function MissionReport({
           totalS: ops.longest.timeS,
         }
       : stats && fin(stats.flightTimeS)
-        ? { label: null, flightS: stats.flightTimeS, transitS: 0, totalS: stats.flightTimeS }
+        ? { label: null, flightS: missionTimeOf(stats), transitS: 0, totalS: missionTimeOf(stats) }
         : null
   const pctOf = (r) =>
     r.f?.pctUseful ?? (useful && fin(r.totalS) ? Math.round((100 * r.totalS) / useful) : null)

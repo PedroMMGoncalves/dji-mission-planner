@@ -2941,7 +2941,8 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   a gravação. É o que os dois ficheiros do Pilot 2 com linhas longas fazem:
   uma calibração numa linha de 256 s, duas nas de 549 a 665 s, e o maior
   troço que sobra tem 222 s. O limite exacto está entre 222 e 256 s, e
-  usa-se o lado que calibra mais. Nas rotas que seguem um modelo do terreno,
+  usa-se o lado que calibra mais. O relatório, a ficha de campo e a checklist
+  dizem quantas são na missão (`midLineCalibrations`). Nas rotas que seguem um modelo do terreno,
   partidas em muitos waypoints, o Pilot 2 não calibra a meio (linhas até
   277 s): aqui também não, quando o relevo parte a linha.
 - **Só na área.** No corredor e na inspecção não há início e fim de linhas

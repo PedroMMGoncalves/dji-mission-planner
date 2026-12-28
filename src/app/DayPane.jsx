@@ -1,4 +1,5 @@
 import DayPanel from '../components/DayPanel.jsx'
+import { missionTimeOf } from '../mission/blocks.js'
 import { batteryLabel } from '../mission/equipment.js'
 
 /** O painel da operação do dia, com o que o App lhe liga. */
@@ -31,7 +32,7 @@ export default function DayPane({
       ops={statsOps}
       daySheets={fieldSheetsDay}
       days={ops.days}
-      missionTimeS={planOk?.stats?.flightTimeS ?? null}
+      missionTimeS={missionTimeOf(planOk?.stats)}
       battery={batteryLabel(missionBatteryType, t)}
       usefulMin={batteryMin}
       estimated={Boolean(missionBatteryType.estimated && !hw.batteryOverridden)}

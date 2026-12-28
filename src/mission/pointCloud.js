@@ -116,3 +116,16 @@ export function pointCloudParams(params, pc, speed) {
     pcCalibrationS: CALIBRATIONS_PER_FLIGHT * calibrationS(pc?.calibration, speed),
   }
 }
+
+/**
+ * Quantas calibrações do IMU há a meio das linhas, na rota que se exporta: a do
+ * seguimento de terreno, quando a há, e todos os voos somados (#156).
+ * @param {{plan: any, blocks?: any[]|null, terrainResult?: any}} o
+ * @returns {number}
+ */
+export function midLineCalibrations({ plan, blocks = null, terrainResult = null }) {
+  const tf = terrainResult && !terrainResult.error ? terrainResult : null
+  const routes = blocks?.length ? (tf?.blocks3 ?? blocks) : [tf?.perWaypoint ? tf : plan]
+  return routes.flatMap((r) => r?.perWaypoint ?? []).filter((m) => m?.pointCloud === 'calibrate')
+    .length
+}

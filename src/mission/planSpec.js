@@ -50,6 +50,7 @@ function photoTrigger(params, trigger, pace, speed) {
  * @param {import('./photoPace.js').PhotoPace|null} [o.pace] o passo que a câmara dá (areaPace)
  * @param {number|null} [o.gsdCm]
  * @param {{enabled?: boolean, tolerance?: number}|null} [o.terrainFollow]
+ * @param {number} [o.midCalibrations] as do IMU a meio das linhas (midLineCalibrations)
  */
 export function planSpec({
   sensor,
@@ -63,6 +64,7 @@ export function planSpec({
   pace = null,
   gsdCm = null,
   terrainFollow = null,
+  midCalibrations = 0,
 }) {
   /** @type {CommonSpec} */
   const common = {
@@ -131,6 +133,7 @@ export function planSpec({
               photoEveryS: photos?.intervalS ?? null,
               photoFrontPct: photos?.overlapPct ?? null,
               imu: acquisition.imuCalibration ? (sensor.pointCloud.calibration ?? null) : null,
+              imuMid: acquisition.imuCalibration ? midCalibrations : 0,
             }
           : null,
     }

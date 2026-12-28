@@ -39,7 +39,7 @@ export function aggregatePlans(
   let photoCount = 0
   let batteries = 0
   for (const s of valid) {
-    flightTimeS += s.flightTimeS
+    flightTimeS += s.missionTimeS ?? s.flightTimeS
     photoCount += s.photoCount ?? 0
     if (!usefulS) continue
     // Baterias por voo, com o trânsito: missões separadas não partilham uma

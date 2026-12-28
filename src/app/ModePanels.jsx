@@ -3,6 +3,7 @@ import CorridorPanel from '../components/CorridorPanel.jsx'
 import CircularPanel from '../components/CircularPanel.jsx'
 import FacePanel from '../components/FacePanel.jsx'
 import OrbitPanel from '../components/OrbitPanel.jsx'
+import { missionTimeOf } from '../mission/blocks.js'
 
 /** O painel do modo aberto, com o que o App lhe liga. */
 export default function ModePanels({
@@ -303,7 +304,7 @@ export default function ModePanels({
           // cartão «Resumo e exportar»: os números do painel de métricas
           summary={{
             flights: blocks?.length || (planOk ? 1 : 0),
-            timeS: planOk?.stats?.flightTimeS ?? null,
+            timeS: missionTimeOf(planOk?.stats),
             areaHa: planOk?.stats?.areaHa ?? null,
             marginHa: planOk?.stats?.marginHa ?? null,
             photos: planOk?.stats?.photoCount ?? null,
