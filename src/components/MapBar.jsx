@@ -80,7 +80,7 @@ export default function MapBar({
       aria-label={label}
       data-testid={testId}
       onKeyDown={onKeyDown}
-      className={`absolute bottom-[68px] left-1/2 z-1000 w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-[10px] border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-slate-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${className}`}
+      className={`map-bar absolute bottom-[68px] left-1/2 z-1000 w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-[10px] border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-slate-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${className}`}
     >
       {children}
     </div>

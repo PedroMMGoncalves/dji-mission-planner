@@ -567,7 +567,7 @@ export function useAreaGeometry({
     setMarks,
     setImportParts,
   })
-  const { form, placing, setForm, redrawing, replaceArea: putDrawn } = redraw
+  const { form, placing, setForm, redrawing, replaceArea: putDrawn, doneKey } = redraw
   /** Uma medida da forma: da que ainda se vai pôr, ou da que está no mapa. */
   const setAnchorParam = useCallback(
     (key, value) => {
@@ -1039,6 +1039,7 @@ export function useAreaGeometry({
     handleImportCrs,
     cancelImport,
     fitKey,
+    doneKey,
     setFitKey,
     applyProjectGeometry,
     captureGeometry,
