@@ -133,7 +133,7 @@ export function planMissionFromProject(
   })
   const { intervalM } = trigger
   const gsdCm = computeGSD(sensor, params.altitude, areaGsdPitch(params))
-  const options = areaOptions(params, { sensor, spacingM, intervalM, speed })
+  const options = areaOptions(params, { sensor, spacingM, intervalM, speed, pace })
   const { overshootM, lineChangeS, photoMode } = options.plan
   const { passes } = options.division
   // bateria da missão: o tempo útil do projecto (a reserva já descontada); com a

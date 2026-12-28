@@ -51,6 +51,8 @@ export function cameraSpeed({
  * @typedef {object} PhotoPace
  * @property {number} askedM o passo entre fotos que o ficheiro pede (m)
  * @property {number} stepM o que a câmara dá (m)
+ * @property {number} minStepM o menor passo que a câmara acompanha a esta velocidade (m); 0
+ *   se a aeronave pára em cada foto
  * @property {boolean} limited manda a câmara, e não o ficheiro
  * @property {number} share a parte das fotos pedidas que sai (1 sem limite)
  * @property {number|null} overlapPct sobreposição frontal que resulta, com a pegada dada
@@ -85,6 +87,7 @@ export function photoPace({
   return {
     askedM,
     stepM,
+    minStepM: stops || !(speed > 0) ? 0 : minS * speed,
     limited,
     share: askedM / stepM,
     overlapPct,

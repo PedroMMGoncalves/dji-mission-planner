@@ -139,7 +139,7 @@ export const areaGsdPitch = ({ crosshatch, includeNadir, gimbalPitch }) =>
  *   speed: number, crosshatch: boolean, includeNadir: boolean, overshootM: number,
  *   tieLine: boolean, tieEveryM: number|null, tieCorners?: boolean, bufferM?: number,
  *   photoMode: string, waypointStops: string, lineChangeS: number|null,
- *   coreMarks?: boolean, coreBreakM?: number|null}} PlanOptions
+ *   coreMarks?: boolean, coreBreakM?: number|null, minPhotoStepM: number}} PlanOptions
  */
 
 /**
@@ -165,7 +165,7 @@ export const areaGsdPitch = ({ crosshatch, includeNadir, gimbalPitch }) =>
 /**
  * O que a exportação escreve dos parâmetros (buildAreaExport).
  * @typedef {{spacingM: number, photoMode: string, sensorType: string, altitude: number,
- *   speed: number, photoIntervalM: number|null, triggerMode: string, gimbalPitch: number,
+ *   speed: number, photoIntervalM: number|null, photoStepM: number|null, triggerMode: string, gimbalPitch: number,
  *   crosshatch: boolean, includeNadir: boolean, tieLine: boolean, waypointStops: string,
  *   fixedHeadingDeg: number|null, coordinatedTurnM: number|null,
  *   coordinatedCornerM: number|null, frontOverlapPct: number, lineChangeS: number|null}} ExportOptions
@@ -188,10 +188,11 @@ export const areaGsdPitch = ({ crosshatch, includeNadir, gimbalPitch }) =>
 /**
  * As opções de cada etapa.
  * @param {Record<string, any>} params os parâmetros do sensor (sensorParams)
- * @param {{sensor: any, spacingM: number, intervalM: number|null, speed: number}} o
+ * @param {{sensor: any, spacingM: number, intervalM: number|null, speed: number,
+ *   pace?: import('../photoPace.js').PhotoPace|null}} o `pace`: o passo entre fotos que se obtém
  * @returns {AreaOptions}
  */
-export function areaOptions(params, { sensor, spacingM, intervalM, speed }) {
+export function areaOptions(params, { sensor, spacingM, intervalM, speed, pace = null }) {
   const lineSurvey = isLineSurvey(sensor.type)
   // modelo de tempo do sensor: com um magnetómetro, o medido (segundos por
   // mudança de linha e tempo fixo por voo); com os outros, o das inversões
@@ -227,6 +228,7 @@ export function areaOptions(params, { sensor, spacingM, intervalM, speed }) {
     photoMode,
     waypointStops: params.waypointStops,
     lineChangeS,
+    minPhotoStepM: photoMode === 'waypoint' ? (pace?.minStepM ?? 0) : 0,
     // a L3: os extremos úteis de cada linha, para a gravação da nuvem
     ...(params.pcCoreMarks ? { coreMarks: true, coreBreakM: params.pcBreakM ?? null } : {}),
   }
@@ -273,6 +275,8 @@ export function areaOptions(params, { sensor, spacingM, intervalM, speed }) {
       altitude: params.altitude,
       speed,
       photoIntervalM: intervalM,
+      // o passo que se obtém, por distância ou por tempo (seamShots)
+      photoStepM: photoMode === 'waypoint' ? null : (pace?.stepM ?? null),
       triggerMode: params.triggerMode,
       gimbalPitch: params.gimbalPitch,
       crosshatch: params.crosshatch,

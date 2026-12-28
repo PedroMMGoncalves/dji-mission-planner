@@ -14,6 +14,7 @@ import {
 } from './controlLines.js'
 import { stripRouteStats } from './flightTime.js'
 import { insidePart, linksOutsideM, MIN_INSIDE_GAIN_M, nearArea } from './insideLinks.js'
+import { insideAny, photoPass } from './photoSteps.js'
 import { longEnough, separatePlan } from './separate.js'
 import { extremeVertices, nudgeAway, ringToPolygon } from './polygon.js'
 import { MAX_LINES, MIN_SEGMENT_M, routeRows, sweepArea } from './sweep.js'
@@ -114,6 +115,8 @@ export function routePlan(sweep, route, options) {
     // e o maior troço (m) sem uma calibração do IMU: acima dele a linha leva
     // paragens a passos iguais ({ pointCloud: 'calibrate' }, #156)
     coreBreakM = null,
+    // foto por waypoint: o menor passo que a câmara acompanha sem parar (photoPass)
+    minPhotoStepM = 0,
   } = options
   // B: foto por waypoint só com intervalo válido; caso contrário o modo é o
   // de distância (sem densificação, sem acções por waypoint)
@@ -379,6 +382,29 @@ export function routePlan(sweep, route, options) {
     }
   }
 
+  // uma linha curta não dá um passo que a câmara acompanhe: as fotografias passam das pontas
+  /** @type {Array<number|null>} */
+  const photoSteps = []
+  if (perWaypointPhotos && minPhotoStepM > 0) {
+    const blocked = insideAny(
+      (keepOut ?? [])
+        .filter((r) => Array.isArray(r) && r.length >= 3)
+        .map((r) => turf.transformRotate(ringToPolygon(r), delta, { pivot })),
+    )
+    const apart = overshootM >= 1.5 * MIN_WAYPOINT_DIST_M
+    serpentine.forEach((line, i) => {
+      const pass = photoPass(apart ? longEnough(cores[i]) : line, line, {
+        stepM: photoIntervalM,
+        minStepM: minPhotoStepM,
+        blocked,
+      })
+      photoSteps[i] = pass.steps
+      if (pass.steps == null) return
+      cores[i] = pass.core
+      serpentine[i] = pass.line
+    })
+  }
+
   // 6) Rodar de volta para o referencial geográfico
   const rotatedBack = turf.transformRotate(turf.multiLineString(serpentine), -delta, {
     pivot,
@@ -402,8 +428,8 @@ export function routePlan(sweep, route, options) {
   if ((perWaypointPhotos || marks) && lines.length > 0) {
     perLine = []
     perWaypoint = []
-    const coreRot = (outside ? cores.map(longEnough) : serpentine).map(([a, b]) =>
-      marks ? passPoints(a, b, coreBreakM ?? 0) : passPoints(a, b, photoIntervalM),
+    const coreRot = (outside ? cores.map(longEnough) : serpentine).map(([a, b], i) =>
+      marks ? passPoints(a, b, coreBreakM ?? 0) : passPoints(a, b, photoIntervalM, photoSteps[i]),
     )
     const back = turf.transformRotate(turf.multiPoint(coreRot.flat()), -delta, { pivot })
     const corePts = back.geometry.coordinates
@@ -412,14 +438,16 @@ export function routePlan(sweep, route, options) {
       const pts = corePts.slice(ci, ci + coreRot[i].length)
       ci += coreRot[i].length
       const start = waypoints.length
-      if (outside) waypoints.push(seg[0])
+      // (uma ponta a que as fotografias chegaram é a primeira ou a última delas)
+      const own = (k) => outside && !(photoSteps[i] && serpentine[i][k] === cores[i][k])
+      if (own(0)) waypoints.push(seg[0])
       pts.forEach((p, k) => {
         perWaypoint[waypoints.length] = marks
           ? { pointCloud: k === 0 ? 'start' : k === pts.length - 1 ? 'end' : 'calibrate' }
           : { actions: ['takePhoto'] }
         waypoints.push(p)
       })
-      if (outside) waypoints.push(seg[1])
+      if (own(1)) waypoints.push(seg[1])
       perLine.push(waypoints.length - start)
     })
   } else {

@@ -161,6 +161,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   ficavam 6 m de parede sem nenhuma fotografia a 70 %, e 14 m a 80 %, sem aviso. A câmara roda agora
   por passos à volta do canto, com mais umas fotografias por passagem. Se não houver espaço para
   rodar, o painel e o preflight dizem quantos metros de parede faltam.
+- **Com «Disparo por waypoint», a câmara acompanha todas as fotos.** Numa linha curta os passos saíam
+  mais curtos do que o intervalo, e a P1, que faz uma foto a cada 0,7 s, tinha pontos a 0,45 s. As fotos
+  dessa linha ficam agora ao passo que a câmara dá e passam das pontas, menos de um intervalo ao todo, e
+  nunca para dentro de uma zona a não sobrevoar. No corredor, também nos cantos. A velocidade não muda.
 ### Corrigido (desenhar e editar no mapa, abrir projectos)
 
 - **Com várias bases e uma rota só, a aplicação diz de qual se descola.** O ficheiro só vale da base

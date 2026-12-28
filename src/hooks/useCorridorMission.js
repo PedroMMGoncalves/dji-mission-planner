@@ -192,12 +192,22 @@ export function useCorridorMission({
       sideOverlapPct: sideOverlap,
       photoIntervalM: interval ?? 0,
       photoStepM: photoStepM ?? undefined,
+      minPhotoStepM: corridorPace?.minStepM ?? 0,
       speed: corridorSpeed,
       photoMode: corridorConfig.photoMode,
       simplifyM: corridorConfig.simplifyM,
       waypointStops: corridorConfig.waypointStops,
     })
-  }, [corridorConfig, corridorSpeed, sensor, altitude, sideOverlap, interval, photoStepM])
+  }, [
+    corridorConfig,
+    corridorSpeed,
+    sensor,
+    altitude,
+    sideOverlap,
+    interval,
+    photoStepM,
+    corridorPace,
+  ])
 
   // Divisão em voos por bateria: troços do eixo, cada um com o seu plano;
   // `flights` só com mais de um voo, `error` quando não cabe
@@ -212,6 +222,7 @@ export function useCorridorMission({
         sideOverlapPct: sideOverlap,
         photoIntervalM: interval ?? 0,
         photoStepM: photoStepM ?? undefined,
+        minPhotoStepM: corridorPace?.minStepM ?? 0,
         speed: corridorSpeed,
         photoMode: corridorConfig.photoMode,
         simplifyM: corridorConfig.simplifyM,
@@ -229,6 +240,7 @@ export function useCorridorMission({
     sideOverlap,
     interval,
     photoStepM,
+    corridorPace,
     usableMin,
   ])
 

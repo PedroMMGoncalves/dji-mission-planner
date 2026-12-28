@@ -94,7 +94,7 @@ function corredor(c, { sensor, wpml, usavelS }) {
   const { along } = computeFootprint(sensor, c.alt)
   const intervalo = photoInterval(along, 80)
   const byPoint = c.photoMode === 'waypoint'
-  const { speed } = pacedCorridor({
+  const { speed, pace } = pacedCorridor({
     intervalM: intervalo,
     alongM: along,
     speed: 8,
@@ -109,6 +109,7 @@ function corredor(c, { sensor, wpml, usavelS }) {
     bufferM: c.buf,
     sideOverlapPct: 70,
     photoIntervalM: intervalo ?? 0,
+    minPhotoStepM: pace?.minStepM ?? 0,
     speed,
     photoMode: c.photoMode,
     simplifyM: 1,
