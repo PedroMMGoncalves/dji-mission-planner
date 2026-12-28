@@ -115,6 +115,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   da linha de base não tapa a profundidade; a legenda não tapa os «Primeiros passos»; a dica da pega
   de mover lê-se inteira; em inglês, a atribuição das imagens e «WGS84 (degrees)» estão em inglês; um
   .zip que não se lê diz o que fazer, em vez de «but-unzip~2».
+- **As pegas de mover e de rodar a área não ficam por baixo de nada.** Com um cartão ou uma base por
+  cima, passam para outro lado: ao longe, o arrasto da pega do centro levava a base.
+- **Um clique na escala do mapa já não põe um vértice.**
 
 ### Alterado (mapa, zonas e voos feitos)
 

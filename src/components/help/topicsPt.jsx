@@ -436,8 +436,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <ul>
                 <li>
                   <Kbd>Arrastar a pega do centro</Kbd> — move a área com as zonas de dentro;{' '}
-                  <Kbd>arrastar a pega de cima</Kbd> — roda-a. Com o foco numa delas, as{' '}
-                  <Kbd>setas</Kbd> movem 1 m ou rodam 1° (com <Kbd>Shift</Kbd>, 10).
+                  <Kbd>arrastar a de rodar</Kbd>, por cima dela — roda-a. Se um cartão ou uma base
+                  as tapava, passam para o lado. Com o foco numa delas, as <Kbd>setas</Kbd> movem 1
+                  m ou rodam 1° (com <Kbd>Shift</Kbd>, 10).
                 </li>
                 <li>
                   <strong>Rodar</strong> (cartão 2) — recebe o ângulo escrito, positivo no sentido

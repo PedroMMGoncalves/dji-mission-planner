@@ -409,6 +409,9 @@ export default function MapView({
   // marcar: tapava o mapa (o de pôr a âncora acaba com a forma já posta).
   const areaFocusRef = useRef(/** @type {string|null} */ (null))
   const rotatable = mode === 'idle' || mode === 'anchor'
+  // as linhas das bases refazem-se com o relevo; as pegas, só se um pino mudar de sítio
+  const pinsAt = JSON.stringify((bases ?? []).map((b) => b.point))
+  const pins = useMemo(() => JSON.parse(pinsAt), [pinsAt])
   useEffect(
     () =>
       addAreaHandles({
@@ -427,9 +430,11 @@ export default function MapView({
         stateRef,
         dragEndRef,
         focusRef: areaFocusRef,
+        pins,
+        column: fitAvoid?.column?.current ?? null,
       }),
     // `refusedEdits`: largada, e cancelada a mudança, a pega volta ao sítio
-    [anchorCenter, ring, holes, areaMovable, rotatable, refusedEdits, t],
+    [anchorCenter, ring, holes, areaMovable, rotatable, refusedEdits, t, pins, fitAvoid],
   )
 
   // o clique num lado da área escolhe-o; e o lado a âmbar

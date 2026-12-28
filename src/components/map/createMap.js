@@ -166,6 +166,10 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
   // a escala, na linha da atribuição (MapView.css): só em metros e quilómetros
   L.control.scale({ position: 'bottomright', imperial: false, maxWidth: 90 }).addTo(map)
 
+  // um clique num controlo é dele: na escala, que o Leaflet deixa passar, punha um vértice
+  const controls = map.getContainer().querySelector('.leaflet-control-container')
+  if (controls instanceof HTMLElement) L.DomEvent.disableClickPropagation(controls)
+
   map.createPane(BACK_PANE)
 
   layersRef.current = {

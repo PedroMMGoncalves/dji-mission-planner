@@ -259,11 +259,12 @@ export default function MapPane({
     () => ({
       top: toolsRef,
       right: statsRef,
-      // o guia, no canto; com as métricas recolhidas, também as pastilhas por
-      // baixo dele, que ele empurra para dentro do mapa
+      column: columnRef,
+      // o guia, no canto; com as métricas recolhidas, a coluna toda: as pastilhas,
+      // por baixo dele ou sozinhas
       corner: {
         get current() {
-          return guideRef.current && !statsRef.current ? columnRef.current : guideRef.current
+          return statsRef.current ? guideRef.current : columnRef.current
         },
       },
     }),
