@@ -74,6 +74,7 @@ export default function LidarDensity({ lidar, density }) {
                 d: Math.round(p.density),
                 cost: t(cost.key, cost.params),
               })}
+          {p.limit && ` ${t(`lidar.limit.${p.limit}`, { w: asked.wanted, v: p.speed.toFixed(1) })}`}
           {p.faster && (
             <>
               {' '}

@@ -107,3 +107,66 @@ scenario('l3-grava-so-as-linhas', async () => {
   await page.close()
   return { page }
 })
+
+/* ---- a gaveta do voo só mostra o que a L3 usa -------------------------- */
+// O projecto traz o que se escreveu para uma câmara: gimbal a −45°, disparo por
+// tempo, rumo fixo e 10 m de prolongamento. O ficheiro da L3 não leva nada disso.
+scenario('l3-so-o-que-usa', async () => {
+  const { page, errors } = await comProjecto(
+    { area: fx.hill },
+    {
+      drone: { aircraftId: 'M400', payloadId: 'L3' },
+      split: { mode: 'none' },
+      params: {
+        altitude: 80,
+        angle: 90,
+        gimbalPitch: -45,
+        triggerMode: 'time',
+        headingMode: 'fixed',
+        headingDeg: 30,
+        overshoot: 10,
+      },
+      battery: { batteryId: 'TB100', usefulMin: 35 },
+      // a colina deixava chão por varrer entre linhas
+      terrainFollow: { enabled: true, tolerance: 5 },
+    },
+  )
+  await page.locator('input[accept=".tif,.tiff"]').setInputFiles(fx.dem)
+  const seguir = page.locator('label', { hasText: TF }).locator('input').first()
+  await page.waitForFunction((el) => !el.disabled, await seguir.elementHandle(), {
+    timeout: 20000,
+  })
+  await abrirNoPainel(page, 'voo')
+  const nota = page.getByTestId('capture-fixed')
+  await revelar(page, nota)
+  const texto = await nota.innerText()
+  const campo = (nome) => page.getByText(nome, { exact: true }).count()
+  check(
+    'L3: sem inclinação do gimbal, disparo nem rumo por escolher, e o que se voa escrito',
+    texto.includes('−90°') &&
+      (await campo('Inclinação do gimbal')) === 0 &&
+      (await campo('Disparo por')) === 0 &&
+      (await page.getByTestId('heading-mode').count()) === 0,
+    texto,
+  )
+  const prol = page.getByTestId('overshoot')
+  await revelar(page, prol)
+  check(
+    'L3: o prolongamento mostra os 30 m que se voam, com a razão',
+    (await prol.inputValue()) === '30' && (await page.getByTestId('overshoot-min').count()) === 1,
+    await prol.inputValue(),
+  )
+  await page.screenshot({ path: join(OUT, 'l3-so-o-que-usa.png') })
+  await page.keyboard.press('Escape')
+  const [rota] = await baixar(page, 'l3-so-o-que-usa.kmz')
+  const angulos = [...new Set(tag(rota.wpml, 'gimbalPitchRotateAngle'))]
+  const rumos = [...new Set(tag(rota.wpml, 'waypointHeadingMode'))]
+  check(
+    'L3: o ficheiro leva o que a gaveta diz',
+    angulos.join() === '-90' && rumos.join() === 'followWayline',
+    `gimbal ${angulos.join('/')}; rumo ${rumos.join('/')}`,
+  )
+  check('L3 só o que usa: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})

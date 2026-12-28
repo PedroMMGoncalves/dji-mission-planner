@@ -176,6 +176,7 @@ export const PREFLIGHT_ACTIONS = {
   'lidar-gap': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
   // em terreno plano seguir o relevo não a tira
   'lidar-gap-edge': { do: 'tighten-lines', also: ['follow-terrain'], else: 'flight' },
+  'lidar-gap-edge-no-line': { do: 'tighten-lines', also: ['follow-terrain'], else: 'flight' },
   'lidar-overlap-low': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
   'p1-focus-first': why(NOTE),
   'p1-focus-unset': why(FIELD),

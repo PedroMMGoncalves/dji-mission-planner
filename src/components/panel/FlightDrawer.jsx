@@ -1,4 +1,5 @@
 // Gaveta do cartão 3 do painel da área: as faixas, o desenho magnético, a captura e as passagens.
+import { sensorControls } from '../../data/sensorTypes.js'
 import { perpendicularToStrike } from '../../mission/magnetometer.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import NumberInput from '../NumberInput.jsx'
@@ -30,7 +31,7 @@ const signed = (v) => String(v).replace('-', '−')
  *   exportBlocked: boolean,
  *   onExportLineTable: any,
  *   triggerMode: any,
- *   payload: any,
+ *   sensor: any,
  *   headingFixed: boolean,
  *   trigger: any,
  *   stopsShown: boolean,
@@ -53,12 +54,17 @@ export default function FlightDrawer({
   exportBlocked,
   onExportLineTable,
   triggerMode,
-  payload,
+  sensor,
   headingFixed,
   trigger,
   stopsShown,
   stops,
 }) {
+  // o que este sensor usa: o que não usa não se mostra, diz-se
+  const uses = sensorControls(sensor)
+  // a L3 prolonga as linhas como o Pilot 2, com a calibração do IMU
+  const overshootMinM =
+    sensor?.pointCloud?.imuCalibration === true ? sensor.pointCloud.lineExtensionM : 0
   return (
     <Drawer id="voo" n={3} title={t('cards.flight')} {...d.drawer('voo')}>
       {!isMag && (
@@ -140,13 +146,19 @@ export default function FlightDrawer({
           >
             <NumberInput
               className={fieldInput}
+              testId="overshoot"
               value={params.overshoot}
-              min={0}
+              min={overshootMinM}
               max={100}
               step={5}
-              onChange={(v) => setParam('overshoot', Math.max(0, Math.min(100, v)))}
+              onChange={(v) => setParam('overshoot', Math.max(overshootMinM, Math.min(100, v)))}
             />
           </Field>
+          {overshootMinM > 0 && (
+            <p data-testid="overshoot-min" className="text-xs leading-relaxed text-slate-400">
+              {t('cp.flight.overshootMin', { m: overshootMinM })}
+            </p>
+          )}
         </DrawerGroup>
       )}
       {isMag && (
@@ -361,11 +373,10 @@ export default function FlightDrawer({
         <DrawerGroup
           title={t('cards.capture')}
           summary={[
-            t(`cards.sum.trigger.${triggerMode}`),
-            payload.type === 'camera' && params.intervalMode === 'manual'
-              ? t('cards.sum.intervalManual')
-              : null,
-            t('cards.sum.gimbal', { deg: signed(params.gimbalPitch) }),
+            uses.why && t(`cp.flight.fixed.${uses.why}Sum`),
+            uses.trigger && t(`cards.sum.trigger.${triggerMode}`),
+            uses.trigger && params.intervalMode === 'manual' && t('cards.sum.intervalManual'),
+            uses.hasGimbal && t('cards.sum.gimbal', { deg: signed(params.gimbalPitch) }),
             headingFixed
               ? t('cards.sum.headingFixed', { deg: params.headingDeg })
               : t('cards.sum.headingRoute'),
@@ -373,30 +384,32 @@ export default function FlightDrawer({
             .filter(Boolean)
             .join(' · ')}
         >
-          <div className="flex flex-col gap-1.5">
-            <Help
-              about={t('cp.flight.triggerWaypoint')}
-              text={payload.type === 'camera' ? t('cp.flight.triggerWaypointHint') : null}
-            >
-              <GroupLabel>{t('cp.flight.triggerBy')}</GroupLabel>
-            </Help>
-            <Segmented
-              label={t('cp.flight.triggerBy')}
-              value={triggerMode}
-              onChange={(v) => setParam('triggerMode', v)}
-              options={[
-                { value: 'distance', label: t('cp.flight.triggerDistance') },
-                { value: 'time', label: t('cp.flight.triggerTime') },
-                // B: foto por waypoint só faz sentido com câmara
-                ...(payload.type === 'camera'
-                  ? [{ value: 'waypoint', label: t('cp.flight.triggerWaypoint') }]
-                  : []),
-              ]}
-            />
-          </div>
-          {/* intervalo escrito à mão: metros em Distância e Waypoint, segundos em Tempo */}
-          {payload.type === 'camera' && (
+          {uses.why && (
+            <p data-testid="capture-fixed" className="text-xs leading-relaxed text-slate-300">
+              {t(`cp.flight.fixed.${uses.why}`)}
+            </p>
+          )}
+          {uses.trigger && (
             <>
+              <div className="flex flex-col gap-1.5">
+                <Help
+                  about={t('cp.flight.triggerWaypoint')}
+                  text={t('cp.flight.triggerWaypointHint')}
+                >
+                  <GroupLabel>{t('cp.flight.triggerBy')}</GroupLabel>
+                </Help>
+                <Segmented
+                  label={t('cp.flight.triggerBy')}
+                  value={triggerMode}
+                  onChange={(v) => setParam('triggerMode', v)}
+                  options={[
+                    { value: 'distance', label: t('cp.flight.triggerDistance') },
+                    { value: 'time', label: t('cp.flight.triggerTime') },
+                    { value: 'waypoint', label: t('cp.flight.triggerWaypoint') },
+                  ]}
+                />
+              </div>
+              {/* intervalo escrito à mão: metros em Distância e Waypoint, segundos em Tempo */}
               <Switch
                 label={t('cp.flight.manualInterval')}
                 description={
@@ -486,53 +499,57 @@ export default function FlightDrawer({
               />
             </div>
           )}
-          <Field
-            label={t('cp.flight.gimbalPitch')}
-            unit="°"
-            help={t('cp.flight.gimbalHint')}
-            className="w-full [&_label]:w-40"
-          >
-            <NumberInput
-              className={fieldInput}
-              value={params.gimbalPitch}
-              min={-90}
-              max={0}
-              step={5}
-              onChange={(v) => setParam('gimbalPitch', Math.max(-90, Math.min(0, v)))}
-            />
-          </Field>
-          {/* rumo da aeronave: segue a rota, ou fixo (smoothTransition com o mesmo ângulo) */}
-          <div className="flex flex-col gap-1.5">
-            <Help
-              about={t('cp.flight.headingMode')}
-              text={t(headingFixed ? 'cp.flight.headingHintFixed' : 'cp.flight.headingHintRoute')}
+          {uses.gimbal && (
+            <Field
+              label={t('cp.flight.gimbalPitch')}
+              unit="°"
+              help={t('cp.flight.gimbalHint')}
+              className="w-full [&_label]:w-40"
             >
-              <GroupLabel>{t('cp.flight.headingMode')}</GroupLabel>
-            </Help>
-            <Segmented
-              label={t('cp.flight.headingMode')}
-              testId="heading-mode"
-              value={headingFixed ? 'fixed' : 'route'}
-              onChange={(v) => setParam('headingMode', v)}
-              options={[
-                { value: 'route', label: t('cp.flight.headingRoute') },
-                { value: 'fixed', label: t('cp.flight.headingFixed') },
-              ]}
-            />
-            {headingFixed && (
-              <Field label={t('cp.flight.headingDeg')} unit="° · 0–359" className="mt-1.5 w-40">
-                <NumberInput
-                  className={fieldInput}
-                  value={params.headingDeg}
-                  min={0}
-                  max={359}
-                  step={5}
-                  testId="heading-deg"
-                  onChange={(v) => setParam('headingDeg', ((Math.round(v) % 360) + 360) % 360)}
-                />
-              </Field>
-            )}
-          </div>
+              <NumberInput
+                className={fieldInput}
+                value={params.gimbalPitch}
+                min={-90}
+                max={0}
+                step={5}
+                onChange={(v) => setParam('gimbalPitch', Math.max(-90, Math.min(0, v)))}
+              />
+            </Field>
+          )}
+          {/* rumo da aeronave: segue a rota, ou fixo (smoothTransition com o mesmo ângulo) */}
+          {uses.heading && (
+            <div className="flex flex-col gap-1.5">
+              <Help
+                about={t('cp.flight.headingMode')}
+                text={t(headingFixed ? 'cp.flight.headingHintFixed' : 'cp.flight.headingHintRoute')}
+              >
+                <GroupLabel>{t('cp.flight.headingMode')}</GroupLabel>
+              </Help>
+              <Segmented
+                label={t('cp.flight.headingMode')}
+                testId="heading-mode"
+                value={headingFixed ? 'fixed' : 'route'}
+                onChange={(v) => setParam('headingMode', v)}
+                options={[
+                  { value: 'route', label: t('cp.flight.headingRoute') },
+                  { value: 'fixed', label: t('cp.flight.headingFixed') },
+                ]}
+              />
+              {headingFixed && (
+                <Field label={t('cp.flight.headingDeg')} unit="° · 0–359" className="mt-1.5 w-40">
+                  <NumberInput
+                    className={fieldInput}
+                    value={params.headingDeg}
+                    min={0}
+                    max={359}
+                    step={5}
+                    testId="heading-deg"
+                    onChange={(v) => setParam('headingDeg', ((Math.round(v) % 360) + 360) % 360)}
+                  />
+                </Field>
+              )}
+            </div>
+          )}
         </DrawerGroup>
       )}
       {!isMag && (

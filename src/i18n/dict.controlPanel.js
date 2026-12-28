@@ -101,6 +101,10 @@ export default {
     pt: 'A ligação entre dois pontos cruza uma zona a não sobrevoar: mude a ordem dos pontos, ou acrescente um que a contorne.',
     en: 'The leg between two points crosses a no-overflight zone: change the order of the points, or add one that goes around it.',
   },
+  'cp.inspect.noCloud': {
+    pt: 'A inspecção ponto a ponto não se exporta com a L3: ela grava linhas, e só se exporta na área. Escolha uma câmara na secção Missão.',
+    en: 'Point-by-point inspection is not exported with the L3: it records lines, and is only exported in the area mode. Choose a camera in the Mission section.',
+  },
   'cp.inspect.noTerrain': {
     pt: 'Sem relevo sob os pontos: a exportação fica disponível quando o relevo os cobrir (é descarregado automaticamente; ou importe um MDT).',
     en: 'No terrain under the points: export becomes available once terrain covers them (it downloads on its own; or import a DTM).',
@@ -237,6 +241,20 @@ export default {
     en: '{n} waypoints in a single block — above 2000 the Pilot 2 import gets slow; increase the interval or split into blocks.',
   },
   'cp.flight.gimbalPitch': { pt: 'Inclinação do gimbal', en: 'Gimbal pitch' },
+  'cp.flight.overshootMin': {
+    pt: 'Com a calibração do IMU, a L3 prolonga cada linha pelo menos {m} m, como o Pilot 2: um valor menor não se escreve no ficheiro.',
+    en: 'With IMU calibration, the L3 extends every line by at least {m} m, as Pilot 2 does: a smaller value is not written to the file.',
+  },
+  'cp.flight.fixed.pointCloud': {
+    pt: 'Com a L3 não há escolhas a fazer aqui, porque o ficheiro leva as do Pilot 2: gimbal a −90°, fotos por tempo, no intervalo que dá a sobreposição frontal pedida, e a aeronave virada para onde a rota segue.',
+    en: 'With the L3 there is nothing to choose here, because the file carries the Pilot 2 settings: gimbal at −90°, photos by time, at the interval that gives the wanted forward overlap, and the aircraft facing along the route.',
+  },
+  'cp.flight.fixed.pointCloudSum': { pt: 'fixa pela L3', en: 'set by the L3' },
+  'cp.flight.fixed.lidar': {
+    pt: 'Este LiDAR grava por comando próprio: o ficheiro não leva disparo nem inclinação do gimbal.',
+    en: 'This LiDAR records under its own control: the file carries no trigger and no gimbal angle.',
+  },
+  'cp.flight.fixed.lidarSum': { pt: 'sem disparo no ficheiro', en: 'no trigger in the file' },
   'cp.flight.gimbalHint': {
     pt: '−90° = nadir (2D) · −60°/−45° = oblíqua, para reconstrução 3D',
     en: '−90° = nadir (2D) · −60°/−45° = oblique, for 3D reconstruction',
@@ -887,6 +905,14 @@ export default {
   'lidar.same': {
     pt: 'A missão já está na melhor combinação: {v} m/s e linhas a {s} m dão {d} pts/m² ({cost}).',
     en: 'The mission is already at the best combination: {v} m/s and lines {s} m apart give {d} pts/m² ({cost}).',
+  },
+  'lidar.limit.photos': {
+    pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima a que as fotos da L3, no intervalo mínimo entre elas, dão a sobreposição frontal pedida. Para voar com menos pontos, baixe a sobreposição frontal, a taxa de impulsos ou suba.',
+    en: 'That is more than the {w} asked for: {v} m/s is already the highest speed at which the L3 photos, at the minimum interval between them, give the wanted forward overlap. To fly with fewer points, lower the forward overlap or the pulse rate, or fly higher.',
+  },
+  'lidar.limit.aircraft': {
+    pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima da aeronave. Para voar com menos pontos, suba.',
+    en: 'That is more than the {w} asked for: {v} m/s is already the maximum speed of the aircraft. To fly with fewer points, fly higher.',
   },
   'lidar.faster': {
     pt: 'Com a taxa de {khz} kHz (altura até {cap} m) bastam {v} m/s e linhas a {s} m.',

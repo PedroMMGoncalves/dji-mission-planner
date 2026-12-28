@@ -467,6 +467,7 @@ export function useAreaMission({
   // as métricas, as fichas, o dia e o relatório lêem; com a altura, o
   // espaçamento e o sensor, que o registo de voos guarda (flownBlock.js)
   const payloadId = hw.drone.payloadId
+  const tuning = hw.payloadTuning?.[payloadId] ?? null
   const flownBlocks = useMemo(
     () =>
       withFlownMission(
@@ -475,7 +476,14 @@ export function useAreaMission({
           waypointStops: params.waypointStops,
           lineChangeS,
         }),
-        { altitudeM: params.altitude, spacingM: spacing, payloadId, sensor },
+        {
+          altitudeM: params.altitude,
+          spacingM: spacing,
+          payloadId,
+          sensor,
+          payload: hw.payload,
+          tuning,
+        },
       ),
     [
       blocks,
@@ -487,6 +495,8 @@ export function useAreaMission({
       spacing,
       payloadId,
       sensor,
+      hw.payload,
+      tuning,
     ],
   )
 

@@ -23,7 +23,7 @@ import {
   PAYLOADS,
   withAcquisition,
 } from '../data/drones.js'
-import { sensorParams } from './magnetometer.js'
+import { effectiveParams } from './effectiveParams.js'
 import { batteryMinFor } from '../data/drones.js'
 import {
   anchorArea,
@@ -113,7 +113,7 @@ export function planMissionFromProject(
   const speed = speedWithin(rawParams.speed, range)
   // o que o sensor impõe aos parâmetros (magnetómetro: espaçamento manual,
   // prolongamento do corte, sem disparo) e o seu modelo de tempo
-  const params = /** @type {any} */ (sensorParams(rawParams, sensor.type, speed, sensor))
+  const params = /** @type {any} */ (effectiveParams(rawParams, sensor, speed))
   const footprint = computeFootprint(sensor, params.altitude)
   const spacingM = areaSpacingM(params, footprint.across)
   const { intervalM } = areaTrigger(params, {

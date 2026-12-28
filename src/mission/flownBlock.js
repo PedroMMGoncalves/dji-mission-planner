@@ -10,7 +10,8 @@
  *    refeito que o voado só cobre em parte, ou que é só uma parte do voado,
  *    fica por fazer. Um voo de uma só linha não tem área: compara-se o traço.
  *  - E a MESMA missão: a direcção e o comprimento das linhas, o espaçamento,
- *    a altura e o sensor. A mesma área a outra altura é outro voo. O que uma
+ *    a altura, o sensor e a aquisição de um LiDAR que a tenha (taxa, retornos,
+ *    varrimento). A mesma área a outra altura é outro voo. O que uma
  *    linha antiga não gravou não se compara: as células conhecem-se só pela
  *    área e os voos por linhas pela área e pelas linhas.
  *  - Linha com «Hora fim» e só o rótulo (registos antigos): em dúvida; não
@@ -22,6 +23,7 @@
  * Lógica pura.
  */
 import * as turf from '@turf/turf'
+import { lidarAcquisition } from '../data/drones.js'
 import { metersPerDegLonSafe, M_PER_DEG_LAT } from '../utils/units.js'
 import { blockRing } from './baseLayout.js'
 import {
@@ -46,8 +48,10 @@ export { SAME_BLOCK_MIN_FRACTION } from './limits/division.js'
  * @property {FlownMission} [missao] falta nos registos anteriores
  */
 /**
- * @typedef {{altura: number|null, espaco: number|null, sensor: string|null}} FlownMission
- *   a altura de voo e o espaçamento das linhas (m), e o sensor
+ * @typedef {{altura: number|null, espaco: number|null, sensor: string|null,
+ *   aquisicao?: string}} FlownMission
+ *   a altura de voo e o espaçamento das linhas (m), o sensor e, num LiDAR com modos
+ *   de aquisição (a L3), os que se voaram
  */
 /** @typedef {{blockId: number, label: string, bloco: FlownBlock}} PlanFlight */
 
@@ -115,18 +119,34 @@ function linesOf(block) {
  * Os blocos com a missão em que se voam, que cada um não sabe: o registo
  * guarda-a com o bloco (flownBlock).
  * @param {any[]|null|undefined} blocks
- * @param {{altitudeM?: number, spacingM?: number, payloadId?: string, sensor?: any}} mission
- *   `sensor` (resolveSensor) distingue dois sensores personalizados
+ * @param {{altitudeM?: number, spacingM?: number, payloadId?: string, sensor?: any,
+ *   payload?: any, tuning?: any}} mission `sensor` (resolveSensor) distingue dois
+ *   sensores personalizados; `payload` e `tuning` (payloadTuning) dão a aquisição
  * @returns {any[]|null}
  */
-export function withFlownMission(blocks, { altitudeM, spacingM, payloadId, sensor }) {
+export function withFlownMission(
+  blocks,
+  { altitudeM, spacingM, payloadId, sensor, payload, tuning },
+) {
   if (!blocks) return null
   const num = (v, k) => (Number.isFinite(v) ? Math.round(v * k) / k : null)
+  const acq = lidarAcquisition(payload, tuning)
   /** @type {FlownMission} */
   const flownMission = {
     altura: num(altitudeM, 10),
     espaco: num(spacingM, 100),
     sensor: payloadId === 'CUSTOM' ? `CUSTOM ${JSON.stringify(sensor)}` : (payloadId ?? null),
+    ...(acq
+      ? {
+          aquisicao: [
+            `${acq.rateKhz} kHz`,
+            acq.returns,
+            acq.scanMode,
+            acq.photoSize,
+            acq.imuCalibration ? 'IMU' : '-',
+          ].join(' '),
+        }
+      : {}),
   }
   return blocks.map((b) => ({ ...b, flownMission }))
 }
@@ -189,7 +209,8 @@ const isMission = (m) =>
   isObject(m) &&
   isNumberOrNull(m.altura) &&
   isNumberOrNull(m.espaco) &&
-  (m.sensor === null || typeof m.sensor === 'string')
+  (m.sensor === null || typeof m.sensor === 'string') &&
+  (m.aquisicao === undefined || typeof m.aquisicao === 'string')
 /**
  * O bloco tem a forma que o registo grava? Um campo pode faltar (os registos
  * anteriores), mas não ter outra coisa: o registo lê-se a cada desenho do
@@ -263,13 +284,14 @@ function sameLines(a, b) {
     : turnBetween(la.rumo, lb.rumo) <= SAME_BEARING_DEG
 }
 
-/** A mesma altura, espaçamento e sensor? O que um dos dois não sabe não conta. */
+/** A mesma altura, espaçamento, sensor e aquisição? O que um dos dois não sabe não conta. */
 function sameMission(a, b) {
   const known = (k) => a?.[k] != null && b?.[k] != null
   return (
     (!known('altura') || a.altura === b.altura) &&
     (!known('espaco') || within(a.espaco, b.espaco)) &&
-    (!known('sensor') || a.sensor === b.sensor)
+    (!known('sensor') || a.sensor === b.sensor) &&
+    (!known('aquisicao') || a.aquisicao === b.aquisicao)
   )
 }
 

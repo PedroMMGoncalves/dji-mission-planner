@@ -1,5 +1,5 @@
 // Relatório da missão: os parâmetros de voo e as estatísticas.
-import { sensorCaps } from '../../data/sensorTypes.js'
+import { sensorCaps, sensorControls } from '../../data/sensorTypes.js'
 import { rangeText } from '../../i18n/format.js'
 import { densityMinimumText, fmtTime } from '../StatsPanel.jsx'
 import { DASH, fin, fmt, fmtInt, fmtKm } from './format.js'
@@ -109,7 +109,10 @@ export default function ParamsCard({
     [L(UI.pInterval), intervalText],
     [L(UI.pAngle), fin(p.angle) ? `${p.angle.toFixed(0)}°` : DASH],
     [L(UI.pBuffer), fmt(p.bufferPct, 0, '%')],
-    [L(UI.pGimbal), fin(p.gimbalPitch) ? `${p.gimbalPitch.toFixed(0)}°` : DASH],
+    // sem gimbal que o ficheiro rode (Mapper+, magnetómetro) não há inclinação a dizer
+    ...(sensorControls(sensor).hasGimbal
+      ? [[L(UI.pGimbal), fin(p.gimbalPitch) ? `${p.gimbalPitch.toFixed(0)}°` : DASH]]
+      : []),
     [L(UI.pCrosshatch), p.crosshatch ? L(UI.yes) : L(UI.no)],
   ]
   const half = Math.ceil(paramRows.length / 2)

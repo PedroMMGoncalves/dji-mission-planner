@@ -91,6 +91,8 @@ function flightsOf(project, opts) {
       spacingM: m.spacingM,
       payloadId: m.drone.payloadId,
       sensor: m.sensor,
+      payload: m.payload,
+      tuning: m.tuning,
     }),
   )
 }

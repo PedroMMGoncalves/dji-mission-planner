@@ -17,7 +17,7 @@ import {
   areaTrigger,
   speedWithin,
 } from '../mission/areaPipeline/options.js'
-import { sensorParams } from '../mission/magnetometer.js'
+import { effectiveParams } from '../mission/effectiveParams.js'
 import { computeFootprint, computeGSD, lidarPasses, lidarPointDensity } from '../utils/geo.js'
 import { useSame } from './useSame.js'
 import { GSD_MIN_PITCH_DEG } from '../mission/limits/preflight.js'
@@ -65,7 +65,7 @@ export function useAreaParams({
   // por setParam, pelo que isto só actua quando a aeronave muda por baixo.
   const speed = speedWithin(rawParams.speed, speedRange)
   const params = useMemo(
-    () => sensorParams(rawParams, sensor.type, speed, sensor),
+    () => effectiveParams(rawParams, sensor, speed),
     [rawParams, sensor, speed],
   )
 

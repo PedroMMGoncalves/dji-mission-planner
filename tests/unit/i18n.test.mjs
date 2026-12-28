@@ -143,6 +143,10 @@ const FAMILIES = {
   ],
   'takeoff.err.*': errorsIn('mission/takeoffRef.js'),
   'lidar.error.*': errorsIn('mission/lidarProposal.js'),
+  'lidar.limit.*': ['photos', 'aircraft'],
+  // SensorControls.why (src/data/sensorTypes.js)
+  'cp.flight.fixed.*': ['pointCloud', 'lidar'],
+  'cp.flight.fixed.*Sum': ['pointCloud', 'lidar'],
   'cp.area.planError.*': [
     ...errorsIn(...GEO, 'mission/splitChoices.js', 'mission/areaPipeline/plan.js').filter(
       // com textos proprios: cp.area.tooManyLines e o aviso das celulas

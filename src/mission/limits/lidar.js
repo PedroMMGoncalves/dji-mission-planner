@@ -86,6 +86,9 @@ export const TRIES_CELLS = 8
 /** [fracção] Alcance da taxa de impulsos abaixo do qual se propõe outra. */
 export const FASTER_RATE_FRAC = 0.95
 
+/** [fracção] Densidade que sai acima da pedida a partir da qual se diz o que a limita. */
+export const DENSITY_OVER_FRAC = 1.03
+
 /**
  * [por voo] Calibrações do IMU em cada voo: no início da primeira linha e no
  * fim da última.

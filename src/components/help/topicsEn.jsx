@@ -1036,6 +1036,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 takes the profile height at that spot. “Stop at waypoints” chooses between stopping
                 only at line corners (default) or at every point.
               </p>
+              <p>
+                <strong>Only what the sensor uses is shown</strong> — with the Zenmuse L3 the file
+                carries the gimbal at −90°, photos by time and the route heading, as Pilot 2 writes
+                them, and extends every line by at least 30 m with IMU calibration on. A LiDAR that
+                records under its own control carries no trigger and no gimbal angle.
+              </p>
             </>
           ),
         },
