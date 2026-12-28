@@ -324,6 +324,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     checkFile,
     fileMark,
     setFileMark,
+    hydrated,
   } = useProject({
     state: projectState,
     missionName,
@@ -416,5 +417,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     // o browser recusou a última gravação automática (o cabeçalho di-lo);
     // null antes da primeira
     autosaveFailed,
+    // o projecto gravado já se repôs: antes disso o estado é o de omissão
+    hydrated,
   }
 }

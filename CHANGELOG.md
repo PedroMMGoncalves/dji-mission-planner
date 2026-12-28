@@ -211,6 +211,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A operação do dia cabe num ecrã de 1366 × 768**: a missão volta a caber no mapa que sobra, o voo seguinte
   fica à vista dele, e com vários avisos o painel rola inteiro em vez de deixar a lista sem altura.
 
+### Corrigido (gravação, ficheiro de projecto e importação)
+
+- **Recarregar a página na «Checklist de campo» apagava a checklist e o registo de voos da missão.**
+  O mesmo ao abrir a ligação `#checklist` num separador novo. A checklist só abre depois de o
+  projecto gravado voltar, só grava o que se mexeu e, com duas abertas, junta o que cada uma mudou.
+
 ### Alterado (mapa, zonas e voos feitos)
 
 - **O número de uma zona fica com ela.** Desenhar, importar ou apagar outra renumerava as que lá
