@@ -155,6 +155,9 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     zoomControl: null,
   }
 
+  // a escala, na linha da atribuição (MapView.css): só em metros e quilómetros
+  L.control.scale({ position: 'bottomright', imperial: false, maxWidth: 90 }).addTo(map)
+
   map.createPane(BACK_PANE)
 
   layersRef.current = {

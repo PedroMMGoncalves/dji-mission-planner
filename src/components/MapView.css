@@ -112,6 +112,32 @@
   outline-offset: -2px;
 }
 
+/* A escala: na mesma linha da atribuição, à esquerda dela, onde nenhum cartão chega (a
+   coluna da direita pára acima, e a legenda aberta a 16 px do fundo) */
+.mapa.leaflet-container .leaflet-bottom.leaflet-right {
+  display: flex;
+  align-items: flex-end;
+  max-width: 100%;
+}
+.mapa.leaflet-container .leaflet-control-scale {
+  flex: none;
+  margin: 0 8px 2px 0;
+}
+.mapa.leaflet-container .leaflet-control-scale-line {
+  box-sizing: border-box;
+  height: 13px;
+  padding: 0 4px;
+  border: 2px solid theme('colors.slate.100');
+  border-top: 0;
+  background: theme('colors.slate.950 / 70%');
+  color: theme('colors.slate.100');
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 10px;
+  text-align: center;
+  text-shadow: none;
+}
+
 /* Atribuição: escura e pequena, «Leaflet · Imagens © Esri» */
 .mapa.leaflet-container .leaflet-control-attribution {
   padding: 3px 8px;
