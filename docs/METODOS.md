@@ -3080,8 +3080,11 @@ versões 1 e 2 é igual, sem ela, e abre como abria. Na gravação automática n
 vão: no browser têm a sua chave (`src/data/checklistStore.js`), uma por nome de
 missão. A chave leva o nome simplificado e, quando a simplificação o muda, o
 nome inteiro depois de um «~»: duas missões só com letras não latinas
-partilhavam a mesma. As chaves antigas continuam a ler-se, se a checklist que
-lá está diz que é da missão.
+partilhavam a mesma. As chaves antigas (uma só para todas as missões até à 1.4.2, a do nome
+simplificado até à 1.6.0) continuam a ler-se, se a checklist que lá está diz que é da missão: vale
+o nome gravado dentro dela, e não a chave. Uma chave de nome simplificado com a checklist de outra
+missão fica como está, e a missão que a pedia grava na do nome inteiro. Nenhuma se apaga por se
+abrir ou começar outra; só «Repor tudo» apaga, e só as da missão.
 
 Ao abrir um ficheiro, a checklist dele junta-se à que o browser tem para a
 mesma missão (`mergeFieldLogs`). Os voos feitos emparelham-se pelo bloco e pela
@@ -3222,7 +3225,9 @@ para o campo; um `WebGLRenderer` que não nasce fica como mensagem na vista
 3D. A checklist de campo guarda-se **por missão**
 (`dji-mission-planner:checklist:v1:<nome>`); a checklist antiga, sem
 chave de missão, é anunciada como de outra missão, com «Começar uma nova»
-ou «Continuar com a de …» (M3-U5).
+ou «Continuar com a de …» (M3-U5). Com qualquer das respostas a antiga copia-se para a chave da
+missão dela, se essa ainda não tem nenhuma. Sem nome gravado e com alguma coisa escrita, a página
+pergunta se é desta missão.
 
 **O bloco voado no registo de voos** (`src/mission/flownBlock.js`, #191). O
 rótulo de um voo (A-1) muda quando se desliga um bloco, se muda uma base ou

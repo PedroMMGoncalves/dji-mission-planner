@@ -18,15 +18,15 @@ export default function OutraMissao({ L, outraMissao, esquecerOutra, continuarOu
       className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-[#6B4A12] bg-[#1F170A] px-4 py-3 text-[13px] text-amber-100"
     >
       <span className="min-w-0 flex-1">
-        {L(UI.otherMission)
-          .replace('{m}', outraMissao.nome)
+        {L(outraMissao.nome ? UI.otherMission : UI.otherUnknown)
+          .replaceAll('{m}', outraMissao.nome)
           .replace('{d}', outraMissao.savedAt ?? outraMissao.missao?.data ?? '—')}
       </span>
       <Button size="md" variant="primary" onClick={esquecerOutra}>
         {L(UI.startNew)}
       </Button>
       <Button size="md" onClick={continuarOutra}>
-        {L(UI.continueOld).replace('{m}', outraMissao.nome)}
+        {L(outraMissao.nome ? UI.continueOld : UI.continueUnknown).replace('{m}', outraMissao.nome)}
       </Button>
     </div>
   )

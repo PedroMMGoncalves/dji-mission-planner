@@ -7,12 +7,7 @@ import {
   previousPlanRows,
   syncFlightLog,
 } from '../data/checklist.js'
-import {
-  STORAGE_KEY,
-  checklistStorageKey,
-  parseStored,
-  storedChecklist,
-} from '../data/checklistStore.js'
+import { parseStored, storedChecklist } from '../data/checklistStore.js'
 import { checklistNeeds } from '../data/sensorTypes.js'
 import { translate, useLang, useT } from '../i18n.jsx'
 import { imuText, planNoteText } from '../i18n/spec.js'
@@ -25,7 +20,7 @@ import {
   planFlights,
   rowFilled,
 } from '../mission/flownBlock.js'
-import { checklistText, storeChecklistText } from '../hooks/useFlightLog.js'
+import { checklistText, keepOtherChecklist, storeChecklistText } from '../hooks/useFlightLog.js'
 import { flightOwnS } from '../mission/opsSummary.js'
 import { safeFileStem } from '../utils/exporters.js'
 import { UnsavedChecklistNotice } from './SaveNotice.jsx'
@@ -144,6 +139,7 @@ export default function ChecklistPage({
   // omissão, gravava-se vazia por cima da verdadeira.
   const [gravada] = useState(() => storedChecklist(missionName, lerTexto))
   const guardado = gravada.data ?? {}
+  const chave = gravada.key
   // a checklist gravada por outra missão numa chave antiga, à espera de
   // «Começar uma nova» ou «Continuar com esta»
   const [outraMissao, setOutraMissao] = useState(() =>
@@ -236,7 +232,6 @@ export default function ChecklistPage({
   const gravar = useRef(() => {
     if (!ultimo.current || !pendente.current) return
     pendente.current = false
-    const chave = checklistStorageKey(ultimo.current.missionName)
     const agora = lerTexto(chave)
     if (agora !== conhecido.current.texto) juntar.current(agora)
     const { missionName: nome, ...estado } = ultimo.current
@@ -283,7 +278,6 @@ export default function ChecklistPage({
   }, [])
   // o que se gravou noutro separador, ou enquanto este esteve escondido
   useEffect(() => {
-    const chave = checklistStorageKey(missionName)
     const trazer = (agora) => {
       if (agora == null || agora === conhecido.current.texto) return
       juntar.current(agora)
@@ -300,9 +294,9 @@ export default function ChecklistPage({
       window.removeEventListener('storage', aoGravar)
       document.removeEventListener('visibilitychange', aoVoltar)
     }
-  }, [missionName])
+  }, [chave])
 
-  /** Continuar com a checklist antiga de outra missão: os dados passam para esta missão. */
+  /** Continuar com a checklist antiga de outra missão: os dados copiam-se para esta missão. */
   const continuarOutra = () => {
     if (!outraMissao) return
     const g = outraMissao
@@ -325,19 +319,13 @@ export default function ChecklistPage({
   }
 
   /**
-   * A checklist antiga fica esquecida: a desta missão começa do zero. A da
-   * chave sem missão apaga-se; uma com missão é a checklist dela, e fica.
+   * Respondido: a desta missão passa a existir, e não se volta a perguntar. A outra não se
+   * apaga: fica guardada na missão dela, e abre-se com ela.
    */
   const esquecerOutra = () => {
+    if (gravada.other) keepOtherChecklist(gravada.other)
     setOutraMissao(null)
-    // a desta missão passa a existir, para não voltar a perguntar
     setNotas((n) => ({ ...n }))
-    if (gravada.other?.key !== STORAGE_KEY) return
-    try {
-      window.localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      /* ignorar */
-    }
   }
 
   /* ------------------------------ Acções ------------------------------ */
@@ -493,7 +481,7 @@ export default function ChecklistPage({
     setGcps(Array.from({ length: 5 }, () => linhaVazia(COLS_GCP)))
     setNotas({ anomalias: '', qualidade: '', condicoes: '', seguimento: '' })
     try {
-      window.localStorage.removeItem(checklistStorageKey(missionName))
+      window.localStorage.removeItem(chave)
     } catch {
       /* ignorar */
     }

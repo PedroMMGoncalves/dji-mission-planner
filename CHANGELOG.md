@@ -6,6 +6,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (projectos, checklist e ficheiros importados)
+
+- **«Começar uma nova» já não apaga a checklist e os voos feitos de outra missão.** A checklist
+  única das versões 1.3 e 1.4 era apagada, sem aviso, também com «Continuar com a de…». Fica
+  guardada na missão com o nome gravado dentro dela, e abre-se com essa missão. Uma sem nome fica
+  por atribuir, e a página pergunta se é desta missão.
+- **A checklist gravada pela 1.6.0 já não aparece numa missão de nome parecido.** «Serra Évora 1» e
+  «serra-evora-1» partilhavam a mesma chave, e a segunda recebia os voos feitos da primeira e
+  escrevia-lhe por cima. Vale o nome gravado na checklist.
+
 ### Corrigido (zonas a não sobrevoar)
 
 - **Uma zona cortada pelo contorno da área volta inteira quando passa a «Não sobrevoar».** Uma zona

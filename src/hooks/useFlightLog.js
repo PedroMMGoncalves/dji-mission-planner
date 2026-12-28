@@ -12,6 +12,7 @@ import { flightLogRows } from '../data/checklist.js'
 import {
   checklistKeys,
   checklistStorageKey,
+  keptChecklist,
   parseStored,
   storedChecklist,
 } from '../data/checklistStore.js'
@@ -49,11 +50,11 @@ const readSession = (key) => memory.get(key) ?? read(key)
  * compara pelo valor.
  */
 function rawOf(missionName) {
-  const own = readSession(checklistStorageKey(missionName))
-  if (own != null) return own
-  const { data } = storedChecklist(missionName, readSession)
-  return data ? JSON.stringify(data) : ''
+  const { text, data } = storedChecklist(missionName, readSession)
+  return text ?? (data ? JSON.stringify(data) : '')
 }
+/** A chave da checklist de uma missão neste browser. */
+const keyOf = (/** @type {string} */ missionName) => checklistStorageKey(missionName, readSession)
 /** A checklist gravada de uma missão, ou null. */
 export const checklistOf = (/** @type {string} */ missionName) => parseStored(rawOf(missionName))
 
@@ -83,7 +84,7 @@ export const useUnsavedChecklist = () =>
 
 /** Grava a checklist de uma missão; sem armazenamento, fica só nesta sessão. */
 export const storeChecklist = (missionName, data) =>
-  storeChecklistText(checklistStorageKey(missionName), JSON.stringify(data))
+  storeChecklistText(keyOf(missionName), JSON.stringify(data))
 
 /** O mesmo, com a chave e o texto feitos. @param {string} key @param {string} text */
 export function storeChecklistText(key, text) {
@@ -103,18 +104,28 @@ export function storeChecklistText(key, text) {
 }
 
 /**
+ * Deixa a checklist de outra missão, achada numa chave de versões anteriores
+ * (storedChecklist), na chave da missão dela; o que lá estava não se apaga.
+ * @param {{name: string, data: any}} other
+ */
+export function keepOtherChecklist(other) {
+  const kept = keptChecklist(other, readSession)
+  if (kept) storeChecklistText(kept.key, kept.text)
+}
+
+/**
  * O mesmo, e devolve o que o desfaz: volta o que lá estava, se entretanto ninguém escreveu
  * mais nada.
  * @param {string} missionName @param {any} data
  */
 export function replaceChecklist(missionName, data) {
-  const key = checklistStorageKey(missionName)
+  const key = keyOf(missionName)
   const before = readSession(key)
-  storeChecklist(missionName, data)
+  storeChecklistText(key, JSON.stringify(data))
   const after = readSession(key)
   return () => {
     if (readSession(key) !== after) return
-    if (before != null) storeChecklist(missionName, JSON.parse(before))
+    if (before != null) storeChecklistText(key, before)
     else {
       memory.delete(key)
       try {
@@ -136,7 +147,7 @@ export function replaceChecklist(missionName, data) {
  * @returns {() => void}
  */
 export function clearChecklists(missionNames) {
-  const keys = new Set(missionNames.flatMap((name) => checklistKeys(name, read)))
+  const keys = new Set(missionNames.flatMap((name) => checklistKeys(name, readSession)))
   const before = [...keys]
     .map((key) => ({ key, stored: read(key), session: memory.get(key) ?? null }))
     .filter((b) => b.stored != null || b.session != null)
