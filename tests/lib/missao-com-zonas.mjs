@@ -5,7 +5,11 @@
  */
 import { buildAreaExport } from '../../src/mission/areaExport.js'
 import { areaExportInput } from '../../src/mission/areaPipeline/exportInput.js'
-import { figureOf, flightLabelsOf, noFlyInput } from '../../src/mission/areaPipeline/preflightInput.js'
+import {
+  figureOf,
+  flightLabelsOf,
+  noFlyInput,
+} from '../../src/mission/areaPipeline/preflightInput.js'
 import { computeZones, layoutBlocks, withFlownSight } from '../../src/mission/baseLayout.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { preflightArea } from '../../src/mission/preflight.js'
