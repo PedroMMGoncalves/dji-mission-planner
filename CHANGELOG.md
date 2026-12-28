@@ -58,6 +58,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   duração do KMZ e a tabela dos voos já contavam.
 - **O relatório, a ficha de campo e a checklist dizem quantas calibrações do IMU há a meio das linhas
   longas da L3.** Só falavam das do início e do fim, e a aeronave parava a meio sem o papel o dizer.
+- **Uma nota diz quantos hectares ficam por varrer na orla**, quando a falha se tolera mas passa de
+  1 % da área. Numa área de 12 ha chegava a 3,8 % sem se dizer.
 
 ### Corrigido (zonas a não sobrevoar)
 

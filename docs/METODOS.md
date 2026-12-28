@@ -334,6 +334,7 @@ grava. As células desligadas do mosaico não contam.
 | 100 m² ou mais por varrer entre linhas | bloqueio `lidar-gap` |
 | Por varrer só na orla, acima de max(0,1 % da área, espaçamento²/2) | bloqueio `lidar-gap-edge` (`lidar-gap-edge-no-line` onde nenhuma linha passa: não há altura da rota a dizer) |
 | Sem falhas, sobreposição abaixo de 20 % no pior ponto | aviso `lidar-overlap-low` |
+| Orla por varrer dentro da tolerância, mas acima de 1 % da área | nota `lidar-edge-left`, com os hectares |
 
 As tolerâncias:
 
@@ -4400,6 +4401,7 @@ LiDAR: cobertura, propostas e gravação da nuvem de pontos.
 | `GAP_MIN_WIDTH_M` | 1 | m | falhas mais estreitas não contam |
 | `GAP_MIN_AREA_M2` | 100 | m² | chão por varrer entre linhas que bloqueia |
 | `EDGE_GAP_MAX_FRAC` | 0,001 | fracção | chão por varrer na orla que bloqueia, em fracção da área (ou espaçamento²/2) |
+| `EDGE_LEFT_NOTE_FRAC` | 0,01 | fracção | orla por varrer que se tolera e se diz numa nota, em fracção da área |
 | `LIDAR_MAX_SAMPLES` | 30 000 | amostras | amostras do relevo nos cortes, no máximo |
 | `SAME_ROW_M` | 2 | m | linhas mais perto são a mesma passagem |
 | `END_SLACK_M` | 1 | m | folga nas pontas das linhas |
