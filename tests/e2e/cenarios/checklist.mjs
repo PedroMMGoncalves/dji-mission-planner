@@ -23,6 +23,17 @@ scenario('checklist-por-projecto', async () => {
       .locator('label', { hasText: /Missão|Mission/ })
       .locator('input')
       .first()
+  // com a checklist preenchida, mudar o nome pergunta por ela: aqui começa-se outra
+  const mudarNome = async (nome) => {
+    await nameInput.fill(nome)
+    await nameInput.press('Tab')
+    const pergunta = page.getByTestId('flown-marks-dialog')
+    await pergunta.waitFor({ timeout: 10000 })
+    const texto = await pergunta.innerText()
+    await pergunta.getByRole('button', { name: 'Começar vazia', exact: true }).click()
+    await pergunta.waitFor({ state: 'detached' })
+    return texto
+  }
   // o nome da missão está na secção «Missão» (que fica aberta ao voltar)
   await abrirNoPainel(page, 'missao')
   await nameInput.fill('corta-norte')
@@ -116,7 +127,12 @@ scenario('checklist-por-projecto', async () => {
     `${dlJson.suggestedFilename()} ${['pre', 'durante', 'pos'].map((f) => exportado.checklist[f].total).join('+')} ${JSON.stringify(exportado).slice(0, 160)}`,
   )
   await voltar()
-  await nameInput.fill('corta-sul')
+  const pergunta = await mudarNome('corta-sul')
+  check(
+    'checklist: mudar o nome com itens marcados pergunta se ela vai para o nome novo',
+    /«corta-sul» ainda não tem/.test(pergunta) && /1 item marcado/.test(pergunta),
+    pergunta.replace(/\s+/g, ' ').slice(0, 200),
+  )
   await abrir()
   check(
     'checklist: outra missão abre com a sua própria checklist, por marcar',
@@ -145,7 +161,7 @@ scenario('checklist-por-projecto', async () => {
       }),
     ),
   )
-  await nameInput.fill('corta-este')
+  await mudarNome('corta-este')
   await abrir()
   const faixa = page.getByTestId('checklist-other-mission')
   check(
