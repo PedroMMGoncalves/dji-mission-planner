@@ -26,11 +26,11 @@ scenario('bateria-com-prolongamento-fiada-e-margem', async () => {
   const base = await readRoutes(await exportKmz(page, join(OUT, 'bateria-simples.zip')))
   await openDrawer(page, 'voo')
   const over = page
-    .locator('label', { hasText: /Prolongamento por faixa|Per-line overshoot/ })
+    .locator('label', { hasText: /Prolongamento por linha|Per-line overshoot/ })
     .locator('input')
   await over.fill('30')
   await over.press('Tab')
-  await label(page, /Faixa transversal de amarração|Perpendicular tie line/).check()
+  await label(page, /Linha transversal de amarração|Perpendicular tie line/).check()
   await page.getByRole('button', { name: '10%', exact: true }).click()
   // a margem lê-se pelo bloco: metade de 10 % do lado para cada lado, e os
   // vizinhos voam em comum o dobro (cellBuffersM)

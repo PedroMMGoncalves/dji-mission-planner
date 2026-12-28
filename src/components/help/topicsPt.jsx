@@ -75,7 +75,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
             <li>
               <strong>3 Parâmetros de voo</strong> — altura, velocidade, sobreposições, orientação
               das linhas. Gaveta «Linhas de voo, disparo e câmara»: espaçamento manual, margem,
-              prolongamento, disparo, gimbal, rumo, dupla grelha, faixa de amarração. Na
+              prolongamento, disparo, gimbal, rumo, dupla grelha, linha de amarração. Na
               «Geofísica», o cartão começa pelo objectivo e acaba no voo de calibração, e a gaveta
               chama-se «Linhas de controlo, margem e tempos».
             </li>
@@ -669,14 +669,14 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 <strong>tempo útil por voo</strong> (com a deslocação de uma base num canto do bloco
                 e o «Lado máx. (VLOS)»). Escolha o tipo de bateria e acerte o tempo útil para as
                 condições do dia; já inclui a reserva com que aterra, nada é descontado por cima. Os
-                blocos são rectangulares e seguem as faixas, recortados pela área, no menor número
+                blocos são rectangulares e seguem as linhas, recortados pela área, no menor número
                 de voos de duração semelhante; se os quadrados iguais servirem melhor, ficam os
                 quadrados. Um projecto gravado por uma versão com outra divisão abre com a de agora,
                 e o cartão 1 pede para rever os blocos.
               </p>
               <p>
                 <strong>Quadrícula</strong> — quadrados de lado manual sobre o polígono, paralelos
-                às faixas ou com a orientação escolhida.
+                às linhas ou com a orientação escolhida.
               </p>
               <p>
                 <strong>Baterias</strong> — por baixo, os voos da divisão, o mínimo de baterias da
@@ -992,7 +992,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>KML dos blocos</strong> — um KML por bloco, só o polígono, para a missão de
                 mapeamento do Pilot 2 (o comando planeia a rota: confirme a altura, o ângulo das
-                faixas e o tempo): «Todos os blocos (KML, ZIP)» (…_kml.zip, todos soltos) ou «Blocos
+                linhas e o tempo): «Todos os blocos (KML, ZIP)» (…_kml.zip, todos soltos) ou «Blocos
                 por base (KML, ZIP)» (…_kml-por-base.zip, uma pasta por base, com mapa/ com a base,
                 a zona e os blocos).
               </p>
@@ -1078,12 +1078,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
               </p>
 
               <p>
-                <strong>Disparo por waypoint</strong> — em «Disparo por: Waypoint», cada faixa é
+                <strong>Disparo por waypoint</strong> — em «Disparo por: Waypoint», cada linha é
                 densificada em waypoints a passos iguais ≤ intervalo e cada um leva uma acção de
                 foto (sem disparo por distância); o prolongamento não fotografa. Com «Seguir
                 terreno», os pontos de foto passam a fazer parte da rota que segue o relevo e cada
                 um leva a altura do perfil nesse sítio. Em «Paragem nos waypoints» escolhe-se parar
-                só nos cantos das faixas (por omissão) ou em cada ponto.
+                só nos cantos das linhas (por omissão) ou em cada ponto.
               </p>
               <p>
                 <strong>Só aparece o que o sensor usa</strong> — com a Zenmuse L3 o ficheiro leva o
@@ -1187,7 +1187,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <p>
             <strong>«GSD (centro da imagem)»</strong> — com o gimbal oblíquo, o GSD mostrado usa a
             distância inclinada ao centro da imagem (a −60° é ~15 % pior do que a nadir); os bordos
-            superiores da imagem são ainda piores. O espaçamento das faixas continua calculado como
+            superiores da imagem são ainda piores. O espaçamento das linhas continua calculado como
             a nadir, de propósito — o erro é conservador (sobreposição real ≥ pedida).
           </p>
           <p>

@@ -62,7 +62,7 @@ scenario('explicacoes-num-botao', async () => {
       cortados.join(' | '),
     )
   }
-  // o rato, o dedo e o teclado, no azimute das faixas
+  // o rato, o dedo e o teclado, no azimute das linhas
   await modo(page, /^(Área|Area)$/)
   await abrirNoPainel(page, 'voo')
   const voo = page.getByTestId('card-voo')
@@ -95,7 +95,7 @@ scenario('explicacoes-num-botao', async () => {
   )
   // o leitor de ecrã ouve-a na descrição do controlo, também fechada
   await openDrawer(page, 'voo')
-  const amarracao = label(page, /Faixa transversal de amarração|Perpendicular tie line/)
+  const amarracao = label(page, /Linha transversal de amarração|Perpendicular tie line/)
   const desc = await amarracao.evaluate((e) =>
     (e.getAttribute('aria-describedby') ?? '')
       .split(' ')

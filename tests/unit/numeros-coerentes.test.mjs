@@ -94,8 +94,11 @@ describe('o que se mostra é o que se escreve', () => {
 
   test('o relatório da fotografia dá o disparo do ficheiro e explica a soma das áreas', () => {
     const x = mission({ mag: false, tf: false, mode: 'lines' })
-    const texto = reportText({ ...reportProps(x), interval: 5.49 })
-    expect(texto).toContain('5.4 m')
+    const texto = reportText(reportProps(x))
+    // o que a câmara dá a esta velocidade, que aqui é menos do que o pedido (photoPace.js)
+    expect(x.m.pace.limited).toBe(true)
+    expect(texto).toContain(`a cada ${x.m.pace.stepM.toFixed(1)} m (limite da câmara)`)
+    expect(texto).toMatch(/\(frontal pedida \d+ %; limite da câmara\)/)
     expect(texto).not.toContain('5.5 m')
     const soma = x.m.blocks.reduce((s, b) => s + b.areaHa, 0).toFixed(2)
     expect(soma).not.toBe(x.m.planOk.stats.areaHa.toFixed(2))

@@ -228,12 +228,12 @@ export default {
   },
   'bases.export.kmlAll': { pt: 'Todos os blocos (KML, ZIP)', en: 'All blocks (KML, ZIP)' },
   'bases.export.kmlAllTitle': {
-    pt: 'Um ZIP com um KML por bloco, todos soltos, pela ordem de voo — só o polígono, para a missão de mapeamento do Pilot 2, que calcula a sua própria rota (confirme no comando a altura, o ângulo das faixas e o tempo). Os buracos ficam de fora. {file}',
+    pt: 'Um ZIP com um KML por bloco, todos soltos, pela ordem de voo — só o polígono, para a missão de mapeamento do Pilot 2, que calcula a sua própria rota (confirme no comando a altura, o ângulo das linhas e o tempo). Os buracos ficam de fora. {file}',
     en: 'One ZIP with one KML per block, all loose, in flight order — the polygon only, for the Pilot 2 mapping mission, which plans its own route (check height, line angle and time on the controller). Holes are left out. {file}',
   },
   'bases.export.kmlByBase': { pt: 'Blocos por base (KML, ZIP)', en: 'Blocks by base (KML, ZIP)' },
   'bases.export.kmlByBaseTitle': {
-    pt: 'Um ZIP com uma pasta por base e, em cada uma, um KML por bloco — só o polígono, para a missão de mapeamento do Pilot 2, que calcula a sua própria rota (confirme no comando a altura, o ângulo das faixas e o tempo) — e mapa/ com a base, a zona e os blocos, para o Google Earth ou o telemóvel. Os buracos ficam de fora. {file}',
+    pt: 'Um ZIP com uma pasta por base e, em cada uma, um KML por bloco — só o polígono, para a missão de mapeamento do Pilot 2, que calcula a sua própria rota (confirme no comando a altura, o ângulo das linhas e o tempo) — e mapa/ com a base, a zona e os blocos, para o Google Earth ou o telemóvel. Os buracos ficam de fora. {file}',
     en: 'One ZIP with a folder per base and, in each, one KML per block — the polygon only, for the Pilot 2 mapping mission, which plans its own route (check height, line angle and time on the controller) — plus mapa/ with the base, the zone and the blocks, for Google Earth or a phone. Holes are left out. {file}',
   },
   'bases.kml.noBaseFolder': { pt: 'Blocos sem base', en: 'Blocks without a base' },
@@ -596,7 +596,7 @@ export default {
     en: 'Seen from the best point of the take-off zone for each flight (“eyes X m … of the base”; with vegetation added, from the base point), at the eye height in Settings.',
   },
   'cp.split.orientationAuto': {
-    pt: 'Quadrados paralelos às faixas',
+    pt: 'Quadrados paralelos às linhas',
     en: 'Squares parallel to the flight lines',
   },
   'cp.split.orientationAutoHint': {
@@ -604,7 +604,7 @@ export default {
     en: 'Square edges along the flight lines ({deg}°); turn off to choose the orientation.',
   },
   'cp.split.blocksAlongLines': {
-    pt: 'Blocos paralelos às faixas',
+    pt: 'Blocos paralelos às linhas',
     en: 'Blocks parallel to the flight lines',
   },
   'cp.split.blocksAlongLinesHint': {

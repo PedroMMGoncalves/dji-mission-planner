@@ -146,12 +146,12 @@ scenario('cartoes-gavetas', async () => {
   )
   // o que se mudou numa gaveta fica, fechada e reaberta (continua montada)
   await openDrawer(page, 'voo')
-  await label(page, /Faixa transversal de amarração|Perpendicular tie line/).check()
+  await label(page, /Linha transversal de amarração|Perpendicular tie line/).check()
   await closeDrawer(page)
   await openDrawer(page, 'voo')
   check(
     'gaveta: o que se mudou nela fica depois de fechar e abrir',
-    await label(page, /Faixa transversal de amarração|Perpendicular tie line/).isChecked(),
+    await label(page, /Linha transversal de amarração|Perpendicular tie line/).isChecked(),
   )
   await closeDrawer(page)
   check('gavetas: sem erros de página', errors.length === 0, errors.join(' | '))

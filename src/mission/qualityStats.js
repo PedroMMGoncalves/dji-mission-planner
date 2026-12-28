@@ -55,7 +55,7 @@ const NONE = Object.freeze({
  * @param {any} c.sensor sensor resolvido (resolveSensor)
  * @param {any} [c.payload] payload activo (maxPrr para a densidade LiDAR)
  * @param {{altitude: number, sideOverlap: number, photoStepM: number|null,
- *   photoLimited?: boolean}|null} [c.corridorFlight]
+ *   photoLimited?: boolean, byPoint?: boolean}|null} [c.corridorFlight]
  *   altura, sobreposição lateral e intervalo que o corredor usa (useCorridorMission)
  * @param {number|null} [c.corridorSpeed]
  * @param {{altitude: number}|null} [c.circularFlight] altura que o circular usa
@@ -100,8 +100,8 @@ export function qualityStatsFor(
   }
   if (missionMode === 'corridor' && corridorFlight && sensor) {
     // as mesmas contas de generateCorridorPlan: pegada à altura do corredor,
-    // espaçamento pela sobreposição lateral dele; o disparo é sempre por
-    // distância, ao intervalo automático (null com LiDAR: não há disparo)
+    // espaçamento pela sobreposição lateral dele; o disparo é por
+    // distância ou por waypoint, ao intervalo automático (null com LiDAR: não há disparo)
     const altitude = corridorFlight.altitude
     const footprint = computeFootprint(sensor, altitude)
     const spacing = lineSpacing(footprint.across, corridorFlight.sideOverlap)
@@ -117,7 +117,7 @@ export function qualityStatsFor(
       intervalS: null,
       intervalManual: false,
       intervalLimited: Boolean(corridorFlight.photoLimited),
-      triggerMode: 'distance',
+      triggerMode: corridorFlight.byPoint ? 'waypoint' : 'distance',
       speed: corridorSpeed,
       pointDensity:
         lidar && payload?.maxPrr
@@ -147,7 +147,8 @@ export function qualityStatsFor(
       gimbalPitch: pitch,
       interval: camera ? (circularPace?.stepM ?? circularStats?.chordM ?? null) : null,
       intervalLimited: Boolean(circularPace?.limited),
-      triggerMode: 'distance',
+      // uma foto por waypoint: a corda entre pontos não se corta à décima, como o intervalo
+      triggerMode: 'waypoint',
       speed: circularSpeed,
     }
   }

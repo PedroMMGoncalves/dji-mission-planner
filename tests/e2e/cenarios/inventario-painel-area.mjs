@@ -44,7 +44,7 @@ const INVENTARIO_INICIO = [
   ['voo', 'intervalo de disparo manual', inv.id('interval-manual')],
   ['voo', 'rumo da aeronave', inv.id('heading-mode')],
   ['voo', 'inclinação do gimbal', inv.field(/Inclinação do gimbal/)],
-  ['voo', 'overshoot', inv.field(/Prolongamento por faixa/)],
+  ['voo', 'overshoot', inv.field(/Prolongamento por linha/)],
   ['voo', 'direcção das linhas (cursor)', (r) => r.locator('input[type=range][max="360"]')],
   [
     'voo',
@@ -56,7 +56,7 @@ const INVENTARIO_INICIO = [
   ['voo', '∠ Oblíquas 45°', inv.btn(/Oblíquas 45/)],
   ['voo', 'Óptima', inv.exact('Óptima')],
   ['voo', 'dupla grelha (crosshatch)', inv.field(/crosshatch/)],
-  ['voo', 'fiada de amarração', inv.field(/Faixa transversal de amarração/)],
+  ['voo', 'fiada de amarração', inv.field(/Linha transversal de amarração/)],
   ['voo', 'expansão 0 %', inv.exact('0%')],
   ['voo', 'expansão 10 %', inv.exact('10%')],
   ['voo', 'expansão 20 %', inv.exact('20%')],
@@ -137,10 +137,10 @@ const INVENTARIO_AREA = [
   ['area', 'reimportar MDT', inv.btn(/Importar MDT/)],
   ['area', 'relevo global (de novo)', inv.btn(DOWNLOAD_GLOBAL)],
   // a sugestão de gimbal caiu (M2-T9): fica só a do ângulo das linhas
-  ['area', 'declive: linhas', inv.btn(/^Faixas a \d+°$/)],
+  ['area', 'declive: linhas', inv.btn(/^Linhas a \d+°$/)],
   ['voo', 'tolerância vertical', inv.field(/Tolerância vertical/)],
   ['voo', 'paragem nos waypoints', inv.group(/Paragem nos waypoints/)],
-  ['voo', 'distância entre linhas', inv.field(/Espaçamento entre faixas/)],
+  ['voo', 'distância entre linhas', inv.field(/Espaçamento entre linhas/)],
   ['voo', 'passagem nadir extra', inv.field(/Passagem nadir extra/)],
 ]
 const INVENTARIO_MOSAICO = [

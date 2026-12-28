@@ -257,7 +257,7 @@ export default {
     en: 'No reference elevation: neither the base nor the route lies on the loaded terrain. Load terrain that covers the base or the route.',
   },
   'co.terrain.err.no-plan': {
-    pt: 'Sem plano: não há faixas para seguir o terreno.',
+    pt: 'Sem plano: não há linhas para seguir o terreno.',
     en: 'No plan: there are no lines to follow the terrain with.',
   },
   'co.terrain.err.terrain-failed': {
