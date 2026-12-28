@@ -7,7 +7,7 @@ import { fx } from '../apoio/dados.mjs'
 import { headerExport } from '../apoio/exportar.mjs'
 import { bodyText, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, CROSS, label, openDrawer } from '../apoio/painel.mjs'
-import { projectFile } from '../apoio/projecto.mjs'
+import { abrirProjecto } from '../apoio/projecto.mjs'
 
 // Projecto: gravação automática, recarregar a página, guardar em ficheiro
 // e abrir — a ligação entre o estado e o ficheiro de projecto que nenhuma
@@ -95,7 +95,7 @@ scenario('projecto-autosave-ficheiro', async () => {
     'projecto: sem projecto gravado o nome volta ao defeito',
     (await nameInput.inputValue()) !== 'projecto-e2e',
   )
-  await projectFile(page).setInputFiles(file)
+  await abrirProjecto(page, file)
   // o projecto aberto repõe o estado e o plano recalcula-se: espera-se por
   // isso (até 20 s) e não por uma pausa fixa, que no CI às vezes não chegava
   for (const t0 = Date.now(); Date.now() - t0 < 20000; await page.waitForTimeout(250))

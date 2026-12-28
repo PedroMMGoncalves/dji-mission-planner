@@ -97,6 +97,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **As teclas são da janela aberta.** Fechar a Configuração, a Ajuda ou uma gaveta com Esc cancelava
   também o desenho a meio, e Backspace, Delete e Ctrl+Z tiravam-lhe vértices ou desfaziam a área sem
   se ver. Por trás de uma janela, da checklist ou de uma gaveta, o mapa já não as recebe.
+- **«Abrir projecto» pergunta antes de substituir trabalho que não está em nenhum ficheiro**, com
+  «Guardar primeiro», «Abrir sem guardar» e «Cancelar». Depois de abrir, «Desfazer» ou Ctrl+Z trazem
+  o de antes. O cabeçalho passa a dizer «só no browser» ou «em ficheiro», em vez de «gravado».
 
 ### Alterado (mapa, zonas e voos feitos)
 

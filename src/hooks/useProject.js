@@ -10,10 +10,14 @@ import {
   PROJECT_STORAGE_KEY,
   normalizeProject,
   projectFileName,
+  projectFingerprint,
   serializeProject,
 } from '../mission/project.js'
 import { downloadBlob } from '../utils/exporters.js'
 import { AUTOSAVE_DELAY_MS } from '../mission/limits/interface.js'
+
+/** Ao lado do projecto gravado: o resumo do que foi guardado num ficheiro, ou aberto de um. */
+export const PROJECT_FILE_KEY = `${PROJECT_STORAGE_KEY}:ficheiro`
 
 /** Chave da cópia de um projecto gravado que não se conseguiu ler (M3-C7). */
 export function rejectedProjectKey(now = new Date()) {
@@ -31,6 +35,27 @@ export function rejectedProjectKey(now = new Date()) {
  */
 export function useProject({ state, missionName, applyNormalized, onLoaded, setImportError, t }) {
   const hydratedRef = useRef(false)
+  // o que se gravou no browser não é um ficheiro: por abrir outro projecto perde-se o que
+  // não está em nenhum. `blank` é a aplicação acabada de abrir, sem trabalho nenhum
+  const marks = useRef({ blank: '', file: /** @type {string|null} */ (null) })
+  const [inFile, setInFile] = useState(/** @type {'blank'|'changed'|'saved'} */ ('blank'))
+  const stateRef = useRef(state)
+  const openedRef = useRef(false)
+  const setFileMark = useCallback((/** @type {string|null} */ mark) => {
+    marks.current.file = mark
+    try {
+      if (mark) localStorage.setItem(PROJECT_FILE_KEY, mark)
+      else localStorage.removeItem(PROJECT_FILE_KEY)
+    } catch {
+      /* armazenamento recusado: ao recarregar pergunta-se a mais */
+    }
+  }, [])
+  /** Sem trabalho nenhum, com trabalho que não está em nenhum ficheiro, ou todo num. */
+  const checkFile = useCallback(() => {
+    const now = projectFingerprint(stateRef.current)
+    if (now === marks.current.file) return 'saved'
+    return now === marks.current.blank ? 'blank' : 'changed'
+  }, [])
 
   /** Lê e aplica um projecto (v1 ou v2); devolve false se não for um projecto. */
   const applyProject = useCallback(
@@ -49,8 +74,10 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   // render extra, uma só vez.
   useEffect(() => {
     let raw = null
+    marks.current.blank = projectFingerprint(state)
     try {
       raw = localStorage.getItem(PROJECT_STORAGE_KEY)
+      marks.current.file = localStorage.getItem(PROJECT_FILE_KEY)
     } catch {
       /* armazenamento recusado: começa-se vazio */
     }
@@ -85,7 +112,13 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   // tentativa: antes dela não se sabe se fica gravado
   const [autosaveFailed, setAutosaveFailed] = useState(/** @type {boolean|null} */ (null))
   useEffect(() => {
+    stateRef.current = state
     if (!hydratedRef.current) return
+    // o projecto que se abriu de um ficheiro, já como ficou na aplicação
+    if (openedRef.current) {
+      openedRef.current = false
+      setFileMark(projectFingerprint(state))
+    }
     // o estado da gravação fica no documento, sem redesenhar nada: quem espera
     // por ela (os E2E) sabe quando acabou, em vez de contar o tempo
     const mark = (v) => {
@@ -93,6 +126,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     }
     mark('pending')
     const t = setTimeout(() => {
+      setInFile(checkFile())
       try {
         localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(serializeProject(state)))
         setAutosaveFailed(false)
@@ -103,35 +137,51 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
       }
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(t)
-  }, [state])
+  }, [state, setFileMark, checkFile])
 
   const exportProject = useCallback(() => {
     downloadBlob(
       new Blob([JSON.stringify(serializeProject(state), null, 2)], { type: 'application/json' }),
       projectFileName(missionName),
     )
-  }, [state, missionName])
+    setFileMark(projectFingerprint(state))
+    setInFile('saved')
+  }, [state, missionName, setFileMark])
 
-  // devolve se o projecto abriu (null sem ficheiro): quem o abriu mostra o
-  // erro também onde a acção foi feita
-  const importProject = useCallback(
+  // o projecto do ficheiro, lido e por aplicar; null sem ficheiro, false se não é um
+  // projecto (quem o abriu mostra o erro também onde a acção foi feita)
+  const readProject = useCallback(
     async (file) => {
       if (!file) return null
+      let n = null
       try {
-        const p = JSON.parse(await file.text())
-        if (!applyProject(p)) {
-          setImportError(t('project.err.invalid'))
-          return false
-        }
-        if (p.ring) onLoaded()
-        return true
+        n = normalizeProject(JSON.parse(await file.text()))
       } catch {
-        setImportError(t('project.err.invalid'))
-        return false
+        /* não é JSON, ou não é um projecto */
       }
+      if (!n) setImportError(t('project.err.invalid'))
+      return n ?? false
     },
-    [applyProject, setImportError, onLoaded, t],
+    [setImportError, t],
+  )
+  /** Depois de aplicado, com `apply`, um projecto lido de um ficheiro. */
+  const openProject = useCallback(
+    (n, apply) => {
+      openedRef.current = true
+      apply(n)
+      if (n.ring) onLoaded()
+    },
+    [onLoaded],
   )
 
-  return { applyProject, exportProject, importProject, autosaveFailed }
+  return {
+    exportProject,
+    readProject,
+    openProject,
+    autosaveFailed,
+    inFile,
+    checkFile,
+    fileMark: () => marks.current.file,
+    setFileMark,
+  }
 }

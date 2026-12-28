@@ -156,6 +156,17 @@ export default {
     pt: 'O projecto voltou ao início.',
     en: 'The project is back to the start.',
   },
+  'open.ask': { pt: 'Abrir outro projecto?', en: 'Open another project?' },
+  'open.body': {
+    pt: 'O projecto aberto tem alterações que não estão em nenhum ficheiro. Abrir outro substitui-o.',
+    en: 'The open project has changes that are not in any file. Opening another one replaces it.',
+  },
+  'open.saveFirst': { pt: 'Guardar primeiro', en: 'Save first' },
+  'open.confirm': { pt: 'Abrir sem guardar', en: 'Open without saving' },
+  'open.done': {
+    pt: 'Outro projecto aberto, no lugar do que tinha alterações.',
+    en: 'Another project opened, in place of the one with changes.',
+  },
   'reset.undo': { pt: 'Desfazer', en: 'Undo' },
   'reset.close': { pt: 'Fechar', en: 'Close' },
   /* ---- Voos feitos que uma mudança põe por voar (#279) ---- */

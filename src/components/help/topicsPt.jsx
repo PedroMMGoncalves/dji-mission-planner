@@ -1068,11 +1068,20 @@ export function topicsPt({ onShowDisclaimer, t }) {
           body: (
             <>
               <p>
-                O projecto grava-se automaticamente no browser; use «Guardar/Abrir projecto» para
-                arquivar em ficheiro. Estão no cartão 1 e no <strong>menu do projecto</strong>, o
-                nome da missão no cabeçalho, com «Mudar o nome»; ao lado do nome, «gravado», ou «não
-                gravado» quando o browser recusa a gravação automática. Um ficheiro que não abre diz
-                porquê no cartão 1 e, aberto pelo menu do projecto, também por baixo do cabeçalho.
+                O projecto grava-se automaticamente neste browser. Isso não é um ficheiro: para o
+                arquivar, levar para outro computador ou abrir outro sem o perder, use «Guardar
+                projecto». Este e «Abrir projecto» estão no cartão 1 e no{' '}
+                <strong>menu do projecto</strong>, o nome da missão no cabeçalho, com «Mudar o
+                nome»; ao lado do nome, «só no browser» enquanto houver alterações que não estão em
+                nenhum ficheiro, «em ficheiro» quando estão todas, ou «não gravado» quando o browser
+                recusa a gravação automática. Um ficheiro que não abre diz porquê no cartão 1 e,
+                aberto pelo menu do projecto, também por baixo do cabeçalho.
+              </p>
+              <p>
+                <strong>Abrir projecto</strong> substitui o que está aberto. Se houver alterações
+                que não estão em nenhum ficheiro, pergunta antes: «Guardar primeiro», «Abrir sem
+                guardar» ou «Cancelar». Logo a seguir, «Desfazer», por baixo do cabeçalho, ou{' '}
+                <Kbd>Ctrl+Z</Kbd> trazem o de antes, enquanto não mudar nada no que abriu.
               </p>
               <p>
                 <strong>Repor tudo</strong>, nos mesmos dois sítios, recomeça do zero: o nome, a

@@ -20,8 +20,9 @@ const ICON = {
 /**
  * @param {{id: string, title: any, tone?: 'danger'|'warning', width?: string,
  *   confirmLabel: string, cancelLabel: string, onConfirm: () => void,
- *   onCancel: () => void, back?: HTMLElement|null, children: any}} props `id`: prefixo dos
- *   ids e dos `data-testid`; `back`: o campo a que o foco volta, se já saiu dele
+ *   other?: {label: string, onClick: () => void}|null, onCancel: () => void, back?: HTMLElement|null, children: any}} props `id`: prefixo dos
+ *   ids e dos `data-testid`; `back`: o campo a que o foco volta, se já saiu dele;
+ *   `other`: a saída que não perde nada, entre as duas
  */
 export function AskDialog({
   id,
@@ -33,6 +34,7 @@ export function AskDialog({
   onConfirm,
   onCancel,
   back = null,
+  other = null,
   children,
 }) {
   const boxRef = useRef(/** @type {HTMLDivElement|null} */ (null))
@@ -77,7 +79,7 @@ export function AskDialog({
         <div id={`${id}-body`} className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4">
           {children}
         </div>
-        <div className="flex flex-none justify-end gap-2 border-t border-slate-800 px-5 py-3.5">
+        <div className="flex flex-none flex-wrap justify-end gap-2 border-t border-slate-800 px-5 py-3.5">
           <button
             ref={cancelRef}
             type="button"
@@ -86,6 +88,11 @@ export function AskDialog({
           >
             {cancelLabel}
           </button>
+          {other && (
+            <Button size="field" variant="primary" onClick={other.onClick}>
+              {other.label}
+            </Button>
+          )}
           <Button
             variant="dangerSolid"
             size="field"

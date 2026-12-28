@@ -8,7 +8,7 @@ import { exportKmz } from '../apoio/exportar.mjs'
 import { clickMap, dragMarker, noEcra } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure, marcarBase, naBarra, undo } from '../apoio/painel.mjs'
-import { BASE_A, comProjecto, projectFile, savedProject } from '../apoio/projecto.mjs'
+import { BASE_A, comProjecto, abrirProjecto, savedProject } from '../apoio/projecto.mjs'
 import { distanciaAZona, voosDoKmz } from '../apoio/zonas.mjs'
 import { toLL, toM } from '../fixtures.mjs'
 
@@ -161,7 +161,7 @@ scenario('zonas-fora-importar-e-editar', async () => {
   await page.getByRole('button', { name: 'Apagar a zona 3', exact: true }).click()
   const semA3 = (await gravado(page)).fora.length
   await abrirNoPainel(page, 'missao')
-  await projectFile(page).setInputFiles(json)
+  await abrirProjecto(page, json)
   const e = await gravado(page)
   check(
     'zona fora: o projecto guarda-as, ao recarregar e pelo ficheiro',

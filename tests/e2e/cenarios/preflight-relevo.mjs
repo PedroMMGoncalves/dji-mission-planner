@@ -6,7 +6,7 @@ import { fx } from '../apoio/dados.mjs'
 import { headerExport } from '../apoio/exportar.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure, label, pillText, semBloqueio, TF } from '../apoio/painel.mjs'
-import { projectFile } from '../apoio/projecto.mjs'
+import { abrirProjecto } from '../apoio/projecto.mjs'
 import { hillRing, HOLE, toLL, toM } from '../fixtures.mjs'
 
 /* ---- colisao com o relevo ---------------------------------------------- */
@@ -161,7 +161,7 @@ scenario('preflight-bloqueia-transito-atras-da-cumeada', async () => {
       bases: [{ id: 'base-a', label: 'A', point: toLL(650, 850) }],
     }),
   )
-  await projectFile(page).setInputFiles(ficheiro)
+  await abrirProjecto(page, ficheiro)
   await page.waitForTimeout(1000)
   await importDem(page, fx.demMesas)
   await configure(page, { split: 'Quadrícula' })

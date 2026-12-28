@@ -202,10 +202,13 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
     menu.triggerRef.current?.focus()
   }, [renaming, menu.triggerRef])
   // antes da primeira gravação automática (null) não se diz nada: ainda
-  // não se sabe se o browser a aceita
-  const pending = session.autosaveFailed == null
+  // não se sabe se o browser a aceita. Sem trabalho nenhum também não
   const saved = session.autosaveFailed === false
-  const state = pending ? null : t(saved ? 'app.project.saved' : 'app.project.notSaved')
+  const pending = session.autosaveFailed == null || (saved && session.inFile === 'blank')
+  // gravado no browser não é guardado em ficheiro, e é o ficheiro que se abre noutro
+  // computador ou depois de outro projecto: diz-se qual dos dois
+  const where = !saved ? 'notSaved' : session.inFile === 'saved' ? 'inFile' : 'saved'
+  const state = pending ? null : t(`app.project.${where}`)
   const finish = (value, returnFocus) => {
     if (doneRef.current) return
     doneRef.current = true
@@ -256,11 +259,11 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
         >
           <IconFolder className="h-4 w-4 flex-none text-slate-400" />
           <span className="truncate">{missionName || t('cp.mission.namePlaceholder')}</span>
-          {/* no tablet só se diz quando não ficou gravado (o nome do botão diz sempre) */}
-          {!pending && !(compact && saved) && (
+          {/* no tablet só se diz o que falta (o nome do botão diz sempre) */}
+          {!pending && !(compact && where === 'inFile') && (
             <span
-              title={saved ? t('cp.mission.autosave') : t('app.project.notSavedTitle')}
-              className={`flex-none text-xs font-normal ${saved ? 'text-slate-400' : 'text-amber-300'}`}
+              title={t(`app.project.${where}Title`)}
+              className={`flex-none text-xs font-normal ${where === 'notSaved' ? 'text-amber-300' : 'text-slate-400'}`}
             >
               · {state}
             </span>
@@ -705,6 +708,7 @@ export default function AppHeader({
       )}
       <ResetNotice
         shown={reset.notice}
+        opened={reset.opened}
         // o aviso desaparece com o botão: o foco passa para o do projecto
         onUndo={() => {
           reset.undo()

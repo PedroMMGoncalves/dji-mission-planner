@@ -5,7 +5,7 @@
 import { hasChecklist } from '../hooks/useFlightLog.js'
 import { useT } from '../i18n.jsx'
 import { DEFAULT_MISSION_NAME } from '../mission/defaults.js'
-import { IconCheck, IconReset } from './Icons.jsx'
+import { IconCheck, IconFolder, IconReset } from './Icons.jsx'
 import { AskDialog } from './ui/AskDialog.jsx'
 import { Button } from './ui/Button.jsx'
 
@@ -67,11 +67,35 @@ export default function ResetDialog({ missionName, onConfirm, onCancel }) {
 }
 
 /**
+ * «Abrir projecto» por cima de trabalho que não está em nenhum ficheiro.
+ * @param {{onAnswer: (answer: 'save'|'open'|null) => void}} props
+ */
+export function OpenDialog({ onAnswer }) {
+  const t = useT()
+  return (
+    <AskDialog
+      id="open-project"
+      tone="warning"
+      width="max-w-[560px]"
+      title={t('open.ask')}
+      confirmLabel={t('open.confirm')}
+      other={{ label: t('open.saveFirst'), onClick: () => onAnswer('save') }}
+      cancelLabel={t('reset.cancel')}
+      onConfirm={() => onAnswer('open')}
+      onCancel={() => onAnswer(null)}
+    >
+      <p className="m-0 text-[13px] leading-normal text-slate-200">{t('open.body')}</p>
+      <p className="m-0 text-[13px] leading-normal text-slate-300">{t('reset.undoHint')}</p>
+    </AskDialog>
+  )
+}
+
+/**
  * O aviso por baixo do cabeçalho, em todos os separadores: fica até se fechar,
  * se desfazer ou se mudar alguma coisa no projecto, e com ele sai do Ctrl+Z.
- * @param {{shown: boolean, onUndo: () => void, onClose: () => void}} props
+ * @param {{shown: boolean, opened: boolean, onUndo: () => void, onClose: () => void}} props
  */
-export function ResetNotice({ shown, onUndo, onClose }) {
+export function ResetNotice({ shown, opened, onUndo, onClose }) {
   const t = useT()
   // a zona existe sempre, para o leitor de ecrã dizer o aviso quando chega
   return (
@@ -81,8 +105,12 @@ export function ResetNotice({ shown, onUndo, onClose }) {
           data-testid="reset-notice"
           className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#1D3A55] bg-[#0B1D2E] px-4 py-2 text-[13px] text-[#C9E6F7]"
         >
-          <IconReset className="h-4 w-4 text-sky-300" />
-          <span className="min-w-0 flex-1">{t('reset.done')}</span>
+          {opened ? (
+            <IconFolder className="h-4 w-4 text-sky-300" />
+          ) : (
+            <IconReset className="h-4 w-4 text-sky-300" />
+          )}
+          <span className="min-w-0 flex-1">{t(opened ? 'open.done' : 'reset.done')}</span>
           <Button onClick={onUndo} aria-keyshortcuts="Control+Z" title="Ctrl+Z">
             {t('reset.undo')}
           </Button>
