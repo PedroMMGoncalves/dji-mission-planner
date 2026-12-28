@@ -212,6 +212,11 @@ A sobreposição, o intervalo, o número de fotos e os pontos no mapa são os do
 marcados «limite da câmara», e o aviso diz o que mudar. Na foto por ponto saem
 `n · pedido / passo` fotos.
 
+Na foto por waypoint, uma linha curta com uma zona a não sobrevoar em cada ponta não deixa as
+fotografias passarem das pontas, e o passo dela fica abaixo de `minTriggerS · v`. A velocidade
+do voo não baixa por causa dela: o preflight avisa, com quantas linhas são e o tempo entre
+fotografias (`tightPhotoLines`, medido nos waypoints do plano).
+
 Os voos feitos reconhecem-se pela forma do bloco, pelas linhas e pela altura, e não pela
 velocidade. Uma velocidade mais baixa só os desliga se mudar a divisão por baterias: o registo
 fica em «Operação do dia», e o painel avisa.

@@ -11,6 +11,7 @@
  * se obtém, com um aviso. Uma aeronave que pára em cada foto tem o tempo que for
  * preciso. Lógica pura.
  */
+import { shortDistM } from '../utils/geo/distance.js'
 import { DEFAULT_MIN_TRIGGER_S } from './limits/exporting.js'
 
 /** O intervalo mínimo entre fotos de um payload (s). */
@@ -138,6 +139,31 @@ export const loweredText = (l) => ({
   asked: String(Math.round(l.asked * 100) / 100),
   min: l.minS.toFixed(1),
 })
+
+/**
+ * As linhas de uma foto por waypoint onde duas fotografias seguidas ficam mais perto do que
+ * a câmara acompanha: linhas curtas com uma zona a não sobrevoar em cada ponta, de que as
+ * fotografias não podem passar (photoPass). Medido nos pontos que se voam.
+ * @param {any} plan
+ * @param {number} [minStepM] o menor passo que a câmara acompanha; 0 se a aeronave pára
+ * @returns {{n: number, stepM: number}|null} quantas, e o menor passo delas
+ */
+export function tightPhotoLines(plan, minStepM = 0) {
+  if (!(minStepM > 0) || !plan?.perLine || !plan.perWaypoint) return null
+  let [n, stepM, at] = [0, Infinity, 0]
+  for (const count of plan.perLine) {
+    const photos = plan.waypoints
+      .slice(at, at + count)
+      .filter((_, k) => plan.perWaypoint[at + k]?.actions?.includes('takePhoto'))
+    at += count
+    const least = Math.min(...photos.slice(1).map((p, i) => shortDistM(photos[i], p)))
+    // (um centímetro é das contas)
+    if (!(least < minStepM - 0.01)) continue
+    n += 1
+    stepM = Math.min(stepM, least)
+  }
+  return n ? { n, stepM } : null
+}
 
 /**
  * Um plano com uma foto por ponto (órbita, circular), com as fotos que saem.

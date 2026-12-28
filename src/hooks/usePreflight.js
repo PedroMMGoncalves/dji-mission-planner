@@ -372,6 +372,7 @@ export function usePreflight({
   const orbitTriggerWarn = orbitPace?.warn ?? null
   // a velocidade que baixou para a câmara acompanhar, no modo que for
   const speedLowered = pace?.lowered ?? null
+  const minPhotoStepM = photoMode === 'waypoint' ? (pace?.minStepM ?? 0) : 0
   const orbitSpeedLowered = orbitPace?.lowered ?? null
 
   /* ----------------------------- Preflight ---------------------------- */
@@ -627,6 +628,7 @@ export function usePreflight({
         aglWarn,
         triggerWarn,
         speedLowered,
+        minPhotoStepM,
         terrainDatum: terrain.data?.verticalDatum ?? null,
         uncertainty,
         blur,
@@ -724,6 +726,7 @@ export function usePreflight({
       aglWarn,
       triggerWarn,
       speedLowered,
+      minPhotoStepM,
       corridorPlan,
       corridorTriggerWarn,
       corridorSpeedLowered,

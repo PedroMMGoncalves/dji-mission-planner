@@ -175,6 +175,10 @@ export default {
     pt: 'A rota pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s, mesmo a {v} m/s, a velocidade mínima: sai uma a cada {m} m. Reduza a sobreposição entre fotos.',
     en: 'The route asks for a photo every {s} s and the camera only takes one every {min} s, even at {v} m/s, the minimum speed: you get one every {m} m. Reduce the overlap between photos.',
   },
+  'preflight.shutter-short-line': {
+    pt: 'Em {n} linha(s) com uma zona a não sobrevoar em cada ponta, as fotografias ficam a {s} s uma da outra e a câmara só faz uma a cada {min} s: faltam fotografias aí. Baixe a velocidade ou pare em cada foto.',
+    en: 'On {n} line(s) with a no-overflight zone at each end, the photos are {s} s apart and the camera only takes one every {min} s: photos will be missing there. Lower the speed or stop at each photo.',
+  },
   'preflight.speed-lowered': {
     pt: 'Voa a {v} m/s, e não aos {asked} m/s pedidos: a câmara precisa de {min} s entre fotos. O ficheiro, os tempos e as baterias contam com {v} m/s.',
     en: 'Flies at {v} m/s, not the {asked} m/s requested: the camera needs {min} s between photos. The file, the times and the batteries use {v} m/s.',

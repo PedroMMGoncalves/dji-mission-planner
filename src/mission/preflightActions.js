@@ -169,6 +169,7 @@ export const PREFLIGHT_ACTIONS = {
   'shutter-step': open('flight'),
   'shutter-min': open('flight'),
   'shutter-min-step': open('flight'),
+  'shutter-short-line': open('flight'),
   'speed-lowered': open('flight'),
   blur: open('flight'),
   'overlap-uncertain': open('flight'),
