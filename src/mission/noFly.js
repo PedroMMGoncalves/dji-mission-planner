@@ -753,7 +753,8 @@ function segmentGapM(p, q, a, b, kx) {
  * @param {ReturnType<typeof noFlyZones>} zones
  * @param {number} marginM distância pedida
  * @param {number} [frac] a parte dela abaixo da qual está perto de mais
- * @param {((a: number[], b: number[]) => boolean)|null} [only] só os troços em que é verdade
+ * @param {((a: number[], b: number[], k: number) => boolean)|null} [only] só os troços em que é
+ *   verdade; `k`: o ponto em que começam
  * @returns {{distM: number, at: number[], index: number}|null}
  */
 export function routeTooClose(waypoints, zones, marginM, frac = NO_FLY_NEAR_FRAC, only = null) {
@@ -778,7 +779,7 @@ export function routeTooClose(waypoints, zones, marginM, frac = NO_FLY_NEAR_FRAC
       if (segmentHitsRing(a, b, z.ring, z.box)) continue
       for (let i = 0, j = z.ring.length - 1; i < z.ring.length; j = i++) {
         const distM = segmentGapM(a, b, z.ring[j], z.ring[i], kx)
-        if (distM < limit && (!best || distM < best.distM) && (!only || only(a, b)))
+        if (distM < limit && (!best || distM < best.distM) && (!only || only(a, b, k)))
           best = { distM, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], index: k }
       }
     }
@@ -894,28 +895,38 @@ export function noFlyCheck(
   let near = null
   let straightNear = false
   const onFigure = figure?.length ? alongPath(figure) : null
-  const elsewhere = onFigure && ((a, b) => !onFigure(a, b))
   /** @type {{crosses: boolean, at: number[]|null, near: {distM: number, at: number[]}|null}} */
   const cal = { crosses: false, at: null, near: null }
-  const checkFigure = (pts) => {
-    if (!onFigure) return
-    const r = routeCrossings(pts, z.zones, onFigure)
+  const checkFigure = (pts, ofFigure) => {
+    if (!ofFigure) return
+    const r = routeCrossings(pts, z.zones, ofFigure)
     if (r.n > 0 && !cal.crosses) Object.assign(cal, { crosses: true, at: r.at })
-    const c = routeTooClose(pts, z.zones, z.marginM, NO_FLY_NEAR_FRAC, onFigure)
+    const c = routeTooClose(pts, z.zones, z.marginM, NO_FLY_NEAR_FRAC, ofFigure)
     if (c && (!cal.near || c.distM < cal.near.distM)) cal.near = { distM: c.distM, at: c.at }
   }
   starts.forEach((start, k) => {
     if (skip?.has(k)) return
     const flight = waypoints ? waypoints.slice(start, starts[k + 1] ?? waypoints.length) : []
-    const r = routeCrossings(flight, z.zones, elsewhere)
-    checkFigure(flight)
+    // os troços da figura: os que vão por cima dela, e o que a rota faz entre a ponta em que
+    // ela começa e a em que acaba (uma ligação que tenta contornar a zona também é dela)
+    const span = onFigure && figureSpan(flight, figure, z.zones)
+    const figureOn = (from) =>
+      onFigure &&
+      ((a, b, i) =>
+        onFigure(a, b) || (Boolean(span) && at0(from, i) >= span[0] && at0(from, i + 1) <= span[1]))
+    const others = (from) => {
+      const its = figureOn(from)
+      return its && ((a, b, i) => !its(a, b, i))
+    }
+    const r = routeCrossings(flight, z.zones, others(null))
+    checkFigure(flight, figureOn(null))
     crossings += r.n
     if (r.at && !at) {
       at = r.at
       index = start + r.index
     }
     const closest = (pts, from) => {
-      const c = routeTooClose(pts, z.zones, z.marginM, NO_FLY_NEAR_FRAC, elsewhere)
+      const c = routeTooClose(pts, z.zones, z.marginM, NO_FLY_NEAR_FRAC, others(from))
       if (c && !from) straightNear = true
       if (c && (!near || c.distM < near.distM))
         near = { ...c, index: start + (from ? from[c.index] : c.index) }
@@ -923,8 +934,8 @@ export function noFlyCheck(
     closest(flight, null)
     if (dampingAt) {
       const c = curvedRoute(flight, (i) => dampingAt(flight, i))
-      checkFigure(c.points)
-      const rc = r.n > 0 ? null : routeCrossings(c.points, z.zones, elsewhere)
+      checkFigure(c.points, figureOn(c.from))
+      const rc = r.n > 0 ? null : routeCrossings(c.points, z.zones, others(c.from))
       if (rc?.n > 0) {
         curves += 1
         if (!at) {
@@ -954,6 +965,25 @@ export function noFlyCheck(
 /** [m] Um ponto a menos disto da figura de calibração é dela. */
 const ON_FIGURE_M = 1
 
+/** O waypoint de um ponto da rota, também na das curvas (curvedRoute: `from`). */
+const at0 = (from, i) => (from ? from[i] : i)
+
+/**
+ * Os waypoints em que um voo começa e acaba a figura de calibração, com a chegada e a saída
+ * de uma ponta que esteja dentro de uma zona; null se não a leva.
+ */
+function figureSpan(flight, figure, zones) {
+  const kx = metersPerDegLon(figure[0][1])
+  const where = (p) => flight.findIndex((q) => pointGapM(q, p, p, kx) < ON_FIGURE_M)
+  const [i, j] = [where(figure[0]), where(figure[figure.length - 1])]
+  if (i < 0 || j < 0) return null
+  const within = (p) => zones.some((z) => segmentHitsRing(p, p, z.ring, z.box))
+  let [from, to] = [Math.min(i, j), Math.max(i, j)]
+  while (from > 0 && within(flight[from])) from -= 1
+  while (to < flight.length - 1 && within(flight[to])) to += 1
+  return [from, to]
+}
+
 /** Se um troço vai ao longo de um caminho: as duas pontas e o meio em cima dele. */
 function alongPath(path) {
   const kx = metersPerDegLon(path[0][1])
@@ -967,7 +997,8 @@ function alongPath(path) {
  * origem, sem margem), e o primeiro ponto em que isso acontece.
  * @param {number[][]|null} waypoints [lon, lat, ...]
  * @param {ReturnType<typeof noFlyZones>} zones
- * @param {((a: number[], b: number[]) => boolean)|null} [only] só os troços em que é verdade
+ * @param {((a: number[], b: number[], k: number) => boolean)|null} [only] só os troços em que é
+ *   verdade; `k`: o ponto em que começam
  * @returns {{n: number, at: number[]|null, index: number|null}}
  */
 export function routeCrossings(waypoints, zones, only = null) {
@@ -978,7 +1009,7 @@ export function routeCrossings(waypoints, zones, only = null) {
   for (let k = 0; k + 1 < waypoints.length; k++) {
     const a = waypoints[k]
     const b = waypoints[k + 1]
-    if (zones.some((z) => segmentHitsRing(a, b, z.ring, z.box)) && (!only || only(a, b))) {
+    if (zones.some((z) => segmentHitsRing(a, b, z.ring, z.box)) && (!only || only(a, b, k))) {
       n++
       if (!at) {
         at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]

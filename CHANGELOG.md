@@ -286,6 +286,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Corrigido (geofísica: números, relatório, checklist e bases)
 
+- **Uma figura de calibração em cima de uma zona dá um bloqueio só, com o conselho certo.** As
+  ligações com que a figura tentava contornar a zona contavam como linhas do levantamento, e o
+  primeiro bloqueio mandava mudar a orientação ou a divisão, o que não resolvia.
 - **O «Tempo total» é o mesmo número em todo o lado**, e diz o que conta: «com deslocações e 2 min
   no chão por voo». O relatório somava os voos sem o tempo no chão com as palavras das métricas
   (5 h 48 min contra 6 h 20 min). A soma dos voos chama-se agora «em bateria».
