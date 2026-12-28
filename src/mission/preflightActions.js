@@ -224,6 +224,8 @@ export const PREFLIGHT_ACTIONS = {
   'nofly-crossed-mode': open('draw'),
   // a distância à zona, no cartão da área
   'nofly-curve': open('areaCard'),
+  'nofly-crossed-cal': { do: 'pick-calibration' },
+  'nofly-near-cal': { do: 'pick-calibration' },
   'nofly-curve-near': open('areaCard'),
   'nofly-near': open('flight'),
   'nofly-near-mode': open('draw'),

@@ -1156,6 +1156,16 @@ function noFlyItems(c, tf) {
     )
   else if (z.curves > 0)
     out.push(item('block', 'nofly-curve', { ...where(z.at), flight: z.flight ?? '1' }))
+  // a figura de calibração não se desvia das zonas: só mudá-la de sítio ou de tamanho a tira
+  if (z.figure?.crosses) out.push(item('block', 'nofly-crossed-cal', where(z.figure.at)))
+  else if (z.figure?.near)
+    out.push(
+      item('warn', 'nofly-near-cal', {
+        m: round1(z.figure.near.distM),
+        margin: round1(z.marginM),
+        ...where(z.figure.near.at),
+      }),
+    )
   // a menos da distância pedida, sem a cruzar (#139). Só por causa de uma curva, é porque
   // nenhum contorno a evita: bloqueia
   const cut = Boolean(z.near?.curve) && !z.checkOnly && !(z.crossings > 0)
@@ -1206,6 +1216,8 @@ const nearCode = (z, cut) =>
  */
 const distanceHeld = (z) =>
   !z.near &&
+  !z.figure?.crosses &&
+  !z.figure?.near &&
   !(z.crossings > 0 || z.curves > 0 || z.cutUnknown?.length) &&
   !(z.transits ?? []).some((t) => t.problem && t.problem !== 'no-base')
 

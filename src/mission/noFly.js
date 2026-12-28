@@ -737,9 +737,10 @@ function segmentGapM(p, q, a, b, kx) {
  * @param {ReturnType<typeof noFlyZones>} zones
  * @param {number} marginM distância pedida
  * @param {number} [frac] a parte dela abaixo da qual está perto de mais
+ * @param {((a: number[], b: number[]) => boolean)|null} [only] só os troços em que é verdade
  * @returns {{distM: number, at: number[], index: number}|null}
  */
-export function routeTooClose(waypoints, zones, marginM, frac = NO_FLY_NEAR_FRAC) {
+export function routeTooClose(waypoints, zones, marginM, frac = NO_FLY_NEAR_FRAC, only = null) {
   if (!Array.isArray(waypoints) || !zones?.length || !(marginM > 0)) return null
   // o arredondamento do contorno em arco não é uma violação
   const limit = marginM * frac
@@ -761,7 +762,7 @@ export function routeTooClose(waypoints, zones, marginM, frac = NO_FLY_NEAR_FRAC
       if (segmentHitsRing(a, b, z.ring, z.box)) continue
       for (let i = 0, j = z.ring.length - 1; i < z.ring.length; j = i++) {
         const distM = segmentGapM(a, b, z.ring[j], z.ring[i], kx)
-        if (distM < limit && (!best || distM < best.distM))
+        if (distM < limit && (!best || distM < best.distM) && (!only || only(a, b)))
           best = { distM, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], index: k }
       }
     }
@@ -851,15 +852,22 @@ export function turnsClear(flight, { zones, marginM, turns = null }) {
  * @param {{zones: ReturnType<typeof noFlyZones>, marginM: number}} z
  * @param {number[][]|null} waypoints a rota de verificação, os voos seguidos
  * @param {{breaks?: number[]|null, baseOf?: (k: number) => number[]|null,
- *   dampingAt?: ((flight: number[][], i: number) => number)|null}} [o] `breaks`: onde
+ *   dampingAt?: ((flight: number[][], i: number) => number)|null, figure?: number[][]|null}} [o] `breaks`: onde
  *   começa cada voo; `baseOf`: a base do voo k; `dampingAt`: o amortecimento da
- *   curva em cada waypoint, com curvas coordenadas
+ *   curva em cada waypoint, com curvas coordenadas; `figure`: os pontos da figura de
+ *   calibração, se a rota a leva
  * @returns {{crossings: number, curves: number, at: number[]|null, index: number|null,
- *   transit: number, near: {distM: number, at: number[], index: number, curve: boolean}|null}}
+ *   transit: number, figure: {crosses: boolean, at: number[]|null,
+ *   near: {distM: number, at: number[]}|null}, near: {distM: number, at: number[], index: number, curve: boolean}|null}}
  *   `curves`: voos em que só a curva entra numa zona; `near.curve`: os troços a direito
- *   respeitam a distância, e só uma curva é que não
+ *   respeitam a distância, e só uma curva é que não; `figure`: o mesmo na figura de
+ *   calibração, que não conta nos outros (não se desvia, e resolve-se doutra maneira)
  */
-export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, dampingAt = null } = {}) {
+export function noFlyCheck(
+  z,
+  waypoints,
+  { breaks = null, baseOf = null, dampingAt = null, figure = null } = {},
+) {
   const starts = [0, ...(breaks ?? [])]
   let crossings = 0
   let curves = 0
@@ -868,16 +876,28 @@ export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, damping
   let index = null
   let near = null
   let straightNear = false
+  const onFigure = figure?.length ? alongPath(figure) : null
+  const elsewhere = onFigure && ((a, b) => !onFigure(a, b))
+  /** @type {{crosses: boolean, at: number[]|null, near: {distM: number, at: number[]}|null}} */
+  const cal = { crosses: false, at: null, near: null }
+  const checkFigure = (pts) => {
+    if (!onFigure) return
+    const r = routeCrossings(pts, z.zones, onFigure)
+    if (r.n > 0 && !cal.crosses) Object.assign(cal, { crosses: true, at: r.at })
+    const c = routeTooClose(pts, z.zones, z.marginM, NO_FLY_NEAR_FRAC, onFigure)
+    if (c && (!cal.near || c.distM < cal.near.distM)) cal.near = { distM: c.distM, at: c.at }
+  }
   starts.forEach((start, k) => {
     const flight = waypoints ? waypoints.slice(start, starts[k + 1] ?? waypoints.length) : []
-    const r = routeCrossings(flight, z.zones)
+    const r = routeCrossings(flight, z.zones, elsewhere)
+    checkFigure(flight)
     crossings += r.n
     if (r.at && !at) {
       at = r.at
       index = start + r.index
     }
     const closest = (pts, from) => {
-      const c = routeTooClose(pts, z.zones, z.marginM)
+      const c = routeTooClose(pts, z.zones, z.marginM, NO_FLY_NEAR_FRAC, elsewhere)
       if (c && !from) straightNear = true
       if (c && (!near || c.distM < near.distM))
         near = { ...c, index: start + (from ? from[c.index] : c.index) }
@@ -885,7 +905,8 @@ export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, damping
     closest(flight, null)
     if (dampingAt) {
       const c = curvedRoute(flight, (i) => dampingAt(flight, i))
-      const rc = r.n > 0 ? null : routeCrossings(c.points, z.zones)
+      checkFigure(c.points)
+      const rc = r.n > 0 ? null : routeCrossings(c.points, z.zones, elsewhere)
       if (rc?.n > 0) {
         curves += 1
         if (!at) {
@@ -907,8 +928,20 @@ export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, damping
     at,
     index,
     transit,
+    figure: cal,
     near: near ? { ...near, curve: !straightNear } : null,
   }
+}
+
+/** [m] Um ponto a menos disto da figura de calibração é dela. */
+const ON_FIGURE_M = 1
+
+/** Se um troço vai ao longo de um caminho: as duas pontas e o meio em cima dele. */
+function alongPath(path) {
+  const kx = metersPerDegLon(path[0][1])
+  // (a curva de um canto da figura passa por dentro dele)
+  const on = (p) => path.some((v, i) => i > 0 && pointGapM(p, path[i - 1], v, kx) < ON_FIGURE_M)
+  return (a, b) => on(a) && on(b) && on([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])
 }
 
 /**
@@ -916,9 +949,10 @@ export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, damping
  * origem, sem margem), e o primeiro ponto em que isso acontece.
  * @param {number[][]|null} waypoints [lon, lat, ...]
  * @param {ReturnType<typeof noFlyZones>} zones
+ * @param {((a: number[], b: number[]) => boolean)|null} [only] só os troços em que é verdade
  * @returns {{n: number, at: number[]|null, index: number|null}}
  */
-export function routeCrossings(waypoints, zones) {
+export function routeCrossings(waypoints, zones, only = null) {
   let n = 0
   let at = null
   let index = null
@@ -926,7 +960,7 @@ export function routeCrossings(waypoints, zones) {
   for (let k = 0; k + 1 < waypoints.length; k++) {
     const a = waypoints[k]
     const b = waypoints[k + 1]
-    if (zones.some((z) => segmentHitsRing(a, b, z.ring, z.box))) {
+    if (zones.some((z) => segmentHitsRing(a, b, z.ring, z.box)) && (!only || only(a, b))) {
       n++
       if (!at) {
         at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]

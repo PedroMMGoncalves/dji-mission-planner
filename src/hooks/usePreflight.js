@@ -23,6 +23,7 @@ import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { gimbalRangeViolation } from '../mission/gimbal.js'
 import { hasBlockers } from '../mission/preflight.js'
 import {
+  figureOf,
   flightAtIndex,
   flightBasePoint,
   flightLabelsOf,
@@ -437,6 +438,7 @@ export function usePreflight({
       legs,
       sensor,
       overshootM: params.overshoot,
+      figure: isArea ? figureOf(planOk) : null,
       flightOfIndex,
       transits: isArea ? transits : null,
       labels: blockFlightLabels,
