@@ -9,6 +9,7 @@
 import { demDoubtVars } from './demCheck.js'
 import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
+import { EDGE_LEFT_NOTE_FRAC } from './limits/lidar.js'
 import { calibrationReachM } from './calibrationFlight.js'
 import { zoneNames } from './outsideZones.js'
 import { magClearanceFloorM } from './magHeights.js'
@@ -1505,11 +1506,21 @@ function magDesignItems(m) {
 /**
  * O que o LiDAR varre sobre o relevo (#175, lidarCoverage.js): chão por varrer
  * dentro da área bloqueia, entre linhas ou só na orla; sem falhas, a
- * sobreposição lateral abaixo do mínimo no pior ponto avisa.
+ * sobreposição lateral abaixo do mínimo no pior ponto avisa, e uma nota diz a
+ * orla que se tolera por varrer quando passa de 1 % da área.
  */
 function lidarCoverageItems(c) {
   const v = c.lidarCoverage
-  if (!v?.gap && !v?.low) return []
+  const left =
+    v && !v.gap && v.edgeM2 > EDGE_LEFT_NOTE_FRAC * v.areaM2
+      ? [
+          item('info', 'lidar-edge-left', {
+            ha: (v.edgeM2 / 10000).toFixed(2),
+            pct: ((100 * v.edgeM2) / v.areaM2).toFixed(1),
+          }),
+        ]
+      : []
+  if (!v?.gap && !v?.low) return left
   const spot = v.gap ? v.gapAt : v.worst
   const where = {
     lat: spot.at[1].toFixed(5),
@@ -1524,6 +1535,7 @@ function lidarCoverageItems(c) {
         pct: Math.max(0, Math.floor(v.worst.pct)),
         min: MIN_LIDAR_SIDE_OVERLAP_PCT,
       }),
+      ...left,
     ]
   const m2 = v.innerM2 + v.edgeM2
   const gap = {

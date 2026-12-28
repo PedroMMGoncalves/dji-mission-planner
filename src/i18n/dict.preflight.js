@@ -850,6 +850,10 @@ export default {
     pt: 'Fica chão por varrer na orla da área: {area}. As linhas acabam antes do contorno; a maior falha tem {w} m de largura, em {lat}, {lon}, onde nenhuma linha passa.',
     en: 'Ground is left unscanned along the edge of the area: {area}. The lines end before the outline; the widest gap is {w} m, at {lat}, {lon}, where no line passes.',
   },
+  'preflight.lidar-edge-left': {
+    pt: 'Ficam {ha} ha por varrer na orla da área ({pct} %), nos cantos onde as linhas acabam. Com mais sobreposição lateral ou uma margem à volta da área ficam menos.',
+    en: '{ha} ha are left unscanned along the edge of the area ({pct} %), in the corners where the lines end. More side overlap or a margin around the area leaves less.',
+  },
   'preflight.lidar-overlap-low': {
     pt: 'Sobreposição lateral do LiDAR de {pct} % no pior ponto, em {lat}, {lon}, onde a rota passa a {agl} m do terreno; o mínimo é {min} %.',
     en: 'LiDAR side overlap of {pct} % at the worst point, at {lat}, {lon}, where the route is {agl} m above the terrain; the minimum is {min} %.',

@@ -432,6 +432,26 @@ describe('preflight da cobertura', () => {
     expect(items(base)).toEqual([])
     expect(items(null)).toEqual([])
   })
+  test('a orla tolerada que passa de 1 % da área diz-se, com os hectares', () => {
+    const doze = { ...base, areaM2: 120_000 }
+    const nota = {
+      level: 'info',
+      code: 'lidar-edge-left',
+      params: { ha: '0.46', pct: '3.8' },
+    }
+    expect(items({ ...doze, edgeM2: 4560 })).toEqual([nota])
+    expect(items({ ...doze, edgeM2: 1199 })).toEqual([])
+    // com pouca sobreposição, a seguir ao aviso
+    const worst = { pct: 12.7, aglM: 30, at: [-8, 39] }
+    const codigos = (v) => items(v).map((i) => i.code)
+    expect(codigos({ ...doze, edgeM2: 4560, low: true, worst })).toEqual([
+      'lidar-overlap-low',
+      'lidar-edge-left',
+    ])
+    // a que bloqueia já diz a área
+    const gapAt = { widthM: 8.2, aglM: 20.4, at: [-8, 39] }
+    expect(codigos({ ...doze, edgeM2: 4560, gap: true, gapAt })).toEqual(['lidar-gap-edge'])
+  })
 })
 
 describe('tightenLines: apertar resolve de facto', () => {

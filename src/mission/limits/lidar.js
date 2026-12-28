@@ -34,6 +34,12 @@ export const GAP_MIN_AREA_M2 = 100
 export const EDGE_GAP_MAX_FRAC = 0.001
 
 /**
+ * [fracção] Quando a orla por varrer se tolera (o espaçamento²/2 de cima), a partir de que
+ * fracção da área uma nota diz quanto fica: numa área pequena pode ser vários por cento.
+ */
+export const EDGE_LEFT_NOTE_FRAC = 0.01
+
+/**
  * [amostras] Tecto de amostras do relevo nos cortes: o custo é este, seja qual
  * for a área.
  */

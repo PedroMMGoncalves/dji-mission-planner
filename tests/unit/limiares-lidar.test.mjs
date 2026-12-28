@@ -12,6 +12,7 @@ import {
   pointCloudPhotos,
   pointCloudTurnM,
 } from '../../src/mission/pointCloud.js'
+import { preflightArea } from '../../src/mission/preflight.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { lineCalibrationsS, stopCostS, turnCostS } from '../../src/utils/geo/flightTime.js'
 import { em, rect } from '../lib/limiares.mjs'
@@ -57,6 +58,15 @@ describe('cobertura', () => {
     const falha = (m) => mede({ ys, x0: -50, x1: 10_050, ring: rect(0, 0, 10_000, 2050 + m) }).gap
     expect(falha(2)).toBe(false)
     expect(falha(2.15)).toBe(true)
+  })
+  test('EDGE_LEFT_NOTE_FRAC: a orla que se tolera diz-se acima de 1 % da área', () => {
+    const notas = (edgeM2) =>
+      preflightArea({
+        plan: { waypoints: [em(0, 0), em(9, 9)], stats: {} },
+        lidarCoverage: { gap: false, low: false, areaM2: 10_000, innerM2: 0, edgeM2 },
+      }).filter((i) => i.code === 'lidar-edge-left').length
+    expect(notas(99)).toBe(0)
+    expect(notas(101)).toBe(1)
   })
   test('SAME_ROW_M: duas linhas a menos de 2 m são a mesma passagem', () => {
     // a segunda, muito mais baixa, é que fazia par com a vizinha
