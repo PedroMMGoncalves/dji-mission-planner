@@ -152,6 +152,49 @@ scenario('zona-desenhada-poligono', async () => {
   return { page }
 })
 
+scenario('zona-desenhada-pequena', async () => {
+  const { page, errors } = await openMission({ area: fx.rect })
+  await configure(page, { tf: true })
+  // o segundo clique a 6 px do centro, por cima da marca do primeiro
+  await daBarra(page).click()
+  await forma(page, 'Círculo')
+  await clickMap(page, 800, 1000)
+  await page.waitForTimeout(400)
+  const [cx, cy] = await noEcra(page, 800, 1000)
+  await page.mouse.click(cx + 6, cy)
+  const c = await gravadas(page)
+  check('círculo: um clique em cima da marca do centro cria-o', c.zonas.length === 1, fmt(c.zonas))
+  // uma faixa que acaba a 5 px do começo
+  await daBarra(page).click()
+  await forma(page, 'Faixa')
+  await clickMap(page, 1500, 500)
+  await clickMap(page, 1900, 500)
+  await clickMap(page, 1900, 900)
+  await page.waitForTimeout(400)
+  const [fx0, fy0] = await noEcra(page, 1500, 500)
+  await page.mouse.dblclick(fx0, fy0 - 5)
+  await page.waitForTimeout(500)
+  const dito = await nota(page)
+  check(
+    'faixa: o clique em cima do primeiro vértice conta, e o mapa diz que ela se fecha',
+    /A faixa fecha-se sobre si própria/.test(dito) && (await gravadas(page)).zonas.length === 1,
+    dito,
+  )
+  // mais estreita do que o intervalo entre as pontas, cabe
+  await page.getByTestId('zone-drawing').locator('input[type=number]').fill('5')
+  await page.getByTestId('zone-drawing').getByRole('button', { name: CONCLUIR }).click()
+  const f = await gravadas(page)
+  // sem o último clique acabava em (1900, 900), e não tinha a diagonal
+  check(
+    'faixa: estreita, conclui-se com a ponta ao pé do começo',
+    f.zonas.length === 2 && f.zonas[1].some(([x, y]) => x < 1560 && y > 510),
+    fmt(f.zonas[1] ?? null),
+  )
+  check('zonas pequenas: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+  return { page }
+})
+
 scenario('zona-desenhada-circulo-e-faixa', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
   await configure(page, { tf: true })

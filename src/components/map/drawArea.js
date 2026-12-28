@@ -1,6 +1,7 @@
 // Mapa: a área (rascunho, contorno, zonas, vértices e células).
 import L from 'leaflet'
 import { draftShapeOf } from '../../mission/drawMeasure.js'
+import { SECOND_CLICK_MS } from '../../mission/limits/interface.js'
 import { drawVertices } from './drawVertices.js'
 import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
 import { BACK, ZONE_DRAFT_COLOR, toLatLng } from './leaflet.js'
@@ -56,6 +57,7 @@ export function drawDraft({
   // o último ponto anula-se com Backspace, Ctrl+Z ou «Anular último»
   const closable =
     mode === 'draw' && (zoneShape ?? 'polygon') === 'polygon' && draftVertices.length >= 3
+  const put = performance.now()
   draftVertices.forEach((v, i) => {
     const closer = closable && i === 0
     const m = L.circleMarker(toLatLng(v), {
@@ -68,9 +70,24 @@ export function drawDraft({
       bubblingMouseEvents: false, // o clique no vértice não chega ao mapa
     }).addTo(g)
     if (closer) m.bindTooltip(closeHint, { direction: 'top', offset: [0, -10] })
-    // sem um ouvinte de clique o Leaflet passaria o clique ao mapa
-    m.on('click', () => {
-      if (closer) stateRef.current.onFinishDraw()
+    // sem um ouvinte de clique o Leaflet passaria o clique ao mapa. No círculo e na faixa o
+    // clique é do mapa: um raio pequeno, ou a ponta ao pé do começo; menos o segundo de um
+    // duplo clique, no vértice acabado de pôr
+    const passes =
+      mode === 'draw' &&
+      (zoneShape === 'circle' || (zoneShape === 'strip' && i < draftVertices.length - 1))
+    m.on('click', (e) => {
+      const s = stateRef.current
+      if (closer) s.onFinishDraw()
+      else if (
+        passes &&
+        !(e.originalEvent?.detail > 1) &&
+        performance.now() - put > SECOND_CLICK_MS
+      ) {
+        // o `latlng` do evento é o do centro da marca, e aqui conta o do rato
+        const at = m._map.mouseEventToLatLng(e.originalEvent)
+        s.onMapClick([at.lng, at.lat])
+      }
     })
   })
 }

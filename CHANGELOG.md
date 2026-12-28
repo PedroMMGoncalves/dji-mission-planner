@@ -37,6 +37,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O contorno de uma zona deixa descolar a 3 m da marca, quando há por onde.** O aviso «descole a
   menos de 1 m da marca» aparecia muitas vezes, porque o primeiro ponto ficava encostado ao limite;
   o contorno vai agora um pouco mais fora. A distância à zona não diminui.
+- **Um círculo pequeno, ou uma faixa que acaba ao pé do começo, aceita o clique.** Um clique em cima
+  da marca de um vértice já posto não fazia nada, e nada o dizia.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)
