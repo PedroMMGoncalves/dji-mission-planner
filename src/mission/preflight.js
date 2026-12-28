@@ -16,7 +16,7 @@ import { magClearanceFloorM } from './magHeights.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
 import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
-import { loweredText, paceText } from './photoPace.js'
+import { loweredText, paceText, tightPhotoLines } from './photoPace.js'
 import { selfTransitM } from '../utils/geo.js'
 import {
   DEFAULT_WPML_VERSION,
@@ -826,6 +826,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {import('./photoPace.js').PhotoPace['warn']} [c.triggerWarn]
  * @param {import('./photoPace.js').SpeedLowered|null} [c.speedLowered] a velocidade que baixou
  *   para a câmara acompanhar
+ * @param {number} [c.minPhotoStepM] o menor passo entre fotografias que ela acompanha (m)
  * @param {{kind: string, model?: string}|null} [c.terrainDatum] datum vertical da fonte de relevo
  * @param {any} [c.uncertainty] intervalos de uncertaintyIntervals (sobreposições no pior caso)
  * @param {Array<{exposureS: number, blurCm: number, blurPx: number|null}>|null} [c.blur] arrastamento por exposição
@@ -930,7 +931,7 @@ export function preflightArea(c) {
 
   if (c.aglWarn)
     out.push(item('warn', 'agl-cap', { cap: c.aglWarn.cap, worst: worstAglShown(c.aglWarn) }))
-  out.push(...shutterItems(c))
+  out.push(...shutterItems(c), ...shortLineItems(c, plan))
 
   // alturas elipsoidais no MDT: as diferencas continuam certas, mas a cota
   // do ponto de descolagem que o operador compara com o mapa nao e a mesma
@@ -1605,6 +1606,24 @@ function shutterItems(c) {
     c.triggerWarn.overlapPct == null
       ? item('warn', 'shutter-step', { s, min, vmax, v, m })
       : item('warn', 'shutter', { s, min, vmax, v, pct }),
+  ]
+}
+
+/**
+ * Uma foto por waypoint em linhas curtas entre zonas a não sobrevoar: as fotografias ficam
+ * mais juntas do que a câmara dispara. Se o plano inteiro já vai depressa de mais, di-lo o
+ * aviso dele (shutterItems).
+ */
+function shortLineItems(c, plan) {
+  const tight = c.triggerWarn ? null : tightPhotoLines(plan, c.minPhotoStepM)
+  if (!tight || !(c.speed > 0)) return []
+  const s = (m) => m / c.speed
+  return [
+    item('warn', 'shutter-short-line', {
+      n: tight.n,
+      s: s(tight.stepM).toFixed(2),
+      min: s(c.minPhotoStepM).toFixed(1),
+    }),
   ]
 }
 

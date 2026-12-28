@@ -286,6 +286,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Corrigido (geofísica: números, relatório, checklist e bases)
 
+- **Foto por waypoint, linhas curtas entre zonas a não sobrevoar.** Com uma zona em cada ponta,
+  as fotografias não podiam passar das pontas da linha e ficavam mais juntas do que a câmara
+  dispara, sem nada o dizer. O preflight avisa: quantas linhas são, o tempo entre fotografias e
+  o que fazer.
 - **Uma área vinda de um ficheiro com vários polígonos continua a dizer que só usou o maior.** Só se
   dizia ao importar, e perdia-se ao recarregar. Vai agora no projecto, no cartão da área, no
   preflight e no relatório, com quantos ficaram de fora.
