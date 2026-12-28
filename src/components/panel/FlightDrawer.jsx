@@ -478,7 +478,7 @@ export default function FlightDrawer({
                 >
                   {t('cp.flight.intervalOverlap', {
                     pct: Math.round(pace.overlapPct),
-                    m: pace.stepM.toFixed(1),
+                    m: `${pace.stepM.toFixed(1)} m`,
                   })}
                   {pace.overlapPct < 60 && ` ${t('cp.flight.intervalOverlapLow')}`}
                 </p>

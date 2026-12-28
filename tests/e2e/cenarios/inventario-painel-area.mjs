@@ -49,7 +49,7 @@ const INVENTARIO_INICIO = [
   [
     'voo',
     'direcção das linhas (graus)',
-    (r) => r.locator('input[type=number][aria-label^="Azimute das faixas"]'),
+    (r) => r.locator('input[type=number][aria-label^="Azimute das linhas"]'),
   ],
   ['voo', '∥ Paralelas', inv.btn(/Paralelas/)],
   ['voo', '⊥ Perpendic.', inv.btn(/Perpendic/)],
