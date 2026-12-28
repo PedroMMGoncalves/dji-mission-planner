@@ -168,10 +168,58 @@ export function measuredBases(bases, zones = {}, defaultRadiusM = DEFAULT_ZONE_R
 /**
  * A deslocação de uma célula à sua base, pelo primeiro e pelo último waypoint:
  * o tempo (s); e quantos troços da deslocação, e da rota toda da célula,
- * atravessam uma zona a não sobrevoar.
+ * atravessam uma zona a não sobrevoar. `startS`: só o tempo da base ao primeiro.
  * @typedef {{seconds: (ends: number[][]) => number, crossings: (ends: number[][]) => number,
- *   routeCrossings: (waypoints: number[][]) => number}} CellTransit
+ *   routeCrossings: (waypoints: number[][]) => number,
+ *   startS: (ends: number[][]) => number}} CellTransit
  */
+
+/**
+ * A deslocação de um voo a uma base.
+ * @param {{point: number[]}} base
+ * @param {{zones?: Record<string, any>|null, defaultRadiusM?: number, speed: number,
+ *   noFlyZones?: any[]|null, wayM?: import('./transitDetour.js').TransitLength|null}} o
+ *   `wayM`: o caminho com o contorno das zonas a não sobrevoar, quando se voa
+ * @returns {CellTransit}
+ */
+export function baseTransit(
+  base,
+  { zones = {}, defaultRadiusM = DEFAULT_ZONE_RADIUS_M, speed, noFlyZones = null, wayM = null },
+) {
+  const { point } = base
+  const zone = { point, radiusM: effectiveRadiusM(base, zones, defaultRadiusM) }
+  const aroundM = (p) => (wayM ? wayM(zone, p) - distanceM(point, p) : 0)
+  return {
+    seconds: ([first, last]) =>
+      (blockWorstTransitM(zone, first, last) + aroundM(first) + aroundM(last)) / speed,
+    crossings: ([first, last]) =>
+      routeCrossings([point, first], noFlyZones ?? []).n +
+      routeCrossings([last, point], noFlyZones ?? []).n,
+    routeCrossings: (waypoints) => routeCrossings(waypoints, noFlyZones ?? []).n,
+    startS: ([first]) => (distanceM(point, first) + aroundM(first)) / speed,
+  }
+}
+
+/**
+ * A deslocação de cada voo de uma divisão à base que lhe cabe (layoutBlocks). null sem bases.
+ * @param {{blocks: any[], bases: any[]|null|undefined, zones?: Record<string, any>|null,
+ *   manual?: Record<string, string>, vlosM: number, defaultRadiusM?: number, speed: number,
+ *   noFlyZones?: any[]|null, wayM?: import('./transitDetour.js').TransitLength|null}} o
+ * @returns {Array<CellTransit|null>|null}
+ */
+export function blockTransits({ blocks, bases, manual = {}, vlosM, ...o }) {
+  if (!bases?.length || !(o.speed > 0)) return null
+  const byId = new Map(bases.map((b) => [b.id, b]))
+  const { speed, defaultRadiusM, zones } = o
+  const layout = layoutBlocks({
+    ...{ blocks, bases, manual, vlosM, speed, defaultRadiusM },
+    zones: zones ?? {},
+  })
+  return blocks.map((b) => {
+    const base = byId.get(layout?.byBlock[b.id]?.baseId)
+    return base ? baseTransit(base, o) : null
+  })
+}
 
 /**
  * A deslocação de cada célula à base que lhe cabe (layoutBlocks), para planArea
@@ -194,31 +242,16 @@ export function cellTransits({
   noFlyZones = null,
 }) {
   if (!bases?.length || !cells?.length || !(speed > 0)) return null
-  const byId = new Map(bases.map((b) => [b.id, b]))
   const idOf = (i) => cellIds?.[i] ?? i + 1
   return (plans) => {
     if (plans.some((p) => !p || p.error)) return plans.map(() => null)
-    const layout = layoutBlocks({
-      blocks: plans.map((p, i) => ({ id: idOf(i), waypoints: p.waypoints, cellRing: cells[i] })),
-      bases,
-      zones: zones ?? {},
-      manual,
-      vlosM,
-      defaultRadiusM,
-      speed,
-    })
-    return plans.map((_, i) => {
-      const base = byId.get(layout?.byBlock[idOf(i)]?.baseId)
-      if (!base) return null
-      const zone = { point: base.point, radiusM: effectiveRadiusM(base, zones, defaultRadiusM) }
-      return {
-        seconds: ([first, last]) => blockWorstTransitM(zone, first, last) / speed,
-        crossings: ([first, last]) =>
-          routeCrossings([base.point, first], noFlyZones ?? []).n +
-          routeCrossings([last, base.point], noFlyZones ?? []).n,
-        routeCrossings: (waypoints) => routeCrossings(waypoints, noFlyZones ?? []).n,
-      }
-    })
+    const blocks = plans.map((p, i) => ({
+      id: idOf(i),
+      waypoints: p.waypoints,
+      cellRing: cells[i],
+    }))
+    const o = { bases, zones, manual, vlosM, defaultRadiusM, speed, noFlyZones }
+    return blockTransits({ blocks, ...o }) ?? plans.map(() => null)
   }
 }
 

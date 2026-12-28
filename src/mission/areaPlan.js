@@ -150,7 +150,7 @@ function withoutZones(ring, holes, zones) {
  * uma zona a não sobrevoar ou uma reentrância. Numa área convexa nunca sai, e a
  * rota de cada célula é a mais curta.
  */
-function linksCanLeave(ring, holes, avoid) {
+export function linksCanLeave(ring, holes, avoid) {
   if (holes.length || avoid?.length) return true
   const hull = turf.convex(ringToPolygon(ring))
   if (!hull) return false
@@ -188,6 +188,54 @@ function towardsBase(plan, { ring, opts }, transit, area) {
   return plan
 }
 
+/**
+ * A área numa rota só, do lado da sua base: como as células e, com o mesmo tempo, a começar
+ * na ponta mais perto dela.
+ */
+function wholePlan(ring, holes, { towards = null, ...own }) {
+  const { cellHoles: _holes, cellSideM: _side, usefulS: _useful, ...opts } = own
+  const plan = generateFlightPlan(ring, opts)
+  const transit = plan && !plan.error ? (towards?.([plan])[0] ?? null) : null
+  if (!transit) return plan
+  const crossings = transit.crossings(endsOf(plan))
+  const inRoute = transit.routeCrossings(plan.waypoints)
+  const timed = (w, ends, flightTimeS) => ({
+    ...w,
+    s: (flightTimeS ?? 0) + transit.seconds(ends),
+    startS: transit.startS(ends),
+  })
+  let ways = flightPlanWays(ring, opts, ringToPolygon(ring, holes), { bothEnds: true })
+    .filter((w) => transit.crossings(w.ends) <= crossings)
+    .map((way) => timed({ way }, way.ends, way.flightTimeS))
+  const now = timed({ way: null }, endsOf(plan), plan.stats.flightTimeS)
+  for (;;) {
+    const { way } = bestWay([now, ...ways])
+    if (!way) return plan
+    const best = way.valid() ? way.plan() : null
+    if (best && transit.routeCrossings(best.waypoints) <= inRoute) return best
+    ways = ways.filter((w) => w.way !== way)
+  }
+}
+
+/**
+ * O melhor de uma lista de maneiras com `s` (tempo, com a deslocação) e `startS` (da base ao
+ * primeiro ponto): a de menos tempo; das que dão praticamente o mesmo, e não mais do que
+ * agora, a que começa mais perto da base. A primeira é a de agora, e só se troca por uma
+ * que valha a pena (MIN_GAIN_S).
+ * @template {{s: number, startS: number}} T
+ * @param {T[]} ways
+ * @returns {T}
+ */
+export function bestWay(ways) {
+  const now = ways[0]
+  const least = ways.reduce((a, b) => (b.s < a.s ? b : a))
+  const from = least.s < now.s - MIN_GAIN_S ? least : now
+  const limit = Math.min(now.s + 1e-3, least.s + MIN_GAIN_S)
+  return ways
+    .filter((w) => w.s <= limit)
+    .reduce((a, b) => (b.startS < a.startS - MIN_GAIN_S ? b : a), from)
+}
+
 /** O primeiro e o último waypoint de um plano. */
 const endsOf = (plan) => [plan.waypoints[0], plan.waypoints[plan.waypoints.length - 1]]
 
@@ -209,8 +257,8 @@ const endsOf = (plan) => [plan.waypoints[0], plan.waypoints[plan.waypoints.lengt
  */
 export function planArea(ring, activeCells, opts) {
   if (!ring) return null
-  if (!activeCells) return generateFlightPlan(ring, opts)
   const holes = Array.isArray(opts.holes) ? opts.holes : []
+  if (!activeCells) return wholePlan(ring, holes, opts)
   // com a margem em metros (magnetómetro), a régua das faixas é a da área
   // alargada, como no plano único, e as células do bordo levam a margem
   const marginM = Number.isFinite(opts.bufferM) && opts.bufferM > 0 ? opts.bufferM : 0

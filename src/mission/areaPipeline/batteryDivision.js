@@ -18,7 +18,7 @@ import {
   measuredBases,
   withFlownSight,
 } from '../baseLayout.js'
-import { countedBases } from '../bases.js'
+import { countedBases, referenceBase } from '../bases.js'
 import { slackPctOf, usesBatteryBlocks } from '../batteryBlocks.js'
 import { batteryUse } from '../batteryUse.js'
 import {
@@ -44,8 +44,8 @@ import {
   areaFlights,
   areaReliefRoute,
   areaReliefTimes,
+  areaFlightsTurned,
   areaTerrainHeights,
-  referenceBase,
 } from './flights.js'
 
 /**
@@ -103,6 +103,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
   const cellLayout = { ...cellLayoutOf({ tiles, gridCells }), ring }
   const active = activeCellsOf({ gridCells, mosaicCells, disabled })
   const activeCells = active?.cells ?? null
+  const usefulS = usefulFlightS(c.batteryMin, c.reservePct, options.overheadS)
   const planned = areaPlan({
     valid: c.valid,
     small: c.small,
@@ -114,9 +115,10 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     tileSideM: division?.side ?? null,
     options: options.plan,
     noFly,
-    usefulS: usefulFlightS(c.batteryMin, c.reservePct, options.overheadS),
+    usefulS,
     towards: cellsTowardsBases({
       active,
+      splitMode: split.mode,
       bases,
       zones,
       manual: manualOn(cellLayout),
@@ -133,11 +135,11 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     reciprocal: options.reciprocal,
     figureApart: bases.length > 0,
   })
-  const plan = planned && !planned.error ? planned : null
+  const cutFrom = planned && !planned.error ? planned : null
   // o seguimento de terreno: o corte por linhas usa o tempo de cada linha com o
   // relevo (#178)
   const follow =
-    terrain && plan && c.terrainFollow?.enabled
+    terrain && cutFrom && c.terrainFollow?.enabled
       ? terrainFollowOptions({
           sensorType: c.sensorType,
           altitudeM: c.altitudeM,
@@ -153,13 +155,17 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     splitMode: split.mode,
     active,
     terrain,
-    plan,
+    plan: cutFrom,
     follow,
     zones,
   })
-  const cut = plan
+  const reliefTimes = areaReliefTimes({
+    ...{ terrain, plan: cutFrom, follow, reliefRoute, speed, lineChangeS },
+  })
+  const transitWayM = follow ? transitLength(noFly, c.vlosM) : null
+  const cut = cutFrom
     ? areaFlights({
-        plan,
+        plan: cutFrom,
         active,
         split,
         options: options.plan,
@@ -169,34 +175,41 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
         zones,
         zoneRadiusM,
         reliefRoute,
-        reliefTimes: areaReliefTimes({ terrain, plan, follow, reliefRoute, speed, lineChangeS }),
+        reliefTimes,
         flightRadiusM: c.flightRadiusM,
         linkVia: follow?.linkVia ?? null,
-        transitWayM: follow ? transitLength(noFly, c.vlosM) : null,
+        transitWayM,
         repeats: options.repeats,
       })
     : null
-  // a base de cada voo
-  const plannedLayout = (blocks) => {
-    const cells = tiles || gridCells ? cellLayout : null
-    return layoutBlocks({
+  // a base de cada voo; as escolhas à mão referem-se à disposição do corte
+  const choiceLayout =
+    tiles || gridCells
+      ? cellLayout
+      : { key: blockLayoutKey({ blocks: cut }), cells: blockCells(cut), ring }
+  const manual = manualOn(choiceLayout)
+  // e, por linhas, cada voo do lado da sua
+  const { plan, blocks: flights } = areaFlightsTurned({
+    ...{ plan: cutFrom, blocks: cut, active, split, options: options.plan },
+    ...{ bases, zones, manual, vlosM: c.vlosM, zoneRadiusM, noFly },
+    ...{ planRing: c.planRing, planHoles: c.planHoles, usefulS, reliefTimes, transitWayM },
+  })
+  const plannedLayout = (blocks) =>
+    layoutBlocks({
       blocks,
       bases,
       zones,
-      manual: manualOn(
-        cells ?? { key: blockLayoutKey({ blocks }), cells: blockCells(blocks), ring },
-      ),
+      manual,
       vlosM: c.vlosM,
       defaultRadiusM: zoneRadiusM,
       speed,
       elevationAt,
     })
-  }
-  const layout = cut ? plannedLayout(cut) : null
+  const layout = flights ? plannedLayout(flights) : null
   const refBase = referenceBase(bases, plan, ring)
   // as alturas de cada voo são relativas à zona da sua base (#202)
   const heightsFrom = () => {
-    const blockRefs = blockReferences(cut, layout)
+    const blockRefs = blockReferences(flights, layout)
     const { waypoints } = plan
     return {
       reference: areaReference({ elevationAt, waypoints, blockRefs, refBase, zones }),
@@ -208,10 +221,11 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
         on: true,
         terrain,
         plan,
-        blocks: cut,
+        blocks: flights,
         follow,
         ...heightsFrom(),
-        reliefRoute,
+        // a rota já medida é a do plano por virar
+        reliefRoute: plan === cutFrom ? reliefRoute : null,
       })
     : null
   // a ida da base e a volta, à volta das zonas a não sobrevoar (#279)
@@ -219,7 +233,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     noFly,
     terrain,
     plan,
-    blocks: cut,
+    blocks: flights,
     layout,
     single: refBase
       ? { ...measuredBases([refBase], zones, zoneRadiusM)[0], label: refBase.label }
@@ -229,11 +243,14 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     vlosM: c.vlosM,
     safety: c.safety,
   })
-  const blocks = withReliefTimes(cut, terrainResult, { speed, waypointStops, lineChangeS })
+  const blocks = withReliefTimes(flights, terrainResult, { speed, waypointStops, lineChangeS })
   /** A base de cada voo, com o alcance e a deslocação da rota que se exporta. */
   const layoutOf = (list) =>
     withFlownSight(plannedLayout(list), flownRoutes(list, terrainResult), c.vlosM)
-  return { activeCells, planned, plan, terrainResult, transits, blocks, layoutOf }
+  return {
+    ...{ activeCells, planned, plan, terrainResult, transits, blocks, layoutOf },
+    choiceLayout,
+  }
 }
 
 /**

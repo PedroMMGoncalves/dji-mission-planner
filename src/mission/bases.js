@@ -280,3 +280,13 @@ export function nearestBase(bases, points = null) {
   }
   return best
 }
+
+/**
+ * A base de referência quando a missão sai numa só rota: a mais próxima dela (ou
+ * da área, ainda sem plano).
+ * @param {any[]} bases
+ * @param {any} plan
+ * @param {number[][]|null} ring
+ */
+export const referenceBase = (bases, plan, ring) =>
+  bases.length ? nearestBase(bases, plan?.waypoints ?? ring) : null

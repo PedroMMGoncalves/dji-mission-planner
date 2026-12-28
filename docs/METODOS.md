@@ -1033,7 +1033,26 @@ Uma rota não conta se tiver mais ligações fora da célula do que a do plano, 
 ligações entre grelhas fizerem mais metros fora da área (com 1 m de tolerância, mais
 duas vezes o prolongamento) ou se a rota ou o caminho da base atravessarem mais zonas
 a não sobrevoar. A base de cada célula não depende do sentido, e as células não dependem
-das bases. Com o magnetómetro o sentido não muda: vai nele o erro de rumo.
+das bases. Com o magnetómetro, nos «Blocos», o sentido não muda: vai nele o erro de rumo.
+
+**Sem divisão, por linhas e por faixas.** Com «Nenhuma», a câmara e o LiDAR escolhem entre as
+mesmas rotas, com a deslocação à base mais conveniente. Com «Linhas» (e num corte por área sem
+células), o corte faz-se primeiro e não muda; depois cada voo escolhe entre quatro maneiras de voar
+as linhas que tem: como estava, ao espelho, pela ordem contrária, ou as duas
+(`flightsTowardsBases`, `src/mission/flightSide.js`). Fica a de menor tempo de rota mais
+deslocação à base que o voo tem; entre as que empatam a menos de 2 s, a que começa mais perto. As
+mesmas recusas valem aqui: mais zonas atravessadas, mais ligações fora da área, ou uma ligação mais
+curta do que as que havia.
+
+No magnetómetro vira-se o sentido em todos os voos ou em nenhum, para continuar alternado de linha
+para linha e as linhas repetidas e de sentido contrário formarem os mesmos pares. Só a ordem se
+escolhe voo a voo. Um voo com um número ímpar de linhas começa num lado e acaba no outro: pode
+começar do lado oposto e acabar junto à base, com a mesma deslocação. As linhas de controlo voam-se
+no fim, a começar pela mais perto, e a figura de calibração não muda. O voo que leva as linhas de
+sentido contrário guarda a ordem delas.
+
+Um voo já feito reconhece-se pelas linhas, qualquer que seja o sentido (`matchFlightLog`), e por
+isso não perde a marca.
 
 Trânsito no dimensionamento (`squareSideWithBaseTransit`,
 `src/mission/baseLayout.js`): o lado não pode depender de onde estão as
@@ -4089,7 +4108,7 @@ Geometria das faixas: folgas, comprimentos mínimos e tectos de contagem.
 | `LINK_STEP_M` | 5 | m | passo a que se mede o que uma ligação faz fora da área |
 | `MIN_INSIDE_GAIN_M` | 1 | m | ligação que poupa menos fora da área não vale outra rota |
 | `FLAT_M` | 1 | m | reentrância mais funda do que isto pode fazer uma ligação sair da área |
-| `MIN_GAIN_S` | 2 | s | ganho mínimo para mudar o sentido de uma célula |
+| `MIN_GAIN_S` | 2 | s | ganho mínimo para mudar o sentido de uma célula ou de um voo |
 | `MARGIN_SCRAP_M2` | 25 | m² | restos de margem de uma célula mais pequenos são aparas das operações |
 | `MARGIN_BRIDGE_M` | 0,5 | m | largura da ponte entre uma célula e a sua margem, para a união sair inteira |
 | `SAME_LINE_M` | 0,25 | m | sobreposição entre blocos: faixas mais perto são a mesma |

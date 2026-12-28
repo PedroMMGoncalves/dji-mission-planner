@@ -42,8 +42,9 @@ import {
   areaReliefRoute,
   areaReliefTimes,
   areaTerrainHeights,
-  referenceBase,
+  areaFlightsTurned,
 } from '../mission/areaPipeline/flights.js'
+import { referenceBase } from '../mission/bases.js'
 import { areaExportInput } from '../mission/areaPipeline/exportInput.js'
 import {
   blockLayoutKey,
@@ -158,6 +159,7 @@ export function useAreaMission({
     () =>
       cellsTowardsBases({
         active,
+        splitMode: split.mode,
         bases,
         zones,
         manual: cellManual,
@@ -166,7 +168,7 @@ export function useAreaMission({
         speed,
         noFly,
       }),
-    [active, bases, zones, cellManual, vlosM, zoneConfig.radiusM, speed, noFly],
+    [active, split.mode, bases, zones, cellManual, vlosM, zoneConfig.radiusM, speed, noFly],
   )
 
   // o contorno das zonas a não sobrevoar nas ligações entre linhas
@@ -221,7 +223,7 @@ export function useAreaMission({
     ],
   )
 
-  const planOk = plan && !plan.error ? plan : null
+  const cutFrom = plan && !plan.error ? plan : null
   // o que a missão, o corte por linhas e a figura de calibração exportada à
   // parte têm em comum no seguimento de terreno
   const maxDescentMS = hw.aircraft?.maxDescentMS ?? null
@@ -249,24 +251,24 @@ export function useAreaMission({
         splitMode: split.mode,
         active,
         terrain: terrain.data,
-        plan: planOk,
+        plan: cutFrom,
         follow: followOptions,
         zones,
       }),
-    [following, split.mode, active, terrain.data, planOk, followOptions, zones],
+    [following, split.mode, active, terrain.data, cutFrom, followOptions, zones],
   )
   // no magnetómetro, o relevo de cada voo depois de cortado (#228)
   const reliefTimes = useMemo(
     () =>
       areaReliefTimes({
         terrain: terrain.data,
-        plan: planOk,
+        plan: cutFrom,
         follow: followOptions,
         reliefRoute,
         speed,
         lineChangeS,
       }),
-    [terrain.data, planOk, followOptions, reliefRoute, speed, lineChangeS],
+    [terrain.data, cutFrom, followOptions, reliefRoute, speed, lineChangeS],
   )
   // Divisão em blocos de voo numerados: células da grelha, ou corte da
   // serpentina por área/bateria
@@ -276,10 +278,10 @@ export function useAreaMission({
     () => (following ? transitLength(noFly, vlosM) : null),
     [following, noFly, vlosM],
   )
-  const blocks = useMemo(
+  const cut = useMemo(
     () =>
       areaFlights({
-        plan: planOk,
+        plan: cutFrom,
         active,
         split,
         options: options.plan,
@@ -296,7 +298,7 @@ export function useAreaMission({
         repeats,
       }),
     [
-      planOk,
+      cutFrom,
       active,
       split,
       options.plan,
@@ -315,14 +317,42 @@ export function useAreaMission({
   )
 
   /* ---------------- Bases: atribuição, voos -------------------- */
-  const layoutKey = blockLayoutKey({ tiles, gridCells, blocks })
+  const layoutKey = blockLayoutKey({ tiles, gridCells, blocks: cut })
   // as células da disposição, ou o contorno de cada bloco do corte da serpentina
-  const layoutCells = useMemo(() => cellLayout.cells ?? blockCells(blocks), [cellLayout, blocks])
+  const layoutCells = useMemo(() => cellLayout.cells ?? blockCells(cut), [cellLayout, cut])
   const manualCarry = useMemo(
     () => carryManual(layoutKey, layoutCells),
     [carryManual, layoutKey, layoutCells],
   )
   const blockBase = useSame(manualCarry.map)
+  // por linhas, cada voo do lado da sua base, e o plano pela mesma ordem; as
+  // atribuições à mão referem-se ao corte, que não muda
+  const { plan: planOk, blocks } = useMemo(
+    () =>
+      areaFlightsTurned({
+        ...{ plan: cutFrom, blocks: cut, active, split, options: options.plan },
+        ...{ bases, zones, manual: blockBase, vlosM, zoneRadiusM: zoneConfig.radiusM, noFly },
+        ...{ planRing, planHoles, usefulS, reliefTimes, transitWayM },
+      }),
+    [
+      cutFrom,
+      cut,
+      active,
+      split,
+      options.plan,
+      bases,
+      zones,
+      blockBase,
+      vlosM,
+      zoneConfig.radiusM,
+      noFly,
+      planRing,
+      planHoles,
+      usefulS,
+      reliefTimes,
+      transitWayM,
+    ],
+  )
   const plannedLayout = useMemo(
     () =>
       layoutBlocks({
@@ -416,9 +446,20 @@ export function useAreaMission({
         follow: followOptions,
         reference,
         blockRefs,
-        reliefRoute,
+        // a rota já medida é a do plano por virar
+        reliefRoute: planOk === cutFrom ? reliefRoute : null,
       }),
-    [following, terrain.data, planOk, blocks, followOptions, reference, blockRefs, reliefRoute],
+    [
+      following,
+      terrain.data,
+      planOk,
+      cutFrom,
+      blocks,
+      followOptions,
+      reference,
+      blockRefs,
+      reliefRoute,
+    ],
   )
   // a ida da base e a volta de cada voo, à volta das zonas a não sobrevoar (#279)
   const { terrainResult, transits } = useMemo(
