@@ -241,6 +241,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   exportavam-se). Cada número fica com os limites do seu campo, e a nota do cartão 1 diz o que mudou,
   também os campos desconhecidos. Coordenadas que não existem ou contornos com mais de 5000 vértices,
   que deixavam o browser parado, recusam-se com a razão.
+- **Com o armazenamento do browser cheio, o trabalho perdia-se quase sem se dizer**: um «não gravado»
+  pequeno, e nada para os voos marcados. Um aviso por baixo do cabeçalho fica até voltar a gravar,
+  diz o que fazer e guarda o projecto em ficheiro; fechar a página pergunta antes.
+- **Um plano de milhares de voos pergunta antes de se calcular**, com os voos, as linhas e os
+  quilómetros que daria. 2000 ha com linhas a 5 m deixavam a página parada 18 s.
+- **Tocar duas vezes em exportar descarregava o mesmo ficheiro duas vezes.** E o menu diz que o
+  «Polígono da área (KML)» leva só o contorno de fora, sem as zonas: o Pilot 2 não aceita buracos.
 - **O que a importação faz diz-se no cartão:** quantos vértices ficaram e o desvio máximo, os
   polígonos sem área, e que uma missão KMZ não traz a aeronave nem o sensor. Um ficheiro com a
   extensão errada lê-se pelo que traz dentro.

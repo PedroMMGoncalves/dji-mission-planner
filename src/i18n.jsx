@@ -123,6 +123,36 @@ const BASE_DICT = {
     pt: 'Ficar com esta (substitui a outra)',
     en: 'Keep this one (replaces the other)',
   },
+  'app.unsaved.title': {
+    pt: 'O trabalho não está a ficar gravado neste browser.',
+    en: 'Your work is not being saved in this browser.',
+  },
+  'app.unsaved.body': {
+    pt: 'O espaço dele está cheio ou bloqueado, e o que mudou perde-se ao fechar a página. Guarde o projecto em ficheiro: leva o plano, a checklist e os voos feitos. Para libertar espaço, apague os dados deste site nas definições do browser (leva as checklists de todas as missões: guarde-as antes) e abra o ficheiro.',
+    en: 'Its space is full or blocked, and what changed is lost when the page closes. Save the project to a file: it carries the plan, the checklist and the flights done. To free space, delete this site’s data in the browser settings (that takes the checklists of every mission: save them first) and open the file.',
+  },
+  'app.unsaved.checklist': {
+    pt: 'O espaço dele está cheio ou bloqueado, e o que mudou na checklist perde-se ao fechar a página. Volte ao planeador e use «Guardar projecto»: o ficheiro leva a checklist e os voos feitos.',
+    en: 'Its space is full or blocked, and what changed in the checklist is lost when the page closes. Go back to the planner and use “Save project”: the file carries the checklist and the flights done.',
+  },
+  'app.unsaved.save': { pt: 'Guardar em ficheiro', en: 'Save to a file' },
+  'app.unsaved.copies': {
+    pt: 'Apagar {n} cópias de projectos que não abriram',
+    en: 'Delete {n} copies of projects that did not open',
+  },
+  'app.unsaved.copies.one': {
+    pt: 'Apagar a cópia de um projecto que não abriu',
+    en: 'Delete the copy of a project that did not open',
+  },
+  'app.unsaved.retry': { pt: 'Tentar outra vez', en: 'Try again' },
+  'app.dense.title': { pt: 'Este plano não foi calculado.', en: 'This plan was not calculated.' },
+  'app.dense.body': {
+    pt: 'Daria cerca de {flights} voos, com {lines} linhas e {km} km, e a página pode ficar parada enquanto o calcula (com milhares de voos, dezenas de segundos). Aumente o espaçamento entre faixas ou reduza a área.',
+    en: 'It would give about {flights} flights, with {lines} lines and {km} km, and the page may freeze while calculating it (with thousands of flights, tens of seconds). Increase the line spacing or reduce the area.',
+  },
+  'app.dense.go': { pt: 'Calcular mesmo assim', en: 'Calculate anyway' },
+  'app.dense.busy': { pt: 'A calcular…', en: 'Calculating…' },
+  'app.exporting': { pt: 'A exportar…', en: 'Exporting…' },
   'app.project.notSaved': { pt: 'não gravado', en: 'not saved' },
   'app.project.notSavedTitle': {
     pt: 'O browser recusou a gravação automática: use «Guardar projecto» para não perder o trabalho.',
@@ -133,8 +163,8 @@ const BASE_DICT = {
   // os nomes do painel e uma linha a dizer o que sai
   'app.exportMore': { pt: 'Outras exportações', en: 'Other exports' },
   'app.menu.areaKml': {
-    pt: 'O polígono da área, para o Pilot 2',
-    en: 'The area polygon, for Pilot 2',
+    pt: 'Só o contorno de fora, para o Pilot 2, que não aceita buracos: as zonas não vão no ficheiro',
+    en: 'The outer outline only, for Pilot 2, which does not accept holes: the zones are not in the file',
   },
   'app.menu.all': {
     pt: 'Um KMZ por voo, pela ordem de voo',

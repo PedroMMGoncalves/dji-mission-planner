@@ -25,8 +25,10 @@ import {
   planFlights,
   rowFilled,
 } from '../mission/flownBlock.js'
+import { checklistText, storeChecklistText } from '../hooks/useFlightLog.js'
 import { flightOwnS } from '../mission/opsSummary.js'
 import { safeFileStem } from '../utils/exporters.js'
+import { UnsavedChecklistNotice } from './SaveNotice.jsx'
 import { BaseSheetPage } from './BaseFieldSheets.jsx'
 import AssinaturasCard from './checklist/AssinaturasCard.jsx'
 import Cabecalho from './checklist/Cabecalho.jsx'
@@ -69,14 +71,8 @@ import { fmt, tr, UI } from './checklist/textos.js'
 
 const SAVE_DELAY_MS = 400
 
-/** O texto gravado numa chave (null: nada, ou armazenamento indisponível). */
-function lerTexto(chave) {
-  try {
-    return window.localStorage.getItem(chave)
-  } catch {
-    return null
-  }
-}
+/** O texto gravado numa chave, ou só nesta sessão (null: nada). */
+const lerTexto = checklistText
 
 /** Sem o que é só da página, para o ficheiro exportado. */
 const semId = (linhas) => linhas.map(({ _id, ...resto }) => resto)
@@ -250,12 +246,9 @@ export default function ChecklistPage({
       gcps: estado.gcps,
       notas: estado.notas,
     })
-    try {
-      if (texto !== agora) window.localStorage.setItem(chave, texto)
-      conhecido.current = { texto, estado }
-    } catch {
-      /* quota excedida ou modo privado — ignorar */
-    }
+    // se o browser recusar, fica nesta sessão e o aviso di-lo (UnsavedNotice)
+    if (texto !== agora) storeChecklistText(chave, texto)
+    conhecido.current = { texto, estado }
   })
   useEffect(() => {
     ultimo.current = { missionName, checked, missao, voos, gcps, notas }
@@ -697,6 +690,7 @@ export default function ChecklistPage({
     >
       <style>{PRINT_CSS}</style>
 
+      <UnsavedChecklistNotice />
       <div className="chk-page" inert={ficha != null}>
         {/* -------------------------- Cabeçalho -------------------------- */}
         <Cabecalho

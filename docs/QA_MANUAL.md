@@ -1026,6 +1026,13 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 - ☐ Num editor de texto, pôr `"altitude": 9999` num ficheiro de projecto e abri-lo.
   **Esperado:** abre com 1500 m, e a nota de valores corrigidos do cartão 1 di-lo.
   Trocar a longitude de um vértice por 361. **Esperado:** não abre, e diz qual é o vértice.
+- ☐ No magnetómetro, uma área de 2000 ha com 5 m de espaçamento. **Esperado:** um aviso
+  com o número de voos, sem a página parar; **Calcular mesmo assim** calcula-o.
+- ☐ Tocar várias vezes seguidas em **Exportar**. **Esperado:** um ficheiro.
+- ☐ Na consola do browser, encher o armazenamento
+  (`for (let i = 0, n = 1e6; n >= 1;) try { localStorage['x' + i++] = 'x'.repeat(n) } catch { n = n / 2 | 0 }`)
+  e marcar um voo feito. **Esperado:** um aviso que não sai, com **Guardar em ficheiro**;
+  fechar a página pergunta antes. No fim, apagar as chaves `x…`.
 
 ## Registo de execução
 

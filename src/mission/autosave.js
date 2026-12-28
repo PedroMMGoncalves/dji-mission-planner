@@ -6,6 +6,7 @@
  *
  * O ficheiro de projecto não leva o campo. Lógica pura, sem React.
  */
+import { PROJECT_STORAGE_KEY } from './project.js'
 
 /** @typedef {{raw: string|null, body: string|null, rev: number, at: string|null, name: string}} Saved */
 
@@ -47,3 +48,16 @@ export function saveStep(body, known, stored) {
   // apagado (os dados do site limpos): não há revisão nenhuma por cima da qual escrever
   return stored.raw === known || stored.raw == null ? 'write' : 'conflict'
 }
+
+/** As chaves das cópias datadas de projectos que não se leram (rejectedProjectKey). */
+export function rejectedCopies() {
+  try {
+    const at = `${PROJECT_STORAGE_KEY}:recusado:`
+    return Object.keys(localStorage).filter((k) => k.startsWith(at))
+  } catch {
+    return []
+  }
+}
+
+/** Apaga essas cópias, para dar espaço ao projecto. @param {string[]} keys */
+export const dropRejected = (keys) => keys.forEach((k) => localStorage.removeItem(k))

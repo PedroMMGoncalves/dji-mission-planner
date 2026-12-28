@@ -70,10 +70,23 @@ export const flightRowsOf = (/** @type {string} */ missionName) => checklistOf(m
 /** Há checklist gravada com o nome desta missão? */
 export const hasChecklist = (missionName) => rawOf(missionName) !== ''
 
+/** O texto gravado numa chave, ou o que ficou só nesta sessão; null sem nada. */
+export const checklistText = readSession
+
+/** Há checklists que o browser recusou gravar, e que se perdem ao fechar a página? */
+export const useUnsavedChecklist = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => memory.size > 0,
+    () => false,
+  )
+
 /** Grava a checklist de uma missão; sem armazenamento, fica só nesta sessão. */
-export function storeChecklist(missionName, data) {
-  const key = checklistStorageKey(missionName)
-  const text = JSON.stringify(data)
+export const storeChecklist = (missionName, data) =>
+  storeChecklistText(checklistStorageKey(missionName), JSON.stringify(data))
+
+/** O mesmo, com a chave e o texto feitos. @param {string} key @param {string} text */
+export function storeChecklistText(key, text) {
   let stored = false
   try {
     const st = browserStorage()

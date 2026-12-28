@@ -44,7 +44,14 @@ const semVoos = [
     ),
     'cells-all-off',
   ],
-  ['celulas a mais', projecto({ mode: 'tiles', tileSize: 20 }), 'cells-too-many'],
+  [
+    'celulas a mais',
+    projecto(
+      { mode: 'tiles', tileSize: 50 },
+      { ring: [em(0, 0), em(2000, 0), em(2000, 2000), em(0, 2000)] },
+    ),
+    'cells-too-many',
+  ],
   ['um lado que nao serve', projecto({ mode: 'tiles', tileSize: 5 }), 'cells-failed'],
 ]
 
@@ -58,7 +65,12 @@ describe('sem nenhuma celula para voar', () => {
   test.each(semVoos)(
     '%s: o plano a partir do projecto diz porque, e nao planeia a area inteira',
     (_n, p, error) => {
-      const r = planMissionFromProject(normalizeProject(p))
+      // um lado fora do campo corrige-se ao abrir: aqui o motor recebe-o tal como esta
+      const n = normalizeProject(p)
+      const r = planMissionFromProject({
+        ...n,
+        split: { ...n.split, tileSize: p.split.tileSize },
+      })
       expect(r.planError).toBe(error)
       expect(r.planOk).toBeNull()
       expect(r.blocks).toBeNull()
@@ -68,6 +80,7 @@ describe('sem nenhuma celula para voar', () => {
   test.each(semVoos)('%s: a sessao bloqueia, e exportar nao escreve nada', async (_n, p, error) => {
     sessao = await abrirSessao()
     await sessao.abrir(p)
+    await sessao.act(() => sessao.geom.setSplitParam('tileSize', p.split.tileSize))
     const items = sessao.preflight()
     expect(items.map((i) => [i.level, i.code])).toEqual([['block', error]])
     expect(hasBlockers(items)).toBe(true)

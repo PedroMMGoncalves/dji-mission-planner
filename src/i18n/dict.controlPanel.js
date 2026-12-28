@@ -761,6 +761,10 @@ export default {
     pt: 'A área não se conseguiu dividir em células e não sai nenhum voo: veja o cartão 4.',
     en: 'The area could not be split into cells and no flight comes out: see card 4.',
   },
+  'cp.area.planError.dense-plan': {
+    pt: 'O plano não foi calculado: daria demasiados voos. Veja o aviso por baixo do cabeçalho.',
+    en: 'The plan was not calculated: it would give too many flights. See the notice below the header.',
+  },
   'cp.area.planError.crosshatch-failed': {
     pt: 'A segunda grelha (perpendicular) não pôde ser gerada — sem dupla grelha a missão não sai. Ajuste o espaçamento ou a área.',
     en: 'The second (perpendicular) grid could not be generated — no mission without the crosshatch. Adjust the spacing or the area.',

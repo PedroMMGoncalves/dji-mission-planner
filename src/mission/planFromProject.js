@@ -61,6 +61,8 @@ import {
   photoCounting,
   speedWithin,
 } from './areaPipeline/options.js'
+import { usefulFlightS } from './areaPipeline/plan.js'
+import { denseHold } from './planSize.js'
 import { flightsOnDivision, withAutoSlack } from './areaPipeline/batteryDivision.js'
 import { routeTurns } from './routeTurns.js'
 import { NO_LAYOUT, disabledFor } from './splitChoices.js'
@@ -68,13 +70,15 @@ import { NO_LAYOUT, disabledFor } from './splitChoices.js'
 /**
  * @param {any} n projecto normalizado (normalizeProject), ou o que dele interessa
  * @param {{zoneRadiusM?: number, zoneMaxReliefM?: number, vlosM?: number|null, terrain?: any,
- *   zones?: Record<string, any>|null, autoSlack?: boolean}} [opts] raio da zona de descolagem do
+ *   zones?: Record<string, any>|null, autoSlack?: boolean,
+ *   denseUpTo?: import('./planSize.js').PlanSize|null}} [opts] raio da zona de descolagem do
  *   equipamento (o trânsito contado no lado do quadrado por bateria) e a
  *   distância VLOS da aeronave (o tecto do lado; sem ela, a de fábrica); `terrain`, o relevo: com o seguimento de
  *   terreno ligado no projecto, os tempos dos voos e o corte por linhas contam-no; `zones`, as zonas das
  *   bases já medidas sobre ele (computeZones); sem elas, medem-se aqui, com
  *   `zoneRadiusM` e `zoneMaxReliefM`; `autoSlack` false: a «Bateria» só com a folga do
- *   projecto, sem a automática (#228)
+ *   projecto, sem a automática (#228); `denseUpTo`: um plano de milhares de voos, maior do que o que
+ *   se confirmou (null: nenhum), não se faz e sai sem voos (denseHold)
  */
 export function planMissionFromProject(
   n,
@@ -85,6 +89,7 @@ export function planMissionFromProject(
     terrain: loaded = null,
     zones: measured = null,
     autoSlack: wantsAutoSlack = true,
+    denseUpTo = undefined,
   } = {},
 ) {
   const bases = n.bases ?? []
@@ -162,9 +167,35 @@ export function planMissionFromProject(
   // o alcance visual, e o raio que um voo pode ter com ele
   const sightM = vlosM ?? defaultAircraftEquipment(aircraft).vlosM
   const flightRadiusM = flightRadiusFor(sightM, zoneRadiusM)
+  // divisão em blocos: o comprimento deles ao longo das linhas
+  const blockLengthM = areaStripM({
+    split,
+    square: options.square,
+    batteryMin,
+    reservePct,
+    vlosM: sightM,
+    zoneRadiusM,
+  })
+  const maxSideM = maxSideFor(split, sightM)
+  const tooDense =
+    denseUpTo !== undefined &&
+    valid &&
+    !gridCells &&
+    denseHold({
+      ring: planRing,
+      holes: planHoles,
+      options,
+      split,
+      usefulS: usefulFlightS(batteryMin, reservePct, options.overheadS),
+      stripM: blockLengthM,
+      maxSideM,
+      bases,
+      upTo: denseUpTo,
+    })
+  const divisible = valid && !tooDense
   /** @type {import('./areaPipeline/batteryDivision.js').FlightContext} */
   const context = {
-    valid,
+    valid: divisible,
     small,
     ring,
     planRing,
@@ -189,7 +220,7 @@ export function planMissionFromProject(
     safety: n.safety ?? null,
   }
   const cells = {
-    valid,
+    valid: divisible,
     planRing,
     planHoles,
     gridCells,
@@ -199,7 +230,7 @@ export function planMissionFromProject(
     options: options.division,
     batteryMin,
     reservePct,
-    maxSideM: maxSideFor(split, sightM),
+    maxSideM,
     zoneRadiusM,
     flightRadiusM,
   }
@@ -219,15 +250,6 @@ export function planMissionFromProject(
   )
 
   /* -------------------------------- voos -------------------------------- */
-  // divisão em blocos: o comprimento deles ao longo das linhas
-  const blockLengthM = areaStripM({
-    split,
-    square: options.square,
-    batteryMin,
-    reservePct,
-    vlosM: sightM,
-    zoneRadiusM,
-  })
   const {
     activeCells,
     planned,

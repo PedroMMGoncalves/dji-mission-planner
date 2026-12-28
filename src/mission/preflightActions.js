@@ -128,6 +128,8 @@ export const PREFLIGHT_ACTIONS = {
   'cells-all-off': { do: 'restore-cells' },
   'cells-too-many': open('split'),
   'cells-failed': open('split'),
+  // calcular mesmo assim pede-se no aviso por baixo do cabeçalho
+  'dense-plan': open('flight'),
 
   /* ---- relevo ---- */
   'terrain-missing': { do: 'load-terrain' },
