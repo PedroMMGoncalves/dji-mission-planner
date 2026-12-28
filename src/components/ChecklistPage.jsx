@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { flightLogRows, groupApplies, mergeFlightLog, missingPlanRows } from '../data/checklist.js'
-import { useLang, useT } from '../i18n.jsx'
+import { checklistNeeds } from '../data/sensorTypes.js'
+import { translate, useLang, useT } from '../i18n.jsx'
+import { imuText, planNoteText } from '../i18n/spec.js'
 import { placeName } from '../i18n/places.js'
 import { dayFlightOrder } from '../mission/fieldSheet.js'
 import { editedRow, leftRow, matchFlightLog, planFlights } from '../mission/flownBlock.js'
@@ -21,7 +23,7 @@ import {
   proximoVoo,
   uid,
 } from './checklist/estado.js'
-import { fasesDe } from './checklist/fases.js'
+import { fasesDe, fasesPara } from './checklist/fases.js'
 import FasesCard from './checklist/FasesCard.jsx'
 import FichasPorBase from './checklist/FichasPorBase.jsx'
 import FichaVista from './checklist/FichaVista.jsx'
@@ -133,8 +135,11 @@ export default function ChecklistPage({
   // a linha do dia por cima das fichas (daySummary)
   daySheets = null,
   plannedGcps = [],
-  // sobreposições do plano e seguimento de terreno, para os itens (M3-U11)
-  params = null,
+  // um LiDAR que grava as suas fotografias (a L3) e o payload próprio
+  pointCloud = false,
+  own = false,
+  // o que o ficheiro leva (planSpec), para os itens
+  spec = null,
   terrainFollowOn = false,
   // acções de segurança escritas no KMZ (src/mission/safety.js)
   safety = null,
@@ -145,16 +150,31 @@ export default function ChecklistPage({
   const lang = useLang()
   const t = useT()
   const L = (v) => tr(v, lang)
-  const FASES = useMemo(
-    () =>
+  const nGcps = plannedGcps?.length ?? 0
+  const FASES = useMemo(() => {
+    // o par PT/EN de um texto do dicionário: a checklist guarda os dois
+    const par = (texto) => ({
+      pt: texto((k, v) => translate('pt', k, v)),
+      en: texto((k, v) => translate('en', k, v)),
+    })
+    const acq = spec?.acquisition ?? null
+    return fasesPara(
       fasesDe({
-        front: Number.isFinite(params?.frontOverlap) ? params.frontOverlap : '—',
-        side: Number.isFinite(params?.sideOverlap) ? params.sideOverlap : '—',
-        gcps: plannedGcps?.length ?? 0,
+        plano: spec ? par((tt) => planNoteText(tt, spec)) : null,
+        sensorType,
+        imu: acq?.imu ? par((tt) => imuText(tt, acq)) : null,
+        gcps: nGcps,
         terrainFollowOn: Boolean(terrainFollowOn),
       }),
-    [params?.frontOverlap, params?.sideOverlap, plannedGcps?.length, terrainFollowOn],
-  )
+      checklistNeeds(
+        { type: sensorType, pointCloud, own },
+        {
+          gcps: nGcps,
+          calibration: Boolean(spec?.calibration),
+        },
+      ),
+    )
+  }, [spec, pointCloud, own, sensorType, nGcps, terrainFollowOn])
 
   // O estado gravado é lido UMA vez e semeia todos os átomos abaixo
   const [{ dados: guardado, outra: guardadoDeOutra, texto: textoLido }] = useState(() =>
@@ -378,12 +398,12 @@ export default function ChecklistPage({
       const itens = []
       fase.grupos.forEach((g, gi) => {
         if (!groupApplies(g, sensorType, { face: faceMode, corridor: corridorMode })) return
-        g.itens.forEach((item, ii) => {
+        g.itens.forEach((item) => {
           const texto = tr(item.texto, lang)
           const nota = tr(item.nota, lang)
           itens.push({
             texto: nota ? `${texto} (${nota})` : texto,
-            concluido: !!checked[chaveItem(fase.id, gi, ii)],
+            concluido: !!checked[chaveItem(fase.id, gi, item.ii)],
             critico: !!item.critico,
           })
         })
@@ -408,8 +428,8 @@ export default function ChecklistPage({
         fase.grupos.forEach((g, gi) => {
           if (!groupApplies(g, sensorType, { face: faceMode, corridor: corridorMode })) return
           const c = { feitos: 0, total: g.itens.length, crit: 0, critFeitos: 0 }
-          g.itens.forEach((item, ii) => {
-            const on = !!checked[chaveItem(fase.id, gi, ii)]
+          g.itens.forEach((item) => {
+            const on = !!checked[chaveItem(fase.id, gi, item.ii)]
             if (on) c.feitos += 1
             if (item.critico) {
               c.crit += 1

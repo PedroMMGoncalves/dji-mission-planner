@@ -1,15 +1,51 @@
 // Checklist de campo: as fases, os grupos e os itens, com os textos tirados do plano.
 import { bi } from './textos.js'
 
-/** Atalho para declarar um item: texto, nota opcional, crítico opcional. */
-const it = (texto, nota = null, critico = false) => ({ texto, nota, critico })
+/**
+ * Atalho para declarar um item: texto, nota opcional, crítico opcional e o que o payload
+ * tem de ter para o item fazer sentido (uma de checklistNeeds, src/data/sensorTypes.js).
+ */
+const it = (texto, nota = null, critico = false, precisa = null) => ({
+  texto,
+  nota,
+  critico,
+  precisa,
+})
 
 /**
- * As fases e os itens, com os textos tirados do plano (M3-U11): a
- * sobreposição planeada, os GCPs planeados, a reserva com que o tempo útil
- * foi medido, e o item da altura única só sem seguir terreno. `ctx`:
- * {front, side, gcps, terrainFollowOn}.
+ * As fases com o que se aplica ao payload: cada item leva o índice com que foi declarado
+ * (`ii`), porque o estado gravado é indexado por fase/grupo/item e não pode mudar com o
+ * sensor. Um grupo sem itens fica no seu sítio, vazio, e não se mostra.
+ * @param {any[]} fases
+ * @param {Record<string, boolean>} needs checklistNeeds
  */
+export const fasesPara = (fases, needs) =>
+  fases.map((f) => ({
+    ...f,
+    grupos: f.grupos.map((g) => ({
+      ...g,
+      itens: g.itens
+        .map((item, ii) => ({ ...item, ii }))
+        .filter((item) => !item.precisa || needs[item.precisa]),
+    })),
+  }))
+
+/**
+ * As fases e os itens, com os textos tirados do plano (M3-U11): o que o ficheiro
+ * leva, por tipo de sensor (planSpec), os GCPs planeados, a reserva com que o tempo útil
+ * foi medido, e o item da altura única só sem seguir terreno. `ctx`:
+ * {plano: par PT/EN, sensorType, imu: par PT/EN ou null, gcps, terrainFollowOn}.
+ */
+/** Os dados que se trazem do campo, pelo nome que têm com cada sensor. */
+const DADOS = {
+  magnetometer: bi('Dados do sensor copiados', 'Sensor data copied'),
+  lidar: bi('Dados do scanner e imagens copiados', 'Scanner data and images copied'),
+}
+const copiados = (tipo) => {
+  const d = DADOS[tipo] ?? bi('Imagens copiadas', 'Images copied')
+  return bi(`${d.pt} para disco externo no campo`, `${d.en} to an external drive in the field`)
+}
+
 export const fasesDe = (ctx) => [
   {
     id: 'pre',
@@ -66,14 +102,13 @@ export const fasesDe = (ctx) => [
               'Software de processamento testado e licenças válidas',
               'Processing software tested and licences valid',
             ),
-            bi('WebODM, Pix4D, Metashape', 'WebODM, Pix4D, Metashape'),
+            ctx.sensorType === 'camera'
+              ? bi('WebODM, Pix4D, Metashape', 'WebODM, Pix4D, Metashape')
+              : null,
           ),
           it(
             bi('Plano de voo carregado e validado', 'Flight plan uploaded and validated'),
-            bi(
-              `Sobreposição do plano: ${ctx.front}/${ctx.side} % (mínimo habitual 60 / 50 %)`,
-              `Plan overlap: ${ctx.front}/${ctx.side} % (usual minimum 60 / 50 %)`,
-            ),
+            ctx.plano,
             true,
           ),
         ],
@@ -126,24 +161,37 @@ export const fasesDe = (ctx) => [
             ),
             null,
             true,
+            'photos',
           ),
           it(
             bi(
               'Lente limpa — sem poeira ou impressões digitais',
               'Lens clean — no dust or fingerprints',
             ),
+            null,
+            false,
+            'optics',
           ),
           it(
             bi('Parâmetros da câmara configurados', 'Camera settings configured'),
             bi('ISO, obturador', 'ISO, shutter speed'),
+            false,
+            'photos',
           ),
-          it(bi('Gimbal desbloqueado com movimentação livre', 'Gimbal unlocked and moving freely')),
+          it(
+            bi('Gimbal desbloqueado com movimentação livre', 'Gimbal unlocked and moving freely'),
+            null,
+            false,
+            'photos',
+          ),
           it(
             bi('Painel radiométrico incluído', 'Radiometric panel packed'),
             bi(
               'Multiespectral: fotografar antes e depois do voo',
               'Multispectral: photograph before and after the flight',
             ),
+            false,
+            'multispectral',
           ),
         ],
       },
@@ -169,6 +217,8 @@ export const fasesDe = (ctx) => [
               `Contraste com o terreno; ${ctx.gcps} planeado(s) no cartão 6`,
               `Contrast against the ground; ${ctx.gcps} planned on card 6`,
             ),
+            false,
+            'gcps',
           ),
           it(bi('Cartografia de base da área disponível', 'Base mapping of the area available')),
         ],
@@ -220,7 +270,12 @@ export const fasesDe = (ctx) => [
             ),
             true,
           ),
-          it(bi('Bateria própria do scanner carregada', 'Scanner battery charged'), null, true),
+          it(
+            bi('Bateria própria do scanner carregada', 'Scanner battery charged'),
+            null,
+            true,
+            'ownBattery',
+          ),
           it(
             bi('Plano PPK: base GNSS e ficheiros RINEX', 'PPK plan: GNSS base and RINEX files'),
             bi(
@@ -403,6 +458,7 @@ export const fasesDe = (ctx) => [
             bi('GCPs colocados e coordenadas registadas', 'GCPs laid out and coordinates recorded'),
             null,
             true,
+            'gcps',
           ),
           it(
             bi('Calibração IMU se necessário', 'IMU calibration if required'),
@@ -417,6 +473,9 @@ export const fasesDe = (ctx) => [
               'Painel radiométrico fotografado antes do voo',
               'Radiometric panel photographed before flight',
             ),
+            null,
+            false,
+            'multispectral',
           ),
         ],
       },
@@ -473,6 +532,8 @@ export const fasesDe = (ctx) => [
           it(
             bi('Câmara a capturar', 'Camera capturing'),
             bi('live feed confirmado', 'live feed confirmed'),
+            false,
+            'photos',
           ),
           it(bi('Meteorologia reavaliada em voo', 'Weather reassessed during flight')),
           it(bi('Espaço aéreo monitorizado', 'Airspace monitored')),
@@ -501,12 +562,20 @@ export const fasesDe = (ctx) => [
         porVoo: true,
         itens: [
           it(bi('Substituição de bateria — registar ID', 'Battery swap — record ID')),
-          it(bi('Verificação rápida de câmara e cartão SD', 'Quick check of camera and SD card')),
+          it(
+            bi('Verificação rápida de câmara e cartão SD', 'Quick check of camera and SD card'),
+            null,
+            false,
+            'photos',
+          ),
           it(
             bi(
               'Painel radiométrico refotografado se a luz mudou',
               'Radiometric panel re-photographed if the light changed',
             ),
+            null,
+            false,
+            'multispectral',
           ),
           it(
             bi('Plano do voo seguinte confirmado', 'Next flight plan confirmed'),
@@ -541,20 +610,22 @@ export const fasesDe = (ctx) => [
           ),
           it(
             bi(
-              'Manobras de calibração antes das faixas',
+              'Manobras de calibração antes das linhas',
               'Calibration manoeuvres before the lines',
             ),
-            bi(
-              'Ex.: oitos / acelerações, conforme o fabricante',
-              'E.g. figure-eights / accelerations, per manufacturer',
-            ),
+            ctx.imu ??
+              bi(
+                'Ex.: oitos / acelerações, conforme o fabricante',
+                'E.g. figure-eights / accelerations, per manufacturer',
+              ),
             true,
           ),
           it(
             bi(
-              'Manobras de calibração depois das faixas',
+              'Manobras de calibração depois das linhas',
               'Calibration manoeuvres after the lines',
             ),
+            ctx.imu,
           ),
           it(bi('Alinhamento estático final após aterrar', 'Final static alignment after landing')),
         ],
@@ -732,6 +803,26 @@ export const fasesDe = (ctx) => [
             null,
             true,
           ),
+          it(
+            bi(
+              'Voo de calibração feito antes das linhas',
+              'Calibration flight done before the lines',
+            ),
+            bi(
+              'Uma vez por dia de campo, e de novo se o sensor foi desmontado; nos dias seguintes, o KMZ só da calibração',
+              'Once per field day, and again if the sensor was removed; on the following days, the calibration-only KMZ',
+            ),
+            true,
+            'calibration',
+          ),
+          it(
+            bi('Descolagem do ponto marcado como base', 'Take-off from the point marked as base'),
+            bi(
+              'As alturas do ficheiro e o trânsito à volta das zonas contam daí',
+              'The heights in the file and the transit around the zones are measured from there',
+            ),
+            true,
+          ),
         ],
       },
     ],
@@ -744,10 +835,7 @@ export const fasesDe = (ctx) => [
         titulo: bi('Backup imediato', 'Immediate backup'),
         itens: [
           it(
-            bi(
-              'Imagens copiadas para disco externo no campo',
-              'Images copied to an external drive in the field',
-            ),
+            copiados(ctx.sensorType),
             bi(
               '3-2-1: 3 cópias, 2 suportes, 1 offsite',
               '3-2-1: 3 copies, 2 media types, 1 offsite',
@@ -758,6 +846,7 @@ export const fasesDe = (ctx) => [
             bi('N.º de imagens verificado vs. plano', 'Image count checked against the plan'),
             null,
             true,
+            'photoCount',
           ),
           it(bi('Logs de voo exportados', 'Flight logs exported')),
           it(
@@ -765,12 +854,18 @@ export const fasesDe = (ctx) => [
               'Coordenadas GNSS/RTK dos GCPs exportadas',
               'GNSS/RTK coordinates of the GCPs exported',
             ),
+            null,
+            false,
+            'gcps',
           ),
           it(
             bi(
               'Cartões SD sem formatar até backup confirmado',
               'SD cards left unformatted until backup is confirmed',
             ),
+            null,
+            false,
+            'photos',
           ),
         ],
       },
@@ -780,16 +875,23 @@ export const fasesDe = (ctx) => [
           it(
             bi('Amostra de imagens inspeccionada', 'Sample of images inspected'),
             bi('blur, exposição', 'blur, exposure'),
+            false,
+            'photos',
           ),
           it(
             bi('Metadados EXIF verificados', 'EXIF metadata checked'),
             bi('GPS, timestamp', 'GPS, timestamp'),
+            false,
+            'photos',
           ),
           it(
             bi(
               'Painel radiométrico pós-voo fotografado',
               'Post-flight radiometric panel photographed',
             ),
+            null,
+            false,
+            'multispectral',
           ),
           it(bi('Cobertura confirmada sem gaps', 'Coverage confirmed with no gaps')),
         ],
@@ -801,7 +903,7 @@ export const fasesDe = (ctx) => [
             bi('Inspecção pós-voo', 'Post-flight inspection'),
             bi('hélices, motores, estrutura', 'propellers, motors, airframe'),
           ),
-          it(bi('Lente e sensor limpos', 'Lens and sensor cleaned')),
+          it(bi('Lente e sensor limpos', 'Lens and sensor cleaned'), null, false, 'optics'),
           it(
             bi('Baterias a 40–60% para armazenamento', 'Batteries at 40–60% for storage'),
             bi(

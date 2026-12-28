@@ -19,6 +19,8 @@ import {
 import { flightOwnS } from '../mission/opsSummary.js'
 
 export function groupApplies(group, sensorType, opts = {}) {
+  // um grupo de que não sobrou nenhum item para este payload (fasesPara)
+  if (group.itens?.length === 0) return false
   if (!group.appliesTo) return true
   if (group.appliesTo === 'face') return Boolean(opts.face)
   if (group.appliesTo === 'corridor') return Boolean(opts.corridor)
