@@ -73,7 +73,8 @@ function sizeAt({ areaM2, options, split, usefulS, stripM, maxSideM }) {
       ? 1
       : split.mode === 'area'
         ? areaM2 / (split.maxAreaHa * 10000)
-        : whole.s / useful
+        : // com quase nenhum tempo útil, cada voo leva ainda assim uma linha
+          Math.min(whole.lines, whole.s / useful)
   return {
     flights: Math.max(1, Math.ceil(flights)),
     lines: Math.round(whole.lines),
