@@ -217,7 +217,8 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
     setRenaming(false)
   }
   return (
-    <div className="relative min-w-0">
+    // num ecrã estreito o nome encolhe, em vez de o cabeçalho passar a duas linhas
+    <div className={`relative min-w-0 ${compact ? '' : 'max-w-[18rem] grow-[99] basis-32'}`}>
       {renaming ? (
         <input
           type="text"
@@ -254,7 +255,7 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
           }
           title={t('app.project.title')}
           className={`flex min-w-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-slate-100 transition-colors hover:bg-raised ${
-            compact ? 'h-11 max-w-52' : 'h-9 max-w-[18rem]'
+            compact ? 'h-11 max-w-52' : 'h-9 max-w-full'
           }`}
         >
           <IconFolder className="h-4 w-4 flex-none text-slate-400" />

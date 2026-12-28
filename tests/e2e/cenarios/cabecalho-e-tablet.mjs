@@ -18,6 +18,19 @@ scenario('cabecalho-1440-uma-linha', async () => {
   await areaInput.setInputFiles(fx.rect)
   await page.waitForTimeout(1200)
   const comArea = await altura()
+  // mais estreito, o nome do projecto encolhe, e continua a ser uma linha
+  const estreitos = []
+  for (const width of [1200, 1280, 1366]) {
+    await page.setViewportSize({ width, height: 768 })
+    await page.waitForTimeout(300)
+    estreitos.push(await altura())
+  }
+  await page.screenshot({ path: 'tests/e2e/out/cabecalho-1366.png' })
+  check(
+    'cabeçalho: numa só linha também a 1200, 1280 e 1366 px',
+    estreitos.every((h) => h <= 64),
+    `${estreitos} px`,
+  )
   await page.setViewportSize({ width: 1800, height: 900 })
   await page.waitForTimeout(300)
   const a1800 = await altura()
