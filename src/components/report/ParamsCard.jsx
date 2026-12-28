@@ -210,7 +210,13 @@ export default function ParamsCard({
       {stats ? (
         <dl className="rep-tiles m-0 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {[
-            [t('stats.area'), `${fmt(stats.areaHa, 2)} ha`],
+            [
+              t(fin(stats.marginHa) ? 'stats.areaDrawn' : 'stats.area'),
+              `${fmt(stats.areaHa, 2)} ha`,
+            ],
+            ...(fin(stats.marginHa)
+              ? [[t('stats.areaMargin'), `${fmt(stats.marginHa, 2)} ha`]]
+              : []),
             [t('stats.lines'), fmtInt(stats.lineCount)],
             [t('stats.waypoints'), fmtInt(stats.waypointCount)],
             [t('stats.totalDist'), `${fmtKm(stats.pathLengthM)} km`],

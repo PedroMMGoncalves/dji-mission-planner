@@ -8,6 +8,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { areaRouteStats } from '../mission/blocks.js'
+import { marginAreaHa } from '../mission/marginArea.js'
 import { lineHeights } from '../mission/magHeights.js'
 import { terrainFollowOptions } from '../mission/terrainFollow.js'
 import { flownRoutes, withReliefTimes, withRouteLengths } from '../mission/reliefTimes.js'
@@ -514,6 +515,7 @@ export function useAreaMission({
   // o Pilot 2 escreve em `wpml:distance` (só a horizontal saía curta até
   // ~2 % em terreno acidentado, sempre do lado optimista). A geometria não
   // muda; só as estatísticas mostradas.
+  const marginHa = useMemo(() => marginAreaHa(planOk), [planOk])
   const planRoute = useMemo(
     () =>
       planOk
@@ -528,7 +530,15 @@ export function useAreaMission({
         : plan,
     [plan, planOk, blocks, terrainResult, speed, params.waypointStops, lineChangeS, photoCount],
   )
-  const planRouteOk = planRoute && !planRoute.error ? planRoute : null
+  const planRouteOk = useMemo(
+    () =>
+      planRoute && !planRoute.error
+        ? marginHa == null
+          ? planRoute
+          : { ...planRoute, stats: { ...planRoute.stats, marginHa } }
+        : null,
+    [planRoute, marginHa],
+  )
 
   /* --------------------------- Exportação ---------------------------- */
   const safeName = safeFileStem(missionName)

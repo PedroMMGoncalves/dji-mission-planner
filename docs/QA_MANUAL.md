@@ -916,8 +916,18 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   das medidas: os dois dizem quanto as distâncias diferem das coordenadas PT-TM06.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
-  **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa
-  a área e a marca; «Continuar» muda a área e o voo volta a estar por voar.
+  **Esperado:** «Perder voos marcados feitos?», com quantos e quais; «Cancelar» deixa
+  a área e a marca; «Continuar» muda a área e o voo volta a estar por voar. O mapa
+  mostra o chão já voado às riscas verdes, com o nome do voo, e os voos novos em cima
+  dele dizem «já voado N %», também na operação do dia; a legenda esconde-o.
+- ☐ Com o browser a 1366 × 768, abrir a **Operação do dia** numa missão com 10 ou
+  mais voos; depois mudar a altitude com voos feitos e abri-la outra vez.
+  **Esperado:** a missão inteira no mapa que sobra, o voo seguinte sem cortes, e a
+  lista toda ao alcance da roda do rato, também com os avisos dos registos.
+- ☐ Na «Área», margem de 10 %, divisão em quadrados.
+  **Esperado:** «Área desenhada» e «Área com margem» nas métricas e no relatório.
+- ☐ Clicar num lado da área e em «Linhas paralelas a este lado».
+  **Esperado:** as linhas rodam e a barra sai do mapa.
 - ☐ Fechar a **Operação do dia** com dois voos feitos; abrir a legenda.
   **Esperado:** os dois ficam no mapa com um visto ao lado do número e as linhas
   esbatidas, no fundo escuro e nas imagens; a legenda tem «Voos feitos» e esconde-os.

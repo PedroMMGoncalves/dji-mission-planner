@@ -410,7 +410,19 @@ export default function StatsPanel({
 
         <Group title={t('stats.groupFlight')}>
           {Number.isFinite(stats.areaHa) && (
-            <Row label={t('stats.area')} value={`${stats.areaHa.toFixed(2)} ha`} />
+            <Row
+              label={t(Number.isFinite(stats.marginHa) ? 'stats.areaDrawn' : 'stats.area')}
+              value={`${stats.areaHa.toFixed(2)} ha`}
+              testId="stats-area"
+            />
+          )}
+          {Number.isFinite(stats.marginHa) && (
+            <Row
+              label={t('stats.areaMargin')}
+              value={`${stats.marginHa.toFixed(2)} ha`}
+              hint={t('stats.areaMarginHint')}
+              testId="stats-area-margin"
+            />
           )}
           <Row label={t(count.key)} value={count.value} />
           <Row

@@ -99,11 +99,18 @@ export default function SummaryCard({
                 : tCount(t, 'cards.tile.neededOnly', needed, {}),
           },
           {
-            k: t('stats.area'),
+            k: t(Number.isFinite(summary?.marginHa) ? 'stats.areaDrawn' : 'stats.area'),
             v: Number.isFinite(summary?.areaHa) ? `${summary.areaHa.toFixed(2)} ha` : '—',
-            sub: Number.isFinite(summary?.photos)
-              ? tCount(t, 'cards.tile.photos', summary.photos, { n: summary.photos })
-              : null,
+            sub: [
+              Number.isFinite(summary?.marginHa)
+                ? t('stats.withMargin', { ha: summary.marginHa.toFixed(2) })
+                : null,
+              Number.isFinite(summary?.photos)
+                ? tCount(t, 'cards.tile.photos', summary.photos, { n: summary.photos })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
           },
         ].map(({ k, v, sub, title }) => (
           <div

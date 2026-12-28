@@ -368,7 +368,9 @@ Módulos `src/utils/geo/flightLines.js` (`generateFlightLines`),
 
 Passos:
 
-1. Margem exterior opcional (`turf.buffer`). Sem divisão, a distância é
+1. Margem exterior opcional (`turf.buffer`); com ela, as métricas e o relatório dão a
+   área desenhada e a que as linhas cobrem, que é a reunião das células com margem
+   (`marginAreaHa`). Sem divisão, a distância é
    `d = (bufferPct/100) · √área / 2` da área: com 10 % cada lado avança 5 %
    da dimensão característica. Com células (mosaico, grelha da âncora,
    partes importadas) a percentagem lê-se pelo bloco, nunca pela área
