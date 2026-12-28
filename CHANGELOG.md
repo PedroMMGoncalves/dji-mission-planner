@@ -34,6 +34,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   que «só o pedaço maior tem linhas» sem haver nenhuma.
 - **O rótulo «fora do plano» deixa de ficar por baixo da pega de mover a área e dos números das
   zonas.**
+- **O contorno de uma zona deixa descolar a 3 m da marca, quando há por onde.** O aviso «descole a
+  menos de 1 m da marca» aparecia muitas vezes, porque o primeiro ponto ficava encostado ao limite;
+  o contorno vai agora um pouco mais fora. A distância à zona não diminui.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)

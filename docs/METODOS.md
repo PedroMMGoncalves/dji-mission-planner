@@ -746,7 +746,8 @@ O que a aplicação **não garante**:
   evita só esse caso.
 - *O sítio exacto da descolagem.* A primeira recta parte de onde a aeronave descola, e
   não da marca. O preflight diz o raio em que ainda serve (`nofly-transit-zone`),
-  calculado com o invólucro do círculo e do ponto da rota.
+  calculado com o invólucro do círculo e do ponto da rota. O contorno vai pelo primeiro anel
+  que deixa descolar a `TAKEOFF_ROOM_M` da marca, se algum deixar; a recta sem contorno fica.
 - *Sem base marcada* não se sabe por onde vai: aviso (`nofly-no-base`), calado quando só há
   zonas de fora e estão todas mais longe da rota do que o alcance visual (`zonesInReach`).
 - *Nos outros modos* nem a rota nem o trânsito contornam nada. `modeTransit.js` mede a recta da
@@ -3984,6 +3985,7 @@ Linhas de controlo, blocos e alturas do levantamento magnético; zonas a não so
 | `NO_FLY_JOIN_K` | 0,2 | margens | quanto o anel que o caminho não cruza fica para dentro do contorno de zonas juntas |
 | `TRANSIT_CIRCLE_SIDES` | 36 | lados | círculos da zona de descolagem e do alcance, no trânsito |
 | `TAKEOFF_RADIUS_TOL_M` | 1 | m | precisão do raio a que se pode descolar sem tocar uma zona |
+| `TAKEOFF_ROOM_M` | 3 | m | raio de descolagem que o contorno de uma zona procura deixar |
 
 #### `limits/terrain.js`
 
