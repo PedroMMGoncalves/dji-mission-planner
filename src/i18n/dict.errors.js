@@ -207,6 +207,18 @@ export default {
     pt: 'O GeoTIFF tem uma escala de píxel inválida. Reexporte o MDT do SIG (GeoTIFF georreferenciado, PT-TM06) ou use o relevo global (~30 m).',
     en: 'The GeoTIFF has an invalid pixel scale. Re-export the DTM from the GIS (georeferenced GeoTIFF, PT-TM06) or use the global terrain (~30 m).',
   },
+  'err.dem.bad-values': {
+    pt: 'O MDT tem uma escala de cotas que não se consegue ler (escala {scale}, soma {offset}). Reexporte-o do SIG com as cotas em metros.',
+    en: 'The DTM has an elevation scale that cannot be read (scale {scale}, offset {offset}). Re-export it from the GIS with elevations in metres.',
+  },
+  'err.dem.unit-unknown': {
+    pt: 'O MDT declara as cotas numa unidade que a aplicação não conhece ({unit}). Reexporte-o do SIG com as cotas em metros.',
+    en: 'The DTM declares its elevations in a unit the app does not know ({unit}). Re-export it from the GIS with elevations in metres.',
+  },
+  'err.dem.unit-conflict': {
+    pt: 'O MDT declara duas unidades para as cotas ({a} e {b}). Reexporte-o do SIG com as cotas em metros.',
+    en: 'The DTM declares two units for its elevations ({a} and {b}). Re-export it from the GIS with elevations in metres.',
+  },
   'err.dem.outside-area': {
     pt: 'O MDT não cobre a área de levantamento: importe um ficheiro que a inclua, ou use o relevo global (~30 m).',
     en: 'The DTM does not cover the survey area: import a file that includes it, or use the global terrain (~30 m).',

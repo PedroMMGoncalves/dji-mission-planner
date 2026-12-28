@@ -16,6 +16,7 @@ import HelpModal from './HelpModal.jsx'
 import FlownMarksDialog from './FlownMarksDialog.jsx'
 import FieldLogDialog from './FieldLogDialog.jsx'
 import ImportCheckDialog from './ImportCheckDialog.jsx'
+import DemCheckDialog from './DemCheckDialog.jsx'
 import ResetDialog, { OpenDialog } from './ResetDialog.jsx'
 import SettingsModal from './SettingsModal.jsx'
 import DisclaimerModal from './DisclaimerModal.jsx'
@@ -139,6 +140,7 @@ export default function AppOverlays({
       )}
       {session.fileLog.question && <FieldLogDialog question={session.fileLog.question} />}
       {importQuestion && <ImportCheckDialog question={importQuestion} />}
+      {terrainState.demQuestion && <DemCheckDialog question={terrainState.demQuestion} />}
       {flown.question && <FlownMarksDialog question={flown.question} onAnswer={flown.answer} />}
       {showSettings && (
         <SettingsModal

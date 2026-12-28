@@ -279,6 +279,81 @@ describe('cotas lidas', () => {
     expect(out.elevationAt(...pixel(5, 3))).toBeCloseTo(135 * 0.3048, 3)
   })
 
+  test('escala e soma da banda: aplicam-se ao valor gravado, e o «sem dados» compara-se antes', async () => {
+    const cm = dem({
+      valueAt: (x, y) => (x < 3 ? -9999 : 13500 + 100 * (x - 5) + 1000 * (y - 3)),
+      gdal: { SCALE: 0.01, OFFSET: 2 },
+    })
+    for (const o of [{ marginM: 0 }, { marginM: 0, maxDim: 40 }]) {
+      const out = await loadDemFromFile(cm, area, o)
+      expect(out.elevationAt(...pixel(5, 3))).toBeCloseTo(137, 3)
+      expect(out.elevationAt(...pixel(1, 3))).toBeNull()
+    }
+    // também com reamostragem, e com a unidade em pés por cima
+    const pes = await loadDemFromFile(
+      dem({ valueAt: () => 1000, gdal: { SCALE: 0.1, OFFSET: 0, UNITTYPE: 'ft' } }),
+      area,
+      { marginM: 0, maxDim: 10 },
+    )
+    expect(pes.elevationAt(...pixel(5, 3))).toBeCloseTo(30.48, 3)
+    expect(pes.verticalDatum.unitLabel).toBe('ft')
+    // o que a etiqueta não diz em número recusa-se
+    for (const SCALE of ['abc', 0, ''])
+      expect(await codigo(loadDemFromFile(dem({ gdal: { SCALE } }), area))).toMatchObject({
+        code: 'dem.bad-values',
+      })
+  })
+
+  test('a escala em Z do píxel conta com um sistema vertical declarado', async () => {
+    const z = (geoKeys) => dem({ scaleZ: 0.01, tieZ: 5, geoKeys, valueAt: () => 10000 })
+    const com = await loadDemFromFile(z({ ...PT, VerticalCSTypeGeoKey: 5780 }), area)
+    expect(com.elevationAt(...pixel(5, 3))).toBeCloseTo(105, 3)
+    const sem = await loadDemFromFile(z(PT), area)
+    expect(sem.elevationAt(...pixel(5, 3))).toBeCloseTo(10000, 1)
+  })
+
+  test('unidade: em texto, implícita no sistema, desconhecida ou em desacordo', async () => {
+    const cota = async (o) =>
+      (await loadDemFromFile(dem(o), area, { marginM: 0 })).elevationAt(...pixel(5, 3))
+    expect(await cota({ gdal: { UNITTYPE: 'metre' } })).toBeCloseTo(135, 3)
+    expect(await cota({ gdal: { UNITTYPE: 'cm' } })).toBeCloseTo(1.35, 4)
+    expect(await cota({ geoKeys: { ...PT, VerticalCSTypeGeoKey: 8228 } })).toBeCloseTo(41.148, 3)
+    const erros = [
+      [{ gdal: { UNITTYPE: 'degrees' } }, 'dem.unit-unknown'],
+      [{ geoKeys: { ...PT, VerticalUnitsGeoKey: 9999 } }, 'dem.unit-unknown'],
+      [
+        { geoKeys: { ...PT, VerticalUnitsGeoKey: 9001 }, gdal: { UNITTYPE: 'ft' } },
+        'dem.unit-conflict',
+      ],
+    ]
+    for (const [o, code] of erros)
+      expect(await codigo(loadDemFromFile(dem(o), area))).toMatchObject({ code })
+  })
+
+  test('«pixel is point»: a coordenada é a do centro da célula, com o ponto ou com a matriz', async () => {
+    const ponto = { ...PT, GTRasterTypeGeoKey: 2 }
+    const matriz = [2, 0, 0, -30000, 0, -2, 0, 20000, 0, 0, 0, 0, 0, 0, 0, 1]
+    for (const o of [{}, { transform: matriz }]) {
+      const out = await loadDemFromFile(dem({ ...o, geoKeys: ponto }), area)
+      // o centro da célula (5, 3) está agora em (−29990, 19994)
+      expect(out.elevationAt(...toWgs(-29990, 19994))).toBeCloseTo(135, 3)
+    }
+  })
+
+  test('ponto de amarração noutra célula, matriz, e o sul em cima: a cota fica no sítio', async () => {
+    const outra = dem({ tie: [10, 5], originX: -30000 + 20, originY: 20000 - 10 })
+    const matriz = dem({ transform: [2, 0, 0, -30000, 0, -2, 0, 20000, 0, 0, 0, 0, 0, 0, 0, 1] })
+    const sul = dem({
+      transform: [2, 0, 0, -30000, 0, 2, 0, 19940, 0, 0, 0, 0, 0, 0, 0, 1],
+      valueAt: (x, y) => 100 + x + 10 * (29 - y),
+    })
+    for (const f of [outra, matriz, sul]) {
+      const out = await loadDemFromFile(f, area, { marginM: 0 })
+      expect(out.elevationAt(...pixel(5, 3))).toBeCloseTo(135, 3)
+      expect(out.elevationAt(...pixel(30, 20))).toBeCloseTo(330, 3)
+    }
+  })
+
   test('opções inválidas: lado máximo e margem de omissão; nome e extensão do ficheiro', async () => {
     const out = await loadDemFromFile(dem(), area, { maxDim: Number.NaN, marginM: -100 })
     // a janela inteira (40 × 30), sem reamostragem nem margem a mais

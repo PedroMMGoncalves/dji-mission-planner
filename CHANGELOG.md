@@ -24,6 +24,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   voltam a entrar bloco a bloco; um só com missões diz que são missões.
 - **Uma coordenada que não é um número recusa o ficheiro, a dizer qual é.** Deitava a aplicação
   abaixo. Coordenadas escritas como texto lêem-se.
+- **Um MDT com escala, soma ou unidade nas cotas lê-se bem.** Um GeoTIFF em centímetros inteiros,
+  com a escala nos metadados, entrava com cotas cem vezes maiores, e a aeronave voava à altura
+  errada sem aviso. Uma unidade que a aplicação não conhece, ou duas que não concordam, recusam o
+  ficheiro.
+- **Um MDT «pixel is point» deixa de cair meia célula ao lado** (15 m num de 30 m). Também os que
+  têm o ponto de amarração noutra célula, ou o sul em cima, ficam no sítio.
+- **Um MDT com cotas que não parecem certas pergunta antes de se usar.** Compara-se com o relevo
+  global no mesmo sítio (mais de 100 m de diferença, ou o dobro do desnível); sem rede, com as cotas
+  que há em Portugal. Se se usar mesmo assim, fica um aviso no preflight.
 - **Um sistema declarado com a versão do registo (`EPSG:9.9:3763`) reconhece-se**, e um em graus sem
   código EPSG conhecido recusa-se em vez de se ler como WGS84.
 

@@ -1,6 +1,7 @@
 import { fromBlob } from 'geotiff'
 import proj4 from 'proj4'
 import { CRS_OPTIONS } from './crs.js'
+import { bandValues, gridOf } from './demTags.js'
 import { describeVerticalDatum } from './verticalDatum.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import { AppError } from './appError.js'
@@ -212,35 +213,18 @@ export async function loadDemFromFile(
     throw new AppError('dem.no-pixels', {})
   }
 
-  // 3.2) Georreferenciação. Só se suportam rasters "north-up" (sem rotação):
-  //      é o que produzem o GDAL/QGIS e os MDT oficiais.
-  const transformation = image.fileDirectory?.ModelTransformation
-  if (
-    transformation &&
-    (Math.abs(transformation[1]) > 1e-12 || Math.abs(transformation[4]) > 1e-12)
-  ) {
-    throw new AppError('dem.rotated', {})
-  }
-
-  let origin
-  let resolution
-  try {
-    origin = image.getOrigin()
-    resolution = image.getResolution()
-  } catch {
-    throw new AppError('dem.not-georeferenced', {})
-  }
-  const [originX, originY] = origin
-  const [resX, resY] = resolution // resY é negativo em rasters north-up
-  if (!Number.isFinite(resX) || !Number.isFinite(resY) || resX === 0 || resY === 0) {
-    throw new AppError('dem.bad-scale', {})
-  }
+  // 3.2) Georreferenciação e valores da banda (demTags.js). Só se suportam rasters sem
+  //      rotação: é o que produzem o GDAL/QGIS e os MDT oficiais.
+  const { originX, originY, resX, resY } = gridOf(image)
 
   const { crsCode, geographic, def } = resolveRasterCrs(image.geoKeys)
-  // datum e unidade verticais declarados (ou nao) nas GeoKeys; os valores
-  // da banda passam a metros aqui, uma unica vez
-  const verticalDatum = describeVerticalDatum(image.geoKeys)
-  const unitFactor = verticalDatum.unitFactor
+  // a escala, a soma e a unidade da banda: os valores passam a metros aqui, uma única vez
+  const values = bandValues(image)
+  const verticalDatum = {
+    ...describeVerticalDatum(image.geoKeys),
+    unitFactor: values.factor,
+    unitLabel: values.label,
+  }
 
   // Conversores lon/lat ↔ CRS do raster (identidade se o raster for em graus)
   const converter = geographic ? null : proj4(proj4.WGS84, def)
@@ -261,11 +245,18 @@ export async function loadDemFromFile(
   wanted[3] += marginY
 
   // 3.4) Interseção com a extensão do raster
-  const extent = image.getBoundingBox()
-  const cutMinX = Math.max(wanted[0], Math.min(extent[0], extent[2]))
-  const cutMinY = Math.max(wanted[1], Math.min(extent[1], extent[3]))
-  const cutMaxX = Math.min(wanted[2], Math.max(extent[0], extent[2]))
-  const cutMaxY = Math.min(wanted[3], Math.max(extent[1], extent[3]))
+  const farX = originX + rasterWidth * resX
+  const farY = originY + rasterHeight * resY
+  const extent = [
+    Math.min(originX, farX),
+    Math.min(originY, farY),
+    Math.max(originX, farX),
+    Math.max(originY, farY),
+  ]
+  const cutMinX = Math.max(wanted[0], extent[0])
+  const cutMinY = Math.max(wanted[1], extent[1])
+  const cutMaxX = Math.min(wanted[2], extent[2])
+  const cutMaxY = Math.min(wanted[3], extent[3])
   if (!(cutMaxX > cutMinX) || !(cutMaxY > cutMinY)) {
     throw new AppError('dem.outside-area', {})
   }
@@ -339,7 +330,8 @@ export async function loadDemFromFile(
       grid[i] = NaN
       continue
     }
-    grid[i] = v * unitFactor
+    // o «sem dados» é o valor gravado, antes da escala
+    grid[i] = (v * values.scale + values.offset) * values.factor
     validCount++
   }
   if (validCount === 0) {
@@ -425,15 +417,7 @@ export async function loadDemFromFile(
 
   // extensão completa do ficheiro (não só do recorte), em WGS84: diz se o
   // mesmo ficheiro serve uma geometria nova sem o voltar a pedir ao operador
-  const fileBbox = projectBox(
-    [
-      Math.min(extent[0], extent[2]),
-      Math.min(extent[1], extent[3]),
-      Math.max(extent[0], extent[2]),
-      Math.max(extent[1], extent[3]),
-    ],
-    toWgs84,
-  )
+  const fileBbox = projectBox(extent, toWgs84)
 
   return {
     source: 'file',

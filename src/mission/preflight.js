@@ -6,6 +6,7 @@
  * `params` da mensagem. Lógica pura; o App só a mostra e usa os bloqueios
  * para desactivar o botão.
  */
+import { demDoubtVars } from './demCheck.js'
 import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
 import { calibrationReachM } from './calibrationFlight.js'
@@ -591,6 +592,12 @@ function terrainRouteItems(c) {
   return [item('block', 'terrain-missing')]
 }
 
+/** As cotas de um MDT importado que não parecem certas, e que o operador aceitou. */
+function terrainDoubtItems(c) {
+  const d = c.terrainRoute?.doubt
+  return d ? [item('warn', `terrain-doubt-${d.kind}`, demDoubtVars(d))] : []
+}
+
 /** O que fazer a dois waypoints perto de mais, por modo; a área não passa `mode`. */
 const DUPLICATE_CODES = {
   corridor: 'route-duplicate-waypoint-corridor',
@@ -823,7 +830,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {{elev: number|null, source: string|null, baseOutside: boolean, reliefM: number|null}|null} [c.reference] cota de referência (referenceElevation)
  * @param {{worst: number, min: number, max: number}|null} [c.gimbal] inclinação pedida fora do intervalo do payload (gimbalRangeViolation)
  * @param {number|null} [c.aglMaxM] maior altura acima do solo da rota (nota da categoria aberta)
- * @param {{covered: boolean, status: string, source: string|null, error: string|null, fromFile?: boolean}|null} [c.terrainRoute] o relevo cobre a rota exportada
+ * @param {{covered: boolean, status: string, source: string|null, error: string|null, fromFile?: boolean, doubt?: import('./demCheck.js').DemDoubt|null}|null} [c.terrainRoute] o relevo cobre a rota exportada
  * @param {any} [c.baseLayout] bases múltiplas: layoutBlocks (src/mission/baseLayout.js)
  * @param {any} [c.layout] a mesma disposição, também sem bases: de onde descola o voo só com a
  *   figura de calibração
@@ -882,7 +889,7 @@ export function preflightArea(c) {
   const tf = Boolean(c.terrainFollow?.enabled)
   const tfOk = tf && c.terrainResult && !c.terrainResult.error
   const noTerrain = terrainRouteItems(c)
-  out.push(...noTerrain)
+  out.push(...noTerrain, ...terrainDoubtItems(c))
   if (noTerrain.length > 0) {
     // o bloqueio do relevo em falta já diz tudo
   } else if (tf && !c.terrainCovers) {
@@ -1043,7 +1050,7 @@ export function preflightPlan(c) {
   // rota: o KMZ sairia com alturas planas, sem nenhum aviso. Os modos que não
   // o suportam não passam `terrainFollow`.
   const noTerrain = terrainRouteItems(c)
-  out.push(...noTerrain)
+  out.push(...noTerrain, ...terrainDoubtItems(c))
   if (c.terrainFollow?.enabled && noTerrain.length === 0) {
     if (!c.terrainCovers) out.push(item('block', 'terrain-not-loaded'))
     else if (c.terrainResult?.error)

@@ -891,7 +891,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
           </p>
           <p>
             For maximum accuracy, import a <strong>DGT LiDAR DTM GeoTIFF</strong> (50 cm/2 m) — only
-            the window covering your area is read, even from multi-GB files.
+            the window covering your area is read, even from multi-GB files. If its elevations do
+            not match the global terrain, because they are in feet or centimetres, the app asks
+            before using it.
           </p>
           <p>
             The <strong>3D view</strong> shows the flight lines at their true height over the

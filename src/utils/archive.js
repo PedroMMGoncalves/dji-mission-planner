@@ -124,7 +124,7 @@ export async function readArchive(file, { kmz = false, trustDegrees = false } = 
     }
     const prj = files.find((x) => /\.prj$/i.test(x.name) && stem(x.name) === stem(f.name))
     const read = prj ? crsFromPrj(decode(await prj.read())) : null
-    if (read?.unknown !== undefined && read.degrees)
+    if (read && 'degrees' in read && read.degrees)
       throw new AppError('import.crs-unknown-datum', { crs: read.unknown })
     layers.push({
       name: f.name,

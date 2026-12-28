@@ -268,6 +268,18 @@ export default {
     pt: 'A rota chega a {m} m da base no pior ponto da zona, acima da distância VLOS da aeronave ({vlos} m). Mova a base, divida a área em blocos com bases, ou voe com observadores.',
     en: 'The route reaches {m} m from the base at the worst point of the zone, beyond the aircraft’s VLOS range ({vlos} m). Move the base, split the area into blocks with bases, or fly with observers.',
   },
+  'preflight.terrain-doubt-offset': {
+    pt: 'As cotas do MDT importado andam pelos {own} m e as do relevo global pelos {global} m: confirme a unidade e a escala do ficheiro antes de voar.',
+    en: 'The imported DTM has elevations around {own} m and the global terrain around {global} m: check the file’s unit and scale before flying.',
+  },
+  'preflight.terrain-doubt-relief': {
+    pt: 'O desnível do MDT importado é {ratio} vezes o do relevo global: confirme a unidade e a escala do ficheiro antes de voar.',
+    en: 'The relief of the imported DTM is {ratio} times that of the global terrain: check the file’s unit and scale before flying.',
+  },
+  'preflight.terrain-doubt-range': {
+    pt: 'O MDT importado tem cotas de {min} a {max} m, que não há neste sítio: confirme a unidade e a escala do ficheiro antes de voar.',
+    en: 'The imported DTM has elevations from {min} to {max} m, which do not exist here: check the file’s unit and scale before flying.',
+  },
   'preflight.terrain-datum-ellipsoidal': {
     pt: 'O MDT declara alturas elipsoidais ({model}): as alturas relativas continuam certas, mas não compare cotas deste ficheiro com fontes ortométricas.',
     en: 'The DTM declares ellipsoidal heights ({model}): relative heights are still right, but do not compare its elevations with orthometric sources.',

@@ -181,3 +181,33 @@ export const EDGE_SAMPLES = 8
 
 /** [m] Sentinela típico de "sem dados" em bandas float (−3.4e38 e afins). */
 export const HUGE_SENTINEL = 1e30
+
+/** [nós/lado] MDT importado contra o relevo global: grelha na caixa a cobrir. */
+export const DEM_CHECK_GRID = 15
+
+/** [pontos] MDT importado: pontos com as duas cotas para comparar. */
+export const DEM_CHECK_MIN_POINTS = 20
+
+/** [m] MDT importado: desvio mediano do relevo global a partir do qual se pergunta. */
+export const DEM_OFFSET_M = 100
+
+/** [vezes] MDT importado: desnível, em relação ao global, a partir do qual se pergunta. */
+export const DEM_RELIEF_RATIO = 2
+
+/** [m] MDT importado: com menos desnível do que isto não se compara a escala. */
+export const DEM_RELIEF_MIN_M = 30
+
+/** [r] MDT importado: correlação com o global para ser o mesmo relevo noutra escala. */
+export const DEM_CORRELATION = 0.8
+
+/**
+ * [m] Cotas que pode haver em Portugal, com as minas a céu aberto e o Pico.
+ * @type {[number, number]}
+ */
+export const DEM_ELEVATION_PT_M = [-150, 2500]
+
+/** [m] Cotas que pode haver na Terra. @type {[number, number]} */
+export const DEM_ELEVATION_WORLD_M = [-450, 8900]
+
+/** [ms] MDT importado: espera pelo relevo global para comparar. */
+export const DEM_COMPARE_MS = 10000
