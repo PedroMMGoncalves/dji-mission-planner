@@ -52,19 +52,20 @@ function awayM(zone, areas) {
  * inteiros: a casa continua lá. As «não levantar» ficam, e quem edita recusa ou bloqueia.
  * @param {{ring: number[][], cells?: number[][][]|null, holes: number[][][],
  *   marks: number[]|undefined, outside: number[][][]}} o `ring`: o contorno novo
- * @returns {{holes: number[][][], marks: number[], outside: number[][][], moved: number}}
+ * @returns {{holes: number[][][], marks: number[], outside: number[][][], moved: number[]}}
+ *   `moved`: os índices dos que passaram
  */
 export function releaseZones({ ring, cells = null, holes, marks, outside }) {
   const marked = noFlyIndices({ noFlyZones: marks }, holes)
   const areas = areasOf(ring, cells)
   const out = marked.filter((i) => !areas.some((a) => within(ringToPolygon(holes[i]), a)))
-  if (!out.length) return { holes, marks: marked, outside, moved: 0 }
+  if (!out.length) return { holes, marks: marked, outside, moved: [] }
   const kept = holes.map((_, i) => i).filter((i) => !out.includes(i))
   return {
     holes: kept.map((i) => holes[i]),
     marks: marked.filter((i) => !out.includes(i)).map((i) => kept.indexOf(i)),
     outside: [...outside, ...out.map((i) => holes[i])],
-    moved: out.length,
+    moved: out,
   }
 }
 

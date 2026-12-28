@@ -294,15 +294,15 @@ describe('outsideZones.js', () => {
     )
     const half = rect(0, 0, 520, 900).map(P)
     const o = { ring: half, holes: [a, b, c], marks: [0, 1, 2], outside: [] }
-    expect(releaseZones(o)).toEqual({ holes: [a], marks: [0], outside: [b, c], moved: 2 })
+    expect(releaseZones(o)).toEqual({ holes: [a], marks: [0], outside: [b, c], moved: [1, 2] })
     expect(releaseZones({ ...o, marks: [2] })).toEqual({
       holes: [a, b],
       marks: [],
       outside: [c],
-      moved: 1,
+      moved: [2],
     })
     const same = releaseZones({ ...o, ring })
-    expect([same.holes, same.moved]).toEqual([o.holes, 0])
+    expect([same.holes, same.moved]).toEqual([o.holes, []])
   })
   test('os nomes, com os seguidos juntos', () => {
     expect(['', [3], [3, 4], [2, 4, 5]].map((n) => zoneNames([...n]))).toEqual([

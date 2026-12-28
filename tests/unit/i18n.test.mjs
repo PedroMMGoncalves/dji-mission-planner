@@ -634,7 +634,7 @@ const NA_BASE = { mode: 'base', base: { label: 'B' } }
  * @type {Record<string, [(lang: string) => any, string?]>}
  */
 const FORNECEDORES = {
-  'cp.zones.note.made-nofly': [porT((t) => notaDaZona(t, madeNote(true, 1, 2)))],
+  'cp.zones.note.made-nofly': [porT((t) => notaDaZona(t, madeNote(true, [2, 3])))],
   // como o useZones as diz, com os nomes de zoneNames
   ...Object.fromEntries(
     ['made-outside', 'now-outside'].map((code) => [
@@ -642,7 +642,7 @@ const FORNECEDORES = {
       [porT((t) => notaDaZona(t, { code, vars: { zones: zoneNames([2, 3]) } }))],
     ]),
   ),
-  'cp.zones.note.made-survey': [porT((t) => notaDaZona(t, madeNote(false, 0, 1)))],
+  'cp.zones.note.made-survey': [porT((t) => notaDaZona(t, madeNote(false, [1])))],
   'cp.zones.note.overlap': [
     porT((t) => {
       const points = quadradinho(100)
@@ -674,7 +674,7 @@ const FORNECEDORES = {
           const res = { rings: [quadradinho(100)], beyond: [quadradinho(-900)], far: 1 }
           for (const k of ['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'])
             res[k] = 1
-          const { items } = importNote(res, { noFly, before: 0, lines: 1, points: 2 })
+          const { items } = importNote(res, { noFly, last: 0, lines: 1, points: 2 })
           return notaDaZona(
             t,
             items.find((i) => i.code === code),

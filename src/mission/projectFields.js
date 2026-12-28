@@ -6,6 +6,7 @@
  * do que se corrigiu. Lógica pura.
  */
 import { DEFAULT_PARAMS, DEFAULT_SPLIT, DEFAULT_TERRAIN_FOLLOW, PARAM_CHOICES } from './defaults.js'
+import { validZoneNumbers } from './zoneNumbers.js'
 import { MAX_SLACK_PCT } from './batteryBlocks.js'
 import { EQUIPMENT_LIMITS } from './equipment.js'
 import { MAX_CELLS } from './limits/division.js'
@@ -104,6 +105,7 @@ export const SPLIT_RULES = {
   },
   // uma que não se lê recusa o ficheiro (validGeometry, projectMigration.js)
   outsideZones: { ok: (v) => Array.isArray(v) && v.every(validRing) },
+  zoneNumbers: { ok: (v) => v === null || validZoneNumbers(v), fix: () => null },
   tileSize: POSITIVE,
   tileOrientation: DEGREES,
   tileOrientationAuto: BOOL,

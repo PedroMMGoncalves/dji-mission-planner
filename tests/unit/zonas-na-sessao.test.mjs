@@ -115,10 +115,10 @@ describe('desenhar', () => {
     // os dois lados que la se juntam ficam a meio metro: num canto de 37 graus, 1,58 m
     expect(distanceM(zonas()[0][0], AREA[0])).toBeCloseTo(1.58, 1)
     expect(s.geom.zones.selectedVertex).toMatchObject({ zone: 0, index: 0 })
-    expect(s.geom.zones.focusRing).toEqual({ zone: 0, ring: zonas()[0] })
+    expect(s.geom.zones.focusRing).toEqual({ zone: 0, n: 1, ring: zonas()[0] })
     await undo()
     expect(zonas()[0]).toEqual(Z1)
-    expect(s.geom.zones.focusRing).toEqual({ zone: null, ring: AREA })
+    expect(s.geom.zones.focusRing).toEqual({ zone: null, n: null, ring: AREA })
   })
 
   test('uma zona recusada deixa o desenho, sem passo no historico', async () => {
@@ -319,7 +319,7 @@ describe('zonas fora da area, ou a atravessar o contorno (#279)', () => {
     await faz((z) => z.moveVertex(1, 0, em(400, -50)))
     expect([zonas(), marcas(), fora().length]).toEqual([[Z1], [], 2])
     expect(fora()[1]).toEqual([em(400, -50), ...Z2.slice(1)])
-    expect([nota(), s.geom.zones.zoneNote.items[0].vars.zones]).toEqual([['now-outside'], 'Z3'])
+    expect([nota(), s.geom.zones.zoneNote.items[0].vars.zones]).toEqual([['now-outside'], 'Z2'])
     expect(s.geom.zones.selectedVertex).toMatchObject({ zone: 2, index: 0 })
     await undo()
     expect([zonas(), marcas(), fora()]).toEqual([[Z1, Z2], [1], [CASA]])

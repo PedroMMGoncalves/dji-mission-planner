@@ -770,6 +770,22 @@
             "$ref": "#/$defs/ring"
           }
         },
+        "zoneNumbers": {
+          "description": "Numero de cada zona de exclusao (Z1, Z2...), que nao muda com as outras nem se repete: inside pela ordem de holes, outside pela de outsideZones, last o ultimo que se deu. null (ou sem o campo): os da ordem.",
+          "type": ["object", "null"],
+          "required": ["inside", "outside", "last"],
+          "properties": {
+            "inside": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 }
+            },
+            "outside": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 }
+            },
+            "last": { "type": "integer", "minimum": 0 }
+          }
+        },
         "noFlyMarginM": {
           "description": "Distancia minima (m) entre a rota e uma zona a nao sobrevoar.",
           "type": "number",

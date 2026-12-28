@@ -149,6 +149,9 @@ export const DEFAULT_SPLIT = {
   // e os anéis das que ficam fora da área ou atravessam o contorno (#279): não
   // são buracos dela, e são sempre a não sobrevoar
   outsideZones: [],
+  // os números delas (Z1, Z2…), que não mudam com as outras (zoneNumbers.js); null: os
+  // da ordem
+  zoneNumbers: null,
   tileSize: 250, // lado dos quadrados do mosaico (m)
   tileOrientation: 0, // azimute da malha do mosaico (quando não segue as faixas)
   // quadrados com as arestas paralelas às linhas de voo (mosaicOrientationForLines)

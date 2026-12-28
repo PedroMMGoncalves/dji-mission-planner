@@ -33,19 +33,21 @@ function spaced(points, keep) {
  *   map: any,
  *   ring: number[][],
  *   zone: number|null,
+ *   n?: number,
  *   noFly: boolean,
  *   selected: number|null,
  *   title: string,
  *   dragEndRef: any,
  *   stateRef: any,
  *   handles: import('./handleHits.js').Handle[],
- * }} o `zone`: null nos da área; `handles`: junta-lhe as pegas desenhadas
+ * }} o `zone`: null nos da área; `n`: o número da zona; `handles`: junta-lhe as pegas desenhadas
  */
 function drawRing({
   group,
   map,
   ring,
   zone,
+  n = 0,
   noFly,
   selected,
   title,
@@ -54,7 +56,7 @@ function drawRing({
   handles,
 }) {
   const ofZone = zone != null
-  const kind = ofZone ? ` zone-of-${zone + 1}${noFly ? ' no-fly' : ''}` : ''
+  const kind = ofZone ? ` zone-of-${n}${noFly ? ' no-fly' : ''}` : ''
   const px = ofZone ? ring.map((v) => map.latLngToLayerPoint(toLatLng(v))) : null
   const shown = px ? spaced(px, selected) : null
   ring.forEach((v, i) => {
@@ -153,6 +155,7 @@ function drawRing({
  *   map: any,
  *   ring: number[][],
  *   holes: number[][][]|null,
+ *   zoneNumbers?: number[],
  *   noFlySet: Set<number>,
  *   editable: boolean,
  *   zonesEditable: boolean,
@@ -168,6 +171,7 @@ export function drawVertices({
   map,
   ring,
   holes,
+  zoneNumbers = [],
   noFlySet,
   editable,
   zonesEditable,
@@ -189,7 +193,8 @@ export function drawVertices({
         zone: k,
         noFly: noFlySet.has(k),
         selected: at(k),
-        title: titles.zone.replace('{n}', String(k + 1)),
+        n: zoneNumbers[k] ?? k + 1,
+        title: titles.zone.replace('{n}', String(zoneNumbers[k] ?? k + 1)),
       }),
     )
   if (editable)

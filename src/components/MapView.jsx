@@ -28,6 +28,8 @@ import './MapView.css'
 
 /** @type {number[][][]} */
 const NO_ZONES = []
+/** @type {number[]} */
+const NO_NUMBERS = []
 
 /**
  * Mapa Leaflet com camadas imperativas sincronizadas com o estado React:
@@ -58,6 +60,8 @@ export default function MapView({
   ring,
   holes = null,
   outsideZones = NO_ZONES,
+  // o número de cada zona, os buracos e as de fora (zoneNumbers.js)
+  zoneNumbers = NO_NUMBERS,
   // zonas a não sobrevoar (#86): { indices, zones, detour } (MapPane)
   noFly = null,
   valid,
@@ -351,6 +355,7 @@ export default function MapView({
         cellsBack,
         holes,
         outsideZones,
+        zoneNumbers,
         noFly,
         editable,
         dragEndRef,
@@ -373,6 +378,7 @@ export default function MapView({
       ring,
       holes,
       outsideZones,
+      zoneNumbers,
       noFly,
       valid,
       kinks,

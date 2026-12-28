@@ -139,17 +139,13 @@ export function importZones(parts, { ring, cells = null, holes, noFly = false })
  * O que se diz depois de importar (`cp.zones.note.*`), e se é um erro: nenhuma zona
  * acrescentada, ou alguma recusada que o operador conta ter.
  * @param {ZoneImport} res
- * @param {{noFly: boolean, before: number, outside?: number, lines: number, points: number}} o
- *   `before`: os buracos que já havia; `outside`: as zonas de fora, que se contam a seguir
- *   a eles; `lines` e `points`, os do ficheiro
+ * @param {{noFly: boolean, last: number, lines: number, points: number}} o
+ *   `last`: o último número dado a uma zona (zoneNumbers.js); `lines` e `points`, os do
+ *   ficheiro
  */
-export function importNote(res, { noFly, before, outside = 0, lines, points }) {
+export function importNote(res, { noFly, last, lines, points }) {
   const n = res.rings.length + res.beyond.length
-  const last = before + res.rings.length + outside
-  const added = [
-    ...res.rings.map((_, i) => before + i + 1),
-    ...res.beyond.map((_, i) => last + i + 1),
-  ]
+  const added = Array.from({ length: n }, (_, i) => last + i + 1)
   const zones = zoneNames(added)
   const items = [
     n > 0
