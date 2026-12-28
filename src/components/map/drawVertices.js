@@ -13,6 +13,15 @@ const LONG_PRESS_PX = 10
 /** Até quanto depois de um toque o menu de contexto é dele, e não do botão direito. */
 const TOUCH_MENU_MS = 1500
 
+/**
+ * Com uma ferramenta de marcar na mão (base, ponto, régua) um gesto num vértice não o edita.
+ * A de pôr a forma fica na mão com ela já posta: aí os vértices são os dela.
+ */
+const marking = (stateRef) => {
+  const { mode } = stateRef.current
+  return MAP_CLICK_MODES.has(mode) && mode !== 'anchor'
+}
+
 /** Um ponto do ecrã, no mapa. */
 const pointerLonLat = (map, e) => {
   const p = map.mouseEventToLatLng(e.originalEvent)
@@ -84,9 +93,8 @@ function drawRing({
     handles.push({ marker: m, mid: false })
     const select = () => stateRef.current.onVertexSelect({ zone, index: i })
     m.on('click', (e) => {
-      const s = stateRef.current
       // num modo de marcar (base, ponto de inspecção) o clique é do mapa
-      if (MAP_CLICK_MODES.has(s.mode) && s.mode !== 'anchor') s.onMapClick(pointerLonLat(map, e))
+      if (marking(stateRef)) stateRef.current.onMapClick(pointerLonLat(map, e))
       else select()
     })
     // quando o dedo lhe tocou por último
@@ -126,15 +134,14 @@ function drawRing({
       })
       L.DomEvent.on(el, 'touchend', () => {
         touched = performance.now()
-        if (at && touched - at.t >= LONG_PRESS_MS && !MAP_CLICK_MODES.has(stateRef.current.mode))
-          select()
+        if (at && touched - at.t >= LONG_PRESS_MS && !marking(stateRef)) select()
         at = null
       })
     }
     // clique direito remove o vértice (mínimo 3); o que o browser faz de um toque longo, não
     m.on('contextmenu', (e) => {
       e.originalEvent?.preventDefault()
-      if (performance.now() - touched < TOUCH_MENU_MS) return
+      if (performance.now() - touched < TOUCH_MENU_MS || marking(stateRef)) return
       stateRef.current.onVertexDelete(zone, i)
     })
   })

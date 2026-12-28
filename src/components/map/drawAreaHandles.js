@@ -6,12 +6,13 @@ import { areaPivot, moveShape, mover } from '../../mission/areaTransform.js'
 import {
   AREA_TURN_BIG_DEG,
   AREA_TURN_DEG,
+  HANDLE_HIT_MIN_PX,
   ROTATE_STEM_PX,
   SIDE_PICK_PX,
   VERTEX_STEP_BIG_M,
   VERTEX_STEP_M,
 } from '../../mission/limits/zones.js'
-import { shareAreaHit } from './handleHits.js'
+import { freeSpot, shareAreaHit } from './handleHits.js'
 import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
 import { toLatLng } from './leaflet.js'
 
@@ -20,7 +21,9 @@ const ACTIVE = '#fbbf24'
 const HANDLE_PX = 26
 /** A distância a que uma pega e o pino de uma base não se tocam (o pino tem 30 px). */
 const APART_PX = HANDLE_PX / 2 + 16
-/** O desvio da pega de mover, quando uma base está no centro da área. */
+/** E a que não tapa um vértice: o ponto que dele se vê fica todo de fora. */
+const VERTEX_APART_PX = HANDLE_PX / 2 + HANDLE_HIT_MIN_PX
+/** O desvio da pega de mover, quando uma base ou um vértice está no centro da área. */
 const ASIDE_PX = 40
 
 /** Se a pega em `p` (píxeis do mapa) ficava, toda ou em parte, fora dele ou por baixo do que flutua por cima. */
@@ -167,13 +170,19 @@ export function addAreaHandles({
   // a meio de um arrasto as pegas são do rato
   let held = false
   const px = (/** @type {any} */ p) => map.latLngToContainerPoint(p)
-  /** Longe dos pinos das bases, e de `other`. */
-  const apart = (p, other = null) =>
-    [...pins.map((b) => px(toLatLng(b))), ...(other ? [other] : [])].every(
-      (q) => p.distanceTo(q) >= APART_PX,
-    )
+  /** Os vértices da área e das zonas, no ecrã. */
+  const vertexPx = () => [...(ring ?? []), ...(holes ?? []).flat()].map((v) => px(toLatLng(v)))
+  /** O que uma pega não tapa: os pinos das bases, os vértices e `others` (outra pega). */
+  const obstacles = (others = []) => [
+    ...[...pins.map((b) => px(toLatLng(b))), ...others].map(({ x, y }) => ({
+      x,
+      y,
+      apart: APART_PX,
+    })),
+    ...vertexPx().map(({ x, y }) => ({ x, y, apart: VERTEX_APART_PX })),
+  ]
   // onde a pega está em repouso: no centro ou, com uma base lá (ao longe caem no mesmo
-  // sítio, e o arrasto levava a base), ao lado
+  // sítio, e o arrasto levava a base) ou um vértice de uma zona (não se apanhava), ao lado
   let origin = L.latLng(at)
   const homeMove = () => {
     const c = px(at)
@@ -182,8 +191,9 @@ export function addAreaHandles({
       [ASIDE_PX, 0],
       [-ASIDE_PX, 0],
       [0, ASIDE_PX],
+      [0, -ASIDE_PX],
     ].map((d) => c.add(d))
-    const spot = spots.find((p) => apart(p)) ?? c
+    const spot = freeSpot(spots, obstacles())
     origin = spot === spots[0] ? L.latLng(at) : map.containerPointToLatLng(spot)
     move.setLatLng(origin)
   }
@@ -207,7 +217,7 @@ export function addAreaHandles({
 
   /** A zona sensível de uma pega não chega aos vértices do lado dela. */
   const share = (/** @type {any[]} */ ...handles) => {
-    const vertices = [...(ring ?? []), ...(holes ?? []).flat()].map((v) => px(toLatLng(v)))
+    const vertices = vertexPx()
     for (const h of handles) shareAreaHit(h, vertices, px(h.getLatLng()), HANDLE_PX / 2)
   }
   let settle = () => {
@@ -216,7 +226,7 @@ export function addAreaHandles({
   }
   if (has && rotatable) {
     // por cima do lado norte, com uma haste, à mesma distância em qualquer zoom; se um cartão
-    // ou uma base a tapava aí, noutro lado
+    // ou uma base a tapava aí, ou se tapava um vértice, noutro lado
     const bounds = L.latLngBounds(ring.map(toLatLng))
     const home = () => {
       const [nw, se] = [px(bounds.getNorthWest()), px(bounds.getSouthEast())]
@@ -227,9 +237,10 @@ export function addAreaHandles({
         { foot: L.point(se.x, y), out: [ROTATE_STEM_PX, 0] },
         { foot: L.point(nw.x, y), out: [-ROTATE_STEM_PX, 0] },
       ].map(({ foot, out }) => [foot, foot.add(out)])
-      const moving = px(move.getLatLng())
-      const free = sides.find(([, p]) => apart(p, moving) && !hidden(map, p)) ?? sides[0]
-      return free.map((p) => map.containerPointToLatLng(p))
+      const seen = sides.filter(([, p]) => !hidden(map, p))
+      const tips = (seen.length ? seen : sides.slice(0, 1)).map(([, p]) => p)
+      const tip = freeSpot(tips, obstacles([px(move.getLatLng())]))
+      return sides.find(([, p]) => p === tip).map((p) => map.containerPointToLatLng(p))
     }
     const stem = L.polyline(home(), {
       color: '#38bdf8',

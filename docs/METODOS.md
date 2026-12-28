@@ -694,7 +694,12 @@ pegas da área, 24 px nos pontos intermédios; com o dedo (`pointer: coarse`), 4
 se vê não muda. Dois vértices próximos dividem ao meio o espaço entre eles, um vértice não tapa o
 ponto intermédio de um lado curto, e as pegas da área param antes dos vértices
 (`src/components/map/handleHits.js`). De baixo para cima: os pontos intermédios, os vértices, as
-pegas da área e o vértice escolhido.
+pegas da área e o vértice escolhido. Em repouso, a pega de mover fica no centro da área e a de rodar
+por cima dela; se aí tapassem um vértice (menos de 19 px) ou o pino de uma base (menos de 29 px),
+passam para o lado, ou, sem sítio livre, para o que fica mais longe deles (`freeSpot`).
+
+Com uma ferramenta de marcar na mão (base, pontos, régua), nenhum gesto num vértice o escolhe ou
+remove; o clique é um clique no mapa. A de pôr a forma, que fica na mão com ela já posta, não conta.
 
 A pega de mover não se prende a vértices nem a lados: é o centro da área, e não um ponto
 dela que se queira pôr em cima de outro.
@@ -1422,7 +1427,9 @@ só passo (até o campo perder o foco). O mapa diz o que cada Ctrl+Z desfez e ca
 (`editText`, em `src/mission/undoText.js`): compara o que o passo guardou com o que lá estava, ou,
 num parâmetro, num modelo ou numa divisão, usa o nome que o passo leva. A mudança de um parâmetro
 que não perde voos feitos não é um passo, e sem isto o Ctrl+Z a seguir tirava outra coisa em
-silêncio.
+silêncio. Uma importação fica marcada no passo (`imported`), para se dizer «importada» e não
+«desenhada». As setas seguidas na mesma pega ou no mesmo vértice são um só passo, até se escolher
+outra coisa ou se desfazer: depois de um Ctrl+Z, a tecla seguinte começa outro.
 
 Ctrl+Y ou Ctrl+Shift+Z (#280): cada passo desfeito fica guardado com o estado que havia, zonas de
 fora da área incluídas, e refazê-lo repõe esse estado e devolve o passo ao histórico. Uma edição nova esvazia essa pilha, e abrir outro
