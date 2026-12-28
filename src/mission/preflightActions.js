@@ -144,6 +144,9 @@ export const PREFLIGHT_ACTIONS = {
   'transit-holes': open('terrain'),
   'return-holes': open('terrain'),
   'base-zone-partial': open('terrain'),
+  'terrain-doubt-offset': open('terrain'),
+  'terrain-doubt-relief': open('terrain'),
+  'terrain-doubt-range': open('terrain'),
   'terrain-datum-ellipsoidal': why(
     'as alturas relativas estão certas: é uma advertência de leitura',
   ),

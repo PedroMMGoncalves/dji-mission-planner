@@ -25,6 +25,29 @@ export default {
     pt: 'Da missão vieram o contorno, o nome, a altura e a velocidade. A aeronave, o sensor e as sobreposições são os que já cá estavam: confirme-os em «Aeronave e sensor».',
     en: 'The outline, name, height and speed came from the mission. The aircraft, the sensor and the overlaps are the ones already set here: check them under “Aircraft and sensor”.',
   },
+  // as cotas de um MDT que não parecem certas (mission/demCheck.js)
+  'imp.dem.title': {
+    pt: 'As cotas deste MDT estão certas?',
+    en: 'Are this DTM’s elevations right?',
+  },
+  'imp.dem.offset': {
+    pt: 'as cotas andam pelos {own} m, e o relevo global no mesmo sítio pelos {global} m ({m} m de diferença).',
+    en: 'its elevations are around {own} m, and the global terrain in the same place around {global} m ({m} m apart).',
+  },
+  'imp.dem.relief': {
+    pt: 'o desnível é {ratio} vezes o do relevo global no mesmo sítio.',
+    en: 'its relief is {ratio} times that of the global terrain in the same place.',
+  },
+  'imp.dem.range': {
+    pt: 'tem cotas de {min} a {max} m, que não há neste sítio.',
+    en: 'it has elevations from {min} to {max} m, which do not exist here.',
+  },
+  'imp.dem.hint': {
+    pt: 'Costuma ser a unidade (pés, centímetros) ou uma escala que o ficheiro não declara. Com cotas erradas, a aeronave voa à altura errada.',
+    en: 'It is usually the unit (feet, centimetres) or a scale the file does not declare. With wrong elevations, the aircraft flies at the wrong height.',
+  },
+  'imp.dem.use': { pt: 'Usar mesmo assim', en: 'Use it anyway' },
+  'imp.dem.cancel': { pt: 'Não usar', en: 'Do not use it' },
   // a pergunta antes de aceitar (hooks/useImportCheck.js)
   'imp.ask.title': { pt: 'É esta a área?', en: 'Is this the right area?' },
   'imp.ask.titleLine': { pt: 'É esta a linha?', en: 'Is this the right line?' },

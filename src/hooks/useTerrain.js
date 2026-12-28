@@ -10,9 +10,10 @@ import { fitSlopePlane, loadTerrain, withSafeElevation } from '../utils/terrain.
 import { loadDemFromFile } from '../utils/demFile.js'
 import { DEFAULT_TERRAIN_FOLLOW } from '../mission/defaults.js'
 import { isOffline } from '../utils/tileCache.js'
-import { bboxIntersects } from '../mission/corridorTerrain.js'
+import { bboxCovers, bboxIntersects } from '../mission/corridorTerrain.js'
 import { errorInfo } from '../utils/appError.js'
-import { SLOPE_MIN_DEG, BASE_BOX_MARGIN_DEG } from '../mission/limits/terrain.js'
+import { demDoubt } from '../mission/demCheck.js'
+import { SLOPE_MIN_DEG, BASE_BOX_MARGIN_DEG, DEM_COMPARE_MS } from '../mission/limits/terrain.js'
 import {
   EDIT_DEBOUNCE_MS,
   FILE_CROP_DELAY_MS,
@@ -25,6 +26,31 @@ const boxKey = (b) => b.map((v) => v.toFixed(4)).join(',')
 /** Sem relevo: como a aplicação abre. */
 const NO_TERRAIN = { status: 'idle', data: null, error: null }
 const NO_ATTEMPTS = { key: null, attempts: 0 }
+
+/** A caixa com ~1 km de margem, para incluir a base. @returns {[number, number, number, number]} */
+const withMargin = (b) => {
+  const m = BASE_BOX_MARGIN_DEG
+  return [b[0] - m, b[1] - m, b[2] + m, b[3] + m]
+}
+
+/**
+ * O relevo global para comparar com um ficheiro, se chega a tempo; null sem ele. Só serve
+ * para levantar dúvidas: uma falha não impede a importação.
+ */
+async function globalToCompare(box) {
+  if (isOffline()) return null
+  let timer
+  const late = new Promise((done) => {
+    timer = setTimeout(done, DEM_COMPARE_MS, null)
+  })
+  try {
+    return (await Promise.race([loadTerrain(withMargin(box)), late])) ?? null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 /** O relevo carregado cobre a caixa [oeste, sul, este, norte]? */
 export function terrainCoversBox(terrain, box) {
@@ -103,20 +129,24 @@ export function useTerrain({
   // cresce ou se volta a um separador que ele cobre), nunca do global.
   const fileRef = useRef(/** @type {{file: any, extent: number[]|null}|null} */ (null))
 
+  // o último relevo global, para comparar com ele as cotas de um ficheiro
+  const globalRef = useRef(/** @type {any} */ (null))
+  // um ficheiro com cotas que não parecem certas, à espera da resposta
+  const [demQuestion, setDemQuestion] = useState(
+    /** @type {{name: string, doubt: import('../mission/demCheck.js').DemDoubt, answer: (use: boolean) => void}|null} */ (
+      null
+    ),
+  )
+
   const downloadGlobal = useCallback(async () => {
     if (!ringBbox) return
+    setDemQuestion(null)
     const req = ++requestRef.current
     setTerrain({ status: 'loading', data: null, error: null })
     try {
-      const m = BASE_BOX_MARGIN_DEG // ~1 km de margem para incluir a base
-      const bbox = /** @type {[number, number, number, number]} */ ([
-        ringBbox[0] - m,
-        ringBbox[1] - m,
-        ringBbox[2] + m,
-        ringBbox[3] + m,
-      ])
-      const data = await loadTerrain(bbox)
+      const data = await loadTerrain(withMargin(ringBbox))
       if (req !== requestRef.current) return
+      globalRef.current = data
       setTerrain({ status: 'ready', data, error: null })
     } catch (err) {
       if (req !== requestRef.current) return
@@ -143,8 +173,37 @@ export function useTerrain({
     return downloadGlobal()
   }, [downloadGlobal])
 
+  /** O relevo tal como está, antes de «Repor tudo» (useProjectReset) ou de importar outro. */
+  const captureTerrain = useCallback(
+    () => ({
+      loaded,
+      demSurface,
+      demFileLabel,
+      file: fileRef.current,
+      auto: autoRef.current,
+    }),
+    [loaded, demSurface, demFileLabel],
+  )
+  /** Põe um relevo guardado, ou, sem argumento, nenhum: o que se descarregava já não conta. */
+  const restoreTerrain = useCallback(
+    (saved = null) => {
+      requestRef.current += 1
+      setDemQuestion(null)
+      // guardado a meio de uma descarga, que ficou sem efeito: volta a pedir-se
+      const loading = saved?.loaded.status === 'loading'
+      fileRef.current = saved?.file ?? null
+      autoRef.current = saved && !loading ? saved.auto : NO_ATTEMPTS
+      setTerrain(saved && !loading ? saved.loaded : NO_TERRAIN)
+      setDemSurface(saved?.demSurface ?? 'dtm')
+      setDemFileLabel(saved?.demFileLabel ?? null)
+    },
+    [setTerrain],
+  )
+
+  // `before`, só ao importar: o relevo a que se volta se as cotas não parecem certas e o
+  // operador não o quer. Um recorte do mesmo ficheiro não volta a perguntar.
   const cropFromFile = useCallback(
-    async (file) => {
+    async (file, before = null) => {
       if (!file || !fileBox) return
       // recortado para esta caixa: a descarga automática não o repete
       autoRef.current = { key: 'file:' + boxKey(fileBox), attempts: 1 }
@@ -153,8 +212,37 @@ export function useTerrain({
       try {
         const data = await loadDemFromFile(file, fileBox)
         if (req !== requestRef.current) return
-        fileRef.current = { file, extent: data.fileBbox ?? null }
-        setTerrain({ status: 'ready', data, error: null })
+        const accept = (doubt) => {
+          fileRef.current = { file, extent: data.fileBbox ?? null }
+          setTerrain({ status: 'ready', data: doubt ? { ...data, doubt } : data, error: null })
+        }
+        const box = fileBox
+        const doubtNow = async () => {
+          const known = globalRef.current
+          if (!known || !bboxCovers(known.bbox, box))
+            globalRef.current = (await globalToCompare(box)) ?? known
+          const global = globalRef.current
+          return demDoubt(data, bboxCovers(global?.bbox, box) ? global : null, box)
+        }
+        if (!before) {
+          accept(null)
+          const doubt = await doubtNow()
+          if (doubt && req === requestRef.current) accept(doubt)
+          return
+        }
+        const doubt = await doubtNow()
+        if (req !== requestRef.current) return
+        if (!doubt) return accept(null)
+        setDemQuestion({
+          name: file.name || 'MDT',
+          doubt,
+          answer: (yes) => {
+            setDemQuestion(null)
+            if (req !== requestRef.current) return
+            if (yes) accept(doubt)
+            else restoreTerrain(before)
+          },
+        })
       } catch (err) {
         if (req !== requestRef.current) return
         // o erro do ficheiro fica à vista: nada de o tapar logo com o relevo
@@ -171,13 +259,15 @@ export function useTerrain({
         })
       }
     },
-    [fileBox, ringBbox, setTerrain],
+    [fileBox, ringBbox, setTerrain, restoreTerrain],
   )
 
   // Importar um MDT GeoTIFF local (ex.: LiDAR DGT 50 cm/2 m) como fonte
   const handleImportDem = useCallback(
     (file) => {
       if (!file) return
+      setDemQuestion(null)
+      const before = captureTerrain()
       fileRef.current = { file, extent: null }
       setDemFileLabel(file.name || 'MDT')
       // o mesmo ficheiro que o projecto usou volta com a escolha gravada;
@@ -187,32 +277,9 @@ export function useTerrain({
           ? rememberedDem.surface
           : 'dtm',
       )
-      return cropFromFile(file)
+      return cropFromFile(file, before)
     },
-    [cropFromFile, rememberedDem],
-  )
-
-  /** O relevo tal como está, antes de «Repor tudo» (useProjectReset). */
-  const captureTerrain = () => ({
-    loaded,
-    demSurface,
-    demFileLabel,
-    file: fileRef.current,
-    auto: autoRef.current,
-  })
-  /** Põe um relevo guardado, ou, sem argumento, nenhum: o que se descarregava já não conta. */
-  const restoreTerrain = useCallback(
-    (saved = null) => {
-      requestRef.current += 1
-      // guardado a meio de uma descarga, que ficou sem efeito: volta a pedir-se
-      const loading = saved?.loaded.status === 'loading'
-      fileRef.current = saved?.file ?? null
-      autoRef.current = saved && !loading ? saved.auto : NO_ATTEMPTS
-      setTerrain(saved && !loading ? saved.loaded : NO_TERRAIN)
-      setDemSurface(saved?.demSurface ?? 'dtm')
-      setDemFileLabel(saved?.demFileLabel ?? null)
-    },
-    [setTerrain],
+    [captureTerrain, cropFromFile, rememberedDem],
   )
 
   /**
@@ -334,6 +401,7 @@ export function useTerrain({
     demSurface,
     setDemSurface,
     demFileLabel,
+    demQuestion,
     captureTerrain,
     restoreTerrain,
     openProjectTerrain,

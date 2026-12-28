@@ -1784,7 +1784,27 @@ lon/lat sem reprojecção) e os projectados de `CRS_OPTIONS` (3763, 25829,
 o sem-dados) até 2048 píxeis de lado; sem-dados = valor GDAL (com
 tolerância relativa 1e-6), não finito ou |v| ≥ 1e30; amostragem bilinear
 com renormalização. Erro se o MDT não cobre a área ou não tem valores
-válidos.
+válidos. A posição da grelha (`src/utils/demTags.js`) conta com a célula do ponto
+de amarração, com a matriz (também com o sul em cima) e com o «pixel is point»
+(`GTRasterTypeGeoKey` = 2), em que a coordenada é a do centro da célula: sem
+isso, o MDT caía meia célula ao lado.
+
+**Valores da banda.** Metros = (valor gravado · escala + soma) · unidade. A escala
+e a soma são as dos metadados do GDAL (`SCALE`, `OFFSET`), ou, com um sistema
+vertical declarado, a escala em Z do píxel e a cota do ponto de amarração. O
+sem-dados compara-se com o valor gravado. A unidade vem de `VerticalUnitsGeoKey`,
+de `UNITTYPE` ou do sistema vertical (8228, 6360 e 5702 são em pés): m, mm, cm,
+dm, km, pés e pés US. Uma unidade que não se conhece, duas que não concordam ou
+uma escala que não é um número recusam o ficheiro.
+
+**Cotas que não parecem certas** (`src/mission/demCheck.js`). Ao importar,
+compara-se o MDT com o relevo global em 15 × 15 pontos da caixa a cobrir (sem os
+que têm zero no global, mar ou buraco; com 20 pontos ou mais) e pergunta-se se se
+usa quando o desvio mediano passa de 100 m, ou quando o desnível é mais do dobro
+ou menos de metade com a mesma forma (correlação acima de 0,8, desnível de 30 m
+ou mais). Sem relevo global (sem rede, ou 10 s sem resposta) contam só os limites
+do sítio: −150 a 2500 m em Portugal, −450 a 8900 m no resto. Um ficheiro aceite
+com dúvidas deixa um aviso no preflight (`terrain-doubt-*`), em todos os modos.
 
 Cobertura: teste de caixa envolvente da área dentro da caixa do relevo
 carregado (não é um teste por píxel).
@@ -2930,7 +2950,7 @@ desconhecido, modelo, código EPSG, se é assumido, unidade):
 - MDT local: lidas as GeoKeys `VerticalCSTypeGeoKey` (5773 EGM96, 3855
   EGM2008, 5714 MSL, 5780 Cascais, 5782 Alicante, 5730/5621 EVRF; outros códigos
   assumidos ortométricos), `VerticalDatumGeoKey` e `VerticalUnitsGeoKey`
-  (9001 m, 9002 pés, 9003 pés US); os valores da banda passam a metros na
+  (9001 m, 9002 pés, 9003 pés US; as outras fontes da unidade na secção 5); os valores da banda passam a metros na
   leitura. Sem GeoKeys verticais o datum fica "desconhecido (assumido
   ortométrico)". Um GeoTIFF geográfico 3D (4979/4937) declara alturas
   elipsoidais: o painel avisa e o preflight regista um aviso com seguir
@@ -4311,6 +4331,15 @@ Relevo: descarga, amostragem, seguimento de terreno e folga ao solo.
 | `DEFAULT_MAX_DIM` | 2048 | px | lado do recorte de um MDT, por omissão |
 | `EDGE_SAMPLES` | 8 | pontos/aresta | projecção da caixa de um MDT |
 | `HUGE_SENTINEL` | 1e30 | m | cota a partir da qual um píxel é «sem dados» |
+| `DEM_CHECK_GRID` | 15 | nós/lado | MDT importado contra o relevo global: grelha na caixa a cobrir |
+| `DEM_CHECK_MIN_POINTS` | 20 | pontos | MDT importado: pontos com as duas cotas para comparar |
+| `DEM_OFFSET_M` | 100 | m | MDT importado: desvio mediano do global a partir do qual se pergunta |
+| `DEM_RELIEF_RATIO` | 2 | vezes | MDT importado: desnível em relação ao global a partir do qual se pergunta |
+| `DEM_RELIEF_MIN_M` | 30 | m | MDT importado: com menos desnível não se compara a escala |
+| `DEM_CORRELATION` | 0,8 | r | MDT importado: correlação para ser o mesmo relevo noutra escala |
+| `DEM_ELEVATION_PT_M` | −150 a 2500 | m | cotas que pode haver em Portugal |
+| `DEM_ELEVATION_WORLD_M` | −450 a 8900 | m | cotas que pode haver na Terra |
+| `DEM_COMPARE_MS` | 10 000 | ms | MDT importado: espera pelo relevo global para comparar |
 
 #### `limits/lidar.js`
 

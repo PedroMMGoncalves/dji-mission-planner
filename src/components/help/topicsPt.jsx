@@ -884,7 +884,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
           </p>
           <p>
             Para precisão máxima, importe um <strong>MDT GeoTIFF do LiDAR da DGT</strong> (50 cm/2
-            m) — só a janela da área é lida, mesmo em ficheiros de vários GB.
+            m) — só a janela da área é lida, mesmo em ficheiros de vários GB. Se as cotas não batem
+            com as do relevo global, por estarem em pés ou em centímetros, a aplicação pergunta
+            antes de o usar.
           </p>
           <p>
             A <strong>Vista 3D</strong> mostra as linhas de voo à altura real sobre o relevo (órbita

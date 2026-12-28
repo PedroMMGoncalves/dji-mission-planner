@@ -181,6 +181,8 @@ export function usePreflight({
       // o texto traduzido: o preflight só o mostra
       error: terrain.error ? terrainErrorText(terrain.error, t) : null,
       fromFile: Boolean(terrain.fromFile),
+      // as cotas do ficheiro que não parecem certas, e que se aceitaram (demCheck.js)
+      doubt: terrain.data?.doubt ?? null,
     }
   }, [view3d, terrain, demSurface, t])
 

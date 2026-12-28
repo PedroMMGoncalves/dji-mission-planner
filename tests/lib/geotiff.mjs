@@ -14,6 +14,7 @@
 export const TIFF_TYPE = { ASCII: 2, SHORT: 3, LONG: 4, DOUBLE: 12 }
 export const GEO_KEY_ID = {
   GTModelTypeGeoKey: 1024,
+  GTRasterTypeGeoKey: 1025,
   GeographicTypeGeoKey: 2048,
   ProjectedCSTypeGeoKey: 3072,
   VerticalCSTypeGeoKey: 4096,
@@ -31,6 +32,12 @@ export function makeFloatTiff({
   geoKeys,
   nodata,
   transform = null,
+  // metadados do GDAL da banda (SCALE, OFFSET, UNITTYPE), a célula do ponto de amarração e
+  // a escala e a cota dele em Z
+  gdal = null,
+  tie = [0, 0],
+  scaleZ = 0,
+  tieZ = 0,
 }) {
   const px = new Float32Array(width * height)
   for (let y = 0; y < height; y++) {
@@ -61,12 +68,19 @@ export function makeFloatTiff({
     ...(transform
       ? [[34264, TIFF_TYPE.DOUBLE, 16, transform]] // ModelTransformation
       : [
-          [33550, TIFF_TYPE.DOUBLE, 3, [scale, scale, 0]], // ModelPixelScale
-          [33922, TIFF_TYPE.DOUBLE, 6, [0, 0, 0, originX, originY, 0]], // ModelTiepoint
+          [33550, TIFF_TYPE.DOUBLE, 3, [scale, scale, scaleZ]], // ModelPixelScale
+          [33922, TIFF_TYPE.DOUBLE, 6, [tie[0], tie[1], 0, originX, originY, tieZ]], // ModelTiepoint
         ]),
     [34735, TIFF_TYPE.SHORT, keyDir.length, keyDir], // GeoKeyDirectory
   ]
   if (nodataStr) entries.push([42113, TIFF_TYPE.ASCII, nodataStr.length, nodataStr])
+  if (gdal) {
+    const items = Object.entries(gdal).map(
+      ([name, v]) => `<Item name="${name}" sample="0" role="${name.toLowerCase()}">${v}</Item>`,
+    )
+    const xml = `<GDALMetadata>${items.join('')}</GDALMetadata>\0`
+    entries.push([42112, TIFF_TYPE.ASCII, xml.length, xml])
+  }
   entries.sort((a, b) => a[0] - b[0]) // o TIFF exige as entradas por ordem de tag
 
   const ifdOffset = 8
