@@ -209,7 +209,8 @@ describe('mosaico', () => {
         text: async () => JSON.stringify({ type: 'Polygon', coordinates: [[...longe, longe[0]]] }),
       }),
     )
-    await s.act(() => {})
+    // as bases ficam a mais de 5 km da area nova: ficam onde estao
+    await s.act(() => s.importCheck.question.answer('yes'))
     expect(s.geom.ring).toHaveLength(5)
     expect(s.geom.disabledTiles.size).toBe(0)
     expect(s.area.blockBase).toEqual({})

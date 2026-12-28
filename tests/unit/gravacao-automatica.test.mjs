@@ -5,7 +5,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { readSaved, saveStep, stampSaved } from '../../src/mission/autosave.js'
+import {
+  dropRejected,
+  readSaved,
+  rejectedCopies,
+  saveStep,
+  stampSaved,
+} from '../../src/mission/autosave.js'
 import { AUTOSAVE_DELAY_MS } from '../../src/mission/limits/interface.js'
 import { PROJECT_STORAGE_KEY as KEY, normalizeProject } from '../../src/mission/project.js'
 import { useProject } from '../../src/hooks/useProject.js'
@@ -43,6 +49,26 @@ describe('o que se grava', () => {
     expect(saveStep(body('b'), meu, outro)).toBe('same')
     expect(saveStep(body('c'), meu, readSaved(null))).toBe('write')
     expect(saveStep(body('c'), meu, readSaved('{'))).toBe('conflict')
+  })
+})
+
+describe('as cópias de projectos que não abriram', () => {
+  test('acham-se e apagam-se, e o projecto fica', () => {
+    // no browser as chaves são propriedades do armazenamento
+    globalThis.localStorage = /** @type {any} */ ({
+      [`${KEY}:recusado:2026`]: 'x',
+      [KEY]: '{}',
+      removeItem(k) {
+        delete this[k]
+      },
+    })
+    expect(rejectedCopies()).toEqual([`${KEY}:recusado:2026`])
+    dropRejected(rejectedCopies())
+    expect(rejectedCopies()).toEqual([])
+    expect(localStorage[KEY]).toBe('{}')
+    globalThis.localStorage = /** @type {any} */ (undefined)
+    expect(rejectedCopies()).toEqual([])
+    browserVazio()
   })
 })
 

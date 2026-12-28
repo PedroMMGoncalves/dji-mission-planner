@@ -42,7 +42,8 @@ scenario('armazenamento-cheio', async () => {
   await page.waitForTimeout(1500)
   check(
     'um voo marcado que não ficou gravado: o aviso fica, e diz o que fazer',
-    (await aviso.count()) === 1 && /Guarde o projecto em ficheiro/.test(await aviso.innerText()) &&
+    (await aviso.count()) === 1 &&
+      /Guarde o projecto em ficheiro/.test(await aviso.innerText()) &&
       /não gravado/.test(await page.locator('#project-button').innerText()),
   )
   await page.screenshot({ path: ficheiro('cheio.png', '') })

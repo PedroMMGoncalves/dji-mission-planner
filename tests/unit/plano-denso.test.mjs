@@ -90,6 +90,29 @@ describe('a estimativa, sem calcular', () => {
     }
     expect(voos([base])).toBeGreaterThan(voos([]) * 1.3)
   })
+  test('sem área não há nada a perguntar; até ao confirmado, também não', () => {
+    const o = (ring, mais = {}) => ({
+      ring,
+      holes: null,
+      options: /** @type {any} */ ({ plan: { spacingM: 1, speed: 0 } }),
+      split: { mode: 'lines' },
+      usefulS: 1500,
+      stripM: null,
+      maxSideM: 1000,
+      ...mais,
+    })
+    const grande = [em(0, 0), em(9000, 0), em(9000, 9000), em(0, 9000)]
+    expect(denseHold(o(null))).toBeNull()
+    expect(denseHold(o([em(0, 0), em(9, 9)]))).toBeNull()
+    expect(denseHold(o([em(0, 0), em(9, 9), em(0, 0)]))).toBeNull()
+    const { size } = denseHold(o(grande))
+    expect(denseHold(o(grande, { upTo: size }))).toBeNull()
+    expect(denseHold(o(grande, { upTo: { ...size, flights: 1 } }))).not.toBeNull()
+    expect(denseHold(o(grande, { upTo: { ...size, lines: 1 } }))).not.toBeNull()
+    // com a base, uma velocidade ilegível não divide por zero
+    const bases = [{ point: em(0, 0) }]
+    expect(denseHold(o(grande, { bases, split: { mode: 'blocks' } }))).not.toBeNull()
+  })
   test('por alto, com dois algarismos', () => {
     expect([7, 95, 2148, 44035].map(roughly)).toEqual(['7', '95', '2\u202f100', '44\u202f000'])
   })

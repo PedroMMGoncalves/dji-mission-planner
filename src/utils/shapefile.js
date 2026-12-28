@@ -13,13 +13,10 @@ import { crsFromPrj } from './crs.js'
 /** O nome sem a extensão: o `.prj` de um `.shp` é o que tem o mesmo. */
 const stem = (name) => name.replace(/\.[^.]+$/, '').toLowerCase()
 
-/** As coordenadas de uma geometria, uma a uma, por `f`. */
+/** As coordenadas de uma geometria de um .shp (que não tem colecções), uma a uma, por `f`. */
 function mapCoords(g, f) {
-  if (!g) return g
-  if (g.type === 'GeometryCollection')
-    return { ...g, geometries: g.geometries.map((x) => mapCoords(x, f)) }
   const walk = (c) => (typeof c[0] === 'number' ? f(c) : c.map(walk))
-  return { ...g, coordinates: walk(g.coordinates ?? []) }
+  return { ...g, coordinates: walk(g.coordinates) }
 }
 
 /**
