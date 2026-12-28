@@ -333,11 +333,11 @@ scenario('zona-e-vertices-editar', async () => {
   await page.getByRole('button', { name: 'Apagar a zona 1', exact: true }).click()
   const apagada = await gravadas(page)
   check(
-    'apagar a zona 1: ficam as outras, e «não sobrevoar» continua na mesma zona',
+    'apagar a zona 1: ficam as outras com o seu número, e «não sobrevoar» na mesma zona',
     apagada.zonas.length === 2 &&
       fmt(apagada.zonas[0]) === fmt(antesDeApagar[1]) &&
       fmt(apagada.marcas) === '[0]' &&
-      (await page.locator('.zone-vertex-handle.no-fly.zone-of-1').count()) === 3,
+      (await page.locator('.zone-vertex-handle.no-fly.zone-of-2').count()) === 3,
     fmt(apagada.marcas),
   )
   await undo(page)

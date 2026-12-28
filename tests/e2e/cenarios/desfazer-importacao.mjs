@@ -94,8 +94,9 @@ scenario('desfazer-importacao', async () => {
   await importar.setInputFiles(outra)
   await page.waitForTimeout(1200)
   await abrirNoPainel(page, 'area')
+  // o número da zona da área de antes não se volta a dar
   await page
-    .getByTestId('zone-kind-1')
+    .getByTestId('zone-kind-2')
     .getByRole('button', { name: /Não sobrevoar|No overflight/ })
     .click()
   await modo(page, /^Circular$|^Circular$/)
