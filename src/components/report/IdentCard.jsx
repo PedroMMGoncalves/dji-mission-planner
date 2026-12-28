@@ -82,7 +82,19 @@ export default function IdentCard({
             L(UI.mode),
             `${t(sensorCaps(sensor?.type).geophysical ? 'mode.geo' : 'mode.area')} · ${withBases ? L(UI.flightsIn, { flights: flightsText, bases: basesText }) : flightsText}`,
           ],
-          [t('stats.area'), stats ? fmt(stats.areaHa, 2, 'ha') : DASH],
+          [
+            t('stats.area'),
+            stats
+              ? [
+                  fmt(stats.areaHa, 2, 'ha'),
+                  fin(stats.marginHa)
+                    ? t('stats.withMargin', { ha: fmt(stats.marginHa, 2) })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : DASH,
+          ],
           [
             L(UI.terrain),
             terrainModel

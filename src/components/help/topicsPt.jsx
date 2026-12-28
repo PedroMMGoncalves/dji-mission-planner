@@ -904,7 +904,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <p>
             As <strong>Métricas</strong>, num cartão à direita do mapa, aparecem quando há plano: o
             voo mais longo contra o tempo útil da bateria (com uma barra) e a qualidade, o voo e a
-            operação do separador aberto. A seta recolhe o cartão num botão com o GSD e os voos; num
+            operação do separador aberto. Com margem, dão a área desenhada e a área com margem, que
+            é o que as linhas cobrem. A seta recolhe o cartão num botão com o GSD e os voos; num
             mapa estreito começa recolhido, e a escolha fica neste aparelho. Ao importar uma área ou
             abrir um projecto, o mapa enquadra-a por baixo da barra de desenho e à esquerda do
             cartão aberto. Com a área dividida em voos e as bases marcadas, por baixo das métricas

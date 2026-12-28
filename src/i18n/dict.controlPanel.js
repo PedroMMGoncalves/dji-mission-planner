@@ -746,7 +746,7 @@ export default {
     en: 'The area is too small to survey: it needs at least {minM2} m² and a width of {minWidthM} m. Its vertices are almost in line: move them apart, or draw it again.',
   },
   'cp.area.planError.cell-uncovered': {
-    pt: 'As células {cells} da grelha ficaram sem faixas — a missão NÃO cobre toda a área desenhada. Ajuste o espaçamento, a orientação ou o tamanho das células.',
+    pt: 'As células {cells} da grelha ficaram sem linhas — a missão NÃO cobre toda a área desenhada. Ajuste o espaçamento, a orientação ou o tamanho das células.',
     en: 'Grid cells {cells} received no flight lines — the mission does NOT cover the whole drawn area. Adjust the spacing, the orientation or the cell size.',
   },
   'cp.area.planError.cells-all-off': {

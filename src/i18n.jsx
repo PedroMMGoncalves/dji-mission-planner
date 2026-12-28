@@ -437,7 +437,14 @@ const BASE_DICT = {
   'stats.spacing': { pt: 'Espaçamento entre linhas', en: 'Line spacing' },
   'stats.interval': { pt: 'Intervalo de disparo', en: 'Trigger interval' },
   'stats.area': { pt: 'Área', en: 'Area' },
-  'stats.lines': { pt: 'Faixas', en: 'Lines' },
+  'stats.areaDrawn': { pt: 'Área desenhada', en: 'Drawn area' },
+  'stats.areaMargin': { pt: 'Área com margem', en: 'Area with buffer' },
+  'stats.areaMarginHint': {
+    pt: 'O que as linhas cobrem: a área desenhada mais a margem à volta. Entre blocos vizinhos, a margem que se voa duas vezes conta uma.',
+    en: 'What the lines cover: the drawn area plus the buffer around it. Between neighbouring blocks, the buffer flown twice counts once.',
+  },
+  'stats.withMargin': { pt: '{ha} ha com margem', en: '{ha} ha with buffer' },
+  'stats.lines': { pt: 'Linhas', en: 'Lines' },
   'stats.circles': { pt: 'Círculos', en: 'Circles' },
   'stats.waypoints': { pt: 'Waypoints', en: 'Waypoints' },
   'stats.waypointsHint': {
