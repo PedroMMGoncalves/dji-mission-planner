@@ -71,6 +71,7 @@ export function useProjectSession({
     holes,
     gridCells,
     areaOrigin,
+    partsLeftOut,
     bases,
     blockBaseState,
     tileSel,
@@ -277,6 +278,7 @@ export function useProjectSession({
       // as células de uma importação em partes (project.js deixa de fora as da âncora)
       cells: gridCells,
       areaOrigin,
+      partsLeftOut,
       bases,
       // as escolhas como o operador as fez, com a sua disposição de blocos, e
       // não as que se calculam para a divisão de agora: sem blocos, ou com o
@@ -315,6 +317,7 @@ export function useProjectSession({
       holes,
       gridCells,
       areaOrigin,
+      partsLeftOut,
       bases,
       blockBaseState,
       tileSel,

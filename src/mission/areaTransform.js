@@ -18,7 +18,7 @@ import { pointAt, sideOf } from './drawMeasure.js'
  * @property {number[][]} ring
  * @property {number[][][]|null} [holes]
  * @property {number[][][]|null} [gridCells]
- * @property {Array<{ring: number[][], holes?: number[][][]}>|null} [importParts]
+ * @property {Array<{ring: number[][], holes?: number[][][]}>|{leftOut: number}|null} [importParts]
  */
 
 /** O centro da área, à volta do qual ela roda: o de massa do contorno. */
@@ -54,10 +54,19 @@ export function moveShape({ ring, holes, gridCells, importParts }, move) {
     ring: one(ring),
     holes: all(holes),
     gridCells: all(gridCells),
-    importParts:
-      importParts?.map((p) => ({ ...p, ring: one(p.ring), holes: all(p.holes) })) ?? null,
+    // (de um projecto aberto só se sabe quantas eram)
+    importParts: Array.isArray(importParts)
+      ? importParts.map((p) => ({ ...p, ring: one(p.ring), holes: all(p.holes) }))
+      : (importParts ?? null),
   }
 }
+
+/**
+ * Quantos polígonos do ficheiro da área ficaram de fora.
+ * @param {AreaShape['importParts']} [importParts]
+ */
+export const partsLeft = (importParts) =>
+  Array.isArray(importParts) ? Math.max(0, importParts.length - 1) : (importParts?.leftOut ?? 0)
 
 /**
  * O lado `index` do contorno: do vértice com esse índice ao seguinte.

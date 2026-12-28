@@ -81,6 +81,7 @@ export const PROJECT_KEYS = [
   'holes',
   'cells',
   'areaOrigin',
+  'partsLeftOut',
   'bases',
   'blockBase',
   'blockBaseLayout',
@@ -161,6 +162,7 @@ export function serializeProject(state) {
     holes,
     cells,
     areaOrigin,
+    partsLeftOut,
     bases,
     blockBase,
     blockBaseLayout,
@@ -208,6 +210,8 @@ export function serializeProject(state) {
     // Com a área vinda da âncora as células regeneram-se dela e não se gravam
     cells: areaOrigin !== 'anchor' && Array.isArray(cells) && cells.length ? cells : undefined,
     areaOrigin,
+    // quantos polígonos do ficheiro da área ficaram de fora (só o maior é que conta)
+    partsLeftOut: partsLeftOut > 0 ? partsLeftOut : undefined,
     bases: (bases ?? []).map((b) => ({
       id: b.id,
       label: b.label,
@@ -361,6 +365,8 @@ export function normalizeProject(file) {
   out.holes = p.holes ?? []
   if (p.cells?.length) out.cells = p.cells
   out.areaOrigin = p.areaOrigin === 'draw' || p.areaOrigin === 'anchor' ? p.areaOrigin : null
+  if (Number.isInteger(p.partsLeftOut) && p.partsLeftOut > 0 && out.ring)
+    out.partsLeftOut = p.partsLeftOut
   out.bases = p.bases
   out.blockBase = normalizeBlockBase(p.blockBase, p.bases)
   const baseLayout = readLayout(p.blockBaseLayout, Object.keys(out.blockBase))

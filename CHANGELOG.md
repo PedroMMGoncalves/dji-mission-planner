@@ -286,6 +286,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Corrigido (geofísica: números, relatório, checklist e bases)
 
+- **Uma área vinda de um ficheiro com vários polígonos continua a dizer que só usou o maior.** Só se
+  dizia ao importar, e perdia-se ao recarregar. Vai agora no projecto, no cartão da área, no
+  preflight e no relatório, com quantos ficaram de fora.
 - **Outra altura ou outro espaçamento já não põem por voar o voo de calibração feito.** O ficheiro
   dele é o mesmo: contam a altura da figura, o lado e o rumo. Sem o seguimento de terreno a figura
   voa-se à altura do levantamento, e aí a altura conta.

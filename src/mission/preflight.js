@@ -867,6 +867,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   flown?: string[]}|null} [c.noFly] zonas a não
  *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86); `flown`: os voos já feitos
  *   que tocam nelas
+ * @param {number} [c.partsLeftOut] quantos polígonos do ficheiro da área ficaram de fora
  * @param {string[]} [c.flownOutside] os voos já feitos com linhas fora do contorno de agora
  * @param {ReturnType<typeof import('./takeoffBases.js').takeoffAmong>} [c.takeoff] de que base
  *   se descola, com várias marcadas e uma rota só
@@ -1016,6 +1017,7 @@ export function preflightArea(c) {
     noTerrain.length === 0 && (!tf || Boolean(c.terrainCovers && !c.terrainResult?.error))
   out.push(...takeoffItems(c))
   out.push(...noFlyItems(c, tf, relief))
+  if (c.partsLeftOut > 0) out.push(item('info', 'area-parts-left', { n: c.partsLeftOut }))
   if (c.flownOutside?.length)
     out.push(item('info', 'flown-outside', { flights: c.flownOutside.join(', ') }))
   out.push(...magnetometerItems(c, tf))

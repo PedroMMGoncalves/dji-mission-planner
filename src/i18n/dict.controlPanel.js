@@ -653,6 +653,10 @@ export default {
     pt: 'O ficheiro declara {crs}, que a aplicação não sabe converter; com outro sistema a posição pode ficar centenas de metros ao lado. Escolha o equivalente, se o conhece, ou volte a exportar em PT-TM06.',
     en: 'The file declares {crs}, which the app cannot convert; with another system the position can be hundreds of metres off. Pick the equivalent one, if you know it, or export again in PT-TM06.',
   },
+  'cp.area.partsLeftOut': {
+    pt: 'O ficheiro de que veio a área trazia {n} polígono(s) a mais: usou-se o maior. Para os voar, importe-o outra vez.',
+    en: 'The file the area came from had {n} extra polygon(s): the largest one was used. To fly them, import it again.',
+  },
   'cp.area.importDiscarded': {
     pt: 'O ficheiro traz {n} polígono(s) a mais: usou-se o maior. Para os voar todos, use-os como células (botão abaixo) ou importe-os como projectos separados.',
     en: '{n} extra polygon(s) in the file: the largest one was used. To fly them all, use them as cells (button below) or import them as separate projects.',

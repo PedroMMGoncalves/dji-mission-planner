@@ -39,6 +39,7 @@ import ZonesBlock from './ZonesBlock.jsx'
  *   onImportCancel: (...args: any[]) => any,
  *   importWarning: any,
  *   importParts: any,
+ *   partsLeftOut?: number,
  *   onImportUseAll: (...args: any[]) => any,
  *   onRotate: (deg: number) => void,
  *   zones: any,
@@ -86,6 +87,7 @@ export default function AreaCard({
   onImportCancel,
   importWarning,
   importParts,
+  partsLeftOut = 0,
   onImportUseAll,
   onRotate,
   zones,
@@ -178,6 +180,12 @@ export default function AreaCard({
               {t('cp.area.importUseAll')}
             </button>
           )}
+        </Notice>
+      )}
+      {/* (de um projecto aberto: a nota da importação já lá vai) */}
+      {!importWarning && !importParts && partsLeftOut > 0 && (
+        <Notice testId="parts-left-out">
+          <p>{t('cp.area.partsLeftOut', { n: partsLeftOut })}</p>
         </Notice>
       )}
       {hasRing && !redrawing && <AreaTurn t={t} onRotate={onRotate} />}

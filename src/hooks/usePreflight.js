@@ -604,6 +604,7 @@ export function usePreflight({
         // (o que já se voou não se verifica outra vez)
         blocks: flown?.blocks ?? blocks,
         flownOutside: flown?.outside,
+        partsLeftOut: geom.partsLeftOut,
         photoMode,
         waypointStops: params.waypointStops,
         terrainFollow,
@@ -773,6 +774,7 @@ export function usePreflight({
       magnetometer,
       noFly,
       flown,
+      geom.partsLeftOut,
       takeoff,
       pointCloud,
       lidarRange,

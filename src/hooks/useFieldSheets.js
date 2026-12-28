@@ -82,7 +82,7 @@ export function useFieldSheets({
   const { bases } = basesState
   const { terrainFollow } = terrainState
   const { corridorSpeed, corridorFlight } = corridor
-  const { ring, holes, importParts, gridCells, disabledTiles } = geom
+  const { ring, holes, partsLeftOut = 0, gridCells, disabledTiles } = geom
   const outsideZones = outsideZonesOf(geom.split)
   const { corridorReference } = corridorOnTerrain
   const {
@@ -391,12 +391,12 @@ export function useFieldSheets({
     const nHoles = holes?.length ?? 0
     if (nHoles) notes.push(t(nHoles === 1 ? 'app.kmlHoleNote' : 'app.kmlHolesNote', { n: nHoles }))
     if (outsideZones.length) notes.push(t('app.kmlOutsideNote', { n: outsideZones.length }))
-    const parts = gridCells?.length > 1 ? gridCells.length : (importParts?.length ?? 0)
+    const parts = gridCells?.length > 1 ? gridCells.length : partsLeftOut + 1
     if (parts > 1) notes.push(t('app.kmlPartsNote', { n: parts }))
     const off = disabledTiles?.size ?? 0
     if (off) notes.push(t(off === 1 ? 'app.kmlCellNote' : 'app.kmlCellsNote', { n: off }))
     return notes
-  }, [holes, outsideZones, gridCells, importParts, disabledTiles, t])
+  }, [holes, outsideZones, gridCells, partsLeftOut, disabledTiles, t])
   const exportKmlTitle = [t('app.exportKmlTitle'), ...areaKmlNotes].join(' ')
 
   // os contornos dos blocos, sem o que uma zona a atravessar a área lhes tapa
