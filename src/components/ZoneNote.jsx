@@ -20,10 +20,10 @@ const GAP = 8
  * sempre montada, para o leitor de ecrã ouvir o texto quando chega. Num mapa estreito
  * chega à coluna da direita, que então desce para baixo dela (`--note-bottom`).
  * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void,
- *   lostHa?: number, columnRef: {current: HTMLElement|null}}} props `lostHa`: o que as zonas
+ *   lostHa?: number, gone?: boolean, columnRef: {current: HTMLElement|null}}} props `lostHa`: o que as zonas
  *   cortam da área e o plano não voa
  */
-export default function ZoneNote({ note, lostHa = 0, onClose, columnRef }) {
+export default function ZoneNote({ note, lostHa = 0, gone = false, onClose, columnRef }) {
   const t = useT()
   const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
   // com o rato por cima, ou o foco lá dentro, fica enquanto se lê
@@ -91,7 +91,9 @@ export default function ZoneNote({ note, lostHa = 0, onClose, columnRef }) {
               <p key={code}>{t(`cp.zones.note.${code}`, vars)}</p>
             ))}
             {!note.error && lostHa > NO_FLY_LOST_HA && (
-              <p className="text-amber-200">{t('cp.zones.lost', { ha: lostHa.toFixed(2) })}</p>
+              <p className="text-amber-200">
+                {gone ? t('cp.zones.gone') : t('cp.zones.lost', { ha: lostHa.toFixed(2) })}
+              </p>
             )}
           </div>
           <button

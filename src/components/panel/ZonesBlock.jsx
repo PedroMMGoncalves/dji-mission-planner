@@ -173,7 +173,9 @@ export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount,
           )}
           {noFly.lostHa > NO_FLY_LOST_HA && (
             <Notice testId="zones-lost">
-              {t('cp.zones.lost', { ha: noFly.lostHa.toFixed(2) })}
+              {noFly.goneBy.length > 0
+                ? t('cp.zones.gone')
+                : t('cp.zones.lost', { ha: noFly.lostHa.toFixed(2) })}
             </Notice>
           )}
           <Field

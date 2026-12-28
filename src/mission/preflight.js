@@ -806,7 +806,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   shortLines: number, unsupportedMode?: boolean}|null} [c.magnetometer] levantamento
  *   com magnetómetro (só com esse sensor)
  * @param {{zones: number, marginM: number, stripM: number, lostHa: number, crossings: number,
- *   checkOnly?: boolean, curves?: number,
+ *   checkOnly?: boolean, curves?: number, goneBy?: number[],
  *   at: number[]|null, flight: string|null, transit: number}|null} [c.noFly] zonas a não
  *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86)
  * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
@@ -825,6 +825,15 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
 export function preflightArea(c) {
   const out = []
   const plan = c.plan ?? null
+  // as zonas a não sobrevoar tapam a área toda: é isso, e não uma área por definir
+  if (c.noFly?.goneBy?.length)
+    return [
+      item('block', 'nofly-area-gone', {
+        zones: zoneNames(c.noFly.goneBy),
+        margin: round1(c.noFly.marginM),
+        strip: round1(c.noFly.stripM),
+      }),
+    ]
   if (!plan) return [item('block', 'no-plan')]
   if (plan.error) return [CELL_ERRORS[plan.error]?.(plan) ?? planErrorItem(c, plan)]
 

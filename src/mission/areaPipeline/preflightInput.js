@@ -271,6 +271,7 @@ export function noFlyInput(
     stripM: noFlyStripM(zones.marginM, overshootM),
     lostHa: zones.lostHa,
     cutUnknown: zones.cutUnknown ?? [],
+    goneBy: zones.goneBy ?? [],
     crossings,
     figure: onFigure,
     at,
