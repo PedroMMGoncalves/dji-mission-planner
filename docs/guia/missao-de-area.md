@@ -98,7 +98,7 @@ Com a área feita, «Zona», na barra sobre o mapa, ou «Desenhar zona», no car
 
 «Importar zonas» junta à área os polígonos de um ficheiro. Entram «Não levantar»: se são obstáculos, ligue «Marcar como não sobrevoar» antes de as juntar; só assim entram também as de fora da área. Um polígono importado com um buraco também fica com uma zona.
 
-Um obstáculo fora da área desenha-se onde está: uma casa entre a base e o bloco, uma linha eléctrica que passa de um lado ao outro. Fora da área, ou a atravessar o contorno, a zona fica inteira e é sempre «Não sobrevoar». Desenhe a linha eléctrica até onde ela existe, porque a rota pode dar a volta à ponta da zona. As zonas de fora ficam quando desenha outra área; saem com «Limpar área». Duas zonas não se podem tocar.
+Um obstáculo fora da área desenha-se onde está: uma casa entre a base e o bloco, uma linha eléctrica que passa de um lado ao outro. Fora da área, ou a atravessar o contorno, a zona fica inteira e é sempre «Não sobrevoar». Desenhe a linha eléctrica até onde ela existe, porque a rota pode dar a volta à ponta da zona. As zonas de fora ficam quando desenha outra área; saem com «Limpar área». Uma que atravessa o contorno, marcada «Não levantar», fica só com a parte de dentro; marcada outra vez «Não sobrevoar», volta com a forma inteira. Duas zonas não se podem tocar.
 
 Cada zona tem um número no mapa (Z1, Z2, …). No grupo «Zonas de exclusão» escolhe o tipo de cada uma:
 

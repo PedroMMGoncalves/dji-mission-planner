@@ -157,11 +157,13 @@ export function useAreaGeometry({
   // que uma importação ou um desenho novo apagam (#153)
   const originSnapshotRef = useRef(
     /** @type {{noFlyZones: number[], outsideZones: number[][][],
-     *   zoneNumbers: import('../mission/zoneNumbers.js').ZoneNumbers|null, areaOrigin: string|null,
+     *   zoneNumbers: import('../mission/zoneNumbers.js').ZoneNumbers|null,
+     *   cutZones: import('../mission/cutZones.js').CutZone[], areaOrigin: string|null,
      *   importParts: any[]|null}} */ ({
       noFlyZones: [],
       outsideZones: [],
       zoneNumbers: null,
+      cutZones: [],
       areaOrigin: null,
       importParts: null,
     }),
@@ -264,10 +266,11 @@ export function useAreaGeometry({
       noFlyZones: split.noFlyZones ?? [],
       outsideZones,
       zoneNumbers: split.zoneNumbers ?? null,
+      cutZones: split.cutZones ?? [],
       areaOrigin,
       importParts,
     }
-  }, [split.noFlyZones, outsideZones, split.zoneNumbers, areaOrigin, importParts])
+  }, [split.noFlyZones, outsideZones, split.zoneNumbers, split.cutZones, areaOrigin, importParts])
 
   const pushHistory = useCallback(
     (coalesce = null) => {
@@ -516,11 +519,12 @@ export function useAreaGeometry({
   // as zonas desenhadas no mapa, e os vértices da área e das zonas (#274)
   const setMarks = useCallback(
     // sem os números, é a área que sai com os buracos dela: os das de fora ficam
-    (noFlyZones, outside = null, numbers = undefined) => {
+    (noFlyZones, outside = null, numbers = undefined, cutZones = []) => {
       const inside = holesSnapshotRef.current.length
       setSplit((s) => ({
         ...s,
         noFlyZones,
+        cutZones,
         ...(outside ? { outsideZones: outside } : {}),
         zoneNumbers:
           numbers === undefined
@@ -537,6 +541,7 @@ export function useAreaGeometry({
     gridCells,
     marks: split.noFlyZones,
     zoneNumbers: split.zoneNumbers,
+    cutZones: split.cutZones,
     areaValid: validation.valid,
     areaOrigin,
     mode,
@@ -746,6 +751,18 @@ export function useAreaGeometry({
    * uma área deslocada inteira é a mesma área (cellCarryOver.js), e as células
    * antigas acompanham o deslocamento antes da comparação.
    */
+  const moveCuts = useCallback(
+    (move) =>
+      setSplit((s) =>
+        s.cutZones?.length
+          ? {
+              ...s,
+              cutZones: s.cutZones.map((c) => ({ ...c, ring: c.ring?.map(move) ?? null })),
+            }
+          : s,
+      ),
+    [],
+  )
   const { handleAreaMove, nudgeArea, rotateArea, turnArea } = useAreaTransform({
     ring,
     holes,
@@ -757,6 +774,7 @@ export function useAreaGeometry({
     setGridCells,
     setImportParts,
     setAnchor,
+    moveCuts,
     pushHistory,
     editHistoryRef,
     guard,
@@ -794,6 +812,7 @@ export function useAreaGeometry({
       setSplit((s) => ({
         ...s,
         noFlyZones: [],
+        cutZones: [],
         zoneNumbers: savedNumbers(addNumbers(freshNumbers(numbersIn(s, was)), cleanHoles.length)),
       }))
       // partes a mais ficam guardadas para o operador as usar como células

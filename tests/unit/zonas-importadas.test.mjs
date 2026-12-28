@@ -36,7 +36,7 @@ const SOBRE_Z1 = rect(150, 150, 100, 100)
 const LACO = [em(600, 500), em(700, 600), em(700, 500), em(600, 600)]
 const partes = (...rings) => rings.map((ring) => ({ ring, holes: [] }))
 const importar = (parts, mais = {}) => importZones(parts, { ring: AREA, holes: [Z1, Z2], ...mais })
-const contas = ({ rings: _r, beyond: _b, ...c }) =>
+const contas = ({ rings: _r, beyond: _b, cuts: _c, ...c }) =>
   Object.fromEntries(Object.entries(c).filter(([, v]) => v))
 
 describe('o que cada poligono da', () => {

@@ -85,6 +85,17 @@ export const numbersOut = (n, indices) => ({
   last: n.last,
 })
 
+/**
+ * Os buracos `indices`, pedaços da mesma zona, voltam a ser uma só, com o número `own`: no
+ * fim dos buracos (`outside` false) ou das de fora.
+ */
+export function numbersJoined(n, indices, own, outside) {
+  const inside = n.inside.filter((_, i) => !indices.includes(i))
+  return outside
+    ? { inside, outside: [...n.outside, own], last: n.last }
+    : { inside: [...inside, own], outside: n.outside, last: n.last }
+}
+
 /** A de fora `index` passa a `pieces` buracos: o primeiro fica com o número dela. */
 export function numberIn(n, index, pieces) {
   const own = n.outside[index - n.inside.length]

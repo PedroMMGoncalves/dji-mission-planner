@@ -511,7 +511,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 Estas zonas não se movem nem rodam com a área, e ficam quando desenha outra. «Limpar
                 área» apaga-as. Uma zona «Não sobrevoar» que deixe de caber na área passa para as de
-                fora.
+                fora. Uma que atravessa o contorno, marcada «Não levantar», fica só com a parte de
+                dentro; marcada outra vez «Não sobrevoar», volta com a forma inteira.
               </p>
               <h3>Importar</h3>
               <p>

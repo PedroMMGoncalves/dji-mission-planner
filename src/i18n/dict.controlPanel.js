@@ -453,8 +453,24 @@ export default {
     en: '{zones}: no longer inside the area. It is kept whole, “No overflight”, at the end of the list.',
   },
   'cp.zones.note.clipped': {
-    pt: 'Saía da área: ficou só a parte de dentro. A de fora deixou de contar para a rota: se há aí um obstáculo, desfaça com Ctrl+Z.',
-    en: 'It went outside the area: only the inside part was kept. The outside part no longer counts for the route: if there is an obstacle there, undo with Ctrl+Z.',
+    pt: 'Saía da área: ficou só a parte de dentro, e a rota pode passar por cima das duas. Se há aí um obstáculo, marque-a «Não sobrevoar»: volta com a forma inteira.',
+    en: 'It went outside the area: only the inside part was kept, and the route may fly over both. If there is an obstacle there, mark it “No overflight”: its full shape comes back.',
+  },
+  'cp.zones.note.whole-again': {
+    pt: '{zones}: «Não sobrevoar», outra vez com a forma inteira, também a parte que o contorno da área tinha cortado.',
+    en: '{zones}: “No overflight”, with its full shape again, including the part the area outline had cut off.',
+  },
+  'cp.zones.note.whole-merged': {
+    pt: 'Juntou-se com {zones}, que era da mesma zona.',
+    en: 'Joined with {zones}, which was part of the same zone.',
+  },
+  'cp.zones.note.cut-unknown': {
+    pt: 'Z{n}: «Não sobrevoar», mas a zona parece cortada pelo contorno da área, e este projecto não guardou a forma inteira. A rota só se afasta do que se vê no mapa: se o obstáculo continua para lá do contorno, puxe os vértices até o cobrir.',
+    en: 'Z{n}: “No overflight”, but the zone looks cut by the area outline, and this project did not keep its full shape. The route only stays away from what the map shows: if the obstacle goes on beyond the outline, drag the vertices until they cover it.',
+  },
+  'cp.zones.cutUnknown': {
+    pt: '{zones}: parece cortada pelo contorno da área, e o projecto não guardou a forma inteira. A distância só vale para o que se vê no mapa. Se o obstáculo continua para lá do contorno, puxe os vértices até o cobrir, ou apague a zona e desenhe-a de novo.',
+    en: '{zones}: looks cut by the area outline, and the project did not keep the full shape. The distance only holds for what the map shows. If the obstacle goes on beyond the outline, drag the vertices until they cover it, or delete the zone and draw it again.',
   },
   'cp.zones.note.inset': {
     pt: 'Um vértice encostado ao contorno da área ou a outra zona recuou, para deixar meio metro entre os dois: não se podem tocar.',
@@ -530,8 +546,8 @@ export default {
     en: 'No zone imported: the area stays as it was.',
   },
   'cp.zones.note.import-clipped': {
-    pt: 'Cortadas pelo contorno da área: {n}. A parte de fora não conta para a rota: se há aí um obstáculo, importe-as como «Não sobrevoar».',
-    en: 'Clipped by the area outline: {n}. The outside part does not count for the route: if there is an obstacle there, import them as “No overflight”.',
+    pt: 'Cortadas pelo contorno da área: {n}. A parte de fora não conta para a rota: se há aí um obstáculo, marque-as «Não sobrevoar», e voltam inteiras.',
+    en: 'Clipped by the area outline: {n}. The outside part does not count for the route: if there is an obstacle there, mark them “No overflight” and their full shape comes back.',
   },
   'cp.zones.note.import-inset': {
     pt: 'Encostadas ao contorno ou a outra zona: {n}. Os vértices que lhes tocavam recuaram, para deixar meio metro entre as duas.',

@@ -152,6 +152,9 @@ export const DEFAULT_SPLIT = {
   // os números delas (Z1, Z2…), que não mudam com as outras (zoneNumbers.js); null: os
   // da ordem
   zoneNumbers: null,
+  // e a forma inteira das «não levantar» que o contorno cortou, para voltar com «não
+  // sobrevoar» (cutZones.js)
+  cutZones: [],
   tileSize: 250, // lado dos quadrados do mosaico (m)
   tileOrientation: 0, // azimute da malha do mosaico (quando não segue as faixas)
   // quadrados com as arestas paralelas às linhas de voo (mosaicOrientationForLines)

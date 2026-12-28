@@ -15,9 +15,11 @@ import {
   numbered,
   offsetPoint,
   outsideProblems,
+  placeZone,
   withMark,
   zoneLeftOut,
 } from '../../mission/zones.js'
+import { cutOf, keptCuts, wholeZone } from '../../mission/cutZones.js'
 import { noFlyIndices } from '../../mission/noFly.js'
 import { releaseZones, zoneNames, zonePlace } from '../../mission/outsideZones.js'
 import {
@@ -30,6 +32,7 @@ import {
   dropNumber,
   nextNumbers,
   numberIn,
+  numbersJoined,
   numbersOut,
   savedNumbers,
   zoneNumbersOf,
@@ -62,8 +65,10 @@ const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, 
  *   draftVertices: number[][], setDraftVertices: Function,
  *   setRing: Function, setHoles: Function,
  *   zoneNumbers: import('../../mission/zoneNumbers.js').ZoneNumbers|null|undefined,
+ *   cutZones: import('../../mission/cutZones.js').CutZone[]|undefined,
  *   setMarks: (marks: number[], outside: number[][][]|undefined,
- *     numbers: import('../../mission/zoneNumbers.js').ZoneNumbers|null) => void,
+ *     numbers: import('../../mission/zoneNumbers.js').ZoneNumbers|null,
+ *     cuts: import('../../mission/cutZones.js').CutZone[]) => void,
  *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
  *   releaseAnchor: () => void, guard: any,
  * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard)
@@ -75,6 +80,7 @@ export function useZones({
   gridCells,
   marks,
   zoneNumbers,
+  cutZones,
   areaValid,
   areaOrigin,
   mode,
@@ -111,6 +117,8 @@ export function useZones({
     [zoneNumbers, holes, outside],
   )
   const names = useMemo(() => [...numbers.inside, ...numbers.outside], [numbers])
+  // as que o contorno cortou, com a forma inteira
+  const cuts = useMemo(() => keptCuts(cutZones, numbers.inside), [cutZones, numbers])
   const isOutside = (zone) => zone >= holes.length
   const ringOf = (zone) => (zone == null ? ring : all[zone])
   const selectedVertex =
@@ -128,11 +136,13 @@ export function useZones({
    * Faz uma mudança: a mesma que se deu à pergunta, para a conta ser a do que acontece.
    * @param {import('../../mission/flownLoss.js').AreaChange} change
    */
-  const put = ({ ring: outline, holes: inside, noFlyZones, outsideZones, zoneNumbers: given }) => {
+  const put = ({ ring: outline, holes: inside, noFlyZones, outsideZones, ...more }) => {
     if (outline) setRing(outline)
     if (inside) setHoles(inside)
-    if (noFlyZones || outsideZones)
-      setMarks(noFlyZones ?? marks ?? [], outsideZones, savedNumbers(given ?? numbers))
+    if (!noFlyZones && !outsideZones) return
+    const now = more.zoneNumbers ?? numbers
+    const left = keptCuts(more.cutZones ?? cuts, now.inside)
+    setMarks(noFlyZones ?? marks ?? [], outsideZones, savedNumbers(now), left)
   }
 
   /* ------------------------------ desenhar ------------------------------ */
@@ -202,9 +212,16 @@ export function useZones({
    * @param {number[][][]} rings
    * @param {boolean} noFly
    * @param {{items: ZoneNote['items'], error: boolean}} said
-   * @param {{beyond?: number[][][], then?: () => void, cancel?: () => void}} [o]
+   * `made`: as que o contorno cortou (importZones).
+   * @param {{beyond?: number[][][], cuts?: {from: number, count: number, ring: number[][]}[],
+   *   then?: () => void, cancel?: () => void}} [o]
    */
-  const addZones = (rings, noFly, { items, error }, { beyond = [], then, cancel } = {}) => {
+  const addZones = (
+    rings,
+    noFly,
+    { items, error },
+    { beyond = [], cuts: made = [], then, cancel } = {},
+  ) => {
     const count = all.length + rings.length + beyond.length
     // uma área da âncora não tem buracos: fica como desenhada (correctAnchor)
     const drawn = rings.length > 0 && areaOrigin === 'anchor' ? [{ code: 'as-drawn' }] : []
@@ -221,6 +238,17 @@ export function useZones({
       noFlyZones: marksAfterAdd(marks, holes, rings.length, noFly),
       ...(beyond.length > 0 ? { outsideZones: [...outside, ...beyond] } : {}),
       zoneNumbers: addNumbers(numbers, rings.length, beyond.length),
+      ...(made.length > 0
+        ? {
+            cutZones: [
+              ...cuts,
+              ...made.map(({ from, count: n, ring: r }) => ({
+                zones: nextNumbers(numbers, rings.length).slice(from, from + n),
+                ring: r,
+              })),
+            ],
+          }
+        : {}),
     }
     const go = () => {
       say()
@@ -270,10 +298,71 @@ export function useZones({
       if (!noFly) surveyOutside(index)
       return
     }
+    const cut = noFly ? cutOf(cuts, names[index]) : null
+    if (cut?.ring) {
+      restoreZone(index, { zones: cut.zones, ring: cut.ring })
+      return
+    }
     const change = { noFlyZones: withMark(marks, holes, index, noFly) }
+    const n = names[index]
     guard.ask(change, () => {
       pushHistory()
       put(change)
+      // a mensagem de antes podia dizer a marca contrária
+      setNote({
+        items: [cut ? { code: 'cut-unknown', vars: { n } } : madeNote(noFly, [n])],
+        error: Boolean(cut),
+        draw: false,
+        count: all.length,
+      })
+    })
+  }
+  /**
+   * Um pedaço de uma zona que o contorno cortou, a «não sobrevoar»: volta a zona inteira, no
+   * lugar de todos os seus pedaços. O obstáculo é o que se desenhou, e não o que dele cabe
+   * na área.
+   * @param {number} index
+   * @param {{zones: number[], ring: number[][]}} cut
+   */
+  const restoreZone = (index, cut) => {
+    const pieces = holes.map((_, i) => i).filter((i) => cut.zones.includes(names[i]))
+    const whole = wholeZone(
+      cut.ring,
+      pieces.map((i) => holes[i]),
+    )
+    const others = numbered(all, -1, names).filter((z) => !cut.zones.includes(z.n))
+    const made = placeZone(whole, { ring, cells: gridCells, others }, { inset: false })
+    if ('error' in made) {
+      refuse(made.error.code, { n: made.error.n })
+      return
+    }
+    const { rings, outside: beyond = [] } = made
+    const own = names[index]
+    const kept = holes.filter((_, i) => !pieces.includes(i))
+    const keptMarks = noFlyIndices({ noFlyZones: marks }, holes)
+      .filter((i) => !pieces.includes(i))
+      .map((i) => kept.indexOf(holes[i]))
+    const change = {
+      holes: [...kept, ...rings],
+      noFlyZones: marksAfterAdd(keptMarks, kept, rings.length, true),
+      outsideZones: [...outside, ...beyond],
+      zoneNumbers: numbersJoined(numbers, pieces, own, beyond.length > 0),
+    }
+    const joined = cut.zones.filter((n) => n !== own)
+    guard.ask(change, () => {
+      pushHistory()
+      put(change)
+      releaseAnchor()
+      setPicked(null)
+      setNote({
+        items: [
+          { code: 'whole-again', vars: { zones: `Z${own}` } },
+          ...(joined.length ? [{ code: 'whole-merged', vars: { zones: zoneNames(joined) } }] : []),
+        ],
+        error: false,
+        draw: false,
+        count: all.length - joined.length,
+      })
     })
   }
   /** Uma zona de fora a «não levantar»: fica um buraco, com o que dela está na área. */
@@ -284,11 +373,14 @@ export function useZones({
       refuse(fit.error.code, { n: fit.error.n })
       return
     }
+    const zoneNumbers = numberIn(numbers, index, fit.rings.length)
+    const made = zoneNumbers.inside.slice(holes.length)
     const change = {
       holes: [...holes, ...fit.rings],
       noFlyZones: marksAfterAdd(marks, holes, fit.rings.length, false),
       outsideZones: outside.filter((_, i) => i !== index - holes.length),
-      zoneNumbers: numberIn(numbers, index, fit.rings.length),
+      zoneNumbers,
+      ...(fit.clipped ? { cutZones: [...cuts, { zones: made, ring: all[index] }] } : {}),
     }
     guard.ask(change, () => {
       pushHistory()
@@ -296,10 +388,7 @@ export function useZones({
       releaseAnchor()
       setPicked(null)
       setNote({
-        items: [
-          madeNote(false, change.zoneNumbers.inside.slice(holes.length)),
-          ...(fit.clipped ? [{ code: 'clipped' }] : []),
-        ],
+        items: [madeNote(false, made), ...(fit.clipped ? [{ code: 'clipped' }] : [])],
         error: false,
         draw: false,
         count: all.length - 1 + fit.rings.length,

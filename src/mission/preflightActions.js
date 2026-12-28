@@ -237,7 +237,9 @@ export const PREFLIGHT_ACTIONS = {
   'nofly-no-base': { do: 'mark-base' },
   'nofly-rth': why(NOTE),
   'nofly-area-lost': why('consequência da zona marcada: nenhuma mudança a evita'),
+  'nofly-zone-cut': open('draw'),
   'nofly-zones': why(NOTE),
+  'nofly-zones-unheld': why(NOTE),
   'nofly-zones-checked': why(NOTE),
 
   /* ---- o que o KMZ declara, versões e primeiros voos ---- */

@@ -166,6 +166,7 @@ const FAMILIES = {
     ...propTexts(read('mission/zones.js'), 'code'),
     ...ZONE_SHAPES.map((s) => `few-${s}`),
     ...['made-survey', 'made-nofly', 'clipped', 'inset', 'as-drawn'],
+    ...['whole-again', 'whole-merged', 'cut-unknown'],
     ...['made-outside', 'now-outside', 'import-beyond', 'import-far'],
     ...['left-out', 'min-vertices', 'bad-area'],
     // depois de importar (mission/zoneImport.js)
@@ -229,6 +230,9 @@ const PINNED = {
   'cp.zones.note.made-nofly': 'zones',
   'cp.zones.note.made-outside': 'zones',
   'cp.zones.note.now-outside': 'zones',
+  'cp.zones.note.whole-again': 'zones',
+  'cp.zones.note.whole-merged': 'zones',
+  'cp.zones.note.cut-unknown': 'n',
   'cp.zones.note.overlap': 'n',
   'cp.zones.note.left-out': 'n',
   // importNote (mission/zoneImport.js)
@@ -637,11 +641,14 @@ const FORNECEDORES = {
   'cp.zones.note.made-nofly': [porT((t) => notaDaZona(t, madeNote(true, [2, 3])))],
   // como o useZones as diz, com os nomes de zoneNames
   ...Object.fromEntries(
-    ['made-outside', 'now-outside'].map((code) => [
+    ['made-outside', 'now-outside', 'whole-again', 'whole-merged'].map((code) => [
       `cp.zones.note.${code}`,
       [porT((t) => notaDaZona(t, { code, vars: { zones: zoneNames([2, 3]) } }))],
     ]),
   ),
+  'cp.zones.note.cut-unknown': [
+    porT((t) => notaDaZona(t, { code: 'cut-unknown', vars: { n: 4 } })),
+  ],
   'cp.zones.note.made-survey': [porT((t) => notaDaZona(t, madeNote(false, [1])))],
   'cp.zones.note.overlap': [
     porT((t) => {

@@ -10,6 +10,7 @@ import { Segmented } from '../ui/Segmented.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 import { NO_FLY_LOST_HA } from '../../mission/limits/controlLines.js'
 import { ZONE_RADIUS_LIMITS_M, ZONE_WIDTH_LIMITS_M } from '../../mission/limits/zones.js'
+import { zoneNames } from '../../mission/outsideZones.js'
 import { ZONE_SHAPES } from '../../mission/zones.js'
 import { GroupLabel } from './shared.jsx'
 import ZoneImport from './ZoneImport.jsx'
@@ -165,6 +166,11 @@ export default function ZonesBlock({ t, zones, noFly, setSplitParam, draftCount,
       })}
       {noFly && (
         <>
+          {noFly.cutUnknown.length > 0 && (
+            <Notice testId="zones-cut">
+              {t('cp.zones.cutUnknown', { zones: zoneNames(noFly.cutUnknown) })}
+            </Notice>
+          )}
           {noFly.lostHa > NO_FLY_LOST_HA && (
             <Notice testId="zones-lost">
               {t('cp.zones.lost', { ha: noFly.lostHa.toFixed(2) })}

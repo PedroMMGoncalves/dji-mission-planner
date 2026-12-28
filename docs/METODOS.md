@@ -540,6 +540,18 @@ recusado. Uma zona de fora que venha a caber na área fica onde está gravada: p
 mesma coisa. Passada a «não levantar», corta-se pelo contorno, a 0,5 m, e fica um buraco (ou
 mais); toda fora da área, não se pode passar.
 
+**A forma inteira de uma zona cortada** (`src/mission/cutZones.js`). O corte serve só enquanto a
+zona é «não levantar». A forma de origem, desenhada ou importada, fica em `split.cutZones` com os
+números dos seus pedaços, e volta inteira, no lugar de todos eles, quando um se marca «não
+sobrevoar». Com o pedaço, a rota afastava-se só da parte de dentro e entrava no obstáculo
+verdadeiro. Se entretanto se puxou um vértice para fora da forma de origem, fica a união das duas;
+se a forma inteira toca agora noutra zona, a mudança é recusada. Segue a área quando ela se move ou
+roda, como os buracos, e o Ctrl+Z e o projecto levam-na. Um projecto sem o campo não a tem: um
+buraco com dois vértices ou mais a `ZONE_INSET_M` do contorno (± `ZONE_CUT_TOL_M`) fica marcado como
+cortado sem forma conhecida (`suspectedCuts`), e, sendo «não sobrevoar», o cartão e o preflight
+avisam (`nofly-zone-cut`) e nenhum texto garante a distância. Se o contorno mudou depois do corte,
+o projecto antigo já não o dá a ver.
+
 **Numa área da âncora** (rectângulo, quadrado ou grelha), que não tem buracos, a
 primeira zona dentro dela passa-a a desenhada, com o contorno e as células que tinha e a nota
 da leitura de um projecto (`correctAnchor`, secção 13.1).
@@ -3192,6 +3204,8 @@ de cada voo nem a sobreposição. Verificações novas:
 - `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
   contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
   também não; aviso.
+- `nofly-zone-cut`: zona a não sobrevoar que parece cortada pelo contorno num projecto que não
+  guardou a forma inteira (§3.1). Aviso.
 - `nofly-transit-inside`, `nofly-transit-cal`, `nofly-transit-base`, `nofly-transit-path` e
   `nofly-transit-flat`: o trânsito de um voo não se consegue contornar (§3.3, #279). Bloqueio.
 - `nofly-transit-zone`: a que distância da marca se pode descolar; `nofly-no-base`:
@@ -4230,6 +4244,7 @@ Zonas de exclusão desenhadas no mapa, edição de vértices e da área inteira 
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
 | `ZONE_INSET_M` | 0,5 | m | distância do contorno a que se corta uma zona «não levantar» que saia da área |
+| `ZONE_CUT_TOL_M` | 0,05 | m | folga dessa distância ao reconhecer, num projecto antigo, uma zona cortada pelo contorno |
 | `ZONE_AREA_REACH_M` | 1100 | m | uma zona de fora mais longe da área não entra no desenho das linhas |
 | `ZONE_IMPORT_OUTSIDE_MAX` | 100 | zonas | zonas de fora que uma importação aceita, as mais perto da área |
 | `ZONE_MIN_AREA_M2` | 1 | m² | uma zona, ou um pedaço dela, mais pequena não conta |

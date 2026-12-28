@@ -9,6 +9,7 @@
 import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
 import { calibrationReachM } from './calibrationFlight.js'
+import { zoneNames } from './outsideZones.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
 import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
@@ -1165,6 +1166,9 @@ function noFlyItems(c, tf) {
         flight: z.near.flight ?? '1',
       }),
     )
+  // cortada pelo contorno num projecto que não guardou a forma inteira (cutZones.js)
+  if (z.cutUnknown?.length)
+    out.push(item('warn', 'nofly-zone-cut', { zones: zoneNames(z.cutUnknown) }))
   if (z.checkOnly) {
     if (z.transit > 0) out.push(item('warn', 'nofly-transit-mode', { n: z.transit }))
     out.push(item('info', 'nofly-zones-checked', { n: z.zones, margin: round1(z.marginM) }))
@@ -1174,7 +1178,7 @@ function noFlyItems(c, tf) {
   if (z.lostHa > NO_FLY_LOST_HA)
     out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(
-    item('info', 'nofly-zones', {
+    item('info', distanceHeld(z) ? 'nofly-zones' : 'nofly-zones-unheld', {
       n: z.zones,
       margin: round1(z.marginM),
       strip: round1(z.stripM),
@@ -1182,6 +1186,15 @@ function noFlyItems(c, tf) {
   )
   return out
 }
+
+/**
+ * A rota fica mesmo à distância pedida de todas as zonas: sem isto a nota não o diz ao
+ * lado do aviso que diz o contrário.
+ */
+const distanceHeld = (z) =>
+  !z.near &&
+  !(z.crossings > 0 || z.curves > 0 || z.cutUnknown?.length) &&
+  !(z.transits ?? []).some((t) => t.problem && t.problem !== 'no-base')
 
 /**
  * O trânsito entre a base e a rota e as zonas a não sobrevoar (#279, transitDetour.js):

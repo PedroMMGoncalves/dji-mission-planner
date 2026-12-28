@@ -14,7 +14,7 @@ import { planMissionFromProject } from './planFromProject.js'
  * O que uma acção muda; o que falta fica como está. `anchor`: a âncora nova, que
  * refaz o contorno e as células. `params`: só os que mudam.
  * @typedef {{ring?: number[][]|null, holes?: number[][][], gridCells?: number[][][]|null,
- *   noFlyZones?: number[], outsideZones?: number[][][], zoneNumbers?: any, anchor?: Record<string, any>,
+ *   noFlyZones?: number[], outsideZones?: number[][][], zoneNumbers?: any, cutZones?: any, anchor?: Record<string, any>,
  *   params?: Record<string, any>, split?: Record<string, any>, terrainFollow?: Record<string, any>,
  *   safety?: any, drone?: any, custom?: any, payloadTuning?: any, missionBattery?: any,
  *   equipment?: any, bases?: any[], blockBaseState?: any, tileSel?: any, missionName?: string}} AreaChange
@@ -45,8 +45,15 @@ const HARDWARE = ['drone', 'missionBattery', 'equipment']
  */
 export function changedProject(now, change) {
   const { anchor, noFlyZones, outsideZones, params, gridCells, split, ...others } = change
-  // o nome e os números das zonas não mudam o plano
-  const { tileSel, blockBaseState, missionName: _name, zoneNumbers: _numbers, ...rest } = others
+  // o nome, e os números e as formas de origem das zonas, não mudam o plano
+  const {
+    tileSel,
+    blockBaseState,
+    missionName: _name,
+    zoneNumbers: _numbers,
+    cutZones: _cuts,
+    ...rest
+  } = others
   const out = /** @type {Record<string, any>} */ ({ ...now, ...rest })
   if (gridCells !== undefined) out.cells = gridCells
   if (anchor) {
