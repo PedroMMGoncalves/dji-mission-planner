@@ -894,10 +894,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             A <strong>Legenda</strong>, no canto de baixo do mapa e no de cima da vista 3D, diz o
             que é cada camada, com o símbolo que o mapa desenha (na vista 3D, nas cores da cena, com
             a escala das cotas do relevo e o exagero vertical), e mostra ou esconde cada uma no seu
-            interruptor (faixas, voos feitos, fotos, bases, GCP…; no mapa, também as bacias de
-            visão). No canto de baixo à direita está a escala, em metros. Com a área dividida em
-            células (mosaico ou quadrícula), onde dois blocos vizinhos voam a mesma faixa — a margem
-            e os prolongamentos das faixas — a linha fica às riscas, nas cores dos dois, com a mesma
+            interruptor (linhas, voos feitos, fotos, bases, GCP…; no mapa, também as bacias de
+            visão). «Já voado (outro plano)» aparece quando há voos feitos que o plano já não tem: o
+            contorno do que se voou, às riscas verdes, e em cada voo novo a parte dele que já está
+            voada. No canto de baixo à direita está a escala, em metros. Com a área dividida em
+            células (mosaico ou quadrícula), onde dois blocos vizinhos voam a mesma linha — a margem
+            e os prolongamentos das linhas — a linha fica às riscas, nas cores dos dois, com a mesma
             espessura e cortes a 45°: é a sobreposição entre blocos; fora daí, cada bloco continua
             cheio.
           </p>
@@ -950,10 +952,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <p>
             Mexer na área, num parâmetro de voo, na divisão ou nas bases muda os voos, e um voo
             feito com outras linhas fica por voar. Antes de isso acontecer, a aplicação diz quantos
-            voos feitos se perdem e pergunta se continua; <Kbd>Esc</Kbd> cancela, e tudo fica como
-            estava, com o valor antigo no campo. Mudar o nome da missão também pergunta: cada nome
-            tem o seu registo. Se continuar, <Kbd>Ctrl+Z</Kbd> repõe o que estava e os voos voltam a
-            contar como feitos.
+            e quais os voos feitos que se perdem e pergunta se continua; <Kbd>Esc</Kbd> cancela, e
+            tudo fica como estava, com o valor antigo no campo. Mudar o nome da missão também
+            pergunta: cada nome tem o seu registo. Se continuar, <Kbd>Ctrl+Z</Kbd> repõe o que
+            estava e os voos voltam a contar como feitos. Sem isso, o mapa continua a mostrar o chão
+            já voado, e o painel avisa quando o voo seguinte fica em cima dele.
           </p>
           <p>
             Num ecrã estreito (um tablet, até 1179 px de largura) o cabeçalho fica numa linha, com

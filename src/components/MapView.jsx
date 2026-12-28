@@ -15,7 +15,7 @@ import { createMap } from './map/createMap.js'
 import { LOST_HATCH, drawArea, drawDraft } from './map/drawArea.js'
 import { addAreaHandles, drawSide, listenSides } from './map/drawAreaHandles.js'
 import { drawBases, drawViewsheds } from './map/drawBases.js'
-import { drawDay, drawDone } from './map/drawDay.js'
+import { FLOWN_HATCH, drawDay, drawDone, drawFlown } from './map/drawDay.js'
 import { addDraftMeasures } from './map/drawMeasures.js'
 import { addRuler } from './map/drawRuler.js'
 import { offerSnap } from './map/drawSnap.js'
@@ -550,6 +550,12 @@ export default function MapView({
     () => drawDone({ layersRef, blocks, dayDone, labels: flightStyle.labels }),
     [dayDone, blocks, flightStyle],
   )
+  // e o chão já voado com outro plano, que uma mudança não tira do mapa
+  const flown = day?.flown ?? null
+  useEffect(
+    () => drawFlown({ layersRef, flown, labels: flightStyle.labels, t }),
+    [flown, flightStyle, t],
+  )
 
   // Legenda: as camadas com conteúdo (depois dos efeitos que as desenham,
   // que correm antes deste) e as que o piloto escondeu
@@ -582,6 +588,7 @@ export default function MapView({
     orbitPreview,
     circularPreview,
     dayDone,
+    flown,
   ])
   // A operação do dia: o voo em foco (o contorno do bloco, um anel à volta
   // do pino da base e o rótulo por cima); «Ver no mapa» (uma `key` nova)
@@ -676,6 +683,7 @@ export default function MapView({
       ),
     },
     done: { desc: t('legend.doneDesc') },
+    flown: { desc: t('legend.flownDesc') },
     photos: { desc: t('legend.photosDesc') },
     bases: {
       color: bases?.[0]?.color,
@@ -742,6 +750,17 @@ export default function MapView({
         >
           <rect width="9" height="9" fill="#0a0f1c" fillOpacity="0.45" />
           <path d="M0 0v9" stroke="#cbd5e1" strokeWidth="2.5" strokeOpacity="0.75" />
+        </pattern>
+        {/* o chão já voado: riscas para o outro lado, mais finas */}
+        <pattern
+          id={FLOWN_HATCH}
+          width="12"
+          height="12"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(-45)"
+        >
+          <rect width="12" height="12" fill="#0a0f1c" fillOpacity="0.3" />
+          <path d="M0 0v12" stroke="#34d399" strokeWidth="2" strokeOpacity="0.8" />
         </pattern>
       </svg>
       <LayerLegend

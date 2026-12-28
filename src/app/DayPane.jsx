@@ -25,6 +25,7 @@ export default function DayPane({
       unmatched={day.unmatched}
       labelOnly={day.labelOnly}
       onConfirm={day.confirm}
+      over={day.over}
       next={day.next}
       focusId={day.focusId}
       ops={statsOps}

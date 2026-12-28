@@ -397,7 +397,7 @@ describe('a conta', () => {
     const nunca = () => {
       throw new Error('calculado')
     }
-    expect(flightsLost(null, [], nunca)).toEqual({ total: 0, lost: 0 })
+    expect(flightsLost(null, [], nunca)).toEqual({ total: 0, lost: 0, labels: [] })
   })
 
   test('a mudança só toca no que diz', () => {

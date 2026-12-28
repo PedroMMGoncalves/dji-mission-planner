@@ -7,6 +7,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { dayFlights } from '../mission/dayPlan.js'
+import { flownGround, overFlown } from '../mission/flownGround.js'
 import { useFlightLog } from './useFlightLog.js'
 
 export function useDayOperation({ missionName, missionMode, area, sheets, ops, t }) {
@@ -63,15 +64,25 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
     () => flights.filter((f) => done.has(f.label)).map((f) => f.blockId),
     [flights, done],
   )
+  // o chão já voado que o plano de agora não tem, e os voos por fazer em cima dele
+  const flown = useMemo(() => {
+    if (missionMode !== 'area') return null
+    const ground = flownGround(unmatched)
+    if (ground.length === 0) return null
+    const skip = new Set((blocks ?? []).filter((b) => b.calibrationOnly).map((b) => b.id))
+    return { ground, over: overFlown(ground, log.plan, { done, skip }) }
+  }, [missionMode, unmatched, blocks, log.plan, done])
   // o que o mapa desenha: os voos feitos e, com o painel aberto, o voo em foco (o
   // contorno do bloco, o anel na base e o rótulo)
   const map = useMemo(() => {
-    if (!open || !focus) return doneIds.length || open ? { focus: null, done: doneIds } : null
+    if (!open || !focus)
+      return doneIds.length || open || flown ? { focus: null, done: doneIds, flown } : null
     const vars = { base: focus.base.label, flight: focus.label }
     const cal = focus.base.calibration ? 'Cal' : ''
     const text = t(`day.${focus === next ? 'mapNext' : 'mapFlight'}${cal}`, vars)
     return {
       done: doneIds,
+      flown,
       focus: {
         blockIds: [focus.blockId],
         // o anel no sítio de onde descola: a base, ou o ponto de calibração
@@ -81,7 +92,7 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
         key: shown.blockId == null ? 0 : shown.key,
       },
     }
-  }, [open, doneIds, done, focus, next, shown, t])
+  }, [open, doneIds, done, flown, focus, next, shown, t])
   return {
     available,
     open,
@@ -99,6 +110,8 @@ export function useDayOperation({ missionName, missionMode, area, sheets, ops, t
     show,
     toggle,
     mark,
+    // quanto de cada voo por fazer já se voou com outro plano
+    over: flown?.over ?? null,
     map,
   }
 }

@@ -568,7 +568,13 @@ const BASE_DICT = {
   'legend.title': { pt: 'Legenda', en: 'Legend' },
   'legend.area': { pt: 'Área', en: 'Area' },
   'legend.buffer': { pt: 'Margem', en: 'Buffer' },
-  'legend.lines': { pt: 'Faixas e rota', en: 'Lines and route' },
+  'legend.lines': { pt: 'Linhas e rota', en: 'Lines and route' },
+  'legend.flown': { pt: 'Já voado (outro plano)', en: 'Already flown (other plan)' },
+  'legend.flownDesc': {
+    pt: 'O que o registo diz que se voou antes de o plano mudar, com o número de então.',
+    en: 'What the log says was flown before the plan changed, with the number it had then.',
+  },
+  'legend.flownTag': { pt: '{flight} já voado', en: '{flight} flown' },
   'legend.done': { pt: 'Voos feitos', en: 'Flown flights' },
   'legend.doneDesc': {
     pt: 'Visto ao lado do número, linhas esbatidas',

@@ -3153,6 +3153,16 @@ O mapa marca os voos feitos com o painel aberto ou fechado (`useDayOperation`, a
 um visto ao canto do rótulo e um véu escuro por cima das linhas do bloco (`drawDone`). Não vão no
 relatório nem nas exportações.
 
+**O chão já voado** (`src/mission/flownGround.js`). Uma mudança que refaz a divisão tira os voos
+feitos do plano, e o véu e o visto iam com eles: não se via o que já estava voado, e podia
+voar-se outra vez ou deixar um buraco. O registo guarda o contorno do que se voou, e o mapa mostra-o,
+às riscas verdes com o rótulo com que se voou, seja qual for o plano. Só os que o plano já não tem: os
+outros vêem-se como feitos. Cada voo por fazer com 2 % ou mais da área (`FLOWN_PART_FRACTION`) em cima
+desse chão diz quanto, no mapa e no painel do dia; com 98 % ou mais está todo voado. É a área comum
+com a reunião dos contornos. O voo de calibração não conta, que não levanta a área. É só o contorno: voar
+outra vez a outra altura, ou com outro espaçamento, pode ser o que se quer, e nada se impede. Uma linha
+do registo só com o rótulo (sem bloco) não tem contorno, e não aparece.
+
 **A pergunta antes de perder marcas** (`src/mission/flownLoss.js`, #279). Com voos feitos, uma
 mudança da geometria — mover ou rodar a área, um vértice, uma zona (também as de fora da área), os campos do rectângulo,
 desenhar outra vez (também o rectângulo), importar, limpar, alinhar com um lado — calcula primeiro o plano que daria, com o motor
@@ -4035,6 +4045,7 @@ Divisão em células e passagem de escolhas entre divisões.
 | `FEW_CELLS` | 24 | células | até aqui procura-se também acima do lado que falhou |
 | `DISC_STEPS` | 24 | pontos/lado | grelha onde se procura o maior disco livre |
 | `SAME_BLOCK_MIN_FRACTION` | 0,98 | fracção | registo de voos: parte comum de dois blocos para serem o mesmo |
+| `FLOWN_PART_FRACTION` | 0,02 | fracção | chão já voado: parte da área de um voo por fazer a partir da qual se diz |
 | `SAME_BEARING_DEG` | 5 | ° | registo de voos: diferença da direcção das linhas |
 | `SAME_LENGTH_FRACTION` | 0,02 | fracção | registo de voos: diferença do comprimento e do espaçamento |
 | `LINE_WIDTH_M` | 0,5 | m | registo de voos: voo mais estreito é uma só linha, e desvio dessa linha |

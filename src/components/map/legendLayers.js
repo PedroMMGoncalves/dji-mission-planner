@@ -10,6 +10,7 @@ export const LEGEND_LAYERS = [
   { key: 'buffer', label: 'legend.buffer', kind: 'dashed', color: '#f59e0b' },
   { key: 'lines', label: 'legend.lines', kind: 'lines', color: '#22d3ee' },
   { key: 'done', label: 'legend.done', kind: 'done', color: '#10b981' },
+  { key: 'flown', label: 'legend.flown', kind: 'flown', color: '#34d399' },
   { key: 'photos', label: 'legend.photos', kind: 'photos', color: '#fde68a' },
   { key: 'gcps', label: 'legend.gcps', kind: 'gcp', color: '#fde047' },
   { key: 'bases', label: 'legend.bases', kind: 'base', color: '#38bdf8' },

@@ -201,6 +201,9 @@ export default {
     pt: '{what} põe o voo feito por voar.',
     en: '{what} puts the flight marked as done back to be flown.',
   },
+  'flownMarks.which': { pt: 'Ficam por voar: {list}.', en: 'Back to be flown: {list}.' },
+  'flownMarks.all': { pt: 'Ver os {n}', en: 'See all {n}' },
+  'flownMarks.fewer': { pt: 'Ver menos', en: 'See fewer' },
   // o que o Ctrl+Z ou o Ctrl+Y acabou de mudar (undoText.js)
   'undo.undone': { pt: 'Anulado: {what}. Ctrl+Y refaz.', en: 'Undone: {what}. Ctrl+Y redoes it.' },
   'undo.redone': { pt: 'Refeito: {what}. Ctrl+Z anula.', en: 'Redone: {what}. Ctrl+Z undoes it.' },
@@ -310,13 +313,13 @@ export default {
     en: 'Going back to the nearest base',
   },
   'flownMarks.hintSettings': {
-    pt: 'O registo de voos fica guardado: se voltar ao que estava, à mão ou com Ctrl+Z, esses voos voltam a contar como feitos.',
-    en: 'The flight log is kept: if you go back to what it was, by hand or with Ctrl+Z, those flights count as done again.',
+    pt: 'O registo de voos fica guardado: se voltar ao que estava, à mão ou com Ctrl+Z, esses voos voltam a contar como feitos. O mapa continua a mostrar o que já se voou.',
+    en: 'The flight log is kept: if you go back to what it was, by hand or with Ctrl+Z, those flights count as done again. The map keeps showing what was already flown.',
   },
   'flownMarks.continue': { pt: 'Continuar?', en: 'Continue?' },
   'flownMarks.hint': {
-    pt: 'As linhas desses voos mudam. O registo de voos fica guardado: se a área voltar ao que estava, voltam a contar como feitos.',
-    en: 'The lines of those flights change. The flight log is kept: if the area goes back to what it was, they count as done again.',
+    pt: 'As linhas desses voos mudam. O registo de voos fica guardado: se a área voltar ao que estava, voltam a contar como feitos. O mapa continua a mostrar o que já se voou.',
+    en: 'The lines of those flights change. The flight log is kept: if the area goes back to what it was, they count as done again. The map keeps showing what was already flown.',
   },
   'flownMarks.confirm': { pt: 'Continuar', en: 'Continue' },
   'flownMarks.cancel': { pt: 'Cancelar', en: 'Cancel' },

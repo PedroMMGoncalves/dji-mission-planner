@@ -434,6 +434,26 @@
   background: #10b981;
   color: #04241a;
 }
+/* O chão já voado com outro plano, e quanto dele tem um voo novo */
+.flown-label span,
+.flown-over-label span {
+  display: inline-block;
+  padding: 1px 6px;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px dashed #34d399;
+  background: #0d1424;
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 600;
+}
+.flown-label span {
+  transform: translate(6px, 6px);
+}
+.flown-over-label span {
+  transform: translate(-50%, 14px);
+  border-style: solid;
+}
 .area-lost-label span {
   display: inline-block;
   padding: 2px 8px;

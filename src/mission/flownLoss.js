@@ -98,21 +98,28 @@ function flightsOf(project, opts) {
 }
 
 /**
- * Os voos feitos de agora, e quantos deixam de o estar com os voos `next`.
+ * Os voos feitos de agora, e quais deixam de o estar com os voos `next`.
  * @param {any[]|null|undefined} rows o registo de voos
  * @param {import('./flownBlock.js').PlanFlight[]} plan os voos do plano de agora
  * @param {() => import('./flownBlock.js').PlanFlight[]} next os do plano mudado; só se
  *   pedem havendo voos feitos
- * @returns {{total: number, lost: number}}
+ * @returns {{total: number, lost: number, labels: string[]}} `labels`: os que se perdem,
+ *   pela ordem do registo
  */
 export function flightsLost(rows, plan, next) {
   const { done, flightOf } = matchFlightLog(rows, plan)
-  if (done.size === 0) return { total: 0, lost: 0 }
+  if (done.size === 0) return { total: 0, lost: 0, labels: [] }
   const after = matchFlightLog(rows, next()).flightOf
   // um voo com duas linhas fica feito se uma delas o continuar a dizer
   const kept = new Set()
   for (const [row, flight] of flightOf) if (after.has(row)) kept.add(flight.label)
-  return { total: done.size, lost: done.size - kept.size }
+  return lossOf(done, kept)
+}
+
+/** @param {Set<string>} done @param {Set<string>} kept */
+function lossOf(done, kept) {
+  const labels = [...done].filter((label) => !kept.has(label))
+  return { total: done.size, lost: labels.length, labels }
 }
 
 /**
@@ -129,7 +136,7 @@ export function flownLoss({ rows, plan, project, optsFor, rowsOf }, change) {
     // o plano é o mesmo: ficam feitos os que o outro registo também tem
     const { done } = matchFlightLog(rows, plan)
     const there = matchFlightLog(rowsOf?.(change.missionName), plan).done
-    return { total: done.size, lost: [...done].filter((label) => !there.has(label)).length }
+    return lossOf(done, there)
   }
   return flightsLost(rows, plan, () => {
     const next = changedProject(project, change)

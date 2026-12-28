@@ -902,11 +902,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
             the 3D view, says what each layer is, with the symbol the map draws (in the 3D view, in
             the scene’s colours, with the terrain elevation scale and the vertical exaggeration),
             and shows or hides each one with its switch (lines, flown flights, photos, bases, GCPs…;
-            on the map, also the viewsheds). The scale, in metres, is in the bottom right corner.
-            With the area split into cells (mosaic or grid), where two neighbouring blocks fly the
-            same line — the buffer and the line extensions — the line is striped in both their
-            colours, with the same thickness and 45° cuts: that is the overlap between blocks;
-            elsewhere, each block stays solid.
+            on the map, also the viewsheds). “Already flown (other plan)” appears when there are
+            flights done that the plan no longer has: the outline of what was flown, hatched in
+            green, and on each new flight the part of it already flown. The scale, in metres, is in
+            the bottom right corner. With the area split into cells (mosaic or grid), where two
+            neighbouring blocks fly the same line — the buffer and the line extensions — the line is
+            striped in both their colours, with the same thickness and 45° cuts: that is the overlap
+            between blocks; elsewhere, each block stays solid.
           </p>
           <p>
             The <strong>Metrics</strong>, in a card on the right of the map, appear once there is a
@@ -957,10 +959,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
           <p>
             Changing the area, a flight parameter, the split or the bases changes the flights, and a
             flight done with other lines is to be flown again. Before that happens, the app says how
-            many flights done would be lost and asks whether to go on; <Kbd>Esc</Kbd> cancels, and
-            everything stays as it was, with the old value in the field. Changing the mission name
-            asks too: each name has its own log. If you go on, <Kbd>Ctrl+Z</Kbd> brings back what
-            was there and the flights count as done again.
+            many flights done would be lost, and which, and asks whether to go on; <Kbd>Esc</Kbd>{' '}
+            cancels, and everything stays as it was, with the old value in the field. Changing the
+            mission name asks too: each name has its own log. If you go on, <Kbd>Ctrl+Z</Kbd> brings
+            back what was there and the flights count as done again. Otherwise the map keeps showing
+            the ground already flown, and the panel warns when the next flight lies over it.
           </p>
           <p>
             On a narrow screen (a tablet, up to 1179 px wide) the header fits on one line, with 44

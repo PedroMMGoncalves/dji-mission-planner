@@ -224,7 +224,7 @@ export default {
   'cp.flight.triggerTime': { pt: 'Tempo', en: 'Time' },
   'cp.flight.triggerWaypoint': { pt: 'Waypoint', en: 'Waypoint' },
   'cp.flight.triggerWaypointHint': {
-    pt: 'Uma foto por waypoint: cada faixa é densificada a passos iguais ≤ intervalo, cada ponto leva uma acção de foto e o prolongamento não dispara. Não há disparo por distância; a paragem em cada ponto escolhe-se em «Paragem nos waypoints». Com «Seguir terreno», os pontos de foto passam a fazer parte da rota que segue o relevo, à altura do perfil voado.',
+    pt: 'Uma foto por waypoint: cada linha é densificada a passos iguais ≤ intervalo, cada ponto leva uma acção de foto e o prolongamento não dispara. Não há disparo por distância; a paragem em cada ponto escolhe-se em «Paragem nos waypoints». Com «Seguir terreno», os pontos de foto passam a fazer parte da rota que segue o relevo, à altura do perfil voado.',
     en: 'One photo per waypoint: each line is densified at equal steps ≤ interval, every point carries a take-photo action and the overshoot does not trigger. There is no distance trigger; stopping at each point is set in “Stop at waypoints”. With “Follow terrain”, the photo points become part of the terrain-following route, at the height of the flown profile.',
   },
   'cp.flight.stops': { pt: 'Paragem nos waypoints', en: 'Stop at waypoints' },
