@@ -11,6 +11,7 @@ import { magClearanceFloorM } from '../mission/magHeights.js'
 import { APP_BUILD, projectFileText } from '../mission/project.js'
 import { reportZones } from '../mission/reportZones.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
+import { useChecklist } from '../hooks/useFlightLog.js'
 import HelpModal from './HelpModal.jsx'
 import FlownMarksDialog from './FlownMarksDialog.jsx'
 import FieldLogDialog from './FieldLogDialog.jsx'
@@ -110,6 +111,8 @@ export default function AppOverlays({
   const { uncertainty, blur, preflight } = preflightState
   const { projectState } = session
   const t = useT()
+  // o relatório dá a impressão do ficheiro que se guardaria agora, com os voos feitos
+  const checklist = useChecklist(missionName)
   return (
     <>
       {showHelp && (
@@ -131,7 +134,9 @@ export default function AppOverlays({
           }}
         />
       )}
-      {session.opening && <OpenDialog onAnswer={session.answerOpening} />}
+      {session.opening && (
+        <OpenDialog unsaved={session.opening.unsaved} onAnswer={session.answerOpening} />
+      )}
       {session.fileLog.question && <FieldLogDialog question={session.fileLog.question} />}
       {importQuestion && <ImportCheckDialog question={importQuestion} />}
       {flown.question && <FlownMarksDialog question={flown.question} onAnswer={flown.answer} />}
@@ -254,7 +259,7 @@ export default function AppOverlays({
               lines={planOk.lines}
               reproducibility={{
                 version: APP_BUILD,
-                projectJson: projectFileText(projectState),
+                projectJson: projectFileText(projectState, checklist),
                 uncertainty,
                 blur,
                 terrainDatum: terrain.data?.verticalDatum ?? null,

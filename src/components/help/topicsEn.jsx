@@ -1148,10 +1148,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 card 1 and, when opened from the project menu, also below the header.
               </p>
               <p>
-                <strong>Open project</strong> replaces what is open. If there are changes that are
-                not in any file, it asks first: “Save first”, “Open without saving” or “Cancel”.
-                Right afterwards, “Undo”, below the header, or <Kbd>Ctrl+Z</Kbd> bring the previous
-                one back, as long as you change nothing in the one you opened.
+                <strong>Open project</strong> replaces what is open. If there are changes, or
+                flights marked as flown, that are not in any file, it asks first: “Save first”,
+                “Open without saving” or “Cancel”. Right afterwards, “Undo”, below the header, or{' '}
+                <Kbd>Ctrl+Z</Kbd> bring the previous one back, as long as you change nothing in the
+                one you opened.
               </p>
               <p>
                 The browser keeps a single project. With the app in two tabs, a change in one stops

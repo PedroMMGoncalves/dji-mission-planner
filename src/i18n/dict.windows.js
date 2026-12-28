@@ -166,6 +166,10 @@ export default {
     pt: 'O projecto aberto tem alterações que não estão em nenhum ficheiro. Abrir outro substitui-o.',
     en: 'The open project has changes that are not in any file. Opening another one replaces it.',
   },
+  'open.bodyLog': {
+    pt: 'Há voos marcados como feitos, ou outras alterações na checklist desta missão, que não estão em nenhum ficheiro: só neste browser.',
+    en: 'There are flights marked as done, or other changes in this mission’s checklist, that are not in any file: only in this browser.',
+  },
   'open.saveFirst': { pt: 'Guardar primeiro', en: 'Save first' },
   'open.confirm': { pt: 'Abrir sem guardar', en: 'Open without saving' },
   'open.done': {

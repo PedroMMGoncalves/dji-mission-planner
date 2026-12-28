@@ -3038,8 +3038,10 @@ não é o que está gravado.
 O que está num ficheiro sabe-se por um resumo ao lado do projecto gravado (`PROJECT_FILE_KEY`):
 o do projecto (`projectFingerprint`) e o do que se escreveu ou marcou na checklist
 (`fieldLogMark`; as linhas do plano por voar não contam). O cabeçalho diz «em ficheiro» só com
-os dois iguais. «Abrir projecto» pergunta só pelo do projecto, porque a checklist é de cada
-missão e fica no browser; se a do ficheiro diz outra coisa, pergunta-se a seguir com qual ficar.
+os dois iguais, e «Abrir projecto» pergunta antes se algum não estiver; se a checklist do ficheiro
+que se abre diz outra coisa, pergunta-se a seguir com qual ficar. A impressão (SHA-256) do
+relatório é a do ficheiro que «Guardar projecto» gravaria nesse momento, com a checklist e os voos
+feitos (`projectFileText`).
 Desfazer a abertura repõe também a checklist, salvo se entretanto se escreveu nela.
 
 **Dois separadores** (`src/mission/autosave.js`, `src/hooks/useAutosave.js`): há

@@ -881,7 +881,8 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** ao lado do nome, «em ficheiro» depois de guardar e «só no browser»
   depois de arrastar; cancelar não muda nada; o Ctrl+Z traz o vértice arrastado;
   «Guardar primeiro» descarrega o ficheiro e abre o outro. Com tudo guardado, abre
-  sem perguntar. Com tudo guardado, marcar um voo feito passa também a «só no browser».
+  sem perguntar. Com tudo guardado, marcar um voo feito passa também a «só no browser»,
+  e **Abrir projecto** pergunta, dizendo que são voos ou a checklist.
 - ☐ **Rodar** (cartão 2) 270 e Enter; 360 e Enter. Num rectângulo, **Orientação** 400
   e −20.
   **Esperado:** roda −90° e o campo mostra −90; 360 não roda; a orientação fica em 40

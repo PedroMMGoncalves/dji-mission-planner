@@ -5,6 +5,7 @@
  * buraco. As areas contam-se aqui em metros, e nao pelo que o modulo devolve.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { previousPlanRows, syncFlightLog } from '../../src/data/checklist.js'
 import { flownGround, overFlown } from '../../src/mission/flownGround.js'
 import { em, rect } from '../lib/limiares.mjs'
 import { abrirSessao } from '../lib/sessao.mjs'
@@ -109,6 +110,13 @@ describe('na sessao, com os hooks verdadeiros', () => {
     expect(s.dia.done.size).toBe(0)
     const ground = flownGround(s.dia.unmatched)
     expect(ground.map((g) => g.ring)).toEqual(voados)
+    // o que o registo separa como «plano anterior» e o que o mapa mostra
+    const anteriores = () => {
+      const { rows, plan } = s.dia.log
+      const antes = previousPlanRows(rows, plan)
+      return rows.filter((r) => antes.has(r) && r.fim).map((r) => r.bloco.contorno)
+    }
+    expect(anteriores()).toEqual(voados)
     const over = [...overFlown(ground, s.dia.log.plan, { done: s.dia.done }).values()]
     expect(over.length).toBeGreaterThan(0)
     // os 32 ha voados estao todos por baixo de voos do plano novo
@@ -121,5 +129,21 @@ describe('na sessao, com os hooks verdadeiros', () => {
     }, 0)
     expect(m2 / 1e4).toBeGreaterThan(31)
     expect(m2 / 1e4).toBeLessThan(33)
+
+    // um voo do plano novo feito a seguir é dele; os de antes ficam nos dois lados
+    const novo = s.dia.log.plan[0].label
+    await s.act(() => s.dia.mark(novo))
+    expect([...s.dia.done]).toEqual([novo])
+    expect(anteriores()).toEqual(voados)
+    expect(flownGround(s.dia.unmatched).map((g) => g.ring)).toEqual(voados)
+    // e o registo acertado com o plano, como a checklist o abre, não os perde
+    const { rows, plan } = s.dia.log
+    const acertado = syncFlightLog(
+      rows,
+      plan.map((f) => ({ n: f.label, area: '1', previsto: '1', duracao: '' })),
+      plan,
+    )
+    const antes = previousPlanRows(acertado, plan)
+    expect(acertado.filter((r) => antes.has(r)).map((r) => r.bloco.contorno)).toEqual(voados)
   })
 })

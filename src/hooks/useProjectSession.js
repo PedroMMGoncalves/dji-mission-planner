@@ -337,7 +337,7 @@ export function useProjectSession({
     openProject,
     autosave,
     inFile,
-    checkFile,
+    unsaved,
     fileMark,
     setFileMark,
     hydrated,
@@ -355,7 +355,9 @@ export function useProjectSession({
   const [projectAlert, setProjectAlert] = useState(false)
   // Com trabalho que não está em nenhum ficheiro, o projecto lido espera pela resposta
   // (`opening`), e a seguir «Desfazer» traz o de antes (useProjectReset, que põe aqui o seu)
-  const [opening, setOpening] = useState(/** @type {any} */ (null))
+  const [opening, setOpening] = useState(
+    /** @type {{n: any, unsaved: 'project'|'log'}|null} */ (null),
+  )
   const replaceWithRef = useRef(
     /** @type {(n: any, keepLog: () => (() => void)) => void} */ (
       (n, keepLog) => {
@@ -380,21 +382,24 @@ export function useProjectSession({
       if (n == null) return
       if (!n) {
         if (fromHeader) setProjectAlert(true)
-      } else if (checkFile() === 'changed') setOpening(n)
+        return
+      }
+      const lost = unsaved()
+      if (lost) setOpening({ n, unsaved: lost })
       else
         await open(n, (keepLog) => {
           keepLog()
           applyNormalized(n)
         })
     },
-    [readProject, checkFile, open, applyNormalized],
+    [readProject, unsaved, open, applyNormalized],
   )
   /** @param {'save'|'open'|null} answer guardar primeiro, abrir sem guardar, ou ficar */
   const answerOpening = async (answer) => {
     setOpening(null)
-    if (!answer) return
+    if (!answer || !opening) return
     if (answer === 'save') exportProject()
-    await open(opening, (keepLog) => replaceWithRef.current(opening, keepLog))
+    await open(opening.n, (keepLog) => replaceWithRef.current(opening.n, keepLog))
   }
   const dismissProjectAlert = useCallback(() => setProjectAlert(false), [])
   // as notas do projecto aberto, para «Repor tudo» as tirar e as trazer de
@@ -431,7 +436,7 @@ export function useProjectSession({
     applyNormalized,
     exportProject,
     importProject,
-    // o projecto lido, à espera da resposta, e a resposta
+    // o projecto lido, à espera da resposta, com o que não está em ficheiro, e a resposta
     opening,
     answerOpening,
     replaceWithRef,

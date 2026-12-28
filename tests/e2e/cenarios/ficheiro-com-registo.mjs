@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { openMission } from '../apoio/pagina.mjs'
@@ -12,6 +13,7 @@ import {
   voltarAoPlaneador,
   voosFeitos,
 } from '../apoio/persistencia.mjs'
+import { projectFile } from '../apoio/projecto.mjs'
 
 // O ficheiro de «Guardar projecto» não levava os voos feitos nem a checklist: aberto
 // noutro computador, a campanha voltava ao início sem se dizer.
@@ -114,6 +116,38 @@ scenario('ficheiro-com-registo', async () => {
     'mais um voo feito: o cabeçalho passa de «em ficheiro» a «só no browser»',
     /em ficheiro/.test(antes) && /só no browser/.test(await cabecalho()),
     `${antes} | ${await cabecalho()}`,
+  )
+  // «Abrir projecto» diz o mesmo que o cabeçalho: pergunta, e cancelar deixa ficar
+  await page.keyboard.press('Escape')
+  await abrirNoPainel(page, 'missao')
+  await projectFile(page).setInputFiles(f)
+  const pergunta = page.getByTestId('open-project-dialog')
+  await pergunta.waitFor({ timeout: 5000 })
+  const dito = await pergunta.innerText()
+  await page.screenshot({ path: ficheiro('pers-fr-so-voos.png', '') })
+  await pergunta.getByRole('button', { name: 'Cancelar' }).click()
+  check(
+    'só um voo marcado por guardar: «Abrir projecto» pergunta, e diz que são os voos',
+    /voos marcados como feitos/.test(dito) && (await voosFeitos(page)) === 3,
+    dito.replace(/\s+/g, ' '),
+  )
+  await page.keyboard.press('Escape')
+  await abrirNoPainel(page, 'missao')
+  // a impressão do relatório é a do ficheiro que se guarda, com os três voos
+  const ultimo = readFileSync(await guardar('pers-fr-tres.json'))
+  const sha = createHash('sha256').update(ultimo).digest('hex')
+  await page.getByRole('button', { name: /^(Relatório|Report)$/ }).click()
+  const impressa = await page
+    .getByText(sha, { exact: true })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false,
+    )
+  check(
+    'relatório: a impressão é o SHA-256 do ficheiro guardado, com os voos feitos',
+    impressa && JSON.parse(ultimo).checklist.voos.filter((v) => v.fim).length === 3,
+    sha,
   )
   check('ficheiro: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
