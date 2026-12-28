@@ -1079,10 +1079,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
               </p>
               <p>
                 <strong>Camera limit</strong> — every camera has a minimum interval between photos
-                (0.7 s on the P1). If the height, overlap and speed ask for more, the panel, the map
-                and the report show the overlap and photos it can deliver, marked “camera limit”,
-                and the warning gives the maximum speed for what you asked. The file keeps the
-                requested interval. With a stop at every point there is no such limit.
+                (0.7 s on the P1). If your request does not fit in it, the app flies slower and says
+                so under the speed. The speed you typed is kept, and applies again once the height
+                or overlap allow it. If even the minimum speed is not enough, or the camera is
+                “Custom”, you see the overlap and photos it can deliver, marked “camera limit”, with
+                a warning. With a stop at every point there is no such limit.
               </p>
               <p>
                 <strong>P1 lens</strong> — the P1 takes 24, 35 and 50 mm lenses. Choose the one

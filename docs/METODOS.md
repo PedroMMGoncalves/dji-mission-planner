@@ -182,23 +182,39 @@ o GSD da nadir, que decide o ortomosaico e o «GSD alvo», e o das oblíquas. O 
 não se estima: nem o catálogo nem a ficha da P1 têm o tamanho por ficheiro.
 
 Limite da câmara (`src/mission/photoPace.js`): entre duas fotos passa pelo menos
-`minTriggerS` (0,7 s por omissão). O KMZ leva sempre o que se pediu; o que se mostra é o
-que se obtém:
+`minTriggerS` (0,7 s na P1, 2 s na térmica). Se o plano pede mais, baixa-se a velocidade
+(`cameraSpeed`):
 
 ```
-pedido = o passo do ficheiro   (metros à décima; por tempo, os segundos à décima × v)
-passo  = max(pedido, minTriggerS · v)
+pedido = os metros entre fotos que se querem
+v      = min(v escrita, max(v mínima, pedido / minTriggerS))   (à décima, por defeito)
+```
+
+Por tempo, `minTriggerS` arredonda-se antes por excesso à décima, porque o ficheiro leva os
+segundos à décima por defeito. A velocidade escrita guarda-se como está; `v` é a que vai
+para o KMZ e para os tempos, as baterias, as fotos, o arrastamento, o relatório, as fichas e
+os registos. O painel e uma nota do preflight dizem as duas. A P1 a 50 m, 85/70 e 15 m/s
+pede uma foto a cada 0,34 s: voa a 7,2 m/s. Vale para o disparo por distância e por tempo, e
+para a foto por ponto sem paragem (área, corredor, circular e órbita, `modePace.js`). A
+aeronave que pára em cada foto tem o tempo que for preciso: sem limite, sem aviso e sem
+arrastamento.
+
+Fica fora do alcance da câmara o plano que nem à velocidade mínima (1 m/s) ela acompanha, e o
+da câmara «Personalizada», que não declara intervalo (contam-se 0,7 s, sem mexer na
+velocidade). Aí mostra-se o que se obtém:
+
+```
+passo   = max(passo do ficheiro, minTriggerS · v)
 frontal = 1 − passo / along
-vmax   = pedido / minTriggerS   (à décima, por defeito)
 ```
 
-Com `passo > pedido`, a sobreposição, o intervalo, o número de fotos e os pontos no mapa
-são os do `passo`, marcados «limite da câmara», e o aviso diz as duas saídas: `vmax`, ou a
-sobreposição que se obtém à velocidade escolhida. A P1 a 50 m, 85/70 e 15 m/s pede uma foto
-a cada 0,34 s e dá uma a cada 10,5 m: 69 % e não 85 %. Vale para o disparo por distância e
-por tempo, e para a foto por ponto sem paragem (área, corredor, circular e órbita), em que
-saem `n · pedido / passo` fotos. A aeronave que pára em cada foto tem o tempo que for
-preciso: sem limite, sem aviso e sem arrastamento.
+A sobreposição, o intervalo, o número de fotos e os pontos no mapa são os do `passo`,
+marcados «limite da câmara», e o aviso diz o que mudar. Na foto por ponto saem
+`n · pedido / passo` fotos.
+
+Os voos feitos reconhecem-se pela forma do bloco, pelas linhas e pela altura, e não pela
+velocidade. Uma velocidade mais baixa só os desliga se mudar a divisão por baterias: o registo
+fica em «Operação do dia», e o painel avisa.
 
 O número de fotos conta-se na rota de cada ficheiro: por grupo de disparo,
 `floor(comprimento / passo) + 1`, com o comprimento 3D quando há seguimento de terreno.
@@ -2076,9 +2092,9 @@ alternativa anel a anel (uns a gravar, outros a fotografar) foi posta de
 parte por deixar os dois produtos a alturas diferentes.
 
 Obturador: a corda voada entre fotos, `2R · sin(π / nPts)`, a dividir pela
-velocidade, contra o intervalo mínimo do payload — o mesmo aviso do
-circular (§9A), no painel e no preflight (M2-E6: um M4T IV com a órbita por
-omissão disparava a cada 1,5 s com 2 s de mínimo, sem aviso).
+velocidade, contra o intervalo mínimo do payload. Se não chega, baixa a
+velocidade, como no circular (§9A) e na área (§2) (M2-E6: um M4T IV com a
+órbita por omissão disparava a cada 1,5 s com 2 s de mínimo, sem aviso).
 
 ## 9. Corredor
 
@@ -2239,8 +2255,8 @@ o deslocamento cada bloco passava o tempo útil em 11–77 % consoante a
 velocidade (M2-E1).
 
 Obturador: a distância entre fotos ao longo do círculo é a corda
-`2R · sin(π / nPts)`; o aviso compara-a, a dividir pela velocidade, com o
-intervalo mínimo do payload (antes usava, por engano, o intervalo das
+`2R · sin(π / nPts)`; compara-se, a dividir pela velocidade, com o
+intervalo mínimo do payload, e a velocidade baixa se for preciso (§2) (antes usava, por engano, o intervalo das
 grelhas da área).
 
 A missão circular não tem geometria própria: usa o polígono da área e só
@@ -3244,7 +3260,9 @@ blocos); waypoints consecutivos a menos de `MIN_WAYPOINT_DIST_M` em 3D na rota e
 todos os modos (secção 11.2, «Distância entre waypoints»). Nota (não é aviso): rota acima de 120 m do solo, o máximo da categoria aberta. Avisos: rota acima de 2000 waypoints; velocidade acima de 15 m/s, fora do
 intervalo documentado de `globalTransitionalSpeed` e do de `autoFlightSpeed`
 na tabela CN (só a aeronave personalizada lá chega); tecto AGL do
-payload (`altitude + tolerância` com seguimento de terreno); obturador;
+payload (`altitude + tolerância` com seguimento de terreno); fotos que a câmara não
+acompanha nem à velocidade mínima, ou de uma câmara sem intervalo conhecido (secção 2; quando a
+velocidade baixa e chega, é uma nota);
 sobreposição no pior caso abaixo de 60/50 % (secção 2); arrastamento
 acima de 1 px a 1/500 s; MDT com alturas elipsoidais; taxa de subida
 exigida num segmento acima da velocidade de subida da aeronave, e de
