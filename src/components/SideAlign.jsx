@@ -1,6 +1,6 @@
 /**
  * Alinhar as linhas de voo com um lado da área (#274): na secção «Orientação das
- * faixas» escolhe-se o lado numa lista (também sem rato), e no mapa um clique num
+ * linhas» escolhe-se o lado numa lista (também sem rato), e no mapa um clique num
  * lado abre os mesmos botões numa barra, em baixo ao centro.
  */
 import { useEffect } from 'react'
@@ -28,8 +28,11 @@ const KINDS = [
 const sideText = (t, s) =>
   t('side.name', { n: s.index + 1, m: Math.round(s.m), deg: azimuthText(s.deg) })
 
-/** @param {{sideAlign: Side, disabled?: boolean, full?: boolean, testId: string}} props */
-function AlignButtons({ sideAlign, disabled = false, full = false, testId }) {
+/**
+ * @param {{sideAlign: Side, disabled?: boolean, full?: boolean, testId: string,
+ *   onDone?: () => void}} props `onDone`: depois de escolher
+ */
+function AlignButtons({ sideAlign, disabled = false, full = false, testId, onDone }) {
   const t = useT()
   return (
     <Segmented
@@ -43,7 +46,10 @@ function AlignButtons({ sideAlign, disabled = false, full = false, testId }) {
         ariaLabel: t(name),
         disabled,
         pressed: sideAlign.isAligned(kind),
-        onClick: () => sideAlign.alignLines(kind),
+        onClick: () => {
+          sideAlign.alignLines(kind)
+          onDone?.()
+        },
       }))}
     />
   )
@@ -63,7 +69,9 @@ export function SideAlignField({ sideAlign }) {
         aria-label={t('side.choose')}
         data-testid="side-select"
         value={side ? String(side.index) : ''}
-        onChange={(e) => pickSide(e.target.value === '' ? null : Number(e.target.value))}
+        onChange={(e) =>
+          pickSide(e.target.value === '' ? null : Number(e.target.value), { listed: true })
+        }
       >
         <option value="">{t('side.none')}</option>
         {sides.map((s) => (
@@ -124,7 +132,8 @@ export default function SideBar({ sideAlign, overlayOpen, map, columnRef }) {
         {sideText(t, picked)}
       </span>
       <div className="min-w-96 max-w-full">
-        <AlignButtons sideAlign={sideAlign} full testId="side-align-map" />
+        {/* escolhido o rumo, a barra já não tem o que dizer: ficava sobre o mapa até ao Esc */}
+        <AlignButtons sideAlign={sideAlign} full testId="side-align-map" onDone={close} />
       </div>
       <button
         type="button"

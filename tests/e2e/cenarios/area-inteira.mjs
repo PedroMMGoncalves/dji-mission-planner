@@ -221,10 +221,16 @@ scenario('area-inteira-alinhar-com-um-lado', async () => {
   )
   // no cartão dos parâmetros de voo, o mesmo lado
   await abrirNoPainel(page, 'voo')
+  check(
+    'alinhar: escolhido o rumo, a barra sai do mapa e o lado larga-se',
+    (await barra.count()) === 0 && (await page.locator('path.area-side').count()) === 0,
+  )
+  await page.getByTestId('side-select').selectOption('0')
   await page
     .getByTestId('side-align-panel')
     .getByRole('button', { name: 'Linhas perpendiculares a este lado' })
     .click()
+  check('alinhar: pela lista do cartão, a barra não aparece no mapa', (await barra.count()) === 0)
   const q = await gravado(page)
   await page.waitForTimeout(1500)
   await exportReady(page)
