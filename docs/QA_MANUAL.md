@@ -938,6 +938,10 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 - ☐ Com o dedo: manter premido um vértice um segundo e largar; manter premido e arrastar;
   tocar num vértice e em **Remover vértice**.
   **Esperado:** a primeira vez abre a caixa e nada sai; a segunda move-o; a terceira remove-o.
+- ☐ **Só com o teclado**, ao abrir a página: Tab, Enter, Enter; escrever um polígono em «Por
+  coordenadas…» e concluir; ir a um vértice, Enter, setas.
+  **Esperado:** «Saltar para o mapa» aparece no canto e leva a «Polígono». Com um leitor de
+  ecrã, ouve-se «Área concluída: …» e, ao parar as setas, as coordenadas do vértice.
 - ☐ **Num tablet real**: arrastar um vértice com o dedo; tocar num ponto
   intermédio; mover e rodar a área; desenhar uma zona.
   **Esperado:** apanha-se a pega certa à primeira, também com dois vértices

@@ -132,6 +132,11 @@ export function useAreaGeometry({
   const [importError, setImportError] = useState(null)
   // aviso brando da importação (ex.: MultiPolygon com partes ignoradas)
   const [importWarning, setImportWarning] = useState(null)
+  // a última edição no mapa, para se anunciar (useMapStatus)
+  const [lastEdit, setLastEdit] = useState(
+    /** @type {import('./useMapStatus.js').MapEdit|null} */ (null),
+  )
+  const onEdit = useCallback((kind) => setLastEdit({ kind }), [])
   const [fitKey, setFitKey] = useState(0) // sinal para enquadrar o mapa na área
   // a última configuração aplicada de uma vez (um modelo de missão, #163):
   // `top` enquanto for o passo que o Ctrl+Z desfaz a seguir
@@ -549,6 +554,7 @@ export function useAreaGeometry({
     closeStep,
     releaseAnchor,
     guard,
+    onEdit,
   })
   const { drawingZone, zoneTool, setZoneTool, zoneClick, finishZone, drawArea, zoneImport } = zones
   const { refuseSmall } = zones
@@ -566,6 +572,7 @@ export function useAreaGeometry({
     dropCalibration,
     setMarks,
     setImportParts,
+    onEdit,
   })
   const { form, placing, setForm, redrawing, replaceArea: putDrawn, doneKey } = redraw
   /** Uma medida da forma: da que ainda se vai pôr, ou da que está no mapa. */
@@ -758,6 +765,7 @@ export function useAreaGeometry({
     editHistoryRef,
     guard,
     putBack,
+    onEdit,
   })
   const sideAlign = useSideAlign({
     ring,
@@ -1040,6 +1048,7 @@ export function useAreaGeometry({
     cancelImport,
     fitKey,
     doneKey,
+    lastEdit,
     setFitKey,
     applyProjectGeometry,
     captureGeometry,

@@ -28,6 +28,8 @@ import VertexBox, { focusVertexBox } from './VertexBox.jsx'
 import { centreOf, showTypedPoint } from './map/showPoint.js'
 import FirstSteps, { useGuide } from './FirstSteps.jsx'
 import { useMissionGuide } from '../hooks/useMissionGuide.js'
+import { useCoordSystem } from '../hooks/useCoordSystem.js'
+import { useMapStatus } from '../hooks/useMapStatus.js'
 import { useVertexKeys } from '../hooks/useVertexKeys.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor, outsideZonesOf } from '../mission/noFly.js'
@@ -112,6 +114,7 @@ export default function MapPane({
     disabledTiles,
     fitKey,
     doneKey,
+    lastEdit,
     zones,
     verticesEditable,
     handleAreaMove,
@@ -259,6 +262,15 @@ export default function MapPane({
       return areaSide(focusRing, sideInto(selected.index, focusRing.length))
     return sidesOn ? sideAlign.side : null
   }, [selected, focusRing, day?.open, sidesOn, sideAlign.side])
+  const { system } = useCoordSystem(selectedVertex?.point ?? ring?.[0] ?? null)
+  const statusRef = useMapStatus({
+    edit: lastEdit,
+    ring,
+    selected: selectedVertex,
+    zoneNumber: zones.focusRing.n,
+    system,
+    t,
+  })
   // o enquadramento da área evita a barra (em cima) e o cartão das métricas
   // aberto (à direita), medidos na altura de enquadrar
   const toolsRef = useRef(null)
@@ -333,7 +345,8 @@ export default function MapPane({
   )
   return (
     <>
-      <main className="relative min-w-0 flex-1">
+      <main className="relative min-w-0 flex-1" aria-label={t('map.region')}>
+        <p ref={statusRef} role="status" data-testid="map-status" className="sr-only" />
         <MapView
           onMap={setMap}
           mode={mode}

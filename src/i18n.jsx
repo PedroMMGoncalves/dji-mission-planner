@@ -260,6 +260,23 @@ const BASE_DICT = {
   'app.exportKmlZip': { pt: 'Exportar KML da área (ZIP)', en: 'Export area KML (ZIP)' },
   // só o polígono da área inteira, na seta, quando o de cima é um ZIP
   'app.areaKml': { pt: 'Polígono da área (KML)', en: 'Area polygon (KML)' },
+  'map.region': { pt: 'Mapa', en: 'Map' },
+  'map.skip': { pt: 'Saltar para o mapa', en: 'Skip to the map' },
+  // o que o leitor de ecrã ouve (useMapStatus)
+  'map.said.done': {
+    pt: 'Área concluída: {n} vértices, {ha} ha.',
+    en: 'Area finished: {n} vertices, {ha} ha.',
+  },
+  'map.said.move': { pt: 'Área movida. Centro: {at}', en: 'Area moved. Centre: {at}' },
+  'map.said.turn': {
+    pt: 'Área rodada. O primeiro lado fica a {deg}°.',
+    en: 'Area rotated. The first side is now at {deg}°.',
+  },
+  'map.said.atTm06': { pt: 'M {x} m, P {y} m.', en: 'E {x} m, N {y} m.' },
+  'map.said.atWgs84': {
+    pt: 'longitude {x}°, latitude {y}°.',
+    en: 'longitude {x}°, latitude {y}°.',
+  },
   'map.creditImagery': { pt: 'Imagens © Esri', en: 'Imagery © Esri' },
   'map.creditLabels': { pt: 'Etiquetas © Esri', en: 'Labels © Esri' },
   'map.creditTopo': { pt: 'Topográfico © Esri', en: 'Topographic © Esri' },

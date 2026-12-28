@@ -33,6 +33,7 @@ import { useRouteOutputs } from './app/useRouteOutputs.js'
 import { switchMode } from './app/switchMode.js'
 import { modeExportOf } from './app/modeExport.js'
 import { useAppSession } from './app/useAppSession.js'
+import SkipLink from './components/SkipLink.jsx'
 import ModePanels from './app/ModePanels.jsx'
 import DayPane from './app/DayPane.jsx'
 import { DEFAULT_MISSION_NAME } from './mission/defaults.js'
@@ -597,6 +598,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   return (
     <EditGestureContext.Provider value={flown.fields}>
       <div className="flex h-full flex-col bg-slate-950 text-slate-100">
+        <SkipLink />
         <AppHeader
           terrainState={terrainState}
           area={area}

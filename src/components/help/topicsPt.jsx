@@ -558,6 +558,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
       title: 'Teclas e gestos',
       body: (
         <>
+          <h3>Chegar ao mapa sem rato</h3>
+          <ul>
+            <li>
+              <Kbd>Tab</Kbd> ao abrir a página, e <Kbd>Enter</Kbd> em «Saltar para o mapa» — leva à
+              barra de desenho; as <Kbd>setas</Kbd> passam de uma ferramenta a outra.
+            </li>
+          </ul>
           <h3>A desenhar</h3>
           <ul>
             <li>
