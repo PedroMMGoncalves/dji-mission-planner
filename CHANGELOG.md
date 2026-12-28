@@ -24,6 +24,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   só se verificava a direito: com 2 m pedidos, passava a 0,7 m, com um aviso que dava o conselho
   errado. Os pontos do contorno vão agora mais fora quando a curva o pede; as curvas do KMZ não
   mudam. Se nenhum contorno servir, a exportação fica bloqueada e a mensagem diz porquê.
+- **Uma base numa reentrância estreita de uma zona dá a razão certa**: não há saída à distância
+  pedida, e diz-se a maior com que há. Dizia-se que a base estava a menos dessa distância, mesmo a
+  120 m. Uma base entre 1 e 1,05 vezes a distância pedida (a 10,2 m, com 10) deixa de bloquear.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)
