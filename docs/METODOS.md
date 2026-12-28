@@ -2965,7 +2965,20 @@ de 1 m² não se usa. Coordenadas projectadas detectadas por magnitude (|x| > 18
 |y| > 90) **ou por extensão** (mais de 2° em qualquer eixo: um polígono em
 metros locais 0–5000 passava por WGS84) pedem um CRS de `CRS_OPTIONS`; o
 membro `crs` de um GeoJSON, quando declara um EPSG da lista, é aplicado
-sem perguntar, e quando declara outro fica como pista no pedido de CRS.
+sem perguntar, e quando declara outro fica como pista no pedido de CRS. Um
+sistema em graus que a aplicação não conhece recusa-se: lido como WGS84, podia
+cair centenas de metros ao lado. Uma coordenada que não é um número recusa o
+ficheiro, com a coordenada na mensagem; uma escrita como texto (`"-8.42"`) lê-se.
+
+**ZIP e KMZ** (`src/utils/archive.js`, o mesmo para a área, as zonas, as linhas e
+as camadas de referência): lêem-se todos os KML, GeoJSON e shapefiles, também os
+de KMZ e ZIP lá dentro (até dois níveis), com as regras do ficheiro solto, o
+sistema de cada um incluído. Os polígonos de todos juntam-se por ordem de área,
+como os de um só ficheiro com vários; um contorno igual em dois ficheiros conta
+uma vez. O cartão diz os ficheiros com geometria que não se leram (GeoPackage,
+DXF, missões, …). Dos ZIP de KML da própria aplicação lêem-se os blocos, e não o
+KML da pasta `mapa/`, que os repete com as zonas e as bases. Um ZIP só com
+missões recusa-se, a dizer quantas tem: importa-se uma de cada vez.
 
 **Sistemas de coordenadas** (`src/utils/crs.js`, o mesmo para áreas, zonas,
 linhas, camadas de referência e MDT). Um `.prj` da ESRI ou do QGIS diz a

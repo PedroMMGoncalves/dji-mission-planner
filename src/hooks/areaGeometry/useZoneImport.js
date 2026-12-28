@@ -11,6 +11,7 @@ const ZONE_ERRORS = {
   'import.no-polygon': 'import.zones-no-polygon',
   'import.no-polygon-lines': 'import.zones-no-polygon',
   'import.line-mission': 'import.zones-mission',
+  'import.zip-missions': 'import.zones-mission',
   'import.unsupported-format': 'import.line-format',
 }
 
@@ -23,6 +24,7 @@ const ZONE_ERRORS = {
  * @property {boolean} needsCrs
  * @property {string|null} crsHint
  * @property {import('../../utils/crs.js').FileCrs|null} crs o do ficheiro, já aplicado
+ * @property {string[]} [skipped] os ficheiros de um ZIP que não se leram
  */
 
 /** As notas da importação que dizem o que o ficheiro trazia e não entrou. */
@@ -63,9 +65,9 @@ export function useZoneImport({
     const mine = turn.current
     try {
       const read = await parseAreaFile(f)
-      const { parts, lines, points, needsCrs = false, crsHint = null, crs = null } = read
+      const { parts, lines, points, needsCrs = false, crsHint = null, crs = null, skipped } = read
       if (turn.current === mine)
-        setFile({ filename: f.name, parts, lines, points, needsCrs, crsHint, crs })
+        setFile({ filename: f.name, parts, lines, points, needsCrs, crsHint, crs, skipped })
     } catch (err) {
       if (turn.current !== mine) return
       const info = errorInfo(err)

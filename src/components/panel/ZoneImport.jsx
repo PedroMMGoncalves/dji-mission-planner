@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { errorText } from '../../utils/appError.js'
 import { CRS_OPTIONS, crsNote, crsOfCode } from '../../utils/crs.js'
+import { skippedNote } from '../../utils/archive.js'
 import { SelectBox } from '../Cards.jsx'
 import { ImportButton } from '../GeometryImport.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -18,6 +19,7 @@ function ZoneFileBox({ t, zoneImport }) {
   const [crs, setCrs] = useState(CRS_OPTIONS[0].code)
   const [noFly, setNoFly] = useState(false)
   const note = crsNote(file.needsCrs ? crsOfCode(Number(crs.replace('EPSG:', ''))) : file.crs)
+  const skipped = skippedNote(file.skipped)
   return (
     <div className={`flex flex-col gap-2.5 ${SMALL} ${BOX.info}`} data-testid="zone-import">
       <p>
@@ -45,6 +47,7 @@ function ZoneFileBox({ t, zoneImport }) {
         </>
       )}
       {note && <p>{t(note.key, note.vars)}</p>}
+      {skipped && <p data-testid="zone-import-skipped">{t(skipped.key, skipped.vars)}</p>}
       <Switch
         label={t('cp.zones.import.nofly')}
         description={t('cp.zones.import.noflyHint')}

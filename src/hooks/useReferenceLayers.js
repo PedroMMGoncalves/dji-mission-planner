@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { REFERENCE_VERTICES_LIMIT } from '../mission/limits/imports.js'
 import { boxOf, chunksOf, vertexCount } from '../mission/referenceLayer.js'
 import { AppError, errorInfo } from '../utils/appError.js'
+import { skippedNote } from '../utils/archive.js'
 import { crsNote, crsOfCode } from '../utils/crs.js'
 import { parseReferenceFile, reprojectShapes } from '../utils/importReference.js'
 
@@ -21,10 +22,14 @@ import { parseReferenceFile, reprojectShapes } from '../utils/importReference.js
  * @property {import('../mission/referenceLayer.js').Box} box
  * @property {boolean} visible
  * @property {ReturnType<typeof crsNote>} [note] o erro da conversão, se é de metros
+ * @property {ReturnType<typeof skippedNote>} [skipped] o que o ZIP trazia e não se leu
  */
 
 /** Os erros da leitura de uma área que aqui se dizem de outra maneira. */
-const ERRORS = { 'import.line-mission': 'import.reference-mission' }
+const ERRORS = {
+  'import.line-mission': 'import.reference-mission',
+  'import.zip-missions': 'import.reference-mission',
+}
 
 /**
  * A lista com o ficheiro lido: um com o mesmo nome fica no lugar do que lá estava. O
@@ -34,9 +39,10 @@ const ERRORS = { 'import.line-mission': 'import.reference-mission' }
  * @param {import('../mission/referenceLayer.js').ReferenceShapes} shapes
  * @param {string} id
  * @param {import('../utils/crs.js').FileCrs|null} [crs]
+ * @param {string[]} [left] os ficheiros de um ZIP que não se leram
  * @returns {ReferenceLayer[]}
  */
-export function withLayer(layers, name, shapes, id, crs = null) {
+export function withLayer(layers, name, shapes, id, crs = null, left = []) {
   const others = layers.filter((l) => l.name !== name)
   const used = others.reduce((n, l) => n + l.count, 0)
   const count = vertexCount(shapes)
@@ -49,7 +55,8 @@ export function withLayer(layers, name, shapes, id, crs = null) {
   const chunks = chunksOf(shapes)
   const box = boxOf(chunks.flatMap((c) => [c.box.slice(0, 2), c.box.slice(2)]))
   const note = crsNote(crs)
-  return [...others, { id, name, ...shapes, count, chunks, box, visible: true, note }]
+  const skipped = skippedNote(left)
+  return [...others, { id, name, ...shapes, count, chunks, box, visible: true, note, skipped }]
 }
 
 export function useReferenceLayers() {
@@ -88,9 +95,9 @@ export function useReferenceLayers() {
     seq.current += 1
     setFit({ key: seq.current, box, asked })
   }
-  const add = (name, shapes, crs = null) => {
+  const add = (name, shapes, crs = null, skipped = []) => {
     seq.current += 1
-    const next = withLayer(now.current, name, shapes, `reference-${seq.current}`, crs)
+    const next = withLayer(now.current, name, shapes, `reference-${seq.current}`, crs, skipped)
     setLayers(next)
     show(next[next.length - 1].box, false)
   }
@@ -101,10 +108,10 @@ export function useReferenceLayers() {
     const mine = turn.current
     setReading(true)
     try {
-      const { shapes, needsCrs, crsHint, crs } = await parseReferenceFile(file)
+      const { shapes, needsCrs, crsHint, crs, skipped } = await parseReferenceFile(file)
       if (turn.current !== mine) return
-      if (needsCrs) setPending({ filename: file.name, shapes, crsHint })
-      else add(file.name, shapes, crs)
+      if (needsCrs) setPending({ filename: file.name, shapes, crsHint, skipped })
+      else add(file.name, shapes, crs, skipped)
     } catch (err) {
       if (turn.current === mine) fail(err)
     } finally {
@@ -117,7 +124,7 @@ export function useReferenceLayers() {
     setError(null)
     try {
       const crs = crsOfCode(Number(code.replace('EPSG:', '')))
-      add(pending.filename, reprojectShapes(pending.shapes, code), crs)
+      add(pending.filename, reprojectShapes(pending.shapes, code), crs, pending.skipped)
       setPending(null)
     } catch (err) {
       fail(err)

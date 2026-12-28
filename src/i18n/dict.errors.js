@@ -43,8 +43,24 @@ export default {
     en: 'The ZIP cannot be opened: it is damaged or is not a ZIP. Export it again from the GIS.',
   },
   'err.import.zip-no-shapefile': {
-    pt: 'O ZIP não tem nenhum shapefile: junte nele o .shp, o .shx, o .dbf e o .prj.',
-    en: 'There is no shapefile in the ZIP: put the .shp, .shx, .dbf and .prj in it.',
+    pt: 'O ZIP não tem nenhum shapefile, KML ou GeoJSON. Se for um shapefile, junte nele o .shp, o .shx, o .dbf e o .prj.',
+    en: 'There is no shapefile, KML or GeoJSON in the ZIP. For a shapefile, put the .shp, .shx, .dbf and .prj in it.',
+  },
+  'err.import.zip-unread': {
+    pt: 'O ZIP só tem ficheiros que a aplicação não lê ({names}). Exporte-os do SIG em KML, GeoJSON ou shapefile.',
+    en: 'The ZIP only has files the app does not read ({names}). Export them from the GIS as KML, GeoJSON or shapefile.',
+  },
+  'err.import.zip-missions': {
+    pt: 'O ZIP tem {n} missões de voo (KMZ do DJI) e nenhum contorno. Tire-as do ZIP e importe uma de cada vez, ou abra o ficheiro do projecto.',
+    en: 'The ZIP has {n} flight missions (DJI KMZ) and no outline. Take them out of the ZIP and import one at a time, or open the project file.',
+  },
+  'err.import.zip-other-crs': {
+    pt: 'O ZIP tem camadas em sistemas de coordenadas diferentes que a aplicação não conhece ({names}). Ponha cada uma no seu ZIP.',
+    en: 'The ZIP has layers in different coordinate systems the app does not know ({names}). Put each one in its own ZIP.',
+  },
+  'err.import.bad-coordinates': {
+    pt: 'O ficheiro tem uma coordenada que não é um número ({c}). Corrija-o no SIG e volte a exportá-lo.',
+    en: 'The file has a coordinate that is not a number ({c}). Fix it in the GIS and export it again.',
   },
   'err.import.shapefile-invalid': {
     pt: 'O shapefile {name} não se consegue ler. Volte a exportá-lo do SIG.',

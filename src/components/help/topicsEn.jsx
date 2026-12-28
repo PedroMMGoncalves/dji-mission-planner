@@ -410,8 +410,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 A shapefile with a <code>.prj</code> is converted on its own, also from Datum
                 Lisboa, Datum 73 and ED50; the card says the system and the error that remains (up
                 to 6, 3 and 5 m). Without a <code>.prj</code>, or with a system the app does not
-                know, it asks which one it is. If the area falls outside Portugal, far from what is
-                on the map, or with latitude and longitude swapped, it asks before accepting it, and
+                know, it asks which one it is. From a ZIP, every KML, GeoJSON and shapefile is read;
+                the card says what was not. If the area falls outside Portugal, far from what is on
+                the map, or with latitude and longitude swapped, it asks before accepting it, and
                 also what to do with the bases and zones that would be left far away. From a mission
                 KMZ come the outline, the name, the height and the speed; not the aircraft nor the
                 sensor.

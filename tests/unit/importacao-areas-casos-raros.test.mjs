@@ -145,29 +145,31 @@ describe('GeoJSON', () => {
     expect(r.parts[1].ring).toEqual(aberto)
   })
 
-  test('buraco com uma coordenada nula: fica de fora, o anel exterior entra', async () => {
+  test('buraco com uma coordenada nula: recusa-se o ficheiro, que a zona perdia-se sem se dizer', async () => {
     const buraco = sq(-9.137, 38.703, 0.003)
     buraco[2] = [-9.134, null]
-    const r = await parseAreaFile(
-      ficheiro('a.geojson', { type: 'Polygon', coordinates: [sq(-9.14, 38.7, 0.01), buraco] }),
-    )
-    expect(r.ring).toHaveLength(4)
-    expect(r.holes).toEqual([])
+    await expect(
+      parseAreaFile(
+        ficheiro('a.geojson', { type: 'Polygon', coordinates: [sq(-9.14, 38.7, 0.01), buraco] }),
+      ),
+    ).rejects.toMatchObject({ code: 'import.bad-coordinates' })
   })
 
-  test('membro crs sem código EPSG: não se aplica nada', async () => {
+  test('membro crs sem código EPSG: em graus de um sistema que não se conhece, recusa-se', async () => {
     const semCodigo = { crs: { type: 'name', properties: { name: 'Lisboa local' } } }
     expect(crsCodeFromGeojson(semCodigo)).toBeNull()
     expect(crsCodeFromGeojson({ crs: { properties: { name: 3763 } } })).toBeNull()
-    const r = await parseAreaFile(
-      ficheiro('a.geojson', {
-        type: 'Polygon',
-        coordinates: [sq(-9.14, 38.7, 0.01)],
-        ...semCodigo,
-      }),
-    )
+    const com = (crs) =>
+      parseAreaFile(
+        ficheiro('a.geojson', {
+          type: 'Polygon',
+          coordinates: [sq(-9.14, 38.7, 0.01)],
+          ...crs,
+        }),
+      )
+    await expect(com(semCodigo)).rejects.toMatchObject({ code: 'import.crs-unknown-datum' })
+    const r = await com({ crs: { type: 'name', properties: { name: 'GCS_WGS_1984' } } })
     expect(r.needsCrs).toBeUndefined()
-    expect(r.crsCode).toBeUndefined()
     expect(r.ring[0]).toEqual([-9.14, 38.7])
   })
 
@@ -195,7 +197,7 @@ describe('KML e shapefile', () => {
     ])
   })
 
-  test('duas camadas de shapefile no mesmo ZIP: as duas partes, a maior como anel', async () => {
+  test('duas camadas iguais de shapefile no mesmo ZIP: o contorno entra uma vez', async () => {
     const original = await JSZip.loadAsync(
       readFileSync(new URL('../fixtures/area-qgis-pttm06.zip', import.meta.url)),
     )
@@ -209,11 +211,9 @@ describe('KML e shapefile', () => {
     const r = await parseAreaFile(
       ficheiro('duas.zip', await duas.generateAsync({ type: 'uint8array' })),
     )
-    expect(r.parts).toHaveLength(2)
-    expect(r.discardedParts).toBe(1)
+    expect(r.parts).toHaveLength(1)
+    expect(r.discardedParts).toBe(0)
     expect(r.needsCrs).toBeUndefined()
-    // o .prj de cada camada reprojecta-a: as duas caem no mesmo sítio, em graus
-    expect(r.parts[0].ring).toEqual(r.parts[1].ring)
     expect(r.ring[0][0]).toBeCloseTo(-7.9, 6)
     expect(r.ring[0][1]).toBeCloseTo(38.55, 6)
   })

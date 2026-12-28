@@ -1,5 +1,5 @@
 /**
- * O sistema de coordenadas de um ficheiro (src/utils/crs.js e shapefile.js) contra pontos de
+ * O sistema de coordenadas de um ficheiro (src/utils/crs.js e archive.js) contra pontos de
  * controlo calculados fora da aplicação: PROJ 9.5 com as grelhas NTv2 da DGT
  * (pt_dgt_DLx_ETRS89_geo.tif e pt_dgt_D73_ETRS89_geo.tif, exactas a 0,1 m), e no ED50 a
  * passagem EPSG:5039 (5 m). Nada do que está aqui vem das definições que se testam.
