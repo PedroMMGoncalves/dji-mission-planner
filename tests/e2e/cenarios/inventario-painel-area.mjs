@@ -46,7 +46,11 @@ const INVENTARIO_INICIO = [
   ['voo', 'inclinação do gimbal', inv.field(/Inclinação do gimbal/)],
   ['voo', 'overshoot', inv.field(/Prolongamento por faixa/)],
   ['voo', 'direcção das linhas (cursor)', (r) => r.locator('input[type=range][max="360"]')],
-  ['voo', 'direcção das linhas (graus)', (r) => r.locator('input[type=number][max="360"]')],
+  [
+    'voo',
+    'direcção das linhas (graus)',
+    (r) => r.locator('input[type=number][aria-label^="Azimute das faixas"]'),
+  ],
   ['voo', '∥ Paralelas', inv.btn(/Paralelas/)],
   ['voo', '⊥ Perpendic.', inv.btn(/Perpendic/)],
   ['voo', '∠ Oblíquas 45°', inv.btn(/Oblíquas 45/)],
