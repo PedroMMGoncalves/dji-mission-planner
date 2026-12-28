@@ -131,6 +131,9 @@ export function splitIntoBlocks(plan, options) {
     // a figura de calibração faz um voo só seu, caiba ou não com as linhas
     // (planBlocks: com o relevo, o voo dela passava do tempo útil, #264)
     figureAlone = false,
+    // a ligação à linha anterior conta para caber (stripBlocks com voos fixos: à volta do
+    // chão voado são compridas, e a reserva não as cobre)
+    countLinks = false,
   } = options
   if (!plan || !plan.lines || plan.lines.length === 0 || mode === 'none') return null
   const repeats = !plan.perLine
@@ -350,8 +353,11 @@ export function splitIntoBlocks(plan, options) {
       const k = room(cand, cur.transitS, surveyOf(cand).length <= MIN_FLIGHT_LINES)
       fits = k != null
       if (fits) controls = k
-    } else
-      fits = cur.cost + lineCost + tiesS(surveyOf(cur.lines).length + 1) + cur.transitS <= budget
+    } else {
+      const linkS = countLinks && cur.lines.length > 0 ? connM / v : 0
+      const tieS = tiesS(surveyOf(cur.lines).length + 1)
+      fits = cur.cost + linkS + lineCost + tieS + cur.transitS <= budget
+    }
 
     // (o voo de calibração nunca se parte: os seus lados ficam todos no
     // primeiro voo, mesmo que o encham)

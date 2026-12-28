@@ -1798,7 +1798,8 @@ voaram, com as linhas, o rótulo, a base e a marca, e só o resto da área se di
   de um pedaço a ordem das linhas é uma em que nenhuma ligação o atravessa; onde não a há, como nos
   dois braços à volta de um bloco feito, são pedaços à parte. Cada um corta-se em voos sozinho. Uma
   viragem de uma linha para a do lado não conta, nem o que as linhas novas partilham com as voadas
-  nas pontas. Sem voos fixos nada disto se aplica.
+  nas pontas. Nos blocos de uma câmara, a ligação entre linhas conta para caber no tempo útil:
+  à volta do voado é mais comprida do que o espaçamento. Sem voos fixos nada disto se aplica.
 - **As faixas.** Mantêm os limites da divisão que se começou a voar, enquanto derem faixas do
   comprimento pedido.
 - **Os rótulos.** Os voos novos levam os números que os fixos deixam livres.
