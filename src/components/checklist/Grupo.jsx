@@ -171,8 +171,8 @@ export default function Grupo({ id, grupo, faseId, gi, c, checked, onToggle, abe
         hidden={!aberto}
         className={`chk-itens m-0 list-none border-t border-slate-800 p-0 ${aberto ? 'block' : 'hidden'}`}
       >
-        {grupo.itens.map((item, ii) => {
-          const k = chaveItem(faseId, gi, ii)
+        {grupo.itens.map((item) => {
+          const k = chaveItem(faseId, gi, item.ii)
           return (
             <li key={k} className="border-t border-raised first:border-t-0">
               <ItemChecklist item={item} feito={!!checked[k]} onToggle={() => onToggle(k)} L={L} />

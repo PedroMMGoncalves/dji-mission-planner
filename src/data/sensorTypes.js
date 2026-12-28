@@ -85,3 +85,33 @@ export function sensorControls(sensor) {
   if (sensor?.type !== 'lidar') return CONTROLS.camera
   return sensor.pointCloud ? CONTROLS.pointCloud : CONTROLS.lidar
 }
+
+/**
+ * O que a checklist de campo pergunta do payload, para cada item aparecer só onde faz
+ * sentido: os itens dizem do que precisam (fases.js) e não de que sensor são.
+ *
+ *  - optics: tem lentes para limpar;
+ *  - photos: grava fotografias (uma câmara, ou um LiDAR com câmara própria no gimbal);
+ *  - photoCount: o plano diz quantas;
+ *  - multispectral: pede painel radiométrico (só um payload próprio: nenhum do catálogo);
+ *  - ownBattery: tem bateria sua, e não a da aeronave;
+ *  - gcps: há alvos a medir, porque o sensor os vê ou porque o plano os tem;
+ *  - calibration: o plano leva o voo de calibração do magnetómetro.
+ * @param {{type?: string, pointCloud?: any, own?: boolean}|null|undefined} sensor `own`:
+ *   o payload próprio
+ * @param {{gcps?: number, calibration?: boolean}} [plan]
+ */
+export function checklistNeeds(sensor, { gcps = 0, calibration = false } = {}) {
+  const camera = sensor?.type === 'camera'
+  const lidar = sensor?.type === 'lidar'
+  const optics = !sensorCaps(sensor?.type).noOptics
+  return {
+    optics,
+    photos: camera || Boolean(sensor?.pointCloud),
+    photoCount: camera,
+    multispectral: camera && Boolean(sensor?.own),
+    ownBattery: lidar && !sensor?.pointCloud,
+    gcps: optics || gcps > 0,
+    calibration,
+  }
+}

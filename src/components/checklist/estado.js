@@ -27,8 +27,8 @@ export function faseInicial(fases, checked, applies) {
     let todos = 0
     f.grupos.forEach((g, gi) => {
       if (!applies(g)) return
-      g.itens.forEach((item, ii) => {
-        if (checked[chaveItem(f.id, gi, ii)]) return
+      g.itens.forEach((item) => {
+        if (checked[chaveItem(f.id, gi, item.ii)]) return
         todos += 1
         if (item.critico) crit += 1
       })
@@ -43,7 +43,7 @@ export function gruposAbertos(fases, checked) {
   const out = {}
   for (const f of fases)
     f.grupos.forEach((g, gi) => {
-      out[`${f.id}.${gi}`] = g.itens.some((_, ii) => !checked[chaveItem(f.id, gi, ii)])
+      out[`${f.id}.${gi}`] = g.itens.some(({ ii }) => !checked[chaveItem(f.id, gi, ii)])
     })
   return out
 }
