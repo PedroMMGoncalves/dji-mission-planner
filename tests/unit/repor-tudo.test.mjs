@@ -37,12 +37,13 @@ import { useHardware } from '../../src/hooks/useHardware.js'
 import { useInspection } from '../../src/hooks/useInspection.js'
 import { useEditHistory, useLineEdits } from '../../src/hooks/useLineEdits.js'
 import { useOrbitMission } from '../../src/hooks/useOrbitMission.js'
+import { PROJECT_FILE_KEY } from '../../src/hooks/useProject.js'
 import { useProjectReset } from '../../src/hooks/useProjectReset.js'
 import { useProjectSession } from '../../src/hooks/useProjectSession.js'
 import { useTerrain } from '../../src/hooks/useTerrain.js'
 import { DEFAULT_MISSION_NAME } from '../../src/mission/defaults.js'
 import { EQUIPMENT_KEY } from '../../src/mission/equipment.js'
-import { PROJECT_KEYS, serializeProject } from '../../src/mission/project.js'
+import { PROJECT_KEYS, PROJECT_STORAGE_KEY, serializeProject } from '../../src/mission/project.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { loadDemFromFile } from '../../src/utils/demFile.js'
 import { loadTerrain } from '../../src/utils/terrain.js'
@@ -326,6 +327,13 @@ const chave = checklistStorageKey(CHEIO.missionName)
 /** Corre `fn` até ao fim, com os efeitos que provoca. */
 const agir = (fn) => act(async () => void (await fn()))
 const espera = (ms = 400) => agir(() => new Promise((r) => setTimeout(r, ms)))
+const escolher = (p) =>
+  agir(() => app().session.importProject({ text: async () => JSON.stringify(p) }))
+/** Abre um projecto sem guardar o que lá está, se a aplicação perguntar. */
+const abrir = async (p) => {
+  await escolher(p)
+  if (app().session.opening) await agir(() => app().session.answerOpening('open'))
+}
 const repor = () => agir(() => app().reset.resetProject())
 const ctrlZ = async () => {
   const e = Object.assign(new Event('keydown', { cancelable: true }), { ctrlKey: true, key: 'z' })
@@ -425,7 +433,7 @@ describe('repor tudo', () => {
 
   test('com as partes de uma importação como células', async () => {
     const partes = { ...CHEIO, cells: [RING, HOLE], split: { mode: 'none' } }
-    await agir(() => app().session.importProject({ text: async () => JSON.stringify(partes) }))
+    await abrir(partes)
     await espera()
     const antes = retrato(app())
     expect(antes.geometria.gridCells).toHaveLength(2)
@@ -444,7 +452,7 @@ describe('repor tudo', () => {
       ring: RING,
       areaOrigin: 'anchor',
     }
-    await agir(() => app().session.importProject({ text: async () => JSON.stringify(p) }))
+    await abrir(p)
     await espera()
     const antes = retrato(app())
     expect(antes.geometria.gridCells).toHaveLength(4)
@@ -588,8 +596,6 @@ describe('abrir outro projecto', () => {
     ring: RING.map(([x, y]) => [x + 0.05, y + 0.05]),
     areaOrigin: 'draw',
   }
-  const abrir = (p) =>
-    agir(() => app().session.importProject({ text: async () => JSON.stringify(p) }))
   const gravado = () => serializeProject(app().session.projectState).demFile
   const usado = () => app().terrainState.captureTerrain()
 
@@ -640,6 +646,124 @@ describe('abrir outro projecto', () => {
     expect(app().session.epoch).toBe(antes)
     await abrir(B)
     expect([antes, reposto]).not.toContain(app().session.epoch)
+  })
+})
+
+describe('abrir um projecto por cima de trabalho por guardar', () => {
+  const B = { version: 2, missionName: 'B', ring: RING, areaOrigin: 'draw' }
+  const session = () => app().session
+  const aberto = () => session().projectState.missionName
+  /** Muda o projecto, como um campo do painel. */
+  const mudar = (altitude) => agir(() => app().areaParams.setParams((q) => ({ ...q, altitude })))
+  let guardados
+  beforeEach(() => {
+    guardados = []
+    vi.stubGlobal('document', {
+      createElement: () => ({ click: () => guardados.push(1), remove() {}, style: {} }),
+      body: { appendChild() {}, removeChild() {} },
+      documentElement: { dataset: {} },
+      querySelector: () => null,
+      addEventListener() {},
+      removeEventListener() {},
+    })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('pergunta antes, e cancelar deixa tudo como estava', async () => {
+    const antes = retrato(app())
+    await escolher(B)
+    expect(session().opening).toMatchObject({ missionName: 'B' })
+    expect(retrato(app())).toEqual(antes)
+    await agir(() => session().answerOpening(null))
+    expect(session().opening).toBeNull()
+    expect(retrato(app())).toEqual(antes)
+    // continua por guardar: a seguir pergunta outra vez
+    await escolher(B)
+    expect(session().opening).not.toBeNull()
+  })
+
+  test('um ficheiro que não é um projecto diz o erro, sem perguntar', async () => {
+    await agir(() => session().importProject({ text: async () => '{' }, { fromHeader: true }))
+    expect(session().opening).toBeNull()
+    expect(session()).toMatchObject({ projectError: 'project.err.invalid', projectAlert: true })
+  })
+
+  test('abrir sem guardar desfaz-se num Ctrl+Z, com o relevo e o histórico', async () => {
+    await espera(600)
+    const antes = retrato(app())
+    await abrir(B)
+    await espera(600)
+    expect(aberto()).toBe('B')
+    expect(app().reset).toMatchObject({ notice: true, opened: true })
+    await ctrlZ()
+    await espera()
+    expect(retrato(app())).toEqual(antes)
+    expect(app().reset.notice).toBe(false)
+    // e volta a ser trabalho por guardar
+    await escolher(B)
+    expect(session().opening).not.toBeNull()
+  })
+
+  test('mudado o projecto aberto, já não se desfaz: levava o que se fez', async () => {
+    await abrir(B)
+    await espera()
+    await mudar(71)
+    expect(app().reset.notice).toBe(false)
+    await ctrlZ()
+    expect(aberto()).toBe('B')
+  })
+
+  test('guardado num ficheiro, ou aberto de um, não pergunta; mudado depois, sim', async () => {
+    await agir(() => session().exportProject())
+    expect(guardados).toHaveLength(1)
+    expect(session().inFile).toBe('saved')
+    await escolher(B)
+    expect([session().opening, aberto()]).toEqual([null, 'B'])
+    expect(app().reset.notice).toBe(false)
+    // o relevo global chega e as contas acabam: nada disso é trabalho por guardar
+    await espera(700)
+    expect(session().inFile).toBe('saved')
+    // ver outro separador também não
+    await agir(() => session().epoch && app().own[5][1]('orbit'))
+    await escolher({ ...B, missionName: 'C' })
+    expect([session().opening, aberto()]).toEqual([null, 'C'])
+    await mudar(72)
+    await espera(700)
+    expect(session().inFile).toBe('changed')
+    await escolher(B)
+    expect(session().opening).not.toBeNull()
+  })
+
+  test('«Guardar primeiro» guarda o de antes e abre o outro', async () => {
+    await escolher(B)
+    await agir(() => session().answerOpening('save'))
+    expect([guardados.length, aberto()]).toEqual([1, 'B'])
+  })
+
+  test('sem trabalho nenhum não há o que perguntar, também depois de repor', async () => {
+    await repor()
+    await espera(700)
+    expect(session().inFile).toBe('blank')
+    await escolher(B)
+    expect([session().opening, aberto()]).toEqual([null, 'B'])
+  })
+
+  test('ao recarregar, o que estava num ficheiro continua a estar', async () => {
+    await agir(() => session().exportProject())
+    await espera(700)
+    // a sessão grava o dela na mesma chave: aqui conta o de useApp
+    const projecto = JSON.stringify(serializeProject(session().projectState))
+    const marca = localStorage.getItem(PROJECT_FILE_KEY)
+    await s.fechar()
+    s = await abrirSessao({
+      useExtra: useApp,
+      stored: { [PROJECT_STORAGE_KEY]: projecto, [PROJECT_FILE_KEY]: marca },
+    })
+    await espera(700)
+    expect(session().inFile).toBe('saved')
+    await mudar(73)
+    await espera(700)
+    expect(session().inFile).toBe('changed')
   })
 })
 

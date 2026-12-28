@@ -9,6 +9,19 @@ export const projectFile = (page) =>
   page.getByTestId('card-missao').locator('input[accept=".json"]')
 
 /**
+ * Abre um projecto de um ficheiro; por cima de trabalho que não está em nenhum, a
+ * aplicação pergunta antes, e aqui responde-se «Abrir sem guardar».
+ */
+export async function abrirProjecto(page, ficheiro, campo = projectFile(page)) {
+  await campo.setInputFiles(ficheiro)
+  const abrir = page.getByTestId('open-project-confirm')
+  await abrir.waitFor({ timeout: 1500 }).then(
+    () => abrir.click(),
+    () => {},
+  )
+}
+
+/**
  * O projecto gravado no browser, depois de a gravação pendente acabar: a
  * aplicação marca-a no documento (`data-autosave`), e com a máquina carregada
  * ela pode demorar mais do que qualquer espera fixa.

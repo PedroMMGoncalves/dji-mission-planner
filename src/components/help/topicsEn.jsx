@@ -1077,11 +1077,19 @@ export function topicsEn({ onShowDisclaimer, t }) {
           body: (
             <>
               <p>
-                The project auto-saves in the browser; use “Save/Open project” to archive it as a
-                file. They are in card 1 and in the <strong>project menu</strong>, the mission name
-                in the header, with “Rename”; next to the name, “saved”, or “not saved” when the
-                browser refuses the automatic save. A file that does not open says why in card 1
-                and, when opened from the project menu, also below the header.
+                The project auto-saves in this browser. That is not a file: to archive it, take it
+                to another computer or open another one without losing it, use “Save project”. This
+                and “Open project” are in card 1 and in the <strong>project menu</strong>, the
+                mission name in the header, with “Rename”; next to the name, “browser only” while
+                there are changes that are not in any file, “saved to file” when they all are, or
+                “not saved” when the browser refuses the automatic save. A file that does not open
+                says why in card 1 and, when opened from the project menu, also below the header.
+              </p>
+              <p>
+                <strong>Open project</strong> replaces what is open. If there are changes that are
+                not in any file, it asks first: “Save first”, “Open without saving” or “Cancel”.
+                Right afterwards, “Undo”, below the header, or <Kbd>Ctrl+Z</Kbd> bring the previous
+                one back, as long as you change nothing in the one you opened.
               </p>
               <p>
                 <strong>Reset everything</strong>, in the same two places, starts over: the name,

@@ -10,7 +10,7 @@ import { APP_BUILD, serializeProject } from '../mission/project.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
 import FlownMarksDialog from './FlownMarksDialog.jsx'
-import ResetDialog from './ResetDialog.jsx'
+import ResetDialog, { OpenDialog } from './ResetDialog.jsx'
 import SettingsModal from './SettingsModal.jsx'
 import DisclaimerModal from './DisclaimerModal.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
@@ -105,6 +105,7 @@ export default function AppOverlays({
           }}
         />
       )}
+      {session.opening && <OpenDialog onAnswer={session.answerOpening} />}
       {flown.question && <FlownMarksDialog question={flown.question} onAnswer={flown.answer} />}
       {showSettings && (
         <SettingsModal

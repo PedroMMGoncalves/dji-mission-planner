@@ -662,7 +662,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Mudar o nome**; escrever outro nome e Enter.
   **Esperado:** o cabeçalho e o cartão 1 mostram o nome novo, o menu não
   reabre e o foco volta ao botão do projecto; com Esc em vez de Enter o
-  nome fica como estava. Ao lado do nome, «gravado»; numa janela com o
+  nome fica como estava. Ao lado do nome, «só no browser»; numa janela com o
   armazenamento do site bloqueado, «não gravado»; logo ao abrir, antes da
   primeira gravação automática (meio segundo), nenhum dos dois.
 - ☐ No mesmo menu, **Guardar projecto** e depois **Abrir projecto** com esse
@@ -846,6 +846,13 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   checklist e a gaveta do cartão 2.
   **Esperado:** a janela ou a gaveta fecha-se com o Esc e os três vértices
   continuam lá; só o Esc seguinte cancela o desenho.
+- ☐ **Guardar projecto**, arrastar um vértice, e **Abrir projecto** com o ficheiro
+  guardado: Cancelar; outra vez, e **Abrir sem guardar**; Ctrl+Z. Outra vez, e
+  **Guardar primeiro**.
+  **Esperado:** ao lado do nome, «em ficheiro» depois de guardar e «só no browser»
+  depois de arrastar; cancelar não muda nada; o Ctrl+Z traz o vértice arrastado;
+  «Guardar primeiro» descarrega o ficheiro e abre o outro. Com tudo guardado, abre
+  sem perguntar.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

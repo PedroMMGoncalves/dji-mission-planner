@@ -613,7 +613,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           onReset={() => setShowReset(true)}
           missionName={missionName}
           setMissionName={guarded.setMissionName}
-          overlayOpen={overlayOpen}
+          overlayOpen={overlayOpen || Boolean(session.opening)}
           setShow3d={setShow3d}
           missionMode={missionMode}
           setShowReport={setShowReport}

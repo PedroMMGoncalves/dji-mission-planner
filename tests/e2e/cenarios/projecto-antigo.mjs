@@ -5,7 +5,7 @@ import { baseRows } from '../apoio/bases.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { bodyText, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, closeDrawer, openDrawer } from '../apoio/painel.mjs'
-import { projectFile, savedProject } from '../apoio/projecto.mjs'
+import { abrirProjecto, savedProject } from '../apoio/projecto.mjs'
 import { rectRing, toLL } from '../fixtures.mjs'
 
 // Projecto gravado antes das bases múltiplas e do mosaico novo: a base única
@@ -33,7 +33,7 @@ scenario('projecto-antigo-mosaico-e-base', async () => {
   await page
     .locator('input[accept=".kml,.geojson,.json,.zip,.kmz"]')
     .waitFor({ state: 'attached', timeout: 20000 })
-  await projectFile(page).setInputFiles(file)
+  await abrirProjecto(page, file)
   await page.waitForTimeout(1500)
   const rows = await baseRows(page)
   check(

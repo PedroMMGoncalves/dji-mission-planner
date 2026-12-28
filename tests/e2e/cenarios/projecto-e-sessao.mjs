@@ -10,7 +10,7 @@ import { esperaPasso } from '../apoio/guia.mjs'
 import { dragMarker } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure } from '../apoio/painel.mjs'
-import { projectFile, savedProject } from '../apoio/projecto.mjs'
+import { abrirProjecto, savedProject } from '../apoio/projecto.mjs'
 import { toLL, toM } from '../fixtures.mjs'
 import { readRoutes } from '../kmz.mjs'
 
@@ -73,7 +73,7 @@ scenario('projecto-por-cima-da-sessao', async () => {
       areaOrigin: 'anchor',
     }),
   )
-  await projectFile(page).setInputFiles(grelha)
+  await abrirProjecto(page, grelha)
   await page.waitForTimeout(1000)
   await exportReady(page)
   const sessao = await readRoutes(await exportKmz(page, join(OUT, 'por-cima-sessao.zip')))
@@ -96,7 +96,7 @@ scenario('projecto-por-cima-da-sessao', async () => {
       params: { altitude: 80 },
     }),
   )
-  await projectFile(page).setInputFiles(file)
+  await abrirProjecto(page, file)
   await page.waitForTimeout(1000)
   await exportReady(page)
   const nameInput = page.getByPlaceholder(/nome-da-missao|mission-name/)
@@ -162,7 +162,7 @@ scenario('projecto-por-cima-guia-e-modelo', async () => {
       demFile: { label: 'outro.tif', surface: 'dsm' },
     }),
   )
-  await projectFile(page).setInputFiles(file)
+  await abrirProjecto(page, file)
   await esperaPasso(page, 'base')
   check('projecto por cima: o guia volta a pedir a base que se saltou no outro projecto', true)
   check(
@@ -206,7 +206,7 @@ scenario('ancora-com-zonas', async () => {
       safety: { rthHeightM: 5 },
     }),
   )
-  await projectFile(page).setInputFiles(file)
+  await abrirProjecto(page, file)
   await abrirNoPainel(page, 'missao')
   const nota = await page.getByTestId('project-corrected-note').innerText()
   check(
@@ -256,7 +256,7 @@ scenario('ancora-editada-sobrevive', async () => {
       areaOrigin: 'anchor',
     }),
   )
-  await projectFile(page).setInputFiles(ficheiroRect)
+  await abrirProjecto(page, ficheiroRect)
   await page.waitForTimeout(1000)
   const handles = page.locator('.vertex-handle')
   check('âncora editada: o rectângulo tem 4 vértices editáveis', (await handles.count()) === 4)

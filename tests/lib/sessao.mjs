@@ -39,13 +39,13 @@ function emptyContainer() {
 }
 
 /**
- * @param {{terrain?: any, useExtra?: (app: any) => any}} [opts] `useExtra`: outros
+ * @param {{terrain?: any, useExtra?: (app: any) => any, stored?: Record<string, string>}} [opts] `useExtra`: outros
  *   hooks da aplicação, montados depois destes e com o que eles dão; o que
- *   devolver fica em `extra`
+ *   devolver fica em `extra`; `stored`: o que já está gravado no browser
  */
-export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
+export async function abrirSessao({ terrain = null, useExtra = noop, stored = {} } = {}) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  const store = new Map()
+  const store = new Map(Object.entries(stored))
   globalThis.localStorage = {
     getItem: (k) => store.get(k) ?? null,
     setItem: (k, v) => store.set(k, String(v)),
@@ -258,10 +258,13 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
     act: later,
     setTerrain: (data) => later(() => s.setData(data)),
     /** Abre um ficheiro de projecto, como «Abrir projecto». */
-    abrir: (p) =>
-      act(async () => {
+    abrir: async (p) => {
+      await act(async () => {
         await s.project.importProject({ text: async () => JSON.stringify(p) })
-      }),
+      })
+      // por cima de trabalho que não está em nenhum ficheiro, pergunta antes
+      if (s.project.opening) await act(async () => s.project.answerOpening('open'))
+    },
     /** O que a gravação escrevia agora. */
     gravado: () => JSON.parse(JSON.stringify(serializeProject(s.project.projectState))),
     /** A base de cada voo, por id do bloco. */

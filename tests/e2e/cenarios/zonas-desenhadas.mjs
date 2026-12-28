@@ -8,7 +8,7 @@ import { kmzTextos } from '../apoio/ficheiros.mjs'
 import { clickMap, dragMarker, noEcra } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure, naBarra, undo } from '../apoio/painel.mjs'
-import { projectFile, savedProject } from '../apoio/projecto.mjs'
+import { abrirProjecto, savedProject } from '../apoio/projecto.mjs'
 import { rectRing, toLL, toM } from '../fixtures.mjs'
 
 // Zonas de exclusão desenhadas no mapa (#274): as três formas, a rota fora de
@@ -411,7 +411,7 @@ scenario('zona-numa-grelha-da-ancora', async () => {
       areaOrigin: 'anchor',
     }),
   )
-  await projectFile(page).setInputFiles(ficheiro)
+  await abrirProjecto(page, ficheiro)
   await page.locator('path.area-ring').waitFor()
   await page.waitForTimeout(1000)
   const celulas = await page.locator('path.block-cell').count()

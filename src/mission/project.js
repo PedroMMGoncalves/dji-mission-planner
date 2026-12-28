@@ -234,6 +234,34 @@ export function serializeProject(state) {
 }
 
 /**
+ * O trabalho que um projecto leva, resumido, para saber se já está num ficheiro: dois
+ * projectos iguais dão o mesmo. O separador aberto, as notas de abertura e o tempo útil da
+ * bateria, que também muda na Configuração, não são trabalho que se perca; a bateria
+ * escolhida (`missionBattery`) é.
+ * @param {any} state o de serializeProject
+ */
+export function projectFingerprint(state) {
+  const saved = serializeProject({
+    ...state,
+    battery: null,
+    missionMode: null,
+    confirmChoices: null,
+    divisionNote: null,
+  })
+  const text = JSON.stringify([{ ...saved, appVersion: null }, state.missionBattery ?? null])
+  // cyrb53: 53 bits chegam para dizer se mudou, e cabem ao lado do projecto gravado
+  let [a, b] = [0xdeadbeef, 0x41c6ce57]
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i)
+    a = Math.imul(a ^ c, 2654435761)
+    b = Math.imul(b ^ c, 1597334677)
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
+}
+
+/**
  * Nome e tipo (MDT/MDS) do ficheiro de relevo importado, ou null.
  * @param {any} v
  * @returns {{label: string, surface: 'dtm'|'dsm'}|null}

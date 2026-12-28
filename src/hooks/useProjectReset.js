@@ -15,6 +15,9 @@
  * Desfazer não passa pelo projecto gravado, que perdia o ficheiro do relevo: o
  * estado guarda-se e repõe-se tal como estava.
  *
+ * Abrir um projecto por cima de trabalho que não está em nenhum ficheiro é a mesma troca,
+ * com o mesmo «Desfazer»; aí a checklist, que é de cada nome de missão, fica.
+ *
  * As definições pessoais (Configuração, modelos de missão, língua, camadas e
  * secções abertas) não são do projecto e ficam.
  */
@@ -64,7 +67,8 @@ export function useProjectReset({
   onReset = () => {},
 }) {
   // a marca do passo da reposição, até se fechar o aviso ou se desfazer
-  const [token, setToken] = useState(/** @type {object|null} */ (null))
+  const [step, setStep] = useState(/** @type {{token: object, opened: boolean}|null} */ (null))
+  const token = step?.token ?? null
   const lockedRef = useRef(locked)
   useEffect(() => {
     lockedRef.current = locked
@@ -90,7 +94,7 @@ export function useProjectReset({
   const { forgetUndoAll } = geom
   const forget = useCallback(() => {
     forgetUndoAll()
-    setToken(null)
+    setStep(null)
   }, [forgetUndoAll])
   // o projecto logo depois da reposição que `token` marca
   const base = useRef({ token: /** @type {object|null} */ (null), saved: '' })
@@ -100,8 +104,13 @@ export function useProjectReset({
     else if (base.current.saved !== saved) forget()
   }, [token, saved, forget])
 
-  const resetProject = () => {
-    // tudo o que a reposição muda, cada valor com quem o repõe
+  /**
+   * Troca o projecto inteiro num só passo.
+   * @param {boolean} opened por outro, aberto de um ficheiro
+   * @param {() => (() => void)} change põe o novo; o que devolver corre ao desfazer
+   */
+  const replaceProject = (opened, change) => {
+    // tudo o que a troca muda, cada valor com quem o repõe
     /** @type {Array<[any, (value: any) => void]>} */
     const before = [
       ...own,
@@ -134,27 +143,44 @@ export function useProjectReset({
       [session.captureNotes(), session.restoreNotes],
       [session.epoch, session.setEpoch],
       // outra reposição por desfazer, por baixo desta
-      [notice ? token : null, setToken],
+      [notice ? step : null, setStep],
     ]
-    session.applyNormalized({ appVersion: APP_VERSION })
-    session.restoreNotes()
-    hw.setMissionBattery(NO_MISSION_BATTERY)
-    terrainState.restoreTerrain()
-    // a desta missão e a do nome com que se fica, para a checklist abrir em branco
-    const restoreChecklists = clearChecklists([missionName, DEFAULT_MISSION_NAME])
-    onReset()
-    setToken(
-      geom.startHistoryWith(() => {
-        if (lockedRef.current) return
-        for (const [value, set] of before) set(value)
-        restoreChecklists()
-      }),
-    )
+    const undoChange = change()
+    const undoAll = () => {
+      if (lockedRef.current) return
+      for (const [value, set] of before) set(value)
+      undoChange()
+    }
+    setStep({ token: geom.startHistoryWith(undoAll), opened })
   }
+
+  const resetProject = () =>
+    replaceProject(false, () => {
+      session.applyNormalized({ appVersion: APP_VERSION })
+      session.restoreNotes()
+      hw.setMissionBattery(NO_MISSION_BATTERY)
+      terrainState.restoreTerrain()
+      // a desta missão e a do nome com que se fica, para a checklist abrir em branco
+      const restoreChecklists = clearChecklists([missionName, DEFAULT_MISSION_NAME])
+      onReset()
+      return restoreChecklists
+    })
+
+  // «Abrir projecto» por cima do que não está em nenhum ficheiro
+  const { replaceWithRef, applyNormalized } = session
+  useEffect(() => {
+    replaceWithRef.current = (n) =>
+      replaceProject(true, () => {
+        applyNormalized(n)
+        return () => geom.setFitKey((k) => k + 1)
+      })
+  })
 
   return {
     resetProject,
     notice,
+    // o que o aviso diz: aberto outro projecto, ou reposto este
+    opened: Boolean(step?.opened),
     undo: geom.undoEdit,
     dismiss: forget,
   }

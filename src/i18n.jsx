@@ -80,7 +80,16 @@ const BASE_DICT = {
   'app.project.label': { pt: 'Projecto {name}, {state}', en: 'Project {name}, {state}' },
   // antes da primeira gravação automática, sem o estado
   'app.project.labelPending': { pt: 'Projecto {name}', en: 'Project {name}' },
-  'app.project.saved': { pt: 'gravado', en: 'saved' },
+  'app.project.saved': { pt: 'só no browser', en: 'browser only' },
+  'app.project.savedTitle': {
+    pt: 'Gravado automaticamente neste browser. As últimas alterações não estão em nenhum ficheiro: use «Guardar projecto».',
+    en: 'Saved automatically in this browser. The latest changes are not in any file: use “Save project”.',
+  },
+  'app.project.inFile': { pt: 'em ficheiro', en: 'saved to file' },
+  'app.project.inFileTitle': {
+    pt: 'Tudo o que está aqui foi guardado num ficheiro, ou aberto dele.',
+    en: 'Everything here was saved to a file, or opened from one.',
+  },
   'app.project.notSaved': { pt: 'não gravado', en: 'not saved' },
   'app.project.notSavedTitle': {
     pt: 'O browser recusou a gravação automática: use «Guardar projecto» para não perder o trabalho.',

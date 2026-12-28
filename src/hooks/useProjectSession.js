@@ -40,6 +40,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     drone,
     custom,
     payloadTuning,
+    missionBattery,
     missionBatteryType,
     batteryMin,
     inspectPoints,
@@ -245,6 +246,8 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       custom,
       payloadTuning,
       battery: projectBattery,
+      // a escolha da missão: não se grava, diz se há trabalho por guardar
+      missionBattery,
       inspectPoints,
       missionMode,
       faceConfig,
@@ -283,6 +286,7 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
       custom,
       payloadTuning,
       projectBattery,
+      missionBattery,
       inspectPoints,
       missionMode,
       faceConfig,
@@ -313,8 +317,13 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
 
   const {
     exportProject,
-    importProject: importFile,
+    readProject,
+    openProject,
     autosaveFailed,
+    inFile,
+    checkFile,
+    fileMark,
+    setFileMark,
   } = useProject({
     state: projectState,
     missionName,
@@ -327,14 +336,31 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
   // do cabeçalho, onde a acção foi feita (fora do separador Área o cartão 1
   // não se vê); um projecto que abre, venha de onde vier, tira-o
   const [projectAlert, setProjectAlert] = useState(false)
+  // Com trabalho que não está em nenhum ficheiro, o projecto lido espera pela resposta
+  // (`opening`), e a seguir «Desfazer» traz o de antes (useProjectReset, que põe aqui o seu)
+  const [opening, setOpening] = useState(/** @type {any} */ (null))
+  const replaceWithRef = useRef(applyNormalized)
   const importProject = useCallback(
     async (file, { fromHeader = false } = {}) => {
-      const ok = await importFile(file)
-      if (ok) setProjectAlert(false)
-      else if (ok === false && fromHeader) setProjectAlert(true)
+      const n = await readProject(file)
+      if (n == null) return
+      if (!n) {
+        if (fromHeader) setProjectAlert(true)
+      } else if (checkFile() === 'changed') setOpening(n)
+      else {
+        openProject(n, applyNormalized)
+        setProjectAlert(false)
+      }
     },
-    [importFile],
+    [readProject, checkFile, openProject, applyNormalized],
   )
+  /** @param {'save'|'open'|null} answer guardar primeiro, abrir sem guardar, ou ficar */
+  const answerOpening = (answer) => {
+    setOpening(null)
+    if (!answer) return
+    if (answer === 'save') exportProject()
+    openProject(opening, replaceWithRef.current)
+  }
   const dismissProjectAlert = useCallback(() => setProjectAlert(false), [])
   // as notas do projecto aberto, para «Repor tudo» as tirar e as trazer de
   // volta ao desfazer (useProjectReset); sem argumento, nenhuma
@@ -345,15 +371,20 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     corrected,
     projectError,
     projectAlert,
+    fileMark: fileMark(),
   })
-  const restoreNotes = useCallback((notes = null) => {
-    setProjectVersion(notes?.projectVersion ?? null)
-    setChoicesAnswered(notes?.choicesAnswered ?? false)
-    setOpenedNote(notes?.openedNote ?? null)
-    setCorrected(notes?.corrected ?? [])
-    setProjectError(notes?.projectError ?? null)
-    setProjectAlert(notes?.projectAlert ?? false)
-  }, [])
+  const restoreNotes = useCallback(
+    (notes = null) => {
+      setProjectVersion(notes?.projectVersion ?? null)
+      setChoicesAnswered(notes?.choicesAnswered ?? false)
+      setOpenedNote(notes?.openedNote ?? null)
+      setCorrected(notes?.corrected ?? [])
+      setProjectError(notes?.projectError ?? null)
+      setProjectAlert(notes?.projectAlert ?? false)
+      setFileMark(notes?.fileMark ?? null)
+    },
+    [setFileMark],
+  )
 
   return {
     projectState,
@@ -362,6 +393,12 @@ export function useProjectSession({ values, setters, equipment, onLoaded, t }) {
     applyNormalized,
     exportProject,
     importProject,
+    // o projecto lido, à espera da resposta, e a resposta
+    opening,
+    answerOpening,
+    replaceWithRef,
+    // se o trabalho está num ficheiro (o cabeçalho di-lo)
+    inFile,
     projectVersion,
     dismissVersionNote,
     choicesNote,

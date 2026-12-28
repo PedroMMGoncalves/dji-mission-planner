@@ -6,7 +6,7 @@ import { fx } from '../apoio/dados.mjs'
 import { panelExport } from '../apoio/exportar.mjs'
 import { openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure, modo, undo } from '../apoio/painel.mjs'
-import { projectFile, savedProject } from '../apoio/projecto.mjs'
+import { abrirProjecto, savedProject } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
 // Modelos de missão na Face, na Órbita, no Corredor e no Circular (#168): um
@@ -30,7 +30,7 @@ scenario('modelos-dos-outros-modos', async () => {
   const abrir = async (missionName, p) => {
     await modo(page, /^Área$/)
     await abrirNoPainel(page, 'missao')
-    await projectFile(page).setInputFiles(escreve(`${missionName}.json`, { ...p, missionName }))
+    await abrirProjecto(page, escreve(`${missionName}.json`, { ...p, missionName }))
     // já gravado no browser com o nome dele
     await page.waitForFunction(
       (n) =>
