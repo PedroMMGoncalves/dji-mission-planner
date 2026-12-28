@@ -669,7 +669,13 @@ export default function MapView({
         onToggle={toggleLayer}
         open={legendOpen}
         onOpenChange={setLegendOpen}
-        className="absolute bottom-4 left-4 z-1010 max-h-[calc(100%-32px)] max-w-[calc(100%-32px)]"
+        className={`absolute left-4 z-1010 max-w-[calc(100%-32px)] ${
+          // aberta, entre os botões e os cartões de cima (até 216 px) e a barra que lhe
+          // chegue em baixo (MapBar, `--bar-top`)
+          legendOpen
+            ? 'bottom-[max(16px,var(--bar-top,0px))] max-h-[calc(100%-216px-max(16px,var(--bar-top,0px)))]'
+            : 'bottom-4 max-h-[calc(100%-32px)]'
+        }`}
         testId="map-legend"
         hint={t('legend.hint')}
         note={t('legend.note')}

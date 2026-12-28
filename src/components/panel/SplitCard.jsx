@@ -208,7 +208,7 @@ export default function SplitCard({
               </p>
             }
           >
-            <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-end gap-3">
+            <div className="flex flex-col gap-3">
               <Field label={t('cp.split.batteryType')} unit={<SelectChevron />}>
                 <select
                   className={selectInput}
@@ -223,7 +223,7 @@ export default function SplitCard({
                   ))}
                 </select>
               </Field>
-              <Field label={t('cp.split.usefulMin')} unit="min">
+              <Field label={t('cp.split.usefulMin')} unit="min" className="w-40">
                 <NumberInput
                   className={fieldInput}
                   value={usefulMin}
