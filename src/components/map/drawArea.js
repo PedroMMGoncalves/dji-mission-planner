@@ -2,7 +2,8 @@
 import L from 'leaflet'
 import { draftShapeOf } from '../../mission/drawMeasure.js'
 import { drawVertices } from './drawVertices.js'
-import { BACK, MAP_CLICK_MODES, ZONE_DRAFT_COLOR, toLatLng } from './leaflet.js'
+import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
+import { BACK, ZONE_DRAFT_COLOR, toLatLng } from './leaflet.js'
 
 /** Uma zona a não sobrevoar. */
 const NO_FLY_STYLE = {

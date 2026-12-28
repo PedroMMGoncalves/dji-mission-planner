@@ -7,6 +7,7 @@ import {
   lineAngleFor,
   moveShape,
   mover,
+  sideInto,
   turnOf,
 } from '../../mission/areaTransform.js'
 import { offsetPoint } from '../../mission/zones.js'
@@ -110,7 +111,7 @@ const same = (p, q) => p[0] === q[0] && p[1] === q[1]
 
 /**
  * O lado da área com que as linhas se alinham: o que se escolheu no mapa ou na
- * lista, ou o que se segue ao vértice seleccionado.
+ * lista, ou o que chega ao vértice seleccionado, que é o da caixa dele (VertexBox).
  * @param {{
  *   ring: number[][]|null, selectedVertex: {zone: number|null, index: number}|null,
  *   selectVertex: (sel: null) => void, angle: number|undefined, setParams?: Function,
@@ -133,7 +134,10 @@ export function useSideAlign({
     /** @type {{index: number, a: number[], b: number[]}|null} */ (null),
   )
   const sides = useMemo(() => (ring ?? []).map((_, i) => areaSide(ring, i)), [ring])
-  const ofVertex = selectedVertex?.zone === null ? (sides[selectedVertex.index] ?? null) : null
+  const ofVertex =
+    selectedVertex?.zone === null
+      ? (sides[sideInto(selectedVertex.index, sides.length)] ?? null)
+      : null
   // um vértice escolhido, também de uma zona, larga o lado: no mapa há uma escolha só
   if (picked && selectedVertex) setPicked(null)
   const at = picked && !selectedVertex ? sides[picked.index] : null

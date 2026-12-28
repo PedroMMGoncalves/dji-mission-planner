@@ -15,6 +15,7 @@ import {
   typedPoint,
   typedSide,
 } from '../mission/coordinates.js'
+import { sideInto } from '../mission/areaTransform.js'
 import { typedValue } from '../mission/drawMeasure.js'
 import { DRAFT_SIDE_MAX_M } from '../mission/limits/interface.js'
 import { useT } from '../i18n.jsx'
@@ -45,6 +46,8 @@ export const focusVertexBox = () => document.getElementById(FIRST)?.focus()
 export default function VertexBox({ map, columnRef, ring, selected, onMove, onDelete, onClose }) {
   const t = useT()
   const { zone, index, point } = selected
+  // o lado que se edita é o que está a âmbar no mapa: diz-se de que vértice a que vértice
+  const from = sideInto(index, ring.length) + 1
   const { system, choose } = useCoordSystem(point)
   const [typed, setTyped] = useState(/** @type {Edit|null} */ (null))
 
@@ -141,7 +144,7 @@ export default function VertexBox({ map, columnRef, ring, selected, onMove, onDe
           {side.map((text, i) => (
             <MapField
               key={i}
-              label={t(i === 0 ? 'vertex.length' : 'draw.azimuth')}
+              label={i === 0 ? t('vertex.length', { a: from, b: index + 1 }) : t('draw.azimuth')}
               value={text}
               edited={edit?.group === 'side'}
               bad={text !== '' && Number.isNaN(typedValue(i === 0 ? 'd' : 'a', text.trim()))}

@@ -261,11 +261,15 @@ describe('na sessao', () => {
     expect(align().side).toBeNull()
   })
 
-  test('o lado a seguir ao vertice seleccionado, e a escolha cai com o contorno', async () => {
+  test('o lado que chega ao vertice seleccionado, e a escolha cai com o contorno', async () => {
     await s.abrir(COM_ZONAS)
     const align = () => s.geom.sideAlign
     await s.act(() => s.geom.zones.selectVertex({ zone: null, index: 2 }))
-    expect([align().side.index, align().picked]).toEqual([2, null])
+    expect([align().side.index, align().picked]).toEqual([1, null])
+    expect(align().side.b).toEqual(s.geom.ring[2])
+    // ao primeiro chega o ultimo
+    await s.act(() => s.geom.zones.selectVertex({ zone: null, index: 0 }))
+    expect(align().side.index).toBe(align().sides.length - 1)
     // um vertice de uma zona nao tem lado da area
     await s.act(() => s.geom.zones.selectVertex({ zone: 0, index: 2 }))
     expect(align().side).toBeNull()

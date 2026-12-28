@@ -3,7 +3,8 @@ import L from 'leaflet'
 import { draftShapeOf } from '../../mission/drawMeasure.js'
 import { SECOND_CLICK_MS, SECOND_CLICK_PX } from '../../mission/limits/interface.js'
 import { pulling } from '../../hooks/useDraftEntry.js'
-import { BACK_PANE, MAP_CLICK_MODES } from './leaflet.js'
+import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
+import { BACK_PANE } from './leaflet.js'
 
 // para o Leaflet o «6» é uma tecla de afastar (é a do «-» num teclado francês):
 // aqui os algarismos são medidas, ou nada

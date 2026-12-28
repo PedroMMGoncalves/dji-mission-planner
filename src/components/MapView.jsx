@@ -5,6 +5,7 @@ import { tCount } from '../i18n/format.js'
 import { blockRing } from '../mission/baseLayout.js'
 import { sharedStretches } from '../mission/blockOverlap.js'
 import { draftShapeOf } from '../mission/drawMeasure.js'
+import { MAP_CLICK_MODES } from '../mission/mapModes.js'
 import { fitPadding } from '../utils/mapFit.js'
 import LayerLegend from './LayerLegend.jsx'
 import { addControls } from './map/controls.js'
@@ -116,9 +117,9 @@ export default function MapView({
   onAreaNudge,
   onAreaRotate,
   onAreaTurn,
-  // o clique num lado da área escolhe-o (`sidesOn`), e o escolhido
+  // o clique num lado da área escolhe-o (`sidesOn`); e o lado a âmbar, {a, b}
   sidesOn = false,
-  sideIndex = null,
+  markedSide = null,
   onSidePick,
   onBaseDrag,
   onFinishDraw,
@@ -206,21 +207,7 @@ export default function MapView({
   // Cursor de mira nos modos interativos
   useEffect(() => {
     const el = mapRef.current?.getContainer()
-    if (el)
-      el.classList.toggle(
-        'cursor-crosshair',
-        mode === 'draw' ||
-          mode === 'rect' ||
-          mode === 'anchor' ||
-          mode === 'base' ||
-          mode === 'takeoff' ||
-          mode === 'inspect' ||
-          mode === 'face' ||
-          mode === 'orbit' ||
-          mode === 'corridor' ||
-          mode === 'magcal' ||
-          mode === 'ruler',
-      )
+    if (el) el.classList.toggle('cursor-crosshair', MAP_CLICK_MODES.has(mode))
   }, [mode])
 
   // Enquadrar o mapa na área (após importação ou abertura de projecto): por
@@ -439,12 +426,12 @@ export default function MapView({
     [anchorCenter, ring, holes, areaMovable, rotatable, refusedEdits, t],
   )
 
-  // o lado da área com que as linhas se alinham
+  // o clique num lado da área escolhe-o; e o lado a âmbar
   useEffect(
     () => listenSides({ map: mapRef.current, ring, active: sidesOn, stateRef, dragEndRef }),
     [ring, sidesOn],
   )
-  useEffect(() => drawSide({ map: mapRef.current, ring, index: sideIndex }), [ring, sideIndex])
+  useEffect(() => drawSide({ map: mapRef.current, side: markedSide }), [markedSide])
 
   // Plano de voo: área com buffer, linhas, ligações e waypoints
   useEffect(

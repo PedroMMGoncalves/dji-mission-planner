@@ -31,6 +31,7 @@ import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor, outsideZonesOf } from '../mission/noFly.js'
 import { sightReachM } from '../mission/drawMeasure.js'
 
+import { areaSide, sideInto } from '../mission/areaTransform.js'
 export default function MapPane({
   hw,
   basesState,
@@ -219,6 +220,14 @@ export default function MapPane({
   // com um bloco à espera de base (o clique é dele)
   const sidesOn = missionMode === 'area' && !assignMode && !day?.open
   // o enquadramento da área evita a barra (em cima) e o cartão das métricas
+  // a âmbar há um lado só: com um vértice seleccionado, o que lhe chega, que é o da
+  // caixa dele; senão, o escolhido
+  const focusRing = zones.focusRing.ring
+  const markedSide = useMemo(() => {
+    if (selected && !day?.open && focusRing?.length)
+      return areaSide(focusRing, sideInto(selected.index, focusRing.length))
+    return sidesOn ? sideAlign.side : null
+  }, [selected, focusRing, day?.open, sidesOn, sideAlign.side])
   // aberto (à direita), medidos na altura de enquadrar
   const toolsRef = useRef(null)
   const statsRef = useRef(null)
@@ -343,7 +352,7 @@ export default function MapPane({
           onAreaRotate={rotateArea}
           onAreaTurn={turnArea}
           sidesOn={sidesOn}
-          sideIndex={sidesOn ? (sideAlign.side?.index ?? null) : null}
+          markedSide={markedSide}
           onSidePick={sideAlign.pickSide}
           onBaseDrag={handleBaseDrag}
           onFinishDraw={handleFinishAny}
@@ -388,7 +397,7 @@ export default function MapPane({
           <VertexBox
             map={map}
             columnRef={columnRef}
-            ring={zones.focusRing.ring}
+            ring={focusRing}
             selected={selected}
             onMove={zones.moveVertex}
             onDelete={zones.deleteSelectedVertex}

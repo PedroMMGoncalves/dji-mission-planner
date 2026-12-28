@@ -11,21 +11,6 @@ export const toLatLng = ([lon, lat]) => [lat, lon]
 export const BACK_PANE = 'area-back'
 export const BACK = { pane: BACK_PANE, interactive: false }
 
-/** Modos em que um clique no mapa marca ou desenha (vértice, base, ponto, POI). */
-export const MAP_CLICK_MODES = new Set([
-  'draw',
-  'rect',
-  'anchor',
-  'base',
-  'inspect',
-  'face',
-  'orbit',
-  'corridor',
-  'magcal',
-  'takeoff',
-  'ruler',
-])
-
 /** A zona de exclusão que se está a desenhar. */
 export const ZONE_DRAFT_COLOR = '#fbbf24'
 
