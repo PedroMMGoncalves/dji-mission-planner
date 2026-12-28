@@ -188,3 +188,43 @@ export function mergeFlightLog(local, gravado, base, nova = (l) => ({ ...l })) {
   const linhas = local.map((l) => (mudadas.has(l) ? { ...l, ...mudadas.get(l) } : l))
   return novas.length ? [...linhas.filter(escrita), ...novas] : linhas
 }
+
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+/** As linhas de um registo sem o que é só do ecrã. */
+const bare = (rows) =>
+  JSON.stringify((Array.isArray(rows) ? rows : []).map(({ _id, ...row }) => row))
+
+/** Os campos de lá onde aqui não se mexeu desde `base`; o mesmo objecto se nada muda. */
+function mergeFields(local, stored, base) {
+  if (!isObject(stored)) return local
+  const changed = Object.entries(stored).filter(
+    ([k, v]) => v !== local[k] && (local[k] ?? null) === (base?.[k] ?? null),
+  )
+  return changed.length ? { ...local, ...Object.fromEntries(changed) } : local
+}
+
+/**
+ * A checklist da página com a que outro separador gravou entretanto, numa
+ * fusão a três: um campo que a página não mudou desde `base` fica com o de
+ * lá, um que ela mudou fica com o seu, e o registo de voos junta-se voo a voo
+ * (mergeFlightLog). Os GCP, sem nada que os identifique, vão inteiros.
+ * @param {Record<string, any>} local as partes a fundir (as que faltam não saem)
+ * @param {any} stored o que está gravado agora
+ * @param {any} base o que a página conhecia
+ * @param {(row: any) => any} [nova] a linha de voo local feita de uma gravada
+ * @returns {Record<string, any>} as partes de `local`; cada uma é a mesma quando não muda
+ */
+export function mergeChecklist(local, stored, base, nova) {
+  const out = { ...local }
+  for (const k of ['checked', 'missao', 'notas'])
+    if (k in local) out[k] = mergeFields(local[k], stored?.[k], base?.[k])
+  if ('voos' in local) out.voos = mergeFlightLog(local.voos, stored?.voos, base?.voos, nova)
+  if (
+    'gcps' in local &&
+    Array.isArray(stored?.gcps) &&
+    bare(local.gcps) === bare(base?.gcps) &&
+    bare(stored.gcps) !== bare(local.gcps)
+  )
+    out.gcps = stored.gcps
+  return out
+}

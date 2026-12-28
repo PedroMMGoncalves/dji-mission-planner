@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { flightLogRows, groupApplies, mergeFlightLog, missingPlanRows } from '../data/checklist.js'
+import { flightLogRows, groupApplies, mergeChecklist, missingPlanRows } from '../data/checklist.js'
 import { checklistNeeds } from '../data/sensorTypes.js'
 import { translate, useLang, useT } from '../i18n.jsx'
 import { imuText, planNoteText } from '../i18n/spec.js'
@@ -76,7 +76,9 @@ export function checklistStorageKey(missionName) {
  * preguiçoso do `useState`: assim os átomos nascem já com os valores
  * gravados, em vez de nascerem vazios e serem corrigidos por um efeito —
  * que custava um render extra e deixava uma janela em que a gravação podia
- * escrever por cima da leitura (era o que o `hidratado` guardava).
+ * escrever por cima da leitura. Vale porque a página só se monta com o nome
+ * da missão já reposto (App.jsx): lida com o nome por omissão, gravava-se
+ * vazia por cima da verdadeira.
  */
 function lerChave(chave) {
   return objectoDe(lerTexto(chave))
@@ -105,18 +107,19 @@ function objectoDe(bruto) {
 /**
  * O que está gravado para esta missão: `dados` (a checklist desta missão,
  * ou vazia), `outra` (a checklist antiga, sem chave de missão, quando é de
- * outra missão e ainda não se decidiu o que lhe fazer) e `texto`, o texto
- * gravado na chave da missão (a base da fusão com o planeador).
+ * outra missão e ainda não se decidiu o que lhe fazer), `texto`, o texto
+ * gravado na chave da missão (a base da fusão com o planeador), e `antiga`
+ * quando os dados vêm da chave antiga e falta passá-los para a da missão.
  */
 function lerGuardado(missionName) {
   const texto = lerTexto(checklistStorageKey(missionName))
   const propria = objectoDe(texto)
-  if (propria) return { dados: propria, outra: null, texto }
+  if (propria) return { dados: propria, outra: null, texto, antiga: false }
   const antiga = lerChave(STORAGE_KEY)
-  if (!antiga) return { dados: {}, outra: null, texto }
+  if (!antiga) return { dados: {}, outra: null, texto, antiga: false }
   const nome = antiga.missionName ?? antiga.missao?.missao ?? ''
-  if (!nome || nome === missionName) return { dados: antiga, outra: null, texto }
-  return { dados: {}, outra: { ...antiga, nome }, texto }
+  if (!nome || nome === missionName) return { dados: antiga, outra: null, texto, antiga: true }
+  return { dados: {}, outra: { ...antiga, nome }, texto, antiga: false }
 }
 
 /* ------------------------------ Página ------------------------------ */
@@ -177,9 +180,8 @@ export default function ChecklistPage({
   }, [spec, pointCloud, own, sensorType, nGcps, terrainFollowOn])
 
   // O estado gravado é lido UMA vez e semeia todos os átomos abaixo
-  const [{ dados: guardado, outra: guardadoDeOutra, texto: textoLido }] = useState(() =>
-    lerGuardado(missionName),
-  )
+  const [{ dados: guardado, outra: guardadoDeOutra, texto: textoLido, antiga: daChaveAntiga }] =
+    useState(() => lerGuardado(missionName))
   // a checklist antiga de outra missão, à espera de «Começar uma nova» ou «Continuar com esta»
   const [outraMissao, setOutraMissao] = useState(guardadoDeOutra)
   const [checked, setChecked] = useState(() =>
@@ -229,84 +231,100 @@ export default function ChecklistPage({
   const prefixo = useId()
 
   /* ------------- Gravação automática com debounce simples ------------- */
-  // Sem guarda de hidratação: o estado já nasce com o que estava gravado,
-  // pelo que a primeira gravação reescreve exactamente o mesmo conteúdo.
+  // A página monta-se já com a missão certa (o App espera pelo projecto
+  // gravado, e outra missão é outra montagem): a chave não muda enquanto ela
+  // está aberta. Só se grava o que se mexeu: abrir a checklist para a ver não
+  // escreve nada, e o estado vazio com que se nasce nunca fica por cima do
+  // que lá está.
   //
   // O registo de voos tem outro escritor: o planeador («Operação do dia»)
   // marca um voo feito escrevendo a «Hora fim» na linha dele, na mesma chave,
-  // às vezes noutro separador. Antes de gravar relê-se a chave e, se outro a
-  // escreveu desde o texto que a página conhece (o lido ao abrir ou o último
-  // que gravou), junta-se o registo de lá ao daqui (mergeFlightLog); o
-  // evento «storage» e o regresso ao separador trazem-no logo para o ecrã.
-  // Sem outro escritor grava-se o mesmo texto de sempre. Ao sair da página
-  // (voltar ao planeador, fechar ou recarregar o separador) a gravação por
-  // fazer faz-se logo, em vez de se perder.
-  const conhecido = useRef({ chave: checklistStorageKey(missionName), texto: textoLido })
+  // às vezes noutro separador, e a própria checklist pode estar aberta em
+  // dois. Antes de gravar relê-se a chave e, se outro a escreveu desde o que
+  // a página conhece (o lido ao abrir ou o último que gravou), junta-se o de
+  // lá ao daqui (mergeChecklist); o evento «storage» e o regresso ao separador
+  // trazem-no logo para o ecrã. Sem outro escritor grava-se o mesmo texto de
+  // sempre. Ao sair da página (voltar ao planeador, fechar, recarregar ou
+  // esconder o separador) a gravação por fazer faz-se logo, em vez de se
+  // perder.
+  const [semente] = useState(() => ({ checked, missao, voos, gcps, notas }))
+  const conhecido = useRef({ texto: textoLido, estado: semente })
   const ultimo = useRef(/** @type {any} */ (null))
   const pendente = useRef(false)
-  const gravar = useRef((/** @type {boolean} */ noEcra) => {
+  // o que outro escreveu junta-se ao ecrã e ao que está por gravar, e passa a
+  // ser a base da fusão seguinte: duas escritas do planeador antes de a
+  // página gravar (marcar e desmarcar o mesmo voo) fundem-se uma de cada vez
+  const juntar = useRef((/** @type {string|null} */ texto) => {
+    const base = conhecido.current.estado
+    const deLa = objectoDe(texto)
+    conhecido.current = { texto, estado: deLa ? { ...base, ...deLa } : base }
+    if (!deLa) return
+    const parte = (k) => (v) => mergeChecklist({ [k]: v }, deLa, base, linhaDeVoo)[k]
+    setChecked(parte('checked'))
+    setMissao(parte('missao'))
+    setVoos(parte('voos'))
+    setGcps(parte('gcps'))
+    setNotas(parte('notas'))
     const e = ultimo.current
-    if (!e || !pendente.current) return
+    if (e) ultimo.current = { ...e, ...mergeChecklist(e, deLa, base, linhaDeVoo) }
+  })
+  const gravar = useRef(() => {
+    if (!ultimo.current || !pendente.current) return
     pendente.current = false
-    const chave = checklistStorageKey(e.missionName)
+    const chave = checklistStorageKey(ultimo.current.missionName)
     const agora = lerTexto(chave)
-    let registo = e.voos
-    // (com outra chave, de outra missão, não há base: grava-se por cima, como sempre)
-    if (conhecido.current.chave === chave && agora !== conhecido.current.texto) {
-      const base = objectoDe(conhecido.current.texto)?.voos
-      const deLa = objectoDe(agora)?.voos
-      registo = mergeFlightLog(e.voos, deLa, base, linhaDeVoo)
-      if (noEcra && registo !== e.voos)
-        setVoos((v) => (v === e.voos ? registo : mergeFlightLog(v, deLa, base, linhaDeVoo)))
-    }
-    const { missionName: nome, checked: c, missao: m, gcps: g, notas: n } = e
+    if (agora !== conhecido.current.texto) juntar.current(agora)
+    const { missionName: nome, ...estado } = ultimo.current
     const texto = JSON.stringify({
       missionName: nome,
       savedAt: hoje(),
-      checked: c,
-      missao: m,
-      voos: registo,
-      gcps: g,
-      notas: n,
+      checked: estado.checked,
+      missao: estado.missao,
+      voos: estado.voos,
+      gcps: estado.gcps,
+      notas: estado.notas,
     })
     try {
       if (texto !== agora) window.localStorage.setItem(chave, texto)
-      conhecido.current = { chave, texto }
+      conhecido.current = { texto, estado }
     } catch {
       /* quota excedida ou modo privado — ignorar */
     }
   })
   useEffect(() => {
     ultimo.current = { missionName, checked, missao, voos, gcps, notas }
+    // por mexer: nada a gravar (os dados da chave antiga passam para a da missão)
+    const intacta =
+      checked === semente.checked &&
+      missao === semente.missao &&
+      voos === semente.voos &&
+      gcps === semente.gcps &&
+      notas === semente.notas
+    if (intacta && !daChaveAntiga && !pendente.current) return undefined
     pendente.current = true
-    const t = setTimeout(() => gravar.current(true), SAVE_DELAY_MS)
+    const t = setTimeout(() => gravar.current(), SAVE_DELAY_MS)
     return () => clearTimeout(t)
-  }, [missionName, checked, missao, voos, gcps, notas])
-  // ao sair: a gravação por fazer faz-se já (pagehide: fechar ou recarregar)
+  }, [missionName, checked, missao, voos, gcps, notas, semente, daChaveAntiga])
+  // ao sair: a gravação por fazer faz-se já (fechar, recarregar ou esconder)
   useEffect(() => {
-    const sair = () => gravar.current(false)
+    const sair = () => gravar.current()
+    const esconder = () => {
+      if (document.visibilityState === 'hidden') sair()
+    }
     window.addEventListener('pagehide', sair)
+    document.addEventListener('visibilitychange', esconder)
     return () => {
       window.removeEventListener('pagehide', sair)
+      document.removeEventListener('visibilitychange', esconder)
       sair()
     }
   }, [])
-  // o que o planeador gravou noutro separador, ou enquanto este esteve escondido
+  // o que se gravou noutro separador, ou enquanto este esteve escondido
   useEffect(() => {
     const chave = checklistStorageKey(missionName)
     const trazer = (agora) => {
-      const { chave: daBase, texto } = conhecido.current
-      if (agora == null || daBase !== chave || agora === texto) return
-      const base = objectoDe(texto)?.voos
-      const deLa = objectoDe(agora)?.voos
-      setVoos((v) => mergeFlightLog(v, deLa, base, linhaDeVoo))
-      // o texto de lá passa a ser a base da fusão seguinte: duas escritas do
-      // planeador antes de a página gravar (marcar e desmarcar o mesmo voo)
-      // fundem-se uma de cada vez. A gravação por fazer, se correr antes do
-      // render novo, leva já a fusão
-      const e = ultimo.current
-      if (e) ultimo.current = { ...e, voos: mergeFlightLog(e.voos, deLa, base, linhaDeVoo) }
-      conhecido.current = { chave, texto: agora }
+      if (agora == null || agora === conhecido.current.texto) return
+      juntar.current(agora)
     }
     const aoGravar = (ev) => {
       if (ev.key === chave) trazer(ev.newValue)

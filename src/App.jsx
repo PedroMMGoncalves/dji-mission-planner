@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PAYLOADS, isGeophysical } from './data/drones.js'
 import MissionModeSelector from './components/MissionModeSelector.jsx'
-import ChecklistPage from './components/ChecklistPage.jsx'
+import ChecklistPage, { checklistStorageKey } from './components/ChecklistPage.jsx'
 import AppOverlays from './components/AppOverlays.jsx'
 import MapPane from './components/MapPane.jsx'
 import AppHeader from './components/AppHeader.jsx'
@@ -574,8 +574,13 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
 
   /* ----------------------------- Layout ------------------------------ */
   if (view === 'checklist') {
+    // a checklist é a da missão: antes de o projecto gravado chegar, o nome é o
+    // de omissão, e ela lia-se (e gravava-se vazia) com ele
+    if (!session.hydrated) return null
     return (
       <ChecklistPage
+        // outra missão é outra checklist: a página nasce de novo, com a sua chave
+        key={checklistStorageKey(missionName)}
         missionName={missionName}
         droneLabel={hardwareLabel}
         sensorType={sensor.type}

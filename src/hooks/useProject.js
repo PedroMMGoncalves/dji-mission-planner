@@ -35,7 +35,10 @@ export function rejectedProjectKey(now = new Date()) {
  * @param {(key: string, vars?: object) => string} args.t
  */
 export function useProject({ state, missionName, applyNormalized, onLoaded, setImportError, t }) {
-  const hydratedRef = useRef(false)
+  // o projecto gravado já se leu (ou não havia). É estado, e não uma ref, para
+  // chegar no mesmo render que o projecto reposto: quem grava ou lê pelo nome
+  // da missão nunca vê o estado vazio de antes como se fosse o do projecto
+  const [hydrated, setHydrated] = useState(false)
   // o que se gravou no browser não é um ficheiro: por abrir outro projecto perde-se o que
   // não está em nenhum. `blank` é a aplicação acabada de abrir, sem trabalho nenhum
   const marks = useRef({ blank: '', file: /** @type {string|null} */ (null) })
@@ -104,7 +107,8 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
         setImportError(t('project.err.rejected', { key }))
       }
     }
-    hydratedRef.current = true
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHydrated(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -114,7 +118,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   const [autosaveFailed, setAutosaveFailed] = useState(/** @type {boolean|null} */ (null))
   useEffect(() => {
     stateRef.current = state
-    if (!hydratedRef.current) return
+    if (!hydrated) return
     // o projecto que se abriu de um ficheiro, já como ficou na aplicação
     if (openedRef.current) {
       openedRef.current = false
@@ -138,7 +142,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
       }
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(t)
-  }, [state, setFileMark, checkFile])
+  }, [state, hydrated, setFileMark, checkFile])
 
   const exportProject = useCallback(() => {
     downloadBlob(
@@ -184,5 +188,6 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     checkFile,
     fileMark: () => marks.current.file,
     setFileMark,
+    hydrated,
   }
 }
