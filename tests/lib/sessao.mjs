@@ -15,7 +15,7 @@ const noop = () => {}
 const t = (key) => key
 
 /** O mínimo que o react-dom pede a um contentor em que nada se desenha. */
-function emptyContainer() {
+export function emptyContainer() {
   const doc = {
     nodeType: 9,
     addEventListener: noop,
@@ -38,12 +38,8 @@ function emptyContainer() {
   return node
 }
 
-/**
- * @param {{terrain?: any, useExtra?: (app: any) => any, stored?: Record<string, string>}} [opts] `useExtra`: outros
- *   hooks da aplicação, montados depois destes e com o que eles dão; o que
- *   devolver fica em `extra`; `stored`: o que já está gravado no browser
- */
-export async function abrirSessao({ terrain = null, useExtra = noop, stored = {} } = {}) {
+/** O que os hooks usam do browser: o armazenamento, vazio ou com `stored`, e os eventos da janela. */
+export function browserVazio(stored = {}) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   const store = new Map(Object.entries(stored))
   globalThis.localStorage = {
@@ -56,6 +52,15 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
     Object.assign(new EventTarget(), { HTMLIFrameElement: class {} })
   )
   Object.assign(globalThis.window, { localStorage: globalThis.localStorage })
+}
+
+/**
+ * @param {{terrain?: any, useExtra?: (app: any) => any, stored?: Record<string, string>}} [opts] `useExtra`: outros
+ *   hooks da aplicação, montados depois destes e com o que eles dão; o que
+ *   devolver fica em `extra`; `stored`: o que já está gravado no browser
+ */
+export async function abrirSessao({ terrain = null, useExtra = noop, stored = {} } = {}) {
+  browserVazio(stored)
   const { createRoot } = await import('react-dom/client')
   const { useHardware } = await import('../../src/hooks/useHardware.js')
   const { useAreaParams } = await import('../../src/hooks/useAreaParams.js')

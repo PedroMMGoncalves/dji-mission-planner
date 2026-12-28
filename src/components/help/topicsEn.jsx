@@ -1148,6 +1148,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 one back, as long as you change nothing in the one you opened.
               </p>
               <p>
+                The browser keeps a single project. With the app in two tabs, a change in one stops
+                saving in the other, and a notice below the header asks which stays:{' '}
+                <strong>Load the latest version</strong> or <strong>Keep this one</strong>.
+              </p>
+              <p>
                 The file carries the plan, the <strong>field checklist</strong> and the{' '}
                 <strong>log of the flights done</strong> for the mission; imported terrain is not in
                 it (the file name is, so that it can be imported again). On opening, the file’s

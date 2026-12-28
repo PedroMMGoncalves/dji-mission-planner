@@ -1,5 +1,5 @@
 /**
- * Projecto: gravação automática em localStorage (debounce), hidratação
+ * Projecto: gravação automática em localStorage (useAutosave.js), hidratação
  * única no arranque, exportação para ficheiro JSON e importação. A forma
  * do ficheiro, a leitura e a migração v1 → v2 estão em mission/project.js;
  * distribuir o projecto normalizado pelo estado é do App (applyNormalized),
@@ -12,12 +12,12 @@ import {
   projectFileName,
   projectFingerprint,
   projectFileText,
-  serializeProject,
 } from '../mission/project.js'
 import { fieldLogMark } from '../mission/fieldLog.js'
+import { useAutosave } from './useAutosave.js'
 import { checklistOf, useChecklist } from './useFlightLog.js'
-import { downloadBlob } from '../utils/exporters.js'
 import { AUTOSAVE_DELAY_MS } from '../mission/limits/interface.js'
+import { downloadBlob } from '../utils/exporters.js'
 
 /**
  * Ao lado do projecto gravado: o resumo do que foi guardado num ficheiro, ou aberto de um, e,
@@ -87,6 +87,33 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     [applyNormalized],
   )
 
+  // se o trabalho está num ficheiro vê-se ao mesmo tempo que se grava, e antes de o dizer
+  useEffect(() => {
+    stateRef.current = state
+    if (!hydrated) return
+    // o projecto que se abriu de um ficheiro, já como ficou na aplicação
+    if (openedRef.current) {
+      setFileMark(fileMarkOf(state, openedRef.current.log))
+      openedRef.current = null
+    }
+    const timer = setTimeout(() => setInFile(checkFile()), AUTOSAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [state, hydrated, setFileMark, checkFile])
+
+  // a gravação automática; o cabeçalho diz em que está
+  const autosave = useAutosave({
+    state,
+    hydrated,
+    onLoad: (p) => {
+      const ok = applyProject(p)
+      // o ficheiro em que está é o que o outro separador guardou ou abriu
+      if (ok) setFileMark(localStorage.getItem(PROJECT_FILE_KEY))
+      if (ok && p.ring) onLoaded()
+      return ok
+    },
+  })
+  const { startFrom } = autosave
+
   // Hidratação única no arranque: applyProject reconstitui uma dezena de
   // átomos de estado a partir do projecto gravado, e passá-los todos a
   // inicializadores preguiçosos de useState não é um acerto local. Custa um
@@ -101,6 +128,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     } catch {
       /* armazenamento recusado: começa-se vazio */
     }
+    startFrom(raw)
     if (raw) {
       let ok = false
       try {
@@ -126,38 +154,6 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     setHydrated(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // gravação automática (debounce 500 ms); o cabeçalho diz quando o browser
-  // a recusa (armazenamento bloqueado ou cheio). null até à primeira
-  // tentativa: antes dela não se sabe se fica gravado
-  const [autosaveFailed, setAutosaveFailed] = useState(/** @type {boolean|null} */ (null))
-  useEffect(() => {
-    stateRef.current = state
-    if (!hydrated) return
-    // o projecto que se abriu de um ficheiro, já como ficou na aplicação
-    if (openedRef.current) {
-      setFileMark(fileMarkOf(state, openedRef.current.log))
-      openedRef.current = null
-    }
-    // o estado da gravação fica no documento, sem redesenhar nada: quem espera
-    // por ela (os E2E) sabe quando acabou, em vez de contar o tempo
-    const mark = (v) => {
-      if (typeof document !== 'undefined') document.documentElement.dataset.autosave = v
-    }
-    mark('pending')
-    const t = setTimeout(() => {
-      setInFile(checkFile())
-      try {
-        localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(serializeProject(state)))
-        setAutosaveFailed(false)
-        mark('saved')
-      } catch {
-        setAutosaveFailed(true)
-        mark('failed')
-      }
-    }, AUTOSAVE_DELAY_MS)
-    return () => clearTimeout(t)
-  }, [state, hydrated, setFileMark, checkFile])
 
   const exportProject = useCallback(() => {
     downloadBlob(
@@ -198,7 +194,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     exportProject,
     readProject,
     openProject,
-    autosaveFailed,
+    autosave,
     inFile: inFile === 'saved' && logNow !== logInFile ? 'changed' : inFile,
     checkFile,
     fileMark: () => marks.current.file,
