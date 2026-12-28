@@ -94,6 +94,6 @@ scenario('importar-duvidas', async () => {
   )
   await page.waitForTimeout(600)
   const corpo = await page.evaluate(() => document.body.innerText)
-  check('dúvidas: um polígono sem área diz porquê', /não tem área/.test(corpo))
+  check('dúvidas: um polígono sem área diz porquê', /não tem tamanho para se levantar/.test(corpo))
   check('dúvidas: sem erros na consola', errors.length === 0, errors.join(' | '))
 })
