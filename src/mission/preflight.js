@@ -1171,6 +1171,14 @@ function noFlyItems(c, tf) {
     out.push(item('warn', 'nofly-zone-cut', { zones: zoneNames(z.cutUnknown) }))
   if (z.checkOnly) {
     if (z.transit > 0) out.push(item('warn', 'nofly-transit-mode', { n: z.transit }))
+    if (z.transitNear)
+      out.push(
+        item('warn', 'nofly-transit-near-mode', {
+          m: round1(z.transitNear.distM),
+          margin: round1(z.marginM),
+        }),
+      )
+    if (z.transitUnknown) out.push(item('warn', 'nofly-no-base'))
     out.push(item('info', 'nofly-zones-checked', { n: z.zones, margin: round1(z.marginM) }))
     return out
   }

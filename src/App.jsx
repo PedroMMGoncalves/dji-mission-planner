@@ -422,6 +422,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   // (src/hooks/usePreflight.js)
   const preflightState = usePreflight({
     hw,
+    basesState,
     areaParams,
     corridor,
     orbit,

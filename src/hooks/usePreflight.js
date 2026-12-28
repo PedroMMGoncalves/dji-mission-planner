@@ -32,6 +32,7 @@ import {
   pointCloudInput,
 } from '../mission/areaPipeline/preflightInput.js'
 import { followErrorText, planErrorText } from '../mission/planError.js'
+import { modeFlights, modeTransit } from '../mission/modeTransit.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
   motionBlur,
@@ -40,9 +41,11 @@ import {
   uncertaintyIntervals,
 } from '../mission/uncertainty.js'
 import { terrainErrorText } from '../utils/appError.js'
+import { orbitLevelsToBlocks } from '../utils/orbit.js'
 
 export function usePreflight({
   hw,
+  basesState,
   areaParams,
   corridor,
   orbit,
@@ -92,6 +95,7 @@ export function usePreflight({
     circularSpeed,
     circularTriggerWarn,
     circularPlan,
+    circularBlocks: circularFiles,
     circularReference,
     circularTerrain,
     circularCovers,
@@ -402,16 +406,35 @@ export function usePreflight({
   const noFly = useMemo(() => {
     const isArea = missionMode === 'area'
     const areaBase = flightBasePoint({ blocks, layout: baseLayout, basePoint: areaBasePoint })
-    const baseOf = (k) => {
-      if (missionMode === 'corridor') return corridorBase?.point ?? null
-      if (missionMode === 'circular') return circularBase?.point ?? null
-      return isArea ? areaBase(k) : null
-    }
+    const waypoints = view3d?.waypoints ?? (isArea ? planOk?.waypoints : null) ?? null
+    // nos outros modos, a base de cada ficheiro que se exporta (modeTransit.js)
+    const legs =
+      !isArea && geom.noFly?.zones?.length
+        ? modeTransit(
+            geom.noFly,
+            modeFlights(missionMode, {
+              waypoints,
+              bases: basesState.bases,
+              corridorFlights: corridorPlan?.flights ?? null,
+              corridorBase,
+              circularBase,
+              takeoffBase: (missionMode === 'face' ? faceTakeoff : orbitTakeoff)?.base ?? null,
+              files:
+                missionMode === 'circular'
+                  ? circularFiles
+                  : missionMode === 'orbit'
+                    ? orbitLevelsToBlocks(orbitPlan)
+                    : null,
+            }),
+            vlosM,
+          )
+        : null
     return noFlyInput(geom.noFly, {
       isArea,
-      waypoints: view3d?.waypoints ?? (isArea ? planOk?.waypoints : null) ?? null,
+      waypoints,
       breaks: view3d?.breaks ?? null,
-      baseOf,
+      baseOf: isArea ? areaBase : () => null,
+      legs,
       sensor,
       overshootM: params.overshoot,
       flightOfIndex,
@@ -421,8 +444,15 @@ export function usePreflight({
   }, [
     geom.noFly,
     missionMode,
+    basesState.bases,
+    corridorPlan,
     corridorBase,
     circularBase,
+    circularFiles,
+    orbitPlan,
+    faceTakeoff,
+    orbitTakeoff,
+    vlosM,
     sensor,
     view3d,
     planOk,

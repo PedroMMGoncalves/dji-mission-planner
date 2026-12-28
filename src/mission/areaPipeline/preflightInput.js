@@ -210,7 +210,9 @@ export function magnetometerInput({
  *   baseOf: (flight: number) => number[]|null, sensor: any, overshootM: number,
  *   flightOfIndex: ((i: number) => string|null)|null,
  *   transits?: import('../transitDetour.js').TransitReport[]|null,
- *   labels?: Record<string, string>}} o `baseOf`: o ponto da base de cada voo;
+ *   labels?: Record<string, string>,
+ *   legs?: ReturnType<typeof import('../modeTransit.js').modeTransit>|null}} o `baseOf`: o
+ *   ponto da base de cada voo; `legs`: nos outros modos, o que o trânsito faz às zonas;
  *   `transits`: na área, por onde vai o trânsito de cada um; `labels`: flightLabelsOf
  */
 export function noFlyInput(
@@ -225,6 +227,7 @@ export function noFlyInput(
     flightOfIndex,
     transits = null,
     labels = {},
+    legs = null,
   },
 ) {
   if (!zones?.zones?.length) return null
@@ -250,7 +253,9 @@ export function noFlyInput(
     crossings,
     at,
     flight: index != null && flightOfIndex ? flightOfIndex(index) : null,
-    transit,
+    transit: legs?.crossings ?? transit,
+    transitNear: legs?.near ?? null,
+    transitUnknown: legs?.unknown ?? false,
     transits:
       transits?.map(({ id, way: _way, back: _back, ...t }) => ({
         ...t,

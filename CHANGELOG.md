@@ -13,6 +13,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   sobrevoar», ficava cortada, e a rota podia entrar no obstáculo verdadeiro sem aviso. A forma
   desenhada ou importada guarda-se agora com o projecto. Um projecto antigo não a tem: a aplicação
   avisa que a zona parece cortada e não garante a distância.
+- **Na Órbita e na Face, a ida ou a volta da base por cima de uma zona «Não sobrevoar» avisa**, como
+  no Corredor e no Circular. Não diziam nada, e a órbita aparecia «Pronto a exportar». Sem base
+  marcada, e com uma zona ao alcance, a aplicação diz que não sabe por onde a aeronave vai.
+- **Nos quatro modos, a ida ou a volta que passa a menos da distância pedida de uma zona, sem a
+  cruzar, avisa com a distância medida.** Num corredor partido em voos, cada um conta com a sua
+  base; no Circular e na Órbita contam também os ficheiros por bloco e por nível.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)

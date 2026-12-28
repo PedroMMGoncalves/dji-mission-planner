@@ -528,8 +528,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 Com <strong>Seguir terreno</strong> ligado, as ligações entre linhas e a ida e a
                 volta da base contornam uma zona «Não sobrevoar», dentro ou fora da área. Nos modos
                 Face, Órbita, Corredor e Circular a rota não contorna zonas: se cruzar uma, a
-                exportação fica bloqueada. Um regresso a meio do voo vai a direito e pode passar por
-                cima.
+                exportação fica bloqueada; se a ida ou a volta da base cruzarem uma, ou passarem a
+                menos da distância pedida, há um aviso. Um regresso a meio do voo vai a direito e
+                pode passar por cima.
               </p>
             </>
           ),

@@ -739,8 +739,13 @@ O que a aplicação **não garante**:
   calculado com o invólucro do círculo e do ponto da rota.
 - *Sem base marcada* não se sabe por onde vai: aviso (`nofly-no-base`), calado quando só há
   zonas de fora e estão todas mais longe da rota do que o alcance visual (`zonesInReach`).
-- *Nos outros modos* nem a rota nem o trânsito contornam nada: aviso (`nofly-transit-mode`),
-  que conta também as zonas de fora da área.
+- *Nos outros modos* nem a rota nem o trânsito contornam nada. `modeTransit.js` mede a recta da
+  base ao primeiro waypoint e a do último à base, no corredor, no circular, na face e na órbita:
+  aviso se uma delas cruza uma zona (`nofly-transit-mode`) ou passa a menos da distância pedida,
+  com a medida (`nofly-transit-near-mode`). Conta também as zonas de fora da área, e os ficheiros
+  em que o modo se pode exportar (um por voo do corredor, por bloco de círculos, por nível). Na face
+  e na órbita vale a base de descolagem escolhida, senão a marcada mais próxima; sem nenhuma,
+  `nofly-no-base`.
 - *O que não se marcou.* As zonas são as que o operador desenhou ou importou, com o contorno
   que lhes deu. Um contorno que leve um voo para fora do alcance visual dá o aviso do alcance,
   como qualquer rota. A «Propor bases» não olha para as zonas: uma base proposta dentro de uma
@@ -3203,7 +3208,7 @@ de cada voo nem a sobreposição. Verificações novas:
   amortecimento). Bloqueio.
 - `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
   contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
-  também não; aviso.
+  também não; `nofly-transit-near-mode`: passa a menos da distância pedida. Avisos.
 - `nofly-zone-cut`: zona a não sobrevoar que parece cortada pelo contorno num projecto que não
   guardou a forma inteira (§3.1). Aviso.
 - `nofly-transit-inside`, `nofly-transit-cal`, `nofly-transit-base`, `nofly-transit-path` e
