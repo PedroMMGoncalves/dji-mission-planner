@@ -12,13 +12,14 @@ const BY_NAME = [
 ]
 
 /**
- * @param {any} file um File (ou o que se lhe pareça: sem `slice`, vale o nome)
+ * @param {any} file um File (ou o que se lhe pareça: sem um `slice` como o dele, vale o nome)
  * @returns {Promise<'zip'|'kmz'|'kml'|'geojson'|null>} null: nem o conteúdo nem o nome o dizem
  */
 export async function fileKind(file) {
   const named = BY_NAME.find(([re]) => re.test(file.name))?.[1] ?? null
-  if (typeof file.slice !== 'function') return named
-  const head = new TextDecoder().decode(await file.slice(0, 256).arrayBuffer())
+  const start = file.slice?.(0, 256)
+  if (typeof start?.arrayBuffer !== 'function') return named
+  const head = new TextDecoder().decode(await start.arrayBuffer())
   if (head.startsWith('PK')) return named === 'kmz' ? 'kmz' : 'zip'
   const first = head.trimStart()[0]
   if (first === '{' || first === '[') return 'geojson'

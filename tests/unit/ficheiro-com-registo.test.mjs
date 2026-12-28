@@ -307,3 +307,38 @@ describe('abrir um ficheiro sobre o que o browser já tem', () => {
     )
   })
 })
+
+describe('a junção com pouco dos dois lados', () => {
+  test('listas em falta, linhas sem bloco e GCP sem nome', () => {
+    const so = (x) => ({ missao: { missao: 'm' }, ...x })
+    expect(mergeFieldLogs(so({}), so({}))).toMatchObject({ conflict: false, changed: false })
+    // um item só num dos lados junta-se; o mesmo item diferente pergunta
+    expect(
+      mergeFieldLogs(so({ checked: { a: true } }), so({ checked: { b: true } })),
+    ).toMatchObject({
+      conflict: false,
+      changed: true,
+      log: { checked: { a: true, b: true } },
+    })
+    expect(
+      mergeFieldLogs(so({ checked: { a: true } }), so({ checked: { a: false } })).conflict,
+    ).toBe(true)
+    // sem bloco nos dois lados: a mesma hora é o mesmo voo, outra pergunta
+    const semBloco = (fim) => so({ voos: [{ ...porVoar('A-1'), fim }] })
+    expect(mergeFieldLogs(semBloco('10:00'), semBloco('10:00'))).toMatchObject({ conflict: false })
+    expect(mergeFieldLogs(semBloco('10:00'), semBloco('10:30')).conflict).toBe(true)
+    // um GCP sem nome nem número junta-se uma vez
+    const gcps = [{ n: '', ident: '', obs: 'x' }]
+    const { log } = mergeFieldLogs(
+      so({ gcps }),
+      so({ gcps: [...gcps, { n: '', ident: '', obs: 'y' }] }),
+    )
+    expect(log.gcps).toHaveLength(2)
+    // o ficheiro traz o voo que aqui estava por fazer, sem área escrita
+    const { log: feito } = mergeFieldLogs(
+      so({ voos: [{ ...porVoar('A-1'), area: '', obs: 'vento' }] }),
+      so({ voos: [{ n: 'A-1', fim: '11:00', obs: '' }] }),
+    )
+    expect(feito.voos).toMatchObject([{ n: 'A-1', fim: '11:00', obs: 'vento' }])
+  })
+})

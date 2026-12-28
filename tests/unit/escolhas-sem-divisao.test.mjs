@@ -244,7 +244,8 @@ describe('escolhas por confirmar (`confirmChoices`)', () => {
     const s = await abrir(pedido({ blockBase: { 1: 'b' }, disabledTiles: [1] }, 'tiles'))
     expect(s.project.choicesNote).toBe(true)
     await s.act(() => s.geom.handleImportFile(nova()))
-    await s.act(() => {})
+    // as bases ficam a mais de 5 km da area nova: ficam onde estao
+    await s.act(() => s.importCheck.question.answer('yes'))
     expect(s.area.blockBase).toEqual({})
     expect(s.project.choicesNote).toBe(false)
     expect(s.gravado().confirmChoices).toBeUndefined()
@@ -254,6 +255,7 @@ describe('escolhas por confirmar (`confirmChoices`)', () => {
     // respondido, nem o Ctrl+Z o traz
     await s.act(() => s.project.dismissChoicesNote())
     await s.act(() => s.geom.handleImportFile(nova()))
+    await s.act(() => s.importCheck.question.answer('yes'))
     await s.act(() => s.geom.undoEdit())
     expect(s.project.choicesNote).toBe(false)
   })
