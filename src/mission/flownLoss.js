@@ -93,6 +93,7 @@ function flightsOf(project, opts) {
       sensor: m.sensor,
       payload: m.payload,
       tuning: m.tuning,
+      figureM: project.terrainFollow?.enabled ? m.params.magCalHeightM : 0,
     }),
     m.blocks ? m.layoutOf(m.blocks)?.byBlock : null,
   )

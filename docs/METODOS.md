@@ -3478,7 +3478,9 @@ uma linha com hora é do mesmo bloco, voado com a mesma missão:
    (`magOvershootM`): com 2 s, mais 1 m/s são 2 m em cada extremo, e um voo
    com linhas de menos de 200 m muda mais de 2 % de área e fica por fazer.
    Repor a velocidade volta a dá-lo por feito. Na câmara e no LiDAR em
-   «Quadrícula» a velocidade não muda nada.
+   «Quadrícula» a velocidade não muda nada. Um voo só com a figura de calibração não leva
+   linhas do levantamento: em vez da altura e do espaçamento compara-se a altura da figura
+   (`figura`, a maior entre a pedida e a do voo, com o seguimento de terreno).
 3. Uma linha só com o rótulo (registos antigos) não conta como feita até o
    operador a confirmar no painel do dia («Confirmar pelos rótulos»), que lhe
    grava o bloco do voo com esse rótulo.

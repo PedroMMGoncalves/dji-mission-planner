@@ -286,6 +286,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Corrigido (geofísica: números, relatório, checklist e bases)
 
+- **Outra altura ou outro espaçamento já não põem por voar o voo de calibração feito.** O ficheiro
+  dele é o mesmo: contam a altura da figura, o lado e o rumo. Sem o seguimento de terreno a figura
+  voa-se à altura do levantamento, e aí a altura conta.
 - **Mudando só a altura, a checklist ganha uma linha para cada voo a repetir.** Com os outros voos
   por fazer na mesma, os feitos passavam a história e os que os substituem ficavam sem linha.
 - **Uma figura de calibração em cima de uma zona dá um bloqueio só, com o conselho certo.** As
