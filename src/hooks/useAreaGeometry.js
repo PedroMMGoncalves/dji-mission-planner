@@ -29,6 +29,7 @@ import { openProjectGeometry } from './areaGeometry/project.js'
 import { useAreaTransform, useSideAlign } from './areaGeometry/useAreaTransform.js'
 import { useRect } from './areaGeometry/useRect.js'
 import { followTyping } from './areaGeometry/typedField.js'
+import { useUnfinishedArea } from './areaGeometry/useUnfinishedArea.js'
 import { useZones } from './areaGeometry/useZones.js'
 import { NO_GUARD } from './useFlownGuard.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
@@ -479,9 +480,9 @@ export function useAreaGeometry({
     () => listenUndoKey({ drawing, editHistoryRef, undoEdit, redoEdit }),
     [undoEdit, redoEdit, drawing],
   )
+  useEffect(() => followTyping(), [])
 
   const { active, activeCells, cellsError } = useActiveCells({
-  useEffect(() => followTyping(), [])
     gridCells,
     mosaicCells,
     tilesResult,
@@ -535,7 +536,21 @@ export function useAreaGeometry({
   const { cancel: cancelZoneImport } = zoneImport
 
   /* --------------------------- Desenho -------------------------------- */
+  // a área que um desenho por acabar substituiu: largado, volta
+  const unfinished = useUnfinishedArea({
+    mode,
+    setMode,
+    setDraftVertices,
+    editHistoryRef,
+    redoRef,
+    settingsStep,
+    setSettingsStep,
+    undoEdit,
+    showRedo,
+  })
+  const { begin: beginArea, finished: areaFinished, restore: restoreUnfinished } = unfinished
   const redrawArea = useCallback(() => {
+    beginArea()
     // o passo é o de antes de apagar a área (#153); concluir o desenho fecha-o
     pushHistory('desenho')
     dropCalibration()
@@ -558,11 +573,17 @@ export function useAreaGeometry({
     setMarks,
     drawArea,
     cancelZoneImport,
+    beginArea,
   ])
-  const startDraw = useCallback(() => guard.ask({ ring: null }, redrawArea), [guard, redrawArea])
+  /** «Polígono»; outra vez, com o desenho a meio, larga-o (como o Esc). */
+  const startDraw = useCallback(() => {
+    if (mode === 'draw' && !drawingZone) setMode('idle')
+    else guard.ask({ ring: null }, redrawArea)
+  }, [mode, drawingZone, setMode, guard, redrawArea])
 
   const placeAnchor = useCallback(
     (shape = 'rect') => {
+      beginArea()
       pushHistory('desenho')
       dropCalibration()
       cancelZoneImport()
@@ -580,14 +601,28 @@ export function useAreaGeometry({
         width: shape === 'square' ? a.length : a.width,
       }))
     },
-    [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, cancelZoneImport],
+    [
+      pushHistory,
+      setMode,
+      setDraftVertices,
+      dropCalibration,
+      setMarks,
+      cancelZoneImport,
+      beginArea,
+    ],
   )
+  /** «Quadrado»; outra vez, larga a ferramenta: a área que já se pôs fica. */
   const startAnchor = useCallback(
-    (shape = 'rect') => guard.ask({ ring: null }, () => placeAnchor(shape)),
-    [guard, placeAnchor],
+    (shape = 'rect') => {
+      if (mode === 'anchor' && anchor.shape === shape) setMode('idle')
+      else guard.ask({ ring: null }, () => placeAnchor(shape))
+    },
+    [mode, anchor.shape, setMode, guard, placeAnchor],
   )
 
   const rect = useRect({
+    mode,
+    anchorShape: anchor.shape,
     draftVertices,
     redrawArea,
     placeAnchor,
@@ -597,9 +632,11 @@ export function useAreaGeometry({
     setAnchor,
     pushHistory,
     closeStep,
+    areaFinished,
   })
 
   const eraseAll = useCallback(() => {
+    areaFinished()
     pushHistory()
     dropCalibration()
     cancelZoneImport()
@@ -612,12 +649,21 @@ export function useAreaGeometry({
     setAreaOrigin(null)
     setGridCells(null)
     setAnchor((a) => ({ ...a, center: null }))
-  }, [pushHistory, setMode, setDraftVertices, dropCalibration, setMarks, cancelZoneImport])
+  }, [
+    pushHistory,
+    setMode,
+    setDraftVertices,
+    dropCalibration,
+    setMarks,
+    cancelZoneImport,
+    areaFinished,
+  ])
   const clearAll = useCallback(() => guard.ask({ ring: null }, eraseAll), [guard, eraseAll])
 
   const finishArea = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 3)
     if (!ok) return
+    areaFinished()
     pushHistory('desenho')
     closeStep()
     setRing(clean)
@@ -626,7 +672,7 @@ export function useAreaGeometry({
     setAreaOrigin('draw')
     setMode('idle')
     setDraftVertices([])
-  }, [draftVertices, pushHistory, closeStep, setMode, setDraftVertices])
+  }, [draftVertices, pushHistory, closeStep, setMode, setDraftVertices, areaFinished])
 
   /** Concluir o desenho em curso: o da área ou o de uma zona. */
   const handleFinishDraw = () => {
@@ -648,14 +694,29 @@ export function useAreaGeometry({
       }
       if (mode === 'anchor') {
         guard.ask({ anchor: { ...anchor, center: lonlat } }, () => {
-          closeStep()
+          // posta, outro clique muda-lhe o centro: um passo do Ctrl+Z
+          if (anchor.center) pushHistory()
+          else {
+            areaFinished()
+            closeStep()
+          }
           setAnchor((a) => ({ ...a, center: lonlat }))
         })
         return true
       }
       return false
     },
-    [mode, closeStep, setDraftVertices, drawingZone, zoneClick, anchor, guard],
+    [
+      mode,
+      pushHistory,
+      closeStep,
+      setDraftVertices,
+      drawingZone,
+      zoneClick,
+      anchor,
+      guard,
+      areaFinished,
+    ],
   )
 
   /**
@@ -697,6 +758,7 @@ export function useAreaGeometry({
   // importação se fizer
   const replaceArea = useCallback(
     (clean, cleanHoles, parts, then) => {
+      areaFinished()
       pushHistory()
       dropCalibration()
       cancelZoneImport()
@@ -716,7 +778,7 @@ export function useAreaGeometry({
       setFitKey((k) => k + 1)
       then?.()
     },
-    [pushHistory, setMode, setDraftVertices, dropCalibration, cancelZoneImport],
+    [pushHistory, setMode, setDraftVertices, dropCalibration, cancelZoneImport, areaFinished],
   )
   const applyImportedRing = useCallback(
     (rawRing, rawHoles = [], parts = null, then = null, more = {}) => {
@@ -783,6 +845,7 @@ export function useAreaGeometry({
 
   const applyProjectGeometry = useCallback(
     (n) => {
+      areaFinished()
       cancelZoneImport()
       dropRedo()
       openProjectGeometry({
@@ -804,7 +867,7 @@ export function useAreaGeometry({
         setTileSel,
       })
     },
-    [setMode, setDraftVertices, cancelZoneImport, dropRedo],
+    [setMode, setDraftVertices, cancelZoneImport, dropRedo, areaFinished],
   )
 
   /**
@@ -827,6 +890,7 @@ export function useAreaGeometry({
     zoneTool,
     stack: editHistoryRef.current,
     redo: redoRef.current,
+    unfinished: unfinished.capture(),
   })
   const restoreGeometry = useCallback(
     (g) => {
@@ -845,9 +909,10 @@ export function useAreaGeometry({
       setZoneTool(g.zoneTool)
       editHistoryRef.current = g.stack
       redoRef.current = g.redo
+      restoreUnfinished(g.unfinished)
       showRedo()
     },
-    [setZoneTool, showRedo],
+    [setZoneTool, showRedo, restoreUnfinished],
   )
   /**
    * O histórico recomeça num só passo, que o Ctrl+Z desfaz com `undoAll`

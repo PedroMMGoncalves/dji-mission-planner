@@ -258,6 +258,8 @@ scenario('rectangulo-pelo-centro', async () => {
     depois[0] > antes[0] && depois[1] < antes[1],
     `${antes} → ${depois}`,
   )
+  // o primeiro clique larga a ferramenta, que ficou na mão; o segundo desenha outro
+  await rectangulo(page).click()
   await rectangulo(page).click()
   const lembrado = await page
     .getByTestId('rect-way')
