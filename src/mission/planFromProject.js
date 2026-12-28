@@ -31,6 +31,7 @@ import {
   computeGSD,
   lidarPasses,
   lidarPointDensity,
+  workingPrr,
   normalizeTriggerMode,
   normalizeWaypointStops,
   resolveSensor,
@@ -286,7 +287,7 @@ export function planMissionFromProject(
   const density =
     sensor.type === 'lidar' && activePayload.maxPrr
       ? lidarPointDensity({
-          prr: activePayload.maxPrr,
+          prr: workingPrr(activePayload),
           speed,
           swathM: footprint.across,
           spacingM,
@@ -337,8 +338,10 @@ export function planMissionFromProject(
     // a média da área com todas as passagens, a que o painel mostra (#176)
     densityMeanPerM2: density?.mean ?? null,
     passes,
-    // a taxa de impulsos em uso e o seu máximo de altura (lidarProposal.js)
+    // a taxa de impulsos em uso, a que cai na faixa de trabalho, e o seu máximo de altura
+    // (lidarProposal.js)
     maxPrr: activePayload.maxPrr ?? null,
+    workingPrr: workingPrr(activePayload),
     maxAglM: activePayload.maxAglM ?? null,
     tuning: n.payloadTuning?.[drone.payloadId] ?? null,
     // as opções de cada etapa, para montar a exportação (exportInput.js)

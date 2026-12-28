@@ -38,6 +38,9 @@ export const pcPhotoText = (t, a) =>
     pct: pct(a.photoFrontPct),
   })
 
+/** O FOV de trabalho do LiDAR, com o do sensor ao lado: «60° de 80°». @param {T} t */
+export const fovText = (t, fov) => t('spec.fovOf', { d: trim(fov.workDeg, 1), full: fov.fullDeg })
+
 /** A calibração do IMU no ficheiro. @param {T} t */
 export const imuText = (t, a) =>
   a.imu ? t('spec.imu', { n: a.imu.times, m: a.imu.distanceM }) : t('spec.imuOff')
@@ -76,7 +79,10 @@ export function specLine(t, spec) {
   if (spec.kind === 'lines') {
     if (spec.spacingM != null) parts.push(t('spec.control', { x: controlSpecText(t, spec) }))
   } else if (spec.kind === 'lidar') {
-    parts.push(t('spec.side', { p: pct(spec.sidePct) }))
+    parts.push(
+      t('spec.side', { p: pct(spec.sidePct) }),
+      spec.fov ? t('spec.fov', { x: fovText(t, spec.fov) }) : null,
+    )
     const a = spec.acquisition
     if (a)
       parts.push(

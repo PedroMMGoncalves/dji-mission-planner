@@ -15,6 +15,8 @@ export default {
   'spec.spacing': { pt: 'linhas a {m} m', en: 'lines {m} m apart' },
   'spec.overlap': { pt: 'sobreposição {f}/{s} %', en: 'overlap {f}/{s} %' },
   'spec.side': { pt: 'sobreposição lateral {p} %', en: 'side overlap {p} %' },
+  'spec.fov': { pt: 'FOV de trabalho {x}', en: 'working FOV {x}' },
+  'spec.fovOf': { pt: '{d}° de {full}°', en: '{d}° of {full}°' },
   'spec.gsd': { pt: 'GSD {v} cm/px', en: 'GSD {v} cm/px' },
   'spec.gimbal': { pt: 'gimbal a {d}°', en: 'gimbal at {d}°' },
   'spec.cross': { pt: 'dupla grelha', en: 'crosshatch' },

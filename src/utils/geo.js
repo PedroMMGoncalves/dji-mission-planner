@@ -18,6 +18,7 @@ export {
   lidarPointDensity,
   lidarMinimumRange,
   lidarPasses,
+  workingPrr,
   photoInterval,
 } from './geo/sensor.js'
 export {

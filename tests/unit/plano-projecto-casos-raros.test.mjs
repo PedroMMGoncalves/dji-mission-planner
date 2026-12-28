@@ -72,7 +72,7 @@ describe('sensores sem câmara', () => {
       ...extra,
     })
 
-  test('LiDAR com o corte de trabalho do FOV: faixa mais estreita, mais faixas, mais pontos', () => {
+  test('LiDAR com o corte de trabalho do FOV: faixa mais estreita, mais faixas, os mesmos pontos', () => {
     const nominal = planMissionFromProject(lidar())
     const cortado = planMissionFromProject({
       ...lidar(),
@@ -84,7 +84,8 @@ describe('sensores sem câmara', () => {
     expect(cortado.footprint.across).toBeCloseTo(2 * 80 * Math.tan((25 * Math.PI) / 180), 6)
     expect(cortado.spacingM).toBeCloseTo(cortado.footprint.across / 2, 6)
     expect(cortado.plan.stats.lineCount).toBeGreaterThan(nominal.plan.stats.lineCount)
-    expect(cortado.densityPerM2).toBeGreaterThan(nominal.densityPerM2)
+    // o sensor varre sempre o ângulo todo: o que uma passagem deixa no chão não muda
+    expect(cortado.densityPerM2).toBeCloseTo(nominal.densityPerM2, 9)
     expect(cortado.intervalM).toBeNull()
     expect(cortado.photoMode).toBe('distance')
   })

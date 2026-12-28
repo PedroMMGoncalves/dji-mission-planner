@@ -3,6 +3,7 @@ import { rangeText } from '../../i18n/format.js'
 import {
   calibrationSpecText,
   controlSpecText,
+  fovText,
   imuText,
   overlapSpecText,
   pcPhotoText,
@@ -133,6 +134,7 @@ export default function ParamsCard({
           ]
         : []),
       ...footprintRows,
+      ...(s.fov ? [[t('cp.drone.effectiveFov'), fovText(t, s.fov)]] : []),
       spacingRow,
       [L(UI.pSide), pct(s.sidePct)],
       ...(s.acquisition
