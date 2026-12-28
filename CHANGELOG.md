@@ -39,6 +39,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   o contorno vai agora um pouco mais fora. A distância à zona não diminui.
 - **Um círculo pequeno, ou uma faixa que acaba ao pé do começo, aceita o clique.** Um clique em cima
   da marca de um vértice já posto não fazia nada, e nada o dizia.
+- **O que um ficheiro de zonas trazia e não entrou fica escrito no cartão**, até se fechar ou se ler
+  outro. Só se dizia numa mensagem do mapa, que sai sozinha.
+- **O cartão das zonas diz que a distância mínima é 1 m**: um 0,5 passava a 1 sem explicação.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)
