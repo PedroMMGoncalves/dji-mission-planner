@@ -819,7 +819,10 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   «Não levantar», os círculos e a faixa «Não sobrevoar»; a faixa fica inteira
   e o cartão diz «atravessa o contorno», e do círculo de fora «fora da área»,
   com a distância; a tracejado no mapa. O polígono importado de fora só entra
-  com «Marcar como não sobrevoar».
+  com «Marcar como não sobrevoar». Nenhuma zona muda de número quando outra entra
+  ou se apaga. O lado menor que a faixa separa fica às riscas no mapa, com «fora do
+  plano» e os hectares, e o cartão di-lo. As mensagens que só informam saem
+  sozinhas.
 - ☐ Com uma base marcada e, na **Geofísica**, o ponto de calibração: arrastar a
   pega do centro e a de rodar; **Rodar** 30 no cartão 2; clicar num lado e
   escolher paralelas.
@@ -839,15 +842,32 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa
   a área e a marca; «Continuar» muda a área e o voo volta a estar por voar.
-- ☐ Com voos feitos, mudar a **altitude** (Enter): Cancelar; outra vez,
-  Continuar; Ctrl+Z. Arrastar o cursor do **ângulo** e largar; carregar três
-  vezes na seta. Mudar o **sensor**, a **divisão**, uma **base** (arrastar) e
-  o **nome da missão**; na Configuração, o tempo útil de uma bateria. Aplicar
-  um **modelo**.
+- ☐ Fechar a **Operação do dia** com dois voos feitos; abrir a legenda.
+  **Esperado:** os dois ficam no mapa com um visto ao lado do número e as linhas
+  esbatidas, no fundo escuro e nas imagens; a legenda tem «Voos feitos» e esconde-os.
+- ☐ Preparar a pergunta dos parâmetros: antes de haver voos feitos, gravar um
+  **modelo** com outra altitude (um browser limpo não tem nenhum) e voltar à
+  altitude de antes. Aeronave M3E, divisão «Linhas», seguir terreno ligado, tempo
+  útil de 9 min, uma base e uma zona «Não sobrevoar» dentro da área. Marcar dois
+  voos feitos. Depois, um de cada vez, com **Cancelar** e outra vez com
+  **Continuar** e Ctrl+Z:
+  - a **altitude**, com Enter;
+  - o cursor do **ângulo**, arrastado e largado; depois três toques rápidos na
+    seta direita;
+  - o **sensor**: a M3E só tem um, por isso mudar a aeronave para M4T;
+  - a **divisão**;
+  - uma **base**, arrastada para longe (perto, os voos podem ficar iguais, e
+    então não pergunta);
+  - o **nome da missão**; na Configuração, o tempo útil de uma bateria;
+  - o **modelo** gravado no início.
+
   **Esperado:** uma pergunta por gesto, com o que se muda e quantos voos se
-  perdem, nunca a meio da escrita; cancelada, o campo, o cursor, a lista ou a
-  base voltam ao que eram e o foco volta ao campo; o Ctrl+Z, também com o foco no campo, repõe o valor e as marcas. Na
-  Configuração, a pergunta abre por cima da janela.
+  perdem, nunca a meio da escrita. Ao arrastar o ângulo, o número ao lado segue
+  o cursor e diz «por aplicar»; os três toques dão uma pergunta, e com
+  «Continuar» o ângulo sobe 3°. Cancelada, o campo, o cursor, a lista ou a base
+  voltam ao que eram e o foco volta ao campo; o Ctrl+Z, também com o foco no
+  campo, repõe o valor e as marcas. Na Configuração, a pergunta abre por cima da
+  janela.
 - ☐ Com voos feitos, mudar uma coisa que não muda as linhas (a **Inclinação
   do gimbal**, no cartão 3 → «Linhas de voo, disparo e câmara», ou o tempo útil
   em «Quadrícula»).

@@ -510,8 +510,21 @@ dentro da área: uma zona a não levantar só parte linhas, e fora não há nenh
 **inteira, como se desenhou**, em `split.outsideZones`, ao pé das marcas e da distância das
 outras, e não em `holes`, que são os anéis de dentro da área. O plano tira-lhe a parte de
 dentro (passo 1, abaixo). No mapa e no painel as zonas são uma só lista, os buracos primeiro e
-as de fora a seguir (Z1, Z2, …), e o painel diz a que distância do contorno cada uma está, ou
+as de fora a seguir, e o painel diz a que distância do contorno cada uma está, ou
 que o atravessa (`zonePlace`).
+
+**Os números** (Z1, Z2, …; `src/mission/zoneNumbers.js`) são da zona, e não da posição na lista:
+gravam-se em `split.zoneNumbers`, por ordem dos buracos e das de fora, com o último que se deu.
+Uma zona nova leva o seguinte a esse; uma apagada deixa o seu por usar, também com «Limpar
+área»; a que passa de dentro para fora, ou ao contrário, leva-o consigo. O Ctrl+Z repõe-nos com as
+zonas. Um projecto sem o campo (todos os de antes) tem os da ordem, os que sempre mostrou, e o
+campo só se grava (não `null`) quando deixam de ser esses. Ilegível, repetido ou acima do último: os da ordem.
+O painel, o mapa, as mensagens e as coordenadas mostram o mesmo; nem o preflight, nem o relatório, nem as exportações dizem zonas pelo número.
+
+**O que uma zona deixa de fora.** Se o que se tira partir a área, planeia-se só o pedaço maior
+(`planningArea`). Os outros, acima de `NO_FLY_LOST_HA`, voltam em `lost`: o mapa pinta-os às
+riscas com os hectares, e o cartão das zonas, a mensagem de quando se desenha e o preflight dizem
+o total.
 
 A zona acaba onde se desenhou, e o contorno pode dar a volta à ponta dela: uma linha
 eléctrica desenha-se até onde ela existe, ou para lá do alcance visual da base.
@@ -558,7 +571,8 @@ das desenhadas; a área não muda. Do maior para o menor:
 - com mais de 400 vértices, simplifica-se e alarga-se do maior desvio que a
   simplificação deixou, para cobrir sempre o contorno original (`coveringRing`).
 
-O aviso no mapa conta cada caso. As linhas e os pontos não dão zona e contam-se: a
+O aviso no mapa conta cada caso (só com recusas fica até se fechar; o que informa sai ao fim de
+6 s mais 50 ms por letra, salvo com o rato ou o foco nele). As linhas e os pontos não dão zona e contam-se: a
 largura de um obstáculo não se adivinha, e pede uma faixa. As zonas entram «não
 levantar», salvo se o operador escolher «Marcar como não sobrevoar» nesse
 ficheiro; os nomes e os atributos do ficheiro nunca decidem isso. As marcas das
@@ -2999,6 +3013,10 @@ uma linha com hora é do mesmo bloco, voado com a mesma missão:
 O painel do dia diz quantos registos feitos não têm voo no plano, e quais;
 nenhum se apaga.
 
+O mapa marca os voos feitos com o painel aberto ou fechado (`useDayOperation`, a conta do painel):
+um visto ao canto do rótulo e um véu escuro por cima das linhas do bloco (`drawDone`). Não vão no
+relatório nem nas exportações.
+
 **A pergunta antes de perder marcas** (`src/mission/flownLoss.js`, #279). Com voos feitos, uma
 mudança da geometria — mover ou rodar a área, um vértice, uma zona (também as de fora da área), os campos do rectângulo,
 desenhar outra vez (também o rectângulo), importar, limpar, alinhar com um lado — calcula primeiro o plano que daria, com o motor
@@ -3025,7 +3043,9 @@ que se muda, com o rótulo que o campo tem no painel («Mudar «Altura acima da 
 Os painéis recebem os setters de `useGuardedSettings` (`src/hooks/useGuardedSettings.js`), o único
 sítio por onde os parâmetros passam pela pergunta; as bases e as células perguntam onde se mudam.
 Com voos feitos, um campo ou um cursor não conta nem aplica nada a meio: espera pelo Enter, por se
-sair dele ou por se largar (`src/components/ui/editGesture.js`), e a pergunta é uma só. Cancelada, o
+sair dele ou por se largar (`src/components/ui/editGesture.js`), e a pergunta é uma só. No cursor
+do ângulo, os toques seguidos nas setas são um só gesto, que acaba `KEYS_PAUSE_MS` (600 ms) depois do
+último; entretanto o número ao lado mostra o valor «por aplicar», e o Esc ou o Ctrl+Z largam-no. Cancelada, o
 campo volta ao valor que tinha e ao foco. O Ctrl+Z com o foco num campo é do campo só enquanto se
 escreve nele (`src/hooks/areaGeometry/typedField.js`); logo a seguir a «Continuar» é o da aplicação. O que se confirma num parâmetro fica num passo do Ctrl+Z,
 para as marcas poderem voltar; uma mudança que não perde voos não entra no histórico.

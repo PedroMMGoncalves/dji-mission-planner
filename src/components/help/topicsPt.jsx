@@ -463,7 +463,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 Com a área feita, <strong>Desenhar zona</strong> (cartão 2) ou <strong>Zona</strong>{' '}
                 (barra sobre o mapa) abre um buraco nela, ou marca um obstáculo fora dela. Cada zona
-                tem um número no mapa (Z1, Z2, …) e, no cartão, o seu tipo:
+                tem um número no mapa (Z1, Z2, …), que fica com ela quando desenha, importa ou apaga
+                outras e não volta a ser usado no mesmo projecto. No cartão, tem o seu tipo:
               </p>
               <ul>
                 <li>
@@ -475,6 +476,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
                   por omissão). Use-a para um obstáculo.
                 </li>
               </ul>
+              <p>
+                Se uma zona «Não sobrevoar» partir a área, só o pedaço maior tem linhas. O outro
+                fica às riscas no mapa, com «fora do plano» e os hectares, e o cartão também o diz.
+                Para o levantar, faça outra missão.
+              </p>
               <h3>Desenhar</h3>
               <ul>
                 <li>
@@ -843,11 +849,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             A <strong>Legenda</strong>, no canto de baixo do mapa e no de cima da vista 3D, diz o
             que é cada camada, com o símbolo que o mapa desenha (na vista 3D, nas cores da cena, com
             a escala das cotas do relevo e o exagero vertical), e mostra ou esconde cada uma no seu
-            interruptor (faixas, fotos, bases, GCP…; no mapa, também as bacias de visão). Com a área
-            dividida em células (mosaico ou quadrícula), onde dois blocos vizinhos voam a mesma
-            faixa — a margem e os prolongamentos das faixas — a linha fica às riscas, nas cores dos
-            dois, com a mesma espessura e cortes a 45°: é a sobreposição entre blocos; fora daí,
-            cada bloco continua cheio.
+            interruptor (faixas, voos feitos, fotos, bases, GCP…; no mapa, também as bacias de
+            visão). No canto de baixo à direita está a escala, em metros. Com a área dividida em
+            células (mosaico ou quadrícula), onde dois blocos vizinhos voam a mesma faixa — a margem
+            e os prolongamentos das faixas — a linha fica às riscas, nas cores dos dois, com a mesma
+            espessura e cortes a 45°: é a sobreposição entre blocos; fora daí, cada bloco continua
+            cheio.
           </p>
           <p>
             As <strong>Métricas</strong>, num cartão à direita do mapa, aparecem quando há plano: o
@@ -881,7 +888,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
             a base e os conjuntos dela, a barra do tempo no bloco e da deslocação (mais clara)
             contra o tempo útil, com um traço nos 90 %, a percentagem e a maior distância à base; a
             caixa da linha marca e desmarca o voo, e a base mostra-o no mapa. No mapa, o voo em foco
-            fica com o contorno do bloco, um anel na base e o rótulo, e cada voo feito com um visto.
+            fica com o contorno do bloco, um anel na base e o rótulo, e cada voo feito com um visto
+            ao lado do número e as linhas esbatidas; os vistos ficam no mapa com o painel fechado.
             «Ajustar o tempo útil» abre a secção 4 do painel, onde se acerta o tempo útil por voo
             para o vento e o frio do dia.
           </p>

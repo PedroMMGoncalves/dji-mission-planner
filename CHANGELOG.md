@@ -6,6 +6,29 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (mapa, zonas e voos feitos)
+
+- **O número de uma zona fica com ela.** Desenhar, importar ou apagar outra renumerava as que lá
+  estavam: a Z3 passava a Z4. Um número apagado não volta a ser usado no mesmo projecto. Os
+  projectos gravados abrem com os números que tinham.
+- **O mapa mostra os voos feitos com a «Operação do dia» fechada**: um visto ao lado do número e as
+  linhas esbatidas. Escondem-se na legenda.
+- **O pedaço da área que uma zona «Não sobrevoar» deixa sem linhas vê-se às riscas no mapa**, com os
+  hectares. O cartão das zonas e a mensagem ao desenhar também o dizem; antes, só o preflight.
+- **Escala em metros no mapa**, no canto de baixo à direita.
+- **O cursor do ângulo, com voos feitos, mostra o valor «por aplicar» enquanto se arrasta.** Toques
+  seguidos nas setas contam todos e dão uma só pergunta: de três, perdiam-se dois.
+- **A mensagem de uma zona acabada de desenhar sai sozinha**, salvo com o rato por cima. A de uma
+  recusa fica até se fechar.
+- **«Zona», na barra do mapa, traz as opções da zona à vista** com o painel rolado para baixo.
+- **«Propor bases» tem o símbolo das bases**; o de antes parecia uma espera.
+
+### Corrigido (conjuntos de baterias nas métricas)
+
+- **Uma rota acima do tempo útil dizia «1 necessário».** Uma fachada de 89 min com baterias de 35 pede
+  3 conjuntos, os que o resumo do projecto já contava. Valia para a área sem divisão, a face, a
+  órbita, o corredor e o circular.
+
 ### Corrigido (guião de QA manual, secção 21)
 
 - **A pergunta dos voos marcados feitos abre por cima da Configuração.** Abria por trás dela, e a
