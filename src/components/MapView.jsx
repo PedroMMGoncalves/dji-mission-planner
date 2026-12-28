@@ -8,6 +8,7 @@ import { draftShapeOf } from '../mission/drawMeasure.js'
 import { MAP_CLICK_MODES } from '../mission/mapModes.js'
 import { fitPadding } from '../utils/mapFit.js'
 import LayerLegend from './LayerLegend.jsx'
+import { ringClear } from './map/clearView.js'
 import { addControls } from './map/controls.js'
 import { createMap } from './map/createMap.js'
 import { LOST_HATCH, drawArea, drawDraft } from './map/drawArea.js'
@@ -91,6 +92,8 @@ export default function MapView({
   circularPreview,
   onOrbitPoiDrag,
   fitKey,
+  // conta as áreas acabadas de desenhar
+  doneKey = 0,
   // a linha acabada de importar no Corredor ou na Face (useLineEdits)
   lineFit = null,
   missionMode = 'area',
@@ -217,21 +220,41 @@ export default function MapView({
   // Enquadrar o mapa na área (após importação ou abertura de projecto): por
   // baixo da barra de desenho e à esquerda do cartão das métricas aberto,
   // medidos agora (src/utils/mapFit.js); o resto fica com a margem de 60 px
-  const fitTo = (points) => {
+  const fitTo = (points, opts = undefined, more = {}) => {
     const map = mapRef.current
     if (!map) return
     const rect = (r) => r?.current?.getBoundingClientRect() ?? null
-    const padding = fitPadding(containerRef.current.getBoundingClientRect(), {
-      top: rect(fitAvoid?.top),
-      right: rect(fitAvoid?.right),
-      corner: rect(fitAvoid?.corner),
-    })
-    map.fitBounds(L.latLngBounds(points.map(toLatLng)), padding)
+    const padding = fitPadding(
+      containerRef.current.getBoundingClientRect(),
+      {
+        top: rect(fitAvoid?.top),
+        right: rect(fitAvoid?.right),
+        corner: rect(fitAvoid?.corner),
+        bottom: rect({ current: containerRef.current.parentElement.querySelector('.map-legend') }),
+      },
+      opts,
+    )
+    map.fitBounds(L.latLngBounds(points.map(toLatLng)), { ...padding, ...more })
   }
   useEffect(() => {
     if (fitKey && ring?.length >= 3) fitTo(ring)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
+  // acabada de desenhar (ou escrita), só se não se vê toda: num mapa que já a mostra, não
+  // se mexe
+  useEffect(() => {
+    if (!doneKey || !(ring?.length >= 3)) return
+    // depois de a legenda e as métricas da área nova estarem no sítio
+    const later = setTimeout(() => {
+      const map = mapRef.current
+      if (!map || ringClear(map, ring)) return
+      fitTo(ring, undefined, { animate: false })
+      // num ecrã baixo os cartões chegam a meio do mapa: mais junto às margens
+      if (!ringClear(map, ring)) fitTo(ring, { margin: 30, keep: 0.35 }, { animate: false })
+    }, 60)
+    return () => clearTimeout(later)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doneKey])
   // «Ver no mapa» numa camada de referência; ao carregá-la, só sem área, para não
   // tirar da vista o que se está a planear
   const { visible: referenceOn, fit: referenceFit } = reference

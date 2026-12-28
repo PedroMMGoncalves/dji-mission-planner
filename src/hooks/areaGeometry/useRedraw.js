@@ -26,6 +26,8 @@ export function useRedraw({
   // o rectângulo ou o quadrado pelo centro, antes do clique que o põe: as medidas são as
   // da forma seguinte, e não as da área que está no mapa
   const [form, setForm] = useState(/** @type {Anchor|null} */ (null))
+  // conta as áreas acabadas de desenhar: o mapa mostra-as inteiras (MapView)
+  const [doneKey, setDoneKey] = useState(0)
   const placing = mode === 'anchor' ? form : null
   /** Há um desenho da área por acabar (`placed` à parte: posta, a forma já é a área). */
   const redrawing = (mode === 'draw' && !drawingZone) || mode === 'rect' || Boolean(placing)
@@ -50,11 +52,12 @@ export function useRedraw({
           setMarks([]) // as marcas saem com as zonas: passavam para as da área seguinte
           setImportParts(null)
           put()
+          setDoneKey((k) => k + 1)
         },
         { cancel },
       ),
     [guard, pushHistory, closeStep, dropCalibration, setMarks, setImportParts],
   )
 
-  return { form: placing ?? anchor, placing, setForm, redrawing, replaceArea }
+  return { form: placing ?? anchor, placing, setForm, redrawing, replaceArea, doneKey }
 }

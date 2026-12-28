@@ -135,6 +135,9 @@ function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
       {t('draw.coords')}
     </Button>
   )
+  // num ecrã estreito, com os campos das coordenadas abertos a barra tapava um terço do
+  // mapa: fica só com eles, e o botão que os fecha passa para a linha dos totais
+  const folded = byCoords ? 'max-[1100px]:hidden' : ''
   const coords = byCoords && (
     <DrawCoordinates
       near={last ?? site}
@@ -293,7 +296,7 @@ function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
               </div>
             )}
             {!circle && !pull && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${folded}`}>
                 {field('d', t('draw.distance'), next?.m?.toFixed(1))}
                 {field(
                   'a',
@@ -320,6 +323,19 @@ function Bar({ entry, bases, map, columnRef, near: site, onTyped, s, shape }) {
             )}
             {!circle && !pull && coords}
             <div className="flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 pr-9">
+              {!circle && !pull && byCoords && (
+                <button
+                  type="button"
+                  aria-expanded="true"
+                  onClick={() => {
+                    setByCoords(false)
+                    focusMap()
+                  }}
+                  className={`h-7 rounded-lg border border-slate-700 px-2 text-xs font-medium text-slate-200 hover:bg-slate-800 min-[1101px]:hidden ${FOCUS}`}
+                >
+                  {t('draw.coords')}
+                </button>
+              )}
               <span
                 className="flex flex-wrap gap-x-4 gap-y-1"
                 title={

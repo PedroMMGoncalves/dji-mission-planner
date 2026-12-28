@@ -74,6 +74,18 @@ describe('margens do enquadramento', () => {
     })
   })
 
+  test('por cima da legenda, no fundo; e com `keep`, mais perto do cartão', () => {
+    const mapa = { left: 0, top: 0, right: 600, bottom: 540 }
+    const legenda = { left: 16, top: 484, right: 160, bottom: 524 }
+    expect(fitPadding(mapa, { bottom: legenda }).paddingBottomRight).toEqual([60, 72])
+    // um canto a chegar a 224 px: metade do mapa só deixava 210
+    const corner = { left: 300, top: 70, right: 590, bottom: 208 }
+    expect(fitPadding(mapa, { corner }).paddingTopLeft).toEqual([60, 210])
+    expect(fitPadding(mapa, { corner }, { margin: 30, keep: 0.35 }).paddingTopLeft).toEqual([
+      30, 224,
+    ])
+  })
+
   test('qualquer mapa e quaisquer cartões: margens >= a de base e metade do mapa livre', () => {
     const lado = fc.integer({ min: 240, max: 4000 })
     fc.assert(

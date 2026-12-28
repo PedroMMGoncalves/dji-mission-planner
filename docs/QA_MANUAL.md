@@ -879,6 +879,10 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   outro lado da área.
 - ☐ **Polígono**, um vértice, e clicar na escala do mapa e na atribuição.
   **Esperado:** nenhum põe um vértice.
+- ☐ Janela a 1024 px de largura. **Polígono**, «Por coordenadas…», e escrever quatro pontos com
+  500 m entre eles; concluir. Desenhar outra área pequena, a meio do mapa.
+  **Esperado:** cada vértice fica à vista, por cima da barra; a área acabada vê-se toda, ao lado
+  dos cartões; com a segunda, que já se via, o mapa não se mexe.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

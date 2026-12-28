@@ -360,7 +360,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   <strong>By coordinates…</strong> — types the next vertex, or the first one, in
-                  PT-TM06 or WGS84 degrees. It stays open, for a list.
+                  PT-TM06 or WGS84 degrees. It stays open, for a list, and the map shows each
+                  vertex.
                 </li>
                 <li>
                   <Kbd>Backspace</Kbd> first deletes what you typed; then, the last vertex.{' '}

@@ -356,7 +356,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   <strong>Por coordenadas…</strong> — escreve o vértice seguinte, ou o primeiro, em
-                  PT-TM06 ou em graus WGS84. Fica aberto, para uma lista.
+                  PT-TM06 ou em graus WGS84. Fica aberto, para uma lista, e o mapa mostra cada
+                  vértice.
                 </li>
                 <li>
                   <Kbd>Backspace</Kbd> apaga primeiro o que escreveu; depois, o último vértice.{' '}

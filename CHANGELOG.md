@@ -118,6 +118,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **As pegas de mover e de rodar a área não ficam por baixo de nada.** Com um cartão ou uma base por
   cima, passam para outro lado: ao longe, o arrasto da pega do centro levava a base.
 - **Um clique na escala do mapa já não põe um vértice.**
+- **A área acabada de desenhar vê-se toda.** Se parte dela ficava fora do mapa ou por baixo das
+  métricas, o mapa enquadra-a; se já se vê, não se mexe. Um vértice escrito em coordenadas também
+  não fica por baixo da barra das medidas, que num ecrã estreito tapa metade do que tapava.
+- **O cabeçalho fica numa linha** entre 1200 e 1440 px de largura.
 
 ### Alterado (mapa, zonas e voos feitos)
 

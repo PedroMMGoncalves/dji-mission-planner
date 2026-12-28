@@ -10,7 +10,7 @@
  * aberta (o painel à direita do mapa, DayPanel), o lado direito é dela: o
  * resumo e as métricas saem, e o mapa marca o voo em foco e os feitos.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { DayOpener } from './DayPanel.jsx'
 import ProjectSummary from './ProjectSummary.jsx'
@@ -111,6 +111,7 @@ export default function MapPane({
     tiles,
     disabledTiles,
     fitKey,
+    doneKey,
     zones,
     verticesEditable,
     handleAreaMove,
@@ -148,6 +149,15 @@ export default function MapPane({
   const t = useT()
   // o mapa Leaflet, quando existir: a caixa do vértice foge do vértice
   const [map, setMap] = useState(/** @type {any} */ (null))
+  // um vértice escrito em coordenadas: o mapa mostra-o depois de a barra das medidas ter o
+  // tamanho dela
+  const [typedPoint, setTypedPoint] = useState(/** @type {number[]|null} */ (null))
+  useEffect(() => {
+    if (typedPoint && draftVertices.length > 0)
+      showTypedPoint(map, typedPoint, draftVertices, Boolean(ring))
+    // só com um vértice novo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typedPoint])
   // enquanto se desenha: até onde se vê de cada base, com a zona dela
   const { vlosM } = hw
   const draftBases = useMemo(
@@ -364,6 +374,7 @@ export default function MapPane({
           circularPreview={circularPreview}
           onOrbitPoiDrag={handleOrbitPoiDrag}
           fitKey={fitKey}
+          doneKey={doneKey}
           lineFit={lineFit}
           missionMode={missionMode}
           fitAvoid={fitAvoid}
@@ -431,7 +442,7 @@ export default function MapPane({
           map={map}
           columnRef={columnRef}
           near={ring?.[0] ?? centreOf(map)}
-          onTyped={(point) => showTypedPoint(map, point, draftVertices, Boolean(ring))}
+          onTyped={setTypedPoint}
         />
         {drawTools && (
           <RulerBar ruler={ruler} store={draftEntry.store} map={map} columnRef={columnRef} />
@@ -470,7 +481,7 @@ export default function MapPane({
         {!day?.open && (
           <div
             ref={columnRef}
-            className={`pointer-events-none absolute right-4 top-[max(var(--top),var(--note-bottom,0px))] z-1000 flex max-h-[calc(100%-40px-max(var(--top),var(--note-bottom,0px)))] flex-col items-end gap-2 ${
+            className={`map-column pointer-events-none absolute right-4 top-[max(var(--top),var(--note-bottom,0px))] z-1000 flex max-h-[calc(100%-40px-max(var(--top),var(--note-bottom,0px)))] flex-col items-end gap-2 ${
               drawTools ? '[--top:70px] min-[1500px]:[--top:16px]' : '[--top:16px]'
             }`}
           >
