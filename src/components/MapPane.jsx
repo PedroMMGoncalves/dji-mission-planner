@@ -440,9 +440,11 @@ export default function MapPane({
             onRuler={ruler.toggle}
           />
         )}
-        {areaOwn && !day?.open && (
+        {!day?.open && (
           <ZoneNote
-            note={zones.zoneNote}
+            note={areaOwn ? zones.zoneNote : null}
+            undo={geom.undoNote}
+            onCloseUndo={geom.dismissUndoNote}
             lostHa={noFly?.lostHa}
             gone={noFly?.goneBy.length > 0}
             onClose={zones.dismissZoneNote}

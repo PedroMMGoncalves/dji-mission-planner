@@ -174,7 +174,9 @@ export function useSideAlign({
       const given = angles[kind]
       const go = () => {
         pushHistory()
-        editHistoryRef.current[editHistoryRef.current.length - 1].undoMission = () => {
+        const step = editHistoryRef.current[editHistoryRef.current.length - 1]
+        step.what = { code: 'field', vars: { label: 'cp.orientation.title' } }
+        step.undoMission = () => {
           // mudado entretanto à mão, fica como está
           setParams?.((p) => (p.angle === given ? { ...p, angle } : p))
           return () => setParams?.((p) => (p.angle === angle ? { ...p, angle: given } : p))

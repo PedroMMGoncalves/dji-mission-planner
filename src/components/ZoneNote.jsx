@@ -15,25 +15,40 @@ const GAP = 8
 
 /**
  * O que aconteceu à zona ou ao vértice que se acabou de desenhar ou de mexer, por
- * baixo da barra de desenho: é para o mapa que se está a olhar. A que só informa sai
+ * baixo da barra de desenho: é para o mapa que se está a olhar. E o que o Ctrl+Z ou o
+ * Ctrl+Y acabou de mudar (`undo`), que uma recusa tapa. A que só informa sai
  * sozinha (o que diz lê-se também no cartão das zonas). A caixa está
  * sempre montada, para o leitor de ecrã ouvir o texto quando chega. Num mapa estreito
  * chega à coluna da direita, que então desce para baixo dela (`--note-bottom`).
  * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void,
+ *   undo?: {undone: boolean, code: string, vars?: Record<string, any>}|null,
+ *   onCloseUndo?: () => void,
  *   lostHa?: number, gone?: boolean, columnRef: {current: HTMLElement|null}}} props `lostHa`: o que as zonas
  *   cortam da área e o plano não voa
  */
-export default function ZoneNote({ note, lostHa = 0, gone = false, onClose, columnRef }) {
+export default function ZoneNote({
+  note: zoneNote,
+  undo = null,
+  lostHa = 0,
+  gone = false,
+  onClose: onCloseZone,
+  onCloseUndo,
+  columnRef,
+}) {
   const t = useT()
   const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
   // com o rato por cima, ou o foco lá dentro, fica enquanto se lê
   const [held, setHeld] = useState(false)
+  const undoShown = undo && !zoneNote?.error ? undo : null
+  const note = undoShown ?? zoneNote
+  const error = !undoShown && Boolean(zoneNote?.error)
+  const onClose = undoShown ? onCloseUndo : onCloseZone
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
   })
   useEffect(() => {
-    if (!note || note.error || held) return
+    if (!note || error || held) return
     const wait = setTimeout(
       () => {
         setHeld(false)
@@ -42,7 +57,7 @@ export default function ZoneNote({ note, lostHa = 0, gone = false, onClose, colu
       noteMs(ref.current?.textContent ?? ''),
     )
     return () => clearTimeout(wait)
-  }, [note, held])
+  }, [note, error, held])
   useLayoutEffect(() => {
     const box = ref.current
     const over = box?.parentElement
@@ -63,7 +78,7 @@ export default function ZoneNote({ note, lostHa = 0, gone = false, onClose, colu
       over.style.removeProperty('--note-bottom')
     }
   }, [note, columnRef])
-  const Mark = note?.error ? IconBlocked : IconInfo
+  const Mark = error ? IconBlocked : IconInfo
   return (
     <div
       ref={ref}
@@ -78,19 +93,29 @@ export default function ZoneNote({ note, lostHa = 0, gone = false, onClose, colu
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
           className={`pointer-events-auto flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${
-            note.error
+            error
               ? 'border-[#7A2530] bg-[#2B1215] text-red-200'
               : 'border-slate-700 bg-slate-900 text-slate-100'
           }`}
         >
-          <Mark
-            className={`mt-px h-4 w-4 flex-none ${note.error ? 'text-red-300' : 'text-sky-300'}`}
-          />
+          <Mark className={`mt-px h-4 w-4 flex-none ${error ? 'text-red-300' : 'text-sky-300'}`} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {note.items.map(({ code, vars }) => (
-              <p key={code}>{t(`cp.zones.note.${code}`, vars)}</p>
-            ))}
-            {!note.error && lostHa > NO_FLY_LOST_HA && (
+            {undoShown ? (
+              <p>
+                {t(undoShown.undone ? 'undo.undone' : 'undo.redone', {
+                  what: t(`undo.what.${undoShown.code}`, {
+                    names: undoShown.vars?.names,
+                    // (o nome de um campo é uma chave)
+                    label: undoShown.vars?.label && t(undoShown.vars.label),
+                  }),
+                })}
+              </p>
+            ) : (
+              zoneNote?.items.map(({ code, vars }) => (
+                <p key={code}>{t(`cp.zones.note.${code}`, vars)}</p>
+              ))
+            )}
+            {!undoShown && !error && lostHa > NO_FLY_LOST_HA && (
               <p className="text-amber-200">
                 {gone ? t('cp.zones.gone') : t('cp.zones.lost', { ha: lostHa.toFixed(2) })}
               </p>

@@ -152,10 +152,11 @@ export function useLidarPlanning({
       const before = Object.fromEntries(Object.keys(patch).map((k) => [k, rawParams[k]]))
       const change = () => setParams((p) => ({ ...p, ...patch }))
       const go = () => {
-        applySettings(null, () => {
+        const undo = () => {
           setParams((p) => ({ ...p, ...before }))
           return change // Ctrl+Y
-        })
+        }
+        applySettings(null, undo, { code: 'lidar' })
         change()
       }
       guard.ask({ params: patch }, go, { what: 'lidar' })

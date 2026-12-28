@@ -165,18 +165,23 @@ export function useGuardedSettings({
         live.current.set[group](
           byField ? (/** @type {Fields} */ v) => withFields(v, pickKeys(value, keys)) : value,
         )
+      const { what, label } = whatChanges(group, keys, now)
       guard.ask(
         { [group]: byField && group !== 'equipment' ? pickKeys(next, keys) : next },
         (/** @type {boolean} */ asked) => {
           if (asked)
-            live.current.pushSettings(() => {
-              const was = live.current.now[group]
-              restore(before)
-              return () => restore(was) // Ctrl+Y
-            }, run)
+            live.current.pushSettings(
+              () => {
+                const was = live.current.now[group]
+                restore(before)
+                return () => restore(was) // Ctrl+Y
+              },
+              run,
+              label ? { code: what, vars: { label } } : { code: what },
+            )
           apply()
         },
-        { run, ...whatChanges(group, keys, now) },
+        { run, what, label },
       )
     },
     [guard],
