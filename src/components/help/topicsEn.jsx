@@ -436,7 +436,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 <li>
                   <Kbd>Drag a vertex</Kbd> — moves it; <Kbd>drag a midpoint</Kbd> — inserts a new
                   vertex; <Kbd>right-click a vertex</Kbd> — removes it; with a finger, tap it and
-                  then “Remove vertex”, in the box (at least 3 always stay).
+                  then “Remove vertex”, in the box (at least 3 always stay). With another tool
+                  active (base, points, ruler), a right-click removes nothing.
                 </li>
                 <li>
                   <Kbd>Click a vertex</Kbd> — selects it (amber). The <Kbd>arrow keys</Kbd> move it

@@ -8,7 +8,8 @@
 import { describe, expect, test, vi } from 'vitest'
 
 vi.mock('leaflet', () => ({ default: {} }))
-const { hitRooms, shareAreaHit, shareHits } = await import('../../src/components/map/handleHits.js')
+const { freeSpot, hitRooms, shareAreaHit, shareHits } =
+  await import('../../src/components/map/handleHits.js')
 
 const v = (x, y = 0) => ({ x, y, mid: false })
 const m = (x, y = 0) => ({ x, y, mid: true })
@@ -69,4 +70,18 @@ test('shareAreaHit: pára antes do vértice mais próximo, e nunca é menor do q
   shareAreaHit(p, [v(10)], v(0), 13)
   shareAreaHit(p, [], v(0), 13)
   expect(p.room).toEqual(['--room 19.0px', '--room 13.0px', '--room 99px'])
+})
+
+describe('freeSpot: o sítio de uma pega', () => {
+  const sitios = [v(0), v(40), v(-40)]
+  const perto = (x, apart = 19) => ({ x, y: 0, apart })
+  test('o primeiro em que não tapa um vértice', () => {
+    expect(freeSpot(sitios, [])).toBe(sitios[0])
+    expect(freeSpot(sitios, [perto(19)])).toBe(sitios[0])
+    expect(freeSpot(sitios, [perto(10)])).toBe(sitios[1])
+    expect(freeSpot(sitios, [perto(10), perto(50)])).toBe(sitios[2])
+  })
+  test('com todos tapados, o que fica mais longe', () => {
+    expect(freeSpot(sitios, [perto(3), perto(45), perto(-52)])).toBe(sitios[2])
+  })
 })

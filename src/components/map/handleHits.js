@@ -59,3 +59,23 @@ export function shareAreaHit(marker, vertices, at, own) {
   const near = Math.min(...vertices.map((v) => Math.hypot(v.x - at.x, v.y - at.y)))
   setRoom(marker, Math.max(own, near - HANDLE_HIT_MIN_PX))
 }
+
+/** O espaço livre à volta de `p`, para lá do que cada obstáculo pede (px); negativo, tapa um. */
+const clearanceAt = (p, obstacles) =>
+  Math.min(...obstacles.map((o) => Math.hypot(o.x - p.x, o.y - p.y) - o.apart))
+
+/**
+ * O sítio de uma pega: o primeiro de `spots` que não tapa nada ou, sem nenhum, o que fica
+ * mais longe do que há à volta.
+ * @template {{x: number, y: number}} P
+ * @param {P[]} spots pela ordem de preferência
+ * @param {Array<{x: number, y: number, apart: number}>} obstacles `apart`: a que distância não
+ *   se tocam
+ * @returns {P}
+ */
+export function freeSpot(spots, obstacles) {
+  if (obstacles.length === 0) return spots[0]
+  const room = spots.map((p) => clearanceAt(p, obstacles))
+  const free = room.findIndex((r) => r >= 0)
+  return spots[free >= 0 ? free : room.indexOf(Math.max(...room))]
+}

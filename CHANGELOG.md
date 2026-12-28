@@ -139,6 +139,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   (82/0), que está por verificar no Pilot 2 sem ela montada. O ficheiro não muda.
 ### Corrigido (desenhar e editar no mapa, abrir projectos)
 
+- **O botão direito num vértice já não o remove com outra ferramenta na mão** (marcar base, pontos,
+  régua). Sem ferramenta, continua a remover.
+- **A pega de mover a área deixa de tapar um vértice**: com uma zona no centro da área, o arrasto do
+  vértice levava a área. A pega passa para o lado, como já fazia com o pino de uma base; a de rodar
+  também.
+- **Um Ctrl+Z já não desfaz duas deslocações.** Com as setas na pega da área ou num vértice, depois de
+  um Ctrl+Z, a deslocação seguinte juntava-se à de antes, e o Ctrl+Z a seguir tirava as duas. O mesmo
+  no raio de uma base e nas medidas da forma.
+- **O Ctrl+Z depois de importar diz «área importada»** ou «zona Z1 importada». Dizia «desenhada».
 - **Começar a desenhar outra área já não apaga a que lá está do projecto gravado.** Com um vértice
   posto, recarregar a página perdia a área, e «Guardar projecto» escrevia-a vazia. Agora fica no
   projecto, esbatida no mapa, até se concluir a nova; a pergunta dos voos feitos vem ao concluir, e

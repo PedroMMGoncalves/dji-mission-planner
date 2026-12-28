@@ -430,7 +430,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 <li>
                   <Kbd>Arrastar um vértice</Kbd> — move-o; <Kbd>arrastar um ponto intermédio</Kbd> —
                   insere um vértice novo; <Kbd>clique direito num vértice</Kbd> — remove-o; com o
-                  dedo, toque nele e em «Remover vértice», na caixa (ficam sempre pelo menos 3).
+                  dedo, toque nele e em «Remover vértice», na caixa (ficam sempre pelo menos 3). Com
+                  outra ferramenta na mão (base, pontos, régua), o clique direito não remove nada.
                 </li>
                 <li>
                   <Kbd>Clique num vértice</Kbd> — selecciona-o (a âmbar). As <Kbd>setas</Kbd>{' '}
