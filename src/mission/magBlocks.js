@@ -669,7 +669,7 @@ function medianGap(ws) {
 }
 
 /** O troço vertical em u, de w0 a w1, toca o interior do anel [[u, w], ...]? */
-function crossesRing(ring, u, w0, w1) {
+export function crossesRing(ring, u, w0, w1) {
   const cuts = []
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [x1, y1] = ring[j]

@@ -10,10 +10,12 @@
  */
 import { flightsTowardsBases } from '../flightSide.js'
 import { noFlyOptions } from './division.js'
+import { usefulFlightS } from './plan.js'
 import { measuredBases } from '../baseLayout.js'
 import { planBlocks } from '../blocks.js'
 import { allFlights, fixedBlocks, freeIds, withFixed } from '../fixedFlights.js'
 import { linksClear } from '../flownPieces.js'
+import { withOwnControls } from '../ownControls.js'
 import { terrainRangeAlong } from '../clearance.js'
 import { reliefRouteFor, reliefTimesFor } from '../reliefTimes.js'
 import { planTerrainFollow } from '../terrainFollow.js'
@@ -68,6 +70,7 @@ export const areaReliefTimes = ({ terrain, plan, follow, reliefRoute, speed, lin
  *   linkVia: import('../flightDetour.js').LinkVia|null,
  *   transitWayM: import('../transitDetour.js').TransitLength|null,
  *   repeats: {overlapLines: number, tiePerBlock: boolean},
+ *   noFly?: import('./division.js').NoFlyPlan,
  *   fixed?: import('../fixedFlights.js').ActiveFixed|null}} o `fixed`: os voos fixos, que
  *   os do que falta não numeram; `linkVia`: o contorno
  *   das zonas, que só se voa com o seguimento de terreno; `transitWayM`: e o do
@@ -90,6 +93,7 @@ export function areaFlights({
   transitWayM,
   repeats,
   fixed = null,
+  noFly = null,
 }) {
   const blocks = planBlocks(plan, {
     activeCells: active?.cells ?? null,
@@ -113,7 +117,15 @@ export function areaFlights({
     transitWayM,
     ...repeats,
   })
-  return freeIds(blocks, fixed, options)
+  return withOwnControls(freeIds(blocks, fixed, options), fixed, {
+    ...options,
+    tiePerBlock: repeats.tiePerBlock,
+    usefulS: usefulFlightS(batteryMin, split.reservePct, overheadS),
+    keepOut: noFlyOptions(noFly).keepOut ?? null,
+    baseZones: measuredBases(bases, zones, zoneRadiusM),
+    flightRadiusM: split.mode === 'blocks' ? flightRadiusM : null,
+    reliefTimes,
+  })
 }
 
 /**

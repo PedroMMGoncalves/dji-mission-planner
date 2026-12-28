@@ -1783,6 +1783,15 @@ voaram, com as linhas, o rótulo, a base e a marca, e só o resto da área se di
   que falta na ponta de uma linha voada, abaixo de `FLOWN_END_M`, não se volta a voar.
 - **O controlo do resto.** Fica na malha gravada e só cruza as linhas que faltam. Cada junta com
   um troço voado leva uma linha de controlo que cruza as linhas dos dois lados.
+- **O controlo próprio.** Um pedaço pode ficar entre duas linhas da malha, ou com uma delas a menos
+  de `CONTROL_END_MARGIN_M` da ponta das linhas, onde o cruzamento não conta. O voo leva então as
+  suas (`src/mission/ownControls.js`): a que cruza mais linhas, e outra enquanto houver duas linhas
+  seguidas por cruzar, fora das zonas a não sobrevoar, no tempo útil e, nos blocos, no raio de um
+  voo. Se só tem uma linha do levantamento, repete antes a do lado, de outro voo novo.
+- **Sem controlo possível.** Linhas mais curtas do que as margens do cruzamento, ou sem outra ao
+  lado, não têm por onde ser cruzadas. O preflight diz quais são os voos
+  (`mag-flight-no-control`), também numa divisão feita de raiz, que não leva controlo próprio.
+  Não se aplica por área máxima, onde o controlo vai inteiro nos últimos voos.
 - **Os pedaços.** Um voo novo fica num só pedaço do que falta (`src/mission/flownPieces.js`). Duas
   linhas são do mesmo pedaço se o que têm por voar se toca, fila a fila, ou se ficam a menos de
   `PART_GAP_M` e se vai de uma à outra sem passar mais de `FLOWN_CROSS_M` por cima do voado. Dentro

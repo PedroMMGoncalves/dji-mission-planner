@@ -335,16 +335,18 @@ export function withFixed({ plan, blocks }, fixed, own, o) {
   const tieAt = new Map()
   const ties = plan.lines.slice(tieFrom)
   const tieStart = figure.length + back.length + survey.length
-  const fixedTies = own.map((b) =>
-    (b.fixed.ties ?? []).map((t) => {
-      const key = JSON.stringify(t)
-      if (!tieAt.has(key)) {
-        tieAt.set(key, tieStart + ties.length)
-        ties.push(t)
-      }
-      return tieAt.get(key)
-    }),
-  )
+  const tieOf = (t) => {
+    const key = JSON.stringify(t)
+    if (!tieAt.has(key)) {
+      tieAt.set(key, tieStart + ties.length)
+      ties.push(t)
+    }
+    return tieAt.get(key)
+  }
+  const fixedTies = own.map((b) => (b.fixed.ties ?? []).map(tieOf))
+  // e as que os voos novos levam só suas (ownControls.js)
+  for (const b of blocks ?? [])
+    for (const t of b.controlPlanLines ?? []) if (Array.isArray(t)) tieOf(t)
   const lines = [...figure, ...back, ...survey, ...ties]
   const waypoints = lines.flatMap((l) => [l[0], l[l.length - 1]])
   const head = figure.length + back.length
@@ -413,7 +415,14 @@ export function withFixed({ plan, blocks }, fixed, own, o) {
     },
     blocks: allFlights(
       (blocks ?? []).map((b) =>
-        b.controlPlanLines ? { ...b, controlPlanLines: b.controlPlanLines.map(moved) } : b,
+        b.controlPlanLines
+          ? {
+              ...b,
+              controlPlanLines: b.controlPlanLines.map((t) =>
+                Array.isArray(t) ? tieOf(t) : moved(t),
+              ),
+            }
+          : b,
       ),
       own.map((b, i) =>
         b.fixed.controlFrom != null ? { ...b, controlPlanLines: fixedTies[i] } : b,

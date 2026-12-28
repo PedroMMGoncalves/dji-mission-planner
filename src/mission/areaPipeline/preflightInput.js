@@ -109,7 +109,8 @@ export const lidarRangeInput = (sensorType, payload, altitudeM) =>
  * controlo e o voo de calibração. null com outro sensor.
  * @param {{sensorType: string, params: Record<string, any>, speed: number, spacingM: number,
  *   plan: any, blocks: any[]|null, terrainResult: any, toleranceM: number,
- *   ring: number[][]|null, splitMode?: string|null}} o `plan`: o plano válido, ou null;
+ *   ring: number[][]|null, splitMode?: string|null, labels?: Record<string, string>,
+ *   done?: Set<string>|null}} o `labels`: flightLabelsOf; `done`: os voos feitos; `plan`: o plano válido, ou null;
  *   `toleranceM`: a do seguimento de terreno, como se pediu; `splitMode`: a divisão em voos
  */
 export function magnetometerInput({
@@ -123,6 +124,8 @@ export function magnetometerInput({
   toleranceM: askedM,
   ring,
   splitMode = null,
+  labels = {},
+  done = null,
 }) {
   if (!isMagnetometer(sensorType)) return null
   const overshootM = Math.max(0, params.overshoot || 0)
@@ -158,6 +161,11 @@ export function magnetometerInput({
     speed,
     underCrossed: crossings.under,
     surveyLines: crossings.lines,
+    // (por área, o controlo vai inteiro nos últimos voos)
+    bareFlights:
+      params.magControlEvery > 0 && splitMode !== 'area'
+        ? withoutControl(table, blocks, labels, done)
+        : [],
     surveyRows: plan
       ? (plan.surveyRows ??
         (Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length) - cal)
@@ -203,6 +211,19 @@ export function magnetometerInput({
     // em células («Bateria», quadrícula) nenhum voo repete linhas de outro
     cells: splitMode === 'battery' || splitMode === 'tiles',
   }
+}
+
+/**
+ * Os rótulos dos voos por fazer com linhas do levantamento e nenhuma de controlo que as cruze.
+ * @param {ReturnType<typeof lineTable>} table
+ */
+function withoutControl(table, blocks, labels, done) {
+  if (!(blocks?.length > 1) || !table.length) return []
+  const label = (b) => labels[b.id] ?? String(b.id)
+  return blocks
+    .filter((b) => !b.calibrationOnly && b.lines.length > 0 && !done?.has(label(b)))
+    .filter((b) => b.controlFrom == null || b.controlFrom === b.lines.length)
+    .map(label)
 }
 
 /**
