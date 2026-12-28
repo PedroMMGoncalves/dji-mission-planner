@@ -25,8 +25,9 @@ export const NO_GUARD = {
 
 /**
  * @typedef {{total: number, lost: number, what: string|null, label: string|null, from: HTMLElement|null,
- *   go: () => void, cancel?: () => void}} Question `what`: o que se muda, para a frase
- *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `from`: o campo a que o foco volta
+ *   go: () => void, cancel?: () => void, done?: (() => void)|null}} Question `what`: o que se muda, para a frase
+ *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `from`: o campo a que o foco volta;
+ *   `done`: chamado com qualquer das respostas
  * @typedef {{run?: string|null, what?: string|null, label?: string|null, cancel?: () => void}} AskOptions
  * @typedef {{rows: any, marked: number, loss: (change: import('../mission/flownLoss.js').AreaChange) =>
  *   {total: number, lost: number}}} Counter
@@ -45,6 +46,7 @@ export function useFlownGuard() {
     typing: false,
     held: false,
     from: /** @type {HTMLElement|null} */ (null),
+    done: /** @type {(() => void)|null} */ (null),
   })
 
   const connect = useCallback((/** @type {Counter|null} */ c) => {
@@ -89,12 +91,14 @@ export function useFlownGuard() {
         what,
         label,
         from: gesture.current.from,
+        done: gesture.current.done,
         cancel,
         go: () => {
           if (run) agreed.current = { run, rows: c.rows }
           go(true)
         },
       })
+      gesture.current.done = null
     },
     [endRun],
   )
@@ -103,6 +107,7 @@ export function useFlownGuard() {
     setQuestion(null)
     if (yes) question?.go()
     else question?.cancel?.()
+    question?.done?.()
   }
   // estável, para a geometria não se refazer com cada pergunta
   const guard = useMemo(() => ({ ask, endRun }), [ask, endRun])
@@ -120,13 +125,20 @@ export function useFlownGuard() {
         }
         return g.held
       },
-      /** Aplica no fim: respondida a pergunta, o foco volta a `el`. */
-      commit: (/** @type {HTMLElement|null} */ el, /** @type {() => void} */ apply) => {
-        gesture.current.from = el
+      /** Aplica no fim: respondida a pergunta, o foco volta a `el`, e chama-se `done`. */
+      commit: (
+        /** @type {HTMLElement|null} */ el,
+        /** @type {() => void} */ apply,
+        /** @type {(() => void)|undefined} */ done,
+      ) => {
+        const g = gesture.current
+        Object.assign(g, { from: el, done: done ?? null })
         try {
           apply()
         } finally {
-          gesture.current.from = null
+          // com a pergunta aberta, é ela que o chama
+          g.done?.()
+          Object.assign(g, { from: null, done: null })
         }
       },
     }),

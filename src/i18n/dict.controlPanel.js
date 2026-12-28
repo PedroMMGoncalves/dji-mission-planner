@@ -248,6 +248,7 @@ export default {
     pt: 'Azimute das faixas: 0° = Norte–Sul · 90° = Este–Oeste',
     en: 'Flight line azimuth: 0° = North–South · 90° = East–West',
   },
+  'cp.orientation.pending': { pt: 'por aplicar', en: 'not applied yet' },
   'cp.orientation.group': {
     pt: 'Orientação em relação ao bloco',
     en: 'Orientation relative to the block',

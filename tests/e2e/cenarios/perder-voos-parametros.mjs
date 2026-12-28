@@ -183,6 +183,15 @@ scenario('perder-voos-parametros', async () => {
   }
   await arrastar()
   const meio = [await perguntas(), Number(await cursor.inputValue())]
+  const pendente = cartao.getByTestId('angle-pending')
+  const numero = cartao.locator('input[type=number][aria-label="Azimute das faixas (°)"]')
+  const aArrastar = [Number(await numero.inputValue()), await pendente.innerText()]
+  await page.screenshot({ path: join(OUT, 'cursor-por-aplicar.png') })
+  check(
+    'cursor: a arrastar, o número ao lado é o do cursor, e diz-se por aplicar',
+    aArrastar[0] === meio[1] && aArrastar[1] === 'por aplicar' && (await gravado()) === antes,
+    `${aArrastar} · cursor ${meio[1]}`,
+  )
   await page.mouse.up()
   await janela.waitFor({ timeout: 5000 })
   const doCursor = await frase()
@@ -201,24 +210,47 @@ scenario('perder-voos-parametros', async () => {
     (await cursor.inputValue()) === '90' &&
       (await comFoco(cursor)) &&
       (await perguntas()) === 3 &&
+      Number(await numero.inputValue()) === 90 &&
+      (await pendente.count()) === 0 &&
       (await gravado()) === antes,
     await cursor.inputValue(),
   )
-  // as primeiras setas podem dar ainda os mesmos voos (±5°): não perguntam
-  let passos = 0
-  while ((await janela.count()) === 0 && passos < 10) {
-    await page.keyboard.press('ArrowRight')
-    await page.waitForTimeout(150)
-    passos += 1
+  // toques rápidos nas setas: nenhum se perde, e a pergunta é uma, com o último valor
+  const TOQUES = 12
+  const tocar = async () => {
+    for (let i = 0; i < TOQUES; i += 1) await page.keyboard.press('ArrowRight', { delay: 20 })
   }
+  await tocar()
+  const tocado = Number(await numero.inputValue())
+  await janela.waitFor({ timeout: 5000 })
+  const naPergunta = Number(await cursor.inputValue())
+  await cancelar()
+  check(
+    'cursor: doze toques seguidos nas setas dão uma pergunta, e «Cancelar» repõe',
+    tocado === 90 + TOQUES &&
+      naPergunta === 90 + TOQUES &&
+      (await cursor.inputValue()) === '90' &&
+      (await gravado()) === antes,
+    `${tocado}° antes da pergunta, ${naPergunta}° com ela`,
+  )
+  await tocar()
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(900)
+  check(
+    'cursor: o Esc a meio dos toques volta ao valor, sem pergunta',
+    (await cursor.inputValue()) === '90' && (await perguntas()) === 4,
+  )
+  await tocar()
+  await janela.waitFor({ timeout: 5000 })
   await continuar()
   const em = Number(await cursor.inputValue())
+  check('cursor: com «Continuar», ficam os doze', em === 90 + TOQUES, `${em}°`)
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(500)
   check(
     'cursor: setas seguidas perguntam uma vez, e o foco volta a ele',
-    (await perguntas()) === 4 && Number(await cursor.inputValue()) === em + 2,
+    (await perguntas()) === 5 && Number(await cursor.inputValue()) === em + 2,
     `${await perguntas()} perguntas · ${em}° → ${await cursor.inputValue()}°`,
   )
   await undo(page)
