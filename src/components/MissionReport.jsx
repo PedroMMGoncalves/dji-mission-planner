@@ -37,7 +37,7 @@ import { Card } from './report/shared.jsx'
 import { tr, UI } from './report/texts.js'
 import { fmtClock } from './StatsPanel.jsx'
 import { Badge } from './ui/Pill.jsx'
-import { useDialogFocus } from './ui/Window.jsx'
+import { useDialogFocus, useEscape } from './ui/Window.jsx'
 
 /* ------------------------------------------------------------------ *
  * Relatório de plano de missão — página imprimível (A4 retrato).
@@ -143,16 +143,7 @@ export default function MissionReport({
     }
   }, [reproducibility?.projectJson])
 
-  /* ----------------- Esc fecha o relatório (na captura, antes das gavetas) ----------------- */
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      e.preventDefault()
-      onClose?.()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  useEscape(rootRef, () => onClose?.())
 
   /* ----------------------- Composição do mapa (canvas) ---------------------- */
   const byBlock = baseLayout?.byBlock ?? null

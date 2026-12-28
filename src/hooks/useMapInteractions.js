@@ -12,6 +12,7 @@ import { MAP_CLICK_MODES } from '../mission/mapModes.js'
 import { useAltKey } from './useAltKey.js'
 import { catchOf, useDraftEntry } from './useDraftEntry.js'
 import { NO_GUARD } from './useFlownGuard.js'
+import { mapOwnsKey } from './keyLayers.js'
 import { useRuler } from './useRuler.js'
 
 export function useMapInteractions({
@@ -156,13 +157,12 @@ export function useMapInteractions({
 
   // Teclado nos desenhos (polígono, rectângulo, linha de base, eixo): Backspace/Delete
   // ou Ctrl+Z anulam o último ponto (o Ctrl+Z das edições da área fica de
-  // fora enquanto se desenha), Escape cancela o desenho (ignorado quando o
-  // foco está num input)
+  // fora enquanto se desenha), Escape cancela o desenho (mapOwnsKey: não com o
+  // foco num campo, nem com uma janela ou uma gaveta por cima)
   useEffect(() => {
     if (!drawing) return
     const onKey = (e) => {
-      const tag = e.target?.tagName
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      if (!mapOwnsKey(e)) return
       const undo = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey
       if (e.key === 'Backspace' || e.key === 'Delete' || undo) {
         e.preventDefault()
@@ -182,12 +182,7 @@ export function useMapInteractions({
   useEffect(() => {
     if (drawing || mode === 'ruler' || !MAP_CLICK_MODES.has(mode)) return
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      const el = /** @type {HTMLElement} */ (e.target)
-      if (el?.closest?.('input, select, textarea, [role="menu"]')) return
-      // uma janela por cima fecha-se primeiro
-      if (document.querySelector('[aria-modal="true"]')) return
-      setMode('idle')
+      if (e.key === 'Escape' && mapOwnsKey(e)) setMode('idle')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

@@ -8,7 +8,7 @@ import { EXAG_OPTIONS, LEGEND_3D } from './map3d/options.js'
 import { buildScene } from './map3d/scene.js'
 import { distinct, Ramp, symbolOf } from './map3d/symbols.jsx'
 import { useMedia } from './MapOverlay.jsx'
-import { useDialogFocus } from './ui/Window.jsx'
+import { useDialogFocus, useEscape } from './ui/Window.jsx'
 
 /** O primeiro e o último rótulo de voo pela numeração (A-1 … T-20). */
 function flightRange(labels) {
@@ -108,17 +108,7 @@ export default function Map3D({
     photos?.length ?? 0,
   ].join('|')
 
-  // Esc fecha o visualizador (na captura, antes das gavetas e da base
-  // seleccionada, que ficam por baixo)
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      e.preventDefault()
-      onCloseRef.current?.()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
+  useEscape(boxRef, () => onCloseRef.current?.())
 
   // Construção da cena (uma vez por conjunto de dados)
   useEffect(

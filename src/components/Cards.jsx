@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { pageOpen } from '../hooks/keyLayers.js'
 import { useT } from '../i18n.jsx'
 import { rthRangeLabel } from '../mission/transitLegs.js'
 import {
@@ -101,8 +102,9 @@ export function useDrawers() {
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      if (document.querySelector('[aria-modal="true"]')) return
+      if (e.key !== 'Escape' || e.defaultPrevented || pageOpen()) return
+      // fechada, a gaveta já não está lá para dizer de quem era a tecla
+      e.preventDefault()
       close()
     }
     window.addEventListener('keydown', onKey)

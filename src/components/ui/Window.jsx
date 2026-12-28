@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { IconClose } from '../Icons.jsx'
 
 /**
@@ -66,6 +66,29 @@ export function useDialogFocus(ref, initial, back = null) {
     // só ao abrir e ao fechar a janela
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+}
+
+/**
+ * O Esc de uma janela, na captura: antes das gavetas e do mapa, que ficam por baixo. É da
+ * janela de cima: uma pergunta sobre a Configuração fica com ele.
+ * @param {{current: HTMLElement|null}} ref a mesma de useDialogFocus
+ * @param {((e: KeyboardEvent) => void)|null} onEscape null: o Esc não a fecha
+ */
+export function useEscape(ref, onEscape) {
+  const latest = useRef(onEscape)
+  useEffect(() => {
+    latest.current = onEscape
+  })
+  useEffect(() => {
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (!latest.current || !isTopWindow(ref.current)) return
+      e.preventDefault()
+      latest.current(e)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [ref])
 }
 
 /**

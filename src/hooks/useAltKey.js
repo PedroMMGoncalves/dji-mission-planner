@@ -3,13 +3,14 @@
  * mede. Sem o evento a seguir, o browser abria o menu dele e ficava com o teclado.
  */
 import { useEffect } from 'react'
+import { pageOpen } from './keyLayers.js'
 
 /** @param {{store: any, active: boolean}} o `store`: o do desenho (useDraftEntry) */
 export function useAltKey({ store, active }) {
   useEffect(() => {
     if (!active) return
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      if (e.key !== 'Alt') return
+      if (e.key !== 'Alt' || (e.type === 'keydown' && pageOpen())) return
       e.preventDefault()
       store.set({ alt: e.type === 'keydown' })
     }

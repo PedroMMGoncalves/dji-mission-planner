@@ -610,6 +610,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
               closes the open drawer or window. Clicking the tool's button also leaves it.
             </li>
           </ul>
+          <p>
+            With a window, the checklist or a drawer on top, the keys belong to it: whatever is half
+            done on the map stays as it was. With a drawer, <Kbd>Ctrl+Z</Kbd> still undoes edits,
+            which are also made in it.
+          </p>
         </>
       ),
     },

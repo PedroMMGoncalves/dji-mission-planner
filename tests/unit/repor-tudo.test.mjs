@@ -329,6 +329,9 @@ const espera = (ms = 400) => agir(() => new Promise((r) => setTimeout(r, ms)))
 const repor = () => agir(() => app().reset.resetProject())
 const ctrlZ = async () => {
   const e = Object.assign(new Event('keydown', { cancelable: true }), { ctrlKey: true, key: 'z' })
+  // a sessão tem a sua geometria e useApp outra, que na aplicação é uma só: o primeiro
+  // ouvinte não fica com a tecla
+  e.preventDefault = () => Object.assign(e, { usada: true })
   await agir(() => void window.dispatchEvent(e))
   return e
 }
@@ -498,7 +501,7 @@ describe('repor tudo', () => {
     expect(app().reset.notice).toBe(false)
     const novo = retrato(app())
     // o do browser também não corre: reescrevia o nome da missão
-    expect((await ctrlZ()).defaultPrevented).toBe(true)
+    expect((await ctrlZ()).usada).toBe(true)
     expect(retrato(app())).toEqual(novo)
     expect(novo.passos).toBe(0)
     // e fechá-lo sem nada para desfazer não mexe no histórico

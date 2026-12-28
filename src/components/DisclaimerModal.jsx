@@ -4,12 +4,12 @@
  * fora o dispensam. Reabre-se da ajuda, e aí fecha como qualquer janela.
  * O texto integral em pontos numerados, com a declaração ao lado do botão.
  */
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { LANGS, translate } from '../i18n.jsx'
 import { IconWarning } from './Icons.jsx'
 import { Icon } from './MapOverlay.jsx'
 import { buttonClass } from './ui/Button.jsx'
-import { BACKDROP, WINDOW, WindowHeader, useDialogFocus } from './ui/Window.jsx'
+import { BACKDROP, WINDOW, WindowHeader, useDialogFocus, useEscape } from './ui/Window.jsx'
 
 /** Sobe quando o texto muda: o aviso volta a aparecer a toda a gente. */
 export const DISCLAIMER_VERSION = '2'
@@ -172,17 +172,7 @@ export default function DisclaimerModal({ lang, setLang, onAccept, dismissable =
   const acceptRef = useRef(/** @type {HTMLButtonElement|null} */ (null))
   useDialogFocus(boxRef, acceptRef)
 
-  useEffect(() => {
-    if (!dismissable) return
-    // na captura, antes das gavetas e da base seleccionada, que ficam por baixo
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      e.preventDefault()
-      onAccept()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [dismissable, onAccept])
+  useEscape(boxRef, dismissable ? onAccept : null)
 
   const en = lang === 'en'
   return (

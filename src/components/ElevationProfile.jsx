@@ -1,8 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n.jsx'
 import { buildProfile } from '../mission/elevationProfile.js'
 import { IconBlocked, IconChart, IconCheckCircle, IconWarning } from './Icons.jsx'
-import { BACKDROP, CloseKeyButton, WINDOW, WindowHeader, useDialogFocus } from './ui/Window.jsx'
+import {
+  BACKDROP,
+  CloseKeyButton,
+  WINDOW,
+  WindowHeader,
+  useDialogFocus,
+  useEscape,
+} from './ui/Window.jsx'
 
 /* ------------------------------------------------------------------ *
  * PERFIL DE ELEVAÇÃO DO VOO
@@ -243,16 +250,7 @@ export default function ElevationProfile({
   const boxRef = useRef(/** @type {HTMLDivElement|null} */ (null))
   useDialogFocus(boxRef)
 
-  // Esc fecha (na captura, antes das gavetas e da base seleccionada)
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      e.preventDefault()
-      onClose?.()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  useEscape(boxRef, () => onClose?.())
 
   const blockList = useMemo(
     () =>
