@@ -149,7 +149,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   «Distância total». Era só a das linhas, 21 a 27 % abaixo do ficheiro. Com o magnetómetro, a
   coluna «Linhas» dá o comprimento das linhas à parte.
 - **A impressão do projecto (SHA-256) no relatório é a do ficheiro que se grava**; era a do mesmo
-  conteúdo sem a indentação, e nunca batia certo com o ficheiro.
+  conteúdo sem a indentação, e nunca batia certo com o ficheiro. Conta com a checklist e os voos
+  feitos que o ficheiro leva: muda ao marcar um voo.
 - **O intervalo de disparo mostrado é o que vai para o ficheiro**: 5,4 m, e não 5,5, porque o
   ficheiro corta à décima. O GSD da ficha e do relatório tem duas casas nos dois sítios.
 - **O relatório explica a soma das áreas dos voos** quando não é a da área: é a das linhas, o
