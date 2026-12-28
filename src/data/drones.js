@@ -539,6 +539,25 @@ export function lidarAcquisition(payload, tuning) {
 }
 
 /**
+ * What the project keeps of those settings: the values in use, except that the
+ * number of returns stays the one asked for. A rate that does not allow it
+ * lowers what is flown (lidarAcquisition), and it comes back with the rate.
+ * null for payloads without modes.
+ * @param {{acquisition?: any}|null|undefined} payload
+ * @param {Record<string, any>|null|undefined} tuning
+ * @returns {{rateKhz: number, returns: number, scanMode: string, photoSize: string,
+ *   imuCalibration: boolean}|null}
+ */
+export function keptAcquisition(payload, tuning) {
+  const acq = lidarAcquisition(payload, tuning)
+  if (!acq) return null
+  const { maxAglM: _cap, returnsAllowed: _allowed, ...kept } = acq
+  const asked = tuning?.returns ?? payload?.acquisition.defaults.returns
+  const offered = payload?.acquisition.rates.some((r) => r.returns.includes(asked))
+  return offered ? { ...kept, returns: asked } : kept
+}
+
+/**
  * The WPML side of a LiDAR that records a point cloud (the L3): the
  * acquisition settings translated into the values of the template's
  * payloadParam, the calibration and the photo interval, and `missing`,

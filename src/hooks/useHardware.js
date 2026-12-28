@@ -16,6 +16,7 @@ import {
   payloadLensLabel,
   payloadPositionFor,
   lensOf,
+  keptAcquisition,
   lidarAcquisition,
   withAcquisition,
 } from '../data/drones.js'
@@ -147,10 +148,8 @@ export function useHardware({ t }) {
     (patch, set = setPayloadTuning) => {
       const pid = drone.payloadId
       set((m) => {
-        const next = lidarAcquisition(PAYLOADS[pid], { ...m[pid], ...patch })
-        if (!next) return m
-        const { maxAglM: _cap, returnsAllowed: _allowed, ...kept } = next
-        return { ...m, [pid]: { ...m[pid], ...kept } }
+        const kept = keptAcquisition(PAYLOADS[pid], { ...m[pid], ...patch })
+        return kept ? { ...m, [pid]: { ...m[pid], ...kept } } : m
       })
     },
     [drone.payloadId],
