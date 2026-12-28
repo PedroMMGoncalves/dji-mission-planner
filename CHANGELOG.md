@@ -18,6 +18,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Mudar o nome da missão pergunta se a checklist vai para o nome novo.** Com itens marcados e
   nenhum voo feito, a checklist aparecia vazia, sem se dizer. Pode levá-la, com os voos feitos, ou
   começar outra; a do nome antigo fica guardada, e a de um nome que já tem a sua não se toca.
+- **Um contorno com 100 000 vértices importa-se em menos de um segundo.** Parava a página 23 s. Os
+  buracos dele e as zonas com muitos vértices também deixam de demorar.
+- **O erro de um projecto recusado sai do cartão quando se abre outro.**
+- **Um nome de missão com mais de 200 caracteres já não muda de checklist ao recarregar.** Cortava-se
+  só ao gravar; corta-se agora no campo.
+- **Missões com nomes noutro alfabeto dão ficheiros com nomes diferentes.** Saíam todos como
+  `missao`; levam agora uma marca do nome inteiro, como os nomes compridos com o mesmo começo. Os
+  nomes em português ficam na mesma.
 - **Um GeoJSON dentro de um ZIP usa o sistema de coordenadas que declara.** O sistema não se lia:
   uma área em Datum Lisboa caía 203 m ao lado, sem aviso, quando o mesmo ficheiro solto ficava
   certo. Vale para a área, as zonas, as linhas e as camadas de referência.

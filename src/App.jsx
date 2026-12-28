@@ -39,6 +39,7 @@ import { useAppSession } from './app/useAppSession.js'
 import SkipLink from './components/SkipLink.jsx'
 import ModePanels from './app/ModePanels.jsx'
 import DayPane from './app/DayPane.jsx'
+import { limitName } from './mission/missionName.js'
 import { DEFAULT_MISSION_NAME } from './mission/defaults.js'
 import { DEFAULT_SAFETY } from './mission/safety.js'
 import { LANGS, LangContext, useT } from './i18n.jsx'
@@ -108,7 +109,12 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   const t = useT()
   /* ----------------------------- Estado ----------------------------- */
   const { view, setView } = useAppView()
-  const [missionName, setMissionName] = useState(DEFAULT_MISSION_NAME)
+  const [missionName, setAnyName] = useState(DEFAULT_MISSION_NAME)
+  // cortado já aqui: o projecto corta-o ao gravar, e recarregado abria outra checklist
+  const setMissionName = useCallback(
+    (/** @type {string} */ name) => setAnyName(limitName(name)),
+    [],
+  )
   // acções de segurança (fim da missão, sinal perdido) de todos os modos
   const [safety, setSafety] = useState(() => ({ ...DEFAULT_SAFETY }))
   // aeronave, payload, equipamento e bateria da missão (src/hooks/useHardware.js)

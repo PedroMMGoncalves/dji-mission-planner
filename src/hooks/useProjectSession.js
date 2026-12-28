@@ -372,6 +372,8 @@ export function useProjectSession({
       const keepLog = await onFile(n)
       if (!keepLog) return
       openProject(n, () => apply(keepLog))
+      // o erro de um ficheiro recusado antes já não diz respeito a nada
+      setProjectError(null)
       setProjectAlert(false)
     },
     [onFile, openProject],

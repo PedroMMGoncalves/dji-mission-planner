@@ -2715,7 +2715,8 @@ missão dentro do KMZ (`<name>` da pasta do `template.kml`). Por isso:
   `corta-norte_area-tf_A-1.kmz`, `corta-norte_area-crosshatch-nadir-tf_B-3.kmz`.
   Sem bases, o voo é o número (`corta-norte_area_1.kmz`). O voo que só leva a
   figura de calibração acaba em `-cal` (`corta-norte_area_1-cal.kmz`). Só letras ASCII,
-  algarismos, `-` e `_` (o nome da missão é limpo como sempre; um voo sem
+  algarismos, `-` e `_` (o nome da missão é limpo como sempre; um noutro alfabeto,
+  ou com mais de 100 caracteres, leva uma marca do nome inteiro, `safeFileStem`; um voo sem
   base, `?-3`, que o preflight bloqueia, sairia `x-3`). Com 10 voos ou mais
   o número leva zeros à esquerda no ficheiro (`A-01` ... `B-10`), para a
   lista do Pilot 2, ordenada pelo nome, sair pela ordem de voo; no mapa o

@@ -71,6 +71,11 @@ export const swapLonLat = (c) => (typeof c[0] === 'number' ? [c[1], c[0]] : c.ma
 
 /** Um anel sem área que se veja: todos os vértices no mesmo ponto, ou numa linha. */
 export function isFlat(ring) {
+  // com muitos vértices, o contorno à volta de alguns chega quase sempre para dizer que não
+  if (ring.length > 500) {
+    const step = Math.ceil(ring.length / 200)
+    if (!isFlat(ring.filter((_, i) => i % step === 0))) return false
+  }
   const hull = turf.convex(turf.multiPoint(ring))
   return !hull || turf.area(hull) < FLAT_AREA_M2
 }

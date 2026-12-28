@@ -9,11 +9,11 @@
  */
 import * as turf from '@turf/turf'
 import { ringToPolygon } from '../utils/geo.js'
-import { simplifyRingIfNeeded } from '../utils/importArea.js'
+import { furthestFrom, simplifyRingIfNeeded } from '../utils/importArea.js'
 import { finishDraft } from './draft.js'
 import { ZONE_IMPORT_OUTSIDE_MAX } from './limits/zones.js'
 import { zoneNames, zonePlace } from './outsideZones.js'
-import { distanceM, drawInside, fitZone, placeZone } from './zones.js'
+import { drawInside, fitZone, placeZone } from './zones.js'
 
 /**
  * Um contorno com vértices a mais, simplificado e alargado do que a simplificação
@@ -25,11 +25,7 @@ export function coveringRing(ring) {
   const simple = simplifyRingIfNeeded(ring)
   if (simple === ring) return ring
   const poly = ringToPolygon(simple)
-  const edge = turf.lineString([...simple, simple[0]])
-  let out = 0
-  for (const p of ring)
-    if (!turf.booleanPointInPolygon(p, poly))
-      out = Math.max(out, distanceM(p, turf.nearestPointOnLine(edge, p).geometry.coordinates))
+  const out = furthestFrom(ring, simple, (p) => !turf.booleanPointInPolygon(p, poly))
   if (out === 0) return simple
   // nos cantos, o arco em dois passos fica a cos(22,5°) da distância pedida
   const wide = turf.buffer(poly, (out * 1.01) / Math.cos(Math.PI / 8), {

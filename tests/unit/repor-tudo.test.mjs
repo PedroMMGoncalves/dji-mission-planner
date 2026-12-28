@@ -693,6 +693,9 @@ describe('abrir um projecto por cima de trabalho por guardar', () => {
     await agir(() => session().importProject({ text: async () => '{' }, { fromHeader: true }))
     expect(session().opening).toBeNull()
     expect(session()).toMatchObject({ projectError: 'project.err.invalid', projectAlert: true })
+    // o que abre a seguir tira-o, também do cartão da missão
+    await abrir(B)
+    expect(session()).toMatchObject({ projectError: null, projectAlert: false })
   })
 
   test('abrir sem guardar desfaz-se num Ctrl+Z, com o relevo e o histórico', async () => {

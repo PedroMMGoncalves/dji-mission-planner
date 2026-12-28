@@ -101,7 +101,61 @@ const cleanRing = (r) =>
     }),
   )
 
-/** O anel `hole` está dentro de `ring` (fronteira incluída)? */
+/**
+ * Diz se um anel está dentro de `ring` (fronteira incluída), com as arestas em faixas de y:
+ * com 100 000 vértices e milhares de buracos, vê-las todas de cada vez parava a página.
+ */
+function insideOf(ring) {
+  let minY = Infinity
+  let maxY = -Infinity
+  for (const p of ring) {
+    minY = Math.min(minY, p[1])
+    maxY = Math.max(maxY, p[1])
+  }
+  const n = Math.ceil(Math.sqrt(ring.length))
+  const step = (maxY - minY) / n || 1
+  const at = (y) => Math.min(n - 1, Math.max(0, Math.floor((y - minY) / step)))
+  const bands = Array.from({ length: n }, () => [])
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length]
+    const [from, to] = [at(Math.min(a[1], b[1])), at(Math.max(a[1], b[1]))]
+    for (let k = from; k <= to; k++) bands[k].push([a, b])
+  })
+  const inside = ([x, y]) => {
+    if (y < minY || y > maxY) return false
+    let odd = false
+    for (const [a, b] of bands[at(y)]) {
+      const cross = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])
+      const beside =
+        (x - a[0]) * (x - b[0]) <= 0 && (y - a[1]) * (y - b[1]) <= 0 && Math.abs(cross) < 1e-15
+      if (beside) return true
+      if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0])
+        odd = !odd
+    }
+    return odd
+  }
+  const side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+  /** O troço de `p` a `q` passa de um lado ao outro do anel? */
+  const crosses = (p, q) => {
+    for (let k = at(Math.min(p[1], q[1])); k <= at(Math.max(p[1], q[1])); k++)
+      for (const [a, b] of bands[k])
+        if (side(a, b, p) * side(a, b, q) < 0 && side(p, q, a) * side(p, q, b) < 0) return true
+    return false
+  }
+  return (hole) =>
+    hole.every(inside) && !hole.some((p, i) => crosses(p, hole[(i + 1) % hole.length]))
+}
+
+/** O teste de um buraco: está o anel dentro de `ring` (fronteira incluída)? */
+function holeTester(ring) {
+  let inside = null
+  return (hole) => {
+    if (hole.length * ring.length < 1e5) return holeWithin(hole, ring)
+    inside ??= insideOf(ring)
+    return inside(hole)
+  }
+}
+
 function holeWithin(hole, ring) {
   try {
     const close = (r) => [...r, r[0]].map(([lon, lat]) => [lon, lat])
@@ -127,11 +181,12 @@ function toParts(polys) {
   return polys
     .map((p) => {
       const ring = cleanRing(p.ring)
+      const within = holeTester(ring)
       // um «buraco» fora do anel exterior não é um buraco (sairia como um
       // polígono inválido): fica de fora
       const holes = (p.holes ?? [])
         .map(cleanRing)
-        .filter((h) => h.length >= 3 && ring.length >= 3 && holeWithin(h, ring))
+        .filter((h) => h.length >= 3 && ring.length >= 3 && within(h))
       return { ring, holes }
     })
     .filter((p) => p.ring.length >= 3)
@@ -174,6 +229,32 @@ export function reprojectRing(ring, projDef) {
   return ring.map(([x, y]) => proj4(projDef, proj4.WGS84, [x, y]))
 }
 
+/**
+ * A maior distância (m) de um vértice de `ring` ao contorno `kept`, que é o mesmo
+ * simplificado; `counts` escolhe os vértices que contam. A distância ao troço que ficou no
+ * lugar do vértice é um limite por cima e basta quase sempre: medir cada um a todos os troços
+ * levava segundos com 100 000.
+ * @param {number[][]} ring
+ * @param {number[][]} kept
+ * @param {(p: number[]) => boolean} [counts]
+ */
+export function furthestFrom(ring, kept, counts = () => true) {
+  const [lon0, lat0] = ring[0]
+  const kx = metersPerDegLonSafe(lat0)
+  const flat = (p) => [(p[0] - lon0) * kx, (p[1] - lat0) * M_PER_DEG_LAT]
+  const edges = kept.map(flat)
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1]
+  let k = 0
+  let m = 0
+  for (const p of ring) {
+    if (k + 1 < kept.length && same(p, kept[k + 1])) k += 1
+    const q = flat(p)
+    if (distToRing(q, [edges[k], edges[(k + 1) % edges.length]]) <= m || !counts(p)) continue
+    m = Math.max(m, distToRing(q, edges))
+  }
+  return m
+}
+
 /** Reduz anéis muito densos para manter a edição e o planeamento fluidos. */
 export const simplifyRingIfNeeded = (ring) => simplifyRing(ring).ring
 
@@ -192,11 +273,7 @@ export function simplifyRing(ring) {
     current = simplified.geometry.coordinates[0].slice(0, -1)
     tolerance *= 2
   }
-  const [lon0, lat0] = ring[0]
-  const kx = metersPerDegLonSafe(lat0)
-  const flat = (p) => [(p[0] - lon0) * kx, (p[1] - lat0) * M_PER_DEG_LAT]
-  const kept = current.map(flat)
-  const m = ring.reduce((w, p) => Math.max(w, distToRing(flat(p), kept)), 0)
+  const m = furthestFrom(ring, current)
   return { ring: current, simplified: { from: ring.length, to: current.length, m } }
 }
 
