@@ -7,7 +7,7 @@
  * src/mission e src/utils; aqui só se liga estado a funções puras.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { areaRouteStats } from '../mission/blocks.js'
+import { areaRouteStats, withPhotoCounts } from '../mission/blocks.js'
 import { marginAreaHa } from '../mission/marginArea.js'
 import { lineHeights } from '../mission/magHeights.js'
 import { terrainFollowOptions } from '../mission/terrainFollow.js'
@@ -500,20 +500,24 @@ export function useAreaMission({
     [plannedLayout, blocks, terrainResult, vlosM],
   )
   // os voos com o tempo e a distância que se voam, com o relevo (#178): os que o preflight,
-  // as métricas, as fichas, o dia e o relatório lêem; com a altura, o
+  // as métricas, as fichas, o dia e o relatório lêem; com as fotos de cada um, a altura, o
   // espaçamento e o sensor, que o registo de voos guarda (flownBlock.js)
   const payloadId = hw.drone.payloadId
   const tuning = hw.payloadTuning?.[payloadId] ?? null
   const flownBlocks = useMemo(
     () =>
       withFlownMission(
-        withRouteLengths(
-          withReliefTimes(blocks, terrainResult, {
-            speed,
-            waypointStops: params.waypointStops,
-            lineChangeS,
-          }),
+        withPhotoCounts(
+          withRouteLengths(
+            withReliefTimes(blocks, terrainResult, {
+              speed,
+              waypointStops: params.waypointStops,
+              lineChangeS,
+            }),
+            terrainResult,
+          ),
           terrainResult,
+          photoCount,
         ),
         {
           altitudeM: params.altitude,
@@ -536,6 +540,7 @@ export function useAreaMission({
       sensor,
       hw.payload,
       tuning,
+      photoCount,
     ],
   )
 

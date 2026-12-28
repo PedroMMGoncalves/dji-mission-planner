@@ -16,6 +16,7 @@ import { transitPointsS } from './reliefTimes.js'
 import { calibrationFile } from './calibrationFile.js'
 import { areaExportName, flightFiles, onlyFlightName } from './flightFiles.js'
 import { safetyParams } from './safety.js'
+import { seamShots } from './seamShots.js'
 
 /** Copia `pw` com o gimbal a −90° no waypoint `at` (fundindo a entrada existente). */
 export function withNadirPitch(pw, at) {
@@ -138,6 +139,14 @@ export function surveyRangeOf(waypoints, transit) {
   return [transit.entry, waypoints.length - 1 - transit.exit]
 }
 
+/** A parar em todos os waypoints, passam só os que o disparo pediu; null sem eles. */
+function onlyPassing(points) {
+  if (!points?.length) return null
+  const out = Array(points[points.length - 1] + 1).fill(false)
+  for (const i of points) out[i] = true
+  return out
+}
+
 function buildAreaExportBase({
   missionName,
   plan,
@@ -150,6 +159,9 @@ function buildAreaExportBase({
   speed,
   wpml,
   photoIntervalM,
+  // o passo que se obtém (m), por distância ou por tempo: centra as fotos das linhas nos
+  // voos por células (seamShots)
+  photoStepM = null,
   // segundos do disparo por tempo tal como vão para o ficheiro (intervalo
   // manual em segundos, ou o automático já convertido); null fora do tempo
   photoIntervalS = null,
@@ -257,27 +269,33 @@ function buildAreaExportBase({
     terrainOk ? terrainResult.perLink : null,
     { maxLinkM },
   )
-  const source = terrainOk && terrainResult.blocks3 ? terrainResult.blocks3 : blocks
+  const planned = terrainOk && terrainResult.blocks3 ? terrainResult.blocks3 : blocks
+  const source = seamShots(
+    planned,
+    sensorType === 'camera' && photoMode !== 'waypoint' ? photoStepM : null,
+  )
   let exportBlocks =
-    source?.map((b) => ({
+    source?.map((b, i) => ({
       ...b,
-      triggerRanges: triggerRangesForLines(b.lines, b.perLine ?? null, b.perLink ?? null, {
-        maxLinkM,
-      }),
+      triggerRanges:
+        b.triggerRanges ??
+        triggerRangesForLines(b.lines, b.perLine ?? null, b.perLink ?? null, { maxLinkM }),
+      // (sem os pontos onde o disparo começa, que não custam tempo)
       durationS: durationFor(
-        b.waypoints,
+        planned[i].waypoints,
         b.lines,
-        b.perLine ?? null,
-        b.perWaypoint ?? null,
+        planned[i].perLine ?? null,
+        planned[i].perWaypoint ?? null,
         b.transit ?? null,
       ),
-      passThrough: passThroughFor(
-        groups(b.lines, b.perLine ?? null),
-        b.perLink ?? null,
-        waypointStops,
-        b.perWaypoint ?? null,
-        b.transit?.exit,
-      ),
+      passThrough:
+        passThroughFor(
+          groups(b.lines, b.perLine ?? null),
+          b.perLink ?? null,
+          waypointStops,
+          b.perWaypoint ?? null,
+          b.transit?.exit,
+        ) ?? onlyPassing(b.newPoints),
       surveyRange: surveyRangeOf(b.waypoints, b.transit),
     })) ?? null
   const multiBlock = Boolean(exportBlocks && exportBlocks.length > 1)

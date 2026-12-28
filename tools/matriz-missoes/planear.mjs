@@ -218,6 +218,7 @@ export function exportacaoDaArea({ c, r, plan, blocos, relevo, disposicao, lineC
     speed: r.speed,
     wpml: wpmlDe(c),
     photoIntervalM: r.intervalM,
+    photoStepM: r.options.export.photoStepM,
     triggerMode: p.triggerMode,
     gimbalPitch: p.gimbalPitch,
     crosshatch: p.crosshatch,

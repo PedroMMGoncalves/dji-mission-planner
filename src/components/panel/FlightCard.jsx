@@ -65,6 +65,7 @@ function followErrorText(res, t) {
  *   terrainReady: boolean,
  *   terrainCovers: any,
  *   terrainResult: any,
+ *   photoStepM?: number|null,
  *   mode: string,
  *   onPickMagCal: any,
  *   withBases: boolean,
@@ -106,6 +107,8 @@ export default function FlightCard({
   terrainReady,
   terrainCovers,
   terrainResult,
+  // o passo entre fotos por distância ou por tempo (areaOptions)
+  photoStepM = null,
   // o rótulo de um voo pelo id
   flightLabelOf = String,
   mode,
@@ -457,7 +460,7 @@ export default function FlightCard({
             {t('cp.terrain.result', {
               range: rangeText(terrainResult.elevMin, terrainResult.elevMax, Math.round),
               // com blocos, só os waypoints dos voos (sem os troços entre blocos)
-              n: terrainWaypointCount(terrainResult),
+              n: terrainWaypointCount(terrainResult, photoStepM),
               ref: Math.round(terrainResult.refElev),
             })}
             {terrainResult.warnings?.map((w, i) => (

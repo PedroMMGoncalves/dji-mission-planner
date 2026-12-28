@@ -682,6 +682,7 @@ export default function ControlPanel({
           terrainReady={terrainReady}
           terrainCovers={terrainCovers}
           terrainResult={terrainResult}
+          photoStepM={areaParams.options.export.photoStepM}
           flightLabelOf={(id) => baseLayout?.byBlock?.[id]?.flightLabel ?? String(id)}
           mode={mode}
           onPickMagCal={onPickMagCal}

@@ -1967,6 +1967,16 @@ M2-G12); `photoCountArea` conta só o núcleo de cada faixa, sem o
 prolongamento. O disparo por intervalo com `sequence` está **por
 confirmar em voo**.
 
+Nos voos por células (quadrícula e bateria), cada linha tem o seu grupo de disparo
+(`src/mission/seamShots.js`). Com o grupo contínuo, a última foto de uma linha calhava até
+um passo antes do fim. Onde outro voo continua a linha, as duas faltas somavam-se: até
+`2 · passo` sem fotografias, e com 70 a 80 % pedidos a frontal descia a 48–61 % na junta.
+As fotos ficam agora centradas na linha: o grupo começa a `(L mod passo) / 2` da ponta, num
+ponto de passagem novo, e falta no máximo meio passo em cada ponta, e um passo na junta. O
+ponto novo respeita `MIN_WAYPOINT_DIST_M`; numa linha em que não cabe, o disparo começa no
+waypoint existente que deixa a menor falta. A rota, o tempo e a divisão não mudam. Deixa de
+haver fotos nas viragens, que não cobriam a área. Sem células, o grupo é o de sempre.
+
 Modo foto por waypoint: cada linha é densificada a passos iguais
 ≤ `interval` (`n = ceil(len/interval)`, extremos incluídos; numa linha curta, os que
 cabem a `MIN_WAYPOINT_DIST_M` uns dos outros, `stepsFor`) e cada ponto
@@ -2423,7 +2433,8 @@ Com disparo por distância ou por tempo o mapa mostra onde as fotos saem
 (`src/mission/photoPoints.js`): a cada intervalo ao longo da rota voada
 dentro de cada grupo de disparo (os mesmos `triggerRangesForLines` da
 exportação), a começar no primeiro waypoint do grupo e a continuar pelas
-viragens curtas; nas ligações longas, fora dos grupos, não há fotos. Por
+viragens curtas; nas ligações longas, fora dos grupos, não há fotos. Nos voos por células
+cada linha tem o seu grupo (secção 6). Por
 tempo o intervalo em metros é o mesmo (os segundos vêm de velocidade ×
 intervalo). Com foto por waypoint cada foto é um ponto da rota, como sempre.
 
