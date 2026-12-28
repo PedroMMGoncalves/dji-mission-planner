@@ -3389,10 +3389,6 @@ em cada direcção; e a missão (`missao`: a altura, o espaçamento e o sensor,
 que `withFlownMission` junta aos blocos). Um voo do plano está feito quando
 uma linha com hora é do mesmo bloco, voado com a mesma missão:
 
-Cada voo do registo é de um modo (`missao.modo` no bloco, `modo` numa linha por fazer; sem nenhum, da
-Área). `matchFlightLog` só compara as linhas do modo do plano: as dos outros ficam no registo como
-estão. Fora da Área, o comprimento da rota também tem de ser o mesmo (2 %).
-
 1. A área comum é pelo menos 98 % da área de cada um dos dois. Um bloco
    refeito que o voado só cobre em parte, ou que é só parte do voado, fica
    por fazer; dois blocos voados não se somam. Um voo de uma só linha
@@ -3426,6 +3422,10 @@ estão. Fora da Área, o comprimento da rota também tem de ser o mesmo (2 %).
 5. Uma linha sem hora é uma linha do plano e segue o rótulo. Uma linha feita
    de outro bloco com o mesmo rótulo fica como está: «Marcar feito» e
    «Importar blocos do plano» juntam outra para o voo de agora.
+
+Cada voo do registo é de um modo (`missao.modo` no bloco, `modo` numa linha por fazer; sem nenhum, da
+Área). `matchFlightLog` só compara as linhas do modo do plano: as dos outros ficam no registo como
+estão. Fora da Área, o comprimento da rota também tem de ser o mesmo (2 %).
 
 O painel do dia diz quantos registos feitos não têm voo no plano, e quais;
 nenhum se apaga.

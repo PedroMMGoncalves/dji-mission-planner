@@ -473,8 +473,10 @@ scenario('bases-exportar-por-base', async () => {
       /necessários?/.test(sB.text) &&
       // M3-U10: alturas no comando, % do útil e os parâmetros do plano
       /Altura no comando/i.test(sB.text) &&
-      // «150–180 m», ou um só valor quando a do 1.º waypoint é a máxima
-      /Altura no comando\s+-?\d+(–\d+)? m\s+rel\. à descolagem/.test(sB.text) &&
+      // a mínima e a máxima: «150–180 m», «−5 a 109 m», ou um só valor se forem iguais
+      /Altura no comando\s+(−?\d+|\d+–\d+|−\d+ a −?\d+) m\s+mín\.–máx\., da descolagem/.test(
+        sB.text,
+      ) &&
       /\d+ %/.test(sB.text) &&
       /altura \d+ m( sobre o terreno \(±[\d.]+ m\))? · [\d.]+ m\/s · linhas a [\d.]+ m · sobreposição \d+\/\d+ %/.test(
         sB.text,
