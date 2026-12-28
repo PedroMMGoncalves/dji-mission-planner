@@ -40,7 +40,8 @@ export function reportProps(x, extra = {}) {
     : []
   return {
     missionName: 'm',
-    params: m.params,
+    // a velocidade que se voa, como a janela do relatório a recebe
+    params: { ...m.params, speed: m.speed },
     sensor: m.sensor,
     spec,
     terrainFollowOn: Boolean(project.terrainFollow?.enabled),

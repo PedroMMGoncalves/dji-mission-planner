@@ -6,8 +6,8 @@ import * as turf from '@turf/turf'
 import { shotPitches } from '../mission/gimbal.js'
 import { useCallback, useMemo, useState } from 'react'
 import { nearestBase } from '../mission/bases.js'
-import { minTriggerOf, photoPace, withPhotoPace } from '../mission/photoPace.js'
-import { DEFAULT_ORBIT_CONFIG, generateOrbitPlan, orbitLevelsToBlocks } from '../utils/orbit.js'
+import { pacedOrbit } from '../mission/modePace.js'
+import { DEFAULT_ORBIT_CONFIG, orbitLevelsToBlocks } from '../utils/orbit.js'
 import { computeGSD } from '../utils/geo.js'
 import { headingTicks } from '../utils/preview.js'
 import { missionSignature, orbitExportParams } from '../mission/exportParams.js'
@@ -27,7 +27,7 @@ export function useOrbitMission({
   setMode,
   runExport,
 }) {
-  const { sensor, wpml, activePayload } = hw
+  const { sensor, wpml, activePayload, speedRange } = hw
   const [orbitConfig, setOrbitConfig] = useState(() => ({ ...DEFAULT_ORBIT_CONFIG }))
 
   // A órbita começa no rumo do POI para a base mais próxima (M2-E13): com a
@@ -57,9 +57,12 @@ export function useOrbitMission({
     setOrbitConfig((c) => ({ ...c, poi: lonlat }))
   }, [])
 
-  const planAsked = useMemo(() => {
+  // Obturador na órbita (M2-E6): a corda voada entre fotos contra o intervalo mínimo do
+  // payload; se não chega, voa-se mais devagar (pacedOrbit)
+  const minSpeed = speedRange.min
+  const paced = useMemo(() => {
     if (!orbitConfig.poi) return null
-    return generateOrbitPlan(orbitConfig.poi, {
+    const opts = {
       sensor: sensor.type === 'camera' ? sensor : null,
       radiusM: orbitConfig.radiusM,
       levels: {
@@ -79,21 +82,12 @@ export function useOrbitMission({
           : null,
       hoverS: orbitConfig.hoverS,
       startBearingDeg,
-    })
-  }, [orbitConfig, sensor, startBearingDeg, wpml])
-  // Obturador na órbita (M2-E6): a corda voada entre fotos contra o intervalo
-  // mínimo do payload. Com várias inclinações a aeronave pára em cada ponto, e
-  // em vídeo não há fotos
-  const orbitPace = useMemo(() => {
-    const s = planAsked && !planAsked.error ? planAsked.stats : null
-    if (sensor.type !== 'camera' || s?.capture !== 'photo' || !(s.pointsPerOrbit > 0)) return null
-    return photoPace({
-      askedM: 2 * s.radiusM * Math.sin(Math.PI / s.pointsPerOrbit),
-      speed: orbitConfig.speedMS,
-      minS: minTriggerOf(activePayload),
-    })
-  }, [planAsked, sensor.type, orbitConfig.speedMS, activePayload])
-  const orbitPlan = useMemo(() => withPhotoPace(planAsked, orbitPace), [planAsked, orbitPace])
+    }
+    return pacedOrbit(orbitConfig.poi, opts, { payload: activePayload, minSpeed })
+  }, [orbitConfig, sensor, startBearingDeg, wpml, activePayload, minSpeed])
+  const orbitPlan = paced?.plan ?? null
+  const orbitPace = paced?.pace ?? null
+  const orbitSpeed = paced?.speed ?? orbitConfig.speedMS
 
   const gsdAtRadius = useMemo(
     () => (sensor.type === 'camera' ? computeGSD(sensor, orbitConfig.radiusM) : null),
@@ -138,12 +132,12 @@ export function useOrbitMission({
       orbitExportParams({
         missionName,
         plan: planForTakeoff(orbitPlan, takeoff),
-        speed: orbitConfig.speedMS,
+        speed: orbitSpeed,
         wpml,
         sensorType: sensor.type,
         safety,
       }),
-    [orbitPlan, missionName, orbitConfig.speedMS, wpml, sensor.type, safety],
+    [orbitPlan, missionName, orbitSpeed, wpml, sensor.type, safety],
   )
 
   // exportada, tal como está agora, com a descolagem dada (o guia, #167); os
@@ -186,6 +180,8 @@ export function useOrbitMission({
     clearOrbitPoi,
     handleOrbitPoiDrag,
     orbitPlan,
+    // a que se voa; a escrita fica em orbitConfig.speedMS
+    orbitSpeed,
     orbitPace,
     gsdAtRadius,
     setRadiusFromGsd,

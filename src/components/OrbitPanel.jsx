@@ -1,5 +1,5 @@
 import { useT } from '../i18n.jsx'
-import { paceText } from '../mission/photoPace.js'
+import { paceWarning, speedLoweredText } from '../i18n/pace.js'
 import { tCount } from '../i18n/format.js'
 import { orbitExportName } from '../mission/exportParams.js'
 import { planErrorText } from '../mission/planError.js'
@@ -153,6 +153,8 @@ export default function OrbitPanel({
     orbitConfig,
     setOrbitParam,
     orbitPlan,
+    orbitPace,
+    orbitSpeed,
     gsdAtRadius,
     setRadiusFromGsd: onGsdTarget,
     startOrbitPoi: onStartPoi,
@@ -410,8 +412,11 @@ export default function OrbitPanel({
         </Grid>
         {triggerWarn && (
           <Note tone="warn" testId="orbit-trigger-warn">
-            {t('cp.flight.triggerFastStep', paceText(triggerWarn))}
+            {paceWarning(t, triggerWarn)}
           </Note>
+        )}
+        {orbitPace?.lowered && (
+          <Note testId="speed-lowered">{speedLoweredText(t, orbitPace.lowered)}</Note>
         )}
         {stats && (
           <div className="flex items-center gap-3 rounded-lg border border-[#1D3A55] bg-[#0B1D2E] px-3 py-2.5">
@@ -597,7 +602,7 @@ export default function OrbitPanel({
                 {
                   label: t('mp.tile.path'),
                   value: fmtDist(stats.pathLengthM),
-                  sub: t('mp.tile.speed', { v: orbitConfig.speedMS }),
+                  sub: t('mp.tile.speed', { v: orbitSpeed }),
                 },
               ]}
             />

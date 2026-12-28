@@ -15,7 +15,8 @@ import { sensorParams } from './magnetometer.js'
 /**
  * @param {Record<string, any>} params os escritos (DEFAULT_PARAMS)
  * @param {{type: string, pointCloud?: any}} sensor o sensor resolvido (resolveSensor)
- * @param {number} speed velocidade efectiva, já limitada à aeronave (m/s)
+ * @param {number} speed a velocidade escrita, já limitada à aeronave (m/s); a que se voa
+ *   só é outra com uma câmara (areaFlight), em que nada aqui depende dela
  * @returns {Record<string, any>} o mesmo objecto quando o sensor usa tudo
  */
 export function effectiveParams(params, sensor, speed) {

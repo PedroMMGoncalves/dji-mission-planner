@@ -54,11 +54,10 @@ import {
   tileOrientationFor,
 } from './areaPipeline/division.js'
 import {
+  areaFlight,
   areaGsdPitch,
   areaOptions,
-  areaPace,
   areaSpacingM,
-  areaTrigger,
   photoCounting,
   speedWithin,
 } from './areaPipeline/options.js'
@@ -112,16 +111,21 @@ export function planMissionFromProject(
   }
   const split = { ...DEFAULT_SPLIT, ...(n.split ?? {}) }
   const range = aircraft.speedRange ?? { min: 1, max: 20 }
-  const speed = speedWithin(rawParams.speed, range)
+  // a escrita; a que se voa pode ser menor (areaFlight)
+  const askedSpeed = speedWithin(rawParams.speed, range)
   // o que o sensor impõe aos parâmetros (magnetómetro: espaçamento manual,
   // prolongamento do corte, sem disparo) e o seu modelo de tempo
-  const params = /** @type {any} */ (effectiveParams(rawParams, sensor, speed))
+  const params = /** @type {any} */ (effectiveParams(rawParams, sensor, askedSpeed))
   const footprint = computeFootprint(sensor, params.altitude)
   const spacingM = areaSpacingM(params, footprint.across)
-  const seen = { alongM: footprint.along, sensorType: sensor.type, speed }
-  const trigger = areaTrigger(params, seen)
+  const { speed, trigger, pace } = areaFlight(params, {
+    alongM: footprint.along,
+    sensorType: sensor.type,
+    speed: askedSpeed,
+    payload,
+    minSpeed: range.min,
+  })
   const { intervalM } = trigger
-  const pace = areaPace(params, trigger, { ...seen, payload })
   const gsdCm = computeGSD(sensor, params.altitude, areaGsdPitch(params))
   const options = areaOptions(params, { sensor, spacingM, intervalM, speed })
   const { overshootM, lineChangeS, photoMode } = options.plan

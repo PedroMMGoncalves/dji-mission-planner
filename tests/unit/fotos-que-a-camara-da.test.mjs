@@ -1,6 +1,7 @@
 /**
  * As fotos que se mostram são as que a câmara consegue tirar: o intervalo
- * mínimo dela manda na sobreposição e na contagem (photoPace.js), e a contagem
+ * mínimo dela manda na sobreposição e na contagem (photoPace.js), quando a velocidade não
+ * baixa sozinha (camara-baixa-a-velocidade.test.mjs), e a contagem
  * faz-se na rota e com o passo que o ficheiro leva — lidos aqui do WPML.
  */
 import { describe, expect, test } from 'vitest'
@@ -33,8 +34,21 @@ const ENCOSTA = {
 }
 const wpml = missionWpml(AIRCRAFT.M400, PAYLOADS.P1, null, { wpmlVersion: '1.0.6' })
 
+// o sensor da P1 numa câmara «Personalizada»: o intervalo dela não se sabe, e a velocidade
+// fica a escrita
+const PROPRIA = {
+  drone: { aircraftId: 'M400', payloadId: 'CUSTOM' },
+  custom: {
+    mode: 'camera',
+    sensorWidth: P1.sensorWidth,
+    sensorHeight: P1.sensorHeight,
+    focalLength: P1.focalLength,
+    imageWidth: P1.imageWidth,
+  },
+}
+
 /** A missão de área e o WPML de cada ficheiro dela. */
-function missao(params, { split = { mode: 'none' }, terrain = null } = {}) {
+function missao(params, { split = { mode: 'none' }, terrain = null, ...mais } = {}) {
   const m = planMissionFromProject(
     normalizeProject({
       version: 2,
@@ -45,6 +59,7 @@ function missao(params, { split = { mode: 'none' }, terrain = null } = {}) {
       split,
       battery: { batteryId: 'x', usefulMin: 40 },
       terrainFollow: { enabled: Boolean(terrain), tolerance: 5 },
+      ...mais,
     }),
     { vlosM: 3000, terrain },
   )
@@ -94,9 +109,9 @@ const noFicheiro = ({ m, xml }) => xml.reduce((n, x) => n + fotosDoFicheiro(x, m
 const perto = (a, b, folga) =>
   expect(Math.abs(a - b), `${a} contra ${b}`).toBeLessThanOrEqual(folga)
 
-describe('P1 mais depressa do que 0,7 s por foto (50 m, 85/70, 15 m/s)', () => {
+describe('câmara própria mais depressa do que 0,7 s por foto (50 m, 85/70, 15 m/s)', () => {
   const pedido = { altitude: 50, frontOverlap: 85, sideOverlap: 70, speed: 15 }
-  const rapido = missao(pedido)
+  const rapido = missao(pedido, PROPRIA)
   const { pace } = rapido.m
 
   test('a sobreposição e o intervalo são os que a câmara dá', () => {
@@ -125,7 +140,7 @@ describe('P1 mais depressa do que 0,7 s por foto (50 m, 85/70, 15 m/s)', () => {
     const { warn } = pace
     expect(warn.actualS).toBeCloseTo(0.34, 2)
     expect(warn.maxSpeed).toBeLessThanOrEqual(7.3)
-    const lento = missao({ ...pedido, speed: warn.maxSpeed })
+    const lento = missao({ ...pedido, speed: warn.maxSpeed }, PROPRIA)
     expect(lento.m.pace.warn).toBeNull()
     expect(lento.m.pace.overlapPct).toBeGreaterThanOrEqual(84.5)
     const [i] = preflightArea({
@@ -141,7 +156,7 @@ describe('P1 mais depressa do que 0,7 s por foto (50 m, 85/70, 15 m/s)', () => {
   })
 
   test('o disparo por tempo tem o mesmo limite, com o intervalo que se escreve', () => {
-    const t = missao({ ...pedido, triggerMode: 'time' }).m
+    const t = missao({ ...pedido, triggerMode: 'time' }, PROPRIA).m
     expect(t.pace.limited).toBe(true)
     expect(t.pace.stepM).toBeCloseTo(10.5, 6)
   })
@@ -171,8 +186,8 @@ describe('foto por waypoint', () => {
     )
   })
   test('sem parar: avisa, e conta as que saem', () => {
-    const todas = missao({ ...p, waypointStops: 'all' }).m.planOk.stats.photoCount
-    const { m } = missao({ ...p, waypointStops: 'none' })
+    const todas = missao({ ...p, waypointStops: 'all' }, PROPRIA).m.planOk.stats.photoCount
+    const { m } = missao({ ...p, waypointStops: 'none' }, PROPRIA)
     expect(m.pace.warn).not.toBeNull()
     expect(m.planOk.stats.photoCount).toBe(Math.ceil(todas * m.pace.share))
   })

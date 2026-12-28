@@ -695,6 +695,8 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
               routeView={routeView}
               safetyChecks={safetyChecks}
               sheets={sheets}
+              // voos marcados feitos que o plano de agora não tem
+              flownOut={day.unmatched.length}
               panelShown={panelShown}
               showMode={showMode}
               openPlace={openPlace}

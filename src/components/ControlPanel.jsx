@@ -68,6 +68,8 @@ export default function ControlPanel({
   // grupos do App (o resultado de cada hook), desfeitos abaixo nos nomes que o corpo usa
   hw,
   areaParams,
+  // voos marcados feitos que o plano de agora não tem (useFlightLog)
+  flownOut = 0,
   // a densidade e as propostas de um LiDAR (useLidarPlanning)
   lidar = null,
   geom,
@@ -344,6 +346,9 @@ export default function ControlPanel({
   useOnSignal(projectVersion, () => S.show('missao'))
   useOnSignal(choicesNote, () => S.show('missao'))
   useOnSignal(divisionNote, () => S.show('missao'))
+  // a velocidade que a câmara baixou pode ter mudado a divisão, e tirado marcas de voos feitos
+  const speedLowered = areaParams.pace?.lowered ?? null
+  useOnSignal(speedLowered && flownOut > 0, () => S.show('voo'))
   useOnSignal(corrected.length > 0, () => S.show('missao'))
   useOnSignal(importState, () => S.show('area'))
   useOnSignal(importError, () => S.show('area'))
@@ -660,6 +665,8 @@ export default function ControlPanel({
           routeClearance={routeClearance}
           aglWarn={aglWarn}
           triggerWarn={triggerWarn}
+          speedLowered={speedLowered}
+          flownOut={flownOut}
           waypointWarn={waypointWarn}
           refAzimuth={refAzimuth}
           relPressed={relPressed}

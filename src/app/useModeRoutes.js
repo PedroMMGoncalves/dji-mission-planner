@@ -87,7 +87,6 @@ export function useModeRoutes({
     geom,
     hw,
     terrainState,
-    areaParams,
     altitude: params.altitude,
     frontOverlap: params.frontOverlap,
     missionName,

@@ -35,7 +35,8 @@ import {
   declaredStandIn,
 } from '../../src/data/drones.js'
 import { useMissionGuide } from '../../src/hooks/useMissionGuide.js'
-import { paceText, photoPace } from '../../src/mission/photoPace.js'
+import { paceWarning, speedLoweredText } from '../../src/i18n/pace.js'
+import { photoPace } from '../../src/mission/photoPace.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
 import { defaultEquipment, flightsVsSets } from '../../src/mission/equipment.js'
 import { zoneNotice } from '../../src/mission/fieldSheet.js'
@@ -276,9 +277,12 @@ const PINNED = {
   'cp.zones.note.import-ignored': 'lines points',
   // o erro de parseAreaFile, com outro texto (useZoneImport.js)
   'err.import.zones-no-polygon': 'n points what',
-  // paceText (photoPace.js), nos quatro paineis com disparo
+  // paceText e loweredText (photoPace.js), por i18n/pace.js, nos quatro paineis com disparo
   'cp.flight.triggerFast': 'm min pct s v vmax',
   'cp.flight.triggerFastStep': 'm min s v vmax',
+  'cp.flight.triggerMin': 'm min pct v',
+  'cp.flight.triggerMinStep': 'm min v',
+  'cp.flight.speedLowered': 'asked min v',
   // planError.js
   'cp.area.planError.cell-uncovered': 'cells',
   'cp.area.planError.small-area': 'minM2 minWidthM',
@@ -666,7 +670,7 @@ const circular = (circularPlan) => ({
 const BLOQUEIOS = { preflight: [{ level: 'block' }, { level: 'block' }, { level: 'warn' }] }
 const NA_BASE = { mode: 'base', base: { label: 'B' } }
 
-const RAPIDO = photoPace({ askedM: 5, speed: 15, minS: 0.7, alongM: 34 }).warn
+const ritmo = (mais) => photoPace({ askedM: 5, speed: 15, minS: 0.7, ...mais })
 
 /**
  * Cada texto de PINNED: quem o preenche, e o que passa a mais (um objecto que
@@ -683,10 +687,18 @@ const FORNECEDORES = {
     'flown',
   ],
   // o texto do circular e da orbita serve-se dos mesmos valores, sem a percentagem
-  'cp.flight.triggerFast': [porT((t) => t('cp.flight.triggerFast', paceText(RAPIDO)))],
-  'cp.flight.triggerFastStep': [
-    porT((t) => t('cp.flight.triggerFastStep', paceText(RAPIDO))),
-    'pct',
+  'cp.flight.triggerFast': [porT((t) => paceWarning(t, ritmo({ alongM: 34 }).warn))],
+  'cp.flight.triggerFastStep': [porT((t) => paceWarning(t, ritmo({}).warn)), 'pct'],
+  'cp.flight.triggerMin': [
+    porT((t) => paceWarning(t, ritmo({ alongM: 34, atMin: true }).warn)),
+    's vmax',
+  ],
+  'cp.flight.triggerMinStep': [
+    porT((t) => paceWarning(t, ritmo({ atMin: true }).warn)),
+    'pct s vmax',
+  ],
+  'cp.flight.speedLowered': [
+    porT((t) => speedLoweredText(t, ritmo({ speed: 7.1, askedSpeed: 15 }).lowered)),
   ],
   'cp.zones.note.made-nofly': [porT((t) => notaDaZona(t, madeNote(true, [2, 3])))],
   // como o useZones as diz, com os nomes de zoneNames

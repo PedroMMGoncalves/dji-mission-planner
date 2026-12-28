@@ -16,7 +16,7 @@ import {
   repeatsFor,
   timeModelFor,
 } from '../magnetometer.js'
-import { minTriggerOf, photoPace } from '../photoPace.js'
+import { cameraPace, cameraSpeed } from '../photoPace.js'
 import { pointCloudTurnM } from '../pointCloud.js'
 import { triggerInterval } from '../triggerInterval.js'
 
@@ -42,10 +42,10 @@ export function areaSpacingM({ spacingMode, manualSpacing, sideOverlap }, across
  * mão, que só a câmara tem.
  * @param {{frontOverlap: number, triggerMode: string, intervalMode: string,
  *   manualIntervalM: number, manualIntervalS: number}} params
- * @param {{alongM: number, sensorType: string, speed: number}} o `alongM`: a
- *   pegada ao longo das linhas
+ * @param {{alongM: number, sensorType: string, speed: number, heldM?: number|null}} o
+ *   `alongM`: a pegada ao longo das linhas; `heldM`: triggerInterval
  */
-export function areaTrigger(params, { alongM, sensorType, speed }) {
+export function areaTrigger(params, { alongM, sensorType, speed, heldM = null }) {
   return triggerInterval({
     footprintAlong: alongM,
     frontOverlapPct: params.frontOverlap,
@@ -54,7 +54,37 @@ export function areaTrigger(params, { alongM, sensorType, speed }) {
     manualIntervalM: params.manualIntervalM,
     manualIntervalS: params.manualIntervalS,
     speed,
+    heldM,
   })
+}
+
+/**
+ * A velocidade a que se voa, com o disparo e o passo entre fotos a ela: a escrita ou, se a
+ * câmara não a acompanha, a que acompanha (cameraSpeed). É a que vai para o ficheiro e para
+ * todas as contas.
+ * @param {Parameters<typeof areaTrigger>[0] & {waypointStops?: string}} params
+ * @param {{alongM: number, sensorType: string, speed: number, payload: any, minSpeed: number}} o
+ *   `speed`: a escrita, já dentro dos limites da aeronave; `minSpeed`: a mínima dela
+ */
+export function areaFlight(params, { alongM, sensorType, speed: asked, payload, minSpeed }) {
+  const at = (speed, heldM = null) => areaTrigger(params, { alongM, sensorType, speed, heldM })
+  const written = at(asked)
+  const timed = params.triggerMode === 'time'
+  const speed =
+    sensorType === 'camera'
+      ? cameraSpeed({
+          // por tempo, os segundos do ficheiro saem dos metros e da velocidade
+          askedM: timed ? written.intervalM : written.writtenM,
+          speed: asked,
+          payload,
+          minSpeed,
+          stops: stopsAtPhotos(params),
+          timed,
+        })
+      : asked
+  const trigger = speed < asked ? at(speed, written.intervalM) : written
+  const pace = areaPace(params, trigger, { alongM, sensorType, speed, askedSpeed: asked, payload })
+  return { speed, trigger, pace }
 }
 
 /**
@@ -62,14 +92,16 @@ export function areaTrigger(params, { alongM, sensorType, speed }) {
  * (areaPhotoCount). null sem câmara.
  * @param {Record<string, any>} params
  * @param {{writtenM: number|null}} trigger areaTrigger
- * @param {{alongM: number, sensorType: string, speed: number, payload: any}} o
+ * @param {{alongM: number, sensorType: string, speed: number, askedSpeed?: number,
+ *   payload: any}} o
  */
-export function areaPace(params, trigger, { alongM, sensorType, speed, payload }) {
+export function areaPace(params, trigger, { alongM, sensorType, speed, askedSpeed, payload }) {
   if (sensorType !== 'camera') return null
-  return photoPace({
+  return cameraPace({
     askedM: trigger.writtenM,
     speed,
-    minS: minTriggerOf(payload),
+    askedSpeed,
+    payload,
     alongM,
     stops: stopsAtPhotos(params),
   })

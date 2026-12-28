@@ -52,6 +52,7 @@ export default function ModePanels({
   routeView,
   safetyChecks,
   sheets,
+  flownOut = 0,
   panelShown,
   showMode,
   openPlace,
@@ -65,8 +66,8 @@ export default function ModePanels({
 }) {
   const { equipment, vlosM, activePayload, sensor, missionBatteryType } = hw
   const { bases, selectedBaseId, setSelectedBaseId, baseProposal } = basesState
-  const { params, speed } = areaParams
-  const { corridorConfig, corridorSpeed } = corridor
+  const { params, askedSpeed } = areaParams
+  const { corridorConfig, corridorAskedSpeed } = corridor
   const { handleExportOrbitSingle, handleExportOrbitPerLevel } = orbit
   const { handleExportFace } = face
   const { ring, gridCells, tiles, tileOrientation } = geom
@@ -86,7 +87,7 @@ export default function ModePanels({
   } = area
   const {
     circularConfig,
-    circularSpeed,
+    circularAskedSpeed,
     circularFlight,
     removeCircular,
     handleExportCircular,
@@ -184,9 +185,9 @@ export default function ModePanels({
           setSafety={setSafety}
           rthInfo={rthInfo}
           corridorConfig={
-            corridorConfig.speedMS === corridorSpeed
+            corridorConfig.speedMS === corridorAskedSpeed
               ? corridorConfig
-              : { ...corridorConfig, speedMS: corridorSpeed }
+              : { ...corridorConfig, speedMS: corridorAskedSpeed }
           }
           sensorType={sensor.type}
           mode={mode}
@@ -218,9 +219,9 @@ export default function ModePanels({
           setSafety={setSafety}
           rthInfo={rthInfo}
           circularConfig={
-            circularConfig.speedMS === circularSpeed
+            circularConfig.speedMS === circularAskedSpeed
               ? circularConfig
-              : { ...circularConfig, speedMS: circularSpeed }
+              : { ...circularConfig, speedMS: circularAskedSpeed }
           }
           setsCheck={circularSetsCheck}
           batteryLabel={missionBatteryType.label || missionBatteryType.id}
@@ -250,6 +251,7 @@ export default function ModePanels({
           reveal={reveal}
           hw={hw}
           areaParams={areaParams}
+          flownOut={flownOut}
           lidar={lidar}
           geom={geom}
           area={area}
@@ -266,8 +268,9 @@ export default function ModePanels({
           missionName={missionName}
           setMissionName={setMissionName}
           // o painel lê params.speed directamente; recebe-o já limitado aos
-          // limites da aeronave, sem que o estado guardado seja reescrito
-          params={params.speed === speed ? params : { ...params, speed }}
+          // limites da aeronave, sem que o estado guardado seja reescrito (a que se voa,
+          // se a câmara a baixou, diz-se por baixo dos campos)
+          params={params.speed === askedSpeed ? params : { ...params, speed: askedSpeed }}
           mode={mode}
           onPickMagCal={() => setMode((m) => (m === 'magcal' ? 'idle' : 'magcal'))}
           draftCount={draftVertices.length}

@@ -11,15 +11,13 @@ import { sensorCaps } from '../data/sensorTypes.js'
 import { MISSION_PRESETS, presetFits } from '../data/drones.js'
 import { DEFAULT_PARAMS, clampParam } from '../mission/defaults.js'
 import {
+  areaFlight,
   areaGsdPitch,
   areaOptions,
-  areaPace,
   areaSpacingM,
-  areaTrigger,
   photoCounting,
   speedWithin,
 } from '../mission/areaPipeline/options.js'
-import { minTriggerOf, photoPace } from '../mission/photoPace.js'
 import { effectiveParams } from '../mission/effectiveParams.js'
 import { computeFootprint, computeGSD, lidarPasses, lidarPointDensity } from '../utils/geo.js'
 import { useSame } from './useSame.js'
@@ -66,10 +64,11 @@ export function useAreaParams({
   // limita-se aqui, no render: é este o valor que o painel mostra e que entra
   // no plano, nas estatísticas e na exportação. A escrita já vinha limitada
   // por setParam, pelo que isto só actua quando a aeronave muda por baixo.
-  const speed = speedWithin(rawParams.speed, speedRange)
+  // É a escrita (`askedSpeed`); a que se voa (`speed`) sai mais abaixo.
+  const askedSpeed = speedWithin(rawParams.speed, speedRange)
   const params = useMemo(
-    () => effectiveParams(rawParams, sensor, speed),
-    [rawParams, sensor, speed],
+    () => effectiveParams(rawParams, sensor, askedSpeed),
+    [rawParams, sensor, askedSpeed],
   )
 
   // Mesma regra para o corredor, que tem o seu proprio campo de velocidade: o
@@ -94,53 +93,44 @@ export function useAreaParams({
     },
     footprint.across,
   )
-  // intervalo de disparo: automático (pela sobreposição frontal) ou o que o
-  // piloto escreve, em metros ou em segundos (src/mission/triggerInterval.js);
-  // `interval` é o efectivo, em metros, que o plano, as fotos e os avisos usam
-  const trigger = useMemo(
+  // A velocidade a que se voa, com o disparo e o passo entre fotos a ela: a escrita, ou a
+  // que a câmara acompanha (areaFlight). É esta que entra no plano, nos tempos, nas
+  // baterias e no ficheiro. O intervalo é o automático (pela sobreposição frontal) ou o que
+  // o piloto escreve, em metros ou em segundos (src/mission/triggerInterval.js).
+  const { speed, trigger, pace } = useMemo(
     () =>
-      areaTrigger(
+      areaFlight(
         {
           frontOverlap: params.frontOverlap,
           triggerMode: params.triggerMode,
           intervalMode: params.intervalMode,
           manualIntervalM: params.manualIntervalM,
           manualIntervalS: params.manualIntervalS,
+          waypointStops: params.waypointStops,
         },
-        { alongM: footprint.along, sensorType: sensor.type, speed },
+        {
+          alongM: footprint.along,
+          sensorType: sensor.type,
+          speed: askedSpeed,
+          payload,
+          minSpeed: speedRange.min,
+        },
       ),
     [
-      footprint,
+      footprint.along,
       params.frontOverlap,
       params.triggerMode,
       params.intervalMode,
       params.manualIntervalM,
       params.manualIntervalS,
+      params.waypointStops,
       sensor.type,
-      speed,
+      askedSpeed,
+      payload,
+      speedRange.min,
     ],
   )
   const interval = trigger.intervalM
-  // o passo entre fotos que a câmara dá a esta velocidade (photoPace.js): é ele,
-  // e não o pedido, que entra na contagem, na sobreposição e no mapa
-  const pace = useMemo(
-    () =>
-      areaPace({ triggerMode: params.triggerMode, waypointStops: params.waypointStops }, trigger, {
-        alongM: footprint.along,
-        sensorType: sensor.type,
-        speed,
-        payload,
-      }),
-    [
-      params.triggerMode,
-      params.waypointStops,
-      trigger,
-      footprint.along,
-      sensor.type,
-      speed,
-      payload,
-    ],
-  )
   const photoCount = useSame(photoCounting(pace, { params, spacingM: spacing }))
   // as opções de cada etapa do plano: cada grupo só muda com o que a sua etapa lê
   const all = useMemo(
@@ -209,17 +199,8 @@ export function useAreaParams({
     [sensor.type, payload, speed, footprint, spacing, passes],
   )
 
-  // intervalo entre fotos abaixo do que o obturador consegue?
+  // o que a câmara não acompanha nem à velocidade mínima, ou com ela por conhecer
   const triggerWarn = pace?.warn ?? null
-  // a mesma conta para um passo que não é o da área (as fotos ao longo de um
-  // círculo, de uma volta da órbita ou do corredor)
-  const paceOf = useCallback(
-    (askedM, v, more = {}) =>
-      sensor.type === 'camera'
-        ? photoPace({ askedM, speed: v, minS: minTriggerOf(payload), ...more })
-        : null,
-    [sensor.type, payload],
-  )
   // Reimportar um WPML devolve nome, altitude e velocidade da missão antiga;
   // devolve o que os repõe, para o Ctrl+Z desfazer a importação inteira (#153)
   /**
@@ -305,6 +286,8 @@ export function useAreaParams({
     setParams,
     setParam,
     speed,
+    // a escrita, dentro dos limites da aeronave: a do campo do painel
+    askedSpeed,
     footprint,
     spacing,
     trigger,
@@ -319,7 +302,6 @@ export function useAreaParams({
     gsdOblique,
     pointDensity,
     triggerWarn,
-    paceOf,
     onImportedMission,
     importedChange,
     flightPresets,

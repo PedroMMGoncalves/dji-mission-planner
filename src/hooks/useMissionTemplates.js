@@ -136,7 +136,7 @@ export function useMissionTemplates({
   projectEpoch = 0,
   guard = NO_GUARD,
 }) {
-  const { rawParams, setParams, speed } = areaParams
+  const { rawParams, setParams, askedSpeed } = areaParams
   const { split, applySettings, settingsStep, undoEdit, redoEdit, redoNext } = geom
   const { terrainFollow, setTerrainFollow } = terrainState
   const [store, setStore] = useState(() => loadTemplates(browserStorage()))
@@ -187,7 +187,7 @@ export function useMissionTemplates({
         set: corridor.setCorridorConfig,
         inUse: configInUse(
           corridor.corridorConfig,
-          corridor.corridorSpeed,
+          corridor.corridorAskedSpeed,
           corridor.corridorFlight,
         ),
       },
@@ -196,7 +196,7 @@ export function useMissionTemplates({
         set: circular.setCircularConfig,
         inUse: configInUse(
           circular.circularConfig,
-          circular.circularSpeed,
+          circular.circularAskedSpeed,
           circular.circularFlight,
         ),
       },
@@ -227,7 +227,7 @@ export function useMissionTemplates({
         ? { mode, config: own.inUse }
         : {
             // a velocidade que o painel mostra, já dentro dos limites da aeronave
-            params: { ...rawParams, speed },
+            params: { ...rawParams, speed: askedSpeed },
             split,
             terrainFollow,
           }),

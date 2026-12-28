@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useT } from '../i18n.jsx'
-import { paceText } from '../mission/photoPace.js'
+import { paceWarning, speedLoweredText } from '../i18n/pace.js'
 import { tCount } from '../i18n/format.js'
 import { followErrorText, planErrorText } from '../mission/planError.js'
 import {
@@ -115,6 +115,8 @@ export default function CircularPanel({
     circularBlocks: blocks,
     circularUsableMin: usableMin,
     circularTriggerWarn: triggerWarn,
+    circularSpeedLowered: speedLowered = null,
+    circularSpeed,
     circularTerrain = null,
     circularCovers = false,
   } = circular
@@ -424,7 +426,7 @@ export default function CircularPanel({
           h: altitude,
           f: frontOverlap,
           p: signedText(circularConfig.gimbalPitch),
-          v: circularConfig.speedMS,
+          v: circularSpeed,
         })}
         status={
           terrainFollow?.enabled && circularTerrain?.error ? (
@@ -472,9 +474,8 @@ export default function CircularPanel({
             <KeyLine label={t('ci.plan.gsdLabel')} value={`${stats.gsdCm.toFixed(2)} cm/px`} />
           )}
         </Part>
-        {triggerWarn && (
-          <Note tone="warn">{t('cp.flight.triggerFastStep', paceText(triggerWarn))}</Note>
-        )}
+        {triggerWarn && <Note tone="warn">{paceWarning(t, triggerWarn)}</Note>}
+        {speedLowered && <Note testId="speed-lowered">{speedLoweredText(t, speedLowered)}</Note>}
         {/* altura e sobreposição frontal próprias, ou as do separador Área */}
         <OwnParams
           label={t('ci.params.own')}
