@@ -25,6 +25,7 @@ import { draftShapeOf } from '../mission/drawMeasure.js'
 import { useActiveCells, useAreaCells } from './areaGeometry/useAreaCells.js'
 import {
   applySettingsStep,
+  closeTop,
   dropUndoAll,
   listenUndoKey,
   redoStep,
@@ -308,12 +309,13 @@ export function useAreaGeometry({
   const dismissUndoNote = useCallback(() => setUndoNote(null), [])
 
   const pushHistory = useCallback(
-    (coalesce = null) => {
+    (coalesce = null, imported = null) => {
       guard.endRun(coalesce)
       setUndoNote(null)
       dropRedo()
       pushStep({
         coalesce,
+        imported,
         editHistoryRef,
         ringSnapshotRef,
         holesSnapshotRef,
@@ -331,8 +333,7 @@ export function useAreaGeometry({
   /** Fecha uma sequência: a alteração seguinte com a mesma chave é outro passo. */
   const closeStep = useCallback(() => {
     guard.endRun()
-    const top = editHistoryRef.current[editHistoryRef.current.length - 1]
-    if (top) top.coalesce = null
+    closeTop(editHistoryRef.current)
   }, [guard])
 
   /** Uma medida da âncora; com a área já posta, um passo do Ctrl+Z por campo (#280). */
@@ -816,7 +817,7 @@ export function useAreaGeometry({
   // importação se fizer
   const replaceArea = useCallback(
     (clean, cleanHoles, parts, then, drop) => {
-      pushHistory()
+      pushHistory(null, 'area')
       dropCalibration()
       cancelZoneImport()
       setMode('idle')
@@ -889,7 +890,7 @@ export function useAreaGeometry({
     // (as linhas passavam-lhes por cima, #153)
     const more = importParts.slice(1).flatMap((p) => (p.holes ?? []).map(simplifyRingIfNeeded))
     guard.ask({ gridCells: cells, holes: [...holes, ...more] }, () => {
-      pushHistory()
+      pushHistory(null, 'parts')
       setGridCells(cells)
       if (more.length) {
         setHoles((h) => [...h, ...more])
@@ -1001,6 +1002,7 @@ export function useAreaGeometry({
       setSettingsStep(g.settingsStep)
       setZoneTool(g.zoneTool)
       editHistoryRef.current = g.stack
+      closeTop(g.stack)
       redoRef.current = g.redo
       setForm(g.form)
       showRedo()

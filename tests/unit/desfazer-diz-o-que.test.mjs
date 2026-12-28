@@ -61,6 +61,18 @@ describe('o que um passo do Ctrl+Z mudou', () => {
     expect(said({}, {})).toMatch(/células/)
   })
 
+  test('o que veio de um ficheiro importou-se, e nao se desenhou', () => {
+    const area = { imported: 'area' }
+    expect(said({ ...area, ring: null }, {})).toBe('área importada')
+    expect(said({ ...area, ring: null }, {}, 'en')).toBe('area imported')
+    expect(said(area, { ring: R(5) })).toBe('área importada')
+    expect(said({ imported: 'zones' }, { holes: [R(2)] })).toBe('zona Z1 importada')
+    expect(said({ imported: 'zones' }, { outsideZones: [R(8), R(9)] })).toBe(
+      'zonas Z1, Z2 importadas',
+    )
+    expect(said({ imported: 'parts' }, { holes: [R(2)] })).toMatch(/partes do ficheiro/)
+  })
+
   test('um parametro que ficou no historico di-lo o passo', () => {
     const what = { code: 'field', vars: { label: 'cp.orientation.title' } }
     expect(editText(state({ what }), state())).toBe(what)

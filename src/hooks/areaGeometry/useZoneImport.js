@@ -103,6 +103,7 @@ export function useZoneImport({
     addZones(res.rings, noFly, note, {
       beyond: res.beyond,
       cuts: res.cuts,
+      imported: true,
       then: () => {
         cancel()
         setLeft(note.items.filter((i) => LEFT_OUT.includes(i.code)))

@@ -75,7 +75,7 @@ const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, 
  *   setMarks: (marks: number[], outside: number[][][]|undefined,
  *     numbers: import('../../mission/zoneNumbers.js').ZoneNumbers|null,
  *     cuts: import('../../mission/cutZones.js').CutZone[]) => void,
- *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
+ *   pushHistory: (coalesce?: string|null, imported?: 'zones'|null) => void, closeStep: () => void,
  *   releaseAnchor: () => void, guard: any, onEdit: (kind: 'vertex') => void,
  * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard)
  */
@@ -227,13 +227,13 @@ export function useZones({
    * @param {{items: ZoneNote['items'], error: boolean}} said
    * `made`: as que o contorno cortou (importZones).
    * @param {{beyond?: number[][][], cuts?: {from: number, count: number, ring: number[][]}[],
-   *   then?: () => void, cancel?: () => void}} [o]
+   *   imported?: boolean, then?: () => void, cancel?: () => void}} [o]
    */
   const addZones = (
     rings,
     noFly,
     { items, error },
-    { beyond = [], cuts: made = [], then, cancel } = {},
+    { beyond = [], cuts: made = [], imported = false, then, cancel } = {},
   ) => {
     const count = all.length + rings.length + beyond.length
     // uma área da âncora não tem buracos: fica como desenhada (correctAnchor)
@@ -265,7 +265,7 @@ export function useZones({
     }
     const go = () => {
       say()
-      pushHistory()
+      pushHistory(null, imported ? 'zones' : null)
       put(change)
       if (rings.length > 0) releaseAnchor()
       setMode('idle')
