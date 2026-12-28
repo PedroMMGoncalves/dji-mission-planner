@@ -241,6 +241,7 @@ export const PREFLIGHT_ACTIONS = {
   'nofly-transit-zone': why(FIELD),
   'nofly-no-base': { do: 'mark-base' },
   'nofly-rth': why(NOTE),
+  'nofly-area-gone': open('draw'),
   'nofly-area-lost': why('consequência da zona marcada: nenhuma mudança a evita'),
   'nofly-zone-cut': open('draw'),
   'nofly-zones': why(NOTE),

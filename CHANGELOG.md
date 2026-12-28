@@ -30,6 +30,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Quando é a figura de calibração que cruza uma zona, a mensagem di-lo** e dá os remédios que
   servem: mudar o ponto ou reduzir o lado dos quadrados. Mandava mudar a orientação das linhas, a
   divisão ou a distância, e nada disso resolvia.
+- **Zonas que tapam a área toda dizem-se.** O preflight pedia para definir a área, e o cartão dizia
+  que «só o pedaço maior tem linhas» sem haver nenhuma.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)

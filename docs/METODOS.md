@@ -3220,6 +3220,8 @@ de cada voo nem a sobreposição. Verificações novas:
 - `nofly-crossed-cal` e `nofly-near-cal`: é a figura de calibração que cruza uma zona
   (bloqueio) ou passa a menos da distância pedida (aviso). A figura não se desvia das
   zonas, e os remédios são os dela: o ponto e o lado dos quadrados.
+- `nofly-area-gone`: as zonas, com a faixa à volta, tapam a área toda, e não há plano. Bloqueio,
+  em vez de `no-plan`.
 - `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
   contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
   também não; `nofly-transit-near-mode`: passa a menos da distância pedida. Avisos.

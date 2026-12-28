@@ -230,7 +230,8 @@ function cutByOutside(area, outside, inflateM, rings) {
  * @param {RouteTurns|null} [turns] as curvas que a rota leva, para o contorno contar com elas
  * @returns `indices` e o `index` de cada zona contam os buracos e, a seguir, as de fora;
  *   `cutUnknown`: os números das que o contorno pode ter cortado, sem se saber a forma
- *   inteira (cutZones.js): a distância ao obstáculo não se garante
+ *   inteira (cutZones.js): a distância ao obstáculo não se garante; `goneBy`: os das que, com
+ *   a faixa à volta, tapam a área toda, e não há plano (`ring` null)
  */
 export function noFlyPlan(ring, holes, split, overshootM, cells = null, turns = null) {
   const marked = noFlyIndices(split, holes)
@@ -261,7 +262,19 @@ export function noFlyPlan(ring, holes, split, overshootM, cells = null, turns = 
     lostHa: area.lostHa,
     lost: area.lost ?? [],
     cutUnknown: cutUnknown(split, marked, first, outside.length),
+    goneBy: area.ring ? [] : goneBy(ring, holes, marked, outside, split, stripM),
   }
+}
+
+/** Os números das zonas cuja faixa chega à área. @returns {number[]} */
+function goneBy(ring, holes, marked, outside, split, stripM) {
+  const numbers = zoneNumbersOf(split.zoneNumbers, holes?.length ?? 0, outside.length)
+  const area = ringToPolygon(ring)
+  const reaches = (z) => turf.booleanIntersects(area, ringToPolygon(grown(z, stripM) ?? z))
+  return [
+    ...marked.filter((i) => reaches(holes[i])).map((i) => numbers.inside[i]),
+    ...outside.flatMap((z, i) => (reaches(z) ? [numbers.outside[i]] : [])),
+  ].sort((a, b) => a - b)
 }
 
 /** Os números das zonas marcadas cuja forma inteira não se sabe. @returns {number[]} */

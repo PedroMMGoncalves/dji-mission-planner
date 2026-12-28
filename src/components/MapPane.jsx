@@ -391,6 +391,7 @@ export default function MapPane({
           <ZoneNote
             note={zones.zoneNote}
             lostHa={noFly?.lostHa}
+            gone={noFly?.goneBy.length > 0}
             onClose={zones.dismissZoneNote}
             columnRef={columnRef}
           />

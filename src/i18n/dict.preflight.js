@@ -719,6 +719,10 @@ export default {
     pt: 'Um regresso a meio do voo (sinal perdido, bateria baixa ou o botão de regresso) é decidido pela aeronave e não contorna as zonas a não sobrevoar: de parte da rota vai a direito, à altura de regresso (até {rth} m), por cima ou a menos da distância pedida de uma (voo(s) {flights}). O mesmo ao retomar a missão a meio.',
     en: 'A return in mid-flight (signal lost, low battery or the return button) is decided by the aircraft and does not go around the no-overflight zones: from part of the route it flies straight, at the return height (up to {rth} m), over one or closer to it than requested (flight(s) {flights}). The same goes for resuming the mission midway.',
   },
+  'preflight.nofly-area-gone': {
+    pt: 'Sem plano de voo: as zonas a não sobrevoar ({zones}), com a faixa sem linhas à volta de cada uma ({strip} m, com a distância pedida de {margin} m, a folga e o prolongamento), tapam a área toda. Reduza a distância ou o prolongamento, ou mude a zona ou a área.',
+    en: 'No flight plan: the no-overflight zones ({zones}), with the strip without lines around each ({strip} m, with the requested distance of {margin} m, the slack and the overshoot), cover the whole area. Reduce the distance or the overshoot, or change the zone or the area.',
+  },
   'preflight.nofly-area-lost': {
     pt: 'Uma zona a não sobrevoar separa {ha} ha do resto da área: essa parte fica por levantar.',
     en: 'A no-overflight zone cuts {ha} ha off the rest of the area: that part is left unsurveyed.',
