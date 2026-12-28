@@ -59,6 +59,7 @@ export function useModeRoutes({
     altitude: corridorFlight.altitude,
     interval: corridorFlight.interval,
     bases,
+    missionMode,
     missionName,
     safety,
     sensorType: sensor.type,

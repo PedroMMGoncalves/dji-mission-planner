@@ -29,11 +29,11 @@ export function useActiveRoute({
   const { zoneConfig } = hw
   const { bases } = basesState
   const { params } = areaParams
-  const { corridorFlight, corridorConfig, corridorPreview } = corridor
+  const { corridorFlight, corridorConfig } = corridor
   const { orbitPlan, orbitConfig } = orbit
   const { facePlan, faceConfig } = face
   const { terrain } = terrainState
-  const { corridorRoute: corridorPlan, corridorReference } = corridorOnTerrain
+  const { corridorRoute: corridorPlan, corridorReference, corridorPreview } = corridorOnTerrain
   const { planOk, terrainResult, reference, blockRefs, blocks, baseLayout, photoPoints } = area
   const { calibration } = area
   const { circularPlan, circularReference } = circular

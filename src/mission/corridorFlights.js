@@ -4,16 +4,20 @@
  * meia pegada nas pontas (M2-E12), pelo que troços vizinhos se sobrepõem
  * uma pegada inteira no corte. O número de troços é o mínimo para cada voo
  * caber no tempo útil da bateria, com 5 % de margem para as subidas do
- * seguimento de terreno. A deslocação desde a base não entra na conta: num
- * corredor longo o piloto muda de sítio ao longo do eixo, e o preflight
- * avisa da distância de cada voo à sua base. Lógica pura.
+ * seguimento de terreno. Sem base marcada, a deslocação não entra na conta;
+ * com uma ou mais, cada voo cabe com a ida e a volta à sua
+ * (corridorFlightsForBases). Lógica pura.
  */
 import * as turf from '@turf/turf'
 import { generateCorridorPlan } from '../utils/corridor.js'
 import { nearestBase } from './bases.js'
 import { corridorRouteWithTerrain, planCorridorTerrain } from './corridorTerrain.js'
 import { baseZoneFor, referenceElevation } from './reference.js'
-import { MAX_CORRIDOR_FLIGHTS, CORRIDOR_SPLIT_MARGIN } from './limits/modes.js'
+import {
+  CORRIDOR_BASE_HALVINGS,
+  CORRIDOR_SPLIT_MARGIN,
+  MAX_CORRIDOR_FLIGHTS,
+} from './limits/modes.js'
 
 export { MAX_CORRIDOR_FLIGHTS, CORRIDOR_SPLIT_MARGIN } from './limits/modes.js'
 
@@ -68,6 +72,87 @@ export function planCorridorFlights(axis, options, { usableS, labelPrefix = 'C' 
     n = Math.max(n + 1, Math.ceil((n * worst) / limit))
   }
   return { error: 'too-many-flights', whole }
+}
+
+/**
+ * A divisão com bases marcadas: cada voo tem de caber com a ida e a volta à base de onde sai.
+ * Se os voos que há já cabem, ficam os mesmos. Senão experimentam-se troços iguais, um a mais
+ * de cada vez, e, em alternativa, cortar ao meio só os voos que não cabem; vale a que deixa
+ * tudo a caber com menos voos. A base de cada voo depende de onde se corta: por isso se corta
+ * primeiro, e se mede depois cada troço da base que lhe calha.
+ *
+ * Cortar mais não aproxima a base: um troço a que ela não chega fica inteiro, com o aviso do
+ * preflight. Nenhum troço fica abaixo de um quarto dos que haveria sem base
+ * (CORRIDOR_BASE_HALVINGS), e a divisão nunca passa de MAX_CORRIDOR_FLIGHTS.
+ * @param {number[][]} axis o eixo inteiro
+ * @param {Array<{label: string, axis: number[][], plan: any}>} current planCorridorFlights
+ * @param {any} options as opções de generateCorridorPlan
+ * @param {{usableS: number|null, transitOf: (waypoints: number[][]) => number,
+ *   timesS?: number[]|null, labelPrefix?: string}} opts `transitOf`: a ida e a volta (s), da base
+ *   de onde sai um voo com estes waypoints; `timesS`: o tempo de cada voo de `current` tal como
+ *   se exporta, com o seguimento de terreno
+ * @returns {Array<{label: string, axis: number[][], plan: any}>} `current`, se nada muda
+ */
+export function corridorFlightsForBases(
+  axis,
+  current,
+  options,
+  { usableS, transitOf, timesS = null, labelPrefix = 'C' },
+) {
+  if (!(usableS > 0) || !current?.length) return current
+  const flatS = (plan) => plan.stats.flightTimeS
+  const realS = (i) => timesS?.[i] ?? flatS(current[i].plan)
+  const fitsNow = current.map((f, i) => realS(i) + transitOf(f.plan.waypoints) <= usableS)
+  if (fitsNow.every(Boolean)) return current
+  // o que o relevo alonga a rota, que nos cortes novos ainda não se sabe
+  const climb = Math.max(1, ...current.map((f, i) => realS(i) / flatS(f.plan)))
+  const limit = usableS * CORRIDOR_SPLIT_MARGIN
+  const cut = (/** @type {number[][]} */ a) => {
+    const plan = generateCorridorPlan(a, options)
+    if (!plan || plan.error) return null
+    return { axis: a, plan, fits: flatS(plan) * climb + transitOf(plan.waypoints) <= limit }
+  }
+
+  const parts = 2 ** CORRIDOR_BASE_HALVINGS
+  const halved = (piece, left) => {
+    if (piece.fits || left === 0) return [piece]
+    const two = splitAxis(piece.axis, 2).map(cut)
+    if (two.some((p) => !p)) return [piece]
+    const out = two.flatMap((p) => halved(p, left - 1))
+    return out.some((p) => p.fits) ? out : [piece]
+  }
+  const byHalves = current.flatMap((f, i) =>
+    halved({ axis: f.axis, plan: f.plan, fits: fitsNow[i] }, CORRIDOR_BASE_HALVINGS),
+  )
+  const all = byHalves.every((p) => p.fits)
+
+  // troços iguais: só com menos voos do que as metades, se elas já resolvem
+  const most = Math.min(
+    MAX_CORRIDOR_FLIGHTS,
+    all ? byHalves.length : 2 * current.length + 2,
+    parts * current.length,
+  )
+  let equal = null
+  let worst = 0
+  for (let n = current.length + 1; n <= most && !equal; n++) {
+    const axes = splitAxis(axis, n)
+    // começa-se pelo sítio do eixo onde o corte anterior não coube
+    const first = Math.min(n - 1, Math.floor(worst * n))
+    const order = [first, ...axes.keys()].filter((k, i) => i === 0 || k !== first)
+    const pieces = []
+    for (const k of order) {
+      const p = cut(axes[k])
+      if (!p?.fits) {
+        worst = (k + 0.5) / n
+        break
+      }
+      pieces[k] = p
+    }
+    if (Object.keys(pieces).length === n) equal = pieces
+  }
+  const best = equal ?? byHalves
+  if (best.length === current.length || best.length > MAX_CORRIDOR_FLIGHTS) return current
+  return best.map((p, i) => ({ label: `${labelPrefix}-${i + 1}`, axis: p.axis, plan: p.plan }))
 }
 
 /**

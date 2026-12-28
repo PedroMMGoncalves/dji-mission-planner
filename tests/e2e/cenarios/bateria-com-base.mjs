@@ -63,3 +63,42 @@ for (const [nome, projecto] of Object.entries(MODOS))
     )
     check(`bateria, ${nome}: sem erros`, errors.length === 0, errors.join(' | '))
   })
+
+// O corredor corta-se em mais voos quando uma base marcada os põe fora da bateria: na tabela do
+// painel e no mapa, e o preflight já não avisa.
+scenario('bateria-com-base-corredor', async () => {
+  const abrir = async (bases) => {
+    const { page, errors } = await comProjecto(
+      { area: fx.rect },
+      {
+        bases,
+        battery: { usefulMin: 25 },
+        missionMode: 'corridor',
+        corridorConfig: {
+          centreline: [toLL(0, 900), toLL(8000, 900)],
+          bufferM: 120,
+          split: 'battery',
+        },
+      },
+    )
+    await page.waitForTimeout(1500)
+    const linhas = page.getByTestId('corridor-flights').locator('tbody tr')
+    return { page, errors, linhas }
+  }
+  const sem = await abrir([])
+  const n0 = await sem.linhas.count()
+  const com = await abrir([{ ...BASE_A, point: toLL(4000, 800) }])
+  const n = await com.linhas.count()
+  check(
+    'bateria, corredor: com a base há mais voos',
+    n0 > 1 && n > n0 && n <= 4 * n0,
+    `${n0} -> ${n}`,
+  )
+  const rotulos = await com.page.locator('.corridor-flight-label').count()
+  check('bateria, corredor: o mapa tem os voos da tabela', rotulos === n, `${rotulos} e ${n}`)
+  await com.page.getByTestId('preflight-pill').click()
+  const avisos = com.page.getByTestId('preflight-list').locator('[data-code="battery"]')
+  check('bateria, corredor: todos cabem, sem aviso', (await avisos.count()) === 0)
+  const erros = [...sem.errors, ...com.errors]
+  check('bateria, corredor: sem erros', erros.length === 0, erros.join(' | '))
+})

@@ -98,6 +98,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   métricas e o resumo do projecto contavam só a rota, menos do que o relatório e a ficha de campo. Na
   órbita, o painel diz o tempo do nível mais longo, e o aviso diz quando nem um KMZ por nível cabe
   na bateria. Sem base escolhida nada muda, e os ficheiros são os mesmos.
+- **Corredor dividido por bateria, com bases marcadas: cada voo cabe com a ida e a volta.** A divisão
+  contava só o troço, e um voo longe da base passava o tempo útil. Quando algum passa, o eixo corta-se
+  em mais troços; os que uma base longe de mais não deixa caber ficam inteiros, com o aviso. **Só
+  mudam as rotas dessas divisões**: exporte-as de novo. Os voos já feitos delas ficam no registo da
+  checklist como do plano anterior. Sem bases, ou se tudo já cabia, nada muda.
 - **A 200 % de zoom, e num telemóvel, a página não transborda**: exportar e desenhar ficam à vista.
 - O mapa do relatório tem escala e norte; o cabeçalho da tabela dos voos não fica sozinho no fundo
   da folha; a régua da zona de descolagem não sai cortada; a página diz a língua escolhida.

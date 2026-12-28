@@ -208,3 +208,10 @@ export const MAX_CORRIDOR_FLIGHTS = 60
  * subidas do relevo).
  */
 export const CORRIDOR_SPLIT_MARGIN = 0.95
+
+/**
+ * [cortes] Corredor com base: quantas vezes se corta ao meio um voo que não
+ * cabe com a ida e a volta (2: até um quarto do troço). Um troço ainda mais
+ * curto pouco ganha: o que sobra é deslocação.
+ */
+export const CORRIDOR_BASE_HALVINGS = 2

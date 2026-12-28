@@ -252,10 +252,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
               sobreposição lateral: a caixa azul por baixo diz-o. Em «Parâmetros de voo» escolha o
               disparo por distância ou por waypoint. É <strong>apenas nadir</strong>; altura e
               sobreposições são as da área, ou próprias. Em «Voos e bases», «Divisão em voos: Por
-              bateria» corta o eixo em troços que cabem na bateria; a tabela dá cada voo com a sua
-              base, o tempo no troço e com a deslocação; cada voo descola da base mais próxima e sai
-              num KMZ próprio (ZIP). Com relevo carregado, «Seguir terreno» (secção «Relevo») põe
-              cada passagem sobre o seu próprio solo; a área e o corredor partilham o mesmo MDT.
+              bateria» corta o eixo em troços que cabem na bateria, com a ida e a volta à base se
+              houver alguma marcada; a tabela dá cada voo com a sua base, o tempo no troço e com a
+              deslocação; cada voo descola da base mais próxima e sai num KMZ próprio (ZIP). Com
+              relevo carregado, «Seguir terreno» (secção «Relevo») põe cada passagem sobre o seu
+              próprio solo; a área e o corredor partilham o mesmo MDT.
             </p>
           ),
         },

@@ -30,7 +30,6 @@ const ElevationProfile = lazy(() => import('./ElevationProfile.jsx'))
 export default function AppOverlays({
   hw,
   areaParams,
-  corridor,
   inspect,
   geom,
   terrainState,
@@ -74,11 +73,10 @@ export default function AppOverlays({
   const { equipment, setEquipment, drone, aircraft, hardwareLabel, payload, sensor, batteryMin } =
     hw
   const { params, speed, spacing, gsd, gsdOblique, footprint } = areaParams
-  const { corridorPreview } = corridor
   const { inspectPoints } = inspect
   const { ring } = geom
   const { terrain, terrainFollow, demSurface } = terrainState
-  const { corridorReference } = corridorOnTerrain
+  const { corridorReference, corridorPreview } = corridorOnTerrain
   const { reference, blocks, planOk, gcps, baseLayout } = area
   const { circularReference } = circular
   const { baseRows } = baseActions

@@ -2279,9 +2279,31 @@ blocos da área. Exporta-se um KMZ por voo num ZIP. As estatísticas, as
 baterias do projecto e o preflight medem cada voo da sua base: a bateria
 pelo pior voo com o seu trânsito (`worstFlightS`; sem bases, o voo mais
 longo, `longestFlightS`), o alcance visual pelo pior voo e a distância à
-base pelo voo mais longe da sua. A deslocação até cada troço não entra no
-tamanho: num corredor longo o piloto muda de sítio ao longo do eixo, e o
-voo que não cabe com a sua deslocação fica a vermelho e com aviso.
+base pelo voo mais longe da sua.
+
+Sem bases, a divisão conta só o troço: o piloto muda de sítio ao longo do
+eixo. Com uma base ou mais, cada voo tem de caber com a ida e a volta à
+sua (`corridorFlightsForBases`), medidas como no relatório e no preflight
+(`blockWorstTransitM`, com o raio efectivo da zona):
+
+1. Se os voos da divisão sem bases já cabem no tempo útil, com o tempo
+   real da rota (seguimento de terreno incluído) mais o trânsito, ficam
+   iguais, ficheiro a ficheiro.
+2. Senão procura-se o menor `n` de troços iguais, a partir de `n₀ + 1`
+   (`n₀`: os voos sem bases), em que todos têm `tempo · k + trânsito
+   ≤ 0,95 · tempo útil`; `k ≥ 1` é o maior alongamento que o relevo deu
+   aos voos do passo 1. Vai até `min(2·n₀ + 2, 4·n₀, 60)`.
+3. Em alternativa, cortam-se ao meio só os voos que não cabem, até
+   `CORRIDOR_BASE_HALVINGS` vezes (2: um quarto do troço). Vale o que põe
+   tudo a caber com menos voos; em empate, os troços iguais.
+
+A base de um voo depende de onde se corta, e o corte da base: corta-se
+primeiro e mede-se depois cada troço a partir da base que lhe calha, a mais
+próxima, sem iterar. Cortar mais não aproxima a base: se nenhum pedaço de
+um voo cabe, ele fica inteiro, a vermelho e com o aviso (`battery`). Assim
+a divisão tem no máximo `4·n₀` voos, e se passasse de 60 fica a de sem
+bases. Os voos já feitos de uma divisão que muda ficam no registo como
+história, tal como ao mexer no eixo.
 
 Seguimento de terreno (`src/mission/corridorTerrain.js`): o motor da área
 (§5) aplicado às passagens. Cada passagem é uma polilinha com dobras;
@@ -2383,8 +2405,8 @@ encurta a rota mais a volta, e por isso uma divisão em que todos os voos já
 cabiam fica igual, ficheiro a ficheiro. Não há outros tempos fixos neste modo
 (as calibrações do IMU e o modelo medido do magnetómetro são só da área). Um
 círculo que sozinho não cabe fica num voo seu, e o preflight avisa
-(`battery-circular`). O corredor divide-se sem a deslocação, de propósito (o
-piloto muda de sítio ao longo do eixo), e a órbita não se divide pela bateria.
+(`battery-circular`). O corredor conta a deslocação só com bases marcadas
+(§9), e a órbita não se divide pela bateria.
 
 Obturador: a distância entre fotos ao longo do círculo é a corda
 `2R · sin(π / nPts)`; compara-se, a dividir pela velocidade, com o
@@ -4582,6 +4604,7 @@ Fachada, órbita, corredor e circular.
 | `CORRIDOR_STEP_M` | 0,5 a 10 | m | corredor: passo de amostragem do eixo |
 | `MAX_CORRIDOR_FLIGHTS` | 60 | voos | corredor: voos, no máximo |
 | `CORRIDOR_SPLIT_MARGIN` | 0,95 | fracção | corredor: parte do tempo útil que um voo ocupa |
+| `CORRIDOR_BASE_HALVINGS` | 2 | cortes | corredor com base: cortes ao meio de um voo que não cabe |
 
 #### `limits/exporting.js`
 

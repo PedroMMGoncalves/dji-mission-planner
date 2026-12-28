@@ -820,7 +820,6 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
         <AppOverlays
           hw={guarded.hw}
           areaParams={guarded.areaParams}
-          corridor={corridor}
           inspect={inspect}
           geom={guarded.geom}
           terrainState={guarded.terrainState}
