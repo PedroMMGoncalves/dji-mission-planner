@@ -271,6 +271,7 @@ export function planMissionFromProject(
         waypointStops: params.waypointStops,
         lineChangeS,
         photos: photoCounting(pace, { params, spacingM }),
+        calibrationS: params.pcCalibrationS,
       })
     : null
   const plan = planOk ?? planned

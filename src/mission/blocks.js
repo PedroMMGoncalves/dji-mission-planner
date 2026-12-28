@@ -363,7 +363,29 @@ export function terrainWaypointCount(terrainResult) {
 /** Os waypoints dos voos, somados: os que vão nos KMZ. */
 const flownWaypoints = (flights) => flights.reduce((n, b) => n + (b.waypoints?.length ?? 0), 0)
 
-export function areaRouteStats(
+/**
+ * O «Tempo na missão» de um plano: o da rota e o que cada voo pára a calibrar o IMU, que a
+ * duração do KMZ também conta.
+ * @param {{flightTimeS?: number|null, missionTimeS?: number}|null|undefined} stats
+ * @returns {number|null}
+ */
+export const missionTimeOf = (stats) => stats?.missionTimeS ?? stats?.flightTimeS ?? null
+
+/**
+ * As estatísticas da rota que se voa (os voos somados, com o relevo), em `plan.stats`.
+ * `calibrationS`: o que a calibração do IMU custa a cada voo (a L3); com ela,
+ * `stats.missionTimeS` é o tempo da rota mais o dela em todos os voos.
+ */
+export function areaRouteStats(plan, options) {
+  const out = flownPlanStats(plan, options)
+  const { calibrationS = 0, blocks = null } = options
+  const routeS = out?.stats?.flightTimeS
+  if (!(calibrationS > 0) || !Number.isFinite(routeS)) return out
+  const missionTimeS = routeS + calibrationS * Math.max(1, blocks?.length ?? 0)
+  return { ...out, stats: { ...out.stats, missionTimeS } }
+}
+
+function flownPlanStats(
   plan,
   {
     blocks = null,

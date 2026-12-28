@@ -19,6 +19,7 @@ import { outsideZonesOf } from '../mission/noFly.js'
 import { openArea } from '../mission/outsideZones.js'
 import { planSpec } from '../mission/planSpec.js'
 import { labelAmong } from '../mission/takeoffBases.js'
+import { midLineCalibrations } from '../mission/pointCloud.js'
 import {
   buildFilesZip,
   DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
@@ -94,6 +95,7 @@ export function useFieldSheets({
   const areaSpec = useMemo(
     () =>
       planSpec({
+        midCalibrations: midLineCalibrations({ plan: planOk, blocks, terrainResult }),
         sensor,
         payload,
         acquisition,
@@ -118,6 +120,9 @@ export function useFieldSheets({
       pace,
       gsd,
       terrainFollow,
+      planOk,
+      blocks,
+      terrainResult,
     ],
   )
   const sheetParams = useMemo(() => {

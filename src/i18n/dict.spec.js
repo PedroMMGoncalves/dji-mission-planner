@@ -40,6 +40,14 @@ export default {
     pt: '{n} passagens de {m} m no início e no fim de cada voo, no KMZ',
     en: '{n} passes of {m} m at the start and end of each flight, in the KMZ',
   },
+  'spec.imuMid': {
+    pt: 'mais {n} a meio das linhas longas, com paragem, na missão toda',
+    en: 'plus {n} halfway along long lines, with a stop, over the whole mission',
+  },
+  'spec.imuMidOne': {
+    pt: 'mais 1 a meio de uma linha longa, com paragem, na missão toda',
+    en: 'plus 1 halfway along a long line, with a stop, over the whole mission',
+  },
   'spec.imuOff': { pt: 'sem calibração na rota', en: 'no calibration on the route' },
   'spec.control': { pt: 'controlo {x}', en: 'control lines {x}' },
   'spec.controlEvery': { pt: 'a cada {m} m', en: 'every {m} m' },

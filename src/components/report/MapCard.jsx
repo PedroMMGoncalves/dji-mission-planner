@@ -1,6 +1,7 @@
 // Relatório da missão: o mapa, a operação e a legenda.
 import { tCount } from '../../i18n/format.js'
 import { rechargedText, shortHint, totalTimeNote } from '../../i18n/sets.js'
+import { missionTimeOf } from '../../mission/blocks.js'
 import { fmtClock, fmtTime } from '../StatsPanel.jsx'
 import { fin } from './format.js'
 import {
@@ -166,12 +167,12 @@ export default function MapCard({
                   label={L(UI.totalTime)}
                   value={
                     <span data-testid="report-total-time">
-                      {fmtTime(ops ? ops.totalS : stats?.flightTimeS)}
+                      {fmtTime(ops ? ops.totalS : missionTimeOf(stats))}
                     </span>
                   }
                   sub={
                     ops
-                      ? `${totalTimeNote(t, ops)} · ${t('cards.tile.inMission', { time: fmtTime(stats?.flightTimeS) })}`
+                      ? `${totalTimeNote(t, ops)} · ${t('cards.tile.inMission', { time: fmtTime(missionTimeOf(stats)) })}`
                       : null
                   }
                 />

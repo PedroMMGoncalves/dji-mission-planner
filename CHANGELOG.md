@@ -52,6 +52,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   todo, e a aplicação punha os impulsos todos na faixa estreita: 40° na L3 mostravam 2,3 vezes os
   pontos que se obtinham. Contam agora só os que caem dentro do ângulo de trabalho, também na
   «densidade pretendida». O relatório e a ficha de campo dizem o ângulo quando não é o do sensor.
+- **Os retornos da L3 baixados pela taxa de impulsos voltam com ela.** A 2000 kHz só há 4; repor
+  a taxa deixava os 4 em vez dos 16, e os voos feitos com 16 ficavam «fora do plano».
+- **O «Tempo na missão» da L3 conta as calibrações do IMU do início e do fim de cada voo**, como a
+  duração do KMZ e a tabela dos voos já contavam.
+- **O relatório, a ficha de campo e a checklist dizem quantas calibrações do IMU há a meio das linhas
+  longas da L3.** Só falavam das do início e do fim, e a aeronave parava a meio sem o papel o dizer.
 
 ### Corrigido (zonas a não sobrevoar)
 

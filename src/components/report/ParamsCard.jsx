@@ -9,6 +9,7 @@ import {
   pcPhotoText,
   triggerSpecText,
 } from '../../i18n/spec.js'
+import { missionTimeOf } from '../../mission/blocks.js'
 import { densityMinimumText, fmtTime } from '../StatsPanel.jsx'
 import { DASH, fin, fmt, fmtInt, fmtKm } from './format.js'
 import { Card } from './shared.jsx'
@@ -223,7 +224,7 @@ export default function ParamsCard({
             [t('stats.waypoints'), fmtInt(stats.waypointCount)],
             [t('stats.totalDist'), `${fmtKm(stats.pathLengthM)} km`],
             ...(spec.kind === 'photo' ? [[t('stats.photos'), fmtInt(stats.photoCount)]] : []),
-            [t('stats.missionTime'), fmtTime(stats.flightTimeS)],
+            [t('stats.missionTime'), fmtTime(missionTimeOf(stats))],
           ].map(([k, v]) => (
             <div
               key={k}

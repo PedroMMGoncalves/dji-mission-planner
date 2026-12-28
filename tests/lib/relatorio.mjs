@@ -11,6 +11,7 @@ import { summarizeBases } from '../../src/mission/baseLayout.js'
 import { baseFieldSheets } from '../../src/mission/fieldSheet.js'
 import { timeModelFor } from '../../src/mission/magnetometer.js'
 import { opsSummary } from '../../src/mission/opsSummary.js'
+import { midLineCalibrations } from '../../src/mission/pointCloud.js'
 import { planSpec } from '../../src/mission/planSpec.js'
 import { withRouteLengths } from '../../src/mission/reliefTimes.js'
 
@@ -27,6 +28,11 @@ export const specOf = ({ m, project }) =>
     pace: m.pace,
     gsdCm: m.gsdCm,
     terrainFollow: project.terrainFollow,
+    midCalibrations: midLineCalibrations({
+      plan: m.planOk,
+      blocks: m.blocks,
+      terrainResult: m.terrainResult,
+    }),
   })
 
 /** As propriedades do relatório de `mission()`, com os voos como o painel os mostra. */

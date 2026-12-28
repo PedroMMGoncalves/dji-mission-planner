@@ -41,9 +41,12 @@ export const pcPhotoText = (t, a) =>
 /** O FOV de trabalho do LiDAR, com o do sensor ao lado: «60° de 80°». @param {T} t */
 export const fovText = (t, fov) => t('spec.fovOf', { d: trim(fov.workDeg, 1), full: fov.fullDeg })
 
-/** A calibração do IMU no ficheiro. @param {T} t */
-export const imuText = (t, a) =>
-  a.imu ? t('spec.imu', { n: a.imu.times, m: a.imu.distanceM }) : t('spec.imuOff')
+/** A calibração do IMU no ficheiro, com as que há a meio das linhas longas. @param {T} t */
+export const imuText = (t, a) => {
+  if (!a.imu) return t('spec.imuOff')
+  const ends = t('spec.imu', { n: a.imu.times, m: a.imu.distanceM })
+  return a.imuMid > 0 ? `${ends}; ${tCount(t, 'spec.imuMid', a.imuMid, { n: a.imuMid })}` : ends
+}
 
 /** O voo de calibração do magnetómetro. @param {T} t */
 export const calibrationSpecText = (t, spec) =>

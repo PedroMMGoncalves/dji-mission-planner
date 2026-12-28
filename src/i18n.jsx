@@ -532,6 +532,10 @@ const BASE_DICT = {
     en: 'Total (the distance trigger also fires along the overshoot) and, in parentheses, the photos over the area.',
   },
   'stats.time': { pt: 'Tempo na missão (sem deslocação)', en: 'Mission time (no transit)' },
+  'stats.timeImu': {
+    pt: 'Tempo na missão (sem deslocação), com as calibrações do IMU no início e no fim de cada voo',
+    en: 'Mission time (no transit), with the IMU calibrations at the start and end of each flight',
+  },
   'stats.missionTime': { pt: 'Tempo na missão', en: 'Mission time' },
   'stats.baseToArea': { pt: 'Base → área', en: 'Base → area' },
   'stats.insideArea': { pt: 'dentro da área', en: 'inside the area' },

@@ -528,9 +528,20 @@ export function useAreaMission({
             waypointStops: params.waypointStops,
             lineChangeS,
             photos: photoCount,
+            calibrationS: params.pcCalibrationS,
           })
         : plan,
-    [plan, planOk, blocks, terrainResult, speed, params.waypointStops, lineChangeS, photoCount],
+    [
+      plan,
+      planOk,
+      blocks,
+      terrainResult,
+      speed,
+      params.waypointStops,
+      params.pcCalibrationS,
+      lineChangeS,
+      photoCount,
+    ],
   )
   const planRouteOk = useMemo(
     () =>
