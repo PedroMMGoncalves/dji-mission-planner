@@ -2,9 +2,14 @@
  * Uma barra ou caixa por cima do mapa, em baixo ao centro (#274): as medidas do desenho,
  * a régua e o vértice seleccionado. Fica entre a margem esquerda e a coluna das métricas,
  * quando ela chega lá abaixo, e com um `point` sai de cima dele (src/utils/mapFit.js).
+ * A legenda aberta sobe para cima dela, se a tapava: `--bar-top` diz-lhe até onde.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { barPlace } from '../utils/mapFit.js'
+
+/** Até onde a legenda aberta chega, da margem esquerda do mapa, e a folga até à barra (px). */
+const LEGEND_REACH = 340
+const GAP = 8
 
 /**
  * @param {{map: any, columnRef: {current: HTMLElement|null}, point?: number[]|null,
@@ -32,17 +37,25 @@ export default function MapBar({
     // a altura depende da largura: mede-se com a largura toda e, se a coluna
     // estreitar o espaço, outra vez
     let width = box.width
+    let put
     for (let i = 0; i < 2; i += 1) {
       bar.style.maxWidth = `${width - 32}px`
       const size = { w: bar.offsetWidth, h: bar.offsetHeight }
-      const put = barPlace(size, { x: box.width, y: box.height }, { column, point: at })
+      put = barPlace(size, { x: box.width, y: box.height }, { column, point: at })
       bar.style.left = `${put.x}px`
       bar.style.bottom = `${put.bottom}px`
-      if (put.width === width) return
+      if (put.width === width) break
       width = put.width
     }
+    const reaches = put.x - bar.offsetWidth / 2 < LEGEND_REACH
+    const top = reaches ? put.bottom + bar.offsetHeight + GAP : 0
+    bar.parentElement?.style.setProperty('--bar-top', `${top}px`)
   }, [map, columnRef, point])
   useLayoutEffect(place)
+  useLayoutEffect(() => {
+    const over = ref.current?.parentElement
+    return () => void over?.style.removeProperty('--bar-top')
+  }, [])
   useEffect(() => {
     if (!map) return
     map.on('moveend zoomend resize', place)

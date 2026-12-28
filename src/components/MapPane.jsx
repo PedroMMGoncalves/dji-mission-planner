@@ -31,8 +31,8 @@ import { useVertexKeys } from '../hooks/useVertexKeys.js'
 import { qualityStatsFor } from '../mission/qualityStats.js'
 import { detourFor, outsideZonesOf } from '../mission/noFly.js'
 import { sightReachM } from '../mission/drawMeasure.js'
-
 import { areaSide, sideInto } from '../mission/areaTransform.js'
+
 export default function MapPane({
   hw,
   basesState,
@@ -220,7 +220,6 @@ export default function MapPane({
   // o lado com que as linhas se alinham: só na Área, que é de quem o ângulo é, e não
   // com um bloco à espera de base (o clique é dele)
   const sidesOn = missionMode === 'area' && !assignMode && !day?.open
-  // o enquadramento da área evita a barra (em cima) e o cartão das métricas
   // a âmbar há um lado só: com um vértice seleccionado, o que lhe chega, que é o da
   // caixa dele; senão, o escolhido
   const focusRing = zones.focusRing.ring
@@ -229,6 +228,7 @@ export default function MapPane({
       return areaSide(focusRing, sideInto(selected.index, focusRing.length))
     return sidesOn ? sideAlign.side : null
   }, [selected, focusRing, day?.open, sidesOn, sideAlign.side])
+  // o enquadramento da área evita a barra (em cima) e o cartão das métricas
   // aberto (à direita), medidos na altura de enquadrar
   const toolsRef = useRef(null)
   const statsRef = useRef(null)
@@ -381,7 +381,7 @@ export default function MapPane({
           />
         )}
         {areaOwn && !day?.open && (
-          <ZoneNote note={zones.zoneNote} onClose={zones.dismissZoneNote} />
+          <ZoneNote note={zones.zoneNote} onClose={zones.dismissZoneNote} columnRef={columnRef} />
         )}
         <DrawMeasureBar
           entry={draftEntry}
@@ -420,15 +420,14 @@ export default function MapPane({
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as
             métricas e a operação do dia, por baixo da barra de desenho
             enquanto o mapa é estreito para as duas lado a lado; em baixo pára
-            40 px acima do fundo, sem tapar a atribuição. Com a operação do dia
+            40 px acima do fundo, sem tapar a atribuição. Com a mensagem das zonas a
+            chegar-lhe (ZoneNote, `--note-bottom`), começa por baixo dela. Com a operação do dia
             aberta, o lado direito é dela */}
         {!day?.open && (
           <div
             ref={columnRef}
-            className={`pointer-events-none absolute right-4 z-1000 flex flex-col items-end gap-2 ${
-              drawTools
-                ? 'top-[70px] max-h-[calc(100%-110px)] min-[1500px]:top-4 min-[1500px]:max-h-[calc(100%-56px)]'
-                : 'top-4 max-h-[calc(100%-56px)]'
+            className={`pointer-events-none absolute right-4 top-[max(var(--top),var(--note-bottom,0px))] z-1000 flex max-h-[calc(100%-40px-max(var(--top),var(--note-bottom,0px)))] flex-col items-end gap-2 ${
+              drawTools ? '[--top:70px] min-[1500px]:[--top:16px]' : '[--top:16px]'
             }`}
           >
             {guideCompact && <FirstSteps compact cardRef={guideRef} {...guideProps} />}

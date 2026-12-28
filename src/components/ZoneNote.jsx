@@ -1,18 +1,46 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useT } from '../i18n.jsx'
 import { IconBlocked, IconClose, IconInfo } from './Icons.jsx'
 import { ICON_BUTTON } from './MapOverlay.jsx'
 
+/** A folga entre a mensagem e a coluna (px). */
+const GAP = 8
+
 /**
  * O que aconteceu à zona ou ao vértice que se acabou de desenhar ou de mexer, por
  * baixo da barra de desenho: é para o mapa que se está a olhar. A caixa está
- * sempre montada, para o leitor de ecrã ouvir o texto quando chega.
- * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void}} props
+ * sempre montada, para o leitor de ecrã ouvir o texto quando chega. Num mapa estreito
+ * chega à coluna da direita, que então desce para baixo dela (`--note-bottom`).
+ * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void,
+ *   columnRef: {current: HTMLElement|null}}} props
  */
-export default function ZoneNote({ note, onClose }) {
+export default function ZoneNote({ note, onClose, columnRef }) {
   const t = useT()
+  const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
+  useLayoutEffect(() => {
+    const box = ref.current
+    const over = box?.parentElement
+    if (!box || !over || !note) return
+    const place = () => {
+      const column = columnRef.current
+      const meets =
+        column && box.getBoundingClientRect().right > column.getBoundingClientRect().left
+      const bottom = meets ? box.offsetTop + box.offsetHeight + GAP : 0
+      over.style.setProperty('--note-bottom', `${bottom}px`)
+    }
+    place()
+    // a coluna muda de largura com as métricas, e o mapa com a janela
+    const seen = new ResizeObserver(place)
+    for (const el of [box, over, columnRef.current]) if (el) seen.observe(el)
+    return () => {
+      seen.disconnect()
+      over.style.removeProperty('--note-bottom')
+    }
+  }, [note, columnRef])
   const Mark = note?.error ? IconBlocked : IconInfo
   return (
     <div
+      ref={ref}
       role="status"
       data-testid="zone-note"
       className="pointer-events-none absolute left-[72px] top-[70px] z-1001 w-80 max-w-[calc(100%-88px)]"
