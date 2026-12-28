@@ -484,7 +484,10 @@ describe('o que o contorno custa', () => {
     // um alcance que chega para as linhas e nao para o contorno (20 m: a zona da base)
     const near = mission({ ...o, vlosM: (reach.own + reach.whole) / 2 + 20 })
     expect(near.layout.byBlock[reach.id].withinVlos).toBe(false)
-    expect(codes(near.items, /vlos/)).toContain('warn:block-vlos')
+    // e o aviso diz que a causa é o contorno, e não as linhas
+    const own = near.items.filter((i) => i.params?.id === reach.id && /vlos/.test(i.code))
+    expect(own.map((i) => i.code)).toEqual(['block-vlos-detour'])
+    expect(own[0].params.m).toBeGreaterThan(own[0].params.vlos)
   })
 
   test('entre os dois lados, o que se ve da base', () => {

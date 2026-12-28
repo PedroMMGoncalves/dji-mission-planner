@@ -67,15 +67,20 @@ function runAll(args) {
   return run.result()
 }
 /** Bases novas com os seus blocos. */
-const newBases = (res, mine = []) =>
-  res.bases
+const newBases = (res, blocks, mine = []) => {
+  const { byBlock } = layoutBlocks({
+    blocks,
+    bases: res.bases,
+    manual: res.blockBase,
+    vlosM: 1000,
+  })
+  return res.bases
     .filter((b) => !mine.includes(b))
     .map((b) => ({
       ...b,
-      blocks: Object.entries(res.blockBase)
-        .filter(([, v]) => v === b.id)
-        .map(([k]) => Number(k)),
+      blocks: blocks.filter((k) => byBlock[k.id].baseId === b.id).map((k) => k.id),
     }))
+}
 /** Rádio de um bloco visto de um ponto, numa bacia grosseira como a da proposta. */
 function radioOf(point, block, elevationAt, { altitudeM = 100, obstacleM = 0, tf = false } = {}) {
   const info = siteInfo(point, { elevationAt })
@@ -303,11 +308,11 @@ describe('createBaseProposalRun: bons sítios para as bases', () => {
     // proposta de sempre fica num ponto da encosta (x = 300 m)
     const hill = plateau(450, 150, 80, 100, 120)
     const free = proposeMoreBases({ blocks: two, bases: [], vlosM: 1000 })
-    expect(newBases(free)).toHaveLength(1)
+    expect(newBases(free, two)).toHaveLength(1)
     expect(siteInfo(free.bases[0].point, { elevationAt: hill })).toBeNull() // encosta: sem zona
     for (const tf of [false, true]) {
       const res = runAll({ blocks: two, terrain: { elevationAt: hill }, terrainFollow: tf })
-      const [b, ...rest] = newBases(res)
+      const [b, ...rest] = newBases(res, two)
       expect(rest).toHaveLength(0)
       expect(b.blocks.sort()).toEqual([1, 2])
       expect(hill(...b.point)).toBeCloseTo(280, 3)
@@ -323,13 +328,13 @@ describe('createBaseProposalRun: bons sítios para as bases', () => {
     // pela cumeada; a proposta põe uma base de cada lado
     const rg = ridge(450, 60, 25)
     const free = proposeMoreBases({ blocks: two, bases: [], vlosM: 1000 })
-    expect(newBases(free)).toHaveLength(1)
+    expect(newBases(free, two)).toHaveLength(1)
     const p0 = free.bases[0].point
     const far = xOf(p0[0]) < 450 ? two[1] : two[0]
     expect(radioOf(p0, far, rg)).toBeLessThan(SITE_RADIO_OK_FRAC)
 
     const res = runAll({ blocks: two, terrain: { elevationAt: rg } })
-    const bs = newBases(res)
+    const bs = newBases(res, two)
     expect(bs).toHaveLength(2)
     expect(res.poorSites).toBe(0)
     for (const b of bs) {
@@ -359,7 +364,7 @@ describe('createBaseProposalRun: bons sítios para as bases', () => {
     expect(cone.reliefM).toBeGreaterThan(5)
     expect(radioOf(em(300, 300), one[0], mesaCone)).toBe(1)
     expect(radioOf(em(0, 0), one[0], mesaCone)).toBe(1)
-    const [b] = newBases(runAll({ blocks: one, terrain: { elevationAt: mesaCone } }))
+    const [b] = newBases(runAll({ blocks: one, terrain: { elevationAt: mesaCone } }), one)
     expect(mesaCone(...b.point)).toBeCloseTo(230, 6)
     expect(siteInfo(b.point, { elevationAt: mesaCone }).reliefM).toBeLessThan(1)
     expect(near(b.point, 0, 0, 125)).toBe(true)
@@ -422,7 +427,7 @@ describe('createBaseProposalRun: bons sítios para as bases', () => {
     expect(res.blockBase[2]).toBe('m1') // a atribuição manual fica
     // A vê o bloco 1 inteiro: não é proposto; o 3 (longe) tem base nova
     expect(res.blockBase[1]).toBeUndefined()
-    const added = newBases(res, [mine])
+    const added = newBases(res, blocks, [mine])
     expect(added.flatMap((b) => b.blocks)).toEqual([3])
     // nada a propor: tudo igual
     const none = runAll({
@@ -467,6 +472,7 @@ describe('createBaseProposalRun: bons sítios para as bases', () => {
       blocks,
       bases: [],
       vlosM: 1000,
+      elevationAt: rolling,
       extraPoints: terrainHighPoints({
         rings,
         elevationAt: rolling,
@@ -519,7 +525,6 @@ describe('createBaseProposalRun: bons sítios para as bases', () => {
       expectFast(longest, 50, 'passo mais longo')
       expectFast(total, blocks.length > 100 ? 4000 : 1000, 'total')
       const res = run.result()
-      expect(Object.keys(res.blockBase)).toHaveLength(blocks.length)
       const L = layoutBlocks({ blocks, bases: res.bases, manual: res.blockBase, vlosM: 1000 })
       expect(blocks.every((b) => L.byBlock[b.id].withinVlos)).toBe(true)
     }

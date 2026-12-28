@@ -204,6 +204,10 @@ export default {
     pt: 'Voo {flight} (bloco {id}) longe demais da base {base} para VLOS: {m} m no pior caso (descolando na orla da zona), acima da distância VLOS da aeronave ({vlos} m). Mude a base do bloco ou aproxime-a.',
     en: 'Flight {flight} (block {id}) beyond visual line of sight from base {base}: {m} m in the worst case (taking off at the edge of the zone), above the aircraft’s VLOS range ({vlos} m). Change the block’s base or move it closer.',
   },
+  'preflight.block-vlos-detour': {
+    pt: 'Voo {flight} (bloco {id}): o contorno de uma zona a não sobrevoar leva a aeronave a {m} m da base {base} no pior caso (descolando na orla da zona), acima da distância VLOS ({vlos} m). As linhas, sozinhas, ficavam dentro dela. Mude a base para um sítio de onde o voo não tenha de contornar a zona, ou reduza a distância pedida a ela.',
+    en: 'Flight {flight} (block {id}): going around a no-overflight zone takes the aircraft {m} m from base {base} in the worst case (taking off at the edge of the zone), above the VLOS range ({vlos} m). The lines alone would be within it. Move the base to where the flight does not have to go around the zone, or reduce the distance requested to it.',
+  },
   'preflight.block-vlos-zone': {
     pt: 'Voo {flight} (bloco {id}): só se vê inteiro porque o relevo reduziu a zona da base {base} a {r} m ({m} m no pior caso, para {vlos} m de alcance visual). É maior do que o alcance deixa com a zona pedida de {req} m: não se afaste da base mais do que a zona reduzida, ou use uma divisão que corte as linhas.',
     en: 'Flight {flight} (block {id}): it can be seen whole only because the terrain reduced the zone of base {base} to {r} m ({m} m in the worst case, for {vlos} m of visual range). It is larger than the range allows with the requested {req} m zone: do not move away from the base beyond the reduced zone, or use a split that cuts the lines.',
@@ -932,6 +936,14 @@ export default {
   'preflight.groupNote.block-vlos': {
     pt: 'No pior caso (descolando na orla da zona), acima da distância VLOS da aeronave ({vlos} m). Mude a base do bloco ou aproxime-a.',
     en: 'In the worst case (taking off at the edge of the zone), above the aircraft’s VLOS range ({vlos} m). Change the block’s base or move it closer.',
+  },
+  'preflight.group.block-vlos-detour': {
+    pt: '{count} voos fora do alcance visual ao contornar uma zona',
+    en: '{count} flights beyond visual range when going around a zone',
+  },
+  'preflight.groupNote.block-vlos-detour': {
+    pt: 'As linhas vêem-se inteiras da base; o contorno de uma zona a não sobrevoar é que passa a distância VLOS da aeronave ({vlos} m). Mude a base para um sítio de onde não se tenha de contornar a zona, ou reduza a distância pedida a ela.',
+    en: 'The lines are seen whole from the base; it is going around a no-overflight zone that exceeds the aircraft’s VLOS range ({vlos} m). Move the base to where the flights do not have to go around the zone, or reduce the distance requested to it.',
   },
   'preflight.group.block-vlos-zone': {
     pt: '{count} voos que só se vêem inteiros com a zona da base reduzida',

@@ -302,12 +302,8 @@ describe('baseLayout: blocos, bases e voos', () => {
       if (seenByA.byBlock[b.id].withinVlos) expect(res.blockBase[b.id]).toBeUndefined()
     // as novas pela ordem do mosaico: a 1.ª proposta serve o bloco de menor id
     const firstNew = res.bases[1].id
-    const firstIds = Object.entries(res.blockBase)
-      .filter(([, v]) => v === firstNew)
-      .map(([k]) => Number(k))
-    const otherIds = Object.entries(res.blockBase)
-      .filter(([, v]) => v !== firstNew)
-      .map(([k]) => Number(k))
+    const firstIds = L.bases.find((b) => b.id === firstNew).blockIds
+    const otherIds = L.bases.slice(2).flatMap((b) => b.blockIds)
     expect(Math.min(...firstIds)).toBeLessThan(Math.min(...otherIds))
     // nada a propor: tudo igual
     const none = proposeMoreBases({
@@ -326,11 +322,13 @@ describe('baseLayout: blocos, bases e voos', () => {
       for (let j = 0; j < 4; j++) many.push(blockAt(i * 4 + j + 1, i * 300, j * 300, 300))
     const free = proposeMoreBases({ blocks: many, bases: [], vlosM: 1000 })
     const capped = proposeMoreBases({ blocks: many, bases: [], vlosM: 1000, maxBlocksPerBase: 2 })
-    const perBase = (r) => {
-      const n = {}
-      for (const v of Object.values(r.blockBase)) n[v] = (n[v] ?? 0) + 1
-      return Object.values(n)
-    }
+    const perBase = (r) =>
+      layoutBlocks({
+        blocks: many,
+        bases: r.bases,
+        manual: r.blockBase,
+        vlosM: 1000,
+      }).bases.map((b) => b.blockIds.length)
     expect(Math.max(...perBase(free))).toBeGreaterThan(2)
     expect(Math.max(...perBase(capped))).toBeLessThanOrEqual(2)
     expect(Object.keys(capped.blockBase)).toHaveLength(16)

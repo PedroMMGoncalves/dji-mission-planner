@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as turf from '@turf/turf'
 import { OUT } from '../apoio/ambiente.mjs'
-import { baseRows, proposeAndWait } from '../apoio/bases.mjs'
+import { baseRows, kmlBlocks, proposeAndWait, zonesReady } from '../apoio/bases.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { download } from '../apoio/exportar.mjs'
 import { openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, configure } from '../apoio/painel.mjs'
-import { savedProject } from '../apoio/projecto.mjs'
+import { gravarProjecto, savedProject } from '../apoio/projecto.mjs'
+import { comDisposicao } from '../../lib/disposicao.mjs'
 
 // Mosaico refeito pelo ângulo das faixas: as atribuições manuais passam para
 // as células novas que ficam pelo menos meio dentro de uma antiga, e as que
@@ -21,23 +22,7 @@ const setAngle = (page, deg) =>
     set.call(el, String(v))
     el.dispatchEvent(new Event('input', { bubbles: true }))
   }, deg)
-/** Blocos do KML «Bases e blocos»: id, rótulo do voo e contorno. */
-const kmlBlocks = (kml) =>
-  [...kml.matchAll(/<Placemark>([\s\S]*?)<\/Placemark>/g)]
-    .map((m) => m[1])
-    .filter((p) => /<Polygon>/.test(p) && /bloco (\d+)/.test(p))
-    .map((p) => {
-      const coords = /<LinearRing><coordinates>([^<]*)<\/coordinates>/.exec(p)[1]
-      const ring = coords
-        .trim()
-        .split(/\s+/)
-        .map((c) => c.split(',').slice(0, 2).map(Number))
-      return {
-        id: Number(/bloco (\d+)/.exec(p)[1]),
-        label: /<name>([^<]*)<\/name>/.exec(p)[1],
-        poly: turf.polygon([ring]),
-      }
-    })
+
 scenario('mosaico-refeito-mantem-atribuicoes', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
   await abrirNoPainel(page, 'missao')
@@ -57,9 +42,18 @@ scenario('mosaico-refeito-mantem-atribuicoes', async () => {
     )
   }
   const old = kmlBlocks(await kml('refeito-antes.kml'))
+  // (a proposta só fixa o que a base mais perto não daria: fixa-se tudo, como à mão)
+  const proposto = await savedProject(page)
+  proposto.blockBase = Object.fromEntries(
+    (await baseRows(page)).flatMap((r) => r.blocks.map((b) => [b, r.id])),
+  )
+  await gravarProjecto(page, comDisposicao(proposto))
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
+  await zonesReady(page)
   const manual0 = (await savedProject(page))?.blockBase ?? {}
   check(
-    'refeito: depois da proposta todos os blocos estão atribuídos à mão',
+    'refeito: todos os blocos estão atribuídos à mão',
     old.length > 4 && old.every((b) => manual0[b.id]),
     `${old.length} blocos, ${Object.keys(manual0).length} atribuições`,
   )
@@ -111,7 +105,7 @@ scenario('mosaico-refeito-mantem-atribuicoes', async () => {
     'refeito: o painel diz quantas atribuições não passaram',
     lostWanted > 0 &&
       lost === lostWanted &&
-      /atribuições manuais não passaram para a nova divisão/.test(await info.innerText()),
+      /voos tinham a base atribuída .* a nova divisão desfê-los/.test(await info.innerText()),
     `${lost} no painel, ${lostWanted} esperadas`,
   )
   // os blocos sem herança voltam à base automática: todos com base

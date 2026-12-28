@@ -103,6 +103,11 @@ function sights({ blocks, bases, manual = {}, elevationAt, resolutionM = 0 }) {
 }
 const PLAN = { plan: { waypoints: [em(0, 0), em(100, 0)], stats: { flightTimeS: 60 } } }
 const baseOf = (view, id) => view.layout.byBlock[id].baseId
+/** A base de cada voo depois da proposta: { voo: base }. */
+const basesAfter = (res, blocks, elevationAt) => {
+  const v = sights({ blocks, bases: res.bases, manual: res.blockBase, elevationAt })
+  return Object.fromEntries(blocks.map((b) => [b.id, baseOf(v, b.id)]))
+}
 
 const A = base('b1', 'A', 0)
 // o 1 do lado da base; o 2 e o 3 atrás da crista, dentro do alcance; o 4 fora dele
@@ -139,7 +144,8 @@ describe('os voos com aviso pedem base', () => {
     const three = FOUR.slice(0, 3)
     const res = propose({ blocks: three, bases: [A], elevationAt })
     expect(res.added).toBe(1)
-    expect(res.blockBase).toEqual({ 2: res.bases[1].id, 3: res.bases[1].id })
+    const near = res.bases[1].id
+    expect(basesAfter(res, three, elevationAt)).toEqual({ 1: 'b1', 2: near, 3: near })
     // e outra proposta não acrescenta nada
     const again = propose({ blocks: three, bases: res.bases, manual: res.blockBase, elevationAt })
     expect(again).toMatchObject({ added: 0, reassigned: 0, stillWarned: 0 })
@@ -149,7 +155,7 @@ describe('os voos com aviso pedem base', () => {
 
   test('sem relevo, só a distância conta', () => {
     const res = propose({ blocks: FOUR, bases: [A] })
-    expect(res.blockBase).toEqual({ 4: res.bases[1].id })
+    expect(basesAfter(res, FOUR)[4]).toBe(res.bases[1].id)
     expect(res).not.toHaveProperty('stillWarned')
     expect(propose({ blocks: FOUR.slice(0, 3), bases: [A] }).added).toBe(0)
   })
@@ -158,7 +164,7 @@ describe('os voos com aviso pedem base', () => {
     const manual = { 2: 'b1' }
     const res = propose({ blocks: FOUR.slice(0, 3), bases: [A], manual, elevationAt })
     expect(res.blockBase[2]).toBe('b1')
-    expect(res.blockBase[3]).toBe(res.bases[1].id)
+    expect(basesAfter(res, FOUR.slice(0, 3), elevationAt)[3]).toBe(res.bases[1].id)
     expect(res.stillWarned).toBe(1)
   })
 
@@ -254,7 +260,7 @@ describe('sem sítio melhor', () => {
     const auto = sights({ blocks, bases: res.bases, manual: loose, elevationAt })
     expect(baseOf(auto, 5)).toBe(res.bases[1].id)
     expect(auto.warned).toEqual([5])
-    expect(res.blockBase).toEqual({ ...loose, 5: 'b1' })
+    expect(res.blockBase).toEqual({ 5: 'b1' })
     const v = sights({ blocks, bases: res.bases, manual: res.blockBase, elevationAt })
     expect(v.warned).toEqual([])
   })

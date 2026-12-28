@@ -56,12 +56,12 @@ export default {
     en: '{n} block(s) larger than the VLOS range: they got their own base at the centre, but still exceed it. Split them into smaller blocks.',
   },
   'bases.carryLost': {
-    pt: '{n} atribuições manuais não passaram para a nova divisão: esses blocos ficaram com a base automática.',
-    en: '{n} manual assignments did not carry over to the new split: those blocks got the automatic base.',
+    pt: '{n} voos tinham a base atribuída (à mão ou por «Propor bases») e a nova divisão desfê-los: os voos novos ficam com a base mais próxima.',
+    en: '{n} flights had their base assigned (by hand or by “Propose bases”) and the new split broke them up: the new flights get the nearest base.',
   },
   'bases.carryLostOne': {
-    pt: '1 atribuição manual não passou para a nova divisão: esse bloco ficou com a base automática.',
-    en: '1 manual assignment did not carry over to the new split: that block got the automatic base.',
+    pt: '1 voo tinha a base atribuída (à mão ou por «Propor bases») e a nova divisão desfê-lo: os voos novos ficam com a base mais próxima.',
+    en: '1 flight had its base assigned (by hand or by “Propose bases”) and the new split broke it up: the new flights get the nearest base.',
   },
   'bases.carryDismiss': { pt: 'Dispensar o aviso', en: 'Dismiss this notice' },
   'bases.proposedRadio': {
@@ -87,6 +87,42 @@ export default {
   'bases.proposedLimit': {
     pt: 'Com mais de {max} voos por base: {bases}. A proposta não tira blocos às bases marcadas; atribua-os à mão a outra base ou marque mais uma.',
     en: 'With more than {max} flights per base: {bases}. The proposal does not take blocks from bases already marked; assign them by hand to another base or mark one more.',
+  },
+  'bases.proposedIdle': {
+    pt: 'As bases {bases} ficam sem voos, porque as novas vêem tudo de mais perto: retire-as se não vai descolar de lá.',
+    en: 'Bases {bases} are left without flights, because the new ones see everything from closer: remove them if you are not taking off from there.',
+  },
+  'bases.proposedIdleOne': {
+    pt: 'A base {bases} fica sem nada para voar, porque as novas vêem tudo de mais perto: retire-a se não vai descolar de lá.',
+    en: 'Base {bases} is left with nothing to fly, because the new ones see everything from closer: remove it if you are not taking off from there.',
+  },
+  'bases.near.reach': {
+    pt: 'As bases {a} e {b} ficam a {m} m uma da outra porque nenhuma alcança sozinha os voos das duas dentro da distância VLOS.',
+    en: 'Bases {a} and {b} are {m} m apart because neither reaches the flights of both within VLOS range.',
+  },
+  'bases.near.max': {
+    pt: 'As bases {a} e {b} ficam a {m} m uma da outra por causa do máximo de {max} voos por base.',
+    en: 'Bases {a} and {b} are {m} m apart because of the maximum of {max} flights per base.',
+  },
+  'bases.near.spare': {
+    pt: 'As bases {a} e {b} ficam a {m} m uma da outra, e a {alone} alcança sozinha os voos das duas: se lhe servir, retire a outra e confirme a vista e o rádio no preflight.',
+    en: 'Bases {a} and {b} are {m} m apart, and {alone} alone reaches the flights of both: if that suits you, remove the other and check the sight and the radio link in the preflight.',
+  },
+  'bases.near.sight': {
+    pt: 'As bases {a} e {b} ficam a {m} m uma da outra porque uma só não via os voos das duas sem aviso de visão ou de rádio.',
+    en: 'Bases {a} and {b} are {m} m apart because one alone did not see the flights of both without a sight or radio warning.',
+  },
+  'bases.assigned': {
+    pt: 'Com a base atribuída, à mão ou por «Propor bases»: estes voos não mudam de base quando arrasta uma.',
+    en: 'With the base assigned, by hand or by “Propose bases”: these flights do not change base when you drag one.',
+  },
+  'bases.assignedAuto': {
+    pt: 'Atribuir voos à base mais próxima',
+    en: 'Assign flights to the nearest base',
+  },
+  'bases.assignedAutoOne': {
+    pt: 'Voo {label}: automático (a base mais próxima)',
+    en: 'Flight {label}: automatic (the nearest base)',
   },
   'bases.maxPerBase': {
     pt: 'no máximo {n} voos por base',

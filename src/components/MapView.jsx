@@ -3,6 +3,7 @@ import L from 'leaflet'
 import { useLang, useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { blockRing } from '../mission/baseLayout.js'
+import { flightLabelPoints, flightPatterns } from '../mission/flightStyle.js'
 import { sharedStretches } from '../mission/blockOverlap.js'
 import { draftShapeOf } from '../mission/drawMeasure.js'
 import { MAP_CLICK_MODES } from '../mission/mapModes.js'
@@ -149,6 +150,18 @@ export default function MapView({
   // cada linha, cheio; e se há algum, para a legenda o dizer
   const stretches = useMemo(() => sharedStretches(blocks), [blocks])
   const hasOverlap = stretches.shared.length > 0
+  // o traço de cada voo, que os distingue com a mesma cor, e o sítio do rótulo dele
+  const flightStyle = useMemo(
+    () => ({
+      patterns: flightPatterns(blocks, baseLayout?.byBlock),
+      labels: flightLabelPoints(blocks, [
+        ...(ring ?? []),
+        ...(holes ?? []).flat(),
+        ...(bases ?? []).map((b) => b.point),
+      ]),
+    }),
+    [blocks, baseLayout, ring, holes, bases],
+  )
 
   // As callbacks/modo vivem num ref para os handlers Leaflet (registados uma
   // única vez) lerem sempre a versão atual sem re-registos.
@@ -484,8 +497,21 @@ export default function MapView({
         gridCells,
         stretches,
         stateRef,
+        flightStyle,
       }),
-    [plan, blocks, stretches, baseLayout, assignMode, tiles, gridCells, bufferOn, noFly, areaBack],
+    [
+      plan,
+      blocks,
+      stretches,
+      flightStyle,
+      baseLayout,
+      assignMode,
+      tiles,
+      gridCells,
+      bufferOn,
+      noFly,
+      areaBack,
+    ],
   )
 
   // Alvos GCP planeados (xadrez amarelo, com etiqueta)
@@ -520,7 +546,10 @@ export default function MapView({
 
   // os voos feitos: um visto ao lado do rótulo de cada um, e as linhas esbatidas
   const dayDone = day?.done ?? null
-  useEffect(() => drawDone({ layersRef, blocks, dayDone }), [dayDone, blocks])
+  useEffect(
+    () => drawDone({ layersRef, blocks, dayDone, labels: flightStyle.labels }),
+    [dayDone, blocks, flightStyle],
+  )
 
   // Legenda: as camadas com conteúdo (depois dos efeitos que as desenham,
   // que correm antes deste) e as que o piloto escondeu
@@ -636,9 +665,11 @@ export default function MapView({
       : {},
     lines: {
       colors: blockColours ?? ['#22d3ee'],
+      dashed: perBlock,
       desc: (
         <>
           {tinted ? `${t('legend.linesBase')} · ` : perBlock ? `${t('legend.linesBlock')} · ` : ''}
+          {perBlock && `${t('legend.linesDash')} · `}
           {perBlock && hasOverlap && `${t('legend.linesOverlap')} · `}
           {startEnd}
         </>

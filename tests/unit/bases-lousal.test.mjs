@@ -115,7 +115,17 @@ describe('projecto real, só com a base A', () => {
     const targets = proposalTargets({ blocks, bases: [A], vlosM: VLOS_M, defaultRadiusM: ZONE_M })
     expect(targets.map((b) => b.id)).toEqual([2, 3, 4, 5])
     const flat = propose(true, null)
-    expect(Object.keys(flat.blockBase).map(Number)).toEqual([2, 3, 4, 5])
+    const { byBlock } = layoutBlocks({
+      blocks,
+      bases: flat.bases,
+      manual: flat.blockBase,
+      vlosM: VLOS_M,
+      defaultRadiusM: ZONE_M,
+    })
+    for (const id of [2, 3, 4, 5]) {
+      expect(byBlock[id].withinVlos).toBe(true)
+      expect(byBlock[id].baseId, `voo ${id}`).not.toBe(A.id)
+    }
   })
 
   test.each([

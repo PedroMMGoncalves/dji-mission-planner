@@ -733,7 +733,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 Para passar um bloco a uma base, seleccione-a (o marcador no mapa, ou «Atribuir
                 blocos a esta base» no detalhe dela, na tabela do cartão 5) e clique no bloco (o
                 rótulo ou a célula); um segundo clique deixa-o lá, Esc ou um novo clique no marcador
-                desselecciona. Sem base seleccionada, o clique activa ou desactiva a célula.
+                desselecciona. Sem base seleccionada, o clique activa ou desactiva a célula. Os voos
+                com a base atribuída não mudam ao arrastar uma base:{' '}
+                <strong>Atribuir voos à base mais próxima</strong> volta a pô-los no automático.
               </p>
               <p>
                 Refeita a divisão (ângulo, lado, bateria, área editada), cada bloco novo herda a

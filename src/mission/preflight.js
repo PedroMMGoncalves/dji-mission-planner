@@ -671,7 +671,7 @@ function blockBaseItems(c, usable) {
     // (o alcance do voo de calibração, em calibrationSightItems)
     else if (!e.calibrationOnly && Number.isFinite(e.worstVlosM))
       out.push(
-        item('warn', 'block-vlos', {
+        item('warn', e.detourOnly ? 'block-vlos-detour' : 'block-vlos', {
           ...who,
           base,
           m: Math.round(e.worstVlosM),

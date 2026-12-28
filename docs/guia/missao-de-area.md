@@ -170,6 +170,10 @@ Marque no mapa de onde vai descolar («Marcar base»), ou peça uma proposta («
 
 Com relevo carregado, «Propor bases» também procura uma base melhor para os voos com aviso de visão ou de rádio: os que a base alcança, mas com o relevo pelo meio. As bases que marcou não se mexem, e um voo com a base já atribuída fica com ela. Se não houver sítio melhor, o voo fica como está e a proposta diz quantos continuam com aviso.
 
+Cada voo vai para a base que o vê de mais perto, e muda sozinho se arrastar as bases. Os que atribuiu à mão, ou que a proposta fixou por causa do máximo de voos por base, da vista ou do rádio, ficam onde estão: o cartão lista-os, e «Atribuir voos à base mais próxima» volta a pô-los no automático.
+
+No mapa, os voos de uma base têm a cor dela, e voos seguidos têm traços diferentes: cheio, tracejado e ponteado.
+
 Com uma zona «Não sobrevoar» entre a base e o bloco, a ida e a volta contornam-na: o KMZ leva pontos a mais no início e no fim, a tracejado no mapa. Tenha em conta:
 
 - Descole junto da marca. A aeronave vai a direito de onde descola até ao primeiro ponto; o preflight diz até que distância da marca pode descolar.

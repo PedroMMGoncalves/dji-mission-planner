@@ -76,6 +76,7 @@ export default function ModePanels({
     plan,
     planOk,
     blocks,
+    baseLayout,
     manualLost,
     canExportKMZ,
     handleExportKMZ,
@@ -103,6 +104,7 @@ export default function ModePanels({
     proposeProgress,
     assignMode,
     dismissManualLost,
+    automaticBases,
   } = baseActions
   const { removeLastDraftVertex } = mapActions
   const { faceTakeoff, orbitTakeoff } = routeView
@@ -319,6 +321,10 @@ export default function ModePanels({
             // atribuições manuais que não passaram para o mosaico refeito
             carryLost: blocks?.length ? manualLost : 0,
             onDismissCarry: dismissManualLost,
+            assigned: Object.values(baseLayout?.byBlock ?? {})
+              .filter((f) => f.manual)
+              .map((f) => ({ id: f.id, label: f.flightLabel })),
+            onAutomatic: automaticBases,
             hasBlocks: Boolean(blocks?.length),
             proposal: baseProposal,
             assignMode,

@@ -6,17 +6,18 @@ import { toLatLng } from './leaflet.js'
 /**
  * Os voos feitos: as linhas de cada bloco esbatidas por um véu escuro, e um visto ao lado do
  * rótulo do voo — a forma, e não só a cor, em cima do fundo escuro ou das imagens.
- * @param {{layersRef: any, blocks: any, dayDone: any}} o
+ * @param {{layersRef: any, blocks: any, dayDone: any, labels: Map<any, number[]>}} o `labels`: o
+ *   sítio do rótulo de cada voo (flightStyle.js)
  */
-export function drawDone({ layersRef, blocks, dayDone }) {
+export function drawDone({ layersRef, blocks, dayDone, labels }) {
   const g = layersRef.current?.done
   if (!g) return
   g.clearLayers()
   const byId = new Map((blocks ?? []).map((b) => [b.id, b]))
   for (const id of dayDone ?? []) {
     const block = byId.get(id)
-    const first = block?.lines?.[0]
-    if (!first) continue
+    const at = labels.get(id)
+    if (!block || !at) continue
     const ring = blockRing(block)
     if (ring.length >= 3)
       L.polygon(ring.map(toLatLng), {
@@ -26,9 +27,8 @@ export function drawDone({ layersRef, blocks, dayDone }) {
         interactive: false,
         className: 'day-done-veil',
       }).addTo(g)
-    // no sítio do rótulo do voo (o meio da primeira faixa), ao canto dele
-    const mid = [(first[0][0] + first[1][0]) / 2, (first[0][1] + first[1][1]) / 2]
-    L.marker(toLatLng(mid), {
+    // no sítio do rótulo do voo, ao canto dele
+    L.marker(toLatLng(at), {
       icon: L.divIcon({
         className: 'day-done-mark',
         html: `<span data-block-id="${id}"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>`,

@@ -43,6 +43,7 @@
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import {
   applyProposal,
+  proposalNotes,
   blockRing,
   computeZones,
   layoutBlocks,
@@ -599,6 +600,8 @@ export function createBaseProposalRun({
   let applied = null
   /** @type {any} */
   let after = null
+  /** @type {Record<string, any>} */
+  let afterZones = {}
   /** @type {any[]} */
   let afterJobs = []
 
@@ -637,12 +640,12 @@ export function createBaseProposalRun({
     applied = res
     const had = new Set(bases.map((b) => b.id))
     const added = res.bases.filter((b) => !had.has(b.id))
-    const all = {
+    afterZones = {
       ...zones,
       ...computeZones(added, { elevationAt, radiusM: defaultRadiusM, maxReliefM }),
     }
-    after = layoutOf(res.bases, all, res.blockBase)
-    afterJobs = sight.jobs(flights, res.bases, all, after)
+    after = layoutOf(res.bases, afterZones, res.blockBase)
+    afterJobs = sight.jobs(flights, res.bases, afterZones, after)
     sight.ask(afterJobs)
     phase = 'settle'
   }
@@ -826,7 +829,16 @@ export function createBaseProposalRun({
       case 'verify': {
         if (!sight.step()) return
         const worse = picks.filter((p) => !sightBetter(sight.of(p.job), seen.get(p.id)))
-        if (!worse.length) return settle(proposal)
+        if (!worse.length) {
+          // só este sítio foi visto com a bacia fina: o voo com aviso não passa para outro
+          const warned = new Set(optional.values())
+          return settle(
+            proposal.map((p) => ({
+              ...p,
+              sees: p.sees?.filter((id) => !warned.has(id) || p.blockIds.includes(id)),
+            })),
+          )
+        }
         for (const { c, bi } of worse) {
           refused.set(bi, (refused.get(bi) ?? 0) + 1)
           const out = refused.get(bi) >= SITE_FINE_TRIES
@@ -845,7 +857,7 @@ export function createBaseProposalRun({
           const is = after.byBlock[id]
           let s = now.get(id)
           // sem atribuição, a base nova mais perto levava-o mesmo a ver pior
-          if (!is.manual && is.baseId !== was.baseId && sightWarned(s)) {
+          if (!is.manual && was.withinVlos && is.baseId !== was.baseId && sightWarned(s)) {
             if (!sightBetter(s, seen.get(id))) {
               blockBase[String(id)] = was.baseId
               s = seen.get(id)
@@ -856,6 +868,13 @@ export function createBaseProposalRun({
         return finish({
           ...applied,
           blockBase,
+          // um voo que ficou na base que já tinha dá-lhe que fazer
+          ...proposalNotes({
+            layout: layoutOf(applied.bases, afterZones, blockBase),
+            blocks: flights,
+            had: new Set(bases.map((b) => b.id)),
+            vlosM,
+          }),
           reassigned: Object.keys(moved).length,
           stillWarned,
         })

@@ -198,6 +198,7 @@ export const PREFLIGHT_ACTIONS = {
   'block-base-unreachable': open('bases'),
   'block-no-base': open('bases'),
   'block-vlos': open('bases'),
+  'block-vlos-detour': open('bases'),
   'block-vlos-zone': open('split'),
   'block-viewshed': open('bases'),
   'block-viewshed-minor': why(NOTE),

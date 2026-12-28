@@ -457,6 +457,8 @@ function covers(p, blk, radiusM, vlosM) {
  * @property {boolean} siteOk    todos os blocos aceitam o sítio (sempre true sem regra de sítio)
  * @property {{elev: number|null, reliefM: number|null, radio: number, visible: number}|null} site
  *   com regra de sítio: a cota e o desnível da zona, e o rádio e a vista médios dos seus blocos
+ * @property {any[]} [sees] todos os blocos que podia servir (os da base e os de outras), para
+ *   applyProposal os dar à que os vê de mais perto
  */
 
 /**
@@ -724,7 +726,10 @@ export function greedyBases(setup, candidates, { withSite = false, optional = nu
     if (bases[k].blockIds.length === 0) {
       bases.splice(k, 1)
       own.splice(k, 1)
-    } else bases[k].site = siteOf(own[k].c, own[k].picks)
+    } else {
+      bases[k].site = siteOf(own[k].c, own[k].picks)
+      bases[k].sees = own[k].c.all.filter((e) => !withSite || e.ok).map((e) => prepared[e.bi].id)
+    }
   }
   bases.forEach((b, i) => (b.id = baseLabel(i)))
 
