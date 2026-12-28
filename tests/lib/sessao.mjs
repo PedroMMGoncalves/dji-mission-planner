@@ -242,7 +242,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop } = {}) {
       missionName,
       areaParams,
     })
-    Object.assign(s, { mode, draftVertices })
+    Object.assign(s, { mode, setMode, draftVertices })
     s.params = areaParams.rawParams
     s.setParams = areaParams.setParams
     return null

@@ -185,6 +185,16 @@ export default {
     en: 'The azimuth goes from 0 to 360°.',
   },
   // a caixa do vértice seleccionado
+  /* ---- Rectângulo e quadrado pelo centro ---- */
+  'anchor.bar': { pt: 'Forma pelo centro', en: 'Shape from the centre' },
+  'anchor.place': {
+    pt: 'Clique no mapa para marcar o centro. Esc larga a ferramenta.',
+    en: 'Click the map to set the centre. Esc leaves the tool.',
+  },
+  'anchor.move': {
+    pt: 'Outro clique muda o centro. Esc larga a ferramenta.',
+    en: 'Another click moves the centre. Esc leaves the tool.',
+  },
   'vertex.box': { pt: 'Vértice seleccionado', en: 'Selected vertex' },
   'vertex.close': {
     pt: 'Fechar e largar o vértice (Esc)',

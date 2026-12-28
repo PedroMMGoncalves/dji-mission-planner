@@ -8,6 +8,7 @@
 import { useCallback, useEffect } from 'react'
 import { addBase } from '../mission/bases.js'
 import { draftShapeOf } from '../mission/drawMeasure.js'
+import { MAP_CLICK_MODES } from '../mission/mapModes.js'
 import { useAltKey } from './useAltKey.js'
 import { catchOf, useDraftEntry } from './useDraftEntry.js'
 import { NO_GUARD } from './useFlownGuard.js'
@@ -175,15 +176,22 @@ export function useMapInteractions({
     return () => window.removeEventListener('keydown', onKey)
   }, [drawing, removeLastDraftVertex, setMode, setDraftVertices])
 
-  // Esc cancela a escolha de um ponto: calibração (#145), base, descolagem, POI (#167)
+  // Esc larga qualquer outra ferramenta de clicar no mapa: calibração (#145), base,
+  // descolagem, POI (#167), pontos de inspecção, rectângulo e quadrado pelo centro. A régua
+  // tem o seu (useRuler): o primeiro apaga a medida
   useEffect(() => {
-    if (!['magcal', 'base', 'takeoff', 'orbit'].includes(mode)) return
+    if (drawing || mode === 'ruler' || !MAP_CLICK_MODES.has(mode)) return
     const onKey = (e) => {
-      if (e.key === 'Escape') setMode('idle')
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      const el = /** @type {HTMLElement} */ (e.target)
+      if (el?.closest?.('input, select, textarea, [role="menu"]')) return
+      // uma janela por cima fecha-se primeiro
+      if (document.querySelector('[aria-modal="true"]')) return
+      setMode('idle')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [mode, setMode])
+  }, [drawing, mode, setMode])
 
   return {
     handleMapClick,

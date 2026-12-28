@@ -20,6 +20,7 @@ import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import ZoneNote from './ZoneNote.jsx'
 import SideBar from './SideAlign.jsx'
+import AnchorBar from './AnchorBar.jsx'
 import DrawMeasureBar from './DrawMeasureBar.jsx'
 import RulerBar from './RulerBar.jsx'
 import VertexBox, { focusVertexBox } from './VertexBox.jsx'
@@ -411,6 +412,9 @@ export default function MapPane({
             map={map}
             columnRef={columnRef}
           />
+        )}
+        {drawTools && mode === 'anchor' && !selected && !sideAlign.picked && (
+          <AnchorBar map={map} columnRef={columnRef} placed={Boolean(anchor.center)} />
         )}
         {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as

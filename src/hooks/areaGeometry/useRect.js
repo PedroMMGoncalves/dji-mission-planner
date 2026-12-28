@@ -7,13 +7,17 @@ import { rectFromBaseline } from '../../mission/rectFromBaseline.js'
 
 /**
  * @param {{
+ *   mode: string, anchorShape: string,
  *   draftVertices: number[][], redrawArea: () => void, placeAnchor: (shape: string) => void,
  *   guard: {ask: (change: any, go: () => void) => void},
  *   setMode: Function, setDraftVertices: Function, setAnchor: Function,
  *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
+ *   areaFinished: () => void,
  * }} o
  */
 export function useRect({
+  mode,
+  anchorShape,
   draftVertices,
   redrawArea,
   placeAnchor,
@@ -23,6 +27,7 @@ export function useRect({
   setAnchor,
   pushHistory,
   closeStep,
+  areaFinished,
 }) {
   // a maneira escolhida vale até se fechar a página
   const [way, setWay] = useState(/** @type {RectWay} */ ('baseline'))
@@ -47,6 +52,7 @@ export function useRect({
   const finish = useCallback(
     (depthM) => {
       const [a, b] = draftVertices
+      areaFinished()
       pushHistory('desenho')
       closeStep()
       const rect = rectFromBaseline(a, b, depthM)
@@ -54,8 +60,14 @@ export function useRect({
       setMode('idle')
       setDraftVertices([])
     },
-    [draftVertices, pushHistory, closeStep, setAnchor, setMode, setDraftVertices],
+    [draftVertices, pushHistory, closeStep, setAnchor, setMode, setDraftVertices, areaFinished],
   )
 
-  return { way, start: () => choose(way), choose, finish }
+  /** «Rectângulo»; outra vez, larga a ferramenta: a área que já se pôs fica. */
+  const start = () => {
+    if (mode === 'rect' || (mode === 'anchor' && anchorShape === 'rect')) setMode('idle')
+    else choose(way)
+  }
+
+  return { way, start, choose, finish }
 }
