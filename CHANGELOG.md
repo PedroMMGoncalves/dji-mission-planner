@@ -14,6 +14,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   ficam agora como se voaram, com as linhas, o rótulo e a base, e só o resto da área se divide de
   novo, na mesma grelha de linhas e com as suas linhas de controlo. O painel e o mapa dizem quantos
   ficaram fixos, e «Dividir tudo de novo» desfaz isso, com a pergunta de sempre.
+- **Um voo novo fica de um lado do chão já voado.** Não leva linhas dos dois lados, nem o atravessa
+  de umas para as outras, em nenhuma das três divisões. Pode dar mais voos.
 - **Um voo feito que toque numa zona marcada depois continua feito.** O preflight di-lo, e a
   exportação deixa-o de fora.
 - Vale nas divisões em blocos, por linhas e por área máxima (esta sem linhas de controlo). Nas

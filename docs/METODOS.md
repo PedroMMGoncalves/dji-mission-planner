@@ -1783,6 +1783,13 @@ voaram, com as linhas, o rótulo, a base e a marca, e só o resto da área se di
   que falta na ponta de uma linha voada, abaixo de `FLOWN_END_M`, não se volta a voar.
 - **O controlo do resto.** Fica na malha gravada e só cruza as linhas que faltam. Cada junta com
   um troço voado leva uma linha de controlo que cruza as linhas dos dois lados.
+- **Os pedaços.** Um voo novo fica num só pedaço do que falta (`src/mission/flownPieces.js`). Duas
+  linhas são do mesmo pedaço se o que têm por voar se toca, fila a fila, ou se ficam a menos de
+  `PART_GAP_M` e se vai de uma à outra sem passar mais de `FLOWN_CROSS_M` por cima do voado. Dentro
+  de um pedaço a ordem das linhas é uma em que nenhuma ligação o atravessa; onde não a há, como nos
+  dois braços à volta de um bloco feito, são pedaços à parte. Cada um corta-se em voos sozinho. Uma
+  viragem de uma linha para a do lado não conta, nem o que as linhas novas partilham com as voadas
+  nas pontas. Sem voos fixos nada disto se aplica.
 - **As faixas.** Mantêm os limites da divisão que se começou a voar, enquanto derem faixas do
   comprimento pedido.
 - **Os rótulos.** Os voos novos levam os números que os fixos deixam livres.
@@ -4432,6 +4439,7 @@ Divisão em células e passagem de escolhas entre divisões.
 | `SAME_ROW_GAP_M` | 0,5 | m | linhas paralelas mais perto são pedaços da mesma |
 | `GAP_TEXT_MIN_M2` | 50 | m² | área que mudou de estado e que só se diz se não houver mais nada |
 | `FLOWN_AGAIN_FRAC` | 0,99 | fracção | linha nova que os voos fixos já cobrem: repetida, e não conta como área |
+| `FLOWN_CROSS_M` | 5 | m | ligação entre linhas novas por cima do chão já voado acima da qual não vão no mesmo voo |
 
 #### `limits/controlLines.js`
 

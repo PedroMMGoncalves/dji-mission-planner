@@ -206,6 +206,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     ...{ plan: cutFrom, blocks: cut, active, split, options: options.plan },
     ...{ bases, zones, manual, vlosM: c.vlosM, zoneRadiusM, noFly },
     ...{ planRing: c.planRing, planHoles: c.planHoles, usefulS, reliefTimes, transitWayM },
+    fixed,
   })
   const { plan, blocks: flights } = areaWithFixed(turned, {
     ...{ fixed, own, calibration },

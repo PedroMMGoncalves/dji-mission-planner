@@ -340,13 +340,13 @@ export function withCalibration(plan, cal, { speed, lineChangeS }, { apart = fal
  */
 export function shiftLines(plan, n) {
   const by = (list) => list.map((i) => i + n)
+  const moved = (parts) => parts.map((s) => ({ ...s, lines: by(s.lines), ties: by(s.ties) }))
   return {
     ...plan,
     ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: plan.tieStartLine + n } : {}),
     ...(plan.reciprocalOf ? { reciprocalOf: by(plan.reciprocalOf) } : {}),
-    ...(plan.strips
-      ? { strips: plan.strips.map((s) => ({ ...s, lines: by(s.lines), ties: by(s.ties) })) }
-      : {}),
+    ...(plan.strips ? { strips: moved(plan.strips) } : {}),
+    ...(plan.pieces ? { pieces: moved(plan.pieces) } : {}),
   }
 }
 
@@ -378,7 +378,8 @@ export function withReciprocal(plan, on, { speed, lineChangeS }) {
   if (!on || !plan || plan.error || plan.cellPlans || plan.perLine) return plan
   const cal = plan.calLines > 0 ? plan.calLines : 0
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length
-  const last = plan.strips?.length ? cal + plan.strips[0].lines.length : tieFrom
+  const parts = plan.pieces ?? plan.strips
+  const last = parts?.length ? cal + parts[0].lines.length : tieFrom
   if (last - cal < 3) return plan
   const of = [cal + 1, cal + 2]
   const pair = of.map((i) => plan.lines[i])

@@ -380,8 +380,10 @@ export function useAreaMission({
         ...{ plan: cutFrom, blocks: cut, active, split, options: options.plan },
         ...{ bases, zones, manual: blockBase, vlosM, zoneRadiusM: zoneConfig.radiusM, noFly },
         ...{ planRing, planHoles, usefulS, reliefTimes, transitWayM },
+        fixed,
       }),
     [
+      fixed,
       cutFrom,
       cut,
       active,

@@ -172,3 +172,9 @@ export const GAP_TEXT_MIN_M2 = 50
  * os repete (a sobreposição entre voos): não conta como área nova.
  */
 export const FLOWN_AGAIN_FRAC = 0.99
+
+/**
+ * [m] Uma ligação entre linhas novas que passe mais do que isto por cima do chão já voado
+ * atravessa-o: as duas linhas não vão no mesmo voo.
+ */
+export const FLOWN_CROSS_M = 5

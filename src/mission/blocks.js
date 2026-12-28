@@ -4,6 +4,7 @@
  * área. Lógica pura que vivia num useMemo do App.jsx.
  */
 import { flightBase, nadirLineLocalPerBlock, selfTransitM, splitIntoBlocks } from '../utils/geo.js'
+import { eachPart } from './flownPieces.js'
 import { figureFirst, figurePlan, figureTooFar, withoutFigure } from './calibrationFlight.js'
 import { stripBlocks } from './magBlocks.js'
 import { lineFlights } from './lineFlights.js'
@@ -261,8 +262,8 @@ function cutPlan(
   // reparte as linhas (#173); o magnetómetro tem o seu
   const cutWhole = (p) =>
     cutForRelief(
-      (minutes, figureAlone) =>
-        splitIntoBlocks(p, {
+      (minutes, figureAlone) => {
+        const o = {
           ...common,
           figureAlone,
           batteryMin: minutes,
@@ -271,7 +272,14 @@ function cutPlan(
           maxAreaHa: split.maxAreaHa,
           basePoint,
           ...(lines ? { overlapLines, tiePerBlock, basePoints, baseRadiusM, baseZones } : {}),
-        }),
+        }
+        // com voos fixos, cada pedaço do que falta corta-se sozinho (inPieces)
+        return p.pieces
+          ? eachPart(p, p.pieces, (sub) =>
+              splitIntoBlocks(sub, { ...o, clipSingle: p.pieces.length > 1 }),
+            )
+          : splitIntoBlocks(p, o)
+      },
       lines ? reliefTimes : null,
       { ...relief, calLines: p.calLines ?? 0 },
     )

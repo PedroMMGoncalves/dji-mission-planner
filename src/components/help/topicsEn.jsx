@@ -987,7 +987,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
           <p>
             With the split in blocks, by lines or by maximum area, a new zone, a larger outline, a
             moved base or another battery keep the <strong>flights done as flown</strong>, with the
-            same label, and only the rest of the area is divided again. The split card says how many
+            same label, and only the rest of the area is divided again. Each new flight stays on one
+            side of the ground already flown, without crossing it. The split card says how many
             there are, and <strong>Divide everything again</strong> redoes the whole area.
           </p>
           <p>
