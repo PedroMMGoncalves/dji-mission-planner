@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react'
  *   guard: {ask: Function}, pushHistory: (coalesce?: string|null) => void,
  *   closeStep: () => void, dropCalibration: () => void,
  *   setMarks: (marks: number[]) => void, setImportParts: Function,
+ *   onEdit: (kind: 'done') => void,
  * }} o `anchor`: a da área que está no mapa
  */
 export function useRedraw({
@@ -22,6 +23,7 @@ export function useRedraw({
   dropCalibration,
   setMarks,
   setImportParts,
+  onEdit,
 }) {
   // o rectângulo ou o quadrado pelo centro, antes do clique que o põe: as medidas são as
   // da forma seguinte, e não as da área que está no mapa
@@ -53,10 +55,11 @@ export function useRedraw({
           setImportParts(null)
           put()
           setDoneKey((k) => k + 1)
+          onEdit('done')
         },
         { cancel },
       ),
-    [guard, pushHistory, closeStep, dropCalibration, setMarks, setImportParts],
+    [guard, pushHistory, closeStep, dropCalibration, setMarks, setImportParts, onEdit],
   )
 
   return { form: placing ?? anchor, placing, setForm, redrawing, replaceArea, doneKey }

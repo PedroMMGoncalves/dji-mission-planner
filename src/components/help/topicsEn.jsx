@@ -564,6 +564,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
       title: 'Keys and gestures',
       body: (
         <>
+          <h3>Reaching the map without a mouse</h3>
+          <ul>
+            <li>
+              <Kbd>Tab</Kbd> when the page opens, then <Kbd>Enter</Kbd> on “Skip to the map” — goes
+              to the drawing bar; the <Kbd>arrow keys</Kbd> move between tools.
+            </li>
+          </ul>
           <h3>While drawing</h3>
           <ul>
             <li>

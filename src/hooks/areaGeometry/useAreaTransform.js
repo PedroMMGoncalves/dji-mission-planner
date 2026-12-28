@@ -25,7 +25,7 @@ import { offsetPoint } from '../../mission/zones.js'
  *   setImportParts: Function, setAnchor: Function,
  *   moveCuts: (move: (p: number[]) => number[]) => void,
  *   pushHistory: (coalesce?: string|null) => void, editHistoryRef: {current: any[]},
- *   guard: any, putBack: () => void,
+ *   guard: any, putBack: () => void, onEdit: (kind: 'move'|'turn') => void,
  * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard); com
  *   «Cancelar», `putBack` põe a pega onde estava; `moveCuts`: leva a forma inteira das
  *   zonas cortadas (cutZones.js)
@@ -46,8 +46,9 @@ export function useAreaTransform({
   editHistoryRef,
   guard,
   putBack,
+  onEdit,
 }) {
-  const apply = (move, coalesce) => {
+  const apply = (move, coalesce, kind) => {
     const next = moveShape({ ring, holes, gridCells, importParts }, move)
     const change = { ring: next.ring, holes: next.holes, gridCells: next.gridCells }
     const go = () => {
@@ -57,6 +58,7 @@ export function useAreaTransform({
       setGridCells(next.gridCells)
       setImportParts(next.importParts)
       moveCuts(move)
+      onEdit(kind)
     }
     guard.ask(change, go, { run: coalesce, cancel: putBack })
   }
@@ -68,11 +70,12 @@ export function useAreaTransform({
       const go = () => {
         pushHistory(coalesce)
         setAnchor(next)
+        onEdit('move')
       }
       guard.ask({ anchor: next }, go, { run: coalesce, cancel: putBack })
     } else if (ring?.length) {
       const pivot = areaPivot(ring)
-      apply(mover({ pivot, to: to(pivot) }), coalesce)
+      apply(mover({ pivot, to: to(pivot) }), coalesce, 'move')
     }
   }
   /** O arrasto da pega, em graus: o centro anda isso, e a forma não muda. */
@@ -99,11 +102,12 @@ export function useAreaTransform({
         const top = editHistoryRef.current[editHistoryRef.current.length - 1]
         top.anchorTurn ??= anchor.orientation
         setAnchor(next)
+        onEdit('turn')
       }
       guard.ask({ anchor: next }, go, { run: coalesce, cancel: putBack })
     } else if (ring?.length) {
       const pivot = areaPivot(ring)
-      apply(mover({ pivot, deg }), coalesce)
+      apply(mover({ pivot, deg }), coalesce, 'turn')
     }
   }
   const turnArea = (deg) => rotateArea(deg, 'area:rodar')

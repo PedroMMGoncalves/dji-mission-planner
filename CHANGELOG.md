@@ -125,6 +125,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Um dedo parado num vértice já não o remove.** Ao fim de 0,6 s o vértice saía, também quando a
   seguir se arrastava. Agora um toque longo selecciona-o e abre a caixa dele, onde está «Remover
   vértice». Com o rato, o clique direito continua a remover.
+- **O mapa pelo teclado e com leitor de ecrã.** O primeiro Tab da página é «Saltar para o mapa», que
+  leva à barra de desenho (chegar a «Polígono» pedia 34 Tabs). Anunciam-se a área concluída, com os
+  vértices e os hectares, e o sítio a que as setas levam um vértice ou a área.
 
 ### Alterado (mapa, zonas e voos feitos)
 

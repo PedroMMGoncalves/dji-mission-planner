@@ -76,7 +76,7 @@ const clamp = (v, [lo, hi] = ZONE_RADIUS_LIMITS_M) => Math.min(hi, Math.max(lo, 
  *     numbers: import('../../mission/zoneNumbers.js').ZoneNumbers|null,
  *     cuts: import('../../mission/cutZones.js').CutZone[]) => void,
  *   pushHistory: (coalesce?: string|null) => void, closeStep: () => void,
- *   releaseAnchor: () => void, guard: any,
+ *   releaseAnchor: () => void, guard: any, onEdit: (kind: 'vertex') => void,
  * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard)
  */
 export function useZones({
@@ -100,6 +100,7 @@ export function useZones({
   closeStep,
   releaseAnchor,
   guard,
+  onEdit,
 }) {
   // o desenho em curso no modo 'draw' é de uma zona (`on`) ou da área
   const [tool, setTool] = useState({
@@ -529,6 +530,7 @@ export function useZones({
       // uma zona de fora não é da área: a âncora continua a fazê-la
       if (change.ring || change.holes) releaseAnchor()
       leaveAnchor()
+      if (index != null) onEdit('vertex')
     }
     guard.ask(change, go, { run: coalesce, cancel: putBack })
   }
