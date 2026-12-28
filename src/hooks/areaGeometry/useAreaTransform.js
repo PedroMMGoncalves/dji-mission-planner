@@ -139,7 +139,7 @@ export function useSideAlign({
 }) {
   // com os dois extremos: se o contorno mudou, a escolha cai
   const [picked, setPicked] = useState(
-    /** @type {{index: number, a: number[], b: number[]}|null} */ (null),
+    /** @type {{index: number, a: number[], b: number[], listed: boolean}|null} */ (null),
   )
   const sides = useMemo(() => (ring ?? []).map((_, i) => areaSide(ring, i)), [ring])
   const ofVertex =
@@ -151,11 +151,15 @@ export function useSideAlign({
   const at = picked && !selectedVertex ? sides[picked.index] : null
   const chosen = at && same(at.a, picked.a) && same(at.b, picked.b) ? at : null
 
-  /** @param {number|null} index */
-  const pickSide = (index) => {
+  /**
+   * @param {number|null} index
+   * @param {{listed?: boolean}} [o] `listed`: escolhido na lista do cartão, que tem os
+   *   seus botões: a barra do mapa não se abre, que ficava lá depois de os usar
+   */
+  const pickSide = (index, { listed = false } = {}) => {
     if (selectedVertex) selectVertex(null)
     const s = index == null ? null : sides[index]
-    setPicked(s ? { index: s.index, a: s.a, b: s.b } : null)
+    setPicked(s ? { index: s.index, a: s.a, b: s.b, listed } : null)
   }
 
   const side = ofVertex ?? chosen
@@ -193,8 +197,8 @@ export function useSideAlign({
   return {
     sides,
     side,
-    // escolhido por si (a barra do mapa), e não por haver um vértice seleccionado
-    picked: chosen,
+    // escolhido no mapa (a barra dele), e não na lista nem por haver um vértice seleccionado
+    picked: picked?.listed ? null : chosen,
     pickSide,
     alignLines,
     isAligned,
