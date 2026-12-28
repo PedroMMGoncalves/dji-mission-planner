@@ -32,6 +32,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   divisão ou a distância, e nada disso resolvia.
 - **Zonas que tapam a área toda dizem-se.** O preflight pedia para definir a área, e o cartão dizia
   que «só o pedaço maior tem linhas» sem haver nenhuma.
+- **O rótulo «fora do plano» deixa de ficar por baixo da pega de mover a área e dos números das
+  zonas.**
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)
