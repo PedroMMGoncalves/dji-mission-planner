@@ -465,7 +465,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <p>
                 Once there is an area, <strong>Draw zone</strong> (card 2) or <strong>Zone</strong>{' '}
                 (bar over the map) opens a hole in it, or marks an obstacle outside it. Each zone
-                has a number on the map (Z1, Z2, …) and, in the card, its type:
+                has a number on the map (Z1, Z2, …), which stays with it when you draw, import or
+                delete others and is not used again in the same project. In the card, it has its
+                type:
               </p>
               <ul>
                 <li>
@@ -477,6 +479,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
                   the zone” (10 m by default). Use it for an obstacle.
                 </li>
               </ul>
+              <p>
+                If a “No overflight” zone splits the area, only the largest part has lines. The
+                other one is hatched on the map, with “not planned” and its hectares, and the card
+                says so too. To survey it, make another mission.
+              </p>
               <h3>Drawing</h3>
               <ul>
                 <li>
@@ -846,11 +853,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
             The <strong>Legend</strong>, in the bottom corner of the map and in the top corner of
             the 3D view, says what each layer is, with the symbol the map draws (in the 3D view, in
             the scene’s colours, with the terrain elevation scale and the vertical exaggeration),
-            and shows or hides each one with its switch (lines, photos, bases, GCPs…; on the map,
-            also the viewsheds). With the area split into cells (mosaic or grid), where two
-            neighbouring blocks fly the same line — the buffer and the line extensions — the line is
-            striped in both their colours, with the same thickness and 45° cuts: that is the overlap
-            between blocks; elsewhere, each block stays solid.
+            and shows or hides each one with its switch (lines, flown flights, photos, bases, GCPs…;
+            on the map, also the viewsheds). The scale, in metres, is in the bottom right corner.
+            With the area split into cells (mosaic or grid), where two neighbouring blocks fly the
+            same line — the buffer and the line extensions — the line is striped in both their
+            colours, with the same thickness and 45° cuts: that is the overlap between blocks;
+            elsewhere, each block stays solid.
           </p>
           <p>
             The <strong>Metrics</strong>, in a card on the right of the map, appear once there is a
@@ -886,7 +894,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
             tick at 90 %, the percentage and the furthest distance from the base; the row’s box
             marks and unmarks the flight, and the base shows it on the map. On the map, the flight
             in focus gets the block outline, a ring on the base and its label, and each flight done
-            a tick. “Adjust the usable time” opens section 4 of the panel, where the usable time per
+            a tick next to its number and muted lines; the ticks stay on the map with the panel
+            closed. “Adjust the usable time” opens section 4 of the panel, where the usable time per
             flight is set for the day’s wind and cold.
           </p>
           <p>
