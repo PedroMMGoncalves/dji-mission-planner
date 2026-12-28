@@ -531,8 +531,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 With <strong>Follow terrain</strong> on, the links between lines and the way to and
                 from the base go around a “No overflight” zone, inside or outside the area. In the
                 Face, Orbit, Corridor and Circular modes the route does not go around zones: if it
-                crosses one, the export is blocked. A return in mid-flight goes straight and may
-                pass over the zone.
+                crosses one, the export is blocked; if the way to or from the base crosses one, or
+                passes closer than the requested distance, there is a warning. A return in
+                mid-flight goes straight and may pass over the zone.
               </p>
             </>
           ),

@@ -170,7 +170,7 @@ O projecto fica guardado no browser e num ficheiro `.json`. Os módulos da aplic
 - **Um regresso a meio do voo** (sinal perdido, bateria baixa ou botão de regresso) é decidido pela aeronave: vai a direito, à altura de regresso, e pode passar por cima de uma zona a não sobrevoar. O mesmo vale para retomar uma missão a meio.
 - **O que não marcou.** A aplicação só conhece as zonas que desenhar ou importar, e «Propor bases» não olha para elas: uma base proposta perto de mais de uma zona bloqueia a exportação até a mudar de sítio.
 - **O ponto real de descolagem.** As alturas e os contornos contam da base marcada. Se descolar de outro sítio, a aeronave vai a direito até ao primeiro ponto.
-- Nos modos **Face, Órbita, Corredor e Circular** a rota não contorna zonas: uma rota que atravessa uma zona a não sobrevoar fica bloqueada, e a ida e volta da base só dá um aviso.
+- Nos modos **Face, Órbita, Corredor e Circular** a rota não contorna zonas: uma rota que atravessa uma zona a não sobrevoar fica bloqueada. A ida e a volta da base, a direito, dão um aviso quando cruzam uma zona ou passam a menos da distância pedida.
 
 ### Limites do modelo
 

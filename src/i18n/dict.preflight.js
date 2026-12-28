@@ -656,8 +656,8 @@ export default {
     en: 'The route passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}). In this mode the route does not move away from the zones.',
   },
   'preflight.nofly-zones-checked': {
-    pt: '{n} zona(s) a não sobrevoar, com {margin} m de distância pedida: neste modo a rota não as contorna, só se verifica se as cruza.',
-    en: '{n} no-overflight zone(s), with {margin} m requested distance: in this mode the route does not go around them, it is only checked for crossings.',
+    pt: '{n} zona(s) a não sobrevoar, com {margin} m de distância pedida: neste modo a rota e o trânsito de e para a base não as contornam. Verifica-se se as cruzam, ou se passam a menos dessa distância.',
+    en: '{n} no-overflight zone(s), with {margin} m requested distance: in this mode neither the route nor the transit to and from the base goes around them. Both are checked for crossing them or passing closer than that distance.',
   },
   'preflight.nofly-near': {
     pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Se for a figura de calibração, mude-lhe o ponto; se não, mude a orientação das linhas ou desligue a margem da área.',
@@ -666,6 +666,10 @@ export default {
   'preflight.nofly-transit-mode': {
     pt: 'O trânsito em linha recta entre a base e a rota cruza uma zona a não sobrevoar em {n} troço(s). Neste modo a aplicação não o contorna: mude a base ou voe esse troço à mão.',
     en: 'The straight transit between the base and the route crosses a no-overflight zone on {n} leg(s). In this mode the app does not route around it: move the base or fly that leg manually.',
+  },
+  'preflight.nofly-transit-near-mode': {
+    pt: 'O trânsito em linha recta entre a base e a rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m. Neste modo a aplicação não o afasta: mude a base ou voe esse troço à mão.',
+    en: 'The straight transit between the base and the route passes {m} m from a no-overflight zone, less than the requested {margin} m. In this mode the app does not move it away: move the base or fly that leg manually.',
   },
   'preflight.nofly-transit-inside': {
     pt: 'A base {base} está dentro de uma zona a não sobrevoar (voo(s) {flights}). A aeronave descola e aterra ali: mude a base para fora da zona.',

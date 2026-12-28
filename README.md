@@ -170,7 +170,7 @@ The project is saved in the browser and in a `.json` file. The app's modules and
 - **A return in mid-flight** (signal lost, low battery, or the return button) is decided by the aircraft: it goes straight, at the return height, and may pass over a no-overflight zone. The same goes for resuming a mission midway.
 - **What you did not mark.** The app only knows the zones you draw or import, and “Propose bases” does not look at them: a base proposed too close to a zone blocks the export until you move it.
 - **The real take-off point.** The heights and the detours count from the marked base. Taking off elsewhere, the aircraft goes straight to the first point.
-- In the **Face, Orbit, Corridor and Circular** modes the route does not go around zones: a route that crosses a no-overflight zone is blocked, and the way to and from the base only gets a warning.
+- In the **Face, Orbit, Corridor and Circular** modes the route does not go around zones: a route that crosses a no-overflight zone is blocked. The straight way to and from the base gets a warning when it crosses a zone or passes closer than the requested distance.
 
 ### Model limits
 
