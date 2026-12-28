@@ -7,7 +7,8 @@
 import { createContext, useContext, useMemo, useRef } from 'react'
 
 /** @typedef {{hold: (apply: () => void) => boolean,
- *   commit: (el: HTMLElement|null, apply: () => void) => void}} Fields */
+ *   commit: (el: HTMLElement|null, apply: () => void, done?: () => void) => void}} Fields
+ *   `done`: a mudança fez-se, ou respondeu-se à pergunta dela */
 
 export const EditGestureContext = createContext(
   /** @type {Fields} */ ({
@@ -15,7 +16,10 @@ export const EditGestureContext = createContext(
       apply()
       return false
     },
-    commit: (_el, apply) => apply(),
+    commit: (_el, apply, done) => {
+      apply()
+      done?.()
+    },
   }),
 )
 

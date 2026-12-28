@@ -1,4 +1,5 @@
 // Cartão 3 do painel da área: parâmetros de voo (altura, velocidade, sobreposições, orientação e terreno).
+import { useState } from 'react'
 import { payloadLabel } from '../../data/drones.js'
 import { rangeText } from '../../i18n/format.js'
 import { terrainWaypointCount } from '../../mission/blocks.js'
@@ -102,6 +103,8 @@ export default function FlightCard({
   withBases,
   calibrationFrom,
 }) {
+  // o ângulo a que vai o cursor, enquanto não se aplica (com voos feitos)
+  const [pendingAngle, setPendingAngle] = useState(/** @type {number|null} */ (null))
   return (
     <Section
       n={3}
@@ -349,10 +352,20 @@ export default function FlightCard({
         <Help about={t('cp.orientation.title')} text={t('cp.orientation.azimuthHint')}>
           <div className="flex items-center justify-between gap-2">
             <GroupLabel>{t('cp.orientation.title')}</GroupLabel>
-            <span className={`${fieldBox} h-8! w-19 px-2!`}>
+            {pendingAngle != null && (
+              <span
+                className="ml-auto text-xs font-semibold whitespace-nowrap text-amber-300"
+                data-testid="angle-pending"
+              >
+                {t('cp.orientation.pending')}
+              </span>
+            )}
+            <span
+              className={`${fieldBox} h-8! w-19 px-2! ${pendingAngle == null ? '' : 'border-dashed! border-amber-400!'}`}
+            >
               <NumberInput
                 className={fieldInput}
-                value={params.angle}
+                value={pendingAngle ?? params.angle}
                 label={t('cards.lineAzimuth')}
                 min={0}
                 max={360}
@@ -368,7 +381,8 @@ export default function FlightCard({
           max={360}
           value={params.angle}
           onChange={(v, keys) => setParam('angle', v, keys ? { run: 'params:angle' } : {})}
-          className="w-full accent-sky-400"
+          onPending={setPendingAngle}
+          className={`w-full ${pendingAngle == null ? 'accent-sky-400' : 'accent-amber-400!'}`}
         />
         <Segmented
           label={t('cp.orientation.group')}
