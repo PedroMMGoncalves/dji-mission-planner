@@ -12,7 +12,7 @@ import { AskDialog } from './ui/AskDialog.jsx'
  */
 export default function FlownMarksDialog({ question, onAnswer }) {
   const t = useT()
-  const { total, lost, what, from } = question
+  const { total, lost, what, label, from } = question
   return (
     <AskDialog
       id="flown-marks"
@@ -28,7 +28,7 @@ export default function FlownMarksDialog({ question, onAnswer }) {
       <p className="m-0 text-[14px] leading-normal text-slate-100">
         {what
           ? tCount(t, 'flownMarks.named', total, {
-              what: t(`flownMarks.what.${what}`),
+              what: t(`flownMarks.what.${what}`, { label: label ? t(label) : '' }),
               m: lost,
               n: total,
             })

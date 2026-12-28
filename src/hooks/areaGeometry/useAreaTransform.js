@@ -164,7 +164,7 @@ export function useSideAlign({
     (/** @type {'parallel'|'perpendicular'} */ kind) => {
       if (!angles || angles[kind] === angle) return
       const given = angles[kind]
-      guard.ask({ params: { angle: given } }, () => {
+      const go = () => {
         pushHistory()
         editHistoryRef.current[editHistoryRef.current.length - 1].undoMission = () => {
           // mudado entretanto à mão, fica como está
@@ -172,7 +172,8 @@ export function useSideAlign({
           return () => setParams?.((p) => (p.angle === angle ? { ...p, angle: given } : p))
         }
         setParams?.((p) => ({ ...p, angle: given }))
-      })
+      }
+      guard.ask({ params: { angle: given } }, go, { what: 'field', label: 'cp.orientation.title' })
     },
     [angles, angle, pushHistory, editHistoryRef, setParams, guard],
   )

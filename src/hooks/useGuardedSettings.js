@@ -11,39 +11,31 @@
  * que não perde voos feitos não entra no histórico, como sempre.
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { FIELD_NAMES } from '../components/panel/correctedField.js'
 import { flightLimits } from '../mission/flownLoss.js'
 import { sameValue } from './areaGeometry/history.js'
 
 /** @typedef {Record<string, any>} Fields */
 
-/** O que se muda, por campo: a chave da frase da pergunta (`flownMarks.what.…`). */
-const WHAT = {
-  altitude: 'altitude',
-  speed: 'speed',
-  angle: 'angle',
-  spacingMode: 'spacing',
-  manualSpacing: 'spacing',
-  sideOverlap: 'overlap',
-  frontOverlap: 'overlap',
-  bufferPct: 'margin',
-  overshoot: 'margin',
-  magCutS: 'margin',
-  magMargin: 'margin',
-  magMarginM: 'margin',
-  crosshatch: 'crosshatch',
-  includeNadir: 'crosshatch',
-  tieLine: 'control',
-  magControlEvery: 'control',
-  magOverlapLines: 'control',
-  magCornerControl: 'control',
-  magReciprocal: 'control',
-  magCalibration: 'calibration',
-  magCalFromPoint: 'calibration',
-  magCalSideM: 'calibration',
-  magCalHeightM: 'calibration',
-  noFlyMarginM: 'zoneMargin',
+/**
+ * O nome de cada campo na interface, para a pergunta o dizer como o painel o escreve: os
+ * do projecto corrigido, salvo onde esses levam a unidade ou não distinguem o rótulo.
+ */
+const LABELS = {
+  params: {
+    ...FIELD_NAMES.params,
+    altitude: 'cp.flight.altitudeRel',
+    angle: 'cp.orientation.title',
+    magCalFromPoint: 'cp.mag.calFromPoint',
+    magCalSideM: 'cp.mag.calSide',
+    magCalHeightM: 'cp.mag.calHeight',
+  },
+  // a divisão em si é o cartão, e não um campo: a frase do grupo
+  split: { ...FIELD_NAMES.split, mode: null },
+  terrainFollow: FIELD_NAMES.terrainFollow,
+  safety: FIELD_NAMES.safety,
 }
-/** E por grupo, quando o campo não tem a sua. */
+/** Mudando vários de uma vez, ou um sem nome próprio, a frase do grupo (`flownMarks.what.…`). */
 const WHAT_GROUP = {
   params: 'params',
   split: 'split',
@@ -80,13 +72,18 @@ const withFields = (/** @type {Fields} */ now, /** @type {Fields} */ fields) =>
   Object.fromEntries(Object.entries({ ...now, ...fields }).filter(([, v]) => v !== undefined))
 
 /**
- * A chave da frase de uma mudança: a do campo, se todos os que mudam tiverem a mesma.
+ * O que se muda, para a pergunta: o rótulo do campo, se for só um, ou a frase do grupo.
  * @param {string} group
  * @param {string[]} keys
+ * @param {{terrainFollow?: {enabled?: boolean}}} [now] com o seguimento de terreno, a
+ *   altura tem outro rótulo
+ * @returns {{what: string, label?: string}}
  */
-export function whatChanges(group, keys) {
-  const all = new Set(keys.map((k) => WHAT[k] ?? WHAT_GROUP[group]))
-  return all.size === 1 ? [...all][0] : WHAT_GROUP[group]
+export function whatChanges(group, keys, now = {}) {
+  const label = keys.length === 1 ? LABELS[group]?.[keys[0]] : null
+  if (!label) return { what: WHAT_GROUP[group] }
+  const above = group === 'params' && keys[0] === 'altitude' && now.terrainFollow?.enabled
+  return { what: 'field', label: above ? 'cp.flight.altitudeTf' : label }
 }
 
 /**
@@ -179,7 +176,7 @@ export function useGuardedSettings({
             }, run)
           apply()
         },
-        { run, what: whatChanges(group, keys) },
+        { run, ...whatChanges(group, keys, now) },
       )
     },
     [guard],

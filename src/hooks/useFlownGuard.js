@@ -24,10 +24,10 @@ export const NO_GUARD = {
 }
 
 /**
- * @typedef {{total: number, lost: number, what: string|null, from: HTMLElement|null,
+ * @typedef {{total: number, lost: number, what: string|null, label: string|null, from: HTMLElement|null,
  *   go: () => void, cancel?: () => void}} Question `what`: o que se muda, para a frase
- *   (`flownMarks.what.…`); `from`: o campo a que o foco volta
- * @typedef {{run?: string|null, what?: string|null, cancel?: () => void}} AskOptions
+ *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `from`: o campo a que o foco volta
+ * @typedef {{run?: string|null, what?: string|null, label?: string|null, cancel?: () => void}} AskOptions
  * @typedef {{rows: any, marked: number, loss: (change: import('../mission/flownLoss.js').AreaChange) =>
  *   {total: number, lost: number}}} Counter
  */
@@ -65,7 +65,7 @@ export function useFlownGuard() {
     (
       /** @type {import('../mission/flownLoss.js').AreaChange} */ change,
       /** @type {(asked: boolean) => void} */ go,
-      /** @type {AskOptions} */ { run = null, what = null, cancel } = {},
+      /** @type {AskOptions} */ { run = null, what = null, label = null, cancel } = {},
     ) => {
       endRun(run)
       const c = counter.current
@@ -87,6 +87,7 @@ export function useFlownGuard() {
         total,
         lost,
         what,
+        label,
         from: gesture.current.from,
         cancel,
         go: () => {

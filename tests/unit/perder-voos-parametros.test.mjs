@@ -125,14 +125,29 @@ const aeronave = (muda) =>
     aircraft: { ...eq.aircraft, M300RTK: { ...eq.aircraft.M300RTK, ...muda } },
   }))
 
-/** [nome, projecto, a mudança, o que a pergunta diz que se muda] */
+/** [nome, projecto, a mudança, o que a pergunta diz que se muda: o rótulo do campo, ou o grupo] */
 const MUDANCAS = [
-  ['a altitude', {}, () => s.painel.areaParams.setParam('altitude', 60), 'altitude'],
-  ['a altitude pelo GSD', {}, () => s.painel.areaParams.setAltitudeFromGsd(0.5), 'altitude'],
-  ['o espaçamento', {}, () => s.painel.areaParams.setParam('manualSpacing', 55), 'spacing'],
-  ['a direcção', {}, () => s.painel.areaParams.setParam('angle', 20), 'angle'],
-  ['a margem', {}, () => s.painel.areaParams.setParam('bufferPct', 30), 'margin'],
-  ['a dupla grelha', {}, () => s.painel.areaParams.setParam('crosshatch', true), 'crosshatch'],
+  ['a altitude', {}, () => s.painel.areaParams.setParam('altitude', 60), 'cp.flight.altitudeRel'],
+  [
+    'a altitude pelo GSD',
+    {},
+    () => s.painel.areaParams.setAltitudeFromGsd(0.5),
+    'cp.flight.altitudeRel',
+  ],
+  [
+    'o espaçamento',
+    {},
+    () => s.painel.areaParams.setParam('manualSpacing', 55),
+    'cp.flight.lineDistance',
+  ],
+  ['a direcção', {}, () => s.painel.areaParams.setParam('angle', 20), 'cp.orientation.title'],
+  ['a margem', {}, () => s.painel.areaParams.setParam('bufferPct', 30), 'cp.buffer.title'],
+  [
+    'a dupla grelha',
+    {},
+    () => s.painel.areaParams.setParam('crosshatch', true),
+    'cp.orientation.crosshatch',
+  ],
   [
     'a altitude e o espaçamento de uma vez',
     {},
@@ -140,9 +155,14 @@ const MUDANCAS = [
     'params',
   ],
   ['um levantamento recomendado', {}, () => s.painel.areaParams.applyPreset(presetId()), 'params'],
-  ['a velocidade', porBateria, () => s.painel.areaParams.setParam('speed', 4), 'speed'],
+  ['a velocidade', porBateria, () => s.painel.areaParams.setParam('speed', 4), 'cp.flight.speed'],
   ['a divisão', {}, () => s.painel.geom.setSplitParam('mode', 'none'), 'split'],
-  ['o lado do quadrado', {}, () => s.painel.geom.setSplitParam({ tileSize: 300 }), 'split'],
+  [
+    'o lado do quadrado',
+    {},
+    () => s.painel.geom.setSplitParam({ tileSize: 300 }),
+    'cp.split.tileSideLabel',
+  ],
   ['a divisão, da comparação', {}, () => s.geom.chooseSplit({ mode: 'none' }), 'split'],
   ['o tempo útil', porBateria, () => s.painel.hw.setUsefulMin(16), 'battery'],
   ['a bateria', porBateria, () => s.painel.hw.setMissionBatteryId('outra'), 'battery'],
@@ -177,7 +197,7 @@ const MUDANCAS = [
     'a linha de controlo',
     geofisica,
     () => s.painel.areaParams.setParam('magControlEvery', 3),
-    'control',
+    'cp.mag.controlEvery',
   ],
   ['desligar uma célula', {}, () => s.geom.toggleTile(0), 'cells'],
   ['o nome da missão', {}, () => s.painel.setMissionName('outra'), 'name'],
@@ -206,7 +226,8 @@ describe('o número da pergunta', () => {
     await s.act(mudar)
     expect(pergunta()).not.toBeNull()
     const [total, lost] = pergunta()
-    expect([total, s.flown.question.what]).toEqual([antes.length, what])
+    const { label } = s.flown.question
+    expect([total, label ?? s.flown.question.what]).toEqual([antes.length, what])
     expect(lost).toBeGreaterThan(0)
     expect(estado()).toBe(era)
     await responde(false)
@@ -497,17 +518,27 @@ describe('uma pergunta por gesto', () => {
 
 describe('a frase', () => {
   test('a do campo, ou a do grupo quando mudam vários', () => {
-    expect(whatChanges('params', ['altitude'])).toBe('altitude')
-    expect(whatChanges('params', ['magMargin', 'magMarginM'])).toBe('margin')
-    expect(whatChanges('params', ['altitude', 'angle'])).toBe('params')
-    expect(whatChanges('params', ['magLineChangeS'])).toBe('params')
-    expect(whatChanges('drone', [])).toBe('drone')
+    const field = (label) => ({ what: 'field', label })
+    const tf = { terrainFollow: { enabled: true } }
+    expect(whatChanges('params', ['altitude'])).toEqual(field('cp.flight.altitudeRel'))
+    expect(whatChanges('params', ['altitude'], tf)).toEqual(field('cp.flight.altitudeTf'))
+    expect(whatChanges('params', ['angle'], tf)).toEqual(field('cp.orientation.title'))
+    expect(whatChanges('split', ['noFlyMarginM'])).toEqual(field('cp.zones.margin'))
+    expect(whatChanges('params', ['magMargin', 'magMarginM'])).toEqual({ what: 'params' })
+    expect(whatChanges('params', ['naoExiste'])).toEqual({ what: 'params' })
+    expect(whatChanges('drone', [])).toEqual({ what: 'drone' })
   })
 
   test('com os números, nas duas línguas', () => {
-    const vars = { what: tr('pt', 'flownMarks.what.altitude'), m: 12, n: 30 }
-    expect(tr('pt', 'flownMarks.named', vars)).toBe(
-      'Mudar a altitude põe 12 dos 30 voos feitos por voar.',
+    const phrase = (lang, key) => {
+      const what = tr(lang, 'flownMarks.what.field', { label: tr(lang, key) })
+      return tr(lang, 'flownMarks.named', { what, m: 12, n: 30 })
+    }
+    expect(phrase('pt', 'cp.flight.altitudeRel')).toBe(
+      'Mudar «Altura acima da descolagem» põe 12 dos 30 voos feitos por voar.',
+    )
+    expect(phrase('en', 'cp.orientation.title')).toBe(
+      'Changing “Flight Line Orientation” puts 12 of the 30 flights marked as done back to be flown.',
     )
   })
 })
