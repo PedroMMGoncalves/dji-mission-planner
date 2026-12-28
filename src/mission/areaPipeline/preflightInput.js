@@ -270,6 +270,7 @@ export function noFlyInput(
     checkOnly: !isArea,
     curves,
     zones: zones.zones.length,
+    cuts: zones.cuts,
     marginM: zones.marginM,
     stripM: noFlyStripM(zones.marginM, overshootM),
     lostHa: zones.lostHa,

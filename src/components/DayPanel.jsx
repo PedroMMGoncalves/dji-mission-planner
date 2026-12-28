@@ -70,7 +70,7 @@ export function DayOpener({ flights, totalS, onOpen, buttonRef }) {
     >
       <Icon className="text-sky-300">{ROUTE}</Icon>
       {t('day.title')}
-      <span className="tabular-nums text-slate-400">· {parts.join(' · ')}</span>
+      <span className="tabular-nums text-slate-400 max-[759px]:sr-only">· {parts.join(' · ')}</span>
       <Icon d="m15 18-6-6 6-6" className="text-slate-400" />
     </button>
   )

@@ -84,7 +84,8 @@ describe.each(MODES)('%s', (_, o) => {
     const open = mission(o)
     const far = mission({ ...o, outside: [rect(8000, 8000, 8100, 8100)] })
     expect(routes(far)).toEqual(routes(open))
-    expect(codes(far.items)).toEqual(['info:nofly-zones'])
+    // e não se diz que fica uma faixa por levantar à volta dela
+    expect(codes(far.items)).toEqual(['info:nofly-zones-away'])
   })
 })
 
@@ -172,7 +173,7 @@ describe('o preflight conta-as', () => {
   test('sem base marcada: avisa com uma ao alcance, e cala-se com uma longe de tudo', () => {
     const said = (z) => codes(mission({ outside: [z], bases: [] }).items)
     expect(said(HOUSE)).toContain('warn:nofly-no-base')
-    expect(said(rect(8000, 8000, 8100, 8100))).toEqual(['info:nofly-zones'])
+    expect(said(rect(8000, 8000, 8100, 8100))).toEqual(['info:nofly-zones-away'])
     const zones = noFlyZones([HOUSE.map(P)], [0], MARGIN).map((z) => ({ ...z, outside: true }))
     expect(zonesInReach(zones, [], 1000)).toBe(false)
     // sem alcance conhecido, conta

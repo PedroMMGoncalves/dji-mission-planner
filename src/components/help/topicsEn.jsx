@@ -1085,12 +1085,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 what the other saved.
               </p>
               <p>
-                The <strong>report</strong> carries the parameters of the sensor in use, the
-                exclusion zones, the flights already done and a sheet per base; “Bases and blocks
-                (KML)” takes the bases, zones and blocks labelled with their flight to Google Earth
-                or a phone. In the report, each base takes one line of the “Flights by base” table,
-                with what every flight shares above it, and the full sheets open from the button
-                below it; the report prints on A4, on white, without the top bar.
+                The <strong>report</strong> and the sheets are those of the open tab. The report
+                carries the parameters of the sensor in use, the exclusion zones, the flights
+                already done and a sheet per base; “Bases and blocks (KML)” takes the bases, zones
+                and blocks labelled with their flight to Google Earth or a phone. In the report,
+                each base takes one line of the “Flights by base” table, with what every flight
+                shares above it, and the full sheets open from the button below it; the report
+                prints on A4, on white, without the top bar.
               </p>
             </>
           ),

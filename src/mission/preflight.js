@@ -1191,6 +1191,10 @@ function pairItems(c) {
  * Fora da área (`unsupportedMode`) é um bloqueio: os perfis ficam para
  * depois, e os outros modos são da câmara.
  */
+/** O que se diz das zonas: a distância garantida, por garantir, ou nenhuma tira linhas à área. */
+const zonesCode = (z) =>
+  !distanceHeld(z) ? 'nofly-zones-unheld' : z.cuts === 0 ? 'nofly-zones-away' : 'nofly-zones'
+
 /**
  * Zonas a não sobrevoar (#86): a rota que ainda cruza uma zona bloqueia a
  * exportação (sem seguimento de terreno as ligações não a contornam). O
@@ -1261,7 +1265,7 @@ function noFlyItems(c, tf, relief = true) {
   if (z.lostHa > NO_FLY_LOST_HA)
     out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(
-    item('info', distanceHeld(z) ? 'nofly-zones' : 'nofly-zones-unheld', {
+    item('info', zonesCode(z), {
       n: z.zones,
       margin: round1(z.marginM),
       strip: round1(z.stripM),

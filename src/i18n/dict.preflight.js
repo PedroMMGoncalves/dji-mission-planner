@@ -358,8 +358,8 @@ export default {
   },
   // a face e a órbita não têm altura de voo nem «Seguir terreno» (#171)
   'preflight.terrain-collision-face': {
-    pt: 'A rota entra no relevo: {m} m abaixo do solo no pior ponto. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face».',
-    en: 'The route goes into the terrain: {m} m below ground at the worst point. With several passes, the lowest one rises with a larger “Standoff”; with a single pass, with a larger “Face height”.',
+    pt: 'A rota entra no relevo: {m} m abaixo do solo no pior ponto. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face». Se o pé da face muda de cota, trace-a a começar pela ponta mais alta: as alturas contam dela.',
+    en: 'The route goes into the terrain: {m} m below ground at the worst point. With several passes, the lowest one rises with a larger “Standoff”; with a single pass, with a larger “Face height”. If the foot of the face changes elevation, draw it starting from the highest end: the heights count from there.',
   },
   'preflight.terrain-collision-orbit': {
     pt: 'A rota entra no relevo: {m} m abaixo do solo no pior ponto. Suba o «Primeiro nível» da órbita: os outros sobem com ele.',
@@ -374,8 +374,8 @@ export default {
     en: 'Minimum ground clearance of {m} m: lower than the requested {h} m with {tol} m of tolerance. See where in the elevation profile; if the terrain calls for it, raise the flight height.',
   },
   'preflight.clearance-low-face': {
-    pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face».',
-    en: 'Minimum ground clearance of {m} m, below 15 m. With several passes, the lowest one rises with a larger “Standoff”; with a single pass, with a larger “Face height”.',
+    pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face». Se o pé da face muda de cota, trace-a a começar pela ponta mais alta: as alturas contam dela.',
+    en: 'Minimum ground clearance of {m} m, below 15 m. With several passes, the lowest one rises with a larger “Standoff”; with a single pass, with a larger “Face height”. If the foot of the face changes elevation, draw it starting from the highest end: the heights count from there.',
   },
   'preflight.clearance-low-orbit': {
     pt: 'Folga mínima ao solo de {m} m, abaixo de 15 m. Suba o «Primeiro nível» da órbita: os outros sobem com ele.',
@@ -813,6 +813,10 @@ export default {
   'preflight.nofly-zones': {
     pt: '{n} zona(s) a não sobrevoar: a rota fica a {margin} m ou mais, e fica por levantar uma faixa de {strip} m à volta de cada uma. O tempo de cada voo conta o contorno.',
     en: '{n} no-overflight zone(s): the route stays {margin} m or more away, and a {strip} m strip around each is left unsurveyed. The time of each flight counts the detours.',
+  },
+  'preflight.nofly-zones-away': {
+    pt: '{n} zona(s) a não sobrevoar, fora da área: a rota fica a {margin} m ou mais, e nenhuma tira linhas à área. O tempo de cada voo conta o contorno.',
+    en: '{n} no-overflight zone(s), outside the area: the route stays {margin} m or more away, and none takes lines from the area. The time of each flight counts the detours.',
   },
   'preflight.mag-cal-unplaced': {
     pt: 'Voo de calibração ligado, mas sem ponto: escolha-o no mapa (cartão 3, «Parâmetros de voo»). Enquanto não o escolher, a missão sai sem ele.',

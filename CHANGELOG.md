@@ -66,6 +66,34 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   longas da L3.** Só falavam das do início e do fim, e a aeronave parava a meio sem o papel o dizer.
 - **Uma nota diz quantos hectares ficam por varrer na orla**, quando a falha se tolera mas passa de
   1 % da área. Numa área de 12 ha chegava a 3,8 % sem se dizer.
+### Corrigido (relatório, fichas de campo e checklist)
+
+- **O relatório, as fichas e o registo de voos são os do separador aberto.** No Corredor, na Órbita,
+  na Face e no Circular o relatório descrevia a missão da Área, ou não abria sem ela, e não havia
+  ficha de campo. Lêem-se agora do que se exporta: um voo por KMZ, com a distância, o tempo, as
+  alturas e o RTH desse ficheiro.
+- **No registo, os voos de um separador não contam nem se perdem com os de outro.** O voo 1 da Área
+  feito não dá por feito o voo 1 da Órbita.
+- **«Altura no comando» é a mínima e a máxima de cada voo**, e pode ser negativa («−5 a 109 m»). A
+  ficha dizia a do primeiro ponto como se fosse a mais baixa.
+- **A ficha diz, por voo, o RTH, onde fica o primeiro waypoint e o azimute das linhas**; diz as zonas
+  a não sobrevoar, que voos as contornam e quais podem regressar por cima de uma; e traz um mapa
+  pequeno quando cabe na folha.
+- **O voo só com a figura de calibração confere-se pela figura**, e não pela altura e pelas linhas do
+  levantamento. Com o magnetómetro, a ficha diz também o tempo que o comando mostra.
+- **Sem base marcada, a Face e a Órbita têm a ficha «Sem base marcada»**, com a cota do alvo, de onde
+  contam as alturas do ficheiro.
+- **A checklist em branco tem uma linha por voo do plano**, e não pede imagens nem GCP com o
+  magnetómetro. O corredor deixa de dizer que não se divide por bateria, e a bateria mínima de 30 %
+  deixa de contradizer a reserva de 15–20 %.
+- **Circular em vários voos: o tempo e a distância são a soma dos ficheiros**; a rota inteira dava
+  mais «tempo na missão» do que o total. O aviso da bateria conta com o trânsito do pior ponto da
+  zona de descolagem, como a ficha.
+- **A 200 % de zoom, e num telemóvel, a página não transborda**: exportar e desenhar ficam à vista.
+- O mapa do relatório tem escala e norte; o cabeçalho da tabela dos voos não fica sozinho no fundo
+  da folha; a régua da zona de descolagem não sai cortada; a página diz a língua escolhida.
+- Uma zona «Não sobrevoar» fora da área deixa de dizer que fica uma faixa por levantar.
+- Face a entrar no relevo: o aviso diz também para a traçar a começar pela ponta mais alta do pé.
 
 ### Corrigido (zonas a não sobrevoar)
 

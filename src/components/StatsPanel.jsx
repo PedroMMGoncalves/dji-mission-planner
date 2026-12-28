@@ -231,7 +231,7 @@ export default function StatsPanel({
         >
           <Icon d="M3 3v18h18M8 17v-5M13 17V8M18 17v-8" className="text-sky-300" />
           {t('stats.title')}
-          {parts && <span className="text-slate-400">· {parts}</span>}
+          {parts && <span className="text-slate-400 max-[759px]:sr-only">· {parts}</span>}
           <Icon d="m6 9 6 6 6-6" className="text-slate-400" />
         </button>
       </div>

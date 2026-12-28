@@ -168,6 +168,84 @@ for (const [nome, projecto] of Object.entries(CASOS))
     check(`papel, ${nome}: sem erros`, errors.length === 0, errors.join(' | '))
   })
 
+// A Área com relevo, duas bases, a figura de calibração e zonas a não sobrevoar: cada voo da
+// ficha com as alturas (que descem abaixo da descolagem) e o RTH do seu KMZ
+const retangulo = (x0, y0, x1, y1) => [toLL(x0, y0), toLL(x1, y0), toLL(x1, y1), toLL(x0, y1)]
+scenario('papel-area-magnetometro', async () => {
+  const { page, errors } = await comProjecto(
+    { area: fx.rect },
+    {
+      drone: { aircraftId: 'M300RTK', payloadId: 'R3' },
+      battery: { batteryId: 'TB60', usefulMin: 25 },
+      ring: retangulo(200, 150, 1700, 1050),
+      bases: [
+        { ...BASE_A, point: toLL(700, 570) },
+        { ...BASE_A, id: 'imp-b', label: 'B', point: toLL(1210, 350) },
+      ],
+      split: { mode: 'blocks', noFlyMarginM: 10, outsideZones: [retangulo(560, 350, 640, 420)] },
+      params: {
+        magCalibration: true,
+        magCalPlaced: true,
+        magCalLon: toLL(400, 200)[0],
+        magCalLat: toLL(400, 200)[1],
+      },
+      terrainFollow: { enabled: true, tolerance: 5 },
+    },
+  )
+  // o relevo de um ficheiro não vai no projecto: volta a escolher-se
+  await page.locator('input[accept=".tif,.tiff"]').first().setInputFiles(fx.dem)
+  await page.waitForTimeout(3000)
+  await exportReady(page)
+  await page.waitForTimeout(1500)
+  const [ficheiro, caminho] = await download(page, headerExport(page), join(OUT, 'papel-mag.bin'))
+  const kmz = await voosDoFicheiro(ficheiro, caminho)
+  await page
+    .getByRole('button', { name: /Checklist de campo/ })
+    .first()
+    .click()
+  await page.locator('.chk-root').waitFor()
+  // as folhas só existem enquanto se imprimem: guarda-se o que lá está
+  await page.evaluate(() => {
+    window.print = () => {
+      const f = document.querySelector('[data-testid="sheets-print"]')
+      window.__folhas = {
+        texto: f.textContent,
+        voos: [...f.querySelectorAll('[data-testid="base-sheet-flight"]')].map((e) => ({
+          texto: e.textContent,
+          alturas: e.querySelector('[data-testid="base-sheet-heights"]').textContent,
+          rth: e.querySelector('[data-testid="base-sheet-flight-rth"]').textContent.trim(),
+        })),
+      }
+    }
+  })
+  await page.getByTestId('sheets-print-all').click()
+  await page.waitForFunction(() => window.__folhas)
+  const folhas = await page.evaluate(() => window.__folhas)
+  const { voos } = folhas
+  const mal = kmz.filter((k) => {
+    const v = voos.find((x) => x.texto.includes(k.file))
+    const [lo, hi] = v ? alturasDe(v.alturas) : []
+    return !v || lo !== k.lo || hi !== k.hi || v.rth !== k.rth
+  })
+  check(
+    'papel, área: cada voo da ficha tem as alturas e o RTH do seu KMZ',
+    kmz.length > 2 && voos.length === kmz.length && mal.length === 0,
+    JSON.stringify({ mal, voos: voos.map((v) => [v.alturas, v.rth]) }),
+  )
+  check(
+    'papel, área: o caso tem alturas diferentes no mesmo voo, e uma abaixo da descolagem',
+    kmz.some((k) => k.lo < 0) && kmz.every((k) => k.lo < k.hi),
+    kmz.map((k) => `${k.lo}/${k.hi}`).join(' '),
+  )
+  const texto = folhas.texto.replace(/\s+/g, ' ')
+  check(
+    'papel, área: o voo da calibração confere-se pela figura, e a ficha diz as zonas',
+    /só a calibração: oito de/.test(texto) && /Zonas a não sobrevoar: Z1, com 10 m/.test(texto),
+    texto.slice(0, 1500),
+  )
+  check('papel, área: sem erros', errors.length === 0, errors.join(' | '))
+})
+
 scenario('relatorio-sem-area', async () => {
   const { page, errors } = await comProjecto({ area: fx.rect }, CASOS['face-sem-base'])
   const p = await page.evaluate(() => {

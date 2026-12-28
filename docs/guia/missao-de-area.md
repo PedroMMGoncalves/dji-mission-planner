@@ -200,7 +200,7 @@ Antes de exportar, leia o «Preflight» no cabeçalho.
 
 Os itens com solução têm um botão. Uns resolvem ali («Descarregar relevo global»), outros pedem um clique no mapa («Marcar a base no mapa») ou abrem o cartão certo («Abrir «Parâmetros de voo»»). Um botão que muda um parâmetro di-lo no rótulo. Uma falha de cobertura do LiDAR tem dois: seguir o terreno, ou apertar as linhas, com os voos que isso custa.
 
-«Exportar para o Pilot 2» diz quantos voos saem e dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida. O «Relatório» e a «Checklist de campo» imprimem-se para a pasta de campo.
+«Exportar para o Pilot 2» diz quantos voos saem e dá um KMZ, ou um ZIP com um KMZ por voo quando a missão está dividida. O «Relatório» e a «Checklist de campo» imprimem-se para a pasta de campo, e são sempre os do separador aberto: no Corredor, na Órbita, na Face e no Circular descrevem os voos que esse separador exporta.
 
 ## No Pilot 2, antes de voar
 

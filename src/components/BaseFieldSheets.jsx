@@ -507,8 +507,8 @@ function ZoneDiagram({ s, t }) {
   const xa = cut ? X(cut.at) : null
   // as etiquetas de baixo não se sobrepõem: a do raio só longe do 0, a do
   // desnível só longe da do raio e da do fim
-  const showR = r > 0 && xr - x0 >= 22 && x1 - xr >= 70
-  const showAt = cut && xa - (showR ? xr : x0) >= 36 && x1 - xa >= 70
+  const showR = r > 0 && xr - x0 >= 22 && x1 - xr >= 88
+  const showAt = cut && xa - (showR ? xr : x0) >= 36 && x1 - xa >= 100
   const label = cut
     ? t('bases.a4.diagramReduced', {
         label: s.label,
@@ -523,8 +523,9 @@ function ZoneDiagram({ s, t }) {
     <svg
       role="img"
       aria-label={label}
-      viewBox="0 0 323 74"
-      className="mt-2.5 block h-auto w-full"
+      viewBox="0 0 323 77"
+      height="77"
+      className="mt-2.5 block w-full"
       style={{ fontFamily: 'inherit' }}
     >
       <text x="0" y="10" fontSize="10.5" fontWeight="600" fill="#334155">
@@ -570,7 +571,14 @@ function ZoneDiagram({ s, t }) {
         0
       </text>
       {showR && (
-        <text x={xr} y="58" fontSize="10.5" fill="#334155" textAnchor="middle">
+        <text
+          // perto do fim, à esquerda da ponta: «100 m pedidos» ficava-lhe por cima
+          x={x1 - xr < 110 ? xr + 2 : xr}
+          y="58"
+          fontSize="10.5"
+          fill="#334155"
+          textAnchor={x1 - xr < 110 ? 'end' : 'middle'}
+        >
           {r} m
         </text>
       )}
@@ -727,7 +735,11 @@ export function BaseSheetPage({
   const one = flights.length === 1
   // com mais de quatro voos, os críticos e o registo ocupam a largura toda
   const wide = flights.length > 4
-  const labels = flights.map((f) => f.flightLabel).join(', ')
+  // com muitos, do primeiro ao último: a lista enchia o título e o que conferir
+  const labels =
+    flights.length > 6
+      ? `${flights[0].flightLabel}–${flights[flights.length - 1].flightLabel}`
+      : flights.map((f) => f.flightLabel).join(', ')
   const notice = zoneNotice(s)
   const heights = sheetHeights(s)
   const r = Number.isFinite(s.radiusM) ? Math.round(s.radiusM) : null
@@ -1105,13 +1117,13 @@ export function BaseSheetPage({
         <div className="overflow-hidden rounded-lg border border-[#94A3B8]">
           <table className="w-full table-fixed border-collapse text-left">
             <colgroup>
-              <col className="w-[60px]" />
+              <col className="w-[72px]" />
               <col />
               <col className="w-[62px]" />
               <col className="w-[80px]" />
               <col className="w-[96px]" />
               <col className="w-[60px]" />
-              <col className="w-[58px]" />
+              <col className="w-[60px]" />
             </colgroup>
             <thead>
               <tr className="bg-[#F1F5F9] text-[11px] text-[#334155]">
@@ -1152,11 +1164,6 @@ export function BaseSheetPage({
                         {t('cards.flightCal')}
                       </span>
                     )}
-                    {!f.withinVlos && (
-                      <span className="block text-[10.5px] font-semibold leading-tight text-[#B45309]">
-                        {t('bases.sheet.outOfVlos')}
-                      </span>
-                    )}
                   </td>
                   <td className="border-l border-[#CBD5E1] px-2 py-1 leading-tight">
                     <span className="block break-all font-mono text-[11.5px]">{f.file ?? '—'}</span>
@@ -1165,6 +1172,12 @@ export function BaseSheetPage({
                       className="mt-0.5 block text-[10.5px] text-[#334155]"
                     >
                       {wayText(t, s, f)}
+                      {!f.withinVlos && (
+                        <strong className="font-semibold text-[#B45309]">
+                          {' · '}
+                          {t('bases.sheet.outOfVlos')}
+                        </strong>
+                      )}
                     </span>
                   </td>
                   <td className="border-l border-[#CBD5E1] px-2 font-semibold">
@@ -1185,7 +1198,7 @@ export function BaseSheetPage({
                   </td>
                   <td
                     data-testid="base-sheet-pct"
-                    className={`border-l border-[#CBD5E1] px-2 ${
+                    className={`whitespace-nowrap border-l border-[#CBD5E1] px-2 ${
                       f.pctUseful > 90 ? 'font-semibold text-[#B45309]' : ''
                     }`}
                   >

@@ -69,7 +69,8 @@ function counted(t, n, one, many) {
  * A pastilha do preflight no cabeçalho: o estado numa palavra e as
  * contagens; abre e fecha a lista. `tall`: 44 px de altura (o tablet).
  * @param {{items: any[], open: boolean, onToggle: () => void, mode?: string,
- *   buttonRef?: any, tall?: boolean}} props
+ *   buttonRef?: any, tall?: boolean, short?: boolean}} props `short`: a palavra «Preflight» só
+ *   para o leitor de ecrã
  */
 export function PreflightPill({
   items,
@@ -78,6 +79,7 @@ export function PreflightPill({
   mode = 'area',
   buttonRef = null,
   tall = false,
+  short = false,
 }) {
   const t = useT()
   const c = preflightCounts(items)
@@ -110,7 +112,7 @@ export function PreflightPill({
       className={`${pillClass(s.tone)} transition-[filter] hover:brightness-125 ${tall ? 'h-11!' : ''}`}
     >
       <s.Icon className={`h-4 w-4 ${s.icon}`} />
-      {t('preflight.title')}
+      <span className={short ? 'sr-only' : undefined}>{t('preflight.title')}</span>
       <span className={`font-medium ${s.label}`}>{label}</span>
     </button>
   )

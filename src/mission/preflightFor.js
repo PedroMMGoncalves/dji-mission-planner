@@ -239,9 +239,10 @@ export function preflightFor(missionMode, s) {
       baseTransitS: circularRouteOps?.transitS ?? null,
       // em vários voos, o mais longo com o seu trânsito: são eles que saem
       worstFlightS:
-        circularBlocks?.length > 1
+        circularRouteOps?.worstFlightS ??
+        (circularBlocks?.length > 1
           ? Math.max(...circularBlocks.map((b) => b.timeS + (b.transitS ?? 0)))
-          : null,
+          : null),
       flightRoutes: circularBlocks,
       routeVlosM: circularRouteOps?.vlosWorstM ?? null,
       vlosM,

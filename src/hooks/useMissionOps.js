@@ -121,15 +121,6 @@ export function useMissionOps({
       worstFlightS: Math.max(...corridorFlightOps.map((f) => f.timeS + (f.ops?.transitS ?? 0))),
     }
   }, [corridorFlightOps, routeOpsFor, corridorBase, corridorPlan, corridorSpeed])
-  const circularRouteOps = useMemo(
-    () =>
-      routeOpsFor(
-        circularBase,
-        circularPlan && !circularPlan.error ? circularPlan.waypoints : null,
-        circularSpeed,
-      ),
-    [routeOpsFor, circularBase, circularPlan, circularSpeed],
-  )
   // Circular partido em blocos: um voo por ficheiro, com o seu tempo e o trânsito da base ao
   // seu 1.º ponto, como o relatório e a ficha de campo
   const circularFlights = useMemo(
@@ -144,6 +135,16 @@ export function useMissionOps({
         : null,
     [circularBlocks, routeOpsFor, circularBase, circularSpeed],
   )
+  const circularRouteOps = useMemo(() => {
+    const ops = routeOpsFor(
+      circularBase,
+      circularPlan && !circularPlan.error ? circularPlan.waypoints : null,
+      circularSpeed,
+    )
+    return ops && circularFlights
+      ? { ...ops, worstFlightS: Math.max(...circularFlights.map((f) => f.timeS + f.transitS)) }
+      : ops
+  }, [routeOpsFor, circularBase, circularPlan, circularSpeed, circularFlights])
   // e os números são a soma dos ficheiros: a rota inteira contava as ligações entre blocos, que
   // ninguém voa, e dava mais «tempo na missão» do que o total com o trânsito
   const circularStats = useMemo(() => {

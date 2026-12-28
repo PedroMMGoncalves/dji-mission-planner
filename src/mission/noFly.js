@@ -129,7 +129,7 @@ const lostParts = (/** @type {number[][][][]} */ parts) =>
  * @param {number[]} indices buracos a não sobrevoar (noFlyIndices)
  * @param {number} inflateM
  * @returns {{ring: number[][]|null, holes: number[][][], lostHa: number, lost?: LostPart[],
- *   strips?: number[][][]}} `strips`: as zonas alargadas, que a margem da
+ *   strips?: number[][][], cuts?: number}} `strips`: as zonas alargadas, que a margem da
  *   área não pode voltar a cobrir (generateFlightLines `avoid`)
  */
 export function planningArea(ring, holes, indices, inflateM) {
@@ -210,6 +210,7 @@ function cutByOutside(area, outside, inflateM, rings) {
   return {
     ...left,
     strips,
+    cuts: cut.length,
     lostHa: area.lostHa + left.lostHa,
     lost: [...(area.lost ?? []), ...(left.lost ?? [])],
   }
@@ -261,6 +262,8 @@ export function noFlyPlan(ring, holes, split, overshootM, cells = null, turns = 
     strips: area.strips ?? null,
     lostHa: area.lostHa,
     lost: area.lost ?? [],
+    // quantas tiram linhas à área: as longe dela só contam para o trânsito
+    cuts: marked.length + (area.cuts ?? 0),
     cutUnknown: cutUnknown(split, marked, first, outside.length),
     goneBy: area.ring ? [] : goneBy(ring, holes, marked, outside, split, stripM),
   }
