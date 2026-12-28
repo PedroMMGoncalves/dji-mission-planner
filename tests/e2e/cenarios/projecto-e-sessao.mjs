@@ -117,7 +117,8 @@ scenario('projecto-por-cima-da-sessao', async () => {
     'projecto por cima: a altitude é a do ficheiro (80 m), não a da sessão',
     /<wpml:executeHeight>80</.test(depois[0].wpml),
   )
-  // Ctrl+Z não sai do projecto aberto: a área continua a ser a de p2
+  // fechado o aviso com «Desfazer», o Ctrl+Z não sai do projecto aberto: a área é a de p2
+  await page.getByTestId('reset-notice').getByRole('button', { name: 'Fechar' }).click()
   await page.keyboard.press('Control+z')
   await page.waitForTimeout(600)
   const kml = kmlRing(
