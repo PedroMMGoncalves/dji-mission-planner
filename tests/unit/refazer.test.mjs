@@ -9,6 +9,7 @@ import JSZip from 'jszip'
 import { DOMParser as XmlDomParser } from '@xmldom/xmldom'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { listenUndoKey, redoFields } from '../../src/hooks/areaGeometry/history.js'
+import { followTyping } from '../../src/hooks/areaGeometry/typedField.js'
 import { em, rect } from '../lib/limiares.mjs'
 import { abrirSessao } from '../lib/sessao.mjs'
 
@@ -388,9 +389,36 @@ describe('as teclas', () => {
     ['Ctrl+Shift+Z', 'Z', { shiftKey: true }, ['refazer', 1]],
     ['Cmd+Shift+Z', 'z', { ctrlKey: false, metaKey: true, shiftKey: true }, ['refazer', 1]],
     ['Y sozinho', 'y', { ctrlKey: false }, [0]],
-    ['Ctrl+Y num campo de texto', 'y', { target: { tagName: 'INPUT' } }, [0]],
-    ['Ctrl+Shift+Z num campo', 'Z', { shiftKey: true, target: { tagName: 'TEXTAREA' } }, [0]],
   ])('%s', (_, key, mais, quer) => {
     expect(tecla(key, mais)).toEqual(quer)
+  })
+
+  // com o foco num campo: dele, enquanto se escreve; da aplicacao, se nao se escreveu nada
+  test('num campo, sao dele so depois de se escrever nele', () => {
+    const pagina = new EventTarget()
+    const campo = (texto) => Object.assign(new EventTarget(), { matches: () => texto })
+    const larga = followTyping(pagina)
+    const chega = (tipo, target) => {
+      const e = new Event(tipo)
+      Object.defineProperty(e, 'target', { value: target })
+      pagina.dispatchEvent(e)
+    }
+    const alt = campo(true)
+    chega('focusin', alt)
+    expect(tecla('z', { target: alt })).toEqual(['desfazer', 1])
+    chega('input', alt)
+    expect(tecla('z', { target: alt })).toEqual([0])
+    expect(tecla('y', { target: alt })).toEqual([0])
+    // «Continuar» devolve o foco ao campo, com o valor ja aplicado
+    chega('focusin', alt)
+    expect(tecla('z', { target: alt })).toEqual(['desfazer', 1])
+    // um cursor nao tem nada escrito para desfazer
+    const cursor = campo(false)
+    chega('input', cursor)
+    expect(tecla('z', { target: cursor })).toEqual(['desfazer', 1])
+    chega('input', alt)
+    larga()
+    chega('focusin', cursor)
+    expect(tecla('z', { target: alt })).toEqual([0])
   })
 })

@@ -28,6 +28,7 @@ import { importAreaFile, importWithCrs } from './areaGeometry/importFile.js'
 import { openProjectGeometry } from './areaGeometry/project.js'
 import { useAreaTransform, useSideAlign } from './areaGeometry/useAreaTransform.js'
 import { useRect } from './areaGeometry/useRect.js'
+import { followTyping } from './areaGeometry/typedField.js'
 import { useZones } from './areaGeometry/useZones.js'
 import { NO_GUARD } from './useFlownGuard.js'
 import { DEFAULT_ZONE_RADIUS_M } from '../mission/limits/bases.js'
@@ -480,6 +481,7 @@ export function useAreaGeometry({
   )
 
   const { active, activeCells, cellsError } = useActiveCells({
+  useEffect(() => followTyping(), [])
     gridCells,
     mosaicCells,
     tilesResult,
