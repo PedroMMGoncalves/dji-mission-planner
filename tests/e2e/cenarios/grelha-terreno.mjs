@@ -104,12 +104,13 @@ scenario('blocos-bateria-crosshatch-nadir-tf', async () => {
   // ligação. As faixas da primeira grelha são E-W (90°) e as ligações entre
   // elas N-S: o troço tem de ser E-W. Com o mosaico recortado uma célula de
   // bordo pode ter faixas curtas, pelo que o comprimento já não serve de
-  // critério (antes: >= 100 m, com quadrados inteiros)
+  // critério (antes: >= 100 m, com quadrados inteiros). O segundo ponto é onde o
+  // disparo da linha começa (seamShots), à distância mínima da DJI ou mais
   check(
     'blocos: cada bloco começa numa linha de voo',
     rs.every(
       (r) =>
-        Math.abs(r.firstSeg[0]) >= 5 && Math.abs(r.firstSeg[1]) <= 0.02 * Math.abs(r.firstSeg[0]),
+        Math.abs(r.firstSeg[0]) >= 2.1 && Math.abs(r.firstSeg[1]) <= 0.02 * Math.abs(r.firstSeg[0]),
     ),
     rs.map((r) => `${r.firstSeg[0].toFixed(0)}/${r.firstSeg[1].toFixed(0)}`).join(','),
   )
