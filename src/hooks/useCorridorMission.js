@@ -24,7 +24,8 @@ import { useLineImport } from './useLineImport.js'
 import { corridorPhotoPoints, photoPositions2d, photosAtWaypoints } from '../mission/photoPoints.js'
 import { computeFootprint, photoInterval } from '../utils/geo.js'
 import { corridorFlightRoutes, planCorridorFlights } from '../mission/corridorFlights.js'
-import { exportBlocksZip, triggerParamValue } from '../utils/exporters.js'
+import { pacedCorridor } from '../mission/modePace.js'
+import { exportBlocksZip } from '../utils/exporters.js'
 import { useExported } from './useExported.js'
 import { COVER_MARGIN_DEG } from '../mission/limits/terrain.js'
 
@@ -33,7 +34,6 @@ export const FLIGHT_COLORS = ['#fde047', '#38bdf8', '#f472b6', '#a3e635', '#fb92
 
 export function useCorridorMission({
   hw,
-  areaParams,
   // altura e sobreposições do separador Área: valem quando o corredor não
   // tem as suas (corridorConfig.ownParams)
   altitude: areaAltitude,
@@ -49,16 +49,15 @@ export function useCorridorMission({
   const {
     sensor,
     speedRange,
+    activePayload,
     // tempo útil por voo (min), para a divisão em voos por bateria
     batteryMin: usableMin = null,
   } = hw
-  // o passo entre fotos que a câmara dá (photoPace.js)
-  const { paceOf } = areaParams
   const [corridorConfig, setCorridorConfig] = useState(DEFAULT_CORRIDOR_CONFIG)
 
   // A velocidade guardada pode exceder a aeronave (o painel aceita até
-  // 25 m/s): o plano e a exportação usam sempre a versão limitada.
-  const corridorSpeed = Math.min(speedRange.max, Math.max(speedRange.min, corridorConfig.speedMS))
+  // 25 m/s): o painel mostra a versão limitada, e a que se voa sai dela (pacedCorridor).
+  const askedSpeed = Math.min(speedRange.max, Math.max(speedRange.min, corridorConfig.speedMS))
   // altura, sobreposições e intervalo de disparo do corredor: os próprios ou
   // os da área; o intervalo é sempre o automático (pegada × (1 − frontal))
   const own = corridorConfig.ownParams === true
@@ -70,13 +69,28 @@ export function useCorridorMission({
   // parado em cada foto, a câmara tem o tempo que precisar
   const byPoint = corridorConfig.photoMode === 'waypoint'
   const stopsAtPhotos = byPoint && corridorConfig.waypointStops === 'all'
-  const corridorPace = useMemo(
+  const { speed: corridorSpeed, pace: corridorPace } = useMemo(
     () =>
-      paceOf(byPoint || !interval ? interval : triggerParamValue(interval), corridorSpeed, {
+      pacedCorridor({
+        intervalM: interval,
         alongM,
+        speed: askedSpeed,
+        sensorType: sensor.type,
+        byPoint,
         stops: stopsAtPhotos,
+        payload: activePayload,
+        minSpeed: speedRange.min,
       }),
-    [paceOf, byPoint, stopsAtPhotos, interval, corridorSpeed, alongM],
+    [
+      interval,
+      alongM,
+      askedSpeed,
+      sensor.type,
+      byPoint,
+      stopsAtPhotos,
+      activePayload,
+      speedRange.min,
+    ],
   )
   const photoStepM = corridorPace?.stepM ?? null
   const corridorFlight = useMemo(
@@ -104,6 +118,7 @@ export function useCorridorMission({
     ],
   )
   const corridorTriggerWarn = corridorPace?.warn ?? null
+  const corridorSpeedLowered = corridorPace?.lowered ?? null
 
   const setCorridorParam = useCallback((key, value) => {
     setCorridorConfig((c) => ({ ...c, [key]: value }))
@@ -280,6 +295,8 @@ export function useCorridorMission({
     restoreAxis,
     setCorridorParam,
     corridorSpeed,
+    corridorAskedSpeed: askedSpeed,
+    corridorSpeedLowered,
     corridorTriggerWarn,
     corridorFlight,
     corridorSplit,

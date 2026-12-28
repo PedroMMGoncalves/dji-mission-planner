@@ -163,6 +163,18 @@ export default {
     pt: 'A rota pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s. Para as fotos todas, voe a {vmax} m/s ou menos; a {v} m/s sai uma a cada {m} m.',
     en: 'The route asks for a photo every {s} s and the camera only takes one every {min} s. For all the photos, fly at {vmax} m/s or less; at {v} m/s you get one every {m} m.',
   },
+  'preflight.shutter-min': {
+    pt: 'O disparo pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s, mesmo a {v} m/s, a velocidade mínima. Obtém {pct} % de sobreposição frontal ({m} m entre fotos). Suba a altura, peça menos sobreposição ou um intervalo maior.',
+    en: 'The trigger asks for a photo every {s} s and the camera only takes one every {min} s, even at {v} m/s, the minimum speed. You get {pct} % forward overlap ({m} m between photos). Raise the height, or ask for less overlap or a longer interval.',
+  },
+  'preflight.shutter-min-step': {
+    pt: 'A rota pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s, mesmo a {v} m/s, a velocidade mínima: sai uma a cada {m} m. Reduza a sobreposição entre fotos.',
+    en: 'The route asks for a photo every {s} s and the camera only takes one every {min} s, even at {v} m/s, the minimum speed: you get one every {m} m. Reduce the overlap between photos.',
+  },
+  'preflight.speed-lowered': {
+    pt: 'Voa a {v} m/s, e não aos {asked} m/s pedidos: a câmara precisa de {min} s entre fotos. O ficheiro, os tempos e as baterias contam com {v} m/s.',
+    en: 'Flies at {v} m/s, not the {asked} m/s requested: the camera needs {min} s between photos. The file, the times and the batteries use {v} m/s.',
+  },
   'preflight.battery': {
     pt: 'Tempo estimado de {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem): divida em blocos.',
     en: 'Estimated {min} min exceeds the usable time per flight ({usable} min, landing reserve included): split into blocks.',

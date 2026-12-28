@@ -469,7 +469,8 @@ export const PAYLOADS = {
     desc: 'Definido manualmente',
     payloadLabel: '—',
     type: 'custom',
-    minTriggerS: 0.7,
+    // sem minTriggerS: o intervalo da câmara não se sabe. Avisa-se com o de omissão, e a
+    // velocidade não baixa sozinha (cameraSpeed)
     // conservative envelope for an unknown gimbal
     gimbalPitch: { min: -90, max: 30 },
     // Default enums, editable in the custom editor of the UI:

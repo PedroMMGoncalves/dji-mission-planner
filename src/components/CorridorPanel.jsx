@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
 import { useT } from '../i18n.jsx'
-import { paceText } from '../mission/photoPace.js'
+import { paceWarning, speedLoweredText } from '../i18n/pace.js'
 import { rangeText, tCount } from '../i18n/format.js'
 import { FLIGHT_COLORS } from '../hooks/useCorridorMission.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
@@ -129,6 +129,8 @@ export default function CorridorPanel({
   } = hw
   const {
     corridorTriggerWarn: triggerWarn,
+    corridorSpeedLowered: speedLowered = null,
+    corridorSpeed,
     setCorridorParam,
     startCorridorDraw: onStartAxis,
     handleFinishCorridor: onFinishAxis,
@@ -348,7 +350,7 @@ export default function CorridorPanel({
           // de quem são a altura e as sobreposições: próprias, ou as da área
           `${t(own ? 'co.flight.own' : 'co.flight.area')}: ${flight.altitude} m`,
           isLidar ? `${flight.sideOverlap} %` : `${flight.frontOverlap}/${flight.sideOverlap} %`,
-          `${corridorConfig.speedMS} m/s`,
+          `${corridorSpeed} m/s`,
           isLidar
             ? null
             : t(
@@ -446,9 +448,8 @@ export default function CorridorPanel({
             />
           )}
         </Grid>
-        {triggerWarn && (
-          <Note tone="warn">{t('cp.flight.triggerFast', paceText(triggerWarn))}</Note>
-        )}
+        {triggerWarn && <Note tone="warn">{paceWarning(t, triggerWarn)}</Note>}
+        {speedLowered && <Note testId="speed-lowered">{speedLoweredText(t, speedLowered)}</Note>}
         {!isLidar && (
           <Part>
             <Segmented

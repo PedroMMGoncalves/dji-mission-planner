@@ -1407,6 +1407,22 @@ export default {
     pt: 'Pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s. Para as fotos todas, voe a {vmax} m/s ou menos; a {v} m/s sai uma a cada {m} m.',
     en: 'This asks for a photo every {s} s and the camera only takes one every {min} s. For all the photos, fly at {vmax} m/s or less; at {v} m/s you get one every {m} m.',
   },
+  'cp.flight.triggerMin': {
+    pt: 'A câmara só faz uma foto a cada {min} s e não acompanha o pedido nem a {v} m/s, a velocidade mínima: obtém {pct} % ({m} m entre fotos). Suba a altura, peça menos sobreposição ou um intervalo maior.',
+    en: 'The camera only takes a photo every {min} s and cannot keep up even at {v} m/s, the minimum speed: you get {pct} % ({m} m between photos). Raise the height, or ask for less overlap or a longer interval.',
+  },
+  'cp.flight.triggerMinStep': {
+    pt: 'A câmara só faz uma foto a cada {min} s e não acompanha o pedido nem a {v} m/s, a velocidade mínima: sai uma a cada {m} m. Reduza a sobreposição entre fotos.',
+    en: 'The camera only takes a photo every {min} s and cannot keep up even at {v} m/s, the minimum speed: you get one every {m} m. Reduce the overlap between photos.',
+  },
+  'cp.flight.speedLowered': {
+    pt: 'Voa a {v} m/s (pedidos {asked}): a câmara precisa de {min} s entre fotos.',
+    en: 'Flies at {v} m/s ({asked} requested): the camera needs {min} s between photos.',
+  },
+  'cp.flight.speedLoweredFlown': {
+    pt: 'A esta velocidade a divisão em voos pode ser outra. Os registos ficam guardados: veja-os em «Operação do dia».',
+    en: 'At this speed the split into flights may be different. The records are kept: see them in “Day operation”.',
+  },
 
   /* ---- Presets de missão ---- */
   'cp.preset.label': { pt: 'Tipo de levantamento', en: 'Survey type' },

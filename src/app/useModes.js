@@ -28,7 +28,7 @@ export function useModes({
 }) {
   const { equipment, vlosM, sensor, batteryMin } = hw
   const { bases } = basesState
-  const { params, speed } = areaParams
+  const { params, askedSpeed } = areaParams
 
   /* ------------------------- Modo corredor ---------------------------- */
   // o eixo e o pé da face no Ctrl+Z e no enquadramento (src/hooks/useLineEdits.js)
@@ -36,7 +36,6 @@ export function useModes({
   const corridor = useCorridorMission({
     hw,
     lineEdits,
-    areaParams,
     draftVertices,
     // a altura e as sobreposições da área valem quando o corredor não tem as
     // suas; o intervalo do corredor é sempre o automático (o manual é da área)
@@ -77,7 +76,8 @@ export function useModes({
     hw,
     bases,
     altitude: params.altitude,
-    speed,
+    // a escrita: nos pontos de inspecção a aeronave pára, e a câmara não a limita
+    speed: askedSpeed,
     gimbalPitch: params.gimbalPitch,
     sensorType: sensor.type,
     missionName,

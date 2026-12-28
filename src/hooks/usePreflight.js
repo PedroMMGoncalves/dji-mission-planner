@@ -79,8 +79,14 @@ export function usePreflight({
   // com modos muda-lhe o tecto de altura
   const { drone, aircraft, activePayload: payload, vlosM, sensor, batteryMin, zoneConfig } = hw
   const { params, speed, spacing, pace, gsdPitch, gsd, triggerWarn } = areaParams
-  const { corridorConfig, corridorSpeed, corridorTriggerWarn, corridorFlight } = corridor
-  const { orbitConfig, orbitPlan, orbitPace } = orbit
+  const {
+    corridorConfig,
+    corridorSpeed,
+    corridorTriggerWarn,
+    corridorSpeedLowered,
+    corridorFlight,
+  } = corridor
+  const { orbitPlan, orbitPace, orbitSpeed } = orbit
   const { faceConfig, facePlan } = face
   const { inspectPoints } = inspect
   const { split } = geom
@@ -99,6 +105,7 @@ export function usePreflight({
     circularConfig,
     circularSpeed,
     circularTriggerWarn,
+    circularSpeedLowered,
     circularPlan,
     circularBlocks,
     circularReference,
@@ -305,7 +312,7 @@ export function usePreflight({
     if (missionMode === 'circular')
       return motionBlur({ speed: circularSpeed, gsdCm: circularPlan?.stats?.gsdCm ?? 0 })
     if (missionMode === 'orbit' && orbitPlan?.stats?.capture === 'photo')
-      return motionBlur({ speed: orbitConfig.speedMS, gsdCm: orbitPlan.stats.gsdCm ?? 0 })
+      return motionBlur({ speed: orbitSpeed, gsdCm: orbitPlan.stats.gsdCm ?? 0 })
     return null
   }, [
     sensor,
@@ -315,7 +322,7 @@ export function usePreflight({
     circularSpeed,
     circularPlan,
     orbitPlan,
-    orbitConfig.speedMS,
+    orbitSpeed,
   ])
   // Sobre a geometria que sai no KMZ do modo activo (view3d), e nao so na
   // area: a orbita, a fachada, o corredor e a inspeccao ficavam sem nenhuma
@@ -324,10 +331,14 @@ export function usePreflight({
     if (!view3d?.waypoints?.length) return null
     const v =
       missionMode === 'orbit'
-        ? orbitConfig.speedMS
+        ? orbitSpeed
         : missionMode === 'circular'
           ? circularSpeed
-          : speed
+          : missionMode === 'corridor'
+            ? corridorSpeed
+            : missionMode === 'face'
+              ? faceConfig.speedMS
+              : speed
     return routeChecks(view3d.waypoints, {
       speed: v,
       maxClimbMS: aircraft.maxClimbMS ?? 5,
@@ -338,14 +349,19 @@ export function usePreflight({
   }, [
     view3d,
     missionMode,
-    orbitConfig.speedMS,
+    orbitSpeed,
     circularSpeed,
+    corridorSpeed,
+    faceConfig.speedMS,
     speed,
     aircraft.maxClimbMS,
     aircraft.maxDescentMS,
   ])
 
   const orbitTriggerWarn = orbitPace?.warn ?? null
+  // a velocidade que baixou para a câmara acompanhar, no modo que for
+  const speedLowered = pace?.lowered ?? null
+  const orbitSpeedLowered = orbitPace?.lowered ?? null
 
   /* ----------------------------- Preflight ---------------------------- */
   // Uma só lista, calculada a partir do mesmo estado que a exportação usa
@@ -549,6 +565,7 @@ export function usePreflight({
         reservePct: split.reservePct,
         aglWarn,
         triggerWarn,
+        speedLowered,
         terrainDatum: terrain.data?.verticalDatum ?? null,
         uncertainty,
         blur,
@@ -584,6 +601,7 @@ export function usePreflight({
         autoSlack: geom.autoSlack,
         corridorPlan,
         corridorTriggerWarn,
+        corridorSpeedLowered,
         corridorPhotoMode: corridorConfig.photoMode,
         corridorWaypointStops: corridorConfig.waypointStops,
         corridorCovers,
@@ -595,6 +613,7 @@ export function usePreflight({
         corridorSpeed,
         circularPlan,
         circularTriggerWarn,
+        circularSpeedLowered,
         circularCovers,
         circularTerrain: terrainSaid.circular,
         circularReference,
@@ -608,6 +627,7 @@ export function usePreflight({
         faceClearance,
         orbitPlan,
         orbitTriggerWarn,
+        orbitSpeedLowered,
         faceTakeoff,
         orbitTakeoff,
       }),
@@ -639,14 +659,17 @@ export function usePreflight({
       split.reservePct,
       aglWarn,
       triggerWarn,
+      speedLowered,
       corridorPlan,
       corridorTriggerWarn,
+      corridorSpeedLowered,
       corridorReference,
       corridorCovers,
       corridorBaseDistance,
       corridorSpeed,
       circularPlan,
       circularTriggerWarn,
+      circularSpeedLowered,
       circularReference,
       circularCovers,
       circularSpeed,
@@ -669,6 +692,7 @@ export function usePreflight({
       transitClearanceInfo,
       returnClearanceInfo,
       orbitTriggerWarn,
+      orbitSpeedLowered,
       areaRouteOps,
       calibrationFile,
       planError,

@@ -14,7 +14,7 @@ import { magClearanceFloorM } from './magHeights.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
 import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
-import { paceText } from './photoPace.js'
+import { loweredText, paceText } from './photoPace.js'
 import { selfTransitM } from '../utils/geo.js'
 import {
   DEFAULT_WPML_VERSION,
@@ -807,7 +807,9 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number} [c.batteryMin]
  * @param {number} [c.reservePct]
  * @param {{cap: number, worstAgl: number}|null} [c.aglWarn]
- * @param {{actualS: number, minS: number, maxSpeed: number}|null} [c.triggerWarn]
+ * @param {import('./photoPace.js').PhotoPace['warn']} [c.triggerWarn]
+ * @param {import('./photoPace.js').SpeedLowered|null} [c.speedLowered] a velocidade que baixou
+ *   para a câmara acompanhar
  * @param {{kind: string, model?: string}|null} [c.terrainDatum] datum vertical da fonte de relevo
  * @param {any} [c.uncertainty] intervalos de uncertaintyIntervals (sobreposições no pior caso)
  * @param {Array<{exposureS: number, blurCm: number, blurPx: number|null}>|null} [c.blur] arrastamento por exposição
@@ -1499,13 +1501,25 @@ function lidarCoverageItems(c) {
 }
 
 /**
- * Fotos pedidas mais depressa do que a câmara dispara (photoPace.js): avisa e
- * diz as duas saídas. Sem pegada ao longo da rota (órbita, circular) o que se
- * obtém diz-se em metros entre fotos.
+ * Fotos pedidas mais depressa do que a câmara dispara (photoPace.js). A velocidade baixa
+ * sozinha até ela acompanhar, e di-lo uma nota; se nem à mínima chega, avisa com o que se
+ * obtém. Com o intervalo da câmara por conhecer a velocidade fica, e o aviso diz as duas
+ * saídas. Sem pegada ao longo da rota (órbita, circular) o que se obtém diz-se em metros
+ * entre fotos.
  */
 function shutterItems(c) {
+  if (c.speedLowered) {
+    const { v, asked, min } = loweredText(c.speedLowered)
+    return [item('info', 'speed-lowered', { v, asked, min })]
+  }
   if (!c.triggerWarn) return []
   const { s, min, vmax, v, m, pct } = paceText(c.triggerWarn)
+  if (c.triggerWarn.atMin)
+    return [
+      c.triggerWarn.overlapPct == null
+        ? item('warn', 'shutter-min-step', { s, min, v, m })
+        : item('warn', 'shutter-min', { s, min, v, m, pct }),
+    ]
   return [
     c.triggerWarn.overlapPct == null
       ? item('warn', 'shutter-step', { s, min, vmax, v, m })

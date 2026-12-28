@@ -15,7 +15,8 @@ import { clampParam } from './defaults.js'
 /**
  * @param {{footprintAlong: number|null, frontOverlapPct: number, triggerMode: string,
  *   intervalMode?: string, manualIntervalM?: number, manualIntervalS?: number,
- *   speed: number}} p
+ *   speed: number, heldM?: number|null}} p `heldM`: os metros entre fotos a manter, quando a
+ *   velocidade baixou para a câmara os acompanhar (os segundos escritos eram poucos)
  * @returns {{intervalM: number|null, autoIntervalM: number|null, seconds: number|null,
  *   writtenM: number|null, manual: boolean, frontOverlapPct: number|null}} `writtenM`: o
  *   passo que o ficheiro dá, em metros, com o arredondamento dele (à décima de metro ou
@@ -29,12 +30,15 @@ export function triggerInterval({
   manualIntervalM,
   manualIntervalS,
   speed,
+  heldM = null,
 }) {
   const autoIntervalM = photoInterval(footprintAlong, frontOverlapPct)
   const manual = intervalMode === 'manual'
   let intervalM = autoIntervalM
   let seconds = null
-  if (manual && triggerMode === 'time') {
+  if (manual && triggerMode === 'time' && heldM > 0) {
+    intervalM = heldM
+  } else if (manual && triggerMode === 'time') {
     const s = clampParam('manualIntervalS', Number(manualIntervalS))
     seconds = Number.isFinite(s) ? triggerParamValue(s) : null
     intervalM = seconds != null && speed > 0 ? seconds * speed : null

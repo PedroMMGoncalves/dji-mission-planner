@@ -1,9 +1,9 @@
 // Cartão 3 do painel da área: parâmetros de voo (altura, velocidade, sobreposições, orientação e terreno).
 import { useState } from 'react'
 import { payloadLabel, worstAglShown } from '../../data/drones.js'
-import { flightNames, rangeText } from '../../i18n/format.js'
+import { flightNames, rangeText, tCount } from '../../i18n/format.js'
 import { wrapAngle } from '../../mission/angles.js'
-import { paceText } from '../../mission/photoPace.js'
+import { paceWarning, speedLoweredText } from '../../i18n/pace.js'
 import { terrainWaypointCount } from '../../mission/blocks.js'
 import { MAG_MIN_SPACING_M } from '../../mission/magnetometer.js'
 import { errorText } from '../../utils/appError.js'
@@ -52,6 +52,8 @@ function followErrorText(res, t) {
  *   flightLabelOf?: (id: any) => string,
  *   aglWarn: any,
  *   triggerWarn: any,
+ *   speedLowered?: import('../../mission/photoPace.js').SpeedLowered|null,
+ *   flownOut?: number,
  *   waypointWarn: any,
  *   refAzimuth: any,
  *   relPressed: (...args: any[]) => any,
@@ -90,6 +92,9 @@ export default function FlightCard({
   routeClearance,
   aglWarn,
   triggerWarn,
+  // a velocidade que a câmara baixou, e os voos feitos que o plano já não tem
+  speedLowered = null,
+  flownOut = 0,
   waypointWarn,
   refAzimuth,
   relPressed,
@@ -341,7 +346,18 @@ export default function FlightCard({
           })}
         </Notice>
       )}
-      {triggerWarn && <Notice>{t('cp.flight.triggerFast', paceText(triggerWarn))}</Notice>}
+      {triggerWarn && <Notice>{paceWarning(t, triggerWarn)}</Notice>}
+      {speedLowered && (
+        <p className="text-xs leading-relaxed text-slate-300" data-testid="speed-lowered">
+          {speedLoweredText(t, speedLowered)}
+        </p>
+      )}
+      {speedLowered && flownOut > 0 && (
+        <Notice testId="speed-lowered-flown">
+          {tCount(t, 'day.logUnmatched', flownOut, { n: flownOut })}{' '}
+          {t('cp.flight.speedLoweredFlown')}
+        </Notice>
+      )}
       {waypointWarn != null && <Notice>{t('cp.flight.waypointWarn', { n: waypointWarn })}</Notice>}
       <div className="flex flex-col gap-2">
         <Help about={t('cp.orientation.title')} text={t('cp.orientation.azimuthHint')}>
