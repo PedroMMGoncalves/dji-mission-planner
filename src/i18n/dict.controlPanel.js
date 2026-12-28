@@ -1416,8 +1416,8 @@ export default {
   'cp.flight.manualInterval': { pt: 'Intervalo de disparo manual', en: 'Manual trigger interval' },
   'cp.flight.intervalValue': { pt: 'Intervalo de disparo', en: 'Trigger interval' },
   'cp.flight.intervalOverlap': {
-    pt: 'Sobreposição frontal resultante: {pct} % ({m} m entre fotos); o campo da sobreposição frontal deixa de contar.',
-    en: 'Resulting forward overlap: {pct} % ({m} m between photos); the forward overlap field no longer applies.',
+    pt: 'Sobreposição frontal resultante: {pct} % ({m} entre fotos); o campo da sobreposição frontal deixa de contar.',
+    en: 'Resulting forward overlap: {pct} % ({m} between photos); the forward overlap field no longer applies.',
   },
   'cp.flight.intervalOverlapLow': {
     pt: 'Abaixo de 60 % a reconstrução perde robustez.',

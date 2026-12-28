@@ -53,3 +53,20 @@ export function triggerInterval({
   }
   return { intervalM, autoIntervalM, seconds, writtenM, manual, frontOverlapPct: frontOverlap }
 }
+
+/**
+ * O disparo como se escreve no ecrã e no papel: o valor do ficheiro, por defeito à
+ * décima (5,49 m são 5,4), e não um arredondamento. Por waypoint é a distância entre os
+ * pontos, que o ficheiro leva inteira.
+ * @param {string|undefined} triggerMode 'distance' | 'time' | 'waypoint'
+ * @param {{intervalM: number|null, speed?: number, seconds?: number|null}} o
+ */
+export function triggerText(triggerMode, { intervalM, speed = 0, seconds = null }) {
+  if (!Number.isFinite(intervalM) || !(Number(intervalM) > 0)) return '—'
+  if (triggerMode === 'time') {
+    const s = seconds ?? triggerSecondsFor(Number(intervalM), speed)
+    return s == null ? '—' : `${s.toFixed(1)} s`
+  }
+  const m = triggerMode === 'waypoint' ? Number(intervalM) : triggerParamValue(intervalM)
+  return `${m.toFixed(1)} m`
+}

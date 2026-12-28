@@ -463,6 +463,7 @@ export default function MissionReport({
               setSheetsOpen={setSheetsOpen}
               daySheets={daySheets}
               lineSurvey={sensorCaps(sensor?.type).lineSurvey}
+              areaHa={stats?.areaHa}
             />
           )}
 

@@ -5,6 +5,7 @@ import { rangeText, tCount } from '../i18n/format.js'
 import { FLIGHT_COLORS } from '../hooks/useCorridorMission.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
 import { followErrorText, planErrorText } from '../mission/planError.js'
+import { triggerText } from '../mission/triggerInterval.js'
 import { computeGSD } from '../utils/geo.js'
 import { errorText, terrainErrorText as terrainErrText } from '../utils/appError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
@@ -441,11 +442,7 @@ export default function CorridorPanel({
           {!isLidar && (
             <Readout
               label={t('stats.interval')}
-              value={
-                Number.isFinite(flight.photoStepM)
-                  ? `${flight.photoStepM.toFixed(1)} m${flight.photoLimited ? ` · ${t('stats.intervalLimited')}` : ''}`
-                  : '—'
-              }
+              value={`${triggerText(corridorConfig.photoMode, { intervalM: flight.photoStepM })}${flight.photoLimited ? ` · ${t('stats.intervalLimited')}` : ''}`}
             />
           )}
         </Grid>
@@ -468,7 +465,7 @@ export default function CorridorPanel({
             />
             <Hint>
               {t('co.params.photoHint', {
-                m: Number.isFinite(flight.interval) ? flight.interval.toFixed(1) : '—',
+                m: triggerText(corridorConfig.photoMode, { intervalM: flight.interval }),
               })}
             </Hint>
           </Part>

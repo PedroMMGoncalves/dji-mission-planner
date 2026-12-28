@@ -39,6 +39,7 @@ import { UI } from './texts.js'
  *   setSheetsOpen: (...args: any[]) => any,
  *   daySheets: any,
  *   lineSurvey: boolean,
+ *   areaHa: number|null|undefined,
  * }} props
  */
 export default function FlightsCard({
@@ -69,6 +70,7 @@ export default function FlightsCard({
   setSheetsOpen,
   daySheets,
   lineSurvey,
+  areaHa,
 }) {
   /* ---------------------------- A tabela dos voos ---------------------------- */
   const cell = 'px-2.5 py-[7px] align-middle'
@@ -324,11 +326,8 @@ export default function FlightsCard({
   const nReduced = sheets.filter((x) => x.reduced).length
   const range = (list, unit = ' m') =>
     list.length ? `${rangeText(Math.min(...list), Math.max(...list), Math.round)}${unit}` : DASH
-  const areaSum = fmt(
-    sum(rows, (r) => r.areaHa),
-    2,
-    'ha',
-  )
+  const areaSumHa = sum(rows, (r) => r.areaHa)
+  const areaSum = fmt(areaSumHa, 2, 'ha')
   const kmSum = `${fmtKm(sum(rows, (r) => r.routeM))} km`
   const linesSum = lineSurvey ? L(UI.linesKm, { km: fmtKm(sum(rows, (r) => r.linesM)) }) : null
   const totals = (
@@ -432,6 +431,12 @@ export default function FlightsCard({
       </table>
     </div>
   )
+  // a área de cada voo é a das suas linhas, e a soma não é a do contorno
+  const areaNote = fin(areaHa) && Math.abs(areaSumHa - areaHa) >= 0.05 && (
+    <p data-testid="report-area-note" className="rep-muted m-0 mt-2 text-xs text-slate-400">
+      {L(UI.areaNote, { sum: fmt(areaSumHa, 2), area: fmt(areaHa, 2) })}
+    </p>
+  )
   const nbTotal = (
     <p className="rep-total rep-box m-0 mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-[9px] border border-slate-700 bg-sunken px-3 py-2 text-[13px] tabular-nums">
       <span className="font-semibold">{L(UI.total)}</span>
@@ -457,7 +462,7 @@ export default function FlightsCard({
               v: sheets[0].params.speedMS,
               f: sheets[0].params.frontPct,
               s: sheets[0].params.sidePct,
-              gsd: fin(sheets[0].params.gsdCm) ? sheets[0].params.gsdCm.toFixed(1) : DASH,
+              gsd: fin(sheets[0].params.gsdCm) ? sheets[0].params.gsdCm.toFixed(2) : DASH,
             })
           : null,
         sameRequested != null ? L(UI.commonZone, { r: sameRequested }) : null,
@@ -570,6 +575,7 @@ export default function FlightsCard({
           {nbTotal}
         </>
       )}
+      {areaNote}
 
       {/* as fichas inteiras de cada base (BaseFieldSheets), a um clique */}
       {sheets.length > 0 && (

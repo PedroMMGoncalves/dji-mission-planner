@@ -1,6 +1,7 @@
 // Relatório da missão: os parâmetros de voo e as estatísticas.
 import { sensorCaps, sensorControls } from '../../data/sensorTypes.js'
 import { rangeText } from '../../i18n/format.js'
+import { triggerText } from '../../mission/triggerInterval.js'
 import { densityMinimumText, fmtTime } from '../StatsPanel.jsx'
 import { DASH, fin, fmt, fmtInt, fmtKm } from './format.js'
 import { Card } from './shared.jsx'
@@ -70,13 +71,7 @@ export default function ParamsCard({
     intervalLimited && footprint?.along > 0
       ? `${fmt(Math.max(0, 100 * (1 - interval / footprint.along)), 0)} / ${fmt(p.sideOverlap, 0)} % (${t('stats.overlapAsked', { pct: fmt(p.frontOverlap, 0) })})`
       : `${fmt(p.frontOverlap, 0)} / ${fmt(p.sideOverlap, 0)} %`
-  const intervalText = !fin(interval)
-    ? DASH
-    : p.triggerMode === 'time'
-      ? speed
-        ? `${(interval / speed).toFixed(1)} s`
-        : DASH
-      : `${interval.toFixed(1)} m`
+  const intervalText = triggerText(p.triggerMode, { intervalM: interval, speed: speed ?? 0 })
 
   // o intervalo [pior, melhor] do GSD só quando, a 2 casas, ainda é um intervalo
   const f2 = (v) => v.toFixed(2)

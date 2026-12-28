@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
 import { totalTimeNote } from '../i18n/sets.js'
+import { triggerText } from '../mission/triggerInterval.js'
 import { CARD, ICON_BUTTON, Icon, PILL, useMedia, useToggleFocus } from './MapOverlay.jsx'
 
 const STATS_COLLAPSED_KEY = 'dji-mission-planner:stats:collapsed'
@@ -384,13 +385,11 @@ export default function StatsPanel({
               {!omit(interval) && (
                 <Row
                   label={t('stats.interval')}
-                  value={
-                    interval != null
-                      ? triggerMode === 'time'
-                        ? `${(intervalS ?? Math.floor((interval / speed) * 10 + 1e-9) / 10).toFixed(1)} s`
-                        : `${interval.toFixed(1)} m`
-                      : '—'
-                  }
+                  value={triggerText(triggerMode, {
+                    intervalM: interval,
+                    speed,
+                    seconds: intervalS,
+                  })}
                   extra={
                     interval == null
                       ? null
