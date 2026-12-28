@@ -4,8 +4,8 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { headerExport } from '../apoio/exportar.mjs'
 import { bodyText, exportReady } from '../apoio/pagina.mjs'
-import { abrirNoPainel, revelar, TF } from '../apoio/painel.mjs'
-import { comProjecto } from '../apoio/projecto.mjs'
+import { abrirNoPainel, abrirNotas, revelar, TF } from '../apoio/painel.mjs'
+import { comProjecto, savedProject } from '../apoio/projecto.mjs'
 import { toLL, toM } from '../fixtures.mjs'
 import { readRoutes } from '../kmz.mjs'
 
@@ -190,6 +190,7 @@ const p1 = (params, mais = {}) => ({
 const fechar = (page) => page.keyboard.press('Escape')
 const avisos = async (page) => {
   await page.getByTestId('preflight-pill').click()
+  await abrirNotas(page)
   const txt = await bodyText(page)
   await fechar(page)
   return txt
@@ -212,27 +213,42 @@ scenario('p1-limite-da-camara', async () => {
   const metricas = await page.getByTestId('stats-panel').innerText()
   const aviso = await avisos(page)
   check(
-    'P1 a 15 m/s: as Métricas dizem o intervalo e a sobreposição que a câmara dá, marcados',
-    /10\.5 m/.test(metricas) && /limite da câmara/.test(metricas) && /6\d–7\d \/ /.test(metricas),
+    'P1 a 15 m/s: as Métricas dizem a sobreposição pedida, sem «limite da câmara»',
+    !/limite da câmara/.test(metricas) && /8\d[^/\n]* \/ /.test(metricas),
     metricas.replace(/\s+/g, ' ').slice(0, 400),
   )
   check(
-    'P1 a 15 m/s: o aviso diz as duas saídas',
-    /voe a 7\.\d m\/s ou menos; a 15\.0 m\/s obtém 69 %/.test(aviso),
-    aviso.match(/O disparo pede[^\n]*/)?.[0],
+    'P1 a 15 m/s: o preflight diz a velocidade que se voa, e não pede outra',
+    /Voa a 7\.2 m\/s, e não aos 15 m\/s pedidos/.test(aviso) && !/O disparo pede/.test(aviso),
+    aviso.match(/(Voa a|O disparo pede)[^\n]*/)?.[0],
+  )
+  await abrirNoPainel(page, 'voo')
+  const nota = page.getByTestId('speed-lowered')
+  await revelar(page, nota)
+  check(
+    'P1 a 15 m/s: o painel diz a velocidade que se voa, e o campo guarda a pedida',
+    /Voa a 7\.2 m\/s \(pedidos 15\): a câmara precisa de 0\.7 s/.test(await nota.innerText()) &&
+      (await savedProject(page)).params.speed === 15,
+    await nota.innerText(),
   )
   const [rota] = await baixar(page, 'p1-limite.kmz')
   const passo = Number(tag(rota.wpml, 'actionTriggerParam').find((v) => Number(v) > 0))
-  const [pedidas, saem] = [fotosEm(rota.wpml, passo), fotosEm(rota.wpml, 10.5)]
+  const velocidades = ['autoFlightSpeed', 'waypointSpeed'].flatMap((k) =>
+    tag(rota.wpml, k).map(Number),
+  )
+  const pedidas = fotosEm(rota.wpml, passo)
   const mostradas = Number(
     (await page.getByTestId('stats-panel').innerText())
       .replace(/(\d)[\s\u00a0\u202f](?=\d{3}\b)/g, '$1')
       .match(/fotos[^\d]*(\d+)/i)?.[1],
   )
   check(
-    'P1 a 15 m/s: o ficheiro leva o pedido, e as fotos mostradas são as que saem',
-    passo < 5.2 && Math.abs(mostradas - saem) <= 3 && mostradas < 0.55 * pedidas,
-    `${passo} m no ficheiro (${pedidas} pedidas); ${mostradas} mostradas, ${saem} a 10,5 m`,
+    'P1 a 15 m/s: o ficheiro voa a 7.2 m/s, e a câmara tem tempo para todas as fotos',
+    velocidades.length > 0 &&
+      Math.max(...velocidades) === 7.2 &&
+      passo / 7.2 >= 0.7 &&
+      Math.abs(mostradas - pedidas) <= 3,
+    `${passo} m a ${Math.max(...velocidades)} m/s; ${mostradas} mostradas, ${pedidas} no ficheiro`,
   )
   await page.getByTestId('preflight-pill').click()
   await page.screenshot({ path: join(OUT, 'p1-limite-da-camara.png') })
@@ -276,9 +292,10 @@ scenario('p1-limite-da-camara', async () => {
   )
   const doCorredor = await avisos(corredor.page)
   check(
-    'P1 no corredor a 30 m e 12 m/s: o arrastamento avisa como na área',
-    /arrastamento a 1\/500 s é de 6\.4 px/.test(doCorredor),
-    doCorredor.match(/arrastamento[^\n]*/)?.[0],
+    'P1 no corredor a 30 m e 12 m/s: voa mais devagar, e o arrastamento conta com isso',
+    /Voa a 4\.\d m\/s, e não aos 12 m\/s pedidos/.test(doCorredor) &&
+      /arrastamento a 1\/500 s é de 2\.2 px/.test(doCorredor),
+    doCorredor.match(/(Voa a|arrastamento)[^\n]*/g)?.join(' | '),
   )
   check('P1 no limite: sem erros de página', !errors.length && !corredor.errors.length)
   await corredor.page.close()
