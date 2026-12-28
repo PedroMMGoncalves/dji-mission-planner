@@ -6,7 +6,9 @@
 import { useT } from '../i18n.jsx'
 import { lazy, Suspense, useMemo } from 'react'
 import { declaredStandIn, payloadDesc } from '../data/drones.js'
+import { splitNames } from '../i18n/spec.js'
 import { APP_BUILD, projectFileText } from '../mission/project.js'
+import { reportZones } from '../mission/reportZones.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
 import FlownMarksDialog from './FlownMarksDialog.jsx'
@@ -37,6 +39,7 @@ export default function AppOverlays({
   sheets,
   statsOps,
   days = null,
+  day = null,
   preflightState,
   session,
   showHelp,
@@ -63,7 +66,7 @@ export default function AppOverlays({
 }) {
   const { equipment, setEquipment, drone, aircraft, hardwareLabel, payload, sensor, batteryMin } =
     hw
-  const { params, speed, spacing, pace, gsd, gsdOblique, footprint } = areaParams
+  const { params, speed, spacing, gsd, gsdOblique, footprint } = areaParams
   const { corridorPreview } = corridor
   const { inspectPoints } = inspect
   const { ring } = geom
@@ -75,8 +78,27 @@ export default function AppOverlays({
   // as bases como o mapa as desenha (summarizeBases): ponto, letra e cor;
   // memorizadas para o relatório não recompor o mapa a cada render
   const reportBases = useMemo(
-    () => baseRows.map((b) => ({ point: b.point, label: b.label, color: b.color })),
+    () =>
+      baseRows.map((b) => ({
+        point: b.point,
+        label: b.label,
+        color: b.color,
+        radiusM: b.radiusM,
+      })),
     [baseRows],
+  )
+  const { zoneRings, zoneNumbers, zonePlaces } = geom.zones
+  const reportZonesData = useMemo(
+    () =>
+      reportZones({
+        rings: zoneRings,
+        numbers: zoneNumbers,
+        places: zonePlaces,
+        noFly: geom.noFly,
+        transits: area.transits,
+        labelOf: (id) => String(baseLayout?.byBlock?.[id]?.flightLabel || id),
+      }),
+    [zoneRings, zoneNumbers, zonePlaces, geom.noFly, area.transits, baseLayout],
   )
   const { view3d, profileBlocks, view3dColors, photos3d } = routeView
   const { rthInfo } = safetyChecks
@@ -171,13 +193,20 @@ export default function AppOverlays({
               camera={payloadDesc(payload, t)}
               declared={declaredStandIn(aircraft, payload)}
               sensor={sensor}
+              spec={sheets.areaSpec}
+              // com uma grelha importada, as células são as do ficheiro
+              splitText={geom.gridCells ? t('cards.sum.grid') : splitNames(t)[geom.split.mode]}
+              controlLines={
+                Number.isInteger(planOk.tieStartLine)
+                  ? planOk.lines.length - planOk.tieStartLine
+                  : null
+              }
+              zones={reportZonesData}
+              done={missionMode === 'area' && day?.available ? day.done : null}
               inspectPoints={inspectPoints}
               // a mesma velocidade limitada que entra no plano e no ficheiro
               params={params.speed === speed ? params : { ...params, speed }}
               spacing={spacing}
-              // o que a câmara dá a esta velocidade, e não o que se pede
-              interval={pace?.stepM ?? null}
-              intervalLimited={Boolean(pace?.limited)}
               gsd={gsd}
               gsdOblique={gsdOblique}
               footprint={footprint}

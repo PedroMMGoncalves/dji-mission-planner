@@ -68,6 +68,7 @@ export function useRouteOutputs({
     areaParams,
     corridor,
     geom,
+    terrainState,
     corridorOnTerrain,
     area,
     circular,

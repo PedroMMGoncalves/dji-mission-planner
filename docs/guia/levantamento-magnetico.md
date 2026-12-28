@@ -107,7 +107,7 @@ Guarde a tabela junto dos dados de cada dia: é ela que diz ao processamento que
 
 ## No campo
 
-A «Checklist de campo» tem um grupo para o magnetómetro. O essencial:
+A «Checklist de campo» tem um grupo para o magnetómetro, e não mostra os itens da fotografia. O relatório traz o controlo, as linhas repetidas, o voo de calibração (e em que voo vai) e as zonas de exclusão com a distância. O essencial:
 
 - sensor bem fixo ao trem;
 - estação base no mesmo ponto, a gravar em hora UTC do primeiro ao último voo;

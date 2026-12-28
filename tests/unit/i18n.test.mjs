@@ -23,6 +23,7 @@ import operationDict from '../../src/i18n/dict.operation.js'
 import templatesDict from '../../src/i18n/dict.templates.js'
 import guideDict from '../../src/i18n/dict.guide.js'
 import drawDict from '../../src/i18n/dict.draw.js'
+import specDict from '../../src/i18n/dict.spec.js'
 import { shortHint, shortText } from '../../src/i18n/sets.js'
 import { BaseSheetPage } from '../../src/components/BaseFieldSheets.jsx'
 import FirstSteps from '../../src/components/FirstSteps.jsx'
@@ -131,6 +132,8 @@ const guideNotes = (steps) =>
  * Uma familia nova no codigo tem de entrar nesta tabela.
  */
 const FAMILIES = {
+  // o que opsSummary contou das deslocações
+  'time.transit.*': ['none', 'estimated', 'bases'],
   'preflight.*': items.map((x) => x.code).filter((c) => !c.includes('*')),
   'preflight.takeoff-*': errorsIn('mission/takeoffRef.js'),
   'preflight.p1-focus-*': ['unset', 'first'],
@@ -421,6 +424,7 @@ describe('M3-T13: o dicionario contra o codigo', () => {
       ['dict.templates.js', Object.keys(templatesDict)],
       ['dict.guide.js', Object.keys(guideDict)],
       ['dict.draw.js', Object.keys(drawDict)],
+      ['dict.spec.js', Object.keys(specDict)],
     ]
     const vistas = new Map()
     const duplicadas = []

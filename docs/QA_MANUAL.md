@@ -762,6 +762,15 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   segurança, o preflight com os avisos do mesmo tipo numa tabela, a
   reprodutibilidade e as assinaturas. As secções da barra levam a cada
   uma; Esc fecha e o foco volta ao botão do relatório.
+- ☐ Relatório e checklist com o **magnetómetro**, com a **L3** e com a **P1**, com uma zona «Não
+  sobrevoar» e, no magnetómetro, o ponto de calibração fora da área.
+  **Esperado:** magnetómetro: «Modo: Geofísica», controlo, medida ao longo da linha, linhas
+  repetidas e voo de calibração, sem gimbal, sobreposição, GSD nem fotos, e na checklist nada de
+  cartões SD, imagens nem GCPs; L3: impulsos, retornos, varrimento, IMU e fotos a cada 2 s com a
+  sobreposição que sai (76 % a 100 m e 10 m/s com 80 % pedidos), sem «Bateria própria do scanner»;
+  P1: sobreposições, GSD e disparo. Nos três, a tabela das zonas e, no mapa, a zona às riscas com o
+  número e a distância, as bases e a calibração inteiras; impresso a preto e branco, «Não
+  sobrevoar» (riscas) e «Não levantar» (pontos) distinguem-se.
 - ☐ **Ver as fichas de campo das N bases**, por baixo da tabela.
   **Esperado:** as fichas inteiras de cada base, as da checklist (os
   ficheiros, a vista da base, as baterias); o botão passa a **Esconder as

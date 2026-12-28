@@ -145,6 +145,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   ficheiro corta à décima. O GSD da ficha e do relatório tem duas casas nos dois sítios.
 - **O relatório explica a soma das áreas dos voos** quando não é a da área: é a das linhas, o
   comprimento vezes o espaçamento.
+- **O relatório e a ficha de campo dizem os parâmetros do sensor.** Com o magnetómetro: linhas de
+  controlo, uma medida a cada quantos metros, linhas repetidas entre voos, voo de calibração e em
+  que voo vai, e nada de câmara (saíam sobreposição 80/70 %, gimbal e «GSD —»). Com a L3: impulsos,
+  retornos, varrimento, calibração do IMU e as fotos como o ficheiro as leva (uma a cada 2 s, 76 %
+  e não os 80 % pedidos). Com uma câmara, também o disparo.
+- **O relatório tem as zonas de exclusão**, com o número, o tipo, a distância e que voos as
+  contornam, e diz que voos já estão feitos.
+- **O mapa do relatório mostra as zonas, o que ficou fora do plano, as zonas de descolagem e o
+  trânsito que contorna**, com legenda, e enquadra tudo: cortava o voo de calibração e as bases.
+  «Não sobrevoar» e «Não levantar» distinguem-se numa cópia a preto e branco.
+- **A checklist só pergunta o que o payload tem.** Com o magnetómetro saíam itens críticos de
+  fotografia; entram o voo de calibração feito e a descolagem no ponto da base. Com a L3 sai a
+  bateria própria do scanner. Uma checklist já começada mantém o que estava marcado.
 
 ### Alterado (mapa, zonas e voos feitos)
 

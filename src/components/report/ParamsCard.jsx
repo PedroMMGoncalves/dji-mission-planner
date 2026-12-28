@@ -1,7 +1,13 @@
 // Relatório da missão: os parâmetros de voo e as estatísticas.
-import { sensorCaps, sensorControls } from '../../data/sensorTypes.js'
 import { rangeText } from '../../i18n/format.js'
-import { triggerText } from '../../mission/triggerInterval.js'
+import {
+  calibrationSpecText,
+  controlSpecText,
+  imuText,
+  overlapSpecText,
+  pcPhotoText,
+  triggerSpecText,
+} from '../../i18n/spec.js'
 import { densityMinimumText, fmtTime } from '../StatsPanel.jsx'
 import { DASH, fin, fmt, fmtInt, fmtKm } from './format.js'
 import { Card } from './shared.jsx'
@@ -28,51 +34,44 @@ function KeyRows({ rows }) {
 }
 
 /**
- * Os parâmetros de voo em duas colunas e as estatísticas.
+ * Os parâmetros de voo em duas colunas, os do sensor (planSpec), e as estatísticas.
  * @param {{
- *   interval: any,
- *   intervalLimited?: boolean,
  *   p: any,
- *   speed: any,
+ *   spec: any,
  *   gsd: any,
  *   gsdOblique?: number|null,
  *   unc: any,
  *   L: (v: any, vars?: any) => string,
  *   terrainFollowOn: boolean,
- *   sensor: any,
  *   pointDensity: any,
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   footprint: any,
  *   spacing: any,
  *   nFlights: number,
+ *   splitText: string|null,
+ *   controlText: string|null,
+ *   calibrationText: string|null,
  *   stats: any,
  * }} props
  */
 export default function ParamsCard({
-  interval,
-  intervalLimited = false,
   p,
-  speed,
+  spec,
   gsd,
   gsdOblique = null,
   unc,
   L,
   terrainFollowOn,
-  sensor,
   pointDensity,
   t,
   footprint,
   spacing,
   nFlights,
+  splitText,
+  controlText,
+  calibrationText,
   stats,
 }) {
-  // com a câmara a mandar, a frontal é a que se obtém, com a pedida ao lado
-  const overlapText =
-    intervalLimited && footprint?.along > 0
-      ? `${fmt(Math.max(0, 100 * (1 - interval / footprint.along)), 0)} / ${fmt(p.sideOverlap, 0)} % (${t('stats.overlapAsked', { pct: fmt(p.frontOverlap, 0) })})`
-      : `${fmt(p.frontOverlap, 0)} / ${fmt(p.sideOverlap, 0)} %`
-  const intervalText = triggerText(p.triggerMode, { intervalM: interval, speed: speed ?? 0 })
-
   // o intervalo [pior, melhor] do GSD só quando, a 2 casas, ainda é um intervalo
   const f2 = (v) => v.toFixed(2)
   const gsdRange = fin(gsd) && unc?.gsd ? rangeText(unc.gsd[0], unc.gsd[1], f2) : null
@@ -82,29 +81,13 @@ export default function ParamsCard({
       ? t('stats.gsdBoth', { nadir: f2(gsd), oblique: f2(gsdOblique) })
       : fmt(gsd, 2, 'cm/px')
   const gsdExtra = gsdRange != null && gsdRange !== f2(gsd) ? ` (${gsdRange})` : null
-  const paramRows = [
-    [L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel), fmt(p.altitude, 0, 'm')],
-    // um magnetómetro não tem GSD (#108)
-    ...(sensorCaps(sensor?.type).noOptics ? [] : [[L(UI.pGsd), gsdText, gsdExtra]]),
-    ...(pointDensity
-      ? [
-          [t('stats.density'), `${Math.round(pointDensity.mean)} pts/m²`],
-          [t('stats.densityMin'), `${densityMinimumText(pointDensity)} pts/m²`],
-        ]
-      : []),
-    [L(UI.pSpeed), fmt(p.speed, 1, 'm/s')],
-    ...(p.spacingMode === 'manual'
-      ? [[L(UI.pManualSpacing), fmt(p.manualSpacing, 1, 'm')]]
-      : [[L(UI.pOverlap), overlapText]]),
-    ...(unc?.front && unc?.side
-      ? [
-          [
-            t('stats.overlapRange'),
-            `${rangeText(unc.front[0], unc.front[1], Math.round)} / ${rangeText(unc.side[0], unc.side[1], Math.round)} %`,
-          ],
-        ]
-      : []),
-    ...(footprint && fin(footprint.across)
+  const yesNo = (v) => L(v ? UI.yes : UI.no)
+  const pct = (v) => fmt(v, 0, '%')
+  const angleRow = [L(UI.pAngle), fin(p.angle) ? `${p.angle.toFixed(0)}°` : DASH]
+  const spacingRow = [L(UI.pSpacing), fmt(spacing, 1, 'm')]
+  const splitRow = [L(UI.pSplit), splitText || DASH]
+  const footprintRows =
+    footprint && fin(footprint.across)
       ? [
           [
             t('stats.footprint'),
@@ -113,21 +96,105 @@ export default function ParamsCard({
               : t('stats.swath', { v: footprint.across.toFixed(0) }),
           ],
         ]
-      : []),
-    [L(UI.pSpacing), fmt(spacing, 1, 'm')],
-    [
-      L(UI.pInterval),
-      intervalLimited ? `${intervalText} (${t('stats.intervalLimited')})` : intervalText,
+      : []
+  // o que só cada tipo de sensor tem (planSpec): um magnetómetro não tem câmara, e uma L3
+  // tem a aquisição e as fotos que o ficheiro lhe dá
+  const ofKind = {
+    lines: (s) => [
+      spacingRow,
+      [
+        L(UI.pSample),
+        s.sampleM != null
+          ? L(UI.sample, { m: s.sampleM.toFixed(3), hz: s.sampleHz })
+          : L(UI.sampleUnknown),
+      ],
+      [
+        L(UI.pControl),
+        [controlSpecText(t, s), s.controlEveryM != null && controlText].filter(Boolean).join(' · '),
+      ],
+      [L(UI.pOverlapLines), overlapSpecText(t, s)],
+      [L(UI.pReciprocal), yesNo(s.reciprocal)],
+      [L(UI.pOvershoot), L(UI.overshoot, { m: fmt(s.overshootM, 0, 'm'), s: s.cutS })],
+      angleRow,
+      [L(UI.pBufferM), s.marginM != null ? fmt(s.marginM, 0, 'm') : L(UI.noMargin)],
+      splitRow,
+      [
+        L(UI.pCalibration),
+        [calibrationSpecText(t, s), s.calibration && calibrationText].filter(Boolean).join(' · '),
+        null,
+        true,
+      ],
     ],
-    [L(UI.pAngle), fin(p.angle) ? `${p.angle.toFixed(0)}°` : DASH],
-    [L(UI.pBuffer), fmt(p.bufferPct, 0, '%')],
-    // sem gimbal que o ficheiro rode (Mapper+, magnetómetro) não há inclinação a dizer
-    ...(sensorControls(sensor).hasGimbal
-      ? [[L(UI.pGimbal), fin(p.gimbalPitch) ? `${p.gimbalPitch.toFixed(0)}°` : DASH]]
-      : []),
-    [L(UI.pCrosshatch), p.crosshatch ? L(UI.yes) : L(UI.no)],
+    lidar: (s) => [
+      ...(pointDensity
+        ? [
+            [t('stats.density'), `${Math.round(pointDensity.mean)} pts/m²`],
+            [t('stats.densityMin'), `${densityMinimumText(pointDensity)} pts/m²`],
+          ]
+        : []),
+      ...footprintRows,
+      spacingRow,
+      [L(UI.pSide), pct(s.sidePct)],
+      ...(s.acquisition
+        ? [
+            [t('cp.acq.rate'), t('cp.acq.rateOption', { khz: s.acquisition.rateKhz })],
+            [t('cp.acq.returns'), String(s.acquisition.returns)],
+            [t('cp.acq.scan'), t(`cp.acq.scan.${s.acquisition.scanMode}`)],
+          ]
+        : []),
+      angleRow,
+      [L(UI.pBuffer), pct(p.bufferPct)],
+      ...(s.gimbalDeg != null ? [[L(UI.pGimbal), `${s.gimbalDeg.toFixed(0)}°`]] : []),
+      [L(UI.pCrosshatch), yesNo(p.crosshatch)],
+      splitRow,
+      ...(s.acquisition
+        ? [
+            [L(UI.pPcPhotos), pcPhotoText(t, s.acquisition), null, true],
+            [t('cp.acq.imu'), imuText(t, s.acquisition), null, true],
+          ]
+        : []),
+    ],
+    photo: (s) => [
+      [L(UI.pGsd), gsdText, gsdExtra],
+      // com a câmara a mandar, a frontal é a que se obtém, com a pedida ao lado
+      [
+        L(UI.pOverlap),
+        `${fmt(s.frontPct, 0)} / ${pct(s.sidePct)}`,
+        s.trigger?.limited
+          ? ` (${t('stats.overlapAsked', { pct: fmt(p.frontOverlap, 0) })})`
+          : null,
+      ],
+      ...(unc?.front && unc?.side
+        ? [
+            [
+              t('stats.overlapRange'),
+              `${rangeText(unc.front[0], unc.front[1], Math.round)} / ${rangeText(unc.side[0], unc.side[1], Math.round)} %`,
+            ],
+          ]
+        : []),
+      ...footprintRows,
+      spacingRow,
+      [L(UI.pTrigger), triggerSpecText(t, s.trigger)],
+      angleRow,
+      [L(UI.pBuffer), pct(p.bufferPct)],
+      [L(UI.pGimbal), fin(s.gimbalDeg) ? `${s.gimbalDeg.toFixed(0)}°` : DASH],
+      [L(UI.pCrosshatch), yesNo(p.crosshatch)],
+      splitRow,
+    ],
+  }
+  const paramRows = [
+    [
+      L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel),
+      fmt(p.altitude, 0, 'm'),
+      spec.followM != null ? ` ±${spec.followM} m` : null,
+    ],
+    [L(UI.pSpeed), fmt(p.speed, 1, 'm/s')],
+    ...ofKind[spec.kind](spec),
   ]
-  const half = Math.ceil(paramRows.length / 2)
+  // os textos compridos ocupam a largura toda, por baixo das duas colunas
+  const short = paramRows.filter((r) => !r[3])
+  const long = paramRows.filter((r) => r[3])
+  const half = Math.ceil(short.length / 2)
 
   return (
     <Card
@@ -136,9 +203,10 @@ export default function ParamsCard({
       note={nFlights > 1 ? L(UI.paramsSame) : null}
     >
       <div className="rep-two grid grid-cols-1 gap-x-8 md:grid-cols-2">
-        <KeyRows rows={paramRows.slice(0, half)} />
-        <KeyRows rows={paramRows.slice(half)} />
+        <KeyRows rows={short.slice(0, half)} />
+        <KeyRows rows={short.slice(half)} />
       </div>
+      {long.length > 0 && <KeyRows rows={long} />}
       {stats ? (
         <dl className="rep-tiles m-0 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {[
@@ -146,9 +214,7 @@ export default function ParamsCard({
             [t('stats.lines'), fmtInt(stats.lineCount)],
             [t('stats.waypoints'), fmtInt(stats.waypointCount)],
             [t('stats.totalDist'), `${fmtKm(stats.pathLengthM)} km`],
-            ...(sensorCaps(sensor?.type).noOptics
-              ? []
-              : [[t('stats.photos'), fmtInt(stats.photoCount)]]),
+            ...(spec.kind === 'photo' ? [[t('stats.photos'), fmtInt(stats.photoCount)]] : []),
             [t('stats.missionTime'), fmtTime(stats.flightTimeS)],
           ].map(([k, v]) => (
             <div

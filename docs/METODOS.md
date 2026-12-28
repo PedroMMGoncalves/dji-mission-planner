@@ -566,7 +566,7 @@ Uma zona nova leva o seguinte a esse; uma apagada deixa o seu por usar, também 
 área»; a que passa de dentro para fora, ou ao contrário, leva-o consigo. O Ctrl+Z repõe-nos com as
 zonas. Um projecto sem o campo (todos os de antes) tem os da ordem, os que sempre mostrou, e o
 campo só se grava (não `null`) quando deixam de ser esses. Ilegível, repetido ou acima do último: os da ordem.
-O painel, o mapa, as mensagens e as coordenadas mostram o mesmo; nem o preflight, nem o relatório, nem as exportações dizem zonas pelo número.
+O painel, o mapa, as mensagens, as coordenadas e o relatório mostram o mesmo; nem o preflight nem as exportações dizem zonas pelo número.
 
 **O que uma zona deixa de fora.** Se o que se tira partir a área, planeia-se só o pedaço maior
 (`planningArea`). Os outros, acima de `NO_FLY_LOST_HA`, voltam em `lost`: o mapa pinta-os às
@@ -2707,6 +2707,27 @@ lugar do voo no dia (`dayFlightOrder`) e o aviso da zona com a regra do
 preflight (`zoneNotice`: sem raio, a baixar o voo `cause.belowM`, só
 reduzida, fora do relevo); impressa, a letra só encolhe quando o conteúdo
 passa a área útil da A4.
+
+**Os parâmetros, por tipo de sensor** (`planSpec`, `src/mission/planSpec.js`; os textos em
+`src/i18n/spec.js`). A linha dos parâmetros da ficha, o relatório e a nota do «Plano de voo
+carregado» da checklist dizem o que o ficheiro leva, e não o que se pediu:
+
+- por linhas (magnetómetro): altura com a tolerância com que a rota se fez (`magToleranceM`),
+  velocidade, espaçamento, intervalo do controlo e, no relatório, a distância entre medidas
+  (velocidade / cadência do registador), linhas repetidas entre voos, os dois sentidos,
+  prolongamento e corte, margem, tipo de divisão e voo de calibração;
+- LiDAR: a sobreposição lateral que sai do espaçamento e, na L3, impulsos, retornos, varrimento, a
+  calibração do IMU e as fotos de `pointCloudPhotos` (intervalo e sobreposição frontal reais);
+- câmara: as sobreposições que saem do disparo e do espaçamento, o GSD, o disparo e o gimbal.
+
+O relatório tem ainda as zonas de exclusão (`reportZones`): número, tipo, sítio, área, a distância e
+que voos as contornam no trânsito. O mapa dele enquadra tudo o que desenha (`mapPoints`): área,
+linhas, bases com a zona de descolagem, zonas com a distância, o que ficou fora do plano e o
+trânsito que contorna.
+
+**A checklist por payload** (`checklistNeeds`, `src/data/sensorTypes.js`). Cada item diz do que
+precisa (óptica, fotografias, bateria própria, GCPs, voo de calibração), e `fasesPara` tira os que
+não se aplicam sem mudar o índice dos outros: o estado gravado é por fase, grupo e item.
 
 **KML «Bases e blocos»** (`buildBasesKML`, `<missão>_bases.kml`), para o
 Google Earth ou a navegação no telemóvel — nunca para o Pilot 2: uma pasta

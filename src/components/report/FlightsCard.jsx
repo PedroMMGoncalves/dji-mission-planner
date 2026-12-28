@@ -2,6 +2,7 @@
 import { rangeText } from '../../i18n/format.js'
 import { placeBadge, placeName } from '../../i18n/places.js'
 import { dayFlightsText, totalTimeNote } from '../../i18n/sets.js'
+import { specLine } from '../../i18n/spec.js'
 import BaseFieldSheets, { viewCaveatText, viewTerrainText } from '../BaseFieldSheets.jsx'
 import { fmtClock, fmtTime } from '../StatsPanel.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -38,6 +39,7 @@ import { UI } from './texts.js'
  *   sheetsOpen: boolean,
  *   setSheetsOpen: (...args: any[]) => any,
  *   daySheets: any,
+ *   done?: Set<string>|null,
  *   lineSurvey: boolean,
  *   areaHa: number|null|undefined,
  * }} props
@@ -69,9 +71,14 @@ export default function FlightsCard({
   sheetsOpen,
   setSheetsOpen,
   daySheets,
+  done = null,
   lineSurvey,
   areaHa,
 }) {
+  // os feitos no registo de voos; sem nenhum, só a contagem
+  const nDone = rows.filter((r) => done?.has(r.label)).length
+  const flownText = done && L(UI.flownOf, { done: nDone, n: rows.length })
+  const stateOf = (r) => nDone > 0 && L(done?.has(r.label) ? UI.flownYes : UI.flownNo)
   /* ---------------------------- A tabela dos voos ---------------------------- */
   const cell = 'px-2.5 py-[7px] align-middle'
   // a base, a zona e a cota: ao meio numa linha, no alto da primeira com várias
@@ -274,6 +281,11 @@ export default function FlightsCard({
               </td>
               <th scope="row" className={`${cell} text-left font-normal ${line}`}>
                 <span className="block font-semibold">{r.label}</span>
+                {stateOf(r) && (
+                  <span data-testid="report-flown" className={sub}>
+                    {stateOf(r)}
+                  </span>
+                )}
                 <span className={`rep-wrap xl:whitespace-nowrap ${sub}`}>
                   {fmt(r.areaHa, 2, 'ha')} · {fmtKm(r.routeM)} km
                 </span>
@@ -417,6 +429,11 @@ export default function FlightsCard({
                     style={{ backgroundColor: r.color }}
                   />
                   <span className="font-semibold">{r.label}</span>
+                  {stateOf(r) && (
+                    <span data-testid="report-flown" className="text-xs text-slate-400">
+                      {stateOf(r)}
+                    </span>
+                  )}
                 </span>
               </th>
               <td className={`${nbCell} whitespace-nowrap`}>{fmt(r.areaHa, 2, 'ha')}</td>
@@ -456,15 +473,7 @@ export default function FlightsCard({
   // o que é igual em todos os voos, por cima da tabela
   const common = withBases
     ? [
-        sheets[0]?.params
-          ? t('bases.sheet.paramsValue', {
-              alt: Math.round(sheets[0].params.altitudeM),
-              v: sheets[0].params.speedMS,
-              f: sheets[0].params.frontPct,
-              s: sheets[0].params.sidePct,
-              gsd: fin(sheets[0].params.gsdCm) ? sheets[0].params.gsdCm.toFixed(2) : DASH,
-            })
-          : null,
+        sheets[0]?.params ? specLine(t, sheets[0].params) : null,
         sameRequested != null ? L(UI.commonZone, { r: sameRequested }) : null,
         fin(sheets[0]?.takeoffM) ? L(UI.commonTakeoff, { m: sheets[0].takeoffM }) : null,
         L(UI.commonSets),
@@ -485,11 +494,14 @@ export default function FlightsCard({
     <Card
       id="rep-voos"
       title={L(withBases ? UI.flightsByBase : UI.flights)}
-      note={
+      note={[
         withBases
           ? L(UI.flightsNoteBases, { bases: basesText, flights: flightsText })
-          : L(UI.flightsNote, { flights: flightsText })
-      }
+          : L(UI.flightsNote, { flights: flightsText }),
+        flownText,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       className="rep-flow"
     >
       {days?.length > 1 && (

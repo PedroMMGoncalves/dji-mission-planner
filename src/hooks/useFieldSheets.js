@@ -17,6 +17,7 @@ import {
 } from '../mission/fieldSheet.js'
 import { outsideZonesOf } from '../mission/noFly.js'
 import { openArea } from '../mission/outsideZones.js'
+import { planSpec } from '../mission/planSpec.js'
 import {
   buildFilesZip,
   DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
@@ -30,6 +31,7 @@ export function useFieldSheets({
   areaParams,
   corridor,
   geom,
+  terrainState,
   corridorOnTerrain,
   area,
   circular,
@@ -45,8 +47,19 @@ export function useFieldSheets({
   runExport,
   missionName,
 }) {
-  const { drone, aircraft, payload, equipment, vlosM, sensor, missionBatteryType, batteryMin } = hw
-  const { params, speed, spacing, gsd } = areaParams
+  const {
+    drone,
+    aircraft,
+    equipment,
+    vlosM,
+    sensor,
+    payload,
+    acquisition,
+    missionBatteryType,
+    batteryMin,
+  } = hw
+  const { params, speed, spacing, gsd, footprint, trigger, pace } = areaParams
+  const { terrainFollow } = terrainState
   const { corridorSpeed, corridorFlight } = corridor
   const { ring, holes, importParts, gridCells, disabledTiles } = geom
   const outsideZones = outsideZonesOf(geom.split)
@@ -74,50 +87,73 @@ export function useFieldSheets({
   const { rthInfo } = safetyChecks
   // os parâmetros que o piloto confere no Pilot 2, na ficha (M3-U10)
   // (no corredor, a altura e as sobreposições que o corredor usa: as suas ou as da área)
-  const sheetParams = useMemo(
+  const areaSpec = useMemo(
     () =>
-      missionMode === 'corridor'
-        ? {
-            altitudeM: corridorFlight.altitude,
-            speedMS: corridorSpeed,
-            frontPct: corridorFlight.frontOverlap,
-            sidePct: corridorFlight.sideOverlap,
-            gsdCm: computeGSD(sensor, corridorFlight.altitude, -90),
-          }
-        : missionMode === 'circular'
-          ? {
-              altitudeM: circularFlight.altitude,
-              speedMS: circularSpeed,
-              frontPct: circularFlight.frontOverlap,
-              sidePct: circularConfig.overlapPct,
-              gsdCm: computeGSD(sensor, circularFlight.altitude, circularConfig.gimbalPitch),
-            }
-          : {
-              altitudeM: params.altitude,
-              speedMS: speed,
-              frontPct: params.frontOverlap,
-              sidePct: params.sideOverlap,
-              gsdCm: Number.isFinite(gsd) ? gsd : null,
-              declared: declaredStandIn(aircraft, payload),
-            },
+      planSpec({
+        sensor,
+        payload,
+        acquisition,
+        params,
+        speed,
+        spacingM: spacing,
+        footprint,
+        trigger,
+        pace,
+        gsdCm: gsd,
+        terrainFollow,
+      }),
     [
-      missionMode,
-      corridorFlight,
-      corridorSpeed,
-      circularFlight,
-      circularSpeed,
-      circularConfig.overlapPct,
-      circularConfig.gimbalPitch,
       sensor,
-      params.altitude,
-      params.frontOverlap,
-      params.sideOverlap,
-      speed,
-      gsd,
-      aircraft,
       payload,
+      acquisition,
+      params,
+      speed,
+      spacing,
+      footprint,
+      trigger,
+      pace,
+      gsd,
+      terrainFollow,
     ],
   )
+  const sheetParams = useMemo(() => {
+    if (missionMode !== 'corridor' && missionMode !== 'circular')
+      return { ...areaSpec, declared: declaredStandIn(aircraft, payload) }
+    const own = missionMode === 'corridor'
+    const { altitude, frontOverlap, sideOverlap } = own ? corridorFlight : circularFlight
+    const gimbalPitch = own ? -90 : circularConfig.gimbalPitch
+    return planSpec({
+      sensor,
+      payload,
+      acquisition,
+      params: {
+        ...params,
+        altitude,
+        frontOverlap,
+        sideOverlap: own ? sideOverlap : circularConfig.overlapPct,
+        gimbalPitch,
+        crosshatch: false,
+      },
+      speed: own ? corridorSpeed : circularSpeed,
+      gsdCm: computeGSD(sensor, altitude, gimbalPitch),
+      terrainFollow,
+    })
+  }, [
+    missionMode,
+    areaSpec,
+    aircraft,
+    corridorFlight,
+    corridorSpeed,
+    circularFlight,
+    circularSpeed,
+    circularConfig.overlapPct,
+    circularConfig.gimbalPitch,
+    sensor,
+    payload,
+    acquisition,
+    params,
+    terrainFollow,
+  ])
   // o tempo fixo de descolagem e aterragem (magnetómetro, #144)
   const { overheadS } = useMemo(() => timeModelFor(params, sensor.type), [params, sensor.type])
   // a ficha de uma rota única com a base marcada (área sem blocos, corredor,
@@ -420,6 +456,10 @@ export function useFieldSheets({
   ])
 
   return {
+    // o que o ficheiro da área leva, para o relatório e a checklist (planSpec)
+    areaSpec,
+    // e o da missão do separador aberto, o das fichas
+    missionSpec: sheetParams,
     fieldSheets,
     fieldSheetsDay,
     areaKmlNotes,
