@@ -378,7 +378,7 @@ export default function AreaCard({
       {terrain.status === 'error' && (
         <Notice tone="error">{terrainErrorText(terrain.error, t)}</Notice>
       )}
-      {terrain.status === 'ready' && !terrainCovers && (
+      {hasRing && terrain.status === 'ready' && !terrainCovers && (
         <Notice tone="error">{t('cp.terrain.outOfCoverage')}</Notice>
       )}
       <p className="text-xs leading-relaxed text-slate-400">
