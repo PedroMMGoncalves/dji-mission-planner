@@ -643,6 +643,14 @@ export default {
     pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. As ligações só contornam a zona com o seguimento de terreno: carregue o relevo e ligue-o.',
     en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. Links only go around the zone with terrain follow: load the terrain and turn it on.',
   },
+  'preflight.nofly-crossed-cal': {
+    pt: 'A figura de calibração cruza uma zona a não sobrevoar, em {lat}, {lon}. Mude o ponto de calibração, ou reduza o lado dos quadrados.',
+    en: 'The calibration figure crosses a no-overflight zone, at {lat}, {lon}. Move the calibration point, or reduce the side of the squares.',
+  },
+  'preflight.nofly-near-cal': {
+    pt: 'A figura de calibração passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (em {lat}, {lon}). Mude o ponto de calibração, ou reduza o lado dos quadrados.',
+    en: 'The calibration figure passes {m} m from a no-overflight zone, less than the requested {margin} m (at {lat}, {lon}). Move the calibration point, or reduce the side of the squares.',
+  },
   'preflight.nofly-crossed-mode': {
     pt: 'A rota cruza uma zona a não sobrevoar em {n} troço(s); o primeiro no voo {flight}, em {lat}, {lon}. Neste modo a rota não contorna as zonas: mude-a, ou use o separador «Área».',
     en: 'The route crosses a no-overflight zone on {n} leg(s); the first in flight {flight}, at {lat}, {lon}. In this mode the route does not go around the zones: change it, or use the "Area" tab.',
@@ -664,8 +672,8 @@ export default {
     en: '{n} no-overflight zone(s), with {margin} m requested distance: in this mode neither the route nor the transit to and from the base goes around them. Both are checked for crossing them or passing closer than that distance.',
   },
   'preflight.nofly-near': {
-    pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Se for a figura de calibração, mude-lhe o ponto; se não, mude a orientação das linhas ou desligue a margem da área.',
-    en: 'The route passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}). If it is the calibration figure, move its point; otherwise change the line direction or turn the area margin off.',
+    pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Mude a orientação das linhas ou desligue a margem da área.',
+    en: 'The route passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}). Change the line direction or turn the area margin off.',
   },
   'preflight.nofly-transit-mode': {
     pt: 'O trânsito em linha recta entre a base e a rota cruza uma zona a não sobrevoar em {n} troço(s). Neste modo a aplicação não o contorna: mude a base ou voe esse troço à mão.',

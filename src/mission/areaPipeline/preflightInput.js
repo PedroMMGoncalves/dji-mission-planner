@@ -202,6 +202,16 @@ export function magnetometerInput({
 }
 
 /**
+ * Os pontos da figura de calibração que a rota da área leva; null sem ela.
+ * @param {any} plan o plano válido, ou null
+ * @returns {number[][]|null}
+ */
+export function figureOf(plan) {
+  const n = plan?.calFigure ?? plan?.calLines ?? 0
+  return n > 0 ? plan.lines.slice(0, n).flat() : null
+}
+
+/**
  * As zonas a não sobrevoar (#86): o que a rota de verificação (a que se exporta,
  * voo a voo) e os trânsitos de e para a base ainda cruzam. Nos outros modos a rota
  * não se desvia das zonas: só se verifica (#154). null sem zonas.
@@ -211,9 +221,10 @@ export function magnetometerInput({
  *   flightOfIndex: ((i: number) => string|null)|null,
  *   transits?: import('../transitDetour.js').TransitReport[]|null,
  *   labels?: Record<string, string>,
+ *   figure?: number[][]|null,
  *   legs?: ReturnType<typeof import('../modeTransit.js').modeTransit>|null}} o `baseOf`: o
  *   ponto da base de cada voo; `legs`: nos outros modos, o que o trânsito faz às zonas;
- *   `transits`: na área, por onde vai o trânsito de cada um; `labels`: flightLabelsOf
+ *   `figure`: figureOf(plano); `transits`: na área, por onde vai o trânsito de cada um; `labels`: flightLabelsOf
  */
 export function noFlyInput(
   zones,
@@ -228,6 +239,7 @@ export function noFlyInput(
     transits = null,
     labels = {},
     legs = null,
+    figure = null,
   },
 ) {
   if (!zones?.zones?.length) return null
@@ -235,8 +247,17 @@ export function noFlyInput(
   const line = isLineSurvey(sensor.type)
   const maxM = !isArea ? null : line ? MAG_TURN_DAMPING_M : pointCloudTurnM(sensor)
   const cornerM = line ? magCornerDampingM(overshootM) : null
-  const { crossings, curves, at, index, transit, near } = noFlyCheck(zones, waypoints, {
+  const {
+    crossings,
+    curves,
+    at,
+    index,
+    transit,
+    near,
+    figure: onFigure,
+  } = noFlyCheck(zones, waypoints, {
     breaks,
+    figure,
     baseOf,
     dampingAt: maxM
       ? (flight, i) => coordinatedTurnAt(flight, i, maxM, cornerM)?.damping ?? 0
@@ -251,6 +272,7 @@ export function noFlyInput(
     lostHa: zones.lostHa,
     cutUnknown: zones.cutUnknown ?? [],
     crossings,
+    figure: onFigure,
     at,
     flight: index != null && flightOfIndex ? flightOfIndex(index) : null,
     transit: legs?.crossings ?? transit,

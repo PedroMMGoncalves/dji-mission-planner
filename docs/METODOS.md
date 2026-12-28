@@ -3217,6 +3217,9 @@ de cada voo nem a sobreposição. Verificações novas:
   dela (`curvedRoute`: o arco de círculo tangente aos dois troços, à distância do
   amortecimento). Bloqueio. `nofly-curve-near`: os troços a direito respeitam a distância
   pedida, e só a curva passa mais perto, sem contorno que o evite. Bloqueio também.
+- `nofly-crossed-cal` e `nofly-near-cal`: é a figura de calibração que cruza uma zona
+  (bloqueio) ou passa a menos da distância pedida (aviso). A figura não se desvia das
+  zonas, e os remédios são os dela: o ponto e o lado dos quadrados.
 - `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
   contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
   também não; `nofly-transit-near-mode`: passa a menos da distância pedida. Avisos.

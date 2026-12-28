@@ -27,6 +27,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Uma base numa reentrância estreita de uma zona dá a razão certa**: não há saída à distância
   pedida, e diz-se a maior com que há. Dizia-se que a base estava a menos dessa distância, mesmo a
   120 m. Uma base entre 1 e 1,05 vezes a distância pedida (a 10,2 m, com 10) deixa de bloquear.
+- **Quando é a figura de calibração que cruza uma zona, a mensagem di-lo** e dá os remédios que
+  servem: mudar o ponto ou reduzir o lado dos quadrados. Mandava mudar a orientação das linhas, a
+  divisão ou a distância, e nada disso resolvia.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
 
 ### Alterado (mapa, zonas e voos feitos)
