@@ -1,6 +1,7 @@
 // Gaveta do cartão 3 do painel da área: as faixas, o desenho magnético, a captura e as passagens.
 import { sensorControls } from '../../data/sensorTypes.js'
 import { perpendicularToStrike } from '../../mission/magnetometer.js'
+import { triggerText } from '../../mission/triggerInterval.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import { wrapAngle } from '../../mission/angles.js'
 import NumberInput from '../NumberInput.jsx'
@@ -420,7 +421,9 @@ export default function FlightDrawer({
                   params.intervalMode === 'manual'
                     ? t('cards.intervalManual')
                     : params.triggerMode !== 'time' && trigger?.intervalM != null
-                      ? t('cards.intervalAuto', { m: triggerM })
+                      ? t('cards.intervalAuto', {
+                          m: triggerText(params.triggerMode, { intervalM: trigger.intervalM }),
+                        })
                       : t('cards.intervalAutoNoValue')
                 }
                 checked={params.intervalMode === 'manual'}

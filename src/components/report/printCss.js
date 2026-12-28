@@ -27,6 +27,7 @@ body { visibility: hidden !important; }
 .rep-root .rep-track { background: #e2e8f0 !important; }
 .rep-root .rep-muted, .rep-root .rep-muted * { color: #444 !important; }
 .rep-root .rep-outline { background: #333 !important; }
+.rep-root .rep-outline-stroke { stroke: #333 !important; }
 .no-print { display: none !important; }
 .rep-page { max-width: none !important; margin: 0 !important; padding: 0 !important; gap: 3mm !important; font-size: 9pt; }
 .rep-card { border: 1px solid #bbb !important; border-radius: 0 !important; padding: 2.5mm 3mm !important; break-inside: avoid; }

@@ -3,7 +3,16 @@ import { tCount } from '../../i18n/format.js'
 import { rechargedText, shortHint, totalTimeNote } from '../../i18n/sets.js'
 import { fmtClock, fmtTime } from '../StatsPanel.jsx'
 import { fin } from './format.js'
-import { BADGE_BG, BASE_COLOR, CANVAS_H, CANVAS_W, GCP_COLOR, LINE_COLOR } from './mapCanvas.js'
+import {
+  BADGE_BG,
+  BASE_COLOR,
+  CANVAS_H,
+  CANVAS_W,
+  GCP_COLOR,
+  LINE_COLOR,
+  NO_FLY_COLOR,
+  SURVEY_COLOR,
+} from './mapCanvas.js'
 import { BaseDot, Card, levelOf, TONE_TEXT, UsefulBar } from './shared.jsx'
 import { UI } from './texts.js'
 
@@ -17,6 +26,24 @@ function FlightBadge({ label, color }) {
     >
       {label}
     </span>
+  )
+}
+
+/** Uma linha da legenda com o símbolo desenhado, 34 × 18. */
+function Swatch({ text, children }) {
+  return (
+    <li className="flex items-center gap-2.5">
+      <svg
+        aria-hidden="true"
+        width="34"
+        height="18"
+        viewBox="0 0 34 18"
+        className="rep-swatch flex-none"
+      >
+        {children}
+      </svg>
+      {text}
+    </li>
   )
 }
 
@@ -56,6 +83,8 @@ function OpItem({ label, value, sub = null, tone = 'ok', children = null }) {
  *   firstBase: any,
  *   groups: any,
  *   validGcps: any,
+ *   zones: any,
+ *   takeoffZones: boolean,
  * }} props
  */
 export default function MapCard({
@@ -80,6 +109,8 @@ export default function MapCard({
   firstBase,
   groups,
   validGcps,
+  zones,
+  takeoffZones,
 }) {
   /* ------------------------------ A operação ------------------------------ */
   // com bases, de que voo a que voo (sem elas os rótulos são 1…N)
@@ -211,7 +242,7 @@ export default function MapCard({
               {groups.length > 1 ? (
                 <li className="flex items-center gap-2.5">
                   <FlightBadge label={groups[0].label} color={groups[0].color} />
-                  {L(UI.legendFlight)}
+                  {L(firstBase ? UI.legendFlight : UI.legendFlightNoBase)}
                 </li>
               ) : (
                 <li className="flex items-center gap-2.5">
@@ -230,6 +261,88 @@ export default function MapCard({
                 />
                 {L(UI.legendArea)}
               </li>
+              {groups.some((g) => g.pattern > 0) && (
+                <Swatch text={L(UI.legendPatterns)}>
+                  {['', '9 3', '2 3'].map((dash, i) => (
+                    <line
+                      key={dash}
+                      x1="1"
+                      x2="33"
+                      y1={4 + 5 * i}
+                      y2={4 + 5 * i}
+                      stroke={groups[0].color}
+                      strokeWidth="2"
+                      strokeDasharray={dash || undefined}
+                    />
+                  ))}
+                </Swatch>
+              )}
+              {takeoffZones && (
+                <Swatch text={L(UI.legendTakeoff)}>
+                  <circle
+                    cx="17"
+                    cy="9"
+                    r="7.5"
+                    fill="none"
+                    stroke={firstBase?.color || BASE_COLOR}
+                    strokeWidth="2"
+                  />
+                </Swatch>
+              )}
+              {zones?.zones.some((z) => z.noFly) && (
+                <Swatch text={L(UI.legendNoFly)}>
+                  <rect
+                    x="6"
+                    y="3"
+                    width="22"
+                    height="12"
+                    fill="none"
+                    stroke={NO_FLY_COLOR}
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M8 14 17 4M14 14 23 4M20 14 27 6"
+                    stroke={NO_FLY_COLOR}
+                    strokeWidth="1.5"
+                  />
+                </Swatch>
+              )}
+              {zones?.zones.some((z) => !z.noFly) && (
+                <Swatch text={L(UI.legendSurvey)}>
+                  <rect
+                    x="6"
+                    y="3"
+                    width="22"
+                    height="12"
+                    fill="none"
+                    className="rep-outline-stroke"
+                    stroke={SURVEY_COLOR}
+                    strokeWidth="2"
+                    strokeDasharray="2 3"
+                  />
+                </Swatch>
+              )}
+              {zones?.lost.length > 0 && (
+                <Swatch text={L(UI.legendLost)}>
+                  <path
+                    d="M8 4 17 14M14 4 23 14M20 4 27 12"
+                    className="rep-outline-stroke"
+                    stroke="#cbd5e1"
+                    strokeWidth="1.5"
+                  />
+                </Swatch>
+              )}
+              {zones?.paths.length > 0 && (
+                <Swatch text={L(UI.legendTransit)}>
+                  <path
+                    d="M1 14 12 5h10l11 9"
+                    fill="none"
+                    stroke={groups[0]?.color ?? LINE_COLOR}
+                    strokeWidth="2"
+                    strokeDasharray="6 4"
+                  />
+                </Swatch>
+              )}
               {validGcps.length > 0 && (
                 <li className="flex items-center gap-2.5">
                   <span

@@ -1,4 +1,5 @@
 // Relatório da missão: a identificação.
+import { sensorCaps } from '../../data/sensorTypes.js'
 import { viewTerrainText } from '../BaseFieldSheets.jsx'
 import { DASH, fin, fmt } from './format.js'
 import { UI } from './texts.js'
@@ -79,7 +80,7 @@ export default function IdentCard({
             : []),
           [
             L(UI.mode),
-            `${t('mode.area')} · ${withBases ? L(UI.flightsIn, { flights: flightsText, bases: basesText }) : flightsText}`,
+            `${t(sensorCaps(sensor?.type).geophysical ? 'mode.geo' : 'mode.area')} · ${withBases ? L(UI.flightsIn, { flights: flightsText, bases: basesText }) : flightsText}`,
           ],
           [t('stats.area'), stats ? fmt(stats.areaHa, 2, 'ha') : DASH],
           [

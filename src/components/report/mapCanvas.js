@@ -1,4 +1,5 @@
 // Relatório da missão: o mapa estático composto em <canvas> (mosaico de satélite e geometria).
+import { FLIGHT_DASHES, flightLabelPoints, flightPatterns } from '../../mission/flightStyle.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../utils/units.js'
 import { inkOn } from '../PreflightBar.jsx'
 
@@ -51,7 +52,35 @@ function lonLatToPixel(lon, lat, z) {
   return { x: ((lon + 180) / 360) * scale, y: y * scale }
 }
 
-/** Bounding box do anel com margem relativa. */
+/**
+ * Tudo o que o mapa tem de mostrar inteiro: a área, as linhas (a figura de calibração
+ * também), as bases com a zona de descolagem, as zonas de exclusão com a distância, o que
+ * ficou fora do plano e o trânsito que as contorna.
+ * @param {{ring: number[][]|null, groups?: any[], bases?: any[]|null, zones?: any}} o
+ * @returns {number[][]}
+ */
+export function mapPoints({ ring, groups = [], bases = null, zones = null }) {
+  const aroundBase = (b) => {
+    if (!Array.isArray(b?.point)) return []
+    const [lon, lat] = b.point
+    const r = b.radiusM > 0 ? b.radiusM : 0
+    const [dx, dy] = [r / metersPerDegLon(lat), r / M_PER_DEG_LAT]
+    return [
+      [lon - dx, lat - dy],
+      [lon + dx, lat + dy],
+    ]
+  }
+  return [
+    ...(ring ?? []),
+    ...groups.flatMap((g) => g.lines.flat()),
+    ...(bases ?? []).flatMap(aroundBase),
+    ...(zones?.zones ?? []).flatMap((z) => z.outer ?? z.ring),
+    ...(zones?.lost ?? []).flatMap((p) => p.rings[0]),
+    ...(zones?.paths ?? []).flatMap((p) => p.points),
+  ]
+}
+
+/** Bounding box dos pontos com margem relativa. */
 function paddedBBox(ring) {
   let minLon = Infinity
   let maxLon = -Infinity
@@ -88,10 +117,12 @@ function pickZoom(bbox) {
 /**
  * Vista do mapa: zoom, escala e função de projecção lon/lat → píxel do canvas.
  * A bbox é ajustada ao canvas preservando a proporção (letterbox centrado).
+ * @param {number[][]|null} ring o contorno da área: sem ele não há mapa
+ * @param {number[][]} [points] o que tem de caber (mapPoints)
  */
-export function buildView(ring) {
+export function buildView(ring, points = ring ?? []) {
   if (!ring || ring.length < 3) return null
-  const bbox = paddedBBox(ring)
+  const bbox = paddedBBox(points)
   if (!bbox) return null
 
   let z = pickZoom(bbox)
@@ -277,6 +308,10 @@ export function drawFlightLines(ctx, view, groups) {
   for (const g of groups) {
     ctx.strokeStyle = g.color
     ctx.lineWidth = 2
+    const dash = FLIGHT_DASHES[g.pattern ?? 0]
+    // o traço cheio com as pontas redondas; os outros, com elas, juntavam-se
+    ctx.lineCap = dash.length ? 'butt' : 'round'
+    ctx.setLineDash(dash)
     ctx.beginPath()
     for (const seg of g.lines) {
       const a = view.project(seg[0])
@@ -286,6 +321,130 @@ export function drawFlightLines(ctx, view, groups) {
     }
     ctx.stroke()
   }
+  ctx.restore()
+}
+
+/** Um polígono às riscas: `slope` 1 ou -1 dá o sentido delas. */
+function hatch(ctx, view, rings, { color, step, width, slope }) {
+  ctx.save()
+  ctx.beginPath()
+  const box = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const r of rings) {
+    r.forEach((pt, i) => {
+      const [x, y] = view.project(pt)
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+      box[0] = Math.min(box[0], x)
+      box[1] = Math.min(box[1], y)
+      box[2] = Math.max(box[2], x)
+      box[3] = Math.max(box[3], y)
+    })
+    ctx.closePath()
+  }
+  ctx.clip('evenodd')
+  const h = box[3] - box[1]
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  ctx.beginPath()
+  for (let x = box[0] - h; x <= box[2] + h; x += step) {
+    ctx.moveTo(x, slope > 0 ? box[3] : box[1])
+    ctx.lineTo(x + h, slope > 0 ? box[1] : box[3])
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
+export const NO_FLY_COLOR = '#f87171'
+export const SURVEY_COLOR = '#e2e8f0'
+
+/**
+ * As zonas de exclusão, que têm de se distinguir numa cópia a preto e branco: «Não
+ * sobrevoar» às riscas, com o contorno cheio e a distância a tracejado à volta; «Não
+ * levantar» sem riscas, com o contorno ponteado. O que ficou fora do plano, às riscas no
+ * outro sentido, a claro.
+ */
+export function drawZones(ctx, view, data) {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  const outline = (ring, { color, width, dash }) => {
+    tracePath(ctx, ring, view, true)
+    ctx.setLineDash([])
+    ctx.strokeStyle = HALO
+    ctx.lineWidth = width + 3
+    ctx.stroke()
+    ctx.setLineDash(dash)
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  for (const part of data.lost) {
+    hatch(ctx, view, part.rings, { color: '#cbd5e1', step: 16, width: 1.5, slope: -1 })
+    outline(part.rings[0], { color: '#cbd5e1', width: 1.5, dash: [3, 4] })
+  }
+  for (const z of data.zones) {
+    if (z.noFly) {
+      hatch(ctx, view, [z.ring], { color: NO_FLY_COLOR, step: 9, width: 3, slope: 1 })
+      outline(z.ring, { color: NO_FLY_COLOR, width: 3, dash: [] })
+      if (z.outer) {
+        tracePath(ctx, z.outer, view, true)
+        ctx.setLineDash([8, 6])
+        ctx.strokeStyle = NO_FLY_COLOR
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+      }
+    } else outline(z.ring, { color: SURVEY_COLOR, width: 2.5, dash: [2, 5] })
+  }
+  ctx.restore()
+}
+
+/** Os nomes: «Z1» em cada zona e os hectares do que ficou fora do plano. */
+export function drawZoneLabels(ctx, view, data, lostText) {
+  for (const part of data.lost) {
+    const [x, y] = view.project(part.at)
+    labelText(ctx, lostText(part.ha), x, y, '#ffffff', 14, 'center')
+  }
+  for (const z of data.zones) {
+    const c = z.ring.reduce(
+      (s, p) => [s[0] + p[0] / z.ring.length, s[1] + p[1] / z.ring.length],
+      [0, 0],
+    )
+    const [x, y] = view.project(c)
+    labelText(ctx, `Z${z.n}`, x, y, '#ffffff', 18, 'center')
+  }
+}
+
+/** O trânsito que contorna uma zona, na cor do voo. */
+export function drawTransits(ctx, view, paths, colorOf) {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  for (const { id, points } of paths) {
+    tracePath(ctx, points, view, false)
+    ctx.setLineDash([])
+    ctx.strokeStyle = HALO
+    ctx.lineWidth = 5
+    ctx.stroke()
+    ctx.setLineDash([9, 6])
+    ctx.strokeStyle = colorOf(id)
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** A zona de descolagem de uma base, à escala. */
+export function drawTakeoffZone(ctx, view, base) {
+  if (!(base.radiusM > 0)) return
+  const [x, y] = view.project(base.point)
+  const [, yN] = view.project([base.point[0], base.point[1] + base.radiusM / M_PER_DEG_LAT])
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, Math.abs(y - yN), 0, Math.PI * 2)
+  ctx.strokeStyle = HALO
+  ctx.lineWidth = 4
+  ctx.stroke()
+  ctx.strokeStyle = base.color || BASE_COLOR
+  ctx.lineWidth = 2
+  ctx.stroke()
   ctx.restore()
 }
 
@@ -307,20 +466,19 @@ function roundedRect(ctx, x, y, w, h, r) {
 
 /**
  * O rótulo do voo («A-1», o mesmo do mapa do planeador e das fichas) numa
- * pastilha escura com o contorno na cor do bloco, no meio da primeira faixa
- * do bloco — como na legenda do relatório.
+ * pastilha escura com o contorno na cor do bloco, dentro do bloco e longe dos
+ * pinos das bases (flightLabelPoints) — como na legenda do relatório.
  */
-export function drawBlockBadges(ctx, view, groups) {
+export function drawBlockBadges(ctx, view, groups, avoid = []) {
   if (groups.length < 2) return
+  const points = flightLabelPoints(groups, avoid)
   ctx.save()
   ctx.font = 'bold 16px system-ui, -apple-system, "Segoe UI", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   for (const g of groups) {
-    const first = g.lines[0]
-    if (!first) continue
-    const mid = [(first[0][0] + first[1][0]) / 2, (first[0][1] + first[1][1]) / 2]
-    const [x, y] = view.project(mid)
+    if (!points.has(g.id)) continue
+    const [x, y] = view.project(points.get(g.id))
     const w = Math.max(32, ctx.measureText(g.label).width + 22)
     const h = 32
     roundedRect(ctx, x - w / 2, y - h / 2, w, h, h / 2)
@@ -433,9 +591,16 @@ export function groupLinesByBlock(lines, blocks, byBlock = null) {
   if (!Array.isArray(blocks) || blocks.length === 0) {
     return [{ id: 1, label: '1', color: LINE_COLOR, lines: segs }]
   }
+  const patterns = flightPatterns(blocks, byBlock)
   const groupOf = (b, i) => {
     const id = b.id ?? i + 1
-    return { id, label: flightLabelOf(byBlock, id), color: flightColorOf(byBlock, b.id, i) }
+    return {
+      id,
+      label: flightLabelOf(byBlock, id),
+      color: flightColorOf(byBlock, b.id, i),
+      pattern: patterns.get(b.id) ?? 0,
+      ...(Number.isInteger(b.controlFrom) ? { controlFrom: b.controlFrom } : {}),
+    }
   }
 
   if (blocks.every((b) => Array.isArray(b?.lines) && b.lines.length > 0)) {

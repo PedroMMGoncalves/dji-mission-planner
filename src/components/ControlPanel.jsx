@@ -21,6 +21,7 @@ import { MoreButton } from './ui/Section.jsx'
 import { magAssessment, magDesign } from '../mission/magnetometer.js'
 import { gapText } from '../mission/splitChoices.js'
 import { rangeText, tCount } from '../i18n/format.js'
+import { splitNames } from '../i18n/spec.js'
 import AreaCard from './panel/AreaCard.jsx'
 import AreaDrawer from './panel/AreaDrawer.jsx'
 import BasesCard from './panel/BasesCard.jsx'
@@ -454,14 +455,6 @@ export default function ControlPanel({
   )
   // as células desligadas que não passaram inteiras para a divisão nova (#193)
   const cellGap = disabledGap && gapText(disabledGap)
-  const splitName = {
-    none: t('cp.split.modeNone'),
-    area: t('cp.split.modeArea'),
-    lines: t('cp.split.modeLines'),
-    blocks: t('cp.split.modeBlocks'),
-    battery: t('cp.split.modeBattery'),
-    tiles: t('cp.split.modeTiles'),
-  }
   const flightsText =
     blockMinutes.length > 0
       ? tCount(t, 'cards.sum.flights', blockMinutes.length, {
@@ -469,6 +462,7 @@ export default function ControlPanel({
           range: rangeText(Math.min(...blockMinutes), Math.max(...blockMinutes)),
         })
       : null
+  const splitName = splitNames(t)
   const splitSummary = gridActive
     ? [t('cards.sum.grid'), flightsText].filter(Boolean).join(' · ')
     : split.mode === 'none'

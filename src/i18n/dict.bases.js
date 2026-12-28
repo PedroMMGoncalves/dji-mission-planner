@@ -241,10 +241,6 @@ export default {
   },
   'bases.sheet.pctUseful': { pt: '% do tempo útil', en: '% of usable time' },
   'bases.sheet.params': { pt: 'Parâmetros', en: 'Parameters' },
-  'bases.sheet.paramsValue': {
-    pt: 'altura {alt} m · {v} m/s · sobreposição {f}/{s} % · GSD {gsd} cm/px',
-    en: 'height {alt} m · {v} m/s · overlap {f}/{s} % · GSD {gsd} cm/px',
-  },
   'bases.sheet.day': {
     pt: 'Dia: {flights} voos · conjuntos de baterias: {sets} necessários · {team} na equipa',
     en: 'Day: {flights} flights · battery sets: {sets} needed · {team} in the team',

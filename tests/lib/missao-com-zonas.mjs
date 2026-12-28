@@ -75,6 +75,7 @@ export function mission({
   area = AREA,
   mode = 'lines',
   mag = true,
+  drone = null,
   tf = true,
   params = {},
   split = {},
@@ -88,7 +89,7 @@ export function mission({
   const project = normalizeProject({
     version: 2,
     missionName: 'm',
-    drone: { aircraftId: 'M300RTK', payloadId: mag ? 'R3' : 'P1' },
+    drone: drone ?? { aircraftId: 'M300RTK', payloadId: mag ? 'R3' : 'P1' },
     ring: area.map(P),
     holes: zones.map((z) => z.map(P)),
     ...(cells ? { cells: cells.map((c) => c.map(P)) } : {}),

@@ -23,9 +23,15 @@ import {
   drawFallback,
   drawFlightLines,
   drawGcps,
+  drawTakeoffZone,
   drawTiles,
+  drawTransits,
+  drawZoneLabels,
+  drawZones,
   groupLinesByBlock,
+  LINE_COLOR,
   loadTiles,
+  mapPoints,
 } from './report/mapCanvas.js'
 import MapCard from './report/MapCard.jsx'
 import ParamsCard from './report/ParamsCard.jsx'
@@ -37,6 +43,7 @@ import ReproCard from './report/ReproCard.jsx'
 import SafetyCard from './report/SafetyCard.jsx'
 import { Card } from './report/shared.jsx'
 import { tr, UI } from './report/texts.js'
+import ZonesCard from './report/ZonesCard.jsx'
 import { fmtClock } from './StatsPanel.jsx'
 import { Badge } from './ui/Pill.jsx'
 import { useDialogFocus, useEscape } from './ui/Window.jsx'
@@ -72,12 +79,19 @@ export default function MissionReport({
   // a descrição do payload (payloadDesc) e o sensor resolvido (focal)
   camera = null,
   sensor = null,
+  // o que o ficheiro leva, por tipo de sensor (planSpec)
+  spec,
+  // a divisão em voos, por palavras
+  splitText = null,
+  // quantas linhas de controlo o plano tem; null num mosaico, que só tem troços
+  controlLines = null,
+  // as zonas de exclusão e o que o trânsito faz por elas (reportZones), ou null
+  zones = null,
+  // os rótulos dos voos marcados como feitos no registo
+  done = null,
   inspectPoints,
   params,
   spacing,
-  interval,
-  // o intervalo é o que a câmara dá, e não o pedido (photoPace.js)
-  intervalLimited = false,
   gsd,
   gsdOblique = null,
   // pegada no solo (computeFootprint), como no cartão de métricas
@@ -155,21 +169,30 @@ export default function MissionReport({
     let cancelled = false
     const pending = new Set()
 
-    const view = buildView(ring)
+    const view = buildView(ring, mapPoints({ ring, groups, bases, zones }))
+    const placed = (bases ?? []).filter(
+      (b) => Array.isArray(b?.point) && Number.isFinite(b.point[0]) && Number.isFinite(b.point[1]),
+    )
+    const colorOf = (id) => groups.find((g) => g.id === id)?.color ?? LINE_COLOR
 
     const paintOverlay = () => {
       if (!view) return
       drawArea(ctx, view, ring)
-      if (groups.length > 0) {
-        drawFlightLines(ctx, view, groups)
-        drawBlockBadges(ctx, view, groups)
+      if (groups.length > 0) drawFlightLines(ctx, view, groups)
+      if (zones) {
+        drawZones(ctx, view, zones)
+        drawTransits(ctx, view, zones.paths, colorOf)
       }
+      for (const b of placed) drawTakeoffZone(ctx, view, b)
+      if (groups.length > 0)
+        drawBlockBadges(ctx, view, groups, [
+          ...placed.map((b) => b.point),
+          ...(zones?.zones ?? []).map((z) => z.ring[0]),
+        ])
       // todas as bases do projecto, cada uma com a sua cor e letra
-      for (const b of bases ?? []) {
-        const bp = b?.point
-        if (Array.isArray(bp) && Number.isFinite(bp[0]) && Number.isFinite(bp[1]))
-          drawBase(ctx, view, b)
-      }
+      for (const b of placed) drawBase(ctx, view, b)
+      if (zones)
+        drawZoneLabels(ctx, view, zones, (ha) => t('cp.zones.lostLabel', { ha: ha.toFixed(2) }))
       if (Array.isArray(gcps) && gcps.length > 0) drawGcps(ctx, view, gcps)
     }
 
@@ -209,11 +232,10 @@ export default function MissionReport({
       })
       pending.clear()
     }
-  }, [ring, groups, bases, gcps])
+  }, [ring, groups, bases, gcps, zones, t])
 
   /* ---------------------------- Dados derivados ---------------------------- */
   const p = params || {}
-  const speed = fin(p.speed) && p.speed > 0 ? p.speed : null
   const sheets = useMemo(() => (Array.isArray(baseSheets) ? baseSheets : []), [baseSheets])
   const unc = reproducibility?.uncertainty ?? null
   const items = Array.isArray(reproducibility?.preflight) ? reproducibility.preflight : null
@@ -293,6 +315,28 @@ export default function MissionReport({
   )
   const vlosM = sheets[0]?.vlosM ?? null
 
+  // o controlo: as linhas do plano, ou os troços que os voos levam
+  const pieces = (blocks ?? []).reduce(
+    (n, b) => n + (Number.isInteger(b.controlFrom) ? b.lines.length - b.controlFrom : 0),
+    0,
+  )
+  const controlText =
+    controlLines != null
+      ? L(UI.controlLines, { n: controlLines })
+      : pieces > 0
+        ? L(UI.controlPieces, { n: pieces })
+        : null
+  // onde se voa a calibração: num voo só dela, ou no início do primeiro
+  const calBlock = (blocks ?? []).find((b) => b.calibrationOnly)
+  const calRow = calBlock && rows.find((r) => r.key === String(calBlock.id))
+  const calibrationText = calRow
+    ? !calRow.sheet
+      ? L(UI.calOwnNoBase, { flight: calRow.label })
+      : calRow.sheet.calibration
+        ? L(UI.calOwnPoint, { flight: calRow.label })
+        : L(UI.calOwn, { flight: calRow.label, base: calRow.sheet.label })
+    : L(UI.calHead, { flight: rows[0]?.label ?? '1' })
+
   const anyTransit = rows.some((r) => r.transitS > 0)
 
   const validGcps = Array.isArray(gcps)
@@ -306,6 +350,7 @@ export default function MissionReport({
     L(UI.mapArea),
     L(groups.length > 1 ? UI.mapLinesByFlight : UI.mapLines),
     ...((bases ?? []).length > 0 ? [L(UI.mapBases)] : []),
+    ...(zones ? [L(UI.mapZones)] : []),
     ...(validGcps.length > 0 ? [L(UI.mapGcps)] : []),
   ]
   const mapWhat = joinAnd(mapParts, L(UI.and))
@@ -328,6 +373,7 @@ export default function MissionReport({
   const sections = [
     { id: 'rep-mapa', label: L(UI.mapTitle) },
     { id: 'rep-parametros', label: L(UI.paramsNav) },
+    ...(zones ? [{ id: 'rep-zonas', label: L(UI.zonesTitle) }] : []),
     ...(rows.length > 0
       ? [{ id: 'rep-voos', label: L(withBases ? UI.flightsByBase : UI.flights) }]
       : []),
@@ -411,27 +457,32 @@ export default function MissionReport({
             firstBase={firstBase}
             groups={groups}
             validGcps={validGcps}
+            zones={zones}
+            takeoffZones={(bases ?? []).some((b) => b.radiusM > 0)}
           />
 
           {/* --------------------- Parâmetros e estatísticas --------------------- */}
           <ParamsCard
-            interval={interval}
-            intervalLimited={intervalLimited}
             p={p}
-            speed={speed}
+            spec={spec}
             gsd={gsd}
             gsdOblique={gsdOblique}
             unc={unc}
             L={L}
             terrainFollowOn={terrainFollowOn}
-            sensor={sensor}
             pointDensity={pointDensity}
             t={t}
             footprint={footprint}
             spacing={spacing}
             nFlights={nFlights}
+            splitText={splitText}
+            controlText={controlText}
+            calibrationText={calibrationText}
             stats={stats}
           />
+
+          {/* ------------------------- Zonas de exclusão ------------------------- */}
+          {zones && <ZonesCard L={L} t={t} data={zones} nFlights={nFlights} />}
 
           {/* -------------------------- Voos (por base) -------------------------- */}
           {rows.length > 0 && (
@@ -462,6 +513,7 @@ export default function MissionReport({
               sheetsOpen={sheetsOpen}
               setSheetsOpen={setSheetsOpen}
               daySheets={daySheets}
+              done={done}
               lineSurvey={sensorCaps(sensor?.type).lineSurvey}
               areaHa={stats?.areaHa}
             />

@@ -585,7 +585,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
         flightLabels={baseLayout?.byBlock ?? null}
         baseSheets={missionMode === 'area' ? fieldSheets : []}
         plannedGcps={gcps ?? []}
-        params={params}
+        pointCloud={Boolean(sensor.pointCloud)}
+        own={drone.payloadId === 'CUSTOM'}
+        spec={sheets.missionSpec}
         terrainFollowOn={Boolean(terrainFollow?.enabled)}
         daySheets={missionMode === 'area' ? fieldSheetsDay : null}
         safety={safety}
@@ -789,6 +791,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           sheets={sheets}
           statsOps={statsOps}
           days={ops.days}
+          day={day}
           preflightState={preflightState}
           session={session}
           showHelp={showHelp}

@@ -6,14 +6,33 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import MissionReport from '../../src/components/MissionReport.jsx'
 import { LangContext } from '../../src/i18n.jsx'
+import { lidarAcquisition } from '../../src/data/drones.js'
 import { summarizeBases } from '../../src/mission/baseLayout.js'
 import { baseFieldSheets } from '../../src/mission/fieldSheet.js'
 import { timeModelFor } from '../../src/mission/magnetometer.js'
 import { opsSummary } from '../../src/mission/opsSummary.js'
+import { planSpec } from '../../src/mission/planSpec.js'
 import { withRouteLengths } from '../../src/mission/reliefTimes.js'
 
+/** O que o ficheiro da missão leva, como useFieldSheets o dá. */
+export const specOf = ({ m, project }) =>
+  planSpec({
+    sensor: m.sensor,
+    payload: m.payload,
+    acquisition: lidarAcquisition(m.payload, m.tuning),
+    params: m.params,
+    speed: m.speed,
+    spacingM: m.spacingM,
+    footprint: m.footprint,
+    pace: m.pace,
+    gsdCm: m.gsdCm,
+    terrainFollow: project.terrainFollow,
+  })
+
 /** As propriedades do relatório de `mission()`, com os voos como o painel os mostra. */
-export function reportProps({ m, layout, project }, extra = {}) {
+export function reportProps(x, extra = {}) {
+  const { m, layout, project } = x
+  const spec = specOf(x)
   const blocks = withRouteLengths(m.blocks, m.terrainResult)
   const { groundS } = timeModelFor(m.params, m.sensor.type)
   const rows = layout?.hasBases
@@ -23,8 +42,9 @@ export function reportProps({ m, layout, project }, extra = {}) {
     missionName: 'm',
     params: m.params,
     sensor: m.sensor,
+    spec,
+    terrainFollowOn: Boolean(project.terrainFollow?.enabled),
     spacing: m.spacingM,
-    interval: m.intervalM,
     gsd: m.gsdCm,
     footprint: m.footprint,
     stats: m.planOk.stats,
@@ -33,7 +53,9 @@ export function reportProps({ m, layout, project }, extra = {}) {
     blocks,
     bases: rows,
     baseLayout: layout,
-    baseSheets: layout?.hasBases ? baseFieldSheets({ rows, layout, blocks, vlosM: 1000 }) : [],
+    baseSheets: layout?.hasBases
+      ? baseFieldSheets({ rows, layout, blocks, vlosM: 1000, params: spec })
+      : [],
     ops: opsSummary({
       blocks,
       byBlock: layout?.byBlock ?? null,

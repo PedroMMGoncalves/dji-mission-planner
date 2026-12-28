@@ -11,6 +11,7 @@ import windowsDict from './i18n/dict.windows.js'
 import operationDict from './i18n/dict.operation.js'
 import templatesDict from './i18n/dict.templates.js'
 import guideDict from './i18n/dict.guide.js'
+import specDict from './i18n/dict.spec.js'
 import drawDict from './i18n/dict.draw.js'
 
 /**
@@ -688,6 +689,7 @@ const DICT = {
   ...operationDict,
   ...templatesDict,
   ...guideDict,
+  ...specDict,
   ...drawDict,
 }
 

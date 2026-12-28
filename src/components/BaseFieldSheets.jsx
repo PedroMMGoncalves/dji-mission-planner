@@ -3,6 +3,7 @@ import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
 import { placeBadge, placeName } from '../i18n/places.js'
 import { rechargedText, sheetsDayText, shortHint } from '../i18n/sets.js'
+import { specLine } from '../i18n/spec.js'
 import { sheetHeights, zoneNotice } from '../mission/fieldSheet.js'
 import { APP_BUILD } from '../mission/project.js'
 import { qrSvg } from '../utils/qrCode.js'
@@ -178,13 +179,7 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                 <tr>
                   <th className={head}>{t('bases.sheet.params')}</th>
                   <td className={cell} data-testid="base-sheet-params">
-                    {t('bases.sheet.paramsValue', {
-                      alt: Math.round(s.params.altitudeM),
-                      v: s.params.speedMS,
-                      f: s.params.frontPct,
-                      s: s.params.sidePct,
-                      gsd: Number.isFinite(s.params.gsdCm) ? s.params.gsdCm.toFixed(2) : '—',
-                    })}
+                    {specLine(t, s.params)}
                   </td>
                 </tr>
               )}
@@ -698,15 +693,7 @@ export function BaseSheetPage({
             : t('mp.safety.continue'),
       })
     : ''
-  const paramsText = s.params
-    ? t('bases.sheet.paramsValue', {
-        alt: Math.round(s.params.altitudeM),
-        v: s.params.speedMS,
-        f: s.params.frontPct,
-        s: s.params.sidePct,
-        gsd: Number.isFinite(s.params.gsdCm) ? s.params.gsdCm.toFixed(2) : '—',
-      })
-    : ''
+  const paramsText = specLine(t, s.params)
   const version = APP_BUILD
   // a mesma vista em todos os voos (ou um só) numa linha; diferentes, uma por voo
   const views = flights.map((f) => flightViewText(t, f.view))
