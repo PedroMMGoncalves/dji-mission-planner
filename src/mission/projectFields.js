@@ -10,7 +10,8 @@ import { validZoneNumbers } from './zoneNumbers.js'
 import { MAX_SLACK_PCT } from './batteryBlocks.js'
 import { EQUIPMENT_LIMITS } from './equipment.js'
 import { MAX_CELLS } from './limits/division.js'
-import { FOV_LIMITS_DEG } from './limits/params.js'
+import { FOV_LIMITS_DEG, PARAM_LIMITS, SPLIT_LIMITS, TOLERANCE_LIMITS } from './limits/params.js'
+import { PROJECT_ANCHOR_SIDE_M } from './limits/projectFile.js'
 import { DEFAULT_CUSTOM_SENSOR } from '../data/drones.js'
 
 /** O maior «Lado máx. (VLOS)» que o painel aceita (m): acima dele, só um ficheiro mexido à mão. */
@@ -22,12 +23,14 @@ export function isObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
 }
 
-/** [lon, lat] (ou [lon, lat, h]) com números finitos. */
+/** [lon, lat] (ou [lon, lat, h]) em graus do mundo. */
 export function isPoint(v) {
   return (
     Array.isArray(v) &&
     (v.length === 2 || v.length === 3) &&
-    v.every((c) => typeof c === 'number' && Number.isFinite(c))
+    v.every((c) => typeof c === 'number' && Number.isFinite(c)) &&
+    Math.abs(v[0]) <= 180 &&
+    Math.abs(v[1]) <= 90
   )
 }
 
@@ -44,11 +47,28 @@ const validCut = (c) =>
   c.zones.every((n) => Number.isInteger(n) && n >= 1) &&
   (c.ring === null || validRing(c.ring))
 
-/** @typedef {{ok: (v: any) => boolean, fix?: (v: any) => any}} Rule `fix`: em vez da omissão */
+/**
+ * `fix`: em vez da omissão; undefined, a omissão.
+ * @typedef {{ok: (v: any) => boolean, fix?: (v: any) => any}} Rule
+ */
 
 /** @returns {Rule} */
 const within = (min, max = Infinity) => ({
   ok: (v) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max,
+})
+/**
+ * Os limites do campo do painel: um número fora deles fica no mais próximo. Zero ou menos
+ * onde só cabe um número positivo não é um valor por excesso, é um erro: fica a omissão (uma
+ * altitude de -10 m não passa a 5 m do chão).
+ * @param {number[]} limits
+ * @returns {Rule}
+ */
+const field = ([min, max]) => ({
+  ...within(min, max),
+  fix: (v) =>
+    typeof v === 'number' && !Number.isNaN(v) && (min <= 0 || v > 0)
+      ? Math.min(max, Math.max(min, v))
+      : undefined,
 })
 const POSITIVE = { ok: (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 }
 const BOOL = { ok: (v) => typeof v === 'boolean' }
@@ -58,22 +78,17 @@ const PCT = within(0, 100)
 const DEGREES = within(0, 360)
 const isIndex = (v) => Number.isInteger(v) && v >= 0
 
-/** Os números de `params` que não são só «zero ou mais». */
+/** Os números de `params`: os limites dos campos (PARAM_LIMITS), e o que não é um campo. */
 const PARAM_NUMBERS = {
-  altitude: POSITIVE,
+  ...Object.fromEntries(Object.entries(PARAM_LIMITS).map(([k, limits]) => [k, field(limits)])),
+  // o tecto é o da aeronave (correctSpeed, projectMigration.js)
   speed: POSITIVE,
-  frontOverlap: PCT,
-  sideOverlap: PCT,
+  // 360 é 0
   angle: DEGREES,
-  bufferPct: within(-50, 100),
-  manualSpacing: POSITIVE,
-  manualIntervalM: POSITIVE,
-  manualIntervalS: POSITIVE,
-  gimbalPitch: within(-90, 0),
   headingDeg: DEGREES,
   magStrikeDeg: within(0, 180),
-  magCalLon: within(-Infinity),
-  magCalLat: within(-Infinity),
+  magCalLon: within(-180, 180),
+  magCalLat: within(-90, 90),
 }
 
 /** @type {Record<string, Rule>} */
@@ -91,10 +106,11 @@ export const SPLIT_RULES = {
   mode: oneOf(['none', 'area', 'lines', 'blocks', 'battery', 'tiles']),
   blockShape: oneOf(['rect', 'square']),
   blockLengthAuto: BOOL,
-  blockLengthM: POSITIVE,
-  maxAreaHa: POSITIVE,
+  blockLengthM: field(SPLIT_LIMITS.blockLengthM),
+  maxAreaHa: field(SPLIT_LIMITS.maxAreaHa),
   reservePct: PCT,
-  maxSide: { ok: (v) => POSITIVE.ok(v) && v <= MAX_SIDE_M },
+  // sem `fix`: o máximo do campo levava os blocos para fora da vista
+  maxSide: within(SPLIT_LIMITS.maxSide[0], MAX_SIDE_M),
   maxSideAuto: BOOL,
   // acima do máximo, o máximo: a omissão encurtava a folga e a distância às
   // zonas a não sobrevoar que o ficheiro pedia
@@ -124,7 +140,7 @@ export const SPLIT_RULES = {
             .map((c) => (validCut(c) ? c : { ...c, ring: null }))
         : undefined,
   },
-  tileSize: POSITIVE,
+  tileSize: field(SPLIT_LIMITS.tileSize),
   tileOrientation: DEGREES,
   tileOrientationAuto: BOOL,
 }
@@ -139,15 +155,19 @@ export const BATTERY_RULES = {
   usefulMin: { ok: (v) => v === null || within(USEFUL_MIN, USEFUL_MAX).ok(v), fix: () => null },
 }
 
-export const TERRAIN_RULES = { enabled: BOOL, tolerance: within(0) }
+export const TERRAIN_RULES = { enabled: BOOL, tolerance: field(TOLERANCE_LIMITS) }
 
 /** Colunas e linhas da grelha da âncora: juntas também não passam das células de uma divisão. */
 const GRID_COUNT = { ok: (v) => Number.isInteger(v) && v >= 1 && v <= MAX_CELLS }
+const SIDE = {
+  ok: (v) => POSITIVE.ok(v) && v <= PROJECT_ANCHOR_SIDE_M,
+  fix: (v) => (POSITIVE.ok(v) ? PROJECT_ANCHOR_SIDE_M : undefined),
+}
 /** @type {Record<string, Rule>} */
 export const ANCHOR_RULES = {
   center: { ok: (v) => v === null || isPoint(v), fix: () => null },
-  length: POSITIVE,
-  width: POSITIVE,
+  length: SIDE,
+  width: SIDE,
   // lê-se módulo 360 (normalizeAnchor)
   orientation: within(-Infinity),
   shape: oneOf(['rect', 'square']),
@@ -234,7 +254,8 @@ export function fixFields(raw, rules, defaults = {}) {
       continue
     }
     bad.push(k)
-    if (fix) values[k] = fix(v)
+    const to = fix?.(v)
+    if (to !== undefined) values[k] = to
     else if (k in defaults) values[k] = defaults[k]
   }
   return { values, bad }

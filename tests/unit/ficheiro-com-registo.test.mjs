@@ -8,6 +8,8 @@ import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { fieldLogCounts, mergeFieldLogs, readFieldLog } from '../../src/mission/fieldLog.js'
 import { MAX_LOG_ROWS, MAX_LOG_TEXT } from '../../src/mission/limits/fieldLog.js'
+import { DEFAULT_SPLIT } from '../../src/mission/defaults.js'
+import { PROJECT_RING_VERTICES } from '../../src/mission/limits/projectFile.js'
 import {
   PROJECT_VERSION,
   normalizeProject,
@@ -80,6 +82,46 @@ describe('o ficheiro leva a checklist e o registo de voos', () => {
     expect(n.checklist.voos[0].bloco).toEqual(log.voos[0].bloco)
     expect(n.migration.corrected).toEqual([])
     expect(fieldLogCounts(n.checklist)).toEqual({ flights: 1, items: 1 })
+  })
+
+  test('as zonas cortadas, a lente da P1 e a afinação da L3 vão e vêm no mesmo ficheiro', () => {
+    const cutZones = [
+      { zones: [1], ring: rect(-100, 300) },
+      { zones: [2], ring: null },
+    ]
+    const payloadTuning = {
+      P1: { lensMm: 50 },
+      L3: { rateKhz: 350, returns: 8, scanMode: 'linear', photoSize: '25mp' },
+    }
+    const file = JSON.parse(
+      projectFileText(
+        {
+          missionName: 'm',
+          ring: rect(0, 500),
+          holes: [rect(0, 200), rect(300, 50)],
+          split: {
+            ...DEFAULT_SPLIT,
+            zoneNumbers: { inside: [1, 2], outside: [], last: 2 },
+            cutZones,
+          },
+          payloadTuning,
+        },
+        log,
+      ),
+    )
+    const v3 = valida(3)
+    expect(v3(file), JSON.stringify(v3.errors)).toBe(true)
+    const n = normalizeProject(file)
+    expect(n.migration.corrected).toEqual([])
+    expect(n.split.cutZones).toEqual(cutZones)
+    expect(n.payloadTuning).toEqual(payloadTuning)
+    expect(n.checklist).toEqual(file.checklist)
+    // uma forma com vértices a mais recusa-se antes de qualquer conta, como as outras
+    file.split.cutZones[0].ring = Array(PROJECT_RING_VERTICES + 1).fill([-8, 38])
+    expect(normalizeProject(file)).toBeNull()
+    // e uma que não se lê fica por saber, sem recusar o ficheiro
+    file.split.cutZones[0].ring = [[1e300, 0], ...rect(0, 100)]
+    expect(normalizeProject(file).split.cutZones[0]).toEqual({ zones: [1], ring: null })
   })
 
   test('sem checklist gravada, o ficheiro não a traz; a gravação automática nunca', () => {

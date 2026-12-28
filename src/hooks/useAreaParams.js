@@ -220,7 +220,7 @@ export function useAreaParams({
         if (name) setMissionName(name)
         setParams((p) => {
           const next = { ...p }
-          if (Number.isFinite(altitude)) next.altitude = altitude
+          if (Number.isFinite(altitude)) next.altitude = clampParam('altitude', altitude)
           if (Number.isFinite(s)) {
             const r = aircraftRef.current?.speedRange ?? { min: 1, max: 20 }
             next.speed = Math.min(r.max, Math.max(r.min, s))

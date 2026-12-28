@@ -3098,9 +3098,20 @@ geração e as escolhas sem os seus blocos (3). Antes deles, cada valor de
 `split`, `battery`, `params` e `terrainFollow` que o esquema publicado não aceita
 (`src/mission/projectFields.js`, comparado com o esquema por um teste) passa à
 omissão e fica na lista `migration.corrected`, que o cartão 1 mostra e o motor
-devolve em `warnings`. Há três excepções, para o ficheiro não ficar menos seguro
+devolve em `warnings`. Um número positivo fora dos limites do seu campo no painel
+(`PARAM_LIMITS`, `SPLIT_LIMITS`, `TOLERANCE_LIMITS`; a velocidade, o que a aeronave voa) fica no
+limite mais próximo; zero ou menos, onde só cabe um número positivo, é a omissão: uma altitude
+de -10 m não passa a 5 m do chão. O «Lado máx.» fora dos limites é sempre a omissão, para não
+levar os blocos para fora da vista. Os campos que a aplicação não conhece saem, e dizem-se.
+
+A geometria vê-se antes de qualquer conta (`src/mission/projectGeometry.js`): um vértice que não
+é do mundo, um contorno com mais de `MAX_SPAN_DEG` ou mais vértices do que `PROJECT_RING_VERTICES`
+e `PROJECT_VERTICES` recusam o ficheiro, com a razão. Um contorno de 5000 vértices planeia-se em
+cerca de 1 s; um de 250 000 deixava o separador do browser parado.
+
+Há três excepções, para o ficheiro não ficar menos seguro
 do que pedia: uma margem às zonas a não sobrevoar ou uma folga por voo acima do
-máximo ficam no máximo, e das marcas das zonas saem só as que não se lêem. Um projecto sem
+máximo ficam no máximo, e das marcas das zonas saem só as que não se lêem ou são de uma zona que o ficheiro não tem. Um projecto sem
 `split.outsideZones`, como todos os de antes, abre sem zonas de fora e dá o mesmo plano.
 Migrar o resultado outra vez não muda nada.
 
@@ -3123,6 +3134,7 @@ cada parte, e entra na mesma lista:
 | `custom` | a omissão; um FOV acima de 180° fica em 179°; um enum ilegível fica por declarar, e a confirmação cai com o da câmara |
 | `payloadTuning` | uma lente que a P1 não aceita sai (fica a de 35 mm); nos modos de aquisição, o que o LiDAR voaria (`lidarAcquisition`); o resto sai |
 | `gcpConfig` | desligado; número automático, ou o inteiro abaixo se tinha casas decimais; os alvos ilegíveis saem |
+| `faceConfig`, `orbitConfig`, `corridorConfig`, `circularConfig`, `obstacleHeightM` | cada número, o limite do seu campo |
 | `safety` | a acção de omissão; uma altura fora dos limites fica neles, e uma ilegível é a automática |
 | `wpmlVersion` | 1.0.2 |
 | `modeMemory` | campo a campo; sem um par de aeronave e payload do catálogo, sai inteira |
@@ -4549,6 +4561,16 @@ A checklist de campo num ficheiro de projecto: o que se lê dela (secção 13.1)
 | `MAX_LOG_ROWS` | 5000 | linhas | registo de voos, ou GCP: linhas que se lêem |
 | `MAX_LOG_KEYS` | 1000 | campos | itens da lista, ou colunas de uma linha |
 | `MAX_LOG_TEXT` | 20 000 | caracteres | texto de um campo |
+
+#### `limits/projectFile.js`
+
+O que se abre de um ficheiro de projecto (secção 13.1).
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `PROJECT_RING_VERTICES` | 5000 | vértices | um contorno, buraco ou célula, no máximo |
+| `PROJECT_VERTICES` | 50 000 | vértices | todos os contornos juntos, no máximo |
+| `PROJECT_ANCHOR_SIDE_M` | 50 000 | m | lado de uma área da âncora, no máximo |
 
 #### `limits/interface.js`
 

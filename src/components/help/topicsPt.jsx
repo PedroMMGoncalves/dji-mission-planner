@@ -1153,6 +1153,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 versão anterior, sem checklist, não mexe na que cá está.
               </p>
               <p>
+                Um valor fora dos limites do seu campo abre no limite mais próximo ou com o valor
+                por omissão, e um campo desconhecido sai; a nota do cartão 1 diz cada um. Um
+                ficheiro com coordenadas que não existem, ou com um contorno de mais de 5000
+                vértices, não abre, e a mensagem diz porquê.
+              </p>
+              <p>
                 <strong>Repor tudo</strong>, nos mesmos dois sítios, recomeça do zero: o nome, a
                 aeronave e o sensor, a área, os GCP, as bases, os parâmetros, os outros modos, o
                 relevo, o registo de voos e a checklist da missão voltam ao início. Ficam a

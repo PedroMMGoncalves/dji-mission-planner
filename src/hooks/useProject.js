@@ -14,6 +14,7 @@ import {
   projectFileText,
 } from '../mission/project.js'
 import { fieldLogMark } from '../mission/fieldLog.js'
+import { geometryRefusal } from '../mission/projectGeometry.js'
 import { useAutosave } from './useAutosave.js'
 import { checklistOf, useChecklist } from './useFlightLog.js'
 import { AUTOSAVE_DELAY_MS } from '../mission/limits/interface.js'
@@ -170,12 +171,15 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     async (file) => {
       if (!file) return null
       let n = null
+      let why = null
       try {
-        n = normalizeProject(JSON.parse(await file.text()))
+        const p = JSON.parse(await file.text())
+        n = normalizeProject(p)
+        if (!n) why = geometryRefusal(p)
       } catch {
         /* não é JSON, ou não é um projecto */
       }
-      if (!n) setImportError(t('project.err.invalid'))
+      if (!n) setImportError(why ? t(why.key, why.vars) : t('project.err.invalid'))
       return n ?? false
     },
     [setImportError, t],

@@ -237,6 +237,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   «Carregar a versão mais recente» ou «Ficar com esta (substitui a outra)».
 - **Fechar ou recarregar a página logo a seguir a uma alteração já não a perde.** A gravação esperava
   meio segundo e o cabeçalho dizia «gravado» entretanto; agora grava ao sair, e até lá diz «a gravar…».
+- **Um ficheiro de projecto com valores fora dos limites abria sem o dizer** (9999 m de altitude
+  exportavam-se). Cada número fica com os limites do seu campo, e a nota do cartão 1 diz o que mudou,
+  também os campos desconhecidos. Coordenadas que não existem ou contornos com mais de 5000 vértices,
+  que deixavam o browser parado, recusam-se com a razão.
 - **O que a importação faz diz-se no cartão:** quantos vértices ficaram e o desvio máximo, os
   polígonos sem área, e que uma missão KMZ não traz a aeronave nem o sensor. Um ficheiro com a
   extensão errada lê-se pelo que traz dentro.

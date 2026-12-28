@@ -1023,6 +1023,9 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   mais recente» traz a altura nova.
 - ☐ Mudar o nome da missão e fechar o separador de imediato; abrir outra vez.
   **Esperado:** o nome novo. O cabeçalho passa por «a gravar…» antes de «gravado».
+- ☐ Num editor de texto, pôr `"altitude": 9999` num ficheiro de projecto e abri-lo.
+  **Esperado:** abre com 1500 m, e a nota de valores corrigidos do cartão 1 di-lo.
+  Trocar a longitude de um vértice por 361. **Esperado:** não abre, e diz qual é o vértice.
 
 ## Registo de execução
 

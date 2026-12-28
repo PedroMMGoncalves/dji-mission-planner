@@ -60,7 +60,14 @@ import {
   readNumber,
   validRing,
 } from './projectFields.js'
-import { baseNameFixes, correctOtherParts, droneFixes, readModeMemory } from './projectValues.js'
+import { geometryRefusal } from './projectGeometry.js'
+import {
+  baseNameFixes,
+  correctOtherParts,
+  droneFixes,
+  readModeMemory,
+  speedFor,
+} from './projectValues.js'
 import { anchorArea } from '../utils/geo.js'
 
 /**
@@ -106,7 +113,8 @@ export const DIVISION_NOTES = ['dropped', 'redone']
  * @returns {{project: any, from: ProjectSource, corrected: CorrectedField[]}|null}
  */
 export function migrateProject(p) {
-  if (!isObject(p) || !READABLE.includes(p.version) || !validGeometry(p)) return null
+  if (!isObject(p) || !READABLE.includes(p.version)) return null
+  if (geometryRefusal(p) || !validGeometry(p)) return null
   const { project: valid, bad } = correctValues(p)
   let project = valid
   let format = PROJECT_FORMAT
@@ -293,7 +301,8 @@ function correctAnchor(p, project, bad) {
  * @param {Bad[]} bad
  */
 function correctBases(p, project, bad) {
-  project.bases = Array.isArray(p.bases) ? normalizeBases(p.bases) : undefined
+  const usable = (b) => isBase(b) && isPoint(b.point)
+  project.bases = Array.isArray(p.bases) ? normalizeBases(p.bases.filter(usable)) : undefined
   if (!Array.isArray(p.bases)) {
     if (p.bases != null) bad.push({ field: 'bases', from: p.bases, to: null })
     if (p.basePoint != null && !legacyBases(p.basePoint).length) {
@@ -305,7 +314,7 @@ function correctBases(p, project, bad) {
   // as que ficam vêm pela ordem do ficheiro
   let kept = 0
   for (const [i, b] of p.bases.entries()) {
-    if (!isBase(b)) {
+    if (!usable(b)) {
       bad.push({ field: `bases.${i}`, from: b ?? null, to: null })
       continue
     }
@@ -369,6 +378,63 @@ function correctBatteryByCombo(p, project, bad) {
     bad.push({ field: `batteryByCombo.${key}`, from, to })
 }
 
+/** Os campos do ficheiro que a aplicação lê, de agora e dos formatos anteriores. */
+const KNOWN = {
+  project: new Set([
+    ...['$schema', 'version', 'appVersion', 'missionName', 'drone', 'droneId', 'custom'],
+    ...['payloadTuning', 'battery', 'batteryByCombo', 'inspectPoints', 'missionMode'],
+    ...['faceConfig', 'corridorConfig', 'orbitConfig', 'circularConfig', 'params', 'split'],
+    ...['anchor', 'ring', 'holes', 'cells', 'areaOrigin', 'bases', 'basePoint', 'blockBase'],
+    ...['blockBaseLayout', 'disabledTiles', 'disabledTilesLayout', 'confirmChoices'],
+    ...['divisionNote', 'terrainFollow', 'modeMemory', 'gcpConfig', 'obstacleHeightM', 'safety'],
+    ...['wpmlVersion', 'demFile', 'checklist', 'autosave'],
+  ]),
+  // a linha de referência do magnetómetro já não se voa
+  params: new Set([...Object.keys(PARAM_RULES), 'magReferenceLine']),
+  split: new Set([...Object.keys(SPLIT_RULES), 'mosaic', 'batteryMin']),
+}
+/**
+ * Os que ninguém lê, de um ficheiro mexido à mão ou de uma versão mais recente: saem, e
+ * diz-se. Os de `params` e de `split` já saíram (fixFields).
+ */
+function dropUnread(p, project, bad) {
+  for (const [part, known] of Object.entries(KNOWN)) {
+    const from = part === 'project' ? p : p[part]
+    if (!isObject(from)) continue
+    for (const k of Object.keys(from)) {
+      if (known.has(k)) continue
+      bad.push({ field: part === 'project' ? k : `${part}.${k}`, from: from[k], to: null })
+      if (part === 'project') delete project[k]
+    }
+  }
+  // a revisão da gravação automática não é do projecto
+  delete project.autosave
+}
+
+/** A velocidade dentro do que a aeronave do projecto voa, como o campo do painel. */
+function correctSpeed(project, bad) {
+  const v = project.params?.speed
+  const to = speedFor(droneOf(project), v)
+  if (v === undefined || to === v) return
+  // a inválida já está na lista, com a omissão
+  if (!bad.includes('params.speed')) bad.push({ field: 'params.speed', from: v, to })
+  project.params.speed = to
+}
+
+/**
+ * As marcas de zonas que o ficheiro não tem saem, e diz-se. Num ficheiro sem zonas ficam: a
+ * aplicação grava as de uma área que já não há, e não valem nada (noFlyIndices).
+ */
+function correctMarks(p, project, bad) {
+  const marks = project.split?.noFlyZones
+  const zones = project.holes?.length ?? 0
+  const kept = marks?.filter((i) => i < zones)
+  if (!marks || !zones || kept.length === marks.length) return
+  project.split.noFlyZones = kept
+  if (!bad.some((b) => (b.field ?? b) === 'split.noFlyZones'))
+    bad.push({ field: 'split.noFlyZones', from: p.split.noFlyZones, to: kept })
+}
+
 /**
  * O projecto com os valores dos seus campos válidos, e os que não o eram.
  * @returns {{project: any, bad: Bad[]}}
@@ -398,8 +464,10 @@ function correctValues(p) {
   if (project.battery) project.battery.batteryId = project.battery.batteryId?.trim() || null
   part('terrainFollow', TERRAIN_RULES, FIELD_DEFAULTS.terrainFollow)
   correctDrone(p, project, bad)
+  correctSpeed(project, bad)
   correctBatteryByCombo(p, project, bad)
   correctAnchor(p, project, bad)
+  correctMarks(p, project, bad)
   correctBases(p, project, bad)
   correctInspectPoints(p, project, bad)
   correctOtherParts(p, project, bad)
@@ -411,6 +479,7 @@ function correctValues(p) {
   project.modeMemory = memory
   bad.push(...forgotten)
   if (!DIVISION_NOTES.includes(p.divisionNote) || !hasArea(p)) delete project.divisionNote
+  dropUnread(p, project, bad)
   return { project, bad }
 }
 
