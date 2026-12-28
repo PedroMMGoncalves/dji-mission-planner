@@ -11,9 +11,19 @@ scenario('teclado-no-mapa', async () => {
       const e = document.activeElement
       return (e?.getAttribute('aria-label') ?? e?.textContent ?? '').trim()
     })
+  // o texto seguinte ao que lá estava (numa máquina lenta demora), já parado
+  let antes = ''
   const dito = async () => {
+    await page
+      .waitForFunction(
+        (a) => document.querySelector('[data-testid="map-status"]').textContent !== a,
+        antes,
+        { timeout: 15000 },
+      )
+      .catch(() => {})
     await page.waitForTimeout(900)
-    return page.getByTestId('map-status').innerText()
+    antes = (await page.getByTestId('map-status').textContent()) ?? ''
+    return antes
   }
   await page.evaluate(() => document.activeElement?.blur?.())
   await page.keyboard.press('Tab')
