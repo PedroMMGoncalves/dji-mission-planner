@@ -1,7 +1,7 @@
 // Relatório da missão: os voos, por base quando as há, e as fichas das bases.
 import { rangeText } from '../../i18n/format.js'
 import { placeBadge, placeName } from '../../i18n/places.js'
-import { dayFlightsText } from '../../i18n/sets.js'
+import { dayFlightsText, totalTimeNote } from '../../i18n/sets.js'
 import BaseFieldSheets, { viewCaveatText, viewTerrainText } from '../BaseFieldSheets.jsx'
 import { fmtClock, fmtTime } from '../StatsPanel.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -30,9 +30,7 @@ import { UI } from './texts.js'
  *   basesText: string,
  *   nFlights: number,
  *   anyTransit: boolean,
- *   withText: any,
- *   totalWith: number,
- *   totalWithout: number,
+ *   ops: any,
  *   flightsText: string,
  *   allClean: any,
  *   viewPending: any,
@@ -40,6 +38,7 @@ import { UI } from './texts.js'
  *   sheetsOpen: boolean,
  *   setSheetsOpen: (...args: any[]) => any,
  *   daySheets: any,
+ *   lineSurvey: boolean,
  * }} props
  */
 export default function FlightsCard({
@@ -61,9 +60,7 @@ export default function FlightsCard({
   basesText,
   nFlights,
   anyTransit,
-  withText,
-  totalWith,
-  totalWithout,
+  ops,
   flightsText,
   allClean,
   viewPending,
@@ -71,6 +68,7 @@ export default function FlightsCard({
   sheetsOpen,
   setSheetsOpen,
   daySheets,
+  lineSurvey,
 }) {
   /* ---------------------------- A tabela dos voos ---------------------------- */
   const cell = 'px-2.5 py-[7px] align-middle'
@@ -275,8 +273,13 @@ export default function FlightsCard({
               <th scope="row" className={`${cell} text-left font-normal ${line}`}>
                 <span className="block font-semibold">{r.label}</span>
                 <span className={`rep-wrap xl:whitespace-nowrap ${sub}`}>
-                  {fmt(r.areaHa, 2, 'ha')} · {fmtKm(r.lengthM)} km
+                  {fmt(r.areaHa, 2, 'ha')} · {fmtKm(r.routeM)} km
                 </span>
+                {lineSurvey && (
+                  <span className={`rep-wrap xl:whitespace-nowrap ${sub}`}>
+                    {L(UI.linesKm, { km: fmtKm(r.linesM) })}
+                  </span>
+                )}
               </th>
               <td className={`${cell} ${line}`}>{timeCell(r)}</td>
               <td className={`${cell} whitespace-nowrap ${line}`}>
@@ -326,7 +329,8 @@ export default function FlightsCard({
     2,
     'ha',
   )
-  const kmSum = `${fmtKm(sum(rows, (r) => r.lengthM))} km`
+  const kmSum = `${fmtKm(sum(rows, (r) => r.routeM))} km`
+  const linesSum = lineSurvey ? L(UI.linesKm, { km: fmtKm(sum(rows, (r) => r.linesM)) }) : null
   const totals = (
     <tfoot>
       <tr className="rep-total border-t border-slate-700 bg-sunken text-[13px] leading-snug tabular-nums">
@@ -346,20 +350,17 @@ export default function FlightsCard({
         <td className={cell}>
           <span className="block whitespace-nowrap">{areaSum}</span>
           <span className={`whitespace-nowrap ${sub}`}>{kmSum}</span>
+          {linesSum && <span className={`whitespace-nowrap ${sub}`}>{linesSum}</span>}
         </td>
         <td className={cell}>
-          {anyTransit ? (
+          {ops && (
             <>
-              <span className="rep-wrap block xl:whitespace-nowrap font-semibold">
-                {L(withText, { time: fmtTime(totalWith) })}
-              </span>
-              {/* a soma dos voos parte em duas linhas, para não alargar a coluna */}
-              <span className={sub}>{L(UI.flyingSum, { time: fmtTime(totalWithout) })}</span>
+              <span className="block whitespace-nowrap font-semibold">{fmtTime(ops.totalS)}</span>
+              <span className={sub}>{totalTimeNote(t, ops)}</span>
+              {ops.groundPerFlightS > 0 && (
+                <span className={sub}>{L(UI.flownSum, { time: fmtTime(ops.flownS) })}</span>
+              )}
             </>
-          ) : (
-            <span className="block font-semibold">
-              {L(UI.flyingSum, { time: fmtTime(totalWithout) })}
-            </span>
           )}
         </td>
         <td className={`${cell} whitespace-nowrap text-slate-400`}>
@@ -388,15 +389,16 @@ export default function FlightsCard({
             : L(UI.flights)}
         </caption>
         <colgroup>
-          {['flight', 'area', 'dist', 'time'].map((c) => (
-            <col key={c} className={`rep-c-${c}`} />
+          {['flight', 'area', 'dist', ...(lineSurvey ? ['dist'] : []), 'time'].map((c, i) => (
+            <col key={i} className={`rep-c-${c}`} />
           ))}
         </colgroup>
         <thead className="bg-sunken">
           <tr>
             {colHead(t('bases.sheet.flight'))}
             {colHead(L(UI.cArea))}
-            {colHead(L(UI.cDistance))}
+            {colHead(L(UI.cDistance), L(UI.cDistanceSub))}
+            {lineSurvey && colHead(L(UI.cLines), L(UI.cLinesSub))}
             {colHead(timeHead, useful ? L(UI.cTimeSubPct) : null)}
           </tr>
         </thead>
@@ -419,7 +421,10 @@ export default function FlightsCard({
                 </span>
               </th>
               <td className={`${nbCell} whitespace-nowrap`}>{fmt(r.areaHa, 2, 'ha')}</td>
-              <td className={`${nbCell} whitespace-nowrap`}>{fmtKm(r.lengthM)} km</td>
+              <td className={`${nbCell} whitespace-nowrap`}>{fmtKm(r.routeM)} km</td>
+              {lineSurvey && (
+                <td className={`${nbCell} whitespace-nowrap`}>{fmtKm(r.linesM)} km</td>
+              )}
               <td className={nbCell}>{timeCell(r)}</td>
             </tr>
           ))}
@@ -433,7 +438,13 @@ export default function FlightsCard({
       <span>{flightsText}</span>
       <span>{areaSum}</span>
       <span>{kmSum}</span>
-      <span className="font-semibold">{L(UI.flyingSum, { time: fmtTime(totalWithout) })}</span>
+      {linesSum && <span>{linesSum}</span>}
+      {ops && (
+        <span>
+          <strong className="font-semibold">{fmtTime(ops.totalS)}</strong> {totalTimeNote(t, ops)}
+          {ops.groundPerFlightS > 0 && ` · ${L(UI.flownSum, { time: fmtTime(ops.flownS) })}`}
+        </span>
+      )}
     </p>
   )
 

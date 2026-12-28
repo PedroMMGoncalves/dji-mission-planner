@@ -1,6 +1,6 @@
 // Relatório da missão: o mapa, a operação e a legenda.
 import { tCount } from '../../i18n/format.js'
-import { rechargedText, shortHint } from '../../i18n/sets.js'
+import { rechargedText, shortHint, totalTimeNote } from '../../i18n/sets.js'
 import { fmtClock, fmtTime } from '../StatsPanel.jsx'
 import { fin } from './format.js'
 import { BADGE_BG, BASE_COLOR, CANVAS_H, CANVAS_W, GCP_COLOR, LINE_COLOR } from './mapCanvas.js'
@@ -47,9 +47,7 @@ function OpItem({ label, value, sub = null, tone = 'ok', children = null }) {
  *   mapWhat: string,
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   daySheets: any,
- *   anyTransit: boolean,
- *   withText: any,
- *   totalWith: number,
+ *   ops: any,
  *   stats: any,
  *   barLabel: (...args: any[]) => any,
  *   worst: any,
@@ -73,9 +71,7 @@ export default function MapCard({
   mapWhat,
   t,
   daySheets,
-  anyTransit,
-  withText,
-  totalWith,
+  ops,
   stats,
   barLabel,
   worst,
@@ -138,13 +134,13 @@ export default function MapCard({
                 <OpItem
                   label={L(UI.totalTime)}
                   value={
-                    anyTransit
-                      ? L(withText, { time: fmtTime(totalWith) })
-                      : t('cards.tile.inMission', { time: fmtTime(stats?.flightTimeS) })
+                    <span data-testid="report-total-time">
+                      {fmtTime(ops ? ops.totalS : stats?.flightTimeS)}
+                    </span>
                   }
                   sub={
-                    anyTransit
-                      ? t('cards.tile.inMission', { time: fmtTime(stats?.flightTimeS) })
+                    ops
+                      ? `${totalTimeNote(t, ops)} · ${t('cards.tile.inMission', { time: fmtTime(stats?.flightTimeS) })}`
                       : null
                   }
                 />

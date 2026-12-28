@@ -926,20 +926,20 @@ export function topicsEn({ onShowDisclaimer, t }) {
             the area split into flights and the bases set, and sits on the right of the map; while
             it is open, the metrics and the parameters panel are tucked away and the map shows only
             the mission. ✕ or <Kbd>Esc</Kbd> closes it. At the top, the battery sets needed against
-            those of the team (“Set in the settings”), the total time with transit (and the mission
-            time) and the longest flight against the usable time. Then <strong>Next</strong>: the
-            first flight not yet done, with its base, the time with transit, the share of the
-            battery, the furthest distance from the base and the take-off zone (amber when it was
-            reduced); <strong>Show on the map</strong> frames the block and the base, and{' '}
-            <strong>Mark done</strong> marks it as done. The <strong>Order of the day</strong> has
-            one row per flight, in flying order (A-1, B-2, …), with the base and its sets, the bar
-            of the time in the block and of the transit (lighter) against the usable time, with a
-            tick at 90 %, the percentage and the furthest distance from the base; the row’s box
-            marks and unmarks the flight, and the base shows it on the map. On the map, the flight
-            in focus gets the block outline, a ring on the base and its label, and each flight done
-            a tick next to its number and muted lines; the ticks stay on the map with the panel
-            closed. “Adjust the usable time” opens section 4 of the panel, where the usable time per
-            flight is set for the day’s wind and cold.
+            those of the team (“Set in the settings”), the total time, saying what it counts
+            (transit, minutes on the ground), the mission time and the longest flight against the
+            usable time. Then <strong>Next</strong>: the first flight not yet done, with its base,
+            the time with transit, the share of the battery, the furthest distance from the base and
+            the take-off zone (amber when it was reduced); <strong>Show on the map</strong> frames
+            the block and the base, and <strong>Mark done</strong> marks it as done. The{' '}
+            <strong>Order of the day</strong> has one row per flight, in flying order (A-1, B-2, …),
+            with the base and its sets, the bar of the time in the block and of the transit
+            (lighter) against the usable time, with a tick at 90 %, the percentage and the furthest
+            distance from the base; the row’s box marks and unmarks the flight, and the base shows
+            it on the map. On the map, the flight in focus gets the block outline, a ring on the
+            base and its label, and each flight done a tick next to its number and muted lines; the
+            ticks stay on the map with the panel closed. “Adjust the usable time” opens section 4 of
+            the panel, where the usable time per flight is set for the day’s wind and cold.
           </p>
           <p>
             A flight is done when it has an <strong>End time</strong> in the field checklist’s{' '}

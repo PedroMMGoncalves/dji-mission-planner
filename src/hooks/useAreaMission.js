@@ -10,7 +10,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { areaRouteStats } from '../mission/blocks.js'
 import { lineHeights } from '../mission/magHeights.js'
 import { terrainFollowOptions } from '../mission/terrainFollow.js'
-import { flownRoutes, withReliefTimes } from '../mission/reliefTimes.js'
+import { flownRoutes, withReliefTimes, withRouteLengths } from '../mission/reliefTimes.js'
 import { detourFor, outsideZonesOf } from '../mission/noFly.js'
 import { openArea } from '../mission/outsideZones.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
@@ -455,7 +455,7 @@ export function useAreaMission({
     () => withFlownSight(plannedLayout, flownRoutes(blocks, terrainResult), vlosM),
     [plannedLayout, blocks, terrainResult, vlosM],
   )
-  // os voos com o tempo que se voa, com o relevo (#178): os que o preflight,
+  // os voos com o tempo e a distância que se voam, com o relevo (#178): os que o preflight,
   // as métricas, as fichas, o dia e o relatório lêem; com a altura, o
   // espaçamento e o sensor, que o registo de voos guarda (flownBlock.js)
   const payloadId = hw.drone.payloadId
@@ -463,11 +463,14 @@ export function useAreaMission({
   const flownBlocks = useMemo(
     () =>
       withFlownMission(
-        withReliefTimes(blocks, terrainResult, {
-          speed,
-          waypointStops: params.waypointStops,
-          lineChangeS,
-        }),
+        withRouteLengths(
+          withReliefTimes(blocks, terrainResult, {
+            speed,
+            waypointStops: params.waypointStops,
+            lineChangeS,
+          }),
+          terrainResult,
+        ),
         {
           altitudeM: params.altitude,
           spacingM: spacing,

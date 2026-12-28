@@ -67,10 +67,8 @@ export const UI = {
   teamSets: bi('na equipa: {s}', 'in the team: {s}'),
   teamUnknown: bi('na equipa: por definir na Configuração', 'in the team: not set in Settings'),
   totalTime: bi('Tempo total', 'Total time'),
-  withTransit: bi('{time} com deslocações', '{time} incl. transit'),
-  // a calibração da L3 conta-se fora da rota e não é uma deslocação
-  withOffRoute: bi('{time} com o tempo fora da rota', '{time} incl. off-route time'),
-  flyingSum: bi('{time} a voar (soma dos voos)', '{time} flying (sum of the flights)'),
+  // sem o tempo no chão: o que gasta bateria, a soma da coluna
+  flownSum: bi('{time} em bateria (soma dos voos)', '{time} on battery (sum of the flights)'),
   vlosWorst: bi(
     '{vlos} m · pior caso {worst} m ({flight})',
     '{vlos} m · worst case {worst} m ({flight})',
@@ -131,7 +129,7 @@ export const UI = {
   cRefSub: bi('voo acima do planeado', 'flight above plan'),
   cRth: bi('RTH', 'RTH'),
   cRthSub: bi('acima da descolagem', 'above take-off'),
-  cFlightSub: bi('área · distância', 'area · distance'),
+  cFlightSub: bi('área · rota do KMZ', 'area · KMZ route'),
   cTimeUseful: bi('Tempo contra os {u} úteis', 'Time vs the {u} usable'),
   cTime: bi('Tempo', 'Time'),
   cTimeSub: bi('com deslocação · % útil', 'incl. transit · % usable'),
@@ -142,6 +140,10 @@ export const UI = {
   cVlosSub: bi('pior caso', 'worst case'),
   cArea: bi('Área', 'Area'),
   cDistance: bi('Distância', 'Distance'),
+  cDistanceSub: bi('a rota do KMZ', 'the KMZ route'),
+  cLines: bi('Linhas', 'Lines'),
+  cLinesSub: bi('só as linhas', 'the lines only'),
+  linesKm: bi('{km} km de linhas', '{km} km of lines'),
   zoneReduced: bi('{r} m, reduzida', '{r} m, reduced'),
   zoneReducedFrom: bi('{r} m, reduzida de {req} m', '{r} m, reduced from {req} m'),
   zoneRelief: bi('{relief} m de desnível a {at} m', '{relief} m of relief at {at} m'),

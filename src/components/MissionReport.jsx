@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { sensorCaps } from '../data/sensorTypes.js'
 import { useLang, useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { preflightCounts } from '../mission/preflight.js'
@@ -7,7 +8,7 @@ import { rthRangeLabel } from '../mission/transitLegs.js'
 import { flightViewText } from './BaseFieldSheets.jsx'
 import { cleanView, flightRows } from './report/flightRows.js'
 import FlightsCard from './report/FlightsCard.jsx'
-import { fin, joinAnd, longDate, minutes, sum } from './report/format.js'
+import { fin, joinAnd, longDate, minutes } from './report/format.js'
 import GcpsCard from './report/GcpsCard.jsx'
 import IdentCard from './report/IdentCard.jsx'
 import InspectCard from './report/InspectCard.jsx'
@@ -101,8 +102,9 @@ export default function MissionReport({
   days = null,
   // tempo útil por voo (s), sem bases (com elas vem em cada ficha)
   usefulS = null,
-  // o voo mais longo (opsSummary), com o trânsito e o tempo fixo
-  opsLongest = null,
+  // o resumo da operação (opsSummary), o das métricas: o tempo total e o voo
+  // mais longo, com o trânsito e o tempo fixo
+  ops = null,
   // o relevo carregado (viewshedTerrainModel), para a identificação
   terrainModel = null,
   // acções de segurança escritas no KMZ (src/mission/safety.js)
@@ -255,12 +257,12 @@ export default function MissionReport({
   const useful = rows.length ? usefulOf(rows[0]) : fin(usefulS) && usefulS > 0 ? usefulS : null
   const longest = rows.length
     ? rows.reduce((m, r) => (r.totalS > m.totalS ? r : m))
-    : opsLongest
+    : ops
       ? {
           label: null,
-          flightS: opsLongest.timeS - opsLongest.transitS,
-          transitS: opsLongest.transitS,
-          totalS: opsLongest.timeS,
+          flightS: ops.longest.timeS - ops.longest.transitS,
+          transitS: ops.longest.transitS,
+          totalS: ops.longest.timeS,
         }
       : stats && fin(stats.flightTimeS)
         ? { label: null, flightS: stats.flightTimeS, transitS: 0, totalS: stats.flightTimeS }
@@ -296,13 +298,7 @@ export default function MissionReport({
   )
   const vlosM = sheets[0]?.vlosM ?? null
 
-  // a área dos voos e o tempo total, com e sem as deslocações
-  const totalWith = rows.length ? sum(rows, (r) => r.totalS) : (longest?.totalS ?? 0)
-  const totalWithout = sum(rows, (r) => r.flightS)
-  const anyTransit = rows.length
-    ? rows.some((r) => r.transitS > 0)
-    : (longest?.totalS ?? 0) > (stats?.flightTimeS ?? 0) + 1
-  const withText = rows.length || longest?.transitS > 0 ? UI.withTransit : UI.withOffRoute
+  const anyTransit = rows.some((r) => r.transitS > 0)
 
   const validGcps = Array.isArray(gcps)
     ? gcps.filter((g) => Array.isArray(g?.point) && fin(g.point[0]) && fin(g.point[1]))
@@ -411,9 +407,7 @@ export default function MissionReport({
             mapWhat={mapWhat}
             t={t}
             daySheets={daySheets}
-            anyTransit={anyTransit}
-            withText={withText}
-            totalWith={totalWith}
+            ops={ops}
             stats={stats}
             barLabel={barLabel}
             worst={worst}
@@ -465,9 +459,7 @@ export default function MissionReport({
               basesText={basesText}
               nFlights={nFlights}
               anyTransit={anyTransit}
-              withText={withText}
-              totalWith={totalWith}
-              totalWithout={totalWithout}
+              ops={ops}
               flightsText={flightsText}
               allClean={allClean}
               viewPending={viewPending}
@@ -475,6 +467,7 @@ export default function MissionReport({
               sheetsOpen={sheetsOpen}
               setSheetsOpen={setSheetsOpen}
               daySheets={daySheets}
+              lineSurvey={sensorCaps(sensor?.type).lineSurvey}
             />
           )}
 

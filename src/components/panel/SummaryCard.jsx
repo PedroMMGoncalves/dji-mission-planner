@@ -1,5 +1,5 @@
 // Cartão 7 do painel da área: resumo da missão e exportação.
-import { rechargedText } from '../../i18n/sets.js'
+import { rechargedText, totalTimeNote } from '../../i18n/sets.js'
 import { tCount } from '../../i18n/format.js'
 import { batteryLabel } from '../../mission/equipment.js'
 import { FlightExports } from '../BasesPanel.jsx'
@@ -79,10 +79,15 @@ export default function SummaryCard({
           {
             k: t('cards.tile.total'),
             v: fmtTime(totalS),
-            sub: Number.isFinite(summary?.timeS)
-              ? t('cards.tile.inMission', { time: fmtTime(summary.timeS) })
-              : null,
-            title: t('stats.totalTimeHint'),
+            sub: [
+              totalTimeNote(t, ops),
+              Number.isFinite(summary?.timeS)
+                ? t('cards.tile.inMission', { time: fmtTime(summary.timeS) })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            title: t('stats.totalTimeHint', { note: totalTimeNote(t, ops) }),
           },
           {
             k: t('cards.summary.sets'),

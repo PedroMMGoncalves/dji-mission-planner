@@ -443,15 +443,23 @@ export default function SplitCard({
               <table className="w-full table-fixed border-collapse text-[12.5px] tabular-nums">
                 <thead className="sticky top-0 bg-sunken text-[11.5px] text-slate-400">
                   <tr>
-                    <th scope="col" className="w-[28%] px-3 py-1.5 text-left font-normal">
+                    <th
+                      scope="col"
+                      className={`px-3 ${isMag ? 'w-[24%]' : 'w-[28%]'} py-1.5 text-left font-normal`}
+                    >
                       {t('cards.col.flight')}
                     </th>
                     <th scope="col" className="px-1 py-1.5 text-right font-normal">
                       {t('cards.col.area')}
                     </th>
                     <th scope="col" className="px-1 py-1.5 text-right font-normal">
-                      {t('cards.col.distance')}
+                      <span title={t('cards.col.distanceTitle')}>{t('cards.col.distance')}</span>
                     </th>
+                    {isMag && (
+                      <th scope="col" className="px-1 py-1.5 text-right font-normal">
+                        <span title={t('cards.col.linesTitle')}>{t('cards.col.lines')}</span>
+                      </th>
+                    )}
                     <th scope="col" className="w-[22%] px-3 py-1.5 text-right font-normal">
                       {t('cards.col.time')}
                     </th>
@@ -500,9 +508,17 @@ export default function SplitCard({
                           </span>
                         </td>
                         <td className="px-1 text-right text-slate-200">{b.areaHa.toFixed(1)} ha</td>
-                        <td className="px-1 text-right text-slate-200">
-                          {(b.lengthM / 1000).toFixed(1)} km
+                        <td data-testid="block-route-km" className="px-1 text-right text-slate-200">
+                          {((b.routeM ?? b.lengthM) / 1000).toFixed(1)} km
                         </td>
+                        {isMag && (
+                          <td
+                            data-testid="block-lines-km"
+                            className="px-1 text-right text-slate-400"
+                          >
+                            {(b.lengthM / 1000).toFixed(1)} km
+                          </td>
+                        )}
                         <td className="px-3 text-right text-slate-200">{blockMinutes[i]} min</td>
                       </tr>
                     )
