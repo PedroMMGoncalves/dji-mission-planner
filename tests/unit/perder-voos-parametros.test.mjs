@@ -593,7 +593,9 @@ test('no projecto do Lousal conta-se a mudança de um parâmetro', async () => {
   await s.act(() => s.painel.areaParams.setParam('altitude', 35))
   const ms = performance.now() - t0
   expectFast(ms, 1500, `a pergunta com ${n} voos feitos do Lousal`)
-  expect(pergunta()).toEqual([n, n])
+  // o voo da figura de calibração voa a altura dela: esse continua feito
+  expect(lousal.params.magCalibration && lousal.terrainFollow.enabled).toBe(true)
+  expect(pergunta()).toEqual([n, n - 1])
 })
 
 test('sem registo da outra missão, perdem-se todos', () => {
