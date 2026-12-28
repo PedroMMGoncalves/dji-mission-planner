@@ -694,8 +694,9 @@ da última, de modo que as duas rectas que a aeronave faz sozinha respeitem a zo
    blocos e a folga automática da «Bateria» contam o caminho (`transitLength`), e o
    alcance visual mede-se com eles (`withFlownSight`).
 
-Sem caminho, a exportação **bloqueia**: a base está dentro do anel a `1,05·m`
-(`nofly-transit-base`), nenhum contorno serve (`nofly-transit-path`), ou falta o
+Sem caminho, a exportação **bloqueia**: a base está dentro da zona
+(`nofly-transit-inside`: só mudar a base resolve; o ponto de calibração, `nofly-transit-cal`)
+ou fora dela mas dentro do anel a `1,05·m` (`nofly-transit-base`), nenhum contorno serve (`nofly-transit-path`), ou falta o
 seguimento de terreno, que dá as alturas (`nofly-transit-flat`). O voo de calibração
 segue as mesmas regras, também no ficheiro avulso.
 
@@ -3007,7 +3008,8 @@ e a mudança faz-se logo. Cancelada, nem a área nem o histórico mudam. Um arra
 largar; setas seguidas, uma vez, até se mexer noutra coisa ou se marcar outro voo.
 
 Tudo o mais que muda os voos do plano pergunta da mesma maneira, com a mesma conta, e a frase diz o
-que se muda («Mudar a altitude põe 12 dos 30 voos feitos por voar»):
+que se muda, com o rótulo que o campo tem no painel («Mudar «Altura acima da descolagem» põe 12 dos
+30 voos feitos por voar») ou, mudando vários, com o do grupo:
 
 - os parâmetros do voo, a proposta do LiDAR e a do magnetómetro; a aeronave e o sensor;
   a bateria e o tempo útil; a divisão; o seguimento de terreno; as acções de segurança (a
@@ -3024,7 +3026,8 @@ Os painéis recebem os setters de `useGuardedSettings` (`src/hooks/useGuardedSet
 sítio por onde os parâmetros passam pela pergunta; as bases e as células perguntam onde se mudam.
 Com voos feitos, um campo ou um cursor não conta nem aplica nada a meio: espera pelo Enter, por se
 sair dele ou por se largar (`src/components/ui/editGesture.js`), e a pergunta é uma só. Cancelada, o
-campo volta ao valor que tinha e ao foco. O que se confirma num parâmetro fica num passo do Ctrl+Z,
+campo volta ao valor que tinha e ao foco. O Ctrl+Z com o foco num campo é do campo só enquanto se
+escreve nele (`src/hooks/areaGeometry/typedField.js`); logo a seguir a «Continuar» é o da aplicação. O que se confirma num parâmetro fica num passo do Ctrl+Z,
 para as marcas poderem voltar; uma mudança que não perde voos não entra no histórico.
 
 Não perguntam o Ctrl+Z e o Ctrl+Y (são a maneira de voltar atrás, e a outra tecla repõe), abrir um
@@ -3169,8 +3172,8 @@ de cada voo nem a sobreposição. Verificações novas:
 - `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
   contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
   também não; aviso.
-- `nofly-transit-base`, `nofly-transit-path` e `nofly-transit-flat`: o trânsito de um
-  voo não se consegue contornar (§3.3, #279). Bloqueio.
+- `nofly-transit-inside`, `nofly-transit-cal`, `nofly-transit-base`, `nofly-transit-path` e
+  `nofly-transit-flat`: o trânsito de um voo não se consegue contornar (§3.3, #279). Bloqueio.
 - `nofly-transit-zone`: a que distância da marca se pode descolar; `nofly-no-base`:
   zonas sem base marcada. Avisos.
 - `nofly-rth`: um regresso a meio do voo passa a direito por uma zona. Nota: a

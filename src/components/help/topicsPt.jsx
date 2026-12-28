@@ -286,7 +286,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
                   <Kbd>Backspace</Kbd> ou <Kbd>Ctrl+Z</Kbd> — tira o último vértice.
                 </li>
                 <li>
-                  <Kbd>Esc</Kbd> — cancela o desenho.
+                  <Kbd>Esc</Kbd> — cancela o desenho; se já havia uma área, ela volta.
                 </li>
               </ul>
               <h3>Rectângulo por um lado</h3>
@@ -580,15 +580,15 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <ul>
             <li>
               <Kbd>Ctrl+Z</Kbd> — desfaz a última edição; <Kbd>Ctrl+Y</Kbd> ou{' '}
-              <Kbd>Ctrl+Shift+Z</Kbd> — refá-la. Dentro de um campo de texto, são do campo.
+              <Kbd>Ctrl+Shift+Z</Kbd> — refá-la. Num campo em que está a escrever, são do campo.
             </li>
             <li>
               <Kbd>Clique numa célula</Kbd> (divisão «Bateria» ou «Quadrícula») — desliga-a ou volta
               a ligá-la.
             </li>
             <li>
-              <Kbd>Esc</Kbd> — larga o que está escolhido no mapa, ou fecha a gaveta ou a janela
-              aberta.
+              <Kbd>Esc</Kbd> — larga a ferramenta da barra ou o que está escolhido no mapa, ou fecha
+              a gaveta ou a janela aberta. Um clique no botão da ferramenta também a larga.
             </li>
           </ul>
         </>
