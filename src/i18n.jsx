@@ -420,6 +420,18 @@ const BASE_DICT = {
     pt: 'Este ficheiro não é um projecto do planeador (um .json guardado com «Guardar projecto»), ou tem coordenadas inválidas.',
     en: 'This file is not a planner project (a .json saved with “Save project”), or it has invalid coordinates.',
   },
+  'project.err.vertices': {
+    pt: 'Este projecto não abre: tem {n} vértices onde a aplicação aguenta {max}. Simplifique o contorno no SIG e importe-o como área.',
+    en: 'This project does not open: it has {n} vertices where the app can handle {max}. Simplify the outline in the GIS and import it as an area.',
+  },
+  'project.err.range': {
+    pt: 'Este projecto não abre: tem um vértice em longitude {lon}, latitude {lat}, que não existe. As coordenadas são em graus (WGS84), e não em metros.',
+    en: 'This project does not open: it has a vertex at longitude {lon}, latitude {lat}, which does not exist. Coordinates are in degrees (WGS84), not in metres.',
+  },
+  'project.err.span': {
+    pt: 'Este projecto não abre: tem um contorno que se estende por {deg}°, e o máximo são {max}°. Um dos vértices está fora do sítio.',
+    en: 'This project does not open: it has an outline that spans {deg}°, and the maximum is {max}°. One of the vertices is out of place.',
+  },
   'project.err.rejected': {
     pt: 'O projecto gravado neste browser não foi lido (de outra versão, ou danificado). Ficou guardado numa cópia ({key}) e não foi substituído.',
     en: 'The project stored in this browser could not be read (another version, or damaged). It was kept as a copy ({key}) and not overwritten.',

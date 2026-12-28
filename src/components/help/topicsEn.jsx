@@ -1163,6 +1163,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 checklist, leaves the one here alone.
               </p>
               <p>
+                A value outside the limits of its field opens at the nearest limit or with the
+                default, and an unknown field is dropped; the note in card 1 lists each one. A file
+                with coordinates that do not exist, or with an outline of more than 5000 vertices,
+                does not open, and the message says why.
+              </p>
+              <p>
                 <strong>Reset everything</strong>, in the same two places, starts over: the name,
                 the aircraft and sensor, the area, the GCPs, the bases, the parameters, the other
                 modes, the terrain, the flight log and the checklist of the mission go back to the

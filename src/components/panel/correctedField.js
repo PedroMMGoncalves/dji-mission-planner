@@ -132,6 +132,43 @@ export const FIELD_NAMES = {
     payloadEnumValue: 'cp.drone.declaredCamera',
     enumsConfirmed: 'cp.drone.declares',
   },
+  faceConfig: {
+    self: 'mode.face',
+    heightM: 'fp.params.height',
+    standoffM: 'fp.params.standoff',
+    verticalOverlapPct: 'fp.params.vOverlap',
+    horizontalOverlapPct: 'fp.params.hOverlap',
+    minClearanceM: 'fp.params.minClearance',
+    speedMS: 'fp.params.speed',
+    gimbalPitch: 'fp.params.gimbal',
+    hoverS: 'fp.params.hover',
+  },
+  orbitConfig: {
+    self: 'mode.orbit',
+    radiusM: 'op.geom.radius',
+    levelCount: 'op.geom.levels',
+    levelStartM: 'op.geom.firstLevel',
+    levelStepM: 'op.geom.step',
+    horizontalOverlapPct: 'op.geom.overlap',
+    speedMS: 'op.geom.speed',
+  },
+  corridorConfig: {
+    self: 'mode.corridor',
+    bufferM: 'co.params.buffer',
+    altitude: 'co.params.altitude',
+    frontOverlap: 'co.params.frontOverlap',
+    sideOverlap: 'co.params.sideOverlap',
+    speedMS: 'co.params.speed',
+  },
+  circularConfig: {
+    self: 'mode.circular',
+    radiusM: 'ci.params.radius',
+    overlapPct: 'ci.params.overlap',
+    gimbalPitch: 'ci.params.pitch',
+    speedMS: 'ci.params.speed',
+    altitude: 'ci.params.altitude',
+    frontOverlap: 'ci.params.frontOverlap',
+  },
   gcpConfig: {
     self: 'cards.extras.gcp',
     enabled: 'cp.gcp.plan',
@@ -203,8 +240,10 @@ function fieldName(field, t) {
   const own = keyOf(FIELD_NAMES, part, id)
   if (own) {
     // «Comprimento» sozinho não diz de quê
-    const of = part === 'anchor' && id !== 'self' && id !== 'shape'
-    return of ? `${t(FIELD_NAMES.anchor.self)} · ${t(own)}` : t(own)
+    const of = (part === 'anchor' && id !== 'shape') || part.endsWith('Config')
+    return of && id !== 'self' && part !== 'gcpConfig'
+      ? `${t(FIELD_NAMES[part].self)} · ${t(own)}`
+      : t(own)
   }
   const item = itemName(part, id, t)
   if (!item || !rest.length) return item

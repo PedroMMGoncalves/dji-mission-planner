@@ -13,7 +13,10 @@
       "type": "string"
     },
     "version": {
-      "enum": [2, 3]
+      "enum": [
+        2,
+        3
+      ]
     },
     "appVersion": {
       "description": "Versao da aplicacao que gravou o projecto (x.y.z). Ausente nos projectos anteriores a 1.4.3.",
@@ -518,17 +521,22 @@
       "properties": {
         "altitude": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "minimum": 5,
+          "maximum": 1500
         },
         "speed": {
           "type": "number",
           "exclusiveMinimum": 0
         },
         "frontOverlap": {
-          "$ref": "#/$defs/pct"
+          "type": "number",
+          "minimum": 10,
+          "maximum": 95
         },
         "sideOverlap": {
-          "$ref": "#/$defs/pct"
+          "type": "number",
+          "minimum": 10,
+          "maximum": 95
         },
         "angle": {
           "type": "number",
@@ -537,8 +545,8 @@
         },
         "bufferPct": {
           "type": "number",
-          "minimum": -50,
-          "maximum": 100
+          "minimum": 0,
+          "maximum": 50
         },
         "triggerMode": {
           "enum": [
@@ -558,7 +566,8 @@
         },
         "manualSpacing": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "minimum": 1,
+          "maximum": 2000
         },
         "intervalMode": {
           "enum": [
@@ -568,11 +577,13 @@
         },
         "manualIntervalM": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "minimum": 0.5,
+          "maximum": 1000
         },
         "manualIntervalS": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "minimum": 0.1,
+          "maximum": 60
         },
         "crosshatch": {
           "type": "boolean"
@@ -583,11 +594,12 @@
         "gimbalPitch": {
           "type": "number",
           "minimum": -90,
-          "maximum": 0
+          "maximum": 45
         },
         "overshoot": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 300
         },
         "tieLine": {
           "type": "boolean"
@@ -606,22 +618,26 @@
         "magCutS": {
           "description": "Magnetometro: segundos cortados no processamento em cada extremo da linha; o prolongamento e este tempo vezes a velocidade.",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 30
         },
         "magLineChangeS": {
           "description": "Magnetometro: tempo medido entre o fim de uma linha e o inicio da seguinte (s), ligacao incluida.",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 300
         },
         "magOverheadMin": {
           "description": "Magnetometro: tempo de descolagem e aterragem por voo (min), descontado ao tempo util da bateria; o transito a base conta a parte.",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 30
         },
         "magGroundMin": {
           "description": "Magnetometro: tempo no chao por voo (min), a gravar antes de descolar; conta para o dia de campo, nao para a bateria.",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 30
         },
         "magObjective": {
           "description": "Magnetometro: objectivo do levantamento, para os criterios de Reid (1980).",
@@ -634,7 +650,8 @@
         "magMinSourceM": {
           "description": "Magnetometro: a fonte mais pequena que interessa (m).",
           "type": "number",
-          "minimum": 0
+          "minimum": 1,
+          "maximum": 2000
         },
         "magStrikeOn": {
           "description": "Magnetometro: a direccao das estruturas geologicas e conhecida.",
@@ -649,7 +666,8 @@
         "magControlEvery": {
           "description": "Magnetometro: linhas de controlo perpendiculares a cada N espacamentos (0 = sem elas; 5 por omissao).",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 50
         },
         "magCornerControl": {
           "description": "Magnetometro: trocos de controlo a mais, fora da malha, para as linhas curtas dos cantos terem dois cruzamentos (desligado por omissao).",
@@ -658,7 +676,8 @@
         "magOverlapLines": {
           "description": "Magnetometro: linhas repetidas entre voos vizinhos (divisao por linhas).",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 5
         },
         "magReferenceLine": {
           "description": "Legado (projectos anteriores): linha de referencia voada em todos os voos. Ja nao se voa; ao abrir, ignora-se.",
@@ -671,7 +690,8 @@
         "magMarginM": {
           "description": "Magnetometro: largura da margem (m).",
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000
         },
         "magReciprocal": {
           "type": "boolean"
@@ -686,11 +706,15 @@
         },
         "magCalLon": {
           "description": "Magnetometro: longitude do centro do voo de calibracao (graus, WGS84).",
-          "type": "number"
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
         },
         "magCalLat": {
           "description": "Magnetometro: latitude do centro do voo de calibracao (graus, WGS84).",
-          "type": "number"
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
         },
         "magCalFromPoint": {
           "description": "Magnetometro: com bases marcadas, o voo de calibracao descola do ponto de calibracao, e nao da base mais proxima. Omissao: false.",
@@ -699,12 +723,14 @@
         "magCalSideM": {
           "description": "Magnetometro: lado de cada quadrado do oito de calibracao (m).",
           "type": "number",
-          "minimum": 0
+          "minimum": 40,
+          "maximum": 1000
         },
         "magCalHeightM": {
           "description": "Magnetometro: altura do voo de calibracao sobre o terreno (m).",
           "type": "number",
-          "minimum": 0
+          "minimum": 5,
+          "maximum": 1500
         }
       }
     },
@@ -737,11 +763,13 @@
         "blockLengthM": {
           "description": "Comprimento dos blocos ao longo das linhas (m), quando escrito a mao.",
           "type": "number",
-          "exclusiveMinimum": 0
+          "minimum": 200,
+          "maximum": 10000
         },
         "maxAreaHa": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "minimum": 0.5,
+          "maximum": 100000
         },
         "reservePct": {
           "description": "Reserva sobre a bateria (%). 0 nos projectos de hoje: a reserva ja esta em battery.usefulMin. Nos antigos (sem battery; 30 quando falta) entra no tempo util ao abrir.",
@@ -750,8 +778,8 @@
         "maxSide": {
           "description": "Tecto do lado das celulas por bateria (m), quando escrito a mao (maxSideAuto false). Sem maxSideAuto, 500 le-se como automatico. Um valor fora dos limites abre com a omissao.",
           "type": "number",
-          "exclusiveMinimum": 0,
-          "maximum": 5000
+          "maximum": 5000,
+          "minimum": 100
         },
         "slackPct": {
           "description": "Blocos rectangulares por bateria: tempo a deixar livre em cada voo (subidas do relevo, base mais longe), em % do tempo do bloco em planta.",
@@ -780,18 +808,34 @@
         },
         "zoneNumbers": {
           "description": "Numero de cada zona de exclusao (Z1, Z2...), que nao muda com as outras nem se repete: inside pela ordem de holes, outside pela de outsideZones, last o ultimo que se deu. null (ou sem o campo): os da ordem.",
-          "type": ["object", "null"],
-          "required": ["inside", "outside", "last"],
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "inside",
+            "outside",
+            "last"
+          ],
           "properties": {
             "inside": {
               "type": "array",
-              "items": { "type": "integer", "minimum": 1 }
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
             },
             "outside": {
               "type": "array",
-              "items": { "type": "integer", "minimum": 1 }
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
             },
-            "last": { "type": "integer", "minimum": 0 }
+            "last": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "cutZones": {
@@ -818,7 +862,8 @@
         },
         "tileSize": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "minimum": 50,
+          "maximum": 5000
         },
         "tileOrientation": {
           "type": "number",
@@ -853,11 +898,13 @@
         },
         "length": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "maximum": 50000
         },
         "width": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "maximum": 50000
         },
         "orientation": {
           "type": "number",
@@ -1075,7 +1122,8 @@
         },
         "tolerance": {
           "type": "number",
-          "minimum": 0
+          "minimum": 1,
+          "maximum": 20
         }
       }
     },
@@ -1205,35 +1253,55 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "savedAt": { "description": "Dia da ultima gravacao, AAAA-MM-DD.", "type": "string" },
+        "savedAt": {
+          "description": "Dia da ultima gravacao, AAAA-MM-DD.",
+          "type": "string"
+        },
         "checked": {
           "description": "Itens da lista, por fase-grupo-item.",
           "type": "object",
-          "additionalProperties": { "type": "boolean" }
+          "additionalProperties": {
+            "type": "boolean"
+          }
         },
         "missao": {
           "description": "Operador, local, data, plataforma e nome da missao.",
           "type": "object",
-          "additionalProperties": { "type": "string" }
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "voos": {
           "description": "Registo de voos: as colunas da tabela, em texto, e em bloco o bloco voado (contorno, linhas e missao), com que se reconhece o voo.",
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "bloco": { "type": "object" } },
-            "additionalProperties": { "type": "string" }
+            "properties": {
+              "bloco": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "gcps": {
           "description": "Pontos de controlo medidos no campo: as colunas da tabela, em texto.",
           "type": "array",
-          "items": { "type": "object", "additionalProperties": { "type": "string" } }
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
         },
         "notas": {
           "description": "Notas do fim do dia.",
           "type": "object",
-          "additionalProperties": { "type": "string" }
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       }
     }
@@ -1269,7 +1337,8 @@
       "minItems": 3,
       "items": {
         "$ref": "#/$defs/lonLat"
-      }
+      },
+      "maxItems": 5000
     },
     "pct": {
       "type": "number",

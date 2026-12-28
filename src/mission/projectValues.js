@@ -9,6 +9,7 @@
  */
 import { KIND_PARAMS } from './modeMemory.js'
 import {
+  AIRCRAFT,
   DEFAULT_CUSTOM_SENSOR,
   PAYLOADS,
   lidarAcquisition,
@@ -31,6 +32,11 @@ import {
 } from './projectFields.js'
 import { normalizeSafety } from './safety.js'
 import { DEFAULT_WPML_VERSION, WPML_VERSIONS } from '../utils/exporters.js'
+import { normalizeCircularConfig } from '../utils/circular.js'
+import { normalizeCorridorConfig } from '../utils/corridor.js'
+import { normalizeFaceConfig } from '../utils/faceMode.js'
+import { normalizeOrbitConfig } from '../utils/orbit.js'
+import { normalizeObstacleM } from './viewshedPlan.js'
 
 export const MISSION_MODES = ['area', 'face', 'orbit', 'corridor', 'circular']
 
@@ -52,6 +58,12 @@ export function droneFixes(name, stored, drone) {
   const [from, to] = [stored.payloadPositionIndex ?? 0, drone.payloadPositionIndex ?? 0]
   if (from !== to) bad.push({ field: `${name}.payloadPositionIndex`, from, to })
   return bad
+}
+
+/** A velocidade `v` (m/s) dentro do que a aeronave voa. */
+export function speedFor(drone, v) {
+  const { min, max } = AIRCRAFT[drone?.aircraftId]?.speedRange ?? { min: 1, max: 20 }
+  return typeof v === 'number' ? Math.min(max, Math.max(min, v)) : v
 }
 
 /** @typedef {{value: any, bad: CorrectedField[]}} Fixed `value` undefined: a parte sai */
@@ -185,6 +197,37 @@ function fixSafety(v) {
   return { value, bad }
 }
 
+/**
+ * Os números da Face, do Corredor, da Órbita e da Circular, com os limites dos seus campos: a
+ * leitura (`normalize`) já os recortava, sem o dizer.
+ * @param {string} name
+ * @param {(v: any) => any} normalize
+ * @returns {(v: any) => Fixed}
+ */
+const fixConfig = (name, normalize) => (v) => {
+  if (!isObject(v)) return removed(name, v)
+  const read = normalize(v)
+  /** @type {CorrectedField[]} */
+  const bad = []
+  const value = { ...v }
+  for (const [k, from] of Object.entries(v)) {
+    const to = read[k]
+    const numbers = typeof to === 'number' || (k === 'multiPitches' && Array.isArray(from))
+    // o rumo da circular lê-se módulo 180
+    if (from == null || !numbers || k === 'angleDeg') continue
+    if (JSON.stringify(readNumber(from)) === JSON.stringify(to)) continue
+    bad.push({ field: `${name}.${k}`, from, to })
+    value[k] = to
+  }
+  return { value, bad }
+}
+
+/** A altura dos obstáculos das bacias de visão. @returns {Fixed} */
+function fixObstacle(v) {
+  const to = normalizeObstacleM(v)
+  return { value: to, bad: to === readNumber(v) ? [] : [{ field: 'obstacleHeightM', from: v, to }] }
+}
+
 /** A versão do WPML. @returns {Fixed} */
 function fixWpmlVersion(v) {
   if (WPML_VERSIONS.includes(v)) return { value: v, bad: [] }
@@ -226,6 +269,11 @@ export function correctOtherParts(p, project, bad) {
     gcpConfig: fixGcpConfig,
     safety: fixSafety,
     wpmlVersion: fixWpmlVersion,
+    obstacleHeightM: fixObstacle,
+    faceConfig: fixConfig('faceConfig', normalizeFaceConfig),
+    orbitConfig: fixConfig('orbitConfig', normalizeOrbitConfig),
+    corridorConfig: fixConfig('corridorConfig', normalizeCorridorConfig),
+    circularConfig: fixConfig('circularConfig', normalizeCircularConfig),
     blockBase: (v) => fixBlockBase(v, bases),
   }
   for (const [name, fix] of Object.entries(parts)) {
@@ -274,10 +322,16 @@ export function readModeMemory(v) {
     if (from != null && from !== to) bad.push({ field: `modeMemory.${field}`, from, to })
     return to
   }
-  const params = fixFields(v.params, PARAM_RULES)
+  const params = fixFields(v.params, PARAM_RULES, DEFAULT_PARAMS)
   // um parâmetro que sai volta à omissão ao trocar de lado (switchKind)
   for (const k of KIND_PARAMS)
-    if (params.bad.includes(k)) kept(`params.${k}`, v.params[k], DEFAULT_PARAMS[k])
+    if (params.bad.includes(k)) kept(`params.${k}`, v.params[k], params.values[k])
+  if ('speed' in params.values)
+    params.values.speed = kept(
+      'params.speed',
+      params.values.speed,
+      speedFor(drone, params.values.speed),
+    )
   const splitMode = SPLIT_RULES.mode.ok(v.splitMode) ? v.splitMode : 'none'
   kept('splitMode', v.splitMode, splitMode)
 

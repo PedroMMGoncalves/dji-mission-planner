@@ -224,6 +224,12 @@ export default function MissionCard({
           </Button>
         </div>
       </Help>
+      {/* por baixo do botão que o provocou, e não depois das notas do projecto aberto */}
+      {projectError && (
+        <Notice tone="error" testId="project-error">
+          {errorText(projectError, t)}
+        </Notice>
+      )}
       {choicesNote && (
         <OpenedNote t={t} testId="project-choices-note" onDismiss={onDismissChoicesNote}>
           <p>{t('cards.choicesNote')}</p>
@@ -284,11 +290,6 @@ export default function MissionCard({
             </button>
           )}
         </div>
-      )}
-      {projectError && (
-        <Notice tone="error" testId="project-error">
-          {errorText(projectError, t)}
-        </Notice>
       )}
       <MissionTemplates templates={templates} />
       <div className="border-t border-slate-800" />
