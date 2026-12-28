@@ -56,13 +56,15 @@ scenario('refazer', async () => {
     antes === comZona && movida !== comZona && (await gravado(page)) === movida,
   )
 
-  // num campo de texto as teclas são do browser
+  // num campo em que se está a escrever as teclas são do browser
   await undo(page)
   const campo = page.getByTestId('area-turn').locator('input')
   await campo.focus()
+  await page.keyboard.type('7')
   await tecla(page, 'Control+y')
   await tecla(page, 'Control+Shift+z')
-  check('refazer: num campo de texto não mexe na área', (await gravado(page)) === comZona)
+  check('refazer: a escrever num campo não mexe na área', (await gravado(page)) === comZona)
+  await campo.fill('')
 
   await configure(page, { split: 'Quadrícula' })
   await openDrawer(page, 'divisao')

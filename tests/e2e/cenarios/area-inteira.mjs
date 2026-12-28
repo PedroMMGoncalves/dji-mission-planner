@@ -237,12 +237,12 @@ scenario('area-inteira-alinhar-com-um-lado', async () => {
   await undo(page)
   const r = await gravado(page)
   check('alinhar: o Ctrl+Z repõe o azimute anterior', r.angle === p.angle, `${r.angle}°`)
-  // com um vértice seleccionado, o lado é o seguinte a ele
+  // com um vértice seleccionado, o lado é o que lá chega: o que a caixa do vértice mede
   await page.locator('.vertex-handle').nth(1).click()
   await page.waitForTimeout(250)
   check(
-    'alinhar: com um vértice seleccionado, é o lado a seguir a ele',
-    (await page.getByTestId('side-select').inputValue()) === '1',
+    'alinhar: com um vértice seleccionado, é o lado que lá chega',
+    (await page.getByTestId('side-select').inputValue()) === '0',
     await page.getByTestId('side-select').inputValue(),
   )
   check('alinhar: sem erros de página', errors.length === 0, errors.join(' | '))
