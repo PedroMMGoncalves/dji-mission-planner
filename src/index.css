@@ -434,6 +434,18 @@
   background: #10b981;
   color: #04241a;
 }
+.area-lost-label span {
+  display: inline-block;
+  padding: 2px 8px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  border: 1px dashed #cbd5e1;
+  background: #0d1424;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+}
 .day-focus-label span {
   display: inline-flex;
   align-items: center;

@@ -30,6 +30,7 @@ import {
   NO_FLY_NEAR_FRAC,
   NO_FLY_WITHIN_M,
   NO_FLY_JOIN_K,
+  NO_FLY_LOST_HA,
 } from './limits/controlLines.js'
 import { MIN_WAYPOINT_DIST_M } from './limits/terrain.js'
 import { ZONE_AREA_REACH_M } from './limits/zones.js'
@@ -71,12 +72,15 @@ const NONE = []
 export const outsideZonesOf = (split) =>
   Array.isArray(split?.outsideZones) ? split.outsideZones : NONE
 
+/** Os polígonos (os anéis de cada um) de uma feature. */
+const polysOf = (feature) => {
+  const g = feature?.geometry
+  return g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : []
+}
+
 /** Anel exterior (aberto) do maior polígono de uma feature, ou null. */
 function outerRing(feature) {
-  const g = feature?.geometry
-  if (!g) return null
-  const polys =
-    g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
+  const polys = polysOf(feature)
   let best = null
   let bestArea = -1
   for (const p of polys) {
@@ -98,16 +102,32 @@ function grown(ring, distM) {
 }
 
 /**
+ * Um pedaço da área que as zonas cortaram, e que o plano não voa: os anéis (o de fora e os
+ * buracos), a área e um ponto dentro dele, para o rótulo.
+ * @typedef {{rings: number[][][], ha: number, at: number[]}} LostPart
+ */
+
+/** Os pedaços que se veem no mapa; uma lasca de menos de NO_FLY_LOST_HA não conta. */
+const lostParts = (/** @type {number[][][][]} */ parts) =>
+  parts.flatMap((p) => {
+    const poly = turf.polygon(p)
+    const ha = turf.area(poly) / 10000
+    return ha > NO_FLY_LOST_HA
+      ? [{ rings: p, ha, at: turf.pointOnFeature(poly).geometry.coordinates }]
+      : []
+  })
+
+/**
  * A área sobre a qual se planeia: a desenhada menos cada zona a não
  * sobrevoar alargada de `inflateM` (noFlyStripM).
  * Uma zona alargada que chegue ao contorno recorta-o; se a área ficar em
- * pedaços, fica o maior e `lostHa` diz quanto ficou de fora. Sem zonas a não
+ * pedaços, fica o maior, `lostHa` diz quanto ficou de fora e `lost` onde. Sem zonas a não
  * sobrevoar devolve o anel e os buracos tal como vieram.
  * @param {number[][]|null} ring
  * @param {number[][][]|null} holes
  * @param {number[]} indices buracos a não sobrevoar (noFlyIndices)
  * @param {number} inflateM
- * @returns {{ring: number[][]|null, holes: number[][][], lostHa: number,
+ * @returns {{ring: number[][]|null, holes: number[][][], lostHa: number, lost?: LostPart[],
  *   strips?: number[][][]}} `strips`: as zonas alargadas, que a margem da
  *   área não pode voltar a cobrir (generateFlightLines `avoid`)
  */
@@ -135,11 +155,13 @@ export function planningArea(ring, holes, indices, inflateM) {
       const bigRing = outerRing(big)
       if (bigRing) strips.push(bigRing)
       const cut = big ? turf.difference(turf.featureCollection([poly, big])) : poly
-      if (!cut) return { ring: null, holes: [], lostHa: turf.area(poly) / 10000 }
+      if (!cut) {
+        const lost = lostParts(polysOf(poly))
+        return { ring: null, holes: [], lostHa: turf.area(poly) / 10000, lost }
+      }
       poly = cut
     }
-    const g = poly.geometry
-    const parts = g.type === 'Polygon' ? [g.coordinates] : g.coordinates
+    const parts = polysOf(poly)
     const areas = parts.map((p) => turf.area(turf.polygon(p)))
     const k = areas.indexOf(Math.max(...areas))
     const lostHa = areas.reduce((s, a, i) => (i === k ? s : s + a), 0) / 10000
@@ -148,6 +170,7 @@ export function planningArea(ring, holes, indices, inflateM) {
       ring: outer.slice(0, -1),
       holes: [...inner.map((h) => h.slice(0, -1)), ...others],
       lostHa,
+      lost: lostParts(parts.filter((_, i) => i !== k)),
       strips,
     }
   } catch {
@@ -183,7 +206,12 @@ function cutByOutside(area, outside, inflateM, rings) {
     cut.map((_, k) => own + k),
     inflateM,
   )
-  return { ...left, strips, lostHa: area.lostHa + left.lostHa }
+  return {
+    ...left,
+    strips,
+    lostHa: area.lostHa + left.lostHa,
+    lost: [...(area.lost ?? []), ...(left.lost ?? [])],
+  }
 }
 
 /**
@@ -225,6 +253,7 @@ export function noFlyPlan(ring, holes, split, overshootM, cells = null) {
     holes: area.holes,
     strips: area.strips ?? null,
     lostHa: area.lostHa,
+    lost: area.lost ?? [],
   }
 }
 

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useT } from '../i18n.jsx'
+import { NO_FLY_LOST_HA } from '../mission/limits/controlLines.js'
 import { IconBlocked, IconClose, IconInfo } from './Icons.jsx'
 import { ICON_BUTTON } from './MapOverlay.jsx'
 
@@ -12,9 +13,10 @@ const GAP = 8
  * sempre montada, para o leitor de ecrã ouvir o texto quando chega. Num mapa estreito
  * chega à coluna da direita, que então desce para baixo dela (`--note-bottom`).
  * @param {{note: import('../hooks/areaGeometry/useZones.js').ZoneNote|null, onClose: () => void,
- *   columnRef: {current: HTMLElement|null}}} props
+ *   lostHa?: number, columnRef: {current: HTMLElement|null}}} props `lostHa`: o que as zonas
+ *   cortam da área e o plano não voa
  */
-export default function ZoneNote({ note, onClose, columnRef }) {
+export default function ZoneNote({ note, lostHa = 0, onClose, columnRef }) {
   const t = useT()
   const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
   useLayoutEffect(() => {
@@ -60,6 +62,9 @@ export default function ZoneNote({ note, onClose, columnRef }) {
             {note.items.map(({ code, vars }) => (
               <p key={code}>{t(`cp.zones.note.${code}`, vars)}</p>
             ))}
+            {!note.error && lostHa > NO_FLY_LOST_HA && (
+              <p className="text-amber-200">{t('cp.zones.lost', { ha: lostHa.toFixed(2) })}</p>
+            )}
           </div>
           <button
             type="button"

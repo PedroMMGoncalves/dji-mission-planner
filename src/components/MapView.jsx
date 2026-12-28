@@ -10,7 +10,7 @@ import { fitPadding } from '../utils/mapFit.js'
 import LayerLegend from './LayerLegend.jsx'
 import { addControls } from './map/controls.js'
 import { createMap } from './map/createMap.js'
-import { drawArea, drawDraft } from './map/drawArea.js'
+import { LOST_HATCH, drawArea, drawDraft } from './map/drawArea.js'
 import { addAreaHandles, drawSide, listenSides } from './map/drawAreaHandles.js'
 import { drawBases, drawViewsheds } from './map/drawBases.js'
 import { drawDay, drawDone } from './map/drawDay.js'
@@ -671,6 +671,20 @@ export default function MapView({
     <div className="relative h-full w-full">
       {/* .mapa: os controlos do Leaflet com o aspecto dos outros (MapView.css) */}
       <div ref={containerRef} className="mapa h-full w-full" />
+      {/* as riscas do que as zonas deixam fora do plano (drawArea.js): lêem-se no fundo
+          escuro e nas imagens, sem depender da cor */}
+      <svg aria-hidden="true" width="0" height="0" className="absolute">
+        <pattern
+          id={LOST_HATCH}
+          width="9"
+          height="9"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="9" height="9" fill="#0a0f1c" fillOpacity="0.45" />
+          <path d="M0 0v9" stroke="#cbd5e1" strokeWidth="2.5" strokeOpacity="0.75" />
+        </pattern>
+      </svg>
       <LayerLegend
         items={legendItems}
         hidden={hiddenLayers}

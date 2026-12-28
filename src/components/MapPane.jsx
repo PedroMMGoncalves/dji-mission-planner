@@ -16,6 +16,7 @@ import { DayOpener } from './DayPanel.jsx'
 import ProjectSummary from './ProjectSummary.jsx'
 import MapView from './MapView.jsx'
 import SunCard from './SunCard.jsx'
+import { useT } from '../i18n.jsx'
 import StatsPanel from './StatsPanel.jsx'
 import MapDrawTools from './MapDrawTools.jsx'
 import ZoneNote from './ZoneNote.jsx'
@@ -129,6 +130,7 @@ export default function MapPane({
     startBase,
   } = baseActions
   const { handleMapClick, handleFinishAny, draftEntry, ruler } = mapActions
+  const t = useT()
   // o mapa Leaflet, quando existir: a caixa do vértice foge do vértice
   const [map, setMap] = useState(/** @type {any} */ (null))
   // enquanto se desenha: até onde se vê de cada base, com a zona dela
@@ -281,11 +283,15 @@ export default function MapPane({
         ? {
             indices: noFly.indices,
             zones: noFly.zones,
+            lost: noFly.lost.map((p) => ({
+              ...p,
+              text: t('cp.zones.lostLabel', { ha: p.ha.toFixed(2) }),
+            })),
             detour: tfOn ? detourFor(noFly.zones, noFly.marginM) : null,
             transits: tfOn ? transits : null,
           }
         : null,
-    [noFly, tfOn, transits],
+    [noFly, tfOn, transits, t],
   )
   return (
     <>
@@ -382,7 +388,12 @@ export default function MapPane({
           />
         )}
         {areaOwn && !day?.open && (
-          <ZoneNote note={zones.zoneNote} onClose={zones.dismissZoneNote} columnRef={columnRef} />
+          <ZoneNote
+            note={zones.zoneNote}
+            lostHa={noFly?.lostHa}
+            onClose={zones.dismissZoneNote}
+            columnRef={columnRef}
+          />
         )}
         <DrawMeasureBar
           entry={draftEntry}
