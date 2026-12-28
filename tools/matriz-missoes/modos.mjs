@@ -3,6 +3,7 @@
  * uma devolve { achados, voos, kmz, validados }.
  */
 import { PAYLOADS, withAcquisition } from '../../src/data/drones.js'
+import { measuredBases } from '../../src/mission/baseLayout.js'
 import { corridorFlightRoutes, planCorridorFlights } from '../../src/mission/corridorFlights.js'
 import {
   circularExportParams,
@@ -196,10 +197,12 @@ function circular(c, { sensor, camara, wpml, usavelS }) {
       achados.push(...folgaAoSolo({ waypoints, rotulo: 'circular' }, refElev, altitude))
     }
   }
+  const [zona] = measuredBases(basesDe(c.shape, 1))
   const blocos = circularBlocks(plan, waypoints, {
     usableS: usavelS,
     speed,
-    basePoint: basesDe(c.shape, 1)[0].point,
+    basePoint: zona.point,
+    zoneRadiusM: zona.radiusM,
   })
   // a divisão reparte a rota: nem perde nem repete waypoints
   if (blocos.reduce((n, b) => n + b.waypoints.length, 0) !== waypoints.length) {

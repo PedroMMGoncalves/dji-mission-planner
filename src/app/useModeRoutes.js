@@ -97,6 +97,7 @@ export function useModeRoutes({
     baseRadiusM: circularBase?.radiusM ?? null,
     bases,
     base: circularBase,
+    zones: area.zones,
     reservePct: split.reservePct,
     missionMode,
     runExport,

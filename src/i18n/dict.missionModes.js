@@ -838,8 +838,8 @@ export default {
     en: 'barely any margin for wind and cold',
   },
   'ci.blocks.hint': {
-    pt: 'Os círculos juntam-se em blocos, pela ordem de voo, até encher o tempo útil; a deslocação desde a base conta. O tempo útil é o do separador Área (Divisão em voos).',
-    en: 'Circles are grouped into blocks, in flight order, until the usable time is full; the transit from the base counts. The usable time is the Area tab’s (Split into flights).',
+    pt: 'Os círculos juntam-se em blocos, pela ordem de voo, até encher o tempo útil; a ida desde a base e a volta contam. O tempo útil é o do separador Área (Divisão em voos).',
+    en: 'Circles are grouped into blocks, in flight order, until the usable time is full; the flight out from the base and back counts. The usable time is the Area tab’s (Split into flights).',
   },
   'ci.tile.circlesSub': { pt: '× {pts} pontos', en: '× {pts} points' },
   'ci.tile.blocks': { pt: '{n} blocos', en: '{n} blocks' },

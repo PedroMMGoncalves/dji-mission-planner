@@ -18,6 +18,7 @@ import {
   MAX_POINTS_PER_CIRCLE,
 } from '../mission/limits/modes.js'
 import { MIN_WAYPOINT_DIST_M } from '../mission/limits/terrain.js'
+import { blockWorstTransitM } from '../mission/takeoffZones.js'
 import { maxPointsPerTurn } from './geo/separate.js'
 
 export {
@@ -480,23 +481,38 @@ export function applyCircularTerrain(plan, { elevationAt, refElev, agl, speed })
  *
  * O encaixe usa o mesmo modelo de §9A que o tempo do bloco: o deslocamento
  * mais duas inversões (`v/1,7`) por círculo que se junta — o fim do
- * círculo anterior e a entrada neste —, mais o trânsito de ida e volta
- * entre a base e o primeiro ponto do bloco (M2-E1 da revisão da
- * matemática: só com o deslocamento, cada bloco passava o tempo útil em
+ * círculo anterior e a entrada neste —, mais o trânsito (M2-E1 da revisão
+ * da matemática: só com o deslocamento, cada bloco passava o tempo útil em
  * 11–77 % consoante a velocidade, e o painel dizia «N blocos por bateria»).
+ *
+ * O trânsito é o do relatório e do preflight (blockWorstTransitM): do pior
+ * ponto da zona da base ao primeiro ponto do bloco, e do ÚLTIMO de volta.
+ * Contava-se duas vezes a ida, sem o raio da zona, e um bloco que acabava
+ * longe da base passava o tempo útil. Essa conta continua a fechar o bloco
+ * quando dá mais: as divisões que já cabiam ficam como estavam, e os seus
+ * ficheiros também.
  * @param {any} plan generateCircularPlan
  * @param {number[][]|null} waypoints os do plano (ou os 3D do seguimento de terreno)
- * @param {{usableS?: number|null, speed: number, basePoint?: number[]|null}} opts
+ * @param {{usableS?: number|null, speed: number, basePoint?: number[]|null,
+ *   zoneRadiusM?: number}} opts `zoneRadiusM`: o raio efectivo da zona da base
  */
-export function circularBlocks(plan, waypoints, { usableS = null, speed, basePoint = null }) {
+export function circularBlocks(
+  plan,
+  waypoints,
+  { usableS = null, speed, basePoint = null, zoneRadiusM = 0 },
+) {
   if (!plan?.circles?.length) return []
   const wps = waypoints ?? plan.waypoints
   const timeOf = (from, to) => routeStats(wps.slice(from, to), { speed, turns: 0 }).flightTimeS ?? 0
   const turnS = turnCostS(speed)
   const hasBase =
     Array.isArray(basePoint) && Number.isFinite(basePoint[0]) && Number.isFinite(basePoint[1])
-  const transitOf = (start) =>
-    hasBase && speed > 0
+  const zone = hasBase && speed > 0 ? { point: basePoint, radiusM: zoneRadiusM } : null
+  const transitOf = (start, end) =>
+    zone ? blockWorstTransitM(zone, wps[start], wps[end - 1]) / speed : 0
+  // duas vezes a ida: só para não juntar o que antes se separava
+  const twiceOutS = (start) =>
+    zone
       ? (2 * turf.distance(basePoint, [wps[start][0], wps[start][1]], { units: 'meters' })) / speed
       : 0
   const blocks = []
@@ -513,7 +529,7 @@ export function circularBlocks(plan, waypoints, { usableS = null, speed, basePoi
       lengthM: r.pathLengthM,
       timeS: r.flightTimeS ?? 0,
       durationS: r.flightTimeS ?? null,
-      transitS: cur.transitS,
+      transitS: transitOf(cur.start, cur.end),
     })
     cur = null
   }
@@ -522,14 +538,17 @@ export function circularBlocks(plan, waypoints, { usableS = null, speed, basePoi
     // tempo do círculo mais, com bloco aberto, a ligação que o precede e as
     // duas inversões
     const addS = cur ? timeOf(cur.end - 1, end) + 2 * turnS : timeOf(c.start, end)
-    if (cur && usableS != null && cur.timeS + cur.transitS + addS > usableS) close()
+    if (cur && usableS != null) {
+      const transitS = Math.max(cur.twiceOutS, transitOf(cur.start, end))
+      if (cur.timeS + transitS + addS > usableS) close()
+    }
     if (!cur)
       cur = {
         start: c.start,
         end,
         circles: [c.index],
         timeS: timeOf(c.start, end),
-        transitS: transitOf(c.start),
+        twiceOutS: twiceOutS(c.start),
       }
     else {
       cur.end = end

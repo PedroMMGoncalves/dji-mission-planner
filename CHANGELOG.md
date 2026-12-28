@@ -89,6 +89,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Circular em vários voos: o tempo e a distância são a soma dos ficheiros**; a rota inteira dava
   mais «tempo na missão» do que o total. O aviso da bateria conta com o trânsito do pior ponto da
   zona de descolagem, como a ficha.
+- **Circular em vários voos: cada voo cabe no tempo útil, com a ida e a volta.** A divisão contava
+  duas vezes a ida, sem o raio da zona de descolagem, e um voo que acabava longe da base chegava a
+  104 % da bateria. Conta agora o mesmo que o relatório e o preflight. **Só mudam as rotas das
+  divisões em que algum voo passava**, que podem ter mais um voo: exporte-as de novo. Um círculo que
+  sozinho não cabe continua a ter o aviso.
 - **A 200 % de zoom, e num telemóvel, a página não transborda**: exportar e desenhar ficam à vista.
 - O mapa do relatório tem escala e norte; o cabeçalho da tabela dos voos não fica sozinho no fundo
   da folha; a régua da zona de descolagem não sai cortada; a página diz a língua escolhida.
