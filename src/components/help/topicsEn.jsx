@@ -987,9 +987,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
             flight done with other lines is to be flown again. Before that happens, the app says how
             many flights done would be lost, and which, and asks whether to go on; <Kbd>Esc</Kbd>{' '}
             cancels, and everything stays as it was, with the old value in the field. Changing the
-            mission name asks too: each name has its own log. If you go on, <Kbd>Ctrl+Z</Kbd> brings
-            back what was there and the flights count as done again. Otherwise the map keeps showing
-            the ground already flown, and the panel warns when the next flight lies over it.
+            mission name asks too: each name has its own checklist and log, which you can take to
+            the new name. If you go on, <Kbd>Ctrl+Z</Kbd> brings back what was there and the flights
+            count as done again. Otherwise the map keeps showing the ground already flown, and the
+            panel warns when the next flight lies over it.
           </p>
           <p>
             On a narrow screen (a tablet, up to 1179 px wide) the header fits on one line, with 44

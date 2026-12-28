@@ -9,9 +9,50 @@ import { flightNames, tCount } from '../i18n/format.js'
 import { AskDialog } from './ui/AskDialog.jsx'
 
 /**
- * @param {{question: import('../hooks/useFlownGuard.js').Question, onAnswer: (yes: boolean) => void}} props
+ * @param {{question: import('../hooks/useFlownGuard.js').Question, onAnswer: (yes: boolean|'carry') => void}} props
  */
-export default function FlownMarksDialog({ question, onAnswer }) {
+export default function FlownMarksDialog(props) {
+  return props.question.rename ? <RenameQuestion {...props} /> : <LossQuestion {...props} />
+}
+
+/** O nome da missão com a checklist preenchida: vai com ela, ou começa-se outra. */
+function RenameQuestion({ question, onAnswer }) {
+  const t = useT()
+  const { from: field, lost, total } = question
+  const { from, to, flights, items, taken } = question.rename
+  const names = { from: from.trim(), to: to.trim() || t('flownMarks.rename.unnamed') }
+  const has = [
+    flights > 0 && tCount(t, 'flownMarks.rename.flights', flights, { n: flights }),
+    items > 0 && tCount(t, 'flownMarks.rename.items', items, { n: items }),
+  ].filter(Boolean)
+  return (
+    <AskDialog
+      id="flown-marks"
+      tone="warning"
+      title={t(taken ? 'flownMarks.rename.takenAsk' : 'flownMarks.rename.ask', names)}
+      confirmLabel={t(taken ? 'flownMarks.rename.takenUse' : 'flownMarks.rename.empty')}
+      cancelLabel={t('flownMarks.cancel')}
+      onConfirm={() => onAnswer(true)}
+      onCancel={() => onAnswer(false)}
+      other={
+        taken ? null : { label: t('flownMarks.rename.carry'), onClick: () => onAnswer('carry') }
+      }
+      back={field}
+    >
+      <p className="m-0 text-[14px] leading-normal wrap-anywhere text-slate-100">
+        {t(taken ? 'flownMarks.rename.takenBody' : 'flownMarks.rename.body', names)}
+        {has.length > 0 && ` ${t('flownMarks.rename.has', { ...names, list: has.join(', ') })}`}
+        {taken && lost > 0 && ` ${t('flownMarks.rename.lost', { m: lost, n: total })}`}
+      </p>
+      <p className="m-0 text-[13px] leading-normal wrap-anywhere text-slate-300">
+        {t('flownMarks.rename.hint', names)}
+      </p>
+    </AskDialog>
+  )
+}
+
+/** Os voos feitos que uma mudança põe por voar. */
+function LossQuestion({ question, onAnswer }) {
   const t = useT()
   const { total, lost, labels, what, label, from } = question
   const [all, setAll] = useState(false)

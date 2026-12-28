@@ -445,7 +445,10 @@ describe('sem nada a perder', () => {
     const [primeiro, ...resto] = voos()
     const gravada = JSON.parse(localStorage.getItem(checklistStorageKey('sessao')))
     const outra = (nome, linhas) =>
-      localStorage.setItem(checklistStorageKey(nome), JSON.stringify({ ...gravada, voos: linhas }))
+      localStorage.setItem(
+        checklistStorageKey(nome),
+        JSON.stringify({ ...gravada, missionName: nome, voos: linhas }),
+      )
     outra('igual', gravada.voos)
     outra(
       'um',

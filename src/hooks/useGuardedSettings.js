@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { FIELD_NAMES } from '../components/panel/correctedField.js'
 import { flightLimits } from '../mission/flownLoss.js'
 import { sameValue } from './areaGeometry/history.js'
+import { carryChecklist, renameOf } from './missionRename.js'
 
 /** @typedef {Record<string, any>} Fields */
 
@@ -168,20 +169,27 @@ export function useGuardedSettings({
       const { what, label } = whatChanges(group, keys, now)
       guard.ask(
         { [group]: byField && group !== 'equipment' ? pickKeys(next, keys) : next },
-        (/** @type {boolean} */ asked) => {
+        (/** @type {boolean} */ asked, /** @type {boolean} */ carry = false) => {
+          // a checklist vai antes do nome, para a missão já a encontrar lá
+          let drop = carry ? carryChecklist(before, next) : null
           if (asked)
             live.current.pushSettings(
               () => {
                 const was = live.current.now[group]
                 restore(before)
-                return () => restore(was) // Ctrl+Y
+                drop?.()
+                // Ctrl+Y
+                return () => {
+                  if (carry && was === next) drop = carryChecklist(before, next)
+                  restore(was)
+                }
               },
               run,
               label ? { code: what, vars: { label } } : { code: what },
             )
           apply()
         },
-        { run, what, label },
+        { run, what, label, rename: group === 'missionName' ? renameOf(before, next) : null },
       )
     },
     [guard],

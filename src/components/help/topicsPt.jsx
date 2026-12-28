@@ -979,9 +979,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
             feito com outras linhas fica por voar. Antes de isso acontecer, a aplicação diz quantos
             e quais os voos feitos que se perdem e pergunta se continua; <Kbd>Esc</Kbd> cancela, e
             tudo fica como estava, com o valor antigo no campo. Mudar o nome da missão também
-            pergunta: cada nome tem o seu registo. Se continuar, <Kbd>Ctrl+Z</Kbd> repõe o que
-            estava e os voos voltam a contar como feitos. Sem isso, o mapa continua a mostrar o chão
-            já voado, e o painel avisa quando o voo seguinte fica em cima dele.
+            pergunta: cada nome tem a sua checklist e o seu registo, que pode levar para o nome
+            novo. Se continuar, <Kbd>Ctrl+Z</Kbd> repõe o que estava e os voos voltam a contar como
+            feitos. Sem isso, o mapa continua a mostrar o chão já voado, e o painel avisa quando o
+            voo seguinte fica em cima dele.
           </p>
           <p>
             Num ecrã estreito (um tablet, até 1179 px de largura) o cabeçalho fica numa linha, com

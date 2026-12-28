@@ -322,6 +322,40 @@ export default {
     pt: 'Mudar o nome da missão, que passa a outro registo de voos,',
     en: 'Changing the mission name, which moves to another flight log,',
   },
+  // o nome da missão com a checklist preenchida (hooks/missionRename.js)
+  'flownMarks.rename.ask': {
+    pt: 'Levar a checklist para o nome novo?',
+    en: 'Take the checklist to the new name?',
+  },
+  'flownMarks.rename.body': {
+    pt: 'A checklist e o registo de voos guardam-se pelo nome da missão, e «{to}» ainda não tem os seus.',
+    en: 'The checklist and the flight log are stored by mission name, and “{to}” does not have its own yet.',
+  },
+  'flownMarks.rename.has': { pt: '«{from}» tem {list}.', en: '“{from}” has {list}.' },
+  'flownMarks.rename.flights': { pt: '{n} voos feitos', en: '{n} flights done' },
+  'flownMarks.rename.flightsOne': { pt: '1 voo feito', en: '1 flight done' },
+  'flownMarks.rename.items': { pt: '{n} itens marcados', en: '{n} items ticked' },
+  'flownMarks.rename.itemsOne': { pt: '1 item marcado', en: '1 item ticked' },
+  'flownMarks.rename.carry': { pt: 'Levar para o nome novo', en: 'Take it to the new name' },
+  'flownMarks.rename.empty': { pt: 'Começar vazia', en: 'Start empty' },
+  'flownMarks.rename.takenAsk': {
+    pt: 'Usar a checklist de «{to}»?',
+    en: 'Use the checklist of “{to}”?',
+  },
+  'flownMarks.rename.takenBody': {
+    pt: '«{to}» já tem uma checklist e um registo de voos: com esse nome, passam a usar-se esses.',
+    en: '“{to}” already has a checklist and a flight log: with that name, those are used.',
+  },
+  'flownMarks.rename.lost': {
+    pt: 'No plano, {m} de {n} voos feitos deixam de contar.',
+    en: 'In the plan, {m} of {n} flights done stop counting.',
+  },
+  'flownMarks.rename.takenUse': { pt: 'Usar essa', en: 'Use that one' },
+  'flownMarks.rename.hint': {
+    pt: 'A de «{from}» fica guardada com o nome antigo.',
+    en: 'The one of “{from}” stays stored under the old name.',
+  },
+  'flownMarks.rename.unnamed': { pt: 'sem nome', en: 'unnamed' },
   'flownMarks.what.template': { pt: 'Aplicar o modelo', en: 'Applying the template' },
   'flownMarks.what.lidar': { pt: 'Aplicar a proposta', en: 'Applying the proposal' },
   'flownMarks.what.mode': { pt: 'Mudar de modo', en: 'Changing the mode' },
