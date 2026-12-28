@@ -223,6 +223,14 @@ const FAMILIES = {
   'guide.*.skip': [],
   'guide.obj.*': ['map', 'derivatives', 'modelling'],
   'guide.side.*': ['left', 'right'],
+  // o que o Ctrl+Z desfez (undoText.js, e o que cada passo diz de si)
+  'undo.what.*': [
+    ...propTexts(read('mission/undoText.js'), 'code'),
+    ...['baseAdded', 'baseRemoved', 'baseMoved', 'baseRadius'].flatMap((k) => [k, `${k}One`]),
+    ...['zoneAdded', 'zoneRemoved', 'zoneEdited', 'zoneKind'].flatMap((k) => [k, `${k}One`]),
+    ...['areaDrawn', 'areaCleared', 'field', 'params', 'split', 'drone', 'battery'],
+    ...['equipment', 'terrain', 'safety', 'name', 'lidar'],
+  ],
   // o que se muda, na pergunta dos voos feitos (useGuardedSettings e os que perguntam por si)
   'flownMarks.what.*': [
     ...['field', 'calibration', 'params', 'split', 'cells', 'drone', 'battery', 'equipment'],

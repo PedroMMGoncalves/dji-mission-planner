@@ -1,6 +1,7 @@
 // Modo área, a geometria: o histórico de edição (Ctrl+Z e Ctrl+Y). O estado e as
 // referências ficam em useAreaGeometry; aqui o que cada passo guarda e repõe.
 import { HISTORY_MAX } from '../../mission/limits/interface.js'
+import { editText } from '../../mission/undoText.js'
 import { mapOwnsKey } from '../keyLayers.js'
 import { fieldOwnsUndo } from './typedField.js'
 
@@ -121,9 +122,11 @@ export function pushStep({
  * qualquer mudança da divisão. Devolve a marca do passo (settingsStep).
  * Com `patch` null (um modelo da Face, da Órbita, do Corredor ou do
  * Circular, #168) a divisão fica de fora, ao aplicar e ao desfazer.
+ * `what`: o que é, para o Ctrl+Z o dizer (undoText.js).
  * @param {{
  *   patch: any,
  *   undoRest: Function,
+ *   what?: import('../../mission/undoText.js').EditText|null,
  *   pushHistory: Function,
  *   editHistoryRef: {current: any[]},
  *   split: any,
@@ -134,6 +137,7 @@ export function pushStep({
 export function applySettingsStep({
   patch,
   undoRest,
+  what = null,
   pushHistory,
   editHistoryRef,
   split,
@@ -145,6 +149,7 @@ export function applySettingsStep({
   const top = editHistoryRef.current[editHistoryRef.current.length - 1]
   const before = Object.fromEntries(Object.keys(patch ?? {}).map((k) => [k, split[k]]))
   top.settings = token
+  top.what = what
   top.undoMission = () => {
     if (patch) setSplit((s) => undoFields(s, before, patch))
     const redoRest = undoRest()
@@ -186,6 +191,7 @@ const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null, cutZones =
  *   setParams: Function,
  *   historyRef: any,
  * }} o
+ * @returns {import('../../mission/undoText.js').EditText|null} o que se desfez
  */
 export function undoStep({
   editHistoryRef,
@@ -208,10 +214,10 @@ export function undoStep({
   const whole = editHistoryRef.current[editHistoryRef.current.length - 1]?.undoAll
   if (whole) {
     whole()
-    return
+    return null
   }
   const prev = editHistoryRef.current.pop()
-  if (!prev) return
+  if (!prev) return null
   const after = capture()
   const next = editHistoryRef.current[editHistoryRef.current.length - 1]
   setSettingsStep((s) =>
@@ -249,6 +255,7 @@ export function undoStep({
   setTileSel(prev.tileSel)
   if (prev.cal) setParams?.((p) => ({ ...p, ...prev.cal }))
   if (prev.extra != null) historyRef.current?.restore?.(prev.extra)
+  return editText(prev, after)
 }
 
 /**
@@ -270,6 +277,7 @@ export function undoStep({
  *   setParams: Function,
  *   historyRef: any,
  * }} o
+ * @returns {import('../../mission/undoText.js').EditText|null} o que se refez
  */
 export function redoStep({
   editHistoryRef,
@@ -288,7 +296,7 @@ export function redoStep({
   historyRef,
 }) {
   const last = redoRef.current.pop()
-  if (!last) return
+  if (!last) return null
   const { step, after, redoMission } = last
   // a alteração seguinte é outro passo, também com a mesma chave
   editHistoryRef.current.push({ ...step, coalesce: null })
@@ -310,6 +318,7 @@ export function redoStep({
   setTileSel(after.tileSel)
   if (after.cal) setParams?.((p) => ({ ...p, ...after.cal }))
   if (after.extra != null) historyRef.current?.restore?.(after.extra)
+  return editText(step, after)
 }
 
 /**

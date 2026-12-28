@@ -284,9 +284,16 @@ export function useAreaGeometry({
     }
   }, [split.noFlyZones, outsideZones, split.zoneNumbers, split.cutZones, areaOrigin, importParts])
 
+  // o que o Ctrl+Z ou o Ctrl+Y acabou de mudar, para se dizer por cima do mapa
+  const [undoNote, setUndoNote] = useState(
+    /** @type {{undone: boolean, code: string, vars?: Record<string, any>}|null} */ (null),
+  )
+  const dismissUndoNote = useCallback(() => setUndoNote(null), [])
+
   const pushHistory = useCallback(
     (coalesce = null) => {
       guard.endRun(coalesce)
+      setUndoNote(null)
       dropRedo()
       pushStep({
         coalesce,
@@ -347,12 +354,14 @@ export function useAreaGeometry({
 
   /**
    * Parâmetros mudados com voos feitos a perderem-se: um passo do Ctrl+Z. `undo` repõe-nos
-   * e devolve o que os refaz; numa sequência (`run`), o passo é um só.
+   * e devolve o que os refaz; numa sequência (`run`), o passo é um só; `what`: o que se
+   * mudou, para o Ctrl+Z o dizer.
    */
   const pushSettings = useCallback(
-    (undo, run = null) => {
+    (undo, run = null, what = null) => {
       pushHistory(run)
       const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+      top.what = what
       const earlier = top.undoMission
       top.undoMission = earlier
         ? () => {
@@ -369,10 +378,11 @@ export function useAreaGeometry({
   )
 
   const applySettings = useCallback(
-    (patch, undoRest) =>
+    (patch, undoRest, what = null) =>
       applySettingsStep({
         patch,
         undoRest,
+        what,
         pushHistory,
         editHistoryRef,
         split,
@@ -384,7 +394,10 @@ export function useAreaGeometry({
 
   /** Uma divisão escolhida de uma vez, com a pergunta antes: sempre um passo do Ctrl+Z. */
   const chooseSplit = useCallback(
-    (patch) => guard.ask({ split: patch }, () => applySettings(patch, () => {}), { what: 'split' }),
+    (patch) =>
+      guard.ask({ split: patch }, () => applySettings(patch, () => {}, { code: 'split' }), {
+        what: 'split',
+      }),
     [guard, applySettings],
   )
 
@@ -407,6 +420,7 @@ export function useAreaGeometry({
     }),
     [setMode, setParams],
   )
+  /** O Ctrl+Z, que diz o que desfez: pode não ser a última coisa em que se mexeu. */
   const undoEdit = useCallback(() => {
     guard.endRun()
     const capture = () => ({
@@ -419,13 +433,15 @@ export function useAreaGeometry({
       ...originSnapshotRef.current,
       extra: historyRef.current?.capture ? historyRef.current.capture() : null,
     })
-    undoStep({ ...restorers, capture })
+    const what = undoStep({ ...restorers, capture })
+    setUndoNote(what && { undone: true, ...what })
     showRedo()
   }, [restorers, guard, showRedo])
   /** Refaz o que o Ctrl+Z desfez (Ctrl+Y ou Ctrl+Shift+Z), enquanto não se mudar nada. */
   const redoEdit = useCallback(() => {
     guard.endRun()
-    redoStep(restorers)
+    const what = redoStep(restorers)
+    if (what) setUndoNote({ undone: false, ...what })
     showRedo()
   }, [restorers, guard, showRedo])
 
@@ -1018,6 +1034,8 @@ export function useAreaGeometry({
     refAzimuth,
     undoEdit,
     redoEdit,
+    undoNote,
+    dismissUndoNote,
     redoNext,
     applySettings,
     chooseSplit,
