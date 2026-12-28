@@ -123,9 +123,13 @@ scenario('bases-multiplas', async () => {
     pt0 && pt1 && (pt0[0] !== pt1[0] || pt0[1] !== pt1[1]) && after.ref !== before.ref,
     `cota ${before.ref} -> ${after.ref}`,
   )
+  // os voos da proposta não são uma escolha do operador: seguem a base que os vê de mais
+  // perto, e nenhum fica sem ela
+  const voos = rows.flatMap((r) => r.blocks)
   check(
-    'bases: a base arrastada mantém os seus voos (a aplicação não mexe na escolha)',
-    after.blocks.join(',') === before.blocks.join(','),
+    'bases: arrastada uma base, cada voo continua em uma e uma só base',
+    voos.length === nBlocks && new Set(voos).size === nBlocks,
+    rows.map((r) => `${r.label}:${r.blocks.join('.')}`).join(' '),
   )
 
   // levada para longe dos seus blocos: preflight bloco a bloco
@@ -141,10 +145,10 @@ scenario('bases-multiplas', async () => {
   // com um voo, a frase; com vários, a tabela «N voos longe demais da base
   // para VLOS», uma linha por voo: voo, bloco, base e distância no pior caso
   check(
-    'bases: o preflight diz que os voos da base A ficaram fora do alcance visual',
-    /Voo A-\d+ \(bloco \d+\) longe demais da base A para VLOS: \d+ m/.test(lista) ||
+    'bases: levada a base para longe, o preflight diz que voos ficaram fora do alcance visual',
+    /Voo [A-Z]-\d+ \(bloco \d+\) longe demais da base [A-Z] para VLOS: \d+ m/.test(lista) ||
       (/\d+ voos longe demais da base para VLOS/.test(lista) &&
-        /A-\d+\s+\d+\s+(A\s+)?Base A\s+\d+ m/.test(lista)),
+        /([A-Z])-\d+\s+\d+\s+(\1\s+)?Base \1\s+\d+ m/.test(lista)),
     lista
       .split('\n')
       .filter((l) => /VLOS|Base A/.test(l))
@@ -181,7 +185,8 @@ scenario('bases-multiplas', async () => {
     'bases: o projecto gravado leva as bases e valida contra o esquema',
     Array.isArray(saved?.bases) &&
       saved.bases.length === rows.length &&
-      Object.keys(saved.blockBase ?? {}).length === nBlocks &&
+      // só as atribuições do operador se gravam, e aqui não as houve
+      Object.keys(saved.blockBase ?? {}).length === 0 &&
       valid(saved) === true,
     (valid.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join('; '),
   )

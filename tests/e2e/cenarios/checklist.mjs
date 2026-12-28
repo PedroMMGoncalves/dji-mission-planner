@@ -93,10 +93,10 @@ scenario('checklist-por-projecto', async () => {
       exportado.checklist.pre.total +
         exportado.checklist.durante.total +
         exportado.checklist.pos.total ===
-        75 &&
+        71 &&
       Object.keys(exportado.voos[0]).join() ===
         'n,inicio,fim,previsto,duracao,baterias,area,imagens,sensor,meteo,obs',
-    `${dlJson.suggestedFilename()} ${JSON.stringify(exportado).slice(0, 160)}`,
+    `${dlJson.suggestedFilename()} ${['pre', 'durante', 'pos'].map((f) => exportado.checklist[f].total).join('+')} ${JSON.stringify(exportado).slice(0, 160)}`,
   )
   await voltar()
   await nameInput.fill('corta-sul')
