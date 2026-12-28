@@ -185,36 +185,11 @@ export default {
     pt: '{what} põe o voo feito por voar.',
     en: '{what} puts the flight marked as done back to be flown.',
   },
-  'flownMarks.what.altitude': { pt: 'Mudar a altitude', en: 'Changing the altitude' },
-  'flownMarks.what.speed': { pt: 'Mudar a velocidade', en: 'Changing the speed' },
-  'flownMarks.what.angle': {
-    pt: 'Mudar a direcção das linhas',
-    en: 'Changing the line direction',
-  },
-  'flownMarks.what.spacing': {
-    pt: 'Mudar o espaçamento das linhas',
-    en: 'Changing the line spacing',
-  },
-  'flownMarks.what.overlap': { pt: 'Mudar a sobreposição', en: 'Changing the overlap' },
-  'flownMarks.what.margin': {
-    pt: 'Mudar a margem ou o prolongamento das linhas',
-    en: 'Changing the margin or the line extension',
-  },
-  'flownMarks.what.crosshatch': {
-    pt: 'Mudar a dupla grelha',
-    en: 'Changing the double grid',
-  },
-  'flownMarks.what.control': {
-    pt: 'Mudar as linhas de controlo',
-    en: 'Changing the control lines',
-  },
+  // com o rótulo que o campo tem no painel
+  'flownMarks.what.field': { pt: 'Mudar «{label}»', en: 'Changing “{label}”' },
   'flownMarks.what.calibration': {
     pt: 'Mudar o voo de calibração',
     en: 'Changing the calibration flight',
-  },
-  'flownMarks.what.zoneMargin': {
-    pt: 'Mudar a margem às zonas',
-    en: 'Changing the margin to the zones',
   },
   'flownMarks.what.params': {
     pt: 'Mudar os parâmetros do voo',

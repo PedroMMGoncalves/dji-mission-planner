@@ -127,7 +127,7 @@ scenario('perder-voos-parametros', async () => {
   await page.screenshot({ path: join(OUT, 'perder-voos-parametros.png') })
   check(
     'altitude: a pergunta diz o que se muda e os números',
-    /Mudar a altitude põe 4 dos 4 voos feitos por voar\. Continuar\?/.test(texto),
+    /Mudar «Altura acima da descolagem» põe 4 dos 4 voos feitos por voar\. Continuar\?/.test(texto),
     texto,
   )
   await cancelar()
@@ -191,7 +191,7 @@ scenario('perder-voos-parametros', async () => {
     meio[0] === 2 &&
       Math.abs(meio[1] - 180) < 10 &&
       (await perguntas()) === 3 &&
-      /Mudar a direcção das linhas põe 4 dos 4/.test(doCursor),
+      /Mudar «Orientação das faixas» põe 4 dos 4/.test(doCursor),
     `${meio} · ${doCursor}`,
   )
   await cancelar()
