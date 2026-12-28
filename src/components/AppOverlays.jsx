@@ -62,7 +62,7 @@ export default function AppOverlays({
   setShow3d,
 }) {
   const { equipment, setEquipment, drone, hardwareLabel, payload, sensor, batteryMin } = hw
-  const { params, speed, spacing, pace, gsd, footprint } = areaParams
+  const { params, speed, spacing, pace, gsd, gsdOblique, footprint } = areaParams
   const { corridorPreview } = corridor
   const { inspectPoints } = inspect
   const { ring } = geom
@@ -172,6 +172,7 @@ export default function AppOverlays({
               interval={pace?.stepM ?? null}
               intervalLimited={Boolean(pace?.limited)}
               gsd={gsd}
+              gsdOblique={gsdOblique}
               footprint={footprint}
               pointDensity={pointDensity}
               stats={planOk.stats}

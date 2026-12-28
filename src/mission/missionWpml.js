@@ -1,5 +1,26 @@
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
-import { payloadPair, pointCloudWpml } from '../data/drones.js'
+import { AIRCRAFT, PAYLOADS, payloadPair, pointCloudWpml } from '../data/drones.js'
+
+/**
+ * O que o Pilot 2 escreve no payloadParam do par que um ficheiro declara, pelos
+ * enums dele: uma câmara «Personalizada» que se declara como a P1 no M400 leva o
+ * mesmo foco no arranque que a P1 do catálogo, porque para o comando é ela.
+ * @param {Record<string, any>} w os campos já montados
+ * @returns {Record<string, any>|null}
+ */
+function declaredPayloadParam(w) {
+  for (const p of Object.values(PAYLOADS))
+    for (const [id, own] of Object.entries(p.byAircraft ?? {}))
+      if (
+        own.payloadParam &&
+        AIRCRAFT[id].wpml.droneEnumValue === w.droneEnumValue &&
+        (AIRCRAFT[id].wpml.droneSubEnumValue ?? 0) === (w.droneSubEnumValue ?? 0) &&
+        own.wpml?.payloadEnumValue === w.payloadEnumValue &&
+        (own.wpml?.payloadSubEnumValue ?? 0) === (w.payloadSubEnumValue ?? 0)
+      )
+        return { ...own.payloadParam }
+  return null
+}
 
 /**
  * Os campos WPML da missão (M3-T3 da revisão do código): os da aeronave, os
@@ -38,7 +59,7 @@ import { payloadPair, pointCloudWpml } from '../data/drones.js'
  *   imageFormat?: string|null, byAircraft?: Record<string, any>}} payload
  * @param {{payloadEnumValue?: number|null, payloadSubEnumValue?: number|null,
  *   droneEnumValue?: number|null, droneSubEnumValue?: number|null,
- *   enumsConfirmed?: boolean}} [custom]
+ *   enumsConfirmed?: boolean, mode?: string}} [custom]
  * @param {{payloadPositionIndex?: number, wpmlVersion?: string, acquisition?: any}} [opts]
  * @returns {Record<string, any>}
  */
@@ -73,6 +94,9 @@ export function missionWpml(
       merged.droneEnumValue = chosen ? (custom.droneEnumValue ?? undefined) : undefined
       merged.droneSubEnumValue = chosen ? (custom.droneSubEnumValue ?? 0) : 0
     }
+    // um LiDAR próprio não foca
+    const declared = chosen && custom.mode !== 'lidar' ? declaredPayloadParam(merged) : null
+    if (declared) merged.payloadParam = declared
   }
   return merged
 }

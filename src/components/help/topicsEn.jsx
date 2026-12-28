@@ -1036,6 +1036,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 and the warning gives the maximum speed for what you asked. The file keeps the
                 requested interval. With a stop at every point there is no such limit.
               </p>
+              <p>
+                <strong>P1 lens</strong> — the P1 takes 24, 35 and 50 mm lenses. Choose the one
+                fitted under “Lens mounted”, in the mission card: the GSD, footprint, lines and
+                photo interval follow it. The KMZ does not tell Pilot 2 the lens, so check it before
+                flying; its name goes on the checklist and the field sheet.
+              </p>
 
               <p>
                 <strong>Per-waypoint trigger</strong> — with “Trigger by: Waypoint”, each line is

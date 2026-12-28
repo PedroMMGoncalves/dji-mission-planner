@@ -77,6 +77,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   Saíam até 7 % a menos.
 - **O pior GSD e a maior altura são os das linhas como se voam**, e não a altura pedida mais a tolerância.
 - O aviso de waypoints demasiado juntos diz o limite que aplica, 2.1 m.
+- **A P1 tem a lente por escolher: 24, 35 ou 50 mm**, no cartão da missão e nos outros modos. O GSD, a
+  pegada, as linhas e o intervalo seguem-na, e o nome da aeronave na ficha e na checklist diz qual é. Os
+  projectos gravados abrem com a de 35 mm. O KMZ não diz a lente ao Pilot 2.
+- **Uma câmara «Personalizada» declarada como P1 no M400 leva o foco no arranque da P1.** Perdia-o, com o
+  `payloadParam`, sem aviso.
+- **«Multiespectral» só se oferece à câmara personalizada**; as do catálogo não têm essas bandas.
+- **Dupla grelha com passagem nadir: mostra-se também o GSD das passagens oblíquas.**
+- **O resumo e as Métricas dizem os mesmos conjuntos de baterias**; sem divisão em voos o resumo mostrava
+  «—». «Sem trocas de bateria…» passa a «O tempo não conta as trocas de bateria…».
 
 ### Alterado (mapa, zonas e voos feitos)
 

@@ -195,6 +195,8 @@ export const CUSTOM_RULES = {
 }
 /** A afinação de um payload (`payloadTuning`); os modos que o LiDAR tem são os do catálogo. */
 export const TUNING_RULES = {
+  // a lente da P1 (PAYLOADS.P1.lenses)
+  lensMm: oneOf([24, 35, 50]),
   effectiveFov: { ok: (v) => POSITIVE.ok(v) && v <= 180 },
   rateKhz: POSITIVE,
   returns: { ok: (v) => Number.isInteger(v) && v >= 1 },

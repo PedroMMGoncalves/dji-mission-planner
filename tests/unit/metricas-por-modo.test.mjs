@@ -35,6 +35,7 @@ describe('métricas de qualidade por separador', () => {
     const q = qualityStatsFor('area', base)
     expect(q).toEqual({
       gsd: area.gsd,
+      gsdOblique: null,
       gimbalPitch: -90,
       uncertainty: area.uncertainty,
       footprint: area.footprint,

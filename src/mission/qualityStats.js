@@ -12,6 +12,7 @@ import { computeFootprint, computeGSD, lidarPointDensity, lineSpacing } from '..
 /**
  * @typedef {object} QualityStats
  * @property {number|null} gsd cm/px ao centro da imagem (null sem câmara)
+ * @property {number|null} gsdOblique o das passagens oblíquas, quando `gsd` é o da passagem nadir
  * @property {number} gimbalPitch inclinação a que o GSD está calculado
  * @property {any|null} uncertainty intervalos [pior, melhor] (só na área)
  * @property {{across: number, along: number|null}|null} footprint pegada no solo
@@ -29,6 +30,7 @@ import { computeFootprint, computeGSD, lidarPointDensity, lineSpacing } from '..
 /** Nenhuma métrica de qualidade própria: a face e a órbita (o GSD vem do plano). */
 const NONE = Object.freeze({
   gsd: null,
+  gsdOblique: null,
   gimbalPitch: -90,
   uncertainty: null,
   footprint: null,
@@ -45,7 +47,7 @@ const NONE = Object.freeze({
 /**
  * @param {string} missionMode separador aberto
  * @param {object} c
- * @param {{gsd?: number|null, gsdPitch?: number, uncertainty?: any, footprint?: any,
+ * @param {{gsd?: number|null, gsdOblique?: number|null, gsdPitch?: number, uncertainty?: any, footprint?: any,
  *   spacing?: number|null, intervalS?: number|null, intervalManual?: boolean,
  *   pace?: import('./photoPace.js').PhotoPace|null, triggerMode?: string|null, speed?: number|null,
  *   pointDensity?: any}} c.area as métricas da grelha da área (useAreaParams), tal como
@@ -81,6 +83,7 @@ export function qualityStatsFor(
   if (missionMode === 'area') {
     return {
       gsd: area.gsd ?? null,
+      gsdOblique: area.gsdOblique ?? null,
       gimbalPitch: area.gsdPitch ?? -90,
       uncertainty: area.uncertainty ?? null,
       footprint: area.footprint ?? null,
@@ -105,6 +108,7 @@ export function qualityStatsFor(
     const lidar = sensor.type === 'lidar'
     return {
       gsd: computeGSD(sensor, altitude, -90),
+      gsdOblique: null,
       gimbalPitch: -90,
       uncertainty: null,
       footprint,

@@ -71,9 +71,17 @@ export function aircraftSummary(t, drone, sensor, detail) {
  * modelos de missão do modo (#168), como no cartão 1.
  * @param {{drone: {aircraftId: string, payloadId: string, payloadPositionIndex?: number},
  *   setDrone: (d: any) => void,
- *   sensor: {type: string, focalLength?: number}, templates?: any}} props
+ *   sensor: {type: string, focalLength?: number}, lensMm?: number|null,
+ *   setLens?: ((mm: number) => void)|null, templates?: any}} props
  */
-export default function AircraftPicker({ drone, setDrone, sensor, templates = null }) {
+export default function AircraftPicker({
+  drone,
+  setDrone,
+  sensor,
+  lensMm = null,
+  setLens = null,
+  templates = null,
+}) {
   const t = useT()
   const descId = useId()
   const positionHintId = useId()
@@ -117,6 +125,23 @@ export default function AircraftPicker({ drone, setDrone, sensor, templates = nu
             {payloads.map((pid) => (
               <option key={pid} value={pid}>
                 {payloadLabel(PAYLOADS[pid], t)}
+              </option>
+            ))}
+          </Select>
+        )}
+        {/* a lente montada: só nos payloads que aceitam várias (a P1) */}
+        {payload.lenses && setLens && (
+          <Select
+            label={t('cp.drone.lens')}
+            value={String(lensMm ?? payload.focalLength)}
+            testId="aircraft-picker-lens"
+            describedBy={descId}
+            onChange={(v) => setLens(Number(v))}
+            className="mt-1.5"
+          >
+            {payload.lenses.map((mm) => (
+              <option key={mm} value={mm}>
+                {`${mm} mm`}
               </option>
             ))}
           </Select>

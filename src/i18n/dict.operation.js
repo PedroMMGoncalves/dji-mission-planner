@@ -194,8 +194,8 @@ export default {
   'day.daysTotal': { pt: 'Total dos {n} dias', en: 'Total of the {n} days' },
   'day.dayTotal': { pt: 'Total do dia', en: 'Day total' },
   'day.totalNote': {
-    pt: 'Sem trocas de bateria nem mudanças de base · VLOS contra {v} m',
-    en: 'Without battery swaps or base moves · VLOS against {v} m',
+    pt: 'O tempo não conta as trocas de bateria nem as mudanças de base · VLOS contra {v} m',
+    en: 'The time leaves out battery swaps and base moves · VLOS against {v} m',
   },
   'day.adjustUseful': { pt: 'Ajustar o tempo útil', en: 'Adjust the usable time' },
   'day.adjustUsefulTitle': {

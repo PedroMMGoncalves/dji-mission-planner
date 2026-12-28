@@ -227,7 +227,14 @@ export default function CorridorPanel({
           summary={aircraftSummary(t, drone, sensor, 'focal')}
           {...section('corredor-aeronave')}
         >
-          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} templates={templates} />
+          <AircraftPicker
+            drone={drone}
+            setDrone={setDrone}
+            sensor={sensor}
+            lensMm={hw.lensMm}
+            setLens={hw.setLens}
+            templates={templates}
+          />
         </Section>
       )}
 

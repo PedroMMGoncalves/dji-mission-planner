@@ -284,3 +284,82 @@ scenario('p1-limite-da-camara', async () => {
   await corredor.page.close()
   return { page }
 })
+
+/* ---- a P1 com cada lente, e uma câmara própria declarada como ela ------- */
+const bloco = (xml, nome) =>
+  xml.match(new RegExp(`<wpml:${nome}>[\\s\\S]*?</wpml:${nome}>`))?.[0] ?? null
+scenario('p1-lentes', async () => {
+  const { page, errors } = await comProjecto(
+    { area: fx.rect },
+    p1({ altitude: 80, frontOverlap: 80, sideOverlap: 70, speed: 8 }),
+  )
+  await abrirNoPainel(page, 'missao')
+  const lente = page.getByTestId('payload-lens')
+  await revelar(page, lente)
+  check('P1: um projecto sem lente abre com a de 35 mm', (await lente.inputValue()) === '35')
+  const rotas = {}
+  for (const mm of ['24', '35', '50']) {
+    await lente.selectOption(mm)
+    const [r] = await baixar(page, `p1-${mm}mm.kmz`)
+    rotas[mm] = {
+      ...r,
+      linhas: pontos(r.wpml).length / 2,
+      passo: Number(tag(r.wpml, 'actionTriggerParam').find((v) => Number(v) > 0)),
+      foco: tag(bloco(r.wpml, 'startActionGroup') ?? '', 'actionActuatorFunc').join(','),
+    }
+  }
+  const [a, b, c] = ['24', '35', '50'].map((mm) => rotas[mm])
+  check(
+    'P1: as linhas e o intervalo seguem a lente',
+    a.linhas < b.linhas && b.linhas < c.linhas && a.passo > b.passo && b.passo > c.passo,
+    ['24', '35', '50']
+      .map((mm) => `${mm} mm: ${rotas[mm].linhas} linhas, ${rotas[mm].passo} m`)
+      .join('; '),
+  )
+  const iguais = (x, y) =>
+    ['payloadInfo', 'payloadParam'].every(
+      (n) => bloco(x.template, n) && bloco(x.template, n) === bloco(y.template, n),
+    ) &&
+    bloco(x.wpml, 'startActionGroup') &&
+    bloco(x.wpml, 'startActionGroup') === bloco(y.wpml, 'startActionGroup')
+  check(
+    'P1: enums, payloadParam e foco no arranque iguais nas três lentes',
+    Boolean(iguais(a, b) && iguais(c, b)) && /setFocusType,.*focus/.test(b.foco),
+    `${bloco(b.template, 'payloadParam')?.replace(/\s+/g, '')} · ${b.foco}`,
+  )
+  check(
+    'P1: «Multiespectral» não se oferece',
+    !(await page.getByTestId('card-missao').innerText()).includes('Multiespectral'),
+  )
+  await page.screenshot({ path: join(OUT, 'p1-lentes.png') })
+  check('P1 com lentes: sem erros de página', errors.length === 0, errors.join(' | '))
+  await page.close()
+
+  const propria = await comProjecto(
+    { area: fx.rect },
+    p1(
+      { altitude: 80, frontOverlap: 80, sideOverlap: 70, speed: 8 },
+      {
+        drone: { aircraftId: 'M400', payloadId: 'CUSTOM' },
+        custom: {
+          mode: 'camera',
+          sensorWidth: 35.9,
+          sensorHeight: 24,
+          focalLength: 24,
+          imageWidth: 8192,
+          payloadEnumValue: 50,
+          payloadSubEnumValue: 1,
+          enumsConfirmed: true,
+        },
+      },
+    ),
+  )
+  const [r] = await baixar(propria.page, 'propria-como-p1.kmz')
+  check(
+    'câmara própria declarada como P1: o payloadParam e o foco da P1',
+    Boolean(iguais(r, a)) && pontos(r.wpml).length / 2 === a.linhas,
+    `${tag(r.template, 'payloadEnumValue')[0]}/${tag(r.template, 'payloadSubEnumValue')[0]}, ${pontos(r.wpml).length / 2} linhas`,
+  )
+  await propria.page.close()
+  return { page }
+})

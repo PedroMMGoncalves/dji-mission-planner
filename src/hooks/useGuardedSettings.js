@@ -207,6 +207,7 @@ export function useGuardedSettings({
     setEquipment: (/** @type {any} */ value, /** @type {(() => void)|undefined} */ then) =>
       edit('equipment', value, { then }),
     setAcquisition: (/** @type {any} */ patch) => hw.setAcquisition(patch, setters.payloadTuning),
+    setLens: (/** @type {number} */ mm) => hw.setLens(mm, setters.payloadTuning),
     setEffectiveFov: (/** @type {number} */ v) => hw.setEffectiveFov(v, setters.payloadTuning),
     setMissionBatteryId: (/** @type {string} */ id) =>
       hw.setMissionBatteryId(id, setters.missionBattery),

@@ -6,7 +6,7 @@ import {
   aircraftShortLabel,
   customEnumsStatus,
   isGeophysical,
-  payloadLabel,
+  payloadLensLabel,
   payloadPair,
   payloadsOfKind,
 } from '../data/drones.js'
@@ -138,6 +138,9 @@ export default function ControlPanel({
     setDrone,
     custom,
     setCustom,
+    // a lente montada (null nos payloads de lente fixa) e a sua escolha
+    lensMm = null,
+    setLens = null,
     effectiveFov,
     setEffectiveFov: onEffectiveFov,
     // modos de aquisição de um LiDAR que os tenha (a L3), e a sua escolha
@@ -155,6 +158,7 @@ export default function ControlPanel({
   const {
     setParam,
     gsd,
+    gsdOblique = null,
     setAltitudeFromGsd: onGsdTarget,
     flightPresets: presets,
     applyPreset: onApplyPreset,
@@ -388,7 +392,7 @@ export default function ControlPanel({
   /* ---------------- resumos numa linha (secção fechada) ---------------- */
   const missionSummary = [
     aircraftShortLabel(aircraft, t),
-    payloadLabel(payload, t),
+    payloadLensLabel(payload, lensMm, t),
     t(drone.rtk === true ? 'cards.sum.rtkOn' : 'cards.sum.rtkOff'),
   ].join(' · ')
   const terrainSummary =
@@ -423,7 +427,11 @@ export default function ControlPanel({
   ) : null
   const flightSummary = [
     t(tf ? 'cards.sum.agl' : 'cards.sum.rel', { m: params.altitude }),
-    gsd != null ? `${gsd.toFixed(2)} cm/px` : null,
+    gsd == null
+      ? null
+      : gsdOblique != null
+        ? t('stats.gsdBoth', { nadir: gsd.toFixed(2), oblique: gsdOblique.toFixed(2) })
+        : `${gsd.toFixed(2)} cm/px`,
     isMag
       ? // com o magnetómetro é sempre o escrito: sem «(manual)»
         t('cards.sum.spacing', { m: params.manualSpacing })
@@ -574,6 +582,8 @@ export default function ControlPanel({
           kindPayloads={kindPayloads}
           aircraft={aircraft}
           payload={payload}
+          lensMm={lensMm}
+          onLens={setLens}
           effectiveFov={effectiveFov}
           onEffectiveFov={onEffectiveFov}
           acquisition={acquisition}

@@ -236,7 +236,14 @@ export default function OrbitPanel({
           summary={aircraftSummary(t, drone, sensor, 'gimbal')}
           {...section('orbita-aeronave')}
         >
-          <AircraftPicker drone={drone} setDrone={setDrone} sensor={sensor} templates={templates} />
+          <AircraftPicker
+            drone={drone}
+            setDrone={setDrone}
+            sensor={sensor}
+            lensMm={hw.lensMm}
+            setLens={hw.setLens}
+            templates={templates}
+          />
         </Section>
       )}
 

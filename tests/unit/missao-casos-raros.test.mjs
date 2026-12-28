@@ -381,6 +381,7 @@ describe('métricas de qualidade sem plano', () => {
   test('área sem métricas ainda: tudo vazio, nadir', () => {
     expect(qualityStatsFor('area', { area: {}, sensor: camera })).toEqual({
       gsd: null,
+      gsdOblique: null,
       gimbalPitch: -90,
       uncertainty: null,
       footprint: null,

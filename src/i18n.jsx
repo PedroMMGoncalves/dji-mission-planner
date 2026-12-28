@@ -370,6 +370,18 @@ const BASE_DICT = {
     pt: 'Com o gimbal oblíquo o GSD usa a distância inclinada ao centro da imagem (altura ÷ sen|pitch|); nos bordos superiores da imagem é pior.',
     en: 'With an oblique gimbal the GSD uses the slant range to the frame centre (height ÷ sin|pitch|); the upper frame edges are worse.',
   },
+  'stats.gsdBoth': {
+    pt: '{nadir} nadir · {oblique} cm/px oblíqua',
+    en: '{nadir} nadir · {oblique} cm/px oblique',
+  },
+  'stats.gsdBothHint': {
+    pt: 'Duas das três passagens são oblíquas: o GSD delas é ao centro da imagem. A nadir extra decide o ortomosaico e a altura do «GSD alvo».',
+    en: 'Two of the three passes are oblique: their GSD is at the frame centre. The extra nadir pass drives the orthomosaic and the height of the “Target GSD”.',
+  },
+  'stats.storageHint': {
+    pt: 'O espaço no cartão não se calcula: o catálogo não tem o tamanho por ficheiro desta câmara. Meça uma foto no formato que vai usar e multiplique.',
+    en: 'Card space is not computed: the catalogue has no size per file for this camera. Measure one photo in the format you will use and multiply.',
+  },
   'stats.gsdOblique': { pt: '— (oblíqua)', en: 'n/a (oblique)' },
   'stats.gsdRangeHint': {
     pt: 'Intervalo [pior, melhor] com o erro de posicionamento e o relevo dentro da área (ver Métodos §2).',

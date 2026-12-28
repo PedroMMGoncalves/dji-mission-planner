@@ -397,10 +397,10 @@ export function usePreflight({
   // (P1 e L3 no M400), ou com uma câmara de substituição (o magnetómetro)
   const pair = useMemo(() => {
     const p = payloadPair(aircraft, payload)
-    // a P1 no Matrice 400 foca no primeiro ponto se a câmara olha para o chão
+    // a P1 no Matrice 400, ou uma câmara própria que se declara como ela, foca no primeiro ponto se a câmara olha para o chão
     // (exporters.js, firstPointFocusXml); na fachada e na órbita, à mão
     const focus =
-      payload.byAircraft?.[aircraft.id]?.payloadParam?.focusMode === 'firstPoint'
+      hw.wpml?.payloadParam?.focusMode === 'firstPoint'
         ? missionMode === 'face' ||
           missionMode === 'orbit' ||
           (missionMode === 'area' && params.gimbalPitch > FOCUS_MAX_PITCH) ||
@@ -410,7 +410,7 @@ export function usePreflight({
         : null
     if (!p.blocked && !p.standIn && !focus) return null
     return { ...p, focus, aircraft: aircraftLabel(aircraft, t), payload: payloadLabel(payload, t) }
-  }, [aircraft, payload, t, missionMode, params.gimbalPitch, circularConfig.gimbalPitch])
+  }, [aircraft, payload, hw.wpml, t, missionMode, params.gimbalPitch, circularConfig.gimbalPitch])
   // a nuvem de pontos da L3 (#77): o que falta confirmar, a calibração do
   // IMU e o seu tempo por voo, e a versão do WPML contra a do ficheiro
   const hwPc = hw.wpml?.pointCloud ?? null

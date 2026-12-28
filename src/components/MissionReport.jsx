@@ -75,6 +75,7 @@ export default function MissionReport({
   // o intervalo é o que a câmara dá, e não o pedido (photoPace.js)
   intervalLimited = false,
   gsd,
+  gsdOblique = null,
   // pegada no solo (computeFootprint), como no cartão de métricas
   footprint = null,
   // densidade LiDAR, a do cartão de métricas (null com uma câmara)
@@ -436,6 +437,7 @@ export default function MissionReport({
             p={p}
             speed={speed}
             gsd={gsd}
+            gsdOblique={gsdOblique}
             unc={unc}
             L={L}
             terrainFollowOn={terrainFollowOn}

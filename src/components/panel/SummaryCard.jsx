@@ -55,6 +55,9 @@ export default function SummaryCard({
   exportMissionLabel,
   exportKml,
 }) {
+  // sem divisão não há conta por blocos (setsCheck): a das Métricas, que é a mesma
+  const needed = setsCheck?.flights ?? (summary?.flights ? ops?.needed : null)
+  const team = setsCheck ? setsCheck.sets : ops?.sets
   return (
     <Section
       n={7}
@@ -83,12 +86,12 @@ export default function SummaryCard({
           },
           {
             k: t('cards.summary.sets'),
-            v: setsCheck ? String(setsCheck.flights) : '—',
-            sub: setsCheck
-              ? setsCheck.sets != null
-                ? `${tCount(t, 'cards.tile.needed', setsCheck.flights, { s: setsCheck.sets })}${rechargedText(t, setsCheck)}`
-                : tCount(t, 'cards.tile.neededOnly', setsCheck.flights, {})
-              : null,
+            v: needed > 0 ? String(needed) : '—',
+            sub: !(needed > 0)
+              ? null
+              : team != null
+                ? `${tCount(t, 'cards.tile.needed', needed, { s: team })}${rechargedText(t, setsCheck)}`
+                : tCount(t, 'cards.tile.neededOnly', needed, {}),
           },
           {
             k: t('stats.area'),

@@ -13,8 +13,9 @@ import {
   DEFAULT_CUSTOM_SENSOR,
   DEFAULT_SELECTION,
   aircraftLabel,
-  payloadLabel,
+  payloadLensLabel,
   payloadPositionFor,
+  lensOf,
   lidarAcquisition,
   withAcquisition,
 } from '../data/drones.js'
@@ -108,12 +109,22 @@ export function useHardware({ t }) {
   // o suporte onde o payload está montado (0 nas aeronaves de um só)
   const payloadPositionIndex = payloadPositionFor(aircraft, drone.payloadPositionIndex)
 
+  // a lente montada, nos payloads que aceitam várias (a P1)
+  const lensMm = lensOf(payload, payloadTuning[drone.payloadId])
+  const setLens = useCallback(
+    (/** @type {number} */ mm, set = setPayloadTuning) => {
+      const pid = drone.payloadId
+      set((m) => ({ ...m, [pid]: { ...m[pid], lensMm: mm } }))
+    },
+    [drone.payloadId],
+  )
+
   // rótulo composto para o relatório/checklist: a aeronave, o payload
   // quando a aeronave tem mais do que um montável, e o suporte quando tem
   // mais do que um (no campo, o payload tem de estar no suporte do KMZ)
   const hardwareLabel = [
     aircraft.payloads.length > 1
-      ? `${aircraftLabel(aircraft, t)} + ${payloadLabel(payload, t)}`
+      ? `${aircraftLabel(aircraft, t)} + ${payloadLensLabel(payload, lensMm, t)}`
       : aircraftLabel(aircraft, t),
     aircraft.payloadPositions.length > 1
       ? t(`cp.drone.positionShort.${payloadPositionIndex}`)
@@ -224,6 +235,8 @@ export function useHardware({ t }) {
     vlosM,
     speedRange,
     hardwareLabel,
+    lensMm,
+    setLens,
     effectiveFov,
     activePayload,
     acquisition,

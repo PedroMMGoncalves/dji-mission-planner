@@ -297,11 +297,16 @@ export const PAYLOADS = {
     // (docs/VALIDACAO.md, section 5.4).
     id: 'P1',
     label: 'Zenmuse P1',
-    desc: 'Zenmuse P1 — Full Frame 35 mm',
+    desc: 'Zenmuse P1 — Full Frame',
     payloadLabel: 'P1',
     type: 'camera',
     sensorWidth: 35.9,
     sensorHeight: 24.0,
+    // DL mount: the 24, 35 and 50 mm lenses of the P1 spec sheet (FOV 84, 63.5 and
+    // 46.8 deg). The one mounted lives in the project (payloadTuning.P1.lensMm);
+    // without it, the 35 mm of every project saved so far. Nothing in the KMZ
+    // names the lens: the routes exported by Pilot 2 that we have carry none.
+    lenses: [24, 35, 50],
     focalLength: 35.0,
     imageWidth: 8192,
     imageHeight: 5460,
@@ -574,7 +579,22 @@ export function pointCloudWpml(payload, acq) {
 }
 
 /**
- * The payload as it flies with the project's tuning: a LiDAR with its
+ * The lens mounted (mm), among those the payload takes; its own focal length
+ * when the project says none. null for payloads with a fixed lens.
+ * @param {any} payload
+ * @param {Record<string, any>|null|undefined} tuning payloadTuning[payloadId]
+ * @returns {number|null}
+ */
+export const lensOf = (payload, tuning) =>
+  !payload?.lenses
+    ? null
+    : payload.lenses.includes(tuning?.lensMm)
+      ? tuning.lensMm
+      : payload.focalLength
+
+/**
+ * The payload as it flies with the project's tuning: a camera with the lens
+ * mounted (`focalLength`), a LiDAR with its
  * working FOV (effectiveFov) and, when it has acquisition modes, the pulse
  * rate chosen (`maxPrr`, pts/s, for the density estimate) and that rate's
  * altitude ceiling (`maxAglM`, for the warning). Other payloads unchanged.
@@ -582,6 +602,8 @@ export function pointCloudWpml(payload, acq) {
  * @param {Record<string, any>|null|undefined} tuning
  */
 export function withAcquisition(payload, tuning) {
+  const lens = lensOf(payload, tuning)
+  if (lens) return lens === payload.focalLength ? payload : { ...payload, focalLength: lens }
   if (payload?.type !== 'lidar') return payload
   const acq = lidarAcquisition(payload, tuning)
   const fov = tuning?.effectiveFov
@@ -768,6 +790,16 @@ export function payloadLabel(p, t) {
 }
 
 /**
+ * O nome de um payload com a lente montada, quando ele aceita várias: no campo
+ * tem de estar a do plano.
+ * @param {any} p
+ * @param {number|null|undefined} lensMm lensOf
+ * @param {(key: string) => string} t
+ */
+export const payloadLensLabel = (p, lensMm, t) =>
+  p?.lenses && lensMm ? `${payloadLabel(p, t)} ${lensMm} mm` : payloadLabel(p, t)
+
+/**
  * A descrição de um payload na linha das características (a do personalizado
  * traduz-se; as do catálogo são nomes técnicos do fabricante).
  * @param {{id: string, desc?: string}|null|undefined} p
@@ -782,6 +814,7 @@ export function payloadDesc(p, t) {
  * Catálogo de presets de missão — tipos de levantamento típicos, cada um com
  * uma combinação recomendada de sobreposições, velocidade, gimbal e dupla
  * grelha. `appliesTo` filtra por tipo de sensor ('camera' | 'lidar');
+ * `bands` diz o que a câmara tem de ter além do visível (presetFits);
  * `speedByProfile` afina a velocidade para aeronaves específicas (chaves =
  * ids de AIRCRAFT). Os textos são bilingues ({ pt, en }) e resolvidos na
  * interface. Lista expansível — basta acrescentar entradas.
@@ -821,6 +854,8 @@ export const MISSION_PRESETS = [
   {
     id: 'multispectral',
     appliesTo: 'camera',
+    // as câmaras do catálogo são RGB ou térmicas: só para a personalizada
+    bands: 'multispectral',
     name: { pt: 'Multiespectral · Agricultura', en: 'Multispectral · Agriculture' },
     desc: {
       pt: '80/80% e voo lento; fotografar o painel radiométrico e voar perto do meio-dia solar.',
@@ -849,6 +884,17 @@ export const MISSION_PRESETS = [
     values: { sideOverlap: 70, speed: 4, gimbalPitch: -90, crosshatch: false },
   },
 ]
+
+/**
+ * Um preset serve ao payload: o tipo de sensor e, se o pede, as bandas. O que
+ * a câmara personalizada tem só o piloto sabe, e a ela oferecem-se todos.
+ * @param {{appliesTo: string, bands?: string}} preset
+ * @param {string} kind 'camera' | 'lidar' | …
+ * @param {{type?: string, bands?: string[]}|null|undefined} payload
+ */
+export const presetFits = (preset, kind, payload) =>
+  preset.appliesTo === kind &&
+  (!preset.bands || payload?.type === 'custom' || Boolean(payload?.bands?.includes(preset.bands)))
 
 /**
  * Valores iniciais do sensor custom (câmara manual ou LiDAR por FOV).

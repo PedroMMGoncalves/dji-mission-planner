@@ -122,12 +122,20 @@
       }
     },
     "payloadTuning": {
-      "description": "Afinacoes por payload: { payloadId: { effectiveFov, e os modos de aquisicao de um LiDAR que os tenha } }.",
+      "description": "Afinacoes por payload: { payloadId: { lensMm, effectiveFov, e os modos de aquisicao de um LiDAR que os tenha } }.",
       "type": "object",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "lensMm": {
+            "description": "Lente montada (mm), nos payloads que aceitam varias (P1); sem o campo, 35.",
+            "enum": [
+              24,
+              35,
+              50
+            ]
+          },
           "effectiveFov": {
             "type": "number",
             "exclusiveMinimum": 0,

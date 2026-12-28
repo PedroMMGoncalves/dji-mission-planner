@@ -8,7 +8,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { sensorCaps } from '../data/sensorTypes.js'
-import { MISSION_PRESETS } from '../data/drones.js'
+import { MISSION_PRESETS, presetFits } from '../data/drones.js'
 import { DEFAULT_PARAMS, clampParam } from '../mission/defaults.js'
 import {
   areaGsdPitch,
@@ -188,6 +188,9 @@ export function useAreaParams({
     () => computeGSD(sensor, params.altitude, gsdPitch),
     [sensor, params.altitude, gsdPitch],
   )
+  // e o das passagens oblíquas, que com a nadir extra são duas em cada três
+  const gsdOblique =
+    params.gimbalPitch !== gsdPitch ? computeGSD(sensor, params.altitude, params.gimbalPitch) : null
 
   // densidade de pontos LiDAR no solo (T2.1) — só para payloads com PRR; as
   // grelhas da dupla grelha somam-se (#176)
@@ -260,7 +263,7 @@ export function useAreaParams({
   const flightPresets = useMemo(() => {
     const kind =
       sensor.type === 'lidar' || sensorCaps(sensor.type).noOptics ? sensor.type : 'camera'
-    return MISSION_PRESETS.filter((p) => p.appliesTo === kind).map((p) => ({
+    return MISSION_PRESETS.filter((p) => presetFits(p, kind, payload)).map((p) => ({
       id: p.id,
       name: p.name,
       desc: p.desc,
@@ -269,7 +272,7 @@ export function useAreaParams({
         speed: p.speedByProfile?.[aircraftId] ?? p.values.speed,
       },
     }))
-  }, [sensor.type, aircraftId])
+  }, [sensor.type, payload, aircraftId])
 
   const applyPreset = useCallback(
     (presetId, set = setParams) => {
@@ -313,6 +316,7 @@ export function useAreaParams({
     options,
     gsdPitch,
     gsd,
+    gsdOblique,
     pointDensity,
     triggerWarn,
     paceOf,

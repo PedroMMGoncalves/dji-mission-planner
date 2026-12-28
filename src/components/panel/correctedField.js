@@ -163,6 +163,7 @@ export const ITEM_NAMES = {
     photo: 'cp.inspect.photo',
   },
   payloadTuning: {
+    lensMm: 'cp.drone.lens',
     effectiveFov: 'cp.drone.effectiveFov',
     rateKhz: 'cp.acq.rate',
     returns: 'cp.acq.returns',
