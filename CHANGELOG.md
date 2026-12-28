@@ -23,7 +23,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   pedida.** Num levantamento com magnetómetro a aeronave começa a virar antes do ponto. O contorno
   só se verificava a direito: com 2 m pedidos, passava a 0,7 m, com um aviso que dava o conselho
   errado. Os pontos do contorno vão agora mais fora quando a curva o pede; as curvas do KMZ não
-  mudam. Se nenhum contorno servir, a exportação fica bloqueada e a mensagem diz porquê.
+  mudam. Se nenhum contorno servir, a aplicação avisa com a distância a que a curva passa e deixa
+  exportar. Uma curva que entra na própria zona continua a bloquear.
 - **Uma base numa reentrância estreita de uma zona dá a razão certa**: não há saída à distância
   pedida, e diz-se a maior com que há. Dizia-se que a base estava a menos dessa distância, mesmo a
   120 m. Uma base entre 1 e 1,05 vezes a distância pedida (a 10,2 m, com 10) deixa de bloquear.
