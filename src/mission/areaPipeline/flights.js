@@ -13,6 +13,7 @@ import { noFlyOptions } from './division.js'
 import { measuredBases } from '../baseLayout.js'
 import { planBlocks } from '../blocks.js'
 import { allFlights, fixedBlocks, freeIds, withFixed } from '../fixedFlights.js'
+import { linksClear } from '../flownPieces.js'
 import { terrainRangeAlong } from '../clearance.js'
 import { reliefRouteFor, reliefTimesFor } from '../reliefTimes.js'
 import { planTerrainFollow } from '../terrainFollow.js'
@@ -151,7 +152,8 @@ export const areaWithFixed = (left, { fixed, own, options, calibration }) =>
  *   zoneRadiusM: number, noFly: import('./division.js').NoFlyPlan,
  *   planRing: number[][]|null, planHoles: number[][][]|null, usefulS: number,
  *   reliefTimes: ReturnType<typeof areaReliefTimes>,
- *   transitWayM: import('../transitDetour.js').TransitLength|null}} o `manual`: as
+ *   transitWayM: import('../transitDetour.js').TransitLength|null,
+ *   fixed?: import('../fixedFlights.js').ActiveFixed|null}} o `manual`: as
  *   atribuições à mão nos voos do corte (manualFor)
  * @returns {{plan: any, blocks: any[]|null}}
  */
@@ -172,6 +174,7 @@ export function areaFlightsTurned({
   usefulS,
   reliefTimes,
   transitWayM,
+  fixed = null,
 }) {
   if (!plan || active || !TURNED_SPLITS.has(split.mode)) return { plan, blocks }
   return flightsTowardsBases({
@@ -187,6 +190,7 @@ export function areaFlightsTurned({
     area: { ring: planRing, holes: planHoles, avoid: noFlyOptions(noFly).avoid ?? null },
     usefulS,
     reliefTimes,
+    clear: linksClear(fixed?.flown, options.overshootM),
   })
 }
 

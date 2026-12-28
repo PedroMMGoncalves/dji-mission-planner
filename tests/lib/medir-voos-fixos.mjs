@@ -251,3 +251,125 @@ export function repetidos(novas, voadas) {
   }
   return m
 }
+
+/** Os metros do troço ab por cima da caixa {x0, x1, y0, y1}. */
+function porCima([a, b], c) {
+  let [t0, t1] = [0, 1]
+  for (const [k, lo, hi] of [
+    [0, c.x0, c.x1],
+    [1, c.y0, c.y1],
+  ]) {
+    const d = b[k] - a[k]
+    if (Math.abs(d) < 1e-9) {
+      if (a[k] <= lo || a[k] >= hi) return 0
+      continue
+    }
+    const [p, q] = [(lo - a[k]) / d, (hi - a[k]) / d]
+    t0 = Math.max(t0, Math.min(p, q))
+    t1 = Math.min(t1, Math.max(p, q))
+  }
+  return t1 > t0 ? (t1 - t0) * Math.hypot(b[0] - a[0], b[1] - a[1]) : 0
+}
+
+/**
+ * Quantos metros de chão já voado atravessa a pior ligação entre linhas de um voo novo.
+ * Não conta a junta (o que as linhas novas partilham com as voadas na ponta, 40 m, e o
+ * prolongamento delas) nem a viragem
+ * de uma linha para a do lado.
+ * @param {{pts: number[][], linhas: any[]}} voo
+ * @param {any[]} voadas as linhas dos voos feitos
+ */
+export function atravessa({ pts, linhas }, voadas, { juntaM = 60, espacoM = 30 } = {}) {
+  const caixas = voadas
+    .map((l) => ({ x0: l.x0 + juntaM, x1: l.x1 - juntaM, y: l.y }))
+    .filter((c) => c.x1 > c.x0)
+    .map((c) => ({ ...c, y0: c.y - espacoM / 2, y1: c.y + espacoM / 2 }))
+  const linhaDe = (a, b) =>
+    linhas.find(
+      (l) =>
+        Math.abs(b[1] - a[1]) < 1.5 &&
+        Math.abs((a[1] + b[1]) / 2 - l.y) < 0.01 &&
+        Math.abs(Math.min(a[0], b[0]) - l.x0) < 0.01,
+    )
+  let pior = 0
+  let antes = null
+  let desde = 0
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const l = linhaDe(pts[i], pts[i + 1])
+    if (!l) continue
+    const aoLado =
+      antes &&
+      Math.abs(l.y - antes.y) <= 1.6 * espacoM &&
+      Math.min(l.x1, antes.x1) > Math.max(l.x0, antes.x0)
+    if (antes && !aoLado) {
+      let m = 0
+      for (let k = desde; k < i; k++) for (const c of caixas) m += porCima([pts[k], pts[k + 1]], c)
+      pior = Math.max(pior, m)
+    }
+    antes = l
+    desde = i + 1
+  }
+  return pior
+}
+
+/** Números ao acaso, os mesmos para a mesma semente. */
+export const acaso = (s) => () => {
+  s |= 0
+  s = (s + 0x6d2b79f5) | 0
+  let t = Math.imul(s ^ (s >>> 15), 1 | s)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+
+const CAMARA = {
+  drone: { aircraftId: 'M300RTK', payloadId: 'P1' },
+  params: {
+    ...{ altitude: 60, manualSpacing: 30, spacingMode: 'manual' },
+    ...{ magCalibration: false, magCalPlaced: false },
+  },
+}
+
+/**
+ * Uma campanha a meio: alguns voos feitos, ao acaso, e depois uma ou duas zonas em chão por
+ * voar. `antes` é o plano inteiro, `depois` o do resto e `raiz` o da mesma área sem voos
+ * fixos; os voos vêm medidos (trocos), com `figura` no que só leva a de calibração.
+ */
+export async function aMeioDaCampanha(semente, { modo, camara = false }) {
+  const r = acaso(semente)
+  const projecto = campanha({
+    split: { mode: modo, ...(modo === 'area' ? { maxAreaHa: 15 } : {}) },
+    ...(camara ? CAMARA : {}),
+  })
+  const medir = async (p) => {
+    const figuras = new Set(p.m.blocks.flatMap((b, i) => (b.calibrationOnly ? [p.rotulos[i]] : [])))
+    return (await ficheiros(p)).map((v) => ({
+      ...v,
+      ...trocos(v.pts),
+      figura: figuras.has(v.rotulo),
+    }))
+  }
+  const antes = await planear(projecto)
+  const voosAntes = await medir(antes)
+  const feitos = antes.rotulos.filter(() => r() < 0.4)
+  if (!feitos.length) feitos.push(antes.rotulos[1] ?? antes.rotulos[0])
+  const voadas = voosAntes.filter((v) => feitos.includes(v.rotulo)).flatMap((v) => v.linhas)
+  const quantas = 1 + Math.floor(r() * 2)
+  const zonas = []
+  for (let k = 0; k < 60 && zonas.length < quantas; k++) {
+    const [a, b, x, y] = [30 + r() * 120, 30 + r() * 120, r() * 1200, r() * 950]
+    const toca = (l) => l.y > y - 45 && l.y < y + b + 45 && l.x1 > x - 45 && l.x0 < x + a + 45
+    if (!voadas.some(toca)) zonas.push(quadrado(x, y, a, b))
+  }
+  const split = { ...projecto.split, outsideZones: zonas.map((z) => z.map(P)) }
+  const depois = await planear({
+    ...projecto,
+    split: { ...split, fixedFlights: fixar(antes, feitos) },
+  })
+  const raiz = await planear({ ...projecto, split })
+  const voos = await medir(depois)
+  return {
+    ...{ antes, depois, raiz, feitos, voadas, zonas, voosAntes, voos },
+    voosRaiz: await medir(raiz),
+    novos: voos.filter((v) => !feitos.includes(v.rotulo) && !v.figura),
+  }
+}

@@ -138,9 +138,19 @@ function transitScan(lines, zones, radiusM, wayM = null) {
  * @param {Array<{point: number[], radiusM: number}>} [o.zones]
  * @param {number} [o.radiusM]
  * @param {import('./transitDetour.js').TransitLength|null} [o.wayM]
+ * @param {Set<number>|null} [o.starts] linhas em que tem de começar um voo
  * @returns {number[]}
  */
-export function cutLines({ lines, times, speed, capS, zones = [], radiusM = 0, wayM = null }) {
+export function cutLines({
+  lines,
+  times,
+  speed,
+  capS,
+  zones = [],
+  radiusM = 0,
+  wayM = null,
+  starts = null,
+}) {
   const n = lines.length
   const transit = transitScan(lines, zones, radiusM, wayM)
   const minS = transit.minM / speed
@@ -155,6 +165,7 @@ export function cutLines({ lines, times, speed, capS, zones = [], radiusM = 0, w
     let t = 0
     let least = Infinity
     for (let j = i; j < n; j++) {
+      if (j > i && starts?.has(j)) break
       t += times.own[j] + (j > i ? times.join[j] : 0)
       if (j > i && t + minS > capS) break
       const c = t + transit.add(j) / speed
@@ -247,8 +258,12 @@ export function lineFlights(
   const r = Math.max(0, radiusM || 0)
   const capS =
     Math.max(MIN_USABLE_S, (batteryMin || 0) * 60 * (1 - reservePct / 100) - fixedS) - FLIGHT_EPS_S
+  // com voos fixos, cada pedaço do que falta começa um voo (inPieces)
+  const starts = plan.pieces
+    ? new Set(/** @type {any[]} */ (plan.pieces).map((p) => p.lines[0]))
+    : null
   const cutWith = (times, cap) =>
-    cutLines({ lines, times, speed: v, capS: cap, zones, radiusM: r, wayM })
+    cutLines({ lines, times, speed: v, capS: cap, zones, radiusM: r, wayM, starts })
   const opts = { speed: v, waypointStops }
   let cuts = cutWith(lineTimes(plan, n, opts), capS)
   if (reliefRoute) {

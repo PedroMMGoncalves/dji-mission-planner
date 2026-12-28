@@ -38,6 +38,7 @@ import {
 import { findRegions, routeRegions } from '../utils/sweepRoute.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { detourPoints } from './flightDetour.js'
+import { eachPart } from './flownPieces.js'
 import { DEFAULT_ZONE_RADIUS_M, enclosingRadius, flightRadiusFor } from './takeoffZones.js'
 import {
   CONTROL_JOIN_EPS_M,
@@ -885,47 +886,24 @@ export function stripBlocks(plan, { flightRadiusM = null, linkVia = null, ...opt
       : null
   const cal = plan.calLines > 0 ? plan.calLines : 0
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length
-  // uma área que cabe numa faixa: uma faixa só, com todas as linhas
-  const strips = Array.isArray(plan.strips)
-    ? plan.strips
-    : [
-        {
-          lines: Array.from({ length: tieFrom - cal }, (_, i) => cal + i),
-          ties: Array.from({ length: plan.lines.length - tieFrom }, (_, i) => tieFrom + i),
-        },
-      ]
-  const cutStrip = (s, k) => {
-    const idx = [
-      ...(k === 0 ? Array.from({ length: cal }, (_, i) => i) : []),
-      ...s.lines,
-      ...s.ties,
+  // uma área que cabe numa faixa: uma faixa só, com todas as linhas; com voos fixos, os
+  // pedaços do que falta (inPieces)
+  const strips = plan.pieces ??
+    plan.strips ?? [
+      {
+        lines: Array.from({ length: tieFrom - cal }, (_, i) => cal + i),
+        ties: Array.from({ length: plan.lines.length - tieFrom }, (_, i) => tieFrom + i),
+      },
     ]
-    const nCal = k === 0 ? cal : 0
-    const sub = {
-      lines: idx.map((i) => plan.lines[i]),
-      calLines: nCal,
-      ...(k === 0 && plan.calFigure != null ? { calFigure: plan.calFigure } : {}),
-      ...(k === 0 && plan.reciprocalOf
-        ? { keepFirst: plan.reciprocalOf.map((i) => plan.lines[i]) }
-        : {}),
-      ...(s.ties.length ? { tieStartLine: nCal + s.lines.length } : {}),
-    }
-    const subOpts = {
+  const out = eachPart(plan, strips, (sub, k) =>
+    balanced(sub, {
       ...opts,
       mode: 'battery',
       inSight,
       // uma faixa de um só voo não é a missão inteira: leva o controlo
       // cortado, como as outras
       clipSingle: strips.length > 1,
-    }
-    return (balanced(sub, subOpts) ?? []).map((b) => ({
-      ...b,
-      strip: k + 1,
-      ...(Array.isArray(b.controlPlanLines)
-        ? { controlPlanLines: b.controlPlanLines.map((i) => idx[i]) }
-        : {}),
-    }))
-  }
-  const out = strips.flatMap(cutStrip).map((b, i) => ({ ...b, id: i + 1 }))
+    })?.map((b) => ({ ...b, strip: k + 1 })),
+  )
   return out.length ? out : null
 }

@@ -979,8 +979,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <p>
             Nas divisões em blocos, por linhas e por área máxima, uma zona nova, um contorno maior,
             uma base movida ou outra bateria deixam os <strong>voos feitos fixos</strong>: ficam
-            como se voaram, com o mesmo rótulo, e só o resto da área se divide de novo. O cartão da
-            divisão diz quantos são, e <strong>Dividir tudo de novo</strong> refaz a área inteira.
+            como se voaram, com o mesmo rótulo, e só o resto da área se divide de novo. Cada voo
+            novo fica de um só lado do chão já voado, sem o atravessar. O cartão da divisão diz
+            quantos são, e <strong>Dividir tudo de novo</strong> refaz a área inteira.
           </p>
           <p>
             Fora disso, mexer na área, num parâmetro de voo ou na divisão muda os voos, e um voo

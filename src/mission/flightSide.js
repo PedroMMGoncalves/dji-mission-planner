@@ -163,6 +163,8 @@ const endsOf = ({ waypoints }) => [waypoints[0], lastOf(waypoints)]
  *   área de planeamento, para as ligações não passarem a sair dela
  * @param {number} o.usefulS o tempo útil de um voo, já sem o tempo fixo
  * @param {((blocks: any[]) => any[]|null)|null} [o.reliefTimes] o tempo dos voos com o relevo
+ * @param {((lines: number[][][]) => boolean)|null} [o.clear] com voos fixos: a rota não
+ *   atravessa o chão já voado (linksClear)
  * @returns {{plan: any, blocks: any[]|null}} os mesmos objectos quando nada muda
  */
 export function flightsTowardsBases({
@@ -173,6 +175,7 @@ export function flightsTowardsBases({
   area,
   usefulS,
   reliefTimes = null,
+  clear = null,
 }) {
   const same = { plan, blocks }
   if (!plan?.lines?.length || plan.error || !towards.bases?.length) return same
@@ -252,6 +255,7 @@ export function flightsTowardsBases({
       (w) =>
         w === now ||
         (shortestLinkM(w.route.lines) >= minM &&
+          (!clear || clear(w.route.lines.slice(0, n ?? b.lines.length))) &&
           transit.crossings(w.ends) <= crossings &&
           transit.routeCrossings(w.route.waypoints) <= inRoute &&
           outM(w.route.lines) <= nowOutM + MIN_INSIDE_GAIN_M),

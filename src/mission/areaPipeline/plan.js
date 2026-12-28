@@ -8,6 +8,7 @@ import { planArea } from '../areaPlan.js'
 import { referenceBase } from '../bases.js'
 import { baseTransit, cellTransits } from '../baseLayout.js'
 import { nothingLeft } from '../fixedFlights.js'
+import { inPieces } from '../flownPieces.js'
 import { cutIntoStrips } from '../magBlocks.js'
 import { withCalibration, withReciprocal } from '../magnetometer.js'
 import { usableBatteryMin } from '../preflight.js'
@@ -150,6 +151,8 @@ export function areaPlan({
           cuts: flown?.frame.cuts ?? null,
         })
   // e, à cabeça, duas linhas também ao contrário (#147)
-  const lines = withReciprocal(cut, reciprocal && !fixed?.back, time)
+  // (com voos fixos, por pedaços: nenhum voo atravessa o chão já voado)
+  const apart = inPieces(cut, flown, options)
+  const lines = withReciprocal(apart, reciprocal && !fixed?.back, time)
   return figureApart ? withCalibration(lines, figure, time, { apart: true }) : lines
 }

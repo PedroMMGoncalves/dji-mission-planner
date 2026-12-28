@@ -375,7 +375,14 @@ export function withFixed({ plan, blocks }, fixed, own, o) {
     ...{ speed, waypointStops, lineChangeS, lines },
     lineCount: lines.length,
   })
-  const { calLines: _c, calFigure: _f, tieStartLine: _t, reciprocalOf: _r, ...rest } = plan
+  const {
+    calLines: _c,
+    calFigure: _f,
+    tieStartLine: _t,
+    reciprocalOf: _r,
+    pieces: _p,
+    ...rest
+  } = plan
   return {
     plan: {
       ...rest,
