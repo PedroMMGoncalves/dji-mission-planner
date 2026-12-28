@@ -861,6 +861,7 @@ export default function ControlPanel({
         onExportInspection={onExportInspection}
         inspectTerrainOk={inspectTerrainOk}
         inspectCrossesZone={inspectCrossesZone}
+        gimbalRange={hw.activePayload?.gimbalPitch ?? null}
       />
     </div>
   )

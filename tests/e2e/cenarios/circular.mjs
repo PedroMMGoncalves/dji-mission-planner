@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { OUT } from '../apoio/ambiente.mjs'
 import { check, executavel, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
-import { panelExportButton } from '../apoio/exportar.mjs'
+import { panelExportButton, rotuloCondiz } from '../apoio/exportar.mjs'
 import { plano } from '../apoio/ficheiros.mjs'
 import { bodyText, exportReady, openMission } from '../apoio/pagina.mjs'
 import { abrirNoPainel, modo } from '../apoio/painel.mjs'
@@ -45,9 +45,38 @@ scenario('circular-sobre-a-area', async () => {
     'circular: o conselho de sobreposição aparece com o número de círculos',
     (await page.getByTestId('circular-advice').count()) === 1,
   )
-  const [dl] = await Promise.all([
+  // o botão principal escreve os voos que o painel conta, um KMZ cada
+  const voos = Number(
+    /(\d+) (?:blocos|blocks)/.exec(await page.getByTestId('card-circular-4').innerText())?.[1],
+  )
+  const [zip] = await Promise.all([
     page.waitForEvent('download', { timeout: 30000 }),
     panelExportButton(page, 'circular-4').click(),
+  ])
+  await zip.saveAs(join(OUT, 'circular-voos.zip'))
+  const porVoo = await readRoutes(join(OUT, 'circular-voos.zip'))
+  const minutos = porVoo.map((x) => Number(/<wpml:duration>([^<]+)</.exec(x.wpml)?.[1]) / 60)
+  check(
+    'circular: o botão principal descarrega um KMZ por voo, tantos quantos o painel diz',
+    voos >= 2 &&
+      porVoo.length === voos &&
+      /_blocos\.zip$/.test(zip.suggestedFilename()) &&
+      (await rotuloCondiz(panelExportButton(page, 'circular-4'), zip.suggestedFilename())),
+    `${voos} no painel, ${porVoo.length} ficheiros de ${minutos.map((x) => x.toFixed(0)).join(' / ')} min`,
+  )
+  // a rota inteira num ficheiro é outra opção, e diz que não cabe na bateria
+  const inteira = page
+    .getByTestId('card-circular-4')
+    .getByRole('button', { name: /Exportar a rota num só KMZ/ })
+  check(
+    'circular: a opção de um só KMZ avisa dos minutos que leva e dos que cabem',
+    /Atenção: \d+ min num ficheiro, com \d+ min úteis/.test(
+      await page.getByTestId('card-circular-4').innerText(),
+    ),
+  )
+  const [dl] = await Promise.all([
+    page.waitForEvent('download', { timeout: 30000 }),
+    inteira.click(),
   ])
   await dl.saveAs(join(OUT, 'circular.kmz'))
   const routes = await readRoutes(join(OUT, 'circular.kmz'))

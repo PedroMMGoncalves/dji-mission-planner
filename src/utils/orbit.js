@@ -93,6 +93,8 @@ export function orbitLevelsToBlocks(plan) {
     id: lvl.level,
     waypoints: plan.waypoints.slice(lvl.start, lvl.start + lvl.count),
     perWaypoint: plan.perWaypoint.slice(lvl.start, lvl.start + lvl.count),
+    // a do nível, e não a do primeiro: cada ficheiro começa por rodar o gimbal
+    gimbalPitch: lvl.gimbalPitch,
   }))
 }
 

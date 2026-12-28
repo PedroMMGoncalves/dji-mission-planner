@@ -35,6 +35,21 @@ export function clampGimbalPitch(pitch, range) {
 }
 
 /**
+ * Os limites de um campo de inclinação da câmara apontada à mão (face, pontos
+ * de inspecção): o alcance do gimbal do payload montado. Os dois campos tinham
+ * limites próprios, e nenhum o do gimbal (−90° a +20° na inspecção, com uma P1
+ * que vai de −120° a +30°).
+ * @param {{min: number, max: number}|null|undefined} range intervalo do payload
+ * @returns {{min: number, max: number}}
+ */
+export function pitchFieldRange(range) {
+  return {
+    min: Number.isFinite(range?.min) ? range.min : -90,
+    max: Number.isFinite(range?.max) ? range.max : 30,
+  }
+}
+
+/**
  * As inclinações das «várias inclinações (com paragem)», por ordem: por
  * omissão −45°, 0° e o limite de cima do gimbal menos SHOT_UP_MARGIN_DEG
  * (M3E e M4T 35° → 30°, P1 30° → 25°); as escritas recortadas a [mínimo,

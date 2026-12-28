@@ -4076,7 +4076,7 @@ Fachada, órbita, corredor e circular.
 | `FACE_LIMITS.standoffM` | 5 a 200 | m | fachada: afastamento |
 | `FACE_LIMITS.verticalOverlapPct` | 0 a 95 | % | fachada: sobreposição vertical |
 | `FACE_LIMITS.horizontalOverlapPct` | 0 a 95 | % | fachada: sobreposição horizontal |
-| `FACE_LIMITS.gimbalPitch` | −90 a 45 | ° | fachada: inclinação do gimbal |
+| `FACE_LIMITS.gimbalPitch` | −120 a 45 | ° | fachada: inclinação do gimbal |
 | `FACE_LIMITS.minClearanceM` | 2 a 100 | m | fachada: folga ao relevo |
 | `FACE_LIMITS.speedMS` | 1 a 10 | m/s | fachada: velocidade |
 | `FACE_LIMITS.hoverS` | 0 a 60 | s | fachada: espera por ponto |

@@ -161,6 +161,19 @@ export default {
     pt: 'Tempo estimado de {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem): divida em blocos.',
     en: 'Estimated {min} min exceeds the usable time per flight ({usable} min, landing reserve included): split into blocks.',
   },
+  // um círculo não se parte: um voo só passa o tempo útil com um círculo inteiro
+  'preflight.battery-circular': {
+    pt: 'Um voo de {min} min excede o tempo útil ({usable} min, já com a reserva de aterragem): um círculo sozinho, com a deslocação, não cabe numa bateria. Reduza o raio, aumente a velocidade ou aproxime a base.',
+    en: 'A flight of {min} min exceeds the usable time ({usable} min, landing reserve included): a single circle, with the transit, does not fit one battery. Reduce the radius, raise the speed or move the base closer.',
+  },
+  'preflight.battery-face': {
+    pt: 'A face demora {min} min e cabem {usable} min numa bateria (já com a reserva de aterragem). A face não se divide em voos: trace-a em troços mais curtos, uma missão cada, ou aumente o afastamento ou a velocidade.',
+    en: 'The face takes {min} min and one battery gives {usable} min (landing reserve included). The face is not split into flights: draw it in shorter stretches, one mission each, or raise the stand-off or the speed.',
+  },
+  'preflight.battery-orbit': {
+    pt: 'A órbita demora {min} min e cabem {usable} min numa bateria (já com a reserva de aterragem). Com fotografias e dois níveis ou mais, «Exportar um KMZ por nível (ZIP)» faz um voo por nível; senão, reduza os níveis ou aumente a velocidade.',
+    en: 'The orbit takes {min} min and one battery gives {usable} min (landing reserve included). With photos and two levels or more, “Export one KMZ per level (ZIP)” makes one flight per level; otherwise reduce the levels or raise the speed.',
+  },
   'preflight.battery-block': {
     pt: 'Voo {flight}: {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado das células (no mosaico, o lado; por bateria, o «Lado máx. (VLOS)»), divida mais ou aumente a velocidade.',
     en: 'Flight {flight}: {min} min exceeds the usable time per flight ({usable} min, landing reserve included). Reduce the cell side (in the mosaic, the side; by battery, the “Max. side (VLOS)”), split further or raise the speed.',
@@ -264,6 +277,14 @@ export default {
   'preflight.route-climb-rate': {
     pt: 'Subida de {rate} m/s exigida no voo {flight}, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de subida da aeronave): a rota vai atrasar-se ou o Pilot 2 vai suavizá-la. Reduza a velocidade ou a tolerância do seguimento de terreno.',
     en: 'Climb of {rate} m/s required on flight {flight}, from {lat}, {lon} ({n} segment(s) above the aircraft’s maximum climb rate): the route will lag or Pilot 2 will smooth it. Reduce the speed or the terrain-following tolerance.',
+  },
+  'preflight.route-climb-rate-face': {
+    pt: 'Subida de {rate} m/s exigida ao passar de uma passagem à seguinte, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de subida da aeronave): a rota vai atrasar-se ou o Pilot 2 vai suavizá-la. Reduza a velocidade.',
+    en: 'Climb of {rate} m/s required between one pass and the next, from {lat}, {lon} ({n} segment(s) above the aircraft’s maximum climb rate): the route will lag or Pilot 2 will smooth it. Reduce the speed.',
+  },
+  'preflight.route-climb-rate-orbit': {
+    pt: 'Subida de {rate} m/s exigida ao passar de um nível ao seguinte, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de subida da aeronave): a rota vai atrasar-se ou o Pilot 2 vai suavizá-la. Reduza a velocidade ou a altura entre níveis.',
+    en: 'Climb of {rate} m/s required between one level and the next, from {lat}, {lon} ({n} segment(s) above the aircraft’s maximum climb rate): the route will lag or Pilot 2 will smooth it. Reduce the speed or the height between levels.',
   },
   'preflight.route-descent-rate': {
     pt: 'Descida de {rate} m/s exigida no voo {flight}, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de descida da aeronave): a rota vai atrasar-se, e a aeronave passa mais alto do que o planeado. Reduza a velocidade.',

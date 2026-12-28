@@ -20,6 +20,7 @@ export function modeExportOf({
     corridorRoute: corridorPlan,
     handleExportCorridor,
     corridorExportKind,
+    corridorZipName,
   } = corridorOnTerrain
   const {
     blocks,
@@ -29,7 +30,13 @@ export function modeExportOf({
     exportSelection: areaExportSelection,
     exportBaseName,
   } = area
-  const { circularPlan, handleExportCircularSingle } = circular
+  const {
+    circularPlan,
+    circularBlocks,
+    handleExportCircular,
+    circularExportKind,
+    circularZipName,
+  } = circular
   const { statsOps } = ops
   const { faceTakeoff, orbitTakeoff } = routeView
   const { exportBlocked } = preflightState
@@ -44,7 +51,7 @@ export function modeExportOf({
     face: () => handleExportFace(faceTakeoff),
     orbit: () => handleExportOrbitSingle(orbitTakeoff),
     corridor: handleExportCorridor,
-    circular: handleExportCircularSingle,
+    circular: handleExportCircular,
   }[missionMode]
   const modePlan = {
     face: facePlan,
@@ -60,25 +67,37 @@ export function modeExportOf({
     face: 'kmz',
     orbit: 'kmz',
     corridor: corridorExportKind,
-    circular: 'kmz',
+    circular: circularExportKind,
   }[missionMode]
   // o rótulo, um só no cabeçalho e no fim do painel: o destino e quantos voos
   // saem (os KMZ). Sem plano não há voos a contar, e uma rota única que não
   // cabe na bateria sai num ficheiro mas não é um voo: aí não se diz número
+  const zipFlights = {
+    area: blocks,
+    corridor: corridorPlan?.flights,
+    circular: circularBlocks,
+  }[missionMode]
   const exportedFlights =
     modeExportKind === 'zip'
-      ? ((missionMode === 'area' ? blocks?.length : corridorPlan?.flights?.length) ?? null)
+      ? (zipFlights?.length ?? null)
       : statsOps?.flights > 1 || statsOps?.longestFrac > 1
         ? null
         : 1
   const modeExportLabel = missionExportLabel(t, modePlanOk ? exportedFlights : null)
-  // a dica do mesmo botão, no cabeçalho e no fim do painel do separador: com
-  // a área em vários voos diz qual dos ZIP de «Exportar voos» sai
+  // a dica do mesmo botão, no cabeçalho e no fim do painel do separador: em
+  // vários voos diz o ZIP que sai (na área, qual dos de «Exportar voos»)
+  const zipName = {
+    area: () => `${flightsArchiveName(exportBaseName, { kind: areaExportSelection })}.zip`,
+    corridor: () => corridorZipName,
+    circular: () => circularZipName,
+  }[missionMode]
   const modeExportTitle =
-    missionMode === 'area' && areaExportKind === 'zip'
+    modeExportKind === 'zip'
       ? t(
-          areaExportSelection === 'byBase' ? 'app.exportWpmlByBaseTitle' : 'app.exportWpmlAllTitle',
-          { file: `${flightsArchiveName(exportBaseName, { kind: areaExportSelection })}.zip` },
+          missionMode === 'area' && areaExportSelection === 'byBase'
+            ? 'app.exportWpmlByBaseTitle'
+            : 'app.exportWpmlAllTitle',
+          { file: zipName() },
         )
       : t('app.exportWpmlTitle')
   const gated = (fn) => () => {

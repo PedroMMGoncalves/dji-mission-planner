@@ -85,11 +85,13 @@ export default function CircularPanel({
   draftCount,
   hasRing,
   onUndoVertex,
+  // o botão principal (um KMZ por voo, os que o painel conta) e, com vários
+  // voos, a rota inteira num só KMZ
+  onExport,
   onExportSingle,
   // a dica do botão de exportar do cabeçalho: é o mesmo botão
   exportTitle = undefined,
   exportLabel,
-  onExportBlocks,
   exportBlocked = false,
   // acções de segurança da missão (fim, sinal perdido): src/mission/safety.js
   safety = null,
@@ -661,7 +663,7 @@ export default function CircularPanel({
         />
       </Section>
 
-      {/* resumo e exportar: missão única (a do cabeçalho) ou um KMZ por bloco */}
+      {/* resumo e exportar: um KMZ por voo (o do cabeçalho) ou a rota num só */}
       <Section
         n={7}
         title={t('cards.summary')}
@@ -740,18 +742,21 @@ export default function CircularPanel({
         {exportBlocked && <Note tone="block">{t('app.exportBlockedHint')}</Note>}
         <ExportButton
           label={exportLabel}
-          onClick={onExportSingle}
+          onClick={onExport}
           disabled={!stats || exportBlocked}
           title={exportTitle}
         />
-        <ExportRow
-          label={t('ci.exportBlocks')}
-          description={
-            nBlocks ? t('ci.blocksExport.desc', { n: nBlocks }) : t('ci.blocksExport.one')
-          }
-          onClick={onExportBlocks}
-          disabled={!stats || !(blocks?.length > 1) || exportBlocked}
-        />
+        {stats && nBlocks > 1 && (
+          <ExportRow
+            label={t('ci.exportSingle')}
+            description={t('ci.exportSingle.desc', {
+              min: Math.round(stats.flightTimeS / 60),
+              usable,
+            })}
+            onClick={onExportSingle}
+            disabled={exportBlocked}
+          />
+        )}
         <Help about={t('cards.summary')} text={t('ci.exportHelp')}>
           <Hint>{t('ci.exportHint')}</Hint>
         </Help>

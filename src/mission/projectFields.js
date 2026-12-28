@@ -160,7 +160,8 @@ const orNull = (rule) => ({ ok: (v) => v === null || rule.ok(v) })
 export const INSPECT_RULES = {
   heightM: within(-Infinity),
   heading: orNull(within(-180, 360)),
-  gimbalPitch: orNull(within(-90, 90)),
+  // o gimbal da P1 desce até −120°; acima do que alcança, o preflight avisa
+  gimbalPitch: orNull(within(-120, 90)),
   photo: BOOL,
   hoverS: orNull(within(0)),
 }

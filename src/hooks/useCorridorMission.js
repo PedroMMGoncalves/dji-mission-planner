@@ -506,15 +506,14 @@ export function useCorridorRoute({
     return out && missionSignature(out.params, out.blocks)
   }, [buildExport])
   const { isExported, markExported } = useExported(signatureOf)
+  const zipName = `${missionName}_corridor_voos`
   const handleExportCorridor = useCallback(() => {
     const out = buildExport()
     if (!out) return
     runExport(() =>
-      out.blocks
-        ? exportBlocksZip(out.params, out.blocks, `${missionName}_corridor_voos`)
-        : exportWPMLKmz(out.params),
+      out.blocks ? exportBlocksZip(out.params, out.blocks, zipName) : exportWPMLKmz(out.params),
     ).then((ok) => ok && markExported())
-  }, [buildExport, missionName, runExport, markExported])
+  }, [buildExport, zipName, runExport, markExported])
 
   return {
     corridorRoute,
@@ -528,5 +527,6 @@ export function useCorridorRoute({
     // o que handleExportCorridor escreve, para o rótulo do botão: partido em
     // voos, um ZIP com um KMZ por voo; senão um KMZ
     corridorExportKind: split ? 'zip' : 'kmz',
+    corridorZipName: `${zipName}.zip`,
   }
 }

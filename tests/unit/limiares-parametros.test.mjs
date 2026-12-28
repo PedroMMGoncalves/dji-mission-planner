@@ -196,7 +196,7 @@ describe('campos dos modos', () => {
     ['standoffM', 5, 200, 1],
     ['verticalOverlapPct', 0, 95, 1],
     ['horizontalOverlapPct', 0, 95, 1],
-    ['gimbalPitch', -90, 45, 1],
+    ['gimbalPitch', -120, 45, 1],
     ['minClearanceM', 2, 100, 1],
     ['speedMS', 1, 10, 0.5],
     ['hoverS', 0, 60, 1],

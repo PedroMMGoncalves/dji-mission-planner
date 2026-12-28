@@ -88,8 +88,8 @@ export default function ModePanels({
     circularSpeed,
     circularFlight,
     removeCircular,
+    handleExportCircular,
     handleExportCircularSingle,
-    handleExportCircularBlocks,
   } = circular
   const { perBlockBases, setsCheck, circularSetsCheck, statsOps } = ops
   const { viewTerrain, viewsheds, viewshedByBlock } = viewshedState
@@ -232,10 +232,10 @@ export default function ModePanels({
           draftCount={draftVertices.length}
           hasRing={Boolean(ring)}
           onUndoVertex={removeLastDraftVertex}
-          onExportSingle={gated(handleExportCircularSingle)}
+          onExport={gated(handleExportCircular)}
           exportTitle={modeExportTitle}
           exportLabel={modeExportLabel}
-          onExportBlocks={gated(handleExportCircularBlocks)}
+          onExportSingle={gated(handleExportCircularSingle)}
           exportBlocked={exportBlocked}
           onRemove={() => {
             removeCircular()

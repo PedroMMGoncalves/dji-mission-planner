@@ -231,8 +231,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
               acrescenta um círculo («Usar …») e o «?» ao lado dos campos explica a conta. Com
               círculos a mais (máximo 400), o cartão diz o menor raio que cabe, com um botão que o
               aplica. Altura e sobreposição frontal: as da área, ou próprias («Parâmetros de voo»).
-              «Voos e baterias» junta os círculos em blocos, um por bateria, e o resumo exporta a
-              missão única ou um KMZ por bloco (ZIP).
+              «Voos e baterias» junta os círculos em blocos, um por bateria, e «Exportar para o
+              Pilot 2» descarrega um KMZ por bloco, num ZIP. «Exportar a rota num só KMZ» fica à
+              parte: não cabe numa bateria, e a missão retoma-se no comando depois da troca.
             </p>
           ),
         },
@@ -980,7 +981,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 a área em vários voos, «Polígono da área (KML)»), em todos os separadores, e as
                 outras exportações do separador aberto, com os nomes, as dicas e as acções do painel
                 — na área, com a área em vários voos, as de «Exportar voos» (menos «Um voo», que
-                pede a escolha do voo); na órbita, o KMZ por nível; no circular, o KMZ por bloco.
+                pede a escolha do voo); na órbita, o KMZ por nível; no circular em vários voos, a
+                rota num só KMZ.
               </p>
               <p>
                 A <strong>checklist de campo</strong> traz, em «Fichas por base», a folha A4 de cada
