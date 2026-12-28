@@ -13,7 +13,7 @@ import { createMap } from './map/createMap.js'
 import { drawArea, drawDraft } from './map/drawArea.js'
 import { addAreaHandles, drawSide, listenSides } from './map/drawAreaHandles.js'
 import { drawBases, drawViewsheds } from './map/drawBases.js'
-import { drawDay } from './map/drawDay.js'
+import { drawDay, drawDone } from './map/drawDay.js'
 import { addDraftMeasures } from './map/drawMeasures.js'
 import { addRuler } from './map/drawRuler.js'
 import { offerSnap } from './map/drawSnap.js'
@@ -490,6 +490,10 @@ export default function MapView({
     [inspectPoints, areaBack],
   )
 
+  // os voos feitos: um visto ao lado do rótulo de cada um, e as linhas esbatidas
+  const dayDone = day?.done ?? null
+  useEffect(() => drawDone({ layersRef, blocks, dayDone }), [dayDone, blocks])
+
   // Legenda: as camadas com conteúdo (depois dos efeitos que as desenham,
   // que correm antes deste) e as que o piloto escondeu
   const [legendOpen, setLegendOpen] = useState(false)
@@ -520,16 +524,13 @@ export default function MapView({
     corridorPreview,
     orbitPreview,
     circularPreview,
+    dayDone,
   ])
   // A operação do dia: o voo em foco (o contorno do bloco, um anel à volta
-  // do pino da base e o rótulo por cima) e um visto ao lado do rótulo de
-  // cada voo feito; «Ver no mapa» (uma `key` nova) enquadra o bloco e a base
+  // do pino da base e o rótulo por cima); «Ver no mapa» (uma `key` nova)
+  // enquadra o bloco e a base
   const dayFocus = day?.focus ?? null
-  const dayDone = day?.done ?? null
-  useEffect(
-    () => drawDay({ layersRef, blocks, dayDone, dayFocus, mapRef }),
-    [dayFocus, dayDone, blocks],
-  )
+  useEffect(() => drawDay({ layersRef, blocks, dayFocus, mapRef }), [dayFocus, blocks])
   const dayKey = dayFocus?.key ?? 0
   useEffect(() => {
     const map = mapRef.current
@@ -615,6 +616,7 @@ export default function MapView({
         </>
       ),
     },
+    done: { desc: t('legend.doneDesc') },
     photos: { desc: t('legend.photosDesc') },
     bases: {
       color: bases?.[0]?.color,

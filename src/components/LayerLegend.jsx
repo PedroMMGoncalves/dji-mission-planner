@@ -35,7 +35,7 @@ const hline = (y, color, extra = {}) => (
 /**
  * Símbolo da camada, como o mapa a desenha (MapView.jsx): a área com os
  * blocos, as faixas na cor da base, as fotos, o pino da base, o alvo GCP,
- * o ponto de inspecção, as pré-visualizações dos modos e as bacias de
+ * o ponto de inspecção, o visto dos voos feitos, as pré-visualizações dos modos e as bacias de
  * visão. As formas simples (linha, tracejado, ponto, marcador, área) são
  * as da vista 3D.
  * @param {{item: any}} props
@@ -78,6 +78,14 @@ function Swatch({ item }) {
         {(colors ?? [color]).length === 1
           ? hline(11, (colors ?? [color])[0])
           : colors.slice(0, 3).map((c, i) => hline(5 + i * 6, c))}
+      </Box>
+    )
+  if (kind === 'done')
+    return (
+      <Box>
+        {[5, 11, 17].map((y) => hline(y, '#38bdf8', { strokeOpacity: 0.35 }))}
+        <circle cx="15" cy="11" r="7" fill={color} stroke="#0a0f1c" strokeWidth="2" />
+        <path d="m18.5 8.5-4.6 5-2.4-2.4" fill="none" stroke="#04241a" strokeWidth="2" />
       </Box>
     )
   if (kind === 'photos')

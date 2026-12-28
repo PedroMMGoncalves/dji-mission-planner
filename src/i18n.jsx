@@ -507,6 +507,11 @@ const BASE_DICT = {
   'legend.area': { pt: 'Área', en: 'Area' },
   'legend.buffer': { pt: 'Margem', en: 'Buffer' },
   'legend.lines': { pt: 'Faixas e rota', en: 'Lines and route' },
+  'legend.done': { pt: 'Voos feitos', en: 'Flown flights' },
+  'legend.doneDesc': {
+    pt: 'Visto ao lado do número, linhas esbatidas',
+    en: 'Tick next to the number, muted lines',
+  },
   'legend.photos': { pt: 'Fotos', en: 'Photos' },
   'legend.gcps': { pt: 'GCP', en: 'GCP' },
   'legend.bases': { pt: 'Bases e zonas de descolagem', en: 'Bases and take-off zones' },
