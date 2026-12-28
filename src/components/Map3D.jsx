@@ -4,7 +4,7 @@ import { tCount } from '../i18n/format.js'
 import Header3D from './map3d/Header3D.jsx'
 import Hints3D from './map3d/Hints3D.jsx'
 import Legend3D from './map3d/Legend3D.jsx'
-import { EXAG_OPTIONS, LEGEND_3D } from './map3d/options.js'
+import { EXAG_OPTIONS, LEGEND_3D, ZONE_3D } from './map3d/options.js'
 import { buildScene } from './map3d/scene.js'
 import { distinct, Ramp, symbolOf } from './map3d/symbols.jsx'
 import { useMedia } from './MapOverlay.jsx'
@@ -27,6 +27,8 @@ export default function Map3D({
   pieceColors = null,
   blocks3d = null,
   bases3d = null,
+  // as zonas de exclusão: { ring, noFly, label }
+  zones3d = null,
   gcps,
   photos = null,
   missionName = '',
@@ -78,6 +80,7 @@ export default function Map3D({
       pieceColors,
       blocks3d,
       bases3d,
+      zones3d,
       gcps,
       photos,
     }
@@ -104,6 +107,7 @@ export default function Map3D({
     (bases3d ?? [])
       .map((b) => `${b.label}:${b.color}:${b.point?.join(',')}:${Math.round(b.radiusM ?? 0)}`)
       .join(';'),
+    (zones3d ?? []).map((z) => `${z.label}:${z.noFly}:${z.ring.flat().join(',')}`).join(';'),
     gcps?.length ?? 0,
     photos?.length ?? 0,
   ].join('|')
@@ -156,6 +160,7 @@ export default function Map3D({
       (bases3d ?? []).map((b) => b.color || '#f59e0b'),
       3,
     ),
+    zones: distinct((zones3d ?? []).map((z) => (z.noFly ? ZONE_3D.noFly : ZONE_3D.survey))),
   }
   const nBases = (bases3d ?? []).filter((b) => Array.isArray(b?.point)).length
   const nGcps = Array.isArray(gcps) ? gcps.length : 0
@@ -205,6 +210,10 @@ export default function Map3D({
           })
         : t('map3d.terrainGlobal'),
     area: t('map3d.areaDesc'),
+    zones: [true, false]
+      .filter((no) => (zones3d ?? []).some((z) => z.noFly === no))
+      .map((no) => t(no ? 'map3d.zonesNoFly' : 'map3d.zonesSurvey'))
+      .join(' · '),
     blocks: t('map3d.blocksDesc'),
     route: (
       <span className="inline-flex flex-wrap items-center gap-[5px]">

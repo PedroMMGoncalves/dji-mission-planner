@@ -282,6 +282,15 @@ export default function AppOverlays({
                 color: b.color,
                 radiusM: b.radiusM,
               }))}
+              zones3d={
+                missionMode === 'area' || missionMode === 'circular'
+                  ? (reportZonesData?.zones ?? []).map((z) => ({
+                      ring: z.ring,
+                      noFly: z.noFly,
+                      label: `Z${z.n}`,
+                    }))
+                  : null
+              }
               gcps={missionMode === 'area' ? gcps : null}
               photos={photos3d}
               missionName={missionName}

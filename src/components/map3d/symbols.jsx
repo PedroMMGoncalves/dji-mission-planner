@@ -1,5 +1,7 @@
 // Vista 3D: os símbolos da legenda, nas cores com que a cena desenha cada camada.
 
+import { ZONE_3D } from './options.js'
+
 /* --- legenda: os símbolos nas cores com que a cena desenha cada camada --- */
 
 /** As cores distintas de uma lista, pela ordem (até `max`). */
@@ -29,7 +31,7 @@ export const Ramp = ({ id }) => (
  * dos voos (ou o ciano com o realce âmbar), as fotos, as bases com a zona e
  * os alvos GCP.
  */
-export function symbolOf(key, { imagery, pieces, blocks, bases }) {
+export function symbolOf(key, { imagery, pieces, blocks, bases, zones = [] }) {
   if (key === 'terrain')
     return imagery === 'ok' ? (
       <Sym>
@@ -58,6 +60,25 @@ export function symbolOf(key, { imagery, pieces, blocks, bases }) {
           stroke="#ffffff"
           strokeWidth="1.6"
         />
+      </Sym>
+    )
+  if (key === 'zones')
+    return (
+      <Sym>
+        {zones.map((c, i) => (
+          <rect
+            key={c}
+            x={zones.length > 1 ? 2 + i * 13 : 6}
+            y="4"
+            width={zones.length > 1 ? 11 : 16}
+            height="12"
+            fill={c}
+            fillOpacity={c === ZONE_3D.noFly ? 0.35 : 0}
+            stroke={c}
+            strokeWidth="1.5"
+            strokeDasharray={c === ZONE_3D.noFly ? undefined : '3 2'}
+          />
+        ))}
       </Sym>
     )
   if (key === 'blocks') {

@@ -155,6 +155,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O mapa do relatório mostra as zonas, o que ficou fora do plano, as zonas de descolagem e o
   trânsito que contorna**, com legenda, e enquadra tudo: cortava o voo de calibração e as bases.
   «Não sobrevoar» e «Não levantar» distinguem-se numa cópia a preto e branco.
+- **A vista 3D mostra as zonas de exclusão**, com o número: as de «Não sobrevoar» têm um muro até à
+  altura do voo. Uma linha na legenda liga-as e desliga-as.
 - **A checklist só pergunta o que o payload tem.** Com o magnetómetro saíam itens críticos de
   fotografia; entram o voo de calibração feito e a descolagem no ponto da base. Com a L3 sai a
   bateria própria do scanner. Uma checklist já começada mantém o que estava marcado.
