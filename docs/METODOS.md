@@ -146,7 +146,7 @@ GSD   = sensorWidth · slant · 100 / (focalLength · imageWidth)
 Abaixo de 20° de |pitch| o GSD deixa de ter sentido (quase-horizonte) e a
 interface mostra n/a. A −60° o GSD é ~15 % pior do que a nadir.
 
-Espaçamento entre faixas e intervalo de disparo, definidos como fracção da
+Espaçamento entre linhas e intervalo de disparo, definidos como fracção da
 pegada **nadir** mesmo com gimbal oblíquo (decisão deliberada: a pegada
 oblíqua no solo é maior, pelo que a sobreposição real fica sempre ≥ à
 pedida, erro conservador):
@@ -654,7 +654,7 @@ seguem a secção 4.2: ao mover, acompanham a área; ao rodar, passam pela área
 comum, e o que se perde diz-se. Um voo marcado feito é do bloco voado, com as linhas dele: num
 bloco que se moveu ou rodou, fica por fazer.
 
-**As linhas não rodam com a área**: o azimute das faixas é um parâmetro de voo, muitas
+**As linhas não rodam com a área**: o azimute das linhas é um parâmetro de voo, muitas
 vezes imposto pela geologia. Para o acertar com a área, «Alinhar com um lado» põe-no
 igual ao azimute do lado, ou a 90° dele (`lineAngleFor`), entre 0 e 180° e a 0,1°: em 500 m,
 um grau inteiro afastava as linhas do lado mais de 4 m (`500·sen 0,5°`). Vale também para o
@@ -1869,7 +1869,7 @@ M2-G12); `photoCountArea` conta só o núcleo de cada faixa, sem o
 prolongamento. O disparo por intervalo com `sequence` está **por
 confirmar em voo**.
 
-Modo foto por waypoint: cada faixa é densificada a passos iguais
+Modo foto por waypoint: cada linha é densificada a passos iguais
 ≤ `interval` (`n = ceil(len/interval)`, extremos incluídos; numa linha curta, os que
 cabem a `MIN_WAYPOINT_DIST_M` uns dos outros, `stepsFor`) e cada ponto
 leva `takePhoto`; com prolongamento os extremos estendidos não disparam.

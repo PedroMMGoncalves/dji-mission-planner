@@ -290,7 +290,7 @@ const BASE_DICT = {
     en: 'Move the area: drag, or use the arrow keys (1 m; 10 m with Shift)',
   },
   'map.turnArea': {
-    pt: 'Arrastar para rodar a área à volta do centro (o azimute das faixas não muda)',
+    pt: 'Arrastar para rodar a área à volta do centro (o azimute das linhas não muda)',
     en: 'Drag to rotate the area about its centre (the line azimuth does not change)',
   },
   'map.turnAreaName': {
@@ -434,7 +434,7 @@ const BASE_DICT = {
   },
   'stats.footprint': { pt: 'Pegada no solo', en: 'Ground footprint' },
   'stats.swath': { pt: 'largura {v} m', en: 'swath {v} m' },
-  'stats.spacing': { pt: 'Espaçamento entre faixas', en: 'Line spacing' },
+  'stats.spacing': { pt: 'Espaçamento entre linhas', en: 'Line spacing' },
   'stats.interval': { pt: 'Intervalo de disparo', en: 'Trigger interval' },
   'stats.area': { pt: 'Área', en: 'Area' },
   'stats.lines': { pt: 'Faixas', en: 'Lines' },
@@ -607,7 +607,7 @@ const BASE_DICT = {
   },
   // a sobreposição entre blocos (MapView, sharedStretches)
   'legend.linesOverlap': {
-    pt: 'às riscas onde dois blocos voam a mesma faixa',
+    pt: 'às riscas onde dois blocos voam a mesma linha',
     en: 'striped where two blocks fly the same line',
   },
   // o plano da área visto dos outros modos

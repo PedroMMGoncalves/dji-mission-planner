@@ -23,11 +23,11 @@ gaveta).
 
 - ☐ Desenhar um U (braços verticais largos, base em baixo; ~600×600 m) com
   **Polígono**, na barra sobre o mapa; direcção das linhas a **90°** (E-O).
-  **Esperado:** na pré-visualização, nenhuma ligação entre faixas atravessa o
+  **Esperado:** na pré-visualização, nenhuma ligação entre linhas atravessa o
   vão do U — as pernas entre strips seguem pela base.
 - ☐ Carregar o atalho **Óptima**.
-  **Esperado:** a direcção salta para ~0° (N-S), o nº de faixas desce
-  (comparar «Faixas» nas métricas antes/depois) e a distância total baixa.
+  **Esperado:** a direcção salta para ~0° (N-S), o nº de linhas desce
+  (comparar «Linhas» nas métricas antes/depois) e a distância total baixa.
 - ☐ Voltar a 90° e comparar "Distância total".
   **Esperado:** maior do que na direcção óptima.
 
@@ -84,17 +84,17 @@ gaveta).
   sobreposição lateral no pior ponto, depois o bloqueio do chão por varrer, com
   «Seguir terreno» e «Apertar as linhas para N m (voos)». Apertar tira o item, o
   número de voos fica o do botão, e o Ctrl+Z repõe.
-- ☐ Divisão «Bateria» com prolongamento 30 m, faixa transversal de amarração e margem 10 %.
+- ☐ Divisão «Bateria» com prolongamento 30 m, linha transversal de amarração e margem 10 %.
   **Esperado:** blocos mais pequenos do que sem esses extras (com o lado
   limitado pela bateria e não pelo tecto de 500 m); cada bloco cabe no tempo
   útil (cartão 7, «Voo mais longo / tempo útil» sem vermelho); por baixo da
   margem, «= N m para cada lado de cada bloco (10 % do lado de L m ÷ 2):
   dois blocos vizinhos voam 2N m em comum», com N = 5 % de L e não da área
-  inteira; no mapa, onde dois blocos vizinhos voam a mesma faixa (a margem e
+  inteira; no mapa, onde dois blocos vizinhos voam a mesma linha (a margem e
   o prolongamento), uma só linha às riscas nas cores dos dois, com a
   espessura das outras e cortes a 45°, e a linha cheia de cada bloco acaba
-  onde ela começa; a legenda das faixas diz «às riscas onde dois blocos voam
-  a mesma faixa».
+  onde ela começa; a legenda das linhas diz «às riscas onde dois blocos voam
+  a mesma linha».
 - ☐ Cartão 4, **Comparar divisões**; **Usar** noutra divisão; Ctrl+Z.
   **Esperado:** os voos da tabela são os que a divisão dá ao escolhê-la, nenhum
   abaixo do mínimo (salvo com voos acima do tempo útil, a âmbar); Ctrl+Z repõe a
@@ -231,7 +231,7 @@ gaveta).
   **Linhas de voo, disparo e câmara ›**: prolongamento 10 m e **Disparo
   por: Waypoint**.
   **Esperado:** a opção só existe com câmara (desaparece com o Mapper+); o
-  mapa mostra waypoints intermédios em cada faixa, nenhum nos troços de
+  mapa mostra waypoints intermédios em cada linha, nenhum nos troços de
   overshoot; o cartão **Fotos** passa a contar waypoints com foto (sem o
   valor entre parênteses) e **Waypoints** sobe em conformidade.
 - ☐ Exportar WPML e abrir `waylines.wpml`.
@@ -250,11 +250,11 @@ gaveta).
   **Esperado:** cada `actionGroup` de disparo com `multipleDistance`,
   `actionGroupMode` **`sequence`** e `actionId` 0; nunca `parallel`.
 - ☐ **No campo** (M4T, e depois M300 RTK + P1): grelha pequena de 3–4
-  faixas em **Distância**, intervalo ≥ 20 m. Importar no Pilot 2, abrir a
+  linhas em **Distância**, intervalo ≥ 20 m. Importar no Pilot 2, abrir a
   rota e confirmar que a acção de disparo por distância aparece no
   waypoint 0; voar e contar as fotos.
-  **Esperado:** fotos ao longo de cada faixa, `floor(len/intervalo) + 1`
-  por faixa (± 1), e não só nos cantos (foi o sintoma do M4T em Outubro de
+  **Esperado:** fotos ao longo de cada linha, `floor(len/intervalo) + 1`
+  por linha (± 1), e não só nos cantos (foi o sintoma do M4T em Outubro de
   2026, com os grupos em `parallel`). Registar Pilot 2, firmware e o
   resultado na matriz do `docs/VALIDACAO.md`.
 
@@ -511,7 +511,7 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   leva-a.
 - ☐ Com uma área e a sua divisão, abrir Face, Órbita e Corredor e desenhar
   por cima dela.
-  **Esperado:** a área e as faixas aparecem esbatidas, por baixo, sem
+  **Esperado:** a área e as linhas aparecem esbatidas, por baixo, sem
   vértices para arrastar; os cliques desenham o que é do modo; as zonas a
   não sobrevoar continuam em destaque. No Circular o polígono edita-se.
 - ☐ Circular numa área grande, com o raio de 30 m.
@@ -540,7 +540,7 @@ registar na matriz:
 - ☐ **M4T térmica (B2)**: cada foto do KMZ leva a lente `ir`; no cartão
   saem ficheiros `_T` (e não `_V`), uma por disparo; contar as fotos contra
   o «N.º de fotos» do painel.
-- ☐ **M300 RTK (M3)**: três waypoints colineares nas pontas das faixas; a
+- ☐ **M300 RTK (M3)**: três waypoints colineares nas pontas das linhas; a
   rota voa a direito sem o comando os rejeitar, e o gimbal fica a −90.
 - ☐ **Template com acções e rumos (M2)**: o Pilot 2 abre a missão com as
   acções de câmara por waypoint e os rumos escritos; conferir a primeira
@@ -633,7 +633,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   «Fotos» e voltar a ligar, em cada modo (área, corredor com foto por
   waypoint, face, órbita, circular).
   **Esperado:** a legenda só lista as camadas com conteúdo, com os símbolos
-  do mapa (os blocos e as faixas na cor da base, o início e o fim da rota);
+  do mapa (os blocos e as linhas na cor da base, o início e o fim da rota);
   cada interruptor esconde e mostra a sua camada; as fotos (âmbar) aparecem
   em todos os modos, no mapa e no 3D; com bases e blocos, «Bacias de visão»
   em «Análise» liga a mesma camada do controlo de camadas e do cartão 5.

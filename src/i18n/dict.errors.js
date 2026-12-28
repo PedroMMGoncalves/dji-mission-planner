@@ -235,7 +235,7 @@ export default {
     en: 'No terrain data at {n} of {total} sampled points: the last valid elevation was used there.',
   },
   'err.tf.capped': {
-    pt: 'Terreno até {rise} m mais alto dentro de {half} m do eixo da faixa: para manter {height} m de folga a rota teria de passar o tecto de {cap} m acima do solo. Ficou limitada ao tecto e a folga desce a {min} m em {n} de {total} pontos: baixe a altura, rode as faixas ou parta a área.',
+    pt: 'Terreno até {rise} m mais alto dentro de {half} m do eixo da linha: para manter {height} m de folga a rota teria de passar o tecto de {cap} m acima do solo. Ficou limitada ao tecto e a folga desce a {min} m em {n} de {total} pontos: baixe a altura, rode as linhas ou parta a área.',
     en: 'Terrain up to {rise} m higher within {half} m of the line: to keep {height} m of clearance the route would exceed the {cap} m ceiling above ground. It was capped at the ceiling and the clearance drops to {min} m at {n} of {total} points: lower the height, rotate the lines or split the area.',
   },
   // equipamento (Configuração)

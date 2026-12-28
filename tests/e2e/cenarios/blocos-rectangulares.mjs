@@ -84,7 +84,7 @@ scenario('blocos-rectangulares-bateria', async () => {
   )
   await openDrawer(page, 'divisao')
   const paralelos = (await page.getByTestId('drawer-divisao').innerText()).includes(
-    'Blocos paralelos às faixas',
+    'Blocos paralelos às linhas',
   )
   await closeDrawer(page)
   await page.waitForTimeout(1200)

@@ -105,7 +105,7 @@ Cada zona tem um número no mapa (Z1, Z2, …). No grupo «Zonas de exclusão» 
 - «Não levantar»: as linhas partem-se à volta da zona, mas a aeronave passa por cima dela ao ligar dois troços.
 - «Não sobrevoar»: as linhas acabam antes da zona e as ligações contornam-na. A «Distância à zona» (10 m por omissão) é a distância mínima da rota à zona. Na circular, no corredor e nos outros modos a rota não contorna as zonas: se cruzar uma, a exportação fica bloqueada; se a ida ou a volta da base cruzarem uma, ou passarem a menos da distância pedida, há um aviso.
 
-O contorno só entra na rota com «Seguir terreno» ligado. Sem ele, a ordem das faixas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação.
+O contorno só entra na rota com «Seguir terreno» ligado. Sem ele, a ordem das linhas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação.
 
 Desenhe a zona com folga para a altura do obstáculo. A distância é à rota planeada, e a aeronave corta os cantos do contorno em curva. A ida e volta da base também contorna as zonas: ver [Bases e segurança](#5-bases-e-segurança).
 
@@ -115,7 +115,7 @@ O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo 
 
 ## 3. «Parâmetros de voo»
 
-Altura, velocidade, sobreposições e orientação das faixas. «Óptima» procura a orientação com menos faixas.
+Altura, velocidade, sobreposições e orientação das linhas. «Óptima» procura a orientação com menos linhas.
 
 Ligue «Seguir terreno (AGL constante)» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
 

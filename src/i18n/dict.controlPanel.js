@@ -118,13 +118,13 @@ export default {
     en: 'A mission of its own, independent of the grid: per-point heading and pitch, one photo per marked point.',
   },
   'cp.terrain.slopeHint': {
-    pt: 'Declive médio de {slope}°, a descer para {az}°. Em encostas íngremes, com seguimento do terreno: faixas ao longo das curvas de nível ({lines}°). Mantenha a câmara a nadir: com o rumo da aeronave a seguir a rota, uma câmara oblíqua inclinar-se-ia ao longo da curva de nível, não para a encosta.',
+    pt: 'Declive médio de {slope}°, a descer para {az}°. Em encostas íngremes, com seguimento do terreno: linhas ao longo das curvas de nível ({lines}°). Mantenha a câmara a nadir: com o rumo da aeronave a seguir a rota, uma câmara oblíqua inclinar-se-ia ao longo da curva de nível, não para a encosta.',
     en: 'Mean slope of {slope}° descending towards {az}°. For steep slopes with terrain following: lines along the contours ({lines}°). Keep the camera at nadir: with the aircraft heading following the route, an oblique camera would tilt along the contour, not towards the slope.',
   },
-  'cp.terrain.slopeApplyLines': { pt: 'Faixas a {lines}°', en: 'Lines at {lines}°' },
+  'cp.terrain.slopeApplyLines': { pt: 'Linhas a {lines}°', en: 'Lines at {lines}°' },
   'cp.orientation.optimal': { pt: 'Óptima', en: 'Optimal' },
   'cp.orientation.optimalTitle': {
-    pt: 'Procura a direcção com menos faixas dentro do polígono real (menos viragens, menos tempo)',
+    pt: 'Procura a direcção com menos linhas dentro do polígono real (menos viragens, menos tempo)',
     en: 'Searches for the direction with the fewest lines inside the real polygon (fewer turns, less time)',
   },
   'cp.orientation.includeNadir': {
@@ -136,16 +136,16 @@ export default {
     en: 'Third grid along the first direction, flown last with the camera at −90°: ensures the orthomosaic as well as the 3D model. Counts towards time, blocks and battery; the displayed GSD becomes the nadir one (the resolution that governs the orthomosaic).',
   },
   'cp.orientation.tieLine': {
-    pt: 'Faixa transversal de amarração',
+    pt: 'Linha transversal de amarração',
     en: 'Perpendicular tie line',
   },
   'cp.orientation.tieLineHint': {
-    pt: 'Uma passagem extra a meio do bloco, perpendicular às faixas e voada em último lugar — cruza todas as faixas, para o ajuste de faixas LiDAR (strip adjustment).',
+    pt: 'Uma passagem extra a meio do bloco, perpendicular às linhas e voada em último lugar — cruza todas as linhas, para o ajuste de faixas LiDAR (strip adjustment).',
     en: 'One extra pass across the middle of the block, perpendicular to the lines and flown last — it crosses every line, for LiDAR strip adjustment.',
   },
-  'cp.flight.overshoot': { pt: 'Prolongamento por faixa', en: 'Per-line overshoot' },
+  'cp.flight.overshoot': { pt: 'Prolongamento por linha', en: 'Per-line overshoot' },
   'cp.flight.overshootHint': {
-    pt: 'Prolonga cada faixa nos dois extremos: as viragens ficam fora da área e os dados dentro dela são captados a velocidade e atitude estáveis. Sugerido 10–20 m para LiDAR; 0 desliga. Conta para o tempo e para os blocos.',
+    pt: 'Prolonga cada linha nos dois extremos: as viragens ficam fora da área e os dados dentro dela são captados a velocidade e atitude estáveis. Sugerido 10–20 m para LiDAR; 0 desliga. Conta para o tempo e para os blocos.',
     en: 'Extends every line at both ends: turns happen outside the area and in-area data is captured at stable speed and attitude. Suggested 10–20 m for LiDAR; 0 disables. Counts towards time and block budgets.',
   },
   'cp.flight.aglCapWarn': {
@@ -215,10 +215,10 @@ export default {
   'cp.flight.frontOverlap': { pt: 'Sobreposição frontal', en: 'Forward overlap' },
   'cp.flight.sideOverlap': { pt: 'Sobreposição lateral', en: 'Side overlap' },
   'cp.flight.manualSpacing': {
-    pt: 'Espaçamento manual entre faixas',
+    pt: 'Espaçamento manual entre linhas',
     en: 'Manual line spacing',
   },
-  'cp.flight.lineDistance': { pt: 'Espaçamento entre faixas', en: 'Line spacing' },
+  'cp.flight.lineDistance': { pt: 'Espaçamento entre linhas', en: 'Line spacing' },
   'cp.flight.triggerBy': { pt: 'Disparo por', en: 'Trigger by' },
   'cp.flight.triggerDistance': { pt: 'Distância', en: 'Distance' },
   'cp.flight.triggerTime': { pt: 'Tempo', en: 'Time' },
@@ -232,7 +232,7 @@ export default {
   'cp.flight.stopsAll': { pt: 'Em todos', en: 'At every waypoint' },
   // a dica da escolha feita, e o que o KMZ leva nesses pontos à parte
   'cp.flight.stopsHintCorners': {
-    pt: 'A aeronave pára no fim de cada faixa e passa sem parar pelas fotos e pelos vértices do terreno («Turns before waypoint. Flies through» no Pilot 2).',
+    pt: 'A aeronave pára no fim de cada linha e passa sem parar pelas fotos e pelos vértices do terreno («Turns before waypoint. Flies through» no Pilot 2).',
     en: 'The aircraft stops at the end of each line and flies through the photo points and terrain vertices (Pilot 2’s “Turns before waypoint. Flies through”).',
   },
   'cp.flight.stopsHintAll': {
@@ -266,9 +266,9 @@ export default {
   },
 
   /* ---- Orientação das linhas ---- */
-  'cp.orientation.title': { pt: 'Orientação das faixas', en: 'Flight Line Orientation' },
+  'cp.orientation.title': { pt: 'Orientação das linhas', en: 'Flight Line Orientation' },
   'cp.orientation.azimuthHint': {
-    pt: 'Azimute das faixas: 0° = Norte–Sul · 90° = Este–Oeste',
+    pt: 'Azimute das linhas: 0° = Norte–Sul · 90° = Este–Oeste',
     en: 'Flight line azimuth: 0° = North–South · 90° = East–West',
   },
   'cp.orientation.pending': { pt: 'por aplicar', en: 'not applied yet' },
@@ -645,7 +645,7 @@ export default {
   'cp.area.turn': { pt: 'Rodar', en: 'Rotate' },
   'cp.area.turnApply': { pt: 'Rodar a área', en: 'Rotate the area' },
   'cp.area.turnHelp': {
-    pt: 'Roda a área à volta do seu centro, com as zonas e as células: positivo no sentido dos ponteiros do relógio. O azimute das faixas não muda. No mapa, a pega por cima da área faz o mesmo, e a do centro move-a; com o foco numa delas, use as setas.',
+    pt: 'Roda a área à volta do seu centro, com as zonas e as células: positivo no sentido dos ponteiros do relógio. O azimute das linhas não muda. No mapa, a pega por cima da área faz o mesmo, e a do centro move-a; com o foco numa delas, use as setas.',
     en: 'Rotates the area about its centre, with its zones and cells: positive is clockwise. The flight line azimuth does not change. On the map, the handle above the area does the same, and the one at the centre moves it; with the focus on either, use the arrow keys.',
   },
   'cp.area.importUseAll': { pt: 'Usar todas as partes como células', en: 'Use all parts as cells' },
@@ -770,7 +770,7 @@ export default {
     en: 'The extra nadir pass could not be generated — no mission without it. Adjust the spacing or switch the nadir pass off.',
   },
   'cp.area.tooManyLines': {
-    pt: 'O espaçamento calculado gera faixas em excesso (>2500). Aumente a altura de voo, reduza a sobreposição lateral ou diminua a área.',
+    pt: 'O espaçamento calculado gera linhas em excesso (>2500). Aumente a altura de voo, reduza a sobreposição lateral ou diminua a área.',
     en: 'The computed spacing produces too many flight lines (>2500). Increase the flight height, reduce the side overlap or shrink the area.',
   },
 
@@ -1316,7 +1316,7 @@ export default {
     en: 'No reference elevation: neither the base nor the route lies on the loaded terrain. Load terrain that covers the base or the route.',
   },
   'cp.terrain.err.no-plan': {
-    pt: 'Sem plano: não há faixas para seguir o terreno.',
+    pt: 'Sem plano: não há linhas para seguir o terreno.',
     en: 'No plan: there are no lines to follow the terrain with.',
   },
   'cp.terrain.err.terrain-failed': {
@@ -1432,11 +1432,11 @@ export default {
   'cp.flight.headingFixed': { pt: 'Fixo', en: 'Fixed' },
   'cp.flight.headingDeg': { pt: 'Rumo fixo', en: 'Fixed heading' },
   'cp.flight.headingHintRoute': {
-    pt: 'As faixas alternam a direcção de vista; «Fixo» mantém as oblíquas viradas para o mesmo lado.',
+    pt: 'As linhas alternam a direcção de vista; «Fixo» mantém as oblíquas viradas para o mesmo lado.',
     en: 'Lines alternate the viewing direction; “Fixed” keeps the obliques facing the same way.',
   },
   'cp.flight.headingHintFixed': {
-    pt: 'A câmara aponta sempre para o mesmo lado, seja qual for o sentido da faixa: oblíquas viradas para a encosta, e cada direcção de vista com a sobreposição lateral pedida. Sai como smoothTransition com o mesmo ângulo em todos os waypoints.',
+    pt: 'A câmara aponta sempre para o mesmo lado, seja qual for o sentido da linha: oblíquas viradas para a encosta, e cada direcção de vista com a sobreposição lateral pedida. Sai como smoothTransition com o mesmo ângulo em todos os waypoints.',
     en: 'The camera always points the same way, whatever the direction of the line: obliques facing the slope, and each viewing direction with the requested side overlap. Written as smoothTransition with the same angle at every waypoint.',
   },
   'cp.inspect.hover': { pt: 'Espera', en: 'Wait' },

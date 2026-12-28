@@ -6,23 +6,23 @@
       "A Base A A-1, A-2 50 m 266 m Raio da zona m voos A-1, A-2 zona reduzida a 50 m (pedidos 100 m): 11 m de desnível a 60 m cota de referência 266 m · voo entre 0 e +10 m acima do planeado Vista: A-1 100 % (olhos a 50 m SO da base) [rádio em risco em 1 %, a ~30 m], A-2 100 % Atribuir blocos a esta base",
       "B Base B B-3, B-4, B-5, B-6 90 m 185 m Raio da zona m voos B-3, B-4, B-5, B-6 zona reduzida a 90 m (pedidos 100 m): 11 m de desnível a 100 m cota de referência 185 m · voo entre 0 e +10 m acima do planeado Vista: B-3 100 %, B-4 100 %, B-5 100 %, B-6 100 % Atribuir blocos a esta base",
       "C Base C C-7, C-8 80 m 248 m Raio da zona m voos C-7, C-8 zona reduzida a 80 m (pedidos 100 m): 11 m de desnível a 90 m cota de referência 248 m · voo entre 0 e +9 m acima do planeado Vista: C-7 100 %, C-8 100 % Atribuir blocos a esta base",
-      "D Base D D-9, D-10, D-11 70 m 352 m Raio da zona m voos D-9, D-10, D-11 zona reduzida a 70 m (pedidos 100 m): 10 m de desnível a 80 m cota de referência 352 m · voo entre 0 e +9 m acima do planeado Vista: D-9 100 % (olhos a 70 m SO da base), D-10 100 % (olhos a 25 m N da base), D-11 100 % Atribuir blocos a esta base",
-      "E Base E E-12, E-13 50 m 287 m Raio da zona m voos E-12, E-13 zona reduzida a 50 m (pedidos 100 m): 12 m de desnível a 60 m cota de referência 287 m · voo entre 0 e +10 m acima do planeado Vista: E-12 100 %, E-13 100 % Atribuir blocos a esta base"
+      "D Base D D-9, D-10 70 m 352 m Raio da zona m voos D-9, D-10 zona reduzida a 70 m (pedidos 100 m): 10 m de desnível a 80 m cota de referência 352 m · voo entre 0 e +9 m acima do planeado Vista: D-9 100 % (olhos a 70 m SO da base), D-10 100 % (olhos a 25 m N da base) Atribuir blocos a esta base",
+      "E Base E E-11, E-12, E-13 50 m 287 m Raio da zona m voos E-11, E-12, E-13 zona reduzida a 50 m (pedidos 100 m): 12 m de desnível a 60 m cota de referência 287 m · voo entre 0 e +10 m acima do planeado Vista: E-11 100 %, E-12 100 %, E-13 100 % Atribuir blocos a esta base"
     ],
     "blocos": [
-      "A-1 35.7 ha 11.7 km 24 min",
-      "A-2 35.7 ha 11.7 km 24 min",
-      "B-3 35.9 ha 11.7 km 24 min",
-      "B-4 33.9 ha 11.1 km 23 min",
-      "B-5 33.9 ha 11.1 km 23 min",
-      "B-6 35.9 ha 11.7 km 24 min",
-      "C-7 35.7 ha 11.7 km 24 min",
-      "C-8 34.4 ha 11.2 km 23 min",
-      "D-9 35.9 ha 11.7 km 24 min",
-      "D-10 33.9 ha 11.1 km 23 min",
-      "D-11 34.6 ha 11.2 km 23 min",
-      "E-12 32.1 ha 10.5 km 22 min",
-      "E-13 34.6 ha 11.2 km 23 min"
+      "A-1 35.7 ha 12.4 km 24 min",
+      "A-2 35.7 ha 12.3 km 24 min",
+      "B-3 35.9 ha 12.3 km 24 min",
+      "B-4 33.9 ha 11.6 km 23 min",
+      "B-5 33.9 ha 11.7 km 23 min",
+      "B-6 35.9 ha 12.3 km 24 min",
+      "C-7 35.7 ha 12.3 km 24 min",
+      "C-8 34.4 ha 11.7 km 23 min",
+      "D-9 35.9 ha 12.4 km 24 min",
+      "D-10 33.9 ha 11.7 km 23 min",
+      "E-11 32.1 ha 10.9 km 22 min",
+      "E-12 34.6 ha 11.7 km 23 min",
+      "E-13 34.6 ha 11.7 km 23 min"
     ],
     "kmz": {
       "base-A/missao-drone_area-tf_A-01.kmz/wpmz/template.kml": "674dede8cf96a58b",
@@ -45,15 +45,15 @@
       "base-D/missao-drone_area-tf_D-09.kmz/wpmz/waylines.wpml": "95aab5fd3cd784cd",
       "base-D/missao-drone_area-tf_D-10.kmz/wpmz/template.kml": "5b609c2dfb18ad39",
       "base-D/missao-drone_area-tf_D-10.kmz/wpmz/waylines.wpml": "e1355249f3880656",
-      "base-D/missao-drone_area-tf_D-11.kmz/wpmz/template.kml": "0568732f2276aa05",
-      "base-D/missao-drone_area-tf_D-11.kmz/wpmz/waylines.wpml": "6dd7aa14bd6434cc",
-      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/template.kml": "f007a74576e913c5",
-      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/waylines.wpml": "786def569aab2395",
+      "base-E/missao-drone_area-tf_E-11.kmz/wpmz/template.kml": "7f21997b3efc10dc",
+      "base-E/missao-drone_area-tf_E-11.kmz/wpmz/waylines.wpml": "786def569aab2395",
+      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/template.kml": "a241e64cbea76251",
+      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/waylines.wpml": "89253513e351353f",
       "base-E/missao-drone_area-tf_E-13.kmz/wpmz/template.kml": "ff6ce3025df6e1bc",
       "base-E/missao-drone_area-tf_E-13.kmz/wpmz/waylines.wpml": "bb89c59607ccd8d9"
     },
     "basesKml": {
-      "impressao-bases.kml": "e97fd867ead0c3b2"
+      "impressao-bases.kml": "ca13c45bcf3c9992"
     },
     "kmlPorBase": {
       "base-A/mapa/missao-drone_mapa_base-A.kml": "302ee7f4cdcac1ee",
@@ -67,12 +67,12 @@
       "base-C/mapa/missao-drone_mapa_base-C.kml": "cdab42f948d18996",
       "base-C/missao-drone_poligono_C-07.kml": "c758534bd2dd3a10",
       "base-C/missao-drone_poligono_C-08.kml": "f1c6ba306f8dc113",
-      "base-D/mapa/missao-drone_mapa_base-D.kml": "7012ef5443085d61",
+      "base-D/mapa/missao-drone_mapa_base-D.kml": "7698865fad782963",
       "base-D/missao-drone_poligono_D-09.kml": "903aac5a9bc25276",
       "base-D/missao-drone_poligono_D-10.kml": "8175b5c9ba2fb2f1",
-      "base-D/missao-drone_poligono_D-11.kml": "758294170852317b",
-      "base-E/mapa/missao-drone_mapa_base-E.kml": "5541c3d9b1003683",
-      "base-E/missao-drone_poligono_E-12.kml": "af28870956e112ca",
+      "base-E/mapa/missao-drone_mapa_base-E.kml": "1fca06c2136eee7a",
+      "base-E/missao-drone_poligono_E-11.kml": "6e5005fcbcb7ad1d",
+      "base-E/missao-drone_poligono_E-12.kml": "ebcff6c53c76f044",
       "base-E/missao-drone_poligono_E-13.kml": "78c44a35b4675c89"
     },
     "kmlTodos": {
@@ -86,14 +86,14 @@
       "missao-drone_poligono_C-08.kml": "f1c6ba306f8dc113",
       "missao-drone_poligono_D-09.kml": "903aac5a9bc25276",
       "missao-drone_poligono_D-10.kml": "8175b5c9ba2fb2f1",
-      "missao-drone_poligono_D-11.kml": "758294170852317b",
-      "missao-drone_poligono_E-12.kml": "af28870956e112ca",
+      "missao-drone_poligono_E-11.kml": "6e5005fcbcb7ad1d",
+      "missao-drone_poligono_E-12.kml": "ebcff6c53c76f044",
       "missao-drone_poligono_E-13.kml": "78c44a35b4675c89"
     }
   },
   "area-simples": {
     "preflight": "Preflight 0 bloqueios 0 avisos 2 notas Sem bloqueios nem avisos: pode exportar. NOTAS 2 Sem ponto de base: a deslocação não conta para a bateria e as alturas referem-se à cota mínima do relevo debaixo da rota. Marcar a base no mapa As alturas do KMZ são relativas ao ponto de descolagem: descole na base marcada (ou dentro da zona dela). Sem base, o plano assume a cota mínima da área: descolar mais alto sobe a rota.",
-    "metricas": "Métricas Duração do voo 5:50 de 30:00 19 % do tempo útil da bateria QUALIDADE GSD 2.69 cm/px (2.67–2.70) Sobreposição efectiva 78–82 / 69–71 % Pegada no solo 142 × 107 m Espaçamento entre faixas 42.5 m Intervalo de disparo 21.3 m VOO Área 12.55 ha Faixas 6 Waypoints 12 Distância total 3.21 km Fotos 151 Tempo na missão 5 min 50 s OPERAÇÃO Voos 1 Conjuntos de baterias 1 necessário",
+    "metricas": "Métricas Duração do voo 5:50 de 30:00 19 % do tempo útil da bateria QUALIDADE GSD 2.69 cm/px (2.67–2.70) Sobreposição efectiva 78–82 / 69–71 % Pegada no solo 142 × 107 m Espaçamento entre linhas 42.5 m Intervalo de disparo 21.3 m VOO Área 12.55 ha Linhas 6 Waypoints 12 Distância total 3.21 km Fotos 151 Tempo na missão 5 min 50 s OPERAÇÃO Voos 1 Conjuntos de baterias 1 necessário",
     "bases": [],
     "blocos": [],
     "kmz": {

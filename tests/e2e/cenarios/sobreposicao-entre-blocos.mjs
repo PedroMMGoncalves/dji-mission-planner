@@ -9,7 +9,7 @@ import { closeDrawer, configure, openDrawer } from '../apoio/painel.mjs'
 // o E2E nunca abria o perfil. A escala do relevo da vista 3D cobre o terreno
 // do perfil. A 30 m sem seguir terreno, a folga passa a negativa e o cartão a
 // vermelho, como o bloqueio do preflight.
-// A sobreposição entre blocos: onde dois blocos voam a mesma faixa (a margem,
+// A sobreposição entre blocos: onde dois blocos voam a mesma linha (a margem,
 // o prolongamento), uma só linha às riscas nas cores deles (o mapa conta os
 // troços em data-overlap-stretches, e as riscas são os únicos polígonos
 // fechados no canvas das faixas) e a legenda das faixas di-lo; com as faixas
@@ -46,7 +46,7 @@ scenario('sobreposicao-entre-blocos', async () => {
   )
   await openDrawer(page, 'voo')
   const over = page
-    .locator('label', { hasText: /Prolongamento por faixa|Per-line overshoot/ })
+    .locator('label', { hasText: /Prolongamento por linha|Per-line overshoot/ })
     .locator('input')
   await over.fill('30')
   await over.press('Tab')
@@ -56,7 +56,7 @@ scenario('sobreposicao-entre-blocos', async () => {
     'sobreposição: com o prolongamento, os troços que dois blocos voam às riscas, e a legenda di-lo',
     (await troços()) > 0 &&
       (await riscas()) > 0 &&
-      /às riscas onde dois blocos voam a mesma faixa/.test(await legenda.innerText()),
+      /às riscas onde dois blocos voam a mesma linha/.test(await legenda.innerText()),
     `${await troços()} troços, ${await riscas()} riscas`,
   )
   check('sobreposição: sem erros de página', errors.length === 0, errors.join(' | '))

@@ -88,9 +88,20 @@ export function useCorridorMission({
       interval,
       photoStepM,
       photoLimited: Boolean(corridorPace?.limited),
+      byPoint,
       stopsAtPhotos,
     }),
-    [own, altitude, frontOverlap, sideOverlap, interval, photoStepM, corridorPace, stopsAtPhotos],
+    [
+      own,
+      altitude,
+      frontOverlap,
+      sideOverlap,
+      interval,
+      photoStepM,
+      corridorPace,
+      byPoint,
+      stopsAtPhotos,
+    ],
   )
   const corridorTriggerWarn = corridorPace?.warn ?? null
 
