@@ -11,6 +11,7 @@ import {
   normalizeProject,
   projectFileName,
   projectFingerprint,
+  projectFileText,
   serializeProject,
 } from '../mission/project.js'
 import { downloadBlob } from '../utils/exporters.js'
@@ -141,7 +142,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
 
   const exportProject = useCallback(() => {
     downloadBlob(
-      new Blob([JSON.stringify(serializeProject(state), null, 2)], { type: 'application/json' }),
+      new Blob([projectFileText(state)], { type: 'application/json' }),
       projectFileName(missionName),
     )
     setFileMark(projectFingerprint(state))

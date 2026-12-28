@@ -5,6 +5,7 @@ import { tCount } from '../i18n/format.js'
 import { preflightCounts } from '../mission/preflight.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { rthRangeLabel } from '../mission/transitLegs.js'
+import { sha256Hex } from '../utils/sha256.js'
 import { flightViewText } from './BaseFieldSheets.jsx'
 import { cleanView, flightRows } from './report/flightRows.js'
 import FlightsCard from './report/FlightsCard.jsx'
@@ -131,14 +132,8 @@ export default function MissionReport({
     let alive = true
     const json = reproducibility?.projectJson
     if (!json || !globalThis.crypto?.subtle) return undefined
-    crypto.subtle
-      .digest('SHA-256', new TextEncoder().encode(json))
-      .then((buf) => {
-        if (!alive) return
-        setProjectHash(
-          [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join(''),
-        )
-      })
+    sha256Hex(json)
+      .then((hex) => alive && setProjectHash(hex))
       .catch(() => {})
     return () => {
       alive = false

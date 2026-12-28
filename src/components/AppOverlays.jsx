@@ -6,7 +6,7 @@
 import { useT } from '../i18n.jsx'
 import { lazy, Suspense, useMemo } from 'react'
 import { declaredStandIn, payloadDesc } from '../data/drones.js'
-import { APP_BUILD, serializeProject } from '../mission/project.js'
+import { APP_BUILD, projectFileText } from '../mission/project.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import HelpModal from './HelpModal.jsx'
 import FlownMarksDialog from './FlownMarksDialog.jsx'
@@ -208,7 +208,7 @@ export default function AppOverlays({
               lines={planOk.lines}
               reproducibility={{
                 version: APP_BUILD,
-                projectJson: JSON.stringify(serializeProject(projectState)),
+                projectJson: projectFileText(projectState),
                 uncertainty,
                 blur,
                 terrainDatum: terrain.data?.verticalDatum ?? null,

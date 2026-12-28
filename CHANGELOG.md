@@ -139,6 +139,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A distância de cada voo é a do KMZ**, na tabela dos voos, no dia e no relatório, e soma a
   «Distância total». Era só a das linhas, 21 a 27 % abaixo do ficheiro. Com o magnetómetro, a
   coluna «Linhas» dá o comprimento das linhas à parte.
+- **A impressão do projecto (SHA-256) no relatório é a do ficheiro que se grava**; era a do mesmo
+  conteúdo sem a indentação, e nunca batia certo com o ficheiro.
 
 ### Alterado (mapa, zonas e voos feitos)
 
