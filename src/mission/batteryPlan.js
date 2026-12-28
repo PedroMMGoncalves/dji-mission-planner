@@ -19,8 +19,7 @@
  */
 import { bufferDistanceMeters, distanceToArea, ringToPolygon, turnCostS } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
-import { cellLayoutOf } from './areaPipeline/division.js'
-import { blockCells, blockLayoutKey, layoutBlocks } from './baseLayout.js'
+import { layoutBlocks } from './baseLayout.js'
 import { carryOverCells } from './cellCarryOver.js'
 import { maxSideFor } from './defaults.js'
 import { vlosFor } from './equipment.js'
@@ -482,12 +481,7 @@ export function planSplit(
     // as bases à mão, quando o projecto as traz: contam na deslocação
     manual: manualFor(
       { ...(n.blockBaseLayout ?? NO_LAYOUT), map: n.blockBase ?? {} },
-      {
-        ...(r.mosaic?.cells
-          ? cellLayoutOf({ tiles: r.mosaic.cells.map((c) => c.ring), gridCells: null })
-          : { key: blockLayoutKey({ blocks: r.blocks }), cells: blockCells(r.blocks) }),
-        ring: r.ring,
-      },
+      r.choiceLayout,
     ).map,
     vlosM: vlosM ?? vlosFor(null, r.drone.aircraftId),
     defaultRadiusM: zoneRadiusM,

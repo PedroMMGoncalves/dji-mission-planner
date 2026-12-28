@@ -214,9 +214,10 @@ describe('o sentido de cada bloco (#184)', () => {
     expect(planArea(area, [area], { ...o, towards: towards(1) }).waypoints).toEqual(plain)
   })
 
-  test('sem bases, por linhas e com o magnetómetro, o plano é o de sempre', () => {
-    const lines = project({ split: { mode: 'lines' } })
-    expect(plan(lines).planOk.lines).toEqual(blind(lines).planOk.lines)
+  // (por linhas e sem divisão, também do lado da base: voos-do-lado-da-base.test.mjs)
+  test('sem bases, e com o magnetómetro nos blocos, o plano é o de sempre', () => {
+    const none = project({ split: { mode: 'lines' }, bases: [] })
+    expect(plan(none).planOk.lines).toEqual(blind(none).planOk.lines)
     const mag = project({
       drone: { aircraftId: 'M300RTK', payloadId: 'R3' },
       params: { altitude: 50, manualSpacing: 50 },

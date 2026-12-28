@@ -8,7 +8,8 @@
  * Um relevo que não serve é um erro com nome no resultado do seguimento de terreno
  * (areaTerrainHeights), nunca uma excepção nem a falta de resultado.
  */
-import { nearestBase } from '../bases.js'
+import { flightsTowardsBases } from '../flightSide.js'
+import { noFlyOptions } from './division.js'
 import { measuredBases } from '../baseLayout.js'
 import { planBlocks } from '../blocks.js'
 import { terrainRangeAlong } from '../clearance.js'
@@ -110,14 +111,57 @@ export function areaFlights({
 }
 
 /**
- * A base de referência quando a missão sai numa só rota: a mais próxima dela (ou
- * da área, ainda sem plano).
- * @param {any[]} bases
- * @param {any} plan
- * @param {number[][]|null} ring
+ * Os voos de um corte por linhas ou por área, e a rota só do magnetómetro, do lado da base
+ * de cada um (flightSide.js), com o plano pela mesma ordem. O corte é o mesmo: a disposição
+ * a que as bases à mão se referem (blockLayoutKey) é a dele, antes disto. As células já vêm
+ * assim do plano, e os «Blocos» têm o seu próprio arranjo.
+ * @param {{plan: any, blocks: any[]|null, active: import('./division.js').ActiveCells|null,
+ *   split: any, options: import('./options.js').PlanOptions, bases: any[],
+ *   zones: Record<string, any>, manual: Record<string, string>, vlosM: number,
+ *   zoneRadiusM: number, noFly: import('./division.js').NoFlyPlan,
+ *   planRing: number[][]|null, planHoles: number[][][]|null, usefulS: number,
+ *   reliefTimes: ReturnType<typeof areaReliefTimes>,
+ *   transitWayM: import('../transitDetour.js').TransitLength|null}} o `manual`: as
+ *   atribuições à mão nos voos do corte (manualFor)
+ * @returns {{plan: any, blocks: any[]|null}}
  */
-export const referenceBase = (bases, plan, ring) =>
-  bases.length ? nearestBase(bases, plan?.waypoints ?? ring) : null
+export function areaFlightsTurned({
+  plan,
+  blocks,
+  active,
+  split,
+  options,
+  bases,
+  zones,
+  manual,
+  vlosM,
+  zoneRadiusM,
+  noFly,
+  planRing,
+  planHoles,
+  usefulS,
+  reliefTimes,
+  transitWayM,
+}) {
+  if (!plan || active || !TURNED_SPLITS.has(split.mode)) return { plan, blocks }
+  return flightsTowardsBases({
+    plan,
+    blocks,
+    towards: {
+      ...{ bases, zones, manual, vlosM },
+      defaultRadiusM: zoneRadiusM,
+      noFlyZones: noFly?.zones ?? null,
+      wayM: transitWayM,
+    },
+    options,
+    area: { ring: planRing, holes: planHoles, avoid: noFlyOptions(noFly).avoid ?? null },
+    usefulS,
+    reliefTimes,
+  })
+}
+
+/** As divisões cujos voos se viram para a base depois do corte. */
+const TURNED_SPLITS = new Set(['none', 'lines', 'area'])
 
 /**
  * As alturas do seguimento de terreno: a rota inteira e cada voo com a cota da

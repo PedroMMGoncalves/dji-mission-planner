@@ -48,6 +48,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   código EPSG conhecido recusa-se em vez de se ler como WGS84.
 ### Corrigido (LiDAR e rotas)
 
+- **Com a divisão «Nenhuma» ou «Linhas», a rota começa do lado da base.** Começava sempre no mesmo
+  canto da área, e a aeronave atravessava-a na ida e na volta. Cada voo leva as mesmas linhas, no
+  sentido e pela ordem que dão menos deslocação à sua base; os voos já feitos continuam marcados.
+  No magnetómetro o sentido continua alternado, e um voo com um número ímpar de linhas pode começar
+  do outro lado e acabar junto à base. **As rotas exportadas mudam**: exporte de novo os voos por
+  fazer.
 - **Estreitar o «FOV de trabalho» deixa de fazer subir a densidade.** O sensor varre sempre o ângulo
   todo, e a aplicação punha os impulsos todos na faixa estreita: 40° na L3 mostravam 2,3 vezes os
   pontos que se obtinham. Contam agora só os que caem dentro do ângulo de trabalho, também na

@@ -107,11 +107,7 @@ function checkCarried(now, res, old, map) {
     if (most > 0.6 && owners.length === 1) expect(res[b.id], `voo ${b.id}`).toBe(owners[0])
   }
 }
-const carried = (m, p) =>
-  manualFor(
-    { ...p.blockBaseLayout, map: p.blockBase },
-    { key: blockLayoutKey({ blocks: m.blocks }), cells: blockCells(m.blocks), ring: m.ring },
-  )
+const carried = (m, p) => manualFor({ ...p.blockBaseLayout, map: p.blockBase }, m.choiceLayout)
 
 describe('um projecto gravado com a figura no primeiro voo', () => {
   const CASES = ['blocks', 'lines', 'area'].flatMap((mode) =>

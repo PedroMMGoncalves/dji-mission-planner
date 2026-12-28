@@ -258,6 +258,7 @@ export function planMissionFromProject(
     terrainResult,
     transits,
     blocks,
+    choiceLayout,
   } = flown && !disabled.size
     ? flown
     : flightsOnDivision(context, { division, disabled, blockLengthM })
@@ -328,6 +329,8 @@ export function planMissionFromProject(
     planOk,
     planError: plan?.error ?? null,
     blocks,
+    // a disposição a que as bases à mão se referem: a do corte, antes de virar os voos
+    choiceLayout,
     terrainResult,
     // o trânsito de cada voo à volta das zonas a não sobrevoar (transitDetour.js)
     transits,

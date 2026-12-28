@@ -5,7 +5,8 @@
  * planFromProject.js. Lógica pura.
  */
 import { planArea } from '../areaPlan.js'
-import { cellTransits } from '../baseLayout.js'
+import { referenceBase } from '../bases.js'
+import { baseTransit, cellTransits } from '../baseLayout.js'
 import { cutIntoStrips } from '../magBlocks.js'
 import { withCalibration, withReciprocal } from '../magnetometer.js'
 import { usableBatteryMin } from '../preflight.js'
@@ -26,14 +27,19 @@ export const usefulFlightS = (batteryMin, reservePct, overheadS) =>
  * De que lado começa cada célula: no sentido que dá menos tempo com a deslocação
  * à sua base (#184). No magnetómetro só se conta a deslocação, que no sentido das
  * linhas vai o erro de rumo (planArea, #228).
- * @param {{active: ActiveCells|null, bases: any[],
+ *
+ * Sem divisão, a rota inteira com a base de referência, a mais próxima dela; a do
+ * magnetómetro e os voos de um corte por linhas viram-se depois (areaFlightsTurned).
+ * @param {{active: ActiveCells|null, splitMode: string, bases: any[],
  *   zones: Record<string, any>, manual: Record<string, string>, vlosM: number,
  *   zoneRadiusM: number, speed: number,
  *   noFly: import('./division.js').NoFlyPlan}} o `manual`: as atribuições à mão
  *   nas células de agora (manualFor)
+ * @returns {ReturnType<typeof cellTransits>}
  */
 export function cellsTowardsBases({
   active,
+  splitMode,
   bases,
   zones,
   manual,
@@ -42,7 +48,14 @@ export function cellsTowardsBases({
   speed,
   noFly,
 }) {
-  if (!active) return null
+  if (!active) {
+    if (splitMode !== 'none' || !bases.length || !(speed > 0)) return null
+    const o = { zones, defaultRadiusM: zoneRadiusM, speed, noFlyZones: noFly?.zones ?? null }
+    return ([plan]) => {
+      const base = referenceBase(bases, plan, null)
+      return [base ? baseTransit(base, o) : null]
+    }
+  }
   return cellTransits({
     bases,
     zones,
@@ -106,7 +119,8 @@ export function areaPlan({
     cellHoles: active?.holes ?? null,
     cellSideM: tileSideM,
     usefulS,
-    towards,
+    // (uma rota só do magnetómetro vira-se com o controlo e a figura, flightSide.js)
+    towards: active || !Number.isFinite(lineChangeS) ? towards : null,
   })
   // a figura num voo só seu não mexe nas linhas: junta-se ao plano no fim
   const planned = figureApart ? area : withCalibration(area, calibration, time)

@@ -115,8 +115,8 @@ export const MIN_INSIDE_GAIN_M = 1
 export const FLAT_M = 1
 
 /**
- * [s] Ganho mínimo para mudar o sentido de uma célula: menos do que isto não
- * vale a mudança.
+ * [s] Ganho mínimo para mudar o sentido de uma célula ou de um voo: menos do
+ * que isto não vale a mudança.
  */
 export const MIN_GAIN_S = 2
 

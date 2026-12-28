@@ -51,6 +51,26 @@ export function composeCellPlans(
   }
 }
 
+/**
+ * As acções por waypoint de uma rota de `n` pontos voada ao contrário (lista esparsa, que
+ * acaba no último com acção: invertida tal e qual, tudo andava um ponto para o lado). O
+ * início útil de uma linha passa a ser o fim da outra (a L3 gravava as viragens em vez das
+ * linhas, #152).
+ * @param {any[]} marks
+ * @param {number} n
+ * @returns {any[]}
+ */
+export function reverseMarks(marks, n) {
+  const swap = { start: 'end', end: 'start', calibrate: 'calibrate' }
+  /** @type {any[]} */
+  const out = []
+  marks.forEach((m, i) => {
+    if (m == null) return
+    out[n - 1 - i] = m.pointCloud ? { ...m, pointCloud: swap[m.pointCloud] } : m
+  })
+  return out
+}
+
 /** O mesmo sub-plano voado ao contrário (faixas, waypoints e, se os houver, perLine/perWaypoint). */
 function reversePart(p) {
   const out = {
@@ -59,19 +79,8 @@ function reversePart(p) {
     waypoints: [...p.waypoints].reverse(),
   }
   if (Array.isArray(p.perLine)) out.perLine = [...p.perLine].reverse()
-  // o início útil de uma linha voada ao contrário é o fim da outra (a L3
-  // gravava as viragens em vez das linhas, #152)
-  const swap = { start: 'end', end: 'start', calibrate: 'calibrate' }
-  if (Array.isArray(p.perWaypoint)) {
-    // pelo número de waypoints e não pelo da lista, que é esparsa e acaba no
-    // último com acção: invertida tal e qual, tudo andava um ponto para o lado
-    const last = p.waypoints.length - 1
-    out.perWaypoint = []
-    p.perWaypoint.forEach((m, i) => {
-      if (m == null) return
-      out.perWaypoint[last - i] = m.pointCloud ? { ...m, pointCloud: swap[m.pointCloud] } : m
-    })
-  }
+  if (Array.isArray(p.perWaypoint))
+    out.perWaypoint = reverseMarks(p.perWaypoint, p.waypoints.length)
   return out
 }
 
@@ -249,9 +258,10 @@ function joinGrids(parts, options) {
  * @param {any} options as de generateFlightPlan
  * Com `insideLinks`, também não voa mais fora da célula no conjunto das ligações.
  * @param {any} [area] a área toda, quando `ring` é uma célula dela
+ * @param {{bothEnds?: boolean}} [more] `bothEnds`: numa grelha só, também de trás para a frente
  * @returns {Array<{flightTimeS: number, ends: number[][], valid: () => boolean, plan: () => any}>}
  */
-export function flightPlanWays(ring, options, area = null) {
+export function flightPlanWays(ring, options, area = null, { bothEnds = false } = {}) {
   const cross = Boolean(options.crosshatch)
   const first = sweepArea(ring, options)
   if (!first || first.error) return []
@@ -264,8 +274,9 @@ export function flightPlanWays(ring, options, area = null) {
       const swap = (leg) => ({ ...leg, from: leg.to, to: leg.from })
       return [...plans, ...routes.map((r) => routePlan(sweep, [...r].reverse().map(swap), opts))]
     }
-    // numa grelha só, a deslocação é a mesma num sentido e no outro
-    return cross ? [...plans, ...plans.map(reversePart)] : plans
+    // numa grelha só, a deslocação é a mesma num sentido e no outro: a rota ao contrário só
+    // interessa a quem escolhe por onde se começa (`bothEnds`)
+    return cross || bothEnds ? [...plans, ...plans.map(reversePart)] : plans
   }
   let grids = [waysOf(first, options)]
   if (cross) {
