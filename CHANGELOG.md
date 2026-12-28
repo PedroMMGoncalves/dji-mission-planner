@@ -16,6 +16,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   ficaram fixos, e «Dividir tudo de novo» desfaz isso, com a pergunta de sempre.
 - **Um voo novo fica de um lado do chão já voado.** Não leva linhas dos dois lados, nem o atravessa
   de umas para as outras, em nenhuma das três divisões. Pode dar mais voos.
+- **Um voo novo do magnetómetro leva linhas de controlo suas.** Se nenhuma das do plano cruza o
+  pedaço que lhe cabe, leva uma própria; com uma só linha do levantamento, repete antes a do lado.
+- **O preflight diz quais os voos sem linhas de controlo**, também numa divisão feita de raiz, onde
+  acontecia sem aviso próprio.
 - **Um voo feito que toque numa zona marcada depois continua feito.** O preflight di-lo, e a
   exportação deixa-o de fora.
 - Vale nas divisões em blocos, por linhas e por área máxima (esta sem linhas de controlo). Nas

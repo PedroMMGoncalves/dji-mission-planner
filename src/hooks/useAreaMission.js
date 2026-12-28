@@ -333,8 +333,10 @@ export function useAreaMission({
         transitWayM,
         repeats,
         fixed,
+        noFly,
       }),
     [
+      noFly,
       cutFrom,
       active,
       split,

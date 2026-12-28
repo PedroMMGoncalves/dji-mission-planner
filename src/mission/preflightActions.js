@@ -317,6 +317,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-lines-oblique': open('flight'),
   'mag-no-control': open('magDesign'),
   'mag-control-few': open('magDesign'),
+  'mag-flight-no-control': open('split'),
   'mag-flights-unlinked': open('magDesign'),
   'mag-flights-unlinked-cells': open('magDesign'),
   'mag-reciprocal-missing': open('split'),

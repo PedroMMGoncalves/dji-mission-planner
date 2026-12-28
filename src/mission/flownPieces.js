@@ -104,7 +104,21 @@ export function flownGround({ lines, frame }, overshootM) {
   /** Vai-se da linha `a` à `b`, saindo de `p` e chegando a `q`, sem atravessar o voado? */
   const clear = (a, b, p, q) =>
     (beside(a, b) && meet([[a.lo, a.hi]], [[b.lo, b.hi]])) || over(p, q) <= FLOWN_CROSS_M
-  return { rowOf, clear, over, touch: (a, b) => beside(a, b) && meet(a.fresh, b.fresh), beside }
+  /** O ponto [lon, lat] em (u, w). */
+  const at = (u, w) => [
+    lon0 + (u * e[0] - w * e[1]) / kx,
+    lat0 + (u * e[1] + w * e[0]) / M_PER_DEG_LAT,
+  ]
+  return {
+    rowOf,
+    clear,
+    over,
+    uw,
+    at,
+    stepM,
+    touch: (a, b) => beside(a, b) && meet(a.fresh, b.fresh),
+    beside,
+  }
 }
 
 /** As linhas em grupos ligados pelo que têm por voar; cada um com os índices por ordem. */

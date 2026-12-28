@@ -589,6 +589,10 @@ export default {
     pt: '{n} de {total} linhas sem dois cruzamentos válidos com linhas de controlo, a 30 m ou mais um do outro: com um cruzamento não se estima a deriva ao longo da linha, sem nenhum a linha não é nivelada. São linhas com menos de 100 m úteis, que o processamento recusa, linhas que nenhuma vizinha acompanha, ou linhas de um voo que só leva uma.',
     en: '{n} of {total} lines without two valid crossings with control lines, 30 m or more apart: one crossing cannot estimate drift along the line, and with none the line is not levelled. They are lines with less than 100 m of useful length, which processing rejects, lines with no neighbour alongside, or lines of a flight that carries only one.',
   },
+  'preflight.mag-flight-no-control': {
+    pt: 'Sem linhas de controlo: {flights}. As linhas destes voos não se podem nivelar com as dos outros. Uma linha de controlo cruza duas linhas ou mais: mude a divisão, a zona ou o contorno para estas linhas irem com as do lado.',
+    en: 'No control lines: {flights}. The lines of these flights cannot be levelled with the others. A control line crosses two lines or more: change the split, the zone or the outline so that these lines go with the ones beside them.',
+  },
   'preflight.mag-flights-unlinked': {
     pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Ligue a sobreposição de uma linha entre voos. Se já estiver ligada, há faixas sem nenhuma linha de controlo em comum (cada voo só repete linhas da sua faixa): acrescente linhas de controlo ou mude a direcção das linhas.',
     en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. Turn on a one-line overlap between flights. If it is already on, some strips share no control line (each flight only repeats lines of its own strip): add control lines or change the line direction.',

@@ -188,6 +188,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
         transitWayM,
         repeats: options.repeats,
         fixed,
+        noFly,
       })
     : null
   // com os voos fixos, que ficam como se voaram

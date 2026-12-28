@@ -1509,6 +1509,8 @@ function magDesignItems(m) {
   // linhas que as linhas de controlo cruzam menos de duas vezes (#91)
   else if (m.underCrossed > 0)
     out.push(item('warn', 'mag-control-few', { n: m.underCrossed, total: m.surveyLines }))
+  if (m.bareFlights?.length)
+    out.push(item('warn', 'mag-flight-no-control', { flights: m.bareFlights.join(', ') }))
   if (m.flightGroups > 1)
     out.push(
       item('warn', m.cells ? 'mag-flights-unlinked-cells' : 'mag-flights-unlinked', {
