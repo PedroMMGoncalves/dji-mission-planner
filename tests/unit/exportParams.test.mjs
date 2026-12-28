@@ -138,12 +138,16 @@ describe('corridorExportParams', () => {
 
 describe('inspectionExportParams', () => {
   test('dois pontos seguidos a menos de 2 m não se exportam, e a mensagem diz quais', () => {
-    const at = (lon, heightM) => ({ point: [lon, 38.7], heightM })
+    const at = (lon, heightM, label) => ({ point: [lon, 38.7], heightM, label })
     const write = (points) =>
       inspectionExportParams({ ...comum, points, altitude: 60, speed: 5, gimbalPitch: -45 })
     const far = at(-9.14, 40)
-    expect(() => write([far, at(-9.139, 40), at(-9.13901, 40)])).toThrow(
-      expect.objectContaining({ code: 'inspection-points-close', detail: '2, 3' }),
+    expect(() => write([far, at(-9.139, 40, 'P02'), at(-9.13901, 40, 'Torre')])).toThrow(
+      expect.objectContaining({ code: 'inspection-points-close', detail: 'P02, Torre' }),
+    )
+    // sem nome (projecto antigo), o número de ordem
+    expect(() => write([far, at(-9.14001, 40)])).toThrow(
+      expect.objectContaining({ detail: '1, 2' }),
     )
     // no mesmo sítio, a alturas diferentes: a distância é em 3D
     expect(() => write([far, at(-9.14, 41.5)])).toThrow()

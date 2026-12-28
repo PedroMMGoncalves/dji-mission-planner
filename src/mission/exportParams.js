@@ -207,7 +207,11 @@ export function inspectionExportParams({
   // este ficheiro não passa pelo preflight: os pontos marcam-se à mão, e a aeronave
   // salta um que esteja a menos de 2 m do anterior
   const close = routeChecks(waypoints).duplicates[0]
-  if (close) throw new MissionExportError('inspection-points-close', `${close}, ${close + 1}`)
+  if (close) {
+    // com os nomes da lista, e não só o número de ordem
+    const names = [close - 1, close].map((i) => points[i].label || String(i + 1))
+    throw new MissionExportError('inspection-points-close', names.join(', '))
+  }
   return {
     // acções de segurança (fim da missão, sinal perdido): src/mission/safety.js
     ...safetyParams(safety),
