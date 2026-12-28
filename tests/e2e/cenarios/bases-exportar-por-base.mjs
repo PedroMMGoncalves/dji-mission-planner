@@ -476,7 +476,9 @@ scenario('bases-exportar-por-base', async () => {
       // «150–180 m», ou um só valor quando a do 1.º waypoint é a máxima
       /Altura no comando\s+-?\d+(–\d+)? m\s+rel\. à descolagem/.test(sB.text) &&
       /\d+ %/.test(sB.text) &&
-      /altura \d+ m · [\d.]+ m\/s · sobreposição \d+\/\d+ %/.test(sB.text) &&
+      /altura \d+ m( sobre o terreno \(±[\d.]+ m\))? · [\d.]+ m\/s · linhas a [\d.]+ m · sobreposição \d+\/\d+ %/.test(
+        sB.text,
+      ) &&
       sB.flights.join(',') === wantB.join(',') &&
       inB.every((n) => sB.text.includes(n.split('/').pop())),
     sB.text.replace(/\s+/g, ' ').slice(0, 300),
@@ -489,7 +491,21 @@ scenario('bases-exportar-por-base', async () => {
     `${qrB} / ${sB.href}`,
   )
   // impressa, a folha é uma página A4 (com voos a mais, a letra encolhe e cabe)
+  // ao imprimir, a página volta a desenhar-se: medida já no papel, a folha perdia a
+  // redução e saía cortada, sem os críticos nem o registo
+  await folha.evaluate((e) => {
+    window.__reducao = [e.style.getPropertyValue('--print-zoom')]
+    window.addEventListener('afterprint', () =>
+      window.__reducao.push(e.style.getPropertyValue('--print-zoom')),
+    )
+  })
   const pdfFolha = await page.pdf({ format: 'A4' })
+  const reducao = await page.evaluate(() => window.__reducao)
+  check(
+    'checklist: a folha mantém no papel a redução medida no ecrã',
+    reducao.length === 2 && Number(reducao[0]) < 1 && reducao[1] === reducao[0],
+    reducao.join(' → '),
+  )
   check(
     'checklist: a folha da base imprime-se numa página A4',
     paginasPdf(pdfFolha) === 1,

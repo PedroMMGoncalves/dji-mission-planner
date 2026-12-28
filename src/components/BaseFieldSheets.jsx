@@ -714,6 +714,9 @@ export function BaseSheetPage({
   /** O título de uma tabela, com «(continuação)» nos pedaços seguintes. */
   const titulo = (key, cont) => (cont ? t('bases.a4.contTable', { title: t(key) }) : t(key))
 
+  /** O que se regista de cada voo: um levantamento por linhas não tem imagens que contar. */
+  const noRegisto = (k) => k !== 'bases.a4.images' || s.params?.kind !== 'lines'
+
   /** Os críticos da descolagem, para marcar à mão. */
   const criticos = (bloco = undefined) => (
     <section data-bloco={bloco} className="rounded-lg border border-[#CBD5E1] px-3.5 pb-2 pt-2.5">
@@ -1103,7 +1106,7 @@ export function BaseSheetPage({
                     }
                   />
                   <WriteIn label={t('bases.a4.batteries')} />
-                  <WriteIn label={t('bases.a4.images')} />
+                  {noRegisto('bases.a4.images') && <WriteIn label={t('bases.a4.images')} />}
                   <WriteIn label={t('bases.a4.weather')} />
                 </div>
               ) : (
@@ -1125,7 +1128,7 @@ export function BaseSheetPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {LOG_FIELDS.map((k) => (
+                    {LOG_FIELDS.filter(noRegisto).map((k) => (
                       <tr key={k} className="h-6">
                         <th scope="row" className="pr-2 align-bottom font-normal text-[#475569]">
                           {t(k)}
@@ -1168,11 +1171,13 @@ export function BaseSheetPage({
                     'bases.a4.batteries',
                     'bases.a4.images',
                     'bases.a4.weather',
-                  ].map((k) => (
-                    <th key={k} scope="col" className="pb-1 pr-2 font-normal">
-                      {t(k)}
-                    </th>
-                  ))}
+                  ]
+                    .filter(noRegisto)
+                    .map((k) => (
+                      <th key={k} scope="col" className="pb-1 pr-2 font-normal">
+                        {t(k)}
+                      </th>
+                    ))}
                 </tr>
               </thead>
               <tbody>
@@ -1187,7 +1192,7 @@ export function BaseSheetPage({
                         : ''}
                     </td>
                     <td />
-                    <td />
+                    {noRegisto('bases.a4.images') && <td />}
                     <td />
                   </tr>
                 ))}
@@ -1226,7 +1231,9 @@ export function BaseSheetPage({
   const guarda = useRef({ chave: '', n: 0 })
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el) return
+    // mede-se o ecrã. Ao imprimir, o browser muda a largura e a página volta a desenhar-se
+    // já com os estilos do papel: essa medida dava «cabe», e a folha saía cortada no fundo
+    if (!el || globalThis.matchMedia?.('print').matches) return
     const novo = paginateSheet(medirFolha(el), {
       cap: A4_USEFUL_PX,
       gap: parseFloat(getComputedStyle(el.firstElementChild ?? el).rowGap) || 0,
