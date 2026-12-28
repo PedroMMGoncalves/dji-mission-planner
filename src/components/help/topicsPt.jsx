@@ -1138,6 +1138,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 <Kbd>Ctrl+Z</Kbd> trazem o de antes, enquanto não mudar nada no que abriu.
               </p>
               <p>
+                O browser guarda um só projecto. Com a aplicação em dois separadores, o que se muda
+                num pára a gravação do outro, e um aviso por baixo do cabeçalho pergunta qual fica:{' '}
+                <strong>Carregar a versão mais recente</strong> ou <strong>Ficar com esta</strong>.
+              </p>
+              <p>
                 O ficheiro leva o plano, a <strong>checklist de campo</strong> e o{' '}
                 <strong>registo dos voos feitos</strong> da missão; o relevo importado não vai nele
                 (fica o nome do ficheiro, para o importar outra vez). Ao abrir, a checklist do

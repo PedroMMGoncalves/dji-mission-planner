@@ -335,7 +335,7 @@ export function useProjectSession({
     exportProject,
     readProject,
     openProject,
-    autosaveFailed,
+    autosave,
     inFile,
     checkFile,
     fileMark,
@@ -451,9 +451,8 @@ export function useProjectSession({
     dismissProjectAlert,
     captureNotes,
     restoreNotes,
-    // o browser recusou a última gravação automática (o cabeçalho di-lo);
-    // null antes da primeira
-    autosaveFailed,
+    // em que está a gravação automática (useAutosave): o cabeçalho e o aviso dizem-no
+    autosave,
     // o projecto gravado já se repôs: antes disso o estado é o de omissão
     hydrated,
   }

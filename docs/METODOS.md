@@ -3031,6 +3031,15 @@ desaparecer em silêncio (M3-T4). Entre eles, `cells`: as células de uma
 eram gravadas e deixavam a parte pequena fora do plano ao reabrir (M3-C3);
 as células de uma área da âncora não se gravam, regeneram-se dela.
 
+**Dois separadores** (`src/mission/autosave.js`, `src/hooks/useAutosave.js`): há
+um só projecto gravado por browser. Cada gravação leva `autosave: {rev, at}`
+(número e hora; não vai no ficheiro) e, antes de escrever, compara o texto que lá
+está com o que este separador leu ou escreveu por último. Se for outro, e não for
+igual ao que se ia gravar, a gravação pára e pergunta-se qual fica. O evento
+`storage` mostra o aviso logo, sem esperar pela alteração seguinte. Entre a
+comparação e a escrita não há bloqueio: são da mesma tarefa síncrona. As marcas
+de voos feitos têm chave própria e juntam-se, sem pergunta.
+
 Ler um projecto: a geometria é validada à entrada — anel, buracos e
 células com vértices `[lon, lat]` de números finitos e pelo menos 3, pontos
 de inspecção com coordenadas e ids inteiros, âncora com centro ponto ou

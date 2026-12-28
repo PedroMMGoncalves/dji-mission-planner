@@ -232,6 +232,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Uma área importada com ar de estar no sítio errado pergunta-se antes de entrar**: latitude e
   longitude trocadas (propõe trocá-las), fora de Portugal, a mais de 50 km do que está no mapa, ou
   com mais de 10 000 ha. As bases e as zonas a mais de 5 km da área nova ficam ou saem, à escolha.
+- **Com o mesmo projecto em dois separadores, o mais antigo desfazia o que se mudava no outro**, sem
+  aviso. A gravação automática pára nesse, e um aviso por baixo do cabeçalho pergunta qual fica:
+  «Carregar a versão mais recente» ou «Ficar com esta (substitui a outra)».
 - **O que a importação faz diz-se no cartão:** quantos vértices ficaram e o desvio máximo, os
   polígonos sem área, e que uma missão KMZ não traz a aeronave nem o sensor. Um ficheiro com a
   extensão errada lê-se pelo que traz dentro.

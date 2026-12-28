@@ -13,6 +13,7 @@
  * ajuda e a língua no menu «Mais» (⋮), que num tablet ao alto (até 899 px)
  * leva também as vistas.
  */
+import SaveNotice from './SaveNotice.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { LANGS, useT } from '../i18n.jsx'
 import { exportChoices, flightsArchiveName } from '../mission/flightFiles.js'
@@ -205,12 +206,23 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
   }, [renaming, menu.triggerRef])
   // antes da primeira gravação automática (null) não se diz nada: ainda
   // não se sabe se o browser a aceita. Sem trabalho nenhum também não
-  const saved = session.autosaveFailed === false
-  const pending = session.autosaveFailed == null || (saved && session.inFile === 'blank')
+  const { saving } = session.autosave
+  const saved = saving === 'saved'
+  const pending = saving == null || (saved && session.inFile === 'blank')
   // gravado no browser não é guardado em ficheiro, e é o ficheiro que se abre noutro
   // computador ou depois de outro projecto: diz-se qual dos dois
-  const where = !saved ? 'notSaved' : session.inFile === 'saved' ? 'inFile' : 'saved'
+  const where = saved
+    ? session.inFile === 'saved'
+      ? 'inFile'
+      : 'saved'
+    : saving === 'pending'
+      ? 'saving'
+      : saving === 'conflict'
+        ? 'stopped'
+        : 'notSaved'
   const state = pending ? null : t(`app.project.${where}`)
+  // o que não se consegue gravar é que pede atenção
+  const alarm = where === 'notSaved' || where === 'stopped'
   const finish = (value, returnFocus) => {
     if (doneRef.current) return
     doneRef.current = true
@@ -263,10 +275,10 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
           <IconFolder className="h-4 w-4 flex-none text-slate-400" />
           <span className="truncate">{missionName || t('cp.mission.namePlaceholder')}</span>
           {/* no tablet só se diz o que falta (o nome do botão diz sempre) */}
-          {!pending && !(compact && where === 'inFile') && (
+          {!pending && !(compact && (where === 'inFile' || where === 'saving')) && (
             <span
               title={t(`app.project.${where}Title`)}
-              className={`flex-none text-xs font-normal ${where === 'notSaved' ? 'text-amber-300' : 'text-slate-400'}`}
+              className={`flex-none text-xs font-normal ${alarm ? 'text-amber-300' : 'text-slate-400'}`}
             >
               · {state}
             </span>
@@ -700,6 +712,7 @@ export default function AppHeader({
         )}
       </header>
 
+      <SaveNotice session={session} />
       {exportError && (
         <div role="alert" className={ALERT_STRIP}>
           <span className="font-semibold">⚠ {t('export.failed')}</span>

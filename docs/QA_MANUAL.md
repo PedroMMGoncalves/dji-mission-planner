@@ -1017,6 +1017,10 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 - ☐ Com uma área e uma base, importar uma área noutro concelho, a mais de 50 km;
   **Importar e retirá-las**; Ctrl+Z. **Esperado:** diz os quilómetros e o nome da
   base; a base sai com a área e volta com ela.
+- ☐ Abrir a aplicação em dois separadores com o mesmo projecto; num, mudar a altura
+  de voo; voltar ao outro. **Esperado:** um aviso por baixo do cabeçalho com a hora
+  e o nome; mudar o que for nele não se grava até se escolher; «Carregar a versão
+  mais recente» traz a altura nova.
 
 ## Registo de execução
 

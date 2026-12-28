@@ -92,6 +92,37 @@ const BASE_DICT = {
     pt: 'Tudo o que está aqui foi guardado num ficheiro, ou aberto dele.',
     en: 'Everything here was saved to a file, or opened from one.',
   },
+  'app.project.saving': { pt: 'a gravar…', en: 'saving…' },
+  'app.project.savingTitle': {
+    pt: 'A gravar a última alteração neste browser.',
+    en: 'Saving the latest change in this browser.',
+  },
+  'app.project.stopped': { pt: 'gravação parada', en: 'saving stopped' },
+  'app.project.stoppedTitle': {
+    pt: 'Este projecto foi alterado noutro separador: escolha no aviso qual fica.',
+    en: 'This project was changed in another tab: choose in the notice which one stays.',
+  },
+  'app.conflict.title': {
+    pt: 'Este projecto foi alterado noutro separador.',
+    en: 'This project was changed in another tab.',
+  },
+  'app.conflict.body': {
+    pt: 'A gravação automática deste parou, para não apagar o que o outro gravou. Escolha o que fica:',
+    en: 'Automatic saving stopped here, so as not to erase what the other one saved. Choose which stays:',
+  },
+  'app.conflict.bodyAt': {
+    pt: 'A gravação automática deste parou, para não apagar o que o outro gravou às {time} («{name}»). Escolha o que fica:',
+    en: 'Automatic saving stopped here, so as not to erase what the other one saved at {time} (“{name}”). Choose which stays:',
+  },
+  'app.conflict.unread': {
+    pt: 'O que o outro gravou não se consegue ler aqui: recarregue a página.',
+    en: 'What the other one saved cannot be read here: reload the page.',
+  },
+  'app.conflict.load': { pt: 'Carregar a versão mais recente', en: 'Load the latest version' },
+  'app.conflict.keep': {
+    pt: 'Ficar com esta (substitui a outra)',
+    en: 'Keep this one (replaces the other)',
+  },
   'app.project.notSaved': { pt: 'não gravado', en: 'not saved' },
   'app.project.notSavedTitle': {
     pt: 'O browser recusou a gravação automática: use «Guardar projecto» para não perder o trabalho.',
