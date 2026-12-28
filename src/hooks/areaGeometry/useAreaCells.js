@@ -49,7 +49,7 @@ export function useAreaCells({
   const { overshootM } = square
 
   const validation = useMemo(
-    () => (ring ? validateRing(ring, holes) : { valid: false, kinks: [] }),
+    () => (ring ? validateRing(ring, holes) : { valid: false, kinks: [], small: false }),
     [ring, holes],
   )
 

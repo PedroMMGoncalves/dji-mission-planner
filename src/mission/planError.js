@@ -6,6 +6,7 @@
  * variáveis acrescenta-as aqui; tests/unit/erros-plano.test.mjs percorre os
  * códigos de todos os motores.
  */
+import { AREA_MIN_M2, AREA_MIN_WIDTH_M } from './limits/geometry.js'
 import { MAX_CIRCLES } from '../utils/circular.js'
 
 const PLAN_PREFIX = {
@@ -46,6 +47,8 @@ export function planErrorText(mode, plan, t) {
   return text(t, key, code, {
     n: plan.count ?? '',
     max: MAX_CIRCLES,
+    minM2: AREA_MIN_M2,
+    minWidthM: AREA_MIN_WIDTH_M,
     cells: (plan.cells ?? []).join(', '),
   })
 }

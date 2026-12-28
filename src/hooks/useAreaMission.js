@@ -180,6 +180,7 @@ export function useAreaMission({
     () =>
       areaPlan({
         valid: validation.valid,
+        small: validation.small,
         planRing,
         planHoles,
         cellsError,
@@ -198,6 +199,7 @@ export function useAreaMission({
       }),
     [
       validation.valid,
+      validation.small,
       planRing,
       planHoles,
       cellsError,

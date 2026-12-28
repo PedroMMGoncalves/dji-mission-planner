@@ -39,6 +39,7 @@ import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
 import { defaultEquipment, flightsVsSets } from '../../src/mission/equipment.js'
 import { zoneNotice } from '../../src/mission/fieldSheet.js'
 import { MODE_CONFIGS, captureTemplate } from '../../src/mission/missionTemplates.js'
+import { AREA_MIN_M2, AREA_MIN_WIDTH_M } from '../../src/mission/limits/geometry.js'
 import { followErrorText, planErrorText } from '../../src/mission/planError.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { zoneNames } from '../../src/mission/outsideZones.js'
@@ -178,7 +179,7 @@ const FAMILIES = {
     ...['made-survey', 'made-nofly', 'clipped', 'inset', 'as-drawn'],
     ...['whole-again', 'whole-merged', 'cut-unknown'],
     ...['made-outside', 'now-outside', 'import-beyond', 'import-far'],
-    ...['left-out', 'min-vertices', 'bad-area'],
+    ...['left-out', 'min-vertices', 'bad-area', 'small-area'],
     // depois de importar (mission/zoneImport.js)
     ...['imported-survey', 'imported-nofly', 'import-none', 'import-ignored'],
     ...['clipped', 'inset', 'filled', 'outside', 'overlap', 'covers', 'bad'].map(
@@ -245,6 +246,7 @@ const PINNED = {
   'cp.zones.note.cut-unknown': 'n',
   'cp.zones.note.overlap': 'n',
   'cp.zones.note.left-out': 'n',
+  'cp.zones.note.small-area': 'minM2 minWidthM',
   // importNote (mission/zoneImport.js)
   'cp.zones.note.imported-survey': 'zones',
   'cp.zones.note.imported-nofly': 'zones',
@@ -265,6 +267,7 @@ const PINNED = {
   'cp.flight.triggerFastStep': 'm min s v vmax',
   // planError.js
   'cp.area.planError.cell-uncovered': 'cells',
+  'cp.area.planError.small-area': 'minM2 minWidthM',
   'ci.err.too-many-circles': 'max n',
   'ci.terrain.err.terrain-nodata': 'n',
   // pickLine (useLineImport.js)
@@ -731,11 +734,23 @@ const FORNECEDORES = {
   ],
   'cp.area.planError.cell-uncovered': [
     porT((t) => planErrorText('area', composeCellPlans(QUADRADO, [null, null]), t)),
-    'max n',
+    'max minM2 minWidthM n',
+  ],
+  'cp.area.planError.small-area': [
+    porT((t) => planErrorText('area', { error: 'small-area' }, t)),
+    'cells max n',
+  ],
+  'cp.zones.note.small-area': [
+    porT((t) =>
+      notaDaZona(t, {
+        code: 'small-area',
+        vars: { minM2: AREA_MIN_M2, minWidthM: AREA_MIN_WIDTH_M },
+      }),
+    ),
   ],
   'ci.err.too-many-circles': [
     porT((t) => planErrorText('circular', circulos({ radiusM: 2 }), t)),
-    'cells',
+    'cells minM2 minWidthM',
   ],
   'ci.terrain.err.terrain-nodata': [
     porT((t) => {

@@ -142,9 +142,10 @@ describe('anéis e sensores', () => {
     expect(validateRing([null, em(0, 0), em(100, 0), em(100, 100)])).toEqual({
       valid: false,
       kinks: [],
+      small: false,
     })
-    expect(validateRing([em(0, 0), em(1, 1)])).toEqual({ valid: false, kinks: [] })
-    expect(validateRing(null)).toEqual({ valid: false, kinks: [] })
+    for (const poucos of [[em(0, 0), em(1, 1)], null])
+      expect(validateRing(poucos)).toEqual({ valid: false, kinks: [], small: false })
   })
 
   test('payload próprio: a câmara ou o LiDAR do editor', () => {

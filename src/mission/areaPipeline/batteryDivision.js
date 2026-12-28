@@ -59,6 +59,7 @@ import {
  * o painel e o motor sem interface já têm antes de dividir.
  * @typedef {object} FlightContext
  * @property {boolean} valid
+ * @property {boolean} [small] sem tamanho para se levantar
  * @property {number[][]|null} ring o contorno desenhado
  * @property {number[][]|null} planRing sem as zonas a não sobrevoar
  * @property {number[][][]|null} planHoles
@@ -104,6 +105,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
   const activeCells = active?.cells ?? null
   const planned = areaPlan({
     valid: c.valid,
+    small: c.small,
     planRing: c.planRing,
     planHoles: c.planHoles,
     // uma divisão em células sem nenhuma não se troca pela área inteira (#194)

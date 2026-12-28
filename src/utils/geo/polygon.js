@@ -1,5 +1,6 @@
 // Polígonos: fechar, validar, medir, alargar e saber o que está dentro.
 import * as turf from '@turf/turf'
+import { areaTooSmall } from '../../mission/areaSize.js'
 import { EDGE_NUDGE_DEG } from '../../mission/limits/geometry.js'
 
 /** Fecha um anel aberto e devolve um Feature<Polygon> do Turf. */
@@ -11,18 +12,22 @@ export function ringToPolygon(ring, holes = null) {
 
 /**
  * Validação topológica com turf.kinks: detecta auto-intersecções.
- * Devolve { valid, kinks: [[lon,lat], ...] }.
+ * Uma área sem tamanho (pontos em linha, uma tira de centímetros) também não vale.
+ * Devolve { valid, kinks: [[lon,lat], ...], small }.
  */
 export function validateRing(ring, holes = null) {
-  if (!ring || ring.length < 3) return { valid: false, kinks: [] }
+  if (!ring || ring.length < 3) return { valid: false, kinks: [], small: false }
   try {
     const kinks = turf.kinks(ringToPolygon(ring, holes))
+    const crosses = kinks.features.length > 0
+    const small = areaTooSmall(ring, crosses)
     return {
-      valid: kinks.features.length === 0,
+      valid: !crosses && !small,
       kinks: kinks.features.map((f) => f.geometry.coordinates),
+      small,
     }
   } catch {
-    return { valid: false, kinks: [] }
+    return { valid: false, kinks: [], small: false }
   }
 }
 

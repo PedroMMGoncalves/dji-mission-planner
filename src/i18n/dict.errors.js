@@ -26,6 +26,10 @@ export default {
     pt: 'Formato não suportado: use .kml, .kmz (Google Earth ou missão WPML), .geojson/.json ou .zip (shapefile).',
     en: 'Unsupported format: use .kml, .kmz (Google Earth or WPML mission), .geojson/.json or .zip (shapefile).',
   },
+  'err.import.small-area': {
+    pt: 'A área do ficheiro não tem tamanho para se levantar: precisa de pelo menos {minM2} m² e {minWidthM} m de largura.',
+    en: 'The area in the file is too small to survey: it needs at least {minM2} m² and a width of {minWidthM} m.',
+  },
   'err.import.crs-failed': {
     pt: 'Falha na conversão de coordenadas: confirme o sistema escolhido ou exporte o ficheiro em WGS84.',
     en: 'Coordinate conversion failed: confirm the chosen system or export the file in WGS84.',

@@ -103,6 +103,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Um ângulo para lá do fim do campo dá a volta ao círculo, e não pára no limite.** «Rodar» 270
   rodava 180°. Agora são −90°, e o campo mostra-o. O mesmo na orientação do rectângulo e da
   quadrícula, no azimute das faixas, no rumo fixo e na direcção das estruturas.
+- **Uma área sem tamanho já não passa no preflight.** Três vértices em linha (0,00 ha), ou uma tira
+  de centímetros, davam «pode exportar». Abaixo de 25 m², ou de 1 m de largura, o desenho não se
+  conclui, a edição e a importação recusam-se, e um projecto gravado assim fica bloqueado.
 
 ### Alterado (mapa, zonas e voos feitos)
 

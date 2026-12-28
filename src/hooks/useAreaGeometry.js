@@ -9,7 +9,7 @@
  */
 import { addNumbers, freshNumbers, savedNumbers, zoneNumbersOf } from '../mission/zoneNumbers.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { anchorArea, longestEdgeBearing } from '../utils/geo.js'
+import { anchorArea, longestEdgeBearing, validateRing } from '../utils/geo.js'
 import { longestStripFor } from '../mission/magBlocks.js'
 import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
 import { simplifyRingIfNeeded } from '../utils/importArea.js'
@@ -551,6 +551,7 @@ export function useAreaGeometry({
     guard,
   })
   const { drawingZone, zoneTool, setZoneTool, zoneClick, finishZone, drawArea, zoneImport } = zones
+  const { refuseSmall } = zones
   const { putBack } = zones
   const { cancel: cancelZoneImport } = zoneImport
 
@@ -651,6 +652,12 @@ export function useAreaGeometry({
   const finishArea = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 3)
     if (!ok) return
+    if (validateRing(clean).small) {
+      // o desenho fica, para se acertar
+      setDraftVertices(clean)
+      refuseSmall(clean)
+      return
+    }
     putDrawn(
       { ring: clean, holes: [], gridCells: null },
       () => {
@@ -665,7 +672,7 @@ export function useAreaGeometry({
       // o desenho fica por acabar, sem o vértice a mais do duplo clique
       () => setDraftVertices(clean),
     )
-  }, [draftVertices, putDrawn, setMode, setDraftVertices])
+  }, [draftVertices, putDrawn, setMode, setDraftVertices, refuseSmall])
 
   /** Concluir o desenho em curso: o da área ou o de uma zona. */
   const handleFinishDraw = () => {

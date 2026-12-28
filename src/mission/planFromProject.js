@@ -146,7 +146,7 @@ export function planMissionFromProject(
       : null
   const ring = anchored?.ring ?? n.ring ?? null
   const holes = !anchored && Array.isArray(n.holes) ? n.holes : []
-  const valid = ring ? validateRing(ring, holes).valid : false
+  const { valid, small } = validateRing(ring, holes)
 
   /* --------- mosaico: manual ('tiles') ou dimensionado pela bateria --------- */
   const gridCells = savedCells ?? anchored?.cells ?? null
@@ -161,6 +161,7 @@ export function planMissionFromProject(
   /** @type {import('./areaPipeline/batteryDivision.js').FlightContext} */
   const context = {
     valid,
+    small,
     ring,
     planRing,
     planHoles,

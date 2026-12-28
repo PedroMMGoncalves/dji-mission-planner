@@ -857,6 +857,10 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   e −20.
   **Esperado:** roda −90° e o campo mostra −90; 360 não roda; a orientação fica em 40
   e em 340.
+- ☐ **Polígono** com três cliques em linha, e concluir; mais um clique fora da linha, e
+  concluir. Num triângulo, arrastar um vértice até ao lado oposto.
+  **Esperado:** a primeira vez não se conclui e a mensagem diz o mínimo (25 m² e 1 m); os
+  vértices ficam; a segunda conclui-se. O vértice arrastado volta ao sítio.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

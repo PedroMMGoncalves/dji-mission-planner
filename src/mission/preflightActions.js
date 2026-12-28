@@ -120,6 +120,7 @@ export const PREFLIGHT_ACTIONS = {
       'pitch-too-shallow': 'flight',
       'invalid-altitude': 'flight',
       'invalid-ring': 'draw',
+      'small-area': 'draw',
     },
   },
 
