@@ -18,6 +18,7 @@ import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
 import { viewshedTerrainModel } from '../mission/viewshedPlan.js'
 import { useBaseProposal } from './useBaseProposal.js'
 import { NO_GUARD } from './useFlownGuard.js'
+import { mapOwnsKey } from './keyLayers.js'
 
 export function useBasesState() {
   // Bases de descolagem (A, B, ...): pontos do operador, cada um com a sua
@@ -393,12 +394,7 @@ export function useBaseActions({
   useEffect(() => {
     if (!selectedBaseId || mode !== 'idle' || overlayOpen) return
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      const tag = e.target?.tagName
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
-      if (document.querySelector('[data-testid^="drawer-"]:not([hidden]), [aria-modal="true"]'))
-        return
-      setSelectedBaseId(null)
+      if (e.key === 'Escape' && mapOwnsKey(e)) setSelectedBaseId(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

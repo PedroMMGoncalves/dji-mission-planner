@@ -15,7 +15,14 @@ import { SEE_ALSO } from './help/seeAlso.js'
 import { topicsEn } from './help/topicsEn.jsx'
 import { topicsPt } from './help/topicsPt.jsx'
 import { Icon, useMedia } from './MapOverlay.jsx'
-import { BACKDROP, CloseIconButton, useDialogFocus, WINDOW, WindowHeader } from './ui/Window.jsx'
+import {
+  BACKDROP,
+  CloseIconButton,
+  useDialogFocus,
+  useEscape,
+  WINDOW,
+  WindowHeader,
+} from './ui/Window.jsx'
 
 /**
  * @param {{onClose: () => void, onShowDisclaimer?: (() => void)|null}} props
@@ -66,26 +73,12 @@ export default function HelpModal({ onClose, onShowDisclaimer = null }) {
     show(ids[(ids.indexOf(current) + 1) % ids.length])
   }
 
-  // Escape: com a pesquisa escrita, limpa-a; senão fecha a ajuda. Na captura,
-  // antes das gavetas e da base seleccionada, que ficam por baixo
-  const closeRef = useRef(onClose)
-  useEffect(() => {
-    closeRef.current = onClose
+  // Escape: com a pesquisa escrita, limpa-a; senão fecha a ajuda
+  useEscape(boxRef, (e) => {
+    const input = searchRef.current
+    if (input && e.target === input && input.value) setQuery('')
+    else onClose()
   })
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      e.preventDefault()
-      const input = searchRef.current
-      if (input && e.target === input && input.value) {
-        setQuery('')
-        return
-      }
-      closeRef.current()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
 
   const noResults = hits != null && hits.size === 0
   const shown = noResults ? null : (leaves.find((l) => l.id === current) ?? leaves[0])

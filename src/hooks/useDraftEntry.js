@@ -26,6 +26,7 @@ import {
   typedValue,
 } from '../mission/drawMeasure.js'
 import { pullOf, pulledRing } from '../mission/rectFromBaseline.js'
+import { mapOwnsKey, pageOpen } from './keyLayers.js'
 import { linkProblem } from '../mission/coordinates.js'
 import { DRAFT_SIDE_MAX_M } from '../mission/limits/interface.js'
 import { RECT_MIN_SIDE_M } from '../mission/limits/precision.js'
@@ -136,13 +137,6 @@ function blocked(s, next) {
   return shortBase(s, next.m) ? smallRect : null
 }
 
-const FORM = 'input, select, textarea, [contenteditable="true"]'
-/** Uma tecla que não é do desenho: num campo, num menu ou com uma janela aberta. */
-const elsewhere = (el) =>
-  Boolean(
-    el?.closest?.(`${FORM}, [role="dialog"], [role="menu"]`) ||
-    document.querySelector('[aria-modal="true"]'),
-  )
 const mapElement = () =>
   /** @type {HTMLElement|null} */ (document.querySelector('.leaflet-container'))
 /** O teclado volta ao mapa, sem rolar a página. */
@@ -344,10 +338,10 @@ export function useDraftEntry({
     if (!shape) return
     // na captura, antes do Leaflet: para ele o «6» é «afastar»
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      if (e.key === 'Shift') store.set({ shift: true })
+      if (e.key === 'Shift' && !pageOpen()) store.set({ shift: true })
       const s = store.get()
       const target = /** @type {HTMLElement} */ (e.target)
-      if (!s.vertices.length || e.ctrlKey || e.metaKey || e.altKey || elsewhere(target)) return
+      if (!s.vertices.length || e.ctrlKey || e.metaKey || e.altKey || !mapOwnsKey(e)) return
       const onMap = target === document.body || target === mapElement()
       if (/^[\d.,]$/.test(e.key)) {
         // o Enter que vem a seguir é do desenho, e não do botão com o foco

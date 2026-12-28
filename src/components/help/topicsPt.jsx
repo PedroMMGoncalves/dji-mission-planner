@@ -606,6 +606,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
               a gaveta ou a janela aberta. Um clique no botão da ferramenta também a larga.
             </li>
           </ul>
+          <p>
+            Com uma janela, a checklist ou uma gaveta por cima, as teclas são dela: o que está a
+            meio no mapa fica como estava. Com uma gaveta, <Kbd>Ctrl+Z</Kbd> desfaz na mesma as
+            edições, que também se fazem nela.
+          </p>
         </>
       ),
     },

@@ -1,6 +1,7 @@
 // Modo área, a geometria: o histórico de edição (Ctrl+Z e Ctrl+Y). O estado e as
 // referências ficam em useAreaGeometry; aqui o que cada passo guarda e repõe.
 import { HISTORY_MAX } from '../../mission/limits/interface.js'
+import { mapOwnsKey } from '../keyLayers.js'
 import { fieldOwnsUndo } from './typedField.js'
 
 /**
@@ -329,6 +330,8 @@ export function listenUndoKey({ drawing, dropTool = null, editHistoryRef, undoEd
     const key = e.key.toLowerCase()
     if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== 'z' && key !== 'y')) return
     if (fieldOwnsUndo(e.target)) return
+    // uma forma por pôr é um desenho; as edições também se fazem nas gavetas
+    if (!mapOwnsKey(e, { drawer: !dropTool, field: true })) return
     // sem nada a desfazer também: o do browser ia ao último campo de texto e,
     // mudado entretanto pela aplicação («Repor tudo»), escrevia-lhe por cima
     e.preventDefault()

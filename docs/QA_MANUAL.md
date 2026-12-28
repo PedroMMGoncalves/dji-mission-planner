@@ -841,6 +841,11 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** a meio do desenho a área de antes vê-se esbatida e sem pegas;
   ao recarregar e com Esc está lá, com as zonas; concluído, fica a nova, e um
   Ctrl+Z traz a de antes.
+- ☐ **Polígono**, três cliques; abrir a Configuração e carregar em Backspace,
+  Delete, Ctrl+Z e Esc. O mesmo com a Ajuda (depois de clicar num tema), a
+  checklist e a gaveta do cartão 2.
+  **Esperado:** a janela ou a gaveta fecha-se com o Esc e os três vértices
+  continuam lá; só o Esc seguinte cancela o desenho.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

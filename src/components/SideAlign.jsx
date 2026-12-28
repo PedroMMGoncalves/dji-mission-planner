@@ -6,6 +6,7 @@
 import { useEffect } from 'react'
 import { useT } from '../i18n.jsx'
 import { focusMap } from '../hooks/useDraftEntry.js'
+import { mapOwnsKey } from '../hooks/keyLayers.js'
 import { mapHasKeys } from '../hooks/useVertexKeys.js'
 import { azimuthText } from '../mission/drawMeasure.js'
 import { IconClose } from './Icons.jsx'
@@ -89,7 +90,7 @@ export default function SideBar({ sideAlign, overlayOpen, map, columnRef }) {
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || !mapHasKeys(true)) return
+      if (e.key !== 'Escape' || !mapOwnsKey(e) || !mapHasKeys(true)) return
       e.preventDefault()
       e.stopPropagation()
       pickSide(null)

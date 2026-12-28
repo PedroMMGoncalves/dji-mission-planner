@@ -9,7 +9,7 @@
  * Importar levam a configuração para outro computador; Repor volta aos
  * valores por omissão, com confirmação.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { AIRCRAFT, aircraftLabel } from '../data/drones.js'
 import {
   EQUIPMENT_LIMITS,
@@ -48,7 +48,7 @@ import {
   CloseIconButton,
   WINDOW,
   WindowHeader,
-  isTopWindow,
+  useEscape,
   useDialogFocus,
 } from './ui/Window.jsx'
 
@@ -372,24 +372,12 @@ export default function SettingsModal({ equipment, setEquipment, initialAircraft
     setEquipment((eq) => normalizeEquipment(eq))
     onClose()
   }
-  const closeRef = useRef(close)
-  useEffect(() => {
-    closeRef.current = close
+  useEscape(boxRef, () => {
+    // o que se escreveu e está à espera do fim conta como ao sair do campo
+    const field = document.activeElement
+    if (field instanceof HTMLInputElement) field.blur()
+    close()
   })
-  // Esc fecha (na captura, antes das gavetas e da base seleccionada)
-  useEffect(() => {
-    const onKey = (e) => {
-      // uma pergunta por cima fica com o Esc
-      if (e.key !== 'Escape' || e.defaultPrevented || !isTopWindow(boxRef.current)) return
-      e.preventDefault()
-      // o que se escreveu e está à espera do fim conta como ao sair do campo
-      const field = document.activeElement
-      if (field instanceof HTMLInputElement) field.blur()
-      closeRef.current()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
 
   const a = aircraftEquipmentFor(equipment, aircraftId)
   const L = EQUIPMENT_LIMITS

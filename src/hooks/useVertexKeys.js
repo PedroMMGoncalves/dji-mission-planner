@@ -7,6 +7,7 @@
  * aberta, que o vértice por trás dela mexia-se sem se ver.
  */
 import { useEffect } from 'react'
+import { layerOpen, mapOwnsKey } from './keyLayers.js'
 import { VERTEX_STEP_BIG_M, VERTEX_STEP_M } from '../mission/limits/zones.js'
 
 /** Este e norte de cada seta. @type {Record<string, [number, number]>} */
@@ -23,8 +24,7 @@ const ARROWS = {
  * está escolhido no mapa.
  */
 export function mapHasKeys(esc = false) {
-  if (document.querySelector('[data-testid^="drawer-"]:not([hidden]), [aria-modal="true"]'))
-    return false
+  if (layerOpen()) return false
   const el = document.activeElement
   if (!el || el === document.body) return true
   if (!el.closest('.leaflet-container') || el.closest('.leaflet-control-container')) return false
@@ -36,8 +36,8 @@ export function useVertexKeys({ active, onNudge, onDelete, onDeselect }) {
   useEffect(() => {
     if (!active) return
     const onKey = (e) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
-      if (!mapHasKeys(e.key === 'Escape')) return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (!mapOwnsKey(e) || !mapHasKeys(e.key === 'Escape')) return
       const arrow = ARROWS[e.key]
       if (arrow) {
         const m = e.shiftKey ? VERTEX_STEP_BIG_M : VERTEX_STEP_M

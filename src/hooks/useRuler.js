@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sideOf } from '../mission/drawMeasure.js'
 import { SAME_POINT_M } from '../mission/limits/geometry.js'
+import { mapOwnsKey } from './keyLayers.js'
 
 /** @typedef {{a: number[]|null, b: number[]|null}} Measured */
 /** @type {Measured} */
@@ -35,11 +36,7 @@ export function useRuler({ mode, setMode }) {
   useEffect(() => {
     if (!active && !(some && mode === 'idle')) return
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      const el = /** @type {HTMLElement} */ (e.target)
-      if (el?.closest?.('input, select, textarea, [role="menu"]')) return
-      if (document.querySelector('[data-testid^="drawer-"]:not([hidden]), [aria-modal="true"]'))
-        return
+      if (e.key !== 'Escape' || !mapOwnsKey(e)) return
       if (some) clear()
       else setMode('idle')
     }

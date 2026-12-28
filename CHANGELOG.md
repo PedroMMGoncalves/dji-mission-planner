@@ -94,6 +94,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   posto, recarregar a página perdia a área, e «Guardar projecto» escrevia-a vazia. Agora fica no
   projecto, esbatida no mapa, até se concluir a nova; a pergunta dos voos feitos vem ao concluir, e
   um Ctrl+Z traz a de antes. «Quadrado» seguido de Esc também já não muda as medidas do rectângulo.
+- **As teclas são da janela aberta.** Fechar a Configuração, a Ajuda ou uma gaveta com Esc cancelava
+  também o desenho a meio, e Backspace, Delete e Ctrl+Z tiravam-lhe vértices ou desfaziam a área sem
+  se ver. Por trás de uma janela, da checklist ou de uma gaveta, o mapa já não as recebe.
 
 ### Alterado (mapa, zonas e voos feitos)
 
