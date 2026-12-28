@@ -31,6 +31,8 @@ import {
   isLegacyDroneId,
   migrateDroneSelection,
 } from '../data/drones.js'
+import { suspectedCuts } from './cutZones.js'
+import { zoneNumbersOf } from './zoneNumbers.js'
 import { cellLayoutOf } from './areaPipeline/division.js'
 import {
   isBase,
@@ -112,6 +114,17 @@ export function migrateProject(p) {
     bases: project.bases ?? [],
     // a reserva já está no tempo útil
     split: { ...project.split, reservePct: 0, mosaic: MOSAIC_VERSION },
+  }
+  // gravado antes de se guardar a forma das zonas cortadas: diz-se quais o parecem
+  if (project.split.cutZones === undefined && project.ring && project.holes?.length) {
+    const { holes, split } = project
+    const { inside } = zoneNumbersOf(
+      split.zoneNumbers,
+      holes.length,
+      split.outsideZones?.length ?? 0,
+    )
+    const cut = suspectedCuts(project.ring, project.cells ?? null, holes, inside)
+    if (cut.length) split.cutZones = cut
   }
   const at = (o, path) => path.split('.').reduce((v, k) => v?.[k], o) ?? null
   /** @returns {CorrectedField} */

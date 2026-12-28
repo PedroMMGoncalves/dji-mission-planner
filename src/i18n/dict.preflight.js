@@ -703,6 +703,14 @@ export default {
     pt: 'Uma zona a não sobrevoar separa {ha} ha do resto da área: essa parte fica por levantar.',
     en: 'A no-overflight zone cuts {ha} ha off the rest of the area: that part is left unsurveyed.',
   },
+  'preflight.nofly-zone-cut': {
+    pt: '{zones}: zona a não sobrevoar que parece cortada pelo contorno da área, num projecto que não guardou a forma inteira. A distância só se verifica ao que se vê no mapa. Se o obstáculo continua para lá do contorno, puxe os vértices até o cobrir, ou apague a zona e desenhe-a de novo.',
+    en: '{zones}: no-overflight zone that looks cut by the area outline, in a project that did not keep its full shape. The distance is only checked against what the map shows. If the obstacle goes on beyond the outline, drag the vertices until they cover it, or delete the zone and draw it again.',
+  },
+  'preflight.nofly-zones-unheld': {
+    pt: '{n} zona(s) a não sobrevoar, com {margin} m de distância pedida, que não está garantida em toda a rota: veja os bloqueios e os avisos das zonas. Fica por levantar uma faixa de {strip} m à volta de cada uma.',
+    en: '{n} no-overflight zone(s), with {margin} m requested distance, not guaranteed along the whole route: see the zone blocks and warnings. A {strip} m strip around each is left unsurveyed.',
+  },
   'preflight.nofly-zones': {
     pt: '{n} zona(s) a não sobrevoar: a rota fica a {margin} m ou mais, e fica por levantar uma faixa de {strip} m à volta de cada uma. O tempo de cada voo conta o contorno.',
     en: '{n} no-overflight zone(s): the route stays {margin} m or more away, and a {strip} m strip around each is left unsurveyed. The time of each flight counts the detours.',

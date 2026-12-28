@@ -786,6 +786,22 @@
             "last": { "type": "integer", "minimum": 0 }
           }
         },
+        "cutZones": {
+          "description": "Forma inteira das zonas a nao levantar que o contorno cortou: zones, os numeros (zoneNumbers) dos pedacos que ficaram em holes; ring, o anel de origem, que volta se a zona passar a nao sobrevoar, ou null se nao se sabe.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["zones", "ring"],
+            "properties": {
+              "zones": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "integer", "minimum": 1 }
+              },
+              "ring": { "anyOf": [{ "$ref": "#/$defs/ring" }, { "type": "null" }] }
+            }
+          }
+        },
         "noFlyMarginM": {
           "description": "Distancia minima (m) entre a rota e uma zona a nao sobrevoar.",
           "type": "number",

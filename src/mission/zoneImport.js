@@ -49,6 +49,8 @@ const COUNTED = { outside: 'outside', overlap: 'overlap', covers: 'covers' }
  * @typedef {object} ZoneImport
  * @property {number[][][]} rings as zonas a acrescentar, pela ordem
  * @property {number[][][]} beyond as a não sobrevoar que saem da área ou ficam fora
+ * @property {{from: number, count: number, ring: number[][]}[]} cuts as que o contorno
+ *   cortou: que `rings` são pedaços dela, e a forma inteira (cutZones.js)
  * @property {number} far dessas, as mais longe, que passavam do limite e não entram
  * @property {number} clipped polígonos cortados pelo contorno da área
  * @property {number} inset com vértices encostados ao contorno ou a outra zona, que recuaram
@@ -73,6 +75,7 @@ export function importZones(parts, { ring, cells = null, holes, noFly = false })
   const out = {
     rings: [],
     beyond: [],
+    cuts: [],
     far: 0,
     clipped: 0,
     inset: 0,
@@ -108,6 +111,8 @@ export function importZones(parts, { ring, cells = null, holes, noFly = false })
       out[COUNTED[made.error.code] ?? 'bad'] += 1
       continue
     }
+    if (made.clipped)
+      out.cuts.push({ from: out.rings.length, count: made.rings.length, ring: drawn })
     for (const r of made.rings) {
       out.rings.push(r)
       taken.push({ n: taken.length + 1, ring: r, box: boxOf(r) })

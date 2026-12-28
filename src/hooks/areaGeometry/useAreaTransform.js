@@ -23,10 +23,12 @@ import { offsetPoint } from '../../mission/zones.js'
  *   importParts: any[]|null, anchor: Record<string, any>,
  *   setRing: Function, setHoles: Function, setGridCells: Function,
  *   setImportParts: Function, setAnchor: Function,
+ *   moveCuts: (move: (p: number[]) => number[]) => void,
  *   pushHistory: (coalesce?: string|null) => void, editHistoryRef: {current: any[]},
  *   guard: any, putBack: () => void,
  * }} o `guard`: a pergunta antes de pôr voos feitos por voar (useFlownGuard); com
- *   «Cancelar», `putBack` põe a pega onde estava
+ *   «Cancelar», `putBack` põe a pega onde estava; `moveCuts`: leva a forma inteira das
+ *   zonas cortadas (cutZones.js)
  */
 export function useAreaTransform({
   ring,
@@ -39,6 +41,7 @@ export function useAreaTransform({
   setGridCells,
   setImportParts,
   setAnchor,
+  moveCuts,
   pushHistory,
   editHistoryRef,
   guard,
@@ -53,6 +56,7 @@ export function useAreaTransform({
       setHoles(next.holes)
       setGridCells(next.gridCells)
       setImportParts(next.importParts)
+      moveCuts(move)
     }
     guard.ask(change, go, { run: coalesce, cancel: putBack })
   }

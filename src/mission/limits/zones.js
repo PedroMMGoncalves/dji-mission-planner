@@ -12,6 +12,12 @@
 export const ZONE_INSET_M = 0.5
 
 /**
+ * [m] Num projecto antigo, um vértice que não esteja a ZONE_INSET_M do contorno, com esta
+ * folga, não é de um corte.
+ */
+export const ZONE_CUT_TOL_M = 0.05
+
+/**
  * [m] Uma zona de fora a mais do que isto da área não entra no desenho das linhas: a
  * margem mais larga (a do magnetómetro, 1000 m) já não lhe chega.
  */

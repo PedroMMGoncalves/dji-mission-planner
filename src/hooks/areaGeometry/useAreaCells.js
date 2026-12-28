@@ -58,16 +58,33 @@ export function useAreaCells({
   const noFlyZoneList = split.noFlyZones
   const outsideZones = outsideZonesOf(split)
   const noFlyMargin = noFlyMarginM(split)
+  const { zoneNumbers, cutZones } = split
   const noFly = useMemo(
     () =>
       noFlyPlan(
         ring,
         holes,
-        { noFlyZones: noFlyZoneList, noFlyMarginM: noFlyMargin, outsideZones },
+        {
+          noFlyZones: noFlyZoneList,
+          noFlyMarginM: noFlyMargin,
+          outsideZones,
+          zoneNumbers,
+          cutZones,
+        },
         overshootM,
         gridCells,
       ),
-    [ring, holes, noFlyZoneList, outsideZones, noFlyMargin, overshootM, gridCells],
+    [
+      ring,
+      holes,
+      noFlyZoneList,
+      outsideZones,
+      noFlyMargin,
+      zoneNumbers,
+      cutZones,
+      overshootM,
+      gridCells,
+    ],
   )
   const planRing = noFly ? noFly.ring : ring
   const planHoles = noFly ? noFly.holes : holes

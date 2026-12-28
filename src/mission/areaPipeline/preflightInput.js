@@ -246,6 +246,7 @@ export function noFlyInput(
     marginM: zones.marginM,
     stripM: noFlyStripM(zones.marginM, overshootM),
     lostHa: zones.lostHa,
+    cutUnknown: zones.cutUnknown ?? [],
     crossings,
     at,
     flight: index != null && flightOfIndex ? flightOfIndex(index) : null,

@@ -6,6 +6,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (zonas a não sobrevoar)
+
+- **Uma zona cortada pelo contorno da área volta inteira quando passa a «Não sobrevoar».** Uma zona
+  que atravessa o contorno, «Não levantar», fica só com a parte de dentro. Marcada depois «Não
+  sobrevoar», ficava cortada, e a rota podia entrar no obstáculo verdadeiro sem aviso. A forma
+  desenhada ou importada guarda-se agora com o projecto. Um projecto antigo não a tem: a aplicação
+  avisa que a zona parece cortada e não garante a distância.
+- **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
+
 ### Alterado (mapa, zonas e voos feitos)
 
 - **O número de uma zona fica com ela.** Desenhar, importar ou apagar outra renumerava as que lá

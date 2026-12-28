@@ -514,7 +514,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <p>
                 These zones do not move or rotate with the area, and stay when you draw another one.
                 “Clear area” deletes them. A “No overflight” zone that no longer fits in the area
-                becomes one of these.
+                becomes one of these. One across the outline, marked “No survey”, keeps only the
+                inside part; marked “No overflight” again, its full shape comes back.
               </p>
               <h3>Importing</h3>
               <p>

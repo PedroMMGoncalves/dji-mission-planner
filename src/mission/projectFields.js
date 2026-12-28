@@ -36,6 +36,14 @@ export function validRing(r) {
   return Array.isArray(r) && r.length >= 3 && r.every(isPoint)
 }
 
+/** Uma zona cortada pelo contorno (cutZones.js). */
+const validCut = (c) =>
+  isObject(c) &&
+  Array.isArray(c.zones) &&
+  c.zones.length > 0 &&
+  c.zones.every((n) => Number.isInteger(n) && n >= 1) &&
+  (c.ring === null || validRing(c.ring))
+
 /** @typedef {{ok: (v: any) => boolean, fix?: (v: any) => any}} Rule `fix`: em vez da omissão */
 
 /** @returns {Rule} */
@@ -106,6 +114,16 @@ export const SPLIT_RULES = {
   // uma que não se lê recusa o ficheiro (validGeometry, projectMigration.js)
   outsideZones: { ok: (v) => Array.isArray(v) && v.every(validRing) },
   zoneNumbers: { ok: (v) => v === null || validZoneNumbers(v), fix: () => null },
+  // uma forma que não se lê fica por saber: a aplicação avisa
+  cutZones: {
+    ok: (v) => Array.isArray(v) && v.every(validCut),
+    fix: (v) =>
+      Array.isArray(v)
+        ? v
+            .filter((c) => validCut({ ...c, ring: null }))
+            .map((c) => (validCut(c) ? c : { ...c, ring: null }))
+        : undefined,
+  },
   tileSize: POSITIVE,
   tileOrientation: DEGREES,
   tileOrientationAuto: BOOL,

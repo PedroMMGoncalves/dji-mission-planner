@@ -157,11 +157,12 @@ export function applySettingsStep({
   return token
 }
 
-/** O que um estado guardado tem das zonas na divisão: as marcas, as de fora e os números. */
-const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null }) => ({
+/** O que um estado guardado tem das zonas na divisão: as marcas, as de fora, os números e as cortadas. */
+const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null, cutZones = [] }) => ({
   noFlyZones,
   outsideZones,
   zoneNumbers,
+  cutZones,
 })
 
 /**

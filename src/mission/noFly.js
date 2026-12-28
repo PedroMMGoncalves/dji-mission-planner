@@ -34,6 +34,7 @@ import {
 } from './limits/controlLines.js'
 import { MIN_WAYPOINT_DIST_M } from './limits/terrain.js'
 import { ZONE_AREA_REACH_M } from './limits/zones.js'
+import { zoneNumbersOf } from './zoneNumbers.js'
 
 export { NO_FLY_DEFAULT_MARGIN_M } from './limits/controlLines.js'
 
@@ -222,10 +223,13 @@ function cutByOutside(area, outside, inflateM, rings) {
  * a cobrir as zonas só na aplicação, sem nenhum teste o ver (#152).
  * @param {number[][]|null} ring
  * @param {number[][][]} holes
- * @param {{noFlyZones?: number[], noFlyMarginM?: number, outsideZones?: number[][][]}} split
+ * @param {{noFlyZones?: number[], noFlyMarginM?: number, outsideZones?: number[][][],
+ *   zoneNumbers?: any, cutZones?: import('./cutZones.js').CutZone[]}} split
  * @param {number} overshootM
  * @param {number[][][]|null} [cells] as células da grelha ou das partes de um ficheiro
- * @returns `indices` e o `index` de cada zona contam os buracos e, a seguir, as de fora
+ * @returns `indices` e o `index` de cada zona contam os buracos e, a seguir, as de fora;
+ *   `cutUnknown`: os números das que o contorno pode ter cortado, sem se saber a forma
+ *   inteira (cutZones.js): a distância ao obstáculo não se garante
  */
 export function noFlyPlan(ring, holes, split, overshootM, cells = null) {
   const marked = noFlyIndices(split, holes)
@@ -254,7 +258,16 @@ export function noFlyPlan(ring, holes, split, overshootM, cells = null) {
     strips: area.strips ?? null,
     lostHa: area.lostHa,
     lost: area.lost ?? [],
+    cutUnknown: cutUnknown(split, marked, first, outside.length),
   }
+}
+
+/** Os números das zonas marcadas cuja forma inteira não se sabe. @returns {number[]} */
+function cutUnknown(split, marked, holes, outside) {
+  const unknown = (split?.cutZones ?? []).flatMap((c) => (c.ring ? [] : c.zones))
+  if (!unknown.length) return []
+  const { inside } = zoneNumbersOf(split.zoneNumbers, holes, outside)
+  return marked.map((i) => inside[i]).filter((n) => unknown.includes(n))
 }
 
 /* ------------------------- geometria plana -------------------------- */
