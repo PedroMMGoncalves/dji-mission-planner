@@ -3344,7 +3344,10 @@ que se muda, com o rótulo que o campo tem no painel («Mudar «Altura acima da 
   célula ligada ou desligada e o ponto do voo de calibração;
 - um modelo de missão e a passagem entre Área e Geofísica, que mudam vários campos e perguntam uma
   vez, com o total;
-- o nome da missão: o registo de voos guarda-se por nome, e com outro nome conta outro registo.
+- o nome da missão: a checklist e o registo de voos guardam-se por nome. Com alguma coisa escrita
+  ou marcada, mesmo sem voos feitos, pergunta-se se vão para o nome novo (`src/hooks/missionRename.js`):
+  levar (uma cópia), começar vazia ou cancelar. A do nome antigo fica sempre guardada. Se o nome novo
+  já tem a sua, só se usa essa: nunca se escreve por cima.
 
 Os painéis recebem os setters de `useGuardedSettings` (`src/hooks/useGuardedSettings.js`), o único
 sítio por onde os parâmetros passam pela pergunta; as bases e as células perguntam onde se mudam.

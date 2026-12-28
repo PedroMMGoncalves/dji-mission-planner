@@ -595,7 +595,11 @@ function terrainRouteItems(c) {
 /** As cotas de um MDT importado que não parecem certas, e que o operador aceitou. */
 function terrainDoubtItems(c) {
   const d = c.terrainRoute?.doubt
-  return d ? [item('warn', `terrain-doubt-${d.kind}`, demDoubtVars(d))] : []
+  if (!d) return []
+  const { own, global, ratio, min, max } = demDoubtVars(d)
+  if (d.kind === 'offset') return [item('warn', 'terrain-doubt-offset', { own, global })]
+  if (d.kind === 'relief') return [item('warn', 'terrain-doubt-relief', { ratio })]
+  return [item('warn', 'terrain-doubt-range', { min, max })]
 }
 
 /** O que fazer a dois waypoints perto de mais, por modo; a área não passa `mode`. */

@@ -75,7 +75,11 @@ export function demDoubt(own, global, box) {
   return min < lo || max > hi ? { kind: 'range', min, max } : null
 }
 
-/** Os valores de uma dúvida, para as frases (`imp.dem.*`, `preflight.terrain-doubt-*`). */
+/**
+ * Os valores de uma dúvida, para as frases (`imp.dem.*`, `preflight.terrain-doubt-*`).
+ * @param {DemDoubt} d
+ * @returns {Record<string, number|string>}
+ */
 export function demDoubtVars(d) {
   if (d.kind === 'offset')
     return {

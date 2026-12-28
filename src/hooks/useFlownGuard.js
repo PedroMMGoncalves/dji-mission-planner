@@ -25,10 +25,12 @@ export const NO_GUARD = {
 
 /**
  * @typedef {{total: number, lost: number, labels: string[], what: string|null, label: string|null, from: HTMLElement|null,
- *   go: () => void, cancel?: () => void, done?: (() => void)|null}} Question `what`: o que se muda, para a frase
+ *   rename?: import('./missionRename.js').Rename|null,
+ *   go: (carry: boolean) => void, cancel?: () => void, done?: (() => void)|null}} Question `what`: o que se muda, para a frase
  *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `labels`: os voos que se perdem; `from`: o campo a que o foco volta;
- *   `done`: chamado com qualquer das respostas
- * @typedef {{run?: string|null, what?: string|null, label?: string|null, cancel?: () => void}} AskOptions
+ *   `done`: chamado com qualquer das respostas; `rename`: muda-se o nome, com a checklist preenchida
+ * @typedef {{run?: string|null, what?: string|null, label?: string|null, cancel?: () => void,
+ *   rename?: import('./missionRename.js').Rename|null}} AskOptions
  * @typedef {{rows: any, marked: number, loss: (change: import('../mission/flownLoss.js').AreaChange) =>
  *   {total: number, lost: number, labels: string[]}}} Counter
  */
@@ -61,18 +63,25 @@ export function useFlownGuard() {
    * Faz `go` já, se a mudança não põe nenhum voo feito por voar; senão pergunta, e só
    * o faz com «Continuar». `cancel`: o que repõe o mapa. `go` recebe se houve
    * pergunta (também a da mesma sequência): só então a mudança perde marcas. A meio da
-   * escrita, com voos feitos, nem se conta nem se faz: fica para o fim (`hold`).
+   * escrita, com voos feitos, nem se conta nem se faz: fica para o fim (`hold`). Com
+   * `rename` pergunta-se sempre, e `go` recebe se a checklist vai para o nome novo.
    */
   const ask = useCallback(
     (
       /** @type {import('../mission/flownLoss.js').AreaChange} */ change,
-      /** @type {(asked: boolean) => void} */ go,
-      /** @type {AskOptions} */ { run = null, what = null, label = null, cancel } = {},
+      /** @type {(asked: boolean, carry?: boolean) => void} */ go,
+      /** @type {AskOptions} */ {
+        run = null,
+        what = null,
+        label = null,
+        cancel,
+        rename = null,
+      } = {},
     ) => {
       endRun(run)
       const c = counter.current
       const again = Boolean(c && agreed.current && agreed.current.rows === c.rows)
-      if (!c || c.marked === 0 || again) {
+      if (!rename && (!c || c.marked === 0 || again)) {
         go(again)
         return
       }
@@ -80,8 +89,8 @@ export function useFlownGuard() {
         gesture.current.held = true
         return
       }
-      const { total, lost, labels } = c.loss(change)
-      if (lost === 0) {
+      const { total, lost, labels } = c?.marked ? c.loss(change) : { total: 0, lost: 0, labels: [] }
+      if (!rename && lost === 0) {
         go(false)
         return
       }
@@ -94,9 +103,10 @@ export function useFlownGuard() {
         from: gesture.current.from,
         done: gesture.current.done,
         cancel,
-        go: () => {
-          if (run) agreed.current = { run, rows: c.rows }
-          go(true)
+        rename,
+        go: (carry) => {
+          if (run && c) agreed.current = { run, rows: c.rows }
+          go(true, carry)
         },
       })
       gesture.current.done = null
@@ -104,9 +114,10 @@ export function useFlownGuard() {
     [endRun],
   )
 
-  const answer = (/** @type {boolean} */ yes) => {
+  /** `'carry'`: sim, com a checklist para o nome novo. */
+  const answer = (/** @type {boolean|'carry'} */ yes) => {
     setQuestion(null)
-    if (yes) question?.go()
+    if (yes) question?.go(yes === 'carry')
     else question?.cancel?.()
     question?.done?.()
   }

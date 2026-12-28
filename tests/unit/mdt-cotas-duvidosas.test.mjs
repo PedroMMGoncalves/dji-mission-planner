@@ -156,5 +156,5 @@ it('o preflight avisa enquanto o MDT duvidoso estiver em uso', () => {
   const doubt = { kind: 'offset', m: 19800, own: 20000, global: 200 }
   const c = { plan, terrainRoute: { covered: true, status: 'ready', source: 'file', doubt } }
   const it = preflightArea(c).find((i) => i.code === 'terrain-doubt-offset')
-  expect(it).toMatchObject({ level: 'warn', params: { m: 19800, own: 20000, global: 200 } })
+  expect(it).toMatchObject({ level: 'warn', params: { own: 20000, global: 200 } })
 })

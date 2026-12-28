@@ -15,6 +15,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A checklist gravada pela 1.6.0 já não aparece numa missão de nome parecido.** «Serra Évora 1» e
   «serra-evora-1» partilhavam a mesma chave, e a segunda recebia os voos feitos da primeira e
   escrevia-lhe por cima. Vale o nome gravado na checklist.
+- **Mudar o nome da missão pergunta se a checklist vai para o nome novo.** Com itens marcados e
+  nenhum voo feito, a checklist aparecia vazia, sem se dizer. Pode levá-la, com os voos feitos, ou
+  começar outra; a do nome antigo fica guardada, e a de um nome que já tem a sua não se toca.
 - **Um GeoJSON dentro de um ZIP usa o sistema de coordenadas que declara.** O sistema não se lia:
   uma área em Datum Lisboa caía 203 m ao lado, sem aviso, quando o mesmo ficheiro solto ficava
   certo. Vale para a área, as zonas, as linhas e as camadas de referência.

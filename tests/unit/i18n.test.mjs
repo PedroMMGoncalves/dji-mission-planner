@@ -37,6 +37,7 @@ import {
 } from '../../src/data/drones.js'
 import { useMissionGuide } from '../../src/hooks/useMissionGuide.js'
 import { paceWarning, speedLoweredText } from '../../src/i18n/pace.js'
+import { demDoubtVars } from '../../src/mission/demCheck.js'
 import { photoPace } from '../../src/mission/photoPace.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
 import { defaultEquipment, flightsVsSets } from '../../src/mission/equipment.js'
@@ -151,6 +152,8 @@ const FAMILIES = {
   // as duvidas de uma importacao (importCheck.js), as que nao se escrevem por inteiro
   'imp.ask.*': ['swapped', 'outside'],
   'imp.ask.far.*': ['area', 'base'],
+  // as cotas duvidosas de um MDT (demCheck.js)
+  'imp.dem.*': propTexts(read('mission/demCheck.js'), 'kind'),
   // os codigos dos erros sao usos por inteiro (`new AppError('x')`)
   'err.*': [],
   'export.err.*': [
@@ -286,6 +289,10 @@ const PINNED = {
   'cp.zones.note.import-far': 'n',
   'cp.zones.note.import-beyond': 'zones',
   'cp.zones.note.import-ignored': 'lines points',
+  // demDoubtVars (mission/demCheck.js), em DemCheckDialog.jsx
+  'imp.dem.offset': 'global m own',
+  'imp.dem.relief': 'ratio',
+  'imp.dem.range': 'max min',
   // o erro de parseAreaFile, com outro texto (useZoneImport.js)
   'err.import.zones-no-polygon': 'n points what',
   // paceText e loweredText (photoPace.js), por i18n/pace.js, nos quatro paineis com disparo
@@ -767,6 +774,16 @@ const FORNECEDORES = {
           )
         }),
       ],
+    ]),
+  ),
+  ...Object.fromEntries(
+    [
+      { kind: 'offset', m: -300, own: 100, global: 400 },
+      { kind: 'relief', ratio: 3.28 },
+      { kind: 'range', min: 0, max: 40000 },
+    ].map((d) => [
+      `imp.dem.${d.kind}`,
+      [porT((t) => t(`imp.dem.${d.kind}`, demDoubtVars(/** @type {any} */ (d))))],
     ]),
   ),
   'err.import.zones-no-polygon': [
