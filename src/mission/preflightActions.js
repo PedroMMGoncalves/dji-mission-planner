@@ -227,6 +227,9 @@ export const PREFLIGHT_ACTIONS = {
   'nofly-near': open('flight'),
   'nofly-near-mode': open('draw'),
   'nofly-transit-mode': open('bases'),
+  'nofly-transit-inside': open('bases'),
+  // o ponto de calibração põe-se no cartão do voo
+  'nofly-transit-cal': open('flight'),
   'nofly-transit-base': open('bases'),
   'nofly-transit-path': open('bases'),
   'nofly-transit-flat': { do: 'follow-terrain', else: 'flight' },

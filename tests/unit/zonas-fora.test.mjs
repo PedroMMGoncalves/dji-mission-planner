@@ -149,13 +149,9 @@ test('uma zona por cima da area toda: nao ha rota, e a area nao rebenta', () => 
 describe('o preflight conta-as', () => {
   const HOUSE = rect(380, -160, 520, -80)
   test('a base dentro de uma, ou a menos da distancia, bloqueia', () => {
-    for (const at of [
-      [450, -120],
-      [450, -168],
-    ])
-      expect(codes(mission({ outside: [HOUSE], bases: [at] }).items)).toContain(
-        'block:nofly-transit-base',
-      )
+    const blocks = (at) => codes(mission({ outside: [HOUSE], bases: [at] }).items)
+    expect(blocks([450, -120])).toContain('block:nofly-transit-inside')
+    expect(blocks([450, -168])).toContain('block:nofly-transit-base')
   })
   test('uma cerca em volta da base: nenhum contorno serve', () => {
     const fence = [

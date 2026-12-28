@@ -31,6 +31,7 @@ import {
   endsClear,
   hullMeets,
   insideMargin,
+  insideZone,
   joinedZones,
   pathClear,
   roomyZones,
@@ -50,8 +51,9 @@ import { blockWorstTransitM, distanceM } from './takeoffZones.js'
  * @typedef {object} FlightTransit
  * @property {number[][]} entry os pontos entre a base e o primeiro waypoint
  * @property {number[][]} exit e depois do último
- * @property {'base'|'path'|null} problem 'base': descola-se dentro de uma zona, ou a
- *   menos da distância pedida dela; 'path': nenhum contorno a respeita
+ * @property {'inside'|'base'|'path'|null} problem 'inside': descola-se dentro de uma
+ *   zona; 'base': fora dela, a menos da distância pedida; 'path': nenhum contorno a
+ *   respeita
  */
 
 /** Um círculo como polígono: por dentro dele, ou, com `around`, por fora. */
@@ -156,6 +158,7 @@ const returnCrosses = (point, waypoints, zones) =>
  */
 function flightTransit(around, { zones }, { base, first, last, finishAction }) {
   const none = { entry: [], exit: [] }
+  if (insideZone(base.point, zones)) return { ...none, problem: 'inside' }
   if (insideMargin(base.point, zones)) return { ...none, problem: 'base' }
   const entry = around(base, base.point, first)
   if (!entry) return { ...none, problem: 'path' }
@@ -258,7 +261,7 @@ function offRouteM(base, waypoints, finishAction) {
  * O que o preflight e o mapa lêem do trânsito de um voo.
  * @typedef {object} TransitReport
  * @property {number|null} id o bloco; null na rota única
- * @property {'no-base'|'base'|'path'|'flat'|null} problem os de FlightTransit;
+ * @property {'no-base'|'inside'|'base'|'path'|'flat'|null} problem os de FlightTransit;
  *   'no-base': não há base marcada, e não se sabe por onde vai; 'flat': a recta
  *   atravessa uma zona, e sem o seguimento de terreno não se contorna
  * @property {number[]|null} base

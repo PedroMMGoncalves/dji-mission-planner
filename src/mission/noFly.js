@@ -483,6 +483,9 @@ export function roomyZones(zones, marginM, times = 1) {
   return zones.map((z) => ({ ...z, outer: grown(z.ring, outerM) ?? z.outer }))
 }
 
+/** O ponto está dentro de uma zona, tal como está marcada. */
+export const insideZone = (p, zones) => zones.some((z) => pointInRing(p, z.ring))
+
 /** O ponto está dentro de uma zona, ou a menos da distância pedida dela. */
 export const insideMargin = (p, zones) => zones.some((z) => pointInRing(p, z.inner))
 

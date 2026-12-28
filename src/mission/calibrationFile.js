@@ -187,7 +187,10 @@ export function calibrationFile({
   if (holes?.noData > 0) error = 'calibration-figure-no-terrain'
   else if (crossed && crossed.crossings + crossed.curves > 0) error = 'calibration-nofly'
   else if (way?.problem)
-    error = way.problem === 'base' ? 'calibration-nofly-base' : 'calibration-nofly-path'
+    error =
+      way.problem === 'base' || way.problem === 'inside'
+        ? 'calibration-nofly-base'
+        : 'calibration-nofly-path'
   else if (clearance?.minM < 0) error = 'calibration-collision'
   else if (transit?.noData > 0) error = 'calibration-transit-no-terrain'
   else if (transit?.minM < 0) error = 'calibration-transit-collision'
