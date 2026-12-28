@@ -112,7 +112,8 @@ export default function FasesCard({
               role="tabpanel"
               id={ids(f.id).painel}
               aria-labelledby={ids(f.id).tab}
-              hidden={!sel}
+              // só pela classe: o atributo `hidden` leva um `!important` do reset que o papel
+              // não vence, e as outras duas fases não se imprimiam
               className={`chk-fase flex-col gap-2 ${sel ? 'flex' : 'hidden'}`}
             >
               <h3 className="chk-fase-titulo hidden">

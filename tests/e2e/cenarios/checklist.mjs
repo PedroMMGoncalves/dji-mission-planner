@@ -61,6 +61,23 @@ scenario('checklist-por-projecto', async () => {
   await grupo.click()
   await page.getByRole('tab', { name: 'Pré-campo', exact: true }).click()
   await page.waitForTimeout(700) // gravação
+  // no papel vão as três fases, com os grupos abertos, e não só a do ecrã
+  await page.emulateMedia({ media: 'print' })
+  const noPapel = await page
+    .locator('.chk-fase')
+    .evaluateAll((els) =>
+      els.map(
+        (e) =>
+          e.getBoundingClientRect().height > 100 &&
+          [...e.querySelectorAll('.chk-itens')].every((u) => u.getBoundingClientRect().height > 0),
+      ),
+    )
+  await page.emulateMedia({ media: null })
+  check(
+    'checklist: impressa, leva as três fases com todos os itens',
+    noPapel.length === 3 && noPapel.every(Boolean),
+    noPapel.join(),
+  )
   // a checklist gravada e o JSON exportado com a forma de sempre (as mesmas
   // chaves, pela mesma ordem): a página nova é uma vista sobre os mesmos dados
   const gravado = JSON.parse(

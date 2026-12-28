@@ -168,7 +168,7 @@ export default function Grupo({ id, grupo, faseId, gi, c, checked, onToggle, abe
       </h3>
       <ul
         id={`${id}-itens`}
-        hidden={!aberto}
+        // só pela classe, como as fases (FasesCard): no papel os grupos saem abertos
         className={`chk-itens m-0 list-none border-t border-slate-800 p-0 ${aberto ? 'block' : 'hidden'}`}
       >
         {grupo.itens.map((item) => {
