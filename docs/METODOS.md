@@ -3031,6 +3031,10 @@ desaparecer em silêncio (M3-T4). Entre eles, `cells`: as células de uma
 eram gravadas e deixavam a parte pequena fora do plano ao reabrir (M3-C3);
 as células de uma área da âncora não se gravam, regeneram-se dela.
 
+A gravação que esteja à espera faz-se logo ao sair da página ou ao escondê-la
+(`pagehide`, `visibilitychange`), e o cabeçalho diz «a gravar…» enquanto o estado
+não é o que está gravado.
+
 **Dois separadores** (`src/mission/autosave.js`, `src/hooks/useAutosave.js`): há
 um só projecto gravado por browser. Cada gravação leva `autosave: {rev, at}`
 (número e hora; não vai no ficheiro) e, antes de escrever, compara o texto que lá

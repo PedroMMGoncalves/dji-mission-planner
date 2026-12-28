@@ -1136,10 +1136,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 The project auto-saves in this browser. That is not a file: to archive it, take it
                 to another computer or open another one without losing it, use “Save project”. This
                 and “Open project” are in card 1 and in the <strong>project menu</strong>, the
-                mission name in the header, with “Rename”; next to the name, “browser only” while
-                there are changes that are not in any file, “saved to file” when they all are, or
-                “not saved” when the browser refuses the automatic save. A file that does not open
-                says why in card 1 and, when opened from the project menu, also below the header.
+                mission name in the header, with “Rename”; next to the name, “saving…” for a moment
+                after each change, “browser only” while there are changes, or flights marked as
+                flown, that are not in any file, “saved to file” when they all are, or “not saved”
+                when the browser refuses the automatic save. A file that does not open says why in
+                card 1 and, when opened from the project menu, also below the header.
               </p>
               <p>
                 <strong>Open project</strong> replaces what is open. If there are changes that are

@@ -1126,7 +1126,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 arquivar, levar para outro computador ou abrir outro sem o perder, use «Guardar
                 projecto». Este e «Abrir projecto» estão no cartão 1 e no{' '}
                 <strong>menu do projecto</strong>, o nome da missão no cabeçalho, com «Mudar o
-                nome»; ao lado do nome, «só no browser» enquanto houver alterações que não estão em
+                nome»; ao lado do nome, «a gravar…» por um instante a cada alteração, «só no
+                browser» enquanto houver alterações, ou voos marcados como feitos, que não estão em
                 nenhum ficheiro, «em ficheiro» quando estão todas, ou «não gravado» quando o browser
                 recusa a gravação automática. Um ficheiro que não abre diz porquê no cartão 1 e,
                 aberto pelo menu do projecto, também por baixo do cabeçalho.

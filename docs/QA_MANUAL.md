@@ -1021,6 +1021,8 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   de voo; voltar ao outro. **Esperado:** um aviso por baixo do cabeçalho com a hora
   e o nome; mudar o que for nele não se grava até se escolher; «Carregar a versão
   mais recente» traz a altura nova.
+- ☐ Mudar o nome da missão e fechar o separador de imediato; abrir outra vez.
+  **Esperado:** o nome novo. O cabeçalho passa por «a gravar…» antes de «gravado».
 
 ## Registo de execução
 
