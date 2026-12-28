@@ -35,6 +35,11 @@ export default {
     pt: 'Para medidas certas, escreva a distância e aponte a direcção, ou passe ao azimute com Tab; Enter põe o vértice e, sem nada escrito, conclui. Shift prende a ângulos de 45°.',
     en: 'For exact measures, type the distance and point the direction, or press Tab for the azimuth; Enter places the vertex and, with nothing typed, finishes. Shift snaps to 45° angles.',
   },
+  // com uma área já no mapa, a desenhar outra
+  'draw.keepsArea': {
+    pt: 'A área de agora fica no projecto até concluir o desenho. Esc larga o desenho e deixa-a como está.',
+    en: 'The current area stays in the project until you finish the drawing. Esc drops the drawing and leaves it as it is.',
+  },
   // o que se anuncia e aparece na barra
   'draw.placedFirst': { pt: 'Primeiro vértice posto.', en: 'First vertex placed.' },
   'draw.placedCentre': {

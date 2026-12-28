@@ -88,6 +88,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   «—». «Sem trocas de bateria…» passa a «O tempo não conta as trocas de bateria…».
 - **O relatório e a ficha de campo dizem que câmara o KMZ declara no lugar do magnetómetro**: no M400, a H30
   (82/0), que está por verificar no Pilot 2 sem ela montada. O ficheiro não muda.
+### Corrigido (desenhar e editar no mapa, abrir projectos)
+
+- **Começar a desenhar outra área já não apaga a que lá está do projecto gravado.** Com um vértice
+  posto, recarregar a página perdia a área, e «Guardar projecto» escrevia-a vazia. Agora fica no
+  projecto, esbatida no mapa, até se concluir a nova; a pergunta dos voos feitos vem ao concluir, e
+  um Ctrl+Z traz a de antes. «Quadrado» seguido de Esc também já não muda as medidas do rectângulo.
 
 ### Alterado (mapa, zonas e voos feitos)
 

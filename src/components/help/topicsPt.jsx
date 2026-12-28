@@ -288,9 +288,14 @@ export function topicsPt({ onShowDisclaimer, t }) {
                   <Kbd>Backspace</Kbd> ou <Kbd>Ctrl+Z</Kbd> — tira o último vértice.
                 </li>
                 <li>
-                  <Kbd>Esc</Kbd> — cancela o desenho; se já havia uma área, ela volta.
+                  <Kbd>Esc</Kbd> — cancela o desenho.
                 </li>
               </ul>
+              <p>
+                Com uma área já no mapa, ela fica no projecto, esbatida, até concluir a nova: o que
+                se grava ou se exporta entretanto é a de antes. Cancelar deixa-a como estava;
+                concluir põe a nova no lugar dela, e um <Kbd>Ctrl+Z</Kbd> traz a de antes.
+              </p>
               <h3>Rectângulo por um lado</h3>
               <ol>
                 <li>

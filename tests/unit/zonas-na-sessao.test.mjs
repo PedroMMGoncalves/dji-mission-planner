@@ -148,11 +148,12 @@ describe('desenhar', () => {
     await comecar('polygon')
     await s.act(() => s.geom.startDraw())
     expect(s.geom.zones.drawingZone).toBe(false)
-    expect([s.geom.ring, zonas(), marcas()]).toEqual([null, [], []])
+    // a área de antes fica até a nova se concluir
+    expect([s.geom.ring, zonas(), marcadas()]).toEqual([AREA, [Z1, Z2, Z3], [Z2]])
     const nova = rect(0, 0, 300, 300)
     await clicar(...nova)
     await s.act(() => s.geom.handleFinishDraw())
-    expect(s.geom.ring).toEqual(nova)
+    expect([s.geom.ring, zonas(), marcas()]).toEqual([nova, [], []])
     // a primeira zona da area nova nao herda a marca de uma da anterior
     await comecar('polygon')
     await clicar(...Z1)
@@ -167,6 +168,7 @@ describe('desenhar', () => {
     for (const acao of ['clearAll', 'startAnchor']) {
       await s.abrir(COM_ZONAS)
       await s.act(() => s.geom[acao]())
+      if (acao === 'startAnchor') await clicar(em(500, 400))
       expect([zonas(), marcas()], acao).toEqual([[], []])
       await undo()
       expect([zonas(), marcadas()], acao).toEqual([[Z1, Z2, Z3], [Z2]])
@@ -363,10 +365,9 @@ describe('zonas fora da area, ou a atravessar o contorno (#279)', () => {
   test('outro contorno nao as leva; «Limpar» leva, e o Ctrl+Z tra-las', async () => {
     await s.abrir(COM_CASA)
     await s.act(() => s.geom.startDraw())
-    expect([zonas(), marcas(), fora()]).toEqual([[], [], [CASA]])
     await clicar(...rect(0, 0, 300, 300))
     await s.act(() => s.geom.handleFinishDraw())
-    expect([fora(), lugares()]).toEqual([[CASA], ['outside']])
+    expect([zonas(), marcas(), fora(), lugares()]).toEqual([[], [], [CASA], ['outside']])
     await s.act(() => s.geom.clearAll())
     expect(fora()).toEqual([])
     await undo()

@@ -216,9 +216,13 @@ export function undoStep({
   setSettingsStep((s) =>
     !s || prev.settings === s.token ? null : { ...s, top: next?.settings === s.token },
   )
-  if (prev.newArea) setMode('idle')
-  if (prev.newArea?.center) setAnchor(prev.newArea)
-  else if (prev.anchorCenter) {
+  if (prev.newArea) {
+    setMode('idle')
+    setAnchor(prev.newArea)
+  }
+  if (prev.newArea?.center) {
+    // a âncora de antes regenera a área
+  } else if (prev.anchorCenter) {
     // a ancora regenera o anel: nao o repor aqui (mudaria duas vezes); a
     // mesma ancora nao se repoe, para nao refazer o anel sem necessidade
     // (e a orientação, só no passo que rodou a área: useAreaTransform)
@@ -309,15 +313,17 @@ export function redoStep({
 
 /**
  * O teclado do Ctrl+Z, e do Ctrl+Y ou Ctrl+Shift+Z; devolve a limpeza do efeito. A meio da
- * escrita num campo são as do campo (typedField.js).
+ * escrita num campo são as do campo (typedField.js). `dropTool`: com uma forma por pôr no
+ * mapa, o que o Ctrl+Z faz em vez de desfazer.
  * @param {{
  *   drawing: boolean,
+ *   dropTool?: (() => void)|null,
  *   editHistoryRef: {current: any[]},
  *   undoEdit: Function,
  *   redoEdit: Function,
  * }} o
  */
-export function listenUndoKey({ drawing, editHistoryRef, undoEdit, redoEdit }) {
+export function listenUndoKey({ drawing, dropTool = null, editHistoryRef, undoEdit, redoEdit }) {
   if (drawing) return
   const onKey = (e) => {
     const key = e.key.toLowerCase()
@@ -326,7 +332,9 @@ export function listenUndoKey({ drawing, editHistoryRef, undoEdit, redoEdit }) {
     // sem nada a desfazer também: o do browser ia ao último campo de texto e,
     // mudado entretanto pela aplicação («Repor tudo»), escrevia-lhe por cima
     e.preventDefault()
-    if (key === 'y' || e.shiftKey) redoEdit()
+    if (dropTool) {
+      if (key === 'z' && !e.shiftKey) dropTool()
+    } else if (key === 'y' || e.shiftKey) redoEdit()
     else if (editHistoryRef.current.length > 0) undoEdit()
   }
   window.addEventListener('keydown', onKey)

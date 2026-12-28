@@ -104,6 +104,9 @@ export default function MapPane({
     noFly = null,
     validation,
     anchor,
+    form,
+    placing,
+    redrawing,
     gridCells,
     tiles,
     disabledTiles,
@@ -224,9 +227,9 @@ export default function MapPane({
   const areaOwn = missionMode === 'area' || missionMode === 'circular'
   // os vértices: os da área, salvo com ela feita de células; os das zonas, sempre
   // (um círculo a não sobrevoar acerta-se também com a área dividida). A meio do
-  // desenho de uma zona não se mostram: apanhavam os cliques
+  // desenho de uma zona, ou de outra área, não se mostram: apanhavam os cliques
   const { drawingZone, zoneTool, selectedVertex } = zones
-  const vertices = areaOwn && !drawingZone
+  const vertices = areaOwn && !drawingZone && !redrawing
   const editable = vertices && verticesEditable
   const selected = vertices && (editable || selectedVertex?.zone != null) ? selectedVertex : null
   useVertexKeys({
@@ -351,7 +354,7 @@ export default function MapPane({
           onTileToggle={handleTileClick}
           gcps={gcps}
           onGcpDrag={handleGcpDrag}
-          photoPoints={mapPhotoPoints}
+          photoPoints={redrawing ? null : mapPhotoPoints}
           inspectPoints={inspectPoints}
           onInspectDrag={handleInspectDrag}
           facePreview={facePreview}
@@ -365,8 +368,9 @@ export default function MapPane({
           fitAvoid={fitAvoid}
           // o plano da área é o fundo dos outros modos (#171); no circular o
           // polígono é o do modo, e só as células da divisão são da área
-          areaBack={!areaOwn}
-          cellsBack={missionMode !== 'area'}
+          // e a de agora também, enquanto se desenha a que lhe toma o lugar
+          areaBack={!areaOwn || redrawing}
+          cellsBack={missionMode !== 'area' || redrawing}
           editable={editable}
           zonesEditable={vertices}
           selectedVertex={selected}
@@ -398,7 +402,7 @@ export default function MapPane({
           <MapDrawTools
             ref={toolsRef}
             mode={mode}
-            anchorShape={anchor.shape}
+            anchorShape={form.shape}
             hasArea={Boolean(ring)}
             onDraw={startDraw}
             rectWay={rect.way}
@@ -452,7 +456,7 @@ export default function MapPane({
           />
         )}
         {drawTools && mode === 'anchor' && !selected && !sideAlign.picked && (
-          <AnchorBar map={map} columnRef={columnRef} placed={Boolean(anchor.center)} />
+          <AnchorBar map={map} columnRef={columnRef} placed={!placing} />
         )}
         {!day?.open && !guideCompact && <FirstSteps {...guideProps} />}
         {/* à direita: os primeiros passos (com geometria), o resumo do projecto, as

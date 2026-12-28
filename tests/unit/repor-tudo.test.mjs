@@ -454,7 +454,8 @@ describe('repor tudo', () => {
 
   test('outra edição tira a reposição do histórico; desfeita, não volta', async () => {
     await repor()
-    await agir(() => app().geom.startDraw())
+    await agir(() => app().geom.startAnchor())
+    await agir(() => app().geom.handleAreaClick(RING[0]))
     expect(app().reset.notice).toBe(false)
     await ctrlZ()
     await agir(() => app().geom.undoEdit())
@@ -501,7 +502,8 @@ describe('repor tudo', () => {
     expect(retrato(app())).toEqual(novo)
     expect(novo.passos).toBe(0)
     // e fechá-lo sem nada para desfazer não mexe no histórico
-    await agir(() => app().geom.startDraw())
+    await agir(() => app().geom.startAnchor())
+    await agir(() => app().geom.handleAreaClick(RING[0]))
     await agir(() => app().reset.dismiss())
     expect(app().geom.captureGeometry().stack).toHaveLength(1)
   })

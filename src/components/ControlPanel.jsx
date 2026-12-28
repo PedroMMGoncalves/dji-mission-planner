@@ -173,7 +173,8 @@ export default function ControlPanel({
     verticesEditable,
     noFly = null,
     validation,
-    anchor,
+    form: anchor,
+    redrawing,
     setAnchorParam,
     refAzimuth,
     split,
@@ -604,6 +605,7 @@ export default function ControlPanel({
           more={more}
           hasRing={hasRing}
           mode={mode}
+          redrawing={redrawing}
           verticesEditable={verticesEditable}
           onImportFile={onImportFile}
           onClear={onClear}

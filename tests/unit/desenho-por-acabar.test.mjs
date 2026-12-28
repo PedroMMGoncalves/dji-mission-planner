@@ -1,7 +1,8 @@
 /**
- * Um desenho novo que se larga por acabar (o Esc, o botao outra vez, outra ferramenta)
- * devolve a area que apagou ao comecar, e o historico fica como estava. Pelos hooks
- * verdadeiros; as teclas e o mapa estao em tests/e2e/cenarios/largar-ferramentas.mjs.
+ * Um desenho novo com uma area no mapa: ate ele se concluir, a area de antes fica no projecto
+ * (o que se grava, o historico) e largado (o Esc, o botao outra vez, outra ferramenta) nao
+ * muda nada. Pelos hooks verdadeiros; as teclas e o mapa estao em
+ * tests/e2e/cenarios/largar-ferramentas.mjs e desenho-por-acabar.mjs.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { em, rect } from '../lib/limiares.mjs'
@@ -26,13 +27,13 @@ afterEach(() => s.fechar())
 
 const clicar = (p) => s.act(() => s.geom.handleAreaClick(p))
 const estado = () => [
-  ...[s.geom.ring, s.geom.holes, s.geom.gridCells, s.geom.areaOrigin, s.geom.anchor.center],
+  ...[s.geom.ring, s.geom.holes, s.geom.gridCells, s.geom.areaOrigin, s.geom.anchor],
   ...[s.geom.split.noFlyZones, s.basesState.bases],
 ]
 const passos = () => s.geom.captureGeometry().stack.length
 const larga = (mode = 'idle') => s.act(() => s.setMode(mode))
 
-describe('largado a meio, a area volta', () => {
+describe('por acabar, a area de antes e a do projecto', () => {
   test.each([
     ['o poligono', () => s.geom.startDraw()],
     ['o rectangulo por um lado', () => s.geom.rect.choose('baseline')],
@@ -41,11 +42,15 @@ describe('largado a meio, a area volta', () => {
   ])('%s', async (nome, comeca) => {
     await s.act(() => s.geom.handleAreaMove([0.0001, 0]))
     await s.act(() => s.geom.undoEdit())
-    const [antes, n, refaz] = [estado(), passos(), s.geom.redoNext]
+    const [antes, n, refaz, gravado] = [estado(), passos(), s.geom.redoNext, s.gravado()]
     expect(refaz).not.toBeNull()
     await s.act(comeca)
-    expect(s.geom.ring).toBeNull()
     if (!/centro|quadrado/.test(nome)) await clicar(em(0, 0))
+    // o que se gravava agora, a meio do desenho, e o plano
+    expect(s.geom.redrawing).toBe(true)
+    expect(s.gravado()).toEqual(gravado)
+    expect(s.area.planOk).not.toBeNull()
+    expect(passos()).toBe(n)
     await larga('base')
     expect(estado()).toEqual(antes)
     expect([passos(), s.mode]).toEqual([n, 'base'])
@@ -74,13 +79,40 @@ describe('acabado, fica', () => {
     expect(estado()).toEqual(antes)
   })
 
-  test('desfeito a meio com o Ctrl+Z, largar a ferramenta nao desfaz mais nada', async () => {
-    await s.act(() => s.geom.handleAreaMove([0.0001, 0]))
+  test.each([
+    [
+      'o rectangulo por um lado',
+      async () => {
+        await s.act(() => s.geom.rect.choose('baseline'))
+        await clicar(em(0, 0))
+        await clicar(em(400, 0))
+        await s.act(() => s.geom.rect.finish(300))
+      },
+    ],
+    [
+      'o quadrado',
+      async () => {
+        await s.act(() => s.geom.startAnchor('square'))
+        await s.act(() => s.geom.setAnchorParam('length', 420))
+        await clicar(em(500, 400))
+      },
+    ],
+  ])('%s: um passo do Ctrl+Z, que repoe tambem as medidas da ancora', async (_, desenha) => {
     const antes = estado()
-    await s.act(() => s.geom.startDraw())
+    await desenha()
+    expect([s.geom.areaOrigin, s.geom.holes, passos()]).toEqual(['anchor', [], 1])
+    expect(s.geom.split.noFlyZones).toEqual([])
     await s.act(() => s.geom.undoEdit())
+    expect(estado()).toEqual(antes)
+  })
+
+  test('largado o quadrado, o rectangulo pelo centro fica com as medidas dele', async () => {
+    const { length, width } = s.geom.anchor
+    await s.act(() => s.geom.startAnchor('square'))
+    expect([s.geom.form.length, s.geom.form.width]).toEqual([length, length])
     await larga()
-    expect([estado(), passos()]).toEqual([antes, 1])
+    await s.act(() => s.geom.startAnchor('rect'))
+    expect([s.geom.form.length, s.geom.form.width]).toEqual([length, width])
   })
 
   test('pelo centro: outro clique muda o centro, e e um passo dele', async () => {

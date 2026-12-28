@@ -339,8 +339,8 @@ describe('o que era diferente nos dois caminhos (#240)', () => {
         expect(s.area.planOk).toBeNull()
         expect(s.area.canExportKMZ).toBe(false)
       }
-    // o desenho novo larga a área: enquanto não se conclui, só não há plano
-    await s.act(() => s.geom.startDraw())
+    // sem área, só não há plano
+    await s.act(() => s.geom.clearAll())
     expect(s.area.plan).toBeNull()
     await both(s, project())
     expect(s.area.planOk).not.toBeNull()
