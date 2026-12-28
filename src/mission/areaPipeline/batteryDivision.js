@@ -143,7 +143,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
           spacingM,
           speed,
           maxDescentMS: c.maxDescentMS,
-          linkVia: detourFor(noFly?.zones ?? null, noFly?.marginM),
+          linkVia: detourFor(noFly?.zones ?? null, noFly?.marginM, noFly?.turns),
         })
       : null
   const reliefRoute = areaReliefRoute({

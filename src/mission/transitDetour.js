@@ -34,15 +34,17 @@ import {
   insideZone,
   joinedZones,
   pathClear,
+  roomyTimes,
   roomyZones,
   spaced,
   steppedVia,
+  turnsClear,
   zonesInReach,
 } from './noFly.js'
 import { DEFAULT_SAFETY } from './safety.js'
 import { blockWorstTransitM, distanceM } from './takeoffZones.js'
 
-/** @typedef {{zones: any[], marginM: number}} Zones as zonas de noFlyPlan */
+/** @typedef {{zones: any[], marginM: number, turns?: import('./noFly.js').RouteTurns|null}} Zones as zonas de noFlyPlan */
 /** @typedef {{point: number[], radiusM: number, label?: string|null}} Takeoff de onde o voo descola */
 /** @typedef {(base: Takeoff, p: number[]) => number} TransitLength metros da base a um ponto */
 
@@ -71,26 +73,32 @@ function circle(center, radiusM, around = false) {
  * A função que dá o caminho entre a base e um ponto da rota (ou o inverso).
  * @param {Zones} noFly
  * @param {number} vlosM
- * @returns {(base: Takeoff, from: number[], to: number[]) => number[][]|null} os pontos
- *   intermédios, [] se a recta serve; null sem caminho
+ * @returns {(base: Takeoff, from: number[], to: number[], flight?: (pts: number[][]) =>
+ *   number[][]) => number[][]|null} os pontos intermédios, [] se a recta serve; null sem
+ *   caminho. `flight`: o troço da rota com eles, para as curvas; por omissão, uma ida
  */
-function pathsAround({ zones, marginM }, vlosM) {
-  // os anéis mais fora só servem quando com o outro os pontos ficam perto de mais
-  const sets = [zones, roomyZones(zones, marginM), roomyZones(zones, marginM, 2)]
-  const rings = sets.map((set) =>
-    [set, joinedZones(set, marginM)].filter(Boolean).map((z) => steppedVia(detourFor(z), z)),
-  )
+function pathsAround({ zones, marginM, turns = null }, vlosM) {
+  // os anéis mais fora só servem quando com o outro os pontos ficam perto de mais, ou uma
+  // curva corta o canto para dentro da distância pedida
+  const viasOf = (set) =>
+    [set, joinedZones(set, marginM)].filter(Boolean).map((z) => steppedVia(detourFor(z), z))
+  const times = [0, ...roomyTimes(turns)]
+  const rings = []
+  const viasAt = (k) =>
+    (rings[k] ??= viasOf(times[k] ? roomyZones(zones, marginM, times[k]) : zones))
   const better = (a, b) => {
+    const [x, y] = [a, b].map((o) => Number(o.held) + Number(o.apart))
+    if (x !== y) return x > y
     if (a.apart !== b.apart) return a.apart
     return a.out === b.out ? a.lengthM < b.lengthM : b.out
   }
-  return (base, from, to) => {
+  return (base, from, to, flight = (pts) => [...pts, to]) => {
     if (pathClear([from, to], zones)) return []
     const reachM = vlosM - base.radiusM
     const reach = reachM > 0 ? circle(base.point, reachM) : null
     let best = null
-    for (const vias of rings) {
-      for (const via of vias)
+    for (let k = 0; k < times.length; k++) {
+      for (const via of viasAt(k))
         for (const within of reach ? [reach, null] : [null]) {
           const pts = spaced(from, via(from, to, within), to, zones)
           const path = [from, ...pts, to]
@@ -98,12 +106,13 @@ function pathsAround({ zones, marginM }, vlosM) {
           const one = {
             pts,
             apart: allApart(path),
+            held: turnsClear(flight(pts), { zones, marginM, turns }),
             out: pts.some((p) => distanceM(base.point, p) > reachM),
             lengthM: routeLengthM(path),
           }
           if (!best || better(one, best)) best = one
         }
-      if (best?.apart) break
+      if (best?.apart && best.held) break
     }
     return best?.pts ?? null
   }
@@ -153,18 +162,33 @@ const returnCrosses = (point, waypoints, zones) =>
  * local não volta.
  * @param {ReturnType<typeof pathsAround>} around
  * @param {Zones} noFly
- * @param {{base: Takeoff, first: number[], last: number[], finishAction: string}} o
+ * @param {{base: Takeoff, first: number[], last: number[], second?: number[],
+ *   beforeLast?: number[], finishAction: string}} o `second` e `beforeLast`: os waypoints da
+ *   rota ao lado do primeiro e do último, para as curvas neles
  * @returns {FlightTransit}
  */
-function flightTransit(around, { zones }, { base, first, last, finishAction }) {
+function flightTransit(
+  around,
+  { zones },
+  { base, first, last, second = null, beforeLast = null, finishAction },
+) {
   const none = { entry: [], exit: [] }
   if (insideZone(base.point, zones)) return { ...none, problem: 'inside' }
   if (insideMargin(base.point, zones)) return { ...none, problem: 'base' }
-  const entry = around(base, base.point, first)
+  // a rota pára no primeiro ponto e no último: as curvas são nos outros
+  const entry = around(base, base.point, first, (pts) => [
+    ...pts,
+    first,
+    ...(second ? [second] : []),
+  ])
   if (!entry) return { ...none, problem: 'path' }
   if (finishAction === 'autoLand') return { entry, exit: [], problem: null }
   const back = finishAction === 'gotoFirstWaypoint' ? (entry[0] ?? first) : base.point
-  const exit = around(base, last, back)
+  const exit = around(base, last, back, (pts) => [
+    ...(beforeLast ? [beforeLast] : []),
+    last,
+    ...pts,
+  ])
   if (!exit) return { ...none, problem: 'path' }
   return { entry, exit, problem: null }
 }
@@ -322,7 +346,14 @@ export function withTransits(
       return { route, report: { ...none, ...report, way: null, back: null } }
     }
     const [first, last] = [pts[0], pts[pts.length - 1]]
-    const t = flightTransit(around, noFly, { base, first, last, finishAction })
+    const t = flightTransit(around, noFly, {
+      base,
+      first,
+      last,
+      second: pts[1],
+      beforeLast: pts[pts.length - 2],
+      finishAction,
+    })
     const bends = t.entry.length + t.exit.length > 0
     const problem = t.problem ?? (bends && !followed ? 'flat' : null)
     let out = route

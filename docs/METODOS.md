@@ -666,6 +666,15 @@ dela em três passos:
    referência do plano, fica com o contorno do plano inteiro, pelo mais curto. Os pontos do
    contorno são waypoints da ligação (`perLink`), com a altura do relevo
    como os restantes, e passam-se sem paragem.
+4. **Curvas.** Com curvas coordenadas (magnetómetro, e L3 sem calibração do IMU) a
+   aeronave começa a virar antes do waypoint e corta o canto, para o lado da zona. A
+   forma exacta não vem na documentação; conta-se o arco de círculo, que corta mais do
+   que uma parábola: `d·(1 − sen φ)/cos φ` com `d` o amortecimento que o KMZ leva
+   (`routeTurns.js`) e `φ` metade do ângulo entre os troços. Num canto de 90° com 6,67 m são
+   2,8 m, mais do que os 30 % de folga até aos 9 m de distância pedida. Um contorno em que
+   a curva passa a menos da distância pedida (`turnsClear`) dá lugar ao do primeiro anel
+   mais fora em que não passa, de `MIN_WAYPOINT_DIST_M` em `MIN_WAYPOINT_DIST_M` até cobrir
+   o amortecimento. O amortecimento não muda. Vale nas ligações e no trânsito.
 
 Os 5 % a mais no anel interior cobrem o que o alargamento em arco
 poligonal tira aos cantos; os 30 % do exterior deixam uma ligação ao
@@ -3204,8 +3213,9 @@ de cada voo nem a sobreposição. Verificações novas:
   (#229). Aviso: 426 m de raio, para os 400 que 500 m de alcance e 100 m de zona
   deixam, cabem numa zona reduzida a 20 m, e o preflight calava-se.
 - `nofly-curve`: só a curva coordenada entra na zona, com os waypoints fora
-  dela (`curvedRoute`: uma parábola tangente aos dois troços, à distância do
-  amortecimento). Bloqueio.
+  dela (`curvedRoute`: o arco de círculo tangente aos dois troços, à distância do
+  amortecimento). Bloqueio. `nofly-curve-near`: os troços a direito respeitam a distância
+  pedida, e só a curva passa mais perto, sem contorno que o evite. Bloqueio também.
 - `nofly-crossed-mode` e `nofly-near-mode`: nos outros modos a rota não
   contorna as zonas; cruzá-las bloqueia (#154). `nofly-transit-mode`: o trânsito
   também não; `nofly-transit-near-mode`: passa a menos da distância pedida. Avisos.

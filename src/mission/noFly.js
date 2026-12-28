@@ -227,11 +227,12 @@ function cutByOutside(area, outside, inflateM, rings) {
  *   zoneNumbers?: any, cutZones?: import('./cutZones.js').CutZone[]}} split
  * @param {number} overshootM
  * @param {number[][][]|null} [cells] as células da grelha ou das partes de um ficheiro
+ * @param {RouteTurns|null} [turns] as curvas que a rota leva, para o contorno contar com elas
  * @returns `indices` e o `index` de cada zona contam os buracos e, a seguir, as de fora;
  *   `cutUnknown`: os números das que o contorno pode ter cortado, sem se saber a forma
  *   inteira (cutZones.js): a distância ao obstáculo não se garante
  */
-export function noFlyPlan(ring, holes, split, overshootM, cells = null) {
+export function noFlyPlan(ring, holes, split, overshootM, cells = null, turns = null) {
   const marked = noFlyIndices(split, holes)
   const outside = outsideZonesOf(split)
   if (!ring || marked.length + outside.length === 0) return null
@@ -246,6 +247,7 @@ export function noFlyPlan(ring, holes, split, overshootM, cells = null) {
   return {
     indices: [...marked, ...beyond],
     marginM,
+    turns,
     zones: [
       ...noFlyZones(holes, marked, marginM),
       ...noFlyZones([...(holes ?? []), ...outside], beyond, marginM).map((z) => ({
@@ -385,21 +387,27 @@ export function noFlyZones(holes, indices, marginM) {
  * uma para a outra) dá lugar ao das zonas juntas, se esse a respeitar. E um com
  * waypoints mais perto do que a DJI aceita (um canto ao lado da ponta de uma linha)
  * perde os que não fazem falta à margem; se não chega, segue o anel mais fora.
+ *
+ * Com `turns` (routeTurns), a distância vale também na curva: num waypoint de curva
+ * coordenada a aeronave corta o canto, para o lado da zona. Um contorno em que isso a leve
+ * a menos da margem dá lugar ao primeiro anel mais fora em que não leva.
  * @param {ReturnType<typeof noFlyZones>} zones
  * @param {number} [marginM]
+ * @param {RouteTurns|null} [turns]
  * @returns {((p: number[], q: number[], within?: number[][]|null) => number[][])|null}
  */
-export function detourFor(zones, marginM = 0) {
+export function detourFor(zones, marginM = 0, turns = null) {
   if (!zones?.length) return null
   if (marginM > 0) {
     const own = detourFor(zones)
     const wider = () => {
-      const roomy = [1, 2].map((times) => roomyZones(zones, marginM, times))
+      const roomy = roomyTimes(turns).map((times) => roomyZones(zones, marginM, times))
       return roomy
         .flatMap((z) => [z, joinedZones(z, marginM)])
         .filter(Boolean)
         .map((z) => steppedVia(detourFor(z), z))
     }
+    const held = (flight) => turnsClear(flight, { zones, marginM, turns })
     const joined = joinedZones(zones, marginM)
     const all = joined && detourFor(joined)
     let outside = null
@@ -411,16 +419,23 @@ export function detourFor(zones, marginM = 0) {
     }
     return (p, q, within = null) => {
       const path = usual(p, q, within)
-      if (!path.length || allApart([p, ...path, q])) return path
-      const fewer = spaced(p, path, q, zones)
-      if (allApart([p, ...fewer, q])) return fewer
+      if (!path.length) return path
+      let best = null
+      for (const pts of [path, spaced(p, path, q, zones)]) {
+        const flown = [p, ...pts, q]
+        if (!allApart(flown)) continue
+        if (held(flown)) return pts
+        best ??= pts
+      }
       outside ??= wider()
       for (const via of outside) {
         const far = spaced(p, via(p, q, within), q, zones)
         const flown = [p, ...far, q]
-        if (allApart(flown) && endsClear(flown, zones)) return far
+        if (!allApart(flown) || !endsClear(flown, zones)) continue
+        if (held(flown)) return far
+        best ??= far
       }
-      return path
+      return best ?? path
     }
   }
   const kx = metersPerDegLon(zones[0].ring[0][1])
@@ -524,6 +539,18 @@ export function roomyZones(zones, marginM, times = 1) {
   const outerM = contourM(marginM) + times * MIN_WAYPOINT_DIST_M
   return zones.map((z) => ({ ...z, outer: grown(z.ring, outerM) ?? z.outer }))
 }
+
+/**
+ * Quantas vezes MIN_WAYPOINT_DIST_M mais fora se tenta o contorno (roomyZones): duas pelos
+ * waypoints perto de mais, e as que cobrem o que uma curva pode cortar, que é menos do que o
+ * seu amortecimento.
+ * @param {RouteTurns|null} turns
+ */
+export const roomyTimes = (turns) =>
+  Array.from(
+    { length: Math.max(2, Math.ceil((turns?.maxM ?? 0) / MIN_WAYPOINT_DIST_M)) },
+    (_, i) => i + 1,
+  )
 
 /** O ponto está dentro de uma zona, tal como está marcada. */
 export const insideZone = (p, zones) => zones.some((z) => pointInRing(p, z.ring))
@@ -664,12 +691,13 @@ function segmentGapM(p, q, a, b, kx) {
  * @param {number[][]|null} waypoints [lon, lat, ...]
  * @param {ReturnType<typeof noFlyZones>} zones
  * @param {number} marginM distância pedida
+ * @param {number} [frac] a parte dela abaixo da qual está perto de mais
  * @returns {{distM: number, at: number[], index: number}|null}
  */
-export function routeTooClose(waypoints, zones, marginM) {
+export function routeTooClose(waypoints, zones, marginM, frac = NO_FLY_NEAR_FRAC) {
   if (!Array.isArray(waypoints) || !zones?.length || !(marginM > 0)) return null
   // o arredondamento do contorno em arco não é uma violação
-  const limit = marginM * NO_FLY_NEAR_FRAC
+  const limit = marginM * frac
   let best = null
   for (let k = 0; k + 1 < waypoints.length; k++) {
     const a = waypoints[k]
@@ -699,7 +727,9 @@ export function routeTooClose(waypoints, zones, marginM) {
 /**
  * A rota com as curvas que a aeronave faz: em cada waypoint com amortecimento
  * (`dampingAt`, m) começa a virar essa distância antes dele e acaba-a depois,
- * e corta o canto. O arco é uma parábola tangente aos dois troços.
+ * e corta o canto. A curva é o arco de círculo tangente aos dois troços: das formas que
+ * começam e acabam ali, é das que mais cortam (uma parábola passa mais perto do canto), e
+ * a DJI não diz qual a aeronave faz.
  * @param {number[][]} waypoints
  * @param {(i: number) => number} dampingAt
  * @returns {{points: number[][], from: number[]}} `from`: o waypoint de cada ponto
@@ -714,22 +744,60 @@ export function curvedRoute(waypoints, dampingAt) {
       from.push(i)
       return
     }
-    const kx = metersPerDegLon(p[1])
-    const toward = (q) => {
-      const len = Math.hypot((q[0] - p[0]) * kx, (q[1] - p[1]) * M_PER_DEG_LAT)
-      const f = len > 0 ? Math.min(1, d / len) : 0
-      return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]
-    }
-    const a = toward(waypoints[i - 1])
-    const b = toward(waypoints[i + 1])
-    for (let k = 0; k <= 6; k++) {
-      const t = k / 6
-      const w = [(1 - t) ** 2, 2 * t * (1 - t), t * t]
-      points.push([0, 1].map((c) => w[0] * a[c] + w[1] * p[c] + w[2] * b[c]))
+    for (const c of cornerArc(waypoints[i - 1], p, waypoints[i + 1], d)) {
+      points.push(c)
       from.push(i)
     }
   })
   return { points, from }
+}
+
+/** Os lados com que se desenha o arco de uma curva. */
+const ARC_STEPS = 8
+
+/** O arco com que a aeronave dobra o canto `p`, a começar e a acabar a `d` metros dele. */
+function cornerArc(prev, p, next, d) {
+  const kx = metersPerDegLon(p[1])
+  const toward = (q) => {
+    const [x, y] = [(q[0] - p[0]) * kx, (q[1] - p[1]) * M_PER_DEG_LAT]
+    const len = Math.hypot(x, y)
+    const f = len > 0 ? Math.min(1, d / len) : 0
+    return { u: len > 0 ? [x / len, y / len] : [0, 0], at: [x * f, y * f] }
+  }
+  const [a, b] = [toward(prev), toward(next)]
+  // o arco como cónica: o canto pesa o seno de metade do ângulo entre os dois troços
+  const cos = Math.min(1, Math.max(-1, a.u[0] * b.u[0] + a.u[1] * b.u[1]))
+  const weight = Math.sqrt((1 - cos) / 2)
+  return Array.from({ length: ARC_STEPS + 1 }, (_, k) => {
+    const t = k / ARC_STEPS
+    const [w0, w2] = [(1 - t) ** 2, t * t]
+    const sum = w0 + 2 * weight * t * (1 - t) + w2
+    const [x, y] = [0, 1].map((c) => (w0 * a.at[c] + w2 * b.at[c]) / sum)
+    return [p[0] + x / kx, p[1] + y / M_PER_DEG_LAT]
+  })
+}
+
+/**
+ * As curvas que a rota leva no KMZ (routeTurns, src/mission/routeTurns.js): o amortecimento
+ * (m) em cada waypoint de um voo, e o maior num canto.
+ * @typedef {{dampingAt: (flight: number[][], i: number) => number, maxM: number}} RouteTurns
+ */
+
+/**
+ * Nenhuma curva de um troço de rota passa a menos da distância pedida de uma zona. Sem
+ * curvas, sempre. As pontas do troço ficam por ver: a curva delas depende do resto.
+ * @param {number[][]} flight
+ * @param {{zones: ReturnType<typeof noFlyZones>, marginM: number, turns?: RouteTurns|null}} o
+ */
+export function turnsClear(flight, { zones, marginM, turns = null }) {
+  if (!turns) return true
+  return flight.every((p, i) => {
+    if (i === 0 || i === flight.length - 1) return true
+    const d = turns.dampingAt(flight, i)
+    if (!(d > 0)) return true
+    const arc = cornerArc(flight[i - 1], p, flight[i + 1], d)
+    return routeCrossings(arc, zones).n === 0 && !routeTooClose(arc, zones, marginM, 1)
+  })
 }
 
 /**
@@ -742,8 +810,9 @@ export function curvedRoute(waypoints, dampingAt) {
  *   começa cada voo; `baseOf`: a base do voo k; `dampingAt`: o amortecimento da
  *   curva em cada waypoint, com curvas coordenadas
  * @returns {{crossings: number, curves: number, at: number[]|null, index: number|null,
- *   transit: number, near: {distM: number, at: number[], index: number}|null}}
- *   `curves`: voos em que só a curva entra numa zona
+ *   transit: number, near: {distM: number, at: number[], index: number, curve: boolean}|null}}
+ *   `curves`: voos em que só a curva entra numa zona; `near.curve`: os troços a direito
+ *   respeitam a distância, e só uma curva é que não
  */
 export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, dampingAt = null } = {}) {
   const starts = [0, ...(breaks ?? [])]
@@ -753,6 +822,7 @@ export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, damping
   let at = null
   let index = null
   let near = null
+  let straightNear = false
   starts.forEach((start, k) => {
     const flight = waypoints ? waypoints.slice(start, starts[k + 1] ?? waypoints.length) : []
     const r = routeCrossings(flight, z.zones)
@@ -763,6 +833,7 @@ export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, damping
     }
     const closest = (pts, from) => {
       const c = routeTooClose(pts, z.zones, z.marginM)
+      if (c && !from) straightNear = true
       if (c && (!near || c.distM < near.distM))
         near = { ...c, index: start + (from ? from[c.index] : c.index) }
     }
@@ -785,7 +856,14 @@ export function noFlyCheck(z, waypoints, { breaks = null, baseOf = null, damping
       transit += routeCrossings([flight[flight.length - 1], base], z.zones).n
     }
   })
-  return { crossings, curves, at, index, transit, near }
+  return {
+    crossings,
+    curves,
+    at,
+    index,
+    transit,
+    near: near ? { ...near, curve: !straightNear } : null,
+  }
 }
 
 /**

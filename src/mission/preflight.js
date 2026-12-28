@@ -1156,10 +1156,12 @@ function noFlyItems(c, tf) {
     )
   else if (z.curves > 0)
     out.push(item('block', 'nofly-curve', { ...where(z.at), flight: z.flight ?? '1' }))
-  // a menos da distância pedida, sem a cruzar (#139)
-  if (z.near)
+  // a menos da distância pedida, sem a cruzar (#139). Só por causa de uma curva, é porque
+  // nenhum contorno a evita: bloqueia
+  const cut = Boolean(z.near?.curve) && !z.checkOnly
+  if (z.near && !(cut && z.curves > 0))
     out.push(
-      item('warn', z.checkOnly ? 'nofly-near-mode' : 'nofly-near', {
+      item(cut ? 'block' : 'warn', nearCode(z, cut), {
         m: round1(z.near.distM),
         margin: round1(z.marginM),
         ...where(z.near.at),
@@ -1194,6 +1196,9 @@ function noFlyItems(c, tf) {
   )
   return out
 }
+
+const nearCode = (z, cut) =>
+  z.checkOnly ? 'nofly-near-mode' : cut ? 'nofly-curve-near' : 'nofly-near'
 
 /**
  * A rota fica mesmo à distância pedida de todas as zonas: sem isto a nota não o diz ao

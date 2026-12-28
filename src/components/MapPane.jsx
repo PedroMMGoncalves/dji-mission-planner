@@ -287,7 +287,7 @@ export default function MapPane({
               ...p,
               text: t('cp.zones.lostLabel', { ha: p.ha.toFixed(2) }),
             })),
-            detour: tfOn ? detourFor(noFly.zones, noFly.marginM) : null,
+            detour: tfOn ? detourFor(noFly.zones, noFly.marginM, noFly.turns) : null,
             transits: tfOn ? transits : null,
           }
         : null,

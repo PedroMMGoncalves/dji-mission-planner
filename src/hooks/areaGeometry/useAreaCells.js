@@ -17,6 +17,7 @@ import { flightRadiusFor } from '../../mission/takeoffZones.js'
 import { cellSplitError, disabledFor } from '../../mission/splitChoices.js'
 import { maxSideFor } from '../../mission/defaults.js'
 import { useSame } from '../useSame.js'
+import { routeTurns } from '../../mission/routeTurns.js'
 import { useAutoSlack } from './useAutoSlack.js'
 
 /**
@@ -59,6 +60,12 @@ export function useAreaCells({
   const outsideZones = outsideZonesOf(split)
   const noFlyMargin = noFlyMarginM(split)
   const { zoneNumbers, cutZones } = split
+  // as curvas com que a rota se exporta: o contorno de uma zona conta com elas
+  const { coordinatedTurnM, coordinatedCornerM } = options.export
+  const turns = useMemo(
+    () => routeTurns({ coordinatedTurnM, coordinatedCornerM }),
+    [coordinatedTurnM, coordinatedCornerM],
+  )
   const noFly = useMemo(
     () =>
       noFlyPlan(
@@ -73,6 +80,7 @@ export function useAreaCells({
         },
         overshootM,
         gridCells,
+        turns,
       ),
     [
       ring,
@@ -84,6 +92,7 @@ export function useAreaCells({
       cutZones,
       overshootM,
       gridCells,
+      turns,
     ],
   )
   const planRing = noFly ? noFly.ring : ring
