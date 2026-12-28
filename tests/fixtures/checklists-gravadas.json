@@ -1,0 +1,756 @@
+{
+  "1.3.0": {
+    "dji-mission-planner:checklist:v1": {
+      "checked": {
+        "pre.0.0": true,
+        "pre.0.1": true,
+        "pre.0.2": true,
+        "pre.0.3": true
+      },
+      "missao": {
+        "operador": "Ana Teste",
+        "local": "",
+        "missao": "Serra Évora 1",
+        "plataforma": "DJI Matrice 300 RTK + Zenmuse P1",
+        "data": "2026-12-28"
+      },
+      "voos": [
+        {
+          "_id": "rmy7krwdc8",
+          "n": "1",
+          "inicio": "",
+          "fim": "10:30",
+          "duracao": "6",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdc9",
+          "n": "2",
+          "inicio": "",
+          "fim": "11:30",
+          "duracao": "7",
+          "baterias": "",
+          "area": "10.3",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdca",
+          "n": "3",
+          "inicio": "",
+          "fim": "",
+          "duracao": "7",
+          "baterias": "",
+          "area": "10.3",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdcb",
+          "n": "4",
+          "inicio": "",
+          "fim": "",
+          "duracao": "6",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdcc",
+          "n": "5",
+          "inicio": "",
+          "fim": "",
+          "duracao": "6",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdcd",
+          "n": "6",
+          "inicio": "",
+          "fim": "",
+          "duracao": "6",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdce",
+          "n": "7",
+          "inicio": "",
+          "fim": "",
+          "duracao": "6",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdcf",
+          "n": "8",
+          "inicio": "",
+          "fim": "",
+          "duracao": "6",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        }
+      ],
+      "gcps": [
+        {
+          "_id": "rmy7krvmd3",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvmd4",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvmd5",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvmd6",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvmd7",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        }
+      ],
+      "notas": {
+        "anomalias": "Nota ünica de campo",
+        "qualidade": "",
+        "condicoes": "",
+        "seguimento": ""
+      }
+    }
+  },
+  "1.4.2": {
+    "dji-mission-planner:checklist:v1": {
+      "checked": {
+        "pre.0.0": true,
+        "pre.0.1": true,
+        "pre.0.2": true,
+        "pre.0.3": true
+      },
+      "missao": {
+        "operador": "Ana Teste",
+        "local": "",
+        "missao": "Serra Évora 1",
+        "plataforma": "DJI Matrice 300 RTK + Zenmuse P1",
+        "data": "2026-12-28"
+      },
+      "voos": [
+        {
+          "_id": "rmy7ktat68",
+          "n": "A-1",
+          "inicio": "",
+          "fim": "10:30",
+          "duracao": "8",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7ktat69",
+          "n": "A-2",
+          "inicio": "",
+          "fim": "11:30",
+          "duracao": "8",
+          "baterias": "",
+          "area": "8.2",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7ktat6a",
+          "n": "A-3",
+          "inicio": "",
+          "fim": "",
+          "duracao": "6",
+          "baterias": "",
+          "area": "8.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7ktat6b",
+          "n": "A-4",
+          "inicio": "",
+          "fim": "",
+          "duracao": "7",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7ktat6c",
+          "n": "A-5",
+          "inicio": "",
+          "fim": "",
+          "duracao": "8",
+          "baterias": "",
+          "area": "11.3",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7ktat6d",
+          "n": "A-6",
+          "inicio": "",
+          "fim": "",
+          "duracao": "7",
+          "baterias": "",
+          "area": "9.1",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        }
+      ],
+      "gcps": [
+        {
+          "_id": "rmy7kta1q3",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7kta1q4",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7kta1q5",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7kta1q6",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7kta1q7",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        }
+      ],
+      "notas": {
+        "anomalias": "Nota ünica de campo",
+        "qualidade": "",
+        "condicoes": "",
+        "seguimento": ""
+      }
+    }
+  },
+  "1.6.0": {
+    "dji-mission-planner:checklist:v1:serra-evora-1": {
+      "missionName": "Serra Évora 1",
+      "savedAt": "2026-12-28",
+      "checked": {
+        "pre.0.0": true,
+        "pre.0.1": true,
+        "pre.0.2": true,
+        "pre.0.3": true
+      },
+      "missao": {
+        "operador": "Ana Teste",
+        "local": "",
+        "missao": "Serra Évora 1",
+        "plataforma": "DJI Matrice 300 RTK + Zenmuse P1",
+        "data": "2026-12-28"
+      },
+      "voos": [
+        {
+          "_id": "rmy7krwdc8",
+          "n": "A-1",
+          "inicio": "",
+          "fim": "10:30",
+          "previsto": "8",
+          "duracao": "",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdc9",
+          "n": "A-2",
+          "inicio": "",
+          "fim": "11:30",
+          "previsto": "7",
+          "duracao": "",
+          "baterias": "",
+          "area": "8.3",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdca",
+          "n": "A-3",
+          "inicio": "",
+          "fim": "",
+          "previsto": "6",
+          "duracao": "",
+          "baterias": "",
+          "area": "8.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdcb",
+          "n": "A-4",
+          "inicio": "",
+          "fim": "",
+          "previsto": "7",
+          "duracao": "",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdcc",
+          "n": "A-5",
+          "inicio": "",
+          "fim": "",
+          "previsto": "8",
+          "duracao": "",
+          "baterias": "",
+          "area": "11.2",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwdcd",
+          "n": "A-6",
+          "inicio": "",
+          "fim": "",
+          "previsto": "7",
+          "duracao": "",
+          "baterias": "",
+          "area": "9.2",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        }
+      ],
+      "gcps": [
+        {
+          "_id": "rmy7krvme3",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvme4",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvme5",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvme6",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvme7",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        }
+      ],
+      "notas": {
+        "anomalias": "Nota ünica de campo",
+        "qualidade": "",
+        "condicoes": "",
+        "seguimento": ""
+      }
+    }
+  },
+  "45940cf": {
+    "dji-mission-planner:checklist:v1:serra-evora-1": {
+      "missionName": "Serra Évora 1",
+      "savedAt": "2026-12-28",
+      "checked": {
+        "pre.0.0": true,
+        "pre.0.1": true,
+        "pre.0.2": true,
+        "pre.0.3": true
+      },
+      "missao": {
+        "operador": "Ana Teste",
+        "local": "",
+        "missao": "Serra Évora 1",
+        "plataforma": "DJI Matrice 300 RTK + Zenmuse P1 · suporte inferior esquerdo (0)",
+        "data": "2026-12-28"
+      },
+      "voos": [
+        {
+          "_id": "rmy7krwfg8",
+          "n": "A-1",
+          "inicio": "",
+          "fim": "10:30",
+          "previsto": "8",
+          "duracao": "",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": "",
+          "bloco": {
+            "id": 1,
+            "voo": "A-1",
+            "contorno": [
+              [-7.85, 38.9054059],
+              [-7.85, 38.9024381],
+              [-7.8461864, 38.9024381],
+              [-7.8461864, 38.9054059]
+            ],
+            "celula": true,
+            "linhas": {
+              "rumo": 37,
+              "m": 2176,
+              "nadir": false,
+              "rumos": [[37, 2176]]
+            },
+            "missao": {
+              "altura": 90,
+              "espaco": 50,
+              "sensor": "P1"
+            }
+          }
+        },
+        {
+          "_id": "rmy7krwfg9",
+          "n": "A-2",
+          "inicio": "",
+          "fim": "11:30",
+          "previsto": "7",
+          "duracao": "",
+          "baterias": "",
+          "area": "8.3",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": "",
+          "bloco": {
+            "id": 2,
+            "voo": "A-2",
+            "contorno": [
+              [-7.85, 38.9024381],
+              [-7.85, 38.9],
+              [-7.8461864, 38.9],
+              [-7.8461864, 38.9024381]
+            ],
+            "buracos": [
+              [
+                [-7.8488458, 38.900901],
+                [-7.8488458, 38.9016218],
+                [-7.8479224, 38.9016218],
+                [-7.8479224, 38.900901]
+              ]
+            ],
+            "celula": true,
+            "linhas": {
+              "rumo": 37,
+              "m": 1666,
+              "nadir": false,
+              "rumos": [[37, 1666]]
+            },
+            "missao": {
+              "altura": 90,
+              "espaco": 50,
+              "sensor": "P1"
+            }
+          }
+        },
+        {
+          "_id": "rmy7krwfga",
+          "n": "A-3",
+          "inicio": "",
+          "fim": "",
+          "previsto": "6",
+          "duracao": "",
+          "baterias": "",
+          "area": "8.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwfgb",
+          "n": "A-4",
+          "inicio": "",
+          "fim": "",
+          "previsto": "7",
+          "duracao": "",
+          "baterias": "",
+          "area": "10.9",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwfgc",
+          "n": "A-5",
+          "inicio": "",
+          "fim": "",
+          "previsto": "8",
+          "duracao": "",
+          "baterias": "",
+          "area": "11.2",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krwfgd",
+          "n": "A-6",
+          "inicio": "",
+          "fim": "",
+          "previsto": "7",
+          "duracao": "",
+          "baterias": "",
+          "area": "9.2",
+          "imagens": "",
+          "sensor": "",
+          "meteo": "",
+          "obs": ""
+        }
+      ],
+      "gcps": [
+        {
+          "_id": "rmy7krvny3",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvny4",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvny5",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvny6",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        },
+        {
+          "_id": "rmy7krvny7",
+          "n": "",
+          "ident": "",
+          "lat": "",
+          "lon": "",
+          "alt": "",
+          "crs": "",
+          "metodo": "",
+          "incerteza": "",
+          "obs": ""
+        }
+      ],
+      "notas": {
+        "anomalias": "Nota ünica de campo",
+        "qualidade": "",
+        "condicoes": "",
+        "seguimento": ""
+      }
+    }
+  }
+}

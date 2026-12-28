@@ -25,10 +25,15 @@ export const UI = {
   printBlank: bi('Imprimir em branco', 'Print blank'),
   clear: bi('Limpar', 'Clear'),
   otherMission: bi(
-    'Há uma checklist de outra missão, «{m}» ({d}). Esta missão começa com a sua própria.',
-    'There is a checklist from another mission, “{m}” ({d}). This mission starts its own.',
+    'Há uma checklist de outra missão, «{m}» ({d}). Esta missão começa com a sua própria, e a outra fica guardada: abre-se com a missão «{m}».',
+    'There is a checklist from another mission, “{m}” ({d}). This mission starts its own, and the other one is kept: it opens with the mission “{m}”.',
+  ),
+  otherUnknown: bi(
+    'Há uma checklist de uma versão anterior ({d}) que não diz de que missão é. É desta? Se não for, continua guardada, e pergunta-se outra vez na missão seguinte.',
+    'There is a checklist from an earlier version ({d}) that does not say which mission it belongs to. Is it this one? If not, it stays stored, and the next mission asks again.',
   ),
   startNew: bi('Começar uma nova', 'Start a new one'),
+  continueUnknown: bi('É desta missão', 'It belongs to this mission'),
   continueOld: bi('Continuar com a de «{m}»', 'Continue with the one from “{m}”'),
   clearConfirm: bi(
     'Limpar toda a checklist, tabelas e notas? Esta acção não pode ser anulada.',

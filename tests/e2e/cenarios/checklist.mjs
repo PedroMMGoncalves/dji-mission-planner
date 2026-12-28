@@ -154,8 +154,26 @@ scenario('checklist-por-projecto', async () => {
   )
   await faixa.getByRole('button', { name: /Começar uma nova|Start a new one/ }).click()
   check(
-    'checklist: começar uma nova esquece a antiga',
+    'checklist: começar uma nova tira a pergunta',
     (await page.getByTestId('checklist-other-mission').count()) === 0,
+  )
+  await voltar()
+  await nameInput.fill('antiga-2026')
+  const guardada = await page.evaluate(() =>
+    ['', ':antiga-2026'].map(
+      (k) => JSON.parse(localStorage.getItem(`dji-mission-planner:checklist:v1${k}`))?.checked,
+    ),
+  )
+  check(
+    'checklist: a antiga fica guardada, e na missão dela',
+    guardada.every((c) => c?.x === true),
+    JSON.stringify(guardada),
+  )
+  await abrir()
+  check(
+    'checklist: a missão antiga abre a sua, sem perguntar',
+    (await page.getByTestId('checklist-other-mission').count()) === 0 &&
+      (await campoMissao().inputValue()) === 'antiga-2026',
   )
   check('checklist: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
