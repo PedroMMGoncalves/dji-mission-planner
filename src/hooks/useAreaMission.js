@@ -196,8 +196,19 @@ export function useAreaMission({
       sensor,
       payload: hw.payload,
       tuning,
+      // (só sobe à sua altura com o seguimento de terreno)
+      figureM: terrainFollow.enabled ? params.magCalHeightM : 0,
     }),
-    [params.altitude, spacing, payloadId, sensor, hw.payload, tuning],
+    [
+      params.altitude,
+      params.magCalHeightM,
+      terrainFollow.enabled,
+      spacing,
+      payloadId,
+      sensor,
+      hw.payload,
+      tuning,
+    ],
   )
   // os voos feitos que ficam como se voaram: planeia-se o resto (fixedFlights.js)
   const fixed = useMemo(

@@ -53,9 +53,10 @@ export { SAME_BLOCK_MIN_FRACTION } from './limits/division.js'
  */
 /**
  * @typedef {{altura: number|null, espaco: number|null, sensor: string|null,
- *   aquisicao?: string, modo?: string, rota?: number}} FlownMission
+ *   aquisicao?: string, modo?: string, rota?: number, figura?: number}} FlownMission
  *   a altura de voo e o espaçamento das linhas (m), o sensor e, num LiDAR com modos
- *   de aquisição (a L3), os que se voaram; fora da Área, o modo e o comprimento da rota (m)
+ *   de aquisição (a L3), os que se voaram; fora da Área, o modo e o comprimento da rota (m);
+ *   num voo só com a figura de calibração, a altura dela
  */
 /** @typedef {{blockId: number, label: string, bloco: FlownBlock}} PlanFlight */
 
@@ -162,13 +163,20 @@ export function flownMissionOf({ altitudeM, spacingM, payloadId, sensor, payload
 /**
  * Os blocos com a missão em que se voam: o registo guarda-a com o bloco (flownBlock).
  * @param {any[]|null|undefined} blocks
- * @param {Parameters<typeof flownMissionOf>[0]} mission
+ * @param {Parameters<typeof flownMissionOf>[0] & {figureM?: number}} mission `figureM`: a
+ *   altura da figura de calibração, com o seguimento de terreno (voa-se à maior das duas,
+ *   calibrationFor; sem ele, à do levantamento)
  * @returns {any[]|null}
  */
 export function withFlownMission(blocks, mission) {
   if (!blocks) return null
   const flownMission = flownMissionOf(mission)
-  return blocks.map((b) => ({ ...b, flownMission }))
+  const { altitudeM, figureM } = mission
+  const figura = Math.max(Number(altitudeM) || 0, Number(figureM) || 0)
+  return blocks.map((b) => ({
+    ...b,
+    flownMission: b.calibrationOnly && figura > 0 ? { ...flownMission, figura } : flownMission,
+  }))
 }
 
 /**
@@ -232,7 +240,8 @@ const isMission = (m) =>
   (m.sensor === null || typeof m.sensor === 'string') &&
   (m.aquisicao === undefined || typeof m.aquisicao === 'string') &&
   (m.modo === undefined || typeof m.modo === 'string') &&
-  (m.rota === undefined || Number.isFinite(m.rota))
+  (m.rota === undefined || Number.isFinite(m.rota)) &&
+  (m.figura === undefined || Number.isFinite(m.figura))
 /**
  * O bloco tem a forma que o registo grava? Um campo pode faltar (os registos
  * anteriores), mas não ter outra coisa: o registo lê-se a cada desenho do
@@ -309,11 +318,15 @@ function sameLines(a, b) {
 /** O mesmo modo, altura, espaçamento, sensor e aquisição? O que um dos dois não sabe não conta. */
 function sameMission(a, b) {
   const known = (k) => a?.[k] != null && b?.[k] != null
+  // a figura de calibração sozinha não leva linhas do levantamento: só a altura dela conta
+  const lines = known('figura')
+    ? a.figura === b.figura
+    : (!known('altura') || a.altura === b.altura) &&
+      (!known('espaco') || within(a.espaco, b.espaco))
   return (
+    lines &&
     (a?.modo ?? 'area') === (b?.modo ?? 'area') &&
     (!known('rota') || within(a.rota, b.rota)) &&
-    (!known('altura') || a.altura === b.altura) &&
-    (!known('espaco') || within(a.espaco, b.espaco)) &&
     (!known('sensor') || a.sensor === b.sensor) &&
     (!known('aquisicao') || a.aquisicao === b.aquisicao)
   )

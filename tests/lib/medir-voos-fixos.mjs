@@ -66,6 +66,7 @@ const missao = (m) => ({
   sensor: m.sensor,
   payload: m.payload,
   tuning: m.tuning,
+  figureM: m.terrainResult ? m.params.magCalHeightM : 0,
 })
 
 /** O plano, os rótulos, o que o registo guardaria de cada voo e os KMZ. */
