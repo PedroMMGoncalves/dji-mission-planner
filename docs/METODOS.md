@@ -2866,6 +2866,19 @@ preflight (`zoneNotice`: sem raio, a baixar o voo `cause.belowM`, só
 reduzida, fora do relevo); impressa, a letra só encolhe quando o conteúdo
 passa a área útil da A4.
 
+Por voo, a ficha leva a altura mínima e máxima e o RTH do KMZ, o 1.º waypoint visto da base
+(distância e rumo) e o azimute das linhas, que falta quando a mais comprida dobra mais de 5°. Leva
+também as zonas a não sobrevoar: os voos cujo trânsito as contorna, e os que, regressando a meio,
+vão a direito por cima de uma (`returnCrosses`). O mapa (`SheetMap`, em SVG, sem imagem de satélite)
+só entra se a folha continuar numa página com a letra a 88 % ou mais. Na Face e na Órbita sem base
+há uma ficha do alvo, porque é do chão dele que contam as alturas.
+
+**O papel dos outros separadores** (`modeMission`, `src/mission/modeMission.js`). A missão do
+Corredor, da Órbita, da Face e do Circular lê-se dos argumentos com que cada um exporta
+(`exportWPMLKmz` ou `exportBlocksZip`): um voo por ficheiro, com os números de `routeFacts`, a
+função de onde `buildWaylinesWPML` escreve a distância, a duração, o RTH e as alturas. O relatório,
+as fichas e a checklist recebem-na na forma da missão de área, e nenhum refaz as contas.
+
 **Os parâmetros, por tipo de sensor** (`planSpec`, `src/mission/planSpec.js`; os textos em
 `src/i18n/spec.js`). A linha dos parâmetros da ficha, o relatório e a nota do «Plano de voo
 carregado» da checklist dizem o que o ficheiro leva, e não o que se pediu:
@@ -3375,6 +3388,10 @@ célula ou, num voo por linhas, o invólucro da rota; o comprimento das linhas
 em cada direcção; e a missão (`missao`: a altura, o espaçamento e o sensor,
 que `withFlownMission` junta aos blocos). Um voo do plano está feito quando
 uma linha com hora é do mesmo bloco, voado com a mesma missão:
+
+Cada voo do registo é de um modo (`missao.modo` no bloco, `modo` numa linha por fazer; sem nenhum, da
+Área). `matchFlightLog` só compara as linhas do modo do plano: as dos outros ficam no registo como
+estão. Fora da Área, o comprimento da rota também tem de ser o mesmo (2 %).
 
 1. A área comum é pelo menos 98 % da área de cada um dos dois. Um bloco
    refeito que o voado só cobre em parte, ou que é só parte do voado, fica

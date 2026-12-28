@@ -1074,12 +1074,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 junta o que a outra gravou.
               </p>
               <p>
-                O <strong>relatório</strong> traz os parâmetros do sensor em uso, as zonas de
-                exclusão, os voos já feitos e a ficha de cada base; «Bases e blocos (KML)» leva as
-                bases, as zonas e os blocos com o rótulo do voo para o Google Earth ou o telemóvel.
-                No relatório, cada base fica numa linha da tabela «Voos por base», com o que é comum
-                a todos os voos por cima, e as fichas inteiras abrem-se no botão por baixo dela; o
-                relatório imprime-se em A4, em branco, sem a barra de cima.
+                O <strong>relatório</strong> e as fichas são os do separador aberto. O relatório
+                traz os parâmetros do sensor em uso, as zonas de exclusão, os voos já feitos e a
+                ficha de cada base; «Bases e blocos (KML)» leva as bases, as zonas e os blocos com o
+                rótulo do voo para o Google Earth ou o telemóvel. No relatório, cada base fica numa
+                linha da tabela «Voos por base», com o que é comum a todos os voos por cima, e as
+                fichas inteiras abrem-se no botão por baixo dela; o relatório imprime-se em A4, em
+                branco, sem a barra de cima.
               </p>
             </>
           ),

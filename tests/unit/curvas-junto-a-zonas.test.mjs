@@ -94,7 +94,8 @@ describe.each(Object.entries(DISPOSICOES))('%s', (_, o) => {
         blocks: [],
         min: true,
       })
-      expect(codes).toContain('nofly-zones')
+      // a distância está garantida, tire a zona linhas à área ou não
+      expect(codes.filter((c) => /^nofly-zones(-away)?$/.test(c))).toHaveLength(1)
       expect(codes).not.toContain('nofly-near')
     }
   })

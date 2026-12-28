@@ -7,11 +7,11 @@ import { Menu, useMenu } from './Menu.jsx'
  * não segue o `disabled` da principal: com a principal desligada (o
  * preflight bloqueia) as outras podem continuar disponíveis, e a seta passa
  * ao tom neutro para não parecer meio botão aceso. `tall`: 44 px de altura
- * (o tablet), em vez de 36.
+ * (o tablet), em vez de 36. `full`: uma linha só para ele, em último, com o rótulo a encolher.
  * @param {{label: any, icon?: any, title?: string, disabled?: boolean,
  *   onClick: () => void, menuLabel: string, menuId?: string,
  *   items?: import('./Menu.jsx').MenuItem[], onOpen?: () => void,
- *   testId?: string, tall?: boolean}} props
+ *   testId?: string, tall?: boolean, full?: boolean}} props
  */
 export function SplitButton({
   label,
@@ -25,6 +25,7 @@ export function SplitButton({
   onOpen,
   testId,
   tall = false,
+  full = false,
 }) {
   const menu = useMenu({ onOpen })
   const hasMenu = items.length > 0
@@ -32,19 +33,19 @@ export function SplitButton({
     ? 'bg-slate-800 text-slate-400 cursor-not-allowed'
     : 'bg-sky-400 text-[#06202E] hover:bg-sky-300'
   return (
-    <div className="relative flex">
+    <div className={`relative flex min-w-0 ${full ? 'order-last basis-full' : ''}`}>
       <button
         type="button"
         data-testid={testId}
         onClick={onClick}
         disabled={disabled}
         title={title}
-        className={`flex items-center gap-2 whitespace-nowrap px-3.5 text-[13px] font-semibold transition-colors ${tall ? 'h-11' : 'h-9'} ${main} ${
+        className={`flex min-w-0 items-center gap-2 whitespace-nowrap px-3.5 text-[13px] font-semibold transition-colors ${tall ? 'h-11' : 'h-9'} ${full ? 'flex-1 justify-center' : ''} ${main} ${
           hasMenu ? 'rounded-l-lg' : 'rounded-lg'
         }`}
       >
         {icon}
-        {label}
+        <span className="truncate">{label}</span>
       </button>
       {hasMenu && (
         <button
@@ -53,7 +54,7 @@ export function SplitButton({
           aria-controls={menu.open ? menuId : undefined}
           aria-label={menuLabel}
           title={menuLabel}
-          className={`flex items-center justify-center rounded-r-lg border-l transition-colors ${tall ? 'h-11 w-10' : 'h-9 w-[34px]'} ${
+          className={`flex flex-none items-center justify-center rounded-r-lg border-l transition-colors ${tall ? 'h-11 w-10' : 'h-9 w-[34px]'} ${
             disabled
               ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
               : 'border-[#06202E]/35 bg-sky-400 text-[#06202E] hover:bg-sky-300'

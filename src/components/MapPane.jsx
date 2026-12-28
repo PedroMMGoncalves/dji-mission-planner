@@ -345,7 +345,11 @@ export default function MapPane({
   )
   return (
     <>
-      <main className="relative min-w-0 flex-1" aria-label={t('map.region')}>
+      <main
+        // com o zoom a 200 % o mapa é estreito: o que flutua nele não alarga a página
+        className="relative min-w-0 flex-1 max-[759px]:overflow-clip"
+        aria-label={t('map.region')}
+      >
         <p ref={statusRef} role="status" data-testid="map-status" className="sr-only" />
         <MapView
           onMap={setMap}
@@ -496,8 +500,10 @@ export default function MapPane({
         {!day?.open && (
           <div
             ref={columnRef}
-            className={`map-column pointer-events-none absolute right-4 top-[max(var(--top),var(--note-bottom,0px))] z-1000 flex max-h-[calc(100%-40px-max(var(--top),var(--note-bottom,0px)))] flex-col items-end gap-2 ${
-              drawTools ? '[--top:70px] min-[1500px]:[--top:16px]' : '[--top:16px]'
+            className={`map-column pointer-events-none absolute right-4 max-[759px]:left-[72px] top-[max(var(--top),var(--note-bottom,0px))] z-1000 flex max-h-[calc(100%-40px-max(var(--top),var(--note-bottom,0px)))] flex-col items-end gap-2 ${
+              drawTools
+                ? '[--top:70px] max-[759px]:[--top:106px] min-[1500px]:[--top:16px]'
+                : '[--top:16px]'
             }`}
           >
             {guideCompact && <FirstSteps compact cardRef={guideRef} {...guideProps} />}

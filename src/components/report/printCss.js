@@ -13,7 +13,8 @@
 // de deixar meia página em branco), e a
 // tabela tem colunas fixas na largura do A4, com o texto a partir e os
 // números não (nem os valores dos parâmetros e da reprodutibilidade, cujo
-// rótulo parte); o total sai só no fim (e não ao fundo de cada página). As
+// rótulo parte); o total sai só no fim (e não ao fundo de cada página), e o cabeçalho
+// nunca fica sozinho no fundo da folha (o ::before da tabela guarda lugar para uma linha). As
 // fichas das bases, abertas, imprimem-se cada uma inteira.
 export const PRINT_CSS = `
 @media print {
@@ -58,6 +59,8 @@ body { visibility: hidden !important; }
 .rep-table th, .rep-table td { padding: 0.7mm 1.2mm !important; overflow-wrap: anywhere; }
 .rep-nb th, .rep-nb td { padding: 0.3mm 1.2mm !important; }
 .rep-run, .rep-row, .rep-total { break-inside: avoid; }
+.rep-root h2, .rep-root h3 { break-after: avoid; }
+.rep-scroll::before { content: ''; display: block; height: 34mm; margin-bottom: -34mm; break-inside: avoid; }
 .rep-scroll > .rep-table { table-layout: fixed !important; }
 .rep-c-base, .rep-c-zone { width: 15%; } .rep-c-ref, .rep-c-heights { width: 11%; }
 .rep-c-rth { width: 9%; } .rep-c-flight { width: 12%; } .rep-c-time { width: 19%; }

@@ -62,7 +62,7 @@ export default function SheetMap({ sheet: s, label, legend, id }) {
       viewBox={`0 0 ${W} ${SHEET_MAP_H}`}
       width={W}
       height={SHEET_MAP_H}
-      className="block h-auto w-full rounded-lg border border-[#CBD5E1]"
+      className="block w-full rounded-lg border border-[#CBD5E1]"
       style={{ fontFamily: 'inherit' }}
     >
       {rings.map((ring, i) => {

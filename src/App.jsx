@@ -65,6 +65,8 @@ export default function App() {
     }
   })
   useEffect(() => {
+    // o leitor de ecrã e a hifenização seguem a língua escolhida
+    document.documentElement.lang = lang
     try {
       localStorage.setItem('dji-mission-planner:lang', lang)
     } catch {
@@ -76,8 +78,10 @@ export default function App() {
   // modos, e, no ecrã estreito do tablet (até 1179 px), o botão que o
   // recolhe no cabeçalho dele (PanelCollapseContext); o foco passa então
   // para o «Painel», porque o botão desaparece com o painel
-  const [panelOpen, setPanelOpen] = useState(true)
+  // num telemóvel o painel tapa o mapa todo: começa fechado
+  const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia('(max-width: 559px)').matches)
   const compact = useMedia('(max-width: 1179px)')
+  const phone = useMedia('(max-width: 559px)')
   // o cartão do painel a abrir de fora (um botão do preflight, uma ligação)
   const [reveal, setReveal] = useState(
     /** @type {import('./components/ui/reveal.js').Reveal|null} */ (null),
@@ -94,6 +98,7 @@ export default function App() {
           <AppInner
             lang={lang}
             setLang={setLang}
+            phone={phone}
             panelOpen={panelOpen}
             setPanelOpen={setPanelOpen}
             reveal={reveal}
@@ -105,7 +110,7 @@ export default function App() {
   )
 }
 
-function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal }) {
+function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setReveal }) {
   const t = useT()
   /* ----------------------------- Estado ----------------------------- */
   const { view, setView } = useAppView()
@@ -134,6 +139,10 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   )
   const { viewshedLayerOn, setViewshedLayerOn } = useViewshedLayer()
   const [mode, setMode] = useState('idle') // 'idle' | 'draw' | 'anchor' | 'base' | 'inspect' | 'face'
+  // no telemóvel, uma ferramenta pedida no painel mostra o mapa onde se usa
+  useEffect(() => {
+    if (phone && mode !== 'idle') setPanelOpen(false)
+  }, [phone, mode, setPanelOpen])
   // tipo de missão activo (E1.0, modelo A): troca a ferramenta e o painel
   const [missionMode, setMissionMode] = useState('area') // 'area' | 'face' | 'orbit' | 'corridor'
   // pontos de inspeção (R2.9): waypoints avulsos com rumo/pitch/foto próprios

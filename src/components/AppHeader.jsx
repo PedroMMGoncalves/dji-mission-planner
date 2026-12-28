@@ -192,7 +192,15 @@ function moreExports({
  * do cartão 1 (useProject), com um campo de ficheiro próprio; «Repor tudo»,
  * no fim e à parte, pergunta antes (ResetDialog).
  */
-function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, compact = false }) {
+function ProjectButton({
+  missionName,
+  setMissionName,
+  session,
+  onReset,
+  onOpen,
+  compact = false,
+  phone = false,
+}) {
   const t = useT()
   const menu = useMenu({ onOpen })
   const fileRef = useRef(/** @type {HTMLInputElement|null} */ (null))
@@ -237,7 +245,9 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
   }
   return (
     // num ecrã estreito o nome encolhe, em vez de o cabeçalho passar a duas linhas
-    <div className={`relative min-w-0 ${compact ? '' : 'max-w-[18rem] grow-[99] basis-32'}`}>
+    <div
+      className={`relative min-w-0 ${phone ? 'flex-1 basis-0' : compact ? '' : 'max-w-[18rem] grow-[99] basis-32'}`}
+    >
       {renaming ? (
         <input
           type="text"
@@ -275,7 +285,7 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
           }
           title={t('app.project.title')}
           className={`flex min-w-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-slate-100 transition-colors hover:bg-raised ${
-            compact ? 'h-11 max-w-52' : 'h-9 max-w-full'
+            phone ? 'h-11 max-w-full' : compact ? 'h-11 max-w-52' : 'h-9 max-w-full'
           }`}
         >
           <IconFolder className="h-4 w-4 flex-none text-slate-400" />
@@ -534,6 +544,10 @@ export default function AppHeader({
   // ao alto, as vistas também no menu
   const compact = useMedia('(max-width: 1179px)')
   const narrow = useMedia('(max-width: 899px)')
+  // uma janela com o zoom a 200 %: sem o símbolo nem a palavra «Preflight»; num telemóvel,
+  // exportar passa para uma linha sua, à largura toda
+  const small = useMedia('(max-width: 719px)')
+  const phone = useMedia('(max-width: 559px)')
   // as três vistas: botões no cabeçalho, ou itens do menu «Mais»
   const views = [
     {
@@ -570,11 +584,14 @@ export default function AppHeader({
       <header
         className={`relative z-1200 flex min-h-14 items-center border-b border-slate-800 bg-slate-950 ${
           compact
-            ? 'flex-nowrap gap-x-2 px-3 py-1.5'
+            ? `${phone ? 'flex-wrap gap-y-1.5' : 'flex-nowrap'} gap-x-2 px-3 py-1.5`
             : 'flex-wrap gap-x-2 gap-y-2 px-4 py-2 min-[1800px]:gap-x-3'
         }`}
       >
-        <div className="flex flex-none items-center gap-2.5" title={t('app.subtitle')}>
+        <div
+          className={small ? 'sr-only' : 'flex flex-none items-center gap-2.5'}
+          title={t('app.subtitle')}
+        >
           <IconDrone className="h-[26px] w-[26px] text-sky-400" />
           <h1
             className={
@@ -595,8 +612,9 @@ export default function AppHeader({
           onReset={onReset}
           onOpen={closePreflight}
           compact={compact}
+          phone={phone}
         />
-        <div className="flex-1" />
+        {!phone && <div className="flex-1" />}
         {!narrow && (
           <nav aria-label={t('app.views')} className="flex flex-none items-center gap-0.5">
             {views.map((v) => (
@@ -614,7 +632,7 @@ export default function AppHeader({
             ))}
           </nav>
         )}
-        <Divider />
+        {!small && <Divider />}
         <div className="relative">
           <PreflightPill
             items={preflight}
@@ -623,6 +641,7 @@ export default function AppHeader({
             mode={missionMode}
             buttonRef={pillRef}
             tall={compact}
+            short={small}
           />
           {showPreflight && (
             <PreflightList
@@ -652,6 +671,7 @@ export default function AppHeader({
           items={exportItems}
           onOpen={closePreflight}
           tall={compact}
+          full={phone}
         />
 
         {/* configuração, ajuda e língua encostados à direita (também quando
