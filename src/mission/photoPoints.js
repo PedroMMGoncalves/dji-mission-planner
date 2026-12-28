@@ -8,6 +8,7 @@
  * cada foto é um ponto da rota.
  */
 import { legM, photosInRanges, triggerMaxLinkM, triggerRangesForLines } from '../utils/geo.js'
+import { seamShots } from './seamShots.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from './limits/exporting.js'
 
@@ -55,11 +56,12 @@ export function photoPointsAlong(waypoints, ranges, intervalM, { limit = 20000 }
  */
 export function areaPhotoPoints(plan, blocks, { intervalM, spacingM }) {
   const maxLinkM = triggerMaxLinkM(spacingM)
-  const sources = blocks?.length ? blocks : plan ? [plan] : []
+  const sources = blocks?.length ? seamShots(blocks, intervalM) : plan ? [plan] : []
   const out = []
   for (const b of sources) {
     const perLine = b.perLine ?? b.lines.map((l) => l.length)
-    const ranges = triggerRangesForLines(b.lines, perLine, b.perLink ?? null, { maxLinkM })
+    const ranges =
+      b.triggerRanges ?? triggerRangesForLines(b.lines, perLine, b.perLink ?? null, { maxLinkM })
     out.push(...photoPointsAlong(b.waypoints, ranges, intervalM, { limit: 20000 - out.length }))
     if (out.length >= 20000) break
   }
@@ -76,23 +78,24 @@ export function areaPhotoPoints(plan, blocks, { intervalM, spacingM }) {
  *   perWaypoint}`
  * @param {{stepM: number, spacingM: number, byPoint?: boolean, share?: number,
  *   overshootM?: number}} o
- * @returns {{total: number, inArea: number|null}}
+ * @returns {{total: number, inArea: number|null, each: number[]}} `each`: as de cada voo
  */
 export function areaPhotoCount(
   routes,
   { stepM, spacingM, byPoint = false, share = 1, overshootM = 0 },
 ) {
   const maxLinkM = triggerMaxLinkM(spacingM)
-  let total = 0
+  const each = []
   let inArea = 0
-  for (const r of routes) {
+  for (const r of seamShots(routes, byPoint ? null : stepM)) {
     if (byPoint) {
-      total += Math.ceil(photosAtWaypoints(r.waypoints, r.perWaypoint).length * share - 1e-9)
+      each.push(Math.ceil(photosAtWaypoints(r.waypoints, r.perWaypoint).length * share - 1e-9))
       continue
     }
     const perLine = r.perLine ?? r.lines.map((l) => l.length)
-    const ranges = triggerRangesForLines(r.lines, perLine, r.perLink ?? null, { maxLinkM })
-    total += photosInRanges(r.waypoints, ranges, stepM)
+    const ranges =
+      r.triggerRanges ?? triggerRangesForLines(r.lines, perLine, r.perLink ?? null, { maxLinkM })
+    each.push(photosInRanges(r.waypoints, ranges, stepM))
     if (!(overshootM > 0)) continue
     let at = 0
     perLine.forEach((n, i) => {
@@ -103,7 +106,8 @@ export function areaPhotoCount(
       inArea += Math.floor((Math.max(0, m - 2 * overshootM) + 1e-3) / stepM) + 1
     })
   }
-  return { total, inArea: !byPoint && overshootM > 0 ? inArea : null }
+  const total = each.reduce((a, b) => a + b, 0)
+  return { total, each, inArea: !byPoint && overshootM > 0 ? inArea : null }
 }
 
 /**

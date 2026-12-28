@@ -9,6 +9,7 @@ import { stripBlocks } from './magBlocks.js'
 import { lineFlights } from './lineFlights.js'
 import { areaPhotoCount } from './photoPoints.js'
 import { flownStats } from './reliefTimes.js'
+import { seamShots } from './seamShots.js'
 import { distanceM } from './takeoffZones.js'
 import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
 
@@ -352,12 +353,29 @@ export function flightsRouteStats(
  * inteira. O painel contava a rota de toda a área (612 para 589 voados em 20
  * blocos de 500 m).
  * @param {any} terrainResult resultado de planTerrainFollow (ou null / com erro)
+ * @param {number|null} [stepM] o passo entre fotos (seamShots)
  * @returns {number}
  */
-export function terrainWaypointCount(terrainResult) {
+export function terrainWaypointCount(terrainResult, stepM = null) {
   if (!terrainResult || terrainResult.error) return 0
-  if (Array.isArray(terrainResult.blocks3)) return flownWaypoints(terrainResult.blocks3)
+  if (Array.isArray(terrainResult.blocks3))
+    return flownWaypoints(seamShots(terrainResult.blocks3, stepM))
   return terrainResult.waypoints?.length ?? 0
+}
+
+/**
+ * Os voos com as fotografias que cada ficheiro tira (`photos`), a esperar no cartão de cada
+ * um: a soma é a das Métricas (areaRouteStats).
+ * @param {any[]|null} blocks
+ * @param {any} terrainResult resultado de planTerrainFollow (ou null / com erro)
+ * @param {any} photos o que areaPhotoCount pede; null sem câmara
+ * @returns {any[]|null}
+ */
+export function withPhotoCounts(blocks, terrainResult, photos) {
+  if (!blocks?.length || !photos) return blocks
+  const flown = terrainResult && !terrainResult.error ? terrainResult.blocks3 : null
+  const { each } = areaPhotoCount(flown?.length === blocks.length ? flown : blocks, photos)
+  return blocks.map((b, i) => ({ ...b, photos: each[i] }))
 }
 
 /** Os waypoints dos voos, somados: os que vão nos KMZ. */
@@ -428,7 +446,9 @@ function flownPlanStats(
       // os waypoints dos KMZ, voo a voo, e não os do plano por dividir: este
       // não tem os que o relevo acrescenta nem as linhas que cada voo repete
       // ou corta, e as Métricas diziam 32 onde o cartão 3 dizia 38 (#165)
-      waypointCount: flights ? flownWaypoints(flights) : tf.waypoints.length,
+      waypointCount: flights
+        ? flownWaypoints(seamShots(flights, photos?.byPoint ? null : photos?.stepM))
+        : tf.waypoints.length,
       ...(own ? { lineCount: own.lines.length } : {}),
       ...(tf ? { path3D: true } : {}),
     },

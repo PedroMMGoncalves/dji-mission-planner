@@ -114,8 +114,8 @@ const toSegment = ([x, y], [a, b]) => {
   return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
 }
 
-/** Cada linha gravada de ponta a ponta, e nenhum ponto fora delas antes da 1.a ou depois da ultima. */
-function expectOnlyLines({ p, lines, overshoot }, funcs = null) {
+/** Cada linha gravada de ponta a ponta (a menos de `shortM`), e nenhum ponto fora delas antes da 1.a ou depois da ultima. */
+function expectOnlyLines({ p, lines, overshoot }, funcs = null, shortM = 1) {
   const pts = p.waypoints.map(XY)
   const segs = lines.map((l) => [XY(l[0]), XY(l.at(-1))])
   const off = (i) => Math.min(...segs.map((s) => toSegment(pts[i], s))) - overshoot
@@ -128,7 +128,7 @@ function expectOnlyLines({ p, lines, overshoot }, funcs = null) {
     const path = spans.flatMap(([i, j]) => pts.slice(i, j).map((a, k) => [a, pts[i + k + 1]]))
     for (const [a, b] of segs) {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1])
-      const inset = Math.min(overshoot + 1, len / 2)
+      const inset = Math.min(overshoot + shortM, len / 2)
       for (const d of [inset, len / 2, len - inset]) {
         const at = [a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len]
         expect(Math.min(...path.map((s) => toSegment(at, s)))).toBeLessThan(1)
@@ -235,6 +235,7 @@ describe('o que a L3 grava', () => {
   test('as fotos por distancia de uma camara tambem ficam de fora do contorno', () => {
     for (const mode of ['none', 'tiles'])
       for (const f of flightsOf({ payload: 'P1', zones: [WALL], mode }))
-        expectOnlyLines(f, 'takePhoto')
+        // (nos voos por celulas a primeira foto fica ate meio passo dentro da linha: seamShots)
+        expectOnlyLines(f, 'takePhoto', mode === 'tiles' ? 1 + f.p.photoIntervalM / 2 : 1)
   })
 })

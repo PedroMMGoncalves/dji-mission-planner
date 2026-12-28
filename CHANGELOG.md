@@ -165,6 +165,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   mais curtos do que o intervalo, e a P1, que faz uma foto a cada 0,7 s, tinha pontos a 0,45 s. As fotos
   dessa linha ficam agora ao passo que a câmara dá e passam das pontas, menos de um intervalo ao todo, e
   nunca para dentro de uma zona a não sobrevoar. No corredor, também nos cantos. A velocidade não muda.
+- **Na junta entre dois voos a sobreposição frontal é a pedida.** Na Quadrícula e na Bateria sem margem, a
+  linha que passa de um voo para o seguinte ficava com até dois intervalos sem fotografias: 48 a 61 % onde
+  se pediam 70 a 80 %. As fotos ficam centradas em cada linha. A rota, o tempo, os blocos e os voos feitos
+  não mudam; o KMZ leva até mais um ponto por linha, sem paragem, e deixa de fotografar nas viragens.
 ### Corrigido (desenhar e editar no mapa, abrir projectos)
 
 - **Com várias bases e uma rota só, a aplicação diz de qual se descola.** O ficheiro só vale da base
