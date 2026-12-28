@@ -1,7 +1,8 @@
 // Mapa: as pegas da área inteira (mover, no centro; rodar, por cima dela) e o lado
 // a âmbar: o de alinhar as linhas ou o do vértice seleccionado (#274).
 import L from 'leaflet'
-import { areaPivot, moveShape, mover, turnOf } from '../../mission/areaTransform.js'
+import { turnOf } from '../../mission/angles.js'
+import { areaPivot, moveShape, mover } from '../../mission/areaTransform.js'
 import {
   AREA_TURN_BIG_DEG,
   AREA_TURN_DEG,

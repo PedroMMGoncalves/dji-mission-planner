@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { payloadLabel, worstAglShown } from '../../data/drones.js'
 import { rangeText } from '../../i18n/format.js'
+import { wrapAngle } from '../../mission/angles.js'
 import { paceText } from '../../mission/photoPace.js'
 import { terrainWaypointCount } from '../../mission/blocks.js'
 import { MAG_MIN_SPACING_M } from '../../mission/magnetometer.js'
@@ -360,7 +361,8 @@ export default function FlightCard({
                 label={t('cards.lineAzimuth')}
                 min={0}
                 max={360}
-                onChange={(v) => setParam('angle', Math.max(0, Math.min(360, v)))}
+                wrap={wrapAngle}
+                onChange={(v) => setParam('angle', v)}
               />
               <span className="flex-none text-xs text-slate-400">°</span>
             </span>

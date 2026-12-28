@@ -1,4 +1,5 @@
 // Cartão 2 do painel da área: área e relevo (importar, zonas de exclusão, desenho e terreno).
+import { wrapAngle } from '../../mission/angles.js'
 import { planErrorText } from '../../mission/planError.js'
 import { terrainErrorText } from '../../utils/appError.js'
 import { RECT_MIN_SIDE_M } from '../../mission/limits/precision.js'
@@ -308,6 +309,7 @@ export default function AreaCard({
                 value={anchor.orientation}
                 min={0}
                 max={360}
+                wrap={wrapAngle}
                 onChange={(v) => setAnchorParam('orientation', v)}
               />
             </Field>

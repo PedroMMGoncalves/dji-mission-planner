@@ -59,12 +59,6 @@ export function moveShape({ ring, holes, gridCells, importParts }, move) {
   }
 }
 
-/** Uma rotação entre −180° (exclusive) e 180°. */
-export const turnOf = (deg) => {
-  const d = ((deg % 360) + 360) % 360
-  return d > 180 ? d - 360 : d
-}
-
 /**
  * O lado `index` do contorno: do vértice com esse índice ao seguinte.
  * @param {number[][]} ring

@@ -2,6 +2,7 @@
 import { sensorControls } from '../../data/sensorTypes.js'
 import { perpendicularToStrike } from '../../mission/magnetometer.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
+import { wrapAngle } from '../../mission/angles.js'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
@@ -190,6 +191,7 @@ export default function FlightDrawer({
                   value={params.magStrikeDeg}
                   min={0}
                   max={179}
+                  wrap={(v) => wrapAngle(v, 180)}
                   onChange={(v) => setParam('magStrikeDeg', v)}
                 />
               </Field>
@@ -546,7 +548,8 @@ export default function FlightDrawer({
                     max={359}
                     step={5}
                     testId="heading-deg"
-                    onChange={(v) => setParam('headingDeg', ((Math.round(v) % 360) + 360) % 360)}
+                    wrap={(v) => wrapAngle(Math.round(v))}
+                    onChange={(v) => setParam('headingDeg', v)}
                   />
                 </Field>
               )}

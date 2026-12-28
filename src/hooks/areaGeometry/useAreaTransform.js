@@ -1,6 +1,7 @@
 // Modo área, a geometria: mover e rodar a área inteira, e alinhar as linhas de voo
 // com um lado dela (#274). As contas estão em mission/areaTransform.js.
 import { useCallback, useMemo, useState } from 'react'
+import { turnOf, wrapAngle } from '../../mission/angles.js'
 import {
   areaPivot,
   areaSide,
@@ -8,7 +9,6 @@ import {
   moveShape,
   mover,
   sideInto,
-  turnOf,
 } from '../../mission/areaTransform.js'
 import { offsetPoint } from '../../mission/zones.js'
 
@@ -91,7 +91,7 @@ export function useAreaTransform({
   const rotateArea = (deg, coalesce = null) => {
     if (!Number.isFinite(deg) || turnOf(deg) === 0) return
     if (anchor.center) {
-      const orientation = (((Math.round((anchor.orientation + deg) * 100) / 100) % 360) + 360) % 360
+      const orientation = wrapAngle(Math.round((anchor.orientation + deg) * 100) / 100)
       const next = { ...anchor, orientation }
       const go = () => {
         pushHistory(coalesce)

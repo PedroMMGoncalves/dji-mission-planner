@@ -7,6 +7,7 @@
  * (tests/e2e/cenarios/area-inteira.mjs).
  */
 import * as turf from '@turf/turf'
+import { turnOf } from '../../src/mission/angles.js'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import {
   areaPivot,
@@ -14,7 +15,6 @@ import {
   lineAngleFor,
   moveShape,
   mover,
-  turnOf,
 } from '../../src/mission/areaTransform.js'
 import { areaShift, matchCells, sameArea } from '../../src/mission/cellCarryOver.js'
 import { sideOf } from '../../src/mission/drawMeasure.js'
