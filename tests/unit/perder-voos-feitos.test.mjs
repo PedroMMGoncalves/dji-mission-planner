@@ -68,8 +68,6 @@ const MUDANCAS = [
   ['mover a área', {}, () => s.geom.handleAreaMove(passo(500, 300))],
   ['rodar a área', {}, () => s.geom.rotateArea(30)],
   ['mover um vértice', {}, () => s.geom.zones.moveVertex(null, 1, em(1000, 0))],
-  ['desenhar outra vez', {}, () => s.geom.startDraw()],
-  ['a âncora nova', {}, () => s.geom.startAnchor()],
   ['limpar', {}, () => s.geom.clearAll()],
   ['importar uma área', {}, () => s.geom.handleImportFile(ficheiro(rect(0, 0, 500, 500)))],
   ['apagar uma zona', { holes: [ZONA] }, () => s.geom.zones.deleteZone(0)],
@@ -285,25 +283,54 @@ describe('o número da pergunta', () => {
     expect(feitos()).toHaveLength(n)
   })
 
-  test('o rectângulo por um lado e pelo centro: perguntam antes de apagar a área', async () => {
+  // começar não muda nada (a área de antes fica até se concluir): pergunta-se ao concluir
+  const clica = async (...pontos) => {
+    for (const p of pontos) await s.act(() => s.geom.handleAreaClick(p))
+  }
+  test.each([
+    [
+      'o polígono',
+      async () => {
+        await s.act(() => s.geom.startDraw())
+        await clica(...rect(3000, 0, 300, 300))
+      },
+      () => s.act(() => s.geom.handleFinishDraw()),
+      'draw',
+    ],
+    [
+      'o rectângulo por um lado',
+      async () => {
+        await s.act(() => s.geom.rect.start())
+        await clica(em(3000, 0), em(3300, 0))
+      },
+      () => s.act(() => s.geom.rect.finish(200)),
+      'rect',
+    ],
+    [
+      'o rectângulo pelo centro',
+      () => s.act(() => s.geom.rect.choose('centre')),
+      () => clica(em(3000, 0)),
+      'anchor',
+    ],
+  ])('desenhar outra vez, %s: pergunta ao concluir', async (_, desenha, conclui, modo) => {
     await s.abrir(projecto())
     await marcar(...voos())
     const n = voos().length
-    for (const comeca of [() => s.geom.rect.start(), () => s.geom.rect.choose('centre')]) {
-      await s.act(comeca)
-      expect(pergunta()).toEqual([n, n])
-      await responde(false)
-      expect(s.geom.ring).toEqual(AREA)
-      expect(s.geom.rect.way).toBe('baseline')
-      expect(feitos()).toHaveLength(n)
-    }
-    await s.act(() => s.geom.rect.start())
-    await responde(true)
-    expect(s.geom.ring).toBeNull()
-    // com a área já apagada, mudar de maneira não pergunta
-    await s.act(() => s.geom.rect.choose('centre'))
+    await desenha()
     expect(pergunta()).toBeNull()
-    expect(s.geom.rect.way).toBe('centre')
+    await conclui()
+    expect(pergunta()).toEqual([n, n])
+    await responde(false)
+    // o desenho fica por acabar, e a área de antes também fica
+    expect([s.geom.ring, s.mode]).toEqual([AREA, modo])
+    expect(feitos()).toHaveLength(n)
+    await conclui()
+    await responde(true)
+    expect(s.geom.ring).not.toEqual(AREA)
+    expect(feitos()).toHaveLength(0)
+    await s.act(() => s.geom.undoEdit())
+    expect(s.geom.ring).toEqual(AREA)
+    expect(feitos()).toHaveLength(n)
   })
 })
 

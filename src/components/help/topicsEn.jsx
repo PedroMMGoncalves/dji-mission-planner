@@ -290,9 +290,15 @@ export function topicsEn({ onShowDisclaimer, t }) {
                   <Kbd>Backspace</Kbd> or <Kbd>Ctrl+Z</Kbd> — removes the last vertex.
                 </li>
                 <li>
-                  <Kbd>Esc</Kbd> — cancels the drawing; if there was an area before, it comes back.
+                  <Kbd>Esc</Kbd> — cancels the drawing.
                 </li>
               </ul>
+              <p>
+                With an area already on the map, it stays in the project, dimmed, until you finish
+                the new one: anything saved or exported meanwhile is the previous one. Cancelling
+                leaves it as it was; finishing replaces it, and one <Kbd>Ctrl+Z</Kbd> brings the
+                previous one back.
+              </p>
               <h3>Rectangle by one side</h3>
               <ol>
                 <li>

@@ -28,6 +28,7 @@ import ZonesBlock from './ZonesBlock.jsx'
  *   more: (...args: any[]) => any,
  *   hasRing: boolean,
  *   mode: string,
+ *   redrawing: boolean,
  *   verticesEditable: boolean,
  *   onImportFile: (...args: any[]) => any,
  *   onClear: (...args: any[]) => any,
@@ -73,6 +74,8 @@ export default function AreaCard({
   more,
   hasRing,
   mode,
+  // a desenhar outra área: a que está no mapa fica até se concluir, mas não se edita
+  redrawing,
   verticesEditable,
   onImportFile,
   onClear,
@@ -111,7 +114,7 @@ export default function AreaCard({
 }) {
   // as medidas da âncora ficam à vista enquanto a área for a dela (#280)
   const placing = mode === 'anchor'
-  const sized = placing || (Boolean(anchor.center) && mode !== 'draw')
+  const sized = placing || (Boolean(anchor.center) && !redrawing && mode !== 'draw')
   return (
     <Section
       n={2}
@@ -130,7 +133,7 @@ export default function AreaCard({
         text={
           <>
             <p>{t('cp.area.drawOnMap')}</p>
-            {hasRing && mode !== 'draw' && verticesEditable && (
+            {hasRing && !redrawing && mode !== 'draw' && verticesEditable && (
               <p>
                 {t('cp.area.editHintA')} <strong>{t('cp.area.editHintInsert')}</strong>{' '}
                 {t('cp.area.editHintB')} <strong>{t('cp.area.editHintRemove')}</strong>.{' '}
@@ -174,8 +177,8 @@ export default function AreaCard({
           )}
         </Notice>
       )}
-      {hasRing && <AreaTurn t={t} onRotate={onRotate} />}
-      {hasRing && (
+      {hasRing && !redrawing && <AreaTurn t={t} onRotate={onRotate} />}
+      {hasRing && !redrawing && (
         <ZonesBlock
           t={t}
           zones={zones}
@@ -185,7 +188,14 @@ export default function AreaCard({
           onUndoVertex={onUndoVertex}
         />
       )}
-      {hasRing && mode !== 'draw' && <AreaCoordinates t={t} target={zones.focusRing} />}
+      {hasRing && !redrawing && mode !== 'draw' && (
+        <AreaCoordinates t={t} target={zones.focusRing} />
+      )}
+      {hasRing && redrawing && (
+        <p className={`${SMALL} ${BOX.info}`} data-testid="keeps-area">
+          {t('draw.keepsArea')}
+        </p>
+      )}
       {mode === 'draw' && !zones.drawingZone && (
         <div className={`flex flex-col gap-2 ${SMALL} ${BOX.plain}`}>
           <p>
@@ -213,7 +223,7 @@ export default function AreaCard({
         </div>
       )}
 
-      {(mode === 'rect' || (placing && anchor.shape === 'rect' && !hasRing)) && (
+      {(mode === 'rect' || (placing && anchor.shape === 'rect' && !anchor.center)) && (
         <Segmented
           caption
           label={t('cp.area.rectWay')}

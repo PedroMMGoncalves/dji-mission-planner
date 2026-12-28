@@ -833,11 +833,14 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   está a escrever, as teclas são do campo; uma edição nova deita fora o que havia por
   refazer.
 - ☐ Cada ferramenta da barra: activá-la e carregar em Esc; outra vez, e clicar no
-  botão dela. Com área, **Polígono**, um clique no mapa e Esc. **Pelo centro**:
-  pôr o rectângulo, clicar noutro sítio, Esc.
-  **Esperado:** a ferramenta larga-se e a área fica; o desenho por acabar
-  devolve a área que lá estava; o segundo clique muda o centro, e uma linha em
-  baixo di-lo enquanto a ferramenta está activa.
+  botão dela. **Pelo centro**: pôr o rectângulo, clicar noutro sítio, Esc.
+  **Esperado:** a ferramenta larga-se e a área fica; o segundo clique muda o
+  centro, e uma linha em baixo di-lo enquanto a ferramenta está activa.
+- ☐ Com área, **Polígono** e um clique no mapa; esperar um segundo e recarregar a
+  página. Outra vez, e Esc. Outra vez, e concluir; Ctrl+Z.
+  **Esperado:** a meio do desenho a área de antes vê-se esbatida e sem pegas;
+  ao recarregar e com Esc está lá, com as zonas; concluído, fica a nova, e um
+  Ctrl+Z traz a de antes.
 - ☐ Área em blocos com bases; **Marcar feito** num voo (Operação do dia);
   mover a área.
   **Esperado:** «Perder voos marcados feitos?», com quantos; «Cancelar» deixa

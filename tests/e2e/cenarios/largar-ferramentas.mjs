@@ -114,7 +114,7 @@ scenario('desenho-novo-cancelado', async () => {
   await page.waitForTimeout(300)
   const semArea = await cartao.innerText()
   check(
-    'desenho novo: sem área, não há relevo em falta',
+    'desenho novo: a meio, não há relevo em falta',
     !/sai fora do relevo/.test(semArea),
     semArea.replace(/\s+/g, ' ').slice(0, 200),
   )
