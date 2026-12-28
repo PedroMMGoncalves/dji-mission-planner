@@ -414,7 +414,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <ul>
                 <li>
                   <Kbd>Drag a vertex</Kbd> — moves it; <Kbd>drag a midpoint</Kbd> — inserts a new
-                  vertex; <Kbd>right-click a vertex</Kbd> — removes it (at least 3 always stay).
+                  vertex; <Kbd>right-click a vertex</Kbd> — removes it; with a finger, tap it and
+                  then “Remove vertex”, in the box (at least 3 always stay).
                 </li>
                 <li>
                   <Kbd>Click a vertex</Kbd> — selects it (amber). The <Kbd>arrow keys</Kbd> move it
@@ -593,7 +594,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <Kbd>Arrow keys</Kbd> — move it 1 m; with <Kbd>Shift</Kbd>, 10 m.
             </li>
             <li>
-              <Kbd>Delete</Kbd> or <Kbd>right-click</Kbd> — removes it.
+              <Kbd>Delete</Kbd> or <Kbd>right-click</Kbd> — removes it. With a finger, “Remove
+              vertex”, in the box: a long press only selects it.
             </li>
             <li>
               <Kbd>Enter</Kbd> — goes to its coordinates; <Kbd>Esc</Kbd> — deselects it.

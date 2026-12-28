@@ -935,6 +935,9 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   mudar; com o afastamento maior esse bloqueio sai (pode ficar «A rota
   entra no relevo», conforme o terreno); os dois pontos não se exportam, e a
   mensagem diz quais são, pelos nomes da lista.
+- ☐ Com o dedo: manter premido um vértice um segundo e largar; manter premido e arrastar;
+  tocar num vértice e em **Remover vértice**.
+  **Esperado:** a primeira vez abre a caixa e nada sai; a segunda move-o; a terceira remove-o.
 - ☐ **Num tablet real**: arrastar um vértice com o dedo; tocar num ponto
   intermédio; mover e rodar a área; desenhar uma zona.
   **Esperado:** apanha-se a pega certa à primeira, também com dois vértices

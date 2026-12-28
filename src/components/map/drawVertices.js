@@ -7,6 +7,12 @@ import { shareHits } from './handleHits.js'
 import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
 import { toLatLng } from './leaflet.js'
 
+/** O dedo parado: a partir de quanto tempo é um toque longo, e o que pode tremer. */
+const LONG_PRESS_MS = 500
+const LONG_PRESS_PX = 10
+/** Até quanto depois de um toque o menu de contexto é dele, e não do botão direito. */
+const TOUCH_MENU_MS = 1500
+
 /** Um ponto do ecrã, no mapa. */
 const pointerLonLat = (map, e) => {
   const p = map.mouseEventToLatLng(e.originalEvent)
@@ -83,6 +89,8 @@ function drawRing({
       if (MAP_CLICK_MODES.has(s.mode) && s.mode !== 'anchor') s.onMapClick(pointerLonLat(map, e))
       else select()
     })
+    // quando o dedo lhe tocou por último
+    let touched = -Infinity
     snapWhileDragging({ marker: m, map, zone, stateRef })
     m.on('dragend', () => {
       dragEndRef.current = performance.now()
@@ -100,27 +108,33 @@ function drawRing({
         if (on && e.key === 'Enter') stateRef.current.onVertexEdit?.()
         else select()
       })
-      // toque longo (600 ms, sem arrastar) remove o vértice: a alternativa
-      // táctil ao clique direito (M3-U23)
-      let timer = null
-      const cancel = () => {
-        if (timer) clearTimeout(timer)
-        timer = null
-      }
-      L.DomEvent.on(el, 'touchstart', () => {
-        cancel()
-        timer = setTimeout(() => {
-          timer = null
-          stateRef.current.onVertexDelete?.(zone, i)
-        }, 600)
+      // o dedo parado escolhe o vértice, como um toque: a caixa dele tem «Remover vértice».
+      // Só ao levantar, senão o marcador refazia-se a meio e o arrasto perdia-se; o toque
+      // curto é o clique
+      let at = null
+      const spot = (e) => [e.touches[0].clientX, e.touches[0].clientY]
+      const reach = (e) => Math.hypot(spot(e)[0] - at.p[0], spot(e)[1] - at.p[1])
+      L.DomEvent.on(el, 'touchstart', (/** @type {any} */ e) => {
+        touched = performance.now()
+        at = e.touches.length === 1 ? { p: spot(e), t: touched } : null
       })
-      L.DomEvent.on(el, 'touchend', cancel)
-      L.DomEvent.on(el, 'touchmove', cancel)
-      L.DomEvent.on(el, 'touchcancel', cancel)
+      L.DomEvent.on(el, 'touchmove', (/** @type {any} */ e) => {
+        if (at && reach(e) > LONG_PRESS_PX) at = null
+      })
+      L.DomEvent.on(el, 'touchcancel', () => {
+        at = null
+      })
+      L.DomEvent.on(el, 'touchend', () => {
+        touched = performance.now()
+        if (at && touched - at.t >= LONG_PRESS_MS && !MAP_CLICK_MODES.has(stateRef.current.mode))
+          select()
+        at = null
+      })
     }
-    // clique direito remove o vértice (mínimo 3)
+    // clique direito remove o vértice (mínimo 3); o que o browser faz de um toque longo, não
     m.on('contextmenu', (e) => {
       e.originalEvent?.preventDefault()
+      if (performance.now() - touched < TOUCH_MENU_MS) return
       stateRef.current.onVertexDelete(zone, i)
     })
   })
