@@ -12,7 +12,12 @@
  */
 import * as turf from '@turf/turf'
 import { terrainFollowLines } from '../utils/terrain.js'
-import { stripRouteStats } from '../utils/geo.js'
+import {
+  photosInRanges,
+  stripRouteStats,
+  triggerMaxLinkM,
+  triggerRangesForLines,
+} from '../utils/geo.js'
 import { TERRAIN_TOLERANCE_M, TERRAIN_UNION_MAX_KM } from './limits/terrain.js'
 
 export { TERRAIN_UNION_MAX_KM } from './limits/terrain.js'
@@ -73,6 +78,18 @@ export function planCorridorTerrain(
  */
 export function corridorRouteWithTerrain(planFlat, planOk, tfOk) {
   if (!planFlat || !planOk || !tfOk) return planFlat
+  // o disparo por distância conta-se na rota do relevo, a que o ficheiro leva
+  const { photoStepM, spacingM } = planOk.stats
+  const photoCount =
+    photoStepM > 0
+      ? photosInRanges(
+          tfOk.waypoints,
+          triggerRangesForLines(planOk.lines, tfOk.perLine, tfOk.perLink, {
+            maxLinkM: triggerMaxLinkM(spacingM),
+          }),
+          photoStepM,
+        )
+      : planOk.stats.photoCount
   return {
     ...planOk,
     waypoints: tfOk.waypoints,
@@ -82,6 +99,7 @@ export function corridorRouteWithTerrain(planFlat, planOk, tfOk) {
       waypointCount: tfOk.waypoints.length,
       pathLengthM: tfOk.pathLengthM,
       flightTimeS: tfOk.flightTimeS,
+      photoCount,
       path3D: true,
     },
   }

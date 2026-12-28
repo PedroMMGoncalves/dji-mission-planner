@@ -56,8 +56,10 @@ import {
 import {
   areaGsdPitch,
   areaOptions,
+  areaPace,
   areaSpacingM,
   areaTrigger,
+  photoCounting,
   speedWithin,
 } from './areaPipeline/options.js'
 import { flightsOnDivision, withAutoSlack } from './areaPipeline/batteryDivision.js'
@@ -116,11 +118,10 @@ export function planMissionFromProject(
   const params = /** @type {any} */ (effectiveParams(rawParams, sensor, speed))
   const footprint = computeFootprint(sensor, params.altitude)
   const spacingM = areaSpacingM(params, footprint.across)
-  const { intervalM } = areaTrigger(params, {
-    alongM: footprint.along,
-    sensorType: sensor.type,
-    speed,
-  })
+  const seen = { alongM: footprint.along, sensorType: sensor.type, speed }
+  const trigger = areaTrigger(params, seen)
+  const { intervalM } = trigger
+  const pace = areaPace(params, trigger, { ...seen, payload })
   const gsdCm = computeGSD(sensor, params.altitude, areaGsdPitch(params))
   const options = areaOptions(params, { sensor, spacingM, intervalM, speed })
   const { overshootM, lineChangeS, photoMode } = options.plan
@@ -241,6 +242,7 @@ export function planMissionFromProject(
         speed,
         waypointStops: params.waypointStops,
         lineChangeS,
+        photos: photoCounting(pace, { params, spacingM }),
       })
     : null
   const plan = planOk ?? planned
@@ -282,6 +284,8 @@ export function planMissionFromProject(
     footprint,
     spacingM,
     intervalM,
+    // o que a câmara dá a esta velocidade (photoPace.js)
+    pace,
     gsdCm,
     aglM: params.altitude,
     photoMode,

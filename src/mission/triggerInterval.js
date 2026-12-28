@@ -17,7 +17,9 @@ import { clampParam } from './defaults.js'
  *   intervalMode?: string, manualIntervalM?: number, manualIntervalS?: number,
  *   speed: number}} p
  * @returns {{intervalM: number|null, autoIntervalM: number|null, seconds: number|null,
- *   manual: boolean, frontOverlapPct: number|null}}
+ *   writtenM: number|null, manual: boolean, frontOverlapPct: number|null}} `writtenM`: o
+ *   passo que o ficheiro dá, em metros, com o arredondamento dele (à décima de metro ou
+ *   de segundo)
  */
 export function triggerInterval({
   footprintAlong,
@@ -44,5 +46,10 @@ export function triggerInterval({
   if (triggerMode === 'time' && seconds == null) seconds = triggerSecondsFor(intervalM, speed)
   const frontOverlap =
     footprintAlong > 0 && intervalM > 0 ? 100 * (1 - intervalM / footprintAlong) : null
-  return { intervalM, autoIntervalM, seconds, manual, frontOverlapPct: frontOverlap }
+  let writtenM = null
+  if (intervalM > 0) {
+    if (triggerMode === 'time') writtenM = seconds != null ? seconds * speed : null
+    else writtenM = triggerMode === 'waypoint' ? intervalM : triggerParamValue(intervalM)
+  }
+  return { intervalM, autoIntervalM, seconds, writtenM, manual, frontOverlapPct: frontOverlap }
 }

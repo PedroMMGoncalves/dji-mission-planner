@@ -155,6 +155,34 @@ export function triggerRangesForLines(
 }
 
 /**
+ * As fotografias que saem com disparo por distância ou por tempo dentro dos
+ * grupos `ranges` (triggerRangesForLines): uma no arranque de cada grupo e
+ * outra a cada `stepM` da rota que se voa. A rota é a do ficheiro: com
+ * alturas nos waypoints, o comprimento é o 3D.
+ * @param {number[][]} waypoints [lon, lat(, h)]
+ * @param {number[][]} ranges [i0, i1] inclusive
+ * @param {number} stepM
+ * @returns {number}
+ */
+export function photosInRanges(waypoints, ranges, stepM) {
+  if (!(stepM > 0)) return 0
+  let n = 0
+  for (const [i0, i1] of ranges) {
+    let m = 0
+    for (let i = i0; i < i1; i++) m += legM(waypoints[i], waypoints[i + 1])
+    n += Math.floor((m + 1e-3) / stepM) + 1
+  }
+  return n
+}
+
+/** O comprimento de um troço (m), com o desnível quando os dois pontos têm altura. */
+export function legM(a, b) {
+  const flat = turf.distance([a[0], a[1]], [b[0], b[1]], { units: 'meters' })
+  const dh = b[2] - a[2]
+  return Number.isFinite(dh) ? Math.hypot(flat, dh) : flat
+}
+
+/**
  * R2.10: para planos com grelha nadir no fim, devolve por bloco o índice
  * LOCAL da linha onde o nadir começa: null (bloco sem linhas nadir), 0
  * (bloco inteiramente nadir) ou 0<k<n (misto — rodar o gimbal a −90 no

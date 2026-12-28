@@ -1,4 +1,6 @@
 /** Preflight: mensagens dos itens de src/mission/preflight.js (chave = preflight.<code>). */
+import { MIN_WAYPOINT_DIST_M } from '../mission/limits/terrain.js'
+
 export default {
   'preflight.title': { pt: 'Preflight', en: 'Preflight' },
   'app.exportBlockedHint': {
@@ -154,8 +156,12 @@ export default {
     en: 'The route is {worst} m above the ground at its highest, more than the payload AGL ceiling ({cap} m): lower the flight height or choose another payload.',
   },
   'preflight.shutter': {
-    pt: 'Intervalo de disparo de {s} s, abaixo do intervalo mínimo da câmara ({min} s): reduza a velocidade para ≤ {vmax} m/s ou baixe a sobreposição frontal.',
-    en: 'Trigger interval of {s} s, below the camera’s minimum interval ({min} s): reduce speed to ≤ {vmax} m/s or lower the forward overlap.',
+    pt: 'O disparo pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s. Para a sobreposição frontal pedida, voe a {vmax} m/s ou menos; a {v} m/s obtém {pct} %.',
+    en: 'The trigger asks for a photo every {s} s and the camera only takes one every {min} s. For the wanted forward overlap, fly at {vmax} m/s or less; at {v} m/s you get {pct} %.',
+  },
+  'preflight.shutter-step': {
+    pt: 'A rota pede uma foto a cada {s} s e a câmara só faz uma a cada {min} s. Para as fotos todas, voe a {vmax} m/s ou menos; a {v} m/s sai uma a cada {m} m.',
+    en: 'The route asks for a photo every {s} s and the camera only takes one every {min} s. For all the photos, fly at {vmax} m/s or less; at {v} m/s you get one every {m} m.',
   },
   'preflight.battery': {
     pt: 'Tempo estimado de {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem): divida em blocos.',
@@ -255,24 +261,24 @@ export default {
     en: 'At this speed the motion blur at 1/500 s is {px} px ({cm} cm): use a shorter exposure or reduce speed.',
   },
   'preflight.route-duplicate-waypoint': {
-    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o intervalo entre fotos ou o espaçamento entre linhas, ou dispare por distância em vez de foto por waypoint.',
-    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the photo interval or the line spacing, or trigger by distance instead of a photo per waypoint.',
+    pt: `A rota tem {n} par(es) de waypoints consecutivos a menos de ${MIN_WAYPOINT_DIST_M} m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles, e aqui guarda-se uma folga: a aeronave salta o ponto e a missão não sai como planeada. Aumente o intervalo entre fotos ou o espaçamento entre linhas, ou dispare por distância em vez de foto por waypoint.`,
+    en: `The route has {n} pair(s) of consecutive waypoints closer than ${MIN_WAYPOINT_DIST_M} m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them, and a margin is kept here: the aircraft skips the waypoint and the mission does not run as planned. Increase the photo interval or the line spacing, or trigger by distance instead of a photo per waypoint.`,
   },
   'preflight.route-duplicate-waypoint-corridor': {
-    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o intervalo entre fotos ou dispare por distância em vez de foto por waypoint; se for no eixo, afaste ou retire um dos vértices.',
-    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the photo interval or trigger by distance instead of a photo per waypoint; if it is on the axis, move or remove one of the vertices.',
+    pt: `A rota tem {n} par(es) de waypoints consecutivos a menos de ${MIN_WAYPOINT_DIST_M} m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles, e aqui guarda-se uma folga: a aeronave salta o ponto e a missão não sai como planeada. Aumente o intervalo entre fotos ou dispare por distância em vez de foto por waypoint; se for no eixo, afaste ou retire um dos vértices.`,
+    en: `The route has {n} pair(s) of consecutive waypoints closer than ${MIN_WAYPOINT_DIST_M} m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them, and a margin is kept here: the aircraft skips the waypoint and the mission does not run as planned. Increase the photo interval or trigger by distance instead of a photo per waypoint; if it is on the axis, move or remove one of the vertices.`,
   },
   'preflight.route-duplicate-waypoint-circular': {
-    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o raio ou baixe a sobreposição ao longo do círculo ou entre círculos.',
-    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the radius or lower the overlap along the circle or between circles.',
+    pt: `A rota tem {n} par(es) de waypoints consecutivos a menos de ${MIN_WAYPOINT_DIST_M} m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles, e aqui guarda-se uma folga: a aeronave salta o ponto e a missão não sai como planeada. Aumente o raio ou baixe a sobreposição ao longo do círculo ou entre círculos.`,
+    en: `The route has {n} pair(s) of consecutive waypoints closer than ${MIN_WAYPOINT_DIST_M} m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them, and a margin is kept here: the aircraft skips the waypoint and the mission does not run as planned. Increase the radius or lower the overlap along the circle or between circles.`,
   },
   'preflight.route-duplicate-waypoint-face': {
-    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Baixe a sobreposição ou aumente a distância à face.',
-    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Lower the overlap or increase the distance to the face.',
+    pt: `A rota tem {n} par(es) de waypoints consecutivos a menos de ${MIN_WAYPOINT_DIST_M} m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles, e aqui guarda-se uma folga: a aeronave salta o ponto e a missão não sai como planeada. Baixe a sobreposição ou aumente a distância à face.`,
+    en: `The route has {n} pair(s) of consecutive waypoints closer than ${MIN_WAYPOINT_DIST_M} m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them, and a margin is kept here: the aircraft skips the waypoint and the mission does not run as planned. Lower the overlap or increase the distance to the face.`,
   },
   'preflight.route-duplicate-waypoint-orbit': {
-    pt: 'A rota tem {n} par(es) de waypoints consecutivos a menos de 2 m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles: a aeronave salta o ponto e a missão não sai como planeada. Aumente o raio ou baixe a sobreposição entre fotos, ou grave em vídeo.',
-    en: 'The route has {n} pair(s) of consecutive waypoints closer than 2 m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them: the aircraft skips the waypoint and the mission does not run as planned. Increase the radius or lower the overlap between photos, or record video.',
+    pt: `A rota tem {n} par(es) de waypoints consecutivos a menos de ${MIN_WAYPOINT_DIST_M} m (o primeiro no voo {flight}, em {lat}, {lon}). A DJI pede mais de 2 m entre eles, e aqui guarda-se uma folga: a aeronave salta o ponto e a missão não sai como planeada. Aumente o raio ou baixe a sobreposição entre fotos, ou grave em vídeo.`,
+    en: `The route has {n} pair(s) of consecutive waypoints closer than ${MIN_WAYPOINT_DIST_M} m (the first on flight {flight}, at {lat}, {lon}). DJI asks for more than 2 m between them, and a margin is kept here: the aircraft skips the waypoint and the mission does not run as planned. Increase the radius or lower the overlap between photos, or record video.`,
   },
   'preflight.route-climb-rate': {
     pt: 'Subida de {rate} m/s exigida no voo {flight}, a partir de {lat}, {lon} ({n} segmento(s) acima da velocidade máxima de subida da aeronave): a rota vai atrasar-se ou o Pilot 2 vai suavizá-la. Reduza a velocidade ou a tolerância do seguimento de terreno.',

@@ -7,6 +7,7 @@ import { flightBase, nadirLineLocalPerBlock, selfTransitM, splitIntoBlocks } fro
 import { figureFirst, figurePlan, figureTooFar, withoutFigure } from './calibrationFlight.js'
 import { stripBlocks } from './magBlocks.js'
 import { lineFlights } from './lineFlights.js'
+import { areaPhotoCount } from './photoPoints.js'
 import { flownStats } from './reliefTimes.js'
 import { distanceM } from './takeoffZones.js'
 import { RELIEF_MARGIN_S, RELIEF_CUTS } from './limits/battery.js'
@@ -341,7 +342,8 @@ export function flightsRouteStats(
  * contava-os também sem seguimento de terreno (+1–2 %).
  * @param {any} plan plano de área válido (planArea), ou null / com erro
  * @param {{blocks?: any[]|null, terrainResult?: any,
- *   speed: number, waypointStops?: string}} opts
+ *   speed: number, waypointStops?: string, photos?: any}} opts `photos`: o que
+ *   areaPhotoCount pede; sem ele fica a contagem do plano
  */
 /**
  * Quantos waypoints levam altura própria com seguimento de terreno: com
@@ -363,17 +365,36 @@ const flownWaypoints = (flights) => flights.reduce((n, b) => n + (b.waypoints?.l
 
 export function areaRouteStats(
   plan,
-  { blocks = null, terrainResult = null, speed, waypointStops = 'corners', lineChangeS = null },
+  {
+    blocks = null,
+    terrainResult = null,
+    speed,
+    waypointStops = 'corners',
+    lineChangeS = null,
+    photos = null,
+  },
 ) {
   if (!plan || plan.error) return plan
   const tf =
     terrainResult && !terrainResult.error && terrainResult.waypoints?.length ? terrainResult : null
   const flights = blocks?.length ? (tf?.blocks3 ?? blocks) : null
+  // as fotos contam-se na rota de cada ficheiro, com as alturas e o passo que
+  // ele leva: em planta e com o passo por arredondar saíam até 7 % a menos
+  const shots =
+    photos && plan.stats?.photoCount != null
+      ? areaPhotoCount(flights ?? [tf ? { ...tf, lines: plan.lines } : plan], photos)
+      : null
+  const shotStats = shots
+    ? {
+        photoCount: shots.total,
+        photoCountArea: plan.stats.photoCountArea != null ? shots.inArea : null,
+      }
+    : null
   let stats
   if (flights) stats = flightsRouteStats(flights, { speed, waypointStops, lineChangeS })
   else if (tf)
     stats = flownStats({ ...tf, lines: plan.lines }, { speed, waypointStops, lineChangeS })
-  else return plan
+  else return shotStats ? { ...plan, stats: { ...plan.stats, ...shotStats } } : plan
   // um voo só com o controlo cortado: voam-se as linhas dele, não as do plano
   const own = blocks?.length === 1 && blocks[0].clipped ? blocks[0] : null
   return {
@@ -381,6 +402,7 @@ export function areaRouteStats(
     stats: {
       ...plan.stats,
       ...stats,
+      ...shotStats,
       // os waypoints dos KMZ, voo a voo, e não os do plano por dividir: este
       // não tem os que o relevo acrescenta nem as linhas que cada voo repete
       // ou corta, e as Métricas diziam 32 onde o cartão 3 dizia 38 (#165)

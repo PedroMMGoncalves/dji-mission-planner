@@ -1,5 +1,6 @@
 // Ajuda: os tópicos em português.
 import { DISCLAIMER_LINK, Kbd, whatChanged } from './shared.jsx'
+import { MIN_WAYPOINT_DIST_M } from '../../mission/limits/terrain.js'
 
 /**
  * @typedef {{id: string, title: string, body?: any, children?: Topic[]}} Topic
@@ -1021,6 +1022,14 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 os waypoints com o mesmo rumo, para oblíquas sempre viradas para o mesmo lado.
               </p>
               <p>
+                <strong>Limite da câmara</strong> — cada câmara tem um intervalo mínimo entre fotos
+                (0,7 s na P1). Se a altura, a sobreposição e a velocidade pedirem mais, o painel, o
+                mapa e o relatório mostram a sobreposição e as fotos que ela consegue, com «limite
+                da câmara», e o aviso diz a velocidade máxima para o que pediu. O ficheiro leva o
+                intervalo pedido. Com paragem em cada ponto não há esse limite.
+              </p>
+
+              <p>
                 <strong>Disparo por waypoint</strong> — em «Disparo por: Waypoint», cada faixa é
                 densificada em waypoints a passos iguais ≤ intervalo e cada um leva uma acção de
                 foto (sem disparo por distância); o prolongamento não fotografa. Com «Seguir
@@ -1125,11 +1134,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             a nadir, de propósito — o erro é conservador (sobreposição real ≥ pedida).
           </p>
           <p>
-            <strong>Waypoints a menos de 2 m</strong> — a documentação da DJI diz que a aeronave
-            salta um ponto tão perto do anterior, e o preflight bloqueia a exportação, em todos os
-            modos. Acontece quando se pedem fotografias muito juntas, como numa face a 5 m com muita
-            sobreposição: baixe a sobreposição, ou aumente o afastamento ou o raio. Dois pontos de
-            inspecção seguidos tão perto também não se exportam.
+            <strong>Waypoints a menos de {MIN_WAYPOINT_DIST_M} m</strong> — a DJI pede mais de 2 m
+            entre eles, porque a aeronave salta um ponto mais perto do anterior, e a aplicação
+            guarda uma folga. O preflight bloqueia a exportação, em todos os modos. Acontece quando
+            se pedem fotografias muito juntas, como numa face a 5 m com muita sobreposição: baixe a
+            sobreposição, ou aumente o afastamento ou o raio. Dois pontos de inspecção seguidos tão
+            perto também não se exportam.
           </p>
           <p>
             <strong>LiDAR sobre o relevo</strong> — onde o terreno sobe a faixa estreita. O

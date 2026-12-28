@@ -9,6 +9,7 @@
  * buraco, sem a distância a que o relevo tapa, sem o modelo do datum).
  */
 import { describe, expect, test } from 'vitest'
+import { photoPace } from '../../src/mission/photoPace.js'
 import {
   WAYPOINT_SOFT_LIMIT,
   WPML_MAX_WAYPOINTS,
@@ -70,7 +71,8 @@ describe('outros modos: os mesmos limites da área', () => {
 
   test('tecto AGL e obturador: cada modo lê o seu aviso de disparo', () => {
     const aglWarn = { cap: 100, worstAgl: 104.6 }
-    const trigger = { actualS: 0.812, minS: 1.25, maxSpeed: 5.56 }
+    // 7 m pedidos a 8,62 m/s, com 1,25 s de mínimo e 21,55 m de pegada: ficam 10,78 m
+    const trigger = photoPace({ askedM: 7, speed: 8.62, minS: 1.25, alongM: 21.55 }).warn
     const corredor = preflightFor('corridor', {
       ...ctx,
       corridorPlan: P,
@@ -78,8 +80,16 @@ describe('outros modos: os mesmos limites da área', () => {
       corridorTriggerWarn: trigger,
     })
     expect(find(corredor, 'agl-cap').params).toEqual({ cap: 100, worst: 105 })
-    expect(find(corredor, 'shutter').params).toEqual({ s: '0.81', min: '1.3', vmax: '5.6' })
-    expect(pt('preflight.shutter', find(corredor, 'shutter').params)).toContain('≤ 5.6 m/s')
+    expect(find(corredor, 'shutter').params).toEqual({
+      s: '0.81',
+      min: '1.3',
+      vmax: '5.6',
+      v: '8.6',
+      pct: '50',
+    })
+    expect(pt('preflight.shutter', find(corredor, 'shutter').params)).toContain(
+      'voe a 5.6 m/s ou menos',
+    )
     // o aviso de disparo da área não conta na órbita nem no circular
     for (const [modo, chave, propria] of [
       ['orbit', 'orbitPlan', 'orbitTriggerWarn'],

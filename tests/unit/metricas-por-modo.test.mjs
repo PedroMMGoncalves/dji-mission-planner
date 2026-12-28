@@ -21,7 +21,7 @@ const area = {
   uncertainty: { gsd: [2.67, 2.7], front: [78, 82], side: [69, 71] },
   footprint: computeFootprint(camera, 100),
   spacing: 42.5,
-  interval: 21.3,
+  pace: { stepM: 21.3, limited: false },
   intervalS: null,
   intervalManual: false,
   triggerMode: 'distance',
@@ -42,6 +42,7 @@ describe('métricas de qualidade por separador', () => {
       interval: 21.3,
       intervalS: null,
       intervalManual: false,
+      intervalLimited: false,
       triggerMode: 'distance',
       speed: 10,
       pointDensity: null,
@@ -54,7 +55,7 @@ describe('métricas de qualidade por separador', () => {
       altitude: 60,
       frontOverlap: 80,
       sideOverlap: 60,
-      interval: 12.8,
+      photoStepM: 12.8,
     }
     const q = qualityStatsFor('corridor', { ...base, corridorFlight, corridorSpeed: 8 })
     const fp = computeFootprint(camera, 60)

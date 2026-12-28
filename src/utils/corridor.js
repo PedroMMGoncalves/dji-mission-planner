@@ -5,6 +5,9 @@ import {
   normalizeWaypointStops,
   routeLengthM,
   stripRouteStats,
+  photosInRanges,
+  triggerMaxLinkM,
+  triggerRangesForLines,
 } from './geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from './units.js'
 import {
@@ -511,6 +514,8 @@ export function generateCorridorPlan(centreline, options) {
     bufferM,
     sideOverlapPct = 70,
     photoIntervalM = 0,
+    // o passo entre fotos que a câmara dá (photoPace), quando não é o pedido
+    photoStepM = photoIntervalM,
     speed = 8,
     photoMode = 'distance',
     simplifyM = 1,
@@ -632,12 +637,17 @@ export function generateCorridorPlan(centreline, options) {
   for (const seg of lines) coveredM += polylineLength(seg.map(toM))
 
   let photoCount = null
-  if (perWaypointPhotos) photoCount = waypoints.length
+  if (perWaypointPhotos)
+    photoCount = Math.ceil((waypoints.length * photoIntervalM) / photoStepM - 1e-9)
   else if (photoIntervalM > 0) {
-    photoCount = lines.reduce(
-      (n, seg) => n + Math.floor(polylineLength(seg.map(toM)) / photoIntervalM) + 1,
-      0,
+    // com os grupos de disparo do ficheiro, que seguem pelas ligações curtas
+    const ranges = triggerRangesForLines(
+      lines,
+      lines.map((l) => l.length),
+      null,
+      { maxLinkM: triggerMaxLinkM(spacing) },
     )
+    photoCount = photosInRanges(waypoints, ranges, photoStepM)
   }
 
   const { flightTimeS } = stripRouteStats(waypoints, {
@@ -673,6 +683,7 @@ export function generateCorridorPlan(centreline, options) {
       totalLineLengthM: coveredM,
       pathLengthM,
       photoCount,
+      photoStepM: photoCount != null && !perWaypointPhotos ? photoStepM : null,
       flightTimeS,
     },
   }

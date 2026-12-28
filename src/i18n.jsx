@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
+import { MIN_WAYPOINT_DIST_M } from './mission/limits/terrain.js'
 import controlPanelDict from './i18n/dict.controlPanel.js'
 import missionModesDict from './i18n/dict.missionModes.js'
 import preflightDict from './i18n/dict.preflight.js'
@@ -223,8 +224,8 @@ const BASE_DICT = {
     en: 'No path between the place the calibration flight takes off from and the figure keeps the distance to the no-overflight zones. Move the calibration point.',
   },
   'export.err.inspection-points-close': {
-    pt: 'Dois pontos de inspecção seguidos estão a menos de 2 m ({d}). A DJI pede mais de 2 m entre waypoints: a aeronave saltava um deles. Afaste-os, mude a ordem ou retire um.',
-    en: 'Two consecutive inspection points are closer than 2 m ({d}). DJI asks for more than 2 m between waypoints: the aircraft would skip one of them. Move them apart, change the order or remove one.',
+    pt: `Dois pontos de inspecção seguidos estão a menos de ${MIN_WAYPOINT_DIST_M} m ({d}). A DJI pede mais de 2 m entre waypoints, e aqui guarda-se uma folga: a aeronave saltava um deles. Afaste-os, mude a ordem ou retire um.`,
+    en: `Two consecutive inspection points are closer than ${MIN_WAYPOINT_DIST_M} m ({d}). DJI asks for more than 2 m between waypoints, and a margin is kept here: the aircraft would skip one of them. Move them apart, change the order or remove one.`,
   },
   'export.err.calibration-collision': {
     pt: 'A figura de calibração entra no relevo. Mude o ponto ou suba a altura de calibração.',
@@ -417,8 +418,8 @@ const BASE_DICT = {
   'stats.passes': { pt: 'Passagens', en: 'Passes' },
   'stats.levels': { pt: 'Níveis', en: 'Levels' },
   'stats.intervalWarnHint': {
-    pt: 'Abaixo do intervalo mínimo da câmara a esta velocidade: ver o preflight.',
-    en: 'Below the camera’s minimum interval at this speed: see the preflight.',
+    pt: 'O pedido fica abaixo do intervalo mínimo da câmara a esta velocidade: a sobreposição e as fotos mostradas são as que ela consegue. Ver o preflight.',
+    en: 'The request is below the camera’s minimum interval at this speed: the overlap and photos shown are what it can deliver. See the preflight.',
   },
   'stats.flights': { pt: 'Voos', en: 'Flights' },
   'stats.title': { pt: 'Métricas', en: 'Metrics' },
@@ -599,6 +600,11 @@ const BASE_DICT = {
     pt: 'Sem relevo carregado: descarregue o relevo da área para ver a missão em 3D.',
     en: "No terrain loaded: download the area's terrain to see the mission in 3D.",
   },
+  'stats.overlapAsked': {
+    pt: 'frontal pedida {pct} %; limite da câmara',
+    en: 'forward requested {pct} %; camera limit',
+  },
+  'stats.intervalLimited': { pt: 'limite da câmara', en: 'camera limit' },
   'stats.intervalManual': { pt: 'manual', en: 'manual' },
   'takeoff.label': { pt: 'Descolagem', en: 'Take-off' },
   'takeoff.base': { pt: 'Na base {label}', en: 'At base {label}' },

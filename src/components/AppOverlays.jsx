@@ -62,7 +62,7 @@ export default function AppOverlays({
   setShow3d,
 }) {
   const { equipment, setEquipment, drone, hardwareLabel, payload, sensor, batteryMin } = hw
-  const { params, speed, spacing, interval, gsd, footprint } = areaParams
+  const { params, speed, spacing, pace, gsd, footprint } = areaParams
   const { corridorPreview } = corridor
   const { inspectPoints } = inspect
   const { ring } = geom
@@ -168,7 +168,9 @@ export default function AppOverlays({
               // a mesma velocidade limitada que entra no plano e no ficheiro
               params={params.speed === speed ? params : { ...params, speed }}
               spacing={spacing}
-              interval={interval}
+              // o que a câmara dá a esta velocidade, e não o que se pede
+              interval={pace?.stepM ?? null}
+              intervalLimited={Boolean(pace?.limited)}
               gsd={gsd}
               footprint={footprint}
               pointDensity={pointDensity}

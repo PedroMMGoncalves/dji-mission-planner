@@ -16,7 +16,11 @@ import {
   payloadPair,
   positioningError,
 } from '../data/drones.js'
+import { stopsAtPhotos } from '../mission/areaPipeline/options.js'
+import { checkStepM } from '../mission/clearance.js'
+import { flownTracks } from '../mission/lidarCoverage.js'
 import { isMagnetometer } from '../mission/magnetometer.js'
+import { computeGSD } from '../utils/geo.js'
 import { FOCUS_MAX_PITCH } from '../utils/exporters.js'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
@@ -36,6 +40,7 @@ import { followErrorText, planErrorText } from '../mission/planError.js'
 import { modeFlights, modeTransit } from '../mission/modeTransit.js'
 import { preflightFor } from '../mission/preflightFor.js'
 import {
+  aglAlongLines,
   motionBlur,
   routeChecks,
   terrainReliefRange,
@@ -73,10 +78,9 @@ export function usePreflight({
   // o payload com a afinação do projecto: a taxa de impulsos de um LiDAR
   // com modos muda-lhe o tecto de altura
   const { drone, aircraft, activePayload: payload, vlosM, sensor, batteryMin, zoneConfig } = hw
-  const { params, speed, spacing, interval, gsdPitch, gsd, triggerWarn, avisoIntervalo } =
-    areaParams
-  const { corridorConfig, corridorSpeed, corridorTriggerWarn } = corridor
-  const { orbitConfig, orbitPlan } = orbit
+  const { params, speed, spacing, pace, gsdPitch, gsd, triggerWarn } = areaParams
+  const { corridorConfig, corridorSpeed, corridorTriggerWarn, corridorFlight } = corridor
+  const { orbitConfig, orbitPlan, orbitPace } = orbit
   const { faceConfig, facePlan } = face
   const { inspectPoints } = inspect
   const { split } = geom
@@ -90,7 +94,7 @@ export function usePreflight({
   } = corridorOnTerrain
   const { photoMode, plan, planOk, blocks, terrainResult, reference, zones, baseLayout, refBase } =
     area
-  const { calibrationFile, transits } = area
+  const { calibrationFile, transits, blockRefs } = area
   const {
     circularConfig,
     circularSpeed,
@@ -232,6 +236,25 @@ export function usePreflight({
     )
   }, [planOk, terrain, areaBasePoint])
   const tfActive = Boolean(terrainFollow.enabled && terrainResult && !terrainResult.error)
+  // a altura sobre o terreno ao longo das linhas, como se voam: o seguimento
+  // sobe com o terreno transversal, e a tolerância sozinha não o dizia
+  const refElev = reference?.elev ?? null
+  const linesAgl = useMemo(() => {
+    const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
+    if (!planOk || !elevationAt || sensor.type !== 'camera') return null
+    return aglAlongLines(
+      flownTracks({
+        plan: planOk,
+        blocks,
+        blockRefs,
+        refElev,
+        altitudeM: params.altitude,
+        terrainResult,
+      }),
+      elevationAt,
+      checkStepM(terrain.data?.resolutionM),
+    )
+  }, [planOk, terrain, sensor.type, blocks, blockRefs, refElev, params.altitude, terrainResult])
   const uncertainty = useMemo(
     () =>
       planOk && sensor.type === 'camera'
@@ -240,9 +263,11 @@ export function usePreflight({
             altitude: params.altitude,
             gimbalPitch: gsdPitch,
             spacing,
-            interval,
+            // o passo que a câmara dá, e não o que se pede
+            interval: pace?.stepM ?? null,
             posError,
             relief,
+            agl: linesAgl,
             terrainFollow: tfActive,
             toleranceM: terrainFollow.tolerance,
           })
@@ -253,14 +278,45 @@ export function usePreflight({
       params.altitude,
       gsdPitch,
       spacing,
-      interval,
+      pace,
       posError,
       relief,
+      linesAgl,
       tfActive,
       terrainFollow.tolerance,
     ],
   )
-  const blur = useMemo(() => (gsd != null ? motionBlur({ speed, gsdCm: gsd }) : null), [speed, gsd])
+  // sem arrastamento quando a aeronave pára em cada foto
+  const stopped = stopsAtPhotos(params)
+  const blur = useMemo(
+    () => (gsd != null && !stopped ? motionBlur({ speed, gsdCm: gsd }) : null),
+    [speed, gsd, stopped],
+  )
+  // e o dos outros modos que fotografam em andamento; na face pára-se
+  const modeBlur = useMemo(() => {
+    if (sensor.type !== 'camera') return null
+    if (missionMode === 'corridor')
+      return corridorFlight.stopsAtPhotos
+        ? null
+        : motionBlur({
+            speed: corridorSpeed,
+            gsdCm: computeGSD(sensor, corridorFlight.altitude) ?? 0,
+          })
+    if (missionMode === 'circular')
+      return motionBlur({ speed: circularSpeed, gsdCm: circularPlan?.stats?.gsdCm ?? 0 })
+    if (missionMode === 'orbit' && orbitPlan?.stats?.capture === 'photo')
+      return motionBlur({ speed: orbitConfig.speedMS, gsdCm: orbitPlan.stats.gsdCm ?? 0 })
+    return null
+  }, [
+    sensor,
+    missionMode,
+    corridorFlight,
+    corridorSpeed,
+    circularSpeed,
+    circularPlan,
+    orbitPlan,
+    orbitConfig.speedMS,
+  ])
   // Sobre a geometria que sai no KMZ do modo activo (view3d), e nao so na
   // area: a orbita, a fachada, o corredor e a inspeccao ficavam sem nenhuma
   // verificacao de rota, e foi na orbita que apareceu o troco inexecutavel.
@@ -289,13 +345,7 @@ export function usePreflight({
     aircraft.maxDescentMS,
   ])
 
-  // Obturador na órbita (M2-E6): a corda voada entre fotos contra o
-  // intervalo mínimo do payload — o circular já avisava, a órbita não
-  const orbitTriggerWarn = useMemo(() => {
-    const s = orbitPlan && !orbitPlan.error ? orbitPlan.stats : null
-    if (!s || s.capture === 'video' || !(s.pointsPerOrbit > 0)) return null
-    return avisoIntervalo(2 * s.radiusM * Math.sin(Math.PI / s.pointsPerOrbit), orbitConfig.speedMS)
-  }, [orbitPlan, orbitConfig.speedMS, avisoIntervalo])
+  const orbitTriggerWarn = orbitPace?.warn ?? null
 
   /* ----------------------------- Preflight ---------------------------- */
   // Uma só lista, calculada a partir do mesmo estado que a exportação usa
@@ -499,6 +549,7 @@ export function usePreflight({
         terrainDatum: terrain.data?.verticalDatum ?? null,
         uncertainty,
         blur,
+        modeBlur,
         route,
         clearance,
         terrainHoles,
@@ -607,6 +658,7 @@ export function usePreflight({
       gimbal,
       uncertainty,
       blur,
+      modeBlur,
       route,
       aglMaxM,
       terrainRoute,

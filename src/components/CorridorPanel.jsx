@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react'
 import { useT } from '../i18n.jsx'
+import { paceText } from '../mission/photoPace.js'
 import { rangeText, tCount } from '../i18n/format.js'
 import { FLIGHT_COLORS } from '../hooks/useCorridorMission.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
@@ -180,6 +181,8 @@ export default function CorridorPanel({
     frontOverlap: corridorConfig.frontOverlap,
     sideOverlap: corridorConfig.sideOverlap,
     interval: null,
+    photoStepM: null,
+    photoLimited: false,
   }
   const flights = corridorPlan?.flights?.length > 1 ? corridorPlan.flights : null
   const rowOf = (id) => baseRows.find((b) => b.id === id) ?? null
@@ -431,18 +434,16 @@ export default function CorridorPanel({
           {!isLidar && (
             <Readout
               label={t('stats.interval')}
-              value={Number.isFinite(flight.interval) ? `${flight.interval.toFixed(1)} m` : '—'}
+              value={
+                Number.isFinite(flight.photoStepM)
+                  ? `${flight.photoStepM.toFixed(1)} m${flight.photoLimited ? ` · ${t('stats.intervalLimited')}` : ''}`
+                  : '—'
+              }
             />
           )}
         </Grid>
         {triggerWarn && (
-          <Note tone="warn">
-            {t('cp.flight.triggerFast', {
-              s: triggerWarn.actualS.toFixed(2),
-              min: triggerWarn.minS.toFixed(1),
-              vmax: triggerWarn.maxSpeed.toFixed(1),
-            })}
-          </Note>
+          <Note tone="warn">{t('cp.flight.triggerFast', paceText(triggerWarn))}</Note>
         )}
         {!isLidar && (
           <Part>

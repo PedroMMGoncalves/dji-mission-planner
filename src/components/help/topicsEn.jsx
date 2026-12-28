@@ -1,5 +1,6 @@
 // Ajuda: os tópicos em inglês.
 import { DISCLAIMER_LINK, Kbd, whatChanged } from './shared.jsx'
+import { MIN_WAYPOINT_DIST_M } from '../../mission/limits/terrain.js'
 
 /** @typedef {import('./topicsPt.jsx').Topic} Topic */
 
@@ -1029,6 +1030,14 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 with the same heading, for obliques always facing the same way.
               </p>
               <p>
+                <strong>Camera limit</strong> — every camera has a minimum interval between photos
+                (0.7 s on the P1). If the height, overlap and speed ask for more, the panel, the map
+                and the report show the overlap and photos it can deliver, marked “camera limit”,
+                and the warning gives the maximum speed for what you asked. The file keeps the
+                requested interval. With a stop at every point there is no such limit.
+              </p>
+
+              <p>
                 <strong>Per-waypoint trigger</strong> — with “Trigger by: Waypoint”, each line is
                 densified into waypoints at equal steps ≤ interval and every one carries a
                 take-photo action (no distance trigger); the overshoot takes no photos. With “Follow
@@ -1133,11 +1142,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
             conservative (real overlap ≥ requested).
           </p>
           <p>
-            <strong>Waypoints closer than 2 m</strong> — DJI’s documentation says the aircraft skips
-            a point that close to the previous one, and the preflight blocks the export, in every
-            mode. It happens when photos are asked for very close together, as on a face at 5 m with
-            a high overlap: lower the overlap, or increase the standoff or the radius. Two
-            consecutive inspection points that close are not exported either.
+            <strong>Waypoints closer than {MIN_WAYPOINT_DIST_M} m</strong> — DJI asks for more than
+            2 m between them, because the aircraft skips a point closer than that, and the
+            application keeps a margin. The preflight blocks the export, in every mode. It happens
+            when photos are asked for very close together, as on a face at 5 m with a high overlap:
+            lower the overlap, or increase the standoff or the radius. Two consecutive inspection
+            points that close are not exported either.
           </p>
           <p>
             <strong>LiDAR over terrain</strong> — where the ground rises the swath narrows. The

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { payloadLabel, worstAglShown } from '../../data/drones.js'
 import { rangeText } from '../../i18n/format.js'
+import { paceText } from '../../mission/photoPace.js'
 import { terrainWaypointCount } from '../../mission/blocks.js'
 import { MAG_MIN_SPACING_M } from '../../mission/magnetometer.js'
 import { errorText } from '../../utils/appError.js'
@@ -336,15 +337,7 @@ export default function FlightCard({
           })}
         </Notice>
       )}
-      {triggerWarn && (
-        <Notice>
-          {t('cp.flight.triggerFast', {
-            s: triggerWarn.actualS.toFixed(2),
-            min: triggerWarn.minS.toFixed(1),
-            vmax: triggerWarn.maxSpeed.toFixed(1),
-          })}
-        </Notice>
-      )}
+      {triggerWarn && <Notice>{t('cp.flight.triggerFast', paceText(triggerWarn))}</Notice>}
       {waypointWarn != null && <Notice>{t('cp.flight.waypointWarn', { n: waypointWarn })}</Notice>}
       <div className="flex flex-col gap-2">
         <Help about={t('cp.orientation.title')} text={t('cp.orientation.azimuthHint')}>

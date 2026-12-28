@@ -16,6 +16,7 @@ import {
   repeatsFor,
   timeModelFor,
 } from '../magnetometer.js'
+import { minTriggerOf, photoPace } from '../photoPace.js'
 import { pointCloudTurnM } from '../pointCloud.js'
 import { triggerInterval } from '../triggerInterval.js'
 
@@ -55,6 +56,41 @@ export function areaTrigger(params, { alongM, sensorType, speed }) {
     speed,
   })
 }
+
+/**
+ * O passo entre fotos que se obtém (photoPace), e o que a contagem delas pede
+ * (areaPhotoCount). null sem câmara.
+ * @param {Record<string, any>} params
+ * @param {{writtenM: number|null}} trigger areaTrigger
+ * @param {{alongM: number, sensorType: string, speed: number, payload: any}} o
+ */
+export function areaPace(params, trigger, { alongM, sensorType, speed, payload }) {
+  if (sensorType !== 'camera') return null
+  return photoPace({
+    askedM: trigger.writtenM,
+    speed,
+    minS: minTriggerOf(payload),
+    alongM,
+    stops: stopsAtPhotos(params),
+  })
+}
+
+/** A aeronave pára em cada foto: nem o intervalo mínimo nem o arrastamento contam. */
+export const stopsAtPhotos = (params) =>
+  params.triggerMode === 'waypoint' && params.waypointStops === 'all'
+
+/**
+ * @param {import('../photoPace.js').PhotoPace|null} pace
+ * @param {{params: Record<string, any>, spacingM: number}} o
+ */
+export const photoCounting = (pace, { params, spacingM }) =>
+  pace && {
+    stepM: pace.stepM,
+    share: pace.share,
+    byPoint: params.triggerMode === 'waypoint',
+    spacingM,
+    overshootM: Math.max(0, params.overshoot || 0),
+  }
 
 /**
  * A inclinação que decide o GSD: com a passagem nadir extra (R2.10) o produto

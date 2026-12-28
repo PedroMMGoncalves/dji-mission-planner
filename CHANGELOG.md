@@ -67,6 +67,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A densidade pedida abaixo do que se consegue diz o que a limita**, a velocidade das fotos da L3 ou a
   da aeronave. O aviso de chão por varrer já não traz «a — m do terreno», nem o do tecto «300 m acima
   de 300 m». A inspecção com a L3 tem o botão desligado e a razão ao lado.
+- **As fotos e a sobreposição são as que a câmara consegue tirar.** A P1 a 50 m, 85/70 e 15 m/s pede uma
+  foto a cada 0,34 s e só faz uma a cada 0,7 s: o painel avisava e mostrava «79–90 %» e 1611 fotos;
+  mostra 69 % e metade das fotos, com «limite da câmara». O aviso diz as duas saídas: a velocidade
+  máxima, ou a sobreposição que se obtém à escolhida. O KMZ não muda.
+- **A parar em todos os waypoints já não há avisos de intervalo nem de arrastamento**, e o corredor, o
+  circular e a órbita passam a ter o de arrastamento.
+- **O número de fotos é o do ficheiro**: conta-se na rota 3D e com o intervalo arredondado que se escreve.
+  Saíam até 7 % a menos.
+- **O pior GSD e a maior altura são os das linhas como se voam**, e não a altura pedida mais a tolerância.
+- O aviso de waypoints demasiado juntos diz o limite que aplica, 2.1 m.
 
 ### Alterado (mapa, zonas e voos feitos)
 

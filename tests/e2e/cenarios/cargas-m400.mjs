@@ -3,7 +3,7 @@ import { OUT } from '../apoio/ambiente.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { headerExport } from '../apoio/exportar.mjs'
-import { exportReady } from '../apoio/pagina.mjs'
+import { bodyText, exportReady } from '../apoio/pagina.mjs'
 import { abrirNoPainel, revelar, TF } from '../apoio/painel.mjs'
 import { comProjecto } from '../apoio/projecto.mjs'
 import { toLL, toM } from '../fixtures.mjs'
@@ -168,5 +168,119 @@ scenario('l3-so-o-que-usa', async () => {
   )
   check('L3 só o que usa: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
+  return { page }
+})
+
+/* ---- a P1 mais depressa do que a câmara dispara ------------------------ */
+// 50 m, 85/70 e 15 m/s: uma foto a cada 0,34 s pedida, uma a cada 0,7 s possível.
+const p1 = (params, mais = {}) => ({
+  drone: { aircraftId: 'M400', payloadId: 'P1' },
+  // 500 × 250 m
+  ring: [
+    [1000, 1000],
+    [1500, 1000],
+    [1500, 1250],
+    [1000, 1250],
+  ].map(([x, y]) => toLL(x, y)),
+  split: { mode: 'none' },
+  battery: { batteryId: 'TB100', usefulMin: 35 },
+  params: { angle: 90, overshoot: 0, ...params },
+  ...mais,
+})
+const fechar = (page) => page.keyboard.press('Escape')
+const avisos = async (page) => {
+  await page.getByTestId('preflight-pill').click()
+  const txt = await bodyText(page)
+  await fechar(page)
+  return txt
+}
+/** As fotos dos grupos de disparo de um ficheiro, a cada `passo` metros. */
+const fotosEm = (xml, passo) => {
+  const pts = pontos(xml)
+  return [...xml.matchAll(/<wpml:actionGroup>([\s\S]*?)<\/wpml:actionGroup>/g)]
+    .filter((g) => /^multiple/.test(tag(g[1], 'actionTriggerType')[0]))
+    .reduce((n, g) => {
+      const [de, ate] = ['actionGroupStartIndex', 'actionGroupEndIndex'].map(
+        (k) => +tag(g[1], k)[0],
+      )
+      return n + Math.floor(metros(pts.slice(de, ate + 1)) / passo + 1e-6) + 1
+    }, 0)
+}
+scenario('p1-limite-da-camara', async () => {
+  const pedido = { altitude: 50, frontOverlap: 85, sideOverlap: 70, speed: 15 }
+  const { page, errors } = await comProjecto({ area: fx.rect }, p1(pedido))
+  const metricas = await page.getByTestId('stats-panel').innerText()
+  const aviso = await avisos(page)
+  check(
+    'P1 a 15 m/s: as Métricas dizem o intervalo e a sobreposição que a câmara dá, marcados',
+    /10\.5 m/.test(metricas) && /limite da câmara/.test(metricas) && /6\d–7\d \/ /.test(metricas),
+    metricas.replace(/\s+/g, ' ').slice(0, 400),
+  )
+  check(
+    'P1 a 15 m/s: o aviso diz as duas saídas',
+    /voe a 7\.\d m\/s ou menos; a 15\.0 m\/s obtém 69 %/.test(aviso),
+    aviso.match(/O disparo pede[^\n]*/)?.[0],
+  )
+  const [rota] = await baixar(page, 'p1-limite.kmz')
+  const passo = Number(tag(rota.wpml, 'actionTriggerParam').find((v) => Number(v) > 0))
+  const [pedidas, saem] = [fotosEm(rota.wpml, passo), fotosEm(rota.wpml, 10.5)]
+  const mostradas = Number(
+    (await page.getByTestId('stats-panel').innerText())
+      .replace(/(\d)[\s\u00a0\u202f](?=\d{3}\b)/g, '$1')
+      .match(/fotos[^\d]*(\d+)/i)?.[1],
+  )
+  check(
+    'P1 a 15 m/s: o ficheiro leva o pedido, e as fotos mostradas são as que saem',
+    passo < 5.2 && Math.abs(mostradas - saem) <= 3 && mostradas < 0.55 * pedidas,
+    `${passo} m no ficheiro (${pedidas} pedidas); ${mostradas} mostradas, ${saem} a 10,5 m`,
+  )
+  await page.getByTestId('preflight-pill').click()
+  await page.screenshot({ path: join(OUT, 'p1-limite-da-camara.png') })
+  await page.close()
+
+  const parada = await comProjecto(
+    { area: fx.rect },
+    p1({
+      altitude: 40,
+      frontOverlap: 80,
+      sideOverlap: 70,
+      speed: 10,
+      triggerMode: 'waypoint',
+      waypointStops: 'all',
+    }),
+  )
+  const semAvisos = await avisos(parada.page)
+  check(
+    'P1 com foto por waypoint a parar em todos: nem intervalo nem arrastamento',
+    !/câmara só faz uma|arrastamento a 1\/500/.test(semAvisos),
+  )
+  await parada.page.close()
+
+  const corredor = await comProjecto(
+    { area: fx.rect },
+    p1(
+      { altitude: 100 },
+      {
+        missionMode: 'corridor',
+        corridorConfig: {
+          centreline: [toLL(1000, 1000), toLL(1500, 1200)],
+          bufferM: 30,
+          ownParams: true,
+          altitude: 30,
+          frontOverlap: 85,
+          sideOverlap: 70,
+          speedMS: 12,
+        },
+      },
+    ),
+  )
+  const doCorredor = await avisos(corredor.page)
+  check(
+    'P1 no corredor a 30 m e 12 m/s: o arrastamento avisa como na área',
+    /arrastamento a 1\/500 s é de 6\.4 px/.test(doCorredor),
+    doCorredor.match(/arrastamento[^\n]*/)?.[0],
+  )
+  check('P1 no limite: sem erros de página', !errors.length && !corredor.errors.length)
+  await corredor.page.close()
   return { page }
 })

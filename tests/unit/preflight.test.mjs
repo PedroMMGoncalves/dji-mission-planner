@@ -3,6 +3,7 @@
  * avisos e lembretes calculados de um estado como o da aplicação.
  */
 import { describe, expect, test } from 'vitest'
+import { photoPace } from '../../src/mission/photoPace.js'
 import {
   hasBlockers,
   preflightArea,
@@ -203,7 +204,7 @@ describe('preflightArea', () => {
       basePoint: null,
       baseDistance: null,
       aglWarn: { cap: 100, worstAgl: 105.4 },
-      triggerWarn: { actualS: 0.5, minS: 0.7, maxSpeed: 7.1 },
+      triggerWarn: photoPace({ askedM: 5, speed: 10, minS: 0.7, alongM: 25 }).warn,
     })
     expect(codes(items)).toEqual(['agl-cap', 'shutter', 'no-base', 'heights-relative'])
     expect(items[0].params).toEqual({ cap: 100, worst: 105 })
@@ -271,7 +272,7 @@ describe('preflightArea', () => {
           ...base(),
           basePoint: null,
           aglWarn: { cap: 1, worstAgl: 2 },
-          triggerWarn: { actualS: 1, minS: 1, maxSpeed: 1 },
+          triggerWarn: photoPace({ askedM: 5, speed: 10, minS: 0.7, alongM: 25 }).warn,
         }),
       ),
       ...codes(preflightArea({ ...base(), plan: { ...plan, stats: { flightTimeS: 1e5 } } })),

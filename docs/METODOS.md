@@ -159,9 +159,29 @@ rotas de waypoints guardam. A sobreposição lateral não entra no intervalo
 (é o espaçamento), e a velocidade só entra na conversão para segundos e no
 aviso do obturador.
 
-Aviso de obturador (`src/hooks/useAreaParams.js`): `interval / v < minTriggerS` (0,7 s por
-omissão) marca o intervalo como impossível à velocidade `v` e sugere
-`vmax = interval / minTriggerS`.
+Limite da câmara (`src/mission/photoPace.js`): entre duas fotos passa pelo menos
+`minTriggerS` (0,7 s por omissão). O KMZ leva sempre o que se pediu; o que se mostra é o
+que se obtém:
+
+```
+pedido = o passo do ficheiro   (metros à décima; por tempo, os segundos à décima × v)
+passo  = max(pedido, minTriggerS · v)
+frontal = 1 − passo / along
+vmax   = pedido / minTriggerS   (à décima, por defeito)
+```
+
+Com `passo > pedido`, a sobreposição, o intervalo, o número de fotos e os pontos no mapa
+são os do `passo`, marcados «limite da câmara», e o aviso diz as duas saídas: `vmax`, ou a
+sobreposição que se obtém à velocidade escolhida. A P1 a 50 m, 85/70 e 15 m/s pede uma foto
+a cada 0,34 s e dá uma a cada 10,5 m: 69 % e não 85 %. Vale para o disparo por distância e
+por tempo, e para a foto por ponto sem paragem (área, corredor, circular e órbita), em que
+saem `n · pedido / passo` fotos. A aeronave que pára em cada foto tem o tempo que for
+preciso: sem limite, sem aviso e sem arrastamento.
+
+O número de fotos conta-se na rota de cada ficheiro: por grupo de disparo,
+`floor(comprimento / passo) + 1`, com o comprimento 3D quando há seguimento de terreno.
+Em planta e com o passo por arredondar saíam até 7 % a menos. A distância que o Pilot 2
+mede no disparo (3D ou em planta) está por confirmar (docs/VALIDACAO.md).
 
 Incerteza propagada (`src/mission/uncertainty.js`): as grandezas acima
 são apresentadas também como intervalos [pior, melhor], por propagação de
@@ -170,11 +190,15 @@ no domínio). Entradas: o erro de posicionamento da aeronave (fichas DJI,
 precisão em pairagem: GNSS ±0,5 m vertical / ±1,5 m horizontal; RTK
 1–1,5 cm + 1 ppm, aqui ±0,03 / ±0,02 m; caixa "RTK activo") e o relevo
 dentro da área relativo à referência (amostrado no relevo carregado até
-400 waypoints) ou, com seguimento de terreno, a tolerância:
+400 waypoints) ou, com seguimento de terreno, a tolerância. Com o relevo carregado
+mede-se a altura ao longo das linhas como se voam (`aglAlongLines`, com o passo da folga
+ao solo), e só se lhe junta σv: o seguimento sobe com o terreno mais alto da faixa, e a
+altura sobre o ponto mais baixo passa `H + tol`:
 
 ```
-AGL  ∈ [H − subida_max − σv,  H + descida_max + σv]      (sem seguimento)
-AGL  ∈ [H − tol − σv,  H + tol + σv]                      (com seguimento)
+AGL  ∈ [min − σv,  max + σv]      ao longo das linhas        (com relevo)
+AGL  ∈ [H − subida_max − σv,  H + descida_max + σv]      (sem altura medida, sem seguimento)
+AGL  ∈ [H − tol − σv,  H + tol + σv]                      (sem altura medida, com seguimento)
 GSD, pegada: avaliados nos dois extremos de AGL
 frontal_pior = 1 − (interval + σh) / along(AGL_min);  melhor com (interval − σh) e AGL_max
 lateral_pior = 1 − (spacing  + σh) / across(AGL_min); idem
@@ -183,7 +207,8 @@ lateral_pior = 1 − (spacing  + σh) / across(AGL_min); idem
 Abaixo de 60 % frontal ou 50 % lateral no pior caso o preflight avisa.
 Arrastamento por movimento: `blur = v · t_exp`, apresentado a 1/1000 s e
 1/500 s em cm e em píxeis do GSD nominal; acima de 1 px a 1/500 s o
-preflight avisa. O erro em voo é maior do que em pairagem; os valores
+preflight avisa, na área, no corredor, no circular e na órbita. Na face, e onde a
+aeronave pára em cada foto, não há arrastamento. O erro em voo é maior do que em pairagem; os valores
 ficam para calibrar com os logs (secção 16).
 
 Densidade LiDAR (pontos/m²), com a PRR de retorno único como valor
@@ -4165,6 +4190,7 @@ Exportação WPML e disparo.
 | `WPML_MAX_SHOTS` | 10 | inclinações | inclinações por ponto que o ficheiro aceita |
 | `TRIGGER_PARAM_SCALE` | 10 | por unidade | disparo: casas do valor escrito (uma casa decimal) |
 | `MIN_TRIGGER_PARAM` | 0,1 | s ou m | disparo: valor escrito mais pequeno |
+| `DEFAULT_MIN_TRIGGER_S` | 0,7 | s | intervalo mínimo entre fotos de um payload que não o declara |
 | `TRIGGER_LINK_SPACINGS` | 2,5 | espaçamentos | ligação entre faixas que quebra o disparo |
 | `TRIGGER_LINK_MIN_M` | 60 | m | ligação entre faixas mais curta que pode quebrar o disparo |
 | `FOCUS_MAX_PITCH` | −45 | ° | inclinação até à qual se foca no primeiro ponto |

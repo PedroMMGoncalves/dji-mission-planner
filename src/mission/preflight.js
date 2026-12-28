@@ -13,6 +13,7 @@ import { zoneNames } from './outsideZones.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
 import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
+import { paceText } from './photoPace.js'
 import { selfTransitM } from '../utils/geo.js'
 import {
   DEFAULT_WPML_VERSION,
@@ -880,15 +881,7 @@ export function preflightArea(c) {
 
   if (c.aglWarn)
     out.push(item('warn', 'agl-cap', { cap: c.aglWarn.cap, worst: worstAglShown(c.aglWarn) }))
-  if (c.triggerWarn) {
-    out.push(
-      item('warn', 'shutter', {
-        s: c.triggerWarn.actualS.toFixed(2),
-        min: c.triggerWarn.minS.toFixed(1),
-        vmax: c.triggerWarn.maxSpeed.toFixed(1),
-      }),
-    )
-  }
+  out.push(...shutterItems(c))
 
   // alturas elipsoidais no MDT: as diferencas continuam certas, mas a cota
   // do ponto de descolagem que o operador compara com o mapa nao e a mesma
@@ -908,13 +901,7 @@ export function preflightArea(c) {
     )
   }
   out.push(...lidarCoverageItems(c))
-  // arrastamento por movimento acima de um pixel a 1/500 s
-  const slow = Array.isArray(c.blur)
-    ? c.blur.find((b) => Math.abs(b.exposureS - 1 / 500) < 1e-9)
-    : null
-  if (slow && slow.blurPx != null && slow.blurPx > 1) {
-    out.push(item('warn', 'blur', { px: slow.blurPx.toFixed(1), cm: slow.blurCm.toFixed(1) }))
-  }
+  out.push(...blurItems(c))
   out.push(...routeItems(c))
 
   const usable = usableBatteryMin(c.batteryMin, c.reservePct)
@@ -1037,15 +1024,7 @@ export function preflightPlan(c) {
   out.push(...speedItems(c))
   if (c.aglWarn)
     out.push(item('warn', 'agl-cap', { cap: c.aglWarn.cap, worst: worstAglShown(c.aglWarn) }))
-  if (c.triggerWarn) {
-    out.push(
-      item('warn', 'shutter', {
-        s: c.triggerWarn.actualS.toFixed(2),
-        min: c.triggerWarn.minS.toFixed(1),
-        vmax: c.triggerWarn.maxSpeed.toFixed(1),
-      }),
-    )
-  }
+  out.push(...shutterItems(c), ...blurItems(c))
   const usable = usableBatteryMin(c.batteryMin, c.reservePct)
   if (usable != null && Number.isFinite(plan.stats?.flightTimeS)) {
     // com o trânsito de ida e volta, como a área (o corredor e o circular
@@ -1479,6 +1458,30 @@ function lidarCoverageItems(c) {
       ? item('block', 'lidar-gap-edge-no-line', gap)
       : item('block', 'lidar-gap-edge', { ...gap, agl }),
   ]
+}
+
+/**
+ * Fotos pedidas mais depressa do que a câmara dispara (photoPace.js): avisa e
+ * diz as duas saídas. Sem pegada ao longo da rota (órbita, circular) o que se
+ * obtém diz-se em metros entre fotos.
+ */
+function shutterItems(c) {
+  if (!c.triggerWarn) return []
+  const { s, min, vmax, v, m, pct } = paceText(c.triggerWarn)
+  return [
+    c.triggerWarn.overlapPct == null
+      ? item('warn', 'shutter-step', { s, min, vmax, v, m })
+      : item('warn', 'shutter', { s, min, vmax, v, pct }),
+  ]
+}
+
+/** Arrastamento por movimento acima de um pixel a 1/500 s, onde se fotografa em andamento. */
+function blurItems(c) {
+  const slow = Array.isArray(c.blur)
+    ? c.blur.find((b) => Math.abs(b.exposureS - 1 / 500) < 1e-9)
+    : null
+  if (!(slow?.blurPx > 1)) return []
+  return [item('warn', 'blur', { px: slow.blurPx.toFixed(1), cm: slow.blurCm.toFixed(1) })]
 }
 
 /** LiDAR com distância mínima de detecção: aviso quando se voa abaixo dela. */

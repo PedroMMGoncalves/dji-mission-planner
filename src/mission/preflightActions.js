@@ -158,6 +158,7 @@ export const PREFLIGHT_ACTIONS = {
   'speed-above-documented': open('flight'),
   'agl-cap': open('flight'),
   shutter: open('flight'),
+  'shutter-step': open('flight'),
   blur: open('flight'),
   'overlap-uncertain': open('flight'),
   'gimbal-range': open('gimbal'),

@@ -1,4 +1,5 @@
 import { useT } from '../i18n.jsx'
+import { paceText } from '../mission/photoPace.js'
 import { tCount } from '../i18n/format.js'
 import { orbitExportName } from '../mission/exportParams.js'
 import { planErrorText } from '../mission/planError.js'
@@ -402,11 +403,7 @@ export default function OrbitPanel({
         </Grid>
         {triggerWarn && (
           <Note tone="warn" testId="orbit-trigger-warn">
-            {t('cp.flight.triggerFast', {
-              s: triggerWarn.actualS.toFixed(2),
-              min: triggerWarn.minS.toFixed(1),
-              vmax: triggerWarn.maxSpeed.toFixed(1),
-            })}
+            {t('cp.flight.triggerFastStep', paceText(triggerWarn))}
           </Note>
         )}
         {stats && (

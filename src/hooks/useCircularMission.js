@@ -19,6 +19,7 @@ import {
 import { circularExportParams, missionSignature } from '../mission/exportParams.js'
 import { bboxCovers, bboxOfPoints } from '../mission/corridorTerrain.js'
 import { baseZoneFor, referenceElevation } from '../mission/reference.js'
+import { withPhotoPace } from '../mission/photoPace.js'
 import { usableBatteryMin } from '../mission/preflight.js'
 import { exportBlocksZip, exportWPMLKmz } from '../utils/exporters.js'
 import { useExported } from './useExported.js'
@@ -51,8 +52,8 @@ export function useCircularMission({
     batteryMin,
   } = hw
   const { terrain, terrainFollow } = terrainState
-  // (intervaloM, velocidade) → aviso do obturador ou null
-  const { avisoIntervalo } = areaParams
+  // o passo entre fotos que a câmara dá (photoPace.js)
+  const { paceOf } = areaParams
   const [circularConfig, setCircularConfig] = useState(() => ({ ...DEFAULT_CIRCULAR_CONFIG }))
 
   const setCircularParam = useCallback((key, value) => {
@@ -71,7 +72,7 @@ export function useCircularMission({
   // missão circular que o resumo do projecto somava. Criada, conta no resumo
   // seja qual for o separador aberto, como as outras.
   const active = circularConfig.enabled || missionMode === 'circular'
-  const planFlat = useMemo(() => {
+  const planAsked = useMemo(() => {
     if (!active || !ring || !validation?.valid) return null
     return generateCircularPlan(ring, {
       sensor: sensor.type === 'camera' ? sensor : null,
@@ -95,15 +96,19 @@ export function useCircularMission({
     frontOverlap,
     circularSpeed,
   ])
-  const planFlatOk = planFlat && !planFlat.error ? planFlat : null
-
   // O obturador acompanha a distância entre fotos AO LONGO DO CÍRCULO (a
-  // corda entre pontos), não o intervalo das grelhas da área
-  const circularTriggerWarn = useMemo(() => {
-    if (!planFlatOk || sensor.type !== 'camera') return null
-    const spacing = circlePhotoSpacingM(planFlatOk.stats)
-    return spacing ? avisoIntervalo(spacing, circularSpeed) : null
-  }, [planFlatOk, sensor.type, avisoIntervalo, circularSpeed])
+  // corda entre pontos), não o intervalo das grelhas da área; a aeronave não
+  // pára nos pontos, e as fotos que não acompanha não saem
+  const circularPace = useMemo(
+    () =>
+      planAsked && !planAsked.error
+        ? paceOf(circlePhotoSpacingM(planAsked.stats), circularSpeed)
+        : null,
+    [planAsked, paceOf, circularSpeed],
+  )
+  const circularTriggerWarn = circularPace?.warn ?? null
+  const planFlat = useMemo(() => withPhotoPace(planAsked, circularPace), [planAsked, circularPace])
+  const planFlatOk = planFlat && !planFlat.error ? planFlat : null
 
   const circularAdvice = useMemo(
     () =>
@@ -293,6 +298,7 @@ export function useCircularMission({
     // altura e sobreposição frontal que o circular usa (as suas ou as da área)
     circularFlight: { own: ownParams, altitude, frontOverlap },
     circularTriggerWarn,
+    circularPace,
     circularPlan,
     circularAdvice,
     circularRadiusAdvice,

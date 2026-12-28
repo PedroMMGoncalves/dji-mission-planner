@@ -13,10 +13,13 @@ import { DEFAULT_PARAMS, clampParam } from '../mission/defaults.js'
 import {
   areaGsdPitch,
   areaOptions,
+  areaPace,
   areaSpacingM,
   areaTrigger,
+  photoCounting,
   speedWithin,
 } from '../mission/areaPipeline/options.js'
+import { minTriggerOf, photoPace } from '../mission/photoPace.js'
 import { effectiveParams } from '../mission/effectiveParams.js'
 import { computeFootprint, computeGSD, lidarPasses, lidarPointDensity } from '../utils/geo.js'
 import { useSame } from './useSame.js'
@@ -118,6 +121,27 @@ export function useAreaParams({
     ],
   )
   const interval = trigger.intervalM
+  // o passo entre fotos que a câmara dá a esta velocidade (photoPace.js): é ele,
+  // e não o pedido, que entra na contagem, na sobreposição e no mapa
+  const pace = useMemo(
+    () =>
+      areaPace({ triggerMode: params.triggerMode, waypointStops: params.waypointStops }, trigger, {
+        alongM: footprint.along,
+        sensorType: sensor.type,
+        speed,
+        payload,
+      }),
+    [
+      params.triggerMode,
+      params.waypointStops,
+      trigger,
+      footprint.along,
+      sensor.type,
+      speed,
+      payload,
+    ],
+  )
+  const photoCount = useSame(photoCounting(pace, { params, spacingM: spacing }))
   // as opções de cada etapa do plano: cada grupo só muda com o que a sua etapa lê
   const all = useMemo(
     () => areaOptions(params, { sensor, spacingM: spacing, intervalM: interval, speed }),
@@ -183,28 +207,15 @@ export function useAreaParams({
   )
 
   // intervalo entre fotos abaixo do que o obturador consegue?
-  const avisoObturador = useCallback(
-    (v) => {
-      if (interval == null || !(v > 0)) return null
-      const minS = payload.minTriggerS ?? 0.7
-      const actualS = interval / v
-      if (actualS >= minS) return null
-      return { actualS, minS, maxSpeed: interval / minS }
-    },
-    [interval, payload],
-  )
-  const triggerWarn = useMemo(() => avisoObturador(speed), [avisoObturador, speed])
-  // o mesmo aviso para um intervalo que não é o da área (as fotos ao longo
-  // de um círculo no modo circular)
-  const avisoIntervalo = useCallback(
-    (intervalM, v) => {
-      if (!(intervalM > 0) || !(v > 0)) return null
-      const minS = payload.minTriggerS ?? 0.7
-      const actualS = intervalM / v
-      if (actualS >= minS) return null
-      return { actualS, minS, maxSpeed: intervalM / minS }
-    },
-    [payload],
+  const triggerWarn = pace?.warn ?? null
+  // a mesma conta para um passo que não é o da área (as fotos ao longo de um
+  // círculo, de uma volta da órbita ou do corredor)
+  const paceOf = useCallback(
+    (askedM, v, more = {}) =>
+      sensor.type === 'camera'
+        ? photoPace({ askedM, speed: v, minS: minTriggerOf(payload), ...more })
+        : null,
+    [sensor.type, payload],
   )
   // Reimportar um WPML devolve nome, altitude e velocidade da missão antiga;
   // devolve o que os repõe, para o Ctrl+Z desfazer a importação inteira (#153)
@@ -295,13 +306,16 @@ export function useAreaParams({
     spacing,
     trigger,
     interval,
+    pace,
+    // o que a contagem das fotos pede (areaPhotoCount)
+    photoCount,
     // as opções de cada etapa do plano (areaPipeline/options.js)
     options,
     gsdPitch,
     gsd,
     pointDensity,
     triggerWarn,
-    avisoIntervalo,
+    paceOf,
     onImportedMission,
     importedChange,
     flightPresets,
