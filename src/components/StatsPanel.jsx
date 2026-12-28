@@ -40,6 +40,18 @@ export function fmtTime(s) {
   return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`
 }
 
+/**
+ * Os conjuntos que a missão pede, contra os que há: uma rota que passa do tempo útil pede
+ * vários, e por isso não são os voos.
+ * @param {(key: string, vars?: Record<string, any>) => string} t
+ * @param {{needed: number, sets: number|null, setsCheck?: any}} ops opsSummary
+ */
+export function setsNeededText(t, { needed: n, sets, setsCheck }) {
+  if (sets == null) return tCount(t, 'stats.setsNeeded', n, { n })
+  if (setsCheck?.capacity == null) return tCount(t, 'stats.setsVs', n, { n, s: sets })
+  return tCount(t, 'stats.setsDay', n, { n, c: setsCheck.capacity })
+}
+
 /** mm:ss (ou h:mm:ss) para comparar um voo com o tempo útil da bateria. */
 export function fmtClock(s) {
   if (!Number.isFinite(s)) return '—'
@@ -426,16 +438,7 @@ export default function StatsPanel({
             <Row
               testId="stats-sets"
               label={t('stats.batteries')}
-              value={
-                ops.sets == null
-                  ? tCount(t, 'stats.setsNeeded', ops.flights, { n: ops.flights })
-                  : ops.setsCheck?.capacity != null
-                    ? tCount(t, 'stats.setsDay', ops.flights, {
-                        n: ops.flights,
-                        c: ops.setsCheck.capacity,
-                      })
-                    : tCount(t, 'stats.setsVs', ops.flights, { n: ops.flights, s: ops.sets })
-              }
+              value={setsNeededText(t, ops)}
               tone={ops.short ? 'near' : 'ok'}
               hint={
                 ops.short

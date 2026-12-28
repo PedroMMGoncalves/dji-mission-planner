@@ -10,7 +10,7 @@ import { sensorCaps } from '../data/sensorTypes.js'
 import { convexHull } from '../mission/baseLayout.js'
 import { flightsInOrder, splitIntoDays } from '../mission/batteryPlan.js'
 import { flightsVsSets } from '../mission/equipment.js'
-import { opsSummary } from '../mission/opsSummary.js'
+import { batteriesFor, opsSummary } from '../mission/opsSummary.js'
 import { blockWorstTransitM, blockWorstVlosM } from '../mission/takeoffZones.js'
 import { timeModelFor } from '../mission/magnetometer.js'
 import { aggregatePlans, distanceToArea, selfTransitM } from '../utils/geo.js'
@@ -180,11 +180,7 @@ export function useMissionOps({
       flightsVsSets(equipment, drone.aircraftId, missionBatteryType.id, Math.max(1, n))
     // uma rota única acima do tempo útil são vários voos (M2-G6: contava
     // sempre 1 contra os conjuntos)
-    const usefulS = batteryMin > 0 ? batteryMin * 60 : null
-    const singleFlights = (timeS, transitS) =>
-      usefulS && Number.isFinite(timeS)
-        ? Math.max(1, Math.ceil((timeS + (transitS || 0)) / usefulS))
-        : 1
+    const singleFlights = (timeS, transitS) => batteriesFor([{ timeS, transitS }], batteryMin)
     if (missionMode === 'area') {
       const n = blocks?.length ?? 0
       const transitS = singleAreaTransitS
@@ -203,33 +199,39 @@ export function useMissionOps({
       })
     }
     if (missionMode === 'circular') {
-      const n = circularBlocks?.length > 1 ? circularBlocks.length : 0
       const transitS = circularRouteOps?.transitS ?? transit(circularBaseDistance, circularSpeed)
-      return opsSummary({
-        blocks: n
+      const flights =
+        circularBlocks?.length > 1
           ? circularBlocks.map((b, i) => ({ id: i + 1, timeS: b.timeS, transitS: b.transitS ?? 0 }))
-          : null,
+          : null
+      return opsSummary({
+        blocks: flights,
         singleTimeS: modeStats?.flightTimeS ?? null,
         singleTransitS: transitS,
         usefulMin: batteryMin,
         bases: bases.length,
-        sets: flightsOf(n || singleFlights(modeStats?.flightTimeS, transitS)),
+        sets: flightsOf(
+          flights
+            ? batteriesFor(flights, batteryMin)
+            : singleFlights(modeStats?.flightTimeS, transitS),
+        ),
       })
     }
     if (missionMode === 'corridor' && corridorFlightOps) {
       // partido em voos: cada voo com o seu trânsito, contra o tempo útil
+      const flights = corridorFlightOps.map((f, i) => ({
+        id: i + 1,
+        timeS: f.timeS,
+        transitS: f.ops?.transitS ?? 0,
+      }))
       return opsSummary({
-        blocks: corridorFlightOps.map((f, i) => ({
-          id: i + 1,
-          timeS: f.timeS,
-          transitS: f.ops?.transitS ?? 0,
-        })),
+        blocks: flights,
         byBlock: Object.fromEntries(
           corridorFlightOps.map((f, i) => [i + 1, { flightLabel: f.label }]),
         ),
         usefulMin: batteryMin,
         bases: bases.length,
-        sets: flightsOf(corridorFlightOps.length),
+        sets: flightsOf(batteriesFor(flights, batteryMin)),
       })
     }
     const transitS = missionMode === 'corridor' ? (corridorRouteOps?.transitS ?? 0) : 0
