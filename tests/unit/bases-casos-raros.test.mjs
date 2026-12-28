@@ -340,6 +340,8 @@ describe('proposta de bases', () => {
       outOfVlos: 0,
       poorSites: 0,
       overLimit: null,
+      idle: [],
+      near: [],
     })
     const r = applyProposal({ bases: null, manual: null, proposal: null })
     expect(r).toEqual({
@@ -349,6 +351,8 @@ describe('proposta de bases', () => {
       outOfVlos: 0,
       poorSites: 0,
       overLimit: null,
+      idle: [],
+      near: [],
     })
     // uma proposta num ponto inválido não cria base
     const bad = applyProposal({

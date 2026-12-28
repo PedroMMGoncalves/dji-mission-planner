@@ -1,4 +1,5 @@
 /** As bases de descolagem: propor, ler e esperar pelas zonas. */
+import * as turf from '@turf/turf'
 import { abrirNoPainel } from './painel.mjs'
 import { savedProject } from './projecto.mjs'
 
@@ -95,3 +96,21 @@ export const panelViews = async (page, attrName = 'data-view') => {
     }),
   )
 }
+
+/** Blocos do KML «Bases e blocos»: id, rótulo do voo e contorno. */
+export const kmlBlocks = (kml) =>
+  [...kml.matchAll(/<Placemark>([\s\S]*?)<\/Placemark>/g)]
+    .map((m) => m[1])
+    .filter((p) => /<Polygon>/.test(p) && /bloco (\d+)/.test(p))
+    .map((p) => {
+      const coords = /<LinearRing><coordinates>([^<]*)<\/coordinates>/.exec(p)[1]
+      const ring = coords
+        .trim()
+        .split(/\s+/)
+        .map((c) => c.split(',').slice(0, 2).map(Number))
+      return {
+        id: Number(/bloco (\d+)/.exec(p)[1]),
+        label: /<name>([^<]*)<\/name>/.exec(p)[1],
+        poly: turf.polygon([ring]),
+      }
+    })

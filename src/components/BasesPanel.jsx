@@ -55,6 +55,9 @@ export default function BasesPanel({
   proposing = null,
   carryLost = 0,
   onDismissCarry = null,
+  // voos com a base atribuída, e o que os devolve à mais próxima
+  assigned = [],
+  onAutomatic = null,
   assignMode = false,
   vlosM,
   defaultRadiusM,
@@ -176,7 +179,58 @@ export default function BasesPanel({
               })}
             </span>
           )}
+          {proposal.idle?.length > 0 && (
+            <span data-testid="bases-proposal-idle" className="text-amber-300">
+              {' '}
+              {tCount(t, 'bases.proposedIdle', proposal.idle.length, {
+                bases: proposal.idle.join(', '),
+              })}
+            </span>
+          )}
+          {(proposal.near ?? []).map((p) => (
+            <span key={`${p.a}-${p.b}`} data-testid="bases-proposal-near">
+              {' '}
+              {t(`bases.near.${nearReason(p, proposal.max)}`, {
+                a: p.a,
+                b: p.b,
+                alone: p.alone ?? '',
+                m: Math.round(p.m),
+                max: proposal.max,
+              })}
+            </span>
+          ))}
         </p>
+      )}
+
+      {hasBlocks && assigned.length > 0 && onAutomatic && (
+        <div
+          data-testid="bases-assigned"
+          className="flex flex-col gap-2 rounded-[9px] border border-slate-800 px-3 py-2 text-[12.5px] leading-relaxed text-slate-300"
+        >
+          <p className="m-0">{t('bases.assigned')}</p>
+          <div className="flex flex-wrap gap-1">
+            {assigned.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => onAutomatic(f.id)}
+                title={t('bases.assignedAutoOne', { label: f.label })}
+                aria-label={t('bases.assignedAutoOne', { label: f.label })}
+                className="rounded-md border border-slate-700 px-1.5 py-0.5 text-xs text-slate-200 hover:bg-raised"
+              >
+                {f.label} ×
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            data-testid="bases-automatic"
+            onClick={() => onAutomatic()}
+            className={`${buttonClass('ghost', 'sm')} self-start`}
+          >
+            {t('bases.assignedAuto')}
+          </button>
+        </div>
       )}
 
       {carryLost > 0 && (
@@ -317,6 +371,13 @@ export default function BasesPanel({
       )}
     </div>
   )
+}
+
+/** Porque a proposta deixou duas bases perto uma da outra (proposalNotes). */
+function nearReason(p, max) {
+  if (!p.alone) return 'reach'
+  if (max > 0) return 'max'
+  return p.had ? 'spare' : 'sight'
 }
 
 /**

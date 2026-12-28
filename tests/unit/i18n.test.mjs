@@ -134,6 +134,8 @@ const guideNotes = (steps) =>
 const FAMILIES = {
   // o que opsSummary contou das deslocações
   'time.transit.*': ['none', 'estimated', 'bases'],
+  // porque a proposta deixou duas bases perto (BasesPanel)
+  'bases.near.*': ['reach', 'max', 'spare', 'sight'],
   'preflight.*': items.map((x) => x.code).filter((c) => !c.includes('*')),
   'preflight.takeoff-*': errorsIn('mission/takeoffRef.js'),
   'preflight.p1-focus-*': ['unset', 'first'],
@@ -225,7 +227,7 @@ const FAMILIES = {
   'flownMarks.what.*': [
     ...['field', 'calibration', 'params', 'split', 'cells', 'drone', 'battery', 'equipment'],
     ...['terrain', 'safety', 'name', 'template', 'lidar', 'mode', 'baseMove', 'baseAdd'],
-    ...['baseRemove', 'baseRadius', 'basesPropose', 'assign'],
+    ...['baseRemove', 'baseRadius', 'basesPropose', 'assign', 'automatic'],
   ],
 }
 const keysOf = (family) => FAMILIES[family].map((v) => family.split('*').join(v))

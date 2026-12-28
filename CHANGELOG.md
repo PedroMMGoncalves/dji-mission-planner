@@ -158,6 +158,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **A checklist só pergunta o que o payload tem.** Com o magnetómetro saíam itens críticos de
   fotografia; entram o voo de calibração feito e a descolagem no ponto da base. Com a L3 sai a
   bateria própria do scanner. Uma checklist já começada mantém o que estava marcado.
+- **«Propor bases» dá cada voo à base que o vê de mais perto**, sem máximo de voos por base. Numa área
+  de 153 ha, cinco voos à volta da B pertenciam à A. Os voos seguem as bases quando se arrastam;
+  antes ficavam presos à da proposta.
+- **A proposta explica-se**: que bases ficam sem voos, e porque há duas perto uma da outra.
+- **«Atribuir voos à base mais próxima»**, no cartão 5, desfaz as atribuições, todas ou uma a uma.
+- **O aviso das atribuições perdidas não fala de atribuições manuais que não houve.**
+- **Os voos distinguem-se no mapa sem ser só pela cor**, que se repete da nona base em diante: cheio,
+  tracejado e ponteado, à vez. Os rótulos fogem dos vértices e das bases.
+- **Fora do alcance visual por causa do contorno de uma zona, o aviso di-lo.** Mandava aproximar a base
+  sem dizer a causa.
 
 ### Alterado (mapa, zonas e voos feitos)
 

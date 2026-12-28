@@ -316,6 +316,14 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   rádio: **Propor bases**.
   **Esperado:** esses voos passam para uma base que os vê melhor; a base marcada não
   se mexe; se algum continuar com aviso, o resumo da proposta di-lo.
+- ☐ Sem **máximo de voos por base**, numa área de ~150 ha sem bases: **Propor bases** e arrastar
+  uma delas para o lado.
+  **Esperado:** cada voo tem a cor da base mais perto dele, antes e depois de arrastar; voos
+  seguidos da mesma base têm traços diferentes; os rótulos não ficam por baixo dos vértices
+  nem das bases.
+- ☐ Atribuir um voo à mão a outra base; no cartão 5, **Atribuir voos à base mais próxima**.
+  **Esperado:** o voo está na lista dos atribuídos; depois do botão volta à base mais perto e a
+  lista desaparece; **Ctrl+Z** repõe-na.
 - ☐ No cartão 7 **Resumo e exportar**, em **Exportar voos**, dois pares:
   KMZ e KML, cada um com «todos» e «por base». **Voos por base (KMZ, ZIP)**.
   **Esperado:** `<missão>_area[-variantes]_voos-por-base.zip` com uma pasta

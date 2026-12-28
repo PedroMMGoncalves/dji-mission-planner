@@ -9,6 +9,7 @@
 import { Fragment } from 'react'
 import { useT } from '../i18n.jsx'
 import { BASE_COLORS } from '../mission/bases.js'
+import { FLIGHT_DASHES } from '../mission/flightStyle.js'
 import { CARD, FOCUS, ICON_BUTTON, Icon, PILL, useToggleFocus } from './MapOverlay.jsx'
 
 /** Caixa de 30 × 22 dos símbolos. */
@@ -75,9 +76,14 @@ function Swatch({ item }) {
   if (kind === 'lines')
     return (
       <Box>
-        {(colors ?? [color]).length === 1
-          ? hline(11, (colors ?? [color])[0])
-          : colors.slice(0, 3).map((c, i) => hline(5 + i * 6, c))}
+        {item.dashed
+          ? FLIGHT_DASHES.map((d, i) =>
+              hline(5 + i * 6, colors[i % colors.length], {
+                strokeDasharray: d.map((v) => v * 0.6).join(' ') || undefined,
+                strokeLinecap: 'butt',
+              }),
+            )
+          : hline(11, (colors ?? [color])[0])}
       </Box>
     )
   if (kind === 'done')

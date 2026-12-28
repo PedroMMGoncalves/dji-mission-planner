@@ -256,6 +256,10 @@ export default {
     pt: 'Passar o voo para outra base',
     en: 'Moving the flight to another base',
   },
+  'flownMarks.what.automatic': {
+    pt: 'Voltar à base mais próxima',
+    en: 'Going back to the nearest base',
+  },
   'flownMarks.hintSettings': {
     pt: 'O registo de voos fica guardado: se voltar ao que estava, à mão ou com Ctrl+Z, esses voos voltam a contar como feitos.',
     en: 'The flight log is kept: if you go back to what it was, by hand or with Ctrl+Z, those flights count as done again.',

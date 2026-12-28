@@ -285,6 +285,9 @@ export function useBaseActions({
             overLimit: res.overLimit,
             reassigned: res.reassigned ?? 0,
             stillWarned: res.stillWarned ?? 0,
+            idle: res.idle,
+            near: res.near,
+            max: equipment.maxFlightsPerBase ?? 0,
           })
         if (!(res.added > 0 || res.reassigned > 0)) {
           done()
@@ -365,6 +368,21 @@ export function useBaseActions({
     ],
   )
 
+  // de volta à atribuição automática (a base mais perto): todos os voos com a base
+  // atribuída, à mão ou por «Propor bases», ou só um
+  const automaticBases = useCallback(
+    (/** @type {number|null} */ blockId = null) => {
+      const map = { ...blockBaseEffective }
+      for (const k of Object.keys(map)) if (blockId == null || k === String(blockId)) delete map[k]
+      const go = () => {
+        pushHistory()
+        setManualBlockBase(map)
+      }
+      guard.ask({ blockBaseState: manualState(map) }, go, { what: 'automatic' })
+    },
+    [guard, blockBaseEffective, pushHistory, manualState, setManualBlockBase],
+  )
+
   // clique numa célula do mosaico: passar o bloco para a base seleccionada,
   // ou activar/desactivar a célula
   const handleTileClick = useCallback(
@@ -415,6 +433,7 @@ export function useBaseActions({
     assignMode,
     handleTileClick,
     handleBlockClick,
+    automaticBases,
     handleBaseSelect,
   }
 }

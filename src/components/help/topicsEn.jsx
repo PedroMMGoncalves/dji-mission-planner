@@ -739,7 +739,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 To move a block to a base, select it (its marker on the map, or “Assign blocks to
                 this base” in its detail, in the table of card 5) and click the block (its label or
                 its cell); a second click leaves it there, Esc or another click on the marker
-                deselects. With no base selected, a click enables or disables the cell.
+                deselects. With no base selected, a click enables or disables the cell. Flights with
+                an assigned base do not change when you drag a base:{' '}
+                <strong>Assign flights to the nearest base</strong> makes them automatic again.
               </p>
               <p>
                 When the split is redone (angle, size, battery, edited area), each new block

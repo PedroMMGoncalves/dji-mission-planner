@@ -1272,13 +1272,20 @@ gulosa de `proposeBases` só sobre os blocos que nenhuma base vê inteiros e,
 com relevo, os que a sua vê com aviso (abaixo; as bases do operador não se
 mexem), com o máximo de voos por base da
 Configuração (0 = sem limite); as bases novas recebem os rótulos livres
-pela ordem do primeiro bloco que servem, e os seus blocos ficam-lhes
-atribuídos. Com um máximo, os blocos que uma base do operador já via ficam
+pela ordem do primeiro bloco que servem. Sem máximo, cada bloco vai para a
+base que o vê mais de perto (`nearestProposal`): a gulosa escolhe os sítios, e
+dava os blocos ao primeiro que os cobria, mesmo com outro escolhido depois ao pé
+deles. Só fica atribuído o bloco que a atribuição automática daria a outra base; os
+outros continuam automáticos e seguem as bases quando se arrastam. Com um máximo,
+os blocos ficam atribuídos à base que a proposta lhes deu, e os blocos que uma base do operador já via ficam
 nela: os que estão mais perto de uma base nova atribuem-se-lhe à mão, e só
 esses (#202; antes passavam para a nova, por cima do máximo, em 66 de 185
 propostas ensaiadas). Uma base do operador que tenha mais voos do que o
-máximo continua com eles, e a proposta di-lo (`overLimit`). Sem máximo, cada
-bloco vai para a base que o vê mais de perto. Voos: base a base pela ordem dos
+máximo continua com eles, e a proposta di-lo (`overLimit`). Diz também que bases do
+operador ficam sem voos (`idle`), porque as novas vêem tudo de mais perto, e porque há
+duas bases a menos de 35 % do alcance visual uma da outra (`near`, `proposalNotes`):
+nenhuma alcança sozinha os voos das duas, o máximo de voos, o rádio ou a vista, ou uma
+que o operador marcou e que a nova dispensa. A proposta nunca retira uma base dele. Voos: base a base pela ordem dos
 rótulos e, em cada base, pela ordem do mosaico: A-1, A-2, B-3.
 
 «Atribuir blocos a esta base» é manual: o botão da base (ou o clique no seu
@@ -1287,7 +1294,10 @@ mosaico ou, nas faixas, o contorno do bloco) passa-o para ela por
 atribuição manual (`blockClickTarget`: um bloco que já é dela fica). Nada
 muda sozinho; um bloco para lá do alcance visual da base passa na mesma e o
 preflight avisa voo a voo. «Terminar», Esc ou um novo clique no pino
-desseleccionam; cada clique é um passo do Ctrl+Z. Com blocos por bateria o
+desseleccionam; cada clique é um passo do Ctrl+Z. O cartão 5 lista os voos com a base
+atribuída, à mão ou pela proposta, que não mudam ao arrastar uma base: «×» devolve um à
+base mais próxima e «Atribuir voos à base mais próxima» devolve todos (com voos feitos,
+depois da pergunta). Com blocos por bateria o
 limite é geométrico: um bloco de lado L só fica todo dentro do VLOS de uma
 base se o vértice mais afastado + `r` ≤ VLOS; com a base no canto comum de
 quatro blocos, L·√2 + `r` ≤ VLOS (com 1000 m e `r` = 100 m, L ≤ 636 m).
@@ -1444,8 +1454,8 @@ regra:
    tolerância era de 1 % do total desligado: com 179 de 180 células de 200 m
    desligadas, passar a 260 m voltava a voar duas (4,45 ha) sem o dizer.
 4. As atribuições manuais que nenhuma célula nova herdou contam-se, e o
-   cartão 5 (Bases e segurança) diz «N atribuições manuais não passaram para o novo
-   mosaico» até o operador o dispensar ou o mosaico mudar de novo.
+   cartão 5 (Bases e segurança) diz quantos voos tinham a base atribuída, à mão ou por
+   «Propor bases», e a nova divisão desfez, até o operador o dispensar ou o mosaico mudar de novo.
 
 Entre dois cortes por linhas («Linhas», por área ou em blocos do
 magnetómetro) a regra 2 conta as linhas em comum e não a área (#202,
@@ -3303,6 +3313,9 @@ de cada voo nem a sobreposição. Verificações novas:
   pedida, que se vê inteiro da sua base só porque o relevo reduziu a zona dela
   (#229). Aviso: 426 m de raio, para os 400 que 500 m de alcance e 100 m de zona
   deixam, cabem numa zona reduzida a 20 m, e o preflight calava-se.
+- `block-vlos-detour`: as linhas estão ao alcance visual da base, e é o contorno de uma
+  zona a não sobrevoar que o passa. Aviso, em vez de `block-vlos`, que mandava aproximar
+  a base sem dizer a causa.
 - `nofly-curve`: só a curva coordenada entra na zona, com os waypoints fora
   dela (`curvedRoute`: o arco de círculo tangente aos dois troços, à distância do
   amortecimento). Bloqueio. `nofly-curve-near`: os troços a direito respeitam a distância

@@ -1,8 +1,13 @@
 // Mapa: o plano de voo (margem, rota, faixas, rótulos e waypoints).
 import L from 'leaflet'
 import { blockRing } from '../../mission/baseLayout.js'
+import { FLIGHT_DASHES } from '../../mission/flightStyle.js'
 import { BACK, BLOCK_COLORS, toLatLng } from './leaflet.js'
 import { LINE_W, StripedLine } from './stripedLine.js'
+
+/** As cores das riscas: dois voos da mesma base têm a mesma, e a segunda fica clara. */
+const stripeColors = (colors) =>
+  new Set(colors).size > 1 ? colors : colors.map((c, i) => (i % 2 ? '#f8fafc' : c))
 
 /**
  * A margem, a rota, as faixas de cada bloco com o rótulo, e os waypoints.
@@ -20,7 +25,8 @@ import { LINE_W, StripedLine } from './stripedLine.js'
  *   gridCells: any,
  *   stretches: any,
  *   stateRef: any,
- * }} o
+ *   flightStyle: {patterns: Map<any, number>, labels: Map<any, number[]>},
+ * }} o `flightStyle`: o traço e o sítio do rótulo de cada voo (flightStyle.js)
  */
 export function drawPlan({
   layersRef,
@@ -36,6 +42,7 @@ export function drawPlan({
   gridCells,
   stretches,
   stateRef,
+  flightStyle,
 }) {
   const layers = layersRef.current
   if (!layers) return
@@ -100,18 +107,22 @@ export function drawPlan({
       const color = colorOf.get(block.id)
       // as faixas, ou os troços delas, que só este bloco voa: cheias; sem
       // eventos: o clique tem de chegar à célula do bloco por baixo
+      const dash = FLIGHT_DASHES[flightStyle.patterns.get(block.id) ?? 0]
       for (const points of stretches.solid.get(block.id) ?? block.lines)
         L.polyline(points.map(toLatLng), {
           color,
           weight: LINE_W,
+          dashArray: dash.length ? dash.join(' ') : undefined,
+          lineCap: dash.length ? 'butt' : 'round',
           interactive: false,
           renderer,
         }).addTo(layers.lines)
-      // etiqueta com o número do voo no início do bloco ("A-1"; sem bases, 1, 2, ...)
-      const first = block.lines[0]
-      const mid = [(first[0][0] + first[1][0]) / 2, (first[0][1] + first[1][1]) / 2]
+      // etiqueta com o número do voo ("A-1"; sem bases, 1, 2, ...), nas linhas dele, longe
+      // dos vértices e das bases
+      const at = flightStyle.labels.get(block.id)
+      if (!at) return
       const label = String(info?.flightLabel || block.id).replace(/[<>&]/g, '')
-      const m = L.marker(toLatLng(mid), {
+      const m = L.marker(toLatLng(at), {
         icon: L.divIcon({
           className: `block-label${assign ? ' clickable' : ''}`,
           html: `<span data-block-id="${block.id}" style="border-color:${color}">${label}</span>`,
@@ -141,10 +152,11 @@ export function drawPlan({
       }
     })
     // onde dois ou mais blocos voam a mesma faixa (a margem e os
-    // prolongamentos): uma só linha às riscas, nas cores deles
+    // prolongamentos): uma só linha às riscas, nas cores deles (com a mesma base, a cor
+    // dela e um tom claro)
     for (const { points, ids } of stretches.shared)
       new StripedLine(points.map(toLatLng), {
-        colors: ids.map((id) => colorOf.get(id)),
+        colors: stripeColors(ids.map((id) => colorOf.get(id))),
         renderer,
       }).addTo(layers.lines)
     containerRef.current?.setAttribute('data-overlap-stretches', String(stretches.shared.length))
