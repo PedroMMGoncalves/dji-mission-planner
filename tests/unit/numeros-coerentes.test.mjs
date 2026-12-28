@@ -11,6 +11,8 @@ import { totalTimeNote } from '../../src/i18n/sets.js'
 import { dayFlights } from '../../src/mission/dayPlan.js'
 import { opsSummary } from '../../src/mission/opsSummary.js'
 import { withRouteLengths } from '../../src/mission/reliefTimes.js'
+import { triggerText } from '../../src/mission/triggerInterval.js'
+import { triggerParamValue } from '../../src/utils/exporters.js'
 import { routeLengthM } from '../../src/utils/geo.js'
 import { mission, rect } from '../lib/missao-com-zonas.mjs'
 import { reportProps, reportText } from '../lib/relatorio.mjs'
@@ -76,5 +78,27 @@ describe('distância de cada voo', () => {
     const km = (m) => (m / 1000).toFixed(2)
     expect(texto).toContain(`${km(b.routeM)} km ${km(b.lengthM)} km de linhas`)
     expect(texto).toContain(`${km(props.stats.pathLengthM)} km`)
+  })
+})
+
+describe('o que se mostra é o que se escreve', () => {
+  test('o disparo por distância corta à décima, como no ficheiro', () => {
+    expect(triggerParamValue(5.49)).toBe(5.4)
+    expect(triggerText('distance', { intervalM: 5.49 })).toBe('5.4 m')
+    expect(triggerText('waypoint', { intervalM: 5.49 })).toBe('5.5 m')
+    expect(triggerText('time', { intervalM: 5.49, speed: 5 })).toBe('1.0 s')
+    expect(triggerText('time', { intervalM: 5.49, speed: 5, seconds: 2 })).toBe('2.0 s')
+    expect(triggerText('time', { intervalM: 5.49 })).toBe('—')
+    expect(triggerText('distance', { intervalM: null })).toBe('—')
+  })
+
+  test('o relatório da fotografia dá o disparo do ficheiro e explica a soma das áreas', () => {
+    const x = mission({ mag: false, tf: false, mode: 'lines' })
+    const texto = reportText({ ...reportProps(x), interval: 5.49 })
+    expect(texto).toContain('5.4 m')
+    expect(texto).not.toContain('5.5 m')
+    const soma = x.m.blocks.reduce((s, b) => s + b.areaHa, 0).toFixed(2)
+    expect(soma).not.toBe(x.m.planOk.stats.areaHa.toFixed(2))
+    expect(texto).toContain(`soma ${soma} ha e não os ${x.m.planOk.stats.areaHa.toFixed(2)} ha`)
   })
 })

@@ -143,6 +143,10 @@ export const UI = {
   cDistanceSub: bi('a rota do KMZ', 'the KMZ route'),
   cLines: bi('Linhas', 'Lines'),
   cLinesSub: bi('só as linhas', 'the lines only'),
+  areaNote: bi(
+    'A área de cada voo é a das suas linhas, comprimento × espaçamento: soma {sum} ha e não os {area} ha da área, porque nas orlas a largura das linhas não segue o contorno.',
+    'Each flight’s area is that of its lines, length × spacing: it adds up to {sum} ha and not the area’s {area} ha, because at the edges the width of the lines does not follow the outline.',
+  ),
   linesKm: bi('{km} km de linhas', '{km} km of lines'),
   zoneReduced: bi('{r} m, reduzida', '{r} m, reduced'),
   zoneReducedFrom: bi('{r} m, reduzida de {req} m', '{r} m, reduced from {req} m'),

@@ -191,8 +191,8 @@ export default {
   'co.params.photoDistance': { pt: 'Por distância', en: 'By distance' },
   'co.params.photoWaypoint': { pt: 'Por waypoint', en: 'Per waypoint' },
   'co.params.photoHint': {
-    pt: 'Uma foto a cada {m} m da rota.',
-    en: 'One photo every {m} m along the route.',
+    pt: 'Uma foto a cada {m} da rota.',
+    en: 'One photo every {m} along the route.',
   },
   'co.params.photoHelp': {
     pt: 'Por waypoint, cada foto é um waypoint com acção própria.',

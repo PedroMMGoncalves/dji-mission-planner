@@ -141,6 +141,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   coluna «Linhas» dá o comprimento das linhas à parte.
 - **A impressão do projecto (SHA-256) no relatório é a do ficheiro que se grava**; era a do mesmo
   conteúdo sem a indentação, e nunca batia certo com o ficheiro.
+- **O intervalo de disparo mostrado é o que vai para o ficheiro**: 5,4 m, e não 5,5, porque o
+  ficheiro corta à décima. O GSD da ficha e do relatório tem duas casas nos dois sítios.
+- **O relatório explica a soma das áreas dos voos** quando não é a da área: é a das linhas, o
+  comprimento vezes o espaçamento.
 
 ### Alterado (mapa, zonas e voos feitos)
 

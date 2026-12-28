@@ -183,7 +183,7 @@ export default function BaseFieldSheets({ sheets, day = null, cardClass = '', ta
                       v: s.params.speedMS,
                       f: s.params.frontPct,
                       s: s.params.sidePct,
-                      gsd: Number.isFinite(s.params.gsdCm) ? s.params.gsdCm.toFixed(1) : '—',
+                      gsd: Number.isFinite(s.params.gsdCm) ? s.params.gsdCm.toFixed(2) : '—',
                     })}
                   </td>
                 </tr>
@@ -704,7 +704,7 @@ export function BaseSheetPage({
         v: s.params.speedMS,
         f: s.params.frontPct,
         s: s.params.sidePct,
-        gsd: Number.isFinite(s.params.gsdCm) ? s.params.gsdCm.toFixed(1) : '—',
+        gsd: Number.isFinite(s.params.gsdCm) ? s.params.gsdCm.toFixed(2) : '—',
       })
     : ''
   const version = APP_BUILD

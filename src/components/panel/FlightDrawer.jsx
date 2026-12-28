@@ -420,7 +420,7 @@ export default function FlightDrawer({
                   params.intervalMode === 'manual'
                     ? t('cards.intervalManual')
                     : params.triggerMode !== 'time' && trigger?.intervalM != null
-                      ? t('cards.intervalAuto', { m: trigger.intervalM.toFixed(1) })
+                      ? t('cards.intervalAuto', { m: triggerM })
                       : t('cards.intervalAutoNoValue')
                 }
                 checked={params.intervalMode === 'manual'}
