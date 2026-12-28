@@ -353,6 +353,8 @@ export function useBaseActions({
       // (o voo só com a figura de calibração não se atribui à mão: vai da base mais
       // próxima, ou do ponto de calibração)
       if (!baseLayout?.byBlock[blockId] || baseLayout.byBlock[blockId].calibrationOnly) return
+      // um voo feito fixo fica na base de onde se voou (fixedFlights.js)
+      if (blocks?.some((b) => b.id === blockId && b.fixed)) return
       const target = blockClickTarget(selectedBaseId, baseLayout.byBlock[blockId].baseId)
       if (!target) return
       const map = assignBlockBase(blockBaseEffective, blockId, bases, { baseId: target })
@@ -365,6 +367,7 @@ export function useBaseActions({
     [
       guard,
       bases,
+      blocks,
       baseLayout,
       selectedBaseId,
       blockBaseEffective,

@@ -244,13 +244,13 @@ const FAMILIES = {
     ...['baseAdded', 'baseRemoved', 'baseMoved', 'baseRadius'].flatMap((k) => [k, `${k}One`]),
     ...['zoneAdded', 'zoneRemoved', 'zoneEdited', 'zoneKind'].flatMap((k) => [k, `${k}One`]),
     ...['areaDrawn', 'areaCleared', 'field', 'params', 'split', 'drone', 'battery'],
-    ...['equipment', 'terrain', 'safety', 'name', 'lidar'],
+    ...['equipment', 'terrain', 'safety', 'name', 'lidar', 'redivide'],
   ],
   // o que se muda, na pergunta dos voos feitos (useGuardedSettings e os que perguntam por si)
   'flownMarks.what.*': [
     ...['field', 'calibration', 'params', 'split', 'cells', 'drone', 'battery', 'equipment'],
     ...['terrain', 'safety', 'name', 'template', 'lidar', 'mode', 'baseMove', 'baseAdd'],
-    ...['baseRemove', 'baseRadius', 'basesPropose', 'assign', 'automatic'],
+    ...['baseRemove', 'baseRadius', 'basesPropose', 'assign', 'automatic', 'redivide'],
   ],
 }
 const keysOf = (family) => FAMILIES[family].map((v) => family.split('*').join(v))

@@ -28,6 +28,12 @@ export function geometryRefusal(p) {
   const cuts = list(p?.split?.cutZones)
     .map((c) => c?.ring)
     .filter(Array.isArray)
+  // as linhas dos voos feitos fixos, juntas, como uma linha só
+  const flown = list(p?.split?.fixedFlights?.flights)
+    .flatMap((f) => [...list(f?.lines), ...list(f?.ties)])
+    .flatMap(list)
+  if (flown.length > PROJECT_VERTICES)
+    return { key: 'project.err.vertices', vars: { n: flown.length, max: PROJECT_VERTICES } }
   const lines = [p?.corridorConfig?.centreline, p?.faceConfig?.baseline].filter(Array.isArray)
   const many = (n, max) => ({ key: 'project.err.vertices', vars: { n, max } })
   // os números primeiro: ler vértice a vértice é o que custa

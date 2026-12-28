@@ -39,7 +39,7 @@ export function modeExportOf({
   } = circular
   const { statsOps } = ops
   const { faceTakeoff, orbitTakeoff } = routeView
-  const { exportBlocked } = preflightState
+  const { exportBlocked, leftOut = null } = preflightState
 
   // Exportação da missão do SEPARADOR ABERTO, sempre atrás do preflight dela:
   // o botão do cabeçalho e os botões de cada painel. Antes o cabeçalho
@@ -73,13 +73,14 @@ export function modeExportOf({
   // saem (os KMZ). Sem plano não há voos a contar, e uma rota única que não
   // cabe na bateria sai num ficheiro mas não é um voo: aí não se diz número
   const zipFlights = {
-    area: blocks,
+    // (sem os já feitos por cima de uma zona, que não saem)
+    area: leftOut?.size ? blocks?.filter((b) => !leftOut.has(b.id)) : blocks,
     corridor: corridorPlan?.flights,
     circular: circularBlocks,
   }[missionMode]
   const exportedFlights =
     modeExportKind === 'zip'
-      ? (zipFlights?.length ?? null)
+      ? zipFlights?.length || null
       : statsOps?.flights > 1 || statsOps?.longestFrac > 1
         ? null
         : 1

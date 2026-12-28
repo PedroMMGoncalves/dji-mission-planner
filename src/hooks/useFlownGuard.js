@@ -6,10 +6,13 @@
  * A geometria (useAreaGeometry) vem antes do plano e do registo de voos, que é quem
  * sabe quantos se perdem: `useFlownGuard` tem a pergunta e passa-se a ela;
  * `useFlownLoss`, depois do plano, liga-lhe a conta.
+ *
+ * Uma mudança que só refaz o corte não pergunta: os voos feitos ficam fixos, o resto
+ * divide-se de novo (flownDecision), e diz-se por cima do mapa (`note`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { computeZones } from '../mission/baseLayout.js'
-import { flightLimits, flownLoss } from '../mission/flownLoss.js'
+import { flightLimits, flownDecision } from '../mission/flownLoss.js'
 import { terrainCoversBox } from './useTerrain.js'
 import { flightRowsOf } from './useFlightLog.js'
 
@@ -31,12 +34,16 @@ export const NO_GUARD = {
  *   `done`: chamado com qualquer das respostas; `rename`: muda-se o nome, com a checklist preenchida
  * @typedef {{run?: string|null, what?: string|null, label?: string|null, cancel?: () => void,
  *   rename?: import('./missionRename.js').Rename|null}} AskOptions
- * @typedef {{rows: any, marked: number, loss: (change: import('../mission/flownLoss.js').AreaChange) =>
- *   {total: number, lost: number, labels: string[]}}} Counter
+ * @typedef {{rows: any, marked: number, frozen: string[],
+ *   loss: (change: import('../mission/flownLoss.js').AreaChange) => ReturnType<typeof flownDecision>,
+ *   fix: (fixed: import('../mission/fixedFlights.js').FixedFlights|null) => void}} Counter
+ *   `frozen`: os rótulos dos voos fixos; `fix`: guarda os que ficam no projecto
  */
 
 export function useFlownGuard() {
   const [question, setQuestion] = useState(/** @type {Question|null} */ (null))
+  // os voos feitos que a última mudança deixou fixos, para se dizer
+  const [note, setNote] = useState(/** @type {{n: number}|null} */ (null))
   const counter = useRef(/** @type {Counter|null} */ (null))
   // a sequência (setas seguidas, um campo tecla a tecla) a que já se respondeu
   // «Continuar», com o registo de voos desse momento: um voo marcado depois volta a
@@ -57,6 +64,7 @@ export function useFlownGuard() {
   /** Acaba a sequência, salvo se for a `run`. */
   const endRun = useCallback((/** @type {string|null} */ run = null) => {
     if (agreed.current?.run !== run) agreed.current = null
+    setNote(null)
   }, [])
 
   /**
@@ -81,7 +89,8 @@ export function useFlownGuard() {
       endRun(run)
       const c = counter.current
       const again = Boolean(c && agreed.current && agreed.current.rows === c.rows)
-      if (!rename && (!c || c.marked === 0 || again)) {
+      const some = Boolean(c && (c.marked > 0 || c.frozen.length > 0))
+      if (!rename && (!some || again)) {
         go(again)
         return
       }
@@ -89,9 +98,18 @@ export function useFlownGuard() {
         gesture.current.held = true
         return
       }
-      const { total, lost, labels } = c?.marked ? c.loss(change) : { total: 0, lost: 0, labels: [] }
+      /** @type {ReturnType<typeof flownDecision>} */
+      const none = { total: 0, lost: 0, labels: [] }
+      const { total, lost, labels, fixed } = some && c ? c.loss(change) : none
+      /** A mudança, e os voos feitos que ficam fixos com ela: um só passo do Ctrl+Z. */
+      const make = (/** @type {boolean} */ asked, /** @type {boolean|undefined} */ carry) => {
+        go(asked || fixed !== undefined, carry)
+        if (fixed === undefined) return
+        c?.fix(fixed)
+        if (fixed) setNote({ n: fixed.flights.length })
+      }
       if (!rename && lost === 0) {
-        go(false)
+        make(false, undefined)
         return
       }
       setQuestion({
@@ -106,7 +124,7 @@ export function useFlownGuard() {
         rename,
         go: (carry) => {
           if (run && c) agreed.current = { run, rows: c.rows }
-          go(true, carry)
+          make(true, carry)
         },
       })
       gesture.current.done = null
@@ -156,7 +174,8 @@ export function useFlownGuard() {
     }),
     [],
   )
-  return { guard, fields, connect, question, answer }
+  const dismissNote = useCallback(() => setNote(null), [])
+  return { guard, fields, connect, question, answer, note, dismissNote }
 }
 
 const boxOf = (/** @type {number[][]|null} */ ring) => {
@@ -169,7 +188,8 @@ const boxOf = (/** @type {number[][]|null} */ ring) => {
  * Liga à pergunta a conta dos voos feitos que uma mudança perde, com a missão de
  * agora: a mesma que o painel planeia (useAreaMission), pelo motor a partir do projecto.
  * Fora do relevo carregado conta-se sem ele, como o painel enquanto não chega outro.
- * @param {{connect: (c: Counter|null) => void, log: {rows: any, plan: any[], marked: number}, hw: any,
+ * @param {{connect: (c: Counter|null) => void,
+ *   log: {rows: any, plan: any[], marked: number, done: Set<string>}, hw: any,
  *   areaParams: any, geom: any, basesState: any, terrainState: any, area: any,
  *   safety?: any, covers?: typeof terrainCoversBox}} o `log`: o registo de voos e os do plano (useFlightLog)
  */
@@ -188,14 +208,22 @@ export function useFlownLoss({
   useEffect(() => {
     const { terrain, terrainFollow } = terrainState
     const { bases, blockBaseState } = basesState
-    const { split, tileSel, ring, holes, gridCells } = geom
+    const { split, tileSel, ring, holes, gridCells, setSplitFields } = geom
     connect({
       rows: log.rows,
       marked: log.marked,
+      frozen: area.fixed?.flights.map((/** @type {{label: string}} */ f) => f.label) ?? [],
+      fix: (fixed) =>
+        setSplitFields((/** @type {any} */ s) => {
+          const { fixedFlights: _old, ...rest } = s
+          return fixed ? { ...rest, fixedFlights: fixed } : rest
+        }),
       loss: (change) =>
-        flownLoss(
+        flownDecision(
           {
             ...log,
+            frozen: area.fixed?.flights.map((/** @type {{label: string}} */ f) => f.label),
+            freeze: () => area.freeze(log.done),
             project: {
               drone: hw.drone,
               payloadTuning: hw.payloadTuning,

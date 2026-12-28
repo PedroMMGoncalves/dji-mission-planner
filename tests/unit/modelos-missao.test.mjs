@@ -192,9 +192,9 @@ describe('o que entra num modelo e o que é do local', () => {
     expect(SITE_PARAMS.filter((k) => inTemplate.has(k))).toEqual([])
   })
 
-  test('cada campo de DEFAULT_SPLIT também (maxSideAuto só existe depois de escrito)', () => {
+  test('cada campo de DEFAULT_SPLIT também, e os que só existem depois de escritos', () => {
     expect([...GEO_SPLIT, ...SITE_SPLIT].sort()).toEqual(
-      [...Object.keys(DEFAULT_SPLIT), 'maxSideAuto'].sort(),
+      [...Object.keys(DEFAULT_SPLIT), 'maxSideAuto', 'fixedFlights'].sort(),
     )
     expect(AREA_SPLIT.every((k) => GEO_SPLIT.includes(k))).toBe(true)
   })

@@ -985,7 +985,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
             changed shows the current one (“now A-2”).
           </p>
           <p>
-            Changing the area, a flight parameter, the split or the bases changes the flights, and a
+            With the split in blocks, by lines or by maximum area, a new zone, a larger outline, a
+            moved base or another battery keep the <strong>flights done as flown</strong>, with the
+            same label, and only the rest of the area is divided again. The split card says how many
+            there are, and <strong>Divide everything again</strong> redoes the whole area.
+          </p>
+          <p>
+            Otherwise, changing the area, a flight parameter or the split changes the flights, and a
             flight done with other lines is to be flown again. Before that happens, the app says how
             many flights done would be lost, and which, and asks whether to go on; <Kbd>Esc</Kbd>{' '}
             cancels, and everything stays as it was, with the old value in the field. Changing the

@@ -76,8 +76,10 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
 
   /** @type {any} */
   const s = { downloads: 0 }
-  const runExport = async () => {
+  const runExport = async (run) => {
     s.downloads += 1
+    // o que escreve o ficheiro, para quem o quiser correr
+    s.exportacao = run
     return true
   }
   function App() {

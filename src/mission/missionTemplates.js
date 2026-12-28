@@ -149,6 +149,7 @@ export const SITE_SPLIT = [
   'outsideZones',
   'zoneNumbers',
   'cutZones',
+  'fixedFlights',
   'slackPct',
   'tileOrientation',
   'tileOrientationAuto',

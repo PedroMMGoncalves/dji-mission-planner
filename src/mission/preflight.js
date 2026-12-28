@@ -863,8 +863,11 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   com magnetómetro (só com esse sensor)
  * @param {{zones: number, marginM: number, stripM: number, lostHa: number, crossings: number,
  *   checkOnly?: boolean, curves?: number, goneBy?: number[],
- *   at: number[]|null, flight: string|null, transit: number}|null} [c.noFly] zonas a não
- *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86)
+ *   at: number[]|null, flight: string|null, transit: number,
+ *   flown?: string[]}|null} [c.noFly] zonas a não
+ *   sobrevoar e o que a rota e os trânsitos ainda cruzam (#86); `flown`: os voos já feitos
+ *   que tocam nelas
+ * @param {string[]} [c.flownOutside] os voos já feitos com linhas fora do contorno de agora
  * @param {ReturnType<typeof import('./takeoffBases.js').takeoffAmong>} [c.takeoff] de que base
  *   se descola, com várias marcadas e uma rota só
  * @param {number|null} [c.flightOverheadS] tempo fixo por voo fora da rota (modelo medido)
@@ -1013,6 +1016,8 @@ export function preflightArea(c) {
     noTerrain.length === 0 && (!tf || Boolean(c.terrainCovers && !c.terrainResult?.error))
   out.push(...takeoffItems(c))
   out.push(...noFlyItems(c, tf, relief))
+  if (c.flownOutside?.length)
+    out.push(item('info', 'flown-outside', { flights: c.flownOutside.join(', ') }))
   out.push(...magnetometerItems(c, tf))
   out.push(...lidarRangeItems(c))
   out.push(heightsItem(c))
@@ -1274,6 +1279,7 @@ function noFlyItems(c, tf, relief = true) {
     return out
   }
   out.push(...noFlyTransitItems(c, tf, relief))
+  if (z.flown?.length) out.push(item('info', 'nofly-flown', { flights: z.flown.join(', ') }))
   if (z.lostHa > NO_FLY_LOST_HA)
     out.push(item('warn', 'nofly-area-lost', { ha: z.lostHa.toFixed(2) }))
   out.push(

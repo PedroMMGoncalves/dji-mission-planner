@@ -176,12 +176,14 @@ export function applySettingsStep({
   return token
 }
 
-/** O que um estado guardado tem das zonas na divisão: as marcas, as de fora, os números e as cortadas. */
-const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null, cutZones = [] }) => ({
+/** O que um estado guardado tem na divisão: as zonas (marcas, de fora, números, cortadas) e os voos fixos. */
+const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null, cutZones = [], ...o }) => ({
   noFlyZones,
   outsideZones,
   zoneNumbers,
   cutZones,
+  // (um projecto sem voos fixos fica sem o campo)
+  fixedFlights: o.fixedFlights,
 })
 
 /**

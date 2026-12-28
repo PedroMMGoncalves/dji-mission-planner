@@ -274,6 +274,8 @@ export const PREFLIGHT_ACTIONS = {
   'nofly-zones': why(NOTE),
   'nofly-zones-away': why(NOTE),
   'nofly-zones-unheld': why(NOTE),
+  'nofly-flown': why(NOTE),
+  'flown-outside': why(NOTE),
   'nofly-zones-checked': why(NOTE),
 
   /* ---- o que o KMZ declara, versões e primeiros voos ---- */

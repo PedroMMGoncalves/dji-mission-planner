@@ -65,6 +65,8 @@ export function preflightFor(missionMode, s) {
     magnetometer = null,
     noFly = null,
     takeoff = null,
+    // os voos já feitos com linhas fora do contorno de agora (flownNow)
+    flownOutside = [],
     flightOverheadS = null,
     pointCloud = null,
     lidarRange = null,
@@ -130,6 +132,7 @@ export function preflightFor(missionMode, s) {
           : null,
       vlosM,
       zoneRadiusM,
+      flownOutside,
       speed,
       batteryMin,
       reservePct,

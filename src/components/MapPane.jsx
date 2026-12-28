@@ -75,6 +75,9 @@ export default function MapPane({
   // ({flights, totalS, onOpen, buttonRef}, ou null sem voos com bases)
   day = null,
   dayOpener = null,
+  // os voos feitos que a última mudança deixou fixos (useFlownGuard)
+  fixedNote = null,
+  onCloseFixedNote = undefined,
   // o centro da rota do separador, para a janela de sol; null sem rota
   sunAt = null,
   // uma janela por cima do mapa: o teclado do vértice seleccionado é dela
@@ -450,6 +453,8 @@ export default function MapPane({
             note={areaOwn ? zones.zoneNote : null}
             undo={geom.undoNote}
             onCloseUndo={geom.dismissUndoNote}
+            fixed={areaOwn ? fixedNote : null}
+            onCloseFixed={onCloseFixedNote}
             lostHa={noFly?.lostHa}
             gone={noFly?.goneBy.length > 0}
             onClose={zones.dismissZoneNote}

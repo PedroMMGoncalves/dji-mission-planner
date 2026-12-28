@@ -70,6 +70,8 @@ export default function ControlPanel({
   areaParams,
   // voos marcados feitos que o plano de agora não tem (useFlightLog)
   flownOut = 0,
+  // os rótulos dos voos marcados feitos
+  done = null,
   // a densidade e as propostas de um LiDAR (useLidarPlanning)
   lidar = null,
   geom,
@@ -731,6 +733,7 @@ export default function ControlPanel({
           baseLayout={baseLayout}
           blockMinutes={blockMinutes}
           setAllFlights={setAllFlights}
+          done={done}
         />
 
         {/* 5. Bases e segurança */}

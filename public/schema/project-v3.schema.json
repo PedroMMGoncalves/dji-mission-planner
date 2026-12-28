@@ -854,6 +854,59 @@
             }
           }
         },
+        "fixedFlights": {
+          "description": "Voos feitos que ficam como se voaram quando uma mudanca refaz a divisao: so o resto da area se divide de novo. Falta enquanto nao ha nenhum.",
+          "type": "object",
+          "required": ["frame", "mission", "flights"],
+          "properties": {
+            "frame": {
+              "description": "Grelha em que se voaram, no referencial rodado das linhas: pivot da rotacao; yRef, latStep e midLat, a primeira linha, o passo e a latitude media; xRef, a primeira linha de controlo; cuts, os limites das faixas.",
+              "type": "object",
+              "required": ["pivot", "yRef", "latStep", "midLat", "xRef"],
+              "properties": {
+                "pivot": { "$ref": "#/$defs/lonLat" },
+                "yRef": { "type": "number" },
+                "latStep": { "type": "number", "exclusiveMinimum": 0 },
+                "midLat": { "type": "number" },
+                "xRef": { "type": "number" },
+                "cuts": { "type": "array", "items": { "$ref": "#/$defs/lonLat" } }
+              }
+            },
+            "mission": {
+              "description": "Altura, espacamento, rumo e sensor em que se voaram: com outros nao contam.",
+              "type": "object"
+            },
+            "flights": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "description": "Um voo: numero, rotulo, base e as linhas pela ordem de voo (figure da calibracao, back ao contrario, levantamento e, a partir de controlFrom, o controlo, com a linha inteira de cada troco em ties). calibrationOnly: so a figura.",
+                "type": "object",
+                "required": ["n", "label", "base"],
+                "properties": {
+                  "n": { "type": "integer", "minimum": 1 },
+                  "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+                  "base": { "type": ["string", "null"] },
+                  "calibrationOnly": { "const": true },
+                  "lines": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/lonLat" } }
+                  },
+                  "overshootM": { "type": "number", "minimum": 0 },
+                  "areaHa": { "type": "number", "minimum": 0 },
+                  "figure": { "type": "integer", "minimum": 0 },
+                  "back": { "type": "integer", "minimum": 0 },
+                  "controlFrom": { "type": ["integer", "null"], "minimum": 0 },
+                  "ties": {
+                    "type": "array",
+                    "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/lonLat" } }
+                  }
+                }
+              }
+            }
+          }
+        },
         "noFlyMarginM": {
           "description": "Distancia minima (m) entre a rota e uma zona a nao sobrevoar.",
           "type": "number",

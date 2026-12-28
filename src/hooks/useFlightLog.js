@@ -180,7 +180,7 @@ export function clearChecklists(missionNames) {
  * @param {{missionName: string, blocks: any[]|null, byBlock: Record<string, any>|null}} o
  *   os blocos e a disposição dão as linhas de «Importar blocos do plano»
  * @returns {{log: {rows: any[]|undefined, plan: import('../mission/flownBlock.js').PlanFlight[],
- *   marked: number},
+ *   marked: number, done: Set<string>},
  *   done: Set<string>, unmatched: any[], labelOnly: any[],
  *   toggle: (label: string) => void, mark: (label: string) => void, confirm: () => void}}
  *   `unmatched` e `labelOnly`: as linhas feitas que não contam (matchFlightLog);
@@ -224,7 +224,7 @@ export function useFlightLog({ missionName, blocks, byBlock }) {
     [write, flights],
   )
   const log = useMemo(
-    () => ({ rows: saved?.voos, plan: flights, marked: done.size }),
+    () => ({ rows: saved?.voos, plan: flights, marked: done.size, done }),
     [saved, flights, done],
   )
   return { log, done, unmatched, labelOnly, toggle, mark, confirm }

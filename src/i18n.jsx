@@ -283,6 +283,10 @@ const BASE_DICT = {
     pt: 'Falta relevo debaixo de parte da figura de calibração: ali não se sabe a que altura do chão se voa. Mude o ponto, reduza o lado dos quadrados ou carregue relevo que cubra a figura.',
     en: 'Part of the calibration figure has no elevation data under it, so the height above ground there is unknown. Move the point, reduce the side of the squares or load terrain that covers the figure.',
   },
+  'export.err.flight-over-zone': {
+    pt: 'Já feito, e toca numa zona a não sobrevoar marcada depois: {d}. Não se volta a exportar.',
+    en: 'Already flown, and it touches a no-overflight zone marked afterwards: {d}. It is not exported again.',
+  },
   'export.err.calibration-nofly': {
     pt: 'A figura de calibração atravessa uma zona a não sobrevoar. Mude o ponto ou reduza o lado dos quadrados.',
     en: 'The calibration figure crosses a no-overflight zone. Move the point or reduce the side of the squares.',

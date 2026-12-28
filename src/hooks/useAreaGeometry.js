@@ -117,7 +117,12 @@ export function useAreaGeometry({
   const [areaOrigin, setAreaOrigin] = useState(null) // 'draw' | 'anchor' | null
   const [anchor, setAnchor] = useState(() => ({ ...DEFAULT_ANCHOR }))
   const [gridCells, setGridCells] = useState(null) // anéis das células da grelha
-  const [split, setSplit] = useState(() => ({ ...DEFAULT_SPLIT }))
+  const [split, setSplit] = useState(
+    /** @returns {typeof DEFAULT_SPLIT &
+     *   {fixedFlights?: import('../mission/fixedFlights.js').FixedFlights}} */ () => ({
+      ...DEFAULT_SPLIT,
+    }),
+  )
   // Células desactivadas do mosaico, na disposição em que o operador as
   // escolheu (src/mission/splitChoices.js). Refeito o mosaico, passam dela
   // para as células novas por sobreposição.
@@ -182,7 +187,8 @@ export function useAreaGeometry({
   const originSnapshotRef = useRef(
     /** @type {{noFlyZones: number[], outsideZones: number[][][],
      *   zoneNumbers: import('../mission/zoneNumbers.js').ZoneNumbers|null,
-     *   cutZones: import('../mission/cutZones.js').CutZone[], areaOrigin: string|null,
+     *   cutZones: import('../mission/cutZones.js').CutZone[],
+     *   fixedFlights?: import('../mission/fixedFlights.js').FixedFlights, areaOrigin: string|null,
      *   importParts: any[]|null}} */ ({
       noFlyZones: [],
       outsideZones: [],
@@ -297,10 +303,19 @@ export function useAreaGeometry({
       outsideZones,
       zoneNumbers: split.zoneNumbers ?? null,
       cutZones: split.cutZones ?? [],
+      fixedFlights: split.fixedFlights,
       areaOrigin,
       importParts,
     }
-  }, [split.noFlyZones, outsideZones, split.zoneNumbers, split.cutZones, areaOrigin, importParts])
+  }, [
+    split.noFlyZones,
+    outsideZones,
+    split.zoneNumbers,
+    split.cutZones,
+    split.fixedFlights,
+    areaOrigin,
+    importParts,
+  ])
 
   // o que o Ctrl+Z ou o Ctrl+Y acabou de mudar, para se dizer por cima do mapa
   const [undoNote, setUndoNote] = useState(
@@ -408,6 +423,28 @@ export function useAreaGeometry({
         setSettingsStep,
       }),
     [pushHistory, split],
+  )
+
+  /** Os voos feitos deixam de estar fixos, e a área divide-se inteira: um passo do Ctrl+Z. */
+  const divideAgain = useCallback(
+    () =>
+      guard.ask(
+        { split: { fixedFlights: null } },
+        () => applySettings({ fixedFlights: undefined }, () => {}, { code: 'redivide' }),
+        { what: 'redivide' },
+      ),
+    [guard, applySettings],
+  )
+
+  /** O mesmo só com o que os voos `fixed` não levam: os que perderam a marca voltam a chão. */
+  const divideRest = useCallback(
+    (/** @type {import('../mission/fixedFlights.js').FixedFlights} */ fixed) =>
+      guard.ask(
+        { split: { fixedFlights: fixed } },
+        () => applySettings({ fixedFlights: fixed }, () => {}, { code: 'redivide' }),
+        { what: 'redivide' },
+      ),
+    [guard, applySettings],
   )
 
   /** Uma divisão escolhida de uma vez, com a pergunta antes: sempre um passo do Ctrl+Z. */
@@ -1086,6 +1123,8 @@ export function useAreaGeometry({
     redoNext,
     applySettings,
     chooseSplit,
+    divideAgain,
+    divideRest,
     settingsStep,
     pushHistory,
     toggleTile,

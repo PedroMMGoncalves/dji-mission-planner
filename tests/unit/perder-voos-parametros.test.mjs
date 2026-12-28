@@ -155,7 +155,6 @@ const MUDANCAS = [
     'params',
   ],
   ['um levantamento recomendado', {}, () => s.painel.areaParams.applyPreset(presetId()), 'params'],
-  ['a velocidade', porBateria, () => s.painel.areaParams.setParam('speed', 4), 'cp.flight.speed'],
   ['a divisão', {}, () => s.painel.geom.setSplitParam('mode', 'none'), 'split'],
   [
     'o lado do quadrado',
@@ -164,8 +163,12 @@ const MUDANCAS = [
     'cp.split.tileSideLabel',
   ],
   ['a divisão, da comparação', {}, () => s.geom.chooseSplit({ mode: 'none' }), 'split'],
-  ['o tempo útil', porBateria, () => s.painel.hw.setUsefulMin(16), 'battery'],
-  ['a bateria', porBateria, () => s.painel.hw.setMissionBatteryId('outra'), 'battery'],
+  [
+    'o tempo útil',
+    { split: { mode: 'battery' }, battery: { aircraftId: 'M300RTK', usefulMin: 28 } },
+    () => s.painel.hw.setUsefulMin(9),
+    'battery',
+  ],
   [
     'a aeronave e o sensor',
     {},
@@ -245,6 +248,26 @@ describe('o número da pergunta', () => {
     await s.act(() => s.geom.redoEdit())
     expect([pergunta(), estado()]).toEqual([null, depois])
     expect(feitos()).toHaveLength(antes.length - lost)
+  })
+
+  // por linhas, o que só muda o corte deixa os voos feitos fixos (fixedFlights.js)
+  test.each([
+    ['a velocidade', () => s.painel.areaParams.setParam('speed', 4)],
+    ['o tempo útil', () => s.painel.hw.setUsefulMin(16)],
+    ['a bateria', () => s.painel.hw.setMissionBatteryId('outra')],
+  ])('%s, por linhas: os feitos ficam fixos, sem pergunta', async (_, mudar) => {
+    await s.abrir(projecto(porBateria))
+    const marcados = voos().slice(0, 2)
+    await marcar(...marcados)
+    const [era, n] = [estado(), passos()]
+    await s.act(mudar)
+    expect([pergunta(), feitos(), s.flown.note]).toEqual([null, marcados, { n: 2 }])
+    const depois = estado()
+    expect([depois === era, passos()]).toEqual([false, n + 1])
+    await s.act(() => s.geom.undoEdit())
+    expect([estado(), feitos()]).toEqual([era, marcados])
+    await s.act(() => s.geom.redoEdit())
+    expect([pergunta(), estado(), feitos()]).toEqual([null, depois, marcados])
   })
 
   test('seguir o terreno: conta com o relevo carregado', async () => {
@@ -356,7 +379,7 @@ describe('bases, calibração e propostas', () => {
     await s.act(() => s.geom.undoEdit())
     expect(feitos()).toEqual(antes)
   }
-  // por «Bateria», o trânsito à base conta no tempo de cada voo por linhas
+  // com uma zona, o trânsito à base conta no tempo de cada voo
   const comZona = (mais) =>
     projecto({
       holes: [rect(300, 100, 400, 500)],
@@ -365,8 +388,19 @@ describe('bases, calibração e propostas', () => {
       ...mais,
     })
 
-  test('a base arrastada: o número é o que se perde, e cancelada volta ao sítio', async () => {
+  test('a base arrastada, por linhas: os feitos ficam fixos, e o Ctrl+Z repõe-na', async () => {
     await s.abrir(comZona())
+    const marcados = voos().slice(0, 2)
+    await marcar(...marcados)
+    const era = estado()
+    await s.act(() => s.actions.handleBaseDrag('a', em(-900, -900)))
+    expect([pergunta(), feitos(), estado() === era]).toEqual([null, marcados, false])
+    await s.act(() => s.geom.undoEdit())
+    expect([estado(), feitos()]).toEqual([era, marcados])
+  })
+
+  test('a base arrastada: o número é o que se perde, e cancelada volta ao sítio', async () => {
+    await s.abrir(comZona({ split: { mode: 'battery', noFlyZones: [0] } }))
     await marcar(...voos())
     const antes = s.geom.zones.refusedEdits
     const longe = () => s.actions.handleBaseDrag('a', em(-900, -900))
