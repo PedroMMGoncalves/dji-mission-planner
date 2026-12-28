@@ -1204,12 +1204,12 @@ function noFlyItems(c, tf, relief = true) {
         ...where(z.figure.near.at),
       }),
     )
-  // a menos da distância pedida, sem a cruzar (#139). Só por causa de uma curva, é porque
-  // nenhum contorno a evita: bloqueia
+  // a menos da distância pedida, sem a cruzar (#139): avisa. Só por causa de uma curva, é
+  // porque nenhum contorno a evita; a curva que entra mesmo na zona bloqueou acima
   const cut = Boolean(z.near?.curve) && !z.checkOnly && !(z.crossings > 0)
   if (z.near && !waiting && !(cut && z.curves > 0))
     out.push(
-      item(cut ? 'block' : 'warn', nearCode(z, cut), {
+      item('warn', nearCode(z, cut), {
         m: round1(z.near.distM),
         margin: round1(z.marginM),
         ...where(z.near.at),

@@ -3344,7 +3344,9 @@ de cada voo nem a sobreposição. Verificações novas:
 - `nofly-curve`: só a curva coordenada entra na zona, com os waypoints fora
   dela (`curvedRoute`: o arco de círculo tangente aos dois troços, à distância do
   amortecimento). Bloqueio. `nofly-curve-near`: os troços a direito respeitam a distância
-  pedida, e só a curva passa mais perto, sem contorno que o evite. Bloqueio também.
+  pedida, e só a curva passa mais perto, sem contorno que o evite. Aviso, com a distância a
+  que a curva passa: a zona em si não é atravessada, e a exportação fica livre. A nota das
+  zonas deixa de dizer que a rota fica à distância pedida (`nofly-zones-unheld`).
 - `nofly-crossed-cal` e `nofly-near-cal`: é a figura de calibração que cruza uma zona
   (bloqueio) ou passa a menos da distância pedida (aviso). A figura não se desvia das
   zonas, e os remédios são os dela: o ponto e o lado dos quadrados.

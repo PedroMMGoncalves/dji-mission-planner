@@ -707,8 +707,8 @@ export default {
     en: 'The waypoints stay out of the no-overflight zone, but a turn cuts the corner and enters it (flight {flight}, at {lat}, {lon}), and no detour avoids it. Increase the distance to the zone; if it is next to the base, moving the base also works.',
   },
   'preflight.nofly-curve-near': {
-    pt: 'Uma curva corta o canto e passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}), e nenhum contorno o evita. Aumente a distância à zona; se for junto da base, também serve mudá-la de sítio.',
-    en: 'A turn cuts the corner and passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}), and no detour avoids it. Increase the distance to the zone; if it is next to the base, moving the base also works.',
+    pt: 'Uma curva corta o canto e passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}), e nenhum contorno o evita. Não entra na zona. Pode exportar; se {m} m não chegam, aumente a distância à zona ou, se for junto da base, mude-a de sítio.',
+    en: 'A turn cuts the corner and passes {m} m from a no-overflight zone, less than the requested {margin} m (flight {flight}, at {lat}, {lon}), and no detour avoids it. It does not enter the zone. You can export; if {m} m is not enough, increase the distance to the zone or, if it is next to the base, move the base.',
   },
   'preflight.nofly-near-mode': {
     pt: 'A rota passa a {m} m de uma zona a não sobrevoar, menos do que a distância pedida de {margin} m (voo {flight}, em {lat}, {lon}). Neste modo a rota não se afasta das zonas.',

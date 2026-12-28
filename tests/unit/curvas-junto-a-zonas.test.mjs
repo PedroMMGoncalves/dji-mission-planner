@@ -5,6 +5,7 @@
  * na boca, um C a abrir para o lado, um L ao canto da área e uma zona no canto.
  */
 import { describe, expect, test } from 'vitest'
+import { translate } from '../../src/i18n.jsx'
 import { coordinatedTurnAt } from '../../src/utils/exporters.js'
 import { noFlyInput } from '../../src/mission/areaPipeline/preflightInput.js'
 import { noFlyZones } from '../../src/mission/noFly.js'
@@ -99,34 +100,60 @@ describe.each(Object.entries(DISPOSICOES))('%s', (_, o) => {
   })
 })
 
-test('uma curva que nenhum contorno evita bloqueia, com a razão e o remédio certos', () => {
-  // as rectas passam a 5,6 m da zona, com 5,5 pedidos; a curva corta o canto e passa a 5,2
+/** O preflight de uma rota que dobra o canto de uma zona de 100 m, a `gap` metros dela. */
+function aoCanto(gap, sensor = 'magnetometer') {
   const zones = noFlyZones([rect(0, 0, 100, 100).map(P)], [0], 5.5)
+  const c = 100 + gap
   const waypoints = [
-    [-60, 105.6],
-    [105.6, 105.6],
-    [105.6, -60],
+    [-60, c],
+    [c, c],
+    [c, -60],
   ].map(P)
-  const noFly = (sensor) =>
-    noFlyInput(/** @type {any} */ ({ zones, marginM: 5.5, lostHa: 0 }), {
-      isArea: true,
-      waypoints,
-      breaks: null,
-      baseOf: () => null,
-      sensor,
-      overshootM: 20,
-      flightOfIndex: null,
-    })
-  const plan = { waypoints, stats: {}, lines: [] }
-  const items = preflightArea({ plan, noFly: noFly({ type: 'magnetometer' }) })
-  const block = items.find((i) => i.code === 'nofly-curve-near')
-  expect(block?.level).toBe('block')
-  expect(block.params.margin).toBe(5.5)
-  expect(Math.abs(block.params.m - 5.15)).toBeLessThan(0.1)
-  expect(items.map((i) => i.code)).not.toContain('nofly-zones')
-  expect(items.map((i) => i.code)).not.toContain('nofly-near')
+  const noFly = noFlyInput(/** @type {any} */ ({ zones, marginM: 5.5, lostHa: 0 }), {
+    isArea: true,
+    waypoints,
+    breaks: null,
+    baseOf: () => null,
+    sensor: { type: sensor },
+    overshootM: 20,
+    flightOfIndex: null,
+  })
+  return preflightArea({ plan: { waypoints, stats: {}, lines: [] }, noFly })
+}
+
+test('uma curva que nenhum contorno evita só avisa, com a distância a que passa e o remédio', () => {
+  // as rectas passam a 5,6 m da zona, com 5,5 pedidos; a curva corta o canto e passa a 5,2
+  const items = aoCanto(5.6)
+  const warn = items.find((i) => i.code === 'nofly-curve-near')
+  expect(warn?.level).toBe('warn')
+  expect(warn.params.margin).toBe(5.5)
+  expect(Math.abs(warn.params.m - 5.15)).toBeLessThan(0.1)
+  // a nota não diz «a rota fica a 5,5 m ou mais» ao lado do aviso
+  const codes = items.map((i) => i.code)
+  expect(codes).toContain('nofly-zones-unheld')
+  expect(codes).not.toContain('nofly-zones')
+  expect(codes).not.toContain('nofly-near')
+  expect(items.filter((i) => i.level === 'block' && i.code.startsWith('nofly'))).toEqual([])
+  for (const [lang, said] of [
+    ['pt', 'Pode exportar'],
+    ['en', 'You can export'],
+  ]) {
+    const text = translate(lang, 'preflight.nofly-curve-near', warn.params)
+    expect(text).toContain(`${warn.params.m} m`)
+    expect(text).toContain(said)
+  }
   // sem curva (paragem no canto) a mesma rota passa
-  const stops = preflightArea({ plan, noFly: noFly({ type: 'camera' }) }).map((i) => i.code)
+  const stops = aoCanto(5.6, 'camera').map((i) => i.code)
   expect(stops).toContain('nofly-zones')
   expect(stops).not.toContain('nofly-curve-near')
+})
+
+test('uma curva que entra na zona marcada continua a bloquear', () => {
+  // as rectas passam a 0,4 m, por fora; o arco corta o canto por dentro da zona
+  const items = aoCanto(0.4)
+  expect(items.find((i) => i.code === 'nofly-curve')?.level).toBe('block')
+  const codes = items.map((i) => i.code)
+  expect(codes).not.toContain('nofly-crossed')
+  expect(codes).not.toContain('nofly-curve-near')
+  expect(codes).not.toContain('nofly-zones')
 })
