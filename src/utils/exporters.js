@@ -1632,6 +1632,8 @@ export function blockExportParams(params, block) {
     durationS: block.durationS ?? null,
     // idem para os pontos de passagem
     passThrough: block.passThrough ?? null,
+    // a inclinação do grupo global do waypoint 0, se o bloco tiver a sua (órbita por nível)
+    gimbalPitch: block.gimbalPitch ?? params.gimbalPitch,
   }
 }
 

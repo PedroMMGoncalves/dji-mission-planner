@@ -43,6 +43,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   outro. Só se dizia numa mensagem do mapa, que sai sozinha.
 - **O cartão das zonas diz que a distância mínima é 1 m**: um 0,5 passava a 1 sem explicação.
 - **A mensagem de uma zona muda quando se lhe muda a marca**: continuava a dizer «Não levantar».
+### Corrigido (exportação e câmaras: P1 e L3 no M400)
+
+- **No circular em vários voos, «Exportar para o Pilot 2» descarrega um KMZ por voo**, num ZIP, como na
+  área. Escrevia a missão inteira num só ficheiro (85 a 104 min) ao lado de «Voos 3». A rota num só KMZ
+  fica à parte e diz os minutos que leva. O preflight conta a bateria e os waypoints por ficheiro.
+- **Órbita: cada KMZ por nível começa na inclinação do seu nível.** O segundo e o terceiro rodavam
+  primeiro o gimbal para a do primeiro.
+- **A face e a órbita acima do tempo útil dizem o que se pode fazer nelas**; mandavam dividir em blocos,
+  e não há essa divisão. O aviso de subida da órbita e da face deixa de falar da tolerância do terreno.
+- **A inclinação na face e nos pontos de inspecção vai até onde o gimbal do sensor chega** (na P1, −120° a
+  +30°), e o painel di-lo.
 
 ### Alterado (mapa, zonas e voos feitos)
 

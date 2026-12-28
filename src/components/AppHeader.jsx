@@ -101,15 +101,21 @@ function moreExports({
     return items
   }
   if (missionMode === 'circular') {
-    const { circularPlan, circularBlocks, handleExportCircularBlocks } = circular
+    const { circularPlan, circularBlocks, circularUsableMin, handleExportCircularSingle } = circular
     const stats = circularPlan && !circularPlan.error ? circularPlan.stats : null
-    items.push({
-      key: 'blocks',
-      label: t('ci.exportBlocks'),
-      icon,
-      disabled: !stats || !(circularBlocks?.length > 1) || exportBlocked,
-      onSelect: gated(handleExportCircularBlocks),
-    })
+    // com um só voo é o que o botão principal faz
+    if (stats && circularBlocks?.length > 1)
+      items.push({
+        key: 'single',
+        label: t('ci.exportSingle'),
+        description: t('ci.exportSingle.desc', {
+          min: Math.round(stats.flightTimeS / 60),
+          usable: Math.round(circularUsableMin),
+        }),
+        icon,
+        disabled: exportBlocked,
+        onSelect: gated(handleExportCircularSingle),
+      })
     return items
   }
   if (missionMode !== 'area') return items

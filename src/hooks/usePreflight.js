@@ -96,7 +96,7 @@ export function usePreflight({
     circularSpeed,
     circularTriggerWarn,
     circularPlan,
-    circularBlocks: circularFiles,
+    circularBlocks,
     circularReference,
     circularTerrain,
     circularCovers,
@@ -422,7 +422,7 @@ export function usePreflight({
               takeoffBase: (missionMode === 'face' ? faceTakeoff : orbitTakeoff)?.base ?? null,
               files:
                 missionMode === 'circular'
-                  ? circularFiles
+                  ? circularBlocks
                   : missionMode === 'orbit'
                     ? orbitLevelsToBlocks(orbitPlan)
                     : null,
@@ -450,7 +450,7 @@ export function usePreflight({
     corridorPlan,
     corridorBase,
     circularBase,
-    circularFiles,
+    circularBlocks,
     orbitPlan,
     faceTakeoff,
     orbitTakeoff,
@@ -548,6 +548,7 @@ export function usePreflight({
         circularBaseDistance,
         circularRouteOps,
         circularSpeed,
+        circularBlocks,
         facePlan,
         dsmLoaded,
         faceClearance,
@@ -595,6 +596,7 @@ export function usePreflight({
       circularReference,
       circularCovers,
       circularSpeed,
+      circularBlocks,
       facePlan,
       orbitPlan,
       faceTakeoff,

@@ -1,5 +1,6 @@
 // Gaveta do cartão 6 do painel da área: os GCP e os pontos de inspecção.
 import { tCount } from '../../i18n/format.js'
+import { clampGimbalPitch, pitchFieldRange } from '../../mission/gimbal.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import { IconChevronDown, IconClose, IconDownload, IconTarget } from '../Icons.jsx'
 import NumberInput from '../NumberInput.jsx'
@@ -7,6 +8,7 @@ import { Button, buttonClass } from '../ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Switch } from '../ui/Switch.jsx'
+import { signedText } from '../ModePanel.jsx'
 
 /**
  * Gaveta do cartão 6: o planeamento dos GCP e a lista dos pontos de inspecção.
@@ -22,6 +24,7 @@ import { Switch } from '../ui/Switch.jsx'
  *   gcpInfo: any,
  *   onExportGcps: (...args: any[]) => any,
  *   inspectPoints: any,
+ *   gimbalRange?: {min: number, max: number}|null,
  *   onStartInspect: (...args: any[]) => any,
  *   mode: string,
  *   dragIndexRef: any,
@@ -58,7 +61,9 @@ export default function ExtrasDrawer({
   onExportInspection,
   inspectTerrainOk,
   inspectCrossesZone,
+  gimbalRange = null,
 }) {
+  const pitchRange = pitchFieldRange(gimbalRange)
   return (
     <Drawer id="extras" n={6} title={t('cards.extras')} {...d.drawer('extras')}>
       {gcpShown && (
@@ -262,10 +267,10 @@ export default function ExtrasDrawer({
                       label: t('cp.inspect.pitch'),
                       title: t('cp.inspect.pitchTitle'),
                       value: p.gimbalPitch ?? '',
-                      min: -90,
-                      max: 20,
+                      min: pitchRange.min,
+                      max: pitchRange.max,
                       set: (v) => ({
-                        gimbalPitch: v === '' ? null : Math.max(-90, Math.min(20, Number(v))),
+                        gimbalPitch: v === '' ? null : clampGimbalPitch(Number(v), pitchRange),
                       }),
                     },
                   ].map((f) => (
@@ -318,6 +323,12 @@ export default function ExtrasDrawer({
               </div>
             ))}
 
+            <p className="text-xs leading-normal text-slate-400">
+              {t('mp.gimbalRange', {
+                min: signedText(pitchRange.min),
+                max: signedText(pitchRange.max),
+              })}
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 onClick={onInspectSuggestOrder}

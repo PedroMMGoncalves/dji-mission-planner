@@ -1,5 +1,6 @@
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
+import { pitchFieldRange } from '../mission/gimbal.js'
 import { faceExportName } from '../mission/exportParams.js'
 import { planErrorText } from '../mission/planError.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
@@ -143,6 +144,7 @@ export default function FacePanel({
   const t = useT()
   const stats = facePlan && !facePlan.error ? facePlan.stats : null
   // várias inclinações: cada waypoint tira uma foto por inclinação
+  const pitchRange = pitchFieldRange(gimbalRange)
   const shotsPerPoint = stats?.shotsPerPoint > 1 ? stats.shotsPerPoint : null
   const multi = faceConfig.capture === 'multi'
   const drawing = mode === 'face'
@@ -468,8 +470,8 @@ export default function FacePanel({
               <Field label={t('fp.params.gimbal')} unit="°">
                 <NumberInput
                   value={faceConfig.gimbalPitch}
-                  min={-90}
-                  max={45}
+                  min={pitchRange.min}
+                  max={pitchRange.max}
                   step={5}
                   className={fieldInput}
                   onChange={(v) => setFaceParam('gimbalPitch', v)}
@@ -487,6 +489,12 @@ export default function FacePanel({
               </Field>
             </Grid>
           </Help>
+          <Hint>
+            {t('mp.gimbalRange', {
+              min: signedText(pitchRange.min),
+              max: signedText(pitchRange.max),
+            })}
+          </Hint>
         </Part>
       </Section>
 

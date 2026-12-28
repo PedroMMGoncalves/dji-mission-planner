@@ -232,7 +232,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
               circles (maximum 400), the card gives the smallest radius that fits, with a button
               that applies it. Height and forward overlap: the area’s, or its own (“Flight
               parameters”). “Flights and batteries” groups the circles into blocks, one per battery,
-              and the summary exports a single mission or one KMZ per block (ZIP).
+              and “Export to Pilot 2” downloads one KMZ per block, in a ZIP. “Export the route in a
+              single KMZ” is kept apart: it does not fit one battery, and the mission is resumed on
+              the remote controller after the swap.
             </p>
           ),
         },
@@ -987,7 +989,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 (KML)”), in every tab, and the other exports of the open tab, with the panel’s
                 names, tooltips and actions — in the area, with the area split into flights, those
                 of “Export flights” (except “One flight”, which needs the flight to be chosen); in
-                the orbit, the KMZ per level; in the circular mode, the KMZ per block.
+                the orbit, the KMZ per level; in the circular mode with several flights, the route
+                in a single KMZ.
               </p>
               <p>
                 The <strong>field checklist</strong> carries, under “Sheets by base”, an A4 sheet

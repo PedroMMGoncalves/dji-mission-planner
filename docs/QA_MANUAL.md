@@ -682,7 +682,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   primeiro item é **Exportar KML da área** (inactivo sem área; com a área em
   vários voos, **Exportar KML da área (ZIP)**, seguido de **Polígono da área
   (KML)**), sem outros nos separadores Face e Corredor; na Órbita segue-se o
-  KMZ por nível e no Circular o KMZ por bloco.
+  KMZ por nível e, no Circular em vários voos, a rota num só KMZ.
 - ☐ Área com 15 ou mais bases e zonas reduzidas (relevo acidentado); abrir
   o **preflight** no cabeçalho.
   **Esperado:** a lista abre por cima do mapa, sem o empurrar; no topo as

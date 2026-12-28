@@ -570,6 +570,16 @@ const DUPLICATE_CODES = {
   orbit: 'route-duplicate-waypoint-orbit',
 }
 
+/** Uma rota acima do tempo útil: o que há para fazer muda com o modo. */
+const BATTERY_CODES = {
+  circular: 'battery-circular',
+  face: 'battery-face',
+  orbit: 'battery-orbit',
+}
+
+/** Subida acima da aeronave: só o corredor e o circular seguem o terreno, como a área. */
+const CLIMB_CODES = { face: 'route-climb-rate-face', orbit: 'route-climb-rate-orbit' }
+
 /**
  * Rota exportada, segmento a segmento (routeChecks), em todos os modos:
  * waypoints a menos de 2 m (bloqueio — a aeronave salta-os, e o ficheiro não faz o
@@ -592,7 +602,7 @@ function routeItems(c) {
       )
     // subidas e descidas à parte: o limite é outro, e o conselho também (#155)
     for (const [code, list] of [
-      ['route-climb-rate', c.route.climb.filter((x) => !(x.dh < 0))],
+      [CLIMB_CODES[c.mode] ?? 'route-climb-rate', c.route.climb.filter((x) => !(x.dh < 0))],
       ['route-descent-rate', c.route.climb.filter((x) => x.dh < 0)],
     ]) {
       if (list.length === 0) continue
@@ -761,7 +771,8 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number[]|null} [c.basePoint]
  * @param {number|null} [c.baseDistance] distância base → área (m)
  * @param {number|null} [c.baseTransitS] trânsito de ida e volta da rota única, do pior ponto da zona (s)
- * @param {number|null} [c.worstFlightS] corredor partido em voos: o pior voo com o trânsito da sua base (s)
+ * @param {number|null} [c.worstFlightS] corredor ou circular em vários voos: o pior voo com o trânsito da sua base (s)
+ * @param {Array<{waypoints: any[]}>|null} [c.flightRoutes] os voos exportados, um por ficheiro
  * @param {number|null} [c.routeVlosM] vértice mais afastado da rota única, do pior ponto da zona (m)
  * @param {import('./calibrationFile.js').CalibrationFile|null} [c.calibrationFile] a figura
  *   de calibração como sai no seu ficheiro avulso
@@ -1017,7 +1028,8 @@ export function preflightPlan(c) {
     else if (c.terrainResult?.error)
       out.push(item('block', 'terrain-error', { msg: String(c.terrainResult.error) }))
   }
-  const n = wpCount(plan)
+  // por ficheiro, como o comando os importa: em vários voos, o maior deles
+  const n = c.flightRoutes?.length > 1 ? Math.max(...c.flightRoutes.map(wpCount)) : wpCount(plan)
   if (n > WPML_MAX_WAYPOINTS)
     out.push(item('block', 'too-many-waypoints', { n, max: WPML_MAX_WAYPOINTS }))
   else if (n > WAYPOINT_SOFT_LIMIT) out.push(item('warn', 'waypoints-many', { n }))
@@ -1045,7 +1057,12 @@ export function preflightPlan(c) {
       ? c.worstFlightS / 60
       : (flightS + routeTransitS(c)) / 60
     if (min > usable)
-      out.push(item('warn', 'battery', { min: round1(min), usable: round1(usable) }))
+      out.push(
+        item('warn', BATTERY_CODES[c.mode] ?? 'battery', {
+          min: round1(min),
+          usable: round1(usable),
+        }),
+      )
   }
   out.push(...photoPassUnverified(c))
   out.push(...routeItems(c))

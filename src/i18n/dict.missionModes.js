@@ -383,6 +383,10 @@ export default {
   'fp.params.vOverlap': { pt: 'Sobreposição vertical', en: 'Vertical overlap' },
   'fp.params.hOverlap': { pt: 'Sobreposição horizontal', en: 'Horizontal overlap' },
   'fp.params.gimbal': { pt: 'Inclinação do gimbal', en: 'Gimbal pitch' },
+  'mp.gimbalRange': {
+    pt: 'O gimbal deste sensor vai de {min}° a {max}°.',
+    en: 'This sensor’s gimbal goes from {min}° to {max}°.',
+  },
   'fp.params.minClearance': { pt: 'Folga mínima', en: 'Minimum clearance' },
   'fp.params.speed': { pt: 'Velocidade', en: 'Speed' },
   'fp.plan.noBaseline': {
@@ -835,17 +839,13 @@ export default {
   },
   'ci.tile.circlesSub': { pt: '× {pts} pontos', en: '× {pts} points' },
   'ci.tile.blocks': { pt: '{n} blocos', en: '{n} blocks' },
-  'ci.exportBlocks': {
-    pt: 'Exportar um KMZ por bloco (ZIP)',
-    en: 'Export one KMZ per block (ZIP)',
+  'ci.exportSingle': {
+    pt: 'Exportar a rota num só KMZ',
+    en: 'Export the route in a single KMZ',
   },
-  'ci.blocksExport.desc': {
-    pt: '{n} KMZ, um por bloco de bateria',
-    en: '{n} KMZ, one per battery block',
-  },
-  'ci.blocksExport.one': {
-    pt: 'Só com dois blocos ou mais: a missão cabe numa bateria',
-    en: 'Only with two blocks or more: the mission fits one battery',
+  'ci.exportSingle.desc': {
+    pt: 'Atenção: {min} min num ficheiro, com {usable} min úteis por bateria. A missão interrompe-se a meio e retoma-se no comando.',
+    en: 'Warning: {min} min in one file, with {usable} usable min per battery. The mission stops midway and is resumed on the remote controller.',
   },
   'ci.exportHint': {
     pt: 'Alturas relativas ao ponto de descolagem.',

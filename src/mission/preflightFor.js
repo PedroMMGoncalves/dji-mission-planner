@@ -86,6 +86,8 @@ export function preflightFor(missionMode, s) {
     circularBaseDistance,
     circularRouteOps,
     circularSpeed,
+    // os voos do circular, um KMZ cada (circularBlocks)
+    circularBlocks = null,
     facePlan,
     dsmLoaded,
     faceClearance,
@@ -197,6 +199,7 @@ export function preflightFor(missionMode, s) {
       baseTransitS: corridorRouteOps?.transitS ?? null,
       // partido em voos: o voo mais longo com o trânsito da sua base
       worstFlightS: corridorRouteOps?.worstFlightS ?? null,
+      flightRoutes: corridorPlan?.flights?.map((f) => f.route ?? {}) ?? null,
       routeVlosM: corridorRouteOps?.vlosWorstM ?? null,
       vlosM,
       refZone: corridorReference?.zone
@@ -221,6 +224,12 @@ export function preflightFor(missionMode, s) {
       basePoint: circularBase?.point ?? null,
       baseDistance: circularBaseDistance,
       baseTransitS: circularRouteOps?.transitS ?? null,
+      // em vários voos, o mais longo com o seu trânsito: são eles que saem
+      worstFlightS:
+        circularBlocks?.length > 1
+          ? Math.max(...circularBlocks.map((b) => b.timeS + (b.transitS ?? 0)))
+          : null,
+      flightRoutes: circularBlocks,
       routeVlosM: circularRouteOps?.vlosWorstM ?? null,
       vlosM,
       refZone: circularReference?.zone

@@ -10,7 +10,8 @@ export const FACE_LIMITS = {
   standoffM: [5, 200],
   verticalOverlapPct: [0, 95],
   horizontalOverlapPct: [0, 95],
-  gimbalPitch: [-90, 45],
+  // o que um projecto pode trazer; o campo pára no alcance do gimbal montado
+  gimbalPitch: [-120, 45],
   minClearanceM: [2, 100],
   speedMS: [1, 10],
   hoverS: [0, 60],

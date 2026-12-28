@@ -168,6 +168,8 @@ export const PREFLIGHT_ACTIONS = {
   'route-duplicate-waypoint-face': open('flight'),
   'route-duplicate-waypoint-orbit': open('flight'),
   'route-climb-rate': open('flight'),
+  'route-climb-rate-face': open('flight'),
+  'route-climb-rate-orbit': open('split'),
   'route-descent-rate': open('flight'),
   'route-long-segment': why('pede uma confirmação do terreno nesse segmento, não uma mudança'),
   'lidar-too-low': open('flight'),
@@ -183,6 +185,9 @@ export const PREFLIGHT_ACTIONS = {
 
   /* ---- baterias, bases e regresso ---- */
   battery: open('split'),
+  'battery-circular': open('plan'),
+  'battery-face': open('split'),
+  'battery-orbit': open('split'),
   'battery-block': { do: 'block-slack', else: 'split' },
   'battery-block-base': { do: 'block-slack', else: 'bases' },
   'battery-slack-auto': why(NOTE),

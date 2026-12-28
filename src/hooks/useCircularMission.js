@@ -271,6 +271,12 @@ export function useCircularMission({
     runExport(() => exportBlocksZip(exportParams(), blocks)).then((ok) => ok && markBlocks())
   }, [circularPlanOk, tfBlocked, blocks, exportParams, runExport, markBlocks])
 
+  // o que o botão principal escreve: os voos que o painel conta, um KMZ cada
+  // num ZIP; com um só voo, o KMZ
+  const circularExportKind = blocks.length > 1 ? 'zip' : 'kmz'
+  const handleExportCircular =
+    circularExportKind === 'zip' ? handleExportCircularBlocks : handleExportCircularSingle
+
   // abrir o separador cria a missão; retirá-la tira-a do projecto e do resumo
   const enableCircular = useCallback(() => {
     setCircularConfig((c) => (c.enabled ? c : { ...c, enabled: true }))
@@ -299,8 +305,10 @@ export function useCircularMission({
     circularUsableMin: usableMin,
     circularPreview,
     circularMaxCircles: MAX_CIRCLES,
+    circularExportKind,
+    circularZipName: circularPlanOk ? `${exportParams().name}_blocos.zip` : null,
+    handleExportCircular,
     handleExportCircularSingle,
-    handleExportCircularBlocks,
     isExported,
   }
 }
