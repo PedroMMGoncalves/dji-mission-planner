@@ -29,6 +29,10 @@ scenario('intervalo-manual-e-rumo-fixo', async () => {
       ),
     ].map((m) => Number(m[1]))
   await (await usa(inv.id('interval-manual'))).check()
+  check(
+    'espaçamento automático: a dica da gaveta traz a unidade',
+    (await page.getByText(/Automático: [\d.]+ m, pela sobreposição lateral/).count()) > 0,
+  )
   const metros = await usa(inv.id('interval-metres'))
   await metros.fill('25')
   await metros.press('Tab')

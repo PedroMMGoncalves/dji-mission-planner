@@ -294,8 +294,8 @@ export default {
   },
   // por baixo dos interruptores da gaveta dos parâmetros de voo
   'cards.spacingAuto': {
-    pt: 'Automático: {m}, pela sobreposição lateral',
-    en: 'Automatic: {m}, from the side overlap',
+    pt: 'Automático: {m} m, pela sobreposição lateral',
+    en: 'Automatic: {m} m, from the side overlap',
   },
   'cards.spacingAutoNoValue': {
     pt: 'Automático, pela sobreposição lateral',
