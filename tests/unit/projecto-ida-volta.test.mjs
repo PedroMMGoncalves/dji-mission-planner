@@ -189,7 +189,7 @@ describe('M3-T4: o projecto vai e volta campo a campo', () => {
 
   test('o esquema publicado conhece todos os PROJECT_KEYS', () => {
     const schema = JSON.parse(
-      readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
     )
     for (const k of PROJECT_KEYS) expect(Object.keys(schema.properties), k).toContain(k)
   })

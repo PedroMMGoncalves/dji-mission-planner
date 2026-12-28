@@ -9,8 +9,16 @@
  * enquanto o registo não muda. Lógica pura; a leitura e a escrita no
  * armazenamento do browser estão em src/hooks/useFlightLog.js.
  */
-import { missingPlanRows } from '../data/checklist.js'
-import { clearedRow, matchFlightLog, rowEnd, rowFilled, rowLabel, stampRow } from './flownBlock.js'
+import { syncFlightLog } from '../data/checklist.js'
+import {
+  clearedRow,
+  matchFlightLog,
+  rowEnd,
+  rowFilled,
+  rowLabel,
+  staleBlock,
+  stampRow,
+} from './flownBlock.js'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
 
@@ -81,10 +89,10 @@ export function doneLabels(rows, flights) {
 
 /**
  * O registo com o voo `label` feito à hora `time` («HH:MM»): a hora e o
- * bloco voado vão para a primeira linha por fazer com o rótulo dele. Sem essa
- * linha, juntam-se antes as linhas do plano que faltam (`planRows`: as de
- * «Importar blocos do plano», flightLogRows) e saem as linhas vazias, como
- * nesse botão. Uma linha feita com o mesmo rótulo mas de outro bloco, ou só
+ * bloco voado vão para a primeira linha por fazer com o rótulo dele. As linhas
+ * do plano acertam-se antes com o de agora (syncFlightLog) e, sem a do voo,
+ * juntam-se as que faltam (`planRows`: as de «Importar blocos do plano»,
+ * flightLogRows) e saem as vazias, como nesse botão. Uma linha feita com o mesmo rótulo mas de outro bloco, ou só
  * com o rótulo, fica como está: o voo novo tem a sua. Um voo já feito não
  * muda (a hora escrita fica).
  * @param {any[]|null|undefined} rows
@@ -97,15 +105,11 @@ export function doneLabels(rows, flights) {
 export function markFlightDone(rows, label, time, planRows = [], flights = []) {
   const list = Array.isArray(rows) ? rows : []
   if (doneLabels(list, flights).has(label)) return list
-  const open = (r) => rowLabel(r) === label && !rowEnd(r)
-  let next = list
-  if (!list.some(open)) {
-    const missing = new Set(missingPlanRows(list, planRows, flights))
-    next = [
-      ...list.filter(rowFilled),
-      ...(planRows ?? []).filter((p) => missing.has(p) || rowLabel(p) === label),
-    ]
-    if (!next.some(open)) next.push({ n: label })
+  const open = (r) => rowLabel(r) === label && !rowEnd(r) && !staleBlock(r, flights)
+  let next = syncFlightLog(list, planRows, flights)
+  if (!next.some(open)) {
+    next = syncFlightLog(next, planRows, flights, { add: true }).filter(rowFilled)
+    if (!next.some(open)) next.push({ ...planRows?.find((p) => rowLabel(p) === label), n: label })
   }
   const target = next.find(open)
   return next.map((r) => (r === target ? stampRow({ ...r, fim: time }, flights) : r))
@@ -132,22 +136,6 @@ export function unmarkFlight(rows, label, flights) {
 export function clockText(date) {
   const two = (n) => String(n).padStart(2, '0')
   return `${two(date.getHours())}:${two(date.getMinutes())}`
-}
-
-/**
- * O que está gravado da checklist de uma missão, com a regra da própria
- * checklist (ChecklistPage): a da chave da missão; sem ela, a da chave
- * antiga (sem missão), quando é desta missão ou não tem nome; senão nada.
- * @param {any} own o objecto gravado na chave da missão (ou null)
- * @param {any} legacy o da chave antiga (ou null)
- * @param {string} missionName
- * @returns {any|null}
- */
-export function savedChecklist(own, legacy, missionName) {
-  if (own && typeof own === 'object') return own
-  if (!legacy || typeof legacy !== 'object') return null
-  const name = legacy.missionName ?? legacy.missao?.missao ?? ''
-  return !name || name === missionName ? legacy : null
 }
 
 /**

@@ -24,7 +24,7 @@ vi.mock('../../src/utils/demFile.js', () => ({
 import {
   STORAGE_KEY as CHECKLIST_ANTIGA,
   checklistStorageKey,
-} from '../../src/components/ChecklistPage.jsx'
+} from '../../src/data/checklistStore.js'
 import { useAreaGeometry } from '../../src/hooks/useAreaGeometry.js'
 import { useAreaMission } from '../../src/hooks/useAreaMission.js'
 import { useAreaParams } from '../../src/hooks/useAreaParams.js'
@@ -32,7 +32,13 @@ import { useBasesState } from '../../src/hooks/useBases.js'
 import { useCircularMission } from '../../src/hooks/useCircularMission.js'
 import { useCorridorMission } from '../../src/hooks/useCorridorMission.js'
 import { useFaceMission } from '../../src/hooks/useFaceMission.js'
-import { hasChecklist, useFlightLog } from '../../src/hooks/useFlightLog.js'
+import {
+  checklistOf,
+  hasChecklist,
+  storeChecklist,
+  useFlightLog,
+} from '../../src/hooks/useFlightLog.js'
+import { useFileChecklist } from '../../src/hooks/useFileChecklist.js'
 import { useHardware } from '../../src/hooks/useHardware.js'
 import { useInspection } from '../../src/hooks/useInspection.js'
 import { useEditHistory, useLineEdits } from '../../src/hooks/useLineEdits.js'
@@ -136,7 +142,9 @@ function useApp() {
     frontOverlap: params.frontOverlap,
     reservePct: 0,
   })
+  const fileLog = useFileChecklist()
   const session = useProjectSession({
+    fileLog,
     values: {
       ...hw,
       ...geom,
@@ -754,16 +762,69 @@ describe('abrir um projecto por cima de trabalho por guardar', () => {
     // a sessão grava o dela na mesma chave: aqui conta o de useApp
     const projecto = JSON.stringify(serializeProject(session().projectState))
     const marca = localStorage.getItem(PROJECT_FILE_KEY)
+    const registo = localStorage.getItem(chave)
     await s.fechar()
     s = await abrirSessao({
       useExtra: useApp,
-      stored: { [PROJECT_STORAGE_KEY]: projecto, [PROJECT_FILE_KEY]: marca },
+      stored: { [PROJECT_STORAGE_KEY]: projecto, [PROJECT_FILE_KEY]: marca, [chave]: registo },
     })
     await espera(700)
     expect(session().inFile).toBe('saved')
     await mudar(73)
     await espera(700)
     expect(session().inFile).toBe('changed')
+  })
+})
+
+describe('abrir um projecto que traz a checklist, por cima de trabalho por guardar', () => {
+  const session = () => app().session
+  const nota = (texto) => ({ checked: {}, missao: {}, voos: [], gcps: [], notas: { q: texto } })
+  const com = (texto) => ({ version: 3, missionName: 'B', ring: RING, checklist: nota(texto) })
+
+  test('um voo marcado depois de guardar deixa de estar em ficheiro', async () => {
+    await abrir(com('x'))
+    await espera(700)
+    expect(session().inFile).toBe('saved')
+    await agir(() => storeChecklist('B', { ...checklistOf('B'), notas: { q: 'x', r: 'y' } }))
+    expect(session().inFile).toBe('changed')
+    await agir(() => storeChecklist('B', { ...checklistOf('B'), notas: { q: 'x' } }))
+    expect(session().inFile).toBe('saved')
+  })
+
+  test('primeiro se se abre, depois com que checklist se fica; desistir não mexe em nada', async () => {
+    await agir(() => storeChecklist('B', nota('daqui')))
+    const antes = retrato(app())
+    await escolher(com('do ficheiro'))
+    expect(session().fileLog.question).toBeNull()
+    await agir(() => void session().answerOpening('open'))
+    expect(session().opening).toBeNull()
+    expect(session().fileLog.question).toMatchObject({ name: 'B' })
+    await agir(() => session().fileLog.question.answer(null))
+    expect(retrato(app())).toEqual(antes)
+    expect(checklistOf('B').notas).toEqual({ q: 'daqui' })
+  })
+
+  test('desfazer devolve também a checklist que a do ficheiro substituiu', async () => {
+    await agir(() => storeChecklist('B', nota('daqui')))
+    await escolher(com('do ficheiro'))
+    await agir(() => void session().answerOpening('open'))
+    await agir(() => session().fileLog.question.answer('file'))
+    await espera()
+    expect(session().projectState.missionName).toBe('B')
+    expect(checklistOf('B').notas).toEqual({ q: 'do ficheiro' })
+    expect(session().fileLog.brought).not.toBeNull()
+    await agir(() => app().reset.undo())
+    expect(checklistOf('B').notas).toEqual({ q: 'daqui' })
+    expect(session().fileLog.brought).toBeNull()
+    // onde não havia nenhuma, sai; e o que se escreveu depois de abrir fica
+    await abrir({ ...com('nova'), missionName: 'C' })
+    expect(hasChecklist('C')).toBe(true)
+    await agir(() => app().reset.undo())
+    expect(hasChecklist('C')).toBe(false)
+    await abrir({ ...com('nova'), missionName: 'C' })
+    await agir(() => storeChecklist('C', nota('escrita depois')))
+    await agir(() => app().reset.undo())
+    expect(checklistOf('C').notas).toEqual({ q: 'escrita depois' })
   })
 })
 

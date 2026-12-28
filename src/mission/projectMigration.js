@@ -44,6 +44,7 @@ import {
 import { DEFAULT_ANCHOR } from './defaults.js'
 import { EQUIPMENT_LIMITS, legacyUsefulMin } from './equipment.js'
 import { MAX_CELLS } from './limits/division.js'
+import { readFieldLog } from './fieldLog.js'
 import {
   ANCHOR_RULES,
   BATTERY_RULES,
@@ -62,7 +63,13 @@ import {
 import { baseNameFixes, correctOtherParts, droneFixes, readModeMemory } from './projectValues.js'
 import { anchorArea } from '../utils/geo.js'
 
-export const PROJECT_VERSION = 2
+/**
+ * O campo `version` do ficheiro. 3: leva a checklist de campo e o registo de voos
+ * (`checklist`, fieldLog.js); um ficheiro 2 é igual, sem ela.
+ */
+export const PROJECT_VERSION = 3
+/** As versões que se abrem. */
+const READABLE = [1, 2, 3]
 /** O formato de agora (`from.format`). */
 export const PROJECT_FORMAT = 4
 /**
@@ -85,7 +92,7 @@ export const DIVISION_NOTES = ['dropped', 'redone']
  */
 /**
  * @typedef {object} ProjectSource
- * @property {1|2} version o campo `version` do ficheiro
+ * @property {1|2|3} version o campo `version` do ficheiro
  * @property {string|null} appVersion a aplicação que o gravou (null até à 1.4.2)
  * @property {number} format o formato em que vinha, de 1 a PROJECT_FORMAT
  */
@@ -99,7 +106,7 @@ export const DIVISION_NOTES = ['dropped', 'redone']
  * @returns {{project: any, from: ProjectSource, corrected: CorrectedField[]}|null}
  */
 export function migrateProject(p) {
-  if (!isObject(p) || (p.version !== 1 && p.version !== 2) || !validGeometry(p)) return null
+  if (!isObject(p) || !READABLE.includes(p.version) || !validGeometry(p)) return null
   const { project: valid, bad } = correctValues(p)
   let project = valid
   let format = PROJECT_FORMAT
@@ -396,6 +403,10 @@ function correctValues(p) {
   correctBases(p, project, bad)
   correctInspectPoints(p, project, bad)
   correctOtherParts(p, project, bad)
+  if (p.checklist != null && !readFieldLog(p.checklist)) {
+    bad.push({ field: 'checklist', from: p.checklist, to: null })
+    delete project.checklist
+  }
   const { memory, bad: forgotten } = readModeMemory(p.modeMemory)
   project.modeMemory = memory
   bad.push(...forgotten)

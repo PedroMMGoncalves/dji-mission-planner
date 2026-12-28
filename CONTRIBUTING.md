@@ -65,7 +65,7 @@ função e ramo a ramo.
 | Smoke + goldens | `smoke-test.mjs`, `tests/golden/` | matemática do planeamento e a estrutura exacta dos ficheiros exportados |
 | E/S | `smoke-test-io.mjs` | leitores de KML/GeoJSON/WPML/GeoTIFF, entradas malformadas, ida e volta |
 | Propriedades | `tests/unit/*.test.mjs` | invariantes sob entradas aleatórias (corredor, terrain follow, disparo, grelha) e os módulos de `src/mission/` |
-| Esquema | `tests/unit/esquema.test.mjs` | o ficheiro de projecto cumpre `public/schema/project-v2.schema.json` |
+| Esquema | `tests/unit/esquema.test.mjs` | o ficheiro de projecto cumpre `public/schema/project-v3.schema.json` |
 | Ficheiros reais | `tests/fixtures/`, `tests/unit/ficheiros-reais.test.mjs` | KML do Google Earth, GeoJSON e shapefile do QGIS (CRS84 e PT-TM06), MDT em PT-TM06 e projectos das versões 1.0.1, 1.3.0 e 1.4.2 lidos pelas funções da interface; `node tests/lib/fixtures-reais.mjs` regenera-os byte a byte |
 | Dicionários | `tests/unit/i18n.test.mjs` | cada `t('chave')` do código existe, PT e EN com as mesmas variáveis, sem chaves repetidas; os códigos do preflight têm texto |
 | E2E | `tests/e2e/` | o percurso do operador no browser e o ficheiro que sairia para o comando |

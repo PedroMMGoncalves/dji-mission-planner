@@ -32,7 +32,7 @@ import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 const em = (x, y) => [-8 + x / metersPerDegLon(38.7), 38.7 + y / M_PER_DEG_LAT]
 const ring = [em(0, 0), em(900, 0), em(900, 700), em(0, 700)]
 const schema = JSON.parse(
-  readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
 )
 const ajv = new Ajv2020({ allErrors: true, strict: true })
 const valida = ajv.compile(schema)
@@ -64,7 +64,7 @@ describe('os formatos, com a versão de origem', () => {
   test('o de agora fica como está', () => {
     const p = hoje()
     const m = migrateProject(p)
-    expect(m.from).toEqual({ version: 2, appVersion: null, format: PROJECT_FORMAT })
+    expect(m.from).toEqual({ version: 3, appVersion: null, format: PROJECT_FORMAT })
     expect(m.corrected).toEqual([])
     expect(json(m.project)).toEqual(json({ ...p, modeMemory: null }))
   })
@@ -73,7 +73,7 @@ describe('os formatos, com a versão de origem', () => {
     const m = migrateProject({ version: 1, droneId: 'M300RTK', split: { batteryMin: 40 }, ring })
     expect(m.from).toEqual({ version: 1, appVersion: null, format: 1 })
     expect(m.project).toMatchObject({
-      version: 2,
+      version: 3,
       drone: { aircraftId: 'M300RTK', payloadId: 'P1' },
       battery: { batteryId: null, usefulMin: 28 },
       split: { reservePct: 0, mosaic: 3 },
@@ -84,7 +84,7 @@ describe('os formatos, com a versão de origem', () => {
 
   test('2: sem bateria, ou com a reserva à parte', () => {
     const { reservePct: _r, ...split } = DEFAULT_SPLIT
-    const { battery: _b, ...sem } = hoje({ appVersion: '1.2.0', split })
+    const { battery: _b, ...sem } = hoje({ version: 2, appVersion: '1.2.0', split })
     expect(migrateProject(sem).from).toEqual({ version: 2, appVersion: '1.2.0', format: 2 })
     expect(migrateProject(sem).project.battery.usefulMin).toBe(31.5) // 45 min, 30 %
     const reserva = hoje({ split: { ...DEFAULT_SPLIT, reservePct: 20 } })
@@ -110,7 +110,7 @@ describe('os formatos, com a versão de origem', () => {
   })
 
   test('o que não é um projecto recusa-se', () => {
-    for (const p of [null, 'x', [], {}, { version: 3 }, { version: 2, ring: [em(0, 0)] }])
+    for (const p of [null, 'x', [], {}, { version: 4 }, { version: 2, ring: [em(0, 0)] }])
       expect(migrateProject(p)).toBeNull()
   })
 })

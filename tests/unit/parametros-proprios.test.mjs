@@ -9,7 +9,7 @@ import { DEFAULT_CORRIDOR_CONFIG, normalizeCorridorConfig } from '../../src/util
 import { DEFAULT_CIRCULAR_CONFIG, normalizeCircularConfig } from '../../src/utils/circular.js'
 
 const schema = JSON.parse(
-  readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
 )
 const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
 

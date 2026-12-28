@@ -167,7 +167,7 @@ describe('projectos de versões anteriores', () => {
   test('1.4.2: valida contra o esquema publicado, lê-se com a divisão de agora e volta a escrever-se', () => {
     const raw = JSON.parse(ler('projecto-1.4.2.json').toString('utf8'))
     const schema = JSON.parse(
-      readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
     )
     const ajv = new Ajv2020({ allErrors: true, strict: true })
     const validate = ajv.compile(schema)

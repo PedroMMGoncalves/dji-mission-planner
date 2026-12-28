@@ -39,7 +39,7 @@ const antigo = (mais = {}) => projecto({ ...mais, split: { mosaic: 2, ...(mais.s
 
 const valida = new Ajv2020({ allErrors: true }).compile(
   JSON.parse(
-    readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
   ),
 )
 /** Os erros do ficheiro no esquema, ou null. */

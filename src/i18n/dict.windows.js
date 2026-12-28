@@ -175,6 +175,34 @@ export default {
   'reset.undo': { pt: 'Desfazer', en: 'Undo' },
   'reset.close': { pt: 'Fechar', en: 'Close' },
   /* ---- Voos feitos que uma mudança põe por voar (#279) ---- */
+  /* a checklist do ficheiro que se abre e a deste browser dizem coisas diferentes */
+  'fileLog.title': { pt: 'Qual das checklists fica?', en: 'Which checklist to keep?' },
+  'fileLog.body': {
+    pt: 'O ficheiro e este browser têm checklists da missão «{name}» que não coincidem, e não se podem juntar sem perder nada.',
+    en: 'The file and this browser have checklists of the mission “{name}” that disagree, and they cannot be joined without losing something.',
+  },
+  'fileLog.file': { pt: 'No ficheiro', en: 'In the file' },
+  'fileLog.here': { pt: 'Neste browser', en: 'In this browser' },
+  'fileLog.flights': { pt: '{n} voos feitos', en: '{n} flights done' },
+  'fileLog.flightsOne': { pt: '1 voo feito', en: '1 flight done' },
+  'fileLog.items': { pt: '{n} itens marcados', en: '{n} items ticked' },
+  'fileLog.itemsOne': { pt: '1 item marcado', en: '1 item ticked' },
+  'fileLog.savedAt': { pt: 'gravada em {date}', en: 'saved on {date}' },
+  'fileLog.hint': {
+    pt: 'O plano abre-se em ambos os casos. Com a do ficheiro, a deste browser é substituída; com a deste browser, a outra continua no ficheiro. Cancelar não abre o projecto.',
+    en: 'The plan opens either way. Keeping the one in the file replaces the one in this browser; keeping this browser’s leaves the other in the file. Cancel does not open the project.',
+  },
+  'fileLog.useFile': { pt: 'Ficar com a do ficheiro', en: 'Keep the file’s' },
+  'fileLog.useHere': { pt: 'Ficar com a deste browser', en: 'Keep this browser’s' },
+  'fileLog.cancel': { pt: 'Cancelar', en: 'Cancel' },
+  'fileLog.brought': {
+    pt: 'A checklist de campo e o registo de voos vieram com o ficheiro. Voos feitos no registo: {n}.',
+    en: 'The field checklist and the flight log came with the file. Flights done in the log: {n}.',
+  },
+  'fileLog.broughtOne': {
+    pt: 'A checklist de campo veio com o ficheiro, com 1 voo feito no registo.',
+    en: 'The field checklist came with the file, with 1 flight done in the log.',
+  },
   'flownMarks.ask': { pt: 'Perder voos marcados feitos?', en: 'Lose flights marked as done?' },
   'flownMarks.done': {
     pt: 'Há {n} voos marcados como feitos;',

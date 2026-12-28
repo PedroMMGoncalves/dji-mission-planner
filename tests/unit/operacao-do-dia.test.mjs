@@ -9,13 +9,13 @@
  */
 import { describe, expect, test } from 'vitest'
 import { flightLogRows } from '../../src/data/checklist.js'
+import { storedChecklist, STORAGE_KEY } from '../../src/data/checklistStore.js'
 import { planFlights } from '../../src/mission/flownBlock.js'
 import {
   clockText,
   dayFlights,
   doneLabels,
   markFlightDone,
-  savedChecklist,
   unmarkFlight,
   withFlightLog,
 } from '../../src/mission/dayPlan.js'
@@ -246,16 +246,20 @@ describe('a checklist gravada', () => {
   test('a da missão; senão a antiga, quando é desta missão ou não tem nome', () => {
     const own = { missionName: 'norte', voos: [] }
     const legacy = { missao: { missao: 'norte' }, voos: [{ n: '1' }] }
-    expect(savedChecklist(own, legacy, 'norte')).toBe(own)
-    expect(savedChecklist(null, legacy, 'norte')).toBe(legacy)
-    expect(savedChecklist(null, { voos: [] }, 'norte')).toEqual({ voos: [] })
-    expect(savedChecklist(null, { missionName: 'norte', voos: [] }, 'norte')).toEqual({
-      missionName: 'norte',
-      voos: [],
-    })
-    expect(savedChecklist(null, legacy, 'sul')).toBeNull()
-    expect(savedChecklist(null, null, 'sul')).toBeNull()
-    expect(savedChecklist('x', 'y', 'sul')).toBeNull()
+    const de = (propria, antiga, nome) =>
+      storedChecklist(nome, (k) => {
+        const v = k === STORAGE_KEY ? antiga : k === `${STORAGE_KEY}:${nome}` ? propria : null
+        return v && JSON.stringify(v)
+      })
+    expect(de(own, legacy, 'norte')).toMatchObject({ data: own, from: null, other: null })
+    expect(de(null, legacy, 'norte')).toMatchObject({ data: legacy, from: STORAGE_KEY })
+    expect(de(null, { voos: [] }, 'norte').data).toEqual({ voos: [] })
+    const comNome = { missionName: 'norte', voos: [] }
+    expect(de(null, comNome, 'norte').data).toEqual(comNome)
+    // a de outra missão não se usa: diz-se de quem é
+    expect(de(null, legacy, 'sul')).toMatchObject({ data: null, other: { name: 'norte' } })
+    expect(de(null, null, 'sul')).toMatchObject({ data: null, other: null })
+    expect(de('x', 'y', 'sul')).toMatchObject({ data: null, other: null })
   })
 
   test('grava-se com o registo novo, nos mesmos lugares, e o resto como estava', () => {

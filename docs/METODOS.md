@@ -2984,7 +2984,7 @@ invólucro convexo (ou rectângulo com 20 m de margem quando degenerado).
 `.json`, hidratação única no arranque). O que se guarda são os campos de
 `PROJECT_KEYS` — os mesmos que o App junta em `projectState`, que
 `serializeProject` escreve, que `normalizeProject` lê e que o esquema
-publicado (`public/schema/project-v2.schema.json`) conhece; o teste de ida
+publicado (`public/schema/project-v3.schema.json`) conhece; o teste de ida
 e volta (`tests/unit/projecto-ida-volta.test.mjs`) percorre-os todos num
 estado fora da omissão, para um campo esquecido num dos sítios não
 desaparecer em silêncio (M3-T4). Entre eles, `cells`: as células de uma
@@ -3012,6 +3012,29 @@ inválidas) fica numa cópia datada
 (`dji-mission-planner:project:v1:recusado:<data>`) antes de a gravação
 automática escrever o estado vazio por cima, e a aplicação di-lo
 (M3-C7).
+
+A checklist de campo e o registo de voos vão no ficheiro de projecto desde a
+versão 3 do formato (`checklist`, `src/mission/fieldLog.js`); um ficheiro das
+versões 1 e 2 é igual, sem ela, e abre como abria. Na gravação automática não
+vão: no browser têm a sua chave (`src/data/checklistStore.js`), uma por nome de
+missão. A chave leva o nome simplificado e, quando a simplificação o muda, o
+nome inteiro depois de um «~»: duas missões só com letras não latinas
+partilhavam a mesma. As chaves antigas continuam a ler-se, se a checklist que
+lá está diz que é da missão.
+
+Ao abrir um ficheiro, a checklist dele junta-se à que o browser tem para a
+mesma missão (`mergeFieldLogs`). Os voos feitos emparelham-se pelo bloco e pela
+missão voada, com a regra de `matchFlightLog` (98 % da área, direcção e
+comprimento das linhas, espaçamento, altura e sensor), e só sem o bloco pelo
+rótulo; cada campo vazio fica com o do outro lado. Pergunta-se com qual ficar
+quando os dois dizem coisas diferentes: horas diferentes do mesmo voo, um voo
+feito num lado e desmarcado no outro, um item marcado num e desmarcado no
+outro, ou uma nota, um campo ou um GCP com textos diferentes.
+
+O registo acompanha o plano (`syncFlightLog`, `src/data/checklist.js`): cada
+voo de agora tem uma linha; as linhas feitas que já não são de nenhum voo ficam
+em cima, com «plano anterior», e nunca contam para o voo que hoje tem o mesmo
+rótulo; as por fazer em que ninguém escreveu saem.
 
 Os formatos antigos conhecem-se num só sítio, `src/mission/projectMigration.js`
 (#222): `migrateProject` passa o ficheiro ao formato de agora uma vez, ao abrir,
@@ -4459,6 +4482,16 @@ Desenho e edição com precisão: coordenadas escritas e prisão a vértices e l
 | `ZONE_TOUCH_M` | 0,05 | m | um vértice de uma zona a esta distância do contorno da área ou de outra zona está encostado e recua `ZONE_INSET_M` |
 | `ZONE_MITRE_MAX` | 4 | × recuo | quanto um vértice encostado recua num canto agudo, no máximo |
 | `TYPED_POINT_ZOOM` | 16 | nível | zoom do mapa num primeiro vértice escrito, se estava mais afastado |
+
+#### `limits/fieldLog.js`
+
+A checklist de campo num ficheiro de projecto: o que se lê dela (secção 13.1).
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `MAX_LOG_ROWS` | 5000 | linhas | registo de voos, ou GCP: linhas que se lêem |
+| `MAX_LOG_KEYS` | 1000 | campos | itens da lista, ou colunas de uma linha |
+| `MAX_LOG_TEXT` | 20 000 | caracteres | texto de um campo |
 
 #### `limits/interface.js`
 

@@ -14,6 +14,8 @@ export default function Tabela({
   separador = null,
   plano = null,
   corDe = null,
+  // uma nota por baixo da primeira coluna de uma linha: {text, title} ou null
+  notaDe = null,
   L,
 }) {
   return (
@@ -46,6 +48,7 @@ export default function Tabela({
             <tr key={linha._id} className="border-t border-raised">
               {cols.map((c, i) => {
                 const cor = c.key === 'n' && corDe ? corDe(linha) : null
+                const nota = c.key === 'n' && notaDe ? notaDe(linha) : null
                 return (
                   <td
                     key={c.key}
@@ -69,6 +72,7 @@ export default function Tabela({
                         value={linha[c.key] ?? ''}
                         placeholder={c.key === 'n' ? String(li + 1) : undefined}
                         aria-label={nomeCelula(L(c.label), linha, li)}
+                        aria-describedby={nota ? `${linha._id}-nota` : undefined}
                         onChange={(e) => onCell(li, c.key, e.target.value)}
                         onFocus={onEnter && (() => onEnter(linha))}
                         onBlur={onLeave && (() => onLeave(li, c.key))}
@@ -83,6 +87,16 @@ export default function Tabela({
                         }`}
                       />
                     </span>
+                    {nota && (
+                      <span
+                        id={`${linha._id}-nota`}
+                        title={nota.title}
+                        data-testid="row-plan-note"
+                        className="-mt-1.5 block px-3 pb-1.5 text-[11px] leading-tight text-amber-200"
+                      >
+                        {nota.text}
+                      </span>
+                    )}
                   </td>
                 )
               })}

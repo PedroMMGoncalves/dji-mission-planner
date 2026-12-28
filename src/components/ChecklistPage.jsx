@@ -1,12 +1,30 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { flightLogRows, groupApplies, mergeChecklist, missingPlanRows } from '../data/checklist.js'
+import {
+  flightLogRows,
+  groupApplies,
+  mergeChecklist,
+  previousPlanRows,
+  syncFlightLog,
+} from '../data/checklist.js'
+import {
+  STORAGE_KEY,
+  checklistStorageKey,
+  parseStored,
+  storedChecklist,
+} from '../data/checklistStore.js'
 import { checklistNeeds } from '../data/sensorTypes.js'
 import { translate, useLang, useT } from '../i18n.jsx'
 import { imuText, planNoteText } from '../i18n/spec.js'
 import { placeName } from '../i18n/places.js'
 import { dayFlightOrder } from '../mission/fieldSheet.js'
-import { editedRow, leftRow, matchFlightLog, planFlights } from '../mission/flownBlock.js'
+import {
+  editedRow,
+  leftRow,
+  matchFlightLog,
+  planFlights,
+  rowFilled,
+} from '../mission/flownBlock.js'
 import { flightOwnS } from '../mission/opsSummary.js'
 import { safeFileStem } from '../utils/exporters.js'
 import { BaseSheetPage } from './BaseFieldSheets.jsx'
@@ -49,40 +67,7 @@ import { fmt, tr, UI } from './checklist/textos.js'
  * fase/grupo/item e são, por isso, independentes da língua activa.
  * ------------------------------------------------------------------ */
 
-/** A chave antiga, sem missão (a de quem actualizou); a de cada missão acrescenta-lhe o nome. */
-export const STORAGE_KEY = 'dji-mission-planner:checklist:v1'
 const SAVE_DELAY_MS = 400
-
-/**
- * Chave do armazenamento POR MISSÃO (M3-U5): uma só checklist para todos os
- * projectos abria a missão de hoje com a missão, a plataforma e os itens
- * críticos de outra já marcados — e é o registo que se exporta e imprime.
- * A chave antiga (sem missão) é a de quem actualizou: lê-se uma vez.
- */
-export function checklistStorageKey(missionName) {
-  const slug = String(missionName ?? '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
-  return `${STORAGE_KEY}:${slug || 'missao'}`
-}
-
-/**
- * Lê o estado gravado do checklist. Corre uma vez, no inicializador
- * preguiçoso do `useState`: assim os átomos nascem já com os valores
- * gravados, em vez de nascerem vazios e serem corrigidos por um efeito —
- * que custava um render extra e deixava uma janela em que a gravação podia
- * escrever por cima da leitura. Vale porque a página só se monta com o nome
- * da missão já reposto (App.jsx): lida com o nome por omissão, gravava-se
- * vazia por cima da verdadeira.
- */
-function lerChave(chave) {
-  return objectoDe(lerTexto(chave))
-}
 
 /** O texto gravado numa chave (null: nada, ou armazenamento indisponível). */
 function lerTexto(chave) {
@@ -93,34 +78,8 @@ function lerTexto(chave) {
   }
 }
 
-/** O objecto de um texto gravado (null: vazio ou corrompido). */
-function objectoDe(bruto) {
-  try {
-    const g = bruto ? JSON.parse(bruto) : null
-    return g && typeof g === 'object' ? g : null
-  } catch {
-    /* dados corrompidos */
-    return null
-  }
-}
-
-/**
- * O que está gravado para esta missão: `dados` (a checklist desta missão,
- * ou vazia), `outra` (a checklist antiga, sem chave de missão, quando é de
- * outra missão e ainda não se decidiu o que lhe fazer), `texto`, o texto
- * gravado na chave da missão (a base da fusão com o planeador), e `antiga`
- * quando os dados vêm da chave antiga e falta passá-los para a da missão.
- */
-function lerGuardado(missionName) {
-  const texto = lerTexto(checklistStorageKey(missionName))
-  const propria = objectoDe(texto)
-  if (propria) return { dados: propria, outra: null, texto, antiga: false }
-  const antiga = lerChave(STORAGE_KEY)
-  if (!antiga) return { dados: {}, outra: null, texto, antiga: false }
-  const nome = antiga.missionName ?? antiga.missao?.missao ?? ''
-  if (!nome || nome === missionName) return { dados: antiga, outra: null, texto, antiga: true }
-  return { dados: {}, outra: { ...antiga, nome }, texto, antiga: false }
-}
+/** Sem o que é só da página, para o ficheiro exportado. */
+const semId = (linhas) => linhas.map(({ _id, ...resto }) => resto)
 
 /* ------------------------------ Página ------------------------------ */
 
@@ -179,11 +138,18 @@ export default function ChecklistPage({
     )
   }, [spec, pointCloud, own, sensorType, nGcps, terrainFollowOn])
 
-  // O estado gravado é lido UMA vez e semeia todos os átomos abaixo
-  const [{ dados: guardado, outra: guardadoDeOutra, texto: textoLido, antiga: daChaveAntiga }] =
-    useState(() => lerGuardado(missionName))
-  // a checklist antiga de outra missão, à espera de «Começar uma nova» ou «Continuar com esta»
-  const [outraMissao, setOutraMissao] = useState(guardadoDeOutra)
+  // O estado gravado lê-se UMA vez, no inicializador preguiçoso do `useState`,
+  // e semeia todos os átomos abaixo: nascem já com os valores gravados, em vez
+  // de nascerem vazios e serem corrigidos por um efeito. Vale porque a página
+  // só se monta com o nome da missão já reposto (App.jsx): lida com o nome por
+  // omissão, gravava-se vazia por cima da verdadeira.
+  const [gravada] = useState(() => storedChecklist(missionName, lerTexto))
+  const guardado = gravada.data ?? {}
+  // a checklist gravada por outra missão numa chave antiga, à espera de
+  // «Começar uma nova» ou «Continuar com esta»
+  const [outraMissao, setOutraMissao] = useState(() =>
+    gravada.other ? { ...gravada.other.data, nome: gravada.other.name } : null,
+  )
   const [checked, setChecked] = useState(() =>
     guardado.checked && typeof guardado.checked === 'object' ? guardado.checked : {},
   )
@@ -248,7 +214,7 @@ export default function ChecklistPage({
   // esconder o separador) a gravação por fazer faz-se logo, em vez de se
   // perder.
   const [semente] = useState(() => ({ checked, missao, voos, gcps, notas }))
-  const conhecido = useRef({ texto: textoLido, estado: semente })
+  const conhecido = useRef({ texto: gravada.text, estado: semente })
   const ultimo = useRef(/** @type {any} */ (null))
   const pendente = useRef(false)
   // o que outro escreveu junta-se ao ecrã e ao que está por gravar, e passa a
@@ -256,7 +222,7 @@ export default function ChecklistPage({
   // página gravar (marcar e desmarcar o mesmo voo) fundem-se uma de cada vez
   const juntar = useRef((/** @type {string|null} */ texto) => {
     const base = conhecido.current.estado
-    const deLa = objectoDe(texto)
+    const deLa = parseStored(texto)
     conhecido.current = { texto, estado: deLa ? { ...base, ...deLa } : base }
     if (!deLa) return
     const parte = (k) => (v) => mergeChecklist({ [k]: v }, deLa, base, linhaDeVoo)[k]
@@ -300,11 +266,11 @@ export default function ChecklistPage({
       voos === semente.voos &&
       gcps === semente.gcps &&
       notas === semente.notas
-    if (intacta && !daChaveAntiga && !pendente.current) return undefined
+    if (intacta && !gravada.from && !pendente.current) return undefined
     pendente.current = true
     const t = setTimeout(() => gravar.current(), SAVE_DELAY_MS)
     return () => clearTimeout(t)
-  }, [missionName, checked, missao, voos, gcps, notas, semente, daChaveAntiga])
+  }, [missionName, checked, missao, voos, gcps, notas, semente, gravada])
   // ao sair: a gravação por fazer faz-se já (fechar, recarregar ou esconder)
   useEffect(() => {
     const sair = () => gravar.current()
@@ -362,9 +328,15 @@ export default function ChecklistPage({
     esquecerOutra()
   }
 
-  /** A checklist antiga fica esquecida: a desta missão começa do zero. */
+  /**
+   * A checklist antiga fica esquecida: a desta missão começa do zero. A da
+   * chave sem missão apaga-se; uma com missão é a checklist dela, e fica.
+   */
   const esquecerOutra = () => {
     setOutraMissao(null)
+    // a desta missão passa a existir, para não voltar a perguntar
+    setNotas((n) => ({ ...n }))
+    if (gravada.other?.key !== STORAGE_KEY) return
     try {
       window.localStorage.removeItem(STORAGE_KEY)
     } catch {
@@ -384,7 +356,25 @@ export default function ChecklistPage({
   // os voos do plano com o bloco de cada um: a linha de um voo feito guarda
   // o bloco voado (flownBlock.js), também quando se escreve aqui à mão
   const voosBloco = useMemo(() => planFlights(blocks, flightLabels), [blocks, flightLabels])
+  // pela ordem de voo, com o rótulo do voo (A-1), a área e o tempo previsto com
+  // o trânsito da base; a duração fica para o piloto
+  const linhasDoPlano = useMemo(
+    () =>
+      flightLogRows(blocks, flightLabels).map((l) => ({
+        ...linhaVazia(COLS_VOO),
+        ...l,
+      })),
+    [blocks, flightLabels],
+  )
+  // o plano mudou (ou a página abriu): as linhas dele acertam-se com o de agora.
+  // As feitas e as escritas ficam; só saem e mudam as que ninguém escreveu
+  const [planoVisto, setPlanoVisto] = useState(/** @type {any} */ (null))
+  if (planoVisto !== voosBloco) {
+    setPlanoVisto(voosBloco)
+    setVoos((v) => syncFlightLog(v, linhasDoPlano, voosBloco))
+  }
   const registo = useMemo(() => matchFlightLog(voos, voosBloco), [voos, voosBloco])
+  const deAntes = useMemo(() => previousPlanRows(voos, voosBloco), [voos, voosBloco])
   // a linha quando se entrou na célula onde se escreve
   const entrada = useRef(/** @type {any} */ (null))
   const setCelulaVoo = (idx, key, valor) => {
@@ -465,23 +455,12 @@ export default function ChecklistPage({
     [FASES, checked, sensorType, faceMode, corridorMode],
   )
 
-  const importarBlocos = () => {
-    if (!blocks || blocks.length === 0) return
-    // pela ordem de voo, com o rótulo do voo (A-1), a área e o tempo
-    // previsto com o trânsito da base; a duração fica para o piloto
-    const novas = flightLogRows(blocks, flightLabels).map((l) => ({
-      ...linhaVazia(COLS_VOO),
-      ...l,
-    }))
-    setVoos((prev) => {
-      const preenchidas = prev.filter((l) =>
-        COLS_VOO.some((c) => String(l[c.key] ?? '').trim() !== ''),
-      )
-      // um voo que já tem linha (marcado feito no planeador, ou importado
-      // antes) não se repete
-      return [...preenchidas, ...missingPlanRows(preenchidas, novas, voosBloco)]
-    })
-  }
+  // cada voo do plano fica com a sua linha, uma só: um que já a tem (marcado
+  // feito no planeador, ou importado antes) não se repete
+  const importarBlocos = () =>
+    setVoos((prev) =>
+      syncFlightLog(prev.filter(rowFilled), linhasDoPlano, voosBloco, { add: true }),
+    )
 
   const importarGcps = () => {
     if (!plannedGcps || plannedGcps.length === 0) return
@@ -524,8 +503,6 @@ export default function ChecklistPage({
     }
   }
 
-  const semId = (linhas) => linhas.map(({ _id, ...resto }) => resto)
-
   const exportarJSON = () => {
     const payload = {
       idioma: lang,
@@ -535,7 +512,8 @@ export default function ChecklistPage({
         durante: resumo.porFase.durante,
         pos: resumo.porFase.pos,
       },
-      voos: semId(voos),
+      // uma linha de um plano anterior di-lo: o rótulo dela pode ser hoje o de outro voo
+      voos: semId(voos.map((l) => (deAntes.has(l) ? { ...l, plano: 'anterior' } : l))),
       gcps: semId(gcps),
       notas: { ...notas },
       exportado_em: new Date().toISOString(),
@@ -586,7 +564,29 @@ export default function ChecklistPage({
   const rotuloActual = (l) => {
     const feito = registo.flightOf.get(l)
     if (feito) return feito.label
-    return registo.unmatched.includes(l) ? null : String(l?.n ?? '').trim()
+    return deAntes.has(l) ? null : String(l?.n ?? '').trim()
+  }
+  /** O que se diz por baixo do rótulo: o plano a que a linha pertence, ou o rótulo de hoje. */
+  const notaDoVoo = (l) => {
+    if (deAntes.has(l)) {
+      const { altura, espaco } = l.bloco?.missao ?? {}
+      const partes = [
+        Number.isFinite(altura) && fmt(L(UI.planHeight), { m: altura }),
+        Number.isFinite(espaco) && fmt(L(UI.planSpacing), { m: espaco }),
+      ].filter(Boolean)
+      return {
+        text: L(UI.previousPlan),
+        title: partes.length
+          ? fmt(L(UI.previousPlanOf), { p: partes.join(' · ') })
+          : L(UI.previousPlanTitle),
+      }
+    }
+    const agora = registo.flightOf.get(l)?.label
+    if (!agora || agora === String(l?.n ?? '').trim()) return null
+    return {
+      text: fmt(L(UI.nowFlight), { v: agora }),
+      title: fmt(L(UI.nowFlightTitle), { v: agora }),
+    }
   }
   const corDoVoo = (l) => voosPlano.find((v) => v.label === rotuloActual(l))?.color ?? null
 
@@ -788,6 +788,7 @@ export default function ChecklistPage({
             setCelulaVoo={setCelulaVoo}
             sairCelulaVoo={sairCelulaVoo}
             corDoVoo={corDoVoo}
+            notaDoVoo={notaDoVoo}
             entrarCelulaVoo={entrarCelulaVoo}
           />
 

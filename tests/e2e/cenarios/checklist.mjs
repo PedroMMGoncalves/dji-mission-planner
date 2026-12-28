@@ -204,7 +204,7 @@ scenario('checklist-registo-partilhado', async () => {
       ? route.continue()
       : route.abort(),
   )
-  await outro.goto(`${URL}schema/project-v2.schema.json`)
+  await outro.goto(`${URL}schema/project-v3.schema.json`)
   const marcarNoOutro = (voo, hora) =>
     outro.evaluate(
       ([k, v, h]) => {

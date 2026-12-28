@@ -6,7 +6,7 @@
  * dúvida o voo fica por fazer, com um aviso no painel do dia.
  */
 import { describe, expect, test } from 'vitest'
-import { flightLogRows, mergeFlightLog, missingPlanRows } from '../../src/data/checklist.js'
+import { flightLogRows, mergeFlightLog, syncFlightLog } from '../../src/data/checklist.js'
 import { layoutBlocks } from '../../src/mission/baseLayout.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
 import { doneLabels, markFlightDone, unmarkFlight } from '../../src/mission/dayPlan.js'
@@ -243,7 +243,9 @@ describe('marcar e desmarcar com os voos renumerados', () => {
   test('importar blocos do plano: as linhas dos voos por fazer, não a do bloco feito', () => {
     const p = voos([A, B, C], ['B-3', 'A-1', 'A-2'])
     // o bloco 1 (hoje B-3) está feito na linha A-1: falta a do A-1 de hoje
-    expect(missingPlanRows([voado], linhas(p), p).map((l) => l.n)).toEqual(['A-1', 'A-2'])
+    const rows = syncFlightLog([voado], linhas(p), p, { add: true })
+    expect(rows).toHaveLength(3)
+    expect(rows.filter((l) => l !== voado).map((l) => l.n)).toEqual(['A-1', 'A-2'])
   })
 })
 

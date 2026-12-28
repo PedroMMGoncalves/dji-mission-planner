@@ -24,6 +24,10 @@
  * Versão do WPML (`wpmlVersion`): o namespace dos dois ficheiros do KMZ, de
  * todos os modos (WPML_VERSIONS, src/utils/exporters.js). Um projecto sem
  * ela, ou com uma que não é da lista, abre com a 1.0.2.
+ *
+ * A checklist de campo e o registo de voos (`checklist`, fieldLog.js) vão no ficheiro
+ * (projectFileText), e não na gravação automática: no browser têm a sua chave
+ * (data/checklistStore.js), que outro separador também escreve.
  */
 import { dropUnknown, layoutToSave, readLayout } from './splitChoices.js'
 import { AIRCRAFT, DEFAULT_SELECTION, normalizeCustomEnums } from '../data/drones.js'
@@ -42,6 +46,8 @@ import {
   migrateProject,
   normalizeAnchor,
 } from './projectMigration.js'
+import { readFieldLog } from './fieldLog.js'
+import { textMark } from '../utils/textMark.js'
 import { DEFAULT_WPML_VERSION, WPML_VERSIONS, safeFileStem } from '../utils/exporters.js'
 
 export { MOSAIC_VERSION, PROJECT_VERSION, normalizeAnchor } from './projectMigration.js'
@@ -89,9 +95,9 @@ export const PROJECT_KEYS = [
   'wpmlVersion',
   'demFile',
 ]
-/** Esquema JSON (draft 2020-12) do ficheiro v2, servido com a aplicação: public/schema/. */
+/** Esquema JSON (draft 2020-12) do ficheiro v3, servido com a aplicação: public/schema/. */
 export const PROJECT_SCHEMA_URL =
-  'https://pedrommgoncalves.github.io/dji-mission-planner/schema/project-v2.schema.json'
+  'https://pedrommgoncalves.github.io/dji-mission-planner/schema/project-v3.schema.json'
 export const PROJECT_STORAGE_KEY = 'dji-mission-planner:project:v1'
 /** Versão da aplicação (vite.config.js); nos testes em Node não há (null). */
 export const APP_VERSION = (() => {
@@ -249,16 +255,18 @@ export function projectFingerprint(state) {
     divisionNote: null,
   })
   const text = JSON.stringify([{ ...saved, appVersion: null }, state.missionBattery ?? null])
-  // cyrb53: 53 bits chegam para dizer se mudou, e cabem ao lado do projecto gravado
-  let [a, b] = [0xdeadbeef, 0x41c6ce57]
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text.charCodeAt(i)
-    a = Math.imul(a ^ c, 2654435761)
-    b = Math.imul(b ^ c, 1597334677)
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
-  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
+  return textMark(text)
+}
+
+/**
+ * O texto do ficheiro de «Guardar projecto»: o projecto e, se houver, a
+ * checklist de campo da missão com o seu registo de voos.
+ * @param {any} state
+ * @param {any} [checklist] a gravada no browser (useFlightLog: checklistOf)
+ */
+export function projectFileText(state, checklist = null) {
+  const log = readFieldLog(checklist)
+  return JSON.stringify({ ...serializeProject(state), ...(log ? { checklist: log } : {}) }, null, 2)
 }
 
 /**
@@ -313,6 +321,7 @@ export function projectFileName(missionName) {
  *  - demFile: nome e tipo (MDT/MDS) do ficheiro de relevo importado, ou null
  *  - safety: acções de segurança, sempre presente
  *  - wpmlVersion: o namespace WPML, sempre presente
+ *  - checklist: a checklist de campo com o registo de voos, se o ficheiro a traz
  */
 export function normalizeProject(file) {
   const migrated = migrateProject(file)
@@ -386,6 +395,8 @@ export function normalizeProject(file) {
   out.wpmlVersion = normalizeWpmlVersion(
     p.wpmlVersion ?? AIRCRAFT[out.drone?.aircraftId]?.wpmlReference,
   )
+  const checklist = readFieldLog(p.checklist)
+  if (checklist) out.checklist = checklist
   return out
 }
 
@@ -408,10 +419,3 @@ function normalizeGcpConfig(g) {
   }
   return out
 }
-
-/**
- * O ficheiro do projecto, letra a letra: o que «Guardar projecto» grava e o de que o
- * relatório dá a impressão (SHA-256).
- * @param {any} state o estado do projecto
- */
-export const projectFileText = (state) => JSON.stringify(serializeProject(state), null, 2)

@@ -1,7 +1,7 @@
 /**
  * Os valores que cada campo de `split`, `battery`, `params`, `terrainFollow`,
  * `anchor` e dos pontos de inspecção aceita num ficheiro de projecto, os mesmos do esquema publicado
- * (public/schema/project-v2.schema.json; tests/unit/migracao-projecto.test.mjs
+ * (public/schema/project-v3.schema.json; tests/unit/migracao-projecto.test.mjs
  * compara-os campo a campo). Um valor inválido passa à omissão e fica na lista
  * do que se corrigiu. Lógica pura.
  */

@@ -5,7 +5,7 @@
  * distribuir o projecto normalizado pelo estado é do App (applyNormalized),
  * que é quem tem os setters.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   PROJECT_STORAGE_KEY,
   normalizeProject,
@@ -14,11 +14,19 @@ import {
   projectFileText,
   serializeProject,
 } from '../mission/project.js'
+import { fieldLogMark } from '../mission/fieldLog.js'
+import { checklistOf, useChecklist } from './useFlightLog.js'
 import { downloadBlob } from '../utils/exporters.js'
 import { AUTOSAVE_DELAY_MS } from '../mission/limits/interface.js'
 
-/** Ao lado do projecto gravado: o resumo do que foi guardado num ficheiro, ou aberto de um. */
+/**
+ * Ao lado do projecto gravado: o resumo do que foi guardado num ficheiro, ou aberto de um, e,
+ * depois de um espaço, o da checklist que esse ficheiro leva (fieldLogMark), se tem alguma coisa.
+ */
 export const PROJECT_FILE_KEY = `${PROJECT_STORAGE_KEY}:ficheiro`
+
+/** @param {any} state @param {string} log */
+const fileMarkOf = (state, log) => [projectFingerprint(state), log].filter(Boolean).join(' ')
 
 /** Chave da cópia de um projecto gravado que não se conseguiu ler (M3-C7). */
 export function rejectedProjectKey(now = new Date()) {
@@ -44,9 +52,16 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   const marks = useRef({ blank: '', file: /** @type {string|null} */ (null) })
   const [inFile, setInFile] = useState(/** @type {'blank'|'changed'|'saved'} */ ('blank'))
   const stateRef = useRef(state)
-  const openedRef = useRef(false)
+  // a checklist do ficheiro acabado de abrir, até o projecto dele estar aplicado
+  const openedRef = useRef(/** @type {{log: string}|null} */ (null))
+  // um voo marcado depois de guardar também não está em nenhum ficheiro. Abrir outro
+  // projecto não o perde (a checklist é de cada missão), e por isso só o cabeçalho o diz
+  const [logInFile, setLogInFile] = useState('')
+  const checklist = useChecklist(missionName)
+  const logNow = useMemo(() => fieldLogMark(checklist), [checklist])
   const setFileMark = useCallback((/** @type {string|null} */ mark) => {
     marks.current.file = mark
+    setLogInFile(mark?.split(' ')[1] ?? '')
     try {
       if (mark) localStorage.setItem(PROJECT_FILE_KEY, mark)
       else localStorage.removeItem(PROJECT_FILE_KEY)
@@ -57,7 +72,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   /** Sem trabalho nenhum, com trabalho que não está em nenhum ficheiro, ou todo num. */
   const checkFile = useCallback(() => {
     const now = projectFingerprint(stateRef.current)
-    if (now === marks.current.file) return 'saved'
+    if (now === marks.current.file?.split(' ')[0]) return 'saved'
     return now === marks.current.blank ? 'blank' : 'changed'
   }, [])
 
@@ -81,7 +96,8 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     marks.current.blank = projectFingerprint(state)
     try {
       raw = localStorage.getItem(PROJECT_STORAGE_KEY)
-      marks.current.file = localStorage.getItem(PROJECT_FILE_KEY)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFileMark(localStorage.getItem(PROJECT_FILE_KEY))
     } catch {
       /* armazenamento recusado: começa-se vazio */
     }
@@ -107,7 +123,6 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
         setImportError(t('project.err.rejected', { key }))
       }
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHydrated(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -121,8 +136,8 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     if (!hydrated) return
     // o projecto que se abriu de um ficheiro, já como ficou na aplicação
     if (openedRef.current) {
-      openedRef.current = false
-      setFileMark(projectFingerprint(state))
+      setFileMark(fileMarkOf(state, openedRef.current.log))
+      openedRef.current = null
     }
     // o estado da gravação fica no documento, sem redesenhar nada: quem espera
     // por ela (os E2E) sabe quando acabou, em vez de contar o tempo
@@ -146,10 +161,10 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
 
   const exportProject = useCallback(() => {
     downloadBlob(
-      new Blob([projectFileText(state)], { type: 'application/json' }),
+      new Blob([projectFileText(state, checklistOf(missionName))], { type: 'application/json' }),
       projectFileName(missionName),
     )
-    setFileMark(projectFingerprint(state))
+    setFileMark(fileMarkOf(state, fieldLogMark(checklistOf(missionName))))
     setInFile('saved')
   }, [state, missionName, setFileMark])
 
@@ -172,7 +187,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   /** Depois de aplicado, com `apply`, um projecto lido de um ficheiro. */
   const openProject = useCallback(
     (n, apply) => {
-      openedRef.current = true
+      openedRef.current = { log: fieldLogMark(n.checklist) }
       apply(n)
       if (n.ring) onLoaded()
     },
@@ -184,7 +199,7 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
     readProject,
     openProject,
     autosaveFailed,
-    inFile,
+    inFile: inFile === 'saved' && logNow !== logInFile ? 'changed' : inFile,
     checkFile,
     fileMark: () => marks.current.file,
     setFileMark,

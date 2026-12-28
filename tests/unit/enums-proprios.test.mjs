@@ -29,7 +29,7 @@ import { MissionExportError, buildWaylinesWPML } from '../../src/utils/exporters
 
 const spec = JSON.parse(readFileSync(new URL('../spec/wpml-spec.json', import.meta.url), 'utf8'))
 const schema = JSON.parse(
-  readFileSync(new URL('../../public/schema/project-v2.schema.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../public/schema/project-v3.schema.json', import.meta.url), 'utf8'),
 )
 
 const escolhido = (extra = {}) => ({

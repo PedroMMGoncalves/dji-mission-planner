@@ -16,7 +16,8 @@
  * estado guarda-se e repõe-se tal como estava.
  *
  * Abrir um projecto por cima de trabalho que não está em nenhum ficheiro é a mesma troca,
- * com o mesmo «Desfazer»; aí a checklist, que é de cada nome de missão, fica.
+ * com o mesmo «Desfazer»; aí a checklist, que é de cada nome de missão, fica, e só se desfaz o
+ * que a do ficheiro lhe tiver juntado.
  *
  * As definições pessoais (Configuração, modelos de missão, língua, camadas e
  * secções abertas) não são do projecto e ficam.
@@ -169,10 +170,14 @@ export function useProjectReset({
   // «Abrir projecto» por cima do que não está em nenhum ficheiro
   const { replaceWithRef, applyNormalized } = session
   useEffect(() => {
-    replaceWithRef.current = (n) =>
+    replaceWithRef.current = (n, keepLog) =>
       replaceProject(true, () => {
+        const undoLog = keepLog()
         applyNormalized(n)
-        return () => geom.setFitKey((k) => k + 1)
+        return () => {
+          undoLog()
+          geom.setFitKey((k) => k + 1)
+        }
       })
   })
 

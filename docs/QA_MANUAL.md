@@ -993,6 +993,23 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** cada ferramenta diz o nome e se está activa; os campos dizem o
   que são. (Nunca foi feito: registar o que não se percebe.)
 
+## 22. Gravação, ficheiro de projecto e importação (~8 min)
+
+- ☐ Área em quadrados com uma base; marcar dois voos feitos, assinalar um item
+  da checklist de campo e escrever o operador. Com a checklist aberta, **F5**.
+  **Esperado:** tudo como estava, na checklist e na Operação do dia.
+- ☐ **Guardar projecto**; abrir o ficheiro noutro browser (ou numa janela privada).
+  **Esperado:** os dois voos feitos, o item e o operador; o cartão 1 diz que a
+  checklist veio com o ficheiro.
+- ☐ Nessa janela, marcar um terceiro voo e guardar; abrir esse ficheiro na primeira.
+  **Esperado:** três voos feitos, sem pergunta.
+- ☐ Escrever outra hora de fim num voo feito e abrir outra vez o mesmo ficheiro.
+  **Esperado:** «Qual das checklists fica?», com os voos feitos e os itens de cada
+  uma; **Cancelar** não abre nada; as outras duas respostas deixam a que se escolheu.
+- ☐ Com voos feitos, mudar o lado dos quadrados, **Continuar**, e abrir a checklist.
+  **Esperado:** no registo, os voos feitos em cima com «plano anterior» e cada voo
+  do plano de agora uma vez; «Importar blocos do plano» não acrescenta linhas.
+
 ## Registo de execução
 
 | Data | Versão/commit | Executor | Resultado | Notas |

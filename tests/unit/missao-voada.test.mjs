@@ -6,7 +6,7 @@
  * não se compara. E os limiares, com um caso de cada lado.
  */
 import { describe, expect, test } from 'vitest'
-import { flightLogRows, mergeFlightLog, missingPlanRows } from '../../src/data/checklist.js'
+import { flightLogRows, mergeFlightLog, syncFlightLog } from '../../src/data/checklist.js'
 import { doneLabels, markFlightDone, unmarkFlight } from '../../src/mission/dayPlan.js'
 import { layoutBlocks } from '../../src/mission/baseLayout.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
@@ -287,7 +287,7 @@ describe('um registo estragado não é bloco nenhum, e nunca dá erro', () => {
             const marcado = markFlightDone(r, label, '12:00', plano, flights)
             unmarkFlight(marcado, label, flights)
             confirmByLabel(r, flights)
-            missingPlanRows(r, plano, flights)
+            syncFlightLog(r, plano, flights, { add: true })
             mergeFlightLog(rows, r, rows)
             mergeFlightLog(r, rows, r)
           }, caso).not.toThrow()

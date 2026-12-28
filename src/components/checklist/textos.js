@@ -50,8 +50,24 @@ export const UI = {
   importBlocks: bi('Importar blocos do plano', 'Import plan blocks'),
   importGcps: bi('Importar GCPs do plano', 'Import planned GCPs'),
   flightsHint: bi(
-    '«Importar blocos do plano» escreve o voo, a área e o tempo previsto; o resto preenche-se no campo.',
-    '“Import plan blocks” writes the flight, the area and the planned time; the rest is filled in on site.',
+    '«Importar blocos do plano» escreve o voo, a área e o tempo previsto; o resto preenche-se no campo. Se o plano mudar, as linhas por voar acertam-se com ele e as voadas ficam, com «plano anterior».',
+    '“Import plan blocks” writes the flight, the area and the planned time; the rest is filled in on site. If the plan changes, the rows not flown follow it and the flown ones stay, marked “earlier plan”.',
+  ),
+  previousPlan: bi('plano anterior', 'earlier plan'),
+  previousPlanTitle: bi(
+    'Voo de um plano anterior: não conta para nenhum voo do plano de agora, mesmo com o mesmo rótulo',
+    'Flight from an earlier plan: it counts for no flight in the current plan, even with the same label',
+  ),
+  previousPlanOf: bi(
+    'Voo de um plano anterior ({p}): não conta para nenhum voo do plano de agora, mesmo com o mesmo rótulo',
+    'Flight from an earlier plan ({p}): it counts for no flight in the current plan, even with the same label',
+  ),
+  planHeight: bi('{m} m de altura', '{m} m high'),
+  planSpacing: bi('{m} m entre linhas', '{m} m between lines'),
+  nowFlight: bi('agora {v}', 'now {v}'),
+  nowFlightTitle: bi(
+    'No plano de agora, o bloco voado é o voo {v}',
+    'In the current plan, the block flown is flight {v}',
   ),
   gcpsHint: bi(
     'Sem GCP planeados no plano: registe aqui os que colocar no campo.',
