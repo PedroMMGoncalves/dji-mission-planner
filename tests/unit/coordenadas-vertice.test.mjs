@@ -185,12 +185,28 @@ describe('a barra em baixo no mapa', () => {
     expect(alto(500, 80, { x: 1000, y: 220 })).toBe(68)
   })
 
+  test('sem sitio entre o vertice e a barra de cima fica em baixo, e o mapa sobe o que falta', () => {
+    const o = { point: { x: 500, y: 700 } }
+    const cimo = mapa.y - 124 - barra.h
+    expect(barPlace(barra, mapa, { ...o, top: cimo })).toMatchObject({ bottom: 124, lift: 0 })
+    // o vertice fica 24 px acima da barra: a 68 + a altura dela + 24 do fundo
+    expect(barPlace(barra, mapa, { ...o, top: cimo + 1 })).toMatchObject({
+      bottom: 68,
+      lift: 68 + barra.h + 24 - 100,
+    })
+  })
+
   test('com a coluna da direita a chegar a altura dela, fica ao centro do que sobra', () => {
     const com = (bottom, o) => barPlace(barra, mapa, { column: { left: 700, bottom }, ...o })
-    expect(com(612)).toEqual({ x: 500, bottom: 68, width: 1000 })
-    expect(com(613)).toEqual({ x: 350, bottom: 68, width: 700 })
+    expect(com(612)).toEqual({ x: 500, bottom: 68, width: 1000, lift: 0 })
+    expect(com(613)).toEqual({ x: 350, bottom: 68, width: 700, lift: 0 })
     // subida por causa do vertice, ja a encontra
-    expect(com(600, { point: { x: 500, y: 700 } })).toEqual({ x: 350, bottom: 124, width: 700 })
+    expect(com(600, { point: { x: 500, y: 700 } })).toEqual({
+      x: 350,
+      bottom: 124,
+      width: 700,
+      lift: 0,
+    })
   })
 })
 

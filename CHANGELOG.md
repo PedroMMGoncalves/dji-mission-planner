@@ -106,6 +106,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Uma área sem tamanho já não passa no preflight.** Três vértices em linha (0,00 ha), ou uma tira
   de centímetros, davam «pode exportar». Abaixo de 25 m², ou de 1 m de largura, o desenho não se
   conclui, a edição e a importação recusam-se, e um projecto gravado assim fica bloqueado.
+- **As coordenadas do vértice seleccionado lêem-se inteiras num ecrã pequeno** (1000 × 600, ou o
+  browser com zoom de 150 %). Os rótulos passam para cima dos campos, e se não houver sítio para a
+  caixa sem tapar o vértice ou a barra de desenho, o mapa sobe.
 
 ### Alterado (mapa, zonas e voos feitos)
 

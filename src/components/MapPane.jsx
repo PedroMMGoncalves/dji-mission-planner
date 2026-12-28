@@ -439,6 +439,7 @@ export default function MapPane({
           <VertexBox
             map={map}
             columnRef={columnRef}
+            topRef={toolsRef}
             ring={focusRing}
             zoneNumber={zones.focusRing.n}
             selected={selected}
