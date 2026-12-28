@@ -3,6 +3,7 @@ import { OUT } from '../apoio/ambiente.mjs'
 import { basePin } from '../apoio/bases.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
+import { porCima } from '../apoio/janelas.mjs'
 import { dragMarker } from '../apoio/mapa.mjs'
 import { abrirNoPainel, undo } from '../apoio/painel.mjs'
 import { comProjecto, savedProject } from '../apoio/projecto.mjs'
@@ -379,16 +380,49 @@ scenario('perder-voos-base', async () => {
   await util.press('Enter')
   await janela.waitFor({ timeout: 5000 })
   const daConfiguracao = await frase()
+  const cancelarBotao = janela.getByRole('button', { name: 'Cancelar' })
+  const porCimaDela = [
+    await porCima(cancelarBotao),
+    await porCima(janela.getByTestId('flown-marks-confirm')),
+    !(await porCima(util)),
+  ]
+  // o Tab dá a volta à pergunta, sem sair para a janela de baixo
+  const voltas = []
+  for (let i = 0; i < 3; i += 1) {
+    await page.keyboard.press('Tab')
+    voltas.push(await janela.evaluate((e) => e.contains(document.activeElement)))
+  }
   await page.keyboard.press('Escape')
   await janela.waitFor({ state: 'detached', timeout: 5000 })
   check(
     'Configuração: pergunta por cima da janela, e o Esc só fecha a pergunta',
     /Mudar a Configuração põe/.test(daConfiguracao) &&
+      !porCimaDela.includes(false) &&
+      !voltas.includes(false) &&
       (await perguntas()) === eram + 1 &&
       (await definicoes.isVisible()) &&
       (await util.inputValue()) === '9' &&
       (await comFoco(util)),
-    `${daConfiguracao} · ${await util.inputValue()}`,
+    `${daConfiguracao} · por cima ${porCimaDela} · Tab ${voltas} · ${await util.inputValue()}`,
+  )
+  // com o rato, nos dois botões: um clique a sério no sítio em que estão
+  const clicarEm = async (loc) => {
+    const b = await loc.boundingBox()
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await page.waitForTimeout(500)
+  }
+  await util.fill('15')
+  await util.press('Enter')
+  await janela.waitFor({ timeout: 5000 })
+  await clicarEm(cancelarBotao)
+  const semPergunta = (await janela.count()) === 0
+  check(
+    'Configuração: «Cancelar» com o rato repõe o campo e devolve-lhe o foco, com a janela aberta',
+    semPergunta &&
+      (await definicoes.isVisible()) &&
+      (await util.inputValue()) === '9' &&
+      (await comFoco(util)),
+    `fechou ${semPergunta}`,
   )
   await page.keyboard.press('Escape')
   await definicoes.waitFor({ state: 'detached', timeout: 5000 })

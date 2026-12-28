@@ -2,6 +2,10 @@
  * Uma pergunta antes de se perder trabalho («Repor tudo», os voos marcados feitos):
  * abre com o foco em «Cancelar»; o Esc e um clique fora também cancelam. O teclado
  * fica com ela: as teclas do mapa e o Ctrl+Z não mexem no que está por baixo.
+ *
+ * Pode vir de um campo de outra janela (o tempo útil, na Configuração): a camada é acima da
+ * de todas as que têm o que mudar (3000), senão abria-se por trás, com o teclado e sem se
+ * ver. Só o aviso antes de usar (4000) fica por cima.
  */
 import { useEffect, useRef } from 'react'
 import { IconWarning } from '../Icons.jsx'
@@ -52,7 +56,7 @@ export function AskDialog({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onCancel])
   return (
-    <div className={`${BACKDROP} z-3000 bg-[rgba(3,6,14,0.72)]`} onClick={onCancel}>
+    <div className={`${BACKDROP} z-3500 bg-[rgba(3,6,14,0.72)]`} onClick={onCancel}>
       <div
         ref={boxRef}
         role="alertdialog"
