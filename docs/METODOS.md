@@ -1970,7 +1970,16 @@ confirmar em voo**.
 Modo foto por waypoint: cada linha é densificada a passos iguais
 ≤ `interval` (`n = ceil(len/interval)`, extremos incluídos; numa linha curta, os que
 cabem a `MIN_WAYPOINT_DIST_M` uns dos outros, `stepsFor`) e cada ponto
-leva `takePhoto`; com prolongamento os extremos estendidos não disparam.
+leva `takePhoto`; com prolongamento os extremos estendidos não disparam. Esses passos podem
+ser bem mais curtos do que `interval`, e a velocidade sai do `interval`: a 11,7 m/s havia
+fotos a 0,45 s numa câmara de 0,7 s. Quando `len/n < minTriggerS · v` (`photoPass`,
+`utils/geo/photoSteps.js`), o passo é `minTriggerS · v`, nunca acima do `interval`, e as
+fotos passam das pontas o que faltar, metade para cada lado, menos de um passo ao todo. Se
+de um lado há uma zona a não sobrevoar, passam para o outro; se há dos dois, a linha fica
+como estava. Baixar a velocidade por uma linha curta atrasava a missão inteira. No corredor
+(`chordSteps`) os passos medem-se em linha recta entre fotos, que é o que se voa: num canto a
+corda é mais curta do que o arco. Procura-se a menor corda que chega ao fim com os mesmos
+passos, entre esse mínimo e o `interval`. O circular e a órbita já usavam a corda.
 
 Paragem nos waypoints (`waypointStops`): **cantos** são o primeiro e o
 último waypoint de cada faixa (com prolongamento, as pontas prolongadas);

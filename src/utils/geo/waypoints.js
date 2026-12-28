@@ -9,11 +9,11 @@ import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from '../../mission/limits/
  * Interpolação linear no referencial rodado (passagens horizontais ou
  * verticais, logo equidistantes em metros). É a regra que garante que duas
  * fotos consecutivas nunca ficam mais afastadas do que o intervalo calculado
- * da sobreposição frontal.
+ * da sobreposição frontal. `steps`: quantos passos, quando já se sabe (photoPass).
  */
-export function passPoints(a, b, intervalM) {
+export function passPoints(a, b, intervalM, steps = null) {
   const lenM = turf.distance(a, b, { units: 'meters' })
-  const n = intervalM > 0 ? stepsFor(lenM, intervalM) : 1
+  const n = steps ?? (intervalM > 0 ? stepsFor(lenM, intervalM) : 1)
   const pts = []
   for (let i = 0; i <= n; i++) {
     const f = i / n

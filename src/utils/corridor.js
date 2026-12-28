@@ -23,6 +23,7 @@ import {
   CORRIDOR_STEP_M,
 } from '../mission/limits/modes.js'
 import { MIN_WAYPOINT_DIST_M } from '../mission/limits/terrain.js'
+import { FILE_EPS_M, chordSteps } from './geo/photoSteps.js'
 import { stepsFor } from './geo/separate.js'
 
 export { MAX_PASSES } from '../mission/limits/modes.js'
@@ -475,6 +476,18 @@ export function sampleByArcLength(pts, interval) {
   return out
 }
 
+/** As fotografias de uma passagem: a passos iguais ao longo dela ou, se a câmara não
+ * acompanhar o mais curto, à mesma distância umas das outras (chordSteps). */
+function photoPoints(run, interval, minStepM) {
+  const even = sampleByArcLength(run, interval)
+  if (!(minStepM > 0)) return even
+  const least = Math.min(interval, Math.max(minStepM + FILE_EPS_M, MIN_WAYPOINT_DIST_M))
+  const short = even.some(
+    (p, i) => i > 0 && Math.hypot(p[0] - even[i - 1][0], p[1] - even[i - 1][1]) < least - 1e-6,
+  )
+  return short ? chordSteps(dedupePolyline(run), { stepM: interval, minStepM: least }) : even
+}
+
 /**
  * Anel do corredor (eixo dilatado de `bufferM`) para desenho no mapa. É
  * ilustrativo — mostra a faixa pedida, não a efectivamente coberta, que numa
@@ -516,6 +529,8 @@ export function generateCorridorPlan(centreline, options) {
     photoIntervalM = 0,
     // o passo entre fotos que a câmara dá (photoPace), quando não é o pedido
     photoStepM = photoIntervalM,
+    // foto por waypoint: o menor passo que a câmara acompanha sem parar
+    minPhotoStepM = 0,
     speed = 8,
     photoMode = 'distance',
     simplifyM = 1,
@@ -618,7 +633,7 @@ export function generateCorridorPlan(centreline, options) {
 
   for (const run of extendedRuns) {
     const shaped = perWaypointPhotos
-      ? sampleByArcLength(run, photoIntervalM)
+      ? photoPoints(run, photoIntervalM, minPhotoStepM)
       : simplifyPolyline(run, simplifyM)
     // um intervalo de fotografias mais curto fica como se pediu: di-lo o preflight
     const tooFine = perWaypointPhotos && photoIntervalM < MIN_WAYPOINT_DIST_M
