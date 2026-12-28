@@ -17,6 +17,30 @@ const ECRAS = [
   [1500, 900],
 ]
 
+/** O que está por cima da escala do mapa, ou fora do ecrã; vazio se nada. */
+const escalaLivre = (page) =>
+  page
+    .locator('.leaflet-control-scale-line')
+    .first()
+    .evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      if (!/^\d+ k?m$/.test(e.textContent)) return `«${e.textContent}»`
+      if (r.width < 20 || r.right > innerWidth || r.bottom > innerHeight) return 'fora do ecrã'
+      const [x0, x1, y] = [r.left + 1, r.right - 1, r.top + r.height / 2]
+      // o Leaflet deixa passar os cliques: conta o que está nos quatro cantos do mapa
+      const out = []
+      for (const b of document.querySelectorAll(
+        'main [data-testid], .leaflet-control-attribution',
+      )) {
+        const q = b.getBoundingClientRect()
+        const meets = q.width && q.left < x1 && q.right > x0 && q.top < y + 6 && q.bottom > y - 6
+        if (meets && getComputedStyle(b).position === 'absolute') out.push(b.dataset.testid)
+        else if (meets && b.classList.contains('leaflet-control-attribution'))
+          out.push('atribuição')
+      }
+      return out.join()
+    })
+
 for (const lingua of ['pt', 'en'])
   scenario(`mapa-sem-tapar-${lingua}`, async () => {
     for (const [width, height] of ECRAS) {
@@ -45,6 +69,7 @@ for (const lingua of ['pt', 'en'])
       await page.getByTestId('map-legend-toggle').click()
       await page.waitForTimeout(300)
       const antes = await tapados(page)
+      const comLegenda = await escalaLivre(page)
       const inicio = page.getByTestId('draw-start')
       check(
         `${onde}: a legenda aberta não tapa a barra do desenho`,
@@ -81,6 +106,11 @@ for (const lingua of ['pt', 'en'])
         `${onde}: o aviso da zona não tapa a coluna da direita`,
         texto.length > 20 && comNota.length === 0,
         `${comNota.join(' | ')} · «${texto.slice(0, 50)}»`,
+      )
+      check(
+        `${onde}: a escala vê-se inteira, em metros, com a legenda aberta e com o aviso`,
+        comLegenda === '' && (await escalaLivre(page)) === '',
+        comLegenda || (await escalaLivre(page)),
       )
       // com as métricas abertas também não
       const metricas = page.getByTestId('stats-toggle')
