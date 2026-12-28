@@ -41,6 +41,18 @@ export function flightOwnS(b) {
   return (Number.isFinite(b?.timeS) ? b.timeS : 0) + (b?.overheadS > 0 ? b.overheadS : 0)
 }
 
+/**
+ * As baterias de uma lista de voos: a rota que passa do tempo útil pede mais do que uma, como
+ * no resumo do projecto (aggregatePlans).
+ * @param {Array<{timeS?: number|null, transitS?: number|null}>} flights
+ * @param {number|null|undefined} usefulMin
+ */
+export const batteriesFor = (flights, usefulMin) =>
+  flights.reduce((n, { timeS, transitS }) => {
+    const s = (Number.isFinite(timeS) ? timeS : 0) + (transitS > 0 ? transitS : 0)
+    return n + (usefulMin > 0 ? Math.max(1, Math.ceil(s / (usefulMin * 60))) : 1)
+  }, 0)
+
 export function opsSummary({
   blocks = null,
   byBlock = null,
