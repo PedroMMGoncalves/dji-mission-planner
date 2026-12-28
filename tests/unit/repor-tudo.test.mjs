@@ -294,6 +294,7 @@ const CHEIO = {
   anchor: { center: null, length: 640, width: 210 },
   ring: RING,
   holes: [HOLE],
+  partsLeftOut: 2,
   areaOrigin: 'draw',
   bases: [
     { id: 'a', label: 'A', point: [-8.418, 38.041], radiusM: 60 },
