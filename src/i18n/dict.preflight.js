@@ -107,6 +107,10 @@ export default {
     pt: 'A área não se conseguiu dividir em células e não sai nenhum voo. Mude o lado do quadrado, a orientação ou o tempo útil por voo, ou escolha outra divisão.',
     en: 'The area could not be split into cells and no flight comes out. Change the square side, the orientation or the usable time per flight, or choose another split.',
   },
+  'preflight.dense-plan': {
+    pt: 'Este plano não foi calculado: daria cerca de {n} voos. Aumente o espaçamento entre faixas ou reduza a área, ou mande calculá-lo no aviso por baixo do cabeçalho.',
+    en: 'This plan was not calculated: it would give about {n} flights. Increase the line spacing or reduce the area, or have it calculated from the notice below the header.',
+  },
   'preflight.photo-pass-unverified': {
     pt: 'Foto por waypoint sem paragem: ainda não foi confirmado em voo que o Pilot 2 dispara ao passar pelo ponto. Confira o número de fotos no primeiro voo, ou escolha «Paragem nos waypoints: Em todos».',
     en: 'Photo per waypoint without stopping: it is not yet confirmed in flight that Pilot 2 fires while passing the point. Check the photo count on the first flight, or choose “Stop at waypoints: At every waypoint”.',

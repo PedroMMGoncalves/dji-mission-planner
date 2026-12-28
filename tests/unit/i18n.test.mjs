@@ -167,7 +167,12 @@ const FAMILIES = {
   'cp.flight.fixed.*': ['pointCloud', 'lidar'],
   'cp.flight.fixed.*Sum': ['pointCloud', 'lidar'],
   'cp.area.planError.*': [
-    ...errorsIn(...GEO, 'mission/splitChoices.js', 'mission/areaPipeline/plan.js').filter(
+    ...errorsIn(
+      ...GEO,
+      'mission/splitChoices.js',
+      'mission/areaPipeline/plan.js',
+      'mission/planSize.js',
+    ).filter(
       // com textos proprios: cp.area.tooManyLines e o aviso das celulas
       (c) => !['too-many-lines', 'too-many-cells'].includes(c),
     ),

@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { routeLengthM } from './geo.js'
 import { clampGimbalPitch } from '../mission/gimbal.js'
+import { EXPORT_PAUSE_MS } from '../mission/limits/interface.js'
 import {
   CALIBRATIONS_PER_FLIGHT,
   PC_LINE_CALIBRATION,
@@ -414,7 +415,19 @@ export function safeFileStem(s) {
   )
 }
 
+/** O último ficheiro descarregado. */
+let lastDownload = { name: '', size: 0, at: 0 }
+
+/** @param {any} blob @param {string} filename */
 export function downloadBlob(blob, filename) {
+  // o mesmo ficheiro logo a seguir é um duplo toque
+  const now = Date.now()
+  const again =
+    lastDownload.name === filename &&
+    lastDownload.size === blob.size &&
+    now - lastDownload.at < EXPORT_PAUSE_MS
+  if (again) return
+  lastDownload = { name: filename, size: blob.size, at: now }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

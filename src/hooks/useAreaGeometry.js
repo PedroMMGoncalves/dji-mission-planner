@@ -222,6 +222,10 @@ export function useAreaGeometry({
   }, [anchor])
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // o maior plano que o operador mandou calcular, sabendo quanto demora (planSize.js)
+  const [denseUpTo, setDenseUpTo] = useState(
+    /** @type {import('../mission/planSize.js').PlanSize|null} */ (null),
+  )
   // validação, zonas a não sobrevoar, mosaico e células desactivadas de agora
   // (src/hooks/areaGeometry/useAreaCells.js)
   const {
@@ -248,7 +252,9 @@ export function useAreaGeometry({
     mosaicCellRefs,
     disabledGap,
     disabledTiles,
+    dense,
   } = useAreaCells({
+    denseUpTo,
     ring,
     holes,
     gridCells,
@@ -1065,7 +1071,11 @@ export function useAreaGeometry({
     tileOrientation,
     active,
     activeCells,
-    cellsError,
+    // sem plano enquanto não se confirma um que demora (denseHold)
+    cellsError: dense ?? cellsError,
+    dense,
+    denseUpTo,
+    acceptDense: setDenseUpTo,
     refAzimuth,
     undoEdit,
     redoEdit,

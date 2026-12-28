@@ -3109,6 +3109,16 @@ A geometria vê-se antes de qualquer conta (`src/mission/projectGeometry.js`): u
 e `PROJECT_VERTICES` recusam o ficheiro, com a razão. Um contorno de 5000 vértices planeia-se em
 cerca de 1 s; um de 250 000 deixava o separador do browser parado.
 
+Um plano de área com mais de `DENSE_PLAN_FLIGHTS` voos ou `DENSE_PLAN_LINES` linhas não se calcula
+sem se confirmar (`src/mission/planSize.js`): 2000 ha com linhas a 5 m são mais de 2000 voos e
+deixavam a página parada 18 s. A conta faz-se antes e por alto: a área, o espaçamento, o tempo útil
+e a ida e volta à base mais próxima, sem geometria; fica em geral abaixo do que sai (até um terço).
+Enquanto não se confirma, não há plano nem exportação, e o aviso por baixo do cabeçalho diz os números.
+
+Se o browser recusa gravar, um aviso por baixo do cabeçalho fica até voltar a gravar, com o botão
+que guarda o projecto em ficheiro, e fechar a página pergunta antes. O mesmo para a checklist, que
+fica só na sessão.
+
 Há três excepções, para o ficheiro não ficar menos seguro
 do que pedia: uma margem às zonas a não sobrevoar ou uma folga por voo acima do
 máximo ficam no máximo, e das marcas das zonas saem só as que não se lêem ou são de uma zona que o ficheiro não tem. Um projecto sem
@@ -4572,6 +4582,17 @@ O que se abre de um ficheiro de projecto (secção 13.1).
 | `PROJECT_VERTICES` | 50 000 | vértices | todos os contornos juntos, no máximo |
 | `PROJECT_ANCHOR_SIDE_M` | 50 000 | m | lado de uma área da âncora, no máximo |
 
+#### `limits/planSize.js`
+
+Quando se pergunta antes de calcular um plano de área (secção 13.1).
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `DENSE_PLAN_FLIGHTS` | 400 | voos | um plano com mais voos estimados pergunta-se antes |
+| `DENSE_PLAN_LINES` | 6000 | linhas | o mesmo, em linhas de voo e de controlo |
+| `PLAN_TURN_S` | 8 | s | mudança de linha de um sensor sem um tempo medido, nessa estimativa |
+| `DENSE_AGREED_FACTOR` | 1,2 | factor | até quantas vezes o plano já confirmado não se volta a perguntar |
+
 #### `limits/interface.js`
 
 Esperas, fatias de cálculo, histórico, cena 3D e desenho no mapa.
@@ -4580,6 +4601,7 @@ Esperas, fatias de cálculo, histórico, cena 3D e desenho no mapa.
 |---|---|---|---|
 | `HISTORY_MAX` | 100 | passos | histórico de edição (Ctrl+Z) |
 | `AUTOSAVE_DELAY_MS` | 500 | ms | espera da gravação automática |
+| `EXPORT_PAUSE_MS` | 1000 | ms | depois de uma exportação, o mesmo ficheiro não sai outra vez (duplo toque) |
 | `PROGRESS_MS` | 100 | ms | proposta de bases: intervalo entre actualizações do progresso |
 | `SETTLE_MS` | 350 | ms | contas da bateria: espera depois da última mudança |
 | `EDIT_DEBOUNCE_MS` | 800 | ms | relevo: espera depois de uma edição |

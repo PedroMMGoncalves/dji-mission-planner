@@ -13,8 +13,9 @@
  * ajuda e a língua no menu «Mais» (⋮), que num tablet ao alto (até 899 px)
  * leva também as vistas.
  */
-import SaveNotice from './SaveNotice.jsx'
+import SaveNotice, { DensePlanNotice } from './SaveNotice.jsx'
 import { useEffect, useRef, useState } from 'react'
+import { useUnsavedChecklist } from '../hooks/useFlightLog.js'
 import { LANGS, useT } from '../i18n.jsx'
 import { exportChoices, flightsArchiveName } from '../mission/flightFiles.js'
 import { errorText } from '../utils/appError.js'
@@ -206,7 +207,10 @@ function ProjectButton({ missionName, setMissionName, session, onReset, onOpen, 
   }, [renaming, menu.triggerRef])
   // antes da primeira gravação automática (null) não se diz nada: ainda
   // não se sabe se o browser a aceita. Sem trabalho nenhum também não
-  const { saving } = session.autosave
+  // e um voo marcado que o browser recusou também é trabalho por gravar
+  const unsavedLog = useUnsavedChecklist()
+  const saving =
+    unsavedLog && session.autosave.saving !== 'conflict' ? 'failed' : session.autosave.saving
   const saved = saving === 'saved'
   const pending = saving == null || (saved && session.inFile === 'blank')
   // gravado no browser não é guardado em ficheiro, e é o ficheiro que se abre noutro
@@ -495,6 +499,11 @@ export default function AppHeader({
   lang,
   exportError,
   setExportError,
+  // uma exportação a fazer-se: outro toque descarregava o mesmo ficheiro outra vez
+  exporting = false,
+  // o plano por calcular, por ser de milhares de voos
+  dense = null,
+  onAcceptDense,
 }) {
   const { terrain, terrainCovers } = terrainState
   const { planOk } = area
@@ -630,11 +639,12 @@ export default function AppHeader({
           // preflight ao lado e o dela, e a grelha da area exporta-se no
           // separador Area
           onClick={gated(modeExport)}
-          disabled={!modePlanOk || exportBlocked}
+          disabled={!modePlanOk || exportBlocked || exporting}
           title={modeExportTitle ?? t('app.exportWpmlTitle')}
           icon={<IconDownload className="h-4 w-4" />}
-          label={modeExportLabel}
+          label={exporting ? t('app.exporting') : modeExportLabel}
           menuLabel={t('app.exportMore')}
+          testId="export-main"
           menuId="export-menu"
           items={exportItems}
           onOpen={closePreflight}
@@ -713,6 +723,7 @@ export default function AppHeader({
       </header>
 
       <SaveNotice session={session} />
+      <DensePlanNotice dense={dense} onAccept={onAcceptDense} />
       {exportError && (
         <div role="alert" className={ALERT_STRIP}>
           <span className="font-semibold">⚠ {t('export.failed')}</span>

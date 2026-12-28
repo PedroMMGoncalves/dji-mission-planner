@@ -160,5 +160,7 @@ export function useAutosave({ state, hydrated, onLoad }) {
   const waiting = last.status === 'saved' && last.state !== state
   /** @type {Saving} */
   const saving = conflict ? 'conflict' : waiting ? 'pending' : last.status
-  return { saving, conflict, keepThis, loadOther, startFrom }
+  /** Tenta outra vez, depois de o browser ter recusado. */
+  const retry = () => save()
+  return { saving, conflict, keepThis, loadOther, retry, startFrom }
 }

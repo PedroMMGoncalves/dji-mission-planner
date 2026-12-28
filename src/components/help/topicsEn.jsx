@@ -667,6 +667,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
             <>
               <p>When the mission does not fit in one battery, choose in card 4 how to cut it.</p>
               <p>
+                A plan with hundreds of flights may freeze the page while it is calculated. Before
+                that, a notice below the header says how many flights, lines and kilometres it would
+                give: increase the spacing, reduce the area, or <strong>Calculate anyway</strong>.
+              </p>
+              <p>
                 <strong>Strips</strong> — cuts the serpentine by maximum area (long strips).
               </p>
               <p>
@@ -1161,6 +1166,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 computers are all kept. If the two disagree about the same flight, item or note, the
                 app asks which to keep before opening. A file from an earlier version, without a
                 checklist, leaves the one here alone.
+              </p>
+              <p>
+                If the browser has no space or refuses to save, a notice below the header stays
+                until it saves again: use <strong>Save to a file</strong> before closing the page.
               </p>
               <p>
                 A value outside the limits of its field opens at the nearest limit or with the

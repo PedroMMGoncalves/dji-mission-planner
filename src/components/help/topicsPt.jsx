@@ -662,6 +662,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
             <>
               <p>Quando a missão não cabe numa bateria, escolha no cartão 4 como a partir.</p>
               <p>
+                Um plano com centenas de voos pode deixar a página parada enquanto se calcula. Antes
+                disso, um aviso por baixo do cabeçalho diz quantos voos, linhas e quilómetros daria:
+                aumente o espaçamento, reduza a área, ou <strong>Calcular mesmo assim</strong>.
+              </p>
+              <p>
                 <strong>Faixas</strong> — corta a serpentina por área máxima (faixas longas).
               </p>
               <p>
@@ -1151,6 +1156,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 computadores ficam todos. Se as duas disserem coisas diferentes do mesmo voo, item
                 ou nota, a aplicação pergunta com qual ficar antes de abrir. Um ficheiro de uma
                 versão anterior, sem checklist, não mexe na que cá está.
+              </p>
+              <p>
+                Se o browser não tiver espaço ou recusar gravar, um aviso por baixo do cabeçalho
+                fica até voltar a gravar: use <strong>Guardar em ficheiro</strong> antes de fechar a
+                página.
               </p>
               <p>
                 Um valor fora dos limites do seu campo abre no limite mais próximo ou com o valor

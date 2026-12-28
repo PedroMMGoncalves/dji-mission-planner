@@ -25,6 +25,7 @@ import { worstAglShown } from '../data/drones.js'
 import { VIEWSHED_WARN_FRAC, ZONE_EPS_M } from './limits/sight.js'
 import { RESERVE_MAX_PCT } from './limits/battery.js'
 import { MAX_CELLS } from './limits/division.js'
+import { roughly } from './planSize.js'
 import {
   MAG_MIN_ROWS,
   CAL_FAR_M,
@@ -82,6 +83,7 @@ const CELL_ERRORS = {
   'cells-too-many': (plan) =>
     item('block', 'cells-too-many', { n: plan.count ?? `>${MAX_CELLS}`, max: MAX_CELLS }),
   'cells-failed': () => item('block', 'cells-failed'),
+  'dense-plan': (plan) => item('block', 'dense-plan', { n: roughly(plan.size.flights) }),
 }
 
 /**

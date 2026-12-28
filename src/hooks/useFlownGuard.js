@@ -218,6 +218,8 @@ export function useFlownLoss({
                 zoneRadiusM,
                 zoneMaxReliefM,
                 vlosM,
+                // um plano que o painel não calcula sem se confirmar também não se conta
+                denseUpTo: geom.denseUpTo ?? null,
                 zones: measured
                   ? area.zones
                   : computeZones(next.bases, {

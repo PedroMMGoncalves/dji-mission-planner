@@ -10,6 +10,9 @@ export const HISTORY_MAX = 100
 /** [ms] Espera da gravação automática. */
 export const AUTOSAVE_DELAY_MS = 500
 
+/** [ms] Depois de uma exportação, o mesmo ficheiro não sai outra vez: era um duplo toque. */
+export const EXPORT_PAUSE_MS = 1000
+
 /** [ms] Intervalo mínimo entre actualizações do progresso no painel. */
 export const PROGRESS_MS = 100
 

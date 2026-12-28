@@ -27,7 +27,7 @@ import { usePreflightActions } from './hooks/usePreflightActions.js'
 import { useProjectReset } from './hooks/useProjectReset.js'
 import { useReferenceLayers } from './hooks/useReferenceLayers.js'
 import { useMissionTemplates } from './hooks/useMissionTemplates.js'
-import { exportSafely } from './app/runExport.js'
+import { useExport } from './app/useExport.js'
 import { useAppView, useViewshedLayer, useRevealedCard, useIdlePrefetch } from './app/shell.js'
 import { useModes } from './app/useModes.js'
 import { useModeTerrain } from './app/useModeTerrain.js'
@@ -146,7 +146,7 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
   // a versão que gravou o projecto aberto (M3-U17): o cartão 1 diz o que mudou
   // desde então; null depois de lido ou quando é a actual
 
-  const runExport = useCallback((fn) => exportSafely({ fn, setExportError }), [])
+  const { runExport, exporting } = useExport(setExportError)
   const [showHelp, setShowHelp] = useState(false)
   // aviso antes de usar: uma vez por aparelho (e de novo quando o texto
   // muda); reaberto da ajuda, só para reler
@@ -650,6 +650,9 @@ function AppInner({ lang, setLang, panelOpen, setPanelOpen, reveal, setReveal })
           setLang={setLang}
           lang={lang}
           exportError={exportError}
+          exporting={exporting}
+          dense={missionMode === 'area' ? geom.dense : null}
+          onAcceptDense={geom.acceptDense}
           setExportError={setExportError}
         />
         <div className="flex min-h-0 flex-1">

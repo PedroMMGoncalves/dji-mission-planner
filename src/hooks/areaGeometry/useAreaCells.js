@@ -16,6 +16,8 @@ import { noFlyMarginM, noFlyPlan, outsideZonesOf } from '../../mission/noFly.js'
 import { flightRadiusFor } from '../../mission/takeoffZones.js'
 import { cellSplitError, disabledFor } from '../../mission/splitChoices.js'
 import { maxSideFor } from '../../mission/defaults.js'
+import { denseHold } from '../../mission/planSize.js'
+import { usefulFlightS } from '../../mission/areaPipeline/plan.js'
 import { useSame } from '../useSame.js'
 import { routeTurns } from '../../mission/routeTurns.js'
 import { useAutoSlack } from './useAutoSlack.js'
@@ -32,6 +34,8 @@ import { useAutoSlack } from './useAutoSlack.js'
  * @param {number|null} args.vlosM distância VLOS da aeronave
  * @param {number} args.zoneRadiusM raio da zona de descolagem
  * @param {import('./useAutoSlack.js').FlightInputs|null} [args.flightInputs]
+ * @param {import('../../mission/planSize.js').PlanSize|null} [args.denseUpTo] o maior plano que o
+ *   operador já mandou calcular
  */
 export function useAreaCells({
   ring,
@@ -44,8 +48,9 @@ export function useAreaCells({
   vlosM,
   zoneRadiusM,
   flightInputs = null,
+  denseUpTo = null,
 }) {
-  const { division: divisionOptions, square, lineSurvey } = options
+  const { division: divisionOptions, square, lineSurvey, overheadS } = options
   const { overshootM } = square
 
   const validation = useMemo(
@@ -125,9 +130,51 @@ export function useAreaCells({
   const batteryRects = usesBatteryBlocks(split, lineSurvey)
   // só os campos que decidem: o resto da divisão não refaz as células
   const splitOfCells = useSame(cellSplit(split))
+  // Divisão em blocos (magnetómetro, #134): o comprimento dos blocos ao
+  // longo das linhas
+  const blockLengthM = useMemo(
+    () =>
+      areaStripM({ split, square, batteryMin, reservePct: split.reservePct, vlosM, zoneRadiusM }),
+    [split, square, batteryMin, vlosM, zoneRadiusM],
+  )
+
+  // um plano de milhares de voos deixava a página parada dezenas de segundos: não se faz nada
+  // dele antes de o operador o confirmar
+  const bases = flightInputs?.basesState.bases ?? null
+  const dense = useMemo(
+    () =>
+      validation.valid && !gridCells
+        ? denseHold({
+            ring: planRing,
+            holes: planHoles,
+            options,
+            split,
+            usefulS: usefulFlightS(batteryMin, split.reservePct, overheadS),
+            stripM: blockLengthM,
+            maxSideM,
+            bases,
+            upTo: denseUpTo,
+          })
+        : null,
+    [
+      validation.valid,
+      gridCells,
+      planRing,
+      planHoles,
+      options,
+      split,
+      batteryMin,
+      overheadS,
+      blockLengthM,
+      maxSideM,
+      bases,
+      denseUpTo,
+    ],
+  )
+  const divisible = validation.valid && !dense
   const cellsInput = useMemo(
     () => ({
-      valid: validation.valid,
+      valid: divisible,
       planRing,
       planHoles,
       gridCells,
@@ -142,7 +189,7 @@ export function useAreaCells({
       flightRadiusM,
     }),
     [
-      validation.valid,
+      divisible,
       planRing,
       planHoles,
       gridCells,
@@ -189,14 +236,6 @@ export function useAreaCells({
     return { along: range('alongM'), across: range('acrossM') }
   }, [blockShape, mosaicCells])
 
-  // Divisão em blocos (magnetómetro, #134): o comprimento dos blocos ao
-  // longo das linhas
-  const blockLengthM = useMemo(
-    () =>
-      areaStripM({ split, square, batteryMin, reservePct: split.reservePct, vlosM, zoneRadiusM }),
-    [split, square, batteryMin, vlosM, zoneRadiusM],
-  )
-
   // Disposição do mosaico (a mesma chave das atribuições manuais) e as
   // células com o índice de cada uma, para a passagem por sobreposição
   const { key: mosaicKey, cells: mosaicCellRefs } = useMemo(
@@ -219,6 +258,7 @@ export function useAreaCells({
 
   return {
     validation,
+    dense,
     noFly,
     planRing,
     planHoles,
