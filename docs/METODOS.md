@@ -845,11 +845,19 @@ resumo do projecto — são a soma do que cada voo voa: a rota do seu bloco
 todos», as paragens intermédias, o mesmo que cada KMZ leva em
 `wpml:distance` e `wpml:duration` (§11); sem os troços do fim de um bloco
 ao início do seguinte, que não se voam (cada bloco descola da sua base), e
-sem trânsito. «Tempo total com deslocações» é a soma dos voos com o
-trânsito de cada um da sua base (`opsSummary`), e o voo mais longo é o
-maior deles. A tabela «Blocos de voo» do relatório soma, por bloco, o
-comprimento das faixas sem as ligações (`lengthM`) e o tempo do bloco
-(`timeS`, com o relevo quando se segue o terreno). Até Outubro de 2026, com
+sem trânsito. «Tempo total» é um só (`totalS` de `opsSummary`), nas métricas, no cartão 7, na
+«Operação do dia» e no relatório: a soma dos voos com o trânsito de cada um da sua
+base e, com o magnetómetro, o tempo no chão de cada voo. Por baixo do número diz-se
+sempre o que entrou (`totalTimeNote`): «com deslocações», «com deslocações estimadas
+(sem base marcada)» ou «sem deslocações», e «e 2 min no chão por voo». A soma dos voos
+sem o tempo no chão, a que gasta bateria, chama-se «em bateria (soma dos voos)»
+(`flownS`), e o voo mais longo é o maior deles. Sem base marcada, os voos por linhas e
+os do magnetómetro contam uma deslocação estimada e as células das câmaras não contam
+nenhuma: por isso a mesma área pode dar totais diferentes em «Bateria» e em «Linhas», e
+o rótulo di-lo. A distância de cada voo é a da sua rota (`routeM`, `withRouteLengths`):
+a que o KMZ voa, na tabela do cartão 4, no dia e no relatório, e a soma é a «Distância
+total». Com o magnetómetro, a coluna «Linhas» dá à parte o comprimento só das linhas
+(`lengthM`), as de controlo incluídas. Até Outubro de 2026, com
 seguimento de terreno, os dois
 totais vinham da rota de toda a área numa só peça (`terrainFollowLines`
 sobre todas as faixas): contavam os troços entre blocos e uma inversão a

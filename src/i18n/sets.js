@@ -42,3 +42,18 @@ export function dayFlightsText(t, day) {
   const n = day.labels.length
   return tCount(t, 'days.flights', n, { n, a: day.labels[0], b: day.labels[n - 1] })
 }
+
+/**
+ * O que conta o «Tempo total» (opsSummary), sempre com as mesmas palavras: as
+ * deslocações das bases, as estimadas sem base, ou nenhumas, e o tempo no chão.
+ * @param {(key: string, vars?: Record<string, any>) => string} t
+ * @param {{transit?: string, groundPerFlightS?: number, offRoute?: boolean}|null|undefined} ops
+ */
+export function totalTimeNote(t, ops) {
+  if (!ops?.transit) return ''
+  const way = t(
+    ops.transit === 'none' && ops.offRoute ? 'time.offRoute' : `time.transit.${ops.transit}`,
+  )
+  const min = Math.round((ops.groundPerFlightS ?? 0) / 6) / 10
+  return min > 0 ? t('time.withGround', { way, min }) : way
+}

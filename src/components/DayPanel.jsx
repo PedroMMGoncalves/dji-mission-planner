@@ -15,7 +15,7 @@ import { Fragment } from 'react'
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { placeBadge, placeName } from '../i18n/places.js'
-import { dayFlightsText, rechargedText, shortText } from '../i18n/sets.js'
+import { dayFlightsText, rechargedText, shortText, totalTimeNote } from '../i18n/sets.js'
 import { OPS_NEAR_FRAC } from '../mission/opsSummary.js'
 import { inkFor } from './BasesPanel.jsx'
 import { FOCUS, Icon, PILL } from './MapOverlay.jsx'
@@ -286,7 +286,7 @@ export default function DayPanel({
           <span className="mt-1 text-[22px] font-semibold tabular-nums tracking-[-0.01em]">
             {fmtTime(ops?.totalS)}
           </span>
-          <span className="mt-px text-xs text-slate-400">{t('day.withTransit')}</span>
+          <span className="mt-px text-xs text-slate-400">{totalTimeNote(t, ops)}</span>
           {Number.isFinite(missionTimeS) && (
             <span className="mt-auto pt-1.5 text-xs tabular-nums text-slate-300">
               {t('day.inMission', { t: fmtTime(missionTimeS) })}
@@ -512,7 +512,7 @@ export default function DayPanel({
           <span data-testid="day-total-line" className="text-right text-[13.5px] text-slate-200">
             {flightsText} · {setsText} ·{' '}
             <strong className="font-semibold text-slate-100">{fmtTime(ops?.totalS)}</strong>{' '}
-            {t('day.withTransit')}
+            {totalTimeNote(t, ops)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
@@ -620,8 +620,8 @@ function FlightRow({
   const transitW = usefulS ? (100 * f.transitS * scale) / usefulS : 0
   const [barBlock, barTransit] = BAR[level] ?? BAR.ok
   const extra = [
-    f.areaHa != null && f.lengthM != null
-      ? t('day.areaKm', { ha: f.areaHa.toFixed(1), km: (f.lengthM / 1000).toFixed(1) })
+    f.areaHa != null && f.routeM != null
+      ? t('day.areaKm', { ha: f.areaHa.toFixed(1), km: (f.routeM / 1000).toFixed(1) })
       : null,
   ].filter(Boolean)
   const vlosOver = !f.withinVlos

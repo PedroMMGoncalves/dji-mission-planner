@@ -4,8 +4,9 @@ import { flightColorOf, flightLabelOf, LINE_COLOR } from './mapCanvas.js'
 
 /**
  * Os voos pela ordem de voo, cada um com a ficha da sua base (baseFieldSheets)
- * e os números do bloco (área, distância, tempo): com blocos, um por bloco; sem
- * eles, o da rota única com base (a ficha «single»), se houver.
+ * e os números do bloco (área, tempo, `routeM`, a distância que o KMZ voa, e
+ * `linesM`, só as linhas): com blocos, um por bloco; sem eles, o da rota única
+ * com base (a ficha «single»), se houver.
  */
 export function flightRows({ blocks, byBlock, sheets, stats }) {
   const sheetOf = new Map()
@@ -22,7 +23,8 @@ export function flightRows({ blocks, byBlock, sheets, stats }) {
           label: flightLabelOf(byBlock, b.id ?? i + 1),
           color: flightColorOf(byBlock, b.id, i),
           areaHa: b.areaHa,
-          lengthM: b.lengthM,
+          routeM: b.routeM ?? b.lengthM,
+          linesM: b.lengthM,
           flightS,
           transitS,
           totalS: flightS + transitS,
@@ -40,7 +42,8 @@ export function flightRows({ blocks, byBlock, sheets, stats }) {
       label: f.flightLabel,
       color: single.color ?? LINE_COLOR,
       areaHa: stats?.areaHa,
-      lengthM: stats?.pathLengthM,
+      routeM: stats?.pathLengthM,
+      linesM: stats?.totalLineLengthM,
       flightS: f.flightS,
       transitS: f.transitS,
       totalS: f.totalS,

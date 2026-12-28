@@ -80,16 +80,16 @@ const square = (i) => [
   [-8 + i * 0.005, 39.004],
 ]
 const blocks = [
-  { id: 1, areaHa: 25.04, lengthM: 6012, timeS: 800, cellRing: square(1) },
-  { id: 2, areaHa: 20.2, lengthM: 4980, timeS: 600, cellRing: square(2) },
-  { id: 3, areaHa: 24.9, lengthM: 5500, timeS: 700, cellRing: square(3) },
+  { id: 1, areaHa: 25.04, routeM: 6012, timeS: 800, cellRing: square(1) },
+  { id: 2, areaHa: 20.2, routeM: 4980, timeS: 600, cellRing: square(2) },
+  { id: 3, areaHa: 24.9, routeM: 5500, timeS: 700, cellRing: square(3) },
 ]
 const flights = planFlights(blocks, layout.byBlock)
 /** O bloco do voo, como a linha dele o guarda. */
 const bloco = (label) => flights.find((f) => f.label === label)?.bloco
 
 describe('os voos do dia', () => {
-  test('pela ordem de voo, cada um com a sua base e, do bloco, a área e o comprimento', () => {
+  test('pela ordem de voo, cada um com a sua base e, do bloco, a área e a distância', () => {
     const f = dayFlights([baseB, baseA], layout, blocks)
     expect(f.map((x) => x.label)).toEqual(['A-1', 'A-2', 'B-3'])
     expect(f.map((x) => x.order)).toEqual([1, 2, 3])
@@ -103,7 +103,7 @@ describe('os voos do dia', () => {
       worstVlosM: 410.6,
       withinVlos: true,
       areaHa: 20.2,
-      lengthM: 4980,
+      routeM: 4980,
     })
     expect(f[1]).toMatchObject({ worstVlosM: null, pctUseful: null })
     expect(f[2]).toMatchObject({ base: baseB, withinVlos: false })
@@ -127,7 +127,7 @@ describe('os voos do dia', () => {
       worstVlosM: null,
       withinVlos: true,
       areaHa: null,
-      lengthM: null,
+      routeM: null,
     })
     expect(dayFlights(null, null, null)).toEqual([])
     expect(dayFlights([{ id: 'y', label: 'Y' }, null], layout, blocks)).toEqual([])

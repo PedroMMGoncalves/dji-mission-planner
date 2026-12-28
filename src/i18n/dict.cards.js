@@ -275,6 +275,15 @@ export default {
   'cards.col.flight': { pt: 'Voo', en: 'Flight' },
   'cards.col.area': { pt: 'Área', en: 'Area' },
   'cards.col.distance': { pt: 'Distância', en: 'Distance' },
+  'cards.col.distanceTitle': {
+    pt: 'A rota inteira do voo, a que o KMZ voa: linhas, viragens, ligações e contorno das zonas.',
+    en: 'The whole flight route, the one the KMZ flies: lines, turns, links and zone contours.',
+  },
+  'cards.col.lines': { pt: 'Linhas', en: 'Lines' },
+  'cards.col.linesTitle': {
+    pt: 'Comprimento só das linhas de levantamento e de controlo do voo.',
+    en: 'Length of the flight’s survey and control lines only.',
+  },
   'cards.col.time': { pt: 'Tempo', en: 'Time' },
   'cards.flightsAll': { pt: 'Ver os {n} voos', en: 'See the {n} flights' },
   'cards.flightsFew': { pt: 'Ver menos voos', en: 'See fewer flights' },

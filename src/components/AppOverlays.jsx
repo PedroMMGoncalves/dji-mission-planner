@@ -193,8 +193,8 @@ export default function AppOverlays({
               daySheets={missionMode === 'area' ? fieldSheetsDay : null}
               days={missionMode === 'area' ? days : null}
               usefulS={batteryMin > 0 ? batteryMin * 60 : null}
-              // o voo da área sem divisão e sem base, que não tem ficha
-              opsLongest={missionMode === 'area' ? (statsOps?.longest ?? null) : null}
+              // os totais das métricas (e o voo da área sem divisão nem base, sem ficha)
+              ops={missionMode === 'area' ? statsOps : null}
               // o relevo carregado, como o das bacias de visão (MDT ou MDS, ou o global)
               terrainModel={
                 terrain.status === 'ready'

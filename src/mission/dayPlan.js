@@ -28,18 +28,18 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v)
  * @property {number|null} worstVlosM a maior distância à base
  * @property {boolean} withinVlos
  * @property {number|null} areaHa área do bloco
- * @property {number|null} lengthM comprimento das faixas do bloco
+ * @property {number|null} routeM distância que o KMZ do voo voa (withRouteLengths)
  */
 
 /**
  * Os voos do dia pela ordem de voo (a numeração da disposição por bases:
  * base a base, pela ordem dos rótulos, A-1, B-2, …), cada um com a ficha da
- * sua base e, do bloco, a área e o comprimento das faixas (os da tabela dos
+ * sua base e, do bloco, a área e a distância voada (as da tabela dos
  * voos do painel).
  * @param {any[]|null|undefined} sheets fichas de campo por base (baseFieldSheets)
  * @param {{byBlock?: Record<string, {flight?: number}>}|null|undefined} layout
  *   disposição por bases (layoutBlocks)
- * @param {Array<{id: number, areaHa?: number, lengthM?: number}>|null|undefined} blocks
+ * @param {Array<{id: number, areaHa?: number, routeM?: number}>|null|undefined} blocks
  * @returns {DayFlight[]}
  */
 export function dayFlights(sheets, layout, blocks) {
@@ -62,7 +62,7 @@ export function dayFlights(sheets, layout, blocks) {
         worstVlosM: fin(f.worstVlosM) ? f.worstVlosM : null,
         withinVlos: f.withinVlos !== false,
         areaHa: fin(b?.areaHa) ? b.areaHa : null,
-        lengthM: fin(b?.lengthM) ? b.lengthM : null,
+        routeM: fin(b?.routeM) ? b.routeM : null,
       })
     }
   return out.sort((a, b) => a.order - b.order)

@@ -919,19 +919,19 @@ export function topicsPt({ onShowDisclaimer, t }) {
             dividida em voos e as bases marcadas, e fica à direita do mapa; enquanto está aberta, as
             métricas e o painel de parâmetros recolhem-se, e o mapa fica só com a missão. Fecha no ✕
             ou com <Kbd>Esc</Kbd>. Em cima, os conjuntos de baterias necessários contra os da equipa
-            («Definir na Configuração»), o tempo total com as deslocações (e o tempo na missão) e o
-            voo mais longo contra o tempo útil. Depois, <strong>A seguir</strong>: o primeiro voo
-            por fazer, com a base, o tempo com a deslocação, a parte da bateria, a maior distância à
-            base e a zona de descolagem (a âmbar, quando foi reduzida); <strong>Ver no mapa</strong>{' '}
-            enquadra o bloco e a base, e <strong>Marcar feito</strong> dá-o por feito. Na{' '}
-            <strong>Ordem do dia</strong> há uma linha por voo, pela ordem de voo (A-1, B-2, …), com
-            a base e os conjuntos dela, a barra do tempo no bloco e da deslocação (mais clara)
-            contra o tempo útil, com um traço nos 90 %, a percentagem e a maior distância à base; a
-            caixa da linha marca e desmarca o voo, e a base mostra-o no mapa. No mapa, o voo em foco
-            fica com o contorno do bloco, um anel na base e o rótulo, e cada voo feito com um visto
-            ao lado do número e as linhas esbatidas; os vistos ficam no mapa com o painel fechado.
-            «Ajustar o tempo útil» abre a secção 4 do painel, onde se acerta o tempo útil por voo
-            para o vento e o frio do dia.
+            («Definir na Configuração»), o tempo total, com o que ele conta (as deslocações, os
+            minutos no chão), o tempo na missão e o voo mais longo contra o tempo útil. Depois,{' '}
+            <strong>A seguir</strong>: o primeiro voo por fazer, com a base, o tempo com a
+            deslocação, a parte da bateria, a maior distância à base e a zona de descolagem (a
+            âmbar, quando foi reduzida); <strong>Ver no mapa</strong> enquadra o bloco e a base, e{' '}
+            <strong>Marcar feito</strong> dá-o por feito. Na <strong>Ordem do dia</strong> há uma
+            linha por voo, pela ordem de voo (A-1, B-2, …), com a base e os conjuntos dela, a barra
+            do tempo no bloco e da deslocação (mais clara) contra o tempo útil, com um traço nos 90
+            %, a percentagem e a maior distância à base; a caixa da linha marca e desmarca o voo, e
+            a base mostra-o no mapa. No mapa, o voo em foco fica com o contorno do bloco, um anel na
+            base e o rótulo, e cada voo feito com um visto ao lado do número e as linhas esbatidas;
+            os vistos ficam no mapa com o painel fechado. «Ajustar o tempo útil» abre a secção 4 do
+            painel, onde se acerta o tempo útil por voo para o vento e o frio do dia.
           </p>
           <p>
             Um voo está feito quando tem a <strong>Hora fim</strong> no{' '}

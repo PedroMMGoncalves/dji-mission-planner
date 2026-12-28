@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText, tCount } from '../i18n/format.js'
+import { totalTimeNote } from '../i18n/sets.js'
 import { CARD, ICON_BUTTON, Icon, PILL, useMedia, useToggleFocus } from './MapOverlay.jsx'
 
 const STATS_COLLAPSED_KEY = 'dji-mission-planner:stats:collapsed'
@@ -472,12 +473,20 @@ export default function StatsPanel({
               }
             />
             {ops.flights > 1 && (
-              <Row
-                testId="stats-total"
-                label={t('stats.totalTime')}
-                value={fmtTime(ops.totalS)}
-                hint={t('stats.totalTimeHint')}
-              />
+              <>
+                <Row
+                  testId="stats-total"
+                  label={t('stats.totalTime')}
+                  value={fmtTime(ops.totalS)}
+                  hint={t('stats.totalTimeHint', { note: totalTimeNote(t, ops) })}
+                />
+                <p
+                  data-testid="stats-total-note"
+                  className="m-0 text-right text-[11.5px] leading-tight text-slate-400"
+                >
+                  {totalTimeNote(t, ops)}
+                </p>
+              </>
             )}
           </Group>
         )}

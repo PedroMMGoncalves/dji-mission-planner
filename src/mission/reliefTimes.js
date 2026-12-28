@@ -128,6 +128,21 @@ export function withReliefTimes(blocks, terrainResult, opts) {
 }
 
 /**
+ * Os voos com a distância que cada um voa (`routeM`): a rota inteira do seu KMZ, com as
+ * viragens, as ligações, o controlo e o contorno das zonas, em 3D com o seguimento de
+ * terreno — o `wpml:distance` do ficheiro. `lengthM` são só as linhas. A soma dos
+ * `routeM` é a «Distância total» (areaRouteStats).
+ * @param {any[]|null} blocks
+ * @param {any} terrainResult resultado de planTerrainFollow (ou null / com erro)
+ * @returns {any[]|null}
+ */
+export function withRouteLengths(blocks, terrainResult) {
+  if (!blocks?.length) return blocks
+  const flown = flownRoutes(blocks, terrainResult)
+  return blocks.map((b, i) => ({ ...b, routeM: routeLengthM(flown[i].waypoints ?? []) }))
+}
+
+/**
  * O mesmo antes de haver cotas de base: a função que dá aos voos de um corte o
  * tempo com o relevo, na cota da rota inteira. A cota só muda o arredondamento
  * das alturas. null quando algum voo não se consegue medir.

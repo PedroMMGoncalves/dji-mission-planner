@@ -495,10 +495,22 @@ const BASE_DICT = {
     pt: 'Com a deslocação desde a base, contra o tempo útil de um conjunto de baterias. Âmbar acima de 90 %, vermelho acima de 100 %.',
     en: 'Including transit from the base, against the usable time of one battery set. Amber above 90 %, red above 100 %.',
   },
-  'stats.totalTime': { pt: 'Com as deslocações', en: 'Including transit' },
+  'stats.totalTime': { pt: 'Tempo total', en: 'Total time' },
   'stats.totalTimeHint': {
-    pt: 'Soma de todos os voos, com as deslocações; sem trocas de bateria nem mudanças de base.',
-    en: 'Sum of all flights, including transit; without battery swaps or base moves.',
+    pt: 'Soma de todos os voos, {note}; sem trocas de bateria nem mudanças de base.',
+    en: 'Sum of all flights, {note}; without battery swaps or base moves.',
+  },
+  // o que o «Tempo total» conta (totalTimeNote, src/i18n/sets.js)
+  'time.transit.bases': { pt: 'com deslocações', en: 'with transit' },
+  'time.transit.estimated': {
+    pt: 'com deslocações estimadas (sem base marcada)',
+    en: 'with estimated transit (no base marked)',
+  },
+  'time.transit.none': { pt: 'sem deslocações', en: 'without transit' },
+  'time.offRoute': { pt: 'com o tempo fora da rota', en: 'with the off-route time' },
+  'time.withGround': {
+    pt: '{way} e {min} min no chão por voo',
+    en: '{way} and {min} min on the ground per flight',
   },
 
   /* ---- Vista 3D ---- */

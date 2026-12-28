@@ -58,7 +58,6 @@ export default {
     en: 'The team’s battery sets and the usable time of each, in the settings (Aircraft and batteries)',
   },
   'day.totalTime': { pt: 'Tempo total', en: 'Total time' },
-  'day.withTransit': { pt: 'com deslocações', en: 'with transit' },
   'day.inMission': { pt: '{t} na missão', en: '{t} in the mission' },
   'day.ofUseful': { pt: 'de {u} úteis · {p} %', en: 'of {u} usable · {p} %' },
   'day.longestBar': {

@@ -28,7 +28,11 @@ export { OPS_NEAR_FRAC } from './limits/preflight.js'
  * @returns {null | {flights: number, bases: number, sets: number|null, short: boolean,
  *   needed: number, setsCheck: any,
  *   longest: {label: string|null, timeS: number, routeS: number, transitS: number}, totalS: number,
+ *   flownS: number, groundPerFlightS: number, transit: 'bases'|'estimated'|'none', offRoute: boolean,
  *   usefulS: number|null, longestFrac: number|null, level: 'ok'|'near'|'over'}}
+ * `totalS` é o «Tempo total» de todos os sítios (métricas, cartão 7, dia e relatório);
+ * `flownS`, o mesmo sem o tempo no chão: a soma dos voos das tabelas. `transit` e
+ * `offRoute` dizem o que entrou nele, para o rótulo (totalTimeNote, src/i18n/sets.js).
  */
 /**
  * O tempo de um voo sem o trânsito (s): as linhas e o tempo fixo de
@@ -100,8 +104,10 @@ export function opsSummary({
   const longest = flights.reduce((m, f) => (f.timeS > m.timeS ? f : m))
   // o tempo no chão de cada voo (a gravação do sensor antes de descolar)
   // conta para o dia de campo, não para a bateria (#94)
-  const onGroundS = Number.isFinite(groundS) && groundS > 0 ? groundS * flights.length : 0
-  const totalS = flights.reduce((s, f) => s + f.timeS, 0) + onGroundS
+  const groundPerFlightS = Number.isFinite(groundS) && groundS > 0 ? groundS : 0
+  const flownS = flights.reduce((s, f) => s + f.timeS, 0)
+  const totalS = flownS + groundPerFlightS * flights.length
+  const withTransit = flights.some((f) => f.transitS > 0)
   const usefulS = Number.isFinite(usefulMin) && usefulMin > 0 ? usefulMin * 60 : null
   const longestFrac = usefulS ? longest.timeS / usefulS : null
   const level =
@@ -123,6 +129,10 @@ export function opsSummary({
     setsCheck: sets,
     longest,
     totalS,
+    flownS,
+    groundPerFlightS,
+    transit: !withTransit ? 'none' : bases > 0 ? 'bases' : 'estimated',
+    offRoute: flights.some((f) => f.timeS - f.routeS - f.transitS >= 1),
     usefulS,
     longestFrac,
     level,

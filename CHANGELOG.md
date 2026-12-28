@@ -131,6 +131,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O ecrã diz quanto as distâncias diferem das coordenadas PT-TM06.** O «?» da caixa do vértice e da
   barra das medidas, e a Ajuda: 1000 m escritos são 998 a 999 m para norte e 1002 a 1003 m para leste.
 
+### Corrigido (geofísica: números, relatório, checklist e bases)
+
+- **O «Tempo total» é o mesmo número em todo o lado**, e diz o que conta: «com deslocações e 2 min
+  no chão por voo». O relatório somava os voos sem o tempo no chão com as palavras das métricas
+  (5 h 48 min contra 6 h 20 min). A soma dos voos chama-se agora «em bateria».
+- **A distância de cada voo é a do KMZ**, na tabela dos voos, no dia e no relatório, e soma a
+  «Distância total». Era só a das linhas, 21 a 27 % abaixo do ficheiro. Com o magnetómetro, a
+  coluna «Linhas» dá o comprimento das linhas à parte.
+
 ### Alterado (mapa, zonas e voos feitos)
 
 - **O número de uma zona fica com ela.** Desenhar, importar ou apagar outra renumerava as que lá
