@@ -286,6 +286,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Corrigido (geofísica: números, relatório, checklist e bases)
 
+- **Mudando só a altura, a checklist ganha uma linha para cada voo a repetir.** Com os outros voos
+  por fazer na mesma, os feitos passavam a história e os que os substituem ficavam sem linha.
 - **Uma figura de calibração em cima de uma zona dá um bloqueio só, com o conselho certo.** As
   ligações com que a figura tentava contornar a zona contavam como linhas do levantamento, e o
   primeiro bloqueio mandava mudar a orientação ou a divisão, o que não resolvia.

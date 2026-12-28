@@ -97,8 +97,9 @@ export function previousPlanRows(linhas, voos) {
  *    a por fazer com o rótulo dele, com a área e o tempo previsto de agora;
  *  - as linhas escritas à mão sem voo ficam, e as feitas ou escritas de outro modo também,
  *    à frente; as do plano dele que ninguém escreveu dão o lugar às deste.
- * Os voos sem linha só ganham uma com `add` («Importar blocos do plano») ou
- * quando o plano mudou desde que as outras se importaram: uma linha que o
+ * Os voos sem linha só ganham uma com `add` («Importar blocos do plano»), quando o
+ * plano mudou desde que as outras se importaram, ou quando são para repetir (o registo tem
+ * o mesmo rótulo feito com outro plano, ou só tem voos de outro plano): uma linha que o
  * piloto tirou não volta sozinha.
  * @param {any[]|null|undefined} linhas o registo de voos
  * @param {any[]|null|undefined} plano as linhas do plano (flightLogRows)
@@ -138,13 +139,20 @@ export function syncFlightLog(linhas, plano, voos = [], { add = false } = {}) {
       voo.rows.push(velha ? { ...l, ...Object.fromEntries(DO_PLANO.map((k) => [k, voo.p[k]])) } : l)
     }
   }
+  const falta = [...doVoo.values()].filter((v) => v.rows.length === 0)
+  const deAntes = new Set(historico.filter(horaFim).map(rotulo))
+  const soDeAntes = deAntes.size > 0 && falta.length === doVoo.size
+  const repetir = new Set(
+    falta.map(({ p }) => p).filter((p) => soDeAntes || deAntes.has(rotulo(p))),
+  )
   const juntar = add || mudou
-  const falta = [...doVoo.values()].some((v) => v.rows.length === 0)
-  if (!mudou && !(add && falta)) return list
+  if (!mudou && repetir.size === 0 && !(add && falta.length)) return list
   return [
     ...historico,
     ...outras.filter(escrita),
-    ...[...doVoo.values()].flatMap(({ p, rows }) => (rows.length ? rows : juntar ? [p] : [])),
+    ...[...doVoo.values()].flatMap(({ p, rows }) =>
+      rows.length ? rows : juntar || repetir.has(p) ? [p] : [],
+    ),
   ]
 }
 
