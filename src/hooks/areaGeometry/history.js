@@ -330,8 +330,8 @@ export function listenUndoKey({ drawing, dropTool = null, editHistoryRef, undoEd
     const key = e.key.toLowerCase()
     if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== 'z' && key !== 'y')) return
     if (fieldOwnsUndo(e.target)) return
-    // uma forma por pôr é um desenho; as edições também se fazem nas gavetas
-    if (!mapOwnsKey(e, { drawer: !dropTool, field: true })) return
+    // uma forma por pôr é um desenho; as edições também se fazem nas gavetas e no preflight
+    if (!mapOwnsKey(e, { beside: !dropTool, field: true })) return
     // sem nada a desfazer também: o do browser ia ao último campo de texto e,
     // mudado entretanto pela aplicação («Repor tudo»), escrevia-lhe por cima
     e.preventDefault()
