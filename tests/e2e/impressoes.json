@@ -1,7 +1,7 @@
 {
   "area-bases": {
     "preflight": "Preflight 0 bloqueios 6 avisos 4 notas Sem bloqueios: pode exportar. Leia os avisos antes de voar. AVISOS 6 A esta velocidade o arrastamento a 1/500 s é de 1.6 px (2.0 cm): fixe uma exposição mais curta ou reduza a velocidade. Abrir «Parâmetros de voo» Zona de descolagem reduzida em 5 bases Há desnível perto destas bases: descolar até à distância pedida pode pôr o voo mais baixo do que o planeado. Descole dentro da zona, ou mova a base para um sítio plano. Abrir «Bases e segurança» Base Zona / pedida Desnível Voo mais baixo A Base A 50 / 100 m 11 m a 60 m −9 m D Base D 70 / 100 m 10 m a 80 m −5 m E Base E 50 / 100 m 12 m a 60 m −3 m B Base B 90 / 100 m 11 m a 100 m −1 m C Base C 80 / 100 m 11 m a 90 m −1 m NOTAS 4 Voo A-1: 1 % do bloco com o sinal de rádio em risco visto da base A (relevo na zona de Fresnel a ~30 m). O regresso (RTH) a 196 m acima da descolagem passa os 120 m da categoria aberta junto à base. Primeiro voo desta combinação (DJI Matrice 300 RTK + Zenmuse P1, Área), com os enums do payload 50/1: vêm de ficheiros escritos pelo Pilot 2 num M300 e estão fora da tabela de suporte do Cloud API da DJI, e nenhum comando importou ainda um KMZ desta aplicação com eles. Importe-o no comando antes do dia de campo, confirme que o aceita e que reconhece o payload, e registe na matriz de compatibilidade (VALIDACAO §5.4, com a alternativa se o comando o recusar). As alturas do KMZ são relativas ao ponto de descolagem: descole na base marcada (ou dentro da zona dela). Sem base, o plano assume a cota mínima da área: descolar mais alto sobe a rota.",
-    "metricas": "Métricas Voo mais longo · D-9 23:51 de 25:00 95 % do tempo útil da bateria QUALIDADE GSD 1.25 cm/px (1.21–1.35) Sobreposição efectiva 77–84 / 67–74 % Pegada no solo 103 × 69 m Espaçamento entre linhas 30.8 m Intervalo de disparo 13.7 m VOO Área 451.96 ha Linhas 236 Waypoints 729 Distância total 155.00 km Fotos 11323 Tempo na missão 4 h 40 min OPERAÇÃO Voos 13 · 5 bases Conjuntos de baterias 13 necessários Tempo total 5 h 01 min com deslocações",
+    "metricas": "Métricas Voo mais longo · D-9 23:51 de 25:00 95 % do tempo útil da bateria QUALIDADE GSD 1.25 cm/px (1.21–1.35) Sobreposição efectiva 77–84 / 67–74 % Pegada no solo 103 × 69 m Espaçamento entre linhas 30.8 m Intervalo de disparo 13.7 m VOO Área 451.96 ha Linhas 236 Waypoints 949 Distância total 155.00 km Fotos 10899 Tempo na missão 4 h 40 min OPERAÇÃO Voos 13 · 5 bases Conjuntos de baterias 13 necessários Tempo total 5 h 01 min com deslocações",
     "bases": [
       "A Base A A-1, A-2 50 m 266 m Raio da zona m voos A-1, A-2 zona reduzida a 50 m (pedidos 100 m): 11 m de desnível a 60 m cota de referência 266 m · voo entre 0 e +10 m acima do planeado Vista: A-1 100 % (olhos a 50 m SO da base) [rádio em risco em 1 %, a ~30 m], A-2 100 % Atribuir blocos a esta base",
       "B Base B B-3, B-4, B-5, B-6 90 m 185 m Raio da zona m voos B-3, B-4, B-5, B-6 zona reduzida a 90 m (pedidos 100 m): 11 m de desnível a 100 m cota de referência 185 m · voo entre 0 e +10 m acima do planeado Vista: B-3 100 %, B-4 100 %, B-5 100 %, B-6 100 % Atribuir blocos a esta base",
@@ -25,32 +25,32 @@
       "E-13 34.6 ha 11.7 km 23 min"
     ],
     "kmz": {
-      "base-A/missao-drone_area-tf_A-01.kmz/wpmz/template.kml": "674dede8cf96a58b",
-      "base-A/missao-drone_area-tf_A-01.kmz/wpmz/waylines.wpml": "6ce1a683d11b3f83",
-      "base-A/missao-drone_area-tf_A-02.kmz/wpmz/template.kml": "492688d9c6fbe32a",
-      "base-A/missao-drone_area-tf_A-02.kmz/wpmz/waylines.wpml": "e80220b10017ff22",
-      "base-B/missao-drone_area-tf_B-03.kmz/wpmz/template.kml": "ba3fd008334a2d87",
-      "base-B/missao-drone_area-tf_B-03.kmz/wpmz/waylines.wpml": "da18fa985daabc8d",
-      "base-B/missao-drone_area-tf_B-04.kmz/wpmz/template.kml": "5acfe1f542e67af4",
-      "base-B/missao-drone_area-tf_B-04.kmz/wpmz/waylines.wpml": "c08d95edbda7d345",
-      "base-B/missao-drone_area-tf_B-05.kmz/wpmz/template.kml": "6e8503963f5f355f",
-      "base-B/missao-drone_area-tf_B-05.kmz/wpmz/waylines.wpml": "a97de050402a344b",
-      "base-B/missao-drone_area-tf_B-06.kmz/wpmz/template.kml": "4bb8f6c740485e1a",
-      "base-B/missao-drone_area-tf_B-06.kmz/wpmz/waylines.wpml": "d88dd90a7760d437",
-      "base-C/missao-drone_area-tf_C-07.kmz/wpmz/template.kml": "b3d59f7b4c2d47b9",
-      "base-C/missao-drone_area-tf_C-07.kmz/wpmz/waylines.wpml": "d1e23df3d5a21b11",
-      "base-C/missao-drone_area-tf_C-08.kmz/wpmz/template.kml": "811886928c2be476",
-      "base-C/missao-drone_area-tf_C-08.kmz/wpmz/waylines.wpml": "7a6190581c7e9c71",
-      "base-D/missao-drone_area-tf_D-09.kmz/wpmz/template.kml": "196dad391987cea6",
-      "base-D/missao-drone_area-tf_D-09.kmz/wpmz/waylines.wpml": "95aab5fd3cd784cd",
-      "base-D/missao-drone_area-tf_D-10.kmz/wpmz/template.kml": "5b609c2dfb18ad39",
-      "base-D/missao-drone_area-tf_D-10.kmz/wpmz/waylines.wpml": "e1355249f3880656",
-      "base-E/missao-drone_area-tf_E-11.kmz/wpmz/template.kml": "7f21997b3efc10dc",
-      "base-E/missao-drone_area-tf_E-11.kmz/wpmz/waylines.wpml": "786def569aab2395",
-      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/template.kml": "a241e64cbea76251",
-      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/waylines.wpml": "89253513e351353f",
-      "base-E/missao-drone_area-tf_E-13.kmz/wpmz/template.kml": "ff6ce3025df6e1bc",
-      "base-E/missao-drone_area-tf_E-13.kmz/wpmz/waylines.wpml": "bb89c59607ccd8d9"
+      "base-A/missao-drone_area-tf_A-01.kmz/wpmz/template.kml": "bf5e8cc7ae05836f",
+      "base-A/missao-drone_area-tf_A-01.kmz/wpmz/waylines.wpml": "03806bf4fd0e4900",
+      "base-A/missao-drone_area-tf_A-02.kmz/wpmz/template.kml": "3c01c8f90ea1b175",
+      "base-A/missao-drone_area-tf_A-02.kmz/wpmz/waylines.wpml": "f8e0b34d01172677",
+      "base-B/missao-drone_area-tf_B-03.kmz/wpmz/template.kml": "c052564c8daab661",
+      "base-B/missao-drone_area-tf_B-03.kmz/wpmz/waylines.wpml": "57046bb8760ed7c8",
+      "base-B/missao-drone_area-tf_B-04.kmz/wpmz/template.kml": "f0c132a81a9c46f2",
+      "base-B/missao-drone_area-tf_B-04.kmz/wpmz/waylines.wpml": "5dc535bc2fd4abe2",
+      "base-B/missao-drone_area-tf_B-05.kmz/wpmz/template.kml": "a0e40f7553df16fc",
+      "base-B/missao-drone_area-tf_B-05.kmz/wpmz/waylines.wpml": "8bfcd7cdc9a25561",
+      "base-B/missao-drone_area-tf_B-06.kmz/wpmz/template.kml": "49ea9cbfef90be31",
+      "base-B/missao-drone_area-tf_B-06.kmz/wpmz/waylines.wpml": "76b7b5f05a6c5f3a",
+      "base-C/missao-drone_area-tf_C-07.kmz/wpmz/template.kml": "f9e2c87c5ac3531c",
+      "base-C/missao-drone_area-tf_C-07.kmz/wpmz/waylines.wpml": "b15403669bc0562d",
+      "base-C/missao-drone_area-tf_C-08.kmz/wpmz/template.kml": "448542a97fc9408d",
+      "base-C/missao-drone_area-tf_C-08.kmz/wpmz/waylines.wpml": "6c3b93777fc63a66",
+      "base-D/missao-drone_area-tf_D-09.kmz/wpmz/template.kml": "41c8552db40d5a1e",
+      "base-D/missao-drone_area-tf_D-09.kmz/wpmz/waylines.wpml": "08355131a90371b9",
+      "base-D/missao-drone_area-tf_D-10.kmz/wpmz/template.kml": "79d634d029eecf50",
+      "base-D/missao-drone_area-tf_D-10.kmz/wpmz/waylines.wpml": "89260b55f73f46bb",
+      "base-E/missao-drone_area-tf_E-11.kmz/wpmz/template.kml": "c7584b39fce6adf2",
+      "base-E/missao-drone_area-tf_E-11.kmz/wpmz/waylines.wpml": "77f8eed817753dde",
+      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/template.kml": "780206c02ebb4991",
+      "base-E/missao-drone_area-tf_E-12.kmz/wpmz/waylines.wpml": "24018dea3918c76e",
+      "base-E/missao-drone_area-tf_E-13.kmz/wpmz/template.kml": "b4befafdcf85985f",
+      "base-E/missao-drone_area-tf_E-13.kmz/wpmz/waylines.wpml": "2dec48309abdd7cd"
     },
     "basesKml": {
       "impressao-bases.kml": "ca13c45bcf3c9992"
@@ -136,12 +136,12 @@
   },
   "face": {
     "preflight": "Preflight 0 bloqueios 2 avisos 2 notas Sem bloqueios: pode exportar. Leia os avisos antes de voar. AVISOS 2 Afastamento à face não verificado contra o terreno: sem MDT/MDS local, os tiles globais não têm resolução à escala de uma face. Importe um GeoTIFF no separador Área, cartão 2 (Área e relevo), para a verificação de folga. Abrir «Área e relevo» no separador «Área» Folga mínima ao solo de 8 m, abaixo de 15 m. Com várias passagens, a mais baixa sobe com mais «Afastamento»; com uma só, sobe com mais «Altura da face». Abrir «Parâmetros da face» NOTAS 2 Primeiro voo desta combinação (DJI Mavic 3 Enterprise (M3E) + Wide RGB, Face): ainda não há KMZ confirmado no Pilot 2. No primeiro voo conte as fotos, confira as alturas e a lente, e registe na matriz de compatibilidade (manual de QA, §16 «Primeiro voo de cada modo»). As alturas do KMZ são relativas ao ponto de descolagem, a base A: descole nela, ou dentro da zona dela. Descolar mais alto sobe a rota; mais baixo, desce-a.",
-    "metricas": "Métricas Duração do voo 7:17 de 30:00 24 % do tempo útil da bateria QUALIDADE GSD 0.40 cm/px VOO Passagens 2 Waypoints 48 Distância total 266.3 m Fotos 144 Tempo na missão 7 min 17 s OPERAÇÃO Voos 1 · 1 base Conjuntos de baterias 1 necessário",
+    "metricas": "Métricas Duração do voo 7:49 de 30:00 26 % do tempo útil da bateria QUALIDADE GSD 0.40 cm/px VOO Passagens 2 Waypoints 52 Distância total 267.0 m Fotos 156 Tempo na missão 7 min 49 s OPERAÇÃO Voos 1 · 1 base Conjuntos de baterias 1 necessário",
     "bases": [],
     "blocos": [],
     "kmz": {
-      "wpmz/template.kml": "5b1860c3b994a4b3",
-      "wpmz/waylines.wpml": "80d4b1ae9ddd82e7"
+      "wpmz/template.kml": "92bb56a9267d1cca",
+      "wpmz/waylines.wpml": "a50bb1d79f3bb651"
     }
   },
   "inspeccao": {
