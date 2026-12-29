@@ -894,16 +894,16 @@ export default {
     en: 'How the laser sweeps the ground. It changes how the points are spread and the minimum density; the mean density and the lines stay the same. The advice comes from the Zenmuse L3 manual.',
   },
   'cp.acq.scanUse.linear': {
-    pt: 'Pontos mais uniformes e precisos. Indicado para topografia e modelos do terreno.',
-    en: 'More even and accurate points. Suited to topography and terrain models.',
+    pt: 'Topografia e modelos do terreno: pontos mais uniformes e precisos.',
+    en: 'Topography and terrain models: more even and accurate points.',
   },
   'cp.acq.scanUse.star': {
-    pt: 'Indicado para floresta e zonas urbanas densas.',
-    en: 'Suited to forests and dense urban areas.',
+    pt: 'Floresta e zonas urbanas densas.',
+    en: 'Forests and dense urban areas.',
   },
   'cp.acq.scanUse.nonRepetitive': {
-    pt: 'Troncos e linhas eléctricas mais completos. Indicado para inventário florestal e linhas eléctricas.',
-    en: 'More complete tree trunks and power lines. Suited to forestry and power line surveys.',
+    pt: 'Inventário florestal e linhas eléctricas: troncos e torres mais completos.',
+    en: 'Forestry and power line surveys: more complete trunks and towers.',
   },
   'cp.acq.photo': { pt: 'Fotografia', en: 'Photo' },
   'cp.acq.photo.25mp': { pt: '25 MP', en: '25 MP' },
