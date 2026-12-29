@@ -1099,6 +1099,14 @@ export default {
     pt: 'Voo à parte, a descolar da base {base}.',
     en: 'Separate flight, taking off from base {base}.',
   },
+  'cp.mag.calOut': {
+    pt: 'Fica fora desta divisão: em células e sem bases marcadas, a missão sai sem ele. Marque uma base, e passa a ser mais um voo; ou exporte-o à parte, aqui.',
+    en: 'It stays out of this split: in cells and with no base marked, the mission is exported without it. Mark a base and it becomes one more flight; or export it separately, here.',
+  },
+  'cp.mag.calOutTerrain': {
+    pt: 'Para o exportar, ligue «Seguir terreno».',
+    en: 'To export it, turn on “Follow terrain”.',
+  },
   'cp.mag.calWherePoint': {
     pt: 'Voo à parte, a descolar do ponto de calibração.',
     en: 'Separate flight, taking off from the calibration point.',

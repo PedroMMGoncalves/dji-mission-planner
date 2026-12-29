@@ -289,8 +289,9 @@ export function calibrationFor(params, sensorType) {
 /**
  * O plano com o voo de calibração à cabeça: os lados entram como as
  * primeiras linhas (`calLines`), pelo que ficam no primeiro voo quando a
- * missão se divide. Só num plano de uma peça, sem waypoints densificados;
- * num mosaico de células devolve o plano como veio.
+ * missão se divide. Só num plano sem waypoints densificados. Num de células só
+ * entra num voo seu (`apart`): o corte delas não tem lugar para mais linhas, e
+ * sem isso devolve o plano como veio.
  *
  * Com `apart` a figura é um voo só seu (#268): o plano já vem acabado, com as
  * faixas e as linhas nos dois sentidos que teria sem ela, e só os índices sobem.
@@ -300,7 +301,7 @@ export function calibrationFor(params, sensorType) {
  * @param {{apart?: boolean}} [o]
  */
 export function withCalibration(plan, cal, { speed, lineChangeS }, { apart = false } = {}) {
-  if (!cal || !plan || plan.error || plan.cellPlans || plan.perLine) return plan
+  if (!cal || !plan || plan.error || plan.perLine || (plan.cellPlans && !apart)) return plan
   const lines = [...cal.legs, ...plan.lines]
   const waypoints = [...cal.legs.flat(), ...plan.waypoints]
   const { pathLengthM, flightTimeS } = stripRouteStats(waypoints, {

@@ -2,8 +2,8 @@
  * O voo do ficheiro avulso de calibração (#261): a figura sozinha, e o que se
  * verifica nela antes de a exportar. É o mesmo voo do plano (#268): com bases marcadas
  * descola da mais próxima, com as alturas a contar da zona dela; sem elas, ou se o
- * operador o escolheu, do ponto de calibração, com o chão dali. Em «Bateria» e
- * «Quadrícula» a figura não entra no plano, e nenhuma verificação da missão a vê.
+ * operador o escolheu, do ponto de calibração, com o chão dali. Numa missão em células
+ * sem bases a figura não entra no plano, e nenhuma verificação da missão a vê.
  * Lógica pura.
  */
 import { coordinatedTurnAt } from '../utils/exporters.js'

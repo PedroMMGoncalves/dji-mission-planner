@@ -658,6 +658,10 @@ export default {
     pt: 'Voo de calibração à parte: entre a base {base} e a figura a aeronave passa a {m} m do solo, abaixo de 15 m. Descole do ponto de calibração, ou suba a altura de segurança na descolagem e a de regresso.',
     en: 'Separate calibration flight: between base {base} and the figure the aircraft passes {m} m above the ground, below 15 m. Take off from the calibration point, or raise the take-off safety height and the return height.',
   },
+  'preflight.mag-cal-battery': {
+    pt: 'Voo de calibração {flight}: {min} min excede o tempo útil por voo ({usable} min, já com a reserva de aterragem). Reduza o lado da figura, ou aproxime-a da base.',
+    en: 'Calibration flight {flight}: {min} min exceeds the usable time per flight ({usable} min, landing reserve included). Reduce the side of the figure, or bring it closer to the base.',
+  },
   'preflight.mag-cal-file-battery': {
     pt: 'Voo de calibração à parte: {min} min com a ida e a volta, acima dos {usable} min úteis. Reduza o lado dos quadrados ou aproxime o ponto de onde descola.',
     en: 'Separate calibration flight: {min} min including the way out and back, above the {usable} useful min. Reduce the side of the squares or bring the point closer to where it takes off.',
@@ -847,8 +851,8 @@ export default {
     en: 'Calibration flight on, but with no point: pick it on the map (card 3, “Flight parameters”). Until you do, the mission is exported without it.',
   },
   'preflight.mag-cal-cells': {
-    pt: 'O voo de calibração não entra numa missão dividida em quadrícula ou por bateria: use a divisão por «Linhas», por «Blocos» ou nenhuma.',
-    en: 'The calibration flight does not go into a mission split into tiles or by battery: use the split by "Lines", by "Blocks" or none.',
+    pt: 'O voo de calibração não entra nesta missão: está dividida em células («Bateria», «Quadrícula» ou uma grelha) e não há bases marcadas. Marque uma base, e passa a ser mais um voo; ou exporte-o à parte, no cartão 3.',
+    en: 'The calibration flight does not go into this mission: it is split into cells (“Battery”, “Tiles” or a grid) and no base is marked. Mark a base and it becomes one more flight; or export it separately, in card 3.',
   },
   'preflight.mag-cal': {
     pt: 'Voo de calibração à cabeça do primeiro voo: um oito com lados de {side} m nos rumos das linhas e das linhas de controlo, a {h} m sobre o terreno no máximo, com curvas coordenadas e sem paragens. As inclinações são as das curvas; o KMZ não comanda roll nem pitch. Confirme no local que o campo varia pouco nesse ponto e que o espaço aéreo o permite. Nos outros dias de campo, exporte o voo de calibração à parte (gaveta do cartão 3, «Medidas da calibração»), sem o desligar no cartão: desligado, os voos mudam.',

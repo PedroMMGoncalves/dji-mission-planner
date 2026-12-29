@@ -111,8 +111,7 @@ describe('preflightAction', () => {
   })
 
   test('dividir por «Blocos» não se oferece numa área em células importadas', () => {
-    expect(act('mag-cal-cells', { canSplitBlocks: true })).toEqual({ do: 'split-blocks' })
-    expect(act('mag-cal-cells').place.card).toBe('divisao')
+    expect(act('mag-cal-cells', { canSplitBlocks: true })).toEqual({ do: 'mark-base' })
   })
 
   test('a bateria de um bloco: a folga por voo, se resolve; senão o sítio (#174)', () => {

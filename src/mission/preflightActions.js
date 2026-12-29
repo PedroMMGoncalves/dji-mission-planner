@@ -348,7 +348,8 @@ export const PREFLIGHT_ACTIONS = {
   'mag-cal-file-transit': { do: 'calibration-from-point', also: ['pick-calibration'] },
   'mag-cal-file-transit-low': { do: 'calibration-from-point', also: ['pick-calibration'] },
   'mag-cal-file-battery': open('magDesign'),
-  'mag-cal-cells': { do: 'split-blocks', else: 'split' },
+  'mag-cal-battery': open('magDesign'),
+  'mag-cal-cells': { do: 'mark-base', also: ['split-blocks'] },
   // o voo de calibração à parte exporta-se na gaveta
   'mag-cal': open('magDesign'),
   'mag-cal-apart': open('magDesign'),

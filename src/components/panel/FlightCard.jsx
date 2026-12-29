@@ -19,6 +19,7 @@ import { Notice } from '../ui/Notice.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { Switch } from '../ui/Switch.jsx'
+import { CalibrationExport } from './CalibrationExport.jsx'
 import { GroupLabel } from './shared.jsx'
 
 /** Erro do seguimento de terreno (código de useAreaMission) na língua da interface. */
@@ -70,6 +71,10 @@ function followErrorText(res, t) {
  *   onPickMagCal: any,
  *   withBases: boolean,
  *   calibrationFrom: import('../../mission/calibrationFile.js').TakeoffBase|null,
+ *   calibrationFile?: import('../../mission/calibrationFile.js').CalibrationFile|null,
+ *   calibrationIn?: 'apart'|'lines'|'out'|null,
+ *   onExportCalibration?: (() => void)|null,
+ *   exportBlocked?: boolean,
  * }} props
  */
 export default function FlightCard({
@@ -115,6 +120,10 @@ export default function FlightCard({
   onPickMagCal,
   withBases,
   calibrationFrom,
+  calibrationFile = null,
+  calibrationIn = null,
+  onExportCalibration = null,
+  exportBlocked = false,
 }) {
   // o ângulo a que vai o cursor, enquanto não se aplica (com voos feitos)
   const [pendingAngle, setPendingAngle] = useState(/** @type {number|null} */ (null))
@@ -524,8 +533,28 @@ export default function FlightCard({
                   )}
                 </Button>
               )}
+              {/* em células e sem bases não entra na missão: diz-se, com o ficheiro avulso */}
+              {params.magCalPlaced && calibrationIn === 'out' && (
+                <>
+                  <Notice testId="mag-cal-out">{t('cp.mag.calOut')}</Notice>
+                  {onExportCalibration ? (
+                    <CalibrationExport
+                      t={t}
+                      id="mag-cal-out-export"
+                      onExport={onExportCalibration}
+                      blocked={exportBlocked}
+                      from={calibrationFrom}
+                      file={calibrationFile}
+                    />
+                  ) : (
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      {t('cp.mag.calOutTerrain')}
+                    </p>
+                  )}
+                </>
+              )}
               {/* com bases, o voo de calibração é um voo à parte (#268) */}
-              {withBases && params.magCalPlaced && (
+              {withBases && params.magCalPlaced && calibrationIn !== 'out' && (
                 <>
                   <p
                     className="text-xs leading-relaxed text-slate-300"

@@ -32,6 +32,19 @@ export function figureTooFar(plan, blocks, flightRadiusM) {
   return enclosingRadius(first.lines.slice(n).flat()) < radiusM - OUT_OF_SIGHT_TOL_M
 }
 
+/**
+ * Onde vai a figura pedida: num voo só seu ('apart'), com as linhas ('lines'), ou em
+ * nenhum ('out', numa missão em células sem bases marcadas).
+ * @param {any} plan
+ * @param {any} calibration calibrationFor
+ * @returns {'apart'|'lines'|'out'|null} null sem figura ou sem plano
+ */
+export function calibrationPlace(plan, calibration) {
+  if (!calibration || !plan || plan.error) return null
+  if (!(figureLines(plan) > 0)) return 'out'
+  return plan.calApart ? 'apart' : 'lines'
+}
+
 /** A figura sozinha, para o seu voo; `fromBase`: descola de uma base (#268). */
 export function figurePlan(plan) {
   const lines = plan.lines.slice(0, figureLines(plan))
@@ -52,23 +65,31 @@ export function withoutFigure(plan) {
 }
 
 /**
- * Os voos com o da figura à cabeça: os números sobem um, e as linhas de controlo
- * voltam aos índices do plano inteiro.
+ * O número do voo da figura numa divisão em células. O de cada célula é o do seu sítio
+ * no mosaico, a contar de 1: é por ele que se escolhem as bases à mão e se desligam
+ * blocos, e a figura não o pode mudar.
+ */
+export const CELLS_FIGURE_ID = 0
+
+/**
+ * Os voos com o da figura à cabeça: os números sobem um, salvo os das células, e as
+ * linhas de controlo voltam aos índices do plano inteiro.
  * @param {any} plan
  * @param {any[]} figure o voo da figura (figurePlan)
  * @param {any[]} survey os voos do plano sem ela (withoutFigure)
  */
 export function figureFirst(plan, figure, survey) {
   const n = figureLines(plan)
+  const cells = Boolean(plan.cellPlans)
   // só o da figura é o de calibração, também com as linhas de sentido contrário
   const rest = survey.map(({ calibration: _, ...b }) => ({
     ...b,
-    id: b.id + figure.length,
+    id: cells ? b.id : b.id + figure.length,
     ...(Array.isArray(b.controlPlanLines)
       ? { controlPlanLines: b.controlPlanLines.map((i) => i + n) }
       : {}),
   }))
-  return [...figure, ...rest]
+  return [...figure.map((b) => (cells ? { ...b, id: CELLS_FIGURE_ID } : b)), ...rest]
 }
 
 /**

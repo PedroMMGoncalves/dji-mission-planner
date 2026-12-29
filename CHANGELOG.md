@@ -6,6 +6,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (magnetómetro em células)
+
+- **O voo de calibração entra na missão em «Bateria», «Quadrícula» e com uma grelha importada.**
+  O cartão dizia «Voo à parte, a descolar da base…», e a missão saía sem ele. Com bases marcadas é
+  mais um voo, como em «Blocos»; as linhas, as bases escolhidas e os voos feitos dos outros não
+  mudam. Sem bases fica de fora, e o cartão 3 di-lo e exporta-o à parte.
+- **O aviso de que o voo de calibração passa da bateria manda encolher a figura**, e não os blocos.
+
 ### Acrescentado (voos feitos fixos)
 
 - **Uma zona nova a meio da campanha já não põe por voar os voos feitos.** Marcar, mudar ou tirar

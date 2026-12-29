@@ -91,6 +91,8 @@ export default function SplitDrawer({
   onTilesRestoreAll,
   hasBase,
 }) {
+  // (o voo só com a figura de calibração não é de nenhuma célula)
+  const cellsOn = (blocks ?? []).filter((b) => !b.calibrationOnly).length
   return (
     <Drawer id="divisao" n={4} title={t('cards.split')} {...d.drawer('divisao')}>
       {!gridActive && (split.mode === 'tiles' || split.mode === 'battery') && (
@@ -100,7 +102,7 @@ export default function SplitDrawer({
             tilesTotal != null
               ? `${t(split.mode === 'tiles' ? 'cp.split.cellsGenerated' : 'cp.split.cells', {
                   n: tilesTotal,
-                })}${t('cp.split.cellsActive', { n: blocks ? blocks.length : 0 })}`
+                })}${t('cp.split.cellsActive', { n: cellsOn })}`
               : null
           }
         >
@@ -173,7 +175,7 @@ export default function SplitDrawer({
                       n: tilesTotal,
                     })}
                   </span>
-                  {t('cp.split.cellsActive', { n: blocks ? blocks.length : 0 })}.
+                  {t('cp.split.cellsActive', { n: cellsOn })}.
                 </>
               )}
               {split.mode === 'battery' && !hasBase && ` ${t('cp.split.markBaseHint')}`}

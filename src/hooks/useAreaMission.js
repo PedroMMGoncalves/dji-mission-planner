@@ -16,6 +16,7 @@ import { detourFor, outsideZonesOf } from '../mission/noFly.js'
 import { openArea } from '../mission/outsideZones.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
 import { calibrationFile, calibrationTakeoffBase } from '../mission/calibrationFile.js'
+import { calibrationPlace } from '../mission/calibrationFlight.js'
 import { lineTable, lineTableCsv, calibrationFor } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
@@ -998,6 +999,8 @@ export function useAreaMission({
     calibration,
     calibrationFile: calibrationCheck,
     calibrationFrom,
+    // em que voo vai, ou se fica fora desta divisão
+    calibrationIn: calibrationPlace(planOk, calibration),
     exportCalibration: calibration && terrainOk ? handleExportCalibration : null,
     handleExportKMZ,
     exportKind,

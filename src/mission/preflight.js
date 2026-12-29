@@ -421,10 +421,14 @@ function calibrationSightItems(c, blocks) {
   return out
 }
 
+/** O voo só com a figura passa do tempo útil: encolhe-se a figura, e não os blocos. */
+const calibrationOverTime = ({ flight, id }, min, usable) =>
+  item('warn', 'mag-cal-battery', { flight, id, min: round1(min), usable: round1(usable) })
+
 /**
  * O ficheiro avulso da figura de calibração (`c.calibrationFile`, #261) onde ela não
- * entra no plano, em «Bateria» e «Quadrícula»: nas outras divisões as verificações da
- * rota já a vêem. São avisos e não bloqueios, porque a missão não a leva: o que não
+ * entra no plano, numa missão em células sem bases marcadas: nas outras as verificações
+ * da rota já a vêem. São avisos e não bloqueios, porque a missão não a leva: o que não
  * sai é esse ficheiro (buildCalibrationExport). Com uma base, também a ida e a volta
  * dela, e a zona se nenhum voo da missão a usa (#268).
  */
@@ -696,10 +700,7 @@ function blockBaseItems(c, usable) {
     // se vê aqui (o resto em calibrationSightItems)
     if (e.fromPoint) {
       const min = ((b?.timeS ?? 0) + offRouteS(c, e.transitS)) / 60
-      if (usable != null && min > usable)
-        out.push(
-          item('warn', 'battery-block', { ...who, min: round1(min), usable: round1(usable) }),
-        )
+      if (usable != null && min > usable) out.push(calibrationOverTime(who, min, usable))
       continue
     }
     if (!e.baseId) {
@@ -730,6 +731,7 @@ function blockBaseItems(c, usable) {
             usable: round1(usable),
           }),
         )
+      else if (min > usable && e.calibrationOnly) out.push(calibrationOverTime(who, min, usable))
       else if (min > usable)
         out.push(
           item('warn', 'battery-block-base', {
@@ -970,16 +972,19 @@ export function preflightArea(c) {
     if (blocks) {
       for (const b of blocks) {
         const min = ((b.timeS ?? 0) + offRouteS(c, b.selfTransitS ?? b.transitS ?? 0)) / 60
-        if (min > usable)
-          out.push(
-            item('warn', 'battery-block', {
-              // o rótulo do voo, o mesmo do mapa e do ficheiro (M3-U4)
-              flight: c.blockFlightLabels?.[b.id] ?? String(b.id),
-              id: b.id,
-              min: round1(min),
-              usable: round1(usable),
-            }),
-          )
+        if (!(min > usable)) continue
+        // o rótulo do voo, o mesmo do mapa e do ficheiro (M3-U4)
+        const flight = c.blockFlightLabels?.[b.id] ?? String(b.id)
+        out.push(
+          b.calibrationOnly
+            ? calibrationOverTime({ flight, id: b.id }, min, usable)
+            : item('warn', 'battery-block', {
+                flight,
+                id: b.id,
+                min: round1(min),
+                usable: round1(usable),
+              }),
+        )
       }
     } else if (Number.isFinite(plan.stats?.flightTimeS)) {
       const min = (plan.stats.flightTimeS + offRouteS(c, singleTransitS(c, plan))) / 60
@@ -1521,12 +1526,13 @@ function magDesignItems(m) {
   if (m.reciprocal === 'missing') out.push(item('warn', 'mag-reciprocal-missing'))
   if (m.reciprocal === 'split') out.push(item('warn', 'mag-reciprocal-split'))
   if (!m.margin) out.push(item('info', 'mag-edge'))
-  // voo de calibração: pedido sem ponto, pedido num mosaico (onde não
-  // entra), ou no plano
+  // voo de calibração: pedido sem ponto, pedido numa missão em células sem bases
+  // (onde não entra), ou no plano
   const cal = m.calibration
   if (cal?.on && !cal.placed) out.push(item('warn', 'mag-cal-unplaced'))
-  else if (cal?.on && !cal.applied) out.push(item('warn', 'mag-cal-cells'))
-  else if (cal?.on) {
+  else if (cal?.on && !cal.applied) {
+    if (cal.planned !== false) out.push(item('warn', 'mag-cal-cells'))
+  } else if (cal?.on) {
     const figure = { side: round1(cal.sideM), h: round1(cal.heightM) }
     out.push(cal.apart ? item('info', 'mag-cal-apart', figure) : item('info', 'mag-cal', figure))
     // com o ponto longe das linhas, a figura não cabe à vista com nenhuma

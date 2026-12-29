@@ -319,7 +319,10 @@ describe('o ficheiro avulso é o voo do plano', () => {
     return exportWPMLKmz.mock.calls[0]?.[0] ?? null
   }
   /** O preflight do painel, só com o que diz respeito ao ficheiro avulso. */
-  const fileItems = (area, { vlosM = 1000, batteryMin = 35 } = {}) =>
+  const fileItems = (
+    area,
+    { vlosM = 1000, batteryMin = 35, applied = area.calibrationIn !== 'out' } = {},
+  ) =>
     preflightArea({
       plan: area.planOk,
       blocks: area.blocks,
@@ -327,11 +330,12 @@ describe('o ficheiro avulso é o voo do plano', () => {
       terrainCovers: true,
       terrainResult: area.terrainResult,
       layout: area.baseLayout,
+      baseLayout: area.baseLayout,
       vlosM,
       batteryMin,
       speed: 10,
       calibrationFile: area.calibrationFile,
-      magnetometer: { calibration: { on: true, applied: false } },
+      magnetometer: { calibration: { on: true, applied } },
     }).filter((i) => i.code.startsWith('mag-cal-'))
 
   test.each([false, true])('os mesmos pontos e alturas; do ponto: %s', async (magCalFromPoint) => {
@@ -342,10 +346,12 @@ describe('o ficheiro avulso é o voo do plano', () => {
     const own = await exported()
     expect(own.waypoints).toEqual(plan.waypoints)
     expect(area.calibrationFrom?.label ?? null).toBe(magCalFromPoint ? null : 'A')
-    // onde a figura não entra no plano, o ficheiro é o mesmo
+    // nas células a figura também é um voo do plano, e o ficheiro é o mesmo
     for (const mode of ['battery', 'tiles']) {
       const other = await open({ mode, params, bases: [WEST, EAST] })
-      expect(other.planOk.calLines ?? 0).toBe(0)
+      expect(other.blocks.filter((b) => b.calibrationOnly)).toHaveLength(1)
+      expect(other.calibrationIn).toBe('apart')
+      expect(other.terrainResult.blocks3[0].waypoints).toEqual(own.waypoints)
       expect((await exported()).waypoints).toEqual(own.waypoints)
       expect(other.calibrationFile.transitS > 0).toBe(true)
     }
@@ -355,14 +361,14 @@ describe('o ficheiro avulso é o voo do plano', () => {
   test.each(['battery', 'tiles'])('«%s»: a mesma regra do alcance e da bateria', async (mode) => {
     const near = await open({ mode })
     expect(fileItems(near).map((i) => i.code)).toEqual(['mag-cal-from-base'])
-    expect(fileItems(near, { batteryMin: 2 }).map((i) => i.code)).toContain('mag-cal-file-battery')
+    expect(fileItems(near, { batteryMin: 2 }).map((i) => i.code)).toContain('mag-cal-battery')
     const far = await open({ mode, cal: [-1400, 200] })
     expect(find(fileItems(far, { vlosM: 800 }), 'mag-cal-base-vlos')).toMatchObject({
       level: 'warn',
       params: { base: 'A', vlos: 800 },
     })
     const point = await open({ mode, cal: [-1400, 200], params: { magCalFromPoint: true } })
-    expect(fileItems(point, { vlosM: 800 })).toEqual([])
+    expect(fileItems(point, { vlosM: 800 }).map((i) => i.code)).toEqual(['mag-cal-stand'])
   })
 
   test.each([
@@ -390,7 +396,8 @@ describe('o ficheiro avulso é o voo do plano', () => {
     expect(await exported()).toBeNull()
     expect(error?.code).toBe(code)
     expect(DICT[`export.err.${code}`].pt).toContain('Descole do ponto de calibração')
-    const found = find(fileItems(area), item)
+    // (o que o ficheiro avulso diz de si, onde a figura não vai na missão)
+    const found = find(fileItems(area, { applied: false }), item)
     expect(found).toMatchObject({ level: 'warn', params: { base: 'A' } })
     expect(JSON.stringify(PREFLIGHT_ACTIONS[found.code])).toContain('calibration-from-point')
     error = null

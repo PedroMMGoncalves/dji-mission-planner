@@ -192,6 +192,8 @@ export function magnetometerInput({
       on: Boolean(params.magCalibration),
       placed: Boolean(params.magCalPlaced),
       applied: (plan?.calFigure ?? plan?.calLines ?? 0) > 0,
+      // (sem plano não há divisão em que não caiba)
+      planned: Boolean(plan),
       // com bases, um voo só seu por regra (#268)
       apart: Boolean(plan?.calApart),
       // sem elas, o primeiro voo só leva a figura porque não coube (splitIntoBlocks)
