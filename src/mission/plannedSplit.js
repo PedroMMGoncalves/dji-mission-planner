@@ -21,6 +21,22 @@ export function plannedSplit(split, { lineSurvey, gridCells }) {
 }
 
 /**
+ * «Blocos» divide como «Bateria», com o que está escolhido no projecto? Só com a forma, o
+ * comprimento e o lado máximo automáticos, e sem os quadrados de antes.
+ * @param {Record<string, any>} split a escolhida
+ * @param {{lineSurvey: boolean, gridCells: any[]|null|undefined}} o
+ * @returns {boolean}
+ */
+export function blocksAsBattery(split, o) {
+  return (
+    plannedSplit({ ...split, mode: 'battery' }, o).mode === 'blocks' &&
+    split.blockShape !== 'square' &&
+    split.blockLengthAuto !== false &&
+    split.maxSideAuto !== false
+  )
+}
+
+/**
  * O que muda na divisão com `patch`: outra divisão deixa de ter os quadrados de antes
  * (`keptCells`, settleDivision), salvo se `patch` disser que os tem.
  * @param {Record<string, any>} split a de agora

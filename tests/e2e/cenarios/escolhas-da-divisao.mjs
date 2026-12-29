@@ -2,13 +2,13 @@ import { join } from 'node:path'
 import { OUT } from '../apoio/ambiente.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
-import { abrirNoPainel } from '../apoio/painel.mjs'
+import { abrirNoPainel, escolherDivisao } from '../apoio/painel.mjs'
 import { BASE_A, comProjecto, savedProject } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
 // As escolhas com a sua divisão (#192): as bases atribuídas à mão e as células
 // desligadas gravam-se com os blocos em que foram feitas. Com a divisão em
-// «Nenhuma» não se perdem, e um projecto reaberto noutra divisão repõe-nas.
+// «Voo único» não se perdem, e um projecto reaberto noutra divisão repõe-nas.
 scenario('escolhas-com-a-divisao', async () => {
   const outra = { id: 'imp-b', label: 'B', point: toLL(2300, 1500), radiusM: null }
   const { page, errors } = await comProjecto(
@@ -26,7 +26,7 @@ scenario('escolhas-com-a-divisao', async () => {
       .evaluateAll((els) => els.map((e) => `${e.dataset.blockId}:${e.dataset.flight}`).join(' '))
   const divisao = async (nome) => {
     await abrirNoPainel(page, 'divisao')
-    await page.getByRole('button', { name: nome, exact: true }).click()
+    await escolherDivisao(page, nome)
     await page.waitForTimeout(1500)
   }
   await abrirNoPainel(page, 'divisao')
@@ -44,8 +44,15 @@ scenario('escolhas-com-a-divisao', async () => {
     /\b1:B-/.test(antes) && !/\b[78]:/.test(antes) && ids[1] === '1,2' && ids[3] === '6,7',
     `${ids[1]} | ${ids[3]} | ${antes}`,
   )
-  await divisao('Nenhuma')
-  check('escolhas: em «Nenhuma» ficam no ficheiro', (await escolhas()) === gravado)
+  const desligadas = page.getByTestId('split-cells-off')
+  check(
+    'escolhas: as células desligadas dizem-se no cartão, fora das caixas fechadas',
+    (await desligadas.isVisible()) &&
+      /2 células desligadas não são voadas/.test(await desligadas.innerText()) &&
+      (await desligadas.getByRole('button', { name: 'Reactivar todas' }).isVisible()),
+  )
+  await divisao('Voo único')
+  check('escolhas: em «Voo único» ficam no ficheiro', (await escolhas()) === gravado)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
   await divisao('Linhas')

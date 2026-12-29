@@ -1045,7 +1045,7 @@ duas vezes o prolongamento) ou se a rota ou o caminho da base atravessarem mais 
 a não sobrevoar. A base de cada célula não depende do sentido, e as células não dependem
 das bases. Com o magnetómetro, nos «Blocos», o sentido não muda: vai nele o erro de rumo.
 
-**Sem divisão, por linhas e por faixas.** Com «Nenhuma», a câmara e o LiDAR escolhem entre as
+**Sem divisão, por linhas e por faixas.** Com «Voo único», a câmara e o LiDAR escolhem entre as
 mesmas rotas, com a deslocação à base mais conveniente. Com «Linhas» (e num corte por área sem
 células), o corte faz-se primeiro e não muda; depois cada voo escolhe entre quatro maneiras de voar
 as linhas que tem: como estava, ao espelho, pela ordem contrária, ou as duas

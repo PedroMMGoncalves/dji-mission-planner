@@ -39,6 +39,8 @@ const TONE = {
  * @property {boolean} [pressed] estado próprio (numa acção)
  * @property {() => void} [onClick] uma acção em vez de uma escolha
  * @property {string} [className] classes a mais (a cor de uma acção)
+ * @property {boolean} [expanded] numa acção que abre e fecha alguma coisa: se está aberta
+ * @property {string} [controls] o id do que ela abre
  */
 
 /**
@@ -83,6 +85,8 @@ export function Segmented({
             key={String(o.value)}
             type="button"
             aria-pressed={pressed}
+            aria-expanded={o.expanded}
+            aria-controls={o.controls}
             aria-label={o.ariaLabel}
             title={o.title}
             data-testid={o.testId}

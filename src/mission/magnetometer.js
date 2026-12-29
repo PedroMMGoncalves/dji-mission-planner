@@ -35,6 +35,7 @@ import {
   CONTROL_MAX_M,
   SHARED_CONTROL_M,
   MAG_MIN_SPACING_M,
+  MAX_CHECKED_LINES,
   MAG_TURN_DAMPING_M,
   MAG_MIN_DAMPING_M,
   MAG_OBJECTIVES,
@@ -638,6 +639,21 @@ export function overlapUnused(splitMode, grid) {
   if (grid) return 'grid'
   if (splitMode === 'battery' || splitMode === 'tiles') return 'cells'
   return splitMode === 'area' ? 'area' : null
+}
+
+/**
+ * Os voos de um levantamento por linhas ficam todos ligados entre si (flightGroups)? Em
+ * células, ou com linhas a mais para as verificar (as do preflight), não se diz que sim.
+ * @param {any} plan o plano válido, ou null
+ * @param {any[]|null} blocks
+ * @param {{sensorType: string, mode: string, grid?: boolean, overshootM?: number}} o `mode`:
+ *   a divisão com que se planeia
+ */
+export function flightsLinked(plan, blocks, { sensorType, mode, grid = false, overshootM = 0 }) {
+  if (!isLineSurvey(sensorType) || grid || mode === 'tiles' || mode === 'battery') return false
+  if (!plan || !(blocks?.length > 1) || plan.lines.length > MAX_CHECKED_LINES) return false
+  const flown = blocks.filter((b) => !b.calibrationOnly)
+  return flown.length > 1 && flightGroups(lineTable(plan, { blocks, overshootM })).length === 1
 }
 
 /**

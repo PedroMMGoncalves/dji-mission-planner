@@ -6,9 +6,9 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SPLIT } from '../../src/mission/defaults.js'
 import { flownDecision } from '../../src/mission/flownLoss.js'
-import { flightGroups, lineTable } from '../../src/mission/magnetometer.js'
+import { flightGroups, flightsLinked, lineTable } from '../../src/mission/magnetometer.js'
 import { splitOf, switchKind } from '../../src/mission/modeMemory.js'
-import { plannedSplit, splitPatch } from '../../src/mission/plannedSplit.js'
+import { blocksAsBattery, plannedSplit, splitPatch } from '../../src/mission/plannedSplit.js'
 import { MOSAIC_VERSION, normalizeProject, serializeProject } from '../../src/mission/project.js'
 import { settleDivision } from '../../src/mission/projectMigration.js'
 import { campanha, planear, registo } from '../lib/medir-voos-fixos.mjs'
@@ -55,6 +55,56 @@ describe('«Bateria» com o magnetómetro', () => {
       const o = { ...s, mode }
       expect(plannedSplit(o, { lineSurvey: true, gridCells: null })).toBe(o)
     }
+  })
+})
+
+describe('o que o cartão da divisão diz', () => {
+  const ligados = ({ m }, o = {}) =>
+    flightsLinked(m.planOk, m.blocks, {
+      sensorType: 'magnetometer',
+      mode: (m.splitUsed ?? m.split).mode,
+      overshootM: m.options.plan.overshootM,
+      ...o,
+    })
+
+  it('«ligados entre si» só com os voos num só grupo', async () => {
+    const blocos = await planear(missao({ mode: 'blocks' }))
+    expect(ligados(blocos)).toBe(true)
+    // em células, numa grelha e com outro sensor não se diz
+    expect(ligados(blocos, { mode: 'battery' })).toBe(false)
+    expect(ligados(blocos, { mode: 'tiles' })).toBe(false)
+    expect(ligados(blocos, { grid: true })).toBe(false)
+    expect(ligados(blocos, { sensorType: 'camera' })).toBe(false)
+    expect(ligados(blocos, { sensorType: 'lidar' })).toBe(false)
+    // sem plano, ou com um voo só, não há o que ligar
+    expect(ligados({ m: { ...blocos.m, planOk: null } })).toBe(false)
+    expect(ligados({ m: { ...blocos.m, blocks: blocos.m.blocks.slice(0, 1) } })).toBe(false)
+    expect(ligados({ m: { ...blocos.m, blocks: null } })).toBe(false)
+  })
+
+  it('e não com voos soltos, na mesma divisão', async () => {
+    const soltos = await planear(
+      campanha({
+        params: { ...semFigura, magControlEvery: 0, magOverlapLines: 0 },
+        split: { mode: 'lines' },
+      }),
+    )
+    expect(soltos.m.blocks.length).toBeGreaterThan(1)
+    expect(grupos(soltos)).toBeGreaterThan(1)
+    expect(ligados(soltos)).toBe(false)
+  })
+
+  it('«Blocos» só é o mesmo que «Bateria» com tudo automático', async () => {
+    const o = { lineSurvey: true, gridCells: null }
+    const s = { ...DEFAULT_SPLIT, mode: 'battery' }
+    for (const mode of ['battery', 'blocks', 'lines', 'none'])
+      expect(blocksAsBattery({ ...s, mode }, o)).toBe(true)
+    expect(blocksAsBattery({ ...s, blockShape: 'square' }, o)).toBe(false)
+    expect(blocksAsBattery({ ...s, blockLengthAuto: false }, o)).toBe(false)
+    expect(blocksAsBattery({ ...s, maxSideAuto: false }, o)).toBe(false)
+    expect(blocksAsBattery({ ...s, keptCells: true }, o)).toBe(false)
+    expect(blocksAsBattery(s, { ...o, gridCells: [[]] })).toBe(false)
+    expect(blocksAsBattery(s, { ...o, lineSurvey: false })).toBe(false)
   })
 })
 

@@ -207,8 +207,8 @@ export default {
   'set.restored': { pt: 'Valores por omissão repostos.', en: 'Defaults restored.' },
 
   /* ---- Bateria da missão (divisão por bateria) ---- */
-  'cp.split.batteryType': { pt: 'Bateria', en: 'Battery' },
-  'cp.split.usefulMin': { pt: 'Tempo útil por voo', en: 'Usable time per flight' },
+  'cp.split.batteryType': { pt: 'Tipo de bateria', en: 'Battery type' },
+  'cp.split.usefulMin': { pt: 'Tempo útil', en: 'Usable time' },
   'cp.split.usefulReset': { pt: '↺ {min}', en: '↺ {min}' },
   'cp.split.usefulResetTitle': {
     pt: 'Voltar ao tempo útil da bateria ({min} min)',
@@ -245,11 +245,12 @@ export default {
   'days.flightsOne': { pt: '1 voo, {a}', en: '1 flight, {a}' },
   /* ---- as baterias da divisão, no cartão 4 (#177) ---- */
   'bat.title': { pt: 'Baterias da divisão', en: 'Batteries of the split' },
-  'bat.noSplit': {
-    pt: 'Sem divisão, não cabe numa bateria',
-    en: 'Not split, does not fit in one battery',
+  'bat.overWhole': {
+    pt: 'A missão excede os {min} min de tempo útil da bateria.',
+    en: 'The mission exceeds the {min} min of usable battery time.',
   },
-  'bat.min': { pt: 'mínimo {n}', en: 'minimum {n}' },
+  'bat.min': { pt: 'Mínimo de {n} baterias', en: 'Minimum of {n} batteries' },
+  'bat.minOne': { pt: 'Mínimo de 1 bateria', en: 'Minimum of 1 battery' },
   'bat.ha': { pt: '{ha} ha por bateria', en: '{ha} ha per battery' },
   'bat.haMax': { pt: 'até {ha} ha por bateria', en: 'up to {ha} ha per battery' },
   'bat.use': {
@@ -257,15 +258,18 @@ export default {
     en: 'The flights use {p} % of the batteries; {min} min are left unused.',
   },
   'bat.over': {
-    pt: '{n} voos passam o tempo útil: com esta divisão a contagem de baterias não chega.',
-    en: '{n} flights exceed the usable time: with this split the battery count is not enough.',
+    pt: '{n} voos excedem os {min} min de tempo útil da bateria.',
+    en: '{n} flights exceed the {min} min of usable battery time.',
   },
   'bat.overOne': {
-    pt: '1 voo passa o tempo útil: com esta divisão a contagem de baterias não chega.',
-    en: '1 flight exceeds the usable time: with this split the battery count is not enough.',
+    pt: '1 voo excede os {min} min de tempo útil da bateria.',
+    en: '1 flight exceeds the {min} min of usable battery time.',
   },
-  'bat.overShort': { pt: '{n} voos passam o tempo útil', en: '{n} flights exceed the usable time' },
-  'bat.overShortOne': { pt: '1 voo passa o tempo útil', en: '1 flight exceeds the usable time' },
+  'bat.overShort': {
+    pt: '{n} voos excedem o tempo útil',
+    en: '{n} flights exceed the usable time',
+  },
+  'bat.overShortOne': { pt: '1 voo excede o tempo útil', en: '1 flight exceeds the usable time' },
   'bat.help': {
     pt: 'Uma bateria é um conjunto, e um conjunto é um voo. O uso conta a rota, o tempo fixo de cada voo e a deslocação das bases marcadas. Os hectares por bateria são a área a dividir pelos voos. Os dias contam com os conjuntos da equipa e os recarregados por dia, na Configuração; sem os dois números, não se diz nada sobre dias.',
     en: 'A battery is one set, and one set is one flight. The use counts the route, each flight’s fixed time and the transit from the marked bases. The hectares per battery are the area divided by the flights. The days count the team’s sets and those recharged per day, in Settings; without both numbers, nothing is said about days.',
@@ -283,6 +287,11 @@ export default {
     en: 'With no bases marked, the transit to the area is not counted.',
   },
   'bat.compare': { pt: 'Comparar divisões', en: 'Compare splits' },
+  'bat.compareAgain': { pt: 'Comparar de novo', en: 'Compare again' },
+  'bat.stale': {
+    pt: 'A missão foi alterada desde a última comparação.',
+    en: 'The mission has changed since the last comparison.',
+  },
   'bat.col.split': { pt: 'Divisão', en: 'Split' },
   'bat.col.batteries': { pt: 'Baterias', en: 'Batteries' },
   'bat.col.use': { pt: 'Uso', en: 'Use' },

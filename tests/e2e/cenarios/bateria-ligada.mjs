@@ -4,7 +4,7 @@ import { OUT } from '../apoio/ambiente.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, abrirNotas, modo, undo } from '../apoio/painel.mjs'
+import { abrirListaDeVoos, abrirNoPainel, abrirNotas, modo, undo } from '../apoio/painel.mjs'
 import { abrirProjecto, comProjecto, gravarProjecto, savedProject } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
@@ -21,7 +21,7 @@ const BASES = [
 /** Os voos da tabela do cartão da divisão: rótulo, área, distância e tempo. */
 async function voos(page) {
   await exportReady(page)
-  await abrirNoPainel(page, 'divisao')
+  await abrirListaDeVoos(page)
   const todos = page.getByTestId('card-divisao').getByRole('button', { name: /^Ver os \d+ voos/ })
   if (await todos.count()) await todos.click()
   return page
@@ -64,6 +64,7 @@ scenario('bateria-ligada-projecto-novo', async () => {
   check(
     'projecto novo: o cartão diz as faixas, e não quadrados',
     /faixa/.test(await page.getByTestId('split-battery').innerText()) &&
+      /ligados entre si$/.test(await page.getByTestId('split-minutes').innerText()) &&
       (await page.getByTestId('split-kept-cells').count()) === 0,
     await page.getByTestId('split-battery').innerText(),
   )
@@ -139,6 +140,7 @@ scenario('bateria-ligada-projecto-antigo', async () => {
     'antigo com voos feitos: a página abre com os mesmos voos, e o cartão diz que não se ligam',
     igual(abertos, quadrados) &&
       /não ficam ligados entre si/.test(await aviso.innerText()) &&
+      !/ligados/.test(await page.getByTestId('split-minutes').innerText()) &&
       (await nota(page).count()) === 0 &&
       (await porLigar(page)) === 1,
     `${abertos.length} voos`,

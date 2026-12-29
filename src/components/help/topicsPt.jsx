@@ -665,24 +665,33 @@ export function topicsPt({ onShowDisclaimer, t }) {
           title: 'Divisão em voos',
           body: (
             <>
-              <p>Quando a missão não cabe numa bateria, escolha no cartão 4 como a partir.</p>
+              <p>
+                Quando a missão não cabe numa bateria, escolha no cartão 4 como a partir:{' '}
+                <strong>Bateria</strong>, <strong>Voo único</strong> (sem divisão) ou{' '}
+                <strong>Outra</strong>, que abre a lista das outras divisões e, com uma delas em
+                uso, diz qual. O cartão mostra os voos e os minutos; a «Lista de voos» e «Comparar
+                divisões» abrem-se por baixo, e o «?» explica como a divisão corta.
+              </p>
               <p>
                 Um plano com centenas de voos pode deixar a página parada enquanto se calcula. Antes
                 disso, um aviso por baixo do cabeçalho diz quantos voos, linhas e quilómetros daria:
                 aumente o espaçamento, reduza a área, ou <strong>Calcular mesmo assim</strong>.
               </p>
               <p>
-                <strong>Faixas</strong> — corta a serpentina por área máxima (faixas longas).
+                <strong>Faixas</strong> (em «Outra») — corta a serpentina por área máxima (faixas
+                longas).
               </p>
               <p>
-                <strong>Linhas</strong> — corta a rota no fim de uma linha, com o menor número de
-                voos que cabem no tempo útil. As linhas ficam inteiras: serve uma área estreita. Não
-                olha ao alcance visual; se um voo não couber nele, o cartão e o preflight avisam.
+                <strong>Linhas inteiras</strong> (em «Outra») — corta a rota no fim de uma linha,
+                com o menor número de voos que cabem no tempo útil. As linhas ficam inteiras: serve
+                uma área estreita. Não olha ao alcance visual; se um voo não couber nele, o cartão e
+                o preflight avisam.
               </p>
               <p>
-                <strong>Blocos</strong> — só na «Geofísica», onde vem escolhida: corta a área em
-                faixas na perpendicular às linhas e cada faixa em voos, pelo tempo útil e pelo
-                alcance visual.
+                <strong>Blocos personalizados</strong> (em «Outra») — só na «Geofísica»: corta a
+                área em faixas na perpendicular às linhas e cada faixa em voos, pelo tempo útil e
+                pelo alcance visual, com a forma e o comprimento que definir. «Bateria» faz o mesmo
+                ali, com os dois automáticos.
               </p>
               <p>
                 <strong>Bateria</strong> — blocos dimensionados pelo{' '}
@@ -695,15 +704,16 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 e o cartão 1 pede para rever os blocos.
               </p>
               <p>
-                <strong>Quadrícula</strong> — quadrados de lado manual sobre o polígono, paralelos
-                às linhas ou com a orientação escolhida.
+                <strong>Quadrícula</strong> (em «Outra») — quadrados de lado manual sobre o
+                polígono, paralelos às linhas ou com a orientação escolhida.
               </p>
               <p>
-                <strong>Baterias</strong> — por baixo, os voos da divisão, o mínimo de baterias da
-                área, os hectares por bateria e os dias. <strong>Comparar divisões</strong> planeia
-                a área com cada uma e diz quantas baterias pede; <strong>Usar</strong> escolhe-a e{' '}
-                <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> desfaz. Os dias precisam dos conjuntos da equipa e dos
-                recarregados por dia, na Configuração.
+                <strong>Baterias</strong> — o «?» do resultado tem o mínimo de baterias da área, os
+                hectares por bateria e o que fica por usar. <strong>Comparar divisões</strong>{' '}
+                planeia a área com cada uma e diz quantas baterias pede («Blocos» só aparece quando
+                não dá o mesmo que «Bateria»); <strong>Usar</strong> escolhe-a e <Kbd>Ctrl</Kbd>+
+                <Kbd>Z</Kbd> desfaz. Os dias precisam dos conjuntos da equipa e dos recarregados por
+                dia, na Configuração.
               </p>
               <p>
                 <strong>Margem</strong> (em «Linhas de voo, disparo e câmara», 0 a 30 %) — com a

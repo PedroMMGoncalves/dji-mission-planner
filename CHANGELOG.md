@@ -6,6 +6,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (cartão «Divisão em voos»)
+
+- **Três botões em vez de seis:** «Bateria», «Voo único» (era «Nenhuma») e «Outra», que abre a lista
+  das outras divisões sem mudar nada até se escolher. O cartão mostra o número de voos e os minutos;
+  as explicações passam para o «?», e a lista dos voos e a comparação abrem-se por baixo. Os avisos
+  ficam sempre à vista, e as células desligadas também se dizem no cartão. A comparação omite
+  «Blocos» quando dá o mesmo que «Bateria». As divisões e os projectos gravados não mudam.
+
 ### Alterado (textos do preflight)
 
 - **Todos os avisos do preflight foram reescritos**, em português e em inglês: o problema, os valores

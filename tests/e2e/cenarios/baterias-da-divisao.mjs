@@ -4,7 +4,7 @@ import { OUT } from '../apoio/ambiente.mjs'
 import { proposeAndWait, zonesReady } from '../apoio/bases.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel } from '../apoio/painel.mjs'
+import { abrirNoPainel, escolherDivisao, opcaoDivisao } from '../apoio/painel.mjs'
 import { toLL } from '../fixtures.mjs'
 
 // Planear por baterias (#177): o cartão 4 diz os voos, o mínimo e os hectares
@@ -35,16 +35,23 @@ scenario('baterias-da-divisao', async () => {
     )
     return Number(await caixa.getAttribute('data-min'))
   }
-  const segmento = (nome) =>
-    page.getByTestId('card-divisao').getByRole('button', { name: nome, exact: true })
   const min = await minimo()
+  // o mínimo e os hectares por bateria estão no «?» do resultado
+  await caixa.getByRole('button', { name: 'Explicação: Baterias da divisão' }).click()
   check(
     'baterias: sem divisão, diz que não cabe numa e o mínimo da área',
-    min > 1 && /^Sem divisão.*mínimo \d+ · até [\d.]+ ha por bateria/.test(await caixa.innerText()),
+    min > 1 &&
+      /^1 voo\n/.test(await caixa.innerText()) &&
+      /^A missão excede os [\d.]+ min de tempo útil da bateria\.$/.test(
+        await page.getByTestId('split-over').innerText(),
+      ) &&
+      /^Mínimo de \d+ baterias · até [\d.]+ ha por bateria\.$/.test(
+        await page.getByTestId('split-figures').innerText(),
+      ),
     await caixa.innerText(),
   )
   const comparar = async () => {
-    await page.getByTestId('split-compare').click()
+    await page.getByTestId('split-compare-box').locator('h4 > button').click()
     await page.waitForFunction(
       () =>
         document.querySelector('[data-testid="split-comparison"]')?.getAttribute('aria-busy') ===
@@ -90,15 +97,16 @@ scenario('baterias-da-divisao', async () => {
     await page.waitForTimeout(500)
   }
   const escolhida = async (nome) =>
-    (await segmento(nome).getAttribute('aria-pressed')) === 'true' ||
-    (await segmento(nome).getAttribute('aria-checked')) === 'true'
+    nome === 'Linhas'
+      ? opcaoDivisao(page, nome).isChecked()
+      : (await opcaoDivisao(page, nome).getAttribute('aria-pressed')) === 'true'
   await desfazer()
   const antes = await escolhida('Linhas')
   await desfazer()
   check(
     'baterias: Ctrl+Z desfaz cada escolha, até sem divisão',
-    antes && (await escolhida('Nenhuma')),
-    `${antes} ${await escolhida('Nenhuma')}`,
+    antes && (await escolhida('Voo único')),
+    `${antes} ${await escolhida('Voo único')}`,
   )
   // o que muda o plano apaga a comparação, que se pede outra vez
   const useful = page.getByTestId('mission-useful')
@@ -111,7 +119,7 @@ scenario('baterias-da-divisao', async () => {
   )
 
   // sem os dois números não se fala em dias
-  await segmento('Bateria').click()
+  await escolherDivisao(page, 'Bateria')
   await page.waitForTimeout(700)
   await proposeAndWait(page)
   await zonesReady(page)

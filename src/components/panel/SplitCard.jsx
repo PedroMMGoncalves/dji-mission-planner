@@ -1,15 +1,18 @@
-// Cartão 4 do painel da área: divisão em voos (o modo, a bateria, os blocos e a tabela dos voos).
-import { useMemo } from 'react'
+// Cartão 4 do painel da área: divisão em voos (o modo, a bateria, o resultado e a lista dos voos).
+import { useId, useMemo, useState } from 'react'
+import { useSplitBatteries } from '../../hooks/useSplitBatteries.js'
 import { rangeText, tCount } from '../../i18n/format.js'
 import { splitOutOfSight } from '../../mission/cellSight.js'
 import { flownRoutes } from '../../mission/reliefTimes.js'
 import { MAX_CELLS } from '../../mission/limits/division.js'
+import { flightsLinked } from '../../mission/magnetometer.js'
 import { MIN_FLIGHT_RADIUS_M } from '../../mission/takeoffZones.js'
 import { batteryLabel } from '../../mission/equipment.js'
-import { SelectChevron, selectInput } from '../Cards.jsx'
-import { IconGear } from '../Icons.jsx'
+import { SelectChevron, SubSection, selectInput } from '../Cards.jsx'
+import { IconChevronDown, IconGear } from '../Icons.jsx'
+import { Choices } from '../ModePanel.jsx'
 import NumberInput from '../NumberInput.jsx'
-import SplitBatteries from '../SplitBatteries.jsx'
+import { SplitComparison, SplitResult } from '../SplitBatteries.jsx'
 import { buttonClass } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
@@ -20,14 +23,27 @@ import { Switch } from '../ui/Switch.jsx'
 import { BOX } from '../ui/boxes.js'
 import { GroupLabel } from './shared.jsx'
 
+/** Os caracteres de um nome de bateria que cabem ao lado do tempo útil («TB100»). */
+const SHORT_BATTERY = 6
+
 /** Linhas da tabela dos voos à vista antes de «Ver os N voos». */
 const FLIGHT_ROWS = 6
+
+/** As divisões atrás de «Outra», com o nome e a frase da lista. */
+const OTHER_MODES = [
+  { value: 'blocks', title: 'cp.split.pickBlocks', desc: 'cp.split.pickBlocksHint' },
+  { value: 'lines', title: 'cp.split.pickLines', desc: 'cp.split.pickLinesHint' },
+  { value: 'area', title: 'cp.split.modeArea', desc: 'cp.split.pickAreaHint' },
+  { value: 'tiles', title: 'cp.split.modeTiles', desc: 'cp.split.pickTilesHint' },
+]
 
 /** As medidas de uns blocos, à dezena: «640–700», ou só uma quando são iguais. */
 const sizeText = ([a, b]) => rangeText(a, b, (m) => String(Math.round(m / 10) * 10))
 
 /**
- * Cartão 4 do painel: o modo de divisão, a bateria, os conjuntos e a tabela dos voos.
+ * Cartão 4 do painel: o modo de divisão, a bateria, o resultado e, em caixas fechadas, a
+ * lista dos voos e a comparação das divisões. «Bateria», «Voo único» e «Outra» são só a
+ * apresentação: o projecto guarda o modo (split.mode). Os avisos ficam fora das caixas.
  * @param {{
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   splitSummary: any,
@@ -39,6 +55,8 @@ const sizeText = ([a, b]) => rangeText(a, b, (m) => String(Math.round(m / 10) * 
  *   setSplitParam: (...args: any[]) => any,
  *   splitName: any,
  *   tilesError: any,
+ *   planError?: any,
+ *   boxes: any,
  *   onOpenSettings: (...args: any[]) => any,
  *   battery: any,
  *   onBatteryId: (...args: any[]) => any,
@@ -82,6 +100,8 @@ export default function SplitCard({
   setSplitParam,
   splitName,
   tilesError,
+  planError = null,
+  boxes,
   onOpenSettings,
   battery,
   onBatteryId,
@@ -155,17 +175,90 @@ export default function SplitCard({
   const unmarked = (area.fixed?.flights ?? [])
     .map((/** @type {{label: string}} */ f) => f.label)
     .filter((/** @type {string} */ l) => done && !done.has(l))
+  const listId = useId()
+  // a lista de «Outra»: aberta com uma delas em uso; antes, só abre, sem mudar a divisão
+  const other = split.mode !== 'battery' && split.mode !== 'none'
+  const [listOpen, setListOpen] = useState(/** @type {boolean|null} */ (null))
+  const [seenMode, setSeenMode] = useState(split.mode)
+  if (seenMode !== split.mode) {
+    setSeenMode(split.mode)
+    setListOpen(null)
+  }
+  const showList = listOpen ?? other
+  const usedBatteries = useSplitBatteries({
+    hw,
+    areaParams,
+    geom,
+    terrainState,
+    area,
+    bases,
+    active: S.isOpen('divisao'),
+  })
+  const { planOk } = area
+  const linkedFlights = useMemo(
+    () =>
+      flightsLinked(planOk, blocks, {
+        sensorType: hw.sensor.type,
+        mode,
+        grid: Boolean(gridActive),
+        overshootM: Math.max(0, areaParams.params.overshoot || 0),
+      }),
+    [planOk, blocks, hw.sensor.type, mode, gridActive, areaParams.params.overshoot],
+  )
+  const inCells = !gridActive && (mode === 'tiles' || mode === 'battery')
+  const cellsOff = inCells ? geom.disabledTiles.size : 0
   const divideRest = () => {
     const fixed = area.freeze(done)
     if (fixed) geom.divideRest(fixed)
     else geom.divideAgain()
   }
+  // como a divisão em uso corta, no «?» do resultado
+  const how = gridActive ? null : (
+    <>
+      {split.mode === 'lines' && (
+        <>
+          <p data-testid="split-lines">
+            {t(isMag ? 'cp.split.linesHint' : 'cp.split.linesEvenHint', { min: usefulMin })}
+          </p>
+          <p>{t(isMag ? 'cp.split.linesHelp' : 'cp.split.linesEvenHelp')}</p>
+        </>
+      )}
+      {mode === 'blocks' && (
+        <>
+          <p data-testid={linked ? 'split-battery' : 'split-blocks'}>{stripsText}</p>
+          <p>{t(linked ? 'cp.split.batteryLinkedHelp' : 'cp.split.blocksHelp')}</p>
+        </>
+      )}
+      {mode === 'battery' && tileSide != null && (
+        <p data-testid="split-battery">
+          {t(blockSizes ? 'cp.split.rectBlocks' : 'cp.split.squareBlocks')}{' '}
+          <strong className="font-semibold text-slate-100">
+            {blockSizes
+              ? `${sizeText(blockSizes.along)} × ${sizeText(blockSizes.across)} m`
+              : `${tileSide} × ${tileSide} m`}
+          </strong>
+          {blockSizes && ` ${t('cp.split.rectSides')}`}
+          {t(
+            !blockSizes && geom.sideCut
+              ? out
+                ? 'cp.split.sideShort'
+                : 'cp.split.sideInSight'
+              : !blockSizes && maxSideM != null && tileSide >= maxSideM
+                ? 'cp.split.sideCapped'
+                : 'cp.split.batteryUse',
+            { min: usefulMin, m: maxSideM, max: MAX_CELLS },
+          )}{' '}
+          {t('cp.split.transitCorner', { r: zoneRadiusM })}.
+        </p>
+      )}
+      {mode === 'battery' && <p>{t('cp.split.batteryHelp')}</p>}
+    </>
+  )
   return (
     <Section
       n={4}
       title={t('cards.split')}
       summary={splitSummary}
-      summaryOpen
       testId="card-divisao"
       {...sec('divisao')}
       more={
@@ -175,22 +268,56 @@ export default function SplitCard({
       }
     >
       {gridActive && <Notice>{t('cp.split.gridActive')}</Notice>}
-      {/* 2 × 2 no painel estreito (w-80, abaixo de lg): em quatro
-          colunas, «Quadrícula» e «Nenhuma» não cabiam no botão */}
       {!gridActive && (
-        <Segmented
-          label={t('cards.split')}
-          columns={isMag ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}
-          value={split.mode}
-          onChange={(v) => setSplitParam('mode', v)}
-          options={(isMag
-            ? ['none', 'area', 'lines', 'blocks', 'battery', 'tiles']
-            : ['none', 'area', 'lines', 'battery', 'tiles']
-          ).map((v) => ({
-            value: v,
-            label: splitName[v],
-          }))}
-        />
+        <div className="flex flex-col gap-2">
+          <Segmented
+            label={t('cards.split')}
+            // «Outra: Quadrícula» numa linha
+            columns="grid-cols-[1fr_1fr_1.45fr]"
+            value={split.mode}
+            onChange={(v) => {
+              setListOpen(null)
+              if (v !== split.mode) setSplitParam('mode', v)
+            }}
+            options={[
+              { value: 'battery', label: splitName.battery, className: 'min-h-11!' },
+              { value: 'none', label: splitName.none, className: 'min-h-11!' },
+              {
+                value: 'other',
+                testId: 'split-other',
+                className: 'min-h-11!',
+                pressed: other,
+                expanded: showList,
+                controls: listId,
+                onClick: () => setListOpen(!showList),
+                label: (
+                  <>
+                    {other
+                      ? t('cp.split.modeOtherIn', { name: splitName[split.mode] })
+                      : t('cp.split.modeOther')}
+                    <IconChevronDown
+                      className={`ml-1 inline h-3 w-3 transition-transform ${showList ? 'rotate-180' : ''}`}
+                    />
+                  </>
+                ),
+              },
+            ]}
+          />
+          <div id={listId} hidden={!showList}>
+            <Choices
+              name={`${listId}-mode`}
+              label={t('cp.split.otherModes')}
+              testId="split-other-modes"
+              value={split.mode}
+              onChange={(v) => setSplitParam('mode', v)}
+              options={OTHER_MODES.filter((o) => isMag || o.value !== 'blocks').map((o) => ({
+                value: o.value,
+                title: t(o.title),
+                desc: t(o.desc),
+              }))}
+            />
+          </div>
+        </div>
       )}
       {!gridActive && split.mode === 'tiles' && (
         <>
@@ -223,70 +350,6 @@ export default function SplitCard({
           )}
         </>
       )}
-      {!gridActive && (
-        <>
-          <Help
-            about={t('cp.split.usefulMin')}
-            align="end"
-            text={
-              <p>
-                {t('cp.split.usefulHint')}{' '}
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  className="inline-flex items-center gap-1 text-sky-300 underline underline-offset-2 hover:text-sky-200"
-                >
-                  <IconGear className="h-3 w-3" />
-                  {t('app.settings')}
-                </button>
-                .
-              </p>
-            }
-          >
-            <div className="flex flex-col gap-3">
-              <Field label={t('cp.split.batteryType')} unit={<SelectChevron />}>
-                <select
-                  className={selectInput}
-                  data-testid="mission-battery"
-                  value={battery?.id ?? ''}
-                  onChange={(e) => onBatteryId(e.target.value)}
-                >
-                  {batteries.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {batteryLabel(b, t)} · {b.usefulMin} min
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t('cp.split.usefulMin')} unit="min" className="w-40">
-                <NumberInput
-                  className={fieldInput}
-                  value={usefulMin}
-                  min={1}
-                  max={120}
-                  step={0.5}
-                  onChange={onUsefulMin}
-                  testId="mission-useful"
-                />
-              </Field>
-            </div>
-          </Help>
-          {usefulOverridden && battery && (
-            <button
-              type="button"
-              data-testid="mission-useful-reset"
-              onClick={() => onUsefulMin(battery.usefulMin)}
-              title={t('cp.split.usefulResetTitle', { min: battery.usefulMin })}
-              className={`${buttonClass('secondary', 'sm')} -mt-1 self-end`}
-            >
-              {t('cp.split.usefulReset', { min: battery.usefulMin })}
-            </button>
-          )}
-          {battery?.estimated && !usefulOverridden && (
-            <p className="text-xs leading-relaxed text-amber-300">{t('cp.split.estimated')}</p>
-          )}
-        </>
-      )}
       {!gridActive && split.mode === 'area' && (
         <Field label={t('cp.split.maxAreaPerBlock')} unit="ha" className="w-40">
           <NumberInput
@@ -297,16 +360,6 @@ export default function SplitCard({
             onChange={(v) => setSplitParam('maxAreaHa', v)}
           />
         </Field>
-      )}
-      {!gridActive && split.mode === 'lines' && (
-        <Help
-          about={splitName.lines}
-          text={t(isMag ? 'cp.split.linesHelp' : 'cp.split.linesEvenHelp')}
-        >
-          <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-lines">
-            {t(isMag ? 'cp.split.linesHint' : 'cp.split.linesEvenHint', { min: usefulMin })}
-          </p>
-        </Help>
       )}
       {!gridActive && split.mode === 'blocks' && (
         <>
@@ -346,19 +399,105 @@ export default function SplitCard({
               />
             </Field>
           )}
-          <Help about={splitName.blocks} text={t('cp.split.blocksHelp')}>
-            <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-blocks">
-              {stripsText}
-            </p>
-          </Help>
         </>
       )}
-      {linked && (
-        <Help about={splitName.battery} text={t('cp.split.batteryLinkedHelp')}>
-          <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-battery">
-            {stripsText}
-          </p>
-        </Help>
+      {!gridActive && (
+        <>
+          <Help
+            about={t('cp.split.usefulMin')}
+            align="top"
+            text={
+              <p>
+                {t('cp.split.usefulHint')}{' '}
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="inline-flex items-center gap-1 text-sky-300 underline underline-offset-2 hover:text-sky-200"
+                >
+                  <IconGear className="h-3 w-3" />
+                  {t('app.settings')}
+                </button>
+                .
+              </p>
+            }
+          >
+            {/* lado a lado; um nome de bateria comprido fica com a linha toda, para se ler */}
+            <div
+              className={`grid gap-2 ${
+                batteryLabel(battery, t).length > SHORT_BATTERY
+                  ? 'grid-cols-1'
+                  : 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]'
+              }`}
+            >
+              <Field label={t('cp.split.batteryType')} unit={<SelectChevron />}>
+                <select
+                  className={selectInput}
+                  data-testid="mission-battery"
+                  value={battery?.id ?? ''}
+                  onChange={(e) => onBatteryId(e.target.value)}
+                >
+                  {batteries.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {batteryLabel(b, t)} · {b.usefulMin} min
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t('cp.split.usefulMin')} unit="min">
+                <NumberInput
+                  className={fieldInput}
+                  value={usefulMin}
+                  min={1}
+                  max={120}
+                  step={0.5}
+                  onChange={onUsefulMin}
+                  testId="mission-useful"
+                />
+              </Field>
+            </div>
+          </Help>
+          {usefulOverridden && battery && (
+            <button
+              type="button"
+              data-testid="mission-useful-reset"
+              onClick={() => onUsefulMin(battery.usefulMin)}
+              title={t('cp.split.usefulResetTitle', { min: battery.usefulMin })}
+              className={`${buttonClass('secondary', 'lg')} -mt-1 self-end`}
+            >
+              {t('cp.split.usefulReset', { min: battery.usefulMin })}
+            </button>
+          )}
+          {battery?.estimated && !usefulOverridden && (
+            <p className="text-xs leading-relaxed text-amber-300">{t('cp.split.estimated')}</p>
+          )}
+        </>
+      )}
+      <SplitResult
+        batteries={usedBatteries}
+        hw={hw}
+        planOk={planOk}
+        ops={ops}
+        usefulMin={usefulMin}
+        minutes={blockMinutes}
+        linked={linkedFlights}
+        how={how}
+      />
+      {(planError === 'cells-failed' || planError === 'cells-all-off') && (
+        <Notice tone="error" testId="split-cells-error">
+          {t(planError === 'cells-failed' ? 'preflight.cells-failed' : 'preflight.cells-all-off')}
+        </Notice>
+      )}
+      {cellsOff > 0 && (
+        <Notice testId="split-cells-off">
+          <p>{tCount(t, 'cp.split.cellsOff', cellsOff, { n: cellsOff })}</p>
+          <button
+            type="button"
+            onClick={geom.restoreAllTiles}
+            className={`${buttonClass('secondary', 'lg')} mt-2`}
+          >
+            {t('cp.split.restoreAll')}
+          </button>
+        </Notice>
       )}
       {flownAgain > 0 && (
         <Notice testId="split-cells-flown">
@@ -366,7 +505,7 @@ export default function SplitCard({
           <button
             type="button"
             onClick={geom.restoreAllTiles}
-            className={`${buttonClass('secondary', 'sm')} mt-2`}
+            className={`${buttonClass('secondary', 'lg')} mt-2`}
           >
             {t('cp.split.forgetOff')}
           </button>
@@ -382,7 +521,7 @@ export default function SplitCard({
             type="button"
             data-testid="link-flights"
             onClick={geom.linkFlights}
-            className={`${buttonClass('secondary', 'sm')} mt-2`}
+            className={`${buttonClass('secondary', 'lg')} mt-2`}
           >
             {t('cp.split.linkFlights')}
           </button>
@@ -390,33 +529,6 @@ export default function SplitCard({
       )}
       {!gridActive && mode === 'battery' && (
         <>
-          {tileSide != null && (
-            <Help about={splitName.battery} text={t('cp.split.batteryHelp')}>
-              <p
-                className={`text-[12.5px] leading-relaxed ${BOX.info}`}
-                data-testid="split-battery"
-              >
-                {t(blockSizes ? 'cp.split.rectBlocks' : 'cp.split.squareBlocks')}{' '}
-                <strong className="font-semibold text-[#E0F2FE]">
-                  {blockSizes
-                    ? `${sizeText(blockSizes.along)} × ${sizeText(blockSizes.across)} m`
-                    : `${tileSide} × ${tileSide} m`}
-                </strong>
-                {blockSizes && ` ${t('cp.split.rectSides')}`}
-                {t(
-                  !blockSizes && geom.sideCut
-                    ? out
-                      ? 'cp.split.sideShort'
-                      : 'cp.split.sideInSight'
-                    : !blockSizes && maxSideM != null && tileSide >= maxSideM
-                      ? 'cp.split.sideCapped'
-                      : 'cp.split.batteryUse',
-                  { min: usefulMin, m: maxSideM, max: MAX_CELLS },
-                )}{' '}
-                {t('cp.split.transitCorner', { r: zoneRadiusM })}.
-              </p>
-            </Help>
-          )}
           {geom.autoSlack && (
             <p
               className={`text-[12.5px] leading-relaxed ${BOX.info}`}
@@ -466,23 +578,12 @@ export default function SplitCard({
           <button
             type="button"
             onClick={onDismissCellGap}
-            className={`${buttonClass('secondary', 'sm')} mt-2`}
+            className={`${buttonClass('secondary', 'lg')} mt-2`}
           >
             {t('bases.carryDismiss')}
           </button>
         </Notice>
       )}
-      <SplitBatteries
-        hw={hw}
-        areaParams={areaParams}
-        geom={geom}
-        terrainState={terrainState}
-        area={area}
-        bases={bases}
-        ops={ops}
-        splitName={splitName}
-        active={S.isOpen('divisao')}
-      />
       {area.fixed && (
         <div className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="fixed-flights">
           <p>
@@ -496,7 +597,7 @@ export default function SplitCard({
               type="button"
               data-testid="divide-rest"
               onClick={divideRest}
-              className={`${buttonClass('secondary', 'sm')} mt-2 mr-2`}
+              className={`${buttonClass('secondary', 'lg')} mt-2 mr-2`}
             >
               {t('cp.split.redivideRest')}
             </button>
@@ -505,7 +606,7 @@ export default function SplitCard({
             type="button"
             data-testid="divide-again"
             onClick={geom.divideAgain}
-            className={`${buttonClass('secondary', 'sm')} mt-2`}
+            className={`${buttonClass('secondary', 'lg')} mt-2`}
           >
             {t('cp.split.redivide')}
           </button>
@@ -513,9 +614,14 @@ export default function SplitCard({
       )}
       {/* (sem divisão, com bases e a figura de calibração, são dois voos) */}
       {blocks && (
-        <>
+        <SubSection
+          title={t('cards.flightsTable')}
+          open={boxes.isOpen('voos')}
+          onToggle={() => boxes.toggle('voos')}
+          testId="split-flights"
+        >
           <Help about={t('cards.flightsTable')} text={t('cp.split.exportHint')}>
-            <GroupLabel>{t('cards.flightsTable')}</GroupLabel>
+            <GroupLabel>{t('cp.split.listNote')}</GroupLabel>
           </Help>
           <div className="overflow-hidden rounded-[9px] border border-slate-800">
             <div
@@ -624,8 +730,9 @@ export default function SplitCard({
               </button>
             )}
           </div>
-        </>
+        </SubSection>
       )}
+      <SplitComparison batteries={usedBatteries} geom={geom} bases={bases} splitName={splitName} />
     </Section>
   )
 }

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { batteryUse, comparableModes, planSplit, projectMinimum } from '../mission/batteryPlan.js'
 import { isLineSurvey } from '../mission/magnetometer.js'
+import { blocksAsBattery } from '../mission/plannedSplit.js'
 import { SETTLE_MS } from '../mission/limits/interface.js'
 
 export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, bases, active }) {
@@ -85,9 +86,10 @@ export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, ba
   }, [])
   // o que mudou deixa a comparação sem efeito; a que estiver a correr pára
   useEffect(() => stop, [stop, cmpKey])
+  const sameBlocks = blocksAsBattery(split, { lineSurvey: measured, gridCells })
   const compare = useCallback(() => {
     stop()
-    const modes = comparableModes(sensor.type, mode)
+    const modes = comparableModes(sensor.type, mode, { sameBlocks })
     setCmp({ key: cmpKey, modes, rows: {} })
     const step = (i) => {
       if (i >= modes.length) {
@@ -102,7 +104,7 @@ export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, ba
       runRef.current = setTimeout(() => step(i + 1), 0)
     }
     runRef.current = setTimeout(() => step(0), 30)
-  }, [stop, sensor.type, mode, cmpKey])
+  }, [stop, sensor.type, mode, sameBlocks, cmpKey])
 
   const usableS = batteryMin > 0 ? batteryMin * 60 * (1 - (split.reservePct || 0) / 100) : 0
   const areaHa = planOk?.stats?.areaHa ?? null
@@ -111,6 +113,11 @@ export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, ba
     [blocks, baseLayout, usableS, areaHa],
   )
   const fresh = cmp.key === cmpKey && hasPlan
+  // as de agora: a escolhida depois de comparar entra com os números do plano, e
+  // «Blocos» sai quando deixa de o ser
+  const shown = comparableModes(sensor.type, mode, { sameBlocks }).filter(
+    (m) => cmp.modes.includes(m) || (m === mode && use),
+  )
   return {
     use,
     areaHa,
@@ -122,7 +129,7 @@ export function useSplitBatteries({ hw, areaParams, geom, terrainState, area, ba
     comparing: fresh && cmp.modes.some((m) => !cmp.rows[m]),
     // a divisão em uso com os números do plano que está no ecrã
     comparison: fresh
-      ? cmp.modes.map((m) =>
+      ? shown.map((m) =>
           m === mode && use
             ? { mode: m, error: null, use }
             : (cmp.rows[m] ?? { mode: m, error: null, use: null }),

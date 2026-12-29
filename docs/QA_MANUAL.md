@@ -70,7 +70,7 @@ gaveta).
 
 - ☐ M300 RTK + payload **YellowScan Mapper+**; cartão 4 (Divisão), em qualquer
   divisão. **Esperado:** «Tipo de bateria» na TB60 com 25 min úteis e
-  «Tempo útil por voo» a 25 (os valores da Configuração para o M300); mudar
+  «Tempo útil» a 25 (os valores da Configuração para o M300); mudar
   para a TB65 dá 28 min; escrever 20 no tempo útil mostra «Repor (28)»; o
   cartão de métricas e o preflight passam a comparar com 20 min.
 - ☐ Trocar o payload para P1. **Esperado:** o tempo útil continua o da
@@ -95,7 +95,10 @@ gaveta).
   espessura das outras e cortes a 45°, e a linha cheia de cada bloco acaba
   onde ela começa; a legenda das linhas diz «às riscas onde dois blocos voam
   a mesma linha».
-- ☐ Cartão 4, **Comparar divisões**; **Usar** noutra divisão; Ctrl+Z.
+- ☐ Cartão 4, **Outra** sem escolher nada; depois **Linhas inteiras**; guardar e reabrir.
+  **Esperado:** abrir a lista não muda os voos; escolhida, o botão diz «Outra:
+  Linhas», e o projecto reabre assim. Bateria, tempo útil e avisos sempre à vista.
+- ☐ Cartão 4, abrir **Comparar divisões**; **Usar** noutra divisão; Ctrl+Z.
   **Esperado:** os voos da tabela são os que a divisão dá ao escolhê-la, nenhum
   abaixo do mínimo (salvo com voos acima do tempo útil, a âmbar); Ctrl+Z repõe a
   divisão de antes; mudar um parâmetro apaga a tabela.

@@ -670,25 +670,33 @@ export function topicsEn({ onShowDisclaimer, t }) {
           title: 'Split into flights',
           body: (
             <>
-              <p>When the mission does not fit in one battery, choose in card 4 how to cut it.</p>
+              <p>
+                When the mission does not fit in one battery, choose in card 4 how to cut it:{' '}
+                <strong>Battery</strong>, <strong>Single flight</strong> (no split) or{' '}
+                <strong>Other</strong>, which opens the list of the other splits and, with one of
+                them in use, says which. The card shows the flights and the minutes; “Flight list”
+                and “Compare splits” open below, and the “?” explains how the split cuts.
+              </p>
               <p>
                 A plan with hundreds of flights may freeze the page while it is calculated. Before
                 that, a notice below the header says how many flights, lines and kilometres it would
                 give: increase the spacing, reduce the area, or <strong>Calculate anyway</strong>.
               </p>
               <p>
-                <strong>Strips</strong> — cuts the serpentine by maximum area (long strips).
+                <strong>Strips</strong> (under “Other”) — cuts the serpentine by maximum area (long
+                strips).
               </p>
               <p>
-                <strong>Lines</strong> — cuts the route at the end of a line, with the fewest
-                flights that fit the usable time. The lines stay whole: it suits a narrow area. It
-                does not look at the visual range; if a flight does not fit in it, the card and the
-                preflight warn.
+                <strong>Whole lines</strong> (under “Other”) — cuts the route at the end of a line,
+                with the fewest flights that fit the usable time. The lines stay whole: it suits a
+                narrow area. It does not look at the visual range; if a flight does not fit in it,
+                the card and the preflight warn.
               </p>
               <p>
-                <strong>Blocks</strong> — only in “Geophysics”, where it is the default: cuts the
-                area into strips across the lines and each strip into flights, by the usable time
-                and the visual range.
+                <strong>Custom blocks</strong> (under “Other”) — only in “Geophysics”: cuts the area
+                into strips across the lines and each strip into flights, by the usable time and the
+                visual range, with the shape and length you set. “Battery” does the same there, with
+                both automatic.
               </p>
               <p>
                 <strong>Battery</strong> — blocks sized by the{' '}
@@ -701,16 +709,16 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 opens with today’s, and card 1 asks you to review the blocks.
               </p>
               <p>
-                <strong>Tiles</strong> — squares of manual size over the polygon, parallel to the
-                flight lines or at the chosen orientation.
+                <strong>Tiles</strong> (under “Other”) — squares of manual size over the polygon,
+                parallel to the flight lines or at the chosen orientation.
               </p>
               <p>
-                <strong>Batteries</strong> — below, the flights of the split, the minimum number of
-                batteries for the area, the hectares per battery and the days.{' '}
+                <strong>Batteries</strong> — the “?” of the result has the minimum number of
+                batteries for the area, the hectares per battery and what is left unused.{' '}
                 <strong>Compare splits</strong> plans the area with each one and says how many
-                batteries it takes; <strong>Use</strong> picks it and <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd>{' '}
-                undoes. The days need the sets the team has and those recharged per day, in
-                Settings.
+                batteries it takes (“Blocks” only appears when it differs from “Battery”);{' '}
+                <strong>Use</strong> picks it and <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> undoes. The days need
+                the sets the team has and those recharged per day, in Settings.
               </p>
               <p>
                 <strong>Buffer</strong> (under “Flight lines, trigger and camera”, 0 to 30 %) — with

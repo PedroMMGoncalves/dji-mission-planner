@@ -8,7 +8,7 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { download, headerExport } from '../apoio/exportar.mjs'
 import { exportReady } from '../apoio/pagina.mjs'
-import { abrirNoPainel, abrirNotas, configure } from '../apoio/painel.mjs'
+import { abrirListaDeVoos, abrirNotas, configure } from '../apoio/painel.mjs'
 import { comProjecto } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
@@ -40,7 +40,7 @@ scenario('linhas-por-bateria', async () => {
     { timeout: 20000 },
   )
   const voos = async () => {
-    await abrirNoPainel(page, 'divisao')
+    await abrirListaDeVoos(page)
     await page.getByTestId('block-row').first().waitFor({ state: 'attached', timeout: 20000 })
     const antes = []
     // espera que a lista estabilize (o plano refaz-se depois da pausa na escrita)
@@ -68,7 +68,7 @@ scenario('linhas-por-bateria', async () => {
       Math.min(...planta) >= 0.5 * Math.max(...planta),
     planta.join(' '),
   )
-  await page.getByTestId('split-lines').scrollIntoViewIfNeeded()
+  await page.getByTestId('split-batteries').scrollIntoViewIfNeeded()
   await page.screenshot({ path: join(OUT, 'linhas-planta.png') })
   // a seguir o terreno: o tempo do KMZ, com a deslocação, cabe
   await configure(page, { tf: true })

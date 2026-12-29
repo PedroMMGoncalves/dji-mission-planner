@@ -5,7 +5,13 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { download, headerExport, headerKml, panelExport, rotuloCondiz } from '../apoio/exportar.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, abrirNotas, configure, openDrawer } from '../apoio/painel.mjs'
+import {
+  abrirListaDeVoos,
+  abrirNoPainel,
+  abrirNotas,
+  configure,
+  openDrawer,
+} from '../apoio/painel.mjs'
 import { BASE_A, comProjecto } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 import { conferir, impressaoFicheiro } from '../impressoes.mjs'
@@ -68,7 +74,9 @@ async function ecraEstavel(page) {
     } else if (Date.now() - desde >= 1500) {
       const { pendente: _p, ...resto } = agora
       if (area) {
-        await abrirNoPainel(page, 'divisao')
+        // (um voo só não tem lista)
+        if (resto.blocos.length > 0) await abrirListaDeVoos(page)
+        else await abrirNoPainel(page, 'divisao')
         resto.blocos = (await lerEcra(page)).blocos
       }
       return resto
