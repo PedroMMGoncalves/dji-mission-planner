@@ -1,7 +1,8 @@
 /**
  * Densidade de pontos pretendida (#176), no cartão dos parâmetros de voo de
  * um LiDAR: escreve-se a densidade e o painel propõe a velocidade e o
- * espaçamento que a dão com menos voos. Só entra na missão no botão.
+ * espaçamento que a dão com menos voos. Só entra na missão no botão. O campo ocupa uma
+ * coluna da grelha do cartão, vazio até se escrever; a proposta, a linha de baixo.
  */
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
@@ -10,8 +11,11 @@ import NumberInput from './NumberInput.jsx'
 import { Button } from './ui/Button.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
 
-/** @param {{lidar: any, density: any}} props `lidar`: useLidarPlanning */
-export default function LidarDensity({ lidar, density }) {
+/**
+ * @param {{lidar: any, acrossM: number|null, hasArea: boolean}} props `lidar`:
+ *   useLidarPlanning; `acrossM`: a largura da faixa, para a sobreposição que a proposta dá
+ */
+export default function LidarDensity({ lidar, acrossM, hasArea }) {
   const t = useT()
   const { context, propose, apply } = lidar
   // a proposta é a da missão em que se pediu (`context`): se algo mudou
@@ -35,42 +39,51 @@ export default function LidarDensity({ lidar, density }) {
   const p = asked?.p
   const fresh = asked?.context === context
   const cost = p && !p.error ? proposalCost(p) : null
+  const below = 'col-span-2 text-xs leading-relaxed'
   return (
-    <div className="flex flex-col gap-2.5" data-testid="lidar-density">
-      <Field label={t('lidar.wanted')} unit="pts/m²" help={t('lidar.wantedHelp')}>
+    <>
+      <Field label={t('lidar.wanted')} unit="pts/m²" help={t('lidar.wantedHelp')} helpAlign="top">
         <NumberInput
           className={fieldInput}
           testId="lidar-density-wanted"
           value={asked?.wanted ?? null}
-          placeholder={String(Math.round(density.mean))}
           allowEmpty
           min={1}
           max={100000}
           holdBelow={10}
+          // sem plano não há missão para experimentar
+          disabled={!context}
           onChange={ask}
         />
       </Field>
-      {asked && !fresh && (
-        <Button data-testid="lidar-density-again" onClick={() => ask(asked.wanted)}>
+      {!hasArea && (
+        <p className={`${below} text-slate-400`} data-testid="lidar-density-no-area">
+          {t('lidar.noArea')}
+        </p>
+      )}
+      {asked && context && !fresh && (
+        <Button
+          size="lg"
+          className="col-span-2"
+          data-testid="lidar-density-again"
+          onClick={() => ask(asked.wanted)}
+        >
           {t('lidar.again', { d: asked.wanted })}
         </Button>
       )}
       {asked && fresh && !p && (
-        <p className="text-xs leading-relaxed text-slate-400" role="status">
+        <p className={`${below} text-slate-400`} role="status">
           {t('lidar.working')}
         </p>
       )}
       {fresh && p && (
-        <p
-          className="text-xs leading-relaxed text-slate-300"
-          data-testid="lidar-density-proposal"
-          role="status"
-        >
+        <p className={`${below} text-slate-300`} data-testid="lidar-density-proposal" role="status">
           {p.error
             ? t(`lidar.error.${p.error}`, { cap: p.capM ?? '', max: p.maxDensity ?? '' })
             : t(p.same ? 'lidar.same' : 'lidar.proposal', {
                 v: p.speed.toFixed(1),
                 s: p.spacingM.toFixed(1),
+                pct: Math.round(100 * (1 - p.spacingM / acrossM)),
                 d: Math.round(p.density),
                 cost: t(cost.key, cost.params),
               })}
@@ -90,6 +103,8 @@ export default function LidarDensity({ lidar, density }) {
       )}
       {fresh && p && !p.error && !p.same && (
         <Button
+          size="lg"
+          className="col-span-2"
           data-testid="lidar-density-apply"
           onClick={() => {
             apply(p.patch)
@@ -99,6 +114,6 @@ export default function LidarDensity({ lidar, density }) {
           {t('lidar.apply')}
         </Button>
       )}
-    </div>
+    </>
   )
 }

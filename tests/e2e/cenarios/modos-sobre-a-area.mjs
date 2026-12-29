@@ -115,7 +115,7 @@ scenario('modos-sobre-a-area', async () => {
   check(
     'órbita: a folga manda subir o «Primeiro nível», e as alturas são do chão do POI',
     /Primeiro nível/.test(folga) &&
-      !/Seguir terreno/.test(folga) &&
+      !/Seguir o terreno/.test(folga) &&
       /solo no ponto de interesse/.test(alturas) &&
       !/mínima da área/.test(alturas),
     folga.replace(/\s+/g, ' '),

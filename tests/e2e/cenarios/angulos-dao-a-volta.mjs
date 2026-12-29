@@ -58,7 +58,7 @@ scenario('angulos-dao-a-volta', async () => {
   await clickMapCentro(page, -100, 100)
   await page.keyboard.press('Escape')
   const orientacao = page.getByTestId('card-area').getByLabel(/^Orientação/)
-  const azimute = page.locator('input[type="number"][aria-label^="Azimute das linhas"]')
+  const azimute = page.locator('input[type="number"][aria-label^="Direcção das linhas"]')
   await openDrawer(page, 'voo')
   const fixo = page.getByTestId('drawer-voo').getByRole('radio', { name: 'Fixo' })
   await (

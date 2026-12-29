@@ -61,7 +61,7 @@ export const PLACES = {
     orbit: { card: 'orbita-3', title: 'op.geom.title' },
   },
   capture: {
-    area: { card: 'voo', title: 'cards.capture', drawer: true },
+    area: { card: 'voo', title: 'cards.capture', drawer: true, group: 'disparo' },
     corridor: { card: 'corredor-2', title: 'cards.flight' },
     circular: { card: 'circular-voo', title: 'cards.flight' },
     face: { card: 'fachada-captura', title: 'fp.capture.title' },
@@ -69,7 +69,7 @@ export const PLACES = {
   },
   // a inclinação do gimbal
   gimbal: {
-    area: { card: 'voo', title: 'cards.capture', drawer: true },
+    area: { card: 'voo', title: 'cards.passesCamera', drawer: true, group: 'passagens' },
     corridor: { card: 'corredor-2', title: 'cards.flight' },
     circular: { card: 'circular-voo', title: 'cards.flight' },
     face: { card: 'fachada-captura', title: 'fp.capture.title' },
@@ -407,7 +407,7 @@ export function resolvePlace(name, missionMode) {
 
 /**
  * A acção de um item no estado actual, ou null se não tem. Uma acção directa
- * que agora não se pode fazer (ligar «Seguir terreno» sem relevo que cubra a
+ * que agora não se pode fazer (ligar «Seguir o terreno» sem relevo que cubra a
  * área, dividir por blocos uma área em células importadas) passa a levar ao
  * sítio (`else`).
  * @param {{code: string, params?: any}} item

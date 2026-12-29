@@ -436,7 +436,7 @@ sem o clique, e o Ctrl+Z repõe.
 - **Apertar as linhas** (#175). O maior espaçamento que tira o item: muda a
   sobreposição lateral (inteira) ou, com espaçamento manual, o espaçamento (a
   meio metro). Não se oferece acima de 90 % de sobreposição, cinco vezes as
-  linhas de uma missão a 50 %: aí o que está mal é a altura. «Seguir terreno» só
+  linhas de uma missão a 50 %: aí o que está mal é a altura. «Seguir o terreno» só
   se oferece quando também tira o item.
 - **Densidade pretendida** `D` (#176). A velocidade e o espaçamento ficam presos
   por `v · spacing = n · PRR / D`. Experimentam-se vários espaçamentos (25, ou 9

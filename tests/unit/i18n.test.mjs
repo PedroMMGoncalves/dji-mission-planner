@@ -173,7 +173,6 @@ const FAMILIES = {
   'stats.densityMinNone.*': ['profile', 'overlap'],
   // SensorControls.why (src/data/sensorTypes.js)
   'cp.flight.fixed.*': ['pointCloud', 'lidar'],
-  'cp.flight.fixed.*Sum': ['pointCloud', 'lidar'],
   'cp.area.planError.*': [
     ...errorsIn(
       ...GEO,

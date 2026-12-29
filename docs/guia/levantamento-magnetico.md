@@ -22,12 +22,12 @@ Na «Geofísica», os [«Primeiros passos»](missao-de-area.md#o-guia-primeiros-
 
 ## 1. Desenhar o levantamento
 
-O cartão 3 tem à vista o objectivo, a altura, o espaçamento, a velocidade, a direcção das linhas, o seguimento de terreno e o voo de calibração. Dois grupos fechados têm o cálculo da altura e do espaçamento e a orientação das linhas. A gaveta («Linhas de controlo, margem e tempos», no fundo do cartão) tem os ajustes: linhas de controlo, sobreposição, linhas nos dois sentidos, margem, tolerância vertical, corte nos extremos, medidas da calibração e tempos. Fechados, os grupos e o botão da gaveta mostram os valores alterados.
+O cartão 3 tem à vista o objectivo, a altura, o espaçamento, a velocidade, a direcção das linhas, o seguimento de terreno e o voo de calibração. Dois grupos fechados têm o cálculo da altura e do espaçamento e o alinhamento com as estruturas geológicas ou com um lado da área. A gaveta («Linhas de controlo, margem e tempos», no fundo do cartão) tem os ajustes: linhas de controlo, sobreposição, linhas nos dois sentidos, margem, tolerância vertical, corte nos extremos, medidas da calibração e tempos. Fechados, os grupos e o botão da gaveta mostram os valores alterados.
 
 1. Escolha o «Objectivo»: «Mapa», «Derivadas e tilt» ou «Modelação». Cada um pede linhas mais apertadas do que o anterior.
 2. Em «Calcular altura e espaçamento», indique a «Fonte mais pequena» que quer detectar, em metros.
 3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. A proposta nunca se aplica sozinha. A frase por baixo dos campos diz para que serve o espaçamento; a amarelo, diz porque não serve. O preflight avisa pelos mesmos critérios.
-4. Se conhece a direcção das estruturas geológicas, abra «Orientação das linhas», ligue «Direcção das estruturas conhecida», escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção. Para seguir antes um lado da área, use «Alinhar com um lado», no mesmo grupo.
+4. Se conhece a direcção das estruturas geológicas, abra «Alinhar com estruturas ou um lado», ligue «Direcção das estruturas conhecida», escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção. Para seguir antes um lado da área, use «Alinhar com um lado», no mesmo grupo.
 
 O espaçamento segue uma regra publicada (Reid, 1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, escolha «Derivadas e tilt» ou «Modelação». Para cobrir mais área com o mesmo tempo, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas.
 

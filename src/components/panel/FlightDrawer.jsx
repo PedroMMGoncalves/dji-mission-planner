@@ -1,4 +1,5 @@
-// Gaveta do cartão 3 do painel da área: as faixas, o desenho magnético, a captura e as passagens.
+// Gaveta do cartão 3 do painel da área: com câmara ou LiDAR, as passagens, as linhas, o terreno e o
+// disparo; com o magnetómetro, o desenho, os extremos das linhas, a calibração e os tempos.
 import { sensorControls } from '../../data/sensorTypes.js'
 import { magToleranceM } from '../../mission/magHeights.js'
 import { magOvershootM, overlapUnused } from '../../mission/magnetometer.js'
@@ -6,20 +7,19 @@ import { triggerText } from '../../mission/triggerInterval.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import { wrapAngle } from '../../mission/angles.js'
 import NumberInput from '../NumberInput.jsx'
+import { SideAlignField } from '../SideAlign.jsx'
 import { CalibrationExport } from './CalibrationExport.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { Switch } from '../ui/Switch.jsx'
-import { followResultText } from './flightParts.jsx'
+import { StateText, followResultText } from './flightParts.jsx'
+import { drawerGroups, sensorOvershootM } from './flightState.js'
 import { GroupLabel } from './shared.jsx'
 
-/** Um ângulo com o sinal menos tipográfico («−90»). */
-const signed = (v) => String(v).replace('-', '−')
-
 /**
- * Gaveta do cartão 3: as faixas e a margem, o desenho e os tempos do magnetómetro, a captura e as passagens.
+ * Gaveta do cartão 3. Cada grupo diz, fechado, os valores que tem, com os que se mudaram realçados.
  * @param {{
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   d: any,
@@ -46,9 +46,9 @@ const signed = (v) => String(v).replace('-', '−')
  *   sensor: any,
  *   headingFixed: boolean,
  *   trigger: any,
- *   pace: import('../../mission/photoPace.js').PhotoPace|null,
  *   stopsShown: boolean,
  *   stops: string,
+ *   sideAlign?: any,
  * }} props
  */
 export default function FlightDrawer({
@@ -77,17 +77,22 @@ export default function FlightDrawer({
   sensor,
   headingFixed,
   trigger,
-  pace,
   stopsShown,
   stops,
+  sideAlign = null,
 }) {
   // o que este sensor usa: o que não usa não se mostra, diz-se
   const uses = sensorControls(sensor)
   // onde a sobreposição entre voos não entra, o valor guarda-se e o campo diz porquê
   const unused = overlapUnused(splitMode, gridActive)
-  // a L3 prolonga as linhas como o Pilot 2, com a calibração do IMU
-  const overshootMinM =
-    sensor?.pointCloud?.imuCalibration === true ? sensor.pointCloud.lineExtensionM : 0
+  const overshootMinM = sensorOvershootM(sensor)
+  const groups = drawerGroups(t, params, {
+    uses,
+    spacingM: spacing,
+    terrainFollow,
+    overshootMinM,
+    stopsShown,
+  })
   // a tolerância que o plano usa com o magnetómetro, quando fica abaixo da escrita
   const toleranceM = isMag
     ? magToleranceM(terrainFollow.tolerance, {
@@ -99,24 +104,73 @@ export default function FlightDrawer({
     <Drawer id="voo" n={3} title={t('cards.flight')} {...d.drawer('voo')}>
       {!isMag && (
         <DrawerGroup
+          title={t(uses.gimbal ? 'cards.passesCamera' : 'cards.passes')}
+          part="passagens"
+          summary={<StateText items={groups.passes} />}
+        >
+          <Switch
+            label={t('cp.orientation.crosshatch')}
+            description={
+              params.crosshatch
+                ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
+                : null
+            }
+            help={t('cp.orientation.crosshatchHelp')}
+            checked={params.crosshatch}
+            onChange={(on) => setParam('crosshatch', on)}
+          />
+          {params.crosshatch && (
+            <div className="rounded-lg border border-slate-800 bg-sunken p-3">
+              <Switch
+                label={t('cp.orientation.includeNadir')}
+                help={t('cp.orientation.includeNadirHint')}
+                checked={Boolean(params.includeNadir)}
+                onChange={(on) => setParam('includeNadir', on)}
+              />
+            </div>
+          )}
+          <Switch
+            label={t('cp.orientation.tieLine')}
+            help={t('cp.orientation.tieLineHint')}
+            checked={Boolean(params.tieLine)}
+            onChange={(on) => setParam('tieLine', on)}
+          />
+          {uses.gimbal && (
+            <Field
+              label={t('cp.flight.gimbalPitch')}
+              unit="°"
+              help={t('cp.flight.gimbalHint')}
+              className="w-full [&_label]:w-40"
+            >
+              <NumberInput
+                className={fieldInput}
+                value={params.gimbalPitch}
+                min={-90}
+                max={0}
+                step={5}
+                onChange={(v) => setParam('gimbalPitch', Math.max(-90, Math.min(0, v)))}
+              />
+            </Field>
+          )}
+          {uses.why && (
+            <p data-testid="capture-fixed" className="text-xs leading-relaxed text-slate-300">
+              {t(`cp.flight.fixed.${uses.why}`)}
+            </p>
+          )}
+        </DrawerGroup>
+      )}
+      {!isMag && (
+        <DrawerGroup
           title={t('cards.lines')}
           defaultOpen={false}
-          summary={[
-            params.spacingMode === 'manual'
-              ? t('cards.sum.spacingManual', { m: params.manualSpacing })
-              : spacing != null
-                ? t('cards.sum.spacing', { m: spacing.toFixed(1) })
-                : null,
-            t('cards.sum.buffer', { pct: params.bufferPct }),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+          summary={<StateText items={groups.lines} />}
         >
+          {sideAlign && <SideAlignField sideAlign={sideAlign} />}
           <Switch
             label={t('cp.flight.manualSpacing')}
             description={
               params.spacingMode === 'manual'
-                ? t('cards.spacingManual')
+                ? t('cards.spacingManual', { m: params.manualSpacing })
                 : spacing != null
                   ? t('cards.spacingAuto', { m: spacing.toFixed(1) })
                   : t('cards.spacingAutoNoValue')
@@ -124,17 +178,6 @@ export default function FlightDrawer({
             checked={params.spacingMode === 'manual'}
             onChange={(on) => setParam('spacingMode', on ? 'manual' : 'auto')}
           />
-          {params.spacingMode === 'manual' && (
-            <Field label={t('cp.flight.lineDistance')} unit="m" className="w-40">
-              <NumberInput
-                className={fieldInput}
-                value={params.manualSpacing}
-                min={1}
-                max={2000}
-                onChange={(v) => setParam('manualSpacing', v)}
-              />
-            </Field>
-          )}
           <div className="flex flex-col gap-1.5">
             <GroupLabel>{t('cp.buffer.title')}</GroupLabel>
             <Segmented
@@ -188,6 +231,144 @@ export default function FlightDrawer({
             <p data-testid="overshoot-min" className="text-xs leading-relaxed text-slate-400">
               {t('cp.flight.overshootMin', { m: overshootMinM })}
             </p>
+          )}
+        </DrawerGroup>
+      )}
+      {!isMag && groups.terrain.length > 0 && (
+        <DrawerGroup
+          title={t('cards.terrainFollow')}
+          defaultOpen={false}
+          summary={<StateText items={groups.terrain} />}
+        >
+          <Field label={t('cp.terrain.tolerance')} unit="m" className="w-40">
+            <NumberInput
+              className={fieldInput}
+              value={terrainFollow.tolerance}
+              min={1}
+              max={20}
+              onChange={(v) => setTerrainFollow({ ...terrainFollow, tolerance: v })}
+            />
+          </Field>
+          {terrainResult && !terrainResult.error && (
+            <p className="text-xs leading-relaxed text-slate-300" data-testid="follow-result">
+              {followResultText(t, terrainResult, photoStepM)}
+            </p>
+          )}
+        </DrawerGroup>
+      )}
+      {!isMag && (uses.trigger || uses.heading) && (
+        <DrawerGroup
+          title={t(uses.trigger ? 'cards.capture' : 'cards.headingStops')}
+          part="disparo"
+          defaultOpen={false}
+          summary={<StateText items={groups.capture} />}
+        >
+          {uses.trigger && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Help
+                  about={t('cp.flight.triggerWaypoint')}
+                  text={t('cp.flight.triggerWaypointHint')}
+                >
+                  <GroupLabel>{t('cp.flight.triggerBy')}</GroupLabel>
+                </Help>
+                <Segmented
+                  label={t('cp.flight.triggerBy')}
+                  value={triggerMode}
+                  onChange={(v) => setParam('triggerMode', v)}
+                  options={[
+                    { value: 'distance', label: t('cp.flight.triggerDistance') },
+                    { value: 'time', label: t('cp.flight.triggerTime') },
+                    { value: 'waypoint', label: t('cp.flight.triggerWaypoint') },
+                  ]}
+                />
+              </div>
+              {/* intervalo escrito à mão: metros em Distância e Waypoint, segundos em Tempo */}
+              <Switch
+                label={t('cp.flight.manualInterval')}
+                description={
+                  params.intervalMode === 'manual'
+                    ? t('cards.intervalManual')
+                    : params.triggerMode !== 'time' && trigger?.intervalM != null
+                      ? t('cards.intervalAuto', {
+                          m: triggerText(params.triggerMode, { intervalM: trigger.intervalM }),
+                        })
+                      : t('cards.intervalAutoNoValue')
+                }
+                checked={params.intervalMode === 'manual'}
+                testId="interval-manual"
+                onChange={(on) => setParam('intervalMode', on ? 'manual' : 'auto')}
+              />
+            </>
+          )}
+          {/* só há pontos intermédios com foto por waypoint ou seguimento de terreno */}
+          {stopsShown && (
+            <div className="flex flex-col gap-1.5">
+              <Help
+                about={t('cp.flight.stops')}
+                text={
+                  <>
+                    <p>
+                      {t(stops === 'all' ? 'cp.flight.stopsHintAll' : 'cp.flight.stopsHintCorners')}
+                    </p>
+                    <p className="wrap-anywhere">
+                      {t(stops === 'all' ? 'cp.flight.stopsKmzAll' : 'cp.flight.stopsKmzCorners')}{' '}
+                      <span className="font-mono">
+                        {stops === 'all'
+                          ? 'toPointAndStopWithDiscontinuityCurvature'
+                          : 'waypointTurnMode toPointAndPassWithContinuityCurvature, useStraightLine 1'}
+                      </span>
+                    </p>
+                  </>
+                }
+              >
+                <GroupLabel>{t('cp.flight.stops')}</GroupLabel>
+              </Help>
+              <Segmented
+                label={t('cp.flight.stops')}
+                value={stops}
+                onChange={(v) => setParam('waypointStops', v)}
+                options={[
+                  { value: 'corners', label: t('cp.flight.stopsCorners') },
+                  { value: 'all', label: t('cp.flight.stopsAll') },
+                ]}
+              />
+            </div>
+          )}
+          {/* rumo da aeronave: segue a rota, ou fixo (smoothTransition com o mesmo ângulo) */}
+          {uses.heading && (
+            <div className="flex flex-col gap-1.5">
+              <Help
+                about={t('cp.flight.headingMode')}
+                text={t(headingFixed ? 'cp.flight.headingHintFixed' : 'cp.flight.headingHintRoute')}
+              >
+                <GroupLabel>{t('cp.flight.headingMode')}</GroupLabel>
+              </Help>
+              <Segmented
+                label={t('cp.flight.headingMode')}
+                testId="heading-mode"
+                value={headingFixed ? 'fixed' : 'route'}
+                onChange={(v) => setParam('headingMode', v)}
+                options={[
+                  { value: 'route', label: t('cp.flight.headingRoute') },
+                  { value: 'fixed', label: t('cp.flight.headingFixed') },
+                ]}
+              />
+              {headingFixed && (
+                <Field label={t('cp.flight.headingDeg')} unit="° · 0–359" className="mt-1.5 w-40">
+                  <NumberInput
+                    className={fieldInput}
+                    value={params.headingDeg}
+                    min={0}
+                    max={359}
+                    step={5}
+                    testId="heading-deg"
+                    wrap={(v) => wrapAngle(Math.round(v))}
+                    onChange={(v) => setParam('headingDeg', v)}
+                  />
+                </Field>
+              )}
+            </div>
           )}
         </DrawerGroup>
       )}
@@ -447,236 +628,6 @@ export default function FlightDrawer({
               {t('cp.mag.lineTable')}
             </Button>
           )}
-        </DrawerGroup>
-      )}
-      {!isMag && (
-        <DrawerGroup
-          title={t('cards.capture')}
-          summary={[
-            uses.why && t(`cp.flight.fixed.${uses.why}Sum`),
-            uses.trigger && t(`cards.sum.trigger.${triggerMode}`),
-            uses.trigger && params.intervalMode === 'manual' && t('cards.sum.intervalManual'),
-            uses.hasGimbal && t('cards.sum.gimbal', { deg: signed(params.gimbalPitch) }),
-            headingFixed
-              ? t('cards.sum.headingFixed', { deg: params.headingDeg })
-              : t('cards.sum.headingRoute'),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        >
-          {uses.why && (
-            <p data-testid="capture-fixed" className="text-xs leading-relaxed text-slate-300">
-              {t(`cp.flight.fixed.${uses.why}`)}
-            </p>
-          )}
-          {uses.trigger && (
-            <>
-              <div className="flex flex-col gap-1.5">
-                <Help
-                  about={t('cp.flight.triggerWaypoint')}
-                  text={t('cp.flight.triggerWaypointHint')}
-                >
-                  <GroupLabel>{t('cp.flight.triggerBy')}</GroupLabel>
-                </Help>
-                <Segmented
-                  label={t('cp.flight.triggerBy')}
-                  value={triggerMode}
-                  onChange={(v) => setParam('triggerMode', v)}
-                  options={[
-                    { value: 'distance', label: t('cp.flight.triggerDistance') },
-                    { value: 'time', label: t('cp.flight.triggerTime') },
-                    { value: 'waypoint', label: t('cp.flight.triggerWaypoint') },
-                  ]}
-                />
-              </div>
-              {/* intervalo escrito à mão: metros em Distância e Waypoint, segundos em Tempo */}
-              <Switch
-                label={t('cp.flight.manualInterval')}
-                description={
-                  params.intervalMode === 'manual'
-                    ? t('cards.intervalManual')
-                    : params.triggerMode !== 'time' && trigger?.intervalM != null
-                      ? t('cards.intervalAuto', {
-                          m: triggerText(params.triggerMode, { intervalM: trigger.intervalM }),
-                        })
-                      : t('cards.intervalAutoNoValue')
-                }
-                checked={params.intervalMode === 'manual'}
-                testId="interval-manual"
-                onChange={(on) => setParam('intervalMode', on ? 'manual' : 'auto')}
-              />
-              {params.intervalMode === 'manual' &&
-                (params.triggerMode === 'time' ? (
-                  <Field label={t('cp.flight.intervalValue')} unit="s" className="w-40">
-                    <NumberInput
-                      className={fieldInput}
-                      value={params.manualIntervalS}
-                      min={0.1}
-                      max={60}
-                      step={0.1}
-                      testId="interval-seconds"
-                      onChange={(v) => setParam('manualIntervalS', v)}
-                    />
-                  </Field>
-                ) : (
-                  <Field label={t('cp.flight.intervalValue')} unit="m" className="w-40">
-                    <NumberInput
-                      className={fieldInput}
-                      value={params.manualIntervalM}
-                      min={0.5}
-                      max={1000}
-                      step={0.5}
-                      testId="interval-metres"
-                      onChange={(v) => setParam('manualIntervalM', v)}
-                    />
-                  </Field>
-                ))}
-              {params.intervalMode === 'manual' && pace?.overlapPct != null && (
-                <p
-                  data-testid="interval-overlap"
-                  className={`-mt-1 text-xs leading-relaxed ${
-                    pace.overlapPct < 60 ? 'text-amber-300' : 'text-slate-400'
-                  }`}
-                >
-                  {t('cp.flight.intervalOverlap', {
-                    pct: Math.round(pace.overlapPct),
-                    m: `${pace.stepM.toFixed(1)} m`,
-                  })}
-                  {pace.overlapPct < 60 && ` ${t('cp.flight.intervalOverlapLow')}`}
-                </p>
-              )}
-            </>
-          )}
-          {/* só há pontos intermédios com foto por waypoint ou seguimento de terreno */}
-          {stopsShown && (
-            <div className="flex flex-col gap-1.5">
-              <Help
-                about={t('cp.flight.stops')}
-                text={
-                  <>
-                    <p>
-                      {t(stops === 'all' ? 'cp.flight.stopsHintAll' : 'cp.flight.stopsHintCorners')}
-                    </p>
-                    <p className="wrap-anywhere">
-                      {t(stops === 'all' ? 'cp.flight.stopsKmzAll' : 'cp.flight.stopsKmzCorners')}{' '}
-                      <span className="font-mono">
-                        {stops === 'all'
-                          ? 'toPointAndStopWithDiscontinuityCurvature'
-                          : 'waypointTurnMode toPointAndPassWithContinuityCurvature, useStraightLine 1'}
-                      </span>
-                    </p>
-                  </>
-                }
-              >
-                <GroupLabel>{t('cp.flight.stops')}</GroupLabel>
-              </Help>
-              <Segmented
-                label={t('cp.flight.stops')}
-                value={stops}
-                onChange={(v) => setParam('waypointStops', v)}
-                options={[
-                  { value: 'corners', label: t('cp.flight.stopsCorners') },
-                  { value: 'all', label: t('cp.flight.stopsAll') },
-                ]}
-              />
-            </div>
-          )}
-          {uses.gimbal && (
-            <Field
-              label={t('cp.flight.gimbalPitch')}
-              unit="°"
-              help={t('cp.flight.gimbalHint')}
-              className="w-full [&_label]:w-40"
-            >
-              <NumberInput
-                className={fieldInput}
-                value={params.gimbalPitch}
-                min={-90}
-                max={0}
-                step={5}
-                onChange={(v) => setParam('gimbalPitch', Math.max(-90, Math.min(0, v)))}
-              />
-            </Field>
-          )}
-          {/* rumo da aeronave: segue a rota, ou fixo (smoothTransition com o mesmo ângulo) */}
-          {uses.heading && (
-            <div className="flex flex-col gap-1.5">
-              <Help
-                about={t('cp.flight.headingMode')}
-                text={t(headingFixed ? 'cp.flight.headingHintFixed' : 'cp.flight.headingHintRoute')}
-              >
-                <GroupLabel>{t('cp.flight.headingMode')}</GroupLabel>
-              </Help>
-              <Segmented
-                label={t('cp.flight.headingMode')}
-                testId="heading-mode"
-                value={headingFixed ? 'fixed' : 'route'}
-                onChange={(v) => setParam('headingMode', v)}
-                options={[
-                  { value: 'route', label: t('cp.flight.headingRoute') },
-                  { value: 'fixed', label: t('cp.flight.headingFixed') },
-                ]}
-              />
-              {headingFixed && (
-                <Field label={t('cp.flight.headingDeg')} unit="° · 0–359" className="mt-1.5 w-40">
-                  <NumberInput
-                    className={fieldInput}
-                    value={params.headingDeg}
-                    min={0}
-                    max={359}
-                    step={5}
-                    testId="heading-deg"
-                    wrap={(v) => wrapAngle(Math.round(v))}
-                    onChange={(v) => setParam('headingDeg', v)}
-                  />
-                </Field>
-              )}
-            </div>
-          )}
-        </DrawerGroup>
-      )}
-      {!isMag && (
-        <DrawerGroup
-          title={t('cards.passes')}
-          defaultOpen={false}
-          summary={
-            [
-              params.crosshatch
-                ? t(params.includeNadir ? 'cards.sum.crossNadir' : 'cards.sum.cross')
-                : null,
-              params.tieLine ? t('cards.sum.tie') : null,
-            ]
-              .filter(Boolean)
-              .join(' · ') || t('cards.sum.passesNone')
-          }
-        >
-          <Switch
-            label={t('cp.orientation.crosshatch')}
-            description={
-              params.crosshatch
-                ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
-                : null
-            }
-            help={t('cp.orientation.crosshatchHelp')}
-            checked={params.crosshatch}
-            onChange={(on) => setParam('crosshatch', on)}
-          />
-          {params.crosshatch && (
-            <div className="rounded-lg border border-slate-800 bg-sunken p-3">
-              <Switch
-                label={t('cp.orientation.includeNadir')}
-                help={t('cp.orientation.includeNadirHint')}
-                checked={Boolean(params.includeNadir)}
-                onChange={(on) => setParam('includeNadir', on)}
-              />
-            </div>
-          )}
-          <Switch
-            label={t('cp.orientation.tieLine')}
-            help={t('cp.orientation.tieLineHint')}
-            checked={Boolean(params.tieLine)}
-            onChange={(on) => setParam('tieLine', on)}
-          />
         </DrawerGroup>
       )}
     </Drawer>

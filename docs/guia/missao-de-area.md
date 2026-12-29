@@ -105,7 +105,7 @@ Cada zona tem um número no mapa (Z1, Z2, …). No grupo «Zonas de exclusão» 
 - «Não levantar»: as linhas partem-se à volta da zona, mas a aeronave passa por cima dela ao ligar dois troços.
 - «Não sobrevoar»: as linhas acabam antes da zona e as ligações contornam-na. A «Distância à zona» (10 m por omissão) é a distância mínima da rota à zona. Na circular, no corredor e nos outros modos a rota não contorna as zonas: se cruzar uma, a exportação fica bloqueada; se a ida ou a volta da base cruzarem uma, ou passarem a menos da distância pedida, há um aviso.
 
-O contorno só entra na rota com «Seguir terreno» ligado. Sem ele, a ordem das linhas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação.
+O contorno só entra na rota com «Seguir o terreno» ligado. Sem ele, a ordem das linhas quase sempre passa ao lado da zona; quando não passa, o preflight bloqueia a exportação.
 
 Desenhe a zona com folga para a altura do obstáculo. A distância é à rota planeada, e a aeronave corta os cantos do contorno em curva. A ida e volta da base também contorna as zonas: ver [Bases e segurança](#5-bases-e-segurança).
 
@@ -115,13 +115,13 @@ O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo 
 
 ## 3. «Parâmetros de voo»
 
-Altura, velocidade, sobreposições e orientação das linhas. «Óptima» procura a orientação com menos linhas.
+Altura, velocidade, sobreposições, direcção das linhas e terreno. Por baixo dos campos, uma frase diz a distância entre linhas e entre fotografias, ou a densidade do LiDAR. «Menos linhas» procura a direcção com menos linhas.
 
-Ligue «Seguir terreno (AGL constante)» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
+Ligue «Seguir o terreno» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
 
 Com um LiDAR há mais um campo, a «Densidade pretendida». Escreva os pontos por m² de que precisa: o painel propõe a velocidade e o espaçamento que os dão com menos voos, e só os aplica no botão. O valor é a média da área, com um só retorno por impulso. A «Densidade mínima» das métricas é a do sítio com menos pontos entre as linhas, longe da orla da área. Na L3 depende do modo de varrimento; com o Mapper+ não há valor, porque o fabricante só publica a média.
 
-As opções menos usadas (prolongamento das linhas, modo de disparo, dupla grelha) abrem numa gaveta ao lado, pela ligação no fundo do cartão.
+As opções menos usadas (dupla grelha, inclinação da câmara, alinhar com um lado, espaçamento manual, margem, prolongamento, tolerância vertical, disparo) abrem numa gaveta ao lado, pelo botão no fundo do cartão, que diz as passagens e a inclinação da câmara e realça o que foi alterado.
 
 ## 4. «Divisão em voos»
 
@@ -136,7 +136,7 @@ Quando a missão não cabe numa bateria, escolha como a partir. O cartão tem tr
 | «Bateria» | Divide a área em blocos rectangulares, ao longo das linhas, que cabem numa bateria | Áreas grandes com várias bases; cada bloco fica perto da sua base. É o modo por omissão da «Geofísica», onde divide como «Blocos», para os voos ficarem ligados |
 | «Outra», «Quadrícula» | Quadrados do lado que indicar | Quer decidir o tamanho à mão |
 
-Em «Linhas», o tempo de cada voo conta a deslocação de ida e volta. Com bases marcadas é a da base do voo, e o corte refaz-se quando a base muda de sítio. Sem bases é a de uma base junto do voo, a menor possível: marque as bases para o número de voos ficar certo. Com «Seguir terreno» conta também as subidas. Uma linha que sozinha não caiba na bateria fica num voo só dela, com um aviso.
+Em «Linhas», o tempo de cada voo conta a deslocação de ida e volta. Com bases marcadas é a da base do voo, e o corte refaz-se quando a base muda de sítio. Sem bases é a de uma base junto do voo, a menor possível: marque as bases para o número de voos ficar certo. Com «Seguir o terreno» conta também as subidas. Uma linha que sozinha não caiba na bateria fica num voo só dela, com um aviso.
 
 Em «Bateria» e «Quadrícula» pode desligar uma célula clicando nela no mapa. Na «Geofísica» só em «Quadrícula»: em «Bateria» não há células.
 
@@ -150,7 +150,7 @@ Em «Linhas», em «Faixas» e com «Voo único» a divisão não olha ao alcanc
 
 Com bases marcadas, cada bloco começa e acaba do lado que dá menos deslocação à sua base. Se mover uma base depois de exportar, volte a exportar todos os voos: o sentido de um bloco pode ter mudado.
 
-As subidas, com «Seguir terreno» ligado, e uma base longe dos blocos gastam mais bateria. Se um voo deixar de caber no tempo útil, a divisão «Bateria» da câmara e do LiDAR deixa sozinha mais folga em cada voo, até caberem todos. Quando é o alcance visual que limita os blocos, a folga não os muda, e a divisão baixa o lado máximo. O cartão e uma nota do preflight dizem a folga ou o lado aplicado e os voos que dá. Por isso, mover uma base que marcou ou carregar o relevo pode mudar os blocos. As bases de «Propor bases» não os mudam: são feitas para os blocos que há, e aceitar a proposta, ou arrastar uma delas, deixa os blocos como estão. Dar à mão outra base a um bloco não os muda; se o voo deixar de caber com ela, o preflight avisa e oferece um botão que refaz os blocos, se houver uma folga ou um lado com que caibam todos. Em «Mais opções», «Folga por voo» é o mínimo que quer deixar livre. Se nem com 30 % de folga nem com blocos mais pequenos couberem todos, ou se isso pedir muitos mais voos, ficam os blocos pedidos e o preflight avisa: use o botão, se aparecer, aproxime a base ou marque outra.
+As subidas, com «Seguir o terreno» ligado, e uma base longe dos blocos gastam mais bateria. Se um voo deixar de caber no tempo útil, a divisão «Bateria» da câmara e do LiDAR deixa sozinha mais folga em cada voo, até caberem todos. Quando é o alcance visual que limita os blocos, a folga não os muda, e a divisão baixa o lado máximo. O cartão e uma nota do preflight dizem a folga ou o lado aplicado e os voos que dá. Por isso, mover uma base que marcou ou carregar o relevo pode mudar os blocos. As bases de «Propor bases» não os mudam: são feitas para os blocos que há, e aceitar a proposta, ou arrastar uma delas, deixa os blocos como estão. Dar à mão outra base a um bloco não os muda; se o voo deixar de caber com ela, o preflight avisa e oferece um botão que refaz os blocos, se houver uma folga ou um lado com que caibam todos. Em «Mais opções», «Folga por voo» é o mínimo que quer deixar livre. Se nem com 30 % de folga nem com blocos mais pequenos couberem todos, ou se isso pedir muitos mais voos, ficam os blocos pedidos e o preflight avisa: use o botão, se aparecer, aproxime a base ou marque outra.
 
 Um projecto gravado por uma versão com outra divisão abre com a de agora. As células desligadas e as bases à mão gravadas sem a divisão a que pertenciam não passam: o cartão 1 di-lo, e pede para as escolher outra vez. Os números dos blocos mudam: num projecto com voos por acabar, reveja quais são antes de voltar a exportar.
 

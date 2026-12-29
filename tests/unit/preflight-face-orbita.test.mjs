@@ -1,6 +1,6 @@
 /**
  * A folga ao solo e as alturas na face e na órbita (#171): a mensagem diz o
- * que sobe a rota nesse modo, nunca «Seguir terreno», e a nota das alturas diz
+ * que sobe a rota nesse modo, nunca «Seguir o terreno», e a nota das alturas diz
  * de que cota se descola. O que as mensagens mandam mudar resolve mesmo: as
  * alturas dos planos sobem.
  */
@@ -38,17 +38,19 @@ describe('folga ao solo por modo', () => {
       })
       for (const lang of ['pt', 'en'])
         for (const t of [text(lang, curta, /^clearance/), text(lang, colide, /^terrain-coll/)]) {
-          expect(t).not.toMatch(/Seguir terreno|Follow terrain|altura de voo|flight height/)
+          expect(t).not.toMatch(
+            /Seguir (o )?terreno|Follow (the )?terrain|altura de voo|flight height/,
+          )
           expect(t).not.toMatch(/[{}]/)
         }
     }
   })
 
-  test('área, corredor e circular têm «Seguir terreno»: a mensagem de sempre', () => {
+  test('área, corredor e circular têm «Seguir o terreno»: a mensagem de sempre', () => {
     for (const mode of ['area', 'corridor', 'circular']) {
       const curta = items(mode, { clearance: { minM: 8, maxM: 50 } })
       expect(code(curta, /^clearance-low/)).toBe('clearance-low')
-      expect(text('pt', curta, /^clearance-low/)).toMatch(/Seguir terreno/)
+      expect(text('pt', curta, /^clearance-low/)).toMatch(/Seguir o terreno/)
     }
   })
 

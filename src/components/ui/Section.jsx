@@ -104,10 +104,10 @@ export function Section({
  * `onClick` fizer), e diz se está aberta (`expanded`): aberta, fica
  * realçada e a seta vira-se para a gaveta. Alvo de 44 px (M3-U23: no campo,
  * com luvas). `boxed`: com o contorno e o título das caixas que fecham
- * (Cards.jsx, SubSection), quando fica a seguir a elas; `summary`: os valores
- * alterados do que lá está dentro, por baixo do nome e na descrição do botão.
+ * (Cards.jsx, SubSection), quando fica a seguir a elas; `summary`: o estado ou os
+ * valores alterados do que lá está dentro, por baixo do nome e na descrição do botão.
  * @param {{label: any, onClick: (e?: any) => void, expanded?: boolean, controls?: string,
- *   ariaLabel?: string, testId?: string, boxed?: boolean, summary?: string}} props
+ *   ariaLabel?: string, testId?: string, boxed?: boolean, summary?: any}} props
  */
 export function MoreButton({
   label,

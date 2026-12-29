@@ -11,7 +11,7 @@ const changed = (params, ...keys) => keys.some((k) => params[k] !== DEFAULT_PARA
 export const designSummary = (t, params) =>
   changed(params, 'magMinSourceM') ? t('cp.mag.sumSource', { m: params.magMinSourceM }) : ''
 
-/** «Orientação das linhas»: a direcção das linhas está à vista no cartão. @param {T} t @param {any} params */
+/** «Alinhar com estruturas ou um lado»: a direcção está à vista no cartão. @param {T} t @param {any} params */
 export const orientationSummary = (t, params) =>
   params.magStrikeOn ? t('cp.mag.sumStrike', { deg: params.magStrikeDeg }) : ''
 

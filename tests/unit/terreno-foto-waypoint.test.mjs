@@ -1,5 +1,5 @@
 /**
- * Seguir terreno com foto por waypoint (src/mission/terrainFollow.js,
+ * Seguir o terreno com foto por waypoint (src/mission/terrainFollow.js,
  * mergePhotoWaypoints): os pontos de foto do plano entram na rota do relevo
  * com a altura do perfil voado, a acção segue o ponto, os vértices do relevo
  * ficam, e os blocos e a exportação levam as acções certas.

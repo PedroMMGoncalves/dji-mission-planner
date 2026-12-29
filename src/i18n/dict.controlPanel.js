@@ -122,7 +122,7 @@ export default {
     en: 'Mean slope of {slope}° descending towards {az}°. For steep slopes with terrain following: lines along the contours ({lines}°). Keep the camera at nadir: with the aircraft heading following the route, an oblique camera would tilt along the contour, not towards the slope.',
   },
   'cp.terrain.slopeApplyLines': { pt: 'Linhas a {lines}°', en: 'Lines at {lines}°' },
-  'cp.orientation.optimal': { pt: 'Óptima', en: 'Optimal' },
+  'cp.orientation.optimal': { pt: 'Menos linhas', en: 'Fewest lines' },
   'cp.orientation.optimalTitle': {
     pt: 'Procura a direcção com menos linhas dentro do polígono real (menos viragens, menos tempo)',
     en: 'Searches for the direction with the fewest lines inside the real polygon (fewer turns, less time)',
@@ -197,15 +197,12 @@ export default {
 
   /* ---- Parâmetros de voo ---- */
   'cp.flight.altitudeRel': { pt: 'Altura acima da descolagem', en: 'Height above take-off' },
-  'cp.flight.altitudeTf': {
-    pt: 'Altura AGL (segue o terreno)',
-    en: 'AGL height (follows terrain)',
-  },
+  'cp.flight.altitudeTf': { pt: 'Altura AGL', en: 'AGL height' },
   'cp.flight.aglOverArea': {
-    pt: 'Sobre a área: {range} m acima do solo (sem seguir terreno, a altura é fixa em relação à descolagem).',
-    en: 'Over the area: {range} m above ground (without terrain following, the height is fixed relative to take-off).',
+    pt: 'Sobre a área, voa a {range} m acima do solo.',
+    en: 'Over the area, it flies {range} m above ground.',
   },
-  'cp.flight.gsdTarget': { pt: 'GSD alvo', en: 'Target GSD' },
+  'cp.flight.gsdTarget': { pt: 'GSD', en: 'GSD' },
   'cp.flight.altWarnPre': { pt: 'Acima de', en: 'Above' },
   'cp.flight.altWarnPost': {
     pt: '— excede o limite geral da categoria aberta (UE): é preciso operar na categoria específica, com autorização operacional.',
@@ -219,13 +216,39 @@ export default {
     en: 'Manual line spacing',
   },
   'cp.flight.lineDistance': { pt: 'Espaçamento entre linhas', en: 'Line spacing' },
+  // a frase do que sai dos campos (panel/flightState.js)
+  'cp.flight.backToSide': { pt: 'Voltar à sobreposição lateral', en: 'Back to side overlap' },
+  'cp.flight.backToFront': { pt: 'Voltar à sobreposição frontal', en: 'Back to forward overlap' },
+  'cp.flight.resLinesPct': {
+    pt: '{m} m entre linhas ({pct} % de sobreposição lateral)',
+    en: '{m} m between lines ({pct} % side overlap)',
+  },
+  'cp.flight.resLinesNone': {
+    pt: '{m} m entre linhas (sem sobreposição lateral)',
+    en: '{m} m between lines (no side overlap)',
+  },
+  'cp.flight.resPhotos': { pt: 'uma foto a cada {m} m', en: 'a photo every {m} m' },
+  'cp.flight.resPhotosPct': {
+    pt: 'uma foto a cada {m} m ({pct} % de sobreposição frontal)',
+    en: 'a photo every {m} m ({pct} % forward overlap)',
+  },
+  'cp.flight.resBoth': { pt: '{lines} e {photos}.', en: '{lines} and {photos}.' },
+  'cp.flight.resAsked': { pt: 'À altura pedida, {text}', en: 'At the requested height, {text}' },
+  'cp.flight.resDensity': {
+    pt: 'Densidade média de {mean} pts/m², mínima de {min}.',
+    en: 'Mean density of {mean} pts/m², minimum of {min}.',
+  },
+  'cp.flight.resDensityMean': {
+    pt: 'Densidade média de {mean} pts/m².',
+    en: 'Mean density of {mean} pts/m².',
+  },
   'cp.flight.triggerBy': { pt: 'Disparo por', en: 'Trigger by' },
   'cp.flight.triggerDistance': { pt: 'Distância', en: 'Distance' },
   'cp.flight.triggerTime': { pt: 'Tempo', en: 'Time' },
   'cp.flight.triggerWaypoint': { pt: 'Waypoint', en: 'Waypoint' },
   'cp.flight.triggerWaypointHint': {
-    pt: 'Uma foto por waypoint: cada linha é densificada a passos iguais ≤ intervalo, cada ponto leva uma acção de foto e o prolongamento não dispara. Não há disparo por distância; a paragem em cada ponto escolhe-se em «Paragem nos waypoints». Com «Seguir terreno», os pontos de foto passam a fazer parte da rota que segue o relevo, à altura do perfil voado.',
-    en: 'One photo per waypoint: each line is densified at equal steps ≤ interval, every point carries a take-photo action and the overshoot does not trigger. There is no distance trigger; stopping at each point is set in “Stop at waypoints”. With “Follow terrain”, the photo points become part of the terrain-following route, at the height of the flown profile.',
+    pt: 'Uma foto por waypoint: cada linha é densificada a passos iguais ≤ intervalo, cada ponto leva uma acção de foto e o prolongamento não dispara. Não há disparo por distância; a paragem em cada ponto escolhe-se em «Paragem nos waypoints». Com «Seguir o terreno», os pontos de foto passam a fazer parte da rota que segue o relevo, à altura do perfil voado.',
+    en: 'One photo per waypoint: each line is densified at equal steps ≤ interval, every point carries a take-photo action and the overshoot does not trigger. There is no distance trigger; stopping at each point is set in “Stop at waypoints”. With “Follow the terrain”, the photo points become part of the terrain-following route, at the height of the flown profile.',
   },
   'cp.flight.stops': { pt: 'Paragem nos waypoints', en: 'Stop at waypoints' },
   'cp.flight.stopsCorners': { pt: 'Só nos cantos', en: 'Corners only' },
@@ -251,30 +274,28 @@ export default {
     en: 'With IMU calibration, the L3 extends every line by at least {m} m, as Pilot 2 does: a smaller value is not written to the file.',
   },
   'cp.flight.fixed.pointCloud': {
-    pt: 'Com a L3 não há escolhas a fazer aqui, porque o ficheiro leva as do Pilot 2: gimbal a −90°, fotos por tempo, no intervalo que dá a sobreposição frontal pedida, e a aeronave virada para onde a rota segue.',
-    en: 'With the L3 there is nothing to choose here, because the file carries the Pilot 2 settings: gimbal at −90°, photos by time, at the interval that gives the wanted forward overlap, and the aircraft facing along the route.',
+    pt: 'Com a L3, o ficheiro leva as escolhas do Pilot 2: gimbal a −90° e a aeronave virada para onde a rota segue. As fotografias configuram-se com a L3, no cartão «Missão».',
+    en: 'With the L3, the file carries the Pilot 2 settings: gimbal at −90° and the aircraft facing along the route. The photos are set with the L3, in the “Mission” card.',
   },
-  'cp.flight.fixed.pointCloudSum': { pt: 'fixa pela L3', en: 'set by the L3' },
   'cp.flight.fixed.lidar': {
     pt: 'Este LiDAR grava por comando próprio: o ficheiro não leva disparo nem inclinação do gimbal.',
     en: 'This LiDAR records under its own control: the file carries no trigger and no gimbal angle.',
   },
-  'cp.flight.fixed.lidarSum': { pt: 'sem disparo no ficheiro', en: 'no trigger in the file' },
   'cp.flight.gimbalHint': {
     pt: '−90° = nadir (2D) · −60°/−45° = oblíqua, para reconstrução 3D',
     en: '−90° = nadir (2D) · −60°/−45° = oblique, for 3D reconstruction',
   },
 
   /* ---- Orientação das linhas ---- */
-  'cp.orientation.title': { pt: 'Orientação das linhas', en: 'Flight Line Orientation' },
+  'cp.orientation.title': { pt: 'Direcção das linhas', en: 'Line direction' },
   'cp.orientation.azimuthHint': {
     pt: 'Azimute das linhas: 0° = Norte–Sul · 90° = Este–Oeste',
     en: 'Flight line azimuth: 0° = North–South · 90° = East–West',
   },
   'cp.orientation.pending': { pt: 'por aplicar', en: 'not applied yet' },
   'cp.orientation.group': {
-    pt: 'Orientação em relação ao bloco',
-    en: 'Orientation relative to the block',
+    pt: 'Direcção em relação ao bloco',
+    en: 'Direction relative to the block',
   },
   'cp.orientation.parallel': { pt: 'Paralelas', en: 'Parallel' },
   // o rótulo curto do botão; o nome e a dica dizem o resto
@@ -286,8 +307,8 @@ export default {
     en: 'Direction relative to the block orientation (or to the longest edge of the polygon)',
   },
   'cp.orientation.reference': {
-    pt: 'Referência: {deg}° — orientação do bloco / lado mais longo',
-    en: 'Reference: {deg}° — block orientation / longest edge',
+    pt: '«Paralelas», «Perpend.» e «45°» contam-se da orientação do bloco, ou do lado mais longo da área: {deg}°.',
+    en: '“Parallel”, “Perpend.” and “45°” are measured from the block orientation, or from the longest side of the area: {deg}°.',
   },
   'cp.orientation.crosshatch': {
     pt: 'Dupla grelha perpendicular (crosshatch, 3D)',
@@ -1010,14 +1031,13 @@ export default {
     pt: 'Razão entre o espaçamento e a altura: {r}. O máximo é 2 para mapa, 1 para derivadas e 0.5 para modelação (Reid, 1980).',
     en: 'Ratio of spacing to height: {r}. The maximum is 2 for mapping, 1 for derivatives and 0.5 for modelling (Reid, 1980).',
   },
-  // os campos à vista no cartão 3 e os dois grupos dele que fecham
-  'cp.mag.altitude': { pt: 'Altura AGL', en: 'AGL height' },
+  // o espaçamento à vista no cartão 3 e os dois grupos dele que fecham
   'cp.mag.spacing': { pt: 'Espaçamento', en: 'Spacing' },
-  'cp.mag.direction': { pt: 'Direcção das linhas', en: 'Line direction' },
-  'cp.mag.follow': { pt: 'Seguir o terreno', en: 'Follow the terrain' },
   'cp.mag.calcTitle': { pt: 'Calcular altura e espaçamento', en: 'Calculate height and spacing' },
-  'cp.mag.orientTitle': { pt: 'Orientação das linhas', en: 'Line orientation' },
-  'cp.mag.fewestLines': { pt: 'Menos linhas', en: 'Fewest lines' },
+  'cp.mag.orientTitle': {
+    pt: 'Alinhar com estruturas ou um lado',
+    en: 'Align with structures or a side',
+  },
   // o grupo da gaveta com a tolerância vertical e o corte nos extremos
   'cp.mag.endsTitle': {
     pt: 'Tolerância e extremos das linhas',
@@ -1066,17 +1086,18 @@ export default {
     en: 'Smallest source',
   },
   'lidar.wanted': { pt: 'Densidade pretendida', en: 'Wanted density' },
+  'lidar.noArea': { pt: 'Desenhe a área para calcular.', en: 'Draw the area to calculate.' },
   'lidar.wantedHelp': {
-    pt: 'A média da área com as grelhas todas, contando um só retorno por impulso: é o valor conservador, e com vários retornos o voo dá mais. A proposta é a de menos voos entre as que cobrem o relevo com pelo menos 20 % de sobreposição lateral, dentro da velocidade da aeronave, do intervalo das fotos da L3 e da altura máxima do sensor. A altura não muda, e nada entra na missão sem o botão.',
-    en: 'The area mean over all grids, counting a single return per pulse: that is the conservative figure, and with multiple returns the flight gives more. The proposal is the one with the fewest flights among those that cover the terrain with at least 20 % side overlap, within the aircraft speed, the L3 photo interval and the maximum height of the sensor. The height does not change, and nothing enters the mission without the button.',
+    pt: 'A média da área com as grelhas todas, contando um só retorno por impulso: é o valor conservador, e com vários retornos o voo dá mais. A proposta é a de menos voos entre as que cobrem o relevo com pelo menos 20 % de sobreposição lateral, dentro da velocidade da aeronave, do intervalo das fotos da L3 e da altura máxima do sensor. A altura não muda, e nada entra na missão sem o botão. A densidade mínima é a do sítio com menos pontos entre as linhas; não se indica com o Mapper+, cujo fabricante só publica a média, nem abaixo de 20 % de sobreposição lateral.',
+    en: 'The area mean over all grids, counting a single return per pulse: that is the conservative figure, and with multiple returns the flight gives more. The proposal is the one with the fewest flights among those that cover the terrain with at least 20 % side overlap, within the aircraft speed, the L3 photo interval and the maximum height of the sensor. The height does not change, and nothing enters the mission without the button. The minimum density is that of the spot with the fewest points between lines; it is not given for the Mapper+, whose manufacturer publishes only the average, nor below 20 % side overlap.',
   },
   'lidar.proposal': {
-    pt: 'Proposta: {v} m/s e linhas a {s} m dão {d} pts/m² ({cost}).',
-    en: 'Proposal: {v} m/s and lines {s} m apart give {d} pts/m² ({cost}).',
+    pt: 'Proposta: {v} m/s e linhas a {s} m ({pct} % de sobreposição lateral) dão {d} pts/m² ({cost}).',
+    en: 'Proposal: {v} m/s and lines {s} m apart ({pct} % side overlap) give {d} pts/m² ({cost}).',
   },
   'lidar.same': {
-    pt: 'A missão já está na melhor combinação: {v} m/s e linhas a {s} m dão {d} pts/m² ({cost}).',
-    en: 'The mission is already at the best combination: {v} m/s and lines {s} m apart give {d} pts/m² ({cost}).',
+    pt: 'A missão já está na melhor combinação: {v} m/s e linhas a {s} m ({pct} % de sobreposição lateral) dão {d} pts/m² ({cost}).',
+    en: 'The mission is already at the best combination: {v} m/s and lines {s} m apart ({pct} % side overlap) give {d} pts/m² ({cost}).',
   },
   'lidar.limit.photos': {
     pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima a que as fotos da L3, no intervalo mínimo entre elas, dão a sobreposição frontal pedida. Para voar com menos pontos, baixe a sobreposição frontal, a taxa de impulsos ou suba.',
@@ -1092,7 +1113,7 @@ export default {
   },
   'lidar.costFlights': { pt: '{n} voos, agora {now}', en: '{n} flights, now {now}' },
   'lidar.costTime': { pt: '{n} min de voo, agora {now}', en: '{n} min of flight, now {now}' },
-  'lidar.apply': { pt: 'Aplicar velocidade e espaçamento', en: 'Apply speed and spacing' },
+  'lidar.apply': { pt: 'Aplicar', en: 'Apply' },
   'lidar.working': { pt: 'A experimentar combinações…', en: 'Trying combinations…' },
   'lidar.again': {
     pt: 'Propor de novo para {d} pts/m²',
@@ -1103,8 +1124,8 @@ export default {
     en: 'No proposal: the height is above the maximum of the sensor ({cap} m) at this pulse rate.',
   },
   'lidar.error.uncovered': {
-    pt: 'Sem proposta: a esta altura nenhum espaçamento razoável cobre o relevo. Ligue «Seguir terreno» ou suba.',
-    en: 'No proposal: at this height no reasonable spacing covers the terrain. Turn on “Follow terrain” or fly higher.',
+    pt: 'Sem proposta: a esta altura nenhum espaçamento razoável cobre o relevo. Ligue «Seguir o terreno» ou suba.',
+    en: 'No proposal: at this height no reasonable spacing covers the terrain. Turn on “Follow the terrain” or fly higher.',
   },
   'lidar.error.unreachable': {
     pt: 'Não se chega a essa densidade com esta taxa de impulsos: o máximo é {max} pts/m², à velocidade mínima.',
@@ -1498,10 +1519,7 @@ export default {
     pt: 'A área actual sai fora do relevo carregado — volte a descarregar o relevo global ou importe um MDT que a cubra.',
     en: 'The current area extends beyond the loaded terrain — download the global terrain again or import a DTM that covers it.',
   },
-  'cp.terrain.follow': {
-    pt: 'Seguir terreno (AGL constante)',
-    en: 'Follow terrain (constant AGL)',
-  },
+  'cp.terrain.follow': { pt: 'Seguir o terreno', en: 'Follow the terrain' },
   'cp.terrain.tolerance': { pt: 'Tolerância vertical', en: 'Vertical tolerance' },
   /* ---- erros do seguimento de terreno, por código (M3-C8) ---- */
   'cp.terrain.err.ref-outside-terrain': {
@@ -1628,13 +1646,9 @@ export default {
   /* ---- Intervalo manual, rumo fixo e espera nos pontos de inspecção ---- */
   'cp.flight.manualInterval': { pt: 'Intervalo de disparo manual', en: 'Manual trigger interval' },
   'cp.flight.intervalValue': { pt: 'Intervalo de disparo', en: 'Trigger interval' },
-  'cp.flight.intervalOverlap': {
-    pt: 'Sobreposição frontal resultante: {pct} % ({m} entre fotos); o campo da sobreposição frontal deixa de contar.',
-    en: 'Resulting forward overlap: {pct} % ({m} between photos); the forward overlap field no longer applies.',
-  },
   'cp.flight.intervalOverlapLow': {
-    pt: 'Abaixo de 60 % a reconstrução perde robustez.',
-    en: 'Below 60 % the reconstruction loses robustness.',
+    pt: 'Com menos de 60 % de sobreposição frontal, a reconstrução perde robustez.',
+    en: 'Below 60 % forward overlap the reconstruction loses robustness.',
   },
   'cp.flight.headingMode': { pt: 'Rumo da aeronave', en: 'Aircraft heading' },
   'cp.flight.headingRoute': { pt: 'Segue a rota', en: 'Follows the route' },

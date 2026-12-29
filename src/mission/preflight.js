@@ -170,7 +170,7 @@ function singleTransitS(c, plan) {
 
 /**
  * As mensagens da folga ao solo e das alturas dizem o que resolve em cada
- * modo: a face e a órbita não têm «Seguir terreno» nem uma altura de voo, e
+ * modo: a face e a órbita não têm «Seguir o terreno» nem uma altura de voo, e
  * sem base descola-se à cota do alvo e não à mínima da área (#171).
  */
 const GROUND_CODES = {

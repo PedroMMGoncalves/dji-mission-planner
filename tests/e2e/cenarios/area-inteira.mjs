@@ -6,7 +6,14 @@ import { exportKmz } from '../apoio/exportar.mjs'
 import { kmzTextos } from '../apoio/ficheiros.mjs'
 import { caixaM, clickMap, dragMarker } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, configure, marcarBase, undo } from '../apoio/painel.mjs'
+import {
+  abrirNoPainel,
+  closeDrawer,
+  configure,
+  marcarBase,
+  openDrawer,
+  undo,
+} from '../apoio/painel.mjs'
 import { savedProject } from '../apoio/projecto.mjs'
 import { rectRing, toLL, toM } from '../fixtures.mjs'
 
@@ -225,18 +232,20 @@ scenario('area-inteira-alinhar-com-um-lado', async () => {
     'alinhar: escolhido o rumo, a barra sai do mapa e o lado larga-se',
     (await barra.count()) === 0 && (await page.locator('path.area-side').count()) === 0,
   )
+  await openDrawer(page, 'voo')
   await page.getByTestId('side-select').selectOption('0')
   await page
     .getByTestId('side-align-panel')
     .getByRole('button', { name: 'Linhas perpendiculares a este lado' })
     .click()
-  check('alinhar: pela lista do cartão, a barra não aparece no mapa', (await barra.count()) === 0)
+  await closeDrawer(page)
+  check('alinhar: pela lista da gaveta, a barra não aparece no mapa', (await barra.count()) === 0)
   const q = await gravado(page)
   await page.waitForTimeout(1500)
   await exportReady(page)
   const rq = await rumoDasLinhas(await exportKmz(page, join(OUT, 'ai-perpendiculares.kmz')))
   check(
-    'alinhar: perpendiculares, no cartão, a 90° do lado, também no KMZ',
+    'alinhar: perpendiculares, na gaveta, a 90° do lado, também no KMZ',
     entre(q.angle, lado + 90) < 0.3 && entre(rq, q.angle) < 0.5 && q.angle >= 0 && q.angle < 360,
     `parâmetro ${q.angle}°, KMZ ${rq.toFixed(2)}°`,
   )

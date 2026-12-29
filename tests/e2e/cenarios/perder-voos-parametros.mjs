@@ -184,7 +184,7 @@ scenario('perder-voos-parametros', async () => {
   await arrastar()
   const meio = [await perguntas(), Number(await cursor.inputValue())]
   const pendente = cartao.getByTestId('angle-pending')
-  const numero = cartao.locator('input[type=number][aria-label="Azimute das linhas (°)"]')
+  const numero = cartao.locator('input[type=number][aria-label="Direcção das linhas (°)"]')
   const aArrastar = [Number(await numero.inputValue()), await pendente.innerText()]
   await page.screenshot({ path: join(OUT, 'cursor-por-aplicar.png') })
   check(
@@ -200,7 +200,7 @@ scenario('perder-voos-parametros', async () => {
     meio[0] === 2 &&
       Math.abs(meio[1] - 180) < 10 &&
       (await perguntas()) === 3 &&
-      /Mudar «Orientação das linhas» põe 4 dos 4/.test(doCursor),
+      /Mudar «Direcção das linhas» põe 4 dos 4/.test(doCursor),
     `${meio} · ${doCursor}`,
   )
   await cancelar()

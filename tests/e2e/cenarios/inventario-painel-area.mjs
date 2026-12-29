@@ -35,7 +35,7 @@ const INVENTARIO_INICIO = [
   ['missao', 'RTK', inv.field(/Posicionamento RTK/)],
   ['missao', 'preset de missão', inv.field(/Tipo de levantamento/)],
   ['voo', 'altitude', inv.field(/^Altura acima da descolagem|^Altura AGL|^Altitude/)],
-  ['voo', 'GSD alvo', inv.field(/GSD alvo/)],
+  ['voo', 'GSD', inv.field(/^GSD/)],
   ['voo', 'velocidade', inv.field(/^Velocidade/)],
   ['voo', 'sobreposição frontal', inv.field(/Sobreposição frontal/)],
   ['voo', 'sobreposição lateral', inv.field(/Sobreposição lateral/)],
@@ -49,19 +49,19 @@ const INVENTARIO_INICIO = [
   [
     'voo',
     'direcção das linhas (graus)',
-    (r) => r.locator('input[type=number][aria-label^="Azimute das linhas"]'),
+    (r) => r.locator('input[type=number][aria-label^="Direcção das linhas"]'),
   ],
   ['voo', '∥ Paralelas', inv.btn(/Paralelas/)],
   ['voo', '⊥ Perpendic.', inv.btn(/Perpendic/)],
   ['voo', '∠ Oblíquas 45°', inv.btn(/Oblíquas 45/)],
-  ['voo', 'Óptima', inv.exact('Óptima')],
+  ['voo', 'Menos linhas', inv.exact('Menos linhas')],
   ['voo', 'dupla grelha (crosshatch)', inv.field(/crosshatch/)],
   ['voo', 'fiada de amarração', inv.field(/Linha transversal de amarração/)],
   ['voo', 'expansão 0 %', inv.exact('0%')],
   ['voo', 'expansão 10 %', inv.exact('10%')],
   ['voo', 'expansão 20 %', inv.exact('20%')],
   ['voo', 'expansão 30 %', inv.exact('30%')],
-  ['voo', 'seguir terreno', inv.field(/Seguir terreno/)],
+  ['voo', 'seguir terreno', inv.field(/Seguir o terreno/)],
   ['mapa', 'Polígono', inv.btn(/Polígono/)],
   ['mapa', 'Rectângulo', inv.btn(/Rectângulo/)],
   ['mapa', 'Quadrado', inv.btn(/^Quadrado/)],
@@ -139,7 +139,8 @@ const INVENTARIO_AREA = [
   ['area', 'declive: linhas', inv.btn(/^Linhas a \d+°$/)],
   ['voo', 'tolerância vertical', inv.field(/Tolerância vertical/)],
   ['voo', 'paragem nos waypoints', inv.group(/Paragem nos waypoints/)],
-  ['voo', 'distância entre linhas', inv.field(/Espaçamento entre linhas/)],
+  ['voo', 'distância entre linhas', inv.id('manual-spacing')],
+  ['voo', 'voltar à sobreposição lateral', inv.exact('Voltar à sobreposição lateral')],
   ['voo', 'passagem nadir extra', inv.field(/Passagem nadir extra/)],
 ]
 const INVENTARIO_MOSAICO = [
@@ -297,7 +298,7 @@ scenario('inventario-painel-area', async () => {
   // com área e um MDT inclinado (sugestão de declive), divisões e bases
   const b = await openMission({ area: fx.rect, demFile: fx.demSteep })
   const p2 = b.page
-  await (await usa(p2, 'voo', inv.field(/Seguir terreno/))).check()
+  await (await usa(p2, 'voo', inv.field(/Seguir o terreno/))).check()
   await (await usa(p2, 'voo', inv.field(/Espaçamento manual/))).check()
   await (await usa(p2, 'voo', inv.field(/crosshatch/))).check()
   await closeDrawer(p2)

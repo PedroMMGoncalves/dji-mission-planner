@@ -46,7 +46,7 @@ A web page that plans a drone survey from the outline of the area to the files t
 2. **Draw the area** with the bar over the map (polygon, rectangle or square), or import it (KML, KMZ, GeoJSON, zipped Shapefile, WPML mission).
 3. **Mark the exclusion zones**, if there are obstacles or places to avoid.
 4. **Choose the aircraft, the sensor and the flight parameters**: height or target GSD, speed, overlaps or line spacing, line direction.
-5. **Check the terrain.** The global one downloads by itself; to fly low, import a local GeoTIFF and turn on **Follow terrain**.
+5. **Check the terrain.** The global one downloads by itself; to fly low, import a local GeoTIFF and turn on **Follow the terrain**.
 6. **Split into flights** if one battery is not enough, and **mark the bases** you will take off from.
 7. **Read the preflight**, in the header, and solve the blockers.
 8. **Export** the KMZ, print the mission report and take the field checklist.
@@ -90,7 +90,7 @@ An obstacle **outside the area**, or across its outline, is marked where it is: 
 
 ### 3. Flight parameters and terrain
 
-- GSD, footprint, spacing, trigger interval, LiDAR point density and swath are recomputed at each change; the **Optimal** direction finds the orientation with the fewest lines.
+- GSD, footprint, spacing, trigger interval, LiDAR point density and swath are recomputed at each change; the **Fewest lines** button finds the orientation with the fewest lines.
 - **Terrain following** gives each waypoint its height, from the global model (~30 m) or a local GeoTIFF, such as the DGT LiDAR one (50 cm or 2 m). No mission is exported without terrain under the route.
 - The **3D view** and the **elevation profile** show the route over the terrain and where the clearance is smallest.
 

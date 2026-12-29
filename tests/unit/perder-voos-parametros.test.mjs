@@ -575,7 +575,7 @@ describe('a frase', () => {
       'Mudar «Altura acima da descolagem» põe 12 dos 30 voos feitos por voar.',
     )
     expect(phrase('en', 'cp.orientation.title')).toBe(
-      'Changing “Flight Line Orientation” puts 12 of the 30 flights marked as done back to be flown.',
+      'Changing “Line direction” puts 12 of the 30 flights marked as done back to be flown.',
     )
   })
 })
