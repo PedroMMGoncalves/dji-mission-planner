@@ -169,8 +169,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 base, porque as alturas contam do chão de lá. Se a figura não se vê inteira da base,
                 o preflight avisa e propõe <strong>Descolar do ponto de calibração</strong>: leva a
                 aeronave a esse ponto e descola lá. Sem bases, a figura vai à cabeça do primeiro
-                voo. Para os outros dias de campo, «Exportar só o voo de calibração (KMZ)» dá-a
-                sozinha.
+                voo; em «Bateria», «Quadrícula» ou com uma grelha importada fica fora da missão, e o
+                cartão 3 di-lo e exporta-a à parte. Para os outros dias de campo, «Exportar só o voo
+                de calibração (KMZ)» dá-a sozinha.
               </p>
               <p>
                 Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada: faça

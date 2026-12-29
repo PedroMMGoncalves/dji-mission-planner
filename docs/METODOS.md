@@ -3691,6 +3691,8 @@ de cada voo nem a sobreposição. Verificações novas:
 - `mag-cal-alone`: sem bases, a figura de calibração não cabe, no alcance ou na
   bateria, com as linhas do seu voo e faz um voo só seu. Aviso. Com bases é sempre um
   voo só seu (#268), e a nota é `mag-cal-apart`.
+- `mag-cal-battery`: o voo só com a figura passa do tempo útil. Aviso.
+- `mag-cal-cells`: em células e sem bases marcadas, a figura fica fora da missão. Aviso.
 - `mag-cal-from-base`: de que base descola o voo de calibração, e a que distância fica
   o ponto mais afastado da figura. Nota.
 - `mag-cal-base-vlos`: a figura não se vê inteira do pior ponto da zona dessa base, a
@@ -4086,10 +4088,13 @@ de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
 (`withCalibration`), ficam inteiros no primeiro voo.
 
 **Com bases marcadas (#268)**, a figura é sempre um voo só seu, o primeiro, em
-«Linhas», «Blocos», «Área» e sem divisão (`calApart`, `figureApart` em
-`src/mission/blocks.js`). Os outros são os da missão sem a figura (`withoutFigure`):
+qualquer divisão, também em células: «Bateria», «Quadrícula» e uma grelha importada
+(`calApart`, `figureApart` em `src/mission/blocks.js`). Os outros são os da missão sem a figura (`withoutFigure`):
 ela junta-se ao plano no fim, depois das faixas e das linhas nos dois sentidos. Sem
-divisão são dois voos, o dela e o das linhas.
+divisão são dois voos, o dela e o das linhas. Em células, cada bloco fica com o número do
+seu sítio no mosaico, e a figura leva o 0 (`CELLS_FIGURE_ID`): as bases escolhidas à mão,
+os blocos desligados e os voos feitos não mudam ao pôr ou tirar a calibração. Só mudam os
+rótulos (`A-1`), que contam os voos.
 
 - Descola da base que deixa mais perto o ponto mais afastado da figura, com o raio da
   zona (`calibrationBase`, a medida de `assignBlocksToBases`), e volta a ela. Não se
@@ -4125,6 +4130,10 @@ tudo como estava. Exemplo: 600 × 2000 m com linhas a 50 m, 35 min úteis e 500 
 alcance, o ponto 500 m a oeste e 300 m a sul do canto: o primeiro voo tinha 766 m
 de raio para 400; ficam a figura (160 m) e os quatro voos do plano sem ela. Em
 «Área» e sem divisão a figura fica no primeiro voo, e o preflight avisa.
+
+Sem bases e em células, a figura não entra na missão: o corte das células não tem lugar
+para mais linhas, e sem base não há de onde descolar o voo dela. O cartão 3 e o preflight
+(`mag-cal-cells`) dizem-no, com o ficheiro avulso e a acção de marcar a base.
 
 **A descolar do ponto de calibração** (sem bases, ou por escolha), o alcance do voo só
 com a figura mede-se do centro dela, que é o ponto de calibração (`calibrationReachM`), sem descontar a zona de descolagem nem contar a
@@ -4162,9 +4171,9 @@ figura, nem se a aeronave entrar no relevo na ida ou na volta (`worstTransit`, a
 dos voos do plano). Não se verifica o regresso a meio da figura. Só se via o ponto: onde o relevo acaba, o seguimento de terreno fica
 na última cota válida, e numa encosta de 30 % com o relevo cortado 70 m para lá da
 área, uma figura pedida a 30 m passava a 9 m do chão com lados de 150 m, e 36 m
-abaixo dele com 300 m. Em «Linhas» e «Blocos» a figura está na rota, e as verificações
-da missão já a vêem; em «Bateria» e «Quadrícula» o preflight mostra as do ficheiro
-(`mag-cal-file-*`, `mag-cal-vlos` e `mag-cal-base-vlos`). A caixa do relevo a carregar inclui a figura em
+abaixo dele com 300 m. Quando a figura vai na missão, está na rota, e as verificações
+da missão já a vêem; em células sem bases o preflight mostra as do ficheiro
+(`mag-cal-file-*` e `mag-cal-vlos`). A caixa do relevo a carregar inclui a figura em
 todas as divisões.
 
 Com seguimento de terreno os pontos da figura sobem a diferença entre a altura de

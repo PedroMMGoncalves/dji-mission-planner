@@ -229,6 +229,7 @@ export default function ControlPanel({
     // a base de onde esse voo descola (null: do ponto de calibração), e o ficheiro
     calibrationFrom = null,
     calibrationFile = null,
+    calibrationIn = null,
   } = area
   const {
     terrain,
@@ -691,6 +692,10 @@ export default function ControlPanel({
           onPickMagCal={onPickMagCal}
           withBases={nBases > 0}
           calibrationFrom={calibrationFrom}
+          calibrationFile={calibrationFile}
+          calibrationIn={calibrationIn}
+          onExportCalibration={onExportCalibration}
+          exportBlocked={exportBlocked}
         />
 
         {/* 4. Divisão em voos */}

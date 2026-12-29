@@ -444,7 +444,7 @@ describe('o voo de calibração descola do ponto de calibração', () => {
         expect(items.some((i) => i.code === 'block-no-base')).toBe(false)
       // a figura leva mais de 4 minutos
       for (const { items } of both({ bases, usefulMin: 4 }))
-        expect(items.some((i) => i.code === 'battery-block' && i.params.id === 1)).toBe(true)
+        expect(items.some((i) => i.code === 'mag-cal-battery' && i.params.id === 1)).toBe(true)
     }
   })
   test('sem relevo no ponto é um bloqueio, como o de uma base sem relevo', () => {

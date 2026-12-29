@@ -163,17 +163,23 @@ scenario('preflight-botoes', async () => {
     JSON.stringify(foco),
   )
 
-  // dividida por bateria, a calibração não entra: o botão muda a divisão, e di-lo
+  // dividida por bateria e sem bases, a calibração não entra: marca-se uma base, ou
+  // muda-se a divisão
   await openDrawer(page, 'voo')
   await page.getByTestId('mag-overhead').fill('2')
   await page.getByTestId('mag-overhead').press('Tab')
   await closeDrawer(page)
   await configure(page, { split: 'Bateria' })
   await abrir()
-  await botao('mag-cal-cells').waitFor({ state: 'visible', timeout: 10000 })
-  const rotuloBlocos = await botao('mag-cal-cells').innerText()
+  const blocos = botao('mag-cal-cells').last()
+  await blocos.waitFor({ state: 'visible', timeout: 10000 })
+  const rotuloBlocos = await blocos.innerText()
   const antesDividir = (await guardado()).split.mode
-  await botao('mag-cal-cells').click()
+  check(
+    'botões: sem bases, a calibração em células oferece marcar a base',
+    (await botao('mag-cal-cells').first().innerText()) === 'Marcar a base no mapa',
+  )
+  await blocos.click()
   check(
     'botões: «Mudar a divisão para «Blocos»» muda-a, e o aviso sai',
     rotuloBlocos === 'Mudar a divisão para «Blocos»' &&
