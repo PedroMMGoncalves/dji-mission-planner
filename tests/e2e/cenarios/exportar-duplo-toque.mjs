@@ -15,12 +15,19 @@ scenario('exportar-duplo-toque', async () => {
   )
   const nomes = []
   page.on('download', (d) => nomes.push(d.suggestedFilename()))
-  const { x, y, width, height } = await botao.boundingBox()
-  await page.mouse.click(x + width / 2, y + height / 2, { clickCount: 4, delay: 20 })
+  // os toques saem do relógio da página: mandados daqui, com a máquina carregada chegavam mais
+  // de um segundo depois do ficheiro, e aí exportar outra vez é o que se quer
+  await botao.evaluate(async (b) => {
+    for (let i = 0; i < 4; i++) {
+      b.click()
+      await new Promise((r) => setTimeout(r, 40))
+    }
+  })
   await page.waitForTimeout(3000)
   check('quatro toques seguidos: um ficheiro', nomes.length === 1, nomes.join(', '))
+  const outro = page.waitForEvent('download', { timeout: 15000 }).catch(() => null)
   await botao.click()
-  await page.waitForTimeout(1500)
+  await outro
   check('passado um segundo, exporta outra vez', nomes.length === 2, nomes.join(', '))
 
   // o polígono da área: o menu diz que as zonas não vão
