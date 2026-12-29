@@ -337,7 +337,8 @@ describe('#145: o que cada modo lembra', () => {
   it('ir à Geofísica e voltar repõe a aeronave, o RTK, a altura e a divisão', () => {
     const there = switchKind(photo, true, null)
     expect(there.next.drone.payloadId).toBe('R3')
-    expect(there.next.splitMode).toBe('blocks')
+    // («Bateria», que com o magnetómetro divide como «Blocos»)
+    expect(there.next.splitMode).toBe('battery')
     expect(there.next.terrainFollow.enabled).toBe(true)
     expect(there.next.params.altitude).toBe(DEFAULT_PARAMS.altitude)
     expect(there.next.params.angle).toBe(30)

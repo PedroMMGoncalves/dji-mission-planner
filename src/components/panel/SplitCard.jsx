@@ -113,6 +113,11 @@ export default function SplitCard({
   setAllFlights,
   done = null,
 }) {
+  // a divisão com que se planeia: com o magnetómetro, «Bateria» divide como «Blocos»
+  const { mode } = geom.splitUsed ?? split
+  const linked = split.mode === 'battery' && mode === 'blocks'
+  // ou fica com os quadrados de antes, dos voos já feitos (settleDivision)
+  const kept = isMag && !gridActive && split.mode === 'battery' && !linked
   // os voos que, com esta divisão, não se vêem inteiros
   const vlosM = hw.vlosM
   const { terrainResult } = area
@@ -121,12 +126,31 @@ export default function SplitCard({
       splitOutOfSight(flownRoutes(blocks, terrainResult), {
         vlosM,
         zoneRadiusM,
-        mode: split.mode,
+        mode,
         grid: Boolean(gridActive),
         short: geom.sideShort,
       }),
-    [blocks, terrainResult, vlosM, zoneRadiusM, split.mode, gridActive, geom.sideShort],
+    [blocks, terrainResult, vlosM, zoneRadiusM, mode, gridActive, geom.sideShort],
   )
+  const stripsText = !(plan?.lines?.length > 0)
+    ? // sem área, ou sem plano dela, não há nada que caiba numa faixa
+      t('cp.split.blocksIdle', { min: usefulMin })
+    : plan?.strips?.length > 1
+      ? t('cp.split.blocksHint', {
+          // as faixas como saíram, e não o comprimento pedido (#141)
+          len: rangeText(
+            Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
+            Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
+          ),
+          strips: plan.strips.length,
+          min: usefulMin,
+        })
+      : t('cp.split.blocksOne', {
+          len: Math.round(blockLengthM ?? 0),
+          min: usefulMin,
+        })
+  // os quadrados que estavam desligados e que nesta divisão se voam
+  const flownAgain = linked ? geom.tileSel.disabled.size : 0
   // os voos fixos a que se tirou a marca
   const unmarked = (area.fixed?.flights ?? [])
     .map((/** @type {{label: string}} */ f) => f.label)
@@ -145,7 +169,7 @@ export default function SplitCard({
       testId="card-divisao"
       {...sec('divisao')}
       more={
-        !gridActive && (split.mode === 'tiles' || split.mode === 'battery')
+        !gridActive && (mode === 'tiles' || mode === 'battery')
           ? more('divisao', t('cards.moreCells'))
           : null
       }
@@ -324,28 +348,47 @@ export default function SplitCard({
           )}
           <Help about={splitName.blocks} text={t('cp.split.blocksHelp')}>
             <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-blocks">
-              {!(plan?.lines?.length > 0)
-                ? // sem área, ou sem plano dela, não há nada que caiba numa faixa
-                  t('cp.split.blocksIdle', { min: usefulMin })
-                : plan?.strips?.length > 1
-                  ? t('cp.split.blocksHint', {
-                      // as faixas como saíram, e não o comprimento pedido (#141)
-                      len: rangeText(
-                        Math.round(Math.min(...plan.strips.map((s) => s.lengthM))),
-                        Math.round(Math.max(...plan.strips.map((s) => s.lengthM))),
-                      ),
-                      strips: plan.strips.length,
-                      min: usefulMin,
-                    })
-                  : t('cp.split.blocksOne', {
-                      len: Math.round(blockLengthM ?? 0),
-                      min: usefulMin,
-                    })}
+              {stripsText}
             </p>
           </Help>
         </>
       )}
-      {!gridActive && split.mode === 'battery' && (
+      {linked && (
+        <Help about={splitName.battery} text={t('cp.split.batteryLinkedHelp')}>
+          <p className={`text-[12.5px] leading-relaxed ${BOX.info}`} data-testid="split-battery">
+            {stripsText}
+          </p>
+        </Help>
+      )}
+      {flownAgain > 0 && (
+        <Notice testId="split-cells-flown">
+          <p>{tCount(t, 'cp.split.cellsFlown', flownAgain, { n: flownAgain })}</p>
+          <button
+            type="button"
+            onClick={geom.restoreAllTiles}
+            className={`${buttonClass('secondary', 'sm')} mt-2`}
+          >
+            {t('cp.split.forgetOff')}
+          </button>
+        </Notice>
+      )}
+      {kept && (
+        <Notice testId="split-kept-cells">
+          <p>
+            {t('cp.split.keptCells')}
+            {geom.disabledTiles.size > 0 && ` ${t('cp.split.keptCellsOff')}`}
+          </p>
+          <button
+            type="button"
+            data-testid="link-flights"
+            onClick={geom.linkFlights}
+            className={`${buttonClass('secondary', 'sm')} mt-2`}
+          >
+            {t('cp.split.linkFlights')}
+          </button>
+        </Notice>
+      )}
+      {!gridActive && mode === 'battery' && (
         <>
           {tileSide != null && (
             <Help about={splitName.battery} text={t('cp.split.batteryHelp')}>

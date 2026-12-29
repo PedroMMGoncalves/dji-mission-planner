@@ -11,6 +11,8 @@ import DICT from '../../src/i18n/dict.preflight.js'
 import { missao } from '../lib/calibracao-em-celulas.mjs'
 import { campanha, planear, quadrado } from '../lib/medir-voos-fixos.mjs'
 
+// `battery`: os quadrados com que ficam os projectos com voos feitos (settleDivision). Os
+// outros dividem-se em «Blocos», e a sobreposição volta a contar (bateria-ligada.test.mjs)
 const CAMPO = quadrado(0, 0, 1200)
 const plano = async (mode, { controlo = 0, sobreposicao = 1, grelha = false } = {}) => {
   const params = {
@@ -20,7 +22,11 @@ const plano = async (mode, { controlo = 0, sobreposicao = 1, grelha = false } = 
   const { com } = missao(0, 'none', { grelha: true })
   const p = grelha
     ? { ...com, params: { ...com.params, ...params } }
-    : campanha({ campo: CAMPO, params, split: { mode, tileSize: 400, maxAreaHa: 25 } })
+    : campanha({
+        campo: CAMPO,
+        params,
+        split: { mode, tileSize: 400, maxAreaHa: 25, keptCells: true },
+      })
   return planear(p, { vlosM: 1000 })
 }
 const avisos = ({ m }, grid = false) =>
@@ -29,7 +35,7 @@ const avisos = ({ m }, grid = false) =>
     magnetometer: magnetometerInput({
       ...{ sensorType: m.sensor.type, params: m.params, speed: m.speed, spacingM: m.spacingM },
       ...{ plan: m.planOk, blocks: m.blocks, terrainResult: null, toleranceM: 5 },
-      ...{ ring: m.ring, splitMode: m.split.mode, grid },
+      ...{ ring: m.ring, splitMode: m.splitUsed.mode, grid },
     }),
   }).filter((i) => i.code.startsWith('mag-flights-unlinked'))
 const rotas = ({ m }) => JSON.stringify(m.blocks.map((b) => b.waypoints))

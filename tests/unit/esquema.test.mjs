@@ -169,7 +169,7 @@ describe('esquema JSON do ficheiro de projecto', () => {
     expect(n.disabledTilesLayout.cells.map((c) => c.id)).toEqual([0, 4])
     expect(validate({ ...json, blockBaseLayout: { ...layout, key: '' } })).toBe(false)
     expect(validate({ ...json, blockBaseLayout: { ...layout, outro: 1 } })).toBe(false)
-    expect(n.split).toMatchObject({ tileOrientationAuto: false, tileOrientation: 30, mosaic: 3 })
+    expect(n.split).toMatchObject({ tileOrientationAuto: false, tileOrientation: 30, mosaic: 4 })
     expect(n.inspectPoints).toHaveLength(2)
     expect(n.battery).toEqual({ aircraftId: 'M3E', batteryId: 'padrao', usefulMin: 27.5 })
   })

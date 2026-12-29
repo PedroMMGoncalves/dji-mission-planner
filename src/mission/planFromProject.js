@@ -47,6 +47,7 @@ import { defaultAircraftEquipment, resolveMissionBattery } from './equipment.js'
 import { usableBatteryMin } from './preflight.js'
 import { migrationWarnings } from './projectMigration.js'
 import { noFlyPlan } from './noFly.js'
+import { plannedSplit } from './plannedSplit.js'
 import { withSafeElevation } from '../utils/terrain.js'
 import {
   areaCells,
@@ -117,7 +118,8 @@ export function planMissionFromProject(
     triggerMode: normalizeTriggerMode(n.params?.triggerMode),
     waypointStops: normalizeWaypointStops(n.params?.waypointStops),
   }
-  const split = { ...DEFAULT_SPLIT, ...(n.split ?? {}) }
+  // a escolhida; planeia-se com `split`, que pode ser outra (plannedSplit)
+  const chosen = { ...DEFAULT_SPLIT, ...(n.split ?? {}) }
   const range = aircraft.speedRange ?? { min: 1, max: 20 }
   // a escrita; a que se voa pode ser menor (areaFlight)
   const askedSpeed = speedWithin(rawParams.speed, range)
@@ -148,7 +150,7 @@ export function planMissionFromProject(
       : n.battery
         ? resolveMissionBattery(null, aircraft.id, n.battery).usefulMin
         : batteryMinFor(aircraft, drone.payloadId, n.batteryByCombo ?? {})
-  const reservePct = Number.isFinite(split.reservePct) ? split.reservePct : 0
+  const reservePct = Number.isFinite(chosen.reservePct) ? chosen.reservePct : 0
   // as células de uma área da âncora não se gravam: refazem-se dela, com o
   // contorno, como ao abrir o projecto (#202)
   const savedCells = Array.isArray(n.cells) && n.cells.length ? n.cells : null
@@ -162,6 +164,7 @@ export function planMissionFromProject(
 
   /* --------- mosaico: manual ('tiles') ou dimensionado pela bateria --------- */
   const gridCells = savedCells ?? anchored?.cells ?? null
+  const split = plannedSplit(chosen, { lineSurvey: options.lineSurvey, gridCells })
   // zonas a não sobrevoar (#86): planeia-se sobre a área sem elas, alargadas
   // da margem mais o prolongamento das linhas (noFly.js)
   const noFly = noFlyPlan(ring, holes, split, overshootM, gridCells, routeTurns(options.export))
@@ -317,7 +320,9 @@ export function planMissionFromProject(
     payload,
     sensor,
     params,
-    split,
+    // a divisão escolhida, e a com que se planeou
+    split: chosen,
+    splitUsed: split,
     speed,
     batteryMin,
     reservePct,

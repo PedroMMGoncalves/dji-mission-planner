@@ -83,6 +83,10 @@ export default {
     pt: 'Este projecto vem de uma versão anterior e abre com a divisão de agora. As escolhas de blocos desligados e de bases à mão, gravadas sem a divisão a que pertenciam, não passaram: os blocos que estavam desligados voltam a ser voados e as bases são as automáticas. Escolha outra vez os blocos e as bases, e guarde o projecto.',
     en: 'This project comes from an earlier version and opens with today’s split. The disabled blocks and hand-assigned bases that were saved without the split they belonged to were not kept: blocks that were disabled are flown again and the bases are the automatic ones. Choose the blocks and the bases again, and save the project.',
   },
+  'cards.divisionLinked': {
+    pt: 'Este projecto vem de uma versão anterior. Com o magnetómetro, a divisão por «Bateria» passou a ligar os voos entre si, em blocos com linhas de controlo comuns: o número, a forma e os rótulos dos voos são outros. O lado máximo, a folga por voo e os quadrados desligados deixam de contar, e o chão desses quadrados volta a ser voado. Reveja os voos e as bases, e guarde o projecto.',
+    en: 'This project comes from an earlier version. With the magnetometer, the “Battery” split now links the flights to each other, in blocks with shared control lines: the number, shape and labels of the flights are different. The maximum side, the slack per flight and the disabled squares no longer count, and the ground of those squares is flown again. Review the flights and the bases, and save the project.',
+  },
   'cards.divisionRedone': {
     pt: 'Este projecto vem de uma versão anterior e abre com a divisão de agora: o número, a forma e os rótulos dos blocos podem ser outros. Reveja os blocos e as bases, e guarde o projecto.',
     en: 'This project comes from an earlier version and opens with today’s split: the number, shape and labels of the blocks may be different. Review the blocks and the bases, and save the project.',

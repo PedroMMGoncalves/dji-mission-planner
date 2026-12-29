@@ -36,7 +36,7 @@ const preflight = ({ m, layout }, batteryMin = 28) => {
   const magnetometer = magnetometerInput({
     ...{ sensorType: m.sensor.type, params: m.params, speed: m.speed, spacingM: m.spacingM },
     ...{ plan: m.planOk, blocks: m.blocks, terrainResult: m.terrainResult, toleranceM: 5 },
-    ...{ ring: m.ring, splitMode: m.split.mode, labels },
+    ...{ ring: m.ring, splitMode: m.splitUsed.mode, labels },
   })
   return preflightArea({
     ...{ plan: m.planOk, blocks: m.blocks, magnetometer, baseLayout: layout },

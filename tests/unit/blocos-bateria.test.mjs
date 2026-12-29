@@ -557,7 +557,9 @@ describe('projectos gravados', () => {
     for (const mode of ['tiles', 'none', 'lines', 'battery'])
       for (const mosaic of [undefined, 1, 2, 3])
         for (const extra of [sem, { ...sem, modeMemory }])
-          expect(normalizeProject(gravado({ mode, mosaic }, extra)).split.mosaic).toBe(3)
+          expect(normalizeProject(gravado({ mode, mosaic }, extra)).split.mosaic).toBe(
+            MOSAIC_VERSION,
+          )
   })
 })
 

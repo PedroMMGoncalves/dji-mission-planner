@@ -9,6 +9,7 @@ import { anchorArea } from '../utils/geo.js'
 import { matchFlightLog, planFlights, withFlownMission } from './flownBlock.js'
 import { resolveMissionBattery, vlosFor } from './equipment.js'
 import { planMissionFromProject } from './planFromProject.js'
+import { splitPatch } from './plannedSplit.js'
 
 /**
  * O que uma acção muda; o que falta fica como está. `anchor`: a âncora nova, que
@@ -60,7 +61,7 @@ export function changedProject(now, change) {
     const area = anchorArea(anchor)
     Object.assign(out, { ring: area?.ring ?? null, holes: [], cells: area?.cells ?? null })
   }
-  if (split) out.split = { ...now.split, ...split }
+  if (split) out.split = { ...now.split, ...splitPatch(now.split ?? {}, split) }
   if (noFlyZones) out.split = { ...out.split, noFlyZones }
   if (outsideZones) out.split = { ...out.split, outsideZones }
   if (params) out.params = { ...now.params, ...params }

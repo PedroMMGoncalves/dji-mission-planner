@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { anchorArea, longestEdgeBearing, validateRing } from '../utils/geo.js'
 import { longestStripFor } from '../mission/magBlocks.js'
 import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
+import { plannedSplit, splitPatch } from '../mission/plannedSplit.js'
 import { simplifyRing, simplifyRingIfNeeded } from '../utils/importArea.js'
 import { DEFAULT_ANCHOR, DEFAULT_SPLIT } from '../mission/defaults.js'
 import { finishDraft } from '../mission/draft.js'
@@ -122,7 +123,7 @@ export function useAreaGeometry({
   const [gridCells, setGridCells] = useState(null) // anéis das células da grelha
   const [split, setSplit] = useState(
     /** @returns {typeof DEFAULT_SPLIT &
-     *   {fixedFlights?: import('../mission/fixedFlights.js').FixedFlights}} */ () => ({
+     *   {fixedFlights?: import('../mission/fixedFlights.js').FixedFlights, keptCells?: boolean}} */ () => ({
       ...DEFAULT_SPLIT,
     }),
   )
@@ -192,7 +193,7 @@ export function useAreaGeometry({
      *   zoneNumbers: import('../mission/zoneNumbers.js').ZoneNumbers|null,
      *   cutZones: import('../mission/cutZones.js').CutZone[],
      *   fixedFlights?: import('../mission/fixedFlights.js').FixedFlights, areaOrigin: string|null,
-     *   importParts: any[]|null}} */ ({
+     *   keptCells?: boolean, importParts: any[]|null}} */ ({
       noFlyZones: [],
       outsideZones: [],
       zoneNumbers: null,
@@ -232,6 +233,11 @@ export function useAreaGeometry({
   }, [anchor])
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  const { lineSurvey } = options
+  const splitUsed = useMemo(
+    () => plannedSplit(split, { lineSurvey, gridCells }),
+    [split, lineSurvey, gridCells],
+  )
   // o maior plano que o operador mandou calcular, sabendo quanto demora (planSize.js)
   const [denseUpTo, setDenseUpTo] = useState(
     /** @type {import('../mission/planSize.js').PlanSize|null} */ (null),
@@ -268,7 +274,7 @@ export function useAreaGeometry({
     ring,
     holes,
     gridCells,
-    split,
+    split: splitUsed,
     tileSel,
     options,
     batteryMin,
@@ -307,6 +313,7 @@ export function useAreaGeometry({
       zoneNumbers: split.zoneNumbers ?? null,
       cutZones: split.cutZones ?? [],
       fixedFlights: split.fixedFlights,
+      keptCells: split.keptCells,
       areaOrigin,
       importParts,
     }
@@ -316,6 +323,7 @@ export function useAreaGeometry({
     split.zoneNumbers,
     split.cutZones,
     split.fixedFlights,
+    split.keptCells,
     areaOrigin,
     importParts,
   ])
@@ -380,7 +388,8 @@ export function useAreaGeometry({
       // marcar uma zona é um passo do histórico, para as marcas voltarem
       // sempre com os buracos a que se referem (#153)
       if (key === 'noFlyZones') pushHistory()
-      setSplit((s) => ({ ...s, [key]: value }))
+      const patch = typeof key === 'string' ? { [key]: value } : key
+      setSplit((s) => ({ ...s, ...splitPatch(s, patch) }))
     },
     [pushHistory],
   )
@@ -434,6 +443,17 @@ export function useAreaGeometry({
       guard.ask(
         { split: { fixedFlights: null } },
         () => applySettings({ fixedFlights: undefined }, () => {}, { code: 'redivide' }),
+        { what: 'redivide' },
+      ),
+    [guard, applySettings],
+  )
+
+  /** A «Bateria» do magnetómetro deixa os quadrados de antes, e os voos ficam ligados. */
+  const linkFlights = useCallback(
+    () =>
+      guard.ask(
+        { split: { keptCells: undefined } },
+        () => applySettings({ keptCells: undefined }, () => {}, { code: 'redivide' }),
         { what: 'redivide' },
       ),
     [guard, applySettings],
@@ -723,6 +743,7 @@ export function useAreaGeometry({
     setRing(null)
     setHoles([])
     setMarks([], []) // as marcas saem com as zonas: passavam para as da área seguinte
+    setSplit(({ keptCells: _, ...s }) => s) // os quadrados de antes eram dos voos desta
     setImportParts(null)
     setAreaOrigin(null)
     setGridCells(null)
@@ -870,7 +891,7 @@ export function useAreaGeometry({
       // e as do ficheiro levam os números seguintes
       const was = holesSnapshotRef.current.length
       importCheck.dropBases(drop.bases)
-      setSplit((s) => {
+      setSplit(({ keptCells: _, ...s }) => {
         // e as de fora que ficavam longe de mais, se foi o que se respondeu
         const kept = (s.outsideZones ?? NO_ZONES).filter((_, i) => !drop.zones.includes(i))
         const numbers = [...drop.zones]
@@ -1087,7 +1108,9 @@ export function useAreaGeometry({
     redrawing,
     setAnchorParam,
     gridCells,
+    // a divisão escolhida, e a com que se planeia (plannedSplit)
     split,
+    splitUsed,
     setSplitParam,
     setSplitFields,
     pushSettings,
@@ -1128,6 +1151,7 @@ export function useAreaGeometry({
     applySettings,
     chooseSplit,
     divideAgain,
+    linkFlights,
     divideRest,
     settingsStep,
     pushHistory,
@@ -1141,7 +1165,7 @@ export function useAreaGeometry({
     handleAreaClick,
     zones,
     // os vértices do contorno: não com a área feita de células
-    verticesEditable: !gridCells && split.mode !== 'tiles' && split.mode !== 'battery',
+    verticesEditable: !gridCells && splitUsed.mode !== 'tiles' && splitUsed.mode !== 'battery',
     handleAreaMove,
     nudgeArea,
     rotateArea,

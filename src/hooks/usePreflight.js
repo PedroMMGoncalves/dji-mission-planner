@@ -97,6 +97,7 @@ export function usePreflight({
   const { faceConfig, facePlan } = face
   const { inspectPoints } = inspect
   const { split } = geom
+  const splitMode = (geom.splitUsed ?? split).mode
   const { terrain, terrainFollow, terrainCovers, demSurface } = terrainState
   const {
     corridorRoute: corridorPlan,
@@ -467,7 +468,7 @@ export function usePreflight({
         terrainResult,
         toleranceM: terrainFollow.tolerance,
         ring: geom.ring,
-        splitMode: geom.gridCells ? 'tiles' : split.mode,
+        splitMode: geom.gridCells ? 'tiles' : splitMode,
         grid: Boolean(geom.gridCells),
         labels: blockFlightLabels,
         done,
@@ -483,7 +484,7 @@ export function usePreflight({
       speed,
       geom.ring,
       geom.gridCells,
-      split.mode,
+      splitMode,
       terrainResult,
       terrainFollow.tolerance,
     ],

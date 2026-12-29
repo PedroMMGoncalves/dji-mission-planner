@@ -105,7 +105,7 @@ describe('escolhas sem a sua divisão: abre com a de agora, e di-lo', () => {
     const s = await abrir(p)
     expect(s.geom.tiles).toEqual(tiles)
     expect(s.project.divisionNote).toBe('redone')
-    expect(s.gravado().split.mosaic).toBe(3)
+    expect(s.gravado().split.mosaic).toBe(4)
     expect(avisos(p)).toEqual([{ code: 'division-redone' }])
     // fora de uma divisao em celulas, nada mudou
     expect(avisos(antigo())).toEqual([])

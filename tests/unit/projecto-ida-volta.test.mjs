@@ -129,7 +129,7 @@ describe('M3-T4: o projecto vai e volta campo a campo', () => {
           expect(n.battery).toMatchObject(s.battery)
           break
         case 'split':
-          expect(n.split).toMatchObject({ ...s.split, reservePct: 0, mosaic: 3 })
+          expect(n.split).toMatchObject({ ...s.split, reservePct: 0, mosaic: 4 })
           break
         case 'disabledTiles':
           expect([...n.disabledTiles]).toEqual([...s.disabledTiles])

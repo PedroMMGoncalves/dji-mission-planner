@@ -53,7 +53,8 @@ export const cases = () =>
             ring: ring.map(P),
             params: { ...params, angle },
             battery: { usefulMin: 25 },
-            split: { mode, tileSize: 300, mosaic: 3 },
+            // (no magnetómetro, os quadrados com que um projecto com voos feitos fica)
+            split: { mode, tileSize: 300, mosaic: 3, keptCells: true },
           },
         ]),
       ),

@@ -29,6 +29,13 @@ import { BOX, SMALL } from '../ui/boxes.js'
 import { useHeldEdit } from '../ui/editGesture.js'
 import { correctedField } from './correctedField.js'
 
+/** O que se diz da divisão de um projecto anterior (projectMigration.js, `divisionNote`). */
+const DIVISION_TEXT = {
+  dropped: 'cards.divisionDropped',
+  redone: 'cards.divisionRedone',
+  linked: 'cards.divisionLinked',
+}
+
 /** O nome da missão: com voos feitos só muda ao sair do campo ou com Enter. */
 function MissionName({ t, name, onChange }) {
   const [draft, setDraft] = useState(/** @type {string|null} */ (null))
@@ -93,7 +100,7 @@ function OpenedNote({ t, testId, onDismiss, children }) {
  *   onProjectReset: () => void,
  *   choicesNote: any,
  *   onDismissChoicesNote: (...args: any[]) => any,
- *   divisionNote: 'dropped'|'redone'|null,
+ *   divisionNote: 'dropped'|'redone'|'linked'|null,
  *   onDismissDivisionNote: (...args: any[]) => any,
  *   corrected: import('../../mission/projectMigration.js').CorrectedField[],
  *   onDismissCorrected: (...args: any[]) => any,
@@ -239,9 +246,7 @@ export default function MissionCard({
       )}
       {divisionNote && (
         <OpenedNote t={t} testId="project-division-note" onDismiss={onDismissDivisionNote}>
-          <p>
-            {divisionNote === 'dropped' ? t('cards.divisionDropped') : t('cards.divisionRedone')}
-          </p>
+          <p>{t(DIVISION_TEXT[divisionNote] ?? DIVISION_TEXT.redone)}</p>
         </OpenedNote>
       )}
       {corrected.length > 0 && (

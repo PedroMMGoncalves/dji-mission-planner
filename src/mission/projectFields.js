@@ -180,6 +180,8 @@ export const SPLIT_RULES = {
   },
   // sem eles, a área divide-se inteira, e o registo de voos diz o que se voou
   fixedFlights: { ok: validFixed, fix: () => undefined },
+  // a «Bateria» do magnetómetro com os quadrados de antes (settleDivision)
+  keptCells: { ok: (v) => v === true, fix: () => undefined },
   tileSize: field(SPLIT_LIMITS.tileSize),
   tileOrientation: DEGREES,
   tileOrientationAuto: BOOL,

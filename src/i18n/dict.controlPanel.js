@@ -1052,8 +1052,8 @@ export default {
     en: 'control lines and overlap',
   },
   'cp.mag.controlHint': {
-    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Com blocos convém 5: cada voo nivela-se pelos seus cruzamentos. Ficam todas à mesma distância; as linhas curtas dos cantos só têm os dois cruzamentos com os troços nos cantos ligados. Na divisão por «Linhas» ou por «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (divisão por «Linhas» ou por «Blocos»).',
-    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. With blocks, 5 is better: each flight is levelled by its own crossings. They are all the same distance apart; the short lines at the corners only get their two crossings with the corner stretches turned on. When split by "Lines" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (split by "Lines" or "Blocks").',
+    pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Com blocos convém 5: cada voo nivela-se pelos seus cruzamentos. Ficam todas à mesma distância; as linhas curtas dos cantos só têm os dois cruzamentos com os troços nos cantos ligados. Na divisão por «Linhas», «Bateria» ou «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (nas mesmas divisões).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. With blocks, 5 is better: each flight is levelled by its own crossings. They are all the same distance apart; the short lines at the corners only get their two crossings with the corner stretches turned on. When split by "Lines", "Battery" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (in the same splits).',
   },
   'cp.mag.cornerControl': {
     pt: 'Troços de controlo nos cantos',
@@ -1068,8 +1068,8 @@ export default {
     en: 'Lines in both directions',
   },
   'cp.mag.reciprocalHint': {
-    pt: 'No início do primeiro voo das linhas, duas voam-se também ao contrário (por «Bateria», no primeiro voo em que caibam): a diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Ligue no primeiro dia da campanha ou quando remontar o sensor.',
-    en: 'At the start of the first flight of the lines, two are also flown in reverse (with “Battery”, in the first flight where they fit): the difference between the two directions is the heading error left by the calibration. Turn on for the first day of the campaign or after remounting the sensor.',
+    pt: 'No início do primeiro voo das linhas, duas voam-se também ao contrário (em quadrados por bateria, no primeiro voo em que caibam): a diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Ligue no primeiro dia da campanha ou quando remontar o sensor.',
+    en: 'At the start of the first flight of the lines, two are also flown in reverse (in battery-sized squares, in the first flight where they fit): the difference between the two directions is the heading error left by the calibration. Turn on for the first day of the campaign or after remounting the sensor.',
   },
   'cp.mag.margin': {
     pt: 'Margem à volta da área',
@@ -1256,6 +1256,28 @@ export default {
     pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e os blocos cortam-se para cada voo caber no alcance visual: se algum não couber, o cartão di-lo. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Se um voo não couber no tempo útil com a base onde está, ou com o relevo, a divisão deixa mais folga em cada voo, ou faz blocos de lado menor, e di-lo: mover uma base que marcou pode então mudar os blocos. As bases de «Propor bases» não os mudam.',
     en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and the blocks are cut for each flight to fit within visual range: if one does not fit, this card says so. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. If a flight does not fit in the usable time with the base where it is, or with the relief, the split leaves more slack in each flight, or makes blocks with a shorter side, and says so: moving a base you marked can then change the blocks. Bases from “Propose bases” do not change them.',
   },
+  'cp.split.batteryLinkedHelp': {
+    pt: 'Com o magnetómetro, «Bateria» divide como «Blocos», com a forma e o comprimento automáticos: as linhas partem-se sobre linhas de controlo voadas dos dois lados, e os voos ficam ligados entre si para se acertar o nível. O corte conta com as bases marcadas: pôr ou mover uma pode mudar os voos. Para escolher a forma ou o comprimento, use «Blocos». Para desligar partes da área, use «Quadrícula», em que os voos não ficam ligados, ou desenhe zonas «Não levantar».',
+    en: 'With the magnetometer, “Battery” splits like “Blocks”, with automatic shape and length: lines are cut on control lines flown from both sides, and the flights are linked to each other so that their levels can be matched. The cut takes the marked bases into account: adding or moving one can change the flights. To choose the shape or the length, use “Blocks”. To turn off parts of the area, use “Tiles”, where flights are not linked, or draw “No survey” zones.',
+  },
+  'cp.split.cellsFlownOne': {
+    pt: 'O quadrado que estava desligado volta a ser voado: nesta divisão não há quadrados. Se não é para voar, desenhe aí uma zona «Não levantar».',
+    en: 'The square that was disabled is flown again: this split has no squares. If it is not to be flown, draw a “No survey” zone there.',
+  },
+  'cp.split.cellsFlown': {
+    pt: 'Os {n} quadrados que estavam desligados voltam a ser voados: nesta divisão não há quadrados. Se não são para voar, desenhe aí zonas «Não levantar».',
+    en: 'The {n} squares that were disabled are flown again: this split has no squares. If they are not to be flown, draw “No survey” zones there.',
+  },
+  'cp.split.forgetOff': { pt: 'Voar tudo', en: 'Fly everything' },
+  'cp.split.keptCells': {
+    pt: 'A divisão ficou em quadrados, como na versão anterior, porque há voos feitos. Estes voos não ficam ligados entre si: não há como acertar o nível de uns com os outros. «Dividir de novo» liga-os, mas o chão dos voos feitos pode ter de se voar outra vez.',
+    en: 'The split was kept in squares, as in the earlier version, because some flights are done. These flights are not linked to each other: their levels cannot be matched. “Split again” links them, but the ground of the flights already done may have to be flown again.',
+  },
+  'cp.split.keptCellsOff': {
+    pt: 'Os quadrados desligados também voltam a ser voados.',
+    en: 'The disabled squares are flown again too.',
+  },
+  'cp.split.linkFlights': { pt: 'Dividir de novo', en: 'Split again' },
   'cp.split.batteryUse': {
     pt: ', dimensionados para {min} min úteis por voo',
     en: ', sized for {min} usable min per flight',
