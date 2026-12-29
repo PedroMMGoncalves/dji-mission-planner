@@ -20,8 +20,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **As fotografias da Zenmuse L3 configuram-se nos parâmetros dela**, no cartão da missão: a
   sobreposição frontal fica junto do tamanho da foto, com o intervalo e a sobreposição que saem e a
   velocidade máxima para 60, 70 e 80 %. O botão do preflight leva lá.
-- **O varrimento da L3 escolhe-se em três botões** (linear, estrela e não repetitivo), com o desenho e
-  o uso que o manual indica para cada um.
+- **O varrimento da L3 escolhe-se numa lista com as três formas** (linear, estrela e não repetitivo),
+  cada uma com o desenho e o uso que o manual indica.
 - **Cada tipo de sensor tem as suas sobreposições**: 80/70 % com câmara e 70/50 % com LiDAR. Trocar de
   um para o outro repõe as que lá estavam, também no corredor. Os projectos gravados abrem com as suas.
 - **Os LiDAR são a L3 e o Mapper+**: o sensor personalizado passa a ser só uma câmara. Um projecto que
