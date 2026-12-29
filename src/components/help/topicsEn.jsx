@@ -73,9 +73,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
             <li>
               <strong>3 Flight parameters</strong> — height, speed, overlaps, line direction. Drawer
               “Flight lines, trigger and camera”: manual spacing, buffer, overshoot, trigger,
-              gimbal, heading, crosshatch, tie line. In “Geophysics”, the card starts with the
-              objective and ends with the calibration flight, and the drawer is called “Control
-              lines, margin and times”.
+              gimbal, heading, crosshatch, tie line. In “Geophysics”, the card shows the objective,
+              the height, the spacing, the speed, the line direction and the calibration flight.
+              When closed, the groups “Calculate height and spacing” and “Line orientation” and the
+              drawer “Control lines, margin and times” show the changed values.
             </li>
             <li>
               <strong>4 Split into flights</strong> — how the mission is cut into batteries. Drawer
@@ -142,14 +143,15 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <p>
                 <strong>Geophysics</strong> — the survey with the MagDrone R3 magnetometer, on the
                 Matrice 300 RTK or the Matrice 400. It uses the cards of “Area” and picks the sensor
-                and the “Blocks” split by itself. “Follow terrain” is mandatory: without it, the
+                and the “Blocks” split by itself. “Follow the terrain” is mandatory: without it, the
                 export is blocked.
               </p>
               <ul>
                 <li>
-                  <strong>Objective</strong> (card 3) — choose it and give the “Smallest source”:
-                  the app proposes the height and the spacing, and only the “Apply height and
-                  spacing” button applies them.
+                  <strong>Objective</strong> (card 3) — a sentence says whether the height and the
+                  spacing are suitable. In “Calculate height and spacing”, give the “Smallest
+                  source”: the app proposes both values, and only the “Apply height and spacing”
+                  button applies them.
                 </li>
                 <li>
                   <strong>Control lines</strong> — perpendicular to the survey lines, to level the
@@ -157,7 +159,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   <strong>Calibration flight</strong> — a figure of eight on the headings of the
-                  lines and the control lines. Mark the centre with “Pick on the map”, at a point
+                  lines and the control lines. Mark the centre with “Mark on the map”, at a point
                   where the magnetic field varies little; with no point, the mission is exported
                   without it.
                 </li>

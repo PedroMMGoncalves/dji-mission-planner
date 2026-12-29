@@ -80,9 +80,9 @@ scenario('magnetometro-r3-m400-l3', async () => {
   await abrirNoPainel(page, 'voo')
   const voo = page.getByTestId('card-voo')
   check(
-    'R3: espaçamento e corte à vista; sem sobreposições no cartão',
+    'R3: espaçamento à vista e corte na gaveta; sem sobreposições no cartão',
     (await voo.getByTestId('mag-spacing').isVisible()) &&
-      (await voo.getByTestId('mag-cut').isVisible()) &&
+      (await page.getByTestId('drawer-voo').getByTestId('mag-cut').count()) === 1 &&
       !/Sobreposição frontal|Front overlap/.test(await voo.innerText()),
   )
   // a Geofísica entra com o seguimento de terreno ligado (#145)

@@ -110,7 +110,7 @@ scenario('preflight-botoes', async () => {
     await page.evaluate(() => document.activeElement?.dataset?.testid ?? ''),
   )
 
-  // os waypoints: Métricas, cartão 3 e KMZ, com a missão em vários voos
+  // os waypoints: Métricas, gaveta do cartão 3 e KMZ, com a missão em vários voos
   await openDrawer(page, 'voo')
   await page.getByTestId('mag-overhead').fill('27')
   await page.getByTestId('mag-overhead').press('Tab')
@@ -124,14 +124,16 @@ scenario('preflight-botoes', async () => {
     await page.getByTestId('stats-waypoints').locator('[data-tone]').innerText(),
   )
   const nCartao = Number(
-    /(\d+) waypoints com altura própria/.exec(await page.getByTestId('card-voo').innerText())?.[1],
+    /(\d+) waypoints com altura própria/.exec(
+      await page.getByTestId('mag-follow-result').textContent(),
+    )?.[1],
   )
   const rotulo = await headerExport(page).innerText()
   await page.screenshot({ path: join(OUT, 'preflight-botoes-voos.png') })
   const rotas = await readRoutes(await exportKmz(page, join(OUT, 'botoes-voos.zip')))
   const nKmz = rotas.reduce((n, r) => n + (r.wpml.match(/<wpml:index>/g) ?? []).length, 0)
   check(
-    'waypoints: as Métricas, o cartão 3 e os KMZ dizem o mesmo número',
+    'waypoints: as Métricas, a gaveta do cartão 3 e os KMZ dizem o mesmo número',
     rotas.length >= 2 && nMetricas > 0 && nMetricas === nCartao && nMetricas === nKmz,
     `métricas ${nMetricas}, cartão 3 ${nCartao}, KMZ ${nKmz} em ${rotas.length} voos`,
   )

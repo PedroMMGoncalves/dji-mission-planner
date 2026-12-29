@@ -76,8 +76,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <strong>3 Parâmetros de voo</strong> — altura, velocidade, sobreposições, orientação
               das linhas. Gaveta «Linhas de voo, disparo e câmara»: espaçamento manual, margem,
               prolongamento, disparo, gimbal, rumo, dupla grelha, linha de amarração. Na
-              «Geofísica», o cartão começa pelo objectivo e acaba no voo de calibração, e a gaveta
-              chama-se «Linhas de controlo, margem e tempos».
+              «Geofísica», o cartão tem à vista o objectivo, a altura, o espaçamento, a velocidade,
+              a direcção das linhas e o voo de calibração. Fechados, os grupos «Calcular altura e
+              espaçamento» e «Orientação das linhas» e a gaveta «Linhas de controlo, margem e
+              tempos» mostram os valores alterados.
             </li>
             <li>
               <strong>4 Divisão em voos</strong> — como a missão se parte por baterias. Gaveta
@@ -144,14 +146,15 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>Geofísica</strong> — o levantamento com o magnetómetro MagDrone R3, no
                 Matrice 300 RTK ou no Matrice 400. Usa os cartões da «Área» e escolhe sozinha o
-                sensor e a divisão em «Blocos». «Seguir terreno» é obrigatório: sem ele, a
+                sensor e a divisão em «Blocos». «Seguir o terreno» é obrigatório: sem ele, a
                 exportação fica bloqueada.
               </p>
               <ul>
                 <li>
-                  <strong>Objectivo</strong> (cartão 3) — escolha-o e indique a «Fonte mais
-                  pequena»: a aplicação propõe a altura e o espaçamento, que só o botão «Aplicar
-                  altura e espaçamento» aplica.
+                  <strong>Objectivo</strong> (cartão 3) — uma frase diz se a altura e o espaçamento
+                  são adequados. Em «Calcular altura e espaçamento», indique a «Fonte mais pequena»:
+                  a aplicação propõe os dois valores, que só o botão «Aplicar altura e espaçamento»
+                  aplica.
                 </li>
                 <li>
                   <strong>Linhas de controlo</strong> — perpendiculares às do levantamento, para
@@ -159,7 +162,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   <strong>Voo de calibração</strong> — um oito nos rumos das linhas e do controlo.
-                  Marque o centro com «Escolher no mapa», num ponto onde o campo magnético varie
+                  Marque o centro com «Marcar no mapa», num ponto onde o campo magnético varie
                   pouco; sem ponto, a missão sai sem ele.
                 </li>
               </ul>

@@ -80,10 +80,10 @@ for (const [modoGuia, viewport] of [
     await page.screenshot({ path: join(OUT, `${nome}-area.png`) })
     // 3. parâmetros, ou objectivo: o visto segue os valores em uso
     if (geo) {
-      await escreveNoVoo(page, /Espaçamento entre linhas|Spacing between/, 250)
+      await escreveNoVoo(page, /^Espaçamento|^Spacing/, 250)
       await esperaPasso(page, 'objective')
       const largo = await lerGuia(page)
-      await escreveNoVoo(page, /Espaçamento entre linhas|Spacing between/, 100)
+      await escreveNoVoo(page, /^Espaçamento|^Spacing/, 100)
       await esperaPasso(page, 'calibration')
       const serve = await lerGuia(page)
       check(

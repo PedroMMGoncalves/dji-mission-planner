@@ -13,9 +13,10 @@
 import { WPML_VERSIONS } from '../utils/exporters.js'
 
 /**
- * @typedef {{card: string, title: string, drawer?: boolean, box?: string}} Place
+ * @typedef {{card: string, title: string, drawer?: boolean, box?: string,
+ *   group?: string}} Place
  *   `title`: a chave i18n do nome do sítio; `drawer`: na gaveta «Mais opções»
- *   do cartão; `box`: a caixa que fecha dentro do cartão
+ *   do cartão, e `group` o grupo dela; `box`: a caixa que fecha dentro do cartão
  * @typedef {{do?: string, also?: string[], place?: string, else?: string, mode?: string, reason?: string,
  *   byError?: Record<string, string>}} PreflightRule
  *   `do`, ou `reason`: porque não há botão; `also`: outras maneiras de resolver o mesmo item, cada
@@ -100,7 +101,13 @@ export const PLACES = {
   // só existem no separador da área: dos outros, o botão muda de separador
   areaCard: { area: { card: 'area', title: 'cards.area' } },
   declares: { area: { card: 'missao', title: 'cp.drone.declares', drawer: true } },
-  magDesign: { area: { card: 'voo', title: 'cp.mag.designTitle', drawer: true } },
+  magDesign: {
+    area: { card: 'voo', title: 'cp.mag.designTitle', drawer: true, group: 'desenho' },
+  },
+  // os grupos do cartão 3 com o magnetómetro
+  magCalc: { area: { card: 'voo', title: 'cp.mag.calcTitle', box: 'voo-calcular' } },
+  magLines: { area: { card: 'voo', title: 'cp.mag.orientTitle', box: 'voo-orientacao' } },
+  magEnds: { area: { card: 'voo', title: 'cp.mag.endsTitle', drawer: true, group: 'extremos' } },
 }
 
 const open = (place) => ({ do: 'open', place })
@@ -309,9 +316,9 @@ export const PREFLIGHT_ACTIONS = {
   'mag-reid-map': why(NOTE),
   'mag-reid-derivatives': why(NOTE),
   'mag-reid-modelling': why(NOTE),
-  'mag-source-lost': open('flight'),
+  'mag-source-lost': open('magCalc'),
   'mag-source-between': why(NOTE),
-  'mag-lines-oblique': open('flight'),
+  'mag-lines-oblique': open('magLines'),
   'mag-no-control': open('magDesign'),
   'mag-control-few': open('magDesign'),
   'mag-flight-no-control': open('split'),
@@ -353,7 +360,7 @@ export const PREFLIGHT_ACTIONS = {
   // o voo de calibração à parte exporta-se na gaveta
   'mag-cal': open('magDesign'),
   'mag-cal-apart': open('magDesign'),
-  'mag-crossing-height': open('flight'),
+  'mag-crossing-height': open('magEnds'),
   'mag-tolerance': why(NOTE),
   'mag-few-lines': open('flight'),
   'mag-edge': open('magDesign'),

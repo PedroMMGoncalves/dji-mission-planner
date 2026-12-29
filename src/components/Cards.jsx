@@ -83,20 +83,27 @@ const DrawerContext = createContext({ part: /** @type {string|null} */ (null), r
 export function useDrawers() {
   // id: a gaveta aberta; part: o grupo que o botão pediu; reveal: conta as
   // aberturas, para o grupo pedido se mostrar de novo
-  const [state, setState] = useState({ id: null, part: null, reveal: 0 })
+  // group: o grupo pedido de fora; ao contrário de `part`, o botão é o do cartão
+  const [state, setState] = useState({ id: null, part: null, group: null, reveal: 0 })
   const openerRef = useRef(/** @type {HTMLElement|null} */ (null))
-  const close = useCallback(() => setState((s) => ({ ...s, id: null, part: null })), [])
+  const close = useCallback(
+    () => setState((s) => ({ ...s, id: null, part: null, group: null })),
+    [],
+  )
   /** Abre (ou fecha, se já está aberta nessa parte) a gaveta `id`. */
   const toggle = useCallback((id, opener = null, part = null) => {
     openerRef.current = opener
     setState((s) =>
       s.id === id && s.part === part
-        ? { ...s, id: null, part: null }
-        : { id, part, reveal: s.reveal + 1 },
+        ? { ...s, id: null, part: null, group: null }
+        : { id, part, group: null, reveal: s.reveal + 1 },
     )
   }, [])
-  /** Abre a gaveta `id` de fora, sem botão (um botão do preflight). */
-  const show = useCallback((id) => setState((s) => ({ id, part: null, reveal: s.reveal + 1 })), [])
+  /** Abre a gaveta `id` de fora, sem botão (um botão do preflight), e o grupo `group` dela. */
+  const show = useCallback(
+    (id, group = null) => setState((s) => ({ id, part: null, group, reveal: s.reveal + 1 })),
+    [],
+  )
   const open = state.id
   // Escape fecha a gaveta aberta (um diálogo modal por cima trata do seu)
   useEffect(() => {
@@ -136,7 +143,7 @@ export function useDrawers() {
   const drawer = (id) => ({
     open: open === id,
     onClose: close,
-    part: open === id ? state.part : null,
+    part: open === id ? (state.part ?? state.group) : null,
     reveal: state.reveal,
   })
   return { open, close, show, more, drawer }

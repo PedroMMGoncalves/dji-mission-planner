@@ -484,6 +484,13 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   botão que a abriu; o foco entra na gaveta e volta a esse botão ao fechar
   (✕ ou Escape); um valor mudado numa gaveta fica depois de a fechar e
   reabrir.
+- ☐ Geofísica, cartão 3: mudar o objectivo, a altura e o espaçamento; abrir **Calcular
+  altura e espaçamento** e **Orientação das linhas**; mudar a fonte mais pequena, a direcção
+  das estruturas e, em **Linhas de controlo, margem e tempos ›**, a margem; fechar tudo.
+  **Esperado:** a frase por baixo dos campos diz para que serve o espaçamento, a verde, ou a
+  causa, a amarelo; o número da direcção e a barra são o mesmo valor; fechados, os dois grupos
+  e o botão da gaveta mostram só os valores alterados; o ponto de calibração por marcar e o
+  terreno por seguir estão à vista sem se abrir nada.
 - ☐ Num tablet, em cada modo: carregar num «?» de cada cartão, com o dedo e
   com o teclado (Tab e Enter), e voltar a carregar.
   **Esperado:** a explicação abre por baixo do campo e volta a fechar; os

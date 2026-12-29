@@ -1,11 +1,23 @@
 /** Passos de operador nos painéis: secções, gavetas, botões e a pastilha do preflight. */
 export const label = (page, re) =>
   page.locator('label', { hasText: re }).locator('input[type=checkbox]')
-export const TF = /Seguir terreno|Follow terrain/
+// com o magnetómetro, «Seguir o terreno»
+export const TF = /Seguir (o )?terreno|Follow (the )?terrain/
 export const CROSS = /crosshatch/i
 export const NADIR = /Passagem nadir|nadir pass/i
 
 export const DOWNLOAD_GLOBAL = /Descarregar relevo global|Download global terrain/
+
+/**
+ * Abre um grupo que fecha dentro de um cartão («voo-calcular», «voo-orientacao»), se está
+ * fechado, e devolve-o; a secção do cartão tem de estar aberta.
+ */
+export async function abrirGrupo(page, id) {
+  const grupo = page.getByTestId(`box-${id}`)
+  const botao = grupo.locator('h4 > button')
+  if ((await botao.getAttribute('aria-expanded')) !== 'true') await botao.click()
+  return grupo
+}
 
 /**
  * Abre a secção `card-<card>` de um painel, se está fechada, antes de mexer

@@ -8,26 +8,26 @@ Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matric
 
 Na «Geofísica», os [«Primeiros passos»](missao-de-area.md#o-guia-primeiros-passos) têm seis passos: área, relevo, objectivo, calibração, base e exportar.
 
-- «Relevo» só fica feito com o «Seguir terreno» ligado.
+- «Relevo» só fica feito com o «Seguir o terreno» ligado.
 - «Objectivo» fica feito quando a altura e o espaçamento em uso servem o objectivo escolhido.
 - «Calibração» fica feita com o ponto marcado, ou com o voo de calibração desligado. O guia tem um botão para marcar o ponto e, na lista aberta, «Voar sem calibração», que desliga o voo de calibração. Sem ponto marcado também pode exportar: a missão sai sem esse voo.
 
 ## O que o sensor impõe
 
 - **Não há câmara.** O painel deixa de mostrar sobreposições e disparo; fica o espaçamento entre linhas.
-- **Seguimento de terreno obrigatório.** Vem ligado; sem «Seguir terreno», a exportação fica bloqueada. Abaixo de 50 m use um MDS local, que tem as árvores e as linhas eléctricas: o preflight avisa se estiver sobre o relevo global ou sobre um ficheiro marcado como MDT.
+- **Seguimento de terreno obrigatório.** Vem ligado; sem «Seguir o terreno», a exportação fica bloqueada. Abaixo de 50 m use um MDS local, que tem as árvores e as linhas eléctricas: o preflight avisa se estiver sobre o relevo global ou sobre um ficheiro marcado como MDT.
 - **Linhas e controlo à mesma altura.** Em terreno inclinado a rota sobe com o ponto mais alto à volta, e a altura média fica acima da pedida. O preflight avisa se uma linha e uma linha de controlo se cruzarem a alturas diferentes.
 - **Sem paragens nas linhas.** A aeronave faz curvas suaves e só pára no primeiro e no último ponto do voo.
-- **Prolongamento das linhas.** O processamento corta o início e o fim de cada linha. O campo «Corte nos extremos» (2 s por omissão) define quanto: a 10 m/s, cada linha prolonga-se 20 m para lá da área em cada extremo.
+- **Prolongamento das linhas.** O processamento corta o início e o fim de cada linha. O campo «Corte nos extremos» (2 s por omissão), na gaveta do cartão 3, define quanto: a 10 m/s, cada linha prolonga-se 20 m para lá da área em cada extremo.
 
 ## 1. Desenhar o levantamento
 
-O cartão 3 começa pelo objectivo e propõe a altura e o espaçamento. Uma missão normal planeia-se sem sair dele; a gaveta («Linhas de controlo, margem e tempos», no fundo do cartão) tem os ajustes: direcção das estruturas, linhas de controlo, sobreposição, linhas nos dois sentidos, margem, medidas da calibração e tempos.
+O cartão 3 tem à vista o objectivo, a altura, o espaçamento, a velocidade, a direcção das linhas, o seguimento de terreno e o voo de calibração. Dois grupos fechados têm o cálculo da altura e do espaçamento e a orientação das linhas. A gaveta («Linhas de controlo, margem e tempos», no fundo do cartão) tem os ajustes: linhas de controlo, sobreposição, linhas nos dois sentidos, margem, tolerância vertical, corte nos extremos, medidas da calibração e tempos. Fechados, os grupos e o botão da gaveta mostram os valores alterados.
 
 1. Escolha o «Objectivo»: «Mapa», «Derivadas e tilt» ou «Modelação». Cada um pede linhas mais apertadas do que o anterior.
-2. Indique a «Fonte mais pequena» que quer detectar, em metros.
-3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. A proposta nunca se aplica sozinha. A linha «Em uso», por baixo do botão, e o preflight dizem o que o par altura e espaçamento permite.
-4. Se conhece a direcção das estruturas geológicas, ligue «Direcção das estruturas conhecida» na gaveta, escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção. Para seguir antes um lado da área, use «Alinhar com um lado», no cartão 3.
+2. Em «Calcular altura e espaçamento», indique a «Fonte mais pequena» que quer detectar, em metros.
+3. Carregue em «Aplicar altura e espaçamento», ou escreva os seus valores. A proposta nunca se aplica sozinha. A frase por baixo dos campos diz para que serve o espaçamento; a amarelo, diz porque não serve. O preflight avisa pelos mesmos critérios.
+4. Se conhece a direcção das estruturas geológicas, abra «Orientação das linhas», ligue «Direcção das estruturas conhecida», escreva-a e carregue em «Linhas perpendiculares». As cartas geológicas do LNEG e a carta da anomalia magnética do sul de Portugal estão no controlo de camadas do mapa, para ler essa direcção. Para seguir antes um lado da área, use «Alinhar com um lado», no mesmo grupo.
 
 O espaçamento segue uma regra publicada (Reid, 1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, escolha «Derivadas e tilt» ou «Modelação». Para cobrir mais área com o mesmo tempo, suba a altura e alargue as linhas na mesma proporção: perde o detalhe das fontes mais pequenas.
 
@@ -66,9 +66,9 @@ Um projecto de uma versão anterior dividido por «Bateria» abre com os voos li
 
 ## 5. Voo de calibração
 
-Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o centro (Esc cancela); o cartão diz se o ponto já está escolhido. O lado e a altura do oito estão na gaveta, em «Medidas da calibração». É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves.
+Vem ligado. No cartão 3, carregue em «Marcar no mapa» para marcar o centro (Esc cancela); o cartão diz se o ponto já está escolhido. O lado e a altura do oito estão na gaveta, em «Medidas da calibração». É um oito de lados rectos nos rumos das linhas e do controlo, com curvas suaves.
 
-**De onde descola.** Com bases marcadas, é um voo à parte, o primeiro da lista: descola da base mais próxima da figura e volta a ela (`A-1`, com a marca «calibração»). Descole mesmo nessa base, porque as alturas do ficheiro contam do chão de lá. Se a figura não se vir inteira da base, o preflight avisa e propõe «Descolar do ponto de calibração»: o voo passa a `CAL-1`, leva a aeronave ao ponto de calibração e descola lá. O interruptor com o mesmo nome, no fim do cartão 3, desfaz a escolha; por cima dele, uma linha diz de onde o voo descola. Sem bases, a figura vai à cabeça do primeiro voo.
+**De onde descola.** Com bases marcadas, é um voo à parte, o primeiro da lista: descola da base mais próxima da figura e volta a ela (`A-1`, com a marca «calibração»). Descole mesmo nessa base, porque as alturas do ficheiro contam do chão de lá. Se a figura não se vir inteira da base, o preflight avisa e propõe «Descolar do ponto de calibração»: o voo passa a `CAL-1`, leva a aeronave ao ponto de calibração e descola lá. O interruptor com o mesmo nome, no cartão 3, desfaz a escolha; por cima dele, uma linha diz de onde o voo descola. Sem bases, a figura vai à cabeça do primeiro voo.
 
 - Faça-o uma vez por dia de campo, e de novo se desmontar o sensor.
 - Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)», em «Medidas da calibração», e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam. O ficheiro não sai se faltar relevo debaixo de parte da figura, ou se ela atravessar uma zona a não sobrevoar ou entrar no relevo; com bases, nem se faltar relevo no caminho entre a base e a figura, se ele entrar no relevo ou se não conseguir contornar uma zona. A aplicação diz qual é o caso, e o texto debaixo do botão diz de onde descolar.
