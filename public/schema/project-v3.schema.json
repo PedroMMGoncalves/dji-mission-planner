@@ -1115,6 +1115,19 @@
         "linked"
       ]
     },
+    "overlapMemory": {
+      "description": "As sobreposicoes (%) que cada tipo de sensor tinha quando se trocou para o outro, na area e, se tinha as suas, no corredor. Repostas ao voltar a esse tipo de sensor. Sem o campo, a troca parte das omissoes desse tipo.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "camera": {
+          "$ref": "#/$defs/sensorOverlaps"
+        },
+        "lidar": {
+          "$ref": "#/$defs/sensorOverlaps"
+        }
+      }
+    },
     "modeMemory": {
       "description": "O que o outro lado (o modo Geofisica, ou os outros modos) tinha quando se saiu dele: aeronave e payload, bateria, parametros de voo, divisao e seguimento de terreno. Reposto ao voltar.",
       "type": "object",
@@ -1377,6 +1390,37 @@
     }
   },
   "$defs": {
+    "sensorOverlaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "area"
+      ],
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/overlapPair"
+        },
+        "corridor": {
+          "$ref": "#/$defs/overlapPair"
+        }
+      }
+    },
+    "overlapPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontOverlap": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 95
+        },
+        "sideOverlap": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 95
+        }
+      }
+    },
     "lonLat": {
       "type": "array",
       "minItems": 2,

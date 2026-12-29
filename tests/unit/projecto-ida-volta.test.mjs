@@ -100,6 +100,13 @@ const estadoCompleto = () => ({
     terrainFollow: { enabled: true, tolerance: 3 },
     areaRing: [em(0, 0), em(400, 0), em(400, 400), em(0, 400)],
   },
+  overlapMemory: {
+    camera: { area: { frontOverlap: 85, sideOverlap: 75 } },
+    lidar: {
+      area: { frontOverlap: 60, sideOverlap: 40 },
+      corridor: { frontOverlap: 70, sideOverlap: 30 },
+    },
+  },
   gcpConfig: { enabled: true, count: 8 },
   obstacleHeightM: 12,
   safety: {

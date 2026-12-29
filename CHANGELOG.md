@@ -14,6 +14,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   (estrela) ou 214 (não repetitivo). Com relevo, o intervalo vai do sítio onde passa uma só linha ao
   melhor. Abaixo de 20 % de sobreposição, e com o Mapper+, cujo fabricante só publica a média, diz que
   não há valor. A densidade média e a densidade pretendida não mudam.
+### Alterado (fotografias da L3 e sobreposições de cada sensor)
+
+- **As fotografias da Zenmuse L3 configuram-se nos parâmetros dela**, no cartão da missão: a
+  sobreposição frontal fica junto do tamanho da foto, com o intervalo e a sobreposição que saem e, se
+  não chegar à pedida, a velocidade que a dá. O botão do preflight leva lá.
+- **Cada tipo de sensor tem as suas sobreposições**: 80/70 % com câmara e 70/50 % com LiDAR. Trocar de
+  um para o outro repõe as que lá estavam, também no corredor. Os projectos gravados abrem com as suas.
+- **Os LiDAR são a L3 e o Mapper+**: o sensor personalizado passa a ser só uma câmara. Um projecto que
+  já o tenha como LiDAR abre, calcula e edita-se como antes.
 
 ### Alterado (cartão «Divisão em voos»)
 

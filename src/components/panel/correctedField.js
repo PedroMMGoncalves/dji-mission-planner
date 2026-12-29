@@ -241,6 +241,7 @@ function fieldName(field, t) {
     const name = fieldName(own === 'splitMode' ? 'split.mode' : own, t)
     return name && `${t('cards.correctedMemory')} · ${name}`
   }
+  if (part === 'overlapMemory') return t('cards.correctedOverlaps')
   if (part === 'gcpConfig' && rest.length) return t('cards.correctedGcp', { id: rest.join('.') })
   const own = keyOf(FIELD_NAMES, part, id)
   if (own) {

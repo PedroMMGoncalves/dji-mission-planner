@@ -76,6 +76,14 @@ gaveta).
 - ☐ Trocar o payload para P1. **Esperado:** o tempo útil continua o da
   bateria escolhida (a bateria é da aeronave, não do payload); o acerto à mão
   fica no projecto.
+- ☐ No M400, com a P1 a 85/75 %, trocar para a L3 e voltar à P1. **Esperado:** 70/50 % com a L3 e
+  85/75 % de volta; o que se escrever com a L3 também volta com ela. O M300 com o Mapper+ segue a
+  mesma regra, e entre a L3 e o Mapper+ nada muda.
+- ☐ L3 no M400, a 80 m e 12 m/s: no cartão da missão, a frase por baixo do tamanho da foto diz 2,0 s
+  e 64 %, com o aviso e «Reduzir a velocidade para 9.8 m/s», que o tira. No preflight, o mesmo aviso
+  leva a esse campo.
+- ☐ Payload «Personalizado», «Mais opções da aeronave»: só câmara, sem LiDAR. **Esperado:** um
+  projecto antigo com ele como LiDAR mostra a escolha e o FOV do feixe.
 - ☐ Ainda com Mapper+: subir a altitude acima de 100 m.
   **Esperado:** aviso âmbar do tecto operacional (100 m AGL) no cartão 3 e no
   preflight. O cartão de métricas mostra **Densidade LiDAR** em vez de GSD.

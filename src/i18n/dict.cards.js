@@ -10,7 +10,7 @@ export default {
   'cards.missionName': { pt: 'Nome da missão', en: 'Mission name' },
   'cards.aircraft': { pt: 'Aeronave', en: 'Aircraft' },
   'cards.aircraftCustom': { pt: 'Personalizada', en: 'Custom' },
-  'cards.payloadCustom': { pt: 'Personalizado / LiDAR', en: 'Custom / LiDAR' },
+  'cards.payloadCustom': { pt: 'Personalizado', en: 'Custom' },
   'cards.payloadCustomDesc': { pt: 'Definido manualmente', en: 'Defined manually' },
   /* ---- Aeronave e sensor no topo dos outros modos (AircraftPicker) ---- */
   'ap.title': { pt: 'Aeronave e sensor', en: 'Aircraft and sensor' },
@@ -119,6 +119,10 @@ export default {
     en: 'Bases chosen for the blocks',
   },
   'cards.correctedGcp': { pt: 'Posição do GCP {id}', en: 'Position of GCP {id}' },
+  'cards.correctedOverlaps': {
+    pt: 'As sobreposições guardadas de cada tipo de sensor',
+    en: 'The overlaps kept for each sensor type',
+  },
   'cards.correctedMemory': {
     pt: 'O que se lembrava do outro tipo de missão',
     en: 'What was remembered from the other mission type',

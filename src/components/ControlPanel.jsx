@@ -633,6 +633,9 @@ export default function ControlPanel({
           pair={pair}
           presets={presets}
           params={params}
+          setParam={setParam}
+          speed={areaParams.speed}
+          speedRange={hw.speedRange}
           onApplyPreset={onApplyPreset}
         />
 

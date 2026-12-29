@@ -30,6 +30,9 @@ scenario('lidar-cobertura-e-densidade', async () => {
     .first()
     .selectOption('M400')
   await cartao.getByTestId('area-payload').selectOption('L3')
+  const fotos = cartao.getByTestId('l3-photo-overlap')
+  await fotos.fill('60')
+  await fotos.press('Enter')
   await abrirNoPainel(page, 'divisao')
   await escolherDivisao(page, 'Linhas')
   await abrirNoPainel(page, 'voo')
@@ -42,7 +45,6 @@ scenario('lidar-cobertura-e-densidade', async () => {
   }
   const lateral = campo(/Sobreposição lateral|Side overlap/)
   await escrever(campo(/^Altura|^Height/), 50)
-  await escrever(campo(/Sobreposição frontal|Front overlap|Forward overlap/), 60)
   await escrever(lateral, 50)
   const voos = async () =>
     Number(/\d+/.exec(await page.getByTestId('stats-flights').innerText())?.[0] ?? 0)

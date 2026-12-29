@@ -94,6 +94,7 @@ export const PROJECT_KEYS = [
   'divisionNote',
   'terrainFollow',
   'modeMemory',
+  'overlapMemory',
   'gcpConfig',
   'obstacleHeightM',
   'safety',
@@ -176,6 +177,7 @@ export function serializeProject(state) {
     divisionNote,
     terrainFollow,
     modeMemory,
+    overlapMemory,
     gcpConfig,
     obstacleHeightM,
     demFile,
@@ -236,6 +238,8 @@ export function serializeProject(state) {
     terrainFollow,
     // o que a Geofísica (ou os outros modos) tinha ao sair-se dela (#145)
     modeMemory: modeMemory ?? undefined,
+    // as sobreposições que o outro tipo de sensor tinha (sensorOverlaps.js)
+    overlapMemory: overlapMemory ?? undefined,
     gcpConfig,
     // bacias de visão: vegetação e obstáculos a somar a um MDT (m)
     obstacleHeightM: normalizeObstacleM(obstacleHeightM),
@@ -404,6 +408,7 @@ export function normalizeProject(file) {
   if (p.divisionNote) out.divisionNote = p.divisionNote
   if (p.terrainFollow) out.terrainFollow = p.terrainFollow
   out.modeMemory = p.modeMemory
+  if (p.overlapMemory) out.overlapMemory = p.overlapMemory
   if (isObject(p.gcpConfig)) out.gcpConfig = normalizeGcpConfig(p.gcpConfig)
   out.obstacleHeightM = normalizeObstacleM(p.obstacleHeightM)
   out.demFile = normalizeDemFile(p.demFile)

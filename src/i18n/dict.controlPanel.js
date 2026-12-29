@@ -871,6 +871,28 @@ export default {
   'cp.acq.photo': { pt: 'Fotografia', en: 'Photo' },
   'cp.acq.photo.25mp': { pt: '25 MP', en: '25 MP' },
   'cp.acq.photo.100mp': { pt: '100 MP', en: '100 MP' },
+  'cp.acq.photos': { pt: 'Fotografias da L3', en: 'L3 photos' },
+  'cp.acq.photoOverlap': { pt: 'Sobreposição frontal', en: 'Front overlap' },
+  'cp.acq.photoOverlapHelp': {
+    pt: 'Só muda o intervalo entre fotografias, que dão cor à nuvem e servem para o ortomosaico; as linhas e a densidade de pontos ficam iguais. Começa em 70 %, o valor que a DJI recomenda no guia da L2 para obter a nuvem e o ortomosaico no mesmo voo. O manual da L3 traz 80 %, a pensar na reconstrução a partir das fotografias: obriga a voar mais devagar.',
+    en: 'It only changes the interval between photos, which colour the point cloud and make the orthomosaic; the lines and the point density stay the same. It starts at 70 %, the value DJI recommends in the L2 guide to obtain the cloud and the orthomosaic in the same flight. The L3 manual uses 80 %, with reconstruction from the photos in mind: it requires flying slower.',
+  },
+  'cp.acq.photoResult': {
+    pt: 'A {v} m/s, uma fotografia a cada {s} s ({m} m), com {pct} % de sobreposição.',
+    en: 'At {v} m/s, one photo every {s} s ({m} m), with {pct} % overlap.',
+  },
+  'cp.acq.photoShort': {
+    pt: 'As fotografias ficam com {pct} % de sobreposição frontal, e não com os {asked} % pedidos: o Pilot 2 deixa pelo menos 2 s entre elas.',
+    en: 'The photos get {pct} % front overlap, not the {asked} % asked for: Pilot 2 leaves at least 2 s between them.',
+  },
+  'cp.acq.photoSlow': {
+    pt: 'Reduzir a velocidade para {v} m/s',
+    en: 'Reduce the speed to {v} m/s',
+  },
+  'cp.acq.photoTooSlow': {
+    pt: 'Nem à velocidade mínima da aeronave ({v} m/s) chega: aumente a altura ou reduza a sobreposição.',
+    en: 'Not even the aircraft minimum speed ({v} m/s) is enough: increase the height or reduce the overlap.',
+  },
   'cp.acq.imu': { pt: 'Calibração do IMU na rota', en: 'IMU calibration on the route' },
   'cp.acq.title': {
     pt: 'Aquisição do LiDAR',

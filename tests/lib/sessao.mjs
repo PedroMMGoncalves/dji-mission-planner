@@ -7,6 +7,7 @@
  */
 import { createElement, act, useState } from 'react'
 import { DEFAULT_TERRAIN_FOLLOW } from '../../src/mission/defaults.js'
+import { DEFAULT_CORRIDOR_CONFIG } from '../../src/utils/corridor.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
 import { preflightFor } from '../../src/mission/preflightFor.js'
 import { takeoffFlights } from '../../src/mission/takeoffBases.js'
@@ -87,6 +88,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
     const [terrainFollow, setTerrainFollow] = useState({ ...DEFAULT_TERRAIN_FOLLOW })
     const [safety, setSafety] = useState({ ...DEFAULT_SAFETY })
     const [missionName, setMissionName] = useState('sessao')
+    const [corridorConfig, setCorridorConfig] = useState({ ...DEFAULT_CORRIDOR_CONFIG })
     const hw = useHardware({ t })
     const { sensor } = hw
     const areaParams = useAreaParams({
@@ -160,6 +162,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
       guard: flown.guard,
       hw,
       areaParams,
+      corridor: { corridorConfig, setCorridorConfig },
       geom,
       terrainState,
       safety,
@@ -199,12 +202,14 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
         params: areaParams.rawParams,
         missionMode: 'area',
         terrainFollow,
+        corridorConfig,
       },
       setters: {
         ...hw,
         ...basesState,
         setParams: areaParams.setParams,
         setTerrainFollow,
+        setCorridorConfig,
         applyProjectGeometry: geom.applyProjectGeometry,
         inspectSeqRef: { current: 1 },
         ...Object.fromEntries(
@@ -214,7 +219,6 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
             'setMissionMode',
             'setFaceConfig',
             'setOrbitConfig',
-            'setCorridorConfig',
             'setCircularConfig',
             'setInspectPoints',
             'setObstacleM',
@@ -258,6 +262,7 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
       terrainFollow,
       missionName,
       areaParams,
+      corridorConfig,
     })
     Object.assign(s, { mode, setMode, draftVertices })
     s.params = areaParams.rawParams

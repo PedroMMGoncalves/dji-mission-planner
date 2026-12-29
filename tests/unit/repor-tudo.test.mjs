@@ -309,6 +309,7 @@ const CHEIO = {
     splitMode: 'blocks',
     terrainFollow: { enabled: true, tolerance: 5 },
   },
+  overlapMemory: { lidar: { area: { frontOverlap: 60, sideOverlap: 40 } } },
   gcpConfig: { enabled: true, count: 7, manual: { 'GCP-01': [-8.415, 38.044] } },
   obstacleHeightM: 14,
   safety: { ...DEFAULT_SAFETY, finishAction: 'noAction' },
