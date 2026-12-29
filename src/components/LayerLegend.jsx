@@ -86,6 +86,23 @@ function Swatch({ item }) {
           : hline(11, (colors ?? [color])[0])}
       </Box>
     )
+  if (kind === 'calibration')
+    return (
+      <Box>
+        {[
+          ['#0a0f1c', 9],
+          ['#ffffff', 6.5],
+          [color, 3],
+        ].map(([c, w]) =>
+          hline(11, c, {
+            key: c,
+            strokeWidth: w,
+            strokeLinecap: 'butt',
+            strokeDasharray: item.out && c === color ? '5 4' : undefined,
+          }),
+        )}
+      </Box>
+    )
   if (kind === 'done')
     return (
       <Box>

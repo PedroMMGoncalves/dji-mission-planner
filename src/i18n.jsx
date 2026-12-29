@@ -658,6 +658,18 @@ const BASE_DICT = {
     en: 'What the log says was flown before the plan changed, with the number it had then.',
   },
   'legend.flownTag': { pt: '{flight} já voado', en: '{flight} flown' },
+  'map.calibration': { pt: 'Calibração', en: 'Calibration' },
+  'map.calibrationOut': { pt: 'fora da missão', en: 'not in the mission' },
+  'legend.calibration': { pt: 'Voo de calibração', en: 'Calibration flight' },
+  'legend.calibrationFlight': { pt: 'Voo só seu: {flight}', en: 'A flight of its own: {flight}' },
+  'legend.calibrationLines': {
+    pt: 'No início do primeiro voo',
+    en: 'At the start of the first flight',
+  },
+  'legend.calibrationOut': {
+    pt: 'A tracejado: não vai na missão',
+    en: 'Dashed: not in the mission',
+  },
   'legend.done': { pt: 'Voos feitos', en: 'Flown flights' },
   'legend.doneDesc': {
     pt: 'Visto ao lado do número, linhas esbatidas',

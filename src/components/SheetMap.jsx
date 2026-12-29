@@ -1,3 +1,4 @@
+import { CALIBRATION_COLOR } from '../mission/calibrationFlight.js'
 import { FLIGHT_DASHES } from '../mission/flightStyle.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { scaleLengthM } from './report/mapCanvas.js'
@@ -22,9 +23,10 @@ function hatch(pts) {
  * O mapa de uma ficha de campo: as rotas dos voos, onde começa cada um, a base com a zona de
  * descolagem e as zonas a não sobrevoar, com a escala e o norte em cima. Sem imagem de
  * satélite: lê-se a preto e branco e desenha-se sem rede.
- * @param {{sheet: any, label: string, legend: string, id: string}} props
+ * @param {{sheet: any, label: string, legend: string, id: string, calibration: string}} props
+ *   `calibration`: o nome da figura de calibração
  */
-export default function SheetMap({ sheet: s, label, legend, id }) {
+export default function SheetMap({ sheet: s, label, legend, id, calibration }) {
   const flights = s.flights.filter((f) => f.route?.length > 1)
   if (!flights.length || !s.point) return null
   const [lon0, lat0] = s.point
@@ -88,13 +90,42 @@ export default function SheetMap({ sheet: s, label, legend, id }) {
           strokeDasharray={FLIGHT_DASHES[i % FLIGHT_DASHES.length].map((d) => d / 2).join(' ')}
         />
       ))}
+      {flights
+        .filter((f) => f.calibrationOnly)
+        .map((f) => {
+          // a figura, com um traço duplo: distingue-se dos outros voos também a preto e branco
+          const pts = f.route.map(px)
+          const d = path(pts)
+          const top = Math.min(...pts.map((p) => p[1]))
+          const mid = (Math.min(...pts.map((p) => p[0])) + Math.max(...pts.map((p) => p[0]))) / 2
+          return (
+            <g key={f.blockId} data-testid="base-sheet-map-cal" fill="none" strokeLinejoin="round">
+              <path d={d} stroke="#0F172A" strokeWidth="5.5" />
+              <path d={d} stroke="#fff" strokeWidth="3.5" />
+              <path d={d} stroke={CALIBRATION_COLOR} strokeWidth="1.8" />
+              <text
+                x={Math.min(W - 80, Math.max(80, mid))}
+                y={top < 20 ? Math.max(...pts.map((p) => p[1])) + 15 : top - 6}
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="700"
+                fill="#0F172A"
+                stroke="#fff"
+                strokeWidth="3"
+                paintOrder="stroke"
+              >
+                {[calibration, f.flightLabel].filter(Boolean).join(' · ')}
+              </text>
+            </g>
+          )
+        })}
       {r > 0 && <circle cx={bx} cy={by} r={r * k} fill="none" stroke="#0F172A" strokeWidth="1" />}
       {flights.map((f) => {
         const [x, y] = px(f.route[0])
         return (
           <g key={f.blockId}>
             <circle cx={x} cy={y} r="3.5" fill="#0F172A" stroke="#fff" />
-            {many && (
+            {many && !f.calibrationOnly && (
               <text
                 x={x > W - 60 ? x - 6 : x + 6}
                 y={y < 16 ? y + 13 : y - 5}

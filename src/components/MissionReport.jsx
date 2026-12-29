@@ -3,6 +3,7 @@ import { sensorCaps } from '../data/sensorTypes.js'
 import { useLang, useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { missionTimeOf } from '../mission/blocks.js'
+import { calibrationName } from '../mission/calibrationMark.js'
 import { preflightCounts } from '../mission/preflight.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { rthRangeLabel } from '../mission/transitLegs.js'
@@ -21,6 +22,7 @@ import {
   drawArea,
   drawBase,
   drawBlockBadges,
+  drawCalibration,
   drawFallback,
   drawFlightLines,
   drawGcps,
@@ -81,6 +83,8 @@ export default function MissionReport({
   // ou do alvo da órbita, para o mapa
   mode = 'area',
   target = null,
+  // a figura de calibração do magnetómetro (calibrationMark), ou null
+  calibration = null,
   droneLabel,
   // a câmara que o KMZ declara no lugar do sensor (declaredStandIn)
   declared = null,
@@ -168,6 +172,7 @@ export default function MissionReport({
   const byBlock = baseLayout?.byBlock ?? null
   const groups = useMemo(() => groupLinesByBlock(lines, blocks, byBlock), [lines, blocks, byBlock])
 
+  const calName = calibration ? calibrationName(t, calibration) : ''
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
@@ -179,7 +184,13 @@ export default function MissionReport({
 
     const marks = target ?? []
     const outline = ring?.length >= 3 ? ring : null
-    const points = mapPoints({ ring: outline, marks, groups, bases, zones })
+    const points = mapPoints({
+      ring: outline,
+      marks: [...marks, ...(calibration?.legs.flat() ?? [])],
+      groups,
+      bases,
+      zones,
+    })
     const view = outline || marks.length || mode !== 'area' ? buildView(points) : null
     const placed = (bases ?? []).filter(
       (b) => Array.isArray(b?.point) && Number.isFinite(b.point[0]) && Number.isFinite(b.point[1]),
@@ -197,12 +208,14 @@ export default function MissionReport({
       if (marks.length) drawTarget(ctx, view, marks)
       for (const b of placed) drawTakeoffZone(ctx, view, b)
       if (groups.length > 0)
-        drawBlockBadges(ctx, view, groups, [
+        drawBlockBadges(ctx, view, groups, calibration?.id ?? null, [
           ...placed.map((b) => b.point),
+          ...(calibration ? [calibration.center, calibration.top] : []),
           ...(zones?.zones ?? []).map((z) => z.ring[0]),
         ])
       // todas as bases do projecto, cada uma com a sua cor e letra
       for (const b of placed) drawBase(ctx, view, b)
+      if (calibration) drawCalibration(ctx, view, calibration, calName)
       if (zones)
         drawZoneLabels(ctx, view, zones, (ha) => t('cp.zones.lostLabel', { ha: ha.toFixed(2) }))
       if (Array.isArray(gcps) && gcps.length > 0) drawGcps(ctx, view, gcps)
@@ -245,7 +258,7 @@ export default function MissionReport({
       })
       pending.clear()
     }
-  }, [ring, target, mode, groups, bases, gcps, zones, t])
+  }, [ring, target, mode, groups, bases, gcps, zones, t, calibration, calName])
 
   /* ---------------------------- Dados derivados ---------------------------- */
   const p = params || {}
@@ -479,6 +492,7 @@ export default function MissionReport({
             groups={groups}
             validGcps={validGcps}
             zones={zones}
+            calibration={calibration}
             takeoffZones={(bases ?? []).some((b) => b.radiusM > 0)}
           />
 

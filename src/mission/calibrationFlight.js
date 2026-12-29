@@ -113,8 +113,8 @@ export function calibrationBase(waypoints, bases, vlosM) {
  * é o de nenhuma base. O que descola de uma base tem o rótulo dela, como os outros.
  */
 export const CALIBRATION_LABEL = 'CAL'
-/** A cor dele no mapa e nas listas: um cinzento, que não é de nenhuma base. */
-export const CALIBRATION_COLOR = '#cbd5e1'
+/** A cor da figura nos mapas, e a desse voo nas listas: não é de nenhuma base nem de nenhum voo. */
+export const CALIBRATION_COLOR = '#ff00c8'
 
 /**
  * O ponto de calibração de um voo só com a figura: o centro dela, por simetria. É

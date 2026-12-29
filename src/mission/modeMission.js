@@ -6,11 +6,14 @@
  * números), e nenhum refaz a conta: o papel é a exportação. Lógica pura.
  */
 import { convexHull } from './baseLayout.js'
-import { CALIBRATION_COLOR, CALIBRATION_LABEL } from './calibrationFlight.js'
+import { CALIBRATION_LABEL } from './calibrationFlight.js'
 import { opsSummary } from './opsSummary.js'
 import { photosAtWaypoints } from './photoPoints.js'
 import { blockWorstTransitM, blockWorstVlosM } from './takeoffZones.js'
 import { blockExportParams, routeFacts } from '../utils/exporters.js'
+
+/** A cor do alvo de onde se descola sem base marcada: um cinzento, que não é de nenhuma base. */
+const TARGET_COLOR = '#cbd5e1'
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v)
 
@@ -108,7 +111,7 @@ export function modeMission({
             id: 'target',
             target: mode,
             label: CALIBRATION_LABEL,
-            color: CALIBRATION_COLOR,
+            color: TARGET_COLOR,
             point: target.point,
             radiusM: null,
             requestedRadiusM: null,

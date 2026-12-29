@@ -12,6 +12,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   O cartão dizia «Voo à parte, a descolar da base…», e a missão saía sem ele. Com bases marcadas é
   mais um voo, como em «Blocos»; as linhas, as bases escolhidas e os voos feitos dos outros não
   mudam. Sem bases fica de fora, e o cartão 3 di-lo e exporta-o à parte.
+- **O voo de calibração vê-se no mapa.** Ficava por baixo das linhas, na cor da base e com o mesmo
+  traço. Aparece assim que se marca o ponto, por cima de tudo, a magenta com traço duplo e o nome
+  «Calibração · A-1»; de longe, um losango. Se não vai na missão, está a tracejado e di-lo. Também na
+  legenda, na vista 3D, no relatório e no mapa das fichas de campo.
 - **O aviso de que o voo de calibração passa da bateria manda encolher a figura**, e não os blocos.
 
 ### Acrescentado (voos feitos fixos)

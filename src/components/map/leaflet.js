@@ -11,6 +11,9 @@ export const toLatLng = ([lon, lat]) => [lat, lon]
 export const BACK_PANE = 'area-back'
 export const BACK = { pane: BACK_PANE, interactive: false }
 
+/** A figura de calibração, por cima das linhas, dos rótulos dos voos e das bases. */
+export const CALIBRATION_PANE = 'calibration'
+
 /** A zona de exclusão que se está a desenhar. */
 export const ZONE_DRAFT_COLOR = '#fbbf24'
 

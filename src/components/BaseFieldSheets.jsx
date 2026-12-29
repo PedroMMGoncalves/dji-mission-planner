@@ -1224,6 +1224,7 @@ export function BaseSheetPage({
               sheet={s}
               label={t('bases.a4.map')}
               legend={t('bases.a4.mapKey')}
+              calibration={t('map.calibration')}
               id={mapId}
             />
           </div>

@@ -2,6 +2,7 @@
 import { tCount } from '../../i18n/format.js'
 import { rechargedText, shortHint, totalTimeNote } from '../../i18n/sets.js'
 import { missionTimeOf } from '../../mission/blocks.js'
+import { CALIBRATION_COLOR } from '../../mission/calibrationFlight.js'
 import { fmtClock, fmtTime } from '../StatsPanel.jsx'
 import { fin } from './format.js'
 import {
@@ -86,6 +87,7 @@ function OpItem({ label, value, sub = null, tone = 'ok', children = null }) {
  *   groups: any,
  *   validGcps: any,
  *   zones: any,
+ *   calibration: import('../../mission/calibrationMark.js').CalibrationMark|null,
  *   takeoffZones: boolean,
  * }} props
  */
@@ -113,6 +115,7 @@ export default function MapCard({
   groups,
   validGcps,
   zones,
+  calibration,
   takeoffZones,
 }) {
   /* ------------------------------ A operação ------------------------------ */
@@ -280,6 +283,36 @@ export default function MapCard({
                       strokeDasharray={dash || undefined}
                     />
                   ))}
+                </Swatch>
+              )}
+              {calibration && (
+                <Swatch
+                  text={`${t('legend.calibration')} · ${
+                    calibration.out
+                      ? t('map.calibrationOut')
+                      : (calibration.flight ?? groups[0]?.label)
+                  }`}
+                >
+                  {
+                    /** @type {Array<[string, number]>} */ ([
+                      ['#0a0f1c', 9],
+                      ['#ffffff', 6.5],
+                      [CALIBRATION_COLOR, 3],
+                    ]).map(([c, w]) => (
+                      <line
+                        key={c}
+                        x1="1"
+                        x2="33"
+                        y1="9"
+                        y2="9"
+                        stroke={c}
+                        strokeWidth={w}
+                        strokeDasharray={
+                          calibration.out && c === CALIBRATION_COLOR ? '5 4' : undefined
+                        }
+                      />
+                    ))
+                  }
                 </Swatch>
               )}
               {takeoffZones && (

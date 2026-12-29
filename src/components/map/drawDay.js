@@ -30,7 +30,8 @@ export function drawDone({ layersRef, blocks, dayDone, labels }) {
     // no sítio do rótulo do voo, ao canto dele
     L.marker(toLatLng(at), {
       icon: L.divIcon({
-        className: 'day-done-mark',
+        // o da calibração por baixo do ponto: por cima está o nome dela
+        className: `day-done-mark${block.calibrationOnly ? ' below' : ''}`,
         html: `<span data-block-id="${id}"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>`,
         iconSize: null,
       }),

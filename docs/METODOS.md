@@ -4135,6 +4135,14 @@ Sem bases e em células, a figura não entra na missão: o corte das células n�
 para mais linhas, e sem base não há de onde descolar o voo dela. O cartão 3 e o preflight
 (`mag-cal-cells`) dizem-no, com o ficheiro avulso e a acção de marcar a base.
 
+**Nos mapas** a figura desenha-se por cima das linhas, dos waypoints e dos rótulos, em
+qualquer divisão, assim que há ponto (`src/mission/calibrationMark.js`): traço escuro, branco e
+magenta (`CALIBRATION_COLOR`, a mais de 40 em ΔE*ab das cores das bases e dos blocos), mais
+grosso do que as linhas, e o nome num rótulo branco, «Calibração · A-1». Fora da missão vai a
+tracejado e o nome di-lo. Abaixo de 34 px no ecrã (`MARK_MIN_PX`) dá lugar a um losango no
+centro. A legenda, a vista 3D (à altura do voo), o relatório e o mapa das fichas de campo têm
+o equivalente.
+
 **A descolar do ponto de calibração** (sem bases, ou por escolha), o alcance do voo só
 com a figura mede-se do centro dela, que é o ponto de calibração (`calibrationReachM`), sem descontar a zona de descolagem nem contar a
 distância a uma base: o piloto fica ali. Com lados de 150 m são 160 m. O preflight
