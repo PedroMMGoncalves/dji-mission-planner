@@ -2,11 +2,18 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { clickMap, RECT_M } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, modo, openDrawer, pillText, semBloqueio } from '../apoio/painel.mjs'
+import {
+  abrirGrupo,
+  abrirNoPainel,
+  modo,
+  openDrawer,
+  pillText,
+  semBloqueio,
+} from '../apoio/painel.mjs'
 
 /* ---- Geofísica sem abrir a gaveta (#161) -------------------------------- */
-// O objectivo, a fonte mais pequena, a proposta com o seu botão, a calibração
-// e o ponto dela estão no cartão 3: planeia-se uma missão magnética normal
+// O objectivo, a calibração e o ponto dela estão à vista no cartão 3, e a fonte mais
+// pequena com a proposta e o seu botão num grupo dele: planeia-se uma missão magnética normal
 // sem abrir a gaveta. A proposta nunca se aplica sozinha, e cada opção está
 // num só sítio.
 scenario('geofisica-sem-gaveta', async () => {
@@ -22,6 +29,12 @@ scenario('geofisica-sem-gaveta', async () => {
   const par = async () => [await altura.inputValue(), await espacamento.inputValue()].join('/')
   const antes = await par()
   await voo.getByTestId('mag-objective').selectOption('modelling')
+  check(
+    'Geofísica: a fonte e a proposta estão num grupo que vem fechado',
+    !(await voo.getByTestId('mag-min-source').isVisible()) &&
+      !(await voo.getByTestId('mag-proposal').isVisible()),
+  )
+  await abrirGrupo(page, 'voo-calcular')
   await voo.getByTestId('mag-min-source').fill('80')
   await voo.getByTestId('mag-min-source').press('Tab')
   await page.waitForTimeout(400)
@@ -51,7 +64,8 @@ scenario('geofisica-sem-gaveta', async () => {
   await page.waitForTimeout(800)
   check(
     'Geofísica: o ponto da calibração escolhe-se no cartão, com o estado antes e depois',
-    /por escolher|No point yet/.test(semPonto) && /-?\d+\.\d{5}/.test(await ponto.innerText()),
+    /Marque o ponto|Mark the calibration point/.test(semPonto) &&
+      /-?\d+\.\d{5}/.test(await ponto.innerText()),
     `${semPonto} -> ${await ponto.innerText()}`,
   )
   await exportReady(page)
@@ -70,6 +84,7 @@ scenario('geofisica-sem-gaveta', async () => {
     'Geofísica: cada opção num só sítio, com os ajustes e as medidas da calibração na gaveta',
     duplicados.length === 0 &&
       (await gaveta.getByTestId('mag-control-every').isVisible()) &&
+      (await gaveta.getByTestId('mag-cut').isVisible()) &&
       (await gaveta.getByTestId('mag-cal-height').isVisible()) &&
       (await gaveta.getByTestId('mag-line-change').isVisible()),
     duplicados.join(','),

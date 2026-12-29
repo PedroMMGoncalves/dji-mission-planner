@@ -6,6 +6,6 @@ import { createContext } from 'react'
  * se é na gaveta dele e a caixa que fecha lá dentro. O App dá-o pelo contexto
  * e tira-o depois de aberto; um pedido novo é sempre um objecto novo.
  * @typedef {{mode: string, card: string, drawer?: boolean, box?: string,
- *   quiet?: boolean}} Reveal `quiet`: sem levar o foco ao cartão (o passo é no mapa)
+ *   group?: string, quiet?: boolean}} Reveal `group`: o grupo da gaveta a abrir; `quiet`: sem levar o foco ao cartão (o passo é no mapa)
  */
 export const RevealContext = createContext(/** @type {Reveal|null} */ (null))

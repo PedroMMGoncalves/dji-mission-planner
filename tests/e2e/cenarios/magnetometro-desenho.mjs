@@ -8,6 +8,7 @@ import { turnModes } from '../apoio/ficheiros.mjs'
 import { clickMap, RECT_M } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
 import {
+  abrirGrupo,
   abrirNoPainel,
   closeDrawer,
   configure,
@@ -70,6 +71,7 @@ scenario('magnetometro-desenho', async () => {
   const semControlo = await linhasCsv('desenho-linhas-0.csv')
   // a proposta de Reid, no cartão 3; os ajustes, na gaveta do voo
   await abrirNoPainel(page, 'voo')
+  await abrirGrupo(page, 'voo-calcular')
   const proposta = page.getByTestId('card-voo').getByTestId('mag-proposal')
   check(
     'desenho: a proposta diz a altura e o espaçamento (Reid, 1980), no cartão 3',
@@ -164,9 +166,11 @@ scenario('magnetometro-desenho', async () => {
   await closeDrawer(page)
   await label(page, /Voo de calibração|Calibration flight/).check()
   check(
-    'calibração: ligada sem ponto, o cartão 3 diz que falta escolhê-lo',
+    'calibração: ligada sem ponto, o cartão 3 pede para o marcar',
     (await page.getByTestId('mag-cal-point').isVisible()) &&
-      /por escolher|No point yet/.test(await page.getByTestId('mag-cal-point').innerText()),
+      /Marque o ponto|Mark the calibration point/.test(
+        await page.getByTestId('mag-cal-point').innerText(),
+      ),
   )
   // bem acima do levantamento, para a diferença se ler sobre o relevo
   await openDrawer(page, 'voo')

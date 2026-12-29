@@ -534,8 +534,8 @@ export default {
     en: 'The magnetometer is only available in “Area” mode.',
   },
   'preflight.mag-needs-terrain-follow': {
-    pt: 'O levantamento magnético exige altura constante acima do solo. Carregue o relevo e ligue «Seguir terreno».',
-    en: 'The magnetic survey requires a constant height above ground. Load the terrain and turn on “Follow terrain”.',
+    pt: 'O levantamento magnético exige altura constante acima do solo. Carregue o relevo e ligue «Seguir o terreno».',
+    en: 'The magnetic survey requires a constant height above ground. Load the terrain and turn on “Follow the terrain”.',
   },
   'preflight.mag-reid-over': {
     pt: 'Espaçamento entre linhas excessivo. Para voar a {h} m de altura, o máximo recomendado é {max} m. Está em {s} m.',

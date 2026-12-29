@@ -77,6 +77,8 @@ describe('tabela de acções do preflight', () => {
             : source[mode].includes(`section('${p.card}')`)
         expect(has, `${name}/${mode}: ${p.card}`).toBe(true)
         if (p.drawer) expect(source.area).toContain(`<Drawer id="${p.card}"`)
+        if (p.group) expect(source.area).toContain(`part="${p.group}"`)
+        if (p.box?.startsWith('voo-')) expect(source.area).toContain(`box('${p.box}')`)
       }
     }
   })
@@ -108,6 +110,16 @@ describe('preflightAction', () => {
       do: 'follow-terrain',
     })
     expect(act('mag-needs-terrain-follow').place).toMatchObject({ card: 'voo', mode: 'area' })
+  })
+
+  test('magnetómetro: o botão abre o grupo do cartão 3 onde está o campo', () => {
+    const place = (code) => act(code).place
+    expect(place('mag-source-lost')).toMatchObject({ card: 'voo', box: 'voo-calcular' })
+    expect(place('mag-lines-oblique')).toMatchObject({ card: 'voo', box: 'voo-orientacao' })
+    expect(place('mag-crossing-height')).toMatchObject({ drawer: true, group: 'extremos' })
+    expect(place('mag-no-control')).toMatchObject({ drawer: true, group: 'desenho' })
+    // a altura e o espaçamento estão à vista
+    expect(place('mag-reid-over').box).toBeUndefined()
   })
 
   test('dividir por «Blocos» não se oferece numa área em células importadas', () => {

@@ -49,10 +49,16 @@ export function useRevealedCard({ reveal, setReveal }) {
     // só a coluna do painel rola: o scrollIntoView rolava também a página, e
     // o cabeçalho saía do ecrã
     const column = card?.closest('[role="region"]')
+    // com um grupo pedido lá dentro, é ele que fica à vista, e com o foco
+    const box = reveal.box && card?.querySelector(`[data-testid="box-${reveal.box}"]`)
+    const target = box || card
     if (column)
-      column.scrollTop += card.getBoundingClientRect().top - column.getBoundingClientRect().top - 8
+      column.scrollTop +=
+        target.getBoundingClientRect().top - column.getBoundingClientRect().top - 8
     if (!reveal.drawer && !reveal.quiet) {
-      const title = /** @type {HTMLElement|null} */ (card?.querySelector('h3 > button') ?? null)
+      const title = /** @type {HTMLElement|null} */ (
+        target?.querySelector(box ? 'h4 > button' : 'h3 > button') ?? null
+      )
       title?.focus({ preventScroll: true })
     }
     const id = setTimeout(() => setReveal(null))

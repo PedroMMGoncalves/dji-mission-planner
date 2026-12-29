@@ -895,12 +895,16 @@ export default {
   },
   'cp.mag.cut': { pt: 'Corte nos extremos', en: 'Cut at line ends' },
   'cp.mag.overshoot': {
-    pt: 'Cada linha prolonga-se {m} m em cada extremo ({s} s a {v} m/s), que o processamento corta.',
-    en: 'Each line is extended {m} m at each end ({s} s at {v} m/s), which processing cuts.',
+    pt: 'As linhas são prolongadas {m} m em cada extremo.',
+    en: 'The lines are extended by {m} m at each end.',
+  },
+  'cp.mag.cutHint': {
+    pt: 'Os segundos que o processamento corta em cada extremo da linha. A aplicação prolonga as linhas esse tempo, à velocidade de voo, para a área ficar toda coberta.',
+    en: 'The seconds that processing cuts at each end of the line. The lines are extended by that time, at the flight speed, so the whole area stays covered.',
   },
   'cp.mag.needsTf': {
-    pt: 'Ligue o seguimento de terreno.',
-    en: 'Turn terrain follow on.',
+    pt: 'Ligue «Seguir o terreno»: o levantamento magnético exige altura constante acima do solo.',
+    en: 'Turn on “Follow the terrain”: the magnetic survey requires a constant height above ground.',
   },
   'cp.split.blocksIdle': {
     pt: 'Com a área desenhada, divide-a em faixas ao longo das linhas e, em cada faixa, em voos com as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
@@ -929,31 +933,75 @@ export default {
     pt: 'Desenho do levantamento',
     en: 'Survey design',
   },
-  'cp.mag.fitNone': {
-    pt: 'razão {r}: acima de 2 × altura',
-    en: 'ratio {r}: above 2 × height',
-  },
+  // a frase de avaliação do cartão 3 (magVerdict)
   'cp.mag.fitMap': {
-    pt: 'razão {r}: serve o mapa',
-    en: 'ratio {r}: serves the map',
+    pt: 'Espaçamento adequado para mapa.',
+    en: 'Spacing suitable for mapping.',
   },
   'cp.mag.fitDerivatives': {
-    pt: 'razão {r}: mapa e derivadas',
-    en: 'ratio {r}: map and derivatives',
+    pt: 'Espaçamento adequado para mapa e derivadas.',
+    en: 'Spacing suitable for mapping and derivatives.',
   },
   'cp.mag.fitModelling': {
-    pt: 'razão {r}: mapa, derivadas e modelação',
-    en: 'ratio {r}: map, derivatives and modelling',
+    pt: 'Espaçamento adequado para mapa, derivadas e modelação.',
+    en: 'Spacing suitable for mapping, derivatives and modelling.',
   },
-  // o que o par altura / espaçamento em uso serve, por baixo da proposta
-  'cp.mag.fitNow': {
-    pt: 'Em uso: {h} m de altura e linhas a {s} m; {fit}.',
-    en: 'In use: {h} m height and lines {s} m apart; {fit}.',
+  'cp.mag.fitOver': {
+    pt: 'Espaçamento excessivo: a {h} m de altura, o máximo recomendado é {max} m.',
+    en: 'Spacing too wide: at a height of {h} m, the recommended maximum is {max} m.',
   },
-  // resumo do grupo «Desenho do levantamento» da gaveta
+  'cp.mag.fitOverDerivatives': {
+    pt: 'Espaçamento excessivo para derivadas: a {h} m de altura, o máximo recomendado é {max} m.',
+    en: 'Spacing too wide for derivatives: at a height of {h} m, the recommended maximum is {max} m.',
+  },
+  'cp.mag.fitOverModelling': {
+    pt: 'Espaçamento excessivo para modelação: a {h} m de altura, o máximo recomendado é {max} m.',
+    en: 'Spacing too wide for modelling: at a height of {h} m, the recommended maximum is {max} m.',
+  },
+  'cp.mag.fitSourceLost': {
+    pt: 'A altura de voo é superior à dimensão da fonte mais pequena ({src} m), que pode não ser detectada.',
+    en: 'The flight height is greater than the size of the smallest source ({src} m), which may go undetected.',
+  },
+  'cp.mag.fitAbout': { pt: 'avaliação do espaçamento', en: 'spacing assessment' },
+  'cp.mag.fitHelp': {
+    pt: 'Razão entre o espaçamento e a altura: {r}. O máximo é 2 para mapa, 1 para derivadas e 0.5 para modelação (Reid, 1980).',
+    en: 'Ratio of spacing to height: {r}. The maximum is 2 for mapping, 1 for derivatives and 0.5 for modelling (Reid, 1980).',
+  },
+  // os campos à vista no cartão 3 e os dois grupos dele que fecham
+  'cp.mag.altitude': { pt: 'Altura AGL', en: 'AGL height' },
+  'cp.mag.spacing': { pt: 'Espaçamento', en: 'Spacing' },
+  'cp.mag.direction': { pt: 'Direcção das linhas', en: 'Line direction' },
+  'cp.mag.follow': { pt: 'Seguir o terreno', en: 'Follow the terrain' },
+  'cp.mag.calcTitle': { pt: 'Calcular altura e espaçamento', en: 'Calculate height and spacing' },
+  'cp.mag.orientTitle': { pt: 'Orientação das linhas', en: 'Line orientation' },
+  'cp.mag.fewestLines': { pt: 'Menos linhas', en: 'Fewest lines' },
+  // o grupo da gaveta com a tolerância vertical e o corte nos extremos
+  'cp.mag.endsTitle': {
+    pt: 'Tolerância e extremos das linhas',
+    en: 'Tolerance and line ends',
+  },
+  'cp.mag.toleranceUsed': {
+    pt: 'Em uso: {tol} m, o máximo recomendado para esta altura e este espaçamento.',
+    en: 'In use: {tol} m, the recommended maximum for this height and spacing.',
+  },
+  // resumos dos grupos fechados: só o que se mudou (panel/magSummary.js)
+  'cp.mag.sumSource': { pt: 'fonte {m} m', en: '{m} m source' },
+  'cp.mag.sumStrike': { pt: 'estruturas a {deg}°', en: 'structures at {deg}°' },
   'cp.mag.sumControl': { pt: 'controlo a cada {n} esp.', en: 'control every {n} spacings' },
   'cp.mag.sumNoControl': { pt: 'sem linhas de controlo', en: 'no control lines' },
-  'cp.mag.sumMargin': { pt: 'margem de {m} m', en: '{m} m margin' },
+  'cp.mag.sumCorners': { pt: 'controlo nos cantos', en: 'corner control' },
+  'cp.mag.sumOverlap': { pt: 'sobreposição {n} linhas', en: '{n}-line overlap' },
+  'cp.mag.sumReciprocal': { pt: 'linhas nos dois sentidos', en: 'lines in both directions' },
+  'cp.mag.sumMargin': { pt: 'margem {m} m', en: '{m} m margin' },
+  'cp.mag.sumCut': { pt: 'corte {s} s', en: '{s} s cut' },
+  'cp.mag.sumTolerance': { pt: 'tolerância {m} m', en: '{m} m tolerance' },
+  'cp.mag.sumCal': { pt: 'calibração {l} m, a {h} m', en: '{l} m calibration, at {h} m' },
+  'cp.mag.sumLineChange': { pt: 'mudança de linha {s} s', en: '{s} s line change' },
+  'cp.mag.sumOverhead': {
+    pt: 'descolagem e aterragem {min} min',
+    en: '{min} min take-off and landing',
+  },
+  'cp.mag.sumGround': { pt: 'no chão {min} min', en: '{min} min on the ground' },
   'cp.mag.objective': {
     pt: 'Objectivo',
     en: 'Objective',
@@ -1153,8 +1201,8 @@ export default {
     en: 'It stays out of this split: in cells and with no base marked, the mission is exported without it. Mark a base and it becomes one more flight; or export it separately, here.',
   },
   'cp.mag.calOutTerrain': {
-    pt: 'Para o exportar, ligue «Seguir terreno».',
-    en: 'To export it, turn on “Follow terrain”.',
+    pt: 'Para o exportar, ligue «Seguir o terreno».',
+    en: 'To export it, turn on “Follow the terrain”.',
   },
   'cp.mag.calWherePoint': {
     pt: 'Voo à parte, a descolar do ponto de calibração.',
@@ -1169,8 +1217,8 @@ export default {
     en: 'When off, the calibration flight takes off from the nearest base and returns to it. Turn it on if the figure cannot be seen well from any base: the aircraft is taken to the calibration point, and heights count from the ground there.',
   },
   'cp.mag.calPick': {
-    pt: 'Escolher no mapa',
-    en: 'Pick on the map',
+    pt: 'Marcar no mapa',
+    en: 'Mark on the map',
   },
   'cp.mag.calPicking': {
     pt: 'Clique no mapa…',
@@ -1185,8 +1233,8 @@ export default {
     en: 'Centre: {lat}, {lon}',
   },
   'cp.mag.calNone': {
-    pt: 'Ponto por escolher: a missão sai sem o voo de calibração.',
-    en: 'No point yet: the mission is exported without the calibration flight.',
+    pt: 'Marque o ponto de calibração. Sem ele, este voo não é exportado.',
+    en: 'Mark the calibration point. Without it, this flight is not exported.',
   },
   'cp.mag.calTitle': { pt: 'Medidas da calibração', en: 'Calibration figure size' },
   'cp.mag.calSummary': {

@@ -40,6 +40,7 @@ import { paceWarning, speedLoweredText } from '../../src/i18n/pace.js'
 import { demDoubtVars } from '../../src/mission/demCheck.js'
 import { photoPace } from '../../src/mission/photoPace.js'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
+import { magVerdict } from '../../src/mission/magnetometer.js'
 import { defaultEquipment, flightsVsSets } from '../../src/mission/equipment.js'
 import { zoneNotice } from '../../src/mission/fieldSheet.js'
 import { MODE_CONFIGS, captureTemplate } from '../../src/mission/missionTemplates.js'
@@ -297,6 +298,11 @@ const PINNED = {
   // o erro de parseAreaFile, com outro texto (useZoneImport.js)
   'err.import.zones-no-polygon': 'n points what',
   // paceText e loweredText (photoPace.js), por i18n/pace.js, nos quatro paineis com disparo
+  // a avaliação do cartão 3 com o magnetómetro (magVerdict)
+  'cp.mag.fitOver': 'h max',
+  'cp.mag.fitOverDerivatives': 'h max',
+  'cp.mag.fitOverModelling': 'h max',
+  'cp.mag.fitSourceLost': 'src',
   'cp.flight.triggerFast': 'm min pct s v vmax',
   'cp.flight.triggerFastStep': 'm min s v vmax',
   'cp.flight.triggerMin': 'm min pct v',
@@ -697,6 +703,13 @@ const NA_BASE = { mode: 'base', base: { label: 'B' } }
 
 const ritmo = (mais) => photoPace({ askedM: 5, speed: 15, minS: 0.7, ...mais })
 
+/** A frase de avaliação do cartão 3 com o magnetómetro, com 100 m de altura e linhas a 50 m. */
+const avaliacao = (o) =>
+  porT((t) => {
+    const v = magVerdict({ altitudeM: 100, spacingM: 50, ...o })
+    return t(v.key, v.vars)
+  })
+
 /**
  * Cada texto de PINNED: quem o preenche, e o que passa a mais (um objecto que
  * serve varios textos).
@@ -712,6 +725,10 @@ const FORNECEDORES = {
     'flown',
   ],
   // o texto do circular e da orbita serve-se dos mesmos valores, sem a percentagem
+  'cp.mag.fitOver': [avaliacao({ altitudeM: 20 })],
+  'cp.mag.fitOverDerivatives': [avaliacao({ spacingM: 150, objective: 'derivatives' })],
+  'cp.mag.fitOverModelling': [avaliacao({ spacingM: 150, objective: 'modelling' })],
+  'cp.mag.fitSourceLost': [avaliacao({ minSourceM: 50 })],
   'cp.flight.triggerFast': [porT((t) => paceWarning(t, ritmo({ alongM: 34 }).warn))],
   'cp.flight.triggerFastStep': [porT((t) => paceWarning(t, ritmo({}).warn)), 'pct'],
   'cp.flight.triggerMin': [

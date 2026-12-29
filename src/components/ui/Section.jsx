@@ -103,11 +103,23 @@ export function Section({
  * «Mais opções ›» de uma secção: abre a gaveta `controls` (ou o que
  * `onClick` fizer), e diz se está aberta (`expanded`): aberta, fica
  * realçada e a seta vira-se para a gaveta. Alvo de 44 px (M3-U23: no campo,
- * com luvas).
+ * com luvas). `boxed`: com o contorno e o título das caixas que fecham
+ * (Cards.jsx, SubSection), quando fica a seguir a elas; `summary`: os valores
+ * alterados do que lá está dentro, por baixo do nome e na descrição do botão.
  * @param {{label: any, onClick: (e?: any) => void, expanded?: boolean, controls?: string,
- *   ariaLabel?: string, testId?: string}} props
+ *   ariaLabel?: string, testId?: string, boxed?: boolean, summary?: string}} props
  */
-export function MoreButton({ label, onClick, expanded = false, controls, ariaLabel, testId }) {
+export function MoreButton({
+  label,
+  onClick,
+  expanded = false,
+  controls,
+  ariaLabel,
+  testId,
+  boxed = false,
+  summary = '',
+}) {
+  const id = useId()
   return (
     <button
       type="button"
@@ -115,14 +127,36 @@ export function MoreButton({ label, onClick, expanded = false, controls, ariaLab
       aria-expanded={expanded}
       aria-controls={controls}
       aria-label={ariaLabel}
+      aria-labelledby={summary ? `${id}-label` : undefined}
+      aria-describedby={summary ? `${id}-summary` : undefined}
       onClick={onClick}
-      className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border px-2.5 text-left text-[13px] font-medium transition-colors hover:text-sky-200 ${
+      className={`flex w-full items-center justify-between gap-2 border text-left transition-colors ${
+        boxed
+          ? 'min-h-[52px] rounded-[9px] px-3 py-2 text-[13.5px] font-semibold'
+          : 'min-h-[44px] rounded-lg px-2.5 text-[13px] font-medium hover:text-sky-200'
+      } ${
         expanded
           ? 'border-[#2C4A68] bg-[#0F2438] text-sky-200'
-          : 'border-transparent text-sky-300 hover:bg-raised'
+          : boxed
+            ? 'border-slate-800 bg-sunken text-slate-100 hover:bg-raised'
+            : 'border-transparent text-sky-300 hover:bg-raised'
       }`}
     >
-      <span>{label}</span>
+      {summary ? (
+        <span className="min-w-0">
+          <span id={`${id}-label`} className="block">
+            {label}
+          </span>
+          <span
+            id={`${id}-summary`}
+            className="mt-0.5 block text-xs font-normal leading-snug text-slate-400 wrap-anywhere"
+          >
+            {summary}
+          </span>
+        </span>
+      ) : (
+        <span>{label}</span>
+      )}
       <IconChevronRight
         className={`h-4 w-4 flex-none transition-transform ${expanded ? 'rotate-180' : ''}`}
       />

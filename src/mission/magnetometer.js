@@ -208,6 +208,32 @@ export function magAssessment({ altitudeM, spacingM }) {
   }
 }
 
+const round1 = (v) => Math.round(v * 10) / 10
+
+/**
+ * A avaliação do par altura / espaçamento numa só frase, com os critérios dos avisos do
+ * preflight (magDesignItems): os usos que suporta ou, com `ok` a false, porque não serve o
+ * objectivo ou porque a fonte mais pequena se perde. A direcção das linhas não entra: tem
+ * o seu aviso.
+ * @param {{altitudeM: number, spacingM: number, objective?: string, minSourceM?: number}} o
+ * @returns {{ok: boolean, ratio: number, key: string, vars: Record<string, number>}|null}
+ */
+export function magVerdict({ altitudeM, spacingM, objective, minSourceM = 0 }) {
+  const a = magAssessment({ altitudeM, spacingM })
+  if (!a) return null
+  const says = (ok, key, vars = {}) => ({ ok, ratio: Math.round(a.ratio * 100) / 100, key, vars })
+  const over = (key, k) => says(false, key, { h: round1(altitudeM), max: round1(k * altitudeM) })
+  if (!a.map) return over('cp.mag.fitOver', MAG_OBJECTIVES.map)
+  if (objective === 'derivatives' && !a.derivatives)
+    return over('cp.mag.fitOverDerivatives', MAG_OBJECTIVES.derivatives)
+  if (objective === 'modelling' && !a.modelling)
+    return over('cp.mag.fitOverModelling', MAG_OBJECTIVES.modelling)
+  if (minSourceM > 0 && altitudeM > minSourceM)
+    return says(false, 'cp.mag.fitSourceLost', { src: round1(minSourceM) })
+  if (a.modelling) return says(true, 'cp.mag.fitModelling')
+  return says(true, a.derivatives ? 'cp.mag.fitDerivatives' : 'cp.mag.fitMap')
+}
+
 /** Direcção das linhas (0–179°) perpendicular à direcção das estruturas. */
 export function perpendicularToStrike(strikeDeg) {
   return (((Math.round(strikeDeg) + 90) % 180) + 180) % 180

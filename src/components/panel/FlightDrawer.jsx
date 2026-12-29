@@ -1,6 +1,7 @@
 // Gaveta do cartão 3 do painel da área: as faixas, o desenho magnético, a captura e as passagens.
 import { sensorControls } from '../../data/sensorTypes.js'
-import { overlapUnused, perpendicularToStrike } from '../../mission/magnetometer.js'
+import { magToleranceM } from '../../mission/magHeights.js'
+import { magOvershootM, overlapUnused } from '../../mission/magnetometer.js'
 import { triggerText } from '../../mission/triggerInterval.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import { wrapAngle } from '../../mission/angles.js'
@@ -11,6 +12,7 @@ import { Field, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { Switch } from '../ui/Switch.jsx'
+import { followResultText } from './flightParts.jsx'
 import { GroupLabel } from './shared.jsx'
 
 /** Um ângulo com o sinal menos tipográfico («−90»). */
@@ -36,6 +38,10 @@ const signed = (v) => String(v).replace('-', '−')
  *   calibrationFile: import('../../mission/calibrationFile.js').CalibrationFile|null,
  *   exportBlocked: boolean,
  *   onExportLineTable: any,
+ *   terrainFollow: {enabled: boolean, tolerance: number},
+ *   setTerrainFollow: (...args: any[]) => any,
+ *   terrainResult: any,
+ *   photoStepM?: number|null,
  *   triggerMode: any,
  *   sensor: any,
  *   headingFixed: boolean,
@@ -63,6 +69,10 @@ export default function FlightDrawer({
   calibrationFile,
   exportBlocked,
   onExportLineTable,
+  terrainFollow,
+  setTerrainFollow,
+  terrainResult,
+  photoStepM = null,
   triggerMode,
   sensor,
   headingFixed,
@@ -78,6 +88,13 @@ export default function FlightDrawer({
   // a L3 prolonga as linhas como o Pilot 2, com a calibração do IMU
   const overshootMinM =
     sensor?.pointCloud?.imuCalibration === true ? sensor.pointCloud.lineExtensionM : 0
+  // a tolerância que o plano usa com o magnetómetro, quando fica abaixo da escrita
+  const toleranceM = isMag
+    ? magToleranceM(terrainFollow.tolerance, {
+        altitudeM: params.altitude,
+        spacingM: params.manualSpacing,
+      })
+    : 0
   return (
     <Drawer id="voo" n={3} title={t('cards.flight')} {...d.drawer('voo')}>
       {!isMag && (
@@ -177,6 +194,7 @@ export default function FlightDrawer({
       {isMag && (
         <DrawerGroup
           title={t('cp.mag.designTitle')}
+          part="desenho"
           summary={[
             params.magControlEvery > 0
               ? t('cp.mag.sumControl', { n: params.magControlEvery })
@@ -186,34 +204,6 @@ export default function FlightDrawer({
             .filter(Boolean)
             .join(' · ')}
         >
-          <Switch
-            label={t('cp.mag.strike')}
-            help={t('cp.mag.strikeHint')}
-            checked={Boolean(params.magStrikeOn)}
-            onChange={(on) => setParam('magStrikeOn', on)}
-          />
-          {params.magStrikeOn && (
-            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-              <Field label={t('cp.mag.strikeDeg')} unit="°">
-                <NumberInput
-                  className={fieldInput}
-                  testId="mag-strike"
-                  value={params.magStrikeDeg}
-                  min={0}
-                  max={179}
-                  wrap={(v) => wrapAngle(v, 180)}
-                  onChange={(v) => setParam('magStrikeDeg', v)}
-                />
-              </Field>
-              <Button
-                data-testid="mag-perpendicular"
-                disabled={params.angle % 180 === perpendicularToStrike(params.magStrikeDeg)}
-                onClick={() => setParam('angle', perpendicularToStrike(params.magStrikeDeg))}
-              >
-                {t('cp.mag.perpendicular')}
-              </Button>
-            </div>
-          )}
           <Help about={t('cp.mag.controlAbout')} text={t('cp.mag.controlHint')} align="end">
             <div className="grid grid-cols-2 items-start gap-x-3 gap-y-3">
               <Field
@@ -302,6 +292,69 @@ export default function FlightDrawer({
               />
             </Field>
           )}
+        </DrawerGroup>
+      )}
+      {isMag && (
+        <DrawerGroup
+          title={t('cp.mag.endsTitle')}
+          part="extremos"
+          testId="mag-ends"
+          summary={[
+            terrainFollow.enabled ? t('cp.mag.sumTolerance', { m: terrainFollow.tolerance }) : null,
+            t('cp.mag.sumCut', { s: params.magCutS }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        >
+          {terrainFollow.enabled && (
+            <>
+              <Field label={t('cp.terrain.tolerance')} unit="m" className="w-40">
+                <NumberInput
+                  className={fieldInput}
+                  testId="mag-tolerance"
+                  value={terrainFollow.tolerance}
+                  min={1}
+                  max={20}
+                  onChange={(v) => setTerrainFollow({ ...terrainFollow, tolerance: v })}
+                />
+              </Field>
+              {toleranceM < terrainFollow.tolerance && (
+                <p
+                  className="text-xs leading-relaxed text-slate-300"
+                  data-testid="mag-tolerance-used"
+                >
+                  {t('cp.mag.toleranceUsed', { tol: toleranceM })}
+                </p>
+              )}
+              {terrainResult && !terrainResult.error && (
+                <p
+                  className="text-xs leading-relaxed text-slate-400"
+                  data-testid="mag-follow-result"
+                >
+                  {followResultText(t, terrainResult, photoStepM)}
+                </p>
+              )}
+            </>
+          )}
+          <Field
+            label={t('cp.mag.cut')}
+            unit="s"
+            help={t('cp.mag.cutHint')}
+            className="w-full [&_label]:w-40"
+          >
+            <NumberInput
+              className={fieldInput}
+              testId="mag-cut"
+              value={params.magCutS}
+              min={0}
+              max={30}
+              step={0.5}
+              onChange={(v) => setParam('magCutS', v)}
+            />
+          </Field>
+          <p className="text-xs leading-relaxed text-slate-400" data-testid="mag-overshoot">
+            {t('cp.mag.overshoot', { m: magOvershootM(params.magCutS, params.speed) })}
+          </p>
         </DrawerGroup>
       )}
       {isMag && params.magCalibration && (

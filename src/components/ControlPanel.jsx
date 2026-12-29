@@ -18,7 +18,7 @@ import { useAccordion } from './ui/useAccordion.js'
 import { Button } from './ui/Button.jsx'
 import { Badge } from './ui/Pill.jsx'
 import { MoreButton } from './ui/Section.jsx'
-import { magAssessment, magDesign } from '../mission/magnetometer.js'
+import { magDesign } from '../mission/magnetometer.js'
 import { gapText } from '../mission/splitChoices.js'
 import { rangeText, tCount } from '../i18n/format.js'
 import { splitNames } from '../i18n/spec.js'
@@ -29,6 +29,7 @@ import ExtrasCard from './panel/ExtrasCard.jsx'
 import ExtrasDrawer from './panel/ExtrasDrawer.jsx'
 import FlightCard from './panel/FlightCard.jsx'
 import FlightDrawer from './panel/FlightDrawer.jsx'
+import MagFlightCard from './panel/MagFlightCard.jsx'
 import MissionCard from './panel/MissionCard.jsx'
 import MissionDrawer from './panel/MissionDrawer.jsx'
 import SplitCard from './panel/SplitCard.jsx'
@@ -45,7 +46,8 @@ const SECTION_IDS = ['missao', 'area', 'voo', 'divisao', 'bases', 'extras', 'res
  */
 const SECTION_KEY = 'dji-mission-planner:areaPanel:open'
 /**
- * As caixas que fecham dentro das secções (as acções de segurança), abertas
+ * As caixas que fecham dentro das secções (as acções de segurança, os grupos do cartão 3 com
+ * o magnetómetro), abertas
  * ou fechadas, lembradas neste aparelho (das secções que lá ficaram de
  * antes, nenhuma conta).
  */
@@ -303,11 +305,8 @@ export default function ControlPanel({
   // aeronaves e de payloads mostram só as do tipo do modo
   const geo = isGeophysical(payload)
   const kindPayloads = payloadsOfKind(aircraft, geo)
-  // desenho do levantamento magnético: o que o par altura / espaçamento
-  // suporta (Reid, 1980) e a proposta para o objectivo escolhido
-  const magFit = isMag
-    ? magAssessment({ altitudeM: params.altitude, spacingM: params.manualSpacing })
-    : null
+  // desenho do levantamento magnético: a proposta para o objectivo escolhido
+  // (Reid, 1980)
   const magProposal = isMag
     ? magDesign({ objective: params.magObjective, minSourceM: params.magMinSourceM })
     : null
@@ -332,7 +331,7 @@ export default function ControlPanel({
   // as caixas dentro das secções (as acções de segurança) abrem e fecham à parte
   const boxes = useSubSections(SUBSECTIONS_KEY)
   const sec = (id) => ({ open: S.isOpen(id), onToggle: () => S.toggle(id) })
-  const more = (id, label, part = null) => {
+  const more = (id, label, part = null, look = {}) => {
     const m = d.more(id, part)
     return (
       <MoreButton
@@ -341,6 +340,7 @@ export default function ControlPanel({
         expanded={m.expanded}
         controls={`drawer-${id}`}
         testId={`card-more-${id}`}
+        {...look}
       />
     )
   }
@@ -368,7 +368,7 @@ export default function ControlPanel({
   useOnSignal(mode === 'inspect' ? mode : null, () => S.show('extras'))
   useOnSignal(reveal, () => {
     S.show(reveal.card)
-    if (reveal.drawer) d.show(reveal.card)
+    if (reveal.drawer) d.show(reveal.card, reveal.group)
     else d.close()
     if (reveal.box) boxes.show(reveal.box)
   })
@@ -551,6 +551,38 @@ export default function ControlPanel({
   // «Paralelas», «Perpend.» e «45°» premidas quando o ângulo é o que dariam
   const relPressed = (offset) =>
     refAzimuth != null && params.angle === Math.round((refAzimuth + offset) % 360)
+  // o que o cartão 3 recebe com qualquer sensor
+  const flightCard = {
+    t,
+    flightSummary,
+    sec,
+    more,
+    params,
+    setParam,
+    tf,
+    aircraft,
+    terrainFollow,
+    setTerrainFollow,
+    payload,
+    routeClearance,
+    aglWarn,
+    triggerWarn,
+    speedLowered,
+    flownOut,
+    waypointWarn,
+    refAzimuth,
+    relPressed,
+    onSetAngleRelative,
+    sideAlign: geom.sideAlign,
+    hasRing,
+    validation,
+    onSetAngleOptimal,
+    terrainReady,
+    terrainCovers,
+    terrainResult,
+    // o rótulo de um voo pelo id
+    flightLabelOf: (id) => baseLayout?.byBlock?.[id]?.flightLabel ?? String(id),
+  }
 
   return (
     <div className="relative h-full">
@@ -653,51 +685,29 @@ export default function ControlPanel({
         />
 
         {/* 3. Parâmetros de voo */}
-        <FlightCard
-          t={t}
-          flightSummary={flightSummary}
-          sec={sec}
-          more={more}
-          isMag={isMag}
-          params={params}
-          setParam={setParam}
-          magProposal={magProposal}
-          magFit={magFit}
-          tf={tf}
-          gsd={gsd}
-          onGsdTarget={onGsdTarget}
-          aircraft={aircraft}
-          terrainFollow={terrainFollow}
-          setTerrainFollow={setTerrainFollow}
-          payload={payload}
-          lidar={lidar}
-          routeClearance={routeClearance}
-          aglWarn={aglWarn}
-          triggerWarn={triggerWarn}
-          speedLowered={speedLowered}
-          flownOut={flownOut}
-          waypointWarn={waypointWarn}
-          refAzimuth={refAzimuth}
-          relPressed={relPressed}
-          onSetAngleRelative={onSetAngleRelative}
-          sideAlign={geom.sideAlign}
-          hasRing={hasRing}
-          validation={validation}
-          onSetAngleOptimal={onSetAngleOptimal}
-          terrainReady={terrainReady}
-          terrainCovers={terrainCovers}
-          terrainResult={terrainResult}
-          photoStepM={areaParams.options.export.photoStepM}
-          flightLabelOf={(id) => baseLayout?.byBlock?.[id]?.flightLabel ?? String(id)}
-          mode={mode}
-          onPickMagCal={onPickMagCal}
-          withBases={nBases > 0}
-          calibrationFrom={calibrationFrom}
-          calibrationFile={calibrationFile}
-          calibrationIn={calibrationIn}
-          onExportCalibration={onExportCalibration}
-          exportBlocked={exportBlocked}
-        />
+        {isMag ? (
+          <MagFlightCard
+            {...flightCard}
+            boxes={boxes}
+            magProposal={magProposal}
+            mode={mode}
+            onPickMagCal={onPickMagCal}
+            withBases={nBases > 0}
+            calibrationFrom={calibrationFrom}
+            calibrationFile={calibrationFile}
+            calibrationIn={calibrationIn}
+            onExportCalibration={onExportCalibration}
+            exportBlocked={exportBlocked}
+          />
+        ) : (
+          <FlightCard
+            {...flightCard}
+            gsd={gsd}
+            onGsdTarget={onGsdTarget}
+            lidar={lidar}
+            photoStepM={areaParams.options.export.photoStepM}
+          />
+        )}
 
         {/* 4. Divisão em voos */}
         <SplitCard
@@ -848,6 +858,10 @@ export default function ControlPanel({
         calibrationFile={calibrationFile}
         exportBlocked={exportBlocked}
         onExportLineTable={onExportLineTable}
+        terrainFollow={terrainFollow}
+        setTerrainFollow={setTerrainFollow}
+        terrainResult={terrainResult}
+        photoStepM={areaParams.options.export.photoStepM}
         triggerMode={triggerMode}
         sensor={hw.sensor}
         headingFixed={headingFixed}

@@ -91,8 +91,8 @@ export default {
     en: 'Choose the objective in card 3: the height and the line spacing depend on it.',
   },
   'guide.objective.unfit': {
-    pt: 'Com {h} m de altura, linhas a {s} m não servem {objective}: aplique a altura e o espaçamento propostos no cartão 3.',
-    en: 'At a height of {h} m, lines {s} m apart do not serve {objective}: apply the proposed height and spacing in card 3.',
+    pt: 'Com {h} m de altura, linhas a {s} m não servem {objective}: aplique os valores propostos em «Calcular altura e espaçamento», no cartão 3.',
+    en: 'At a height of {h} m, lines {s} m apart do not serve {objective}: apply the values proposed in “Calculate height and spacing”, in card 3.',
   },
   'guide.objective.done': {
     pt: 'Com {h} m de altura, linhas a {s} m servem {objective}. O objectivo muda-se no cartão 3.',

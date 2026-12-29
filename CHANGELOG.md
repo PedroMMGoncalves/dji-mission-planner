@@ -14,6 +14,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   ficam sempre à vista, e as células desligadas também se dizem no cartão. A comparação omite
   «Blocos» quando dá o mesmo que «Bateria». As divisões e os projectos gravados não mudam.
 
+### Alterado (parâmetros de voo com o magnetómetro)
+
+- **O cartão «Parâmetros de voo» mostra só o essencial**: objectivo, altura, espaçamento, velocidade,
+  direcção das linhas, terreno e calibração, com uma frase que diz para que serve o espaçamento ou
+  porque não serve. O cálculo da altura e do espaçamento e a orientação das linhas ficam em dois
+  grupos que fecham; a tolerância vertical, o corte nos extremos e a direcção das estruturas mudam de
+  sítio. Fechados, os grupos dizem os valores alterados, e os botões do preflight abrem o grupo certo.
+  «Óptima» chama-se aqui «Menos linhas». Os cálculos e o cartão com câmara ou LiDAR não mudam.
+
 ### Alterado (textos do preflight)
 
 - **Todos os avisos do preflight foram reescritos**, em português e em inglês: o problema, os valores
