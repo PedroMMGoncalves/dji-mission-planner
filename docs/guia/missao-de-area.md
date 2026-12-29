@@ -125,16 +125,16 @@ As opções menos usadas (prolongamento das linhas, modo de disparo, dupla grelh
 
 ## 4. «Divisão em voos»
 
-Quando a missão não cabe numa bateria, escolha como a partir.
+Quando a missão não cabe numa bateria, escolha como a partir. O cartão tem três botões: «Bateria», «Voo único» e «Outra», que abre a lista das outras divisões. Abrir a lista não muda nada; com uma delas em uso, o botão diz qual («Outra: Linhas»).
 
 | Modo | O que faz | Quando usar |
 | --- | --- | --- |
-| «Nenhuma» | Um só voo | A missão cabe numa bateria |
-| «Faixas» | Corta a rota em grupos de linhas pela área máxima que indicar | Quer blocos de área conhecida |
-| «Linhas» | Corta a rota no fim de uma linha, com o menor número de voos que cabem no tempo útil e as linhas repartidas entre eles | Linhas compridas que não se devem partir, numa área estreita |
-| «Blocos» | Corta a área em faixas na perpendicular às linhas e cada faixa em voos pelo tempo útil | Só no modo «Geofísica», para escolher a forma e o comprimento dos blocos |
+| «Voo único» | Um só voo | A missão cabe numa bateria |
+| «Outra», «Faixas» | Corta a rota em grupos de linhas pela área máxima que indicar | Quer blocos de área conhecida |
+| «Outra», «Linhas inteiras» | Corta a rota no fim de uma linha, com o menor número de voos que cabem no tempo útil e as linhas repartidas entre eles | Linhas compridas que não se devem partir, numa área estreita |
+| «Outra», «Blocos personalizados» | Corta a área em faixas na perpendicular às linhas e cada faixa em voos pelo tempo útil | Só no modo «Geofísica», para escolher a forma e o comprimento dos blocos |
 | «Bateria» | Divide a área em blocos rectangulares, ao longo das linhas, que cabem numa bateria | Áreas grandes com várias bases; cada bloco fica perto da sua base. É o modo por omissão da «Geofísica», onde divide como «Blocos», para os voos ficarem ligados |
-| «Quadrícula» | Quadrados do lado que indicar | Quer decidir o tamanho à mão |
+| «Outra», «Quadrícula» | Quadrados do lado que indicar | Quer decidir o tamanho à mão |
 
 Em «Linhas», o tempo de cada voo conta a deslocação de ida e volta. Com bases marcadas é a da base do voo, e o corte refaz-se quando a base muda de sítio. Sem bases é a de uma base junto do voo, a menor possível: marque as bases para o número de voos ficar certo. Com «Seguir terreno» conta também as subidas. Uma linha que sozinha não caiba na bateria fica num voo só dela, com um aviso.
 
@@ -146,7 +146,7 @@ Em «Bateria», a aplicação procura o menor número de voos de duração parec
 
 Em «Bateria» e em «Quadrícula», cada voo cabe no alcance visual da aeronave, medido do pior ponto da zona de descolagem. Quando um quadrado, ou uma tira junta ao vizinho, daria um voo mais comprido do que isso, a divisão corta mais e saem mais voos. Se o lado que escreveu em «Quadrícula» não couber, os quadrados ficam mais pequenos e o cartão diz com que lado. A divisão não faz mais de 800 células: numa área muito grande para o alcance da aeronave, o cartão diz quantos voos não cabem; reparta a área por vários projectos.
 
-Em «Linhas», em «Faixas» e com «Nenhuma» a divisão não olha ao alcance visual, porque as linhas se voam inteiras. Se um voo não couber (com 500 m de alcance e uma zona de 100 m, mais de 400 m do centro ao ponto mais afastado), o preflight avisa, e havendo divisão também o cartão: escolha «Bateria» ou «Quadrícula», que cortam as linhas.
+Em «Linhas», em «Faixas» e com «Voo único» a divisão não olha ao alcance visual, porque as linhas se voam inteiras. Se um voo não couber (com 500 m de alcance e uma zona de 100 m, mais de 400 m do centro ao ponto mais afastado), o preflight avisa, e havendo divisão também o cartão: escolha «Bateria» ou «Quadrícula», que cortam as linhas.
 
 Com bases marcadas, cada bloco começa e acaba do lado que dá menos deslocação à sua base. Se mover uma base depois de exportar, volte a exportar todos os voos: o sentido de um bloco pode ter mudado.
 
@@ -156,11 +156,11 @@ Um projecto gravado por uma versão com outra divisão abre com a de agora. As c
 
 ### Planear por baterias
 
-O cartão diz, numa linha, quantos voos dá a divisão, o mínimo de baterias da área, os hectares por bateria e, com o equipamento preenchido, os dias. Por baixo, a parte das baterias que os voos usam e os minutos que ficam por usar.
+O cartão diz quantos voos dá a divisão, os minutos de cada um e, com o equipamento preenchido, os dias. O «?» ao lado tem o mínimo de baterias da área, os hectares por bateria, a parte das baterias que os voos usam e os minutos que ficam por usar. A «Lista de voos» abre-se por baixo.
 
 O mínimo conta só o que qualquer divisão tem de voar. Nenhuma divisão com os voos dentro do tempo útil fica abaixo dele, mas pode não haver nenhuma que lá chegue. Com o magnetómetro não aparece, porque as linhas de controlo e as repetidas dependem da divisão.
 
-«Comparar divisões» planeia a área com cada divisão e mostra o número de baterias e o uso de cada uma. «Usar» escolhe-a, e Ctrl+Z desfaz. Marque as bases antes de comparar: sem elas, a deslocação não está contada.
+«Comparar divisões» planeia a área com cada divisão e mostra o número de baterias e o uso de cada uma. Com o magnetómetro, «Blocos» só aparece quando não dá o mesmo que «Bateria». «Usar» escolhe-a, e Ctrl+Z desfaz. Marque as bases antes de comparar: sem elas, a deslocação não está contada.
 
 Quando a missão não cabe num dia, a «Operação do dia» e o relatório dizem que voos ficam em cada dia, pela ordem de voo. Os voos de uma base ficam no mesmo dia, a não ser que isso custe mais um dia.
 

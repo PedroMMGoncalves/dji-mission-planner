@@ -50,7 +50,7 @@ export function CardColumn({ children, label, title = null, subtitle = null, tes
       role="region"
       aria-label={label}
       data-testid={testId}
-      className={`relative flex h-full w-80 shrink-0 flex-col overflow-y-auto border-r border-slate-800 lg:w-[360px] ${
+      className={`relative flex h-full w-80 max-w-[calc(100vw-64px)] shrink-0 flex-col overflow-y-auto border-r border-slate-800 lg:w-[360px] ${
         title != null ? 'gap-2 bg-panel px-3 pb-6 pt-3.5' : 'gap-3 bg-slate-950 p-3'
       }`}
     >

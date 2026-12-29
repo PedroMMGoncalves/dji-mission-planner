@@ -479,9 +479,8 @@ export default function ControlPanel({
   const splitSummary = gridActive
     ? [t('cards.sum.grid'), flightsText].filter(Boolean).join(' · ')
     : split.mode === 'none'
-      ? flightsText
-        ? [splitName.none, flightsText].join(' · ')
-        : t('cards.sum.splitNone')
+      ? // (com a calibração à parte são dois voos, e não um só)
+        (flightsText ?? splitName.none)
       : [splitName[split.mode], flightsText].filter(Boolean).join(' · ')
   const safe = { finishAction: 'goHome', exitOnRCLost: 'executeLostAction', ...(safety ?? {}) }
   const finishShort = t(`safety.finishShort.${safe.finishAction}`)
@@ -712,6 +711,8 @@ export default function ControlPanel({
           setSplitParam={setSplitParam}
           splitName={splitName}
           tilesError={tilesError}
+          planError={planError}
+          boxes={boxes}
           onOpenSettings={onOpenSettings}
           battery={battery}
           onBatteryId={onBatteryId}

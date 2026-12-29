@@ -18,6 +18,37 @@ export async function abrirNoPainel(page, card) {
   if ((await botao.getAttribute('aria-expanded')) !== 'true') await botao.click()
 }
 
+/** As divisões atrás de «Outra» (cartão 4): o nome curto e o da lista. */
+const NA_LISTA = {
+  Blocos: 'Blocos personalizados',
+  Linhas: 'Linhas inteiras',
+  Faixas: 'Faixas',
+  Quadrícula: 'Quadrícula',
+}
+/** O botão «Outra» do cartão 4, que com uma delas em uso diz qual («Outra: Linhas»). */
+export const outraDivisao = (page) => page.getByTestId('split-other')
+/** A opção de uma divisão pelo nome curto: um dos botões, ou a escolha na lista de «Outra». */
+export const opcaoDivisao = (page, nome) => {
+  const cartao = page.getByTestId('card-divisao')
+  return NA_LISTA[nome]
+    ? cartao.getByRole('radio', { name: NA_LISTA[nome], exact: true, includeHidden: true })
+    : cartao.getByRole('button', { name: nome, exact: true, includeHidden: true })
+}
+/** Escolhe a divisão pelo nome curto, com o cartão 4 aberto; abre «Outra» se for lá. */
+export async function escolherDivisao(page, nome) {
+  const opcao = opcaoDivisao(page, nome)
+  if (NA_LISTA[nome] && (await outraDivisao(page).getAttribute('aria-expanded')) !== 'true')
+    await outraDivisao(page).click()
+  await opcao.click()
+}
+/** Abre o cartão 4 e, nele, a «Lista de voos», que vem fechada. */
+export async function abrirListaDeVoos(page) {
+  await abrirNoPainel(page, 'divisao')
+  const botao = page.getByTestId('split-flights').locator('h4 > button')
+  await botao.waitFor({ timeout: 20000 })
+  if ((await botao.getAttribute('aria-expanded')) !== 'true') await botao.click()
+}
+
 export async function configure(page, { cross = false, nadir = false, tf = false, split = null }) {
   // dupla grelha e passagem nadir: na gaveta do cartão «Parâmetros de voo»
   if (cross || nadir) await openDrawer(page, 'voo')
@@ -31,7 +62,7 @@ export async function configure(page, { cross = false, nadir = false, tf = false
   }
   if (split) {
     await abrirNoPainel(page, 'divisao')
-    await page.getByRole('button', { name: split, exact: true }).click()
+    await escolherDivisao(page, split)
   }
   await page.waitForTimeout(800)
 }
@@ -151,6 +182,7 @@ export async function reach(page, card, loc) {
 export const inv = {
   btn: (re) => (r) => r.getByRole('button', { name: re, includeHidden: true }),
   exact: (name) => (r) => r.getByRole('button', { name, exact: true, includeHidden: true }),
+  radio: (name) => (r) => r.getByRole('radio', { name, exact: true, includeHidden: true }),
   field: (re) => (r) => r.locator('label', { hasText: re }).locator('input, select'),
   group: (re) => (r) => r.getByRole('group', { name: re, includeHidden: true }),
   id: (id) => (r) => r.getByTestId(id),

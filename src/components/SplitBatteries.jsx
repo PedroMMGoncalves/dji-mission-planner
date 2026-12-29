@@ -1,95 +1,150 @@
-import { useSplitBatteries } from '../hooks/useSplitBatteries.js'
+import { useId, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { tCount } from '../i18n/format.js'
 import { dayCapacity } from '../mission/equipment.js'
+import { SubSection } from './Cards.jsx'
 import { buttonClass } from './ui/Button.jsx'
 import { Help } from './ui/Help.jsx'
 
 /**
- * A divisão em baterias (#177), no cartão 4: os voos de agora, o mínimo que a
- * área pede, os hectares por bateria e os dias com este equipamento; e, a
- * pedido, as divisões lado a lado. Escolher uma é um clique e um passo do
- * Ctrl+Z.
- * @param {{hw: any, areaParams: any, geom: any, terrainState: any, area: any, bases: any[], ops: any,
- *   splitName: Record<string, string>, active: boolean}} props
+ * O resultado da divisão, no cartão 4 (#177): quantos voos e de quantos minutos, os dias
+ * com este equipamento, e o que não cabe na bateria. Como a divisão corta, o mínimo da
+ * área, os hectares por bateria e o que fica por usar vão para o «?».
+ * @param {{batteries: ReturnType<typeof import('../hooks/useSplitBatteries.js').useSplitBatteries>,
+ *   hw: any, planOk: any, ops: any, usefulMin: number, minutes: number[], linked: boolean,
+ *   how?: any}} props `minutes`: os de cada voo; `linked`: os voos ficam num só grupo; `how`:
+ *   como a divisão em uso corta
  */
-export default function SplitBatteries({
+export function SplitResult({
+  batteries: b,
   hw,
-  areaParams,
-  geom,
-  terrainState,
-  area,
-  bases,
+  planOk,
   ops,
-  splitName,
-  active,
+  usefulMin,
+  minutes,
+  linked,
+  how = null,
 }) {
   const t = useT()
-  const b = useSplitBatteries({ hw, areaParams, geom, terrainState, area, bases, active })
-  const mode = geom.split.mode
-  if (!area.planOk) return null
+  if (!planOk)
+    return (
+      <Help about={t('bat.title')} text={how}>
+        <p className="text-[13px] text-slate-400">{t('cards.sum.noPlan')}</p>
+      </Help>
+    )
   const { use, minimum, areaHa } = b
   const ha = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1))
   const capacity = dayCapacity(hw.missionBatteryType)
-  // uma rota sem divisão que passa o tempo útil não é «1 voo»
+  // uma rota sem divisão que passa o tempo útil não gasta uma bateria só
   const whole = !use && ops?.longestFrac > 1
-  const flights = use?.flights ?? (whole ? null : 1)
-  const days = flights && capacity > 0 ? Math.ceil(flights / capacity) : null
+  const flights = use?.flights ?? 1
+  const days = !whole && capacity > 0 ? Math.ceil(flights / capacity) : null
   const perBattery = use?.haPerBattery ?? (whole ? null : areaHa)
-  const parts = [
-    flights ? tCount(t, 'stats.flightsN', flights, { n: flights }) : t('bat.noSplit'),
-    minimum ? t('bat.min', { n: minimum.batteries }) : null,
+  const times = minutes.length > 0 ? minutes : ops ? [Math.round(ops.longest.timeS / 60)] : []
+  const [a, z] = [Math.min(...times), Math.max(...times)]
+  const figures = [
+    minimum ? tCount(t, 'bat.min', minimum.batteries, { n: minimum.batteries }) : null,
     perBattery > 0
       ? t('bat.ha', { ha: ha(perBattery) })
       : whole && minimum?.exact > 0
         ? t('bat.haMax', { ha: ha(areaHa / Math.max(1, minimum.exact)) })
         : null,
-    days ? tCount(t, 'sets.days', days, { n: days }) : null,
   ].filter(Boolean)
   return (
     <div
       data-testid="split-batteries"
-      data-flights={flights ?? ''}
+      data-flights={whole ? '' : flights}
       data-min={minimum?.batteries ?? ''}
-      className="flex flex-col gap-2 rounded-[9px] border border-slate-800 bg-sunken px-3 py-2.5"
+      className="flex flex-col gap-1.5"
     >
       <Help
         about={t('bat.title')}
         text={
           <>
+            {how}
+            {figures.length > 0 && <p data-testid="split-figures">{figures.join(' · ')}.</p>}
+            {use && (
+              <p>
+                {t('bat.use', {
+                  p: Math.round(100 * use.usedFrac),
+                  min: Math.round(use.unusedS / 60),
+                })}
+              </p>
+            )}
             <p>{t('bat.help')}</p>
-            <p className="mt-1.5">{t(b.measured ? 'bat.helpNoMin' : 'bat.helpMin')}</p>
+            <p>{t(b.measured ? 'bat.helpNoMin' : 'bat.helpMin')}</p>
           </>
         }
       >
-        <p className="text-[12.5px] font-medium tabular-nums leading-relaxed text-slate-100">
-          {parts.join(' · ')}
+        <p className="text-xl font-semibold leading-tight tabular-nums text-slate-100">
+          {[
+            tCount(t, 'stats.flightsN', flights, { n: flights }),
+            days ? tCount(t, 'sets.days', days, { n: days }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
+        {times.length > 0 && (
+          <p
+            data-testid="split-minutes"
+            className="mt-1 text-[13px] leading-snug tabular-nums text-slate-300"
+          >
+            {flights === 1
+              ? t('cp.split.oneFlight', { a })
+              : a === z
+                ? t('cp.split.eachFlight', { a })
+                : t('cp.split.eachFlightRange', { a, z })}
+            {linked && t('cp.split.linked')}
+          </p>
+        )}
       </Help>
-      {use && (
-        <p className="text-xs tabular-nums leading-relaxed text-slate-400">
-          {t('bat.use', {
-            p: Math.round(100 * use.usedFrac),
-            min: Math.round(use.unusedS / 60),
-          })}
+      {(whole || use?.over > 0) && (
+        <p data-testid="split-over" className="text-[12.5px] leading-relaxed text-amber-300">
+          {whole
+            ? t('bat.overWhole', { min: usefulMin })
+            : tCount(t, 'bat.over', use.over, { n: use.over, min: usefulMin })}
         </p>
       )}
-      {use?.over > 0 && (
-        <p className="text-xs leading-relaxed text-amber-300">
-          {tCount(t, 'bat.over', use.over, { n: use.over })}
-        </p>
+    </div>
+  )
+}
+
+/**
+ * As divisões lado a lado, numa caixa fechada: abri-la planeia cada uma. Escolher uma é um
+ * clique e um passo do Ctrl+Z.
+ * @param {{batteries: ReturnType<typeof import('../hooks/useSplitBatteries.js').useSplitBatteries>,
+ *   geom: any, bases: any[], splitName: Record<string, string>}} props
+ */
+export function SplitComparison({ batteries: b, geom, bases, splitName }) {
+  const t = useT()
+  const noteId = useId()
+  const [open, setOpen] = useState(false)
+  const mode = geom.split.mode
+  if (!b.canCompare) return null
+  const toggle = () => {
+    if (!open && !b.comparison) b.compare()
+    setOpen(!open)
+  }
+  return (
+    <SubSection title={t('bat.compare')} open={open} onToggle={toggle} testId="split-compare-box">
+      {open && !b.comparison && (
+        <>
+          {/* o que mudou na missão deixou a comparação sem efeito */}
+          <p id={noteId} className="text-xs leading-relaxed text-slate-300">
+            {t('bat.stale')}
+          </p>
+          <button
+            type="button"
+            data-testid="split-compare"
+            aria-describedby={noteId}
+            onClick={b.compare}
+            className={`${buttonClass('secondary', 'lg')} self-start`}
+          >
+            {t('bat.compareAgain')}
+          </button>
+        </>
       )}
-      {b.canCompare && !b.comparison && (
-        <button
-          type="button"
-          data-testid="split-compare"
-          onClick={b.compare}
-          className={`${buttonClass('secondary', 'field')} self-start px-3.5`}
-        >
-          {t('bat.compare')}
-        </button>
-      )}
-      {b.canCompare && b.comparison && (
+      {b.comparison && (
         <>
           <table
             data-testid="split-comparison"
@@ -172,6 +227,6 @@ export default function SplitBatteries({
           )}
         </>
       )}
-    </div>
+    </SubSection>
   )
 }

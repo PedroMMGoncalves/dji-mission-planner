@@ -49,12 +49,12 @@ Ao entrar na «Geofísica», o cartão 4 passa para o modo «Bateria». A área 
 - Os voos de cada faixa saem parecidos: o último não fica com o que sobra.
 - Cada voo cabe no alcance visual da «Configuração», medido do pior ponto da zona de descolagem. Com um alcance curto (500 m), é o tamanho e não a bateria que corta os voos, e saem mais. Um comprimento escrito à mão também não passa do que se vê.
 
-O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. Não corta pelo alcance visual: se algum voo não couber nele, o cartão e o preflight avisam, e o remédio é «Bateria» ou «Blocos». As duas opções seguintes funcionam nos modos «Bateria», «Blocos» e «Linhas».
+O modo «Linhas inteiras» (em «Outra») continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. Não corta pelo alcance visual: se algum voo não couber nele, o cartão e o preflight avisam, e o remédio é «Bateria» ou «Blocos». As duas opções seguintes funcionam nos modos «Bateria», «Blocos» e «Linhas».
 
 - **Troços de controlo por voo.** Cada voo voa, no fim, o troço de cada linha de controlo que cruza as suas linhas. Não é preciso voltar aos blocos já voados.
 - «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior, dentro da mesma faixa. Vem ligada, com uma linha: sem ela, voos lado a lado não têm nada em comum e não se consegue acertar o nível entre eles. O preflight avisa se houver voos soltos, ou faixas sem nada em comum: numa área estreita com as linhas em diagonal, nenhuma linha passa de uma faixa para a outra, e cada voo fica no seu bloco em vez de ir buscar uma linha à faixa vizinha. Uma ou duas linhas é a regra prática, por testar em dados reais.
 
-O modo «Blocos» dá os mesmos voos que «Bateria», e deixa escolher a forma e o comprimento dos blocos. Em «Quadrícula» cada voo fica sozinho, sem linhas nem cruzamentos em comum com os outros, e não há como acertar o nível entre eles: a sobreposição não entra, e o preflight avisa.
+O modo «Blocos personalizados» (em «Outra») dá os mesmos voos que «Bateria», e deixa escolher a forma e o comprimento dos blocos. Em «Quadrícula» cada voo fica sozinho, sem linhas nem cruzamentos em comum com os outros, e não há como acertar o nível entre eles: a sobreposição não entra, e o preflight avisa.
 
 Um projecto de uma versão anterior dividido por «Bateria» abre com os voos ligados e di-lo. Se já tiver voos feitos, fica com os quadrados em que se voaram; o cartão 4 oferece «Dividir de novo», que os liga mas pode pôr por voar o que já se voou.
 

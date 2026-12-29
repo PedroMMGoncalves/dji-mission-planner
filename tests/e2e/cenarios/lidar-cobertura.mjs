@@ -8,6 +8,7 @@ import {
   abrirNoPainel,
   closeDrawer,
   CROSS,
+  escolherDivisao,
   label,
   openDrawer,
   pillText,
@@ -30,7 +31,7 @@ scenario('lidar-cobertura-e-densidade', async () => {
     .selectOption('M400')
   await cartao.getByTestId('area-payload').selectOption('L3')
   await abrirNoPainel(page, 'divisao')
-  await page.getByRole('button', { name: /^(Linhas|Lines|Por linhas|By lines)$/ }).click()
+  await escolherDivisao(page, 'Linhas')
   await abrirNoPainel(page, 'voo')
   const voo = page.getByTestId('card-voo')
   const campo = (re) => voo.locator('label').filter({ hasText: re }).locator('input').first()

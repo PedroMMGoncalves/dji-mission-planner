@@ -208,7 +208,7 @@ scenario('modos-sobre-a-area', async () => {
 
   // Circular: o polígono é o do modo; só as células da divisão são da área
   await modo(page, /^(Área|Area)$/)
-  await configure(page, { split: 'Nenhuma' })
+  await configure(page, { split: 'Voo único' })
   await modo(page, /^Circular$/)
   await page.waitForTimeout(500)
   const noCircular = await fundo()

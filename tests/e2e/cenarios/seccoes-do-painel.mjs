@@ -61,7 +61,7 @@ scenario('seccoes-do-painel', async () => {
     'secções: o essencial numa linha, na descrição do botão (a da área também aberta)',
     /RTK (ligado|desligado)$/.test(resumos0.missao) &&
       resumos0.area === 'Sem área: desenhe-a no mapa ou importe-a' &&
-      resumos0.divisao === 'Nenhuma · um só voo' &&
+      resumos0.divisao === 'Voo único' &&
       resumos0.resumo === 'Sem plano',
     JSON.stringify(resumos0),
   )

@@ -73,10 +73,11 @@ const INVENTARIO_INICIO = [
   ['area', 'Descarregar relevo global', inv.btn(DOWNLOAD_GLOBAL)],
   ['area', 'Importar MDT', inv.btn(/Importar MDT/)],
   ['area', 'Perfil de elevação', inv.btn(/Perfil de elevação/)],
-  ['divisao', 'divisão: Nenhuma', inv.exact('Nenhuma')],
-  ['divisao', 'divisão: Faixas', inv.exact('Faixas')],
+  ['divisao', 'divisão: Voo único', inv.exact('Voo único')],
+  ['divisao', 'divisão: Linhas', inv.radio('Linhas inteiras')],
+  ['divisao', 'divisão: Faixas', inv.radio('Faixas')],
   ['divisao', 'divisão: Bateria', inv.exact('Bateria')],
-  ['divisao', 'divisão: Mosaico', inv.exact('Quadrícula')],
+  ['divisao', 'divisão: Mosaico', inv.radio('Quadrícula')],
   ['bases', 'Marcar base', inv.btn(/Marcar base/)],
   ['bases', 'Remover base', inv.btn(/Remover base/)],
   ['extras', 'planear GCPs', inv.field(/Planear posições de GCPs/)],
@@ -322,13 +323,13 @@ scenario('inventario-painel-area', async () => {
   await clickMap(p2, 2195, 1495)
   await (await usa(p2, 'bases', inv.btn(/Marcar base/))).click()
   await closeDrawer(p2)
-  await (await usa(p2, 'divisao', inv.exact('Quadrícula'))).click()
+  await (await usa(p2, 'divisao', inv.radio('Quadrícula'))).click()
   await closeDrawer(p2)
   await p2.waitForTimeout(800)
   await verifica(p2, INVENTARIO_MOSAICO)
   await (await usa(p2, 'divisao', inv.id('tile-orientation-auto'))).uncheck()
   await verifica(p2, [['divisao', 'orientação da malha', inv.field(/Orientação da quadrícula/)]])
-  await (await usa(p2, 'divisao', inv.exact('Faixas'))).click()
+  await (await usa(p2, 'divisao', inv.radio('Faixas'))).click()
   await closeDrawer(p2)
   await verifica(p2, [['divisao', 'área máxima por bloco', inv.field(/Área máx\. por bloco/)]])
   await (await usa(p2, 'divisao', inv.exact('Bateria'))).click()

@@ -6,12 +6,19 @@ import { zipOrder } from '../apoio/ficheiros.mjs'
 import { download, headerExport } from '../apoio/exportar.mjs'
 import { clickMap, RECT_M } from '../apoio/mapa.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, abrirNotas, configure, marcarBase, modo } from '../apoio/painel.mjs'
+import {
+  abrirListaDeVoos,
+  abrirNoPainel,
+  abrirNotas,
+  configure,
+  marcarBase,
+  modo,
+} from '../apoio/painel.mjs'
 import { BASE_A, comProjecto, savedProject } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
 const voosDaLista = async (page) => {
-  await abrirNoPainel(page, 'divisao')
+  await abrirListaDeVoos(page)
   const linhas = page.getByTestId('block-row')
   await linhas.first().waitFor({ state: 'visible', timeout: 20000 })
   return linhas.evaluateAll((els) => els.map((e) => e.dataset.flight))

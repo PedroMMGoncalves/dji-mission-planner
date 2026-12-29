@@ -266,8 +266,8 @@ export default {
     en: 'drawing and editing the area',
   },
   'cards.flightsTable': {
-    pt: 'Voos da divisão',
-    en: 'Flights of the split',
+    pt: 'Lista de voos',
+    en: 'Flight list',
   },
   'cards.extras.summaryNoGcp': {
     pt: 'Pontos de inspecção: {n}',
@@ -341,7 +341,6 @@ export default {
   'cards.sum.tf': { pt: 'segue o terreno', en: 'follows the terrain' },
   'cards.sum.flights': { pt: '{n} voos de {range} min', en: '{n} flights of {range} min' },
   'cards.sum.flightsOne': { pt: '1 voo de {range} min', en: '1 flight of {range} min' },
-  'cards.sum.splitNone': { pt: 'Nenhuma · um só voo', en: 'None · a single flight' },
   'cards.sum.grid': { pt: 'Grelha de blocos', en: 'Block grid' },
   'cards.sum.noBases': { pt: 'sem bases', en: 'no bases' },
   'cards.sum.takeoff': { pt: 'descolagem a {m} m', en: 'take-off at {m} m' },

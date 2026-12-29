@@ -71,12 +71,12 @@ scenario('magnetometro-r3-m400-l3', async () => {
     (await divisao
       .getByRole('button', { name: /^(Bateria|Battery)$/ })
       .getAttribute('aria-pressed')) === 'true' &&
-      (await divisao.getByTestId('split-battery').isVisible()) &&
+      /faixas/.test(await divisao.getByTestId('split-battery').textContent()) &&
       (await divisao.getByRole('button', { name: /^(Rectangulares|Rectangular)$/ }).count()) === 0,
     await divisao.getByTestId('split-battery').innerText(),
   )
   // o resto do cenário exporta um só KMZ: sem divisão
-  await configure(page, { split: 'Nenhuma' })
+  await configure(page, { split: 'Voo único' })
   await abrirNoPainel(page, 'voo')
   const voo = page.getByTestId('card-voo')
   check(
@@ -169,7 +169,7 @@ scenario('magnetometro-r3-m400-l3', async () => {
   await abrirNoPainel(page, 'divisao')
   await page.screenshot({ path: join(OUT, 'magnetometro-blocos.png') })
   // o resto do cenário exporta um só KMZ
-  await configure(page, { split: 'Nenhuma' })
+  await configure(page, { split: 'Voo único' })
   await abrirNoPainel(page, 'missao')
   check(
     'R3 no M400: declara a H30 e diz que a rota só abre se o Pilot 2 a aceitar assim',

@@ -329,6 +329,15 @@ describe('comparar as divisões', () => {
     expect(comparableModes('magnetometer', 'none')).toEqual(['lines', 'blocks', 'battery'])
   })
 
+  it('sem «Blocos» quando dá o mesmo que «Bateria», salvo se for a escolhida', () => {
+    const same = { sameBlocks: true }
+    expect(comparableModes('magnetometer', 'battery', same)).toEqual(['lines', 'battery'])
+    expect(comparableModes('magnetometer', 'none', same)).toEqual(['lines', 'battery'])
+    expect(comparableModes('magnetometer', 'area', same)).toEqual(['lines', 'battery', 'area'])
+    expect(comparableModes('magnetometer', 'blocks', same)).toEqual(['lines', 'blocks', 'battery'])
+    expect(comparableModes('camera', 'battery', same)).toEqual(['lines', 'battery'])
+  })
+
   const n = {
     drone: { aircraftId: 'M400', payloadId: 'L3' },
     battery: { usefulMin: 20 },

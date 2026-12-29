@@ -418,9 +418,12 @@ export function flightsInOrder(blocks, byBlock) {
  * medida escrita à mão).
  * @param {string} sensorType
  * @param {string} current
+ * @param {{sameBlocks?: boolean}} [o] `sameBlocks`: «Blocos» dá os voos de «Bateria»
+ *   (blocksAsBattery), e só entra se for a escolhida
  */
-export function comparableModes(sensorType, current) {
-  const sized = isLineSurvey(sensorType) ? ['lines', 'blocks', 'battery'] : ['lines', 'battery']
+export function comparableModes(sensorType, current, { sameBlocks = false } = {}) {
+  const blocks = isLineSurvey(sensorType) && (!sameBlocks || current === 'blocks')
+  const sized = blocks ? ['lines', 'blocks', 'battery'] : ['lines', 'battery']
   return current === 'none' || sized.includes(current) ? sized : [...sized, current]
 }
 

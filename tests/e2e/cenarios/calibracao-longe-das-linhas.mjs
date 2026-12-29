@@ -5,7 +5,7 @@ import { fx } from '../apoio/dados.mjs'
 import { zipOrder } from '../apoio/ficheiros.mjs'
 import { download, headerExport } from '../apoio/exportar.mjs'
 import { exportReady } from '../apoio/pagina.mjs'
-import { abrirNoPainel, abrirNotas } from '../apoio/painel.mjs'
+import { abrirListaDeVoos, abrirNotas } from '../apoio/painel.mjs'
 import { BASE_A, comProjecto } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
@@ -34,7 +34,7 @@ scenario('calibracao-longe-das-linhas', async () => {
     },
   )
   await exportReady(page)
-  await abrirNoPainel(page, 'divisao')
+  await abrirListaDeVoos(page)
   const linhas = page.getByTestId('block-row')
   const marca = page.getByTestId('block-row-calibration')
   await marca.waitFor({ state: 'visible', timeout: 20000 })

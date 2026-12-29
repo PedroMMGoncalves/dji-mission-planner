@@ -136,7 +136,7 @@ scenario('zona-junto-ao-contorno', async () => {
     .first()
     .selectOption('M300RTK')
   await modo(page, /^(Geofísica|Geophysics)$/)
-  await configure(page, { split: 'Nenhuma' })
+  await configure(page, { split: 'Voo único' })
   await abrirNoPainel(page, 'area')
   await page
     .getByTestId('zone-kind-1')

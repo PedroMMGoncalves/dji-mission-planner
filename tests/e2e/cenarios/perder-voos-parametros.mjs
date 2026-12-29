@@ -5,7 +5,7 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { porCima } from '../apoio/janelas.mjs'
 import { dragMarker } from '../apoio/mapa.mjs'
-import { abrirNoPainel, undo } from '../apoio/painel.mjs'
+import { abrirNoPainel, opcaoDivisao, outraDivisao, undo } from '../apoio/painel.mjs'
 import { comProjecto, savedProject } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
 
@@ -275,7 +275,7 @@ scenario('perder-voos-parametros', async () => {
     `${doSensor} · ${await sensor.inputValue()}`,
   )
   await abrirNoPainel(page, 'divisao')
-  const linhas = page.getByRole('button', { name: 'Linhas', exact: true })
+  const linhas = opcaoDivisao(page, 'Linhas')
   await linhas.click()
   await janela.waitFor({ timeout: 5000 })
   const daDivisao = await frase()
@@ -283,9 +283,9 @@ scenario('perder-voos-parametros', async () => {
   check(
     'divisão: «Cancelar» deixa a escolha antiga',
     /Mudar a divisão em voos põe 4 dos 4/.test(daDivisao) &&
-      (await page
-        .getByRole('button', { name: 'Quadrícula', exact: true })
-        .getAttribute('aria-pressed')) === 'true' &&
+      (await opcaoDivisao(page, 'Quadrícula').isChecked()) &&
+      !(await linhas.isChecked()) &&
+      (await outraDivisao(page).innerText()).trim() === 'Outra: Quadrícula' &&
       (await gravado()) === antes,
     daDivisao,
   )

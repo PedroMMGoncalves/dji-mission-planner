@@ -787,7 +787,44 @@ export default {
     pt: 'Grelha de blocos activa: cada célula é um bloco de voo. A divisão em voos (Faixas, Bateria ou Quadrícula) aplica-se apenas a áreas sem grelha de blocos.',
     en: 'Block grid active: each cell is a flight block. Splitting into flights (Lines, Battery or Tiles) applies only to areas without a block grid.',
   },
-  'cp.split.modeNone': { pt: 'Nenhuma', en: 'None' },
+  'cp.split.modeNone': { pt: 'Voo único', en: 'Single flight' },
+  'cp.split.modeOther': { pt: 'Outra', en: 'Other' },
+  'cp.split.modeOtherIn': { pt: 'Outra: {name}', en: 'Other: {name}' },
+  'cp.split.otherModes': { pt: 'Outras divisões', en: 'Other splits' },
+  'cp.split.pickBlocks': { pt: 'Blocos personalizados', en: 'Custom blocks' },
+  'cp.split.pickBlocksHint': {
+    pt: 'Com a forma e o comprimento que definir.',
+    en: 'With the shape and length you set.',
+  },
+  'cp.split.pickLines': { pt: 'Linhas inteiras', en: 'Whole lines' },
+  'cp.split.pickLinesHint': {
+    pt: 'Cada voo faz linhas completas.',
+    en: 'Each flight takes complete lines.',
+  },
+  'cp.split.pickAreaHint': {
+    pt: 'Com uma área máxima por voo.',
+    en: 'With a maximum area per flight.',
+  },
+  'cp.split.pickTilesHint': {
+    pt: 'Células quadradas, sem ligação entre voos.',
+    en: 'Square cells, with no link between flights.',
+  },
+  'cp.split.oneFlight': { pt: '{a} min', en: '{a} min' },
+  'cp.split.eachFlight': { pt: '{a} min por voo', en: '{a} min per flight' },
+  'cp.split.eachFlightRange': {
+    pt: '{a} a {z} min por voo',
+    en: '{a} to {z} min per flight',
+  },
+  'cp.split.listNote': { pt: 'Por ordem de voo', en: 'In flight order' },
+  'cp.split.linked': { pt: ', ligados entre si', en: ', linked to each other' },
+  'cp.split.cellsOff': {
+    pt: '{n} células desligadas não são voadas.',
+    en: '{n} disabled cells are not flown.',
+  },
+  'cp.split.cellsOffOne': {
+    pt: '1 célula desligada não é voada.',
+    en: '1 disabled cell is not flown.',
+  },
   'cp.split.modeArea': { pt: 'Faixas', en: 'Strips' },
   'cp.split.modeBattery': { pt: 'Bateria', en: 'Battery' },
   'cp.split.modeLines': { pt: 'Linhas', en: 'Lines' },
@@ -1291,8 +1328,8 @@ export default {
     en: ', already close to the {max}-cell limit, and still too large for visual range',
   },
   'cp.split.outOfSight': {
-    pt: '{n} de {total} voos não cabem no alcance visual: o maior tem {m} m de raio, e podia ter {r} m (o alcance menos a zona de descolagem).',
-    en: '{n} of {total} flights do not fit within visual range: the largest has a {m} m radius, and could have {r} m (the range minus the take-off zone).',
+    pt: '{n} de {total} voos excedem a distância VLOS. O maior tem {m} m de raio; o máximo é {r} m (a distância VLOS menos a zona de descolagem).',
+    en: '{n} of {total} flights exceed the VLOS distance. The largest has a {m} m radius; the maximum is {r} m (the VLOS distance minus the take-off zone).',
   },
   'cp.split.outOfSight.cells': {
     pt: 'A divisão não faz mais de {max} células: reparta a área por vários projectos, com menos hectares cada um.',
