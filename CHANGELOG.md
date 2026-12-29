@@ -20,6 +20,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   importada.** Ligada, não fazia nada, e só o preflight o dizia. As duas linhas ao contrário vão à
   cabeça do primeiro voo das linhas, com as que repetem; por «Bateria», do primeiro em que caibam.
   Os outros voos não mudam, e o preflight diz qual as leva.
+- **«Sobreposição entre voos» diz onde não entra.** Em «Bateria», «Quadrícula», «Faixas» e com uma
+  grelha importada não fazia nada, sem se dizer. O campo fica desactivado, guarda o valor, diz
+  porquê e propõe «Blocos», menos na grelha importada, onde também não resolve. A missão não muda.
+- **O aviso de voos sem nada em comum diz o que resolve em cada divisão.** Por «Faixas» mandava ligar
+  uma sobreposição já ligada e sem efeito; em «Bateria», acrescentar linhas de controlo, que ali
+  não ligam os voos.
 - **O aviso de que o voo de calibração passa da bateria manda encolher a figura**, e não os blocos.
 
 ### Acrescentado (voos feitos fixos)

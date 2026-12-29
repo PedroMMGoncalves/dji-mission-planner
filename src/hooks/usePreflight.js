@@ -468,6 +468,7 @@ export function usePreflight({
         toleranceM: terrainFollow.tolerance,
         ring: geom.ring,
         splitMode: geom.gridCells ? 'tiles' : split.mode,
+        grid: Boolean(geom.gridCells),
         labels: blockFlightLabels,
         done,
       }),

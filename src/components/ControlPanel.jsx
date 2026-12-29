@@ -834,6 +834,9 @@ export default function ControlPanel({
         params={params}
         spacing={spacing}
         setParam={setParam}
+        splitMode={split.mode}
+        gridActive={Boolean(gridActive)}
+        setSplitParam={setSplitParam}
         bufferM={bufferM}
         buffer={buffer}
         blockSizes={blockSizes}

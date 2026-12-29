@@ -1031,6 +1031,18 @@ export default {
     pt: 'Sobreposição entre voos',
     en: 'Overlap between flights',
   },
+  'cp.mag.overlapUnused.cells': {
+    pt: 'Não entra nesta divisão: cada voo só leva as linhas do seu quadrado, e nada o liga aos outros. Por «Blocos», com linhas de controlo, os voos ficam ligados.',
+    en: 'Does not apply to this split: each flight only takes the lines of its own square, and nothing links it to the others. With “Blocks” and control lines, the flights are linked.',
+  },
+  'cp.mag.overlapUnused.area': {
+    pt: 'Não entra por «Faixas»: os voos ligam-se só pelas linhas de controlo. Por «Blocos», cada voo repete também as últimas linhas do anterior.',
+    en: 'Does not apply to “Strips”: the flights are linked only by the control lines. With “Blocks”, each flight also repeats the last lines of the previous one.',
+  },
+  'cp.mag.overlapUnused.grid': {
+    pt: 'Não entra com uma grelha importada: cada célula é um voo só com as suas linhas, e a divisão por «Blocos» não se aplica. Para os ligar, importe só o contorno da área.',
+    en: 'Does not apply to an imported grid: each cell is a flight with only its own lines, and the split by “Blocks” does not apply. To link them, import only the area outline.',
+  },
   'cp.mag.linesUnit': {
     pt: 'linhas',
     en: 'lines',

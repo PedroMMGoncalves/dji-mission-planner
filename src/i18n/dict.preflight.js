@@ -598,8 +598,16 @@ export default {
     en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. Turn on a one-line overlap between flights. If it is already on, some strips share no control line (each flight only repeats lines of its own strip): add control lines or change the line direction.',
   },
   'preflight.mag-flights-unlinked-cells': {
-    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Nesta divisão nenhum voo repete linhas de outro: divida por «Blocos» ou por «Linhas», ou acrescente linhas de controlo.',
-    en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. In this split no flight repeats lines of another: split by “Blocks” or by “Lines”, or add control lines.',
+    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Nesta divisão nenhum voo repete nem cruza linhas de outro, e nem a sobreposição nem mais linhas de controlo o mudam: divida por «Blocos», com linhas de controlo.',
+    en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. In this split no flight repeats or crosses lines of another, and neither the overlap nor more control lines change that: split by “Blocks”, with control lines.',
+  },
+  'preflight.mag-flights-unlinked-area': {
+    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Por «Faixas» a sobreposição entre voos não entra: ligue as linhas de controlo, que cruzam as linhas de todos, ou divida por «Blocos».',
+    en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. With “Strips” the overlap between flights does not apply: turn on the control lines, which cross the lines of all flights, or split by “Blocks”.',
+  },
+  'preflight.mag-flights-unlinked-grid': {
+    pt: 'Os {n} voos ficam em {groups} grupos sem nenhum cruzamento nem linha em comum: não há como medir a diferença de nível entre grupos. Com uma grelha importada cada célula é um voo só com as suas linhas, e nem a sobreposição, nem as linhas de controlo, nem a divisão o mudam: para os ligar, importe só o contorno da área e divida por «Blocos».',
+    en: 'The {n} flights fall into {groups} groups with no crossing or line in common: the level difference between groups cannot be measured. With an imported grid each cell is a flight with only its own lines, and neither the overlap, nor the control lines, nor the split change that: to link them, import only the area outline and split by “Blocks”.',
   },
   'preflight.mag-coarse-terrain': {
     pt: 'Voo a {h} m com o relevo global, de cerca de 30 m de resolução: abaixo de {min} m, o erro do modelo e o que ele não tem (árvores, postes, linhas eléctricas) são da ordem da altura de voo. Importe um MDS local, que tem o que está acima do chão.',

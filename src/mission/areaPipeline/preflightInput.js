@@ -18,6 +18,7 @@ import {
   isMagnetometer,
   lineTable,
   magCornerDampingM,
+  overlapUnused,
   reciprocalState,
   timeModelFor,
 } from '../magnetometer.js'
@@ -109,9 +110,10 @@ export const lidarRangeInput = (sensorType, payload, altitudeM) =>
  * controlo e o voo de calibração. null com outro sensor.
  * @param {{sensorType: string, params: Record<string, any>, speed: number, spacingM: number,
  *   plan: any, blocks: any[]|null, terrainResult: any, toleranceM: number,
- *   ring: number[][]|null, splitMode?: string|null, labels?: Record<string, string>,
+ *   ring: number[][]|null, splitMode?: string|null, grid?: boolean, labels?: Record<string, string>,
  *   done?: Set<string>|null}} o `labels`: flightLabelsOf; `done`: os voos feitos; `plan`: o plano válido, ou null;
- *   `toleranceM`: a do seguimento de terreno, como se pediu; `splitMode`: a divisão em voos
+ *   `toleranceM`: a do seguimento de terreno, como se pediu; `splitMode`: a divisão em voos;
+ *   `grid`: as células vêm num ficheiro
  */
 export function magnetometerInput({
   sensorType,
@@ -124,6 +126,7 @@ export function magnetometerInput({
   toleranceM: askedM,
   ring,
   splitMode = null,
+  grid = false,
   labels = {},
   done = null,
 }) {
@@ -219,8 +222,8 @@ export function magnetometerInput({
     flights: blocks?.length ?? 1,
     // voos que o nivelamento não consegue ligar entre si (#142)
     flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,
-    // em células («Bateria», quadrícula) nenhum voo repete linhas de outro
-    cells: splitMode === 'battery' || splitMode === 'tiles',
+    // onde nenhum voo repete linhas de outro, o aviso diz o que resolve ali
+    noOverlap: overlapUnused(splitMode, grid),
   }
 }
 

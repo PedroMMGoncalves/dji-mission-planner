@@ -25,7 +25,7 @@ const INPUT_CLASS =
  *
  * @param {{value: any, onChange: (v: any) => void, min?: number, max?: number,
  *   step?: number, wrap?: (n: number) => number, holdBelow?: number, wide?: boolean, testId?: string, label?: string,
- *   allowEmpty?: boolean, placeholder?: string, className?: string,
+ *   allowEmpty?: boolean, placeholder?: string, className?: string, disabled?: boolean,
  *   'aria-describedby'?: string}} props
  */
 export default function NumberInput({
@@ -42,6 +42,7 @@ export default function NumberInput({
   allowEmpty = false,
   placeholder,
   className,
+  disabled = false,
   'aria-describedby': describedBy,
 }) {
   const [draft, setDraft] = useState(/** @type {string | null} */ (null))
@@ -84,6 +85,7 @@ export default function NumberInput({
       aria-describedby={describedBy}
       data-testid={testId}
       placeholder={placeholder}
+      disabled={disabled}
       onBlur={(e) => finish(e.currentTarget)}
       onKeyDown={(e) => {
         if (e.key !== 'Enter') return

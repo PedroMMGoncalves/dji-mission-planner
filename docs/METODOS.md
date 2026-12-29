@@ -4065,12 +4065,19 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
 - *Faixas sem nada em comum (#155).* Numa área estreita com as linhas em
   diagonal, cada linha cabe inteira numa faixa e o limite não corta nenhuma.
   Nenhum controlo é comum às duas, e as faixas ficam por ligar no
-  nivelamento: o preflight avisa (`mag-flights-unlinked`; em «Bateria» e na
-  quadrícula, onde nenhum voo repete linhas de outro, o aviso é
-  `mag-flights-unlinked-cells` e não manda ligar a sobreposição). Antes, a faixa de
+  nivelamento: o preflight avisa (`mag-flights-unlinked`; onde a sobreposição não
+  entra, o aviso é outro, ver adiante). Antes, a faixa de
   depois repetia uma linha da outra, que podia estar a centenas de metros
   (até 812 m para fora do bloco, numa área em U): cada voo fica no seu
   bloco, mesmo à custa da ligação.
+- *Onde a sobreposição entre voos não entra* (`overlapUnused`). Só há linhas
+  repetidas por «Linhas» e por «Blocos». Nas outras divisões o campo fica desactivado, com a
+  razão, e o aviso diz o que ali resolve. Medido em 1200 × 1200 m, linhas a 25 m, com e sem
+  sobreposição: em «Bateria» e na quadrícula cada voo fica sozinho (14 a 36 voos, outros tantos
+  grupos), com qualquer intervalo de controlo, porque o controlo de cada célula não sai dela; por
+  «Faixas» (área máxima) 9 voos em 9 grupos sem controlo, e um só grupo com ele, que cruza as
+  linhas de todos; por «Blocos» com controlo, um só grupo. Numa grelha importada é como em
+  «Bateria», e a divisão por «Blocos» não se aplica.
 - *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
   útil, como por «Linhas».
 
