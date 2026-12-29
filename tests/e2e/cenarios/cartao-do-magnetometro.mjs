@@ -12,8 +12,8 @@ import {
 } from '../apoio/painel.mjs'
 
 /* ---- o cartão 3 com o magnetómetro: só o essencial à vista --------------- */
-// À vista ficam o objectivo, os quatro números, a avaliação, o seguimento de terreno e a
-// calibração. O resto está em dois grupos fechados e na gaveta, que dizem no título o que se
+// À vista ficam o objectivo, os números, a avaliação, a direcção das linhas (com a barra e os
+// quatro botões), o seguimento de terreno e a calibração. O resto está em dois grupos fechados e na gaveta, que dizem no título o que se
 // mudou, e que os botões do preflight abrem.
 scenario('cartao-do-magnetometro', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
@@ -31,8 +31,8 @@ scenario('cartao-do-magnetometro', async () => {
 
   const campos = await voo.locator('input:visible, select:visible').count()
   check(
-    'cartão do magnetómetro: à vista, o objectivo, quatro números e dois interruptores',
-    campos === 7,
+    'cartão do magnetómetro: à vista, o objectivo, quatro números, a barra e dois interruptores',
+    campos === 8,
     `${campos} controlos`,
   )
   check(
@@ -40,7 +40,7 @@ scenario('cartao-do-magnetometro', async () => {
     (await grupo('voo-calcular').getAttribute('aria-expanded')) === 'false' &&
       (await grupo('voo-orientacao').getAttribute('aria-expanded')) === 'false' &&
       (await texto(grupo('voo-calcular'))) === 'Calcular altura e espaçamento' &&
-      (await texto(grupo('voo-orientacao'))) === 'Orientação das linhas' &&
+      (await texto(grupo('voo-orientacao'))) === 'Alinhar com estruturas ou um lado' &&
       (await texto(mais)) === 'Linhas de controlo, margem e tempos',
     `${await texto(grupo('voo-calcular'))} | ${await texto(mais)}`,
   )
@@ -61,8 +61,7 @@ scenario('cartao-do-magnetometro', async () => {
   )
 
   /* ---- a direcção: o número à vista e a barra são o mesmo valor ---- */
-  const numero = voo.getByTestId('mag-direction')
-  await abrirGrupo(page, 'voo-orientacao')
+  const numero = voo.getByTestId('line-angle')
   const barra = voo.locator('input[type=range]')
   await escreve(numero, 40)
   const daBarra = await barra.inputValue()
@@ -83,6 +82,7 @@ scenario('cartao-do-magnetometro', async () => {
     await numero.inputValue(),
   )
   // linhas oblíquas às estruturas, para o aviso do preflight
+  await abrirGrupo(page, 'voo-orientacao')
   await label(page, /Direcção das estruturas conhecida/).check()
   await escreve(voo.getByTestId('mag-strike'), 30)
   await escreve(numero, 30)
@@ -101,7 +101,8 @@ scenario('cartao-do-magnetometro', async () => {
     'cartão do magnetómetro: os grupos fechados dizem os valores alterados',
     (await texto(mais)) === 'Linhas de controlo, margem e tempos margem 100 m' &&
       (await texto(grupo('voo-calcular'))) === 'Calcular altura e espaçamento fonte 60 m' &&
-      (await texto(grupo('voo-orientacao'))) === 'Orientação das linhas estruturas a 30°',
+      (await texto(grupo('voo-orientacao'))) ===
+        'Alinhar com estruturas ou um lado estruturas a 30°',
     `${await texto(mais)} | ${await texto(grupo('voo-orientacao'))}`,
   )
 

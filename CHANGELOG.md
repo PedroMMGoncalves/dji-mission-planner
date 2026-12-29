@@ -14,6 +14,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   (estrela) ou 214 (não repetitivo). Com relevo, o intervalo vai do sítio onde passa uma só linha ao
   melhor. Abaixo de 20 % de sobreposição, e com o Mapper+, cujo fabricante só publica a média, diz que
   não há valor. A densidade média e a densidade pretendida não mudam.
+
 ### Alterado (fotografias da L3 e sobreposições de cada sensor)
 
 - **As fotografias da Zenmuse L3 configuram-se nos parâmetros dela**, no cartão da missão: a
@@ -32,6 +33,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   seguimento do terreno, da segurança ou do sensor personalizado, os outros campos desse grupo faltavam
   na conta.
 
+### Alterado (parâmetros de voo com câmara e LiDAR)
+
+- **O cartão «Parâmetros de voo» mostra o que se decide em cada missão**, e uma frase diz o que sai:
+  a distância entre linhas e entre fotografias, ou a densidade média e a mínima do LiDAR. Com o
+  espaçamento ou o intervalo manual, o campo toma o lugar da sobreposição. O resto fica na gaveta
+  «Passagens, câmara e disparo» (com LiDAR, só o que o sensor usa), e o botão dela realça o que foi
+  alterado. Alinhar com um lado, a tolerância vertical e as cotas do terreno passam para lá.
+- **A direcção das linhas é igual nos três sensores**: o número, a barra e «Paralelas», «Perpend.»,
+  «45°» e «Menos linhas» (era «Óptima»), à vista também com o magnetómetro.
+- «Seguir terreno» chama-se «Seguir o terreno» em toda a aplicação.
+
 ### Alterado (cartão «Divisão em voos»)
 
 - **Três botões em vez de seis:** «Bateria», «Voo único» (era «Nenhuma») e «Outra», que abre a lista
@@ -44,10 +56,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 - **O cartão «Parâmetros de voo» mostra só o essencial**: objectivo, altura, espaçamento, velocidade,
   direcção das linhas, terreno e calibração, com uma frase que diz para que serve o espaçamento ou
-  porque não serve. O cálculo da altura e do espaçamento e a orientação das linhas ficam em dois
-  grupos que fecham; a tolerância vertical, o corte nos extremos e a direcção das estruturas mudam de
+  porque não serve. O cálculo da altura e do espaçamento e o alinhamento com as estruturas ficam em
+  dois grupos que fecham; a tolerância vertical, o corte nos extremos e a direcção das estruturas mudam de
   sítio. Fechados, os grupos dizem os valores alterados, e os botões do preflight abrem o grupo certo.
-  «Óptima» chama-se aqui «Menos linhas». Os cálculos e o cartão com câmara ou LiDAR não mudam.
+  Os cálculos não mudam.
 
 ### Alterado (lista do preflight)
 

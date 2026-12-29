@@ -17,7 +17,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
       body: (
         <ol>
           <li>
-            Pick the <strong>aircraft and sensor</strong> and set the flight height (or target GSD),
+            Pick the <strong>aircraft and sensor</strong> and set the flight height (or the GSD),
             speed and overlaps.
           </li>
           <li>
@@ -71,12 +71,16 @@ export function topicsEn({ onShowDisclaimer, t }) {
               of the rectangle or square, the slope suggestion and the terrain source.
             </li>
             <li>
-              <strong>3 Flight parameters</strong> — height, speed, overlaps, line direction. Drawer
-              “Flight lines, trigger and camera”: manual spacing, buffer, overshoot, trigger,
-              gimbal, heading, crosshatch, tie line. In “Geophysics”, the card shows the objective,
-              the height, the spacing, the speed, the line direction and the calibration flight.
-              When closed, the groups “Calculate height and spacing” and “Line orientation” and the
-              drawer “Control lines, margin and times” show the changed values.
+              <strong>3 Flight parameters</strong> — height, speed, overlaps (with a LiDAR, the side
+              overlap and the wanted density), line direction and terrain, with a sentence giving
+              the distance between lines and between photos, or the density. Drawer “Passes, camera
+              and trigger”: crosshatch, tie line, gimbal, align with a side, manual spacing, buffer,
+              overshoot, vertical tolerance, trigger and heading; with a LiDAR it only has what that
+              sensor uses. Its button highlights what was changed. In “Geophysics”, the card shows
+              the objective, the height, the spacing, the speed, the line direction and the
+              calibration flight. When closed, the groups “Calculate height and spacing” and “Align
+              with structures or a side” and the drawer “Control lines, margin and times” show the
+              changed values.
             </li>
             <li>
               <strong>4 Split into flights</strong> — how the mission is cut into batteries. Drawer
@@ -261,8 +265,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               stretches that fit the battery, counting the way out and back to the base if any is
               marked; the table gives each flight with its base, the time on the stretch and with
               transit; each flight takes off from the nearest base and goes into its own KMZ (ZIP).
-              With terrain loaded, “Follow terrain” (“Terrain” section) puts each pass over its own
-              ground; the area and the corridor share one DTM.
+              With terrain loaded, “Follow the terrain” (“Terrain” section) puts each pass over its
+              own ground; the area and the corridor share one DTM.
             </p>
           ),
         },
@@ -482,8 +486,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                   are, and the flight line azimuth does not change.
                 </li>
                 <li>
-                  <strong>Align with a side</strong> (card 3, or a <Kbd>click on a side</Kbd> on the
-                  map) — makes the flight lines parallel or perpendicular to that side.
+                  <strong>Align with a side</strong> (drawer of card 3, or a{' '}
+                  <Kbd>click on a side</Kbd> on the map) — makes the flight lines parallel or
+                  perpendicular to that side.
                 </li>
               </ul>
               <h3>Undo and redo</h3>
@@ -574,11 +579,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
               </p>
               <h3>What the route does</h3>
               <p>
-                With <strong>Follow terrain</strong> on, the links between lines and the way to and
-                from the base go around a “No overflight” zone, inside or outside the area. In the
-                Face, Orbit, Corridor and Circular modes the route does not go around zones: if it
-                crosses one, the export is blocked; if the way to or from the base crosses one, or
-                passes closer than the requested distance, there is a warning. A return in
+                With <strong>Follow the terrain</strong> on, the links between lines and the way to
+                and from the base go around a “No overflight” zone, inside or outside the area. In
+                the Face, Orbit, Corridor and Circular modes the route does not go around zones: if
+                it crosses one, the export is blocked; if the way to or from the base crosses one,
+                or passes closer than the requested distance, there is a warning. A return in
                 mid-flight goes straight and may pass over the zone.
               </p>
             </>
@@ -723,12 +728,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 the sets the team has and those recharged per day, in Settings.
               </p>
               <p>
-                <strong>Buffer</strong> (under “Flight lines, trigger and camera”, 0 to 30 %) — with
-                the area split, it is read per block and never on the whole area: each block grows
-                by half the percentage of its side on each side, and two neighbouring blocks fly
-                that percentage of the side in common (on a 500 m block, 10 % is 25 m on each side
-                and 50 m in common), for the adjustment between the lines of different flights. The
-                block size by battery already counts it.
+                <strong>Buffer</strong> (card 3, in the drawer, under “Flight lines”, 0 to 30 %) —
+                with the area split, it is read per block and never on the whole area: each block
+                grows by half the percentage of its side on each side, and two neighbouring blocks
+                fly that percentage of the side in common (on a 500 m block, 10 % is 25 m on each
+                side and 50 m in common), for the adjustment between the lines of different flights.
+                The block size by battery already counts it.
               </p>
               <p>
                 <Kbd>Click a cell</Kbd> — disables/enables it · <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> —
@@ -810,7 +815,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                   There is no way that keeps the distance to the zones: move the base or reduce that
                   distance.
                 </li>
-                <li>“Follow terrain” is off: it is what gives the detour its heights.</li>
+                <li>“Follow the terrain” is off: it is what gives the detour its heights.</li>
               </ul>
               <h3>What the app does not control</h3>
               <ul>
@@ -900,7 +905,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
           <p>
             There is no mission without terrain: the global terrain (~30 m) downloads as soon as the
             area, axis, face or orbit is defined, and retries if it fails. With no terrain under the
-            route, export is blocked. With “Follow terrain”, each waypoint gets the height that
+            route, export is blocked. With “Follow the terrain”, each waypoint gets the height that
             keeps the AGL constant.
           </p>
           <p>
@@ -1124,11 +1129,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
           body: (
             <>
               <p>
-                <strong>Manual trigger interval</strong> (card 3, “Flight lines, trigger and camera”
-                drawer, “Trigger and camera” group) — in metres with “Distance” and “Waypoint”, in
-                seconds with “Time”; the panel shows the resulting forward overlap and the file
-                carries the typed value. <strong>Aircraft heading: fixed</strong> — every waypoint
-                with the same heading, for obliques always facing the same way.
+                <strong>Manual trigger interval</strong> (card 3, “Passes, camera and trigger”
+                drawer, “Trigger, stops and heading” group) — in metres with “Distance” and
+                “Waypoint”, in seconds with “Time”; it is typed in the card, in place of the forward
+                overlap, and the panel shows the resulting forward overlap and the file carries the
+                typed value. <strong>Aircraft heading: fixed</strong> — every waypoint with the same
+                heading, for obliques always facing the same way.
               </p>
               <p>
                 <strong>Camera limit</strong> — every camera has a minimum interval between photos

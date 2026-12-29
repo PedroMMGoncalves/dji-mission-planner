@@ -46,7 +46,7 @@ Uma página que planeia um levantamento por drone, do contorno da área aos fich
 2. **Desenhe a área** com a barra sobre o mapa (polígono, rectângulo ou quadrado), ou importe-a (KML, KMZ, GeoJSON, Shapefile em .zip, missão WPML).
 3. **Marque as zonas de exclusão**, se há obstáculos ou sítios a evitar.
 4. **Escolha a aeronave, o sensor e os parâmetros de voo**: altura ou GSD alvo, velocidade, sobreposições ou espaçamento entre linhas, direcção das linhas.
-5. **Confirme o relevo.** O global descarrega-se sozinho; para voar baixo, importe um GeoTIFF local e ligue **Seguir terreno**.
+5. **Confirme o relevo.** O global descarrega-se sozinho; para voar baixo, importe um GeoTIFF local e ligue **Seguir o terreno**.
 6. **Divida em voos**, se uma bateria não chega, e **marque as bases** de onde vai descolar.
 7. **Leia o preflight**, no cabeçalho, e resolva os bloqueios.
 8. **Exporte** o KMZ, imprima o relatório de missão e leve a checklist de campo.
@@ -90,7 +90,7 @@ Um obstáculo **fora da área**, ou a atravessar o contorno, marca-se onde está
 
 ### 3. Parâmetros de voo e relevo
 
-- O GSD, a pegada, o espaçamento, o intervalo de disparo e a densidade e a faixa do LiDAR recalculam-se a cada alteração; a direcção **Óptima** procura a orientação com menos linhas.
+- O GSD, a pegada, o espaçamento, o intervalo de disparo e a densidade e a faixa do LiDAR recalculam-se a cada alteração; o botão **Menos linhas** procura a orientação com menos linhas.
 - O **seguimento do terreno** dá a cada waypoint a sua altura, a partir do modelo global (~30 m) ou de um GeoTIFF local, como o LiDAR da DGT (50 cm ou 2 m). Nenhuma missão se exporta sem relevo debaixo da rota.
 - A **vista 3D** e o **perfil de elevação** mostram a rota sobre o relevo e onde a folga é menor.
 

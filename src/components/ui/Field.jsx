@@ -57,7 +57,8 @@ export function Field({
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       <Help about={label} text={help} id={helpId} align={helpAlign}>
         <label className="flex min-w-0 flex-col gap-1.5 text-xs text-slate-400">
-          <span>{label}</span>
+          {/* com o «?» na linha do rótulo, este não passa por baixo dele */}
+          <span className={help && helpAlign === 'top' ? 'pr-[23px]' : undefined}>{label}</span>
           <span className={fieldBox}>
             {control}
             {unit != null && (

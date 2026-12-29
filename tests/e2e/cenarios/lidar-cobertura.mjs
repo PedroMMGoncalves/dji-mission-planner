@@ -100,7 +100,7 @@ scenario('lidar-cobertura-e-densidade', async () => {
   await botoes.nth(0).click()
   await page.waitForTimeout(1200)
   check(
-    'LiDAR: «Seguir terreno» também o tira, com as mesmas linhas',
+    'LiDAR: «Seguir o terreno» também o tira, com as mesmas linhas',
     (await label(page, TF).isChecked()) &&
       (await item.count()) === 0 &&
       (await lateral.inputValue()) === '50' &&

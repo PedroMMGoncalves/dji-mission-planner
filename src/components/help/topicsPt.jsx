@@ -20,8 +20,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
       body: (
         <ol>
           <li>
-            Escolha a <strong>aeronave e o sensor</strong> e ajuste a altura de voo (ou o GSD alvo),
-            a velocidade e as sobreposições.
+            Escolha a <strong>aeronave e o sensor</strong> e ajuste a altura de voo (ou o GSD), a
+            velocidade e as sobreposições.
           </li>
           <li>
             Defina a <strong>área</strong>: desenhe-a na barra sobre o mapa (polígono; rectângulo,
@@ -73,13 +73,16 @@ export function topicsPt({ onShowDisclaimer, t }) {
               de blocos do rectângulo ou do quadrado, a sugestão para o declive e a fonte do relevo.
             </li>
             <li>
-              <strong>3 Parâmetros de voo</strong> — altura, velocidade, sobreposições, orientação
-              das linhas. Gaveta «Linhas de voo, disparo e câmara»: espaçamento manual, margem,
-              prolongamento, disparo, gimbal, rumo, dupla grelha, linha de amarração. Na
+              <strong>3 Parâmetros de voo</strong> — altura, velocidade, sobreposições (com LiDAR, a
+              lateral e a densidade pretendida), direcção das linhas e terreno, com uma frase que
+              diz a distância entre linhas e entre fotografias, ou a densidade. Gaveta «Passagens,
+              câmara e disparo»: dupla grelha, linha de amarração, gimbal, alinhar com um lado,
+              espaçamento manual, margem, prolongamento, tolerância vertical, disparo e rumo; com
+              LiDAR só tem o que esse sensor usa. O botão dela realça o que se mudou. Na
               «Geofísica», o cartão tem à vista o objectivo, a altura, o espaçamento, a velocidade,
               a direcção das linhas e o voo de calibração. Fechados, os grupos «Calcular altura e
-              espaçamento» e «Orientação das linhas» e a gaveta «Linhas de controlo, margem e
-              tempos» mostram os valores alterados.
+              espaçamento» e «Alinhar com estruturas ou um lado» e a gaveta «Linhas de controlo,
+              margem e tempos» mostram os valores alterados.
             </li>
             <li>
               <strong>4 Divisão em voos</strong> — como a missão se parte por baterias. Gaveta
@@ -260,7 +263,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
               bateria» corta o eixo em troços que cabem na bateria, com a ida e a volta à base se
               houver alguma marcada; a tabela dá cada voo com a sua base, o tempo no troço e com a
               deslocação; cada voo descola da base mais próxima e sai num KMZ próprio (ZIP). Com
-              relevo carregado, «Seguir terreno» (secção «Relevo») põe cada passagem sobre o seu
+              relevo carregado, «Seguir o terreno» (secção «Relevo») põe cada passagem sobre o seu
               próprio solo; a área e o corredor partilham o mesmo MDT.
             </p>
           ),
@@ -478,8 +481,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                   azimute das linhas de voo não muda.
                 </li>
                 <li>
-                  <strong>Alinhar com um lado</strong> (cartão 3, ou um <Kbd>clique num lado</Kbd>{' '}
-                  no mapa) — põe as linhas de voo paralelas ou perpendiculares a esse lado.
+                  <strong>Alinhar com um lado</strong> (gaveta do cartão 3, ou um{' '}
+                  <Kbd>clique num lado</Kbd> no mapa) — põe as linhas de voo paralelas ou
+                  perpendiculares a esse lado.
                 </li>
               </ul>
               <h3>Desfazer e refazer</h3>
@@ -569,7 +573,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
               </p>
               <h3>O que a rota faz</h3>
               <p>
-                Com <strong>Seguir terreno</strong> ligado, as ligações entre linhas e a ida e a
+                Com <strong>Seguir o terreno</strong> ligado, as ligações entre linhas e a ida e a
                 volta da base contornam uma zona «Não sobrevoar», dentro ou fora da área. Nos modos
                 Face, Órbita, Corredor e Circular a rota não contorna zonas: se cruzar uma, a
                 exportação fica bloqueada; se a ida ou a volta da base cruzarem uma, ou passarem a
@@ -719,7 +723,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 dia, na Configuração.
               </p>
               <p>
-                <strong>Margem</strong> (em «Linhas de voo, disparo e câmara», 0 a 30 %) — com a
+                <strong>Margem</strong> (cartão 3, na gaveta, em «Linhas de voo», 0 a 30 %) — com a
                 área dividida, lê-se pelo bloco e nunca pela área inteira: cada bloco alarga metade
                 da percentagem do seu lado para cada lado, e dois blocos vizinhos voam em comum essa
                 percentagem do lado (num bloco de 500 m, 10 % são 25 m para cada lado e 50 m em
@@ -806,7 +810,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
                   Não há caminho que respeite a distância às zonas: mude a base ou reduza essa
                   distância.
                 </li>
-                <li>«Seguir terreno» está desligado: é ele que dá as alturas do contorno.</li>
+                <li>«Seguir o terreno» está desligado: é ele que dá as alturas do contorno.</li>
               </ul>
               <h3>O que a aplicação não controla</h3>
               <ul>
@@ -896,7 +900,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <p>
             Não há missão sem relevo: o relevo global (~30 m) descarrega-se logo que a área, o eixo,
             a face ou a órbita ficam definidos, e volta a tentar se falhar. Sem relevo sob a rota a
-            exportação fica bloqueada. Com «Seguir terreno», cada waypoint recebe a altura que
+            exportação fica bloqueada. Com «Seguir o terreno», cada waypoint recebe a altura que
             mantém o AGL constante.
           </p>
           <p>
@@ -1116,11 +1120,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
           body: (
             <>
               <p>
-                <strong>Intervalo de disparo manual</strong> (cartão 3, gaveta «Linhas de voo,
-                disparo e câmara», grupo «Disparo e câmara») — em metros com «Distância» e
-                «Waypoint», em segundos com «Tempo»; o painel diz a sobreposição frontal que resulta
-                e o ficheiro leva o valor escrito. <strong>Rumo da aeronave: fixo</strong> — todos
-                os waypoints com o mesmo rumo, para oblíquas sempre viradas para o mesmo lado.
+                <strong>Intervalo de disparo manual</strong> (cartão 3, gaveta «Passagens, câmara e
+                disparo», grupo «Disparo, paragens e rumo») — em metros com «Distância» e
+                «Waypoint», em segundos com «Tempo»; escreve-se no cartão, no lugar da sobreposição
+                frontal, e o painel diz a sobreposição frontal que resulta e o ficheiro leva o valor
+                escrito. <strong>Rumo da aeronave: fixo</strong> — todos os waypoints com o mesmo
+                rumo, para oblíquas sempre viradas para o mesmo lado.
               </p>
               <p>
                 <strong>Limite da câmara</strong> — cada câmara tem um intervalo mínimo entre fotos

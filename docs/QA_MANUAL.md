@@ -25,7 +25,7 @@ gaveta).
   **Polígono**, na barra sobre o mapa; direcção das linhas a **90°** (E-O).
   **Esperado:** na pré-visualização, nenhuma ligação entre linhas atravessa o
   vão do U — as pernas entre strips seguem pela base.
-- ☐ Carregar o atalho **Óptima**.
+- ☐ Carregar em **Menos linhas**.
   **Esperado:** a direcção salta para ~0° (N-S), o nº de linhas desce
   (comparar «Linhas» nas métricas antes/depois) e a distância total baixa.
 - ☐ Voltar a 90° e comparar "Distância total".
@@ -87,10 +87,10 @@ gaveta).
 - ☐ Ainda com Mapper+: subir a altitude acima de 100 m.
   **Esperado:** aviso âmbar do tecto operacional (100 m AGL) no cartão 3 e no
   preflight. O cartão de métricas mostra **Densidade LiDAR** em vez de GSD.
-- ☐ Com um LiDAR, uma área com relevo e «Seguir terreno» desligado, baixar a
+- ☐ Com um LiDAR, uma área com relevo e «Seguir o terreno» desligado, baixar a
   altura até a rota passar perto do terreno. **Esperado:** primeiro o aviso da
   sobreposição lateral no pior ponto, depois o bloqueio do chão por varrer, com
-  «Seguir terreno» e «Apertar as linhas para N m (voos)». Apertar tira o item, o
+  «Seguir o terreno» e «Apertar as linhas para N m (voos)». Apertar tira o item, o
   número de voos fica o do botão, e o Ctrl+Z repõe.
 - ☐ Divisão «Bateria» com prolongamento 30 m, linha transversal de amarração e margem 10 %.
   **Esperado:** blocos mais pequenos do que sem esses extras (com o lado
@@ -210,7 +210,7 @@ gaveta).
 - ☐ Trocar o **Disparo** entre «Por distância» e «Por waypoint».
   **Esperado:** por waypoint, a contagem de waypoints sobe e a de fotos
   iguala-a; por distância, volta aos extremos das passagens.
-- ☐ Ligar **Seguir terreno** (secção 4 «Relevo») sobre relevo carregado.
+- ☐ Ligar **Seguir o terreno** (secção 4 «Relevo») sobre relevo carregado.
   **Esperado:** as alturas de cada waypoint seguem o relevo (painel «waypoints
   com altura própria»), o KMZ sai com `-tf` no nome e a folga ao solo mantém-se
   em toda a rota; sem relevo a cobrir o eixo o preflight bloqueia.
@@ -239,7 +239,7 @@ gaveta).
 ## 10. Disparo por waypoint (~1.5 min)
 
 - ☐ Perfil de câmara (M3E); área rectangular ~100 × 60 m; no cartão 3,
-  **Linhas de voo, disparo e câmara ›**: prolongamento 10 m e **Disparo
+  **Passagens, câmara e disparo ›**: prolongamento 10 m e **Disparo
   por: Waypoint**.
   **Esperado:** a opção só existe com câmara (desaparece com o Mapper+); o
   mapa mostra waypoints intermédios em cada linha, nenhum nos troços de
@@ -249,7 +249,7 @@ gaveta).
   **Esperado:** um `actionGroup` com `takePhoto` por waypoint intermédio
   (`reachPoint`), sem `multipleDistance`/`multipleTiming`; os extremos de
   overshoot não têm grupo de foto.
-- ☐ Activar **Seguir terreno** com o disparo por waypoint (com relevo
+- ☐ Activar **Seguir o terreno** com o disparo por waypoint (com relevo
   carregado a cobrir a área).
   **Esperado:** sem erro nem bloqueio; **Waypoints** sobe (pontos de foto
   mais as amostras do relevo); o WPML exportado continua a ter um
@@ -484,16 +484,24 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   marcar a base abre o 5 e o erro da importação o 2, cada um fechando o
   outro, e ao recarregar volta o 4 (o que se abre sozinho não fica
   lembrado).
-- ☐ Abrir as gavetas: **Datum vertical e mais opções ›** (2), **Linhas de
-  voo, disparo e câmara ›** (3), **Células e orientação dos blocos ›** (4,
+- ☐ Abrir as gavetas: **Datum vertical e mais opções ›** (2), **Passagens,
+  câmara e disparo ›** (3), **Células e orientação dos blocos ›** (4,
   com Quadrícula ou Bateria), **Pontos de apoio (GCP)** e **Pontos de
   inspecção** (6).
   **Esperado:** só uma gaveta aberta de cada vez, com a seta virada para o
   botão que a abriu; o foco entra na gaveta e volta a esse botão ao fechar
   (✕ ou Escape); um valor mudado numa gaveta fica depois de a fechar e
   reabrir.
+- ☐ Cartão 3 com uma câmara, com a L3 e com o Mapper+: ler a frase por baixo dos campos; na
+  gaveta, ligar **Espaçamento manual entre linhas** e a dupla grelha; fechar e carregar em
+  **Voltar à sobreposição lateral**.
+  **Esperado:** com câmara, a frase diz a distância entre linhas e entre fotografias; com LiDAR,
+  a densidade média e a mínima (quando se calcula), e a densidade pretendida vem vazia. O campo «Espaçamento» toma o
+  lugar da sobreposição lateral, e o cabeçalho deixa de a dizer; o botão da gaveta realça «dupla
+  grelha» e o espaçamento. A direcção tem à vista o número, a barra e os quatro botões, como na
+  Geofísica.
 - ☐ Geofísica, cartão 3: mudar o objectivo, a altura e o espaçamento; abrir **Calcular
-  altura e espaçamento** e **Orientação das linhas**; mudar a fonte mais pequena, a direcção
+  altura e espaçamento** e **Alinhar com estruturas ou um lado**; mudar a fonte mais pequena, a direcção
   das estruturas e, em **Linhas de controlo, margem e tempos ›**, a margem; fechar tudo.
   **Esperado:** a frase por baixo dos campos diz para que serve o espaçamento, a verde, ou a
   causa, a amarelo; o número da direcção e a barra são o mesmo valor; fechados, os dois grupos
@@ -988,7 +996,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   campo, repõe o valor e as marcas. Na Configuração, a pergunta abre por cima da
   janela.
 - ☐ Com voos feitos, mudar uma coisa que não muda as linhas (a **Inclinação
-  do gimbal**, no cartão 3 → «Linhas de voo, disparo e câmara», ou o tempo útil
+  do gimbal**, no cartão 3 → «Passagens, câmara e disparo», ou o tempo útil
   em «Quadrícula»).
   **Esperado:** muda logo, sem pergunta.
 - ☐ Um círculo «Não sobrevoar» entre a base e o bloco, grande bastante para
@@ -998,7 +1006,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   preflight diz até que distância da marca se descola; no Pilot 2 vêem-se os
   pontos a mais no início e no fim da rota.
 - ☐ Na mesma missão: pôr a base dentro da zona; depois fora dela, mas
-  desligar «Seguir terreno»; depois ligá-lo e remover a base.
+  desligar «Seguir o terreno»; depois ligá-lo e remover a base.
   **Esperado:** bloqueio nos dois primeiros casos, cada um com o que mudar
   (dentro da zona, só a base);
   sem base, um aviso.

@@ -29,6 +29,7 @@ import ExtrasCard from './panel/ExtrasCard.jsx'
 import ExtrasDrawer from './panel/ExtrasDrawer.jsx'
 import FlightCard from './panel/FlightCard.jsx'
 import FlightDrawer from './panel/FlightDrawer.jsx'
+import { coverageSummary, drawerGroups, sensorOvershootM } from './panel/flightState.js'
 import MagFlightCard from './panel/MagFlightCard.jsx'
 import MissionCard from './panel/MissionCard.jsx'
 import MissionDrawer from './panel/MissionDrawer.jsx'
@@ -441,6 +442,7 @@ export default function ControlPanel({
   ) : terrainReady && terrainCovers ? (
     <IconCheck label={t('cards.status.ready')} className="h-4 w-4 text-emerald-400" />
   ) : null
+  const isLidar = hw.sensor.type === 'lidar'
   const flightSummary = [
     t(tf ? 'cards.sum.agl' : 'cards.sum.rel', { m: params.altitude }),
     gsd == null
@@ -451,7 +453,7 @@ export default function ControlPanel({
     isMag
       ? // com o magnetómetro é sempre o escrito: sem «(manual)»
         t('cards.sum.spacing', { m: params.manualSpacing })
-      : `${params.frontOverlap}/${params.sideOverlap} %`,
+      : coverageSummary(t, params, isLidar),
     tf ? t('cards.sum.tf') : null,
   ]
     .filter(Boolean)
@@ -573,7 +575,6 @@ export default function ControlPanel({
     refAzimuth,
     relPressed,
     onSetAngleRelative,
-    sideAlign: geom.sideAlign,
     hasRing,
     validation,
     onSetAngleOptimal,
@@ -692,6 +693,7 @@ export default function ControlPanel({
           <MagFlightCard
             {...flightCard}
             boxes={boxes}
+            sideAlign={geom.sideAlign}
             magProposal={magProposal}
             mode={mode}
             onPickMagCal={onPickMagCal}
@@ -708,7 +710,19 @@ export default function ControlPanel({
             gsd={gsd}
             onGsdTarget={onGsdTarget}
             lidar={lidar}
-            photoStepM={areaParams.options.export.photoStepM}
+            uses={uses}
+            isLidar={isLidar}
+            groups={drawerGroups(t, params, {
+              uses,
+              spacingM: spacing,
+              terrainFollow,
+              overshootMinM: sensorOvershootM(hw.sensor),
+              stopsShown,
+            })}
+            spacing={spacing}
+            acrossM={areaParams.footprint.across}
+            pace={areaParams.pace}
+            pointDensity={lidar?.pointDensity ?? null}
           />
         )}
 
@@ -869,9 +883,9 @@ export default function ControlPanel({
         sensor={hw.sensor}
         headingFixed={headingFixed}
         trigger={trigger}
-        pace={areaParams.pace}
         stopsShown={stopsShown}
         stops={stops}
+        sideAlign={geom.sideAlign}
       />
 
       <SplitDrawer

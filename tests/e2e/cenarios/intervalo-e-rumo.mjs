@@ -33,12 +33,13 @@ scenario('intervalo-manual-e-rumo-fixo', async () => {
     'espaçamento automático: a dica da gaveta traz a unidade',
     (await page.getByText(/Automático: [\d.]+ m, pela sobreposição lateral/).count()) > 0,
   )
+  // o valor escreve-se no cartão, no lugar da sobreposição frontal
+  await closeDrawer(page)
   const metros = await usa(inv.id('interval-metres'))
   await metros.fill('25')
   await metros.press('Tab')
   await page.waitForTimeout(600)
-  const sobre = await page.getByTestId('interval-overlap').innerText()
-  await closeDrawer(page)
+  const sobre = await page.getByTestId('flight-result').innerText()
   let [r] = await readRoutes(await exportKmz(page, join(OUT, 'intervalo-25m.kmz')))
   let p = params(r.wpml, 'multipleDistance')
   check(
@@ -46,8 +47,8 @@ scenario('intervalo-manual-e-rumo-fixo', async () => {
     p.length > 0 &&
       p.every((x) => x === 25) &&
       /25\.0 m · manual/.test(await page.getByTestId('stats-interval').innerText()) &&
-      /\d+ % \(25\.0 m entre fotos\)/.test(sobre),
-    `${p.length} grupos (${[...new Set(p)].join(',')}) · ${sobre.slice(0, 80)}`,
+      /uma foto a cada 25 m \(\d+ % de sobreposição frontal\)/.test(sobre),
+    `${p.length} grupos (${[...new Set(p)].join(',')}) · ${sobre}`,
   )
   // por tempo: os segundos escritos, sem passar por metros
   await (
@@ -55,6 +56,7 @@ scenario('intervalo-manual-e-rumo-fixo', async () => {
   )
     .getByRole('button', { name: /^(Tempo|Time)$/ })
     .click()
+  await closeDrawer(page)
   const segundos = await usa(inv.id('interval-seconds'))
   await segundos.fill('2.3')
   await segundos.press('Tab')

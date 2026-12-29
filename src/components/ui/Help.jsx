@@ -30,9 +30,10 @@ const PLACE = {
  * nome do que se explica (o do botão: «Explicação: Altura»); `align` põe o
  * botão ao centro da linha, ao fundo (à altura da caixa de um campo) ou em
  * cima, na linha do rótulo, sem tirar largura a uma lista de texto comprido; `id`
- * é o do texto, para o aria-describedby de um controlo de fora.
+ * é o do texto, para o aria-describedby de um controlo de fora; `after` fica na linha, à
+ * direita do botão (o campo de um título).
  * @param {{about: any, text?: any, id?: string, align?: 'center'|'end'|'top',
- *   className?: string, testId?: string, children?: any}} props
+ *   className?: string, testId?: string, after?: any, children?: any}} props
  */
 export function Help({
   about,
@@ -41,6 +42,7 @@ export function Help({
   align = 'center',
   className = '',
   testId,
+  after = null,
   children = null,
 }) {
   const t = useT()
@@ -76,6 +78,7 @@ export function Help({
             ?
           </span>
         </button>
+        {after}
       </div>
       <div
         id={id}

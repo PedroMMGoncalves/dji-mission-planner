@@ -1,27 +1,27 @@
-// Cartão 3 do painel da área com câmara ou LiDAR: parâmetros de voo (altura, velocidade,
-// sobreposições, orientação e terreno). Com o magnetómetro, MagFlightCard.jsx.
-import { useState } from 'react'
-import { wrapAngle } from '../../mission/angles.js'
+// Cartão 3 do painel da área com câmara ou LiDAR: os campos que se decidem em cada missão, o que
+// deles sai, a direcção das linhas e o terreno; o resto na gaveta (FlightDrawer.jsx). Com o
+// magnetómetro, MagFlightCard.jsx.
 import LidarDensity from '../LidarDensity.jsx'
 import NumberInput from '../NumberInput.jsx'
-import { RangeInput } from '../RangeInput.jsx'
-import { SideAlignField } from '../SideAlign.jsx'
-import { Field, fieldBox, fieldInput } from '../ui/Field.jsx'
-import { Help } from '../ui/Help.jsx'
+import { Button } from '../ui/Button.jsx'
+import { Field, fieldInput } from '../ui/Field.jsx'
 import { Notice } from '../ui/Notice.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import {
   FlightNotices,
-  OrientationPicks,
+  LineDirection,
+  StateText,
   followErrorText,
-  followResultText,
   followWarnings,
 } from './flightParts.jsx'
-import { GroupLabel } from './shared.jsx'
+import { drawerState, flightResult } from './flightState.js'
+
+/** Abaixo desta sobreposição frontal, um intervalo escrito à mão leva um aviso (%). */
+const LOW_FRONT_PCT = 60
 
 /**
- * Cartão 3 do painel: os parâmetros de voo, a orientação das faixas e o seguimento de terreno.
+ * Cartão 3 do painel: os parâmetros de voo, a direcção das linhas e o seguimento de terreno.
  * @param {{
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   flightSummary: string,
@@ -47,15 +47,20 @@ import { GroupLabel } from './shared.jsx'
  *   refAzimuth: any,
  *   relPressed: (...args: any[]) => any,
  *   onSetAngleRelative: (...args: any[]) => any,
- *   sideAlign: any,
  *   hasRing: boolean,
  *   validation: any,
  *   onSetAngleOptimal: (...args: any[]) => any,
  *   terrainReady: boolean,
  *   terrainCovers: any,
  *   terrainResult: any,
- *   photoStepM?: number|null,
- * }} props
+ *   uses: import('../../data/sensorTypes.js').SensorControls,
+ *   isLidar: boolean,
+ *   groups: ReturnType<typeof import('./flightState.js').drawerGroups>,
+ *   spacing: number|null,
+ *   acrossM: number|null,
+ *   pace: import('../../mission/photoPace.js').PhotoPace|null,
+ *   pointDensity: any,
+ * }} props `groups`: o estado do que está na gaveta; `acrossM`: a largura da faixa
  */
 export default function FlightCard({
   t,
@@ -82,20 +87,47 @@ export default function FlightCard({
   refAzimuth,
   relPressed,
   onSetAngleRelative,
-  sideAlign,
   hasRing,
   validation,
   onSetAngleOptimal,
   terrainReady,
   terrainCovers,
   terrainResult,
-  // o passo entre fotos por distância ou por tempo (areaOptions)
-  photoStepM = null,
+  uses,
+  isLidar,
+  groups,
+  spacing,
+  acrossM,
+  pace,
+  // a densidade que sai agora, também sem área; null se não se sabe a taxa do sensor
+  pointDensity,
   // o rótulo de um voo pelo id
   flightLabelOf = String,
 }) {
-  // o ângulo a que vai o cursor, enquanto não se aplica (com voos feitos)
-  const [pendingAngle, setPendingAngle] = useState(/** @type {number|null} */ (null))
+  const range = routeClearance
+  const varies = !tf && Number.isFinite(range?.minM) && Number.isFinite(range?.maxM)
+  const result = flightResult(t, {
+    params,
+    spacingM: spacing,
+    acrossM,
+    pace: isLidar ? null : pace,
+    density: isLidar ? pointDensity : null,
+    varies,
+  })
+  const manualSide = params.spacingMode === 'manual'
+  const manualFront = !isLidar && params.intervalMode === 'manual'
+  const timed = params.triggerMode === 'time'
+  const back = (id, label, change) => (
+    <Button
+      size="lg"
+      variant="ghost"
+      className="self-start px-0! underline underline-offset-4"
+      data-testid={id}
+      onClick={change}
+    >
+      {t(label)}
+    </Button>
+  )
   return (
     <Section
       n={3}
@@ -104,7 +136,18 @@ export default function FlightCard({
       summaryOpen
       testId="card-voo"
       {...sec('voo')}
-      more={more('voo', t('cards.moreFlight'))}
+      more={more(
+        'voo',
+        t(
+          !isLidar
+            ? 'cards.moreFlight'
+            : uses.heading
+              ? 'cards.moreFlightLidar'
+              : 'cards.moreFlightL3',
+        ),
+        null,
+        { boxed: true, summary: <StateText items={drawerState(groups, isLidar)} /> },
+      )}
     >
       <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
         <Field label={tf ? t('cp.flight.altitudeTf') : t('cp.flight.altitudeRel')} unit="m">
@@ -127,6 +170,55 @@ export default function FlightCard({
             />
           </Field>
         )}
+        {!isLidar &&
+          (manualFront ? (
+            <Field label={t('cp.flight.intervalValue')} unit={timed ? 's' : 'm'}>
+              <NumberInput
+                key={timed ? 's' : 'm'}
+                className={fieldInput}
+                testId={timed ? 'interval-seconds' : 'interval-metres'}
+                value={timed ? params.manualIntervalS : params.manualIntervalM}
+                min={timed ? 0.1 : 0.5}
+                max={timed ? 60 : 1000}
+                step={timed ? 0.1 : 0.5}
+                onChange={(v) => setParam(timed ? 'manualIntervalS' : 'manualIntervalM', v)}
+              />
+            </Field>
+          ) : (
+            <Field label={t('cp.flight.frontOverlap')} unit="%">
+              <NumberInput
+                className={fieldInput}
+                value={params.frontOverlap}
+                min={0}
+                max={95}
+                onChange={(v) => setParam('frontOverlap', v)}
+              />
+            </Field>
+          ))}
+        {manualSide ? (
+          <Field label={t('cp.mag.spacing')} unit="m">
+            <NumberInput
+              key="m"
+              className={fieldInput}
+              testId="manual-spacing"
+              value={params.manualSpacing}
+              min={1}
+              max={2000}
+              onChange={(v) => setParam('manualSpacing', v)}
+            />
+          </Field>
+        ) : (
+          <Field label={t('cp.flight.sideOverlap')} unit="%">
+            <NumberInput
+              key="pct"
+              className={fieldInput}
+              value={params.sideOverlap}
+              min={0}
+              max={95}
+              onChange={(v) => setParam('sideOverlap', v)}
+            />
+          </Field>
+        )}
         <Field
           label={t('cp.flight.speed')}
           unit={`m/s · ${aircraft.speedRange?.min ?? 1}–${aircraft.speedRange?.max ?? 20}`}
@@ -140,47 +232,30 @@ export default function FlightCard({
             onChange={(v) => setParam('speed', v)}
           />
         </Field>
-        {tf && (
-          <Field label={t('cp.terrain.tolerance')} unit="m">
-            <NumberInput
-              className={fieldInput}
-              value={terrainFollow.tolerance}
-              min={1}
-              max={20}
-              onChange={(v) => setTerrainFollow({ ...terrainFollow, tolerance: v })}
-            />
-          </Field>
+        {isLidar && lidar && pointDensity && (
+          <LidarDensity lidar={lidar} acrossM={acrossM} hasArea={hasRing} />
         )}
-        {/* com o intervalo manual a sobreposição frontal resulta do intervalo */}
-        <Field
-          label={t('cp.flight.frontOverlap')}
-          unit="%"
-          className={params.intervalMode === 'manual' ? 'opacity-40' : ''}
-        >
-          <NumberInput
-            className={fieldInput}
-            value={params.frontOverlap}
-            min={0}
-            max={95}
-            onChange={(v) => setParam('frontOverlap', v)}
-          />
-        </Field>
-        <Field
-          label={t('cp.flight.sideOverlap')}
-          unit="%"
-          className={params.spacingMode === 'manual' ? 'opacity-40' : ''}
-        >
-          <NumberInput
-            className={fieldInput}
-            value={params.sideOverlap}
-            min={0}
-            max={95}
-            onChange={(v) => setParam('sideOverlap', v)}
-          />
-        </Field>
       </div>
-      {lidar?.context && lidar.pointDensity && (
-        <LidarDensity lidar={lidar} density={lidar.pointDensity} />
+      {result && (
+        <p
+          className="text-[13px] leading-relaxed text-pretty text-slate-300"
+          data-testid="flight-result"
+        >
+          {result}
+        </p>
+      )}
+      {manualFront && pace?.overlapPct < LOW_FRONT_PCT && (
+        <p className="text-xs leading-relaxed text-amber-300" data-testid="interval-overlap-low">
+          {t('cp.flight.intervalOverlapLow')}
+        </p>
+      )}
+      {(manualSide || manualFront) && (
+        <div className="-my-2 flex flex-col">
+          {manualFront &&
+            back('back-to-front', 'cp.flight.backToFront', () => setParam('intervalMode', 'auto'))}
+          {manualSide &&
+            back('back-to-side', 'cp.flight.backToSide', () => setParam('spacingMode', 'auto'))}
+        </div>
       )}
       <FlightNotices
         t={t}
@@ -194,54 +269,16 @@ export default function FlightCard({
         flownOut={flownOut}
         waypointWarn={waypointWarn}
       />
-      <div className="flex flex-col gap-2">
-        <Help about={t('cp.orientation.title')} text={t('cp.orientation.azimuthHint')}>
-          <div className="flex items-center justify-between gap-2">
-            <GroupLabel>{t('cp.orientation.title')}</GroupLabel>
-            {pendingAngle != null && (
-              <span
-                className="ml-auto text-xs font-semibold whitespace-nowrap text-amber-300"
-                data-testid="angle-pending"
-              >
-                {t('cp.orientation.pending')}
-              </span>
-            )}
-            <span
-              className={`${fieldBox} h-8! w-19 px-2! ${pendingAngle == null ? '' : 'border-dashed! border-amber-400!'}`}
-            >
-              <NumberInput
-                className={fieldInput}
-                value={pendingAngle ?? params.angle}
-                label={t('cards.lineAzimuth')}
-                min={0}
-                max={360}
-                wrap={wrapAngle}
-                onChange={(v) => setParam('angle', v)}
-              />
-              <span className="flex-none text-xs text-slate-400">°</span>
-            </span>
-          </div>
-        </Help>
-        <RangeInput
-          label={t('cards.lineAzimuth')}
-          min={0}
-          max={360}
-          value={params.angle}
-          onChange={(v, keys) => setParam('angle', v, keys ? { run: 'params:angle' } : {})}
-          onPending={setPendingAngle}
-          className={`w-full ${pendingAngle == null ? 'accent-sky-400' : 'accent-amber-400!'}`}
-        />
-        <OrientationPicks
-          t={t}
-          refAzimuth={refAzimuth}
-          relPressed={relPressed}
-          onSetAngleRelative={onSetAngleRelative}
-          canOptimize={hasRing && validation.valid}
-          onSetAngleOptimal={onSetAngleOptimal}
-          optimalLabel={t('cp.orientation.optimal')}
-        />
-        <SideAlignField sideAlign={sideAlign} />
-      </div>
+      <LineDirection
+        t={t}
+        params={params}
+        setParam={setParam}
+        refAzimuth={refAzimuth}
+        relPressed={relPressed}
+        onSetAngleRelative={onSetAngleRelative}
+        canOptimize={hasRing && validation.valid}
+        onSetAngleOptimal={onSetAngleOptimal}
+      />
       <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
         <Switch
           label={t('cp.terrain.follow')}
@@ -251,16 +288,15 @@ export default function FlightCard({
           disabled={!terrainFollow.enabled && !(terrainReady && terrainCovers)}
           onChange={(on) => setTerrainFollow({ ...terrainFollow, enabled: on })}
         />
-        {tf && terrainResult && !terrainResult.error && (
-          <div className="rounded-lg border border-slate-800 bg-field px-3 py-2.5 text-[12.5px] leading-relaxed text-slate-200">
-            {followResultText(t, terrainResult, photoStepM)}
-            {followWarnings(t, terrainResult, flightLabelOf).map((w, i) => (
-              <p key={i} className="mt-1 text-amber-300">
-                {w}
-              </p>
-            ))}
-          </div>
-        )}
+        {/* as cotas e os waypoints estão na gaveta; os avisos, aqui */}
+        {tf &&
+          terrainResult &&
+          !terrainResult.error &&
+          followWarnings(t, terrainResult, flightLabelOf).map((w, i) => (
+            <p key={i} className="text-xs leading-relaxed text-amber-300">
+              {w}
+            </p>
+          ))}
         {tf && terrainResult?.error && (
           <Notice tone="error">{followErrorText(terrainResult, t)}</Notice>
         )}

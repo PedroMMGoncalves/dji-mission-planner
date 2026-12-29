@@ -76,8 +76,8 @@ export default {
     en: 'Take off from the calibration point',
   },
   'preflight.act.followTerrain': {
-    pt: 'Ligar «Seguir terreno»',
-    en: 'Turn on “Follow terrain”',
+    pt: 'Ligar «Seguir o terreno»',
+    en: 'Turn on “Follow the terrain”',
   },
   'preflight.act.blockSlack': {
     pt: 'Dividir com {pct} % de reserva por voo ({n} voos, agora {now})',
@@ -394,14 +394,14 @@ export default {
     en: 'Mark the base: the area has {relief} m of relief and the heights are calculated for a take-off at the lowest elevation ({elev} m). Taking off higher means flying higher than planned; taking off lower means flying lower.',
   },
   'preflight.terrain-collision': {
-    pt: 'A rota colide com o terreno: passa {m} m abaixo do solo no pior ponto. Aumente a altura de voo ou ligue «Seguir terreno».',
-    en: 'The route collides with the terrain: it passes {m} m below ground at the worst point. Increase the flight height or turn on “Follow terrain”.',
+    pt: 'A rota colide com o terreno: passa {m} m abaixo do solo no pior ponto. Aumente a altura de voo ou ligue «Seguir o terreno».',
+    en: 'The route collides with the terrain: it passes {m} m below ground at the worst point. Increase the flight height or turn on “Follow the terrain”.',
   },
   'preflight.clearance-low': {
-    pt: 'A rota passa a {m} m do solo; o mínimo recomendado é 15 m. Aumente a altura de voo ou ligue «Seguir terreno».',
-    en: 'The route passes {m} m above ground; the recommended minimum is 15 m. Increase the flight height or turn on “Follow terrain”.',
+    pt: 'A rota passa a {m} m do solo; o mínimo recomendado é 15 m. Aumente a altura de voo ou ligue «Seguir o terreno».',
+    en: 'The route passes {m} m above ground; the recommended minimum is 15 m. Increase the flight height or turn on “Follow the terrain”.',
   },
-  // a face e a órbita não têm altura de voo nem «Seguir terreno» (#171)
+  // a face e a órbita não têm altura de voo nem «Seguir o terreno» (#171)
   'preflight.terrain-collision-face': {
     pt: 'A rota colide com o terreno: passa {m} m abaixo do solo no pior ponto. Aumente o «Afastamento» ou, com uma só passagem, a «Altura da face». Se o pé da face tiver desnível, comece a desenhá-lo pela extremidade mais alta.',
     en: 'The route collides with the terrain: it passes {m} m below ground at the worst point. Increase the “Standoff” or, with a single pass, the “Face height”. If the foot of the face is not level, start drawing it from the higher end.',
@@ -768,8 +768,8 @@ export default {
     en: 'The route crosses a no-overflight zone on {n} section(s), the first in flight {flight} ({lat}, {lon}). Change the line direction, the split or the distance to the zone.',
   },
   'preflight.nofly-crossed-flat': {
-    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço(s), o primeiro no voo {flight} ({lat}, {lon}). Para a contornar, carregue o relevo e ligue «Seguir terreno».',
-    en: 'The route crosses a no-overflight zone on {n} section(s), the first in flight {flight} ({lat}, {lon}). To go around it, load the terrain and turn on “Follow terrain”.',
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço(s), o primeiro no voo {flight} ({lat}, {lon}). Para a contornar, carregue o relevo e ligue «Seguir o terreno».',
+    en: 'The route crosses a no-overflight zone on {n} section(s), the first in flight {flight} ({lat}, {lon}). To go around it, load the terrain and turn on “Follow the terrain”.',
   },
   'preflight.nofly-crossed-cal': {
     pt: 'A figura de calibração atravessa uma zona a não sobrevoar, em {lat}, {lon}. Afaste o ponto de calibração ou reduza o lado dos quadrados.',
@@ -832,8 +832,8 @@ export default {
     en: 'There is no path between the base and the route at {margin} m or more from the no-overflight zones (flights {flights}). Move the base or the calibration point, or reduce the distance to the zones.',
   },
   'preflight.nofly-transit-flat': {
-    pt: 'A deslocação entre a base e a rota atravessa uma zona a não sobrevoar ou passa demasiado perto dela (voos {flights}). Para a contornar, carregue o relevo e ligue «Seguir terreno», ou mude a base.',
-    en: 'The travel between the base and the route crosses a no-overflight zone or passes too close to it (flights {flights}). To go around it, load the terrain and turn on “Follow terrain”, or move the base.',
+    pt: 'A deslocação entre a base e a rota atravessa uma zona a não sobrevoar ou passa demasiado perto dela (voos {flights}). Para a contornar, carregue o relevo e ligue «Seguir o terreno», ou mude a base.',
+    en: 'The travel between the base and the route crosses a no-overflight zone or passes too close to it (flights {flights}). To go around it, load the terrain and turn on “Follow the terrain”, or move the base.',
   },
   'preflight.nofly-transit-zone': {
     pt: 'Descole a menos de {r} m da base {base}, e não dos {req} m pedidos, para manter {margin} m de distância às zonas a não sobrevoar.',

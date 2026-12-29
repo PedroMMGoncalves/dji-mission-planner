@@ -64,8 +64,8 @@ export default {
     en: 'The loaded terrain does not cover the whole area: import another, or download the global one, in card 2.',
   },
   'guide.terrain.follow': {
-    pt: 'Está carregado, mas a missão do magnetómetro só se exporta a seguir o terreno: ligue «Seguir terreno» no cartão 3.',
-    en: 'It is loaded, but the magnetometer mission is only exported when it follows the terrain: turn on “Follow terrain” in card 3.',
+    pt: 'Está carregado, mas a missão do magnetómetro só se exporta a seguir o terreno: ligue «Seguir o terreno» no cartão 3.',
+    en: 'It is loaded, but the magnetometer mission is only exported when it follows the terrain: turn on “Follow the terrain” in card 3.',
   },
   'guide.terrain.done': { pt: 'Cobre a área.', en: 'It covers the area.' },
 

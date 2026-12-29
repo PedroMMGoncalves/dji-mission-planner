@@ -1,6 +1,6 @@
 /**
  * O magnetómetro voa a 10–15 m por norma, a seguir o terreno. O aviso de folga abaixo de
- * 15 m saía sempre, e mandava ligar «Seguir terreno» com ele já ligado; o da altura
+ * 15 m saía sempre, e mandava ligar «Seguir o terreno» com ele já ligado; o da altura
  * relativa saía uma vez por voo, sem dizer de qual.
  */
 import * as fc from 'fast-check'
@@ -41,7 +41,7 @@ describe('folga ao solo de um voo baixo', () => {
     expect(items.find((i) => i.code === 'terrain-collision').level).toBe('block')
   })
 
-  test('«Seguir terreno» só se aconselha desligado', () => {
+  test('«Seguir o terreno» só se aconselha desligado', () => {
     const code = (o) => low({ clearance: { minM: 12 }, ...o })[0].code
     expect(code({ terrainFollow: { enabled: false } })).toBe('clearance-low')
     expect(code({ magnetometer: mag(12), terrainFollow: { enabled: false } })).toBe('clearance-low')

@@ -112,7 +112,7 @@ export async function openMission({
     await page.waitForFunction(
       () => {
         const l = [...document.querySelectorAll('label')].find((l) =>
-          /Seguir terreno|Follow terrain/.test(l.textContent),
+          /Seguir o terreno|Follow the terrain/.test(l.textContent),
         )
         const i = l?.querySelector('input')
         return i && !i.disabled

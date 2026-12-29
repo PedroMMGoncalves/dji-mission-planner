@@ -52,7 +52,7 @@ scenario('paragens-waypoints', async () => {
   return { page }
 })
 
-// Seguir terreno com foto por waypoint: os pontos de foto entram na rota do
+// Seguir o terreno com foto por waypoint: os pontos de foto entram na rota do
 // relevo, com a acção a seguir o ponto; a exportação deixa de ficar bloqueada
 scenario('terreno-foto-por-waypoint', async () => {
   const { page, errors } = await openMission({ area: fx.u })

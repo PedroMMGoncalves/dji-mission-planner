@@ -60,7 +60,7 @@ scenario('cartoes-gavetas', async () => {
   }
   const nomes = [
     ['drawer-area', /^Datum vertical e mais opções$/],
-    ['drawer-voo', /^Linhas de voo, disparo e câmara$/],
+    ['drawer-voo', /^Passagens, câmara e disparouma passagem · câmara a −90°$/],
     ['drawer-extras', /^Pontos de apoio \(GCP\)/],
     ['drawer-extras', /^Pontos de inspecção/],
   ]

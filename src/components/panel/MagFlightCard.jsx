@@ -1,11 +1,9 @@
 // Cartão 3 do painel da área com o magnetómetro: à vista, o que se decide em cada missão e o que
 // falta para a exportar; o resto em dois grupos que fecham e na gaveta (FlightDrawer.jsx).
-import { useState } from 'react'
 import { wrapAngle } from '../../mission/angles.js'
 import { MAG_MIN_SPACING_M, magVerdict, perpendicularToStrike } from '../../mission/magnetometer.js'
 import { SelectChevron, SubSection, selectInput } from '../Cards.jsx'
 import NumberInput from '../NumberInput.jsx'
-import { RangeInput } from '../RangeInput.jsx'
 import { SideAlignField } from '../SideAlign.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
@@ -14,9 +12,8 @@ import { Notice } from '../ui/Notice.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { CalibrationExport } from './CalibrationExport.jsx'
-import { FlightNotices, OrientationPicks, followErrorText, followWarnings } from './flightParts.jsx'
+import { FlightNotices, LineDirection, followErrorText, followWarnings } from './flightParts.jsx'
 import { controlLinesSummary, designSummary, orientationSummary } from './magSummary.js'
-import { GroupLabel } from './shared.jsx'
 
 /**
  * Cartão 3 do painel, na Geofísica com o magnetómetro.
@@ -102,8 +99,6 @@ export default function MagFlightCard({
   onExportCalibration = null,
   exportBlocked = false,
 }) {
-  // o ângulo a que vai o cursor, enquanto não se aplica (com voos feitos)
-  const [pendingAngle, setPendingAngle] = useState(/** @type {number|null} */ (null))
   const verdict = magVerdict({
     altitudeM: params.altitude,
     spacingM: params.manualSpacing,
@@ -141,7 +136,7 @@ export default function MagFlightCard({
         </select>
       </Field>
       <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
-        <Field label={t(tf ? 'cp.mag.altitude' : 'cp.flight.altitudeRel')} unit="m">
+        <Field label={t(tf ? 'cp.flight.altitudeTf' : 'cp.flight.altitudeRel')} unit="m">
           <NumberInput
             className={fieldInput}
             value={params.altitude}
@@ -174,17 +169,6 @@ export default function MagFlightCard({
             onChange={(v) => setParam('speed', v)}
           />
         </Field>
-        <Field label={t('cp.mag.direction')} unit="°">
-          <NumberInput
-            className={`${fieldInput} ${pendingAngle == null ? '' : 'text-amber-300!'}`}
-            testId="mag-direction"
-            value={pendingAngle ?? params.angle}
-            min={0}
-            max={360}
-            wrap={wrapAngle}
-            onChange={(v) => setParam('angle', v)}
-          />
-        </Field>
       </div>
       {verdict && (
         <Help about={t('cp.mag.fitAbout')} text={t('cp.mag.fitHelp', { r: verdict.ratio })}>
@@ -210,9 +194,19 @@ export default function MagFlightCard({
         flownOut={flownOut}
         waypointWarn={waypointWarn}
       />
+      <LineDirection
+        t={t}
+        params={params}
+        setParam={setParam}
+        refAzimuth={refAzimuth}
+        relPressed={relPressed}
+        onSetAngleRelative={onSetAngleRelative}
+        canOptimize={hasRing && validation.valid}
+        onSetAngleOptimal={onSetAngleOptimal}
+      />
       <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
         <Switch
-          label={t('cp.mag.follow')}
+          label={t('cp.terrain.follow')}
           checked={terrainFollow.enabled}
           // ligar exige relevo que cubra a área; desligar, nunca
           disabled={!terrainFollow.enabled && !(terrainReady && terrainCovers)}
@@ -392,39 +386,7 @@ export default function MagFlightCard({
             </Button>
           </>
         )}
-        <div className="flex flex-col gap-2 border-t border-slate-800 pt-3">
-          <Help about={t('cp.mag.direction')} text={t('cp.orientation.azimuthHint')}>
-            <div className="flex items-center justify-between gap-2">
-              <GroupLabel>{t('cp.mag.direction')}</GroupLabel>
-              {/* o número está à vista no cartão; à espera de se aplicar, diz-se também aqui */}
-              {pendingAngle != null && (
-                <span className="text-xs font-semibold whitespace-nowrap text-amber-300">
-                  {pendingAngle}° ·{' '}
-                  <span data-testid="angle-pending">{t('cp.orientation.pending')}</span>
-                </span>
-              )}
-            </div>
-          </Help>
-          <RangeInput
-            label={t('cp.mag.direction')}
-            min={0}
-            max={360}
-            value={params.angle}
-            onChange={(v, keys) => setParam('angle', v, keys ? { run: 'params:angle' } : {})}
-            onPending={setPendingAngle}
-            className={`w-full ${pendingAngle == null ? 'accent-sky-400' : 'accent-amber-400!'}`}
-          />
-          <OrientationPicks
-            t={t}
-            refAzimuth={refAzimuth}
-            relPressed={relPressed}
-            onSetAngleRelative={onSetAngleRelative}
-            canOptimize={hasRing && validation.valid}
-            onSetAngleOptimal={onSetAngleOptimal}
-            optimalLabel={t('cp.mag.fewestLines')}
-          />
-          <SideAlignField sideAlign={sideAlign} />
-        </div>
+        <SideAlignField sideAlign={sideAlign} />
       </SubSection>
     </Section>
   )

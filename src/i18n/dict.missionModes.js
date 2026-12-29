@@ -42,7 +42,7 @@ export default {
   'mp.speedUnit': { pt: 'm/s · {range}', en: 'm/s · {range}' },
   'mp.hoverShort': { pt: 'espera {s} s', en: 'wait {s} s' },
   'mp.multiSummary': { pt: 'Várias inclinações: {list}', en: 'Several pitches: {list}' },
-  'mp.followTerrain': { pt: 'Seguir terreno', en: 'Follow terrain' },
+  'mp.followTerrain': { pt: 'Seguir o terreno', en: 'Follow the terrain' },
   'mp.base': { pt: 'Base {label}', en: 'Base {label}' },
   'mp.takeoffSafety': { pt: 'Descolagem e segurança', en: 'Take-off and safety' },
   // o mesmo cartão no corredor e no circular, que não têm a escolha da descolagem
@@ -801,8 +801,8 @@ export default {
     en: 'No reference elevation: neither the base nor the route lies on the loaded terrain. Load terrain that covers the base or the route.',
   },
   'ci.terrain.err.terrain-nodata': {
-    pt: '{n} círculo(s) sem nenhum dado de relevo: não há altura segura para eles. Importe um MDT que os cubra ou desligue «Seguir terreno».',
-    en: '{n} circle(s) without any terrain data: there is no safe height for them. Import a DTM that covers them or turn off “Follow terrain”.',
+    pt: '{n} círculo(s) sem nenhum dado de relevo: não há altura segura para eles. Importe um MDT que os cubra ou desligue «Seguir o terreno».',
+    en: '{n} circle(s) without any terrain data: there is no safe height for them. Import a DTM that covers them or turn off “Follow the terrain”.',
   },
   'ci.remove': {
     pt: 'Retirar a missão circular do projecto',

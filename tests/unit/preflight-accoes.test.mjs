@@ -105,7 +105,7 @@ describe('preflightAction', () => {
     expect(act('no-base')).toEqual({ do: 'mark-base' })
   })
 
-  test('ligar «Seguir terreno» só com relevo que cubra a área; senão abre os parâmetros de voo', () => {
+  test('ligar «Seguir o terreno» só com relevo que cubra a área; senão abre os parâmetros de voo', () => {
     expect(act('mag-needs-terrain-follow', { canFollowTerrain: true })).toEqual({
       do: 'follow-terrain',
     })
@@ -120,6 +120,11 @@ describe('preflightAction', () => {
     expect(place('mag-no-control')).toMatchObject({ drawer: true, group: 'desenho' })
     // a altura e o espaçamento estão à vista
     expect(place('mag-reid-over').box).toBeUndefined()
+  })
+
+  test('câmara: o botão abre o grupo da gaveta onde está o campo', () => {
+    expect(act('photo-pass-unverified').place).toMatchObject({ drawer: true, group: 'disparo' })
+    expect(act('gimbal-range').place).toMatchObject({ drawer: true, group: 'passagens' })
   })
 
   test('dividir por «Blocos» não se oferece numa área em células importadas', () => {
