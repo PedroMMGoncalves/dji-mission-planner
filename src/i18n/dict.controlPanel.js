@@ -868,6 +868,22 @@ export default {
   'cp.acq.scan.linear': { pt: 'Linear', en: 'Linear' },
   'cp.acq.scan.star': { pt: 'Estrela', en: 'Star-shaped' },
   'cp.acq.scan.nonRepetitive': { pt: 'Não repetitivo', en: 'Non-repetitive' },
+  'cp.acq.scanHelp': {
+    pt: 'A forma como o laser varre o chão. Muda a distribuição dos pontos e a densidade mínima; a densidade média e as linhas ficam iguais. As indicações são as do manual da Zenmuse L3.',
+    en: 'How the laser sweeps the ground. It changes how the points are spread and the minimum density; the mean density and the lines stay the same. The advice comes from the Zenmuse L3 manual.',
+  },
+  'cp.acq.scanUse.linear': {
+    pt: 'Pontos mais uniformes e precisos. Indicado para topografia e modelos do terreno.',
+    en: 'More even and accurate points. Suited to topography and terrain models.',
+  },
+  'cp.acq.scanUse.star': {
+    pt: 'Indicado para floresta e zonas urbanas densas.',
+    en: 'Suited to forests and dense urban areas.',
+  },
+  'cp.acq.scanUse.nonRepetitive': {
+    pt: 'Troncos e linhas eléctricas mais completos. Indicado para inventário florestal e linhas eléctricas.',
+    en: 'More complete tree trunks and power lines. Suited to forestry and power line surveys.',
+  },
   'cp.acq.photo': { pt: 'Fotografia', en: 'Photo' },
   'cp.acq.photo.25mp': { pt: '25 MP', en: '25 MP' },
   'cp.acq.photo.100mp': { pt: '100 MP', en: '100 MP' },
@@ -881,13 +897,18 @@ export default {
     pt: 'A {v} m/s, uma fotografia a cada {s} s ({m} m), com {pct} % de sobreposição.',
     en: 'At {v} m/s, one photo every {s} s ({m} m), with {pct} % overlap.',
   },
-  'cp.acq.photoShort': {
-    pt: 'As fotografias ficam com {pct} % de sobreposição frontal, e não com os {asked} % pedidos: o Pilot 2 deixa pelo menos 2 s entre elas.',
-    en: 'The photos get {pct} % front overlap, not the {asked} % asked for: Pilot 2 leaves at least 2 s between them.',
-  },
   'cp.acq.photoSlow': {
-    pt: 'Reduzir a velocidade para {v} m/s',
-    en: 'Reduce the speed to {v} m/s',
+    pt: 'Voar a {v} m/s para ter {pct} %',
+    en: 'Fly at {v} m/s to get {pct} %',
+  },
+  'cp.acq.photoSpeeds': {
+    pt: 'Velocidade máxima a {h} m de altura',
+    en: 'Maximum speed at {h} m height',
+  },
+  'cp.acq.photoSpeed': { pt: '{v} m/s', en: '{v} m/s' },
+  'cp.acq.photoSpeedsHelp': {
+    pt: 'A velocidade máxima a que as fotografias ficam com 60, 70 ou 80 % de sobreposição frontal, com pelo menos 2 s entre elas, o intervalo mais curto visto nas rotas do Pilot 2. Aumenta com a altura. Carregar numa delas escolhe a sobreposição; a velocidade não muda.',
+    en: 'The highest speed at which the photos get 60, 70 or 80 % front overlap, with at least 2 s between them, the shortest interval seen in Pilot 2 routes. It rises with the height. Pressing one of them sets the overlap; the speed does not change.',
   },
   'cp.acq.photoTooSlow': {
     pt: 'Nem à velocidade mínima da aeronave ({v} m/s) chega: aumente a altura ou reduza a sobreposição.',

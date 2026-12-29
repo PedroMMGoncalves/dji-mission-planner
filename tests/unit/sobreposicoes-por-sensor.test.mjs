@@ -246,9 +246,17 @@ describe('as fotografias da L3', () => {
   })
   test('a 80 %: o que sai e a velocidade que chega', () => {
     const h = html({ params: { frontOverlap: 80 } })
-    expect(h).toContain('70 % de sobreposição frontal, e não com os 80 % pedidos')
-    expect(h).toContain('Reduzir a velocidade para 6.5 m/s')
+    expect(h).toContain('com 70 % de sobreposição')
+    expect(h).toContain('Voar a 6.5 m/s para ter 80 %')
     expect(html({ params: { frontOverlap: 80 }, speed: 6.5 })).not.toContain('l3-photo-short')
+  })
+  test('a velocidade máxima de cada sobreposição, nunca acima da aeronave', () => {
+    const vistas = (altitude) =>
+      [
+        ...html({ params: { altitude } }).matchAll(/>(\d+) %<\/span><span[^>]*>([\d.]+) m\/s</g),
+      ].map((m) => `${m[1]}:${m[2]}`)
+    expect(vistas(80)).toEqual(['60:13.1', '70:9.8', '80:6.5'])
+    expect(vistas(120)).toEqual(['60:15', '70:14.7', '80:9.8'])
   })
   test('se nem a velocidade mínima chega, não a propõe', () => {
     const h = html({ params: { altitude: 15, frontOverlap: 90 }, speed: 3 })

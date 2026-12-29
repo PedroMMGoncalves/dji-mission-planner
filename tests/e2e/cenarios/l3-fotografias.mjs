@@ -63,10 +63,31 @@ scenario('l3-fotografias', async () => {
   const aviso = cartao.getByTestId('l3-photo-short')
   await aviso.waitFor()
   check(
-    'L3 a 80 % pedidos: diz o que sai',
-    /70 % .* 80 % pedidos/.test(await aviso.innerText()),
-    await aviso.innerText(),
+    'L3 a 80 % pedidos: diz o que sai e a velocidade que os dá',
+    /com 70 % de sobreposição/.test(await frase.innerText()) &&
+      /6\.5 m\/s para ter 80 %/.test(await aviso.innerText()),
+    `${await frase.innerText()} | ${await aviso.innerText()}`,
   )
+  const antes = await savedProject(page)
+  await cartao.getByTestId('l3-photo-speed-60').click()
+  check(
+    'L3: carregar numa sobreposição escolhe-a, sem mexer na velocidade',
+    (await campo.inputValue()) === '60' &&
+      (await savedProject(page)).params.speed === antes.params.speed &&
+      (await aviso.count()) === 0,
+  )
+  await cartao.getByTestId('l3-photo-speed-80').click()
+  await aviso.waitFor()
+  await cartao.getByTestId('acq-scan-star').click()
+  check(
+    'L3: o varrimento em estrela escolhe-se no botão e fica no projecto',
+    /floresta/.test(await cartao.getByTestId('acq-scan-use').innerText()) &&
+      JSON.stringify(
+        (await savedProject(page)).drone.payloadTuning ?? (await savedProject(page)),
+      ).includes('"scanMode":"star"'),
+  )
+  await cartao.getByTestId('acq-scan').scrollIntoViewIfNeeded()
+  await foto(page, 'l3-varrimento')
   await cartao.getByTestId('l3-photo-slower').scrollIntoViewIfNeeded()
   await foto(page, 'l3-fotografias-80')
 

@@ -28,6 +28,7 @@ import { Switch } from '../ui/Switch.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 import { useHeldEdit } from '../ui/editGesture.js'
 import LidarPhotos from './LidarPhotos.jsx'
+import ScanPicks from './ScanPicks.jsx'
 import { correctedField } from './correctedField.js'
 
 /** O que se diz da divisão de um projecto anterior (projectMigration.js, `divisionNote`). */
@@ -451,19 +452,12 @@ export default function MissionCard({
               ))}
             </select>
           </Field>
-          <Field label={t('cp.acq.scan')} unit={<SelectChevron />} className="col-span-2">
-            <select
-              className={selectInput}
-              value={acquisition.scanMode}
-              onChange={(e) => onAcquisition({ scanMode: e.target.value })}
-            >
-              {payload.acquisition.scanModes.map((m) => (
-                <option key={m} value={m}>
-                  {t(`cp.acq.scan.${m}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <ScanPicks
+            t={t}
+            modes={payload.acquisition.scanModes}
+            value={acquisition.scanMode}
+            onChange={(scanMode) => onAcquisition({ scanMode })}
+          />
           <LidarPhotos
             t={t}
             sizes={payload.acquisition.photoSizes}
