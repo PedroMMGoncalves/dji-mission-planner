@@ -27,7 +27,7 @@ scenario('personalizado-declara', async () => {
   const lista = await page.getByTestId('preflight-list').innerText()
   check(
     'personalizado: por escolher, o preflight bloqueia a exportação',
-    /Falta escolher a aeronave e a câmara|Choose the aircraft and the camera/.test(lista),
+    /Escolha a aeronave e a câmara|Choose the aircraft and camera/.test(lista),
     lista.slice(0, 200),
   )
   check(

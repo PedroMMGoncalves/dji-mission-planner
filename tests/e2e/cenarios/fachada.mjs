@@ -55,7 +55,9 @@ scenario('fachada-desenhada', async () => {
   check(
     'fachada: o preflight avisa que o afastamento não foi verificado contra o terreno',
     /aviso|warning/.test(await pillText(page)) &&
-      /não verificado contra o terreno|not verified against the terrain/.test(lista),
+      /Não é possível verificar a distância à face|distance to the face cannot be checked/.test(
+        lista,
+      ),
     `${await pillText(page)} | ${lista.replace(/\s+/g, ' ').slice(0, 160)}`,
   )
   // o botão do aviso muda para o separador da área e abre o cartão do relevo

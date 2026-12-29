@@ -50,7 +50,7 @@ scenario('multipoligono-aviso', async () => {
   const list = page.getByTestId('preflight-list')
   check(
     'importação: o preflight explica que o MDT importado não cobre a rota',
-    /MDT importado não chega|imported DTM does not reach/.test(await list.innerText()),
+    /MDT importado não cobre|imported DTM does not cover/.test(await list.innerText()),
   )
   await list.getByRole('button', { name: DOWNLOAD_GLOBAL }).click()
   await exportReady(page)

@@ -204,13 +204,13 @@ describe('#139: o preflight diz o que antes calava', () => {
     expect(cal(700)).toContain('warn:mag-cal-far')
     expect(cal(4000)).toContain('block:mag-cal-far')
   })
-  it('relevo global a baixa altura avisa', () => {
+  it('relevo global a baixa altura: sugere um DSM, sem aviso', () => {
     const low = { ...mag, altitudeM: 30 }
     const terrarium = { covered: true, status: 'ready', source: 'terrarium' }
     expect(codes(preflightArea(c({ magnetometer: low, terrainRoute: terrarium })))).toContain(
-      'warn:mag-coarse-terrain',
+      'info:mag-coarse-terrain',
     )
-    expect(codes(preflightArea(c({ magnetometer: low })))).not.toContain('warn:mag-coarse-terrain')
+    expect(codes(preflightArea(c({ magnetometer: low })))).not.toContain('info:mag-coarse-terrain')
   })
   it('a menos da distância pedida de uma zona, sem a cruzar, avisa', () => {
     const near = { distM: 0.8, at: P(0, 0), flight: null }

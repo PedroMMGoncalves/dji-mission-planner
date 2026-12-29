@@ -95,7 +95,8 @@ scenario('calibracao-fora-do-alcance-da-base', async () => {
   await page.screenshot({ path: join(OUT, 'calibracao-fora-do-alcance-pt.png') })
   check(
     'fora do alcance: o aviso diz a base e propõe descolar do ponto',
-    /não se vê inteira da base A/.test(texto) && /Descolar do ponto de calibração/.test(texto),
+    /excede a distância VLOS: chega a \d+ m da base A/.test(texto) &&
+      /Descolar do ponto de calibração/.test(texto),
     texto.replace(/\n/g, ' '),
   )
   await aviso

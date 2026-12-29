@@ -158,8 +158,8 @@ scenario('voos-feitos-fixos', async () => {
     'zona sobre um voo feito: continua feito, e o preflight di-lo',
     (await janela.count()) === 0 &&
       (await feitos()).join() === marcados.join() &&
-      new RegExp(`Já feitos, tocam numa zona.*${marcados[0]}`).test(texto),
-    /Já feitos[^.]*\.[^.]*\./.exec(texto)?.[0] ?? texto.slice(0, 300),
+      new RegExp(`já realizados tocam numa zona.*${marcados[0]}`).test(texto),
+    /Estes voos já realizados[^.]*\.[^.]*\./.exec(texto)?.[0] ?? texto.slice(0, 300),
   )
   const sem = await exportar('vff-zona-no-voado.zip')
   check(

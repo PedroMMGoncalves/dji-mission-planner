@@ -533,9 +533,8 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
 
 Os ficheiros que o comando já aceitou estão na matriz de compatibilidade
 (`docs/VALIDACAO.md`, §5): M3E + grande-angular e M4T + grande-angular, na
-área. Fora dessas combinações o preflight põe a nota «Primeiro voo desta
-combinação». No primeiro voo de cada uma, e de cada modo, confirmar e
-registar na matriz:
+área. O preflight não lembra as combinações por voar. No primeiro voo de
+cada uma, e de cada modo, confirmar e registar na matriz:
 
 - ☐ **M4T térmica (B2)**: cada foto do KMZ leva a lente `ir`; no cartão
   saem ficheiros `_T` (e não `_V`), uma por disparo; contar as fotos contra

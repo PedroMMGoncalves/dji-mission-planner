@@ -1151,39 +1151,20 @@ export function preflightPlan(c) {
  * com vários voos) que o KMZ escreve.
  */
 /**
- * Primeiro voo de uma combinação aeronave + payload + modo sem KMZ confirmado
- * (M3-U19). Com `enums` (a P1 e o Mapper+ do M300: observedPayloadEnums,
- * src/data/validation.js) o lembrete é outro e diz a verdade toda: os enums
- * vêm de ficheiros escritos pelo Pilot 2, a página de suporte de produtos do
- * Cloud API não os lista (para o M300 só a série H20/H30, e «Can't support
- * third-party payload now»), e a importação de um KMZ nosso está por
- * confirmar (VALIDACAO §5.4, com a alternativa se o comando o recusar).
+ * Com `enums` (a P1 e o Mapper+ do M300: observedPayloadEnums,
+ * src/data/validation.js) os códigos do payload vêm de ficheiros escritos pelo
+ * Pilot 2, e a página de suporte de produtos do Cloud API não os lista
+ * (VALIDACAO §5.4, com a alternativa se o comando recusar o KMZ). O primeiro
+ * voo de uma combinação já não dá aviso nem nota.
  */
 function unverifiedItems(c) {
-  if (!c.unverified) return []
-  // o magnetómetro não tem fotos a contar nem lente a conferir (#165)
-  if (c.unverified.magnetic)
-    return [
-      item('info', 'unverified-combo-mag', {
-        aircraft: c.unverified.aircraft ?? '',
-        payload: c.unverified.payload ?? '',
-        mode: c.unverified.mode ?? '',
-      }),
-    ]
-  if (c.unverified.enums)
-    return [
-      item('info', 'unverified-combo-enums', {
-        aircraft: c.unverified.aircraft ?? '',
-        payload: c.unverified.payload ?? '',
-        mode: c.unverified.mode ?? '',
-        enums: c.unverified.enums,
-      }),
-    ]
+  if (!c.unverified?.enums) return []
   return [
-    item('info', 'unverified-combo', {
+    item('info', 'unverified-combo-enums', {
       aircraft: c.unverified.aircraft ?? '',
       payload: c.unverified.payload ?? '',
       mode: c.unverified.mode ?? '',
+      enums: c.unverified.enums,
     }),
   ]
 }
@@ -1192,8 +1173,7 @@ function unverifiedItems(c) {
  * O par aeronave + payload (payloadPair, src/data/drones.js):
  *  - bloqueio quando os enums do par não se conhecem;
  *  - com uma câmara de substituição (o magnetómetro R3, que a DJI não
- *    lista), uma nota com o que o KMZ declara quando já voou assim, e um
- *    aviso quando ainda não.
+ *    lista), uma nota com o que o KMZ declara.
  */
 function pairItems(c) {
   const p = c.pair
@@ -1202,8 +1182,7 @@ function pairItems(c) {
   if (p.focus) return [item(p.focus === 'unset' ? 'warn' : 'info', `p1-focus-${p.focus}`)]
   if (p.blocked) return [item('block', 'pair-blocked', who)]
   if (!p.standIn) return []
-  const said = { ...who, standIn: p.standIn }
-  return [p.flown ? item('info', 'standin-flown', said) : item('warn', 'standin-unflown', said)]
+  return [item('info', 'standin-flown', { ...who, standIn: p.standIn })]
 }
 
 /**
@@ -1422,8 +1401,8 @@ function magnetometerItems(c, tf) {
   // no erro, e um MDT não tem árvores nem linhas eléctricas (#157)
   const low = { h: round1(m.altitudeM), min: COARSE_TERRAIN_MIN_AGL_M }
   if (c.terrainRoute?.covered && m.altitudeM < COARSE_TERRAIN_MIN_AGL_M) {
-    if (c.terrainRoute.source !== 'file') out.push(item('warn', 'mag-coarse-terrain', low))
-    else if (c.terrainRoute.surface !== 'dsm') out.push(item('warn', 'mag-bare-terrain', low))
+    if (c.terrainRoute.source !== 'file') out.push(item('info', 'mag-coarse-terrain', low))
+    else if (c.terrainRoute.surface !== 'dsm') out.push(item('info', 'mag-bare-terrain', low))
   }
   const calM = m.calibration?.on && m.calibration.placed ? m.calibration.distanceM : null
   if (calM > CAL_FAR_M)

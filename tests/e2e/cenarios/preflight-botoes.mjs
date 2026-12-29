@@ -52,14 +52,12 @@ scenario('preflight-botoes', async () => {
   )
   await page.screenshot({ path: join(OUT, 'preflight-botoes-lista.png') })
   await abrirNotas(page)
-  const primeiroVoo = await lista.locator('[data-code="unverified-combo-mag"]').innerText()
   check(
-    'botões: abertas, as notas lêem-se; a do primeiro voo é a do magnetómetro, na Geofísica',
+    'botões: abertas, as notas lêem-se, e nenhuma é a do primeiro voo',
     (await nota.isVisible()) &&
-      /Geofísica/.test(primeiroVoo) &&
-      /magnetómetro gravou/.test(primeiroVoo) &&
-      !/fotos|lente/.test(primeiroVoo),
-    primeiroVoo.slice(0, 160),
+      (await lista.locator('[data-code^="unverified-combo"]').count()) === 0 &&
+      !/primeiro voo desta/i.test(await lista.innerText()),
+    (await nota.innerText()).slice(0, 160),
   )
 
   // o ponto de calibração: a lista fecha, nada muda, e o clique no mapa marca-o

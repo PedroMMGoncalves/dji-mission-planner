@@ -317,8 +317,8 @@ describe('o alcance do voo de calibração mede-se do centro da figura', () => {
   })
   test('os textos, em português e em inglês', () => {
     expect(DICT['preflight.mag-cal-stand']).toEqual({
-      pt: 'Voo de calibração: descole e fique no ponto de calibração; a figura (raio de {r} m) vê-se de lá.',
-      en: 'Calibration flight: take off and stay at the calibration point; the figure ({r} m radius) can be seen from there.',
+      pt: 'Voo de calibração: descole do ponto de calibração e permaneça aí durante o voo. A figura tem {r} m de raio.',
+      en: 'Calibration flight: take off from the calibration point and stay there during the flight. The figure has a radius of {r} m.',
     })
     expect(DICT['preflight.mag-cal-stand-base']).toBeUndefined()
   })

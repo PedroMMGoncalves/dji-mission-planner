@@ -32,7 +32,9 @@ scenario('preflight-bloqueia-colisao-com-relevo', async () => {
   await pill.click()
   check(
     'colisao: a lista diz que a rota entra no relevo',
-    /entra no relevo|into the terrain/.test(await page.getByTestId('preflight-list').innerText()),
+    /colide com o terreno|collides with the terrain/.test(
+      await page.getByTestId('preflight-list').innerText(),
+    ),
   )
   // seguir terreno resolve: a rota passa a acompanhar o relevo
   await label(page, TF).check()
@@ -49,7 +51,7 @@ scenario('preflight-bloqueia-colisao-com-relevo', async () => {
   const lista = await page.getByTestId('preflight-list').innerText()
   check(
     'colisao: com seguir terreno o bloqueio desaparece',
-    !/entra no relevo|into the terrain/.test(lista),
+    !/colide com o terreno|collides with the terrain/.test(lista),
   )
   // sem base, o relevo do fixture tem dezenas de metros de desnivel: a cota
   // assumida e a minima da area, e o preflight di-lo com o valor
@@ -110,7 +112,10 @@ scenario('preflight-bloqueia-buracos-no-mdt', async () => {
   )
   await pill.click()
   const txt = await page.getByTestId('preflight-list').innerText()
-  const m = /Sem relevo em (\d+) de (\d+) pontos|No elevation data at (\d+) of (\d+)/.exec(txt)
+  const m =
+    /Faltam dados de relevo em (\d+) de (\d+) pontos|Terrain data is missing at (\d+) of (\d+)/.exec(
+      txt,
+    )
   const n = Number(m?.[1] ?? m?.[3])
   const total = Number(m?.[2] ?? m?.[4])
   check(
@@ -180,7 +185,7 @@ scenario('preflight-bloqueia-transito-atras-da-cumeada', async () => {
   await pill.click()
   const txt = await page.getByTestId('preflight-list').innerText()
   const m =
-    /deslocação entre a base e a rota \(voo (A-\d)\) entra no relevo: (\d+(?:\.\d)?) m abaixo do solo a (\d+) m acima da base|transit between the home point and the route \(flight (A-\d)\) goes into the terrain: (\d+(?:\.\d)?) m below ground at (\d+) m above the home point/.exec(
+    /deslocação entre a base e a rota \(voo (A-\d)\) colide com o terreno: passa (\d+(?:\.\d)?) m abaixo do solo, a (\d+) m acima da base|travel between the base and the route \(flight (A-\d)\) collides with the terrain: it passes (\d+(?:\.\d)?) m below ground, at (\d+) m above the base/.exec(
       txt,
     )
   const abaixo = Number(m?.[2] ?? m?.[5])

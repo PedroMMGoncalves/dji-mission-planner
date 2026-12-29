@@ -89,7 +89,7 @@ describe('a nota das alturas', () => {
     expect(nota('orbit')).toBe('heights-relative-orbit')
     for (const mode of ['area', 'corridor', 'circular']) expect(nota(mode)).toBe('heights-relative')
     expect(text('pt', items('face'), /^heights/)).toMatch(/pé da face/)
-    expect(text('pt', items('orbit'), /^heights/)).toMatch(/chão do ponto de interesse/)
+    expect(text('pt', items('orbit'), /^heights/)).toMatch(/solo no ponto de interesse/)
     for (const mode of ['face', 'orbit'])
       expect(text('pt', items(mode), /^heights/)).not.toMatch(/cota mínima da área/)
   })
@@ -102,7 +102,7 @@ describe('a nota das alturas', () => {
     ]) {
       const list = items(mode, { [key]: takeoff })
       expect(code(list, /^heights/)).toBe('heights-relative-base')
-      expect(text('pt', list, /^heights/)).toMatch(/a base A: descole nela/)
+      expect(text('pt', list, /^heights/)).toMatch(/relativas à base A\. Descole/)
     }
     // a descolar no alvo, ou com uma base que já não existe, a nota do alvo
     const alvo = { mode: 'target', base: null, dh: 0 }

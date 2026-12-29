@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (textos do preflight)
+
+- **Todos os avisos do preflight foram reescritos**, em português e em inglês: o problema, os valores
+  e o que fazer, com os mesmos termos em todos. As verificações e os ficheiros exportados não mudam.
+- **O primeiro voo de uma combinação de aeronave e payload já não dá aviso nem nota.**
+- **A falta de um DSM de alta resolução a baixa altura, com o magnetómetro, passa de aviso a nota.**
+
 ### Alterado (magnetómetro por «Bateria»)
 
 - **Com o magnetómetro, os voos por «Bateria» ficam ligados entre si.** Cada voo levava só as linhas

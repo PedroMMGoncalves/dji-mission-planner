@@ -142,12 +142,14 @@ scenario('bases-multiplas', async () => {
   await dragMarker(page, pin('A'), far[0] - box.x - box.width / 2, far[1] - box.y - box.height / 2)
   await page.getByTestId('preflight-pill').click()
   const lista = await page.getByTestId('preflight-list').innerText()
-  // com um voo, a frase; com vários, a tabela «N voos longe demais da base
-  // para VLOS», uma linha por voo: voo, bloco, base e distância no pior caso
+  // com um voo, a frase; com vários, a tabela «N voos excedem a
+  // distância VLOS», uma linha por voo: voo, bloco, base e distância no pior caso
   check(
     'bases: levada a base para longe, o preflight diz que voos ficaram fora do alcance visual',
-    /Voo [A-Z]-\d+ \(bloco \d+\) longe demais da base [A-Z] para VLOS: \d+ m/.test(lista) ||
-      (/\d+ voos longe demais da base para VLOS/.test(lista) &&
+    /O voo [A-Z]-\d+ \(bloco \d+\) excede a distância VLOS: chega a \d+ m da base [A-Z]/.test(
+      lista,
+    ) ||
+      (/\d+ voos excedem a distância VLOS/.test(lista) &&
         /([A-Z])-\d+\s+\d+\s+(\1\s+)?Base \1\s+\d+ m/.test(lista)),
     lista
       .split('\n')

@@ -31,12 +31,12 @@ for (const [nome, projecto] of Object.entries(MODOS))
     await page.getByTestId('preflight-pill').click()
     const aviso = page.getByTestId('preflight-list').locator('[data-code^="battery-"]')
     const dito = (await aviso.first().innerText()).replace(/\s+/g, ' ')
-    const min = Number(/demora ([\d.,]+) min/.exec(dito)?.[1].replace(',', '.'))
+    const min = Number(/dura ([\d.,]+) min/.exec(dito)?.[1].replace(',', '.'))
     check(`bateria, ${nome}: o preflight avisa, com a ida e a volta`, min > 5, dito)
     if (nome === 'orbita') {
       check(
         'bateria, órbita: nem um KMZ por nível cabe, e o aviso diz qual',
-        /também não chega: o nível \d leva/.test(dito),
+        /KMZ por nível não resolve: o nível \d dura/.test(dito),
         dito,
       )
       await abrirNoPainel(page, 'orbita-5')

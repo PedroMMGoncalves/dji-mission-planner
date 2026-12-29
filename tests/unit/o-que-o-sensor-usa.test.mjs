@@ -244,9 +244,9 @@ describe('o que os avisos dizem', () => {
         .filter((i) => i.code.startsWith('lidar-gap'))
         .map((i) => pt(`preflight.${i.code}`, i.params))
     const [sem] = textos(cobertura(null))
-    expect(sem).toMatch(/orla/)
+    expect(sem).toMatch(/limite da área/)
     expect(sem).not.toMatch(/— m|null|NaN|\{/)
-    expect(textos(cobertura(82.4))[0]).toContain('82 m do terreno')
+    expect(textos(cobertura(82.4))[0]).toContain('82 m do solo')
   })
 
   test('acima do tecto: a altura que se diz é sempre maior do que o tecto', () => {

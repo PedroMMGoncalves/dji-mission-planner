@@ -121,7 +121,8 @@ scenario('bacias-visao-cumeada', async () => {
         [...el.querySelectorAll('li[data-level="warn"]')]
           .filter((li) => cs.includes(li.dataset.code))
           .flatMap((li) => {
-            if (!li.dataset.group) return li.innerText.includes(`Voo ${v}:`) ? [li.innerText] : []
+            if (!li.dataset.group)
+              return new RegExp(`voo ${v}[:,]`).test(li.innerText) ? [li.innerText] : []
             const tr = [...li.querySelectorAll('tbody tr')].find(
               (r) => r.cells[0]?.innerText.trim() === v,
             )
@@ -129,19 +130,19 @@ scenario('bacias-visao-cumeada', async () => {
           }),
       [voo, codes],
     )
-  // a distância («tapado a ~250 m», ou «~250 m» na tabela), com a base A
+  // a distância («a cerca de 250 m», ou «~250 m» na tabela), com a base A
   const aviso = (texto, frase) => {
-    const m = /~(\d+) m/.exec(texto ?? '')
+    const m = /(?:~|cerca de )(\d+) m/.exec(texto ?? '')
     return texto && (frase.test(texto) || /\bBase A\b/.test(texto)) && m ? Number(m[1]) : null
   }
   const hidden = await avisosDoVoo(hf, ['block-viewshed'])
-  const warn = aviso(hidden[0], /fica atrás do relevo visto da base A/)
+  const warn = aviso(hidden[0], /O relevo tapa .* da base A\./)
   // a cumeada está a 250 m da base: o raio tapado (mediana) passa-a. A
   // distância conta dos olhos, no melhor ponto da zona: se recuaram, a
   // cumeada fica mais longe deles, no máximo o recuo
   const eyeShift = (await panelViews(page, 'data-eye'))[hf] ?? 0
   check(
-    `cumeada: o preflight avisa «Voo ${hf}: N % do bloco fica atrás do relevo visto da base A»`,
+    `cumeada: o preflight avisa que o relevo tapa N % do voo ${hf}, visto da base A`,
     hidden.length === 1 && warn >= 200 && warn <= 300 + eyeShift,
     hidden.join(' || ').slice(0, 300),
   )
@@ -149,17 +150,17 @@ scenario('bacias-visao-cumeada', async () => {
     'cumeada: é um aviso (não bloqueia)',
     (await page
       .getByTestId('preflight-list')
-      .locator('li[data-level="warn"]', { hasText: 'atrás do relevo' })
+      .locator('li[data-level="warn"]', { hasText: 'O relevo tapa' })
       .count()) === 1,
   )
   // o voo à vista: só o aviso do rádio (nem atrás do relevo, nem outro)
   const doVf = await avisosDoVoo(vf, ['block-viewshed', 'block-radio', 'battery-block'])
   const radioWarn = aviso(
     (await avisosDoVoo(vf, ['block-radio']))[0],
-    /sinal de rádio em risco visto da base A: à vista, mas o relevo entra na zona de Fresnel \(60 % a 2,4 GHz\)/,
+    /enfraquecer o sinal de rádio .* da base A\./,
   )
   check(
-    `cumeada: o preflight avisa «Voo ${vf}: … sinal de rádio em risco» (à vista, causa rádio)`,
+    `cumeada: o preflight avisa do sinal de rádio no voo ${vf} (à vista, causa rádio)`,
     radioWarn >= 200 &&
       radioWarn <= 300 &&
       (await avisosDoVoo(vf, ['block-viewshed'])).length === 0 &&
@@ -298,10 +299,10 @@ scenario('bacias-visao-cumeada', async () => {
   lista = await page.getByTestId('preflight-list').innerText()
   check(
     'cumeada: do alto da cumeada os avisos desaparecem (relevo e rádio)',
-    !/atrás do relevo/.test(lista) && !/rádio em risco/.test(lista),
+    !/relevo tapa|tapados pelo relevo/.test(lista) && !/sinal de rádio/.test(lista),
     lista
       .split('\n')
-      .filter((l) => /relevo visto/.test(l))
+      .filter((l) => /relevo tapa|tapados|rádio/.test(l))
       .join(' | '),
   )
   await page.getByTestId('preflight-pill').click()

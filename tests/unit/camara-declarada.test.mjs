@@ -54,7 +54,7 @@ describe('a câmara declarada no lugar do magnetómetro', () => {
 
   test('e o preflight também', () => {
     expect(
-      pt('preflight.standin-unflown', { standIn: 'Zenmuse H30', payload: 'R3', aircraft: 'M400' }),
-    ).toMatch(/só abre se o Pilot 2 a aceitar sem essa câmara montada/)
+      pt('preflight.standin-flown', { standIn: 'Zenmuse H30', payload: 'R3', aircraft: 'M400' }),
+    ).toMatch(/No M400, o KMZ indica a câmara Zenmuse H30/)
   })
 })

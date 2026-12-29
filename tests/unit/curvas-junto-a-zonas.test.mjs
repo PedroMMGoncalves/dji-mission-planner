@@ -136,8 +136,8 @@ test('uma curva que nenhum contorno evita só avisa, com a distância a que pass
   expect(codes).not.toContain('nofly-near')
   expect(items.filter((i) => i.level === 'block' && i.code.startsWith('nofly'))).toEqual([])
   for (const [lang, said] of [
-    ['pt', 'Pode exportar'],
-    ['en', 'You can export'],
+    ['pt', 'Não entra na zona'],
+    ['en', 'does not enter the zone'],
   ]) {
     const text = translate(lang, 'preflight.nofly-curve-near', warn.params)
     expect(text).toContain(`${warn.params.m} m`)
