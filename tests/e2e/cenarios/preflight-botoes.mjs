@@ -147,7 +147,7 @@ scenario('preflight-botoes', async () => {
   await page.evaluate(() => document.activeElement?.blur())
   await abrir()
   await lista
-    .locator('[data-level="warn"]')
+    .locator('[data-level="warn"][data-code="block-vlos"]')
     .getByRole('button', { name: /^Abrir «/ })
     .first()
     .click()
@@ -163,21 +163,21 @@ scenario('preflight-botoes', async () => {
     JSON.stringify(foco),
   )
 
-  // dividida por bateria e sem bases, a calibração não entra: marca-se uma base, ou
-  // muda-se a divisão
+  // dividida por bateria, com a base marcada, a calibração entra; os voos é que ficam por
+  // ligar, e o botão muda a divisão
   await openDrawer(page, 'voo')
   await page.getByTestId('mag-overhead').fill('2')
   await page.getByTestId('mag-overhead').press('Tab')
   await closeDrawer(page)
   await configure(page, { split: 'Bateria' })
   await abrir()
-  const blocos = botao('mag-cal-cells').last()
+  const blocos = botao('mag-flights-unlinked-cells')
   await blocos.waitFor({ state: 'visible', timeout: 10000 })
   const rotuloBlocos = await blocos.innerText()
   const antesDividir = (await guardado()).split.mode
   check(
-    'botões: sem bases, a calibração em células oferece marcar a base',
-    (await botao('mag-cal-cells').first().innerText()) === 'Marcar a base no mapa',
+    'botões: com a base marcada, a calibração entra na divisão por bateria',
+    (await lista.locator('[data-code="mag-cal-cells"]').count()) === 0,
   )
   await blocos.click()
   check(
@@ -185,7 +185,7 @@ scenario('preflight-botoes', async () => {
     rotuloBlocos === 'Mudar a divisão para «Blocos»' &&
       antesDividir === 'battery' &&
       (await guardado()).split.mode === 'blocks' &&
-      (await lista.locator('[data-code="mag-cal-cells"]').count()) === 0,
+      (await lista.locator('[data-code="mag-flights-unlinked-cells"]').count()) === 0,
     `${antesDividir} → ${(await guardado()).split.mode}`,
   )
   check('botões: sem erros de página', errors.length === 0, errors.join(' | '))

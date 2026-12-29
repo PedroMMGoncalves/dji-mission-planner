@@ -143,6 +143,17 @@ scenario('calibracao-fora-da-missao', async () => {
     'calibração fora da missão: o cartão exporta-a à parte',
     await page.getByTestId('mag-cal-out-export').isEnabled(),
   )
+  await page.getByTestId('preflight-pill').click()
+  const accoes = await page
+    .getByTestId('preflight-list')
+    .locator('[data-code="mag-cal-cells"]')
+    .getByTestId('preflight-action')
+    .allInnerTexts()
+  check(
+    'calibração fora da missão: o preflight propõe marcar a base ou dividir por «Blocos»',
+    accoes.join(' | ') === 'Marcar a base no mapa | Mudar a divisão para «Blocos»',
+    accoes.join(' | '),
+  )
   check('calibração fora da missão: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
 })
