@@ -89,7 +89,7 @@ export function pointCloudInput(pc, { altitudeM, speed, frontOverlapPct, wpmlVer
       : 0,
     wpmlVersion,
     wpmlReference: pc.wpmlVersion ?? null,
-    photos: photos ? { ...photos, askedPct: frontOverlapPct } : null,
+    photos: photos ? { ...photos, askedPct: frontOverlapPct, speed } : null,
   }
 }
 

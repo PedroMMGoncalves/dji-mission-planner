@@ -51,7 +51,7 @@ scenario('l3-fotografias', async () => {
   )
   check(
     'L3 a 80 m e 10 m/s: o intervalo e a sobreposição que saem, sem aviso',
-    /a cada 2\.0 s \(20\.0 m\), com 70 % de sobreposição/.test(await frase.innerText()) &&
+    /Uma fotografia a cada 2\.0 s \(20\.0 m\)/.test(await frase.innerText()) &&
       (await cartao.getByTestId('l3-photo-short').count()) === 0,
     await frase.innerText(),
   )
@@ -64,8 +64,9 @@ scenario('l3-fotografias', async () => {
   await aviso.waitFor()
   check(
     'L3 a 80 % pedidos: diz o que sai e a velocidade que os dá',
-    /com 70 % de sobreposição/.test(await frase.innerText()) &&
-      /6\.5 m\/s para ter 80 %/.test(await aviso.innerText()),
+    /com 70 % de sobreposição\. Para 80 %, voe no máximo a 6\.5 m\/s/.test(
+      await frase.innerText(),
+    ) && /para 6\.5 m\/s/.test(await aviso.innerText()),
     `${await frase.innerText()} | ${await aviso.innerText()}`,
   )
   const antes = await savedProject(page)
