@@ -6,6 +6,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (magnetómetro por «Bateria»)
+
+- **Com o magnetómetro, os voos por «Bateria» ficam ligados entre si.** Cada voo levava só as linhas
+  do seu quadrado, e nada permitia acertar o nível de uns com os outros. «Bateria» divide agora como
+  «Blocos», com a forma e o comprimento automáticos: em 180 missões ao acaso, todas com os voos num
+  só grupo (antes, 4), com menos 25 % de voos e a mesma cobertura. A calibração, as linhas nos dois
+  sentidos e a sobreposição entre voos contam, e a área volta a editar-se pelos vértices. Câmara,
+  LiDAR, «Quadrícula» e grelhas importadas não mudam.
+- **A Geofísica começa em «Bateria»**, e não em «Blocos».
+- **Um projecto anterior com voos feitos fica como se voou**: os mesmos voos, rótulos e bases. O
+  cartão da divisão diz que não ficam ligados e oferece «Dividir de novo», com a pergunta de sempre.
+  Sem voos feitos, abre com a divisão nova e di-lo; os quadrados desligados voltam a ser voados, e
+  o cartão diz quantos.
+
 ### Corrigido (magnetómetro em células)
 
 - **O voo de calibração entra na missão em «Bateria», «Quadrícula» e com uma grelha importada.**
@@ -18,13 +32,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   legenda, na vista 3D, no relatório e no mapa das fichas de campo.
 - **«Linhas nos dois sentidos» entra na missão em «Bateria», «Quadrícula» e com uma grelha
   importada.** Ligada, não fazia nada, e só o preflight o dizia. As duas linhas ao contrário vão à
-  cabeça do primeiro voo das linhas, com as que repetem; por «Bateria», do primeiro em que caibam.
+  cabeça do primeiro voo das linhas, com as que repetem.
   Os outros voos não mudam, e o preflight diz qual as leva.
-- **«Sobreposição entre voos» diz onde não entra.** Em «Bateria», «Quadrícula», «Faixas» e com uma
+- **«Sobreposição entre voos» diz onde não entra.** Em «Quadrícula», «Faixas» e com uma
   grelha importada não fazia nada, sem se dizer. O campo fica desactivado, guarda o valor, diz
   porquê e propõe «Blocos», menos na grelha importada, onde também não resolve. A missão não muda.
 - **O aviso de voos sem nada em comum diz o que resolve em cada divisão.** Por «Faixas» mandava ligar
-  uma sobreposição já ligada e sem efeito; em «Bateria», acrescentar linhas de controlo, que ali
+  uma sobreposição já ligada e sem efeito; em «Quadrícula», acrescentar linhas de controlo, que ali
   não ligam os voos.
 - **O aviso de que o voo de calibração passa da bateria manda encolher a figura**, e não os blocos.
 

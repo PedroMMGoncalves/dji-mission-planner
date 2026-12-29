@@ -179,7 +179,7 @@ O projecto fica guardado no browser e num ficheiro `.json`. Os módulos da aplic
 - As células do mosaico e as células por bateria são recortadas pela área. Uma linha que caia sobre a aresta de uma célula é voada 0,6 m para um dos lados, numa só célula.
 - O mapeamento de corredor é apenas nadir. A faixa desenhada no mapa mostra a largura pedida, não a efectivamente coberta, que é menor onde uma passagem teve de ser partida. O espaçamento fica cerca de 0,6% acima do pedido, pelo que a sobreposição lateral efectiva fica marginalmente abaixo do valor definido (69,8% para 70% pedidos).
 - Com o magnetómetro acima de 10 m/s o preflight avisa: o sensor só foi voado a essa velocidade.
-- As células por bateria com o magnetómetro cabem no tempo útil mas dão mais voos do que a divisão em blocos ou por linhas, porque cada célula leva as suas linhas de controlo e o seu tempo de descolagem.
+- Com o magnetómetro, a divisão por «Quadrícula» e uma grelha importada deixam cada voo sozinho, sem linhas nem cruzamentos em comum com os outros: não há como acertar o nível entre voos. Por «Bateria» ou «Blocos», com linhas de controlo, ficam ligados.
 - A linha de optimização de elevação que o Pilot 2 acrescenta às rotas do L3 não é incluída.
 - A colocação de GCPs é uma heurística geométrica; não modela a geometria das imagens.
 - O planeamento precisa de rede (mapas base, CAOP, MDT global); ver em [Dia de voo](#6-dia-de-voo) o que funciona sem ela.

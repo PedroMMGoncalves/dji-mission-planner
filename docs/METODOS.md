@@ -1298,8 +1298,9 @@ sobrevoar): 13 260 quadrados para 11 492 voos (−13 %), nenhum acima do tempo
 sempre porque estes passavam do tempo útil (até 120 %).
 
 Projectos gravados: a divisão de uma versão anterior não se refaz. Um ficheiro
-de outra geração (`split.mosaic` diferente de `MOSAIC_VERSION`, 3) abre com a
-divisão de agora, e o cartão da missão di-lo. As escolhas do operador (células
+de outra geração (`split.mosaic` diferente de `MOSAIC_VERSION`, 4) abre com a
+divisão de agora, e o cartão da missão di-lo. Da 3 para a 4 só mudou a «Bateria» do
+magnetómetro (§14), e só ela se diz ou se guarda. As escolhas do operador (células
 desligadas, bases à mão) gravam-se com os blocos em que foram feitas e passam
 para os de agora por sobreposição (§4.2); as que vêm só com o número, sem esses
 blocos (até à 1.6.0), ou com eles estragados, saem: as células voltam a ser
@@ -3884,7 +3885,8 @@ do bloco: cerca de 2 min no chão, 1,2 min de trânsito (345 m para cada
 lado a 10 m/s) e o resto na descolagem e aterragem; este último é uma
 diferença entre dois valores aproximados. O tempo é o único orçamento: o
 consumo não é modelado por fase do voo. No modo «Bateria», o lado das
-células é dimensionado com o mesmo modelo (`cellTimeCoeffs`): o tempo
+células, que com o magnetómetro só ficam em projectos anteriores com voos feitos
+(abaixo), é dimensionado com o mesmo modelo (`cellTimeCoeffs`): o tempo
 medido por mudança de linha em vez do custo de uma inversão, as linhas de
 controlo (`W/T + 1` linhas de comprimento `W` mais o prolongamento e a
 margem para lá do último cruzamento) e o tempo fixo descontado ao tempo
@@ -3964,7 +3966,8 @@ ignora-se.
 
 **Divisão em blocos (#134).** Numa área grande, voos de linhas inteiras
 afastam a aeronave da base para lá do alcance visual. A divisão por
-«Blocos», a do magnetómetro por omissão, corta primeiro a área em faixas
+«Blocos», e a «Bateria», que é a do magnetómetro por omissão e dá os mesmos voos
+(abaixo), corta primeiro a área em faixas
 na perpendicular às linhas (`cutIntoStrips`, `src/mission/magBlocks.js`)
 e depois os voos pelo tempo útil dentro de cada faixa, como na divisão por
 «Linhas» (`stripBlocks`). Cada voo é um bloco com o comprimento $L$ da
@@ -4071,13 +4074,30 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   (até 812 m para fora do bloco, numa área em U): cada voo fica no seu
   bloco, mesmo à custa da ligação.
 - *Onde a sobreposição entre voos não entra* (`overlapUnused`). Só há linhas
-  repetidas por «Linhas» e por «Blocos». Nas outras divisões o campo fica desactivado, com a
+  repetidas por «Linhas», «Bateria» e «Blocos». Nas outras divisões o campo fica desactivado, com a
   razão, e o aviso diz o que ali resolve. Medido em 1200 × 1200 m, linhas a 25 m, com e sem
-  sobreposição: em «Bateria» e na quadrícula cada voo fica sozinho (14 a 36 voos, outros tantos
-  grupos), com qualquer intervalo de controlo, porque o controlo de cada célula não sai dela; por
+  sobreposição: na quadrícula e nos quadrados por bateria (os de projectos anteriores) cada voo
+  fica sozinho (14 a 36 voos, outros tantos grupos), com qualquer intervalo de controlo, porque o controlo de cada célula não sai dela; por
   «Faixas» (área máxima) 9 voos em 9 grupos sem controlo, e um só grupo com ele, que cruza as
-  linhas de todos; por «Blocos» com controlo, um só grupo. Numa grelha importada é como em
-  «Bateria», e a divisão por «Blocos» não se aplica.
+  linhas de todos; por «Blocos» com controlo, um só grupo. Numa grelha importada é como na
+  quadrícula, e a divisão por «Blocos» não se aplica.
+- *«Bateria» com o magnetómetro* (`plannedSplit`, `src/mission/plannedSplit.js`). O projecto
+  guarda `split.mode: 'battery'`, e planeia-se como «Blocos», com a forma e o comprimento
+  automáticos: o que estiver guardado de forma, comprimento, lado máximo, folga e quadrados
+  desligados não conta, e o cartão di-lo onde o havia. Em quadrados cada voo ficava sozinho. Em
+  180 missões ao acaso, medidas nos KMZ com contas à parte: 2182 voos passam a 1629, 586,5 h a
+  553,3 h, as missões com os voos num só grupo de 4 a 180, nenhum ponto da área por cobrir e
+  nenhum voo acima do tempo útil, antes e depois. *Limite:* o corte garante que cada voo cabe no
+  alcance visual a partir de um sítio, e não da base marcada, como por «Blocos». Com as bases ao
+  acaso, 880 voos fora do alcance da sua base passam a 784; mas em cerca de 4 das 180 missões há
+  um, por 4 a 24 m, onde não havia nenhum. O preflight avisa sempre.
+- *Projectos anteriores em «Bateria» com o magnetómetro* (`settleDivision`,
+  `src/mission/projectMigration.js`). Com algum voo feito na checklist, a do ficheiro ou a do
+  browser para o mesmo nome de missão, ficam os quadrados em que se voou (`split.keptCells`), com
+  as mesmas rotas, números e bases; o cartão diz que os voos não se ligam e oferece «Dividir de
+  novo». Sem voos feitos, abre com a divisão de agora e a nota `linked`. Decide-se uma vez, ao
+  abrir ou ao recarregar a página. *Limite:* um ficheiro sem checklist, num browser que também
+  não a tem, abre como sem voos feitos.
 - *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
   útil, como por «Linhas».
 
@@ -4095,7 +4115,8 @@ de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
 (`withCalibration`), ficam inteiros no primeiro voo.
 
 **Com bases marcadas (#268)**, a figura é sempre um voo só seu, o primeiro, em
-qualquer divisão, também em células: «Bateria», «Quadrícula» e uma grelha importada
+qualquer divisão, também em células: «Quadrícula», uma grelha importada e os quadrados
+por bateria de um projecto anterior
 (`calApart`, `figureApart` em `src/mission/blocks.js`). Os outros são os da missão sem a figura (`withoutFigure`):
 ela junta-se ao plano no fim, depois das faixas e das linhas nos dois sentidos. Sem
 divisão são dois voos, o dela e o das linhas. Em células, cada bloco fica com o número do
@@ -4211,7 +4232,8 @@ cruzamentos nem na ligação entre voos. Quando o primeiro voo não leva as
 duas passagens de pelo menos uma das linhas, o preflight avisa
 (`reciprocalState`): a diferença levaria também o desnível entre voos.
 
-*Em células* («Bateria», «Quadrícula», grelha importada; `reciprocalInCells`,
+*Em células* («Quadrícula», grelha importada e os quadrados por bateria de um projecto
+anterior, a que aqui se chama «Bateria»; `reciprocalInCells`,
 `src/mission/reciprocalCells.js`). O par vai à cabeça de um voo do levantamento, o primeiro
 pela ordem de voo que tenha três linhas em serpentina e em que as duas ligações novas não
 saiam do chão da célula. Em «Bateria» é ainda o primeiro em que o par cabe no tempo útil, com
