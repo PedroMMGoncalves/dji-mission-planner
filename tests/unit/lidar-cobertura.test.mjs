@@ -25,7 +25,7 @@ import {
   tightenLines,
 } from '../../src/mission/lidarProposal.js'
 import { preflightArea } from '../../src/mission/preflight.js'
-import { lidarMinimumRange, lidarPasses, lidarPointDensity } from '../../src/utils/geo.js'
+import { lidarPasses, lidarPointDensity } from '../../src/utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'
 
 const [LON, LAT] = [-8, 39]
@@ -591,17 +591,10 @@ describe('densidade: grelhas somadas e intervalo do relevo (#176)', () => {
     expect(lidarPasses(null)).toBe(1)
   })
 
-  test('o mínimo é uma passagem de cada grelha, e abre-se com a faixa medida', () => {
-    const o = { prr: 240000, speed: 10 }
-    expect(lidarPointDensity({ ...o, swathM: 100, spacingM: 50, passes: 2 })).toMatchObject({
-      single: 240,
-      mean: 960,
-      minimum: 480,
-    })
-    const params = { crosshatch: true }
-    expect(lidarMinimumRange({ ...o, swathM: [60, 120], params })).toEqual([400, 800])
-    expect(lidarMinimumRange({ ...o, swathM: null, params })).toBeNull()
-    expect(lidarMinimumRange({ ...o, prr: null, swathM: [60, 120], params })).toBeNull()
+  // o intervalo sobre o relevo está em densidade-minima.test.mjs
+  test('o mínimo soma as grelhas e as faixas que passam sempre', () => {
+    const o = { prr: 240000, speed: 10, swathM: 100, spacingM: 50, passes: 2, minimumShare: 0.5 }
+    expect(lidarPointDensity(o)).toMatchObject({ single: 240, mean: 960, minimum: 480 })
   })
 })
 

@@ -6,6 +6,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (densidade mínima do LiDAR)
+
+- **A densidade mínima conta o modo de varrimento e as faixas que passam em todo o lado.** Supunha os
+  pontos espalhados por igual e uma só passagem, mesmo a 50 % de sobreposição. Segue agora as curvas
+  do manual da Zenmuse L3: a 350 kHz, 80 m, 10 m/s e 50 %, em vez de 261 pts/m² dá 417 (linear), 334
+  (estrela) ou 214 (não repetitivo). Com relevo, o intervalo vai do sítio onde passa uma só linha ao
+  melhor. Abaixo de 20 % de sobreposição, e com o Mapper+, cujo fabricante só publica a média, diz que
+  não há valor. A densidade média e a densidade pretendida não mudam.
+
 ### Alterado (cartão «Divisão em voos»)
 
 - **Três botões em vez de seis:** «Bateria», «Voo único» (era «Nenhuma») e «Outra», que abre a lista

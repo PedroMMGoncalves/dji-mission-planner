@@ -132,6 +132,7 @@ export function qualityStatsFor(
               speed: corridorSpeed,
               swathM: footprint.across,
               spacingM: spacing,
+              minimumShare: payload.minimumShare,
             })
           : null,
     }

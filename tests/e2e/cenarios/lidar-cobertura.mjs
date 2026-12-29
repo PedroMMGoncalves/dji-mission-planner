@@ -107,13 +107,12 @@ scenario('lidar-cobertura-e-densidade', async () => {
   )
   await pastilha.click()
 
-  // a densidade: o intervalo do mínimo abre com o relevo, e fecha ao segui-lo
+  // a densidade: com chão por varrer não há mínimo; a seguir o terreno, vai de uma faixa a duas
   const extremos = (s) => (s.match(/\d+/g) ?? []).map(Number).filter((n) => n > 2)
-  const [lo, hi] = extremos(minimo)
   const [loTf, hiTf] = extremos(await densidade('stats-density-min'))
   check(
-    'LiDAR: a densidade mínima mostra o intervalo do relevo, mais curto a segui-lo',
-    hi / lo > 2 && hiTf / loTf < 1.5,
+    'LiDAR: sem a sobreposição mínima não há densidade mínima; a seguir o terreno há um intervalo',
+    /requer 20|needs 20/.test(minimo) && loTf > 20 && hiTf > loTf && hiTf / loTf < 2.5,
     `${minimo} → ${await densidade('stats-density-min')}`,
   )
   const media = extremos(await densidade('stats-density'))[0]

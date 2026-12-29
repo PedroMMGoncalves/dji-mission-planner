@@ -169,6 +169,8 @@ const FAMILIES = {
   'takeoff.err.*': errorsIn('mission/takeoffRef.js'),
   'lidar.error.*': errorsIn('mission/lidarProposal.js'),
   'lidar.limit.*': ['photos', 'aircraft'],
+  // lidarPointDensity.minimumWhy (src/utils/geo/sensor.js)
+  'stats.densityMinNone.*': ['profile', 'overlap'],
   // SensorControls.why (src/data/sensorTypes.js)
   'cp.flight.fixed.*': ['pointCloud', 'lidar'],
   'cp.flight.fixed.*Sum': ['pointCloud', 'lidar'],

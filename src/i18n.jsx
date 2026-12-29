@@ -507,8 +507,16 @@ const BASE_DICT = {
   },
   'stats.densityMin': { pt: 'Densidade mínima', en: 'Minimum density' },
   'stats.densityMinHint': {
-    pt: 'Onde só passa uma linha de cada grelha, PRR ÷ (velocidade × largura de varrimento). Com o relevo carregado, do sítio onde a faixa é mais larga ao mais estreito.',
-    en: 'Where only one line of each grid passes, PRR ÷ (speed × swath). With terrain loaded, from the place where the swath is widest to the narrowest.',
+    pt: 'Entre linhas, longe da orla da área, no sítio com menos pontos. Na L3 sai das curvas do manual, por modo de varrimento e taxa de impulsos. Com o relevo carregado, do pior sítio ao melhor: onde a faixa estreita e a sobreposição desce de 50 % passa uma só linha. Não se calcula abaixo de 20 % de sobreposição lateral, nem com o Mapper+: o fabricante só publica a média.',
+    en: 'Between lines, away from the edge of the area, at the spot with the fewest points. For the L3 it comes from the curves in the manual, by scan mode and pulse rate. With terrain loaded, from the worst spot to the best: where the swath narrows and the overlap drops below 50 %, only one line passes. It is not computed below 20 % side overlap, nor for the Mapper+: the manufacturer publishes only the average.',
+  },
+  'stats.densityMinNone.profile': {
+    pt: 'não publicada',
+    en: 'not published',
+  },
+  'stats.densityMinNone.overlap': {
+    pt: 'requer 20 % lateral',
+    en: 'needs 20 % side overlap',
   },
   'stats.footprint': { pt: 'Pegada no solo', en: 'Ground footprint' },
   'stats.swath': { pt: 'largura {v} m', en: 'swath {v} m' },

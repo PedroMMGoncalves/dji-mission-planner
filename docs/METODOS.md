@@ -255,18 +255,68 @@ aeronave pára em cada foto, não há arrastamento. O erro em voo é maior do qu
 ficam para calibrar com os logs (secção 16).
 
 Densidade LiDAR (pontos/m²), com a PRR de retorno único como valor
-conservador e distribuição uniforme no swath:
+conservador:
 
 ```
 single  = PRR / (v · across)     uma só passagem
 mean    = n · PRR / (v · spacing)  média na área (cada ponto do chão é
                                  varrido por across/spacing passagens de
                                  cada grelha)
-minimum = n · single             uma passagem de cada grelha
+minimum = n · m · k · single     o pior sítio entre linhas (ver abaixo)
 overlap = 2 · single             banda de duas passagens (só coincide
                                  com a média a 50 % de sobreposição)
 n = 1; 2 em dupla grelha; 3 com a passagem nadir
+m = floor((across + 1 m) / spacing)   faixas de uma grelha que passam em todo o lado
 ```
+
+A ficha do Mapper+ (09/2025, página 3) dá `single` ao inteiro: 680, 425 e 340 pts/m² a 50, 80 e 100 m
+e 5 m/s, metade a 10 m/s e um quarto a 20 m/s. Conta 240 000 disparos/s com um retorno; os 720 000
+pontos/s da mesma ficha são o máximo teórico, com os três ecos.
+
+**A mínima** é a do sítio com menos pontos no interior da área: entre duas linhas vizinhas,
+longe da orla. Junto do contorno e para lá da primeira e da última linha passam menos faixas, e a
+densidade é mais baixa do que a mínima. `m` é 1 até 50 % de sobreposição lateral, 2 a partir daí e 3
+a partir de 67 %; o metro é a tolerância da cobertura (`GAP_MIN_WIDTH_M`), sem a qual 3 cm de erro
+na altura tiravam uma passagem a uma missão a 50 %. `k` é a parte de `single` que fica no pior
+sítio, porque o varrimento não espalha os pontos por igual (`acquisition.minimumShare`,
+`src/data/drones.js`):
+
+| L3 | 100 kHz | 350 kHz | 1000 kHz | 2000 kHz |
+| --- | --- | --- | --- | --- |
+| Linear | 0,73 | 0,80 | 0,82 | 0,82 |
+| Estrela | 0,57 | 0,64 | 0,66 | 0,70 |
+| Não repetitivo | 0,41 | 0,41 | 0,42 | 0,43 |
+
+Vem das curvas do manual da Zenmuse L3 (página 7: densidade média, e mínima por modo de varrimento,
+com 20 % de sobreposição e 15 m/s), lidas do desenho vectorial do PDF. A 20 % há uma só faixa no
+meio de cada uma, e `k` é a mínima da DJI a dividir por `single`: o menor valor de cada curva,
+arredondado para baixo. A média da DJI é a nossa, a 1 %. A mínima não fica acima da curva: até 6 %
+abaixo no linear, 9 % no não repetitivo e 18 % na estrela, onde `k` desce com a altura e se usa o
+valor mais baixo (`tests/unit/densidade-minima.test.mjs`).
+
+A outras sobreposições a DJI não publica nada, e `m · k` é uma hipótese. Acima de 20 % as linhas estão
+mais perto, e o chão de uma só faixa fica mais perto do centro dela, dentro da parte que a curva já
+mede. A partir de 50 % soma-se `k` por cada faixa certa. Experimentados perfis com o centro denso, a
+borda densa, a borda fraca e uniforme, a soma no pior sítio nunca ficou abaixo de `m · k`; com pontos
+quase uniformes que caem só na borda ficaria, mas esses davam `k` acima de 0,9, o que a DJI exclui.
+Abaixo de 20 % o chão de uma só faixa chega à borda, onde a densidade não se conhece: não se dá valor.
+Por ser um limite por baixo, `minimum` salta para o dobro aos 50 %: logo abaixo há uma tira onde a
+segunda faixa pode não chegar.
+
+Com o relevo carregado mostra-se o intervalo entre a faixa mais estreita e a mais larga, incluindo as
+larguras em que `m` muda (`lidarDensityOverTerrain`). Uma missão a 50 % que sobe e desce com o terreno
+tem sítios com uma só faixa, e o extremo de baixo é cerca de metade do de cima.
+
+Não se sabe:
+
+- a distribuição dos pontos ao longo da faixa, em nenhum modo, nem em que sítio da faixa está a mínima;
+- como a DJI mede a mínima (o tamanho da célula, se conta a orla) e se depende da velocidade: só há
+  curvas a 15 m/s, e aqui supõe-se `1/v`, como na média;
+- a mínima do Mapper+. A ficha só dá a média. O campo de visão que publica, 70,4° × 4,5°, é o do modo
+  repetitivo em linha do Livox AVIA (o não repetitivo tem 70,4° × 77,2°), mas o `k` linear da L3 é de
+  outro sensor e não se usa. Uma tese da TU Delft mediu no AVIA 2,4 vezes mais pontos na metade central
+  do campo de visão, sem que o resumo diga em que modo. A aplicação diz «não publicada»; uma
+  nuvem nossa, medida entre linhas, resolve-o.
 
 A `PRR` é a dos impulsos que caem na faixa de trabalho. O sensor varre sempre
 o seu ângulo todo (na L3, 80° na horizontal em todos os modos de varrimento), e
@@ -276,7 +326,7 @@ o FOV de trabalho só diz que parte da faixa se aproveita:
 PRR = PRR_sensor · tan(FOV_trabalho/2) / tan(FOV_sensor/2)      (nunca acima de PRR_sensor)
 ```
 
-É a fracção da largura varrida, com a mesma distribuição uniforme no chão. Num
+É a fracção da largura varrida, como se os pontos caíssem por igual no chão. Num
 varrimento uniforme em ângulo a parte de dentro seria um pouco maior
 (FOV_trabalho/FOV_sensor: 50 % em vez de 43 % para 40° de 80°), e por isso o
 valor é conservador; a DJI não publica a distribuição ao longo da faixa. Os
@@ -294,15 +344,14 @@ Até Dezembro de 2026 a média contava uma só grelha, e em dupla grelha saía
 metade: o Mapper+ a 80 m, 10 m/s e 50 % mostrava 425 em vez de 850 (#176).
 
 A média não muda com a altura: com a faixa mais larga cada passagem rende
-menos, mas passam mais. O que muda com o relevo é o mínimo, que se mostra como
-intervalo, com a faixa mais larga e a mais estreita medidas sobre a área (ver
-a cobertura, abaixo). As métricas e o relatório levam os dois números. Até
+menos, mas passam mais. O que muda com o relevo é o mínimo. As métricas e o
+relatório levam os dois números. Até Dezembro de 2026 a mínima era `n · single`,
+igual em todos os modos e com qualquer sobreposição. Até
 Outubro de 2026 o painel mostrava `single (overlap)`: a 70 % de sobreposição o
 valor entre parênteses ficava 40 % abaixo da média real, e a 30 % acima dela
 (M2-G11).
 
-Não é modelado: retornos múltiplos, o afilamento da densidade nas bordas
-do padrão de varrimento.
+Não é modelado: retornos múltiplos.
 
 ### Cobertura do LiDAR sobre o relevo
 
@@ -5033,7 +5082,7 @@ bateria, que é calculado antes de o perfil existir (o preflight avisa com
 o tempo de cada bloco e o trânsito); atitude da aeronave (rolamento/arfagem)
 na pegada; obstáculos
 fora da folga da fachada; conversão entre datums verticais (só a
-declaração); retornos múltiplos e padrão de varrimento do LiDAR; a
+declaração); retornos múltiplos do LiDAR e a distribuição dos pontos na faixa; a
 distribuição estatística dos erros (a incerteza é propagada por
 intervalos, com os extremos das fichas técnicas). Nas bacias de visão: a
 zona de descolagem é varrida com 37 pontos de vista (o centro e 3 anéis de
@@ -5099,4 +5148,8 @@ das fotos, da nuvem LAS e do registo de voo as grandezas destas secções e
 - DJI, `dji-sdk/Cloud-API-Doc`: `template-kml.md`, `waylines-wpml.md`,
   `common-element.md` (WPML 1.0.2).
 - Mapzen/AWS Terrarium: `elevation-tiles-prod`, codificação RGB.
-- YellowScan Mapper+ (Livox AVIA): ficha técnica, consultada em 2026-08-18.
+- YellowScan Mapper+ (Livox AVIA): ficha técnica de 09/2025.
+- DJI, *Zenmuse L3 User Manual* (2025), «Point Cloud Density», página 7.
+- TU Delft, *Dynamic Remote Sensing with the LIVOX AVIA LiDAR: Technical Evaluation and
+  Comparative Analysis* (tese de mestrado; só o resumo foi consultado).
+  repository.tudelft.nl/record/uuid:e72f359b-74b3-449e-bf1f-ec91e900276d

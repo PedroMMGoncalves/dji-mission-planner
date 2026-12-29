@@ -1,0 +1,212 @@
+/**
+ * A densidade do LiDAR (docs/METODOS.md, secção 2) contra o que os fabricantes publicam. L3: as
+ * curvas da média e da mínima do manual, página 7, com 20 % de sobreposição e 15 m/s; os pontos
+ * foram lidos do desenho vectorial do PDF, com a escala dos eixos. Mapper+: a tabela da ficha.
+ */
+import { describe, expect, test } from 'vitest'
+import { PAYLOADS, withAcquisition } from '../../src/data/drones.js'
+import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
+import { planMissionFromProject } from '../../src/mission/planFromProject.js'
+import { lidarDensityOverTerrain, lidarPointDensity, workingPrr } from '../../src/utils/geo.js'
+import { rect } from '../lib/limiares.mjs'
+
+/** Por taxa de impulsos (kHz): altura (m), média, e mínimas linear, estrela e não repetitiva. */
+const DJI = {
+  100: [
+    [60, 82.3, 49.5, 45.3, 28.5],
+    [75, 66.3, 39.6, 36, 22.9],
+    [100, 49.7, 29.9, 26.2, 16.9],
+    [150, 33.1, 20.1, 16.9, 11.2],
+    [200, 24.6, 15, 12.3, 8.5],
+    [300, 16.5, 10.2, 8.1, 5.6],
+    [400, 12.4, 7.6, 5.7, 4.4],
+    [500, 9.9, 6, 4.7, 3.3],
+  ],
+  350: [
+    [50, 344.8, 223.8, 189.3, 118.5],
+    [60, 289.6, 187, 157.8, 98.3],
+    [80, 218.1, 141.4, 117, 73.8],
+    [100, 173.6, 112.5, 91.8, 58.3],
+    [150, 116, 75.8, 61.4, 39],
+    [200, 86.7, 56.7, 45.7, 29.5],
+    [250, 69.8, 44.8, 36.4, 23.4],
+    [300, 58.5, 37.9, 29.8, 19.5],
+  ],
+  1000: [
+    [20, 2488, 1657.3, 1506.1, 877.1],
+    [30, 1667.5, 1105.7, 977.1, 575.4],
+    [40, 1240.8, 819.1, 706.8, 427.1],
+    [50, 996.4, 659, 553.6, 339.1],
+    [60, 828.6, 548.9, 461.1, 287.8],
+    [80, 623.1, 412.4, 332.2, 214.1],
+    [100, 493, 329.7, 262.5, 176.1],
+  ],
+  2000: [
+    [20, 4977.2, 3312.8, 2980.7, 1736.2],
+    [25, 3981.5, 2663.2, 2361.2, 1389.9],
+    [30, 3310.7, 2202.5, 1930.4, 1154.4],
+    [35, 2838.4, 1881.9, 1637.7, 985.5],
+    [40, 2485.8, 1640.3, 1419.4, 872.1],
+    [45, 2207.2, 1449.1, 1244.1, 770.4],
+    [50, 2001.4, 1312.7, 1122.5, 690.4],
+  ],
+}
+const MODOS = ['linear', 'star', 'nonRepetitive']
+const l3 = (rateKhz, scanMode, o = {}) => withAcquisition(PAYLOADS.L3, { rateKhz, scanMode, ...o })
+const mapper = withAcquisition(PAYLOADS.MAPPER_PLUS, {})
+const densidade = (payload, { altura, v, lateral, passes = 1 }) => {
+  const fov = payload.effectiveFov ?? payload.fov
+  const swathM = 2 * altura * Math.tan((fov * Math.PI) / 360)
+  return lidarPointDensity({
+    prr: workingPrr(payload),
+    speed: v,
+    swathM,
+    spacingM: swathM * (1 - lateral / 100),
+    passes,
+    minimumShare: payload.minimumShare,
+  })
+}
+
+describe('densidade contra as curvas do manual da L3', () => {
+  for (const [khz, pontos] of Object.entries(DJI))
+    test(`${khz} kHz: a média a 1 %, e a mínima nunca acima da DJI nem 18 % abaixo`, () => {
+      for (const [altura, media, ...minimas] of pontos) {
+        const o = { altura, v: 15, lateral: 20 }
+        const d = densidade(l3(Number(khz), 'linear'), o)
+        // 0,2: a leitura do gráfico, que pesa nos valores mais baixos
+        expect(Math.abs(d.mean - media)).toBeLessThan(0.01 * media + 0.2)
+        MODOS.forEach((modo, i) => {
+          const { minimum } = densidade(l3(Number(khz), modo), o)
+          expect(minimum, `${modo} a ${altura} m`).toBeLessThanOrEqual(minimas[i] * 1.002)
+          expect(minimum, `${modo} a ${altura} m`).toBeGreaterThan(minimas[i] * 0.82)
+        })
+      }
+    })
+})
+
+describe('densidade contra a ficha do Mapper+ (09/2025, página 3)', () => {
+  test('a tabela é a média de uma só passagem', () => {
+    const ficha = { 5: [680, 425, 340], 10: [340, 213, 170], 20: [170, 106, 85] }
+    for (const [v, valores] of Object.entries(ficha))
+      [50, 80, 100].forEach((altura, i) => {
+        const { single } = densidade(mapper, { altura, v: Number(v), lateral: 50 })
+        expect(Math.abs(single - valores[i])).toBeLessThan(1)
+      })
+  })
+  test('sem mínima publicada, não se dá nenhuma', () => {
+    const d = densidade(mapper, { altura: 80, v: 10, lateral: 50 })
+    expect(d).toMatchObject({ minimum: null, minimumWhy: 'profile' })
+    expect(Math.round(d.mean)).toBe(425)
+  })
+})
+
+describe('a mínima fora dos 20 %', () => {
+  const min = (lateral, o = {}) =>
+    densidade(l3(350, 'linear'), { altura: 80, v: 10, lateral, ...o }).minimum
+  test('350 kHz, 80 m, 10 m/s e 50 % lateral', () => {
+    const d = MODOS.map((modo) => densidade(l3(350, modo), { altura: 80, v: 10, lateral: 50 }))
+    expect(d.map((x) => Math.round(x.mean))).toEqual([521, 521, 521])
+    expect(d.map((x) => Math.round(x.minimum))).toEqual([417, 334, 214])
+  })
+  test('conta as faixas que passam em todo o lado: uma até 50 %, duas a partir daí', () => {
+    expect(min(45)).toBeCloseTo(min(20), 9)
+    expect(min(50)).toBeCloseTo(2 * min(20), 9)
+    expect(min(67)).toBeCloseTo(3 * min(20), 9)
+    expect(min(50, { passes: 2 })).toBeCloseTo(2 * min(50), 9)
+  })
+  test('nunca passa a média', () => {
+    for (let lateral = 20; lateral <= 90; lateral++) {
+      const d = densidade(l3(1000, 'linear'), { altura: 80, v: 5, lateral })
+      expect(d.minimum).toBeLessThan(d.mean)
+    }
+  })
+  test('o ângulo de trabalho não muda a mínima à mesma sobreposição', () => {
+    const o = { altura: 80, v: 10, lateral: 50 }
+    expect(densidade(l3(350, 'star', { effectiveFov: 60 }), o).minimum).toBeCloseTo(
+      densidade(l3(350, 'star'), o).minimum,
+      6,
+    )
+  })
+  test('sem valor abaixo de 20 %, e a média fica', () => {
+    const d = densidade(l3(350, 'star'), { altura: 80, v: 10, lateral: 10 })
+    expect(d).toMatchObject({ minimum: null, minimumWhy: 'overlap' })
+    expect(d.mean).toBeGreaterThan(0)
+  })
+  // perfis de densidade na faixa, do centro denso à borda densa: a soma das faixas no pior sítio
+  // fica acima do que se calcula a partir dos 20 %
+  test('é prudente com a distribuição dos pontos por saber', () => {
+    const perfis = {
+      'centro denso': (x) => (1 - 2 * Math.abs(x)) ** 1.6,
+      'centro muito denso': (x) => (1 - 2 * Math.abs(x)) ** 3,
+      triangular: (x) => 1 - 2 * Math.abs(x),
+      'borda fraca': (x) => (Math.abs(x) < 0.4 ? 1 : 0.2),
+      'borda densa': (x) => 1 + 3 * Math.abs(x),
+      uniforme: () => 1,
+    }
+    for (const [nome, g] of Object.entries(perfis)) {
+      const pior = (lateral) => {
+        const s = 1 - lateral / 100
+        let m = Infinity
+        for (let i = 0; i <= 400; i++) {
+          const u = s * (i / 400 - 0.5)
+          let soma = 0
+          for (let j = -12; j <= 12; j++)
+            if (Math.abs(u + j * s) <= 0.5 + 1e-9) soma += g(u + j * s) || 0
+          m = Math.min(m, soma)
+        }
+        return m
+      }
+      for (const lateral of [20, 30, 40, 50, 60, 70, 80, 90]) {
+        const n = Math.floor(100 / (100 - lateral) + 1e-9)
+        expect(pior(lateral), `${nome}, ${lateral} %`).toBeGreaterThanOrEqual(
+          n * pior(20) * (1 - 1e-6),
+        )
+      }
+    }
+  })
+})
+
+describe('a mínima sobre o relevo', () => {
+  const o = { prr: 240000, speed: 10, spacingM: 50, passes: 1, minimumShare: 0.5 }
+  const nominal = lidarPointDensity({ ...o, swathM: 100 })
+  const range = (swathM, p = {}) => lidarDensityOverTerrain(nominal, { ...o, ...p, swathM }).range
+  test('de onde passa uma só faixa a onde passam duas', () => {
+    // abaixo de 99 m falta mais de 1 m para a segunda passagem
+    const [lo, hi] = range([80, 120])
+    expect(lo).toBeCloseTo((0.5 * 24000) / 99, 6)
+    expect(hi).toBeCloseTo((2 * 0.5 * 24000) / 99, 6)
+    // sem mudar o número de passagens, a faixa mais larga dá menos
+    expect(range([100, 120])).toEqual([200, 240])
+    expect(range([100, 120], { passes: 2 })).toEqual([400, 480])
+  })
+  test('centímetros de altura não tiram uma passagem a uma missão a 50 %', () => {
+    expect(range([99.9, 100])[0]).toBeCloseTo(nominal.minimum, 6)
+  })
+  test('com menos de 20 % em algum sítio não há valor; sem faixas medidas, o nominal', () => {
+    const d = lidarDensityOverTerrain(nominal, { ...o, swathM: [55, 120] })
+    expect(d).toMatchObject({ mean: 480, minimum: null, minimumWhy: 'overlap' })
+    expect(d.range).toBeUndefined()
+    expect(lidarDensityOverTerrain(nominal, { ...o, swathM: null })).toBe(nominal)
+    const semDados = lidarPointDensity({ ...o, swathM: 100, minimumShare: null })
+    expect(lidarDensityOverTerrain(semDados, { ...o, swathM: [55, 120] })).toBe(semDados)
+  })
+})
+
+test('o plano leva a mínima do modo escolhido, e nenhuma com o Mapper+', () => {
+  const plano = (aircraftId, payloadId, tuning) =>
+    planMissionFromProject({
+      drone: { aircraftId, payloadId },
+      payloadTuning: { [payloadId]: tuning },
+      battery: { usefulMin: 30 },
+      ring: rect(0, 0, 900, 600),
+      bases: [],
+      params: { ...DEFAULT_PARAMS, altitude: 80, speed: 10, sideOverlap: 50, frontOverlap: 60 },
+      split: { ...DEFAULT_SPLIT, mode: 'none' },
+    })
+  const linear = plano('M400', 'L3', { scanMode: 'linear' })
+  const naoRep = plano('M400', 'L3', { scanMode: 'nonRepetitive' })
+  expect(linear.densityMinPerM2 / linear.densityPerM2).toBeCloseTo(2 * 0.8, 6)
+  expect(naoRep.densityMinPerM2 / naoRep.densityPerM2).toBeCloseTo(2 * 0.41, 6)
+  expect(linear.densityMeanPerM2).toBeCloseTo(naoRep.densityMeanPerM2, 9)
+  expect(plano('M300RTK', 'MAPPER_PLUS', {}).densityMinPerM2).toBeNull()
+})

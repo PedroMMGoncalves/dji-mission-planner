@@ -44,8 +44,8 @@ export function predictFromProject(json) {
     densityPerM2: p.densityPerM2,
     densityOverlapPerM2: p.densityOverlapPerM2,
     densityMeanPerM2: p.densityMeanPerM2,
-    // o menos que um ponto do chão leva: uma passagem de cada grelha
-    densityMinPerM2: p.densityPerM2 == null ? null : p.densityPerM2 * p.passes,
+    // o menos entre linhas, longe da orla; null sem dados do fabricante (Mapper+)
+    densityMinPerM2: p.densityMinPerM2,
   }
 }
 

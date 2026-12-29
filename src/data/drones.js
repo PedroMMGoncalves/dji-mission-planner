@@ -430,6 +430,14 @@ export const PAYLOADS = {
         // the WPML version Pilot 2 wrote the reference route with
         wpmlVersion: '1.0.6',
       },
+      // Minimum over single-pass mean density, by scan mode and pulse rate
+      // (kHz): the lowest value along each curve of the L3 user manual (page 7,
+      // 20 % overlap, 15 m/s), rounded down. docs/METODOS.md, section 2.
+      minimumShare: {
+        linear: { 100: 0.73, 350: 0.8, 1000: 0.82, 2000: 0.82 },
+        star: { 100: 0.57, 350: 0.64, 1000: 0.66, 2000: 0.7 },
+        nonRepetitive: { 100: 0.41, 350: 0.41, 1000: 0.42, 2000: 0.43 },
+      },
     },
     byAircraft: { M400: { wpml: { payloadEnumValue: 117, payloadSubEnumValue: 1 } } },
   },
@@ -632,6 +640,8 @@ export function withAcquisition(payload, tuning) {
     ...payload,
     ...(fov ? { effectiveFov: fov } : {}),
     ...(acq ? { maxPrr: acq.rateKhz * 1000, maxAglM: acq.maxAglM } : {}),
+    // how evenly the scan mode spreads the points (lidarPointDensity)
+    ...(acq ? { minimumShare: payload.acquisition.minimumShare[acq.scanMode][acq.rateKhz] } : {}),
     // the route of a point-cloud LiDAR depends on the IMU calibration
     ...(acq && payload.pointCloud ? { imuCalibration: acq.imuCalibration } : {}),
   }
