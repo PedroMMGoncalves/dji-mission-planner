@@ -115,7 +115,9 @@ async function open({
     ring: rect(600, 600),
     holes,
     params: { altitude: 30, manualSpacing: 50, angle: 0, ...calAt(cal, side) },
-    split: { mode, tileSize: 300, noFlyZones: noFly },
+    // (em «Bateria», os quadrados com que fica um projecto com voos feitos: sem eles
+    // a figura vai nas linhas, como em «Blocos»)
+    split: { mode, tileSize: 300, noFlyZones: noFly, mosaic: 4, keptCells: true },
     terrainFollow: { enabled: true, tolerance: 2 },
   })
   await s.setTerrain(terrain)

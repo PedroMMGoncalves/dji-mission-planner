@@ -69,7 +69,8 @@ function fly({
       holes: hole ? [hole.map(P)] : [],
       params: { altitude: 50, manualSpacing: 50, speed: 10, angle, magOverlapLines: 1, ...params },
       battery: { usefulMin },
-      split: { mode, mosaic: 3, ...(noFly ? { noFlyZones: [0] } : {}) },
+      // (em «Bateria», os quadrados com que fica um projecto com voos feitos)
+      split: { mode, keptCells: true, ...(noFly ? { noFlyZones: [0] } : {}) },
       bases: marked,
       terrainFollow: { enabled: relief, tolerance: 5 },
     },

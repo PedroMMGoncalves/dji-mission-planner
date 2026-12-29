@@ -42,14 +42,21 @@ const pick = (params) => Object.fromEntries(KIND_PARAMS.map((k) => [k, params[k]
 
 /**
  * @typedef {{drone: any, params: Record<string, any>, splitMode: string, battery?: any,
- *   terrainFollow: {enabled: boolean, tolerance: number}, areaRing?: number[][]|null}} KindMemory
+ *   terrainFollow: {enabled: boolean, tolerance: number}, areaRing?: number[][]|null,
+ *   keptCells?: true}} KindMemory `keptCells`: a «Bateria» com os quadrados de antes (plannedSplit.js)
  */
+
+/**
+ * A divisão que um lado tinha.
+ * @param {KindMemory} side
+ */
+export const splitOf = ({ splitMode, keptCells }) => ({ mode: splitMode, keptCells })
 
 /**
  * A troca de lado: o estado a aplicar e a memória do lado que se deixa.
  * Null quando o sensor já é do tipo pedido.
  * @param {{drone: any, params: Record<string, any>, splitMode: string, terrainFollow: any,
- *   battery?: any, areaRing?: number[][]|null}} now `areaRing`: o contorno desenhado, vazio sem ele;
+ *   battery?: any, areaRing?: number[][]|null, keptCells?: true}} now `areaRing`: o contorno desenhado, vazio sem ele;
  *   `battery`: a bateria da missão, com o tempo útil posto à mão
  * @param {boolean} geo o lado para onde se vai é a Geofísica
  * @param {KindMemory|null} memory o que esse lado tinha
@@ -73,9 +80,9 @@ export function switchKind(now, geo, memory) {
         drone: droneOfKind(now.drone, geo),
         // o ângulo é o da área, que é a mesma
         params: { ...pick(DEFAULT_PARAMS), angle: now.params.angle },
-        // um levantamento geofísico divide-se por blocos (#134) e só se
-        // exporta com o seguimento de terreno
-        splitMode: geo ? 'blocks' : now.splitMode === 'blocks' ? 'lines' : now.splitMode,
+        // um levantamento geofísico começa dividido pela bateria, em blocos ligados
+        // entre si (plannedSplit.js), e só se exporta com o seguimento de terreno
+        splitMode: geo ? 'battery' : now.splitMode === 'blocks' ? 'lines' : now.splitMode,
         terrainFollow: { ...DEFAULT_TERRAIN_FOLLOW, enabled: geo },
         ...(now.battery ? { battery: now.battery } : {}),
       }

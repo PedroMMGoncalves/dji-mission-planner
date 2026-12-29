@@ -155,7 +155,7 @@ describe('projectos de versões anteriores', () => {
     // um mosaico manual mantém a orientação guardada
     expect(n.split).toMatchObject({ tileOrientation: 15, tileOrientationAuto: false })
     expect(planMissionFromProject(n).warnings).toEqual([{ code: 'division-dropped' }])
-    expect(n.split.mosaic).toBe(3)
+    expect(n.split.mosaic).toBe(4)
     expect(n.holes).toHaveLength(1)
     expect(n.inspectPoints[0].id).toBe(1)
     expect(n.nextInspectId).toBe(2)
@@ -188,7 +188,7 @@ describe('projectos de versões anteriores', () => {
     )
     for (const k of ['ring', 'holes', 'bases', 'demFile', 'safety', 'params'])
       expect(outra[k], k).toEqual(raw[k])
-    expect(outra.split).toEqual({ ...raw.split, mosaic: 3 })
+    expect(outra.split).toEqual({ ...raw.split, mosaic: 4 })
     expect(validate(outra), JSON.stringify(validate.errors)).toBe(true)
     // e o plano sai: mosaico por bateria com duas bases
     const p = planMissionFromProject(n)

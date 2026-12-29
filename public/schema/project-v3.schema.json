@@ -927,8 +927,12 @@
           "description": "Celulas com as arestas paralelas as linhas de voo (true) ou na orientacao tileOrientation (false). Sem o campo: false num mosaico manual, true na divisao por bateria.",
           "type": "boolean"
         },
+        "keptCells": {
+          "description": "O magnetometro em 'battery' com os quadrados de uma versao anterior, por haver voos feitos: os voos nao ficam ligados entre si. Sem o campo, 'battery' divide como 'blocks'.",
+          "const": true
+        },
         "mosaic": {
-          "description": "Geracao da divisao em celulas: 3 = quadrados recortados na 'tiles' e, no modo 'battery', blocos rectangulares quando dao menos voos. Um projecto com outra, ou sem o campo, e anterior e abre com esta.",
+          "description": "Geracao da divisao em celulas: 3 = quadrados recortados na 'tiles' e, no modo 'battery', blocos rectangulares quando dao menos voos; 4 = com o magnetometro, 'battery' divide como 'blocks'. Um projecto com outra, ou sem o campo, e anterior e abre com esta.",
           "type": "integer",
           "minimum": 1
         }
@@ -1104,10 +1108,11 @@
       "type": "boolean"
     },
     "divisionNote": {
-      "description": "O projecto veio de uma versao com outra divisao e abriu com a de agora, e o operador ainda nao dispensou a nota que o diz: dropped = as escolhas de blocos sem a sua divisao nao passaram; redone = so a divisao e outra.",
+      "description": "O projecto veio de uma versao com outra divisao e abriu com a de agora, e o operador ainda nao dispensou a nota que o diz: dropped = as escolhas de blocos sem a sua divisao nao passaram; redone = so a divisao e outra; linked = o magnetometro em battery passou a ligar os voos entre si.",
       "enum": [
         "dropped",
-        "redone"
+        "redone",
+        "linked"
       ]
     },
     "modeMemory": {
@@ -1127,6 +1132,9 @@
         },
         "splitMode": {
           "$ref": "#/properties/split/properties/mode"
+        },
+        "keptCells": {
+          "$ref": "#/properties/split/properties/keptCells"
         },
         "battery": {
           "description": "A bateria da missao desse lado. usefulMin null: segue o tempo util da bateria no equipamento.",

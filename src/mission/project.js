@@ -45,6 +45,7 @@ import {
   PROJECT_VERSION,
   migrateProject,
   normalizeAnchor,
+  settleDivision,
 } from './projectMigration.js'
 import { limitName } from './missionName.js'
 import { readFieldLog } from './fieldLog.js'
@@ -331,7 +332,7 @@ export function projectFileName(missionName) {
 export function normalizeProject(file) {
   const migrated = migrateProject(file)
   if (!migrated) return null
-  const { project: p, from, corrected } = migrated
+  const { project: p, from, corrected, oldCells } = migrated
   const out = {}
   out.migration = { from, corrected }
   if (from.appVersion) out.appVersion = from.appVersion
@@ -404,7 +405,9 @@ export function normalizeProject(file) {
   )
   const checklist = readFieldLog(p.checklist)
   if (checklist) out.checklist = checklist
-  return out
+  if (!oldCells) return out
+  out.oldCells = { ...oldCells, note: p.divisionNote ?? null }
+  return settleDivision(out, checklist)
 }
 
 /**

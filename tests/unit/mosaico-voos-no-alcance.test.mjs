@@ -78,7 +78,9 @@ const plan = (
       holes: holes.map((h) => h.map(P)),
       params: { ...PARAMS[drone.payloadId], angle: 0, ...params },
       battery: { usefulMin: battery },
-      split: { mode: 'tiles', tileSize: 250, mosaic: 3, ...split },
+      // (o magnetómetro em «Bateria» com os quadrados dos projectos com voos feitos;
+      // os outros dividem-se em «Blocos», abaixo)
+      split: { mode: 'tiles', tileSize: 250, keptCells: true, ...split },
       ...rest,
     },
     { vlosM, zoneRadiusM },
@@ -191,6 +193,24 @@ describe('propriedade: nenhum voo de mosaico ou «bateria» passa do alcance', (
       300000,
     )
 })
+
+test('o magnetómetro em «Bateria», em blocos ligados, também não passa do alcance', () => {
+  for (const [shape, pts] of Object.entries(SHAPES))
+    for (const angle of [0, 45, 137])
+      for (const vlosM of [500, 1000])
+        for (const params of [{}, { magMargin: true, magMarginM: 100 }]) {
+          const m = plan(pts, {
+            ...{ drone: MAG, holes: HOLES[shape], vlosM, battery: 35 },
+            params: { ...params, angle, magControlEvery: 5 },
+            split: { mode: 'battery', keptCells: undefined },
+          })
+          const k = `${shape}, ${angle}°, alcance ${vlosM}`
+          expect(m.splitUsed.mode, k).toBe('blocks')
+          expect(m.planError, k).toBeNull()
+          expect(widest(m), k).toBeLessThanOrEqual(flightRadiusFor(vlosM) + 0.01)
+          expect(Math.max(...minutes(m)), k).toBeLessThanOrEqual(35.01)
+        }
+}, 120000)
 
 describe('a margem do magnetómetro conta dos lados todos que dão para fora', () => {
   const margin = { magMargin: true, magMarginM: 100 }

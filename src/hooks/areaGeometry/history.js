@@ -2,6 +2,7 @@
 // referências ficam em useAreaGeometry; aqui o que cada passo guarda e repõe.
 import { HISTORY_MAX } from '../../mission/limits/interface.js'
 import { editText } from '../../mission/undoText.js'
+import { splitPatch } from '../../mission/plannedSplit.js'
 import { mapOwnsKey } from '../keyLayers.js'
 import { fieldOwnsUndo } from './typedField.js'
 
@@ -148,7 +149,7 @@ export function pushStep({
  * }} o
  */
 export function applySettingsStep({
-  patch,
+  patch: asked,
   undoRest,
   what = null,
   pushHistory,
@@ -158,6 +159,7 @@ export function applySettingsStep({
   setSettingsStep,
 }) {
   pushHistory()
+  const patch = asked && splitPatch(split, asked)
   const token = {}
   const top = editHistoryRef.current[editHistoryRef.current.length - 1]
   const before = Object.fromEntries(Object.keys(patch ?? {}).map((k) => [k, split[k]]))
@@ -184,6 +186,7 @@ const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null, cutZones =
   cutZones,
   // (um projecto sem voos fixos fica sem o campo)
   fixedFlights: o.fixedFlights,
+  keptCells: o.keptCells,
 })
 
 /**

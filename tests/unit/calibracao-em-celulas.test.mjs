@@ -68,7 +68,7 @@ describe('o aviso e o cartão só dizem que fica fora quando fica', () => {
     const magnetometer = magnetometerInput({
       ...{ sensorType: m.sensor.type, params: m.params, speed: m.speed, spacingM: m.spacingM },
       ...{ plan: m.planOk, blocks: m.blocks, terrainResult: m.terrainResult, toleranceM: 5 },
-      ...{ ring: m.ring, splitMode: m.split.mode },
+      ...{ ring: m.ring, splitMode: m.splitUsed.mode },
     })
     return {
       onde: calibrationPlace(m.planOk, calibrationFor(m.params, m.sensor.type)),

@@ -57,7 +57,9 @@ export function missao(semente, modo, { grelha = false, semBases = false } = {})
       bases: semBases ? [] : bases,
       ...(grelha ? { ring: quadrado(0, 0, 600).map(P), cells: GRELHA } : {}),
       params: { ...params, magCalibration: on, magCalLon: lon, magCalLat: lat },
-      split: { mode: modo, ...lados },
+      // em «Bateria», os quadrados com que ficam os projectos com voos feitos: os outros
+      // dividem-se em «Blocos» (bateria-ligada.test.mjs)
+      split: { mode: modo, ...lados, ...(modo === 'battery' ? { keptCells: true } : {}) },
       ...(terreno ? { terrainFollow: { enabled: true, tolerance: 3 } } : {}),
       // uma célula desligada, ou um bloco com a base escolhida à mão
       disabledTiles: escolhas < 0.4 ? [1] : [],

@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { FIELD_NAMES } from '../components/panel/correctedField.js'
 import { flightLimits } from '../mission/flownLoss.js'
+import { splitPatch } from '../mission/plannedSplit.js'
 import { sameValue } from './areaGeometry/history.js'
 import { carryChecklist, renameOf } from './missionRename.js'
 
@@ -245,7 +246,7 @@ export function useGuardedSettings({
     setSplitParam: (/** @type {string|Fields} */ key, /** @type {any} */ value) =>
       setters.split((/** @type {Fields} */ s) => ({
         ...s,
-        ...(typeof key === 'string' ? { [key]: value } : key),
+        ...splitPatch(s, typeof key === 'string' ? { [key]: value } : key),
       })),
   }
   return {

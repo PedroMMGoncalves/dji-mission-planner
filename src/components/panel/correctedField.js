@@ -77,6 +77,7 @@ export const FIELD_NAMES = {
     zoneNumbers: 'cp.zones.title',
     cutZones: 'cp.zones.title',
     fixedFlights: 'cp.split.fixed',
+    keptCells: 'cards.split',
     tileSize: 'cp.split.tileSideLabel',
     tileOrientation: 'cp.split.meshOrientation',
     tileOrientationAuto: 'cp.split.orientationAuto',

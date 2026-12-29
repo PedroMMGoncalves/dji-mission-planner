@@ -362,6 +362,9 @@ export function readModeMemory(v) {
         KIND_PARAMS.filter((k) => k in params.values).map((k) => [k, params.values[k]]),
       ),
       splitMode,
+      ...(v.keptCells === true && splitMode === 'battery'
+        ? { keptCells: /** @type {true} */ (true) }
+        : {}),
       terrainFollow,
       ...(battery
         ? {

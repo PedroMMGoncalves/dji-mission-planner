@@ -347,7 +347,7 @@ describe('projecto: bases, atribuições e migrações', () => {
     expect(old.split).toMatchObject({
       tileOrientation: 30,
       tileOrientationAuto: false,
-      mosaic: 3,
+      mosaic: 4,
     })
     // divisão por bateria antiga: sem orientação na interface, passa a seguir as faixas
     const bat = normalizeProject({ version: 2, ring, split: { mode: 'battery' } })

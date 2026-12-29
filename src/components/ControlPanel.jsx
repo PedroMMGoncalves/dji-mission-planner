@@ -183,6 +183,8 @@ export default function ControlPanel({
     setAnchorParam,
     refAzimuth,
     split,
+    // a com que se planeia: com o magnetómetro, «Bateria» divide como «Blocos»
+    splitUsed = split,
     setSplitParam,
     tilesError,
     tileSide,
@@ -834,7 +836,7 @@ export default function ControlPanel({
         params={params}
         spacing={spacing}
         setParam={setParam}
-        splitMode={split.mode}
+        splitMode={splitUsed.mode}
         gridActive={Boolean(gridActive)}
         setSplitParam={setSplitParam}
         bufferM={bufferM}
@@ -858,7 +860,7 @@ export default function ControlPanel({
         t={t}
         d={d}
         gridActive={gridActive}
-        split={split}
+        split={splitUsed}
         tilesTotal={tilesTotal}
         blocks={blocks}
         maxSideM={maxSideM}

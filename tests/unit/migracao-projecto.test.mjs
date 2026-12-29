@@ -76,7 +76,7 @@ describe('os formatos, com a versão de origem', () => {
       version: 3,
       drone: { aircraftId: 'M300RTK', payloadId: 'P1' },
       battery: { batteryId: null, usefulMin: 28 },
-      split: { reservePct: 0, mosaic: 3 },
+      split: { reservePct: 0, mosaic: 4 },
     })
     for (const k of ['droneId', 'batteryByCombo']) expect(m.project).not.toHaveProperty(k)
     expect(m.project.split).not.toHaveProperty('batteryMin')
@@ -926,7 +926,8 @@ describe('migrar duas vezes é o mesmo que uma', () => {
         expect(json(duas.project)).toEqual(json(uma.project))
         expect(duas.from.format).toBe(PROJECT_FORMAT)
         expect(duas.corrected).toEqual([])
-        const { migration: _m, ...n } = normalizeProject(p)
+        // (`oldCells` é a divisão por decidir com a checklist, e não se grava)
+        const { migration: _m, oldCells: _o, ...n } = normalizeProject(p)
         const f = gravar(n)
         expect(erros(f)).toEqual([])
         const { migration, ...outra } = normalizeProject(f)

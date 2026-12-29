@@ -15,6 +15,7 @@ import {
   DEFAULT_TERRAIN_FOLLOW,
 } from '../mission/defaults.js'
 import { APP_VERSION, versionBefore } from '../mission/project.js'
+import { settleDivision } from '../mission/projectMigration.js'
 import { NO_LAYOUT } from '../mission/splitChoices.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
 import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
@@ -24,6 +25,7 @@ import { DEFAULT_FACE_CONFIG } from '../utils/faceMode.js'
 import { normalizeTriggerMode, normalizeWaypointStops } from '../utils/geo.js'
 import { DEFAULT_ORBIT_CONFIG } from '../utils/orbit.js'
 import { followBatteryIfEqual } from '../mission/equipment.js'
+import { checklistOf } from './useFlightLog.js'
 import { useProject } from './useProject.js'
 
 /** Sem quem leia a checklist de um ficheiro, abre-se só o projecto. */
@@ -153,7 +155,9 @@ export function useProjectSession({
   // e um projecto v1 aberto por cima de uma sessão herdava o prolongamento, a
   // fiada, a margem e o seguir terreno que nunca teve
   const applyNormalized = useCallback(
-    (n) => {
+    (read) => {
+      // os voos feitos desta missão podem estar só no browser
+      const n = settleDivision(read, checklistOf(read.missionName || DEFAULT_MISSION_NAME))
       lastEpoch.current += 1
       setEpoch(lastEpoch.current)
       // a versão que gravou: só interessa quando é anterior à actual (ou falta)

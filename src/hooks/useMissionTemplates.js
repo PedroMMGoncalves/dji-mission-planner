@@ -23,7 +23,7 @@ import {
   templatesFromJson,
   templatesToJson,
 } from '../mission/missionTemplates.js'
-import { switchKind } from '../mission/modeMemory.js'
+import { splitOf, switchKind } from '../mission/modeMemory.js'
 import { errorInfo } from '../utils/appError.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { downloadBlob, safeFileStem } from '../utils/exporters.js'
@@ -259,7 +259,8 @@ export function useMissionTemplates({
     if (own) own.set((c) => redoFields(c, was.configs[mode], after.configs[mode]))
     setParams((p) => redoFields(p, was.rawParams, after.rawParams))
     setTerrainFollow(redoFields(now.terrainFollow, was.terrainFollow, after.terrainFollow))
-    if (now.split.mode === after.split.mode) setSplitParam('mode', was.split.mode)
+    if (now.split.mode === after.split.mode)
+      setSplitParam({ mode: was.split.mode, keptCells: was.split.keptCells })
     if (sameValue(now.modeMemory, after.modeMemory)) setModeMemory(was.modeMemory)
     setSafety((s) => redoFields(s, was.safety, after.safety))
     showMode(was.mode)
@@ -315,6 +316,7 @@ export function useMissionTemplates({
           drone: now.hw.drone,
           params: now.rawParams,
           splitMode: now.split.mode,
+          ...(now.split.keptCells ? { keptCells: true } : {}),
           terrainFollow: now.terrainFollow,
           battery: now.hw.missionBattery,
           areaRing: now.ring ?? [],
@@ -334,7 +336,9 @@ export function useMissionTemplates({
         setParams((p) => ({ ...p, ...back.params }))
         // o modo da divisão é de cada lado: applySettings viu o do outro
         const kept = tpl.split && back.splitMode === tpl.split.mode
-        geom.setSplitParam('mode', kept ? before.splitMode : back.splitMode)
+        geom.setSplitParam(
+          kept ? { mode: before.splitMode, keptCells: split.keptCells } : splitOf(back),
+        )
         setModeMemory(swap.memory)
       }
       const hwBack = undoHardware(was, before, given)

@@ -27,6 +27,7 @@ import { isLineSurvey } from './magnetometer.js'
 import { slackPctOf, usesBatteryBlocks } from './batteryBlocks.js'
 import { batteryUse } from './batteryUse.js'
 import { planMissionFromProject } from './planFromProject.js'
+import { splitPatch } from './plannedSplit.js'
 import { divisionNeeds, fitSearch } from './slackSearch.js'
 import { NO_LAYOUT, manualFor } from './splitChoices.js'
 import {
@@ -453,7 +454,7 @@ export function planSplit(
   const opts = { zoneRadiusM, vlosM, terrain, zones: zones ?? {}, autoSlack }
   const project = {
     ...n,
-    split: { ...(n.split ?? {}), mode },
+    split: { ...(n.split ?? {}), ...splitPatch(n.split ?? {}, { mode }) },
     disabledTiles: null,
     disabledTilesLayout: null,
   }

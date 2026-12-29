@@ -44,7 +44,7 @@ import {
 import { DEFAULT_ANCHOR } from './defaults.js'
 import { EQUIPMENT_LIMITS, legacyUsefulMin } from './equipment.js'
 import { MAX_CELLS } from './limits/division.js'
-import { readFieldLog } from './fieldLog.js'
+import { fieldLogCounts, readFieldLog } from './fieldLog.js'
 import {
   ANCHOR_RULES,
   BATTERY_RULES,
@@ -82,13 +82,19 @@ export const PROJECT_FORMAT = 4
 /**
  * Geração da divisão em células que o ficheiro grava (`split.mosaic`): 3 =
  * quadrados na «Quadrícula» (squareMosaic.js) e, na «Bateria», blocos
- * rectangulares quando dão menos voos (batteryBlocks.js, #174). Um ficheiro com
- * outra abre com esta.
+ * rectangulares quando dão menos voos (batteryBlocks.js, #174); 4 = com o
+ * magnetómetro, a «Bateria» divide como «Blocos» (plannedSplit.js). Um ficheiro com
+ * outra abre com esta, salvo o que settleDivision deixa como estava.
  */
-export const MOSAIC_VERSION = 3
+export const MOSAIC_VERSION = 4
+/** As gerações com as células de agora: da 3 para a 4 só mudou o magnetómetro. */
+const SAME_CELLS = [3, MOSAIC_VERSION]
 
-/** Os estados de `divisionNote`: escolhas que saíram, ou só a divisão que é outra. */
-export const DIVISION_NOTES = ['dropped', 'redone']
+/**
+ * Os estados de `divisionNote`: escolhas que saíram, só a divisão que é outra, ou a
+ * «Bateria» do magnetómetro que passou a ligar os voos.
+ */
+export const DIVISION_NOTES = ['dropped', 'redone', 'linked']
 
 /**
  * @typedef {object} CorrectedField
@@ -110,12 +116,14 @@ export const DIVISION_NOTES = ['dropped', 'redone']
  * coordenadas que não são números deixavam a página em branco — e, vindos do
  * localStorage, em todos os arranques. Um ficheiro assim recusa-se inteiro.
  * @param {any} p
- * @returns {{project: any, from: ProjectSource, corrected: CorrectedField[]}|null}
+ * @returns {{project: any, from: ProjectSource, corrected: CorrectedField[],
+ *   oldCells: OldCells|null}|null} `oldCells`: por decidir (settleDivision)
  */
 export function migrateProject(p) {
   if (!isObject(p) || !READABLE.includes(p.version)) return null
   if (geometryRefusal(p) || !validGeometry(p)) return null
   const { project: valid, bad } = correctValues(p)
+  const oldCells = oldMagCells(valid)
   let project = valid
   let format = PROJECT_FORMAT
   for (const step of STEPS) {
@@ -155,7 +163,53 @@ export function migrateProject(p) {
       format,
     },
     corrected: bad.map(said),
+    oldCells,
   }
+}
+
+/**
+ * Onde um ficheiro anterior à geração 4 tem a «Bateria» do magnetómetro em quadrados: na
+ * divisão da área, ou na que a Geofísica lembra (modeMemory.js).
+ * @typedef {{area: boolean, memory: boolean, note?: string|null}} OldCells
+ */
+
+/** @param {any} p @returns {OldCells|null} */
+function oldMagCells(p) {
+  if (p.split?.mosaic === MOSAIC_VERSION || !hasArea(p) || gridOf(p)) return null
+  const mag = (/** @type {any} */ drone) => isGeophysical(PAYLOADS[drone?.payloadId])
+  const area = p.split?.mode === 'battery' && mag(p.drone)
+  const memory = p.modeMemory?.splitMode === 'battery' && mag(p.modeMemory.drone)
+  return area || memory ? { area, memory } : null
+}
+
+/**
+ * A divisão de um projecto com a «Bateria» do magnetómetro em quadrados (`oldCells`), com
+ * a checklist da missão. Com voos feitos fica como se voou (`split.keptCells`), com as
+ * mesmas rotas, números e bases; sem eles, abre com os voos ligados, e diz-se.
+ *
+ * O ficheiro pode não trazer os voos feitos, que também estão no browser: quem abre o
+ * projecto volta a decidir com a checklist com que se fica (useProjectSession).
+ * @template {Record<string, any>} T
+ * @param {T} n projecto normalizado (normalizeProject)
+ * @param {any} log a checklist (fieldLog.js), ou null
+ * @returns {T}
+ */
+export function settleDivision(n, log) {
+  const { oldCells } = n
+  if (!oldCells) return n
+  const kept = fieldLogCounts(log).flights > 0
+  const marked = (/** @type {any} */ o, /** @type {boolean} */ on) => {
+    const { keptCells: _, ...rest } = o
+    return on ? { ...rest, keptCells: true } : rest
+  }
+  const { divisionNote: _note, ...out } = n
+  const note = kept || !oldCells.area || oldCells.note === 'dropped' ? oldCells.note : 'linked'
+  return /** @type {any} */ ({
+    ...out,
+    split: marked(n.split, kept && oldCells.area),
+    ...(oldCells.memory ? { modeMemory: marked(n.modeMemory, kept) } : {}),
+    ...(note ? { divisionNote: note } : {}),
+  })
 }
 
 /** O campo corrigido, a null, segue o equipamento: a bateria e o raio da zona de uma base. */
@@ -576,7 +630,7 @@ const FROM_3 = {
   from: 3,
   applies: (p) =>
     (!p.bases && isPoint(p.basePoint)) ||
-    p.split?.mosaic !== MOSAIC_VERSION ||
+    !SAME_CELLS.includes(p.split?.mosaic) ||
     p.split.tileOrientationAuto === undefined ||
     circularUnmarked(p) ||
     magElsewhere(p) ||
@@ -619,7 +673,7 @@ const FROM_3 = {
       }
     }
     const cellMode = split.mode === 'tiles' || split.mode === 'battery'
-    const redone = cellMode && !grid && split.mosaic !== MOSAIC_VERSION
+    const redone = cellMode && !grid && !SAME_CELLS.includes(split.mosaic)
     if (hasArea(p) && (dropped || redone))
       out.divisionNote = dropped || p.divisionNote === 'dropped' ? 'dropped' : 'redone'
     return out

@@ -1,5 +1,5 @@
 import { NO_GUARD } from '../hooks/useFlownGuard.js'
-import { switchKind } from '../mission/modeMemory.js'
+import { splitOf, switchKind } from '../mission/modeMemory.js'
 
 /**
  * Abre o separador `m`; entre a Área e a Geofísica troca também o que é de cada lado, com
@@ -33,6 +33,7 @@ export function switchMode({
       drone,
       params: rawParams,
       splitMode: split.mode,
+      ...(split.keptCells ? { keptCells: true } : {}),
       terrainFollow,
       battery: hw.missionBattery,
       areaRing: ring ?? [],
@@ -46,7 +47,7 @@ export function switchMode({
     if (swap) {
       setDrone(swap.next.drone)
       setParams((p) => ({ ...p, ...swap.next.params }))
-      geom.setSplitParam('mode', swap.next.splitMode)
+      geom.setSplitParam(splitOf(swap.next))
       setTerrainFollow(swap.next.terrainFollow)
       if (swap.next.battery) hw.setMissionBattery(swap.next.battery)
       setModeMemory(swap.memory)
@@ -62,11 +63,11 @@ export function switchMode({
     return
   }
   // o que é de cada lado muda o plano da área; voltar atrás repõe-no
-  const { drone: other, params, splitMode, terrainFollow: follow, battery } = swap.next
+  const { drone: other, params, terrainFollow: follow, battery } = swap.next
   const change = {
     drone: other,
     params,
-    split: { mode: splitMode },
+    split: splitOf(swap.next),
     terrainFollow: follow,
     ...(battery ? { missionBattery: battery } : {}),
   }

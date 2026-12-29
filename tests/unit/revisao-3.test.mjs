@@ -505,6 +505,8 @@ describe('#158: operações de polígonos', () => {
         battery: { usefulMin: 20 },
         split: {
           mode: 'battery',
+          // os quadrados de um projecto com voos feitos: os outros vão em «Blocos»
+          keptCells: true,
           maxSide: 700,
           maxSideAuto: false,
           tileOrientation: 80.55563165573403,

@@ -161,8 +161,9 @@ export const DEFAULT_SPLIT = {
   tileOrientationAuto: true,
   // geração da divisão em células (project.js, MOSAIC_VERSION): 2 = quadrados
   // (buildSquareMosaic); 3 = no modo «Bateria», blocos rectangulares
-  // (batteryBlocks.js)
-  mosaic: 3,
+  // (batteryBlocks.js); 4 = com o magnetómetro, «Bateria» divide como «Blocos»
+  // (plannedSplit.js)
+  mosaic: 4,
 }
 
 /** Rectângulo ou grelha gerados a partir de um ponto-âncora. */

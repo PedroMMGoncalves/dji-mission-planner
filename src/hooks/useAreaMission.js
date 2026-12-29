@@ -112,7 +112,8 @@ export function useAreaMission({
     blockLengthM = null,
     maxStripM = null,
     flightRadiusM = null,
-    split,
+    // aqui a divisão é sempre a com que se planeia
+    splitUsed: split = geom.split,
   } = geom
   const { bases = [], blockBaseState = { key: null, map: {}, cells: null, ring: null, lost: 0 } } =
     basesState
