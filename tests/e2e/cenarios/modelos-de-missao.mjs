@@ -204,10 +204,10 @@ scenario('modelos-de-missao', async () => {
   await captura('geofisica')
   const geoAplicado = await guardado()
   check(
-    'modelos: na Geofísica, o modelo repõe a altura e a divisão em blocos',
+    'modelos: na Geofísica, o modelo repõe a altura e a divisão por bateria',
     geoMudado.params.altitude === 90 &&
       geoMudado.split.mode === 'lines' &&
-      geoAplicado.split.mode === 'blocks' &&
+      geoAplicado.split.mode === 'battery' &&
       igual(geoAplicado.params, geo.params),
     difere(geoAplicado.params, geo.params).join(','),
   )

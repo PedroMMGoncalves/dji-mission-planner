@@ -62,19 +62,18 @@ scenario('magnetometro-r3-m400-l3', async () => {
     'R3: o cartão diz a câmara que o KMZ declara (H20, como voou)',
     /Zenmuse H20/.test(await cartao.getByTestId('mag-specs').innerText()),
   )
-  // #134: escolher o magnetómetro passa a divisão para «Blocos»
+  // a Geofísica começa em «Bateria», que com o magnetómetro liga os voos entre si como
+  // «Blocos» (#134), com a forma e o comprimento automáticos
   await abrirNoPainel(page, 'divisao')
   const divisao = page.getByTestId('card-divisao')
   check(
-    'Geofísica: a divisão passa a «Blocos», com a forma e o comprimento dos blocos',
+    'Geofísica: a divisão passa a «Bateria», sem forma nem comprimento para escolher',
     (await divisao
-      .getByRole('button', { name: /^(Blocos|Blocks)$/ })
+      .getByRole('button', { name: /^(Bateria|Battery)$/ })
       .getAttribute('aria-pressed')) === 'true' &&
-      (await divisao.getByTestId('split-blocks').isVisible()) &&
-      (await divisao
-        .getByRole('button', { name: /^(Rectangulares|Rectangular)$/ })
-        .getAttribute('aria-pressed')) === 'true',
-    await divisao.getByTestId('split-blocks').innerText(),
+      (await divisao.getByTestId('split-battery').isVisible()) &&
+      (await divisao.getByRole('button', { name: /^(Rectangulares|Rectangular)$/ }).count()) === 0,
+    await divisao.getByTestId('split-battery').innerText(),
   )
   // o resto do cenário exporta um só KMZ: sem divisão
   await configure(page, { split: 'Nenhuma' })
