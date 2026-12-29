@@ -1336,8 +1336,8 @@ export default {
     en: 'The split makes no more than {max} cells: divide the area into several projects, with fewer hectares each.',
   },
   'cp.split.outOfSight.lines': {
-    pt: 'Nesta divisão as linhas voam-se inteiras. Escolha uma que as corta («Bateria» ou «Quadrícula»; «Blocos» na Geofísica) ou reparta a área por vários projectos.',
-    en: 'In this split the lines are flown whole. Choose one that cuts them (“Battery” or “Tiles”; “Blocks” in Geophysics) or divide the area into several projects.',
+    pt: 'Esta divisão não corta as linhas. Escolha «Bateria» ou «Quadrícula», ou reparta a área por vários projectos.',
+    en: 'This split does not cut the lines. Choose “Battery” or “Tiles”, or divide the area into several projects.',
   },
   'cp.split.outOfSight.zone': {
     pt: 'A divisão não corta voos abaixo de {min} m de raio: reduza o raio da zona de descolagem para {zone} m ou menos na «Configuração».',
