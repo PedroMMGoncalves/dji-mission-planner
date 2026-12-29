@@ -163,27 +163,27 @@ scenario('preflight-botoes', async () => {
     JSON.stringify(foco),
   )
 
-  // dividida por bateria, com a base marcada, a calibração entra; os voos é que ficam por
-  // ligar, e o botão muda a divisão
+  // na quadrícula, com a base marcada, a calibração entra; os voos é que ficam por
+  // ligar, e o botão muda a divisão (em «Bateria» já se ligam: bateria-ligada.mjs)
   await openDrawer(page, 'voo')
   await page.getByTestId('mag-overhead').fill('2')
   await page.getByTestId('mag-overhead').press('Tab')
   await closeDrawer(page)
-  await configure(page, { split: 'Bateria' })
+  await configure(page, { split: 'Quadrícula' })
   await abrir()
   const blocos = botao('mag-flights-unlinked-cells')
   await blocos.waitFor({ state: 'visible', timeout: 10000 })
   const rotuloBlocos = await blocos.innerText()
   const antesDividir = (await guardado()).split.mode
   check(
-    'botões: com a base marcada, a calibração entra na divisão por bateria',
+    'botões: com a base marcada, a calibração entra na quadrícula',
     (await lista.locator('[data-code="mag-cal-cells"]').count()) === 0,
   )
   await blocos.click()
   check(
     'botões: «Mudar a divisão para «Blocos»» muda-a, e o aviso sai',
     rotuloBlocos === 'Mudar a divisão para «Blocos»' &&
-      antesDividir === 'battery' &&
+      antesDividir === 'tiles' &&
       (await guardado()).split.mode === 'blocks' &&
       (await lista.locator('[data-code="mag-flights-unlinked-cells"]').count()) === 0,
     `${antesDividir} → ${(await guardado()).split.mode}`,

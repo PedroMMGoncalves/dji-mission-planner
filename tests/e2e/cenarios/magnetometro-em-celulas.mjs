@@ -21,7 +21,9 @@ const projecto = (mais = {}) => ({
     ...{ altitude: 50, manualSpacing: 50, angle: 0, magCalibration: false },
     ...{ magReciprocal: true, magControlEvery: 5, magOverlapLines: 2 },
   },
-  split: { mode: 'battery' },
+  // os quadrados com que fica um projecto anterior com voos feitos (`keptCells`): em
+  // «Bateria», o magnetómetro passou a dividir como «Blocos» (bateria-ligada.mjs)
+  split: { mode: 'battery', keptCells: true },
   bases: BASES,
   terrainFollow: { enabled: true, tolerance: 5 },
   ...mais,
@@ -39,7 +41,7 @@ const fotografar = async (page, nome) => {
   await page.getByTestId('drawer-voo').screenshot({ path: join(OUT, nome) })
 }
 
-// Em «Bateria» as linhas nos dois sentidos vão num voo do levantamento, e a sobreposição
+// Nos quadrados as linhas nos dois sentidos vão num voo do levantamento, e a sobreposição
 // entre voos, que ali não entra, diz porquê e propõe «Blocos».
 scenario('magnetometro-em-celulas', async () => {
   const { page, errors } = await comProjecto({ area: fx.rect, dem: false }, projecto())

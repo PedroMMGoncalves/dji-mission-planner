@@ -14,7 +14,9 @@ const ONDE = [RECT_M.x0 + 900, RECT_M.y0 + 700]
 const projecto = (bases) => ({
   drone: { aircraftId: 'M400', payloadId: 'R3' },
   params: { altitude: 50, manualSpacing: 50, angle: 0, magCalibration: true },
-  split: { mode: 'battery' },
+  // em células, onde a figura é um voo à parte: em «Bateria», os quadrados de um projecto
+  // anterior com voos feitos (os de agora são os blocos de bateria-ligada.mjs)
+  split: { mode: 'battery', keptCells: true },
   bases,
   terrainFollow: { enabled: true, tolerance: 5 },
 })
@@ -37,7 +39,7 @@ async function marcarNoMapa(page) {
 const nomeDaFigura = (page) => page.locator('.calibration-label span')
 const linhasDoMapa = (page) => page.locator('.block-label span').allInnerTexts()
 
-// O operador marca o ponto em «Bateria», com várias bases: a figura aparece por cima do
+// O operador marca o ponto numa divisão em células, com várias bases: a figura aparece por cima do
 // plano, com cor e nome próprios, e vai no ZIP num voo só seu.
 scenario('calibracao-no-mapa', async () => {
   const { page, errors } = await comProjecto({ area: fx.rect, dem: false }, projecto(BASES))
