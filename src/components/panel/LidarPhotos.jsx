@@ -7,13 +7,17 @@ import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
-import { Notice } from '../ui/Notice.jsx'
+import { Segmented } from '../ui/Segmented.jsx'
 
 const [MIN, MAX] = PARAM_LIMITS.frontOverlap
+/** As sobreposições de que se diz a velocidade máxima (%). */
+const SHOWN_PCT = [60, 70, 80]
+/** Para baixo, para a sobreposição chegar mesmo. */
+const down = (/** @type {number} */ v) => Math.floor(v * 10) / 10
 
 /**
  * O tamanho e a sobreposição frontal das fotografias, com o intervalo e a sobreposição que
- * saem; quando o Pilot 2 não as programa tão juntas, a velocidade que as daria.
+ * saem, e a velocidade máxima a que se obtém cada sobreposição a esta altura.
  * @param {{
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   sizes: string[],
@@ -41,8 +45,11 @@ export default function LidarPhotos({
     speed,
     frontOverlapPct: params.frontOverlap,
   })
-  // para baixo, para a sobreposição pedida chegar mesmo
-  const slower = photos ? Math.floor(photos.maxSpeed * 10) / 10 : 0
+  const slower = photos ? down(photos.maxSpeed) : 0
+  const speeds = SHOWN_PCT.map((pct) => ({
+    pct,
+    max: pointCloudPhotos({ altitudeM: params.altitude, speed, frontOverlapPct: pct })?.maxSpeed,
+  }))
   return (
     <div
       role="group"
@@ -88,19 +95,41 @@ export default function LidarPhotos({
         </p>
       </Help>
       {photos?.short && (
-        <div className="col-span-2 flex flex-col items-start gap-2">
-          <Notice testId="l3-photo-short">
-            {t('cp.acq.photoShort', {
-              pct: Math.round(photos.overlapPct),
-              asked: Math.round(params.frontOverlap),
-            })}{' '}
-            {slower < speedRange.min && t('cp.acq.photoTooSlow', { v: speedRange.min })}
-          </Notice>
-          {slower >= speedRange.min && (
+        <div className="col-span-2" data-testid="l3-photo-short">
+          {slower >= speedRange.min ? (
             <Button data-testid="l3-photo-slower" onClick={() => setParam('speed', slower)}>
-              {t('cp.acq.photoSlow', { v: slower })}
+              {t('cp.acq.photoSlow', { v: slower, pct: Math.round(params.frontOverlap) })}
             </Button>
+          ) : (
+            <p className="text-xs leading-relaxed text-slate-300">
+              {t('cp.acq.photoTooSlow', { v: speedRange.min })}
+            </p>
           )}
+        </div>
+      )}
+      {photos && (
+        <div className="col-span-2">
+          <Segmented
+            caption
+            testId="l3-photo-speeds"
+            label={t('cp.acq.photoSpeeds', { h: Number(params.altitude.toFixed(1)) })}
+            help={t('cp.acq.photoSpeedsHelp')}
+            value={params.frontOverlap}
+            onChange={(pct) => setParam('frontOverlap', pct)}
+            options={speeds.map(({ pct, max }) => ({
+              value: pct,
+              testId: `l3-photo-speed-${pct}`,
+              className: 'min-h-11',
+              label: (
+                <>
+                  <span className="block">{pct} %</span>
+                  <span className="block">
+                    {t('cp.acq.photoSpeed', { v: Math.min(down(max), speedRange.max) })}
+                  </span>
+                </>
+              ),
+            }))}
+          />
         </div>
       )}
     </div>

@@ -216,6 +216,7 @@ const FAMILIES = {
   'cp.drone.position.*': ['0', '1', '2'],
   'cp.drone.positionShort.*': ['0', '1', '2'],
   'cp.acq.scan.*': PAYLOADS.L3.acquisition.scanModes,
+  'cp.acq.scanUse.*': PAYLOADS.L3.acquisition.scanModes,
   'cp.acq.photo.*': PAYLOADS.L3.acquisition.photoSizes,
   'cards.sum.trigger.*': ['distance', 'time', 'waypoint'],
   'mode.*': ['area', 'geo', ...MODES],
