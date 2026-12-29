@@ -1,6 +1,6 @@
 # Levantamento magnético
 
-Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matrice 300 RTK ou no Matrice 400. Faz-se no modo «Geofísica», no menu lateral: ao escolhê-lo, o sensor passa ao R3 e a divisão em voos a «Blocos». Os cartões são os da missão de área, e o percurso comum está em [Missão de área](missao-de-area.md). O magnetómetro não aparece na lista de payloads da «Área». Cada modo guarda a sua aeronave, altura, espaçamento, divisão e seguimento de terreno: ao voltar à «Área» está tudo como o deixou.
+Este guia cobre o levantamento com o magnetómetro SENSYS MagDrone R3, no Matrice 300 RTK ou no Matrice 400. Faz-se no modo «Geofísica», no menu lateral: ao escolhê-lo, o sensor passa ao R3 e a divisão em voos a «Bateria». Os cartões são os da missão de área, e o percurso comum está em [Missão de área](missao-de-area.md). O magnetómetro não aparece na lista de payloads da «Área». Cada modo guarda a sua aeronave, altura, espaçamento, divisão e seguimento de terreno: ao voltar à «Área» está tudo como o deixou.
 
 **Estado de validação.** Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada. O ficheiro exportado reproduz a estrutura de uma rota que voou num M300 RTK, planeada noutro programa. As regras das linhas de controlo seguem o programa de processamento, mas não foram testadas em dados reais. No Matrice 400 os valores escritos no ficheiro são hipóteses por confirmar. Faça um voo de teste curto antes do primeiro levantamento.
 
@@ -41,20 +41,22 @@ As linhas de controlo voam-se na perpendicular às do levantamento e servem para
 
 ## 3. Dividir em voos
 
-Ao entrar na «Geofísica», o cartão 4 passa para o modo «Blocos». A área é cortada em faixas na perpendicular às linhas, e cada faixa em voos pelo tempo útil. Cada voo é um bloco: o comprimento da faixa ao longo das linhas, e as linhas que cabem numa bateria.
+Ao entrar na «Geofísica», o cartão 4 passa para o modo «Bateria». A área é cortada em faixas na perpendicular às linhas, e cada faixa em voos pelo tempo útil. Cada voo é um bloco: o comprimento da faixa ao longo das linhas, e as linhas que cabem numa bateria.
 
-- «Rectangulares» (por omissão) ou «Quadrados». Os rectangulares têm o dobro do comprimento ao longo das linhas e metade da largura, com a mesma área: menos viragens.
-- «Comprimento pela bateria»: o comprimento sai do tempo útil, arredondado a um múltiplo do intervalo das linhas de controlo. Desligue-o para escrever o seu. O cartão diz o comprimento com que as faixas saíram.
+- Em «Bateria» os blocos são rectangulares e do comprimento que cabe na bateria. Em «Blocos» escolhe-se: «Rectangulares» (por omissão) ou «Quadrados». Os rectangulares têm o dobro do comprimento ao longo das linhas e metade da largura, com a mesma área: menos viragens.
+- «Comprimento pela bateria» (em «Blocos»): o comprimento sai do tempo útil, arredondado a um múltiplo do intervalo das linhas de controlo. Desligue-o para escrever o seu. O cartão diz o comprimento com que as faixas saíram.
 - Os limites das faixas ficam sobre linhas de controlo, e essa linha voa-se nas duas faixas: é ela que liga as faixas no nivelamento. Quando as linhas de controlo que já existem não servem, cada limite leva uma sua. As faixas das pontas podem sair diferentes das do meio.
 - Os voos de cada faixa saem parecidos: o último não fica com o que sobra.
 - Cada voo cabe no alcance visual da «Configuração», medido do pior ponto da zona de descolagem. Com um alcance curto (500 m), é o tamanho e não a bateria que corta os voos, e saem mais. Um comprimento escrito à mão também não passa do que se vê.
 
-O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. Não corta pelo alcance visual: se algum voo não couber nele, o cartão e o preflight avisam, e o remédio é «Blocos». As duas opções seguintes funcionam nos modos «Blocos» e «Linhas».
+O modo «Linhas» continua disponível. Corta a rota no fim de uma linha quando o voo enche o tempo útil, com as linhas inteiras de ponta a ponta. Serve uma área estreita, em que as linhas não afastam a aeronave da base. Não corta pelo alcance visual: se algum voo não couber nele, o cartão e o preflight avisam, e o remédio é «Bateria» ou «Blocos». As duas opções seguintes funcionam nos modos «Bateria», «Blocos» e «Linhas».
 
 - **Troços de controlo por voo.** Cada voo voa, no fim, o troço de cada linha de controlo que cruza as suas linhas. Não é preciso voltar aos blocos já voados.
 - «Sobreposição entre voos»: cada voo recomeça pelas últimas linhas do anterior, dentro da mesma faixa. Vem ligada, com uma linha: sem ela, voos lado a lado não têm nada em comum e não se consegue acertar o nível entre eles. O preflight avisa se houver voos soltos, ou faixas sem nada em comum: numa área estreita com as linhas em diagonal, nenhuma linha passa de uma faixa para a outra, e cada voo fica no seu bloco em vez de ir buscar uma linha à faixa vizinha. Uma ou duas linhas é a regra prática, por testar em dados reais.
 
-O modo «Bateria» também funciona, mas dá mais voos, porque cada quadrado leva as suas linhas de controlo e o seu tempo de descolagem. Nesse modo a sobreposição e o voo de calibração não entram, e o preflight avisa.
+O modo «Blocos» dá os mesmos voos que «Bateria», e deixa escolher a forma e o comprimento dos blocos. Em «Quadrícula» cada voo fica sozinho, sem linhas nem cruzamentos em comum com os outros, e não há como acertar o nível entre eles: a sobreposição não entra, e o preflight avisa.
+
+Um projecto de uma versão anterior dividido por «Bateria» abre com os voos ligados e di-lo. Se já tiver voos feitos, fica com os quadrados em que se voaram; o cartão 4 oferece «Dividir de novo», que os liga mas pode pôr por voar o que já se voou.
 
 ## 4. Margem e zonas de exclusão
 
@@ -70,11 +72,11 @@ Vem ligado. No fim do cartão 3, carregue em «Escolher no mapa» para marcar o 
 
 - Faça-o uma vez por dia de campo, e de novo se desmontar o sensor.
 - Nos dias a seguir ao primeiro, carregue em «Exportar só o voo de calibração (KMZ)», em «Medidas da calibração», e voe esse ficheiro antes do primeiro voo do dia. Não desligue a calibração a meio da campanha: a divisão em voos e os números das linhas mudam. O ficheiro não sai se faltar relevo debaixo de parte da figura, ou se ela atravessar uma zona a não sobrevoar ou entrar no relevo; com bases, nem se faltar relevo no caminho entre a base e a figura, se ele entrar no relevo ou se não conseguir contornar uma zona. A aplicação diz qual é o caso, e o texto debaixo do botão diz de onde descolar.
-- Em «Bateria» e «Quadrícula» a figura não vai na missão: exporte-a à parte. O preflight avisa se esse voo tiver problemas de relevo, de zonas, de alcance ou de bateria.
+- Em «Quadrícula» e sem bases marcadas, a figura não vai na missão: marque uma base, ou exporte-a à parte. O preflight avisa se esse voo tiver problemas de relevo, de zonas, de alcance ou de bateria.
 - Com o ponto muito perto da primeira linha, os últimos lados do oito já descem para o levantamento. A 250 m ou mais ficam à altura pedida.
 - O ponto é o desta área: ao limpar, desenhar ou importar outra, escolha-o de novo.
 - Escolha um ponto onde o campo magnético varie pouco.
-- Sem bases, em «Blocos», se a figura não couber no alcance visual com a primeira faixa, voa-se primeiro a faixa mais perto do ponto. Se o ponto ficar longe de todas as linhas, a figura faz um voo só seu e o preflight avisa: a aplicação não muda o ponto que marcou. O mesmo acontece se a figura e as linhas não couberem juntas na bateria.
+- Sem bases, em «Bateria» ou «Blocos», se a figura não couber no alcance visual com a primeira faixa, voa-se primeiro a faixa mais perto do ponto. Se o ponto ficar longe de todas as linhas, a figura faz um voo só seu e o preflight avisa: a aplicação não muda o ponto que marcou. O mesmo acontece se a figura e as linhas não couberem juntas na bateria.
 - A altura por omissão é 120 m sobre o terreno e nunca fica abaixo da do levantamento.
 - Se a figura ficar em cima de uma zona «Não sobrevoar», a missão não se exporta: mude o ponto de calibração (ou reduza o lado). A figura não contorna zonas.
 - Sem ponto marcado, a missão sai sem o voo de calibração: o painel diz isso, e o aviso do preflight tem o botão «Escolher o ponto no mapa».

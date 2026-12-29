@@ -132,13 +132,13 @@ Quando a missão não cabe numa bateria, escolha como a partir.
 | «Nenhuma» | Um só voo | A missão cabe numa bateria |
 | «Faixas» | Corta a rota em grupos de linhas pela área máxima que indicar | Quer blocos de área conhecida |
 | «Linhas» | Corta a rota no fim de uma linha, com o menor número de voos que cabem no tempo útil e as linhas repartidas entre eles | Linhas compridas que não se devem partir, numa área estreita |
-| «Blocos» | Corta a área em faixas na perpendicular às linhas e cada faixa em voos pelo tempo útil | Só no modo «Geofísica», e o seu modo por omissão: áreas grandes, com cada voo perto da base |
-| «Bateria» | Divide a área em blocos rectangulares, ao longo das linhas, que cabem numa bateria | Áreas grandes com várias bases; cada bloco fica perto da sua base |
+| «Blocos» | Corta a área em faixas na perpendicular às linhas e cada faixa em voos pelo tempo útil | Só no modo «Geofísica», para escolher a forma e o comprimento dos blocos |
+| «Bateria» | Divide a área em blocos rectangulares, ao longo das linhas, que cabem numa bateria | Áreas grandes com várias bases; cada bloco fica perto da sua base. É o modo por omissão da «Geofísica», onde divide como «Blocos», para os voos ficarem ligados |
 | «Quadrícula» | Quadrados do lado que indicar | Quer decidir o tamanho à mão |
 
 Em «Linhas», o tempo de cada voo conta a deslocação de ida e volta. Com bases marcadas é a da base do voo, e o corte refaz-se quando a base muda de sítio. Sem bases é a de uma base junto do voo, a menor possível: marque as bases para o número de voos ficar certo. Com «Seguir terreno» conta também as subidas. Uma linha que sozinha não caiba na bateria fica num voo só dela, com um aviso.
 
-Em «Bateria» e «Quadrícula» pode desligar uma célula clicando nela no mapa.
+Em «Bateria» e «Quadrícula» pode desligar uma célula clicando nela no mapa. Na «Geofísica» só em «Quadrícula»: em «Bateria» não há células.
 
 As bases atribuídas à mão e as células desligadas gravam-se com a divisão em que as escolheu. Se mudar de divisão, passam para os blocos novos que ficam no mesmo sítio; se voltar à anterior, voltam como estavam. Quando as células desligadas não passam inteiras, o cartão 4 diz quantos hectares voltam a ser voados e quantos deixam de o ser: confirme-as no mapa.
 
