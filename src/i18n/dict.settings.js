@@ -209,7 +209,7 @@ export default {
   /* ---- Bateria da missão (divisão por bateria) ---- */
   'cp.split.batteryType': { pt: 'Tipo de bateria', en: 'Battery type' },
   'cp.split.usefulMin': { pt: 'Tempo útil', en: 'Usable time' },
-  'cp.split.usefulReset': { pt: '↺ {min}', en: '↺ {min}' },
+  'cp.split.usefulReset': { pt: 'Repor {min} min', en: 'Reset to {min} min' },
   'cp.split.usefulResetTitle': {
     pt: 'Voltar ao tempo útil da bateria ({min} min)',
     en: 'Back to the battery’s usable time ({min} min)',
