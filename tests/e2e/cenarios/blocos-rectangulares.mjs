@@ -33,7 +33,7 @@ scenario('blocos-rectangulares-bateria', async () => {
   const lados = /de (\d+)(?:–(\d+))? × (\d+)(?:–(\d+))? m/.exec(await texto())
   check(
     'blocos: uma missão nova divide-se em blocos rectangulares, com as medidas dentro do tecto',
-    (await savedProject(page)).split.mosaic === 3 &&
+    (await savedProject(page)).split.mosaic === 4 &&
       Boolean(lados) &&
       lados.slice(1).every((m) => m === undefined || Number(m) <= 1000),
     await texto(),
@@ -75,7 +75,7 @@ scenario('blocos-rectangulares-bateria', async () => {
   const aberto = await savedProject(page)
   check(
     'blocos: um projecto gravado com quadrados abre com os de agora, sem as escolhas, e di-lo',
-    aberto.split.mosaic === 3 &&
+    aberto.split.mosaic === 4 &&
       aberto.disabledTiles.length === 0 &&
       Object.keys(aberto.blockBase ?? {}).length === 0 &&
       aberto.divisionNote === 'dropped' &&

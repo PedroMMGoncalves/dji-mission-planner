@@ -80,7 +80,7 @@ scenario('projecto-antigo-mosaico-e-base', async () => {
   const gravado = await savedProject(page)
   check(
     'antigo: dispensada a nota, grava-se no formato de agora, sem ela',
-    (await nota.count()) === 0 && gravado.split.mosaic === 3 && !gravado.divisionNote,
+    (await nota.count()) === 0 && gravado.split.mosaic === 4 && !gravado.divisionNote,
     JSON.stringify([gravado.split.mosaic, gravado.divisionNote ?? null]),
   )
   check('antigo: sem erros de página', errors.length === 0, errors.join(' | '))
