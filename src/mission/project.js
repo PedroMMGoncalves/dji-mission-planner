@@ -23,7 +23,9 @@
  *
  * Versão do WPML (`wpmlVersion`): o namespace dos dois ficheiros do KMZ, de
  * todos os modos (WPML_VERSIONS, src/utils/exporters.js). Um projecto sem
- * ela, ou com uma que não é da lista, abre com a 1.0.2.
+ * ela, ou com uma que não é da lista, abre com a 1.0.2. `wpmlChosen` diz se foi
+ * o piloto a escolhê-la: por escolher, segue a aeronave (wpmlChoice.js); sem a
+ * marca, de um projecto anterior, não se sabe.
  *
  * A checklist de campo e o registo de voos (`checklist`, fieldLog.js) vão no ficheiro
  * (projectFileText), e não na gravação automática: no browser têm a sua chave
@@ -96,6 +98,7 @@ export const PROJECT_KEYS = [
   'obstacleHeightM',
   'safety',
   'wpmlVersion',
+  'wpmlChosen',
   'demFile',
 ]
 /** Esquema JSON (draft 2020-12) do ficheiro v3, servido com a aplicação: public/schema/. */
@@ -178,6 +181,7 @@ export function serializeProject(state) {
     demFile,
     safety,
     wpmlVersion,
+    wpmlChosen,
   } = state
   const hasChoices =
     [...(disabledTiles ?? [])].length > 0 || Object.keys(blockBase ?? {}).length > 0
@@ -239,6 +243,8 @@ export function serializeProject(state) {
     safety: normalizeSafety(safety),
     // o namespace WPML dos dois ficheiros do KMZ
     wpmlVersion: normalizeWpmlVersion(wpmlVersion),
+    // e se foi o piloto a escolhê-lo (ausente quando não se sabe)
+    wpmlChosen: wpmlChosen ?? undefined,
     // o ficheiro de relevo não vai no projecto: só o nome e se é MDT ou
     // MDS, para a escolha voltar quando o mesmo ficheiro for reimportado
     demFile: normalizeDemFile(demFile) ?? undefined,
@@ -247,7 +253,8 @@ export function serializeProject(state) {
 
 /**
  * O trabalho que um projecto leva, resumido, para saber se já está num ficheiro: dois
- * projectos iguais dão o mesmo. O separador aberto, as notas de abertura e o tempo útil da
+ * projectos iguais dão o mesmo. O separador aberto, as notas de abertura, quem escolheu a
+ * versão do WPML (conta a versão) e o tempo útil da
  * bateria, que também muda na Configuração, não são trabalho que se perca; a bateria
  * escolhida (`missionBattery`) é.
  * @param {any} state o de serializeProject
@@ -259,6 +266,7 @@ export function projectFingerprint(state) {
     missionMode: null,
     confirmChoices: null,
     divisionNote: null,
+    wpmlChosen: null,
   })
   const text = JSON.stringify([{ ...saved, appVersion: null }, state.missionBattery ?? null])
   return textMark(text)
@@ -326,7 +334,8 @@ export function projectFileName(missionName) {
  *  - obstacleHeightM: vegetação e obstáculos das bacias de visão, 0-60 m
  *  - demFile: nome e tipo (MDT/MDS) do ficheiro de relevo importado, ou null
  *  - safety: acções de segurança, sempre presente
- *  - wpmlVersion: o namespace WPML, sempre presente
+ *  - wpmlVersion: o namespace WPML, sempre presente; wpmlChosen: se o piloto o
+ *    escolheu, só quando o ficheiro o diz
  *  - checklist: a checklist de campo com o registo de voos, se o ficheiro a traz
  */
 export function normalizeProject(file) {
@@ -403,6 +412,7 @@ export function normalizeProject(file) {
   out.wpmlVersion = normalizeWpmlVersion(
     p.wpmlVersion ?? AIRCRAFT[out.drone?.aircraftId]?.wpmlReference,
   )
+  if (typeof p.wpmlChosen === 'boolean') out.wpmlChosen = p.wpmlChosen
   const checklist = readFieldLog(p.checklist)
   if (checklist) out.checklist = checklist
   if (!oldCells) return out

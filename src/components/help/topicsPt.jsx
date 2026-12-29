@@ -1241,12 +1241,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
       title: 'Preflight',
       body: (
         <p>
-          O <strong>preflight</strong> (a pastilha no cabeçalho) abre a lista por cima do mapa:
-          bloqueios primeiro, depois avisos e, fechadas, as notas (o clique em «Notas» abre-as). O
-          botão de um item resolve-o, pede um clique no mapa ou abre o cartão certo; se muda um
-          parâmetro, di-lo no nome. Os avisos repetidos do mesmo tipo (a zona reduzida em várias
-          bases, os voos longe da base) juntam-se numa tabela, uma linha por base ou por voo. Fecha
-          no ✕ ou com <Kbd>Esc</Kbd>.
+          O <strong>preflight</strong> (a pastilha no cabeçalho) abre a lista por cima do mapa. O
+          topo diz se se pode exportar e quantos bloqueios e avisos há, um por assunto: vários voos
+          com o mesmo aviso contam uma vez, com o pior caso na frase e a tabela em «Ver voos» (ou
+          «Ver bases»). As notas vêm fechadas (o clique em «Notas» abre-as). O botão de um item
+          resolve-o, pede um clique no mapa ou abre o cartão certo; se muda um parâmetro, di-lo no
+          nome. O que a aplicação mudou (o espaçamento, a versão WPML) fica dito numa linha, com
+          «Desfazer» ou «Repor». Fecha no ✕ ou com <Kbd>Esc</Kbd>.
         </p>
       ),
     },

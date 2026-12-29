@@ -28,7 +28,7 @@ import {
   vlosFor,
 } from '../mission/equipment.js'
 import { missionWpml } from '../mission/missionWpml.js'
-import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
+import { NEW_WPML, followWpml, openWpml, pickWpml } from '../mission/wpmlChoice.js'
 import { resolveSensor } from '../utils/geo.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { FOV_LIMITS_DEG } from '../mission/limits/params.js'
@@ -40,18 +40,6 @@ export const NO_MISSION_BATTERY = Object.freeze({
   usefulMin: /** @type {number|null} */ (null),
 })
 
-/**
- * A versão do WPML ao mudar de aeronave: vai para a que o Pilot 2 escreve na
- * nova (a 1.0.6 no Matrice 400, #152), salvo se o piloto escolheu outra.
- * @param {string} version
- * @param {string} from aeronave de antes
- * @param {string} to
- */
-export function wpmlVersionFor(version, from, to) {
-  const usual = (id) => AIRCRAFT[id]?.wpmlReference ?? DEFAULT_WPML_VERSION
-  return from !== to && version === usual(from) ? usual(to) : version
-}
-
 export function useHardware({ t }) {
   // seleção de hardware: aeronave + payload (T1.1)
   const [drone, setDroneState] = useState(
@@ -62,16 +50,26 @@ export function useHardware({ t }) {
       }),
   )
   const [custom, setCustom] = useState(DEFAULT_CUSTOM_SENSOR)
-  // versão do namespace WPML dos dois ficheiros do KMZ (a 1.0.2 por omissão,
-  // em todas as aeronaves: a documentada e a única com voo confirmado)
-  const [wpmlVersion, setWpmlVersion] = useState(DEFAULT_WPML_VERSION)
-  // mudar de aeronave leva a versão do WPML (wpmlVersionFor)
-  const setDrone = useCallback(
-    (next) => {
-      setWpmlVersion((v) => wpmlVersionFor(v, drone.aircraftId, next.aircraftId))
-      setDroneState(next)
-    },
+  // versão do namespace WPML dos dois ficheiros do KMZ, e se foi o piloto a
+  // escolhê-la: por escolher, segue a aeronave (src/mission/wpmlChoice.js)
+  const [wpmlChoice, setWpmlChoice] = useState(
+    /** @type {import('../mission/wpmlChoice.js').WpmlChoice} */ (NEW_WPML),
+  )
+  const wpmlVersion = wpmlChoice.version
+  // mudar de aeronave leva a versão do WPML
+  const setDrone = useCallback((next) => {
+    setWpmlChoice((w) => followWpml(w, next.aircraftId))
+    setDroneState(next)
+  }, [])
+  /** A versão escolhida pelo piloto. */
+  const setWpmlVersion = useCallback(
+    (/** @type {string} */ v) => setWpmlChoice(pickWpml(v, drone.aircraftId)),
     [drone.aircraftId],
+  )
+  /** A de um projecto que se abre, depois da aeronave dele. */
+  const openWpmlVersion = useCallback(
+    (version, chosen, aircraftId) => setWpmlChoice(openWpml(version, chosen, aircraftId)),
+    [],
   )
   // afinações por payload (T1.2): { [payloadId]: { effectiveFov, e os modos
   // de aquisição de um LiDAR que os tenha (lidarAcquisition) } }
@@ -250,6 +248,11 @@ export function useHardware({ t }) {
     wpml,
     wpmlVersion,
     setWpmlVersion,
+    // com quem a decidiu: o que desfazer e refazer repõem
+    wpmlChoice,
+    setWpmlChoice,
+    wpmlChosen: wpmlChoice.chosen,
+    openWpmlVersion,
     equipmentBatteries,
   }
 }

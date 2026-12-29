@@ -5,7 +5,7 @@
  * por cima, fecha-se. Nada corre sem o clique.
  */
 import { proposalCost } from '../mission/lidarProposal.js'
-import { preflightActionsFor } from '../mission/preflightActions.js'
+import { preflightActionsFor, resolvePlace } from '../mission/preflightActions.js'
 
 export function usePreflightActions({
   t,
@@ -16,6 +16,10 @@ export function usePreflightActions({
   lidar,
   // a folga por voo que faz os blocos caber na bateria (useBlockSlack)
   slack,
+  // o espaçamento que o objectivo do magnetómetro pede (usePreflightChanges)
+  spacing,
+  // «Propor bases», como no cartão delas (useBaseActions)
+  proposal,
   setMode,
   setWpmlVersion,
   setParams,
@@ -30,21 +34,40 @@ export function usePreflightActions({
     // as mesmas condições dos controlos do painel
     canFollowTerrain: missionMode === 'area' && terrain.status === 'ready' && terrainCovers,
     canSplitBlocks: missionMode === 'area' && !geom.gridCells,
+    canUseSpacing: spacing.wanted != null,
+    canProposeBases: missionMode === 'area' && proposal.ready && !proposal.running,
   }
-  /** @returns {{label: string, onClick: () => void, leaves?: 'map'|'panel'}|null} */
+  /** @returns {{label: string, onClick: () => void, leaves?: 'map'|'panel', link?: boolean}|null} */
   const button = (a) => {
     switch (a.do) {
       case 'open': {
         const place = t(a.place.title)
         return {
-          label:
-            a.place.mode === missionMode
+          label: a.label
+            ? t(a.label)
+            : a.place.mode === missionMode
               ? t('preflight.act.open', { place })
               : t('preflight.act.openIn', { place, mode: t(`mode.${a.place.mode}`) }),
           onClick: () => openPlace(a.place),
           leaves: 'panel',
+          ...(a.link ? { link: true } : {}),
         }
       }
+      case 'use-spacing':
+        return {
+          label: t('preflight.act.useSpacing', { s: spacing.wanted }),
+          onClick: spacing.apply,
+        }
+      case 'propose-bases':
+        // o progresso, o resultado e o desfazer são os do cartão
+        return {
+          label: t('preflight.act.proposeBases'),
+          onClick: () => {
+            openPlace(resolvePlace('bases', missionMode))
+            proposal.start()
+          },
+          leaves: 'panel',
+        }
       case 'go-mode':
         return {
           label: t('preflight.act.goMode', { mode: t(`mode.${a.mode}`) }),

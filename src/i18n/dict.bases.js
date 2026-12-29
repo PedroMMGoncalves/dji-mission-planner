@@ -505,8 +505,8 @@ export default {
   'bases.a4.sets': { pt: '{n} necessários', en: '{n} needed' },
   // a câmara declarada no lugar do magnetómetro (declaredStandIn): ficha, relatório
   'bases.a4.standInUnflown': {
-    pt: 'O KMZ declara a câmara {standIn} ({enums}) no lugar do magnetómetro. A rota só abre se o Pilot 2 a aceitar sem essa câmara montada, o que está por verificar: experimente antes do dia de campo.',
-    en: 'The KMZ declares the camera {standIn} ({enums}) in place of the magnetometer. The route opens only if Pilot 2 accepts it without that camera fitted, which has not been verified: try it before the field day.',
+    pt: 'O KMZ declara a câmara {standIn} ({enums}) no lugar do magnetómetro.',
+    en: 'The KMZ declares the camera {standIn} ({enums}) in place of the magnetometer.',
   },
   'bases.a4.standInFlown': {
     pt: 'O KMZ declara a câmara {standIn} ({enums}) no lugar do magnetómetro. Uma missão com estes valores já voou.',

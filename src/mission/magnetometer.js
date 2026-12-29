@@ -223,15 +223,29 @@ export function magVerdict({ altitudeM, spacingM, objective, minSourceM = 0 }) {
   if (!a) return null
   const says = (ok, key, vars = {}) => ({ ok, ratio: Math.round(a.ratio * 100) / 100, key, vars })
   const over = (key, k) => says(false, key, { h: round1(altitudeM), max: round1(k * altitudeM) })
-  if (!a.map) return over('cp.mag.fitOver', MAG_OBJECTIVES.map)
+  // o máximo é o do objectivo, também acima de 2 × a altura
   if (objective === 'derivatives' && !a.derivatives)
     return over('cp.mag.fitOverDerivatives', MAG_OBJECTIVES.derivatives)
   if (objective === 'modelling' && !a.modelling)
     return over('cp.mag.fitOverModelling', MAG_OBJECTIVES.modelling)
+  if (!a.map) return over('cp.mag.fitOver', MAG_OBJECTIVES.map)
   if (minSourceM > 0 && altitudeM > minSourceM)
     return says(false, 'cp.mag.fitSourceLost', { src: round1(minSourceM) })
   if (a.modelling) return says(true, 'cp.mag.fitModelling')
   return says(true, a.derivatives ? 'cp.mag.fitDerivatives' : 'cp.mag.fitMap')
+}
+
+/**
+ * O maior espaçamento que serve o objectivo à altura dada, à décima de metro para
+ * baixo: posto no campo, não deixa outro aviso. null se nem o menor que se voa serve.
+ * @param {{objective?: string, altitudeM: number}} o
+ * @returns {number|null}
+ */
+export function magMaxSpacingM({ objective, altitudeM }) {
+  if (!(altitudeM > 0)) return null
+  const k = MAG_OBJECTIVES[objective ?? 'map'] ?? MAG_OBJECTIVES.map
+  const m = Math.floor(k * altitudeM * 10 + 1e-6) / 10
+  return m >= MAG_MIN_SPACING_M ? m : null
 }
 
 /** Direcção das linhas (0–179°) perpendicular à direcção das estruturas. */

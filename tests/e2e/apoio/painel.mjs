@@ -85,6 +85,11 @@ export async function abrirNotas(page) {
   if ((await notas.count()) > 0 && (await notas.getAttribute('aria-expanded')) !== 'true')
     await notas.click()
 }
+/** Abre as tabelas («Ver voos») dos avisos com vários voos, que vêm fechadas. */
+export async function abrirTabelas(page) {
+  const fechadas = page.getByTestId('preflight-rows').and(page.locator('[aria-expanded="false"]'))
+  while ((await fechadas.count()) > 0) await fechadas.first().click()
+}
 export const pillText = async (page) =>
   (await page.getByTestId('preflight-pill').innerText()).trim()
 // sem bloqueios a pastilha diz «Pronto a exportar» ou só os avisos («3 avisos»,

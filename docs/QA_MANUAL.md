@@ -702,12 +702,27 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   KMZ por nível e, no Circular em vários voos, a rota num só KMZ.
 - ☐ Área com 15 ou mais bases e zonas reduzidas (relevo acidentado); abrir
   o **preflight** no cabeçalho.
-  **Esperado:** a lista abre por cima do mapa, sem o empurrar; no topo as
-  contagens de bloqueios, avisos e notas; os bloqueios primeiro, depois os
+  **Esperado:** a lista abre por cima do mapa, sem o empurrar; no topo, «Pode
+  exportar» ou «Não pode exportar» e quantos bloqueios e avisos há, os
+  mesmos da pastilha (um por assunto, não por voo); os bloqueios primeiro, depois os
   avisos, sempre abertos, e as notas, fechadas atrás de **Notas** com a
-  contagem (o clique abre-as); as zonas reduzidas numa só tabela (base, zona, desnível,
-  voo mais baixo), da pior para a melhor, com os mesmos números das frases
-  de antes; Esc ou ✕ fecha, e o foco volta à pastilha.
+  contagem (o clique abre-as); as zonas reduzidas num só item, com a tabela
+  (base, zona, desnível, voo mais baixo) fechada atrás de **Ver bases**, da pior
+  para a melhor; Esc ou ✕ fecha, e o foco volta à pastilha.
+- ☐ Área com vários voos fora da distância VLOS e uma base; no aviso, **Ver
+  voos** e depois **Propor bases**.
+  **Esperado:** um só aviso, com o pior voo na frase e a tabela fechada até ao
+  clique; «Propor bases» fecha a lista, abre o cartão 5 e a proposta corre lá,
+  com o progresso e **Cancelar**; Ctrl+Z desfaz.
+- ☐ «Geofísica» com as linhas mais afastadas do que o objectivo pede; no
+  aviso, **Usar N m** e depois **Desfazer**.
+  **Esperado:** o aviso sai sem dar lugar a outro do espaçamento; uma linha diz o
+  espaçamento novo e de quantos para quantos voos passa a missão; «Desfazer»
+  repõe o anterior. **Alterar altura** abre o cartão 3.
+- ☐ Área nova; mudar a aeronave para o M400. Depois **Repor**, na linha
+  «Versão WPML alterada para 1.0.6».
+  **Esperado:** a versão muda sozinha e a lista di-lo; «Repor» volta à anterior,
+  conta como escolha, e fica o aviso com o botão, também depois de recarregar.
 - ☐ Área com relevo, sem base; abrir o **preflight**, abrir **Notas** e
   carregar em **Marcar a base no mapa**. Num aviso, carregar em **Abrir
   «Parâmetros de voo»**.

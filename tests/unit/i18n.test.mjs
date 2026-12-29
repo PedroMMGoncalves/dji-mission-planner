@@ -148,6 +148,7 @@ const FAMILIES = {
   'preflight.p1-focus-*': ['unset', 'first'],
   'preflight.section.*': ['block', 'warn', 'info'],
   'preflight.group.*': Object.keys(PREFLIGHT_TABLES),
+  'preflight.worst.*': Object.keys(PREFLIGHT_TABLES).filter((c) => PREFLIGHT_TABLES[c].worst),
   'preflight.groupNote.*': Object.keys(PREFLIGHT_TABLES).filter((c) => PREFLIGHT_TABLES[c].note),
   'preflight.col.*': Object.keys(PREFLIGHT_COLUMNS),
   'preflight.cell.*': Object.keys(PREFLIGHT_COLUMNS),
@@ -368,6 +369,7 @@ const itemTexts = items.flatMap((x) => {
   const shared = table
     ? [
         ...(table.note ? [`preflight.groupNote.${x.code}`] : []),
+        ...(table.worst ? [`preflight.worst.${x.code}`] : []),
         ...table.cols.map((col) => `preflight.cell.${col}`),
       ]
     : []
@@ -698,7 +700,9 @@ const circular = (circularPlan) => ({
     circularPlan,
   },
 })
-const BLOQUEIOS = { preflight: [{ level: 'block' }, { level: 'block' }, { level: 'warn' }] }
+const BLOQUEIOS = {
+  preflight: ['x', 'y', 'x'].map((code) => ({ level: 'block', code })),
+}
 const NA_BASE = { mode: 'base', base: { label: 'B' } }
 
 const ritmo = (mais) => photoPace({ askedM: 5, speed: 15, minS: 0.7, ...mais })

@@ -233,7 +233,7 @@ function retrato(a) {
     geometria,
     passos: stack.length,
     soltos: a.own.map(([v]) => v),
-    hardware: [a.hw.drone, a.hw.custom, a.hw.payloadTuning, a.hw.missionBattery, a.hw.wpmlVersion],
+    hardware: [a.hw.drone, a.hw.custom, a.hw.payloadTuning, a.hw.missionBattery, a.hw.wpmlChoice],
     params: a.areaParams.rawParams,
     bases: a.basesState.bases,
     blocos: a.basesState.blockBaseState,

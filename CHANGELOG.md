@@ -23,6 +23,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   sítio. Fechados, os grupos dizem os valores alterados, e os botões do preflight abrem o grupo certo.
   «Óptima» chama-se aqui «Menos linhas». Os cálculos e o cartão com câmara ou LiDAR não mudam.
 
+### Alterado (lista do preflight)
+
+- **O preflight conta assuntos, e o topo diz se se pode exportar**: 9 voos fora da distância VLOS são
+  1 aviso, com o pior caso na frase e os voos na tabela que «Ver voos» abre.
+- **Avisos com o botão que os resolve**: «Propor bases» na distância VLOS e «Usar N m» no espaçamento
+  do magnetómetro, com o efeito no número de voos e «Desfazer».
+- **A versão WPML ajusta-se à da aeronave quando ninguém a escolheu**, com «Repor». Um projecto
+  anterior com outra versão não muda sozinho: fica o aviso.
+
 ### Alterado (textos do preflight)
 
 - **Todos os avisos do preflight foram reescritos**, em português e em inglês: o problema, os valores

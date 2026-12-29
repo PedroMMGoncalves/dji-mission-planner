@@ -23,6 +23,39 @@ export default {
   'preflight.section.block': { pt: 'Bloqueios', en: 'Blockers' },
   'preflight.section.warn': { pt: 'Avisos', en: 'Warnings' },
   'preflight.section.info': { pt: 'Notas', en: 'Notes' },
+  'preflight.section.suggest': { pt: 'Sugestões', en: 'Suggestions' },
+  'preflight.head.can': { pt: 'Pode exportar', en: 'Ready to export' },
+  'preflight.head.cannot': { pt: 'Não pode exportar', en: 'Cannot export' },
+  'preflight.head.clean': { pt: 'sem avisos', en: 'no warnings' },
+  'preflight.head.rth': {
+    pt: 'RTH a {rth} m, acima do limite de {cap} m',
+    en: 'RTH at {rth} m, above the {cap} m limit',
+  },
+  'preflight.rows.flights': { pt: 'Ver voos', en: 'See flights' },
+  'preflight.rows.bases': { pt: 'Ver bases', en: 'See bases' },
+  /* ---- O que mudou, com o botão que o repõe (usePreflightChanges) ---- */
+  'preflight.change.spacing': {
+    pt: 'Espaçamento alterado para {s} m.',
+    en: 'Spacing changed to {s} m.',
+  },
+  'preflight.change.flights': {
+    pt: 'A missão passa de {from} para {to} voos.',
+    en: 'The mission goes from {from} to {to} flights.',
+  },
+  'preflight.change.flightsOne': {
+    pt: 'A missão passa de {from} voos para 1.',
+    en: 'The mission goes from {from} flights to 1.',
+  },
+  'preflight.change.flightsSame': {
+    pt: 'O número de voos não muda ({to}).',
+    en: 'The number of flights does not change ({to}).',
+  },
+  'preflight.change.undo': { pt: 'Desfazer', en: 'Undo' },
+  'preflight.change.wpml': {
+    pt: 'Versão WPML alterada para {v}',
+    en: 'WPML version changed to {v}',
+  },
+  'preflight.change.restore': { pt: 'Repor', en: 'Restore' },
   /* ---- Os botões dos itens (src/mission/preflightActions.js) ---- */
   'preflight.act.open': { pt: 'Abrir «{place}»', en: 'Open “{place}”' },
   'preflight.act.openIn': {
@@ -70,6 +103,10 @@ export default {
     pt: 'Usar a versão WPML {v}',
     en: 'Use WPML version {v}',
   },
+  'preflight.act.useSpacing': { pt: 'Usar {s} m', en: 'Use {s} m' },
+  'preflight.act.changeHeight': { pt: 'Alterar altura', en: 'Change height' },
+  'preflight.act.proposeBases': { pt: 'Propor bases', en: 'Propose bases' },
+  'preflight.act.loadDsm': { pt: 'Carregar DSM', en: 'Load DSM' },
   'preflight.readyWarnings': {
     pt: 'Pode exportar. Leia os avisos antes de voar.',
     en: 'Ready to export. Read the warnings before flying.',
@@ -1090,6 +1127,55 @@ export default {
   'preflight.group.block-radio-minor': {
     pt: '{count} voos com possível perda de sinal de rádio',
     en: '{count} flights with possible loss of radio signal',
+  },
+  // o pior caso de um grupo, antes da nota: a tabela vem fechada
+  'preflight.worst.base-zone-drop': {
+    pt: 'Na base {base}, há {relief} m de desnível a {at} m do ponto e o voo poderia ficar {drop} m mais baixo.',
+    en: 'At base {base}, the ground changes by {relief} m at {at} m from the point and the flight could be {drop} m lower.',
+  },
+  'preflight.worst.base-zone-zero': {
+    pt: 'Na base {base}, há {relief} m de desnível a {at} m do ponto e o voo poderia ficar {drop} m mais baixo.',
+    en: 'At base {base}, the ground changes by {relief} m at {at} m from the point and the flight could be {drop} m lower.',
+  },
+  'preflight.worst.block-base-unreachable': {
+    pt: 'No voo {flight}, a deslocação demora {min} min.',
+    en: 'On flight {flight}, travel takes {min} min.',
+  },
+  'preflight.worst.block-vlos': {
+    pt: 'O voo {flight} chega a {m} m da base {base}.',
+    en: 'Flight {flight} reaches {m} m from base {base}.',
+  },
+  'preflight.worst.block-vlos-detour': {
+    pt: 'O voo {flight} chega a {m} m da base {base}.',
+    en: 'Flight {flight} reaches {m} m from base {base}.',
+  },
+  'preflight.worst.block-vlos-zone': {
+    pt: 'No pior caso, o voo {flight} chega a {m} m da base {base}.',
+    en: 'In the worst case, flight {flight} reaches {m} m from base {base}.',
+  },
+  'preflight.worst.battery-block': {
+    pt: 'O voo {flight} dura {min} min.',
+    en: 'Flight {flight} takes {min} min.',
+  },
+  'preflight.worst.battery-block-base': {
+    pt: 'O voo {flight} dura {min} min.',
+    en: 'Flight {flight} takes {min} min.',
+  },
+  'preflight.worst.block-viewshed': {
+    pt: 'O relevo tapa {pct} % do voo {flight}, a cerca de {m} m da base {base}.',
+    en: 'The terrain hides {pct} % of flight {flight}, at about {m} m from base {base}.',
+  },
+  'preflight.worst.block-viewshed-minor': {
+    pt: 'O relevo tapa {pct} % do voo {flight}, a cerca de {m} m da base {base}.',
+    en: 'The terrain hides {pct} % of flight {flight}, at about {m} m from base {base}.',
+  },
+  'preflight.worst.block-radio': {
+    pt: 'O sinal pode falhar em {pct} % do voo {flight}, a cerca de {m} m da base {base}.',
+    en: 'The signal may fail on {pct} % of flight {flight}, at about {m} m from base {base}.',
+  },
+  'preflight.worst.block-radio-minor': {
+    pt: 'O sinal pode falhar em {pct} % do voo {flight}, a cerca de {m} m da base {base}.',
+    en: 'The signal may fail on {pct} % of flight {flight}, at about {m} m from base {base}.',
   },
   // as colunas: o cabeçalho e a célula, com os params de cada item
   'preflight.col.base': { pt: 'Base', en: 'Base' },

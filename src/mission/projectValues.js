@@ -270,6 +270,7 @@ export function correctOtherParts(p, project, bad) {
     gcpConfig: fixGcpConfig,
     safety: fixSafety,
     wpmlVersion: fixWpmlVersion,
+    wpmlChosen: (v) => (typeof v === 'boolean' ? { value: v, bad: [] } : removed('wpmlChosen', v)),
     obstacleHeightM: fixObstacle,
     faceConfig: fixConfig('faceConfig', normalizeFaceConfig),
     orbitConfig: fixConfig('orbitConfig', normalizeOrbitConfig),

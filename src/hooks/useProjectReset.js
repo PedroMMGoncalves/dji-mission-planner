@@ -117,7 +117,7 @@ export function useProjectReset({
       ...own,
       [hw.drone, hw.setDrone],
       // depois da aeronave, que leva consigo a versão do WPML (setDrone)
-      [hw.wpmlVersion, hw.setWpmlVersion],
+      [hw.wpmlChoice, hw.setWpmlChoice],
       [hw.custom, hw.setCustom],
       [hw.payloadTuning, hw.setPayloadTuning],
       [hw.missionBattery, hw.setMissionBattery],

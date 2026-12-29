@@ -14,7 +14,7 @@ import { fx } from '../apoio/dados.mjs'
 import { exportKmz } from '../apoio/exportar.mjs'
 import { dragMarker } from '../apoio/mapa.mjs'
 import { openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, configure } from '../apoio/painel.mjs'
+import { abrirNoPainel, abrirTabelas, configure, undo } from '../apoio/painel.mjs'
 import { savedProject } from '../apoio/projecto.mjs'
 import { ground, toM } from '../fixtures.mjs'
 import { analyseRoute, readRoutes } from '../kmz.mjs'
@@ -141,6 +141,7 @@ scenario('bases-multiplas', async () => {
   ]
   await dragMarker(page, pin('A'), far[0] - box.x - box.width / 2, far[1] - box.y - box.height / 2)
   await page.getByTestId('preflight-pill').click()
+  await abrirTabelas(page)
   const lista = await page.getByTestId('preflight-list').innerText()
   // com um voo, a frase; com vários, a tabela «N voos excedem a
   // distância VLOS», uma linha por voo: voo, bloco, base e distância no pior caso
@@ -158,23 +159,50 @@ scenario('bases-multiplas', async () => {
       .join(' | ')
       .slice(0, 300),
   )
-  // o botão vale também para a tabela: um só, e leva ao cartão das bases
+  // o botão vale também para a tabela: um só, «Propor bases», que abre o cartão
+  // das bases e arranca lá a proposta
   const doGrupo = page
     .getByTestId('preflight-list')
     .locator('[data-code="block-vlos"]')
     .getByTestId('preflight-action')
   const nBotoes = await doGrupo.count()
+  const rotulo = (await doGrupo.first().innerText()).trim()
   await doGrupo.first().click()
   check(
-    'bases: o aviso do alcance visual tem um botão que abre «Bases e segurança»',
+    'bases: «Propor bases», no aviso do alcance visual, abre «Bases e segurança»',
     nBotoes === 1 &&
+      rotulo === 'Propor bases' &&
       (await page.getByTestId('preflight-list').count()) === 0 &&
       (await page
         .getByTestId('card-bases')
         .locator(':scope > h3 > button')
         .getAttribute('aria-expanded')) === 'true',
-    `${nBotoes} botões`,
+    `${nBotoes} botões, ${rotulo}`,
   )
+  // a proposta é a do cartão: o resultado lá, os voos fora do alcance a menos, e
+  // desfaz-se com o Ctrl+Z
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="propose-bases"]')?.dataset.state === 'idle' &&
+      document.querySelector('[data-testid="bases-proposal"]'),
+    null,
+    { timeout: 30000 },
+  )
+  await zonesReady(page)
+  await page.getByTestId('preflight-pill').click()
+  const foraDepois = await page
+    .getByTestId('preflight-list')
+    .locator('[data-code="block-vlos"]')
+    .evaluateAll((l) => l.reduce((n, e) => n + Number(e.dataset.group ?? 1), 0))
+  await page.keyboard.press('Escape')
+  const foraAntes = Number(/(\d+) voos excedem a distância VLOS/.exec(lista)?.[1] ?? 1)
+  check(
+    'bases: a proposta arranca com o botão do aviso e tira voos de fora do alcance',
+    foraDepois < foraAntes,
+    `${foraAntes} → ${foraDepois}`,
+  )
+  await undo(page)
+  await zonesReady(page)
 
   // o projecto guarda as bases e as atribuições, e volta igual
   await page.waitForTimeout(800)

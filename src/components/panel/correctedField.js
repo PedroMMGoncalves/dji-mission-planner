@@ -24,6 +24,9 @@ export const FIELD_NAMES = {
   wpmlVersion: {
     self: 'safety.wpmlVersion',
   },
+  wpmlChosen: {
+    self: 'safety.wpmlVersion',
+  },
   params: {
     self: 'cards.flight',
     altitude: 'cards.correctedAltitude',

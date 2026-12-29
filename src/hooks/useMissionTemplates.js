@@ -24,12 +24,12 @@ import {
   templatesToJson,
 } from '../mission/missionTemplates.js'
 import { splitOf, switchKind } from '../mission/modeMemory.js'
+import { followWpml } from '../mission/wpmlChoice.js'
 import { errorInfo } from '../utils/appError.js'
 import { browserStorage } from '../utils/browserStorage.js'
 import { downloadBlob, safeFileStem } from '../utils/exporters.js'
 import { redoFields, sameValue, undoFields } from './areaGeometry/history.js'
 import { NO_GUARD } from './useFlownGuard.js'
-import { wpmlVersionFor } from './useHardware.js'
 
 /** O que se diz junto dos botões do modo `mode`, e só nele. */
 const NOTES = {
@@ -69,7 +69,7 @@ export function undoHardware(now, before, given) {
       { payloadPositionIndex: 0, ...given.drone },
     )
     out.drone = withPayloadPosition(rest, at)
-    if (now.wpmlVersion === given.wpmlVersion) out.wpmlVersion = before.wpmlVersion
+    if (sameValue(now.wpmlChoice, given.wpmlChoice)) out.wpmlChoice = before.wpmlChoice
   }
   out.payloadTuning = undoFields(now.payloadTuning, before.payloadTuning, {
     [given.drone.payloadId]: given.payloadTuning[given.drone.payloadId],
@@ -250,7 +250,7 @@ export function useMissionTemplates({
     const back = (key) => (sameValue(now.hw[key], after.hw[key]) ? was.hw[key] : now.hw[key])
     const { setSplitParam } = geom
     now.hw.setDrone(back('drone'))
-    now.hw.setWpmlVersion(back('wpmlVersion'))
+    now.hw.setWpmlChoice(back('wpmlChoice'))
     now.hw.setCustom(redoFields(now.hw.custom, was.hw.custom, after.hw.custom))
     now.hw.setPayloadTuning(
       redoFields(now.hw.payloadTuning, was.hw.payloadTuning, after.hw.payloadTuning),
@@ -295,14 +295,14 @@ export function useMissionTemplates({
   const applyNow = (tpl, next) => {
     const geo = mode === 'geo'
     const hardware = (h) =>
-      pickKeys(h, ['drone', 'custom', 'payloadTuning', 'missionBattery', 'wpmlVersion'])
+      pickKeys(h, ['drone', 'custom', 'payloadTuning', 'missionBattery', 'wpmlChoice'])
     // o que o modelo encontrou e o que deixou: desfazer repõe a diferença, e só
     // onde nada mudou depois
     const before = { ...hardware(hw), terrainFollow, splitMode: split.mode }
     const given = {
       ...next,
       missionBattery: next.battery,
-      wpmlVersion: wpmlVersionFor(hw.wpmlVersion, hw.drone.aircraftId, next.drone.aircraftId),
+      wpmlChoice: followWpml(hw.wpmlChoice, next.drone.aircraftId),
     }
     const config = own?.config ?? rawParams
     const token = applySettings(tpl.split ?? null, () => {
@@ -331,7 +331,7 @@ export function useMissionTemplates({
           drone: back.drone,
           terrainFollow: back.terrainFollow,
           missionBattery: back.battery ?? was.missionBattery,
-          wpmlVersion: wpmlVersionFor(was.wpmlVersion, was.drone.aircraftId, back.drone.aircraftId),
+          wpmlChoice: followWpml(was.wpmlChoice, back.drone.aircraftId),
         }
         setParams((p) => ({ ...p, ...back.params }))
         // o modo da divisão é de cada lado: applySettings viu o do outro
@@ -344,7 +344,7 @@ export function useMissionTemplates({
       const hwBack = undoHardware(was, before, given)
       now.hw.setDrone(hwBack.drone)
       // depois da aeronave, que leva consigo a versão do WPML (setDrone)
-      now.hw.setWpmlVersion(hwBack.wpmlVersion)
+      now.hw.setWpmlChoice(hwBack.wpmlChoice)
       now.hw.setCustom(hwBack.custom)
       now.hw.setPayloadTuning(hwBack.payloadTuning)
       now.hw.setMissionBattery(hwBack.missionBattery)

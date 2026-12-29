@@ -42,7 +42,8 @@ export function useAppSession({
     missionBatteryType,
     batteryMin,
     wpmlVersion,
-    setWpmlVersion,
+    wpmlChosen,
+    openWpmlVersion,
   } = hw
   const { bases, setBases, blockBaseState, setBlockBaseState, setSelectedBaseId, setBaseProposal } =
     basesState
@@ -120,6 +121,7 @@ export function useAppSession({
       obstacleM,
       safety,
       wpmlVersion,
+      wpmlChosen,
       demFileLabel,
       demSurface,
       demMemory,
@@ -150,7 +152,7 @@ export function useAppSession({
       setDemMemory,
       openProjectTerrain,
       setSafety,
-      setWpmlVersion,
+      openWpmlVersion,
     },
     equipment,
     onLoaded: fitToArea,

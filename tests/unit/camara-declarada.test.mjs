@@ -1,6 +1,6 @@
 /**
  * O magnetómetro voa-se com uma câmara declarada no lugar dele, porque a DJI não
- * o lista. O relatório e a ficha de campo dizem qual, e o que está por verificar.
+ * o lista. O relatório e a ficha de campo dizem qual.
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -16,8 +16,8 @@ const texto = (el) =>
   renderToStaticMarkup(el)
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
-const POR_VERIFICAR =
-  /declara a câmara Zenmuse H30 \(82\/0\) no lugar do magnetómetro\. A rota só abre se o Pilot 2 a aceitar sem essa câmara montada, o que está por verificar/
+const DECLARADA = /declara a câmara Zenmuse H30 \(82\/0\) no lugar do magnetómetro\./
+const AVISO = /por verificar|só abre se|experimente/
 
 describe('a câmara declarada no lugar do magnetómetro', () => {
   test('é a que o ficheiro leva; as câmaras declaram-se a si próprias', () => {
@@ -46,7 +46,8 @@ describe('a câmara declarada no lugar do magnetómetro', () => {
     const m400 = declaredStandIn(AIRCRAFT.M400, PAYLOADS.R3)
     const m300 = declaredStandIn(AIRCRAFT.M300RTK, PAYLOADS.R3)
     for (const f of [ident, ficha]) {
-      expect(f(m400)).toMatch(POR_VERIFICAR)
+      expect(f(m400)).toMatch(DECLARADA)
+      expect(f(m400)).not.toMatch(AVISO)
       expect(f(m300)).toMatch(/Zenmuse H20 \(42\/0\).*já voou/)
       expect(f(null)).not.toMatch(/no lugar do magnetómetro/)
     }

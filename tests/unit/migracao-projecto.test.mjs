@@ -603,6 +603,7 @@ describe('valores inválidos: passam à omissão, e dizem-se', () => {
         'gcpConfig',
         'safety',
         'wpmlVersion',
+        'wpmlChosen',
         'modeMemory',
         'blockBase',
       ]

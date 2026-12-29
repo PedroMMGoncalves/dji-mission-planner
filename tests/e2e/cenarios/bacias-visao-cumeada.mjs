@@ -6,6 +6,7 @@ import { afastar, clickMap, dragMarker, HILL_M, mapProjector } from '../apoio/ma
 import { openMission } from '../apoio/pagina.mjs'
 import {
   abrirNoPainel,
+  abrirTabelas,
   closeDrawer,
   configure,
   marcarBase,
@@ -113,6 +114,7 @@ scenario('bacias-visao-cumeada', async () => {
   // mais voos do mesmo código, a lista junta-os numa tabela, uma linha por
   // voo: voo, base, percentagem e distância (src/mission/preflightGroups.js)
   await page.getByTestId('preflight-pill').click()
+  await abrirTabelas(page)
   let lista = await page.getByTestId('preflight-list').innerText()
   /** Os avisos `codes` do voo: a frase dele, ou «célula | célula» da sua linha na tabela. */
   const avisosDoVoo = (voo, codes) =>
@@ -296,6 +298,7 @@ scenario('bacias-visao-cumeada', async () => {
     { timeout: 15000 },
   )
   await page.getByTestId('preflight-pill').click()
+  await abrirTabelas(page)
   lista = await page.getByTestId('preflight-list').innerText()
   check(
     'cumeada: do alto da cumeada os avisos desaparecem (relevo e rádio)',

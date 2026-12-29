@@ -502,6 +502,8 @@ export default function AppHeader({
   // item do preflight
   modeExportLabel,
   preflightAction = null,
+  // o que mudou, com o botão que o repõe (usePreflightChanges)
+  preflightChanges = [],
   // a sua dica, a mesma no botão do fim do painel do separador
   modeExportTitle = null,
   modePlanOk,
@@ -647,6 +649,7 @@ export default function AppHeader({
             <PreflightList
               items={preflight}
               actionFor={preflightAction}
+              changes={preflightChanges}
               inactive={overlayOpen}
               baseColors={baseColors}
               onClose={(focusPill) => {

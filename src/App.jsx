@@ -24,6 +24,7 @@ import { useImportCheck } from './hooks/useImportCheck.js'
 import { useGuardedSettings } from './hooks/useGuardedSettings.js'
 import { usePreflight } from './hooks/usePreflight.js'
 import { usePreflightActions } from './hooks/usePreflightActions.js'
+import { usePreflightChanges } from './hooks/usePreflightChanges.js'
 import { useProjectReset } from './hooks/useProjectReset.js'
 import { useReferenceLayers } from './hooks/useReferenceLayers.js'
 import { useMissionTemplates } from './hooks/useMissionTemplates.js'
@@ -477,23 +478,6 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
   const { leaveOut } = area
   useEffect(() => leaveOut(preflightState.leftOut), [leaveOut, preflightState.leftOut])
 
-  const preflightAction = usePreflightActions({
-    t,
-    missionMode,
-    terrainState: guarded.terrainState,
-    geom: guarded.geom,
-    lidar,
-    slack,
-    setMode,
-    setWpmlVersion,
-    setParams: guarded.areaParams.setParams,
-    onLeaveDay: () => day.setOpen(false),
-    openPlace,
-    // aberto sem tirar o foco nem mostrar um painel recolhido: o passo é no mapa
-    revealCard: (card) => setReveal({ mode: missionMode, card, quiet: true }),
-    showMode,
-  })
-
   // a exportação do separador aberto (src/app/modeExport.js)
   const { modeExport, modePlanOk, modeExportLabel, modeExportTitle, gated } = modeExportOf({
     t,
@@ -535,6 +519,40 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     area,
     circular,
     fileLog,
+  })
+
+  // os botões do preflight, e o que por eles mudou, com o que o repõe
+  // (src/hooks/usePreflightActions.js, usePreflightChanges.js)
+  const { changes: preflightChanges, spacing } = usePreflightChanges({
+    t,
+    hw,
+    areaParams,
+    setParam: guarded.areaParams.setParam,
+    area,
+    missionMode,
+    projectEpoch: session.epoch,
+  })
+  const preflightAction = usePreflightActions({
+    t,
+    missionMode,
+    terrainState: guarded.terrainState,
+    geom: guarded.geom,
+    lidar,
+    slack,
+    spacing,
+    proposal: {
+      ready: blocks?.length > 0,
+      running: baseActions.proposing,
+      start: baseActions.proposeBasesForBlocks,
+    },
+    setMode,
+    setWpmlVersion,
+    setParams: guarded.areaParams.setParams,
+    onLeaveDay: () => day.setOpen(false),
+    openPlace,
+    // aberto sem tirar o foco nem mostrar um painel recolhido: o passo é no mapa
+    revealCard: (card) => setReveal({ mode: missionMode, card, quiet: true }),
+    showMode,
   })
 
   // modelos de missão, no cartão da aeronave de cada modo
@@ -668,6 +686,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
           modeExport={modeExport}
           modeExportLabel={modeExportLabel}
           preflightAction={preflightAction}
+          preflightChanges={preflightChanges}
           modeExportTitle={modeExportTitle}
           modePlanOk={modePlanOk}
           reportOk={missionMode === 'area' ? Boolean(area.planOk) : Boolean(modeFlown)}

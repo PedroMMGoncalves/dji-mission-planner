@@ -32,9 +32,14 @@ export default function ReportPreflight({ items, counts, baseColors }) {
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {sec.entries.map((e, i) =>
               e.kind === 'group' ? (
-                <PreflightGroup key={`g-${e.code}`} group={e} baseColors={baseColors} />
+                <PreflightGroup key={`g-${e.code}`} group={e} baseColors={baseColors} open />
               ) : (
-                <PreflightItem key={`${e.item.code}-${i}`} item={e.item} tone={e.level} />
+                <PreflightItem
+                  key={`${e.item.code}-${i}`}
+                  item={e.item}
+                  more={e.more}
+                  tone={e.level}
+                />
               ),
             )}
           </ul>

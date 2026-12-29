@@ -13,6 +13,7 @@ import { openMission } from '../apoio/pagina.mjs'
 import {
   abrirNoPainel,
   abrirNotas,
+  abrirTabelas,
   configure,
   label,
   marcarBase,
@@ -44,6 +45,7 @@ scenario('propor-bases-sitio-alto', async () => {
   const preflightText = async () => {
     await page.getByTestId('preflight-pill').click()
     await abrirNotas(page)
+    await abrirTabelas(page)
     const text = await page.getByTestId('preflight-list').innerText()
     await page.getByTestId('preflight-pill').click()
     return text

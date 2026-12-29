@@ -172,11 +172,9 @@ scenario('magnetometro-r3-m400-l3', async () => {
   await configure(page, { split: 'Voo único' })
   await abrirNoPainel(page, 'missao')
   check(
-    'R3 no M400: declara a H30 e diz que a rota só abre se o Pilot 2 a aceitar assim',
+    'R3 no M400: diz que o KMZ declara a H30, sem aviso de primeiro voo',
     /Zenmuse H30/.test(await cartao.getByTestId('mag-specs').innerText()) &&
-      /sem essa câmara montada: por verificar|not yet verified/.test(
-        await cartao.getByTestId('mag-specs').innerText(),
-      ),
+      !/por verificar|not yet verified/.test(await cartao.getByTestId('mag-specs').innerText()),
   )
   await exportReady(page)
   const f400 = await exportKmz(page, join(OUT, 'magnetometro-r3-m400.kmz'))

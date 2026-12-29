@@ -143,12 +143,40 @@ scenario('preflight-botoes', async () => {
     rotulo.trim(),
   )
 
-  // um aviso que leva a um cartão: o foco no título dele, e a página no sítio
+  // vários voos do mesmo aviso: um assunto, com o pior caso, e a tabela fechada
   await page.evaluate(() => document.activeElement?.blur())
   await abrir()
+  const vlos = lista.locator('[data-level="warn"][data-code="block-vlos"]')
+  const verVoos = vlos.getByTestId('preflight-rows')
+  const tabela = vlos.locator('table')
+  const fechadaAntes = !(await tabela.isVisible())
+  const frase = (await vlos.innerText()).replace(/\s+/g, ' ')
+  await verVoos.click()
+  check(
+    'botões: «Ver voos» abre a tabela, que vem fechada, e a frase já diz o pior caso',
+    fechadaAntes &&
+      (await tabela.isVisible()) &&
+      (await tabela.locator('tbody tr').count()) ===
+        Number(await vlos.getAttribute('data-group')) &&
+      /chega a \d+ m da base/.test(frase),
+    frase.slice(0, 200),
+  )
+  const assuntos = await lista.locator('li[data-level="warn"]').count()
+  const avisosDe = (texto) => Number(/(\d+) avisos?/.exec(texto)?.[1])
+  const cabecalho = await page.getByTestId('preflight-verdict').innerText()
+  const pastilha = await page.getByTestId('preflight-pill').innerText()
+  check(
+    'botões: o cabeçalho e a pastilha contam assuntos, não voos',
+    /^Pode exportar ·/.test(cabecalho.trim()) &&
+      avisosDe(cabecalho) === assuntos &&
+      avisosDe(pastilha) === assuntos,
+    `${cabecalho} | ${pastilha} | ${assuntos}`,
+  )
+
+  // um aviso que leva a um cartão: o foco no título dele, e a página no sítio
   await lista
-    .locator('[data-level="warn"][data-code="block-vlos"]')
-    .getByRole('button', { name: /^Abrir «/ })
+    .getByTestId('preflight-action')
+    .filter({ hasText: /^Abrir «(Parâmetros de voo|Divisão em voos|Bases e segurança)»/ })
     .first()
     .click()
   await page.waitForTimeout(300)

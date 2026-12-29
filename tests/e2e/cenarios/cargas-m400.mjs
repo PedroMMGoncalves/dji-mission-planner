@@ -396,12 +396,12 @@ scenario('m400-magnetometro-declarado', async () => {
     ),
   )
   const DITO =
-    /declara a câmara Zenmuse H30 \(82\/0\) no lugar do magnetómetro\. A rota só abre se o Pilot 2 a aceitar sem essa câmara montada/
+    /declara a câmara Zenmuse H30 \(82\/0\) no lugar do magnetómetro\.(?! A rota só abre se)/
   await page.getByRole('button', { name: /^Relatório$/ }).click()
   const noRelatorio = page.getByTestId('rep-declared')
   await noRelatorio.waitFor({ timeout: 10000 })
   check(
-    'M400 + R3: o relatório diz a câmara que o KMZ declara e o que está por verificar',
+    'M400 + R3: o relatório diz a câmara que o KMZ declara',
     DITO.test(await noRelatorio.innerText()),
     await noRelatorio.innerText(),
   )

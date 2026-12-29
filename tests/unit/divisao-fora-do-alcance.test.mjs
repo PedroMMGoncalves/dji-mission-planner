@@ -243,8 +243,7 @@ describe('«Linhas» e «Faixas» não cortam pelo tamanho', () => {
     expect(i.params).toMatchObject({ n: m.blocks.length, r: 400, vlos: 500, zone: 100 })
     expect(splitOutOfSight(m.blocks, { vlosM: 500, mode: 'lines' }).cause).toBe('lines')
     for (const key of ['preflight.vlos-no-base', 'cp.split.outOfSight.lines'])
-      for (const name of ['«Bateria»', '«Quadrícula»'])
-        expect(dictionary[key].pt).toContain(name)
+      for (const name of ['«Bateria»', '«Quadrícula»']) expect(dictionary[key].pt).toContain(name)
     // no cartão da divisão, o aviso é o mesmo com a câmara e não fala da Geofísica
     expect(dictionary['cp.split.outOfSight.lines'].pt).not.toContain('Geofísica')
     // e essa divisão faz a mesma área à vista
