@@ -85,7 +85,7 @@ export function planear(c, mudar = {}, opcoes = {}) {
       mode: c.split,
       maxAreaHa: 20,
       tileSize: 250,
-      mosaic: 3,
+      mosaic: 4,
       ...(c.form ? { blockShape: c.form } : {}),
       ...(forma.noFly ? { noFlyZones: [0] } : {}),
     },
