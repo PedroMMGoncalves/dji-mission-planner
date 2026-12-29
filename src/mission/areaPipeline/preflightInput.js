@@ -132,8 +132,14 @@ export function magnetometerInput({
   const { lineChangeS, overheadS } = timeModelFor(params, sensorType)
   const cal = plan?.calLines > 0 ? plan.calLines : 0
   let shortLines = 0
-  // (os lados da manobra de calibração não são linhas do levantamento, #108)
-  for (const seg of (plan?.lines ?? []).slice(cal)) {
+  // (os lados da manobra de calibração não são linhas do levantamento, #108; em células, as
+  // de sentido contrário estão à cabeça de uma delas)
+  const backFrom = plan?.reciprocalFrom ?? Infinity
+  const backN = plan?.reciprocalFrom != null ? plan.reciprocalOf.length : 0
+  const survey = (plan?.lines ?? []).filter(
+    (_, i) => i >= cal && !(i >= backFrom && i < backFrom + backN),
+  )
+  for (const seg of survey) {
     const core = turf.distance(seg[0], seg[1], { units: 'meters' }) - 2 * overshootM
     if (overshootM > 0 && core < 2 * overshootM) shortLines += 1
   }
@@ -145,7 +151,7 @@ export function magnetometerInput({
           ? tf.blocks3.map((b) => ({
               tf: b,
               controlFrom: b.controlFrom ?? null,
-              calLines: b.calibration ? cal : 0,
+              calLines: b.calibration ? cal : (b.reciprocalLines ?? 0),
             }))
           : [{ tf, controlFrom: plan?.tieStartLine ?? null, calLines: cal }],
         crossingLimitM(params.altitude),
@@ -155,6 +161,7 @@ export function magnetometerInput({
   // acima disto a verificação par a par demora mais do que o plano (#146)
   const table =
     plan && plan.lines.length <= MAX_CHECKED_LINES ? lineTable(plan, { blocks, overshootM }) : []
+  const carrier = blocks?.length > 1 ? blocks.find((b) => b.reciprocalLines) : null
   const crossings = params.magControlEvery > 0 ? controlCrossings(table) : { lines: 0, under: 0 }
   return {
     overshootM,
@@ -168,7 +175,7 @@ export function magnetometerInput({
         : [],
     surveyRows: plan
       ? (plan.surveyRows ??
-        (Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length) - cal)
+        (Number.isInteger(plan.tieStartLine) ? plan.tieStartLine - cal : survey.length))
       : null,
     crossingHeights: heights,
     toleranceM: toleranceM < askedM ? toleranceM : null,
@@ -207,6 +214,8 @@ export function magnetometerInput({
       heightM: Math.max(params.altitude, params.magCalHeightM),
     },
     reciprocal: params.magReciprocal ? reciprocalState(plan, table) : null,
+    // em células, o voo que leva as linhas nos dois sentidos pode não ser o primeiro
+    reciprocalFlight: carrier ? (labels[carrier.id] ?? String(carrier.id)) : null,
     flights: blocks?.length ?? 1,
     // voos que o nivelamento não consegue ligar entre si (#142)
     flightGroups: blocks?.length > 1 ? flightGroups(table).length : 1,

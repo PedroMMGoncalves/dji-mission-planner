@@ -4204,6 +4204,19 @@ cruzamentos nem na ligação entre voos. Quando o primeiro voo não leva as
 duas passagens de pelo menos uma das linhas, o preflight avisa
 (`reciprocalState`): a diferença levaria também o desnível entre voos.
 
+*Em células* («Bateria», «Quadrícula», grelha importada; `reciprocalInCells`,
+`src/mission/reciprocalCells.js`). O par vai à cabeça de um voo do levantamento, o primeiro
+pela ordem de voo que tenha três linhas em serpentina e em que as duas ligações novas não
+saiam do chão da célula. Em «Bateria» é ainda o primeiro em que o par cabe no tempo útil, com
+a deslocação à base e sem o relevo. Encolher a divisão para lhe dar lugar mudava todos os
+voos (em dez missões, nenhum ficava igual, e numa passavam de 69 para 145); escolher outro voo não
+muda nenhum. Na quadrícula e numa grelha importada as células são fixas: vai no primeiro, e o
+preflight diz se passa da bateria. O preflight diz sempre que voo o leva
+(`mag-reciprocal-flight`), e avisa se nenhum pode (`mag-reciprocal-missing`). Em 942 missões
+ao acaso, medidas nos KMZ, os outros voos ficaram com a mesma rota, ponto a ponto; em «Bateria»
+nenhum passou do tempo útil. Sem bases, o zero das alturas é o chão mais baixo debaixo da
+rota, e o par pode baixá-lo (0,3 m no pior caso): mudam os números das alturas, não a altitude.
+
 **Um só voo (#103, #152).** Uma missão que cabe num voo voa as linhas de
 controlo inteiras, as do plano. Se com elas passar do tempo útil, leva-as
 cortadas às linhas que cruza, como nos outros voos, e é esse voo que se

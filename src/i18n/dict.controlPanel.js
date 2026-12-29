@@ -1056,8 +1056,8 @@ export default {
     en: 'Lines in both directions',
   },
   'cp.mag.reciprocalHint': {
-    pt: 'No início do primeiro voo, duas linhas voam-se também ao contrário: a diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Ligue no primeiro dia da campanha ou quando remontar o sensor.',
-    en: 'At the start of the first flight, two lines are also flown in reverse: the difference between the two directions is the heading error left by the calibration. Turn on for the first day of the campaign or after remounting the sensor.',
+    pt: 'No início do primeiro voo das linhas, duas voam-se também ao contrário (por «Bateria», no primeiro voo em que caibam): a diferença entre os dois sentidos é o erro de rumo que a calibração deixou. Ligue no primeiro dia da campanha ou quando remontar o sensor.',
+    en: 'At the start of the first flight of the lines, two are also flown in reverse (with “Battery”, in the first flight where they fit): the difference between the two directions is the heading error left by the calibration. Turn on for the first day of the campaign or after remounting the sensor.',
   },
   'cp.mag.margin': {
     pt: 'Margem à volta da área',

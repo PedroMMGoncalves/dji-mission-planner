@@ -322,6 +322,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-flights-unlinked-cells': open('magDesign'),
   'mag-reciprocal-missing': open('split'),
   'mag-reciprocal-split': open('split'),
+  'mag-reciprocal-flight': why(NOTE),
   'mag-coarse-terrain': open('terrain'),
   // importar um MDS, ou marcar o ficheiro como MDS: no próprio cartão
   'mag-bare-terrain': open('areaCard'),

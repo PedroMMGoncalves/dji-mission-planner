@@ -715,8 +715,12 @@ export default {
     en: 'Only {n} survey lines: with fewer than {min} the grid is mostly interpolation. Reduce the spacing or enlarge the area.',
   },
   'preflight.mag-reciprocal-missing': {
-    pt: 'As linhas nos dois sentidos não entram neste plano: precisam de três linhas seguidas, em sentidos alternados, e de uma divisão que não seja em células.',
-    en: 'The lines in both directions are not in this plan: they need three consecutive lines in alternating directions, and a split that is not into cells.',
+    pt: 'As linhas nos dois sentidos não entram neste plano: precisam de um voo com três linhas seguidas, em sentidos alternados, e que as ligações entre elas não saiam do seu chão. Use blocos maiores ou menos espaço entre linhas.',
+    en: 'The lines in both directions are not in this plan: they need a flight with three consecutive lines in alternating directions, with links between them that do not leave its ground. Use larger blocks or less space between lines.',
+  },
+  'preflight.mag-reciprocal-flight': {
+    pt: 'As linhas nos dois sentidos vão à cabeça do voo {flight}: a diferença entre as duas passagens mede-se nesse voo.',
+    en: 'The lines in both directions are at the start of flight {flight}: the difference between the two passes is measured in that flight.',
   },
   'preflight.mag-edge': {
     pt: 'A cerca de 100 m do limite da área, a redução ao polo e o ângulo de tilt são pouco fiáveis, porque dependem do campo de fora, que não é medido. A área desenhada deve incluir essa margem (ou ligue «Margem»).',

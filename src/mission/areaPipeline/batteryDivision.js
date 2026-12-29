@@ -139,6 +139,7 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     maxStripM: longestStripFor(c.vlosM, { zoneRadiusM, overshootM }),
     flightRadiusM: c.flightRadiusM,
     reciprocal: options.reciprocal,
+    reciprocalFits: split.mode === 'battery' && !gridCells,
     figureApart: bases.length > 0,
     fixed,
   })
