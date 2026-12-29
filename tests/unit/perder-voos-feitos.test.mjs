@@ -418,6 +418,11 @@ describe('a conta', () => {
       angle: 20,
       altitude: 50,
     })
+    // só vêm os campos que mudam: os outros ficam os de agora
+    for (const grupo of ['custom', 'payloadTuning', 'terrainFollow', 'safety']) {
+      const com = { ...agora, [grupo]: { a: 1, b: 2 } }
+      expect(changedProject(com, { [grupo]: { b: 3 } })[grupo], grupo).toEqual({ a: 1, b: 3 })
+    }
     expect(changedProject(agora, { noFlyZones: [] }).split).toEqual({
       mode: 'tiles',
       noFlyZones: [],
