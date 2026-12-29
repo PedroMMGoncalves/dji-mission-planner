@@ -16,7 +16,7 @@ export {
   computeGSD,
   lineSpacing,
   lidarPointDensity,
-  lidarMinimumRange,
+  lidarDensityOverTerrain,
   lidarPasses,
   workingPrr,
   photoInterval,

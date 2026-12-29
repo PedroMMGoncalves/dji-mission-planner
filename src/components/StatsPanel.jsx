@@ -66,13 +66,15 @@ export function fmtClock(s) {
 }
 
 /**
- * O mínimo de pontos no chão (lidarPointDensity): com o relevo, do sítio onde
- * a faixa é mais larga ao mais estreito.
- * @param {{minimum: number, range?: number[]}} d
+ * O mínimo de pontos no chão entre linhas (lidarPointDensity): com o relevo, do
+ * pior ao melhor sítio. Sem valor, diz porquê.
+ * @param {(key: string, params?: any) => string} t
+ * @param {{minimum: number|null, minimumWhy?: string|null, range?: number[]}} d
  */
-export function densityMinimumText(d) {
+export function densityMinimumText(t, d) {
+  if (d.minimum == null) return t(`stats.densityMinNone.${d.minimumWhy}`)
   const [lo, hi] = d.range ?? [d.minimum, d.minimum]
-  return rangeText(lo, hi, Math.round)
+  return `${rangeText(lo, hi, Math.round)} pts/m²`
 }
 
 const TONE = { ok: '', near: 'text-amber-300', over: 'text-red-300' }
@@ -326,7 +328,7 @@ export default function StatsPanel({
               <Row
                 testId="stats-density-min"
                 label={t('stats.densityMin')}
-                value={`${densityMinimumText(pointDensity)} pts/m²`}
+                value={densityMinimumText(t, pointDensity)}
                 hint={t('stats.densityMinHint')}
               />
             </>

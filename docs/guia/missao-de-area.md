@@ -119,7 +119,7 @@ Altura, velocidade, sobreposições e orientação das linhas. «Óptima» procu
 
 Ligue «Seguir terreno (AGL constante)» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
 
-Com um LiDAR há mais um campo, a «Densidade pretendida». Escreva os pontos por m² de que precisa: o painel propõe a velocidade e o espaçamento que os dão com menos voos, e só os aplica no botão. O valor é a média da área, com um só retorno por impulso. A «Densidade mínima» das métricas é a do chão onde só passa uma linha de cada grelha.
+Com um LiDAR há mais um campo, a «Densidade pretendida». Escreva os pontos por m² de que precisa: o painel propõe a velocidade e o espaçamento que os dão com menos voos, e só os aplica no botão. O valor é a média da área, com um só retorno por impulso. A «Densidade mínima» das métricas é a do sítio com menos pontos entre as linhas, longe da orla da área. Na L3 depende do modo de varrimento; com o Mapper+ não há valor, porque o fabricante só publica a média.
 
 As opções menos usadas (prolongamento das linhas, modo de disparo, dupla grelha) abrem numa gaveta ao lado, pela ligação no fundo do cartão.
 

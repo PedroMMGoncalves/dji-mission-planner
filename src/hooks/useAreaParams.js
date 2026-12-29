@@ -200,6 +200,7 @@ export function useAreaParams({
             swathM: footprint.across,
             spacingM: spacing,
             passes,
+            minimumShare: payload.minimumShare,
           })
         : null,
     [sensor.type, payload, speed, footprint, spacing, passes],

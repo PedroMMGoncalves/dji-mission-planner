@@ -312,6 +312,7 @@ export function planMissionFromProject(
           swathM: footprint.across,
           spacingM,
           passes: lidarPasses(params),
+          minimumShare: activePayload.minimumShare,
         })
       : null
   return {
@@ -363,6 +364,8 @@ export function planMissionFromProject(
     densityOverlapPerM2: density?.overlap ?? null,
     // a média da área com todas as passagens, a que o painel mostra (#176)
     densityMeanPerM2: density?.mean ?? null,
+    // o menos entre linhas; null quando não se sabe (lidarPointDensity)
+    densityMinPerM2: density?.minimum ?? null,
     passes,
     // a taxa de impulsos em uso, a que cai na faixa de trabalho, e o seu máximo de altura
     // (lidarProposal.js)

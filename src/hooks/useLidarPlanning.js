@@ -9,7 +9,7 @@ import { useCallback, useMemo } from 'react'
 import { positioningError } from '../data/drones.js'
 import { areaLidarCoverage, groundGrid } from '../mission/lidarCoverage.js'
 import { coverageAdvice, densityProposalAsync } from '../mission/lidarProposal.js'
-import { lidarMinimumRange, workingPrr } from '../utils/geo.js'
+import { lidarDensityOverTerrain, lidarPasses, workingPrr } from '../utils/geo.js'
 import { NO_GUARD } from './useFlownGuard.js'
 
 export function useLidarPlanning({
@@ -167,14 +167,15 @@ export function useLidarPlanning({
   // a densidade com o intervalo do mínimo sobre o relevo (sem ele, o nominal)
   const pointDensity = useMemo(() => {
     if (!nominal) return null
-    const range = lidarMinimumRange({
+    return lidarDensityOverTerrain(nominal, {
       prr: workingPrr(activePayload),
       speed,
       swathM: coverage?.swathM ?? null,
-      params,
+      spacingM: spacing,
+      passes: lidarPasses(params),
+      minimumShare: activePayload.minimumShare,
     })
-    return range ? { ...nominal, range } : nominal
-  }, [nominal, coverage, activePayload, speed, params])
+  }, [nominal, coverage, activePayload, speed, spacing, params])
 
   return { coverage, advice, context, propose, apply, pointDensity }
 }

@@ -99,7 +99,7 @@ quando existem as duas.
 | Fotos | — | ±5 % | fotos nas ligações curtas contam |
 | Duração | — | ±15 % | modelo de tempo por calibrar (viragens) |
 | Densidade de pontos (média, todas as passagens) | — | ±20 % | PRR de retorno único é conservadora |
-| Densidade mínima por célula | — | −30 % (a mais não conta) | bordas do padrão de varrimento; a sobreposição só acrescenta pontos |
+| Densidade mínima por célula | — | −30 % (a mais não conta) | só L3 (o Mapper+ não tem mínima prevista); medir longe da orla. A DJI não diz o tamanho da célula das suas curvas |
 | Velocidade média | — | ±10 % | velocidade efectiva em faixa |
 | Altura máxima (registo) | ±3 m GNSS · ±0,5 m RTK | — | como a AGL |
 
