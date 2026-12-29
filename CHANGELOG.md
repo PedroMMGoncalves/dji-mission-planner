@@ -24,6 +24,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Os LiDAR são a L3 e o Mapper+**: o sensor personalizado passa a ser só uma câmara. Um projecto que
   já o tenha como LiDAR abre, calcula e edita-se como antes.
 
+### Corrigido (pergunta sobre voos feitos)
+
+- **A conta dos voos feitos que uma mudança perde usa o projecto inteiro.** Ao mudar um só campo do
+  seguimento do terreno, da segurança ou do sensor personalizado, os outros campos desse grupo faltavam
+  na conta.
+
 ### Alterado (cartão «Divisão em voos»)
 
 - **Três botões em vez de seis:** «Bateria», «Voo único» (era «Nenhuma») e «Outra», que abre a lista

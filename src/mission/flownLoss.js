@@ -39,13 +39,16 @@ export const flightLimits = ({ equipment, drone, missionBattery }) => ({
 /** O que uma mudança tem do equipamento da missão. */
 const HARDWARE = ['drone', 'missionBattery', 'equipment']
 
+/** Os grupos de que uma mudança só traz os campos que mudam (useGuardedSettings). */
+const PARTIAL = ['params', 'custom', 'payloadTuning', 'terrainFollow', 'safety']
+
 /**
  * O projecto com a mudança feita, na forma de planMissionFromProject.
  * @param {Record<string, any>} now o de agora (`cells`: as células da grelha)
  * @param {AreaChange} change
  */
 export function changedProject(now, change) {
-  const { anchor, noFlyZones, outsideZones, params, gridCells, split, ...others } = change
+  const { anchor, noFlyZones, outsideZones, gridCells, split, ...others } = change
   // o nome, e os números e as formas de origem das zonas, não mudam o plano
   const {
     tileSel,
@@ -64,7 +67,7 @@ export function changedProject(now, change) {
   if (split) out.split = { ...now.split, ...splitPatch(now.split ?? {}, split) }
   if (noFlyZones) out.split = { ...out.split, noFlyZones }
   if (outsideZones) out.split = { ...out.split, outsideZones }
-  if (params) out.params = { ...now.params, ...params }
+  for (const k of PARTIAL) if (change[k]) out[k] = { ...now[k], ...change[k] }
   if (tileSel) {
     out.disabledTiles = [...tileSel.disabled]
     out.disabledTilesLayout = tileSel
