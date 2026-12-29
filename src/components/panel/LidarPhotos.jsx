@@ -46,6 +46,7 @@ export default function LidarPhotos({
     frontOverlapPct: params.frontOverlap,
   })
   const slower = photos ? down(photos.maxSpeed) : 0
+  const reachable = slower >= speedRange.min
   const speeds = SHOWN_PCT.map((pct) => ({
     pct,
     max: pointCloudPhotos({ altitudeM: params.altitude, speed, frontOverlapPct: pct })?.maxSpeed,
@@ -86,23 +87,31 @@ export default function LidarPhotos({
       >
         <p className="text-xs leading-relaxed text-slate-300" data-testid="l3-photo-result">
           {photos &&
-            t('cp.acq.photoResult', {
-              v: Number(speed.toFixed(1)),
-              s: photos.intervalS.toFixed(1),
-              m: (photos.intervalS * speed).toFixed(1),
-              pct: Math.round(photos.overlapPct),
-            })}
+            (photos.short
+              ? t(reachable ? 'cp.acq.photoReached' : 'cp.acq.photoReachedOnly', {
+                  v: Number(speed.toFixed(1)),
+                  pct: Math.round(photos.overlapPct),
+                  asked: Math.round(params.frontOverlap),
+                  max: slower,
+                })
+              : t('cp.acq.photoResult', {
+                  s: photos.intervalS.toFixed(1),
+                  m: (photos.intervalS * speed).toFixed(1),
+                }))}
         </p>
       </Help>
       {photos?.short && (
         <div className="col-span-2" data-testid="l3-photo-short">
-          {slower >= speedRange.min ? (
+          {reachable ? (
             <Button data-testid="l3-photo-slower" onClick={() => setParam('speed', slower)}>
-              {t('cp.acq.photoSlow', { v: slower, pct: Math.round(params.frontOverlap) })}
+              {t('cp.acq.photoSlow', { v: slower })}
             </Button>
           ) : (
             <p className="text-xs leading-relaxed text-slate-300">
-              {t('cp.acq.photoTooSlow', { v: speedRange.min })}
+              {t('cp.acq.photoTooSlow', {
+                v: speedRange.min,
+                asked: Math.round(params.frontOverlap),
+              })}
             </p>
           )}
         </div>

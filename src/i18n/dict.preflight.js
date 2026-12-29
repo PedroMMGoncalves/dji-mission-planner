@@ -523,8 +523,8 @@ export default {
     en: 'The Zenmuse L3 can only be exported in “Area” mode.',
   },
   'preflight.pointcloud-photo-overlap': {
-    pt: 'A sobreposição frontal das fotografias da L3 será de {pct} %, e não de {asked} %, porque o Pilot 2 deixa pelo menos 2 s entre elas. Reduza a velocidade para {vmax} m/s ou aumente a altura. A nuvem de pontos não é afectada.',
-    en: 'The front overlap of the L3 photos will be {pct} %, not {asked} %, because Pilot 2 leaves at least 2 s between them. Reduce the speed to {vmax} m/s or increase the height. The point cloud is not affected.',
+    pt: 'A {v} m/s, as fotografias da L3 ficam com {pct} % de sobreposição frontal. Para os {asked} % pretendidos, reduza a velocidade para {vmax} m/s ou aumente a altura. A nuvem de pontos não é afectada.',
+    en: 'At {v} m/s the L3 photos get {pct} % front overlap. For the {asked} % wanted, reduce the speed to {vmax} m/s or increase the height. The point cloud is not affected.',
   },
   'preflight.p1-focus-first': {
     pt: 'A P1 foca no primeiro ponto da rota e mantém essa focagem. Confirme a nitidez das primeiras fotografias. Os pontos de inspecção não têm focagem própria.',

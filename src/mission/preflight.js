@@ -1700,6 +1700,7 @@ function pointCloudItems(c) {
   if (p.photos?.short)
     out.push(
       item('warn', 'pointcloud-photo-overlap', {
+        v: Number(p.photos.speed.toFixed(1)),
         pct: Math.round(p.photos.overlapPct),
         asked: Math.round(p.photos.askedPct),
         vmax: (Math.floor(p.photos.maxSpeed * 10) / 10).toFixed(1),

@@ -492,9 +492,13 @@ describe('L3: so os valores confirmados se exportam', () => {
       expect(pointCloudPhotos({ altitudeM: 50, speed: 6, frontOverlapPct: bad })).toBeNull()
     const it0 = preflightArea({
       plan: slow.r.plan,
-      pointCloud: { missing: [], imuCalibration: true, photos: { ...fast, askedPct: 70 } },
+      pointCloud: {
+        missing: [],
+        imuCalibration: true,
+        photos: { ...fast, askedPct: 70, speed: 10 },
+      },
     }).find((i) => i.code === 'pointcloud-photo-overlap')
-    expect(it0.params).toEqual({ pct: 51, asked: 70, vmax: '6.1' })
+    expect(it0.params).toEqual({ v: 10, pct: 51, asked: 70, vmax: '6.1' })
   })
 
   test('a calibracao do IMU conta no tempo de cada voo, em todas as divisoes (#152)', () => {

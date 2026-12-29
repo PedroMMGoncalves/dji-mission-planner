@@ -909,31 +909,42 @@ export default {
   'cp.acq.photo.25mp': { pt: '25 MP', en: '25 MP' },
   'cp.acq.photo.100mp': { pt: '100 MP', en: '100 MP' },
   'cp.acq.photos': { pt: 'Fotografias da L3', en: 'L3 photos' },
-  'cp.acq.photoOverlap': { pt: 'Sobreposição frontal', en: 'Front overlap' },
+  'cp.acq.photoOverlap': {
+    pt: 'Sobreposição pretendida',
+    en: 'Wanted overlap',
+  },
   'cp.acq.photoOverlapHelp': {
-    pt: 'Só muda o intervalo entre fotografias, que dão cor à nuvem e servem para o ortomosaico; as linhas e a densidade de pontos ficam iguais. Começa em 70 %, o valor que a DJI recomenda no guia da L2 para obter a nuvem e o ortomosaico no mesmo voo. O manual da L3 traz 80 %, a pensar na reconstrução a partir das fotografias: obriga a voar mais devagar.',
-    en: 'It only changes the interval between photos, which colour the point cloud and make the orthomosaic; the lines and the point density stay the same. It starts at 70 %, the value DJI recommends in the L2 guide to obtain the cloud and the orthomosaic in the same flight. The L3 manual uses 80 %, with reconstruction from the photos in mind: it requires flying slower.',
+    pt: 'Sobreposição frontal das fotografias, entre cada uma e a seguinte. 70 % serve para colorir a nuvem e fazer o ortomosaico no mesmo voo. Prefira 80 % para um modelo 3D a partir das fotografias, ou com relevo acentuado. Quanto maior a sobreposição, mais devagar se voa. As linhas e a densidade de pontos não mudam.',
+    en: 'Front overlap of the photos, between each one and the next. 70 % is enough to colour the point cloud and make the orthomosaic in the same flight. Prefer 80 % for a 3D model from the photos, or over steep terrain. The higher the overlap, the slower the flight. The lines and the point density do not change.',
   },
   'cp.acq.photoResult': {
-    pt: 'A {v} m/s, uma fotografia a cada {s} s ({m} m), com {pct} % de sobreposição.',
-    en: 'At {v} m/s, one photo every {s} s ({m} m), with {pct} % overlap.',
+    pt: 'Uma fotografia a cada {s} s ({m} m).',
+    en: 'One photo every {s} s ({m} m).',
+  },
+  'cp.acq.photoReached': {
+    pt: 'A {v} m/s, as fotografias ficam com {pct} % de sobreposição. Para {asked} %, voe no máximo a {max} m/s.',
+    en: 'At {v} m/s the photos get {pct} % overlap. For {asked} %, fly at {max} m/s at most.',
+  },
+  'cp.acq.photoReachedOnly': {
+    pt: 'A {v} m/s, as fotografias ficam com {pct} % de sobreposição.',
+    en: 'At {v} m/s the photos get {pct} % overlap.',
   },
   'cp.acq.photoSlow': {
-    pt: 'Voar a {v} m/s para ter {pct} %',
-    en: 'Fly at {v} m/s to get {pct} %',
+    pt: 'Reduzir a velocidade para {v} m/s',
+    en: 'Reduce the speed to {v} m/s',
   },
   'cp.acq.photoSpeeds': {
-    pt: 'Velocidade máxima para as fotografias, a {h} m',
-    en: 'Maximum speed for the photos, at {h} m',
+    pt: 'Velocidade máxima por sobreposição, a {h} m',
+    en: 'Maximum speed by overlap, at {h} m',
   },
   'cp.acq.photoSpeed': { pt: '{v} m/s', en: '{v} m/s' },
   'cp.acq.photoSpeedsHelp': {
-    pt: 'A velocidade máxima a que as fotografias ficam com 60, 70 ou 80 % de sobreposição frontal, com pelo menos 2 s entre elas, o intervalo mais curto visto nas rotas do Pilot 2. Aumenta com a altura. Carregar numa delas escolhe a sobreposição; a velocidade não muda.',
-    en: 'The highest speed at which the photos get 60, 70 or 80 % front overlap, with at least 2 s between them, the shortest interval seen in Pilot 2 routes. It rises with the height. Pressing one of them sets the overlap; the speed does not change.',
+    pt: 'Entre duas fotografias passam pelo menos 2 s, como nas rotas do Pilot 2. Por isso, cada sobreposição tem uma velocidade máxima, que aumenta com a altura. Carregar num valor muda a sobreposição pretendida, mas não a velocidade.',
+    en: 'At least 2 s pass between two photos, as in Pilot 2 routes. Each overlap therefore has a maximum speed, which rises with the height. Pressing a value changes the wanted overlap, but not the speed.',
   },
   'cp.acq.photoTooSlow': {
-    pt: 'Nem à velocidade mínima da aeronave ({v} m/s) chega: aumente a altura ou reduza a sobreposição.',
-    en: 'Not even the aircraft minimum speed ({v} m/s) is enough: increase the height or reduce the overlap.',
+    pt: 'Para {asked} % seria preciso voar a menos de {v} m/s, o mínimo da aeronave. Aumente a altura ou reduza a sobreposição.',
+    en: '{asked} % would require flying below {v} m/s, the aircraft minimum. Increase the height or reduce the overlap.',
   },
   'cp.acq.imu': { pt: 'Calibração do IMU na rota', en: 'IMU calibration on the route' },
   'cp.acq.title': {
