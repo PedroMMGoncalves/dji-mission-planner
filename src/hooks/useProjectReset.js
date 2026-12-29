@@ -121,6 +121,7 @@ export function useProjectReset({
       [hw.custom, hw.setCustom],
       [hw.payloadTuning, hw.setPayloadTuning],
       [hw.missionBattery, hw.setMissionBattery],
+      [hw.overlapMemory, hw.setOverlapMemory],
       [areaParams.rawParams, areaParams.setParams],
       [geom.captureGeometry(), geom.restoreGeometry],
       [basesState.bases, basesState.setBases],

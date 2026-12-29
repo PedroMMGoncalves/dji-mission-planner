@@ -441,7 +441,8 @@ const KNOWN = {
     ...['anchor', 'ring', 'holes', 'cells', 'areaOrigin', 'partsLeftOut'],
     ...['bases', 'basePoint', 'blockBase'],
     ...['blockBaseLayout', 'disabledTiles', 'disabledTilesLayout', 'confirmChoices'],
-    ...['divisionNote', 'terrainFollow', 'modeMemory', 'gcpConfig', 'obstacleHeightM', 'safety'],
+    ...['divisionNote', 'terrainFollow', 'modeMemory', 'overlapMemory'],
+    ...['gcpConfig', 'obstacleHeightM', 'safety'],
     ...['wpmlVersion', 'wpmlChosen', 'demFile', 'checklist', 'autosave'],
   ]),
   // a linha de referência do magnetómetro já não se voa

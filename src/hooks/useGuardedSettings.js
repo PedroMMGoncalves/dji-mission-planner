@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { FIELD_NAMES } from '../components/panel/correctedField.js'
 import { flightLimits } from '../mission/flownLoss.js'
 import { splitPatch } from '../mission/plannedSplit.js'
+import { OVERLAP_KEYS, overlapKind, swapOverlaps } from '../mission/sensorOverlaps.js'
 import { sameValue } from './areaGeometry/history.js'
 import { carryChecklist, renameOf } from './missionRename.js'
 
@@ -89,7 +90,7 @@ export function whatChanges(group, keys, now = {}) {
 }
 
 /**
- * @param {{guard: any, hw: any, areaParams: any, geom: any, terrainState: any, safety: any,
+ * @param {{guard: any, hw: any, areaParams: any, corridor?: any, geom: any, terrainState: any, safety: any,
  *   setSafety: (next: any) => void, missionName: string, setMissionName: (name: string) => void}} o
  * @returns {{hw: any, areaParams: any, geom: any, terrainState: any,
  *   setSafety: (next: any) => void, setMissionName: (name: string) => void}} os mesmos
@@ -99,6 +100,8 @@ export function useGuardedSettings({
   guard,
   hw,
   areaParams,
+  // o corredor pode ter sobreposições suas (useCorridorMission)
+  corridor = null,
   geom,
   terrainState,
   safety,
@@ -115,6 +118,8 @@ export function useGuardedSettings({
         split: geom.split,
         drone: hw.drone,
         custom: hw.custom,
+        corridor: corridor?.corridorConfig ?? null,
+        overlapMemory: hw.overlapMemory,
         payloadTuning: hw.payloadTuning,
         missionBattery: hw.missionBattery,
         equipment: hw.equipment,
@@ -127,6 +132,8 @@ export function useGuardedSettings({
         split: geom.setSplitFields,
         drone: hw.setDrone,
         custom: hw.setCustom,
+        corridor: corridor?.setCorridorConfig ?? (() => {}),
+        overlapMemory: hw.setOverlapMemory,
         payloadTuning: hw.setPayloadTuning,
         missionBattery: hw.setMissionBattery,
         equipment: hw.setEquipment,
@@ -196,12 +203,73 @@ export function useGuardedSettings({
     [guard],
   )
 
+  /**
+   * A aeronave e o sensor, ou o sensor próprio. De uma câmara para um LiDAR, ou ao
+   * contrário, vão com eles as sobreposições desse tipo (sensorOverlaps.js): uma só
+   * pergunta e um só passo do Ctrl+Z.
+   */
+  const editSensor = useCallback(
+    (/** @type {'drone'|'custom'} */ group, /** @type {any} */ value) => {
+      const { now } = live.current
+      const next = typeof value === 'function' ? value(now[group]) : value
+      const then = { ...now, [group]: next }
+      const swap = swapOverlaps({
+        from: overlapKind(now.drone, now.custom),
+        to: overlapKind(then.drone, then.custom),
+        params: now.params,
+        corridor: now.corridor,
+        memory: now.overlapMemory,
+      })
+      if (!swap) {
+        edit(group, value)
+        return
+      }
+      /** O que a troca muda, com os valores de `from`. */
+      const taken = (/** @type {Fields} */ from) => ({
+        [group]: from[group],
+        params: pickKeys(from.params, [...OVERLAP_KEYS]),
+        ...(swap.corridor ? { corridor: pickKeys(from.corridor, [...OVERLAP_KEYS]) } : {}),
+        overlapMemory: from.overlapMemory,
+      })
+      const put = (/** @type {Fields} */ v) => {
+        const { set } = live.current
+        set[group](v[group])
+        set.params((/** @type {Fields} */ p) => ({ ...p, ...v.params }))
+        if (v.corridor) set.corridor((/** @type {Fields} */ c) => ({ ...c, ...v.corridor }))
+        set.overlapMemory(v.overlapMemory)
+      }
+      guard.ask(
+        { [group]: next, params: swap.params },
+        (/** @type {boolean} */ asked) => {
+          if (asked)
+            live.current.pushSettings(
+              () => {
+                const was = taken(live.current.now)
+                put(taken(now))
+                return () => put(was) // Ctrl+Y
+              },
+              null,
+              { code: 'drone' },
+            )
+          put({
+            [group]: next,
+            params: swap.params,
+            corridor: swap.corridor,
+            overlapMemory: swap.memory,
+          })
+        },
+        { what: 'drone' },
+      )
+    },
+    [edit, guard],
+  )
+
   const setters = useMemo(() => {
     const of = (/** @type {string} */ group) => (/** @type {any} */ value) => edit(group, value)
     return {
       params: of('params'),
-      drone: of('drone'),
-      custom: of('custom'),
+      drone: (/** @type {any} */ value) => editSensor('drone', value),
+      custom: (/** @type {any} */ value) => editSensor('custom', value),
       payloadTuning: of('payloadTuning'),
       missionBattery: of('missionBattery'),
       terrainFollow: of('terrainFollow'),
@@ -209,7 +277,7 @@ export function useGuardedSettings({
       missionName: of('missionName'),
       split: of('split'),
     }
-  }, [edit])
+  }, [edit, editSensor])
 
   const guardedHw = {
     ...hw,

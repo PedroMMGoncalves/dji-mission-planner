@@ -94,8 +94,6 @@ const INVENTARIO_DRONE = [
   ['missao', 'FOV nominal', inv.exact('Nominal')],
 ]
 const INVENTARIO_CUSTOM = [
-  ['missao', 'sensor próprio: câmara', inv.exact('Câmara')],
-  ['missao', 'sensor próprio: LiDAR', inv.btn(/LiDAR \(FOV\)/)],
   ['missao', 'largura do sensor', inv.field(/Largura sensor/)],
   ['missao', 'altura do sensor', inv.field(/Altura sensor/)],
   ['missao', 'distância focal', inv.field(/Distância focal/)],
@@ -266,9 +264,12 @@ scenario('inventario-painel-area', async () => {
   // aeronave própria: o editor do sensor e os enums WPML
   await (await usa(page, 'missao', aeronave)).selectOption('CUSTOM')
   await verifica(page, INVENTARIO_CUSTOM)
-  await (await usa(page, 'missao', inv.btn(/LiDAR \(FOV\)/))).click()
+  // com ele como LiDAR, só num projecto antigo (l3-fotografias.mjs)
+  check(
+    'inventário: o sensor próprio não oferece LiDAR',
+    (await inv.btn(/LiDAR/)(page.getByTestId('drawer-missao'), page).count()) === 0,
+  )
   await closeDrawer(page)
-  await verifica(page, [['missao', 'FOV do feixe', inv.field(/FOV do feixe/)]])
   // desenho livre e formas ancoradas: o desenho abre a secção da área,
   // mesmo fechada, onde estão os seus botões e campos
   const area2 = page.getByTestId('card-area').locator('h3 > button')

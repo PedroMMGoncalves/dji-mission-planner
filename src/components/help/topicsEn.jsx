@@ -1156,8 +1156,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <p>
                 <strong>Only what the sensor uses is shown</strong> — with the Zenmuse L3 the file
                 carries the gimbal at −90°, photos by time and the route heading, as Pilot 2 writes
-                them, and extends every line by at least 30 m with IMU calibration on. A LiDAR that
-                records under its own control carries no trigger and no gimbal angle.
+                them, and extends every line by at least 30 m with IMU calibration on. The size and
+                front overlap of the photos are set in card 1, with the other L3 parameters. A LiDAR
+                that records under its own control carries no trigger and no gimbal angle. From a
+                camera to a LiDAR, the overlaps change to those of that sensor type, and come back
+                with it.
               </p>
             </>
           ),

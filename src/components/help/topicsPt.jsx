@@ -1148,8 +1148,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>Só aparece o que o sensor usa</strong> — com a Zenmuse L3 o ficheiro leva o
                 gimbal a −90°, as fotos por tempo e o rumo da rota, como o Pilot 2 os escreve, e
-                prolonga cada linha pelo menos 30 m com a calibração do IMU ligada. Um LiDAR que
-                grava por comando próprio não leva disparo nem gimbal.
+                prolonga cada linha pelo menos 30 m com a calibração do IMU ligada. O tamanho e a
+                sobreposição frontal das fotos escolhem-se no cartão 1, com os outros parâmetros da
+                L3. Um LiDAR que grava por comando próprio não leva disparo nem gimbal. De uma
+                câmara para um LiDAR, as sobreposições passam às desse tipo de sensor, e voltam com
+                ele.
               </p>
             </>
           ),

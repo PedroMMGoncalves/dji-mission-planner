@@ -105,8 +105,8 @@ describe('nomes no ecra: a aeronave e o payload personalizados traduzem-se', () 
     }
   })
   it('o payload personalizado e a sua descricao traduzem-se', () => {
-    expect(payloadLabel(PAYLOADS.CUSTOM, pt)).toBe('Personalizado / LiDAR')
-    expect(payloadLabel(PAYLOADS.CUSTOM, en)).toBe('Custom / LiDAR')
+    expect(payloadLabel(PAYLOADS.CUSTOM, pt)).toBe('Personalizado')
+    expect(payloadLabel(PAYLOADS.CUSTOM, en)).toBe('Custom')
     expect(payloadDesc(PAYLOADS.CUSTOM, pt)).toBe('Definido manualmente')
     expect(payloadDesc(PAYLOADS.CUSTOM, en)).toBe('Defined manually')
   })

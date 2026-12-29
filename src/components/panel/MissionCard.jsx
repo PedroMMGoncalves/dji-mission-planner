@@ -27,6 +27,7 @@ import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 import { useHeldEdit } from '../ui/editGesture.js'
+import LidarPhotos from './LidarPhotos.jsx'
 import { correctedField } from './correctedField.js'
 
 /** O que se diz da divisão de um projecto anterior (projectMigration.js, `divisionNote`). */
@@ -125,6 +126,9 @@ function OpenedNote({ t, testId, onDismiss, children }) {
  *   pair: any,
  *   presets: any,
  *   params: any,
+ *   setParam: (key: string, value: any) => any,
+ *   speed: number,
+ *   speedRange: {min: number, max: number},
  *   onApplyPreset: (...args: any[]) => any,
  * }} props
  */
@@ -168,6 +172,9 @@ export default function MissionCard({
   pair,
   presets,
   params,
+  setParam,
+  speed,
+  speedRange,
   onApplyPreset,
 }) {
   return (
@@ -444,7 +451,7 @@ export default function MissionCard({
               ))}
             </select>
           </Field>
-          <Field label={t('cp.acq.scan')} unit={<SelectChevron />}>
+          <Field label={t('cp.acq.scan')} unit={<SelectChevron />} className="col-span-2">
             <select
               className={selectInput}
               value={acquisition.scanMode}
@@ -457,19 +464,16 @@ export default function MissionCard({
               ))}
             </select>
           </Field>
-          <Field label={t('cp.acq.photo')} unit={<SelectChevron />}>
-            <select
-              className={selectInput}
-              value={acquisition.photoSize}
-              onChange={(e) => onAcquisition({ photoSize: e.target.value })}
-            >
-              {payload.acquisition.photoSizes.map((m) => (
-                <option key={m} value={m}>
-                  {t(`cp.acq.photo.${m}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <LidarPhotos
+            t={t}
+            sizes={payload.acquisition.photoSizes}
+            size={acquisition.photoSize}
+            onSize={(photoSize) => onAcquisition({ photoSize })}
+            params={params}
+            setParam={setParam}
+            speed={speed}
+            speedRange={speedRange}
+          />
           <div className="col-span-2">
             <Switch
               label={t('cp.acq.imu')}

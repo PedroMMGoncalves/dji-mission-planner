@@ -78,6 +78,7 @@ export function useProjectSession({
     tileSel,
     terrainFollow,
     modeMemory,
+    overlapMemory,
     gcpConfig,
     obstacleM,
     safety,
@@ -89,6 +90,7 @@ export function useProjectSession({
   } = values
   const {
     setModeMemory,
+    setOverlapMemory,
     setMissionName,
     setDrone,
     setCustom,
@@ -172,6 +174,7 @@ export function useProjectSession({
       setMissionName(n.missionName || DEFAULT_MISSION_NAME)
       setDrone(n.drone ?? { ...DEFAULT_SELECTION })
       setModeMemory(n.modeMemory ?? null)
+      setOverlapMemory(n.overlapMemory ?? null)
       setCustom({ ...DEFAULT_CUSTOM_SENSOR, ...(n.custom ?? {}) })
       setPayloadTuning(n.payloadTuning ?? {})
       setParams({
@@ -216,6 +219,7 @@ export function useProjectSession({
     },
     [
       setModeMemory,
+      setOverlapMemory,
       setMissionName,
       setDrone,
       setCustom,
@@ -295,6 +299,7 @@ export function useProjectSession({
       divisionNote,
       terrainFollow,
       modeMemory,
+      overlapMemory,
       gcpConfig,
       obstacleHeightM: obstacleM,
       safety,
@@ -330,6 +335,7 @@ export function useProjectSession({
       divisionNote,
       terrainFollow,
       modeMemory,
+      overlapMemory,
       gcpConfig,
       obstacleM,
       safety,

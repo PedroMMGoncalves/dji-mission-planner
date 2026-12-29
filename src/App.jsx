@@ -249,6 +249,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     guard: flown.guard,
     hw,
     areaParams,
+    corridor,
     geom,
     terrainState,
     safety,

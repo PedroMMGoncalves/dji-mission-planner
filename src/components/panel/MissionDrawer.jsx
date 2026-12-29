@@ -1,4 +1,5 @@
 // Gaveta do cartão 1 do painel da área: o sensor e os valores declarados da aeronave própria.
+import { useState } from 'react'
 import { payloadLabel } from '../../data/drones.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import DeclaredEnums from '../DeclaredEnums.jsx'
@@ -29,19 +30,27 @@ export default function MissionDrawer({
   declared,
   aircraft,
 }) {
+  // só um projecto antigo traz o sensor próprio como LiDAR: enquanto ele estiver aberto,
+  // também se pode voltar atrás depois de o passar a câmara
+  const [hadLidar, setHadLidar] = useState(false)
+  const lidar = isCustom && custom.mode === 'lidar'
+  if (lidar && !hadLidar) setHadLidar(true)
+  if (!isCustom && hadLidar) setHadLidar(false)
   return (
     <Drawer id="missao" n={1} title={t('cards.mission')} {...d.drawer('missao')}>
       {isCustom && (
         <DrawerGroup title={t('cards.sensor')} summary={payloadLabel(payload, t)}>
-          <Segmented
-            label={t('cards.sensorKind')}
-            value={custom.mode}
-            onChange={(v) => setCustom({ ...custom, mode: v })}
-            options={[
-              { value: 'camera', label: t('cp.drone.camera') },
-              { value: 'lidar', label: t('cp.drone.lidar') },
-            ]}
-          />
+          {(lidar || hadLidar) && (
+            <Segmented
+              label={t('cards.sensorKind')}
+              value={custom.mode}
+              onChange={(v) => setCustom({ ...custom, mode: v })}
+              options={[
+                { value: 'camera', label: t('cp.drone.camera') },
+                { value: 'lidar', label: t('cp.drone.lidar') },
+              ]}
+            />
+          )}
           {custom.mode === 'camera' && (
             <p className="text-xs text-slate-400">{t('cp.drone.opticsDefault')}</p>
           )}

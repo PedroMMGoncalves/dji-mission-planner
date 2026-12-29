@@ -3126,8 +3126,15 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   o gimbal. O intervalo é $(1 - s_f)\cdot 0{,}8221\,h / v$, com $s_f$ a
   sobreposição frontal pedida, e nunca menos de 2,001 s
   (`pointCloudPhotos`, #152): reproduz os 21 ficheiros. Quando o mínimo
-  manda, a sobreposição sai menor e o preflight diz quanto e a que
-  velocidade chegava. O gimbal vai sempre a −90° e o rumo segue a rota, seja
+  manda, a sobreposição sai menor, e o cartão da missão e o preflight dizem
+  quanto e a que velocidade chegava. Os 2,001 s são o intervalo mais curto
+  desses ficheiros, com 25 e com 100 MP, e não o limite da câmara: a folha de
+  especificações dá 0,5 s a 25 MP e 1 s a 100 MP (JPEG; 1,2 s em RAW, lida em
+  2026-12-29). A pegada confere com ela: $0{,}8221 \times 300 / 8192$ dá 3,0 cm
+  por píxel, o GSD médio que a DJI indica a 300 m. A sobreposição pedida
+  começa em 70 % (guia de operação da L2, pág. 28, para ter nuvem e ortofoto no
+  mesmo voo); a omissão do manual da L3 é 80 % (pág. 16). A lateral começa em
+  50 % com LiDAR (`src/mission/sensorOverlaps.js`). O gimbal vai sempre a −90° e o rumo segue a rota, seja
   qual for o valor escrito para outra câmara: o painel não mostra esses
   controlos (`sensorControls`, `src/data/sensorTypes.js`) e o plano, o
   ficheiro e o relatório lêem os parâmetros que se voam (`effectiveParams`,

@@ -57,7 +57,8 @@ export function useRevealedCard({ reveal, setReveal }) {
         target.getBoundingClientRect().top - column.getBoundingClientRect().top - 8
     if (!reveal.drawer && !reveal.quiet) {
       const title = /** @type {HTMLElement|null} */ (
-        target?.querySelector(box ? 'h4 > button' : 'h3 > button') ?? null
+        // (uma caixa sem título é um campo: o foco vai para ele)
+        target?.querySelector(box ? 'h4 > button, input' : 'h3 > button') ?? null
       )
       title?.focus({ preventScroll: true })
     }

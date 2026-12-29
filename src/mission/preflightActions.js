@@ -35,6 +35,8 @@ export const PLACES = {
     face: { card: 'fachada-aeronave', title: 'ap.title' },
     orbit: { card: 'orbita-aeronave', title: 'ap.title' },
   },
+  // as fotografias da L3, nos parâmetros dela
+  lidarPhotos: { area: { card: 'missao', title: 'cp.acq.photos', box: 'l3-fotos' } },
   // o que se desenha ou marca (a área, o eixo, o pé da face, o POI)
   draw: {
     area: { card: 'area', title: 'cards.area' },
@@ -309,7 +311,7 @@ export const PREFLIGHT_ACTIONS = {
   'pointcloud-wpml-version': { do: 'set-wpml', else: 'safety' },
   'pointcloud-unconfirmed': open('aircraft'),
   'pointcloud-area-only': { do: 'go-mode', mode: 'area' },
-  'pointcloud-photo-overlap': open('flight'),
+  'pointcloud-photo-overlap': open('lidarPhotos'),
   'pointcloud-imu-off': open('aircraft'),
   'pointcloud-reference': why(NOTE),
   'pointcloud-reference-continuous': why(NOTE),

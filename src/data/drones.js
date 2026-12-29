@@ -419,8 +419,9 @@ export const PAYLOADS = {
           nonRepetitive: 'nonRepetitive',
         },
         photoSizes: { '25mp': 'default_l', '100mp': 'large' },
-        // the shortest time-lapse interval of the RGB photos, the same with
-        // 25 and with 100 MP (pointCloudPhotos computes the one in use)
+        // the shortest time-lapse interval of the RGB photos in those routes,
+        // the same with 25 and with 100 MP; the camera itself needs less (0.5
+        // and 1 s in JPEG, spec sheet checked 2026-12-29) (pointCloudPhotos computes the one in use)
         shootIntervalS: 2.00099945068359,
         // aircraftCalibration: three passes of 30 m, at the start of the
         // first line and at the end of the last
@@ -473,7 +474,7 @@ export const PAYLOADS = {
 
   CUSTOM: {
     id: 'CUSTOM',
-    label: 'Custom / LiDAR',
+    label: 'Custom',
     desc: 'Definido manualmente',
     payloadLabel: '—',
     type: 'custom',

@@ -76,6 +76,10 @@ export function useHardware({ t }) {
   const [payloadTuning, setPayloadTuning] = useState(
     /** @type {Record<string, Record<string, any>>} */ ({}),
   )
+  // as sobreposições que o outro tipo de sensor tinha (src/mission/sensorOverlaps.js)
+  const [overlapMemory, setOverlapMemory] = useState(
+    /** @type {import('../mission/sensorOverlaps.js').OverlapMemory|null} */ (null),
+  )
   // Equipamento (Configuração): baterias com tempo útil, VLOS e zona de
   // descolagem por aeronave. Vive no browser, à parte do projecto.
   const [equipment, setEquipment] = useState(() => loadEquipment(browserStorage()))
@@ -221,6 +225,8 @@ export function useHardware({ t }) {
     setCustom,
     payloadTuning,
     setPayloadTuning,
+    overlapMemory,
+    setOverlapMemory,
     equipment,
     setEquipment,
     zoneConfig,

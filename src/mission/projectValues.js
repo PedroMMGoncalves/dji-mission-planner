@@ -31,6 +31,7 @@ import {
   readNumber,
 } from './projectFields.js'
 import { normalizeSafety } from './safety.js'
+import { OVERLAP_DEFAULTS } from './sensorOverlaps.js'
 import { DEFAULT_WPML_VERSION, WPML_VERSIONS } from '../utils/exporters.js'
 import { normalizeCircularConfig } from '../utils/circular.js'
 import { normalizeCorridorConfig } from '../utils/corridor.js'
@@ -223,6 +224,45 @@ const fixConfig = (name, normalize) => (v) => {
   return { value, bad }
 }
 
+/** As regras das sobreposições, as dos parâmetros de voo. */
+const OVERLAP_RULES = {
+  frontOverlap: PARAM_RULES.frontOverlap,
+  sideOverlap: PARAM_RULES.sideOverlap,
+}
+
+/**
+ * As sobreposições lembradas de cada tipo de sensor (sensorOverlaps.js). Um tipo sem as
+ * da área não diz nada, e sai.
+ * @returns {Fixed}
+ */
+function fixOverlapMemory(v) {
+  if (!isObject(v)) return removed('overlapMemory', v)
+  /** @type {CorrectedField[]} */
+  const bad = []
+  /** @type {Record<string, any>} */
+  const value = {}
+  for (const [kind, raw] of Object.entries(v)) {
+    const defaults = Object.hasOwn(OVERLAP_DEFAULTS, kind) ? OVERLAP_DEFAULTS[kind] : null
+    if (!defaults || !isObject(raw) || !isObject(raw.area)) {
+      bad.push({ field: `overlapMemory.${kind}`, from: raw, to: null })
+      continue
+    }
+    value[kind] = {}
+    for (const where of ['area', 'corridor']) {
+      if (raw[where] == null) continue
+      const fixed = fixFields(raw[where], OVERLAP_RULES, defaults)
+      for (const k of fixed.bad)
+        bad.push({
+          field: `overlapMemory.${kind}.${where}.${k}`,
+          from: raw[where][k],
+          to: fixed.values[k],
+        })
+      value[kind][where] = { ...defaults, ...fixed.values }
+    }
+  }
+  return { value: Object.keys(value).length ? value : undefined, bad }
+}
+
 /** A altura dos obstáculos das bacias de visão. @returns {Fixed} */
 function fixObstacle(v) {
   const to = normalizeObstacleM(v)
@@ -267,6 +307,7 @@ export function correctOtherParts(p, project, bad) {
     missionMode: fixMissionMode,
     custom: fixCustom,
     payloadTuning: fixPayloadTuning,
+    overlapMemory: fixOverlapMemory,
     gcpConfig: fixGcpConfig,
     safety: fixSafety,
     wpmlVersion: fixWpmlVersion,

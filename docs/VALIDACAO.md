@@ -242,13 +242,13 @@ tentativa na tabela; nenhuma exige mexer no código.
 |---|---|---|---|
 | 1 | namespace `1.0.3` | os 81 KMZ do Pilot 2 neste M300 declaram 1.0.3 (§5.1, §5.3) | «Versão do WPML», ao lado das acções de segurança |
 | 2 | o suporte real, se o payload não for reconhecido | o `payloadPositionIndex` endereça o payload em cada acção (§5.2) | «Posição do payload», no cartão 1 |
-| 3 | P1 com `50/0` | o gerador de campo público acima; era o valor das versões antigas da aplicação | payload «Personalizado / LiDAR», sensor câmara com a óptica da P1 (35,9 × 24,0 mm, 35 mm, 8192 px) e, na gaveta do cartão 1, «Enums WPML (avançado)» `payloadEnumValue` 50 |
-| 4 | Mapper+ com `65534/0` | «PSDK Payload Device» na tabela do `payloadEnumValue` do clone de 2024 da documentação (`dji-sdk/cloud-api-doc`); a página viva remete para a tabela de câmaras do suporte de produtos, que não o lista (nem o dicionário regenerado em 2026-11) | payload «Personalizado / LiDAR», sensor LiDAR com FOV 70,4°, `payloadEnumValue` 65534 |
+| 3 | P1 com `50/0` | o gerador de campo público acima; era o valor das versões antigas da aplicação | payload «Personalizado», sensor câmara com a óptica da P1 (35,9 × 24,0 mm, 35 mm, 8192 px) e, na gaveta do cartão 1, «Enums WPML (avançado)» `payloadEnumValue` 50 |
+| 4 | Mapper+ com `65534/0` | «PSDK Payload Device» na tabela do `payloadEnumValue` do clone de 2024 da documentação (`dji-sdk/cloud-api-doc`); a página viva remete para a tabela de câmaras do suporte de produtos, que não o lista (nem o dicionário regenerado em 2026-11) | payload «Personalizado», sensor LiDAR com FOV 70,4°, `payloadEnumValue` 65534 |
 | 5 | planear no comando | o Pilot 2 escreve os enums que ele próprio reconhece | «Exportar KML da área» (ou o ZIP dos KML por bloco) e criar a missão de mapeamento no Pilot 2 |
 
 O que a interface deixa e não deixa fazer:
 
-- O `payloadEnumValue` só se edita com o payload «Personalizado / LiDAR»;
+- O `payloadEnumValue` só se edita com o payload «Personalizado»;
   os da P1 e do Mapper+ do catálogo são fixos. O `droneEnumValue` só se
   edita com a aeronave «Personalizada»; no M300 fica o 60.
 - O `payloadSubEnumValue` não se edita: o payload personalizado escreve
