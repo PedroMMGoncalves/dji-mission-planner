@@ -18,7 +18,6 @@ import { APP_VERSION, versionBefore } from '../mission/project.js'
 import { settleDivision } from '../mission/projectMigration.js'
 import { NO_LAYOUT } from '../mission/splitChoices.js'
 import { DEFAULT_SAFETY } from '../mission/safety.js'
-import { DEFAULT_WPML_VERSION } from '../utils/exporters.js'
 import { DEFAULT_CIRCULAR_CONFIG } from '../utils/circular.js'
 import { DEFAULT_CORRIDOR_CONFIG } from '../utils/corridor.js'
 import { DEFAULT_FACE_CONFIG } from '../utils/faceMode.js'
@@ -83,6 +82,7 @@ export function useProjectSession({
     obstacleM,
     safety,
     wpmlVersion,
+    wpmlChosen,
     demFileLabel,
     demSurface,
     demMemory,
@@ -113,7 +113,7 @@ export function useProjectSession({
     setDemMemory,
     openProjectTerrain,
     setSafety,
-    setWpmlVersion,
+    openWpmlVersion,
   } = setters
   // o projecto em curso: outro número a cada projecto aberto ou reposto, para o
   // que é dele mas não se grava (os passos do guia saltados e confirmados, o
@@ -211,8 +211,8 @@ export function useProjectSession({
       openProjectTerrain(n.demFile ?? null)
       // projectos anteriores às acções de segurança abrem com as omissões
       setSafety(n.safety ?? { ...DEFAULT_SAFETY })
-      // projectos anteriores à versão do WPML abrem com a 1.0.2
-      setWpmlVersion(n.wpmlVersion ?? DEFAULT_WPML_VERSION)
+      // por escolher, a versão do WPML é a da aeronave
+      openWpmlVersion(n.wpmlVersion, n.wpmlChosen, (n.drone ?? DEFAULT_SELECTION).aircraftId)
     },
     [
       setModeMemory,
@@ -240,7 +240,7 @@ export function useProjectSession({
       setDemMemory,
       openProjectTerrain,
       setSafety,
-      setWpmlVersion,
+      openWpmlVersion,
       equipment,
     ],
   )
@@ -299,6 +299,7 @@ export function useProjectSession({
       obstacleHeightM: obstacleM,
       safety,
       wpmlVersion,
+      wpmlChosen,
       demFile: projectDemFile,
     }),
     [
@@ -333,6 +334,7 @@ export function useProjectSession({
       obstacleM,
       safety,
       wpmlVersion,
+      wpmlChosen,
       projectDemFile,
     ],
   )

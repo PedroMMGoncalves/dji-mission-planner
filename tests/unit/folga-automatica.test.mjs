@@ -364,6 +364,8 @@ describe('o botão do preflight', () => {
           geom,
           slack,
           lidar: {},
+          spacing: { wanted: null },
+          proposal: { ready: false },
         })
         return { slack, action }
       },

@@ -110,6 +110,7 @@ const estadoCompleto = () => ({
     rthHeightM: 150,
   },
   wpmlVersion: '1.0.3',
+  wpmlChosen: true,
   demFile: { label: 'mdt-dgt.tif', surface: 'dsm' },
 })
 

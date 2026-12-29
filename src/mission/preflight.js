@@ -853,7 +853,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number[][]|null} [c.routePoints] rota de verificação [lon, lat, h], para as coordenadas dos itens de rota
  * @param {((i: number) => string|null)|null} [c.flightOfIndex] voo a que um índice da rota pertence
  * @param {number|null} [c.rthHeightM] altura de regresso (RTH) escrita no KMZ (a maior, com vários voos)
- * @param {{aircraft: string, payload: string, mode: string, enums?: string|null, magnetic?: boolean}|null} [c.unverified] combinação sem voo confirmado (M3-U19); `enums` quando os do payload só vêm de ficheiros do Pilot 2
+ * @param {{aircraft: string, payload: string, mode: string, enums?: string|null}|null} [c.unverified] combinação sem voo confirmado; `enums` quando os do payload só vêm de ficheiros do Pilot 2
  * @param {string|null} [c.wpmlVersion] versão do namespace WPML do KMZ (nota quando não é a 1.0.2)
  * @param {string|null} [c.wpmlReference] a versão que o Pilot 2 escreve nesta aeronave (#74)
  * @param {{needsAircraft: boolean, ok: boolean, aircraftSet: boolean, payloadSet: boolean,
@@ -1469,11 +1469,13 @@ function magDesignItems(m) {
   if (!a) return []
   const out = []
   const said = { s: round1(m.spacingM), h: round1(m.altitudeM), r: Math.round(a.ratio * 100) / 100 }
-  if (!a.map) out.push(item('warn', 'mag-reid-over', { ...said, max: round1(2 * m.altitudeM) }))
-  else if (m.objective === 'derivatives' && !a.derivatives)
+  // o máximo é o do objectivo, também acima de 2 × a altura: é o que o botão põe
+  if (m.objective === 'derivatives' && !a.derivatives)
     out.push(item('warn', 'mag-objective-derivatives', { ...said, max: round1(m.altitudeM) }))
   else if (m.objective === 'modelling' && !a.modelling)
     out.push(item('warn', 'mag-objective-modelling', { ...said, max: round1(m.altitudeM / 2) }))
+  else if (!a.map)
+    out.push(item('warn', 'mag-reid-over', { ...said, max: round1(2 * m.altitudeM) }))
   if (a.map)
     out.push(
       item(
@@ -1743,9 +1745,19 @@ function openCategoryItems(c) {
 /** Um bloqueio impede a exportação. */
 export const hasBlockers = (items) => items.some((i) => i.level === 'block')
 
-/** Contagens por nível, para o resumo. */
+/**
+ * Contagens por nível, para o resumo: os assuntos, um por código, e não as
+ * linhas (nove voos fora da distância VLOS são um aviso). São as entradas de
+ * groupPreflight (preflightGroups.js).
+ */
 export function preflightCounts(items) {
   const c = { block: 0, warn: 0, info: 0 }
-  for (const i of items) c[i.level] = (c[i.level] ?? 0) + 1
+  const seen = new Set()
+  for (const i of items) {
+    const key = `${i.level}:${i.code}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    c[i.level] = (c[i.level] ?? 0) + 1
+  }
   return c
 }

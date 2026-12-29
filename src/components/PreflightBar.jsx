@@ -1,15 +1,19 @@
 /**
  * Preflight no cabeçalho: uma pastilha com o estado (sem plano, bloqueios,
- * avisos, pronto) e, aberta, a lista por cima do mapa, sem o empurrar: as
- * contagens no topo, os bloqueios primeiro, depois os avisos e as notas, e
- * os itens do mesmo código juntos numa tabela (src/mission/preflightGroups.js).
+ * avisos, pronto) e, aberta, a lista por cima do mapa, sem o empurrar: no topo
+ * se se pode exportar, os bloqueios primeiro, depois os avisos e as notas, e
+ * os itens do mesmo código juntos num só assunto (src/mission/preflightGroups.js).
  * Os itens vêm de src/mission/preflight.js; as mensagens soltas são as de
  * i18n/dict.preflight.js, palavra por palavra.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { preflightCounts } from '../mission/preflight.js'
-import { PREFLIGHT_COLUMNS, groupPreflight } from '../mission/preflightGroups.js'
+import {
+  PREFLIGHT_COLUMNS,
+  PREFLIGHT_SUGGESTIONS,
+  groupPreflight,
+} from '../mission/preflightGroups.js'
 import {
   IconBlocked,
   IconCheck,
@@ -19,7 +23,7 @@ import {
   IconInfo,
   IconWarning,
 } from './Icons.jsx'
-import { Badge, pillClass } from './ui/Pill.jsx'
+import { pillClass } from './ui/Pill.jsx'
 import { Table } from './ui/Table.jsx'
 
 /** Sem plano ainda: nada a verificar, a pastilha diz o passo seguinte (M3-U12). */
@@ -137,7 +141,8 @@ export function inkOn(hex) {
 /**
  * A lista por baixo da pastilha, com o lado direito 120 px além dela (como
  * no desenho), mas sempre dentro do ecrã: com o cabeçalho partido em duas
- * linhas a pastilha pode ficar encostada à esquerda.
+ * linhas a pastilha pode ficar encostada à esquerda. No telemóvel, por baixo do
+ * cabeçalho todo: a segunda linha tapava-lhe o topo, com o estado e o ✕.
  */
 function placeDialog(el) {
   const anchor = el?.parentElement
@@ -148,62 +153,107 @@ function placeDialog(el) {
   const right = Math.min(vw - 16, Math.max(16 + w, r.right + 120))
   el.style.width = `${w}px`
   el.style.right = `${Math.round(r.right - right)}px`
+  const header = w < 520 ? anchor.closest('header') : null
+  el.style.top = header ? `${Math.round(header.getBoundingClientRect().bottom - r.top)}px` : ''
 }
 
 /**
- * O botão que resolve um item ou leva ao sítio (usePreflightActions). O que
- * leva ao mapa ou ao painel fecha a lista (`onLeave`), que ficava por cima.
+ * O botão que resolve um item ou leva ao sítio (usePreflightActions), ou, em
+ * `link`, a ligação ao lado dele. O que leva ao mapa ou ao painel fecha a
+ * lista (`onLeave`), que ficava por cima.
  */
-function ActionButton({ action, onLeave, className = '' }) {
+function ActionButton({ action, onLeave, link = action.link }) {
   return (
     <button
       type="button"
-      data-testid="preflight-action"
+      data-testid={action.link ? 'preflight-link' : 'preflight-action'}
       onClick={() => {
         if (action.leaves) onLeave?.(action.leaves)
         action.onClick()
       }}
-      className={`min-h-8 rounded-md border border-current px-2.5 py-1 text-left text-xs font-medium hover:bg-white/10 ${className}`}
+      className={link ? LINK : BUTTON}
     >
       {action.label}
     </button>
   )
 }
 
+/** Botões de contorno, e ligações, de 44 px; um rótulo comprido parte-se. */
+const TOUCH = 'min-h-11 rounded-lg text-left text-[13px] font-semibold text-slate-100'
+const BUTTON = `${TOUCH} border border-slate-500 bg-slate-950/40 px-3.5 py-1.5 transition-colors hover:border-slate-400 hover:bg-white/10`
+const LINK = `${TOUCH} px-1.5 py-1.5 underline underline-offset-4 hover:text-white`
+
 /** As acções de um item, sempre em lista: nenhuma, uma ou várias. */
 const actionsOf = (actionFor, item) => actionFor?.(item) ?? []
 
-/** Um item sozinho: a frase de sempre, e os botões das acções que houver. */
-function Item({ item, actionFor = null, onLeave = null, tone }) {
+/** Uma frase: a primeira oração, que diz o problema, em destaque se há mais. */
+function Sentence({ text, title }) {
+  const end = text.search(/[.:] /)
+  if (end < 0) return text
+  return (
+    <>
+      <strong className={`font-semibold ${title}`}>{text.slice(0, end + 1)}</strong>
+      {text.slice(end + 1)}
+    </>
+  )
+}
+
+/**
+ * Um item sozinho: a frase de sempre, e os botões das acções que houver. `more`:
+ * outros do mesmo código, cada um com a sua frase, no mesmo cartão.
+ */
+function Item({ item, more = [], actionFor = null, onLeave = null, tone }) {
   const t = useT()
   const s = LEVEL[tone] ?? LEVEL.info
-  const actions = actionsOf(actionFor, item)
+  const all = [item, ...more]
+  const actions = [
+    ...new Map(all.flatMap((i) => actionsOf(actionFor, i)).map((a) => [a.label, a])).values(),
+  ]
   return (
     <li
       data-level={item.level}
       data-code={item.code}
-      className={`flex gap-2.5 rounded-[10px] border px-3 py-2.5 text-[12.5px] leading-normal ${s.card} ${s.text}`}
+      className={`flex gap-2.5 rounded-[10px] border px-3 py-2.5 text-[13px] leading-normal ${s.card} ${s.text}`}
     >
       <s.Icon className={`mt-0.5 h-4 w-4 flex-none ${s.icon}`} />
-      <span className="min-w-0">
-        {t(`preflight.${item.code}`, item.params)}
-        {actions.map((a) => (
-          <ActionButton key={a.label} action={a} onLeave={onLeave} className="mt-2 block" />
+      <div className="min-w-0">
+        {all.map((i, n) => (
+          <p key={n} className={n > 0 ? 'mt-1.5' : ''}>
+            <Sentence text={t(`preflight.${i.code}`, i.params)} title={s.title} />
+          </p>
         ))}
-      </span>
+        {actions.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {actions.map((a) => (
+              <ActionButton key={a.label} action={a} onLeave={onLeave} />
+            ))}
+          </div>
+        )}
+      </div>
     </li>
   )
 }
 
 /**
- * Os itens do mesmo código: o título, a parte comum, os botões (uma só vez, as
- * acções são as mesmas em todos) e uma linha por item.
+ * Os itens do mesmo código: o título, o pior caso e a parte comum, os botões
+ * (uma só vez, as acções são as mesmas em todos) e uma linha por item, na
+ * tabela que «Ver voos» abre. Com `open` (o relatório, em papel) a tabela está
+ * sempre à vista, e o pior caso é a sua primeira linha.
  */
-function Group({ group, baseColors, actionFor = null, onLeave = null }) {
+function Group({ group, baseColors, actionFor = null, onLeave = null, open = false }) {
   const t = useT()
+  const [shown, setShown] = useState(false)
+  const tableId = useId()
   const s = LEVEL[group.level]
   const actions = actionsOf(actionFor, group.items[0])
   const title = t(`preflight.group.${group.code}`, { count: group.items.length })
+  const params = group.items[0].params
+  const text = [
+    group.worst && !open ? t(`preflight.worst.${group.code}`, params) : '',
+    group.note ? t(`preflight.groupNote.${group.code}`, params) : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
   const columns = group.cols.map((col) => ({
     key: col,
     label: t(`preflight.col.${col}`),
@@ -237,40 +287,81 @@ function Group({ group, baseColors, actionFor = null, onLeave = null }) {
       data-group={group.items.length}
       className={`overflow-hidden rounded-[10px] border ${s.card}`}
     >
-      <div className="flex gap-2.5 px-3.5 py-3">
-        <s.Icon className={`mt-px h-[18px] w-[18px] flex-none ${s.icon}`} />
+      <div className="flex gap-2.5 px-3 py-2.5">
+        <s.Icon className={`mt-0.5 h-4 w-4 flex-none ${s.icon}`} />
         <div className="min-w-0">
-          <p className={`text-sm font-semibold ${s.title}`}>{title}</p>
-          {group.note && (
-            <p className={`mt-1 text-[12.5px] leading-normal ${s.note}`}>
-              {t(`preflight.groupNote.${group.code}`, group.items[0].params)}
-            </p>
+          <p className={`text-[13px] font-semibold leading-normal ${s.title}`}>{title}</p>
+          {text && <p className={`mt-0.5 text-[13px] leading-normal ${s.note}`}>{text}</p>}
+          {!open && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {actions.map((a) => (
+                <ActionButton key={a.label} action={a} onLeave={onLeave} />
+              ))}
+              <button
+                type="button"
+                data-testid="preflight-rows"
+                aria-expanded={shown}
+                aria-controls={tableId}
+                onClick={() => setShown((v) => !v)}
+                className={`${LINK} inline-flex items-center gap-1`}
+              >
+                {t(group.cols[0] === 'flight' ? 'preflight.rows.flights' : 'preflight.rows.bases')}
+                <IconChevronDown
+                  className={`h-4 w-4 flex-none transition-transform ${shown ? 'rotate-180' : ''}`}
+                />
+              </button>
+            </div>
           )}
-          {actions.map((a) => (
-            <ActionButton
-              key={a.label}
-              action={a}
-              onLeave={onLeave}
-              className={`mt-2 block ${s.note}`}
-            />
-          ))}
         </div>
       </div>
-      <Table bare tone={group.level} label={title} columns={columns} rows={rows} />
+      <div id={tableId} hidden={!open && !shown} className="overflow-x-auto">
+        <Table bare tone={group.level} label={title} columns={columns} rows={rows} />
+      </div>
     </li>
   )
 }
 
-/** O nome de um nível e quantos itens tem: «Avisos 3». */
-function SectionName({ level, count }) {
-  const t = useT()
+/** Uma linha neutra, com uma ligação à direita: uma sugestão, ou o que a aplicação mudou. */
+function Line({ children, action = null, onLeave = null, ...rest }) {
   return (
-    <span className="flex items-baseline gap-2">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
-        {t(`preflight.section.${level}`)}
+    <li
+      className="flex flex-wrap items-center justify-between gap-x-3 px-1 text-[13px] leading-normal text-slate-300"
+      {...rest}
+    >
+      <span className="min-w-0 flex-[1_1_240px]">{children}</span>
+      {action && <ActionButton action={action} onLeave={onLeave} link />}
+    </li>
+  )
+}
+
+/**
+ * O estado no topo da lista: se se pode exportar, e quantos assuntos há.
+ * @param {{counts: {block: number, warn: number}}} props
+ */
+function Verdict({ counts: c }) {
+  const t = useT()
+  const parts = [
+    c.block > 0 && counted(t, c.block, 'preflight.word.blocker', 'preflight.word.blockers'),
+    c.warn > 0 && counted(t, c.warn, 'preflight.word.warning', 'preflight.word.warnings'),
+  ].filter(Boolean)
+  const tone =
+    c.block > 0
+      ? 'font-semibold text-red-300'
+      : c.warn > 0
+        ? 'text-slate-300'
+        : 'font-semibold text-emerald-300'
+  return (
+    <p
+      data-testid="preflight-verdict"
+      className={`flex min-w-0 items-center gap-1.5 text-[13px] ${tone}`}
+    >
+      {c.block > 0 && <IconBlocked className="h-4 w-4 flex-none" />}
+      {parts.length === 0 && <IconCheckCircle className="h-4 w-4 flex-none" />}
+      <span>
+        {t(c.block > 0 ? 'preflight.head.cannot' : 'preflight.head.can')} ·{' '}
+        {parts.length > 0 ? parts.join(', ') : t('preflight.head.clean')}
       </span>
-      <span className="text-xs text-slate-400">{count}</span>
-    </span>
+    </p>
   )
 }
 
@@ -283,20 +374,21 @@ export { Group as PreflightGroup, Item as PreflightItem }
  * fecha-a: no ✕ e com Esc, que é dela antes da gaveta e da base
  * seleccionada (com uma janela aberta, `inactive`, o Esc é da janela).
  * `actionFor(item)`, opcional, dá os botões de um item (uma lista de `{label,
- * onClick, leaves}`). As notas vêm fechadas, com a contagem à vista; os
- * bloqueios e os avisos estão sempre abertos. `baseColors`, `{ [rótulo]:
- * cor }`, pinta as bases das tabelas.
+ * onClick, leaves}`). Os bloqueios e os avisos estão sempre à vista; por
+ * baixo, em linhas neutras, o que a aplicação mudou (`changes`, cada uma com a
+ * acção que o repõe) e as sugestões; as notas vêm fechadas, com a contagem.
+ * `baseColors`, `{ [rótulo]: cor }`, pinta as bases das tabelas.
  */
 export function PreflightList({
   items,
   actionFor = null,
+  changes = [],
   onClose,
   inactive = false,
   baseColors = null,
 }) {
   const t = useT()
   const ref = useRef(/** @type {HTMLDivElement|null} */ (null))
-  const c = preflightCounts(items)
   const noPlan = isNoPlan(items)
   // as notas, fechadas de cada vez que a lista se abre
   const [notesOpen, setNotesOpen] = useState(false)
@@ -312,6 +404,25 @@ export function PreflightList({
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  // um botão que resolve o seu aviso sai com ele: o foco fica na lista
+  const focused = useRef(/** @type {Element|null} */ (null))
+  useEffect(() => {
+    const was = focused.current
+    if (!was || was.isConnected || document.activeElement !== document.body) return
+    focused.current = null
+    ref.current?.focus({ preventScroll: true })
+  })
+
+  // o que um botão da lista mudou diz-se por baixo dos avisos: fica à vista
+  const changed = useRef(/** @type {HTMLUListElement|null} */ (null))
+  const keys = changes.map((c) => c.key).join()
+  const saidKeys = useRef(keys)
+  useEffect(() => {
+    if (keys.length > saidKeys.current.length)
+      changed.current?.scrollIntoView?.({ block: 'nearest' })
+    saidKeys.current = keys
+  }, [keys])
+
   useEffect(() => {
     if (inactive) return
     const onKey = (e) => {
@@ -325,7 +436,33 @@ export function PreflightList({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [inactive, onClose])
 
-  const sections = groupPreflight(items).filter((s) => s.count > 0)
+  const sections = groupPreflight(items)
+  const [notes] = sections.filter((s) => s.level === 'info')
+  const isSuggestion = (code) => PREFLIGHT_SUGGESTIONS.includes(code)
+  const suggestions = items.filter((i) => i.level === 'info' && isSuggestion(i.code))
+  const quiet = notes.entries.filter((e) => !(e.kind === 'item' && isSuggestion(e.item.code)))
+  // o que, nas notas, tem de se ler sem as abrir
+  const rth = items.find((i) => i.code === 'open-category-rth')
+  const entry = (e, i) =>
+    e.kind === 'group' ? (
+      <Group
+        key={`g-${e.code}`}
+        group={e}
+        baseColors={baseColors}
+        actionFor={actionFor}
+        onLeave={onLeave}
+      />
+    ) : (
+      <Item
+        key={`${e.item.code}-${i}`}
+        item={e.item}
+        more={e.more}
+        actionFor={actionFor}
+        onLeave={onLeave}
+        // sem plano não há bloqueio a pintar de vermelho: é o passo seguinte
+        tone={noPlan ? 'info' : e.level}
+      />
+    )
   return (
     <div
       ref={ref}
@@ -333,103 +470,94 @@ export function PreflightList({
       role="dialog"
       aria-labelledby="preflight-dialog-title"
       data-testid="preflight-list"
-      className="absolute top-full mt-2.5 w-[520px] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 text-left shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
+      tabIndex={-1}
+      onFocus={(e) => {
+        focused.current = e.target
+      }}
+      className="absolute top-full mt-2.5 w-[520px] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 text-left shadow-[0_24px_60px_rgba(0,0,0,0.6)] outline-none"
     >
-      <div className="flex items-center gap-2 border-b border-slate-800 py-2.5 pl-4 pr-2.5">
-        <h2 id="preflight-dialog-title" className="mr-1 text-[15px] font-semibold">
+      <div className="flex items-center gap-2.5 border-b border-slate-800 py-1.5 pl-4 pr-1.5">
+        <h2 id="preflight-dialog-title" className="text-[15px] font-semibold">
           {t('preflight.title')}
         </h2>
-        {!noPlan && (
-          <span className="flex flex-wrap gap-1.5">
-            <Badge tone={c.block > 0 ? 'block' : 'neutral'}>
-              {counted(t, c.block, 'preflight.word.blocker', 'preflight.word.blockers')}
-            </Badge>
-            <Badge
-              tone={c.warn > 0 ? 'warn' : 'neutral'}
-              className={c.warn > 0 ? 'font-semibold' : ''}
-            >
-              {counted(t, c.warn, 'preflight.word.warning', 'preflight.word.warnings')}
-            </Badge>
-            <Badge tone={c.info > 0 ? 'info' : 'neutral'}>
-              {counted(t, c.info, 'preflight.word.note', 'preflight.word.notes')}
-            </Badge>
-          </span>
-        )}
+        {!noPlan && <Verdict counts={preflightCounts(items)} />}
         <span className="flex-1" />
         <button
           type="button"
           onClick={() => onClose(true)}
           aria-label={t('preflight.close')}
           title={t('preflight.close')}
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-raised hover:text-slate-100"
+          className="flex h-11 w-11 flex-none items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-raised hover:text-slate-100"
         >
           <IconClose className="h-4 w-4" />
         </button>
       </div>
-      <div className="flex max-h-[min(480px,calc(100vh-11rem))] flex-col gap-3.5 overflow-y-auto px-4 pb-4 pt-3.5">
-        {!noPlan && c.block === 0 && (
-          <p className="flex items-center gap-2.5 rounded-[10px] border border-[#1F5C47] bg-[#0D2A21] px-3 py-2.5 text-[13px] text-emerald-200">
-            <IconCheckCircle className="h-[18px] w-[18px] flex-none text-emerald-400" />
-            {t(c.warn > 0 ? 'preflight.readyWarnings' : 'preflight.readyClean')}
-          </p>
-        )}
-        {sections.map((s) => (
-          <section key={s.level} aria-labelledby={noPlan ? undefined : `preflight-${s.level}`}>
-            {!noPlan && (
-              <h3 id={`preflight-${s.level}`} className={s.level === 'info' ? '' : 'mb-2'}>
-                {s.level === 'info' ? (
-                  <button
-                    type="button"
-                    data-testid="preflight-notes"
-                    aria-expanded={notesOpen}
-                    aria-controls="preflight-notes-list"
-                    onClick={() => setNotesOpen((v) => !v)}
-                    className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-slate-800 px-3 text-left hover:bg-raised"
-                  >
-                    <SectionName level={s.level} count={s.count} />
-                    <IconChevronDown
-                      className={`ml-auto h-4 w-4 flex-none text-slate-400 transition-transform ${notesOpen ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-                ) : (
-                  <SectionName level={s.level} count={s.count} />
-                )}
-              </h3>
-            )}
-            <ul
-              id={s.level === 'info' ? 'preflight-notes-list' : undefined}
-              hidden={s.level === 'info' && !notesOpen}
-              className={
-                s.level !== 'info'
-                  ? 'flex flex-col gap-2'
-                  : notesOpen
-                    ? 'mt-2 flex flex-col gap-2'
-                    : 'hidden'
-              }
-            >
-              {s.entries.map((e, i) =>
-                e.kind === 'group' ? (
-                  <Group
-                    key={`g-${e.code}`}
-                    group={e}
-                    baseColors={baseColors}
-                    actionFor={actionFor}
-                    onLeave={onLeave}
-                  />
-                ) : (
-                  <Item
-                    key={`${e.item.code}-${i}`}
-                    item={e.item}
-                    actionFor={actionFor}
-                    onLeave={onLeave}
-                    // sem plano não há bloqueio a pintar de vermelho: é o passo seguinte
-                    tone={noPlan ? 'info' : e.level}
-                  />
-                ),
+      <div className="flex max-h-[min(480px,calc(100vh-11rem))] flex-col gap-2.5 overflow-y-auto px-4 pb-4 pt-3.5 empty:hidden">
+        {sections
+          .filter((s) => s.level !== 'info' && s.count > 0)
+          .map((s) => (
+            <section key={s.level} aria-labelledby={noPlan ? undefined : `preflight-${s.level}`}>
+              {!noPlan && (
+                <h3 id={`preflight-${s.level}`} className="sr-only">
+                  {t(`preflight.section.${s.level}`)}
+                </h3>
               )}
+              <ul className="flex flex-col gap-2">{s.entries.map(entry)}</ul>
+            </section>
+          ))}
+        {/* sempre presente, para o leitor de ecrã dizer o que muda */}
+        <ul ref={changed} aria-live="polite" className="flex flex-col empty:-mt-2.5">
+          {changes.map((c) => (
+            <Line key={c.key} data-testid={`preflight-change-${c.key}`} action={c.action}>
+              {c.text}
+            </Line>
+          ))}
+        </ul>
+        {suggestions.length > 0 && (
+          <ul aria-label={t('preflight.section.suggest')} className="flex flex-col">
+            {suggestions.map((i) => (
+              <Line
+                key={i.code}
+                data-level="info"
+                data-code={i.code}
+                action={actionsOf(actionFor, i)[0]}
+                onLeave={onLeave}
+              >
+                {t(`preflight.${i.code}`, i.params)}
+              </Line>
+            ))}
+          </ul>
+        )}
+        {quiet.length > 0 && (
+          <section aria-labelledby="preflight-info">
+            <h3 id="preflight-info">
+              <button
+                type="button"
+                data-testid="preflight-notes"
+                aria-expanded={notesOpen}
+                aria-controls="preflight-notes-list"
+                onClick={() => setNotesOpen((v) => !v)}
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-slate-800 px-3 py-1.5 text-left text-[13px] font-medium text-slate-300 hover:bg-raised"
+              >
+                <span className="min-w-0">
+                  {t('preflight.section.info')} ({quiet.length})
+                  {rth &&
+                    ` · ${t('preflight.head.rth', { rth: rth.params.rth, cap: rth.params.cap })}`}
+                </span>
+                <IconChevronDown
+                  className={`ml-auto h-4 w-4 flex-none text-slate-400 transition-transform ${notesOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+            </h3>
+            <ul
+              id="preflight-notes-list"
+              hidden={!notesOpen}
+              className={notesOpen ? 'mt-2 flex flex-col gap-2' : 'hidden'}
+            >
+              {quiet.map(entry)}
             </ul>
           </section>
-        ))}
+        )}
       </div>
     </div>
   )

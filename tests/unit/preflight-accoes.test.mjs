@@ -149,6 +149,35 @@ describe('preflightAction', () => {
     expect(all('heights-relative')).toEqual([])
   })
 
+  test('o espaçamento do magnetómetro: usar o do objectivo, ou mudar a altura', () => {
+    for (const code of ['mag-reid-over', 'mag-objective-derivatives', 'mag-objective-modelling']) {
+      const [usar, altura, ...mais] = preflightActionsFor(
+        { code },
+        { missionMode: 'area', canUseSpacing: true },
+      )
+      expect(usar, code).toEqual({ do: 'use-spacing' })
+      expect(altura, code).toMatchObject({ do: 'open', place: { card: 'voo' }, link: true })
+      expect(mais).toEqual([])
+      // sem espaçamento que sirva, só o cartão
+      expect(preflightActionsFor({ code }, { missionMode: 'area' }).map((a) => a.do)).toEqual([
+        'open',
+      ])
+    }
+  })
+
+  test('voos fora da distância VLOS: propor bases onde se pode; senão o cartão delas', () => {
+    expect(act('block-vlos', { canProposeBases: true })).toEqual({ do: 'propose-bases' })
+    expect(act('block-vlos').place).toMatchObject({ card: 'bases', mode: 'area' })
+    expect(act('block-vlos', { missionMode: 'corridor' }).place.card).toBe('corredor-voos')
+  })
+
+  test('«Carregar DSM» leva onde se importa', () => {
+    expect(act('mag-coarse-terrain')).toMatchObject({ place: { card: 'area', drawer: true } })
+    expect(act('mag-bare-terrain')).toMatchObject({ place: { card: 'area', drawer: true } })
+    for (const c of ['mag-coarse-terrain', 'mag-bare-terrain'])
+      expect(DICT[act(c).label].pt).toBe('Carregar DSM')
+  })
+
   test('a versão do WPML é a que o item pede, se a aplicação a escreve', () => {
     expect(act('wpml-version-aircraft', {}, { v: '1.0.2', ref: '1.0.6' })).toEqual({
       do: 'set-wpml',

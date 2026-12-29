@@ -17,11 +17,13 @@ import { WPML_VERSIONS } from '../utils/exporters.js'
  *   group?: string}} Place
  *   `title`: a chave i18n do nome do sítio; `drawer`: na gaveta «Mais opções»
  *   do cartão, e `group` o grupo dela; `box`: a caixa que fecha dentro do cartão
+ * @typedef {{place: string, label?: string}} PreflightLink
  * @typedef {{do?: string, also?: string[], place?: string, else?: string, mode?: string, reason?: string,
- *   byError?: Record<string, string>}} PreflightRule
+ *   byError?: Record<string, string>, label?: string, links?: PreflightLink[]}} PreflightRule
  *   `do`, ou `reason`: porque não há botão; `also`: outras maneiras de resolver o mesmo item, cada
  *   uma com o seu botão; `byError`: o sítio dos erros do plano que não se
- *   resolvem em `place`
+ *   resolvem em `place`; `label`: a chave do rótulo, quando «Abrir «sítio»» não diz o
+ *   que lá se faz; `links`: sítios onde se resolve de outra maneira, em ligação ao lado do botão
  */
 
 /** @type {Record<string, Record<string, Place>>} */
@@ -111,6 +113,14 @@ export const PLACES = {
 }
 
 const open = (place) => ({ do: 'open', place })
+/** Leva a onde se importa o modelo de superfície: com relevo carregado, na gaveta. */
+const loadDsm = () => ({ ...open('terrain'), label: 'preflight.act.loadDsm' })
+/** O espaçamento que o objectivo pede, ou então outra altura. */
+const spacing = () => ({
+  do: 'use-spacing',
+  else: 'flight',
+  links: [{ place: 'flight', label: 'preflight.act.changeHeight' }],
+})
 const why = (reason) => ({ reason })
 
 const NOTE = 'nota: informa, não há nada a resolver'
@@ -218,7 +228,7 @@ export const PREFLIGHT_ACTIONS = {
   'battery-side-auto': why(NOTE),
   'block-base-unreachable': open('bases'),
   'block-no-base': open('bases'),
-  'block-vlos': open('bases'),
+  'block-vlos': { do: 'propose-bases', else: 'bases' },
   'block-vlos-detour': open('bases'),
   'block-vlos-zone': open('split'),
   'block-viewshed': open('bases'),
@@ -310,9 +320,9 @@ export const PREFLIGHT_ACTIONS = {
   /* ---- magnetómetro ---- */
   'mag-mode-unsupported': { do: 'go-mode', mode: 'geo' },
   'mag-needs-terrain-follow': { do: 'follow-terrain', else: 'flight' },
-  'mag-reid-over': open('flight'),
-  'mag-objective-derivatives': open('flight'),
-  'mag-objective-modelling': open('flight'),
+  'mag-reid-over': spacing(),
+  'mag-objective-derivatives': spacing(),
+  'mag-objective-modelling': spacing(),
   'mag-reid-map': why(NOTE),
   'mag-reid-derivatives': why(NOTE),
   'mag-reid-modelling': why(NOTE),
@@ -329,9 +339,8 @@ export const PREFLIGHT_ACTIONS = {
   'mag-reciprocal-missing': open('split'),
   'mag-reciprocal-split': open('split'),
   'mag-reciprocal-flight': why(NOTE),
-  'mag-coarse-terrain': open('terrain'),
-  // importar um MDS, ou marcar o ficheiro como MDS: no próprio cartão
-  'mag-bare-terrain': open('areaCard'),
+  'mag-coarse-terrain': loadDsm(),
+  'mag-bare-terrain': loadDsm(),
   'mag-cal-unplaced': { do: 'pick-calibration' },
   'mag-cal-far': { do: 'pick-calibration' },
   'mag-cal-alone': { do: 'pick-calibration' },
@@ -390,14 +399,20 @@ export function resolvePlace(name, missionMode) {
 }
 
 /**
+ * @typedef {{do: string, place?: Place & {mode: string}, mode?: string, version?: string,
+ *   label?: string, link?: boolean}} PreflightAction `link`: em ligação, ao lado do botão
+ */
+
+/**
  * A acção de um item no estado actual, ou null se não tem. Uma acção directa
  * que agora não se pode fazer (ligar «Seguir terreno» sem relevo que cubra a
  * área, dividir por blocos uma área em células importadas) passa a levar ao
  * sítio (`else`).
  * @param {{code: string, params?: any}} item
  * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBlocks?: boolean,
- *   canTightenLines?: boolean, canBlockSlack?: boolean}} c
- * @returns {{do: string, place?: Place & {mode: string}, mode?: string, version?: string}|null}
+ *   canTightenLines?: boolean, canBlockSlack?: boolean, canUseSpacing?: boolean,
+ *   canProposeBases?: boolean}} c
+ * @returns {PreflightAction|null}
  */
 export function preflightAction(item, c) {
   return preflightActionsFor(item, c)[0] ?? null
@@ -408,11 +423,19 @@ export function preflightAction(item, c) {
  * `also`, as que agora se podem fazer.
  * @param {{code: string, params?: any}} item
  * @param {Parameters<typeof preflightAction>[1]} c
- * @returns {Array<{do: string, place?: Place & {mode: string}, mode?: string, version?: string}>}
+ * @returns {PreflightAction[]}
  */
 export function preflightActionsFor(
   item,
-  { missionMode, canFollowTerrain, canSplitBlocks, canTightenLines, canBlockSlack },
+  {
+    missionMode,
+    canFollowTerrain,
+    canSplitBlocks,
+    canTightenLines,
+    canBlockSlack,
+    canUseSpacing,
+    canProposeBases,
+  },
 ) {
   const rule = PREFLIGHT_ACTIONS[item.code]
   if (!rule?.do) return []
@@ -421,6 +444,7 @@ export function preflightActionsFor(
       {
         do: 'open',
         place: resolvePlace(rule.byError?.[item.params?.code] ?? rule.place, missionMode),
+        ...(rule.label ? { label: rule.label } : {}),
       },
     ]
   if (rule.do === 'go-mode') return [{ do: 'go-mode', mode: rule.mode }]
@@ -431,9 +455,19 @@ export function preflightActionsFor(
     'split-blocks': Boolean(canSplitBlocks),
     'tighten-lines': Boolean(canTightenLines),
     'block-slack': Boolean(canBlockSlack),
+    'use-spacing': Boolean(canUseSpacing),
+    'propose-bases': Boolean(canProposeBases),
     'set-wpml': WPML_VERSIONS.includes(version),
   }
   const can = [rule.do, ...(rule.also ?? [])].filter((d) => possible[d] !== false)
   if (can.length === 0) return [{ do: 'open', place: resolvePlace(rule.else, missionMode) }]
-  return can.map((d) => (d === 'set-wpml' ? { do: d, version } : { do: d }))
+  return [
+    ...can.map((d) => (d === 'set-wpml' ? { do: d, version } : { do: d })),
+    ...(rule.links ?? []).map((l) => ({
+      do: 'open',
+      place: resolvePlace(l.place, missionMode),
+      label: l.label,
+      link: true,
+    })),
+  ]
 }

@@ -2679,7 +2679,11 @@ ficheiro é, fora dessa linha, igual byte a byte. Na fronteira, outro valor
 (outra versão, um número, um texto vazio, um texto com aspas) é recusado,
 porque iria para dentro de um atributo XML; um projecto anterior ou com um
 valor fora da lista abre com a 1.0.2. Com outra versão o preflight deixa
-uma nota (só a 1.0.2 tem voo confirmado). O importador lê as três (lê os
+uma nota (só a 1.0.2 tem voo confirmado). Enquanto o piloto não escolhe a versão
+(`wpmlChosen` a falso), ela segue a da aeronave, também ao abrir o projecto, e o
+preflight di-lo; escolhida, fica, e o preflight avisa se a aeronave pede outra. Um
+projecto sem `wpmlChosen` e com outra versão não se ajusta (`src/mission/wpmlChoice.js`).
+O importador lê as três (lê os
 elementos sem olhar ao namespace) e o validador de conformidade também.
 Nenhum enum do M300 foi ainda testado num comando real (ver `README`); o
 procedimento e as alternativas, sem mexer no código, estão em VALIDACAO
@@ -3405,6 +3409,7 @@ cada parte, e entra na mesma lista:
 | `faceConfig`, `orbitConfig`, `corridorConfig`, `circularConfig`, `obstacleHeightM` | cada número, o limite do seu campo |
 | `safety` | a acção de omissão; uma altura fora dos limites fica neles, e uma ilegível é a automática |
 | `wpmlVersion` | 1.0.2 |
+| `wpmlChosen` | sai; a versão fica como está |
 | `modeMemory` | campo a campo; sem um par de aeronave e payload do catálogo, sai inteira |
 | `bases` (id e nome) | refeitos os vazios, repetidos ou ilegíveis; minúsculas e espaços são o mesmo nome |
 | `blockBase` | sai a atribuição a uma base que não existe ou de uma chave que não é um número de bloco |

@@ -146,7 +146,7 @@ scenario('modelos-dos-outros-modos', async () => {
       `modelos, ${nome}: muda a aeronave, a bateria e a segurança, e mais nada do projecto`,
       ['drone', 'battery', 'safety'].every((k) => igual(depois[k], origem[k])) &&
         difere(depois, antesModo).every((k) =>
-          [chave, 'drone', 'battery', 'safety', 'wpmlVersion'].includes(k),
+          [chave, 'drone', 'battery', 'safety', 'wpmlVersion', 'wpmlChosen'].includes(k),
         ),
       difere(depois, antesModo).join(','),
     )

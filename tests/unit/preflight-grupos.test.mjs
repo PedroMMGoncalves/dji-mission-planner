@@ -15,7 +15,7 @@ import {
   PREFLIGHT_TABLES,
   groupPreflight,
 } from '../../src/mission/preflightGroups.js'
-import { preflightArea } from '../../src/mission/preflight.js'
+import { preflightArea, preflightCounts } from '../../src/mission/preflight.js'
 import { layoutBlocks } from '../../src/mission/baseLayout.js'
 import { generateFlightPlan } from '../../src/utils/geo.js'
 
@@ -67,7 +67,9 @@ describe('groupPreflight', () => {
       zone('E', 1),
     ]
     const [, warn] = groupPreflight(items)
-    expect(warn.count).toBe(6)
+    // seis linhas, três assuntos: é a conta que se diz
+    expect(warn.count).toBe(3)
+    expect(preflightCounts(items)).toEqual({ block: 0, warn: 3, info: 0 })
     expect(
       warn.entries.map((e) => (e.kind === 'group' ? `${e.code}×${e.items.length}` : e.item.code)),
     ).toEqual(['blur', 'base-zone-drop×4', 'clearance-low'])
@@ -108,9 +110,16 @@ describe('groupPreflight', () => {
     expect(info.entries[0].items.map((i) => i.params.flight)).toEqual(['A-2', 'A-1'])
   })
 
-  test('códigos repetidos sem tabela não se juntam', () => {
-    const [block] = groupPreflight([it('block', 'plan-error'), it('block', 'plan-error')])
-    expect(block.entries.map((e) => e.kind)).toEqual(['item', 'item'])
+  test('códigos repetidos sem tabela ficam num só cartão, com todas as frases', () => {
+    const [a, b] = [it('block', 'plan-error', { n: 1 }), it('block', 'plan-error', { n: 2 })]
+    const items = [a, it('block', 'terrain-missing'), b]
+    const [block] = groupPreflight(items)
+    expect(block.entries).toEqual([
+      { kind: 'item', level: 'block', item: a, more: [b] },
+      { kind: 'item', level: 'block', item: items[1], more: [] },
+    ])
+    expect(block.count).toBe(2)
+    expect(preflightCounts(items).block).toBe(2)
   })
 
   test('o mesmo código em níveis diferentes fica em cada nível', () => {
@@ -184,7 +193,8 @@ describe('com o preflight de verdade', () => {
     expect(groups.map((g) => g.code)).toEqual(['block-vlos', 'battery-block-base'])
     expect(groups[0].items.map((i) => i.params.base)).toEqual(['B', 'B'])
     // nenhum item se perde nem se repete
-    const n = (s) => s.entries.reduce((k, e) => k + (e.kind === 'group' ? e.items.length : 1), 0)
+    const n = (s) =>
+      s.entries.reduce((k, e) => k + (e.kind === 'group' ? e.items.length : 1 + e.more.length), 0)
     expect(groupPreflight(items).reduce((k, s) => k + n(s), 0)).toBe(items.length)
   })
 })
@@ -225,6 +235,16 @@ describe('as tabelas contra o dicionário', () => {
           `${code} ${lang}: a mais`,
         ).toEqual([])
       }
+      // o pior caso só diz números da frase, e é o da primeira linha da ordenação
+      if (table.worst) {
+        expect(table.sort, code).toBeTruthy()
+        for (const lang of ['pt', 'en']) {
+          const pior = vars(DICT[`preflight.worst.${code}`][lang])
+          expect(pior, `${code} ${lang}`).toContain(table.sort)
+          for (const v of pior)
+            expect(vars(DICT[`preflight.${code}`][lang]), `${code} ${lang}`).toContain(v)
+        }
+      } else expect(DICT[`preflight.worst.${code}`], code).toBeUndefined()
       // a ordenação é por um número da frase
       if (table.sort) expect(vars(DICT[`preflight.${code}`].pt), code).toContain(table.sort)
     }

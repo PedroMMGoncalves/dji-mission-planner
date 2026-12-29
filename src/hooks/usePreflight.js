@@ -19,7 +19,6 @@ import {
 import { stopsAtPhotos } from '../mission/areaPipeline/options.js'
 import { checkStepM } from '../mission/clearance.js'
 import { flownTracks } from '../mission/lidarCoverage.js'
-import { isMagnetometer } from '../mission/magnetometer.js'
 import { computeGSD } from '../utils/geo.js'
 import { FOCUS_MAX_PITCH } from '../utils/exporters.js'
 import { isVerifiedFlight, observedPayloadEnums } from '../data/validation.js'
@@ -390,8 +389,8 @@ export function usePreflight({
       circular: said('circular', circularTerrain),
     }
   }, [terrainResult, corridorTerrain, circularTerrain, t])
-  // primeiro voo de uma combinação aeronave + payload + modo sem KMZ confirmado
-  // na matriz (M3-U19): o preflight lembra o que confirmar
+  // uma combinação aeronave + payload + modo sem KMZ confirmado na matriz: o
+  // preflight diz de onde vêm os enums, quando não são de documentação
   const unverified = useMemo(() => {
     if (
       isVerifiedFlight({
@@ -401,8 +400,8 @@ export function usePreflight({
       })
     )
       return null
-    // a P1 e o Mapper+ do M300: os enums só vêm de ficheiros do Pilot 2, e
-    // o lembrete di-lo (VALIDACAO §5.4)
+    // a P1 e o Mapper+ do M300: os enums só vêm de ficheiros do Pilot 2
+    // (VALIDACAO §5.4)
     const enums = observedPayloadEnums(payload, aircraft)
     return {
       aircraft: aircraftLabel(aircraft, t),
@@ -412,8 +411,6 @@ export function usePreflight({
         missionMode === 'area' && isGeophysical(payload) ? 'mode.geo' : `mode.${missionMode}`,
       ),
       ...(enums ? { enums } : {}),
-      // sem câmara: não há fotos nem lente a confirmar no primeiro voo
-      ...(isMagnetometer(payload.type) ? { magnetic: true } : {}),
     }
   }, [drone.aircraftId, drone.payloadId, missionMode, aircraft, payload, t])
   // payload (e aeronave) «Personalizado»: o que o KMZ declara ao Pilot 2 tem

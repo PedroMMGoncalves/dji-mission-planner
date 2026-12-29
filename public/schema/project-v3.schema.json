@@ -1223,6 +1223,10 @@
         "1.0.6"
       ]
     },
+    "wpmlChosen": {
+      "description": "Se foi o piloto a escolher a versao do WPML. Com false, a versao segue a da aeronave, tambem ao abrir. Sem o campo (projectos anteriores), uma versao diferente da da aeronave fica como esta.",
+      "type": "boolean"
+    },
     "safety": {
       "description": "Accoes de seguranca escritas no missionConfig do WPML de todos os modos: o que a aeronave faz no fim da missao e quando perde o sinal do comando. Sem o campo (projectos anteriores): goHome, executeLostAction e goBack.",
       "type": "object",

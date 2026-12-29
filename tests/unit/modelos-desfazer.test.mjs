@@ -238,7 +238,7 @@ describe.each(Object.keys(MODOS))('modo %s', (mode) => {
 describe('refazer um modelo desfeito', () => {
   /** O que um modelo muda, em todos os modos. */
   const tudo = () => ({
-    hw: pick(s.hw, ['drone', 'custom', 'payloadTuning', 'missionBattery', 'wpmlVersion']),
+    hw: pick(s.hw, ['drone', 'custom', 'payloadTuning', 'missionBattery', 'wpmlChoice']),
     params: s.params,
     split: s.geom.split,
     safety: s.extra.safety,
@@ -430,6 +430,26 @@ describe('desfazer deixa o que se mudou depois', () => {
     expect(s.hw).toMatchObject({ drone: M3E, wpmlVersion: '1.0.3' })
   })
 
+  test('uma versão do WPML escolhida pelo piloto resiste a um modelo com outra aeronave', async () => {
+    await s.act(() => s.hw.setDrone(M4))
+    await s.act(() => s.extra.templates.save('M400'))
+    await s.act(() => s.hw.setDrone(M3E))
+    await s.act(() => s.hw.setWpmlVersion('1.0.3'))
+    await s.act(() => s.extra.templates.apply(s.extra.templates.list[0]))
+    expect(s.hw).toMatchObject({ drone: M4, wpmlVersion: '1.0.3', wpmlChosen: true })
+    await s.act(() => s.extra.templates.undo())
+    expect(s.hw).toMatchObject({ drone: M3E, wpmlVersion: '1.0.3', wpmlChosen: true })
+  })
+
+  test('ajustada pelo modelo, desfazer e refazer levam também o que se diz dela', async () => {
+    await outraAeronave()
+    expect(s.hw.wpmlChoice.from).toBe('1.0.2')
+    await s.act(() => s.extra.templates.undo())
+    expect(s.hw.wpmlChoice).toEqual({ version: '1.0.2', chosen: false, from: null })
+    await s.act(() => s.extra.templates.redo())
+    expect(s.hw.wpmlChoice).toEqual({ version: '1.0.6', chosen: false, from: '1.0.2' })
+  })
+
   test('trocado o payload depois, ficam a aeronave de agora e o seu WPML', async () => {
     await outraAeronave()
     const l3 = { aircraftId: 'M400', payloadId: 'L3', rtk: true }
@@ -453,7 +473,7 @@ describe('undoHardware', () => {
     custom: { focalLength: 8, fov: 60, droneEnumValue: null, enumsConfirmed: false },
     payloadTuning: { L2: { effectiveFov: 50 }, L1: { effectiveFov: 40 } },
     missionBattery: { aircraftId: 'M300RTK', batteryId: 'TB65', usefulMin: null },
-    wpmlVersion: '1.0.2',
+    wpmlChoice: { version: '1.0.2', chosen: false, from: null },
   }
   const dado = {
     ...base,

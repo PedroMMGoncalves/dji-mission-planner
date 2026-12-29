@@ -8,6 +8,7 @@ import { useMemo } from 'react'
 import { missionGuide } from '../mission/guide.js'
 import { isMagnetometer } from '../mission/magnetometer.js'
 import { bboxCovers } from '../mission/corridorTerrain.js'
+import { preflightCounts } from '../mission/preflight.js'
 import { MAX_CIRCLES } from '../utils/circular.js'
 
 const isOk = (plan) => Boolean(plan && !plan.error)
@@ -187,7 +188,7 @@ export function useMissionGuide({
       mode: missionMode,
       terrainStatus: terrain.status,
       bases: basesState.bases.length,
-      blockers: preflight.filter((i) => i.level === 'block').length,
+      blockers: preflightCounts(preflight).block,
       exported,
       skipped: ui.skipped[missionMode] ?? [],
       confirmed: [

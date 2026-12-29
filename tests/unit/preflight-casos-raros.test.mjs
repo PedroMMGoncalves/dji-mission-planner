@@ -298,13 +298,12 @@ describe('fachada e órbita', () => {
   })
 
   test('o primeiro voo de uma combinação não dá aviso nem nota', () => {
-    for (const unverified of [{ aircraft: 'M4T' }, { aircraft: 'M4T', magnetic: true }]) {
-      const items = [
-        ...preflightPlan({ plan: P, unverified }),
-        ...preflightArea({ ...ctx, plan: P, unverified }),
-      ]
-      expect(codes(items).filter((c) => c.includes('unverified-combo'))).toEqual([])
-    }
+    const unverified = { aircraft: 'M4T', payload: 'x', mode: 'x' }
+    const items = [
+      ...preflightPlan({ plan: P, unverified }),
+      ...preflightArea({ ...ctx, plan: P, unverified }),
+    ]
+    expect(codes(items).filter((c) => c.includes('unverified-combo'))).toEqual([])
   })
 
   // #53: a P1 e o Mapper+ do M300 levam enums tirados de ficheiros escritos

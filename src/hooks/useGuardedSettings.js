@@ -230,11 +230,11 @@ export function useGuardedSettings({
   const guardedParams = {
     ...areaParams,
     setParams: setters.params,
-    /** Um parâmetro, ou vários de uma vez (um objecto); `run`: setas seguidas. */
+    /** Um parâmetro, ou vários de uma vez (um objecto); `run`: setas seguidas; `then`: como em setEquipment. */
     setParam: (
       /** @type {string|Fields} */ key,
       /** @type {any} */ value,
-      /** @type {{run?: string}} */ how = {},
+      /** @type {{run?: string, then?: () => void}} */ how = {},
     ) => areaParams.setParam(key, value, (/** @type {any} */ v) => edit('params', v, how)),
     applyPreset: (/** @type {string} */ id) => areaParams.applyPreset(id, setters.params),
     setAltitudeFromGsd: (/** @type {number} */ v) =>

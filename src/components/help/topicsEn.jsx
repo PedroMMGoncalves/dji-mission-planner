@@ -1248,12 +1248,14 @@ export function topicsEn({ onShowDisclaimer, t }) {
       title: 'Preflight',
       body: (
         <p>
-          The <strong>preflight</strong> (the pill in the header) opens its list over the map:
-          blockers first, then warnings and, collapsed, the notes (click “Notes” to open them). An
-          item’s button fixes it, asks for a click on the map or opens the right card; if it changes
-          a parameter, its name says so. Repeated warnings of the same kind (the zone reduced at
-          several bases, flights far from their base) are gathered in a table, one row per base or
-          flight. It closes with ✕ or <Kbd>Esc</Kbd>.
+          The <strong>preflight</strong> (the pill in the header) opens its list over the map. The
+          top says whether you can export and how many blockers and warnings there are, one per
+          subject: several flights with the same warning count once, with the worst case in the
+          sentence and the table under “See flights” (or “See bases”). The notes come collapsed
+          (click “Notes” to open them). An item’s button fixes it, asks for a click on the map or
+          opens the right card; if it changes a parameter, its name says so. What the application
+          changed (the spacing, the WPML version) is stated on a line, with “Undo” or “Restore”. It
+          closes with ✕ or <Kbd>Esc</Kbd>.
         </p>
       ),
     },

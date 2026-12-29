@@ -9,6 +9,7 @@ import {
   abrirListaDeVoos,
   abrirNoPainel,
   abrirNotas,
+  abrirTabelas,
   configure,
   openDrawer,
 } from '../apoio/painel.mjs'
@@ -59,6 +60,7 @@ async function ecraEstavel(page) {
   if ((await page.getByTestId('preflight-list').count()) === 0)
     await page.getByTestId('preflight-pill').click()
   await abrirNotas(page)
+  await abrirTabelas(page)
   const toggle = page.getByTestId('stats-toggle')
   if ((await toggle.count()) > 0 && (await toggle.getAttribute('aria-expanded')) === 'false')
     await toggle.click()
