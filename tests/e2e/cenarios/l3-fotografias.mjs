@@ -81,10 +81,8 @@ scenario('l3-fotografias', async () => {
   await cartao.getByTestId('acq-scan-star').click()
   check(
     'L3: o varrimento em estrela escolhe-se na lista, com o uso de cada um, e fica no projecto',
-    /floresta/.test(await cartao.getByTestId('acq-scan-star').innerText()) &&
-      JSON.stringify(
-        (await savedProject(page)).drone.payloadTuning ?? (await savedProject(page)),
-      ).includes('"scanMode":"star"'),
+    /Floresta/.test(await cartao.getByTestId('acq-scan-star').innerText()) &&
+      JSON.stringify((await savedProject(page)).payloadTuning).includes('"scanMode":"star"'),
   )
   await cartao.getByTestId('acq-scan').scrollIntoViewIfNeeded()
   await foto(page, 'l3-varrimento')
