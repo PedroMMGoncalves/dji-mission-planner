@@ -4,7 +4,7 @@ import { draftShapeOf } from '../../mission/drawMeasure.js'
 import { SECOND_CLICK_MS, SECOND_CLICK_PX } from '../../mission/limits/interface.js'
 import { pulling } from '../../hooks/useDraftEntry.js'
 import { MAP_CLICK_MODES } from '../../mission/mapModes.js'
-import { BACK_PANE } from './leaflet.js'
+import { BACK_PANE, CALIBRATION_PANE } from './leaflet.js'
 
 // para o Leaflet o «6» é uma tecla de afastar (é a do «-» num teclado francês):
 // aqui os algarismos são medidas, ou nada
@@ -171,6 +171,7 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
   if (controls instanceof HTMLElement) L.DomEvent.disableClickPropagation(controls)
 
   map.createPane(BACK_PANE)
+  map.createPane(CALIBRATION_PANE)
 
   layersRef.current = {
     ...(layersRef.current ?? {}),
@@ -179,6 +180,7 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     polygon: L.layerGroup().addTo(map),
     buffer: L.layerGroup().addTo(map),
     lines: L.layerGroup().addTo(map),
+    calibration: L.layerGroup().addTo(map),
     gcps: L.layerGroup().addTo(map),
     photos: L.layerGroup().addTo(map),
     inspect: L.layerGroup().addTo(map),

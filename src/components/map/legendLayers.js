@@ -1,4 +1,5 @@
 // Mapa: as camadas da legenda.
+import { CALIBRATION_COLOR } from '../../mission/calibrationFlight.js'
 
 /**
  * Camadas da missão na legenda do mapa: o grupo Leaflet de cada uma, o
@@ -9,6 +10,12 @@ export const LEGEND_LAYERS = [
   { key: 'polygon', label: 'legend.area', kind: 'area', color: '#38bdf8' },
   { key: 'buffer', label: 'legend.buffer', kind: 'dashed', color: '#f59e0b' },
   { key: 'lines', label: 'legend.lines', kind: 'lines', color: '#22d3ee' },
+  {
+    key: 'calibration',
+    label: 'legend.calibration',
+    kind: 'calibration',
+    color: CALIBRATION_COLOR,
+  },
   { key: 'done', label: 'legend.done', kind: 'done', color: '#10b981' },
   { key: 'flown', label: 'legend.flown', kind: 'flown', color: '#34d399' },
   { key: 'photos', label: 'legend.photos', kind: 'photos', color: '#fde68a' },
@@ -22,4 +29,4 @@ export const LEGEND_LAYERS = [
 ]
 
 /** As camadas do plano da área, que nos outros modos ficam em segundo plano. */
-export const AREA_LAYERS = new Set(['polygon', 'buffer', 'lines', 'gcps', 'inspect'])
+export const AREA_LAYERS = new Set(['polygon', 'buffer', 'lines', 'calibration', 'gcps', 'inspect'])

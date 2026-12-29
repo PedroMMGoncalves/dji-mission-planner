@@ -6,6 +6,7 @@
  * de segurança sobre esta rota ficam no App.
  */
 import { useEffect, useMemo } from 'react'
+import { calibrationLegs3d } from '../mission/calibrationMark.js'
 import { activeRoute } from '../mission/activeRoute.js'
 import { takeoffReference } from '../mission/takeoffRef.js'
 import { photoPositions2d, photosAtWaypoints, photosOnRoute } from '../mission/photoPoints.js'
@@ -35,7 +36,7 @@ export function useActiveRoute({
   const { terrain } = terrainState
   const { corridorRoute: corridorPlan, corridorReference, corridorPreview } = corridorOnTerrain
   const { planOk, terrainResult, reference, blockRefs, blocks, baseLayout, photoPoints } = area
-  const { calibration } = area
+  const { calibration, calibrationMark: calMark } = area
   const { circularPlan, circularReference } = circular
 
   // E1.4: a vista 3D cobre o modo activo — grelha (com terrain follow),
@@ -198,6 +199,19 @@ export function useActiveRoute({
     }
   }, [missionMode, view3d, baseLayout, terrainResult, blocks])
 
+  // a figura de calibração na vista 3D: as pernas à altura a que se voam
+  const calibration3d = useMemo(
+    () =>
+      missionMode === 'area' && calMark
+        ? {
+            ...calMark,
+            legs: calibrationLegs3d(calMark, view3d?.waypoints),
+            heightM: calibration?.heightM ?? 0,
+          }
+        : null,
+    [missionMode, calMark, calibration, view3d],
+  )
+
   // A caixa da rota exportável volta ao App (setRouteBox), que no render
   // seguinte a junta à caixa do relevo a carregar: a rota sai da geometria
   // (círculos que passam o contorno, margem da área) e é ela que o relevo
@@ -257,6 +271,7 @@ export function useActiveRoute({
     orbitTakeoff,
     view3d,
     photos3d,
+    calibration3d,
     mapPhotoPoints,
     view3dColors,
     profileBlocks,

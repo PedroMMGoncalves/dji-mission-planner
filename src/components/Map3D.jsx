@@ -4,6 +4,7 @@ import { tCount } from '../i18n/format.js'
 import Header3D from './map3d/Header3D.jsx'
 import Hints3D from './map3d/Hints3D.jsx'
 import Legend3D from './map3d/Legend3D.jsx'
+import { calibrationName } from '../mission/calibrationMark.js'
 import { EXAG_OPTIONS, LEGEND_3D, ZONE_3D } from './map3d/options.js'
 import { buildScene } from './map3d/scene.js'
 import { distinct, Ramp, symbolOf } from './map3d/symbols.jsx'
@@ -29,6 +30,8 @@ export default function Map3D({
   bases3d = null,
   // as zonas de exclusão: { ring, noFly, label }
   zones3d = null,
+  // a figura de calibração: { legs, out, heightM, flight } (calibrationMark)
+  calibration = null,
   gcps,
   photos = null,
   missionName = '',
@@ -64,6 +67,7 @@ export default function Map3D({
     ),
   )
 
+  const calName = calibration ? calibrationName(t, calibration) : ''
   // Escrito num efeito e não durante o render: mutar um ref no corpo do
   // componente é inseguro com renderização concorrente (React pode repetir
   // ou descartar o render). Os handlers imperativos abaixo só disparam por
@@ -81,6 +85,7 @@ export default function Map3D({
       blocks3d,
       bases3d,
       zones3d,
+      calibration: calibration && { ...calibration, name: calName },
       gcps,
       photos,
     }
@@ -108,6 +113,7 @@ export default function Map3D({
       .map((b) => `${b.label}:${b.color}:${b.point?.join(',')}:${Math.round(b.radiusM ?? 0)}`)
       .join(';'),
     (zones3d ?? []).map((z) => `${z.label}:${z.noFly}:${z.ring.flat().join(',')}`).join(';'),
+    calibration ? `${calName}:${calibration.heightM}:${calibration.legs.flat(2).join(',')}` : '-',
     gcps?.length ?? 0,
     photos?.length ?? 0,
   ].join('|')
@@ -156,6 +162,7 @@ export default function Map3D({
     imagery,
     pieces: colored ? distinct((pieceColors ?? []).map((c) => c || '#22d3ee')) : null,
     blocks: distinct((blocks3d ?? []).map((b) => b.color || '#22d3ee')),
+    calibrationOut: Boolean(calibration?.out),
     bases: distinct(
       (bases3d ?? []).map((b) => b.color || '#f59e0b'),
       3,
@@ -225,6 +232,11 @@ export default function Map3D({
     waypoints: colored
       ? t('map3d.inBaseColour', { n: sceneInfo?.waypoints ?? 0 })
       : String(sceneInfo?.waypoints ?? 0),
+    calibration: calibration?.out
+      ? t('legend.calibrationOut')
+      : calibration?.flight
+        ? t('legend.calibrationFlight', { flight: calibration.flight })
+        : t('legend.calibrationLines'),
     photos: colored
       ? t('map3d.photosOver', { n: sceneInfo?.photos ?? 0 })
       : String(sceneInfo?.photos ?? 0),

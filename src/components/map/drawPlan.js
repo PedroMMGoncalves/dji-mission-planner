@@ -122,7 +122,8 @@ export function drawPlan({
       // etiqueta com o número do voo ("A-1"; sem bases, 1, 2, ...), nas linhas dele, longe
       // dos vértices e das bases
       const at = flightStyle.labels.get(block.id)
-      if (!at) return
+      // (o da figura de calibração vai com ela: drawCalibration.js)
+      if (!at || block.calibrationOnly) return
       const label = String(info?.flightLabel || block.id).replace(/[<>&]/g, '')
       const m = L.marker(toLatLng(at), {
         icon: L.divIcon({

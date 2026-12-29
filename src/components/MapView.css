@@ -42,6 +42,13 @@
   pointer-events: none;
 }
 
+/* A figura de calibração: por cima dos rótulos dos voos e dos pinos (600), por baixo das
+   dicas (650) */
+.mapa.leaflet-container .leaflet-calibration-pane {
+  z-index: 620;
+  pointer-events: none;
+}
+
 /* As camadas de referência (#280): por cima das faixas, que de perto umas das outras as
    tapavam, e por baixo das pegas e dos marcadores; os cliques passam para o mapa */
 .mapa.leaflet-container .leaflet-reference-pane {

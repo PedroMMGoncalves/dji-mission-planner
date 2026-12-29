@@ -18,6 +18,7 @@ import {
   IMAGERY_PX_OUTER,
   paintBlocks,
 } from './imagery.js'
+import { CALIBRATION_COLOR } from '../../mission/calibrationFlight.js'
 import { LEGEND_3D, ZONE_3D } from './options.js'
 
 const DEFAULT_REL_HEIGHT = 100 // altura relativa assumida quando não vem no waypoint
@@ -35,7 +36,7 @@ function hypsoColor(t, out) {
 }
 
 /** Etiqueta de texto simples (canvas → Sprite). */
-function makeLabelSprite(text, worldHeight, color = '#facc15') {
+function makeLabelSprite(text, worldHeight, color = '#facc15', ground = 'rgba(2, 6, 23, 0.72)') {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
@@ -45,7 +46,7 @@ function makeLabelSprite(text, worldHeight, color = '#facc15') {
   canvas.height = 64
   // redimensionar o canvas repõe o estado do contexto
   ctx.font = font
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.72)'
+  ctx.fillStyle = ground
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.fillStyle = color
   ctx.textAlign = 'center'
@@ -98,6 +99,7 @@ export function buildScene({
     blocks3d,
     bases3d,
     zones3d,
+    calibration,
     gcps,
     photos,
   } = propsRef.current
@@ -118,6 +120,7 @@ export function buildScene({
       ...(Array.isArray(blocks3d) ? blocks3d.flatMap((b) => b?.ring ?? []) : []),
       ...(Array.isArray(bases3d) ? bases3d.map((b) => b?.point) : []),
       ...(Array.isArray(gcps) ? gcps.map((g) => g?.point) : []),
+      ...(calibration?.legs.flat() ?? []),
     ]),
     full,
   )
@@ -439,6 +442,33 @@ export function buildScene({
     layer3d.photos.add(photoInstances)
   }
 
+  /* --- a figura de calibração: barras à altura do voo, por cima de tudo --- */
+  // { mesh, a, b }: extremos com a cota SEM exagero; fora da missão, a tracejado
+  const calBars = []
+  const calZ = (p) =>
+    Number.isFinite(p[2]) ? ref + p[2] : elevAt(p[0], p[1]) + (calibration?.heightM ?? 0)
+  if (calibration) {
+    const boxGeo = track(new THREE.BoxGeometry(1, 1, 1))
+    const bar = (color, order) =>
+      track(new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, ...order }))
+    const [halo, core] = [bar('#ffffff', { opacity: 0.9 }), bar(CALIBRATION_COLOR, {})]
+    const add = (material, a, b, width, renderOrder) => {
+      const mesh = new THREE.Mesh(boxGeo, material)
+      mesh.renderOrder = renderOrder
+      mesh.userData.width = width
+      layer3d.calibration.add(mesh)
+      calBars.push({ mesh, a, b })
+    }
+    for (const leg of calibration.legs) {
+      const [a, b] = leg.map((p) => [...toLocal(p), calZ(p)])
+      const at = (f) => a.map((v, i) => v + (b[i] - v) * f)
+      add(halo, a, b, unit * 0.9, 7)
+      const parts = calibration.out ? 5 : 1
+      for (let i = 0; i < parts; i++)
+        add(core, at((2 * i) / (2 * parts - 1)), at((2 * i + 1) / (2 * parts - 1)), unit * 0.45, 8)
+    }
+  }
+
   /* --- linhas drapejadas no terreno (área, blocos, zonas) ------------- */
   // { geo, z }: cotas SEM exagero, reescaladas em applyExaggeration
   const draped = []
@@ -602,7 +632,7 @@ export function buildScene({
   // rótulo de cada voo no centro do bloco (até 120 blocos)
   if (blockList.length <= 120) {
     for (const b of blockList) {
-      if (!b.label) continue
+      if (!b.label || b.label === calibration?.flight) continue
       const open = b.ring
       let sx = 0
       let sy = 0
@@ -623,6 +653,24 @@ export function buildScene({
         obj: sprite,
         groundZ: elevAt(lon0 + x / mLon, lat0 + y / M_PER_DEG_LAT),
         lift: unit * 2.4,
+      })
+    }
+  }
+
+  // o nome da figura, em branco: o contrário dos rótulos dos voos
+  if (calibration) {
+    const sprite = makeLabelSprite(calibration.name, unit * 4, '#0a0f1c', '#ffffff')
+    if (sprite) {
+      const [x, y] = toLocal(calibration.center)
+      sprite.position.set(x, y, 0)
+      sprite.renderOrder = 11
+      layer3d.calibration.add(sprite)
+      track(sprite.material.map)
+      track(sprite.material)
+      groundObjects.push({
+        obj: sprite,
+        groundZ: calZ(calibration.legs[0][0]),
+        lift: unit * 10,
       })
     }
   }
@@ -736,6 +784,16 @@ export function buildScene({
       }
       wpInstances.instanceMatrix.needsUpdate = true
       wpInstances.computeBoundingSphere()
+    }
+    for (const { mesh, a, b } of calBars) {
+      const [from, to] = [a, b].map(([x, y, z]) => new THREE.Vector3(x, y, z * k))
+      const { width } = mesh.userData
+      mesh.position.copy(from).add(to).multiplyScalar(0.5)
+      mesh.scale.set(from.distanceTo(to) || 1, width, width)
+      mesh.quaternion.setFromUnitVectors(
+        new THREE.Vector3(1, 0, 0),
+        to.clone().sub(from).normalize(),
+      )
     }
     if (startMarker && endMarker) {
       const last = pathXY.length - 1

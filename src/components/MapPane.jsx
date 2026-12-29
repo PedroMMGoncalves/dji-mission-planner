@@ -380,6 +380,7 @@ export default function MapPane({
           // no modo circular a grelha da area ficava por cima dos circulos
           plan={missionMode === 'circular' ? null : planOk}
           blocks={missionMode === 'circular' ? null : blocks}
+          calibration={missionMode === 'circular' ? null : area.calibrationMark}
           gridCells={gridCells}
           tiles={tiles}
           disabledTiles={disabledTiles}

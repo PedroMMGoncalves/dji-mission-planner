@@ -1,5 +1,6 @@
 // Vista 3D: os símbolos da legenda, nas cores com que a cena desenha cada camada.
 
+import { CALIBRATION_COLOR } from '../../mission/calibrationFlight.js'
 import { ZONE_3D } from './options.js'
 
 /* --- legenda: os símbolos nas cores com que a cena desenha cada camada --- */
@@ -31,7 +32,10 @@ export const Ramp = ({ id }) => (
  * dos voos (ou o ciano com o realce âmbar), as fotos, as bases com a zona e
  * os alvos GCP.
  */
-export function symbolOf(key, { imagery, pieces, blocks, bases, zones = [] }) {
+export function symbolOf(
+  key,
+  { imagery, pieces, blocks, bases, zones = [], calibrationOut = false },
+) {
   if (key === 'terrain')
     return imagery === 'ok' ? (
       <Sym>
@@ -45,6 +49,18 @@ export function symbolOf(key, { imagery, pieces, blocks, bases, zones = [] }) {
       <Sym>
         <Ramp id="map3d-ramp-mini" />
         <rect x="2" y="4" width="24" height="12" rx="2.5" fill="url(#map3d-ramp-mini)" />
+      </Sym>
+    )
+  if (key === 'calibration')
+    return (
+      <Sym>
+        <path d="M2 10h24" stroke="#ffffff" strokeWidth="6" />
+        <path
+          d="M2 10h24"
+          stroke={CALIBRATION_COLOR}
+          strokeWidth="3"
+          strokeDasharray={calibrationOut ? '5 4' : undefined}
+        />
       </Sym>
     )
   if (key === 'area')

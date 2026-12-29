@@ -1,4 +1,6 @@
 // Relatório da missão: o mapa estático composto em <canvas> (mosaico de satélite e geometria).
+import { CALIBRATION_COLOR } from '../../mission/calibrationFlight.js'
+import { MARK_MIN_PX } from '../../mission/calibrationMark.js'
 import { FLIGHT_DASHES, flightLabelPoints, flightPatterns } from '../../mission/flightStyle.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../utils/units.js'
 import { inkOn } from '../PreflightBar.jsx'
@@ -528,9 +530,10 @@ function roundedRect(ctx, x, y, w, h, r) {
 /**
  * O rótulo do voo («A-1», o mesmo do mapa do planeador e das fichas) numa
  * pastilha escura com o contorno na cor do bloco, dentro do bloco e longe dos
- * pinos das bases (flightLabelPoints) — como na legenda do relatório.
+ * pinos das bases (flightLabelPoints) — como na legenda do relatório. `except`: o voo da
+ * figura de calibração, que tem o nome ao pé dela (drawCalibration).
  */
-export function drawBlockBadges(ctx, view, groups, avoid = []) {
+export function drawBlockBadges(ctx, view, groups, except = null, avoid = []) {
   if (groups.length < 2) return
   // uma rota inteira numa só linha: o rótulo fica num troço dela
   const legs = (g) => g.lines.flatMap((l) => l.slice(1).map((p, i) => [l[i], p]))
@@ -543,7 +546,7 @@ export function drawBlockBadges(ctx, view, groups, avoid = []) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   for (const g of groups) {
-    if (!points.has(g.id)) continue
+    if (g.id === except || !points.has(g.id)) continue
     const [x, y] = view.project(points.get(g.id))
     const w = Math.max(32, ctx.measureText(g.label).width + 22)
     const h = 32
@@ -556,6 +559,60 @@ export function drawBlockBadges(ctx, view, groups, avoid = []) {
     ctx.fillStyle = '#ffffff'
     ctx.fillText(g.label, x, y + 0.5)
   }
+  ctx.restore()
+}
+
+/**
+ * A figura de calibração por cima das linhas, como no mapa do planeador (drawCalibration.js):
+ * traço duplo na cor dela, a tracejado se não vai na missão, um símbolo se for pequena
+ * de mais, e o nome.
+ * @param {any} ctx
+ * @param {any} view
+ * @param {import('../../mission/calibrationMark.js').CalibrationMark} mark
+ * @param {string} name calibrationName
+ */
+export function drawCalibration(ctx, view, mark, name) {
+  const pts = mark.legs.flat().map((p) => view.project(p))
+  const size = (k) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]))
+  const far = Math.max(size(0), size(1)) < MARK_MIN_PX
+  const [cx, cy] = view.project(mark.center)
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  if (far) {
+    ctx.moveTo(cx, cy - 11)
+    ctx.lineTo(cx + 11, cy)
+    ctx.lineTo(cx, cy + 11)
+    ctx.lineTo(cx - 11, cy)
+    ctx.closePath()
+  } else for (const leg of mark.legs) traceLine(ctx, view, leg)
+  for (const [color, width] of /** @type {Array<[string, number]>} */ ([
+    ['#0a0f1c', 10],
+    ['#ffffff', 7],
+    [CALIBRATION_COLOR, 3.5],
+  ])) {
+    ctx.setLineDash(mark.out && color === CALIBRATION_COLOR ? [7, 8] : [])
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  ctx.setLineDash([])
+  ctx.font = 'bold 16px system-ui, -apple-system, "Segoe UI", sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const w = ctx.measureText(name).width + 18
+  const y = far ? cy - 36 : view.project(mark.top)[1] - 28
+  // perto da borda de cima ou dos lados, o nome não sai do mapa
+  const [lx, ly] = [clamp(cx, w / 2 + 6, CANVAS_W - w / 2 - 6), Math.max(20, y)]
+  roundedRect(ctx, lx - w / 2, ly - 14, w, 28, 5)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+  ctx.strokeStyle = CALIBRATION_COLOR
+  ctx.lineWidth = 3
+  ctx.stroke()
+  ctx.fillStyle = '#0a0f1c'
+  ctx.fillText(name, lx, ly + 0.5)
   ctx.restore()
 }
 

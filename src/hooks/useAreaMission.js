@@ -17,6 +17,7 @@ import { openArea } from '../mission/outsideZones.js'
 import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mission/areaExport.js'
 import { calibrationFile, calibrationTakeoffBase } from '../mission/calibrationFile.js'
 import { calibrationPlace } from '../mission/calibrationFlight.js'
+import { calibrationMark } from '../mission/calibrationMark.js'
 import { lineTable, lineTableCsv, calibrationFor } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
@@ -793,6 +794,11 @@ export function useAreaMission({
     ],
   )
 
+  // a figura nos mapas, também quando não vai na missão
+  const calMark = useMemo(
+    () => calibrationMark({ calibration, plan: planOk, blocks, byBlock: baseLayout?.byBlock }),
+    [calibration, planOk, blocks, baseLayout],
+  )
   // de onde o voo de calibração descola: a base mais próxima, ou o ponto (null)
   const calibrationFrom = useMemo(
     () =>
@@ -1001,6 +1007,7 @@ export function useAreaMission({
     calibrationFrom,
     // em que voo vai, ou se fica fora desta divisão
     calibrationIn: calibrationPlace(planOk, calibration),
+    calibrationMark: calMark,
     exportCalibration: calibration && terrainOk ? handleExportCalibration : null,
     handleExportKMZ,
     exportKind,

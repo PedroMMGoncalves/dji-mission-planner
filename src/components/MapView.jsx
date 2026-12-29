@@ -19,6 +19,8 @@ import { FLOWN_HATCH, drawDay, drawDone, drawFlown } from './map/drawDay.js'
 import { addDraftMeasures } from './map/drawMeasures.js'
 import { addRuler } from './map/drawRuler.js'
 import { offerSnap } from './map/drawSnap.js'
+import { calibrationName } from '../mission/calibrationMark.js'
+import { drawCalibration } from './map/drawCalibration.js'
 import { drawPlan } from './map/drawPlan.js'
 import { drawZoneDraft } from './map/drawZones.js'
 import { drawGcps, drawInspect, drawPhotos } from './map/drawPoints.js'
@@ -141,6 +143,8 @@ export default function MapView({
   // point, label, key}: o contorno do bloco, o anel onde descola e o rótulo;
   // `key` muda em «Ver no mapa», que o enquadra) e os blocos dos voos feitos
   day = null,
+  // a figura de calibração do magnetómetro (calibrationMark), ou null
+  calibration = null,
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
@@ -175,9 +179,10 @@ export default function MapView({
         ...(ring ?? []),
         ...(holes ?? []).flat(),
         ...(bases ?? []).map((b) => b.point),
+        ...(calibration ? [calibration.center, calibration.top] : []),
       ]),
     }),
-    [blocks, baseLayout, ring, holes, bases],
+    [blocks, baseLayout, ring, holes, bases, calibration],
   )
 
   // As callbacks/modo vivem num ref para os handlers Leaflet (registados uma
@@ -549,6 +554,13 @@ export default function MapView({
     ],
   )
 
+  // a figura de calibração, por cima do plano, também quando não vai nele
+  const calName = calibration ? calibrationName(t, calibration) : ''
+  useEffect(
+    () => drawCalibration({ layersRef, mapRef, mark: calibration, name: calName, areaBack }),
+    [calibration, calName, areaBack],
+  )
+
   // Alvos GCP planeados (xadrez amarelo, com etiqueta)
   useEffect(() => drawGcps({ layersRef, gcps, stateRef, areaBack, dragEndRef }), [gcps, areaBack])
 
@@ -624,6 +636,7 @@ export default function MapView({
     circularPreview,
     dayDone,
     flown,
+    calibration,
   ])
   // A operação do dia: o voo em foco (o contorno do bloco, um anel à volta
   // do pino da base e o rótulo por cima); «Ver no mapa» (uma `key` nova)
@@ -742,6 +755,16 @@ export default function MapView({
           {startEnd}
         </>
       ),
+    },
+    calibration: {
+      out: calibration?.out,
+      desc: calibration
+        ? calibration.out
+          ? t('legend.calibrationOut')
+          : calibration.flight
+            ? t('legend.calibrationFlight', { flight: calibration.flight })
+            : t('legend.calibrationLines')
+        : null,
     },
     done: { desc: t('legend.doneDesc') },
     flown: { desc: t('legend.flownDesc') },
