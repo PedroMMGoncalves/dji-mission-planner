@@ -923,8 +923,8 @@ export default {
     en: 'Fly at {v} m/s to get {pct} %',
   },
   'cp.acq.photoSpeeds': {
-    pt: 'Velocidade máxima a {h} m de altura',
-    en: 'Maximum speed at {h} m height',
+    pt: 'Velocidade máxima para as fotografias, a {h} m',
+    en: 'Maximum speed for the photos, at {h} m',
   },
   'cp.acq.photoSpeed': { pt: '{v} m/s', en: '{v} m/s' },
   'cp.acq.photoSpeedsHelp': {

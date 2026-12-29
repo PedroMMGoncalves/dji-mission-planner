@@ -4,7 +4,7 @@ import { check, clearanceOk, executavel, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { exportKmz } from '../apoio/exportar.mjs'
 import { bodyText, openMission } from '../apoio/pagina.mjs'
-import { closeDrawer, configure, openDrawer } from '../apoio/painel.mjs'
+import { closeDrawer, configure, openDrawer, revelar } from '../apoio/painel.mjs'
 import { ground, toM } from '../fixtures.mjs'
 import { analyseRoute, readRoutes } from '../kmz.mjs'
 
@@ -19,10 +19,14 @@ scenario('rectangulo-crosshatch-tf', async () => {
   await closeDrawer(page)
   await configure(page, { cross: true, tf: true })
   const txt = await bodyText(page)
-  check(
-    'painel: waypoints com altura própria',
-    /waypoints com altura própria|waypoints with individual heights/.test(txt),
-  )
+  // as cotas e os waypoints estão na gaveta do cartão 3
+  await openDrawer(page, 'voo')
+  const cotas = page
+    .getByTestId('drawer-voo')
+    .getByText(/\d+ (waypoints com altura própria|waypoints with individual heights)/)
+  await revelar(page, cotas)
+  check('gaveta: waypoints com altura própria', await cotas.isVisible())
+  await closeDrawer(page)
   check('painel: fonte do terreno é o MDT local', /MDT local dem\.tif|local DTM dem\.tif/.test(txt))
   const routes = await readRoutes(await exportKmz(page, join(OUT, 'rect-cross-tf.kmz')))
   const r = analyseRoute(routes[0].wpml, { toM, ground, aglNominalM: AGL_M })
