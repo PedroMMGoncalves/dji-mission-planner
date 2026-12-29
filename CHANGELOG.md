@@ -16,6 +16,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   traço. Aparece assim que se marca o ponto, por cima de tudo, a magenta com traço duplo e o nome
   «Calibração · A-1»; de longe, um losango. Se não vai na missão, está a tracejado e di-lo. Também na
   legenda, na vista 3D, no relatório e no mapa das fichas de campo.
+- **«Linhas nos dois sentidos» entra na missão em «Bateria», «Quadrícula» e com uma grelha
+  importada.** Ligada, não fazia nada, e só o preflight o dizia. As duas linhas ao contrário vão à
+  cabeça do primeiro voo das linhas, com as que repetem; por «Bateria», do primeiro em que caibam.
+  Os outros voos não mudam, e o preflight diz qual as leva.
 - **O aviso de que o voo de calibração passa da bateria manda encolher a figura**, e não os blocos.
 
 ### Acrescentado (voos feitos fixos)

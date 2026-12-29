@@ -82,10 +82,11 @@ export function cellsTowardsBases({
  *   usefulS: number, towards: ReturnType<typeof cellsTowardsBases>,
  *   calibration: ReturnType<typeof import('../magnetometer.js').calibrationFor>,
  *   stripM: number|null, maxStripM: number|null, flightRadiusM: number|null,
- *   reciprocal: boolean, figureApart?: boolean,
+ *   reciprocal: boolean, reciprocalFits?: boolean, figureApart?: boolean,
  *   fixed?: import('../fixedFlights.js').ActiveFixed|null}} o `fixed`: os voos fixos, e o
  *   plano é o do que falta; `figureApart`: há bases marcadas, e
- *   a figura de calibração é um voo só seu (#268); `tileSideM`: o lado do mosaico (a margem de cada
+ *   a figura de calibração é um voo só seu (#268); `reciprocalFits`: as células são as da
+ *   «Bateria», e as linhas nos dois sentidos vão numa em que caibam; `tileSideM`: o lado do mosaico (a margem de cada
  *   célula é a do quadrado, cellBuffersM); `stripM`: o comprimento das faixas,
  *   null fora dos blocos do magnetómetro; `maxStripM`: o maior que se vê inteiro
  * @returns {any}
@@ -107,6 +108,7 @@ export function areaPlan({
   maxStripM,
   flightRadiusM,
   reciprocal,
+  reciprocalFits = false,
   figureApart = false,
   fixed = null,
 }) {
@@ -153,6 +155,12 @@ export function areaPlan({
   // e, à cabeça, duas linhas também ao contrário (#147)
   // (com voos fixos, por pedaços: nenhum voo atravessa o chão já voado)
   const apart = inPieces(cut, flown, options)
-  const lines = withReciprocal(apart, reciprocal && !fixed?.back, time)
+  const back = reciprocal && !fixed?.back
+  const lines = withReciprocal(apart, back, time, {
+    // (com a figura, que põe a base dela à frente das outras)
+    transits: back && apart?.cellPlans ? towards?.(apart.cellPlans, figure) : null,
+    usefulS,
+    fit: reciprocalFits,
+  })
   return figureApart ? withCalibration(lines, figure, time, { apart: true }) : lines
 }

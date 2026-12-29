@@ -29,6 +29,7 @@ import {
 import { sensorCaps } from '../data/sensorTypes.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { pointCloudParams } from './pointCloud.js'
+import { reciprocalInCells } from './reciprocalCells.js'
 import {
   CLIP_TOL_M,
   CONTROL_MAX_M,
@@ -346,6 +347,7 @@ export function shiftLines(plan, n) {
     ...plan,
     ...(Number.isInteger(plan.tieStartLine) ? { tieStartLine: plan.tieStartLine + n } : {}),
     ...(plan.reciprocalOf ? { reciprocalOf: by(plan.reciprocalOf) } : {}),
+    ...(plan.reciprocalFrom != null ? { reciprocalFrom: plan.reciprocalFrom + n } : {}),
     ...(plan.strips ? { strips: moved(plan.strips) } : {}),
     ...(plan.pieces ? { pieces: moved(plan.pieces) } : {}),
   }
@@ -370,13 +372,16 @@ export function calibrationPlan(cal, time) {
  * passagens da mesma linha é o erro de rumo que a calibração deixou. São
  * duas para a aeronave chegar à primeira linha pelo lado certo, sem inverter
  * sobre a própria linha. Com a missão em blocos são as do primeiro.
- * Precisa de três linhas em serpentina; senão devolve o plano como veio.
+ * Precisa de três linhas em serpentina; senão devolve o plano como veio. Numa missão em
+ * células vão num dos voos delas (reciprocalInCells).
  * @param {any} plan plano (withCalibration, cutIntoStrips), ou null / com erro
  * @param {boolean} on
  * @param {{speed: number, lineChangeS: number|null}} time
+ * @param {Parameters<typeof reciprocalInCells>[2]} [cells] só para as células
  */
-export function withReciprocal(plan, on, { speed, lineChangeS }) {
-  if (!on || !plan || plan.error || plan.cellPlans || plan.perLine) return plan
+export function withReciprocal(plan, on, { speed, lineChangeS }, cells = {}) {
+  if (!on || !plan || plan.error || plan.perLine) return plan
+  if (plan.cellPlans) return reciprocalInCells(plan, { speed, lineChangeS }, cells)
   const cal = plan.calLines > 0 ? plan.calLines : 0
   const tieFrom = Number.isInteger(plan.tieStartLine) ? plan.tieStartLine : plan.lines.length
   const parts = plan.pieces ?? plan.strips
@@ -446,7 +451,8 @@ function bearingDeg(a, b) {
  * comprimentos voado e útil. As linhas são as do plano (ou as dos blocos,
  * quando a missão está dividida em voos), que já trazem o prolongamento.
  * @param {{lines: number[][][], tieStartLine?: number, calLines?: number,
- *   calFigure?: number, reciprocalOf?: number[], repeatOf?: Record<number, number>}|null} plan
+ *   calFigure?: number, reciprocalOf?: number[], reciprocalFrom?: number,
+ *   repeatOf?: Record<number, number>}|null} plan
  * Cada entrada traz ainda a linha do plano a que corresponde (`planLine`,
  * a mesma nas repetições) e o tipo: `line`, `control` (linha de
  * controlo), `repeat` (uma linha já voada num voo anterior — a
@@ -514,6 +520,9 @@ export function lineTable(
   const calLines = plan?.calLines > 0 ? plan.calLines : 0
   // as linhas ao contrário vêm depois da figura (withReciprocal)
   const figure = plan?.calFigure ?? calLines
+  // e numa missão em células à cabeça de uma delas (reciprocalInCells)
+  const backFrom = plan?.reciprocalFrom ?? figure
+  const backTo = plan?.reciprocalFrom != null ? backFrom + plan.reciprocalOf.length : calLines
   const seen = new Set()
   for (const g of groups) {
     g.lines.forEach((seg, i) => {
@@ -524,10 +533,10 @@ export function lineTable(
       const cell = g.controlFrom != null && g.controlPlanLines == null && i >= g.controlFrom
       const at = own ?? planLines.indexOf(seg)
       const header = own == null && at >= 0 && at < calLines
-      const back = header && at >= figure
+      const back = own == null && at >= backFrom && at < backTo
       // a de sentido contrário traz o número da linha que repete
       const planLine = back
-        ? plan.reciprocalOf[at - figure] + 1
+        ? plan.reciprocalOf[at - backFrom] + 1
         : at >= 0
           ? // (a que o plano do que falta repete de um voo fixo é a linha dele)
             (plan?.repeatOf?.[at] ?? at) + 1

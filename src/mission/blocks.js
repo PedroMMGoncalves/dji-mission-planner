@@ -206,6 +206,8 @@ function cutPlan(
       nadirLineLocal: p.nadirStartLine ?? null,
       // e as suas linhas de controlo, depois das do levantamento (#104)
       ...(Number.isInteger(p.tieStartLine) ? { controlFrom: p.tieStartLine } : {}),
+      // as primeiras linhas são de sentido contrário (reciprocalInCells)
+      ...(p.reciprocalLines ? { reciprocalLines: p.reciprocalLines } : {}),
     }))
   }
   const relief = {

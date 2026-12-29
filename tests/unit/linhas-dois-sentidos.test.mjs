@@ -96,9 +96,8 @@ describe('linhas nos dois sentidos', () => {
     const back = b.waypoints.slice(upTo(8) + b.perLink[8], upTo(10))
     expect(back.every((w) => w[2] === 50)).toBe(true)
   })
-  it('com menos de três linhas, em células ou desligadas, o plano fica como estava', () => {
+  it('com menos de três linhas, ou desligadas, o plano fica como estava', () => {
     expect(survey('none', { manualSpacing: 200 }, [600, 250]).planOk.reciprocalOf).toBeUndefined()
-    expect(survey('battery').planOk.reciprocalOf).toBeUndefined()
     expect(withReciprocal(null, true, { speed: 10, lineChangeS: 41 })).toBeNull()
     const seg = (y) => [P(0, y), P(500, y)]
     const same = { lines: [seg(0), seg(50), seg(100)], stats: {} }

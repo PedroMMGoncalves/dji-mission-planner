@@ -24,6 +24,7 @@
 import { cellTimeCoeffs, squareSideForBattery } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLonSafe } from '../utils/units.js'
 import {
+  CELLS_FIGURE_ID,
   CALIBRATION_COLOR,
   CALIBRATION_LABEL,
   calibrationBase,
@@ -171,7 +172,8 @@ export function measuredBases(bases, zones = {}, defaultRadiusM = DEFAULT_ZONE_R
  * atravessam uma zona a não sobrevoar. `startS`: só o tempo da base ao primeiro.
  * @typedef {{seconds: (ends: number[][]) => number, crossings: (ends: number[][]) => number,
  *   routeCrossings: (waypoints: number[][]) => number,
- *   startS: (ends: number[][]) => number}} CellTransit
+ *   startS: (ends: number[][]) => number, flight?: number}} CellTransit `flight`: o número do
+ *   voo na missão (layoutBlocks)
  */
 
 /**
@@ -216,8 +218,9 @@ export function blockTransits({ blocks, bases, manual = {}, vlosM, ...o }) {
     zones: zones ?? {},
   })
   return blocks.map((b) => {
-    const base = byId.get(layout?.byBlock[b.id]?.baseId)
-    return base ? baseTransit(base, o) : null
+    const own = layout?.byBlock[b.id]
+    const base = byId.get(own?.baseId)
+    return base ? { ...baseTransit(base, o), flight: own.flight } : null
   })
 }
 
@@ -228,7 +231,9 @@ export function blockTransits({ blocks, bases, manual = {}, vlosM, ...o }) {
  * @param {{bases: any[]|null|undefined, zones?: Record<string, any>|null, manual?: Record<string, string>,
  *   vlosM: number, defaultRadiusM?: number, speed: number, cells: number[][][]|null,
  *   cellIds?: number[]|null, noFlyZones?: any[]|null}} o
- * @returns {((plans: any[]) => Array<CellTransit|null>)|null}
+ * @returns {((plans: any[], figure?: {legs: number[][][], fromPoint?: boolean}|null) =>
+ *   Array<CellTransit|null>)|null} `figure`: a de calibração (calibrationFor), que muda a
+ *   ordem dos voos
  */
 export function cellTransits({
   bases,
@@ -243,7 +248,7 @@ export function cellTransits({
 }) {
   if (!bases?.length || !cells?.length || !(speed > 0)) return null
   const idOf = (i) => cellIds?.[i] ?? i + 1
-  return (plans) => {
+  return (plans, figure = null) => {
     if (plans.some((p) => !p || p.error)) return plans.map(() => null)
     const blocks = plans.map((p, i) => ({
       id: idOf(i),
@@ -251,7 +256,12 @@ export function cellTransits({
       cellRing: cells[i],
     }))
     const o = { bases, zones, manual, vlosM, defaultRadiusM, speed, noFlyZones }
-    return blockTransits({ blocks, ...o }) ?? plans.map(() => null)
+    const own = figure && {
+      ...{ id: CELLS_FIGURE_ID, waypoints: figure.legs.flat(), fromPoint: figure.fromPoint },
+      ...{ calibration: true, calibrationOnly: true },
+    }
+    const all = blockTransits({ blocks: own ? [...blocks, own] : blocks, ...o })
+    return all?.slice(0, plans.length) ?? plans.map(() => null)
   }
 }
 

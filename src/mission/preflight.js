@@ -1525,6 +1525,8 @@ function magDesignItems(m) {
     )
   if (m.reciprocal === 'missing') out.push(item('warn', 'mag-reciprocal-missing'))
   if (m.reciprocal === 'split') out.push(item('warn', 'mag-reciprocal-split'))
+  if (!m.reciprocal && m.reciprocalFlight)
+    out.push(item('info', 'mag-reciprocal-flight', { flight: m.reciprocalFlight }))
   if (!m.margin) out.push(item('info', 'mag-edge'))
   // voo de calibração: pedido sem ponto, pedido numa missão em células sem bases
   // (onde não entra), ou no plano
