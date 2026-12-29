@@ -137,6 +137,7 @@ const guideNotes = (steps) =>
  * Uma familia nova no codigo tem de entrar nesta tabela.
  */
 const FAMILIES = {
+  'cp.mag.overlapUnused.*': ['cells', 'area', 'grid'],
   // o que opsSummary contou das deslocações
   'time.transit.*': ['none', 'estimated', 'bases'],
   // porque a proposta deixou duas bases perto (BasesPanel)

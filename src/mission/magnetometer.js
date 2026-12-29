@@ -626,6 +626,21 @@ export function lineTableCsv(rows) {
 }
 
 /**
+ * Porque é que a sobreposição entre voos (`magOverlapLines`) não entra nesta divisão, ou null
+ * se entra: `cells`, cada voo só leva as linhas do seu quadrado; `area`, o corte por área
+ * máxima não repete linhas; `grid`, as células vêm num ficheiro e a divisão não conta. Sem
+ * divisão não há outro voo a que ligar, e o valor fica à espera de uma.
+ * @param {string|null} splitMode
+ * @param {boolean} grid há uma grelha importada
+ * @returns {'cells'|'area'|'grid'|null}
+ */
+export function overlapUnused(splitMode, grid) {
+  if (grid) return 'grid'
+  if (splitMode === 'battery' || splitMode === 'tiles') return 'cells'
+  return splitMode === 'area' ? 'area' : null
+}
+
+/**
  * Os grupos de voos ligados entre si (#142): dois voos ligam-se quando voam
  * uma linha em comum (a sobreposição, a linha de controlo de um limite de
  * blocos) ou quando o controlo de um cruza uma linha do outro.

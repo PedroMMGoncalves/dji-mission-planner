@@ -1471,6 +1471,13 @@ function magnetometerItems(c, tf) {
   return out
 }
 
+/** O aviso de voos por ligar onde a sobreposição entre voos não entra (overlapUnused). */
+const UNLINKED_CODES = {
+  cells: 'mag-flights-unlinked-cells',
+  area: 'mag-flights-unlinked-area',
+  grid: 'mag-flights-unlinked-grid',
+}
+
 /**
  * Desenho do levantamento magnético (só com `m.altitudeM`): os critérios
  * de Reid (1980) para a razão espaçamento / altura, o objectivo pedido, a
@@ -1518,7 +1525,7 @@ function magDesignItems(m) {
     out.push(item('warn', 'mag-flight-no-control', { flights: m.bareFlights.join(', ') }))
   if (m.flightGroups > 1)
     out.push(
-      item('warn', m.cells ? 'mag-flights-unlinked-cells' : 'mag-flights-unlinked', {
+      item('warn', UNLINKED_CODES[m.noOverlap] ?? 'mag-flights-unlinked', {
         n: m.flights,
         groups: m.flightGroups,
       }),

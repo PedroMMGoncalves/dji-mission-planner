@@ -1,6 +1,6 @@
 // Gaveta do cartão 3 do painel da área: as faixas, o desenho magnético, a captura e as passagens.
 import { sensorControls } from '../../data/sensorTypes.js'
-import { perpendicularToStrike } from '../../mission/magnetometer.js'
+import { overlapUnused, perpendicularToStrike } from '../../mission/magnetometer.js'
 import { triggerText } from '../../mission/triggerInterval.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import { wrapAngle } from '../../mission/angles.js'
@@ -25,6 +25,9 @@ const signed = (v) => String(v).replace('-', '−')
  *   params: any,
  *   spacing: any,
  *   setParam: (...args: any[]) => any,
+ *   splitMode: string,
+ *   gridActive: boolean,
+ *   setSplitParam: (...args: any[]) => any,
  *   bufferM: any,
  *   buffer: any,
  *   blockSizes: any,
@@ -49,6 +52,9 @@ export default function FlightDrawer({
   params,
   spacing,
   setParam,
+  splitMode,
+  gridActive,
+  setSplitParam,
   bufferM,
   buffer,
   blockSizes,
@@ -67,6 +73,8 @@ export default function FlightDrawer({
 }) {
   // o que este sensor usa: o que não usa não se mostra, diz-se
   const uses = sensorControls(sensor)
+  // onde a sobreposição entre voos não entra, o valor guarda-se e o campo diz porquê
+  const unused = overlapUnused(splitMode, gridActive)
   // a L3 prolonga as linhas como o Pilot 2, com a calibração do IMU
   const overshootMinM =
     sensor?.pointCloud?.imuCalibration === true ? sensor.pointCloud.lineExtensionM : 0
@@ -233,11 +241,34 @@ export default function FlightDrawer({
                   value={params.magOverlapLines}
                   min={0}
                   max={5}
+                  disabled={unused != null}
+                  aria-describedby={unused ? 'mag-overlap-unused' : undefined}
                   onChange={(v) => setParam('magOverlapLines', v)}
                 />
               </Field>
             </div>
           </Help>
+          {unused && (
+            <div className="flex flex-col items-start gap-2">
+              <p
+                id="mag-overlap-unused"
+                data-testid="mag-overlap-unused"
+                className="text-xs leading-relaxed text-slate-400"
+              >
+                <strong className="font-medium text-slate-200">{t('cp.mag.overlapLines')}.</strong>{' '}
+                {t(`cp.mag.overlapUnused.${unused}`)}
+              </p>
+              {unused !== 'grid' && (
+                <Button
+                  size="sm"
+                  data-testid="mag-overlap-blocks"
+                  onClick={() => setSplitParam('mode', 'blocks')}
+                >
+                  {t('preflight.act.splitBlocks')}
+                </Button>
+              )}
+            </div>
+          )}
           {params.magControlEvery > 0 && (
             <Switch
               label={t('cp.mag.cornerControl')}

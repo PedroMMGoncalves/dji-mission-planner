@@ -170,8 +170,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 <strong>Take off from the calibration point</strong>: you take the aircraft to that
                 point and take off there. With no bases, the figure goes at the start of the first
                 flight; with “Battery”, “Tiles” or an imported grid it stays out of the mission, and
-                card 3 says so and exports it separately. For the other field days, “Export only the
-                calibration flight (KMZ)” gives it on its own.
+                card 3 says so and exports it separately. On the map the figure is drawn in magenta,
+                with the name of its flight; dashed, if it stays out of the mission. For the other
+                field days, “Export only the calibration flight (KMZ)” gives it on its own.
               </p>
               <p>
                 No magnetometer mission exported by the app has been flown yet: make a short test

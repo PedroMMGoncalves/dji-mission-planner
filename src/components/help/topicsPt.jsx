@@ -170,8 +170,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 o preflight avisa e propõe <strong>Descolar do ponto de calibração</strong>: leva a
                 aeronave a esse ponto e descola lá. Sem bases, a figura vai à cabeça do primeiro
                 voo; em «Bateria», «Quadrícula» ou com uma grelha importada fica fora da missão, e o
-                cartão 3 di-lo e exporta-a à parte. Para os outros dias de campo, «Exportar só o voo
-                de calibração (KMZ)» dá-a sozinha.
+                cartão 3 di-lo e exporta-a à parte. No mapa a figura vê-se a magenta, com o nome do
+                seu voo; a tracejado, se ficar fora da missão. Para os outros dias de campo,
+                «Exportar só o voo de calibração (KMZ)» dá-a sozinha.
               </p>
               <p>
                 Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada: faça
