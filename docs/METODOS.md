@@ -3753,7 +3753,7 @@ de cada voo nem a sobreposição. Verificações novas:
   subidas. Aviso.
 - `mag-coarse-terrain` e `mag-bare-terrain`: magnetómetro abaixo de 50 m
   sobre o relevo global, ou sobre um ficheiro indicado como MDT, que só tem o
-  chão (#157). Aviso.
+  chão (#157). Nota: sugere um DSM de alta resolução.
 
 Bases múltiplas, bloco a bloco (missão de área com blocos e bases,
 `blockBaseItems`; os blocos nomeados pelo voo e pelo id, «Voo B-4 (bloco

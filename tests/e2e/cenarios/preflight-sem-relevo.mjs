@@ -51,7 +51,9 @@ scenario('preflight-bloqueia-terreno-em-falta', async () => {
     (await caixa7.count()) === 1 &&
       (await aparece(
         caixa7
-          .filter({ hasText: /Não há relevo sob a rota|No terrain under the route/ })
+          .filter({
+            hasText: /Não há dados de relevo na rota|There is no terrain data/,
+          })
           .filter({ has: page.getByRole('button', { name: /Ver todos|See all/ }) }),
       )),
     (await caixa7.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160),
@@ -62,7 +64,9 @@ scenario('preflight-bloqueia-terreno-em-falta', async () => {
     'preflight: a lista explica a falha e oferece a descarga do relevo global',
     await aparece(
       list
-        .filter({ hasText: /descarga falhou|download failed/ })
+        .filter({
+          hasText: /Não há dados de relevo na rota|There is no terrain data/,
+        })
         .filter({ has: page.getByRole('button', { name: DOWNLOAD_GLOBAL }) }),
     ),
     (await list.innerText()).slice(0, 200),

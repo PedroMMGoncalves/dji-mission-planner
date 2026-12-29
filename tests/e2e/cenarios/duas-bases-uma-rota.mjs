@@ -69,7 +69,7 @@ scenario('duas-bases-uma-rota', async () => {
   const area = await ditos()
   check(
     'preflight: descola-se da A, e da B a recta atravessa a zona',
-    /Descola-se da base A/.test(area.base) && /Não descole da base B/.test(area.outra),
+    /descola da base A/.test(area.base) && /Não descole da base B/.test(area.outra),
     JSON.stringify(area),
   )
   const [nome] = await download(page, headerExport(page), join(OUT, 'duas-bases.kmz'))
@@ -81,7 +81,7 @@ scenario('duas-bases-uma-rota', async () => {
   const corredor = await ditos()
   check(
     'corredor: o preflight e as métricas dizem a base',
-    /Descola-se da base A/.test(corredor.base) && /base A/.test(await metrica()),
+    /descola da base A/.test(corredor.base) && /base A/.test(await metrica()),
     `${corredor.base} · ${await metrica()}`,
   )
   const [doCorredor] = await download(page, headerExport(page), join(OUT, 'duas-bases-co.kmz'))

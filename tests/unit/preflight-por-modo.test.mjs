@@ -60,7 +60,7 @@ describe('preflight por modo', () => {
     }
   })
 
-  test('os campos de cada modo chegam ao motor: a base e a combinação sem voo', () => {
+  test('os campos de cada modo chegam ao motor: a base e os códigos do payload', () => {
     const base = [-7.2, 40.4]
     const semBase = preflightFor('corridor', { ...ctx, corridorPlan: P })
     expect(codes(semBase)).toContain('no-base')
@@ -71,8 +71,8 @@ describe('preflight por modo', () => {
       corridorBaseDistance: 10,
     })
     expect(codes(comBase)).not.toContain('no-base')
-    // a combinação sem voo confirmado (M3-U19) chega a todos os modos
-    const semVoo = { aircraft: 'M300 RTK', payload: 'P1', mode: 'Órbita' }
+    // os códigos fora da documentação da DJI chegam a todos os modos
+    const semVoo = { aircraft: 'M300 RTK', payload: 'P1', mode: 'Órbita', enums: '50/1' }
     const comAviso = preflightFor('orbit', { ...ctx, orbitPlan: P, unverified: semVoo })
     expect(codes(comAviso).some((c) => c.includes('unverified'))).toBe(true)
     expect(

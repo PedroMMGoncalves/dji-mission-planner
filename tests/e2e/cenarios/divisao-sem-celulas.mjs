@@ -58,7 +58,7 @@ scenario('divisao-sem-celulas', async () => {
   check(
     'sem células: células a mais também bloqueia, com a contagem e o cartão a abrir',
     !(await headerExport(page).isEnabled()) &&
-      /\d{3,} *, máximo 800/.test(await item('cells-too-many').innerText()) &&
+      /\d{3,}; o máximo é 800/.test(await item('cells-too-many').innerText()) &&
       /Divisão em voos/.test(
         await item('cells-too-many').getByTestId('preflight-action').innerText(),
       ),

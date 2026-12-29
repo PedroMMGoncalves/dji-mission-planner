@@ -46,7 +46,7 @@ scenario('versao-wpml', async () => {
   const lista = await page.getByTestId('preflight-list').innerText()
   check(
     'versão do WPML: o preflight lembra que só a 1.0.2 tem voo confirmado',
-    /declara o WPML 1\.0\.3|declares WPML 1\.0\.3/.test(lista),
+    /usa a versão WPML 1\.0\.3|uses WPML version 1\.0\.3/.test(lista),
     lista.replace(/\s+/g, ' ').slice(0, 200),
   )
   await page.keyboard.press('Escape')

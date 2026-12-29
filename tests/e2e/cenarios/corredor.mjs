@@ -162,9 +162,7 @@ scenario('corredor-segue-terreno', async () => {
     'corredor: rota plana dentro do relevo fica bloqueada no painel e no cabeçalho',
     (await exportPainel.isDisabled()) &&
       (await exportCabecalho.isDisabled()) &&
-      /Exportação bloqueada pelo preflight|Export blocked by the preflight/.test(
-        await bodyText(page),
-      ),
+      /Exportação bloqueada\. Consulte|Export blocked\. See/.test(await bodyText(page)),
   )
   // o seguimento de terreno está na secção «Relevo»
   await abrirNoPainel(page, 'corredor-3')

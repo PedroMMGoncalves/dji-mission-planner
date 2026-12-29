@@ -106,7 +106,7 @@ describe('sobreposição entre voos onde não tem efeito', () => {
   it('nenhum destes textos manda ligar a sobreposição nem acrescentar só controlo nas células', () => {
     const texto = (code) => DICT[`preflight.${code}`].pt
     for (const c of ['cells', 'area', 'grid'])
-      expect(texto(`mag-flights-unlinked-${c}`)).not.toMatch(/Ligue a sobreposição/)
+      expect(texto(`mag-flights-unlinked-${c}`)).not.toMatch(/Active a sobreposição/)
     expect(texto('mag-flights-unlinked-cells')).toMatch(/Blocos/)
     expect(texto('mag-flights-unlinked-area')).toMatch(/linhas de controlo/)
   })

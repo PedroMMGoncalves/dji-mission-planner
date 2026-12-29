@@ -568,14 +568,12 @@ describe('preflight: pares, magnetometro e alcance do LiDAR', () => {
     expect(livre.filter((c) => /pair-|standin-|mag-|lidar-too-low/.test(c))).toEqual([])
   })
 
-  test('camara de substituicao: nota quando ja voou, aviso quando nao', () => {
+  test('camara de substituicao: uma nota, ja tenha voado ou nao', () => {
     const par = { aircraft: 'a', payload: 'p', blocked: null, standIn: 'Zenmuse H20' }
-    expect(codes(preflightArea({ ...base, pair: { ...par, flown: true } }))).toContain(
-      'info:standin-flown',
-    )
-    expect(codes(preflightArea({ ...base, pair: { ...par, flown: false } }))).toContain(
-      'warn:standin-unflown',
-    )
+    for (const flown of [true, false]) {
+      const said = codes(preflightArea({ ...base, pair: { ...par, flown } }))
+      expect(said.filter((c) => c.includes('standin'))).toEqual(['info:standin-flown'])
+    }
   })
 
   test('magnetometro: sem seguimento de terreno bloqueia; com ele fica o modelo de tempo', () => {

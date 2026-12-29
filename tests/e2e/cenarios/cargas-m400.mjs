@@ -219,8 +219,8 @@ scenario('p1-limite-da-camara', async () => {
   )
   check(
     'P1 a 15 m/s: o preflight diz a velocidade que se voa, e não pede outra',
-    /Voa a 7\.2 m\/s, e não aos 15 m\/s pedidos/.test(aviso) && !/O disparo pede/.test(aviso),
-    aviso.match(/(Voa a|O disparo pede)[^\n]*/)?.[0],
+    /Velocidade reduzida de 15 para 7\.2 m\/s/.test(aviso) && !/a missão pede/.test(aviso),
+    aviso.match(/(Velocidade reduzida|a missão pede)[^\n]*/)?.[0],
   )
   await abrirNoPainel(page, 'voo')
   const nota = page.getByTestId('speed-lowered')
@@ -268,7 +268,9 @@ scenario('p1-limite-da-camara', async () => {
   const semAvisos = await avisos(parada.page)
   check(
     'P1 com foto por waypoint a parar em todos: nem intervalo nem arrastamento',
-    !/câmara só faz uma|arrastamento a 1\/500/.test(semAvisos),
+    !/precisa de .* entre fotografias|são necessários .* entre fotografias|podem ficar arrastadas/.test(
+      semAvisos,
+    ),
   )
   await parada.page.close()
 
@@ -293,9 +295,9 @@ scenario('p1-limite-da-camara', async () => {
   const doCorredor = await avisos(corredor.page)
   check(
     'P1 no corredor a 30 m e 12 m/s: voa mais devagar, e o arrastamento conta com isso',
-    /Voa a 4\.\d m\/s, e não aos 12 m\/s pedidos/.test(doCorredor) &&
-      /arrastamento a 1\/500 s é de 2\.2 px/.test(doCorredor),
-    doCorredor.match(/(Voa a|arrastamento)[^\n]*/g)?.join(' | '),
+    /Velocidade reduzida de 12 para 4\.\d m\/s/.test(doCorredor) &&
+      /podem ficar arrastadas: 2\.2 px/.test(doCorredor),
+    doCorredor.match(/(Velocidade reduzida|arrastadas)[^\n]*/g)?.join(' | '),
   )
   check('P1 no limite: sem erros de página', !errors.length && !corredor.errors.length)
   await corredor.page.close()

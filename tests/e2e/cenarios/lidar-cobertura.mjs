@@ -59,7 +59,7 @@ scenario('lidar-cobertura-e-densidade', async () => {
   const texto = await item.innerText()
   check(
     'LiDAR: chão por varrer bloqueia a exportação, com o sítio e dois botões',
-    /por varrer|unscanned/.test(texto) &&
+    /Falta cobertura LiDAR|LiDAR coverage is missing/.test(texto) &&
       (await botoes.count()) === 2 &&
       !(await headerExport(page).isEnabled()),
     texto.replace(/\n/g, ' | '),

@@ -33,8 +33,9 @@ scenario('mdt-importado-acompanha-a-geometria', async () => {
   const txt = await page.getByTestId('preflight-list').innerText()
   check(
     'mdt: corredor fora do recorte inicial tem relevo (o ficheiro recortado de novo)',
-    !/Não há relevo|não chega a toda a rota|No terrain under|does not reach/.test(txt) &&
-      /entra no relevo|enters the terrain/.test(txt),
+    !/Não há dados de relevo|não cobre toda a rota|There is no terrain data|does not cover the whole route/.test(
+      txt,
+    ) && /colide com o terreno|collides with the terrain/.test(txt),
     txt.slice(0, 200),
   )
   await modo(page, /^Área$|^Area$/)

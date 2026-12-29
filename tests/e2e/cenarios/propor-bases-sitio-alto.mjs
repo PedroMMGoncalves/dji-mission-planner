@@ -88,10 +88,10 @@ scenario('propor-bases-sitio-alto', async () => {
   let lista = await preflightText()
   check(
     'alto: com a base A no alto de oeste o preflight avisa que a cumeada corta o rádio',
-    /visto da base A/.test(lista) && /rádio em risco|atrás do relevo/.test(lista),
+    /\bbase A\b/i.test(lista) && /sinal de rádio|relevo tapa|tapados pelo relevo/.test(lista),
     lista
       .split('\n')
-      .filter((l) => /visto da base/.test(l))
+      .filter((l) => /rádio|relevo tapa|tapados/.test(l))
       .join(' | ')
       .slice(0, 300),
   )
@@ -119,7 +119,7 @@ scenario('propor-bases-sitio-alto', async () => {
   lista = await preflightText()
   check(
     'alto: com a base B, o preflight já não avisa do rádio nem do relevo',
-    !/rádio em risco/.test(lista) && !/atrás do relevo/i.test(lista),
+    !/sinal de rádio/.test(lista) && !/relevo tapa|tapados pelo relevo/.test(lista),
   )
   // os dois voos dados à mão à A: outra proposta deixa-os lá, e conta-os
   const blocks = rows[1]?.blocks ?? []
@@ -150,8 +150,8 @@ scenario('propor-bases-sitio-alto', async () => {
   lista = await preflightText()
   check(
     'alto: são os dois voos com aviso no preflight',
-    /atrás do relevo em 2 voos/.test(lista),
-    lista.split('\n').find((l) => /atrás do relevo/.test(l)) ?? '',
+    /2 voos parcialmente tapados pelo relevo/.test(lista),
+    lista.split('\n').find((l) => /tapados pelo relevo/.test(l)) ?? '',
   )
   for (const _ of [...blocks, 'proposta']) await undo(page)
   check('alto: Ctrl+Z desfaz tudo até à base A', (await baseRows(page)).length === 1)
@@ -221,10 +221,10 @@ scenario('propor-bases-sitio-alto', async () => {
     lista = await preflightText()
     check(
       `alto: ${tag}, o preflight não tem aviso de rádio nem de relevo para a disposição proposta`,
-      !/rádio em risco/.test(lista) && !/atrás do relevo/.test(lista),
+      !/sinal de rádio/.test(lista) && !/relevo tapa|tapados pelo relevo/.test(lista),
       lista
         .split('\n')
-        .filter((l) => /visto da base/.test(l))
+        .filter((l) => /rádio|relevo tapa|tapados/.test(l))
         .join(' | ')
         .slice(0, 300),
     )

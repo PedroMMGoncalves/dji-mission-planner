@@ -298,9 +298,6 @@ export const PREFLIGHT_ACTIONS = {
   'pointcloud-reference-continuous': why(NOTE),
   'pair-blocked': open('aircraft'),
   'standin-flown': why(NOTE),
-  'standin-unflown': why(FIELD),
-  'unverified-combo': why(FIELD),
-  'unverified-combo-mag': why(FIELD),
   'unverified-combo-enums': why(FIELD),
 
   /* ---- magnetómetro ---- */

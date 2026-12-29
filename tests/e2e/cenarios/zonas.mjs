@@ -87,7 +87,7 @@ scenario('zonas-nao-sobrevoar', async () => {
   )
   check(
     'zonas: com o contorno, o preflight não acusa a rota de cruzar a zona',
-    !/A rota cruza uma zona|The route crosses a no-overflight/.test(lista),
+    !/A rota atravessa uma zona|The route crosses a no-overflight/.test(lista),
   )
   await page.keyboard.press('Escape')
   // sem seguimento de terreno as ligações não se desviam, mas a ordem das faixas
@@ -102,9 +102,7 @@ scenario('zonas-nao-sobrevoar', async () => {
   check(
     'zonas: sem seguimento de terreno a rota também não cruza a zona, e o preflight di-lo',
     /zona\(s\) a não sobrevoar|no-overflight zone\(s\)/.test(semTf) &&
-      !/só contornam a zona com o seguimento de terreno|only go around the zone with terrain follow/.test(
-        semTf,
-      ),
+      !/Para a contornar, carregue o relevo|To go around it, load the terrain/.test(semTf),
     semTf.slice(0, 200),
   )
   check('zonas: sem erros de página', errors.length === 0, errors.join(' | '))

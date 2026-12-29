@@ -39,7 +39,7 @@ scenario('transito-nos-outros-modos', async () => {
     const dito = (await aviso.count()) > 0 ? (await aviso.innerText()).replace(/\s+/g, ' ') : ''
     check(
       `trânsito, ${nome}: a zona entre a base e a rota avisa`,
-      /cruza uma zona a não sobrevoar em \d+ troço/.test(dito),
+      /atravessa uma zona a não sobrevoar em \d+ troço/.test(dito),
       dito.slice(0, 120) || (await lista.innerText()).replace(/\s+/g, ' ').slice(0, 900),
     )
     await page.keyboard.press('Escape')

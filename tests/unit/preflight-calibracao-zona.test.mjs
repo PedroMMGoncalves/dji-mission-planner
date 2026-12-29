@@ -26,7 +26,7 @@ describe('figura de calibracao numa zona', () => {
     expect(PREFLIGHT_ACTIONS['nofly-crossed-cal']).toMatchObject({ do: 'pick-calibration' })
     for (const lang of ['pt', 'en']) {
       const text = translate(lang, 'preflight.nofly-crossed-cal', it.params)
-      expect(text).toMatch(lang === 'pt' ? /mude o ponto/i : /move the calibration point/i)
+      expect(text).toMatch(lang === 'pt' ? /afaste o ponto/i : /move the calibration point/i)
       expect(text).not.toMatch(/orienta|divisão|direction|split|\{/)
     }
   })

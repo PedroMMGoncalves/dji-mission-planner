@@ -70,7 +70,10 @@ scenario('calibracao-longe-das-linhas', async () => {
     )
     await page.keyboard.press('Escape')
   }
-  await nota(/descole e fique no ponto de calibração; a figura \(raio de 160 m\)/, 'nota-pt.png')
+  await nota(
+    /descole do ponto de calibração e permaneça aí durante o voo\. A figura tem 160 m/,
+    'nota-pt.png',
+  )
 
   // a operação do dia: o primeiro voo, do ponto de calibração
   await page.getByTestId('day-open').click()
@@ -135,7 +138,7 @@ scenario('calibracao-longe-das-linhas', async () => {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await exportReady(page)
   await nota(
-    /take off and stay at the calibration point; the figure \(160 m radius\)/,
+    /take off from the calibration point and stay there during the flight\. The figure has a radius of 160 m/,
     'nota-en.png',
   )
   check('calibração longe: sem erros de página', errors.length === 0, errors.join(' | '))

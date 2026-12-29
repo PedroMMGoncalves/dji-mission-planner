@@ -19,7 +19,7 @@ import {
 } from '../../src/mission/preflight.js'
 import { preflightFor } from '../../src/mission/preflightFor.js'
 import { planForTakeoff, takeoffReference } from '../../src/mission/takeoffRef.js'
-import DICT, { translate } from '../../src/i18n.jsx'
+import { translate } from '../../src/i18n.jsx'
 import { metersPerDegLon } from '../../src/utils/units.js'
 import { PAYLOADS } from '../../src/data/drones.js'
 import { observedPayloadEnums } from '../../src/data/validation.js'
@@ -88,7 +88,7 @@ describe('outros modos: os mesmos limites da área', () => {
       pct: '50',
     })
     expect(pt('preflight.shutter', find(corredor, 'shutter').params)).toContain(
-      'voe a 5.6 m/s ou menos',
+      'Reduza a velocidade para 5.6 m/s',
     )
     // o aviso de disparo da área não conta na órbita nem no circular
     for (const [modo, chave, propria] of [
@@ -297,18 +297,19 @@ describe('fachada e órbita', () => {
     expect(planForTakeoff({ waypoints: [[-7.2, 40.4, 30]] }, soPonto).stats).toBeUndefined()
   })
 
-  test('combinação sem voo confirmado: os campos que faltam ficam vazios', () => {
-    const items = preflightPlan({ plan: P, unverified: { aircraft: 'M4T' } })
-    expect(find(items, 'unverified-combo').params).toEqual({
-      aircraft: 'M4T',
-      payload: '',
-      mode: '',
-    })
+  test('o primeiro voo de uma combinação não dá aviso nem nota', () => {
+    for (const unverified of [{ aircraft: 'M4T' }, { aircraft: 'M4T', magnetic: true }]) {
+      const items = [
+        ...preflightPlan({ plan: P, unverified }),
+        ...preflightArea({ ...ctx, plan: P, unverified }),
+      ]
+      expect(codes(items).filter((c) => c.includes('unverified-combo'))).toEqual([])
+    }
   })
 
   // #53: a P1 e o Mapper+ do M300 levam enums tirados de ficheiros escritos
   // pelo Pilot 2 (50/1, 65535/0), fora da tabela de suporte do Cloud API, e
-  // nenhum comando importou ainda um KMZ da aplicacao com eles: o lembrete
+  // nenhum comando importou ainda um KMZ da aplicacao com eles: a nota
   // diz isso, e nao so que e o primeiro voo
   test('P1 e Mapper+ no M300: o lembrete diz de onde vêm os enums e que a importação está por confirmar', () => {
     expect(observedPayloadEnums(PAYLOADS.P1)).toBe('50/1')
@@ -328,7 +329,6 @@ describe('fachada e órbita', () => {
       preflightPlan({ plan: P, unverified }),
       preflightArea({ ...ctx, plan: P, unverified }),
     ]) {
-      // um só lembrete: o específico substitui o genérico
       expect(codes(items).filter((c) => c.includes('unverified-combo'))).toEqual([
         'unverified-combo-enums',
       ])
@@ -339,10 +339,9 @@ describe('fachada e órbita', () => {
       const en = translate('en', `preflight.${it.code}`, it.params)
       expect(pt).toContain('50/1')
       expect(pt).toContain('Pilot 2')
-      expect(pt).toContain('Cloud API')
-      expect(pt).toContain('§5.4')
+      expect(pt).toContain('documentação da DJI')
       expect(en).toContain('50/1')
-      expect(en).toContain('Cloud API')
+      expect(en).toContain('DJI’s documentation')
       expect(`${pt} ${en}`).not.toMatch(/\{[a-zA-Z]+\}/)
     }
     // os rótulos que faltam ficam vazios, como no genérico
@@ -350,21 +349,9 @@ describe('fachada e órbita', () => {
       find(preflightPlan({ plan: P, unverified: { enums: '65535/0' } }), 'unverified-combo-enums')
         .params,
     ).toEqual({ aircraft: '', payload: '', mode: '', enums: '65535/0' })
-    // sem enums observados (ou com null) fica o lembrete genérico
-    // o magnetómetro não tem fotos nem lente a conferir (#165)
-    const mag = find(
-      preflightArea({
-        ...ctx,
-        plan: P,
-        unverified: { ...unverified, enums: null, magnetic: true },
-      }),
-      'unverified-combo-mag',
-    )
-    expect(mag.level).toBe('info')
-    expect(DICT['preflight.unverified-combo-mag'].pt).not.toMatch(/fotos|lente/)
-    const generico = preflightPlan({ plan: P, unverified: { ...unverified, enums: null } })
-    expect(codes(generico)).toContain('unverified-combo')
-    expect(codes(generico)).not.toContain('unverified-combo-enums')
+    // sem enums observados, nada: o primeiro voo já não se lembra
+    const sem = preflightPlan({ plan: P, unverified: { ...unverified, enums: null } })
+    expect(codes(sem).filter((c) => c.includes('unverified-combo'))).toEqual([])
   })
 })
 
