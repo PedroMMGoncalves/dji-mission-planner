@@ -35,7 +35,10 @@ scenario('duas-bases-uma-rota', async () => {
 
   const voos = async (l) =>
     (
-      await page.locator(`[data-testid="base-row"][data-base-label="${l}"] td`).first().innerText()
+      await page
+        .locator(`[data-testid="base-row"][data-base-label="${l}"]`)
+        .getByTestId('base-row-flights')
+        .innerText()
     ).trim()
   const [a, b] = [await voos('A'), await voos('B')]
   check('painel das bases: a A tem o voo e a B nenhum', a === 'A-1' && b === '—', `${a} · ${b}`)

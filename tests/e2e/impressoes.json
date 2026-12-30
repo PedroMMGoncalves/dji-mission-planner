@@ -161,7 +161,7 @@
     }
   },
   "orbita-video": {
-    "preflight": "Preflight Pode exportar · sem avisos Notas (1) As alturas do KMZ são relativas ao ponto de descolagem. Descole à cota do solo no ponto de interesse ou escolha uma base em «Descolagem e segurança».",
+    "preflight": "Preflight Pode exportar · 1 aviso Avisos A órbita excede a distância VLOS: chega a 911 m da base A, a mais próxima, e o limite definido para a aeronave é 500 m. Marque uma base mais perto e escolha-a como descolagem, ou reduza o raio. Na categoria aberta, a aeronave tem de estar sempre à vista. Abrir «Descolagem e segurança» Notas (1) As alturas do KMZ são relativas ao ponto de descolagem. Descole à cota do solo no ponto de interesse ou escolha uma base em «Descolagem e segurança».",
     "metricas": "Métricas Duração do voo 1:03 de 30:00 3 % do tempo útil da bateria QUALIDADE GSD 1.34 cm/px VOO Níveis 2 Waypoints 24 Distância total 313.5 m Fotos 0 Tempo na missão 1 min 03 s OPERAÇÃO Voos 1 Conjuntos de baterias 1 necessário",
     "bases": [],
     "blocos": [],

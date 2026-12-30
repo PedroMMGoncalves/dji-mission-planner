@@ -751,8 +751,12 @@ function BaseRow({
           </button>
         </th>
         <td className="truncate px-1 text-slate-200" title={own.join(', ')}>
-          {own.length === 0 && '—'}
-          <span className="max-[439px]:hidden">{own.join(', ')}</span>
+          <span
+            data-testid="base-row-flights"
+            className={own.length > 0 ? 'max-[439px]:hidden' : undefined}
+          >
+            {own.join(', ') || '—'}
+          </span>
           {own.length > 0 && (
             // num telemóvel a lista não cabe: quantos são, com ela no detalhe
             <span className="min-[440px]:hidden">

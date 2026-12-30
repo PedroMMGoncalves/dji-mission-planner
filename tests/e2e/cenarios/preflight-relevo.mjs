@@ -57,7 +57,7 @@ scenario('preflight-bloqueia-colisao-com-relevo', async () => {
   // assumida e a minima da area, e o preflight di-lo com o valor
   check(
     'colisao: sem base, o preflight diz que assumiu a cota minima da area',
-    /cota mínima \(\d+ m\)|lowest elevation \(\d+ m\)/.test(lista),
+    /a \d+ m, a cota mínima debaixo dos voos/.test(lista),
     lista.split('\n').find((l) => /mínima|lowest/.test(l)) ?? '',
   )
   check('colisao: sem erros de pagina', errors.length === 0, errors.join(' | '))
