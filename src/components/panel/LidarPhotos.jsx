@@ -7,6 +7,7 @@ import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
 import { byKeyboard } from '../ui/focus.js'
+import { Units } from '../ui/Units.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 
@@ -89,18 +90,20 @@ export default function LidarPhotos({
         className="col-span-2"
       >
         <p className="text-xs leading-relaxed text-slate-300" data-testid="l3-photo-result">
-          {photos &&
-            (photos.short
-              ? t(reachable ? 'cp.acq.photoReached' : 'cp.acq.photoReachedOnly', {
-                  v: Number(speed.toFixed(1)),
-                  pct: Math.round(photos.overlapPct),
-                  asked: Math.round(params.frontOverlap),
-                  max: slower,
-                })
-              : t('cp.acq.photoResult', {
-                  s: photos.intervalS.toFixed(1),
-                  m: (photos.intervalS * speed).toFixed(1),
-                }))}
+          <Units>
+            {photos &&
+              (photos.short
+                ? t(reachable ? 'cp.acq.photoReached' : 'cp.acq.photoReachedOnly', {
+                    v: Number(speed.toFixed(1)),
+                    pct: Math.round(photos.overlapPct),
+                    asked: Math.round(params.frontOverlap),
+                    max: slower,
+                  })
+                : t('cp.acq.photoResult', {
+                    s: photos.intervalS.toFixed(1),
+                    m: (photos.intervalS * speed).toFixed(1),
+                  }))}
+          </Units>
         </p>
       </Help>
       {photos?.short && (
@@ -117,10 +120,12 @@ export default function LidarPhotos({
             </Button>
           ) : (
             <p className="text-xs leading-relaxed text-slate-300">
-              {t('cp.acq.photoTooSlow', {
-                v: speedRange.min,
-                asked: Math.round(params.frontOverlap),
-              })}
+              <Units>
+                {t('cp.acq.photoTooSlow', {
+                  v: speedRange.min,
+                  asked: Math.round(params.frontOverlap),
+                })}
+              </Units>
             </p>
           )}
         </div>
