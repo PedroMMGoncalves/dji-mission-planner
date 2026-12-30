@@ -14,9 +14,8 @@ const ONDE = [RECT_M.x0 + 900, RECT_M.y0 + 700]
 const projecto = (bases) => ({
   drone: { aircraftId: 'M400', payloadId: 'R3' },
   params: { altitude: 50, manualSpacing: 50, angle: 0, magCalibration: true },
-  // em células, onde a figura é um voo à parte: em «Bateria», os quadrados de um projecto
-  // anterior com voos feitos (os de agora são os blocos de bateria-ligada.mjs)
-  split: { mode: 'battery', keptCells: true },
+  // em células, onde a figura é um voo à parte
+  split: { mode: 'tiles', tileSize: 600 },
   bases,
   terrainFollow: { enabled: true, tolerance: 5 },
 })

@@ -39,7 +39,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O varrimento da L3 escolhe-se numa lista com as três formas** (linear, estrela e não repetitivo),
   cada uma com o desenho e o uso que o manual indica.
 - **Cada tipo de sensor tem as suas sobreposições**: 80/70 % com câmara e 70/50 % com LiDAR. Trocar de
-  um para o outro repõe as que lá estavam, também no corredor. Os projectos gravados abrem com as suas.
+  um para o outro repõe as que lá estavam, também no corredor e com um modelo de missão, e um só
+  Ctrl+Z desfaz tudo. Os projectos gravados abrem com as suas.
 - **Os LiDAR são a L3 e o Mapper+**: o sensor personalizado passa a ser só uma câmara. Um projecto que
   já o tenha como LiDAR abre, calcula e edita-se como antes.
 
@@ -110,14 +111,17 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   sentidos e a sobreposição entre voos contam, e a área volta a editar-se pelos vértices. Câmara,
   LiDAR, «Quadrícula» e grelhas importadas não mudam.
 - **A Geofísica começa em «Bateria»**, e não em «Blocos».
-- **Um projecto anterior com voos feitos fica como se voou**: os mesmos voos, rótulos e bases. O
-  cartão da divisão diz que não ficam ligados e oferece «Dividir de novo», com a pergunta de sempre.
+- **Um projecto anterior com voos feitos fica como se voou**: os mesmos voos, linhas, rótulos e bases.
+  O cartão da divisão diz que não ficam ligados e oferece «Dividir de novo», com a pergunta de sempre.
+  O voo de calibração e as linhas nos dois sentidos, que a versão anterior não voava em células,
+  ficam de fora, também em «Quadrícula» e numa grelha importada; o preflight di-lo, com o botão que
+  os inclui.
   Sem voos feitos, abre com a divisão nova e di-lo; os quadrados desligados voltam a ser voados, e
   o cartão diz quantos.
 
 ### Corrigido (magnetómetro em células)
 
-- **O voo de calibração entra na missão em «Bateria», «Quadrícula» e com uma grelha importada.**
+- **O voo de calibração entra na missão em «Quadrícula» e com uma grelha importada.**
   O cartão dizia «Voo à parte, a descolar da base…», e a missão saía sem ele. Com bases marcadas é
   mais um voo, como em «Blocos»; as linhas, as bases escolhidas e os voos feitos dos outros não
   mudam. Sem bases fica de fora, e o cartão 3 di-lo e exporta-o à parte.
@@ -125,8 +129,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   traço. Aparece assim que se marca o ponto, por cima de tudo, a magenta com traço duplo e o nome
   «Calibração · A-1»; de longe, um losango. Se não vai na missão, está a tracejado e di-lo. Também na
   legenda, na vista 3D, no relatório e no mapa das fichas de campo.
-- **«Linhas nos dois sentidos» entra na missão em «Bateria», «Quadrícula» e com uma grelha
-  importada.** Ligada, não fazia nada, e só o preflight o dizia. As duas linhas ao contrário vão à
+- **«Linhas nos dois sentidos» entra na missão em «Quadrícula» e com uma grelha importada.** Ligada, não fazia nada, e só o preflight o dizia. As duas linhas ao contrário vão à
   cabeça do primeiro voo das linhas, com as que repetem.
   Os outros voos não mudam, e o preflight diz qual as leva.
 - **«Sobreposição entre voos» diz onde não entra.** Em «Quadrícula», «Faixas» e com uma

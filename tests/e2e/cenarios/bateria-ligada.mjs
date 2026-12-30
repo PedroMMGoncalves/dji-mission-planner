@@ -94,7 +94,10 @@ scenario('bateria-ligada-projecto-antigo', async () => {
   )
   const quadrados = await voos(page)
   const { keptCells: _, ...split } = (await savedProject(page)).split
-  const antigo = { ...(await savedProject(page)), split: { ...split, mosaic: 3 } }
+  const gravado = await savedProject(page)
+  // as linhas nos dois sentidos, que a versão anterior não punha nos quadrados
+  const params = { ...gravado.params, magReciprocal: true }
+  const antigo = { ...gravado, params, split: { ...split, mosaic: 3 } }
   const ficheiro = join(OUT, 'bateria-antiga.json')
   writeFileSync(ficheiro, JSON.stringify(antigo))
 
@@ -146,6 +149,16 @@ scenario('bateria-ligada-projecto-antigo', async () => {
     `${abertos.length} voos`,
   )
   await cartao(page, 'bateria-antiga-com-feitos')
+  await page.getByTestId('preflight-pill').click()
+  const fora = page.locator('[data-testid="preflight-list"] [data-code="mag-reciprocal-kept"]')
+  await fora.waitFor({ timeout: 5000 })
+  check(
+    'antigo com voos feitos: o preflight diz que as linhas nos dois sentidos ficam de fora',
+    /Dividir de novo/.test(await fora.getByTestId('preflight-action').innerText()),
+    await fora.innerText(),
+  )
+  await page.screenshot({ path: join(OUT, 'bateria-antiga-dois-sentidos.png') })
+  await page.keyboard.press('Escape')
   await recarregar(page)
   check('antigo com voos feitos: recarregar dá o mesmo', igual(await voos(page), quadrados))
   await abrirProjecto(page, ficheiro)

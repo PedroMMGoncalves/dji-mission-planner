@@ -21,9 +21,8 @@ const projecto = (mais = {}) => ({
     ...{ altitude: 50, manualSpacing: 50, angle: 0, magCalibration: false },
     ...{ magReciprocal: true, magControlEvery: 5, magOverlapLines: 2 },
   },
-  // os quadrados com que fica um projecto anterior com voos feitos (`keptCells`): em
-  // «Bateria», o magnetómetro passou a dividir como «Blocos» (bateria-ligada.mjs)
-  split: { mode: 'battery', keptCells: true },
+  // («Bateria», com o magnetómetro, divide como «Blocos»: bateria-ligada.mjs)
+  split: { mode: 'tiles', tileSize: 600 },
   bases: BASES,
   terrainFollow: { enabled: true, tolerance: 5 },
   ...mais,

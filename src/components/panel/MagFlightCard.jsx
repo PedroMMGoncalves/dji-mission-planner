@@ -53,7 +53,7 @@ import { controlLinesSummary, designSummary, orientationSummary } from './magSum
  *   withBases: boolean,
  *   calibrationFrom: import('../../mission/calibrationFile.js').TakeoffBase|null,
  *   calibrationFile?: import('../../mission/calibrationFile.js').CalibrationFile|null,
- *   calibrationIn?: 'apart'|'lines'|'out'|null,
+ *   calibrationIn?: 'apart'|'lines'|'out'|'kept'|null,
  *   onExportCalibration?: (() => void)|null,
  *   exportBlocked?: boolean,
  * }} props `boxes`: que grupos estão abertos (useSubSections)
@@ -105,6 +105,7 @@ export default function MagFlightCard({
     objective: params.magObjective,
     minSourceM: params.magMinSourceM,
   })
+  const calOut = calibrationIn === 'out' || calibrationIn === 'kept'
   const box = (id) => ({
     open: boxes.isOpen(id),
     onToggle: () => boxes.toggle(id),
@@ -268,10 +269,13 @@ export default function MagFlightCard({
                 )}
               </Button>
             )}
-            {/* em células e sem bases não entra na missão: diz-se, com o ficheiro avulso */}
-            {params.magCalPlaced && calibrationIn === 'out' && (
+            {/* em células sem bases, ou nas de antes, não entra na missão: diz-se, com o
+                ficheiro avulso */}
+            {params.magCalPlaced && calOut && (
               <>
-                <Notice testId="mag-cal-out">{t('cp.mag.calOut')}</Notice>
+                <Notice testId="mag-cal-out">
+                  {t(calibrationIn === 'kept' ? 'cp.mag.calKept' : 'cp.mag.calOut')}
+                </Notice>
                 {onExportCalibration ? (
                   <CalibrationExport
                     t={t}
@@ -289,7 +293,7 @@ export default function MagFlightCard({
               </>
             )}
             {/* com bases, o voo de calibração é um voo à parte (#268) */}
-            {withBases && params.magCalPlaced && calibrationIn !== 'out' && (
+            {withBases && params.magCalPlaced && !calOut && (
               <>
                 <p className="text-xs leading-relaxed text-slate-300" data-testid="mag-cal-takeoff">
                   {calibrationFrom

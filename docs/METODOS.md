@@ -4189,8 +4189,11 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
 - *Projectos anteriores em «Bateria» com o magnetómetro* (`settleDivision`,
   `src/mission/projectMigration.js`). Com algum voo feito na checklist, a do ficheiro ou a do
   browser para o mesmo nome de missão, ficam os quadrados em que se voou (`split.keptCells`), com
-  as mesmas rotas, números e bases; o cartão diz que os voos não se ligam e oferece «Dividir de
-  novo». Sem voos feitos, abre com a divisão de agora e a nota `linked`. Decide-se uma vez, ao
+  as mesmas rotas, números, rótulos e bases; o cartão diz que os voos não se ligam e oferece
+  «Dividir de novo». O voo de calibração e as linhas nos dois sentidos, que essas versões não punham
+  nas células, ficam de fora, também em «Quadrícula» e numa grelha importada (`asFlown`,
+  `areaPlan`): a figura mudava os rótulos de todos, e as linhas punham por voar o voo que as levasse.
+  O preflight di-lo (`mag-cal-kept`, `mag-reciprocal-kept`), e «Dividir de novo» inclui-os. Sem voos feitos, abre com a divisão de agora e a nota `linked`. Decide-se uma vez, ao
   abrir ou ao recarregar a página. *Limite:* um ficheiro sem checklist, num browser que também
   não a tem, abre como sem voos feitos.
 - *Uma faixa só.* Uma área que cabe numa faixa divide-se só pelo tempo
@@ -4210,8 +4213,7 @@ de 90°, sem parar. Os oito lados entram como as primeiras linhas do plano
 (`withCalibration`), ficam inteiros no primeiro voo.
 
 **Com bases marcadas (#268)**, a figura é sempre um voo só seu, o primeiro, em
-qualquer divisão, também em células: «Quadrícula», uma grelha importada e os quadrados
-por bateria de um projecto anterior
+qualquer divisão, também em células: «Quadrícula» e uma grelha importada
 (`calApart`, `figureApart` em `src/mission/blocks.js`). Os outros são os da missão sem a figura (`withoutFigure`):
 ela junta-se ao plano no fim, depois das faixas e das linhas nos dois sentidos. Sem
 divisão são dois voos, o dela e o das linhas. Em células, cada bloco fica com o número do
@@ -4327,18 +4329,12 @@ cruzamentos nem na ligação entre voos. Quando o primeiro voo não leva as
 duas passagens de pelo menos uma das linhas, o preflight avisa
 (`reciprocalState`): a diferença levaria também o desnível entre voos.
 
-*Em células* («Quadrícula», grelha importada e os quadrados por bateria de um projecto
-anterior, a que aqui se chama «Bateria»; `reciprocalInCells`,
+*Em células* («Quadrícula» e grelha importada; `reciprocalInCells`,
 `src/mission/reciprocalCells.js`). O par vai à cabeça de um voo do levantamento, o primeiro
 pela ordem de voo que tenha três linhas em serpentina e em que as duas ligações novas não
-saiam do chão da célula. Em «Bateria» é ainda o primeiro em que o par cabe no tempo útil, com
-a deslocação à base e sem o relevo. Encolher a divisão para lhe dar lugar mudava todos os
-voos (em dez missões, nenhum ficava igual, e numa passavam de 69 para 145); escolher outro voo não
-muda nenhum. Na quadrícula e numa grelha importada as células são fixas: vai no primeiro, e o
-preflight diz se passa da bateria. O preflight diz sempre que voo o leva
+saiam do chão da célula. As células são fixas, e o preflight diz se esse voo passa da bateria. O preflight diz sempre que voo o leva
 (`mag-reciprocal-flight`), e avisa se nenhum pode (`mag-reciprocal-missing`). Em 942 missões
-ao acaso, medidas nos KMZ, os outros voos ficaram com a mesma rota, ponto a ponto; em «Bateria»
-nenhum passou do tempo útil. Sem bases, o zero das alturas é o chão mais baixo debaixo da
+ao acaso, medidas nos KMZ, os outros voos ficaram com a mesma rota, ponto a ponto. Sem bases, o zero das alturas é o chão mais baixo debaixo da
 rota, e o par pode baixá-lo (0,3 m no pior caso): mudam os números das alturas, não a altitude.
 
 **Um só voo (#103, #152).** Uma missão que cabe num voo voa as linhas de

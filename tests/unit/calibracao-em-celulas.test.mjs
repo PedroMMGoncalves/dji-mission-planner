@@ -1,6 +1,7 @@
 /**
- * Com bases marcadas, em «Bateria» e «Quadrícula» a figura de calibração é mais um voo, e os
- * outros são os mesmos, waypoint a waypoint: compara-se o waylines.wpml de cada KMZ.
+ * Com bases marcadas, em «Quadrícula» e numa grelha importada a figura de calibração é mais um voo, e os
+ * outros são os mesmos, waypoint a waypoint: compara-se o waylines.wpml de cada KMZ. Num
+ * projecto anterior com voos feitos (`antes`) a figura não entra, e nada muda.
  */
 import { describe, expect, test } from 'vitest'
 import { calibrationLegs } from '../../src/mission/magnetometer.js'
@@ -18,7 +19,6 @@ const longe = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const SEMENTES = [1, 2, 3, 4, 5, 6, 7, 8]
 const grelha = { grelha: true }
 describe.each([
-  ['battery', {}],
   ['tiles', {}],
   // as células de um ficheiro, com qualquer divisão
   ['none', grelha],
@@ -61,10 +61,23 @@ describe.each([
   })
 })
 
+describe.each([
+  ['battery', {}],
+  ['tiles', {}],
+  ['none', grelha],
+])('«%s», %o, de um projecto anterior com voos feitos', (modo, o) => {
+  test('os ficheiros e os rótulos são os mesmos com a calibração marcada', async () => {
+    for (const n of SEMENTES) {
+      const r = await comESem(n, modo, { ...o, antes: true })
+      expect(r.voosCom).toEqual(r.voosSem)
+      expect(r.com.rotulos).toEqual(r.sem.rotulos)
+    }
+  })
+})
+
 describe('o aviso e o cartão só dizem que fica fora quando fica', () => {
-  const ver = (modo, o, kept = true) => {
+  const ver = (modo, o) => {
     const { com, opts } = missao(1, modo, o)
-    if (!kept) delete com.split.keptCells
     const m = planMissionFromProject(com, opts)
     const magnetometer = magnetometerInput({
       ...{ sensorType: m.sensor.type, params: m.params, speed: m.speed, spacingM: m.spacingM },
@@ -77,7 +90,6 @@ describe('o aviso e o cartão só dizem que fica fora quando fica', () => {
     }
   }
   test.each([
-    ['battery', {}],
     ['tiles', {}],
     ['none', grelha],
     ['blocks', grelha],
@@ -96,10 +108,20 @@ describe('o aviso e o cartão só dizem que fica fora quando fica', () => {
     expect(avisos).not.toContain('mag-cal-cells')
   })
   test('o botão resolve: «Bateria» sem bases leva a figura com as linhas', () => {
-    for (const kept of [true, false]) {
-      const { onde, avisos } = ver('battery', { semBases: true }, kept)
-      expect(avisos.includes('mag-cal-cells')).toBe(kept)
-      expect(onde === 'out').toBe(kept)
+    const { onde, avisos } = ver('battery', { semBases: true })
+    expect(['lines', 'apart']).toContain(onde)
+    expect(avisos).not.toContain('mag-cal-cells')
+  })
+  test.each([
+    ['battery', {}],
+    ['tiles', {}],
+    ['none', grelha],
+  ])('«%s», %o, de um projecto anterior com voos feitos: di-lo, com bases ou sem', (modo, o) => {
+    for (const semBases of [false, true]) {
+      const { onde, avisos } = ver(modo, { ...o, semBases, antes: true })
+      expect(onde).toBe('kept')
+      expect(avisos).toContain('mag-cal-kept')
+      expect(avisos).not.toContain('mag-cal-cells')
     }
   })
   test('sem plano, não se culpa a divisão', () => {

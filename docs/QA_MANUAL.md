@@ -1047,6 +1047,10 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 - ☐ Escrever outra hora de fim num voo feito e abrir outra vez o mesmo ficheiro.
   **Esperado:** «Qual das checklists fica?», com os voos feitos e os itens de cada
   uma; **Cancelar** não abre nada; as outras duas respostas deixam a que se escolheu.
+- ☐ Abrir um projecto da 1.6.0 com o magnetómetro em «Bateria», «Linhas nos dois sentidos» ligada e dois
+  voos feitos.
+  **Esperado:** os mesmos voos, rótulos e bases, e os dois feitos; o preflight diz que essas linhas
+  ficam de fora, e **Dividir de novo** pergunta pelos voos feitos antes de as incluir.
 - ☐ Com voos feitos, mudar o lado dos quadrados, **Continuar**, e abrir a checklist.
   **Esperado:** no registo, os voos feitos em cima com «plano anterior» e cada voo
   do plano de agora uma vez; «Importar blocos do plano» não acrescenta linhas.

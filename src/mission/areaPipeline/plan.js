@@ -82,11 +82,11 @@ export function cellsTowardsBases({
  *   usefulS: number, towards: ReturnType<typeof cellsTowardsBases>,
  *   calibration: ReturnType<typeof import('../magnetometer.js').calibrationFor>,
  *   stripM: number|null, maxStripM: number|null, flightRadiusM: number|null,
- *   reciprocal: boolean, reciprocalFits?: boolean, figureApart?: boolean,
+ *   reciprocal: boolean, kept?: boolean, figureApart?: boolean,
  *   fixed?: import('../fixedFlights.js').ActiveFixed|null}} o `fixed`: os voos fixos, e o
  *   plano é o do que falta; `figureApart`: há bases marcadas, e
- *   a figura de calibração é um voo só seu (#268); `reciprocalFits`: as células são as da
- *   «Bateria», e as linhas nos dois sentidos vão numa em que caibam; `tileSideM`: o lado do mosaico (a margem de cada
+ *   a figura de calibração é um voo só seu (#268); `kept`: as células ficam como uma versão
+ *   anterior as voou (split.keptCells), sem a figura nem as linhas nos dois sentidos; `tileSideM`: o lado do mosaico (a margem de cada
  *   célula é a do quadrado, cellBuffersM); `stripM`: o comprimento das faixas,
  *   null fora dos blocos do magnetómetro; `maxStripM`: o maior que se vê inteiro
  * @returns {any}
@@ -108,7 +108,7 @@ export function areaPlan({
   maxStripM,
   flightRadiusM,
   reciprocal,
-  reciprocalFits = false,
+  kept = false,
   figureApart = false,
   fixed = null,
 }) {
@@ -133,7 +133,8 @@ export function areaPlan({
   })
   const area = whole ?? (flown ? nothingLeft(planRing, planHoles, options) : null)
   // um voo fixo que já levou a figura com as linhas não a volta a pedir
-  const figure = fixed?.figure ? null : calibration
+  const asFlown = kept && Boolean(active)
+  const figure = fixed?.figure || asFlown ? null : calibration
   // a figura num voo só seu não mexe nas linhas: junta-se ao plano no fim
   const planned = figureApart ? area : withCalibration(area, figure, time)
   // divisão em blocos (magnetómetro, #134): as linhas partidas em faixas
@@ -155,12 +156,11 @@ export function areaPlan({
   // e, à cabeça, duas linhas também ao contrário (#147)
   // (com voos fixos, por pedaços: nenhum voo atravessa o chão já voado)
   const apart = inPieces(cut, flown, options)
-  const back = reciprocal && !fixed?.back
+  const back = reciprocal && !fixed?.back && !asFlown
   const lines = withReciprocal(apart, back, time, {
     // (com a figura, que põe a base dela à frente das outras)
     transits: back && apart?.cellPlans ? towards?.(apart.cellPlans, figure) : null,
-    usefulS,
-    fit: reciprocalFits,
   })
-  return figureApart ? withCalibration(lines, figure, time, { apart: true }) : lines
+  const all = figureApart ? withCalibration(lines, figure, time, { apart: true }) : lines
+  return asFlown && all && !all.error ? { ...all, asFlown } : all
 }

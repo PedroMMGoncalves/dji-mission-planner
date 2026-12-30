@@ -220,6 +220,8 @@ export function magnetometerInput({
       heightM: Math.max(params.altitude, params.magCalHeightM),
     },
     reciprocal: params.magReciprocal ? reciprocalState(plan, table) : null,
+    // a divisão de uma versão anterior, que não levava a figura nem estas linhas
+    asFlown: Boolean(plan?.asFlown),
     // em células, o voo que leva as linhas nos dois sentidos pode não ser o primeiro
     reciprocalFlight: carrier ? (labels[carrier.id] ?? String(carrier.id)) : null,
     flights: blocks?.length ?? 1,

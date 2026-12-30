@@ -1292,6 +1292,10 @@ export default {
     pt: 'Fica fora desta divisão: em células e sem bases marcadas, a missão sai sem ele. Marque uma base, e passa a ser mais um voo; ou exporte-o à parte, aqui.',
     en: 'It stays out of this split: in cells and with no base marked, the mission is exported without it. Mark a base and it becomes one more flight; or export it separately, here.',
   },
+  'cp.mag.calKept': {
+    pt: 'Não está na missão: há voos feitos, e a divisão ficou como na versão anterior, que não o voava. «Dividir de novo», no cartão 4, inclui-o; também pode exportá-lo à parte, aqui.',
+    en: 'It is not in the mission: some flights are done, and the split was kept as in the earlier version, which did not fly it. “Split again”, in card 4, includes it; you can also export it separately, here.',
+  },
   'cp.mag.calOutTerrain': {
     pt: 'Para o exportar, ligue «Seguir o terreno».',
     en: 'To export it, turn on “Follow the terrain”.',
@@ -1449,6 +1453,10 @@ export default {
   'cp.split.keptCells': {
     pt: 'A divisão ficou em quadrados, como na versão anterior, porque há voos feitos. Estes voos não ficam ligados entre si: não há como acertar o nível de uns com os outros. «Dividir de novo» liga-os, mas o chão dos voos feitos pode ter de se voar outra vez.',
     en: 'The split was kept in squares, as in the earlier version, because some flights are done. These flights are not linked to each other: their levels cannot be matched. “Split again” links them, but the ground of the flights already done may have to be flown again.',
+  },
+  'cp.split.keptPlan': {
+    pt: 'Os voos ficaram como na versão anterior, porque há voos feitos: sem o voo de calibração nem as linhas nos dois sentidos. «Dividir de novo» inclui o que estiver ligado, mas os rótulos mudam e pode ser preciso repetir um voo feito.',
+    en: 'The flights were kept as in the earlier version, because some are done: without the calibration flight or the lines flown in both directions. “Split again” includes whichever is on, but the labels change and a flight already done may have to be repeated.',
   },
   'cp.split.keptCellsOff': {
     pt: 'Os quadrados desligados também voltam a ser voados.',

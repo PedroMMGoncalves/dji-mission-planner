@@ -23,10 +23,11 @@ const GRELHA = [
 /**
  * @param {number} semente
  * @param {string} modo a divisão
- * @param {{grelha?: boolean, semBases?: boolean}} [o] `grelha`: as células vêm num ficheiro
+ * @param {{grelha?: boolean, semBases?: boolean, antes?: boolean}} [o] `grelha`: as células
+ *   vêm num ficheiro
  * @returns {{com: any, sem: any, opts: any}} os projectos com e sem calibração
  */
-export function missao(semente, modo, { grelha = false, semBases = false } = {}) {
+export function missao(semente, modo, { grelha = false, semBases = false, antes = false } = {}) {
   const r = acaso(semente)
   const entre = (a, b) => a + r() * (b - a)
   const [w, h] = [entre(700, 2200), entre(600, 1800)]
@@ -57,9 +58,8 @@ export function missao(semente, modo, { grelha = false, semBases = false } = {})
       bases: semBases ? [] : bases,
       ...(grelha ? { ring: quadrado(0, 0, 600).map(P), cells: GRELHA } : {}),
       params: { ...params, magCalibration: on, magCalLon: lon, magCalLat: lat },
-      // em «Bateria», os quadrados com que ficam os projectos com voos feitos: os outros
-      // dividem-se em «Blocos» (bateria-ligada.test.mjs)
-      split: { mode: modo, ...lados, ...(modo === 'battery' ? { keptCells: true } : {}) },
+      // `antes`: as células com que fica um projecto anterior com voos feitos
+      split: { mode: modo, ...lados, ...(antes ? { keptCells: true } : {}) },
       ...(terreno ? { terrainFollow: { enabled: true, tolerance: 3 } } : {}),
       // uma célula desligada, ou um bloco com a base escolhida à mão
       disabledTiles: escolhas < 0.4 ? [1] : [],

@@ -787,6 +787,10 @@ export default {
     pt: 'Não foi possível incluir as linhas nos dois sentidos: é necessário um voo com três linhas seguidas. Use blocos maiores ou reduza o espaçamento.',
     en: 'The lines flown in both directions could not be included: a flight with three consecutive lines is needed. Use larger blocks or reduce the spacing.',
   },
+  'preflight.mag-reciprocal-kept': {
+    pt: 'As linhas nos dois sentidos não estão incluídas: há voos feitos, e a divisão ficou como na versão anterior, que não as voava. «Dividir de novo» inclui-as.',
+    en: 'The lines flown in both directions are not included: some flights are done, and the split was kept as in the earlier version, which did not fly them. “Split again” includes them.',
+  },
   'preflight.mag-reciprocal-flight': {
     pt: 'As linhas nos dois sentidos são voadas no início do voo {flight}.',
     en: 'The lines in both directions are flown at the start of flight {flight}.',
@@ -926,6 +930,10 @@ export default {
   'preflight.mag-cal-cells': {
     pt: 'O voo de calibração não está incluído, porque a missão está dividida em células e não tem bases. Marque uma base ou exporte-o à parte no cartão 3.',
     en: 'The calibration flight is not included, because the mission is split into cells and has no bases. Mark a base or export it separately from card 3.',
+  },
+  'preflight.mag-cal-kept': {
+    pt: 'O voo de calibração não está incluído: há voos feitos, e a divisão ficou como na versão anterior, que não o voava. «Dividir de novo» inclui-o; também pode exportá-lo à parte no cartão 3.',
+    en: 'The calibration flight is not included: some flights are done, and the split was kept as in the earlier version, which did not fly it. “Split again” includes it; you can also export it separately from card 3.',
   },
   'preflight.mag-cal': {
     pt: 'A calibração é feita no início do primeiro voo: um oito com lados de {side} m, até {h} m acima do solo. Confirme que o local tem pouca variação magnética. Nos outros dias, exporte a calibração à parte em «Medidas da calibração».',

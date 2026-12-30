@@ -168,24 +168,33 @@ export function migrateProject(p) {
 }
 
 /**
- * Onde um ficheiro anterior à geração 4 tem a «Bateria» do magnetómetro em quadrados: na
- * divisão da área, ou na que a Geofísica lembra (modeMemory.js).
- * @typedef {{area: boolean, memory: boolean, note?: string|null}} OldCells
+ * Onde um ficheiro anterior à geração 4 tem o magnetómetro em células que hoje dão outros
+ * voos: na divisão da área, ou na que a Geofísica lembra (modeMemory.js). São os quadrados
+ * da «Bateria» (`links`: na área, os que passam a ligar os voos), e a «Quadrícula» ou a
+ * grelha importada com um voo de calibração ou linhas nos dois sentidos, que ali não entravam.
+ * @typedef {{area: boolean, memory: boolean, links: boolean, note?: string|null}} OldCells
  */
 
 /** @param {any} p @returns {OldCells|null} */
 function oldMagCells(p) {
-  if (p.split?.mosaic === MOSAIC_VERSION || !hasArea(p) || gridOf(p)) return null
+  if (p.split?.mosaic === MOSAIC_VERSION || !hasArea(p)) return null
+  const grid = Boolean(gridOf(p))
+  const { magReciprocal, magCalibration, magCalPlaced } = p.params ?? {}
+  const more = Boolean(magReciprocal || (magCalibration !== false && magCalPlaced))
+  const other = (/** @type {string|undefined} */ mode) =>
+    (mode === 'battery' && !grid) || (more && (grid || mode === 'tiles'))
   const mag = (/** @type {any} */ drone) => isGeophysical(PAYLOADS[drone?.payloadId])
-  const area = p.split?.mode === 'battery' && mag(p.drone)
-  const memory = p.modeMemory?.splitMode === 'battery' && mag(p.modeMemory.drone)
-  return area || memory ? { area, memory } : null
+  const area = mag(p.drone) && other(p.split?.mode)
+  const memory = mag(p.modeMemory?.drone) && other(p.modeMemory.splitMode)
+  const links = area && p.split?.mode === 'battery' && !grid
+  return area || memory ? { area, memory, links } : null
 }
 
 /**
- * A divisão de um projecto com a «Bateria» do magnetómetro em quadrados (`oldCells`), com
- * a checklist da missão. Com voos feitos fica como se voou (`split.keptCells`), com as
- * mesmas rotas, números e bases; sem eles, abre com os voos ligados, e diz-se.
+ * A divisão de um projecto com o magnetómetro nas células de antes (`oldCells`), com a
+ * checklist da missão. Com voos feitos fica como se voou (`split.keptCells`), com as mesmas
+ * rotas, números e bases, e sem o voo de calibração nem as linhas nos dois sentidos; sem
+ * eles, abre com os voos de agora, e diz-se se passaram a estar ligados.
  *
  * O ficheiro pode não trazer os voos feitos, que também estão no browser: quem abre o
  * projecto volta a decidir com a checklist com que se fica (useProjectSession).
@@ -203,7 +212,7 @@ export function settleDivision(n, log) {
     return on ? { ...rest, keptCells: true } : rest
   }
   const { divisionNote: _note, ...out } = n
-  const note = kept || !oldCells.area || oldCells.note === 'dropped' ? oldCells.note : 'linked'
+  const note = kept || !oldCells.links || oldCells.note === 'dropped' ? oldCells.note : 'linked'
   return /** @type {any} */ ({
     ...out,
     split: marked(n.split, kept && oldCells.area),
