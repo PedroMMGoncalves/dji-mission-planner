@@ -5082,6 +5082,7 @@ Importação de áreas, linhas e missões; pontos de controlo.
 | `LINE_TOLERANCES_M` | 0,25 / 0,5 / 1 | m | linha importada: tolerâncias experimentadas |
 | `REFERENCE_VERTICES_LIMIT` | 50000 | vértices | camadas de referência: vértices e pontos de todas juntas, no máximo |
 | `REFERENCE_FILE_MB` | 30 | MB | camada de referência: tamanho do ficheiro, no máximo |
+| `UNZIPPED_MB` | 200 | MB | ZIP e KMZ: conteúdo descompactado que se lê, no máximo |
 | `REFERENCE_CHUNK_VERTICES` | 64 | vértices | camada de referência: troço com caixa própria, na procura do vértice próximo |
 | `RECT_MARGIN_M` | 20 | m | missão importada: folga do rectângulo de recurso |
 | `MIN_HULL_BBOX_RATIO` | 0,05 | fracção | missão importada: invólucro, face à caixa, abaixo do qual é degenerado |

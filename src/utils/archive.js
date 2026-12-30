@@ -11,6 +11,7 @@
  * passar do datum para o WGS84. Datum Lisboa caía 201 m ao lado.
  */
 import JSZip from 'jszip'
+import { readEntry, unzipBudget } from './unzip.js'
 import proj4 from 'proj4'
 import { parseShp } from 'shpjs'
 import { AppError } from './appError.js'
@@ -47,7 +48,7 @@ function decode(bytes) {
  * @returns {Promise<{files: {name: string, read: () => Promise<Uint8Array>}[], missions: string[],
  *   skipped: string[]}>} `missions`: os KMZ de voo, '' se é o próprio arquivo
  */
-async function filesOf(zip, prefix = '', depth = 0) {
+async function filesOf(zip, budget, prefix = '', depth = 0) {
   const inside = Object.values(zip.files).filter(
     (f) => !f.dir && !f.name.includes('__MACOSX') && !/(^|\/)\._/.test(f.name),
   )
@@ -60,17 +61,18 @@ async function filesOf(zip, prefix = '', depth = 0) {
     if (/\.(kmz|zip)$/i.test(f.name) && depth < MAX_DEPTH) {
       let nested
       try {
-        nested = await JSZip.loadAsync(await f.async('uint8array'))
-      } catch {
+        nested = await JSZip.loadAsync(await readEntry(f, budget))
+      } catch (err) {
+        if (err instanceof AppError) throw err
         out.skipped.push(name)
         continue
       }
-      const more = await filesOf(nested, `${name}/`, depth + 1)
+      const more = await filesOf(nested, budget, `${name}/`, depth + 1)
       out.files.push(...more.files)
       out.missions.push(...more.missions)
       out.skipped.push(...more.skipped)
     } else if (UNREAD.test(f.name)) out.skipped.push(name)
-    else out.files.push({ name, read: () => f.async('uint8array') })
+    else out.files.push({ name, read: () => readEntry(f, budget) })
   }
   return out
 }
@@ -100,7 +102,7 @@ export async function readArchive(file, { kmz = false, trustDegrees = false } = 
   } catch {
     throw new AppError(kmz ? 'wpml.unreadable' : 'import.zip-unreadable', {})
   }
-  const { files, missions, skipped } = await filesOf(zip)
+  const { files, missions, skipped } = await filesOf(zip, unzipBudget())
   const named = (re) => files.filter((f) => re.test(f.name))
   const shps = named(/\.shp$/i)
   const allKmls = named(/\.kml$/i)

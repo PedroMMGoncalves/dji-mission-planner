@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { readEntry, unzipBudget } from './unzip.js'
 import * as turf from '@turf/turf'
 import { M_PER_DEG_LAT, metersPerDegLonSafe as metersPerDegLon } from './units.js'
 import { childNamed, findAll, findFirst, parseXml, textOf } from './xml.js'
@@ -258,12 +259,10 @@ export async function parseWpmlKmz(file) {
     throw new AppError('wpml.not-mission', {})
   }
 
-  const waylines = waylinesEntry
-    ? extractFromDoc(parseMissionXml(await waylinesEntry.async('string')))
-    : null
-  const template = templateEntry
-    ? extractFromDoc(parseMissionXml(await templateEntry.async('string')))
-    : null
+  const budget = unzipBudget()
+  const text = async (entry) => new TextDecoder().decode(await readEntry(entry, budget))
+  const waylines = waylinesEntry ? extractFromDoc(parseMissionXml(await text(waylinesEntry))) : null
+  const template = templateEntry ? extractFromDoc(parseMissionXml(await text(templateEntry))) : null
 
   // A rota manda; o template serve de reserva (e dá o nome da missão).
   const main = waylines?.waypoints.length ? waylines : template

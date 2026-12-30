@@ -61,6 +61,9 @@ export const REFERENCE_VERTICES_LIMIT = 50000
 /** [MB] Camada de referência: tamanho do ficheiro, antes de o ler. */
 export const REFERENCE_FILE_MB = 30
 
+/** [MB] ZIP e KMZ: o conteúdo descompactado que se lê, no máximo. */
+export const UNZIPPED_MB = 200
+
 /** [vértices] Camada de referência: troço com caixa própria, para a prisão só ver os próximos. */
 export const REFERENCE_CHUNK_VERTICES = 64
 

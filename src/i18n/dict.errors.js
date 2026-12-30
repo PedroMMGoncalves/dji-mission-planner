@@ -42,6 +42,10 @@ export default {
     pt: 'O ZIP não se consegue abrir: está estragado ou não é um ZIP. Volte a exportá-lo do SIG.',
     en: 'The ZIP cannot be opened: it is damaged or is not a ZIP. Export it again from the GIS.',
   },
+  'err.import.zip-too-large': {
+    pt: 'O arquivo tem mais de {max} MB depois de descompactado, e não se abriu. Se é mesmo a sua área, exporte só essa camada.',
+    en: 'The archive is over {max} MB once unpacked, so it was not opened. If it really is your area, export only that layer.',
+  },
   'err.import.zip-no-shapefile': {
     pt: 'O ZIP não tem nenhum shapefile, KML ou GeoJSON. Se for um shapefile, junte nele o .shp, o .shx, o .dbf e o .prj.',
     en: 'There is no shapefile, KML or GeoJSON in the ZIP. For a shapefile, put the .shp, .shx, .dbf and .prj in it.',
