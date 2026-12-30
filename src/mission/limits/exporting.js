@@ -12,6 +12,13 @@
 export const MAX_WAYPOINTS_PER_ROUTE = 65536
 
 /**
+ * [m] Troço mais comprido que vai para o ficheiro: acima, entram pontos pelo meio
+ * (src/utils/legLimit.js). A DJI recusa mais de 2000 m entre waypoints; os 50 m de margem
+ * cobrem a diferença entre a conta dela e a nossa.
+ */
+export const MAX_LEG_M = 1950
+
+/**
  * [m/s] Limiar de sanidade, não limite de modelo nem da especificação: apanha
  * unidades trocadas e campos em bruto antes de chegarem ao ficheiro. Fica
  * acima do intervalo das tabelas (autoFlightSpeed [1, 15] na CN) de propósito:
