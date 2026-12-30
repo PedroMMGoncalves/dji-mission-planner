@@ -6,6 +6,22 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (densidade, cobertura e fotografias com LiDAR)
+
+- **A densidade não conta mais faixas do que as linhas que há.** Numa área de uma só linha, a 50 % de
+  sobreposição, dizia o dobro: 521 pts/m² em média, em vez de 261. Vale para o painel, as métricas, o
+  relatório e a densidade pretendida.
+- **O corredor usa as passagens que tem**, e a taxa de impulsos e o varrimento escolhidos: com uma
+  passagem dizia 652 pts/m² a qualquer taxa.
+- **A 20 e a 50 %, a densidade mínima muda aos mesmos valores a qualquer altura.** A 10 m contava duas
+  faixas desde 47 %. Um texto diz quando no relevo passam menos faixas, ou quando é ele que não deixa
+  calcular a mínima. A ajuda diz que a mínima é uma estimativa.
+- **A densidade pretendida mostra também a mínima**, quando a há.
+- **Linhas mais afastadas do que a faixa bloqueiam a missão**: numa área pequena, quase metade por varrer
+  dava só uma nota.
+- **Fotografias da L3: a velocidade máxima mostrada é a que tira o aviso** (13.3, 10 e 6.7 m/s para 60, 70
+  e 80 % a 80 m). Uma que a aeronave não consegue voar aparece com um traço.
+
 ### Corrigido (densidade mínima do LiDAR)
 
 - **A densidade mínima conta o modo de varrimento e as faixas que passam em todo o lado.** Supunha os

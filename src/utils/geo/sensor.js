@@ -1,6 +1,10 @@
 // O sensor: a pegada, o GSD, o espaçamento, a densidade LiDAR e o intervalo das fotos.
 import { sensorCaps } from '../../data/sensorTypes.js'
-import { GAP_MIN_WIDTH_M, MIN_LIDAR_SIDE_OVERLAP_PCT } from '../../mission/limits/lidar.js'
+import {
+  GAP_MIN_WIDTH_M,
+  MIN_LIDAR_SIDE_OVERLAP_PCT,
+  SWEEP_TOL_FRAC,
+} from '../../mission/limits/lidar.js'
 import { GSD_MIN_PITCH_DEG } from '../../mission/limits/preflight.js'
 
 /**
@@ -118,12 +122,20 @@ export function workingPrr(payload) {
  *
  * `passes`: as grelhas voadas (lidarPasses): a média soma-as todas (#176).
  *
+ * `runs`: por grelha, os grupos de linhas vizinhas que o plano tem (lineRuns). Num
+ * sítio nunca passam mais faixas de uma grelha do que linhas ela lá tem: uma missão
+ * de uma só linha leva uma passagem, seja qual for a sobreposição. Sem plano (null),
+ * contas para uma área com linhas de sobra.
+ *
  * `minimum`: o menos que leva o chão entre linhas, longe da orla da área: as
- * faixas de cada grelha que lá passam sempre (sweepsEverywhere), vezes `single`,
+ * faixas de cada grelha que lá passam sempre (`sweeps`), vezes `single`,
  * vezes `minimumShare`, a parte de `single` que fica no pior sítio (na L3, das
- * curvas da DJI; docs/METODOS.md, secção 2). null quando não se sabe, e
- * `minimumWhy` diz porquê: 'profile' (o fabricante não diz como os pontos se
- * distribuem na faixa) ou 'overlap' (menos de 20 % de sobreposição lateral).
+ * curvas da DJI; docs/METODOS.md, secção 2). É uma estimativa. null quando não se sabe,
+ * e `minimumWhy` diz porquê: 'profile' (o fabricante não diz como os pontos se
+ * distribuem na faixa), 'overlap' (menos de 20 % de sobreposição lateral) ou 'terrain'
+ * (a sobreposição só desce de 20 % no relevo, lidarDensityOverTerrain).
+ * @param {{prr: any, speed: any, swathM: any, spacingM?: any, passes?: number,
+ *   minimumShare?: any, runs?: LineRun[][]|null}} o
  */
 export function lidarPointDensity({
   prr,
@@ -132,62 +144,92 @@ export function lidarPointDensity({
   spacingM = null,
   passes = 1,
   minimumShare = null,
+  runs = null,
 }) {
   if (!(prr > 0) || !(speed > 0) || !(swathM > 0)) return null
   const single = prr / (speed * swathM)
-  // a média da área é PRR / (v · espaçamento): cada ponto do chão é varrido
-  // por faixa/espaçamento passagens (M2-G11: a «dupla» entre parênteses só
-  // coincide com a média a 50 % de sobreposição)
-  const mean =
-    Number.isFinite(spacingM) && spacingM > 0 ? (passes * prr) / (speed * spacingM) : null
-  const sweeps = spacingM > 0 ? sweepsEverywhere(swathM, spacingM) : null
-  const known = minimumShare > 0 && sweeps != null
+  const spaced = Number.isFinite(spacingM) && spacingM > 0
+  const grids = runs ?? Array(passes).fill(ENDLESS)
+  // a média da área: cada ponto do chão é varrido por faixa/espaçamento passagens
+  // (M2-G11: a «dupla» entre parênteses só coincide com ela a 50 %), até às linhas que há
+  const mean = spaced
+    ? single * grids.reduce((s, grid) => s + meanSweeps(grid, swathM / spacingM), 0)
+    : null
+  const everywhere = spaced ? sweepsEverywhere(swathM, spacingM) : null
+  const known = minimumShare > 0 && everywhere != null
+  const sweeps = grids.map((grid) => Math.min(everywhere ?? 0, ...grid.map((r) => r.lines)))
   return {
     single,
     overlap: 2 * single,
     mean,
-    minimum: known ? passes * sweeps * minimumShare * single : null,
+    minimum: known ? sweeps.reduce((s, n) => s + n, 0) * minimumShare * single : null,
     minimumWhy: known ? null : minimumShare > 0 ? 'overlap' : 'profile',
+    sweeps: known ? Math.min(...sweeps) : null,
   }
+}
+
+/** @typedef {{lines: number, lengthM: number}} LineRun linhas vizinhas, lado a lado, e o que medem */
+/** Uma grelha com linhas de sobra. */
+const ENDLESS = [{ lines: Infinity, lengthM: 1 }]
+
+/** As passagens de uma grelha em média, com os grupos pesados pelo que as linhas medem. */
+function meanSweeps(grid, ratio) {
+  const total = grid.reduce((s, r) => s + r.lengthM, 0)
+  return grid.reduce((s, r) => s + r.lengthM * Math.min(ratio, r.lines), 0) / total
 }
 
 /**
  * Quantas faixas de uma grelha passam em todo o chão entre linhas: 1 até 50 %
  * de sobreposição, 2 a partir daí, 3 a partir de 67 %. Uma tira com menos de
  * 1 m não conta, como na cobertura: 3 cm de erro na altura não tiram uma
- * passagem a uma missão a 50 %. null abaixo de 20 %: o chão de uma só faixa
- * chega à borda dela, onde a densidade não se conhece.
+ * passagem a uma missão a 50 %. Com faixas estreitas a tira é uma fracção delas
+ * (SWEEP_TOL_FRAC), para 49 % não contarem como 50 a baixa altura. null abaixo de 20 %:
+ * o chão de uma só faixa chega à borda dela, onde a densidade não se conhece.
  */
 function sweepsEverywhere(swathM, spacingM) {
-  const ratio = (swathM + GAP_MIN_WIDTH_M) / spacingM + 1e-9
+  const tolM = Math.min(GAP_MIN_WIDTH_M, SWEEP_TOL_FRAC * swathM)
+  const ratio = (swathM + tolM) / spacingM + 1e-9
   return ratio * (1 - MIN_LIDAR_SIDE_OVERLAP_PCT / 100) < 1 ? null : Math.floor(ratio)
 }
+
+/** A faixa mais estreita com que passam `n` em todo o lado (o inverso de sweepsEverywhere). */
+const swathForSweeps = (n, spacingM) =>
+  Math.max(n * spacingM - GAP_MIN_WIDTH_M, (n * spacingM) / (1 + SWEEP_TOL_FRAC))
 
 /**
  * A densidade com `minimum` medido sobre o relevo: `range`, [menor, maior] em
  * pts/m², com a faixa mais estreita e a mais larga (`swathM`, lidarCoverage).
  * Numa faixa mais larga cada passagem rende menos, mas numa mais estreita pode
  * faltar uma: entre as duas procuram-se também as larguras em que o número de
- * passagens muda. Onde a sobreposição desce de 20 % o mínimo não se sabe. A
- * média não entra: é a mesma a qualquer altura. Sem faixas medidas, a nominal.
+ * passagens muda. `fewer`: as faixas que passam no pior sítio (`n`) e as da altura
+ * pedida, ou do melhor sítio (`of`), quando são menos. Onde a sobreposição desce de 20 %
+ * o mínimo não se sabe. A média não entra: fica a da altura pedida. Sem faixas medidas, a
+ * nominal.
  * @param {any} nominal lidarPointDensity
  * @param {{prr: any, speed: any, swathM: number[]|null, spacingM: any, passes?: number,
- *   minimumShare?: any}} o os dados de `nominal`, com as duas faixas em `swathM`
+ *   minimumShare?: any, runs?: LineRun[][]|null}} o os dados de `nominal`, com as duas
+ *   faixas em `swathM`
  */
 export function lidarDensityOverTerrain(nominal, { swathM, ...o }) {
   if (nominal?.minimumWhy === 'profile' || !(swathM?.[0] > 0)) return nominal
   const at = (m) => lidarPointDensity({ ...o, swathM: m })
-  const [narrow, wide] = [at(swathM[0]), at(swathM[1])]
-  if (narrow?.minimum == null || wide?.minimum == null)
-    return { ...nominal, minimum: null, minimumWhy: 'overlap' }
-  const found = [narrow.minimum, wide.minimum]
+  const found = [at(swathM[0]), at(swathM[1])]
+  if (found.some((d) => d?.minimum == null))
+    return { ...nominal, minimum: null, minimumWhy: nominal.minimumWhy ?? 'terrain', sweeps: null }
   const to = sweepsEverywhere(swathM[1], o.spacingM)
   for (let n = sweepsEverywhere(swathM[0], o.spacingM) + 1; n <= to; n++) {
     // aqui passam n faixas; um nada mais estreita, n − 1
-    const here = at(n * o.spacingM - GAP_MIN_WIDTH_M).minimum
-    found.push(here, (here * (n - 1)) / n)
+    const m = swathForSweeps(n, o.spacingM)
+    found.push(at(m), at(m * (1 - 1e-7)))
   }
-  return { ...nominal, range: [Math.min(...found), Math.max(...found)] }
+  const values = found.map((d) => d.minimum)
+  const sweeps = found.map((d) => d.sweeps)
+  const [n, of] = [Math.min(...sweeps), Math.max(nominal.sweeps ?? 0, ...sweeps)]
+  return {
+    ...nominal,
+    range: [Math.min(...values), Math.max(...values)],
+    fewer: n < of ? { n, of } : null,
+  }
 }
 
 /**

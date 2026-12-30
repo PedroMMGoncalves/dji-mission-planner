@@ -129,11 +129,17 @@ export default function LidarPhotos({
               value: pct,
               testId: `l3-photo-speed-${pct}`,
               className: 'min-h-11',
+              ariaLabel:
+                down(max) < speedRange.min
+                  ? `${pct} %, ${t('cp.acq.photoSpeedNone', { v: speedRange.min })}`
+                  : undefined,
               label: (
                 <>
                   <span className="block">{pct} %</span>
                   <span className="block">
-                    {t('cp.acq.photoSpeed', { v: Math.min(down(max), speedRange.max) })}
+                    {down(max) < speedRange.min
+                      ? '—'
+                      : t('cp.acq.photoSpeed', { v: Math.min(down(max), speedRange.max) })}
                   </span>
                 </>
               ),

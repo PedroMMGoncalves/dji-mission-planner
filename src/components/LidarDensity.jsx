@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
+import { rangeText } from '../i18n/format.js'
 import { proposalCost } from '../mission/lidarProposal.js'
 import NumberInput from './NumberInput.jsx'
 import { Button } from './ui/Button.jsx'
@@ -85,6 +86,12 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
                 s: p.spacingM.toFixed(1),
                 pct: Math.round(100 * (1 - p.spacingM / acrossM)),
                 d: Math.round(p.density),
+                min:
+                  p.minimum == null
+                    ? ''
+                    : t('lidar.minimum', {
+                        min: rangeText(p.minimum[0], p.minimum[1], Math.round),
+                      }),
                 cost: t(cost.key, cost.params),
               })}
           {p.limit && ` ${t(`lidar.limit.${p.limit}`, { w: asked.wanted, v: p.speed.toFixed(1) })}`}

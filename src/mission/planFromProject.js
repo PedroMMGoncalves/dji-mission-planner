@@ -29,14 +29,13 @@ import {
   anchorArea,
   computeFootprint,
   computeGSD,
-  lidarPasses,
-  lidarPointDensity,
   workingPrr,
   normalizeTriggerMode,
   normalizeWaypointStops,
   resolveSensor,
   validateRing,
 } from '../utils/geo.js'
+import { areaDensity } from './lidarDensity.js'
 import { computeZones } from './baseLayout.js'
 import { activeFixed } from './fixedFlights.js'
 import { flownMissionOf } from './flownBlock.js'
@@ -306,19 +305,21 @@ export function planMissionFromProject(
   const worstRatio = longestS != null && usableS > 0 ? longestS / usableS : null
   const density =
     sensor.type === 'lidar' && activePayload.maxPrr
-      ? lidarPointDensity({
-          prr: workingPrr(activePayload),
+      ? areaDensity({
+          payload: activePayload,
           speed,
-          swathM: footprint.across,
+          acrossM: footprint.across,
           spacingM,
-          passes: lidarPasses(params),
-          minimumShare: activePayload.minimumShare,
+          params,
+          plan: planOk,
         })
       : null
   return {
     drone,
     aircraft,
     payload,
+    // com a afinação do projecto (withAcquisition)
+    activePayload,
     sensor,
     params,
     // a divisão escolhida, e a com que se planeou

@@ -85,7 +85,7 @@ export default function MapPane({
   // muda quando o projecto se repõe: os primeiros passos recomeçam
   projectEpoch = 0,
 }) {
-  const { sensor, payload } = hw
+  const { sensor, activePayload } = hw
   const { bases, selectedBaseId } = basesState
   const {
     gsd,
@@ -99,7 +99,9 @@ export default function MapPane({
     speed,
     triggerWarn,
   } = areaParams
-  const { corridorTriggerWarn, corridorFlight, corridorSpeed } = corridor
+  const { corridorTriggerWarn, corridorFlight, corridorSpeed, corridorPlan } = corridor
+  const passStats = corridorPlan?.stats
+  const corridorPasses = passStats ? passStats.passCount - passStats.droppedPasses : null
   const { corridorPreview } = corridorOnTerrain
   const { orbitPreview, handleOrbitPoiDrag } = orbit
   const { facePreview } = face
@@ -202,9 +204,10 @@ export default function MapPane({
           pointDensity,
         },
         sensor,
-        payload,
+        payload: activePayload,
         corridorFlight,
         corridorSpeed,
+        corridorPasses,
         circularFlight: { altitude: circularAltitude },
         circularPitch,
         circularStats: circularPlan && !circularPlan.error ? circularPlan.stats : null,
@@ -225,9 +228,10 @@ export default function MapPane({
       speed,
       pointDensity,
       sensor,
-      payload,
+      activePayload,
       corridorFlight,
       corridorSpeed,
+      corridorPasses,
       circularAltitude,
       circularPitch,
       circularPlan,

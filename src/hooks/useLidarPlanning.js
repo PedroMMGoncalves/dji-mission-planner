@@ -8,8 +8,8 @@
 import { useCallback, useMemo } from 'react'
 import { positioningError } from '../data/drones.js'
 import { areaLidarCoverage, groundGrid } from '../mission/lidarCoverage.js'
+import { areaDensity } from '../mission/lidarDensity.js'
 import { coverageAdvice, densityProposalAsync } from '../mission/lidarProposal.js'
-import { lidarDensityOverTerrain, lidarPasses, workingPrr } from '../utils/geo.js'
 import { NO_GUARD } from './useFlownGuard.js'
 
 export function useLidarPlanning({
@@ -23,7 +23,7 @@ export function useLidarPlanning({
   guard = NO_GUARD,
 }) {
   const { sensor, drone, aircraft, activePayload, custom, payloadTuning, batteryMin, vlosM } = hw
-  const { params, rawParams, setParams, spacing, speed, pointDensity: nominal } = areaParams
+  const { params, rawParams, setParams, spacing, speed, footprint } = areaParams
   const {
     ring,
     holes,
@@ -164,18 +164,22 @@ export function useLidarPlanning({
     [guard, applySettings, rawParams, setParams],
   )
 
-  // a densidade com o intervalo do mínimo sobre o relevo (sem ele, o nominal)
-  const pointDensity = useMemo(() => {
-    if (!nominal) return null
-    return lidarDensityOverTerrain(nominal, {
-      prr: workingPrr(activePayload),
-      speed,
-      swathM: coverage?.swathM ?? null,
-      spacingM: spacing,
-      passes: lidarPasses(params),
-      minimumShare: activePayload.minimumShare,
-    })
-  }, [nominal, coverage, activePayload, speed, spacing, params])
+  // com as linhas do plano e, com relevo, o intervalo do mínimo sobre ele
+  const pointDensity = useMemo(
+    () =>
+      isLidar && activePayload.maxPrr
+        ? areaDensity({
+            payload: activePayload,
+            speed,
+            acrossM: footprint.across,
+            spacingM: spacing,
+            params,
+            plan: planOk,
+            swathM: coverage?.swathM ?? null,
+          })
+        : null,
+    [isLidar, activePayload, speed, footprint, spacing, params, planOk, coverage],
+  )
 
   return { coverage, advice, context, propose, apply, pointDensity }
 }

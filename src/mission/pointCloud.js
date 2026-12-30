@@ -32,7 +32,8 @@ export const PC_LINE_CALIBRATION = { times: 1, distanceM: LINE_CALIBRATION_M }
  * sobreposição frontal pedida, (1 − s) × pegada / velocidade, confirmado em
  * 21 rotas (#152), e nunca menos do que PC_MIN_SHOOT_S. Quando esse mínimo
  * manda, a sobreposição fica abaixo da pedida (`short`) e `maxSpeed` é a
- * velocidade que a daria.
+ * velocidade mais alta com que não fica, com a mesma folga de PC_SHORT_TOL_PCT: a
+ * sobreposição que ela dá é a pedida, arredondada à unidade.
  * @param {{altitudeM: number, speed: number, frontOverlapPct: number}} o
  * @returns {{intervalS: number, overlapPct: number, maxSpeed: number, short: boolean}|null}
  */
@@ -46,7 +47,8 @@ export function pointCloudPhotos({ altitudeM, speed, frontOverlapPct }) {
   return {
     intervalS,
     overlapPct,
-    maxSpeed: stepM / PC_MIN_SHOOT_S,
+    maxSpeed:
+      (footprintM * (1 - Math.max(0, frontOverlapPct - PC_SHORT_TOL_PCT) / 100)) / PC_MIN_SHOOT_S,
     // meio ponto de folga, para o arredondamento da velocidade
     short: overlapPct < frontOverlapPct - PC_SHORT_TOL_PCT,
   }

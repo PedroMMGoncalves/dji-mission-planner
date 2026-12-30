@@ -7,13 +7,8 @@
  * fotos ao longo do círculo; a face e a órbita têm o GSD no próprio plano
  * (stats.gsdCm) e nenhuma das outras. Lógica pura.
  */
-import {
-  computeFootprint,
-  computeGSD,
-  lidarPointDensity,
-  lineSpacing,
-  workingPrr,
-} from '../utils/geo.js'
+import { computeFootprint, computeGSD, lineSpacing } from '../utils/geo.js'
+import { corridorDensity } from './lidarDensity.js'
 
 /**
  * @typedef {object} QualityStats
@@ -59,11 +54,12 @@ const NONE = Object.freeze({
  *   pointDensity?: any}} c.area as métricas da grelha da área (useAreaParams), tal como
  *   estavam, com os intervalos da incerteza (usePreflight)
  * @param {any} c.sensor sensor resolvido (resolveSensor)
- * @param {any} [c.payload] payload activo (maxPrr para a densidade LiDAR)
+ * @param {any} [c.payload] payload activo com a afinação (withAcquisition), para a densidade LiDAR
  * @param {{altitude: number, sideOverlap: number, photoStepM: number|null,
  *   photoLimited?: boolean, byPoint?: boolean}|null} [c.corridorFlight]
  *   altura, sobreposição lateral e intervalo que o corredor usa (useCorridorMission)
  * @param {number|null} [c.corridorSpeed]
+ * @param {number|null} [c.corridorPasses] as passagens que o corredor tem (null sem plano)
  * @param {{altitude: number}|null} [c.circularFlight] altura que o circular usa
  * @param {number} [c.circularPitch] inclinação do gimbal do circular
  * @param {any} [c.circularStats] stats do plano circular (gsdCm, gimbalPitch, chordM)
@@ -79,6 +75,7 @@ export function qualityStatsFor(
     payload = null,
     corridorFlight = null,
     corridorSpeed = null,
+    corridorPasses = null,
     circularFlight = null,
     circularPitch = -45,
     circularStats = null,
@@ -127,12 +124,12 @@ export function qualityStatsFor(
       speed: corridorSpeed,
       pointDensity:
         lidar && payload?.maxPrr
-          ? lidarPointDensity({
-              prr: workingPrr(payload),
+          ? corridorDensity({
+              payload,
               speed: corridorSpeed,
-              swathM: footprint.across,
+              acrossM: footprint.across,
               spacingM: spacing,
-              minimumShare: payload.minimumShare,
+              passCount: corridorPasses,
             })
           : null,
     }

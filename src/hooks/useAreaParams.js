@@ -19,13 +19,7 @@ import {
   speedWithin,
 } from '../mission/areaPipeline/options.js'
 import { effectiveParams } from '../mission/effectiveParams.js'
-import {
-  computeFootprint,
-  computeGSD,
-  lidarPasses,
-  lidarPointDensity,
-  workingPrr,
-} from '../utils/geo.js'
+import { computeFootprint, computeGSD } from '../utils/geo.js'
 import { useSame } from './useSame.js'
 import { GSD_MIN_PITCH_DEG } from '../mission/limits/preflight.js'
 
@@ -188,24 +182,6 @@ export function useAreaParams({
   const gsdOblique =
     params.gimbalPitch !== gsdPitch ? computeGSD(sensor, params.altitude, params.gimbalPitch) : null
 
-  // densidade de pontos LiDAR no solo (T2.1) — só para payloads com PRR; as
-  // grelhas da dupla grelha somam-se (#176)
-  const passes = lidarPasses(params)
-  const pointDensity = useMemo(
-    () =>
-      sensor.type === 'lidar' && payload.maxPrr
-        ? lidarPointDensity({
-            prr: workingPrr(payload),
-            speed: speed,
-            swathM: footprint.across,
-            spacingM: spacing,
-            passes,
-            minimumShare: payload.minimumShare,
-          })
-        : null,
-    [sensor.type, payload, speed, footprint, spacing, passes],
-  )
-
   // o que a câmara não acompanha nem à velocidade mínima, ou com ela por conhecer
   const triggerWarn = pace?.warn ?? null
   // Reimportar um WPML devolve nome, altitude e velocidade da missão antiga;
@@ -307,7 +283,6 @@ export function useAreaParams({
     gsdPitch,
     gsd,
     gsdOblique,
-    pointDensity,
     triggerWarn,
     onImportedMission,
     importedChange,

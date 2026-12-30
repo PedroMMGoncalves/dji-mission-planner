@@ -242,6 +242,14 @@ export default {
     pt: 'Densidade média de {mean} pts/m².',
     en: 'Mean density of {mean} pts/m².',
   },
+  'cp.flight.resDensityFewer': {
+    pt: 'No valor mais baixo, o número de faixas que cobrem o solo é {n}, e não {of}.',
+    en: 'At the lowest value, the number of swaths covering the ground is {n}, not {of}.',
+  },
+  'cp.flight.resDensityTerrain': {
+    pt: 'A mínima não se calcula: no relevo, a sobreposição lateral desce de 20 %.',
+    en: 'The minimum is not computed: over the terrain, the side overlap drops below 20 %.',
+  },
   'cp.flight.triggerBy': { pt: 'Disparo por', en: 'Trigger by' },
   'cp.flight.triggerDistance': { pt: 'Distância', en: 'Distance' },
   'cp.flight.triggerTime': { pt: 'Tempo', en: 'Time' },
@@ -938,9 +946,13 @@ export default {
     en: 'Maximum speed by overlap, at {h} m',
   },
   'cp.acq.photoSpeed': { pt: '{v} m/s', en: '{v} m/s' },
+  'cp.acq.photoSpeedNone': {
+    pt: 'abaixo do mínimo da aeronave, {v} m/s',
+    en: 'below the aircraft minimum, {v} m/s',
+  },
   'cp.acq.photoSpeedsHelp': {
-    pt: 'Entre duas fotografias passam pelo menos 2 s, como nas rotas do Pilot 2. Por isso, cada sobreposição tem uma velocidade máxima, que aumenta com a altura. Carregar num valor muda a sobreposição pretendida, mas não a velocidade.',
-    en: 'At least 2 s pass between two photos, as in Pilot 2 routes. Each overlap therefore has a maximum speed, which rises with the height. Pressing a value changes the wanted overlap, but not the speed.',
+    pt: 'Entre duas fotografias passam pelo menos 2 s, como nas rotas do Pilot 2. Por isso, cada sobreposição tem uma velocidade máxima, que aumenta com a altura. Carregar num valor muda a sobreposição pretendida, mas não a velocidade. Um traço indica que seria preciso voar mais devagar do que a aeronave permite.',
+    en: 'At least 2 s pass between two photos, as in Pilot 2 routes. Each overlap therefore has a maximum speed, which rises with the height. Pressing a value changes the wanted overlap, but not the speed. A dash means the aircraft cannot fly that slowly.',
   },
   'cp.acq.photoTooSlow': {
     pt: 'Para {asked} % seria preciso voar a menos de {v} m/s, o mínimo da aeronave. Aumente a altura ou reduza a sobreposição.',
@@ -1099,17 +1111,18 @@ export default {
   'lidar.wanted': { pt: 'Densidade pretendida', en: 'Wanted density' },
   'lidar.noArea': { pt: 'Desenhe a área para calcular.', en: 'Draw the area to calculate.' },
   'lidar.wantedHelp': {
-    pt: 'A média da área com as grelhas todas, contando um só retorno por impulso: é o valor conservador, e com vários retornos o voo dá mais. A proposta é a de menos voos entre as que cobrem o relevo com pelo menos 20 % de sobreposição lateral, dentro da velocidade da aeronave, do intervalo das fotos da L3 e da altura máxima do sensor. A altura não muda, e nada entra na missão sem o botão. A densidade mínima é a do sítio com menos pontos entre as linhas; não se indica com o Mapper+, cujo fabricante só publica a média, nem abaixo de 20 % de sobreposição lateral.',
-    en: 'The area mean over all grids, counting a single return per pulse: that is the conservative figure, and with multiple returns the flight gives more. The proposal is the one with the fewest flights among those that cover the terrain with at least 20 % side overlap, within the aircraft speed, the L3 photo interval and the maximum height of the sensor. The height does not change, and nothing enters the mission without the button. The minimum density is that of the spot with the fewest points between lines; it is not given for the Mapper+, whose manufacturer publishes only the average, nor below 20 % side overlap.',
+    pt: 'A média da área com as grelhas todas, contando um só retorno por impulso: é o valor conservador, e com vários retornos o voo dá mais. A proposta é a de menos voos entre as que cobrem o relevo com pelo menos 20 % de sobreposição lateral, dentro da velocidade da aeronave, do intervalo das fotos da L3 e da altura máxima do sensor. A altura não muda, e nada entra na missão sem o botão. A densidade mínima é uma estimativa para o sítio com menos pontos entre as linhas; com 50 % exactos a real pode ficar cerca de 30 % abaixo, conforme o desenho do varrimento, que a DJI não publica, e com 55 % ou mais é mais segura. Não se indica com o Mapper+, cujo fabricante só publica a média, nem abaixo de 20 % de sobreposição lateral.',
+    en: 'The area mean over all grids, counting a single return per pulse: that is the conservative figure, and with multiple returns the flight gives more. The proposal is the one with the fewest flights among those that cover the terrain with at least 20 % side overlap, within the aircraft speed, the L3 photo interval and the maximum height of the sensor. The height does not change, and nothing enters the mission without the button. The minimum density is an estimate for the spot with the fewest points between lines; at exactly 50 % the real one may be about 30 % lower, depending on the scan pattern, which DJI does not publish, and at 55 % or more it is safer. It is not given for the Mapper+, whose manufacturer publishes only the average, nor below 20 % side overlap.',
   },
   'lidar.proposal': {
-    pt: 'Proposta: {v} m/s e linhas a {s} m ({pct} % de sobreposição lateral) dão {d} pts/m² ({cost}).',
-    en: 'Proposal: {v} m/s and lines {s} m apart ({pct} % side overlap) give {d} pts/m² ({cost}).',
+    pt: 'Proposta: {v} m/s e linhas a {s} m ({pct} % de sobreposição lateral) dão {d} pts/m²{min} ({cost}).',
+    en: 'Proposal: {v} m/s and lines {s} m apart ({pct} % side overlap) give {d} pts/m²{min} ({cost}).',
   },
   'lidar.same': {
-    pt: 'A missão já está na melhor combinação: {v} m/s e linhas a {s} m ({pct} % de sobreposição lateral) dão {d} pts/m² ({cost}).',
-    en: 'The mission is already at the best combination: {v} m/s and lines {s} m apart ({pct} % side overlap) give {d} pts/m² ({cost}).',
+    pt: 'A missão já está na melhor combinação: {v} m/s e linhas a {s} m ({pct} % de sobreposição lateral) dão {d} pts/m²{min} ({cost}).',
+    en: 'The mission is already at the best combination: {v} m/s and lines {s} m apart ({pct} % side overlap) give {d} pts/m²{min} ({cost}).',
   },
+  'lidar.minimum': { pt: ' em média e {min} no mínimo', en: ' on average and {min} at least' },
   'lidar.limit.photos': {
     pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima a que as fotos da L3, no intervalo mínimo entre elas, dão a sobreposição frontal pedida. Para voar com menos pontos, reduza a sobreposição pretendida das fotografias ou a taxa de impulsos, ou aumente a altura.',
     en: 'That is more than the {w} asked for: {v} m/s is already the highest speed at which the L3 photos, at the minimum interval between them, give the wanted forward overlap. To fly with fewer points, reduce the wanted photo overlap or the pulse rate, or increase the height.',
