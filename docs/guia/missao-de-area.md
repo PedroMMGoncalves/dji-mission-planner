@@ -125,7 +125,7 @@ As opções menos usadas (dupla grelha, inclinação da câmara, alinhar com um 
 
 ## 4. «Divisão em voos»
 
-Quando a missão não cabe numa bateria, escolha como a partir. O cartão tem três botões: «Bateria», «Voo único» e «Outra», que abre a lista das outras divisões. Abrir a lista não muda nada; com uma delas em uso, o botão diz qual («Outra: Linhas»).
+Quando a missão não cabe numa bateria, escolha como a partir. O cartão tem três botões: «Bateria», «Voo único» e «Outra», que abre a lista das outras divisões. Abrir a lista não muda nada; com uma delas em uso, o botão diz qual («Outra: Linhas inteiras»).
 
 | Modo | O que faz | Quando usar |
 | --- | --- | --- |

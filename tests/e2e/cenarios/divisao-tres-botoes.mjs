@@ -144,7 +144,7 @@ for (const s of SENSORES)
     check(
       `${s.nome}: escolhida, o botão diz qual e fica marcado, com a lista aberta`,
       (await modo()) === 'lines' &&
-        (await outra.innerText()).trim() === 'Outra: Linhas' &&
+        (await outra.innerText()).trim() === 'Outra: Linhas inteiras' &&
         (await outra.getAttribute('aria-pressed')) === 'true' &&
         (await lista.isVisible()) &&
         (await opcaoDivisao(page, 'Linhas').isChecked()),
