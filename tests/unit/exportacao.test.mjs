@@ -29,12 +29,25 @@ const wpml = {
   payloadPositionIndex: 0,
 }
 
-const waypoint = fc.tuple(
-  fc.double({ min: -179.9, max: 179.9, noNaN: true }),
-  fc.double({ min: -84, max: 84, noNaN: true }),
-)
+// uma rota em qualquer sítio do mundo, com troços até cerca de 11 km
+const rota = fc
+  .tuple(
+    fc.double({ min: -179, max: 179, noNaN: true }),
+    fc.double({ min: -84, max: 84, noNaN: true }),
+    fc.array(
+      fc.tuple(
+        fc.double({ min: -4000, max: 4000, noNaN: true }),
+        fc.double({ min: -4000, max: 4000, noNaN: true }),
+      ),
+      { minLength: 2, maxLength: 40 },
+    ),
+  )
+  .map(([lon, lat, pontos]) => {
+    const kx = 111320 * Math.cos((lat * Math.PI) / 180)
+    return pontos.map(([x, y]) => [lon + x / kx, lat + y / 110950])
+  })
 const params = fc.record({
-  waypoints: fc.array(waypoint, { minLength: 2, maxLength: 40 }),
+  waypoints: rota,
   altitude: fc.double({ min: 20, max: 300, noNaN: true }),
   speed: fc.double({ min: 1, max: 20, noNaN: true }),
   photoIntervalM: fc.double({ min: 0, max: 50, noNaN: true }),
@@ -57,7 +70,7 @@ const perWaypointFor = (n) =>
   )
 
 describe('buildWaylinesWPML', () => {
-  test('parâmetros válidos dão XML bem formado, sem lixo, rumos em [-180, 180] e um Placemark por waypoint', () => {
+  test('parâmetros válidos dão XML bem formado, sem lixo, rumos em [-180, 180] e os waypoints todos', () => {
     fc.assert(
       fc.property(
         params.chain((p) =>
@@ -75,7 +88,17 @@ describe('buildWaylinesWPML', () => {
           const xml = buildWaylinesWPML({ ...p, wpml })
           expect(XMLValidator.validate(xml)).toBe(true)
           expect(JUNK.test(xml)).toBe(false)
-          expect((xml.match(/<Placemark>/g) ?? []).length).toBe(p.waypoints.length)
+          // e os que partem os troços de mais de 2000 m (trocos-compridos.test.mjs)
+          const pontos = [...xml.matchAll(/<coordinates>([^,]+),([^<]+)</g)].map((m) => [
+            Number(m[1]),
+            Number(m[2]),
+          ])
+          const troços = (w) =>
+            w.slice(1).map((q, i) => routeLengthM([w[i], q].map((x) => x.slice(0, 2))))
+          if (troços(p.waypoints).every((m) => m < 1940))
+            expect(pontos).toHaveLength(p.waypoints.length)
+          expect(pontos.length).toBeGreaterThanOrEqual(p.waypoints.length)
+          expect(Math.max(...troços(pontos))).toBeLessThan(2000)
           // LiDAR: nenhuma accao de camara, venha de onde vier (#52)
           if (p.sensorType === 'lidar') expect(xml).not.toMatch(/>takePhoto<|>gimbalRotate</)
           for (const m of xml.matchAll(/<wpml:waypointHeadingAngle>([-\d.]+)</g)) {

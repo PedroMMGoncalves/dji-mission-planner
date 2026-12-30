@@ -2873,6 +2873,11 @@ Corrigido na verificação contra as páginas vivas (Novembro de 2026):
   (0, 1500]. O valor automático é sempre ≥ 100 m.
 - O tecto de waypoints é um só (`MAX_WAYPOINTS_PER_ROUTE` = 65536, de
   `wpml:index` em [0, 65535]): o preflight bloqueava já a partir de 65536.
+- Nenhum troço do ficheiro passa de `MAX_LEG_M` (1950 m): a DJI pode recusar
+  mais de 2000 m entre waypoints (o UgCS 6.2.0 corrigiu essa recusa, e a FAQ do
+  Mobile SDK dá o mesmo limite). Os pontos a mais entram na recta, à altura do
+  troço, com passagem sem paragem (`src/utils/legLimit.js`); o percurso, a
+  distância e a duração não mudam, e o plano fica com os seus waypoints.
 - `wpml:duration` a 0 (uma `durationS` de 0) voltava a dar o 100 % e
   00:00 do primeiro voo: só uma duração positiva vai tal qual.
 
@@ -4963,6 +4968,7 @@ Exportação WPML e disparo.
 | Constante | Valor | Unidade | Grandeza |
 |---|---|---|---|
 | `MAX_WAYPOINTS_PER_ROUTE` | 65 536 | waypoints | waypoints por rota, no máximo |
+| `MAX_LEG_M` | 1950 | m | troço mais comprido no ficheiro; acima, entram pontos pelo meio |
 | `MAX_SPEED_MS` | 30 | m/s | velocidade: limiar de sanidade |
 | `MAX_TRANSITIONAL_SPEED_MS` | 15 | m/s | velocidade de transição, no máximo |
 | `DEFAULT_TAKEOFF_SECURITY_HEIGHT_M` | 30 | m | altura de segurança da descolagem, por omissão |

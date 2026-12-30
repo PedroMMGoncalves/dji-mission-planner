@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import { sensorCaps } from '../data/sensorTypes.js'
 import { routeLengthM } from './geo.js'
 import { clampGimbalPitch } from '../mission/gimbal.js'
+import { withinLegLimit } from './legLimit.js'
 import { textMark } from './textMark.js'
 import { EXPORT_PAUSE_MS } from '../mission/limits/interface.js'
 import {
@@ -1006,8 +1007,8 @@ function wpmlVersionOf(params) {
   return params.wpml?.wpmlVersion ?? DEFAULT_WPML_VERSION
 }
 
-export function buildTemplateKML(params) {
-  validateExportParams(params)
+export function buildTemplateKML(input) {
+  const params = withinLegLimit(validateExportParams(input))
   const { name, waypoints, altitude, speed } = params
   const turnMode = params.turnMode ?? 'toPointAndStopWithDiscontinuityCurvature'
   const turn = turnParams(turnMode, params.turnDampingDistM)
@@ -1579,8 +1580,8 @@ export function routeFacts(params) {
  * FlyPath não foi portado de propósito. Se um teste real no comando revelar
  * um limite prático menor do Pilot 2, reabrir a tarefa com essa evidência.
  */
-export function buildWaylinesWPML(params) {
-  validateExportParams(params)
+export function buildWaylinesWPML(input) {
+  const params = withinLegLimit(validateExportParams(input))
   const {
     waypoints,
     altitude,

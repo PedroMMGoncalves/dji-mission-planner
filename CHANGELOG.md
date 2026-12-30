@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/); versões
 [SemVer](https://semver.org/lang/pt-BR/). A etiqueta git `vX.Y.Z` é a
 versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
+## Por publicar
+
+### Corrigido (exportação)
+
+- **Dois pontos seguidos a mais de 2000 m**: a DJI pode recusar a rota. O ficheiro leva agora pontos pelo meio,
+  onde a aeronave passa sem parar. O percurso não muda; o comando mostra mais alguns waypoints do que o painel.
+  Acontecia no Corredor e, na área, em «Voo único» e «Linhas», com lados compridos e sem seguir o terreno.
+
 ## 2.0.0 — 2026-12-30
 
 Levantamentos magnéticos, o Matrice 400 com a Zenmuse L3 e a P1, zonas e edição da área no mapa, voos que

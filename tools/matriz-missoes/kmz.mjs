@@ -33,11 +33,32 @@ function* semValoresInvalidos(nome, texto) {
   if (/NaN|Infinity|undefined|>null</.test(texto)) yield erro('wpml-nao-finito', nome)
 }
 
-/** O ficheiro leva todos os waypoints do voo. */
+/**
+ * O ficheiro leva todos os waypoints do voo, pela ordem, e a mais só os que partem um troço
+ * comprido: nenhum passa dos 2000 m que a DJI aceita.
+ */
 function* waypointsTodos(nome, waylines, voos) {
-  const n = (waylines.match(/<Placemark>/g) ?? []).length
-  const previstos = voos.find((v) => `${v.name}.kmz` === nome)?.waypoints.length
-  if (n !== previstos) yield erro('wpml-n-waypoints', `${nome}: ${n} != ${previstos}`)
+  const pontos = [...waylines.matchAll(/<coordinates>([^,<]+),([^,<]+)/g)].map((m) => [
+    Number(m[1]),
+    Number(m[2]),
+  ])
+  const troco = (a, b) =>
+    Math.hypot(
+      (b[0] - a[0]) * 111320 * Math.cos(((a[1] + b[1]) * Math.PI) / 360),
+      (b[1] - a[1]) * 110950,
+    )
+  const plano = voos.find((v) => `${v.name}.kmz` === nome)?.waypoints ?? []
+  const igual = (p, q) => Math.abs(p[0] - q[0]) < 2e-8 && Math.abs(p[1] - q[1]) < 2e-8
+  let k = 0
+  for (const p of pontos) if (k < plano.length && igual(p, plano[k])) k += 1
+  const compridos = plano.slice(1).reduce((n, p, i) => {
+    const m = troco(plano[i], p)
+    return n + (m > 1940 ? Math.ceil(m / 1940) : 0)
+  }, 0)
+  if (!plano.length || k !== plano.length || pontos.length > plano.length + compridos)
+    yield erro('wpml-n-waypoints', `${nome}: ${pontos.length} != ${plano.length}`)
+  const maior = pontos.slice(1).reduce((m, p, i) => Math.max(m, troco(pontos[i], p)), 0)
+  if (maior > 2000) yield erro('wpml-troco-comprido', `${nome}: ${Math.round(maior)} m`)
 }
 
 async function lerSemValidar(bytes) {
