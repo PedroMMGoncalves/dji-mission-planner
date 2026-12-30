@@ -72,9 +72,10 @@ export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringi
  * `coalesce`: uma sequencia de alteracoes com a mesma chave seguidas (o
  * raio de uma base escrito tecla a tecla) e um so passo — o instantaneo
  * e o de antes da primeira. `imported`: veio de um ficheiro, para o Ctrl+Z nao dizer que
- * se desenhou.
+ * se desenhou. `dropsKept`: a area sai, e com ela as celulas de antes (withKept).
  * @param {{
  *   coalesce: any,
+ *   dropsKept?: boolean,
  *   imported?: 'area'|'zones'|'parts'|null,
  *   editHistoryRef: {current: any[]},
  *   ringSnapshotRef: any,
@@ -91,6 +92,7 @@ export const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringi
 export function pushStep({
   coalesce,
   imported = null,
+  dropsKept = false,
   editHistoryRef,
   ringSnapshotRef,
   holesSnapshotRef,
@@ -121,6 +123,7 @@ export function pushStep({
     extra: historyRef.current?.capture ? historyRef.current.capture() : null,
     coalesce: typeof coalesce === 'string' ? coalesce : null,
     imported,
+    dropsKept,
   })
   if (stack.length > HISTORY_MAX) stack.shift()
   setSettingsStep((s) => (s?.top ? { ...s, top: false } : s))
@@ -166,7 +169,13 @@ export function applySettingsStep({
   top.settings = token
   top.what = what
   top.undoMission = () => {
-    if (patch) setSplit((s) => undoFields(s, before, patch))
+    // escolhida outra divisão depois, as células de antes não voltam com esta
+    const mode = patch?.mode ?? split.mode
+    if (patch)
+      setSplit((s) => {
+        const out = undoFields(s, before, patch)
+        return s.mode === mode ? out : { ...out, keptCells: s.keptCells }
+      })
     const redoRest = undoRest()
     return () => {
       if (patch) setSplit((s) => undoFields(s, patch, before))
@@ -186,8 +195,15 @@ const zonesOf = ({ noFlyZones, outsideZones = [], zoneNumbers = null, cutZones =
   cutZones,
   // (um projecto sem voos fixos fica sem o campo)
   fixedFlights: o.fixedFlights,
-  keptCells: o.keptCells,
 })
+
+/**
+ * As células de antes (`keptCells`) saem com a área de que eram (`dropsKept`): só esse passo
+ * as repõe, e só se a divisão ainda for a que era (`keptMode`). Os outros não lhes tocam.
+ * @param {any} s a divisão @param {any} step @param {true|undefined} on
+ */
+const withKept = (s, step, on) =>
+  step.dropsKept && step.keptMode === s.mode ? { ...s, keptCells: on } : s
 
 /**
  * Desfaz o último passo do histórico, e guarda-o para o Ctrl+Y com o estado de agora
@@ -266,7 +282,7 @@ export function undoStep({
   }
   setAreaOrigin(prev.areaOrigin)
   setImportParts(prev.importParts)
-  setSplit((s) => ({ ...s, ...zonesOf(prev) }))
+  setSplit((s) => withKept({ ...s, ...zonesOf(prev) }, prev, true))
   // o que se mudou fora daqui: desfazê-lo devolve como se refaz
   const redoMission = prev.undoMission?.()
   redoRef.current.push({ step: prev, after, redoMission })
@@ -333,7 +349,7 @@ export function redoStep({
   }
   setAreaOrigin(after.areaOrigin)
   setImportParts(after.importParts)
-  setSplit((s) => ({ ...s, ...zonesOf(after) }))
+  setSplit((s) => withKept({ ...s, ...zonesOf(after) }, step, undefined))
   redoMission?.()
   setTileSel(after.tileSel)
   if (after.cal) setParams?.((p) => ({ ...p, ...after.cal }))
