@@ -82,14 +82,14 @@ export function forEachRouteSample(
  */
 export function terrainRangeAlong(
   waypoints,
-  { elevationAt, stepM = TERRAIN_STEP_M, maxSamples = ROUTE_MAX_SAMPLES },
+  { elevationAt, stepM = TERRAIN_STEP_M, maxSamples = ROUTE_MAX_SAMPLES, breaks = null },
 ) {
   if (typeof elevationAt !== 'function') return null
   let minM = Infinity
   let maxM = -Infinity
   let samples = 0
   let noData = 0
-  forEachRouteSample(waypoints, { stepM, maxSamples }, (lon, lat) => {
+  forEachRouteSample(waypoints, { stepM, maxSamples, breaks }, (lon, lat) => {
     const g = elevationAt(lon, lat)
     if (!Number.isFinite(g)) {
       noData++
