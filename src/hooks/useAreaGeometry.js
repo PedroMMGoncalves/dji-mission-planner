@@ -193,7 +193,7 @@ export function useAreaGeometry({
      *   zoneNumbers: import('../mission/zoneNumbers.js').ZoneNumbers|null,
      *   cutZones: import('../mission/cutZones.js').CutZone[],
      *   fixedFlights?: import('../mission/fixedFlights.js').FixedFlights, areaOrigin: string|null,
-     *   keptCells?: boolean, importParts: any[]|null}} */ ({
+     *   keptMode?: string|null, importParts: any[]|null}} */ ({
       noFlyZones: [],
       outsideZones: [],
       zoneNumbers: null,
@@ -313,7 +313,7 @@ export function useAreaGeometry({
       zoneNumbers: split.zoneNumbers ?? null,
       cutZones: split.cutZones ?? [],
       fixedFlights: split.fixedFlights,
-      keptCells: split.keptCells,
+      keptMode: split.keptCells ? split.mode : null,
       areaOrigin,
       importParts,
     }
@@ -324,6 +324,7 @@ export function useAreaGeometry({
     split.cutZones,
     split.fixedFlights,
     split.keptCells,
+    split.mode,
     areaOrigin,
     importParts,
   ])
@@ -335,13 +336,14 @@ export function useAreaGeometry({
   const dismissUndoNote = useCallback(() => setUndoNote(null), [])
 
   const pushHistory = useCallback(
-    (coalesce = null, imported = null) => {
+    (coalesce = null, imported = null, dropsKept = false) => {
       guard.endRun(coalesce)
       setUndoNote(null)
       dropRedo()
       pushStep({
         coalesce,
         imported,
+        dropsKept,
         editHistoryRef,
         ringSnapshotRef,
         holesSnapshotRef,
@@ -448,7 +450,7 @@ export function useAreaGeometry({
     [guard, applySettings],
   )
 
-  /** A «Bateria» do magnetómetro deixa os quadrados de antes, e os voos ficam ligados. */
+  /** O magnetómetro deixa as células de antes (`keptCells`), e divide-se como agora. */
   const linkFlights = useCallback(
     () =>
       guard.ask(
@@ -735,7 +737,7 @@ export function useAreaGeometry({
   })
 
   const eraseAll = useCallback(() => {
-    pushHistory()
+    pushHistory(null, null, true)
     dropCalibration()
     cancelZoneImport()
     setMode('idle')
@@ -878,7 +880,7 @@ export function useAreaGeometry({
   // importação se fizer
   const replaceArea = useCallback(
     (clean, cleanHoles, parts, then, drop) => {
-      pushHistory(null, 'area')
+      pushHistory(null, 'area', true)
       dropCalibration()
       cancelZoneImport()
       setMode('idle')
