@@ -122,7 +122,7 @@ export default {
     en: 'Mean slope of {slope}° descending towards {az}°. For steep slopes with terrain following: lines along the contours ({lines}°). Keep the camera at nadir: with the aircraft heading following the route, an oblique camera would tilt along the contour, not towards the slope.',
   },
   'cp.terrain.slopeApplyLines': { pt: 'Linhas a {lines}°', en: 'Lines at {lines}°' },
-  'cp.orientation.optimal': { pt: 'Menos linhas', en: 'Fewest lines' },
+  'cp.orientation.optimal': { pt: 'Óptima', en: 'Optimal' },
   'cp.orientation.optimalTitle': {
     pt: 'Procura a direcção com menos linhas dentro do polígono real (menos viragens, menos tempo)',
     en: 'Searches for the direction with the fewest lines inside the real polygon (fewer turns, less time)',
@@ -307,8 +307,8 @@ export default {
     en: 'Direction relative to the block orientation (or to the longest edge of the polygon)',
   },
   'cp.orientation.reference': {
-    pt: '«Paralelas», «Perpend.» e «45°» contam-se da orientação do bloco, ou do lado mais longo da área: {deg}°.',
-    en: '“Parallel”, “Perpend.” and “45°” are measured from the block orientation, or from the longest side of the area: {deg}°.',
+    pt: '«Paralelas», «Perpend.» e «45°» contam-se da orientação do bloco, ou do lado mais longo da área: {deg}°. «Óptima» é a direcção que cobre a área com menos linhas.',
+    en: '“Parallel”, “Perpend.” and “45°” are measured from the block orientation, or from the longest side of the area: {deg}°. “Optimal” is the direction that covers the area with the fewest lines.',
   },
   'cp.orientation.crosshatch': {
     pt: 'Dupla grelha perpendicular (crosshatch, 3D)',

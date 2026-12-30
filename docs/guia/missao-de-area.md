@@ -115,7 +115,7 @@ O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo 
 
 ## 3. «Parâmetros de voo»
 
-Altura, velocidade, sobreposições, direcção das linhas e terreno. Por baixo dos campos, uma frase diz a distância entre linhas e entre fotografias, ou a densidade do LiDAR. «Menos linhas» procura a direcção com menos linhas.
+Altura, velocidade, sobreposições, direcção das linhas e terreno. Por baixo dos campos, uma frase diz a distância entre linhas e entre fotografias, ou a densidade do LiDAR. «Óptima» procura a direcção com menos linhas.
 
 Ligue «Seguir o terreno» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
 

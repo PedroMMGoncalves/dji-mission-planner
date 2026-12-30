@@ -25,7 +25,7 @@ gaveta).
   **Polígono**, na barra sobre o mapa; direcção das linhas a **90°** (E-O).
   **Esperado:** na pré-visualização, nenhuma ligação entre linhas atravessa o
   vão do U — as pernas entre strips seguem pela base.
-- ☐ Carregar em **Menos linhas**.
+- ☐ Carregar em **Óptima**.
   **Esperado:** a direcção salta para ~0° (N-S), o nº de linhas desce
   (comparar «Linhas» nas métricas antes/depois) e a distância total baixa.
 - ☐ Voltar a 90° e comparar "Distância total".

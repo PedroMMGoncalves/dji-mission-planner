@@ -54,7 +54,7 @@ const INVENTARIO_INICIO = [
   ['voo', '∥ Paralelas', inv.btn(/Paralelas/)],
   ['voo', '⊥ Perpendic.', inv.btn(/Perpendic/)],
   ['voo', '∠ Oblíquas 45°', inv.btn(/Oblíquas 45/)],
-  ['voo', 'Menos linhas', inv.exact('Menos linhas')],
+  ['voo', 'Óptima', inv.exact('Óptima')],
   ['voo', 'dupla grelha (crosshatch)', inv.field(/crosshatch/)],
   ['voo', 'fiada de amarração', inv.field(/Linha transversal de amarração/)],
   ['voo', 'expansão 0 %', inv.exact('0%')],

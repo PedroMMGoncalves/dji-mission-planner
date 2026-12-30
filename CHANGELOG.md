@@ -41,7 +41,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   «Passagens, câmara e disparo» (com LiDAR, só o que o sensor usa), e o botão dela realça o que foi
   alterado. Alinhar com um lado, a tolerância vertical e as cotas do terreno passam para lá.
 - **A direcção das linhas é igual nos três sensores**: o número, a barra e «Paralelas», «Perpend.»,
-  «45°» e «Menos linhas» (era «Óptima»), à vista também com o magnetómetro.
+  «45°» e «Óptima», à vista também com o magnetómetro.
 - «Seguir terreno» chama-se «Seguir o terreno» em toda a aplicação.
 
 ### Alterado (cartão «Divisão em voos»)

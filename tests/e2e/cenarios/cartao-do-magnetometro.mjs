@@ -73,12 +73,11 @@ scenario('cartao-do-magnetometro', async () => {
     daBarra === '40' && (await numero.inputValue()) === '41',
     `barra ${daBarra}, número ${await numero.inputValue()}`,
   )
-  await voo.getByRole('button', { name: 'Menos linhas', exact: true }).click()
+  await voo.getByRole('button', { name: 'Óptima', exact: true }).click()
   await page.waitForTimeout(800)
   check(
-    'cartão do magnetómetro: «Menos linhas» escolhe a direcção, e «Óptima» não aparece',
-    (await numero.inputValue()) !== '41' &&
-      (await voo.getByRole('button', { name: 'Óptima', includeHidden: true }).count()) === 0,
+    'cartão do magnetómetro: «Óptima» escolhe a direcção',
+    (await numero.inputValue()) !== '41',
     await numero.inputValue(),
   )
   // linhas oblíquas às estruturas, para o aviso do preflight
