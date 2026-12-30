@@ -143,7 +143,7 @@ export default function AppOverlays({
       spec: modeFlown.spec,
     }
   }, [modeFlown, missionMode, baseRows, zoneRings, zoneNumbers, zonePlaces])
-  const { view3d, profileBlocks, view3dColors, photos3d, calibration3d } = routeView
+  const { view3d, profileBlocks, view3dColors, photos3d, calibration3d, imu3d } = routeView
   const { rthInfo } = safetyChecks
   const { uncertainty, blur, preflight } = preflightState
   const { projectState } = session
@@ -358,6 +358,7 @@ export default function AppOverlays({
                   : null
               }
               calibration={calibration3d}
+              imu={imu3d}
               gcps={missionMode === 'area' ? gcps : null}
               photos={photos3d}
               missionName={missionName}

@@ -8,6 +8,7 @@ export const LEGEND_3D = [
   { key: 'blocks', label: 'legend.blocks' },
   { key: 'route', label: 'legend.route' },
   { key: 'calibration', label: 'legend.calibration' },
+  { key: 'imu', label: 'legend.imu' },
   { key: 'waypoints', label: 'legend.waypoints' },
   { key: 'photos', label: 'legend.photos' },
   { key: 'bases', label: 'legend.bases' },

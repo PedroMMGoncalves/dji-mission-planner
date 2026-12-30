@@ -5,6 +5,7 @@ import Header3D from './map3d/Header3D.jsx'
 import Hints3D from './map3d/Hints3D.jsx'
 import Legend3D from './map3d/Legend3D.jsx'
 import { calibrationName } from '../mission/calibrationMark.js'
+import { imuDesc, imuName } from '../mission/imuMarks.js'
 import { EXAG_OPTIONS, LEGEND_3D, ZONE_3D } from './map3d/options.js'
 import { buildScene } from './map3d/scene.js'
 import { distinct, Ramp, symbolOf } from './map3d/symbols.jsx'
@@ -32,6 +33,8 @@ export default function Map3D({
   zones3d = null,
   // a figura de calibração: { legs, out, heightM, flight } (calibrationMark)
   calibration = null,
+  // onde os voos calibram o IMU, com a altura (marksWithHeights)
+  imu = null,
   gcps,
   photos = null,
   missionName = '',
@@ -86,6 +89,7 @@ export default function Map3D({
       bases3d,
       zones3d,
       calibration: calibration && { ...calibration, name: calName },
+      imu: (imu ?? []).map((m) => ({ ...m, name: m.when === 'mid' ? '' : imuName(t, m) })),
       gcps,
       photos,
     }
@@ -114,6 +118,7 @@ export default function Map3D({
       .join(';'),
     (zones3d ?? []).map((z) => `${z.label}:${z.noFly}:${z.ring.flat().join(',')}`).join(';'),
     calibration ? `${calName}:${calibration.heightM}:${calibration.legs.flat(2).join(',')}` : '-',
+    (imu ?? []).map((m) => `${imuName(t, m)}:${m.heightM}:${m.center.join(',')}`).join(';'),
     gcps?.length ?? 0,
     photos?.length ?? 0,
   ].join('|')
@@ -237,6 +242,7 @@ export default function Map3D({
       : calibration?.flight
         ? t('legend.calibrationFlight', { flight: calibration.flight })
         : t('legend.calibrationLines'),
+    imu: imuDesc(t, imu),
     photos: colored
       ? t('map3d.photosOver', { n: sceneInfo?.photos ?? 0 })
       : String(sceneInfo?.photos ?? 0),

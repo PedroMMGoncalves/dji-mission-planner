@@ -687,6 +687,18 @@ const BASE_DICT = {
     pt: 'A tracejado: não vai na missão',
     en: 'Dashed: not in the mission',
   },
+  'map.imuStart': { pt: 'início', en: 'start' },
+  'map.imuEnd': { pt: 'fim', en: 'end' },
+  'map.imuMid': { pt: 'a meio da linha', en: 'mid-line' },
+  'legend.imu': { pt: 'Calibração do IMU', en: 'IMU calibration' },
+  'legend.imuPoint': {
+    pt: 'No início e no fim de cada voo: {n} vezes, até {m} m do ponto',
+    en: 'At the start and end of each flight: {n} times, within {m} m of the point',
+  },
+  'legend.imuMid': {
+    pt: 'uma passagem a meio das linhas longas',
+    en: 'one pass midway along long lines',
+  },
   'legend.done': { pt: 'Voos feitos', en: 'Flown flights' },
   'legend.doneDesc': {
     pt: 'Visto ao lado do número, linhas esbatidas',

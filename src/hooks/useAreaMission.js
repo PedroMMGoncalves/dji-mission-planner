@@ -18,6 +18,7 @@ import { buildAreaExport, buildCalibrationExport, exportSignature } from '../mis
 import { calibrationFile, calibrationTakeoffBase } from '../mission/calibrationFile.js'
 import { calibrationPlace } from '../mission/calibrationFlight.js'
 import { calibrationMark } from '../mission/calibrationMark.js'
+import { pointCloudMarks } from '../mission/imuMarks.js'
 import { lineTable, lineTableCsv, calibrationFor } from '../mission/magnetometer.js'
 import { areaPhotoPoints } from '../mission/photoPoints.js'
 import {
@@ -808,6 +809,18 @@ export function useAreaMission({
     () => calibrationMark({ calibration, plan: planOk, blocks, byBlock: baseLayout?.byBlock }),
     [calibration, planOk, blocks, baseLayout],
   )
+  // onde cada voo com a L3 calibra o IMU
+  const imuMarks = useMemo(
+    () =>
+      pointCloudMarks({
+        plan: planOk,
+        blocks,
+        terrainResult,
+        byBlock: baseLayout?.byBlock ?? null,
+        pointCloud: sensor.pointCloud ?? null,
+      }),
+    [planOk, blocks, terrainResult, baseLayout, sensor.pointCloud],
+  )
   // de onde o voo de calibração descola: a base mais próxima, ou o ponto (null)
   const calibrationFrom = useMemo(
     () =>
@@ -1017,6 +1030,7 @@ export function useAreaMission({
     // em que voo vai, ou se fica fora desta divisão
     calibrationIn: calibrationPlace(planOk, calibration),
     calibrationMark: calMark,
+    imuMarks,
     exportCalibration: calibration && terrainOk ? handleExportCalibration : null,
     handleExportKMZ,
     exportKind,

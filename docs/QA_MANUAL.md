@@ -79,6 +79,11 @@ gaveta).
 - ☐ No M400, com a P1 a 85/75 %, trocar para a L3 e voltar à P1. **Esperado:** 70/50 % com a L3 e
   85/75 % de volta; o que se escrever com a L3 também volta com ela. O M300 com o Mapper+ segue a
   mesma regra, e entre a L3 e o Mapper+ nada muda.
+- ☐ L3 no M400 com «Calibração do IMU na rota» ligada, dividida em voos. **Esperado:** no mapa e
+  em 3D, cada voo tem um ponto com um círculo de 30 m a tracejado no início e outro no fim, com o
+  nome («IMU · A-1 · início»); numa linha com mais de 225 s há também um a meio. No mapa, o nome
+  que tapasse linhas ou rótulos só aparece ao passar ou tocar no ponto.
+  Desligada, não há nenhum.
 - ☐ L3 no M400, a 80 m e 12 m/s: no cartão da missão, a frase por baixo do tamanho da foto diz
   63 % a 12 m/s e 10 m/s para 70 %, com «Reduzir a velocidade para 10 m/s», que a tira. No preflight, o mesmo aviso
   leva a esse campo.

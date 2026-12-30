@@ -63,6 +63,13 @@ export function symbolOf(
         />
       </Sym>
     )
+  if (key === 'imu')
+    return (
+      <Sym>
+        <circle cx="14" cy="10" r="7.5" fill="none" stroke={CALIBRATION_COLOR} strokeWidth="2" />
+        <circle cx="14" cy="10" r="3" fill={CALIBRATION_COLOR} stroke="#ffffff" />
+      </Sym>
+    )
   if (key === 'area')
     return (
       <Sym>

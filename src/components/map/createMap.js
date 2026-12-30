@@ -181,6 +181,7 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     buffer: L.layerGroup().addTo(map),
     lines: L.layerGroup().addTo(map),
     calibration: L.layerGroup().addTo(map),
+    imu: L.layerGroup().addTo(map),
     gcps: L.layerGroup().addTo(map),
     photos: L.layerGroup().addTo(map),
     inspect: L.layerGroup().addTo(map),

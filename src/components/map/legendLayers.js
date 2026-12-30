@@ -16,6 +16,7 @@ export const LEGEND_LAYERS = [
     kind: 'calibration',
     color: CALIBRATION_COLOR,
   },
+  { key: 'imu', label: 'legend.imu', kind: 'imu', color: CALIBRATION_COLOR },
   { key: 'done', label: 'legend.done', kind: 'done', color: '#10b981' },
   { key: 'flown', label: 'legend.flown', kind: 'flown', color: '#34d399' },
   { key: 'photos', label: 'legend.photos', kind: 'photos', color: '#fde68a' },
@@ -29,4 +30,12 @@ export const LEGEND_LAYERS = [
 ]
 
 /** As camadas do plano da área, que nos outros modos ficam em segundo plano. */
-export const AREA_LAYERS = new Set(['polygon', 'buffer', 'lines', 'calibration', 'gcps', 'inspect'])
+export const AREA_LAYERS = new Set([
+  'polygon',
+  'buffer',
+  'lines',
+  'calibration',
+  'imu',
+  'gcps',
+  'inspect',
+])

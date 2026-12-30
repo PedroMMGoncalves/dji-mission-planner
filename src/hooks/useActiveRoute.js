@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo } from 'react'
 import { calibrationLegs3d } from '../mission/calibrationMark.js'
+import { marksWithHeights } from '../mission/imuMarks.js'
 import { activeRoute } from '../mission/activeRoute.js'
 import { takeoffReference } from '../mission/takeoffRef.js'
 import { photoPositions2d, photosAtWaypoints, photosOnRoute } from '../mission/photoPoints.js'
@@ -36,7 +37,7 @@ export function useActiveRoute({
   const { terrain } = terrainState
   const { corridorRoute: corridorPlan, corridorReference, corridorPreview } = corridorOnTerrain
   const { planOk, terrainResult, reference, blockRefs, blocks, baseLayout, photoPoints } = area
-  const { calibration, calibrationMark: calMark } = area
+  const { calibration, calibrationMark: calMark, imuMarks } = area
   const { circularPlan, circularReference } = circular
 
   // E1.4: a vista 3D cobre o modo activo — grelha (com terrain follow),
@@ -212,6 +213,12 @@ export function useActiveRoute({
     [missionMode, calMark, calibration, view3d],
   )
 
+  // onde os voos calibram o IMU, à altura da rota
+  const imu3d = useMemo(
+    () => (missionMode === 'area' ? marksWithHeights(imuMarks, view3d?.waypoints) : []),
+    [missionMode, imuMarks, view3d],
+  )
+
   // A caixa da rota exportável volta ao App (setRouteBox), que no render
   // seguinte a junta à caixa do relevo a carregar: a rota sai da geometria
   // (círculos que passam o contorno, margem da área) e é ela que o relevo
@@ -272,6 +279,7 @@ export function useActiveRoute({
     view3d,
     photos3d,
     calibration3d,
+    imu3d,
     mapPhotoPoints,
     view3dColors,
     profileBlocks,
