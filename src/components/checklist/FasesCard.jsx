@@ -120,7 +120,11 @@ export default function FasesCard({
                 {L(f.titulo)}
                 <span className="chk-progresso">
                   {' '}
-                  · {fmt(L(UI.itemsOf), { f: contagens[fi].feitos, t: contagens[fi].total })}
+                  ·{' '}
+                  {fmt(L(contagens[fi].total === 1 ? UI.itemsOfOne : UI.itemsOf), {
+                    f: contagens[fi].feitos,
+                    t: contagens[fi].total,
+                  })}
                 </span>
               </h3>
               {f.id === 'durante' && voosPlano.length > 0 && (

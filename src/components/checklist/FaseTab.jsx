@@ -51,7 +51,9 @@ export default function FaseTab({ ids, fase, n, c, sel, onSelect, onKeyDown, L }
         id={ids.progresso}
         className="flex w-full justify-between text-[12.5px] tabular-nums text-slate-300"
       >
-        <span>{fmt(L(UI.itemsOf), { f: c.feitos, t: c.total })}</span>
+        <span>
+          {fmt(L(c.total === 1 ? UI.itemsOfOne : UI.itemsOf), { f: c.feitos, t: c.total })}
+        </span>
         <span>{pct} %</span>
       </span>
       <span

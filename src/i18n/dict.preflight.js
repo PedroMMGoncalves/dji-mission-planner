@@ -833,11 +833,11 @@ export default {
   },
   'preflight.mag-control-wide': {
     pt: '{n} de {total} linhas têm menos de dois cruzamentos com linhas de controlo e não podem ser bem niveladas. Reduza o intervalo das linhas de controlo ou active os troços de controlo nos cantos.',
-    en: '{n} of {total} lines have fewer than two crossings with control lines and cannot be levelled properly. Reduce the control line interval or enable the control sections at the corners.',
+    en: '{n} of {total} lines have fewer than two crossings with control lines and cannot be levelled properly. Reduce the control line interval or enable the control stretches at the corners.',
   },
   'preflight.mag-control-wideOne': {
     pt: 'Uma das {total} linhas tem menos de dois cruzamentos com linhas de controlo e não pode ser bem nivelada. Reduza o intervalo das linhas de controlo ou active os troços de controlo nos cantos.',
-    en: 'One of the {total} lines has fewer than two crossings with control lines and cannot be levelled properly. Reduce the control line interval or enable the control sections at the corners.',
+    en: 'One of the {total} lines has fewer than two crossings with control lines and cannot be levelled properly. Reduce the control line interval or enable the control stretches at the corners.',
   },
   'preflight.mag-flight-no-control': {
     pt: 'Estes voos não têm linhas de controlo e não podem ser nivelados com os restantes: {flights}. Altere a divisão ou o contorno da área.',

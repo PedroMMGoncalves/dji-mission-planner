@@ -102,6 +102,7 @@ export const UI = {
   tabCrit: bi('{n} críticos', '{n} critical'),
   tabCritOne: bi('1 crítico', '1 critical'),
   itemsOf: bi('{f} de {t} itens', '{f} of {t} items'),
+  itemsOfOne: bi('{f} de 1 item', '{f} of 1 item'),
   groupDone: bi('feito', 'done'),
   groupDoneIcon: bi('Grupo feito', 'Group done'),
   perFlight: bi('Por voo', 'Per flight'),
