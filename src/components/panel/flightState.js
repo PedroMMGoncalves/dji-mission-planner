@@ -57,20 +57,38 @@ function densityText(t, { mean, minimum, minimumWhy, range, fewer }) {
 }
 
 /**
+ * O passo entre fotografias, e a sobreposição que dá. Com uma foto por waypoint é o que o
+ * plano tem (`steps`), mais curto do que o pedido; sem plano, só se sabe que não passa dele.
+ * Quando manda a câmara, é o dela.
+ * @param {import('../../mission/photoPace.js').PhotoPace} pace
+ * @param {{params: any, steps?: {minM: number, maxM: number}|null}} o
+ */
+export function photoStep(pace, { params, steps = null }) {
+  const perPoint = params.triggerMode === 'waypoint' && !pace.limited
+  const maxM = (perPoint && steps?.maxM) || pace.stepM
+  // menos de 1 % entre linhas é das contas: um só valor
+  const minM = perPoint && steps && steps.minM < 0.99 * maxM ? steps.minM : maxM
+  const pct = (/** @type {number} */ m) =>
+    pace.overlapPct == null ? null : 100 - ((100 - pace.overlapPct) * m) / pace.stepM
+  return { minM, maxM, minPct: pct(maxM), maxPct: pct(minM), atMost: perPoint && !steps }
+}
+
+/**
  * O que sai dos campos: a distância entre linhas e, com câmara, entre fotografias (a que ela
  * consegue: `pace.stepM`), ou a densidade do LiDAR. Com um valor escrito à mão, a sobreposição
  * que ele dá.
  * @param {T} t
  * @param {{params: any, spacingM: number|null|undefined, acrossM?: number|null,
  *   pace?: import('../../mission/photoPace.js').PhotoPace|null,
- *   density?: Density|null, varies?: boolean}} o
+ *   steps?: {minM: number, maxM: number}|null, density?: Density|null, varies?: boolean}} o
+ *   `steps`: os passos entre fotografias do plano (flownPhotoSteps);
  *   `acrossM`: a largura da faixa; `varies`: sem seguir o terreno, os valores são os da
  *   altura pedida
  * @returns {string|null}
  */
 export function flightResult(
   t,
-  { params, spacingM, acrossM = null, pace = null, density = null, varies = false },
+  { params, spacingM, acrossM = null, pace = null, steps = null, density = null, varies = false },
 ) {
   if (!(spacingM > 0)) return null
   const m = metres(spacingM)
@@ -81,15 +99,19 @@ export function flightResult(
       : side > 0
         ? t('cp.flight.resLinesPct', { m, pct: side })
         : t('cp.flight.resLinesNone', { m })
+  const step = pace && photoStep(pace, { params, steps })
+  const every =
+    step &&
+    t(step.atMost ? 'cp.flight.resPhotosMax' : 'cp.flight.resPhotos', {
+      m: rangeText(step.minM, step.maxM, metres),
+    })
   const photos =
-    pace == null
-      ? null
-      : params.intervalMode === 'manual' && pace.overlapPct != null
-        ? t('cp.flight.resPhotosPct', {
-            m: metres(pace.stepM),
-            pct: Math.round(pace.overlapPct),
-          })
-        : t('cp.flight.resPhotos', { m: metres(pace.stepM) })
+    step && params.intervalMode === 'manual' && step.minPct != null
+      ? t('cp.flight.resPhotosPct', {
+          every,
+          pct: rangeText(step.minPct, step.maxPct, Math.round),
+        })
+      : every
   const text = photos ? t('cp.flight.resBoth', { lines, photos }) : `${lines}.`
   return [varies ? t('cp.flight.resAsked', { text }) : text, density && densityText(t, density)]
     .filter(Boolean)

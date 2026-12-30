@@ -111,8 +111,29 @@ scenario('cartao-camara-lidar', async () => {
     (await realces(mais)).join('|') === 'dupla grelha|30 m entre linhas|intervalo manual',
     (await realces(mais)).join('|'),
   )
-  await voo.getByTestId('back-to-side').click()
-  await voo.getByTestId('back-to-front').click()
+  const dito = (await mais.locator('[id$="-summary"]').textContent()).replace(/\s+/g, ' ')
+  check(
+    'cartão 3: o que se mudou diz-se também em texto, para o leitor de ecrã',
+    dito.split('(alterado)').length === 4 && /dupla grelha \(alterado\)/.test(dito),
+    dito,
+  )
+  // com o teclado, o foco passa ao campo que volta
+  const focado = () =>
+    page.evaluate(() => {
+      const el = /** @type {any} */ (document.activeElement)
+      return el.labels?.[0]?.textContent ?? el.tagName
+    })
+  await voo.getByTestId('back-to-side').press('Enter')
+  await page.waitForTimeout(300)
+  const lateral = await focado()
+  await voo.getByTestId('back-to-front').press('Enter')
+  await page.waitForTimeout(300)
+  const frontal = await focado()
+  check(
+    'cartão 3: «Voltar à sobreposição» com o teclado deixa o foco no campo que volta',
+    /^Sobreposição lateral/.test(lateral) && /^Sobreposição frontal/.test(frontal),
+    `${lateral} | ${frontal}`,
+  )
   await page.waitForTimeout(500)
   const { params } = await savedProject(page)
   check(

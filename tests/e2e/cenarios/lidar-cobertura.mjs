@@ -146,8 +146,12 @@ scenario('lidar-cobertura-e-densidade', async () => {
   await page.screenshot({ path: join(OUT, 'lidar-densidade-1024.png') })
   await page.setViewportSize({ width: 1500, height: 950 })
   const [, prometidos] = /\((\d+) (?:voos|flights)/.exec(proposta) ?? []
-  await page.getByTestId('lidar-density-apply').click()
+  await page.getByTestId('lidar-density-apply').press('Enter')
   await page.waitForTimeout(1000)
+  check(
+    'LiDAR: com o teclado, «Aplicar» deixa o foco na densidade pretendida',
+    await pretendida.evaluate((el) => el === document.activeElement),
+  )
   const dada = extremos(await densidade('stats-density'))[0]
   check(
     'LiDAR: a densidade pretendida propõe sem mudar nada, e o botão dá-a com os voos ditos',

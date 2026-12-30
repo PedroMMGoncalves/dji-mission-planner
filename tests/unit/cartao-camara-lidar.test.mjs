@@ -51,6 +51,26 @@ describe('a frase do resultado', () => {
     )
   })
 
+  test('uma foto por waypoint: o passo do plano, e não o pedido; sem plano, o máximo', () => {
+    const escrito = pace({ askedM: 200, alongM: 400 })
+    const o = { spacingM: 24, acrossM: 80, pace: escrito }
+    const params = comP({ triggerMode: 'waypoint', intervalMode: 'manual' })
+    const steps = { minM: 166.52, maxM: 166.71 }
+    expect(flightResult(pt, { ...o, params, steps })).toBe(
+      '24 m entre linhas e uma foto a cada 166.7 m (58 % de sobreposição frontal).',
+    )
+    expect(flightResult(pt, { ...o, params, steps: { minM: 160, maxM: 200 } })).toBe(
+      '24 m entre linhas e uma foto a cada 160–200 m (50–60 % de sobreposição frontal).',
+    )
+    expect(flightResult(pt, { ...o, params })).toBe(
+      '24 m entre linhas e uma foto no máximo a cada 200 m (50 % de sobreposição frontal).',
+    )
+    // por distância, o plano não tem pontos de fotografia: vale o intervalo
+    expect(flightResult(pt, { ...o, params: { ...params, triggerMode: 'distance' }, steps })).toBe(
+      '24 m entre linhas e uma foto a cada 200 m (50 % de sobreposição frontal).',
+    )
+  })
+
   test('valores escritos à mão: a sobreposição que dão', () => {
     const params = comP({ spacingMode: 'manual', manualSpacing: 30, intervalMode: 'manual' })
     expect(

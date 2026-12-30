@@ -108,8 +108,12 @@ scenario('l3-fotografias', async () => {
       .evaluate((b) => b.contains(document.activeElement) && document.activeElement !== b),
   )
 
-  await cartao.getByTestId('l3-photo-slower').click()
+  await cartao.getByTestId('l3-photo-slower').press('Enter')
   await aviso.waitFor({ state: 'detached' })
+  check(
+    'L3: com o teclado, o foco passa do botão que sai ao campo da sobreposição',
+    await cartao.getByTestId('l3-photo-overlap').evaluate((el) => el === document.activeElement),
+  )
   const lento = await savedProject(page)
   check(
     'L3: o botão baixa a velocidade para 6.7 m/s, e o aviso sai',

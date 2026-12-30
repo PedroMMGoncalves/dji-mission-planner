@@ -6,6 +6,7 @@ import { flightNames, rangeText, tCount } from '../../i18n/format.js'
 import { paceWarning, speedLoweredText } from '../../i18n/pace.js'
 import { wrapAngle } from '../../mission/angles.js'
 import { terrainWaypointCount } from '../../mission/blocks.js'
+import { useT } from '../../i18n.jsx'
 import { errorText } from '../../utils/appError.js'
 import NumberInput from '../NumberInput.jsx'
 import { RangeInput } from '../RangeInput.jsx'
@@ -13,6 +14,7 @@ import { fieldBox, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Notice } from '../ui/Notice.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
+import { Units } from '../ui/Units.jsx'
 
 /** Erro do seguimento de terreno (código de useAreaMission) na língua da interface. */
 export function followErrorText(res, t) {
@@ -47,9 +49,11 @@ export function FlightNotices({
             routeClearance.minM < params.altitude / 2 ? 'text-amber-300' : 'text-slate-400'
           }`}
         >
-          {t('cp.flight.aglOverArea', {
-            range: rangeText(routeClearance.minM, routeClearance.maxM, Math.round),
-          })}
+          <Units>
+            {t('cp.flight.aglOverArea', {
+              range: rangeText(routeClearance.minM, routeClearance.maxM, Math.round),
+            })}
+          </Units>
         </p>
       )}
       {params.altitude > 120 && (
@@ -70,7 +74,7 @@ export function FlightNotices({
       {triggerWarn && <Notice>{paceWarning(t, triggerWarn)}</Notice>}
       {speedLowered && (
         <p className="text-xs leading-relaxed text-slate-300" data-testid="speed-lowered">
-          {speedLoweredText(t, speedLowered)}
+          <Units>{speedLoweredText(t, speedLowered)}</Units>
         </p>
       )}
       {speedLowered && flownOut > 0 && (
@@ -194,16 +198,24 @@ export function LineDirection({
 }
 
 /**
- * O estado do que está noutro sítio, com o que se mudou realçado.
+ * O estado do que está noutro sítio, com o que se mudou realçado, e dito a quem não vê a cor.
  * @param {{items: import('./flightState.js').StateItem[]}} props
  */
-export const StateText = ({ items }) =>
-  items.map((it, i) => (
+export function StateText({ items }) {
+  const t = useT()
+  return items.map((it, i) => (
     <Fragment key={it.text}>
       {i > 0 && ' · '}
-      <span className={it.changed ? 'text-sky-300' : undefined}>{it.text}</span>
+      {/* `relative`: o texto escondido fica no sítio, e não estica a página */}
+      <span className="relative">
+        <span className={it.changed ? 'text-sky-300' : undefined}>
+          <Units>{it.text}</Units>
+        </span>
+        {it.changed && <span className="sr-only"> {t('cards.sum.changed')}</span>}
+      </span>
     </Fragment>
   ))
+}
 
 /** As cotas e os waypoints que o seguimento de terreno deu, numa frase. */
 export const followResultText = (t, res, photoStepM) =>
@@ -227,3 +239,45 @@ export const followWarnings = (t, res, flightLabelOf) =>
       t,
     ),
   )
+
+/**
+ * O que há a dizer do terreno por baixo de «Seguir o terreno» ligado: o relevo que falta, com
+ * os botões para o carregar, e os avisos do plano. As cotas e os waypoints estão na gaveta.
+ * @param {{t: import('./magSummary.js').T, tf: boolean, hasRing: boolean, terrainStatus: string,
+ *   terrainCovers: any, terrainButtons: any, terrainResult: any,
+ *   flightLabelOf: (id: any) => string}} props
+ */
+export function TerrainNotes({
+  t,
+  tf,
+  hasRing,
+  terrainStatus,
+  terrainCovers,
+  terrainButtons,
+  terrainResult,
+  flightLabelOf,
+}) {
+  if (!tf) return null
+  const outside = terrainStatus === 'ready' && !terrainCovers
+  const missing = hasRing && (outside || terrainStatus === 'idle' || terrainStatus === 'error')
+  return (
+    <>
+      {missing && (
+        <>
+          <Notice testId="follow-no-terrain">
+            {t(outside ? 'cp.terrain.outOfCoverage' : 'cp.terrain.missing')}
+          </Notice>
+          {terrainButtons}
+        </>
+      )}
+      {terrainResult &&
+        !terrainResult.error &&
+        followWarnings(t, terrainResult, flightLabelOf).map((w, i) => (
+          <p key={i} className="text-xs leading-relaxed text-amber-300">
+            <Units>{w}</Units>
+          </p>
+        ))}
+      {terrainResult?.error && <Notice tone="error">{followErrorText(terrainResult, t)}</Notice>}
+    </>
+  )
+}

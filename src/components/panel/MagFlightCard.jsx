@@ -11,8 +11,9 @@ import { Help } from '../ui/Help.jsx'
 import { Notice } from '../ui/Notice.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
+import { Units } from '../ui/Units.jsx'
 import { CalibrationExport } from './CalibrationExport.jsx'
-import { FlightNotices, LineDirection, followErrorText, followWarnings } from './flightParts.jsx'
+import { FlightNotices, LineDirection, TerrainNotes } from './flightParts.jsx'
 import { controlLinesSummary, designSummary, orientationSummary } from './magSummary.js'
 
 /**
@@ -46,6 +47,8 @@ import { controlLinesSummary, designSummary, orientationSummary } from './magSum
  *   validation: any,
  *   onSetAngleOptimal: (...args: any[]) => any,
  *   terrainReady: boolean,
+ *   terrainStatus: string,
+ *   terrainButtons: any,
  *   terrainCovers: any,
  *   terrainResult: any,
  *   mode: string,
@@ -86,6 +89,9 @@ export default function MagFlightCard({
   validation,
   onSetAngleOptimal,
   terrainReady,
+  terrainStatus,
+  // descarregar ou importar o relevo, os do cartão «Área e relevo»
+  terrainButtons,
   terrainCovers,
   terrainResult,
   // o rótulo de um voo pelo id
@@ -179,7 +185,7 @@ export default function MagFlightCard({
             }`}
             data-testid="mag-fit"
           >
-            {t(verdict.key, verdict.vars)}
+            <Units>{t(verdict.key, verdict.vars)}</Units>
           </p>
         </Help>
       )}
@@ -218,18 +224,16 @@ export default function MagFlightCard({
             {t('cp.mag.needsTf')}
           </p>
         )}
-        {/* as cotas e os waypoints estão na gaveta; os avisos, aqui */}
-        {tf &&
-          terrainResult &&
-          !terrainResult.error &&
-          followWarnings(t, terrainResult, flightLabelOf).map((w, i) => (
-            <p key={i} className="text-xs leading-relaxed text-amber-300">
-              {w}
-            </p>
-          ))}
-        {tf && terrainResult?.error && (
-          <Notice tone="error">{followErrorText(terrainResult, t)}</Notice>
-        )}
+        <TerrainNotes
+          t={t}
+          tf={tf}
+          hasRing={hasRing}
+          terrainStatus={terrainStatus}
+          terrainCovers={terrainCovers}
+          terrainButtons={terrainButtons}
+          terrainResult={terrainResult}
+          flightLabelOf={flightLabelOf}
+        />
       </div>
       {/* a calibração e o ponto dela no cartão; as medidas, na gaveta (#161) */}
       <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
@@ -332,10 +336,12 @@ export default function MagFlightCard({
         {magProposal && (
           <>
             <p className="text-xs leading-relaxed text-slate-300" data-testid="mag-proposal">
-              {t(magProposal.raised ? 'cp.mag.proposalRaised' : 'cp.mag.proposal', {
-                h: magProposal.altitudeM,
-                s: magProposal.spacingM,
-              })}
+              <Units>
+                {t(magProposal.raised ? 'cp.mag.proposalRaised' : 'cp.mag.proposal', {
+                  h: magProposal.altitudeM,
+                  s: magProposal.spacingM,
+                })}
+              </Units>
             </p>
             <Button
               size="lg"

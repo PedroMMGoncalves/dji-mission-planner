@@ -579,6 +579,8 @@ export default function ControlPanel({
     validation,
     onSetAngleOptimal,
     terrainReady,
+    terrainStatus: terrain.status,
+    terrainButtons,
     terrainCovers,
     terrainResult,
     // o rótulo de um voo pelo id
@@ -722,6 +724,8 @@ export default function ControlPanel({
             spacing={spacing}
             acrossM={areaParams.footprint.across}
             pace={areaParams.pace}
+            plan={plan}
+            blocks={blocks}
             pointDensity={lidar?.pointDensity ?? null}
           />
         )}

@@ -22,6 +22,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Fotografias da L3: a velocidade máxima mostrada é a que tira o aviso** (13.3, 10 e 6.7 m/s para 60, 70
   e 80 % a 80 m). Uma que a aeronave não consegue voar aparece com um traço.
 
+### Corrigido (cartões da missão e dos parâmetros de voo)
+
+- **Com uma foto por waypoint, a frase do resultado diz o passo que se voa**, e não o pedido; sem
+  plano, diz «no máximo a cada».
+- **«Seguir o terreno» sem relevo, ou com relevo que não cobre a área, avisa no próprio cartão**, com
+  os botões para o carregar.
+- Num ecrã de 360 px o texto dos botões do projecto e dos modelos já não sai deles, um número não se
+  separa da sua unidade e os «?» não ficam por cima uns dos outros. Com o teclado, o foco passa ao
+  campo que o botão mudou, e o leitor de ecrã diz o que foi alterado na gaveta.
+
 ### Corrigido (densidade mínima do LiDAR)
 
 - **A densidade mínima conta o modo de varrimento e as faixas que passam em todo o lado.** Supunha os

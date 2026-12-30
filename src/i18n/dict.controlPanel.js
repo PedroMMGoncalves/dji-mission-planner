@@ -229,8 +229,12 @@ export default {
   },
   'cp.flight.resPhotos': { pt: 'uma foto a cada {m} m', en: 'a photo every {m} m' },
   'cp.flight.resPhotosPct': {
-    pt: 'uma foto a cada {m} m ({pct} % de sobreposição frontal)',
-    en: 'a photo every {m} m ({pct} % forward overlap)',
+    pt: '{every} ({pct} % de sobreposição frontal)',
+    en: '{every} ({pct} % forward overlap)',
+  },
+  'cp.flight.resPhotosMax': {
+    pt: 'uma foto no máximo a cada {m} m',
+    en: 'a photo at most every {m} m',
   },
   'cp.flight.resBoth': { pt: '{lines} e {photos}.', en: '{lines} and {photos}.' },
   'cp.flight.resAsked': { pt: 'À altura pedida, {text}', en: 'At the requested height, {text}' },
@@ -1554,6 +1558,10 @@ export default {
   'cp.terrain.demGrid': {
     pt: '({crs}, grelha ~{res} m)',
     en: '({crs}, ~{res} m grid)',
+  },
+  'cp.terrain.missing': {
+    pt: 'Sem relevo carregado, o voo não segue o terreno.',
+    en: 'Without terrain loaded, the flight does not follow the ground.',
   },
   'cp.terrain.outOfCoverage': {
     pt: 'A área actual sai fora do relevo carregado — volte a descarregar o relevo global ou importe um MDT que a cubra.',

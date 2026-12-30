@@ -140,6 +140,39 @@ export const loweredText = (l) => ({
   min: l.minS.toFixed(1),
 })
 
+/** As fotografias de cada linha, com uma por waypoint. */
+function* linePhotos(/** @type {any} */ plan) {
+  let at = 0
+  for (const count of plan.perLine) {
+    const from = at
+    at += count
+    yield plan.waypoints
+      .slice(from, at)
+      .filter((_, k) => plan.perWaypoint[from + k]?.actions?.includes('takePhoto'))
+  }
+}
+
+/**
+ * O passo entre fotografias que se voa com uma por waypoint: cada linha divide-se em passos
+ * iguais, que não passam do intervalo pedido mas ficam mais curtos do que ele.
+ * @param {any[]} plans o plano, ou os voos em que se dividiu
+ * @returns {{minM: number, maxM: number}|null} o menor e o maior, dentro de cada linha; null
+ *   sem pontos de fotografia
+ */
+export function flownPhotoSteps(plans) {
+  let [minM, maxM] = [Infinity, 0]
+  for (const plan of plans) {
+    if (!plan?.perLine || !plan.perWaypoint) continue
+    for (const photos of linePhotos(plan))
+      for (let i = 1; i < photos.length; i++) {
+        const m = shortDistM(photos[i - 1], photos[i])
+        minM = Math.min(minM, m)
+        maxM = Math.max(maxM, m)
+      }
+  }
+  return maxM > 0 ? { minM, maxM } : null
+}
+
 /**
  * As linhas de uma foto por waypoint onde duas fotografias seguidas ficam mais perto do que
  * a câmara acompanha: linhas curtas com uma zona a não sobrevoar em cada ponta, de que as
@@ -150,12 +183,8 @@ export const loweredText = (l) => ({
  */
 export function tightPhotoLines(plan, minStepM = 0) {
   if (!(minStepM > 0) || !plan?.perLine || !plan.perWaypoint) return null
-  let [n, stepM, at] = [0, Infinity, 0]
-  for (const count of plan.perLine) {
-    const photos = plan.waypoints
-      .slice(at, at + count)
-      .filter((_, k) => plan.perWaypoint[at + k]?.actions?.includes('takePhoto'))
-    at += count
+  let [n, stepM] = [0, Infinity]
+  for (const photos of linePhotos(plan)) {
     const least = Math.min(...photos.slice(1).map((p, i) => shortDistM(photos[i], p)))
     // (um centímetro é das contas)
     if (!(least < minStepM - 0.01)) continue

@@ -494,7 +494,7 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
   reabrir.
 - ☐ Cartão 3 com uma câmara, com a L3 e com o Mapper+: ler a frase por baixo dos campos; na
   gaveta, ligar **Espaçamento manual entre linhas** e a dupla grelha; fechar e carregar em
-  **Voltar à sobreposição lateral**.
+  **Voltar à sobreposição lateral** (com o Enter, o foco passa ao campo que volta).
   **Esperado:** com câmara, a frase diz a distância entre linhas e entre fotografias; com LiDAR,
   a densidade média e a mínima (quando se calcula), e a densidade pretendida vem vazia. O campo «Espaçamento» toma o
   lugar da sobreposição lateral, e o cabeçalho deixa de a dizer; o botão da gaveta realça «dupla
