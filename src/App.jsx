@@ -267,6 +267,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     area,
     lidar,
     slack,
+    links,
     circular,
     ops,
     viewshedState,
@@ -540,6 +541,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     geom: guarded.geom,
     lidar,
     slack,
+    links,
     spacing,
     proposal: {
       ready: blocks?.length > 0,

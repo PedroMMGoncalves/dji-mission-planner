@@ -204,6 +204,21 @@ export const LANE_GAP_K = 1.6
  */
 export const MAX_CHECKED_LINES = 8000
 
+/**
+ * [fracções] Intervalos entre linhas de controlo que se experimentam para ligar voos, em partes do
+ * que está escolhido: a 5 espaçamentos, 4, 3 e 2.
+ */
+export const LINK_CONTROL_STEPS = [0.8, 0.6, 0.4]
+
+/**
+ * [linhas] Plano maior em que se procura o que liga os voos: são até nove planos, e o ecrã parava
+ * enquanto se procurava.
+ */
+export const LINK_MAX_LINES = 1500
+
+/** [°] Ângulo entre as linhas e as estruturas, abaixo do qual as linhas vão oblíquas de mais. */
+export const MIN_STRIKE_ANGLE_DEG = 60
+
 /** [m] Margem por omissão entre a rota e uma zona a não sobrevoar. */
 export const NO_FLY_DEFAULT_MARGIN_M = 10
 

@@ -91,6 +91,21 @@ export default {
     pt: 'Reduzir o espaçamento para {s} m ({cost})',
     en: 'Reduce the spacing to {s} m ({cost})',
   },
+  'preflight.act.linkControl': {
+    pt: 'linhas de controlo a cada {n} espaçamentos',
+    en: 'control lines every {n} spacings',
+  },
+  'preflight.act.linkCorners': {
+    pt: 'troços de controlo nos cantos',
+    en: 'control stretches at the corners',
+  },
+  'preflight.act.linkAnd': { pt: ' e ', en: ' and ' },
+  'preflight.act.linkAngle': {
+    pt: 'direcção das linhas a {deg}°',
+    en: 'line direction at {deg}°',
+  },
+  'preflight.act.linkTime': { pt: '+{pct} % de tempo de voo', en: '+{pct} % flight time' },
+  'preflight.act.linkNoTime': { pt: 'sem mais tempo de voo', en: 'no extra flight time' },
   'preflight.act.restoreCells': {
     pt: 'Reactivar todas as células',
     en: 'Re-enable all cells',
@@ -645,6 +660,10 @@ export default {
   'preflight.mag-flights-unlinked': {
     pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Active a sobreposição de uma linha entre voos ou acrescente linhas de controlo.',
     en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. Turn on the one-line overlap between flights or add control lines.',
+  },
+  'preflight.mag-flights-unlinked-active': {
+    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Com esta forma da área e esta direcção das linhas, a sobreposição entre voos e as linhas de controlo activas não chegam para os ligar.',
+    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. With this area shape and line direction, the overlap between flights and the control lines already on are not enough to link them.',
   },
   'preflight.mag-flights-unlinked-cells': {
     pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Use a divisão «Bateria» com linhas de controlo.',

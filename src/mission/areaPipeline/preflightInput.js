@@ -200,6 +200,7 @@ export function magnetometerInput({
     strikeOn: Boolean(params.magStrikeOn),
     angleToStrike: angleToStrike(params.angle, params.magStrikeDeg || 0),
     controlEvery: params.magControlEvery,
+    overlapLines: params.magOverlapLines,
     margin: Boolean(params.magMargin),
     calibration: {
       on: Boolean(params.magCalibration),

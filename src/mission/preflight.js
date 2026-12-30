@@ -35,6 +35,7 @@ import {
   COARSE_TERRAIN_MIN_AGL_M,
   NO_FLY_LOST_HA,
   TAKEOFF_RADIUS_TOL_M,
+  MIN_STRIKE_ANGLE_DEG,
 } from './limits/controlLines.js'
 import {
   WAYPOINT_SOFT_LIMIT,
@@ -1457,6 +1458,10 @@ const UNLINKED_CODES = {
   grid: 'mag-flights-unlinked-grid',
 }
 
+/** Onde ela entra: com as duas ligações activas, o texto não pode mandar activá-las. */
+const unlinkedCode = (m) =>
+  m.controlEvery > 0 && m.overlapLines > 0 ? 'mag-flights-unlinked-active' : 'mag-flights-unlinked'
+
 /**
  * Desenho do levantamento magnético (só com `m.altitudeM`): os critérios
  * de Reid (1980) para a razão espaçamento / altura, o objectivo pedido, a
@@ -1496,7 +1501,7 @@ function magDesignItems(m) {
     out.push(item('warn', 'mag-few-lines', { n: m.surveyRows, min: MAG_MIN_ROWS }))
   if (m.minSourceM > 0 && m.altitudeM > m.minSourceM)
     out.push(item('warn', 'mag-source-lost', { h: said.h, src: round1(m.minSourceM) }))
-  if (m.strikeOn && m.angleToStrike < 60)
+  if (m.strikeOn && m.angleToStrike < MIN_STRIKE_ANGLE_DEG)
     out.push(item('warn', 'mag-lines-oblique', { ang: Math.round(m.angleToStrike) }))
   if (!(m.controlEvery > 0)) out.push(item('warn', 'mag-no-control'))
   // linhas que as linhas de controlo cruzam menos de duas vezes (#91)
@@ -1506,7 +1511,7 @@ function magDesignItems(m) {
     out.push(item('warn', 'mag-flight-no-control', { flights: m.bareFlights.join(', ') }))
   if (m.flightGroups > 1)
     out.push(
-      item('warn', UNLINKED_CODES[m.noOverlap] ?? 'mag-flights-unlinked', {
+      item('warn', UNLINKED_CODES[m.noOverlap] ?? unlinkedCode(m), {
         n: m.flights,
         groups: m.flightGroups,
       }),
