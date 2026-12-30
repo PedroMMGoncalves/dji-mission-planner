@@ -86,7 +86,12 @@ export function useProjectReset({
     () =>
       token
         ? JSON.stringify([
-            serializeProject({ ...projectState, missionMode: null, battery: null }),
+            serializeProject({
+              ...projectState,
+              missionMode: null,
+              battery: null,
+              flownMarks: null,
+            }),
             missionBattery,
           ])
         : null,

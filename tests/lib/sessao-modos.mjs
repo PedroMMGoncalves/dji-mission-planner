@@ -26,6 +26,7 @@ export async function abrirModos({ terrain = null } = {}) {
   const { useDayOperation } = await import('../../src/hooks/useDayOperation.js')
   const { storeChecklist } = await import('../../src/hooks/useFlightLog.js')
   const { useFlownGuard, useFlownLoss } = await import('../../src/hooks/useFlownGuard.js')
+  const { useFlownMarks } = await import('../../src/hooks/useFlownMarks.js')
   const { useGuardedSettings } = await import('../../src/hooks/useGuardedSettings.js')
   const { useHardware } = await import('../../src/hooks/useHardware.js')
   const { useImportCheck } = await import('../../src/hooks/useImportCheck.js')
@@ -39,6 +40,10 @@ export async function abrirModos({ terrain = null } = {}) {
     const [missionName, setMissionName] = useState('modos')
     const [safety, setSafety] = useState({ ...DEFAULT_SAFETY })
     const [data, setData] = useState(terrain)
+    const [status, setStatus] = useState(/** @type {string|null} */ (null))
+    const [missingDem, setMissingDem] = useState(/** @type {string|null} */ (null))
+    const [flownMarks, setFlownMarks] = useState(null)
+    const [epoch, setEpoch] = useState(0)
     const [terrainFollow, setTerrainFollow] = useState({ ...DEFAULT_TERRAIN_FOLLOW })
     const [mode, setMode] = useState('idle')
     const [missionMode, setMissionMode] = useState('area')
@@ -57,7 +62,7 @@ export async function abrirModos({ terrain = null } = {}) {
     })
     const basesState = useBasesState()
     const terrainStore = {
-      terrain: { status: data ? 'ready' : 'idle', data, error: null },
+      terrain: { status: status ?? (data ? 'ready' : 'idle'), data, error: null },
       terrainFollow,
       setTerrainFollow,
     }
@@ -97,6 +102,10 @@ export async function abrirModos({ terrain = null } = {}) {
       ...{ ...own, connect: flown.connect, log: day.log, hw, areaParams, geom, basesState },
       ...{ terrainState, area, modeMemory, safety },
     })
+    const marks = useFlownMarks({
+      ...{ marks: flown.marks, held: flownMarks, setHeld: setFlownMarks, hw, missingDem, epoch },
+      ...{ setEquipment: guarded.hw.setEquipment, settled: status !== 'loading', delayMs: 0 },
+    })
     const templates = useMissionTemplates({
       ...{ ...own, hw, areaParams, geom, terrainState, safety, setSafety, guard },
       ...{ modeMemory, setModeMemory, mode: missionMode, showMode: setMissionMode },
@@ -115,6 +124,9 @@ export async function abrirModos({ terrain = null } = {}) {
       ...{ day, flown, templates, mapActions, baseActions, modeMemory, missionMode, mode },
       ...{ modeFlown, setData, abrirModo: abrir, setTerrainFollow, setSafety, draftVertices },
       ...{ area, setDraftVertices, safetyChecks, preflight, links: routes.links },
+      ...{ corridorOnTerrain: routes.corridorOnTerrain },
+      ...{ area, setDraftVertices, guard, marks, flownMarks, setFlownMarks, setEpoch },
+      ...{ setStatus, setMissingDem },
       // o que os painéis chamam: os de antes de os modos perguntarem eram os de origem
       painel: { ...own, ...guarded },
     })
@@ -129,6 +141,11 @@ export async function abrirModos({ terrain = null } = {}) {
   }
   return Object.assign(s, {
     act: later,
+    /** Deixa correr a conta do que deixou de contar, que espera pelo fim do gesto. */
+    espera: () =>
+      act(async () => {
+        await new Promise((r) => setTimeout(r, 30))
+      }),
     /** Os voos do separador aberto, como a checklist os recebe. */
     voos: () => planFlights(s.modeFlown?.blocks, s.modeFlown?.layout.byBlock),
     /** Marca no registo, com a hora, os voos do separador aberto. */

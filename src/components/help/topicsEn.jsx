@@ -501,7 +501,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 to be flown, the app says how many and asks before going on: in the area and the
                 zones, but also in a parameter (the altitude, the spacing, the sensor), the split, a
                 base, or when applying a template. Flights done in the face, orbit, corridor and
-                circular modes count too: they use the same aircraft and the same sensor.
+                circular modes count too: they use the same aircraft and the same sensor. The same
+                goes for a new terrain or for <Kbd>Ctrl+Z</Kbd>. Whatever changed without you asking
+                (the settings, with another mission open) is reported in a notice at the top.
               </p>
             </>
           ),

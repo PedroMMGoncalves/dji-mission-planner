@@ -1206,6 +1206,54 @@
         }
       }
     },
+    "flownMarks": {
+      "description": "Os voos feitos do registo que contavam no plano ao gravar, e os valores da Configuracao com que se planeou: ao reabrir, a aplicacao diz quais deixaram de contar e porque. Ausente sem voos feitos.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flights",
+        "limits"
+      ],
+      "properties": {
+        "flights": {
+          "description": "O resumo de cada linha feita do registo de voos.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5000,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vlosM",
+            "zoneRadiusM",
+            "zoneMaxReliefM"
+          ],
+          "properties": {
+            "vlosM": {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 5000
+            },
+            "zoneRadiusM": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 500
+            },
+            "zoneMaxReliefM": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        }
+      }
+    },
     "demFile": {
       "description": "Ficheiro de relevo importado: so o nome e se e um MDT (so o chao) ou um MDS (com vegetacao e construcoes). O ficheiro nao vai no projecto; a escolha volta quando um ficheiro com o mesmo nome for reimportado.",
       "type": "object",

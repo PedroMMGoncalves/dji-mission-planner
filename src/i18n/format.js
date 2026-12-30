@@ -88,3 +88,19 @@ export function flightNames(t, labels) {
     ? t('flights.namedMore', { list, n: more })
     : tCount(t, 'flights.named', labels.length, { list })
 }
+
+/**
+ * Os voos de vários modos: os da área e, com o nome do modo, os dos outros.
+ * @param {(key: string, vars?: any) => string} t
+ * @param {Array<{mode: string, labels: string[]}>} groups
+ * @param {(labels: string[]) => string} [of] como se escreve cada lista
+ */
+export const flightsByMode = (t, groups, of = (list) => flightNames(t, list)) =>
+  groups
+    .filter((g) => g.labels.length > 0)
+    .map((g) =>
+      g.mode === 'area'
+        ? of(g.labels)
+        : t('flownMarks.ofMode', { flights: of(g.labels), mode: t(`mode.${g.mode}`) }),
+    )
+    .join('; ')

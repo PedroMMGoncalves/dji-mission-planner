@@ -20,6 +20,8 @@ import { useMapInteractions } from './hooks/useMapInteractions.js'
 import { useDayOperation } from './hooks/useDayOperation.js'
 import { useFileChecklist } from './hooks/useFileChecklist.js'
 import { useFlownGuard, useFlownLoss } from './hooks/useFlownGuard.js'
+import { useFlownMarks } from './hooks/useFlownMarks.js'
+import { resolvePlace } from './mission/preflightActions.js'
 import { useImportCheck } from './hooks/useImportCheck.js'
 import { useGuardedSettings } from './hooks/useGuardedSettings.js'
 import { usePreflight } from './hooks/usePreflight.js'
@@ -139,6 +141,10 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
   const [demMemory, setDemMemory] = useState(
     /** @type {{label: string, surface: 'dtm'|'dsm'}|null} */ (null),
   )
+  // os voos feitos que o projecto conta (src/hooks/useFlownMarks.js)
+  const [flownMarks, setFlownMarks] = useState(
+    /** @type {import('./mission/flownMarks.js').FlownMarks|null} */ (null),
+  )
   const { viewshedLayerOn, setViewshedLayerOn } = useViewshedLayer()
   const [mode, setMode] = useState('idle') // 'idle' | 'draw' | 'anchor' | 'base' | 'inspect' | 'face'
   // no telemóvel, uma ferramenta pedida no painel mostra o mapa onde se usa
@@ -244,6 +250,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     hw,
     safety,
     altitude: params.altitude,
+    guard: flown.guard,
   })
   const { terrainFollow } = terrainState
 
@@ -536,6 +543,20 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     area,
     circular,
     fileLog,
+    flownMarks,
+    setFlownMarks,
+  })
+  // os que deixam de contar sem se perguntar: a Configuração mudada com outra missão
+  // aberta, ou outro relevo (src/hooks/useFlownMarks.js)
+  const lostMarks = useFlownMarks({
+    marks: flown.marks,
+    held: flownMarks,
+    setHeld: setFlownMarks,
+    hw,
+    setEquipment: guarded.hw.setEquipment,
+    settled: terrainState.settled,
+    missingDem: terrainState.demFileLabel ? null : (demMemory?.label ?? null),
+    epoch: session.epoch,
   })
 
   // os botões do preflight, e o que por eles mudou, com o que o repõe
@@ -626,6 +647,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
       [obstacleM, setObstacleM],
       [demMemory, setDemMemory],
       [modeMemory, setModeMemory],
+      [flownMarks, setFlownMarks],
       [missionMode, setMissionMode],
       [mode, setMode],
       [draftVertices, setDraftVertices],
@@ -697,6 +719,8 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
           baseActions={baseActions}
           session={session}
           reset={reset}
+          lostMarks={lostMarks}
+          onLoadTerrain={() => openPlace(resolvePlace('terrain', missionMode))}
           onReset={() => setShowReset(true)}
           missionName={missionName}
           setMissionName={guarded.setMissionName}

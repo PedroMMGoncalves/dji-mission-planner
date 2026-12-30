@@ -18,3 +18,6 @@ export const PROJECT_ANCHOR_SIDE_M = 50000
 
 /** [caracteres] O rótulo de um voo feito fixo, no máximo. */
 export const FIXED_LABEL_CHARS = 40
+
+/** [voos] Voos feitos que um projecto diz contar, no máximo. */
+export const PROJECT_FLOWN_MARKS_MAX = 5000

@@ -225,11 +225,15 @@ describe('o registo de voos partilhado pelos modos', () => {
     const c = de('corridor')
     const feito = markFlightDone([], '1', '11:00', c.linhas, c.voos)
     expect([...doneLabels(feito, de('orbit').voos)]).toEqual([])
-    const outra = c.voos.map((v) => ({
-      ...v,
-      bloco: { ...v.bloco, missao: { ...v.bloco.missao, rota: v.bloco.missao.rota * 2 } },
-    }))
-    expect([...doneLabels(feito, outra)]).toEqual([])
+    const { rota, planta } = c.voos[0].bloco.missao
+    const com = (missao) =>
+      c.voos.map((v) => ({
+        ...v,
+        bloco: { ...v.bloco, missao: { ...v.bloco.missao, ...missao } },
+      }))
+    expect([...doneLabels(feito, com({ rota: rota * 2, planta: planta * 2 }))]).toEqual([])
+    // só mais subidas, com outro relevo: em planta é a mesma rota
+    expect([...doneLabels(feito, com({ rota: rota * 2 }))]).toEqual(['1'])
   })
 
   test('uma hora escrita numa linha de outro modo não leva o bloco deste', () => {

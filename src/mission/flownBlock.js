@@ -53,9 +53,10 @@ export { SAME_BLOCK_MIN_FRACTION } from './limits/division.js'
  */
 /**
  * @typedef {{altura: number|null, espaco: number|null, sensor: string|null,
- *   aquisicao?: string, modo?: string, rota?: number, figura?: number}} FlownMission
+ *   aquisicao?: string, modo?: string, rota?: number, planta?: number, figura?: number}} FlownMission
  *   a altura de voo e o espaçamento das linhas (m), o sensor e, num LiDAR com modos
- *   de aquisição (a L3), os que se voaram; fora da Área, o modo e o comprimento da rota (m);
+ *   de aquisição (a L3), os que se voaram; fora da Área, o modo e o comprimento da rota (m),
+ *   com as subidas e descidas (`rota`) e em planta (`planta`, que falta nos registos anteriores);
  *   num voo só com a figura de calibração, a altura dela
  */
 /** @typedef {{blockId: number, label: string, bloco: FlownBlock}} PlanFlight */
@@ -246,6 +247,7 @@ const isMission = (m) =>
   (m.aquisicao === undefined || typeof m.aquisicao === 'string') &&
   (m.modo === undefined || typeof m.modo === 'string') &&
   (m.rota === undefined || Number.isFinite(m.rota)) &&
+  (m.planta === undefined || Number.isFinite(m.planta)) &&
   (m.figura === undefined || Number.isFinite(m.figura))
 /**
  * O bloco tem a forma que o registo grava? Um campo pode faltar (os registos
@@ -331,7 +333,8 @@ function sameMission(a, b) {
   return (
     lines &&
     (a?.modo ?? 'area') === (b?.modo ?? 'area') &&
-    (!known('rota') || within(a.rota, b.rota)) &&
+    // em planta, a rota é a mesma com outro relevo; sem ela nos dois, a de sempre
+    (known('planta') ? within(a.planta, b.planta) : !known('rota') || within(a.rota, b.rota)) &&
     (!known('sensor') || a.sensor === b.sensor) &&
     (!known('aquisicao') || a.aquisicao === b.aquisicao)
   )

@@ -6,6 +6,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (marcas dos voos feitos)
+
+- **Ctrl+Z e Ctrl+Y perguntam** antes de tirar a marca a voos feitos; «Cancelar» deixa tudo como estava.
+- **Um relevo novo também**: ao importar um ficheiro ou ao descarregar o relevo global, os voos feitos
+  ficam fixos quando a divisão o permite, ou a aplicação pergunta. Se o relevo chega sozinho, um aviso
+  diz os voos que deixaram de contar.
+- **Ao abrir uma missão com a Configuração mudada**, os voos feitos ficam como se voaram ou, onde não é
+  possível, um aviso diz quais deixaram de contar e que valor mudou, com um botão para o repor.
+- **Setas seguidas** voltam a perguntar quando chegam a mais voos, e nunca pelos mesmos. **«Continuar»**
+  mostra a lista de novo se ela entretanto mudou noutro separador.
+- **Corredor e circular**: um relevo com mais subidas já não tira a marca a um voo com a mesma rota.
+- **Ir à Geofísica e reabrir a missão** já não passa o tempo útil acertado numa aeronave para a outra.
+
 ### Adicionado (calibração do IMU no mapa)
 
 - **O mapa e a vista 3D mostram onde a L3 calibra o IMU**, voo a voo: no início, no fim e a meio das

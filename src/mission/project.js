@@ -49,6 +49,7 @@ import {
   normalizeAnchor,
   settleDivision,
 } from './projectMigration.js'
+import { normalizeFlownMarks } from './flownMarks.js'
 import { limitName } from './missionName.js'
 import { readFieldLog } from './fieldLog.js'
 import { textMark } from '../utils/textMark.js'
@@ -101,6 +102,7 @@ export const PROJECT_KEYS = [
   'wpmlVersion',
   'wpmlChosen',
   'demFile',
+  'flownMarks',
 ]
 /** Esquema JSON (draft 2020-12) do ficheiro v3, servido com a aplicação: public/schema/. */
 export const PROJECT_SCHEMA_URL =
@@ -181,6 +183,7 @@ export function serializeProject(state) {
     gcpConfig,
     obstacleHeightM,
     demFile,
+    flownMarks,
     safety,
     wpmlVersion,
     wpmlChosen,
@@ -252,6 +255,9 @@ export function serializeProject(state) {
     // o ficheiro de relevo não vai no projecto: só o nome e se é MDT ou
     // MDS, para a escolha voltar quando o mesmo ficheiro for reimportado
     demFile: normalizeDemFile(demFile) ?? undefined,
+    // os voos feitos que contavam, e a Configuração com que se planearam: ao reabrir,
+    // diz-se se algum deixou de contar (flownMarks.js)
+    flownMarks: flownMarks ?? undefined,
   }
 }
 
@@ -271,6 +277,8 @@ export function projectFingerprint(state) {
     confirmChoices: null,
     divisionNote: null,
     wpmlChosen: null,
+    // sai do registo de voos, que se conta à parte
+    flownMarks: null,
   })
   const text = JSON.stringify([{ ...saved, appVersion: null }, state.missionBattery ?? null])
   return textMark(text)
@@ -337,6 +345,7 @@ export function projectFileName(missionName) {
  *    (dropUnknown)
  *  - obstacleHeightM: vegetação e obstáculos das bacias de visão, 0-60 m
  *  - demFile: nome e tipo (MDT/MDS) do ficheiro de relevo importado, ou null
+ *  - flownMarks: os voos feitos que contavam ao gravar, se o ficheiro o traz e se lê
  *  - safety: acções de segurança, sempre presente
  *  - wpmlVersion: o namespace WPML, sempre presente; wpmlChosen: se o piloto o
  *    escolheu, só quando o ficheiro o diz
@@ -412,6 +421,8 @@ export function normalizeProject(file) {
   if (isObject(p.gcpConfig)) out.gcpConfig = normalizeGcpConfig(p.gcpConfig)
   out.obstacleHeightM = normalizeObstacleM(p.obstacleHeightM)
   out.demFile = normalizeDemFile(p.demFile)
+  const flownMarks = normalizeFlownMarks(p.flownMarks)
+  if (flownMarks) out.flownMarks = flownMarks
   out.safety = normalizeSafety(p.safety)
   // sem o campo, a versão que o Pilot 2 escreve na aeronave (#152)
   out.wpmlVersion = normalizeWpmlVersion(

@@ -14,7 +14,7 @@ const STRIP =
   'flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#6B4E16] bg-[#2A1F0B] px-4 py-2 text-[13px] text-amber-100'
 
 /** @param {{testId: string, children: any}} props */
-const Strip = ({ testId, children }) => (
+export const Strip = ({ testId, children }) => (
   <div role="alert" data-testid={testId} className={STRIP}>
     <IconWarning className="h-4 w-4 flex-none text-amber-300" />
     {children}

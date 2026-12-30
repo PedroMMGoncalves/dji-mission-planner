@@ -45,9 +45,15 @@ export const stampSaved = (
  */
 export function saveStep(body, known, stored) {
   if (stored.body === body) return 'same'
+  // os voos feitos que contam saem do registo, que é dos dois separadores: um deles
+  // já os ter visto não é outra coisa escrita
+  if (stored.body != null && withoutMarks(stored.body) === withoutMarks(body)) return 'write'
   // apagado (os dados do site limpos): não há revisão nenhuma por cima da qual escrever
   return stored.raw === known || stored.raw == null ? 'write' : 'conflict'
 }
+
+const withoutMarks = (/** @type {string} */ body) =>
+  JSON.stringify({ ...JSON.parse(body), flownMarks: undefined })
 
 /** As chaves das cópias datadas de projectos que não se leram (rejectedProjectKey). */
 export function rejectedCopies() {

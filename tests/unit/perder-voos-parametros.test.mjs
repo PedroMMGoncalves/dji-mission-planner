@@ -242,10 +242,12 @@ describe('o número da pergunta', () => {
     expect(feitos()).toHaveLength(antes.length - lost)
     expect(passos()).toBe(n + 1)
     const depois = estado()
-    // o Ctrl+Z devolve o valor e as marcas, sem perguntar, e o Ctrl+Y volta a mudar
+    // o Ctrl+Z devolve o valor e as marcas, sem perguntar; o Ctrl+Y volta a tirá-las, e pergunta
     await s.act(() => s.geom.undoEdit())
     expect([pergunta(), estado(), feitos()]).toEqual([null, era, antes])
     await s.act(() => s.geom.redoEdit())
+    expect(pergunta()).toEqual([antes.length, lost])
+    await responde(true)
     expect([pergunta(), estado()]).toEqual([null, depois])
     expect(feitos()).toHaveLength(antes.length - lost)
   })
@@ -601,5 +603,5 @@ test('no projecto do Lousal conta-se a mudança de um parâmetro', async () => {
 test('sem registo da outra missão, perdem-se todos', () => {
   expect(
     flownLoss({ rows: [], plan: [], project: {}, optsFor: noop }, { missionName: 'x' }),
-  ).toEqual({ total: 0, lost: 0, labels: [] })
+  ).toEqual({ total: 0, lost: 0, labels: [], gone: [] })
 })

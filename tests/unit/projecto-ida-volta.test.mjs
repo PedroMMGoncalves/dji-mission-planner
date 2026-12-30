@@ -68,6 +68,10 @@ const estadoCompleto = () => ({
   ring: quad(0, 0, 400),
   holes: [quad(100, 100, 100)],
   cells: [quad(0, 0, 200), quad(200, 0, 200)],
+  flownMarks: {
+    flights: ['1a2b', '3c4d'],
+    limits: { vlosM: 450, zoneRadiusM: 40, zoneMaxReliefM: 4 },
+  },
   areaOrigin: 'draw',
   partsLeftOut: 2,
   bases: [

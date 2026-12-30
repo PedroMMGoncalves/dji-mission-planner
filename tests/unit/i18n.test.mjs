@@ -263,8 +263,11 @@ const FAMILIES = {
     ...['field', 'calibration', 'params', 'split', 'cells', 'drone', 'battery', 'equipment'],
     ...['terrain', 'safety', 'name', 'template', 'lidar', 'link', 'mode', 'baseMove', 'baseAdd'],
     ...['baseRemove', 'baseRadius', 'basesPropose', 'assign', 'automatic', 'redivide'],
-    ...['axis', 'foot', 'poi'],
+    ...['axis', 'foot', 'poi', 'undo', 'redo', 'relief'],
   ],
+  // porque deixaram de contar voos feitos (FlownLostNotice)
+  'flownLost.limit.*': ['vlosM', 'zoneRadiusM', 'zoneMaxReliefM'],
+  'flownLost.why.*': ['dem', 'relief', 'other'],
 }
 const keysOf = (family) => FAMILIES[family].map((v) => family.split('*').join(v))
 

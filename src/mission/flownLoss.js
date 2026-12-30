@@ -7,8 +7,16 @@
  */
 import { PAYLOADS, isGeophysical } from '../data/drones.js'
 import { anchorArea } from '../utils/geo.js'
-import { matchFlightLog, planFlights, rowEnd, rowMode, withFlownMission } from './flownBlock.js'
+import {
+  flownMissionOf,
+  matchFlightLog,
+  planFlights,
+  rowEnd,
+  rowMode,
+  withFlownMission,
+} from './flownBlock.js'
 import { resolveMissionBattery, vlosFor } from './equipment.js'
+import { freezeFlights } from './fixedFlights.js'
 import { OWN_MODES, modeFlights } from './modeFlights.js'
 import { KIND_PARAMS } from './modeMemory.js'
 import { planMissionFromProject } from './planFromProject.js'
@@ -23,10 +31,10 @@ import { splitPatch } from './plannedSplit.js'
  *   safety?: any, drone?: any, custom?: any, payloadTuning?: any, missionBattery?: any,
  *   equipment?: any, bases?: any[], blockBaseState?: any, tileSel?: any, missionName?: string,
  *   corridor?: Record<string, any>, face?: Record<string, any>, orbit?: Record<string, any>,
- *   circular?: Record<string, any>}} AreaChange
+ *   circular?: Record<string, any>, terrain?: {status: string, data: any}}} AreaChange
  *   `split`: só os campos que mudam; `tileSel` e `blockBaseState`: as células desligadas e as
  *   atribuições manuais, com a disposição a que se referem; `missionName`: o registo passa a
- *   ser o dessa missão; `corridor`, `face`, `orbit` e `circular`: os campos que mudam na
+ *   ser o dessa missão; `terrain`: o relevo que passa a estar carregado; `corridor`, `face`, `orbit` e `circular`: os campos que mudam na
  *   configuração desse modo
  */
 
@@ -87,14 +95,10 @@ export function changedProject(now, change) {
   return out
 }
 
-/**
- * Os voos do plano de um projecto, como o registo os compara, com o rótulo de cada um.
- * @param {Record<string, any>} project
- * @param {Parameters<typeof planMissionFromProject>[1]} opts
- */
-function flightsOf(project, opts) {
-  if (!project.ring) return []
-  const m = planMissionFromProject(project, opts)
+/** @typedef {ReturnType<typeof planMissionFromProject>} Planned */
+
+/** Os voos de uma missão planeada, como o registo os compara. */
+function plannedFlights(/** @type {Planned} */ m, /** @type {Record<string, any>} */ project) {
   return planFlights(
     withFlownMission(m.blocks, {
       altitudeM: m.params.altitude,
@@ -110,28 +114,50 @@ function flightsOf(project, opts) {
 }
 
 /**
+ * Os voos do plano de um projecto, como o registo os compara, com o rótulo de cada um.
+ * @param {Record<string, any>} project
+ * @param {Parameters<typeof planMissionFromProject>[1]} opts
+ */
+const flightsOf = (project, opts) =>
+  project.ring ? plannedFlights(planMissionFromProject(project, opts), project) : []
+
+/**
  * Os voos feitos de agora, e quais deixam de o estar com os voos `next`.
  * @param {any[]|null|undefined} rows o registo de voos
  * @param {import('./flownBlock.js').PlanFlight[]} plan os voos do plano de agora
  * @param {() => import('./flownBlock.js').PlanFlight[]} next os do plano mudado; só se
  *   pedem havendo voos feitos
- * @returns {{total: number, lost: number, labels: string[]}} `labels`: os que se perdem,
- *   pela ordem do registo
+ * @returns {Loss} `labels`: os que se perdem, pela ordem do registo
  */
 export function flightsLost(rows, plan, next) {
   const { done, flightOf } = matchFlightLog(rows, plan)
-  if (done.size === 0) return { total: 0, lost: 0, labels: [] }
+  if (done.size === 0) return lossOf(flightOf, new Set())
   const after = matchFlightLog(rows, next()).flightOf
   // um voo com duas linhas fica feito se uma delas o continuar a dizer
   const kept = new Set()
   for (const [row, flight] of flightOf) if (after.has(row)) kept.add(flight.label)
-  return lossOf(done, kept)
+  return lossOf(flightOf, kept)
 }
 
-/** @param {Set<string>} done @param {Set<string>} kept */
-function lossOf(done, kept) {
-  const labels = [...done].filter((label) => !kept.has(label))
-  return { total: done.size, lost: labels.length, labels }
+/**
+ * `gone`: cada voo que se perde, com as linhas do registo que o diziam feito.
+ * @typedef {{total: number, lost: number, labels: string[],
+ *   gone: Array<{label: string, rows: any[]}>}} Loss
+ */
+
+/**
+ * @param {Map<any, import('./flownBlock.js').PlanFlight>} flightOf as linhas feitas (matchFlightLog)
+ * @param {Set<string>} kept os rótulos que continuam feitos
+ * @returns {Loss}
+ */
+function lossOf(flightOf, kept) {
+  /** @type {Map<string, any[]>} */
+  const done = new Map()
+  for (const [row, { label }] of flightOf) done.set(label, [...(done.get(label) ?? []), row])
+  const gone = [...done]
+    .filter(([label]) => !kept.has(label))
+    .map(([label, r]) => ({ label, rows: r }))
+  return { total: done.size, lost: gone.length, labels: gone.map((f) => f.label), gone }
 }
 
 /** O contorno de cada voo: os planos com os mesmos dividem o chão da mesma maneira. */
@@ -179,14 +205,14 @@ function flownOutcome({ rows, plan, project, optsFor }, change) {
  *   freeze?: () => import('./fixedFlights.js').FixedFlights|null}} now `frozen`: os rótulos
  *   dos voos fixos de agora; `freeze`: os voos feitos do plano de agora, para se fixarem
  * @param {AreaChange} change
- * @returns {{total: number, lost: number, labels: string[],
- *   fixed?: import('./fixedFlights.js').FixedFlights|null}} `fixed`: os voos fixos com a
+ * @returns {Loss & {fixed?: import('./fixedFlights.js').FixedFlights|null}} `fixed`: os voos fixos com a
  *   mudança (null: nenhum); falta quando ficam como estão
  */
 export function flownDecision(now, change) {
   const byHand = 'blockBaseState' in change && !('bases' in change)
   if (change.missionName != null || byHand || (change.split && 'fixedFlights' in change.split))
     return flownLoss(now, change)
+  if ('terrain' in change) return terrainDecision(now, change)
   const { renamed, moved, recut, ...plain } = flownOutcome(now, change)
   const { done } = matchFlightLog(now.rows, now.plan)
   const stale = recut && (now.frozen ?? []).some((label) => !done.has(label))
@@ -203,6 +229,57 @@ export function flownDecision(now, change) {
 }
 
 /**
+ * O mesmo com outro relevo. Fixa-se só para não perder nenhum: um relevo que chega não é uma
+ * edição, e um voo que o registo reconhece fica no plano que ele dá.
+ * @param {Parameters<typeof flownDecision>[0]} now
+ * @param {AreaChange} change
+ * @returns {ReturnType<typeof flownDecision>}
+ */
+function terrainDecision(now, change) {
+  const plain = flownLoss(now, change)
+  const fixed = plain.lost > 0 ? now.freeze?.() : null
+  if (!fixed) return plain
+  const kept = flownLoss(now, { ...change, split: { fixedFlights: fixed } })
+  return kept.lost < plain.lost ? { ...kept, fixed } : plain
+}
+
+/**
+ * As linhas do registo que contam como voos feitos da área com a mudança feita.
+ * @param {Parameters<typeof flownLoss>[0]} now
+ * @param {AreaChange} change
+ * @returns {Set<any>}
+ */
+export function rowsKept({ rows, project, optsFor }, change) {
+  const next = changedProject(project, change)
+  return new Set(matchFlightLog(rows, flightsOf(next, optsFor(next.ring, next))).flightOf.keys())
+}
+
+/**
+ * Os voos feitos do plano que a mudança dava, para se fixarem: os de um projecto que se
+ * planeou com outra Configuração. Null onde não se podem fixar (fixedFlights.js).
+ * @param {Parameters<typeof flownLoss>[0]} now
+ * @param {AreaChange} change
+ */
+export function freezeWith({ rows, project, optsFor }, change) {
+  const next = changedProject(project, change)
+  if (!next.ring) return null
+  const m = planMissionFromProject(next, optsFor(next.ring, next))
+  return freezeFlights({
+    ...{ plan: m.planOk, blocks: m.blocks, split: m.splitUsed, noFly: m.noFly },
+    byBlock: m.blocks ? (m.layoutOf(m.blocks)?.byBlock ?? null) : null,
+    done: matchFlightLog(rows, plannedFlights(m, next)).done,
+    gridCells: next.cells?.length ? next.cells : null,
+    planRing: m.noFly ? m.noFly.ring : m.ring,
+    planHoles: m.noFly ? m.noFly.holes : m.holes,
+    options: m.options,
+    mission: flownMissionOf({
+      ...{ altitudeM: m.params.altitude, spacingM: m.spacingM, payloadId: m.drone.payloadId },
+      ...{ sensor: m.sensor, payload: m.payload, tuning: m.tuning },
+    }),
+  })
+}
+
+/**
  * O mesmo, a partir da mudança.
  * @param {{rows: any[]|null|undefined, plan: import('./flownBlock.js').PlanFlight[],
  *   project: Record<string, any>, optsFor: (ring: number[][]|null, project: any) => any,
@@ -214,9 +291,9 @@ export function flownDecision(now, change) {
 export function flownLoss({ rows, plan, project, optsFor, rowsOf }, change) {
   if (change.missionName != null) {
     // o plano é o mesmo: ficam feitos os que o outro registo também tem
-    const { done } = matchFlightLog(rows, plan)
+    const { flightOf } = matchFlightLog(rows, plan)
     const there = matchFlightLog(rowsOf?.(change.missionName), plan).done
-    return lossOf(done, there)
+    return lossOf(flightOf, there)
   }
   return flightsLost(rows, plan, () => {
     const next = changedProject(project, change)
@@ -268,28 +345,47 @@ function outsideGeo(project, change, memory) {
  *   cada modo (modeFlights); `envFor`: o relevo e as zonas para um projecto; `memory`: o que o
  *   outro lado da Geofísica tinha (modeMemory.js)
  * @returns {{marked: number, loss: (change: AreaChange) =>
- *   Array<{mode: import('./modeFlights.js').OwnMode, total: number, lost: number, labels: string[]}>}}
- *   `marked`: os feitos de agora
+ *   Array<Loss & {mode: import('./modeFlights.js').OwnMode}>,
+ *   flown: (rows: any[]|null|undefined) => Array<[any, {mode: string, label: string}]>,
+ *   kept: (change: AreaChange) => Set<any>}}
+ *   `marked`: os feitos de agora; `flown`: as linhas de um registo que contam no plano de
+ *   agora, com o voo de cada uma; `kept`: as deste que contam com a mudança feita
  */
 export function otherModesLoss({ rows, project, envFor, rowsOf, memory = null }) {
   const seen = outsideGeo(project, {}, memory).project
   const env = envFor(seen)
-  const modes = OWN_MODES.filter((mode) => rows?.some((r) => rowEnd(r) && rowMode(r) === mode))
+  const planned = OWN_MODES.filter((mode) => rows?.some((r) => rowEnd(r) && rowMode(r) === mode))
     .map((mode) => ({ mode, plan: modeFlights(mode, seen, env) }))
-    .map((m) => ({ ...m, done: matchFlightLog(rows, m.plan).done }))
-    .filter((m) => m.done.size > 0)
+    .map((m) => ({ ...m, ...matchFlightLog(rows, m.plan) }))
+  const modes = planned.filter((m) => m.done.size > 0)
   return {
     marked: modes.reduce((n, m) => n + m.done.size, 0),
+    flown: (log) =>
+      planned.flatMap(({ mode, plan }) =>
+        [...matchFlightLog(log, plan).flightOf].map(
+          ([row, { label }]) =>
+            /** @type {[any, {mode: string, label: string}]} */ ([row, { mode, label }]),
+        ),
+      ),
+    kept: (change) => {
+      const next = changedProject(seen, outsideGeo(project, change, memory).change)
+      const envThen = envFor(next)
+      return new Set(
+        planned.flatMap(({ mode }) => [
+          ...matchFlightLog(rows, modeFlights(mode, next, envThen)).flightOf.keys(),
+        ]),
+      )
+    },
     loss: (change) => {
       // passar à Geofísica não lhes mexe: ao voltar, têm o que tinham
       if (!geophysical(project.drone) && change.drone && geophysical(change.drone)) return []
       const theirs = outsideGeo(project, change, memory).change
       const next = changedProject(seen, theirs)
       return modes
-        .map(({ mode, plan, done }) => ({
+        .map(({ mode, plan, flightOf }) => ({
           mode,
           ...(change.missionName != null
-            ? lossOf(done, matchFlightLog(rowsOf?.(change.missionName), plan).done)
+            ? lossOf(flightOf, matchFlightLog(rowsOf?.(change.missionName), plan).done)
             : flightsLost(rows, plan, () => modeFlights(mode, next, envFor(next)))),
         }))
         .filter((m) => m.lost > 0)

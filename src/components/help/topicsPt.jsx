@@ -497,7 +497,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 diz quantos são e pergunta antes de continuar: na área e nas zonas, mas também num
                 parâmetro (a altitude, o espaçamento, o sensor), na divisão, numa base ou ao aplicar
                 um modelo. Contam também os voos feitos da face, da órbita, do corredor e do
-                circular, que usam a mesma aeronave e o mesmo sensor.
+                circular, que usam a mesma aeronave e o mesmo sensor. O mesmo com um relevo novo ou
+                com o <Kbd>Ctrl+Z</Kbd>. O que mudou sem o pedir (a Configuração, com outra missão
+                aberta) diz-se num aviso no topo.
               </p>
             </>
           ),

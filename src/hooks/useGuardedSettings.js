@@ -236,7 +236,7 @@ export function useGuardedSettings({
           what,
           label,
           cancel,
-          rename: group === 'missionName' ? renameOf(before, next) : null,
+          rename: group === 'missionName' ? () => renameOf(before, next) : null,
         },
       )
     },

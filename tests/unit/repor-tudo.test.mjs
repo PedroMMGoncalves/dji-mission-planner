@@ -73,6 +73,7 @@ function useApp() {
   const [locked, setLocked] = useState(false)
   const basesState = useBasesState()
   const [modeMemory, setModeMemory] = useState(null)
+  const [flownMarks, setFlownMarks] = useState(null)
   const { aircraftRef, speedRange, sensor, activePayload, drone, equipment, batteryMin, vlosM } = hw
   const areaParams = useAreaParams({
     aircraftRef,
@@ -163,11 +164,13 @@ function useApp() {
       obstacleM,
       safety,
       demMemory,
+      flownMarks,
     },
     setters: {
       ...hw,
       ...basesState,
       setModeMemory,
+      setFlownMarks,
       setMissionName,
       setParams,
       setMissionMode,
@@ -198,6 +201,7 @@ function useApp() {
     [missionMode, setMissionMode],
     [mode, setMode],
     [draftVertices, setDraftVertices],
+    [flownMarks, setFlownMarks],
   ]
   const reset = useProjectReset({
     hw,
@@ -315,6 +319,7 @@ const CHEIO = {
   safety: { ...DEFAULT_SAFETY, finishAction: 'noAction' },
   wpmlVersion: '1.0.6',
   demFile: { label: 'mdt.tif', surface: 'dsm' },
+  flownMarks: { flights: ['abc'], limits: { vlosM: 450, zoneRadiusM: 55, zoneMaxReliefM: 3 } },
 }
 const LINHA = { n: '1', inicio: '09:00', fim: '09:20' }
 const CHECKLIST = JSON.stringify({
