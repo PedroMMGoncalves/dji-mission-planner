@@ -173,7 +173,7 @@ const FAMILIES = {
   'lidar.error.*': errorsIn('mission/lidarProposal.js'),
   'lidar.limit.*': ['photos', 'aircraft'],
   // lidarPointDensity.minimumWhy (src/utils/geo/sensor.js)
-  'stats.densityMinNone.*': ['profile', 'overlap', 'terrain'],
+  'stats.densityMinNone.*': ['profile', 'overlap', 'edge', 'terrain'],
   // SensorControls.why (src/data/sensorTypes.js)
   'cp.flight.fixed.*': ['pointCloud', 'lidar'],
   'cp.area.planError.*': [

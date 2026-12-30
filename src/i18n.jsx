@@ -519,6 +519,10 @@ const BASE_DICT = {
     pt: 'não publicada',
     en: 'not published',
   },
+  'stats.densityMinNone.edge': {
+    pt: 'sem valor: há chão por varrer no limite da área',
+    en: 'no value: some ground at the area limit is not covered',
+  },
   'stats.densityMinNone.overlap': {
     pt: 'requer 20 % lateral',
     en: 'needs 20 % side overlap',

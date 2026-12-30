@@ -291,7 +291,8 @@ contagem à parte, célula a célula:
 da orla, e contam-se as faixas que o varrem todo. Os bicos onde a área acaba, com uma só linha em
 qualquer missão de viés, não contam até 5 % da área (`FEWEST_LINES_FRAC`). No corredor
 (`corridorDensity`) a média é a das passagens voadas, cada uma com a parte da faixa que cai na largura
-pedida, e a mínima conta as tiras junto da berma.
+pedida, e a mínima conta as tiras junto da berma. Com 5 % ou mais da área por varrer
+(`EDGE_LEFT_WARN_FRAC`) não há mínima, e a razão dada é a orla (`minimumWhy: 'edge'`).
 
 A ficha do Mapper+ (09/2025, página 3) dá `single` ao inteiro: 680, 425 e 340 pts/m² a 50, 80 e 100 m
 e 5 m/s, metade a 10 m/s e um quarto a 20 m/s. Conta 240 000 disparos/s com um retorno; os 720 000
