@@ -42,10 +42,11 @@ scenario('mdt-importado-acompanha-a-geometria', async () => {
   await modo(page, /^Área$|^Area$/)
   // a fonte do relevo diz-se na secção «Área e relevo»
   await abrirNoPainel(page, 'area')
-  // de volta à área, o ficheiro volta a recortar-se: espera por ele
+  // de volta à área, o ficheiro volta a recortar-se e a secção abre-se: espera pelo que se
+  // vê, como a verificação (o textContent traz também o que está escondido)
   await page
     .waitForFunction(
-      () => /MDT local grande\.tif|local DTM grande\.tif/.test(document.body.textContent),
+      () => /MDT local grande\.tif|local DTM grande\.tif/.test(document.body.innerText),
       null,
       { timeout: 20000 },
     )
