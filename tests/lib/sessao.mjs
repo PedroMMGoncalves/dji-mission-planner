@@ -9,6 +9,7 @@ import { createElement, act, useState } from 'react'
 import { DEFAULT_TERRAIN_FOLLOW } from '../../src/mission/defaults.js'
 import { DEFAULT_CORRIDOR_CONFIG } from '../../src/utils/corridor.js'
 import { DEFAULT_SAFETY } from '../../src/mission/safety.js'
+import { magnetometerInput } from '../../src/mission/areaPipeline/preflightInput.js'
 import { preflightFor } from '../../src/mission/preflightFor.js'
 import { takeoffFlights } from '../../src/mission/takeoffBases.js'
 import { serializeProject } from '../../src/mission/project.js'
@@ -296,7 +297,17 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
       ),
     /** O preflight da área com o plano de agora. */
     preflight: () =>
-      preflightFor('area', { plan: s.area.plan, blocks: s.area.blocks, zones: s.area.zones }),
+      preflightFor('area', {
+        ...{ plan: s.area.plan, blocks: s.area.blocks, zones: s.area.zones },
+        magnetometer: magnetometerInput({
+          ...{ sensorType: s.hw.sensor.type, params: s.areaParams.params },
+          ...{ speed: s.areaParams.speed, spacingM: s.areaParams.spacing },
+          ...{ plan: s.area.planOk, blocks: s.area.blocks, terrainResult: s.area.terrainResult },
+          ...{ toleranceM: s.terrainFollow.tolerance, ring: s.geom.ring },
+          splitMode: s.geom.gridCells ? 'tiles' : s.geom.splitUsed.mode,
+          grid: Boolean(s.geom.gridCells),
+        }),
+      }),
     fechar: () => act(async () => root.unmount()),
   })
 }

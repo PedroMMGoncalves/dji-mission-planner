@@ -1511,17 +1511,18 @@ function magDesignItems(m) {
         groups: m.flightGroups,
       }),
     )
-  if (m.reciprocal === 'missing') out.push(item('warn', 'mag-reciprocal-missing'))
+  if (m.reciprocal === 'missing')
+    out.push(item('warn', m.asFlown ? 'mag-reciprocal-kept' : 'mag-reciprocal-missing'))
   if (m.reciprocal === 'split') out.push(item('warn', 'mag-reciprocal-split'))
   if (!m.reciprocal && m.reciprocalFlight)
     out.push(item('info', 'mag-reciprocal-flight', { flight: m.reciprocalFlight }))
   if (!m.margin) out.push(item('info', 'mag-edge'))
   // voo de calibração: pedido sem ponto, pedido numa missão em células sem bases
-  // (onde não entra), ou no plano
+  // (onde não entra) ou na divisão de uma versão anterior, ou no plano
   const cal = m.calibration
   if (cal?.on && !cal.placed) out.push(item('warn', 'mag-cal-unplaced'))
   else if (cal?.on && !cal.applied) {
-    if (cal.planned !== false) out.push(item('warn', 'mag-cal-cells'))
+    if (cal.planned !== false) out.push(item('warn', m.asFlown ? 'mag-cal-kept' : 'mag-cal-cells'))
   } else if (cal?.on) {
     const figure = { side: round1(cal.sideM), h: round1(cal.heightM) }
     out.push(cal.apart ? item('info', 'mag-cal-apart', figure) : item('info', 'mag-cal', figure))

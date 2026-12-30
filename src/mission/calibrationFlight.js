@@ -34,14 +34,15 @@ export function figureTooFar(plan, blocks, flightRadiusM) {
 
 /**
  * Onde vai a figura pedida: num voo só seu ('apart'), com as linhas ('lines'), ou em
- * nenhum ('out', numa missão em células sem bases marcadas).
+ * nenhum: 'out', numa missão em células sem bases marcadas, ou 'kept', nas de uma versão
+ * anterior, que não o voava (split.keptCells).
  * @param {any} plan
  * @param {any} calibration calibrationFor
- * @returns {'apart'|'lines'|'out'|null} null sem figura ou sem plano
+ * @returns {'apart'|'lines'|'out'|'kept'|null} null sem figura ou sem plano
  */
 export function calibrationPlace(plan, calibration) {
   if (!calibration || !plan || plan.error) return null
-  if (!(figureLines(plan) > 0)) return 'out'
+  if (!(figureLines(plan) > 0)) return plan.asFlown ? 'kept' : 'out'
   return plan.calApart ? 'apart' : 'lines'
 }
 

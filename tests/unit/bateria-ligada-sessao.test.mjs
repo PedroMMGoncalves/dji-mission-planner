@@ -135,6 +135,102 @@ describe('um projecto anterior, no painel', () => {
     expect(cortes()).toEqual(linhas)
   })
 
+  // as versões anteriores não punham em células nem a figura nem as linhas nos dois sentidos
+  const GRELHA = [0, 700].map((x) =>
+    [
+      [x, 0],
+      [x + 700, 0],
+      [x + 700, 900],
+      [x, 900],
+    ].map(P),
+  )
+  const grelha = {
+    ring: [
+      [0, 0],
+      [1400, 0],
+      [1400, 900],
+      [0, 900],
+    ].map(P),
+    cells: GRELHA,
+  }
+  const deAntes = (split, params, mais) => {
+    const p = antigo(params)
+    return { ...p, ...mais, split: { ...p.split, ...split }, checklist: FEITO }
+  }
+  it.each([
+    ['«Bateria»', { mode: 'battery' }, {}],
+    ['«Quadrícula»', { mode: 'tiles', tileSize: 400 }, {}],
+    ['uma grelha importada', { mode: 'none' }, grelha],
+  ])('%s: abre com os mesmos voos, linhas, rótulos e bases', async (_, split, mais) => {
+    const bases = () => s.area.blocks.map((b) => s.area.baseLayout.byBlock[b.id].baseId)
+    const tudo = () => ({ linhas: cortes(), nomes: rotulos(), bases: bases() })
+    const sem = { magCalibration: false, magReciprocal: false }
+    storeChecklist('sessao', FEITO)
+    await s.abrir(deAntes(split, sem, mais))
+    const voado = tudo()
+    expect(voado.linhas.length).toBeGreaterThan(1)
+    await s.abrir(deAntes(split, { magReciprocal: true }, mais))
+    expect(s.geom.split.keptCells).toBe(true)
+    expect(tudo()).toEqual(voado)
+    expect(s.preflight().map((i) => i.code)).toEqual(
+      expect.arrayContaining(['mag-cal-kept', 'mag-reciprocal-kept']),
+    )
+    // marcar e desmarcar um voo não muda o plano, nem reabrir o que se gravou
+    const [nome] = voado.nomes
+    await s.act(() => s.dia.mark(nome))
+    expect(tudo()).toEqual(voado)
+    await s.abrir({ ...s.gravado(), checklist: undefined })
+    expect(tudo()).toEqual(voado)
+    // «Dividir de novo» inclui-os
+    await s.act(() => s.geom.linkFlights())
+    if (s.flown.question) await s.act(() => s.flown.answer(true))
+    expect(s.geom.split.keptCells).toBeUndefined()
+    expect(s.area.blocks.filter((b) => b.calibrationOnly)).toHaveLength(1)
+    const { plan, blocks } = s.area
+    const tipos = lineTable(plan, { blocks, overshootM: 0 }).map((l) => l.type)
+    expect(tipos.filter((x) => x === 'reciprocal')).toHaveLength(2)
+    const codigos = s.preflight().map((i) => i.code)
+    expect(codigos).not.toContain('mag-cal-kept')
+    expect(codigos).not.toContain('mag-reciprocal-kept')
+  })
+
+  it('«Quadrícula» sem voos feitos inclui-os como agora, sem falar de voos ligados', async () => {
+    const p = deAntes({ mode: 'tiles', tileSize: 400 }, { magReciprocal: true }, {})
+    await s.abrir({ ...p, checklist: undefined })
+    expect(s.geom.split.keptCells).toBeUndefined()
+    expect(s.area.blocks.filter((b) => b.calibrationOnly)).toHaveLength(1)
+    expect(s.project.divisionNote ?? null).toBeNull()
+  })
+
+  it('o Ctrl+Z de uma base não desfaz a divisão que se escolheu depois', async () => {
+    storeChecklist('sessao', FEITO)
+    await s.abrir(antigo())
+    const { id, point } = s.basesState.bases[0]
+    await s.act(() => s.actions.handleBaseDrag(id, P([100, 100])))
+    await s.act(() => s.geom.setSplitParam('mode', 'lines'))
+    await s.act(() => s.geom.setSplitParam('mode', 'battery'))
+    const linhas = cortes()
+    await s.act(() => s.geom.undoEdit())
+    expect(s.basesState.bases[0].point).toEqual(point)
+    expect(s.geom.split.keptCells).toBeUndefined()
+    expect(s.geom.splitUsed.mode).toBe('blocks')
+    expect(cortes()).toHaveLength(linhas.length)
+  })
+
+  it('apagar a área e desfazer repõe as células de antes', async () => {
+    storeChecklist('sessao', FEITO)
+    await s.abrir(antigo())
+    const linhas = cortes()
+    await s.act(() => s.geom.clearAll())
+    if (s.flown.question) await s.act(() => s.flown.answer(true))
+    expect(s.geom.split.keptCells).toBeUndefined()
+    await s.act(() => s.geom.undoEdit())
+    expect(s.geom.split.keptCells).toBe(true)
+    expect(cortes()).toEqual(linhas)
+    await s.act(() => s.geom.redoEdit())
+    expect(s.geom.split.keptCells).toBeUndefined()
+  })
+
   it('escolher outra divisão e voltar a «Bateria» já é a de agora', async () => {
     storeChecklist('sessao', FEITO)
     await s.abrir(antigo())

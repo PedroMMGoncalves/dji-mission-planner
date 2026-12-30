@@ -1,5 +1,5 @@
 /**
- * Linhas nos dois sentidos com a missão em células: «Bateria», «Quadrícula» e uma grelha
+ * Linhas nos dois sentidos com a missão em células: «Quadrícula» e uma grelha
  * importada. As duas linhas ao contrário vão à cabeça do primeiro voo do levantamento.
  */
 import { describe, expect, it } from 'vitest'
@@ -11,7 +11,6 @@ import { missao } from '../lib/calibracao-em-celulas.mjs'
 import { campanha, ficheiros, P, planear, quadrado } from '../lib/medir-voos-fixos.mjs'
 
 const CASOS = [
-  ['Bateria', 'battery', {}],
   ['Quadrícula', 'tiles', {}],
   ['grelha importada', 'none', { grelha: true }],
 ]
@@ -86,43 +85,41 @@ describe('linhas nos dois sentidos em células', () => {
   it('com bases e calibração, é o voo do levantamento que se segue à figura', async () => {
     let n = 0
     for (let s = 0; s < 12; s++) {
-      const { on } = await par(s, 'battery', { cal: true })
+      const { on } = await par(s, 'tiles', { cal: true })
       const [i] = levam(on)
       const ordem = on.layout.order.filter(
         (id) => !on.m.blocks.find((b) => b.id === id).calibrationOnly,
       )
       const primeiro = on.m.blocks.find((b) => b.id === ordem[0])
-      // (salta-se quando não cabe, ou não tem três linhas)
+      // (salta-se quando não tem três linhas)
       if (primeiro.reciprocalLines) n++
       expect(i).toBeGreaterThanOrEqual(0)
     }
     expect(n).toBeGreaterThan(9)
   }, 60000)
 
-  it('em «Bateria» o voo cabe no tempo útil: se o primeiro não tem folga, vai noutro', async () => {
-    let noutro = 0
-    for (let s = 0; s < 40; s++) {
-      const { sem, opts } = missao(s, 'battery')
-      const p = {
-        ...sem,
-        battery: { usefulMin: 14 + (s % 5) * 6 },
-        params: { ...sem.params, magReciprocal: true, manualSpacing: [25, 50, 100][s % 3] },
+  it.each([
+    ['battery', {}],
+    ['tiles', {}],
+    ['none', { grelha: true }],
+  ])(
+    '«%s», %o, de um projecto anterior com voos feitos: não entram, e di-lo',
+    async (modo, o) => {
+      for (let s = 0; s < 6; s++) {
+        const { on, off } = await par(s, modo, { ...o, antes: true })
+        expect(await ficheiros(on)).toEqual(await ficheiros(off))
+        expect(levam(on)).toEqual([])
+        const codigos = preflight(on).map((i) => i.code)
+        expect(codigos).toContain('mag-reciprocal-kept')
+        expect(codigos).not.toContain('mag-reciprocal-missing')
+        expect(preflight(off).map((i) => i.code)).not.toContain('mag-reciprocal-kept')
       }
-      const on = await planear(p, { vlosM: 1500 })
-      if (!(on.m.blocks?.length > 1)) continue
-      const [i] = levam(on)
-      const b = on.m.blocks[i]
-      if (b.id !== on.layout.order[0]) noutro++
-      if (opts.terrain) continue
-      expect(flightBatteryS(b, on.layout.byBlock[b.id])).toBeLessThanOrEqual(
-        p.battery.usefulMin * 60 * (1 - (on.m.split.reservePct ?? 0) / 100) + 1,
-      )
-    }
-    expect(noutro).toBeGreaterThan(0)
-  }, 120000)
+    },
+    60000,
+  )
 
   it('o preflight diz que voo as leva', async () => {
-    const { on, off } = await par(1, 'battery')
+    const { on, off } = await par(1, 'tiles')
     const item = preflight(on).find((i) => i.code === 'mag-reciprocal-flight')
     expect(item?.params.flight).toBe(on.rotulos[levam(on)[0]])
     const codigos = (p) => preflight(p).map((i) => i.code)

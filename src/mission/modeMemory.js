@@ -43,7 +43,7 @@ const pick = (params) => Object.fromEntries(KIND_PARAMS.map((k) => [k, params[k]
 /**
  * @typedef {{drone: any, params: Record<string, any>, splitMode: string, battery?: any,
  *   terrainFollow: {enabled: boolean, tolerance: number}, areaRing?: number[][]|null,
- *   keptCells?: true}} KindMemory `keptCells`: a «Bateria» com os quadrados de antes (plannedSplit.js)
+ *   keptCells?: true}} KindMemory `keptCells`: as células de antes (settleDivision)
  */
 
 /**

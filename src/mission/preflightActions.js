@@ -342,6 +342,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-flights-unlinked-area': open('magDesign'),
   'mag-flights-unlinked-grid': open('areaCard'),
   'mag-reciprocal-missing': open('split'),
+  'mag-reciprocal-kept': { do: 'divide-again' },
   'mag-reciprocal-split': open('split'),
   'mag-reciprocal-flight': why(NOTE),
   'mag-coarse-terrain': loadDsm(),
@@ -371,6 +372,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-cal-file-battery': open('magDesign'),
   'mag-cal-battery': open('magDesign'),
   'mag-cal-cells': { do: 'mark-base', also: ['split-battery'] },
+  'mag-cal-kept': { do: 'divide-again' },
   // o voo de calibração à parte exporta-se na gaveta
   'mag-cal': open('magDesign'),
   'mag-cal-apart': open('magDesign'),

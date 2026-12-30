@@ -136,8 +136,9 @@ export default function SplitCard({
   // a divisão com que se planeia: com o magnetómetro, «Bateria» divide como «Blocos»
   const { mode } = geom.splitUsed ?? split
   const linked = split.mode === 'battery' && mode === 'blocks'
-  // ou fica com os quadrados de antes, dos voos já feitos (settleDivision)
-  const kept = isMag && !gridActive && split.mode === 'battery' && !linked
+  // ou fica com as células de antes, dos voos já feitos (settleDivision)
+  const kept = isMag && split.keptCells && (gridActive || mode === 'battery' || mode === 'tiles')
+  const squares = !gridActive && mode === 'battery'
   // os voos que, com esta divisão, não se vêem inteiros
   const vlosM = hw.vlosM
   const { terrainResult } = area
@@ -514,8 +515,8 @@ export default function SplitCard({
       {kept && (
         <Notice testId="split-kept-cells">
           <p>
-            {t('cp.split.keptCells')}
-            {geom.disabledTiles.size > 0 && ` ${t('cp.split.keptCellsOff')}`}
+            {t(squares ? 'cp.split.keptCells' : 'cp.split.keptPlan')}
+            {squares && geom.disabledTiles.size > 0 && ` ${t('cp.split.keptCellsOff')}`}
           </p>
           <button
             type="button"

@@ -109,6 +109,9 @@ export function usePreflightActions({
             }),
         }
       }
+      case 'divide-again':
+        // pergunta antes pelos voos feitos que se perdem, como no cartão da divisão
+        return { label: t('cp.split.linkFlights'), onClick: geom.linkFlights }
       case 'restore-cells':
         return { label: t('preflight.act.restoreCells'), onClick: geom.restoreAllTiles }
       case 'split-battery':

@@ -928,7 +928,7 @@
           "type": "boolean"
         },
         "keptCells": {
-          "description": "O magnetometro em 'battery' com os quadrados de uma versao anterior, por haver voos feitos: os voos nao ficam ligados entre si. Sem o campo, 'battery' divide como 'blocks'.",
+          "description": "O magnetometro nas celulas de uma versao anterior, por haver voos feitos: os mesmos voos, sem o de calibracao nem as linhas nos dois sentidos, e em 'battery' os quadrados, sem os voos ligados entre si. Sem o campo, 'battery' divide como 'blocks'.",
           "const": true
         },
         "mosaic": {
