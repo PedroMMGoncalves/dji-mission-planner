@@ -8,7 +8,7 @@ authors:
   - family-names: "Gonçalves"
     given-names: "Pedro"
     affiliation: "LNEG — Laboratório Nacional de Energia e Geologia"
-version: 1.6.0
+version: 2.0.0
 doi: 10.5281/zenodo.22238440
 identifiers:
   - type: doi
@@ -17,7 +17,7 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.22238441
     description: "Version DOI — v1.0.1"
-date-released: 2026-10-21
+date-released: 2026-12-30
 license: GPL-3.0-only
 repository-code: "https://github.com/PedroMMGoncalves/dji-mission-planner"
 url: "https://pedrommgoncalves.github.io/dji-mission-planner/"
@@ -27,12 +27,13 @@ keywords:
   - mission planning
   - photogrammetry
   - LiDAR
+  - magnetometry
   - terrain following
   - DJI
   - WPML
 abstract: >-
   Single-page, client-side web application that plans drone mapping missions
-  end to end: survey areas with photogrammetric or LiDAR grids, corridors,
-  facades, orbits, circular (circlegrammetry) grids and inspection points, terrain following from a DEM,
-  battery-sized block splitting, and export as KML or DJI WPML (KMZ) for
+  end to end: survey areas with photogrammetric or LiDAR grids, drone
+  magnetometer surveys with tie lines and a calibration flight, corridors, facades, orbits, circular (circlegrammetry) grids and inspection points, terrain following from a DEM,
+  flights split to fit the battery and visual line of sight, and export as KML or DJI WPML (KMZ) for
   DJI Pilot 2.

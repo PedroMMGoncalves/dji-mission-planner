@@ -42,6 +42,23 @@ export const VERSION_NOTES = [
       'Buffer per block: with the area split, the buffer is now a percentage of each block’s side, not of the whole area; with a buffer, the battery squares change size and number, and a flight (the former “A-4”) may be a different square.',
     ],
   },
+  {
+    version: '2.0.0',
+    pt: [
+      'A divisão em voos é refeita com as regras desta versão: cada voo tem de caber na bateria, com a deslocação à base e o relevo, e na distância VLOS. O número e os nomes dos voos podem mudar, e um KMZ já exportado pode não corresponder ao voo com o mesmo nome.',
+      'Magnetómetro por «Bateria»: os voos passam a ficar ligados entre si por linhas de controlo. Se já há voos feitos, a divisão fica como se voou até se escolher «Dividir de novo».',
+      'Magnetómetro com bases: a calibração é um voo à parte, o primeiro da lista. Um KMZ de calibração exportado antes conta as alturas de outra descolagem e deve ser exportado de novo.',
+      'Zonas «Não sobrevoar»: com o seguimento do terreno ligado, a ida e a volta entre a base e a rota também as contornam. Sem caminho, a exportação fica bloqueada.',
+      'Sem bases, com a missão dividida e a seguir o terreno, a cota de referência só conta o chão debaixo dos voos, e as alturas podem mudar.',
+    ],
+    en: [
+      'The split into flights is redone with this version’s rules: each flight has to fit the battery, with the transit to the base and the terrain, and the VLOS distance. The number and names of the flights may change, and a KMZ exported earlier may not match the flight with the same name.',
+      'Magnetometer split by “Battery”: flights are now tied to each other by control lines. If some flights are already flown, the split stays as flown until you choose “Split again”.',
+      'Magnetometer with bases: calibration is a separate flight, the first on the list. A calibration KMZ exported earlier counts its heights from another take-off point and should be exported again.',
+      '“No overflight” zones: with terrain following on, the way out from the base and back also goes around them. If there is no way around, the export is blocked.',
+      'Without bases, with the mission split and terrain following on, the reference height only counts the ground under the flights, so heights may change.',
+    ],
+  },
 ]
 
 /** As notas que se aplicam a um projecto gravado pela versão `saved` (null = anterior a todas). */
