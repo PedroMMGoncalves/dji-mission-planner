@@ -114,7 +114,7 @@ scenario('lidar-cobertura-e-densidade', async () => {
   const [loTf, hiTf] = extremos(await densidade('stats-density-min'))
   check(
     'LiDAR: sem a sobreposição mínima não há densidade mínima; a seguir o terreno há um intervalo',
-    /requer 20|needs 20/.test(minimo) && loTf > 20 && hiTf > loTf && hiTf / loTf < 2.5,
+    /sobreposição desce de 20 %/.test(minimo) && loTf > 20 && hiTf > loTf && hiTf / loTf < 2.5,
     `${minimo} → ${await densidade('stats-density-min')}`,
   )
   const media = extremos(await densidade('stats-density'))[0]

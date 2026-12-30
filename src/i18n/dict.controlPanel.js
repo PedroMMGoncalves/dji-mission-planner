@@ -243,8 +243,8 @@ export default {
     en: 'Mean density of {mean} pts/m².',
   },
   'cp.flight.resDensityFewer': {
-    pt: 'No valor mais baixo, o número de faixas que cobrem o solo é {n}, e não {of}.',
-    en: 'At the lowest value, the number of swaths covering the ground is {n}, not {of}.',
+    pt: 'O valor mais baixo é onde o relevo estreita a faixa e o solo leva menos passagens ({n} em vez de {of}).',
+    en: 'The lowest value is where the terrain narrows the swath and the ground gets fewer passes ({n} instead of {of}).',
   },
   'cp.flight.resDensityTerrain': {
     pt: 'A mínima não se calcula: no relevo, a sobreposição lateral desce de 20 %.',
