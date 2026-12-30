@@ -64,9 +64,9 @@ scenario('l3-fotografias', async () => {
   await aviso.waitFor()
   check(
     'L3 a 80 % pedidos: diz o que sai e a velocidade que os dá',
-    /com 70 % de sobreposição\. Para 80 %, voe no máximo a 6\.5 m\/s/.test(
+    /com 70 % de sobreposição\. Para 80 %, voe no máximo a 6\.7 m\/s/.test(
       await frase.innerText(),
-    ) && /para 6\.5 m\/s/.test(await aviso.innerText()),
+    ) && /para 6\.7 m\/s/.test(await aviso.innerText()),
     `${await frase.innerText()} | ${await aviso.innerText()}`,
   )
   const antes = await savedProject(page)
@@ -112,8 +112,8 @@ scenario('l3-fotografias', async () => {
   await aviso.waitFor({ state: 'detached' })
   const lento = await savedProject(page)
   check(
-    'L3: o botão baixa a velocidade para 6.5 m/s, e o aviso sai',
-    lento.params.speed === 6.5 && lento.params.frontOverlap === 80,
+    'L3: o botão baixa a velocidade para 6.7 m/s, e o aviso sai',
+    lento.params.speed === 6.7 && lento.params.frontOverlap === 80,
     String(lento.params.speed),
   )
 

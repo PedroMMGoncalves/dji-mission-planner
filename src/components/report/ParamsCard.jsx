@@ -132,7 +132,11 @@ export default function ParamsCard({
       ...(pointDensity
         ? [
             [t('stats.density'), `${Math.round(pointDensity.mean)} pts/m²`],
-            [t('stats.densityMin'), densityMinimumText(t, pointDensity)],
+            [
+              t('stats.densityMin'),
+              densityMinimumText(t, pointDensity),
+              pointDensity.minimum == null ? null : ` (${t('stats.densityMinWhere')})`,
+            ],
           ]
         : []),
       ...footprintRows,

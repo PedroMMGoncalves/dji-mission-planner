@@ -19,6 +19,12 @@ export const MIN_LIDAR_SIDE_OVERLAP_PCT = 20
 export const GAP_MIN_WIDTH_M = 1
 
 /**
+ * [fracção] A mesma tolerância ao contar as faixas que passam em todo o lado, em fracção da
+ * faixa: abaixo de 133 m de faixa é menos de 1 m, que a 10 m de altura fazia 47 % valer 50.
+ */
+export const SWEEP_TOL_FRAC = 0.0075
+
+/**
  * [m²] Chão por varrer entre linhas que ainda não conta: um quadrado de 10 m.
  */
 export const GAP_MIN_AREA_M2 = 100

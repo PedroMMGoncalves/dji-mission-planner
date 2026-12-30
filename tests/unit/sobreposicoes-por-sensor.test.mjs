@@ -247,17 +247,19 @@ describe('as fotografias da L3', () => {
   test('a 80 %: o que sai e a velocidade que chega', () => {
     const h = html({ params: { frontOverlap: 80 } })
     expect(h).toContain('A 10 m/s, as fotografias ficam com 70 % de sobreposição.')
-    expect(h).toContain('Para 80 %, voe no máximo a 6.5 m/s.')
-    expect(h).toContain('Reduzir a velocidade para 6.5 m/s')
-    expect(html({ params: { frontOverlap: 80 }, speed: 6.5 })).not.toContain('l3-photo-short')
+    expect(h).toContain('Para 80 %, voe no máximo a 6.7 m/s.')
+    expect(h).toContain('Reduzir a velocidade para 6.7 m/s')
+    expect(html({ params: { frontOverlap: 80 }, speed: 6.7 })).not.toContain('l3-photo-short')
+    // 0,1 m/s acima, já avisa: a tabela e o aviso têm o mesmo limite
+    expect(html({ params: { frontOverlap: 80 }, speed: 6.8 })).toContain('l3-photo-short')
   })
   test('a velocidade máxima de cada sobreposição, nunca acima da aeronave', () => {
     const vistas = (altitude) =>
       [
         ...html({ params: { altitude } }).matchAll(/>(\d+) %<\/span><span[^>]*>([\d.]+) m\/s</g),
       ].map((m) => `${m[1]}:${m[2]}`)
-    expect(vistas(80)).toEqual(['60:13.1', '70:9.8', '80:6.5'])
-    expect(vistas(120)).toEqual(['60:15', '70:14.7', '80:9.8'])
+    expect(vistas(80)).toEqual(['60:13.3', '70:10', '80:6.7'])
+    expect(vistas(120)).toEqual(['60:15', '70:15', '80:10.1'])
   })
   test('se nem a velocidade mínima chega, não a propõe', () => {
     const h = html({ params: { altitude: 15, frontOverlap: 90 }, speed: 3 })

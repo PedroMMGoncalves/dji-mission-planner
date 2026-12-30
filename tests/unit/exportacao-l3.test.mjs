@@ -485,7 +485,8 @@ describe('L3: so os valores confirmados se exportam', () => {
     const fast = pointCloudPhotos({ altitudeM: 50, speed: 10, frontOverlapPct: 70 })
     expect(fast).toMatchObject({ short: true })
     expect(fast.overlapPct).toBeCloseTo(51.3, 0)
-    expect(fast.maxSpeed).toBeCloseTo(6.16, 1)
+    // a que ainda se lê como 70 %: com a folga do aviso, 69,5 %
+    expect(fast.maxSpeed).toBeCloseTo((0.305 * 0.8221 * 50) / 2.001, 2)
     const slow = exportL3({ frontOverlapPct: 40 })
     expect(Number(tag(buildWaylinesWPML(slow.params), 'minShootInterval')[0])).toBeCloseTo(4.002, 2)
     for (const bad of [null, undefined, NaN, 100, -1])
@@ -498,7 +499,7 @@ describe('L3: so os valores confirmados se exportam', () => {
         photos: { ...fast, askedPct: 70, speed: 10 },
       },
     }).find((i) => i.code === 'pointcloud-photo-overlap')
-    expect(it0.params).toEqual({ v: 10, pct: 51, asked: 70, vmax: '6.1' })
+    expect(it0.params).toEqual({ v: 10, pct: 51, asked: 70, vmax: '6.2' })
   })
 
   test('o preflight nunca propõe uma velocidade abaixo da mínima da aeronave', () => {

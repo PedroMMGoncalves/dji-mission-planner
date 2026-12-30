@@ -335,6 +335,85 @@ describe('groundGrid: o relevo em malha', () => {
   })
 })
 
+describe('a orla com o espaçamento maior do que a faixa', () => {
+  const de = (ring, params, f = FLAT) =>
+    planLidar(context({ f, project: { ring, params: { altitude: 80, bufferPct: 0, ...params } } }))
+  const manual = (m) => ({ spacingMode: 'manual', manualSpacing: m })
+
+  test('uma linha a meio de 500 × 250 m, com 400 m de espaçamento, bloqueia', () => {
+    const { coverage } = de(rect(500, 250), manual(400))
+    // a faixa tem 134 m: ficam duas tiras de 58 m, quase metade da área
+    expect(coverage.edgeM2 / coverage.areaM2).toBeGreaterThan(0.45)
+    expect([coverage.gap, coverage.inner]).toEqual([true, false])
+    // também numa área pequena, onde faltam menos de espaçamento²/2 de qualquer faixa
+    expect(de(rect(50, 250), { ...manual(400), angle: 90 }).coverage.gap).toBe(true)
+  })
+  test('apertar as linhas resolve, a partir do espaçamento que as junta', () => {
+    const ctx = context({
+      project: { ring: rect(500, 250), params: { altitude: 80, ...manual(400) } },
+    })
+    const p = tightenLines(ctx)
+    expect(p.spacingM).toBeLessThanOrEqual(134)
+    expect(planLidar(ctx, p.patch).ok).toBe(true)
+  })
+  test('com linhas que se juntam nada muda: áreas irregulares e pequenas, a 20, 30, 50 e 70 %', () => {
+    const formas = {
+      triangulo: [
+        [0, 0],
+        [600, 80],
+        [250, 500],
+      ],
+      losango: [
+        [0, 200],
+        [200, 0],
+        [400, 200],
+        [200, 400],
+      ],
+      ele: [
+        [0, 0],
+        [500, 0],
+        [500, 200],
+        [180, 200],
+        [180, 450],
+        [0, 450],
+      ],
+      irregular: [
+        [0, 60],
+        [240, 0],
+        [520, 130],
+        [470, 380],
+        [260, 330],
+        [90, 420],
+      ],
+      pequena: [
+        [0, 0],
+        [90, 20],
+        [70, 110],
+        [10, 80],
+      ],
+      tira: [
+        [0, 0],
+        [700, 60],
+        [690, 130],
+        [-10, 70],
+      ],
+    }
+    for (const [nome, pts] of Object.entries(formas))
+      for (const sideOverlap of [20, 30, 50, 70])
+        for (const angle of [90, 33])
+          for (const f of [FLAT, hill(8, 250, 200)]) {
+            const { coverage: c, plan } = de(pts.map(ll), { sideOverlap, angle }, f)
+            const canto = Math.max(plan.spacingM ** 2 / 2, 0.001 * c.areaM2)
+            const caso = `${nome}, ${sideOverlap} %, ${angle}°`
+            expect(c.gap, caso).toBe(c.inner || c.edgeM2 > canto)
+            if (sideOverlap >= 50 && f === FLAT) expect(c.gap, caso).toBe(false)
+          }
+  })
+  test('uma linha só, com espaçamento a mais, que cobre a área toda não bloqueia', () => {
+    expect(de(rect(500, 110), manual(400)).coverage.gap).toBe(false)
+  })
+})
+
 describe('flownTracks e areaLidarCoverage: as linhas como se voam', () => {
   const plan = {
     lines: [
@@ -686,6 +765,28 @@ describe('densityProposal: a densidade pretendida com menos voos (#176)', () => 
     }
   })
 
+  test('com poucas linhas a densidade é a que se obtém, e diz-se a mínima', () => {
+    const ctx = context({
+      project: { ring: rect(900, 60), params: { altitude: 80, frontOverlap: 70 } },
+    })
+    for (const wanted of [400, 900, 2500]) {
+      const p = densityProposal(ctx, wanted)
+      const { plan } = planLidar(ctx, p.patch)
+      expect(p.density).toBeGreaterThanOrEqual(wanted * (1 - 1e-6))
+      expect(plan.densityMeanPerM2).toBeCloseTo(p.density, 6)
+      expect(p.density).toBeLessThanOrEqual(
+        plan.planOk.lines.length * plan.densityPerM2 * (1 + 1e-9),
+      )
+      expect(p.minimum[0]).toBeLessThanOrEqual(p.minimum[1])
+      expect(p.minimum[1]).toBeCloseTo(plan.densityMinPerM2, 0)
+    }
+    const longe = densityProposal(ctx, 30000)
+    expect(longe.error).toBe('unreachable')
+    expect(longe.maxDensity).toBeLessThan(30000)
+    // o fabricante do Mapper+ não publica a mínima
+    expect(densityProposal(mapper(), 600).minimum).toBeNull()
+  })
+
   test('sem prender o ecrã dá o mesmo, e pára quando já não interessa', async () => {
     const ctx = mapper({ f: hill(20) })
     expect(await densityProposalAsync(ctx, 700)).toEqual(densityProposal(ctx, 700))
@@ -696,8 +797,8 @@ describe('densityProposal: a densidade pretendida com menos voos (#176)', () => 
 
   test('a L3 não passa a velocidade das fotos, e diz que taxa voaria mais depressa', () => {
     const p = densityProposal(context(), 1500)
-    // 0,82214 × 50 m × (1 − 60 %) a cada 2 s
-    expect(p.speed).toBeLessThanOrEqual(8.2)
+    // 0,82214 × 50 m × (1 − 59,5 %) a cada 2 s
+    expect(p.speed).toBeLessThanOrEqual(8.3)
     expect(p.faster).toMatchObject({ khz: 1000, capM: 100 })
     expect(p.faster.speed * p.faster.spacingM).toBeGreaterThan(p.speed * p.spacingM)
     expect(1e6 / (p.faster.speed * p.faster.spacingM)).toBeGreaterThanOrEqual(1500)

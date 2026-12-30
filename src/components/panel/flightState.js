@@ -33,18 +33,27 @@ export function coverageSummary(t, params, lidar) {
     : `${params.frontOverlap}/${params.sideOverlap} %`
 }
 
-/** @typedef {{mean: number, minimum: number|null, range?: number[]}} Density */
+/**
+ * @typedef {{mean: number, minimum: number|null, minimumWhy?: string|null, range?: number[],
+ *   fewer?: {n: number, of: number}|null}} Density
+ */
 
 /**
- * A densidade média e, quando se sabe, a mínima: sobre o relevo, do pior ao melhor sítio.
+ * A densidade média e, quando se sabe, a mínima: sobre o relevo, do pior ao melhor sítio, e
+ * porque desce onde passam menos faixas. Diz também quando é o relevo que não a deixa saber.
  * @param {T} t
  * @param {Density} d
  */
-function densityText(t, { mean, minimum, range }) {
+function densityText(t, { mean, minimum, minimumWhy, range, fewer }) {
   const of = { mean: Math.round(mean) }
-  if (minimum == null) return t('cp.flight.resDensityMean', of)
+  if (minimum == null) {
+    const text = t('cp.flight.resDensityMean', of)
+    return minimumWhy === 'terrain' ? `${text} ${t('cp.flight.resDensityTerrain')}` : text
+  }
   const [lo, hi] = range ?? [minimum, minimum]
-  return t('cp.flight.resDensity', { ...of, min: rangeText(lo, hi, Math.round) })
+  const text = t('cp.flight.resDensity', { ...of, min: rangeText(lo, hi, Math.round) })
+  if (!fewer) return text
+  return `${text} ${t('cp.flight.resDensityFewer', { n: fewer.n, of: fewer.of })}`
 }
 
 /**

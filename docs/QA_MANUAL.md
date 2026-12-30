@@ -80,7 +80,7 @@ gaveta).
   85/75 % de volta; o que se escrever com a L3 também volta com ela. O M300 com o Mapper+ segue a
   mesma regra, e entre a L3 e o Mapper+ nada muda.
 - ☐ L3 no M400, a 80 m e 12 m/s: no cartão da missão, a frase por baixo do tamanho da foto diz
-  63 % a 12 m/s e 9.8 m/s para 70 %, com «Reduzir a velocidade para 9.8 m/s», que a tira. No preflight, o mesmo aviso
+  63 % a 12 m/s e 10 m/s para 70 %, com «Reduzir a velocidade para 10 m/s», que a tira. No preflight, o mesmo aviso
   leva a esse campo.
 - ☐ Payload «Personalizado», «Mais opções da aeronave»: só câmara, sem LiDAR. **Esperado:** um
   projecto antigo com ele como LiDAR mostra a escolha e o FOV do feixe.

@@ -259,15 +259,26 @@ conservador:
 
 ```
 single  = PRR / (v · across)     uma só passagem
-mean    = n · PRR / (v · spacing)  média na área (cada ponto do chão é
-                                 varrido por across/spacing passagens de
-                                 cada grelha)
-minimum = n · m · k · single     o pior sítio entre linhas (ver abaixo)
+mean    = single · Σ min(across / spacing, L)   média na área: cada ponto do chão é
+                                 varrido por across/spacing passagens de cada
+                                 grelha, até às L linhas que ela tem
+minimum = k · single · Σ min(m, L)   o pior sítio entre linhas (ver abaixo)
 overlap = 2 · single             banda de duas passagens (só coincide
                                  com a média a 50 % de sobreposição)
-n = 1; 2 em dupla grelha; 3 com a passagem nadir
-m = floor((across + 1 m) / spacing)   faixas de uma grelha que passam em todo o lado
+Σ sobre as grelhas voadas: 1; 2 em dupla grelha; 3 com a passagem nadir
+m = floor((across + min(1 m, 0,75 % · across)) / spacing)   faixas de uma grelha que
+                                 passam em todo o lado
 ```
+
+Com linhas de sobra (`L` maior do que across/spacing), a média é a conhecida
+`n · PRR / (v · spacing)`. `L` conta-se no plano (`lineRuns`, `src/mission/lidarDensity.js`), uma
+vez por grelha e por grupo de linhas vizinhas: as que distam até um espaçamento e meio, com o que
+as células desligadas e as áreas afastadas deixam. Num grupo de contorno irregular é a mediana das
+linhas lado a lado, pesada por elas; a média pesa os grupos pelo que as linhas medem, e a mínima
+usa o que tem menos. É um limite por cima: junto da orla passam menos faixas do que `L`. Uma área de
+900 × 60 m com a L3 (linear, 350 kHz) a 80 m, 10 m/s e 50 % voa-se com uma linha e leva 261 pts/m² em
+média e 209 no mínimo; até Dezembro de 2026 diziam-se 521 e 420. No corredor `L` são as passagens que
+ele tem (`corridorDensity`), e a taxa e o `k` são os do modo escolhido.
 
 A ficha do Mapper+ (09/2025, página 3) dá `single` ao inteiro: 680, 425 e 340 pts/m² a 50, 80 e 100 m
 e 5 m/s, metade a 10 m/s e um quarto a 20 m/s. Conta 240 000 disparos/s com um retorno; os 720 000
@@ -276,8 +287,9 @@ pontos/s da mesma ficha são o máximo teórico, com os três ecos.
 **A mínima** é a do sítio com menos pontos no interior da área: entre duas linhas vizinhas,
 longe da orla. Junto do contorno e para lá da primeira e da última linha passam menos faixas, e a
 densidade é mais baixa do que a mínima. `m` é 1 até 50 % de sobreposição lateral, 2 a partir daí e 3
-a partir de 67 %; o metro é a tolerância da cobertura (`GAP_MIN_WIDTH_M`), sem a qual 3 cm de erro
-na altura tiravam uma passagem a uma missão a 50 %. `k` é a parte de `single` que fica no pior
+a partir de 67 %. A tolerância é o metro da cobertura (`GAP_MIN_WIDTH_M`), sem a qual 3 cm de erro
+na altura tiravam uma passagem a uma missão a 50 %, mas nunca mais de 0,75 % da faixa
+(`SWEEP_TOL_FRAC`): só com o metro, a 10 m de altura contavam-se duas faixas desde 47 %. `k` é a parte de `single` que fica no pior
 sítio, porque o varrimento não espalha os pontos por igual (`acquisition.minimumShare`,
 `src/data/drones.js`):
 
@@ -296,16 +308,31 @@ valor mais baixo (`tests/unit/densidade-minima.test.mjs`).
 
 A outras sobreposições a DJI não publica nada, e `m · k` é uma hipótese. Acima de 20 % as linhas estão
 mais perto, e o chão de uma só faixa fica mais perto do centro dela, dentro da parte que a curva já
-mede. A partir de 50 % soma-se `k` por cada faixa certa. Experimentados perfis com o centro denso, a
-borda densa, a borda fraca e uniforme, a soma no pior sítio nunca ficou abaixo de `m · k`; com pontos
-quase uniformes que caem só na borda ficaria, mas esses davam `k` acima de 0,9, o que a DJI exclui.
-Abaixo de 20 % o chão de uma só faixa chega à borda, onde a densidade não se conhece: não se dá valor.
+mede. A partir de 50 % soma-se `k` por cada faixa certa. **É uma estimativa, e não um limite
+garantido.** Simulados varrimentos a duas dimensões que cabem nas curvas da DJI (pontos espalhados num
+disco ou numa elipse, que rareiam na borda), o pior sítio ficou, em relação a `m · k`:
+
+| Sobreposição lateral | Pior sítio simulado / estimado |
+| --- | --- |
+| 20 a 49 % | 1 ou mais: o valor é prudente |
+| 50 % exactos | 0,69 a 0,87 |
+| 55 a 60 % | 0,94 ou mais |
+| 67 % ou mais | 0,88 a 0,97 |
+
+Aos 50 % exactos o pior sítio está nas bordas das duas faixas, que é onde estes desenhos têm menos
+pontos; com 55 % cada sítio fica mais dentro delas. Mantém-se a conta de duas faixas a 50 % porque a
+DJI não publica o desenho, e quem precisa de garantir a mínima voa com 55 % ou mais. O teste fixa
+os limites dos discos e do quadrado (`tests/unit/densidade-minima.test.mjs`). Abaixo de 20 % o chão de
+uma só faixa chega à borda, onde a densidade não se conhece: não se dá valor.
 Por ser um limite por baixo, `minimum` salta para o dobro aos 50 %: logo abaixo há uma tira onde a
 segunda faixa pode não chegar.
 
 Com o relevo carregado mostra-se o intervalo entre a faixa mais estreita e a mais larga, incluindo as
 larguras em que `m` muda (`lidarDensityOverTerrain`). Uma missão a 50 % que sobe e desce com o terreno
-tem sítios com uma só faixa, e o extremo de baixo é cerca de metade do de cima.
+tem sítios com uma só faixa, e o extremo de baixo é cerca de metade do de cima: o cartão diz então
+quantas faixas passam no sítio pior (`fewer`). Se é só no relevo que a sobreposição desce de 20 %, não
+há mínima e a razão dada é o relevo (`minimumWhy: 'terrain'`), e não a sobreposição pedida. A faixa
+medida é a da altura do plano; o erro de posicionamento entra na cobertura, não na densidade.
 
 Não se sabe:
 
@@ -386,7 +413,7 @@ grava. As células desligadas do mosaico não contam.
 | Resultado | Preflight |
 | --- | --- |
 | 100 m² ou mais por varrer entre linhas | bloqueio `lidar-gap` |
-| Por varrer só na orla, acima de max(0,1 % da área, espaçamento²/2) | bloqueio `lidar-gap-edge` (`lidar-gap-edge-no-line` onde nenhuma linha passa: não há altura da rota a dizer) |
+| Por varrer só na orla, acima de max(0,1 % da área, espaçamento²/2), ou de max(0,1 % da área, 100 m²) com as linhas mais afastadas do que a faixa | bloqueio `lidar-gap-edge` (`lidar-gap-edge-no-line` onde nenhuma linha passa: não há altura da rota a dizer) |
 | Sem falhas, sobreposição abaixo de 20 % no pior ponto | aviso `lidar-overlap-low` |
 | Orla por varrer dentro da tolerância, mas acima de 1 % da área | nota `lidar-edge-left`, com os hectares |
 
@@ -400,7 +427,10 @@ As tolerâncias:
   da área por varrer a 30 % de sobreposição (1,2 ha), 0,57 % a 20 % e nada a
   50 %. Os bicos para lá da primeira e da última linha existem com qualquer
   sobreposição (até um oitavo de espaçamento² cada um, a 45°): é o que o segundo
-  termo desculpa numa área pequena.
+  termo desculpa numa área pequena. Só vale com linhas que se tocam: quando o
+  espaçamento passa a faixa média em mais de 1 m, o que falta na orla é uma tira
+  inteira, e conta como entre linhas. Com a L3 a 80 m e 400 m entre linhas, numa área
+  de 500 × 250 m, ficavam 47,5 % por varrer só com uma nota.
 - 20 % é a omissão da DJI para a sobreposição lateral do laser (manual da
   Zenmuse L2, que a manda aumentar com relevo ou para mais densidade); o guia da
   L1 recomenda 50 % e avisa das falhas em relevo. É o que sobra para ajustar as
@@ -447,7 +477,9 @@ sem o clique, e o Ctrl+Z repõe.
   área de 3 × 1,2 km cortada por linhas). Em 20 missões ao acaso, contra todas
   as sobreposições possíveis, ficou no mínimo em 19 e um voo acima numa. A velocidade está entre os limites
   da aeronave e, na L3, não passa a que dá a sobreposição frontal das fotos com
-  2 s entre elas. Acima da altura máxima do sensor à taxa de impulsos em uso não
+  2 s entre elas. Numa área de poucas linhas passam menos faixas do que o espaçamento
+  diz: a densidade é a do plano de cada hipótese, e voa-se mais devagar até a dar. A
+  proposta diz também a mínima, quando a há. Acima da altura máxima do sensor à taxa de impulsos em uso não
   há proposta. Quando a taxa é que limita, diz-se a taxa mais alta que serve a
   essa altura; mudá-la fica para o operador.
 
@@ -3127,7 +3159,9 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   sobreposição frontal pedida, e nunca menos de 2,001 s
   (`pointCloudPhotos`, #152): reproduz os 21 ficheiros. Quando o mínimo
   manda, a sobreposição sai menor, e o cartão da missão e o preflight dizem
-  quanto e a que velocidade chegava. Os 2,001 s são o intervalo mais curto
+  quanto e a que velocidade chegava. Essa velocidade tem a folga do aviso
+  (`PC_SHORT_TOL_PCT`): é a maior a que a sobreposição ainda se lê como a pedida, 13,3, 10 e
+  6,7 m/s para 60, 70 e 80 % a 80 m. Os 2,001 s são o intervalo mais curto
   desses ficheiros, com 25 e com 100 MP, e não o limite da câmara: a folha de
   especificações dá 0,5 s a 25 MP e 1 s a 100 MP (JPEG; 1,2 s em RAW, lida em
   2026-12-29). A pegada confere com ela: $0{,}8221 \times 300 / 8192$ dá 3,0 cm
@@ -4699,7 +4733,8 @@ LiDAR: cobertura, propostas e gravação da nuvem de pontos.
 |---|---|---|---|
 | `MIN_LIDAR_SIDE_OVERLAP_PCT` | 20 | % | sobreposição lateral mínima no pior ponto (aviso) |
 | `GAP_MIN_WIDTH_M` | 1 | m | falhas mais estreitas não contam |
-| `GAP_MIN_AREA_M2` | 100 | m² | chão por varrer entre linhas que bloqueia |
+| `SWEEP_TOL_FRAC` | 0,0075 | fracção | densidade mínima: tolerância ao contar as faixas, em fracção da faixa (até `GAP_MIN_WIDTH_M`) |
+| `GAP_MIN_AREA_M2` | 100 | m² | chão por varrer entre linhas que bloqueia; na orla também, com as linhas mais afastadas do que a faixa |
 | `EDGE_GAP_MAX_FRAC` | 0,001 | fracção | chão por varrer na orla que bloqueia, em fracção da área (ou espaçamento²/2) |
 | `EDGE_LEFT_NOTE_FRAC` | 0,01 | fracção | orla por varrer que se tolera e se diz numa nota, em fracção da área |
 | `LIDAR_MAX_SAMPLES` | 30 000 | amostras | amostras do relevo nos cortes, no máximo |

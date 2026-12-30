@@ -57,7 +57,8 @@ export {
  * @property {boolean} low a sobreposição desce do mínimo
  * @property {{widthM: number, aglM: number|null, at: number[]}|null} gapAt a falha mais larga (entre
  *   linhas, se as há)
- * @property {[number, number]|null} swathM a faixa mais estreita e a mais larga, sobre a área
+ * @property {[number, number]|null} swathM a faixa mais estreita e a mais larga, sobre a área,
+ *   à altura do plano (sem o erro de posicionamento, que é da cobertura e não da densidade)
  * @property {number} samples cotas lidas
  * @property {{overlapPct?: number, spacingM?: number}} [asked] o que se pediu: a sobreposição
  *   lateral, ou o espaçamento manual (areaLidarCoverage)
@@ -303,6 +304,9 @@ export function lidarCoverage({
   const widest = { inner: null, edge: null }
   let swathMin = Infinity
   let swathMax = -Infinity
+  // a faixa em média, para saber se o espaçamento a passa
+  let swathSum = 0
+  let swathN = 0
   for (let s = 0; s < stations; s++) {
     const u = uMin + (s + 0.5) * du
     const inside = merged(
@@ -348,9 +352,14 @@ export function lidarCoverage({
       const maxM = Math.max(spacingM, 4 * tanHalf * Math.max(0, agl))
       const left = swathReachM(z, (d) => ground(w - d), tanHalf, dw, maxM)
       const right = swathReachM(z, (d) => ground(w + d), tanHalf, dw, maxM)
-      if (inside.some(([a, b]) => w >= a && w <= b) && left + right > 0) {
-        swathMin = Math.min(swathMin, left + right)
-        swathMax = Math.max(swathMax, left + right)
+      if (left + right > 0) {
+        const swath = left + right + 2 * sv * tanHalf
+        swathSum += swath
+        swathN += 1
+        if (inside.some(([a, b]) => w >= a && w <= b)) {
+          swathMin = Math.min(swathMin, swath)
+          swathMax = Math.max(swathMax, swath)
+        }
       }
       const prev = rows[rows.length - 1]
       if (prev && w - prev.w < SAME_ROW_M) {
@@ -409,7 +418,11 @@ export function lidarCoverage({
   }
   if (!(areaM2 > 1)) return null
   const inner = innerM2 >= GAP_MIN_AREA_M2
-  const gap = inner || edgeM2 > Math.max(spacingM ** 2 / 2, EDGE_GAP_MAX_FRAC * areaM2)
+  // os cantos que o espaçamento²/2 desculpa são os de linhas que se tocam; com o espaçamento
+  // maior do que a faixa, o que falta na orla é uma tira inteira, como entre linhas
+  const apart = swathN > 0 && spacingM > swathSum / swathN + GAP_MIN_WIDTH_M
+  const corners = apart ? GAP_MIN_AREA_M2 : spacingM ** 2 / 2
+  const gap = inner || edgeM2 > Math.max(corners, EDGE_GAP_MAX_FRAC * areaM2)
   return {
     worst,
     needM: Number.isFinite(needM) ? needM : null,

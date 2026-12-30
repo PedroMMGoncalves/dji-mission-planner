@@ -9,9 +9,9 @@
  * aplicar. Lógica pura, sem React.
  */
 import { lidarAcquisition } from '../data/drones.js'
-import { lidarPointDensity } from '../utils/geo.js'
 import { carryOverCells } from './cellCarryOver.js'
 import { PARAM_LIMITS } from './defaults.js'
+import { areaDensity } from './lidarDensity.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT, areaLidarCoverage } from './lidarCoverage.js'
 import { timeModelFor } from './magnetometer.js'
 import { flightOwnS } from './opsSummary.js'
@@ -229,7 +229,11 @@ export function tightenLines(context, known = null) {
   const coverage = known ?? planLidar(context)?.coverage
   if (!coverage?.gap && !coverage?.low) return null
   const { now, ctx } = withSwath(context)
-  const best = widestCovering(ctx, Math.min(now.plan.spacingM * 0.99, coverage.needM ?? Infinity))
+  const { spacingM } = now.plan
+  // com as linhas mais afastadas do que a faixa, começa-se já por uma que as junte
+  const touchM =
+    spacingM > ctx.swathM ? ctx.swathM * (1 - MIN_LIDAR_SIDE_OVERLAP_PCT / 100) : Infinity
+  const best = widestCovering(ctx, Math.min(spacingM * 0.99, coverage.needM ?? Infinity, touchM))
   if (!best) return null
   return {
     patch: best.patch,
@@ -335,15 +339,18 @@ function* steps(context, wanted) {
     speed: Math.min(vMax, p.speed),
   })
   if (!widest) return { error: 'uncovered' }
-  /** velocidade × espaçamento que dá a densidade pedida a uma taxa de impulsos */
+  /** velocidade × espaçamento que dá a densidade pedida, com linhas de sobra */
   const product = (rate) => (p.passes * rate) / wanted
+  // numa área de poucas linhas passam menos faixas do que o espaçamento diz: a parte que fica
+  const share =
+    (widest.plan.densityMeanPerM2 * widest.plan.speed * widest.spacingM) / (p.passes * prr)
   const tight = ctx.swathM * (1 - MAX_PROPOSED_OVERLAP_PCT / 100)
   const reach = product(prr)
   if (reach < vMin * tight)
     return {
       error: 'unreachable',
       maxDensity: Math.floor((p.passes * prr) / (vMin * tight)),
-      faster: fasterRate(p, wanted, vMax, widest.spacingM, tight),
+      faster: fasterRate(p, wanted / share, vMax, widest.spacingM, tight),
     }
   // do mais largo ao que se voa à velocidade máxima, ou ao mais apertado
   const top = Math.min(widest.spacingM, reach / vMin)
@@ -351,14 +358,27 @@ function* steps(context, wanted) {
   const flat = flatOf(ctx)
   /** Os voos e o tempo com linhas a `spacingM` e a velocidade que dá a densidade. */
   const tried = new Map()
+  const seen = new Set()
+  let maxDensity = 0
   const attempt = (spacingM) => {
     const c = spacingPatch(manual, ctx.swathM, spacingM)
-    const speed = Math.min(vMax, tenth(reach / c.spacingM))
-    const known = tried.has(c.spacingM)
-    if (known || speed < vMin || c.pct > MAX_PROPOSED_OVERLAP_PCT) return
-    const patch = { ...c.patch, speed }
-    const res = planLidar(flat, patch)
-    if (res) tried.set(c.spacingM, { ...c, patch, speed, flights: res.flights, timeS: res.timeS })
+    let speed = Math.min(vMax, tenth(reach / c.spacingM))
+    if (seen.has(c.spacingM) || speed < vMin || c.pct > MAX_PROPOSED_OVERLAP_PCT) return
+    seen.add(c.spacingM)
+    // com poucas linhas a densidade fica aquém: voa-se mais devagar (um mosaico pode mudar com
+    // a velocidade, e confirma-se outra vez)
+    for (let i = 0; i < 3 && speed >= vMin; i++) {
+      const patch = { ...c.patch, speed }
+      const res = planLidar(flat, patch)
+      if (!res) return
+      const got = res.plan.densityMeanPerM2
+      maxDensity = Math.max(maxDensity, (got * speed) / vMin)
+      if (got >= wanted * (1 - 1e-9)) {
+        tried.set(c.spacingM, { ...c, patch, speed, flights: res.flights, timeS: res.timeS })
+        return
+      }
+      speed = Math.min(tenth(speed - 0.1), tenth((speed * got) / wanted))
+    }
   }
   // o número de voos anda aos saltos com o espaçamento (cada voo leva linhas
   // inteiras, ou o mosaico muda de quadrados): só experimentando se sabe. Um
@@ -369,6 +389,18 @@ function* steps(context, wanted) {
     yield
     attempt(top + ((low - top) * k) / n)
   }
+  // com poucas linhas, só as mais juntas do que isso podem chegar
+  if (!tried.size)
+    for (let k = 1; k <= n; k++) {
+      yield
+      attempt(low + ((tight - low) * k) / n)
+    }
+  if (!tried.size)
+    return {
+      error: 'unreachable',
+      maxDensity: Math.floor(maxDensity),
+      faster: fasterRate(p, wanted / share, vMax, widest.spacingM, tight),
+    }
   const ranked = () =>
     [...tried.values()].sort((x, y) => x.flights - y.flights || x.timeS - y.timeS)
   // e à volta do melhor, a metade do passo e a um quarto
@@ -387,22 +419,28 @@ function* steps(context, wanted) {
     const res = planLidar(ctx, c.patch)
     if (!res?.ok) continue
     // os voos que ficam: a seguir o terreno, com o relevo
-    best = { ...c, flights: res.flights, timeS: res.timeS }
+    best = { ...c, flights: res.flights, timeS: res.timeS, res }
     break
   }
   if (!best) return { error: 'uncovered' }
-  const density = lidarPointDensity({
-    prr,
-    speed: best.speed,
-    swathM: ctx.swathM,
-    spacingM: best.spacingM,
-    passes: p.passes,
-  }).mean
+  const { plan } = best.res
+  const points = areaDensity({
+    payload: plan.activePayload,
+    speed: plan.speed,
+    acrossM: ctx.swathM,
+    spacingM: plan.spacingM,
+    params: plan.params,
+    plan: plan.planOk,
+    swathM: best.res.coverage?.swathM,
+  })
+  const density = points.mean
   return {
     patch: best.patch,
     speed: best.speed,
     spacingM: best.spacingM,
     density,
+    // do pior sítio ao melhor, como no cartão; null quando não se sabe
+    minimum: points.minimum == null ? null : (points.range ?? [points.minimum, points.minimum]),
     limit:
       best.speed >= vMax - 1e-6 && density > wanted * DENSITY_OVER_FRAC
         ? vMax < p.aircraft.speedRange.max
@@ -416,8 +454,8 @@ function* steps(context, wanted) {
     same: Object.entries(best.patch).every(([k, v]) => Math.abs(p.params[k] - v) < 1e-6),
     // a taxa só limita quando nem as linhas mais largas se voam à velocidade máxima
     faster:
-      reach < FASTER_RATE_FRAC * vMax * widest.spacingM
-        ? fasterRate(p, wanted, vMax, widest.spacingM, tight)
+      reach * share < FASTER_RATE_FRAC * vMax * widest.spacingM
+        ? fasterRate(p, wanted / share, vMax, widest.spacingM, tight)
         : null,
   }
 }

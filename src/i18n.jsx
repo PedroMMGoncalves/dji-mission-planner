@@ -507,8 +507,13 @@ const BASE_DICT = {
   },
   'stats.densityMin': { pt: 'Densidade mínima', en: 'Minimum density' },
   'stats.densityMinHint': {
-    pt: 'Entre linhas, longe da orla da área, no sítio com menos pontos. Na L3 sai das curvas do manual, por modo de varrimento e taxa de impulsos. Com o relevo carregado, do pior sítio ao melhor: onde a faixa estreita e a sobreposição desce de 50 % passa uma só linha. Não se calcula abaixo de 20 % de sobreposição lateral, nem com o Mapper+: o fabricante só publica a média.',
-    en: 'Between lines, away from the edge of the area, at the spot with the fewest points. For the L3 it comes from the curves in the manual, by scan mode and pulse rate. With terrain loaded, from the worst spot to the best: where the swath narrows and the overlap drops below 50 %, only one line passes. It is not computed below 20 % side overlap, nor for the Mapper+: the manufacturer publishes only the average.',
+    pt: 'Estimativa para o sítio com menos pontos entre linhas, longe da orla da área. Na L3 sai das curvas do manual, por modo de varrimento e taxa de impulsos. Com o relevo carregado, do pior sítio ao melhor: onde a faixa estreita e a sobreposição desce de 50 % passa uma só linha. Não se calcula abaixo de 20 % de sobreposição lateral, nem com o Mapper+: o fabricante só publica a média.',
+    en: 'Estimate for the spot with the fewest points between lines, away from the edge of the area. For the L3 it comes from the curves in the manual, by scan mode and pulse rate. With terrain loaded, from the worst spot to the best: where the swath narrows and the overlap drops below 50 %, only one line passes. It is not computed below 20 % side overlap, nor for the Mapper+: the manufacturer publishes only the average.',
+  },
+  'stats.densityMinWhere': { pt: 'longe da orla da área', en: 'away from the edge of the area' },
+  'stats.densityMinNone.terrain': {
+    pt: 'sem valor: no relevo, a sobreposição desce de 20 %',
+    en: 'no value: over the terrain, the overlap drops below 20 %',
   },
   'stats.densityMinNone.profile': {
     pt: 'não publicada',

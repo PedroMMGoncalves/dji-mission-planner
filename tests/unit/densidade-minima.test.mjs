@@ -6,9 +6,11 @@
 import { describe, expect, test } from 'vitest'
 import { PAYLOADS, withAcquisition } from '../../src/data/drones.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
+import { areaDensity, corridorDensity, lineRuns } from '../../src/mission/lidarDensity.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { lidarDensityOverTerrain, lidarPointDensity, workingPrr } from '../../src/utils/geo.js'
-import { rect } from '../lib/limiares.mjs'
+import { qualityStatsFor } from '../../src/mission/qualityStats.js'
+import { em, rect } from '../lib/limiares.mjs'
 
 /** Por taxa de impulsos (kHz): altura (m), média, e mínimas linear, estrela e não repetitiva. */
 const DJI = {
@@ -171,21 +173,34 @@ describe('a mínima sobre o relevo', () => {
   const nominal = lidarPointDensity({ ...o, swathM: 100 })
   const range = (swathM, p = {}) => lidarDensityOverTerrain(nominal, { ...o, ...p, swathM }).range
   test('de onde passa uma só faixa a onde passam duas', () => {
-    // abaixo de 99 m falta mais de 1 m para a segunda passagem
+    // abaixo de 99.26 m falta mais do que a tolerância (0.75 % da faixa) para a segunda passagem
     const [lo, hi] = range([80, 120])
-    expect(lo).toBeCloseTo((0.5 * 24000) / 99, 6)
-    expect(hi).toBeCloseTo((2 * 0.5 * 24000) / 99, 6)
+    expect(lo).toBeCloseTo((0.5 * 24000 * 1.0075) / 100, 3)
+    expect(hi).toBeCloseTo((2 * 0.5 * 24000 * 1.0075) / 100, 3)
     // sem mudar o número de passagens, a faixa mais larga dá menos
     expect(range([100, 120])).toEqual([200, 240])
     expect(range([100, 120], { passes: 2 })).toEqual([400, 480])
+  })
+  test('diz quando no pior sítio passam menos faixas', () => {
+    const fewer = (swathM) => lidarDensityOverTerrain(nominal, { ...o, swathM }).fewer
+    expect(fewer([80, 120])).toEqual({ n: 1, of: 2 })
+    // todas mais estreitas do que à altura pedida: também
+    expect(fewer([80, 90])).toEqual({ n: 1, of: 2 })
+    expect(fewer([100, 120])).toBeNull()
   })
   test('centímetros de altura não tiram uma passagem a uma missão a 50 %', () => {
     expect(range([99.9, 100])[0]).toBeCloseTo(nominal.minimum, 6)
   })
   test('com menos de 20 % em algum sítio não há valor; sem faixas medidas, o nominal', () => {
     const d = lidarDensityOverTerrain(nominal, { ...o, swathM: [55, 120] })
-    expect(d).toMatchObject({ mean: 480, minimum: null, minimumWhy: 'overlap' })
+    expect(d).toMatchObject({ mean: 480, minimum: null, minimumWhy: 'terrain' })
     expect(d.range).toBeUndefined()
+    // já abaixo de 20 % à altura pedida, a razão é a sobreposição, e não o relevo
+    const largo = { ...o, spacingM: 90 }
+    const pouco = lidarPointDensity({ ...largo, swathM: 100 })
+    expect(lidarDensityOverTerrain(pouco, { ...largo, swathM: [80, 120] }).minimumWhy).toBe(
+      'overlap',
+    )
     expect(lidarDensityOverTerrain(nominal, { ...o, swathM: null })).toBe(nominal)
     const semDados = lidarPointDensity({ ...o, swathM: 100, minimumShare: null })
     expect(lidarDensityOverTerrain(semDados, { ...o, swathM: [55, 120] })).toBe(semDados)
@@ -209,4 +224,158 @@ test('o plano leva a mínima do modo escolhido, e nenhuma com o Mapper+', () => 
   expect(naoRep.densityMinPerM2 / naoRep.densityPerM2).toBeCloseTo(2 * 0.41, 6)
   expect(linear.densityMeanPerM2).toBeCloseTo(naoRep.densityMeanPerM2, 9)
   expect(plano('M300RTK', 'MAPPER_PLUS', {}).densityMinPerM2).toBeNull()
+})
+
+describe('as faixas são no máximo as linhas que o plano tem', () => {
+  const missao = (ring, params = {}, extra = {}) =>
+    planMissionFromProject({
+      drone: { aircraftId: 'M400', payloadId: 'L3' },
+      payloadTuning: { L3: { scanMode: 'linear' } },
+      battery: { usefulMin: 30 },
+      ring,
+      bases: [],
+      params: {
+        ...DEFAULT_PARAMS,
+        altitude: 80,
+        speed: 10,
+        sideOverlap: 50,
+        frontOverlap: 70,
+        angle: 90,
+        ...params,
+      },
+      split: { ...DEFAULT_SPLIT, mode: 'none' },
+      ...extra,
+    })
+  const SINGLE = 350000 / (10 * 160 * Math.tan((40 * Math.PI) / 180))
+  const contas = (p) => [p.densityMeanPerM2 / SINGLE, p.densityMinPerM2 / (0.8 * SINGLE)]
+  const perto = (obtido, certo) => certo.forEach((v, i) => expect(obtido[i]).toBeCloseTo(v, 6))
+
+  test('uma só linha: uma passagem, na média e na mínima, a qualquer sobreposição', () => {
+    const p = missao(rect(0, 0, 900, 60))
+    expect(p.planOk.lines).toHaveLength(1)
+    perto(contas(p), [1, 1])
+    expect(p.densityMinPerM2).toBeLessThan(p.densityMeanPerM2)
+  })
+  test('duas linhas a 70 %: duas faixas, e não três', () => {
+    const p = missao(rect(0, 0, 900, 60), { sideOverlap: 70 })
+    expect(p.planOk.lines).toHaveLength(2)
+    perto(contas(p), [2, 2])
+  })
+  test('com linhas de sobra nada muda, também cortadas em voos e em células', () => {
+    perto(contas(missao(rect(0, 0, 900, 600))), [2, 2])
+    perto(contas(missao(rect(0, 0, 900, 600), { sideOverlap: 70 })), [1 / 0.3, 3])
+    for (const mode of ['battery', 'lines', 'blocks']) {
+      const p = missao(
+        rect(0, 0, 2400, 1200),
+        {},
+        { split: { ...DEFAULT_SPLIT, mode }, battery: { usefulMin: 14 } },
+      )
+      expect(p.blocks.length, mode).toBeGreaterThan(1)
+      perto(contas(p), [2, 2])
+    }
+  })
+  test('dupla grelha: cada uma com as suas linhas, e a nadir repete a primeira', () => {
+    // 1 linha ao comprido (1) e muitas atravessadas (2)
+    perto(contas(missao(rect(0, 0, 900, 60), { crosshatch: true })), [3, 3])
+    perto(contas(missao(rect(0, 0, 900, 60), { crosshatch: true, includeNadir: true })), [4, 4])
+  })
+  test('duas faixas de terreno afastadas não somam as linhas uma da outra', () => {
+    const linha = (y, x0 = 0, x1 = 900) => [em(x0, y), em(x1, y)]
+    const runs = (lines) => lineRuns({ lines }, { params: { angle: 90 }, spacingM: 67 })[0]
+    expect(runs([linha(0), linha(1000)]).map((r) => r.lines)).toEqual([1, 1])
+    expect(runs([linha(0), linha(67), linha(134)]).map((r) => r.lines)).toEqual([3])
+    // a mesma linha partida em dois voos é uma, e uma célula ao lado, desfasada, não é outra
+    expect(runs([linha(0, 0, 400), linha(0, 400, 900)]).map((r) => r.lines)).toEqual([1])
+    expect(runs([linha(0, 0, 400), linha(25, 400, 900)]).map((r) => r.lines)).toEqual([1])
+    expect(lineRuns(null, { params: {}, spacingM: 67 })).toBeNull()
+  })
+  test('sem plano, contas para linhas de sobra', () => {
+    const o = { payload: l3(350, 'linear'), speed: 10, acrossM: 134, spacingM: 67, params: {} }
+    const d = areaDensity(o)
+    expect(d.mean).toBeCloseTo(2 * d.single, 6)
+  })
+  test('o corredor usa as passagens, a taxa e o FOV de trabalho que tem', () => {
+    const corredor = (payload, corridorPasses, fov = 80) =>
+      qualityStatsFor('corridor', {
+        area: {},
+        sensor: { type: 'lidar', fov },
+        payload,
+        corridorFlight: { altitude: 80, sideOverlap: 50, photoStepM: null },
+        corridorSpeed: 8,
+        corridorPasses,
+      }).pointDensity
+    const uma = corredor(l3(1000, 'linear'), 1)
+    expect(uma.mean).toBeCloseTo((SINGLE * 10 * 1000) / (8 * 350), 6)
+    expect(uma.minimum).toBeCloseTo(0.82 * uma.mean, 6)
+    expect(corredor(l3(350, 'linear'), 3).mean).toBeCloseTo((2 * SINGLE * 10) / 8, 6)
+    const estreito = withAcquisition(PAYLOADS.MAPPER_PLUS, { effectiveFov: 40 })
+    expect(corredor(estreito, 5, 40).mean).toBeCloseTo(corredor(mapper, 5, 70.4).mean, 6)
+    expect(corridorDensity({ payload: {}, speed: 8, acrossM: 100, spacingM: 50 })).toBeNull()
+  })
+})
+
+test('20, 50 e 67 % valem o que dizem a qualquer altura', () => {
+  const faixas = (altura, lateral) =>
+    densidade(l3(350, 'linear'), { altura, v: 10, lateral }).sweeps
+  for (const altura of [10, 15, 30, 50, 80, 300])
+    expect([19, 20, 49, 50, 66, 67, 74, 75].map((pct) => faixas(altura, pct))).toEqual([
+      null,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+    ])
+})
+
+// Padrões a duas dimensões, cada um projectado na largura da faixa (o que a aeronave soma ao
+// passar): a densidade no ângulo, dentro do campo de visão de 80°. O modelo não é prudente em
+// todos a 50 % exactos, onde a borda da faixa vizinha é tudo o que o sítio debaixo da linha
+// recebe dela: fixa-se quanto falta.
+test('padrões a duas dimensões: a 50 % o pior sítio pode ficar 31 % abaixo da mínima estimada', () => {
+  const A = (40 * Math.PI) / 180
+  const R = Math.tan(A)
+  const perfil = (dens) => {
+    const g = new Float64Array(400)
+    for (let i = 0; i < 400; i++) {
+      const x = ((i + 0.5) / 400) * 2 * R - R
+      for (let j = 0; j < 1600; j++) g[i] += dens(x, ((j + 0.5) / 1600) * 2 * R - R)
+    }
+    return (x) => (Math.abs(x) < 0.5 ? g[Math.floor((x + 0.5) * 400)] : 0)
+  }
+  // do ângulo para o chão: dA = θ dθ dφ / (r dr dφ)
+  const noAngulo = (f) => (x, y) => {
+    const r = Math.hypot(x, y)
+    const th = Math.atan(r)
+    return th < A ? (f(th / A) * th) / Math.max(r, 1e-6) / (1 + r * r) : 0
+  }
+  const padroes = {
+    'disco uniforme no chão': (x, y) => (Math.hypot(x, y) < R ? 1 : 0),
+    'disco uniforme no ângulo': noAngulo(() => 1),
+    'disco denso ao centro': noAngulo((q) => 1 / Math.max(q, 0.01)),
+    'quadrado uniforme no ângulo': (x, y) => 1 / ((1 + x * x) * (1 + y * y)),
+  }
+  const razao = (g, lateral) => {
+    const s = 1 - lateral / 100
+    const pior = (passo) => {
+      let m = Infinity
+      for (let i = 0; i < 400; i++) {
+        const u = passo * ((i + 0.5) / 400 - 0.5)
+        let soma = 0
+        for (let j = -12; j <= 12; j++) soma += g(u + j * passo)
+        m = Math.min(m, soma)
+      }
+      return m
+    }
+    return pior(s) / (Math.floor(1 / s + 1e-9) * pior(0.8))
+  }
+  const todos = Object.values(padroes).map(perfil)
+  const menor = (lateral) => Math.min(...todos.map((g) => razao(g, lateral)))
+  for (const lateral of [20, 30, 40, 45]) expect(menor(lateral)).toBeGreaterThan(0.99)
+  expect(menor(50)).toBeGreaterThan(0.65)
+  expect(menor(50)).toBeLessThan(0.75)
+  for (const lateral of [55, 60]) expect(menor(lateral)).toBeGreaterThan(0.95)
+  for (const lateral of [67, 75, 80]) expect(menor(lateral)).toBeGreaterThan(0.85)
 })
