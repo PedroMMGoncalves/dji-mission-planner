@@ -28,7 +28,7 @@ scenario('alcance-visual-nos-modos', async () => {
       'sem base',
       [],
       {
-        Corredor: ['vlos-no-base-corridor', 'corredor-voos'],
+        Corredor: ['vlos-no-base-corridor', 'corredor-1'],
         Face: ['vlos-no-base-face', 'fachada-1'],
         Órbita: ['vlos-no-base-orbit', 'orbita-3'],
       },
@@ -37,14 +37,22 @@ scenario('alcance-visual-nos-modos', async () => {
       'com base',
       [BASE_A],
       {
-        Corredor: ['route-vlos', 'corredor-voos'],
+        Corredor: ['route-vlos-corridor', 'corredor-voos'],
         Face: ['route-vlos-face', 'fachada-seguranca'],
         Órbita: ['route-vlos-orbit', 'orbita-seguranca'],
       },
     ],
+    [
+      'com base por escolher',
+      [BASE_A],
+      {
+        Face: ['route-vlos-face-near', 'fachada-seguranca'],
+        Órbita: ['route-vlos-orbit-near', 'orbita-seguranca'],
+      },
+    ],
   ]) {
     // na face e na órbita a base de descolagem é uma escolha
-    const takeoffBaseId = bases[0]?.id ?? null
+    const takeoffBaseId = caso === 'com base' ? bases[0].id : null
     const { page, errors } = await comProjecto(
       { area: fx.rect },
       {
@@ -66,6 +74,22 @@ scenario('alcance-visual-nos-modos', async () => {
     if (dito) await inspeccao.scrollIntoViewIfNeeded()
     await page.screenshot({ path: join(OUT, `alcance-inspeccao-${bases.length}.png`) })
     if (bases.length) {
+      // num telemóvel o rótulo parte-se dentro do botão, com 44 px de altura ou mais
+      const largo = page.viewportSize()
+      await page.setViewportSize({ width: 360, height: 740 })
+      const botao = inspeccao.getByRole('button')
+      await botao.scrollIntoViewIfNeeded()
+      const m = await botao.evaluate((el) => {
+        const [b, pai] = [el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()]
+        return { alto: b.height, sai: el.scrollWidth - el.clientWidth, fora: b.right - pai.right }
+      })
+      check(
+        `linha de vista, ${caso}: a 360 px o botão cabe no aviso`,
+        m.alto >= 44 && m.sai <= 0 && m.fora <= 0.5,
+        JSON.stringify(m),
+      )
+      await page.screenshot({ path: join(OUT, 'alcance-inspeccao-360.png') })
+      await page.setViewportSize(largo)
       await inspeccao.getByRole('button').click()
       check(
         'linha de vista: o botão da inspecção abre o cartão das bases',

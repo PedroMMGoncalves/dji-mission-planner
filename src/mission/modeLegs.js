@@ -5,7 +5,7 @@
  * a ficheiro. Lógica pura.
  */
 import { orbitLevelsToBlocks } from '../utils/orbit.js'
-import { planForTakeoff } from './takeoffRef.js'
+import { nominalHeightM, planForTakeoff } from './takeoffRef.js'
 
 /**
  * @typedef {import('./transitLegs.js').TransitLeg} TransitLeg
@@ -15,12 +15,6 @@ import { planForTakeoff } from './takeoffRef.js'
  */
 
 const isBase = (ref) => ref?.mode === 'base' && !ref.error && Number.isFinite(ref.refElev)
-
-/** A altura nominal que a face e a órbita escrevem: a da passagem ou do nível mais alto. */
-const topHeightM = (plan) => {
-  const heights = plan?.stats?.heights
-  return Array.isArray(heights) && heights.length ? Math.round(heights[heights.length - 1]) : 0
-}
 
 /**
  * Os ficheiros que o separador exporta. Na face e na órbita só há base com a descolagem numa
@@ -76,7 +70,7 @@ export function modeFiles(mode, o) {
     {
       ...whole,
       basePoint: isBase(o.takeoff) ? (o.takeoff.base?.point ?? null) : null,
-      altitudeM: topHeightM(planForTakeoff(o.plan, o.takeoff)),
+      altitudeM: nominalHeightM(planForTakeoff(o.plan, o.takeoff)) ?? 0,
     },
   ]
 }
@@ -105,7 +99,7 @@ export function orbitLevelLegs(plan, takeoff) {
     flight: String(b.id),
     basePoint: takeoff.base.point,
     refElev: takeoff.refElev,
-    altitudeM: topHeightM(flown),
+    altitudeM: nominalHeightM(flown) ?? 0,
     waypoints: b.waypoints,
   }))
 }

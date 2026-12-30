@@ -121,3 +121,14 @@ export function planForTakeoff(plan, ref) {
       : plan.stats,
   }
 }
+
+/**
+ * A altura nominal que o ficheiro da face e da órbita leva: a da passagem ou do nível mais
+ * alto, em metros inteiros. A exportação recusa-a se não for positiva (validateExportParams).
+ * @param {any} plan o plano com as alturas da descolagem (planForTakeoff)
+ * @returns {number|null} null sem alturas
+ */
+export function nominalHeightM(plan) {
+  const top = plan?.stats?.heights?.at?.(-1)
+  return Number.isFinite(top) ? Math.round(top) : null
+}

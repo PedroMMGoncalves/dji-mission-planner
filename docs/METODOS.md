@@ -3826,7 +3826,11 @@ de cada voo nem a sobreposição. Verificações novas:
 - `vlos-no-base-corridor`, `-circular`, `-face` e `-orbit`: a mesma conta nos
   outros modos, sobre os voos que saem em cada ficheiro. Até aqui só a área se
   verificava sem base, e a face e a órbita nem com ela (`route-vlos-face`,
-  `route-vlos-orbit`). Os pontos de inspecção, que não passam pelo preflight,
+  `route-vlos-orbit`; no corredor e no circular, `route-vlos-corridor` e `route-vlos-circular`, porque o
+  que resolve não é dividir a área). Na face e na órbita com bases marcadas e nenhuma escolhida mede-se
+  da mais próxima da rota (`route-vlos-face-near` e `route-vlos-orbit-near`, `nearestBase`), como as zonas
+  e a inspecção, e o aviso diz qual; os tempos continuam sem ida nem volta, que não se sabe de onde são.
+  Os pontos de inspecção, que não passam pelo preflight,
   dizem-no ao lado de «Exportar KMZ» (`inspectSight`).
 - `vlos-zone-short`: o mesmo, quando o alcance menos a zona fica abaixo dos
   150 m a que a divisão deixa de cortar e uma zona menor chega. Aviso.
@@ -3928,7 +3932,8 @@ base fora do relevo ou só com pontos desconhecidos.
 
 Descolagem da face e da órbita numa base sem cota conhecida (§8):
 bloqueio (`takeoff-base-missing`, `takeoff-terrain-missing`,
-`takeoff-ref-outside-terrain`). Corredor partido em voos (§9): a bateria
+`takeoff-ref-outside-terrain`), e também quando a altura maior da rota, contada da base e em metros
+inteiros, não é positiva (`takeoff-above-route`): a exportação recusa esse ficheiro. Corredor partido em voos (§9): a bateria
 conta-se pelo pior voo com o trânsito da sua base (`worstFlightS`), ou
 pelo mais longo sem bases (`longestFlightS`), nunca pela soma.
 
