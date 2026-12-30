@@ -161,12 +161,16 @@ function placeDialog(el) {
 /**
  * O botão que resolve um item ou leva ao sítio (usePreflightActions), ou, em
  * `link`, a ligação ao lado dele. O que leva ao mapa ou ao painel fecha a
- * lista (`onLeave`), que ficava por cima.
+ * lista (`onLeave`), que ficava por cima. Com `busy` ainda se procura o que o botão faz.
  */
 function ActionButton({ action, onLeave, link = action.link }) {
+  const { busy = false, onShow } = action
+  useEffect(() => onShow?.(), [onShow])
   return (
     <button
       type="button"
+      disabled={busy}
+      aria-busy={busy || undefined}
       data-testid={action.link ? 'preflight-link' : 'preflight-action'}
       onClick={() => {
         if (action.leaves) onLeave?.(action.leaves)
@@ -181,7 +185,7 @@ function ActionButton({ action, onLeave, link = action.link }) {
 
 /** Botões de contorno, e ligações, de 44 px; um rótulo comprido parte-se. */
 const TOUCH = 'min-h-11 rounded-lg text-left text-[13px] font-semibold text-slate-100'
-const BUTTON = `${TOUCH} border border-slate-500 bg-slate-950/40 px-3.5 py-1.5 transition-colors hover:border-slate-400 hover:bg-white/10`
+const BUTTON = `${TOUCH} border border-slate-500 bg-slate-950/40 px-3.5 py-1.5 transition-colors enabled:hover:border-slate-400 enabled:hover:bg-white/10 disabled:cursor-progress disabled:border-dashed disabled:text-slate-300`
 const LINK = `${TOUCH} px-1.5 py-1.5 underline underline-offset-4 hover:text-white`
 
 /** As acções de um item, sempre em lista: nenhuma, uma ou várias. */

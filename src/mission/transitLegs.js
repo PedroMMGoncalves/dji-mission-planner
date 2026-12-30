@@ -230,3 +230,22 @@ export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM
     noDataFlight,
   }
 }
+
+/**
+ * Como se medem as pernas e o regresso (worstTransit, worstReturn): as alturas que o KMZ
+ * escreve, as do piloto (acções de segurança) ou as omissões.
+ * @param {((lon: number, lat: number) => number|null)|null|undefined} elevationAt
+ * @param {{takeOffSecurityHeightM?: number|null, rthHeightM?: number|null, stepM: number}} o
+ *   `stepM`: o passo da rota: a 20 m, um obstáculo estreito passava entre duas amostras (#190)
+ * @returns {Parameters<typeof worstTransit>[1]|null} null sem relevo
+ */
+export function transitOptionsOf(elevationAt, { takeOffSecurityHeightM, rthHeightM, stepM }) {
+  if (!elevationAt) return null
+  return {
+    elevationAt,
+    takeOffSecurityHeightM: takeOffSecurityHeightM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
+    rthHeightOf: (top) =>
+      Number.isFinite(rthHeightM) ? /** @type {number} */ (rthHeightM) : defaultRthHeightM(top),
+    stepM,
+  }
+}

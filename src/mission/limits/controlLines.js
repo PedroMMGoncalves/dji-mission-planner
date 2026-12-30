@@ -211,8 +211,8 @@ export const MAX_CHECKED_LINES = 8000
 export const LINK_CONTROL_STEPS = [0.8, 0.6, 0.4]
 
 /**
- * [linhas] Plano maior em que se procura o que liga os voos: são até nove planos, e o ecrã parava
- * enquanto se procurava.
+ * [linhas] Plano maior em que se procura o que liga os voos: são até nove planos, um de cada vez,
+ * e acima disto cada um já se sentia no ecrã.
  */
 export const LINK_MAX_LINES = 1500
 

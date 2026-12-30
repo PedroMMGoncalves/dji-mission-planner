@@ -84,7 +84,10 @@ export function useModeRoutes({
   // LiDAR sobre o relevo: a cobertura, a densidade e as propostas
   const lidar = useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases, guard })
   const slack = useBlockSlack({ hw, areaParams, geom, terrainState, area, basesState })
-  const links = useFlightLinks({ hw, areaParams, geom, terrainState, area, basesState, guard })
+  const links = useFlightLinks({
+    ...{ hw, areaParams, geom, terrainState, area, basesState, guard },
+    ...{ safety, obstacleM },
+  })
 
   /* --------------- Modo circular (circlegrammetry) -------------------- */
   // Sobre o mesmo poligono da area: herda o relevo, a cota de referencia e

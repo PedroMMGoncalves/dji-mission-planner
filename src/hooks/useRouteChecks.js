@@ -8,8 +8,14 @@
 import { useMemo } from 'react'
 import { checkStepM, routeClearance, terrainHolesAlong } from '../mission/clearance.js'
 import { filesFromBase, modeFiles, orbitLevelLegs } from '../mission/modeLegs.js'
-import { rthByFlight, transitLegs, worstReturn, worstTransit } from '../mission/transitLegs.js'
-import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M, defaultRthHeightM } from '../utils/exporters.js'
+import {
+  rthByFlight,
+  transitLegs,
+  transitOptionsOf,
+  worstReturn,
+  worstTransit,
+} from '../mission/transitLegs.js'
+import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M } from '../utils/exporters.js'
 import { CHECK_MAX_SAMPLES, RETURN_MIN_STEP_M } from '../mission/limits/terrain.js'
 
 /** A rota de cada voo (view3d.breaks), com o seu rótulo; sem divisão, uma só. */
@@ -152,20 +158,14 @@ export function useRouteChecks({
     () => (missionMode === 'area' ? areaLegs : filesFromBase(files)),
     [missionMode, areaLegs, files],
   )
-  const transitOptions = useMemo(() => {
-    const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
-    if (!elevationAt) return null
-    const rthFixed = safety.rthHeightM
-    return {
-      elevationAt,
-      // as alturas escritas pelo piloto (acções de segurança), senão as omissões
-      takeOffSecurityHeightM: safety.takeOffSecurityHeightM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
-      rthHeightOf: (tecto) => (Number.isFinite(rthFixed) ? rthFixed : defaultRthHeightM(tecto)),
-      // o passo da rota: a 20 m, um obstáculo estreito passava entre duas
-      // amostras (#190)
-      stepM,
-    }
-  }, [terrain, safety.takeOffSecurityHeightM, safety.rthHeightM, stepM])
+  const transitOptions = useMemo(
+    () =>
+      transitOptionsOf(terrain.status === 'ready' ? terrain.data?.elevationAt : null, {
+        ...{ takeOffSecurityHeightM: safety.takeOffSecurityHeightM },
+        ...{ rthHeightM: safety.rthHeightM, stepM },
+      }),
+    [terrain, safety.takeOffSecurityHeightM, safety.rthHeightM, stepM],
+  )
   const transitClearanceInfo = useMemo(
     () =>
       transitOptions && transitLegsInfo.length > 0
@@ -182,16 +182,16 @@ export function useRouteChecks({
 
   // e o regresso a meio do voo (perda de sinal, bateria baixa), de qualquer
   // ponto da rota (#139)
-  const returnClearanceInfo = useMemo(() => {
-    const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
-    if (!elevationAt || transitLegsInfo.length === 0) return null
-    const rthFixed = safety.rthHeightM
-    return worstReturn(transitLegsInfo, {
-      elevationAt,
-      rthHeightOf: (tecto) => (Number.isFinite(rthFixed) ? rthFixed : defaultRthHeightM(tecto)),
-      stepM: Math.max(RETURN_MIN_STEP_M, stepM),
-    })
-  }, [terrain, transitLegsInfo, safety.rthHeightM, stepM])
+  const returnClearanceInfo = useMemo(
+    () =>
+      transitOptions && transitLegsInfo.length > 0
+        ? worstReturn(transitLegsInfo, {
+            ...transitOptions,
+            stepM: Math.max(RETURN_MIN_STEP_M, stepM),
+          })
+        : null,
+    [transitOptions, transitLegsInfo, stepM],
+  )
 
   // Altura de regresso (RTH) e subida de descolagem que o KMZ escreve
   // (M3-U3): por voo (cada um no seu KMZ, com ou sem bases, #138), ou da

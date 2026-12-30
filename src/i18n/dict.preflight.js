@@ -114,6 +114,66 @@ export default {
   },
   'preflight.act.linkTime': { pt: '+{pct} % de tempo de voo', en: '+{pct} % flight time' },
   'preflight.act.linkNoTime': { pt: 'sem mais tempo de voo', en: 'no extra flight time' },
+  'preflight.act.linkSearch': {
+    pt: 'A procurar o que liga os voos…',
+    en: 'Looking for what links the flights…',
+  },
+  'preflight.act.linkWarns': { pt: 'com aviso: {warns}', en: 'with a warning: {warns}' },
+  'preflight.act.linkWarn.lines': { pt: 'poucas linhas', en: 'few lines' },
+  'preflight.act.linkWarn.battery': {
+    pt: 'voos acima do tempo útil da bateria',
+    en: 'flights over the usable battery time',
+  },
+  'preflight.act.linkWarn.control': {
+    pt: 'linhas com controlo a menos',
+    en: 'lines short of control',
+  },
+  'preflight.act.linkWarn.short': {
+    pt: 'linhas curtas ou troços compridos',
+    en: 'short lines or long legs',
+  },
+  'preflight.act.linkWarn.crossing': {
+    pt: 'cruzamentos a alturas diferentes',
+    en: 'crossings at different heights',
+  },
+  'preflight.act.linkWarn.climb': {
+    pt: 'subida ou descida acima do limite da aeronave',
+    en: 'climb or descent over the aircraft limit',
+  },
+  'preflight.act.linkWarn.sight': {
+    pt: 'voos para lá da distância VLOS',
+    en: 'flights beyond the VLOS distance',
+  },
+  'preflight.act.linkWarn.view': {
+    pt: 'voos em parte tapados pelo relevo',
+    en: 'flights partly hidden by the terrain',
+  },
+  'preflight.act.linkWarn.radio': { pt: 'ligação rádio em risco', en: 'radio link at risk' },
+  'preflight.act.linkWarn.clearance': {
+    pt: 'altura ao solo fora do limite',
+    en: 'height above ground outside the limit',
+  },
+  'preflight.act.linkWarn.return': {
+    pt: 'regresso a meio do voo contra o relevo ou sem dados',
+    en: 'mid-flight return into the terrain or without data',
+  },
+  'preflight.act.linkWarn.relief': {
+    pt: 'desnível no sítio da descolagem',
+    en: 'relief where you take off',
+  },
+  'preflight.act.linkWarn.zones': {
+    pt: 'rota perto de uma zona a não sobrevoar',
+    en: 'route close to a no-overflight zone',
+  },
+  'preflight.act.linkWarn.waypoints': { pt: 'muitos waypoints', en: 'many waypoints' },
+  'preflight.act.linkWarn.oblique': {
+    pt: 'linhas oblíquas às estruturas',
+    en: 'lines oblique to the structures',
+  },
+  'preflight.act.linkWarn.reciprocal': {
+    pt: 'linhas nos dois sentidos por verificar',
+    en: 'two-way lines to be checked',
+  },
   'preflight.act.restoreCells': {
     pt: 'Reactivar todas as células',
     en: 'Re-enable all cells',

@@ -812,6 +812,11 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** não sai «A rota passa a N m do solo» só por se voar baixo, nem se manda ligar «Seguir
   o terreno»; se a rota passar abaixo dos 12 m menos a tolerância, o aviso di-lo e o perfil também.
   «Altura relativa mínima» sai uma vez, com os voos.
+- ☐ Magnetómetro em «Bateria» numa faixa estreita e comprida, com as linhas a 45°, até sair o aviso dos
+  voos por ligar; abrir a lista.
+  **Esperado:** a lista abre logo e o botão diz «A procurar o que liga os voos…»; depois propõe a
+  mudança, com o tempo de voo a mais e, se for caso disso, o aviso que ela traz. Aplicada, o aviso sai
+  e não aparece nenhum que o botão não dissesse.
 - ☐ Ponto de calibração em cima de uma zona «Não sobrevoar».
   **Esperado:** o preflight manda mudar o ponto de calibração, com o botão que o escolhe no mapa;
   «Exportar só o voo de calibração» fica apagado e diz porquê, por baixo e na dica.
