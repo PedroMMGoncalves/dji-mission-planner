@@ -84,9 +84,12 @@ gaveta).
   nome («IMU · A-1 · início»); numa linha com mais de 225 s há também um a meio. No mapa, o nome
   que tapasse linhas ou rótulos só aparece ao passar ou tocar no ponto.
   Desligada, não há nenhum.
-- ☐ L3 no M400, a 80 m e 12 m/s: no cartão da missão, a frase por baixo do tamanho da foto diz
-  63 % a 12 m/s e 10 m/s para 70 %, com «Reduzir a velocidade para 10 m/s», que a tira. No preflight, o mesmo aviso
-  leva a esse campo.
+- ☐ L3 no M400, a 80 m: escolher 80 % nas fotografias. **Esperado:** a velocidade passa a 6,7 m/s no
+  cartão 3; a 70 %, a 10 m/s.
+- ☐ L3 no M400, a 80 m: escrever 12 m/s no cartão 3. **Esperado:** a sobreposição das fotografias passa a 63 %
+  no cartão da missão, e o cartão 3 di-lo também.
+- ☐ L3 a 80 %, trocar para a P1, escrever 10 m/s e voltar à L3. **Esperado:** aviso no cartão da missão e no
+  preflight, com «Reduzir a velocidade para 6.7 m/s», que o tira.
 - ☐ Payload «Personalizado», «Mais opções da aeronave»: só câmara, sem LiDAR. **Esperado:** um
   projecto antigo com ele como LiDAR mostra a escolha e o FOV do feixe.
 - ☐ Ainda com Mapper+: subir a altitude acima de 100 m.

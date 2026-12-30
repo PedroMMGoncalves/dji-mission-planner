@@ -11,6 +11,7 @@
 import { lidarAcquisition } from '../data/drones.js'
 import { carryOverCells } from './cellCarryOver.js'
 import { PARAM_LIMITS } from './defaults.js'
+import { MAX_TRANSITIONAL_SPEED_MS } from './limits/exporting.js'
 import { areaDensity } from './lidarDensity.js'
 import {
   MIN_LIDAR_SIDE_OVERLAP_PCT,
@@ -353,12 +354,16 @@ export function proposalCost({ flights, flightsNow, timeS, timeNowS }) {
     : { key: 'lidar.costTime', params: { n: min(timeS), now: min(timeNowS) } }
 }
 
+/** A mais alta que se propõe: a da aeronave, até à documentada no WPML (15 m/s). */
+const proposedMax = (p) => Math.min(p.aircraft.speedRange.max, MAX_TRANSITIONAL_SPEED_MS)
+
 /**
- * A velocidade mais alta que a missão aceita: a da aeronave e, na L3, a que
+ * A velocidade mais alta de uma proposta: a de proposedMax e, na L3, a que
  * dá a sobreposição frontal das fotos com o intervalo mínimo entre elas.
  */
 function topSpeed(p) {
-  const { min, max } = p.aircraft.speedRange
+  const { min } = p.aircraft.speedRange
+  const max = proposedMax(p)
   if (!p.sensor.pointCloud) return max
   const photos = pointCloudPhotos({
     altitudeM: p.params.altitude,
@@ -518,7 +523,7 @@ function* steps(context, wanted) {
     minimum: points.minimum == null ? null : (points.range ?? [points.minimum, points.minimum]),
     limit:
       best.speed >= vMax - 1e-6 && density > wanted * DENSITY_OVER_FRAC
-        ? vMax < p.aircraft.speedRange.max
+        ? vMax < proposedMax(p)
           ? 'photos'
           : 'aircraft'
         : null,

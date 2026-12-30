@@ -3188,7 +3188,12 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   manda, a sobreposição sai menor, e o cartão da missão e o preflight dizem
   quanto e a que velocidade chegava. Essa velocidade tem a folga do aviso
   (`PC_SHORT_TOL_PCT`): é a maior a que a sobreposição ainda se lê como a pedida, 13,3, 10 e
-  6,7 m/s para 60, 70 e 80 % a 80 m. Os 2,001 s são o intervalo mais curto
+  6,7 m/s para 60, 70 e 80 % a 80 m. As duas andam
+  ligadas no painel (`linkPhotoSpeed`): escolher a sobreposição calcula a velocidade, dentro da aeronave,
+  e escrever a velocidade calcula a sobreposição que ela dá com o intervalo mínimo. Mudar a altura mantém a
+  sobreposição e recalcula a velocidade, se era a calculada ou deixou de chegar. Uma proposta de
+  densidade já respeita a sobreposição, e não a muda. O aviso fica para uma missão que chegue com as duas em
+  desacordo. Os 2,001 s são o intervalo mais curto
   desses ficheiros, com 25 e com 100 MP, e não o limite da câmara: a folha de
   especificações dá 0,5 s a 25 MP e 1 s a 100 MP (JPEG; 1,2 s em RAW, lida em
   2026-12-29). A pegada confere com ela: $0{,}8221 \times 300 / 8192$ dá 3,0 cm
@@ -3779,7 +3784,7 @@ waypoints numa rota (a maior, com
 blocos); waypoints consecutivos a menos de `MIN_WAYPOINT_DIST_M` em 3D na rota exportada, em
 todos os modos (secção 11.2, «Distância entre waypoints»). Nota (não é aviso): rota acima de 120 m do solo, o máximo da categoria aberta. Avisos: rota acima de 2000 waypoints; velocidade acima de 15 m/s, fora do
 intervalo documentado de `globalTransitionalSpeed` e do de `autoFlightSpeed`
-na tabela CN (só a aeronave personalizada lá chega); tecto AGL do
+na tabela CN (chegam lá o M400, até aos 25 m/s da folha de especificações, e a aeronave personalizada); tecto AGL do
 payload (`altitude + tolerância` com seguimento de terreno); fotos que a câmara não
 acompanha nem à velocidade mínima, ou de uma câmara sem intervalo conhecido (secção 2; quando a
 velocidade baixa e chega, é uma nota);

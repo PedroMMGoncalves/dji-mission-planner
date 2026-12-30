@@ -51,7 +51,7 @@ scenario('l3-fotografias', async () => {
   )
   check(
     'L3 a 80 m e 10 m/s: o intervalo e a sobreposição que saem, sem aviso',
-    /Uma fotografia a cada 2\.0 s \(20\.0 m\)/.test(await frase.innerText()) &&
+    /uma fotografia a cada 2\.0 s \(20\.0 m\)/.test(await frase.innerText()) &&
       (await cartao.getByTestId('l3-photo-short').count()) === 0,
     await frase.innerText(),
   )
@@ -61,24 +61,70 @@ scenario('l3-fotografias', async () => {
   await campo.fill('80')
   await campo.press('Enter')
   const aviso = cartao.getByTestId('l3-photo-short')
-  await aviso.waitFor()
+  const velocidade = async () => (await savedProject(page)).params.speed
   check(
-    'L3 a 80 % pedidos: diz o que sai e a velocidade que os dá',
+    'L3: escolher 80 % põe a velocidade a 6.7 m/s, sem aviso',
+    (await velocidade()) === 6.7 &&
+      /A 6\.7 m\/s, uma fotografia/.test(await frase.innerText()) &&
+      (await aviso.count()) === 0,
+    `${await velocidade()} | ${await frase.innerText()}`,
+  )
+  await foto(page, 'l3-fotografias-velocidade')
+  /** A velocidade escrita à mão, no cartão 3. */
+  const escreveVelocidade = async (v) => {
+    await abrirNoPainel(page, 'voo')
+    const f = inv
+      .field(/^Velocidade/)(page.getByTestId('card-voo'), page)
+      .first()
+    await f.fill(String(v))
+    await f.press('Enter')
+    await abrirNoPainel(page, 'missao')
+  }
+  await escreveVelocidade(10)
+  check(
+    'L3: escrever 10 m/s põe a sobreposição a 70 %',
+    (await sobreposicoes(page)) === '70/50' &&
+      (await campo.inputValue()) === '70' &&
+      (await aviso.count()) === 0,
+    await sobreposicoes(page),
+  )
+  await abrirNoPainel(page, 'voo')
+  const resultado = page.getByTestId('flight-result')
+  check(
+    'L3: o cartão dos parâmetros de voo diz a sobreposição das fotografias',
+    /Fotografias da L3 com 70 % de sobreposição frontal/.test(await resultado.innerText()),
+    await resultado.innerText(),
+  )
+  await resultado.scrollIntoViewIfNeeded()
+  await foto(page, 'l3-velocidade-cartao3')
+  await abrirNoPainel(page, 'missao')
+
+  /** As duas em desacordo: os 80 % da L3 com os 10 m/s escritos para a P1. */
+  const desacordo = async () => {
+    await campo.fill('80')
+    await campo.press('Enter')
+    await sensor.selectOption('P1')
+    await escreveVelocidade(10)
+    await sensor.selectOption('L3')
+    await aviso.waitFor()
+  }
+  await desacordo()
+  check(
+    'L3 a 80 % e 10 m/s, em desacordo: diz o que sai e a velocidade que os dá',
     /com 70 % de sobreposição\. Para 80 %, voe no máximo a 6\.7 m\/s/.test(
       await frase.innerText(),
     ) && /para 6\.7 m\/s/.test(await aviso.innerText()),
     `${await frase.innerText()} | ${await aviso.innerText()}`,
   )
-  const antes = await savedProject(page)
   await cartao.getByTestId('l3-photo-speed-60').click()
   check(
-    'L3: carregar numa sobreposição escolhe-a, sem mexer na velocidade',
+    'L3: carregar numa sobreposição escolhe-a, com a velocidade dela',
     (await campo.inputValue()) === '60' &&
-      (await savedProject(page)).params.speed === antes.params.speed &&
+      (await velocidade()) === 13.3 &&
       (await aviso.count()) === 0,
+    String(await velocidade()),
   )
-  await cartao.getByTestId('l3-photo-speed-80').click()
-  await aviso.waitFor()
+  await desacordo()
   await cartao.getByTestId('acq-scan-star').click()
   check(
     'L3: o varrimento em estrela escolhe-se na lista, com o uso de cada um, e fica no projecto',

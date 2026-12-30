@@ -43,9 +43,10 @@ describe('catalogo: intervalos do gimbal e velocidades conformes', () => {
     expect(PAYLOADS.M4T_THERMAL.imageFormat).toBe('ir')
     expect(PAYLOADS.M3E_WIDE.imageFormat).toBeUndefined()
   })
-  it('nenhuma aeronave DJI oferece mais do que 15 m/s de missao', () => {
+  it('so o M400 passa dos 15 m/s de missao, ate aos 25 da aeronave', () => {
+    expect(AIRCRAFT.M400.speedRange.max).toBe(25)
     for (const a of Object.values(AIRCRAFT))
-      if (a.id !== 'CUSTOM') expect(a.speedRange.max).toBeLessThanOrEqual(15)
+      if (!['CUSTOM', 'M400'].includes(a.id)) expect(a.speedRange.max).toBeLessThanOrEqual(15)
   })
 })
 

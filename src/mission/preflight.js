@@ -118,7 +118,7 @@ const photoPassUnverified = (c) =>
     : []
 
 /**
- * Velocidade acima de 15 m/s (só a aeronave personalizada lá chega, até
+ * Velocidade acima de 15 m/s (o M400 chega a 25, a aeronave personalizada a
  * 20): fora do intervalo documentado de `globalTransitionalSpeed` ([1, 15] na
  * tabela CN, [0, 15] na EN), que a exportação limita a 15, e do de
  * `autoFlightSpeed` na tabela CN ([1, 15]), que leva a velocidade pedida. O

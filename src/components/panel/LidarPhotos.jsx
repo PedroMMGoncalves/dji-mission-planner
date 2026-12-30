@@ -1,6 +1,6 @@
 // As fotografias da Zenmuse L3, nos parâmetros dela (cartão 1 do painel da área).
 import { useId, useRef } from 'react'
-import { pointCloudPhotos } from '../../mission/pointCloud.js'
+import { photoSpeedDown as down, pointCloudPhotos } from '../../mission/pointCloud.js'
 import { PARAM_LIMITS } from '../../mission/defaults.js'
 import { fileNumber } from '../../utils/units.js'
 import { SelectChevron, selectInput } from '../Cards.jsx'
@@ -15,12 +15,12 @@ import { Segmented } from '../ui/Segmented.jsx'
 const [MIN, MAX] = PARAM_LIMITS.frontOverlap
 /** As sobreposições de que se diz a velocidade máxima (%). */
 const SHOWN_PCT = [60, 70, 80]
-/** Para baixo, para a sobreposição chegar mesmo. */
-const down = (/** @type {number} */ v) => Math.floor(v * 10) / 10
 
 /**
  * O tamanho e a sobreposição frontal das fotografias, com o intervalo e a sobreposição que
- * saem, e a velocidade máxima a que se obtém cada sobreposição a esta altura.
+ * saem, e a velocidade máxima a que se obtém cada sobreposição a esta altura. Escolher uma
+ * sobreposição calcula a velocidade, e o contrário (linkPhotoSpeed); o aviso é para uma missão que
+ * já venha com as duas em desacordo.
  * @param {{
  *   t: (key: string, vars?: Record<string, any>) => string,
  *   sizes: string[],
@@ -101,6 +101,7 @@ export default function LidarPhotos({
                     max: slower,
                   })
                 : t('cp.acq.photoResult', {
+                    v: fileNumber(speed),
                     s: photos.intervalS.toFixed(1),
                     m: (photos.intervalS * speed).toFixed(1),
                   }))}
