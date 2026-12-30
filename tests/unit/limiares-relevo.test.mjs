@@ -290,12 +290,13 @@ describe('verificação da rota', () => {
     expect(caixa(19.9)).not.toEqual(areaBbox)
     expect(caixa(20.1)).toEqual(areaBbox)
   })
-  test('PROFILE_STEP_M e PROFILE_MAX_SAMPLES: perfil a 25 m, até 2000 amostras', () => {
-    const n = (m) => buildProfile(recta(m), plano, 0).samples.length
-    expect(n(99)).toBe(5)
-    expect(n(101)).toBe(6)
-    expect(n(100_000)).toBeLessThanOrEqual(2001)
-    expect(n(100_000)).toBeGreaterThan(1990)
+  test('o perfil amostra-se ao passo da folga do preflight, até CHECK_MAX_SAMPLES', () => {
+    const n = (m, relevo = plano) => buildProfile(recta(m), relevo, 0).samples.length
+    expect(n(99)).toBe(11)
+    expect(n(101)).toBe(12)
+    expect(n(99, { ...plano, resolutionM: 2 })).toBe(100)
+    expect(n(1_000_000)).toBeLessThanOrEqual(60_001)
+    expect(n(1_000_000)).toBeGreaterThan(59_900)
   })
 })
 

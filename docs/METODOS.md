@@ -4836,8 +4836,6 @@ Relevo: descarga, amostragem, seguimento de terreno e folga ao solo.
 | `TERRAIN_UNION_MAX_KM` | 20 | km | acima disto as geometrias não partilham o relevo |
 | `BASE_BOX_MARGIN_DEG` | 0,01 | ° | margem da descarga à volta da área (~1 km) |
 | `COVER_MARGIN_DEG` | 0,001 | ° | margem à volta do corredor que o relevo tem de cobrir (~100 m) |
-| `PROFILE_STEP_M` | 25 | m | perfil do relevo: passo |
-| `PROFILE_MAX_SAMPLES` | 2000 | amostras | perfil do relevo: amostras, no máximo |
 | `DEM_MARGIN_M` | 500 | m | margem do recorte de um MDT importado à volta da área |
 | `MAX_MAX_DIM` | 8192 | px | lado do recorte de um MDT, no máximo |
 | `DEFAULT_MAX_DIM` | 2048 | px | lado do recorte de um MDT, por omissão |
@@ -5190,6 +5188,9 @@ Esperas, fatias de cálculo, histórico, cena 3D e desenho no mapa.
 | `RETRY_DELAYS_MS` | 3000 / 10 000 / 30 000 | ms | relevo: esperas antes de cada nova tentativa |
 | `DEBOUNCE_MS` | 350 | ms | bacias de visão: espera depois da última mudança |
 | `SLICE_MS` | 12 | ms | bacias de visão e proposta de bases: fatia de cálculo |
+| `PROFILE_MARGIN` | 0,03 | fracção | perfil: o que se vê antes e depois de uma linha |
+| `PROFILE_MIN_WINDOW_M` | 40 | m | perfil: a janela mais curta a que se aproxima |
+| `PROFILE_JUMP_M` | 200 | m | perfil: para cada lado do ponto mais baixo, sem linhas conhecidas |
 | `VIEW_CACHE_MAX` | 2000 | resultados | bacias de visão: resultados guardados, no máximo |
 | `OUTER_SEGMENTS` | 128 | quadrículas | 3D: lado da malha do relevo em volta |
 | `MIN_SEGMENTS` | 200 | quadrículas | 3D: lado da malha de pormenor, no mínimo |

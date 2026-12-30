@@ -143,7 +143,8 @@ export default function AppOverlays({
       spec: modeFlown.spec,
     }
   }, [modeFlown, missionMode, baseRows, zoneRings, zoneNumbers, zonePlaces])
-  const { view3d, profileBlocks, view3dColors, photos3d, calibration3d, imu3d } = routeView
+  const { view3d, profileBlocks, profileLinesOf, view3dColors, photos3d, calibration3d, imu3d } =
+    routeView
   const { rthInfo } = safetyChecks
   const { uncertainty, blur, preflight } = preflightState
   const { projectState } = session
@@ -213,6 +214,16 @@ export default function AppOverlays({
                       : null
               }
               blocks={profileBlocks}
+              routeLines={profileLinesOf}
+              // a altura pedida e a tolerância, quando a rota segue o terreno
+              target={
+                missionMode === 'area' && sheets.areaSpec?.followM != null
+                  ? {
+                      heightM: sheets.areaSpec.altitudeM,
+                      toleranceM: sheets.areaSpec.followM,
+                    }
+                  : null
+              }
               // com bases, cada voo na cor da sua, como no mapa
               colorOf={(id) =>
                 baseLayout?.hasBases ? (baseLayout.byBlock?.[id]?.color ?? null) : null

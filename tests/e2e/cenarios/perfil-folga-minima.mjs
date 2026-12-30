@@ -113,6 +113,14 @@ scenario('perfil-folga-minima', async () => {
       /bloqueio|blocker/.test(await pillText(page)),
     negativa,
   )
+  check(
+    'perfil: os troços baixos no gráfico e as linhas deles na tira, com a explicação',
+    (await perfil.getByTestId('profile-low').count()) > 0 &&
+      (await perfil.getByTestId('profile-mark').count()) > 0 &&
+      /menos de 15 m do terreno/.test(await perfil.getByTestId('profile-marks-note').innerText()),
+    `${await perfil.getByTestId('profile-mark').count()} linhas marcadas`,
+  )
+  await perfil.screenshot({ path: join(OUT, 'perfil-baixo.png') })
   check('perfil: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()
   return { page }

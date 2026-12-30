@@ -1,5 +1,6 @@
 import * as turf from '@turf/turf'
-import { PROFILE_STEP_M, PROFILE_MAX_SAMPLES } from './limits/terrain.js'
+import { checkStepM } from './clearance.js'
+import { CHECK_MAX_SAMPLES } from './limits/terrain.js'
 
 /**
  * Amostragem do perfil de elevação (terreno sob a rota contra a altitude de
@@ -28,7 +29,7 @@ function median(values) {
  * (`gap: true` no primeiro de cada voo depois de um salto).
  *
  * @param {Array<[number, number, number?]>} wps waypoints [lon, lat, alturaRel]
- * @param {{elevationAt?: (lon: number, lat: number) => number|null}|null} terrain
+ * @param {{elevationAt?: (lon: number, lat: number) => number|null, resolutionM?: number}|null} terrain
  * @param {number|null} refElev cota a que as alturas relativas se somam
  * @param {number[]|null} [breaks]
  */
@@ -88,10 +89,10 @@ export function buildProfile(wps, terrain, refElev, breaks = null) {
     totalM += len
   }
 
-  // Passo efetivo: nunca abaixo de PROFILE_STEP_M e sempre dentro do orçamento de
-  // amostras (cada segmento gasta pelo menos uma).
-  const budget = Math.max(2, PROFILE_MAX_SAMPLES - segLen.length)
-  const step = Math.max(PROFILE_STEP_M, totalM / budget)
+  // Passo: o da folga do preflight (checkStepM), para o perfil não esconder um cabeço entre
+  // duas amostras que o preflight vê, dentro do orçamento (cada segmento gasta pelo menos uma).
+  const budget = Math.max(2, CHECK_MAX_SAMPLES - segLen.length)
+  const step = Math.max(checkStepM(terrain?.resolutionM), totalM / budget)
 
   // O receiver é preservado (algumas fontes de relevo usam closures/estado).
   const sample =
@@ -153,8 +154,8 @@ export function buildProfile(wps, terrain, refElev, breaks = null) {
   const hasTerrain = worst != null
 
   // Domínio vertical com margem
-  let lo = Math.min(...alt)
-  let hi = Math.max(...alt)
+  let lo = alt.reduce((a, b) => Math.min(a, b))
+  let hi = alt.reduce((a, b) => Math.max(a, b))
   if (hasTerrain) {
     lo = Math.min(lo, gMin)
     hi = Math.max(hi, gMax)

@@ -925,12 +925,14 @@ export function topicsEn({ onShowDisclaimer, t }) {
             overflight” ones with a wall up to the flight height.
           </p>
           <p>
-            The <strong>elevation profile</strong> shows the terrain under the route and the flight
-            altitude, for the whole route or one flight at a time; the{' '}
-            <strong>minimum clearance</strong>, where the flight passes closest to the terrain, is
-            highlighted: green from 30 m, amber from 15 to 30 m and red below 15 m. With the
-            magnetometer following the terrain, which flies lower than that, red only for what goes
-            below the requested height minus the tolerance.
+            The <strong>elevation profile</strong> shows how high above the terrain you fly, with
+            the band of the requested height, or the flight altitude over the terrain; for the whole
+            route, one flight at a time or line by line. The mouse wheel or two fingers zoom in, and
+            “Go to the lowest point” takes you to its line. The <strong>minimum clearance</strong>,
+            where the flight passes closest to the terrain, is highlighted: green from 30 m, amber
+            from 15 to 30 m and red below 15 m. With the magnetometer following the terrain, which
+            flies lower than that, red only for what goes below the requested height minus the
+            tolerance.
           </p>
         </>
       ),

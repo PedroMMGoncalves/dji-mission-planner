@@ -1,7 +1,22 @@
 import { useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n.jsx'
 import { buildProfile } from '../mission/elevationProfile.js'
-import { IconBlocked, IconChart, IconCheckCircle, IconWarning } from './Icons.jsx'
+import { PROFILE_MIN_WINDOW_M } from '../mission/limits/interface.js'
+import { CLEARANCE_WARN_M } from '../mission/limits/preflight.js'
+import {
+  lineInView,
+  lineRange,
+  lowLimitM,
+  lowestIn,
+  lowestRange,
+  profileLines,
+  zoomRange,
+} from '../mission/profileView.js'
+import { IconBlocked, IconChart, IconCheckCircle, IconChevronRight, IconWarning } from './Icons.jsx'
+import ProfileChart from './profile/ProfileChart.jsx'
+import ProfileStrip from './profile/ProfileStrip.jsx'
+import { BAND, fmtDist, fmtM } from './profile/shared.js'
+import { buttonClass } from './ui/Button.jsx'
 import {
   BACKDROP,
   CloseKeyButton,
@@ -16,7 +31,7 @@ import {
  * -------------------------
  * Gráfico SVG puro (sem bibliotecas) que sobrepõe:
  *
- *  - o TERRENO sob a rota, amostrado a cada ~25 m com `terrain.elevationAt`
+ *  - o TERRENO sob a rota, amostrado ao passo da folga do preflight
  *    (interpolação linear em lon/lat entre waypoints consecutivos — os
  *    segmentos têm poucos km, o erro face à geodésica é desprezável);
  *  - a LINHA DE VOO, linear entre as altitudes absolutas dos waypoints
@@ -53,8 +68,8 @@ function useL() {
 const TXT = {
   title: bi('Perfil de elevação do voo', 'Flight elevation profile'),
   subtitle: bi(
-    'Terreno sob a rota e altitude de voo, em metros (valores absolutos)',
-    'Terrain under the route and flight altitude, in metres (absolute values)',
+    'A altura a que o voo passa do terreno. A roda do rato ou dois dedos aproximam.',
+    'How high the flight passes above the terrain. Use the mouse wheel or two fingers to zoom.',
   ),
   close: bi('Fechar', 'Close'),
   closeTitle: bi('Fechar (Esc)', 'Close (Esc)'),
@@ -90,7 +105,32 @@ const TXT = {
   waypoints: bi('Waypoints', 'Waypoints'),
   waypointsNote: bi('dos {n} voos', 'of the {n} flights'),
   axisDist: bi('Distância acumulada', 'Cumulative distance'),
-  axisAlt: bi('Altitude (m)', 'Altitude (m)'),
+  axisLine: bi('Distância na linha', 'Distance along the line'),
+  view: bi('O que o gráfico mostra', 'What the chart shows'),
+  viewHeight: bi('Altura ao terreno', 'Height above terrain'),
+  viewAltitude: bi('Altitude', 'Altitude'),
+  band: bi('altura pedida {h} m ± {t} m', 'requested height {h} m ± {t} m'),
+  bandKey: bi('Altura pedida e tolerância', 'Requested height and tolerance'),
+  aboveGround: bi('do terreno', 'above terrain'),
+  altitude: bi('altitude', 'altitude'),
+  goLowest: bi('Ir ao ponto mais baixo', 'Go to the lowest point'),
+  prevLine: bi('Linha anterior', 'Previous line'),
+  nextLine: bi('Linha seguinte', 'Next line'),
+  lineOf: bi('Linha {i} de {n}', 'Line {i} of {n}'),
+  controlOf: bi('Controlo {i} de {n}', 'Control {i} of {n}'),
+  linesN: bi('{n} linhas', '{n} lines'),
+  whole: bi('Ver tudo', 'Show all'),
+  zoomIn: bi('Aproximar', 'Zoom in'),
+  zoomOut: bi('Afastar', 'Zoom out'),
+  strip: bi('O percurso inteiro, com a parte que se vê', 'The whole route, with the part shown'),
+  marksTolerance: bi(
+    'Os pontos marcam as linhas que passam abaixo da tolerância. Toque numa linha para a ver.',
+    'The dots mark the lines that go below the tolerance. Tap a line to see it.',
+  ),
+  marksLow: bi(
+    'Os pontos marcam as linhas que passam a menos de {m} m do terreno. Toque numa linha para a ver.',
+    'The dots mark the lines that pass less than {m} m from the terrain. Tap a line to see it.',
+  ),
   noTerrain: bi(
     'Sem dados de relevo — mostra-se apenas a linha de voo.',
     'No terrain data — only the flight line is shown.',
@@ -110,49 +150,8 @@ const TXT = {
   na: bi('sem dados', 'no data'),
 }
 
-/* ---------------- Geometria do desenho (viewBox fixo) ---------------- */
-
-const VB_W = 960
-const VB_H = 360
-const PAD = { top: 18, right: 20, bottom: 42, left: 62 }
-const PW = VB_W - PAD.left - PAD.right
-const PH = VB_H - PAD.top - PAD.bottom
-const BASE_Y = PAD.top + PH
-
-const MAX_NODE_DOTS = 400 // acima disto, os pontos dos waypoints não se desenham
 const CLEAR_OK_M = 30 // folga confortável
-const CLEAR_WARN_M = 15 // folga no limite
-
-/* ---------------- Eixos ---------------- */
-
-/** Passo "redondo" (1/2/2.5/5 × 10ⁿ) para ~`target` divisões. */
-function niceStep(range, target) {
-  const raw = Math.max(1e-6, range) / Math.max(1, target)
-  const mag = 10 ** Math.floor(Math.log10(raw))
-  const norm = raw / mag
-  const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10
-  return mult * mag
-}
-
-/** Valores dos ticks dentro de [min, max]. */
-function axisTicks(min, max, target) {
-  const step = niceStep(max - min, target)
-  const first = Math.ceil(min / step - 1e-9)
-  const last = Math.floor(max / step + 1e-9)
-  const out = []
-  for (let k = first; k <= last && out.length < 40; k++) out.push(k * step)
-  return out
-}
-
-/* ---------------- Formatação ---------------- */
-
-const fmtM = (v, dec = 0) => `${v >= 0 ? '' : '−'}${Math.abs(v).toFixed(dec)} m`
-
-/** Distância na unidade do eixo (m até 2 km, km acima disso). */
-function fmtDist(m, totalM) {
-  if (totalM >= 2000) return `${(m / 1000).toFixed(2)} km`
-  return `${Math.round(m)} m`
-}
+const CLEAR_WARN_M = CLEARANCE_WARN_M // folga no limite
 
 /**
  * Cores da folga mínima: verde ≥ 30 m, âmbar 15–30 m, vermelho < 15 m (o
@@ -247,6 +246,8 @@ export default function ElevationProfile({
   refElev,
   reference = null,
   blocks,
+  routeLines = null,
+  target = null,
   colorOf = null,
   floorM = null,
   onClose,
@@ -283,43 +284,59 @@ export default function ElevationProfile({
   const wpBreaks = selected ? null : breaks
   const p = useMemo(() => buildProfile(wps, terrain, ref, wpBreaks), [wps, terrain, ref, wpBreaks])
 
-  // Escalas
-  const xMax = p.totalM > 0 ? p.totalM : 1
-  const ySpan = p.yMax - p.yMin > 0 ? p.yMax - p.yMin : 1
-  const X = (d) => PAD.left + (d / xMax) * PW
-  const Y = (v) => PAD.top + (1 - (v - p.yMin) / ySpan) * PH
+  // as linhas do que se vê: as do voo, as de todos os voos ou as da rota sem divisão
+  const lines = useMemo(() => {
+    if (!p.ok) return []
+    const flights = selected
+      ? [selected]
+      : blockList.length
+        ? blockList
+        : routeLines
+          ? [{ ...routeLines, waypoints: wps }]
+          : []
+    return profileLines(flights, p.nodes)
+  }, [p, selected, blockList, routeLines, wps])
 
-  const inKm = p.totalM >= 2000
-  const xTicks = axisTicks(0, xMax, 7)
-  const yTicks = axisTicks(p.yMin, p.yMax, 5)
-  const xLabel = (v) => (inKm ? `${+(v / 1000).toFixed(2)}` : `${Math.round(v)}`)
+  // a janela que se vê; outra rota volta a mostrar-se inteira
+  const [view, setView] = useState(/** @type {{p: any, range: any}|null} */ (null))
+  const whole = { from: 0, to: p.totalM }
+  const range = view?.p === p ? view.range : whole
+  const setRange = (r) => setView({ p, range: r })
+  const isWhole = range.to - range.from >= p.totalM * 0.999
+  const [mode, setMode] = useState(/** @type {'height'|'altitude'} */ ('height'))
+  const shownMode = p.hasTerrain ? mode : 'altitude'
 
-  // Bandas contíguas de terreno válido (as amostras `null` abrem falhas)
-  const bands = useMemo(() => {
-    const out = []
-    let cur = null
-    for (const s of p.samples) {
-      if (s.ground == null) {
-        cur = null
-        continue
-      }
-      if (!cur) {
-        cur = []
-        out.push(cur)
-      }
-      cur.push(s)
-    }
-    return out.filter((b) => b.length >= 2)
-  }, [p.samples])
+  const lowM = lowLimitM(target)
+  const dangerM = floorM ?? Math.min(CLEAR_WARN_M, lowM)
+  const marks = useMemo(
+    () =>
+      lines.flatMap((l, index) => {
+        const v = lowestIn(p.samples, l)?.agl
+        return v < lowM ? [{ index, danger: v < dangerM }] : []
+      }),
+    [lines, p, lowM, dangerM],
+  )
+  const lineAt = isWhole ? -1 : lineInView(lines, range)
+  const line = lines[lineAt] ?? null
+  const sameKind = line ? lines.filter((l) => l.control === line.control).length : 0
+  const step = (by) => {
+    const mid = (range.from + range.to) / 2
+    const next =
+      lineAt >= 0
+        ? lineAt + by
+        : isWhole
+          ? by > 0
+            ? 0
+            : lines.length - 1
+          : by > 0
+            ? lines.findIndex((l) => l.from > mid)
+            : lines.filter((l) => l.to < mid).length - 1
+    if (lines[next]) setRange(lineRange(lines[next], p.totalM))
+  }
+  const low = p.hasTerrain ? (isWhole ? p.worst : lowestIn(p.samples, range)) : null
+  const zoom = (f) => setRange(zoomRange(range, f, (range.from + range.to) / 2, p.totalM))
 
   const tone = clearanceTone(p.aglMin, floorM)
-  // um troço por voo: os saltos entre blocos não se desenham
-  const flightPieces = []
-  for (const n of p.nodes) {
-    if (n.gap || flightPieces.length === 0) flightPieces.push([])
-    flightPieces[flightPieces.length - 1].push(`${X(n.d).toFixed(1)},${Y(n.alt).toFixed(1)}`)
-  }
-
   // os voos do selector, com a cor da base de cada um (com bases)
   const choices = [
     { key: 'all', label: L(TXT.all), color: null },
@@ -354,10 +371,6 @@ export default function ElevationProfile({
                 ? TXT.refBases
                 : TXT.refAreaMin,
           )
-  // o rótulo do valor da folga, junto do traço (à esquerda dele na ponta direita)
-  const worstX = p.worst ? X(p.worst.d) : 0
-  const labelLeft = worstX > PAD.left + PW * 0.82
-
   return (
     <div className={`${BACKDROP} z-2600 bg-[rgba(4,7,15,0.78)]`} onClick={onClose}>
       <div
@@ -429,176 +442,168 @@ export default function ElevationProfile({
           ) : (
             <div className="grid gap-5 px-5 pb-5 pt-4 lg:grid-cols-[minmax(0,1fr)_290px]">
               <div className="min-w-0">
-                {/* Gráfico */}
-                <div className="overflow-hidden rounded-[10px] border border-slate-800 bg-[#070C1E]">
-                  <svg
-                    viewBox={`0 0 ${VB_W} ${VB_H}`}
-                    style={{ width: '100%', height: 'auto', display: 'block' }}
-                    role="img"
-                    aria-label={L(TXT.title)}
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+                  <div
+                    role="group"
+                    aria-label={L(TXT.view)}
+                    className="flex gap-0.5 rounded-[9px] border border-slate-800 bg-field p-[3px]"
                   >
-                    {/* Grelha horizontal + eixo Y */}
-                    {yTicks.map((v) => (
-                      <g key={`y${v}`}>
-                        <line
-                          x1={PAD.left}
-                          x2={PAD.left + PW}
-                          y1={Y(v)}
-                          y2={Y(v)}
-                          stroke="#334155"
-                          strokeWidth="1"
-                          strokeOpacity="0.55"
-                        />
-                        <text
-                          x={PAD.left - 8}
-                          y={Y(v) + 4}
-                          textAnchor="end"
-                          fontSize="11"
-                          fill="#94a3b8"
-                        >
-                          {Math.round(v)}
-                        </text>
-                      </g>
+                    {['height', 'altitude'].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        data-testid={`profile-mode-${m}`}
+                        aria-pressed={shownMode === m}
+                        disabled={m === 'height' && !p.hasTerrain}
+                        onClick={() => setMode(/** @type {any} */ (m))}
+                        className={`h-[38px] rounded-md px-3.5 text-[13px] transition-colors disabled:opacity-40 ${
+                          shownMode === m
+                            ? 'bg-[#1E3A52] font-semibold text-sky-100'
+                            : 'font-medium text-slate-200 hover:bg-raised'
+                        }`}
+                      >
+                        {L(m === 'height' ? TXT.viewHeight : TXT.viewAltitude)}
+                      </button>
                     ))}
-
-                    {/* Terreno: bandas contíguas (as falhas ficam vazias) */}
-                    {bands.map((band, i) => {
-                      const line = band
-                        .map((s) => `${X(s.d).toFixed(1)},${Y(s.ground).toFixed(1)}`)
-                        .join(' L ')
-                      const x0 = X(band[0].d).toFixed(1)
-                      const x1 = X(band[band.length - 1].d).toFixed(1)
-                      return (
-                        <g key={`b${i}`}>
-                          <path
-                            d={`M ${line} L ${x1},${BASE_Y} L ${x0},${BASE_Y} Z`}
-                            fill="#b45309"
-                            fillOpacity="0.35"
-                          />
-                          <path d={`M ${line}`} fill="none" stroke="#f59e0b" strokeWidth="1.5" />
-                        </g>
-                      )
-                    })}
-
-                    {/* Marcador da folga mínima, com o valor */}
-                    {p.worst && (
-                      <g data-testid="profile-worst">
-                        <line
-                          x1={worstX}
-                          x2={worstX}
-                          y1={Y(p.worst.alt)}
-                          y2={Y(p.worst.ground)}
-                          stroke={tone.stroke}
-                          strokeWidth="1.5"
-                          strokeDasharray="4 3"
-                        />
-                        <circle cx={worstX} cy={Y(p.worst.alt)} r="3.5" fill={tone.stroke} />
-                        <circle cx={worstX} cy={Y(p.worst.ground)} r="2.5" fill={tone.stroke} />
-                        <text
-                          x={labelLeft ? worstX - 7 : worstX + 7}
-                          y={Math.max(PAD.top + 10, Y(p.worst.alt) - 8)}
-                          textAnchor={labelLeft ? 'end' : 'start'}
-                          fontSize="12"
-                          fontWeight="600"
-                          fill={tone.stroke}
-                          stroke="#070C1E"
-                          strokeWidth="3"
-                          paintOrder="stroke"
-                        >
-                          {clearanceValue}
-                        </text>
-                      </g>
-                    )}
-
-                    {/* Linha de voo */}
-                    {flightPieces.map((pts, i) => (
-                      <polyline
-                        key={`f${i}`}
-                        points={pts.join(' ')}
-                        fill="none"
-                        stroke="#22d3ee"
-                        strokeWidth="2"
-                        strokeLinejoin="round"
-                        strokeLinecap="round"
-                      />
-                    ))}
-                    {p.nodes.length <= MAX_NODE_DOTS &&
-                      p.nodes.map((n, i) => (
-                        <circle
-                          key={`n${i}`}
-                          cx={X(n.d)}
-                          cy={Y(n.alt)}
-                          r="2.2"
-                          fill="#67e8f9"
-                          stroke="#0e7490"
-                          strokeWidth="0.5"
-                        />
-                      ))}
-
-                    {/* Eixos */}
-                    <line
-                      x1={PAD.left}
-                      x2={PAD.left}
-                      y1={PAD.top}
-                      y2={BASE_Y}
-                      stroke="#475569"
-                      strokeWidth="1"
-                    />
-                    <line
-                      x1={PAD.left}
-                      x2={PAD.left + PW}
-                      y1={BASE_Y}
-                      y2={BASE_Y}
-                      stroke="#475569"
-                      strokeWidth="1"
-                    />
-                    {xTicks.map((v) => (
-                      <g key={`x${v}`}>
-                        <line x1={X(v)} x2={X(v)} y1={BASE_Y} y2={BASE_Y + 5} stroke="#475569" />
-                        <text
-                          x={X(v)}
-                          y={BASE_Y + 18}
-                          textAnchor="middle"
-                          fontSize="11"
-                          fill="#94a3b8"
-                        >
-                          {xLabel(v)}
-                        </text>
-                      </g>
-                    ))}
-
-                    {/* Títulos dos eixos */}
-                    <text
-                      x={PAD.left + PW / 2}
-                      y={VB_H - 6}
-                      textAnchor="middle"
-                      fontSize="11"
-                      fill="#64748b"
+                  </div>
+                  {p.worst && (
+                    <button
+                      type="button"
+                      data-testid="profile-go-lowest"
+                      onClick={() => setRange(lowestRange(p.worst, lines, p.totalM))}
+                      className={`inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-[13px] font-medium ${tone.box} ${tone.title}`}
                     >
-                      {`${L(TXT.axisDist)} (${inKm ? 'km' : 'm'})`}
-                    </text>
-                    <text
-                      x={-(PAD.top + PH / 2)}
-                      y={16}
-                      transform="rotate(-90)"
-                      textAnchor="middle"
-                      fontSize="11"
-                      fill="#64748b"
-                    >
-                      {L(TXT.axisAlt)}
-                    </text>
-                  </svg>
+                      <ToneIcon className="h-4 w-4" />
+                      {L(TXT.goLowest)} · {clearanceValue}
+                    </button>
+                  )}
                 </div>
+                <ProfileChart
+                  profile={p}
+                  range={range}
+                  mode={shownMode}
+                  target={target}
+                  lowM={lowM}
+                  dangerM={dangerM}
+                  low={low}
+                  lowStroke={clearanceTone(low?.agl, floorM).stroke}
+                  origin={line ? line.from : 0}
+                  onRange={setRange}
+                  text={{
+                    titleHeight: L(TXT.viewHeight),
+                    titleAltitude: L(TXT.title),
+                    axis: L(line ? TXT.axisLine : TXT.axisDist),
+                    band: target
+                      ? L(TXT.band, {
+                          h: +target.heightM.toFixed(1),
+                          t: +target.toleranceM.toFixed(1),
+                        })
+                      : '',
+                    aboveGround: L(TXT.aboveGround),
+                    altitude: L(TXT.altitude),
+                    noGround: L(TXT.na),
+                  }}
+                />
+                <div className="mb-2 mt-3 flex flex-wrap items-center gap-2">
+                  {lines.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={L(TXT.prevLine)}
+                        title={L(TXT.prevLine)}
+                        data-testid="profile-prev"
+                        disabled={lineAt === 0}
+                        onClick={() => step(-1)}
+                        className={`${buttonClass('secondary', 'icon')} h-11! w-11!`}
+                      >
+                        <IconChevronRight className="h-4 w-4 rotate-180" />
+                      </button>
+                      <span
+                        data-testid="profile-line"
+                        aria-live="polite"
+                        className="min-w-[104px] text-center text-[13.5px] font-semibold tabular-nums"
+                      >
+                        {line
+                          ? L(line.control ? TXT.controlOf : TXT.lineOf, { i: line.n, n: sameKind })
+                          : L(TXT.linesN, { n: lines.length })}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={L(TXT.nextLine)}
+                        title={L(TXT.nextLine)}
+                        data-testid="profile-next"
+                        disabled={lineAt === lines.length - 1}
+                        onClick={() => step(1)}
+                        className={`${buttonClass('secondary', 'icon')} h-11! w-11!`}
+                      >
+                        <IconChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="profile-whole"
+                    disabled={isWhole}
+                    onClick={() => setRange(whole)}
+                    className={`${buttonClass('secondary', 'md')} h-11!`}
+                  >
+                    {L(TXT.whole)}
+                  </button>
+                  <span className="ml-auto flex gap-2">
+                    {[
+                      ['out', '−', 2, isWhole],
+                      ['in', '+', 0.5, range.to - range.from <= PROFILE_MIN_WINDOW_M],
+                    ].map(([id, sign, f, off]) => (
+                      <button
+                        key={String(id)}
+                        type="button"
+                        aria-label={L(id === 'in' ? TXT.zoomIn : TXT.zoomOut)}
+                        title={L(id === 'in' ? TXT.zoomIn : TXT.zoomOut)}
+                        data-testid={`profile-zoom-${id}`}
+                        disabled={Boolean(off)}
+                        onClick={() => zoom(Number(f))}
+                        className={`${buttonClass('secondary', 'icon')} h-11! w-11! text-lg!`}
+                      >
+                        {sign}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+                <ProfileStrip
+                  profile={p}
+                  range={range}
+                  lines={lines}
+                  marks={marks}
+                  onRange={setRange}
+                  label={L(TXT.strip)}
+                />
+                {marks.length > 0 && (
+                  <p
+                    data-testid="profile-marks-note"
+                    className="m-0 mt-1.5 text-xs leading-normal text-slate-400"
+                  >
+                    {L(target ? TXT.marksTolerance : TXT.marksLow, { m: CLEAR_WARN_M })}
+                  </p>
+                )}
 
                 {/* Legenda */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-slate-200">
                   <Key label={L(TXT.flight)}>
                     <path d="M1 6h20" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" />
                   </Key>
-                  <Key label={L(TXT.terrain)}>
-                    <path d="M1 4h20v8H1z" fill="#B45309" fillOpacity="0.45" />
-                    <path d="M1 4h20" stroke="#F59E0B" strokeWidth="1.6" />
-                  </Key>
+                  {shownMode === 'altitude' ? (
+                    <Key label={L(TXT.terrain)}>
+                      <path d="M1 4h20v8H1z" fill="#B45309" fillOpacity="0.45" />
+                      <path d="M1 4h20" stroke="#F59E0B" strokeWidth="1.6" />
+                    </Key>
+                  ) : (
+                    target && (
+                      <Key label={L(TXT.bandKey)}>
+                        <path d="M1 1h20v10H1z" fill={BAND} fillOpacity="0.25" />
+                        <path d="M1 6h20" stroke="#34D399" strokeDasharray="4 3" />
+                      </Key>
+                    )
+                  )}
                   <Key label={L(TXT.clearance)}>
                     <path
                       d="M11 3v9"

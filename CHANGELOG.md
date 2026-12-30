@@ -6,6 +6,12 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Melhorado
+
+- **Perfil de elevação**: abre na altura ao terreno, com a faixa da altura pedida, e pode ver-se linha a linha, com
+  as de controlo à parte. A roda do rato ou dois dedos aproximam, e um botão leva ao ponto mais baixo. Uma tira por
+  baixo mostra o percurso inteiro e marca as linhas a rever. O terreno lê-se agora com o pormenor do preflight.
+
 ### Corrigido (exportação)
 
 - **Dois pontos seguidos a mais de 2000 m**: a DJI pode recusar a rota. O ficheiro leva agora pontos pelo meio,
