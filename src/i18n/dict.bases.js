@@ -56,12 +56,12 @@ export default {
     en: 'Every block already has a base that sees it entirely within VLOS range.',
   },
   'bases.proposedOut': {
-    pt: 'Nenhuma base resolve {n} voos: são maiores do que a distância VLOS. São precisos voos mais pequenos.',
-    en: 'No base solves {n} flights: they are larger than the VLOS range. Smaller flights are needed.',
+    pt: 'Nenhuma base resolve {n} voos: são maiores do que a distância VLOS. Reduza o tamanho dos voos.',
+    en: 'No base solves {n} flights: they are larger than the VLOS range. Make the flights smaller.',
   },
   'bases.proposedOutOne': {
-    pt: 'Nenhuma base resolve 1 voo: é maior do que a distância VLOS. São precisos voos mais pequenos.',
-    en: 'No base solves 1 flight: it is larger than the VLOS range. Smaller flights are needed.',
+    pt: 'Nenhuma base resolve 1 voo: é maior do que a distância VLOS. Reduza o tamanho do voo.',
+    en: 'No base solves 1 flight: it is larger than the VLOS range. Make it smaller.',
   },
   'bases.proposedAssigned': {
     pt: '{n} voos excedem a distância VLOS da base que lhes atribuiu. Passe-os para outra.',
