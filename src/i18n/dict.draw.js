@@ -34,8 +34,8 @@ export default {
   },
   'draw.base': { pt: 'Base {label}: {m} m', en: 'Base {label}: {m} m' },
   'draw.baseBeyond': {
-    pt: 'Base {label}: {m} m · fora do alcance visual',
-    en: 'Base {label}: {m} m · beyond visual range',
+    pt: 'Base {label}: {m} m · fora da distância VLOS',
+    en: 'Base {label}: {m} m · beyond VLOS range',
   },
   'draw.reach': { pt: 'Base {label}: à vista até {m} m', en: 'Base {label}: in sight up to {m} m' },
   'draw.hint': {

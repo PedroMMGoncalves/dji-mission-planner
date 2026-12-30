@@ -45,7 +45,7 @@ Uma página que planeia um levantamento por drone, do contorno da área aos fich
 1. **Abra a app** no endereço publicado (ou `npm install && npm run dev` localmente) e escolha o tipo de missão na barra da esquerda: **Área**, **Geofísica**, **Face**, **Órbita**, **Corredor** ou **Circular**.
 2. **Desenhe a área** com a barra sobre o mapa (polígono, rectângulo ou quadrado), ou importe-a (KML, KMZ, GeoJSON, Shapefile em .zip, missão WPML).
 3. **Marque as zonas de exclusão**, se há obstáculos ou sítios a evitar.
-4. **Escolha a aeronave, o sensor e os parâmetros de voo**: altura ou GSD alvo, velocidade, sobreposições ou espaçamento entre linhas, direcção das linhas.
+4. **Escolha a aeronave, o sensor e os parâmetros de voo**: altura ou GSD, velocidade, sobreposições ou espaçamento entre linhas, direcção das linhas.
 5. **Confirme o relevo.** O global descarrega-se sozinho; para voar baixo, importe um GeoTIFF local e ligue **Seguir o terreno**.
 6. **Divida em voos**, se uma bateria não chega, e **marque as bases** de onde vai descolar.
 7. **Leia o preflight**, no cabeçalho, e resolva os bloqueios.
@@ -90,14 +90,14 @@ Um obstáculo **fora da área**, ou a atravessar o contorno, marca-se onde está
 
 ### 3. Parâmetros de voo e relevo
 
-- O GSD, a pegada, o espaçamento, o intervalo de disparo e a densidade e a faixa do LiDAR recalculam-se a cada alteração; o botão **Óptima** procura a orientação com menos linhas.
+- O GSD, a pegada, o espaçamento, o intervalo de disparo e a densidade e a faixa do LiDAR recalculam-se a cada alteração; o botão **Óptima** procura a direcção com menos linhas.
 - O **seguimento do terreno** dá a cada waypoint a sua altura, a partir do modelo global (~30 m) ou de um GeoTIFF local, como o LiDAR da DGT (50 cm ou 2 m). Nenhuma missão se exporta sem relevo debaixo da rota.
 - A **vista 3D** e o **perfil de elevação** mostram a rota sobre o relevo e onde a folga é menor.
 
 ### 4. Voos e bases
 
 - **Dividir em voos** por linhas, por área, em células à medida da bateria, em mosaicos quadrados ou, na Geofísica, em blocos; **Comparar divisões** diz quantas baterias gasta cada uma.
-- As **bases** marcam-se no mapa ou são propostas pela aplicação. Cada uma é uma zona de descolagem, e as alturas, o alcance visual e a deslocação são planeados para o pior ponto dela. Os blocos atribuem-se a uma base à mão, se for preciso.
+- As **bases** marcam-se no mapa ou são propostas pela aplicação. Cada uma é uma zona de descolagem, e as alturas, a distância VLOS e a deslocação são planeadas para o pior ponto dela. Os blocos atribuem-se a uma base à mão, se for preciso.
 - As **bacias de visão** mostram que parte de cada bloco o relevo esconde do piloto, ou onde atrapalha a ligação rádio.
 - Com o magnetómetro e bases marcadas, a **figura de calibração** é um voo próprio, o primeiro do plano, a partir da base mais próxima.
 

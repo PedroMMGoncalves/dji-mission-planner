@@ -149,7 +149,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>Geofísica</strong> — o levantamento com o magnetómetro MagDrone R3, no
                 Matrice 300 RTK ou no Matrice 400. Usa os cartões da «Área» e escolhe sozinha o
-                sensor e a divisão em «Blocos». «Seguir o terreno» é obrigatório: sem ele, a
+                sensor e a divisão por «Bateria». «Seguir o terreno» é obrigatório: sem ele, a
                 exportação fica bloqueada.
               </p>
               <ul>
@@ -175,14 +175,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 base, porque as alturas contam do chão de lá. Se a figura não se vê inteira da base,
                 o preflight avisa e propõe <strong>Descolar do ponto de calibração</strong>: leva a
                 aeronave a esse ponto e descola lá. Sem bases, a figura vai à cabeça do primeiro
-                voo; em «Bateria», «Quadrícula» ou com uma grelha importada fica fora da missão, e o
-                cartão 3 di-lo e exporta-a à parte. No mapa a figura vê-se a magenta, com o nome do
-                seu voo; a tracejado, se ficar fora da missão. Para os outros dias de campo,
-                «Exportar só o voo de calibração (KMZ)» dá-a sozinha.
-              </p>
-              <p>
-                Nenhuma missão de magnetómetro exportada pela aplicação foi ainda voada: faça
-                primeiro um voo de teste curto.
+                voo; em «Quadrícula» ou com uma grelha importada fica fora da missão, e o cartão 3
+                di-lo e exporta-a à parte. No mapa a figura vê-se a magenta, com o nome do seu voo;
+                a tracejado, se ficar fora da missão. Para os outros dias de campo, «Exportar só o
+                voo de calibração (KMZ)» dá-a sozinha.
               </p>
             </>
           ),
@@ -216,14 +212,15 @@ export function topicsPt({ onShowDisclaimer, t }) {
           body: (
             <p>
               <strong>Órbita</strong> — na secção «Ponto de interesse (POI)», «Marcar POI» e clicar
-              no alvo; em «Geometria da órbita» defina raio (ou GSD alvo), níveis e passo, e os
-              anéis aparecem vistos de lado, com os pontos por volta e o gimbal por nível. Captura
-              em fotografia (anéis, uma foto por waypoint), vídeo (espiral contínua a gravar, com o
-              gimbal a rodar sem degraus) ou <strong>várias inclinações (com paragem)</strong>: a
-              aeronave pára em cada ponto e tira uma foto por inclinação (por omissão −45°, 0° e o
-              limite do gimbal menos 5°). No resumo, exporta a missão única («Exportar para o Pilot
-              2», o mesmo botão do cabeçalho) ou um KMZ por nível (ZIP); «O que vai no KMZ» diz o
-              que cada ficheiro leva, com os nomes do WPML. Como a face, pode descolar numa base.
+              no alvo; em «Geometria da órbita» defina raio (ou «GSD pretendido no alvo»), níveis e
+              passo, e os anéis aparecem vistos de lado, com os pontos por volta e o gimbal por
+              nível. Captura em fotografia (anéis, uma foto por waypoint), vídeo (espiral contínua a
+              gravar, com o gimbal a rodar sem degraus) ou{' '}
+              <strong>várias inclinações (com paragem)</strong>: a aeronave pára em cada ponto e
+              tira uma foto por inclinação (por omissão −45°, 0° e o limite do gimbal menos 5°). No
+              resumo, exporta a missão única («Exportar para o Pilot 2», o mesmo botão do cabeçalho)
+              ou um KMZ por nível (ZIP); «O que vai no KMZ» diz o que cada ficheiro leva, com os
+              nomes do WPML. Como a face, pode descolar numa base.
             </p>
           ),
         },
@@ -478,7 +475,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   As bases, o ponto de calibração e as zonas de fora da área ficam no sítio, e o
-                  azimute das linhas de voo não muda.
+                  direcção das linhas não muda.
                 </li>
                 <li>
                   <strong>Alinhar com um lado</strong> (gaveta do cartão 3, ou um{' '}
@@ -647,8 +644,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <Kbd>Ctrl+Shift+Z</Kbd> — refá-la. Num campo em que está a escrever, são do campo.
             </li>
             <li>
-              <Kbd>Clique numa célula</Kbd> (divisão «Bateria» ou «Quadrícula») — desliga-a ou volta
-              a ligá-la.
+              <Kbd>Clique numa célula</Kbd> (divisão «Bateria» ou «Quadrícula»; na «Geofísica», só
+              «Quadrícula») — desliga-a ou volta a ligá-la.
             </li>
             <li>
               <Kbd>Esc</Kbd> — larga a ferramenta da barra ou o que está escolhido no mapa, ou fecha
@@ -691,13 +688,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>Linhas inteiras</strong> (em «Outra») — corta a rota no fim de uma linha,
                 com o menor número de voos que cabem no tempo útil. As linhas ficam inteiras: serve
-                uma área estreita. Não olha ao alcance visual; se um voo não couber nele, o cartão e
-                o preflight avisam.
+                uma área estreita. Não olha à distância VLOS; se um voo a exceder, o cartão e o
+                preflight avisam.
               </p>
               <p>
                 <strong>Blocos personalizados</strong> (em «Outra») — só na «Geofísica»: corta a
                 área em faixas na perpendicular às linhas e cada faixa em voos, pelo tempo útil e
-                pelo alcance visual, com a forma e o comprimento que definir. «Bateria» faz o mesmo
+                pela distância VLOS, com a forma e o comprimento que definir. «Bateria» faz o mesmo
                 ali, com os dois automáticos.
               </p>
               <p>
@@ -731,9 +728,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 bateria já a conta.
               </p>
               <p>
-                <Kbd>Clique numa célula</Kbd> — desactiva/reactiva · <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> —
-                anula a última edição, da área, das células ou das bases (marcar, arrastar, retirar,
-                raio, atribuir, propor), pela ordem; <Kbd>Ctrl</Kbd>+<Kbd>Y</Kbd> refá-la.
+                <Kbd>Clique numa célula</Kbd> — desliga ou volta a ligar · <Kbd>Ctrl</Kbd>+
+                <Kbd>Z</Kbd> — anula a última edição, da área, das células ou das bases (marcar,
+                arrastar, retirar, raio, atribuir, propor), pela ordem; <Kbd>Ctrl</Kbd>+<Kbd>Y</Kbd>{' '}
+                refá-la.
               </p>
             </>
           ),
@@ -778,9 +776,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 Refeita a divisão (ângulo, lado, bateria, área editada), cada bloco novo herda a
                 base escolhida à mão do bloco antigo que cobre pelo menos metade dele, e fica
-                desactivado se os desactivados cobrirem dois terços; o que não passa é dito nos
-                cartões 5 (Bases e segurança) e 4 (Divisão em voos). Com a área substituída por
-                outra (menos de metade em comum) nada passa.
+                desligado se os desligados cobrirem dois terços; o que não passa é dito nos cartões
+                5 (Bases e segurança) e 4 (Divisão em voos). Com a área substituída por outra (menos
+                de metade em comum) nada passa.
               </p>
             </>
           ),
@@ -798,7 +796,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 Se esse caminho, a direito, passar por uma zona <strong>«Não sobrevoar»</strong> ou
                 perto de mais dela, a aplicação contorna-a: põe pontos a mais no início e no fim da
                 rota do KMZ. O contorno vê-se no mapa, a tracejado, e conta no tempo, na bateria e
-                no alcance visual.
+                na distância VLOS.
               </p>
               <h3>Quando a exportação fica bloqueada</h3>
               <ul>
@@ -848,8 +846,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
               cota <strong>mais baixa</strong> da zona (o centro e anéis a cada 10 m em 16
               direcções), e descolando em qualquer ponto dela voa-se entre 0 e +ganho metros acima
               do planeado (ganho = cota máxima − cota mínima). Junto a uma corta, o raio reduz-se ao
-              maior anel com um desnível até 10 m (o máximo da Configuração) e o preflight avisa. O
-              alcance visual e o trânsito medem-se do pior ponto da zona: o vértice mais afastado do
+              maior anel com um desnível até 10 m (o máximo da Configuração) e o preflight avisa. A
+              distância VLOS e o trânsito medem-se do pior ponto da zona: o vértice mais afastado do
               bloco mais r. No mapa, a base escolhida (um clique no marcador) mostra a zona a cheio
               e, se foi reduzida, o raio pedido a tracejado — o mesmo esquema da Configuração.
             </p>
@@ -881,12 +879,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
               ponto da base) numa grelha de 25 m, à cota a que a aeronave lá passa. Laranja: atrás
               do relevo; amarelo tracejado: à vista, mas o relevo entra em 60 % da zona de Fresnel
               do rádio (2,4 GHz, da antena do comando) e a ligação pode cair. O preflight avisa por
-              voo a partir de 5 % do bloco («Voo A-3: 18 % do bloco fica atrás do relevo visto da
-              base A, tapado a ~420 m», ou «sinal de rádio em risco»). Um MDT e o relevo global não
-              têm árvores, edifícios nem escombreiras: some-os em «Vegetação e obstáculos» (por
-              missão, a mais de 30 m da base) ou importe o MDS da equipa e marque «Este ficheiro é:
-              MDS». A camada liga-se em «Mostrar no mapa», na caixa «Bacias de visão» do cartão 5,
-              ou no controlo de camadas do mapa, e fica lembrada neste aparelho.
+              voo a partir de 5 % do bloco («O relevo tapa 18 % do voo A-3: há um obstáculo a cerca
+              de 420 m da base A.», ou «O relevo pode enfraquecer o sinal de rádio…»). Um MDT e o
+              relevo global não têm árvores, edifícios nem escombreiras: some-os em «Vegetação e
+              obstáculos» (por missão, a mais de 30 m da base) ou importe o MDS da equipa e marque
+              «Este ficheiro é: MDS». A camada liga-se em «Mostrar no mapa», na caixa «Bacias de
+              visão» do cartão 5, ou no controlo de camadas do mapa, e fica lembrada neste aparelho.
             </p>
           ),
         },
@@ -1043,7 +1041,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
               </p>
               <p>
                 <strong>KML da área</strong> — só o anel exterior do polígono, para desenhar a
-                missão no Pilot 2: os buracos, as partes secundárias e as células desactivadas ficam
+                missão no Pilot 2: os buracos, as partes secundárias e as células desligadas ficam
                 de fora (o botão avisa); é o que «Exportar KML da área» escreve com a área num voo,
                 e com a área em vários voos está à parte, na seta do botão de exportar, como
                 «Polígono da área (KML)». Os GCPs têm o seu KML, e as bases, zonas e blocos o «Bases
@@ -1145,7 +1143,7 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>Disparo por waypoint</strong> — em «Disparo por: Waypoint», cada linha é
                 densificada em waypoints a passos iguais ≤ intervalo e cada um leva uma acção de
-                foto (sem disparo por distância); o prolongamento não fotografa. Com «Seguir
+                foto (sem disparo por distância); o prolongamento não fotografa. Com «Seguir o
                 terreno», os pontos de foto passam a fazer parte da rota que segue o relevo e cada
                 um leva a altura do perfil nesse sítio. Em «Paragem nos waypoints» escolhe-se parar
                 só nos cantos das linhas (por omissão) ou em cada ponto.

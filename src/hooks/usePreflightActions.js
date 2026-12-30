@@ -33,7 +33,7 @@ export function usePreflightActions({
     missionMode,
     // as mesmas condições dos controlos do painel
     canFollowTerrain: missionMode === 'area' && terrain.status === 'ready' && terrainCovers,
-    canSplitBlocks: missionMode === 'area' && !geom.gridCells,
+    canSplitBattery: missionMode === 'area' && !geom.gridCells,
     canUseSpacing: spacing.wanted != null,
     canProposeBases: missionMode === 'area' && proposal.ready && !proposal.running,
   }
@@ -111,11 +111,14 @@ export function usePreflightActions({
       }
       case 'restore-cells':
         return { label: t('preflight.act.restoreCells'), onClick: geom.restoreAllTiles }
-      case 'split-blocks':
-        return {
-          label: t('preflight.act.splitBlocks'),
-          onClick: () => geom.setSplitParam('mode', 'blocks'),
-        }
+      case 'split-battery':
+        // já em «Bateria», com os quadrados dos voos feitos: o botão do cartão
+        return geom.split.keptCells
+          ? { label: t('cp.split.linkFlights'), onClick: geom.linkFlights }
+          : {
+              label: t('preflight.act.splitBattery'),
+              onClick: () => geom.setSplitParam('mode', 'battery'),
+            }
       case 'set-wpml':
         return {
           label: t('preflight.act.setWpml', { v: a.version }),

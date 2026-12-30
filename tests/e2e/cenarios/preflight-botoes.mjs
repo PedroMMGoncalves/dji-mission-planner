@@ -63,7 +63,7 @@ scenario('preflight-botoes', async () => {
   // o ponto de calibração: a lista fecha, nada muda, e o clique no mapa marca-o
   check(
     'botões: o rótulo diz o que faz',
-    (await botao('mag-cal-unplaced').innerText()) === 'Escolher o ponto no mapa',
+    (await botao('mag-cal-unplaced').innerText()) === 'Marcar no mapa',
   )
   await botao('mag-cal-unplaced').click()
   const semPonto = await guardado()
@@ -209,10 +209,10 @@ scenario('preflight-botoes', async () => {
   )
   await blocos.click()
   check(
-    'botões: «Mudar a divisão para «Blocos»» muda-a, e o aviso sai',
-    rotuloBlocos === 'Mudar a divisão para «Blocos»' &&
+    'botões: «Mudar a divisão para «Bateria»» muda-a, e o aviso sai',
+    rotuloBlocos === 'Mudar a divisão para «Bateria»' &&
       antesDividir === 'tiles' &&
-      (await guardado()).split.mode === 'blocks' &&
+      (await guardado()).split.mode === 'battery' &&
       (await lista.locator('[data-code="mag-flights-unlinked-cells"]').count()) === 0,
     `${antesDividir} → ${(await guardado()).split.mode}`,
   )

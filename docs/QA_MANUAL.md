@@ -79,8 +79,8 @@ gaveta).
 - ☐ No M400, com a P1 a 85/75 %, trocar para a L3 e voltar à P1. **Esperado:** 70/50 % com a L3 e
   85/75 % de volta; o que se escrever com a L3 também volta com ela. O M300 com o Mapper+ segue a
   mesma regra, e entre a L3 e o Mapper+ nada muda.
-- ☐ L3 no M400, a 80 m e 12 m/s: no cartão da missão, a frase por baixo do tamanho da foto diz 2,0 s
-  e 64 %, com o aviso e «Reduzir a velocidade para 9.8 m/s», que o tira. No preflight, o mesmo aviso
+- ☐ L3 no M400, a 80 m e 12 m/s: no cartão da missão, a frase por baixo do tamanho da foto diz
+  63 % a 12 m/s e 9.8 m/s para 70 %, com «Reduzir a velocidade para 9.8 m/s», que a tira. No preflight, o mesmo aviso
   leva a esse campo.
 - ☐ Payload «Personalizado», «Mais opções da aeronave»: só câmara, sem LiDAR. **Esperado:** um
   projecto antigo com ele como LiDAR mostra a escolha e o FOV do feixe.
@@ -90,7 +90,7 @@ gaveta).
 - ☐ Com um LiDAR, uma área com relevo e «Seguir o terreno» desligado, baixar a
   altura até a rota passar perto do terreno. **Esperado:** primeiro o aviso da
   sobreposição lateral no pior ponto, depois o bloqueio do chão por varrer, com
-  «Seguir o terreno» e «Apertar as linhas para N m (voos)». Apertar tira o item, o
+  «Seguir o terreno» e «Reduzir o espaçamento para N m (…)». O botão tira o item, o
   número de voos fica o do botão, e o Ctrl+Z repõe.
 - ☐ Divisão «Bateria» com prolongamento 30 m, linha transversal de amarração e margem 10 %.
   **Esperado:** blocos mais pequenos do que sem esses extras (com o lado
@@ -787,8 +787,8 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   com bases, cada voo no selector com a cor da sua base. A 30 m sem seguir
   terreno: a folga negativa, a vermelho.
 - ☐ «Geofísica» a 12 m com relevo e seguir terreno; o preflight e o **perfil**.
-  **Esperado:** não sai «Folga mínima ao solo» só por se voar baixo, nem se manda ligar «Seguir
-  terreno»; se a rota passar abaixo dos 12 m menos a tolerância, o aviso di-lo e o perfil também.
+  **Esperado:** não sai «A rota passa a N m do solo» só por se voar baixo, nem se manda ligar «Seguir
+  o terreno»; se a rota passar abaixo dos 12 m menos a tolerância, o aviso di-lo e o perfil também.
   «Altura relativa mínima» sai uma vez, com os voos.
 - ☐ Ponto de calibração em cima de uma zona «Não sobrevoar».
   **Esperado:** o preflight manda mudar o ponto de calibração, com o botão que o escolhe no mapa;
@@ -1015,7 +1015,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   no zoom máximo, dois pontos de inspecção a cerca de 1 m um do outro e exportar os pontos.
   **Esperado:** o preflight bloqueia os waypoints a menos de 2 m e diz o que
   mudar; com o afastamento maior esse bloqueio sai (pode ficar «A rota
-  entra no relevo», conforme o terreno); os dois pontos não se exportam, e a
+  colide com o terreno», conforme o terreno); os dois pontos não se exportam, e a
   mensagem diz quais são, pelos nomes da lista.
 - ☐ Com o dedo: manter premido um vértice um segundo e largar; manter premido e arrastar;
   tocar num vértice e em **Remover vértice**.

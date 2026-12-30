@@ -58,7 +58,7 @@ export default {
   },
   'tpl.nameHint.circular': {
     pt: 'Não leva a área, o azimute das filas, as bases nem o seguimento de terreno. A altura e a sobreposição frontal vão como próprias do Circular.',
-    en: 'It leaves out the area, the row azimuth, the bases and terrain following. Height and front overlap are kept as Circular’s own.',
+    en: 'It leaves out the area, the row azimuth, the bases and terrain following. Height and forward overlap are kept as Circular’s own.',
   },
   'tpl.figures.face': {
     pt: 'face de {heightM} m a {standoffM} m',

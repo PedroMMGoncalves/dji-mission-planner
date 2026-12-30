@@ -25,6 +25,7 @@ import guideDict from '../../src/i18n/dict.guide.js'
 import drawDict from '../../src/i18n/dict.draw.js'
 import specDict from '../../src/i18n/dict.spec.js'
 import importsDict from '../../src/i18n/dict.imports.js'
+import { COUNTED_ITEMS, preflightText } from '../../src/i18n/preflight.js'
 import { shortHint, shortText } from '../../src/i18n/sets.js'
 import { BaseSheetPage } from '../../src/components/BaseFieldSheets.jsx'
 import FirstSteps from '../../src/components/FirstSteps.jsx'
@@ -138,12 +139,14 @@ const guideNotes = (steps) =>
  * Uma familia nova no codigo tem de entrar nesta tabela.
  */
 const FAMILIES = {
-  'cp.mag.overlapUnused.*': ['cells', 'area', 'grid'],
+  'cp.mag.overlapUnused.*': ['cells', 'kept', 'area', 'grid'],
   // o que opsSummary contou das deslocações
   'time.transit.*': ['none', 'estimated', 'bases'],
   // porque a proposta deixou duas bases perto (BasesPanel)
   'bases.near.*': ['reach', 'max', 'spare', 'sight'],
   'preflight.*': items.map((x) => x.code).filter((c) => !c.includes('*')),
+  // os que contam, no singular (i18n/preflight.js)
+  'preflight.*One': COUNTED_ITEMS,
   'preflight.takeoff-*': errorsIn('mission/takeoffRef.js'),
   'preflight.p1-focus-*': ['unset', 'first'],
   'preflight.section.*': ['block', 'warn', 'info'],
@@ -366,7 +369,7 @@ const PINNED = {
 const itemTexts = items.flatMap((x) => {
   const own = x.code.includes('*')
     ? FAMILIES[`preflight.${x.code}`] && keysOf(`preflight.${x.code}`)
-    : [`preflight.${x.code}`]
+    : [`preflight.${x.code}`, ...(COUNTED_ITEMS.includes(x.code) ? [`preflight.${x.code}One`] : [])]
   const table = PREFLIGHT_TABLES[x.code]
   const shared = table
     ? [
@@ -507,6 +510,32 @@ describe('M3-T13: o dicionario contra o codigo', () => {
     expect(new Set(itemTexts.map((x) => x.key)).size).toBeGreaterThan(110)
     expect(itemTexts.filter((x) => !DICT[x.key]).map((x) => `${x.line}: ${x.key}`)).toEqual([])
     for (const x of itemTexts) expect(x.vars, `${x.line}: ${x.key}`).not.toBeNull()
+  })
+})
+
+describe('o singular dos itens do preflight', () => {
+  const params = { n: 1, total: 9, min: 8, base: 'A', flight: 'A-1', m: 600, r: 400 }
+  const said = (lang, code, n) =>
+    preflightText((k, v) => translate(lang, k, v), { code, params: { ...params, n } })
+  test('com 1, a frase e a do singular nas duas linguas; com mais, a de sempre', () => {
+    for (const code of COUNTED_ITEMS) {
+      const [pt, en] = [said('pt', code, 1), said('en', code, 1)]
+      expect(pt, code).not.toMatch(/\b1 (de \d+ )?(voos|linhas|pontos|passagens)\b/)
+      expect(en, code).not.toMatch(/\b1 (of \d+ )?(flights|lines|points|passes)\b/)
+      expect(said('pt', code, 2), code).toBe(
+        translate('pt', `preflight.${code}`, { ...params, n: 2 }),
+      )
+    }
+    expect(said('pt', 'mag-few-lines', 1)).toContain('tem 1 linha;')
+    expect(said('pt', 'vlos-no-base', 1)).toMatch(/^1 voo excede /)
+    expect(said('pt', 'corridor-uncovered', 1)).toMatch(/^1 passagem do corredor fica /)
+    expect(said('pt', 'corridor-uncovered', 3)).toMatch(/^3 passagens do corredor ficam /)
+  })
+  test('nenhum singular fica por usar', () => {
+    const singular = Object.keys(preflightDict)
+      .map((k) => /^preflight\.([a-z0-9-]+)One$/.exec(k)?.[1])
+      .filter(Boolean)
+    expect(singular.sort()).toEqual([...COUNTED_ITEMS].sort())
   })
 })
 

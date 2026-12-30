@@ -59,6 +59,9 @@ export {
  *   linhas, se as há)
  * @property {[number, number]|null} swathM a faixa mais estreita e a mais larga, sobre a área
  * @property {number} samples cotas lidas
+ * @property {{overlapPct?: number, spacingM?: number}} [asked] o que se pediu: a sobreposição
+ *   lateral, ou o espaçamento manual (areaLidarCoverage)
+ * @property {number} [errM] o erro de posição horizontal que a conta soma ao espaçamento
  */
 
 /**
@@ -510,7 +513,7 @@ export function areaLidarCoverage({
   // a L3 com a calibração do IMU só grava entre o início e o fim úteis
   const coreOnly = Boolean(params.pcCoreMarks && sensor.pointCloud?.imuCalibration !== false)
   const zones = holes ?? []
-  return lidarCoverage({
+  const measured = lidarCoverage({
     tracks: flownTracks({
       plan,
       blocks,
@@ -529,4 +532,11 @@ export function areaLidarCoverage({
     posError,
     doubleGrid: Boolean(params.crosshatch),
   })
+  if (!measured) return null
+  const manual = params.spacingMode === 'manual'
+  return {
+    ...measured,
+    asked: manual ? { spacingM } : { overlapPct: params.sideOverlap },
+    errM: posError?.horizontalM ?? 0,
+  }
 }

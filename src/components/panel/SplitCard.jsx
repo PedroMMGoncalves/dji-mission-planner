@@ -553,7 +553,7 @@ export default function SplitCard({
       {out && (
         <Notice testId="split-out-of-sight">
           <p data-out={out.n} data-cause={out.cause}>
-            {t('cp.split.outOfSight', {
+            {tCount(t, 'cp.split.outOfSight', out.n, {
               n: out.n,
               total: out.total,
               m: Math.round(out.worstM),

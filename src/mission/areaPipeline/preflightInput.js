@@ -69,10 +69,13 @@ export function flightAtIndex(view, blocks, labels) {
  * A nuvem de pontos da L3 (#77): o que falta confirmar, a calibração do IMU e o
  * seu tempo por voo, e a versão do WPML contra a do ficheiro. null sem ela.
  * @param {any} pc a nuvem do WPML (missionWpml)
- * @param {{altitudeM: number, speed: number, frontOverlapPct: number,
+ * @param {{altitudeM: number, speed: number, minSpeed: number, frontOverlapPct: number,
  *   wpmlVersion: string, t: (key: string) => string}} o
  */
-export function pointCloudInput(pc, { altitudeM, speed, frontOverlapPct, wpmlVersion, t }) {
+export function pointCloudInput(
+  pc,
+  { altitudeM, speed, minSpeed, frontOverlapPct, wpmlVersion, t },
+) {
   if (!pc) return null
   const photos = pointCloudPhotos({ altitudeM, speed, frontOverlapPct })
   const label = {
@@ -89,7 +92,7 @@ export function pointCloudInput(pc, { altitudeM, speed, frontOverlapPct, wpmlVer
       : 0,
     wpmlVersion,
     wpmlReference: pc.wpmlVersion ?? null,
-    photos: photos ? { ...photos, askedPct: frontOverlapPct, speed } : null,
+    photos: photos ? { ...photos, askedPct: frontOverlapPct, speed, minSpeed } : null,
   }
 }
 

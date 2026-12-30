@@ -42,22 +42,22 @@ const fotografar = async (page, nome) => {
 }
 
 // Nos quadrados as linhas nos dois sentidos vão num voo do levantamento, e a sobreposição
-// entre voos, que ali não entra, diz porquê e propõe «Blocos».
+// entre voos, que ali não entra, diz porquê e propõe a divisão que os liga.
 scenario('magnetometro-em-celulas', async () => {
   const { page, errors } = await comProjecto({ area: fx.rect, dem: false }, projecto())
   await exportReady(page)
   let l = await lista(page)
   const nota = await l.locator('[data-code="mag-reciprocal-flight"]').innerText()
   const voo = /([A-C]-\d+)/.exec(nota)?.[1]
-  const ligar = l.locator('[data-code="mag-flights-unlinked-cells"]')
+  const ligar = l.locator('[data-code="mag-flights-unlinked-kept"]')
   check(
     'magnetómetro em células: o preflight diz o voo das linhas nos dois sentidos',
     Boolean(voo) && (await l.locator('[data-code="mag-reciprocal-missing"]').count()) === 0,
     nota,
   )
   check(
-    'magnetómetro em células: os voos por ligar propõem «Blocos»',
-    /Blocos/.test(await ligar.getByTestId('preflight-action').innerText()),
+    'magnetómetro em células: os voos por ligar propõem «Dividir de novo»',
+    /^Dividir de novo$/.test(await ligar.getByTestId('preflight-action').innerText()),
     await ligar.innerText(),
   )
   await page.screenshot({ path: join(OUT, 'magnetometro-em-celulas-preflight.png') })
@@ -95,26 +95,26 @@ scenario('magnetometro-em-celulas', async () => {
     await razao.innerText(),
   )
   await fotografar(page, 'magnetometro-em-celulas-sobreposicao.png')
-  await page.getByTestId('mag-overlap-blocks').click()
+  await page.getByTestId('mag-overlap-battery').click()
   await razao.waitFor({ state: 'detached', timeout: 10000 })
   await closeDrawer(page)
   await exportReady(page)
   const p = await savedProject(page)
   check(
-    'magnetómetro em células: o botão muda para «Blocos», e o campo volta com o valor',
-    p.split.mode === 'blocks' && p.params.magOverlapLines === 2,
+    'magnetómetro em células: o botão volta a dividir em «Bateria», e o campo volta com o valor',
+    p.split.mode === 'battery' && !p.split.keptCells && p.params.magOverlapLines === 2,
     `${p.split.mode}, ${p.params.magOverlapLines}`,
   )
   l = await lista(page)
   check(
-    'magnetómetro em células: por «Blocos» os voos ficam ligados',
+    'magnetómetro em células: divididos de novo, os voos ficam ligados',
     (await l.locator('[data-code^="mag-flights-unlinked"]').count()) === 0,
   )
   check('magnetómetro em células: sem erros', errors.length === 0, errors.join(' | '))
   await page.close()
 })
 
-// Com uma grelha importada «Blocos» também não resolve: a razão, sem botão.
+// Com uma grelha importada «Bateria» também não resolve: a razão, sem botão.
 scenario('magnetometro-em-grelha', async () => {
   const { x0, y0 } = RECT_M
   const lado = 700
@@ -140,10 +140,10 @@ scenario('magnetometro-em-grelha', async () => {
   await openDrawer(page, 'voo')
   const razao = page.getByTestId('mag-overlap-unused')
   check(
-    'magnetómetro em grelha importada: a razão, sem botão para «Blocos»',
+    'magnetómetro em grelha importada: a razão, sem botão para «Bateria»',
     (await page.getByTestId('mag-overlap-lines').isDisabled()) &&
       /grelha importada/.test(await razao.innerText()) &&
-      (await page.getByTestId('mag-overlap-blocks').count()) === 0,
+      (await page.getByTestId('mag-overlap-battery').count()) === 0,
     await razao.innerText(),
   )
   await fotografar(page, 'magnetometro-em-grelha-sobreposicao.png')

@@ -356,8 +356,8 @@ const BASE_DICT = {
     en: 'Move the area: drag, or use the arrow keys (1 m; 10 m with Shift)',
   },
   'map.turnArea': {
-    pt: 'Arrastar para rodar a área à volta do centro (o azimute das linhas não muda)',
-    en: 'Drag to rotate the area about its centre (the line azimuth does not change)',
+    pt: 'Arrastar para rodar a área à volta do centro (a direcção das linhas não muda)',
+    en: 'Drag to rotate the area about its centre (the line direction does not change)',
   },
   'map.turnAreaName': {
     pt: 'Rodar a área: arraste, ou use as setas (1°; 10° com Shift)',
@@ -397,11 +397,11 @@ const BASE_DICT = {
     en: 'The area has {n} parts: the KML carries only the largest.',
   },
   'app.kmlCellNote': {
-    pt: 'A célula desactivada fica dentro do polígono do KML: a missão do Pilot 2 vai cobri-la.',
+    pt: 'A célula desligada fica dentro do polígono do KML: a missão do Pilot 2 vai cobri-la.',
     en: 'The disabled cell stays inside the KML polygon: the Pilot 2 mission will cover it.',
   },
   'app.kmlCellsNote': {
-    pt: 'As {n} células desactivadas ficam dentro do polígono do KML: a missão do Pilot 2 vai cobri-las.',
+    pt: 'As {n} células desligadas ficam dentro do polígono do KML: a missão do Pilot 2 vai cobri-las.',
     en: 'The {n} disabled cells stay inside the KML polygon: the Pilot 2 mission will cover them.',
   },
   // um só nome para a exportação da missão do separador aberto (cabeçalho e

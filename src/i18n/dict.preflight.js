@@ -68,8 +68,8 @@ export default {
   },
   'preflight.act.markBase': { pt: 'Marcar a base no mapa', en: 'Mark the base on the map' },
   'preflight.act.pickCalibration': {
-    pt: 'Escolher o ponto no mapa',
-    en: 'Pick the point on the map',
+    pt: 'Marcar no mapa',
+    en: 'Mark on the map',
   },
   'preflight.act.calibrationFromPoint': {
     pt: 'Descolar do ponto de calibração',
@@ -80,8 +80,8 @@ export default {
     en: 'Turn on “Follow the terrain”',
   },
   'preflight.act.blockSlack': {
-    pt: 'Dividir com {pct} % de reserva por voo ({n} voos, agora {now})',
-    en: 'Split with a {pct} % margin per flight ({n} flights, now {now})',
+    pt: 'Dividir com {pct} % de folga por voo ({n} voos, agora {now})',
+    en: 'Split with {pct} % slack per flight ({n} flights, now {now})',
   },
   'preflight.act.blockSide': {
     pt: 'Dividir com blocos até {m} m ({n} voos, agora {now})',
@@ -95,9 +95,9 @@ export default {
     pt: 'Reactivar todas as células',
     en: 'Re-enable all cells',
   },
-  'preflight.act.splitBlocks': {
-    pt: 'Mudar a divisão para «Blocos»',
-    en: 'Change the split to “Blocks”',
+  'preflight.act.splitBattery': {
+    pt: 'Mudar a divisão para «Bateria»',
+    en: 'Change the split to “Battery”',
   },
   'preflight.act.setWpml': {
     pt: 'Usar a versão WPML {v}',
@@ -133,7 +133,7 @@ export default {
     en: 'The plan has an error: {error}',
   },
   'preflight.cells-all-off': {
-    pt: 'Todas as células estão desactivadas. Active no mapa as que pretende voar.',
+    pt: 'Todas as células estão desligadas. Ligue no mapa as que pretende voar.',
     en: 'All cells are disabled. Enable the ones you want to fly on the map.',
   },
   'preflight.cells-too-many': {
@@ -198,7 +198,7 @@ export default {
   },
   'preflight.shutter': {
     pt: 'A câmara não consegue disparar a esta velocidade: são necessários {min} s entre fotografias e a missão pede {s} s. Reduza a velocidade para {vmax} m/s; a {v} m/s, a sobreposição frontal é de {pct} %.',
-    en: 'The camera cannot shoot at this speed: it needs {min} s between photos and the mission asks for {s} s. Reduce the speed to {vmax} m/s; at {v} m/s the front overlap is {pct} %.',
+    en: 'The camera cannot shoot at this speed: it needs {min} s between photos and the mission asks for {s} s. Reduce the speed to {vmax} m/s; at {v} m/s the forward overlap is {pct} %.',
   },
   'preflight.shutter-step': {
     pt: 'A câmara não consegue disparar a esta velocidade: são necessários {min} s entre fotografias e a missão pede {s} s. Reduza a velocidade para {vmax} m/s; a {v} m/s, há uma fotografia a cada {m} m.',
@@ -206,7 +206,7 @@ export default {
   },
   'preflight.shutter-min': {
     pt: 'A câmara precisa de {min} s entre fotografias e a missão pede {s} s, mesmo à velocidade mínima ({v} m/s). A sobreposição frontal será de {pct} %, com {m} m entre fotografias. Aumente a altura ou reduza a sobreposição.',
-    en: 'The camera needs {min} s between photos and the mission asks for {s} s, even at the minimum speed ({v} m/s). The front overlap will be {pct} %, with {m} m between photos. Increase the height or reduce the overlap.',
+    en: 'The camera needs {min} s between photos and the mission asks for {s} s, even at the minimum speed ({v} m/s). The forward overlap will be {pct} %, with {m} m between photos. Increase the height or reduce the overlap.',
   },
   'preflight.shutter-min-step': {
     pt: 'A câmara precisa de {min} s entre fotografias e a missão pede {s} s, mesmo à velocidade mínima ({v} m/s). Haverá uma fotografia a cada {m} m. Reduza a sobreposição.',
@@ -242,20 +242,20 @@ export default {
     en: 'The orbit takes {min} min and exceeds the usable battery time ({usable} min). Exporting one KMZ per level does not solve it: level {level} takes {levelMin} min. Move the base closer, reduce the radius or increase the speed.',
   },
   'preflight.battery-block': {
-    pt: 'O voo {flight} dura {min} min e excede o tempo útil da bateria ({usable} min). Reduza o tamanho das células ou aumente a velocidade.',
-    en: 'Flight {flight} takes {min} min and exceeds the usable battery time ({usable} min). Reduce the cell size or increase the speed.',
+    pt: 'O voo {flight} dura {min} min e excede o tempo útil da bateria ({usable} min). Divida a missão em mais voos ou aumente a velocidade.',
+    en: 'Flight {flight} takes {min} min and exceeds the usable battery time ({usable} min). Split the mission into more flights or increase the speed.',
   },
   'preflight.battery-block-base': {
     pt: 'O voo {flight} (bloco {id}) dura {min} min, dos quais {transit} min em deslocação à base {base}, e excede o tempo útil da bateria ({usable} min). Aproxime a base ou reduza o bloco.',
     en: 'Flight {flight} (block {id}) takes {min} min, {transit} min of it travelling to and from base {base}, and exceeds the usable battery time ({usable} min). Move the base closer or reduce the block.',
   },
   'preflight.battery-slack-auto': {
-    pt: 'Reserva por voo ajustada de {asked} % para {pct} %, para todos os voos caberem na bateria. A missão tem {n} voos; antes tinha {before}.',
-    en: 'Margin per flight adjusted from {asked} % to {pct} % so that every flight fits in the battery. The mission has {n} flights; before it had {before}.',
+    pt: 'Folga por voo ajustada de {asked} % para {pct} %, para todos os voos caberem na bateria. A missão fica com {n} voos; com {asked} % seriam {before}.',
+    en: 'Slack per flight adjusted from {asked} % to {pct} % so that every flight fits in the battery. The mission has {n} flights; with {asked} % it would have {before}.',
   },
   'preflight.battery-side-auto': {
-    pt: 'Lado máximo dos blocos ajustado para {m} m, para todos os voos caberem na bateria. A missão tem {n} voos; antes tinha {before}.',
-    en: 'Maximum block side adjusted to {m} m so that every flight fits in the battery. The mission has {n} flights; before it had {before}.',
+    pt: 'Lado máximo dos blocos ajustado para {m} m, para todos os voos caberem na bateria. A missão fica com {n} voos; sem o ajuste seriam {before}.',
+    en: 'Maximum block side adjusted to {m} m so that every flight fits in the battery. The mission has {n} flights; without the change it would have {before}.',
   },
   'preflight.block-base-unreachable': {
     pt: 'A base {base} está demasiado longe do bloco {id} (voo {flight}): a deslocação demora {min} min e a bateria tem {usable} min úteis. Escolha outra base.',
@@ -263,15 +263,15 @@ export default {
   },
   'preflight.block-vlos': {
     pt: 'O voo {flight} (bloco {id}) excede a distância VLOS: chega a {m} m da base {base} e o limite definido para a aeronave é {vlos} m. Na categoria aberta, a aeronave tem de estar sempre à vista.',
-    en: 'Flight {flight} (block {id}) exceeds the VLOS distance: it reaches {m} m from base {base} and the limit set for the aircraft is {vlos} m. In the Open category the aircraft must always be in sight.',
+    en: 'Flight {flight} (block {id}) exceeds the VLOS range: it reaches {m} m from base {base} and the limit set for the aircraft is {vlos} m. In the Open category the aircraft must always be in sight.',
   },
   'preflight.block-vlos-detour': {
     pt: 'O voo {flight} (bloco {id}) excede a distância VLOS ao contornar uma zona a não sobrevoar: chega a {m} m da base {base} e o limite é {vlos} m. Mude a base ou reduza a distância à zona.',
-    en: 'Flight {flight} (block {id}) exceeds the VLOS distance when going around a no-overflight zone: it reaches {m} m from base {base} and the limit is {vlos} m. Move the base or reduce the distance to the zone.',
+    en: 'Flight {flight} (block {id}) exceeds the VLOS range when going around a no-overflight zone: it reaches {m} m from base {base} and the limit is {vlos} m. Move the base or reduce the distance to the zone.',
   },
   'preflight.block-vlos-zone': {
     pt: 'Para o voo {flight} (bloco {id}) não exceder a distância VLOS ({vlos} m), descole a menos de {r} m da base {base}, e não dos {req} m pedidos. No pior caso, o voo chega a {m} m.',
-    en: 'To keep flight {flight} (block {id}) within the VLOS distance ({vlos} m), take off less than {r} m from base {base}, not the requested {req} m. In the worst case the flight reaches {m} m.',
+    en: 'To keep flight {flight} (block {id}) within the VLOS range ({vlos} m), take off less than {r} m from base {base}, not the requested {req} m. In the worst case the flight reaches {m} m.',
   },
   'preflight.block-viewshed': {
     pt: 'O relevo tapa {pct} % do voo {flight}: há um obstáculo a cerca de {m} m da base {base}. Escolha uma base com melhor visibilidade ou confirme no local.',
@@ -311,7 +311,7 @@ export default {
   },
   'preflight.route-vlos': {
     pt: 'A rota excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base ou divida a área. Na categoria aberta, a aeronave tem de estar sempre à vista.',
-    en: 'The route exceeds the VLOS distance: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base or split the area. In the Open category the aircraft must always be in sight.',
+    en: 'The route exceeds the VLOS range: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base or split the area. In the Open category the aircraft must always be in sight.',
   },
   'preflight.terrain-doubt-offset': {
     pt: 'As cotas do MDT importado (cerca de {own} m) não coincidem com as do relevo global (cerca de {global} m). Confirme a unidade e a escala do ficheiro.',
@@ -442,6 +442,10 @@ export default {
     pt: 'Faltam dados de relevo em {n} pontos da deslocação entre a base e a rota (voo {flight}). Carregue de novo o relevo, importe um MDT que cubra o percurso ou mude a base.',
     en: 'Terrain data is missing at {n} points of the travel between the base and the route (flight {flight}). Reload the terrain, import a DTM covering the path or move the base.',
   },
+  'preflight.transit-holesOne': {
+    pt: 'Faltam dados de relevo em 1 ponto da deslocação entre a base e a rota (voo {flight}). Carregue de novo o relevo, importe um MDT que cubra o percurso ou mude a base.',
+    en: 'Terrain data is missing at 1 point of the travel between the base and the route (flight {flight}). Reload the terrain, import a DTM covering the path or move the base.',
+  },
   'preflight.return-collision': {
     pt: 'Com o RTH a {rth} m, um regresso a meio do voo {flight} colidiria com o terreno: passaria {m} m abaixo do solo, a partir de {lat}, {lon}. Defina o RTH para {need} m ou mais, ou mude a base.',
     en: 'With RTH at {rth} m, a return partway through flight {flight} would collide with the terrain: it would pass {m} m below ground, starting from {lat}, {lon}. Set RTH to {need} m or more, or move the base.',
@@ -451,16 +455,28 @@ export default {
     en: 'With RTH at {rth} m, a return partway through flight {flight} would pass {m} m above ground, starting from {lat}, {lon}. To keep 15 m, set RTH to {need} m.',
   },
   'preflight.vlos-no-base': {
-    pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Bateria» ou «Quadrícula» («Blocos» na Geofísica) ou reparta a área por vários projectos.',
-    en: '{n} of {total} flights exceed the VLOS distance, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS distance of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “Battery” or “Tiles” split (“Blocks” in Geophysics) or spread the area over several projects.',
+    pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Bateria» ou «Quadrícula», ou reparta a área por vários projectos.',
+    en: '{n} of {total} flights exceed the VLOS range, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “Battery” or “Tiles” split, or divide the area into several projects.',
+  },
+  'preflight.vlos-no-baseOne': {
+    pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Bateria» ou «Quadrícula», ou reparta a área por vários projectos.',
+    en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “Battery” or “Tiles” split, or divide the area into several projects.',
   },
   'preflight.vlos-zone-short': {
     pt: '{n} de {total} voos excedem a distância VLOS ({vlos} m). O voo {flight} chega a {m} m e, com uma zona de descolagem de {zone} m, o máximo é {r} m; a divisão não faz blocos com menos de {min} m. Reduza a zona de descolagem para {need} m na «Configuração».',
-    en: '{n} of {total} flights exceed the VLOS distance ({vlos} m). Flight {flight} reaches {m} m and, with a take-off zone of {zone} m, the maximum is {r} m; the split does not make blocks under {min} m. Reduce the take-off zone to {need} m in “Settings”.',
+    en: '{n} of {total} flights exceed the VLOS range ({vlos} m). Flight {flight} reaches {m} m and, with a take-off zone of {zone} m, the maximum is {r} m; the split does not make blocks under {min} m. Reduce the take-off zone to {need} m in “Settings”.',
+  },
+  'preflight.vlos-zone-shortOne': {
+    pt: '1 voo excede a distância VLOS ({vlos} m). O voo {flight} chega a {m} m e, com uma zona de descolagem de {zone} m, o máximo é {r} m; a divisão não faz blocos com menos de {min} m. Reduza a zona de descolagem para {need} m na «Configuração».',
+    en: '1 flight exceeds the VLOS range ({vlos} m). Flight {flight} reaches {m} m and, with a take-off zone of {zone} m, the maximum is {r} m; the split does not make blocks under {min} m. Reduce the take-off zone to {need} m in “Settings”.',
   },
   'preflight.base-zone-partial': {
     pt: 'Faltam dados de relevo em {n} pontos da zona de descolagem da base {base}. Carregue relevo que cubra toda a zona.',
     en: 'Terrain data is missing at {n} points of the take-off zone of base {base}. Load terrain covering the whole zone.',
+  },
+  'preflight.base-zone-partialOne': {
+    pt: 'Faltam dados de relevo em 1 ponto da zona de descolagem da base {base}. Carregue relevo que cubra toda a zona.',
+    en: 'Terrain data is missing at 1 point of the take-off zone of base {base}. Load terrain covering the whole zone.',
   },
   'preflight.gimbal-range': {
     pt: 'A inclinação de {worst}° está fora dos limites do gimbal ({min}° a {max}°) e será limitada no KMZ. Ajuste a inclinação.',
@@ -479,8 +495,8 @@ export default {
     en: 'Mark the base to check the heights, the times and the RTH. The current times assume a base at the centre of each flight.',
   },
   'preflight.unverified-combo-enums': {
-    pt: 'Os códigos do payload {payload} ({enums}) não constam da documentação da DJI para o {aircraft}. Confirme que o Pilot 2 aceita o KMZ ({mode}).',
-    en: 'The payload codes for {payload} ({enums}) are not in DJI’s documentation for the {aircraft}. Check that Pilot 2 accepts the KMZ ({mode}).',
+    pt: 'Os códigos do payload {payload} ({enums}) não constam da documentação da DJI para o {aircraft}. Confirme que o Pilot 2 aceita o KMZ.',
+    en: 'The payload codes for {payload} ({enums}) are not in DJI’s documentation for the {aircraft}. Check that Pilot 2 accepts the KMZ.',
   },
   'preflight.wpml-version': {
     pt: 'O KMZ usa a versão WPML {v}, escolhida em «Versão do WPML». A versão testada em voo é a {base}.',
@@ -524,7 +540,11 @@ export default {
   },
   'preflight.pointcloud-photo-overlap': {
     pt: 'A {v} m/s, as fotografias da L3 ficam com {pct} % de sobreposição frontal. Para os {asked} % pretendidos, reduza a velocidade para {vmax} m/s ou aumente a altura. A nuvem de pontos não é afectada.',
-    en: 'At {v} m/s the L3 photos get {pct} % front overlap. For the {asked} % wanted, reduce the speed to {vmax} m/s or increase the height. The point cloud is not affected.',
+    en: 'At {v} m/s the L3 photos get {pct} % forward overlap. For the {asked} % wanted, reduce the speed to {vmax} m/s or increase the height. The point cloud is not affected.',
+  },
+  'preflight.pointcloud-photo-overlap-min': {
+    pt: 'A {v} m/s, as fotografias da L3 ficam com {pct} % de sobreposição frontal. Os {asked} % pretendidos não se atingem a esta altura, nem à velocidade mínima ({min} m/s): aumente a altura ou reduza a sobreposição. A nuvem de pontos não é afectada.',
+    en: 'At {v} m/s the L3 photos get {pct} % forward overlap. The {asked} % wanted cannot be reached at this height, even at the minimum speed ({min} m/s): increase the height or reduce the overlap. The point cloud is not affected.',
   },
   'preflight.p1-focus-first': {
     pt: 'A P1 foca no primeiro ponto da rota e mantém essa focagem. Confirme a nitidez das primeiras fotografias. Os pontos de inspecção não têm focagem própria.',
@@ -614,6 +634,10 @@ export default {
     pt: '{n} de {total} linhas têm menos de dois cruzamentos com linhas de controlo e não podem ser bem niveladas. São normalmente linhas muito curtas ou isoladas; reveja o contorno ou a divisão.',
     en: '{n} of {total} lines have fewer than two crossings with control lines and cannot be levelled properly. These are usually very short or isolated lines; review the outline or the split.',
   },
+  'preflight.mag-control-fewOne': {
+    pt: '1 linha tem menos de dois cruzamentos com linhas de controlo e não pode ser bem nivelada. É normalmente uma linha muito curta ou isolada; reveja o contorno ou a divisão.',
+    en: '1 line has fewer than two crossings with control lines and cannot be levelled properly. It is usually a very short or isolated line; review the outline or the split.',
+  },
   'preflight.mag-flight-no-control': {
     pt: 'Estes voos não têm linhas de controlo e não podem ser nivelados com os restantes: {flights}. Altere a divisão ou o contorno da área.',
     en: 'These flights have no control lines and cannot be levelled with the others: {flights}. Change the split or the area outline.',
@@ -623,16 +647,20 @@ export default {
     en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. Turn on the one-line overlap between flights or add control lines.',
   },
   'preflight.mag-flights-unlinked-cells': {
-    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Use a divisão «Blocos» com linhas de controlo.',
-    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. Use the “Blocks” split with control lines.',
+    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Use a divisão «Bateria» com linhas de controlo.',
+    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. Use the “Battery” split with control lines.',
+  },
+  'preflight.mag-flights-unlinked-kept': {
+    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. A divisão ficou em quadrados porque há voos feitos. «Dividir de novo» liga os voos com linhas de controlo, mas pode ser preciso voltar a voar parte da área.',
+    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. The split was kept in squares because some flights are done. “Split again” links the flights with control lines, but part of the area may have to be flown again.',
   },
   'preflight.mag-flights-unlinked-area': {
-    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Active as linhas de controlo ou use a divisão «Blocos».',
-    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. Turn on the control lines or use the “Blocks” split.',
+    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Active as linhas de controlo ou use a divisão «Bateria».',
+    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. Turn on the control lines or use the “Battery” split.',
   },
   'preflight.mag-flights-unlinked-grid': {
-    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Numa grelha importada não é possível ligá-los: importe só o contorno da área e use a divisão «Blocos».',
-    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. They cannot be linked in an imported grid: import only the area outline and use the “Blocks” split.',
+    pt: 'Os {n} voos formam {groups} grupos sem ligação entre si, o que impede o nivelamento conjunto. Numa grelha importada não é possível ligá-los: importe só o contorno da área e use a divisão «Bateria».',
+    en: 'The {n} flights form {groups} groups with no link between them, which prevents levelling them together. They cannot be linked in an imported grid: import only the area outline and use the “Battery” split.',
   },
   'preflight.mag-coarse-terrain': {
     pt: 'Para esta altura de voo ({h} m), considere carregar um DSM de alta resolução. O relevo global não inclui árvores, postes nem linhas eléctricas.',
@@ -648,7 +676,7 @@ export default {
   },
   'preflight.mag-cal-alone': {
     pt: 'A calibração é feita num voo próprio, o primeiro, porque não cabe na bateria ou na distância VLOS com as linhas. Para a juntar às linhas, aproxime o ponto ou reduza o lado dos quadrados.',
-    en: 'The calibration has its own flight, the first one, because it does not fit in the battery or the VLOS distance together with the lines. To join it to the lines, move the point closer or reduce the side of the squares.',
+    en: 'The calibration has its own flight, the first one, because it does not fit in the battery or the VLOS range together with the lines. To join it to the lines, move the point closer or reduce the side of the squares.',
   },
   'preflight.mag-cal-stand': {
     pt: 'Voo de calibração: descole do ponto de calibração e permaneça aí durante o voo. A figura tem {r} m de raio.',
@@ -660,7 +688,7 @@ export default {
   },
   'preflight.mag-cal-base-vlos': {
     pt: 'O voo de calibração excede a distância VLOS: chega a {m} m da base {base} e o limite é {vlos} m. Descole do ponto de calibração ou aproxime-o de uma base.',
-    en: 'The calibration flight exceeds the VLOS distance: it reaches {m} m from base {base} and the limit is {vlos} m. Take off from the calibration point or move it closer to a base.',
+    en: 'The calibration flight exceeds the VLOS range: it reaches {m} m from base {base} and the limit is {vlos} m. Take off from the calibration point or move it closer to a base.',
   },
   'preflight.mag-cal-no-terrain': {
     pt: 'Não há dados de relevo no ponto de calibração. As alturas do voo {flight} usam a cota mínima sob a figura como referência. Mude o ponto ou carregue o relevo em falta.',
@@ -668,7 +696,7 @@ export default {
   },
   'preflight.mag-cal-vlos': {
     pt: 'A figura de calibração, com {r} m de raio, excede a distância VLOS ({vlos} m). Reduza o lado dos quadrados em «Medidas da calibração».',
-    en: 'The calibration figure, with a radius of {r} m, exceeds the VLOS distance ({vlos} m). Reduce the side of the squares in “Calibration figure size”.',
+    en: 'The calibration figure, with a radius of {r} m, exceeds the VLOS range ({vlos} m). Reduce the side of the squares in “Calibration figure size”.',
   },
   // o ficheiro avulso da figura, em células, onde ela não está no plano (#261)
   'preflight.mag-cal-file-point': {
@@ -682,6 +710,10 @@ export default {
   'preflight.mag-cal-file-transit-holes': {
     pt: 'O voo de calibração à parte não pode ser exportado: faltam dados de relevo em {n} pontos entre a base {base} e a figura. Descole do ponto de calibração ou carregue o relevo em falta. A missão não é afectada.',
     en: 'The separate calibration flight cannot be exported: terrain data is missing at {n} points between base {base} and the figure. Take off from the calibration point or load the missing terrain. The mission is not affected.',
+  },
+  'preflight.mag-cal-file-transit-holesOne': {
+    pt: 'O voo de calibração à parte não pode ser exportado: faltam dados de relevo em 1 ponto entre a base {base} e a figura. Descole do ponto de calibração ou carregue o relevo em falta. A missão não é afectada.',
+    en: 'The separate calibration flight cannot be exported: terrain data is missing at 1 point between base {base} and the figure. Take off from the calibration point or load the missing terrain. The mission is not affected.',
   },
   'preflight.mag-cal-file-transit': {
     pt: 'O voo de calibração à parte não pode ser exportado: colide com o terreno entre a base {base} e a figura ({m} m abaixo do solo). Descole do ponto de calibração ou aumente as alturas de segurança e de RTH. A missão não é afectada.',
@@ -747,6 +779,10 @@ export default {
     pt: 'O levantamento tem {n} linhas; recomendam-se pelo menos {min}. Reduza o espaçamento ou aumente a área.',
     en: 'The survey has {n} lines; at least {min} are recommended. Reduce the spacing or enlarge the area.',
   },
+  'preflight.mag-few-linesOne': {
+    pt: 'O levantamento tem 1 linha; recomendam-se pelo menos {min}. Reduza o espaçamento ou aumente a área.',
+    en: 'The survey has 1 line; at least {min} are recommended. Reduce the spacing or enlarge the area.',
+  },
   'preflight.mag-reciprocal-missing': {
     pt: 'Não foi possível incluir as linhas nos dois sentidos: é necessário um voo com três linhas seguidas. Use blocos maiores ou reduza o espaçamento.',
     en: 'The lines flown in both directions could not be included: a flight with three consecutive lines is needed. Use larger blocks or reduce the spacing.',
@@ -764,7 +800,7 @@ export default {
     en: 'The speed of {v} m/s has not been tested with the magnetometer fixed to the landing gear; the maximum tested is {max} m/s.',
   },
   'preflight.nofly-crossed': {
-    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço(s), o primeiro no voo {flight} ({lat}, {lon}). Altere a orientação das linhas, a divisão ou a distância à zona.',
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço(s), o primeiro no voo {flight} ({lat}, {lon}). Altere a direcção das linhas, a divisão ou a distância à zona.',
     en: 'The route crosses a no-overflight zone on {n} section(s), the first in flight {flight} ({lat}, {lon}). Change the line direction, the split or the distance to the zone.',
   },
   'preflight.nofly-crossed-flat': {
@@ -800,7 +836,7 @@ export default {
     en: 'There are {n} no-overflight zone(s), with a requested distance of {margin} m. They are not avoided in this mode; the app only warns if the route crosses them or passes too close.',
   },
   'preflight.nofly-near': {
-    pt: 'O voo {flight} passa a {m} m de uma zona a não sobrevoar, em {lat}, {lon}; a distância pedida é {margin} m. Altere a orientação das linhas ou desligue a margem da área.',
+    pt: 'O voo {flight} passa a {m} m de uma zona a não sobrevoar, em {lat}, {lon}; a distância pedida é {margin} m. Altere a direcção das linhas ou desligue a margem da área.',
     en: 'Flight {flight} passes {m} m from a no-overflight zone, at {lat}, {lon}; the requested distance is {margin} m. Change the line direction or turn off the area margin.',
   },
   'preflight.nofly-transit-mode': {
@@ -900,7 +936,7 @@ export default {
     en: 'The calibration has its own flight: a figure of eight with {side} m sides, up to {h} m above ground. Check that the site has little magnetic variation. Repeat this flight (the “-cal” file) on each field day.',
   },
   'preflight.mag-short-lines': {
-    pt: '{n} linha(s) têm menos de {min} m úteis, depois de retirados {over} m em cada extremo. Reveja o contorno da área ou a orientação das linhas.',
+    pt: '{n} linha(s) têm menos de {min} m úteis, depois de retirados {over} m em cada extremo. Reveja o contorno da área ou a direcção das linhas.',
     en: '{n} line(s) have less than {min} usable m after removing {over} m at each end. Review the area outline or the line direction.',
   },
   'preflight.mag-time-model': {
@@ -924,8 +960,12 @@ export default {
     en: '{ha} ha ({pct} %) are left without coverage at the area boundary. To reduce them, increase the side overlap or turn on the margin.',
   },
   'preflight.lidar-overlap-low': {
-    pt: 'A sobreposição lateral do LiDAR desce para {pct} % em {lat}, {lon}, onde a rota passa a {agl} m do solo; o mínimo recomendado é {min} %.',
-    en: 'The LiDAR side overlap drops to {pct} % at {lat}, {lon}, where the route passes {agl} m above ground; the recommended minimum is {min} %.',
+    pt: 'Pediu {asked} % de sobreposição lateral. Contando com o relevo e com {err} m de erro de posição, o LiDAR pode ficar com {pct} % em {lat}, {lon}, onde a rota passa a {agl} m do solo. Recomenda-se pelo menos {min} %.',
+    en: 'You asked for {asked} % side overlap. Allowing for the terrain and a {err} m position error, the LiDAR may get {pct} % at {lat}, {lon}, where the route passes {agl} m above ground. At least {min} % is recommended.',
+  },
+  'preflight.lidar-overlap-low-spacing': {
+    pt: 'Com {s} m entre linhas, e contando com o relevo e com {err} m de erro de posição, a sobreposição lateral do LiDAR pode descer para {pct} % em {lat}, {lon}, onde a rota passa a {agl} m do solo. Recomenda-se pelo menos {min} %.',
+    en: 'With {s} m between lines, and allowing for the terrain and a {err} m position error, the LiDAR side overlap may drop to {pct} % at {lat}, {lon}, where the route passes {agl} m above ground. At least {min} % is recommended.',
   },
   'preflight.lidar-too-low': {
     pt: 'A altura de voo ({alt} m) é inferior à distância mínima de medição do LiDAR ({min} m). Aumente a altura.',
@@ -948,8 +988,12 @@ export default {
     en: '{m} m of the face are left without photos, at an inner corner. Use a shorter focal length, change the standoff or plan one mission per wall.',
   },
   'preflight.corridor-uncovered': {
-    pt: '{n} passagem(ns) do corredor ficam sem cobertura numa curva apertada do eixo. Reduza a meia-largura, suavize a curva ou voe essa passagem à parte.',
-    en: '{n} pass(es) of the corridor are left without coverage at a tight bend of the axis. Reduce the half-width, smooth the bend or fly that pass separately.',
+    pt: '{n} passagens do corredor ficam sem cobertura numa curva apertada do eixo. Reduza a meia-largura, suavize a curva ou voe essas passagens à parte.',
+    en: '{n} passes of the corridor are left without coverage at a tight bend of the axis. Reduce the half-width, smooth the bend or fly those passes separately.',
+  },
+  'preflight.corridor-uncoveredOne': {
+    pt: '1 passagem do corredor fica sem cobertura numa curva apertada do eixo. Reduza a meia-largura, suavize a curva ou voe essa passagem à parte.',
+    en: '1 pass of the corridor is left without coverage at a tight bend of the axis. Reduce the half-width, smooth the bend or fly that pass separately.',
   },
   'preflight.open-category-agl': {
     pt: 'A rota chega a {max} m acima do solo e excede os {cap} m permitidos na categoria aberta. É necessária uma autorização para a categoria específica.',
@@ -1066,7 +1110,7 @@ export default {
   },
   'preflight.group.block-vlos': {
     pt: '{count} voos excedem a distância VLOS',
-    en: '{count} flights exceed the VLOS distance',
+    en: '{count} flights exceed the VLOS range',
   },
   'preflight.groupNote.block-vlos': {
     pt: 'O limite definido para a aeronave é {vlos} m. Na categoria aberta, a aeronave tem de estar sempre à vista. Mude as bases ou acrescente outra.',
@@ -1074,7 +1118,7 @@ export default {
   },
   'preflight.group.block-vlos-detour': {
     pt: '{count} voos excedem a distância VLOS ao contornar uma zona',
-    en: '{count} flights exceed the VLOS distance when going around a zone',
+    en: '{count} flights exceed the VLOS range when going around a zone',
   },
   'preflight.groupNote.block-vlos-detour': {
     pt: 'O limite definido para a aeronave é {vlos} m. Mude a base ou reduza a distância à zona a não sobrevoar.',
@@ -1082,7 +1126,7 @@ export default {
   },
   'preflight.group.block-vlos-zone': {
     pt: '{count} voos com zona de descolagem reduzida pela distância VLOS',
-    en: '{count} flights with a take-off zone reduced by the VLOS distance',
+    en: '{count} flights with a take-off zone reduced by the VLOS range',
   },
   'preflight.groupNote.block-vlos-zone': {
     pt: 'Para não exceder os {vlos} m, descole dentro da zona reduzida ou use blocos mais pequenos.',
@@ -1101,8 +1145,8 @@ export default {
     en: '{count} flights exceed the usable battery time',
   },
   'preflight.groupNote.battery-block': {
-    pt: 'O limite é {usable} min. Reduza o tamanho das células ou aumente a velocidade.',
-    en: 'The limit is {usable} min. Reduce the cell size or increase the speed.',
+    pt: 'O limite é {usable} min. Divida a missão em mais voos ou aumente a velocidade.',
+    en: 'The limit is {usable} min. Split the mission into more flights or increase the speed.',
   },
   'preflight.group.block-viewshed': {
     pt: '{count} voos parcialmente tapados pelo relevo',

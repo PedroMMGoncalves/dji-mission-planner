@@ -45,7 +45,7 @@ A web page that plans a drone survey from the outline of the area to the files t
 1. **Open the app** at the live URL (or `npm install && npm run dev` locally) and choose the mission type in the bar on the left: **Area**, **Geophysics**, **Face**, **Orbit**, **Corridor** or **Circular**.
 2. **Draw the area** with the bar over the map (polygon, rectangle or square), or import it (KML, KMZ, GeoJSON, zipped Shapefile, WPML mission).
 3. **Mark the exclusion zones**, if there are obstacles or places to avoid.
-4. **Choose the aircraft, the sensor and the flight parameters**: height or target GSD, speed, overlaps or line spacing, line direction.
+4. **Choose the aircraft, the sensor and the flight parameters**: height or GSD, speed, overlaps or line spacing, line direction.
 5. **Check the terrain.** The global one downloads by itself; to fly low, import a local GeoTIFF and turn on **Follow the terrain**.
 6. **Split into flights** if one battery is not enough, and **mark the bases** you will take off from.
 7. **Read the preflight**, in the header, and solve the blockers.
@@ -97,7 +97,7 @@ An obstacle **outside the area**, or across its outline, is marked where it is: 
 ### 4. Flights and bases
 
 - **Split into flights** by lines, by area, in battery-sized cells, in square tiles or, in Geophysics, in blocks; **Compare splits** says how many batteries each one takes.
-- **Bases** are marked on the map or proposed by the app. Each is a take-off zone, and the heights, the visual range and the transit are planned for its worst point. Blocks are assigned to a base by hand if needed.
+- **Bases** are marked on the map or proposed by the app. Each is a take-off zone, and the heights, the VLOS range and the transit are planned for its worst point. Blocks are assigned to a base by hand if needed.
 - **Viewsheds** show which part of each block the terrain hides from the pilot, or where it gets in the way of the radio link.
 - With the magnetometer and bases marked, the **calibration figure** is a flight of its own, the first of the plan, from the nearest base.
 
@@ -261,7 +261,7 @@ flowchart TD
     class PILOT ext;
 ```
 
-Line spacing comes from the across-track ground footprint, `altitude × sensor_width / focal_length`, times `(1 − side_overlap)`; the photo interval uses the along-track footprint and the front overlap (the LiDAR swath uses `2 × altitude × tan(FOV/2)`). The grid is computed in a rotated frame (area rotated by `90° − azimuth` about a shared pivot) with horizontal scanlines grouped into contiguous cells; with blocks, every cell shares one alignment origin, keeping lines collinear across block boundaries.
+Line spacing comes from the across-track ground footprint, `altitude × sensor_width / focal_length`, times `(1 − side_overlap)`; the photo interval uses the along-track footprint and the forward overlap (the LiDAR swath uses `2 × altitude × tan(FOV/2)`). The grid is computed in a rotated frame (area rotated by `90° − azimuth` about a shared pivot) with horizontal scanlines grouped into contiguous cells; with blocks, every cell shares one alignment origin, keeping lines collinear across block boundaries.
 
 ## Documentation
 
