@@ -682,6 +682,7 @@ export function proposalTargets({
  * @property {number} [reassigned]    com relevo e bases (baseSites.js): voos com aviso de vista
  *   ou de rádio que passaram para outra base já marcada, que os vê sem ele (#269)
  * @property {number} [stillWarned]   idem: voos que continuam com esse aviso
+ * @property {number} [replaced]      bases da proposta anterior que se largaram (baseProposal.js)
  */
 
 /**

@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { computeZones, layoutBlocks, proposalTargets } from '../../src/mission/baseLayout.js'
 import { sightOf, sightWarned } from '../../src/mission/baseSight.js'
-import { createBaseProposalRun } from '../../src/mission/baseSites.js'
+import { createBaseProposalRun } from '../../src/mission/baseProposal.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { normalizeProject } from '../../src/mission/project.js'
 import {

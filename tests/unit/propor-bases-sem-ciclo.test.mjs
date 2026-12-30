@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from 'vitest'
 import { layoutBlocks, proposeMoreBases } from '../../src/mission/baseLayout.js'
-import { createBaseProposalRun } from '../../src/mission/baseSites.js'
+import { createBaseProposalRun } from '../../src/mission/baseProposal.js'
 import { preflightAction } from '../../src/mission/preflightActions.js'
 import { preflightArea } from '../../src/mission/preflight.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../../src/utils/units.js'

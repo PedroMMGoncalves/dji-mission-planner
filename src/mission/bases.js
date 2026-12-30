@@ -39,7 +39,7 @@ export function baseColor(index) {
 
 /**
  * @typedef {{id: string, label: string, point: number[], radiusM: number|null, color?: string|null,
- *   proposed?: boolean}} Base
+ *   proposed?: boolean, moved?: boolean}} Base
  *   `color`: cor atribuída pela disposição (baseLayout); ausente nas bases guardadas
  */
 
@@ -119,10 +119,15 @@ export function addBase(bases, point) {
  */
 export const countedBases = (bases) => (bases ?? []).filter((b) => !b.proposed)
 
-/** Move a base `id` para `point` (só por acção do operador). */
+/**
+ * Move a base `id` para `point` (só por acção do operador). Uma proposta que ele acertou
+ * (`moved`) já não se deita fora quando se propõe de novo.
+ */
 export function moveBase(bases, id, point) {
   if (!isPoint(point)) return bases
-  return (bases ?? []).map((b) => (b.id === id ? { ...b, point: [point[0], point[1]] } : b))
+  return (bases ?? []).map((b) =>
+    b.id === id ? { ...b, point: [point[0], point[1]], ...(b.proposed ? { moved: true } : {}) } : b,
+  )
 }
 
 /** Raio pedido da zona da base `id` (null = o do equipamento). */
@@ -231,6 +236,7 @@ export function normalizeBases(raw) {
       point: [r.point[0], r.point[1]],
       radiusM: normalizeRadius(r.radiusM),
       ...(r.proposed === true ? { proposed: true } : {}),
+      ...(r.proposed === true && r.moved === true ? { moved: true } : {}),
     })
   }
   // rótulos em falta ou repetidos: o primeiro livre, depois de lidos os bons

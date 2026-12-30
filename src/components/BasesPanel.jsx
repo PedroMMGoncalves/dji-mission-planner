@@ -154,6 +154,12 @@ export default function BasesPanel({
               : proposal.reassigned > 0 || proposal.outOfVlos > 0 || proposal.assignedFar > 0
                 ? null
                 : t('bases.proposedNone')}
+          {proposal.replaced > 0 && (
+            <span data-testid="bases-proposal-replaced">
+              {' '}
+              {tCount(t, 'bases.proposedReplaced', proposal.replaced, { n: proposal.replaced })}
+            </span>
+          )}
           {proposal.reassigned > 0 && (
             <span data-testid="bases-proposal-moved">
               {' '}

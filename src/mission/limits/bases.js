@@ -26,6 +26,15 @@ export const ZONE_BEARINGS = 16
 export const SITE_MIN_ZONE_FRAC = 0.5
 
 /**
+ * [m] Raio mínimo da zona de descolagem quando os sítios planos não vêem os voos
+ * todos (relevo inclinado, voo baixo): chega para descolar junto da marca.
+ */
+export const SITE_SMALL_ZONE_M = 10
+
+/** [altos] Altos do relevo guardados por bloco com a zona de SITE_SMALL_ZONE_M. */
+export const SITE_SMALL_HIGHPOINTS = 12
+
+/**
  * [fracção] Fracção mínima dos pontos de um bloco com o rádio livre para o
  * bloco aceitar a base.
  */

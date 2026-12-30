@@ -34,7 +34,7 @@
  *  - Voos com aviso (#269): os que a sua base alcança mas vê mal (a bacia fina e o
  *    limiar do preflight, baseSight.js) também pedem base, se não foi escolhida à mão.
  *    Só mudam para um sítio que, com a mesma bacia fina, seja melhor.
- *  - createBaseProposalRun faz tudo em passos pequenos (um ponto da grelha
+ *  - createProposalPass faz tudo em passos pequenos (um ponto da grelha
  *    de cada vez nas bacias), para o hook useBaseProposal o correr em
  *    fatias sem prender o browser; o resultado não depende das fatias.
  *
@@ -110,20 +110,26 @@ function openRing(ring) {
 /**
  * O sítio de um candidato: cota no ponto, e a zona de descolagem (raio e
  * desnível do equipamento). Null sem relevo no ponto ou com a zona reduzida
- * abaixo de SITE_MIN_ZONE_FRAC do raio pedido (encosta, beira de corta).
+ * abaixo de SITE_MIN_ZONE_FRAC do raio pedido, ou de `minZoneM` (encosta, beira de corta).
  * @param {number[]} point
  * @param {{elevationAt: (lon: number, lat: number) => number|null, radiusM?: number,
- *   maxReliefM?: number}} opts
+ *   maxReliefM?: number, minZoneM?: number|null}} opts
  * @returns {SiteInfoFull|null}
  */
 export function siteInfo(
   point,
-  { elevationAt, radiusM = DEFAULT_ZONE_RADIUS_M, maxReliefM = DEFAULT_MAX_RELIEF_M },
+  {
+    elevationAt,
+    radiusM = DEFAULT_ZONE_RADIUS_M,
+    maxReliefM = DEFAULT_MAX_RELIEF_M,
+    minZoneM = null,
+  },
 ) {
   if (typeof elevationAt !== 'function' || !isPoint(point)) return null
   const z = computeTakeoffZone(point, { elevationAt, radiusM, maxReliefM })
   if ('error' in z) return null
-  if (z.radiusM < SITE_MIN_ZONE_FRAC * z.requestedRadiusM - 1e-6) return null
+  const flat = SITE_MIN_ZONE_FRAC * z.requestedRadiusM
+  if (z.radiusM < (minZoneM == null ? flat : Math.min(flat, minZoneM)) - 1e-6) return null
   const elev = elevationAt(point[0], point[1])
   if (!fin(elev)) return null
   return { elev, refElev: z.refElev, reliefM: z.reliefM, radiusM: z.radiusM }
@@ -447,7 +453,8 @@ const coarseSight = (v) =>
  */
 
 /**
- * «Propor bases» em passos pequenos. Fases: os blocos sem base que os veja
+ * Uma volta de «Propor bases» em passos pequenos (createBaseProposalRun, em
+ * baseProposal.js, dá as que forem precisas). Fases: os blocos sem base que os veja
  * (proposalTargets) e, com relevo e bases, os que a sua base vê com aviso (#269: um
  * ponto da bacia fina por passo) e as outras bases marcadas que os vejam sem ele; com
  * relevo, os altos à volta deles (uma linha da grelha
@@ -477,10 +484,13 @@ const coarseSight = (v) =>
  * @param {number} [args.antennaHeightM]
  * @param {number} [args.gridStepM]
  * @param {number} [args.stepM]
+ * @param {number|null} [args.minZoneM] raio mínimo da zona de um sítio; null: a parte
+ *   SITE_MIN_ZONE_FRAC do raio do equipamento
+ * @param {number} [args.highPerBlock] altos do relevo por bloco
  * @param {typeof createSightCheck} [args.sightCheck] as bacias finas (os testes trocam-nas)
  * @returns {BaseProposalRun}
  */
-export function createBaseProposalRun({
+export function createProposalPass({
   blocks,
   bases = [],
   zones = {},
@@ -496,6 +506,8 @@ export function createBaseProposalRun({
   antennaHeightM = DEFAULT_ANTENNA_HEIGHT_M,
   gridStepM = SITE_VIEW_GRID_M,
   stepM = SITE_VIEW_STEP_M,
+  minZoneM = null,
+  highPerBlock = SITE_HIGHPOINTS_PER_BLOCK,
   sightCheck = createSightCheck,
 }) {
   const elevationAt = typeof terrain?.elevationAt === 'function' ? terrain.elevationAt : null
@@ -716,8 +728,9 @@ export function createBaseProposalRun({
             vlosM,
             radiusM: defaultRadiusM,
             flatReliefM: maxReliefM,
+            perBlock: highPerBlock,
             usable: (p) =>
-              siteInfo(p, { elevationAt, radiusM: defaultRadiusM, maxReliefM }) !== null,
+              siteInfo(p, { elevationAt, radiusM: defaultRadiusM, maxReliefM, minZoneM }) !== null,
           })
           phase = 'high'
         } else phase = 'setup'
@@ -754,7 +767,12 @@ export function createBaseProposalRun({
       }
       case 'zones': {
         const c = cands[ci++]
-        c.info = siteInfo(c.point, { elevationAt, radiusM: defaultRadiusM, maxReliefM })
+        c.info = siteInfo(c.point, {
+          elevationAt,
+          radiusM: defaultRadiusM,
+          maxReliefM,
+          minZoneM,
+        })
         for (const e of c.all) {
           e.view = null
           e.ok = false

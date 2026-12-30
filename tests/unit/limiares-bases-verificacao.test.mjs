@@ -6,7 +6,7 @@
 import { expect, test } from 'vitest'
 import { computeZones } from '../../src/mission/baseLayout.js'
 import { createSightCheck } from '../../src/mission/baseSight.js'
-import { createBaseProposalRun } from '../../src/mission/baseSites.js'
+import { createBaseProposalRun } from '../../src/mission/baseProposal.js'
 import { SITE_FINE_TRIES } from '../../src/mission/limits/bases.js'
 import { em, paraM, rect } from '../lib/limiares.mjs'
 

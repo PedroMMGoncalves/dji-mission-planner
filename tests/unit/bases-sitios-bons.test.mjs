@@ -6,6 +6,7 @@
 // saiu; a nova esta em src/mission/baseSites.js e no gancho `site` de
 // proposeBases.
 import { describe, expect, test } from 'vitest'
+import { createBaseProposalRun } from '../../src/mission/baseProposal.js'
 import {
   computeTakeoffZone,
   distanceM,
@@ -17,7 +18,6 @@ import {
   SITE_HIGHPOINTS_PER_BLOCK,
   SITE_MIN_ZONE_FRAC,
   SITE_RADIO_OK_FRAC,
-  createBaseProposalRun,
   goodSiteRule,
   siteAccepts,
   siteEyes,
@@ -488,7 +488,7 @@ describe('createBaseProposalRun: bons sítios para as bases', () => {
         rings: new Map(blocks.map((b, i) => [b.id, rings[i]])),
       }),
     })
-    expect(sync).toEqual(once)
+    expect(once).toMatchObject(sync)
   })
 
   test('desempenho: 9 e 150 blocos sem passos longos, todos com base dentro do VLOS', () => {

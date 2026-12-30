@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { abrirSessao } from '../lib/sessao.mjs'
 import { blockCells, layoutBlocks, proposeMoreBases } from '../../src/mission/baseLayout.js'
-import { createBaseProposalRun } from '../../src/mission/baseSites.js'
+import { createBaseProposalRun } from '../../src/mission/baseProposal.js'
 import { buildAreaExport } from '../../src/mission/areaExport.js'
 import { carryOverCells } from '../../src/mission/cellCarryOver.js'
 import { exportedFlightFiles, flightFiles } from '../../src/mission/flightFiles.js'

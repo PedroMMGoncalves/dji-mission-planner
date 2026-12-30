@@ -1072,6 +1072,10 @@
           "proposed": {
             "description": "Base marcada por Propor bases: a divisao em Bateria nao conta com ela ao escolher a folga, porque a proposta se fez para os blocos que ja havia.",
             "type": "boolean"
+          },
+          "moved": {
+            "type": "boolean",
+            "description": "Base proposta que o operador arrastou: uma proposta nova ja nao a retira."
           }
         }
       }

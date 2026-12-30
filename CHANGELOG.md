@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (proposta de bases)
+
+- **«Propor bases» em relevo inclinado e a voar baixo**: só aceitava sítios com 50 m planos à volta, e
+  deixava voos quase todos tapados pelo relevo. Quando esses não chegam, procura também sítios mais pequenos (10 m).
+- **Propor de novo depois de mudar a altura ou a divisão** troca as bases da proposta anterior que já não vêem os
+  voos. As marcadas ou arrastadas pelo operador ficam.
+
 ### Alterado (parâmetros de voo)
 
 - **A margem da área e o prolongamento por linha estão à vista** no cartão «Parâmetros de voo», com câmara ou

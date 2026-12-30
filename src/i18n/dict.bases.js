@@ -88,6 +88,14 @@ export default {
     pt: '1 base sem sítio com o rádio livre em 95 % de cada um dos seus blocos: ficou o melhor que havia (ver as bacias de visão e o preflight).',
     en: '1 base without a site with a clear radio link over 95 % of each of its blocks: the best available was used (see the viewsheds and the preflight).',
   },
+  'bases.proposedReplaced': {
+    pt: 'Substituem {n} bases da proposta anterior, de onde os voos já não se viam bem.',
+    en: 'They replace {n} bases of the previous proposal, which no longer saw the flights well.',
+  },
+  'bases.proposedReplacedOne': {
+    pt: 'Substitui-se 1 base da proposta anterior, de onde já não se via bem tudo.',
+    en: '1 base of the previous proposal is replaced, as it no longer saw the flights well.',
+  },
   'bases.proposedMoved': {
     pt: '{n} voos com aviso de visão ou de rádio passam para outra base já marcada, que os vê sem ele.',
     en: '{n} flights with a sight or radio warning move to another base already marked, which sees them without it.',

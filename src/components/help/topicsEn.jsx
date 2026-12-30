@@ -764,10 +764,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 block needs a clear radio link (Fresnel zone, with the mission’s vegetation) over 95
                 % of its points, and among the sites that qualify the best radio, the best view, the
                 highest and the flattest win; it also looks at the terrain high points around the
-                blocks. A flight larger than the VLOS range cannot be seen from any base: no base is
-                proposed for it, and the warning leads to the split. It never picks a low site: a
-                small relative height from a high base is left to the preflight warning. It runs in
-                slices (“Proposing bases… N %”, with “Cancel”).
+                blocks. If flights are still badly seen, it also accepts sites with 10 m of flat
+                ground around them: there, take off next to the mark. A flight larger than the VLOS
+                range cannot be seen from any base: no base is proposed for it, and the warning
+                leads to the split. It never picks a low site: a small relative height from a high
+                base is left to the preflight warning. It runs in slices (“Proposing bases… N %”,
+                with “Cancel”).
               </p>
               <p>
                 Each base is a <strong>zone</strong> (100 m in Settings): its blocks’ heights refer

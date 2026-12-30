@@ -168,7 +168,9 @@ Quando a missão não cabe num dia, a «Operação do dia» e o relatório dizem
 
 Marque no mapa de onde vai descolar («Marcar base»), ou peça uma proposta («Propor bases»). Com bases marcadas, cada voo fica atribuído a uma base, a deslocação entra no tempo do voo e a aplicação avisa quando um voo sai da distância VLOS.
 
-Com relevo carregado, «Propor bases» também procura uma base melhor para os voos com aviso de visão ou de rádio: os que a base alcança, mas com o relevo pelo meio. As bases que marcou não se mexem, e um voo com a base já atribuída fica com ela. Se não houver sítio melhor, o voo fica como está e a proposta diz quantos continuam com aviso.
+Com relevo carregado, «Propor bases» também procura uma base melhor para os voos com aviso de visão ou de rádio: os que a base alcança, mas com o relevo pelo meio. As bases que marcou não se mexem, e um voo com a base já atribuída fica com ela. Em relevo inclinado, ou a voar baixo, aceita também sítios com pouco espaço plano (10 m à volta da marca): aí descole junto dela. Se não houver sítio melhor, o voo fica como está e a proposta diz quantos continuam com aviso.
+
+Se mudar a altura ou a divisão, carregue outra vez em «Propor bases»: as da proposta anterior trocam-se por outras melhores, se as houver. As que marcou ou arrastou ficam, e também os voos que atribuiu à mão a uma delas.
 
 Cada voo vai para a base que o vê de mais perto, e muda sozinho se arrastar as bases. Os que atribuiu à mão, ou que a proposta fixou por causa do máximo de voos por base, da vista ou do rádio, ficam onde estão: o cartão lista-os, e «Atribuir voos à base mais próxima» volta a pô-los no automático.
 

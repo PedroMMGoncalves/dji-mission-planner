@@ -273,9 +273,13 @@ export function useBaseActions({
           obstacleM,
         })
       : null
+    // (de um projecto aberto não se sabe: conta como do operador)
+    const mapProposed =
+      blockBaseState.proposed === true || Object.keys(blockBaseEffective ?? {}).length === 0
     setBaseProposal(null)
     startProposal(
       {
+        mapProposed,
         blocks,
         bases,
         zones,
@@ -305,12 +309,13 @@ export function useBaseActions({
             poorSites: res.poorSites,
             overLimit: res.overLimit,
             reassigned: res.reassigned ?? 0,
+            replaced: res.replaced ?? 0,
             stillWarned: res.stillWarned ?? 0,
             idle: res.idle,
             near: res.near,
             max: equipment.maxFlightsPerBase ?? 0,
           })
-        if (!(res.added > 0 || res.reassigned > 0)) {
+        if (!(res.added > 0 || res.reassigned > 0 || res.replaced > 0)) {
           done()
           return
         }
@@ -318,6 +323,8 @@ export function useBaseActions({
           pushHistory()
           setBases(res.bases)
           setManualBlockBase(res.blockBase)
+          // tudo o que está atribuído é de propostas, até o operador atribuir algum
+          setBlockBaseState((st) => ({ ...st, proposed: mapProposed }))
           done()
         }
         guard.ask({ bases: res.bases, blockBaseState: manualState(res.blockBase) }, go, {
@@ -331,6 +338,8 @@ export function useBaseActions({
     bases,
     zones,
     blockBaseEffective,
+    blockBaseState.proposed,
+    setBlockBaseState,
     vlosM,
     equipment,
     guard,

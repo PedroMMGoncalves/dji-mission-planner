@@ -1,7 +1,7 @@
 /**
  * «Propor bases» sem prender a interface.
  *
- * A proposta (src/mission/baseSites.js, createBaseProposalRun) procura os
+ * A proposta (src/mission/baseProposal.js, createBaseProposalRun) procura os
  * altos do relevo e vê cada bloco de cada candidato numa bacia de visão
  * grosseira, com o rádio: centenas de milhares de leituras do relevo com
  * ~150 blocos. Aqui só se agenda, como em useViewsheds:
@@ -14,7 +14,7 @@
  *    quaisquer fatias.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createBaseProposalRun } from '../mission/baseSites.js'
+import { createBaseProposalRun } from '../mission/baseProposal.js'
 import { SLICE_MS } from './useViewsheds.js'
 import { PROGRESS_MS } from '../mission/limits/interface.js'
 
