@@ -562,6 +562,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
       running: baseActions.proposing,
       start: baseActions.proposeBasesForBlocks,
     },
+    applyZoneRadii: baseActions.setZoneRadii,
     setMode,
     setWpmlVersion,
     setParams: guarded.areaParams.setParams,

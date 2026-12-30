@@ -587,9 +587,10 @@ describe('um voo que só se vê inteiro com a zona da base reduzida', () => {
       items(o)
         .filter((i) => i.code.startsWith('block-vlos'))
         .map((i) => i.code)
-    expect(sight({ h: 0 })).toEqual(['block-vlos'])
+    // nem do centro do voo se vê inteiro com a zona pedida: é a divisão que se muda
+    expect(sight({ h: 0 })).toEqual(['block-vlos-split'])
     expect(sight({ radiusM: 20 })).toEqual([])
     expect(sight({ vlosM: 540 })).toEqual([])
-    expect(sight({ vlosM: 440 })).toEqual(['block-vlos'])
+    expect(sight({ vlosM: 440 })).toEqual(['block-vlos-split'])
   })
 })

@@ -99,6 +99,11 @@ export default {
     pt: 'Linhas a {deg}° ({cost})',
     en: 'Lines at {deg}° ({cost})',
   },
+  'preflight.act.zoneRadius': { pt: 'Usar {r} m', en: 'Use {r} m' },
+  'preflight.act.zoneRadii': {
+    pt: 'Usar o raio reduzido nas {n} bases',
+    en: 'Use the reduced radius at all {n} bases',
+  },
   'preflight.act.linkControl': {
     pt: 'linhas de controlo a cada {n} espaçamentos',
     en: 'control lines every {n} spacings',
@@ -348,6 +353,10 @@ export default {
     pt: 'O voo {flight} (bloco {id}) excede a distância VLOS: chega a {m} m da base {base} e o limite definido para a aeronave é {vlos} m. Na categoria aberta, a aeronave tem de estar sempre à vista.',
     en: 'Flight {flight} (block {id}) exceeds the VLOS range: it reaches {m} m from base {base} and the limit set for the aircraft is {vlos} m. In the Open category the aircraft must always be in sight.',
   },
+  'preflight.block-vlos-split': {
+    pt: 'O voo {flight} (bloco {id}) é maior do que a distância VLOS: chega a {m} m da base {base} e, mesmo com a base no centro, excede os {vlos} m. Mude a divisão para voos mais pequenos.',
+    en: 'Flight {flight} (block {id}) is larger than the VLOS range: it reaches {m} m from base {base} and, even with the base at its centre, exceeds {vlos} m. Change the split to get smaller flights.',
+  },
   'preflight.block-vlos-detour': {
     pt: 'O voo {flight} (bloco {id}) excede a distância VLOS ao contornar uma zona a não sobrevoar: chega a {m} m da base {base} e o limite é {vlos} m. Mude a base ou reduza a distância à zona.',
     en: 'Flight {flight} (block {id}) exceeds the VLOS range when going around a no-overflight zone: it reaches {m} m from base {base} and the limit is {vlos} m. Move the base or reduce the distance to the zone.',
@@ -385,8 +394,8 @@ export default {
     en: 'Take off less than {r} m from base {base}, not the requested {req} m: the ground changes by {relief} m at {at} m from the point.',
   },
   'preflight.base-zone-drop': {
-    pt: 'Descole a menos de {r} m da base {base}, e não dos {req} m pedidos: há {relief} m de desnível a {at} m do ponto e o voo poderia ficar {drop} m mais baixo. Em alternativa, mova a base para um local plano.',
-    en: 'Take off less than {r} m from base {base}, not the requested {req} m: the ground changes by {relief} m at {at} m from the point and the flight could be {drop} m lower. Alternatively, move the base to flat ground.',
+    pt: 'Na base {base}, a zona de descolagem fica reduzida a {r} m (pedidos {req} m): há {relief} m de desnível a {at} m do ponto e, mais longe, o voo poderia ficar {drop} m mais baixo. Reduza o «Raio da zona» para {r} m ou mova a base para um local plano.',
+    en: 'At base {base}, the take-off zone is reduced to {r} m ({req} m requested): the ground changes by {relief} m at {at} m from the point and, farther away, the flight could be {drop} m lower. Reduce the “Zone radius” to {r} m or move the base to flat ground.',
   },
   'preflight.base-zone-zero': {
     pt: 'Descole exactamente na base {base}: há {relief} m de desnível a {at} m do ponto e, a {req} m, o voo poderia ficar {drop} m mais baixo. Em alternativa, mova a base para um local plano.',
@@ -411,6 +420,10 @@ export default {
   'preflight.route-vlos-orbit-near': {
     pt: 'A órbita excede a distância VLOS: chega a {m} m da base {base}, a mais próxima, e o limite definido para a aeronave é {vlos} m. Marque uma base mais perto e escolha-a como descolagem, ou reduza o raio. Na categoria aberta, a aeronave tem de estar sempre à vista.',
     en: 'The orbit exceeds the VLOS range: it reaches {m} m from base {base}, the nearest one, and the limit set for the aircraft is {vlos} m. Mark a closer base and choose it as the take-off point, or reduce the radius. In the Open category the aircraft must always be in sight.',
+  },
+  'preflight.route-vlos-split': {
+    pt: 'A rota excede a distância VLOS: chega a {m} m da base e, mesmo com a base no centro, chegaria a {centre} m (o limite é {vlos} m). Divida a área em voos.',
+    en: 'The route exceeds the VLOS range: it reaches {m} m from the base and, even with the base at its centre, would reach {centre} m (the limit is {vlos} m). Split the area into flights.',
   },
   'preflight.route-vlos-face': {
     pt: 'O voo da face excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base, escolha outra ou divida a face em troços, um por missão. Na categoria aberta, a aeronave tem de estar sempre à vista.',
@@ -1216,8 +1229,8 @@ export default {
     en: '{count} bases with a reduced take-off zone',
   },
   'preflight.groupNote.base-zone-drop': {
-    pt: 'O terreno tem desnível junto destas bases. Descole dentro da zona reduzida ou mova a base para um local plano.',
-    en: 'The ground is uneven near these bases. Take off within the reduced zone or move the base to flat ground.',
+    pt: 'O terreno tem desnível junto destas bases. Reduza o «Raio da zona» de cada uma para o da tabela ou mova a base para um local plano.',
+    en: 'The ground is uneven near these bases. Reduce the “Zone radius” of each one to the value in the table or move the base to flat ground.',
   },
   'preflight.group.base-zone-zero': {
     pt: '{count} bases em terreno com desnível',
@@ -1274,6 +1287,14 @@ export default {
   'preflight.groupNote.block-vlos': {
     pt: 'O limite definido para a aeronave é {vlos} m. Na categoria aberta, a aeronave tem de estar sempre à vista. Mude as bases ou acrescente outra.',
     en: 'The limit set for the aircraft is {vlos} m. In the Open category the aircraft must always be in sight. Move the bases or add another.',
+  },
+  'preflight.group.block-vlos-split': {
+    pt: '{count} voos maiores do que a distância VLOS',
+    en: '{count} flights larger than the VLOS range',
+  },
+  'preflight.groupNote.block-vlos-split': {
+    pt: 'O limite definido para a aeronave é {vlos} m, e estes voos não se vêem inteiros de nenhuma base. Mude a divisão para voos mais pequenos.',
+    en: 'The limit set for the aircraft is {vlos} m, and no base sees these flights entirely. Change the split to get smaller flights.',
   },
   'preflight.group.block-vlos-detour': {
     pt: '{count} voos excedem a distância VLOS ao contornar uma zona',
@@ -1345,6 +1366,10 @@ export default {
     en: 'On flight {flight}, travel takes {min} min.',
   },
   'preflight.worst.block-vlos': {
+    pt: 'O voo {flight} chega a {m} m da base {base}.',
+    en: 'Flight {flight} reaches {m} m from base {base}.',
+  },
+  'preflight.worst.block-vlos-split': {
     pt: 'O voo {flight} chega a {m} m da base {base}.',
     en: 'Flight {flight} reaches {m} m from base {base}.',
   },

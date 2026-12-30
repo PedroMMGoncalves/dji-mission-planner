@@ -44,16 +44,32 @@ export default {
     en: 'Split the area into blocks (battery or tiles) to propose bases.',
   },
   'bases.proposed': {
-    pt: '{n} base(s) proposta(s). Arraste-as para onde pode descolar; o raio da zona cobre o resto.',
-    en: '{n} base(s) proposed. Drag them to where you can take off; the zone radius covers the rest.',
+    pt: '{n} bases propostas. Arraste-as para onde pode descolar; o raio da zona cobre o resto.',
+    en: '{n} bases proposed. Drag them to where you can take off; the zone radius covers the rest.',
+  },
+  'bases.proposedOne': {
+    pt: '1 base proposta. Arraste-a para onde pode descolar; o raio da zona cobre o resto.',
+    en: '1 base proposed. Drag it to where you can take off; the zone radius covers the rest.',
   },
   'bases.proposedNone': {
     pt: 'Todos os blocos já têm uma base que os vê inteiros dentro da distância VLOS.',
     en: 'Every block already has a base that sees it entirely within VLOS range.',
   },
   'bases.proposedOut': {
-    pt: '{n} bloco(s) maiores do que a distância VLOS: ficaram com base própria no centro, mas continuam a excedê-la. Divida-os em blocos mais pequenos.',
-    en: '{n} block(s) larger than the VLOS range: they got their own base at the centre, but still exceed it. Split them into smaller blocks.',
+    pt: 'Nenhuma base resolve {n} voos: são maiores do que a distância VLOS. Mude a divisão.',
+    en: 'No base solves {n} flights: they are larger than the VLOS range. Change the split.',
+  },
+  'bases.proposedOutOne': {
+    pt: 'Nenhuma base resolve 1 voo: é maior do que a distância VLOS. Mude a divisão.',
+    en: 'No base solves 1 flight: it is larger than the VLOS range. Change the split.',
+  },
+  'bases.proposedAssigned': {
+    pt: '{n} voos excedem a distância VLOS da base que lhes atribuiu. Passe-os para outra.',
+    en: '{n} flights exceed the VLOS range of the base you assigned them. Move them to another.',
+  },
+  'bases.proposedAssignedOne': {
+    pt: '1 voo excede a distância VLOS da base que lhe atribuiu. Passe-o para outra.',
+    en: '1 flight exceeds the VLOS range of the base you assigned it. Move it to another.',
   },
   'bases.carryLost': {
     pt: '{n} voos tinham a base atribuída (à mão ou por «Propor bases») e a nova divisão desfê-los: os voos novos ficam com a base mais próxima.',
@@ -65,8 +81,12 @@ export default {
   },
   'bases.carryDismiss': { pt: 'Dispensar o aviso', en: 'Dismiss this notice' },
   'bases.proposedRadio': {
-    pt: '{n} base(s) sem sítio com o rádio livre em 95 % de cada um dos seus blocos: ficou o melhor que havia (ver as bacias de visão e o preflight).',
-    en: '{n} base(s) without a site with a clear radio link over 95 % of each of their blocks: the best available was used (see the viewsheds and the preflight).',
+    pt: '{n} bases sem sítio com o rádio livre em 95 % de cada um dos seus blocos: ficou o melhor que havia (ver as bacias de visão e o preflight).',
+    en: '{n} bases without a site with a clear radio link over 95 % of each of their blocks: the best available was used (see the viewsheds and the preflight).',
+  },
+  'bases.proposedRadioOne': {
+    pt: '1 base sem sítio com o rádio livre em 95 % de cada um dos seus blocos: ficou o melhor que havia (ver as bacias de visão e o preflight).',
+    en: '1 base without a site with a clear radio link over 95 % of each of its blocks: the best available was used (see the viewsheds and the preflight).',
   },
   'bases.proposedMoved': {
     pt: '{n} voos com aviso de visão ou de rádio passam para outra base já marcada, que os vê sem ele.',

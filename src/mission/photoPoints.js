@@ -9,6 +9,7 @@
  */
 import { legM, photosInRanges, triggerMaxLinkM, triggerRangesForLines } from '../utils/geo.js'
 import { seamShots } from './seamShots.js'
+import { lapsePhotoCounts } from './pointCloud.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { TRIGGER_LINK_SPACINGS, TRIGGER_LINK_MIN_M } from './limits/exporting.js'
 
@@ -76,14 +77,28 @@ export function areaPhotoPoints(plan, blocks, { intervalM, spacingM }) {
  * linhas (null sem ele).
  * @param {any[]} routes os voos, ou o plano inteiro: `{waypoints, lines, perLine, perLink,
  *   perWaypoint}`
- * @param {{stepM: number, spacingM: number, byPoint?: boolean, share?: number,
- *   overshootM?: number}} o
+ * @param {{stepM?: number, spacingM?: number, byPoint?: boolean, share?: number,
+ *   overshootM?: number, everyS?: number, speed?: number, imu?: boolean}} o `everyS`: as
+ *   fotos RGB da L3, por intervalo (lapsePhotoCounts)
  * @returns {{total: number, inArea: number|null, each: number[]}} `each`: as de cada voo
  */
 export function areaPhotoCount(
   routes,
-  { stepM, spacingM, byPoint = false, share = 1, overshootM = 0 },
+  {
+    stepM = 0,
+    spacingM = 0,
+    byPoint = false,
+    share = 1,
+    overshootM = 0,
+    everyS = 0,
+    speed = 0,
+    imu,
+  },
 ) {
+  if (everyS > 0) {
+    const each = lapsePhotoCounts(routes, { everyS, speed, imu })
+    return { total: each.reduce((a, b) => a + b, 0), each, inArea: null }
+  }
   const maxLinkM = triggerMaxLinkM(spacingM)
   const each = []
   let inArea = 0

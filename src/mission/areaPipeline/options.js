@@ -17,7 +17,7 @@ import {
   timeModelFor,
 } from '../magnetometer.js'
 import { cameraPace, cameraSpeed } from '../photoPace.js'
-import { pointCloudTurnM } from '../pointCloud.js'
+import { pointCloudPhotos, pointCloudTurnM } from '../pointCloud.js'
 import { triggerInterval } from '../triggerInterval.js'
 
 /**
@@ -112,17 +112,30 @@ export const stopsAtPhotos = (params) =>
   params.triggerMode === 'waypoint' && params.waypointStops === 'all'
 
 /**
+ * O que a contagem das fotos pede (areaPhotoCount). Com a L3 não há `pace`: são as fotos RGB
+ * por intervalo, com os segundos que o ficheiro leva (lapsePhotoCount).
  * @param {import('../photoPace.js').PhotoPace|null} pace
- * @param {{params: Record<string, any>, spacingM: number}} o
+ * @param {{params: Record<string, any>, spacingM: number, sensor?: any, speed?: number}} o
  */
-export const photoCounting = (pace, { params, spacingM }) =>
-  pace && {
-    stepM: pace.stepM,
-    share: pace.share,
-    byPoint: params.triggerMode === 'waypoint',
-    spacingM,
-    overshootM: Math.max(0, params.overshoot || 0),
+export const photoCounting = (pace, { params, spacingM, sensor = null, speed = 0 }) => {
+  if (sensor?.pointCloud) {
+    const photos = pointCloudPhotos({
+      altitudeM: params.altitude,
+      speed,
+      frontOverlapPct: params.frontOverlap,
+    })
+    return photos && { everyS: photos.intervalS, speed, imu: sensor.pointCloud.imuCalibration }
   }
+  return (
+    pace && {
+      stepM: pace.stepM,
+      share: pace.share,
+      byPoint: params.triggerMode === 'waypoint',
+      spacingM,
+      overshootM: Math.max(0, params.overshoot || 0),
+    }
+  )
+}
 
 /**
  * A inclinação que decide o GSD: com a passagem nadir extra (R2.10) o produto

@@ -110,7 +110,8 @@ export default function BasesPanel({
           type="button"
           onClick={onPropose}
           disabled={!hasBlocks || Boolean(proposing)}
-          title={hasBlocks ? t('bases.proposeTitle') : t('bases.proposeNeedsBlocks')}
+          title={hasBlocks ? t('bases.proposeTitle') : undefined}
+          aria-describedby={hasBlocks ? undefined : 'propose-bases-why'}
           data-testid="propose-bases"
           data-state={proposing ? 'running' : 'idle'}
           className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#2C4A68] bg-[#0F2438] px-2 py-1 text-[13px] font-semibold leading-tight text-sky-200 transition-colors hover:bg-[#13304A] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#0F2438]"
@@ -134,14 +135,23 @@ export default function BasesPanel({
           {t('bases.proposeCancel')}
         </button>
       )}
+      {!hasBlocks && (
+        <p
+          id="propose-bases-why"
+          data-testid="propose-bases-why"
+          className="text-[12.5px] leading-relaxed text-slate-400"
+        >
+          {t('bases.proposeNeedsBlocks')}
+        </p>
+      )}
       {actionsNote}
       {proposal && (
         <p data-testid="bases-proposal" className="text-[12.5px] leading-relaxed text-sky-200">
           {proposal.cancelled
             ? t('bases.proposeCancelled')
             : proposal.added > 0
-              ? t('bases.proposed', { n: proposal.added })
-              : proposal.reassigned > 0
+              ? tCount(t, 'bases.proposed', proposal.added, { n: proposal.added })
+              : proposal.reassigned > 0 || proposal.outOfVlos > 0 || proposal.assignedFar > 0
                 ? null
                 : t('bases.proposedNone')}
           {proposal.reassigned > 0 && (
@@ -151,15 +161,23 @@ export default function BasesPanel({
             </span>
           )}
           {proposal.outOfVlos > 0 && (
-            <span className="text-amber-300">
+            <span data-testid="bases-proposal-out" className="text-amber-300">
               {' '}
-              {t('bases.proposedOut', { n: proposal.outOfVlos })}
+              {tCount(t, 'bases.proposedOut', proposal.outOfVlos, { n: proposal.outOfVlos })}
+            </span>
+          )}
+          {proposal.assignedFar > 0 && (
+            <span data-testid="bases-proposal-far" className="text-amber-300">
+              {' '}
+              {tCount(t, 'bases.proposedAssigned', proposal.assignedFar, {
+                n: proposal.assignedFar,
+              })}
             </span>
           )}
           {proposal.poorSites > 0 && (
             <span data-testid="bases-proposal-radio" className="text-amber-300">
               {' '}
-              {t('bases.proposedRadio', { n: proposal.poorSites })}
+              {tCount(t, 'bases.proposedRadio', proposal.poorSites, { n: proposal.poorSites })}
             </span>
           )}
           {proposal.stillWarned > 0 && (

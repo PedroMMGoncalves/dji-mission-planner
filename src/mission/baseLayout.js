@@ -628,6 +628,10 @@ export function blocksViewRoute(blocks, refs, altitude) {
   return { waypoints, breaks, perWaypoint: anyAction ? perWaypoint : null }
 }
 
+/** Há um sítio de onde o voo se vê inteiro, com a zona de descolagem à volta? */
+const fitsInSight = (block, vlosM, radiusM) =>
+  enclosingRadius(blockRing(block)) + radiusM <= vlosM + ZONE_EPS_M
+
 /**
  * Blocos para a proposta de bases: os que ainda não têm uma base que os
  * veja inteiros (as bases do operador não se mexem, e um bloco atribuído à
@@ -650,7 +654,7 @@ export function proposalTargets({
   if (!Array.isArray(blocks) || blocks.length === 0 || !(vlosM > 0)) return []
   const current = layoutBlocks({ blocks, bases, zones, manual, vlosM, defaultRadiusM })
   const proposed = new Set((bases ?? []).filter((b) => b.proposed).map((b) => b.id))
-  const visible = (b) => enclosingRadius(blockRing(b)) + defaultRadiusM <= vlosM
+  const visible = (b) => fitsInSight(b, vlosM, defaultRadiusM)
   return blocks.filter((b) => {
     const e = current?.byBlock[b.id]
     if (b.calibrationOnly) return false
@@ -665,8 +669,10 @@ export function proposalTargets({
  * @property {any[]} bases            as do operador, mais as propostas
  * @property {Record<string, string>} blockBase atribuições (as manuais e as das propostas)
  * @property {number} added           bases propostas
- * @property {number} outOfVlos       das quais com um bloco maior do que o VLOS
- * @property {number} poorSites       das quais num sítio que algum dos seus blocos não aceita
+ * @property {number} outOfVlos       voos maiores do que a distância VLOS: nenhuma base os vê
+ *   inteiros, e não se criam bases para eles (é a divisão que se muda)
+ * @property {number} assignedFar     voos que cabem, mas atribuídos à mão a uma base que não os vê
+ * @property {number} poorSites       das bases novas, as que ficam num sítio que algum dos seus blocos não aceita
  *   (rádio livre em menos de SITE_RADIO_OK_FRAC do bloco): o melhor que havia
  * @property {{max: number, labels: string[]}|null} overLimit bases que ficam com mais voos do
  *   que o máximo: as do operador que já os tinham, porque a proposta não lhes tira blocos
@@ -796,6 +802,8 @@ export function applyProposal({
   maxReliefM,
 }) {
   const capped = maxBlocksPerBase > 0
+  // para um voo que de nenhum sítio se vê inteiro, uma base no centro não resolvia nada
+  const useful = (proposal ?? []).filter((p) => !p.outOfVlos)
   const zoneRadiusOf = (point) => {
     const z = elevationAt
       ? computeZones([{ id: 'p', point }], { elevationAt, radiusM: defaultRadiusM, maxReliefM }).p
@@ -803,8 +811,8 @@ export function applyProposal({
     return z && !z.error ? z.radiusM : defaultRadiusM
   }
   const list = capped
-    ? [...(proposal ?? [])]
-    : nearestProposal(proposal ?? [], new Map((blocks ?? []).map((b) => [b.id, b])), zoneRadiusOf)
+    ? useful
+    : nearestProposal(useful, new Map((blocks ?? []).map((b) => [b.id, b])), zoneRadiusOf)
   list.sort((a, b) => Math.min(...a.blockIds) - Math.min(...b.blockIds))
   let next = bases ?? []
   const map = { ...(manual ?? {}) }
@@ -849,14 +857,20 @@ export function applyProposal({
     }
     overLimit = basesOverLimit(at(next, map, all), maxBlocksPerBase)
   }
-  const layout = blocks?.length && added.length ? at(next, map, all) : null
+  const layout = blocks?.length ? at(next, map, all) : null
+  const unseen = (blocks ?? []).filter((b) => {
+    const e = layout?.byBlock[b.id]
+    return !b.calibrationOnly && !(e?.baseId && e.withinVlos)
+  })
+  const tooBig = unseen.filter((b) => !fitsInSight(b, vlosM, defaultRadiusM)).length
   return {
     overLimit,
     ...proposalNotes({ layout, blocks, had: mine, vlosM }),
     bases: next,
     blockBase: map,
     added: list.length,
-    outOfVlos: list.filter((p) => p.outOfVlos).length,
+    outOfVlos: tooBig,
+    assignedFar: next.length ? unseen.length - tooBig : 0,
     poorSites: list.filter((p) => !p.siteOk).length,
   }
 }

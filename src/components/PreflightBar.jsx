@@ -189,7 +189,7 @@ const BUTTON = `${TOUCH} border border-slate-500 bg-slate-950/40 px-3.5 py-1.5 t
 const LINK = `${TOUCH} px-1.5 py-1.5 underline underline-offset-4 hover:text-white`
 
 /** As acções de um item, sempre em lista: nenhuma, uma ou várias. */
-const actionsOf = (actionFor, item) => actionFor?.(item) ?? []
+const actionsOf = (actionFor, item, items = [item]) => actionFor?.(item, items) ?? []
 
 /** Uma frase: a primeira oração, que diz o problema, em destaque se há mais. */
 function Sentence({ text, title }) {
@@ -250,7 +250,7 @@ function Group({ group, baseColors, actionFor = null, onLeave = null, open = fal
   const [shown, setShown] = useState(false)
   const tableId = useId()
   const s = LEVEL[group.level]
-  const actions = actionsOf(actionFor, group.items[0])
+  const actions = actionsOf(actionFor, group.items[0], group.items)
   const title = t(`preflight.group.${group.code}`, { count: group.items.length })
   const params = group.items[0].params
   const text = [

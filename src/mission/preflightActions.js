@@ -233,6 +233,8 @@ export const PREFLIGHT_ACTIONS = {
   'block-base-unreachable': open('bases'),
   'block-no-base': open('bases'),
   'block-vlos': { do: 'propose-bases', else: 'bases' },
+  // maior do que a distância VLOS: nenhuma base o resolve
+  'block-vlos-split': open('split'),
   'block-vlos-detour': open('bases'),
   'block-vlos-zone': open('split'),
   'block-viewshed': open('bases'),
@@ -241,7 +243,8 @@ export const PREFLIGHT_ACTIONS = {
   'block-radio-minor': why(NOTE),
   'base-zone-no-terrain': open('bases'),
   'base-zone-reduced': why(NOTE),
-  'base-zone-drop': open('bases'),
+  // o raio pedido passa a ser o que o relevo deixa; ou então move-se a base
+  'base-zone-drop': { do: 'use-zone-radius', links: [{ place: 'bases' }] },
   'base-zone-zero': open('bases'),
   'base-far': open('bases'),
   'base-unreachable': open('bases'),
@@ -251,6 +254,7 @@ export const PREFLIGHT_ACTIONS = {
   'no-base-beside': { do: 'mark-base' },
   'no-base-relief': { do: 'mark-base' },
   'route-vlos': open('bases'),
+  'route-vlos-split': open('split'),
   // a base muda-se no mapa, e a que se usa escolhe-se no cartão da descolagem
   'route-vlos-corridor': open('bases'),
   'route-vlos-circular': open('bases'),
@@ -495,7 +499,7 @@ export function preflightActionsFor(
     ...(rule.links ?? []).map((l) => ({
       do: 'open',
       place: resolvePlace(l.place, missionMode),
-      label: l.label,
+      ...(l.label ? { label: l.label } : {}),
       link: true,
     })),
   ]

@@ -51,7 +51,7 @@ const NONE = Object.freeze({
  * @param {{gsd?: number|null, gsdOblique?: number|null, gsdPitch?: number, uncertainty?: any, footprint?: any,
  *   spacing?: number|null, intervalS?: number|null, intervalManual?: boolean,
  *   pace?: import('./photoPace.js').PhotoPace|null, triggerMode?: string|null, speed?: number|null,
- *   pointDensity?: any}} c.area as métricas da grelha da área (useAreaParams), tal como
+ *   pointDensity?: any, photoCount?: any}} c.area as métricas da grelha da área (useAreaParams), tal como
  *   estavam, com os intervalos da incerteza (usePreflight)
  * @param {any} c.sensor sensor resolvido (resolveSensor)
  * @param {any} [c.payload] payload activo com a afinação (withAcquisition), para a densidade LiDAR
@@ -84,6 +84,7 @@ export function qualityStatsFor(
   },
 ) {
   if (missionMode === 'area') {
+    const lapse = area.photoCount?.everyS > 0 ? area.photoCount : null
     return {
       gsd: area.gsd ?? null,
       gsdOblique: area.gsdOblique ?? null,
@@ -92,11 +93,16 @@ export function qualityStatsFor(
       footprint: area.footprint ?? null,
       spacing: area.spacing ?? null,
       // o que a câmara dá: com o pedido, um aviso de 0,3 s ao lado de 85 %
-      interval: area.pace?.stepM ?? null,
-      intervalS: area.pace?.limited ? area.pace.stepM / area.speed : (area.intervalS ?? null),
-      intervalManual: Boolean(area.intervalManual),
+      interval: area.pace?.stepM ?? (lapse ? lapse.everyS * lapse.speed : null),
+      // (as fotos RGB da L3 vão por tempo, com os segundos do ficheiro)
+      intervalS: lapse
+        ? lapse.everyS
+        : area.pace?.limited
+          ? area.pace.stepM / area.speed
+          : (area.intervalS ?? null),
+      intervalManual: !lapse && Boolean(area.intervalManual),
       intervalLimited: Boolean(area.pace?.limited),
-      triggerMode: area.triggerMode ?? null,
+      triggerMode: lapse ? 'time' : (area.triggerMode ?? null),
       speed: area.speed ?? null,
       pointDensity: area.pointDensity ?? null,
     }

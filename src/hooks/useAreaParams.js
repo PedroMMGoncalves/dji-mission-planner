@@ -131,7 +131,7 @@ export function useAreaParams({
     ],
   )
   const interval = trigger.intervalM
-  const photoCount = useSame(photoCounting(pace, { params, spacingM: spacing }))
+  const photoCount = useSame(photoCounting(pace, { params, spacingM: spacing, sensor, speed }))
   // as opções de cada etapa do plano: cada grupo só muda com o que a sua etapa lê
   const all = useMemo(
     () => areaOptions(params, { sensor, spacingM: spacing, intervalM: interval, speed, pace }),
