@@ -98,6 +98,8 @@ export default function ChecklistPage({
   // um LiDAR que grava as suas fotografias (a L3) e o payload próprio
   pointCloud = false,
   own = false,
+  // a calibração do IMU faz-se à mão (o Mapper+), e o KMZ não a leva
+  manualImu = false,
   // o que o ficheiro leva (planSpec), para os itens
   spec = null,
   terrainFollowOn = false,
@@ -122,7 +124,11 @@ export default function ChecklistPage({
       fasesDe({
         plano: spec ? par((tt) => planNoteText(tt, spec)) : null,
         sensorType,
-        imu: acq?.imu ? par((tt) => imuText(tt, acq)) : null,
+        imu: acq?.imu
+          ? par((tt) => imuText(tt, acq))
+          : manualImu
+            ? par((tt) => tt('spec.imuManual'))
+            : null,
         gcps: nGcps,
         terrainFollowOn: Boolean(terrainFollowOn),
       }),
@@ -134,7 +140,7 @@ export default function ChecklistPage({
         },
       ),
     )
-  }, [spec, pointCloud, own, sensorType, nGcps, terrainFollowOn])
+  }, [spec, pointCloud, own, manualImu, sensorType, nGcps, terrainFollowOn])
 
   // O estado gravado lê-se UMA vez, no inicializador preguiçoso do `useState`,
   // e semeia todos os átomos abaixo: nascem já com os valores gravados, em vez

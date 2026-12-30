@@ -692,6 +692,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
         plannedGcps={gcps ?? []}
         pointCloud={Boolean(sensor.pointCloud)}
         own={drone.payloadId === 'CUSTOM'}
+        manualImu={Boolean(activePayload.manualImu)}
         spec={sheets.missionSpec}
         terrainFollowOn={Boolean(terrainFollow?.enabled)}
         daySheets={sheets.paperDay}

@@ -23,6 +23,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 - **O mapa e a vista 3D mostram onde a L3 calibra o IMU**, voo a voo: no início, no fim e a meio das
   linhas longas. O ficheiro não muda.
+- **Mapper+: a checklist descreve o U de calibração da YellowScan**, a fazer à mão antes e depois das
+  linhas. Não vai no KMZ.
 
 ### Corrigido (números do LiDAR, do magnetómetro e das fichas)
 

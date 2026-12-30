@@ -3,6 +3,7 @@ import L from 'leaflet'
 import { CALIBRATION_COLOR } from '../../mission/calibrationFlight.js'
 import { imuName } from '../../mission/imuMarks.js'
 import { labelRoom } from '../../mission/labelRoom.js'
+import { floating } from './clearView.js'
 import { BACK_PANE, CALIBRATION_PANE, toLatLng } from './leaflet.js'
 
 const plain = (s) => String(s).replace(/[<>&"]/g, '')
@@ -38,6 +39,19 @@ function labelsOnMap(map) {
       y0: r.top - at.top + o.y,
       y1: r.bottom - at.top + o.y,
     }))
+}
+
+/** O que se vê do mapa, e o que flutua por cima dele, em píxeis dele. */
+function viewOf(map) {
+  const o = map.containerPointToLayerPoint([0, 0])
+  const boxOf = (min, max) => ({
+    ...{ x0: min.x + o.x, y0: min.y + o.y },
+    ...{ x1: max.x + o.x, y1: max.y + o.y },
+  })
+  return {
+    within: boxOf({ x: 0, y: 0 }, map.getSize()),
+    covers: floating(map).map((r) => boxOf(r.min, r.max)),
+  }
 }
 
 /**
@@ -113,8 +127,10 @@ export function drawImu({ layersRef, mapRef, stateRef, marks, routes, t, areaBac
       const r = POINT_PX + 2
       return { x0: x - r, x1: x + r, y0: y - r, y1: y + r }
     })
+    const { within, covers } = viewOf(map)
     const sides = labelRoom(wanted, {
-      boxes: [...labelsOnMap(map), ...points],
+      within,
+      boxes: [...labelsOnMap(map), ...points, ...covers],
       paths: routes.map((r) => r.map(px)),
     })
     sides.forEach((side, i) => {
@@ -132,8 +148,9 @@ export function drawImu({ layersRef, mapRef, stateRef, marks, routes, t, areaBac
     })
   }
   place()
-  map.on('zoomend', place)
+  // também ao deslocar: um nome não fica cortado na borda, nem por baixo de um cartão
+  map.on('moveend', place)
   return () => {
-    map.off('zoomend', place)
+    map.off('moveend', place)
   }
 }
