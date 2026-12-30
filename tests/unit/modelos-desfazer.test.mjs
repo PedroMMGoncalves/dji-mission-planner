@@ -467,6 +467,97 @@ describe('desfazer deixa o que se mudou depois', () => {
   })
 })
 
+// um modelo que troca câmara por LiDAR, ou ao contrário, troca as sobreposições como à mão
+describe('sobreposições, com um modelo de outro tipo de sensor', () => {
+  const P1 = { aircraftId: 'M400', payloadId: 'P1', rtk: true }
+  const L3 = { aircraftId: 'M400', payloadId: 'L3', rtk: true }
+  const PAR = { P1: [85, 75], L3: [66, 44] }
+  const par = (c) => [c.frontOverlap, c.sideOverlap]
+  const escreve = ([frontOverlap, sideOverlap]) => ({ frontOverlap, sideOverlap })
+  const corredor = () => s.extra.corridor.corridorConfig
+  const estado = () => ({
+    sensor: s.hw.drone.payloadId,
+    area: par(s.params),
+    corredor: par(corredor()),
+    memoria: s.hw.overlapMemory,
+  })
+  /** Grava um modelo do modo com `dele`, e deixa a missão com o outro sensor. */
+  const preparar = async (mode, dele, daqui, corridor) => {
+    await s.act(() => s.hw.setDrone(dele))
+    await s.act(() => s.extra.setMissionMode(mode))
+    if (corridor)
+      await s.act(() => s.extra.corridor.setCorridorConfig((c) => ({ ...c, ...corridor })))
+    await s.act(() => expect(s.extra.templates.save('Outro')).toBe('saved'))
+    await s.act(() => s.hw.setDrone(daqui))
+    await s.act(() => s.hw.setOverlapMemory(null))
+    await s.act(() => s.setParams((p) => ({ ...p, ...escreve(PAR[daqui.payloadId]) })))
+  }
+  const aplicar = () => s.act(() => s.extra.templates.apply(s.extra.templates.list[0]))
+
+  test.each([
+    ['corridor', L3, P1],
+    ['corridor', P1, L3],
+    ['face', P1, L3],
+    ['orbit', P1, L3],
+    ['circular', P1, L3],
+    ['area', L3, P1],
+  ])('modo %s, %o sobre %o: um Ctrl+Z e um Ctrl+Y', async (mode, dele, daqui) => {
+    await preparar(mode, dele, daqui)
+    const antes = estado()
+    expect(antes.area).toEqual(PAR[daqui.payloadId])
+    await aplicar()
+    const com = estado()
+    expect(com.sensor).toBe(dele.payloadId)
+    // as do modelo, que na Área as traz, ou as omissões do sensor dele
+    const dela = s.extra.templates.list[0].params
+    expect(com.area).toEqual(dela ? par(dela) : dele === L3 ? [70, 50] : [80, 70])
+    // e as de antes ficam guardadas
+    const tipo = daqui === P1 ? 'camera' : 'lidar'
+    expect(par(com.memoria[tipo].area)).toEqual(PAR[daqui.payloadId])
+    await s.act(() => s.geom.undoEdit())
+    expect(estado()).toEqual(antes)
+    await s.act(() => s.geom.redoEdit())
+    expect(estado()).toEqual(com)
+    await s.act(() => s.geom.undoEdit())
+    expect(estado()).toEqual(antes)
+  })
+
+  test('as do corredor vêm do modelo dele, e voltam as que lá estavam', async () => {
+    await preparar('corridor', L3, P1, { ownParams: true, ...escreve([61, 33]) })
+    await s.act(() =>
+      s.extra.corridor.setCorridorConfig((c) => ({ ...c, ownParams: true, ...escreve([88, 66]) })),
+    )
+    const antes = estado()
+    await aplicar()
+    expect(estado().corredor).toEqual([61, 33])
+    expect(par(s.hw.overlapMemory.camera.corridor)).toEqual([88, 66])
+    await s.act(() => s.geom.undoEdit())
+    expect(estado()).toEqual(antes)
+  })
+
+  test('um modelo de outro modo troca as do corredor, e desfaz-se com ele', async () => {
+    await preparar('face', P1, L3)
+    await s.act(() =>
+      s.extra.corridor.setCorridorConfig((c) => ({ ...c, ownParams: true, ...escreve([64, 42]) })),
+    )
+    const antes = estado()
+    await aplicar()
+    expect(estado().corredor).toEqual([80, 70])
+    const com = estado()
+    await s.act(() => s.geom.undoEdit())
+    expect(estado()).toEqual(antes)
+    await s.act(() => s.geom.redoEdit())
+    expect(estado()).toEqual(com)
+  })
+
+  test('do mesmo tipo de sensor, nada muda', async () => {
+    await preparar('face', M3E, P1)
+    const { area, corredor, memoria } = estado()
+    await aplicar()
+    expect(estado()).toEqual({ sensor: 'M3E_WIDE', area, corredor, memoria })
+  })
+})
+
 describe('undoHardware', () => {
   const base = {
     drone: { aircraftId: 'M300RTK', payloadId: 'L2', rtk: false },

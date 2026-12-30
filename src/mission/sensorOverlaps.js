@@ -5,8 +5,8 @@
  * contrário, guardam-se as do sensor que se deixa e repõem-se as que o outro tinha, ou as
  * omissões na primeira vez. Entre dois sensores do mesmo tipo nada muda.
  *
- * Só na troca feita à mão: um projecto, um modelo de missão e a Geofísica trazem ou
- * deixam os seus valores. Lógica pura.
+ * Só na troca feita à mão e na de um modelo de missão, que fica com as que trouxer: um
+ * projecto e a Geofísica trazem ou deixam os seus valores. Lógica pura.
  */
 import { PAYLOADS } from '../data/drones.js'
 import { DEFAULT_PARAMS } from './defaults.js'
