@@ -177,8 +177,9 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 point and take off there. With no bases, the figure goes at the start of the first
                 flight; with “Tiles” or an imported grid it stays out of the mission, and card 3
                 says so and exports it separately. On the map the figure is drawn in magenta, with
-                the name of its flight; dashed, if it stays out of the mission. For the other field
-                days, “Export only the calibration flight (KMZ)” gives it on its own.
+                the name of its flight; dashed, if it stays out of the mission. The point can also
+                be typed as coordinates, under “More options” in card 3. For the other field days,
+                “Export only the calibration flight (KMZ)” gives it on its own.
               </p>
             </>
           ),
@@ -721,7 +722,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 <strong>Batteries</strong> — the “?” of the result has the minimum number of
                 batteries for the area, the hectares per battery and what is left unused.{' '}
                 <strong>Compare splits</strong> plans the area with each one and says how many
-                batteries it takes (“Blocks” only appears when it differs from “Battery”);{' '}
+                batteries it takes (“Custom blocks” only appears when it differs from “Battery”);{' '}
                 <strong>Use</strong> picks it and <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> undoes. The days need
                 the sets the team has and those recharged per day, in Settings.
               </p>
@@ -734,8 +735,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 The block size by battery already counts it.
               </p>
               <p>
-                <Kbd>Click a cell</Kbd> — disables/enables it · <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> —
-                undoes the last edit of the area, the cells or the bases (add, drag, remove, radius,
+                <Kbd>Click a cell</Kbd> — turns it off or on · <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> — undoes
+                the last edit of the area, the cells or the bases (add, drag, remove, radius,
                 assign, propose), in order; <Kbd>Ctrl</Kbd>+<Kbd>Y</Kbd> redoes it.
               </p>
             </>
@@ -761,8 +762,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 block needs a clear radio link (Fresnel zone, with the mission’s vegetation) over 95
                 % of its points, and among the sites that qualify the best radio, the best view, the
                 highest and the flattest win; it also looks at the terrain high points around the
-                blocks. It never picks a low site: a small relative height from a high base is left
-                to the preflight warning. It runs in slices (“Proposing bases… N %”, with “Cancel”).
+                blocks. A flight larger than the VLOS range cannot be seen from any base: no base is
+                proposed for it, and the warning leads to the split. It never picks a low site: a
+                small relative height from a high base is left to the preflight warning. It runs in
+                slices (“Proposing bases… N %”, with “Cancel”).
               </p>
               <p>
                 Each base is a <strong>zone</strong> (100 m in Settings): its blocks’ heights refer
@@ -773,8 +776,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 To move a block to a base, select it (its marker on the map, or “Assign blocks to
                 this base” in its detail, in the table of card 5) and click the block (its label or
                 its cell); a second click leaves it there, Esc or another click on the marker
-                deselects. With no base selected, a click enables or disables the cell. Flights with
-                an assigned base do not change when you drag a base:{' '}
+                deselects. With no base selected, a click turns the cell on or off. Flights with an
+                assigned base do not change when you drag a base:{' '}
                 <strong>Assign flights to the nearest base</strong> makes them automatic again.
               </p>
               <p>

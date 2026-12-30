@@ -94,6 +94,7 @@ export default function ControlPanel({
   params,
   mode,
   onPickMagCal = null,
+  onPlaceCalibration = null,
   draftCount,
   hasRing,
   planError,
@@ -887,6 +888,8 @@ export default function ControlPanel({
         bufferM={bufferM}
         buffer={buffer}
         blockSizes={blockSizes}
+        area={geom.ring}
+        onPlaceCalibration={onPlaceCalibration}
         onExportCalibration={onExportCalibration}
         calibrationFrom={calibrationFrom}
         calibrationFile={calibrationFile}

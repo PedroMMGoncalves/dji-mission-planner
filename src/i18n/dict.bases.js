@@ -149,8 +149,8 @@ export default {
     en: 'at most {n} flights per base',
   },
   'bases.clickAssignOff': {
-    pt: 'Clique num bloco no mapa: activa / desactiva. Para passar blocos a uma base, carregue em «Atribuir blocos a esta base» (ou no marcador dela) e clique nos blocos.',
-    en: 'Click a block on the map: enable / disable. To move blocks to a base, press “Assign blocks to this base” (or its marker) and click the blocks.',
+    pt: 'Clique num bloco no mapa para o ligar ou desligar. Para passar blocos a uma base, carregue em «Atribuir blocos a esta base» (ou no marcador dela) e clique nos blocos.',
+    en: 'Click a block on the map to turn it on or off. To move blocks to a base, press “Assign blocks to this base” (or its marker) and click the blocks.',
   },
   'bases.clickAssignOn': {
     pt: 'Base {label} seleccionada: clique num bloco para o passar para {label}. Esc (ou um clique no marcador) desselecciona.',
@@ -454,7 +454,7 @@ export default {
     en: '{names}, with {m} m of requested distance.',
   },
   'bases.a4.zonesDetour': {
-    pt: 'O trânsito da base contorna-as nos voos: {flights}.',
+    pt: 'A deslocação da base contorna-as nos voos: {flights}.',
     en: 'The transit from the base goes around them on flights: {flights}.',
   },
   'bases.a4.zonesProblem': {

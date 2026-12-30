@@ -175,11 +175,11 @@ O projecto fica guardado no browser e num ficheiro `.json`. Os módulos da aplic
 ### Limites do modelo
 
 - Alturas em modo `relativeToStartPoint`; a referência é a base marcada quando está sobre relevo carregado, senão a cota mínima do relevo debaixo da rota (nunca o 1.º waypoint). No modo Face o afastamento só é verificado com um DSM local: os tiles globais não têm resolução à escala de uma face.
-- O tempo de voo é uma estimativa (faixas, ligações, custo de viragem, trânsito); valide-o contra a autonomia real da aeronave. Os registos dos voos de Setembro de 2026 são a entrada da calibração, ainda por aplicar.
+- O tempo de voo é uma estimativa (faixas, ligações, custo de viragem, deslocação); valide-o contra a autonomia real da aeronave. Os registos dos voos de Setembro de 2026 são a entrada da calibração, ainda por aplicar.
 - As células do mosaico e as células por bateria são recortadas pela área. Uma linha que caia sobre a aresta de uma célula é voada 0,6 m para um dos lados, numa só célula.
 - O mapeamento de corredor é apenas nadir. A faixa desenhada no mapa mostra a largura pedida, não a efectivamente coberta, que é menor onde uma passagem teve de ser partida. O espaçamento fica cerca de 0,6% acima do pedido, pelo que a sobreposição lateral efectiva fica marginalmente abaixo do valor definido (69,8% para 70% pedidos).
 - Com o magnetómetro acima de 10 m/s o preflight avisa: o sensor só foi voado a essa velocidade.
-- Com o magnetómetro, a divisão por «Quadrícula» e uma grelha importada deixam cada voo sozinho, sem linhas nem cruzamentos em comum com os outros: não há como acertar o nível entre voos. Por «Bateria» ou «Blocos», com linhas de controlo, ficam ligados.
+- Com o magnetómetro, a divisão por «Quadrícula» e uma grelha importada deixam cada voo sozinho, sem linhas nem cruzamentos em comum com os outros: não há como acertar o nível entre voos. Por «Bateria» ou «Blocos personalizados», com linhas de controlo, ficam ligados.
 - A linha de optimização de elevação que o Pilot 2 acrescenta às rotas do L3 não é incluída.
 - A colocação de GCPs é uma heurística geométrica; não modela a geometria das imagens.
 - O planeamento precisa de rede (mapas base, CAOP, MDT global); ver em [Dia de voo](#6-dia-de-voo) o que funciona sem ela.

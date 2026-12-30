@@ -37,7 +37,7 @@ describe('mensagem em português de um código', () => {
       'Falha ao ler o ficheiro: C:\\$& e $1.tif',
     )
     expect(ptMessage('import.no-polygon-lines', { what: 'KML', n: 0 })).toMatch(
-      /^O KML tem 0 linha/,
+      /^O KML só tem linhas \(0\)/,
     )
   })
 

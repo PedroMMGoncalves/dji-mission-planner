@@ -1,6 +1,7 @@
 // Mapa: o plano de voo (margem, rota, faixas, rótulos e waypoints).
 import L from 'leaflet'
 import { blockRing } from '../../mission/baseLayout.js'
+import { joinedPath } from '../../mission/calibrationMark.js'
 import { FLIGHT_DASHES } from '../../mission/flightStyle.js'
 import { BACK, BLOCK_COLORS, toLatLng } from './leaflet.js'
 import { LINE_W, StripedLine } from './stripedLine.js'
@@ -76,13 +77,7 @@ export function drawPlan({
   const detour = noFly?.detour ?? null
   // um voo só com o controlo cortado: desenha-se o que o KMZ voa
   const flown = blocks?.length === 1 && blocks[0].clipped ? blocks[0] : plan
-  const flat = detour
-    ? flown.lines.flatMap((seg, i) => [
-        ...(i > 0 ? detour(flown.lines[i - 1][flown.lines[i - 1].length - 1], seg[0]) : []),
-        ...seg,
-      ])
-    : flown.waypoints
-  const path = flat.map(toLatLng)
+  const path = joinedPath(flown, blocks, detour).map(toLatLng)
   L.polyline(path, {
     color: '#22d3ee',
     weight: 1,

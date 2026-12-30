@@ -1,6 +1,7 @@
 // Cartão 2 do painel da área: área e relevo (importar, zonas de exclusão, desenho e terreno).
 import { wrapAngle } from '../../mission/angles.js'
 import { planErrorText } from '../../mission/planError.js'
+import { tCount } from '../../i18n/format.js'
 import { terrainErrorText } from '../../utils/appError.js'
 import { RECT_MIN_SIDE_M } from '../../mission/limits/precision.js'
 import { ImportButton, ImportFeedback } from '../GeometryImport.jsx'
@@ -185,7 +186,7 @@ export default function AreaCard({
       {/* (de um projecto aberto: a nota da importação já lá vai) */}
       {!importWarning && !importParts && partsLeftOut > 0 && (
         <Notice testId="parts-left-out">
-          <p>{t('cp.area.partsLeftOut', { n: partsLeftOut })}</p>
+          <p>{tCount(t, 'cp.area.partsLeftOut', partsLeftOut, { n: partsLeftOut })}</p>
         </Notice>
       )}
       {hasRing && !redrawing && <AreaTurn t={t} onRotate={onRotate} />}

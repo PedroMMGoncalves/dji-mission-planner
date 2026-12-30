@@ -375,7 +375,7 @@ export { Group as PreflightGroup, Item as PreflightItem }
 
 /**
  * A lista aberta, por cima do mapa e por baixo da pastilha (dentro do ecrã,
- * mesmo com o cabeçalho partido em duas linhas). `onClose(focoNaPastilha)`
+ * mesmo com o cabeçalho partido em duas linhas). `onClose(foco)`
  * fecha-a: no ✕ e com Esc, que é dela antes da gaveta e da base
  * seleccionada (com uma janela aberta, `inactive`, o Esc é da janela).
  * `actionFor(item)`, opcional, dá os botões de um item (uma lista de `{label,
@@ -397,8 +397,8 @@ export function PreflightList({
   const noPlan = isNoPlan(items)
   // as notas, fechadas de cada vez que a lista se abre
   const [notesOpen, setNotesOpen] = useState(false)
-  // para o mapa, o foco fica na pastilha; no painel, vai para o cartão
-  const onLeave = (to) => onClose(to === 'map')
+  // uma ferramenta do mapa leva o foco para ele; no painel, vai para o cartão
+  const onLeave = (to) => onClose(to === 'map' ? 'map' : false)
 
   // depois de cada mudança (a pastilha muda de largura com o estado) e ao
   // redimensionar a janela

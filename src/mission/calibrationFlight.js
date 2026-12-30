@@ -14,7 +14,7 @@ import {
 } from './takeoffZones.js'
 
 /** Quantas das primeiras linhas do plano são da figura (as outras de `calLines` são as de sentido contrário). */
-const figureLines = (plan) => plan?.calFigure ?? plan?.calLines ?? 0
+export const figureLines = (plan) => plan?.calFigure ?? plan?.calLines ?? 0
 
 /**
  * O primeiro voo passa do alcance visual por causa da figura? Tem de passar, e de

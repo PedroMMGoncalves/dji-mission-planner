@@ -739,6 +739,15 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** um só aviso, com o pior voo na frase e a tabela fechada até ao
   clique; «Propor bases» fecha a lista, abre o cartão 5 e a proposta corre lá,
   com o progresso e **Cancelar**; Ctrl+Z desfaz.
+- ☐ «Geofísica», divisão «Linhas inteiras», voos maiores do que a distância VLOS e uma base.
+  **Esperado:** o aviso leva à divisão, e não a «Propor bases»; com «Propor bases» do cartão 5,
+  não se criam bases para esses voos, e o cartão diz quantos ficam por resolver.
+- ☐ Base numa encosta, com a zona reduzida; no aviso, **Usar N m**.
+  **Esperado:** o raio pedido passa a ser esse, e o aviso sai.
+- ☐ YellowScan Mapper+ a 95 m, a seguir o terreno, com o aviso do tecto do sensor; **Usar N m de
+  altura**. **Esperado:** o aviso sai à primeira.
+- ☐ L3 com fotografias. **Esperado:** «Métricas» e o relatório dizem quantas são e o intervalo, as
+  mesmas que o KMZ dispara.
 - ☐ Corredor, face e órbita com uns 2 km, e dois pontos de inspecção a 2 km um
   do outro, sem base e depois com uma base (na face e na órbita, escolhida na
   descolagem).
@@ -772,8 +781,8 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** a lista fecha; o primeiro botão deixa o mapa à espera do
   clique da base, sem marcar nada; o segundo abre o cartão 3, com o foco no
   título. Nenhum parâmetro muda sem que o rótulo do botão o diga.
-- ☐ A 1440 × 900, sem área e com uma área planeada.
-  **Esperado:** o cabeçalho numa só linha; as vistas só com o ícone (a dica
+- ☐ A 1440 × 900 e a 1280 × 800, sem área e com uma área planeada com um bloqueio.
+  **Esperado:** o cabeçalho numa só linha (abaixo de 1400 px, sem o número da versão); as vistas só com o ícone (a dica
   e o leitor de ecrã dizem qual é); a partir de 1800 px, com o nome.
 - ☐ A 1024 px de largura.
   **Esperado:** o cabeçalho parte-se em duas linhas sem sair do ecrã; a lista
@@ -880,7 +889,7 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   e percentagem do tempo útil), em duas tabelas lado a lado pela ordem de
   voo, e o total numa linha por baixo; impresso, também lado a lado.
 
-## 21. Desenho, zonas e trânsito (~8 min)
+## 21. Desenho, zonas e deslocação (~8 min)
 
 - ☐ **Polígono** na barra sobre o mapa: clicar um vértice, escrever `200`,
   apontar para leste e Enter; Tab, escrever `0` e Enter; depois segurar Shift
@@ -1109,6 +1118,9 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
 - ☐ Num editor de texto, pôr `"altitude": 9999` num ficheiro de projecto e abri-lo.
   **Esperado:** abre com 1500 m, e a nota de valores corrigidos do cartão 1 di-lo.
   Trocar a longitude de um vértice por 361. **Esperado:** não abre, e diz qual é o vértice.
+- ☐ Do mesmo modo, com um ponto de calibração marcado, pôr `"magCalLon": 999`.
+  **Esperado:** abre sem o ponto, e a nota di-lo; o preflight pede para o marcar. Aí, **Marcar no
+  mapa** deixa o foco no mapa; na gaveta do cartão 3, o ponto escreve-se em coordenadas.
 - ☐ No magnetómetro, uma área de 2000 ha com 5 m de espaçamento. **Esperado:** um aviso
   com o número de voos, sem a página parar; **Calcular mesmo assim** calcula-o.
 - ☐ Tocar várias vezes seguidas em **Exportar**. **Esperado:** um ficheiro.

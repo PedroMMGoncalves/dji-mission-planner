@@ -94,7 +94,7 @@ export default {
   },
   'tpl.batteryMissing.mode': {
     pt: 'A bateria do modelo, «{battery}», não está na Configuração deste browser. Ficou a de omissão da aeronave: confirme a bateria e o tempo útil no cartão 4 da Área.',
-    en: 'The template’s battery, “{battery}”, is not in this browser’s Settings. The aircraft’s default battery is now used: check the battery and useful time in card 4 of Area.',
+    en: 'The template’s battery, “{battery}”, is not in this browser’s Settings. The aircraft’s default battery is now used: check the battery and usable time in card 4 of Area.',
   },
   'tpl.saveNow': { pt: 'Gravar', en: 'Save' },
   'tpl.cancel': { pt: 'Cancelar', en: 'Cancel' },
@@ -107,7 +107,7 @@ export default {
   'tpl.applied': { pt: 'Modelo «{name}» aplicado.', en: 'Template “{name}” applied.' },
   'tpl.batteryMissing': {
     pt: 'A bateria do modelo, «{battery}», não está na Configuração deste browser. Ficou a de omissão da aeronave: confirme a bateria e o tempo útil no cartão 4.',
-    en: 'The template’s battery, “{battery}”, is not in this browser’s Settings. The aircraft’s default battery is now used: check the battery and useful time in card 4.',
+    en: 'The template’s battery, “{battery}”, is not in this browser’s Settings. The aircraft’s default battery is now used: check the battery and usable time in card 4.',
   },
   'tpl.undo': { pt: 'Desfazer', en: 'Undo' },
   'tpl.redo': { pt: 'Refazer', en: 'Redo' },

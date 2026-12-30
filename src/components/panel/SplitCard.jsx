@@ -428,7 +428,7 @@ export default function SplitCard({
               className={`grid gap-2 ${
                 batteryLabel(battery, t).length > SHORT_BATTERY
                   ? 'grid-cols-1'
-                  : 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]'
+                  : 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] max-[439px]:grid-cols-1'
               }`}
             >
               <Field label={t('cp.split.batteryType')} unit={<SelectChevron />}>

@@ -279,6 +279,7 @@ export default function ModePanels({
           params={params.speed === askedSpeed ? params : { ...params, speed: askedSpeed }}
           mode={mode}
           onPickMagCal={() => setMode((m) => (m === 'magcal' ? 'idle' : 'magcal'))}
+          onPlaceCalibration={mapActions.placeCalibration}
           draftCount={draftVertices.length}
           hasRing={Boolean(ring)}
           planError={plan?.error ?? null}

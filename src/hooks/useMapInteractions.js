@@ -67,6 +67,28 @@ export function useMapInteractions({
   const measure = ruler.click
   useAltKey({ store, active: drawing || ruler.active })
 
+  // o centro do voo de calibração do magnetómetro, no mapa ou em coordenadas (um passo
+  // do Ctrl+Z, que sem ele desfazia a área, #145)
+  const placeCalibration = useCallback(
+    (/** @type {number[]} */ lonlat) => {
+      const params = {
+        magCalibration: true,
+        magCalPlaced: true,
+        magCalLon: lonlat[0],
+        magCalLat: lonlat[1],
+        // o primeiro ponto de uma área começa pela base; mudá-lo guarda a escolha
+        magCalFromPoint: Boolean(rawParams.magCalPlaced && rawParams.magCalFromPoint),
+      }
+      const go = () => {
+        pushHistory()
+        setParams((p) => ({ ...p, ...params }))
+        setMode('idle')
+      }
+      guard.ask({ params }, go, { what: 'calibration' })
+    },
+    [guard, pushHistory, rawParams.magCalPlaced, rawParams.magCalFromPoint, setMode, setParams],
+  )
+
   const handleMapClick = useCallback(
     (clicked) => {
       if (mode === 'ruler') {
@@ -96,22 +118,7 @@ export function useMapInteractions({
       } else if (mode === 'inspect') {
         addInspectPoint(lonlat)
       } else if (mode === 'magcal') {
-        // o centro do voo de calibração do magnetómetro (um passo do Ctrl+Z,
-        // que sem ele desfazia a área, #145)
-        const params = {
-          magCalibration: true,
-          magCalPlaced: true,
-          magCalLon: lonlat[0],
-          magCalLat: lonlat[1],
-          // o primeiro ponto de uma área começa pela base; mudá-lo guarda a escolha
-          magCalFromPoint: Boolean(rawParams.magCalPlaced && rawParams.magCalFromPoint),
-        }
-        const go = () => {
-          pushHistory()
-          setParams((p) => ({ ...p, ...params }))
-          setMode('idle')
-        }
-        guard.ask({ params }, go, { what: 'calibration' })
+        placeCalibration(lonlat)
       }
     },
     [
@@ -131,9 +138,7 @@ export function useMapInteractions({
       setSelectedBaseId,
       setMode,
       setDraftVertices,
-      setParams,
-      rawParams.magCalPlaced,
-      rawParams.magCalFromPoint,
+      placeCalibration,
       guard,
     ],
   )
@@ -189,6 +194,7 @@ export function useMapInteractions({
 
   return {
     handleMapClick,
+    placeCalibration,
     changeMissionMode,
     handleFinishAny,
     removeLastDraftVertex,

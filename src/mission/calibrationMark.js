@@ -4,7 +4,7 @@
  * assim que há ponto de calibração, também quando a figura não vai na missão. Lógica pura.
  */
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
-import { calibrationPlace } from './calibrationFlight.js'
+import { calibrationPlace, figureLines } from './calibrationFlight.js'
 
 /**
  * Abaixo deste tamanho no ecrã (px) a figura já não se lê, e o mapa mostra um símbolo no
@@ -72,3 +72,22 @@ export function calibrationLegs3d(mark, waypoints) {
  */
 export const calibrationName = (t, { out, flight }) =>
   [t('map.calibration'), out ? t('map.calibrationOut') : flight].filter(Boolean).join(' · ')
+
+/**
+ * O caminho seguido do plano, que o mapa desenha a tracejado por baixo das linhas. Um voo de
+ * calibração à parte não se liga à área: descola e aterra no sítio dele, e o traço entre os dois
+ * era uma ligação que ninguém voa.
+ * @param {any} flown o plano, ou o voo único com o controlo cortado
+ * @param {any[]|null} blocks
+ * @param {((a: number[], b: number[]) => number[][])|null} detour o contorno de uma ligação
+ * @returns {number[][]}
+ */
+export function joinedPath(flown, blocks, detour) {
+  const apart = blocks?.some((b) => b.calibrationOnly) ? figureLines(flown) : 0
+  if (!detour && !apart) return flown.waypoints
+  const lines = flown.lines.slice(apart)
+  return lines.flatMap((seg, i) => [
+    ...(detour && i > 0 ? detour(lines[i - 1][lines[i - 1].length - 1], seg[0]) : []),
+    ...seg,
+  ])
+}
