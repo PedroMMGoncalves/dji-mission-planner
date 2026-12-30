@@ -3729,7 +3729,8 @@ projecto guarda as linhas do registo que contavam e os valores da Configuração
 já não conta compara-se com o plano que esses valores davam. Se os voos se puderem fixar, ficam como se
 voaram; senão, um aviso no topo diz quais e porquê: o valor que mudou, com um botão que o repõe, o
 ficheiro de relevo que falta (não vai no projecto), ou o relevo descarregado. Por resolver, o aviso
-volta ao reabrir; fechado, não. Um projecto sem o campo compara-se com os valores de origem da
+volta ao reabrir; fechado, não. Sem nenhum a contar, a lista grava-se vazia. Um voo
+marcado antes de o relevo chegar entra logo na lista, para se dizer se o relevo lhe tirar a marca. Um projecto sem o campo compara-se com os valores de origem da
 Configuração, e só se diz o que eles expliquem. As linhas que se aceitou perder numa pergunta não se
 repetem no aviso.
 

@@ -14,7 +14,7 @@ import { textMark } from '../utils/textMark.js'
  * útil vai com a bateria da missão).
  * @typedef {{vlosM: number, zoneRadiusM: number, zoneMaxReliefM: number}} PlanLimits
  */
-/** @typedef {{flights: string[], limits: PlanLimits}} FlownMarks `flights`: rowKey de cada linha */
+/** @typedef {{flights: string[], limits: PlanLimits}} FlownMarks `flights`: rowKey de cada linha; vazia, há voos feitos e nenhum conta */
 /** @typedef {{mode: string, label: string}} NamedFlight */
 
 /** Uma linha feita do registo: o modo, o rótulo, a hora, o bloco e o que se voou. */
@@ -90,8 +90,7 @@ const within = (/** @type {any} */ v, /** @type {{min: number, max: number}} */ 
 /** O campo lido de um ficheiro; null se não se lê: abre como um projecto que não o traz. */
 export function normalizeFlownMarks(/** @type {any} */ v) {
   const { flights, limits } = v ?? {}
-  if (!Array.isArray(flights) || flights.length === 0 || flights.length > PROJECT_FLOWN_MARKS_MAX)
-    return null
+  if (!Array.isArray(flights) || flights.length > PROJECT_FLOWN_MARKS_MAX) return null
   if (!flights.every((k) => typeof k === 'string' && k.length > 0 && k.length <= 40)) return null
   const ok =
     within(limits?.vlosM, EQUIPMENT_LIMITS.vlosM) &&
