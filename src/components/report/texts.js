@@ -111,7 +111,7 @@ export const UI = {
   pSpeed: bi('Velocidade', 'Speed'),
   pOverlap: bi('Sobreposição frontal / lateral', 'Forward / side overlap'),
   pSpacing: bi('Espaçamento entre linhas', 'Line spacing'),
-  pAngle: bi('Azimute das linhas', 'Line azimuth'),
+  pAngle: bi('Direcção das linhas', 'Line direction'),
   pBuffer: bi('Margem da área', 'Area buffer'),
   pGimbal: bi('Inclinação do gimbal', 'Gimbal pitch'),
   pCrosshatch: bi('Dupla grelha', 'Crosshatch'),

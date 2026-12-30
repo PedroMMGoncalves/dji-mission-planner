@@ -501,6 +501,42 @@ describe('L3: so os valores confirmados se exportam', () => {
     expect(it0.params).toEqual({ v: 10, pct: 51, asked: 70, vmax: '6.1' })
   })
 
+  test('o preflight nunca propõe uma velocidade abaixo da mínima da aeronave', () => {
+    const minSpeed = AIRCRAFT.M400.speedRange.min
+    let impossiveis = 0
+    for (const altitudeM of [12, 20, 50, 80, 120])
+      for (const frontOverlapPct of [60, 70, 80, 90, 95])
+        for (const speed of [minSpeed, 5, 15]) {
+          const o = { altitudeM, speed, frontOverlapPct }
+          const photos = { ...pointCloudPhotos(o), askedPct: frontOverlapPct, speed, minSpeed }
+          const plan = {
+            waypoints: [
+              [-8, 39],
+              [-8, 39.001],
+            ],
+            stats: {},
+          }
+          const [aviso, ...mais] = preflightArea({
+            plan,
+            pointCloud: { missing: [], photos },
+          }).filter((i) => i.code.startsWith('pointcloud-photo-overlap'))
+          expect(mais).toEqual([])
+          expect(Boolean(aviso)).toBe(photos.short)
+          if (!aviso) continue
+          if (aviso.code === 'pointcloud-photo-overlap-min') {
+            impossiveis += 1
+            expect(aviso.params).toMatchObject({ min: minSpeed, asked: frontOverlapPct })
+            expect(aviso.params).not.toHaveProperty('vmax')
+            continue
+          }
+          const vmax = Number(aviso.params.vmax)
+          expect(vmax).toBeGreaterThanOrEqual(minSpeed)
+          // e a velocidade proposta resolve
+          expect(pointCloudPhotos({ ...o, speed: vmax }).short).toBe(false)
+        }
+    expect(impossiveis).toBeGreaterThan(0)
+  })
+
   test('a calibracao do IMU conta no tempo de cada voo, em todas as divisoes (#152)', () => {
     for (const mode of ['lines', 'area', 'battery', 'tiles']) {
       const m = planMissionFromProject({

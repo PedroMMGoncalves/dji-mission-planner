@@ -178,7 +178,7 @@ diferem só nas linhas, no intervalo e nas contas que saem deles. Se o `payloadS
 dos ficheiros reais depende da lente não se sabe (docs/VALIDACAO.md).
 
 Com a dupla grelha e a passagem nadir extra, duas das três passagens são oblíquas: mostram-se
-o GSD da nadir, que decide o ortomosaico e o «GSD alvo», e o das oblíquas. O espaço no cartão
+o GSD da nadir, que decide o ortomosaico e o GSD do cartão, e o das oblíquas. O espaço no cartão
 não se estima: nem o catálogo nem a ficha da P1 têm o tamanho por ficheiro.
 
 Limite da câmara (`src/mission/photoPace.js`): entre duas fotos passa pelo menos
@@ -433,7 +433,7 @@ a cobertura mede-se outra vez: o que o botão diz é o que se obtém. Na procura
 alturas do seguimento saem da malha; o escolhido confirma-se no relevo original. Nada muda
 sem o clique, e o Ctrl+Z repõe.
 
-- **Apertar as linhas** (#175). O maior espaçamento que tira o item: muda a
+- **Reduzir o espaçamento** (#175). O maior espaçamento que tira o item: muda a
   sobreposição lateral (inteira) ou, com espaçamento manual, o espaçamento (a
   meio metro). Não se oferece acima de 90 % de sobreposição, cinco vezes as
   linhas de uma missão a 50 %: aí o que está mal é a altura. «Seguir o terreno» só
@@ -1734,7 +1734,7 @@ bases e relevo sobre a área, cada bloco é visto da base que o serve.
   a altura somada.
 - **Limiares do preflight.** Por voo e por causa: «atrás do relevo» quando a
   fracção tapada do bloco é ≥ 5 % (`VIEWSHED_WARN_FRAC`), nota abaixo e acima
-  de 0; «sinal de rádio em risco» com a mesma regra sobre a fracção à vista
+  de 0; o rádio em risco com a mesma regra sobre a fracção à vista
   com o rádio em risco. Só pontos desconhecidos: nada. Nunca bloqueia: a
   decisão é do operador, que pode confirmar no campo. «Propor bases» usa o mesmo
   critério para procurar uma base melhor para estes voos (§4.1).
@@ -3836,9 +3836,9 @@ bloco sem trânsito e o `route-vlos` da rota única.
 
 Bacias de visão (secção 4.3), por voo e por causa: parte do bloco atrás do
 relevo visto do ponto da base (aviso a partir de 5 %, nota abaixo,
-«Voo A-3: 18 % do bloco fica atrás do relevo visto da base A, tapado a
-~420 m»), e parte à vista com o relevo em 60 % da zona de Fresnel do rádio
-(«sinal de rádio em risco», a mesma regra). Nada enquanto se calcula, com a
+«O relevo tapa 18 % do voo A-3: há um obstáculo a cerca de 420 m da base A.»), e parte à vista
+com o relevo em 60 % da zona de Fresnel do rádio
+(«O relevo pode enfraquecer o sinal de rádio…», a mesma regra). Nada enquanto se calcula, com a
 base fora do relevo ou só com pontos desconhecidos.
 
 Descolagem da face e da órbita numa base sem cota conhecida (§8):

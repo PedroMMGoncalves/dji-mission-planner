@@ -3,6 +3,7 @@ import CorridorPanel from '../components/CorridorPanel.jsx'
 import CircularPanel from '../components/CircularPanel.jsx'
 import FacePanel from '../components/FacePanel.jsx'
 import OrbitPanel from '../components/OrbitPanel.jsx'
+import { preflightText } from '../i18n/preflight.js'
 import { missionTimeOf } from '../mission/blocks.js'
 
 /** O painel do modo aberto, com o que o App lhe liga. */
@@ -291,7 +292,7 @@ export default function ModePanels({
           preflightBlockers={preflight
             .filter((i) => i.level === 'block')
             .slice(0, 2)
-            .map((i) => t(`preflight.${i.code}`, i.params))}
+            .map((i) => preflightText(t, i))}
           onShowPreflight={() => setShowPreflight(true)}
           rememberedDem={demFileLabel ? null : demMemory}
           onShowProfile={() => setShowProfile(true)}

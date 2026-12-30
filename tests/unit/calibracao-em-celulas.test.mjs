@@ -62,8 +62,9 @@ describe.each([
 })
 
 describe('o aviso e o cartão só dizem que fica fora quando fica', () => {
-  const ver = (modo, o) => {
+  const ver = (modo, o, kept = true) => {
     const { com, opts } = missao(1, modo, o)
+    if (!kept) delete com.split.keptCells
     const m = planMissionFromProject(com, opts)
     const magnetometer = magnetometerInput({
       ...{ sensorType: m.sensor.type, params: m.params, speed: m.speed, spacingM: m.spacingM },
@@ -94,6 +95,13 @@ describe('o aviso e o cartão só dizem que fica fora quando fica', () => {
     expect(['lines', 'apart']).toContain(onde)
     expect(avisos).not.toContain('mag-cal-cells')
   })
+  test('o botão resolve: «Bateria» sem bases leva a figura com as linhas', () => {
+    for (const kept of [true, false]) {
+      const { onde, avisos } = ver('battery', { semBases: true }, kept)
+      expect(avisos.includes('mag-cal-cells')).toBe(kept)
+      expect(onde === 'out').toBe(kept)
+    }
+  })
   test('sem plano, não se culpa a divisão', () => {
     const input = magnetometerInput({
       ...{ sensorType: 'magnetometer', speed: 10, spacingM: 50, plan: null, blocks: null },
@@ -103,12 +111,12 @@ describe('o aviso e o cartão só dizem que fica fora quando fica', () => {
     const avisos = preflightArea({ plan: null, magnetometer: input }).map((i) => i.code)
     expect(avisos).not.toContain('mag-cal-cells')
   })
-  test('mudar para «Blocos» só se oferece onde resolve', () => {
-    const act = (canSplitBlocks) =>
-      preflightActionsFor({ code: 'mag-cal-cells' }, { missionMode: 'area', canSplitBlocks }).map(
+  test('mudar para «Bateria» só se oferece onde resolve', () => {
+    const act = (canSplitBattery) =>
+      preflightActionsFor({ code: 'mag-cal-cells' }, { missionMode: 'area', canSplitBattery }).map(
         (a) => a.do,
       )
-    expect(act(true)).toEqual(['mark-base', 'split-blocks'])
+    expect(act(true)).toEqual(['mark-base', 'split-battery'])
     expect(act(false)).toEqual(['mark-base'])
   })
 })

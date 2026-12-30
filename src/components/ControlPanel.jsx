@@ -867,6 +867,7 @@ export default function ControlPanel({
         splitMode={splitUsed.mode}
         gridActive={Boolean(gridActive)}
         setSplitParam={setSplitParam}
+        onLinkFlights={geom.linkFlights}
         bufferM={bufferM}
         buffer={buffer}
         blockSizes={blockSizes}

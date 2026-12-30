@@ -80,6 +80,6 @@ describe('a figura de calibração por cima de uma zona', () => {
     expect(items[0].params.m).toBeLessThan(10)
   })
   test('uma linha que cruza uma zona continua com a mensagem das linhas', () => {
-    expect(DICT['preflight.nofly-crossed'].pt).toMatch(/orientação das linhas/)
+    expect(DICT['preflight.nofly-crossed'].pt).toMatch(/direcção das linhas/)
   })
 })

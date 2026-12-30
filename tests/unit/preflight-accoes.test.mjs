@@ -127,8 +127,8 @@ describe('preflightAction', () => {
     expect(act('gimbal-range').place).toMatchObject({ drawer: true, group: 'passagens' })
   })
 
-  test('dividir por «Blocos» não se oferece numa área em células importadas', () => {
-    expect(act('mag-cal-cells', { canSplitBlocks: true })).toEqual({ do: 'mark-base' })
+  test('dividir por «Bateria» não se oferece numa área em células importadas', () => {
+    expect(act('mag-cal-cells', { canSplitBattery: true })).toEqual({ do: 'mark-base' })
   })
 
   test('a bateria de um bloco: a folga por voo, se resolve; senão o sítio (#174)', () => {

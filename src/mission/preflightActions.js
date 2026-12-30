@@ -210,6 +210,7 @@ export const PREFLIGHT_ACTIONS = {
   'lidar-gap-edge': { do: 'tighten-lines', also: ['follow-terrain'], else: 'flight' },
   'lidar-gap-edge-no-line': { do: 'tighten-lines', also: ['follow-terrain'], else: 'flight' },
   'lidar-overlap-low': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
+  'lidar-overlap-low-spacing': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
   'lidar-edge-left': open('flight'),
   'p1-focus-first': why(NOTE),
   'p1-focus-unset': why(FIELD),
@@ -312,6 +313,7 @@ export const PREFLIGHT_ACTIONS = {
   'pointcloud-unconfirmed': open('aircraft'),
   'pointcloud-area-only': { do: 'go-mode', mode: 'area' },
   'pointcloud-photo-overlap': open('lidarPhotos'),
+  'pointcloud-photo-overlap-min': open('lidarPhotos'),
   'pointcloud-imu-off': open('aircraft'),
   'pointcloud-reference': why(NOTE),
   'pointcloud-reference-continuous': why(NOTE),
@@ -335,7 +337,8 @@ export const PREFLIGHT_ACTIONS = {
   'mag-control-few': open('magDesign'),
   'mag-flight-no-control': open('split'),
   'mag-flights-unlinked': open('magDesign'),
-  'mag-flights-unlinked-cells': { do: 'split-blocks', else: 'split' },
+  'mag-flights-unlinked-cells': { do: 'split-battery', else: 'split' },
+  'mag-flights-unlinked-kept': { do: 'split-battery', else: 'split' },
   'mag-flights-unlinked-area': open('magDesign'),
   'mag-flights-unlinked-grid': open('areaCard'),
   'mag-reciprocal-missing': open('split'),
@@ -367,7 +370,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-cal-file-transit-low': { do: 'calibration-from-point', also: ['pick-calibration'] },
   'mag-cal-file-battery': open('magDesign'),
   'mag-cal-battery': open('magDesign'),
-  'mag-cal-cells': { do: 'mark-base', also: ['split-blocks'] },
+  'mag-cal-cells': { do: 'mark-base', also: ['split-battery'] },
   // o voo de calibração à parte exporta-se na gaveta
   'mag-cal': open('magDesign'),
   'mag-cal-apart': open('magDesign'),
@@ -408,10 +411,10 @@ export function resolvePlace(name, missionMode) {
 /**
  * A acção de um item no estado actual, ou null se não tem. Uma acção directa
  * que agora não se pode fazer (ligar «Seguir o terreno» sem relevo que cubra a
- * área, dividir por blocos uma área em células importadas) passa a levar ao
+ * área, dividir por «Bateria» uma área em células importadas) passa a levar ao
  * sítio (`else`).
  * @param {{code: string, params?: any}} item
- * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBlocks?: boolean,
+ * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBattery?: boolean,
  *   canTightenLines?: boolean, canBlockSlack?: boolean, canUseSpacing?: boolean,
  *   canProposeBases?: boolean}} c
  * @returns {PreflightAction|null}
@@ -432,7 +435,7 @@ export function preflightActionsFor(
   {
     missionMode,
     canFollowTerrain,
-    canSplitBlocks,
+    canSplitBattery,
     canTightenLines,
     canBlockSlack,
     canUseSpacing,
@@ -454,7 +457,7 @@ export function preflightActionsFor(
   /** @type {Record<string, boolean>} */
   const possible = {
     'follow-terrain': Boolean(canFollowTerrain),
-    'split-blocks': Boolean(canSplitBlocks),
+    'split-battery': Boolean(canSplitBattery),
     'tighten-lines': Boolean(canTightenLines),
     'block-slack': Boolean(canBlockSlack),
     'use-spacing': Boolean(canUseSpacing),

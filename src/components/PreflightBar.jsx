@@ -8,6 +8,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
+import { preflightText } from '../i18n/preflight.js'
 import { preflightCounts } from '../mission/preflight.js'
 import {
   PREFLIGHT_COLUMNS,
@@ -219,7 +220,7 @@ function Item({ item, more = [], actionFor = null, onLeave = null, tone }) {
       <div className="min-w-0">
         {all.map((i, n) => (
           <p key={n} className={n > 0 ? 'mt-1.5' : ''}>
-            <Sentence text={t(`preflight.${i.code}`, i.params)} title={s.title} />
+            <Sentence text={preflightText(t, i)} title={s.title} />
           </p>
         ))}
         {actions.length > 0 && (
@@ -523,7 +524,7 @@ export function PreflightList({
                 action={actionsOf(actionFor, i)[0]}
                 onLeave={onLeave}
               >
-                {t(`preflight.${i.code}`, i.params)}
+                {preflightText(t, i)}
               </Line>
             ))}
           </ul>

@@ -11,7 +11,6 @@ import {
   aglCapWarning,
   aircraftLabel,
   customEnumsStatus,
-  isGeophysical,
   payloadLabel,
   payloadPair,
   positioningError,
@@ -83,7 +82,16 @@ export function usePreflight({
 }) {
   // o payload com a afinação do projecto: a taxa de impulsos de um LiDAR
   // com modos muda-lhe o tecto de altura
-  const { drone, aircraft, activePayload: payload, vlosM, sensor, batteryMin, zoneConfig } = hw
+  const {
+    drone,
+    aircraft,
+    activePayload: payload,
+    vlosM,
+    sensor,
+    batteryMin,
+    zoneConfig,
+    speedRange,
+  } = hw
   const { params, speed, spacing, pace, gsdPitch, gsd, triggerWarn } = areaParams
   const {
     corridorConfig,
@@ -406,10 +414,6 @@ export function usePreflight({
     return {
       aircraft: aircraftLabel(aircraft, t),
       payload: payloadLabel(payload, t),
-      // a área com um sensor geofísico é a Geofísica, o nome que o menu lhe dá
-      mode: t(
-        missionMode === 'area' && isGeophysical(payload) ? 'mode.geo' : `mode.${missionMode}`,
-      ),
       ...(enums ? { enums } : {}),
     }
   }, [drone.aircraftId, drone.payloadId, missionMode, aircraft, payload, t])
@@ -445,11 +449,12 @@ export function usePreflight({
       pointCloudInput(hwPc, {
         altitudeM: params.altitude,
         speed,
+        minSpeed: speedRange.min,
         frontOverlapPct: params.frontOverlap,
         wpmlVersion: hw.wpmlVersion,
         t,
       }),
-    [hwPc, speed, params.altitude, params.frontOverlap, hw.wpmlVersion, t],
+    [hwPc, speed, speedRange.min, params.altitude, params.frontOverlap, hw.wpmlVersion, t],
   )
   // levantamento com magnetómetro: o prolongamento que sai do corte, o
   // modelo de tempo e as linhas mais curtas do que dois prolongamentos

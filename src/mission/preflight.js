@@ -853,7 +853,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {number[][]|null} [c.routePoints] rota de verificação [lon, lat, h], para as coordenadas dos itens de rota
  * @param {((i: number) => string|null)|null} [c.flightOfIndex] voo a que um índice da rota pertence
  * @param {number|null} [c.rthHeightM] altura de regresso (RTH) escrita no KMZ (a maior, com vários voos)
- * @param {{aircraft: string, payload: string, mode: string, enums?: string|null}|null} [c.unverified] combinação sem voo confirmado; `enums` quando os do payload só vêm de ficheiros do Pilot 2
+ * @param {{aircraft: string, payload: string, enums?: string|null}|null} [c.unverified] combinação sem voo confirmado; `enums` quando os do payload só vêm de ficheiros do Pilot 2
  * @param {string|null} [c.wpmlVersion] versão do namespace WPML do KMZ (nota quando não é a 1.0.2)
  * @param {string|null} [c.wpmlReference] a versão que o Pilot 2 escreve nesta aeronave (#74)
  * @param {{needsAircraft: boolean, ok: boolean, aircraftSet: boolean, payloadSet: boolean,
@@ -1163,7 +1163,6 @@ function unverifiedItems(c) {
     item('info', 'unverified-combo-enums', {
       aircraft: c.unverified.aircraft ?? '',
       payload: c.unverified.payload ?? '',
-      mode: c.unverified.mode ?? '',
       enums: c.unverified.enums,
     }),
   ]
@@ -1453,6 +1452,7 @@ function magnetometerItems(c, tf) {
 /** O aviso de voos por ligar onde a sobreposição entre voos não entra (overlapUnused). */
 const UNLINKED_CODES = {
   cells: 'mag-flights-unlinked-cells',
+  kept: 'mag-flights-unlinked-kept',
   area: 'mag-flights-unlinked-area',
   grid: 'mag-flights-unlinked-grid',
 }
@@ -1555,16 +1555,23 @@ function lidarCoverageItems(c) {
     lon: spot.at[0].toFixed(5),
   }
   const agl = Math.round(spot.aglM)
-  if (v.low)
+  if (v.low) {
+    // o que se pediu e o erro de posição que a conta soma: sem eles, o número
+    // contradizia o do campo, também em terreno plano
+    const said = {
+      ...where,
+      agl,
+      pct: Math.max(0, Math.floor(v.worst.pct)),
+      min: MIN_LIDAR_SIDE_OVERLAP_PCT,
+      err: Number((v.errM ?? 0).toFixed(2)),
+    }
     return [
-      item('warn', 'lidar-overlap-low', {
-        ...where,
-        agl,
-        pct: Math.max(0, Math.floor(v.worst.pct)),
-        min: MIN_LIDAR_SIDE_OVERLAP_PCT,
-      }),
+      v.asked?.spacingM > 0
+        ? item('warn', 'lidar-overlap-low-spacing', { ...said, s: round1(v.asked.spacingM) })
+        : item('warn', 'lidar-overlap-low', { ...said, asked: round1(v.asked?.overlapPct ?? 0) }),
       ...left,
     ]
+  }
   const m2 = v.innerM2 + v.edgeM2
   const gap = {
     ...where,
@@ -1697,15 +1704,21 @@ function pointCloudItems(c) {
     return [item('block', 'pointcloud-unconfirmed', { settings: p.missing.join(', ') })]
   const out = []
   if (!p.imuCalibration) out.push(item('warn', 'pointcloud-imu-off'))
-  if (p.photos?.short)
+  if (p.photos?.short) {
+    const vmax = Math.floor(p.photos.maxSpeed * 10) / 10
+    const said = {
+      v: Number(p.photos.speed.toFixed(1)),
+      pct: Math.round(p.photos.overlapPct),
+      asked: Math.round(p.photos.askedPct),
+    }
+    // abaixo do mínimo da aeronave não se propõe uma velocidade (LidarPhotos)
+    const min = p.photos.minSpeed ?? 0
     out.push(
-      item('warn', 'pointcloud-photo-overlap', {
-        v: Number(p.photos.speed.toFixed(1)),
-        pct: Math.round(p.photos.overlapPct),
-        asked: Math.round(p.photos.askedPct),
-        vmax: (Math.floor(p.photos.maxSpeed * 10) / 10).toFixed(1),
-      }),
+      vmax < min
+        ? item('warn', 'pointcloud-photo-overlap-min', { ...said, min })
+        : item('warn', 'pointcloud-photo-overlap', { ...said, vmax: vmax.toFixed(1) }),
     )
+  }
   if (p.wpmlReference && p.wpmlVersion && p.wpmlVersion !== p.wpmlReference)
     out.push(item('warn', 'pointcloud-wpml-version', { v: p.wpmlVersion, ref: p.wpmlReference }))
   out.push(

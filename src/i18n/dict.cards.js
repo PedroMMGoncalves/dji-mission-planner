@@ -53,8 +53,8 @@ export default {
   },
   'cards.slope': { pt: 'Declive', en: 'Slope' },
   'cards.slopeAvailable': {
-    pt: 'Declive médio de {slope}°: há uma sugestão de azimute das linhas em «Datum vertical e mais opções».',
-    en: 'Mean slope of {slope}°: a line-azimuth suggestion is under “Vertical datum and more options”.',
+    pt: 'Declive médio de {slope}°: há uma sugestão de direcção das linhas em «Datum vertical e mais opções».',
+    en: 'Mean slope of {slope}°: a line direction suggestion is under “Vertical datum and more options”.',
   },
   'cards.cells': { pt: 'Células e blocos', en: 'Cells and blocks' },
   'cards.sensor': { pt: 'Sensor', en: 'Sensor' },

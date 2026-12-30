@@ -30,6 +30,7 @@ import { GroupLabel } from './shared.jsx'
  *   splitMode: string,
  *   gridActive: boolean,
  *   setSplitParam: (...args: any[]) => any,
+ *   onLinkFlights: () => any,
  *   bufferM: any,
  *   buffer: any,
  *   blockSizes: any,
@@ -61,6 +62,7 @@ export default function FlightDrawer({
   splitMode,
   gridActive,
   setSplitParam,
+  onLinkFlights,
   bufferM,
   buffer,
   blockSizes,
@@ -432,10 +434,12 @@ export default function FlightDrawer({
               {unused !== 'grid' && (
                 <Button
                   size="sm"
-                  data-testid="mag-overlap-blocks"
-                  onClick={() => setSplitParam('mode', 'blocks')}
+                  data-testid="mag-overlap-battery"
+                  onClick={
+                    unused === 'kept' ? onLinkFlights : () => setSplitParam('mode', 'battery')
+                  }
                 >
-                  {t('preflight.act.splitBlocks')}
+                  {t(unused === 'kept' ? 'cp.split.linkFlights' : 'preflight.act.splitBattery')}
                 </Button>
               )}
             </div>

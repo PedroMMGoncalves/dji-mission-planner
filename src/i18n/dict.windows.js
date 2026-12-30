@@ -144,8 +144,8 @@ export default {
   },
   'reset.keeps': { pt: 'Fica como está', en: 'Stays as it is' },
   'reset.keeps.settings': {
-    pt: 'Configuração: alcance visual, conjuntos de baterias e zona de descolagem',
-    en: 'Settings: visual range, battery sets and take-off zone',
+    pt: 'Configuração: distância VLOS, conjuntos de baterias e zona de descolagem',
+    en: 'Settings: VLOS range, battery sets and take-off zone',
   },
   'reset.keeps.templates': {
     pt: 'Modelos de missão, língua e projectos guardados em ficheiro',

@@ -76,6 +76,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   e o que fazer, com os mesmos termos em todos. As verificações e os ficheiros exportados não mudam.
 - **O primeiro voo de uma combinação de aeronave e payload já não dá aviso nem nota.**
 - **A falta de um DSM de alta resolução a baixa altura, com o magnetómetro, passa de aviso a nota.**
+- **O aviso da sobreposição lateral do LiDAR diz o que se pediu e o erro de posição que a baixa.** Em
+  terreno plano, a 20 m, o campo dizia 25 % e o aviso 18 %, sem explicar.
+- **O preflight já não propõe, para as fotografias da L3, uma velocidade abaixo da mínima da
+  aeronave**: diz que a sobreposição não se atinge àquela altura.
+- **Com um só voo, linha, ponto ou passagem, os avisos dizem-no no singular.**
+- **Os avisos do magnetómetro propõem «Bateria»**, que liga os voos, e não «Blocos»; com os quadrados
+  de voos feitos, «Dividir de novo».
+- «Folga por voo», «distância VLOS» e «Direcção das linhas» têm o mesmo nome em toda a aplicação.
 
 ### Alterado (magnetómetro por «Bateria»)
 
@@ -107,7 +115,7 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   Os outros voos não mudam, e o preflight diz qual as leva.
 - **«Sobreposição entre voos» diz onde não entra.** Em «Quadrícula», «Faixas» e com uma
   grelha importada não fazia nada, sem se dizer. O campo fica desactivado, guarda o valor, diz
-  porquê e propõe «Blocos», menos na grelha importada, onde também não resolve. A missão não muda.
+  porquê e propõe «Bateria», menos na grelha importada, onde também não resolve. A missão não muda.
 - **O aviso de voos sem nada em comum diz o que resolve em cada divisão.** Por «Faixas» mandava ligar
   uma sobreposição já ligada e sem efeito; em «Quadrícula», acrescentar linhas de controlo, que ali
   não ligam os voos.

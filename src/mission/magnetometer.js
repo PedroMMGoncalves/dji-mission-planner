@@ -668,16 +668,18 @@ export function lineTableCsv(rows) {
 
 /**
  * Porque é que a sobreposição entre voos (`magOverlapLines`) não entra nesta divisão, ou null
- * se entra: `cells`, cada voo só leva as linhas do seu quadrado; `area`, o corte por área
+ * se entra: `cells`, cada voo só leva as linhas do seu quadrado; `kept`, o mesmo nos quadrados
+ * que a «Bateria» guardou de voos feitos (settleDivision); `area`, o corte por área
  * máxima não repete linhas; `grid`, as células vêm num ficheiro e a divisão não conta. Sem
  * divisão não há outro voo a que ligar, e o valor fica à espera de uma.
  * @param {string|null} splitMode
  * @param {boolean} grid há uma grelha importada
- * @returns {'cells'|'area'|'grid'|null}
+ * @returns {'cells'|'kept'|'area'|'grid'|null}
  */
 export function overlapUnused(splitMode, grid) {
   if (grid) return 'grid'
-  if (splitMode === 'battery' || splitMode === 'tiles') return 'cells'
+  if (splitMode === 'battery') return 'kept'
+  if (splitMode === 'tiles') return 'cells'
   return splitMode === 'area' ? 'area' : null
 }
 

@@ -289,8 +289,8 @@ export default {
   /* ---- Orientação das linhas ---- */
   'cp.orientation.title': { pt: 'Direcção das linhas', en: 'Line direction' },
   'cp.orientation.azimuthHint': {
-    pt: 'Azimute das linhas: 0° = Norte–Sul · 90° = Este–Oeste',
-    en: 'Flight line azimuth: 0° = North–South · 90° = East–West',
+    pt: 'Direcção das linhas: 0° = Norte–Sul · 90° = Este–Oeste',
+    en: 'Line direction: 0° = North–South · 90° = East–West',
   },
   'cp.orientation.pending': { pt: 'por aplicar', en: 'not applied yet' },
   'cp.orientation.group': {
@@ -666,8 +666,8 @@ export default {
   'cp.area.turn': { pt: 'Rodar', en: 'Rotate' },
   'cp.area.turnApply': { pt: 'Rodar a área', en: 'Rotate the area' },
   'cp.area.turnHelp': {
-    pt: 'Roda a área à volta do seu centro, com as zonas e as células: positivo no sentido dos ponteiros do relógio. O azimute das linhas não muda. No mapa, a pega por cima da área faz o mesmo, e a do centro move-a; com o foco numa delas, use as setas.',
-    en: 'Rotates the area about its centre, with its zones and cells: positive is clockwise. The flight line azimuth does not change. On the map, the handle above the area does the same, and the one at the centre moves it; with the focus on either, use the arrow keys.',
+    pt: 'Roda a área à volta do seu centro, com as zonas e as células: positivo no sentido dos ponteiros do relógio. A direcção das linhas não muda. No mapa, a pega por cima da área faz o mesmo, e a do centro move-a; com o foco numa delas, use as setas.',
+    en: 'Rotates the area about its centre, with its zones and cells: positive is clockwise. The line direction does not change. On the map, the handle above the area does the same, and the one at the centre moves it; with the focus on either, use the arrow keys.',
   },
   'cp.area.importUseAll': { pt: 'Usar todas as partes como células', en: 'Use all parts as cells' },
   'cp.area.importCrsHint': {
@@ -806,7 +806,7 @@ export default {
   /* ---- Divisão em blocos de voo ---- */
   'cp.split.gridActive': {
     pt: 'Grelha de blocos activa: cada célula é um bloco de voo. A divisão em voos (Faixas, Bateria ou Quadrícula) aplica-se apenas a áreas sem grelha de blocos.',
-    en: 'Block grid active: each cell is a flight block. Splitting into flights (Lines, Battery or Tiles) applies only to areas without a block grid.',
+    en: 'Block grid active: each cell is a flight block. Splitting into flights (Strips, Battery or Tiles) applies only to areas without a block grid.',
   },
   'cp.split.modeNone': { pt: 'Voo único', en: 'Single flight' },
   'cp.split.modeOther': { pt: 'Outra', en: 'Other' },
@@ -859,8 +859,8 @@ export default {
   },
   'cp.split.blockLength': { pt: 'Comprimento ao longo das linhas', en: 'Length along the lines' },
   'cp.split.blocksHint': {
-    pt: 'Faixas de {len} m ao longo das linhas ({strips} faixas). Dentro de cada faixa, cada voo leva as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
-    en: 'Strips of {len} m along the lines ({strips} strips). Within each strip, each flight takes the lines that fit the useful time ({min} min, minus the fixed time) and visual range.',
+    pt: 'Faixas de {len} m ao longo das linhas ({strips} faixas). Dentro de cada faixa, cada voo leva as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e na distância VLOS.',
+    en: 'Strips of {len} m along the lines ({strips} strips). Within each strip, each flight takes the lines that fit the useful time ({min} min, minus the fixed time) and the VLOS range.',
   },
   'cp.split.blocksHelp': {
     pt: 'As linhas partem-se nos limites das faixas, que ficam sobre linhas de controlo voadas dos dois lados. Cada voo leva também os seus troços de controlo.',
@@ -915,7 +915,7 @@ export default {
   },
   'cp.acq.photoOverlapHelp': {
     pt: 'Sobreposição frontal das fotografias, entre cada uma e a seguinte. 70 % serve para colorir a nuvem e fazer o ortomosaico no mesmo voo. Prefira 80 % para um modelo 3D a partir das fotografias, ou com relevo acentuado. Quanto maior a sobreposição, mais devagar se voa. As linhas e a densidade de pontos não mudam.',
-    en: 'Front overlap of the photos, between each one and the next. 70 % is enough to colour the point cloud and make the orthomosaic in the same flight. Prefer 80 % for a 3D model from the photos, or over steep terrain. The higher the overlap, the slower the flight. The lines and the point density do not change.',
+    en: 'Forward overlap of the photos, between each one and the next. 70 % is enough to colour the point cloud and make the orthomosaic in the same flight. Prefer 80 % for a 3D model from the photos, or over steep terrain. The higher the overlap, the slower the flight. The lines and the point density do not change.',
   },
   'cp.acq.photoResult': {
     pt: 'Uma fotografia a cada {s} s ({m} m).',
@@ -982,8 +982,8 @@ export default {
     en: 'Turn on “Follow the terrain”: the magnetic survey requires a constant height above ground.',
   },
   'cp.split.blocksIdle': {
-    pt: 'Com a área desenhada, divide-a em faixas ao longo das linhas e, em cada faixa, em voos com as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
-    en: 'Once the area is drawn, it is split into strips along the lines and, in each strip, into flights with the lines that fit the useful time ({min} min, minus the fixed time) and visual range.',
+    pt: 'Com a área desenhada, divide-a em faixas ao longo das linhas e, em cada faixa, em voos com as linhas que cabem no tempo útil ({min} min, menos o tempo fixo) e na distância VLOS.',
+    en: 'Once the area is drawn, it is split into strips along the lines and, in each strip, into flights with the lines that fit the useful time ({min} min, minus the fixed time) and the VLOS range.',
   },
   'cp.split.fixed': { pt: 'Voos feitos fixos', en: 'Flown flights kept' },
   'cp.split.fixedNote': {
@@ -1001,8 +1001,8 @@ export default {
   'cp.split.redivideRest': { pt: 'Dividir o resto de novo', en: 'Divide the rest again' },
   'cp.split.redivide': { pt: 'Dividir tudo de novo', en: 'Divide everything again' },
   'cp.split.blocksOne': {
-    pt: 'A área cabe numa só faixa (blocos de {len} m ao longo das linhas): as linhas ficam inteiras e cada voo leva as que cabem no tempo útil ({min} min, menos o tempo fixo) e no alcance visual.',
-    en: 'The area fits in a single strip (blocks of {len} m along the lines): lines stay whole and each flight takes those that fit the useful time ({min} min, minus the fixed time) and visual range.',
+    pt: 'A área cabe numa só faixa (blocos de {len} m ao longo das linhas): as linhas ficam inteiras e cada voo leva as que cabem no tempo útil ({min} min, menos o tempo fixo) e na distância VLOS.',
+    en: 'The area fits in a single strip (blocks of {len} m along the lines): lines stay whole and each flight takes those that fit the useful time ({min} min, minus the fixed time) and the VLOS range.',
   },
   'cp.mag.designTitle': {
     pt: 'Desenho do levantamento',
@@ -1111,8 +1111,8 @@ export default {
     en: 'The mission is already at the best combination: {v} m/s and lines {s} m apart ({pct} % side overlap) give {d} pts/m² ({cost}).',
   },
   'lidar.limit.photos': {
-    pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima a que as fotos da L3, no intervalo mínimo entre elas, dão a sobreposição frontal pedida. Para voar com menos pontos, baixe a sobreposição frontal, a taxa de impulsos ou suba.',
-    en: 'That is more than the {w} asked for: {v} m/s is already the highest speed at which the L3 photos, at the minimum interval between them, give the wanted forward overlap. To fly with fewer points, lower the forward overlap or the pulse rate, or fly higher.',
+    pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima a que as fotos da L3, no intervalo mínimo entre elas, dão a sobreposição frontal pedida. Para voar com menos pontos, reduza a sobreposição pretendida das fotografias ou a taxa de impulsos, ou aumente a altura.',
+    en: 'That is more than the {w} asked for: {v} m/s is already the highest speed at which the L3 photos, at the minimum interval between them, give the wanted forward overlap. To fly with fewer points, reduce the wanted photo overlap or the pulse rate, or increase the height.',
   },
   'lidar.limit.aircraft': {
     pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima da aeronave. Para voar com menos pontos, suba.',
@@ -1151,8 +1151,8 @@ export default {
     en: 'objective and proposal',
   },
   'cp.mag.proposalHelp': {
-    pt: 'O espaçamento é o de Reid (1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, use «Derivadas» ou «Modelação».',
-    en: 'The spacing is from Reid (1980); height equal to the source is a rule of thumb. The "Map" objective suits a regional map: with lines further apart than the source, an isolated source can fall between two. To detect it, use "Derivatives" or "Modelling".',
+    pt: 'O espaçamento é o de Reid (1980); a altura igual à fonte é regra prática. O objectivo «Mapa» serve uma carta regional: com as linhas mais afastadas do que a fonte, uma fonte isolada pode ficar entre duas. Para a detectar, use «Derivadas e tilt» ou «Modelação».',
+    en: 'The spacing is from Reid (1980); height equal to the source is a rule of thumb. The “Map” objective suits a regional map: with lines further apart than the source, an isolated source can fall between two. To detect it, use “Derivatives and tilt” or “Modelling”.',
   },
   'cp.mag.proposalRaised': {
     pt: 'Proposta: {h} m de altura (o mínimo de voo, acima da fonte pedida) e linhas a {s} m (Reid, 1980).',
@@ -1192,16 +1192,20 @@ export default {
     en: 'Overlap between flights',
   },
   'cp.mag.overlapUnused.cells': {
-    pt: 'Não entra nesta divisão: cada voo só leva as linhas do seu quadrado, e nada o liga aos outros. Por «Blocos», com linhas de controlo, os voos ficam ligados.',
-    en: 'Does not apply to this split: each flight only takes the lines of its own square, and nothing links it to the others. With “Blocks” and control lines, the flights are linked.',
+    pt: 'Não entra nesta divisão: cada voo só leva as linhas do seu quadrado, e nada o liga aos outros. Por «Bateria», com linhas de controlo, os voos ficam ligados.',
+    en: 'Does not apply to this split: each flight only takes the lines of its own square, and nothing links it to the others. With “Battery” and control lines, the flights are linked.',
+  },
+  'cp.mag.overlapUnused.kept': {
+    pt: 'Não entra nos quadrados da divisão anterior: cada voo só leva as linhas do seu, e nada o liga aos outros. «Dividir de novo» liga os voos.',
+    en: 'Does not apply to the squares of the earlier split: each flight only takes the lines of its own, and nothing links it to the others. “Split again” links the flights.',
   },
   'cp.mag.overlapUnused.area': {
-    pt: 'Não entra por «Faixas»: os voos ligam-se só pelas linhas de controlo. Por «Blocos», cada voo repete também as últimas linhas do anterior.',
-    en: 'Does not apply to “Strips”: the flights are linked only by the control lines. With “Blocks”, each flight also repeats the last lines of the previous one.',
+    pt: 'Não entra por «Faixas»: os voos ligam-se só pelas linhas de controlo. Por «Bateria», cada voo repete também as últimas linhas do anterior.',
+    en: 'Does not apply to “Strips”: the flights are linked only by the control lines. With “Battery”, each flight also repeats the last lines of the previous one.',
   },
   'cp.mag.overlapUnused.grid': {
-    pt: 'Não entra com uma grelha importada: cada célula é um voo só com as suas linhas, e a divisão por «Blocos» não se aplica. Para os ligar, importe só o contorno da área.',
-    en: 'Does not apply to an imported grid: each cell is a flight with only its own lines, and the split by “Blocks” does not apply. To link them, import only the area outline.',
+    pt: 'Não entra com uma grelha importada: cada célula é um voo só com as suas linhas, e a divisão por «Bateria» não se aplica. Para os ligar, importe só o contorno da área.',
+    en: 'Does not apply to an imported grid: each cell is a flight with only its own lines, and the split by “Battery” does not apply. To link them, import only the area outline.',
   },
   'cp.mag.linesUnit': {
     pt: 'linhas',
@@ -1213,7 +1217,7 @@ export default {
   },
   'cp.mag.controlHint': {
     pt: 'Linhas de controlo: perpendiculares às linhas; 0 desliga, 5 a 10 espaçamentos é a regra prática, sem passar de 1000 m. Com blocos convém 5: cada voo nivela-se pelos seus cruzamentos. Ficam todas à mesma distância; as linhas curtas dos cantos só têm os dois cruzamentos com os troços nos cantos ligados. Na divisão por «Linhas», «Bateria» ou «Blocos» cada voo voa, no fim, o troço que cruza as suas linhas, sem voltar aos outros blocos. Sobreposição: cada voo recomeça pelas últimas linhas do anterior (nas mesmas divisões).',
-    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. With blocks, 5 is better: each flight is levelled by its own crossings. They are all the same distance apart; the short lines at the corners only get their two crossings with the corner stretches turned on. When split by "Lines", "Battery" or "Blocks" each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (in the same splits).',
+    en: 'Control lines: perpendicular to the lines; 0 turns them off, 5 to 10 spacings is the rule of thumb, never above 1000 m. With blocks, 5 is better: each flight is levelled by its own crossings. They are all the same distance apart; the short lines at the corners only get their two crossings with the corner stretches turned on. When split by “Lines”, “Battery” or “Blocks” each flight flies, at its end, the stretch that crosses its own lines, without returning to the other blocks. Overlap: each flight starts again with the last lines of the previous one (in the same splits).',
   },
   'cp.mag.cornerControl': {
     pt: 'Troços de controlo nos cantos',
@@ -1248,8 +1252,8 @@ export default {
     en: 'Calibration flight',
   },
   'cp.mag.calHint': {
-    pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo. Com bases marcadas é um voo à parte, a partir da base mais próxima; sem bases e longe das linhas, por «Linhas» ou por «Blocos», também. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Escolha no mapa um ponto onde o campo varie pouco.',
-    en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight. With bases marked it is a separate flight, from the nearest base; also with no bases and far from the lines, split by “Lines” or “Blocks”. Fly it once per field day, and again if the sensor is remounted. Pick on the map a point where the field varies little.',
+    pt: 'Um oito nos rumos das linhas e do controlo, com curvas suaves e sem paragens, à cabeça do primeiro voo. Com bases marcadas é um voo à parte, a partir da base mais próxima; sem bases e longe das linhas, também. Faça-o uma vez por dia de campo, e de novo se desmontar o sensor. Com «Marcar no mapa», escolha um ponto onde o campo varie pouco.',
+    en: 'A figure of eight on the headings of the lines and the control lines, with smooth turns and no stops, at the start of the first flight. With bases marked it is a separate flight, from the nearest base; also with no bases and far from the lines. Fly it once per field day, and again if the sensor is remounted. With “Mark on the map”, choose a point where the field varies little.',
   },
   'cp.mag.calExport': {
     pt: 'Exportar só o voo de calibração (KMZ)',
@@ -1368,8 +1372,8 @@ export default {
   'cp.split.cells': { pt: '{n} células', en: '{n} cells' },
   'cp.split.cellsActive': { pt: ', {n} activas', en: ', {n} active' },
   'cp.split.tileSideCut': {
-    pt: 'Quadrados de {side} m, e não de {asked} m: com esse lado, um voo passava do alcance visual, medido do pior ponto da zona de descolagem.',
-    en: 'Squares of {side} m, not {asked} m: with that side, a flight went beyond visual range, measured from the worst point of the takeoff zone.',
+    pt: 'Quadrados de {side} m, e não de {asked} m: com esse lado, um voo passava da distância VLOS, medida do pior ponto da zona de descolagem.',
+    en: 'Squares of {side} m, not {asked} m: with that side, a flight went beyond the VLOS range, measured from the worst point of the takeoff zone.',
   },
   'cp.split.tooManyCellsTile': {
     pt: 'Demasiadas células (mais de {max}). Aumente o lado do quadrado.',
@@ -1403,8 +1407,8 @@ export default {
     en: 'Slack applied: {pct} % per flight (automatic). With {asked} %, transit to the base or relief put flights over the usable time. Flights in the split: {n}; with {asked} %, {before}.',
   },
   'cp.split.autoSide': {
-    pt: 'Lado máximo aplicado: {m} m (automático). A deslocação à base ou o relevo faziam passar voos do tempo útil, e a folga por voo não chega quando é o alcance visual que limita os blocos. Voos na divisão: {n}; sem isso, {before}.',
-    en: 'Maximum side applied: {m} m (automatic). Transit to the base or relief put flights over the usable time, and slack per flight is not enough when visual range is what limits the blocks. Flights in the split: {n}; without it, {before}.',
+    pt: 'Lado máximo aplicado: {m} m (automático). A deslocação à base ou o relevo faziam passar voos do tempo útil, e a folga por voo não chega quando é a distância VLOS que limita os blocos. Voos na divisão: {n}; sem isso, {before}.',
+    en: 'Maximum side applied: {m} m (automatic). Transit to the base or relief put flights over the usable time, and slack per flight is not enough when the VLOS range is what limits the blocks. Flights in the split: {n}; without it, {before}.',
   },
   'cp.split.squareBlocks': { pt: 'Blocos quadrados de', en: 'Square blocks of' },
   'cp.split.rectBlocks': { pt: 'Blocos rectangulares de', en: 'Rectangular blocks of' },
@@ -1413,12 +1417,12 @@ export default {
     en: '(along the lines × across them)',
   },
   'cp.split.batteryHelp': {
-    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e os blocos cortam-se para cada voo caber no alcance visual: se algum não couber, o cartão di-lo. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Se um voo não couber no tempo útil com a base onde está, ou com o relevo, a divisão deixa mais folga em cada voo, ou faz blocos de lado menor, e di-lo: mover uma base que marcou pode então mudar os blocos. As bases de «Propor bases» não os mudam.',
-    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and the blocks are cut for each flight to fit within visual range: if one does not fit, this card says so. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. If a flight does not fit in the usable time with the base where it is, or with the relief, the split leaves more slack in each flight, or makes blocks with a shorter side, and says so: moving a base you marked can then change the blocks. Bases from “Propose bases” do not change them.',
+    pt: 'A área divide-se em faixas ao longo das linhas, e cada faixa em voos de duração semelhante, com o tempo de cada um confirmado no plano. Nenhum lado de um bloco rectangular passa do «Lado máx. (VLOS)», e os blocos cortam-se para cada voo caber na distância VLOS: se algum não couber, o cartão di-lo. Se os quadrados iguais derem menos voos, ou os mesmos e mais equilibrados, ficam os quadrados. Se um voo não couber no tempo útil com a base onde está, ou com o relevo, a divisão deixa mais folga em cada voo, ou faz blocos de lado menor, e di-lo: mover uma base que marcou pode então mudar os blocos. As bases de «Propor bases» não os mudam.',
+    en: 'The area is divided into strips along the lines, and each strip into flights of similar duration, with the time of each one confirmed on the plan. No side of a rectangular block exceeds the “Max. side (VLOS)”, and the blocks are cut for each flight to fit within the VLOS range: if one does not fit, this card says so. If equal squares need fewer flights, or the same number and better balanced, the squares are kept. If a flight does not fit in the usable time with the base where it is, or with the relief, the split leaves more slack in each flight, or makes blocks with a shorter side, and says so: moving a base you marked can then change the blocks. Bases from “Propose bases” do not change them.',
   },
   'cp.split.batteryLinkedHelp': {
-    pt: 'Com o magnetómetro, «Bateria» divide como «Blocos», com a forma e o comprimento automáticos: as linhas partem-se sobre linhas de controlo voadas dos dois lados, e os voos ficam ligados entre si para se acertar o nível. O corte conta com as bases marcadas: pôr ou mover uma pode mudar os voos. Para escolher a forma ou o comprimento, use «Blocos». Para desligar partes da área, use «Quadrícula», em que os voos não ficam ligados, ou desenhe zonas «Não levantar».',
-    en: 'With the magnetometer, “Battery” splits like “Blocks”, with automatic shape and length: lines are cut on control lines flown from both sides, and the flights are linked to each other so that their levels can be matched. The cut takes the marked bases into account: adding or moving one can change the flights. To choose the shape or the length, use “Blocks”. To turn off parts of the area, use “Tiles”, where flights are not linked, or draw “No survey” zones.',
+    pt: 'Com o magnetómetro, «Bateria» escolhe sozinha a forma e o comprimento dos blocos: as linhas partem-se sobre linhas de controlo voadas dos dois lados, e os voos ficam ligados entre si para se acertar o nível. O corte conta com as bases marcadas: pôr ou mover uma pode mudar os voos. Para os escolher, use «Blocos personalizados», em «Outra». Para desligar partes da área, use «Quadrícula», em que os voos não ficam ligados, ou desenhe zonas «Não levantar».',
+    en: 'With the magnetometer, “Battery” picks the shape and the length of the blocks by itself: lines are cut on control lines flown from both sides, and the flights are linked to each other so that their levels can be matched. The cut takes the marked bases into account: adding or moving one can change the flights. To choose them, use “Custom blocks”, under “Other”. To turn off parts of the area, use “Tiles”, where flights are not linked, or draw “No survey” zones.',
   },
   'cp.split.cellsFlownOne': {
     pt: 'O quadrado que estava desligado volta a ser voado: nesta divisão não há quadrados. Se não é para voar, desenhe aí uma zona «Não levantar».',
@@ -1443,16 +1447,20 @@ export default {
     en: ', sized for {min} usable min per flight',
   },
   'cp.split.sideInSight': {
-    pt: ', limitados pelo alcance visual (cada voo vê-se inteiro do pior ponto da zona de descolagem)',
-    en: ', limited by visual range (each flight is seen whole from the worst point of the takeoff zone)',
+    pt: ', limitados pela distância VLOS (cada voo vê-se inteiro do pior ponto da zona de descolagem)',
+    en: ', limited by the VLOS range (each flight is seen whole from the worst point of the takeoff zone)',
   },
   'cp.split.sideShort': {
-    pt: ', já perto do limite de {max} células, e não chegam para o alcance visual',
-    en: ', already close to the {max}-cell limit, and still too large for visual range',
+    pt: ', já perto do limite de {max} células, e ainda excedem a distância VLOS',
+    en: ', already close to the {max}-cell limit, and still beyond the VLOS range',
   },
   'cp.split.outOfSight': {
     pt: '{n} de {total} voos excedem a distância VLOS. O maior tem {m} m de raio; o máximo é {r} m (a distância VLOS menos a zona de descolagem).',
-    en: '{n} of {total} flights exceed the VLOS distance. The largest has a {m} m radius; the maximum is {r} m (the VLOS distance minus the take-off zone).',
+    en: '{n} of {total} flights exceed the VLOS range. The largest has a {m} m radius; the maximum is {r} m (the VLOS range minus the take-off zone).',
+  },
+  'cp.split.outOfSightOne': {
+    pt: '1 voo excede a distância VLOS. Tem {m} m de raio; o máximo é {r} m (a distância VLOS menos a zona de descolagem).',
+    en: '1 flight exceeds the VLOS range. It has a {m} m radius; the maximum is {r} m (the VLOS range minus the take-off zone).',
   },
   'cp.split.outOfSight.cells': {
     pt: 'A divisão não faz mais de {max} células: reparta a área por vários projectos, com menos hectares cada um.',

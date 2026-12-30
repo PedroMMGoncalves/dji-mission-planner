@@ -298,7 +298,7 @@ describe('fachada e órbita', () => {
   })
 
   test('o primeiro voo de uma combinação não dá aviso nem nota', () => {
-    const unverified = { aircraft: 'M4T', payload: 'x', mode: 'x' }
+    const unverified = { aircraft: 'M4T', payload: 'x' }
     const items = [
       ...preflightPlan({ plan: P, unverified }),
       ...preflightArea({ ...ctx, plan: P, unverified }),
@@ -321,7 +321,6 @@ describe('fachada e órbita', () => {
     const unverified = {
       aircraft: 'DJI Matrice 300 RTK',
       payload: 'Zenmuse P1',
-      mode: 'Área',
       enums: observedPayloadEnums(PAYLOADS.P1),
     }
     for (const items of [
@@ -347,7 +346,7 @@ describe('fachada e órbita', () => {
     expect(
       find(preflightPlan({ plan: P, unverified: { enums: '65535/0' } }), 'unverified-combo-enums')
         .params,
-    ).toEqual({ aircraft: '', payload: '', mode: '', enums: '65535/0' })
+    ).toEqual({ aircraft: '', payload: '', enums: '65535/0' })
     // sem enums observados, nada: o primeiro voo já não se lembra
     const sem = preflightPlan({ plan: P, unverified: { ...unverified, enums: null } })
     expect(codes(sem).filter((c) => c.includes('unverified-combo'))).toEqual([])

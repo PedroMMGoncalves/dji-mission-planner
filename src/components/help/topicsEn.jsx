@@ -147,8 +147,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <p>
                 <strong>Geophysics</strong> — the survey with the MagDrone R3 magnetometer, on the
                 Matrice 300 RTK or the Matrice 400. It uses the cards of “Area” and picks the sensor
-                and the “Blocks” split by itself. “Follow the terrain” is mandatory: without it, the
-                export is blocked.
+                and the “Battery” split by itself. “Follow the terrain” is mandatory: without it,
+                the export is blocked.
               </p>
               <ul>
                 <li>
@@ -175,14 +175,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 figure cannot be seen whole from the base, the preflight warns and offers{' '}
                 <strong>Take off from the calibration point</strong>: you take the aircraft to that
                 point and take off there. With no bases, the figure goes at the start of the first
-                flight; with “Battery”, “Tiles” or an imported grid it stays out of the mission, and
-                card 3 says so and exports it separately. On the map the figure is drawn in magenta,
-                with the name of its flight; dashed, if it stays out of the mission. For the other
-                field days, “Export only the calibration flight (KMZ)” gives it on its own.
-              </p>
-              <p>
-                No magnetometer mission exported by the app has been flown yet: make a short test
-                flight first.
+                flight; with “Tiles” or an imported grid it stays out of the mission, and card 3
+                says so and exports it separately. On the map the figure is drawn in magenta, with
+                the name of its flight; dashed, if it stays out of the mission. For the other field
+                days, “Export only the calibration flight (KMZ)” gives it on its own.
               </p>
             </>
           ),
@@ -215,10 +211,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
           body: (
             <p>
               <strong>Orbit</strong> — in the “Point of interest (POI)” section, “Mark POI” and
-              click the target; in “Orbit geometry” set radius (or target GSD), levels and step, and
-              the rings appear seen from the side, with the points per turn and the gimbal per
-              level. Capture as photo (rings, one photo per waypoint), video (a continuous recording
-              spiral, with the gimbal turning without steps) or{' '}
+              click the target; in “Orbit geometry” set radius (or “Target GSD at range”), levels
+              and step, and the rings appear seen from the side, with the points per turn and the
+              gimbal per level. Capture as photo (rings, one photo per waypoint), video (a
+              continuous recording spiral, with the gimbal turning without steps) or{' '}
               <strong>several pitches (with stops)</strong>: the aircraft stops at each point and
               takes one photo per pitch (by default −45°, 0° and the gimbal limit minus 5°). In the
               summary, exports a single mission (“Export to Pilot 2”, the same button as in the
@@ -483,7 +479,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 </li>
                 <li>
                   The bases, the calibration point and the zones outside the area stay where they
-                  are, and the flight line azimuth does not change.
+                  are, and the line direction does not change.
                 </li>
                 <li>
                   <strong>Align with a side</strong> (drawer of card 3, or a{' '}
@@ -653,7 +649,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
               — redoes it. In a field you are typing in, they belong to the field.
             </li>
             <li>
-              <Kbd>Click a cell</Kbd> (“Battery” or “Tiles” split) — turns it off or on again.
+              <Kbd>Click a cell</Kbd> (“Battery” or “Tiles” split; in “Geophysics”, only “Tiles”) —
+              turns it off or on again.
             </li>
             <li>
               <Kbd>Esc</Kbd> — leaves the toolbar tool or deselects what is selected on the map, or
@@ -696,13 +693,13 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <p>
                 <strong>Whole lines</strong> (under “Other”) — cuts the route at the end of a line,
                 with the fewest flights that fit the usable time. The lines stay whole: it suits a
-                narrow area. It does not look at the visual range; if a flight does not fit in it,
-                the card and the preflight warn.
+                narrow area. It does not look at the VLOS range; if a flight exceeds it, the card
+                and the preflight warn.
               </p>
               <p>
                 <strong>Custom blocks</strong> (under “Other”) — only in “Geophysics”: cuts the area
                 into strips across the lines and each strip into flights, by the usable time and the
-                visual range, with the shape and length you set. “Battery” does the same there, with
+                VLOS range, with the shape and length you set. “Battery” does the same there, with
                 both automatic.
               </p>
               <p>
@@ -803,7 +800,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 If that way, in a straight line, passes over a <strong>“No overflight”</strong> zone
                 or too close to it, the app goes around it: it adds points at the start and the end
                 of the route in the KMZ. The detour is shown on the map as a dashed line, and counts
-                for the time, the battery and the visual range.
+                for the time, the battery and the VLOS range.
               </p>
               <h3>When the export is blocked</h3>
               <ul>
@@ -854,10 +851,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
               directions), and taking off anywhere in it you fly between 0 and +gain metres above
               the plan (gain = highest − lowest elevation). Near a cliff, the radius shrinks to the
               largest ring with at most 10 m of relief (the maximum in Settings) and the preflight
-              warns. Visual range and transit are measured from the zone’s worst point: the block’s
-              farthest vertex plus r. On the map, the selected base (a click on its marker) shows
-              the zone filled and, if it was reduced, the requested radius dashed — the same scheme
-              as in Settings.
+              warns. The VLOS range and transit are measured from the zone’s worst point: the
+              block’s farthest vertex plus r. On the map, the selected base (a click on its marker)
+              shows the zone filled and, if it was reduced, the requested radius dashed — the same
+              scheme as in Settings.
             </p>
           ),
         },
@@ -1155,18 +1152,18 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 <strong>Per-waypoint trigger</strong> — with “Trigger by: Waypoint”, each line is
                 densified into waypoints at equal steps ≤ interval and every one carries a
                 take-photo action (no distance trigger); the overshoot takes no photos. With “Follow
-                terrain”, the photo points become part of the terrain-following route and each one
-                takes the profile height at that spot. “Stop at waypoints” chooses between stopping
-                only at line corners (default) or at every point.
+                the terrain”, the photo points become part of the terrain-following route and each
+                one takes the profile height at that spot. “Stop at waypoints” chooses between
+                stopping only at line corners (default) or at every point.
               </p>
               <p>
                 <strong>Only what the sensor uses is shown</strong> — with the Zenmuse L3 the file
                 carries the gimbal at −90°, photos by time and the route heading, as Pilot 2 writes
                 them, and extends every line by at least 30 m with IMU calibration on. The size and
-                front overlap of the photos are set in card 1, with the other L3 parameters. A LiDAR
-                that records under its own control carries no trigger and no gimbal angle. From a
-                camera to a LiDAR, the overlaps change to those of that sensor type, and come back
-                with it.
+                forward overlap of the photos are set in card 1, with the other L3 parameters. A
+                LiDAR that records under its own control carries no trigger and no gimbal angle.
+                From a camera to a LiDAR, the overlaps change to those of that sensor type, and come
+                back with it.
               </p>
             </>
           ),

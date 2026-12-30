@@ -162,7 +162,10 @@ describe('o que o preflight lê', () => {
   })
 
   it('a nuvem de pontos: o que falta e o tempo da calibração', () => {
-    const o = { altitudeM: 80, speed: 8, frontOverlapPct: 70, wpmlVersion: '1.0.6', t: (k) => k }
+    const o = {
+      ...{ altitudeM: 80, speed: 8, minSpeed: 1, frontOverlapPct: 70 },
+      ...{ wpmlVersion: '1.0.6', t: (k) => k },
+    }
     expect(pointCloudInput(null, o)).toBeNull()
     const pc = { missing: ['rate', 'photo'], imuCalibration: false, calibration: null }
     expect(pointCloudInput(pc, o)).toMatchObject({

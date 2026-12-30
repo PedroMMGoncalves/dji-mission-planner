@@ -429,8 +429,32 @@ describe('preflight da cobertura', () => {
     const baixa = items({ ...base, low: true, worst: { pct: 12.7, aglM: 30, at: [-8, 39] } })
     expect(baixa).toMatchObject([{ level: 'warn', code: 'lidar-overlap-low' }])
     expect(baixa[0].params).toMatchObject({ pct: 12, min: MIN_LIDAR_SIDE_OVERLAP_PCT })
+    // com o espaçamento à mão não se pediu sobreposição nenhuma
+    const worst = { pct: 12.7, aglM: 30, at: [-8, 39] }
+    const manual = items({ ...base, low: true, worst, asked: { spacingM: 31.5 }, errM: 1.5 })
+    expect(manual).toMatchObject([
+      { code: 'lidar-overlap-low-spacing', params: { s: 31.5, err: 1.5, pct: 12 } },
+    ])
     expect(items(base)).toEqual([])
     expect(items(null)).toEqual([])
+  })
+  test('em terreno plano, o aviso diz o pedido e o erro de posição que o baixa', () => {
+    // 25 % a 20 m: a faixa chega, o erro de posição do GNSS é que a põe abaixo de 20 %
+    const at = (horizontalM, params = {}) =>
+      planLidar(
+        context({
+          project: { params: { altitude: 20, speed: 5, sideOverlap: 25, ...params } },
+          follow: true,
+          ctx: { posError: { verticalM: 0.5, horizontalM } },
+        }),
+      ).coverage
+    expect(at(0).low).toBe(false)
+    const [aviso] = items(at(1.5))
+    expect(aviso.code).toBe('lidar-overlap-low')
+    expect(aviso.params).toMatchObject({ asked: 25, err: 1.5, agl: 20 })
+    expect(aviso.params.pct).toBeLessThan(20)
+    const [manual] = items(at(1.5, { spacingMode: 'manual', manualSpacing: 26 }))
+    expect(manual).toMatchObject({ code: 'lidar-overlap-low-spacing', params: { s: 26 } })
   })
   test('a orla tolerada que passa de 1 % da área diz-se, com os hectares', () => {
     const doze = { ...base, areaM2: 120_000 }
