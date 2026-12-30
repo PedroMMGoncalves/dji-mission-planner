@@ -1,11 +1,12 @@
 // As fotografias da Zenmuse L3, nos parâmetros dela (cartão 1 do painel da área).
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { pointCloudPhotos } from '../../mission/pointCloud.js'
 import { PARAM_LIMITS } from '../../mission/defaults.js'
 import { SelectChevron, selectInput } from '../Cards.jsx'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
+import { byKeyboard } from '../ui/focus.js'
 import { Help } from '../ui/Help.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 
@@ -40,6 +41,7 @@ export default function LidarPhotos({
   speedRange,
 }) {
   const helpId = useId()
+  const overlapRef = useRef(/** @type {HTMLInputElement|null} */ (null))
   const photos = pointCloudPhotos({
     altitudeM: params.altitude,
     speed,
@@ -69,6 +71,7 @@ export default function LidarPhotos({
       </Field>
       <Field label={t('cp.acq.photoOverlap')} unit="%">
         <NumberInput
+          ref={overlapRef}
           className={fieldInput}
           testId="l3-photo-overlap"
           aria-describedby={helpId}
@@ -103,7 +106,13 @@ export default function LidarPhotos({
       {photos?.short && (
         <div className="col-span-2" data-testid="l3-photo-short">
           {reachable ? (
-            <Button data-testid="l3-photo-slower" onClick={() => setParam('speed', slower)}>
+            <Button
+              data-testid="l3-photo-slower"
+              onClick={(e) => {
+                if (byKeyboard(e)) overlapRef.current?.focus()
+                setParam('speed', slower)
+              }}
+            >
               {t('cp.acq.photoSlow', { v: slower })}
             </Button>
           ) : (

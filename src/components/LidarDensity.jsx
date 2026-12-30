@@ -11,6 +11,8 @@ import { proposalCost } from '../mission/lidarProposal.js'
 import NumberInput from './NumberInput.jsx'
 import { Button } from './ui/Button.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
+import { byKeyboard } from './ui/focus.js'
+import { Units } from './ui/Units.jsx'
 
 /**
  * @param {{lidar: any, acrossM: number|null, hasArea: boolean}} props `lidar`:
@@ -24,6 +26,7 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
   const [asked, setAsked] = useState(/** @type {any} */ (null))
   // só o último pedido conta; com um mosaico a conta leva segundos
   const last = useRef(0)
+  const fieldRef = useRef(/** @type {HTMLInputElement|null} */ (null))
   useEffect(
     () => () => {
       last.current += 1
@@ -45,6 +48,7 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
     <>
       <Field label={t('lidar.wanted')} unit="pts/m²" help={t('lidar.wantedHelp')} helpAlign="top">
         <NumberInput
+          ref={fieldRef}
           className={fieldInput}
           testId="lidar-density-wanted"
           value={asked?.wanted ?? null}
@@ -79,31 +83,39 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
       )}
       {fresh && p && (
         <p className={`${below} text-slate-300`} data-testid="lidar-density-proposal" role="status">
-          {p.error
-            ? t(`lidar.error.${p.error}`, { cap: p.capM ?? '', max: p.maxDensity ?? '' })
-            : t(p.same ? 'lidar.same' : 'lidar.proposal', {
-                v: p.speed.toFixed(1),
-                s: p.spacingM.toFixed(1),
-                pct: Math.round(100 * (1 - p.spacingM / acrossM)),
-                d: Math.round(p.density),
-                min:
-                  p.minimum == null
-                    ? ''
-                    : t('lidar.minimum', {
-                        min: rangeText(p.minimum[0], p.minimum[1], Math.round),
-                      }),
-                cost: t(cost.key, cost.params),
-              })}
-          {p.limit && ` ${t(`lidar.limit.${p.limit}`, { w: asked.wanted, v: p.speed.toFixed(1) })}`}
+          <Units>
+            {p.error
+              ? t(`lidar.error.${p.error}`, { cap: p.capM ?? '', max: p.maxDensity ?? '' })
+              : t(p.same ? 'lidar.same' : 'lidar.proposal', {
+                  v: p.speed.toFixed(1),
+                  s: p.spacingM.toFixed(1),
+                  pct: Math.round(100 * (1 - p.spacingM / acrossM)),
+                  d: Math.round(p.density),
+                  min:
+                    p.minimum == null
+                      ? ''
+                      : t('lidar.minimum', {
+                          min: rangeText(p.minimum[0], p.minimum[1], Math.round),
+                        }),
+                  cost: t(cost.key, cost.params),
+                })}
+          </Units>
+          {p.limit && (
+            <Units>
+              {` ${t(`lidar.limit.${p.limit}`, { w: asked.wanted, v: p.speed.toFixed(1) })}`}
+            </Units>
+          )}
           {p.faster && (
             <>
               {' '}
-              {t('lidar.faster', {
-                khz: p.faster.khz,
-                cap: p.faster.capM,
-                v: p.faster.speed.toFixed(1),
-                s: p.faster.spacingM.toFixed(1),
-              })}
+              <Units>
+                {t('lidar.faster', {
+                  khz: p.faster.khz,
+                  cap: p.faster.capM,
+                  v: p.faster.speed.toFixed(1),
+                  s: p.faster.spacingM.toFixed(1),
+                })}
+              </Units>
             </>
           )}
         </p>
@@ -113,7 +125,8 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
           size="lg"
           className="col-span-2"
           data-testid="lidar-density-apply"
-          onClick={() => {
+          onClick={(e) => {
+            if (byKeyboard(e)) fieldRef.current?.focus()
             apply(p.patch)
             setAsked(null)
           }}

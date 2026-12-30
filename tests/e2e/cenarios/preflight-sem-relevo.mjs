@@ -116,6 +116,13 @@ scenario('preflight-bloqueia-terreno-em-falta', async () => {
     /1 bloqueio|1 blocker/.test(await pill2.innerText()) && !(await exportBtn.isEnabled()),
     await pill2.innerText(),
   )
+  await abrirNoPainel(page, 'voo')
+  const voo = page.getByTestId('card-voo')
+  check(
+    'cartão 3: «Seguir o terreno» sem relevo avisa, com o botão para o descarregar',
+    (await aparece(voo.getByTestId('follow-no-terrain'))) &&
+      (await voo.getByRole('button', { name: DOWNLOAD_GLOBAL }).count()) === 1,
+  )
 
   // com o MDT importado o bloqueio desaparece e a exportação volta
   await page.locator('input[accept=".tif,.tiff"]').setInputFiles(fx.dem)
@@ -124,6 +131,10 @@ scenario('preflight-bloqueia-terreno-em-falta', async () => {
     'preflight: com o MDT carregado o bloqueio desaparece',
     !/bloqueio|blocker/.test(await page.getByTestId('preflight-pill').innerText()) ||
       /0 bloqueios|0 blockers/.test(await page.getByTestId('preflight-pill').innerText()),
+  )
+  check(
+    'cartão 3: com relevo, o aviso sai',
+    (await voo.getByTestId('follow-no-terrain').count()) === 0,
   )
   check('preflight: sem erros de página', errors.length === 0, errors.join(' | '))
   await page.close()

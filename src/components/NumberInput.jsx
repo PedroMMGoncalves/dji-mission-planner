@@ -26,7 +26,7 @@ const INPUT_CLASS =
  * @param {{value: any, onChange: (v: any) => void, min?: number, max?: number,
  *   step?: number, wrap?: (n: number) => number, holdBelow?: number, wide?: boolean, testId?: string, label?: string,
  *   allowEmpty?: boolean, placeholder?: string, className?: string, disabled?: boolean,
- *   'aria-describedby'?: string}} props
+ *   'aria-describedby'?: string, ref?: import('react').Ref<HTMLInputElement>}} props
  */
 export default function NumberInput({
   value,
@@ -44,6 +44,7 @@ export default function NumberInput({
   className,
   disabled = false,
   'aria-describedby': describedBy,
+  ref,
 }) {
   const [draft, setDraft] = useState(/** @type {string | null} */ (null))
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined))
@@ -80,6 +81,7 @@ export default function NumberInput({
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <input
+      ref={ref}
       type="number"
       aria-label={label}
       aria-describedby={describedBy}

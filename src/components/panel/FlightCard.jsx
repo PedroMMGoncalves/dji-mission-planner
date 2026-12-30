@@ -1,24 +1,38 @@
 // Cartão 3 do painel da área com câmara ou LiDAR: os campos que se decidem em cada missão, o que
 // deles sai, a direcção das linhas e o terreno; o resto na gaveta (FlightDrawer.jsx). Com o
 // magnetómetro, MagFlightCard.jsx.
+import { useEffect, useMemo, useRef } from 'react'
+import { flownPhotoSteps } from '../../mission/photoPace.js'
 import LidarDensity from '../LidarDensity.jsx'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
-import { Notice } from '../ui/Notice.jsx'
+import { byKeyboard } from '../ui/focus.js'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
-import {
-  FlightNotices,
-  LineDirection,
-  StateText,
-  followErrorText,
-  followWarnings,
-} from './flightParts.jsx'
-import { drawerState, flightResult } from './flightState.js'
+import { Units } from '../ui/Units.jsx'
+import { FlightNotices, LineDirection, StateText, TerrainNotes } from './flightParts.jsx'
+import { drawerState, flightResult, photoStep } from './flightState.js'
 
 /** Abaixo desta sobreposição frontal, um intervalo escrito à mão leva um aviso (%). */
 const LOW_FRONT_PCT = 60
+
+/**
+ * Voltar de um valor escrito à mão à sobreposição.
+ * @param {{testId: string, label: string, onBack: (keyboard: boolean) => void}} props
+ *   `onBack`: se se carregou com o teclado
+ */
+const BackButton = ({ testId, label, onBack }) => (
+  <Button
+    size="lg"
+    variant="ghost"
+    className="self-start px-0! underline underline-offset-4"
+    data-testid={testId}
+    onClick={(e) => onBack(byKeyboard(e))}
+  >
+    {label}
+  </Button>
+)
 
 /**
  * Cartão 3 do painel: os parâmetros de voo, a direcção das linhas e o seguimento de terreno.
@@ -51,6 +65,8 @@ const LOW_FRONT_PCT = 60
  *   validation: any,
  *   onSetAngleOptimal: (...args: any[]) => any,
  *   terrainReady: boolean,
+ *   terrainStatus: string,
+ *   terrainButtons: any,
  *   terrainCovers: any,
  *   terrainResult: any,
  *   uses: import('../../data/sensorTypes.js').SensorControls,
@@ -59,8 +75,11 @@ const LOW_FRONT_PCT = 60
  *   spacing: number|null,
  *   acrossM: number|null,
  *   pace: import('../../mission/photoPace.js').PhotoPace|null,
+ *   plan: any,
+ *   blocks: any[]|null,
  *   pointDensity: any,
- * }} props `groups`: o estado do que está na gaveta; `acrossM`: a largura da faixa
+ * }} props `groups`: o estado do que está na gaveta; `acrossM`: a largura da faixa;
+ *   `blocks`: os voos em que o plano se dividiu
  */
 export default function FlightCard({
   t,
@@ -91,6 +110,9 @@ export default function FlightCard({
   validation,
   onSetAngleOptimal,
   terrainReady,
+  terrainStatus,
+  // descarregar ou importar o relevo, os do cartão «Área e relevo»
+  terrainButtons,
   terrainCovers,
   terrainResult,
   uses,
@@ -99,6 +121,8 @@ export default function FlightCard({
   spacing,
   acrossM,
   pace,
+  plan,
+  blocks,
   // a densidade que sai agora, também sem área; null se não se sabe a taxa do sensor
   pointDensity,
   // o rótulo de um voo pelo id
@@ -106,28 +130,34 @@ export default function FlightCard({
 }) {
   const range = routeClearance
   const varies = !tf && Number.isFinite(range?.minM) && Number.isFinite(range?.maxM)
+  const perPoint = !isLidar && params.triggerMode === 'waypoint'
+  const steps = useMemo(
+    () => (perPoint ? flownPhotoSteps(blocks?.length ? blocks : [plan]) : null),
+    [perPoint, blocks, plan],
+  )
   const result = flightResult(t, {
     params,
     spacingM: spacing,
     acrossM,
     pace: isLidar ? null : pace,
+    steps,
     density: isLidar ? pointDensity : null,
     varies,
   })
   const manualSide = params.spacingMode === 'manual'
   const manualFront = !isLidar && params.intervalMode === 'manual'
   const timed = params.triggerMode === 'time'
-  const back = (id, label, change) => (
-    <Button
-      size="lg"
-      variant="ghost"
-      className="self-start px-0! underline underline-offset-4"
-      data-testid={id}
-      onClick={change}
-    >
-      {t(label)}
-    </Button>
-  )
+  const frontPct = manualFront && pace ? photoStep(pace, { params, steps }).minPct : null
+  // «Voltar à sobreposição» desaparece ao carregar: o foco passa ao campo que volta, que só
+  // existe depois, e não se tira a quem entretanto o tenha
+  const frontRef = useRef(/** @type {HTMLInputElement|null} */ (null))
+  const sideRef = useRef(/** @type {HTMLInputElement|null} */ (null))
+  const focusNext = useRef(/** @type {'front'|'side'|null} */ (null))
+  useEffect(() => {
+    const field = { front: frontRef, side: sideRef }[focusNext.current]
+    focusNext.current = null
+    if (document.activeElement === document.body) field?.current?.focus()
+  }, [manualFront, manualSide])
   return (
     <Section
       n={3}
@@ -187,6 +217,7 @@ export default function FlightCard({
           ) : (
             <Field label={t('cp.flight.frontOverlap')} unit="%">
               <NumberInput
+                ref={frontRef}
                 className={fieldInput}
                 value={params.frontOverlap}
                 min={0}
@@ -211,6 +242,7 @@ export default function FlightCard({
           <Field label={t('cp.flight.sideOverlap')} unit="%">
             <NumberInput
               key="pct"
+              ref={sideRef}
               className={fieldInput}
               value={params.sideOverlap}
               min={0}
@@ -241,20 +273,36 @@ export default function FlightCard({
           className="text-[13px] leading-relaxed text-pretty text-slate-300"
           data-testid="flight-result"
         >
-          {result}
+          <Units>{result}</Units>
         </p>
       )}
-      {manualFront && pace?.overlapPct < LOW_FRONT_PCT && (
+      {frontPct != null && frontPct < LOW_FRONT_PCT && (
         <p className="text-xs leading-relaxed text-amber-300" data-testid="interval-overlap-low">
           {t('cp.flight.intervalOverlapLow')}
         </p>
       )}
       {(manualSide || manualFront) && (
         <div className="-my-2 flex flex-col">
-          {manualFront &&
-            back('back-to-front', 'cp.flight.backToFront', () => setParam('intervalMode', 'auto'))}
-          {manualSide &&
-            back('back-to-side', 'cp.flight.backToSide', () => setParam('spacingMode', 'auto'))}
+          {manualFront && (
+            <BackButton
+              testId="back-to-front"
+              label={t('cp.flight.backToFront')}
+              onBack={(keyboard) => {
+                if (keyboard) focusNext.current = 'front'
+                setParam('intervalMode', 'auto')
+              }}
+            />
+          )}
+          {manualSide && (
+            <BackButton
+              testId="back-to-side"
+              label={t('cp.flight.backToSide')}
+              onBack={(keyboard) => {
+                if (keyboard) focusNext.current = 'side'
+                setParam('spacingMode', 'auto')
+              }}
+            />
+          )}
         </div>
       )}
       <FlightNotices
@@ -288,18 +336,16 @@ export default function FlightCard({
           disabled={!terrainFollow.enabled && !(terrainReady && terrainCovers)}
           onChange={(on) => setTerrainFollow({ ...terrainFollow, enabled: on })}
         />
-        {/* as cotas e os waypoints estão na gaveta; os avisos, aqui */}
-        {tf &&
-          terrainResult &&
-          !terrainResult.error &&
-          followWarnings(t, terrainResult, flightLabelOf).map((w, i) => (
-            <p key={i} className="text-xs leading-relaxed text-amber-300">
-              {w}
-            </p>
-          ))}
-        {tf && terrainResult?.error && (
-          <Notice tone="error">{followErrorText(terrainResult, t)}</Notice>
-        )}
+        <TerrainNotes
+          t={t}
+          tf={tf}
+          hasRing={hasRing}
+          terrainStatus={terrainStatus}
+          terrainCovers={terrainCovers}
+          terrainButtons={terrainButtons}
+          terrainResult={terrainResult}
+          flightLabelOf={flightLabelOf}
+        />
       </div>
     </Section>
   )

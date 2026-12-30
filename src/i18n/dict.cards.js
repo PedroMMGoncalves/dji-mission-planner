@@ -347,6 +347,7 @@ export default {
   'cards.sum.datum': { pt: 'Datum vertical: {datum}', en: 'Vertical datum: {datum}' },
   'cards.sum.agl': { pt: '{m} m AGL', en: '{m} m AGL' },
   'cards.sum.rel': { pt: '{m} m acima da descolagem', en: '{m} m above take-off' },
+  'cards.sum.changed': { pt: '(alterado)', en: '(changed)' },
   'cards.sum.tf': { pt: 'segue o terreno', en: 'follows the terrain' },
   'cards.sum.flights': { pt: '{n} voos de {range} min', en: '{n} flights of {range} min' },
   'cards.sum.flightsOne': { pt: '1 voo de {range} min', en: '1 flight of {range} min' },
