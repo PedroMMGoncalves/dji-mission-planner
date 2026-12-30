@@ -58,20 +58,26 @@ export function baseZoneFor(basePoint, { elevationAt, zoneConfig = null, baseRad
  * por base, a mais baixa das deles (cada voo tem a sua, `blockRefs`); numa rota
  * única, a da zona da base de referência; senão a mínima da área, também com um
  * voo de calibração que tem a sua cota (`common` a null).
+ *
+ * Com voos (`blocks`), a mínima é a do relevo debaixo da rota de cada um: a ligação do fim de
+ * um ao princípio do seguinte, na rota composta, ninguém a voa, e um vale ali mudava a altura
+ * de todos.
  * @param {{elevationAt?: ((lon: number, lat: number) => number|null)|null,
- *   waypoints: number[][]|null, blockRefs?: {common: number|null}|null,
+ *   waypoints: number[][]|null, blocks?: {waypoints: number[][]}[]|null, blockRefs?: {common: number|null}|null,
  *   refBase?: {id: string, point: number[]}|null, zones?: Record<string, any>}} args
  * @returns {(Omit<Reference, 'source'> & {source: Reference['source']|'bases'})|null}
  */
 export function areaReference({
   elevationAt,
-  waypoints,
+  waypoints: route,
+  blocks = null,
   blockRefs = null,
   refBase = null,
   zones = {},
 }) {
-  if (typeof elevationAt !== 'function' || !waypoints?.length) return null
-  const area = referenceElevation({ elevationAt, basePoint: null, waypoints })
+  if (typeof elevationAt !== 'function' || !route?.length) return null
+  const { waypoints, breaks } = blocks?.length ? flownParts(blocks) : { waypoints: route }
+  const area = referenceElevation({ elevationAt, basePoint: null, waypoints, breaks })
   if (blockRefs?.common != null)
     return { ...area, elev: blockRefs.common, source: 'bases', baseOutside: false }
   if (!refBase) return area
@@ -79,15 +85,27 @@ export function areaReference({
   if (z && !z.error)
     return { ...area, elev: z.refElev, source: 'base', baseOutside: false, zone: z }
   // fora do relevo: a mínima da área, e o aviso de sempre
-  return referenceElevation({ elevationAt, basePoint: refBase.point, waypoints })
+  return referenceElevation({ elevationAt, basePoint: refBase.point, waypoints, breaks })
+}
+
+/** Os pontos de todos os voos, e onde começa cada um (forEachRouteSample). */
+function flownParts(blocks) {
+  const waypoints = []
+  const breaks = []
+  for (const b of blocks) {
+    if (waypoints.length > 0) breaks.push(waypoints.length)
+    for (const w of b.waypoints) waypoints.push(w)
+  }
+  return { waypoints, breaks }
 }
 
 /**
  * @param {{elevationAt?: ((lon: number, lat: number) => number|null)|null,
- *   basePoint?: number[]|null, waypoints?: number[][]|null}} args
+ *   basePoint?: number[]|null, waypoints?: number[][]|null, breaks?: number[]|null}} args
+ *   `breaks`: os troços que não se voam (forEachRouteSample)
  * @returns {Reference}
  */
-export function referenceElevation({ elevationAt, basePoint, waypoints }) {
+export function referenceElevation({ elevationAt, basePoint, waypoints, breaks = null }) {
   const none = {
     elev: null,
     source: null,
@@ -97,7 +115,7 @@ export function referenceElevation({ elevationAt, basePoint, waypoints }) {
     reliefM: null,
   }
   if (typeof elevationAt !== 'function') return none
-  const range = terrainRangeAlong(waypoints ?? [], { elevationAt })
+  const range = terrainRangeAlong(waypoints ?? [], { elevationAt, breaks })
   const terrain = range
     ? { terrainMin: range.minM, terrainMax: range.maxM, reliefM: range.maxM - range.minM }
     : { terrainMin: null, terrainMax: null, reliefM: null }

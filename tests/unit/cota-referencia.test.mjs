@@ -3,7 +3,9 @@
 // escolha em que descolar em qualquer ponto da area poe o drone mais alto, e
 // nunca mais baixo, do que o planeado.
 import { describe, it, expect } from 'vitest'
-import { referenceElevation } from '../../src/mission/reference.js'
+import { areaReference, referenceElevation } from '../../src/mission/reference.js'
+import { planMissionFromProject } from '../../src/mission/planFromProject.js'
+import { missao } from '../lib/calibracao-em-celulas.mjs'
 import {
   routeClearance,
   terrainHolesAlong,
@@ -229,5 +231,49 @@ describe('M3-T10: baseZoneFor (a zona da base do corredor e do circular)', () =>
     expect(baseZoneFor(base, { elevationAt: null, zoneConfig })).toBeNull()
     expect(baseZoneFor(null, { elevationAt: patamar, zoneConfig })).toBeNull()
     expect(baseZoneFor(base, { elevationAt: () => null, zoneConfig })).toBeNull()
+  })
+})
+
+describe('areaReference: a ligação entre dois voos não se voa', () => {
+  // terreno a 200 m, com um vale a 150 m entre x = 400 e x = 600
+  const vale = (lon) => {
+    const x = (lon + 9.14) * mLon
+    return x > 400 && x < 600 ? 150 : 200
+  }
+  const [a, b] = [
+    [em(0, 0), em(300, 0)],
+    [em(700, 0), em(1000, 0)],
+  ]
+  const cota = (blocks, waypoints = [...a, ...b]) =>
+    areaReference({ elevationAt: vale, waypoints, blocks }).elev
+
+  it('um vale entre dois voos não baixa a cota; debaixo de um deles, sim', () => {
+    expect(cota([{ waypoints: a }, { waypoints: b }])).toBe(200)
+    // um só voo, ou sem divisão: a ligação voa-se
+    expect(cota([{ waypoints: [...a, ...b] }])).toBe(150)
+    expect(cota(null)).toBe(150)
+  })
+  it('a ordem dos voos não conta', () => {
+    expect(cota([{ waypoints: b }, { waypoints: a }])).toBe(200)
+  })
+  it('as linhas nos dois sentidos num voo não mudam a altura dos outros', () => {
+    // sem bases; o vale fica onde nenhuma célula tem linhas, só ligações entre elas
+    let vistas = 0
+    for (const semente of [1, 2, 3, 4, 5, 6]) {
+      const { sem, opts } = missao(semente, 'battery', { semBases: true })
+      const p = { ...sem, terrainFollow: { enabled: true, tolerance: 3 } }
+      const plano = (magReciprocal) =>
+        planMissionFromProject({ ...p, params: { ...p.params, magReciprocal } }, opts)
+      const [on, off] = [plano(true), plano(false)]
+      if (!(on.terrainResult && on.blocks?.length > 1)) continue
+      vistas++
+      // a cota é a mínima debaixo dos voos, contada voo a voo
+      const minima = Math.min(
+        ...on.blocks.map((v) => terrainRangeAlong(v.waypoints, opts.terrain).minM),
+      )
+      expect(on.terrainResult.refElev).toBeCloseTo(minima, 6)
+      expect(on.terrainResult.refElev).toBeCloseTo(off.terrainResult.refElev, 6)
+    }
+    expect(vistas).toBeGreaterThan(2)
   })
 })

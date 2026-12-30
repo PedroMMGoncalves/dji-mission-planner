@@ -232,7 +232,10 @@ export function flightsOnDivision(c, { division, disabled = new Set(), blockLeng
     const blockRefs = blockReferences(flights, layout)
     const { waypoints } = plan
     return {
-      reference: areaReference({ elevationAt, waypoints, blockRefs, refBase, zones }),
+      reference: areaReference({
+        ...{ elevationAt, waypoints, blocks: flights },
+        ...{ blockRefs, refBase, zones },
+      }),
       blockRefs,
     }
   }

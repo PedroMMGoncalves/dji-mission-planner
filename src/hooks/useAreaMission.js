@@ -486,11 +486,12 @@ export function useAreaMission({
       areaReference({
         elevationAt,
         waypoints: planOk?.waypoints ?? null,
+        blocks,
         blockRefs,
         refBase,
         zones,
       }),
-    [elevationAt, planOk, blockRefs, refBase, zones],
+    [elevationAt, planOk, blocks, blockRefs, refBase, zones],
   )
 
   /* ------------- Terrain follow: alturas por waypoint ----------------- */
