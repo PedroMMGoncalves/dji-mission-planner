@@ -67,6 +67,8 @@ const exportar = async (sel) => {
   vi.stubGlobal('URL', { createObjectURL: (b) => guardados.push(b) && 'x', revokeObjectURL() {} })
   const a = { click() {}, remove() {} }
   vi.stubGlobal('document', {
+    // a gravação automática, se calhar a meio, escreve aqui
+    documentElement: { dataset: {} },
     createElement: () => a,
     body: { appendChild() {}, removeChild() {} },
   })
