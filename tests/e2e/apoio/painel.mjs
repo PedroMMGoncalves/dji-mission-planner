@@ -37,7 +37,7 @@ const NA_LISTA = {
   Faixas: 'Faixas',
   Quadrícula: 'Quadrícula',
 }
-/** O botão «Outra» do cartão 4, que com uma delas em uso diz qual («Outra: Linhas»). */
+/** O botão «Outra» do cartão 4, que com uma delas em uso diz qual («Outra: Linhas inteiras»). */
 export const outraDivisao = (page) => page.getByTestId('split-other')
 /** A opção de uma divisão pelo nome curto: um dos botões, ou a escolha na lista de «Outra». */
 export const opcaoDivisao = (page, nome) => {
