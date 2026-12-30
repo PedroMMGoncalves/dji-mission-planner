@@ -113,17 +113,14 @@ describe('o estado no botão da gaveta', () => {
   const tf = { enabled: true, tolerance: 5 }
   /** O texto, com o que se mudou entre parênteses rectos. */
   const state = (change, uses = CAMERA, o = {}) =>
-    drawerState(
-      drawerGroups(pt, comP(change), { uses, spacingM: 25, terrainFollow: tf, ...o }),
-      uses !== CAMERA,
-    )
+    drawerState(drawerGroups(pt, comP(change), { uses, spacingM: 25, terrainFollow: tf, ...o }))
       .map((i) => (i.changed ? `[${i.text}]` : i.text))
       .join(' · ')
 
   test('sem alterações, nada realçado', () => {
     expect(state({})).toBe('uma passagem · câmara a −90°')
-    expect(state({}, L3)).toBe('uma passagem · sem margem')
-    expect(state({}, MAPPER)).toBe('uma passagem · sem margem')
+    expect(state({}, L3)).toBe('uma passagem')
+    expect(state({}, MAPPER)).toBe('uma passagem')
   })
 
   test('dupla grelha oblíqua', () => {
@@ -138,8 +135,6 @@ describe('o estado no botão da gaveta', () => {
     const changed = {
       tieLine: true,
       spacingMode: 'manual',
-      bufferPct: 10,
-      overshoot: 20,
       triggerMode: 'waypoint',
       intervalMode: 'manual',
       waypointStops: 'all',
@@ -156,12 +151,13 @@ describe('o estado no botão da gaveta', () => {
   })
 
   test('o que o sensor impõe ou não usa não conta como alteração', () => {
-    expect(state({ overshoot: 30 }, L3, { overshootMinM: 30 })).toBe('uma passagem · sem margem')
+    // a margem e o prolongamento estão no cartão, e não na gaveta
+    expect(state({ overshoot: 30, bufferPct: 10 }, L3)).toBe('uma passagem')
     expect(state({ gimbalPitch: -60, triggerMode: 'time', headingMode: 'fixed' }, L3)).toBe(
-      'uma passagem · sem margem',
+      'uma passagem',
     )
     expect(state({ headingMode: 'fixed', headingDeg: 30 }, MAPPER)).toBe(
-      'uma passagem · sem margem · [rumo fixo a 30°]',
+      'uma passagem · [rumo fixo a 30°]',
     )
     expect(state({ waypointStops: 'all' })).toBe('uma passagem · câmara a −90°')
     expect(state({}, CAMERA, { terrainFollow: { enabled: false, tolerance: 2 } })).toBe(

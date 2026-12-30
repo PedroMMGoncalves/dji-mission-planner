@@ -17,6 +17,7 @@ import {
   openDrawer,
   pillText,
   semBloqueio,
+  semSeguirTerreno,
 } from '../apoio/painel.mjs'
 import { readRoutes } from '../kmz.mjs'
 
@@ -26,6 +27,7 @@ import { readRoutes } from '../kmz.mjs'
 // geologia do LNEG no controlo de camadas. Os KMZ passam o validador.
 scenario('magnetometro-desenho', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
+  await semSeguirTerreno(page)
   await abrirNoPainel(page, 'missao')
   const cartao = page.getByTestId('card-missao')
   await cartao

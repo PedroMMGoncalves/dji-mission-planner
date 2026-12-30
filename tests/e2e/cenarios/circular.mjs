@@ -5,11 +5,12 @@ import { fx } from '../apoio/dados.mjs'
 import { panelExportButton, rotuloCondiz } from '../apoio/exportar.mjs'
 import { plano } from '../apoio/ficheiros.mjs'
 import { bodyText, exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, modo } from '../apoio/painel.mjs'
+import { abrirNoPainel, modo, semSeguirTerreno } from '../apoio/painel.mjs'
 import { analyseRoute, readRoutes } from '../kmz.mjs'
 
 scenario('circular-sobre-a-area', async () => {
   const { page, errors } = await openMission({ area: fx.rect, dem: false })
+  await semSeguirTerreno(page)
   await modo(page, /^Circular$|^Circular$/)
   await page.waitForTimeout(500)
   // o rectângulo de 2,5 x 1,8 km com o raio de 30 m dava milhares de

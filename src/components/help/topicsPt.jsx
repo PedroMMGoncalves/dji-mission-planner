@@ -74,15 +74,15 @@ export function topicsPt({ onShowDisclaimer, t }) {
             </li>
             <li>
               <strong>3 Parâmetros de voo</strong> — altura, velocidade, sobreposições (com LiDAR, a
-              lateral e a densidade pretendida), direcção das linhas e terreno, com uma frase que
-              diz a distância entre linhas e entre fotografias, ou a densidade. Gaveta «Passagens,
-              câmara e disparo»: dupla grelha, linha de amarração, gimbal, alinhar com um lado,
-              espaçamento manual, margem, prolongamento, tolerância vertical, disparo e rumo; com
-              LiDAR só tem o que esse sensor usa. O botão dela realça o que se mudou. Na
-              «Geofísica», o cartão tem à vista o objectivo, a altura, o espaçamento, a velocidade,
-              a direcção das linhas e o voo de calibração. Fechados, os grupos «Calcular altura e
-              espaçamento» e «Alinhar com estruturas ou um lado» e a gaveta «Linhas de controlo,
-              margem e tempos» mostram os valores alterados.
+              lateral e a densidade pretendida), direcção das linhas, margem, prolongamento das
+              linhas e terreno, que vem ligado numa missão nova, com uma frase que diz a distância
+              entre linhas e entre fotografias, ou a densidade. Gaveta «Passagens, câmara e
+              disparo»: dupla grelha, linha de amarração, gimbal, alinhar com um lado, espaçamento
+              manual, tolerância vertical, disparo e rumo; com LiDAR só tem o que esse sensor usa. O
+              botão dela realça o que se mudou. Na «Geofísica», o cartão tem à vista o objectivo, a
+              altura, o espaçamento, a velocidade, a direcção das linhas e o voo de calibração.
+              Fechados, os grupos «Calcular altura e espaçamento» e «Alinhar com estruturas ou um
+              lado» e a gaveta «Linhas de controlo, margem e tempos» mostram os valores alterados.
             </li>
             <li>
               <strong>4 Divisão em voos</strong> — como a missão se parte por baterias. Gaveta
@@ -724,12 +724,11 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 recarregados por dia, na Configuração.
               </p>
               <p>
-                <strong>Margem</strong> (cartão 3, na gaveta, em «Linhas de voo», 0 a 30 %) — com a
-                área dividida, lê-se pelo bloco e nunca pela área inteira: cada bloco alarga metade
-                da percentagem do seu lado para cada lado, e dois blocos vizinhos voam em comum essa
-                percentagem do lado (num bloco de 500 m, 10 % são 25 m para cada lado e 50 m em
-                comum), para o ajuste entre as fiadas de voos diferentes. O tamanho dos blocos por
-                bateria já a conta.
+                <strong>Margem</strong> (cartão 3, 0 a 30 %) — com a área dividida, lê-se pelo bloco
+                e nunca pela área inteira: cada bloco alarga metade da percentagem do seu lado para
+                cada lado, e dois blocos vizinhos voam em comum essa percentagem do lado (num bloco
+                de 500 m, 10 % são 25 m para cada lado e 50 m em comum), para o ajuste entre as
+                fiadas de voos diferentes. O tamanho dos blocos por bateria já a conta.
               </p>
               <p>
                 <Kbd>Clique numa célula</Kbd> — desliga ou volta a ligar · <Kbd>Ctrl</Kbd>+

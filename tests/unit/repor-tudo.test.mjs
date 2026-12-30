@@ -413,6 +413,8 @@ describe('repor tudo', () => {
     const { epoca: antes, ...origem } = fresco
     // o passo que o Ctrl+Z desfaz é a única coisa a mais
     expect(reposto).toEqual({ ...origem, passos: 1 })
+    // uma missão nova segue o terreno
+    expect(reposto.seguir.enabled).toBe(true)
     expect(epoca).not.toBe(antes)
     expect(app().reset.notice).toBe(true)
   })

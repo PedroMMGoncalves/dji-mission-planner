@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fitSlopePlane, loadTerrain, withSafeElevation } from '../utils/terrain.js'
 import { loadDemFromFile } from '../utils/demFile.js'
-import { DEFAULT_TERRAIN_FOLLOW } from '../mission/defaults.js'
+import { NEW_TERRAIN_FOLLOW } from '../mission/defaults.js'
 import { isOffline } from '../utils/tileCache.js'
 import { bboxCovers, bboxIntersects } from '../mission/corridorTerrain.js'
 import { errorInfo } from '../utils/appError.js'
@@ -77,7 +77,7 @@ export function useTerrainStore() {
     () => (loaded.data ? { ...loaded, data: withSafeElevation(loaded.data) } : loaded),
     [loaded],
   )
-  const [terrainFollow, setTerrainFollow] = useState(() => ({ ...DEFAULT_TERRAIN_FOLLOW }))
+  const [terrainFollow, setTerrainFollow] = useState(() => ({ ...NEW_TERRAIN_FOLLOW }))
   return { loaded, setTerrain, terrain, terrainFollow, setTerrainFollow }
 }
 

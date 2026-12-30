@@ -145,15 +145,14 @@ export function flightResult(
  * @param {T} t
  * @param {any} params
  * @param {{uses: import('../../data/sensorTypes.js').SensorControls, spacingM?: number|null,
- *   terrainFollow?: {enabled: boolean, tolerance: number}|null, overshootMinM?: number,
- *   stopsShown?: boolean}} o `overshootMinM`: o prolongamento que o sensor impõe;
- *   `stopsShown`: a paragem nos waypoints escolhe-se
+ *   terrainFollow?: {enabled: boolean, tolerance: number}|null, stopsShown?: boolean}} o `stopsShown`: a
+ *   paragem nos waypoints escolhe-se
  * @returns {{passes: StateItem[], lines: StateItem[], terrain: StateItem[], capture: StateItem[]}}
  */
 export function drawerGroups(
   t,
   params,
-  { uses, spacingM = null, terrainFollow = null, overshootMinM = 0, stopsShown = false },
+  { uses, spacingM = null, terrainFollow = null, stopsShown = false },
 ) {
   const p = params
   /** @type {(text: string, changed: boolean) => StateItem} */
@@ -180,11 +179,6 @@ export function drawerGroups(
       ...(manual || spacingM > 0
         ? [item(t('cards.sum.spacing', { m: manual ? p.manualSpacing : metres(spacingM) }), manual)]
         : []),
-      item(
-        p.bufferPct > 0 ? t('cards.sum.buffer', { pct: p.bufferPct }) : t('cards.sum.noBuffer'),
-        p.bufferPct > 0,
-      ),
-      ...when(p.overshoot > overshootMinM, () => t('cards.sum.overshoot', { m: p.overshoot })),
     ],
     terrain: terrainFollow?.enabled
       ? [
@@ -220,15 +214,10 @@ export function drawerGroups(
 }
 
 /**
- * O estado no botão da gaveta: as passagens e a câmara (com LiDAR, a margem); do resto,
- * só o que se mudou.
+ * O estado no botão da gaveta: as passagens e a câmara; do resto, só o que se mudou.
  * @param {ReturnType<typeof drawerGroups>} groups
- * @param {boolean} lidar
  * @returns {StateItem[]}
  */
-export function drawerState({ passes, lines, terrain, capture }, lidar) {
-  // o último das linhas sem alterações é a margem
-  const changed = (/** @type {StateItem[]} */ list) => list.filter((i) => i.changed)
-  const buffer = lidar && changed(lines).length === 0 ? lines.slice(-1) : changed(lines)
-  return [...passes, ...buffer, ...changed(terrain), ...changed(capture)]
+export function drawerState({ passes, lines, terrain, capture }) {
+  return [...passes, ...[...lines, ...terrain, ...capture].filter((i) => i.changed)]
 }

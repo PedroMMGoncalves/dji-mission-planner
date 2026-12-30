@@ -72,15 +72,15 @@ export function topicsEn({ onShowDisclaimer, t }) {
             </li>
             <li>
               <strong>3 Flight parameters</strong> — height, speed, overlaps (with a LiDAR, the side
-              overlap and the wanted density), line direction and terrain, with a sentence giving
-              the distance between lines and between photos, or the density. Drawer “Passes, camera
-              and trigger”: crosshatch, tie line, gimbal, align with a side, manual spacing, buffer,
-              overshoot, vertical tolerance, trigger and heading; with a LiDAR it only has what that
-              sensor uses. Its button highlights what was changed. In “Geophysics”, the card shows
-              the objective, the height, the spacing, the speed, the line direction and the
-              calibration flight. When closed, the groups “Calculate height and spacing” and “Align
-              with structures or a side” and the drawer “Control lines, margin and times” show the
-              changed values.
+              overlap and the wanted density), line direction, buffer, line overshoot and terrain
+              following, which is on in a new mission, with a sentence giving the distance between
+              lines and between photos, or the density. Drawer “Passes, camera and trigger”:
+              crosshatch, tie line, gimbal, align with a side, manual spacing, vertical tolerance,
+              trigger and heading; with a LiDAR it only has what that sensor uses. Its button
+              highlights what was changed. In “Geophysics”, the card shows the objective, the
+              height, the spacing, the speed, the line direction and the calibration flight. When
+              closed, the groups “Calculate height and spacing” and “Align with structures or a
+              side” and the drawer “Control lines, margin and times” show the changed values.
             </li>
             <li>
               <strong>4 Split into flights</strong> — how the mission is cut into batteries. Drawer
@@ -729,12 +729,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 the sets the team has and those recharged per day, in Settings.
               </p>
               <p>
-                <strong>Buffer</strong> (card 3, in the drawer, under “Flight lines”, 0 to 30 %) —
-                with the area split, it is read per block and never on the whole area: each block
-                grows by half the percentage of its side on each side, and two neighbouring blocks
-                fly that percentage of the side in common (on a 500 m block, 10 % is 25 m on each
-                side and 50 m in common), for the adjustment between the lines of different flights.
-                The block size by battery already counts it.
+                <strong>Buffer</strong> (card 3, 0 to 30 %) — with the area split, it is read per
+                block and never on the whole area: each block grows by half the percentage of its
+                side on each side, and two neighbouring blocks fly that percentage of the side in
+                common (on a 500 m block, 10 % is 25 m on each side and 50 m in common), for the
+                adjustment between the lines of different flights. The block size by battery already
+                counts it.
               </p>
               <p>
                 <Kbd>Click a cell</Kbd> — turns it off or on · <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> — undoes

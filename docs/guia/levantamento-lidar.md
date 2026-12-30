@@ -24,7 +24,7 @@ Decida primeiro a densidade de pontos por m². Um LiDAR dá mais pontos por m² 
 2. No cartão 2, desenhe a área e confirme o relevo.
 3. No cartão 3, escolha a altura. Fica abaixo da altura máxima do sensor e acima dos obstáculos, à vista do piloto.
 4. Escreva a «Densidade pretendida». A aplicação propõe a velocidade e o espaçamento que a dão com menos voos; nada muda até carregar em «Aplicar».
-5. Ligue «Seguir o terreno» se o relevo varia. Onde o terreno sobe, a faixa varrida estreita, e uma falha de cobertura bloqueia a exportação.
+5. Deixe «Seguir o terreno» ligado, como vem, se o relevo varia. Onde o terreno sobe, a faixa varrida estreita, e uma falha de cobertura bloqueia a exportação.
 6. Divida em voos, marque as bases e leia o preflight, como em qualquer missão de área.
 
 As métricas mostram duas densidades. A média é a da área toda, com um só retorno por impulso. A mínima é uma estimativa para o sítio com menos pontos entre as linhas, longe da orla. Com 50 % exactos de sobreposição, a real pode ficar cerca de 30 % abaixo dessa estimativa: se tem uma mínima a garantir, use 55 % ou mais. Com o Mapper+ não há mínima, porque o fabricante só publica a média.

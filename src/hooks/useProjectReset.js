@@ -23,7 +23,7 @@
  * secções abertas) não são do projecto e ficam.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DEFAULT_MISSION_NAME } from '../mission/defaults.js'
+import { DEFAULT_MISSION_NAME, NEW_TERRAIN_FOLLOW } from '../mission/defaults.js'
 import { APP_VERSION, serializeProject } from '../mission/project.js'
 import { clearChecklists } from './useFlightLog.js'
 import { NO_MISSION_BATTERY } from './useHardware.js'
@@ -163,7 +163,11 @@ export function useProjectReset({
 
   const resetProject = () =>
     replaceProject(false, () => {
-      session.applyNormalized({ appVersion: APP_VERSION })
+      session.applyNormalized({
+        appVersion: APP_VERSION,
+        // (a omissão do projecto é a dos ficheiros antigos)
+        terrainFollow: { ...NEW_TERRAIN_FOLLOW },
+      })
       session.restoreNotes()
       hw.setMissionBattery(NO_MISSION_BATTERY)
       terrainState.restoreTerrain()

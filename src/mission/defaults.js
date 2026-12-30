@@ -177,7 +177,10 @@ export const DEFAULT_ANCHOR = {
   rows: 1, // grelha de blocos: linhas perpendiculares
 }
 
+/** O que um ficheiro que não o diz tem: os projectos antigos abrem como estavam. */
 export const DEFAULT_TERRAIN_FOLLOW = { enabled: false, tolerance: TERRAIN_TOLERANCE_M }
+/** Uma missão nova segue o terreno: o relevo descarrega-se sozinho, e sem ele não se exporta. */
+export const NEW_TERRAIN_FOLLOW = { ...DEFAULT_TERRAIN_FOLLOW, enabled: true }
 
 // count null = auto; manual: alvos arrastados no mapa, por id (lon, lat)
 export const DEFAULT_GCP_CONFIG = { enabled: false, count: null, manual: {} }

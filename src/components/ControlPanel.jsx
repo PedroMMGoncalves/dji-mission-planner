@@ -731,7 +731,6 @@ export default function ControlPanel({
               uses,
               spacingM: spacing,
               terrainFollow,
-              overshootMinM: sensorOvershootM(hw.sensor),
               stopsShown,
             })}
             spacing={spacing}
@@ -740,6 +739,12 @@ export default function ControlPanel({
             plan={plan}
             blocks={blocks}
             pointDensity={lidar?.pointDensity ?? null}
+            margins={{
+              overshootMinM: sensorOvershootM(hw.sensor),
+              bufferM,
+              buffer,
+              blockSizes,
+            }}
           />
         )}
 
@@ -885,9 +890,6 @@ export default function ControlPanel({
         gridActive={Boolean(gridActive)}
         setSplitParam={setSplitParam}
         onLinkFlights={geom.linkFlights}
-        bufferM={bufferM}
-        buffer={buffer}
-        blockSizes={blockSizes}
         area={geom.ring}
         onPlaceCalibration={onPlaceCalibration}
         onExportCalibration={onExportCalibration}

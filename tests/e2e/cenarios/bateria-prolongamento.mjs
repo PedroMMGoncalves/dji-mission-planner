@@ -4,7 +4,7 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { exportKmz } from '../apoio/exportar.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { closeDrawer, configure, label, openDrawer } from '../apoio/painel.mjs'
+import { abrirNoPainel, closeDrawer, configure, label, openDrawer } from '../apoio/painel.mjs'
 import { toM } from '../fixtures.mjs'
 import { readRoutes } from '../kmz.mjs'
 
@@ -24,14 +24,15 @@ scenario('bateria-com-prolongamento-fiada-e-margem', async () => {
   const useful = Number(await page.getByTestId('mission-useful').inputValue())
   await exportReady(page)
   const base = await readRoutes(await exportKmz(page, join(OUT, 'bateria-simples.zip')))
-  await openDrawer(page, 'voo')
+  await abrirNoPainel(page, 'voo')
   const over = page
     .locator('label', { hasText: /Prolongamento por linha|Per-line overshoot/ })
     .locator('input')
   await over.fill('30')
   await over.press('Tab')
-  await label(page, /Linha transversal de amarração|Perpendicular tie line/).check()
   await page.getByRole('button', { name: '10%', exact: true }).click()
+  await openDrawer(page, 'voo')
+  await label(page, /Linha transversal de amarração|Perpendicular tie line/).check()
   // a margem lê-se pelo bloco: metade de 10 % do lado para cada lado, e os
   // vizinhos voam em comum o dobro (cellBuffersM)
   const dica = page.getByTestId('buffer-metres')

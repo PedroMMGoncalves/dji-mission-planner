@@ -1,7 +1,7 @@
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { closeDrawer, configure, openDrawer } from '../apoio/painel.mjs'
+import { abrirNoPainel, configure } from '../apoio/painel.mjs'
 
 // Perfil de elevação: a folga mínima em destaque, com os limites das cores
 // escritos, e os valores do resumo iguais aos do cálculo do perfil
@@ -44,13 +44,12 @@ scenario('sobreposicao-entre-blocos', async () => {
       !/às riscas/.test(await legenda.innerText()),
     `${blocos} blocos, ${await troços()} troços, ${await riscas()} riscas`,
   )
-  await openDrawer(page, 'voo')
+  await abrirNoPainel(page, 'voo')
   const over = page
     .locator('label', { hasText: /Prolongamento por linha|Per-line overshoot/ })
     .locator('input')
   await over.fill('30')
   await over.press('Tab')
-  await closeDrawer(page)
   await page.waitForTimeout(1500)
   check(
     'sobreposição: com o prolongamento, os troços que dois blocos voam às riscas, e a legenda di-lo',

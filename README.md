@@ -46,7 +46,7 @@ A web page that plans a drone survey from the outline of the area to the files t
 2. **Draw the area** with the bar over the map (polygon, rectangle or square), or import it (KML, KMZ, GeoJSON, zipped Shapefile, WPML mission).
 3. **Mark the exclusion zones**, if there are obstacles or places to avoid.
 4. **Choose the aircraft, the sensor and the flight parameters**: height or GSD, speed, overlaps or line spacing, line direction.
-5. **Check the terrain.** The global one downloads by itself; to fly low, import a local GeoTIFF and turn on **Follow the terrain**.
+5. **Check the terrain.** The global one downloads by itself; to fly low, import a local GeoTIFF. **Follow the terrain** is on by default.
 6. **Split into flights** if one battery is not enough, and **mark the bases** you will take off from.
 7. **Read the preflight**, in the header, and solve the blockers.
 8. **Export** the KMZ, print the mission report and take the field checklist.

@@ -12,6 +12,7 @@ import {
   abrirTabelas,
   configure,
   openDrawer,
+  semSeguirTerreno,
 } from '../apoio/painel.mjs'
 import { BASE_A, comProjecto } from '../apoio/projecto.mjs'
 import { toLL } from '../fixtures.mjs'
@@ -144,6 +145,7 @@ scenario('impressao-area-bases', async () => {
 
 scenario('impressao-area-simples', async () => {
   const { page, errors } = await openMission({ area: fx.hill, dem: false })
+  await semSeguirTerreno(page)
   const agora = await impressaoModo(page, 'impressao-area.kmz')
   agora.kml = await impressaoFicheiro(
     await panelExport(page, await headerKml(page), join(OUT, 'impressao-area.kml')),
@@ -159,6 +161,7 @@ scenario('impressao-corredor-partido', async () => {
     { area: fx.rect, dem: false },
     {
       missionMode: 'corridor',
+      terrainFollow: { enabled: false, tolerance: 5 },
       corridorConfig: {
         centreline: [toLL(300, 300), toLL(1500, 900), toLL(2600, 1700)],
         bufferM: 250,
@@ -217,7 +220,11 @@ for (const [caso, orbita] of [
 scenario('impressao-circular', async () => {
   const { page, errors } = await comProjecto(
     { area: fx.hill, dem: false },
-    { missionMode: 'circular', circularConfig: { enabled: true } },
+    {
+      missionMode: 'circular',
+      circularConfig: { enabled: true },
+      terrainFollow: { enabled: false, tolerance: 5 },
+    },
   )
   conferir('circular', await impressaoModo(page, 'impressao-circular.kmz'), check, OUT)
   check('impressão do circular: sem erros de página', errors.length === 0, errors.join(' | '))

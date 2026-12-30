@@ -9,7 +9,7 @@
 import { PAYLOADS, droneOfKind, isGeophysical } from '../data/drones.js'
 import { shapeMatch } from './cellCarryOver.js'
 import { longestEdgeBearing } from '../utils/geo.js'
-import { DEFAULT_PARAMS, DEFAULT_TERRAIN_FOLLOW } from './defaults.js'
+import { DEFAULT_PARAMS, NEW_TERRAIN_FOLLOW } from './defaults.js'
 import { SAME_AREA_MIN, SAME_AXIS_MIN, SAME_AXIS_DEG } from './limits/geometry.js'
 
 /** Os parâmetros de voo que cada lado tem seus. */
@@ -81,9 +81,9 @@ export function switchKind(now, geo, memory) {
         // o ângulo é o da área, que é a mesma
         params: { ...pick(DEFAULT_PARAMS), angle: now.params.angle },
         // um levantamento geofísico começa dividido pela bateria, em blocos ligados
-        // entre si (plannedSplit.js), e só se exporta com o seguimento de terreno
+        // entre si (plannedSplit.js)
         splitMode: geo ? 'battery' : now.splitMode === 'blocks' ? 'lines' : now.splitMode,
-        terrainFollow: { ...DEFAULT_TERRAIN_FOLLOW, enabled: geo },
+        terrainFollow: { ...NEW_TERRAIN_FOLLOW },
         ...(now.battery ? { battery: now.battery } : {}),
       }
   return { next, memory: left }
