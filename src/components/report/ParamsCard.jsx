@@ -281,7 +281,7 @@ export default function ParamsCard({
             ...(shape ? [] : [[t('stats.lines'), fmtInt(stats.lineCount)]]),
             [t('stats.waypoints'), fmtInt(stats.waypointCount)],
             [t('stats.totalDist'), `${fmtKm(stats.pathLengthM)} km`],
-            ...(spec.kind === 'photo' && !shape?.video
+            ...((spec.kind === 'photo' && !shape?.video) || (spec.acquisition && !shape)
               ? [[t('stats.photos'), fmtInt(stats.photoCount)]]
               : []),
             [t('stats.missionTime'), fmtTime(missionTimeOf(stats))],

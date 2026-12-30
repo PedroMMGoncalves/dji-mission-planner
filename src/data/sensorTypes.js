@@ -108,7 +108,7 @@ export function checklistNeeds(sensor, { gcps = 0, calibration = false } = {}) {
   return {
     optics,
     photos: camera || Boolean(sensor?.pointCloud),
-    photoCount: camera,
+    photoCount: camera || Boolean(sensor?.pointCloud),
     multispectral: camera && Boolean(sensor?.own),
     ownBattery: lidar && !sensor?.pointCloud,
     gcps: optics || gcps > 0,

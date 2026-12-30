@@ -36,12 +36,16 @@ describe('itens por payload', () => {
     expect(itens(MAG, { gcps: 2 })).toContain('GCPs colocados e coordenadas registadas')
   })
 
-  test('L3: as fotografias ficam, a bateria do scanner, o painel e o número de imagens não', () => {
+  test('L3: as fotografias e o número delas ficam, a bateria do scanner e o painel não', () => {
     const lista = itens(L3)
     expect(lista).not.toContain('Bateria própria do scanner carregada')
-    expect(lista.join('\n')).not.toMatch(/painel|N\.º de imagens/i)
+    expect(lista.join('\n')).not.toMatch(/painel/i)
     expect(lista).toContain('Câmara a capturar')
-    expect(itens({ type: 'lidar' })).toContain('Bateria própria do scanner carregada')
+    // o plano conta as fotografias RGB (lapsePhotoCounts)
+    expect(lista).toContain('N.º de imagens verificado vs. plano')
+    const semCamara = itens({ type: 'lidar' })
+    expect(semCamara).toContain('Bateria própria do scanner carregada')
+    expect(semCamara.join('\n')).not.toMatch(/N\.º de imagens/)
   })
 
   test('câmara: os itens de sempre; o painel só com um payload próprio', () => {

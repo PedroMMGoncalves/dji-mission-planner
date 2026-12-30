@@ -7,7 +7,7 @@
  * prolongamento recto de cada linha.
  * Lógica pura, sem React.
  */
-import { LINE_CALIBRATION_M, turnCostS } from '../utils/geo.js'
+import { LINE_CALIBRATION_M, legM, turnCostS } from '../utils/geo.js'
 import {
   CALIBRATIONS_PER_FLIGHT,
   PC_MAX_LINE_S,
@@ -130,4 +130,38 @@ export function midLineCalibrations({ plan, blocks = null, terrainResult = null 
   const routes = blocks?.length ? (tf?.blocks3 ?? blocks) : [tf?.perWaypoint ? tf : plan]
   return routes.flatMap((r) => r?.perWaypoint ?? []).filter((m) => m?.pointCloud === 'calibrate')
     .length
+}
+
+/**
+ * Quantas fotografias RGB a L3 tira, voo a voo, com o que o ficheiro leva (startTimeLapse, em
+ * exporters.js): uma a cada `everyS` segundos, do início ao fim útil de cada linha; sem a
+ * calibração do IMU, do princípio ao fim das linhas de uma vez, com as curvas. As calibrações
+ * a meio de uma linha não param as fotos, e contam.
+ * @param {any[]} routes os voos, ou o plano inteiro: `{waypoints, perWaypoint, transit}`
+ * @param {{everyS: number, speed: number, imu?: boolean}} o
+ * @returns {number[]} as de cada voo
+ */
+export function lapsePhotoCounts(routes, { everyS, speed, imu = true }) {
+  const shots = (s) => Math.floor((s + 1e-6) / everyS) + 1
+  const stopS = calibrationS(PC_LINE_CALIBRATION, speed)
+  return routes.map(({ waypoints, perWaypoint, transit }) => {
+    const first = transit?.entry ?? 0
+    const last = waypoints.length - 1 - (transit?.exit ?? 0)
+    let total = 0
+    /** @type {number|null} */
+    let s = null
+    for (let i = first; i <= last; i++) {
+      const mark = perWaypoint?.[i]?.pointCloud
+      if (s != null) {
+        s += legM(waypoints[i - 1], waypoints[i]) / speed
+        if (imu && mark === 'calibrate') s += stopS
+      }
+      if (s == null && (imu ? mark === 'start' : true)) s = 0
+      else if (s != null && (imu ? mark === 'end' : i === last)) {
+        total += shots(s)
+        s = null
+      }
+    }
+    return total
+  })
 }

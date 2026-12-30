@@ -274,10 +274,16 @@ function transitItems(c) {
   // rota única: o vértice mais afastado da rota, do pior ponto da zona,
   // contra o alcance visual da aeronave (os blocos já o tinham por voo)
   const vlos = Math.round(c.vlosM)
-  if (Number.isFinite(c.routeVlosM) && c.vlosM > 0 && c.routeVlosM > c.vlosM)
+  if (Number.isFinite(c.routeVlosM) && c.vlosM > 0 && c.routeVlosM > c.vlosM) {
+    // na área (sem `mode`), uma rota que de nenhum sítio se vê inteira divide-se
+    const centre = c.mode ? null : tooBigFromCentre(c, c.terrainResult ?? c.plan)
+    const said = { m: Math.round(c.routeVlosM), vlos }
     out.push(
-      item('warn', ROUTE_VLOS_CODES[c.mode] ?? 'route-vlos', { m: Math.round(c.routeVlosM), vlos }),
+      centre != null
+        ? item('warn', 'route-vlos-split', { ...said, centre })
+        : item('warn', ROUTE_VLOS_CODES[c.mode] ?? 'route-vlos', said),
     )
+  }
   // na face e na órbita com bases marcadas e nenhuma escolhida, da mais próxima
   const near = c.nearestSight
   if (near && c.vlosM > 0 && near.worstM > c.vlosM)
@@ -413,6 +419,22 @@ const ROUTE_VLOS_CODES = {
 
 /** Com bases marcadas e nenhuma escolhida: o voo mede-se da mais próxima, e diz-se qual. */
 const NEAR_VLOS_CODES = { face: 'route-vlos-face-near', orbit: 'route-vlos-orbit-near' }
+
+/**
+ * O raio do voo maior do que o alcance deixa, mesmo com a base no melhor sítio possível, com a
+ * zona de descolagem pedida: é a divisão que o resolve, e nenhuma base. null se cabe.
+ * @param {any} c contexto das verificações
+ * @param {{waypoints: number[][], transit?: any}|null|undefined} route
+ */
+function tooBigFromCentre(c, route) {
+  if (!route) return null
+  const zoneRadiusM = c.zoneRadiusM ?? DEFAULT_ZONE_RADIUS_M
+  const out = flightsOutOfSight([{ waypoints: route.waypoints, transit: route.transit }], {
+    vlosM: c.vlosM,
+    zoneRadiusM,
+  })
+  return out ? Math.round(out.worstM + zoneRadiusM) : null
+}
 
 /** E sem base, cada modo com o seu remédio. */
 const VLOS_NO_BASE_CODES = {
@@ -792,15 +814,20 @@ function blockBaseItems(c, usable) {
     const base = e.baseLabel
     if (e.withinVlos) out.push(...reducedZoneSight(c, e, route, L))
     // (o alcance do voo de calibração, em calibrationSightItems)
-    else if (!e.calibrationOnly && Number.isFinite(e.worstVlosM))
+    else if (!e.calibrationOnly && Number.isFinite(e.worstVlosM)) {
+      const said = {
+        ...who,
+        base,
+        m: Math.round(e.worstVlosM),
+        vlos: Math.round(c.vlosM ?? 0),
+      }
+      const centre = e.detourOnly ? null : tooBigFromCentre(c, route ?? b)
       out.push(
-        item('warn', e.detourOnly ? 'block-vlos-detour' : 'block-vlos', {
-          ...who,
-          base,
-          m: Math.round(e.worstVlosM),
-          vlos: Math.round(c.vlosM ?? 0),
-        }),
+        centre != null
+          ? item('warn', 'block-vlos-split', said)
+          : item('warn', e.detourOnly ? 'block-vlos-detour' : 'block-vlos', said),
       )
+    }
     if (usable != null && b) {
       const transitMin = (e.transitS ?? 0) / 60
       const min = ((b.timeS ?? 0) + offRouteS(c, e.transitS ?? 0)) / 60

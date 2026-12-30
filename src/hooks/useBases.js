@@ -12,6 +12,7 @@ import {
   moveBase,
   removeBase as removeBaseFrom,
   setBaseRadius,
+  withZoneRadii,
 } from '../mission/bases.js'
 import { summarizeBases } from '../mission/baseLayout.js'
 import { NO_LAYOUT, followArea } from '../mission/splitChoices.js'
@@ -55,7 +56,7 @@ export function useBasesState() {
     }),
     [],
   )
-  // a última proposta: {added, outOfVlos, poorSites, overLimit, reassigned,
+  // a última proposta: {added, outOfVlos, assignedFar, poorSites, overLimit, reassigned,
   // stillWarned} ou {cancelled: true}
   const [baseProposal, setBaseProposal] = useState(null)
 
@@ -238,6 +239,19 @@ export function useBaseActions({
     [guard, bases, pushHistory, setBases],
   )
 
+  // o raio que o relevo deixa a cada base, do aviso da zona reduzida: um só passo do Ctrl+Z
+  const setZoneRadii = useCallback(
+    (zones) => {
+      const next = withZoneRadii(bases, zones)
+      const go = () => {
+        pushHistory()
+        setBases(next)
+      }
+      guard.ask({ bases: next }, go, { what: 'baseRadius' })
+    },
+    [guard, bases, pushHistory, setBases],
+  )
+
   // "Propor bases": bases novas para os blocos que nenhuma base vê
   // inteiros e, com relevo, para os que a sua vê com aviso (#269); as do
   // operador ficam onde estão. Com relevo, sítios planos e altos com o rádio
@@ -287,6 +301,7 @@ export function useBaseActions({
           setBaseProposal({
             added: res.added,
             outOfVlos: res.outOfVlos,
+            assignedFar: res.assignedFar,
             poorSites: res.poorSites,
             overLimit: res.overLimit,
             reassigned: res.reassigned ?? 0,
@@ -435,6 +450,7 @@ export function useBaseActions({
     removeBaseById,
     removeBase,
     setBaseRadiusById,
+    setZoneRadii,
     proposeBasesForBlocks,
     cancelProposal,
     proposing,

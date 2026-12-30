@@ -432,7 +432,7 @@ function flownPlanStats(
   // as fotos contam-se na rota de cada ficheiro, com as alturas e o passo que
   // ele leva: em planta e com o passo por arredondar saíam até 7 % a menos
   const shots =
-    photos && plan.stats?.photoCount != null
+    photos && (photos.everyS > 0 || plan.stats?.photoCount != null)
       ? areaPhotoCount(flights ?? [tf ? { ...tf, lines: plan.lines } : plan], photos)
       : null
   const shotStats = shots

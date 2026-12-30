@@ -22,6 +22,8 @@ export function usePreflightActions({
   spacing,
   // «Propor bases», como no cartão delas (useBaseActions)
   proposal,
+  // os raios da zona de descolagem que o relevo deixa (useBases)
+  applyZoneRadii,
   setMode,
   setWpmlVersion,
   setParams,
@@ -44,7 +46,7 @@ export function usePreflightActions({
    *   busy?: boolean, onShow?: () => (() => void)|undefined}|null} `busy`: ainda não se pode
    *   carregar; `onShow`: o que se faz com o botão à vista, e devolve o que o pára
    */
-  const button = (a) => {
+  const button = (a, items) => {
     switch (a.do) {
       case 'open': {
         const place = t(a.place.title)
@@ -64,6 +66,16 @@ export function usePreflightActions({
           label: t('preflight.act.useSpacing', { s: spacing.wanted }),
           onClick: spacing.apply,
         }
+      case 'use-zone-radius': {
+        const zones = items.map((i) => i.params)
+        return {
+          label:
+            zones.length > 1
+              ? t('preflight.act.zoneRadii', { n: zones.length })
+              : t('preflight.act.zoneRadius', { r: zones[0].r }),
+          onClick: () => applyZoneRadii(zones),
+        }
+      }
       case 'propose-bases':
         // o progresso, o resultado e o desfazer são os do cartão
         return {
@@ -207,7 +219,8 @@ export function usePreflightActions({
         return null
     }
   }
-  return (item) => {
+  // `items`: os do mesmo aviso, quando se juntam numa tabela com um só botão
+  return (item, items = [item]) => {
     // os itens da cobertura só oferecem o que os tira, verificado com o plano
     const cover = /^lidar-(gap|overlap|edge-low)/.test(item.code) ? lidar.advice : null
     const c = cover
@@ -223,6 +236,8 @@ export function usePreflightActions({
         : item.code === 'mag-flights-unlinked-active'
           ? { ...context, canLinkFlights: links.found !== null }
           : context
-    return preflightActionsFor(item, c).map(button).filter(Boolean)
+    return preflightActionsFor(item, c)
+      .map((a) => button(a, items))
+      .filter(Boolean)
   }
 }

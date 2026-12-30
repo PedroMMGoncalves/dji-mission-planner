@@ -289,7 +289,7 @@ export function planMissionFromProject(
         speed,
         waypointStops: params.waypointStops,
         lineChangeS,
-        photos: photoCounting(pace, { params, spacingM }),
+        photos: photoCounting(pace, { params, spacingM, sensor, speed }),
         calibrationS: params.pcCalibrationS,
       })
     : null

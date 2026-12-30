@@ -131,6 +131,19 @@ export function setBaseRadius(bases, id, radiusM) {
 }
 
 /**
+ * As bases com o raio que o relevo já lhes deixa, tal como o aviso da zona reduzida o diz
+ * (`base-zone-drop`): o raio pedido passa a ser o que se pode usar.
+ * @param {Base[]} bases
+ * @param {Array<{base: string, r: number}>} zones o rótulo e o raio, dos params do aviso
+ */
+export function withZoneRadii(bases, zones) {
+  return zones.reduce((list, z) => {
+    const b = list.find((x) => x.label === z.base)
+    return b ? setBaseRadius(list, b.id, z.r) : list
+  }, bases ?? [])
+}
+
+/**
  * Retira a base `id` e as atribuições manuais que apontavam para ela (os
  * blocos voltam à atribuição automática).
  * @returns {{bases: Base[], blockBase: Record<string, string>}}

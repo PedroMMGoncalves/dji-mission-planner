@@ -79,6 +79,12 @@ export const PREFLIGHT_TABLES = {
     note: true,
     worst: true,
   },
+  'block-vlos-split': {
+    cols: ['flight', 'block', 'base', 'distance'],
+    sort: 'm',
+    note: true,
+    worst: true,
+  },
   'block-vlos-detour': {
     cols: ['flight', 'block', 'base', 'distance'],
     sort: 'm',
