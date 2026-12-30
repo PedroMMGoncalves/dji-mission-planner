@@ -242,22 +242,6 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
   })
   const { terrainFollow } = terrainState
 
-  // os parâmetros como os painéis os mudam, com a pergunta antes (#279); os de origem
-  // ficam para quem abre, repõe ou aplica vários de uma vez
-  // (src/hooks/useGuardedSettings.js)
-  const guarded = useGuardedSettings({
-    guard: flown.guard,
-    hw,
-    areaParams,
-    corridor,
-    geom,
-    terrainState,
-    safety,
-    setSafety,
-    missionName,
-    setMissionName,
-  })
-
   // as rotas sobre o relevo e as contas da missão (src/app/useModeRoutes.js)
   const {
     takeoffs,
@@ -289,6 +273,25 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
   })
   const { blocks, gcps, baseLayout } = area
   const { statsOps } = ops
+
+  // os parâmetros como os painéis os mudam, com a pergunta antes (#279); os de origem
+  // ficam para quem abre, repõe ou aplica vários de uma vez
+  // (src/hooks/useGuardedSettings.js)
+  const guarded = useGuardedSettings({
+    guard: flown.guard,
+    hw,
+    areaParams,
+    corridor,
+    face,
+    orbit,
+    circular,
+    geom,
+    terrainState,
+    safety,
+    setSafety,
+    missionName,
+    setMissionName,
+  })
 
   // bases: zonas no painel, arrasto, remoção, raio, «Propor bases» e
   // atribuição de blocos (src/hooks/useBases.js)
@@ -327,7 +330,8 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
   const mapActions = useMapInteractions({
     basesState,
     corridor,
-    orbit,
+    // o POI marca-se e muda-se no mapa, com a pergunta antes
+    orbit: guarded.orbit,
     face,
     inspect,
     geom,
@@ -393,6 +397,11 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     basesState,
     terrainState,
     area,
+    corridor,
+    face,
+    orbit,
+    circular,
+    modeMemory,
     safety,
   })
   const dayToggleFocus = useToggleFocus(day.open)
@@ -737,9 +746,9 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
               setShowProfile={setShowProfile}
               setShowPreflight={setShowPreflight}
               areaParams={guarded.areaParams}
-              corridor={corridor}
-              orbit={orbit}
-              face={face}
+              corridor={guarded.corridor}
+              orbit={guarded.orbit}
+              face={guarded.face}
               inspect={inspect}
               geom={guarded.geom}
               terrainState={guarded.terrainState}
@@ -751,7 +760,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
               corridorOnTerrain={corridorOnTerrain}
               area={area}
               lidar={lidar}
-              circular={circular}
+              circular={guarded.circular}
               ops={ops}
               viewshedState={viewshedState}
               baseActions={baseActions}
@@ -780,15 +789,15 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
             hw={guarded.hw}
             basesState={basesState}
             areaParams={guarded.areaParams}
-            corridor={corridor}
-            orbit={orbit}
-            face={face}
+            corridor={guarded.corridor}
+            orbit={guarded.orbit}
+            face={guarded.face}
             inspect={inspect}
             geom={guarded.geom}
             area={area}
             pointDensity={lidar.pointDensity}
             reference={reference}
-            circular={circular}
+            circular={guarded.circular}
             ops={ops}
             viewshedState={viewshedState}
             baseActions={baseActions}

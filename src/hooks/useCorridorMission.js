@@ -4,37 +4,28 @@
  * utils/corridor.js e os parâmetros de exportação em mission/exportParams.js.
  */
 import { useCallback, useMemo, useState } from 'react'
+import { DEFAULT_CORRIDOR_CONFIG, corridorBufferRing } from '../utils/corridor.js'
+import { missionSignature } from '../mission/exportParams.js'
+import { baseToRouteM, bboxOfPoints } from '../mission/corridorTerrain.js'
 import {
-  DEFAULT_CORRIDOR_CONFIG,
-  corridorBufferRing,
-  generateCorridorPlan,
-} from '../utils/corridor.js'
-import { corridorExportParams, missionSignature } from '../mission/exportParams.js'
-import {
-  baseToRouteM,
-  bboxCovers,
-  bboxOfPoints,
-  corridorRouteWithTerrain,
-  planCorridorTerrain,
-} from '../mission/corridorTerrain.js'
-import { computeZones, measuredBases } from '../mission/baseLayout.js'
-import { nearestBase } from '../mission/bases.js'
-import { blockWorstTransitM } from '../mission/takeoffZones.js'
-import { baseZoneFor, referenceElevation } from '../mission/reference.js'
+  corridorCoveredBy,
+  corridorExportOf,
+  corridorFlightOf,
+  corridorPlanOf,
+  corridorRouteOf,
+  corridorRoutesOf,
+  corridorSplitOf,
+  corridorTerrainOf,
+  routeReference,
+} from '../mission/corridorMission.js'
 import { exportWPMLKmz } from '../utils/exporters.js'
 import { finishDraft } from '../mission/draft.js'
+import { paramPatch } from '../mission/paramPatch.js'
+import { NO_GUARD } from './useFlownGuard.js'
 import { useLineImport } from './useLineImport.js'
 import { corridorPhotoPoints, photoPositions2d, photosAtWaypoints } from '../mission/photoPoints.js'
-import { computeFootprint, photoInterval } from '../utils/geo.js'
-import {
-  corridorFlightRoutes,
-  corridorFlightsForBases,
-  planCorridorFlights,
-} from '../mission/corridorFlights.js'
-import { pacedCorridor } from '../mission/modePace.js'
 import { exportBlocksZip } from '../utils/exporters.js'
 import { useExported } from './useExported.js'
-import { COVER_MARGIN_DEG } from '../mission/limits/terrain.js'
 
 /** Cores dos voos de um corredor partido (as dos blocos da área; o painel lista-os nelas). */
 export const FLIGHT_COLORS = ['#fde047', '#38bdf8', '#f472b6', '#a3e635', '#fb923c', '#c4b5fd']
@@ -85,6 +76,8 @@ export function useCorridorMission({
   lineEdits,
   // a pergunta antes de uma linha importada que não pareça certa (useImportCheck)
   importCheck,
+  // a pergunta antes de pôr voos feitos por voar (useFlownGuard)
+  guard = NO_GUARD,
 }) {
   const {
     sensor,
@@ -100,81 +93,58 @@ export function useCorridorMission({
   const askedSpeed = Math.min(speedRange.max, Math.max(speedRange.min, corridorConfig.speedMS))
   // altura, sobreposições e intervalo de disparo do corredor: os próprios ou
   // os da área; o intervalo é sempre o automático (pegada × (1 − frontal))
-  const own = corridorConfig.ownParams === true
-  const altitude = own ? corridorConfig.altitude : areaAltitude
-  const frontOverlap = own ? corridorConfig.frontOverlap : areaFrontOverlap
-  const sideOverlap = own ? corridorConfig.sideOverlap : areaSideOverlap
-  const alongM = useMemo(() => computeFootprint(sensor, altitude).along, [sensor, altitude])
-  const interval = useMemo(() => photoInterval(alongM, frontOverlap), [alongM, frontOverlap])
-  // parado em cada foto, a câmara tem o tempo que precisar
-  const byPoint = corridorConfig.photoMode === 'waypoint'
-  const stopsAtPhotos = byPoint && corridorConfig.waypointStops === 'all'
-  const { speed: corridorSpeed, pace: corridorPace } = useMemo(
+  const {
+    speed: corridorSpeed,
+    pace: corridorPace,
+    flight: corridorFlight,
+  } = useMemo(
     () =>
-      pacedCorridor({
-        intervalM: interval,
-        alongM,
-        speed: askedSpeed,
-        sensorType: sensor.type,
-        byPoint,
-        stops: stopsAtPhotos,
+      corridorFlightOf(corridorConfig, {
+        area: {
+          altitude: areaAltitude,
+          frontOverlap: areaFrontOverlap,
+          sideOverlap: areaSideOverlap,
+        },
+        sensor,
         payload: activePayload,
+        askedSpeed,
         minSpeed: speedRange.min,
       }),
     [
-      interval,
-      alongM,
-      askedSpeed,
-      sensor.type,
-      byPoint,
-      stopsAtPhotos,
+      corridorConfig,
+      areaAltitude,
+      areaFrontOverlap,
+      areaSideOverlap,
+      sensor,
       activePayload,
+      askedSpeed,
       speedRange.min,
-    ],
-  )
-  const photoStepM = corridorPace?.stepM ?? null
-  const corridorFlight = useMemo(
-    () => ({
-      own,
-      altitude,
-      frontOverlap,
-      sideOverlap,
-      interval,
-      photoStepM,
-      photoLimited: Boolean(corridorPace?.limited),
-      byPoint,
-      stopsAtPhotos,
-    }),
-    [
-      own,
-      altitude,
-      frontOverlap,
-      sideOverlap,
-      interval,
-      photoStepM,
-      corridorPace,
-      byPoint,
-      stopsAtPhotos,
     ],
   )
   const corridorTriggerWarn = corridorPace?.warn ?? null
   const corridorSpeedLowered = corridorPace?.lowered ?? null
 
-  const setCorridorParam = useCallback((key, value) => {
-    setCorridorConfig((c) => ({ ...c, [key]: value }))
+  // um parâmetro, ou vários de uma vez (um objecto); `set`, aqui e nos outros modos: por onde
+  // entra (os painéis passam o que pergunta antes de perder voos feitos, useGuardedSettings)
+  const setCorridorParam = useCallback((key, value, set = setCorridorConfig) => {
+    set((c) => ({ ...c, ...paramPatch(key, value) }))
   }, [])
 
   // desenhar, importar e limpar o eixo são passos do Ctrl+Z (#170)
   const { pushHistory, fitLine } = lineEdits
   const importedAxis = useCallback(
-    (line) => {
-      pushHistory()
-      setCorridorConfig((c) => ({ ...c, centreline: line }))
-      setMode('idle')
-      setDraftVertices([])
-      fitLine('corridor', line)
+    (line, done) => {
+      const go = () => {
+        pushHistory()
+        setCorridorConfig((c) => ({ ...c, centreline: line }))
+        setMode('idle')
+        setDraftVertices([])
+        fitLine('corridor', line)
+        done()
+      }
+      guard.ask({ corridor: { centreline: line } }, go, { what: 'axis' })
     },
-    [pushHistory, fitLine, setMode, setDraftVertices],
+    [guard, pushHistory, fitLine, setMode, setDraftVertices],
   )
   const axisImport = useLineImport(importedAxis, importCheck)
   const { reset: resetImport } = axisImport
@@ -204,81 +174,47 @@ export function useCorridorMission({
   const handleFinishCorridor = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 2)
     if (!ok) return
-    pushHistory()
-    setCorridorConfig((c) => ({ ...c, centreline: clean }))
-    setMode('idle')
-    setDraftVertices([])
-  }, [draftVertices, pushHistory, setMode, setDraftVertices])
+    const go = () => {
+      pushHistory()
+      setCorridorConfig((c) => ({ ...c, centreline: clean }))
+      setMode('idle')
+      setDraftVertices([])
+    }
+    guard.ask({ corridor: { centreline: clean } }, go, {
+      what: 'axis',
+      // o desenho fica por acabar, sem o vértice a mais do duplo clique
+      cancel: () => setDraftVertices(clean),
+    })
+  }, [guard, draftVertices, pushHistory, setMode, setDraftVertices])
 
   const clearCorridorAxis = useCallback(() => {
-    resetImport()
-    if (corridorConfig.centreline) pushHistory()
-    setCorridorConfig((c) => ({ ...c, centreline: null }))
-    setDraftVertices([])
-    setMode('idle')
-  }, [corridorConfig.centreline, resetImport, pushHistory, setMode, setDraftVertices])
+    const go = () => {
+      resetImport()
+      if (corridorConfig.centreline) pushHistory()
+      setCorridorConfig((c) => ({ ...c, centreline: null }))
+      setDraftVertices([])
+      setMode('idle')
+    }
+    guard.ask({ corridor: { centreline: null } }, go, { what: 'axis' })
+  }, [guard, corridorConfig.centreline, resetImport, pushHistory, setMode, setDraftVertices])
 
   // Sem guarda de missionMode, tal como os planos de fachada e órbita: o
   // resumo do projecto agrega os planos que EXISTEM, seja qual for o
   // separador aberto. A pré-visualização é que depende do modo.
-  const corridorPlan = useMemo(() => {
-    if (!corridorConfig.centreline) return null
-    return generateCorridorPlan(corridorConfig.centreline, {
-      sensor,
-      altitude,
-      bufferM: corridorConfig.bufferM,
-      sideOverlapPct: sideOverlap,
-      photoIntervalM: interval ?? 0,
-      photoStepM: photoStepM ?? undefined,
-      minPhotoStepM: corridorPace?.minStepM ?? 0,
-      speed: corridorSpeed,
-      photoMode: corridorConfig.photoMode,
-      simplifyM: corridorConfig.simplifyM,
-      waypointStops: corridorConfig.waypointStops,
-    })
-  }, [
-    corridorConfig,
-    corridorSpeed,
-    sensor,
-    altitude,
-    sideOverlap,
-    interval,
-    photoStepM,
-    corridorPace,
-  ])
+  const planInputs = useMemo(
+    () => ({ sensor, flight: corridorFlight, speed: corridorSpeed, pace: corridorPace }),
+    [sensor, corridorFlight, corridorSpeed, corridorPace],
+  )
+  const corridorPlan = useMemo(
+    () => corridorPlanOf(corridorConfig, planInputs),
+    [corridorConfig, planInputs],
+  )
 
-  // Divisão em voos por bateria: troços do eixo, cada um com o seu plano,
-  // `error` quando não cabe. Ainda sem as bases, que contam na parte 2
-  const corridorSplit = useMemo(() => {
-    if (corridorConfig.split !== 'battery' || !corridorConfig.centreline) return null
-    const options = {
-      sensor,
-      altitude,
-      bufferM: corridorConfig.bufferM,
-      sideOverlapPct: sideOverlap,
-      photoIntervalM: interval ?? 0,
-      photoStepM: photoStepM ?? undefined,
-      minPhotoStepM: corridorPace?.minStepM ?? 0,
-      speed: corridorSpeed,
-      photoMode: corridorConfig.photoMode,
-      simplifyM: corridorConfig.simplifyM,
-      waypointStops: corridorConfig.waypointStops,
-    }
-    const usableS = usableMin > 0 ? usableMin * 60 : null
-    const r = planCorridorFlights(corridorConfig.centreline, options, { usableS })
-    if (r.error) return { flights: null, error: r.error, options, usableS }
-    return { flights: r.flights, error: null, options, usableS }
-  }, [
-    corridorConfig,
-    corridorSpeed,
-    sensor,
-    altitude,
-    sideOverlap,
-    interval,
-    photoStepM,
-    corridorPace,
-    usableMin,
-  ])
+  // Divisão em voos por bateria, ainda sem as bases, que contam na parte 2
+  const corridorSplit = useMemo(
+    () => corridorSplitOf(corridorConfig, { usableMin, ...planInputs }),
+    [corridorConfig, usableMin, planInputs],
+  )
 
   // caixa do corredor para o relevo: a faixa coberta, antes de haver plano
   const corridorBbox = useMemo(
@@ -350,110 +286,74 @@ export function useCorridorRoute({
   const planOk = planFlat && !planFlat.error ? planFlat : null
 
   // o relevo carregado cobre a rota (com margem para os lados da faixa)?
-  const corridorCovers = useMemo(() => {
-    if (terrain.status !== 'ready' || !planOk) return false
-    const b = bboxOfPoints(planOk.waypoints)
-    if (!b) return false
-    const m = COVER_MARGIN_DEG
-    return bboxCovers(terrain.data?.bbox, [b[0] - m, b[1] - m, b[2] + m, b[3] + m])
-  }, [terrain, planOk])
+  const corridorCovers = useMemo(() => corridorCoveredBy(terrain, planOk), [terrain, planOk])
 
-  // Cota de referência única (src/mission/reference.js), como na área: base
-  // com relevo, senão a mínima do relevo debaixo da rota
-  const corridorReference = useMemo(() => {
-    const elevationAt = terrain.data?.elevationAt
-    if (!corridorCovers || typeof elevationAt !== 'function') return null
-    const ref = referenceElevation({ elevationAt, basePoint, waypoints: planOk.waypoints })
-    // a cota do PONTO da base baixava o voo até ao desnível da zona quando se
-    // descolava na mínima dela (M2-T6): a mínima da zona, como a área
-    const zone = baseZoneFor(basePoint, { elevationAt, zoneConfig, baseRadiusM })
-    return zone ? { ...ref, elev: zone.refElev, source: 'base', baseOutside: false, zone } : ref
-  }, [corridorCovers, terrain.data, basePoint, planOk, zoneConfig, baseRadiusM])
+  // Cota de referência única (src/mission/reference.js), como na área
+  const corridorReference = useMemo(
+    () =>
+      corridorCovers
+        ? routeReference(terrain.data?.elevationAt, {
+            basePoint,
+            baseRadiusM,
+            zoneConfig,
+            waypoints: planOk.waypoints,
+          })
+        : null,
+    [corridorCovers, terrain.data, basePoint, planOk, zoneConfig, baseRadiusM],
+  )
 
-  const corridorTerrain = useMemo(() => {
-    if (!terrainFollow?.enabled || !planOk) return null
-    if (!corridorCovers) return { error: 'terrain-not-loaded' }
-    try {
-      return planCorridorTerrain(terrain.data, planOk, {
-        refElev: corridorReference?.elev ?? null,
-        agl: altitude,
-        toleranceM: terrainFollow.tolerance,
-        speed: corridorSpeed,
-        waypointStops: corridorConfig.waypointStops,
-      })
-    } catch (err) {
-      return { error: err?.message ?? 'terrain-failed' }
-    }
-  }, [
-    terrainFollow,
-    planOk,
-    corridorCovers,
-    terrain.data,
-    corridorReference,
-    altitude,
-    corridorSpeed,
-    corridorConfig.waypointStops,
-  ])
-  const tfOk = corridorTerrain && !corridorTerrain.error ? corridorTerrain : null
-
-  // Vários voos: cada um com a sua base, referência e seguimento de terreno,
-  // e a rota de todos junta (src/mission/corridorFlights.js)
-  const routesOf = useCallback(
-    (/** @type {any[]} */ flights) =>
-      corridorFlightRoutes(flights, {
-        bases,
-        elevationAt: corridorCovers ? terrain.data?.elevationAt : null,
-        zoneConfig,
+  const corridorTerrain = useMemo(
+    () =>
+      corridorTerrainOf(planOk, {
         terrainFollow,
-        terrainData: corridorCovers ? terrain.data : null,
+        covers: corridorCovers,
+        terrainData: terrain.data,
+        refElev: corridorReference?.elev ?? null,
         altitude,
         speed: corridorSpeed,
         waypointStops: corridorConfig.waypointStops,
       }),
     [
-      bases,
-      corridorCovers,
-      terrain,
-      zoneConfig,
       terrainFollow,
+      planOk,
+      corridorCovers,
+      terrain.data,
+      corridorReference,
       altitude,
       corridorSpeed,
       corridorConfig.waypointStops,
     ],
   )
-  // com bases marcadas, cada voo cabe na bateria com a ida e a volta à sua, medidas como no
-  // relatório e no preflight (useMissionOps)
-  const split = useMemo(() => {
-    const flights = corridorSplit?.flights
-    if (!flights || !planOk) return null
-    const several = (/** @type {any[]} */ fs) => (fs.length > 1 ? routesOf(fs) : null)
-    if (!bases.length || !corridorSplit.usableS) return several(flights)
-    const now = routesOf(flights)
-    const zones = computeZones(bases, {
-      elevationAt: terrain.data?.elevationAt ?? null,
-      radiusM: zoneConfig?.radiusM,
-      maxReliefM: zoneConfig?.maxReliefM,
-    })
-    const cut = corridorFlightsForBases(corridorConfig.centreline, flights, corridorSplit.options, {
-      usableS: corridorSplit.usableS,
-      timesS: now.routes.map((r) => r.route.stats.flightTimeS),
-      transitOf: (w) => {
-        const [zone] = measuredBases([nearestBase(bases, w)], zones, zoneConfig?.radiusM)
-        return blockWorstTransitM(zone, w[0], w[w.length - 1]) / corridorSpeed
-      },
-    })
-    if (cut !== flights) return several(cut)
-    return flights.length > 1 ? now : null
-  }, [
-    corridorSplit,
-    planOk,
-    bases,
-    routesOf,
-    terrain.data,
-    zoneConfig,
-    corridorConfig.centreline,
-    corridorSpeed,
-  ])
+
+  // Vários voos: cada um com a sua base, referência e seguimento de terreno
+  const split = useMemo(
+    () =>
+      planOk
+        ? corridorRoutesOf(corridorConfig.centreline, corridorSplit, {
+            bases,
+            terrainData: terrain.data,
+            covers: corridorCovers,
+            zoneConfig,
+            terrainFollow,
+            altitude,
+            speed: corridorSpeed,
+            waypointStops: corridorConfig.waypointStops,
+          })
+        : null,
+    [
+      planOk,
+      corridorSplit,
+      bases,
+      terrain.data,
+      corridorCovers,
+      zoneConfig,
+      terrainFollow,
+      altitude,
+      corridorSpeed,
+      corridorConfig.centreline,
+      corridorConfig.waypointStops,
+    ],
+  )
   const corridorPreview = useMemo(
     () =>
       missionMode === 'corridor'
@@ -467,32 +367,11 @@ export function useCorridorRoute({
     [missionMode, corridorConfig, planOk, split, corridorFlight.photoStepM],
   )
 
-  // o plano que sai no KMZ e que o resto da app mostra: alturas do terreno
-  // quando as há, com as acções por waypoint reindexadas, e a rota 3D
-  // correspondente nas estatísticas; com vários voos, a rota junta (com
-  // `breaks`) e as estatísticas somadas
-  const corridorRoute = useMemo(() => {
-    if (!split) return corridorRouteWithTerrain(planFlat, planOk, tfOk)
-    const times = split.routes.map((r) => r.route.stats?.flightTimeS ?? 0)
-    const sum = (k) => split.routes.reduce((n, r) => n + (r.route.stats?.[k] ?? 0), 0)
-    return {
-      ...planOk,
-      waypoints: split.combined.waypoints,
-      perWaypoint: split.combined.perWaypoint,
-      breaks: split.combined.breaks,
-      flights: split.routes,
-      stats: {
-        ...planOk.stats,
-        waypointCount: split.combined.waypoints.length,
-        pathLengthM: sum('pathLengthM'),
-        flightTimeS: sum('flightTimeS'),
-        photoCount: planOk.stats.photoCount != null ? sum('photoCount') : null,
-        flightCount: split.routes.length,
-        longestFlightS: Math.max(...times),
-        path3D: Boolean(tfOk) || split.routes.some((r) => r.route.stats?.path3D),
-      },
-    }
-  }, [split, planFlat, planOk, tfOk])
+  // o plano que sai no KMZ e que o resto da app mostra
+  const corridorRoute = useMemo(
+    () => corridorRouteOf(planFlat, split, corridorTerrain),
+    [split, planFlat, corridorTerrain],
+  )
 
   const corridorBaseDistance = useMemo(() => {
     if (!planOk) return null
@@ -543,73 +422,42 @@ export function useCorridorRoute({
   }, [split, terrainFollow])
 
   // o que o KMZ (ou o ZIP dos voos) leva, ou null sem nada exportável
-  const buildExport = useCallback(() => {
-    if (!planOk) return null
-    const common = {
-      photoMode: corridorConfig.photoMode,
-      altitude,
-      speed: corridorSpeed,
-      wpml,
-      photoIntervalM: interval,
-      sensorType,
-      waypointStops: corridorConfig.waypointStops,
-      safety,
-    }
-    // vários voos: um KMZ por voo, num ZIP, cada um com a sua referência
-    if (split) {
-      if (terrainFollow?.enabled && split.routes.some((r) => !r.terrain || r.terrain.error))
-        return null
-      const perFlight = split.routes.map((r) =>
-        corridorExportParams({
-          ...common,
-          missionName: `${missionName}_${r.label}`,
-          plan: r.plan,
-          terrainResult: r.terrain && !r.terrain.error ? r.terrain : null,
-          // C-1 é o voo, e não uma base C: a dele vai no fim do nome
-          from: { bases, base: r.base, several: true },
-        }),
-      )
-      const blocks = perFlight.map((p, i) => ({
-        id: i + 1,
-        name: p.name,
-        waypoints: p.waypoints,
-        perWaypoint: p.perWaypoint ?? null,
-        triggerRanges: p.triggerRanges ?? null,
-        passThrough: p.passThrough ?? null,
-        durationS: p.durationS ?? null,
-      }))
-      return { params: perFlight[0], blocks }
-    }
-    // seguimento de terreno pedido e impossível: o preflight bloqueia, e
-    // aqui também não sai nada com alturas planas
-    if (terrainFollow?.enabled && !tfOk) return null
-    return {
-      params: corridorExportParams({
-        ...common,
+  const buildExport = useCallback(
+    () =>
+      corridorExportOf(planOk, {
+        split,
+        terrainFollow,
+        terrainResult: corridorTerrain,
+        photoMode: corridorConfig.photoMode,
+        altitude,
+        speed: corridorSpeed,
+        wpml,
+        photoIntervalM: interval,
+        sensorType,
+        waypointStops: corridorConfig.waypointStops,
+        safety,
         missionName,
-        plan: planOk,
-        terrainResult: tfOk,
-        from: { bases, base },
+        bases,
+        base,
       }),
-      blocks: null,
-    }
-  }, [
-    planOk,
-    split,
-    terrainFollow,
-    tfOk,
-    corridorConfig.photoMode,
-    corridorConfig.waypointStops,
-    corridorSpeed,
-    missionName,
-    altitude,
-    wpml,
-    interval,
-    sensorType,
-    safety,
-    bases,
-    base,
-  ])
+    [
+      planOk,
+      split,
+      terrainFollow,
+      corridorTerrain,
+      corridorConfig.photoMode,
+      corridorConfig.waypointStops,
+      corridorSpeed,
+      missionName,
+      altitude,
+      wpml,
+      interval,
+      sensorType,
+      safety,
+      bases,
+      base,
+    ],
+  )
   // exportada, tal como está agora (o guia, #167)
   const signatureOf = useCallback(() => {
     const out = buildExport()

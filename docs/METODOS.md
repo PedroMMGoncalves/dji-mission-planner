@@ -777,7 +777,9 @@ que são sítios no terreno, e as zonas de fora da área, pela mesma razão. As 
 sobrevoar» são índices das zonas de dentro, que não mudam de ordem. As bases escolhidas para os blocos e as células desactivadas
 seguem a secção 4.2: ao mover, acompanham a área; ao rodar, passam pela área em
 comum, e o que se perde diz-se. Um voo marcado feito é do bloco voado, com as linhas dele: num
-bloco que se moveu ou rodou, fica por fazer.
+bloco que se moveu ou rodou, fica por fazer. Antes de uma mudança que ponha voos feitos por voar, a
+aplicação pergunta; conta os da área e, cada um com o seu plano (`modeFlights.js`), os do corredor,
+da face, da órbita e do circular, que voam com a mesma aeronave e o mesmo sensor.
 
 **As linhas não rodam com a área**: o azimute das linhas é um parâmetro de voo, muitas
 vezes imposto pela geologia. Para o acertar com a área, «Alinhar com um lado» põe-no

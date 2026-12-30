@@ -372,12 +372,9 @@ export default function CorridorPanel({
           changeLabel={t('co.params.ownChange')}
           onChange={(on) => {
             // ao ligar, começa nos valores da área
-            if (on && areaParams) {
-              setCorridorParam('altitude', areaParams.altitude)
-              setCorridorParam('frontOverlap', areaParams.frontOverlap)
-              setCorridorParam('sideOverlap', areaParams.sideOverlap)
-            }
-            setCorridorParam('ownParams', on)
+            const { altitude, frontOverlap, sideOverlap } = areaParams ?? {}
+            const start = on && areaParams ? { altitude, frontOverlap, sideOverlap } : {}
+            setCorridorParam({ ...start, ownParams: on })
           }}
           inherited={
             areaParams && (

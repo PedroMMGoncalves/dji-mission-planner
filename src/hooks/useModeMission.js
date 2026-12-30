@@ -4,6 +4,7 @@
  * mostram. Na Área é null: a missão é a dela (useAreaMission).
  */
 import { useMemo } from 'react'
+import { modeFlownMission } from '../mission/modeFlights.js'
 import { modeMission } from '../mission/modeMission.js'
 import { modeTransit } from '../mission/modeTransit.js'
 import { modeSpec } from '../mission/planSpec.js'
@@ -13,7 +14,7 @@ import { batteriesFor } from '../mission/opsSummary.js'
 import { returnCrosses } from '../mission/transitDetour.js'
 import { corridorBufferRing } from '../utils/corridor.js'
 import { computeFootprint, computeGSD } from '../utils/geo.js'
-import { declaredStandIn, lensOf } from '../data/drones.js'
+import { declaredStandIn } from '../data/drones.js'
 
 /** Os ficheiros de cada modo e o que eles não dizem de cada voo. */
 function exportOf(mode, { corridorOnTerrain, circular, orbit, face, routeView, circularBase }) {
@@ -183,24 +184,19 @@ export function useModeMission({
 
   const mission = useMemo(() => {
     if (!source?.out || !spec) return null
-    const lens = lensOf(payload, tuning)
     const m = modeMission({
       mode: missionMode,
       ...source,
       rows: baseRows,
       vlosM,
       usefulMin: batteryMin,
-      mission: {
-        altura: Math.round(spec.altitudeM * 10) / 10,
-        espaco: null,
-        // o mesmo texto do registo da área (withFlownMission), sem a aquisição
-        sensor:
-          drone.payloadId === 'CUSTOM'
-            ? `CUSTOM ${JSON.stringify(sensor)}`
-            : lens && lens !== payload.focalLength
-              ? `${drone.payloadId} ${lens} mm`
-              : drone.payloadId,
-      },
+      mission: modeFlownMission({
+        altitudeM: spec.altitudeM,
+        payloadId: drone.payloadId,
+        sensor,
+        payload,
+        tuning,
+      }),
       setsOf: (flights) =>
         flightsVsSets(
           equipment,

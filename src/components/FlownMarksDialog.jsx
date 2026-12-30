@@ -54,10 +54,18 @@ function RenameQuestion({ question, onAnswer }) {
 /** Os voos feitos que uma mudança põe por voar. */
 function LossQuestion({ question, onAnswer }) {
   const t = useT()
-  const { total, lost, labels, what, label, from } = question
+  const { total, lost, labels, modes, what, label, from } = question
   const [all, setAll] = useState(false)
-  const short = flightNames(t, labels)
-  const whole = tCount(t, 'flights.named', labels.length, { list: labels.join(', ') })
+  /** Os da área e, com o nome do modo, os dos outros. */
+  const names = (/** @type {(labels: string[]) => string} */ of) =>
+    [
+      ...(labels.length ? [of(labels)] : []),
+      ...modes.map((m) =>
+        t('flownMarks.ofMode', { flights: of(m.labels), mode: t(`mode.${m.mode}`) }),
+      ),
+    ].join('; ')
+  const short = names((list) => flightNames(t, list))
+  const whole = names((list) => tCount(t, 'flights.named', list.length, { list: list.join(', ') }))
   return (
     <AskDialog
       id="flown-marks"
@@ -93,12 +101,15 @@ function LossQuestion({ question, onAnswer }) {
             onClick={() => setAll(!all)}
             className="rounded-sm font-medium text-sky-300 underline underline-offset-2 hover:text-sky-200"
           >
-            {t(all ? 'flownMarks.fewer' : 'flownMarks.all', { n: labels.length })}
+            {t(all ? 'flownMarks.fewer' : 'flownMarks.all', { n: lost })}
           </button>
         )}
       </p>
       <p className="m-0 text-[13px] leading-normal text-slate-300">
-        {t(what ? 'flownMarks.hintSettings' : 'flownMarks.hint')}
+        {/* o mapa só mostra o que já se voou na área */}
+        {labels.length === 0
+          ? t('flownMarks.hintModes')
+          : t(what ? 'flownMarks.hintSettings' : 'flownMarks.hint')}
       </p>
     </AskDialog>
   )

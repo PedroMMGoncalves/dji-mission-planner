@@ -17,6 +17,7 @@ import { splitPatch } from '../mission/plannedSplit.js'
 import { OVERLAP_KEYS, overlapKind, swapOverlaps } from '../mission/sensorOverlaps.js'
 import { sameValue } from './areaGeometry/history.js'
 import { carryChecklist, renameOf } from './missionRename.js'
+import { useGuardedModes } from './useGuardedModes.js'
 
 /** @typedef {Record<string, any>} Fields */
 
@@ -37,6 +38,10 @@ const LABELS = {
   split: { ...FIELD_NAMES.split, mode: null },
   terrainFollow: FIELD_NAMES.terrainFollow,
   safety: FIELD_NAMES.safety,
+  corridor: FIELD_NAMES.corridorConfig,
+  face: FIELD_NAMES.faceConfig,
+  orbit: FIELD_NAMES.orbitConfig,
+  circular: FIELD_NAMES.circularConfig,
 }
 /** Mudando vários de uma vez, ou um sem nome próprio, a frase do grupo (`flownMarks.what.…`). */
 const WHAT_GROUP = {
@@ -50,6 +55,10 @@ const WHAT_GROUP = {
   terrainFollow: 'terrain',
   safety: 'safety',
   missionName: 'name',
+  corridor: 'params',
+  face: 'params',
+  orbit: 'params',
+  circular: 'params',
 }
 
 /** Os grupos em que cada campo se muda e se repõe por si; os outros são um valor inteiro. */
@@ -61,6 +70,10 @@ const BY_FIELD = new Set([
   'equipment',
   'terrainFollow',
   'safety',
+  'corridor',
+  'face',
+  'orbit',
+  'circular',
 ])
 
 /** Os campos que `next` tem diferentes de `now`. */
@@ -90,9 +103,11 @@ export function whatChanges(group, keys, now = {}) {
 }
 
 /**
- * @param {{guard: any, hw: any, areaParams: any, corridor?: any, geom: any, terrainState: any, safety: any,
+ * @param {{guard: any, hw: any, areaParams: any, corridor?: any, face?: any, orbit?: any,
+ *   circular?: any, geom: any, terrainState: any, safety: any,
  *   setSafety: (next: any) => void, missionName: string, setMissionName: (name: string) => void}} o
- * @returns {{hw: any, areaParams: any, geom: any, terrainState: any,
+ * @returns {{hw: any, areaParams: any, corridor: any, face: any, orbit: any, circular: any,
+ *   geom: any, terrainState: any,
  *   setSafety: (next: any) => void, setMissionName: (name: string) => void}} os mesmos
  *   objectos, com os setters que perguntam
  */
@@ -102,6 +117,10 @@ export function useGuardedSettings({
   areaParams,
   // o corredor pode ter sobreposições suas (useCorridorMission)
   corridor = null,
+  // a face, a órbita e o circular têm os seus parâmetros à parte
+  face = null,
+  orbit = null,
+  circular = null,
   geom,
   terrainState,
   safety,
@@ -119,6 +138,9 @@ export function useGuardedSettings({
         drone: hw.drone,
         custom: hw.custom,
         corridor: corridor?.corridorConfig ?? null,
+        face: face?.faceConfig ?? null,
+        orbit: orbit?.orbitConfig ?? null,
+        circular: circular?.circularConfig ?? null,
         overlapMemory: hw.overlapMemory,
         payloadTuning: hw.payloadTuning,
         missionBattery: hw.missionBattery,
@@ -133,6 +155,9 @@ export function useGuardedSettings({
         drone: hw.setDrone,
         custom: hw.setCustom,
         corridor: corridor?.setCorridorConfig ?? (() => {}),
+        face: face?.setFaceConfig,
+        orbit: orbit?.setOrbitConfig,
+        circular: circular?.setCircularConfig,
         overlapMemory: hw.setOverlapMemory,
         payloadTuning: hw.setPayloadTuning,
         missionBattery: hw.setMissionBattery,
@@ -145,12 +170,20 @@ export function useGuardedSettings({
     }
   })
 
-  /** Muda um grupo: `value`, o valor novo ou a função que o dá. */
+  /**
+   * Muda um grupo: `value`, o valor novo ou a função que o dá; `what`: a frase da pergunta,
+   * em vez da do campo ou do grupo; `cancel`: o que repõe o mapa.
+   */
   const edit = useCallback(
     (
       /** @type {string} */ group,
       /** @type {any} */ value,
-      /** @type {{run?: string|null, then?: () => void}} */ { run = null, then } = {},
+      /** @type {{run?: string|null, then?: () => void, what?: string|null, cancel?: () => void}} */ {
+        run = null,
+        then,
+        what: named = null,
+        cancel,
+      } = {},
     ) => {
       const { now, set } = live.current
       const before = now[group]
@@ -174,7 +207,8 @@ export function useGuardedSettings({
         live.current.set[group](
           byField ? (/** @type {Fields} */ v) => withFields(v, pickKeys(value, keys)) : value,
         )
-      const { what, label } = whatChanges(group, keys, now)
+      /** @type {ReturnType<typeof whatChanges>} */
+      const { what, label } = named ? { what: named } : whatChanges(group, keys, now)
       guard.ask(
         { [group]: byField && group !== 'equipment' ? pickKeys(next, keys) : next },
         (/** @type {boolean} */ asked, /** @type {boolean} */ carry = false) => {
@@ -197,7 +231,13 @@ export function useGuardedSettings({
             )
           apply()
         },
-        { run, what, label, rename: group === 'missionName' ? renameOf(before, next) : null },
+        {
+          run,
+          what,
+          label,
+          cancel,
+          rename: group === 'missionName' ? renameOf(before, next) : null,
+        },
       )
     },
     [guard],
@@ -239,7 +279,10 @@ export function useGuardedSettings({
         set.overlapMemory(v.overlapMemory)
       }
       guard.ask(
-        { [group]: next, params: swap.params },
+        {
+          ...{ [group]: next, params: swap.params },
+          ...(swap.corridor ? { corridor: swap.corridor } : {}),
+        },
         (/** @type {boolean} */ asked) => {
           if (asked)
             live.current.pushSettings(
@@ -317,9 +360,14 @@ export function useGuardedSettings({
         ...splitPatch(s, typeof key === 'string' ? { [key]: value } : key),
       })),
   }
+  const guardedModes = useGuardedModes({
+    ...{ edit, corridor, face, orbit, circular },
+    putBack: geom.zones?.putBack,
+  })
   return {
     hw: guardedHw,
     areaParams: guardedParams,
+    ...guardedModes,
     geom: guardedGeom,
     terrainState: { ...terrainState, setTerrainFollow: setters.terrainFollow },
     setSafety: setters.safety,

@@ -234,6 +234,8 @@ export default {
     en: '{what} puts the flight marked as done back to be flown.',
   },
   'flownMarks.which': { pt: 'Ficam por voar: {list}.', en: 'Back to be flown: {list}.' },
+  // os voos de um modo que não é a Área
+  'flownMarks.ofMode': { pt: '{flights} ({mode})', en: '{flights} ({mode})' },
   'flownMarks.all': { pt: 'Ver os {n}', en: 'See all {n}' },
   'flownMarks.fewer': { pt: 'Ver menos', en: 'See fewer' },
   // o que o Ctrl+Z ou o Ctrl+Y acabou de mudar (undoText.js)
@@ -370,6 +372,9 @@ export default {
   'flownMarks.what.link': { pt: 'Ligar os voos', en: 'Linking the flights' },
   'flownMarks.what.lidar': { pt: 'Aplicar a proposta', en: 'Applying the proposal' },
   'flownMarks.what.mode': { pt: 'Mudar de modo', en: 'Changing the mode' },
+  'flownMarks.what.axis': { pt: 'Mudar o eixo', en: 'Changing the centreline' },
+  'flownMarks.what.foot': { pt: 'Mudar o pé da face', en: 'Changing the foot of the face' },
+  'flownMarks.what.poi': { pt: 'Mudar o POI', en: 'Changing the POI' },
   'flownMarks.what.baseMove': { pt: 'Mover a base', en: 'Moving the base' },
   'flownMarks.what.baseAdd': { pt: 'Marcar outra base', en: 'Setting another base' },
   'flownMarks.what.baseRemove': { pt: 'Retirar a base', en: 'Removing the base' },
@@ -392,6 +397,11 @@ export default {
   'flownMarks.hintSettings': {
     pt: 'O registo de voos fica guardado: se voltar ao que estava, à mão ou com Ctrl+Z, esses voos voltam a contar como feitos. O mapa continua a mostrar o que já se voou.',
     en: 'The flight log is kept: if you go back to what it was, by hand or with Ctrl+Z, those flights count as done again. The map keeps showing what was already flown.',
+  },
+  // só voos de outros modos: o mapa não mostra o que deles já se voou
+  'flownMarks.hintModes': {
+    pt: 'O registo de voos fica guardado: se voltar ao que estava, à mão ou com Ctrl+Z, esses voos voltam a contar como feitos.',
+    en: 'The flight log is kept: if you go back to what it was, by hand or with Ctrl+Z, those flights count as done again.',
   },
   'flownMarks.continue': { pt: 'Continuar?', en: 'Continue?' },
   'flownMarks.hint': {

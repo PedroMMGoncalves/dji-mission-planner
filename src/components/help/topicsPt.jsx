@@ -495,7 +495,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 Se há <strong>voos marcados feitos</strong> e a mudança os põe por voar, a aplicação
                 diz quantos são e pergunta antes de continuar: na área e nas zonas, mas também num
                 parâmetro (a altitude, o espaçamento, o sensor), na divisão, numa base ou ao aplicar
-                um modelo.
+                um modelo. Contam também os voos feitos da face, da órbita, do corredor e do
+                circular, que usam a mesma aeronave e o mesmo sensor.
               </p>
             </>
           ),

@@ -37,6 +37,7 @@ export function useModes({
     hw,
     lineEdits,
     importCheck,
+    guard,
     draftVertices,
     // a altura e as sobreposições da área valem quando o corredor não tem as
     // suas; o intervalo do corredor é sempre o automático (o manual é da área)
@@ -63,6 +64,7 @@ export function useModes({
     hw,
     lineEdits,
     importCheck,
+    guard,
     draftVertices,
     missionMode,
     missionName,

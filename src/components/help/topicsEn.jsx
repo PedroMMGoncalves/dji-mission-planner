@@ -499,7 +499,8 @@ export function topicsEn({ onShowDisclaimer, t }) {
                 If there are <strong>flights marked as done</strong> and the change puts them back
                 to be flown, the app says how many and asks before going on: in the area and the
                 zones, but also in a parameter (the altitude, the spacing, the sensor), the split, a
-                base, or when applying a template.
+                base, or when applying a template. Flights done in the face, orbit, corridor and
+                circular modes count too: they use the same aircraft and the same sensor.
               </p>
             </>
           ),
