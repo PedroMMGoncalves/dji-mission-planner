@@ -240,12 +240,14 @@ describe('as fotografias da L3', () => {
         params: { altitude: 80, frontOverlap: 70, ...mais?.params },
       }),
     )
+  // o que se lê: o número e a unidade vão num elemento seu
+  const texto = (mais) => html(mais).replace(/<[^>]*>/g, '')
   test('a 70 %, 80 m e 10 m/s: o intervalo e a sobreposição, sem aviso', () => {
-    expect(html()).toContain('Uma fotografia a cada 2.0 s (20.0 m).')
+    expect(texto()).toContain('Uma fotografia a cada 2.0 s (20.0 m).')
     expect(html()).not.toContain('l3-photo-short')
   })
   test('a 80 %: o que sai e a velocidade que chega', () => {
-    const h = html({ params: { frontOverlap: 80 } })
+    const h = texto({ params: { frontOverlap: 80 } })
     expect(h).toContain('A 10 m/s, as fotografias ficam com 70 % de sobreposição.')
     expect(h).toContain('Para 80 %, voe no máximo a 6.7 m/s.')
     expect(h).toContain('Reduzir a velocidade para 6.7 m/s')
@@ -265,7 +267,9 @@ describe('as fotografias da L3', () => {
     const h = html({ params: { altitude: 15, frontOverlap: 90 }, speed: 3 })
     expect(h).toContain('l3-photo-short')
     expect(h).not.toContain('l3-photo-slower')
-    expect(h).toContain('Aumente a altura ou reduza a sobreposição')
+    expect(texto({ params: { altitude: 15, frontOverlap: 90 }, speed: 3 })).toContain(
+      'Aumente a altura ou reduza a sobreposição',
+    )
   })
   test('o botão do preflight leva às fotografias, no cartão da missão', () => {
     const a = preflightAction({ code: 'pointcloud-photo-overlap' }, { missionMode: 'area' })
