@@ -31,6 +31,10 @@ function checksWith(x0, widthM, resolutionM) {
       missionMode: 'area',
       corridorBase: null,
       circularBase: null,
+      corridorOnTerrain: {},
+      corridor: { corridorFlight: {} },
+      circular: { circularFlight: {} },
+      ...{ face: {}, orbit: {} },
       safety: { rthHeightM: 60, takeOffSecurityHeightM: 60 },
     })
     return null

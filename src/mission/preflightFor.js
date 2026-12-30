@@ -49,6 +49,8 @@ export function preflightFor(missionMode, s) {
     terrainHoles,
     transitClearanceInfo,
     returnClearanceInfo = null,
+    // e a dos ficheiros por nível da órbita, um a um
+    levelTransit = null,
     reference,
     gimbal,
     aglMaxM,
@@ -294,5 +296,6 @@ export function preflightFor(missionMode, s) {
     baseTransitS: orbitRouteOps?.transitS ?? null,
     routeVlosM: orbitRouteOps?.vlosWorstM ?? null,
     worstLevel: orbitRouteOps?.worstLevel ?? null,
+    levelTransit,
   })
 }

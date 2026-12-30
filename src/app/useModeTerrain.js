@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
+import { nearestBase } from '../mission/bases.js'
+import { inspectRelief } from '../mission/inspectRelief.js'
 import { routeCrossings } from '../mission/noFly.js'
 import { bboxCovers, bboxOfPoints, terrainTargetBbox } from '../mission/corridorTerrain.js'
 import { useTerrain } from '../hooks/useTerrain.js'
@@ -42,6 +44,9 @@ export function useModeTerrain({
   face,
   inspect,
   geom,
+  hw,
+  safety,
+  altitude,
 }) {
   const { bases } = basesState
   const { corridorBbox } = corridor
@@ -151,9 +156,26 @@ export function useModeTerrain({
       ).n > 0,
     [inspectPoints, geom.noFly],
   )
+  // e a do relevo: as pernas entre pontos, a ida e o regresso, da base mais próxima deles
+  const { zoneConfig } = hw
+  const inspectIssues = useMemo(() => {
+    if (!inspectTerrainOk) return []
+    return inspectRelief(inspectPoints, {
+      base: nearestBase(
+        bases,
+        inspectPoints.map((p) => p.point),
+      ),
+      elevationAt: terrain.data?.elevationAt ?? null,
+      resolutionM: terrain.data?.resolutionM ?? null,
+      zoneConfig,
+      altitudeM: altitude,
+      safety,
+    })
+  }, [inspectTerrainOk, inspectPoints, bases, terrain.data, zoneConfig, altitude, safety])
+  const inspectBlocked = inspectIssues.some((i) => i.level === 'block')
   const exportInspection = useCallback(() => {
-    if (inspectTerrainOk && !inspectCrossesZone) handleExportInspection()
-  }, [inspectTerrainOk, inspectCrossesZone, handleExportInspection])
+    if (inspectTerrainOk && !inspectCrossesZone && !inspectBlocked) handleExportInspection()
+  }, [inspectTerrainOk, inspectCrossesZone, inspectBlocked, handleExportInspection])
 
   // Fachada: folga só contra DSM LOCAL; com o relevo global fica "standoff
   // não verificado"
@@ -171,6 +193,7 @@ export function useModeTerrain({
     sunAt,
     inspectTerrainOk,
     inspectCrossesZone,
+    inspectIssues,
     exportInspection,
     dsmLoaded,
     faceClearance,

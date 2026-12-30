@@ -640,6 +640,10 @@ export default {
     en: 'The KMZ is the same as the header button’s.',
   },
   'op.perLevel.one': { pt: 'Só com dois níveis ou mais', en: 'Only with two levels or more' },
+  'op.perLevel.blocked': {
+    pt: 'Impedido pelo relevo entre a base e um dos níveis: veja o preflight',
+    en: 'Prevented by the terrain between the base and one of the levels: see the preflight',
+  },
   'op.perLevel.video': {
     pt: 'Não existe em vídeo: a gravação é uma só e não se fatia por nível',
     en: 'Not in video: the recording is a single one and is not split per level',

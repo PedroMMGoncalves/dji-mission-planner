@@ -285,7 +285,7 @@ function transitItems(c) {
   // aviso, fica em aviso (#139)
   if (t?.noData > 0 && c.terrainRoute?.covered !== false)
     out.push(
-      item(c.reference?.baseOutside ? 'warn' : 'block', 'transit-holes', {
+      item((t.noDataOutside ?? c.reference?.baseOutside) ? 'warn' : 'block', 'transit-holes', {
         n: t.noData,
         flight: t.noDataFlight ?? '1',
       }),
@@ -297,12 +297,32 @@ function transitItems(c) {
     // (uma rota só é o voo 1, como nos outros avisos)
     flight: t.flight ?? '1',
     h: Math.round(t.at?.leg === 'back' ? t.backHeightM : t.outHeightM),
-    // a altura de regresso que o KMZ escreve, para o remédio dizer o que é
-    rth: Number.isFinite(c.rthHeightM) ? Math.round(c.rthHeightM) : '—',
+    // a altura de regresso que o KMZ desse voo escreve, para o remédio dizer o que é
+    rth: Number.isFinite(t.rthM ?? c.rthHeightM) ? Math.round(t.rthM ?? c.rthHeightM) : '—',
   }
   if (t.minM < 0) out.push(item('block', 'transit-collision', params))
   else if (t.minM < CLEARANCE_WARN_M) out.push(item('warn', 'transit-low', params))
   return out
+}
+
+/**
+ * «Um KMZ por nível» da órbita (`c.levelTransit`, worstTransit dos níveis): cada nível acaba
+ * num ponto seu, e a volta de lá pode dar no relevo sem que a da órbita inteira dê. Aviso, e
+ * não bloqueio: só essa exportação fica impedida. Calado com a órbita inteira já bloqueada.
+ */
+function levelTransitItems(c) {
+  const t = c.levelTransit
+  const whole = c.transitClearance
+  if (!t || whole?.minM < 0 || whole?.noData > 0) return []
+  if (t.noData > 0) return [item('warn', 'orbit-levels-holes', { level: t.noDataFlight })]
+  if (!(t.minM < 0)) return []
+  return [
+    item('warn', 'orbit-levels-collision', {
+      level: t.flight,
+      m: round1(-t.minM),
+      h: Math.round(t.at.leg === 'back' ? t.backHeightM : t.outHeightM),
+    }),
+  ]
 }
 
 /**
@@ -1170,7 +1190,7 @@ export function preflightPlan(c) {
   out.push(...photoPassUnverified(c))
   out.push(...routeItems(c))
   out.push(...groundItems(c, usable))
-  out.push(...transitItems(c), ...modeVlosNoBaseItems(c, plan))
+  out.push(...transitItems(c), ...levelTransitItems(c), ...modeVlosNoBaseItems(c, plan))
   // os modos com cota de referência própria (corredor, circular) dizem o que
   // se assume sem base, como a área
   if ('reference' in c) out.push(...noBaseItems(c))

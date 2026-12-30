@@ -101,6 +101,46 @@ export default {
     pt: 'A ligação entre dois pontos cruza uma zona a não sobrevoar: mude a ordem dos pontos, ou acrescente um que a contorne.',
     en: 'The leg between two points crosses a no-overflight zone: change the order of the points, or add one that goes around it.',
   },
+  'cp.inspect.holes': {
+    pt: 'Faltam dados de relevo entre os pontos, e não se pode exportar. Carregue o relevo em falta ou importe um MDT que os cubra.',
+    en: 'Terrain data is missing between the points, so they cannot be exported. Load the missing terrain or import a DTM that covers them.',
+  },
+  'cp.inspect.collision': {
+    pt: 'A rota colide com o terreno entre {a} e {b}: passa {m} m abaixo do solo. Aumente a altura destes pontos ou acrescente um que contorne o relevo.',
+    en: 'The route collides with the terrain between {a} and {b}: it passes {m} m below ground. Increase the height of these points or add one that goes around the terrain.',
+  },
+  'cp.inspect.low': {
+    pt: 'A rota passa a {m} m do solo entre {a} e {b}; o mínimo recomendado é 15 m.',
+    en: 'The route passes {m} m above ground between {a} and {b}; the recommended minimum is 15 m.',
+  },
+  'cp.inspect.transitHoles': {
+    pt: 'Faltam dados de relevo entre a base {base} e os pontos. Mude a base ou importe um MDT que cubra o percurso.',
+    en: 'Terrain data is missing between base {base} and the points. Move the base or import a DTM covering the path.',
+  },
+  'cp.inspect.outCollision': {
+    pt: 'A ida da base {base} ao primeiro ponto colide com o terreno: passa {m} m abaixo do solo, a {h} m acima da base. Mude a base, a altura do primeiro ponto ou a ordem dos pontos.',
+    en: 'The way from base {base} to the first point collides with the terrain: it passes {m} m below ground, at {h} m above the base. Move the base, or change the height of the first point or the order of the points.',
+  },
+  'cp.inspect.outLow': {
+    pt: 'A ida da base {base} ao primeiro ponto, a {h} m acima da base, passa a {m} m do solo; o mínimo recomendado é 15 m.',
+    en: 'The way from base {base} to the first point, at {h} m above the base, passes {m} m above ground; the recommended minimum is 15 m.',
+  },
+  'cp.inspect.backCollision': {
+    pt: 'O regresso do último ponto à base {base} colide com o terreno: passa {m} m abaixo do solo, a {h} m acima da base. Aumente o RTH ou mude a base.',
+    en: 'The return from the last point to base {base} collides with the terrain: it passes {m} m below ground, at {h} m above the base. Increase the RTH or move the base.',
+  },
+  'cp.inspect.backLow': {
+    pt: 'O regresso do último ponto à base {base}, a {h} m acima da base, passa a {m} m do solo; o mínimo recomendado é 15 m.',
+    en: 'The return from the last point to base {base}, at {h} m above the base, passes {m} m above ground; the recommended minimum is 15 m.',
+  },
+  'cp.inspect.returnCollision': {
+    pt: 'Com o RTH a {rth} m, um regresso a meio da inspecção colidiria com o terreno: passaria {m} m abaixo do solo. Defina o RTH para {need} m ou mais, ou mude a base.',
+    en: 'With RTH at {rth} m, a return partway through the inspection would collide with the terrain: it would pass {m} m below ground. Set RTH to {need} m or more, or move the base.',
+  },
+  'cp.inspect.returnLow': {
+    pt: 'Com o RTH a {rth} m, um regresso a meio da inspecção passaria a {m} m do solo. Para manter 15 m, defina o RTH para {need} m.',
+    en: 'With RTH at {rth} m, a return partway through the inspection would pass {m} m above ground. To keep 15 m, set RTH to {need} m.',
+  },
   'cp.inspect.vlos': {
     pt: 'A rota excede a distância VLOS: chega a {m} m da base {base} e o limite definido para a aeronave é {vlos} m. Mova a base ou reparta os pontos por várias missões. Na categoria aberta, a aeronave tem de estar sempre à vista.',
     en: 'The route exceeds the VLOS range: it reaches {m} m from base {base} and the limit set for the aircraft is {vlos} m. Move the base or divide the points into several missions. In the Open category the aircraft must always be in sight.',

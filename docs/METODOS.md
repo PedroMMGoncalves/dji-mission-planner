@@ -3799,6 +3799,20 @@ de cada voo nem a sobreposição. Verificações novas:
   de até 150 pontos da rota (`returnClearance`), à maior entre a altura da
   aeronave e a de regresso. Aviso, porque só acontece se algo falhar, com a
   altura de regresso que deixa 15 m de folga.
+- Nos outros modos, as mesmas contas, códigos e gravidade, ficheiro a ficheiro (`modeFiles`,
+  `src/mission/modeLegs.js`): no corredor, cada voo da sua base e na cota da zona dela; no circular
+  em vários voos, cada bloco; na face e na órbita, a rota inteira, da base de descolagem escolhida.
+  O RTH é o do ficheiro: `max(100, tecto + 20)`, com o tecto nunca abaixo da altura nominal que ele
+  leva (`altitudeM`). Com a descolagem no chão do alvo não se sabe de onde a aeronave vem, e a ida e o
+  regresso não se verificam. `transit-holes` só fica em aviso se todos os voos com buracos tiverem a base
+  fora do relevo.
+- `orbit-levels-collision` e `orbit-levels-holes`: os ficheiros de «Um KMZ por nível»
+  (`orbitLevelLegs`). Um nível que não é o último acaba um ponto antes de fechar a volta, e o regresso
+  de lá não é o da órbita inteira. Aviso no preflight, e só essa exportação fica impedida.
+- Pontos de inspecção (`inspectRelief`), fora do preflight: folga das pernas entre pontos, ida, regresso
+  e regresso a meio, da base mais próxima, com os mesmos 15 m. Colisão ou relevo em falta impede a
+  exportação; o aviso está por baixo de «Exportar KMZ». Sem base, as alturas contam da cota mais baixa
+  debaixo da rota e só se verificam as pernas.
 - `vlos-no-base`: sem base, voos em que o menor círculo que contém a rota
   passa do alcance visual menos o raio da zona de descolagem, a medida com que
   a divisão corta (`flightsOutOfSight`, 1 m de folga). Aviso. Era o alcance

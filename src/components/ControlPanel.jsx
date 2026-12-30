@@ -118,7 +118,9 @@ export default function ControlPanel({
   inspectCrossesZone = false,
   // os pontos de inspecção fora da distância VLOS (src/mission/inspectSight.js)
   inspectVlos = null,
-  onOpenBases,
+  // e o que o relevo faz às suas pernas, à ida e ao regresso (src/mission/inspectRelief.js)
+  inspectIssues = [],
+  onOpenPlace,
   onUndoVertex,
   // as bases marcadas, para comparar as divisões (#177)
   bases = [],
@@ -944,7 +946,8 @@ export default function ControlPanel({
         inspectTerrainOk={inspectTerrainOk}
         inspectCrossesZone={inspectCrossesZone}
         inspectVlos={inspectVlos}
-        onOpenBases={onOpenBases}
+        inspectIssues={inspectIssues}
+        onOpenPlace={onOpenPlace}
         pointCloud={Boolean(payload.pointCloud)}
         gimbalRange={hw.activePayload?.gimbalPitch ?? null}
       />

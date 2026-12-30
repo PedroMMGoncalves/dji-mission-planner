@@ -745,6 +745,11 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** cada modo avisa uma vez que a distância VLOS se excede, e o
   botão abre o cartão onde se resolve; nos pontos de inspecção o aviso está na
   gaveta, por baixo de «Exportar KMZ».
+- ☐ Órbita e face com a base de descolagem escolhida e um monte mais alto do que o primeiro
+  waypoint entre a base e a rota; depois, dois pontos de inspecção na mesma situação.
+  **Esperado:** «A deslocação entre a base e a rota … colide com o terreno» bloqueia, e o botão abre
+  «Descolagem e segurança»; com a base do outro lado do monte o bloqueio sai. Nos pontos, o aviso está
+  por baixo de «Exportar KMZ», que fica inactivo.
 - ☐ «Geofísica» com as linhas mais afastadas do que o objectivo pede; no
   aviso, **Usar N m** e depois **Desfazer**.
   **Esperado:** o aviso sai sem dar lugar a outro do espaçamento; uma linha diz o

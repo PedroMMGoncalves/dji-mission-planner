@@ -90,7 +90,7 @@ export async function abrirModos({ terrain = null } = {}) {
       ...{ ...shared, ...modes, ...routes, terrainState, baseActions },
       setRouteBox: noop,
     })
-    const { sheets, modeFlown } = outputs
+    const { sheets, modeFlown, safetyChecks } = outputs
     const day = useDayOperation({ missionName, missionMode, area, sheets, ops: routes.ops, t })
     useFlownLoss({
       ...{ ...own, connect: flown.connect, log: day.log, hw, areaParams, geom, basesState },
@@ -109,7 +109,7 @@ export async function abrirModos({ terrain = null } = {}) {
       ...{ ...own, hw, areaParams, geom, basesState, terrainState, safety, missionName },
       ...{ day, flown, templates, mapActions, baseActions, modeMemory, missionMode, mode },
       ...{ modeFlown, setData, abrirModo: abrir, setTerrainFollow, setSafety, draftVertices },
-      ...{ area, setDraftVertices },
+      ...{ area, setDraftVertices, safetyChecks },
       // o que os painéis chamam: os de antes de os modos perguntarem eram os de origem
       painel: { ...own, ...guarded },
     })

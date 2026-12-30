@@ -263,6 +263,8 @@ export const PREFLIGHT_ACTIONS = {
   'vlos-zone-short': open('split'),
   'transit-collision': open('bases'),
   'transit-low': open('bases'),
+  'orbit-levels-collision': open('bases'),
+  'orbit-levels-holes': open('terrain'),
   'return-collision': open('safety'),
   'return-low': open('safety'),
   // a escolha da descolagem está à vista no cartão, fora da caixa da segurança

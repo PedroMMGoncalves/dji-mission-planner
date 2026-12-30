@@ -23,6 +23,15 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Sobreposição frontal abaixo de 60 %**: o cartão avisa também quando se escreve a sobreposição, e já
   não o diz ao lado de «60 %».
 
+### Corrigido (segurança dos voos em todos os modos)
+
+- **A ida e o regresso de cada ficheiro verificam-se contra o relevo em todos os modos.** Na face e na
+  órbita com uma base escolhida não se verificavam, e um voo que entrava 30 m numa cumeada podia
+  exportar-se. O corredor e o circular em vários voos medem-se agora ficheiro a ficheiro, cada um com a
+  sua base e a sua altura de regresso. Na órbita, «Um KMZ por nível» verifica-se à parte.
+- **Os pontos de inspecção verificam-se contra o relevo**: a ida, o regresso e as pernas entre pontos.
+  Uma colisão impede a exportação, e o aviso diz onde se resolve.
+
 ### Corrigido (distância VLOS em todos os modos e avisos do magnetómetro)
 
 - **Todos os modos avisam quando um voo passa da distância VLOS**, com base e sem ela. A face e a órbita

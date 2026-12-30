@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
+import { inspectRelief } from '../../src/mission/inspectRelief.js'
 import DICT, { LangContext, translate } from '../../src/i18n.jsx'
 import * as dicts from '../../src/i18n/dict.bases.js'
 import cardsDict from '../../src/i18n/dict.cards.js'
@@ -273,6 +274,16 @@ const UNUSED = ['safety.checklistLine']
  * grupo, e chamado a serio no fim (FORNECEDORES).
  */
 const PINNED = {
+  // os avisos do relevo nos pontos de inspecção (inspectRelief.js)
+  'cp.inspect.backCollision': 'base h m',
+  'cp.inspect.backLow': 'base h m',
+  'cp.inspect.collision': 'a b m',
+  'cp.inspect.low': 'a b m',
+  'cp.inspect.outCollision': 'base h m',
+  'cp.inspect.outLow': 'base h m',
+  'cp.inspect.returnCollision': 'm need rth',
+  'cp.inspect.returnLow': 'm need rth',
+  'cp.inspect.transitHoles': 'base',
   // o aviso por cima do mapa (useZones.js, em ZoneNote.jsx)
   'cp.zones.note.made-survey': 'zones',
   'cp.zones.note.made-nofly': 'zones',
@@ -632,6 +643,27 @@ const relevo = (code, elevationAt, opts) =>
     )
   })
 
+/** Um aviso do relevo dos pontos de inspecção: três a 40 m de altura, com a base a sul. */
+const inspeccao = (key, cotaDe, safety = {}) =>
+  porT((t) => {
+    const pts = [P([0, 0]), P([300, 0]), P([0, 60])]
+    const issue = inspectRelief(
+      pts.map((point, i) => ({ label: `P${i + 1}`, point, heightM: 40 })),
+      {
+        base: { label: 'A', point: P([0, -260]) },
+        elevationAt: (lon, lat) => cotaDe((lon + 8) * 87000, (lat - 39) * 111000),
+        safety,
+      },
+    ).find((i) => i.key === key)
+    return t(issue?.key, issue?.params)
+  })
+/** Uma cumeada entre a base e os pontos (ou noutro sítio), de `x0` para leste. */
+const monte =
+  (h, x0 = -Infinity, y0 = -140) =>
+  (x, y) =>
+    100 + (x > x0 ? h * Math.exp(-(((y - y0) / 15) ** 2)) : 0)
+const ALTA = { takeOffSecurityHeightM: 160 }
+
 /** A descricao de um modelo na lista de «Aplicar modelo». */
 const modelo = (mode) => (lang) => {
   const tpl = captureTemplate('Modelo', {
@@ -908,6 +940,17 @@ const FORNECEDORES = {
   'bases.a4.warnDrop': [aviso(ficha(10, 23)), 'kind r'],
   'bases.a4.warnReduced': [aviso(ficha(10, 0)), 'drop kind r'],
   'bases.a4.warnZero': [aviso(ficha(0, 23)), 'kind r'],
+  'cp.inspect.collision': [inspeccao('cp.inspect.collision', monte(70, 50, 0))],
+  'cp.inspect.low': [inspeccao('cp.inspect.low', monte(30, 50, 0))],
+  'cp.inspect.outCollision': [inspeccao('cp.inspect.outCollision', monte(70))],
+  'cp.inspect.outLow': [inspeccao('cp.inspect.outLow', monte(30))],
+  'cp.inspect.backCollision': [inspeccao('cp.inspect.backCollision', monte(120), ALTA)],
+  'cp.inspect.backLow': [inspeccao('cp.inspect.backLow', monte(95), ALTA)],
+  'cp.inspect.returnCollision': [inspeccao('cp.inspect.returnCollision', monte(120, 60))],
+  'cp.inspect.returnLow': [inspeccao('cp.inspect.returnLow', monte(90, 60))],
+  'cp.inspect.transitHoles': [
+    inspeccao('cp.inspect.transitHoles', (_, y) => (y > -150 && y < -120 ? null : 100)),
+  ],
   'err.tf.min-relative': [relevo('tf.min-relative', () => 30)],
   'err.tf.no-data': [relevo('tf.no-data', () => null)],
   'err.tf.capped': [

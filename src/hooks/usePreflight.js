@@ -142,6 +142,7 @@ export function usePreflight({
   const { faceTakeoff, orbitTakeoff, view3d } = routeView
   const { clearance, terrainHoles, transitClearanceInfo, returnClearanceInfo, rthInfo } =
     safetyChecks
+  const { levelTransit } = safetyChecks
   // Rótulo do voo de cada bloco (o do mapa e do ficheiro): um só
   // identificador visível no cartão, no preflight e nas fichas (M3-U4)
   const blockFlightLabels = useMemo(() => flightLabelsOf(baseLayout), [baseLayout])
@@ -646,6 +647,7 @@ export function usePreflight({
         terrainHoles,
         transitClearanceInfo,
         returnClearanceInfo,
+        levelTransit,
         reference,
         gimbal,
         aglMaxM,
@@ -766,6 +768,7 @@ export function usePreflight({
       terrainHoles,
       transitClearanceInfo,
       returnClearanceInfo,
+      levelTransit,
       orbitTriggerWarn,
       orbitSpeedLowered,
       areaRouteOps,
@@ -798,6 +801,8 @@ export function usePreflight({
     ],
   )
   const exportBlocked = hasBlockers(preflight)
+  // os ficheiros por nível da órbita, que a ida ou o regresso de um deles pode impedir sozinho
+  const levelsBlocked = preflight.some((i) => i.code.startsWith('orbit-levels-'))
 
   return {
     preflight,
@@ -806,6 +811,7 @@ export function usePreflight({
     blur,
     orbitTriggerWarn,
     exportBlocked,
+    levelsBlocked,
     // os blocos que a exportação deixa de fora
     leftOut: flown?.ids ?? null,
   }

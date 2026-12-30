@@ -64,6 +64,7 @@ function moreExports({
   baseRows,
   gated,
   exportBlocked,
+  levelsBlocked,
 }) {
   const icon = menuIcon(IconDownload)
   const kml = sheets.kmlExport
@@ -99,8 +100,14 @@ function moreExports({
       key: 'per-level',
       label: t('op.exportPerLevel'),
       title: why,
+      ...(levelsBlocked && !exportBlocked ? { description: t('op.perLevel.blocked') } : {}),
       icon,
-      disabled: !stats || stats.levelCount < 2 || orbitConfig.capture === 'video' || exportBlocked,
+      disabled:
+        !stats ||
+        stats.levelCount < 2 ||
+        orbitConfig.capture === 'video' ||
+        exportBlocked ||
+        levelsBlocked,
       onSelect: gated(() => handleExportOrbitPerLevel(routeView.orbitTakeoff)),
     })
     return items
@@ -523,7 +530,7 @@ export default function AppHeader({
   const { terrain, terrainCovers } = terrainState
   const { planOk } = area
   const { view3d } = routeView
-  const { preflight, exportBlocked } = preflightState
+  const { preflight, exportBlocked, levelsBlocked } = preflightState
   const baseRows = baseActions?.baseRows ?? []
   const t = useT()
   const pillRef = useRef(/** @type {HTMLButtonElement|null} */ (null))
@@ -540,6 +547,7 @@ export default function AppHeader({
     baseRows,
     gated,
     exportBlocked,
+    levelsBlocked,
   })
   const baseColors = Object.fromEntries(baseRows.map((b) => [b.label, b.color]))
   // o ecrã estreito do tablet: uma linha, botões de 44 px e o menu «Mais»;
