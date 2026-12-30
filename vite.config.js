@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { cspPlugin } from './scripts/csp.mjs'
 
 // A versão vem do package.json e é a mesma da etiqueta git da release;
 // mostra-se no cabeçalho para o operador saber que build está a usar.
@@ -26,7 +27,7 @@ const commit = (() => {
 // base = nome do repositório GitHub, para o deploy em GitHub Pages
 // (https://pedrommgoncalves.github.io/dji-mission-planner/)
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cspPlugin()],
   base: '/dji-mission-planner/',
   define: {
     'import.meta.env.APP_VERSION': JSON.stringify(version),

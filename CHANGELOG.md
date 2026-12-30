@@ -12,6 +12,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   as de controlo à parte. A roda do rato ou dois dedos aproximam, e um botão leva ao ponto mais baixo. Uma tira por
   baixo mostra o percurso inteiro e marca as linhas a rever. O terreno lê-se agora com o pormenor do preflight.
 
+### Segurança
+
+- **O site só carrega o que está numa lista**: o próprio código, os mapas e o relevo. Um script metido por um ficheiro
+  não corre, e os dados não saem para outro endereço.
+- **ZIP e KMZ com mais de 200 MB depois de descompactados** não se abrem, e a mensagem diz porquê. Antes podiam
+  bloquear a página.
+
 ### Corrigido (exportação)
 
 - **Dois pontos seguidos a mais de 2000 m**: a DJI pode recusar a rota. O ficheiro leva agora pontos pelo meio,
