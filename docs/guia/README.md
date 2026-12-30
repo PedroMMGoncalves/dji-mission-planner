@@ -6,6 +6,7 @@ Este guia é para quem planeia e voa as missões. Diz o que fazer na aplicação
 | --- | --- |
 | [Missão de área](missao-de-area.md) | O percurso comum a qualquer levantamento de área: aeronave, área, relevo, parâmetros, divisão em voos, bases, preflight e exportação |
 | [Levantamento magnético](levantamento-magnetico.md) | O modo «Geofísica» com o magnetómetro MagDrone R3: desenho do levantamento, linhas de controlo, divisão em blocos, calibração e tabela das linhas |
+| [Levantamento LiDAR](levantamento-lidar.md) | A Zenmuse L3 e o YellowScan Mapper+: densidade, taxa de impulsos, formas de varrimento, fotografias e calibração do IMU |
 
 Os nomes entre «aspas» são os que aparecem na interface em português.
 

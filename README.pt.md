@@ -91,6 +91,7 @@ Um obstáculo **fora da área**, ou a atravessar o contorno, marca-se onde está
 ### 3. Parâmetros de voo e relevo
 
 - O GSD, a pegada, o espaçamento, o intervalo de disparo e a densidade e a faixa do LiDAR recalculam-se a cada alteração; o botão **Óptima** procura a direcção com menos linhas.
+- **LiDAR**: escreva a densidade pretendida e a aplicação propõe a velocidade e o espaçamento que a dão com menos voos. Na Zenmuse L3 escolhem-se também a taxa de impulsos, a **forma de varrimento** (linear, estrela ou não repetitivo, com a indicação de quando usar cada uma) e a sobreposição das fotografias, com a velocidade máxima que ela permite.
 - O **seguimento do terreno** dá a cada waypoint a sua altura, a partir do modelo global (~30 m) ou de um GeoTIFF local, como o LiDAR da DGT (50 cm ou 2 m). Nenhuma missão se exporta sem relevo debaixo da rota.
 - A **vista 3D** e o **perfil de elevação** mostram a rota sobre o relevo e onde a folga é menor.
 
@@ -100,6 +101,7 @@ Um obstáculo **fora da área**, ou a atravessar o contorno, marca-se onde está
 - As **bases** marcam-se no mapa ou são propostas pela aplicação. Cada uma é uma zona de descolagem, e as alturas, a distância VLOS e a deslocação são planeadas para o pior ponto dela. Os blocos atribuem-se a uma base à mão, se for preciso.
 - As **bacias de visão** mostram que parte de cada bloco o relevo esconde do piloto, ou onde atrapalha a ligação rádio.
 - Com o magnetómetro e bases marcadas, a **figura de calibração** é um voo próprio, o primeiro do plano, a partir da base mais próxima.
+- **Calibração do IMU dos LiDAR**: a da L3 é automática, no início e no fim de cada voo, e o mapa e a vista 3D mostram onde. A do YellowScan Mapper+ faz-se à mão: não vai no KMZ, e a checklist de campo descreve a figura.
 
 ### 5. Preflight e exportação
 
@@ -267,7 +269,7 @@ O espaçamento entre faixas vem da pegada transversal no solo, `altitude × larg
 
 ### Guia de utilização
 
-[docs/guia/](docs/guia/README.md) é o guia para quem planeia e voa: o percurso de uma missão de área pela ordem dos cartões do painel e o levantamento magnético com o MagDrone R3, do desenho à tabela das linhas.
+[docs/guia/](docs/guia/README.md) é o guia para quem planeia e voa: o percurso de uma missão de área pela ordem dos cartões do painel, o levantamento LiDAR com a Zenmuse L3 ou o YellowScan Mapper+, e o levantamento magnético com o MagDrone R3, do desenho à tabela das linhas.
 
 ### Métodos
 

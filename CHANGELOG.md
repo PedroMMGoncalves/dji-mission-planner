@@ -6,6 +6,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Documentação
+
+- **Guia de levantamento LiDAR** (`docs/guia/levantamento-lidar.md`): densidade, taxa de impulsos, formas de
+  varrimento, fotografias da L3 e calibração do IMU da L3 e do Mapper+. Os dois README passam a falar delas.
+
 ### Corrigido (marcas dos voos feitos)
 
 - **Ctrl+Z e Ctrl+Y perguntam** antes de tirar a marca a voos feitos; «Cancelar» deixa tudo como estava.

@@ -29,7 +29,7 @@ A folga da Face só se mede contra um relevo local, que se importa no próprio p
 
 ## 1. «Missão»
 
-Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostram: uma câmara pede sobreposições e disparo, um LiDAR pede a taxa de impulsos. O magnetómetro não está nesta lista: escolhe-se pelo modo «Geofísica», no menu lateral ([Levantamento magnético](levantamento-magnetico.md)).
+Escolha a aeronave e o payload. A escolha decide o que os outros cartões mostram: uma câmara pede sobreposições e disparo, um LiDAR pede a densidade de pontos e, na L3, a taxa de impulsos e a forma de varrimento ([Levantamento LiDAR](levantamento-lidar.md)). O magnetómetro não está nesta lista: escolhe-se pelo modo «Geofísica», no menu lateral ([Levantamento magnético](levantamento-magnetico.md)).
 
 O tempo útil por voo e a distância a que vê a aeronave (VLOS) estão na «Configuração» (a roda dentada do cabeçalho), por aeronave e por tipo de bateria. Acerte-os uma vez com os valores da sua operação: a divisão em voos e os avisos de bateria dependem deles.
 

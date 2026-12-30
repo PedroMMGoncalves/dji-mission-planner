@@ -91,6 +91,7 @@ An obstacle **outside the area**, or across its outline, is marked where it is: 
 ### 3. Flight parameters and terrain
 
 - GSD, footprint, spacing, trigger interval, LiDAR point density and swath are recomputed at each change; the **Optimal** button finds the orientation with the fewest lines.
+- **LiDAR**: type the wanted density and the app proposes the speed and spacing that reach it with the fewest flights. The Zenmuse L3 also has the pulse rate, the **scan pattern** (linear, star-shaped or non-repetitive, each with when to use it) and the photo overlap, with the maximum speed it allows.
 - **Terrain following** gives each waypoint its height, from the global model (~30 m) or a local GeoTIFF, such as the DGT LiDAR one (50 cm or 2 m). No mission is exported without terrain under the route.
 - The **3D view** and the **elevation profile** show the route over the terrain and where the clearance is smallest.
 
@@ -100,6 +101,7 @@ An obstacle **outside the area**, or across its outline, is marked where it is: 
 - **Bases** are marked on the map or proposed by the app. Each is a take-off zone, and the heights, the VLOS range and the transit are planned for its worst point. Blocks are assigned to a base by hand if needed.
 - **Viewsheds** show which part of each block the terrain hides from the pilot, or where it gets in the way of the radio link.
 - With the magnetometer and bases marked, the **calibration figure** is a flight of its own, the first of the plan, from the nearest base.
+- **LiDAR IMU calibration**: the L3 one is automatic, at the start and end of each flight, and the map and the 3D view show where. The YellowScan Mapper+ one is flown by hand: it is not in the KMZ, and the field checklist describes the figure.
 
 ### 5. Preflight and export
 
@@ -267,7 +269,7 @@ Line spacing comes from the across-track ground footprint, `altitude × sensor_w
 
 ### User guide
 
-[docs/guia/](docs/guia/README.md) (Portuguese) is the guide for whoever plans and flies: an area mission in the order of the panel cards, and the magnetic survey with the MagDrone R3, from the survey design to the line table.
+[docs/guia/](docs/guia/README.md) (Portuguese) is the guide for whoever plans and flies: an area mission in the order of the panel cards, the LiDAR survey with the Zenmuse L3 or the YellowScan Mapper+, and the magnetic survey with the MagDrone R3, from the survey design to the line table.
 
 ### Methods
 
