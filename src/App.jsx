@@ -23,6 +23,7 @@ import { useFlownGuard, useFlownLoss } from './hooks/useFlownGuard.js'
 import { useImportCheck } from './hooks/useImportCheck.js'
 import { useGuardedSettings } from './hooks/useGuardedSettings.js'
 import { usePreflight } from './hooks/usePreflight.js'
+import { useHeightUnderCap } from './hooks/useHeightUnderCap.js'
 import { usePreflightActions } from './hooks/usePreflightActions.js'
 import { usePreflightChanges } from './hooks/usePreflightChanges.js'
 import { useProjectReset } from './hooks/useProjectReset.js'
@@ -548,6 +549,11 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     missionMode,
     projectEpoch: session.epoch,
   })
+  const height = useHeightUnderCap({
+    ...{ hw, areaParams, geom, terrainState, area, basesState, missionMode },
+    aglWarn: preflightState.aglWarn,
+    gainM: preflightState.zoneGainM,
+  })
   const preflightAction = usePreflightActions({
     t,
     missionMode,
@@ -555,6 +561,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     geom: guarded.geom,
     lidar,
     slack,
+    height,
     links,
     spacing,
     proposal: {

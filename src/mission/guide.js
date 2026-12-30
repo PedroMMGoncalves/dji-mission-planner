@@ -85,8 +85,6 @@ function calibrationStep(s, hasArea) {
     'calibration',
     hasArea && Boolean(!on || placed),
     hasArea && !on ? 'off' : 'todo',
-    {},
-    true,
   )
 }
 

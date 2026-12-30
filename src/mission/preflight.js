@@ -25,13 +25,14 @@ import {
   MAX_TRANSITIONAL_SPEED_MS,
   MAX_WAYPOINTS_PER_ROUTE,
 } from '../utils/exporters.js'
-import { worstAglShown } from '../data/drones.js'
+import { shownOver, worstAglShown } from '../data/drones.js'
 import { VIEWSHED_WARN_FRAC, ZONE_EPS_M } from './limits/sight.js'
 import { RESERVE_MAX_PCT } from './limits/battery.js'
 import { MAX_CELLS } from './limits/division.js'
 import { FACE_UNSEEN_WARN_M } from './limits/modes.js'
 import { roughly } from './planSize.js'
 import {
+  CONTROL_FEW_FRAC,
   MAG_MIN_ROWS,
   CAL_FAR_M,
   COARSE_TERRAIN_MIN_AGL_M,
@@ -277,7 +278,7 @@ function transitItems(c) {
   if (Number.isFinite(c.routeVlosM) && c.vlosM > 0 && c.routeVlosM > c.vlosM) {
     // na área (sem `mode`), uma rota que de nenhum sítio se vê inteira divide-se
     const centre = c.mode ? null : tooBigFromCentre(c, c.terrainResult ?? c.plan)
-    const said = { m: Math.round(c.routeVlosM), vlos }
+    const said = { m: shownOver(c.routeVlosM, c.vlosM), vlos }
     out.push(
       centre != null
         ? item('warn', 'route-vlos-split', { ...said, centre })
@@ -289,7 +290,7 @@ function transitItems(c) {
   if (near && c.vlosM > 0 && near.worstM > c.vlosM)
     out.push(
       item('warn', NEAR_VLOS_CODES[c.mode], {
-        ...{ base: near.base, m: Math.round(near.worstM), vlos },
+        ...{ base: near.base, m: shownOver(near.worstM, c.vlosM), vlos },
       }),
     )
   const t = c.transitClearance
@@ -399,7 +400,7 @@ function vlosNoBaseItems(c, plan, blocks) {
       n: out.n,
       total: out.total,
       flight: routes[out.index].flight,
-      m: Math.round(out.worstM),
+      m: shownOver(out.worstM, out.allowedM),
       r: Math.round(out.allowedM),
       vlos: Math.round(c.vlosM),
       zone: Math.round(zoneRadiusM),
@@ -462,7 +463,7 @@ function modeVlosNoBaseItems(c, plan) {
       n: out.n,
       total: out.total,
       flight: flights[out.index].flight,
-      m: Math.round(out.worstM),
+      m: shownOver(out.worstM, out.allowedM),
       r: Math.round(out.allowedM),
       vlos: Math.round(c.vlosM),
       zone: Math.round(zoneRadiusM),
@@ -478,12 +479,11 @@ function modeVlosNoBaseItems(c, plan) {
  * @param {{base: string, reachM: number, pointReachM: number, seen: boolean}} o
  */
 function calibrationFromBase(c, { base, reachM, pointReachM, seen }) {
-  const m = Math.round(reachM)
-  if (seen) return item('info', 'mag-cal-from-base', { base, m })
+  if (seen) return item('info', 'mag-cal-from-base', { base, m: Math.round(reachM) })
   const vlos = Math.round(c.vlosM)
   return pointReachM > c.vlosM
-    ? item('warn', 'mag-cal-vlos', { r: Math.round(pointReachM), vlos })
-    : item('warn', 'mag-cal-base-vlos', { base, m, vlos })
+    ? item('warn', 'mag-cal-vlos', { r: shownOver(pointReachM, c.vlosM), vlos })
+    : item('warn', 'mag-cal-base-vlos', { base, m: shownOver(reachM, c.vlosM), vlos })
 }
 
 /**
@@ -513,7 +513,7 @@ function calibrationSightItems(c, blocks) {
     if (!(c.vlosM > 0)) continue
     // (o contorno do trânsito mede-se do ponto, que não muda com ele)
     const reachM = b.transit ? own.worstVlosM : calibrationReachM({ waypoints: surveyWaypoints(b) })
-    const r = Math.round(reachM)
+    const r = shownOver(reachM, c.vlosM)
     out.push(
       reachM > c.vlosM
         ? item('warn', 'mag-cal-vlos', { r, vlos: Math.round(c.vlosM) })
@@ -599,7 +599,9 @@ function calibrationFileItems(c, usable) {
   if (f.base)
     out.push(calibrationFromBase(c, { base, reachM: f.reachM, pointReachM: f.pointReachM, seen }))
   else if (!seen)
-    out.push(item('warn', 'mag-cal-vlos', { r: Math.round(f.reachM), vlos: Math.round(c.vlosM) }))
+    out.push(
+      item('warn', 'mag-cal-vlos', { r: shownOver(f.reachM, c.vlosM), vlos: Math.round(c.vlosM) }),
+    )
   return out
 }
 
@@ -818,7 +820,7 @@ function blockBaseItems(c, usable) {
       const said = {
         ...who,
         base,
-        m: Math.round(e.worstVlosM),
+        m: shownOver(e.worstVlosM, c.vlosM ?? 0),
         vlos: Math.round(c.vlosM ?? 0),
       }
       const centre = e.detourOnly ? null : tooBigFromCentre(c, route ?? b)
@@ -1625,7 +1627,14 @@ function magDesignItems(m) {
   if (!(m.controlEvery > 0)) out.push(item('warn', 'mag-no-control'))
   // linhas que as linhas de controlo cruzam menos de duas vezes (#91)
   else if (m.underCrossed > 0)
-    out.push(item('warn', 'mag-control-few', { n: m.underCrossed, total: m.surveyLines }))
+    out.push(
+      item(
+        'warn',
+        // muitas não são as pontas do contorno: é o controlo que está largo
+        m.underCrossed > CONTROL_FEW_FRAC * m.surveyLines ? 'mag-control-wide' : 'mag-control-few',
+        { n: m.underCrossed, total: m.surveyLines },
+      ),
+    )
   if (m.bareFlights?.length)
     out.push(item('warn', 'mag-flight-no-control', { flights: m.bareFlights.join(', ') }))
   if (m.flightGroups > 1)
@@ -1870,14 +1879,20 @@ function openCategoryItems(c) {
   const m = c.aglMaxM
   if (Number.isFinite(m) && m > OPEN_CATEGORY_MAX_AGL_M)
     out.push(
-      item('info', 'open-category-agl', { max: Math.round(m), cap: OPEN_CATEGORY_MAX_AGL_M }),
+      item('info', 'open-category-agl', {
+        max: shownOver(m, OPEN_CATEGORY_MAX_AGL_M),
+        cap: OPEN_CATEGORY_MAX_AGL_M,
+      }),
     )
   // o regresso (RTH) acima dos 120 m passa a categoria aberta junto à base,
   // onde o solo está à cota da descolagem (M3-U3)
   const r = c.rthHeightM
   if (Number.isFinite(r) && r > OPEN_CATEGORY_MAX_AGL_M)
     out.push(
-      item('info', 'open-category-rth', { rth: Math.round(r), cap: OPEN_CATEGORY_MAX_AGL_M }),
+      item('info', 'open-category-rth', {
+        rth: shownOver(r, OPEN_CATEGORY_MAX_AGL_M),
+        cap: OPEN_CATEGORY_MAX_AGL_M,
+      }),
     )
   return out
 }

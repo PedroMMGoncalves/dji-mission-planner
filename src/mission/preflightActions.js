@@ -183,7 +183,8 @@ export const PREFLIGHT_ACTIONS = {
   'too-many-waypoints': open('split'),
   'waypoints-many': open('split'),
   'speed-above-documented': open('flight'),
-  'agl-cap': open('flight'),
+  // a altura que o tira, verificada com o plano (heightUnderCap)
+  'agl-cap': { do: 'use-height', else: 'flight', links: [{ place: 'flight' }] },
   shutter: open('flight'),
   'shutter-step': open('flight'),
   'shutter-min': open('flight'),
@@ -355,6 +356,7 @@ export const PREFLIGHT_ACTIONS = {
   'mag-lines-oblique': open('magLines'),
   'mag-no-control': open('magDesign'),
   'mag-control-few': open('magDesign'),
+  'mag-control-wide': open('magDesign'),
   'mag-flight-no-control': open('split'),
   'mag-flights-unlinked': open('magDesign'),
   // o que os liga, verificado com o plano (linkFlights); sem nada que resolva, a direcção e o contorno
@@ -440,7 +442,7 @@ export function resolvePlace(name, missionMode) {
  * @param {{code: string, params?: any}} item
  * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBattery?: boolean,
  *   canTightenLines?: boolean, canCoverEdge?: boolean, canBlockSlack?: boolean, canUseSpacing?: boolean,
- *   canProposeBases?: boolean, canLinkFlights?: boolean}} c
+ *   canProposeBases?: boolean, canLinkFlights?: boolean, canUseHeight?: boolean}} c
  * @returns {PreflightAction|null}
  */
 export function preflightAction(item, c) {
@@ -466,6 +468,7 @@ export function preflightActionsFor(
     canUseSpacing,
     canProposeBases,
     canLinkFlights,
+    canUseHeight,
   },
 ) {
   const rule = PREFLIGHT_ACTIONS[item.code]
@@ -488,6 +491,7 @@ export function preflightActionsFor(
     'cover-edge': Boolean(canCoverEdge),
     'block-slack': Boolean(canBlockSlack),
     'use-spacing': Boolean(canUseSpacing),
+    'use-height': Boolean(canUseHeight),
     'propose-bases': Boolean(canProposeBases),
     'link-flights': Boolean(canLinkFlights),
     'set-wpml': WPML_VERSIONS.includes(version),

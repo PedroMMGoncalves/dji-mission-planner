@@ -813,6 +813,7 @@ export function usePreflight({
   return {
     preflight,
     aglWarn,
+    zoneGainM,
     uncertainty,
     blur,
     orbitTriggerWarn,

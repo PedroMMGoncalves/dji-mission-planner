@@ -267,12 +267,12 @@ export default {
   'err.terrain.generic': { pt: 'Falha ao obter o relevo.', en: 'Could not load the terrain.' },
   // avisos do seguimento de terreno
   'err.tf.min-relative-flights': {
-    pt: 'Altura relativa mínima de {min} m, abaixo de {rec} m acima do ponto de descolagem: {flights}. Verifique o relevo e os obstáculos nesses voos.',
-    en: 'Minimum relative height of {min} m, below {rec} m above the take-off point: {flights}. Check the terrain and obstacles on those flights.',
+    pt: 'A rota desce a {min} m em relação ao ponto de descolagem ({flights}); recomendam-se pelo menos {rec} m. Verifique o relevo e os obstáculos.',
+    en: 'The route goes down to {min} m relative to the take-off point ({flights}); at least {rec} m is recommended. Check the terrain and obstacles.',
   },
   'err.tf.min-relative': {
-    pt: 'Altura relativa mínima de {min} m (abaixo dos {rec} m recomendados face ao ponto de descolagem): verifique o relevo e os obstáculos.',
-    en: 'Minimum relative height of {min} m (below the {rec} m recommended above the take-off point): check the terrain and obstacles.',
+    pt: 'A rota desce a {min} m em relação ao ponto de descolagem; recomendam-se pelo menos {rec} m. Verifique o relevo e os obstáculos.',
+    en: 'The route goes down to {min} m relative to the take-off point; at least {rec} m is recommended. Check the terrain and obstacles.',
   },
   'err.tf.no-data': {
     pt: 'Sem dados de terreno em {n} de {total} pontos amostrados: nessas zonas foi usada a última cota válida.',

@@ -64,6 +64,7 @@ export const FIELD_NAMES = {
     magMargin: 'cp.mag.margin',
     magMarginM: 'cp.mag.marginM',
     magCalibration: 'cp.mag.cal',
+    magCalPlaced: 'bases.calPoint',
   },
   split: {
     self: 'cards.split',

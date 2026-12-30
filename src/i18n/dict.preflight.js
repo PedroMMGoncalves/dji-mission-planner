@@ -99,6 +99,7 @@ export default {
     pt: 'Linhas a {deg}° ({cost})',
     en: 'Lines at {deg}° ({cost})',
   },
+  'preflight.act.useHeight': { pt: 'Usar {h} m de altura', en: 'Use a height of {h} m' },
   'preflight.act.zoneRadius': { pt: 'Usar {r} m', en: 'Use {r} m' },
   'preflight.act.zoneRadii': {
     pt: 'Usar o raio reduzido nas {n} bases',
@@ -790,6 +791,10 @@ export default {
     pt: '1 linha tem menos de dois cruzamentos com linhas de controlo e não pode ser bem nivelada. É normalmente uma linha muito curta ou isolada; reveja o contorno ou a divisão.',
     en: '1 line has fewer than two crossings with control lines and cannot be levelled properly. It is usually a very short or isolated line; review the outline or the split.',
   },
+  'preflight.mag-control-wide': {
+    pt: '{n} de {total} linhas têm menos de dois cruzamentos com linhas de controlo e não podem ser bem niveladas. Reduza o intervalo das linhas de controlo ou active os troços de controlo nos cantos.',
+    en: '{n} of {total} lines have fewer than two crossings with control lines and cannot be levelled properly. Reduce the control line interval or enable the control sections at the corners.',
+  },
   'preflight.mag-flight-no-control': {
     pt: 'Estes voos não têm linhas de controlo e não podem ser nivelados com os restantes: {flights}. Altere a divisão ou o contorno da área.',
     en: 'These flights have no control lines and cannot be levelled with the others: {flights}. Change the split or the area outline.',
@@ -1329,16 +1334,16 @@ export default {
     en: 'The limit is {usable} min. Split the mission into more flights or increase the speed.',
   },
   'preflight.group.block-viewshed': {
-    pt: '{count} voos parcialmente tapados pelo relevo',
-    en: '{count} flights partly hidden by the terrain',
+    pt: '{count} voos com troços tapados pelo relevo',
+    en: '{count} flights with sections hidden by the terrain',
   },
   'preflight.groupNote.block-viewshed': {
     pt: 'Escolha uma base com melhor visibilidade ou confirme no local.',
     en: 'Choose a base with a better view or check on site.',
   },
   'preflight.group.block-viewshed-minor': {
-    pt: '{count} voos parcialmente tapados pelo relevo',
-    en: '{count} flights partly hidden by the terrain',
+    pt: '{count} voos com pequenos troços tapados pelo relevo',
+    en: '{count} flights with short sections hidden by the terrain',
   },
   'preflight.group.block-radio': {
     pt: '{count} voos com possível perda de sinal de rádio',
