@@ -243,7 +243,7 @@ export default {
     en: 'Mean density of {mean} pts/m².',
   },
   'cp.flight.resDensityFewer': {
-    pt: 'O valor mais baixo é onde o relevo estreita a faixa e o solo leva menos passagens ({n} em vez de {of}).',
+    pt: 'O valor mais baixo é onde o relevo estreita a faixa e cada ponto é varrido {n}×, em vez de {of}×.',
     en: 'The lowest value is where the terrain narrows the swath and the ground gets fewer passes ({n} instead of {of}).',
   },
   'cp.flight.resDensityTerrain': {
