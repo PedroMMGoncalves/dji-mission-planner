@@ -919,11 +919,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
             até à altura do voo.
           </p>
           <p>
-            O <strong>perfil de elevação</strong> mostra o terreno sob a rota e a altitude de voo,
-            da rota toda ou de um voo de cada vez; a <strong>folga mínima</strong>, onde o voo passa
-            mais perto do relevo, fica em destaque: a verde a partir de 30 m, a âmbar de 15 a 30 m e
-            a vermelho abaixo de 15 m. Com o magnetómetro a seguir o terreno, que voa mais baixo do
-            que isso, a vermelho só o que passa abaixo da altura pedida menos a tolerância.
+            O <strong>perfil de elevação</strong> mostra a que altura do terreno se voa, com a faixa
+            da altura pedida, ou a altitude do voo sobre o relevo; da rota toda, de um voo de cada
+            vez ou linha a linha. A roda do rato ou dois dedos aproximam, e «Ir ao ponto mais baixo»
+            leva à linha onde ele está. A <strong>folga mínima</strong>, onde o voo passa mais perto
+            do relevo, fica em destaque: a verde a partir de 30 m, a âmbar de 15 a 30 m e a vermelho
+            abaixo de 15 m. Com o magnetómetro a seguir o terreno, que voa mais baixo do que isso, a
+            vermelho só o que passa abaixo da altura pedida menos a tolerância.
           </p>
         </>
       ),

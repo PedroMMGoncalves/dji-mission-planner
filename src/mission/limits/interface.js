@@ -45,6 +45,15 @@ export const SLICE_MS = 12
  */
 export const VIEW_CACHE_MAX = 2000
 
+/** [fracção] Perfil de elevação: o que se vê antes e depois de uma linha, face a ela. */
+export const PROFILE_MARGIN = 0.03
+
+/** [m] Perfil de elevação: a janela mais curta a que se aproxima. */
+export const PROFILE_MIN_WINDOW_M = 40
+
+/** [m] Perfil de elevação: para cada lado do ponto mais baixo, sem linhas conhecidas. */
+export const PROFILE_JUMP_M = 200
+
 /** [quadrículas] Quadrículas de lado da malha do relevo em volta. */
 export const OUTER_SEGMENTS = 128
 

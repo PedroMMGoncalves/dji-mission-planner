@@ -167,12 +167,6 @@ export const BASE_BOX_MARGIN_DEG = 0.01
  */
 export const COVER_MARGIN_DEG = 0.001
 
-/** [m] Passo alvo de amostragem do terreno */
-export const PROFILE_STEP_M = 25
-
-/** [amostras] Trava de performance: o passo cresce se preciso */
-export const PROFILE_MAX_SAMPLES = 2000
-
 /** [m] Margem do recorte de um MDT importado à volta da área. */
 export const DEM_MARGIN_M = 500
 

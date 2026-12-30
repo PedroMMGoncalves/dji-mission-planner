@@ -243,12 +243,20 @@ export function useActiveRoute({
   const profileBlocks = useMemo(() => {
     if (missionMode !== 'area') return null
     const tf3 = terrainResult && !terrainResult.error && terrainResult.blocks3
+    // que waypoints são de que linha, e onde começam as de controlo
+    const linesOf = (b) => ({
+      perLine: b.perLine ?? null,
+      perLink: b.perLink ?? null,
+      lineCount: b.lines?.length ?? 0,
+      controlFrom: b.calibrationOnly ? null : (b.controlFrom ?? null),
+    })
     if (blockRefs && blocks?.length) {
       return (tf3 || blocks).map((b, i) => {
         const info = baseLayout?.byBlock[b.id]
         const r = blockRefs.refs[i] ?? blockRefs.common ?? reference?.elev ?? null
         return {
           id: b.id,
+          ...linesOf(b),
           label: info?.flightLabel || `B${String(b.id).padStart(2, '0')}`,
           refElev: r,
           reference: info?.takeoff
@@ -264,14 +272,27 @@ export function useActiveRoute({
         }
       })
     }
-    if (tf3) return tf3.map((b) => ({ id: b.id, waypoints: b.waypoints }))
+    if (tf3) return tf3.map((b) => ({ id: b.id, ...linesOf(b), waypoints: b.waypoints }))
     return (
       blocks?.map((b) => ({
         id: b.id,
+        ...linesOf(b),
         waypoints: b.waypoints.map(([lon, lat]) => [lon, lat, params.altitude]),
       })) ?? null
     )
   }, [missionMode, terrainResult, blockRefs, blocks, baseLayout, reference, params.altitude])
+
+  // uma rota só: as linhas dela, para o perfil (dividida, são as dos voos)
+  const profileLinesOf = useMemo(() => {
+    if (missionMode !== 'area' || !planOk || blocks?.length) return null
+    const tf = terrainResult && !terrainResult.error ? terrainResult : null
+    return {
+      perLine: (tf ?? planOk).perLine ?? null,
+      perLink: tf?.perLink ?? null,
+      lineCount: planOk.lines?.length ?? 0,
+      controlFrom: planOk.tieStartLine ?? null,
+    }
+  }, [missionMode, planOk, terrainResult, blocks])
 
   return {
     faceTakeoff,
@@ -283,5 +304,6 @@ export function useActiveRoute({
     mapPhotoPoints,
     view3dColors,
     profileBlocks,
+    profileLinesOf,
   }
 }

@@ -831,6 +831,11 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   marcada no gráfico com o valor; os números do resumo iguais aos de antes;
   com bases, cada voo no selector com a cor da sua base. A 30 m sem seguir
   terreno: a folga negativa, a vermelho.
+- ☐ No perfil, «Ir ao ponto mais baixo», as setas das linhas, a roda do rato (dois dedos num
+  telemóvel), arrastar, «Altitude» e um toque na tira de baixo.
+  **Esperado:** abre em «Altura ao terreno», com a faixa da altura pedida; o botão leva à linha do
+  ponto mais baixo, com o valor do cartão; as linhas de controlo contam-se à parte; «Ver tudo» volta
+  ao percurso inteiro; o rato ou o dedo lêem a altura, a distância e a altitude.
 - ☐ «Geofísica» a 12 m com relevo e seguir terreno; o preflight e o **perfil**.
   **Esperado:** não sai «A rota passa a N m do solo» só por se voar baixo, nem se manda ligar «Seguir
   o terreno»; se a rota passar abaixo dos 12 m menos a tolerância, o aviso di-lo e o perfil também.
