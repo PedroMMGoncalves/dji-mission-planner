@@ -168,6 +168,21 @@ describe('mosaico', () => {
     expect([...r.geom.disabledTiles]).toEqual([7])
   })
 
+  test('desligada depois de trocar de sensor, uma celula continua desligada ao reabrir', async () => {
+    const s = await abrir(projecto())
+    await s.act(() => s.painel.hw.setDrone({ aircraftId: 'M300RTK', payloadId: 'MAPPER_PLUS' }))
+    const ultima = s.geom.tiles.length - 1
+    await desligar(s, [ultima])
+    const voos = s.area.blocks.length
+    expect(voos).toBe(ultima)
+    const ficheiro = s.gravado()
+    await s.fechar()
+    const r = await abrir(ficheiro)
+    expect([...r.geom.disabledTiles]).toEqual([ultima])
+    expect(r.geom.disabledGap ?? null).toBeNull()
+    expect(r.area.blocks).toHaveLength(voos)
+  })
+
   test('mudar de angulo varias vezes e voltar: as escolhas de partida, sem erro acumulado', async () => {
     const s = await abrir(projecto())
     await atribuir(s, [1, 2, 6], 'b')
