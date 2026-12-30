@@ -15,7 +15,8 @@ import { useLang, useT } from '../i18n.jsx'
 import { IconBlocked, IconCheck, IconFolder, IconMountain, IconWarning } from './Icons.jsx'
 import { CardColumn, useDrawers, useOnSignal, useSubSections } from './Cards.jsx'
 import { useAccordion } from './ui/useAccordion.js'
-import { Button } from './ui/Button.jsx'
+import { Button, buttonWrap } from './ui/Button.jsx'
+import { Units } from './ui/Units.jsx'
 import { Badge } from './ui/Pill.jsx'
 import { MoreButton } from './ui/Section.jsx'
 import { magDesign } from '../mission/magnetometer.js'
@@ -390,8 +391,13 @@ export default function ControlPanel({
         disabled={!hasRing || terrain.status === 'loading'}
         icon={<IconMountain />}
         size="field"
+        className={`${buttonWrap} min-h-10!`}
       >
-        {terrain.status === 'loading' ? t('cp.terrain.loading') : t('cp.terrain.downloadGlobal')}
+        <span>
+          <Units>
+            {t(terrain.status === 'loading' ? 'cp.terrain.loading' : 'cp.terrain.downloadGlobal')}
+          </Units>
+        </span>
       </Button>
       <Button
         onClick={() => demFileRef.current?.click()}
@@ -399,6 +405,7 @@ export default function ControlPanel({
         title={t('cp.terrain.importDemTitle')}
         icon={<IconFolder />}
         size="field"
+        className={`${buttonWrap} min-h-10!`}
       >
         {t('cp.terrain.importDem')}
       </Button>
