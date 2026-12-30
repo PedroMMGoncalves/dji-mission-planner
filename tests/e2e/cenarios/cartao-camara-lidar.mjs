@@ -187,9 +187,11 @@ scenario('cartao-camara-lidar', async () => {
     const pretendida = voo.getByTestId('lidar-density-wanted')
     check(
       `cartão 3, ${payload}: a densidade lê-se na frase, e o campo da pretendida vem vazio`,
-      /^[\d.]+ m entre linhas\. Densidade média de \d+ pts\/m²(, mínima de \d+(–\d+)?)?\.$/.test(
+      /^[\d.]+ m entre linhas\. Densidade média de \d+ pts\/m²(, mínima de \d+(–\d+)?)?\.( Fotografias da L3 com \d+ % de sobreposição frontal\.)?$/.test(
         await texto(frase),
       ) &&
+        // só a L3 fotografa
+        /Fotografias da L3/.test(await texto(frase)) === (payload === 'L3') &&
         (await pretendida.inputValue()) === '' &&
         (await pretendida.getAttribute('placeholder')) === null &&
         / % lateral · /.test(await resumo()),
