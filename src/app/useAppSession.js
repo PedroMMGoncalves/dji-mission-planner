@@ -30,6 +30,7 @@ export function useAppSession({
   fileLog,
   flownMarks = null,
   setFlownMarks,
+  beforeExport,
 }) {
   const {
     drone,
@@ -163,6 +164,7 @@ export function useAppSession({
       setFlownMarks,
     },
     equipment,
+    beforeExport,
     onLoaded: fitToArea,
     t,
   })

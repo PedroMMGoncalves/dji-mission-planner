@@ -15,6 +15,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 - **Aviso dos voos que deixaram de contar**: fechado, não volta, nem repete os que se aceitou perder; «Ver os N»
   mostra a lista toda. Também avisa dos voos marcados antes de o relevo chegar.
+- **Guardar o projecto logo a seguir a marcar um voo**: o ficheiro já o conta, e a impressão do relatório é a
+  desse ficheiro.
 - **Ctrl+Z e Ctrl+Y perguntam** antes de tirar a marca a voos feitos; «Cancelar» deixa tudo como estava.
 - **Um relevo novo também**: ao importar um ficheiro ou ao descarregar o relevo global, os voos feitos
   ficam fixos quando a divisão o permite, ou a aplicação pergunta. Se o relevo chega sozinho, um aviso

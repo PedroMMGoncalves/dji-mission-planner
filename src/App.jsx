@@ -545,6 +545,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     fileLog,
     flownMarks,
     setFlownMarks,
+    beforeExport: flown.marks.now,
   })
   // os que deixam de contar sem se perguntar: a Configuração mudada com outra missão
   // aberta, ou outro relevo (src/hooks/useFlownMarks.js)

@@ -186,11 +186,13 @@ export function useFlownMarks({
       latest.current = c
       if (c) later()
     })
+    marks.onNow(look)
     return () => {
       marks.follow(null)
+      marks.onNow(null)
       clearTimeout(timer.current)
     }
-  }, [marks, later])
+  }, [marks, later, look])
 
   /** Fica-se com os que contam: o aviso não volta. */
   const dismiss = () => {

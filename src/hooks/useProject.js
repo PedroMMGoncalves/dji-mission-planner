@@ -5,7 +5,8 @@
  * distribuir o projecto normalizado pelo estado é do App (applyNormalized),
  * que é quem tem os setters.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   PROJECT_STORAGE_KEY,
   normalizeProject,
@@ -42,8 +43,18 @@ export function rejectedProjectKey(now = new Date()) {
  * @param {() => void} args.onLoaded chamado quando um projecto com área foi carregado (enquadrar o mapa)
  * @param {(msg: string|null) => void} args.setImportError
  * @param {(key: string, vars?: object) => string} args.t
+ * @param {() => void} [args.beforeExport] acerta o que ainda está por acertar no estado, para o
+ *   ficheiro o levar
  */
-export function useProject({ state, missionName, applyNormalized, onLoaded, setImportError, t }) {
+export function useProject({
+  state,
+  missionName,
+  applyNormalized,
+  onLoaded,
+  setImportError,
+  t,
+  beforeExport,
+}) {
   // o projecto gravado já se leu (ou não havia). É estado, e não uma ref, para
   // chegar no mesmo render que o projecto reposto: quem grava ou lê pelo nome
   // da missão nunca vê o estado vazio de antes como se fosse o do projecto
@@ -53,6 +64,9 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   const marks = useRef({ blank: '', file: /** @type {string|null} */ (null) })
   const [inFile, setInFile] = useState(/** @type {'blank'|'changed'|'saved'} */ ('blank'))
   const stateRef = useRef(state)
+  useLayoutEffect(() => {
+    stateRef.current = state
+  }, [state])
   // a checklist do ficheiro acabado de abrir, até o projecto dele estar aplicado
   const openedRef = useRef(/** @type {{log: string}|null} */ (null))
   // um voo marcado depois de guardar também não está em nenhum ficheiro: o cabeçalho di-lo,
@@ -96,7 +110,6 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
 
   // se o trabalho está num ficheiro vê-se ao mesmo tempo que se grava, e antes de o dizer
   useEffect(() => {
-    stateRef.current = state
     if (!hydrated) return
     // o projecto que se abriu de um ficheiro, já como ficou na aplicação
     if (openedRef.current) {
@@ -163,13 +176,16 @@ export function useProject({ state, missionName, applyNormalized, onLoaded, setI
   }, [])
 
   const exportProject = useCallback(() => {
+    // um voo marcado há instantes já vai na lista dos que contam
+    if (beforeExport) flushSync(beforeExport)
+    const now = stateRef.current
     downloadBlob(
-      new Blob([projectFileText(state, checklistOf(missionName))], { type: 'application/json' }),
+      new Blob([projectFileText(now, checklistOf(missionName))], { type: 'application/json' }),
       projectFileName(missionName),
     )
-    setFileMark(fileMarkOf(state, fieldLogMark(checklistOf(missionName))))
+    setFileMark(fileMarkOf(now, fieldLogMark(checklistOf(missionName))))
     setInFile('saved')
-  }, [state, missionName, setFileMark])
+  }, [beforeExport, missionName, setFileMark])
 
   // o projecto do ficheiro, lido e por aplicar; null sem ficheiro, false se não é um
   // projecto (quem o abriu mostra o erro também onde a acção foi feita)
