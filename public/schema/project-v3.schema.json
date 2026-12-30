@@ -1216,9 +1216,8 @@
       ],
       "properties": {
         "flights": {
-          "description": "O resumo de cada linha feita do registo de voos.",
+          "description": "O resumo de cada linha feita do registo de voos que contava; vazia se nenhuma.",
           "type": "array",
-          "minItems": 1,
           "maxItems": 5000,
           "items": {
             "type": "string",

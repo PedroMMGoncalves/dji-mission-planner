@@ -222,6 +222,33 @@ describe('um relevo novo', () => {
     expect(s.marks.notice).toBeNull()
   })
 
+  test('marcados ainda sem relevo: quando ele chega sozinho, o aviso diz os que se perderam', async () => {
+    await modos('L3', 'lines', LONGAS)
+    await s.act(() => {
+      s.setData(null)
+      s.setStatus('loading')
+      s.setEpoch((k) => k + 1)
+    })
+    await s.espera()
+    const n = await marcarArea()
+    await s.act(() =>
+      s.guard.ask(
+        { terrain: { status: 'ready', data: MDS } },
+        () => {
+          s.setStatus(null)
+          s.setData(MDS)
+        },
+        { what: 'relief', quiet: true },
+      ),
+    )
+    await s.espera()
+    expect(contam()).toBeLessThan(n)
+    expect(s.marks.notice?.flights).toHaveLength(n - contam())
+    await s.act(() => s.marks.dismiss())
+    await s.espera()
+    expect(s.marks.notice).toBeNull()
+  })
+
   test('o que se sabe fixar fica como se voou', async () => {
     await modos('R3', 'battery', MAG)
     const n = await marcarArea()
@@ -291,6 +318,32 @@ describe('a Configuração mudada com outra missão aberta', () => {
     await s.act(() => s.marks.restore())
     await s.espera()
     expect([s.hw.vlosM, contam(), s.marks.notice]).toEqual([era, n, null])
+  })
+
+  test('perdidos todos: o que se aceitou não se repete, e o aviso fechado não volta', async () => {
+    const PEQUENO = { largura: 1700, bases: [BASES[0]] }
+    // aceite na pergunta
+    await modos('L3', 'battery', PEQUENO)
+    await marcarArea()
+    await s.act(() => s.painel.hw.setEquipment(vlos(300)(s.hw.equipment)))
+    expect(s.flown.question.lost).toBe(s.flown.question.total)
+    await s.act(() => s.flown.answer(true))
+    await s.espera()
+    await s.espera()
+    expect([contam(), s.marks.notice]).toEqual([0, null])
+    await reabre(vlos(300))
+    expect(s.marks.notice).toBeNull()
+    await s.fechar()
+    // mudada fora da missão: diz-se, e fecha-se de vez
+    await modos('L3', 'battery', PEQUENO)
+    const n = await marcarArea()
+    await reabre(vlos(300))
+    expect(s.marks.notice.flights).toHaveLength(n)
+    await s.act(() => s.marks.dismiss())
+    await s.espera()
+    expect(s.marks.notice).toBeNull()
+    await reabre(vlos(300))
+    expect(s.marks.notice).toBeNull()
   })
 
   test('um relevo importado que não está: diz-se qual', async () => {
@@ -399,8 +452,10 @@ describe('o que o projecto guarda', () => {
   test('um campo que não se lê abre como um projecto que não o traz', () => {
     const bom = { flights: ['a', 'b'], limits }
     expect(normalizeFlownMarks({ ...bom, flights: ['a', 'b', 'a'] })).toEqual(bom)
+    // vazia lê-se: há voos feitos e nenhum conta
+    expect(normalizeFlownMarks({ ...bom, flights: [] })).toEqual({ ...bom, flights: [] })
     for (const mau of [
-      ...[null, 7, {}, { ...bom, flights: [] }, { ...bom, flights: [3] }, { flights: ['a'] }],
+      ...[null, 7, {}, { ...bom, flights: [3] }, { flights: ['a'] }],
       { ...bom, limits: { ...limits, vlosM: 1e9 } },
       { ...bom, flights: Array.from({ length: PROJECT_FLOWN_MARKS_MAX + 1 }, (_, i) => `${i}`) },
     ])
@@ -451,4 +506,8 @@ test('o aviso diz os voos, o valor que mudou e o que o repõe', async () => {
   expect(texto).toContain('era 1000 m e agora é 300 m')
   expect(texto).toContain('Repor 1000 m')
   expect(ler({ flights, why: 'dem', dem: 'serra.tif' })).toContain('«serra.tif»')
+  // muitos: os primeiros, e o resto a pedido
+  const muitos = Array.from({ length: 10 }, (_, i) => ({ mode: 'area', label: `A-${i + 1}` }))
+  expect(ler({ flights: muitos, why: 'dem', dem: 'serra.tif' })).toContain('Ver os 10')
+  expect(texto).not.toContain('Ver os')
 })

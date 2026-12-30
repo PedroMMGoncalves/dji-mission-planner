@@ -6,7 +6,6 @@
 
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
 /** @typedef {'w'|'e'|'n'|'s'} Side */
-/** @typedef {number|Record<Side, number>} Gap */
 
 const meet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
@@ -38,12 +37,11 @@ function crosses([ax, ay], [bx, by], { x0, y0, x1, y1 }) {
 }
 
 /**
- * A caixa de um nome de um lado do ponto, a `gap` dele (um só, ou um por lado).
- * @param {number[]} at @param {Side} side @param {{w: number, h: number, gap: Gap}} size
+ * A caixa de um nome de um lado do ponto, a `gap` dele.
+ * @param {number[]} at @param {Side} side @param {{w: number, h: number, gap: number}} size
  * @returns {Box}
  */
-function boxAt([x, y], side, { w, h, gap: gaps }) {
-  const gap = typeof gaps === 'number' ? gaps : gaps[side]
+function boxAt([x, y], side, { w, h, gap }) {
   if (side === 'w') return { x0: x - gap - w, x1: x - gap, y0: y - h / 2, y1: y + h / 2 }
   if (side === 'e') return { x0: x + gap, x1: x + gap + w, y0: y - h / 2, y1: y + h / 2 }
   if (side === 'n') return { x0: x - w / 2, x1: x + w / 2, y0: y - gap - h, y1: y - gap }
@@ -51,7 +49,7 @@ function boxAt([x, y], side, { w, h, gap: gaps }) {
 }
 
 /**
- * @param {Array<{at: number[], w: number, h: number, gap: Gap, sides: Side[]}>} names
+ * @param {Array<{at: number[], w: number, h: number, gap: number, sides: Side[]}>} names
  * @param {{boxes?: Box[], paths?: number[][][], within?: Box|null}} taken `boxes`: os rótulos e os pontos, que têm
  *   prioridade; `paths`: as linhas; `within`: o que se vê, de onde nenhum nome sai cortado
  * @returns {Array<Side|null>} o lado de cada um; null sem lugar

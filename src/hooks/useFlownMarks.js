@@ -61,6 +61,8 @@ export function useFlownMarks({
   const looked = useRef(
     /** @type {{c: import('./useFlownGuard.js').Counter, seen: any[]}|null} */ (null),
   )
+  // as linhas que já se viram neste projecto: as outras são marcas novas
+  const known = useRef(/** @type {{epoch: number, keys: Set<string>}|null} */ (null))
   const timer = useRef(/** @type {any} */ (null))
 
   /** A mudança que punha a Configuração com esses valores. */
@@ -71,15 +73,32 @@ export function useFlownMarks({
   const look = useCallback(() => {
     const c = latest.current
     const { held: had, settled: ready, now: limits, missingDem: dem, aircraftId } = live.current
-    if (!c || !ready || marks.busy()) return
+    if (!c || marks.busy()) return
     // um render sem nada mudado (o rato no mapa) não se conta outra vez
-    const seen = [live.current.epoch, had, limits, dem]
+    const { epoch: opened } = live.current
+    const seen = [opened, had, limits, dem, ready]
     const last = looked.current
     if (last && sameCase(last.c, c) && seen.every((v, i) => v === last.seen[i])) return
     looked.current = { c, seen }
     const rows = flownRowsByKey(c.rows)
     const keep = (/** @type {any} */ next) => {
       if (!sameValue(next, had)) setHeld(next)
+    }
+    const old = known.current?.epoch === opened ? known.current.keys : null
+    known.current = { epoch: opened, keys: new Set(rows.keys()) }
+    if (!ready) {
+      // sem o relevo não se sabe o que se perdeu, mas um voo marcado agora fica guardado: se
+      // o relevo que chegar lhe tirar a marca, diz-se
+      const fresh = old ? [...rows.keys()].filter((k) => !old.has(k)) : []
+      if (fresh.length === 0) return
+      const counted = new Set(c.flown().map(([row]) => row))
+      const add = fresh.filter((k) => counted.has(rows.get(k)))
+      if (add.length > 0)
+        keep({
+          flights: [...new Set([...(had?.flights ?? []), ...add])],
+          limits: had?.limits ?? limits,
+        })
+      return
     }
     const say = (/** @type {LostNotice|null} */ n) =>
       setNotice((was) => (sameValue(was, n) ? was : n))
@@ -118,11 +137,11 @@ export function useFlownMarks({
       }
     }
     marks.forgetAccepted()
-    const known = had || best || dem
-    if (lost.length === 0 || !known) {
+    if (lost.length === 0 || !(had || best || dem)) {
       marks.reliefSeen()
       marks.settle(true)
-      keep(flown.length > 0 ? { flights: flown, limits } : null)
+      // vazia, e não null, que é um projecto sem o campo: aí supunham-se todos
+      keep({ flights: flown, limits })
       say(null)
       return
     }
@@ -179,7 +198,7 @@ export function useFlownMarks({
     const c = latest.current
     if (!c) return
     const flights = c.flown().map(([row]) => rowKey(row))
-    setHeld(flights.length > 0 ? { flights, limits: now } : null)
+    setHeld({ flights, limits: now })
   }
   /** Volta a pôr na Configuração os valores com que se planeou. */
   const restore = () => {
