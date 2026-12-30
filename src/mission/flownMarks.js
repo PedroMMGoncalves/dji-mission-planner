@@ -17,7 +17,7 @@ import { textMark } from '../utils/textMark.js'
 /** @typedef {{flights: string[], limits: PlanLimits}} FlownMarks `flights`: rowKey de cada linha */
 /** @typedef {{mode: string, label: string}} NamedFlight */
 
-/** Uma linha feita do registo: o modo, o rótulo, a hora e o bloco. */
+/** Uma linha feita do registo: o modo, o rótulo, a hora, o bloco e o que se voou. */
 export const rowKey = (/** @type {any} */ row) =>
   textMark(
     JSON.stringify([
@@ -26,6 +26,8 @@ export const rowKey = (/** @type {any} */ row) =>
       rowEnd(row),
       row?.bloco?.id ?? null,
       row?.bloco?.contorno?.[0] ?? null,
+      // o mesmo bloco voado de duas maneiras (a outra altura)
+      row?.bloco?.missao ?? null,
     ]),
   )
 

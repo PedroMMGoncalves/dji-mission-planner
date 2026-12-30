@@ -380,6 +380,12 @@ describe('o que o projecto guarda', () => {
     ])
   })
 
+  test('o mesmo bloco voado a duas alturas são duas linhas', () => {
+    const voado = (altura) => ({ voo: '1', bloco: { id: 1, contorno: AREA, missao: { altura } } })
+    expect(rowKey(voado(100))).not.toBe(rowKey(voado(60)))
+    expect(rowKey(voado(100))).toBe(rowKey(voado(100)))
+  })
+
   test('os valores que mudaram, um a um e juntos, e a Configuração com eles', () => {
     const now = { ...limits, vlosM: 300, zoneRadiusM: 60 }
     expect(changedLimits(limits, now)).toEqual([

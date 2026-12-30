@@ -496,6 +496,9 @@ scenario('desfazer-no-campo', async () => {
   )
   await altitude.focus()
   await page.keyboard.press('Control+y')
+  // refazer volta a tirar as marcas, e pergunta
+  await janela.waitFor({ timeout: 5000 })
+  await continuar()
   await page.waitForTimeout(1200)
   const refeito = await altitude.inputValue()
   await page.keyboard.press('Control+z')
