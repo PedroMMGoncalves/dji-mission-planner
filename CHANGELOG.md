@@ -31,6 +31,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   sua base e a sua altura de regresso. Na órbita, «Um KMZ por nível» verifica-se à parte.
 - **Os pontos de inspecção verificam-se contra o relevo**: a ida, o regresso e as pernas entre pontos.
   Uma colisão impede a exportação, e o aviso diz onde se resolve.
+- **Sem base, o aviso do desnível conta também o terreno entre os voos**, onde se pode descolar, e diz a
+  cota abaixo da qual não se deve descolar. Um vale entre dois braços da área passava por terreno plano.
 
 ### Corrigido (distância VLOS em todos os modos e avisos do magnetómetro)
 

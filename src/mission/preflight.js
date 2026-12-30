@@ -629,9 +629,11 @@ function zoneItems(base, zone) {
 function noBaseItems(c) {
   if (c.basePoint) return []
   const r = c.reference
-  if (r?.source === 'area-min' && Number.isFinite(r.reliefM) && r.reliefM > NO_BASE_RELIEF_WARN_M)
+  // com o terreno entre os voos, onde também se pode descolar (takeoffRelief.js)
+  const reliefM = r?.takeoffReliefM ?? r?.reliefM
+  if (r?.source === 'area-min' && Number.isFinite(reliefM) && reliefM > NO_BASE_RELIEF_WARN_M)
     return [
-      item('warn', 'no-base-relief', { elev: Math.round(r.elev), relief: Math.round(r.reliefM) }),
+      item('warn', 'no-base-relief', { elev: Math.round(r.elev), relief: Math.round(reliefM) }),
     ]
   // com o modelo de tempo medido, a deslocação conta-se do centro do voo; na
   // divisão por linhas, de uma base junto de cada voo (lineFlights, #173)

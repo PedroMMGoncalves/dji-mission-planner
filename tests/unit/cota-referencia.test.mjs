@@ -4,6 +4,8 @@
 // nunca mais baixo, do que o planeado.
 import { describe, it, expect } from 'vitest'
 import { areaReference, referenceElevation } from '../../src/mission/reference.js'
+import { withTakeoffRelief } from '../../src/mission/takeoffRelief.js'
+import { preflightFor } from '../../src/mission/preflightFor.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { missao } from '../lib/calibracao-em-celulas.mjs'
 import {
@@ -275,5 +277,58 @@ describe('areaReference: a ligação entre dois voos não se voa', () => {
       expect(on.terrainResult.refElev).toBeCloseTo(off.terrainResult.refElev, 6)
     }
     expect(vistas).toBeGreaterThan(2)
+  })
+})
+
+describe('sem base, o terreno onde se pode descolar', () => {
+  // dois braços planos de um U, a 100 m, com um vale de `funda` metros no meio
+  const vale = (funda) => (lon, lat) => {
+    const x = (lon + 9.14) * mLon
+    const y = (lat - lat0) * 110574
+    return 100 - (x > 250 && x < 550 && y > 60 ? funda : 0)
+  }
+  const braco = (x) => ({ waypoints: [em(x, 0), em(x, 400), em(x + 50, 400), em(x + 50, 0)] })
+  const blocks = [braco(0), braco(750)]
+  const waypoints = blocks.flatMap((b) => b.waypoints)
+  const avisos = (elevationAt) => {
+    const reference = withTakeoffRelief(areaReference({ elevationAt, waypoints, blocks }), {
+      elevationAt,
+      waypoints,
+    })
+    return {
+      reference,
+      items: preflightFor('area', {
+        ...{ zones: {}, reference, blocks: null },
+        plan: { waypoints, lines: [], stats: { flightTimeS: 60 } },
+      }).filter((i) => i.code.startsWith('no-base')),
+    }
+  }
+
+  it('um vale entre os voos avisa, com a cota abaixo da qual não se descola', () => {
+    const { reference, items } = avisos(vale(55))
+    // a cota continua a ser a de debaixo dos voos, que é a das alturas do ficheiro
+    expect(reference.elev).toBe(100)
+    expect(reference.reliefM).toBe(0)
+    expect(items).toEqual([
+      { level: 'warn', code: 'no-base-relief', params: { elev: 100, relief: 55 } },
+    ])
+  })
+  it('em terreno normal não há aviso a mais', () => {
+    expect(avisos(vale(0)).items).toMatchObject([{ level: 'info' }])
+    expect(avisos(vale(9)).items).toMatchObject([{ level: 'info' }])
+    // o que está por fora dos voos não conta
+    const fora = (lon, lat) => (lat < lat0 - 60 / 110574 ? 20 : 100)
+    expect(avisos(fora).items).toMatchObject([{ level: 'info' }])
+  })
+  it('nunca dá menos desnível do que o de debaixo da rota inteira', () => {
+    const elevationAt = (lon, lat) => 100 + 20 * Math.sin(lon * 9000) * Math.cos(lat * 7000)
+    const { reference } = avisos(elevationAt)
+    const { minM, maxM } = terrainRangeAlong(waypoints, { elevationAt })
+    expect(reference.takeoffReliefM).toBeGreaterThanOrEqual(maxM - minM)
+    expect(reference.takeoffReliefM).toBeGreaterThanOrEqual(reference.reliefM)
+  })
+  it('com base, a cota é a dela e nada disto conta', () => {
+    const r = { source: 'base', elev: 100 }
+    expect(withTakeoffRelief(r, { elevationAt: vale(55), waypoints })).toBe(r)
   })
 })
