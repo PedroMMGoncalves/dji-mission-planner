@@ -144,11 +144,11 @@ describe('o resumo dos grupos fechados', () => {
   })
 })
 
-test('«Menos linhas» e «Seguir o terreno» chamam-se assim com qualquer sensor', () => {
-  expect(DICT['cp.orientation.optimal'].pt).toBe('Menos linhas')
+test('«Óptima» e «Seguir o terreno» chamam-se assim com qualquer sensor', () => {
+  expect(DICT['cp.orientation.optimal'].pt).toBe('Óptima')
   expect(DICT['cp.terrain.follow'].pt).toBe('Seguir o terreno')
   const old = Object.keys(DICT).filter((k) =>
-    /Seguir terreno|Follow terrain|Óptima/.test(`${DICT[k].pt} ${DICT[k].en}`),
+    /Seguir terreno|Follow terrain/.test(`${DICT[k].pt} ${DICT[k].en}`),
   )
   expect(old).toEqual([])
 })

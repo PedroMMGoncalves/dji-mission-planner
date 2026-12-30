@@ -90,7 +90,7 @@ Um obstáculo **fora da área**, ou a atravessar o contorno, marca-se onde está
 
 ### 3. Parâmetros de voo e relevo
 
-- O GSD, a pegada, o espaçamento, o intervalo de disparo e a densidade e a faixa do LiDAR recalculam-se a cada alteração; o botão **Menos linhas** procura a orientação com menos linhas.
+- O GSD, a pegada, o espaçamento, o intervalo de disparo e a densidade e a faixa do LiDAR recalculam-se a cada alteração; o botão **Óptima** procura a orientação com menos linhas.
 - O **seguimento do terreno** dá a cada waypoint a sua altura, a partir do modelo global (~30 m) ou de um GeoTIFF local, como o LiDAR da DGT (50 cm ou 2 m). Nenhuma missão se exporta sem relevo debaixo da rota.
 - A **vista 3D** e o **perfil de elevação** mostram a rota sobre o relevo e onde a folga é menor.
 

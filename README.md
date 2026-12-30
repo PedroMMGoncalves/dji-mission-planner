@@ -90,7 +90,7 @@ An obstacle **outside the area**, or across its outline, is marked where it is: 
 
 ### 3. Flight parameters and terrain
 
-- GSD, footprint, spacing, trigger interval, LiDAR point density and swath are recomputed at each change; the **Fewest lines** button finds the orientation with the fewest lines.
+- GSD, footprint, spacing, trigger interval, LiDAR point density and swath are recomputed at each change; the **Optimal** button finds the orientation with the fewest lines.
 - **Terrain following** gives each waypoint its height, from the global model (~30 m) or a local GeoTIFF, such as the DGT LiDAR one (50 cm or 2 m). No mission is exported without terrain under the route.
 - The **3D view** and the **elevation profile** show the route over the terrain and where the clearance is smallest.
 
