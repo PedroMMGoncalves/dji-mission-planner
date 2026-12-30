@@ -10,6 +10,8 @@ import { sensorCaps } from '../data/sensorTypes.js'
 import { convexHull } from '../mission/baseLayout.js'
 import { flightsInOrder, splitIntoDays } from '../mission/batteryPlan.js'
 import { flightsVsSets } from '../mission/equipment.js'
+import { inspectSight } from '../mission/inspectSight.js'
+import { nearestBase } from '../mission/bases.js'
 import { batteriesFor, opsSummary } from '../mission/opsSummary.js'
 import { blockWorstTransitM, blockWorstVlosM } from '../mission/takeoffZones.js'
 import { timeModelFor } from '../mission/magnetometer.js'
@@ -32,6 +34,8 @@ export function useMissionOps({
   // a base de descolagem escolhida na face e na órbita; null: descola-se no chão do alvo
   faceBase = null,
   orbitBase = null,
+  // os pontos de inspecção, que se exportam num ficheiro seu
+  inspectPoints = null,
   missionMode,
   // de que base sai cada voo (src/mission/takeoffBases.js)
   takeoffs = [],
@@ -185,6 +189,18 @@ export function useMissionOps({
       .reduce((m, l) => (l.timeS > m.timeS ? l : m))
     return { ...ops, worstLevel }
   }, [routeOpsFor, orbitBase, orbitPlan, orbitSpeed])
+
+  // o alcance visual dos pontos de inspecção, da base mais próxima deles
+  const inspectVlos = useMemo(() => {
+    const route = (inspectPoints ?? []).map((p) => p.point)
+    const base = nearestBase(bases, route)
+    return inspectSight(route, {
+      base,
+      worstM: routeOpsFor(base, route, 0)?.vlosWorstM ?? null,
+      vlosM: hw.vlosM,
+      zoneRadiusM: hw.zoneConfig?.radiusM ?? equipment.zoneRadiusM,
+    })
+  }, [inspectPoints, bases, routeOpsFor, hw.vlosM, hw.zoneConfig, equipment.zoneRadiusM])
 
   // voos contra os conjuntos de baterias que a equipa tem — o aviso só
   // aparece com a contagem conhecida
@@ -407,6 +423,7 @@ export function useMissionOps({
   )
 
   return {
+    inspectVlos,
     areaBasePoint,
     perBlockBases,
     areaBaseDistance,

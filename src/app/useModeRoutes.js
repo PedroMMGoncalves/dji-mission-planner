@@ -26,6 +26,7 @@ export function useModeRoutes({
   corridor,
   orbit,
   face,
+  inspect = null,
   geom,
   terrainState,
   guard,
@@ -170,6 +171,7 @@ export function useModeRoutes({
     circularBase,
     faceBase,
     orbitBase,
+    inspectPoints: inspect?.inspectPoints ?? null,
     missionMode,
     takeoffs,
   })

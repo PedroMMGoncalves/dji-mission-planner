@@ -328,6 +328,14 @@ export default {
     pt: 'A rota excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base ou divida a área. Na categoria aberta, a aeronave tem de estar sempre à vista.',
     en: 'The route exceeds the VLOS range: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base or split the area. In the Open category the aircraft must always be in sight.',
   },
+  'preflight.route-vlos-face': {
+    pt: 'O voo da face excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base, escolha outra ou divida a face em troços, um por missão. Na categoria aberta, a aeronave tem de estar sempre à vista.',
+    en: 'The face flight exceeds the VLOS range: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base, choose another one or split the face into sections, one per mission. In the Open category the aircraft must always be in sight.',
+  },
+  'preflight.route-vlos-orbit': {
+    pt: 'A órbita excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base, escolha outra ou reduza o raio. Na categoria aberta, a aeronave tem de estar sempre à vista.',
+    en: 'The orbit exceeds the VLOS range: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base, choose another one or reduce the radius. In the Open category the aircraft must always be in sight.',
+  },
   'preflight.terrain-doubt-offset': {
     pt: 'As cotas do MDT importado (cerca de {own} m) não coincidem com as do relevo global (cerca de {global} m). Confirme a unidade e a escala do ficheiro.',
     en: 'The elevations in the imported DTM (about {own} m) do not match the global terrain (about {global} m). Check the unit and scale of the file.',
@@ -476,6 +484,30 @@ export default {
   'preflight.vlos-no-baseOne': {
     pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Bateria» ou «Quadrícula», ou reparta a área por vários projectos.',
     en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “Battery” or “Tiles” split, or divide the area into several projects.',
+  },
+  'preflight.vlos-no-base-corridor': {
+    pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Por bateria» ou reparta o corredor por vários projectos.',
+    en: '{n} of {total} flights exceed the VLOS range, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “By battery” split, or divide the corridor into several projects.',
+  },
+  'preflight.vlos-no-base-corridorOne': {
+    pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Por bateria» ou reparta o corredor por vários projectos.',
+    en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “By battery” split, or divide the corridor into several projects.',
+  },
+  'preflight.vlos-no-base-circular': {
+    pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reparta a área por vários projectos.',
+    en: '{n} of {total} flights exceed the VLOS range, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Divide the area into several projects.',
+  },
+  'preflight.vlos-no-base-circularOne': {
+    pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reparta a área por vários projectos.',
+    en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Divide the area into several projects.',
+  },
+  'preflight.vlos-no-base-face': {
+    pt: 'O voo da face excede a distância VLOS, mesmo com a base no centro. Chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Divida a face em troços, um por missão.',
+    en: 'The face flight exceeds the VLOS range, even with the base at its centre. It reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Split the face into sections, one per mission.',
+  },
+  'preflight.vlos-no-base-orbit': {
+    pt: 'A órbita excede a distância VLOS, mesmo com a base no centro. Chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reduza o raio.',
+    en: 'The orbit exceeds the VLOS range, even with the base at its centre. It reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Reduce the radius.',
   },
   'preflight.vlos-zone-short': {
     pt: '{n} de {total} voos excedem a distância VLOS ({vlos} m). O voo {flight} chega a {m} m e, com uma zona de descolagem de {zone} m, o máximo é {r} m; a divisão não faz blocos com menos de {min} m. Reduza a zona de descolagem para {need} m na «Configuração».',

@@ -15,7 +15,7 @@ const semExportar = async () => true
  * @param {string} missionMode o separador aberto
  * @param {{runExport?: (run: () => Promise<any>) => Promise<boolean>}} [o] sem ele nada se exporta
  */
-export const rotasDoModo = (missionMode, { runExport = semExportar } = {}) =>
+export const rotasDoModo = (missionMode, { runExport = semExportar, inspect = null } = {}) =>
   function useRotas({ hw, areaParams, geom, basesState, terrainState, safety, guard }) {
     const comum = {
       ...{ hw, areaParams, safety, lineEdits, missionMode, missionName: 'ensaio', runExport },
@@ -27,7 +27,7 @@ export const rotasDoModo = (missionMode, { runExport = semExportar } = {}) =>
     const face = useFaceMission(comum)
     const rotas = useModeRoutes({
       ...{ missionName: 'ensaio', safety, hw, obstacleM: 0, missionMode, basesState, runExport },
-      ...{ areaParams, corridor, orbit, face, geom, terrainState, guard },
+      ...{ areaParams, corridor, orbit, face, inspect, geom, terrainState, guard },
     })
     return { ...rotas, corridor, orbit, face }
   }

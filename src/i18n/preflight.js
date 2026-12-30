@@ -14,6 +14,8 @@ export const COUNTED_ITEMS = [
   'mag-few-lines',
   'transit-holes',
   'vlos-no-base',
+  'vlos-no-base-circular',
+  'vlos-no-base-corridor',
   'vlos-zone-short',
 ]
 
