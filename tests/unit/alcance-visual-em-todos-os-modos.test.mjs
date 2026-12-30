@@ -53,7 +53,7 @@ const MODOS = {
 }
 
 /** O separador com uma missão de tamanho `d`, e as bases dadas (a primeira, a escolhida). */
-async function abrir(modo, d, pontos, corridor = {}) {
+async function abrir(modo, d, pontos, { corridor = {}, escolhida = 0 } = {}) {
   const bases = pontos.map(([x, y], i) => ({
     ...{ id: `b${i}`, label: 'AB'[i], point: em(x, y), radiusM: null },
   }))
@@ -64,7 +64,7 @@ async function abrir(modo, d, pontos, corridor = {}) {
     ring: rect(0, 0, modo === 'circular' ? d : 300, 300),
     bases,
   })
-  const takeoffBaseId = bases[0]?.id ?? null
+  const takeoffBaseId = bases[escolhida]?.id ?? null
   await s.act(() => {
     const { face, orbit, corridor: c } = s.extra
     if (modo === 'face')
@@ -131,34 +131,71 @@ describe('com base, do pior ponto da zona dela', () => {
     const m =
       Math.max(...r.flights.flat().map((p) => dist(r.bases[0].point, p))) + r.zoneConfig.radiusM
     expect(Math.abs(m - r.vlosM)).toBeGreaterThan(3)
-    const code = ['face', 'orbit'].includes(modo) ? `route-vlos-${modo}` : 'route-vlos'
-    expect(r.items.map((i) => [i.level, i.code])).toEqual(m > r.vlosM ? [['warn', code]] : [])
+    expect(r.items.map((i) => [i.level, i.code])).toEqual(
+      m > r.vlosM ? [['warn', `route-vlos-${modo}`]] : [],
+    )
     if (m > r.vlosM) expect(Math.abs(r.items[0].params.m - m)).toBeLessThan(3)
+  })
+})
+
+describe('com bases marcadas e nenhuma escolhida, da mais próxima', () => {
+  // a A fica sempre mais longe do que a B
+  const semEscolha = ['face', 'orbit'].flatMap((modo) =>
+    MODOS[modo].flatMap((d) => [
+      [modo, d, [0, 40]],
+      [modo, d, [-900, 0]],
+    ]),
+  )
+  test.each(semEscolha)('%s de %i m, a mais próxima em %j', async (modo, d, perto) => {
+    const r = await abrir(modo, d, [[-3000, 0], perto], { escolhida: null })
+    const m =
+      Math.max(...r.flights.flat().map((p) => dist(r.bases[1].point, p))) + r.zoneConfig.radiusM
+    expect(Math.abs(m - r.vlosM)).toBeGreaterThan(3)
+    expect(r.items.map((i) => [i.level, i.code])).toEqual(
+      m > r.vlosM ? [['warn', `route-vlos-${modo}-near`]] : [],
+    )
+    // a ida e a volta não entram nos tempos: não se sabe de onde se descola
+    expect(s.extra.ops[`${modo}RouteOps`]).toBeNull()
+    if (!(m > r.vlosM)) return
+    expect(r.items[0].params).toMatchObject({ base: 'B', vlos: r.vlosM })
+    expect(Math.abs(r.items[0].params.m - m)).toBeLessThan(3)
   })
 })
 
 describe('o que o aviso diz', () => {
   const pt = (item) => preflightText((k, v) => translate('pt', k, v), item)
   test('cada modo com o seu remédio, e o botão leva onde ele está', () => {
-    const p = { n: 2, total: 3, flight: 'C-2', m: 900, r: 400, vlos: 500, zone: 100 }
+    const p = { n: 2, total: 3, flight: 'C-2', m: 900, r: 400, vlos: 500, zone: 100, base: 'B' }
     for (const [code, remedio, card] of [
-      ['vlos-no-base-corridor', /«Por bateria»/, 'corredor-voos'],
+      ['vlos-no-base-corridor', /Reparta o corredor/, 'corredor-1'],
       ['vlos-no-base-circular', /Reparta a área/, 'circular-1'],
       ['vlos-no-base-face', /Divida a face/, 'fachada-1'],
       ['vlos-no-base-orbit', /Reduza o raio/, 'orbita-3'],
+      ['route-vlos-corridor', /Mova a base.*reparta o corredor/, 'corredor-voos'],
       ['route-vlos-face', /Mova a base/, 'fachada-seguranca'],
       ['route-vlos-orbit', /Mova a base/, 'orbita-seguranca'],
+      ['route-vlos-face-near', /base B, a mais próxima/, 'fachada-seguranca'],
+      ['route-vlos-orbit-near', /base B, a mais próxima/, 'orbita-seguranca'],
     ]) {
-      const missionMode = code.split('-').at(-1)
+      const missionMode = code.replace('-near', '').split('-').at(-1)
       for (const params of [p, { ...p, n: 1, total: 1 }]) {
         expect(pt({ code, params })).toMatch(remedio)
-        expect(pt({ code, params })).not.toMatch(/[{}]|«Quadrícula»/)
+        expect(pt({ code, params })).not.toMatch(/[{}]|«Quadrícula»|ivida a área/)
       }
       expect(preflightAction({ code }, { missionMode })).toMatchObject({
         do: 'open',
         place: { card, mode: missionMode },
       })
     }
+    // sem base, dividir por bateria não encurta um voo que cabe nela
+    expect(pt({ code: 'vlos-no-base-corridor', params: p })).not.toMatch(/bateria/)
+    // o circular não se divide em voos pela distância; a base muda-se no separador da área
+    const circular = { code: 'route-vlos-circular', params: p }
+    expect(pt(circular)).toMatch(/Mova a base ou reparta a área por vários projectos/)
+    expect(preflightAction(circular, { missionMode: 'circular' })).toMatchObject({
+      do: 'open',
+      place: { card: 'bases', mode: 'area' },
+    })
   })
 })
 

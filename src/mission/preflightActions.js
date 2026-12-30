@@ -252,10 +252,14 @@ export const PREFLIGHT_ACTIONS = {
   'no-base-relief': { do: 'mark-base' },
   'route-vlos': open('bases'),
   // a base muda-se no mapa, e a que se usa escolhe-se no cartão da descolagem
+  'route-vlos-corridor': open('bases'),
+  'route-vlos-circular': open('bases'),
   'route-vlos-face': open('bases'),
+  'route-vlos-face-near': open('bases'),
   'route-vlos-orbit': open('bases'),
+  'route-vlos-orbit-near': open('bases'),
   'vlos-no-base': open('split'),
-  'vlos-no-base-corridor': open('split'),
+  'vlos-no-base-corridor': open('draw'),
   // os círculos vão até onde vai a área, que se desenha no cartão dela
   'vlos-no-base-circular': open('draw'),
   'vlos-no-base-face': open('draw'),
@@ -271,6 +275,7 @@ export const PREFLIGHT_ACTIONS = {
   'takeoff-base-missing': open('bases'),
   'takeoff-terrain-missing': { do: 'load-terrain' },
   'takeoff-ref-outside-terrain': open('bases'),
+  'takeoff-above-route': open('bases'),
   // com várias bases e uma rota só: de qual se descola
   'takeoff-base': why(NOTE),
   'takeoff-base-one': why(NOTE),

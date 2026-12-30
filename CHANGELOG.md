@@ -36,6 +36,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **O botão que liga os voos do magnetómetro já não troca o aviso por outro problema.** Uma mudança que
   traga um bloqueio não se propõe; se todas trouxerem um aviso, o botão diz qual. O tempo de voo que
   mostra conta também as deslocações e as descolagens, e a lista abre sem esperar pela procura.
+- **Uma base mais alta do que a rota da face ou da órbita bloqueia a missão**, com o botão para escolher
+  outra. O preflight dava-a por pronta e a exportação falhava.
+- **Face e órbita com bases marcadas e nenhuma escolhida**: a distância VLOS mede-se da base mais próxima,
+  e o aviso diz qual. Media-se do centro da rota, e uma base longe passava calada.
+- **Os avisos da distância VLOS só propõem o que resolve em cada modo**: o corredor sem base reparte-se por
+  vários projectos (a divisão «Por bateria» não o encurtava), e o corredor e o circular com base já não
+  mandam dividir a área.
+- A 360 px, o texto dos botões dos avisos da inspecção já não sai deles.
 
 ### Corrigido (distância VLOS em todos os modos e avisos do magnetómetro)
 

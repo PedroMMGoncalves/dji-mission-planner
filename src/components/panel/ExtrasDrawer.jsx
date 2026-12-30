@@ -4,7 +4,7 @@ import { clampGimbalPitch, pitchFieldRange } from '../../mission/gimbal.js'
 import { Drawer, DrawerGroup } from '../Cards.jsx'
 import { IconChevronDown, IconClose, IconDownload, IconTarget } from '../Icons.jsx'
 import NumberInput from '../NumberInput.jsx'
-import { Button, buttonClass } from '../ui/Button.jsx'
+import { Button, buttonClass, buttonWrap } from '../ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Notice } from '../ui/Notice.jsx'
@@ -79,7 +79,7 @@ export default function ExtrasDrawer({
     <button
       type="button"
       onClick={() => onOpenPlace(place)}
-      className={`${buttonClass('secondary', 'lg')} mt-2`}
+      className={`${buttonClass('secondary', 'lg')} ${buttonWrap} mt-2 min-h-11! text-left`}
     >
       {t('preflight.act.open', { place: t(place === 'safety' ? 'safety.title' : 'cards.bases') })}
     </button>

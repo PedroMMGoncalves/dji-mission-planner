@@ -111,6 +111,9 @@ export function preflightFor(missionMode, s) {
     // com a base de descolagem escolhida: a ida e a volta, e na órbita o nível mais longo
     faceRouteOps = null,
     orbitRouteOps = null,
+    // e, com bases e nenhuma escolhida, o alcance visual da mais próxima
+    faceNearestSight = null,
+    orbitNearestSight = null,
   } = s
   if (missionMode === 'area') {
     return preflightArea({
@@ -285,6 +288,7 @@ export function preflightFor(missionMode, s) {
       takeoffRef: faceTakeoff,
       baseTransitS: faceRouteOps?.transitS ?? null,
       routeVlosM: faceRouteOps?.vlosWorstM ?? null,
+      nearestSight: faceNearestSight,
     })
   return preflightPlan({
     ...other,
@@ -295,6 +299,7 @@ export function preflightFor(missionMode, s) {
     takeoffRef: orbitTakeoff,
     baseTransitS: orbitRouteOps?.transitS ?? null,
     routeVlosM: orbitRouteOps?.vlosWorstM ?? null,
+    nearestSight: orbitNearestSight,
     worstLevel: orbitRouteOps?.worstLevel ?? null,
     levelTransit,
   })

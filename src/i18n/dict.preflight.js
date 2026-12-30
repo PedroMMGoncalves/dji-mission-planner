@@ -396,6 +396,22 @@ export default {
     pt: 'A rota excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base ou divida a área. Na categoria aberta, a aeronave tem de estar sempre à vista.',
     en: 'The route exceeds the VLOS range: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base or split the area. In the Open category the aircraft must always be in sight.',
   },
+  'preflight.route-vlos-corridor': {
+    pt: 'O corredor excede a distância VLOS: um voo chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base, marque outra ao longo do eixo com a divisão «Por bateria» ou reparta o corredor por vários projectos. Na categoria aberta, a aeronave tem de estar sempre à vista.',
+    en: 'The corridor exceeds the VLOS range: a flight reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base, mark another one along the axis with the “By battery” split or divide the corridor into several projects. In the Open category the aircraft must always be in sight.',
+  },
+  'preflight.route-vlos-circular': {
+    pt: 'A rota excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base ou reparta a área por vários projectos. Na categoria aberta, a aeronave tem de estar sempre à vista.',
+    en: 'The route exceeds the VLOS range: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base or divide the area into several projects. In the Open category the aircraft must always be in sight.',
+  },
+  'preflight.route-vlos-face-near': {
+    pt: 'O voo da face excede a distância VLOS: chega a {m} m da base {base}, a mais próxima, e o limite definido para a aeronave é {vlos} m. Marque uma base mais perto e escolha-a como descolagem, ou divida a face em troços, um por missão. Na categoria aberta, a aeronave tem de estar sempre à vista.',
+    en: 'The face flight exceeds the VLOS range: it reaches {m} m from base {base}, the nearest one, and the limit set for the aircraft is {vlos} m. Mark a closer base and choose it as the take-off point, or split the face into sections, one per mission. In the Open category the aircraft must always be in sight.',
+  },
+  'preflight.route-vlos-orbit-near': {
+    pt: 'A órbita excede a distância VLOS: chega a {m} m da base {base}, a mais próxima, e o limite definido para a aeronave é {vlos} m. Marque uma base mais perto e escolha-a como descolagem, ou reduza o raio. Na categoria aberta, a aeronave tem de estar sempre à vista.',
+    en: 'The orbit exceeds the VLOS range: it reaches {m} m from base {base}, the nearest one, and the limit set for the aircraft is {vlos} m. Mark a closer base and choose it as the take-off point, or reduce the radius. In the Open category the aircraft must always be in sight.',
+  },
   'preflight.route-vlos-face': {
     pt: 'O voo da face excede a distância VLOS: chega a {m} m da base e o limite definido para a aeronave é {vlos} m. Mova a base, escolha outra ou divida a face em troços, um por missão. Na categoria aberta, a aeronave tem de estar sempre à vista.',
     en: 'The face flight exceeds the VLOS range: it reaches {m} m from the base and the limit set for the aircraft is {vlos} m. Move the base, choose another one or split the face into sections, one per mission. In the Open category the aircraft must always be in sight.',
@@ -562,12 +578,12 @@ export default {
     en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “Battery” or “Tiles” split, or divide the area into several projects.',
   },
   'preflight.vlos-no-base-corridor': {
-    pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Por bateria» ou reparta o corredor por vários projectos.',
-    en: '{n} of {total} flights exceed the VLOS range, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “By battery” split, or divide the corridor into several projects.',
+    pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reparta o corredor por vários projectos.',
+    en: '{n} of {total} flights exceed the VLOS range, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Divide the corridor into several projects.',
   },
   'preflight.vlos-no-base-corridorOne': {
-    pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Por bateria» ou reparta o corredor por vários projectos.',
-    en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “By battery” split, or divide the corridor into several projects.',
+    pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reparta o corredor por vários projectos.',
+    en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Divide the corridor into several projects.',
   },
   'preflight.vlos-no-base-circular': {
     pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reparta a área por vários projectos.',
@@ -1164,6 +1180,10 @@ export default {
   'preflight.takeoff-terrain-missing': {
     pt: 'Carregue o relevo para calcular as alturas a partir da base {base}.',
     en: 'Load the terrain to calculate the heights from base {base}.',
+  },
+  'preflight.takeoff-above-route': {
+    pt: 'A base {base} fica mais alta do que a rota: a altura maior, contada da base, é {h} m, e a exportação pede uma altura positiva. Escolha uma base mais baixa ou descole no chão do alvo.',
+    en: 'Base {base} is higher than the route: the greatest height, measured from the base, is {h} m, and the export needs a positive height. Choose a lower base or take off from the target ground.',
   },
   'preflight.takeoff-ref-outside-terrain': {
     pt: 'O relevo carregado não cobre a base {base} e o alvo.',

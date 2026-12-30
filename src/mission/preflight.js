@@ -12,6 +12,7 @@ import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
 import { EDGE_LEFT_NOTE_FRAC } from './limits/lidar.js'
 import { calibrationReachM } from './calibrationFlight.js'
 import { zoneNames } from './outsideZones.js'
+import { nominalHeightM, planForTakeoff } from './takeoffRef.js'
 import { magClearanceFloorM } from './magHeights.js'
 import { flightsOutOfSight, zoneRemedyM } from './cellSight.js'
 import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
@@ -272,11 +273,17 @@ function transitItems(c) {
   const out = []
   // rota única: o vértice mais afastado da rota, do pior ponto da zona,
   // contra o alcance visual da aeronave (os blocos já o tinham por voo)
+  const vlos = Math.round(c.vlosM)
   if (Number.isFinite(c.routeVlosM) && c.vlosM > 0 && c.routeVlosM > c.vlosM)
     out.push(
-      item('warn', ROUTE_VLOS_CODES[c.mode] ?? 'route-vlos', {
-        m: Math.round(c.routeVlosM),
-        vlos: Math.round(c.vlosM),
+      item('warn', ROUTE_VLOS_CODES[c.mode] ?? 'route-vlos', { m: Math.round(c.routeVlosM), vlos }),
+    )
+  // na face e na órbita com bases marcadas e nenhuma escolhida, da mais próxima
+  const near = c.nearestSight
+  if (near && c.vlosM > 0 && near.worstM > c.vlosM)
+    out.push(
+      item('warn', NEAR_VLOS_CODES[c.mode], {
+        ...{ base: near.base, m: Math.round(near.worstM), vlos },
       }),
     )
   const t = c.transitClearance
@@ -396,8 +403,16 @@ function vlosNoBaseItems(c, plan, blocks) {
   ]
 }
 
-/** A face e a órbita não se dividem em voos: o que aproxima a rota da base é outra coisa. */
-const ROUTE_VLOS_CODES = { face: 'route-vlos-face', orbit: 'route-vlos-orbit' }
+/** O que aproxima a rota da base muda com o modo: só a área se divide em «Divisão em voos». */
+const ROUTE_VLOS_CODES = {
+  corridor: 'route-vlos-corridor',
+  circular: 'route-vlos-circular',
+  face: 'route-vlos-face',
+  orbit: 'route-vlos-orbit',
+}
+
+/** Com bases marcadas e nenhuma escolhida: o voo mede-se da mais próxima, e diz-se qual. */
+const NEAR_VLOS_CODES = { face: 'route-vlos-face-near', orbit: 'route-vlos-orbit-near' }
 
 /** E sem base, cada modo com o seu remédio. */
 const VLOS_NO_BASE_CODES = {
@@ -410,10 +425,10 @@ const VLOS_NO_BASE_CODES = {
 /**
  * O mesmo nos outros modos, onde só com a base se verificava o alcance: sem ela, cada
  * voo mede-se do seu centro, com a mesma conta (flightsOutOfSight). Com base, é o
- * `route-vlos`.
+ * `route-vlos`; com bases e nenhuma escolhida, o da mais próxima.
  */
 function modeVlosNoBaseItems(c, plan) {
-  if (Number.isFinite(c.routeVlosM) || !(c.vlosM > 0)) return []
+  if (Number.isFinite(c.routeVlosM) || c.nearestSight || !(c.vlosM > 0)) return []
   const flights = c.sightFlights?.length
     ? c.sightFlights
     : [{ flight: '1', waypoints: plan.waypoints }]
@@ -1127,6 +1142,11 @@ export function preflightPlan(c) {
     out.push(
       item('block', `takeoff-${c.takeoffRef.error}`, { base: c.takeoffRef.base?.label ?? '' }),
     )
+  // com o alvo mais baixo do que a base, a rota toda pode ficar abaixo dela: a exportação
+  // recusa o ficheiro, que pede uma altura positiva
+  const topM = c.takeoffRef?.base ? nominalHeightM(planForTakeoff(plan, c.takeoffRef)) : null
+  if (topM != null && topM <= 0)
+    out.push(item('block', 'takeoff-above-route', { base: c.takeoffRef.base.label ?? '', h: topM }))
   if (c.faceDsmLoaded === false) out.push(item('warn', 'face-unverified'))
   if (c.faceClearance && c.faceClearance.ok === false)
     out.push(

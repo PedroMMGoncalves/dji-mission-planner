@@ -6,13 +6,14 @@
 import { describe, expect, test } from 'vitest'
 import { DEFAULT_CUSTOM_SENSOR, PAYLOADS } from '../../src/data/drones.js'
 import { activeRoute } from '../../src/mission/activeRoute.js'
-import { faceExportParams } from '../../src/mission/exportParams.js'
+import { faceExportParams, orbitExportParams } from '../../src/mission/exportParams.js'
 import { preflightPlan } from '../../src/mission/preflight.js'
+import { preflightAction } from '../../src/mission/preflightActions.js'
 import { planForTakeoff, shiftHeights, takeoffReference } from '../../src/mission/takeoffRef.js'
-import { buildWaylinesWPML } from '../../src/utils/exporters.js'
+import { buildWaylinesWPML, validateExportParams } from '../../src/utils/exporters.js'
 import { generateFacePlan, normalizeFaceConfig } from '../../src/utils/faceMode.js'
 import { resolveSensor } from '../../src/utils/geo.js'
-import { normalizeOrbitConfig } from '../../src/utils/orbit.js'
+import { generateOrbitPlan, normalizeOrbitConfig } from '../../src/utils/orbit.js'
 import { wpmlOf } from '../lib/wpml-matriz.mjs'
 
 const lat0 = 38.7
@@ -96,6 +97,58 @@ describe('descolagem numa base: alturas relativas à base', () => {
       level: 'block',
       params: { base: 'A' },
     })
+  })
+
+  test('base mais alta do que a rota: bloqueia quando a exportação recusa, e só então', () => {
+    const orbita = generateOrbitPlan(em(0, 0), {
+      ...{ sensor, radiusM: 40, levels: { startM: 10, stepM: 5, count: 2 } },
+    })
+    for (const [modo, plan, params] of [
+      ['face', face, faceExportParams],
+      ['orbit', orbita, orbitExportParams],
+    ]) {
+      expect(plan.error).toBeUndefined()
+      const alto = plan.stats.heights.at(-1)
+      let recusados = 0
+      // de meio metro em meio metro à volta da altura maior, e muito acima dela
+      for (const acima of [...Array(9).keys()].map((n) => alto - 2 + n / 2).concat(60, 10)) {
+        const cota = (lon) => (lon < -9.14 - 100 / mLon ? 200 + acima : 200)
+        const ref = takeoffReference({
+          ...{ baseId: 'b1', bases, targetPoint: em(0, 0), elevationAt: cota },
+        })
+        expect(ref.dh).toBeCloseTo(-acima, 6)
+        const args = {
+          ...{ missionName: 'f', plan: planForTakeoff(plan, ref), speed: 3 },
+          ...{ wpml: wpmlOf('M3E', 'M3E_WIDE'), gimbalPitch: 0, sensorType: 'camera' },
+        }
+        let erro = null
+        try {
+          validateExportParams(params(args))
+        } catch (e) {
+          erro = e.code
+        }
+        const item = preflightPlan({ mode: modo, plan, takeoffRef: ref }).find(
+          (i) => i.code === 'takeoff-above-route',
+        )
+        expect([acima, item?.level ?? null]).toEqual([acima, erro ? 'block' : null])
+        if (!erro) continue
+        recusados += 1
+        expect(erro).toBe('altitude-not-positive')
+        expect(item.params.base).toBe('A')
+        expect(item.params.h).toBeLessThanOrEqual(0)
+        expect(preflightAction(item, { missionMode: modo })).toMatchObject({
+          do: 'open',
+          place: { mode: modo, title: 'mp.takeoffSafety' },
+        })
+      }
+      expect(recusados).toBeGreaterThan(2)
+      expect(recusados).toBeLessThan(11)
+    }
+    // no chão do alvo as alturas são sempre positivas
+    const noAlvo = takeoffReference({ baseId: null, bases, targetPoint: em(0, 0), elevationAt })
+    expect(
+      preflightPlan({ mode: 'face', plan: face, takeoffRef: noAlvo }).map((i) => i.code),
+    ).not.toContain('takeoff-above-route')
   })
 
   test('alturas: somar e arredondar ao decímetro; projectos guardam a base escolhida', () => {

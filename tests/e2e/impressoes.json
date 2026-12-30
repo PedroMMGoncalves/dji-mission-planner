@@ -121,7 +121,7 @@
     }
   },
   "corredor-partido": {
-    "preflight": "Preflight Pode exportar · 1 aviso Avisos A rota excede a distância VLOS: chega a 1472 m da base e o limite definido para a aeronave é 500 m. Mova a base ou divida a área. Na categoria aberta, a aeronave tem de estar sempre à vista. Abrir «Voos e bases» Notas (1) As alturas do KMZ são relativas ao ponto de descolagem. Descole na base marcada; sem base, a referência é a cota mínima da área.",
+    "preflight": "Preflight Pode exportar · 1 aviso Avisos O corredor excede a distância VLOS: um voo chega a 1472 m da base e o limite definido para a aeronave é 500 m. Mova a base, marque outra ao longo do eixo com a divisão «Por bateria» ou reparta o corredor por vários projectos. Na categoria aberta, a aeronave tem de estar sempre à vista. Abrir «Voos e bases» Notas (1) As alturas do KMZ são relativas ao ponto de descolagem. Descole na base marcada; sem base, a referência é a cota mínima da área.",
     "metricas": "Métricas Voo mais longo · C-3 27:23 de 30:00 91 % do tempo útil da bateria QUALIDADE GSD 2.69 cm/px Pegada no solo 142 × 107 m Espaçamento entre linhas 42.5 m Intervalo de disparo 21.3 m VOO Passagens 10 Waypoints 70 Distância total 31.38 km Fotos 1476 Tempo na missão 1 h 08 min OPERAÇÃO Voos 3 · 2 bases Conjuntos de baterias 3 necessários Tempo total 1 h 18 min com deslocações",
     "bases": [],
     "blocos": [],

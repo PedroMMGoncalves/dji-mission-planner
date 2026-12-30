@@ -175,6 +175,26 @@ export function useMissionOps({
     return { ...ops, worstLevel }
   }, [routeOpsFor, orbitBase, orbitPlan, orbitSpeed])
 
+  // com bases marcadas e nenhuma escolhida, o alcance visual mede-se da mais próxima da rota,
+  // como o das zonas e o dos pontos de inspecção; os tempos continuam sem a ida e a volta
+  const nearestSight = useCallback(
+    (/** @type {any} */ chosen, /** @type {any} */ plan) => {
+      const route = !chosen && plan && !plan.error ? plan.waypoints : null
+      const base = route ? nearestBase(bases, route) : null
+      const worstM = routeOpsFor(base, route, 0)?.vlosWorstM
+      return worstM == null ? null : { base: base?.label ?? '', worstM }
+    },
+    [bases, routeOpsFor],
+  )
+  const faceNearestSight = useMemo(
+    () => nearestSight(faceBase, facePlan),
+    [nearestSight, faceBase, facePlan],
+  )
+  const orbitNearestSight = useMemo(
+    () => nearestSight(orbitBase, orbitPlan),
+    [nearestSight, orbitBase, orbitPlan],
+  )
+
   // o alcance visual dos pontos de inspecção, da base mais próxima deles
   const inspectVlos = useMemo(() => {
     const route = (inspectPoints ?? []).map((p) => p.point)
@@ -420,6 +440,8 @@ export function useMissionOps({
     circularBaseDistance,
     faceRouteOps,
     orbitRouteOps,
+    faceNearestSight,
+    orbitNearestSight,
     setsCheck,
     days,
     circularSetsCheck,

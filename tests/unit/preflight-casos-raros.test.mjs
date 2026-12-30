@@ -130,9 +130,12 @@ describe('bateria do corredor partido em voos', () => {
 
   test('o alcance visual do pior ponto da rota única, contra o da aeronave', () => {
     const s = { ...ctx, corridorPlan: P, corridorRouteOps: { vlosWorstM: 640.4 } }
-    expect(find(preflightFor('corridor', s), 'route-vlos').params).toEqual({ m: 640, vlos: 500 })
+    expect(find(preflightFor('corridor', s), 'route-vlos-corridor').params).toEqual({
+      m: 640,
+      vlos: 500,
+    })
     const c = { ...ctx, circularPlan: P, circularRouteOps: { vlosWorstM: 480 } }
-    expect(codes(preflightFor('circular', c))).not.toContain('route-vlos')
+    expect(codes(preflightFor('circular', c))).not.toContain('route-vlos-circular')
   })
 })
 

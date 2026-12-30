@@ -137,6 +137,8 @@ export function usePreflight({
     circularBaseDistance,
     faceRouteOps,
     orbitRouteOps,
+    faceNearestSight,
+    orbitNearestSight,
   } = ops
   const { viewshedByBlock } = viewshedState
   const { faceTakeoff, orbitTakeoff, view3d } = routeView
@@ -706,6 +708,8 @@ export function usePreflight({
         orbitTakeoff,
         faceRouteOps,
         orbitRouteOps,
+        faceNearestSight,
+        orbitNearestSight,
       }),
     [
       missionMode,
@@ -798,6 +802,8 @@ export function usePreflight({
       circularRouteOps,
       faceRouteOps,
       orbitRouteOps,
+      faceNearestSight,
+      orbitNearestSight,
     ],
   )
   const exportBlocked = hasBlockers(preflight)
