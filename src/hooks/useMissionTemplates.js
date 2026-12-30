@@ -309,6 +309,8 @@ export function useMissionTemplates({
       ...(own
         ? swapped && { params: swapped.params }
         : { params: tpl.params, split: tpl.split, terrainFollow: { ...tpl.terrainFollow } }),
+      ...(swapped?.corridor ? { corridor: swapped.corridor } : {}),
+      ...(own ? { [mode]: tpl.config } : {}),
     }
     guard.ask(change, () => applyNow(tpl, next), { what: 'template' })
   }

@@ -259,6 +259,7 @@ const FAMILIES = {
     ...['field', 'calibration', 'params', 'split', 'cells', 'drone', 'battery', 'equipment'],
     ...['terrain', 'safety', 'name', 'template', 'lidar', 'link', 'mode', 'baseMove', 'baseAdd'],
     ...['baseRemove', 'baseRadius', 'basesPropose', 'assign', 'automatic', 'redivide'],
+    ...['axis', 'foot', 'poi'],
   ],
 }
 const keysOf = (family) => FAMILIES[family].map((v) => family.split('*').join(v))

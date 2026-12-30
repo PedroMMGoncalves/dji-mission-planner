@@ -5,14 +5,15 @@
  * utils/faceMode.js.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { shotPitches } from '../mission/gimbal.js'
-import { DEFAULT_FACE_CONFIG, generateFacePlan } from '../utils/faceMode.js'
+import { DEFAULT_FACE_CONFIG } from '../utils/faceMode.js'
 import { headingTicks } from '../utils/preview.js'
-import { faceExportParams, missionSignature } from '../mission/exportParams.js'
+import { missionSignature } from '../mission/exportParams.js'
 import { exportWPMLKmz } from '../utils/exporters.js'
 import { finishDraft } from '../mission/draft.js'
+import { paramPatch } from '../mission/paramPatch.js'
+import { NO_GUARD } from './useFlownGuard.js'
 import { useLineImport } from './useLineImport.js'
-import { planForTakeoff } from '../mission/takeoffRef.js'
+import { faceParamsOf, facePlanOf } from '../mission/targetMissions.js'
 import { useExported } from './useExported.js'
 
 export function useFaceMission({
@@ -30,6 +31,8 @@ export function useFaceMission({
   lineEdits,
   // a pergunta antes de uma linha importada que não pareça certa (useImportCheck)
   importCheck,
+  // a pergunta antes de pôr voos feitos por voar (useFlownGuard)
+  guard = NO_GUARD,
   runExport,
 }) {
   const { sensor, wpml } = hw
@@ -42,14 +45,22 @@ export function useFaceMission({
   )
   const { baseline } = faceConfig
   const setFaceParam = useCallback(
-    (key, value) => {
-      if (key === 'side') setSidePick({ baseline, side: value })
-      setFaceConfig((c) => ({
-        ...c,
-        [key]: value,
+    (
+      key,
+      value,
+      set = (change, then) => {
+        setFaceConfig(change)
+        then()
+      },
+    ) => {
+      const patch = paramPatch(key, value)
+      set(
         // escolher o lado, mesmo o que já estava, é confirmá-lo
-        ...(key === 'side' ? { sideToConfirm: false } : {}),
-      }))
+        (c) => ({ ...c, ...patch, ...('side' in patch ? { sideToConfirm: false } : {}) }),
+        () => {
+          if ('side' in patch) setSidePick({ baseline, side: patch.side })
+        },
+      )
     },
     [baseline],
   )
@@ -62,15 +73,20 @@ export function useFaceMission({
   // desenhar, importar e limpar o pé são passos do Ctrl+Z (#170)
   const { pushHistory, fitLine } = lineEdits
   const importedBaseline = useCallback(
-    (line) => {
-      pushHistory()
+    (line, done) => {
       // o sentido é o do ficheiro: o lado do voo fica por confirmar
-      setFaceConfig((c) => ({ ...c, baseline: line, sideToConfirm: true }))
-      setMode('idle')
-      setDraftVertices([])
-      fitLine('face', line)
+      const next = { baseline: line, sideToConfirm: true }
+      const go = () => {
+        pushHistory()
+        setFaceConfig((c) => ({ ...c, ...next }))
+        setMode('idle')
+        setDraftVertices([])
+        fitLine('face', line)
+        done()
+      }
+      guard.ask({ face: next }, go, { what: 'foot' })
     },
-    [pushHistory, fitLine, setMode, setDraftVertices],
+    [guard, pushHistory, fitLine, setMode, setDraftVertices],
   )
   const baselineImport = useLineImport(importedBaseline, importCheck)
   const { reset: resetImport } = baselineImport
@@ -102,42 +118,36 @@ export function useFaceMission({
   const handleFinishFace = useCallback(() => {
     const { ok, clean } = finishDraft(draftVertices, 2)
     if (!ok) return
-    pushHistory()
-    setFaceConfig((c) => ({ ...c, baseline: clean, sideToConfirm: false }))
-    setMode('idle')
-    setDraftVertices([])
-  }, [draftVertices, pushHistory, setMode, setDraftVertices])
+    const next = { baseline: clean, sideToConfirm: false }
+    const go = () => {
+      pushHistory()
+      setFaceConfig((c) => ({ ...c, ...next }))
+      setMode('idle')
+      setDraftVertices([])
+    }
+    guard.ask({ face: next }, go, {
+      what: 'foot',
+      // o desenho fica por acabar, sem o vértice a mais do duplo clique
+      cancel: () => setDraftVertices(clean),
+    })
+  }, [guard, draftVertices, pushHistory, setMode, setDraftVertices])
 
   const clearFaceBaseline = useCallback(() => {
-    resetImport()
-    if (faceConfig.baseline) pushHistory()
-    setFaceConfig((c) => ({ ...c, baseline: null, sideToConfirm: false }))
-    setDraftVertices([])
-    setMode('idle')
-  }, [faceConfig.baseline, resetImport, pushHistory, setMode, setDraftVertices])
+    const next = { baseline: null, sideToConfirm: false }
+    const go = () => {
+      resetImport()
+      if (faceConfig.baseline) pushHistory()
+      setFaceConfig((c) => ({ ...c, ...next }))
+      setDraftVertices([])
+      setMode('idle')
+    }
+    guard.ask({ face: next }, go, { what: 'foot' })
+  }, [guard, faceConfig.baseline, resetImport, pushHistory, setMode, setDraftVertices])
 
-  const facePlan = useMemo(() => {
-    if (!faceConfig.baseline || sensor.type !== 'camera') return null
-    return generateFacePlan(faceConfig.baseline, {
-      sensor,
-      faceHeightM: faceConfig.heightM,
-      standoffM: faceConfig.standoffM,
-      side: faceConfig.side,
-      verticalOverlapPct: faceConfig.verticalOverlapPct,
-      horizontalOverlapPct: faceConfig.horizontalOverlapPct,
-      gimbalPitch: faceConfig.gimbalPitch,
-      // a velocidade é um parâmetro explícito da fachada — o tempo estimado
-      // usa exactamente o valor que a exportação escreve
-      speed: faceConfig.speedMS,
-      extendEnds: faceConfig.extendEnds,
-      hoverS: faceConfig.hoverS,
-      // várias inclinações: as escritas ou as por omissão, no intervalo do gimbal
-      shots:
-        faceConfig.capture === 'multi'
-          ? shotPitches(faceConfig.multiPitches, wpml?.gimbalPitchRange)
-          : null,
-    })
-  }, [faceConfig, sensor, wpml])
+  const facePlan = useMemo(
+    () => facePlanOf(faceConfig, { sensor, wpml }),
+    [faceConfig, sensor, wpml],
+  )
 
   const facePreview = useMemo(() => {
     if (missionMode !== 'face') return null
@@ -158,28 +168,15 @@ export function useFaceMission({
   // saem relativas a ela; sem, como sempre (descolagem no pé da face)
   const faceParams = useCallback(
     (takeoff = null) =>
-      facePlan && !facePlan.error
-        ? faceExportParams({
-            missionName,
-            plan: planForTakeoff(facePlan, takeoff),
-            speed: faceConfig.speedMS,
-            wpml,
-            gimbalPitch: faceConfig.gimbalPitch,
-            sensorType: sensor.type,
-            safety,
-            from: { bases, base: takeoff?.base },
-          })
-        : null,
-    [
-      facePlan,
-      missionName,
-      faceConfig.speedMS,
-      wpml,
-      faceConfig.gimbalPitch,
-      sensor.type,
-      safety,
-      bases,
-    ],
+      faceParamsOf(facePlan, faceConfig, {
+        takeoff,
+        missionName,
+        wpml,
+        sensorType: sensor.type,
+        safety,
+        bases,
+      }),
+    [facePlan, faceConfig, missionName, wpml, sensor.type, safety, bases],
   )
   // exportada, tal como está agora, com a descolagem dada (o guia, #167)
   const signatureOf = useCallback((takeoff) => missionSignature(faceParams(takeoff)), [faceParams])

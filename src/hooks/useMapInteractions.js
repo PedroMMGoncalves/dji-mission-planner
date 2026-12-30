@@ -36,7 +36,7 @@ export function useMapInteractions({
   const { rawParams, setParams } = areaParams
   const { bases, setBases, setSelectedBaseId } = basesState
   const { handleFinishCorridor } = corridor
-  const { setOrbitConfig, setOrbitParam } = orbit
+  const { setOrbitPoi, setOrbitParam } = orbit
   const { handleFinishFace, setFaceParam } = face
   const { addInspectPoint } = inspect
   const { handleAreaClick, pushHistory, handleFinishDraw, zones } = geom
@@ -92,8 +92,7 @@ export function useMapInteractions({
       } else if (mode === 'face' || mode === 'corridor') {
         setDraftVertices((d) => [...d, lonlat])
       } else if (mode === 'orbit') {
-        setOrbitConfig((c) => ({ ...c, poi: lonlat }))
-        setMode('idle')
+        setOrbitPoi(lonlat)
       } else if (mode === 'inspect') {
         addInspectPoint(lonlat)
       } else if (mode === 'magcal') {
@@ -122,7 +121,7 @@ export function useMapInteractions({
       store,
       handleAreaClick,
       addInspectPoint,
-      setOrbitConfig,
+      setOrbitPoi,
       missionMode,
       setFaceParam,
       setOrbitParam,

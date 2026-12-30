@@ -5,9 +5,12 @@
  * calcula-se o plano com a mudança feita, pelo mesmo motor do painel
  * (planFromProject.js), e compara-se o registo com ele. Lógica pura.
  */
+import { PAYLOADS, isGeophysical } from '../data/drones.js'
 import { anchorArea } from '../utils/geo.js'
-import { matchFlightLog, planFlights, withFlownMission } from './flownBlock.js'
+import { matchFlightLog, planFlights, rowEnd, rowMode, withFlownMission } from './flownBlock.js'
 import { resolveMissionBattery, vlosFor } from './equipment.js'
+import { OWN_MODES, modeFlights } from './modeFlights.js'
+import { KIND_PARAMS } from './modeMemory.js'
 import { planMissionFromProject } from './planFromProject.js'
 import { splitPatch } from './plannedSplit.js'
 
@@ -18,10 +21,13 @@ import { splitPatch } from './plannedSplit.js'
  *   noFlyZones?: number[], outsideZones?: number[][][], zoneNumbers?: any, cutZones?: any, anchor?: Record<string, any>,
  *   params?: Record<string, any>, split?: Record<string, any>, terrainFollow?: Record<string, any>,
  *   safety?: any, drone?: any, custom?: any, payloadTuning?: any, missionBattery?: any,
- *   equipment?: any, bases?: any[], blockBaseState?: any, tileSel?: any, missionName?: string}} AreaChange
+ *   equipment?: any, bases?: any[], blockBaseState?: any, tileSel?: any, missionName?: string,
+ *   corridor?: Record<string, any>, face?: Record<string, any>, orbit?: Record<string, any>,
+ *   circular?: Record<string, any>}} AreaChange
  *   `split`: só os campos que mudam; `tileSel` e `blockBaseState`: as células desligadas e as
  *   atribuições manuais, com a disposição a que se referem; `missionName`: o registo passa a
- *   ser o dessa missão
+ *   ser o dessa missão; `corridor`, `face`, `orbit` e `circular`: os campos que mudam na
+ *   configuração desse modo
  */
 
 /**
@@ -40,7 +46,7 @@ export const flightLimits = ({ equipment, drone, missionBattery }) => ({
 const HARDWARE = ['drone', 'missionBattery', 'equipment']
 
 /** Os grupos de que uma mudança só traz os campos que mudam (useGuardedSettings). */
-const PARTIAL = ['params', 'custom', 'payloadTuning', 'terrainFollow', 'safety']
+const PARTIAL = ['params', 'custom', 'payloadTuning', 'terrainFollow', 'safety', ...OWN_MODES]
 
 /**
  * O projecto com a mudança feita, na forma de planMissionFromProject.
@@ -216,4 +222,77 @@ export function flownLoss({ rows, plan, project, optsFor, rowsOf }, change) {
     const next = changedProject(project, change)
     return flightsOf(next, optsFor(next.ring, next))
   })
+}
+
+/** Uma mudança que só mexe em configurações de outros modos: a área fica como está. */
+export const onlyOwnModes = (/** @type {AreaChange} */ change) =>
+  Object.keys(change).every((k) => OWN_MODES.includes(/** @type {any} */ (k)))
+
+const geophysical = (/** @type {any} */ drone) => isGeophysical(PAYLOADS[drone?.payloadId])
+/** O que a Geofísica e os outros modos têm cada um seu (modeMemory.js). */
+const KIND_FIELDS = ['drone', 'split', 'terrainFollow', 'missionBattery']
+const without = (/** @type {Record<string, any>} */ o, /** @type {string[]} */ keys) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+
+/**
+ * O projecto e a mudança como os outros modos os vêem. Na Geofísica, a aeronave, a altura e o
+ * resto do que é dela não lhes chegam: ficam com o que têm à espera (`memory`).
+ * @param {Record<string, any>} project
+ * @param {AreaChange} change
+ * @param {import('./modeMemory.js').KindMemory|null} memory
+ */
+function outsideGeo(project, change, memory) {
+  if (!geophysical(project.drone) || !memory || geophysical(memory.drone))
+    return { project, change }
+  const { drone, params, terrainFollow, battery } = memory
+  const then = /** @type {Record<string, any>} */ ({
+    ...{ ...project, drone, terrainFollow, params: { ...project.params, ...params } },
+    ...(battery ? { missionBattery: battery } : {}),
+  })
+  const rest = /** @type {Record<string, any>} */ (without(change, KIND_FIELDS))
+  if (rest.params) rest.params = without(rest.params, KIND_PARAMS)
+  return {
+    project: { ...then, battery: { usefulMin: flightLimits(/** @type {any} */ (then)).usefulMin } },
+    change: /** @type {AreaChange} */ (rest),
+  }
+}
+
+/**
+ * Os voos feitos dos outros modos que uma mudança perde, por modo: só os modos em que se perde
+ * algum. O corredor, a face, a órbita e o circular voam com a mesma aeronave e o mesmo sensor
+ * da área, e alguns com a altura e as sobreposições dela.
+ * @param {{rows: any[]|null|undefined, project: Record<string, any>,
+ *   envFor: (project: any) => Parameters<typeof modeFlights>[2],
+ *   rowsOf?: (missionName: string) => any[]|null|undefined,
+ *   memory?: import('./modeMemory.js').KindMemory|null}} now `project`: com a configuração de
+ *   cada modo (modeFlights); `envFor`: o relevo e as zonas para um projecto; `memory`: o que o
+ *   outro lado da Geofísica tinha (modeMemory.js)
+ * @returns {{marked: number, loss: (change: AreaChange) =>
+ *   Array<{mode: import('./modeFlights.js').OwnMode, total: number, lost: number, labels: string[]}>}}
+ *   `marked`: os feitos de agora
+ */
+export function otherModesLoss({ rows, project, envFor, rowsOf, memory = null }) {
+  const seen = outsideGeo(project, {}, memory).project
+  const env = envFor(seen)
+  const modes = OWN_MODES.filter((mode) => rows?.some((r) => rowEnd(r) && rowMode(r) === mode))
+    .map((mode) => ({ mode, plan: modeFlights(mode, seen, env) }))
+    .map((m) => ({ ...m, done: matchFlightLog(rows, m.plan).done }))
+    .filter((m) => m.done.size > 0)
+  return {
+    marked: modes.reduce((n, m) => n + m.done.size, 0),
+    loss: (change) => {
+      // passar à Geofísica não lhes mexe: ao voltar, têm o que tinham
+      if (!geophysical(project.drone) && change.drone && geophysical(change.drone)) return []
+      const theirs = outsideGeo(project, change, memory).change
+      const next = changedProject(seen, theirs)
+      return modes
+        .map(({ mode, plan, done }) => ({
+          mode,
+          ...(change.missionName != null
+            ? lossOf(done, matchFlightLog(rowsOf?.(change.missionName), plan).done)
+            : flightsLost(rows, plan, () => modeFlights(mode, next, envFor(next)))),
+        }))
+        .filter((m) => m.lost > 0)
+    },
+  }
 }

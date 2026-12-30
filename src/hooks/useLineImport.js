@@ -22,7 +22,8 @@ import { NO_IMPORT_CHECK } from './useImportCheck.js'
 const EMPTY = { pending: null, error: null, notes: [] }
 
 /**
- * @param {(line: number[][]) => void} onLine recebe a linha, em WGS84
+ * @param {(line: number[][], done: () => void) => void} onLine recebe a linha, em WGS84, e chama
+ *   `done` se a usar (pode perguntar antes)
  * @param {{ask: Function}} [importCheck] a pergunta antes de uma linha que não pareça certa
  */
 export function useLineImport(onLine, importCheck = NO_IMPORT_CHECK) {
@@ -57,8 +58,7 @@ export function useLineImport(onLine, importCheck = NO_IMPORT_CHECK) {
       const unread = skippedNote(skipped)
       if (unread) notes.push(unread)
       importCheck.ask(line, { line: true }, (/** @type {boolean} */ swap) => {
-        onLine(swap ? swapLonLat(line) : line)
-        setStatus({ ...EMPTY, notes })
+        onLine(swap ? swapLonLat(line) : line, () => setStatus({ ...EMPTY, notes }))
       })
     },
     [onLine, importCheck],

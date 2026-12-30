@@ -999,6 +999,12 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   do gimbal**, no cartão 3 → «Passagens, câmara e disparo», ou o tempo útil
   em «Quadrícula»).
   **Esperado:** muda logo, sem pergunta.
+- ☐ No **Corredor**, com a P1, marcar o voo na checklist; trocar para a L3 com
+  **Cancelar** e depois com **Continuar**, e Ctrl+Z. O mesmo com um voo da
+  **Órbita**, arrastando o POI.
+  **Esperado:** pergunta antes, com o voo e o modo; «Cancelar» deixa tudo como
+  estava, com o POI no sítio; o Ctrl+Z traz a marca de volta. Mudar a altura na
+  Área não pergunta pela órbita.
 - ☐ Um círculo «Não sobrevoar» entre a base e o bloco, grande bastante para
   cortar as duas rectas (da base ao primeiro ponto e do último à base; 80 m de
   raio, por exemplo), seguir terreno ligado; exportar e abrir o KMZ no Pilot 2.

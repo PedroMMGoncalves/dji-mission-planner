@@ -66,6 +66,10 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ### Corrigido (pergunta sobre voos feitos)
 
+- **Os voos feitos do corredor, da face, da órbita e do circular também contam.** Trocar de sensor ou
+  de aeronave, aplicar um modelo ou mudar os parâmetros, a linha ou o POI desses modos punha-os por
+  voar sem perguntar. A pergunta diz de que modo são, só conta os que a mudança perde, e um Ctrl+Z
+  trá-los de volta.
 - **A conta dos voos feitos que uma mudança perde usa o projecto inteiro.** Ao mudar um só campo do
   seguimento do terreno, da segurança ou do sensor personalizado, os outros campos desse grupo faltavam
   na conta.

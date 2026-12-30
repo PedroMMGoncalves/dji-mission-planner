@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { computeZones } from '../mission/baseLayout.js'
-import { flightLimits, flownDecision } from '../mission/flownLoss.js'
+import { flightLimits, flownDecision, onlyOwnModes, otherModesLoss } from '../mission/flownLoss.js'
 import { terrainCoversBox } from './useTerrain.js'
 import { flightRowsOf } from './useFlightLog.js'
 
@@ -27,18 +27,22 @@ export const NO_GUARD = {
 }
 
 /**
- * @typedef {{total: number, lost: number, labels: string[], what: string|null, label: string|null, from: HTMLElement|null,
+ * @typedef {{mode: string, labels: string[]}} ModeLoss
+ * @typedef {{total: number, lost: number, labels: string[], modes: ModeLoss[], what: string|null, label: string|null, from: HTMLElement|null,
  *   rename?: import('./missionRename.js').Rename|null,
  *   go: (carry: boolean) => void, cancel?: () => void, done?: (() => void)|null}} Question `what`: o que se muda, para a frase
- *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `labels`: os voos que se perdem; `from`: o campo a que o foco volta;
+ *   (`flownMarks.what.…`), com `label`, a chave do rótulo do campo; `labels`: os voos da área que se perdem, e `modes` os dos outros modos; `from`: o campo a que o foco volta;
  *   `done`: chamado com qualquer das respostas; `rename`: muda-se o nome, com a checklist preenchida
  * @typedef {{run?: string|null, what?: string|null, label?: string|null, cancel?: () => void,
  *   rename?: import('./missionRename.js').Rename|null}} AskOptions
  * @typedef {{rows: any, marked: number, frozen: string[],
- *   loss: (change: import('../mission/flownLoss.js').AreaChange) => ReturnType<typeof flownDecision>,
+ *   loss: (change: import('../mission/flownLoss.js').AreaChange) => ReturnType<typeof flownDecision> & {modes: ModeLoss[]},
  *   fix: (fixed: import('../mission/fixedFlights.js').FixedFlights|null) => void}} Counter
  *   `frozen`: os rótulos dos voos fixos; `fix`: guarda os que ficam no projecto
  */
+
+/** @type {ReturnType<typeof flownDecision>} */
+const NOTHING = { total: 0, lost: 0, labels: [] }
 
 export function useFlownGuard() {
   const [question, setQuestion] = useState(/** @type {Question|null} */ (null))
@@ -98,9 +102,9 @@ export function useFlownGuard() {
         gesture.current.held = true
         return
       }
-      /** @type {ReturnType<typeof flownDecision>} */
-      const none = { total: 0, lost: 0, labels: [] }
-      const { total, lost, labels, fixed } = some && c ? c.loss(change) : none
+      /** @type {ReturnType<Counter['loss']>} */
+      const none = { ...NOTHING, modes: [] }
+      const { total, lost, labels, modes, fixed } = some && c ? c.loss(change) : none
       /** A mudança, e os voos feitos que ficam fixos com ela: um só passo do Ctrl+Z. */
       const make = (/** @type {boolean} */ asked, /** @type {boolean|undefined} */ carry) => {
         go(asked || fixed !== undefined, carry)
@@ -116,6 +120,7 @@ export function useFlownGuard() {
         total,
         lost,
         labels,
+        modes,
         what,
         label,
         from: gesture.current.from,
@@ -187,10 +192,13 @@ const boxOf = (/** @type {number[][]|null} */ ring) => {
 /**
  * Liga à pergunta a conta dos voos feitos que uma mudança perde, com a missão de
  * agora: a mesma que o painel planeia (useAreaMission), pelo motor a partir do projecto.
+ * Os voos do corredor, da face, da órbita e do circular contam-se à parte, cada modo com o
+ * seu plano (otherModesLoss): a aeronave e o sensor são de todos.
  * Fora do relevo carregado conta-se sem ele, como o painel enquanto não chega outro.
  * @param {{connect: (c: Counter|null) => void,
  *   log: {rows: any, plan: any[], marked: number, done: Set<string>}, hw: any,
  *   areaParams: any, geom: any, basesState: any, terrainState: any, area: any,
+ *   corridor?: any, face?: any, orbit?: any, circular?: any, modeMemory?: any,
  *   safety?: any, covers?: typeof terrainCoversBox}} o `log`: o registo de voos e os do plano (useFlightLog)
  */
 export function useFlownLoss({
@@ -202,80 +210,142 @@ export function useFlownLoss({
   basesState,
   terrainState,
   area,
+  corridor = null,
+  face = null,
+  orbit = null,
+  circular = null,
+  modeMemory = null,
   safety = null,
   covers = terrainCoversBox,
 }) {
+  const { corridorConfig = null } = corridor ?? {}
+  const { faceConfig = null } = face ?? {}
+  const { orbitConfig = null } = orbit ?? {}
+  const { circularConfig = null } = circular ?? {}
   useEffect(() => {
     const { terrain, terrainFollow } = terrainState
     const { bases, blockBaseState } = basesState
     const { split, tileSel, ring, holes, gridCells, setSplitFields } = geom
-    connect({
+    const project = {
+      drone: hw.drone,
+      payloadTuning: hw.payloadTuning,
+      custom: hw.custom,
+      missionBattery: hw.missionBattery,
+      equipment: hw.equipment,
+      params: areaParams.rawParams,
+      battery: { usefulMin: hw.batteryMin },
+      ring,
+      holes,
+      cells: gridCells,
+      split,
+      bases,
+      blockBase: blockBaseState.map,
+      blockBaseLayout: blockBaseState,
+      disabledTiles: [...tileSel.disabled],
+      disabledTilesLayout: tileSel,
+      terrainFollow,
+      // a volta à base conta na divisão por bateria, com zonas a contornar
+      safety,
+      corridor: corridorConfig,
+      face: faceConfig,
+      orbit: orbitConfig,
+      circular: circularConfig,
+    }
+    /** O que a Configuração dá a um projecto, e as zonas de descolagem das bases dele. */
+    const limitsOf = (/** @type {any} */ next) => {
+      const { zoneRadiusM, zoneMaxReliefM, vlosM } = flightLimits(next)
+      // as zonas de descolagem medem-se de novo só se o que as dá mudar
+      const measured =
+        next.bases === bases &&
+        zoneRadiusM === hw.zoneConfig.radiusM &&
+        zoneMaxReliefM === hw.zoneConfig.maxReliefM
+      return {
+        zoneRadiusM,
+        zoneMaxReliefM,
+        vlosM,
+        zones: measured
+          ? area.zones
+          : computeZones(next.bases, {
+              elevationAt: terrain.data?.elevationAt ?? null,
+              radiusM: zoneRadiusM,
+              maxReliefM: zoneMaxReliefM,
+            }),
+      }
+    }
+    // só se planeiam os outros modos quando há o que perguntar, e uma vez
+    /** @type {ReturnType<typeof otherModesLoss>|null} */
+    let counted = null
+    const others = () =>
+      (counted ??= otherModesLoss({
+        rows: log.rows,
+        project,
+        rowsOf: flightRowsOf,
+        memory: modeMemory,
+        envFor: (next) => {
+          const { zoneRadiusM, zoneMaxReliefM, zones } = limitsOf(next)
+          const zoneConfig = { radiusM: zoneRadiusM, maxReliefM: zoneMaxReliefM }
+          return { terrain, zoneConfig, zones, wpmlVersion: hw.wpmlVersion }
+        },
+      }))
+    /** @type {Counter} */
+    const c = {
       rows: log.rows,
-      marked: log.marked,
+      get marked() {
+        return log.marked || others().marked
+      },
       frozen: area.fixed?.flights.map((/** @type {{label: string}} */ f) => f.label) ?? [],
       fix: (fixed) =>
         setSplitFields((/** @type {any} */ s) => {
           const { fixedFlights: _old, ...rest } = s
           return fixed ? { ...rest, fixedFlights: fixed } : rest
         }),
-      loss: (change) =>
-        flownDecision(
-          {
-            ...log,
-            frozen: area.fixed?.flights.map((/** @type {{label: string}} */ f) => f.label),
-            freeze: () => area.freeze(log.done),
-            project: {
-              drone: hw.drone,
-              payloadTuning: hw.payloadTuning,
-              custom: hw.custom,
-              missionBattery: hw.missionBattery,
-              equipment: hw.equipment,
-              params: areaParams.rawParams,
-              battery: { usefulMin: hw.batteryMin },
-              ring,
-              holes,
-              cells: gridCells,
-              split,
-              bases,
-              blockBase: blockBaseState.map,
-              blockBaseLayout: blockBaseState,
-              disabledTiles: [...tileSel.disabled],
-              disabledTilesLayout: tileSel,
-              terrainFollow,
-              // a volta à base conta na divisão por bateria, com zonas a contornar
-              safety,
-            },
-            rowsOf: flightRowsOf,
-            optsFor: (ringThen, next) => {
-              const { zoneRadiusM, zoneMaxReliefM, vlosM } = flightLimits(next)
-              // as zonas de descolagem medem-se de novo só se o que as dá mudar
-              const measured =
-                next.bases === bases &&
-                zoneRadiusM === hw.zoneConfig.radiusM &&
-                zoneMaxReliefM === hw.zoneConfig.maxReliefM
-              return {
-                zoneRadiusM,
-                zoneMaxReliefM,
-                vlosM,
-                // um plano que o painel não calcula sem se confirmar também não se conta
-                denseUpTo: geom.denseUpTo ?? null,
-                zones: measured
-                  ? area.zones
-                  : computeZones(next.bases, {
-                      elevationAt: terrain.data?.elevationAt ?? null,
-                      radiusM: zoneRadiusM,
-                      maxReliefM: zoneMaxReliefM,
-                    }),
-                terrain:
-                  next.terrainFollow.enabled && covers(terrain, boxOf(ringThen))
-                    ? terrain.data
-                    : null,
-              }
-            },
-          },
-          change,
-        ),
-    })
+      loss: (change) => {
+        const own = onlyOwnModes(change)
+          ? NOTHING
+          : flownDecision(
+              {
+                ...log,
+                frozen: area.fixed?.flights.map((/** @type {{label: string}} */ f) => f.label),
+                freeze: () => area.freeze(log.done),
+                project,
+                rowsOf: flightRowsOf,
+                optsFor: (ringThen, next) => ({
+                  ...limitsOf(next),
+                  // um plano que o painel não calcula sem se confirmar também não se conta
+                  denseUpTo: geom.denseUpTo ?? null,
+                  terrain:
+                    next.terrainFollow.enabled && covers(terrain, boxOf(ringThen))
+                      ? terrain.data
+                      : null,
+                }),
+              },
+              change,
+            )
+        const modes = others().loss(change)
+        if (modes.length === 0) return { ...own, modes }
+        // dos modos a que a mudança não tira voos nenhuns, nada se conta
+        const parts = own.lost > 0 ? [own, ...modes] : modes
+        const sum = (/** @type {'total'|'lost'} */ k) => parts.reduce((n, p) => n + p[k], 0)
+        return { ...own, total: sum('total'), lost: sum('lost'), modes }
+      },
+    }
+    connect(c)
     return () => connect(null)
-  }, [connect, log, hw, areaParams, geom, basesState, terrainState, area, safety, covers])
+  }, [
+    connect,
+    log,
+    hw,
+    areaParams,
+    geom,
+    basesState,
+    terrainState,
+    area,
+    corridorConfig,
+    faceConfig,
+    orbitConfig,
+    circularConfig,
+    modeMemory,
+    safety,
+    covers,
+  ])
 }

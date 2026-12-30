@@ -486,11 +486,9 @@ export default function CircularPanel({
           changeLabel={t('ci.params.ownChange')}
           onChange={(on) => {
             // ao ligar, começa nos valores da área
-            if (on && areaParams) {
-              setCircularParam('altitude', areaParams.altitude)
-              setCircularParam('frontOverlap', areaParams.frontOverlap)
-            }
-            setCircularParam('ownParams', on)
+            const { altitude, frontOverlap } = areaParams ?? {}
+            const start = on && areaParams ? { altitude, frontOverlap } : {}
+            setCircularParam({ ...start, ownParams: on })
           }}
           inherited={
             <>

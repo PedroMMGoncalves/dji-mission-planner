@@ -126,6 +126,18 @@ function linesOf(block) {
 }
 
 /**
+ * O sensor de um voo, como o registo o guarda: distingue dois sensores personalizados, e a
+ * lente, que é outra pegada; a de fábrica fica como nos registos de sempre.
+ * @param {{payloadId?: string, sensor?: any, payload?: any, tuning?: any}} o
+ * @returns {string|null}
+ */
+export function flownSensor({ payloadId, sensor, payload, tuning }) {
+  if (payloadId === 'CUSTOM') return `CUSTOM ${JSON.stringify(sensor)}`
+  const lens = lensOf(payload, tuning)
+  return lens && lens !== payload.focalLength ? `${payloadId} ${lens} mm` : (payloadId ?? null)
+}
+
+/**
  * A missão em que um bloco se voa, que ele não sabe.
  * @param {{altitudeM?: number, spacingM?: number, payloadId?: string, sensor?: any,
  *   payload?: any, tuning?: any}} mission `sensor` (resolveSensor) distingue dois
@@ -135,17 +147,10 @@ function linesOf(block) {
 export function flownMissionOf({ altitudeM, spacingM, payloadId, sensor, payload, tuning }) {
   const num = (v, k) => (Number.isFinite(v) ? Math.round(v * k) / k : null)
   const acq = lidarAcquisition(payload, tuning)
-  const lens = lensOf(payload, tuning)
   return {
     altura: num(altitudeM, 10),
     espaco: num(spacingM, 100),
-    // outra lente é outra pegada; a de fábrica fica como nos registos de sempre
-    sensor:
-      payloadId === 'CUSTOM'
-        ? `CUSTOM ${JSON.stringify(sensor)}`
-        : lens && lens !== payload.focalLength
-          ? `${payloadId} ${lens} mm`
-          : (payloadId ?? null),
+    sensor: flownSensor({ payloadId, sensor, payload, tuning }),
     ...(acq
       ? {
           aquisicao: [

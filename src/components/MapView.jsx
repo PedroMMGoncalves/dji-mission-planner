@@ -579,7 +579,11 @@ export default function MapView({
 
   // Pré-visualização do modo órbita (E1.2): POI arrastável, anel do 1.º
   // nível e traços de rumo a apontar ao alvo
-  useEffect(() => drawOrbit({ layersRef, orbitPreview, stateRef }), [orbitPreview])
+  useEffect(
+    () => drawOrbit({ layersRef, orbitPreview, stateRef }),
+    // `refusedEdits`: cancelada a mudança, o POI largado volta ao sítio
+    [orbitPreview, refusedEdits],
+  )
 
   // Pré-visualização do modo circular: os círculos da grelha e a rota que
   // os liga, pela ordem de voo

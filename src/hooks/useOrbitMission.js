@@ -2,18 +2,16 @@
  * Modo órbita: POI, níveis, plano, pré-visualização e exportação (única ou
  * um KMZ por nível). A geometria está em utils/orbit.js.
  */
-import * as turf from '@turf/turf'
-import { shotPitches } from '../mission/gimbal.js'
 import { useCallback, useMemo, useState } from 'react'
-import { nearestBase } from '../mission/bases.js'
-import { pacedOrbit } from '../mission/modePace.js'
+import { orbitPacedOf, orbitParamsOf, orbitStartDeg } from '../mission/targetMissions.js'
 import { DEFAULT_ORBIT_CONFIG, orbitLevelsToBlocks } from '../utils/orbit.js'
 import { computeGSD } from '../utils/geo.js'
 import { headingTicks } from '../utils/preview.js'
-import { missionSignature, orbitExportParams } from '../mission/exportParams.js'
+import { missionSignature } from '../mission/exportParams.js'
 import { planForTakeoff } from '../mission/takeoffRef.js'
 import { exportBlocksZip, exportWPMLKmz } from '../utils/exporters.js'
 import { useExported } from './useExported.js'
+import { paramPatch } from '../mission/paramPatch.js'
 import { ORBIT_LIMITS } from '../mission/limits/modes.js'
 
 export function useOrbitMission({
@@ -30,61 +28,51 @@ export function useOrbitMission({
   const { sensor, wpml, activePayload, speedRange } = hw
   const [orbitConfig, setOrbitConfig] = useState(() => ({ ...DEFAULT_ORBIT_CONFIG }))
 
-  // A órbita começa no rumo do POI para a base mais próxima (M2-E13): com a
-  // aproximação «safely» (sobe e segue a direito até ao 1.º waypoint),
-  // começar sempre a norte punha a perna de aproximação a atravessar um
-  // alvo alto quando a base está a sul. Sem base, a norte, como antes.
-  const startBearingDeg = useMemo(() => {
-    const base = orbitConfig.poi ? nearestBase(bases, [orbitConfig.poi]) : null
-    if (!base?.point) return 0
-    return ((Math.round(turf.bearing(orbitConfig.poi, base.point)) % 360) + 360) % 360
-  }, [bases, orbitConfig.poi])
+  const startBearingDeg = useMemo(
+    () => orbitStartDeg(orbitConfig.poi, bases),
+    [bases, orbitConfig.poi],
+  )
 
-  const setOrbitParam = useCallback((key, value) => {
-    setOrbitConfig((c) => ({ ...c, [key]: value }))
+  const setOrbitParam = useCallback((key, value, set = setOrbitConfig) => {
+    set((c) => ({ ...c, ...paramPatch(key, value) }))
   }, [])
 
   const startOrbitPoi = useCallback(() => {
     setMode((m) => (m === 'orbit' ? 'idle' : 'orbit'))
   }, [setMode])
 
-  const clearOrbitPoi = useCallback(() => {
-    setOrbitConfig((c) => ({ ...c, poi: null }))
-    setMode('idle')
-  }, [setMode])
-
-  const handleOrbitPoiDrag = useCallback((lonlat) => {
-    setOrbitConfig((c) => ({ ...c, poi: lonlat }))
-  }, [])
+  /** O POI, ou null; `set(mudança, então)`, como em setOrbitParam. */
+  const setOrbitPoi = useCallback(
+    (
+      poi,
+      set = (change, then) => {
+        setOrbitConfig(change)
+        then()
+      },
+    ) =>
+      set(
+        (c) => ({ ...c, poi }),
+        () => setMode('idle'),
+      ),
+    [setMode],
+  )
+  const clearOrbitPoi = useCallback(() => setOrbitPoi(null), [setOrbitPoi])
+  const handleOrbitPoiDrag = setOrbitPoi
 
   // Obturador na órbita (M2-E6): a corda voada entre fotos contra o intervalo mínimo do
   // payload; se não chega, voa-se mais devagar (pacedOrbit)
   const minSpeed = speedRange.min
-  const paced = useMemo(() => {
-    if (!orbitConfig.poi) return null
-    const opts = {
-      sensor: sensor.type === 'camera' ? sensor : null,
-      radiusM: orbitConfig.radiusM,
-      levels: {
-        count: orbitConfig.levelCount,
-        startM: orbitConfig.levelStartM,
-        stepM: orbitConfig.levelStepM,
-      },
-      horizontalOverlapPct: orbitConfig.horizontalOverlapPct,
-      poiHeightM: orbitConfig.poiHeightM,
-      clockwise: orbitConfig.clockwise,
-      speed: orbitConfig.speedMS,
-      capture: orbitConfig.capture,
-      // várias inclinações: as escritas ou as por omissão, no intervalo do gimbal
-      shots:
-        orbitConfig.capture === 'multi'
-          ? shotPitches(orbitConfig.multiPitches, wpml?.gimbalPitchRange)
-          : null,
-      hoverS: orbitConfig.hoverS,
-      startBearingDeg,
-    }
-    return pacedOrbit(orbitConfig.poi, opts, { payload: activePayload, minSpeed })
-  }, [orbitConfig, sensor, startBearingDeg, wpml, activePayload, minSpeed])
+  const paced = useMemo(
+    () =>
+      orbitPacedOf(orbitConfig, {
+        sensor,
+        wpml,
+        payload: activePayload,
+        minSpeed,
+        startBearingDeg,
+      }),
+    [orbitConfig, sensor, startBearingDeg, wpml, activePayload, minSpeed],
+  )
   const orbitPlan = paced?.plan ?? null
   const orbitPace = paced?.pace ?? null
   const orbitSpeed = paced?.speed ?? orbitConfig.speedMS
@@ -95,10 +83,10 @@ export function useOrbitMission({
   )
 
   const setRadiusFromGsd = useCallback(
-    (gsdTarget) => {
+    (gsdTarget, set = setOrbitConfig) => {
       if (sensor.type !== 'camera' || !sensor.imageWidth || !(gsdTarget > 0)) return
       const r = (gsdTarget * sensor.focalLength * sensor.imageWidth) / (sensor.sensorWidth * 100)
-      setOrbitConfig((c) => ({
+      set((c) => ({
         ...c,
         radiusM: Math.max(
           ORBIT_LIMITS.radiusM[0],
@@ -129,15 +117,16 @@ export function useOrbitMission({
   // saem relativas a ela; sem, como sempre (descolagem no chão do POI)
   const orbitParams = useCallback(
     (takeoff = null, several = false) =>
-      orbitExportParams({
+      orbitParamsOf(orbitPlan, {
+        takeoff,
+        // um ficheiro por nível são vários voos da mesma base
+        several,
         missionName,
-        plan: planForTakeoff(orbitPlan, takeoff),
         speed: orbitSpeed,
         wpml,
         sensorType: sensor.type,
         safety,
-        // um ficheiro por nível são vários voos da mesma base
-        from: { bases, base: takeoff?.base, several },
+        bases,
       }),
     [orbitPlan, missionName, orbitSpeed, wpml, sensor.type, safety, bases],
   )
@@ -178,6 +167,7 @@ export function useOrbitMission({
     orbitConfig,
     setOrbitConfig,
     setOrbitParam,
+    setOrbitPoi,
     startOrbitPoi,
     clearOrbitPoi,
     handleOrbitPoiDrag,
