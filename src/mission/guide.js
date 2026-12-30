@@ -81,11 +81,7 @@ function objectiveStep(s, hasArea) {
 
 function calibrationStep(s, hasArea) {
   const { magCalibration: on, magCalPlaced: placed } = s.params
-  return step(
-    'calibration',
-    hasArea && Boolean(!on || placed),
-    hasArea && !on ? 'off' : 'todo',
-  )
+  return step('calibration', hasArea && Boolean(!on || placed), hasArea && !on ? 'off' : 'todo')
 }
 
 function exportStep(s, hasArea) {

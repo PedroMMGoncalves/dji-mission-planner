@@ -45,6 +45,20 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   mandam dividir a área.
 - A 360 px, o texto dos botões dos avisos da inspecção já não sai deles.
 
+### Corrigido (avisos com solução, ecrãs estreitos e textos)
+
+- **«Propor bases» não anda em ciclo**: um voo maior do que a distância VLOS não ganha uma base que não o
+  resolve, e o aviso leva à divisão. O cartão 5 diz quantos voos ficam por resolver.
+- **Dois avisos resolvem-se num clique**: a zona de descolagem reduzida, com o raio que o relevo deixa, e o
+  tecto do sensor, com uma altura verificada no plano.
+- **Fotografias da L3** nas métricas e no relatório: quantas e a que intervalo, como no KMZ.
+- **Ponto de calibração**: escreve-se também em coordenadas; com uma coordenada inválida no ficheiro, sai e
+  diz-se; no mapa, o voo de calibração à parte já não se liga à área.
+- **Muitas linhas com menos de dois cruzamentos** pedem um controlo mais apertado, e não a revisão do
+  contorno. Um valor acima do limite nunca se escreve igual a ele.
+- **A 360 e a 1280 px**: o guia não tapa as camadas, as tabelas cabem e o cabeçalho fica numa linha.
+- **Textos**: singulares, «ligar» e «desligar», «deslocação» e «Blocos personalizados» em todo o lado.
+
 ### Corrigido (distância VLOS em todos os modos e avisos do magnetómetro)
 
 - **Todos os modos avisam quando um voo passa da distância VLOS**, com base e sem ela. A face e a órbita

@@ -185,9 +185,10 @@ export default {
     en: '{runs}, for the {h} m height and the {o} % side overlap.',
   },
   'co.short.dropped': {
-    pt: '{n} passagem(ns) sem cobertura',
-    en: '{n} pass(es) not covered',
+    pt: '{n} passagens sem cobertura',
+    en: '{n} passes not covered',
   },
+  'co.short.droppedOne': { pt: '1 passagem sem cobertura', en: '1 pass not covered' },
   'co.params.speed': { pt: 'Velocidade', en: 'Speed' },
   'co.params.photoMode': { pt: 'Disparo', en: 'Trigger' },
   'co.params.photoDistance': { pt: 'Por distância', en: 'By distance' },
@@ -276,15 +277,15 @@ export default {
   },
   'co.plan.dropped': {
     pt: 'Passagens que não podem ser voadas: {n}. Nelas, a curvatura do eixo é mais apertada do que a distância ao eixo, e o corredor fica SEM COBERTURA aí. A largura indicada é a pedida, não a coberta. Reduza a meia-largura, suavize a curva ou voe essas passagens à parte.',
-    en: '{n} pass(es) could not be flown: there the centreline curves tighter than the pass distance, and the corridor is LEFT UNCOVERED. The width shown is the requested one, not the covered one. Reduce the half-width, ease the bend, or fly those passes separately.',
+    en: 'Passes that cannot be flown: {n}. There the centreline curves tighter than the pass distance, and the corridor is LEFT UNCOVERED. The width shown is the requested one, not the covered one. Reduce the half-width, ease the bend, or fly those passes separately.',
   },
   'co.plan.widthRequested': {
     pt: 'Largura pedida (não coberta)',
     en: 'Requested width (not covered)',
   },
   'co.plan.split': {
-    pt: 'Curvatura mais apertada do que a distância ao eixo: {n} passagem(ns) partida(s) em troços; a cobertura pára onde deixaria de ser geometricamente possível.',
-    en: 'Curvature tighter than the pass distance: {n} pass(es) split into runs; coverage stops where it would no longer be geometrically possible.',
+    pt: 'Passagens partidas em troços: {n}. Nelas, a curvatura do eixo é mais apertada do que a distância a ele; a cobertura pára onde deixaria de ser geometricamente possível.',
+    en: 'Passes split into runs: {n}. There the centreline curves tighter than the pass distance; coverage stops where it would no longer be geometrically possible.',
   },
   'co.err.invalid-buffer': { pt: 'Meia-largura inválida.', en: 'Invalid half-width.' },
   'co.err.invalid-altitude': { pt: 'Altura inválida.', en: 'Invalid height.' },
@@ -538,7 +539,7 @@ export default {
     en: 'Continuous spiral, one turn per step, recording from the first to the last point; no photos.',
   },
   'op.capture.multiDesc': {
-    pt: 'Pára em cada ponto e tira uma foto por inclinação: vê por baixo dos beirais e por cima das coberturas.',
+    pt: 'Pára em cada ponto e tira uma foto por inclinação: vê por baixo dos beirados e por cima das coberturas.',
     en: 'Stops at each point and takes one photo per pitch: it sees under eaves and over roofs.',
   },
   'op.capture.hover': { pt: 'Espera ao chegar', en: 'Wait on arrival' },
@@ -708,8 +709,8 @@ export default {
     en: 'Draw the area on the map or import it: the polygon is the one in the Area tab.',
   },
   'ci.area.importParts': {
-    pt: 'O ficheiro traz {n} polígono(s) a mais: usou-se o maior, e os círculos cobrem só esse. Para voar os outros, importe-os um a um.',
-    en: '{n} extra polygon(s) in the file: the largest one was used, and the circles cover only that one. To fly the others, import them one at a time.',
+    pt: 'Polígonos a mais no ficheiro: {n}. Usou-se o maior, e os círculos cobrem só esse. Para voar os outros, importe-os um a um.',
+    en: 'Extra polygons in the file: {n}. The largest one was used, and the circles cover only that one. To fly the others, import them one at a time.',
   },
   'ci.area.shared': { pt: 'Polígono partilhado', en: 'Shared polygon' },
   'ci.area.tab': { pt: 'separador Área', en: 'Area tab' },
@@ -807,8 +808,8 @@ export default {
     en: 'No reference elevation: neither the base nor the route lies on the loaded terrain. Load terrain that covers the base or the route.',
   },
   'ci.terrain.err.terrain-nodata': {
-    pt: '{n} círculo(s) sem nenhum dado de relevo: não há altura segura para eles. Importe um MDT que os cubra ou desligue «Seguir o terreno».',
-    en: '{n} circle(s) without any terrain data: there is no safe height for them. Import a DTM that covers them or turn off “Follow the terrain”.',
+    pt: 'Círculos sem nenhum dado de relevo: {n}. Não há altura segura para eles. Importe um MDT que os cubra ou desligue «Seguir o terreno».',
+    en: 'Circles without any terrain data: {n}. There is no safe height for them. Import a DTM that covers them or turn off “Follow the terrain”.',
   },
   'ci.remove': {
     pt: 'Retirar a missão circular do projecto',

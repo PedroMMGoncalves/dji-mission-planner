@@ -94,7 +94,7 @@ export const UI = {
   legendNoFly: bi('Zona «Não sobrevoar» e a distância', '“No overflight” zone and distance'),
   legendSurvey: bi('Zona «Não levantar»', '“No survey” zone'),
   legendLost: bi('Fora do plano', 'Not planned'),
-  legendTransit: bi('Trânsito que contorna uma zona', 'Transit around a zone'),
+  legendTransit: bi('Deslocação que contorna uma zona', 'Transit around a zone'),
   legendLines: bi('Linhas de voo', 'Flight lines'),
   legendGcp: bi('GCP, alvo de apoio', 'GCP, ground control target'),
 
@@ -171,19 +171,19 @@ export const UI = {
     '{ha} ha of the area are left out of the plan, cut off by the zones.',
   ),
   zTransitBend: bi(
-    'O trânsito de e para a base contorna as zonas nos voos: {flights}. Nos outros vai a direito, sem as atravessar.',
+    'A deslocação de e para a base contorna as zonas nos voos: {flights}. Nos outros vai a direito, sem as atravessar.',
     'The transit to and from the base goes around the zones on flights: {flights}. On the others it is straight and does not cross them.',
   ),
   zTransitBendAll: bi(
-    'O trânsito de e para a base contorna as zonas: {flights}.',
+    'A deslocação de e para a base contorna as zonas: {flights}.',
     'The transit to and from the base goes around the zones: {flights}.',
   ),
   zTransitStraight: bi(
-    'O trânsito de e para a base vai a direito em todos os voos, sem atravessar nenhuma zona «Não sobrevoar».',
+    'A deslocação de e para a base vai a direito em todos os voos, sem atravessar nenhuma zona «Não sobrevoar».',
     'The transit to and from the base is straight on every flight and crosses no “No overflight” zone.',
   ),
   zTransitProblem: bi(
-    'O trânsito passa por uma zona, ou perto de mais, nos voos: {flights}. Veja o preflight.',
+    'A deslocação passa por uma zona, ou perto de mais, nos voos: {flights}. Veja o preflight.',
     'The transit goes over a zone, or too close to one, on flights: {flights}. See the preflight.',
   ),
   zNoFlyMode: bi(
@@ -199,7 +199,7 @@ export const UI = {
     'These flights go over a zone, or too close to one: {flights}. See the preflight.',
   ),
   zTransitNoBase: bi(
-    'Sem base marcada não se sabe por onde vai o trânsito: pode atravessar uma zona.',
+    'Sem base marcada não se sabe por onde vai a deslocação: pode atravessar uma zona.',
     'With no base set, the transit path is not known: it may cross a zone.',
   ),
   noStats: bi('Plano ainda não gerado.', 'Plan not generated yet.'),

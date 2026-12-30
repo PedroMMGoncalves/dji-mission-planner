@@ -261,7 +261,9 @@ export default function CorridorPanel({
               tone="block"
               icon={<IconWarning className="h-3 w-3" />}
               value="1"
-              label={planError ?? t('co.short.dropped', { n: droppedPasses })}
+              label={
+                planError ?? tCount(t, 'co.short.dropped', droppedPasses, { n: droppedPasses })
+              }
             />
           ) : axis && stats && !drawing ? (
             <StatusDone label={t('mp.ready')} />

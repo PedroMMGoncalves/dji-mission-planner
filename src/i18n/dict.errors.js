@@ -15,8 +15,8 @@ export default {
     en: 'No polygon found in the {what}: the area file must contain at least one closed polygon.',
   },
   'err.import.no-polygon-lines': {
-    pt: 'O {what} tem {n} linha(s) mas nenhum polígono. Para um eixo (estrada, conduta, linha eléctrica) importe-o no separador Corredor; para uma área, exporte-a do SIG como polígono.',
-    en: 'The {what} has {n} line(s) but no polygon. For an axis (road, pipeline, power line) import it in the Corridor tab; for an area, export it from the GIS as a polygon.',
+    pt: 'O {what} só tem linhas ({n}), e nenhum polígono. Para um eixo (estrada, conduta, linha eléctrica) importe-o no separador Corredor; para uma área, exporte-a do SIG como polígono.',
+    en: 'The {what} only has lines ({n}), and no polygon. For an axis (road, pipeline, power line) import it in the Corridor tab; for an area, export it from the GIS as a polygon.',
   },
   'err.import.geojson-invalid': {
     pt: 'GeoJSON inválido: o ficheiro não é JSON. Volte a exportá-lo do SIG.',

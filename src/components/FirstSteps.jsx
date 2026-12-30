@@ -318,7 +318,8 @@ export default function FirstSteps({
         ref={cardRef}
         aria-label={t('guide.title')}
         data-testid="first-steps"
-        className={`flex w-72 flex-col ${place} ${CARD}`}
+        // num telemóvel, por baixo do botão das camadas, que ele tapava
+        className={`flex w-72 flex-col max-[439px]:mt-[58px] max-[439px]:w-[264px] ${place} ${CARD}`}
       >
         <div className="flex h-10 shrink-0 items-center gap-0.5 pl-2.5 pr-1">
           <div

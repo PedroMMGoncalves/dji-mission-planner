@@ -9,6 +9,7 @@ import { wrapAngle } from '../../mission/angles.js'
 import NumberInput from '../NumberInput.jsx'
 import { SideAlignField } from '../SideAlign.jsx'
 import { CalibrationExport } from './CalibrationExport.jsx'
+import CalibrationPoint from './CalibrationPoint.jsx'
 import { Button } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
@@ -34,6 +35,8 @@ import { GroupLabel } from './shared.jsx'
  *   bufferM: any,
  *   buffer: any,
  *   blockSizes: any,
+ *   area: number[][]|null,
+ *   onPlaceCalibration?: ((lonlat: number[]) => void)|null,
  *   onExportCalibration: any,
  *   calibrationFrom: import('../../mission/calibrationFile.js').TakeoffBase|null,
  *   calibrationFile: import('../../mission/calibrationFile.js').CalibrationFile|null,
@@ -66,6 +69,8 @@ export default function FlightDrawer({
   bufferM,
   buffer,
   blockSizes,
+  area,
+  onPlaceCalibration = null,
   onExportCalibration,
   calibrationFrom,
   calibrationFile,
@@ -571,6 +576,14 @@ export default function FlightDrawer({
               />
             </Field>
           </div>
+          {onPlaceCalibration && (
+            <CalibrationPoint
+              t={t}
+              point={params.magCalPlaced ? [params.magCalLon, params.magCalLat] : null}
+              near={area?.[0] ?? null}
+              onPlace={onPlaceCalibration}
+            />
+          )}
           {onExportCalibration && (
             <CalibrationExport
               t={t}

@@ -214,7 +214,7 @@ export const fasesDe = (ctx) => [
           it(
             bi('Targets GCP preparados e identificados', 'GCP targets prepared and labelled'),
             bi(
-              `Contraste com o terreno; ${ctx.gcps} planeado(s) no cartão 6`,
+              `Contraste com o terreno; ${ctx.gcps} ${ctx.gcps === 1 ? 'planeado' : 'planeados'} no cartão 6`,
               `Contrast against the ground; ${ctx.gcps} planned on card 6`,
             ),
             false,
@@ -583,7 +583,7 @@ export const fasesDe = (ctx) => [
           ),
           it(
             bi('Plano do voo seguinte confirmado', 'Next flight plan confirmed'),
-            bi('sem gaps', 'no gaps'),
+            bi('sem falhas', 'no gaps'),
           ),
           it(
             bi('Inspecção visual rápida da plataforma', 'Quick visual inspection of the aircraft'),
@@ -822,7 +822,7 @@ export const fasesDe = (ctx) => [
           it(
             bi('Descolagem do ponto marcado como base', 'Take-off from the point marked as base'),
             bi(
-              'As alturas do ficheiro e o trânsito à volta das zonas contam daí',
+              'As alturas do ficheiro e a deslocação à volta das zonas contam daí',
               'The heights in the file and the transit around the zones are measured from there',
             ),
             true,
@@ -841,7 +841,7 @@ export const fasesDe = (ctx) => [
           it(
             copiados(ctx.sensorType),
             bi(
-              '3-2-1: 3 cópias, 2 suportes, 1 offsite',
+              '3-2-1: 3 cópias, 2 suportes, 1 fora do local',
               '3-2-1: 3 copies, 2 media types, 1 offsite',
             ),
             true,
@@ -897,7 +897,7 @@ export const fasesDe = (ctx) => [
             false,
             'multispectral',
           ),
-          it(bi('Cobertura confirmada sem gaps', 'Coverage confirmed with no gaps')),
+          it(bi('Cobertura confirmada, sem falhas', 'Coverage confirmed with no gaps')),
         ],
       },
       {

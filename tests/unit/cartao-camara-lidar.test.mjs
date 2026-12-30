@@ -63,7 +63,7 @@ describe('a frase do resultado', () => {
       '24 m entre linhas e uma foto a cada 160–200 m (50–60 % de sobreposição frontal).',
     )
     expect(flightResult(pt, { ...o, params })).toBe(
-      '24 m entre linhas e uma foto no máximo a cada 200 m (50 % de sobreposição frontal).',
+      '24 m entre linhas e uma foto a cada 200 m, no máximo (50 % de sobreposição frontal).',
     )
     // por distância, o plano não tem pontos de fotografia: vale o intervalo
     expect(flightResult(pt, { ...o, params: { ...params, triggerMode: 'distance' }, steps })).toBe(

@@ -338,15 +338,15 @@ export default function BasesPanel({
             className="w-full table-fixed border-collapse text-[12.5px] tabular-nums"
           >
             <colgroup>
-              <col className="w-[34%]" />
+              <col className="w-[34%] max-[439px]:w-10" />
               <col />
-              <col className="w-[17%]" />
-              <col className="w-[18%]" />
+              <col className="w-[17%] max-[439px]:w-14" />
+              <col className="w-[18%] max-[439px]:w-16" />
               <col className="w-7" />
             </colgroup>
             <thead className="sticky top-0 z-1 bg-sunken text-[11.5px] text-slate-400">
               <tr>
-                <th scope="col" className="px-2.5 py-1.5 text-left font-normal">
+                <th scope="col" className="px-2.5 py-1.5 text-left font-normal max-[439px]:px-1.5">
                   {t('bases.col.base')}
                 </th>
                 <th scope="col" className="px-1 py-1.5 text-left font-normal">
@@ -744,16 +744,26 @@ function BaseRow({
             >
               {b.label}
             </span>
-            <span className="truncate">{t('bases.label', { label: b.label })}</span>
+            {/* num telemóvel fica a letra, e os voos com a largura */}
+            <span className="truncate max-[439px]:sr-only">
+              {t('bases.label', { label: b.label })}
+            </span>
           </button>
         </th>
         <td className="truncate px-1 text-slate-200" title={own.join(', ')}>
-          {own.length ? own.join(', ') : '—'}
+          {own.length === 0 && '—'}
+          <span className="max-[439px]:hidden">{own.join(', ')}</span>
+          {own.length > 0 && (
+            // num telemóvel a lista não cabe: quantos são, com ela no detalhe
+            <span className="min-[440px]:hidden">
+              {tCount(t, 'map3d.flights', own.length, { n: own.length })}
+            </span>
+          )}
         </td>
         <td className={`px-1 text-right ${b.reduced || b.noTerrain ? zoneTone : 'text-slate-200'}`}>
           {b.noTerrain ? '—' : `${Math.round(b.radiusM)} m`}
         </td>
-        <td className="px-1 text-right text-slate-200">
+        <td className="whitespace-nowrap px-1 text-right text-slate-200">
           {b.refElev == null ? '—' : `${Math.round(b.refElev)} m`}
         </td>
         <td className="pr-2.5 text-right">

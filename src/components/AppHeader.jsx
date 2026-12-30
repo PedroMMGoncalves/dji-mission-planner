@@ -32,6 +32,7 @@ import {
   IconReport,
   IconReset,
 } from './Icons.jsx'
+import { focusMap } from '../hooks/useDraftEntry.js'
 import { useMedia } from './MapOverlay.jsx'
 import { ResetNotice } from './ResetDialog.jsx'
 import { PreflightList, PreflightPill } from './PreflightBar.jsx'
@@ -611,7 +612,10 @@ export default function AppHeader({
             }
           >
             DJI Mission Planner
-            <span className="text-xs font-normal tracking-normal text-slate-400">v{APP_BUILD}</span>
+            {/* abaixo de 1400 px, um bloqueio na pastilha partia o cabeçalho em duas linhas */}
+            <span className="text-xs font-normal tracking-normal text-slate-400 max-[1399px]:sr-only">
+              v{APP_BUILD}
+            </span>
           </h1>
         </div>
         {!compact && <Divider />}
@@ -651,7 +655,7 @@ export default function AppHeader({
             mode={missionMode}
             buttonRef={pillRef}
             tall={compact}
-            short={small}
+            short={narrow}
           />
           {showPreflight && (
             <PreflightList
@@ -660,9 +664,10 @@ export default function AppHeader({
               changes={preflightChanges}
               inactive={overlayOpen}
               baseColors={baseColors}
-              onClose={(focusPill) => {
+              onClose={(focus) => {
                 setShowPreflight(false)
-                if (focusPill) pillRef.current?.focus()
+                if (focus === 'map') focusMap()
+                else if (focus) pillRef.current?.focus()
               }}
             />
           )}

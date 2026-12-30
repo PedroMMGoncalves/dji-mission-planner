@@ -13,6 +13,7 @@ import { CALIBRATION_COLOR } from '../../src/mission/calibrationFlight.js'
 import {
   calibrationLegs3d,
   calibrationMark,
+  joinedPath,
   calibrationName,
 } from '../../src/mission/calibrationMark.js'
 
@@ -131,5 +132,34 @@ describe('a marca da calibração nos mapas', () => {
     tracos.length = 0
     drawCalibration(ctx, view, { ...m, out: false }, 'Calibração')
     expect(tracos.filter((s) => s.c === CALIBRATION_COLOR).every((s) => !s.d.length)).toBe(true)
+  })
+})
+
+describe('o traço que liga as linhas', () => {
+  const [figura, a, b] = [
+    [
+      [0, 0],
+      [0, 1],
+    ],
+    [
+      [5, 0],
+      [5, 1],
+    ],
+    [
+      [6, 1],
+      [6, 0],
+    ],
+  ]
+  const lines = [figura, a, b]
+  const plano = { lines, waypoints: lines.flat(), calLines: 1, calFigure: 1 }
+
+  it('um voo de calibração à parte não se liga à área', () => {
+    const blocks = [{ id: 1, calibrationOnly: true }, { id: 2 }]
+    expect(joinedPath(plano, blocks, null)).toEqual([...a, ...b])
+    expect(joinedPath(plano, blocks, () => [[9, 9]])).toEqual([...a, [9, 9], ...b])
+  })
+  it('com a figura no voo das linhas, ou sem divisão, o traço é o do plano', () => {
+    expect(joinedPath(plano, [{ id: 1 }, { id: 2 }], null)).toEqual(plano.waypoints)
+    expect(joinedPath(plano, null, null)).toEqual(plano.waypoints)
   })
 })

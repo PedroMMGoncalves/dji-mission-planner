@@ -177,8 +177,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 aeronave a esse ponto e descola lá. Sem bases, a figura vai à cabeça do primeiro
                 voo; em «Quadrícula» ou com uma grelha importada fica fora da missão, e o cartão 3
                 di-lo e exporta-a à parte. No mapa a figura vê-se a magenta, com o nome do seu voo;
-                a tracejado, se ficar fora da missão. Para os outros dias de campo, «Exportar só o
-                voo de calibração (KMZ)» dá-a sozinha.
+                a tracejado, se ficar fora da missão. O ponto também se escreve em coordenadas, em
+                «Mais opções» do cartão 3. Para os outros dias de campo, «Exportar só o voo de
+                calibração (KMZ)» dá-a sozinha.
               </p>
             </>
           ),
@@ -715,10 +716,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
               <p>
                 <strong>Baterias</strong> — o «?» do resultado tem o mínimo de baterias da área, os
                 hectares por bateria e o que fica por usar. <strong>Comparar divisões</strong>{' '}
-                planeia a área com cada uma e diz quantas baterias pede («Blocos» só aparece quando
-                não dá o mesmo que «Bateria»); <strong>Usar</strong> escolhe-a e <Kbd>Ctrl</Kbd>+
-                <Kbd>Z</Kbd> desfaz. Os dias precisam dos conjuntos da equipa e dos recarregados por
-                dia, na Configuração.
+                planeia a área com cada uma e diz quantas baterias pede («Blocos personalizados» só
+                aparece quando não dá o mesmo que «Bateria»); <strong>Usar</strong> escolhe-a e{' '}
+                <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> desfaz. Os dias precisam dos conjuntos da equipa e dos
+                recarregados por dia, na Configuração.
               </p>
               <p>
                 <strong>Margem</strong> (cartão 3, na gaveta, em «Linhas de voo», 0 a 30 %) — com a
@@ -757,9 +758,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 ficar reduzida a menos de metade, cada bloco tem de ter o rádio livre (zona de
                 Fresnel, com a vegetação da missão) em 95 % dos pontos, e entre os que servem ganha
                 o melhor rádio, a melhor vista, o mais alto e o mais plano; procura também nos altos
-                do relevo à volta dos blocos. Nunca escolhe um sítio baixo: uma altura relativa
-                pequena a partir de uma base alta fica para o aviso do preflight. Corre em fatias
-                («A propor bases… N %», com «Cancelar»).
+                do relevo à volta dos blocos. Um voo maior do que a distância VLOS não se vê de base
+                nenhuma: não se propõe base para ele, e o aviso leva à divisão. Nunca escolhe um
+                sítio baixo: uma altura relativa pequena a partir de uma base alta fica para o aviso
+                do preflight. Corre em fatias («A propor bases… N %», com «Cancelar»).
               </p>
               <p>
                 Cada base é uma <strong>zona</strong> (100 m na Configuração): as alturas dos seus
@@ -770,8 +772,8 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 Para passar um bloco a uma base, seleccione-a (o marcador no mapa, ou «Atribuir
                 blocos a esta base» no detalhe dela, na tabela do cartão 5) e clique no bloco (o
                 rótulo ou a célula); um segundo clique deixa-o lá, Esc ou um novo clique no marcador
-                desselecciona. Sem base seleccionada, o clique activa ou desactiva a célula. Os voos
-                com a base atribuída não mudam ao arrastar uma base:{' '}
+                desselecciona. Sem base seleccionada, o clique liga ou desliga a célula. Os voos com
+                a base atribuída não mudam ao arrastar uma base:{' '}
                 <strong>Atribuir voos à base mais próxima</strong> volta a pô-los no automático.
               </p>
               <p>
@@ -848,9 +850,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
               direcções), e descolando em qualquer ponto dela voa-se entre 0 e +ganho metros acima
               do planeado (ganho = cota máxima − cota mínima). Junto a uma corta, o raio reduz-se ao
               maior anel com um desnível até 10 m (o máximo da Configuração) e o preflight avisa. A
-              distância VLOS e o trânsito medem-se do pior ponto da zona: o vértice mais afastado do
-              bloco mais r. No mapa, a base escolhida (um clique no marcador) mostra a zona a cheio
-              e, se foi reduzida, o raio pedido a tracejado — o mesmo esquema da Configuração.
+              distância VLOS e a deslocação medem-se do pior ponto da zona: o vértice mais afastado
+              do bloco mais r. No mapa, a base escolhida (um clique no marcador) mostra a zona a
+              cheio e, se foi reduzida, o raio pedido a tracejado — o mesmo esquema da Configuração.
             </p>
           ),
         },

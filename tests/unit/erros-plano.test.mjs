@@ -106,7 +106,7 @@ describe('followErrorText', () => {
         expect(text, `${mode}/${res.error}`).not.toBe(res.error)
         expect(text, `${mode}/${res.error}`).not.toMatch(/[{}]/)
       }
-    expect(followErrorText('circular', casos[4][1], tr('pt'))).toMatch(/^3 círculo/)
+    expect(followErrorText('circular', casos[4][1], tr('pt'))).toMatch(/relevo: 3\./)
     expect(followErrorText('area', null, tr('pt'))).toBeNull()
     expect(followErrorText('corridor', { error: 'novo' }, tr('pt'))).toBe('novo')
   })

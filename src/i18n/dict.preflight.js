@@ -24,7 +24,7 @@ export default {
   'preflight.section.warn': { pt: 'Avisos', en: 'Warnings' },
   'preflight.section.info': { pt: 'Notas', en: 'Notes' },
   'preflight.section.suggest': { pt: 'Sugestões', en: 'Suggestions' },
-  'preflight.head.can': { pt: 'Pode exportar', en: 'Ready to export' },
+  'preflight.head.can': { pt: 'Pode exportar', en: 'Can export' },
   'preflight.head.cannot': { pt: 'Não pode exportar', en: 'Cannot export' },
   'preflight.head.clean': { pt: 'sem avisos', en: 'no warnings' },
   'preflight.head.rth': {
@@ -106,8 +106,8 @@ export default {
     en: 'Use the reduced radius at all {n} bases',
   },
   'preflight.act.linkControl': {
-    pt: 'linhas de controlo a cada {n} espaçamentos',
-    en: 'control lines every {n} spacings',
+    pt: 'usar linhas de controlo a cada {n} espaçamentos',
+    en: 'use control lines every {n} spacings',
   },
   'preflight.act.linkCorners': {
     pt: 'troços de controlo nos cantos',
@@ -181,7 +181,7 @@ export default {
     en: 'two-way lines to be checked',
   },
   'preflight.act.restoreCells': {
-    pt: 'Reactivar todas as células',
+    pt: 'Ligar todas as células',
     en: 'Re-enable all cells',
   },
   'preflight.act.splitBattery': {
@@ -302,8 +302,12 @@ export default {
     en: 'The camera needs {min} s between photos and the mission asks for {s} s, even at the minimum speed ({v} m/s). There will be one photo every {m} m. Reduce the overlap.',
   },
   'preflight.shutter-short-line': {
-    pt: 'Podem faltar fotografias em {n} linha(s) curta(s) entre zonas a não sobrevoar: a missão pede {s} s entre fotografias e a câmara precisa de {min} s. Reduza a velocidade ou pare em cada fotografia.',
-    en: 'Photos may be missing on {n} short line(s) between no-overflight zones: the mission asks for {s} s between photos and the camera needs {min} s. Reduce the speed or stop at each photo.',
+    pt: 'Podem faltar fotografias em {n} linhas curtas entre zonas a não sobrevoar: a missão pede {s} s entre fotografias e a câmara precisa de {min} s. Reduza a velocidade ou pare em cada fotografia.',
+    en: 'Photos may be missing on {n} short lines between no-overflight zones: the mission asks for {s} s between photos and the camera needs {min} s. Reduce the speed or stop at each photo.',
+  },
+  'preflight.shutter-short-lineOne': {
+    pt: 'Podem faltar fotografias em {n} linha curta entre zonas a não sobrevoar: a missão pede {s} s entre fotografias e a câmara precisa de {min} s. Reduza a velocidade ou pare em cada fotografia.',
+    en: 'Photos may be missing on {n} short line between no-overflight zones: the mission asks for {s} s between photos and the camera needs {min} s. Reduce the speed or stop at each photo.',
   },
   'preflight.speed-lowered': {
     pt: 'Velocidade reduzida de {asked} para {v} m/s, porque a câmara precisa de {min} s entre fotografias.',
@@ -459,40 +463,76 @@ export default {
     en: 'At this speed the photos may be blurred: {px} px ({cm} cm) at 1/500 s. Reduce the speed or the exposure time.',
   },
   'preflight.route-duplicate-waypoint': {
-    pt: `A rota tem {n} par(es) de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o espaçamento ou o intervalo entre fotografias, ou dispare por distância.`,
-    en: `The route has {n} pair(s) of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the spacing or the photo interval, or shoot by distance.`,
+    pt: `A rota tem {n} pares de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o espaçamento ou o intervalo entre fotografias, ou dispare por distância.`,
+    en: `The route has {n} pairs of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the spacing or the photo interval, or shoot by distance.`,
+  },
+  'preflight.route-duplicate-waypointOne': {
+    pt: `A rota tem {n} par de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o espaçamento ou o intervalo entre fotografias, ou dispare por distância.`,
+    en: `The route has {n} pair of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the spacing or the photo interval, or shoot by distance.`,
   },
   'preflight.route-duplicate-waypoint-corridor': {
-    pt: `A rota tem {n} par(es) de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o intervalo entre fotografias, dispare por distância ou afaste os vértices do eixo.`,
-    en: `The route has {n} pair(s) of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the photo interval, shoot by distance or move the axis vertices apart.`,
+    pt: `A rota tem {n} pares de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o intervalo entre fotografias, dispare por distância ou afaste os vértices do eixo.`,
+    en: `The route has {n} pairs of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the photo interval, shoot by distance or move the axis vertices apart.`,
+  },
+  'preflight.route-duplicate-waypoint-corridorOne': {
+    pt: `A rota tem {n} par de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o intervalo entre fotografias, dispare por distância ou afaste os vértices do eixo.`,
+    en: `The route has {n} pair of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the photo interval, shoot by distance or move the axis vertices apart.`,
   },
   'preflight.route-duplicate-waypoint-circular': {
-    pt: `A rota tem {n} par(es) de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o raio ou reduza a sobreposição.`,
-    en: `The route has {n} pair(s) of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the radius or reduce the overlap.`,
+    pt: `A rota tem {n} pares de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o raio ou reduza a sobreposição.`,
+    en: `The route has {n} pairs of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the radius or reduce the overlap.`,
+  },
+  'preflight.route-duplicate-waypoint-circularOne': {
+    pt: `A rota tem {n} par de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o raio ou reduza a sobreposição.`,
+    en: `The route has {n} pair of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the radius or reduce the overlap.`,
   },
   'preflight.route-duplicate-waypoint-face': {
-    pt: `A rota tem {n} par(es) de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Reduza a sobreposição ou aumente a distância à face.`,
-    en: `The route has {n} pair(s) of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Reduce the overlap or increase the distance to the face.`,
+    pt: `A rota tem {n} pares de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Reduza a sobreposição ou aumente a distância à face.`,
+    en: `The route has {n} pairs of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Reduce the overlap or increase the distance to the face.`,
+  },
+  'preflight.route-duplicate-waypoint-faceOne': {
+    pt: `A rota tem {n} par de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Reduza a sobreposição ou aumente a distância à face.`,
+    en: `The route has {n} pair of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Reduce the overlap or increase the distance to the face.`,
   },
   'preflight.route-duplicate-waypoint-orbit': {
-    pt: `A rota tem {n} par(es) de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o raio, reduza a sobreposição ou grave em vídeo.`,
-    en: `The route has {n} pair(s) of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the radius, reduce the overlap or record video.`,
+    pt: `A rota tem {n} pares de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o raio, reduza a sobreposição ou grave em vídeo.`,
+    en: `The route has {n} pairs of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the radius, reduce the overlap or record video.`,
+  },
+  'preflight.route-duplicate-waypoint-orbitOne': {
+    pt: `A rota tem {n} par de waypoints a menos de ${MIN_WAYPOINT_DIST_M} m; a aeronave pode ignorar um deles. O primeiro está no voo {flight} ({lat}, {lon}). Aumente o raio, reduza a sobreposição ou grave em vídeo.`,
+    en: `The route has {n} pair of waypoints less than ${MIN_WAYPOINT_DIST_M} m apart; the aircraft may skip one of them. The first is in flight {flight} ({lat}, {lon}). Increase the radius, reduce the overlap or record video.`,
   },
   'preflight.route-climb-rate': {
-    pt: 'O voo {flight} exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmento(s). O primeiro está em {lat}, {lon}. Reduza a velocidade ou a tolerância vertical.',
-    en: 'Flight {flight} requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segment(s). The first is at {lat}, {lon}. Reduce the speed or the vertical tolerance.',
+    pt: 'O voo {flight} exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmentos. O primeiro está em {lat}, {lon}. Reduza a velocidade ou a tolerância vertical.',
+    en: 'Flight {flight} requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segments. The first is at {lat}, {lon}. Reduce the speed or the vertical tolerance.',
+  },
+  'preflight.route-climb-rateOne': {
+    pt: 'O voo {flight} exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmento. O primeiro está em {lat}, {lon}. Reduza a velocidade ou a tolerância vertical.',
+    en: 'Flight {flight} requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segment. The first is at {lat}, {lon}. Reduce the speed or the vertical tolerance.',
   },
   'preflight.route-climb-rate-face': {
-    pt: 'A mudança de passagem exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmento(s). O primeiro está em {lat}, {lon}. Reduza a velocidade.',
-    en: 'Changing pass requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segment(s). The first is at {lat}, {lon}. Reduce the speed.',
+    pt: 'A mudança de passagem exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmentos. O primeiro está em {lat}, {lon}. Reduza a velocidade.',
+    en: 'Changing pass requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segments. The first is at {lat}, {lon}. Reduce the speed.',
+  },
+  'preflight.route-climb-rate-faceOne': {
+    pt: 'A mudança de passagem exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmento. O primeiro está em {lat}, {lon}. Reduza a velocidade.',
+    en: 'Changing pass requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segment. The first is at {lat}, {lon}. Reduce the speed.',
   },
   'preflight.route-climb-rate-orbit': {
-    pt: 'A mudança de nível exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmento(s). O primeiro está em {lat}, {lon}. Reduza a velocidade ou a altura entre níveis.',
-    en: 'Changing level requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segment(s). The first is at {lat}, {lon}. Reduce the speed or the height between levels.',
+    pt: 'A mudança de nível exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmentos. O primeiro está em {lat}, {lon}. Reduza a velocidade ou a altura entre níveis.',
+    en: 'Changing level requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segments. The first is at {lat}, {lon}. Reduce the speed or the height between levels.',
+  },
+  'preflight.route-climb-rate-orbitOne': {
+    pt: 'A mudança de nível exige uma subida de {rate} m/s, superior à máxima da aeronave, em {n} segmento. O primeiro está em {lat}, {lon}. Reduza a velocidade ou a altura entre níveis.',
+    en: 'Changing level requires a climb of {rate} m/s, above the aircraft’s maximum, on {n} segment. The first is at {lat}, {lon}. Reduce the speed or the height between levels.',
   },
   'preflight.route-descent-rate': {
-    pt: 'O voo {flight} exige uma descida de {rate} m/s, superior à máxima da aeronave, em {n} segmento(s). O primeiro está em {lat}, {lon}. A aeronave passará mais alto do que o planeado. Reduza a velocidade.',
-    en: 'Flight {flight} requires a descent of {rate} m/s, above the aircraft’s maximum, on {n} segment(s). The first is at {lat}, {lon}. The aircraft will pass higher than planned. Reduce the speed.',
+    pt: 'O voo {flight} exige uma descida de {rate} m/s, superior à máxima da aeronave, em {n} segmentos. O primeiro está em {lat}, {lon}. A aeronave passará mais alto do que o planeado. Reduza a velocidade.',
+    en: 'Flight {flight} requires a descent of {rate} m/s, above the aircraft’s maximum, on {n} segments. The first is at {lat}, {lon}. The aircraft will pass higher than planned. Reduce the speed.',
+  },
+  'preflight.route-descent-rateOne': {
+    pt: 'O voo {flight} exige uma descida de {rate} m/s, superior à máxima da aeronave, em {n} segmento. O primeiro está em {lat}, {lon}. A aeronave passará mais alto do que o planeado. Reduza a velocidade.',
+    en: 'Flight {flight} requires a descent of {rate} m/s, above the aircraft’s maximum, on {n} segment. The first is at {lat}, {lon}. The aircraft will pass higher than planned. Reduce the speed.',
   },
   'preflight.route-long-segment': {
     pt: 'O voo {flight} tem um segmento de {km} km, a partir de {lat}, {lon}. Confirme que o percurso é seguro à altura de deslocação.',
@@ -795,6 +835,10 @@ export default {
     pt: '{n} de {total} linhas têm menos de dois cruzamentos com linhas de controlo e não podem ser bem niveladas. Reduza o intervalo das linhas de controlo ou active os troços de controlo nos cantos.',
     en: '{n} of {total} lines have fewer than two crossings with control lines and cannot be levelled properly. Reduce the control line interval or enable the control sections at the corners.',
   },
+  'preflight.mag-control-wideOne': {
+    pt: 'Uma das {total} linhas tem menos de dois cruzamentos com linhas de controlo e não pode ser bem nivelada. Reduza o intervalo das linhas de controlo ou active os troços de controlo nos cantos.',
+    en: 'One of the {total} lines has fewer than two crossings with control lines and cannot be levelled properly. Reduce the control line interval or enable the control sections at the corners.',
+  },
   'preflight.mag-flight-no-control': {
     pt: 'Estes voos não têm linhas de controlo e não podem ser nivelados com os restantes: {flights}. Altere a divisão ou o contorno da área.',
     en: 'These flights have no control lines and cannot be levelled with the others: {flights}. Change the split or the area outline.',
@@ -949,8 +993,8 @@ export default {
     en: 'The lines flown in both directions could not be included: a flight with three consecutive lines is needed. Use larger blocks or reduce the spacing.',
   },
   'preflight.mag-reciprocal-kept': {
-    pt: 'As linhas nos dois sentidos não estão incluídas: há voos feitos, e a divisão ficou como na versão anterior, que não as voava. «Dividir de novo» inclui-as.',
-    en: 'The lines flown in both directions are not included: some flights are done, and the split was kept as in the earlier version, which did not fly them. “Split again” includes them.',
+    pt: 'As linhas nos dois sentidos não estão incluídas: há voos feitos, e a divisão ficou como na versão anterior, que não as incluía. «Dividir de novo» inclui-as.',
+    en: 'The lines flown in both directions are not included: some flights are done, and the split was kept as in the earlier version, which did not include them. “Split again” includes them.',
   },
   'preflight.mag-reciprocal-flight': {
     pt: 'As linhas nos dois sentidos são voadas no início do voo {flight}.',
@@ -965,12 +1009,20 @@ export default {
     en: 'The speed of {v} m/s has not been tested with the magnetometer fixed to the landing gear; the maximum tested is {max} m/s.',
   },
   'preflight.nofly-crossed': {
-    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço(s), o primeiro no voo {flight} ({lat}, {lon}). Altere a direcção das linhas, a divisão ou a distância à zona.',
-    en: 'The route crosses a no-overflight zone on {n} section(s), the first in flight {flight} ({lat}, {lon}). Change the line direction, the split or the distance to the zone.',
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troços, o primeiro no voo {flight} ({lat}, {lon}). Altere a direcção das linhas, a divisão ou a distância à zona.',
+    en: 'The route crosses a no-overflight zone on {n} sections, the first in flight {flight} ({lat}, {lon}). Change the line direction, the split or the distance to the zone.',
+  },
+  'preflight.nofly-crossedOne': {
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço, o primeiro no voo {flight} ({lat}, {lon}). Altere a direcção das linhas, a divisão ou a distância à zona.',
+    en: 'The route crosses a no-overflight zone on {n} section, the first in flight {flight} ({lat}, {lon}). Change the line direction, the split or the distance to the zone.',
   },
   'preflight.nofly-crossed-flat': {
-    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço(s), o primeiro no voo {flight} ({lat}, {lon}). Para a contornar, carregue o relevo e ligue «Seguir o terreno».',
-    en: 'The route crosses a no-overflight zone on {n} section(s), the first in flight {flight} ({lat}, {lon}). To go around it, load the terrain and turn on “Follow the terrain”.',
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troços, o primeiro no voo {flight} ({lat}, {lon}). Para a contornar, carregue o relevo e ligue «Seguir o terreno».',
+    en: 'The route crosses a no-overflight zone on {n} sections, the first in flight {flight} ({lat}, {lon}). To go around it, load the terrain and turn on “Follow the terrain”.',
+  },
+  'preflight.nofly-crossed-flatOne': {
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço, o primeiro no voo {flight} ({lat}, {lon}). Para a contornar, carregue o relevo e ligue «Seguir o terreno».',
+    en: 'The route crosses a no-overflight zone on {n} section, the first in flight {flight} ({lat}, {lon}). To go around it, load the terrain and turn on “Follow the terrain”.',
   },
   'preflight.nofly-crossed-cal': {
     pt: 'A figura de calibração atravessa uma zona a não sobrevoar, em {lat}, {lon}. Afaste o ponto de calibração ou reduza o lado dos quadrados.',
@@ -981,8 +1033,12 @@ export default {
     en: 'The calibration figure passes {m} m from a no-overflight zone, at {lat}, {lon}; the requested distance is {margin} m. Move the calibration point away or reduce the side of the squares.',
   },
   'preflight.nofly-crossed-mode': {
-    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço(s), o primeiro no voo {flight} ({lat}, {lon}). Neste modo as zonas não são contornadas: altere a rota ou use o separador «Área».',
-    en: 'The route crosses a no-overflight zone on {n} section(s), the first in flight {flight} ({lat}, {lon}). Zones are not avoided in this mode: change the route or use the “Area” tab.',
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troços, o primeiro no voo {flight} ({lat}, {lon}). Neste modo as zonas não são contornadas: altere a rota ou use o separador «Área».',
+    en: 'The route crosses a no-overflight zone on {n} sections, the first in flight {flight} ({lat}, {lon}). Zones are not avoided in this mode: change the route or use the “Area” tab.',
+  },
+  'preflight.nofly-crossed-modeOne': {
+    pt: 'A rota atravessa uma zona a não sobrevoar em {n} troço, o primeiro no voo {flight} ({lat}, {lon}). Neste modo as zonas não são contornadas: altere a rota ou use o separador «Área».',
+    en: 'The route crosses a no-overflight zone on {n} section, the first in flight {flight} ({lat}, {lon}). Zones are not avoided in this mode: change the route or use the “Area” tab.',
   },
   'preflight.nofly-curve': {
     pt: 'Uma curva do voo {flight} entra numa zona a não sobrevoar, em {lat}, {lon}. Aumente a distância à zona ou, se for junto da base, mude a base.',
@@ -997,16 +1053,24 @@ export default {
     en: 'Flight {flight} passes {m} m from a no-overflight zone, at {lat}, {lon}; the requested distance is {margin} m. The route is not adjusted automatically in this mode.',
   },
   'preflight.nofly-zones-checked': {
-    pt: 'Há {n} zona(s) a não sobrevoar, com {margin} m de distância pedida. Neste modo não são contornadas; a aplicação só avisa se a rota as atravessar ou passar demasiado perto.',
-    en: 'There are {n} no-overflight zone(s), with a requested distance of {margin} m. They are not avoided in this mode; the app only warns if the route crosses them or passes too close.',
+    pt: 'Há {n} zonas a não sobrevoar, com {margin} m de distância pedida. Neste modo não são contornadas; a aplicação só avisa se a rota as atravessar ou passar demasiado perto.',
+    en: 'There are {n} no-overflight zones, with a requested distance of {margin} m. They are not avoided in this mode; the app only warns if the route crosses them or passes too close.',
+  },
+  'preflight.nofly-zones-checkedOne': {
+    pt: 'Há {n} zona a não sobrevoar, com {margin} m de distância pedida. Neste modo não é contornada; a aplicação só avisa se a rota a atravessar ou passar demasiado perto.',
+    en: 'There is {n} no-overflight zone, with a requested distance of {margin} m. It is not avoided in this mode; the app only warns if the route crosses it or passes too close.',
   },
   'preflight.nofly-near': {
     pt: 'O voo {flight} passa a {m} m de uma zona a não sobrevoar, em {lat}, {lon}; a distância pedida é {margin} m. Altere a direcção das linhas ou desligue a margem da área.',
     en: 'Flight {flight} passes {m} m from a no-overflight zone, at {lat}, {lon}; the requested distance is {margin} m. Change the line direction or turn off the area margin.',
   },
   'preflight.nofly-transit-mode': {
-    pt: 'A deslocação entre a base e a rota atravessa uma zona a não sobrevoar em {n} troço(s). Neste modo não é contornada: mude a base ou voe esse troço manualmente.',
-    en: 'The travel between the base and the route crosses a no-overflight zone on {n} section(s). It is not avoided in this mode: move the base or fly that section manually.',
+    pt: 'A deslocação entre a base e a rota atravessa uma zona a não sobrevoar em {n} troços. Neste modo não é contornada: mude a base ou voe esse troço manualmente.',
+    en: 'The travel between the base and the route crosses a no-overflight zone on {n} sections. It is not avoided in this mode: move the base or fly that section manually.',
+  },
+  'preflight.nofly-transit-modeOne': {
+    pt: 'A deslocação entre a base e a rota atravessa uma zona a não sobrevoar em {n} troço. Neste modo não é contornada: mude a base ou voe esse troço manualmente.',
+    en: 'The travel between the base and the route crosses a no-overflight zone on {n} section. It is not avoided in this mode: move the base or fly that section manually.',
   },
   'preflight.nofly-transit-near-mode': {
     pt: 'A deslocação entre a base e a rota passa a {m} m de uma zona a não sobrevoar; a distância pedida é {margin} m. Mude a base ou voe esse troço manualmente.',
@@ -1057,8 +1121,12 @@ export default {
     en: 'These flown flights touch a no-overflight zone or pass too close: {flights}. They remain marked as flown and are not exported.',
   },
   'preflight.area-parts-left': {
-    pt: 'O ficheiro tem mais {n} polígono(s), que não foram incluídos. A missão usa o maior.',
-    en: 'The file has {n} more polygon(s), which were not included. The mission uses the largest.',
+    pt: 'O ficheiro tem mais {n} polígonos, que não foram incluídos. A missão usa o maior.',
+    en: 'The file has {n} more polygons, which were not included. The mission uses the largest.',
+  },
+  'preflight.area-parts-leftOne': {
+    pt: 'O ficheiro tem mais {n} polígono, que não foi incluído. A missão usa o maior.',
+    en: 'The file has {n} more polygon, which was not included. The mission uses the largest.',
   },
   'preflight.flown-outside': {
     pt: 'Estes voos já realizados têm linhas fora do contorno actual: {flights}. Continuam marcados como realizados.',
@@ -1077,12 +1145,20 @@ export default {
     en: 'The {margin} m distance to the no-overflight zones ({n}) is not guaranteed along the whole route; see the blockers and warnings. A {strip} m strip around each zone will not be surveyed.',
   },
   'preflight.nofly-zones': {
-    pt: 'A rota mantém {margin} m de distância a {n} zona(s) a não sobrevoar. Fica por levantar uma faixa de {strip} m à volta de cada uma.',
-    en: 'The route keeps {margin} m from {n} no-overflight zone(s). A {strip} m strip around each one will not be surveyed.',
+    pt: 'A rota mantém {margin} m de distância a {n} zonas a não sobrevoar. Fica por levantar uma faixa de {strip} m à volta de cada uma.',
+    en: 'The route keeps {margin} m from {n} no-overflight zones. A {strip} m strip around each one will not be surveyed.',
+  },
+  'preflight.nofly-zonesOne': {
+    pt: 'A rota mantém {margin} m de distância a {n} zona a não sobrevoar. Fica por levantar uma faixa de {strip} m à volta dela.',
+    en: 'The route keeps {margin} m from {n} no-overflight zone. A {strip} m strip around it will not be surveyed.',
   },
   'preflight.nofly-zones-away': {
-    pt: 'A rota mantém {margin} m de distância a {n} zona(s) a não sobrevoar, fora da área.',
-    en: 'The route keeps {margin} m from {n} no-overflight zone(s) outside the area.',
+    pt: 'A rota mantém {margin} m de distância a {n} zonas a não sobrevoar, fora da área.',
+    en: 'The route keeps {margin} m from {n} no-overflight zones outside the area.',
+  },
+  'preflight.nofly-zones-awayOne': {
+    pt: 'A rota mantém {margin} m de distância a {n} zona a não sobrevoar, fora da área.',
+    en: 'The route keeps {margin} m from {n} no-overflight zone outside the area.',
   },
   'preflight.mag-cal-unplaced': {
     pt: 'Marque o ponto de calibração (cartão 3, «Parâmetros de voo»). Sem ele, o voo de calibração não é exportado.',
@@ -1093,8 +1169,8 @@ export default {
     en: 'The calibration flight is not included, because the mission is split into cells and has no bases. Mark a base or export it separately from card 3.',
   },
   'preflight.mag-cal-kept': {
-    pt: 'O voo de calibração não está incluído: há voos feitos, e a divisão ficou como na versão anterior, que não o voava. «Dividir de novo» inclui-o; também pode exportá-lo à parte no cartão 3.',
-    en: 'The calibration flight is not included: some flights are done, and the split was kept as in the earlier version, which did not fly it. “Split again” includes it; you can also export it separately from card 3.',
+    pt: 'O voo de calibração não está incluído: há voos feitos, e a divisão ficou como na versão anterior, que não o incluía. «Dividir de novo» inclui-o; também pode exportá-lo à parte no cartão 3.',
+    en: 'The calibration flight is not included: some flights are done, and the split was kept as in the earlier version, which did not include it. “Split again” includes it; you can also export it separately from card 3.',
   },
   'preflight.mag-cal': {
     pt: 'A calibração é feita no início do primeiro voo: um oito com lados de {side} m, até {h} m acima do solo. Confirme que o local tem pouca variação magnética. Nos outros dias, exporte a calibração à parte em «Medidas da calibração».',
@@ -1105,8 +1181,12 @@ export default {
     en: 'The calibration has its own flight: a figure of eight with {side} m sides, up to {h} m above ground. Check that the site has little magnetic variation. Repeat this flight (the “-cal” file) on each field day.',
   },
   'preflight.mag-short-lines': {
-    pt: '{n} linha(s) têm menos de {min} m úteis, depois de retirados {over} m em cada extremo. Reveja o contorno da área ou a direcção das linhas.',
-    en: '{n} line(s) have less than {min} usable m after removing {over} m at each end. Review the area outline or the line direction.',
+    pt: '{n} linhas têm menos de {min} m úteis, depois de retirados {over} m em cada extremo. Reveja o contorno da área ou a direcção das linhas.',
+    en: '{n} lines have less than {min} usable m after removing {over} m at each end. Review the area outline or the line direction.',
+  },
+  'preflight.mag-short-linesOne': {
+    pt: '{n} linha tem menos de {min} m úteis, depois de retirados {over} m em cada extremo. Reveja o contorno da área ou a direcção das linhas.',
+    en: '{n} line has less than {min} usable m after removing {over} m at each end. Review the area outline or the line direction.',
   },
   'preflight.mag-time-model': {
     pt: 'Os tempos incluem {turn} s por mudança de linha, {fixed} min de descolagem e aterragem e a deslocação à base. Cada linha é prolongada {over} m ({cut} s) em cada extremo.',

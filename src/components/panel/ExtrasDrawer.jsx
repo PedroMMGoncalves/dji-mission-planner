@@ -129,7 +129,9 @@ export default function ExtrasDrawer({
                   data-testid="gcp-manual"
                 >
                   <span className="flex-1">
-                    {t('cp.gcp.manual', { n: Object.keys(gcpConfig.manual).length })}
+                    {tCount(t, 'cp.gcp.manual', Object.keys(gcpConfig.manual).length, {
+                      n: Object.keys(gcpConfig.manual).length,
+                    })}
                   </span>
                   <button
                     type="button"

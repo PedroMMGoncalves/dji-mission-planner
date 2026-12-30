@@ -179,7 +179,7 @@ The project is saved in the browser and in a `.json` file. The app's modules and
 - Mosaic and battery cells are clipped to the area. A survey line that falls on the edge of a cell is flown 0.6 m to one side, in one cell only.
 - Corridor mapping is nadir only. The strip drawn on the map shows the requested width, not the width actually covered, which is smaller wherever a pass had to be split. The line spacing lands about 0.6% wider than requested, so the real side overlap is marginally below the figure you set (69.8% for a requested 70%).
 - With the magnetometer above 10 m/s the preflight warns: the sensor has only been flown at that speed.
-- With the magnetometer, the split by “Tiles” and an imported grid leave each flight on its own, with no lines or crossings in common with the others: the level between flights cannot be matched. Split by “Battery” or “Blocks”, with control lines, they are linked.
+- With the magnetometer, the split by “Tiles” and an imported grid leave each flight on its own, with no lines or crossings in common with the others: the level between flights cannot be matched. Split by “Battery” or “Custom blocks”, with control lines, they are linked.
 - The elevation-optimisation line Pilot 2 appends to L3 routes is not included.
 - GCP placement is a geometric heuristic; it does not model image geometry.
 - Planning needs the network (base maps, CAOP, the global DEM); see [Day of flight](#6-day-of-flight) for what works offline.
