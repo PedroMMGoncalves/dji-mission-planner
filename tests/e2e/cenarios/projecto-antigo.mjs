@@ -47,7 +47,7 @@ scenario('projecto-antigo-mosaico-e-base', async () => {
   )
   // as contagens das células estão na gaveta do cartão «Divisão em voos»
   await openDrawer(page, 'divisao')
-  const m = /(\d+) células geradas, (\d+) activas/.exec(await bodyText(page))
+  const m = /(\d+) células geradas, (\d+) ligadas/.exec(await bodyText(page))
   const total = Number(m?.[1])
   const active = Number(m?.[2])
   check(

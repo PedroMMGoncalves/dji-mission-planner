@@ -28,7 +28,7 @@ scenario('erros-de-importacao-junto-do-botao', async () => {
   check(
     'importação: um KML só com uma linha diz que é um eixo e manda para o Corredor',
     (await erro.count()) === 1 &&
-      /tem 1 linha\(s\) mas nenhum polígono|has 1 line\(s\) but no polygon/.test(
+      /só tem linhas \(1\), e nenhum polígono|only has lines \(1\), and no polygon/.test(
         await erro.innerText(),
       ) &&
       /Corredor|Corridor/.test(await erro.innerText()),
@@ -44,7 +44,7 @@ scenario('erros-de-importacao-junto-do-botao', async () => {
   const en = await erro.innerText().catch(() => '')
   check(
     'importação: em EN a mensagem é a tradução, não o português cru',
-    /has 1 line\(s\) but no polygon/.test(en) && /Corridor/.test(en),
+    /only has lines \(1\), and no polygon/.test(en) && /Corridor/.test(en),
     en.slice(0, 120),
   )
   await page.getByTitle(/Português/).click()

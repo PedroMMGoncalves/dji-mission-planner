@@ -13,7 +13,7 @@ scenario('multipoligono-aviso', async () => {
   const txt = await bodyText(page)
   check(
     'importação: aviso de polígonos ignorados',
-    /2 polígono\(s\) a mais|2 extra polygon/.test(txt),
+    /Polígonos a mais no ficheiro: 2|Extra polygons in the file: 2/.test(txt),
     txt
       .split('\n')
       .filter((l) => /pol[ií]gon|ignor/i.test(l))

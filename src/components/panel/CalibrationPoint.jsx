@@ -36,7 +36,7 @@ export default function CalibrationPoint({ t, point, near, onPlace }) {
       role="group"
       aria-label={t('bases.calPoint')}
       data-testid="mag-cal-coords"
-      className="flex flex-col gap-2"
+      className="relative flex flex-col gap-2"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-slate-300">{t('bases.calPoint')}</span>
@@ -48,7 +48,7 @@ export default function CalibrationPoint({ t, point, near, onPlace }) {
           }}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="@container grid grid-cols-2 items-end gap-2">
         <PointFields
           system={system}
           texts={texts}

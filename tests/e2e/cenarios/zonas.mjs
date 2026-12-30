@@ -82,7 +82,7 @@ scenario('zonas-nao-sobrevoar', async () => {
   const lista = await page.getByTestId('preflight-list').innerText()
   check(
     'zonas: o preflight diz a distância e a faixa que fica por levantar',
-    /zona\(s\) a não sobrevoar|no-overflight zone\(s\)/.test(lista),
+    /m de distância a 1 zona a não sobrevoar|m from 1 no-overflight zone/.test(lista),
     lista.slice(0, 200),
   )
   check(
@@ -101,7 +101,7 @@ scenario('zonas-nao-sobrevoar', async () => {
   const semTf = await page.getByTestId('preflight-list').innerText()
   check(
     'zonas: sem seguimento de terreno a rota também não cruza a zona, e o preflight di-lo',
-    /zona\(s\) a não sobrevoar|no-overflight zone\(s\)/.test(semTf) &&
+    /m de distância a 1 zona a não sobrevoar|m from 1 no-overflight zone/.test(semTf) &&
       !/Para a contornar, carregue o relevo|To go around it, load the terrain/.test(semTf),
     semTf.slice(0, 200),
   )

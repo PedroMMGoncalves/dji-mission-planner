@@ -146,7 +146,7 @@ scenario('preflight-botoes', async () => {
   // vários voos do mesmo aviso: um assunto, com o pior caso, e a tabela fechada
   await page.evaluate(() => document.activeElement?.blur())
   await abrir()
-  const vlos = lista.locator('[data-level="warn"][data-code="block-vlos"]')
+  const vlos = lista.locator('[data-level="warn"][data-code="block-vlos-split"]')
   const verVoos = vlos.getByTestId('preflight-rows')
   const tabela = vlos.locator('table')
   const fechadaAntes = !(await tabela.isVisible())

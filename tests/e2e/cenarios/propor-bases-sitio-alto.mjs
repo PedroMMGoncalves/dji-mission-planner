@@ -114,7 +114,7 @@ scenario('propor-bases-sitio-alto', async () => {
   )
   check(
     'alto: a proposta não diz que ficaram voos com aviso',
-    /1 base\(s\) proposta/.test(await page.getByTestId('bases-proposal').innerText()) &&
+    /1 base proposta/.test(await page.getByTestId('bases-proposal').innerText()) &&
       (await page.getByTestId('bases-proposal-warned').count()) === 0,
   )
   await page.waitForTimeout(1500)
@@ -152,7 +152,7 @@ scenario('propor-bases-sitio-alto', async () => {
   lista = await preflightText()
   check(
     'alto: são os dois voos com aviso no preflight',
-    /2 voos parcialmente tapados pelo relevo/.test(lista),
+    /2 voos com (pequenos )?troços tapados pelo relevo/.test(lista),
     lista.split('\n').find((l) => /tapados pelo relevo/.test(l)) ?? '',
   )
   for (const _ of [...blocks, 'proposta']) await undo(page)

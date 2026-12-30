@@ -224,7 +224,9 @@ scenario('bateria-ligada-area-estreita', async () => {
   const aviso = lista.locator('[data-code="mag-flights-unlinked-active"]')
   await aviso.waitFor({ timeout: 10000 })
   const texto = (await aviso.innerText()).replace(/\s+/g, ' ')
-  const botao = aviso.getByRole('button', { name: /^Linhas de controlo a cada \d espaçamentos/ })
+  const botao = aviso.getByRole('button', {
+    name: /^Usar linhas de controlo a cada \d espaçamentos/,
+  })
   const rotulo = await botao.innerText()
   await page.screenshot({ path: join(OUT, 'bateria-ligada-estreita.png') })
   await botao.click()
