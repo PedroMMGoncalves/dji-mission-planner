@@ -6,7 +6,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { layoutBlocks, proposalNotes, proposeMoreBases } from '../../src/mission/baseLayout.js'
-import { createBaseProposalRun } from '../../src/mission/baseSites.js'
+import { createBaseProposalRun } from '../../src/mission/baseProposal.js'
 import { P, rect } from '../lib/missao-com-zonas.mjs'
 
 const block = (id, x0, y0, x1, y1) => {

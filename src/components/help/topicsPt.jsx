@@ -759,10 +759,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
                 ficar reduzida a menos de metade, cada bloco tem de ter o rádio livre (zona de
                 Fresnel, com a vegetação da missão) em 95 % dos pontos, e entre os que servem ganha
                 o melhor rádio, a melhor vista, o mais alto e o mais plano; procura também nos altos
-                do relevo à volta dos blocos. Um voo maior do que a distância VLOS não se vê de base
-                nenhuma: não se propõe base para ele, e o aviso leva à divisão. Nunca escolhe um
-                sítio baixo: uma altura relativa pequena a partir de uma base alta fica para o aviso
-                do preflight. Corre em fatias («A propor bases… N %», com «Cancelar»).
+                do relevo à volta dos blocos. Se assim ficarem voos mal vistos, aceita também sítios
+                com 10 m planos à volta: aí descole junto da marca. Um voo maior do que a distância
+                VLOS não se vê de base nenhuma: não se propõe base para ele, e o aviso leva à
+                divisão. Nunca escolhe um sítio baixo: uma altura relativa pequena a partir de uma
+                base alta fica para o aviso do preflight. Corre em fatias («A propor bases… N %»,
+                com «Cancelar»).
               </p>
               <p>
                 Cada base é uma <strong>zona</strong> (100 m na Configuração): as alturas dos seus

@@ -9,6 +9,7 @@
  * menos tão bom) e o progresso da proposta em fatias.
  */
 import { describe, expect, test } from 'vitest'
+import { createBaseProposalRun } from '../../src/mission/baseProposal.js'
 import {
   applyProposal,
   blockLayoutKey,
@@ -42,7 +43,6 @@ import {
 } from '../../src/mission/takeoffZones.js'
 import {
   SITE_HIGHPOINT_GRID_M,
-  createBaseProposalRun,
   highPointsStepper,
   siteAccepts,
   siteViewOf,
@@ -398,7 +398,7 @@ describe('proposta de bases', () => {
     expect(run.result()).toBeNull()
     while (!run.step(() => true)) seen.push(run.progress())
     seen.push(run.progress())
-    expect(seen[0]).toBeCloseTo(0.02, 9)
+    expect(seen[0]).toBe(0)
     expect(seen.at(-1)).toBe(1)
     for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1])
     expect(seen.some((p) => p > 0.1 && p < 0.98)).toBe(true)

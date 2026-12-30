@@ -1541,6 +1541,17 @@ solo já falam, e a proposta não troca o rádio nem a vista por elas.
   `siteOk: false`, contado no painel («sem sítio com o rádio livre em 95 %
   …»): as bacias de visão e o preflight avisam. Sem relevo não há regra e a
   proposta é a de sempre.
+- **Relevo inclinado e propostas repetidas** (`src/mission/baseProposal.js`). A
+  proposta dá as voltas que forem precisas e fica com a melhor, vista com as
+  bacias finas do painel: menos voos fora do alcance, menos voos com aviso,
+  menos bases, e mais à vista. Se com os sítios planos ficarem voos com aviso,
+  procura também sítios com uma zona de `SITE_SMALL_ZONE_M` = 10 m: a 20 m de
+  altura, num relevo inclinado, os poucos sítios com 50 m planos não vêem os
+  voos. Nesses sítios descola-se junto da marca (o preflight diz o raio da
+  zona). Ao propor de novo, se de uma base da proposta anterior já se vê mal
+  algum voo (mudou a altura, o relevo ou a divisão), a proposta tenta também
+  sem as bases dela; as que o operador marcou ou arrastou, e as de onde já se
+  voou, ficam.
 - **Voos com aviso (#269,** `src/mission/baseSight.js`**).** Um voo que a sua base
   alcança mas vê com aviso de vista ou de rádio também pede base, se a base não
   lhe foi atribuída (à mão ou por outra proposta). O critério é o do preflight: a
@@ -4590,6 +4601,8 @@ Zonas de descolagem e proposta de bases.
 | `ZONE_RING_STEP_M` | 10 | m | amostragem da zona: distância entre anéis |
 | `ZONE_BEARINGS` | 16 | azimutes | amostragem da zona: azimutes por anel |
 | `SITE_MIN_ZONE_FRAC` | 0,5 | fracção | sítio utilizável: parte do raio pedido que a zona mantém |
+| `SITE_SMALL_ZONE_M` | 10 | m | sítio utilizável quando os planos não chegam: raio mínimo da zona |
+| `SITE_SMALL_HIGHPOINTS` | 12 | altos | altos do relevo por bloco, com a zona de `SITE_SMALL_ZONE_M` |
 | `SITE_RADIO_OK_FRAC` | 0,95 | fracção | bloco aceita o sítio: pontos com o rádio livre |
 | `SITE_HIGHPOINT_GRID_M` | 100 | m | altos do relevo: passo da grelha |
 | `SITE_HIGHPOINTS_PER_BLOCK` | 3 | altos | altos do relevo guardados por bloco |

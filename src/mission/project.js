@@ -228,6 +228,7 @@ export function serializeProject(state) {
       point: b.point,
       radiusM: b.radiusM ?? null,
       ...(b.proposed ? { proposed: true } : {}),
+      ...(b.proposed && b.moved ? { moved: true } : {}),
     })),
     blockBase: { ...(blockBase ?? {}) },
     // os blocos a que os números acima se referem (#192)
