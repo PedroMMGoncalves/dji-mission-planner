@@ -3813,6 +3813,11 @@ de cada voo nem a sobreposição. Verificações novas:
   e regresso a meio, da base mais próxima, com os mesmos 15 m. Colisão ou relevo em falta impede a
   exportação; o aviso está por baixo de «Exportar KMZ». Sem base, as alturas contam da cota mais baixa
   debaixo da rota e só se verificam as pernas.
+- `no-base-relief`: sem base, a cota de referência é a mínima debaixo dos voos, e o desnível conta o
+  terreno onde se pode descolar (`withTakeoffRelief`, `src/mission/takeoffRelief.js`): uma grelha de
+  40 m, com `TAKEOFF_GRID_MAX` pontos no máximo, dentro do contorno convexo dos voos, e a rota inteira
+  com as ligações entre eles. Aviso acima de 10 m. Numa área sem reentrâncias é o desnível da própria
+  área; o terreno por fora do contorno não conta, porque qualquer encosta daria um aviso.
 - `vlos-no-base`: sem base, voos em que o menor círculo que contém a rota
   passa do alcance visual menos o raio da zona de descolagem, a medida com que
   a divisão corta (`flightsOutOfSight`, 1 m de folga). Aviso. Era o alcance
@@ -4746,6 +4751,7 @@ Relevo: descarga, amostragem, seguimento de terreno e folga ao solo.
 | `SLOPE_GRID` | 12 | nós/lado | plano de encosta: grelha na caixa da área |
 | `SLOPE_MIN_POINTS` | 8 | pontos | plano de encosta: pontos com relevo dentro da área |
 | `SLOPE_MIN_DEG` | 8 | ° | plano de encosta: declive a partir do qual se sugere |
+| `TAKEOFF_GRID_MAX` | 4000 | pontos | terreno onde se pode descolar sem base: pontos lidos entre os voos, no máximo |
 | `ROUTE_MAX_SAMPLES` | 20 000 | amostras | relevo debaixo de uma rota: amostras, no máximo |
 | `CHECK_STEP_M` | 10 | m | verificação da rota: passo mais largo |
 | `CHECK_MAX_SAMPLES` | 60 000 | amostras | verificação da rota: amostras, no máximo |

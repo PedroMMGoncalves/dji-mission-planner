@@ -421,8 +421,8 @@ export default {
     en: 'There is no terrain data at the base. The heights use the lowest elevation of the area ({elev} m) as reference. Move the base or load the missing terrain.',
   },
   'preflight.no-base-relief': {
-    pt: 'Marque a base: a área tem {relief} m de desnível e as alturas estão calculadas para uma descolagem à cota mínima ({elev} m). Se descolar mais alto, voa mais alto do que o planeado; se descolar mais baixo, voa mais baixo.',
-    en: 'Mark the base: the area has {relief} m of relief and the heights are calculated for a take-off at the lowest elevation ({elev} m). Taking off higher means flying higher than planned; taking off lower means flying lower.',
+    pt: 'Marque a base: o terreno dos voos e entre eles tem {relief} m de desnível, e as alturas estão calculadas para uma descolagem a {elev} m, a cota mínima debaixo dos voos. Não descole abaixo de {elev} m: voaria mais baixo do que o planeado. Se descolar mais alto, voa mais alto.',
+    en: 'Mark the base: the terrain under and between the flights has {relief} m of relief, and the heights are calculated for a take-off at {elev} m, the lowest elevation under the flights. Do not take off below {elev} m: you would fly lower than planned. Taking off higher means flying higher.',
   },
   'preflight.terrain-collision': {
     pt: 'A rota colide com o terreno: passa {m} m abaixo do solo no pior ponto. Aumente a altura de voo ou ligue «Seguir o terreno».',

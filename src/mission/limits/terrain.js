@@ -43,6 +43,12 @@ export const SPIKE_SUPPORT_DIVISOR = 4
 /** [m] Passo mais largo a que se lê o relevo de uma rota. */
 export const TERRAIN_STEP_M = 40
 
+/**
+ * [pontos] Terreno onde se pode descolar sem base: pontos lidos entre os voos, no
+ * máximo; acima disto o passo cresce.
+ */
+export const TAKEOFF_GRID_MAX = 4000
+
 /** [m] Passo mínimo de densificação */
 export const TERRAIN_MIN_STEP_M = 1
 

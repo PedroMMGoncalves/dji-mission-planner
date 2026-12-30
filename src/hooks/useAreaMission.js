@@ -38,6 +38,7 @@ import {
   safeFileStem,
 } from '../utils/exporters.js'
 import { areaReference } from '../mission/reference.js'
+import { withTakeoffRelief } from '../mission/takeoffRelief.js'
 import { cellLayoutOf } from '../mission/areaPipeline/division.js'
 import { areaPlan, cellsTowardsBases, usefulFlightS } from '../mission/areaPipeline/plan.js'
 import { activeFixed, freezeFlights } from '../mission/fixedFlights.js'
@@ -483,14 +484,18 @@ export function useAreaMission({
   // cota mínima da zona, o lado seguro (takeoffZones.js).
   const reference = useMemo(
     () =>
-      areaReference({
-        elevationAt,
-        waypoints: planOk?.waypoints ?? null,
-        blocks,
-        blockRefs,
-        refBase,
-        zones,
-      }),
+      // (sem base, com o desnível do terreno onde se pode descolar, para o aviso)
+      withTakeoffRelief(
+        areaReference({
+          elevationAt,
+          waypoints: planOk?.waypoints ?? null,
+          blocks,
+          blockRefs,
+          refBase,
+          zones,
+        }),
+        { elevationAt, waypoints: planOk?.waypoints ?? null },
+      ),
     [elevationAt, planOk, blocks, blockRefs, refBase, zones],
   )
 
