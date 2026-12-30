@@ -409,7 +409,11 @@ export function readModeMemory(v) {
       ...(battery
         ? {
             battery: {
-              aircraftId: drone.aircraftId,
+              // a escolha feita noutra aeronave não vale nesta (resolveMissionBattery): dita
+              // desta, um tempo útil acertado à mão passava de uma para a outra ao reabrir
+              aircraftId: Object.keys(AIRCRAFT).includes(v.battery.aircraftId)
+                ? v.battery.aircraftId
+                : drone.aircraftId,
               batteryId: battery.values.batteryId?.trim() || null,
               usefulMin: battery.values.usefulMin ?? null,
             },
